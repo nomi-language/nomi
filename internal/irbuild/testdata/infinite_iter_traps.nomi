@@ -91,7 +91,7 @@ test "through a program function" {
 }
 
 test "reduce" {
-    assert hide(Iter.repeat(1)) |> Iter.reduce(fn total = 0, x -> total + x) == 0
+    assert hide(Iter.repeat(1)) |> Iter.reduce(0, fn total, x -> total + x) == 0
 }
 
 test "each" {
@@ -152,7 +152,7 @@ test "flatten" {
 }
 
 test "map_reduce" {
-    assert hide(Iter.from(0)) |> Iter.map_reduce(fn s = 0, x -> #(s + x, x)) == #(0, [])
+    assert hide(Iter.from(0)) |> Iter.map_reduce(0, fn s, x -> #(s + x, x)) == #(0, [])
 }
 
 test "String.join" {
@@ -184,7 +184,7 @@ test "through adapters that keep it infinite" {
     |> Iter.drop_while(&(&1 < 10))
     |> Iter.with_index()
     |> Iter.map(fn #(i, _) -> i)
-    |> Iter.scan(fn total = 0, x -> total + x)
+    |> Iter.scan(0, fn total, x -> total + x)
     |> Iter.chunks(2)
     |> Iter.chunk_by(&Iter.count(&1))
     |> Iter.flat_map(fn chunk -> chunk)

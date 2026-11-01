@@ -138,9 +138,6 @@ func (bl *irScalarBuilder) lambda(t *ast.Lambda) (ir.Temp, kind, bool, bool) {
 		if p.Default == nil {
 			continue
 		}
-		if _, seeded := bl.reduceSeeds[t]; i == 0 && seeded {
-			continue
-		}
 		supplier, fk, _, ok := bl.lambdaFunction(t, group.kindsAt(group.before(i)), p.Default, group, i)
 		if !ok || funcResult(fk) != params[i] {
 			irDeclineNote("a lambda parameter default outside the parameter's kind: " + params[i].nomi())
@@ -271,7 +268,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	sig := irFuncSig{inferResult: true}
 	// A reduction callback returns its accumulator type. Keep that context
 	// through every branch, including payload-free variants such as None.
-	if supplier < 0 && bl.reduceSeeds[t] {
+	if supplier < 0 && bl.foldCallbacks[t] {
 		sig = irFuncSig{result: params[0]}
 		child.returnKind = params[0]
 	}

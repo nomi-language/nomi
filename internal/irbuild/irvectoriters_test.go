@@ -26,7 +26,7 @@ fn total(it: Iter<Shape>) -> Int {
             #Shape.Circle{r} -> r
             Shape.Dot -> 100
         })
-        |> Iter.reduce(fn acc = 0, n -> acc + n)
+        |> Iter.reduce(0, fn acc, n -> acc + n)
 }
 
 fn main() {

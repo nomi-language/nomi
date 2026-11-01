@@ -88,7 +88,7 @@ fn main() {
 fn count(t: Tree<Int>) -> Int {
   case t {
     Tree.Leaf(_) -> 1
-    Tree.Node(xs) -> xs |> Iter.map(fn k -> count(k)) |> Iter.reduce(fn acc = 0, n -> acc + n)
+    Tree.Node(xs) -> xs |> Iter.map(fn k -> count(k)) |> Iter.reduce(0, fn acc, n -> acc + n)
   }
 }
 
@@ -223,7 +223,7 @@ derive Display for Tree<T>
 fn size(t: Tree<Int>) -> Int {
     case t {
         Tree.Leaf(_) -> 1
-        Tree.Node(kids) -> kids |> Iter.map(fn k -> size(k)) |> Iter.reduce(fn acc = 0, n -> acc + n)
+        Tree.Node(kids) -> kids |> Iter.map(fn k -> size(k)) |> Iter.reduce(0, fn acc, n -> acc + n)
     }
 }
 
@@ -467,7 +467,7 @@ fn dict_depth(d: Dict<Point>) -> Int {
 }
 
 fn rose_total(r: Rose<Int>) -> Int {
-    r.kids |> Iter.map(fn k -> rose_total(k)) |> Iter.reduce(fn acc = r.value, n -> acc + n)
+    r.kids |> Iter.map(fn k -> rose_total(k)) |> Iter.reduce(r.value, fn acc, n -> acc + n)
 }
 
 fn build_rose(n: Int, acc: Rose<Int>) -> Rose<Int> {

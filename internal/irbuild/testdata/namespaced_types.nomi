@@ -81,7 +81,7 @@ pub fn worst(a: Probe.Reading, b: Probe.Reading) -> Probe.Reading {
 // A dotted name INSIDE a container, so the descent through `List<...>` reaches
 // it rather than stopping at the container.
 pub fn total(rs: List<Probe.Reading>) -> Int {
-    Iter.reduce(rs, fn acc = 0, r -> acc + severity(r))
+    Iter.reduce(rs, 0, fn acc, r -> acc + severity(r))
 }
 
 // The marker in a signature. It stores nothing, which is exactly the case a
@@ -103,7 +103,7 @@ pub fn retries_of(c: Probe.Config) -> Int {
 // A dotted struct inside a container, and in a tuple, so the composite descent
 // is exercised on the reachable half too.
 pub fn total_retries(cs: List<Probe.Config>) -> Int {
-    Iter.reduce(cs, fn acc = 0, c -> acc + retries_of(c))
+    Iter.reduce(cs, 0, fn acc, c -> acc + retries_of(c))
 }
 
 pub fn widen(_pair: #(Probe.Config, Int)) -> Probe.Config {

@@ -419,7 +419,7 @@ impl Literal for Money {
 
         if interpolated { return Err(Error.Interpolated) }
 
-        body = Iter.reduce(fragments, fn acc = "", frag -> {
+        body = Iter.reduce(fragments, "", fn acc, frag -> {
             case frag {
                 .Static(s) -> acc + s
                 .Dynamic(v) -> acc + v

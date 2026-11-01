@@ -27,7 +27,7 @@ derive Equatable for Step
 fn replay(steps: List<Step>) -> List<Step> {
     #(_watch, happened) =
         steps
-        |> Iter.map_reduce(fn watch = Stopwatch.new(), step -> {
+        |> Iter.map_reduce(Stopwatch.new(), fn watch, step -> {
             case step {
                 .Start or .Stop or .Lap or .Reset -> command(watch, step)
                 .Refused(tried, _message) -> command(watch, tried)

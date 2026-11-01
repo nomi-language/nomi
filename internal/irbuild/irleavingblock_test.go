@@ -239,7 +239,7 @@ fn filtered(xs: List<Int>) -> List<Int> {
 }
 
 fn looped() -> Int {
-    Iter.loop(fn i = 0 -> {
+    Iter.loop(0, fn i -> {
         x = {
             io.print("iteration ${i}")
             case i {

@@ -18,7 +18,7 @@ struct Walk {
 }
 
 fn factorial_loop(input: Int) -> Int {
-    #(_, acc) = Iter.loop(fn #(n, acc): #(Int, Int) = #(input, 1) -> {
+    #(_, acc) = Iter.loop(#(input, 1), fn #(n, acc): #(Int, Int) -> {
         if n <= 1 { break #(n, acc) }
         #(n - 1, n * acc)
     })
@@ -28,35 +28,35 @@ fn factorial_loop(input: Int) -> Int {
 fn main() {
     io.inspect(factorial_loop(5))
     // A bare break answers the state.
-    io.inspect(Iter.loop(fn #(a, b) = #(0, 1) -> {
+    io.inspect(Iter.loop(#(0, 1), fn #(a, b) -> {
         if a > 20 { break }
         #(b, a + b)
     }))
     // Nested tuples, with a discarded part.
-    io.inspect(Iter.loop(fn #(#(lo, hi), _, n) = #(#(0, 100), "x", 0) -> {
+    io.inspect(Iter.loop(#(#(0, 100), "x", 0), fn #(#(lo, hi), _, n) -> {
         if hi - lo <= 1 { break #(#(lo, hi), "done", n) }
         mid = (lo + hi) / 2
         if mid * mid > 50 { return #(#(lo, mid), "low", n + 1) }
         #(#(mid, hi), "high", n + 1)
     }))
     // A named struct, and an anonymous pattern over it.
-    io.inspect(Iter.loop(fn #Point{x, y} = #Point{x: 0, y: 10} -> {
+    io.inspect(Iter.loop(#Point{x: 0, y: 10}, fn #Point{x, y} -> {
         if x >= y { break }
         #Point{x: x + 3, y: y - 1}
     }))
-    io.inspect(Iter.loop(fn #{x, y}: Point = #Point{x: 1, y: 1} -> {
+    io.inspect(Iter.loop(#Point{x: 1, y: 1}, fn #{x, y}: Point -> {
         if x > 30 { break #Point{x, y: y + 100} }
         #Point{x: x * 2, y}
     }))
     // A struct nested in a struct, with an as-pattern.
-    io.inspect(Iter.loop(fn #Walk{at: #Point{x, y} as here, steps} = #Walk{at: #Point{x: 0, y: 0}, steps: 0} -> {
+    io.inspect(Iter.loop(#Walk{at: #Point{x: 0, y: 0}, steps: 0}, fn #Walk{at: #Point{x, y} as here, steps} -> {
         case steps {
             3 -> break
             _ -> #Walk{at: #Point{x: here.x + 1, y: y + x}, steps: steps + 1}
         }
     }))
     // In a lambda, with a continue-free body ending in a case.
-    sum_to = fn limit: Int -> Iter.loop(fn #(i, total) = #(0, 0) -> {
+    sum_to = fn limit: Int -> Iter.loop(#(0, 0), fn #(i, total) -> {
         case i > limit {
             True -> break
             False -> #(i + 1, total + i)

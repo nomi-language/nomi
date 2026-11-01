@@ -150,11 +150,11 @@ type irScalarBuilder struct {
 	// than lowering them a second time.
 	stdInstPreCall *ast.Call
 	stdInstPreArgs irQualArgs
-	// Seeds of `Iter.reduce`, `Iter.scan` and `Iter.map_reduce` belong to
-	// these exact callback nodes, not ordinary defaults. The value says
+	// foldCallbacks are the callback lambdas of the `Iter.reduce`,
+	// `Iter.scan` and `Iter.map_reduce` calls being lowered. The value says
 	// whether the callback answers its accumulator, as a reduce's and a
 	// scan's do; a map_reduce's answers a pair.
-	reduceSeeds map[*ast.Lambda]bool
+	foldCallbacks map[*ast.Lambda]bool
 	// current is what each bare `..` of the update literals being lowered
 	// stands for (ircurrentvalue.go).
 	current map[*ast.CurrentValue]irCurrent

@@ -90,7 +90,7 @@ impl Reactor {
 
         set = Map.put(reactor.values, name, value)
 
-        values = Iter.reduce(reactor.computed, fn values = set, cell -> {
+        values = Iter.reduce(reactor.computed, set, fn values, cell -> {
             Map.put(values, cell.name, value_of(cell, values))
         })
 

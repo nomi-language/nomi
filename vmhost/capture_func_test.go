@@ -378,7 +378,7 @@ func TestCaptureFunc_AnOperatorFunctionsPartialIsAFunctionOfItsOpenOperands(t *t
 		{"Result.map(ok(), &Int.multiply(&1, 3))", "Ok(6)"},
 		{"Result.map_err(err(), &Int.add(7, &1))", "Err(11)"},
 		{"Result.map_err(err(), &Int.subtract(&1, 1))", "Err(3)"},
-		{"Iter.reduce([1, 2, 3], &Int.subtract(&2, &1), from: 10)", "-8"},
+		{"Iter.reduce([1, 2, 3], 10, &Int.subtract(&2, &1))", "-8"},
 		{"(&Int.add(7, &1))(1)", "8"},
 		// Int has two Divide impls; the open operand's expected type picks
 		// `Divide<NonZeroInt, Int>`.

@@ -50,7 +50,7 @@ func TestUseCapture_KeepsALambdaTheRuleKeeps(t *testing.T) {
 		{"two uses", "", "xs = Iter.map([1], ‸fn n -> n * n) |> Iter.to_list()\ndbg xs", nil},
 		{"pattern", "", "xs = Iter.map([#(1, 2)], ‸fn #(_, v) -> v) |> Iter.to_list()\ndbg xs", nil},
 		{"field read", pointDecl, "xs = Iter.filter([#Point{x: 1, y: 2}], ‸fn p -> p.x > 0) |> Iter.to_list()\ndbg xs", nil},
-		{"seed", "", "total = Iter.reduce([1, 2], ‸fn acc = 0, x -> acc + x)\ndbg total", nil},
+		{"seed", "", "total = Iter.reduce([1, 2], ‸0, fn acc, x -> acc + x)\ndbg total", nil},
 		{"no expected type", "", "f = ‸fn x: Int -> x > 2\ndbg f(3)", nil},
 		{"out of order", "", "sub: (Int, Int) -> Int = ‸fn a, b -> b - a\ndbg sub(1, 2)", nil},
 		{"nested use", "", "xs = Iter.map([1], ‸fn x -> Int.max(x + 1, 0)) |> Iter.to_list()\ndbg xs", nil},

@@ -8325,7 +8325,11 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 		}
 	}
 	if !sameOwnerBareCall {
-		fnTy = c.checkCallee(n.Func)
+		// A callee whose type an inference variable stood for until a later
+		// argument solved it (a loop's state, `Iter.loop(None, fn s:
+		// Maybe<(Int) -> Int> -> ...)`, read back out) is called as that
+		// type.
+		fnTy = resolveTypeVar(c.checkCallee(n.Func))
 	}
 	if c.isTestingCheckCall(n) {
 		return c.checkTestingCheckCall(n)
@@ -9191,7 +9195,7 @@ func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slot
 			positional[slot] = true
 		}
 	}
-	seed := c.optionalSeedSlot(call)
+	seed := c.statelessLoopSlot(call)
 	for j := 0; j < nParams; j++ {
 		if filled[j] || defaults[j] || j == seed {
 			continue
@@ -9913,6 +9917,26 @@ func callArgsNeedExpectedType(args []ast.Node) bool {
 	return false
 }
 
+// unitSeedsOnlyLambdas reports whether the expected type is Unit and the
+// only arguments that want it are lambdas. A statement's Unit, or a Unit
+// function's last expression, says nothing about a lambda's parameter types,
+// which the other arguments fix: in a Unit function ending in
+// `Iter.loop(5, fn n -> ...)`, the state is 5's Int, not Unit.
+func unitSeedsOnlyLambdas(args []ast.Node, expected Type) bool {
+	if !isUnitLike(expected) {
+		return false
+	}
+	for _, a := range args {
+		if !needsExpectedType(a) {
+			continue
+		}
+		if _, lam := unwrapNamedArg(a).(*ast.Lambda); !lam {
+			return false
+		}
+	}
+	return true
+}
+
 func needsExpectedType(node ast.Node) bool {
 	switch v := node.(type) {
 	case *ast.DotVariant:
@@ -10095,10 +10119,10 @@ func (c *checker) namesFunction(pos Pos) bool {
 func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bool, expected Type, flatVariant bool) Type {
 	errMark := len(c.errors)
 
-	// Check argument count. A seeded iteration function's `from` may be
-	// left out (optionalSeedSlot).
+	// Check argument count. A stateless `Iter.loop` leaves `from` out
+	// (statelessLoopSlot).
 	minArgs := len(ft.Params) - ft.DefaultCount
-	if c.optionalSeedSlot(n) >= 0 {
+	if c.statelessLoopSlot(n) >= 0 {
 		minArgs--
 	}
 	if len(n.Args) < minArgs || len(n.Args) > len(ft.Params) {
@@ -10196,7 +10220,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		argSolved[tp] = true
 	}
 	if concreteExpected(expected) && !skipReturnInfer &&
-		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) || byteLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args)) {
+		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
@@ -10205,7 +10229,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			subs = trial
 		}
 	} else if expected != nil && !skipReturnInfer &&
-		ContainsTypeParam(resultTy) && callArgsNeedExpectedType(n.Args) {
+		ContainsTypeParam(resultTy) && callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) {
 		// An expected type that holds the caller's own type parameters
 		// (`Result<T, E>` in `fn write<T>`) seeds only the callee's
 		// parameters it solves to a type with none in it: `Err(.Full)` takes
@@ -14330,7 +14354,7 @@ func (c *checker) checkReturn(n *ast.Return) Type {
 
 // statelessLoopHint is the help on a value a stateless `Iter.loop` cannot
 // carry: the loop needs a state to carry it.
-const statelessLoopHint = "to end with a value, give the loop a state, as in `Iter.loop(fn n = 0 -> …)` with `break n`; or write `break` alone"
+const statelessLoopHint = "to end with a value, give the loop a state, as in `Iter.loop(0, fn n -> …)` with `break n`; or write `break` alone"
 
 func (c *checker) checkBreak(n *ast.Break) Type {
 	if c.rejectExitlessExit("break", n.Line, n.Col) {
@@ -14352,8 +14376,8 @@ func (c *checker) checkBreak(n *ast.Break) Type {
 		vTy := c.checkNode(n.Value)
 		if vTy != nil && c.iterBreakTy != nil {
 			// Unify against the enclosing iter-callback's declared return
-			// type. For `loop(fn n = 5 -> …)` the expected type is S, already
-			// substituted to Int (from the default), so `break "hello"`
+			// type. For `loop(5, fn n -> …)` the expected type is S, already
+			// substituted to Int (from the starting state), so `break "hello"`
 			// surfaces as Int vs String.
 			subs := map[*TypeParam_]Type{}
 			if err := c.unify(c.iterBreakTy, vTy, subs); err != nil {
@@ -17304,6 +17328,13 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			resolved, err := ResolveTypeExpr(p.TypeAnnotation, c.reg, c.fnTypeParams, c.fa.References)
 			if err == nil {
 				params[i] = resolved
+				if i < len(expected.Params) && expected.Params[i] != nil && containsTypeVar(expected.Params[i]) {
+					// The annotation solves what an earlier argument left
+					// open: `Iter.loop(None, fn s: Maybe<Shape> -> ...)`
+					// makes the state `Maybe<Shape>`, so the body's
+					// `Some(.Circle(2.0))` resolves against it.
+					_ = c.unify(expected.Params[i], resolved, map[*TypeParam_]Type{})
+				}
 				if p.Destructure != nil {
 					recordLambdaPatternType(c.fa, p.Destructure, resolved)
 					c.checkParamPatternRefutable(p.Destructure, resolved, c.addError)
@@ -17379,7 +17410,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 
 	// Compute the `break v` expected type for this callback — expected.Return
 	// with any TypeParam_s that were concretized via param defaults/annotations
-	// substituted in. `loop(fn n = 5 -> …)` sees iterBreakTy = Int (S bound from
+	// substituted in. `loop(5, fn n -> …)` sees iterBreakTy = Int (S bound from
 	// the default); a bare `fn x -> …` without a default leaves iterBreakTy as S.
 	expectedReturn := expected.Return
 	if expected.Return != nil {

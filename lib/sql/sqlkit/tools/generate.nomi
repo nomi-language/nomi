@@ -253,17 +253,13 @@ fn generate(db: Database) -> Result<List<Generated>, String> {
 
     digest = inputs.digest(migrations + query_inputs)
 
-    #(made, _) = Iter.reduce(
-        files,
-        fn acc, file -> {
-            #(made, rest) = acc
-            count = Iter.count(file.queries)
-            mine = rest |> Iter.take(count) |> Iter.to_list()
-            left = rest |> Iter.drop(count) |> Iter.to_list()
-            #([#(file, codegen.queries_file(schema, file, mine, digest)), ..made], left)
-        },
-        from: #([], described),
-    )
+    #(made, _) = Iter.reduce(files, #([], described), fn acc, file -> {
+        #(made, rest) = acc
+        count = Iter.count(file.queries)
+        mine = rest |> Iter.take(count) |> Iter.to_list()
+        left = rest |> Iter.drop(count) |> Iter.to_list()
+        #([#(file, codegen.queries_file(schema, file, mine, digest)), ..made], left)
+    })
 
     made = Iter.reverse(made)
 

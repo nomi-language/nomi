@@ -168,7 +168,7 @@ fn main() {
 		src: `import std/io
 
 fn main() {
-    xs = Iter.loop(fn acc: List<Int> = [1] -> {
+    xs = Iter.loop([1], fn acc: List<Int> -> {
         if Iter.count(acc) > 2 { break acc }
         break []
     })
@@ -182,7 +182,7 @@ fn main() {
 		src: `import std/io
 
 fn main() {
-    f = Iter.loop(fn g = fn x: Int -> x -> {
+    f = Iter.loop(fn x: Int -> x, fn g -> {
         if g(0) > 3 { break g }
         fn x: Int -> g(x) + 1
     })
@@ -196,7 +196,7 @@ fn main() {
 		src: `import std/io
 
 fn main() {
-    xs = Iter.loop(fn acc: List<Int> = [1] -> {
+    xs = Iter.loop([1], fn acc: List<Int> -> {
         if Iter.count(acc) > 2 { break [] }
         [1, ..acc]
     })
@@ -210,7 +210,7 @@ fn main() {
 		src: `import std/io
 
 fn main() {
-    xs = Iter.loop(fn acc: List<Int> = [1] -> {
+    xs = Iter.loop([1], fn acc: List<Int> -> {
         if Iter.count(acc) > 2 { break acc }
         if Iter.count(acc) == 0 { return [] }
         [1, ..acc]
@@ -225,7 +225,7 @@ fn main() {
 		src: `import std/io
 
 fn main() {
-    xs = Iter.loop(fn acc: List<Int> = [1] -> {
+    xs = Iter.loop([1], fn acc: List<Int> -> {
         if Iter.count(acc) > 2 {
             break []
         } else {
@@ -244,7 +244,7 @@ fn main() {
 fn main() {
     m: Maybe<Int> = Some(3)
 
-    n = Iter.loop(fn n = 0 -> {
+    n = Iter.loop(0, fn n -> {
         if n > 3 { break n }
         if Some(v) = m { n + v } else { n + 1 }
     })
@@ -258,7 +258,7 @@ fn main() {
 		src: `import std/io
 
 fn main() {
-    xs = Iter.loop(fn acc: List<Int> = [1] -> {
+    xs = Iter.loop([1], fn acc: List<Int> -> {
         if Iter.count(acc) > 2 { break acc }
         []
     })
@@ -512,7 +512,7 @@ pub fn evens() -> Iter<Int> {
 }
 
 pub fn sum_of(xs: Iter<Int>) -> Int {
-    Iter.reduce(xs, fn acc = 0, x -> acc + x)
+    Iter.reduce(xs, 0, fn acc, x -> acc + x)
 }
 
 pub fn px(p: #{x: Int, y: Int}) -> Int {
@@ -643,7 +643,7 @@ fn main() {
 		src: `import std/io
 
 fn main() {
-    r = Iter.loop(fn xs = [1, 2, 3] -> {
+    r = Iter.loop([1, 2, 3], fn xs -> {
         case xs {
             [] -> break [0]
             [_] -> []
@@ -667,7 +667,7 @@ fn find(n: Int) -> Maybe<Int> {
 }
 
 fn main() {
-    r = loop(fn n = 0 -> {
+    r = loop(0, fn n -> {
         Some(v) = find(n) else {
             if n > 5 { 10 } else { 20 }
         }
@@ -691,7 +691,7 @@ fn find(n: Int) -> Maybe<Maybe<Int>> {
 }
 
 fn main() {
-    r = loop(fn n = 0 -> {
+    r = loop(0, fn n -> {
         Some(Some(v)) = find(n) else {
             if n > 10 { break 1 } else { break 2 }
         }
@@ -707,7 +707,7 @@ fn main() {
 		src: `import std/io
 
 fn main() {
-    r = Iter.loop(fn xs = [1, 2, 3] -> {
+    r = Iter.loop([1, 2, 3], fn xs -> {
         case xs {
             [] ->
                 break [0]

@@ -897,7 +897,7 @@ fn checks() -> List<#(String, (Conn) -> Result<Unit, String>)> {
                 step(Conn.each_row(conn, read_all(), stop), "each_row")?
                 Sender.close(calls.sender)
 
-                count = Iter.loop(fn count = 0 -> {
+                count = Iter.loop(0, fn count -> {
                     case Receiver.receive(calls.receiver) {
                         Some(_) -> count + 1
                         None -> break count

@@ -28,7 +28,7 @@ fn describe(pair: #(Int, Int), limit: Int) -> String {
   if total > limit {
     io.print("over")
   }
-  steps = Iter.loop(fn i = 0 ->
+  steps = Iter.loop(0, fn i ->
     if i == limit {
       break i
     } else {
@@ -142,7 +142,7 @@ func TestDebugInfo_AVariableIsDeclaredAtItsName(t *testing.T) {
 		"total 5:3-8", "total 6:3-8",
 		"n 9:5-6", "doubled 10:7-14",
 		"label 7:3-8",
-		"i 17:24-25",
+		"i 17:27-28",
 		"steps 17:3-8",
 		"scaled 24:3-9",
 		// The lambda's parameter, and its capture of the second `total`.

@@ -80,7 +80,7 @@ var sweepConstructs = []sweepConstruct{
 	{"generic list fn", sweepAll, "assert first_or([$B, $A], $A) == $B"},
 	{"nested fn recursion", sweepAll, "fn pick(n: Int) -> $T {\n    if n == 0 { $A } else { pick(n - 1) }\n  }\n  assert pick(3) == $A"},
 	{"lambda capture", sweepAll, "f = fn -> $A\n  assert f() == $A"},
-	{"reduce", sweepAll, "n = Iter.reduce([$A, $B], fn acc = 0, _x -> acc + 1)\n  assert n == 2"},
+	{"reduce", sweepAll, "n = Iter.reduce([$A, $B], 0, fn acc, _x -> acc + 1)\n  assert n == 2"},
 	{"debug", sweepAll, "s = Debug.inspect($A)\n  assert String.length(s) > 0"},
 	{"io inspect", sweepAll, "io.inspect($A)\n  assert True"},
 	{"once", sweepAll, "assert shared == $A"},
@@ -207,7 +207,7 @@ fn wrap_ok(x: $T) -> Result<$T, String> {
 }
 
 fn count_eq(xs: List<$T>, y: $T) -> Int {
-  Iter.reduce(xs, fn acc = 0, x -> if x == y { acc + 1 } else { acc })
+  Iter.reduce(xs, 0, fn acc, x -> if x == y { acc + 1 } else { acc })
 }
 
 fn tail_find(xs: List<$T>, y: $T, i: Int) -> Int {

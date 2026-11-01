@@ -88,7 +88,7 @@ fn start() -> Counter {
 /// inbox — not the group's `max_running`, which is about how much of
 /// the group's whole workload runs at once.
 fn serve(inbox: Channel<Request>) -> Unit {
-    _final = Iter.loop(fn count = 0 -> {
+    _final = Iter.loop(0, fn count -> {
         case Receiver.receive(inbox.receiver) {
             Some(Request.Increment(n)) ->
                 count + n

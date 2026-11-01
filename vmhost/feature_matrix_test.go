@@ -389,26 +389,26 @@ var mxFeatures = []mxFeature{
 		obs: "Debug.inspect(Iter.to_list($v))", want: "[4, 6]", tags: tagIter},
 	{name: "range iter", typ: "Iter<Int>", expr: "1..=3 |> Iter.map(fn n -> n * n)",
 		obs: "Debug.inspect(Iter.to_list($v))", want: "[1, 4, 9]", tags: tagIter},
-	{name: "iter reduce", typ: "Int", expr: "[1, 2, 3] |> Iter.reduce(fn acc = 0, n -> acc + n)", want: "6"},
-	{name: "iter scan", typ: "Iter<Int>", expr: "[3, 1, 4] |> Iter.scan(fn total = 0, n -> total + n)",
+	{name: "iter reduce", typ: "Int", expr: "[1, 2, 3] |> Iter.reduce(0, fn acc, n -> acc + n)", want: "6"},
+	{name: "iter scan", typ: "Iter<Int>", expr: "[3, 1, 4] |> Iter.scan(0, fn total, n -> total + n)",
 		obs: "Debug.inspect(Iter.to_list($v))", want: "[3, 4, 8]", tags: tagIter},
-	{name: "iter map_reduce", typ: "#(Int, List<String>)", expr: `["a", "bb"] |> Iter.map_reduce(fn at = 0, s -> #(at + 1, "${at}${s}"))`,
+	{name: "iter map_reduce", typ: "#(Int, List<String>)", expr: `["a", "bb"] |> Iter.map_reduce(0, fn at, s -> #(at + 1, "${at}${s}"))`,
 		want: `#(2, ["0a", "1bb"])`},
 	// A seed bound by a pattern, which `continue` keeps whole.
 	{name: "iter reduce pattern seed", typ: "#(Int, List<Int>)",
-		expr: "[1, 2, 3] |> Iter.reduce(fn #(n, xs) = #(0, []), x -> {\n    if x == 2 { continue }\n    #(n + x, xs + [x])\n})",
+		expr: "[1, 2, 3] |> Iter.reduce(#(0, []), fn #(n, xs), x -> {\n    if x == 2 { continue }\n    #(n + x, xs + [x])\n})",
 		want: "#(4, [1, 3])", tags: tagNested},
 	// A fold's starting value given by name, with a named function.
-	{name: "iter reduce from", typ: "Int", expr: "[1, 2, 3] |> Iter.reduce(Int.add, from: 10)", want: "16"},
+	{name: "iter reduce from", typ: "Int", expr: "[1, 2, 3] |> Iter.reduce(10, Int.add)", want: "16"},
 	// An iter-sensitive helper is the callback itself: its `continue` skips
 	// the element and its `break v` answers v and stops, as the callback's
 	// own would. A fold and a loop take their starting value as `from:`.
 	{name: "iter-sensitive callback", decls: "fn skip_two(n: Int) -> Int {\n    if n == 2 { continue }\n    n * 10\n}",
 		typ: "List<Int>", expr: "[1, 2, 3] |> Iter.map(skip_two) |> Iter.to_list()", want: "[10, 30]", tags: tagNested},
 	{name: "iter-sensitive fold break", decls: "fn stop_big(acc: Int, n: Int) -> Int {\n    if n > 2 { break acc * 10 }\n    acc + n\n}",
-		typ: "Int", expr: "[1, 2, 3, 4] |> Iter.reduce(stop_big, from: 0)", want: "30", tags: tagNested},
+		typ: "Int", expr: "[1, 2, 3, 4] |> Iter.reduce(0, stop_big)", want: "30", tags: tagNested},
 	{name: "iter-sensitive loop step", decls: "fn count_up(n: Int) -> Int {\n    if n == 1 { return 3 }\n    if n > 4 { break n * 10 }\n    n + 1\n}",
-		typ: "Int", expr: "Iter.loop(count_up, from: 0)", want: "50", tags: tagNested},
+		typ: "Int", expr: "Iter.loop(0, count_up)", want: "50", tags: tagNested},
 	// Called anywhere, the whole body of a callback lambda included, its
 	// `continue` would cross the caller's boundary too: rejected in every
 	// context.
@@ -728,7 +728,7 @@ var mxWraps = []*mxContext{
 	wrapCtx("Iter.loop callback", false, mxGives, func(b *mxBuild, n int) {
 		m, s := fmt.Sprintf("m%d", n), fmt.Sprintf("s%d", n)
 		b.expr = mxBlock(
-			fmt.Sprintf("%s = Iter.loop(fn %s: Maybe<%s> = None -> {\n    case %s {\n        Some(_) -> break %s\n        None -> Some(%s)\n    }\n})",
+			fmt.Sprintf("%s = Iter.loop(None, fn %s: Maybe<%s> -> {\n    case %s {\n        Some(_) -> break %s\n        None -> Some(%s)\n    }\n})",
 				m, s, b.typ, s, s, mxIndentTail(mxIndentTail(b.expr))),
 			fmt.Sprintf("case %s {\n    Some(p%d) -> p%d\n    None -> todo\n}", m, n, n))
 	}),

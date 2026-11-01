@@ -223,7 +223,7 @@ test "the suite closes every connection it opens" {
     assert sql_testing.conformance(open) == []
     Sender.close(opened.sender)
 
-    fakes = Iter.loop(fn fakes = [] -> {
+    fakes = Iter.loop([], fn fakes -> {
         case Receiver.receive(opened.receiver) {
             Some(fake) -> fakes + [fake]
             None -> break fakes

@@ -103,7 +103,7 @@ fn slow() -> Unit {
 
 fn drain() -> List<String> {
   Sender.close(App.alerts.sender)
-  Iter.loop(fn seen = [] ->
+  Iter.loop([], fn seen ->
     case Receiver.receive(App.alerts.receiver) {
       Some(message) -> [message, ..seen]
       None -> break seen
@@ -233,7 +233,7 @@ func TestIRGroupGaps_InstantNowAndConcurrentBlocks(t *testing.T) {
 const irGroupGapsLoopProgram = `import std/io
 
 fn collect(n: Int) -> List<Int> {
-  Iter.loop(fn seen = [] ->
+  Iter.loop([], fn seen ->
     case Iter.count(seen) >= n {
       True -> break seen
       False -> [Iter.count(seen), ..seen]

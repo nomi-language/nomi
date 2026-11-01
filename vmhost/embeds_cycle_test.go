@@ -287,7 +287,7 @@ enum Shape {
 
 fn total(s: Shape) -> Int {
   case s {
-    Shape.Wrapped(#{r, kids}) -> kids |> Iter.map(fn k -> total(k)) |> Iter.reduce(fn acc = r, n -> acc + n)
+    Shape.Wrapped(#{r, kids}) -> kids |> Iter.map(fn k -> total(k)) |> Iter.reduce(r, fn acc, n -> acc + n)
     Shape.Dot -> 0
   }
 }

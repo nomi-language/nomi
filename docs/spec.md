@@ -2491,7 +2491,7 @@ There is no implicit parameter.
 fn main() {
     double = fn x: Int -> x * 2
     dbg double(4) // 8
-    dbg Iter.reduce([1, 2, 3], fn total = 0, x -> total + x) // 6
+    dbg Iter.reduce([1, 2, 3], 0, fn total, x -> total + x) // 6
     dbg Iter.map([#("a", 1)], fn #(_, n) -> n) |> Iter.to_list() // [1]
     dbg (fn -> 7)() // 7
 }
@@ -2508,10 +2508,9 @@ body, indented deeper than the line the lambda starts on, is
 
 A block body's result type comes from its last expression and its `return`
 values, which must agree; a bare `return` gives `Unit`. A lambda parameter's
-default gives its type and its first value; `Iter.loop` and `Iter.reduce`
-read their starting state from it (§13). A lambda parameter without an
-annotation or a default takes its type from the expected function type (§5
-*Lambda parameter types*).
+default gives its type. A lambda parameter without an annotation or a
+default takes its type from the expected function type (§5 *Lambda
+parameter types*).
 
 ### Captures
 
@@ -2615,8 +2614,8 @@ A capture is a function value: nothing in its body runs when it is made,
 and a call evaluates the whole body, as the equivalent lambda does.
 `&(&1 > limit())` calls `limit` on every call. A partial capture's written
 arguments run in its call's order. A capture routes to a trailing callback as
-a lambda does, and it is not a reduction's starting value:
-`Iter.reduce(xs, &(&1 + &2))` is `` `Iter.reduce` needs a starting value ``.
+a lambda does, and it carries no starting value: `Iter.reduce(xs, &(&1 + &2))`
+is `expected 3 arguments, got 2`.
 In `&(&1 > 2) and ready`, nothing expects a function of the capture; the
 function of the whole condition is `&(&1 > 2 and ready)`.
 
@@ -2808,7 +2807,7 @@ result with nothing done after it. Tail position reaches:
 It does not reach:
 
 - into a lambda, which has its own tail position: in
-  `Iter.reduce(xs, fn acc = 0, x -> f(x))`, the call to `f` is the lambda's
+  `Iter.reduce(xs, 0, fn acc, x -> f(x))`, the call to `f` is the lambda's
   tail, not the outer function's;
 - a default expression, which runs before the body;
 - the operand of `?`, whose result is matched before it returns.
@@ -3251,7 +3250,7 @@ impl BitwiseOr<Flags, Flags> for Flags {
 ```
 
 `Int.bitwise_and(a, b)` and the other five are the `Int` impls' functions, for
-passing as values (`Iter.reduce(flags, Int.bitwise_or, from: 0)`).
+passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
 
 ### Comparison and equality
 
@@ -3918,7 +3917,7 @@ callback (§13 *Named Functions as Callbacks*).
 
 ```nomi
 fn main() {
-    total = Iter.loop(fn n = 0 -> {
+    total = Iter.loop(0, fn n -> {
         case n {
             3 -> break n
             _ -> n + 1
@@ -5934,12 +5933,12 @@ fn main() {
 
 Taught in [Iteration and Loops](/iteration-and-loops/#loops-with-iterloop).
 
-`Iter.loop(step)` calls `step` with a state and takes its result as the next
-state, until a `break`. `import std/iter.Iter.{loop}` allows the bare `loop`.
+`Iter.loop(start, step)` calls `step` with a state, `start` first, and takes
+its result as the next state, until a `break`. `import std/iter.Iter.{loop}` allows the bare `loop`.
 
 ```nomi
 fn main() {
-    countdown = Iter.loop(fn n = 5 -> {
+    countdown = Iter.loop(5, fn n -> {
         if n == 0 { break n }
         n - 1
     })
@@ -5951,22 +5950,20 @@ fn main() {
 - **The callback's type is `(S) -> S`.** Its result is the next state.
   `continue` goes round again with the state unchanged, and takes no value
   (§9 *`break` and `continue`*).
-- **The starting state** is the lambda parameter's default (`fn n = 5 -> ...`)
-  or `from:` (`Iter.loop(step, from: 5)`), exactly one of them, as for
-  `Iter.reduce`. It fixes `S`. Neither is ``` `Iter.loop` needs a starting
-  state ```. Both is ``` `Iter.loop` has two starting states: `from:` and the
-  default of the callback's parameter ```, at `from:`. A positional one
-  (`Iter.loop(step, 5)`) is ``` `Iter.loop` takes its starting state by name
-  ```.
+- **The starting state** is `from`, written before the callback:
+  `Iter.loop(5, fn n -> ...)`, `Iter.loop(5, step)`. It fixes `S`. A loop
+  with state and no starting state is ``missing argument for parameter
+  'from'``.
 - **`break value`** ends the loop with `value`, which has type `S`: `break
-  "hello"` in `Iter.loop(fn n = 5 -> ...)` is `break value type mismatch:
+  "hello"` in `Iter.loop(5, fn n -> ...)` is `break value type mismatch:
   expected Int, got String`.
 - **Bare `break`** ends the loop with the state this round started with. A
   binding in the body that shadows the parameter does not change it.
 - **A stateless callback** (`fn -> ...`) has state `Unit`. Its body's result is
   `Unit`, every `break` in it is bare or `break Unit`, and the loop answers
-  `Unit`. `from:` beside it
-  is ``a stateless `Iter.loop` takes no starting state``.
+  `Unit`. The call takes the callback alone, `Iter.loop(fn -> ...)`. A
+  starting state beside it is ``a stateless `Iter.loop` takes no starting
+  state``.
 - `return` in the callback exits the callback.
 - **A loop that never breaks.** A callback with no `break` of its own (a
   `break` inside a nested lambda or `fn` belongs to that callback) never
@@ -6048,15 +6045,15 @@ fn sum_valid(total: Int, value: Int) -> Int {
 }
 
 fn main() {
-    dbg Iter.reduce([1, -2, 3], sum_valid, from: 0) // 4
+    dbg Iter.reduce([1, -2, 3], 0, sum_valid) // 4
 }
 ```
 
 Using `break` or `continue` makes a function *iter-sensitive*. It is then used
 in one way only: passed as an iteration callback itself, positional, by name or
 piped (`Iter.map(xs, keep)`, `Iter.find(xs, f: is_big)`, `xs |> Iter.map(keep)`).
-A fold or loop takes its starting value by name: `Iter.reduce(values,
-sum_valid, from: 0)`.
+A fold or loop takes its starting value before the callback:
+`Iter.reduce(values, 0, sum_valid)`.
 
 - Any call of it is an error at the call, since its signal would cross the
   caller: as the whole body of a callback lambda (`fn x -> keep(x)`) or capture
@@ -6065,12 +6062,12 @@ sum_valid, from: 0)`.
   callback. So is naming it as a value (`f = keep`, `[keep]`).
 - The error suggests passing the function, in a call its parameters fit: the
   iteration whose callback holds the call, otherwise `Iter.map` for one
-  parameter, or `Iter.reduce` with `from:` for two whose first parameter's type
+  parameter, or `Iter.reduce` after a starting value for two whose first parameter's type
   is its result's:
 
   ```text
   `keep` uses `continue`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.map(xs, keep)`
-  `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, add_until_zero, from: <start>)`
+  `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, <start>, add_until_zero)`
   ```
 
   Inside a callback the help is ``to decide in this callback instead, return a
@@ -6691,7 +6688,7 @@ fn produce(out: Sender<Int>, n: Int) -> Unit {
 }
 
 fn consume(inbox: Receiver<Int>) -> Int {
-    Iter.loop(fn sum: Int = 0 -> {
+    Iter.loop(0, fn sum: Int -> {
         case Receiver.receive(inbox) {
             Some(v) -> sum + v
             None -> break sum
@@ -7059,7 +7056,7 @@ pub struct Box {
 
 impl Literal for Box {
     fn from_fragments(fragments: List<Fragment<String>>) -> Box {
-        body = Iter.reduce(fragments, fn acc = "", frag -> {
+        body = Iter.reduce(fragments, "", fn acc, frag -> {
             case frag {
                 .Static(s) -> acc + s
                 .Dynamic(v) -> acc + v

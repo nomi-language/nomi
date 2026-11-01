@@ -206,7 +206,7 @@ impl Literal for Currency {
     /// The literal checks a custom currency by `Currency.custom`'s rules, and
     /// in a module, against the custom currencies its `nomi.toml` lists.
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Currency, Error> {
-        body = Iter.reduce(fragments, fn acc = "", frag -> {
+        body = Iter.reduce(fragments, "", fn acc, frag -> {
             case frag {
                 .Static(s) -> acc + s
                 .Dynamic(v) -> acc + v

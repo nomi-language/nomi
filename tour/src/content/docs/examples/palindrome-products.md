@@ -112,7 +112,7 @@ fn mirror(half: Int, length: Int) -> Int {
     rest
     |> Iter.iterate(&(&1 / 10))
     |> Iter.take_while(&(&1 > 0))
-    |> Iter.reduce(fn palindrome = half, r -> palindrome * 10 + r % 10)
+    |> Iter.reduce(half, fn palindrome, r -> palindrome * 10 + r % 10)
 }
 
 fn digit_count(n: Int) -> Int {

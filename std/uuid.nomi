@@ -95,7 +95,7 @@ impl Uuid {
 
         if count != 36 { return Err(#Error.Length{length: count}) }
 
-        #(_, high, low, failure) = Iter.reduce(codepoints, fn acc = #(0, 0, 0, None), cp -> {
+        #(_, high, low, failure) = Iter.reduce(codepoints, #(0, 0, 0, None), fn acc, cp -> {
             #(index, high, low, failure) = acc
 
             case failure {
@@ -196,7 +196,7 @@ impl Literal for Uuid {
     /// program is checked, so a malformed one is a compile error at the
     /// literal.
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Uuid, Error> {
-        body = Iter.reduce(fragments, fn acc = "", frag -> {
+        body = Iter.reduce(fragments, "", fn acc, frag -> {
             case frag {
                 .Static(s) -> acc + s
                 .Dynamic(v) -> acc + v
@@ -290,7 +290,7 @@ fn hex_digit(d: Int) -> String {
 // Eight bytes from start as one half. from_bytes has checked there are 16, so
 // no byte is missing.
 fn read_half(data: Bytes, start: Int) -> Int {
-    Iter.reduce(start..start + 8, fn acc = 0, i -> {
+    Iter.reduce(start..start + 8, 0, fn acc, i -> {
         byte = case Bytes.get(data, i) {
             Some(b) -> Byte.to_int(b)
             None -> 0

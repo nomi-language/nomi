@@ -133,7 +133,7 @@ fn main() -> Unit {
 // `(S) -> S` signature.
 func TestLoopStatefulKeywordSugar_Clean(t *testing.T) {
 	src := `fn main() -> Unit {
-  total = Iter.loop(fn sum: Int = 0 ->
+  total = Iter.loop(0, fn sum: Int ->
     if sum > 10 { break sum } else { sum + 1 }
   )
 }`

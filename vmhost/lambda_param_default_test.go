@@ -35,23 +35,23 @@ fn main() {
     s = fn #(a, b): #(Int, Int), #(c, d): #(Int, Int) = #(b, a) -> a * 1000 + b * 100 + c * 10 + d
     io.inspect(s(#(1, 2)))
     io.inspect(s(#(1, 2), #(3, 4)))
-    r = [1, 2, 3, 4] |> Iter.reduce(fn #(sum, count) = #(0, 0), x -> #(sum + x, count + 1))
+    r = [1, 2, 3, 4] |> Iter.reduce(#(0, 0), fn #(sum, count), x -> #(sum + x, count + 1))
     io.inspect(r)
-    q = [1, 2, 3] |> Iter.reduce(fn #Point{x, y} = #Point{x: 0, y: 1}, v -> #Point{x: x + v, y: y * (v + 1)})
+    q = [1, 2, 3] |> Iter.reduce(#Point{x: 0, y: 1}, fn #Point{x, y}, v -> #Point{x: x + v, y: y * (v + 1)})
     io.inspect(q)
-    w = [1, 2] |> Iter.reduce(fn #(s, #(lo, hi)) = #(0, #(100, 0)), v -> #(s + v, #(if v < lo { v } else { lo }, if v > hi { v } else { hi })))
+    w = [1, 2] |> Iter.reduce(#(0, #(100, 0)), fn #(s, #(lo, hi)), v -> #(s + v, #(if v < lo { v } else { lo }, if v > hi { v } else { hi })))
     io.inspect(w)
-    l = Iter.loop(fn #(n, acc): #(Int, Int) = #(5, 1) -> {
+    l = Iter.loop(#(5, 1), fn #(n, acc): #(Int, Int) -> {
         if n == 0 { break #(n, acc) }
         #(n - 1, acc * n)
     })
     io.inspect(l)
-    m = Iter.loop(fn #Point{x, y} = #Point{x: 0, y: 0} -> {
+    m = Iter.loop(#Point{x: 0, y: 0}, fn #Point{x, y} -> {
         if x == 3 { break #Point{x, y} }
         #Point{x: x + 1, y: y + x}
     })
     io.inspect(m)
-    o = Iter.loop(fn #(i, #(a, b)) = #(0, #(0, 1)) -> {
+    o = Iter.loop(#(0, #(0, 1)), fn #(i, #(a, b)) -> {
         if i == 10 { break #(i, #(a, b)) }
         #(i + 1, #(b, a + b))
     })

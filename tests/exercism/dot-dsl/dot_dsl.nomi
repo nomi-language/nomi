@@ -64,7 +64,7 @@ pub fn parse(text: String) -> Result<Graph, Error> {
 
     empty: Graph = #{nodes: %{}, edges: %{}, attrs: %{}}
 
-    Ok(Iter.reduce(statements, add, from: empty))
+    Ok(Iter.reduce(statements, empty, add))
 }
 
 fn is_comment(line: String) -> Bool {
@@ -168,14 +168,14 @@ fn add(graph: Graph, statement: Statement) -> Graph {
             #{..graph, nodes: with_attributes(graph.nodes, name, attributes)}
 
         #Statement.Edges{names, attributes} -> {
-            nodes = Iter.reduce(names, fn nodes = graph.nodes, name -> {
+            nodes = Iter.reduce(names, graph.nodes, fn nodes, name -> {
                 with_attributes(nodes, name, %{})
             })
 
             edges =
                 names
                 |> Iter.windows(2)
-                |> Iter.reduce(fn edges = graph.edges, pair -> {
+                |> Iter.reduce(graph.edges, fn edges, pair -> {
                     [a, b] = Iter.sort(pair) else { unreachable "a window of two holds two names" }
 
                     with_attributes(edges, #(a, b), attributes)

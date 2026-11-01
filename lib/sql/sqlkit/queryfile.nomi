@@ -144,7 +144,7 @@ pub fn parse(path: String, text: String) -> Result<File, List<Problem>> {
     read =
         lines
         |> Iter.with_index()
-        |> Iter.reduce(fn s, #(i, line) -> step(path, s, i + 1, line), from: start)
+        |> Iter.reduce(start, fn s, #(i, line) -> step(path, s, i + 1, line))
 
     state = finish(path, read)
 
@@ -421,19 +421,15 @@ fn parameters(
 
     params = parsed?
 
-    #(_, twice) = Iter.reduce(
-        params,
-        fn acc, p -> {
-            #(seen, twice) = acc
+    #(_, twice) = Iter.reduce(params, #([], None), fn acc, p -> {
+        #(seen, twice) = acc
 
-            if Iter.contains(seen, p.name) and twice == None {
-                #(seen, Some(p))
-            } else {
-                #([p.name, ..seen], twice)
-            }
-        },
-        from: #([], None),
-    )
+        if Iter.contains(seen, p.name) and twice == None {
+            #(seen, Some(p))
+        } else {
+            #([p.name, ..seen], twice)
+        }
+    })
 
     case twice {
         Some(p) ->
@@ -447,25 +443,21 @@ fn parameters(
 // The text between `from` and `to`, split at the commas outside brackets,
 // each piece with the index it starts at.
 fn split(chars: Vector<String>, from: Int, to: Int) -> List<#(Int, String)> {
-    #(pieces, start, _) = Iter.reduce(
-        Iter.from(from)
-        |> Iter.take(to - from),
-        fn acc, i -> {
-            #(pieces, start, depth) = acc
-            c = at(chars, i)
+    #(pieces, start, _) = Iter.reduce(Iter.from(from)
+    |> Iter.take(to - from), #([], from, 0), fn acc, i -> {
+        #(pieces, start, depth) = acc
+        c = at(chars, i)
 
-            if c == "," and depth == 0 {
-                #([#(start, slice(chars, start, i)), ..pieces], i + 1, depth)
-            } else if c == "(" or c == "<" or c == "[" or c == "{" {
-                #(pieces, start, depth + 1)
-            } else if c == ")" or c == ">" or c == "]" or c == "}" {
-                #(pieces, start, depth - 1)
-            } else {
-                acc
-            }
-        },
-        from: #([], from, 0),
-    )
+        if c == "," and depth == 0 {
+            #([#(start, slice(chars, start, i)), ..pieces], i + 1, depth)
+        } else if c == "(" or c == "<" or c == "[" or c == "{" {
+            #(pieces, start, depth + 1)
+        } else if c == ")" or c == ">" or c == "]" or c == "}" {
+            #(pieces, start, depth - 1)
+        } else {
+            acc
+        }
+    })
 
     Iter.reverse([#(start, slice(chars, start, to)), ..pieces])
 }

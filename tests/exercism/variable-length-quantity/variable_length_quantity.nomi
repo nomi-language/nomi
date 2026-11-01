@@ -28,7 +28,7 @@ fn encode_one(n: Int) -> List<Byte> {
 pub fn decode(bytes: List<Byte>) -> Result<List<Int>, String> {
     #(pending, values) =
         bytes
-        |> Iter.map_reduce(fn pending: Maybe<Int> = None, byte -> {
+        |> Iter.map_reduce(None, fn pending: Maybe<Int>, byte -> {
             value = Maybe.with_default(pending, 0) <<< 7 ||| Byte.to_int(byte &&& 0x7F)
 
             if byte &&& 0x80 == 0 {

@@ -257,7 +257,7 @@ fn later(x: Int) -> (Int) -> Int {
 }
 
 fn sum(xs: List<Int>) -> Int {
-    Iter.reduce(xs, fn acc = 0, _ -> acc + sum(xs))
+    Iter.reduce(xs, 0, fn acc, _ -> acc + sum(xs))
 }
 
 fn main() {

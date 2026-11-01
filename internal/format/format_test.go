@@ -883,8 +883,8 @@ func TestFormat_LambdaTail_ExprBody_BreaksIntoBlock(t *testing.T) {
 	// A single-expression tail lambda whose body does not fit on the
 	// parameters' line: the body moves below them in braces and the call
 	// closes `})`. The if-expr body stays inline on its own indented line.
-	src := "Iterator.reduce(list_of_every_item_seen_so_far, fn acc = [], item -> if f(item) { [item, ..acc] } else { acc })\n"
-	want := "Iterator.reduce(list_of_every_item_seen_so_far, fn acc = [], item -> {\n    if f(item) { [item, ..acc] } else { acc }\n})\n"
+	src := "Iterator.reduce(list_of_every_item_seen_so_far, [], fn acc, item -> if f(item) { [item, ..acc] } else { acc })\n"
+	want := "Iterator.reduce(list_of_every_item_seen_so_far, [], fn acc, item -> {\n    if f(item) { [item, ..acc] } else { acc }\n})\n"
 	got := formatTwice(t, src)
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
@@ -913,8 +913,8 @@ func TestFormat_LambdaTail_ExprBody_FitsInline(t *testing.T) {
 func TestFormat_LambdaTail_CaseBody_BreaksIntoBlock(t *testing.T) {
 	// A case body is inherently multi-line, so it goes below the
 	// parameters in braces and the call closes `})`.
-	src := "Iter.reduce(frags, fn acc = 0, frag -> case frag {\n0 -> acc\n1 -> acc + 1\n})\n"
-	want := "Iter.reduce(frags, fn acc = 0, frag -> {\n    case frag {\n        0 -> acc\n        1 -> acc + 1\n    }\n})\n"
+	src := "Iter.reduce(frags, 0, fn acc, frag -> case frag {\n0 -> acc\n1 -> acc + 1\n})\n"
+	want := "Iter.reduce(frags, 0, fn acc, frag -> {\n    case frag {\n        0 -> acc\n        1 -> acc + 1\n    }\n})\n"
 	got := formatTwice(t, src)
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
@@ -1720,10 +1720,10 @@ fn parse_test() -> Unit {
 }
 
 func TestFormat_AttachedAssertionBreaksControlFlowLambdaBody(t *testing.T) {
-	src := `//! assert loop(fn n = 0 -> if n >= 3 { break n } else { n + 1 }) == 3
+	src := `//! assert loop(0, fn n -> if n >= 3 { break n } else { n + 1 }) == 3
 pub host fn loop(f: (S) -> S) -> S
 `
-	want := `//! assert loop(fn n = 0 -> {
+	want := `//! assert loop(0, fn n -> {
 //!     if n >= 3 {
 //!         break n
 //!     } else {

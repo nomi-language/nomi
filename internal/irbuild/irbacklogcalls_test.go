@@ -164,7 +164,7 @@ pub fn twice(n: Int) -> Int {
 }
 
 fn countdown(from: Int) -> Int {
-  loop(fn n = from -> {
+  loop(from, fn n -> {
     if n == 0 { break n }
     n - 1
   })

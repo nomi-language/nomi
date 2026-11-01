@@ -64,7 +64,7 @@ import grade_school.School
 /// them and whether each was added.
 fn enroll(students: List<#(String, Int)>) -> #(School, List<Bool>) {
     students
-    |> Iter.map_reduce(fn school = School.new(), #(name, grade) -> {
+    |> Iter.map_reduce(School.new(), fn school, #(name, grade) -> {
         case School.add(school, name, grade) {
             Ok(added) -> #(added, True)
             Err(_) -> #(school, False)

@@ -13,7 +13,7 @@ fn bump(by: Int, c: Count = Count.zero) -> Count {
 }
 
 fn main() {
-    total = Iter.reduce([1, 2], fn c: Count = Count.zero, x -> #Count{n: c.n + x})
+    total = Iter.reduce([1, 2], Count.zero, fn c: Count, x -> #Count{n: c.n + x})
     io.print(total.n)
     io.print(bump(5).n)
     io.print(bump(5, #Count{n: 10}).n)

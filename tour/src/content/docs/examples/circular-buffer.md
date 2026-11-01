@@ -95,7 +95,7 @@ derive Equatable for Step
 fn replay(capacity: Int, steps: List<Step>) -> List<Step> {
     #(_buffer, happened) =
         steps
-        |> Iter.map_reduce(fn buffer = Buffer.new(capacity), step -> {
+        |> Iter.map_reduce(Buffer.new(capacity), fn buffer, step -> {
             case step {
                 .Write(item) or .WriteFails(item) ->
                     case Buffer.write(buffer, item) {

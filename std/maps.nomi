@@ -87,7 +87,7 @@ impl Map<K, V> {
     //! assert Map.merge_with(%{"x" => [1]}, %{"x" => [2]}, fn a, b -> a + b) == %{"x" => [1, 2]}
     //
     pub fn merge_with<K, V>(a: Map<K, V>, b: Map<K, V>, combine: (V, V) -> V) -> Map<K, V> {
-        Iter.reduce(b, from: a, fn merged, #(key, value) -> {
+        Iter.reduce(b, a, fn merged, #(key, value) -> {
             case Map.get(a, key) {
                 Some(mine) -> Map.put(merged, key, combine(mine, value))
                 None -> Map.put(merged, key, value)
@@ -105,7 +105,7 @@ impl Map<K, V> {
     //!
     //! tally =
     //!     ["x", "y", "x"]
-    //!     |> Iter.reduce(fn counts: Map<String, Int> = %{}, word -> {
+    //!     |> Iter.reduce(%{}, fn counts: Map<String, Int>, word -> {
     //!         Map.update(counts, word, 0, &(&1 + 1))
     //!     })
     //!
@@ -231,7 +231,7 @@ impl Hashable for Map<K, V> where K: Hashable, V: Hashable {
     // it agrees with `==` (which ignores insertion order). Requires Hashable keys
     // and values.
     fn hash(m: Map<K, V>) -> Int {
-        Iter.reduce(m, fn acc = 0, #(k, v) -> {
+        Iter.reduce(m, 0, fn acc, #(k, v) -> {
             Int.wrapping_add(
                 acc,
                 Int.wrapping_add(Int.wrapping_mul(Hashable.hash(k), 31), Hashable.hash(v)),

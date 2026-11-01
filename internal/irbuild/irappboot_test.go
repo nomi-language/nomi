@@ -372,7 +372,7 @@ fn boot() -> Result<App, String> {
 fn label() -> String { App.label }
 
 fn counted() -> Int {
-  Iter.loop(fn n = 0 -> {
+  Iter.loop(0, fn n -> {
     io.print("start ${label()}")
     with App.label = "iter ${n}"
     io.print(label())
@@ -424,7 +424,7 @@ fn pick(n: Int) -> Maybe<String> {
 }
 
 fn walk() -> Int {
-  Iter.loop(fn n = 0 -> {
+  Iter.loop(0, fn n -> {
     Some(v) = pick(n) else {
       with App.label = "fallback ${n}"
       io.print(label())

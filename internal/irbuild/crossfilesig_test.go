@@ -36,7 +36,7 @@ pub fn evens(n: Int) -> Iter<Int> {
 }
 
 pub fn sum_of(xs: Iter<Int>) -> Int {
-  Iter.reduce(xs, fn acc = 0, x -> acc + x)
+  Iter.reduce(xs, 0, fn acc, x -> acc + x)
 }
 `
 

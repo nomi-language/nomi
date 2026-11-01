@@ -165,7 +165,7 @@ fn print_sizes(lines: List<String>) {
 }
 
 fn loop_sum(xs: List<Maybe<Int>>) -> Int {
-    Iter.loop(fn state = #(0, xs) -> {
+    Iter.loop(#(0, xs), fn state -> {
         #(acc, rest) = state
         [head, ..tail] = rest else { break #(acc, rest) }
         Some(n) = head else { return #(acc, tail) }

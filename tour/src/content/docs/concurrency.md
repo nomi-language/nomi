@@ -109,7 +109,7 @@ fn produce(out: Sender<Int>, n: Int) -> Unit {
 }
 
 fn consume(inbox: Receiver<Int>) -> Int {
-    Iter.loop(fn sum = 0 -> {
+    Iter.loop(0, fn sum -> {
         case Receiver.receive(inbox) {
             Some(v) -> sum + v
             None -> break sum

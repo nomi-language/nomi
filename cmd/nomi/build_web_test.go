@@ -122,7 +122,7 @@ fn main() {
 }
 `,
 	"spin.nomi": `fn main() {
-  _ = Iter.loop(fn n = 0 -> n + 1)
+  _ = Iter.loop(0, fn n -> n + 1)
 }
 `,
 	"oom.nomi": `import std/io

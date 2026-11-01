@@ -33,7 +33,7 @@ struct Member {
 fn size(node: Node) -> Int {
     node.children
     |> Iter.map(&size(&1))
-    |> Iter.reduce(fn total = 1, n -> total + n)
+    |> Iter.reduce(1, fn total, n -> total + n)
 }
 
 fn length(link: Link) -> Int {

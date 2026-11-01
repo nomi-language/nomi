@@ -1955,20 +1955,20 @@ T Rex says woof
 T Rex says woof
 T 42
 T
-C iteration-and-loops.md:L105
+C iteration-and-loops.md:L103
 E 0
 N 0
 H 705c065f1a3c20be19bef8698b675a80529cdc10531725085cab506eec22c30b
 T dbg line 7: running = [3, 4, 8, 9, 14]
 T
-C iteration-and-loops.md:L132
+C iteration-and-loops.md:L130
 E 0
 N 0
 H ae8c6c2ef494f9c60ed2078f6531e13621dd3431a16064acc777190c26094019
 T dbg line 10: partial_sum = 60
 T dbg line 21: evens_doubled = [4, 8]
 T
-C iteration-and-loops.md:L214
+C iteration-and-loops.md:L213
 E 0
 N 0
 H 16b10ae3e23845972ee5886ede85b96a577624de697a8a6a3b99f6964bb53bb6
@@ -1983,19 +1983,19 @@ T dbg line 8: countdown = 0
 T dbg line 16: a = 89
 T dbg line 17: b = 144
 T
-C iteration-and-loops.md:L277
+C iteration-and-loops.md:L276
 E 0
 N 0
 H fc2001f86cb496326b727aeb6a1972240025c9ec4752876c7f369c8b4c36b864
 T dbg line 14: doubled = [10, 14]
 T
-C iteration-and-loops.md:L307
+C iteration-and-loops.md:L306
 E 0
 N 0
 H 51b359d8da0a1a2c0b66a41f0ce3b0d76ef0af3f7ffdb902db6b6e7d5e77a74d
 T dbg line 10: mapped = [10, 20, 300, 40, 50]
 T
-C iteration-and-loops.md:L356
+C iteration-and-loops.md:L355
 E 0
 N 0
 H 0bf4e9766d9ff4489c1114a5cc72fa4a89ac80121dc5bbc1485dab23d485d37c

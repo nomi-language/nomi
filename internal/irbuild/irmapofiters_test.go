@@ -16,7 +16,7 @@ struct Node {
 
 fn total(d: Node, key: String) -> Int {
     case Map.get(d.f, key) {
-        Some(it) -> it |> Iter.reduce(fn acc = 0, n -> acc + n)
+        Some(it) -> it |> Iter.reduce(0, fn acc, n -> acc + n)
         None -> -1
     }
 }

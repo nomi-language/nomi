@@ -104,7 +104,7 @@ fn ask<T>(account: Account, request: (Channel<T>) -> Request) -> T {
 /// The teller: answers requests one at a time until the inbox closes. The
 /// balance is the loop's state, `None` while the account is not open.
 fn serve(inbox: Receiver<Request>) -> Unit {
-    _final = Iter.loop(fn balance = None -> {
+    _final = Iter.loop(None, fn balance -> {
         case Receiver.receive(inbox) {
             Some(request) -> handle(balance, request)
             None -> break balance

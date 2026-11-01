@@ -675,7 +675,7 @@ func signalProject() incrementalProject {
 fn main() {
     io.inspect(Iter.map([1, -2, 3], lib.keep) |> Iter.to_list())
     io.inspect(Iter.map([1, 2], fn x -> lib.score(x) * 2) |> Iter.to_list())
-    Iter.loop(lib.step, from: 0)
+    Iter.loop(0, lib.step)
     io.print(label.text())
 }
 `,

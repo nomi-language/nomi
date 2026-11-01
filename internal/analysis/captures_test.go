@@ -198,7 +198,7 @@ func TestCapture_Rejections(t *testing.T) {
 		{"a parameter of the wrong type", "fn f() -> (String) -> Point { &#Point{x: &1, y: 0} }\n",
 			"field 'x' of Point: expected Int, got String"},
 		{"a reduction's callback", "fn f() -> Int { [1, 2] |> Iter.reduce(&(&1 + &2)) }\n",
-			"`Iter.reduce` needs a starting value\nhelp: give it with `from:`: `Iter.reduce(xs, f, from: <start>)`, or pass a lambda whose accumulator has a default: `fn acc = <start>, x -> ...`"},
+			"missing argument for parameter 'from'"},
 		{"no expected type, an operator function of several impls", "fn f() -> Int {\n    inv = &Int.divide(12, &1)\n    inv(4)\n}\n",
 			"cannot infer type for `&1` in `&Int.divide(12, &1)`\nhelp: `Int` has 2 `Divide` impls, whose right operands are `Int` and `NonZeroInt`, so only the function expected where the capture stands can pick one; annotate the binding with the function's type, as in `f: (Int) -> Int = &Int.divide(12, &1)`, or write a lambda with an annotated parameter, as in `fn x: Int -> Int.divide(12, x)`"},
 		{"no expected type, an operator function of several impls with both operands open", "fn f() -> Int {\n    div = &Int.divide(&1, &2)\n    div(12, 4)\n}\n",

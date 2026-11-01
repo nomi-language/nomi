@@ -11,7 +11,7 @@ import (
 const evaluateSource = `import std/io
 
 fn answer() -> Int {
-    Iter.reduce(1..=4, fn acc = 0, n -> acc + n)
+    Iter.reduce(1..=4, 0, fn acc, n -> acc + n)
 }
 
 fn spin(n: Int) -> Int {

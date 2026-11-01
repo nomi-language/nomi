@@ -108,7 +108,7 @@ fn sizes(lines: List<String>) -> List<#(Int, Int)> {
 }
 
 fn print_sizes(lines: List<String>) -> Int {
-    Iter.reduce(lines, fn count = 0, line -> {
+    Iter.reduce(lines, 0, fn count, line -> {
         Ok(_) = parse_size(line) else { continue }
         count + 1
     })

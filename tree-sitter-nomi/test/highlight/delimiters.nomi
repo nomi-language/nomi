@@ -257,7 +257,7 @@ fn blocks(xs: List<Int>, n: Int) -> Int {
             x + n
         })
         // <- punctuation.bracket
-        |> Iter.reduce(fn a = 0, b -> a + b)
+        |> Iter.reduce(0, fn a, b -> a + b)
 
     case total {
         //     ^ punctuation.bracket
@@ -281,13 +281,13 @@ fn tuple_param(#(a, b): #(Int, Int), #Point{x, y}) -> Int {
 }
 
 fn tuple_lambda(pairs: List<#(Int, Int)>) -> Int {
-    pairs |> Iter.map(fn #(a, _b) -> a) |> Iter.reduce(fn s = 0, n -> s + n)
+    pairs |> Iter.map(fn #(a, _b) -> a) |> Iter.reduce(0, fn s, n -> s + n)
     //                    ^ type
     //                          ^ type
 }
 
 fn struct_lambda(points: List<Point>) -> Int {
-    points |> Iter.map(fn #Point{x, y: _y} -> x) |> Iter.reduce(fn s = 0, n -> s + n)
+    points |> Iter.map(fn #Point{x, y: _y} -> x) |> Iter.reduce(0, fn s, n -> s + n)
     //                          ^ type
     //                                   ^ type
 }
@@ -591,7 +591,7 @@ fn unwrap_balance(Balance(v)) -> Int {
 }
 
 fn balance_lambda(xs: List<Balance>) -> Int {
-    xs |> Iter.map(fn Balance(v) -> v) |> Iter.reduce(fn s = 0, n -> s + n)
+    xs |> Iter.map(fn Balance(v) -> v) |> Iter.reduce(0, fn s, n -> s + n)
     //            ^ punctuation.bracket
     //                       ^ type
     //                         ^ type

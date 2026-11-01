@@ -15,12 +15,12 @@ fn board_size(cells: shapes.Board) -> Int {
 
 // An imported alias whose target names `Cell`, which this file never imports.
 fn weight(cells: Board) -> Int {
-    Iter.reduce(cells, fn sum: Int = 0, #(x, y) -> sum + x * y)
+    Iter.reduce(cells, 0, fn sum: Int, #(x, y) -> sum + x * y)
 }
 
 // A qualified alias over a struct the declaring file owns.
 fn total_x(points: shapes.Points) -> Int {
-    Iter.reduce(points, fn sum: Int = 0, p -> sum + p.x)
+    Iter.reduce(points, 0, fn sum: Int, p -> sum + p.x)
 }
 
 fn main() {

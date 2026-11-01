@@ -494,7 +494,7 @@ impl Reader {
     //
     pub fn lines(r: Reader) -> Iter<Result<String, Error>> {
         Iter.repeat(r)
-        |> Iter.scan(fn _: Result<String, Error> = Ok(""), reader -> {
+        |> Iter.scan(Ok(""), fn _: Result<String, Error>, reader -> {
             case Reader.read_line(reader) {
                 Ok(Some(line)) -> Ok(line)
                 Ok(None) -> break
@@ -523,7 +523,7 @@ impl Reader {
     //
     pub fn chunks(r: Reader, size: Int = 65536) -> Iter<Result<Bytes, Error>> {
         Iter.repeat(r)
-        |> Iter.scan(fn _: Result<Bytes, Error> = Ok(String.to_bytes("")), reader -> {
+        |> Iter.scan(Ok(String.to_bytes("")), fn _: Result<Bytes, Error>, reader -> {
             case Reader.read(reader, max: size) {
                 Ok(Some(chunk)) -> Ok(chunk)
                 Ok(None) -> break
@@ -765,7 +765,7 @@ impl Writer {
     //! assert data == String.to_bytes("abc")
     //
     pub fn write_all(w: Writer, chunks: Iter<Bytes>) -> Result<Unit, Error> {
-        Iter.reduce(chunks, fn written: Result<Unit, Error> = Ok(Unit), chunk -> {
+        Iter.reduce(chunks, Ok(Unit), fn written: Result<Unit, Error>, chunk -> {
             case Writer.write(w, chunk) {
                 Ok(_) -> written
                 failed -> break failed
@@ -794,7 +794,7 @@ impl Writer {
     //! assert Writer.write_lines(full, ["a", "b"]) == Result.Err(Error.BrokenPipe)
     //
     pub fn write_lines<T>(w: Writer, lines: Iter<T>) -> Result<Unit, Error> where T: Display {
-        Iter.reduce(lines, fn written: Result<Unit, Error> = Ok(Unit), line -> {
+        Iter.reduce(lines, Ok(Unit), fn written: Result<Unit, Error>, line -> {
             case Writer.write_text(w, "${line}\n") {
                 Ok(_) -> written
                 failed -> break failed

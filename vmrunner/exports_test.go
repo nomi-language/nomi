@@ -95,7 +95,7 @@ export fn letters() -> Int {
 }
 
 export fn mean(xs: List<Float>) -> Float {
-    Iter.reduce(xs, fn sum = 0.0, x -> sum + x) / Int.to_float(Iter.count(xs))
+    Iter.reduce(xs, 0.0, fn sum, x -> sum + x) / Int.to_float(Iter.count(xs))
 }
 
 export fn unique(xs: Vector<String>) -> Set<String> {

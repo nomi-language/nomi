@@ -9,7 +9,7 @@ import "testing"
 // case's end comment, so a lambda whose body is the case gained braces.
 func TestFormat_PatternGroupCommentStaysInItsBrackets(t *testing.T) {
 	src := "fn f(fragments: List<Fragment<String>>) -> String {\n" +
-		"    Iter.reduce(fragments, fn acc = \"\", frag ->\n" +
+		"    Iter.reduce(fragments, \"\", fn acc, frag ->\n" +
 		"        case frag {\n" +
 		"            .Static(s) -> acc + s\n" +
 		"            .Dynamic((\n" +
@@ -20,7 +20,7 @@ func TestFormat_PatternGroupCommentStaysInItsBrackets(t *testing.T) {
 		"    )\n" +
 		"}\n"
 	want := "fn f(fragments: List<Fragment<String>>) -> String {\n" +
-		"    Iter.reduce(fragments, fn acc = \"\", frag -> {\n" +
+		"    Iter.reduce(fragments, \"\", fn acc, frag -> {\n" +
 		"        case frag {\n" +
 		"            .Static(s) -> acc + s\n" +
 		"            .Dynamic(\n" +

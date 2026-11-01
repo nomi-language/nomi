@@ -472,7 +472,7 @@ fn start() -> Counter {
 }
 
 fn serve(inbox: Channel<Request>) -> Unit {
-    _final = Iter.loop(fn count = 0 -> {
+    _final = Iter.loop(0, fn count -> {
         case Receiver.receive(inbox.receiver) {
             Some(.Increment(n)) ->
                 count + n

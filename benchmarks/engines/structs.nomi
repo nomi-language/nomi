@@ -26,6 +26,6 @@ fn step(p: Particle) -> Particle {
 
 fn main() {
     start = #Particle{x: 1, y: 2, dx: 3, dy: 5}
-    last = Iter.reduce(1..=300000, fn p = start, _i -> step(p))
+    last = Iter.reduce(1..=300000, start, fn p, _i -> step(p))
     io.print(last.x + last.y)
 }

@@ -158,7 +158,7 @@ fn main() {
 }
 
 const irLoopShapesSource = `test "a state tuple advances through an if tail" {
-  #(_, steps) = Iter.loop(fn state = #(27, 0) -> {
+  #(_, steps) = Iter.loop(#(27, 0), fn state -> {
     #(n, count) = state
     if n == 1 { break state }
     if n % 2 == 0 {
@@ -172,11 +172,11 @@ const irLoopShapesSource = `test "a state tuple advances through an if tail" {
 }
 
 test "return is the next state and an if-else tail guards" {
-  a = Iter.loop(fn n = 1 -> {
+  a = Iter.loop(1, fn n -> {
     if n % 3 == 0 { break n }
     return n + 1
   })
-  b = Iter.loop(fn n = 5 -> if n == 0 { break n } else { n - 1 })
+  b = Iter.loop(5, fn n -> if n == 0 { break n } else { n - 1 })
 
   assert a == 3
   assert b == 0

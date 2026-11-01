@@ -144,7 +144,7 @@ fn next_id(tasks: Map<Int, Task>) -> Int {
     highest =
         tasks
         |> Map.keys()
-        |> Iter.reduce(fn highest = 0, id -> if id > highest { id } else { highest })
+        |> Iter.reduce(0, fn highest, id -> if id > highest { id } else { highest })
 
     highest + 1
 }

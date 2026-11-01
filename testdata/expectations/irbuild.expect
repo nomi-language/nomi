@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 390
+records 389
 declared-cases 0
-failing 84
+failing 83
 C assert_subject_test.nomi@48d9e255c7cfb143
 E 1
 N 0
@@ -811,201 +811,6 @@ T   |
 T 7 |         Duration{ms: n * 7}
 T   |                 ^
 T
-C control_test.nomi@5106566f59bd9d17
-E 1
-N 0
-H 7dc600d6d186701e5ee40fadf3478c7f32f8f8c08e0bc31ba31229956d352534
-S -- control_test.nomi 1062 --
-S import std/io
-S
-S test "an if arm" {
-S   x = if True {
-S     defer io.print("if arm ends")
-S     io.print("in if arm")
-S     1
-S   } else {
-S     2
-S   }
-S   io.print("after if")
-S   assert x == 1
-S }
-S
-S test "nested case arms" {
-S   x = case 1 {
-S     1 -> {
-S       defer io.print("outer arm ends")
-S       y = case 2 {
-S         2 -> {
-S           defer io.print("inner arm ends")
-S           10
-S         }
-S         _ -> 0
-S       }
-S       y + 1
-S     }
-S     _ -> 0
-S   }
-S   assert x == 11
-S }
-S
-S test "a loop callback's arm" {
-S   n = Iter.loop(fn n = 0 -> {
-S     case n {
-S       2 -> {
-S         defer io.print("break arm ends")
-S         break n
-S       }
-S       _ -> {
-S         defer io.print("next arm ends")
-S         n + 1
-S       }
-S     }
-S   })
-S   assert n == 2
-S }
-S
-S test "subtests rows" {
-S   subtests [1, 2], n {
-S     x = if n == 1 {
-S       defer io.print("row one ends")
-S       1
-S     } else {
-S       defer io.print("row two ends")
-S       n
-S     }
-S     assert x == n
-S   }
-S }
-S
-S test "a failed assertion in the arm" {
-S   x = if True {
-S     defer io.print("released on failure")
-S     assert False
-S     1
-S   } else {
-S     2
-S   }
-S   assert x == 1
-S }
-S
-S
-T ok <dir>/control_test.nomi :: an if arm
-T   in if arm
-T   if arm ends
-T   after if
-T ok <dir>/control_test.nomi :: nested case arms
-T   inner arm ends
-T   outer arm ends
-T ok <dir>/control_test.nomi :: a loop callback's arm
-T   next arm ends
-T   next arm ends
-T   break arm ends
-T ok <dir>/control_test.nomi :: subtests rows (2 cases)
-T   row one ends
-T   row two ends
-T FAIL <dir>/control_test.nomi :: a failed assertion in the arm
-T   released on failure
-T   line 65: assertion failed
-T     assert False
-T test result: FAILED. 5 passed, 1 failed
-T
-C control_test.nomi@517742633c495702
-E 0
-N 0
-H 19754445e4c69a310e32165423ec8f01856350ca7bed9dc209af9fea4dc4c8a6
-S -- control_test.nomi 1432 --
-S import std/io
-S
-S fn skip_odd(n: Int) -> Int {
-S   if n % 2 == 1 {
-S     continue
-S   }
-S   n * 10
-S }
-S
-S fn keep_until_big(n: Int) -> Bool {
-S   if n > 3 {
-S     break
-S   }
-S   n % 2 == 0
-S }
-S
-S fn below_five(n: Int) -> Bool {
-S   if n >= 5 {
-S     break False
-S   }
-S   True
-S }
-S
-S fn sum_small(total: Int, n: Int) -> Int {
-S   if n < 0 {
-S     continue
-S   }
-S   if total > 10 {
-S     break total
-S   }
-S   total + n
-S }
-S
-S fn stop_at_zero(total: Int, n: Int) -> Int {
-S   if n == 0 {
-S     break
-S   }
-S   total + n
-S }
-S
-S fn show_until_three(n: Int) -> Unit {
-S   if n == 3 {
-S     break
-S   }
-S   io.print("each ${n}")
-S }
-S
-S fn double_until(n: Int) -> Int {
-S   if n > 20 {
-S     break
-S   }
-S   n * 2
-S }
-S
-S test "map skips with continue" {
-S   assert Iter.map([1, 2, 3, 4], skip_odd) |> Iter.to_list() == [20, 40]
-S   assert [1, 2, 3, 4] |> Iter.map(skip_odd) |> Iter.to_list() == [20, 40]
-S }
-S
-S test "filter stops with a bare break" {
-S   assert Iter.filter([1, 2, 3, 4, 5, 6], keep_until_big) |> Iter.to_list() == [2]
-S }
-S
-S test "take_while stops with break False" {
-S   assert Iter.take_while([1, 2, 7, 3], below_five) |> Iter.to_list() == [1, 2]
-S }
-S
-S test "reduce continues and breaks with the accumulator" {
-S   assert Iter.reduce([1, -5, 2, 3, 20, 4], sum_small, from: 0) == 26
-S   assert Iter.reduce([1, 2, 0, 4], stop_at_zero, from: 0) == 3
-S }
-S
-S test "each stops" {
-S   Iter.each([1, 2, 3, 4], show_until_three)
-S   assert True
-S }
-S
-S test "iterate stops" {
-S   assert Iter.iterate(1, double_until) |> Iter.to_list() == [1, 2, 4, 8, 16]
-S }
-S
-S
-T ok <dir>/control_test.nomi :: map skips with continue
-T ok <dir>/control_test.nomi :: filter stops with a bare break
-T ok <dir>/control_test.nomi :: take_while stops with break False
-T ok <dir>/control_test.nomi :: reduce continues and breaks with the accumulator
-T ok <dir>/control_test.nomi :: each stops
-T   each 1
-T   each 2
-T ok <dir>/control_test.nomi :: iterate stops
-T test result: ok. 6 passed, 0 failed
-T
 C control_test.nomi@5433bdebe41a9edf
 E 0
 N 0
@@ -1171,40 +976,6 @@ T   |
 T 6 |         assert P{a: 1}.a == 1
 T   |                 ^
 T
-C control_test.nomi@5a95ebbdf8fa4574
-E 0
-N 0
-H df239d0dfebe598362ed0afb0c018706a170da6d3ac79246095ff3c1b0d2ae4c
-S -- control_test.nomi 523 --
-S fn skip_big(n: Int) -> Int {
-S   if n > 100 {
-S     continue
-S   }
-S   n
-S }
-S
-S fn stop_at_zero(total: Int, n: Int) -> Int {
-S   if n == 0 {
-S     break
-S   }
-S   total + n
-S }
-S
-S test "map skips through parentheses" {
-S   assert [5, 500, 7] |> Iter.map((skip_big)) |> Iter.to_list() == [5, 7]
-S   assert Iter.map([5, 500, 7], f: ((skip_big))) |> Iter.to_list() == [5, 7]
-S }
-S
-S test "reduce stops through parentheses" {
-S   assert [1, 2, 0, 4] |> Iter.reduce((stop_at_zero), from: 0) == 3
-S   assert Iter.reduce([1, 2, 0, 4], (stop_at_zero), from: 0) == 3
-S }
-S
-S
-T ok <dir>/control_test.nomi :: map skips through parentheses
-T ok <dir>/control_test.nomi :: reduce stops through parentheses
-T test result: ok. 2 passed, 0 failed
-T
 C control_test.nomi@68314484fe96882f
 E 1
 N 0
@@ -1259,109 +1030,6 @@ T         = #Date{day: 4, month: 1, year: 2026}
 T       Date.new(y)
 T         = #Date{day: 1, month: 1, year: 2026}
 T test result: FAILED. 2 passed, 1 failed
-T
-C control_test.nomi@6914938acaf5dea9
-E 1
-N 0
-H c06f2ff3c7c7f734eaa2faae46fe40f2e3bfca624f1fb98a1cf768b7744d6bb3
-S -- control_test.nomi 1472 --
-S import std/io
-S
-S fn skip_odd(n: Int) -> Int {
-S   if n % 2 == 1 {
-S     continue
-S   }
-S   n * 10
-S }
-S
-S fn keep_until_big(n: Int) -> Bool {
-S   if n > 3 {
-S     break
-S   }
-S   n % 2 == 0
-S }
-S
-S fn below_five(n: Int) -> Bool {
-S   if n >= 5 {
-S     break False
-S   }
-S   True
-S }
-S
-S fn sum_small(total: Int, n: Int) -> Int {
-S   if n < 0 {
-S     continue
-S   }
-S   if total > 10 {
-S     break total
-S   }
-S   total + n
-S }
-S
-S fn stop_at_zero(total: Int, n: Int) -> Int {
-S   if n == 0 {
-S     break
-S   }
-S   total + n
-S }
-S
-S fn show_until_three(n: Int) -> Unit {
-S   if n == 3 {
-S     break
-S   }
-S   io.print("each ${n}")
-S }
-S
-S fn double_until(n: Int) -> Int {
-S   if n > 20 {
-S     break
-S   }
-S   n * 2
-S }
-S
-S test "map skips with continue" {
-S   assert Iter.map([1, 2, 3, 4], skip_odd) |> Iter.to_list() == [20, 40]
-S   assert [1, 2, 3, 4] |> Iter.map(skip_odd) |> Iter.to_list() == [20, 40]
-S }
-S
-S test "filter stops with a bare break" {
-S   assert Iter.filter([1, 2, 3, 4, 5, 6], keep_until_big) |> Iter.to_list() == [2]
-S }
-S
-S test "take_while stops with break False" {
-S   assert Iter.take_while([1, 2, 7, 3], below_five) |> Iter.to_list() == [1, 2]
-S }
-S
-S test "reduce continues and breaks with the accumulator" {
-S   assert Iter.reduce([1, -5, 2, 3, 20, 4], fn total = 0, n -> sum_small(total, n)) == 26
-S   assert Iter.reduce([1, 2, 0, 4], fn total = 0, n -> stop_at_zero(total, n)) == 3
-S }
-S
-S test "each stops" {
-S   Iter.each([1, 2, 3, 4], show_until_three)
-S   assert True
-S }
-S
-S test "iterate stops" {
-S   assert Iter.iterate(1, double_until) |> Iter.to_list() == [1, 2, 4, 8, 16]
-S }
-S
-S
-T FAIL <dir>/control_test.nomi
-T error: `sum_small` uses `break` and `continue`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, sum_small, from: <start>)`
-T   --> <dir>/control_test.nomi:69:63
-T    |
-T 69 |   assert Iter.reduce([1, -5, 2, 3, 20, 4], fn total = 0, n -> sum_small(total, n)) == 26
-T    |                                                               ^^^^^^^^^
-T    = help: to decide in this callback instead, return a `Maybe` or an enum from `sum_small` and write `break` and `continue` here
-T
-T error: `stop_at_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, stop_at_zero, from: <start>)`
-T   --> <dir>/control_test.nomi:70:55
-T    |
-T 70 |   assert Iter.reduce([1, 2, 0, 4], fn total = 0, n -> stop_at_zero(total, n)) == 3
-T    |                                                       ^^^^^^^^^^^^
-T    = help: to decide in this callback instead, return a `Maybe` or an enum from `stop_at_zero` and write `break` here
-T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@6960112d30ff227d
 E 1
@@ -1513,6 +1181,40 @@ T       do_thing(n, &Int.max(&1, 70))
 T         = 77
 T test result: FAILED. 1 passed, 1 failed
 T
+C control_test.nomi@b45b0f0307fd7d21
+E 0
+N 0
+H df239d0dfebe598362ed0afb0c018706a170da6d3ac79246095ff3c1b0d2ae4c
+S -- control_test.nomi 511 --
+S fn skip_big(n: Int) -> Int {
+S   if n > 100 {
+S     continue
+S   }
+S   n
+S }
+S
+S fn stop_at_zero(total: Int, n: Int) -> Int {
+S   if n == 0 {
+S     break
+S   }
+S   total + n
+S }
+S
+S test "map skips through parentheses" {
+S   assert [5, 500, 7] |> Iter.map((skip_big)) |> Iter.to_list() == [5, 7]
+S   assert Iter.map([5, 500, 7], f: ((skip_big))) |> Iter.to_list() == [5, 7]
+S }
+S
+S test "reduce stops through parentheses" {
+S   assert [1, 2, 0, 4] |> Iter.reduce(0, (stop_at_zero)) == 3
+S   assert Iter.reduce([1, 2, 0, 4], 0, (stop_at_zero)) == 3
+S }
+S
+S
+T ok <dir>/control_test.nomi :: map skips through parentheses
+T ok <dir>/control_test.nomi :: reduce stops through parentheses
+T test result: ok. 2 passed, 0 failed
+T
 C control_test.nomi@c27e27dbe2baa231
 E 0
 N 0
@@ -1563,11 +1265,71 @@ T ok <dir>/control_test.nomi :: a namespaced type's impl function
 T ok <dir>/control_test.nomi :: a stdlib module's type-owned function
 T test result: ok. 3 passed, 0 failed
 T
-C control_test.nomi@d1875b6485c1225a
+C control_test.nomi@dca829aed7291c62
+E 1
+N 0
+H 106680309eabb99767168d8b002fbe1f43decc9a3c70b5469b540b3ef6566c58
+S -- control_test.nomi 213 --
+S test "binds two names" {
+S     [a, b, ..] = [1, 2, 3] else {
+S         unreachable "the list has three"
+S     }
+S
+S     assert a + b == 3
+S }
+S
+S test "traps" {
+S     #[a, b] = #[1] else {
+S         todo
+S     }
+S
+S     assert a == b
+S }
+S
+S
+T ok <dir>/control_test.nomi :: binds two names
+T FAIL <dir>/control_test.nomi :: traps
+T   todo reached at <dir>/control_test.nomi:11
+T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@e4097eb62b09a587
+E 1
+N 0
+H 84d8e326f85fe619bbf6a3d7eac6a54bad34305ccc4b3c018ec312db60e98763
+S -- control_test.nomi 133 --
+S test "a range literal argument" {
+S   assert Iter.count(1..4) == 4
+S }
+S
+S test "a bound range" {
+S   r = 1..=5
+S   assert Iter.count(r) == 4
+S }
+S
+S
+T FAIL <dir>/control_test.nomi :: a range literal argument
+T   line 2: assertion failed
+T     assert Iter.count(1..4) == 4
+T     values:
+T       1..4
+T         = #Range{end: Some(4), inclusive: False, start: 1}
+T       Iter.count(1..4)
+T         = 3
+T FAIL <dir>/control_test.nomi :: a bound range
+T   line 7: assertion failed
+T     assert Iter.count(r) == 4
+T     values:
+T       r
+T         = #Range{end: Some(5), inclusive: True, start: 1}
+T       Iter.count(r)
+T         = 5
+T test result: FAILED. 0 passed, 2 failed
+T
+C control_test.nomi@e6ffc2f7296adabb
 E 1
 N 0
 H 8cd3c8d26fa8fed6393ed8aab75ab0af4bd8bb46dea56191de249c21e21e3b46
-S -- control_test.nomi 996 --
+S -- control_test.nomi 995 --
 S import {
 S   std/io
 S   std/literals.{Fragment, Literal}
@@ -1579,7 +1341,7 @@ S }
 S
 S impl Literal for Upper {
 S   fn from_fragments(fragments: List<Fragment<String>>) -> Upper {
-S     text = Iter.reduce(fragments, fn acc = "", frag ->
+S     text = Iter.reduce(fragments, "", fn acc, frag ->
 S       case frag {
 S         .Static(s) -> acc + String.uppercase(s)
 S         .Dynamic(v) -> acc + v
@@ -1669,66 +1431,6 @@ T       u.text
 T         = "ABC"
 T test result: FAILED. 0 passed, 6 failed
 T
-C control_test.nomi@dca829aed7291c62
-E 1
-N 0
-H 106680309eabb99767168d8b002fbe1f43decc9a3c70b5469b540b3ef6566c58
-S -- control_test.nomi 213 --
-S test "binds two names" {
-S     [a, b, ..] = [1, 2, 3] else {
-S         unreachable "the list has three"
-S     }
-S
-S     assert a + b == 3
-S }
-S
-S test "traps" {
-S     #[a, b] = #[1] else {
-S         todo
-S     }
-S
-S     assert a == b
-S }
-S
-S
-T ok <dir>/control_test.nomi :: binds two names
-T FAIL <dir>/control_test.nomi :: traps
-T   todo reached at <dir>/control_test.nomi:11
-T test result: FAILED. 1 passed, 1 failed
-T
-C control_test.nomi@e4097eb62b09a587
-E 1
-N 0
-H 84d8e326f85fe619bbf6a3d7eac6a54bad34305ccc4b3c018ec312db60e98763
-S -- control_test.nomi 133 --
-S test "a range literal argument" {
-S   assert Iter.count(1..4) == 4
-S }
-S
-S test "a bound range" {
-S   r = 1..=5
-S   assert Iter.count(r) == 4
-S }
-S
-S
-T FAIL <dir>/control_test.nomi :: a range literal argument
-T   line 2: assertion failed
-T     assert Iter.count(1..4) == 4
-T     values:
-T       1..4
-T         = #Range{end: Some(4), inclusive: False, start: 1}
-T       Iter.count(1..4)
-T         = 3
-T FAIL <dir>/control_test.nomi :: a bound range
-T   line 7: assertion failed
-T     assert Iter.count(r) == 4
-T     values:
-T       r
-T         = #Range{end: Some(5), inclusive: True, start: 1}
-T       Iter.count(r)
-T         = 5
-T test result: FAILED. 0 passed, 2 failed
-T
 C control_test.nomi@ed334e30d62d5e99
 E 0
 N 0
@@ -1803,6 +1505,103 @@ S
 T ok <dir>/control_test.nomi :: present, absent and mistyped optional fields
 T test result: ok. 1 passed, 0 failed
 T
+C control_test.nomi@f4a432a55f99f18f
+E 0
+N 0
+H 19754445e4c69a310e32165423ec8f01856350ca7bed9dc209af9fea4dc4c8a6
+S -- control_test.nomi 1420 --
+S import std/io
+S
+S fn skip_odd(n: Int) -> Int {
+S   if n % 2 == 1 {
+S     continue
+S   }
+S   n * 10
+S }
+S
+S fn keep_until_big(n: Int) -> Bool {
+S   if n > 3 {
+S     break
+S   }
+S   n % 2 == 0
+S }
+S
+S fn below_five(n: Int) -> Bool {
+S   if n >= 5 {
+S     break False
+S   }
+S   True
+S }
+S
+S fn sum_small(total: Int, n: Int) -> Int {
+S   if n < 0 {
+S     continue
+S   }
+S   if total > 10 {
+S     break total
+S   }
+S   total + n
+S }
+S
+S fn stop_at_zero(total: Int, n: Int) -> Int {
+S   if n == 0 {
+S     break
+S   }
+S   total + n
+S }
+S
+S fn show_until_three(n: Int) -> Unit {
+S   if n == 3 {
+S     break
+S   }
+S   io.print("each ${n}")
+S }
+S
+S fn double_until(n: Int) -> Int {
+S   if n > 20 {
+S     break
+S   }
+S   n * 2
+S }
+S
+S test "map skips with continue" {
+S   assert Iter.map([1, 2, 3, 4], skip_odd) |> Iter.to_list() == [20, 40]
+S   assert [1, 2, 3, 4] |> Iter.map(skip_odd) |> Iter.to_list() == [20, 40]
+S }
+S
+S test "filter stops with a bare break" {
+S   assert Iter.filter([1, 2, 3, 4, 5, 6], keep_until_big) |> Iter.to_list() == [2]
+S }
+S
+S test "take_while stops with break False" {
+S   assert Iter.take_while([1, 2, 7, 3], below_five) |> Iter.to_list() == [1, 2]
+S }
+S
+S test "reduce continues and breaks with the accumulator" {
+S   assert Iter.reduce([1, -5, 2, 3, 20, 4], 0, sum_small) == 26
+S   assert Iter.reduce([1, 2, 0, 4], 0, stop_at_zero) == 3
+S }
+S
+S test "each stops" {
+S   Iter.each([1, 2, 3, 4], show_until_three)
+S   assert True
+S }
+S
+S test "iterate stops" {
+S   assert Iter.iterate(1, double_until) |> Iter.to_list() == [1, 2, 4, 8, 16]
+S }
+S
+S
+T ok <dir>/control_test.nomi :: map skips with continue
+T ok <dir>/control_test.nomi :: filter stops with a bare break
+T ok <dir>/control_test.nomi :: take_while stops with break False
+T ok <dir>/control_test.nomi :: reduce continues and breaks with the accumulator
+T ok <dir>/control_test.nomi :: each stops
+T   each 1
+T   each 2
+T ok <dir>/control_test.nomi :: iterate stops
+T test result: ok. 6 passed, 0 failed
+T
 C control_test.nomi@f5d6099dd830e022
 E 1
 N 0
@@ -1828,6 +1627,104 @@ T         = 3
 T       String.pad_start("7", width: w)
 T         = "  7"
 T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@f845a3aaa045fae8
+E 1
+N 0
+H 7dc600d6d186701e5ee40fadf3478c7f32f8f8c08e0bc31ba31229956d352534
+S -- control_test.nomi 1061 --
+S import std/io
+S
+S test "an if arm" {
+S   x = if True {
+S     defer io.print("if arm ends")
+S     io.print("in if arm")
+S     1
+S   } else {
+S     2
+S   }
+S   io.print("after if")
+S   assert x == 1
+S }
+S
+S test "nested case arms" {
+S   x = case 1 {
+S     1 -> {
+S       defer io.print("outer arm ends")
+S       y = case 2 {
+S         2 -> {
+S           defer io.print("inner arm ends")
+S           10
+S         }
+S         _ -> 0
+S       }
+S       y + 1
+S     }
+S     _ -> 0
+S   }
+S   assert x == 11
+S }
+S
+S test "a loop callback's arm" {
+S   n = Iter.loop(0, fn n -> {
+S     case n {
+S       2 -> {
+S         defer io.print("break arm ends")
+S         break n
+S       }
+S       _ -> {
+S         defer io.print("next arm ends")
+S         n + 1
+S       }
+S     }
+S   })
+S   assert n == 2
+S }
+S
+S test "subtests rows" {
+S   subtests [1, 2], n {
+S     x = if n == 1 {
+S       defer io.print("row one ends")
+S       1
+S     } else {
+S       defer io.print("row two ends")
+S       n
+S     }
+S     assert x == n
+S   }
+S }
+S
+S test "a failed assertion in the arm" {
+S   x = if True {
+S     defer io.print("released on failure")
+S     assert False
+S     1
+S   } else {
+S     2
+S   }
+S   assert x == 1
+S }
+S
+S
+T ok <dir>/control_test.nomi :: an if arm
+T   in if arm
+T   if arm ends
+T   after if
+T ok <dir>/control_test.nomi :: nested case arms
+T   inner arm ends
+T   outer arm ends
+T ok <dir>/control_test.nomi :: a loop callback's arm
+T   next arm ends
+T   next arm ends
+T   break arm ends
+T ok <dir>/control_test.nomi :: subtests rows (2 cases)
+T   row one ends
+T   row two ends
+T FAIL <dir>/control_test.nomi :: a failed assertion in the arm
+T   released on failure
+T   line 65: assertion failed
+T     assert False
+T test result: FAILED. 5 passed, 1 failed
 T
 C control_test.nomi@fa2377359441a82b
 E 1
@@ -2256,11 +2153,11 @@ T         = Duration(1000000000)
 T ok <dir>/group_test.nomi :: channel equality / a closed channel answers None
 T test result: FAILED. 2 passed, 4 failed
 T
-C group_test.nomi@2643edb100e8c1e3
+C group_test.nomi@43f2556fef0b4ab0
 E 0
 N 0
 H e019c6e21c78ff249c81afe7868bda70b47a34ab26570bb52c25d9e725941521
-S -- counter_app.nomi 6147 --
+S -- counter_app.nomi 6146 --
 S //# A single long-lived worker owning mutable state, driven by messages.
 S //#
 S //# This is the shape you reach for when several callers need to share
@@ -2351,7 +2248,7 @@ S /// What serializes the work is that exactly one of these runs per
 S /// inbox — not the group's `max_running`, which is about how much of
 S /// the group's whole workload runs at once.
 S fn serve(inbox: Channel<Request>) -> Unit {
-S     _final = Iter.loop(fn count = 0 -> {
+S     _final = Iter.loop(0, fn count -> {
 S         case Receiver.receive(inbox.receiver) {
 S             Some(Request.Increment(n)) ->
 S                 count + n
@@ -2543,6 +2440,111 @@ S
 T ok <dir>/group_test.nomi :: group / reads the app
 T   boot
 T test result: ok. 1 passed, 0 failed
+T
+C group_test.nomi@45705bbbfeb87dae
+E 1
+N 0
+H 86c694c0d6fcd854c516c6b100dc30720c2c6251fa0554221af75252529dfc07
+S -- group_test.nomi 1902 --
+S import {
+S   std/channels.{Channel, Receiver, Sender}
+S   std/duration.Duration
+S   std/supervisors.Supervisor
+S   std/tasks.{Outcome, Task}
+S   std/testing.Clock
+S   std/timer
+S }
+S
+S pub struct App {
+S   context: Context
+S   work: Supervisor
+S   alerts: Channel<String>
+S }
+S
+S fn report(message: String) -> Unit {
+S   case Sender.send(App.alerts.sender, message) {
+S     Ok(_) -> Unit
+S     Err(_) -> Unit
+S   }
+S }
+S
+S fn slow() -> Unit {
+S   timer.sleep(Duration.seconds(30))
+S   report("SHOULD NOT ARRIVE")
+S }
+S
+S fn drain() -> List<String> {
+S   Sender.close(App.alerts.sender)
+S   Iter.loop([], fn seen ->
+S     case Receiver.receive(App.alerts.receiver) {
+S       Some(message) -> [message, ..seen]
+S       None -> break seen
+S     }
+S   )
+S }
+S
+S pub fn boot() -> Result<App, String> {
+S   Ok(#App{
+S     context: Context.root(),
+S     work: Supervisor.new(max_running: 2),
+S     alerts: Channel.buffered<String>(8),
+S   })
+S }
+S
+S fn main() {}
+S
+S group "tasks" {
+S   clock Clock.Virtual
+S
+S   boot boot()
+S
+S   test "a cancelled task reports Cancelled" {
+S     doomed = Supervisor.spawn(App.work, fn -> slow())
+S     Task.cancel(doomed)
+S     cancelled: Outcome<Unit> = .Cancelled
+S     assert Task.outcome(doomed) == cancelled
+S   }
+S
+S   test "a failing outcome comparison shows its rows" {
+S     done = Supervisor.spawn(App.work, fn -> report("quick"))
+S     _ = Supervisor.flush(App.work)
+S     cancelled: Outcome<Unit> = .Cancelled
+S     assert Task.outcome(done) == cancelled
+S   }
+S
+S   test "any and all over a drained list" {
+S     _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
+S     _ = Supervisor.flush(App.work)
+S     seen = drain()
+S     assert Iter.any(seen, fn m -> m == "audited 7")
+S     assert Iter.all(seen, fn m -> String.contains(m, "audited"))
+S     refute Iter.any(seen, fn m -> m == "missing")
+S   }
+S
+S   test "a failing any shows its operand" {
+S     _ = Supervisor.spawn(App.work, fn -> report("x"))
+S     _ = Supervisor.flush(App.work)
+S     assert drain() |> Iter.all(fn m -> m == "y")
+S   }
+S }
+S
+S
+T ok <dir>/group_test.nomi :: tasks / a cancelled task reports Cancelled
+T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
+T   line 64: assertion failed
+T     assert Task.outcome(done) == cancelled
+T     values:
+T       done
+T         = <task>
+T       Task.outcome(done)
+T         = Completed(Unit)
+T       cancelled
+T         = Cancelled
+T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
+T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
+T   line 79: assertion failed
+T     assert drain() |> Iter.all(fn m -> m == "y")
+T test result: FAILED. 2 passed, 2 failed
 T
 C group_test.nomi@4e485edfede2a70c
 E 0
@@ -2937,111 +2939,6 @@ T   --> <dir>/group_test.nomi:31:6
 T    |
 T 31 |   App{context: Context.root(), done}
 T    |      ^
-T
-C group_test.nomi@6c9c3c822adf3680
-E 1
-N 0
-H 86c694c0d6fcd854c516c6b100dc30720c2c6251fa0554221af75252529dfc07
-S -- group_test.nomi 1903 --
-S import {
-S   std/channels.{Channel, Receiver, Sender}
-S   std/duration.Duration
-S   std/supervisors.Supervisor
-S   std/tasks.{Outcome, Task}
-S   std/testing.Clock
-S   std/timer
-S }
-S
-S pub struct App {
-S   context: Context
-S   work: Supervisor
-S   alerts: Channel<String>
-S }
-S
-S fn report(message: String) -> Unit {
-S   case Sender.send(App.alerts.sender, message) {
-S     Ok(_) -> Unit
-S     Err(_) -> Unit
-S   }
-S }
-S
-S fn slow() -> Unit {
-S   timer.sleep(Duration.seconds(30))
-S   report("SHOULD NOT ARRIVE")
-S }
-S
-S fn drain() -> List<String> {
-S   Sender.close(App.alerts.sender)
-S   Iter.loop(fn seen = [] ->
-S     case Receiver.receive(App.alerts.receiver) {
-S       Some(message) -> [message, ..seen]
-S       None -> break seen
-S     }
-S   )
-S }
-S
-S pub fn boot() -> Result<App, String> {
-S   Ok(#App{
-S     context: Context.root(),
-S     work: Supervisor.new(max_running: 2),
-S     alerts: Channel.buffered<String>(8),
-S   })
-S }
-S
-S fn main() {}
-S
-S group "tasks" {
-S   clock Clock.Virtual
-S
-S   boot boot()
-S
-S   test "a cancelled task reports Cancelled" {
-S     doomed = Supervisor.spawn(App.work, fn -> slow())
-S     Task.cancel(doomed)
-S     cancelled: Outcome<Unit> = .Cancelled
-S     assert Task.outcome(doomed) == cancelled
-S   }
-S
-S   test "a failing outcome comparison shows its rows" {
-S     done = Supervisor.spawn(App.work, fn -> report("quick"))
-S     _ = Supervisor.flush(App.work)
-S     cancelled: Outcome<Unit> = .Cancelled
-S     assert Task.outcome(done) == cancelled
-S   }
-S
-S   test "any and all over a drained list" {
-S     _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
-S     _ = Supervisor.flush(App.work)
-S     seen = drain()
-S     assert Iter.any(seen, fn m -> m == "audited 7")
-S     assert Iter.all(seen, fn m -> String.contains(m, "audited"))
-S     refute Iter.any(seen, fn m -> m == "missing")
-S   }
-S
-S   test "a failing any shows its operand" {
-S     _ = Supervisor.spawn(App.work, fn -> report("x"))
-S     _ = Supervisor.flush(App.work)
-S     assert drain() |> Iter.all(fn m -> m == "y")
-S   }
-S }
-S
-S
-T ok <dir>/group_test.nomi :: tasks / a cancelled task reports Cancelled
-T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
-T   line 64: assertion failed
-T     assert Task.outcome(done) == cancelled
-T     values:
-T       done
-T         = <task>
-T       Task.outcome(done)
-T         = Completed(Unit)
-T       cancelled
-T         = Cancelled
-T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
-T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
-T   line 79: assertion failed
-T     assert drain() |> Iter.all(fn m -> m == "y")
-T test result: FAILED. 2 passed, 2 failed
 T
 C group_test.nomi@8b5f68cfae1069f4
 E 1
@@ -3724,7 +3621,7 @@ T twice via alias and qualified agree: True
 T has = True
 T qualified label = Grace
 T
-C internal/irbuild/testdata/binding_else.nomi@9aedc3052b5efa2b
+C internal/irbuild/testdata/binding_else.nomi@25960f50f691dfe2
 E 0
 N 0
 H 72171d0aa936d32324eccb5a4375ac5b35124dd80bc030f6131555bdfa898a51
@@ -5138,7 +5035,7 @@ T plus = 42
 T twice = 42
 T weighted = 35
 T
-C internal/irbuild/testdata/fn_destructure_shapes.nomi@0a55fe8c705fce3a
+C internal/irbuild/testdata/fn_destructure_shapes.nomi@5332e074d1e9623b
 E 0
 N 0
 H 592425ec8f97a0ed95d946716f869974c2f271fc8bc5c1a0f5baa2413f24ac21
@@ -5193,7 +5090,7 @@ T clean = False
 T clean-first = none
 T own = mine
 T
-C internal/irbuild/testdata/fragment.nomi@2e556b57383abffc
+C internal/irbuild/testdata/fragment.nomi@9d1c68c2a7268a17
 E 0
 N 0
 H 42d5787d5a36a3a9a9653d5a1fbc2572039d6d98b0672cdd3a2213ab526d46ad
@@ -5312,7 +5209,7 @@ T 42
 T forty-two
 T 7
 T
-C internal/irbuild/testdata/generic_loop_break.nomi@7545953e95b8c3f1
+C internal/irbuild/testdata/generic_loop_break.nomi@3e8b0b9f35f78dbc
 E 0
 N 0
 H 178fefdb8cc14f817f047e4b0c8ace9a131bc1fe49eaf3429dd120aa9dd43790
@@ -5712,7 +5609,7 @@ T None
 T #{a: 1, a0: 2}
 T ["a", "b"]
 T
-C internal/irbuild/testdata/iter_adapter_ctrl.nomi@f675c93d7ee6c0c7
+C internal/irbuild/testdata/iter_adapter_ctrl.nomi@36b39de5fce3965a
 E 0
 N 0
 H 994fc8b79823b3190674867707473ac4a361d6b9dd3b20f591b6e3a85fdfcce6
@@ -5738,7 +5635,7 @@ T map return is the element: [10, 20, 300, 40, 50]
 T nested fn early returns: 185
 T done
 T
-C internal/irbuild/testdata/iter_loop.nomi@40b4eeb8bf6b49f1
+C internal/irbuild/testdata/iter_loop.nomi@6dc96547d1361e8f
 E 0
 N 0
 H d757b5feaf1b780f8bb4a5d07234a2a5cf1f76d050a9a6f45f2be4a42cb983de
@@ -5819,7 +5716,7 @@ T evaluating 5
 T evaluating 4
 T [4]
 T
-C internal/irbuild/testdata/iter_reduce_ctrl.nomi@916baed74c3869f2
+C internal/irbuild/testdata/iter_reduce_ctrl.nomi@294d1249c356850a
 E 0
 N 0
 H 7e9dd3a4afcb7278bcbd40934d68c5b4ea002dc14122357c3d1610f18b233a4d
@@ -5831,7 +5728,7 @@ T return advances the accumulator: 3
 T break before the element keeps the fold so far: 9
 T done
 T
-C internal/irbuild/testdata/iter_reduce_seed.nomi@2c98aa76ea01f33c
+C internal/irbuild/testdata/iter_reduce_seed.nomi@ca86fc0bdda3ed91
 E 0
 N 0
 H ce1f3b13bc640f2c2f1d4b4ec17deba3679802ea091be7507f456fb5c83b0b87
@@ -6034,7 +5931,7 @@ T True
 T False
 T True
 T
-C internal/irbuild/testdata/lambda_defaults.nomi@85305d2891dade90
+C internal/irbuild/testdata/lambda_defaults.nomi@540aac712ada1d65
 E 0
 N 0
 H 975c064449e1607fb8ca19bdb6a5cd2841b7bacd932d9e6dcd8753931d68528f
@@ -6226,7 +6123,7 @@ T evaluating 2
 T evaluating 3
 T [1, 2, 3]
 T
-C internal/irbuild/testdata/literal_sibling/main.nomi@86de111655aea117
+C internal/irbuild/testdata/literal_sibling/main.nomi@1aeb3ebfc50ed173
 E 0
 N 0
 H 28f046f08dc2556d3ee7b475665db2b6fd6ce63b090ccf6b8629e1510eaee9d1
@@ -6236,7 +6133,7 @@ T static/c
 T dynamic/7
 T |static/a|dynamic/b|static/z
 T
-C internal/irbuild/testdata/literal_sibling_impl/main.nomi@3b91f66f0f75cfe7
+C internal/irbuild/testdata/literal_sibling_impl/main.nomi@a15c372b5d8b986b
 E 0
 N 0
 H 00614806df1427eb8d57357fea2abc13b892f808b61d01df1c56f0b13874e563
@@ -6470,7 +6367,7 @@ T ok <dir>/named_type_arith.nomi :: std/duration's package is pulled in transiti
 T   shifted = 105
 T test result: ok. 5 passed, 0 failed
 T
-C internal/irbuild/testdata/namespaced_types.nomi@d26a8210ee1d87d8
+C internal/irbuild/testdata/namespaced_types.nomi@7d62c6e752482fa2
 E 0
 N 0
 H b42115fe08e2be67da82efc87142f40b9e2a2ef78f98cf3039cf9ec23c0faeda
@@ -6622,7 +6519,7 @@ T     assert [a, b] = ["one"]
 T     actual: ["one"]
 T test result: FAILED. 3 passed, 4 failed
 T
-C internal/irbuild/testdata/pattern_if.nomi@93848c37e9d0f418
+C internal/irbuild/testdata/pattern_if.nomi@3ca76dc0c50a4181
 E 0
 N 0
 H c4e679b2f7ee5dc769032e6f42dc46513eb0fefa736e6067def11388ad996b5a
@@ -7030,7 +6927,7 @@ H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
 T label=staged
 T tier=7
 T
-C internal/irbuild/testdata/ranges.nomi@f82debe4fb7863df
+C internal/irbuild/testdata/ranges.nomi@5f7e0d4d6eb0cc18
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
@@ -7186,7 +7083,7 @@ T 7
 T 1,a
 T 9
 T
-C internal/irbuild/testdata/sets.nomi@2c769d6b2dd33153
+C internal/irbuild/testdata/sets.nomi@2e3b391b3ec5e4a0
 E 0
 N 0
 H 92594ba64d4666d7f272ad8bf660a286db600e9049b96d036fac50ffba818458
@@ -7472,7 +7369,7 @@ T lt True
 T ge False
 T compare Less
 T
-C internal/irbuild/testdata/std_dynamic_boundary.nomi@44c23230db57fc58
+C internal/irbuild/testdata/std_dynamic_boundary.nomi@bd0a1589a154cc46
 E 0
 N 0
 H 941b59481e646268a7b4716edc190c91b6f997178b055115e07a4357921aeba6
@@ -7856,7 +7753,7 @@ T [e=10]
 T shelf:11
 T shelf=12
 T
-C internal/irbuild/testdata/tail_callback_boundary.nomi@d91e4ba5cda4201c
+C internal/irbuild/testdata/tail_callback_boundary.nomi@2d9947b7c61fe59a
 E 0
 N 0
 H 62163395ea4f92cc4e781b8687add4ac2cc164c64d619ea4342061d6280eb13a
@@ -8437,7 +8334,7 @@ T   after the lambda
 T ok <dir>/try_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 3 passed, 4 failed
 T
-C internal/irbuild/testdata/tuple_coerce_and_pattern.nomi@461f06ff4e21d970
+C internal/irbuild/testdata/tuple_coerce_and_pattern.nomi@535a49d28242cc55
 E 0
 N 0
 H f7417b0b336cecaddde47cd35eeedbf61ff98fff935b4b37132e7cf113aaaafa
@@ -8517,7 +8414,7 @@ T wrong_tag = fell through
 T wrong_arity = fell through
 T wrong_items = fell through
 T
-C internal/irbuild/testdata/typed_literal.nomi@a4caf7babc632013
+C internal/irbuild/testdata/typed_literal.nomi@b3fcafd2b3ab7d4c
 E 0
 N 0
 H b2440d42949f32ed14f7b377fdcb8229a7f8956819d9bb79cd786f47b629d342
@@ -8687,7 +8584,7 @@ T 5/1
 T lib
 T entry
 T
-C internal/irbuild/testdata/vectors.nomi@dc06385d70c2a3ae
+C internal/irbuild/testdata/vectors.nomi@dd4fc395709281aa
 E 0
 N 0
 H 24de1e677c8687a7e8e1a9b75adc30f680795dcc0e324ccfa7a94ffb56dd1da7
@@ -8781,11 +8678,11 @@ T   line 27: division by zero
 T ok <dir>/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
-C iter_test.nomi@311d79d7b7a8b75a
+C iter_test.nomi@081b11f1020de137
 E 1
 N 0
 H 91330d377fd3c5b2e460b9cd400a8a3b7fc0083a4134ede8ee739afb429e9f65
-S -- iter_test.nomi 718 --
+S -- iter_test.nomi 717 --
 S fn double(n: Int) -> Int {
 S   n * 2
 S }
@@ -8796,7 +8693,7 @@ S   assert Iter.count(xs) == 3
 S }
 S
 S test "a pipeline bound before the assertion" {
-S   total = [1, 2, 3, 4] |> Iter.filter(fn x -> x % 2 == 0) |> Iter.reduce(fn a = 0, x -> a + x)
+S   total = [1, 2, 3, 4] |> Iter.filter(fn x -> x % 2 == 0) |> Iter.reduce(0, fn a, x -> a + x)
 S   assert total == 6
 S }
 S
@@ -8946,25 +8843,6 @@ T       n
 T         = 3
 T test result: FAILED. 1 passed, 5 failed
 T
-C main.nomi@02ef887e242144aa
-E 1
-N 0
-H 9b2b791803c2f8caa13199b43aca2ae120ab894503a905c98a5d935f8ef14044
-S -- main.nomi 110 --
-S import std/io
-S fn main() {
-S  io.print(Iter.reduce([1, 0, 2], fn acc = 10, n -> {
-S   io.print(n)
-S   acc / n
-S  }))
-S }
-S
-S
-T 1
-T 0
-T --- stderr ---
-T line 5: division by zero
-T
 C main.nomi@2507dbc6eddd2a0b
 E 1
 N 0
@@ -9007,6 +8885,25 @@ S }
 S
 S
 T 9223372036854775808
+T
+C main.nomi@5b316d6b939b96f5
+E 1
+N 0
+H 9b2b791803c2f8caa13199b43aca2ae120ab894503a905c98a5d935f8ef14044
+S -- main.nomi 109 --
+S import std/io
+S fn main() {
+S  io.print(Iter.reduce([1, 0, 2], 10, fn acc, n -> {
+S   io.print(n)
+S   acc / n
+S  }))
+S }
+S
+S
+T 1
+T 0
+T --- stderr ---
+T line 5: division by zero
 T
 C main.nomi@76c7f539508f464a
 E 1
@@ -9193,75 +9090,7 @@ T callback
 T --- stderr ---
 T line 6: division by zero
 T
-C main_test.nomi@172f96f6b5a2b573
-E 0
-N 0
-H f951b7ef1f3f22ee24a37ff9178b9b6e60cb0330e106f8bb6ba49f3706385d02
-S -- main_test.nomi 552 --
-S import shapes.{self, Box}
-S
-S test "a struct with a record field from another file" {
-S   b = shapes.make(3)
-S   assert shapes.width(b) == 4
-S   assert b.at.y == 6
-S   assert shapes.width(#Box{at: #{x: 1, y: 0}, size: 5}) == 6
-S }
-S
-S test "records in another file's signatures" {
-S   assert shapes.corner(shapes.make(2)) == #{x: 2, y: 4}
-S   assert shapes.px(#{x: 1, y: 2}) == 12
-S   assert shapes.px(shapes.corner(shapes.make(1))) == 12
-S }
-S
-S test "Infallible in another file's signature" {
-S   v = case shapes.ok_only(3) {
-S     Ok(n) -> n
-S     Err(_) -> 0
-S   }
-S   assert v == 3
-S }
-S
-S -- shapes.nomi 506 --
-S pub struct Box {
-S   at: #{x: Int, y: Int}
-S   size: Int = 1
-S }
-S
-S pub fn make(x: Int) -> Box {
-S   #Box{at: #{x, y: x * 2}}
-S }
-S
-S pub fn width(b: Box) -> Int {
-S   b.at.x + b.size
-S }
-S
-S pub fn corner(b: Box) -> #{x: Int, y: Int} {
-S   b.at
-S }
-S
-S pub fn px(p: #{x: Int, y: Int}) -> Int {
-S   p.x * 10 + p.y
-S }
-S
-S pub fn ok_only(n: Int) -> Result<Int, Infallible> {
-S   Ok(n)
-S }
-S
-S pub fn evens(n: Int) -> Iter<Int> {
-S   0..n |> Iter.map(fn x -> x * 2)
-S }
-S
-S pub fn sum_of(xs: Iter<Int>) -> Int {
-S   Iter.reduce(xs, fn acc = 0, x -> acc + x)
-S }
-S
-S
-T ok <dir>/main_test.nomi :: a struct with a record field from another file
-T ok <dir>/main_test.nomi :: records in another file's signatures
-T ok <dir>/main_test.nomi :: Infallible in another file's signature
-T test result: ok. 3 passed, 0 failed
-T
-C main_test.nomi@6e578c4391ae2390
+C main_test.nomi@03a7256a1f6aedc8
 E 0
 N 0
 H e3ff9fd0dd286eaa2caa9003b080eb9b08af37d0886182f47ca76cc95e6f7ada
@@ -9279,7 +9108,7 @@ S   assert shapes.sum_of(shapes.evens(4)) == 12
 S   assert shapes.evens(3) |> Iter.to_list() == [0, 2, 4]
 S }
 S
-S -- shapes.nomi 506 --
+S -- shapes.nomi 505 --
 S pub struct Box {
 S   at: #{x: Int, y: Int}
 S   size: Int = 1
@@ -9310,7 +9139,7 @@ S   0..n |> Iter.map(fn x -> x * 2)
 S }
 S
 S pub fn sum_of(xs: Iter<Int>) -> Int {
-S   Iter.reduce(xs, fn acc = 0, x -> acc + x)
+S   Iter.reduce(xs, 0, fn acc, x -> acc + x)
 S }
 S
 S
@@ -9318,118 +9147,7 @@ T ok <dir>/main_test.nomi :: a list into another file's Iter parameter
 T ok <dir>/main_test.nomi :: an Iter from another file
 T test result: ok. 2 passed, 0 failed
 T
-C main_test.nomi@88ecbdcc9bdd3977
-E 0
-N 0
-H 03b75005bf646e5de086fc3f8769a68221060cb512213f775eebb22fdc11d428
-S -- boxes.nomi 230 --
-S pub struct Box {
-S     n: Int
-S }
-S
-S impl Box {
-S     pub fn total(boxes: Iter<Box>) -> Int {
-S         Iter.reduce(boxes, fn acc = 0, b -> acc + b.n)
-S     }
-S
-S     pub fn count_of<T>(items: Iter<T>) -> Int {
-S         Iter.count(items)
-S     }
-S }
-S
-S -- main_test.nomi 462 --
-S import boxes.Box
-S
-S test "a list into another file's Iter parameter" {
-S     boxes = [#Box{n: 1}, #Box{n: 2}]
-S     assert Box.total(boxes) == 3
-S     assert Box.total(%[#Box{n: 4}]) == 4
-S     assert [5] |> Iter.map(fn n -> #Box{n}) |> Box.total() == 5
-S }
-S
-S test "a list into another file's generic Iter parameter" {
-S     assert Box.count_of([1, 2, 3]) == 3
-S     assert Box.count_of(%["a"]) == 1
-S     assert [1, 2, 3, 4] |> Iter.filter(fn n -> n > 2) |> Box.count_of() == 2
-S }
-S
-S
-T ok <dir>/main_test.nomi :: a list into another file's Iter parameter
-T ok <dir>/main_test.nomi :: a list into another file's generic Iter parameter
-T test result: ok. 2 passed, 0 failed
-T
-C main_test.nomi@a25a66464e7eb39a
-E 0
-N 0
-H 80031757371912fdf4293d4e5d828b36cc6157b04cdc5fdeec45386453af20f4
-S -- main_test.nomi 1249 --
-S import util
-S import util.{plus}
-S
-S struct Money {
-S   cents: Int
-S }
-S
-S impl Money {
-S   fn sum(a: Money, b: Money) -> Money {
-S     #Money{cents: a.cents + b.cents}
-S   }
-S
-S   fn double(n: Int) -> Int {
-S     n * 2
-S   }
-S }
-S
-S fn add(a: Int, b: Int) -> Int {
-S   a + b
-S }
-S
-S fn longer(a: String, b: String) -> String {
-S   if String.length(b) > String.length(a) { b } else { a }
-S }
-S
-S fn is_even(n: Int) -> Bool {
-S   n % 2 == 0
-S }
-S
-S test "a top-level fn as a reduction" {
-S   assert Iter.reduce([1, 2, 3], fn acc = 0, n -> add(acc, n)) == 6
-S   assert [1, 2, 3, 4] |> Iter.reduce(fn acc = 0, n -> add(acc, n)) == 10
-S   assert Iter.reduce(["a", "ccc", "bb"], fn acc = "", s -> longer(acc, s)) == "ccc"
-S }
-S
-S test "a top-level fn as an adapter" {
-S   assert Iter.filter([1, 2, 3, 4], is_even) |> Iter.to_list() == [2, 4]
-S }
-S
-S test "an imported fn" {
-S   assert Iter.reduce([1, 2, 3], fn acc = 0, n -> plus(acc, n)) == 6
-S   assert Iter.reduce([1, 2, 3], fn acc = 0, n -> util.plus(acc, n)) == 6
-S   assert Iter.filter([1, 2, 3, 4], util.is_small) |> Iter.to_list() == [1, 2]
-S }
-S
-S test "an owner-qualified impl fn" {
-S   assert Iter.reduce([#Money{cents: 1}, #Money{cents: 2}], fn acc = #Money{cents: 0}, m -> Money.sum(acc, m)).cents == 3
-S   assert Iter.map([1, 2], Money.double) |> Iter.to_list() == [2, 4]
-S }
-S
-S -- util.nomi 92 --
-S pub fn plus(a: Int, b: Int) -> Int {
-S   a + b
-S }
-S
-S pub fn is_small(n: Int) -> Bool {
-S   n < 3
-S }
-S
-S
-T ok <dir>/main_test.nomi :: a top-level fn as a reduction
-T ok <dir>/main_test.nomi :: a top-level fn as an adapter
-T ok <dir>/main_test.nomi :: an imported fn
-T ok <dir>/main_test.nomi :: an owner-qualified impl fn
-T test result: ok. 4 passed, 0 failed
-T
-C main_test.nomi@b1ec0dded7e3c788
+C main_test.nomi@159337f1eab6d624
 E 1
 N 0
 H fbef0e0ad7646a7963370b047bc2eb82d9928e1df2e5069c1037eaaeecef862b
@@ -9442,14 +9160,14 @@ S pub fn twice(n: Int) -> Int {
 S   n * 2
 S }
 S
-S -- main_test.nomi 432 --
+S -- main_test.nomi 431 --
 S import {
 S   api.{make, twice as double}
 S   std/iter.Iter.loop
 S }
 S
 S fn countdown(from: Int) -> Int {
-S   loop(fn n = from -> {
+S   loop(from, fn n -> {
 S     if n == 0 { break n }
 S     n - 1
 S   })
@@ -9481,6 +9199,185 @@ T         = "Bo"
 T       make(who)
 T         = "widget:Bo"
 T test result: FAILED. 2 passed, 1 failed
+T
+C main_test.nomi@1d2e918d0815ac07
+E 0
+N 0
+H f951b7ef1f3f22ee24a37ff9178b9b6e60cb0330e106f8bb6ba49f3706385d02
+S -- main_test.nomi 552 --
+S import shapes.{self, Box}
+S
+S test "a struct with a record field from another file" {
+S   b = shapes.make(3)
+S   assert shapes.width(b) == 4
+S   assert b.at.y == 6
+S   assert shapes.width(#Box{at: #{x: 1, y: 0}, size: 5}) == 6
+S }
+S
+S test "records in another file's signatures" {
+S   assert shapes.corner(shapes.make(2)) == #{x: 2, y: 4}
+S   assert shapes.px(#{x: 1, y: 2}) == 12
+S   assert shapes.px(shapes.corner(shapes.make(1))) == 12
+S }
+S
+S test "Infallible in another file's signature" {
+S   v = case shapes.ok_only(3) {
+S     Ok(n) -> n
+S     Err(_) -> 0
+S   }
+S   assert v == 3
+S }
+S
+S -- shapes.nomi 505 --
+S pub struct Box {
+S   at: #{x: Int, y: Int}
+S   size: Int = 1
+S }
+S
+S pub fn make(x: Int) -> Box {
+S   #Box{at: #{x, y: x * 2}}
+S }
+S
+S pub fn width(b: Box) -> Int {
+S   b.at.x + b.size
+S }
+S
+S pub fn corner(b: Box) -> #{x: Int, y: Int} {
+S   b.at
+S }
+S
+S pub fn px(p: #{x: Int, y: Int}) -> Int {
+S   p.x * 10 + p.y
+S }
+S
+S pub fn ok_only(n: Int) -> Result<Int, Infallible> {
+S   Ok(n)
+S }
+S
+S pub fn evens(n: Int) -> Iter<Int> {
+S   0..n |> Iter.map(fn x -> x * 2)
+S }
+S
+S pub fn sum_of(xs: Iter<Int>) -> Int {
+S   Iter.reduce(xs, 0, fn acc, x -> acc + x)
+S }
+S
+S
+T ok <dir>/main_test.nomi :: a struct with a record field from another file
+T ok <dir>/main_test.nomi :: records in another file's signatures
+T ok <dir>/main_test.nomi :: Infallible in another file's signature
+T test result: ok. 3 passed, 0 failed
+T
+C main_test.nomi@4e59012e4712af49
+E 0
+N 0
+H 03b75005bf646e5de086fc3f8769a68221060cb512213f775eebb22fdc11d428
+S -- boxes.nomi 229 --
+S pub struct Box {
+S     n: Int
+S }
+S
+S impl Box {
+S     pub fn total(boxes: Iter<Box>) -> Int {
+S         Iter.reduce(boxes, 0, fn acc, b -> acc + b.n)
+S     }
+S
+S     pub fn count_of<T>(items: Iter<T>) -> Int {
+S         Iter.count(items)
+S     }
+S }
+S
+S -- main_test.nomi 462 --
+S import boxes.Box
+S
+S test "a list into another file's Iter parameter" {
+S     boxes = [#Box{n: 1}, #Box{n: 2}]
+S     assert Box.total(boxes) == 3
+S     assert Box.total(%[#Box{n: 4}]) == 4
+S     assert [5] |> Iter.map(fn n -> #Box{n}) |> Box.total() == 5
+S }
+S
+S test "a list into another file's generic Iter parameter" {
+S     assert Box.count_of([1, 2, 3]) == 3
+S     assert Box.count_of(%["a"]) == 1
+S     assert [1, 2, 3, 4] |> Iter.filter(fn n -> n > 2) |> Box.count_of() == 2
+S }
+S
+S
+T ok <dir>/main_test.nomi :: a list into another file's Iter parameter
+T ok <dir>/main_test.nomi :: a list into another file's generic Iter parameter
+T test result: ok. 2 passed, 0 failed
+T
+C main_test.nomi@54e4af7b9e3dbef9
+E 0
+N 0
+H 80031757371912fdf4293d4e5d828b36cc6157b04cdc5fdeec45386453af20f4
+S -- main_test.nomi 1243 --
+S import util
+S import util.{plus}
+S
+S struct Money {
+S   cents: Int
+S }
+S
+S impl Money {
+S   fn sum(a: Money, b: Money) -> Money {
+S     #Money{cents: a.cents + b.cents}
+S   }
+S
+S   fn double(n: Int) -> Int {
+S     n * 2
+S   }
+S }
+S
+S fn add(a: Int, b: Int) -> Int {
+S   a + b
+S }
+S
+S fn longer(a: String, b: String) -> String {
+S   if String.length(b) > String.length(a) { b } else { a }
+S }
+S
+S fn is_even(n: Int) -> Bool {
+S   n % 2 == 0
+S }
+S
+S test "a top-level fn as a reduction" {
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> add(acc, n)) == 6
+S   assert [1, 2, 3, 4] |> Iter.reduce(0, fn acc, n -> add(acc, n)) == 10
+S   assert Iter.reduce(["a", "ccc", "bb"], "", fn acc, s -> longer(acc, s)) == "ccc"
+S }
+S
+S test "a top-level fn as an adapter" {
+S   assert Iter.filter([1, 2, 3, 4], is_even) |> Iter.to_list() == [2, 4]
+S }
+S
+S test "an imported fn" {
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> plus(acc, n)) == 6
+S   assert Iter.reduce([1, 2, 3], 0, fn acc, n -> util.plus(acc, n)) == 6
+S   assert Iter.filter([1, 2, 3, 4], util.is_small) |> Iter.to_list() == [1, 2]
+S }
+S
+S test "an owner-qualified impl fn" {
+S   assert Iter.reduce([#Money{cents: 1}, #Money{cents: 2}], #Money{cents: 0}, fn acc, m -> Money.sum(acc, m)).cents == 3
+S   assert Iter.map([1, 2], Money.double) |> Iter.to_list() == [2, 4]
+S }
+S
+S -- util.nomi 92 --
+S pub fn plus(a: Int, b: Int) -> Int {
+S   a + b
+S }
+S
+S pub fn is_small(n: Int) -> Bool {
+S   n < 3
+S }
+S
+S
+T ok <dir>/main_test.nomi :: a top-level fn as a reduction
+T ok <dir>/main_test.nomi :: a top-level fn as an adapter
+T ok <dir>/main_test.nomi :: an imported fn
+T ok <dir>/main_test.nomi :: an owner-qualified impl fn
+T test result: ok. 4 passed, 0 failed
 T
 C main_test.nomi@f0bbdea5ba395a3e
 E 0
@@ -9947,7 +9844,7 @@ T ok <dir>/structural_interfaces_test.nomi :: Struct bounds reject non-struct va
 T ok <dir>/structural_interfaces_test.nomi :: Struct cannot be implemented by hand
 T test result: ok. 8 passed, 0 failed
 T
-C tests/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi@89bc9a7393c40805
+C tests/11-interfaces-and-impls/type_argument_inference/type_argument_inference_test.nomi@02baf67563a4533d
 E 0
 N 0
 H 3378004fafe35b94eab0b8fd9d42d43a0781738033bfe6aab99b03c43220a4a3
@@ -10014,7 +9911,7 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@3f20e39c824c30c6
+C tests/16-concurrency/supervisors/supervisors_test.nomi@d2e5e70733586c67
 E 0
 N 0
 H d2caeccdfc0a9c5e2d9a1ecff6e49c162eb0c8e7eaa586b4fe9f2ddebefe06fe

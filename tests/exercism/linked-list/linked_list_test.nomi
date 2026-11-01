@@ -22,7 +22,7 @@ derive Equatable for Step
 fn replay(steps: List<Step>) -> List<Step> {
     #(_list, happened) =
         steps
-        |> Iter.map_reduce(fn list = LinkedList.new(), step -> {
+        |> Iter.map_reduce(LinkedList.new(), fn list, step -> {
             case step {
                 .Push(value) ->
                     #(LinkedList.push(list, value), Step.Push(value))

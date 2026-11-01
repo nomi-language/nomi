@@ -103,7 +103,7 @@ impl Reactor {
 
         set = Map.put(reactor.values, name, value)
 
-        values = Iter.reduce(reactor.computed, fn values = set, cell -> {
+        values = Iter.reduce(reactor.computed, set, fn values, cell -> {
             Map.put(values, cell.name, value_of(cell, values))
         })
 
@@ -188,7 +188,7 @@ fn build(cells: List<Cell>) -> Result<Reactor, Error> {
 fn replay(reactor: Reactor, steps: List<Step>) -> Result<List<Step>, Error> {
     #(_reactor, happened) =
         steps
-        |> Iter.map_reduce(fn reactor = reactor, step -> {
+        |> Iter.map_reduce(reactor, fn reactor, step -> {
             case step {
                 .Value(#(cell, _)) ->
                     case Reactor.value(reactor, cell) {

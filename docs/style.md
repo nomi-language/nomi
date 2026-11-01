@@ -181,9 +181,9 @@ inference*; tour: [Bindings & Expressions](/bindings-and-expressions/#how-far-ty
 once upto = 400
 once offsets = [#(-1, 0), #(1, 0), #(0, -1), #(0, 1)]
 
-total = Iter.reduce(1..=upto, fn sum = 0, n -> sum + n)
+total = Iter.reduce(1..=upto, 0, fn sum, n -> sum + n)
 
-lengths = Iter.reduce(words, fn acc = %{}, word -> Map.put(acc, word, String.length(word)))
+lengths = Iter.reduce(words, %{}, fn acc, word -> Map.put(acc, word, String.length(word)))
 ```
 
 Write the type when nothing else pins the value down, such as an empty
@@ -297,7 +297,7 @@ Iter.to_set([1, 2, 3])
 - A plain value or literal argument stays a direct call: `Int.to_string(n)`,
   `Iter.count(s)`. A lone call is never a pipe.
 - A composite literal also stays direct when there is only one operation and
-  the call is the whole expression: `Iter.reduce([1, 2, 3], fn acc = 0, n -> acc + n)`.
+  the call is the whole expression: `Iter.reduce([1, 2, 3], 0, fn acc, n -> acc + n)`.
 - A nested call that is not the first argument stays nested:
   `Map.put(m, k, compute(v))`, `Cipher.decode(cipher, Cipher.encode(cipher, plaintext))`.
   `compute(v)` is a value being stored, not the pipeline subject. Reach for
@@ -800,8 +800,7 @@ value = value <<< 7 ||| low
 ```
 
 not `Int.bitwise_or(Int.shift_left(value, 7), Int.bitwise_and(byte, 0x7F))`.
-The functions are for passing as values (`Iter.reduce(flags, Int.bitwise_or,
-from: 0)`). The shifts and `&&&` bind like `*`, so a shift count that is a sum
+The functions are for passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`). The shifts and `&&&` bind like `*`, so a shift count that is a sum
 or product takes parentheses: `byte >>> (7 - i) &&& 1`.
 
 A `Byte` constant is an integer literal where a `Byte` is expected
@@ -1185,22 +1184,22 @@ fold that starts from the empty sum and adds each element is `Iter.sum`:
 total = prices |> Iter.map(.cents) |> Iter.sum()
 ```
 
-not `Iter.reduce(fn total = 0, n -> total + n)`, which spells out the starting
+not `Iter.reduce(0, fn total, n -> total + n)`, which spells out the starting
 value and the step the type's `Summable` and `Add` impls already name. A fold
 that multiplies from 1 is `Iter.product` for the same reason, and a fold that
 multiplies one value by itself is `Int.pow` or `Decimal.pow`:
-`Int.pow(10, zeros)`, not `Iter.reduce(1..=zeros, fn n = 1, _ -> n * 10)`.
+`Int.pow(10, zeros)`, not `Iter.reduce(1..=zeros, 1, fn n, _ -> n * 10)`.
 
 A fold whose every intermediate state is wanted is `Iter.scan`, and a map that
 threads a state from one element to the next is `Iter.map_reduce`:
 
 ```nomi
-balances = deposits |> Iter.scan(fn balance = opening, amount -> balance + amount)
+balances = deposits |> Iter.scan(opening, fn balance, amount -> balance + amount)
 
 #(_width, rows) =
     lines
     |> Iter.reverse()
-    |> Iter.map_reduce(fn width = 0, line -> {
+    |> Iter.map_reduce(0, fn width, line -> {
         width = Int.max(width, String.length(line))
         #(width, String.pad_end(line, width))
     })
@@ -1218,18 +1217,18 @@ accumulator, which visits every element and whose `?` leaves only the lambda.
 
 Keep `Iter.reduce` when only the final state is wanted and the fold does more
 than add (`total + n * weight`), starts from another value, or breaks early.
-Its starting value goes where its callback is written. A lambda carries it as
-its first parameter's default; a named function is passed itself, with the
-starting value as `from:`:
+Its starting value is the positional argument before the callback, unnamed:
+`Iter.reduce(orders, 0, fn total, o -> total + o.cents)`. A named function is
+passed itself, after the starting value:
 
 ```nomi
-total = Iter.reduce(orders, add_order, from: 0)
+total = Iter.reduce(orders, 0, add_order)
 ```
 
-not `Iter.reduce(orders, fn total = 0, o -> add_order(total, o))`, a lambda
-that only passes its parameters on. A capture is passed the same way, with
-`from:`: `Iter.reduce(counts, &Map.merge_with(&1, &2, Int.add), from: %{})`.
-`Iter.loop` takes a named step the same way, `Iter.loop(step, from: start)`.
+not `Iter.reduce(orders, 0, fn total, o -> add_order(total, o))`, a lambda
+that only passes its parameters on. A capture is passed the same way:
+`Iter.reduce(counts, %{}, &Map.merge_with(&1, &2, Int.add))`.
+`Iter.loop` takes a named step the same way, `Iter.loop(start, step)`.
 
 ### 34. Number elements with `Iter.with_index`, not a counter in the state
 
@@ -1279,7 +1278,7 @@ fn steps(number: Int) -> Int {
 
 // a state until a condition: loop
 fn first_power_above(limit: Int) -> Int {
-    Iter.loop(fn n = 1 -> {
+    Iter.loop(1, fn n -> {
         if n > limit { break n }
         n * 2
     })
@@ -1829,7 +1828,7 @@ When an attached assertion's subject becomes multi-line, keep the assertion at
 the front and prompt each continuation line:
 
 ```nomi
-//! assert Iter.loop(fn n = 0 -> {
+//! assert Iter.loop(0, fn n -> {
 //!     if n >= 3 {
 //!         break n
 //!     } else {

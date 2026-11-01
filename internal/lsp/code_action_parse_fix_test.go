@@ -149,7 +149,7 @@ pub fn f(r: Result<Int, String>) -> Int {
 
 pub fn f(xs: List<Int>) -> Int {
     xs
-    |> Iter.reduce(fn acc = 0, x ->
+    |> Iter.reduce(0, fn acc, x ->
         io.print("x")
         acc + x)
 }
@@ -158,7 +158,7 @@ pub fn f(xs: List<Int>) -> Int {
 
 pub fn f(xs: List<Int>) -> Int {
     xs
-    |> Iter.reduce(fn acc = 0, x -> {
+    |> Iter.reduce(0, fn acc, x -> {
         io.print("x")
         acc + x
     })

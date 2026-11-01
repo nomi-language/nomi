@@ -2,8 +2,7 @@ package rt
 
 // `Iter.scan` and `Iter.map_reduce`: the two folds that answer more than the
 // final state. Both take their seed as an argument for SeqReduce's reason:
-// the seed is the callback lambda's first-parameter default, which the call
-// site lifts out, and it belongs to the callback rather than the source.
+// it belongs to the call rather than the source.
 //
 // A signalling callback answers rt's adapter outcome (seqctladapt.go), not
 // reduce's `#(acc, keepGoing)`, because both functions emit per element and

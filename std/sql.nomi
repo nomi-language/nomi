@@ -139,7 +139,7 @@ impl Literal for Sql {
     fn from_fragments(fragments: List<Fragment<ToSql>>) -> Statement {
         // A literal leaves out empty text, so two slots side by side, or one
         // at either end, have no `Static` between them.
-        #(parts, text, params) = Iter.reduce(fragments, fn acc = #([], "", []), fragment -> {
+        #(parts, text, params) = Iter.reduce(fragments, #([], "", []), fn acc, fragment -> {
             #(parts, text, params) = acc
 
             case fragment {
@@ -190,7 +190,7 @@ impl Statement {
     pub fn join(statements: Iter<Statement>, separator: Statement) -> Statement {
         statements
         |> Iter.with_index()
-        |> Iter.reduce(fn joined = Sql"", #(index, statement) -> {
+        |> Iter.reduce(Sql"", fn joined, #(index, statement) -> {
             if index == 0 {
                 joined + statement
             } else {

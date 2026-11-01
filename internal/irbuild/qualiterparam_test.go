@@ -17,7 +17,7 @@ struct Box {
 
 impl Box {
     fn total(boxes: Iter<Box>) -> Int {
-        Iter.reduce(boxes, fn acc = 0, b -> acc + b.n)
+        Iter.reduce(boxes, 0, fn acc, b -> acc + b.n)
     }
 }
 
@@ -43,7 +43,7 @@ func TestIRQualifiedCallIterParameter_CrossFile(t *testing.T) {
 
 impl Box {
     pub fn total(boxes: Iter<Box>) -> Int {
-        Iter.reduce(boxes, fn acc = 0, b -> acc + b.n)
+        Iter.reduce(boxes, 0, fn acc, b -> acc + b.n)
     }
 
     pub fn count_of<T>(items: Iter<T>) -> Int {

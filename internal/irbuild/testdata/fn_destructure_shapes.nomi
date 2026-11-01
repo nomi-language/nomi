@@ -175,6 +175,6 @@ fn main() {
     // This row compares the answer. `#(a + x, b)` is non-commutative in its
     // slots, so a seed read into
     // the wrong element answers `#(0, 3)` instead of `#(3, 0)`.
-    seeded = Iter.reduce([1, 2], fn #(a, b): #(Int, Int) = #(0, 0), x -> #(a + x, b))
+    seeded = Iter.reduce([1, 2], #(0, 0), fn #(a, b): #(Int, Int), x -> #(a + x, b))
     io.print("seeded = ${seeded}")
 }

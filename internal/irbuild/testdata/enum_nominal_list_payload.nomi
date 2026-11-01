@@ -25,14 +25,9 @@ struct Grove {
 
 fn width(s: Shape) -> Int {
     case s {
-        Shape.Poly(ps) ->
-            ps |> Iter.map(fn p: Point -> p.x) |> Iter.reduce(fn acc = 0, x -> acc + x)
-
-        #Shape.Path{points, name} ->
-            Iter.count(points) + String.length(name)
-
-        Shape.Empty ->
-            0
+        Shape.Poly(ps) -> ps |> Iter.map(fn p: Point -> p.x) |> Iter.reduce(0, fn acc, x -> acc + x)
+        #Shape.Path{points, name} -> Iter.count(points) + String.length(name)
+        Shape.Empty -> 0
     }
 }
 
@@ -42,12 +37,12 @@ fn total(t: Tree) -> Int {
             n
 
         Tree.Branch(groves) ->
-            groves |> Iter.map(grove_total) |> Iter.reduce(fn acc = 0, x -> acc + x)
+            groves |> Iter.map(grove_total) |> Iter.reduce(0, fn acc, x -> acc + x)
     }
 }
 
 fn grove_total(g: Grove) -> Int {
-    g.trees |> Iter.map(total) |> Iter.reduce(fn acc = 0, x -> acc + x)
+    g.trees |> Iter.map(total) |> Iter.reduce(0, fn acc, x -> acc + x)
 }
 
 fn main() {

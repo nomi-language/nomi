@@ -19,7 +19,7 @@ fn padded(lines: List<String>) -> List<String> {
     #(_width, rows) =
         lines
         |> Iter.reverse()
-        |> Iter.map_reduce(fn width = 0, line -> {
+        |> Iter.map_reduce(0, fn width, line -> {
             width = Int.max(width, String.length(line))
             #(width, String.pad_end(line, width))
         })

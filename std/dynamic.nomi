@@ -212,7 +212,7 @@ impl Display for Error {
                 "<root>"
 
             _ ->
-                Iter.reduce(e.path, fn acc = "", seg -> {
+                Iter.reduce(e.path, "", fn acc, seg -> {
                     case seg {
                         .Field(name) -> if acc == "" { name } else { acc + "." + name }
                         .Index(i) -> acc + "[" + Int.to_string(i) + "]"

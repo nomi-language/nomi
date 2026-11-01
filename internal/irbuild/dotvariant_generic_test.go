@@ -57,7 +57,7 @@ fn slots() -> List<Slot<Int>> {
 
 fn main() {
     t: Tree<Int> = empty()
-    io.inspect(size([3, 1, 2] |> Iter.reduce(fn acc = t, n -> insert(acc, n))))
+    io.inspect(size([3, 1, 2] |> Iter.reduce(t, fn acc, n -> insert(acc, n))))
     io.inspect(count([.Leaf, .Node(#(.Leaf, "a", .Leaf))]))
     io.inspect(slots())
     s: Slot<String> = .Empty

@@ -538,7 +538,7 @@ pub fn clamp(n: Int, lo: Int, hi: Int) -> Int {
 
 /// The sum of xs.
 pub fn total(xs: List<Int>) -> Int {
-    Iter.reduce(xs, fn acc = 0, x -> acc + x)
+    Iter.reduce(xs, 0, fn acc, x -> acc + x)
 }
 
 /// The level n falls in.
@@ -552,7 +552,7 @@ pub fn level_of(n: Int) -> Level {
 
 /// The sum of amounts.
 pub fn sum_money(amounts: List<Money>) -> Money {
-    Iter.reduce(amounts, fn acc = Money.of(0), m -> Money.add(acc, m))
+    Iter.reduce(amounts, Money.of(0), fn acc, m -> Money.add(acc, m))
 }
 
 /// A place on a page, held as a record.
@@ -572,7 +572,7 @@ pub fn place(s: Spot) -> #{x: Int, y: Int} {
 
 /// The sum of any numbers.
 pub fn sum_all(xs: Iter<Int>) -> Int {
-    Iter.reduce(xs, fn acc = 0, x -> acc + x)
+    Iter.reduce(xs, 0, fn acc, x -> acc + x)
 }
 
 /// What a change to the util hub changes.
@@ -775,7 +775,7 @@ impl Rank%[3]d for Rec%[1]d {
         r.tags
         |> Iter.map(String.length)
         |> Iter.filter(fn n -> n > 0)
-        |> Iter.reduce(fn acc = r.amount.cents, n -> acc + n)
+        |> Iter.reduce(r.amount.cents, fn acc, n -> acc + n)
     }
 }
 
@@ -883,7 +883,7 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
     1..=m
     |> Iter.map(fn x -> x * %[2]d)
     |> Iter.filter(fn x -> x %% 2 == 0)
-    |> Iter.reduce(fn acc = start, x -> acc + x)`, i, c, prev)
+    |> Iter.reduce(start, fn acc, x -> acc + x)`, i, c, prev)
 	case 2:
 		body = fmt.Sprintf(`    r = Rec%[1]d.new(n)
     s = Rec%[1]d.score(r)
@@ -919,7 +919,7 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
 			body = fmt.Sprintf(`    words = ["unit", "%[1]d", "${n}"]
     words
     |> Iter.map(String.length)
-    |> Iter.reduce(fn acc = %[2]s, x -> acc + x)`, i, prev)
+    |> Iter.reduce(%[2]s, fn acc, x -> acc + x)`, i, prev)
 		}
 	case 7:
 		body = fmt.Sprintf(`    summary = #Summary%[1]d{name: "s${n}", count: n}

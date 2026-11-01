@@ -83,7 +83,7 @@ fn chain(a: Maybe<Int>, b: Maybe<String>, n: Int) -> String {
 /// and the loop would spin forever. This pins that the `break` leaves the
 /// loop.
 fn first_hit(start: Int) -> Int {
-    loop(fn state = start -> {
+    loop(start, fn state -> {
         if Some(v) = halve(state) { break v }
 
         state - 1

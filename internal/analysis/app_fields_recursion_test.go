@@ -51,7 +51,7 @@ test "default" { assert later(1)(0) == 1 }
 // callback reads the field.
 func TestAppFields_ReadThroughARecursiveReduceCallback(t *testing.T) {
 	onlyAppFieldError(t, buildProjectForDefaultConfig(appFieldsRecursionPrefix+`fn total(xs: List<Int>) -> Int {
-  Iter.reduce(xs, fn acc = 0, _ -> acc + App.n + total([]))
+  Iter.reduce(xs, 0, fn acc, _ -> acc + App.n + total([]))
 }
 test "default" { assert total([1]) == 1 }
 `), "this test has no boot, but code it runs reads `App.n` (line 7)")
