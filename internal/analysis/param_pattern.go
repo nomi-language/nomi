@@ -306,7 +306,7 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 	case *ast.TuplePattern:
 		if dt, ok := ty.(*DistinctType); ok && p.TypeName != nil {
 			// `#Pair(a, b)` takes a distinct type apart, irrefutably.
-			ty = dt.Inner
+			ty = distinctInnerOf(dt)
 		}
 		if tt, ok := ty.(*TupleType); ok && len(tt.Elems) == len(p.Patterns) {
 			for i, sub := range p.Patterns {

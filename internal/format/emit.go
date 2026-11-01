@@ -5562,7 +5562,7 @@ func emitTypeDef(v *ast.TypeDef) Doc {
 	if v.Opaque {
 		parts = append(parts, Text("opaque "))
 	}
-	parts = append(parts, Text("type "), Text(v.Name))
+	parts = append(parts, Text("type "), Text(v.Name), emitTypeParams(v.TypeParams))
 	if v.InnerTypeExpr != nil {
 		parts = append(parts, Text(" "), emitTypeExpr(v.InnerTypeExpr))
 	}

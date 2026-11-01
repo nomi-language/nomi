@@ -66,6 +66,14 @@ func (g *gen) irParamPatternKind(p ast.Param) kind {
 	if name == "" {
 		name = member
 	}
+	if g.genericTemplates[name] != nil {
+		// A generic type's pattern (`fn Wrap(x) ->`, `fn #Box{v} ->`)
+		// names no instance; the checker's type for the pattern does.
+		if k, found := g.inferredPatternKind(p.Destructure); found {
+			return k
+		}
+		return kindInvalid
+	}
 	if d, found := g.types[name]; found && d.lowerable {
 		return named(d)
 	}

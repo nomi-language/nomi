@@ -291,6 +291,11 @@ func (g *gen) project(t analysis.Type) kind {
 			return k
 		}
 		if len(ty.TypeArgs) > 0 {
+			// A user generic distinct the checker solved (`Tagged<Int>`),
+			// by the struct arm's rule.
+			if k, isUserGeneric := g.projectGenericInstance(ty.TypeParamDefs, ty.Origin, ty.Name, ty.TypeArgs); isUserGeneric {
+				return k
+			}
 			return kindInvalid
 		}
 		// A stdlib nil-inner MARKER — `ChannelClosed`. Beside the opaque arm

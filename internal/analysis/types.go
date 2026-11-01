@@ -729,10 +729,15 @@ func typesEqualIn(a, b Type, m eqMode) bool {
 		if !ok || !sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) {
 			return false
 		}
-		// Generic opaque externs (`host type Task<T>` etc.) carry
-		// TypeArgs at use sites — equality requires matching args.
-		// Non-generic distinct types leave TypeArgs nil on both sides,
-		// so the lengths-equal check below short-circuits cleanly.
+		// A generic distinct (`type Tagged<T> ...`, `host type Task<T>`)
+		// carries TypeArgs at use sites, and equality requires matching
+		// args. Either side unparameterized (the bare declaration a
+		// derived impl's header names) matches on name alone, as for a
+		// struct. Non-generic distinct types leave TypeArgs nil on both
+		// sides.
+		if len(at.TypeArgs) == 0 || len(bt.TypeArgs) == 0 {
+			return true
+		}
 		if len(at.TypeArgs) != len(bt.TypeArgs) {
 			return false
 		}

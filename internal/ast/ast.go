@@ -1457,7 +1457,10 @@ type TypeDef struct {
 	Decorators    []Decorator    // `derive` decorators the derive lowering adds; nil when none
 	Name          string
 	Public        bool
-	Opaque        bool     // true for `pub opaque type Name InnerType` — name exported, construction surface module-private. See spec §4, *Opaque distinct types*.
+	Opaque        bool // true for `pub opaque type Name InnerType` — name exported, construction surface module-private. See spec §4, *Opaque distinct types*.
+	// TypeParams holds `<T, ...>` after the name (`type Tagged<T> #(String, T)`),
+	// which the inner type may name; empty for a non-generic distinct.
+	TypeParams    []TypeParam
 	InnerTypeExpr TypeExpr // structured inner type, nil for zero-sized
 	// HasBody/Items are retained for compiler-synthesized or legacy internal
 	// nodes. Source `type` declarations do not carry bodies; type-qualified

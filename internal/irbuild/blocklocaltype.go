@@ -301,12 +301,15 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 	return out
 }
 
-// typeDeclTypeParams is a struct's or enum's declared type parameters.
+// typeDeclTypeParams is a struct's, enum's or distinct's declared type
+// parameters.
 func typeDeclTypeParams(n ast.Node) []ast.TypeParam {
 	switch t := n.(type) {
 	case *ast.StructDef:
 		return t.TypeParams
 	case *ast.EnumDef:
+		return t.TypeParams
+	case *ast.TypeDef:
 		return t.TypeParams
 	}
 	return nil

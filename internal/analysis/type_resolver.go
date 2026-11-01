@@ -195,13 +195,15 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 					inst.unbuilt = bt.unbuilt.recordInstance(inst)
 					return inst, nil
 				case *DistinctType:
-					// Generic opaque externs (`host type Task<T>`,
-					// `host type Channel<T>`): instantiate the shell with
-					// the resolved TypeArgs so unification at call sites
-					// reaches the inner T. The TypeParamDefs pointer is
-					// shared with the registry shell, so substitution in
-					// checkGenericCall solves the right TypeParam_.
-					return &DistinctType{
+					// A generic distinct (`type Tagged<T> #(String, T)`) or
+					// generic opaque extern (`host type Task<T>`):
+					// instantiate the shell with the resolved TypeArgs so
+					// unification at call sites reaches the inner T. The
+					// TypeParamDefs pointer is shared with the registry
+					// shell, so substitution in checkGenericCall solves the
+					// right TypeParam_. An instance taken before the
+					// declaration is built is completed by distinctBuilt.
+					inst := &DistinctType{
 						Origin:           bt.Origin,
 						Name:             bt.Name,
 						Inner:            bt.Inner,
@@ -210,7 +212,9 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 						TypeParams:       bt.TypeParams,
 						TypeParamDefs:    bt.TypeParamDefs,
 						TypeArgs:         args,
-					}, nil
+					}
+					inst.unbuilt = bt.unbuilt.recordInstance(inst)
+					return inst, nil
 				default:
 					return t, nil
 				}

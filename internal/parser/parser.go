@@ -7503,11 +7503,11 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		return nil, err
 	}
 
-	// Generic distinct types are not yet supported — they would require
-	// `type Foo<T> Inner<T>` shape, which the current TypeDef AST does not
-	// model. Reject `<...>` here; `struct`/`enum` keywords carry generics.
-	if !p.atEnd() && p.peek().Type == token.LT {
-		return nil, errorAt(tok.Line, tok.Col, "type parameters on distinct `type %s` are not supported — use `struct %s<...>` or `enum %s<...>` for generic record/sum types", name, name, name)
+	// `type Tagged<T> #(String, T)`: the inner type may name the
+	// parameters.
+	typeParams, err := p.parseTypeParams()
+	if err != nil {
+		return nil, err
 	}
 
 	// Check for optional inner type, on the line the name ends on. The
@@ -7534,10 +7534,15 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "distinct `type` declarations do not take bodies; put constructors and helpers beside the type")
 	}
 
+	if innerTypeExpr == nil && len(typeParams) > 0 {
+		return nil, errorAt(typeParams[0].Line, typeParams[0].Col, "zero-sized `type %s` takes no type parameters: it has no value for them to describe", name)
+	}
+
 	return &ast.TypeDef{
 		Name:          name,
 		Public:        public,
 		Opaque:        opaque,
+		TypeParams:    typeParams,
 		InnerTypeExpr: innerTypeExpr,
 		HasBody:       hasBody,
 		Items:         items,

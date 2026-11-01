@@ -84,6 +84,7 @@
 10-generics-and-type-wrappers/bounds_test.nomi
 10-generics-and-type-wrappers/embedded_variants_test.nomi
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi
+10-generics-and-type-wrappers/generic_distinct_test.nomi
 10-generics-and-type-wrappers/generic_inherent_impl_test.nomi
 10-generics-and-type-wrappers/generics_test.nomi
 10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi

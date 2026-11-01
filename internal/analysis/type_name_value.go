@@ -162,11 +162,14 @@ func (c *checker) distinctCtorValue(n ast.Node) (Type, bool) {
 		return nil, false
 	}
 	dt, isDistinct := sym.Type.(*DistinctType)
-	if !isDistinct || dt.Inner == nil || len(dt.TypeParams) > 0 {
+	if !isDistinct || dt.Inner == nil {
 		return nil, false
 	}
 	c.checkOpaqueConstructor(n, dt)
-	ft := &FuncType{Params: []Type{dt.Inner}, Return: dt}
+	// A generic distinct's constructor (`Wrap` for `type Wrap<T> T`) is
+	// the function of a fresh instance, which the use solves.
+	dt = c.freshDistinct(dt)
+	ft := &FuncType{Params: []Type{distinctInnerOf(dt)}, Return: dt}
 	c.attachCallType(n, ft)
 	return ft, true
 }

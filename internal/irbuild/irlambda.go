@@ -815,7 +815,10 @@ func (g *gen) irPatternHeadKind(pattern ast.Node) kind {
 		return kindInvalid
 	}
 	d, found := g.namedType(member)
-	if !found || !d.isDistinct {
+	if !found || !d.isDistinct || g.genericTemplates[member] != nil {
+		// A generic distinct's pattern (`fn Wrap(x) ->`) names no
+		// instance; the checker's type for the parameter does
+		// (irParamPatternKind).
 		return kindInvalid
 	}
 	return named(d)

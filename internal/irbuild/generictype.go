@@ -155,6 +155,11 @@ func (tpl *genericTemplate) enumDecl() *ast.EnumDef {
 	return ed
 }
 
+func (tpl *genericTemplate) distinctDecl() *ast.TypeDef {
+	td, _ := tpl.decl.(*ast.TypeDef)
+	return td
+}
+
 // collectGenericTemplates registers every user generic struct AND enum
 // declaration.
 //
@@ -176,6 +181,8 @@ func (g *gen) collectGenericTemplates(nodes []ast.Node) {
 		case *ast.StructDef:
 			name, tps = decl.Name, decl.TypeParams
 		case *ast.EnumDef:
+			name, tps = decl.Name, decl.TypeParams
+		case *ast.TypeDef:
 			name, tps = decl.Name, decl.TypeParams
 		default:
 			continue
@@ -242,6 +249,9 @@ func (g *gen) templateWall(tpl *genericTemplate) (string, string) {
 	case *ast.EnumDef:
 		decorators, items = decl.Decorators, decl.Items
 		keyword = "enum"
+	case *ast.TypeDef:
+		decorators, items = decl.Decorators, decl.Items
+		keyword = "type"
 	}
 	for _, dec := range decorators {
 		if dec.Name == "derive" {
@@ -318,7 +328,7 @@ func (g *gen) genericInstance(tpl *genericTemplate, args []kind) (kind, bool) {
 	}
 	d := &typeDef{ // The BARE declaration name, because this is what the derived inspector
 		// renders and what qualifiedNomiName module-qualifies. See the header.
-		nomi: tpl.nomi, decl: tpl.decl, line: tpl.decl.LineNum(), isEnum: tpl.enumDecl() != nil, genericOf: tpl, genericArgs: args, lowerable: true}
+		nomi: tpl.nomi, decl: tpl.decl, line: tpl.decl.LineNum(), isEnum: tpl.enumDecl() != nil, isDistinct: tpl.distinctDecl() != nil, genericOf: tpl, genericArgs: args, lowerable: true}
 	if g.genericInsts == nil {
 		g.genericInsts = map[string][]*typeDef{}
 	}
@@ -331,6 +341,8 @@ func (g *gen) genericInstance(tpl *genericTemplate, args []kind) (kind, bool) {
 		g.resolveStructFields(d, decl, nil)
 	case *ast.EnumDef:
 		g.resolveEnumVariants(d, decl, nil)
+	case *ast.TypeDef:
+		g.resolveDistinctInner(d, decl, nil)
 	}
 	g.popGenericSubst()
 

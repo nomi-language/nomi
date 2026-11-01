@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 640
-declared-cases 3707
+records 641
+declared-cases 3710
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1673,6 +1673,15 @@ T ok <root>/tests/10-generics-and-type-wrappers/expansive_impl_member_test.nomi 
 T ok <root>/tests/10-generics-and-type-wrappers/expansive_impl_member_test.nomi :: a member with its own type parameter from a generic caller
 T ok <root>/tests/10-generics-and-type-wrappers/expansive_impl_member_test.nomi :: a bounded type parameter dispatches to an expansive interface impl
 T test result: ok. 6 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/generic_distinct_test.nomi
+E 0
+N 3
+H cdb6a5eb9b03c21c83bd2d0f391b392b58196209f7de65a698b8b2b67ab40ff1
+T ok <root>/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi :: a generic distinct takes its type argument from what it wraps
+T ok <root>/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi :: a generic distinct over a list, a map and a function
+T ok <root>/tests/10-generics-and-type-wrappers/generic_distinct_test.nomi :: a generic distinct derives, implements and is a function value
+T test result: ok. 3 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/generic_inherent_impl_test.nomi
 E 0

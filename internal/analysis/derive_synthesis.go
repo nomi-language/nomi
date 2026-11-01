@@ -1877,9 +1877,7 @@ func typeDeclName(n ast.Node) (string, bool) {
 }
 
 // typeDeclTypeParams returns the (possibly empty) TypeParams of a type-decl
-// node. Distinct types (TypeDef) cannot carry generic parameters today
-// (parser rejects `type Foo<T> ...`), so they always return nil. Returns
-// nil for nodes that aren't a recognised type-decl kind.
+// node. Returns nil for nodes that aren't a recognised type-decl kind.
 func typeDeclTypeParams(n ast.Node) []ast.TypeParam {
 	switch v := n.(type) {
 	case *ast.StructDef:
@@ -1887,7 +1885,7 @@ func typeDeclTypeParams(n ast.Node) []ast.TypeParam {
 	case *ast.EnumDef:
 		return v.TypeParams
 	case *ast.TypeDef:
-		return nil
+		return v.TypeParams
 	case *ast.ExternType:
 		return v.TypeParams
 	}
@@ -1971,7 +1969,7 @@ func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplInd
 		case *ast.EnumDef:
 			typeName, decorators, typeParams = d.Name, d.Decorators, d.TypeParams
 		case *ast.TypeDef:
-			typeName, decorators = d.Name, d.Decorators
+			typeName, decorators, typeParams = d.Name, d.Decorators, d.TypeParams
 		case *ast.ExternType:
 			// `@derive` on an host type is vacuously satisfied: the
 			// declaration has no components (fields / variant payloads /

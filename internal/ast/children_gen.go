@@ -1616,12 +1616,15 @@ func childrenOfTypeDef(x *TypeDef, fn func(Node)) {
 	for i2 := range x.Decorators {
 		fn(&x.Decorators[i2])
 	}
+	for i3 := range x.TypeParams {
+		childrenOfTypeParam(&x.TypeParams[i3], fn)
+	}
 	if !absent(x.InnerTypeExpr) {
 		fn(x.InnerTypeExpr)
 	}
-	for _, e3 := range x.Items {
-		if !absent(e3) {
-			fn(e3)
+	for _, e4 := range x.Items {
+		if !absent(e4) {
+			fn(e4)
 		}
 	}
 }

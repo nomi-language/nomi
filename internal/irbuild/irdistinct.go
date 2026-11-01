@@ -30,6 +30,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -195,7 +196,34 @@ func (bl *irScalarBuilder) distinctMake(t *ast.Call, ti *ast.TypeIdent) (ir.Temp
 	if !found {
 		return ir.NoTemp, kindInvalid, false, false
 	}
+	var at ast.Node = t
+	if bl.pipedFrom != nil && bl.g.checkedExprType(t) == nil {
+		// `5 |> Wrap()`: the call is pipe.go's splice, which the checker
+		// never saw; the pipe's own type is the construction's.
+		at = bl.pipedFrom
+	}
+	if d = bl.g.distinctInstanceAt(d, ti.Name, at); d == nil {
+		return ir.NoTemp, kindInvalid, false, false
+	}
 	return bl.distinctMakeOf(t, d)
+}
+
+// distinctInstanceAt is the distinct a construction at n builds: d itself,
+// or for the declaration of a generic distinct (`Tagged`, this file's or a
+// mirror of another's), the instance the checker solved for n
+// (`Tagged<Int>`, generictype.go and foreigngeneric.go).
+func (g *gen) distinctInstanceAt(d *typeDef, name string, n ast.Node) *typeDef {
+	if d.genericOf != nil {
+		return d
+	}
+	if dt, ok := analysis.ResolveTypeVar(g.checkedExprType(n)).(*analysis.DistinctType); !ok || len(dt.TypeArgs) == 0 {
+		return d
+	}
+	k := g.checkedKind(n)
+	if k.tag != tagNamed || k.def == nil || k.def.genericOf == nil || !k.def.isDistinct {
+		return nil
+	}
+	return k.def
 }
 
 // selfDistinct is the distinct type an interface default is being lowered

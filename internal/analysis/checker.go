@@ -8406,6 +8406,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 		// of how the type name was written.
 		c.checkOpaqueConstructor(n.Func, dt)
 		if isTypeConstructorCallee(n.Func) {
+			dt = c.freshDistinct(dt)
 			if dt.Inner != nil && c.reportNamedCtorArgs(n.Args, distinctValueNameHint) {
 				return dt
 			}
@@ -8413,7 +8414,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 			// either a single tuple-typed arg (call-form: `Pair(#(1, "x"))`)
 			// or N positional args matching the inner element types
 			// (literal-attach: `#Pair(1, "x")`). Other shapes are arity errors.
-			if innerTup, ok := dt.Inner.(*TupleType); ok && len(innerTup.Elems) >= 2 {
+			if innerTup, ok := distinctInnerOf(dt).(*TupleType); ok && len(innerTup.Elems) >= 2 {
 				c.checkTupleDistinctArgs(n, dt, innerTup)
 				return dt
 			}
@@ -8430,7 +8431,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 			return c.checkDistinctCtorCall(n, dt)
 		}
 		// Calling a variable of function-wrapping distinct type — unwrap to inner.
-		if innerFt, ok := dt.Inner.(*FuncType); ok {
+		if innerFt, ok := distinctInnerOf(dt).(*FuncType); ok {
 			fnTy = innerFt
 		}
 	}
@@ -12945,8 +12946,8 @@ func (c *checker) checkDistinctDestructure(n *ast.DistinctDestructure) Type {
 
 	if n.Binding != nil {
 		sym := c.fa.Definitions[Pos{Line: n.Binding.Line, Col: n.Binding.Col}]
-		if sym != nil && dt.Inner != nil {
-			sym.Type = dt.Inner
+		if inner := distinctInnerOf(dt); sym != nil && inner != nil {
+			sym.Type = inner
 		}
 		c.notePatternBindings([]patternSite{{n.Binding.Name, Pos{Line: n.Binding.Line, Col: n.Binding.Col}}}, n.Value)
 	}
@@ -14444,7 +14445,8 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 			}
 			return nil
 		}
-		lt, ok := dt.Inner.(*ListType)
+		dt = c.freshDistinct(dt)
+		lt, ok := distinctInnerOf(dt).(*ListType)
 		if !ok {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"%s wraps %s, not a list; type-prefixed list literal requires `type %s List<T>`",
@@ -15206,7 +15208,8 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 			}
 			return nil
 		}
-		mt, ok := dt.Inner.(*MapType)
+		dt = c.freshDistinct(dt)
+		mt, ok := distinctInnerOf(dt).(*MapType)
 		if !ok {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"%s wraps %s, not a map; type-prefixed map literal requires `type %s Map<K, V>`",
@@ -15595,11 +15598,11 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				return
 			}
 			if n.Payload != nil {
-				c.checkPattern(n.Payload, dt.Inner)
+				c.checkPattern(n.Payload, distinctInnerOf(dt))
 			} else if n.Binding != "" {
 				sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.BindingCol}]
-				if sym != nil && dt.Inner != nil {
-					sym.Type = dt.Inner
+				if inner := distinctInnerOf(dt); sym != nil && inner != nil {
+					sym.Type = inner
 				}
 			}
 			return
@@ -15976,7 +15979,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 						"list pattern prefix %s does not match scrutinee type %s",
 						n.TypeName.TypeString(), dt.Name))
 				}
-				actualTy = dt.Inner
+				actualTy = distinctInnerOf(dt)
 			}
 		} else if n.TypeName != nil {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
@@ -16055,7 +16058,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 						"map pattern prefix %s does not match scrutinee type %s",
 						n.TypeName.TypeString(), dt.Name))
 				}
-				actualTy = dt.Inner
+				actualTy = distinctInnerOf(dt)
 			}
 		} else if n.TypeName != nil {
 			c.addError(n.Line, n.Col, fmt.Sprintf(

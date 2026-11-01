@@ -1531,6 +1531,13 @@ type, its representation included. What follows the name decides its kind:
 A `type` declaration has no body. `type Wrap (Int)` is `type Wrap Int`,
 since parentheses only group.
 
+A distinct type may take type parameters after its name, which its inner
+type names: `type Tagged<T> #(String, T)`, `type Ids<T> List<T>`. Its call
+form solves them from the value it wraps, as a generic struct's literal
+does: `Tagged(#("n", 1))` is a `Tagged<Int>`. A zero-sized type takes none:
+`type Marker<T>` is
+``zero-sized `type Marker` takes no type parameters: it has no value for them to describe``.
+
 The wrapped type is the representation, so it cannot contain the type
 itself, directly or through other distinct types: `type L List<L>` is
 `type 'L' is defined in terms of itself`. A recursive type is a struct or an

@@ -35,7 +35,6 @@ match each item above.
   - A value held as an instantiation of a std generic interface, as in `b: Contains<Int> = #Bag{n: 3}`. The builder instantiates only a program interface's template as a value type, and std's generic interfaces have no dispatch table, so it declines (pinned as `gapStdGenericInterfaceExistential`). A program interface's instantiation (`Gets<String>`) runs, and so do calls through a std generic interface by its operator, a qualified call or a bound.
   - A value of a generic type held at an interface type argument, as in `y: Maybe<Display> = x` with `x: Maybe<Int>`, or a `List<Int>` passed as `List<Display>` (pinned as `gapCovariantTypeArgumentToAnInterface`). The spec says type arguments compare exactly, so the checker should reject it unless the language decides to allow it.
 - **A program the checker accepts that traps on every run.** `Task.spawn` in a helper function called from a task body traps with "no enclosing concurrent block". It should be a checker error.
-- **Distinct types take no type parameters.** `type Tagged<T> #(String, T)` is "type parameters on distinct `type Tagged` are not supported", though the spec's Generics section lists distinct types among the declarations that take them.
 
 ## Gaps in shipped features
 

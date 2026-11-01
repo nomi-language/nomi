@@ -79,7 +79,8 @@ func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, sh
 			"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", dt.Name))
 		return shapeTarget{}, false
 	}
-	return shapeTarget{name: name, distinct: dt, inner: dt.Inner}, true
+	dt = c.freshDistinct(dt)
+	return shapeTarget{name: name, distinct: dt, inner: distinctInnerOf(dt)}, true
 }
 
 // result is the type a literal builds once its elements are checked.
@@ -204,7 +205,7 @@ func (c *checker) checkNamedTuplePattern(n *ast.TuplePattern, expectedTy Type) {
 		untyped()
 		return
 	}
-	tt, ok := resolveTypeVar(dt.Inner).(*TupleType)
+	tt, ok := resolveTypeVar(distinctInnerOf(dt)).(*TupleType)
 	if !ok {
 		c.addError(n.Line, n.Col, fmt.Sprintf(
 			"%s wraps %s, not a tuple; take it apart with `%s(x)`", dt.Name, dt.Inner, name))
@@ -263,7 +264,7 @@ func (c *checker) shapePatternTarget(typeName ast.TypeExpr, line, col int, expec
 				"cannot destructure opaque type '%s' outside its defining module", dt.Name))
 			return nil
 		}
-		return dt.Inner
+		return distinctInnerOf(dt)
 	}
 	if typeName != nil {
 		c.addError(line, col, fmt.Sprintf(
