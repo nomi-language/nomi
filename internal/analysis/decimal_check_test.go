@@ -168,7 +168,7 @@ func TestDecimalModuloRejected(t *testing.T) {
 	}
 }
 
-// Float has no `%` (spec §11 *Integer division and remainder*), so a Float %
+// Float has no `%` (spec §8 *Integer division and remainder*), so a Float %
 // Float is a compile error, at the operator, rather than a program that
 // traps on every run.
 func TestFloatModuloRejected(t *testing.T) {
