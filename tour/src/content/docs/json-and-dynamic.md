@@ -181,5 +181,4 @@ link = "/search?q=${url.escape_query(term)}"
 
 Make a key with `random.secure_bytes(32)`, never with a seeded `Generator`.
 
-[Background Work](/background-work/) is next. It keeps work running after
-the call that started it.
+[HTTP](/http/) is next. It sends requests and serves them.

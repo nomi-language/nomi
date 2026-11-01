@@ -1860,6 +1860,19 @@ H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
 T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
 T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
+C http.md:L15
+E 0
+N 0
+H b2d081ab19838216aa3178588b98237b4643bd979c1b80c5b81b74734a70f366
+T dbg line 20: ran.value = Ok("hello from /greet/ann b")
+T
+C http.md:L60
+E 0
+N 0
+H 3476914905abd2abf097ed7a552d8b47563f2fb0a55baae25df6bab38ad79a78
+T dbg line 14: Response.text(found) = Ok("user 7")
+T dbg line 16: missing.status = Status(404)
+T
 C input-and-output.md:L120
 E 0
 N 0
@@ -1881,19 +1894,6 @@ N 0
 H 1a0fbc65edf135342cae02d8148f1b890f9110189ed7f9be53f9338f0f4a46f3
 T dbg line 22: in_repo.value = Ok(Some("main"))
 T dbg line 29: outside.value = Ok(None)
-T
-C input-and-output.md:L251
-E 0
-N 0
-H b2d081ab19838216aa3178588b98237b4643bd979c1b80c5b81b74734a70f366
-T dbg line 20: ran.value = Ok("hello from /greet/ann b")
-T
-C input-and-output.md:L294
-E 0
-N 0
-H 3476914905abd2abf097ed7a552d8b47563f2fb0a55baae25df6bab38ad79a78
-T dbg line 14: Response.text(found) = Ok("user 7")
-T dbg line 16: missing.status = Status(404)
 T
 C input-and-output.md:L55
 E 0

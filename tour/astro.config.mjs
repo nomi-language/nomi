@@ -226,6 +226,7 @@ export default defineConfig({
 						{ label: 'Translating Text', link: '/translating-text/' },
 						{ label: 'Files', link: '/files/' },
 						{ label: 'JSON & Dynamic', link: '/json-and-dynamic/' },
+						{ label: 'HTTP', link: '/http/' },
 						{ label: 'Background Work', link: '/background-work/' },
 						{ label: 'Databases', link: '/databases/' },
 					],
