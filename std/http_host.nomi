@@ -101,8 +101,10 @@ pub host type Listener
 pub host type Incoming
 
 /// Binds `address` and starts serving. A duration is in nanoseconds and 0
-/// is Go's default (none); `max_header_bytes` 0 is Go's default. An `Err`
-/// is an `http.Error` variant's name and its fields.
+/// is Go's default (none); `max_header_bytes` 0 is Go's default. When the
+/// program starts draining its supervisors, the server shuts down as
+/// `shutdown` does with `shutdown_timeout`. An `Err` is an `http.Error`
+/// variant's name and its fields.
 pub host fn listen(
     address: String,
     read_timeout: Int,
@@ -111,6 +113,7 @@ pub host fn listen(
     idle_timeout: Int,
     max_header_bytes: Int,
     keep_alives: Bool,
+    shutdown_timeout: Int,
 ) -> Result<Listener, List<String>>
 
 /// The address the listener is bound to.

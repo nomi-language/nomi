@@ -1170,6 +1170,7 @@ pub fn listen(server: Server = #Server{}) -> Result<Listener, Error> {
             nanos(server.idle_timeout),
             server.max_header_bytes,
             server.keep_alives,
+            Duration.as_nanos(server.shutdown_timeout),
         )
         |> Result.map_err(Error.from_parts)?
 
@@ -1187,6 +1188,11 @@ pub fn listen(server: Server = #Server{}) -> Result<Listener, Error> {
 /// The handler's task is stopped when the client goes away. A handler that
 /// traps answers a 500. Use a supervisor that does not restart its tasks
 /// (`Restart.Temporary`, the default); a restarted handler answers nothing.
+///
+/// When the program shuts down, at a signal or when `main` returns, the
+/// server stops accepting at once, as Go's `Server.Shutdown` does. The
+/// requests it took run to their end, for up to the server's
+/// `shutdown_timeout` and the supervisor's, and then `serve` returns.
 pub fn serve(listener: Listener, handler: (Request) -> Response, supervisor: Supervisor) -> Unit {
     defer Listener.shutdown(listener)
     accept(listener, handler, supervisor)

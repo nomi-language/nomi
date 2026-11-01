@@ -32,6 +32,8 @@ type listener struct {
 	incoming chan *incoming
 	closed   chan struct{}
 	once     sync.Once
+	// unhook removes the drain hook Listen registered.
+	unhook func()
 }
 
 func listenerOf(l rt.HTTPListener) *listener {
@@ -89,8 +91,13 @@ func (l *listener) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // Listen is `http_host.listen`: bind address and start serving on it. A
 // duration is in nanoseconds and 0 is Go's default (none); maxHeaderBytes 0
 // is Go's default. An Err is an http.Error variant's name and fields.
+//
+// When the program starts draining its supervisors, as at SIGTERM, the
+// server shuts down as Shutdown does with shutdownTimeout: it stops
+// accepting at once, and the requests it took finish inside the
+// supervisors' grace period (rt.OnDrain).
 func Listen(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes int64,
-	keepAlives bool) rt.Result[rt.HTTPListener, *rt.List[string]] {
+	keepAlives bool, shutdownTimeout int64) rt.Result[rt.HTTPListener, *rt.List[string]] {
 	ln, err := net.Listen("tcp", address)
 	if err != nil {
 		return rt.Err[rt.HTTPListener](listOf([]string{"Listen", address, err.Error()}))
@@ -106,6 +113,7 @@ func Listen(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTi
 	}
 	l.srv.SetKeepAlivesEnabled(keepAlives)
 	go func() { _ = l.srv.Serve(ln) }()
+	l.unhook = rt.OnDrain(func() { go l.shutdown(shutdownTimeout) })
 	return rt.Ok[rt.HTTPListener, *rt.List[string]](rt.NewHTTPListener(l))
 }
 
@@ -135,8 +143,15 @@ func Next(fr *rt.Frame, l rt.HTTPListener) rt.Maybe[rt.HTTPIncoming] {
 // answering; then it closes every connection, and requests still
 // unanswered are abandoned. A second call does nothing.
 func Shutdown(l rt.HTTPListener, timeout int64) rt.Unit {
-	ln := listenerOf(l)
+	listenerOf(l).shutdown(timeout)
+	return rt.Unit{}
+}
+
+func (ln *listener) shutdown(timeout int64) {
 	ln.once.Do(func() {
+		if ln.unhook != nil {
+			ln.unhook()
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), dur(timeout))
 		defer cancel()
 		if err := ln.srv.Shutdown(ctx); err != nil {
@@ -144,7 +159,6 @@ func Shutdown(l rt.HTTPListener, timeout int64) rt.Unit {
 		}
 		close(ln.closed)
 	})
-	return rt.Unit{}
 }
 
 // The parts of a received request.

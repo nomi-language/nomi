@@ -11421,10 +11421,10 @@ func (b *bound) out569(v rt.Result[rt.HTTPListener, *rt.List[string]]) (rt.Value
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn568 adapts http_host.listen: listen(address: String, read_timeout: Int, read_header_timeout: Int, write_timeout: Int, idle_timeout: Int, max_header_bytes: Int, keep_alives: Bool) -> Result<Listener, List<String>>
+// fn568 adapts http_host.listen: listen(address: String, read_timeout: Int, read_header_timeout: Int, write_timeout: Int, idle_timeout: Int, max_header_bytes: Int, keep_alives: Bool, shutdown_timeout: Int) -> Result<Listener, List<String>>
 func (b *bound) fn568(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 7 {
-		return nil, hostadapt.Arity("http_host.listen", 7, len(args))
+	if len(args) != 8 {
+		return nil, hostadapt.Arity("http_host.listen", 8, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
@@ -11454,7 +11454,11 @@ func (b *bound) fn568(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("http_host.listen", 6, "http_host.listen", "keep_alives", err)
 	}
-	r0 := stdhttp.Listen(a0, a1, a2, a3, a4, a5, a6)
+	a7, err := b.in37(fr, args[7])
+	if err != nil {
+		return nil, hostadapt.Param("http_host.listen", 7, "http_host.listen", "shutdown_timeout", err)
+	}
+	r0 := stdhttp.Listen(a0, a1, a2, a3, a4, a5, a6, a7)
 	v0, err := b.out569(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("http_host.listen", err)

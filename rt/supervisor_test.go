@@ -689,3 +689,40 @@ func recoverTrap(f func()) (err *Error) {
 	f()
 	return nil
 }
+
+// A drain hook runs when the drain starts, before any supervisor's grace
+// period, so what takes new work stops before the wait for work already
+// taken. One registered after the drain began runs at once, and an
+// unregistered one never runs.
+func TestOnDrain_RunsBeforeTheGracePeriod(t *testing.T) {
+	ResetSupervisors()
+	fr, cleanup := supervisorFixture(t)
+	defer cleanup()
+	sup := newTestSupervisor(fr, 1, Duration(3*time.Second))
+	release := make(chan struct{})
+	SupervisorSpawn(fr, sup, func(*Frame) Unit { <-release; return Unit{} })
+
+	hooked := make(chan struct{})
+	OnDrain(func() { close(hooked); close(release) })
+	unregistered := false
+	OnDrain(func() { unregistered = true })()
+
+	start := time.Now()
+	DrainSupervisors()
+	select {
+	case <-hooked:
+	default:
+		t.Fatal("the drain hook did not run")
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("the drain took %v: the hook ran after the grace period, not before it", elapsed)
+	}
+	if unregistered {
+		t.Fatal("an unregistered hook ran")
+	}
+	late := false
+	OnDrain(func() { late = true })
+	if !late {
+		t.Fatal("a hook registered after the drain began did not run at once")
+	}
+}

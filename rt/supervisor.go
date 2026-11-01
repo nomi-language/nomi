@@ -210,6 +210,11 @@ type supervisorRegistry struct {
 	// entry function returns, and a signal handler may have started one.
 	drained bool
 
+	// drainHooks run when the drain starts, before any grace period
+	// (OnDrain). Keyed so a hook can unregister itself.
+	drainHooks map[int]func()
+	nextHook   int
+
 	// fatal is set when a supervisor with `on_give_up: GiveUp.Exit` gave up.
 	// The program has to fail, but the failure happens on a background
 	// goroutine with no caller to return it to, so it is recorded and the
@@ -801,7 +806,18 @@ func DrainSupervisors() {
 	groups := make([]*supervisor, len(reg.groups))
 	copy(groups, reg.groups)
 	cancelRoot := reg.cancelRoot
+	hooks := make([]func(), 0, len(reg.drainHooks))
+	for _, h := range reg.drainHooks {
+		hooks = append(hooks, h)
+	}
+	reg.drainHooks = nil
 	reg.mu.Unlock()
+
+	// What must stop taking new work stops now, so each grace period below
+	// is spent on work already accepted.
+	for _, h := range hooks {
+		h()
+	}
 
 	var wg sync.WaitGroup
 	for _, g := range groups {
@@ -816,6 +832,34 @@ func DrainSupervisors() {
 	// Release the root last. Its only remaining job was to parent the
 	// supervisor contexts, which are all cancelled by this point.
 	cancelRoot()
+}
+
+// OnDrain registers f to run when the program starts draining its
+// supervisors, before any supervisor's grace period. Something that takes
+// new work from outside, as a listening HTTP server does, stops taking it
+// there, so the grace period is spent finishing work already accepted, as
+// Go's Server.Shutdown spends its timeout. f must not block. When the drain
+// has already started, f runs at once. The returned func unregisters f.
+func OnDrain(f func()) (unregister func()) {
+	reg := supervisors()
+	reg.mu.Lock()
+	if reg.drained {
+		reg.mu.Unlock()
+		f()
+		return func() {}
+	}
+	if reg.drainHooks == nil {
+		reg.drainHooks = map[int]func(){}
+	}
+	id := reg.nextHook
+	reg.nextHook++
+	reg.drainHooks[id] = f
+	reg.mu.Unlock()
+	return func() {
+		reg.mu.Lock()
+		delete(reg.drainHooks, id)
+		reg.mu.Unlock()
+	}
 }
 
 // drainOnce gives one supervisor its grace period, then stops it.
