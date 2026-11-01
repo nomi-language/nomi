@@ -583,6 +583,11 @@ func Load() *StdLib {
 		errs := append([]analysis.TypeError(nil), lib.Files[name].TypeErrors...)
 		checked[name] = append(errs, analysis.CheckTypes(lib.Files[name], lib.Nodes[name])...)
 	}
+	// Two `impl T { ... }` blocks for one type in one file, which a
+	// program's build checks only among its own files.
+	for name, errs := range analysis.StdImplBlockErrors(lib.Files, lib.Nodes) {
+		checked[name] = append(checked[name], errs...)
+	}
 	// The application-field roots, once every module is checked.
 	for _, name := range names {
 		errs := append(checked[name], analysis.CheckAppRoots(lib.Files[name], lib.Nodes[name])...)
