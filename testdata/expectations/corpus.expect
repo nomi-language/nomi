@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 640
-declared-cases 3708
+declared-cases 3707
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -617,14 +617,13 @@ T nomi run: <root>/tests/04-scalars-and-text/decimals/test_helpers.nomi declares
 T
 C 04-scalars-and-text/encodings_test.nomi
 E 0
-N 5
-H 0354040f6dcc130fdc7778bdeb329610ef9a0ed9dd43e29000b26b9ca4147e3f
-T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: HMACs match RFC 4231
+N 4
+H 6d8b44684ea1b032ab34291c5727c2642882ba99b13d72d2dd3d7da4bcc4c868
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: a signed token round-trips through base64 and checks in constant time
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: hex and base64 read what they write
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: a query and a path segment escape what their place needs
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: secure bytes of a negative count trap at the program's call
-T test result: ok. 5 passed, 0 failed
+T test result: ok. 4 passed, 0 failed
 T
 C 04-scalars-and-text/floats_test.nomi
 E 0

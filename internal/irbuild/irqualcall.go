@@ -1459,25 +1459,14 @@ func (bl *irScalarBuilder) qualFilePlan(t *ast.Call, args irQualArgs, ownerID *a
 // stdFilePlan plans a call to std file std's top-level function method,
 // written `io.read_line()` or bare after `import std/io.read_line`.
 func (bl *irScalarBuilder) stdFilePlan(t *ast.Call, args irQualArgs, std, method string) *irQualPlan {
-	if bl.g.std != nil {
-		if f := bl.g.std.byFile[std+"."+method]; f != nil && f.why == "" && irFrameHost(f) && bl.qualSignature(t, args, f.params, f.result) {
-			return &irQualPlan{token: f, name: f.key, result: f.result, host: true}
-		}
-		if f := bl.g.std.byFile[std+"."+method]; f != nil && f.why == "" && irScalarHost(f) && bl.qualSignature(t, args, f.params, f.result) {
-			return &irQualPlan{token: f, name: f.key, result: f.result, host: true}
-		}
-		if f := bl.g.std.byFile[std+"."+method]; f != nil && f.why == "" {
-			if _, compiler := irCompilerHost(f); compiler {
-				return bl.stdFuncPlan(t, args, f)
-			}
-			if f.rtCall == "" {
-				// A Nomi body (`json.shape_error_root`): the std module's
-				// cached function, as derive synthesis calls it.
-				return bl.stdFuncPlan(t, args, f)
-			}
-		}
+	if bl.g.std == nil {
+		return nil
 	}
-	return nil
+	// A host function by whichever row answers it (an rt function, with or
+	// without the frame, a Go-backed adapter, a std/compiler crossing), or a
+	// Nomi body (`json.shape_error_root`): the std module's cached function,
+	// as derive synthesis calls it.
+	return bl.stdFuncPlan(t, args, bl.g.std.byFile[std+"."+method])
 }
 
 // irFrameHost admits an RtFuncs row that takes the caller's frame: the VM's

@@ -21,13 +21,11 @@ H 121e0600dcb9ee476b886cbace4c2f30df52d35352abdfc4def760477e2b27e8
 T ok AssertionFailure.format
 C base64
 E 0
-N 6
-H d287d36f0266d8d116407f9efaf68196dd1dd7bc1437f9aa4e6a9d9a7f6fb677
+N 4
+H 7dfb337b4b6cf525575a7d1403d5def7e43961fe0acd678e4243b1575bf3a207
 T ok base64.encode
-T ok base64.encode_unpadded
 T ok base64.decode
 T ok base64.encode_url
-T ok base64.encode_url_unpadded
 T ok base64.decode_url
 C bits
 E 0
@@ -350,14 +348,16 @@ T ok fs_testing.text
 T ok fs_testing.conformance
 C hash
 E 0
-N 7
-H 1daf7868f2b4ad0de616f04905042d0f535d3ee53f40f295b70d79f9b05d1001
+N 9
+H 37fa0bd6e7b71f1bb63bd3ba124ca8dc4471579da955dfc12e724fdfcc4bc179
 T ok hash.sha256
 T ok hash.sha256_hex
 T ok hash.sha512
 T ok hash.sha512_hex
 T ok hash.hmac_sha256
+T ok hash.hmac_sha256 #2
 T ok hash.hmac_sha512
+T ok hash.hmac_sha512 #2
 T ok hash.equal_in_constant_time
 C hex
 E 0

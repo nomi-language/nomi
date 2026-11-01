@@ -1366,6 +1366,16 @@ func (x *stdlibIndex) underlay(earlier *stdlibIndex) {
 			}
 		}
 	}
+	// An earlier module's top-level functions, so a later module's body may
+	// call `hex.encode(digest)`. Keys carry the module, so none collides
+	// with this module's own.
+	if x.byFile != nil {
+		for key, f := range earlier.byFile {
+			if _, mine := x.byFile[key]; !mine {
+				x.byFile[key] = f
+			}
+		}
+	}
 	for module, pkg := range earlier.modulePkg {
 		if _, mine := x.modulePkg[module]; !mine {
 			x.modulePkg[module] = pkg

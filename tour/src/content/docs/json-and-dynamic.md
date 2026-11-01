@@ -174,7 +174,7 @@ bytes as text and read them back, a decode returning a `Result`.
 [`std/hash`](/reference/hash/) signs data with an HMAC:
 
 ```nomi
-signature = hash.hmac_sha256(key, body) |> base64.encode_url_unpadded()
+signature = hash.hmac_sha256(key, body) |> base64.encode_url(padded: False)
 
 link = "/search?q=${url.escape_query(term)}"
 ```

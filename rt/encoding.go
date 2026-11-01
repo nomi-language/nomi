@@ -10,13 +10,12 @@ import (
 	"unicode/utf8"
 )
 
-// Base64Encode is std/base64's `encode`: data in RFC 4648's standard
-// alphabet, padded with `=`.
-func Base64Encode(data Bytes) string { return base64.StdEncoding.EncodeToString([]byte(data)) }
-
-// Base64EncodeUnpadded is std/base64's `encode_unpadded`: the standard
-// alphabet with no padding.
-func Base64EncodeUnpadded(data Bytes) string {
+// Base64Encode is std/base64's `standard`, behind `encode`: data in RFC 4648's standard
+// alphabet, padded with `=` when padded is true.
+func Base64Encode(data Bytes, padded bool) string {
+	if padded {
+		return base64.StdEncoding.EncodeToString([]byte(data))
+	}
 	return base64.RawStdEncoding.EncodeToString([]byte(data))
 }
 
@@ -26,13 +25,13 @@ func Base64Decode(text string) Result[Bytes, string] {
 	return base64Decode(base64.StdEncoding, text)
 }
 
-// Base64URLEncode is std/base64's `encode_url`: data in RFC 4648's URL and
-// file name safe alphabet (`-` and `_` for `+` and `/`), padded with `=`.
-func Base64URLEncode(data Bytes) string { return base64.URLEncoding.EncodeToString([]byte(data)) }
-
-// Base64URLEncodeUnpadded is std/base64's `encode_url_unpadded`: the URL-safe
-// alphabet with no padding.
-func Base64URLEncodeUnpadded(data Bytes) string {
+// Base64URLEncode is std/base64's `url_safe`, behind `encode_url`: data in RFC 4648's URL and
+// file name safe alphabet (`-` and `_` for `+` and `/`), padded with `=`
+// when padded is true.
+func Base64URLEncode(data Bytes, padded bool) string {
+	if padded {
+		return base64.URLEncoding.EncodeToString([]byte(data))
+	}
 	return base64.RawURLEncoding.EncodeToString([]byte(data))
 }
 

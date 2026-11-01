@@ -7,44 +7,20 @@ import {
     std/url
 }
 
-// RFC 4231's HMAC test cases 1 and 2.
-test "HMACs match RFC 4231" {
-    jefe = String.to_bytes("Jefe")
-    question = String.to_bytes("what do ya want for nothing?")
-
-    assert hex.encode(hash.hmac_sha256(jefe, question))
-        == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
-
-    assert hex.encode(
-        hash.hmac_sha512(jefe, question)
-    ) == "164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737"
-
-    key = hex.decode("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b")!
-    there = String.to_bytes("Hi There")
-
-    assert hex.encode(hash.hmac_sha256(key, there))
-        == "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
-
-    assert hex.encode(
-        hash.hmac_sha512(key, there)
-    ) == "87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cdedaa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854"
-}
-
 test "a signed token round-trips through base64 and checks in constant time" {
     key = random.secure_bytes(32)
     payload = String.to_bytes("{\"user\":42}")
 
-    token = "${base64.encode_url_unpadded(payload)}.${base64.encode_url_unpadded(
-        hash.hmac_sha256(key, payload)
+    signature = hash.hmac_sha256(key, payload)
+
+    token = "${base64.encode_url(payload, padded: False)}.${base64.encode_url(
+        signature,
+        padded: False,
     )}"
 
-    assert [body, signature] = String.split(token, ".")
+    assert [body, sent] = String.split(token, ".")
     received = base64.decode_url(body)!
-
-    assert hash.equal_in_constant_time(
-        base64.decode_url(signature)!,
-        hash.hmac_sha256(key, received),
-    )
+    assert hash.equal_in_constant_time(base64.decode_url(sent)!, hash.hmac_sha256(key, received))
 
     assert Bytes.to_string(received) == Ok("{\"user\":42}")
 }
@@ -53,7 +29,7 @@ test "hex and base64 read what they write" {
     data = Bytes.from_list([0, 1, 127, 128, 254, 255])
     assert hex.decode(hex.encode(data)) == Ok(data)
     assert base64.decode(base64.encode(data)) == Ok(data)
-    assert base64.decode(base64.encode_unpadded(data)) == Ok(data)
+    assert base64.decode(base64.encode(data, padded: False)) == Ok(data)
     assert base64.decode_url(base64.encode_url(data)) == Ok(data)
 }
 

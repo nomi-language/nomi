@@ -344,8 +344,15 @@ func (bl *irScalarBuilder) stdShortCallShape(t *ast.Call, owner, method, module 
 }
 
 // stdShortCandidates is the std functions `Owner.method` names: every
-// module's for a bare owner, and module's own for a qualified one.
+// module's for a bare owner, and module's own for a qualified one. With no
+// owner, `module.method` names the std file's top-level function.
 func (g *gen) stdShortCandidates(owner, method, module string) []*stdFunc {
+	if owner == "" {
+		if f := g.std.byFile[module+"."+method]; f != nil {
+			return []*stdFunc{f}
+		}
+		return nil
+	}
 	fs := g.std.byType[owner+"."+method]
 	if module == "" {
 		return fs

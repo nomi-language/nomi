@@ -341,8 +341,9 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		hFloat(-0.4), hFloat(1e21), hFloat(1e-7), hFloat(0.1 + 0.2), hFloat(math.Inf(1)), hFloat(math.Inf(-1)),
 		hFloat(math.NaN()), hFloat(9.3e18), hFloat(-9.3e18), hFloat(9.2e18), hFloat(-9.223372036854775808e18)}
 	blobs := []any{hBytes(""), hBytes("\x00"), hBytes("ab"), hBytes("\xff\xfe"), hBytes("héllo")}
-	var at, slice, bslice, holds []hostCase
+	var at, slice, bslice, holds, padded []hostCase
 	for _, b := range blobs {
+		padded = append(padded, hostCase{args: args(b, true)}, hostCase{args: args(b, false)})
 		for _, x := range []byte{0, 0x61, 0xfe, 0xff} {
 			holds = append(holds, hostCase{args: args(b, hByte(x))})
 		}
@@ -404,16 +405,12 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"bytes.bytes_compare":                 pairs(blobs...),
 		"bytes.Bytes.contains":                holds,
 		"hash.sha256":                         unary(blobs...),
-		"hash.sha256_hex":                     unary(blobs...),
 		"hash.sha512":                         unary(blobs...),
-		"hash.sha512_hex":                     unary(blobs...),
 		"hash.hmac_sha256":                    pairs(blobs...),
 		"hash.hmac_sha512":                    pairs(blobs...),
 		"hash.equal_in_constant_time":         pairs(blobs...),
-		"base64.encode":                       unary(blobs...),
-		"base64.encode_unpadded":              unary(blobs...),
-		"base64.encode_url":                   unary(blobs...),
-		"base64.encode_url_unpadded":          unary(blobs...),
+		"base64.standard":                     padded,
+		"base64.url_safe":                     padded,
 		"base64.decode":                       unary(hStr(""), hStr("Zm9vYmE="), hStr("Zm9vYmE"), hStr("+/+/"), hStr("-_-_"), hStr("Zm9v!mE="), hStr("Zg="), hStr("Zm9v\nYmFy")),
 		"base64.decode_url":                   unary(hStr(""), hStr("Zm9vYmE="), hStr("Zm9vYmE"), hStr("+/+/"), hStr("-_-_"), hStr("Zg")),
 		"hex.encode":                          unary(blobs...),

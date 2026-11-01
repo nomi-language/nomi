@@ -958,6 +958,16 @@ func (bl *irScalarBuilder) stdShortOwner(fa *ast.FieldAccess) (owner, module str
 	case *ast.FieldAccess:
 		owner, module, ok := bl.qualDottedOwner(q)
 		return owner, module, ok && module != ""
+	case *ast.Ident:
+		// `base64.encode(data)`: a std file's top-level function, which has
+		// no owner type (stdShortCandidates), named from a program or from
+		// one of the module's own test bodies (qualFilePlan's two routes).
+		if std, isStd := stdFileQualifier(bl.g.fa, q); isStd {
+			return "", std, true
+		}
+		if std, isStd := bl.stdOwnFileQualifier(q.Name); isStd {
+			return "", std, true
+		}
 	}
 	return "", "", false
 }

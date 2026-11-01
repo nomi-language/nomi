@@ -416,15 +416,7 @@ value to its host function rather than calling the later module's functions
 on it (`"${locale}"` would call its `Display`). `typeOnlyImportModules`
 keeps such an import from reordering the modules. In a shared module, a
 function's parameter cannot be an `Iter<T>` unless it is generic, and a
-generic function's defaults cannot be left out at a call. Nor can a
-file-level function's, though an owner function's can (`Int.to_digits(n)`),
-so std/base64 has `encode` and `encode_unpadded` rather than a `padded`
-parameter. A body in one shared module cannot call another's file-level
-function, by its file name or a named import, so std/hash's `_hex` digests
-are rt rows rather than calls to `hex.encode`. And a program's call to a
-public file-level `host fn` answered by a `Funcs()` row is declined: such a
-function is a `pub fn` over a private `host fn`, as `random.secure_bytes`
-is over `os_bytes`. An `RtFuncs()` row needs no wrapper.
+generic function's defaults cannot be left out at a call.
 
 A module written only in Nomi (no `host fn`, no `host type`) that no shared
 std module imports needs none of that: add its name to `programStdModules`

@@ -167,7 +167,7 @@ func FFIFromOS() (int64, error) {
 	return int64(binary.LittleEndian.Uint64(b[:])), nil
 }
 
-// FFISecureBytes is std/random's `os_bytes`, behind `secure_bytes`: count bytes from the
+// FFISecureBytes is std/random's `secure_bytes`: count bytes from the
 // operating system's cryptographically secure source. crypto/rand.Read does
 // not fail since Go 1.24, so the result needs no error. A negative count
 // traps.

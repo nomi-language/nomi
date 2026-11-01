@@ -110,11 +110,7 @@ host fn os_state() -> Result<Int, String>
 //! assert Bytes.length(key) == 32
 //! assert Bytes.length(random.secure_bytes(0)) == 0
 //
-pub fn secure_bytes(count: Int) -> Bytes {
-    os_bytes(count)
-}
-
-host fn os_bytes(count: Int) -> Bytes
+pub host fn secure_bytes(count: Int) -> Bytes
 
 /// Traps unless `from <= to`, naming both bounds.
 host fn require_int_range(from: Int, to: Int) -> Unit
