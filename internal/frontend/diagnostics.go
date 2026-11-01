@@ -174,20 +174,30 @@ func parseDiagnostics(path, src string, errs []parser.ParseError) Diagnostics {
 	return typeDiagnostics(path, src, tes)
 }
 
-// stdSyntaxDiagnostics are the syntax errors lib's embedded modules recorded
-// (std.StdLib.SyntaxErrors), each at "std/<module>.nomi", or nil when it
-// recorded none.
-func stdSyntaxDiagnostics(lib *std.StdLib) Diagnostics {
-	if lib == nil || len(lib.SyntaxErrors) == 0 {
+// stdDefectDiagnostics are the syntax errors lib's embedded modules recorded
+// (std.StdLib.SyntaxErrors), each at "std/<module>.nomi", or, when they
+// parse, their check errors (std.StdLib.Errors), or nil when the stdlib
+// parses and checks. What the checker says about a file recovery read only
+// part of follows from the syntax error, so those come alone.
+func stdDefectDiagnostics(lib *std.StdLib) Diagnostics {
+	if lib == nil {
 		return nil
 	}
 	var ds Diagnostics
+	hint := "this file is the standard library built into this nomi, which does not parse; fix it and rebuild nomi"
 	for _, name := range lib.SyntaxErrorModules() {
 		path := "std/" + name + ".nomi"
 		ds = append(ds, parseDiagnostics(path, fileSource(path), lib.SyntaxErrors[name])...)
 	}
+	if ds == nil {
+		hint = "this file is the standard library built into this nomi, which does not check; fix it and rebuild nomi"
+		for _, name := range lib.ErrorModules() {
+			path := "std/" + name + ".nomi"
+			ds = append(ds, typeDiagnostics(path, fileSource(path), lib.Errors[name])...)
+		}
+	}
 	for i := range ds {
-		ds[i].Hints = append(ds[i].Hints, "this file is the standard library built into this nomi, which does not parse; fix it and rebuild nomi")
+		ds[i].Hints = append(ds[i].Hints, hint)
 	}
 	return ds
 }
