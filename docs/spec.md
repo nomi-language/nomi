@@ -6641,8 +6641,7 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 The compiler enforces three rules, which together rule out leaked tasks.
 
 1. **`Task.spawn` runs only inside the dynamic extent of a `concurrent` block.** A function that calls `Task.spawn` may itself be called from inside a block. A spawn that can run outside every block is the error `spawn outside concurrent block`. A task's body runs in its block's extent, so a spawn inside it, directly or through a helper at any depth (`Task.spawn(fn -> helper())` where `helper` spawns), joins that block: the block waits for the task, its failure and cancellation are those of a task spawned in the block's own body, and cancelling the task that spawned it does not cancel it. A `concurrent` block inside a task body is a block of its own.
-2. **Every `Task<T>` is awaited.** A task whose handle is never passed to `Task.await` is the error `Task bound to 't' is never awaited`. Discarding the result of an await, `_ = Task.await(t)`, counts. Discarding the handle, `_ = t`, does not, because it skips the wait.
-   <!-- OPEN: `_ = t` on a Task handle is accepted today (no error), against the rule above. -->
+2. **Every `Task<T>` is awaited.** A task whose handle is never passed to `Task.await` is the error `Task bound to 't' is never awaited`. Discarding the result of an await, `_ = Task.await(t)`, counts. Discarding the handle, `_ = t`, does not, because it skips the wait: it is the error ``` `_ = t` discards the Task without waiting for it; await it instead: `_ = Task.await(t)` ```.
 3. **A `Task<T>` does not leave its block.** It cannot be returned from the block, sent on a channel, or stored where it outlives the block: `Task<T> cannot escape its enclosing concurrent block`.
 
 ### Errors and cancellation
