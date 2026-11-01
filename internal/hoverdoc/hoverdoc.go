@@ -285,10 +285,15 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 		// the full path. Implicit-stdlib references (e.g. `io.inspect`
 		// without an explicit import) have Node=nil; render as `module name`
 		// instead of bare name.
+		path := ""
 		if imp, ok := sym.Node.(*ast.ImportStmt); ok {
-			sig = "import " + renderImportPath(imp)
+			path = renderImportPath(imp)
+			sig = "import " + path
 		} else {
 			sig = "module " + sym.Name
+		}
+		if name, ok := stdModuleName(sym, path); ok {
+			doc = stdModuleDoc(name)
 		}
 	default:
 		// Type parameters (Kind=SymbolType, no AST node) — render as
