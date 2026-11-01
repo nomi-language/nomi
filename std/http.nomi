@@ -20,6 +20,7 @@ import {
     base64
     bool.Bool.{self, False, True}
     bytes.Bytes
+    channels.{Channel, Receiver, Sender}
     context.Context
     display.Display
     duration.Duration
@@ -40,6 +41,7 @@ import {
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
+    tasks.Task
     unit.Unit
     url.{self, Query, Url}
 }
@@ -989,6 +991,9 @@ pub enum Error {
     Form {reason: String}
     /// `Request.form_file` found no file in the field.
     MissingFile {field: String}
+    /// `CrossOrigin.check` refused a cross-origin request, or a trusted
+    /// origin does not parse.
+    CrossOrigin {reason: String}
     /// A `Redirects.Decide` function refused the redirect to `url`.
     RedirectRefused {url: String, reason: String}
     Protocol {reason: String}
@@ -1074,6 +1079,7 @@ impl Display for Error {
             #.TooManyRedirects{count} -> "stopped after ${count} redirects"
             #.Form{reason} -> "reading the form: ${reason}"
             #.MissingFile{field} -> "no file in the form's field ${field}"
+            #.CrossOrigin{reason} -> reason
             #.RedirectRefused{url, reason} -> "the redirect to ${url} was refused: ${reason}"
             #.Protocol{reason} -> reason
             #.BodyTooLarge{limit} -> "the body is larger than ${limit} bytes"
@@ -1884,6 +1890,216 @@ pub fn strip_prefix(prefix: String) -> ((Request) -> Response) -> (Request) -> R
             }
         }
     }
+}
+
+/// Go's `AllowQuerySemicolons`: middleware that reads a `;` in the query
+/// as Go did before 1.17, as a `&`.
+//! import std/http.{self, Body, Method, Request, Response}
+//! import std/http_testing
+//! import std/url.{Query, Url}
+//!
+//! seen = http.allow_query_semicolons(fn r -> #Response{
+//!     body: Body.Text(Query.encode(Url.query_values(r.url))),
+//! })
+//!
+//! response = seen(http_testing.request(Method.Get, "/?a=1;b=2"))
+//! assert Response.text(response) == Ok("a=1&b=2")
+//
+pub fn allow_query_semicolons(handler: (Request) -> Response) -> (Request) -> Response {
+    fn request -> {
+        case request.url.query {
+            Some(q) when String.contains(q, ";") ->
+                handler(
+                    #{..request, url: #{..request.url, query: Some(String.replace(q, ";", "&"))}}
+                )
+
+            _ ->
+                handler(request)
+        }
+    }
+}
+
+/// Go's `TimeoutHandler`: middleware that answers `503 Service
+/// Unavailable` with `message` when the handler has not answered within
+/// `after`, and stops the handler's task.
+//! import std/duration.Duration
+//! import std/http.{self, Body, Method, Response, Status}
+//! import std/http_testing
+//! import std/timer
+//!
+//! within = http.timeout(Duration.milliseconds(20), "too slow")
+//!
+//! slow = within(fn _ -> {
+//!     timer.sleep(Duration.seconds(5))
+//!     #Response{body: Body.Text("late")}
+//! })
+//!
+//! assert slow(http_testing.request(Method.Get, "/")).status == Status.service_unavailable
+//! fast = within(fn _ -> #Response{body: Body.Text("ok")})
+//! assert Response.text(fast(http_testing.request(Method.Get, "/"))) == Ok("ok")
+//
+pub fn timeout(after: Duration, message: String) -> ((Request) -> Response) -> (
+    Request
+) -> Response {
+    fn handler -> {
+        fn request -> {
+            concurrent {
+                answers: Channel<Response> = Channel.buffered(1)
+                task = Task.spawn(fn -> { _ = Sender.send(answers.sender, handler(request)) })
+
+                case Receiver.receive_within(answers.receiver, after) {
+                    Ok(Some(response)) -> {
+                        Task.await(task)
+                        response
+                    }
+
+                    _ -> {
+                        Task.cancel(task)
+                        _ = Task.outcome(task)
+                        Response.error(Status.service_unavailable, message)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Go's `CrossOriginProtection`: which cross-origin requests to let
+/// through. A `GET`, `HEAD` or `OPTIONS` always passes.
+pub struct CrossOrigin {
+    /// Origins, `scheme://host[:port]`, whose requests pass.
+    trusted_origins: List<String> = []
+    /// `Router` patterns whose requests pass unchecked.
+    bypass_patterns: List<String> = []
+    /// The handler a refused request goes to; `None` answers `403
+    /// Forbidden`.
+    deny: Maybe<(Request) -> Response> = None
+}
+
+impl CrossOrigin {
+    /// Whether `request` passes, as Go's `CrossOriginProtection.Check`: a
+    /// safe method passes; then a `Sec-Fetch-Site` of `same-origin` or
+    /// `none`, or else an `Origin` whose host is the request's `Host`, or
+    /// none at all (not a browser); and any request from a trusted origin.
+    //! import std/http.{CrossOrigin, Method, Request}
+    //! import std/http_testing
+    //!
+    //! post = http_testing.request(Method.Post, "/pay")
+    //!
+    //! from = fn site: String -> #{
+    //!     ..post,
+    //!     headers: Headers[#("Sec-Fetch-Site", site), #("Origin", "https://evil.example")],
+    //! }
+    //!
+    //! assert CrossOrigin.check(#CrossOrigin{}, from("same-origin")) == Ok(Unit)
+    //! assert CrossOrigin.check(#CrossOrigin{}, from("cross-site")) |> Result.is_err()
+    //!
+    //! assert CrossOrigin.check(
+    //!     #CrossOrigin{trusted_origins: ["https://evil.example"]},
+    //!     from("cross-site"),
+    //! ) == Ok(Unit)
+    //
+    pub fn check(options: CrossOrigin, request: Request) -> Result<Unit, Error> {
+        safe = request.method == Method.Get
+            or request.method == Method.Head
+            or request.method == Method.Options
+
+        if safe { return Ok(Unit) }
+        origin = Headers.get(request.headers, "Origin")
+
+        trusted = case origin {
+            Some(o) -> List.contains(options.trusted_origins, o)
+            None -> False
+        }
+
+        case Headers.get(request.headers, "Sec-Fetch-Site") {
+            Some(site) when site == "same-origin" or site == "none" ->
+                Ok(Unit)
+
+            Some(_) ->
+                if trusted {
+                    Ok(Unit)
+                } else {
+                    Err(
+                        #Error.CrossOrigin{
+                            reason: "cross-origin request detected from Sec-Fetch-Site header",
+                        }
+                    )
+                }
+
+            None ->
+                case origin {
+                    None ->
+                        Ok(Unit)
+
+                    Some(o) -> {
+                        host = Url.parse(o) |> Result.to_maybe() |> Maybe.map(fn u -> u.host)
+
+                        if trusted or host == request.host {
+                            Ok(Unit)
+                        } else {
+                            Err(
+                                #Error.CrossOrigin{
+                                    reason: "cross-origin request detected, and/or browser is out of date: Sec-Fetch-Site is missing, and Origin does not match Host",
+                                }
+                            )
+                        }
+                    }
+                }
+        }
+    }
+}
+
+/// Go's `CrossOriginProtection.Handler`: middleware that sends a request
+/// `CrossOrigin.check` refuses to `options.deny`, or answers `403`. An
+/// `Err` when a trusted origin is not `scheme://host[:port]` or a bypass
+/// pattern does not parse.
+pub fn cross_origin_protection(options: CrossOrigin) -> Result<((Request) -> Response) -> (
+    Request
+) -> Response, Error> {
+    bad =
+        options.trusted_origins
+        |> Iter.find(fn o -> {
+            case Url.parse(o) {
+                Ok(u) ->
+                    u.scheme == ""
+                        or u.host == ""
+                        or u.path != ""
+                        or u.query != None
+                        or u.fragment != None
+
+                Err(_) ->
+                    True
+            }
+        })
+
+    if Some(o) = bad { return Err(#Error.CrossOrigin{reason: "invalid origin ${o}"}) }
+
+    bypass = Router.new(
+        options.bypass_patterns
+        |> Iter.map(fn p -> #(p, not_found))
+        |> Iter.to_list()
+    )?
+
+    Ok(fn handler -> {
+        fn request -> {
+            if Router.find(bypass, request) |> Maybe.is_some() { return handler(request) }
+
+            case CrossOrigin.check(options, request) {
+                Ok(_) ->
+                    handler(request)
+
+                Err(#Error.CrossOrigin{reason}) ->
+                    case options.deny {
+                        Some(deny) -> deny(request)
+                        None -> Response.error(Status.forbidden, reason)
+                    }
+
+                Err(_) ->
+                    Response.error(Status.forbidden, "cross-origin request refused")
+            }
+        }
+    })
 }
 
 /// Go's `MaxBytesHandler`: middleware that limits each request's body to
