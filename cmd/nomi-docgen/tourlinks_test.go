@@ -23,7 +23,7 @@ var tourDocs = filepath.Join("..", "..", "tour", "src", "content", "docs")
 // tourGenerated are the folders under tourDocs that a generator writes and
 // git ignores. The test builds their pages itself rather than reading
 // whatever an earlier build left there.
-var tourGenerated = map[string]bool{"spec": true, "writing": true, "tooling": true, "reference": true}
+var tourGenerated = map[string]bool{"spec": true, "writing": true, "tooling": true, "reference": true, "cheat-sheet.md": true}
 
 // TestTourLinksResolve reads every tour chapter and holds each link to a
 // site page (`/spec/...`, `/writing/...`, `/tooling/...`, `/reference/...`
@@ -78,6 +78,9 @@ func TestTourLinksResolve(t *testing.T) {
 			}
 			return nil
 		}
+		if tourGenerated[rel] {
+			return nil
+		}
 		if !strings.HasSuffix(rel, ".md") {
 			return nil
 		}
@@ -91,6 +94,13 @@ func TestTourLinksResolve(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The cheat sheet's page is generated from docs/cheatsheet.md, so its
+	// links are checked as the generator writes them.
+	cheat, err := os.ReadFile(filepath.Join("..", "..", "docs", "cheatsheet.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	chapters["cheat-sheet.md"] = cheatSheetPage(plainDoc(string(cheat)))
 	rels := make([]string, 0, len(chapters))
 	for rel, text := range chapters {
 		anchors[chapterPage(rel)] = pageAnchors(text)

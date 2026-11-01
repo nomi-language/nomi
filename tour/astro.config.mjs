@@ -23,6 +23,11 @@ const writingSidebar = existsSync(writingSidebarFile) ? JSON.parse(readFileSync(
 const toolingSidebarFile = new URL('./src/content/docs/tooling/_sidebar.json', import.meta.url);
 const toolingSidebar = existsSync(toolingSidebarFile) ? JSON.parse(readFileSync(toolingSidebarFile, 'utf8')) : null;
 
+// The cheat sheet's page, written by `nomi-docgen -llms` from
+// docs/cheatsheet.md. Gitignored, so the Guides group lists it only once
+// it has been generated.
+const hasCheatSheet = existsSync(new URL('./src/content/docs/cheat-sheet.md', import.meta.url));
+
 const referenceItems = [
 	{ label: 'Standard Library', link: '/reference/' },
 	...[
@@ -194,6 +199,17 @@ export default defineConfig({
 						{ label: 'Calling Go', link: '/calling-go/' },
 						{ label: 'Generating Code', link: '/generating-code/' },
 						{ label: 'Building & Shipping', link: '/building-and-shipping/' },
+					],
+				},
+				// Short pages for someone who already writes another language.
+				{
+					label: 'Guides',
+					collapsed: false,
+					items: [
+						...(hasCheatSheet ? [{ label: 'Cheat Sheet', link: '/cheat-sheet/' }] : []),
+						{ label: 'Coming from Rust', link: '/from-rust/' },
+						{ label: 'Coming from Go', link: '/from-go/' },
+						{ label: 'Coming from Elixir', link: '/from-elixir/' },
 					],
 				},
 				// Programs a reader writes with a library: each chapter shows a

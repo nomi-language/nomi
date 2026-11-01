@@ -61,6 +61,9 @@ func TestTourDoctests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("walk tour content: %v", err)
 	}
+	// The cheat sheet's source is docs/cheatsheet.md. nomi-docgen
+	// publishes it with plain fences, so its examples are checked here.
+	chapters = append(chapters, filepath.Clean("../docs/cheatsheet.md"))
 
 	// NOMI_REGENERATE_EXPECTATIONS=1 writes each ordinary block's expect
 	// block from its run, its tests' report included.
