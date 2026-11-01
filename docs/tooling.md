@@ -213,8 +213,10 @@ The REPL compiles each input as a new program that sees the declarations and top
 named for the path's last element when left out). It writes a `nomi.toml` whose `name` is that element without a `/vN` suffix, written
 as an identifier (`hello-world` is `hello_world`), with `entry_points =
 ["main"]`, a `go.mod` with the `module` line and the `go` line of the Go
-release `nomi` pins, and a `main.nomi` that prints hello, unless one is
-there. It refuses a directory with a `go.mod` or a `nomi.toml`, naming
+release `nomi` pins, a `main.nomi` that prints hello, and an
+`AGENTS.md` for coding agents that names the commands and links the
+[cheat sheet](https://nomi-lang.org/cheatsheet.md), keeping a `main.nomi`
+or `AGENTS.md` already there. It refuses a directory with a `go.mod` or a `nomi.toml`, naming
 `nomi init`. It prints what it wrote and the next command.
 
 `nomi init [module path]` makes the current directory a module. It writes
