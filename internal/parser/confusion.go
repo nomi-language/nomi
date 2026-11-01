@@ -269,3 +269,37 @@ func (p *Parser) commaListOnLine(offset int) bool {
 		}
 	}
 }
+
+// confusedStructPattern is the error for a case arm whose pattern is a
+// name followed by `{`, as in `.Circle{radius} -> ...` or
+// `Point{x, y} -> ...`: a struct pattern starts with `#`, as its literal
+// does. The tokens from start to the parser's position are the name the
+// arm head parsed. nil when the next token is not a `{` against that name.
+func (p *Parser) confusedStructPattern(start int) error {
+	open := p.peek()
+	if open.Type != token.LBRACE || p.pos <= start {
+		return nil
+	}
+	last := p.tokens[p.pos-1]
+	if open.Line != last.Line || open.Col != last.Col+len(last.Lexeme) {
+		return nil
+	}
+	name, typed := "", false
+	for _, t := range p.tokens[start:p.pos] {
+		switch t.Type {
+		case token.TYPE_IDENT:
+			typed = true
+		case token.DOT, token.IDENT:
+		default:
+			return nil
+		}
+		name += t.Lexeme
+	}
+	if !typed {
+		return nil
+	}
+	first := p.tokens[start]
+	return ParseError{Line: first.Line, Col: first.Col,
+		Message: fmt.Sprintf("a struct pattern starts with `#`, as its literal does: write `#%s{...}`", name),
+		Fix:     Replace("Write `#"+name+"{`", first.Line, first.Col, first.Line, first.Col, "#")}
+}

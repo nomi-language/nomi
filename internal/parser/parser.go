@@ -5035,6 +5035,9 @@ func (p *Parser) parseCaseBranch(hasValue bool, keyword string) (ast.CaseBranch,
 
 	// Expect ARROW (->)
 	if p.atEnd() || p.peek().Type != token.ARROW {
+		if err := p.confusedStructPattern(headStart); err != nil {
+			return ast.CaseBranch{}, err
+		}
 		return ast.CaseBranch{}, errorAt(p.peek().Line, p.peek().Col, "expected '->' in case branch")
 	}
 	arrow := p.pos

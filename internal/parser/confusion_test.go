@@ -36,6 +36,9 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 		{"Map{", "fn main() {\n    m = Map{\"a\" => 1}\n}\n", "a map literal is", "fn main() {\n    m = %{\"a\" => 1}\n}\n"},
 		{"(a, b)", "fn main() {\n    t = (1, 2)\n}\n", "write `#(a, b)`", "fn main() {\n    t = #(1, 2)\n}\n"},
 		{"(Int, String)", "fn f(p: (Int, String)) -> Int {\n    1\n}\n", "a tuple type starts with `#`", "fn f(p: #(Int, String)) -> Int {\n    1\n}\n"},
+		{"variant pattern{", "enum Shape {\n    Circle {radius: Float}\n}\n\nfn r(s: Shape) -> Float {\n    case s {\n        .Circle{radius} -> radius\n    }\n}\n", "write `#.Circle{...}`", "enum Shape {\n    Circle {radius: Float}\n}\n\nfn r(s: Shape) -> Float {\n    case s {\n        #.Circle{radius} -> radius\n    }\n}\n"},
+		{"qualified pattern{", "fn r(s: Shape) -> Float {\n    case s {\n        Shape.Circle{radius} -> radius\n    }\n}\n", "write `#Shape.Circle{...}`", "fn r(s: Shape) -> Float {\n    case s {\n        #Shape.Circle{radius} -> radius\n    }\n}\n"},
+		{"struct pattern{", "fn f(p: Point) -> Int {\n    case p {\n        Point{x, y} -> x + y\n    }\n}\n", "write `#Point{...}`", "fn f(p: Point) -> Int {\n    case p {\n        #Point{x, y} -> x + y\n    }\n}\n"},
 		{"vec!", "fn main() {\n    v = vec![1, 2]\n}\n", "Nomi has no macros", "fn main() {\n    v = [1, 2]\n}\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
