@@ -282,4 +282,60 @@ a function instead, as a test does. The `Url"..."` literal escapes each
 `ann%20b`. A request runs under the context in force, so a deadline or a
 cancelled task stops it.
 
+## Serving HTTP
+
+A handler is a function from a `Request` to a `Response`.
+[`Router`](/reference/http/#type-router) picks the handler for each request
+by Go's `ServeMux` patterns: `"GET /users/{id}"` matches a `GET` of
+`/users/7`, and `Request.path_value` reads what `{id}` matched. A request
+no pattern matches gets a 404. Since a handler is a plain function, a test
+calls it, or the router, with a request and no network:
+
+```nomi-run
+import {
+    std/http.{Body, Method, Request, Response, Router}
+    std/http_testing
+}
+
+fn show(request: Request) -> Response {
+    id = Request.path_value(request, "id") |> Maybe.with_default("?")
+    #Response{body: Body.Text("user ${id}")}
+}
+
+fn main() {
+    router = Router.new([#("GET /users/{id}", show)])!
+    found = Router.serve(router, http_testing.request(Method.Get, "/users/7"))
+    dbg Response.text(found)
+    missing = Router.serve(router, http_testing.request(Method.Get, "/teams/1"))
+    dbg missing.status
+}
+```
+<!-- expect
+dbg line 14: Response.text(found) = Ok("user 7")
+dbg line 16: missing.status = Status(404)
+-->
+
+A program serves with `http.listen`, which binds the address, and
+`http.serve`, which answers each request as a task of a
+[supervisor](/concurrency/), so its `max_running` bounds the requests
+answered at once. Each handler runs under the request's context, and its
+task stops if the client goes away:
+
+```nomi
+struct App {
+    web: Supervisor
+}
+
+fn boot(_startup: Startup) -> Result<App, String> {
+    Ok(#App{web: Supervisor.new(max_running: 256)})
+}
+
+fn main() -> Result<Unit, http.Error> {
+    router = Router.new([#("GET /users/{id}", show)])?
+    listener = http.listen(#Server{address: ":8080"})?
+    http.serve(listener, Router.handler(router), App.web)
+    Ok(Unit)
+}
+```
+
 [Concurrency](/concurrency/) is next. It runs several tasks at once.
