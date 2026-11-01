@@ -8,7 +8,7 @@ pub struct App {
 }
 
 pub fn boot() -> Result<App, String> {
-    Ok(App{context: Context.root(), logger: Logger.text()})
+    Ok(App{context: Context.root(), logger: Logger.text(min: .Warn)})
 }
 
 pub fn place_order(id: Int) -> Unit {
