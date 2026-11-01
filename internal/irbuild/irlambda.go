@@ -130,11 +130,12 @@ func (bl *irScalarBuilder) lambda(t *ast.Lambda) (ir.Temp, kind, bool, bool) {
 			return no()
 		}
 	}
+	params = params[:bl.g.lambdaArity(t)]
 	group := &irLambdaGroup{params: params, suppliers: make([]ir.Temp, len(params)), order: bl.partialOpen[t].order}
 	for i := range group.suppliers {
 		group.suppliers[i] = ir.NoTemp
 	}
-	for i, p := range t.Params {
+	for i, p := range t.Params[:len(params)] {
 		if p.Default == nil {
 			continue
 		}
@@ -249,6 +250,24 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		if !ast.IsDiscardName(p.Name) {
 			child.bound[p.Name], child.boundK[p.Name] = temp, params[i]
 			child.declareVar(p.Name, temp, params[i], p.Line, p.Col)
+		}
+	}
+	if supplier < 0 {
+		// A lambda passed where a function type with fewer parameters is
+		// expected (lambdaArity) takes only those: each later parameter is
+		// its default, evaluated on every call in parameter order, as a
+		// call that leaves it out evaluates it.
+		for _, p := range t.Params[len(params):] {
+			k := bl.g.lambdaParamKind(p)
+			v, vk, _, ok := child.lowerWant(p.Default, k)
+			if !ok || vk != k {
+				irDeclineNote("a lambda parameter default outside the parameter's kind: " + k.nomi())
+				return no()
+			}
+			if !ast.IsDiscardName(p.Name) {
+				child.bound[p.Name], child.boundK[p.Name] = v, k
+				child.declareVar(p.Name, v, k, p.Line, p.Col)
+			}
 		}
 	}
 	// A recursive nested fn refers to itself through its own closure: the
@@ -856,4 +875,25 @@ func (g *gen) lambdaTypedResult(lam *ast.Lambda) kind {
 		return kindInvalid
 	}
 	return g.project(ft.Return)
+}
+
+// lambdaArity is the number of parameters lambda t takes as a value: all of
+// them, unless the checker typed it where a function type with fewer
+// parameters is expected and every parameter past those has a default
+// (`Iter.map(xs, fn x, y = 10 -> x + y)`, analysis.checkLambdaExpecting).
+// A pattern parameter past them keeps the lambda whole.
+func (g *gen) lambdaArity(t *ast.Lambda) int {
+	if g.fa == nil {
+		return len(t.Params)
+	}
+	ft, _ := analysis.ResolveTypeVar(g.srcFA().ExprTypes[t]).(*analysis.FuncType)
+	if ft == nil || len(ft.Params) >= len(t.Params) {
+		return len(t.Params)
+	}
+	for _, p := range t.Params[len(ft.Params):] {
+		if p.Default == nil || p.Destructure != nil {
+			return len(t.Params)
+		}
+	}
+	return len(ft.Params)
 }
