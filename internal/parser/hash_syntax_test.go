@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -90,16 +91,22 @@ func TestHashTupleType(t *testing.T) {
 	}
 }
 
-// A parenthesized list is an ordinary parse error: no message names tuples.
-func TestParenthesizedListIsAnOrdinaryError(t *testing.T) {
+// A parenthesized list is how other languages write a tuple, and the error
+// says Nomi's spelling, with the `#` to insert as its fix.
+func TestParenthesizedListNamesTheTupleForm(t *testing.T) {
 	for _, src := range []string{"x = (1, 2)", "(a, b) = pair", "fn f() -> (Int, String) { x }"} {
 		_, err := Parse(lexer.Lex(src))
 		if err == nil {
 			t.Errorf("Parse(%q): the parser accepts it", src)
 			continue
 		}
-		if strings.Contains(err.Error(), "tuple") || strings.Contains(err.Error(), "#(") {
-			t.Errorf("Parse(%q) error %q mentions tuples; it should be an ordinary error", src, err.Error())
+		var pe ParseError
+		if !errors.As(err, &pe) || !strings.Contains(pe.Error()+strings.Join(pe.Hints, " "), "#(") {
+			t.Errorf("Parse(%q) error %q names no `#(` form", src, err.Error())
+			continue
+		}
+		if pe.Fix == nil || len(pe.Fix.Edits) != 1 || pe.Fix.Edits[0].Text != "#" {
+			t.Errorf("Parse(%q) fix = %+v, want the `#` to insert", src, pe.Fix)
 		}
 	}
 }

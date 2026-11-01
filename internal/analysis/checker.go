@@ -11,6 +11,10 @@ import (
 
 // checker walks function bodies and validates type consistency.
 type checker struct {
+	// methodCalls is the call each field access checked as a callee stands
+	// for, so a `xs.len()` the checker rejects can name the qualified call
+	// and rewrite it (methodCallConfusion).
+	methodCalls map[*ast.FieldAccess]*ast.Call
 	// memberships is the call each membership test checked so far stands
 	// for, with the test (in.go): a mismatch names an argument of one by
 	// its place in the test.
@@ -3127,8 +3131,8 @@ func (c *checker) checkOnce(n *ast.OnceBinding) {
 	}
 	if declared != nil {
 		if err := c.unifyInto(declared, valTy, map[*TypeParam_]Type{}); err != nil {
-			c.report(errAt(n.Value, c.typef(
-				"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)))
+			c.report(shapeLiteralConfusion(errAt(n.Value, c.typef(
+				"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)), declared, n.Value))
 		}
 		return
 	}
@@ -5162,7 +5166,13 @@ func (c *checker) unboundNameError(n *ast.Ident, testScope *Scope) TypeError {
 	if e, ok := c.pipeLambdaBoundaryError(n); ok {
 		return e
 	}
-	return undefinedVariableError(n, c.valueNamesAt(n.Line, n.Col, testScope))
+	e := undefinedVariableError(n, c.valueNamesAt(n.Line, n.Col, testScope))
+	if len(e.Hints) == 0 {
+		if de, ok := c.bareDispatchConfusion(e, n); ok {
+			return de
+		}
+	}
+	return e
 }
 
 func (c *checker) checkIdent(n *ast.Ident) Type {
@@ -8309,6 +8319,12 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	}
 	c.markStructUpdatePatch(n)
 	c.markCallHoles(n)
+	if fa, ok := n.Func.(*ast.FieldAccess); ok {
+		if c.methodCalls == nil {
+			c.methodCalls = map[*ast.FieldAccess]*ast.Call{}
+		}
+		c.methodCalls[fa] = n
+	}
 	var fnTy Type
 	sameOwnerBareCall := false
 	if ident, ok := n.Func.(*ast.Ident); ok {
@@ -12377,8 +12393,8 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 		if valTy != nil {
 			subs := map[*TypeParam_]Type{}
 			if err := c.unifyInto(declared, valTy, subs); err != nil {
-				c.report(errAt(n.Value, c.typef(
-					"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)))
+				c.report(shapeLiteralConfusion(errAt(n.Value, c.typef(
+					"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)), declared, n.Value))
 			} else if len(subs) > 0 {
 				valTy = Substitute(valTy, subs)
 			}
@@ -13662,22 +13678,29 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		}
 		switch rt := resolveTypeVar(objTy).(type) {
 		case *StructType:
-			c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
-				"struct '%s' has no field '%s'", rt.Name, n.Field.Name)}.WithHint(c.structFunctionNotFieldHint(rt, n.Field.Name, n.Object)))
+			e := TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
+				"struct '%s' has no field '%s'", rt.Name, n.Field.Name)}
+			if call := c.methodCalls[n]; call != nil {
+				if ce, ok := c.methodCallConfusion(e, call, n, objTy); ok {
+					c.report(ce)
+					break
+				}
+			}
+			c.report(e.WithHint(c.structFunctionNotFieldHint(rt, n.Field.Name, n.Object)))
 		case *EnumType:
-			c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
-				"enum '%s' has no field '%s' (match on its variants instead)", rt.Name, n.Field.Name))
+			c.report(c.methodCallError(n, objTy, fmt.Sprintf(
+				"enum '%s' has no field '%s' (match on its variants instead)", rt.Name, n.Field.Name)))
 		case *DistinctType:
-			c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
-				"'%s' has no field '%s'", rt.Name, n.Field.Name))
+			c.report(c.methodCallError(n, objTy, fmt.Sprintf(
+				"'%s' has no field '%s'", rt.Name, n.Field.Name)))
 		case *TypeParam_:
 			// A type parameter has no fields, bounded or not: its bounds
 			// declare functions only.
 			c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
 				"type parameter `%s` has no field '%s'", rt.Name_, n.Field.Name)}.WithHint(c.typeParamFunctionNotFieldHint(rt, n.Field.Name, n.Object)))
 		case *AnonStructType, *TupleType, *PrimitiveType, *ListType, *MapType, *FuncType:
-			c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
-				"%s has no field '%s'", rt, n.Field.Name))
+			c.report(c.methodCallError(n, objTy, fmt.Sprintf(
+				"%s has no field '%s'", rt, n.Field.Name)))
 		}
 	}
 	return nil
@@ -14451,9 +14474,14 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 		}
 		dt, ok := named.(*DistinctType)
 		if !ok || dt.Inner == nil {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
+			e := TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
 				"%s is not a list-distinct type; type-prefixed list literal requires `type %s List<T>`",
-				typeName, typeName))
+				typeName, typeName)}
+			if sigil, ok := map[string]string{"Vector": "#", "Set": "%"}[typeName]; ok && !isListDistinct(named) {
+				e = e.WithHint(fmt.Sprintf("the std collections have only the unnamed literal forms: `%s[...]`", sigil)).
+					withFix(sigilFix(sigil, n.Line, n.Col, len(typeName)))
+			}
+			c.report(e)
 			for _, item := range n.Items {
 				c.checkNode(item)
 			}

@@ -3,6 +3,7 @@ package analysis
 import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/parser"
 	"strings"
 )
 
@@ -32,6 +33,10 @@ type TypeError struct {
 	// in an imported file demands is reported with the entry's. Empty means
 	// the file it is reported with.
 	File string
+	// Fix, when set, is the edit that turns the source into what the
+	// error says Nomi writes (parser.Fix's Edits), for an editor's quick
+	// fix and `nomi check --format json`.
+	Fix *parser.Fix
 }
 
 func (e TypeError) Error() string {

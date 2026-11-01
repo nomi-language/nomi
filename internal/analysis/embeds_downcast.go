@@ -193,5 +193,5 @@ func (c *checker) addMismatch(line, col int, want, have Type, msg string) {
 
 // addMismatchAt is addMismatch over n's extent: the value that does not fit.
 func (c *checker) addMismatchAt(n ast.Node, want, have Type, msg string) {
-	c.report(errAt(n, msg).WithHint(mismatchHint(want, have)))
+	c.report(shapeLiteralConfusion(errAt(n, msg).WithHint(mismatchHint(want, have)), want, n))
 }

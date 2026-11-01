@@ -216,6 +216,16 @@ pub fn f(xs: List<Int>) {
 }
 `,
 		},
+		{
+			"another language's binding", "Remove `let`",
+			"pub fn f() -> Int {\n    let x = 1\n    x\n}\n",
+			"pub fn f() -> Int {\n    x = 1\n    x\n}\n",
+		},
+		{
+			"a method call", "Call `Iter.count`",
+			"pub fn f(xs: List<Int>) -> Int {\n    xs.len()\n}\n",
+			"pub fn f(xs: List<Int>) -> Int {\n    Iter.count(xs)\n}\n",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := NewServer()

@@ -1190,6 +1190,9 @@ func (p *Parser) parseBlockStmt() (ast.Node, string, []ast.Trivia, error) {
 }
 
 func (p *Parser) parseStmtInner() (ast.Node, error) {
+	if err := p.confusedStmt(); err != nil {
+		return nil, err
+	}
 	if p.peek().Type == token.EXPORT {
 		return p.parseExportFunc()
 	}
@@ -2850,6 +2853,9 @@ func (p *Parser) parsePrefixWithPipeStop(stopAtPipe bool) (ast.Node, error) {
 // parsePrefix handles literals, unary operators, and grouping.
 func (p *Parser) parsePrefix() (ast.Node, error) {
 	tok := p.peek()
+	if err := p.confusedOperand(); err != nil {
+		return nil, err
+	}
 
 	switch tok.Type {
 	case token.INT:
@@ -3213,6 +3219,12 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		if p.atEnd() || p.peek().Type != token.RPAREN {
 			if binaryOnlyOperator(p.peek().Type) {
 				return nil, p.unexpectedToken(p.peek())
+			}
+			if p.peek().Type == token.COMMA {
+				return nil, ParseError{Line: tok.Line, Col: tok.Col,
+					Message: "a tuple literal starts with `#`: write `#(a, b)`",
+					Hints:   []string{"parentheses alone only group one expression"},
+					Fix:     Replace("Write `#(`", tok.Line, tok.Col, tok.Line, tok.Col, "#")}
 			}
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected ')' after expression")
 		}
@@ -6548,7 +6560,10 @@ func (p *Parser) parseFuncTypeAnnotation() (_ ast.TypeExpr, grouped bool, _ erro
 		if len(params) == 1 {
 			return params[0], true, nil
 		}
-		return nil, false, errorAt(p.peek().Line, p.peek().Col, "expected '->' after a function type's parameters")
+		return nil, false, ParseError{Line: p.peek().Line, Col: p.peek().Col,
+			Message: "expected '->' after a function type's parameters",
+			Hints:   []string{"a tuple type starts with `#`: `#(Int, String)`"},
+			Fix:     Replace("Write the tuple type `#(`", tok.Line, tok.Col, tok.Line, tok.Col, "#")}
 	}
 	return &ast.FuncType{Params: params, Return: retType, Line: tok.Line, Col: tok.Col}, false, nil
 }

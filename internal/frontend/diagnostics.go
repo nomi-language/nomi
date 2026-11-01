@@ -39,6 +39,9 @@ type Diagnostic struct {
 	// backtick typed literal that fails its compile-time check. Empty for
 	// the rest.
 	Code string
+	// Fix, when set, is the edit that repairs the error (parser.Fix): text
+	// edits an agent or an editor applies as they are.
+	Fix *parser.Fix
 }
 
 // Related is a location a diagnostic refers to: the declaration a
@@ -135,7 +138,7 @@ func typeDiagnostics(path, src string, errs []analysis.TypeError) Diagnostics {
 	for i, e := range errs {
 		d := Diagnostic{
 			Path: path, Line: e.Line, Col: e.Col, EndLine: e.EndLine, EndCol: e.EndCol,
-			Message: e.Message, Hints: e.Hints,
+			Message: e.Message, Hints: e.Hints, Code: e.Code, Fix: e.Fix,
 		}
 		for _, r := range e.Related {
 			rp := r.File
@@ -169,7 +172,7 @@ func NewDiagnostic(path, src string, line, col int, message string) Diagnostic {
 func parseDiagnostics(path, src string, errs []parser.ParseError) Diagnostics {
 	tes := make([]analysis.TypeError, len(errs))
 	for i, e := range errs {
-		tes[i] = analysis.TypeError{Line: e.Line, Col: e.Col, Message: e.Message, Hints: e.Hints}
+		tes[i] = analysis.TypeError{Line: e.Line, Col: e.Col, Message: e.Message, Hints: e.Hints, Fix: e.Fix}
 	}
 	return typeDiagnostics(path, src, tes)
 }
