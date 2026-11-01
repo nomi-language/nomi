@@ -101,7 +101,7 @@ func (g *gen) lambdaParamKind(p ast.Param) kind {
 		return g.typeOf(p.TypeAnnotation)
 	case p.Destructure != nil && !tuple:
 		// A self-typing pattern names its type: `fn Dur(n) ->` takes a Dur,
-		// `fn #Point{x, y} ->` a Point and `fn #Box.Extent{w, h} ->` a Box.
+		// `fn Point{x, y} ->` a Point and `fn Box.Extent{w, h} ->` a Box.
 		// kindInvalid: lookup — the head names no distinct; a struct or enum head may name the type.
 		if k := g.irPatternHeadKind(p.Destructure); k != kindInvalid {
 			return k

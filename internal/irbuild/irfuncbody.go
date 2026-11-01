@@ -225,7 +225,7 @@ type irScalarBuilder struct {
 	boot bool
 	// vmOnly marks a std arity wrapper's body, which only the VM reads. It
 	// admits a std enum field's Go-stated default as its constant, as every
-	// body the test read-back does not spell does (`#Backoff.Exponential{}`
+	// body the test read-back does not spell does (`Backoff.Exponential{}`
 	// in a program).
 	vmOnly bool
 	// body is the named function's own block, the one scope whose app-field
@@ -1388,7 +1388,7 @@ func (g *gen) irMonoTemplate(sig *fnSig) *monoTemplate {
 }
 
 // structCallForm builds the struct call form `Foo(#{a: 1})` as the brace
-// literal `#Foo{a: 1}`: the argument's fields in written order, then the
+// literal `Foo{a: 1}`: the argument's fields in written order, then the
 // omitted fields' defaults. A record VALUE argument is read field by field
 // (structFromRecord). A generic struct's call form is built at the instance
 // its fields solve, as its brace literal is.
@@ -3135,7 +3135,7 @@ func (bl *irScalarBuilder) bindingExpression(b *ast.Binding) (ir.Temp, kind, boo
 		return v, k, ok
 	}
 	want := bl.g.typeOf(b.TypeAnnotation)
-	// A local interface's existential (`widened: Clock = #FakeClock{...}`)
+	// A local interface's existential (`widened: Clock = FakeClock{...}`)
 	// holds the concrete value, as an interface-typed field does.
 	existential := irExistentialKind(want)
 	if !irCallableValueKind(want) && want != kindUnit && !existential {

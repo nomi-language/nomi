@@ -126,7 +126,7 @@ impl Connection {
 
     /// For std/tls: the connection a handle holds.
     pub fn of_handle(handle: http_host.Conn) -> Connection {
-        #Connection{handle}
+        Connection{handle}
     }
 
     /// For std/tls: the handle a connection holds.
@@ -156,7 +156,7 @@ pub struct KeepAlive {
 pub struct DialOptions {
     /// The longest connecting may take; the context's deadline applies too.
     timeout: Maybe<Duration> = None
-    keep_alive: KeepAlive = #KeepAlive{}
+    keep_alive: KeepAlive = KeepAlive{}
     /// The local address to connect from, `host:port`.
     local_address: Maybe<String> = None
     /// How long to wait for IPv6 before trying IPv4 too ("Happy
@@ -169,7 +169,7 @@ pub struct DialOptions {
 /// How `listen` binds.
 pub struct ListenOptions {
     /// Keep-alive for the connections it accepts.
-    keep_alive: KeepAlive = #KeepAlive{}
+    keep_alive: KeepAlive = KeepAlive{}
     multipath: Bool = False
 }
 
@@ -203,31 +203,31 @@ impl Error {
     pub fn from_parts(parts: List<String>) -> Error {
         case parts {
             ["Refused", address] ->
-                #Error.Refused{address}
+                Error.Refused{address}
 
             ["Unreachable", address] ->
-                #Error.Unreachable{address}
+                Error.Unreachable{address}
 
             ["Reset", address] ->
-                #Error.Reset{address}
+                Error.Reset{address}
 
             ["AddressInUse", address] ->
-                #Error.AddressInUse{address}
+                Error.AddressInUse{address}
 
             ["Timeout", address] ->
-                #Error.Timeout{address}
+                Error.Timeout{address}
 
             ["Closed"] ->
                 Error.Closed
 
             ["InvalidAddress", address, reason] ->
-                #Error.InvalidAddress{address, reason}
+                Error.InvalidAddress{address, reason}
 
             ["Dns", host, reason, server, not_found, timeout] ->
                 if timeout == "true" {
-                    #Error.Timeout{address: host}
+                    Error.Timeout{address: host}
                 } else {
-                    #Error.Dns{
+                    Error.Dns{
                         host,
                         reason,
                         server: if server == "" { None } else { Some(server) },
@@ -236,48 +236,48 @@ impl Error {
                 }
 
             ["Other", op, address, reason] ->
-                #Error.Other{op, address, reason}
+                Error.Other{op, address, reason}
 
             _ ->
-                #Error.Tls{error: tls.Error.from_parts(parts)}
+                Error.Tls{error: tls.Error.from_parts(parts)}
         }
     }
 
     /// A TLS failure as a net error.
     pub fn of_tls(error: tls.Error) -> Error {
-        #Error.Tls{error}
+        Error.Tls{error}
     }
 
     /// Whether the error is a timeout, as Go's `Timeout()` answers.
     pub fn is_timeout(error: Error) -> Bool {
         case error {
-            #.Timeout{address: _} -> True
+            .Timeout{address: _} -> True
             _ -> False
         }
     }
 }
 
 impl Display for Error {
-    //! assert "${#Error.Refused{address: "a:1"}}" == "connection refused by a:1"
+    //! assert "${Error.Refused{address: "a:1"}}" == "connection refused by a:1"
     //
     fn to_string(error: Error) -> String {
         case error {
-            #.Refused{address} -> "connection refused by ${address}"
-            #.Unreachable{address} -> "${address} is unreachable"
-            #.Reset{address} -> "the connection to ${address} was reset"
-            #.AddressInUse{address} -> "${address} is already in use"
-            #.Timeout{address} -> "timed out on ${address}"
+            .Refused{address} -> "connection refused by ${address}"
+            .Unreachable{address} -> "${address} is unreachable"
+            .Reset{address} -> "the connection to ${address} was reset"
+            .AddressInUse{address} -> "${address} is already in use"
+            .Timeout{address} -> "timed out on ${address}"
             .Closed -> "the connection is closed"
-            #.InvalidAddress{address, reason} -> "invalid address ${address}: ${reason}"
-            #.Dns{host, reason, server: _, not_found: _} -> "looking up ${host}: ${reason}"
-            #.Other{op, address, reason} -> "${op} ${address}: ${reason}"
-            #.Tls{error} -> "${error}"
+            .InvalidAddress{address, reason} -> "invalid address ${address}: ${reason}"
+            .Dns{host, reason, server: _, not_found: _} -> "looking up ${host}: ${reason}"
+            .Other{op, address, reason} -> "${op} ${address}: ${reason}"
+            .Tls{error} -> "${error}"
         }
     }
 }
 
 /// A TCP connection to `address`, `host:port`.
-pub fn dial(address: String, options: DialOptions = #DialOptions{}) -> Result<Connection, Error> {
+pub fn dial(address: String, options: DialOptions = DialOptions{}) -> Result<Connection, Error> {
     k = options.keep_alive
 
     handle =
@@ -294,7 +294,7 @@ pub fn dial(address: String, options: DialOptions = #DialOptions{}) -> Result<Co
         )
         |> Result.map_err(Error.from_parts)?
 
-    Ok(#Connection{handle})
+    Ok(Connection{handle})
 }
 
 /// For std/tls: a duration in nanoseconds, 0 for `None`.
@@ -311,7 +311,7 @@ pub fn nanos(d: Maybe<Duration>) -> Int {
 //
 pub fn pipe() -> #(Connection, Connection) {
     case http_host.pipe() {
-        [a, b] -> #(#Connection{handle: a}, #Connection{handle: b})
+        [a, b] -> #(Connection{handle: a}, Connection{handle: b})
         _ -> todo
     }
 }
@@ -323,7 +323,7 @@ pub fn pipe() -> #(Connection, Connection) {
 pub fn split_host_port(address: String) -> Result<#(String, String), Error> {
     case (http_host.split_host_port(address) |> Result.map_err(Error.from_parts)?) {
         [host, port] -> Ok(#(host, port))
-        _ -> Err(#Error.InvalidAddress{address, reason: "no host and port"})
+        _ -> Err(Error.InvalidAddress{address, reason: "no host and port"})
     }
 }
 
@@ -400,7 +400,7 @@ pub fn lookup_mx(domain: String) -> Result<List<Mx>, Error> {
 
 fn mx_records(parts: List<String>) -> List<Mx> {
     case parts {
-        [host, preference, ..rest] -> [#Mx{host, preference: int(preference)}, ..mx_records(rest)]
+        [host, preference, ..rest] -> [Mx{host, preference: int(preference)}, ..mx_records(rest)]
         _ -> []
     }
 }
@@ -431,7 +431,7 @@ pub fn lookup_srv(
 fn srv_records(parts: List<String>) -> List<Srv> {
     case parts {
         [target, port, priority, weight, ..rest] ->
-            [#Srv{
+            [Srv{
                 target,
                 port: int(port),
                 priority: int(priority),
@@ -459,7 +459,7 @@ impl Listener {
     /// the calling task is stopped.
     pub fn accept(listener: Listener) -> Result<Connection, Error> {
         handle = http_host.net_accept(listener.handle) |> Result.map_err(Error.from_parts)?
-        Ok(#Connection{handle})
+        Ok(Connection{handle})
     }
 
     /// An `accept` still waiting at `at` fails with `Error.Timeout`;
@@ -475,14 +475,14 @@ impl Listener {
 
     /// For std/tls: the listener a handle holds.
     pub fn of_handle(handle: http_host.TcpListener) -> Listener {
-        #Listener{handle}
+        Listener{handle}
     }
 }
 
 /// Binds `address`, `host:port`; port 0 picks a free one.
 pub fn listen(
     address: String,
-    options: ListenOptions = #ListenOptions{},
+    options: ListenOptions = ListenOptions{},
 ) -> Result<Listener, Error> {
     k = options.keep_alive
 
@@ -497,7 +497,7 @@ pub fn listen(
         )
         |> Result.map_err(Error.from_parts)?
 
-    Ok(#Listener{handle})
+    Ok(Listener{handle})
 }
 
 /// Answers each connection `listener` accepts with `handler`, each as a

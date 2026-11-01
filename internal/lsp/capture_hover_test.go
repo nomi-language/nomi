@@ -21,7 +21,7 @@ func TestHover_CaptureAndItsParameters(t *testing.T) {
 			[]string{"```nomi\nInt\n```", "`&2` is the second parameter of the capture `(Int, Int) -> Int`."}, nil},
 		{"a reused parameter", "fn main() {\n  sq: (Int) -> Int = &(&1 * ▮&1)\n  io.inspect(sq(3))\n}\n",
 			[]string{"`&1` is the first parameter of the capture"}, nil},
-		{"a struct literal's field", "fn main() {\n  mk: (Int) -> Point = &#Point{x: ▮&1, y: 0}\n  io.inspect(mk(1))\n}\n",
+		{"a struct literal's field", "fn main() {\n  mk: (Int) -> Point = &Point{x: ▮&1, y: 0}\n  io.inspect(mk(1))\n}\n",
 			[]string{"```nomi\nInt\n```", "of the capture `(Int) -> Point`."}, nil},
 		{"a tuple's element", "fn main() {\n  pair: (Int) -> #(Int, String) = &#(▮&1, \"a\")\n  io.inspect(pair(1))\n}\n",
 			[]string{"```nomi\nInt\n```", "of the capture `(Int) -> #(Int, String)`."}, nil},

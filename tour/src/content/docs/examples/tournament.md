@@ -103,7 +103,7 @@ fn parse_row(row: String) -> Result<List<#(String, Outcome)>, Error> {
 }
 
 fn standing(team: String, outcomes: Iter<Outcome>) -> Standing {
-    #Standing{
+    Standing{
         team,
         won: count(outcomes, .Win),
         drawn: count(outcomes, .Draw),

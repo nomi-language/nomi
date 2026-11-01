@@ -67,7 +67,7 @@ struct Acc {
 
 fn add_acc(acc: Acc, x: Int) -> Acc {
     if x < 0 { continue }
-    #Acc{total: acc.total + x, items: acc.items + [x]}
+    Acc{total: acc.total + x, items: acc.items + [x]}
 }
 
 fn apply(f: (Int) -> Int, x: Int) -> Int {
@@ -108,7 +108,7 @@ fn main() {
     _ = Iter.map_reduce([1, 2], 0, emit)
     _ = Iter.loop(0, step)
     _ = Iter.reduce([1, 2], #(0, []), add)
-    _ = Iter.reduce([1, 2], #Acc{total: 0, items: []}, add_acc)
+    _ = Iter.reduce([1, 2], Acc{total: 0, items: []}, add_acc)
     _ = Map.map_values(%{"a" => 1}, skip)
 }
 `

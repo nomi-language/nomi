@@ -170,7 +170,7 @@ func TestInfiniteIter_Accepted(t *testing.T) {
 		"a parameter":                   "fn drain(xs: Iter<Int>) -> List<Int> {\n    xs |> Iter.to_list()\n}\n\nfn main() {\n    _ = drain(Iter.repeat(1))\n}\n",
 		"a function result":             "fn ones() -> Iter<Int> {\n    Iter.repeat(1)\n}\n\nfn main() {\n    _ = ones() |> Iter.to_list()\n}\n",
 		"a once":                        "once ones = Iter.repeat(1)\n\nfn main() {\n    _ = ones |> Iter.to_list()\n}\n",
-		"a field":                       "struct Holder {\n    xs: Iter<Int>\n}\n\nfn main() {\n    h = #Holder{xs: Iter.repeat(1)}\n    _ = h.xs |> Iter.to_list()\n}\n",
+		"a field":                       "struct Holder {\n    xs: Iter<Int>\n}\n\nfn main() {\n    h = Holder{xs: Iter.repeat(1)}\n    _ = h.xs |> Iter.to_list()\n}\n",
 		"a Range from a variable":       "fn main() {\n    n = 3\n    _ = Range.from(n) |> Iter.take(2) |> Iter.to_list()\n}\n",
 		"a Range from a negative":       "fn main() {\n    _ = Range.from(-1) |> Iter.take(2) |> Iter.to_list()\n}\n",
 		"step_by that does not move":    "fn main() {\n    _ = Range.from(1) |> Range.step_by(0) |> Iter.to_list()\n}\n",

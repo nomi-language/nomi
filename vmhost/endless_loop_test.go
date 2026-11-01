@@ -78,7 +78,7 @@ struct Config {
 }
 
 fn boot() -> Result<Config, String> {
-    Ok(#Config{context: Context.root(), outbox: Channel.buffered<String>(8)})
+    Ok(Config{context: Context.root(), outbox: Channel.buffered<String>(8)})
 }
 
 fn drain_pending(outbox: Channel<String>) {

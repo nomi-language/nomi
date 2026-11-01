@@ -67,7 +67,7 @@ func TestTypeName_AsAValueIsRejected(t *testing.T) {
 		want string
 	}{
 		{`x = Int`, "`Int` is a type, not a value"},
-		{`x = Point`, "`Point` is a type, not a value\nhelp: build a value with `#Point{...}`"},
+		{`x = Point`, "`Point` is a type, not a value\nhelp: build a value with `Point{...}`"},
 		{`x = Dir`, "`Dir` is a type, not a value\nhelp: a value of `Dir` is one of its variants, as in `Dir.North`"},
 		{`x = Named`, "`Named` is an interface, not a value"},
 		// A `host type` carries no inner type, as a zero-sized type does,
@@ -164,7 +164,7 @@ func TestTypeName_DistinctDestructuringIsAccepted(t *testing.T) {
 func TestTypeName_ConstructionAndValuesAreAccepted(t *testing.T) {
 	for _, stmt := range []string{
 		`x = Point(#{x: 1})`,
-		`x = #Point{x: 1}`,
+		`x = Point{x: 1}`,
 		`x = Id(4)`,
 		`x = 4 |> Id()`,
 		`x = Expired`,

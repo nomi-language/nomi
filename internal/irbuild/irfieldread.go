@@ -64,7 +64,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 		}
 	case *ast.StructLit, *ast.GroupedExpr, *ast.TupleLit, *ast.If, *ast.Case, *ast.Block, *ast.TaggedString,
 		*ast.Unwrap, *ast.TryOp:
-		// `#Holder{shape: c}.shape`, `(f(x)).name`, `Box"x".contents`,
+		// `Holder{shape: c}.shape`, `(f(x)).name`, `Box"x".contents`,
 		// `find(id)!.name`, `parse(s)?.path`: a field of a value the
 		// expression builds, lowered once below and projected.
 	default:

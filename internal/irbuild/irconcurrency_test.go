@@ -367,7 +367,7 @@ struct Run {
 }
 
 fn boot() -> Result<Run, String> {
-  Ok(#Run{context: Context.root()})
+  Ok(Run{context: Context.root()})
 }
 `
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {

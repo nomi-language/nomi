@@ -172,7 +172,7 @@ fn partial() -> Int {
 }
 
 fn field() -> Int {
-  cfg = #Cfg{step: up}
+  cfg = Cfg{step: up}
   Iter.loop(0, cfg.step)
 }
 
@@ -211,18 +211,18 @@ fn keep(acc: #(Int, List<Int>), x: Int) -> #(Int, List<Int>) {
 fn add(acc: Acc, x: Int) -> Acc {
   if x == 2 { continue }
   if x == 4 { break }
-  #Acc{total: acc.total + x, items: acc.items + [x]}
+  Acc{total: acc.total + x, items: acc.items + [x]}
 }
 
 fn main() {
   a = Iter.reduce([1, 2, 3], #(0, []), keep)
   io.print(Debug.inspect(a))
-  b = Iter.reduce([1, 2, 3, 4, 5], #Acc{total: 0, items: []}, add)
+  b = Iter.reduce([1, 2, 3, 4, 5], Acc{total: 0, items: []}, add)
   io.print(Debug.inspect(b))
   c = Iter.reduce([1, 2, 3], #(0, []), fn #(n, xs), x -> #(n + x, xs + [x]))
   io.print(Debug.inspect(c))
 }
-`, "#(4, [1, 3])\n#Acc{total: 4, items: [1, 3]}\n#(6, [1, 2, 3])\n")
+`, "#(4, [1, 3])\nAcc{total: 4, items: [1, 3]}\n#(6, [1, 2, 3])\n")
 }
 
 // A `defer` in the function runs as it leaves, whatever it leaves with, as

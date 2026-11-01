@@ -200,7 +200,7 @@ func (t *StructType) typeTag() {}
 //   - VariantPositional: a typed positional payload created via the variant's
 //     own constructor (e.g. `Some(T)`).
 //   - VariantStruct: named-field payload defined inline on the variant
-//     (e.g. `#Line{start: Point, end: Point}`).
+//     (e.g. `Line{start: Point, end: Point}`).
 //   - VariantEmbedded: payload is a standalone struct or distinct type
 //     defined elsewhere; the variant name equals the embedded type's name
 //     (e.g. `embeds Circle`). Embedded variants admit subtype coercion —

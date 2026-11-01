@@ -127,7 +127,7 @@ func typeNameValueHint(name, what string, ty Type) string {
 		if t.Opaque {
 			return "build a value with a function its module exports"
 		}
-		return fmt.Sprintf("build a value with `#%s{...}`", name)
+		return fmt.Sprintf("build a value with `%s{...}`", name)
 	case *EnumType:
 		if len(t.Variants) > 0 {
 			return fmt.Sprintf("a value of `%s` is one of its variants, as in `%s.%s`", name, name, t.Variants[0].Name)

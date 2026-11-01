@@ -78,7 +78,7 @@ impl Contains<Int> for Bag {
 }
 
 fn main() {
-    b: Contains<Int> = #Bag{n: 3}
+    b: Contains<Int> = Bag{n: 3}
     io.print(Bool.to_string(Contains.contains(b, 3)))
 }
 `,

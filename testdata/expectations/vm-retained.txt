@@ -1976,7 +1976,7 @@
 19-locales/locale_test.nomi:literal Locale`zh-TW` at 51:29 failure	ran
 19-locales/locale_test.nomi:literal Locale`zh-TW` at 51:48 failure	ran
 19-locales/message_functions_test.nomi:arrives	ran
-19-locales/message_functions_test.nomi:literal Currency`EUR` at 33:45 failure	ran
+19-locales/message_functions_test.nomi:literal Currency`EUR` at 33:44 failure	ran
 19-locales/message_functions_test.nomi:literal DateTime`2026-10-20T14:05:00+02:00[Europe/Warsaw]` at 45:14 failure	ran
 19-locales/message_functions_test.nomi:literal Date`2026-10-20` at 34:11 failure	ran
 19-locales/message_functions_test.nomi:literal Locale`de` at 42:23 failure	ran
@@ -1991,59 +1991,59 @@
 19-locales/message_functions_test.nomi:paid	ran
 19-locales/message_functions_test.nomi:plain	ran
 19-locales/message_functions_test.nomi:weekday_and_day	ran
-19-locales/money_test.nomi:literal Currency`BHD` at 20:56 failure	ran
-19-locales/money_test.nomi:literal Currency`BTC:8` at 164:63 failure	ran
+19-locales/money_test.nomi:literal Currency`BHD` at 20:55 failure	ran
+19-locales/money_test.nomi:literal Currency`BTC:8` at 164:62 failure	ran
 19-locales/money_test.nomi:literal Currency`BTC:8` at 166:19 failure	ran
-19-locales/money_test.nomi:literal Currency`BTC:8` at 255:11 failure	ran
+19-locales/money_test.nomi:literal Currency`BTC:8` at 254:11 failure	ran
 19-locales/money_test.nomi:literal Currency`BTC:8` at 46:11 failure	ran
-19-locales/money_test.nomi:literal Currency`EUR` at 10:45 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 10:44 failure	ran
 19-locales/money_test.nomi:literal Currency`EUR` at 126:11 failure	ran
 19-locales/money_test.nomi:literal Currency`EUR` at 214:11 failure	ran
-19-locales/money_test.nomi:literal Currency`EUR` at 241:11 failure	ran
-19-locales/money_test.nomi:literal Currency`EUR` at 24:59 failure	ran
-19-locales/money_test.nomi:literal Currency`EUR` at 262:55 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 240:11 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 24:58 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 261:54 failure	ran
 19-locales/money_test.nomi:literal Currency`EUR` at 72:11 failure	ran
-19-locales/money_test.nomi:literal Currency`JPY` at 159:58 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 159:57 failure	ran
 19-locales/money_test.nomi:literal Currency`JPY` at 161:19 failure	ran
-19-locales/money_test.nomi:literal Currency`JPY` at 18:57 failure	ran
-19-locales/money_test.nomi:literal Currency`JPY` at 236:52 failure	ran
-19-locales/money_test.nomi:literal Currency`JPY` at 41:54 failure	ran
-19-locales/money_test.nomi:literal Currency`PLN` at 38:40 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 18:56 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 235:52 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 41:53 failure	ran
+19-locales/money_test.nomi:literal Currency`PLN` at 38:39 failure	ran
 19-locales/money_test.nomi:literal Currency`PTS:0` at 57:14 failure	ran
-19-locales/money_test.nomi:literal Currency`USD` at 25:55 failure	ran
-19-locales/money_test.nomi:literal Currency`USD` at 31:40 failure	ran
+19-locales/money_test.nomi:literal Currency`USD` at 25:54 failure	ran
+19-locales/money_test.nomi:literal Currency`USD` at 31:39 failure	ran
 19-locales/money_test.nomi:literal Locale`de-CH` at 16:30 failure	ran
 19-locales/money_test.nomi:literal Locale`de` at 12:30 failure	ran
-19-locales/money_test.nomi:literal Locale`de` at 58:66 failure	ran
+19-locales/money_test.nomi:literal Locale`de` at 58:65 failure	ran
 19-locales/money_test.nomi:literal Locale`en-CA` at 32:30 failure	ran
 19-locales/money_test.nomi:literal Locale`en-CA` at 33:30 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 11:30 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 20:72 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 20:71 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 217:42 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 220:40 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 223:38 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 227:36 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 233:40 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 236:40 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 249:43 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 24:75 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 257:38 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 25:71 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 219:40 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 222:38 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 226:36 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 232:40 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 235:40 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 248:43 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 24:74 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 256:38 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 25:70 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 26:35 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 34:30 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 35:30 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 41:70 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 41:69 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 53:31 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 55:31 failure	ran
 19-locales/money_test.nomi:literal Locale`fr` at 14:30 failure	ran
 19-locales/money_test.nomi:literal Locale`ja` at 15:30 failure	ran
-19-locales/money_test.nomi:literal Locale`ja` at 18:73 failure	ran
+19-locales/money_test.nomi:literal Locale`ja` at 18:72 failure	ran
 19-locales/money_test.nomi:literal Locale`pl` at 13:30 failure	ran
 19-locales/money_test.nomi:literal Locale`pl` at 215:40 failure	ran
-19-locales/money_test.nomi:literal Locale`pl` at 230:40 failure	ran
-19-locales/money_test.nomi:literal Locale`pl` at 243:36 failure	ran
-19-locales/money_test.nomi:literal Locale`pl` at 246:40 failure	ran
-19-locales/money_test.nomi:literal Locale`pl` at 252:40 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 229:40 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 242:36 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 245:40 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 251:40 failure	ran
 19-locales/money_test.nomi:literal Locale`pl` at 39:30 failure	ran
 19-locales/money_test.nomi:literal Locale`pl` at 54:31 failure	ran
 19-locales/money_test.nomi:literal Money`-10.05 EUR` at 182:30 failure	ran
@@ -2195,7 +2195,7 @@
 19-locales/shop/locale_load_test.nomi:literal Locale`fr` at 13:24 failure	ran
 19-locales/shop/locale_load_test.nomi:literal Locale`pl` at 11:24 failure	ran
 19-locales/shop/locale_load_test.nomi:literal Locale`pl` at 14:49 failure	ran
-19-locales/shop/locale_load_test.nomi:literal Locale`pl` at 26:46 failure	ran
+19-locales/shop/locale_load_test.nomi:literal Locale`pl` at 26:45 failure	ran
 19-locales/shop/locale_load_test.nomi:literal Locale`pt` at 19:17 failure	ran
 19-locales/shop/order.nomi:has_shipped	ran
 19-locales/shop/order.nomi:in_cart	ran
@@ -2203,9 +2203,9 @@
 19-locales/shop/order.nomi:ships_on	ran
 19-locales/shop/order.nomi:sold_out	ran
 19-locales/shop/order.nomi:watching	ran
-19-locales/shop/order_test.nomi:literal Currency`EUR` at 70:45 failure	ran
-19-locales/shop/order_test.nomi:literal Currency`EUR` at 83:45 failure	ran
-19-locales/shop/order_test.nomi:literal Currency`JPY` at 78:43 failure	ran
+19-locales/shop/order_test.nomi:literal Currency`EUR` at 70:44 failure	ran
+19-locales/shop/order_test.nomi:literal Currency`EUR` at 83:44 failure	ran
+19-locales/shop/order_test.nomi:literal Currency`JPY` at 78:42 failure	ran
 19-locales/shop/order_test.nomi:literal Date`2026-10-20` at 90:15 failure	ran
 19-locales/shop/order_test.nomi:literal Date`2026-10-21` at 91:17 failure	ran
 19-locales/shop/order_test.nomi:literal Date`2026-10-25` at 92:14 failure	ran
@@ -3661,7 +3661,7 @@ std/money.nomi:Money.sign	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.to_string	ran
 std/money.nomi:literal Currency`XXX` at 319:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 379:53 failure	ran
+std/money.nomi:literal Currency`XXX` at 379:52 failure	ran
 std/path.nomi:base	ran
 std/path.nomi:clean	ran
 std/path.nomi:climb	ran

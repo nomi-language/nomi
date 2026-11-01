@@ -88,12 +88,12 @@ func TestDecimalDivisorOfAUserTypeUsesItsImpl(t *testing.T) {
 
 impl Divide<Decimal, Money> for Money {
   fn divide(lhs: Money, rhs: Decimal) -> Money {
-    #Money{amount: Decimal.divide_exact(lhs.amount, rhs) |> Maybe.with_default(0d)}
+    Money{amount: Decimal.divide_exact(lhs.amount, rhs) |> Maybe.with_default(0d)}
   }
 }
 
 fn f() -> Money {
-  #Money{amount: 10d} / 4d
+  Money{amount: 10d} / 4d
 }
 `
 	_, errs := checkSourceWithStdlib(src)

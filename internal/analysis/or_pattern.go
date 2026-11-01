@@ -217,7 +217,11 @@ func patternText(n ast.Node) string {
 		return s
 	case *ast.StructPattern:
 		var b strings.Builder
-		b.WriteString(shapeHeadText("#", p.TypeName))
+		if p.TypeName != nil {
+			b.WriteString(p.TypeName.TypeString())
+		} else {
+			b.WriteString("#")
+		}
 		b.WriteString("{")
 		for i, f := range p.Fields {
 			if i > 0 {

@@ -116,7 +116,7 @@ fn boot() -> Result<App, String> {
         if n >= k { break n }
         n + 3
     })
-    Ok(#App{context: Context.root(), total: total, stepped: steps(10)})
+    Ok(App{context: Context.root(), total: total, stepped: steps(10)})
 }
 
 fn main() {
@@ -124,7 +124,7 @@ fn main() {
     io.inspect(App.stepped)
     io.inspect(lib.pick())
     io.inspect(lib.pick(3))
-    io.inspect(#lib.Cfg{}.n)
+    io.inspect(lib.Cfg{}.n)
 }
 `, "214\n10\n32\n24\n12\n", map[string]string{"lib.nomi": `pub struct Cfg {
     n: Int = Iter.loop(0, fn i -> {
@@ -162,7 +162,7 @@ fn pick(k: Int = Iter.loop(1, fn i -> {
 }
 
 fn main() {
-    io.inspect(#Cfg{}.n)
+    io.inspect(Cfg{}.n)
     io.inspect(pick())
 }
 `, "4\n32\n")
@@ -185,7 +185,7 @@ pub fn boot() -> Result<App, String> {
         if i > 5 { break i * 10 }
         i + 1
     })
-    Ok(#App{context: Context.root(), base: base})
+    Ok(App{context: Context.root(), base: base})
 }
 
 fn main() {}
@@ -204,7 +204,7 @@ group "loops in boot and setup" {
             i + 1
         })
         io.print("setup ${n}")
-        #Fix{n: n, f: fn k: Int -> Iter.loop(0, fn m -> {
+        Fix{n: n, f: fn k: Int -> Iter.loop(0, fn m -> {
             if m == 4 { return 6 }
             if m >= k { break m }
             m + 4

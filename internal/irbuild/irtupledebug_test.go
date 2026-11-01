@@ -69,11 +69,11 @@ impl Debug for Opt<T> where T: Debug {
   }
 }
 fn main() {
-  io.inspect(#(#Box{v: 1}, #Box{v: "a"}))
-  io.inspect(#{a: #Box{v: 1}, b: #Box{v: "a"}})
+  io.inspect(#(Box{v: 1}, Box{v: "a"}))
+  io.inspect(#{a: Box{v: 1}, b: Box{v: "a"}})
   io.inspect(#(Opt.Has(1), Opt.Has("a"), Opt.Nope))
-  io.inspect([#(Some(#Box{v: 2}), Some(#Box{v: "b"}))])
-}`, "#(#Box{v: 1}, #Box{v: \"a\"})\n#{a: #Box{v: 1}, b: #Box{v: \"a\"}}\n#(has 1, has \"a\", nope)\n[#(Some(#Box{v: 2}), Some(#Box{v: \"b\"}))]\n"},
+  io.inspect([#(Some(Box{v: 2}), Some(Box{v: "b"}))])
+}`, "#(Box{v: 1}, Box{v: \"a\"})\n#{a: Box{v: 1}, b: Box{v: \"a\"}}\n#(has 1, has \"a\", nope)\n[#(Some(Box{v: 2}), Some(Box{v: \"b\"}))]\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}

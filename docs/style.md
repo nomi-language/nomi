@@ -57,7 +57,7 @@ pub struct RetryPolicy {
 }
 
 impl RetryPolicy {
-    pub once default = #RetryPolicy{
+    pub once default = RetryPolicy{
         attempts: 3,
         delay: Duration.seconds(1),
     }
@@ -221,7 +221,7 @@ When a value is intentionally ignored, use a discard name (spec §2 *Discard
 names*): `_`, or `_name` when a label makes the ignored value clearer. The
 same holds inside a pattern: write
 `fn #(_word, count) -> count`, `Some(_) -> True` or `[first, ..]`, and leave a struct
-pattern's unneeded fields out (`#.Suspended{reason}`) rather than binding them.
+pattern's unneeded fields out (`.Suspended{reason}`) rather than binding them.
 
 ## Calls and functions
 
@@ -323,7 +323,7 @@ Iter.to_set([1, 2, 3])
   the pipeline first (`inner = xs |> Iter.map(Int.to_string) |> Iter.to_list()`),
   then build the expression from the binding.
 - Pipes work in place inside struct and enum literal fields
-  (`#Foo{v: x |> g() |> h()}`), so don't extract a binding just to pipe a field
+  (`Foo{v: x |> g() |> h()}`), so don't extract a binding just to pipe a field
   value.
 
 **End a fallible stage with `?`.** Write the `?` right after the stage whose
@@ -463,7 +463,7 @@ labelled = Result.map_err(result, ParseError)
 
 Keep the lambda when it does more than wrap: a computation inside the
 constructor (`fn n -> Id(n + 1)`), a struct-shaped variant, which has no function
-value (`fn w -> #Shape.Rect{w: w, h: w}`), or a positional variant over a tuple
+value (`fn w -> Shape.Rect{w: w, h: w}`), or a positional variant over a tuple
 whose parts arrive as separate arguments.
 
 ### 12. `return` is for leaving early
@@ -502,7 +502,7 @@ struct Dog {
 
 impl Dog {
     fn rename(_d: Dog, new_name: String) -> Dog {
-        #Dog{name: new_name}
+        Dog{name: new_name}
     }
 }
 
@@ -574,8 +574,8 @@ struct Account {
     age: Int
 }
 
-derive ToJson for Account with #ToJson.Options{rename_all: Json.Case.Camel}
-derive FromJson for Account with #FromJson.Options{rename_all: Json.Case.Camel}
+derive ToJson for Account with ToJson.Options{rename_all: Json.Case.Camel}
+derive FromJson for Account with FromJson.Options{rename_all: Json.Case.Camel}
 ```
 
 Every type already has a `Debug` (spec §12 *Display and Debug*), so write
@@ -633,10 +633,10 @@ someone reorders the enum.
 its position expects (spec §4 *Target-typed construction*; tour:
 [Structs, Enums & Distinct Types](/structs-enums-distinct/#structs)), so where an
 annotation, a parameter, a field or a return type already names the struct,
-write `#{...}` rather than `#Point{...}`:
+write `#{...}` rather than `Point{...}`:
 
 ```nomi
-ada = #Person{name: "Ada", address: #{street: "1 Main", city: "Bath"}}
+ada = Person{name: "Ada", address: #{street: "1 Main", city: "Bath"}}
 
 fn origin() -> Point {
     #{x: 0, y: 0}
@@ -646,9 +646,9 @@ fn origin() -> Point {
 Write the type name anyway when a reader cannot see the expected type from
 the literal's own line: an argument to a function defined far away, an
 element deep inside a nested call, or a literal whose struct shares field
-names with another struct the reader might expect. `#Address{...}` at the
+names with another struct the reader might expect. `Address{...}` at the
 top of an expression also says what is being built before the fields do, so
-keep it on an unannotated binding (`home = #Address{...}`), where `#{...}`
+keep it on an unannotated binding (`home = Address{...}`), where `#{...}`
 would make an anonymous struct instead.
 
 ### 17. Use a tuple for a local pairing and a struct once it travels
@@ -848,8 +848,8 @@ fields and leave the whole unnamed:
 
 ```nomi
 case result {
-    Ok(#Transaction{kind: .Deposit} as t) -> record(t)
-    Ok(#Transaction{amount}) -> amount
+    Ok(Transaction{kind: .Deposit} as t) -> record(t)
+    Ok(Transaction{amount}) -> amount
     Err(msg) -> msg
 }
 ```
@@ -1104,7 +1104,7 @@ fn parse(text: String) -> Header {
 }
 ```
 
-A made-up `#Header{name: "", size: 0}` runs and returns a wrong answer that
+A made-up `Header{name: "", size: 0}` runs and returns a wrong answer that
 nothing flags; `todo` stops the program at the line that is missing, the editor
 lists it as a warning, and `nomi build` refuses to ship it. Give a reason when
 the next step is not obvious from the signature, and keep it to what is left to
@@ -1356,7 +1356,7 @@ pub struct Config {
 }
 
 pub fn boot() -> Result<Config, String> {
-    Ok(#Config{context: Context.root()})
+    Ok(Config{context: Context.root()})
 }
 ```
 
@@ -1371,7 +1371,7 @@ of its own. A boot that cannot fail says `Result<App, String>` and returns
 startup input declares no parameter, `fn boot() -> Result<App, E>`, and its
 groups write `boot server.boot()`. A boot that reads startup takes
 `startup: Startup`. When most of its tests need no input, default the
-parameter, `fn boot(startup: Startup = #Startup{}) -> Result<App, E>`, so those
+parameter, `fn boot(startup: Startup = Startup{}) -> Result<App, E>`, so those
 groups write `boot server.boot()` and only the groups that test the inputs
 build a Startup. The runtime still passes the real Startup to `main`'s boot, so
 the default changes nothing outside tests. Leave the parameter required when
@@ -1385,7 +1385,7 @@ reader sees the replaced fields before the code that runs under them:
 ```nomi
 fn import_quietly() {
     with Config.logger = Silent
-    with Config.store = #FakeStore{}
+    with Config.store = FakeStore{}
 
     run_import()
 }
@@ -1663,7 +1663,7 @@ to empty:
 import server.Mailer
 
 pub fn startup() -> Startup {
-    #Startup{env: %{"SENDER" => "test@example.com"}}
+    Startup{env: %{"SENDER" => "test@example.com"}}
 }
 
 pub type FakeMailer
@@ -1819,7 +1819,7 @@ impl Set<T> {
     //! assert Set.insert(%[1, 2], 2) == %[1, 2]
     //
     pub fn insert<T>(s: Set<T>, elem: T) -> Set<T> {
-        #Set{items: Map.put(s.items, elem, True)}
+        Set{items: Map.put(s.items, elem, True)}
     }
 }
 ```

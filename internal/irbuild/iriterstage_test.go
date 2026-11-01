@@ -46,7 +46,7 @@ struct Countdown {
 
 impl Iter for Countdown {
   fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool {
-    if c.from <= 0 { True } else { if yield(c.from) { each_while(#Countdown{from: c.from - 1}, yield) } else { False } }
+    if c.from <= 0 { True } else { if yield(c.from) { each_while(Countdown{from: c.from - 1}, yield) } else { False } }
   }
 }
 
@@ -61,12 +61,12 @@ fn main() {
   io.inspect("hé" |> Iter.to_vector())
   io.inspect(1..=3 |> Iter.to_vector())
   io.inspect(String.to_bytes("ab") |> Iter.to_vector() |> Vector.length())
-  io.inspect(#Countdown{from: 2} |> Iter.to_vector())
+  io.inspect(Countdown{from: 2} |> Iter.to_vector())
   io.inspect(Iter.from(1) |> Iter.filter(fn x -> x % 2 == 0) |> Iter.map(fn x -> x * 10) |> Iter.take(2) |> Iter.to_vector())
   empty: List<Int> = []
   io.inspect(Iter.to_vector(empty))
   io.inspect(collect(1..3))
-  io.inspect(collect(#Countdown{from: 1}))
+  io.inspect(collect(Countdown{from: 1}))
   io.inspect(collect(["p", "q"]))
 }
 `
@@ -87,7 +87,7 @@ struct Countdown {
 
 impl Iter for Countdown {
   fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool {
-    if c.from <= 0 { True } else { if yield(c.from) { each_while(#Countdown{from: c.from - 1}, yield) } else { False } }
+    if c.from <= 0 { True } else { if yield(c.from) { each_while(Countdown{from: c.from - 1}, yield) } else { False } }
   }
 }
 
@@ -102,7 +102,7 @@ fn main() {
   io.print("héllo" |> String.join("."))
   io.print("héllo" |> Iter.map(String.uppercase) |> String.join())
   io.print(1..=3 |> Iter.map(Int.to_string) |> String.join("-"))
-  io.print(#Countdown{from: 3} |> Iter.map(Int.to_string) |> String.join(","))
+  io.print(Countdown{from: 3} |> Iter.map(Int.to_string) |> String.join(","))
   io.print(Iter.from(1) |> Iter.filter(fn x -> x % 2 == 0) |> Iter.map(Int.to_string) |> Iter.take(3) |> String.join(" "))
   io.print(%{"k" => 1} |> Iter.map(fn #(k, v) -> k + "=" + Int.to_string(v)) |> String.join("&"))
   io.print(joined(["p", "q"]))

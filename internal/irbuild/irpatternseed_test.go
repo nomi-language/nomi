@@ -65,9 +65,9 @@ struct Acc {
 }
 
 fn main() {
-  acc = Iter.reduce([1, 2, 3], #Acc{total: 0, items: []}, fn #Acc{total, items}, x -> {
+  acc = Iter.reduce([1, 2, 3], Acc{total: 0, items: []}, fn Acc{total, items}, x -> {
     if x == 2 { continue }
-    #Acc{total: total + x, items: items + [x]}
+    Acc{total: total + x, items: items + [x]}
   })
   io.print(Debug.inspect(acc))
   bounds = Iter.reduce([1, 2, 3], #(0, #(100, 0)), fn #(n, #(lo, hi)), x -> {
@@ -76,7 +76,7 @@ fn main() {
   })
   io.print(Debug.inspect(bounds))
 }
-`, "#Acc{total: 4, items: [1, 3]}\n#(4, #(1, 3))\n")
+`, "Acc{total: 4, items: [1, 3]}\n#(4, #(1, 3))\n")
 }
 
 // A named function whose own accumulator parameter is a pattern, passed as

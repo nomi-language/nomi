@@ -22,7 +22,7 @@ struct Money {
 
 impl Add<Money, Money> for Money {
   fn add(a: Money, b: Money) -> Money {
-    #Money{cents: a.cents + b.cents}
+    Money{cents: a.cents + b.cents}
   }
 }
 
@@ -56,10 +56,10 @@ fn sizes(n: Int, d: Decimal, f: Float) -> #(Int, Decimal, Float) {
 }
 
 fn main() {
-  m = #Money{cents: 1} + #Money{cents: 2}
-  newer = #Version{major: 1, minor: 2} < #Version{major: 1, minor: 3}
-  same = #Tag{name: "a"} == #Tag{name: "A"}
-  origin = #Point{x: 0} != #Point{x: 1}
+  m = Money{cents: 1} + Money{cents: 2}
+  newer = Version{major: 1, minor: 2} < Version{major: 1, minor: 3}
+  same = Tag{name: "a"} == Tag{name: "A"}
+  origin = Point{x: 0} != Point{x: 1}
   ok = 1 < 2 and not newer or same
   big = [1, 5] |> Iter.filter(&(&1 > 2)) |> Iter.map(fn n -> n * 2) |> Iter.to_list()
   io.inspect(#(m, ok, origin, big, 0..3, 1..=3, later, sizes))

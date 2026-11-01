@@ -15,7 +15,7 @@ import (
 //
 //   - paramPatternType derives a parameter's type. The type comes from either
 //     the `: T` annotation or — for self-typing patterns whose head names a
-//     concrete type (distinct `Dur(x)`, typed struct `#Point{x, y}`, a
+//     concrete type (distinct `Dur(x)`, typed struct `Point{x, y}`, a
 //     distinct over a tuple `#Pair(a, b)`, qualified single-variant enum
 //     `E.V(x)`) — the pattern head. Type-less shapes (tuple, anon struct,
 //     dot-variant, plain ident) require an annotation.
@@ -54,7 +54,7 @@ func paramShapeName(pattern ast.Node) string {
 // names, or returns (nil, nil) if the pattern is type-less (no head to read a
 // type from). A non-nil error reports a genuine resolution failure.
 func paramPatternHeadType(pattern ast.Node, reg *TypeRegistry, typeParams map[string]*TypeParam_, refs map[Pos]*Symbol) (Type, error) {
-	// `#Point{x, y} as p` is typed by its pattern's head.
+	// `Point{x, y} as p` is typed by its pattern's head.
 	switch p := ast.WithoutAs(pattern).(type) {
 	case *ast.TuplePattern:
 		// `#Pair(a, b)` names a distinct type over a tuple.
@@ -86,10 +86,10 @@ func paramPatternHeadType(pattern ast.Node, reg *TypeRegistry, typeParams map[st
 			return nil, nil // anonymous struct `#{x, y}` — no type head
 		}
 		if qt, ok := p.TypeName.(*ast.QualifiedType); ok {
-			// `#Outer.Inner{...}` may name a qualified struct type. Prefer the
-			// full dotted type when it exists; otherwise `#E.V{...}` is an enum
+			// `Outer.Inner{...}` may name a qualified struct type. Prefer the
+			// full dotted type when it exists; otherwise `E.V{...}` is an enum
 			// struct variant pattern where the qualifier E is the type and V is
-			// the variant (e.g. `#Shape.Circle{radius}`).
+			// the variant (e.g. `Shape.Circle{radius}`).
 			if t, err := ResolveTypeExpr(qt, reg, typeParams, refs); err == nil && t != nil {
 				return t, nil
 			}

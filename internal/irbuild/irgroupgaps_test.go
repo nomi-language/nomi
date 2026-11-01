@@ -22,7 +22,7 @@ pub struct App {
 }
 
 pub fn boot() -> Result<App, String> {
-  Ok(#App{context: Context.root(), done: Channel.buffered<Int>(4)})
+  Ok(App{context: Context.root(), done: Channel.buffered<Int>(4)})
 }
 
 fn main() {}
@@ -112,7 +112,7 @@ fn drain() -> List<String> {
 }
 
 pub fn boot() -> Result<App, String> {
-  Ok(#App{
+  Ok(App{
     context: Context.root(),
     work: Supervisor.new(max_running: 2),
     alerts: Channel.buffered<String>(8),

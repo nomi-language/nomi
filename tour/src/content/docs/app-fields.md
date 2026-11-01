@@ -23,7 +23,7 @@ struct App {
 }
 
 fn boot() -> Result<App, String> {
-    Ok(#App{port: 8080, context: Context.root()})
+    Ok(App{port: 8080, context: Context.root()})
 }
 
 fn main() {
@@ -71,7 +71,7 @@ struct Server {
 }
 
 fn boot() -> Result<Server, String> {
-    Ok(#Server{port: 8080, execution: Context.root()})
+    Ok(Server{port: 8080, execution: Context.root()})
 }
 
 fn bounded_work() {
@@ -132,7 +132,7 @@ struct App {
 }
 
 fn boot() -> Result<App, String> {
-    Ok(#App{logger: Stdout})
+    Ok(App{logger: Stdout})
 }
 
 fn main() {
@@ -142,7 +142,7 @@ fn main() {
 }
 
 fn audit_greet(name: String) {
-    with App.logger = #PrefixedLogger{tag: "audit"}
+    with App.logger = PrefixedLogger{tag: "audit"}
     greet(name)
 }
 
@@ -175,7 +175,7 @@ struct App {
 }
 
 fn boot() -> Result<App, String> {
-    Ok(#App{greeting: "hello"})
+    Ok(App{greeting: "hello"})
 }
 
 fn greet() -> String {
@@ -318,7 +318,7 @@ fn boot(startup: Startup) -> Result<App, String> {
     io.print("opening the log")
     defer io.print("closing the log")
     database = setting(startup, "TOUR_DATABASE_PATH")?
-    Ok(#App{database})
+    Ok(App{database})
 }
 
 fn main() {
@@ -352,7 +352,7 @@ struct Config {
 }
 
 fn configure(deployment: String) -> Config {
-    base = #Config{deployment}
+    base = Config{deployment}
 
     case deployment {
         "prod" ->
@@ -432,7 +432,7 @@ struct Config {
 }
 
 fn boot(startup: Startup) -> Result<Config, String> {
-    Ok(#Config{env: Map.get(startup.env, "APP_ENV") |> Maybe.with_default("dev")})
+    Ok(Config{env: Map.get(startup.env, "APP_ENV") |> Maybe.with_default("dev")})
 }
 
 fn main() {
@@ -440,7 +440,7 @@ fn main() {
 }
 
 group "app-backed behavior" {
-    boot boot(#Startup{env: %{"APP_ENV" => "test"}})
+    boot boot(Startup{env: %{"APP_ENV" => "test"}})
 
     test "reads the booted field" {
         assert Config.env == "test"
@@ -475,8 +475,8 @@ struct Config {
     verbose: Bool
 }
 
-fn boot(startup: Startup = #Startup{}) -> Result<Config, String> {
-    Ok(#Config{verbose: "-v" in startup.args})
+fn boot(startup: Startup = Startup{}) -> Result<Config, String> {
+    Ok(Config{verbose: "-v" in startup.args})
 }
 
 fn main() {
@@ -492,7 +492,7 @@ group "quiet by default" {
 }
 
 group "verbose" {
-    boot boot(#Startup{args: ["-v"]})
+    boot boot(Startup{args: ["-v"]})
 
     test "reads -v" {
         assert Config.verbose
@@ -541,7 +541,7 @@ group "welcome email" {
 
 Here `test_support.startup()` builds the inputs this group needs. If
 `server.nomi` declares
-`pub fn boot(startup: Startup = #Startup{}) -> Result<App, String>`, a group
+`pub fn boot(startup: Startup = Startup{}) -> Result<App, String>`, a group
 that needs no input writes `boot server.boot()`.
 
 ### A boot that fails
@@ -554,7 +554,7 @@ the test ends.
 
 ```nomi
 group "without a database path" {
-    boot server.boot(#Startup{})
+    boot server.boot(Startup{})
 
     test "never gets this far" {
         assert server.is_ready()
@@ -568,7 +568,7 @@ If `server.boot` returns `Err("DATABASE_PATH is not set")` for an empty
 ```text
 FAIL server_test.nomi :: without a database path / never gets this far
   line 2: test returned early
-    boot server.boot(#Startup{})
+    boot server.boot(Startup{})
     returned:
       Err("DATABASE_PATH is not set")
 ```

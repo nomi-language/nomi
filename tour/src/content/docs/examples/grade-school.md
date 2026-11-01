@@ -27,7 +27,7 @@ pub enum Error {
 impl School {
     /// A school with no students.
     pub fn new() -> School {
-        #School{grades: %{}}
+        School{grades: %{}}
     }
 
     /// `school` with `name` enrolled in `grade`, or `AlreadyEnrolled` when
@@ -36,7 +36,7 @@ impl School {
         if name in school.grades {
             Err(.AlreadyEnrolled)
         } else {
-            Ok(#School{grades: Map.put(school.grades, name, grade)})
+            Ok(School{grades: Map.put(school.grades, name, grade)})
         }
     }
 

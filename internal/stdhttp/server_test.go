@@ -20,21 +20,21 @@ struct App {
 }
 
 fn boot(_startup: Startup) -> Result<App, String> {
-    Ok(#App{web: Supervisor.new(max_running: 8), context: Context.root()})
+    Ok(App{web: Supervisor.new(max_running: 8), context: Context.root()})
 }
 
 fn handle(request: Request) -> Response {
     case request.url.path {
         "/hello" ->
-            #Response{body: Body.Text("hello ${Request.user_agent(request) |> Maybe.with_default("?")}")}
+            Response{body: Body.Text("hello ${Request.user_agent(request) |> Maybe.with_default("?")}")}
 
         "/echo" -> {
             text = Bytes.to_string(Body.read_all(request.body)!)!
-            #Response{status: Status.created, body: Body.Text("${request.method} ${text}")}
+            Response{status: Status.created, body: Body.Text("${request.method} ${text}")}
         }
 
         "/stream" ->
-            #Response{
+            Response{
                 headers: Headers.set(Headers[], "Content-Type", "text/event-stream"),
                 body: Body.Produce(fn w -> {
                     Writer.print(w, "data: one")?
@@ -44,19 +44,19 @@ fn handle(request: Request) -> Response {
             }
 
         "/deadline" ->
-            #Response{body: Body.Text("${Context.deadline(App.context) |> Maybe.is_some()} ${Context.deadline(request.context) |> Maybe.is_some()}")}
+            Response{body: Body.Text("${Context.deadline(App.context) |> Maybe.is_some()} ${Context.deadline(request.context) |> Maybe.is_some()}")}
 
         "/trap" ->
             todo
 
         "/login" ->
-            Response.set_cookie(#Response{body: Body.Text("in")}, #Cookie{name: "user", value: "ann", path: Some("/")})
+            Response.set_cookie(Response{body: Body.Text("in")}, Cookie{name: "user", value: "ann", path: Some("/")})
 
         "/whoami" ->
-            #Response{body: Body.Text(Request.cookie(request, "user") |> Maybe.map(fn c -> c.value) |> Maybe.with_default("nobody"))}
+            Response{body: Body.Text(Request.cookie(request, "user") |> Maybe.map(fn c -> c.value) |> Maybe.with_default("nobody"))}
 
         _ ->
-            #Response{status: Status.not_found, body: Body.Text("no ${request.url.path}")}
+            Response{status: Status.not_found, body: Body.Text("no ${request.url.path}")}
     }
 }
 
@@ -66,7 +66,7 @@ fn get(base: String, path: String) -> String {
 }
 
 fn main() {
-    listener = http.listen(#Server{address: "127.0.0.1:0", request_timeout: Some(Duration.seconds(30))})!
+    listener = http.listen(Server{address: "127.0.0.1:0", request_timeout: Some(Duration.seconds(30))})!
     _ = Supervisor.spawn(App.web, fn -> http.serve(listener, handle, App.web))
     base = "http://${Listener.address(listener)}"
     io.print(get(base, "/hello"))
@@ -76,7 +76,7 @@ fn main() {
     io.print(get(base, "/deadline"))
     io.print(get(base, "/trap"))
     io.print(get(base, "/nope"))
-    client = Client.new(#ClientOptions{cookies: Some(CookieJar.new())})
+    client = Client.new(ClientOptions{cookies: Some(CookieJar.new())})
     _ = Client.get(client, Url.parse("${base}/login")!)!
     who = Client.get(client, Url.parse("${base}/whoami")!)!
     io.print("cookie ${Response.text(who)!}")
@@ -124,7 +124,7 @@ fn show(r: Response) -> String {
 
 fn main() {
     files = %{"site/a.txt" => "hello", "site/docs/index.html" => "<p>docs</p>", "site/pics/x.png" => "png", "site/pics/y z.txt" => "y"}
-    ran = fs_testing.run(#Sandbox{files}, fn -> {
+    ran = fs_testing.run(Sandbox{files}, fn -> {
         serve = http.file_server("site")
         get = fn target: String -> show(serve(http_testing.request(Method.Get, target)))
         ranged = http_testing.request(Method.Get, "/a.txt")

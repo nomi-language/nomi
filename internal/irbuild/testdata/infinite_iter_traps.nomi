@@ -16,7 +16,7 @@ struct Ticks {
 impl Iter for Ticks {
     fn each_while(t: Ticks, yield: (Int) -> Bool) -> Bool {
         if yield(t.n) {
-            each_while(#Ticks{n: t.n + 1}, yield)
+            each_while(Ticks{n: t.n + 1}, yield)
         } else {
             False
         }
@@ -39,11 +39,11 @@ fn collect(xs: Iter<Int>) -> List<Int> {
 }
 
 test "a user source that says it is infinite" {
-    assert Iter.is_infinite(#Ticks{n: 0})
-    assert Ticks.is_infinite(#Ticks{n: 0})
-    assert #Ticks{n: 0} |> Iter.map(&(&1 * 2)) |> Iter.is_infinite()
-    assert #Ticks{n: 5} |> Iter.take(2) |> Iter.to_list() == [5, 6]
-    assert Iter.find(#Ticks{n: 0}, &(&1 > 3)) == Some(4)
+    assert Iter.is_infinite(Ticks{n: 0})
+    assert Ticks.is_infinite(Ticks{n: 0})
+    assert Ticks{n: 0} |> Iter.map(&(&1 * 2)) |> Iter.is_infinite()
+    assert Ticks{n: 5} |> Iter.take(2) |> Iter.to_list() == [5, 6]
+    assert Iter.find(Ticks{n: 0}, &(&1 > 3)) == Some(4)
 }
 
 test "to_list of repeat" {
@@ -83,7 +83,7 @@ test "to_list of an unbounded step_by" {
 }
 
 test "to_list of a user source that says it is infinite" {
-    assert #Ticks{n: 0} |> Iter.to_list() == []
+    assert Ticks{n: 0} |> Iter.to_list() == []
 }
 
 test "through a program function" {

@@ -136,7 +136,7 @@ struct App {
 }
 
 fn boot(_startup: Startup) -> Result<App, String> {
-    Ok(#App{context: Context.root()})
+    Ok(App{context: Context.root()})
 }
 
 fn note(text: String) {
@@ -183,7 +183,7 @@ struct App {
 }
 
 fn boot(_startup: Startup) -> Result<App, String> {
-    Ok(#App{context: Context.root()})
+    Ok(App{context: Context.root()})
 }
 
 fn note(text: String) {

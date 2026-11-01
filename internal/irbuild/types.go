@@ -280,7 +280,7 @@ type variantDef struct {
 	// positional and embedded, one per field for struct-shaped.
 	payloads []payload
 	// embeds is the struct an `embeds` variant wraps, nil otherwise. It is
-	// what makes `#Shape.Circle{radius: 1.0}` construct a Circle and wrap it.
+	// what makes `Shape.Circle{radius: 1.0}` construct a Circle and wrap it.
 	embeds *typeDef
 }
 

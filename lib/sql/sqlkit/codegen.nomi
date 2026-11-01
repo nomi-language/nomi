@@ -63,7 +63,7 @@ pub struct Schema {
 }
 
 fn problem_at(query: Query, line: Int, col: Int, message: String, hints: List<String>) -> Problem {
-    #Problem{file: query.file, line, col, message, hints}
+    Problem{file: query.file, line, col, message, hints}
 }
 
 fn at_token(query: Query, token: Token, message: String, hints: List<String>) -> Problem {
@@ -222,7 +222,7 @@ pub fn schema(db: Database, tables: List<Table>, module: String) -> Result<Schem
     section = "[sqlkit.database.${db.name}.tables]"
 
     toml = fn message: String, hints: List<String> -> {
-        #Problem{file: "nomi.toml", line: 0, col: 0, message, hints}
+        Problem{file: "nomi.toml", line: 0, col: 0, message, hints}
     }
 
     misnamed =
@@ -288,7 +288,7 @@ pub fn schema(db: Database, tables: List<Table>, module: String) -> Result<Schem
     problems = misnamed + unknown + clashes
 
     if Iter.is_empty(problems) {
-        Ok(#Schema{db, tables, rows: Iter.to_map(names), module})
+        Ok(Schema{db, tables, rows: Iter.to_map(names), module})
     } else {
         Err(problems)
     }
@@ -369,7 +369,7 @@ pub fn schema_file(s: Schema, migrations: List<#(String, String)>, digest: Strin
 }
 
 fn migration_source(path: String, text: String) -> String {
-    "    #sqlkit.Migration{\n        path: ${quote(path)},\n        sql: ${quote(text)},\n    },\n"
+    "    sqlkit.Migration{\n        path: ${quote(path)},\n        sql: ${quote(text)},\n    },\n"
 }
 
 fn table_source(s: Schema, table: Table) -> String {
@@ -443,7 +443,7 @@ pub fn queries_file(
         })
         |> Iter.to_list()
 
-    resolver = #Resolver{
+    resolver = Resolver{
         explicit: explicit
         |> Iter.map(fn #(_, n) -> String.split(n, " as ") |> Iter.last() |> Maybe.with_default(n))
         |> Iter.map(String.trim)
@@ -678,7 +678,7 @@ fn function(
         |> Iter.to_list()
 
     text = function_source(q, final_shape, row, sqltext.parts(tokens), markers, fields)
-    Ok(#Made{text, imports: found_imports + field_imports + shape_imports})
+    Ok(Made{text, imports: found_imports + field_imports + shape_imports})
 }
 
 /// Every `@name` names a parameter, every parameter is used, and no
@@ -962,7 +962,7 @@ fn field_of(
         #(None, None, None) -> None
     }
 
-    field = #Field{name: column.name, position, reader, args, type_text, nullable}
+    field = Field{name: column.name, position, reader, args, type_text, nullable}
 
     // Only an anonymous row names a column's type in the generated code.
     if not anonymous { return #(field, [], None) }
@@ -1109,7 +1109,7 @@ fn function_source(
 
                 None -> {
                     open = case row {
-                        Some(t) -> "#${t}{"
+                        Some(t) -> "${t}{"
                         None -> "#{"
                     }
 

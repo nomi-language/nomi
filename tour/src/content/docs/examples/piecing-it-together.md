@@ -92,7 +92,7 @@ fn puzzle(rows: Int, columns: Int) -> Jigsaw {
         .Greater -> .Landscape
     }
 
-    #Jigsaw{pieces, border: pieces - inside, inside, rows, columns, aspect_ratio, format}
+    Jigsaw{pieces, border: pieces - inside, inside, rows, columns, aspect_ratio, format}
 }
 
 /// Whether `jigsaw` agrees with every part `clues` knows.
@@ -277,13 +277,13 @@ test "jigsaw data" {
 }
 
 test "puzzle with insufficient data" {
-    clues = #Clues{pieces: Some(1500), format: Some(.Landscape)}
+    clues = Clues{pieces: Some(1500), format: Some(.Landscape)}
 
     assert jigsaw_data(clues) == Err(Error.InsufficientData)
 }
 
 test "puzzle with contradictory data" {
-    clues = #Clues{rows: Some(100), columns: Some(1000), format: Some(.Square)}
+    clues = Clues{rows: Some(100), columns: Some(1000), format: Some(.Square)}
 
     assert jigsaw_data(clues) == Err(Error.ContradictoryData)
 }

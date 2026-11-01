@@ -12,7 +12,7 @@ import (
 // type built on the shape writes its name right after it: `#Path[1, 2]` is a
 // distinct type over a vector, `#.Items[1]` a variant whose payload is one,
 // `%Tags["a"]` a distinct type over a set, `#Pair(1, "x")` a distinct type
-// over a tuple. The struct and map forms (`#Point{...}`, `%Kvs{...}`) are
+// over a tuple. The struct and map forms (`Point{...}`, `%Kvs{...}`) are
 // checkStructLit's and checkMapLit's. The parser knows the shape from the
 // token after the name; this file resolves the name and checks the elements
 // against what the shape holds there.
@@ -349,13 +349,11 @@ func (c *checker) checkSetPattern(n *ast.SetPattern, expectedTy Type) {
 }
 
 // LiteralSigil is the symbol a literal headed by the name of t starts with:
-// '#' for a struct, an enum (whose variants a literal names), and a
-// distinct type over a tuple or vector; '%' for a distinct type over a map
-// or set; 0 for a type whose name heads no shape literal.
+// '#' for a distinct type over a tuple or vector; '%' for a distinct type
+// over a map or set; 0 for any other type, a struct's or an enum's
+// included, whose literal is its name alone (`Point{...}`).
 func LiteralSigil(t Type) byte {
 	switch t := resolveTypeVar(t).(type) {
-	case *StructType, *EnumType:
-		return '#'
 	case *DistinctType:
 		inner := resolveTypeVar(t.Inner)
 		switch {

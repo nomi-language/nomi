@@ -113,11 +113,11 @@ fn statement(line: String) -> Result<Statement, Error> {
         [name] -> {
             if not is_alphanumeric(name) { return Err(.NodeNameNotAlphanumeric) }
 
-            Ok(#Statement.Node{name, attributes})
+            Ok(Statement.Node{name, attributes})
         }
 
         words ->
-            Ok(#Statement.Edges{names: edge_names(words)?, attributes})
+            Ok(Statement.Edges{names: edge_names(words)?, attributes})
     }
 }
 
@@ -177,10 +177,10 @@ fn add(graph: Graph, statement: Statement) -> Graph {
         .GraphAttributes(attributes) ->
             #{..graph, attrs: Map.merge(graph.attrs, attributes)}
 
-        #Statement.Node{name, attributes} ->
+        Statement.Node{name, attributes} ->
             #{..graph, nodes: with_attributes(graph.nodes, name, attributes)}
 
-        #Statement.Edges{names, attributes} -> {
+        Statement.Edges{names, attributes} -> {
             nodes = Iter.reduce(names, graph.nodes, fn nodes, name -> {
                 with_attributes(nodes, name, %{})
             })
@@ -223,7 +223,7 @@ test "parse" {
                 graph {
                 }
                 """,
-            #Graph{nodes: %{}, edges: %{}, attrs: %{}},
+            Graph{nodes: %{}, edges: %{}, attrs: %{}},
         ),
         #(
             "graph with one node",

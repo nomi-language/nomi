@@ -194,7 +194,7 @@ impl Status {
     //
     pub fn from_code(code: Int) -> Result<Status, Error> {
         if code < 100 or code > 999 {
-            return Err(#Error.InvalidRequest{reason: "status code ${code} is not in 100 to 999"})
+            return Err(Error.InvalidRequest{reason: "status code ${code} is not in 100 to 999"})
         }
 
         Ok(Status(code))
@@ -425,7 +425,7 @@ impl Body {
     //
     pub fn read_all(body: Body) -> Result<Bytes, Error> {
         case body {
-            .Stream(r) -> Reader.read_all(r) |> Result.map_err(fn e -> #Error.Body{error: e})
+            .Stream(r) -> Reader.read_all(r) |> Result.map_err(fn e -> Error.Body{error: e})
             other -> Ok(Body.bytes_of(other))
         }
     }
@@ -465,7 +465,7 @@ impl FormPart {
     /// always encode to the same bytes.
     //! import std/http.FormPart
     //!
-    //! encoded = FormPart.encode([#FormPart.Field{name: "a", value: "1"}])
+    //! encoded = FormPart.encode([FormPart.Field{name: "a", value: "1"}])
     //! assert String.starts_with(encoded.content_type, "multipart/form-data; boundary=")
     //
     pub fn encode(parts: List<FormPart>) -> #{content_type: String, body: Bytes} {
@@ -489,13 +489,13 @@ impl FormPart {
 
     fn flat(part: FormPart) -> List<Bytes> {
         case part {
-            #.Field{name, value} ->
+            .Field{name, value} ->
                 ["v", name, value] |> Iter.map(String.to_bytes) |> Iter.to_list()
 
-            #.File{field, filename, content_type, content} ->
+            .File{field, filename, content_type, content} ->
                 [..(["f", field, filename, content_type] |> Iter.map(String.to_bytes)), content]
 
-            #.Raw{headers, content} -> {
+            .Raw{headers, content} -> {
                 Headers(pairs) = headers
                 texts = pairs |> Iter.flat_map(fn #(k, v) -> [k, v]) |> Iter.to_list()
                 [..(["r", "${Iter.count(pairs)}", ..texts] |> Iter.map(String.to_bytes)), content]
@@ -553,7 +553,7 @@ fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm {
 
             case after {
                 [content, ..remaining] -> {
-                    file = #FormFile{
+                    file = FormFile{
                         filename: text_of(filename),
                         headers,
                         size: Bytes.length(content),
@@ -597,8 +597,8 @@ impl Protocol {
     /// Whether the version is `major.minor` or later.
     //! import std/http.Protocol
     //!
-    //! assert Protocol.at_least(#Protocol{major: 2, minor: 0}, 1, 1)
-    //! assert not Protocol.at_least(#Protocol{major: 1, minor: 0}, 1, 1)
+    //! assert Protocol.at_least(Protocol{major: 2, minor: 0}, 1, 1)
+    //! assert not Protocol.at_least(Protocol{major: 1, minor: 0}, 1, 1)
     //
     pub fn at_least(protocol: Protocol, major: Int, minor: Int) -> Bool {
         protocol.major > major or protocol.major == major and protocol.minor >= minor
@@ -607,7 +607,7 @@ impl Protocol {
     /// Reads an HTTP version, `HTTP/1.1`: Go's `ParseHTTPVersion`.
     //! import std/http.Protocol
     //!
-    //! assert Protocol.parse("HTTP/2.0") == Some(#Protocol{major: 2, minor: 0})
+    //! assert Protocol.parse("HTTP/2.0") == Some(Protocol{major: 2, minor: 0})
     //! assert Protocol.parse("HTTP/x") == None
     //
     pub fn parse(text: String) -> Maybe<Protocol> {
@@ -617,7 +617,7 @@ impl Protocol {
                     [a, b] ->
                         String.to_int(a)
                         |> Maybe.flat_map(fn major -> {
-                            String.to_int(b) |> Maybe.map(fn minor -> #Protocol{major, minor})
+                            String.to_int(b) |> Maybe.map(fn minor -> Protocol{major, minor})
                         })
 
                     _ ->
@@ -653,7 +653,7 @@ pub struct Request {
     /// Trailers sent after a streamed body.
     trailers: Headers = Headers[]
     // Set by a server on a request it received.
-    protocol: Protocol = #Protocol{}
+    protocol: Protocol = Protocol{}
     remote_address: String = ""
     request_uri: String = ""
     pattern: Maybe<String> = None
@@ -698,9 +698,9 @@ impl Request {
 
         text =
             Bytes.to_string(data)
-            |> Result.map_err(fn _ -> #Error.Form{reason: "the form is not UTF-8"})?
+            |> Result.map_err(fn _ -> Error.Form{reason: "the form is not UTF-8"})?
 
-        Query.parse(text) |> Result.map_err(fn e -> #Error.Form{reason: e.reason})
+        Query.parse(text) |> Result.map_err(fn e -> Error.Form{reason: e.reason})
     }
 
     /// The first value of `key` in the form, as Go's `Request.FormValue`:
@@ -727,14 +727,14 @@ impl Request {
         data = Body.read_all(request.body)?
 
         if Bytes.length(data) > max_memory {
-            return Err(#Error.Form{reason: "the form is larger than ${max_memory} bytes"})
+            return Err(Error.Form{reason: "the form is larger than ${max_memory} bytes"})
         }
 
         flat =
             http_host.parse_multipart(content_type, data)
-            |> Result.map_err(fn reason -> #Error.Form{reason})?
+            |> Result.map_err(fn reason -> Error.Form{reason})?
 
-        Ok(multipart_of(flat, #MultipartForm{}))
+        Ok(multipart_of(flat, MultipartForm{}))
     }
 
     /// The first file in the multipart form's field `field`, as Go's
@@ -743,8 +743,8 @@ impl Request {
     //! import std/http_testing
     //!
     //! parts = [
-    //!     #FormPart.Field{name: "note", value: "hi"},
-    //!     #FormPart.File{field: "doc", filename: "a.txt", content: String.to_bytes("abc")},
+    //!     FormPart.Field{name: "note", value: "hi"},
+    //!     FormPart.File{field: "doc", filename: "a.txt", content: String.to_bytes("abc")},
     //! ]
     //!
     //! request = #{
@@ -757,14 +757,14 @@ impl Request {
     //! assert file.filename == "a.txt"
     //! assert file.size == 3
     //! assert Request.form_value(request, "note") == Some("hi")
-    //! assert Request.form_file(request, "nope") == Err(#Error.MissingFile{field: "nope"})
+    //! assert Request.form_file(request, "nope") == Err(Error.MissingFile{field: "nope"})
     //
     pub fn form_file(request: Request, field: String) -> Result<FormFile, Error> {
         form = Request.multipart_form(request)?
 
         Map.get(form.files, field)
         |> Maybe.flat_map(List.head)
-        |> Maybe.to_result(#Error.MissingFile{field})
+        |> Maybe.to_result(Error.MissingFile{field})
     }
 
     /// The request's media type: its `Content-Type` without parameters, in
@@ -784,7 +784,7 @@ impl Request {
     //! import std/http.{Cookie, Method, Request}
     //! import std/http_testing
     //!
-    //! r = Request.add_cookie(http_testing.request(Method.Get, "/"), #Cookie{name: "a", value: "1"})
+    //! r = Request.add_cookie(http_testing.request(Method.Get, "/"), Cookie{name: "a", value: "1"})
     //! assert Request.cookie(r, "a") |> Maybe.map(fn c -> c.value) == Some("1")
     //
     pub fn cookies(request: Request) -> List<Cookie> {
@@ -836,7 +836,7 @@ impl Request {
     //! import std/http.Request
     //! import std/url.Url
     //!
-    //! r = Request.with_basic_auth(#Request{url: Url`https://example.com`}, "ann", "pw")
+    //! r = Request.with_basic_auth(Request{url: Url`https://example.com`}, "ann", "pw")
     //! assert Request.basic_auth(r) == Some(#("ann", "pw"))
     //
     pub fn basic_auth(request: Request) -> Maybe<#(String, String)> {
@@ -877,7 +877,7 @@ pub struct Response {
     body: Body = Body.Empty
     trailers: Headers = Headers[]
     // Set by a client on a response it received.
-    protocol: Protocol = #Protocol{}
+    protocol: Protocol = Protocol{}
     /// The URL the last request went to, after any redirects.
     url: Maybe<Url> = None
     content_length: Maybe<Int> = None
@@ -901,8 +901,8 @@ impl Response {
     //! import std/http.{Cookie, Response, SameSite}
     //!
     //! r = Response.set_cookie(
-    //!     #Response{},
-    //!     #Cookie{name: "id", value: "7", http_only: True, same_site: SameSite.Lax},
+    //!     Response{},
+    //!     Cookie{name: "id", value: "7", http_only: True, same_site: SameSite.Lax},
     //! )
     //!
     //! assert Headers.get(r.headers, "Set-Cookie") == Some("id=7; HttpOnly; SameSite=Lax")
@@ -928,7 +928,7 @@ impl Response {
             |> Headers.set("Content-Type", "text/plain; charset=utf-8")
             |> Headers.set("X-Content-Type-Options", "nosniff")
 
-        #Response{status, headers, body: Body.Text("${message}\n")}
+        Response{status, headers, body: Body.Text("${message}\n")}
     }
 
     /// Go's `NotFound`: a 404 with `404 page not found`.
@@ -993,7 +993,7 @@ impl Response {
     pub fn text(response: Response) -> Result<String, Error> {
         Body.read_all(response.body)?
         |> Bytes.to_string()
-        |> Result.map_err(fn _ -> #Error.Protocol{reason: "the body is not UTF-8 text"})
+        |> Result.map_err(fn _ -> Error.Protocol{reason: "the body is not UTF-8 text"})
     }
 
     /// The whole body.
@@ -1006,7 +1006,7 @@ impl Response {
         text = Response.text(response)?
 
         Json.decode(text)
-        |> Result.map_err(fn e -> #Error.Protocol{reason: "the body is not JSON: ${e}"})
+        |> Result.map_err(fn e -> Error.Protocol{reason: "the body is not JSON: ${e}"})
     }
 
     /// The `Location` header resolved against the response's URL.
@@ -1023,7 +1023,7 @@ impl Response {
 
                 parsed
                 |> Result.map(Some)
-                |> Result.map_err(fn e -> #Error.InvalidUrl{url: e.url, reason: e.reason})
+                |> Result.map_err(fn e -> Error.InvalidUrl{url: e.url, reason: e.reason})
             }
         }
     }
@@ -1071,7 +1071,7 @@ impl Error {
     /// Whether the error is a timeout, as Go's `Timeout()` answers.
     pub fn is_timeout(error: Error) -> Bool {
         case error {
-            #.Timeout{during: _} -> True
+            .Timeout{during: _} -> True
             _ -> False
         }
     }
@@ -1079,43 +1079,43 @@ impl Error {
     fn from_parts(parts: List<String>) -> Error {
         case parts {
             ["InvalidUrl", url, reason] ->
-                #Error.InvalidUrl{url, reason}
+                Error.InvalidUrl{url, reason}
 
             ["InvalidRequest", reason] ->
-                #Error.InvalidRequest{reason}
+                Error.InvalidRequest{reason}
 
             ["Dns", host, reason] ->
-                #Error.Dns{host, reason}
+                Error.Dns{host, reason}
 
             ["Connect", address, reason] ->
-                #Error.Connect{address, reason}
+                Error.Connect{address, reason}
 
             ["Tls", reason] ->
-                #Error.Tls{reason}
+                Error.Tls{reason}
 
             ["Timeout", during] ->
-                #Error.Timeout{during}
+                Error.Timeout{during}
 
             ["Canceled"] ->
                 Error.Canceled
 
             ["TooManyRedirects", count] ->
-                #Error.TooManyRedirects{count: String.to_int(count) |> Maybe.with_default(0)}
+                Error.TooManyRedirects{count: String.to_int(count) |> Maybe.with_default(0)}
 
             ["BodyTooLarge", limit] ->
-                #Error.BodyTooLarge{limit: String.to_int(limit) |> Maybe.with_default(0)}
+                Error.BodyTooLarge{limit: String.to_int(limit) |> Maybe.with_default(0)}
 
             ["Protocol", reason] ->
-                #Error.Protocol{reason}
+                Error.Protocol{reason}
 
             ["Listen", address, reason] ->
-                #Error.Listen{address, reason}
+                Error.Listen{address, reason}
 
             ["Pattern", pattern, reason] ->
-                #Error.Pattern{pattern, reason}
+                Error.Pattern{pattern, reason}
 
             _ ->
-                #Error.Protocol{reason: String.join(parts, ": ")}
+                Error.Protocol{reason: String.join(parts, ": ")}
         }
     }
 }
@@ -1123,27 +1123,27 @@ impl Error {
 impl Display for Error {
     fn to_string(error: Error) -> String {
         case error {
-            #.InvalidUrl{url, reason} -> "invalid URL ${url}: ${reason}"
-            #.InvalidRequest{reason} -> "invalid request: ${reason}"
-            #.Dns{host, reason} -> "looking up ${host}: ${reason}"
-            #.Connect{address, reason} -> "connecting to ${address}: ${reason}"
-            #.Tls{reason} -> "TLS: ${reason}"
-            #.Timeout{during} -> "timed out during the ${during}"
+            .InvalidUrl{url, reason} -> "invalid URL ${url}: ${reason}"
+            .InvalidRequest{reason} -> "invalid request: ${reason}"
+            .Dns{host, reason} -> "looking up ${host}: ${reason}"
+            .Connect{address, reason} -> "connecting to ${address}: ${reason}"
+            .Tls{reason} -> "TLS: ${reason}"
+            .Timeout{during} -> "timed out during the ${during}"
             .Canceled -> "the request was canceled"
-            #.TooManyRedirects{count} -> "stopped after ${count} redirects"
-            #.Form{reason} -> "reading the form: ${reason}"
-            #.MissingFile{field} -> "no file in the form's field ${field}"
-            #.CrossOrigin{reason} -> reason
-            #.RedirectRefused{url, reason} -> "the redirect to ${url} was refused: ${reason}"
-            #.Protocol{reason} -> reason
-            #.BodyTooLarge{limit} -> "the body is larger than ${limit} bytes"
+            .TooManyRedirects{count} -> "stopped after ${count} redirects"
+            .Form{reason} -> "reading the form: ${reason}"
+            .MissingFile{field} -> "no file in the form's field ${field}"
+            .CrossOrigin{reason} -> reason
+            .RedirectRefused{url, reason} -> "the redirect to ${url} was refused: ${reason}"
+            .Protocol{reason} -> reason
+            .BodyTooLarge{limit} -> "the body is larger than ${limit} bytes"
             .BodyNotAllowed -> "this request or response cannot have a body"
             .ContentLength -> "the body's length is not its Content-Length"
             .HandlerTimeout -> "the handler timed out"
-            #.Body{error} -> "reading the body: ${error}"
-            #.Listen{address, reason} -> "listening on ${address}: ${reason}"
-            #.Pattern{pattern, reason} -> "pattern ${pattern}: ${reason}"
-            #.Unsupported{reason} -> reason
+            .Body{error} -> "reading the body: ${error}"
+            .Listen{address, reason} -> "listening on ${address}: ${reason}"
+            .Pattern{pattern, reason} -> "pattern ${pattern}: ${reason}"
+            .Unsupported{reason} -> reason
         }
     }
 }
@@ -1201,14 +1201,14 @@ pub struct Transport {
 
 impl Transport {
     /// The options Go's `DefaultTransport` has.
-    pub once default = #Transport{}
+    pub once default = Transport{}
 }
 
 /// A client's options.
 pub struct ClientOptions {
     /// The longest a request may take, its body included.
     timeout: Maybe<Duration> = None
-    redirects: Redirects = #Redirects.Follow{}
+    redirects: Redirects = Redirects.Follow{}
     transport: Transport = Transport.default
     /// Replaces the transport: every request goes to this function.
     round_trip: Maybe<(Request) -> Result<Response, Error>> = None
@@ -1233,7 +1233,7 @@ pub struct Client {
 
 impl Client {
     /// A client with `options`.
-    pub fn new(options: ClientOptions = #ClientOptions{}) -> Client {
+    pub fn new(options: ClientOptions = ClientOptions{}) -> Client {
         t = options.transport
 
         #(proxy, proxy_url) = case t.proxy {
@@ -1245,7 +1245,7 @@ impl Client {
         handle = http_host.new_client(
             nanos(options.timeout),
             case options.redirects {
-                #.Follow{max} -> max
+                .Follow{max} -> max
                 .Never -> -1
                 .Decide(_) -> -1
             },
@@ -1276,14 +1276,14 @@ impl Client {
             None -> handle
         }
 
-        #Client{handle, options}
+        Client{handle, options}
     }
 
     /// Sends `request` and reads the whole body into `Body.Bytes`.
     pub fn fetch(client: Client, request: Request) -> Result<Response, Error> {
         faked: Maybe<Result<Response, Error>> = http_host.answered(request)
         if Some(answer) = faked { return answer }
-        #Client{handle, options} = client
+        Client{handle, options} = client
         if Some(round_trip) = options.round_trip { return round_trip(request) }
         exchange = send_following(handle, request, False, options.max_body, options.redirects, [])?
         Ok(response_of(exchange, Body.Bytes(http_host.body_bytes(exchange))))
@@ -1298,7 +1298,7 @@ impl Client {
     ) -> Result<T, Error> {
         faked: Maybe<Result<Response, Error>> = http_host.answered(request)
         if Some(answer) = faked { return answer |> Result.map(body) }
-        #Client{handle, options} = client
+        Client{handle, options} = client
         if Some(round_trip) = options.round_trip { return round_trip(request) |> Result.map(body) }
         exchange = send_following(handle, request, True, None, options.redirects, [])?
         defer http_host.close_body(exchange)
@@ -1307,17 +1307,17 @@ impl Client {
 
     /// A `GET` of `url`.
     pub fn get(client: Client, url: Url) -> Result<Response, Error> {
-        Client.fetch(client, #Request{url})
+        Client.fetch(client, Request{url})
     }
 
     /// A `HEAD` of `url`.
     pub fn head(client: Client, url: Url) -> Result<Response, Error> {
-        Client.fetch(client, #Request{method: Method.Head, url})
+        Client.fetch(client, Request{method: Method.Head, url})
     }
 
     /// A `POST` of `body` to `url`.
     pub fn post(client: Client, url: Url, body: Body) -> Result<Response, Error> {
-        Client.fetch(client, #Request{method: Method.Post, url, body})
+        Client.fetch(client, Request{method: Method.Post, url, body})
     }
 
     /// A `POST` of `form`, URL-encoded, to `url`.
@@ -1335,7 +1335,7 @@ impl Client {
 /// options over one connection pool the whole program shares, as Go's
 /// `DefaultClient`. `http_testing.run` answers in its place.
 pub fn default_client() -> Client {
-    #Client{handle: http_host.default_client(), options: #ClientOptions{}}
+    Client{handle: http_host.default_client(), options: ClientOptions{}}
 }
 
 /// Sends `request` with the default client and reads the whole response.
@@ -1394,7 +1394,7 @@ fn send(
             #(2, String.to_bytes(""), r)
 
         .Produce(_) ->
-            return Err(#Error.InvalidRequest{reason: "a request body cannot be Body.Produce"})
+            return Err(Error.InvalidRequest{reason: "a request body cannot be Body.Produce"})
 
         other ->
             #(1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
@@ -1483,7 +1483,7 @@ fn send_following(
 
         .Refuse(reason) -> {
             http_host.close_body(exchange)
-            Err(#Error.RedirectRefused{url: "${following.url}", reason})
+            Err(Error.RedirectRefused{url: "${following.url}", reason})
         }
     }
 }
@@ -1565,12 +1565,12 @@ fn response_of(exchange: http_host.Exchange, body: Body) -> Response {
 
     length = http_host.content_length(exchange)
 
-    #Response{
+    Response{
         status: Status(http_host.status(exchange)),
         headers: Headers(pairs(http_host.headers(exchange))),
         body,
         trailers: Headers(pairs(http_host.trailers(exchange))),
-        protocol: #Protocol{major, minor},
+        protocol: Protocol{major, minor},
         url: Url.parse(http_host.final_url(exchange)) |> Result.to_maybe(),
         content_length: if length < 0 { None } else { Some(length) },
         transfer_encoding: http_host.transfer_encoding(exchange),
@@ -1630,7 +1630,7 @@ impl Listener {
 
 /// Binds the server's address. The server accepts connections from here
 /// on; `serve` answers the requests they send.
-pub fn listen(server: Server = #Server{}) -> Result<Listener, Error> {
+pub fn listen(server: Server = Server{}) -> Result<Listener, Error> {
     handle =
         case server.tls {
             None ->
@@ -1648,7 +1648,7 @@ pub fn listen(server: Server = #Server{}) -> Result<Listener, Error> {
             Some(config) -> {
                 host =
                     tls.ServerConfig.host(config)
-                    |> Result.map_err(fn e -> #Error.Tls{reason: "${e}"})?
+                    |> Result.map_err(fn e -> Error.Tls{reason: "${e}"})?
 
                 http_host.listen_tls(
                     server.address,
@@ -1665,7 +1665,7 @@ pub fn listen(server: Server = #Server{}) -> Result<Listener, Error> {
         }
         |> Result.map_err(Error.from_parts)?
 
-    Ok(#Listener{handle, server})
+    Ok(Listener{handle, server})
 }
 
 /// Answers each request `listener` receives with `handler`, each as a task
@@ -1725,7 +1725,7 @@ fn request_of(incoming: http_host.Incoming, context: Context) -> Request {
 
     length = http_host.in_content_length(incoming)
 
-    #Request{
+    Request{
         method: Method.parse(http_host.in_method(incoming)),
         url: Url.parse(http_host.in_url(incoming))!,
         headers: Headers(pairs(http_host.in_headers(incoming))),
@@ -1734,7 +1734,7 @@ fn request_of(incoming: http_host.Incoming, context: Context) -> Request {
         content_length: if length < 0 { None } else { Some(length) },
         transfer_encoding: http_host.in_transfer_encoding(incoming),
         close: http_host.in_close(incoming),
-        protocol: #Protocol{major, minor},
+        protocol: Protocol{major, minor},
         remote_address: http_host.in_remote(incoming),
         request_uri: http_host.in_target(incoming),
         context,
@@ -1814,9 +1814,9 @@ fn length_of(response: Response) -> Int {
 //! router = Router.new([
 //!     #(
 //!         "GET /users/{id}",
-//!         fn r -> #Response{body: Body.Text("user ${Request.path_value(r, "id")!}")},
+//!         fn r -> Response{body: Body.Text("user ${Request.path_value(r, "id")!}")},
 //!     ),
-//!     #("/files/{path...}", fn r -> #Response{body: Body.Text(Request.path_value(r, "path")!)}),
+//!     #("/files/{path...}", fn r -> Response{body: Body.Text(Request.path_value(r, "path")!)}),
 //! ])!
 //!
 //! user = Router.serve(router, http_testing.request(Method.Get, "/users/7"))
@@ -1841,13 +1841,13 @@ impl Router {
     /// is `Error.Pattern`, where Go's `Handle` panics.
     //! import std/http.{Error, Response, Router}
     //!
-    //! conflict = Router.new([#("/a/{x}", fn _ -> #Response{}), #("/a/{y}", fn _ -> #Response{})])
+    //! conflict = Router.new([#("/a/{x}", fn _ -> Response{}), #("/a/{y}", fn _ -> Response{})])
     //! assert Result.is_err(conflict)
     //
     pub fn new(routes: List<#(String, (Request) -> Response)>) -> Result<Router, Error> {
         patterns = routes |> Iter.map(fn #(p, _) -> p) |> Iter.to_list()
         mux = http_host.new_mux(patterns) |> Result.map_err(Error.from_parts)?
-        Ok(#Router{mux, handlers: routes |> Iter.map(fn #(_, h) -> h) |> Iter.to_list()})
+        Ok(Router{mux, handlers: routes |> Iter.map(fn #(_, h) -> h) |> Iter.to_list()})
     }
 
     /// The handler for `request` and the pattern that matched it, or
@@ -1880,12 +1880,12 @@ impl Router {
 
                 case handler {
                     Some(h) -> h(found)
-                    None -> #Response{status: Status.not_found}
+                    None -> Response{status: Status.not_found}
                 }
             }
 
             ["answer", code, body, ..headers] ->
-                #Response{
+                Response{
                     status: Status(
                         String.to_int(code)
                         |> Maybe.with_default(500)
@@ -1895,7 +1895,7 @@ impl Router {
                 }
 
             _ ->
-                #Response{status: Status.internal_server_error}
+                Response{status: Status.internal_server_error}
         }
     }
 
@@ -1933,7 +1933,7 @@ fn nth(handlers: List<(Request) -> Response>, index: Int) -> Maybe<(Request) -> 
 fn from_go(parts: List<String>) -> Response {
     case parts {
         ["answer", code, body, ..headers] ->
-            #Response{
+            Response{
                 status: Status(
                     String.to_int(code)
                     |> Maybe.with_default(500)
@@ -1943,7 +1943,7 @@ fn from_go(parts: List<String>) -> Response {
             }
 
         _ ->
-            #Response{status: Status.internal_server_error}
+            Response{status: Status.internal_server_error}
     }
 }
 
@@ -1962,7 +1962,7 @@ pub fn redirect_to(to: String, status: Status) -> (Request) -> Response {
 //! import std/http.{Body, Method, Request, Response}
 //! import std/http_testing
 //!
-//! show = http.strip_prefix("/static")(fn r -> #Response{body: Body.Text(r.url.path)})
+//! show = http.strip_prefix("/static")(fn r -> Response{body: Body.Text(r.url.path)})
 //! assert Response.text(show(http_testing.request(Method.Get, "/static/a.css"))) == Ok("/a.css")
 //
 pub fn strip_prefix(prefix: String) -> ((Request) -> Response) -> (Request) -> Response {
@@ -1985,7 +1985,7 @@ pub fn strip_prefix(prefix: String) -> ((Request) -> Response) -> (Request) -> R
 //! import std/http_testing
 //! import std/url.{Query, Url}
 //!
-//! seen = http.allow_query_semicolons(fn r -> #Response{
+//! seen = http.allow_query_semicolons(fn r -> Response{
 //!     body: Body.Text(Query.encode(Url.query_values(r.url))),
 //! })
 //!
@@ -2018,11 +2018,11 @@ pub fn allow_query_semicolons(handler: (Request) -> Response) -> (Request) -> Re
 //!
 //! slow = within(fn _ -> {
 //!     timer.sleep(Duration.seconds(5))
-//!     #Response{body: Body.Text("late")}
+//!     Response{body: Body.Text("late")}
 //! })
 //!
 //! assert slow(http_testing.request(Method.Get, "/")).status == Status.service_unavailable
-//! fast = within(fn _ -> #Response{body: Body.Text("ok")})
+//! fast = within(fn _ -> Response{body: Body.Text("ok")})
 //! assert Response.text(fast(http_testing.request(Method.Get, "/"))) == Ok("ok")
 //
 pub fn timeout(after: Duration, message: String) -> ((Request) -> Response) -> (
@@ -2078,13 +2078,11 @@ impl CrossOrigin {
     //!     headers: Headers[#("Sec-Fetch-Site", site), #("Origin", "https://evil.example")],
     //! }
     //!
-    //! assert CrossOrigin.check(#CrossOrigin{}, from("same-origin")) == Ok(Unit)
-    //! assert CrossOrigin.check(#CrossOrigin{}, from("cross-site")) |> Result.is_err()
+    //! assert CrossOrigin.check(CrossOrigin{}, from("same-origin")) == Ok(Unit)
+    //! assert CrossOrigin.check(CrossOrigin{}, from("cross-site")) |> Result.is_err()
     //!
-    //! assert CrossOrigin.check(
-    //!     #CrossOrigin{trusted_origins: ["https://evil.example"]},
-    //!     from("cross-site"),
-    //! ) == Ok(Unit)
+    //! assert CrossOrigin.check(CrossOrigin{trusted_origins: ["https://evil.example"]}, from("cross-site"))
+    //!     == Ok(Unit)
     //
     pub fn check(options: CrossOrigin, request: Request) -> Result<Unit, Error> {
         safe = request.method == Method.Get
@@ -2108,7 +2106,7 @@ impl CrossOrigin {
                     Ok(Unit)
                 } else {
                     Err(
-                        #Error.CrossOrigin{
+                        Error.CrossOrigin{
                             reason: "cross-origin request detected from Sec-Fetch-Site header",
                         }
                     )
@@ -2126,7 +2124,7 @@ impl CrossOrigin {
                             Ok(Unit)
                         } else {
                             Err(
-                                #Error.CrossOrigin{
+                                Error.CrossOrigin{
                                     reason: "cross-origin request detected, and/or browser is out of date: Sec-Fetch-Site is missing, and Origin does not match Host",
                                 }
                             )
@@ -2160,7 +2158,7 @@ pub fn cross_origin_protection(options: CrossOrigin) -> Result<((Request) -> Res
             }
         })
 
-    if Some(o) = bad { return Err(#Error.CrossOrigin{reason: "invalid origin ${o}"}) }
+    if Some(o) = bad { return Err(Error.CrossOrigin{reason: "invalid origin ${o}"}) }
 
     bypass = Router.new(
         options.bypass_patterns
@@ -2176,7 +2174,7 @@ pub fn cross_origin_protection(options: CrossOrigin) -> Result<((Request) -> Res
                 Ok(_) ->
                     handler(request)
 
-                Err(#Error.CrossOrigin{reason}) ->
+                Err(Error.CrossOrigin{reason}) ->
                     case options.deny {
                         Some(deny) -> deny(request)
                         None -> Response.error(Status.forbidden, reason)
@@ -2277,7 +2275,7 @@ fn directory(request: Request, dir: String) -> Response {
 
                     html = "<!doctype html>\n<meta name=\"viewport\" content=\"width=device-width\">\n<pre>\n${links}</pre>\n"
 
-                    #Response{
+                    Response{
                         headers: Headers.set(Headers[], "Content-Type", "text/html; charset=utf-8"),
                         body: Body.Text(html),
                     }
@@ -2291,8 +2289,8 @@ fn directory(request: Request, dir: String) -> Response {
 
 fn failed(error: io.Error) -> Response {
     case error {
-        #.NotFound{path: _} -> Response.not_found()
-        #.PermissionDenied{path: _} -> Response.error(Status.forbidden, "403 Forbidden")
+        .NotFound{path: _} -> Response.not_found()
+        .PermissionDenied{path: _} -> Response.error(Status.forbidden, "403 Forbidden")
         _ -> Response.error(Status.internal_server_error, "500 Internal Server Error")
     }
 }
@@ -2328,7 +2326,7 @@ pub fn format_time(at: Instant) -> String {
 pub fn parse_time(text: String) -> Result<Instant, Error> {
     http_host.parse_time(text)
     |> Result.map(Instant.from_nanos)
-    |> Result.map_err(fn reason -> #Error.Protocol{reason})
+    |> Result.map_err(fn reason -> Error.Protocol{reason})
 }
 
 /// A cookie's `SameSite` attribute.
@@ -2389,7 +2387,7 @@ impl Cookie {
     pub fn parse_header(text: String) -> Result<List<Cookie>, Error> {
         http_host.parse_cookie(text)
         |> Result.map(fn all -> all |> Iter.map(Cookie.of_parts) |> Iter.to_list())
-        |> Result.map_err(fn reason -> #Error.Protocol{reason})
+        |> Result.map_err(fn reason -> Error.Protocol{reason})
     }
 
     /// The cookie of a `Set-Cookie` header's value, as Go's
@@ -2404,7 +2402,7 @@ impl Cookie {
     pub fn parse_set_cookie(text: String) -> Result<Cookie, Error> {
         http_host.parse_set_cookie(text)
         |> Result.map(Cookie.of_parts)
-        |> Result.map_err(fn reason -> #Error.Protocol{reason})
+        |> Result.map_err(fn reason -> Error.Protocol{reason})
     }
 
     /// Whether Go would write the cookie, as its `Cookie.Valid`.
@@ -2414,7 +2412,7 @@ impl Cookie {
         if reason == "" {
             Ok(Unit)
         } else {
-            Err(#Error.Protocol{reason})
+            Err(Error.Protocol{reason})
         }
     }
 
@@ -2451,7 +2449,7 @@ impl Cookie {
             [name, value, quoted, path, domain, expires, raw_expires, max_age, secure, http_only, same_site, partitioned, raw, ..unparsed] -> {
                 some = fn t: String -> if t == "" { None } else { Some(t) }
 
-                #Cookie{
+                Cookie{
                     name,
                     value,
                     quoted: quoted == "true",
@@ -2488,7 +2486,7 @@ impl Cookie {
             }
 
             _ ->
-                #Cookie{name: "", value: ""}
+                Cookie{name: "", value: ""}
         }
     }
 }
@@ -2510,7 +2508,7 @@ pub struct CookieJar {
 impl CookieJar {
     /// An empty jar.
     pub fn new() -> CookieJar {
-        #CookieJar{handle: http_host.new_jar()}
+        CookieJar{handle: http_host.new_jar()}
     }
 
     /// The cookies the jar would send with a request to `url`.
@@ -2518,7 +2516,7 @@ impl CookieJar {
     //! import std/url.Url
     //!
     //! jar = CookieJar.new()
-    //! CookieJar.set_cookies(jar, Url`https://example.com/`, [#Cookie{name: "a", value: "1"}])
+    //! CookieJar.set_cookies(jar, Url`https://example.com/`, [Cookie{name: "a", value: "1"}])
     //!
     //! sent =
     //!     CookieJar.cookies(jar, Url`https://example.com/x`) |> Iter.map(fn c -> c.name) |> Iter.to_list()
@@ -2685,7 +2683,7 @@ impl ReverseProxy {
     /// after the target's, with `X-Forwarded-*` set. Go's
     /// `NewSingleHostReverseProxy`.
     pub fn to(target: Url) -> ReverseProxy {
-        #ReverseProxy{
+        ReverseProxy{
             rewrite: fn p -> ProxyRequest.set_url(p, target) |> ProxyRequest.set_x_forwarded(),
         }
     }
@@ -2728,7 +2726,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
             host: request.host,
         }
 
-        rewritten = options.rewrite(#ProxyRequest{incoming: request, outgoing})
+        rewritten = options.rewrite(ProxyRequest{incoming: request, outgoing})
 
         answered =
             Client.fetch(options.client, rewritten.outgoing)
@@ -2747,7 +2745,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
             Err(error) ->
                 case options.on_error {
                     Some(on_error) -> on_error(request, error)
-                    None -> #Response{status: Status.bad_gateway, body: Body.Empty}
+                    None -> Response{status: Status.bad_gateway, body: Body.Empty}
                 }
         }
     }

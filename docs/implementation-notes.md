@@ -872,8 +872,8 @@ list and the anonymous struct sits flat at the inner indent.
 
 Fits are tail-aware: every group's flat-or-broken decision counts the rest
 of the line that follows it. The rest of the line ends at the first place it
-may break, and at the `{` of a construct kept multi-line, so `#A{a} + #B{`
-measures the same whether `#B{...}` was broken for width or kept broken from
+may break, and at the `{` of a construct kept multi-line, so `A{a} + B{`
+measures the same whether `B{...}` was broken for width or kept broken from
 the source. Trailing comments are invisible to fits.
 
 A type keeps a multi-line shape when its fields span lines, as a `fn` body
@@ -882,7 +882,7 @@ brace, pressing enter and saving does not collapse the layout just made. Literal
 instead ([below](#formatter-a-line-break-after-a-literals-opening-bracket)),
 where deleting the one line break after the bracket joins the literal again.
 
-The kept shape is local, so a call can hug it (`f(#Point{`). The exception
+The kept shape is local, so a call can hug it (`f(Point{`). The exception
 is a surrounding argument or parameter list already written one element per
 line, its first element below its opening bracket: it stays that way when it
 holds an element that breaks whatever the width. Without that, a list

@@ -329,8 +329,8 @@ T
 C concurrency.md:L332
 E 0
 N 0
-H 9efd7d4231a871f92b9ee933c848007455f1e26f6bc901f03e3576b507332f2a
-T dbg line 23: counts = [Ok(2), Ok(6), Err(#NotFound{path: "missing.txt"})]
+H 836e01dc8cc03b4bf544e66091f956a2cc0d5ae5ba56ef023d29bec1ca948be6
+T dbg line 23: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 T
 C concurrency.md:L431
 E 0
@@ -1791,9 +1791,9 @@ T
 C functions-and-lambdas.md:L282
 E 0
 N 0
-H c27a029891c7432cf7c262c129860a7c469751319f0948f1cdafc8377f219ff1
+H 2dd345f90f7d867c1f990360e879b4c0045f7be19a25e6aa0bd1d7472f6741ee
 T dbg line 22: diff = 7
-T dbg line 23: sum_point(#Point{x: 4, y: 5}) = 9
+T dbg line 23: sum_point(Point{x: 4, y: 5}) = 9
 T dbg line 24: add_pair(#(20, 22)) = 42
 T
 C functions-and-lambdas.md:L345
@@ -1821,10 +1821,10 @@ T
 C functions-and-lambdas.md:L75
 E 0
 N 0
-H ac0d090600800bf092984bb9f56b976690266a1af0ddf98b68cc80c6ed65e409
+H a28532a973e68b08c9dd6310c4befdc63f1fc3ec803dd9e02e317969db795f5c
 T dbg line 8: xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list() = [2, 3]
 T dbg line 9: xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() = [3, 5, 7]
-T dbg line 10: xs |> Iter.map(&#Point{x: &1, y: 0}) |> Iter.to_list() = [#Point{x: 1, y: 0}, #Point{x: 2, y: 0}, #Point{x: 3, y: 0}]
+T dbg line 10: xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() = [Point{x: 1, y: 0}, Point{x: 2, y: 0}, Point{x: 3, y: 0}]
 T dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 T
 C generating-code.md:L285
@@ -1934,8 +1934,8 @@ T
 C interfaces-and-dispatch.md:L297
 E 0
 N 0
-H 5b4d8ccbf44936b6c3c5724fcf316ef7001acd109c5f9fdd6bb5868fb5706ae8
-T dbg line 14: #Point{x: 3, y: 4} = #Point{x: 3, y: 4}
+H c55a9a0f58ad08e6e6f115951dd8920fbd89e5cd3af659c42a17daceaed75064
+T dbg line 14: Point{x: 3, y: 4} = Point{x: 3, y: 4}
 T dbg line 15: Status.Pending(7) = Pending(7)
 T dbg line 16: Email("a@b.com") = Email("a@b.com")
 T
@@ -1962,23 +1962,23 @@ T
 C interfaces-and-dispatch.md:L559
 E 0
 N 0
-H c2c0c10a76f42369643f1823111f1f6495172318975a84270e10dbfc8afc9a19
-T dbg line 7: #Point{x: 1, y: 2} == #Point{x: 1, y: 2} = True
-T dbg line 8: #Point{x: 1, y: 2} == #Point{x: 1, y: 3} = False
-T dbg line 9: %{#Point{x: 1, y: 2} => "home"} = %{#Point{x: 1, y: 2} => "home"}
+H 34c5c9d41923611f88ff0f6b4007e863d1fbfa1310b14c310e20dcbb46817ff7
+T dbg line 7: Point{x: 1, y: 2} == Point{x: 1, y: 2} = True
+T dbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False
+T dbg line 9: %{Point{x: 1, y: 2} => "home"} = %{Point{x: 1, y: 2} => "home"}
 T
 C interfaces-and-dispatch.md:L599
 E 0
 N 0
-H b8e3e7a8eb176b48aada5ea25ddc84a56562e3d4418ec0a8fcbc5a64b9af7247
-T dbg line 9: #Version{major: 1, minor: 9} < #Version{major: 1, minor: 10} = True
-T dbg line 10: #Version{major: 2, minor: 0} < #Version{major: 1, minor: 10} = False
+H e2c4356c9d61e9f31214a25d5f3ddf6f7fa087a9f98475d9ba01de15d0e70714
+T dbg line 9: Version{major: 1, minor: 9} < Version{major: 1, minor: 10} = True
+T dbg line 10: Version{major: 2, minor: 0} < Version{major: 1, minor: 10} = False
 T
 C interfaces-and-dispatch.md:L627
 E 0
 N 0
-H 6f47c96660718d8ae0829ad5e2b575de50bde592047b8a353886688e1a27f4f3
-T dbg line 10: sorted = [#User{name: "Ann", age: 41}, #User{name: "Cara", age: 35}]
+H f1feaa82465a86d0de7d8507de0eae8cb9fe185341895b9cf5254b4a277df66a
+T dbg line 10: sorted = [User{name: "Ann", age: 41}, User{name: "Cara", age: 35}]
 T
 C interfaces-and-dispatch.md:L658
 E 0
@@ -2059,9 +2059,9 @@ T
 C json-and-dynamic.md:L17
 E 0
 N 0
-H b1dff17687b4ca4d94f3abcb5310f919f3e65f1203bbc12d164c021a06bed6e0
+H 71fd30974ec2dbe550574e36c69e22bb55a2c7c6638fedb45b2217ecdb77eda7
 T dbg line 13: text = "{\"firstName\":\"Ada\",\"age\":36}"
-T dbg line 16: user = #User{first_name: "Ada", age: 36}
+T dbg line 16: user = User{first_name: "Ada", age: 36}
 T
 C json-and-dynamic.md:L55
 E 0
@@ -2120,13 +2120,13 @@ T
 C locales-and-formatting.md:L284
 E 0
 N 0
-H 09adc9fc08a02163c2716023eb196b910af9e736671555d7e98fe62da8dbf86c
+H 8ce64a9ea4ed632a1baac08872653fce78ca1547b13968040b17190b3d8b0b63
 T dbg line 7: Int.parse_in("1,200", Locale`en-US`) = Ok(1200)
 T dbg line 8: Int.parse_in("1.200", Locale`de`) = Ok(1200)
 T dbg line 9: Int.parse_in("1200", Locale`de`) = Ok(1200)
-T dbg line 10: Int.parse_in("1.200", Locale`en-US`) = Err(#Unexpected{at: 1, text: "."})
+T dbg line 10: Int.parse_in("1.200", Locale`en-US`) = Err(Unexpected{at: 1, text: "."})
 T dbg line 11: Decimal.parse_in("49,90", Locale`de`) = Ok(49.90d)
-T dbg line 12: Int.parse_in(" 3 ", Locale`en-US`) = Err(#Unexpected{at: 0, text: " "})
+T dbg line 12: Int.parse_in(" 3 ", Locale`en-US`) = Err(Unexpected{at: 0, text: " "})
 T dbg line 13: Int.parse_in(" 3 ", Locale`en-US`, lenient: True) = Ok(3)
 T not a quantity: unexpected `.` at 1
 T
@@ -2154,9 +2154,9 @@ T
 C locales-and-formatting.md:L374
 E 0
 N 0
-H ddfcb3e63e7941d5f7a1408796d07c9129ad23ca7b57dae9d7e7bcbdea9e3a0b
+H 910728ba4af470f69ff20e922f4d7a47a3de20738dcba95f35fe6c2cf2783b75
 T dbg line 4: Locale.parse("EN-us") = Ok(Locale`en-US`)
-T dbg line 5: Locale.parse("pt_BR") = Err(#Underscore{suggestion: "pt-BR"})
+T dbg line 5: Locale.parse("pt_BR") = Err(Underscore{suggestion: "pt-BR"})
 T dbg line 6: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
 T dbg line 7: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
 T
@@ -2256,11 +2256,11 @@ T
 C money.md:L17
 E 0
 N 0
-H e62b80a4030a8419e9330405dd0289d61f2333593f78c50c0cf67b86e608e8fb
+H f0fbaec564d06bfb5b40267713b5be6705eb68f94d660e1d2894e13483516f00
 T 19.99 USD
 T dbg line 10: price.amount = 19.99d
 T dbg line 11: price.currency = Currency`USD`
-T dbg line 15: #Money{amount, currency: Currency`USD`} == price = True
+T dbg line 15: Money{amount, currency: Currency`USD`} == price = True
 T
 C money.md:L182
 E 0
@@ -2290,10 +2290,10 @@ T
 C money.md:L327
 E 0
 N 0
-H e6bebdd000a52fc9fdc62f4764ca14a1c88d5a3a0c43325932658a09e88f3496
-T dbg line 9: Money.parse_in("$1,299.50", Locale`en-US`, usd) = Ok(#Money{amount: 1299.50d, currency: Currency`USD`})
-T dbg line 10: Money.parse_in("1299.50", Locale`en-US`, usd, lenient: True) = Ok(#Money{amount: 1299.50d, currency: Currency`USD`})
-T dbg line 11: Money.parse_in("€12.50", Locale`en-US`, usd) = Err(#WrongCurrency{expected: Currency`USD`, found: "€"})
+H cf759832b904a10731ae324a7b1ddaff63e2cf916ddbc25eadc2629c82dcd440
+T dbg line 9: Money.parse_in("$1,299.50", Locale`en-US`, usd) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
+T dbg line 10: Money.parse_in("1299.50", Locale`en-US`, usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
+T dbg line 11: Money.parse_in("€12.50", Locale`en-US`, usd) = Err(WrongCurrency{expected: Currency`USD`, found: "€"})
 T
 C money.md:L69
 E 0
@@ -2325,8 +2325,8 @@ T
 C pattern-matching.md:L190
 E 0
 N 0
-H ec8432499410f5b0da09b6197834d5bc860dd63404efddf791781fba23f14d3c
-T dbg line 21: describe(#.Rectangle{width: 2.0, height: 2.0}) = "a square of area 4.0"
+H 44a9510e5ef0572e304139764ce93dc7f304c9fa99c7366737984cba56d87116
+T dbg line 21: describe(.Rectangle{width: 2.0, height: 2.0}) = "a square of area 4.0"
 T dbg line 22: describe(.Circle(1.0)) = "a shape of area 3.0"
 T
 C pattern-matching.md:L252
@@ -2385,9 +2385,9 @@ T
 C pattern-matching.md:L66
 E 0
 N 0
-H afd43fbf5afa5b64b15dd6d6a0d24e68bdc90a84eded8a1f3f7127b60c682138
+H 6c084cfa3c4d32836f93e32c46d77f62f5de65623c2dabd5231674d60e374347
 T dbg line 14: area(.Circle(3.0)) = 28.27431
-T dbg line 15: area(#.Rectangle{width: 4.0, height: 5.0}) = 20.0
+T dbg line 15: area(.Rectangle{width: 4.0, height: 5.0}) = 20.0
 T
 C pipes.md:L110
 E 0
@@ -2603,29 +2603,29 @@ T dbg line 3: 0xFF = 255
 T dbg line 4: 0b1010 = 10
 T dbg line 5: 1.0e10 = 10000000000.0
 T
-C structs-enums-distinct.md:L111
+C structs-enums-distinct.md:L112
 E 0
 N 0
 H 93a7a0cc2776436556dff815254ad852dff35d876360f0535b3bd195fc7aae8a
 T dbg line 3: point = #{x: 10, y: 20}
 T dbg line 4: point.x + point.y = 30
 T
-C structs-enums-distinct.md:L135
+C structs-enums-distinct.md:L136
 E 0
 N 0
-H 43c4d94302caabc4790e0291c3631eaf041d1fbd146cc78884236a3231fcaec1
-T dbg line 9: older = #User{name: "Alice", age: 31}
+H 0ac37b0e7c77c22c68ad4573695e56ba72fb84c967dd0c056ae977a0285c53f3
+T dbg line 9: older = User{name: "Alice", age: 31}
 T dbg line 12: #{..point, x: 9} = #{x: 9, y: 20}
-T dbg line 16: #{..alice, age} = #User{name: "Alice", age: 32}
+T dbg line 16: #{..alice, age} = User{name: "Alice", age: 32}
 T
-C structs-enums-distinct.md:L167
+C structs-enums-distinct.md:L168
 E 0
 N 0
-H a021ec7dc9b0c76565d518553359b5e2d4c5968da7086c32beb39e148b1beb54
-T dbg line 13: #{..ada, address: #{..ada.address, city: "NYC"}} = #Person{name: "Ada", address: #Address{street: "1 Main", city: "NYC"}}
-T dbg line 14: #{..ada, address: #{.., city: "NYC"}} = #Person{name: "Ada", address: #Address{street: "1 Main", city: "NYC"}}
+H 0871cf94138c3cafa5bc17752de10e7c99889f61b3261f4d7d17a459bde89744
+T dbg line 13: #{..ada, address: #{..ada.address, city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+T dbg line 14: #{..ada, address: #{.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
 T
-C structs-enums-distinct.md:L209
+C structs-enums-distinct.md:L210
 E 0
 N 0
 H 089d10d46b62826d8a9ff67542e375e3cb7a62e48f849daf4ed49b0b08af9f95
@@ -2636,24 +2636,24 @@ T
 C structs-enums-distinct.md:L23
 E 0
 N 0
-H 024ae0eb9821940e8c7b474f4037f48c8c6b903194a0709930484242a5ea3d53
+H cafc7fa47dba626ee5ebf2208b8e6687ae5cde5705b0e5849d9bec936cd5960f
 T dbg line 8: alice.name = "Alice"
 T dbg line 9: alice.age = 30
 T dbg line 13: bob.age = 0
-T dbg line 20: carol = #User{name: "Carol", age: 28}
+T dbg line 20: carol = User{name: "Carol", age: 28}
 T
-C structs-enums-distinct.md:L238
+C structs-enums-distinct.md:L239
 E 0
 N 0
-H 0fe3331c5309037f7820db2b382e88aabc663ede51858b29598d9ab7cf83f823
+H 96b9697e94d58a32b955a7aec8e4503295c4ec4bbc14daef77220f66ef39b634
 T dbg line 11:
-T   [#User{name: "Alan", age: 41}, #User{name: "Ada", age: 36}]
+T   [User{name: "Alan", age: 41}, User{name: "Ada", age: 36}]
 T   |> Iter.sort_by(.age)
 T   |> Iter.map(.name)
 T   |> Iter.to_list()
 T   = ["Ada", "Alan"]
 T
-C structs-enums-distinct.md:L286
+C structs-enums-distinct.md:L287
 E 0
 N 0
 H 3d6ac3fcbf0c99996365e81d5df22af7ccc3df35694c74d9a23623be6559400f
@@ -2661,7 +2661,7 @@ T dbg line 10: id = Id(42)
 T dbg line 14: n = 42
 T dbg line 16: raw(id) = 42
 T
-C structs-enums-distinct.md:L328
+C structs-enums-distinct.md:L329
 E 0
 N 0
 H 9c9d979a68ef2db62706624bbdfa4a82fb48e9a80d27caaac374f50f16570fbb
@@ -2671,48 +2671,48 @@ T dbg line 10: word = "one"
 T dbg line 12: #Path[3, 1, 4] = Path(#[3, 1, 4])
 T dbg line 13: %Scores{"ada" => 3} = Scores(%{"ada" => 3})
 T
-C structs-enums-distinct.md:L393
+C structs-enums-distinct.md:L394
 E 0
 N 0
 H caa2c7537f180822fbe1354f21b84575c40aa9aa16d97536f082e01cd1abf304
 T dbg line 7: state = Expired
 T dbg line 8: Online = Online
 T
-C structs-enums-distinct.md:L430
+C structs-enums-distinct.md:L431
 E 0
 N 0
-H 8b2ea90fd1ef57e0bdc659c9a502d0d57b9d2cf592cca74a928e6fa6bb4541ad
+H dc5d10561384c90bcfd162c700b3d04eea6cc2ac5744299c64bb221a7d67fb62
 T dbg line 14: Direction.North = North
 T dbg line 17: c = Circle(3.0)
-T dbg line 20: r = #Rectangle{width: 4.0, height: 5.0}
+T dbg line 20: r = Rectangle{width: 4.0, height: 5.0}
 T
-C structs-enums-distinct.md:L466
+C structs-enums-distinct.md:L467
 E 0
 N 0
 H 38c6069ff4a4e3f28c2d1c5d6802955c4e74334b35bc0dd40c90dec518aca38e
 T dbg line 21: describe(.North) = "up"
 T dbg line 22: describe(.West) = "left"
 T
-C structs-enums-distinct.md:L532
+C structs-enums-distinct.md:L533
 E 0
 N 0
 H 2173ea1bbc0759a94c9aa3b8ed9eec733df5655d591eb881c020f7cd4a8cc0e5
 T dbg line 18: User.full_name(alice) = "Ada Lovelace"
 T dbg line 21: User.full_name(renamed) = "Augusta Lovelace"
 T
-C structs-enums-distinct.md:L573
+C structs-enums-distinct.md:L574
 E 0
 N 0
-H 8d5d0d35282dbe2642fc48f43e9b683e5572d74056060c6b0b09b0255db06a2a
-T dbg line 22: events = [#Click{x: 10, y: 20}, #KeyDown{key: "Enter"}, FocusLost]
+H c2c34c1d0c53993b4411a413b1e27710756f1df5b9d9a071651a1687086dcf10
+T dbg line 22: events = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
 T
 C structs-enums-distinct.md:L64
 E 0
 N 0
-H 92e757b56be22e1d81d2cbfe01c092249592d77d18087dc81a89845b56f784ff
-T dbg line 14: ada = #Person{name: "Ada", address: #Address{street: "1 Main", city: "Bath"}}
+H 55261e44626589291e1917a4a2e1c0c448a2c51f8ef97e338c87a02c6c1c7276
+T dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 T
-C structs-enums-distinct.md:L641
+C structs-enums-distinct.md:L642
 E 0
 N 0
 H 5e60ab3a750671fe19a1d66a6f9895cb050fd1733015b013c3a3daedb2fa1e4e
@@ -2884,9 +2884,9 @@ T
 C typed-literals.md:L107
 E 0
 N 0
-H 004c559d8e15ce5164d4541582e914287230201bd2258e88764df42ef9669f88
-T dbg line 24: Box"hello" = #Box{contents: "hello"}
-T dbg line 25: #Box{contents: "world"} = #Box{contents: "world"}
+H f7a83bd1d56e342aab52aa047b2d0a936b8d360d8203ec017acd6a2937822b6c
+T dbg line 24: Box"hello" = Box{contents: "hello"}
+T dbg line 25: Box{contents: "world"} = Box{contents: "world"}
 T
 C typed-literals.md:L161
 E 0

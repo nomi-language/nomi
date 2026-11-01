@@ -82,7 +82,7 @@ fn main() {
     xs = [1, 2, 3]
     dbg xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list()
     dbg xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list()
-    dbg xs |> Iter.map(&#Point{x: &1, y: 0}) |> Iter.to_list()
+    dbg xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list()
     dbg xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list()
 }
 
@@ -90,14 +90,14 @@ fn main() {
 <!-- expect
 dbg line 8: xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list() = [2, 3]
 dbg line 9: xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() = [3, 5, 7]
-dbg line 10: xs |> Iter.map(&#Point{x: &1, y: 0}) |> Iter.to_list() = [#Point{x: 1, y: 0}, #Point{x: 2, y: 0}, #Point{x: 3, y: 0}]
+dbg line 10: xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() = [Point{x: 1, y: 0}, Point{x: 2, y: 0}, Point{x: 3, y: 0}]
 dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 -->
 
 A capture writes a small function in place: `&`, then the function's body.
 `&1` is its first parameter, `&2` its second. `&(&1 > 1)` is `fn x -> x >
-1`, `&(&1 * 2 + 1)` is `fn x -> x * 2 + 1`, and `&#Point{x: &1, y: 0}` is
-`fn x -> #Point{x: x, y: 0}`.
+1`, `&(&1 * 2 + 1)` is `fn x -> x * 2 + 1`, and `&Point{x: &1, y: 0}` is
+`fn x -> Point{x: x, y: 0}`.
 
 `Iter.filter` and `Iter.map` work on any collection, and `Iter.to_list`
 collects the result into a list. [Collections](/collections/) covers them.
@@ -291,7 +291,7 @@ fn subtract(Dur(a), Dur(b)) -> Dur {
     Dur(a - b)
 }
 
-fn sum_point(#Point{x, y}) -> Int {
+fn sum_point(Point{x, y}) -> Int {
     x + y
 }
 
@@ -302,14 +302,14 @@ fn add_pair(#(a, b): #(Int, Int)) -> Int {
 fn main() {
     Dur(diff) = subtract(Dur(10), Dur(3))
     dbg diff
-    dbg sum_point(#Point{x: 4, y: 5})
+    dbg sum_point(Point{x: 4, y: 5})
     dbg add_pair(#(20, 22))
 }
 
 ```
 <!-- expect
 dbg line 22: diff = 7
-dbg line 23: sum_point(#Point{x: 4, y: 5}) = 9
+dbg line 23: sum_point(Point{x: 4, y: 5}) = 9
 dbg line 24: add_pair(#(20, 22)) = 42
 -->
 
@@ -321,7 +321,7 @@ The pattern must match every possible value of its type. Patterns like that
 are called irrefutable. Tuples, structs, distinct types such as `Dur`, and
 enums with one variant all qualify.
 
-When the pattern names a type, as `Dur(a)` and `#Point{x, y}` do, you don't
+When the pattern names a type, as `Dur(a)` and `Point{x, y}` do, you don't
 write the type again. A tuple or an anonymous struct pattern names no type,
 so it needs one, as in `#(a, b): #(Int, Int)`.
 

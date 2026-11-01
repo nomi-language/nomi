@@ -194,8 +194,8 @@ struct User {
   age: Int
 }
 
-derive ToJson for User with #ToJson.Options{rename_all: Json.Case.Camel}
-derive FromJson for User with #FromJson.Options{rename_all: Json.Case.Camel}
+derive ToJson for User with ToJson.Options{rename_all: Json.Case.Camel}
+derive FromJson for User with FromJson.Options{rename_all: Json.Case.Camel}
 `
 	fa := highlight.Analyze(src, std.Load())
 	if fa == nil {
@@ -549,7 +549,7 @@ fn ready() -> Int {
 impl Label {
   //! assert Label.wrap("x").text == "[x]"
   fn wrap(text: String) -> Label {
-    #Label{text: "[${text}]"}
+    Label{text: "[${text}]"}
   }
 }
 `

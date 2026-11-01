@@ -365,7 +365,7 @@ func (g *gen) irTypeSymName(d *typeDef) string {
 	}
 	if spec := d.genStructOf; spec != nil {
 		// A std generic struct instance (`Generator<Int>`) is its
-		// declaration: it renders as `#Generator{...}`, and d.nomi
+		// declaration: it renders as `Generator{...}`, and d.nomi
 		// spells the arguments only to key the instance.
 		return irModuleQualifier(spec.origin) + "." + spec.nomi
 	}

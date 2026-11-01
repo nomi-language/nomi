@@ -171,7 +171,7 @@ impl Literal for Box {
         .Static(s) -> acc + s
         .Dynamic(v) -> acc + v
       })
-    #Box{contents: body}
+    Box{contents: body}
   }
 }
 
@@ -285,7 +285,7 @@ pub type Sql
 impl Literal for Sql {
   fn from_fragments(fragments: List<Fragment<Display>>) -> Query {
     _read = fragments
-    #Query{text: "mine"}
+    Query{text: "mine"}
   }
 }
 `

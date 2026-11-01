@@ -1036,7 +1036,7 @@ func renderTypeExprSubstitutingSelf(te ast.TypeExpr, receiver string) string {
 }
 
 // ParamDisplayName renders a parameter's surface name for a signature: the
-// destructuring pattern (`Dur(x)`, `#Point{x, y}`) when the param destructures,
+// destructuring pattern (`Dur(x)`, `Point{x, y}`) when the param destructures,
 // otherwise the plain name. Destructure params carry a synthetic `__destr_*`
 // Name (a binding slot) that must never reach hover.
 func ParamDisplayName(p ast.Param) string {
@@ -1081,9 +1081,10 @@ func renderParamPattern(n ast.Node) string {
 		return s
 	case *ast.StructPattern:
 		var b strings.Builder
-		b.WriteString("#")
 		if p.TypeName != nil {
 			b.WriteString(p.TypeName.TypeString())
+		} else {
+			b.WriteString("#")
 		}
 		b.WriteString("{")
 		for i, f := range p.Fields {

@@ -4,7 +4,7 @@
 //# `answer`, and the result holds body's value and the requests, in order.
 //#
 //# ```nomi
-//# ran = http_testing.run(fn _ -> Ok(#Response{body: Body.Text("ann")}), fn -> user_name("7"))
+//# ran = http_testing.run(fn _ -> Ok(Response{body: Body.Text("ann")}), fn -> user_name("7"))
 //#
 //# assert ran.value == Ok("ann")
 //# ```
@@ -39,7 +39,7 @@ pub struct Ran<T> {
 //! import std/http_testing
 //!
 //! ran = http_testing.run(fn request -> {
-//!     Ok(#Response{status: Status.created, body: Body.Text("${request.url}")})
+//!     Ok(Response{status: Status.created, body: Body.Text("${request.url}")})
 //! }, fn -> {
 //!     http.get(Url`https://example.com/a`)
 //! })
@@ -53,7 +53,7 @@ pub fn run<T>(answer: (Request) -> Result<Response, Error>, body: () -> T) -> Ra
     http_host.with_fake(answer, fn -> {
         value = body()
         requests: List<Request> = http_host.answered_requests()
-        #Ran{value, requests}
+        Ran{value, requests}
     })
 }
 
@@ -66,7 +66,7 @@ pub fn run<T>(answer: (Request) -> Result<Response, Error>, body: () -> T) -> Ra
 //
 pub fn request(method: Method, target: String) -> Request {
     url = Url.resolve_text(Url`http://example.com/`, target)!
-    #Request{method, url}
+    Request{method, url}
 }
 
 /// A server `with_server` runs for its body: where it listens, a client
@@ -87,7 +87,7 @@ pub struct TestServer {
 //! import std/http.{Body, Client, Response}
 //! import std/http_testing
 //!
-//! said = http_testing.with_server(fn _ -> #Response{body: Body.Text("hi")}, fn server -> {
+//! said = http_testing.with_server(fn _ -> Response{body: Body.Text("hi")}, fn server -> {
 //!     response = Client.get(server.client, server.url)!
 //!     Response.text(response)!
 //! })
@@ -97,7 +97,7 @@ pub struct TestServer {
 pub fn with_server<T>(
     handler: (Request) -> Response,
     tls: Bool = False,
-    server: Server = #Server{},
+    server: Server = Server{},
     body: (TestServer) -> T,
 ) -> T {
     #(config, client, info) = if tls {
@@ -111,8 +111,8 @@ pub fn with_server<T>(
         certificate = Certificate.from_pem(cert, key)!
 
         #(
-            Some(#ServerConfig{certificates: [certificate]}),
-            Client.new(#ClientOptions{tls: Some(#ClientConfig{roots: Roots.Pem(cert)})}),
+            Some(ServerConfig{certificates: [certificate]}),
+            Client.new(ClientOptions{tls: Some(ClientConfig{roots: Roots.Pem(cert)})}),
             Some(Certificate.info(certificate)),
         )
     } else {
@@ -125,7 +125,7 @@ pub fn with_server<T>(
 
     concurrent {
         serving = Task.spawn(fn -> http.serve_here(listener, handler))
-        result = body(#TestServer{url, client, certificate: info})
+        result = body(TestServer{url, client, certificate: info})
         Listener.shutdown(listener)
         Task.await(serving)
         result

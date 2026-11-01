@@ -28,7 +28,7 @@ impl Literal for Upper {
         .Dynamic(v) -> acc + v
       }
     )
-    #Upper{text}
+    Upper{text}
   }
 }
 

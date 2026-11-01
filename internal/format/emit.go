@@ -2254,8 +2254,8 @@ func emitDocsBlockForceBroken(parts []Doc, endTrivia []ast.Trivia) Doc {
 //
 // Only the literal or pattern whose own depth reaches the threshold
 // breaks. Its elements are laid out on their own merits, by width and by
-// their own depth, so in `[#R{p: #P{x: 0, y: 0}, n: 1}]` the list breaks
-// and the depth-2 `#R{...}` stays on one line inside it.
+// their own depth, so in `[R{p: P{x: 0, y: 0}, n: 1}]` the list breaks
+// and the depth-2 `R{...}` stays on one line inside it.
 const maxCompoundDepth = 3
 
 // tooDeep reports whether n, a compound literal or pattern with count
@@ -2466,14 +2466,14 @@ func bracedList(open, close string, elems []Doc, lastComma bool) Doc {
 	))
 }
 
-// emitStructLit renders a struct literal, nominal (`#User{...}`) or with no
+// emitStructLit renders a struct literal, nominal (`User{...}`) or with no
 // type name (`#{...}`). Field punning — where the parser synthesizes
 // Value=Ident{Name:FieldName} — is re-emitted as just the field name.
 //
 // Width-based, except that a literal whose source breaks the line after
 // its `{` stays broken even when it would fit flat (brokenAfterOpen).
 func emitStructLit(v *ast.StructLit) Doc {
-	open := shapeOpen("#", v.TypeName, "{")
+	open := structOpen(v.TypeName)
 	hasEndTrivia := trailingHasComment(v.EndTrivia)
 	hasInterFieldTrivia := structFieldValsHaveLeading(v.Fields) || v.Spread != nil && itemComments(v.Spread) != nil
 	elems := make([]Doc, 0, len(v.Fields)+1)
@@ -3473,7 +3473,7 @@ func emitPatternNode(n ast.Node) Doc {
 		parts = append(parts, Text(")"))
 		return Concat(parts...)
 	case *ast.StructPattern:
-		open := shapeOpen("#", v.TypeName, "{")
+		open := structOpen(v.TypeName)
 		elems := make([]Doc, 0, len(v.Fields))
 		for _, f := range v.Fields {
 			switch {
@@ -4267,7 +4267,7 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 		return Concat(Text(n.Module), Text("."), emitTypeExpr(n.Member))
 	case *ast.DotVariantType:
 		// Dot-leading variant shorthand used in TypeName slots of
-		// literal-attach forms (`%.Obj{"k" => v}`, `.Arr[...]`, `#.Rect{w, h}`)
+		// literal-attach forms (`%.Obj{"k" => v}`, `.Arr[...]`, `.Rect{w, h}`)
 		// and patterns. Same round-trip-as-written semantics as DotVariant.
 		return Concat(Text("."), Text(n.Name))
 	case *ast.GenericType:
@@ -6277,7 +6277,16 @@ func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, b
 
 // shapeOpen is the opening of a literal or pattern of a built-in shape: its
 // symbol, the name of the type built on the shape when there is one, and its
-// bracket. `#{`, `#Point{`, `#.Circle{`, `%Kvs{`, `#Path[`.
+// bracket. `#{`, `Point{`, `.Circle{`, `%Kvs{`, `#Path[`.
+// structOpen is a struct literal's or pattern's opening: `#{` for the
+// unnamed form, and the name alone for a named one, `Point{`.
+func structOpen(name ast.TypeExpr) string {
+	if name == nil {
+		return "#{"
+	}
+	return name.TypeString() + "{"
+}
+
 func shapeOpen(sigil string, name ast.TypeExpr, bracket string) string {
 	if name == nil {
 		return sigil + bracket

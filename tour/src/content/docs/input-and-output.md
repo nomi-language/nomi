@@ -125,7 +125,7 @@ struct App {
 }
 
 fn boot(startup: Startup) -> Result<App, String> {
-    Ok(#App{args: startup.args})
+    Ok(App{args: startup.args})
 }
 
 fn main() {
@@ -158,7 +158,7 @@ import {
 
 fn main() -> Result<Unit, Exit> {
     io.eprint("checking the arguments")
-    Err(#Exit{code: 2, message: "usage: count <file>"})
+    Err(Exit{code: 2, message: "usage: count <file>"})
 }
 ```
 <!-- expect
@@ -200,7 +200,7 @@ import {
 /// The current git branch, or `None` when git fails, as it does outside a
 /// repository.
 fn current_branch() -> Result<Maybe<String>, io.Error> {
-    command = #Command{program: "git", args: ["branch", "--show-current"]}
+    command = Command{program: "git", args: ["branch", "--show-current"]}
     out = process.output(command)?
 
     if Status.is_success(out.status) {
@@ -211,11 +211,11 @@ fn current_branch() -> Result<Maybe<String>, io.Error> {
 }
 
 fn main() {
-    in_repo = process_testing.run([#Answer{program: "git", stdout: "main\n"}], current_branch)
+    in_repo = process_testing.run([Answer{program: "git", stdout: "main\n"}], current_branch)
     dbg in_repo.value
 
     outside = process_testing.run(
-        [#Answer{program: "git", code: 128, stderr: "fatal: not a git repository\n"}],
+        [Answer{program: "git", code: 128, stderr: "fatal: not a git repository\n"}],
         current_branch,
     )
 
@@ -263,7 +263,7 @@ fn greeting(name: String) -> Result<String, http.Error> {
 
 fn main() {
     ran = http_testing.run(fn request -> {
-        Ok(#Response{body: Body.Text("hello from ${request.url.path}")})
+        Ok(Response{body: Body.Text("hello from ${request.url.path}")})
     }, fn -> {
         greeting("ann b")
     })
@@ -299,7 +299,7 @@ import {
 
 fn show(request: Request) -> Response {
     id = Request.path_value(request, "id") |> Maybe.with_default("?")
-    #Response{body: Body.Text("user ${id}")}
+    Response{body: Body.Text("user ${id}")}
 }
 
 fn main() {
@@ -327,18 +327,18 @@ struct App {
 }
 
 fn boot(_startup: Startup) -> Result<App, String> {
-    Ok(#App{web: Supervisor.new(max_running: 256)})
+    Ok(App{web: Supervisor.new(max_running: 256)})
 }
 
 fn main() -> Result<Unit, http.Error> {
     router = Router.new([#("GET /users/{id}", show)])?
-    listener = http.listen(#Server{address: ":8080"})?
+    listener = http.listen(Server{address: ":8080"})?
     http.serve(listener, Router.handler(router), App.web)
     Ok(Unit)
 }
 ```
 
-`#Server{address: ":8443", tls: Some(#ServerConfig{certificates: [certificate]})}`
+`Server{address: ":8443", tls: Some(ServerConfig{certificates: [certificate]})}`
 serves HTTPS instead, with a [`tls.Certificate`](/reference/tls/) loaded
 from PEM files.
 

@@ -40,7 +40,7 @@ fn count() -> Int {
 }
 `, "`Int`, discarded", false},
 		{"a struct field", coin + `fn main() {
-  #Point{x: ▮_, y} = #Point{x: 1, y: 2}
+  Point{x: ▮_, y} = Point{x: 1, y: 2}
   io.inspect(y)
 }
 `, "`Int`, discarded", false},

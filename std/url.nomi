@@ -168,7 +168,7 @@ impl Url {
     pub fn parse(text: String) -> Result<Url, UrlError> {
         url_host.parse_parts(text, False)
         |> Result.map(from_parts)
-        |> Result.map_err(fn reason -> #UrlError{url: text, reason})
+        |> Result.map_err(fn reason -> UrlError{url: text, reason})
     }
 
     /// `text` read as the target of an HTTP request: an absolute URL or an
@@ -181,7 +181,7 @@ impl Url {
     pub fn parse_request_uri(text: String) -> Result<Url, UrlError> {
         url_host.parse_parts(text, True)
         |> Result.map(from_parts)
-        |> Result.map_err(fn reason -> #UrlError{url: text, reason})
+        |> Result.map_err(fn reason -> UrlError{url: text, reason})
     }
 
     /// Whether the URL has a scheme.
@@ -328,7 +328,7 @@ impl Display for Url {
 impl Display for Userinfo {
     /// `name` or `name:password`, escaped as in a URL.
     fn to_string(user: Userinfo) -> String {
-        u = #Url{scheme: "x", user: Some(user), host: "h"}
+        u = Url{scheme: "x", user: Some(user), host: "h"}
         written = "${u}" |> String.drop(4)
         String.take(written, String.length(written) - 2)
     }
@@ -352,7 +352,7 @@ impl Query {
     pub fn parse(text: String) -> Result<Query, UrlError> {
         case url_host.query_error(text) {
             "" -> Ok(query_from_text(text))
-            reason -> Err(#UrlError{url: text, reason})
+            reason -> Err(UrlError{url: text, reason})
         }
     }
 
@@ -487,7 +487,7 @@ impl Literal for Url {
         case state {
             Err(at) ->
                 Err(
-                    #UrlError{
+                    UrlError{
                         url: at,
                         reason: "a slot in the scheme, user or host cannot be escaped",
                     }
@@ -630,14 +630,14 @@ fn from_parts(parts: List<String>) -> Url {
             raw_fragment,
             omit_host,
         ] -> {
-            #Url{
+            Url{
                 scheme,
                 opaque_part: maybe_text(opaque_text),
                 user: if has_user == "" {
                     None
                 } else {
                     Some(
-                        #Userinfo{
+                        Userinfo{
                             name: user,
                             password: if has_password == "" {
                                 None

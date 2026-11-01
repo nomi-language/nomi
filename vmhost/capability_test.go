@@ -128,7 +128,7 @@ func TestCheckTarget_WebAssemblyRefusesProcesses(t *testing.T) {
 }
 
 fn main() -> Result<Unit, io.Error> {
-    _ = process.run(#Command{program: "make"})?
+    _ = process.run(Command{program: "make"})?
     Ok(Unit)
 }
 `

@@ -15,14 +15,14 @@
 //# }
 //#
 //# test "reads the current branch" {
-//#     ran = process_testing.run([#Answer{program: "git", stdout: "main\n"}], fn -> {
+//#     ran = process_testing.run([Answer{program: "git", stdout: "main\n"}], fn -> {
 //#         branch.current()
 //#     })
 //#
 //#     assert ran.value == Ok("main")
 //#
 //#     assert ran.calls == [
-//#         #Call{program: "git", args: ["branch", "--show-current"]},
+//#         Call{program: "git", args: ["branch", "--show-current"]},
 //#     ]
 //# }
 //# ```
@@ -46,23 +46,23 @@ import {
 //! import std/process.{self, Command, Status}
 //!
 //! answers = [
-//!     #Answer{program: "git", args: Some(["push"]), code: 1, stderr: "rejected\n"},
-//!     #Answer{program: "git"},
-//!     #Answer{program: "deploy", error: Some(#Error.PermissionDenied{path: "deploy"})},
+//!     Answer{program: "git", args: Some(["push"]), code: 1, stderr: "rejected\n"},
+//!     Answer{program: "git"},
+//!     Answer{program: "deploy", error: Some(Error.PermissionDenied{path: "deploy"})},
 //! ]
 //!
 //! ran = run(answers, fn -> {
 //!     #(
-//!         process.output(#Command{program: "git", args: ["push"]}),
-//!         process.run(#Command{program: "git", args: ["fetch"]}),
-//!         process.run(#Command{program: "deploy"}),
+//!         process.output(Command{program: "git", args: ["push"]}),
+//!         process.run(Command{program: "git", args: ["fetch"]}),
+//!         process.run(Command{program: "deploy"}),
 //!     )
 //! })
 //!
 //! #(pushed, fetched, deployed) = ran.value
-//! assert Result.map(pushed, fn o -> o.status) == Ok(#Status.Exited{code: 1})
-//! assert fetched == Ok(#Status.Exited{code: 0})
-//! assert deployed == Err(#Error.PermissionDenied{path: "deploy"})
+//! assert Result.map(pushed, fn o -> o.status) == Ok(Status.Exited{code: 1})
+//! assert fetched == Ok(Status.Exited{code: 0})
+//! assert deployed == Err(Error.PermissionDenied{path: "deploy"})
 //
 pub struct Answer {
     /// The program it answers, as the command names it.
@@ -107,15 +107,15 @@ pub struct Ran<T> {
 //! import std/process.{self, Command, Stdin}
 //!
 //! ran = run([
-//!     #Answer{program: "wc", args: Some(["-l"]), stdout: "2\n"},
+//!     Answer{program: "wc", args: Some(["-l"]), stdout: "2\n"},
 //! ], fn -> {
-//!     process.output(#Command{program: "wc", args: ["-l"], stdin: Stdin.Text("a\nb\n")})
+//!     process.output(Command{program: "wc", args: ["-l"], stdin: Stdin.Text("a\nb\n")})
 //! })
 //!
 //! assert Result.map(ran.value, fn o -> o.stdout) == Ok(String.to_bytes("2\n"))
 //!
 //! assert ran.calls == [
-//!     #Call{program: "wc", args: ["-l"], input: String.to_bytes("a\nb\n")},
+//!     Call{program: "wc", args: ["-l"], input: String.to_bytes("a\nb\n")},
 //! ]
 //
 pub fn run<T>(answers: List<Answer>, body: () -> T) -> Ran<T> {
@@ -154,7 +154,7 @@ pub fn run<T>(answers: List<Answer>, body: () -> T) -> Ran<T> {
 
             dir = process_host.fake_dir(fake, i)
 
-            #Call{
+            Call{
                 program,
                 args,
                 dir: if dir == "" { None } else { Some(dir) },
@@ -164,5 +164,5 @@ pub fn run<T>(answers: List<Answer>, body: () -> T) -> Ran<T> {
         })
         |> Iter.to_list()
 
-    #Ran{value, calls}
+    Ran{value, calls}
 }

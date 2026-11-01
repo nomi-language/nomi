@@ -71,7 +71,7 @@ struct P {
 }
 
 fn get(n: Int) -> Maybe<P> {
-    Some(#P{x: n})
+    Some(P{x: n})
 }
 
 fn found(n: Int) -> Result<Int, String> {

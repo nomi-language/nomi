@@ -244,7 +244,7 @@ T
 C decimal
 E 0
 N 23
-H 2c05393548479c4c013cbff1d6b6865c1afa565294fd7e8624d841bda599aae9
+H 866dfafcc30c9974c535a81516365b112831c7f047ec5b7de4b5018cc8d8ed39
 T ok <root>/std/decimal.nomi :: impl / to_int //! test lines 50-52
 T ok <root>/std/decimal.nomi :: impl / to_float //! test line 60
 T ok <root>/std/decimal.nomi :: impl / divide //! test lines 69-70
@@ -262,12 +262,12 @@ T ok <root>/std/decimal.nomi :: impl / min //! test line 176
 T ok <root>/std/decimal.nomi :: impl / max //! test line 183
 T ok <root>/std/decimal.nomi :: impl / format //! test lines 197-204
 T ok <root>/std/decimal.nomi :: impl / format_percent //! test lines 224-229
-T ok <root>/std/decimal.nomi :: impl / parse_in //! test lines 262-268
-T ok <root>/std/decimal.nomi :: impl / parse_percent_in //! test lines 282-287
-T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 344-345
-T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 357-358
-T ok <root>/std/decimal.nomi :: impl / empty_product //! test lines 376-377
-T ok <root>/std/decimal.nomi :: impl / step_by //! test line 418
+T ok <root>/std/decimal.nomi :: impl / parse_in //! test lines 262-267
+T ok <root>/std/decimal.nomi :: impl / parse_percent_in //! test lines 281-286
+T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 343-344
+T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 356-357
+T ok <root>/std/decimal.nomi :: impl / empty_product //! test lines 375-376
+T ok <root>/std/decimal.nomi :: impl / step_by //! test line 417
 T test result: ok. 23 passed, 0 failed
 T
 C duration
@@ -346,7 +346,7 @@ T
 C fs
 E 0
 N 31
-H 8049f411b028be61768ede9db6889426ce0f0bd1518dac9633eaffa5ba6c4acc
+H b5a71b91d7c21e6a0aa93bab8096813c487ce10bcc55b8e6a8e849a5cefccd5f
 T ok <root>/std/fs.nomi :: WriteMode //! test lines 54-62
 T ok <root>/std/fs.nomi :: read //! test lines 132-135
 T ok <root>/std/fs.nomi :: read_text //! test lines 153-159
@@ -364,20 +364,20 @@ T ok <root>/std/fs.nomi :: within //! test lines 547-558
 T ok <root>/std/fs.nomi :: list //! test lines 577-587
 T ok <root>/std/fs.nomi :: walk //! test lines 651-663
 T ok <root>/std/fs.nomi :: glob //! test lines 735-753
-T ok <root>/std/fs.nomi :: create_dir //! test lines 847-857
-T ok <root>/std/fs.nomi :: remove //! test lines 870-881
-T ok <root>/std/fs.nomi :: remove_all //! test lines 893-900
-T ok <root>/std/fs.nomi :: rename //! test lines 912-919
-T ok <root>/std/fs.nomi :: copy //! test lines 931-935
-T ok <root>/std/fs.nomi :: metadata //! test lines 946-953
-T ok <root>/std/fs.nomi :: link_metadata //! test lines 967-975
-T ok <root>/std/fs.nomi :: create_symlink //! test lines 1000-1007
-T ok <root>/std/fs.nomi :: read_link //! test lines 1019-1028
-T ok <root>/std/fs.nomi :: set_mode //! test lines 1043-1050
-T ok <root>/std/fs.nomi :: exists //! test lines 1071-1077
-T ok <root>/std/fs.nomi :: temp_dir //! test lines 1096-1098
-T ok <root>/std/fs.nomi :: with_temp_dir //! test lines 1116-1126
-T ok <root>/std/fs.nomi :: current_dir //! test lines 1147-1149
+T ok <root>/std/fs.nomi :: create_dir //! test lines 842-852
+T ok <root>/std/fs.nomi :: remove //! test lines 865-876
+T ok <root>/std/fs.nomi :: remove_all //! test lines 888-895
+T ok <root>/std/fs.nomi :: rename //! test lines 907-914
+T ok <root>/std/fs.nomi :: copy //! test lines 926-930
+T ok <root>/std/fs.nomi :: metadata //! test lines 941-948
+T ok <root>/std/fs.nomi :: link_metadata //! test lines 962-970
+T ok <root>/std/fs.nomi :: create_symlink //! test lines 995-1002
+T ok <root>/std/fs.nomi :: read_link //! test lines 1014-1023
+T ok <root>/std/fs.nomi :: set_mode //! test lines 1038-1045
+T ok <root>/std/fs.nomi :: exists //! test lines 1066-1072
+T ok <root>/std/fs.nomi :: temp_dir //! test lines 1091-1093
+T ok <root>/std/fs.nomi :: with_temp_dir //! test lines 1111-1121
+T ok <root>/std/fs.nomi :: current_dir //! test lines 1142-1144
 T test result: ok. 31 passed, 0 failed
 T
 C fs_testing
@@ -416,7 +416,7 @@ T
 C http
 E 0
 N 35
-H d0c1319ca7fc536b9db2ff65b6fd3c663998a88fc3f1edf75084b4d73226d25f
+H 61dfd4c09d30132430898e68cb06357bf80c0f8d7cc98eb3dd188a11c4793aa0
 T ok <root>/std/http.nomi :: impl / text //! test lines 70-73
 T ok <root>/std/http.nomi :: impl / parse //! test lines 91-94
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 190-193
@@ -445,13 +445,13 @@ T ok <root>/std/http.nomi :: impl / new //! test lines 1842-1845
 T ok <root>/std/http.nomi :: strip_prefix //! test lines 1962-1966
 T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 1984-1993
 T ok <root>/std/http.nomi :: timeout //! test lines 2012-2026
-T ok <root>/std/http.nomi :: impl / check //! test lines 2071-2087
-T ok <root>/std/http.nomi :: detect_content_type //! test line 2311
-T ok <root>/std/http.nomi :: format_time //! test lines 2319-2321
-T ok <root>/std/http.nomi :: impl / parse_header //! test lines 2384-2387
-T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 2397-2402
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 2517-2526
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 2556-2558
+T ok <root>/std/http.nomi :: impl / check //! test lines 2071-2085
+T ok <root>/std/http.nomi :: detect_content_type //! test line 2309
+T ok <root>/std/http.nomi :: format_time //! test lines 2317-2319
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 2382-2385
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 2395-2400
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 2515-2524
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 2554-2556
 T test result: ok. 35 passed, 0 failed
 T
 C http_testing

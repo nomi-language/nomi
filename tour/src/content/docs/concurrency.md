@@ -364,7 +364,7 @@ on the mat
 a dog
 ```
 <!-- expect
-dbg line 23: counts = [Ok(2), Ok(6), Err(#NotFound{path: "missing.txt"})]
+dbg line 23: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 -->
 
 At most eight run at a time, however many inputs you pass. With ten
@@ -555,7 +555,7 @@ struct Config {
 }
 
 fn boot() -> Result<Config, String> {
-    Ok(#Config{context: Context.root()})
+    Ok(Config{context: Context.root()})
 }
 
 fn slow() -> Int {

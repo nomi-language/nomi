@@ -1893,7 +1893,7 @@ T
 C 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi
 E 0
 N 12
-H e696b0fc4d6aa21e0ef2dc551385eb888f5f81ccbf1ccb7edfc4f5790685b770
+H 5993c9d2e0355212cf76ffe98188cf47ce1041e3f933c0976a54df4cfb91d270
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: two values of one struct type compare by its fields
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: values of two concrete types are unequal
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a hand-written Equatable decides
@@ -1906,7 +1906,7 @@ T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equal
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a Map keyed by lists of interface values
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: Debug renders each concrete value through its own impl
 T   [Point(1, 2), 3, [4]]
-T   %[Point(1, 2), #Name{text: "Ada"}]
+T   %[Point(1, 2), Name{text: "Ada"}]
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: std's generic functions over interface values
 T test result: ok. 12 passed, 0 failed
 T
@@ -2253,12 +2253,12 @@ T
 C 12-derives-and-standard-interfaces/generic_debug/main.nomi
 E 0
 N 0
-H e80473e342733ff695703bfd0fea3f8d4e66fa6c2bc638810bf932a58dd22213
-T #Box{value: 42}
-T #Box{value: 42}
-T boxed: #Box{value: hi}
-T #Node{left: Leaf, value: 5, right: Leaf}
-T dbg line 22: box = #Box{value: 42}
+H b6560753a61b40cff408a159d5d32d140bf9986479ad1ce08e6387fd2b882e70
+T Box{value: 42}
+T Box{value: 42}
+T boxed: Box{value: hi}
+T Node{left: Leaf, value: 5, right: Leaf}
+T dbg line 22: box = Box{value: 42}
 T
 C 12-derives-and-standard-interfaces/maybe_result_equatable_test.nomi
 E 0
@@ -2710,13 +2710,13 @@ T
 C 14-modules-and-packaging/file_import_display/main.nomi
 E 0
 N 0
-H fb69668473d166417b0d37badc6435689749f0351c8af0e09205e1c55ba841d1
-T #Point{x: 0, y: 0}
+H 716e684e2017f6e12700d3db5a389840842433c62b72959cb2dcb8d93521009d
+T Point{x: 0, y: 0}
 T $12.50
 T Red
-T at #Point{x: 0, y: 0} for $12.50
+T at Point{x: 0, y: 0} for $12.50
 T [$12.50, $12.50]
-T #Point{x: 0, y: 0}
+T Point{x: 0, y: 0}
 T Red
 T
 C 14-modules-and-packaging/file_import_display/shapes.nomi
@@ -3132,9 +3132,9 @@ T
 C 15-app-and-defer/exit_status/own_exit.nomi
 E 1
 N 0
-H 6476f963d94e04569461a2293c1eb13e4c14ae4fa16bfa2a63f2ae253893df33
+H eaf194a76f8f8e9c022bf8a52356b999ef4aab463eacc0561bcb5bbd2780bee5
 T --- stderr ---
-T error: #Exit{code: 9}
+T error: Exit{code: 9}
 T
 C 15-app-and-defer/exit_status/silent_exit.nomi
 E 7

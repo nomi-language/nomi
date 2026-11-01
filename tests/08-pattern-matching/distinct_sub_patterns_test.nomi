@@ -37,10 +37,10 @@ fn fallback(m: Maybe<#(Pair, Int)>) -> Int {
 
 fn variant(e: E) -> Int {
     case e {
-        #.Circle{p: #Pair(a, _)} ->
+        .Circle{p: #Pair(a, _)} ->
             a
 
-        #.Rec{p: #Pair(a, "r")} ->
+        .Rec{p: #Pair(a, "r")} ->
             a * 10
 
         .Dist(#Pair(a, _) as whole) ->
@@ -93,9 +93,9 @@ test "tuple distinct sub-patterns" {
 }
 
 test "distinct sub-patterns in variants" {
-    assert variant(#Circle{p: #Pair(1, "a")}) == 1
-    assert variant(#E.Rec{p: #Pair(2, "r")}) == 20
-    assert variant(#E.Rec{p: #Pair(2, "s")}) == 0
+    assert variant(Circle{p: #Pair(1, "a")}) == 1
+    assert variant(E.Rec{p: #Pair(2, "r")}) == 20
+    assert variant(E.Rec{p: #Pair(2, "s")}) == 0
     assert variant(E.Dist(#Pair(3, "a"))) == 6
     assert variant(E.TP(#(#Pair(4, "a"), 5))) == 9
     assert variant(E.Other) == 0

@@ -27,7 +27,7 @@ import std/url.Url
 fn main() {
     proxy = http.reverse_proxy(ReverseProxy.to(Url.parse("BACKEND/base")!))
     http_testing.with_server(proxy, tls: True, fn server -> {
-        request = #Request{url: Url.resolve_text(server.url, "/items?x=1")!, headers: Headers.set(Headers[], "Keep-Alive", "5")}
+        request = Request{url: Url.resolve_text(server.url, "/items?x=1")!, headers: Headers.set(Headers[], "Keep-Alive", "5")}
         response = Client.fetch(server.client, request)!
         io.print("${server.url.scheme} ${Response.text(response)!} ${Headers.get(response.headers, "Connection")}")
         io.print("cert ${server.certificate |> Maybe.map(fn c -> c.dns_names)}")

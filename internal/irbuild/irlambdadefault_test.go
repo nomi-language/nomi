@@ -181,7 +181,7 @@ fn main() {
   io.print(Debug.inspect(Iter.map([1, 2], fn x, y = 10 -> x + y) |> Iter.to_list()))
   f: (Int) -> Int = fn x, y = 3 -> x - y
   io.print(Debug.inspect(f(10)))
-  op = #Op{run: fn x, y = 1 -> x + y}
+  op = Op{run: fn x, y = 1 -> x + y}
   io.print(Debug.inspect(op.run(5)))
   fs: List<(Int) -> Int> = [fn x, y = 7 -> x + y]
   io.print(Debug.inspect(Iter.map(fs, fn g -> g(1)) |> Iter.to_list()))

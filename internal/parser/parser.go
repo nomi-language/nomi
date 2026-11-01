@@ -52,6 +52,9 @@ type Parser struct {
 	// blockDepth counts the blocks whose statements are being parsed, so
 	// a top-level-only modifier (`pub`, `export`) inside one is refused.
 	blockDepth int
+	// heads holds the start of each condition head being parsed (the
+	// expression after `if` or `case`), where `Name {` is not a literal.
+	heads []int
 	// stmtExpr is one more than the index of the token that starts the
 	// expression statement being parsed, and 0 outside one: a `|> subtests`
 	// stage is accepted only on a pipeline that starts there
@@ -2916,6 +2919,9 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 	if err := p.confusedOperand(); err != nil {
 		return nil, err
 	}
+	if lit, ok, err := p.tryNamedStructLit(); ok {
+		return lit, err
+	}
 
 	switch tok.Type {
 	case token.INT:
@@ -3074,7 +3080,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// be followed by an uppercase variant identifier (TYPE_IDENT).
 		// Resolution against an expected enum type happens in the
 		// analyzer. A struct- or map-payload variant's literal starts
-		// with its shape's symbol, `#.X{...}` or `%.X{...}`, so a `{`
+		// with its shape's symbol, `.X{...}` or `%.X{...}`, so a `{`
 		// here opens a block.
 		if next := p.peekAt(1); next.Type == token.IDENT || next.Type == token.INT || isTupleIndexPair(next) {
 			return p.parseFieldAccessor()
@@ -3113,7 +3119,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// A MODULE-QUALIFIED LIST-ATTACH HEAD. `shapes.Bag.Items[1, 2]`
 		// names a list-payload variant or a list-distinct type through the
 		// module that exports it, and the bracket body belongs to that name.
-		// Every other shape's literal starts with its symbol (`#shapes.Circle{r: 1}`),
+		// Every other shape's literal starts with its symbol (`shapes.Circle{r: 1}`),
 		// which parseLiteralHead reads.
 		//
 		// `shapes.Shape.Square(4)` works at every depth because a call is a
@@ -3175,7 +3181,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 	case token.TYPE_IDENT:
 		p.advance()
 		// A name followed by `{` never starts a literal: a struct, map or
-		// set literal starts with its shape's symbol (`#Point{...}`,
+		// set literal starts with its shape's symbol (`Point{...}`,
 		// `%Kvs{...}`), so the `{` opens a block.
 		//
 		// Type-prefixed list literal: `Items[1, 2, 3]` or `Arr[1, 2, 3]`,
@@ -3478,6 +3484,12 @@ func (p *Parser) parseLiteralHead(sigil token.Token) (ast.TypeExpr, bool) {
 	default:
 		return nil, false
 	}
+	return p.literalNameSegments(first), true
+}
+
+// literalNameSegments reads a dotted literal name from its first segment,
+// the cursor on it: `Point`, `geo.Point`, `Shape.Circle`.
+func (p *Parser) literalNameSegments(first token.Token) ast.TypeExpr {
 	segments := []token.Token{first}
 	p.advance()
 	for !p.atEnd() && p.peek().Type == token.DOT && p.peekAt(1).Type == token.TYPE_IDENT {
@@ -3487,7 +3499,7 @@ func (p *Parser) parseLiteralHead(sigil token.Token) (ast.TypeExpr, bool) {
 	}
 	last := segments[len(segments)-1]
 	if len(segments) == 1 {
-		return &ast.SimpleType{Name: first.Lexeme, Line: first.Line, Col: first.Col}, true
+		return &ast.SimpleType{Name: first.Lexeme, Line: first.Line, Col: first.Col}
 	}
 	owner := make([]string, 0, len(segments)-1)
 	for _, seg := range segments[:len(segments)-1] {
@@ -3498,14 +3510,14 @@ func (p *Parser) parseLiteralHead(sigil token.Token) (ast.TypeExpr, bool) {
 		ModuleLine: first.Line,
 		ModuleCol:  first.Col,
 		Member:     &ast.SimpleType{Name: last.Lexeme, Line: last.Line, Col: last.Col},
-	}, true
+	}
 }
 
 // parseHashLit parses a literal of an indexed or product shape, which starts
 // with `#`: a struct `#{...}` (the struct its position expects, or an
 // anonymous struct), a tuple `#(...)`, a vector `#[...]`, and each with the
-// name of a type built on that shape right after the `#`: `#Point{...}`,
-// `#Shape.Circle{...}`, `#.Circle{...}`, `#Pair(...)`, `#Path[...]`,
+// name of a type built on that shape right after the `#`: `Point{...}`,
+// `Shape.Circle{...}`, `.Circle{...}`, `#Pair(...)`, `#Path[...]`,
 // `#.Items[...]`. The token after the name says the shape.
 func (p *Parser) parseHashLit() (ast.Node, error) {
 	tok := p.peek()
@@ -3531,14 +3543,12 @@ func (p *Parser) parseHashLit() (ast.Node, error) {
 		return nil, errorAt(tok.Line, tok.Col, "expected '{', '(', '[' or a type name after '#'")
 	}
 	switch {
-	case !p.atEnd() && p.peek().Type == token.LBRACE:
-		return p.parseStructLit(typeName, tok.Line, tok.Col)
 	case !p.atEnd() && p.peek().Type == token.LPAREN:
 		return p.parseTupleLit(tok, typeName)
 	case !p.atEnd() && p.peek().Type == token.LBRACKET:
 		return p.parseVectorLit(tok, typeName)
 	}
-	return nil, errorAt(tok.Line, tok.Col, "expected '{', '(' or '[' after `#%s`", typeName.TypeString())
+	return nil, errorAt(tok.Line, tok.Col, "expected '(' or '[' after `#%s`", typeName.TypeString())
 }
 
 // parsePercentLit parses a literal of a hashed shape, which starts with `%`
@@ -3968,7 +3978,9 @@ func (p *Parser) parseIf() (ast.Node, error) {
 	}
 
 	if cond == nil {
+		leave := p.enterHead()
 		cond, err = p.parseExpr(1)
+		leave()
 		if err != nil {
 			return nil, err
 		}
@@ -4759,7 +4771,7 @@ func (p *Parser) parseBlock() (ast.Node, error) {
 
 // statementEnds reports an error when another statement starts right after
 // the one just parsed, with nothing between them: a name followed by a
-// brace, `#Point{x}` or `%Kvs{}`, would otherwise read as a name and then a
+// brace, `Point{x}` or `%Kvs{}`, would otherwise read as a name and then a
 // block, and `Kvs%{...}` as a name and then a map. Statements on one line
 // separated by a space or a `;` are unchanged.
 func (p *Parser) statementEnds() error {
@@ -4826,7 +4838,9 @@ func (p *Parser) parseCase() (ast.Node, error) {
 	} else {
 		// Parse match value expression, then expect LBRACE
 		var err error
+		leave := p.enterHead()
 		value, err = p.parseExpr(1)
+		leave()
 		if err != nil {
 			return nil, err
 		}
@@ -5035,9 +5049,6 @@ func (p *Parser) parseCaseBranch(hasValue bool, keyword string) (ast.CaseBranch,
 
 	// Expect ARROW (->)
 	if p.atEnd() || p.peek().Type != token.ARROW {
-		if err := p.confusedStructPattern(headStart); err != nil {
-			return ast.CaseBranch{}, err
-		}
 		return ast.CaseBranch{}, errorAt(p.peek().Line, p.peek().Col, "expected '->' in case branch")
 	}
 	arrow := p.pos
@@ -5179,7 +5190,7 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 			}
 		case token.LPAREN, token.HASH, token.PERCENT, token.LBRACKET:
 			// A parenthesized pattern, a pattern starting with its shape's
-			// symbol (`#(...)`, `#{...}`, `#Point{...}`, `#[...]`,
+			// symbol (`#(...)`, `#{...}`, `Point{...}`, `#[...]`,
 			// `%{...}`, `%[...]`) or a list `[...]`: parsed as they are
 			// nested in another pattern.
 			if pattern, err = p.parseSinglePatternInner(); err != nil {
@@ -6052,7 +6063,7 @@ func stampParamDefaultEnum(def ast.Node, enumName string) {
 		if dv, ok := n.Func.(*ast.DotVariant); ok && dv.ResolvedEnum == "" {
 			dv.ResolvedEnum = enumName
 		}
-	// Literal-attach forms — `#.V{...}`, `.V[...]`, `%.V{k => v}`. These
+	// Literal-attach forms — `.V{...}`, `.V[...]`, `%.V{k => v}`. These
 	// carry the variant name in a TypeName slot as a DotVariantType
 	// rather than as a DotVariant expression, so stamping the node
 	// itself reaches nothing. Left unstamped, the default parses and
@@ -6940,7 +6951,7 @@ func (p *Parser) parseEnumVariant(enumName string) (v ast.EnumVariant, err error
 		}
 		dataTypeExpr = typeExpr
 	} else if !p.atEnd() && p.peek().Type == token.LBRACE {
-		// Struct variant: #Rectangle{width: Float, height: Float}
+		// Struct variant: Rectangle{width: Float, height: Float}
 		kind = "struct"
 		p.advance() // consume LBRACE
 		// Plain separators only — preserve trivia for LeadingComments /
@@ -7923,7 +7934,7 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 }
 
 // parseStructLit parses a struct literal that names its type or variant,
-// `#Point{field: value, ...}`, `#Shape.Circle{...}`, `#.Circle{...}`, after
+// `Point{field: value, ...}`, `Shape.Circle{...}`, `.Circle{...}`, after
 // the `#` and the name have been consumed; line and col are the `#`.
 func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node, error) {
 	p.advance() // consume LBRACE
@@ -7955,7 +7966,7 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 			}
 		}
 		// Struct update by spread has NO named form: the spread head
-		// already carries the result type, so `#Cfg{..base}` would repeat
+		// already carries the result type, so `Cfg{..base}` would repeat
 		// what the compiler knows. Say that rather than "expected field
 		// name", which is what a bare `..` used to get here.
 		if p.peek().Type == token.DOTDOT {
@@ -8251,7 +8262,7 @@ func (p *Parser) parseSinglePattern() (node ast.Node, err error) {
 }
 
 // parsePatternOr gathers first, whose tokens began at start, and each `or`
-// alternative after it into an OrPattern: `#.Circle{r} or #.Square{r}`. `or`
+// alternative after it into an OrPattern: `.Circle{r} or .Square{r}`. `or`
 // binds looser than every pattern construct but `as`. An alternative that is
 // itself a parenthesized `or` is spliced in, so `(A or B) or C` is the
 // pattern `A or B or C`. Comments after an `or` are the next alternative's
@@ -8362,8 +8373,8 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		return patterns[0], nil
 	case token.HASH:
 		// A struct `#{x, y}`, tuple `#(a, b)` or vector `#[a, ..rest]`
-		// pattern, or one naming its type: `#Point{x, y}`, `#Pair(a, b)`,
-		// `#.Circle{radius}`.
+		// pattern, or one naming its type: `Point{x, y}`, `#Pair(a, b)`,
+		// `.Circle{radius}`.
 		return p.parseHashPattern()
 	case token.PERCENT:
 		// A map `%{"k" => v}` or set `%["admin", ..rest]` pattern, or one
@@ -8617,8 +8628,17 @@ func (p *Parser) parseMapLit(pct token.Token) (ast.Node, error) {
 // already consumed: a payload `(p)`, a list `[...]`, or nothing, which is
 // the bare variant. line and col are the name's. A struct, map, set, vector
 // or named tuple pattern starts with its shape's symbol (parseHashPattern,
-// parsePercentPattern), so a `{` after a name is not part of the pattern.
+// parsePercentPattern), except a named struct's, `Point{x, y}`, which is the
+// name and a `{` on its line, outside the top of a condition head.
 func (p *Parser) parseHeadedPattern(typeExpr ast.TypeExpr, line, col int) (ast.Node, error) {
+	if !p.atEnd() && p.peek().Type == token.LBRACE && p.peek().Line == p.tokens[p.pos-1].Line {
+		if !p.atHeadTop() {
+			return p.parseStructPatternBody(typeExpr, line, col)
+		}
+		if err := p.headLiteral(0, token.Token{Line: line, Col: col}, "struct pattern"); err != nil {
+			return nil, err
+		}
+	}
 	switch {
 	case !p.atEnd() && p.peek().Type == token.LPAREN:
 		return p.parseEnumPatternPayload(typeExpr, line, col)
@@ -8631,7 +8651,7 @@ func (p *Parser) parseHeadedPattern(typeExpr ast.TypeExpr, line, col int) (ast.N
 // parseHashPattern parses a pattern of an indexed or product shape, which
 // starts with `#` (the cursor is on it): a struct `#{x, y}`, a tuple
 // `#(a, b)`, a vector `#[first, ..rest]`, and each with a type or variant
-// name after the `#`: `#Point{x, y}`, `#.Circle{radius}`, `#Pair(a, b)`,
+// name after the `#`: `Point{x, y}`, `.Circle{radius}`, `#Pair(a, b)`,
 // `#Path[a, ..]`.
 func (p *Parser) parseHashPattern() (ast.Node, error) {
 	tok := p.peek()
@@ -8647,7 +8667,7 @@ func (p *Parser) parseHashPattern() (ast.Node, error) {
 		}
 	}
 	switch {
-	case !p.atEnd() && p.peek().Type == token.LBRACE:
+	case !p.atEnd() && p.peek().Type == token.LBRACE && typeName == nil:
 		return p.parseStructPatternBody(typeName, tok.Line, tok.Col)
 	case !p.atEnd() && p.peek().Type == token.LPAREN:
 		lparen := p.peek()
@@ -8663,7 +8683,7 @@ func (p *Parser) parseHashPattern() (ast.Node, error) {
 	case !p.atEnd() && p.peek().Type == token.LBRACKET:
 		return p.parseVectorPattern(typeName, tok.Line, tok.Col)
 	}
-	return nil, errorAt(tok.Line, tok.Col, "expected '{', '(' or '[' after `#%s` in a pattern", typeName.TypeString())
+	return nil, errorAt(tok.Line, tok.Col, "expected '(' or '[' after `#%s` in a pattern", typeName.TypeString())
 }
 
 // parsePercentPattern parses a pattern of a hashed shape, which starts with
@@ -8967,7 +8987,7 @@ func (p *Parser) parseTypePrefixedListPattern(typeName ast.TypeExpr, line, col i
 // `field:`) and stores it on spf. A bare identifier is a rename binding
 // (`#{x: y}` binds field x to local y); anything else is a full nested pattern
 // parsed via parseSinglePattern, so struct / enum / tuple / literal / wildcard
-// patterns nest arbitrarily in field position (`#{inner: #Inner{v: vv}}`). An
+// patterns nest arbitrarily in field position (`#{inner: Inner{v: vv}}`). An
 // identifier followed by `or` starts an or-pattern, and one followed by `.`
 // names a file, as in the variant `#{err: sql.Error.Closed}`. The
 // COLON has already been consumed. Shared by the typed-struct pattern parser

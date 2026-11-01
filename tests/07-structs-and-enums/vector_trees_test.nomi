@@ -85,14 +85,14 @@ test "a Vector tree grows by pushing a kid" {
 }
 
 test "a struct holds itself through a Vector" {
-    leaf = #Dir{name: "a", size: 2, kids: #[]}
+    leaf = Dir{name: "a", size: 2, kids: #[]}
 
-    root = #Dir{
+    root = Dir{
         name: "root",
         size: 1,
         kids: #[
             leaf,
-            #Dir{
+            Dir{
                 name: "b",
                 size: 3,
                 kids: #[
@@ -110,14 +110,14 @@ test "a struct holds itself through a Vector" {
 
 test "an enum and a struct hold each other through Vectors" {
     program = Expr.Block(#[
-        #Stmt{
+        Stmt{
             label: "a",
             body: Expr.Num(1),
         },
-        #Stmt{
+        Stmt{
             label: "b",
             body: Expr.Block(#[
-                #Stmt{
+                Stmt{
                     label: "c",
                     body: Expr.Num(4),
                 },

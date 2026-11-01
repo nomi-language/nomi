@@ -23,7 +23,7 @@ var explanations = map[string]string{
 	"reserved-name": "A declaration reuses a name the language reserves for a built-in type (`Int`, `String`, ...). " +
 		"Every use of the name still means the built-in, so other errors may follow from this one. Rename the declaration.",
 	"boot-result": "An entry file's `boot` must return `Result<App, E>`: the application struct in `Ok`, " +
-		"or the error that stops the program. Wrap the struct: `Ok(#App{...})`.",
+		"or the error that stops the program. Wrap the struct: `Ok(App{...})`.",
 	"invalid-literal": "A backtick typed literal (``Url`...` ``, ``Regex`...` ``, ``Locale`...` ``) does not parse " +
 		"as its type, and the message says why. The literal is checked at compile time; fix its text.",
 	"unlisted-currency": "A `Currency.custom` call names a currency its module's `nomi.toml` does not list. " +

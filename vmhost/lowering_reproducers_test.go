@@ -159,7 +159,7 @@ fn total(xs: Iter<Int>) -> Int {
 }
 
 fn main() {
-    io.inspect(total(#Pair{a: 1, b: 2}))
+    io.inspect(total(Pair{a: 1, b: 2}))
 }
 `,
 	},
@@ -298,7 +298,7 @@ impl Iter for Pair {
 
 fn main() {
     io.inspect(
-        #Pair{a: 1, b: 2}
+        Pair{a: 1, b: 2}
         |> Iter.map(fn x -> x + 1)
         |> Iter.to_list()
     )
@@ -400,7 +400,7 @@ enum Shape {
 type P #(Iter<Shape>, Int)
 
 fn main() {
-    c = #Circle{r: 1}
+    c = Circle{r: 1}
     q = P(#([c], 2))
     #P(it, n) = q
     io.print(Int.to_string(Iter.count(it) + n))
@@ -442,13 +442,13 @@ enum E {
 
 fn f(e: E) -> Int {
     case e {
-        #.Circle{p: #Pair(a, _)} -> a
+        .Circle{p: #Pair(a, _)} -> a
         _ -> 0
     }
 }
 
 fn main() {
-    io.inspect(f(#Circle{p: #Pair(1, "a")}))
+    io.inspect(f(Circle{p: #Pair(1, "a")}))
 }
 `,
 	},
@@ -482,11 +482,11 @@ enum Shape {
 }
 
 struct H {
-    it: Iter<Shape> = [#Circle{r: 1}]
+    it: Iter<Shape> = [Circle{r: 1}]
 }
 
 fn main() {
-    h = #H{}
+    h = H{}
     io.print(Int.to_string(Iter.count(h.it)))
 }
 `,
@@ -539,7 +539,7 @@ fn show<T>(x: T) -> String where T: Display {
 }
 
 fn main() {
-    io.print(show(#lib.Dog{name: "d"}))
+    io.print(show(lib.Dog{name: "d"}))
 }
 // FILE: lib.nomi
 pub struct Dog {
@@ -557,7 +557,7 @@ enum Either2<A, B> {
 }
 
 fn main() {
-    io.inspect(#Either2.L{a: 1})
+    io.inspect(Either2.L{a: 1})
 }
 `,
 	},
@@ -791,7 +791,7 @@ impl Box<T> {
 }
 
 fn main() {
-    io.inspect(Box.pick(#Box{v: 1}, n: 2))
+    io.inspect(Box.pick(Box{v: 1}, n: 2))
 }
 `,
 	},
@@ -906,7 +906,7 @@ struct DateParts {
 fn main() {
     d = Date` + "`2024-03-05`" + `
     io.print(Int.to_string(calendar.DateParts.year(d)))
-    io.print(Int.to_string(#DateParts{x: 1}.x))
+    io.print(Int.to_string(DateParts{x: 1}.x))
 }
 `,
 	},
@@ -951,7 +951,7 @@ pub struct Box {
 }
 
 pub fn make() -> Box {
-    #Box{at: #{x: 1, y: 2}}
+    Box{at: #{x: 1, y: 2}}
 }
 
 pub fn width(b: Box) -> Int {
@@ -995,8 +995,8 @@ struct H {
 }
 
 fn main() {
-    c = #Circle{r: 1}
-    h = #H{it: [Shape.Dot], n: 1}
+    c = Circle{r: 1}
+    h = H{it: [Shape.Dot], n: 1}
     h2 = #{..h, it: [c]}
     io.inspect(Iter.count(h2.it))
 }
@@ -1021,8 +1021,8 @@ struct H {
 }
 
 fn main() {
-    c = #Circle{r: 1}
-    h = #H{it: [Shape.Dot], n: 1}
+    c = Circle{r: 1}
+    h = H{it: [Shape.Dot], n: 1}
     h2 = Struct.update(updates: #{it: [c]}, original: h)
     io.inspect(Iter.count(h2.it))
 }
@@ -1041,13 +1041,13 @@ enum E {
 
 fn f(e: E) -> Int {
     case e {
-        #.Rec{p: #Pair(a, _)} -> a
+        .Rec{p: #Pair(a, _)} -> a
         _ -> 0
     }
 }
 
 fn main() {
-    io.inspect(f(#E.Rec{p: #Pair(1, "a")}))
+    io.inspect(f(E.Rec{p: #Pair(1, "a")}))
 }
 `,
 	},
@@ -1067,13 +1067,13 @@ typealias S Shape
 
 fn f(s: Shape) -> Int {
     case s {
-        #S.Rec{w} -> w
+        S.Rec{w} -> w
         _ -> 0
     }
 }
 
 fn main() {
-    io.inspect(f(#Shape.Rec{w: 2, h: 3}))
+    io.inspect(f(Shape.Rec{w: 2, h: 3}))
 }
 `,
 	},
@@ -1097,7 +1097,7 @@ fn f(s: Shape) -> Int {
 }
 
 fn main() {
-    io.inspect(f(#Shape.Rec{w: 2, h: 3}))
+    io.inspect(f(Shape.Rec{w: 2, h: 3}))
 }
 `,
 	},
@@ -1114,7 +1114,7 @@ struct App {
 }
 
 fn boot(_startup: Startup) -> Result<App, String> {
-    Ok(#App{context: Context.root(), work: Supervisor.new(2)})
+    Ok(App{context: Context.root(), work: Supervisor.new(2)})
 }
 
 fn main() {
@@ -1135,7 +1135,7 @@ struct App {
 }
 
 fn boot(_startup: Startup) -> Result<App, String> {
-    Ok(#App{context: Context.root(), work: Supervisor.new(2)})
+    Ok(App{context: Context.root(), work: Supervisor.new(2)})
 }
 
 fn main() {
@@ -1289,7 +1289,7 @@ fn pick(b: Bool) -> Bool {
 }
 
 fn main() {
-    p = #P{x: 1}
+    p = P{x: 1}
     q = Struct.update(if pick(True) { p } else { p }, #{x: 2})
     io.inspect(q.x)
     r = Struct.update(updates: #{x: 3}, original: if pick(False) { p } else { p })
@@ -1383,8 +1383,8 @@ enum Shape {
 }
 
 fn main() {
-    c = #Circle{r: 1}
-    v: Vector<Captured<Shape>> = #[#Captured{value: c, output: "", errors: "", transcript: ""}]
+    c = Circle{r: 1}
+    v: Vector<Captured<Shape>> = #[Captured{value: c, output: "", errors: "", transcript: ""}]
     io.inspect(Vector.length(v))
 }
 `,
@@ -1406,8 +1406,8 @@ enum Shape {
 }
 
 fn main() {
-    a = #Captured{value: #Circle{r: 1}, output: "", errors: "", transcript: ""}
-    b = #Captured{value: Shape.Dot, output: "", errors: "", transcript: ""}
+    a = Captured{value: Circle{r: 1}, output: "", errors: "", transcript: ""}
+    b = Captured{value: Shape.Dot, output: "", errors: "", transcript: ""}
     v = #[a, b]
     io.inspect(Vector.length(v))
 }

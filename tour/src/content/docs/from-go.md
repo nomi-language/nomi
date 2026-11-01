@@ -22,7 +22,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | An interface is satisfied implicitly | `impl Interface for Type { .. }` |
 | `nil` | `None`, from `Maybe<T>` |
 | `[]int{1, 2}`, `map[string]int{"a": 1}` | `[1, 2]`, `%{"a" => 1}` |
-| `Point{X: 1}` | `#Point{x: 1}` |
+| `Point{X: 1}` | `Point{x: 1}` |
 | An exported name starts with a capital | `pub` |
 | `for i, x := range xs { .. }` | `Iter` functions: `Iter.each`, `Iter.map`, `Iter.reduce`, `Iter.with_index` |
 | `switch x { case 1: .. }` | `case x { 1 -> .. }`, which must cover every value |

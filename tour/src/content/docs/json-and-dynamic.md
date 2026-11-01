@@ -22,11 +22,11 @@ struct User {
     age: Int
 }
 
-derive ToJson for User with #ToJson.Options{rename_all: Json.Case.Camel}
-derive FromJson for User with #FromJson.Options{rename_all: Json.Case.Camel}
+derive ToJson for User with ToJson.Options{rename_all: Json.Case.Camel}
+derive FromJson for User with FromJson.Options{rename_all: Json.Case.Camel}
 
 fn main() -> Result<Unit, Json.Error> {
-    text = Json.encode_as(#User{first_name: "Ada", age: 36})
+    text = Json.encode_as(User{first_name: "Ada", age: 36})
     dbg text
 
     user: User = Json.decode_as(text)?
@@ -38,7 +38,7 @@ fn main() -> Result<Unit, Json.Error> {
 ```
 <!-- expect
 dbg line 13: text = "{\"firstName\":\"Ada\",\"age\":36}"
-dbg line 16: user = #User{first_name: "Ada", age: 36}
+dbg line 16: user = User{first_name: "Ada", age: 36}
 -->
 
 `Json.encode_as` turns a value into JSON text, and `Json.decode_as` reads it
@@ -124,7 +124,7 @@ struct User {
 fn user(d: Dynamic) -> Result<User, dynamic.Error> {
     name = Dynamic.at_field(d, "name", Dynamic.as_string)?
     age = Dynamic.at_field(d, "age", Dynamic.as_int)?
-    Ok(#User{name, age})
+    Ok(User{name, age})
 }
 
 // Print each user, or why it could not be read.

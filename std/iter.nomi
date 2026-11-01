@@ -224,7 +224,7 @@ import {
 ///             True
 ///         } else {
 ///             if yield(c.from) {
-///                 each_while(#Countdown{from: c.from - 1}, yield)
+///                 each_while(Countdown{from: c.from - 1}, yield)
 ///             } else {
 ///                 False
 ///             }
@@ -766,7 +766,7 @@ impl Iter<T> {
     //! assert ["a", "b", "c"] |> Iter.with_index() |> Iter.to_list() == [#(0, "a"), #(1, "b"), #(2, "c")]
     //
     pub fn with_index<T>(source: Iter<T>) -> Iter<#(Int, T)> {
-        #Seq{run: fn yield: (#(Int, T)) -> Bool -> with_index_each(source, yield)}
+        Seq{run: fn yield: (#(Int, T)) -> Bool -> with_index_each(source, yield)}
     }
 
     /// Lazy: yields at most the first `n` elements of `source`. Useful for bounding
@@ -780,7 +780,7 @@ impl Iter<T> {
     //! assert [1, 2] |> Iter.take(5) |> Iter.known_count() == Some(2)
     //
     pub fn take<T>(source: Iter<T>, n: Int) -> Iter<T> {
-        #Seq{run: fn yield: (T) -> Bool -> take_each(source, n, yield)}
+        Seq{run: fn yield: (T) -> Bool -> take_each(source, n, yield)}
     }
 
     /// Lazy: cycles through `source` endlessly. Empty source yields nothing.
@@ -798,7 +798,7 @@ impl Iter<T> {
     //! assert [1, 2] |> Iter.filter(&(&1 > 5)) |> Iter.cycle() |> Iter.to_list() == []
     //
     pub fn cycle<T>(source: Iter<T>) -> Iter<T> {
-        #Seq{run: fn yield: (T) -> Bool -> cycle_each(source, yield)}
+        Seq{run: fn yield: (T) -> Bool -> cycle_each(source, yield)}
     }
 
     /// Lazy: yields all elements of `a`, then all of `b`. Infinite when
@@ -811,7 +811,7 @@ impl Iter<T> {
         // The one adapter that needs no host help: "drive a, then drive b, unless
         // the consumer already said stop" is exactly what the protocol's Bool
         // return means, so it composes in Nomi.
-        #Seq{
+        Seq{
             run: fn yield: (T) -> Bool -> {
                 if Iter.each_while(a, yield) {
                     Iter.each_while(b, yield)
@@ -859,7 +859,7 @@ impl Iter<T> {
         // and like Go's it costs a coroutine plus a handoff per element. It is
         // paid on this path only, and only because it is the only way to keep
         // `zip` working when *either* side is infinite.
-        #Seq{run: fn yield: (#(T, U)) -> Bool -> zip_each(a, b, yield)}
+        Seq{run: fn yield: (#(T, U)) -> Bool -> zip_each(a, b, yield)}
     }
 
     /// Lazy: yields elements of `source` while `pred` returns true. In the callback,
@@ -873,7 +873,7 @@ impl Iter<T> {
     //! refute Iter.from(1) |> Iter.take_while(&(&1 < 4)) |> Iter.is_infinite()
     //
     pub fn take_while<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T> {
-        #Seq{run: fn yield: (T) -> Bool -> take_while_each(source, pred, yield)}
+        Seq{run: fn yield: (T) -> Bool -> take_while_each(source, pred, yield)}
     }
 
     /// Lazy: applies `f` to each element of `source`. Infinite when `source`
@@ -882,7 +882,7 @@ impl Iter<T> {
     //! assert [1, 2, 3] |> Iter.map(&(&1 * 10)) |> Iter.to_list() == [10, 20, 30]
     //
     pub fn map<T, U>(source: Iter<T>, f: (T) -> U) -> Iter<U> {
-        #Seq{run: fn yield: (U) -> Bool -> map_each(source, f, yield)}
+        Seq{run: fn yield: (U) -> Bool -> map_each(source, f, yield)}
     }
 
     /// Lazy: keeps only elements where `pred` returns true. In the callback,
@@ -899,7 +899,7 @@ impl Iter<T> {
     //! assert Iter.from(0) |> Iter.filter(&(&1 % 2 == 0)) |> Iter.is_infinite()
     //
     pub fn filter<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T> {
-        #Seq{run: fn yield: (T) -> Bool -> filter_each(source, pred, yield)}
+        Seq{run: fn yield: (T) -> Bool -> filter_each(source, pred, yield)}
     }
 
     /// Lazy: drops the elements where `pred` returns true and keeps the rest,
@@ -919,7 +919,7 @@ impl Iter<T> {
     //! assert [1, 2, 3, 4] |> Iter.drop(2) |> Iter.to_list() == [3, 4]
     //
     pub fn drop<T>(source: Iter<T>, n: Int) -> Iter<T> {
-        #Seq{run: fn yield: (T) -> Bool -> drop_each(source, n, yield)}
+        Seq{run: fn yield: (T) -> Bool -> drop_each(source, n, yield)}
     }
 
     /// Lazy: drops the leading run of elements where `pred` is true.
@@ -927,7 +927,7 @@ impl Iter<T> {
     //! assert [1, 2, 3, 1] |> Iter.drop_while(&(&1 < 3)) |> Iter.to_list() == [3, 1]
     //
     pub fn drop_while<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T> {
-        #Seq{run: fn yield: (T) -> Bool -> drop_while_each(source, pred, yield)}
+        Seq{run: fn yield: (T) -> Bool -> drop_while_each(source, pred, yield)}
     }
 
     /// Lazy: for each element of `source`, apply `f` and yield all its elements.
@@ -938,7 +938,7 @@ impl Iter<T> {
     //!     |> List.equal([1, 10, 2, 20, 3, 30])
     //
     pub fn flat_map<T, U>(source: Iter<T>, f: (T) -> Iter<U>) -> Iter<U> {
-        #Seq{run: fn yield: (U) -> Bool -> flat_map_each(source, f, yield)}
+        Seq{run: fn yield: (U) -> Bool -> flat_map_each(source, f, yield)}
     }
 
     /// Lazy: yields adjacent fixed-size chunks as Lists. The final chunk may be
@@ -947,7 +947,7 @@ impl Iter<T> {
     //! assert [1, 2, 3, 4, 5] |> Iter.chunks(2) |> Iter.to_list() == [[1, 2], [3, 4], [5]]
     //
     pub fn chunks<T>(source: Iter<T>, size: Int) -> Iter<List<T>> {
-        #Seq{run: fn yield: (List<T>) -> Bool -> chunks_each(source, size, yield)}
+        Seq{run: fn yield: (List<T>) -> Bool -> chunks_each(source, size, yield)}
     }
 
     /// Lazy: yields every run of `size` neighbouring elements as a List, one
@@ -990,7 +990,7 @@ impl Iter<T> {
     //!     |> List.equal([["ant", "ape"], ["bee"], ["bat", "cat"]])
     //
     pub fn chunk_by<T, K>(source: Iter<T>, key_fn: (T) -> K) -> Iter<List<T>> where K: Equatable {
-        #Seq{run: fn yield: (List<T>) -> Bool -> chunk_by_each(source, key_fn, yield)}
+        Seq{run: fn yield: (List<T>) -> Bool -> chunk_by_each(source, key_fn, yield)}
     }
 
     /// Lazy: every ordering of the elements of `items`, each as a List, in
@@ -1052,7 +1052,7 @@ impl Iter<T> {
     //! assert Iter.is_infinite(Iter.from(10))
     //
     pub fn from(start: Int) -> Iter<Int> {
-        #Seq{run: fn yield: (Int) -> Bool -> from_each(start, yield)}
+        Seq{run: fn yield: (Int) -> Bool -> from_each(start, yield)}
     }
 
     /// Infinite iterator yielding `x` forever.
@@ -1061,7 +1061,7 @@ impl Iter<T> {
     //! assert Iter.repeat("ha") |> Iter.map(&String.length(&1)) |> Iter.is_infinite()
     //
     pub fn repeat<T>(x: T) -> Iter<T> {
-        #Seq{run: fn yield: (T) -> Bool -> repeat_each(x, yield)}
+        Seq{run: fn yield: (T) -> Bool -> repeat_each(x, yield)}
     }
 
     /// Infinite iterator: seed, step(seed), step(step(seed)), ...
@@ -1092,7 +1092,7 @@ impl Iter<T> {
     //!     |> List.equal([0, 1, 2, 3, 4, 5, 6])
     //
     pub fn iterate<T>(seed: T, step: (T) -> T) -> Iter<T> {
-        #Seq{run: fn yield: (T) -> Bool -> iterate_each(seed, step, yield)}
+        Seq{run: fn yield: (T) -> Bool -> iterate_each(seed, step, yield)}
     }
 
     /// Consumes the iterator and materializes its #(K, V) pair elements into a Map.

@@ -17,7 +17,7 @@ test "label" {
         #("Ignore extra colors", [.Blue, .Green, .Yellow, .Orange], 650, .Kiloohms),
     ]
     |> subtests #(description, bands, value, unit), description {
-        assert resistor_color_trio.label(bands) == Some(#Resistance{value, unit})
+        assert resistor_color_trio.label(bands) == Some(Resistance{value, unit})
     }
 }
 

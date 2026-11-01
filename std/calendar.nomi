@@ -510,7 +510,7 @@ impl Date {
     //! assert Date.weekday(Date`1969-12-29`) == Weekday.Monday
     //
     pub fn weekday(d: Date) -> Weekday {
-        days = Date.days_between(#Date{year: 1970, month: 1, day: 5}, d)
+        days = Date.days_between(Date{year: 1970, month: 1, day: 5}, d)
 
         case (days % 7 + 7) % 7 {
             0 -> Weekday.Monday
@@ -793,7 +793,7 @@ impl Time {
         } else if nanosecond < 0 or nanosecond > 999_999_999 {
             Err(Error.InvalidValue("nanosecond out of range: " + Int.to_string(nanosecond)))
         } else {
-            Ok(#Time{hour, minute, second, nanosecond})
+            Ok(Time{hour, minute, second, nanosecond})
         }
     }
 
@@ -1055,7 +1055,7 @@ impl NaiveDateTime {
     //! assert NaiveDateTime.of(Date`2026-05-04`, Time`14:30:00`) == NaiveDateTime`2026-05-04T14:30:00`
     //
     pub fn of(d: Date, t: Time) -> NaiveDateTime {
-        #NaiveDateTime{
+        NaiveDateTime{
             year: Date.year(d),
             month: Date.month(d),
             day: Date.day(d),
@@ -1070,7 +1070,7 @@ impl NaiveDateTime {
     //! assert NaiveDateTime.at_midnight(Date`2026-05-04`) == NaiveDateTime`2026-05-04T00:00:00`
     //
     pub fn at_midnight(d: Date) -> NaiveDateTime {
-        #NaiveDateTime{
+        NaiveDateTime{
             year: Date.year(d),
             month: Date.month(d),
             day: Date.day(d),
@@ -1514,7 +1514,7 @@ impl Anchored for OffsetDateTime {
 impl Add<Duration, OffsetDateTime> for OffsetDateTime {
     /// Add an exact `Duration`.
     fn add(lhs: OffsetDateTime, rhs: Duration) -> OffsetDateTime {
-        #OffsetDateTime{
+        OffsetDateTime{
             instant_nanos: lhs.instant_nanos + Duration.as_nanos(rhs),
             offset_seconds: lhs.offset_seconds,
         }
@@ -2022,7 +2022,7 @@ impl Anchored for DateTime {
 impl Add<Duration, DateTime> for DateTime {
     /// Add an exact `Duration`.
     fn add(lhs: DateTime, rhs: Duration) -> DateTime {
-        #DateTime{
+        DateTime{
             instant_nanos: lhs.instant_nanos + Duration.as_nanos(rhs),
             zone: lhs.zone,
         }

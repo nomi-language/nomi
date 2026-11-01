@@ -24,7 +24,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `:atom` | An enum variant: `.Ready` |
 | `{a, b}` | `#(a, b)` |
 | `%{name: "Ada"}` (atom keys) | `#{name: "Ada"}`, an anonymous struct |
-| `%User{name: "Ada"}` | `#User{name: "Ada"}`: `#` is a struct, `%` a map or set |
+| `%User{name: "Ada"}` | `User{name: "Ada"}`: `#` is a struct, `%` a map or set |
 | `"#{x}"` | `"${x}"` |
 | `cond do`, `if .. do` | `if .. { } else if .. { }` |
 | `when` guards | `when` guards, the same |
@@ -79,7 +79,7 @@ fn parse_amount(text: String) -> Result<Int, String> {
 }
 
 test "the same program" {
-    orders = [#Order{status: .Paid, amount: 5}, #Order{status: .Open, amount: 7}]
+    orders = [Order{status: .Paid, amount: 5}, Order{status: .Open, amount: 7}]
 
     assert total(orders) == 5
     assert parse_amount("12") == Ok(12)

@@ -262,7 +262,7 @@ pub struct Json.ShapeError {
 }
 
 pub fn shape_error_root(expected: String, got: Json) -> Json.ShapeError {
-    #Json.ShapeError{
+    Json.ShapeError{
         path: [],
         expected,
         got: Json.kind(got),
@@ -270,7 +270,7 @@ pub fn shape_error_root(expected: String, got: Json) -> Json.ShapeError {
 }
 
 pub fn shape_error_prepend(e: Json.ShapeError, segment: String) -> Json.ShapeError {
-    #Json.ShapeError{
+    Json.ShapeError{
         path: [segment] + e.path,
         expected: e.expected,
         got: e.got,

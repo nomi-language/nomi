@@ -7,9 +7,9 @@
 //# ```nomi
 //# certificate = Certificate.load("cert.pem", "key.pem")?
 //#
-//# listener = http.listen(#Server{
+//# listener = http.listen(Server{
 //#     address: ":8443",
-//#     tls: Some(#ServerConfig{certificates: [certificate]}),
+//#     tls: Some(ServerConfig{certificates: [certificate]}),
 //# })?
 //# ```
 //#
@@ -204,7 +204,7 @@ impl CertificateInfo {
     fn of_parts(parts: List<String>) -> CertificateInfo {
         case parts {
             [subject, issuer, serial, before, after, ..dns_names] ->
-                #CertificateInfo{
+                CertificateInfo{
                     subject,
                     issuer,
                     serial,
@@ -220,7 +220,7 @@ impl CertificateInfo {
                 }
 
             _ ->
-                #CertificateInfo{
+                CertificateInfo{
                     subject: "",
                     issuer: "",
                     serial: "",
@@ -243,7 +243,7 @@ impl Certificate {
     /// `X509KeyPair`.
     pub fn from_pem(cert: String, key: String) -> Result<Certificate, Error> {
         handle = http_host.certificate_from_pem(cert, key) |> Result.map_err(Error.from_parts)?
-        Ok(#Certificate{handle})
+        Ok(Certificate{handle})
     }
 
     /// A certificate from PEM files. Go's `LoadX509KeyPair`.
@@ -251,7 +251,7 @@ impl Certificate {
         handle =
             http_host.certificate_load(cert_path, key_path) |> Result.map_err(Error.from_parts)?
 
-        Ok(#Certificate{handle})
+        Ok(Certificate{handle})
     }
 
     /// What the chain's first certificate says.
@@ -294,7 +294,7 @@ impl CipherSuite {
     fn of_parts(parts: List<String>) -> CipherSuite {
         case parts {
             [id, name, insecure, ..versions] ->
-                #CipherSuite{
+                CipherSuite{
                     id: String.to_int(id) |> Maybe.with_default(0),
                     name,
                     insecure: insecure == "true",
@@ -306,7 +306,7 @@ impl CipherSuite {
                 }
 
             _ ->
-                #CipherSuite{id: 0, name: "", insecure: False, versions: []}
+                CipherSuite{id: 0, name: "", insecure: False, versions: []}
         }
     }
 }
@@ -495,10 +495,10 @@ impl Error {
     pub fn from_parts(parts: List<String>) -> Error {
         case parts {
             ["Alert", code, reason] ->
-                #Error.Alert{code: String.to_int(code) |> Maybe.with_default(0), reason}
+                Error.Alert{code: String.to_int(code) |> Maybe.with_default(0), reason}
 
             ["Verification", reason, ..certificates] ->
-                #Error.Verification{
+                Error.Verification{
                     reason,
                     certificates: certificates
                     |> Iter.map(fn c -> CertificateInfo.of_parts(String.split(c, "\n")))
@@ -506,13 +506,13 @@ impl Error {
                 }
 
             ["NotTls", reason] ->
-                #Error.NotTls{reason}
+                Error.NotTls{reason}
 
             ["Certificate", reason] ->
-                #Error.Certificate{reason}
+                Error.Certificate{reason}
 
             _ ->
-                #Error.Handshake{
+                Error.Handshake{
                     reason: String.join(
                         List.tail(parts)
                         |> Maybe.with_default([]),
@@ -524,16 +524,16 @@ impl Error {
 }
 
 impl Display for Error {
-    //! assert "${#Error.NotTls{reason: "first record does not look like a TLS handshake"}}"
+    //! assert "${Error.NotTls{reason: "first record does not look like a TLS handshake"}}"
     //!     == "the peer does not speak TLS: first record does not look like a TLS handshake"
     //
     fn to_string(error: Error) -> String {
         case error {
-            #.Alert{code: _, reason} -> "TLS alert: ${reason}"
-            #.Verification{reason, certificates: _} -> "the certificate did not verify: ${reason}"
-            #.NotTls{reason} -> "the peer does not speak TLS: ${reason}"
-            #.Certificate{reason} -> "certificate: ${reason}"
-            #.Handshake{reason} -> "TLS handshake: ${reason}"
+            .Alert{code: _, reason} -> "TLS alert: ${reason}"
+            .Verification{reason, certificates: _} -> "the certificate did not verify: ${reason}"
+            .NotTls{reason} -> "the peer does not speak TLS: ${reason}"
+            .Certificate{reason} -> "certificate: ${reason}"
+            .Handshake{reason} -> "TLS handshake: ${reason}"
         }
     }
 }
@@ -542,8 +542,8 @@ impl Display for Error {
 /// the address's host unless `config` names one.
 pub fn dial(
     address: String,
-    config: ClientConfig = #ClientConfig{},
-    options: net.DialOptions = #net.DialOptions{},
+    config: ClientConfig = ClientConfig{},
+    options: net.DialOptions = net.DialOptions{},
 ) -> Result<Connection, net.Error> {
     host = ClientConfig.host(config) |> Result.map_err(net.Error.of_tls)?
 
@@ -604,7 +604,7 @@ pub fn state(conn: Connection) -> Maybe<ConnectionState> {
 
         id = String.to_int(suite) |> Maybe.with_default(0)
 
-        #ConnectionState{
+        ConnectionState{
             version: String.to_int(version)
             |> Maybe.flat_map(Version.of_number)
             |> Maybe.with_default(Version.Tls12),
@@ -613,7 +613,7 @@ pub fn state(conn: Connection) -> Maybe<ConnectionState> {
             cipher_suite: [..CipherSuite.secure(), ..CipherSuite.insecure()]
             |> Iter.find(fn s -> s.id == id)
             |> Maybe.with_default(
-                #CipherSuite{id, name: CipherSuite.name_of(id), versions: [], insecure: False}
+                CipherSuite{id, name: CipherSuite.name_of(id), versions: [], insecure: False}
             ),
             curve: Curve.of_name(curve),
             protocol: if protocol == "" { None } else { Some(protocol) },
@@ -632,6 +632,6 @@ pub fn state(conn: Connection) -> Maybe<ConnectionState> {
 pub fn verify_hostname(conn: Connection, host: String) -> Result<Unit, Error> {
     case http_host.tls_verify_hostname(Connection.handle_of(conn), host) {
         "" -> Ok(Unit)
-        reason -> Err(#Error.Verification{reason, certificates: []})
+        reason -> Err(Error.Verification{reason, certificates: []})
     }
 }

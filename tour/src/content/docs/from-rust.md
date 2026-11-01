@@ -20,11 +20,11 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `xs.len()`, `s.trim()` | `Iter.count(xs)`, `String.trim(s)`: there are no method calls. |
 | `v.iter().map(f).collect()` | `xs \|> Iter.map(f) \|> Iter.to_list()` |
 | `match x { A => .. }` | `case x { A -> .. }`, with guards written `when` |
-| `Point { x: 1 }`, `(1, "a")` | `#Point{x: 1}`, `#(1, "a")` |
+| `Point { x: 1 }`, `(1, "a")` | `Point{x: 1}`, `#(1, "a")` |
 | `vec![1, 2]`, `HashMap` | `[1, 2]` (a list) or `#[1, 2]` (a vector), `%{"a" => 1}` |
 | `Option<T>`, `.unwrap()` | `Maybe<T>`, a postfix `!` |
 | `trait`, `fn f(&self)` | `interface`, `fn f(value: self)` |
-| `Shape::new()`, `Shape::Circle { radius: 1 }` | `Shape.new()`, `#Shape.Circle{radius: 1}` or `#.Circle{radius: 1}` |
+| `Shape::new()`, `Shape::Circle { radius: 1 }` | `Shape.new()`, `Shape.Circle{radius: 1}` or `.Circle{radius: 1}` |
 | `format!("{x}")` | `"${x}"` |
 | `for x in xs { .. }` | `Iter.each(xs, fn x -> ..)`, a fold, or recursion |
 | `tokio::spawn` | `Task.spawn` inside a `concurrent { .. }` block |
@@ -72,8 +72,8 @@ derive Equatable for Shape
 impl Shape {
     fn area(shape: Shape) -> Int {
         case shape {
-            #.Circle{radius} -> 3 * radius * radius
-            #.Square{side} -> side * side
+            .Circle{radius} -> 3 * radius * radius
+            .Square{side} -> side * side
         }
     }
 }
@@ -88,14 +88,14 @@ fn parse_square(text: String) -> Result<Shape, String> {
         |> String.to_int()
         |> Maybe.to_result("not a number: ${text}")?
 
-    Ok(#Shape.Square{side})
+    Ok(Shape.Square{side})
 }
 
 test "the same program" {
-    shapes = [#Shape.Circle{radius: 1}, #Shape.Square{side: 2}]
+    shapes = [Shape.Circle{radius: 1}, Shape.Square{side: 2}]
 
     assert total_area(shapes) == 7
-    assert parse_square(" 3 ") == Ok(#Shape.Square{side: 3})
+    assert parse_square(" 3 ") == Ok(Shape.Square{side: 3})
     assert parse_square("x") == Err("not a number: x")
 }
 ```

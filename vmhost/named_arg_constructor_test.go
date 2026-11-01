@@ -38,7 +38,7 @@ fn say(n: Int) -> Int {
 
 fn mk() -> P {
     io.print("mk")
-    #P{x: 1, y: 1}
+    P{x: 1, y: 1}
 }
 
 fn show<T>(x: T) -> String where T: Display {

@@ -14,10 +14,10 @@ struct App {
 }
 
 fn boot() -> Result<App, String> {
-    Ok(#App{
+    Ok(App{
         console: Terminal,
         clock: SystemClock,
-        store: #SqliteStore{path: "tasks.db"},
+        store: SqliteStore{path: "tasks.db"},
     })
 }
 

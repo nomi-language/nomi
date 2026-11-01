@@ -35,7 +35,7 @@ fn main() {
     })
     io.inspect(a)
     // An else binding: the pattern fails once five elements are dropped.
-    b = Iter.loop(#Tally{label: "t", count: 0}, fn t -> {
+    b = Iter.loop(Tally{label: "t", count: 0}, fn t -> {
         Some(_) = first_even(Iter.drop([1, 3, 2, 5, 4], t.count) |> Iter.to_list()) else { break }
         #{..t, count: t.count + 1}
     })
@@ -59,7 +59,7 @@ fn main() {
     })
     io.inspect(d)
     // A guard nested in an arm's block, and a value 'if' tail.
-    e = Iter.loop(#Tally{label: "e", count: 0}, fn t -> {
+    e = Iter.loop(Tally{label: "e", count: 0}, fn t -> {
         case t.count % 2 {
             0 -> {
                 if t.count >= 4 { break }
@@ -104,11 +104,11 @@ fn main() {
     io.inspect(u)
 }
 `, `5
-#Tally{label: "t", count: 5}
+Tally{label: "t", count: 5}
 14
 stop at 8
 8
-#Tally{label: "e", count: 4}
+Tally{label: "e", count: 4}
 81
 3
 10
@@ -141,7 +141,7 @@ fn parse_amount(s: String) -> Result<Int, String> {
 }
 
 fn open(inputs: List<String>) -> Account {
-    #(_, account) = Iter.loop(#(inputs, #Account{}), fn state -> {
+    #(_, account) = Iter.loop(#(inputs, Account{}), fn state -> {
         #(rest, account) = state
         Some(input) = List.head(rest) else { break }
         case parse_amount(input) {
@@ -160,9 +160,9 @@ fn main() {
     io.inspect(open(["abc", "def"]))
 }
 `, `not a number: abc
-#Account{name: "x!", balance: 12}
+Account{name: "x!", balance: 12}
 not a number: abc
 not a number: def
-#Account{name: "x!!", balance: 0}
+Account{name: "x!!", balance: 0}
 `)
 }

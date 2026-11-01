@@ -103,7 +103,7 @@ pub struct App {
 
 pub fn boot(startup: Startup) -> Result<App, String> {
   io.print("boot ${startup.args}")
-  Ok(#App{context: Context.root(), label: "booted"})
+  Ok(App{context: Context.root(), label: "booted"})
 }
 
 fn main() {}
@@ -113,7 +113,7 @@ fn show(suffix: String) -> String {
 }
 
 group "group" {
-  boot boot(#Startup{args: ["group"]})
+  boot boot(Startup{args: ["group"]})
   setup #{n: 1, word: "one"}
 
   test "reads the app and the setup value", #{n, word} {
@@ -161,7 +161,7 @@ const irTestGroupFailingSource = `pub struct App {
 }
 
 pub fn boot() -> Result<App, String> {
-  Ok(#App{context: Context.root(), label: "booted"})
+  Ok(App{context: Context.root(), label: "booted"})
 }
 
 fn main() {}
@@ -203,7 +203,7 @@ pub struct App {
 }
 
 pub fn boot() -> Result<App, String> {
-  Ok(#App{context: Context.root(), work: Supervisor.new(max_running: 2)})
+  Ok(App{context: Context.root(), work: Supervisor.new(max_running: 2)})
 }
 
 fn main() {}
@@ -261,7 +261,7 @@ fn zero() -> Int {
 }
 
 pub fn boot() -> Result<App, String> {
-  Ok(#App{context: Context.root(), n: 10 / zero()})
+  Ok(App{context: Context.root(), n: 10 / zero()})
 }
 
 fn main() {}
@@ -293,7 +293,7 @@ func TestIRTestGroup_ASetupWithReachesTheBody(t *testing.T) {
 }
 
 pub fn boot() -> Result<App, String> {
-  Ok(#App{context: Context.root(), label: "booted"})
+  Ok(App{context: Context.root(), label: "booted"})
 }
 
 fn main() {}

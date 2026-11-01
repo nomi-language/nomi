@@ -503,15 +503,18 @@ escape, and a literal with no closing quote on its line.
 
 Taught in [Collections](/collections/).
 
-Every literal of a built-in shape except a list starts with that shape's
-symbol: `#` for the indexed and product shapes (vector, struct, tuple) and
-`%` for the hashed ones (map, set). A type built on a shape writes its name
-right after the symbol. The shape comes from the first token and the token
-after the name, never from what the name declares.
+A named struct is built by its name, with the `{` against it: `Point{x: 1}`,
+as a variant (`Some(1)`) or a distinct type (`UserId(5)`) is built by its
+name. Every other literal of a built-in shape except a list starts with that
+shape's symbol: `#` for the indexed and product shapes (an anonymous struct,
+a tuple, a vector) and `%` for the hashed ones (map, set). A type built on
+one of those shapes writes its name right after the symbol. The shape comes
+from the tokens, never from what the name declares: a name with a `{` on its
+line opens a struct literal, `%Name{` a map literal.
 
 | Shape | Unnamed | Named | Pattern |
 |---|---|---|---|
-| struct | `#{x: 1}` | `#Point{x: 1}`, `#geo.Point{x: 1}`, `#Shape.Circle{radius: 1.0}`, `#.Circle{radius: 1.0}` | `#{x, y}`, `#Point{x, y}`, `#.Circle{radius}` |
+| struct | `#{x: 1}` | `Point{x: 1}`, `geo.Point{x: 1}`, `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` | `#{x, y}`, `Point{x, y}`, `.Circle{radius}` |
 | tuple | `#(a, b)` | `#Pair(1, "x")` | `#(a, b)`, `#Pair(a, b)` |
 | vector | `#[1, 2]`, `#[]` | `#Path[1, 2]`, `#.Items[1, 2]` | `#[first, ..rest]`, `#[.., last]`, `#Path[a, ..]` |
 | list | `[1, 2]`, `[]` | `Ids[1, 2]`, `.Items[1, 2]` | `[first, ..rest]`, `[a, b]` |
@@ -523,14 +526,22 @@ after the name, never from what the name declares.
   it is a type mismatch. A name that names no type is an error.
 - The std collections have only the unnamed forms. `Vector[1]` and `Set[1]`
   are list literals naming a type that is not a list type, and so errors.
-- `%{` and `%Name{` always open a map literal, and `#{` and `#Name{` a struct
-  literal, so `%Kvs{}` is always the empty map and `#Point{}` always a
+- `%{` and `%Name{` always open a map literal, and `#{` and `Name{` a struct
+  literal, so `%Kvs{}` is always the empty map and `Point{}` always a
   struct built from its field defaults. Where an operand begins, `%{`, `%[`
   and `%Name` start a literal, with no space after the `%`; after an operand,
   `%` is the remainder operator.
-- A plain `{` only opens a block, and a name followed by `{` never starts a
-  literal: `Point{x: 1}`, `.Circle{radius: 1.0}` and `Map{"a" => 1}` are
-  parse errors at the `{`.
+- A plain `{` only opens a block. A name followed by a `{` on its line opens
+  a struct literal or pattern, except at the top of a condition head: the
+  expression after `if` (and the `is` pattern in it) or `case`, up to the `{`
+  of the body. There `Name {` is the name and the body, and a literal is
+  written in parentheses: `case (Point{x: 1}) { ... }`, `if p == (Point{x:
+  1}) { ... }`. A literal written bare there, its `}` followed by the body's
+  `{` on the same line, is
+  `` a struct literal in an `if` or `case` head is written in parentheses ``,
+  whose fix adds them. Inside brackets in a head (`if f(Point{x: 1}) {`) and
+  in the pattern of `if P = e` the name opens the literal as anywhere else.
+  `Map{"a" => 1}` is a parse error that names the map literal `%{...}`.
 - A payload variant and a distinct type over a scalar are calls, not
   literals: `Some(1)`, `.Circle(2.0)`, `UserId(5)`.
 - Map keys are expressions: `%{key => 1}` reads the binding `key`, and a
@@ -972,7 +983,7 @@ struct User {
 }
 
 fn main() {
-    user = #User{name: "Ada", age: 36}
+    user = User{name: "Ada", age: 36}
     dbg user.role // "member"
 }
 ```
@@ -1007,16 +1018,16 @@ of a default, which only spares the caller from writing a value:
 
 #### Construction
 
-A struct literal names each field: `#User{name: "Ada", age: 36}`. A field
-whose value is a binding of the same name may be punned: `#User{name, age}`
-is `#User{name: name, age: age}`, and punned and named fields mix. A struct
+A struct literal names each field: `User{name: "Ada", age: 36}`. A field
+whose value is a binding of the same name may be punned: `User{name, age}`
+is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
-struct-shaped variant's, `#Shape.Rect{...}`): `#Context{}` is `` `Context` is
+struct-shaped variant's, `Shape.Rect{...}`): `Context{}` is `` `Context` is
 a host type, not a struct, so a struct literal cannot build it ``, and an
 enum, a distinct type or an interface is the same error.
 
 A struct literal names each field at most once:
-`#User{name: "Al", name: "Bo"}` is
+`User{name: "Al", name: "Bo"}` is
 `` field 'name' is given twice in this User literal ``, at the second. The
 same holds for an anonymous literal (`this struct literal`), a struct-shaped
 variant (`this Rect literal`), the fields after a spread and a
@@ -1035,8 +1046,8 @@ struct Box<T> {
 
 fn main() {
     b = Box(#{v: 1}) // a Box<Int>
-    dbg b == #Box{v: 1, label: "box"} // True
-    dbg #{v: 2} |> Box() // #Box{v: 2, label: "box"}
+    dbg b == Box{v: 1, label: "box"} // True
+    dbg #{v: 2} |> Box() // Box{v: 2, label: "box"}
 }
 ```
 
@@ -1073,14 +1084,14 @@ fn home() -> Address {
 }
 
 fn main() {
-    ada = #Person{name: "Ada", address: #{street: "3 Main", city: "York"}}
+    ada = Person{name: "Ada", address: #{street: "3 Main", city: "York"}}
     dbg home().zip // "00000"
     dbg ada.address.city // "York"
 }
 ```
 
 The literal follows the ordinary construction rules and builds exactly what
-`#Address{...}` builds. Errors name the struct:
+`Address{...}` builds. Errors name the struct:
 `missing field 'street' of Address`, `field 'city' of Address: expected String, got Int`,
 `Address has no field 'zip'`. An opaque struct is built this way only in its
 defining file.
@@ -1107,9 +1118,9 @@ struct Point {
 }
 
 fn main() {
-    p = #Point{x: 1, y: 2}
-    dbg #{..p, x: 9} // #Point{x: 9, y: 2}
-    dbg Struct.update(p, #{y: 0}) // #Point{x: 1, y: 0}
+    p = Point{x: 1, y: 2}
+    dbg #{..p, x: 9} // Point{x: 9, y: 2}
+    dbg Struct.update(p, #{y: 0}) // Point{x: 1, y: 0}
 }
 ```
 
@@ -1119,7 +1130,7 @@ field:
 - `#{..p}` is `` a struct spread with no fields is its base value; write `p` ``.
 - Two spreads, or a spread after a field, is
   `` struct spread `..` must be the first element ``.
-- A named form, `#Point{..p, x: 1}`, is
+- A named form, `Point{..p, x: 1}`, is
   `` struct spread `..` has no named form; write `#{..base, field: value}` — the spread head carries the type ``.
 
 The result has the base's type: a nominal struct gives that struct, an
@@ -1153,9 +1164,9 @@ struct Person {
 }
 
 fn main() {
-    ada = #Person{name: "Ada", address: #Address{street: "1 Main", city: "Bath"}}
+    ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
     moved = #{..ada, address: #{.., city: "York"}}
-    dbg moved.address // #Address{street: "1 Main", city: "York"}
+    dbg moved.address // Address{street: "1 Main", city: "York"}
 }
 ```
 
@@ -1287,10 +1298,10 @@ enum Shape {
 
 fn main() {
     a = Shape.Circle(1.0)
-    b = #Shape.Rectangle{height: 3.0}
+    b = Shape.Rectangle{height: 3.0}
     c = Shape.Rectangle(#{width: 1.0, height: 1.0})
     d: Shape = .Point
-    dbg [a, b, c, d] // [Circle(1.0), #Rectangle{width: 2.0, height: 3.0}, #Rectangle{width: 1.0, height: 1.0}, Point]
+    dbg [a, b, c, d] // [Circle(1.0), Rectangle{width: 2.0, height: 3.0}, Rectangle{width: 1.0, height: 1.0}, Point]
 }
 ```
 
@@ -1299,7 +1310,7 @@ A single-payload variant over a tuple also has a flat call:
 (`2 |> Shape.Segment(3)`), and a generic variant's type arguments are
 solved from them. A struct variant has no positional form:
 `Shape.Rectangle(4.0, 5.0)` is
-`` Shape.Rectangle is a struct-shaped variant and has no positional form; construct it with #Shape.Rectangle{...} or Shape.Rectangle(#{...}) ``.
+`` Shape.Rectangle is a struct-shaped variant and has no positional form; construct it with Shape.Rectangle{...} or Shape.Rectangle(#{...}) ``.
 A struct variant's paren pattern matches the anonymous struct of its fields,
 so `.Rectangle(r)` binds that record.
 
@@ -1308,7 +1319,7 @@ A list-, map-, vector- or set-payload variant written as a literal
 arguments from its elements, as an empty one takes them from the expected
 type. A variant lifted into bare scope by an owner selector infers them as
 the qualified spelling does: after `import shapes.Holder.{Items, Of}`,
-`#Of{value: 1}` and `Items[1, 2]` are each a `Holder<Int>`.
+`Of{value: 1}` and `Items[1, 2]` are each a `Holder<Int>`.
 
 A variant's name never takes the place of another name in its file. Since a
 same-file variant is never referenced bare, a variant may share its name
@@ -1320,7 +1331,7 @@ bare spelling means that other name. The variant stays reachable as
 
 Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#dot-leading-shorthand).
 
-A `.Variant` expression, in any spelling (`.V`, `.V(x)`, `#.V{...}`,
+A `.Variant` expression, in any spelling (`.V`, `.V(x)`, `.V{...}`,
 `.V[...]`, `#.V[...]`, `%.V{...}`), resolves to variant `V` of enum `E` when
 the expected type at its position is `E`. The expected type is the one the
 checker's outside-in walk finds, from the position up to the enclosing
@@ -1355,7 +1366,7 @@ left to right, and each element after the first is checked against the type
 the earlier ones give, when that type holds an enum or a named struct. A
 map's keys and values are two positions. So `[Color.Red, .Green]` is a
 `List<Color>`, `%{Nucleotide.A => 0, .C => 0}` a `Map<Nucleotide, Int>`, and
-`[#Point{x: 0, y: 0}, #{x: 1, y: 2}]` a `List<Point>`. The earlier element's
+`[Point{x: 0, y: 0}, #{x: 1, y: 2}]` a `List<Point>`. The earlier element's
 whole type is what a later one is checked against, so the rule reaches into
 nested literals: `[Some(Color.Red), Some(.Green)]` resolves. An element whose
 type is still open sets nothing and blocks nothing. A tuple's items are separate
@@ -1367,7 +1378,7 @@ diverging arm (`todo`, `return`) gives nothing.
 
 | Site | Resolves? |
 |---|---|
-| `#Box{color: .Red}`, `paint(.Red)` | yes: the field or parameter type |
+| `Box{color: .Red}`, `paint(.Red)` | yes: the field or parameter type |
 | `Iter.sort(xs, .Descending)` | yes: the parameter type; the file need not import it |
 | `palette: List<Color> = [.Red, .Green]` | yes: the annotation |
 | `palette = [Color.Red, .Green]` | yes: the earlier element |
@@ -1435,13 +1446,13 @@ fn area(c: Circle) -> Float {
 
 fn total(s: Shape) -> Float {
     case s {
-        #.Circle{} -> area(s) // s is a Circle in this arm
+        .Circle{} -> area(s) // s is a Circle in this arm
         _ -> 0.0
     }
 }
 
 fn main() {
-    c = #Circle{radius: 1.0}
+    c = Circle{radius: 1.0}
     shapes: List<Shape> = [c, Shape.Point]
     dbg Iter.map(shapes, total) |> Iter.to_list() // [3.0, 0.0]
 }
@@ -1472,7 +1483,7 @@ accepted.
 **Construction through a variant.** `Enum.V` followed by a construction
 takes the forms `V`'s own shape takes and widens the result into the enum:
 
-- A struct, inline or embedded: `#Shape.Circle{radius: 2.0}` and
+- A struct, inline or embedded: `Shape.Circle{radius: 2.0}` and
   `Shape.Circle(#{radius: 2.0})`, prefix or piped, with defaults filling
   omitted fields.
 - An embedded distinct that wraps a value: the distinct's call form,
@@ -1496,7 +1507,7 @@ impls hand an embedded variant to the embedded type's impl.
 
 **Payload shape.** Matching an embedded variant binds:
 
-- for an embedded struct, the struct (`#Shape.Circle{radius}`
+- for an embedded struct, the struct (`Shape.Circle{radius}`
   destructures its fields);
 - for an embedded distinct that wraps a value, the wrapped value
   (`Identifier.UserId(name)` binds the `String`);
@@ -1625,7 +1636,7 @@ has the same two.
 | `type Path Vector<Int>` | `#Path[1, 2]` | `Path(v)` |
 | `type Tags Set<String>` | `%Tags["a", "b"]` | `Tags(s)` |
 | `type Kvs Map<String, Int>` | `%Kvs{"a" => 1}` | `Kvs(m)` |
-| `struct User` | `#User{name: "Ada"}` | `User(#{name: "Ada"})` |
+| `struct User` | `User{name: "Ada"}` | `User(#{name: "Ada"})` |
 | `type Expired` | `Expired` | `Expired` |
 
 The named literal checks each element: `#Pair("x", 1)` is
@@ -1646,7 +1657,7 @@ functions. These are rejected:
 
 | Outside the defining file | |
 |---|---|
-| `PositiveInt(5)`, `#Date{...}`, `Status.Active` (construction) | rejected |
+| `PositiveInt(5)`, `Date{...}`, `Status.Active` (construction) | rejected |
 | `PositiveInt(n) = p`, a `case` on its variants (destructuring) | rejected |
 | `d.year` (field access) | rejected |
 | `Struct.update(d, #{year: 1})`, `#{..d, year: 1}` (a patch naming a field) | rejected |
@@ -1752,7 +1763,7 @@ fn grow<T>(x: T, n: Int) -> Int {
     if n == 0 {
         0
     } else {
-        grow(#Box{inner: x}, n - 1) // T = Box<T>: an error
+        grow(Box{inner: x}, n - 1) // T = Box<T>: an error
     }
 }
 ```
@@ -2007,7 +2018,7 @@ struct User {
 }
 
 fn main() {
-    dbg #User{name: "Ada", age: 36} == #User{name: "Ada", age: 36} // True
+    dbg User{name: "Ada", age: 36} == User{name: "Ada", age: 36} // True
     dbg [1, 2] == [1, 2] // True
     dbg Some(1) == None // False
 }
@@ -2070,7 +2081,7 @@ structural order would depend on field order, so a reordering refactor would
 change it silently. On a struct with no `Comparable`:
 
 ```nomi
-#Point{x: 1, y: 2} < #Point{x: 3, y: 4}
+Point{x: 1, y: 2} < Point{x: 3, y: 4}
 // error: no impl of `Comparable` for `Point` (required via ordering operator `<`)
 // help: add `derive Comparable` to `Point` or write an `impl Comparable for Point` block
 ```
@@ -2139,7 +2150,7 @@ parameters in every body (`boot` and interface defaults included). An
 unread one is an error: `fn f(#(word, count): ...)` that reads only `count`
 is `parameter 'word' is never read`. A value kept on purpose is bound to a
 discard name (§2 *Discard names*). A struct pattern leaves out a field it
-does not need (`#.Suspended{reason}`). An impl function that must keep a
+does not need (`.Suspended{reason}`). An impl function that must keep a
 parameter's name may discard it in its body with `_ = name`. A bodyless
 declaration has nothing to check.
 
@@ -2189,7 +2200,7 @@ struct Money {
 }
 
 impl Money {
-    pub once zero = #Money{cents: 0}
+    pub once zero = Money{cents: 0}
 }
 
 fn main() {
@@ -2382,7 +2393,7 @@ struct Point {
     y: Int
 }
 
-fn sum(#Point{x, y}) -> Int {
+fn sum(Point{x, y}) -> Int {
     x + y
 }
 
@@ -2391,14 +2402,14 @@ fn add_pair(#(a, b): #(Int, Int)) -> Int {
 }
 
 fn main() {
-    dbg sum(#Point{x: 1, y: 2}) // 3
+    dbg sum(Point{x: 1, y: 2}) // 3
     dbg add_pair(#(3, 4)) // 7
 }
 ```
 
 A pattern whose head names a type gives the parameter that type, and needs
 no annotation, though one is allowed: a distinct `Duration(x)`, a named tuple
-`#Pair(a, b)`, a named struct `#Point{x, y}`, a single-variant enum's
+`#Pair(a, b)`, a named struct `Point{x, y}`, a single-variant enum's
 `E.V(x)`. A pattern with no
 type head needs one: a tuple, an anonymous struct pattern (`#{x, y}: Point`),
 a dot-leading variant (`.V(x): E`), and a generic distinct without type
@@ -2538,7 +2549,7 @@ body, which is one of:
 
 - a call: `&Int.max(&1, 0)`, `&Some(&1 + 1)`, `&f(&2, &1)`;
 - a parenthesized expression: `&(&1 > 2)`, `&(&1 * 2 + 1)`, `&(not &1)`;
-- a literal or construction: `&#Point{x: &1, y: 0}`, `&#(&1, 0)`, `&[&1, 0]`.
+- a literal or construction: `&Point{x: &1, y: 0}`, `&#(&1, 0)`, `&[&1, 0]`.
 
 ```nomi
 fn main() {
@@ -2555,7 +2566,7 @@ the function of the sum is `&(f(&1) + 1)`. Anything else after `&` is
 `&x`, `&f(&1).x` (write `&(f(&1).x)`), `&Int.max` (the function itself is
 `Int.max`). `&not f(&1)` is the error that asks for parentheses, and `& (x)`
 with a space is
-``a capture's `&` is written against its body, with no space: `&(&1 > 2)`, `&f(&1)`, `&#Point{x: &1}` ``.
+``a capture's `&` is written against its body, with no space: `&(&1 > 2)`, `&f(&1)`, `&Point{x: &1}` ``.
 
 `&N` is parameter N of the capture around it. `&` and a decimal number from
 1 with no leading zero is one token; `&0` is
@@ -2620,7 +2631,7 @@ whose help names the impls.
 
 Any other capture's parameters have no names and no defaults, except a
 struct literal whose `&N`s are its whole fields, each once, which takes the
-fields' names: after `mk: (Int) -> Point = &#Point{x: &1, y: 0}`, `mk(x: 3)`
+fields' names: after `mk: (Int) -> Point = &Point{x: &1, y: 0}`, `mk(x: 3)`
 works, while `big(lhs: 3)` after `big: (Int) -> Bool = &(&1 > 2)` is
 `no parameter named 'lhs'`.
 
@@ -2732,7 +2743,7 @@ struct User {
 }
 
 fn main() {
-    users = [#User{name: "Ada", age: 36}, #User{name: "Alan", age: 41}]
+    users = [User{name: "Ada", age: 36}, User{name: "Alan", age: 41}]
     dbg users |> Iter.map(.name) |> Iter.to_list() // ["Ada", "Alan"]
     age: (User) -> Int = .age
     dbg Iter.map(users, age) |> Iter.to_list() // [36, 41]
@@ -2912,7 +2923,7 @@ derive ToJson for Game
 derive FromJson for Game
 
 export fn new_game(word: String) -> Game {
-    #Game{word, guesses: []}
+    Game{word, guesses: []}
 }
 
 export fn guess(game: Game, letter: String) -> Game {
@@ -3371,7 +3382,7 @@ fn main() {
 - **An `or` pattern goes in parentheses:** `kind is (.Circle or .Square)`. A
   bare `or` after the pattern is the Boolean `or`, so `x is .A or y > 0` is `(x
   is .A) or (y > 0)`. When the right side can only be a pattern (`_`, a
-  `.Variant`, `#.B{...}` or `%.B{...}`), it is the parse error `` this `or`
+  `.Variant`, `.B{...}` or `%.B{...}`), it is the parse error `` this `or`
   joins two Bool values, and a pattern cannot be its right operand: `is` takes
   one pattern ``. When the right side is read as a Bool and is not one, the
   `'or' operands must be Bool` error's help names the parenthesized form.
@@ -4011,8 +4022,8 @@ match a `Float` (write `3.0`).
 ### Variant patterns
 
 A variant pattern names the variant in the dot-leading form (`.Circle`,
-`#.Circle{r}`, `.Some(x)`) or qualified by its enum (`Shape.Circle`,
-`#Shape.Circle{r}`). Its payload pattern is written as the variant is built
+`.Circle{r}`, `.Some(x)`) or qualified by its enum (`Shape.Circle`,
+`Shape.Circle{r}`). Its payload pattern is written as the variant is built
 (§4 *Enums (Algebraic Data Types)*).
 
 ```nomi
@@ -4024,14 +4035,14 @@ enum Shape {
 
 fn area(shape: Shape) -> Float {
     case shape {
-        #.Circle{r} -> 3.14 * r * r
-        #.Rect{w, h} -> w * h
+        .Circle{r} -> 3.14 * r * r
+        .Rect{w, h} -> w * h
         .Point -> 0.0
     }
 }
 
 fn main() {
-    dbg area(#Shape.Rect{w: 2.0, h: 3.0}) // 6.0
+    dbg area(Shape.Rect{w: 2.0, h: 3.0}) // 6.0
 }
 ```
 
@@ -4040,13 +4051,13 @@ fn main() {
 - A qualifier must name the scrutinee's enum, or a module-qualified or imported
   spelling of it. An unknown name is an error (`C6lor.Blue` is `unknown type
   "C6lor"`), and so is another enum, even one with a variant of that name.
-- A bare variant name (`Circle`, `#Circle{r}`, `Items[x, y]`, `%Named{"k" =>
+- A bare variant name (`Circle`, `Circle{r}`, `Items[x, y]`, `%Named{"k" =>
   v}`) is accepted only for a prelude variant (`Ok`, `Err`, `Some`, `None`,
   `True`, `False`) or one an owner selector imports (`import
   shape.Shape.{Circle}`). Otherwise it is the error `bare variant 'Blue' in
   pattern position; use '.Blue' (or 'Color.Blue')`.
 - A variant that carries data is matched with its payload written:
-  `Some(_)`, `Err(_)`, `#.Rect{}`. A bare `Err` is the error `variant Err
+  `Some(_)`, `Err(_)`, `.Rect{}`. A bare `Err` is the error `variant Err
   carries data; pattern needs an explicit payload (e.g. Err(_) or Err(name))`.
   A payload of a type with one value is still data: `Ping(Unit)` is matched as
   `.Ping(_)`. Only an `embeds` of a zero-sized type (`embeds Expired`) is
@@ -4054,7 +4065,7 @@ fn main() {
 
 ### Struct Destructuring
 
-`#Type{field: pattern, ...}` matches a struct. `#{field: pattern, ...}`
+`Type{field: pattern, ...}` matches a struct. `#{field: pattern, ...}`
 matches a struct or an anonymous struct.
 
 ```nomi
@@ -4065,14 +4076,14 @@ struct User {
 
 fn describe(user: User) -> String {
     case user {
-        #User{name: "Alice"} -> "found Alice"
-        #User{name, age} when age > 18 -> "adult: ${name}"
+        User{name: "Alice"} -> "found Alice"
+        User{name, age} when age > 18 -> "adult: ${name}"
         #{age: years} -> "minor of ${years}"
     }
 }
 
 fn main() {
-    dbg describe(#User{name: "Bo", age: 9}) // "minor of 9"
+    dbg describe(User{name: "Bo", age: 9}) // "minor of 9"
 }
 ```
 
@@ -4080,12 +4091,12 @@ fn main() {
 - `field` alone binds the field to a name of the same name, and `field:
   pattern` matches it against the pattern.
 - A written type name must name the value's struct, directly or through a
-  `typealias`. A typed pattern does not match an anonymous struct: `#User{name}
+  `typealias`. A typed pattern does not match an anonymous struct: `User{name}
   = #{name: "Ada"}` is the error `struct pattern names User, but the value is
   the anonymous struct #{name: String}`.
-- A pattern names each field once: `#User{age: 1, age: a}` is `field 'age' is
+- A pattern names each field once: `User{age: 1, age: a}` is `field 'age' is
   given twice in this User pattern`, and an anonymous one says `this struct
-  pattern`. A punned repeat (`#User{age, age}`) also binds `age` twice: ``
+  pattern`. A punned repeat (`User{age, age}`) also binds `age` twice: ``
   `age` is bound twice in one pattern; give each binding its own name ``.
 
 ### Tuple patterns
@@ -4320,7 +4331,7 @@ pattern's names are in scope in the condition.
 
 - A guard is a `Bool`: `n when n + 1 -> ...` is the error `` `when` guard must
   be Bool, got Int ``.
-- In a guard, `or` is the Boolean operator: `#.Circle{r} when r < 1.0 or r >
+- In a guard, `or` is the Boolean operator: `.Circle{r} when r < 1.0 or r >
   9.0`.
 - An arm with a guard never counts toward exhaustiveness.
 
@@ -4339,14 +4350,14 @@ enum Shape {
 
 fn describe(shape: Shape) -> String {
     case shape {
-        #.Circle{r} or #.Square{side: r} when r > 10.0 -> "big, ${r} across"
-        #.Circle{r} or #.Square{side: r} -> "${r} across"
+        .Circle{r} or .Square{side: r} when r > 10.0 -> "big, ${r} across"
+        .Circle{r} or .Square{side: r} -> "${r} across"
         .Point -> "a point"
     }
 }
 
 fn main() {
-    dbg describe(#Shape.Square{side: 2.0}) // "2.0 across"
+    dbg describe(Shape.Square{side: 2.0}) // "2.0 across"
 }
 ```
 
@@ -4401,7 +4412,7 @@ fn main() {
 
 - **Scope.** `as` binds looser than every other pattern construct, `or`
   included. It names everything to its left in its position: `Ok(x) as r` binds
-  the whole `Result`, `Ok(#T{kind: .A} as t)` the payload, and `"/u/" + id as
+  the whole `Result`, `Ok(T{kind: .A} as t)` the payload, and `"/u/" + id as
   path` the whole string. `A or B as x` names the value whichever alternative
   matched. To name one alternative, parenthesize it: `.A(n) as a or .B(n)` is
   the parse error ``` an `as` names the whole `or` pattern, so it goes after
@@ -4481,13 +4492,13 @@ fn area(c: Circle) -> Float {
 
 fn describe(value: Shape) -> Float {
     case value {
-        #.Circle{radius: _} -> area(value) // value is a Circle here
+        .Circle{radius: _} -> area(value) // value is a Circle here
         .Point -> 0.0
     }
 }
 
 fn main() {
-    dbg describe(#Circle{radius: 1.0}) // 3.14
+    dbg describe(Circle{radius: 1.0}) // 3.14
 }
 ```
 
@@ -4497,8 +4508,8 @@ fn main() {
   value, lambdas created there included. A name the arm rebinds is a new
   binding.
 - **Where.** A `case` arm, and the first branch of `if Pattern = name`, whose
-  pattern matches one `embeds` variant: `#.Circle{radius}`,
-  `#Shape.Circle{radius: r}`, and `.Id(n)` for an embedded distinct `Id`. An
+  pattern matches one `embeds` variant: `.Circle{radius}`,
+  `Shape.Circle{radius: r}`, and `.Id(n)` for an embedded distinct `Id`. An
   `as` around the pattern narrows the name as it would without the `as`; the
   `as` name keeps the type of its position.
 - An `or` pattern, a struct-shaped or positional variant that is not an
@@ -4552,7 +4563,7 @@ fn main() {
   "reason"` or `todo`; a branch every path of which leaves) or produces a
   fallback. A path that traps binds none of the names.
 - **A fallback** is allowed only when the pattern names one variant with a
-  payload, `Variant(inner)` or `#.Variant{fields}`, whose inner pattern always
+  payload, `Variant(inner)` or `.Variant{fields}`, whose inner pattern always
   matches. The fallback has the payload's type (for a struct-shaped variant,
   the anonymous struct of its fields), and the inner pattern binds from it as
   it would from a match: `Ok(#(w, h)) = r else { #(80, 24) }` binds `w` to 80.
@@ -5112,7 +5123,7 @@ fn tag_of<T>(x: T) -> Int where T: Tagged {
 }
 
 fn main() {
-    dbg tag_of(#Event{tag: 7, name: "start"}) // 7
+    dbg tag_of(Event{tag: 7, name: "start"}) // 7
 }
 ```
 
@@ -5145,7 +5156,7 @@ impl Formatted for User {
 }
 
 fn main() {
-    user = #User{name: "Alice"}
+    user = User{name: "Alice"}
     dbg User.format(user, "pretty") // "User: Alice (pretty)"
     dbg Formatted.format(user, "brief") // "User: Alice (brief)"
 }
@@ -5182,7 +5193,7 @@ take options after `with` and constraints after `where`, `with` first:
 ```nomi
 derive Display for Box<T> where T: Display
 
-derive ToJson for User with #ToJson.Options{rename_all: Json.Case.Camel}
+derive ToJson for User with ToJson.Options{rename_all: Json.Case.Camel}
 ```
 
 ### Matching an impl to its interface
@@ -5249,7 +5260,7 @@ impl Performer for Dog {
 }
 
 fn main() {
-    rex = #Dog{name: "Rex"}
+    rex = Dog{name: "Rex"}
     dbg Speaker.speak(rex) // "Rex: woof"
     dbg Performer.speak(rex) // "Rex takes a bow"
 }
@@ -5303,7 +5314,7 @@ type parameter is in scope in the whole header and the `where` clause.
 
 ```nomi
 fn step_by<T, S>(r: Range<T>, by: S) -> Iter<T> where T: Comparable and Steppable<S> {
-    #StepByRange{range: r, by}
+    StepByRange{range: r, by}
 }
 
 opaque struct StepByRange<T, S> where T: Comparable {
@@ -5407,7 +5418,7 @@ fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T> {
 }
 
 fn main() {
-    b = #Box{n: 1, s: "a"}
+    b = Box{n: 1, s: "a"}
     dbg Box.holds(b, 1) // True: Holds<Int>
     dbg Holds.holds(b, "b") // False: Holds<String>
     dbg held_by(b, "a") // True: the bound at String
@@ -5499,7 +5510,7 @@ impl Multiply<Rate, Decimal> for Decimal {
 }
 
 fn main() {
-    rate = #Rate{per_unit: 4.25d}
+    rate = Rate{per_unit: 4.25d}
     dbg 12.5d * rate // 53.125d
     dbg 2d * 3d // 6d: std's impl
 }
@@ -5571,7 +5582,7 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   Through the implementing type or a bounded type parameter every such call is
   accepted.
 - A generic function that instantiates itself at an ever-growing type (`fn
-  grow<T>(x: T)` calling `grow(#Box{inner: x})`) is a compile error at that call
+  grow<T>(x: T)` calling `grow(Box{inner: x})`) is a compile error at that call
   (§4 *Generics*).
 
 ### Display and Debug
@@ -5679,8 +5690,8 @@ derive Equatable for Point
 derive Hashable for Point
 
 fn main() {
-    dbg #Point{x: 1, y: 2} == #Point{x: 1, y: 2} // True
-    dbg Hashable.hash(#Point{x: 1, y: 2}) // 33
+    dbg Point{x: 1, y: 2} == Point{x: 1, y: 2} // True
+    dbg Hashable.hash(Point{x: 1, y: 2}) // 33
 }
 ```
 
@@ -5719,22 +5730,22 @@ fn main() {
 | `Equatable` | Field by field with `==`, stopping at the first difference. Enum values are equal when the variants match and then the payloads. |
 | `Hashable` | `Hashable.hash(f0) * 31 + Hashable.hash(f1)`, folded left over the fields with wrapping arithmetic. An enum mixes its variant's declaration index ahead of the payload. |
 | `Comparable` | Lexicographic in field declaration order. An earlier-declared variant is less than a later one, and ties compare the payloads. |
-| `Debug` | The literal shape: `#Point{x: 3, y: 4}`, `Circle(5.0)` (the variant, with no enum prefix). |
-| `Display` | `Debug`'s shape with nested strings unquoted: `#C{name: bob}` where `Debug` gives `#C{name: "bob"}`. |
-| `ToJson` | Fields as object keys; a distinct type through its inner value; a bare variant as its name, a payload variant as an object keyed by its name. `#ToJson.Options{rename_all: ...}` sets the key case. |
-| `FromJson` | The inverse of derived `ToJson`. A missing `Maybe<T>` field is `None` and a missing defaulted field takes its default. A mismatch names the variant and field. `#FromJson.Options{rename_all: ...}` sets the key case. |
+| `Debug` | The literal shape: `Point{x: 3, y: 4}`, `Circle(5.0)` (the variant, with no enum prefix). |
+| `Display` | `Debug`'s shape with nested strings unquoted: `C{name: bob}` where `Debug` gives `C{name: "bob"}`. |
+| `ToJson` | Fields as object keys; a distinct type through its inner value; a bare variant as its name, a payload variant as an object keyed by its name. `ToJson.Options{rename_all: ...}` sets the key case. |
+| `FromJson` | The inverse of derived `ToJson`. A missing `Maybe<T>` field is `None` and a missing defaulted field takes its default. A mismatch names the variant and field. `FromJson.Options{rename_all: ...}` sets the key case. |
 | `Variants` | Only for an enum without type parameters whose variants carry no data. `variants()` lists every variant in declaration order: `Coin.variants() == [Coin.Penny, Coin.Nickel]`. |
 
-- The `Hashable` mix collides easily: `Hashable.hash(#Point{x: 0, y: 31}) ==
-  Hashable.hash(#Point{x: 1, y: 0}) == 31`. It is meant for in-process
+- The `Hashable` mix collides easily: `Hashable.hash(Point{x: 0, y: 31}) ==
+  Hashable.hash(Point{x: 1, y: 0}) == 31`. It is meant for in-process
   bucketing.
 - `derive Display` and `derive Debug` give the same output for a type with no
   `String` inside it. Each variant shape renders as follows (`D` is the derived
-  interface applied to the part): a struct as `#T{f1: D(v1), ...}` (`#T{}`
+  interface applied to the part): a struct as `T{f1: D(v1), ...}` (`T{}`
   when empty); a bare variant as its name; a positional variant as `V(D(p0),
   ...)`, with one part per element of a payload declared as a tuple
   (`Node(Leaf(1), Leaf(2))`) and one part otherwise (`Some(#(1, 2))`); a
-  struct-payload variant as `#V{f: D(v), ...}`; an `embeds` variant as the
+  struct-payload variant as `V{f: D(v), ...}`; an `embeds` variant as the
   embedded value's rendering; a distinct primitive as `T(D(inner))`; a distinct
   tuple as `#T(D(a), D(b))`; a distinct map, vector or set in the call form
   (`Kvs(%{"a" => 1})`, `Path(#[1, 2])`, `Tags(%["a"])`); a zero-sized distinct
@@ -5929,7 +5940,7 @@ impl Iter for Countdown {
         if collection.remaining <= 0 {
             True
         } else if yield(collection.remaining) {
-            each_while(#Countdown{remaining: collection.remaining - 1}, yield)
+            each_while(Countdown{remaining: collection.remaining - 1}, yield)
         } else {
             False
         }
@@ -5937,8 +5948,8 @@ impl Iter for Countdown {
 }
 
 fn main() {
-    dbg #Countdown{remaining: 3} |> Iter.map(&(&1 * 10)) |> Iter.to_list() // [30, 20, 10]
-    dbg #Countdown{remaining: 3} |> Iter.sum() // 6
+    dbg Countdown{remaining: 3} |> Iter.map(&(&1 * 10)) |> Iter.to_list() // [30, 20, 10]
+    dbg Countdown{remaining: 3} |> Iter.sum() // 6
 }
 ```
 
@@ -6252,7 +6263,7 @@ These are not re-imports:
 
 Taught in [Modules & Imports](/modules-and-imports/#visibility).
 
-A top-level declaration is private to its file unless it carries `pub`. Other files reach a `pub` declaration through the file's qualifier (`io.print(...)`, `#io.Error.NotFound{...}`) or by importing it by name. Inside the declaring file, its declarations are bare.
+A top-level declaration is private to its file unless it carries `pub`. Other files reach a `pub` declaration through the file's qualifier (`io.print(...)`, `io.Error.NotFound{...}`) or by importing it by name. Inside the declaring file, its declarations are bare.
 
 ```nomi
 pub struct Config {
@@ -6275,7 +6286,7 @@ fn validate(c: Config) -> Bool {
 - **A file qualifier is not a value.** `io` alone, as a statement, a binding's value or an argument, is the error `` `io` is a file, not a value ``.
 - **File API is top-level functions.** A file's `pub fn` and `pub host fn` are reached through its qualifier (`users.find(...)`). A function or `once` declared in an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
 - **Private names are invisible to other files.** No other file can name a private declaration in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header. A qualified spelling is the error `file 'other' has no member 'Hidden'`, and an import is `'Hidden' is private and cannot be imported`.
-- **A private type may still be a type argument.** A file may pass its own private type to another file's public generic (`other.ident(#Point{x: 1})`). Only the declaring file names the type.
+- **A private type may still be a type argument.** A file may pass its own private type to another file's public generic (`other.ident(Point{x: 1})`). Only the declaring file names the type.
 - **Impl functions follow the interface.** If the interface is `pub`, other files can call an impl's functions; if it is private, they cannot. There is no per-function `pub` in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
 - **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access private (§4 *Opaque distinct types*). `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
@@ -6302,7 +6313,7 @@ struct Secret {
 }
 
 pub fn leak() -> Secret {
-    #Secret{value: "x"}
+    Secret{value: "x"}
 } // error: function return exposes private type Secret
 ```
 
@@ -6374,11 +6385,11 @@ To choose the status, `main` returns std/process's `Exit` in its `Err`. `Exit` i
 import std/process.Exit
 
 fn run() -> Result<Unit, Exit> {
-    Err(#Exit{code: 2, message: "usage: count <file>"})
+    Err(Exit{code: 2, message: "usage: count <file>"})
 } // as `main`: prints `usage: count <file>` and exits 2
 ```
 
-Only std's `Exit` does this. A program's own type named `Exit` is an ordinary error and prints after `error: `. No function exits on the spot: an `Exit` returned through `?` ends the program from anywhere `main` calls. A test checks an exit as a value: `assert main() == Err(#Exit{code: 2, message: "usage"})`.
+Only std's `Exit` does this. A program's own type named `Exit` is an ordinary error and prints after `error: `. No function exits on the spot: an `Exit` returned through `?` ends the program from anywhere `main` calls. A test checks an exit as a value: `assert main() == Err(Exit{code: 2, message: "usage"})`.
 
 A boot that returns `Err` ends the program the same way, before `main` runs (*Cleanup and boot failure* below). For a boot declared `-> Result<App, Exit>`, supervised tasks drain and boot's deferred calls run before the program exits with the code, so the message prints after them.
 
@@ -6401,7 +6412,7 @@ pub struct Startup {
 }
 ```
 
-Startup is not ambient. Boot passes what helpers need as ordinary arguments, and a test builds one as an ordinary struct (`#Startup{args: ["-v"]}`). The runtime calls a boot that takes no parameter with no arguments, and passes the process's `Startup` to one that takes it. The parameter may have a default, `startup: Startup = #Startup{}`; the runtime always passes the real one, so the default serves only a `group`'s `boot` line that passes none (§17 *Groups*).
+Startup is not ambient. Boot passes what helpers need as ordinary arguments, and a test builds one as an ordinary struct (`Startup{args: ["-v"]}`). The runtime calls a boot that takes no parameter with no arguments, and passes the process's `Startup` to one that takes it. The parameter may have a default, `startup: Startup = Startup{}`; the runtime always passes the real one, so the default serves only a `group`'s `boot` line that passes none (§17 *Groups*).
 
 ```nomi
 import std/io
@@ -6411,7 +6422,7 @@ struct App {
 }
 
 fn boot(startup: Startup) -> Result<App, String> {
-    Ok(#App{name: List.head(startup.args) |> Maybe.with_default("world")})
+    Ok(App{name: List.head(startup.args) |> Maybe.with_default("world")})
 }
 
 fn main() {
@@ -6439,7 +6450,7 @@ The only call of an entry boot is a `group`'s `boot` line (§17 *Groups*). A tes
 
 Taught in [App Fields, Defer & Context](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
 
-`with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `?`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = #FakeStore{}`.
+`with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `?`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = FakeStore{}`.
 
 Several fields take several lines. Each value is evaluated when its line runs, so a later line reads what an earlier one replaced:
 
@@ -6470,7 +6481,7 @@ struct App {
 }
 
 fn boot() -> Result<App, String> {
-    Ok(#App{greeting: "hello"})
+    Ok(App{greeting: "hello"})
 }
 
 fn greet() -> String {
@@ -6521,7 +6532,7 @@ struct App {
 fn boot(startup: Startup) -> Result<App, String> {
     defer io.print("boot cleanup")
     name = List.head(startup.args) |> Maybe.to_result("pass a name")?
-    Ok(#App{name})
+    Ok(App{name})
 }
 ```
 
@@ -6564,7 +6575,7 @@ struct App {
 }
 
 fn boot() -> Result<App, String> {
-    Ok(#App{context: Context.root()})
+    Ok(App{context: Context.root()})
 }
 
 fn main() {
@@ -6777,7 +6788,7 @@ struct App {
 }
 
 fn boot() -> Result<App, String> {
-    Ok(#App{
+    Ok(App{
         context: Context.root(),
         audit: Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
     })
@@ -6879,7 +6890,7 @@ import {
 }
 
 group "configured sender" {
-    boot server.boot(#Startup{env: %{"SENDER" => "ada"}})
+    boot server.boot(Startup{env: %{"SENDER" => "ada"}})
 
     test "reads the booted sender" {
         assert App.sender == "ada"
@@ -7017,7 +7028,7 @@ The rules:
 - `subtests` is a statement whose value is `Unit`, and it fails as an assertion does. In a function that returns `Result<_, AssertionFailure>`, a failure returns `Err(failure)`, whose `keyword` is `"subtests"`, whose `reason` is the count line (`2 of 3 subtests failed`), and whose `subtests` field lists each failed row as a `SubtestFailure` with its `row` and its `failure`. Where an assertion cannot stand, neither can `subtests`: in a function with another result (`` `subtests` can return AssertionFailure, but the enclosing function returns Int ``), in a lambda, in a `once` initializer (`` `subtests` cannot be used in the initializer of `once v`: a `once` has no function to return from ``) or in a default. It cannot be written in a `setup` (`` `subtests` cannot be used in a `setup`: a setup builds the value each test binds ``) or inside another `subtests` body (`` `subtests` cannot be written inside another `subtests` body: each row of the outer statement is one case ``).
 - `subtests` is a keyword only where a statement starts with it, an expression starts on its line, and a comma follows that expression, or after `|>`. Anywhere else it is an ordinary name: `subtests = rows` and a function named `subtests` work.
 
-**Row names.** `subtests rows, pattern, name { body }` names each row. `name` is an expression of type `String`, written after the pattern and a comma, and evaluated once per row after the pattern binds and before the body runs, in the scope of the pattern's bindings. A binding only the name reads counts as used. The name ends where the body's `{` begins, and a struct literal, which starts with `#`, may stand in it (`#Point{x, y} |> Point.describe()`). A `_` or `_`-prefixed name in the pattern discards a column either way.
+**Row names.** `subtests rows, pattern, name { body }` names each row. `name` is an expression of type `String`, written after the pattern and a comma, and evaluated once per row after the pattern binds and before the body runs, in the scope of the pattern's bindings. A binding only the name reads counts as used. The name ends where the body's `{` begins, and a struct literal, which starts with `#`, may stand in it (`Point{x, y} |> Point.describe()`). A `_` or `_`-prefixed name in the pattern discards a column either way.
 
 - A name of another type is `` the name of a `subtests` row must be a String, got Int ``.
 - The name is evaluated on its own, so `return`, `break`, `continue`, `?` and an assertion directly in it are errors, such as `` `?` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs ``.
@@ -7105,7 +7116,7 @@ impl Literal for Box {
             }
         })
 
-        #Box{contents: body}
+        Box{contents: body}
     }
 }
 

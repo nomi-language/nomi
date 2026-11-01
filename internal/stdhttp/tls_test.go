@@ -69,11 +69,11 @@ struct App {
 }
 
 fn boot(_startup: Startup) -> Result<App, String> {
-    Ok(#App{web: Supervisor.new(max_running: 8)})
+    Ok(App{web: Supervisor.new(max_running: 8)})
 }
 
 fn hello(request: Request) -> Response {
-    #Response{body: Body.Text("secure ${request.url.path}")}
+    Response{body: Body.Text("secure ${request.url.path}")}
 }
 
 fn echo(conn: Connection) -> Unit {
@@ -84,12 +84,12 @@ fn echo(conn: Connection) -> Unit {
 fn main() {
     certificate = Certificate.load("CERT", "KEY")!
     io.print("subject ${Certificate.info(certificate).subject} ${Certificate.info(certificate).dns_names}")
-    trusted = #ClientConfig{roots: Roots.Files(["CERT"])}
+    trusted = ClientConfig{roots: Roots.Files(["CERT"])}
 
-    listener = http.listen(#Server{address: "127.0.0.1:0", tls: Some(#ServerConfig{certificates: [certificate]})})!
+    listener = http.listen(Server{address: "127.0.0.1:0", tls: Some(ServerConfig{certificates: [certificate]})})!
     _ = Supervisor.spawn(App.web, fn -> http.serve(listener, hello, App.web))
     base = "https://${Listener.address(listener)}"
-    client = Client.new(#ClientOptions{tls: Some(trusted)})
+    client = Client.new(ClientOptions{tls: Some(trusted)})
     response = Client.get(client, Url.parse("${base}/hi")!)!
     io.print("https ${Status.code(response.status)} ${Response.text(response)!} HTTP/${response.protocol.major}")
     untrusted = http.get(Url.parse("${base}/hi")!)
@@ -108,7 +108,7 @@ fn main() {
     net.Listener.close(plain)
 
     starttls = net.listen("127.0.0.1:0")!
-    _ = Supervisor.spawn(App.web, fn -> net.serve(starttls, fn c -> echo(tls.server(c, #ServerConfig{certificates: [certificate]})!), App.web))
+    _ = Supervisor.spawn(App.web, fn -> net.serve(starttls, fn c -> echo(tls.server(c, ServerConfig{certificates: [certificate]})!), App.web))
     upgraded = tls.client(net.dial(net.Listener.address(starttls))!, #{..trusted, server_name: Some("localhost")})!
     _ = Writer.write_text(Connection.writer(upgraded), "starttls\n")
     io.print("upgraded ${Reader.read_line(Connection.reader(upgraded))! |> Maybe.with_default("-")} ${Iter.count(tls.state(upgraded)!.verified_chains)}")
@@ -116,22 +116,22 @@ fn main() {
     net.Listener.close(starttls)
     io.print("bad pem ${Certificate.from_pem("x", "y") |> Result.is_err()}")
 
-    tuned = net.listen("127.0.0.1:0", #net.ListenOptions{keep_alive: #net.KeepAlive{enabled: False}})!
+    tuned = net.listen("127.0.0.1:0", net.ListenOptions{keep_alive: net.KeepAlive{enabled: False}})!
     tuned_address = net.Listener.address(tuned)
     net.Listener.set_deadline(tuned, Some(Instant.now()))
     io.print("accept deadline ${net.Listener.accept(tuned) |> Result.map(fn _ -> "accepted") |> Result.map_err(net.Error.is_timeout)}")
     net.Listener.set_deadline(tuned, None)
-    client_conn = net.dial(tuned_address, #net.DialOptions{keep_alive: #net.KeepAlive{interval: Some(Duration.seconds(5))}})!
+    client_conn = net.dial(tuned_address, net.DialOptions{keep_alive: net.KeepAlive{interval: Some(Duration.seconds(5))}})!
     Connection.set_no_delay(client_conn, False)
     Connection.set_linger(client_conn, Some(Duration.seconds(0)))
-    Connection.set_keep_alive(client_conn, #net.KeepAlive{idle: Some(Duration.seconds(30))})
+    Connection.set_keep_alive(client_conn, net.KeepAlive{idle: Some(Duration.seconds(30))})
     Connection.close_read(client_conn)
     io.print("tuned ${Connection.is_multipath(client_conn)}")
     Connection.close(client_conn)
     net.Listener.close(tuned)
     io.print("refused ${net.dial(tuned_address) |> Result.map(fn _ -> "connected")}")
 
-    secure = tls.listen("127.0.0.1:0", #ServerConfig{certificates: [certificate], next_protocols: ["echo/1"]})!
+    secure = tls.listen("127.0.0.1:0", ServerConfig{certificates: [certificate], next_protocols: ["echo/1"]})!
     _ = Supervisor.spawn(App.web, fn -> net.serve(secure, echo, App.web))
     sconn = tls.dial(net.Listener.address(secure), #{..trusted, next_protocols: ["echo/1"]})!
     _ = Writer.write_text(Connection.writer(sconn), "pong\n")

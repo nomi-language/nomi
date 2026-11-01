@@ -28,7 +28,7 @@ func TestExpectedTypeSeed_StructField(t *testing.T) {
   exits: Map<Direction, Place>
 }
 fn demo() -> Room {
-  #Room{exits: Iter.to_map([#(.North, .Cave), #(.East, .Hall)])}
+  Room{exits: Iter.to_map([#(.North, .Cave), #(.East, .Hall)])}
 }`
 	expectNoErrorsT(t, checkWithStdlib(src))
 }
@@ -134,7 +134,7 @@ func TestExpectedTypeSeed_EmptyList_StructField(t *testing.T) {
   words: Map<String, List<Int>>
 }
 fn demo() -> Index {
-  #Index{words: Iter.to_map([])}
+  Index{words: Iter.to_map([])}
 }`
 	expectNoErrorsT(t, checkWithStdlib(src))
 }

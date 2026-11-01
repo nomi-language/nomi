@@ -89,22 +89,22 @@ func helperPath(t *testing.T) string {
 // answers that say what the helper would; both print the same.
 const conformanceBody = `
 fn body(helper: String) {
-    echoed = process.output(#Command{program: helper, args: ["nomi-process-helper", "echo", "a b", "*"]})?
+    echoed = process.output(Command{program: helper, args: ["nomi-process-helper", "echo", "a b", "*"]})?
     io.print("echo: ${Bytes.to_string(echoed.stdout)!} ${echoed.status}")
 
-    failed = process.output(#Command{program: helper, args: ["nomi-process-helper", "fail", "3"]})?
+    failed = process.output(Command{program: helper, args: ["nomi-process-helper", "fail", "3"]})?
     io.print("fail: ${Bytes.to_string(failed.stderr)!} ${failed.status} ${Status.is_success(failed.status)}")
 
-    ran = process.run(#Command{program: helper, args: ["nomi-process-helper", "echo", "inherited"]})?
+    ran = process.run(Command{program: helper, args: ["nomi-process-helper", "echo", "inherited"]})?
     io.print("run: ${ran}")
 
-    upper = process.output(#Command{program: helper, args: ["nomi-process-helper", "upper", "1"], stdin: Stdin.Text("hi")})?
+    upper = process.output(Command{program: helper, args: ["nomi-process-helper", "upper", "1"], stdin: Stdin.Text("hi")})?
     io.print("upper: ${Bytes.to_string(upper.stdout)!}")
 
-    env = process.output(#Command{program: helper, args: ["nomi-process-helper", "env", "NOMI_X"], env: %{"NOMI_X" => "set"}})?
+    env = process.output(Command{program: helper, args: ["nomi-process-helper", "env", "NOMI_X"], env: %{"NOMI_X" => "set"}})?
     io.print("env: ${Bytes.to_string(env.stdout)!}")
 
-    streamed = process.with_spawned(#Command{program: helper, args: ["nomi-process-helper", "upper", "2"]}, fn child -> {
+    streamed = process.with_spawned(Command{program: helper, args: ["nomi-process-helper", "upper", "2"]}, fn child -> {
         _ = Writer.write_text(Child.stdin(child), "abc")
         status = Child.wait(child)?
         text = Reader.read_all_text(Child.stdout(child))?
@@ -114,7 +114,7 @@ fn body(helper: String) {
     spawned = streamed?
     io.print("spawned: ${spawned}")
 
-    case process.output(#Command{program: "nomi-no-such-program"}) {
+    case process.output(Command{program: "nomi-no-such-program"}) {
         Ok(_) -> io.print("missing: started")
         Err(e) -> io.print("missing: ${e}")
     }
@@ -155,11 +155,11 @@ fn main() -> Result<Unit, Error> {
 	fakeSrc := conformanceImports + "    std/process_testing.{self, Answer}\n}\n" + fmt.Sprintf(`
 fn main() -> Result<Unit, Error> {
     helper = %q
-    a = fn args: List<String>, stdout: String -> #Answer{program: helper, args: Some(["nomi-process-helper", ..args]), stdout}
+    a = fn args: List<String>, stdout: String -> Answer{program: helper, args: Some(["nomi-process-helper", ..args]), stdout}
 
     answers = [
         a(["echo", "a b", "*"], "a b\n*\n"),
-        #Answer{program: helper, args: Some(["nomi-process-helper", "fail", "3"]), code: 3, stderr: "bad\n"},
+        Answer{program: helper, args: Some(["nomi-process-helper", "fail", "3"]), code: 3, stderr: "bad\n"},
         a(["echo", "inherited"], "inherited\n"),
         a(["upper", "1"], "HI"),
         a(["env", "NOMI_X"], "set\n"),
@@ -190,7 +190,7 @@ func TestWithSpawnedKillsWhatItStarted(t *testing.T) {
 }
 
 fn main() -> Result<Unit, Error> {
-    process.with_spawned(#Command{program: %q, args: ["nomi-process-helper", "sleep"]}, fn _ -> Unit)
+    process.with_spawned(Command{program: %q, args: ["nomi-process-helper", "sleep"]}, fn _ -> Unit)
 }
 `, helperPath(t))
 	start := time.Now()
@@ -212,7 +212,7 @@ func TestDirRunsTheProgramThere(t *testing.T) {
 }
 
 fn main() -> Result<Unit, Error> {
-    out = process.output(#Command{program: %q, args: ["nomi-process-helper", "pwd"], dir: Some(%q)})?
+    out = process.output(Command{program: %q, args: ["nomi-process-helper", "pwd"], dir: Some(%q)})?
     io.write(Bytes.to_string(out.stdout)!)
     Ok(Unit)
 }
@@ -235,8 +235,8 @@ func TestClearEnvLeavesOnlyTheCommandsVariables(t *testing.T) {
 }
 
 fn main() -> Result<Unit, Error> {
-    kept = process.output(#Command{program: %[1]q, args: ["nomi-process-helper", "env", "NOMI_INHERITED"]})?
-    cleared = process.output(#Command{program: %[1]q, args: ["nomi-process-helper", "env", "NOMI_INHERITED"], clear_env: True})?
+    kept = process.output(Command{program: %[1]q, args: ["nomi-process-helper", "env", "NOMI_INHERITED"]})?
+    cleared = process.output(Command{program: %[1]q, args: ["nomi-process-helper", "env", "NOMI_INHERITED"], clear_env: True})?
     io.write("${Bytes.to_string(kept.stdout)!}|${Bytes.to_string(cleared.stdout)!}")
     Ok(Unit)
 }
@@ -256,7 +256,7 @@ func TestWithSpawnedKillsWhenTheBodyTraps(t *testing.T) {
 }
 
 fn main() -> Result<Unit, Error> {
-    process.with_spawned(#Command{program: %q, args: ["nomi-process-helper", "sleep"]}, fn _ -> {
+    process.with_spawned(Command{program: %q, args: ["nomi-process-helper", "sleep"]}, fn _ -> {
         unreachable "stop here"
     })
 }

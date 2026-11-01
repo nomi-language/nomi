@@ -28,7 +28,7 @@ pub opaque struct LinkedList<T> {
 impl LinkedList<T> {
     /// A list with no values.
     pub fn new() -> LinkedList<T> {
-        #LinkedList{front: [], back: []}
+        LinkedList{front: [], back: []}
     }
 
     /// `list` with `value` after its last value.
@@ -50,7 +50,7 @@ impl LinkedList<T> {
 
             [] -> {
                 case Iter.reverse(list.front) {
-                    [last, ..back] -> Some(#(last, #LinkedList{front: [], back}))
+                    [last, ..back] -> Some(#(last, LinkedList{front: [], back}))
                     [] -> None
                 }
             }
@@ -66,7 +66,7 @@ impl LinkedList<T> {
 
             [] -> {
                 case Iter.reverse(list.back) {
-                    [first, ..front] -> Some(#(first, #LinkedList{front, back: []}))
+                    [first, ..front] -> Some(#(first, LinkedList{front, back: []}))
                     [] -> None
                 }
             }
@@ -76,7 +76,7 @@ impl LinkedList<T> {
     /// `list` without the first value equal to `value`; the same values when
     /// there is none.
     pub fn delete(list: LinkedList<T>, value: T) -> LinkedList<T> where T: Equatable {
-        #LinkedList{front: list |> Iter.to_list() |> List.remove(value), back: []}
+        LinkedList{front: list |> Iter.to_list() |> List.remove(value), back: []}
     }
 }
 

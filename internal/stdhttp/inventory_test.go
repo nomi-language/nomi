@@ -295,7 +295,7 @@ var (
 
 // resolve checks the Nomi name in text's first backticks: `Type`,
 // `Type.member`, `module.name`, `module.Type.member`, `Iface for Type` or
-// `#Type{..., field: ...}`.
+// `Type{..., field: ...}`.
 func (ix *stdIndex) resolve(text string) error {
 	m := firstCode.FindStringSubmatch(text)
 	if m == nil {
@@ -358,7 +358,7 @@ func (ix *stdIndex) member(typ, name string) error {
 // does not, so a covered row cannot name a function std lacks.
 func TestInventoryNamesResolveAgainstStd(t *testing.T) {
 	std := indexStd(t, filepath.Join("..", "..", "std"))
-	for _, ok := range []string{"`String.trim(s)`", "`Display for Int`", "`io.Error.NotFound`", "`url.escape_query(text)`", "`Duration`", "`#Command{..., dir: Some(d)}`"} {
+	for _, ok := range []string{"`String.trim(s)`", "`Display for Int`", "`io.Error.NotFound`", "`url.escape_query(text)`", "`Duration`", "`Command{..., dir: Some(d)}`"} {
 		if err := std.resolve(ok); err != nil {
 			t.Errorf("%s: %v", ok, err)
 		}

@@ -329,10 +329,10 @@ func (n *AnonStructType) TypeString() string {
 // DotVariantType is the TypeExpr produced by the leading-dot variant shorthand
 // in TypeName positions of literal-attach forms and patterns. Examples:
 //
-//	StructLit{TypeName: &DotVariantType{Name: "Rect"}}  // #.Rect{w: 4.0}
+//	StructLit{TypeName: &DotVariantType{Name: "Rect"}}  // .Rect{w: 4.0}
 //	MapLit{TypeName: &DotVariantType{Name: "Obj"}}      // %.Obj{"k" => v}
 //	ListLit{TypeName: &DotVariantType{Name: "Arr"}}     // .Arr[1, 2, 3]
-//	StructPattern{TypeName: &DotVariantType{Name: ...}} // case x { #.Rect{...} -> ... }
+//	StructPattern{TypeName: &DotVariantType{Name: ...}} // case x { .Rect{...} -> ... }
 //
 // The analyzer treats this TypeExpr as "resolve via expected type at this
 // position": at any expression / pattern position whose expected type is
@@ -1163,7 +1163,7 @@ func (n *Call) LineNum() int   { return n.Line }
 // the no-payload (`.Red`) and call-form (`.Circle(1.0)`) cases.
 //
 // Bare `.X` is a *DotVariant directly; `.X(args)` is a Call whose Func is a
-// *DotVariant. The literal-attach forms (`#.X{...}`, `.X[...]`, `%.X{"k" => v}`)
+// *DotVariant. The literal-attach forms (`.X{...}`, `.X[...]`, `%.X{"k" => v}`)
 // produce StructLit / ListLit / MapLit with `TypeName: &DotVariantType{...}`
 // rather than wrapping them in a DotVariant — those literal nodes already
 // carry the payload directly, and they own their own TypeName slot.
@@ -1288,7 +1288,7 @@ type StructDef struct {
 	// Opaque is set when the parser saw `opaque` before `struct`. It marks
 	// the type as opaque per spec §4 *Opaque distinct types*: outside the owning module the
 	// type name is usable (signatures, generic args) but the field set is
-	// hidden — no `#Name{...}` construction, no destructuring, no field
+	// hidden — no `Name{...}` construction, no destructuring, no field
 	// access. The flag flows through to the symbol and StructType during
 	// analysis so the opacity boundary is enforced at use sites.
 	Opaque     bool
@@ -1338,7 +1338,7 @@ type StructLit struct {
 	// Spread holds the head expression of a struct-update literal,
 	// `#{..base, field: value}` — the `base`. Nil for every other struct
 	// literal. It is only ever set on the anonymous form (TypeName == nil):
-	// the head carries the result type, so `#Cfg{..base}` has no meaning and
+	// the head carries the result type, so `Cfg{..base}` has no meaning and
 	// the parser does not produce it. Fields then hold only the overrides,
 	// and "missing field" stops being an error because the spread supplies
 	// every field (analysis/checker.go's checkStructLitAgainstStruct).
@@ -1349,7 +1349,7 @@ type StructLit struct {
 	SpreadCol  int
 	// EndTrivia holds trailing comments / blank lines between the last
 	// field and the closing `}`. Covers both nominal struct literals
-	// (`#Foo{a: 1, // comment\n}`) and the anonymous literal form
+	// (`Foo{a: 1, // comment\n}`) and the anonymous literal form
 	// (`#{a: 1, // comment\n}`) since they share this AST node.
 	EndTrivia []Trivia
 	Line      int
@@ -1886,7 +1886,7 @@ func (n *ImplBlock) LineNum() int   { return n.Line }
 // exactly one interface. Receiver is the type being derived for. Derive
 // requests the structurally-synthesized impl and has no method body. Options is
 // the optional compile-time codegen configuration expression in
-// `derive Iface for Type with #Options{...}`.
+// `derive Iface for Type with Options{...}`.
 type ImplConformance struct {
 	TriviaCarrier
 	SpanCarrier
@@ -2666,7 +2666,7 @@ func (n *Placeholder) LineNum() int   { return n.Line }
 
 // Capture is a function written as `&` and its body (spec §7, *Captures*):
 // a call (`&Int.max(&1, 0)`), a parenthesized expression (`&(&1 > 2)`) or a
-// literal (`&#Point{x: &1, y: 0}`, `&#(&1, 0)`, `&[&1]`). Each `&N` in Body
+// literal (`&Point{x: &1, y: 0}`, `&#(&1, 0)`, `&[&1]`). Each `&N` in Body
 // (a PlaceholderParam, or a Placeholder in a partial capture) is the
 // function's parameter N. A call of the function evaluates Body with the
 // parameters filled, as the equivalent lambda would. Line and Col are the
@@ -2841,7 +2841,7 @@ func (*IdentPattern) NodeType() string { return "IdentPattern" }
 func (n *IdentPattern) LineNum() int   { return n.Line }
 
 // AsPattern matches Pattern and also binds the whole matched value to Name:
-// `Ok(t) as r`, `Ok(#Tx{kind: .Deposit} as t)`. `as` binds looser than any
+// `Ok(t) as r`, `Ok(Tx{kind: .Deposit} as t)`. `as` binds looser than any
 // other pattern construct, so the name always covers everything to its left
 // within the enclosing pattern position. Line/Col are the inner pattern's
 // start; NameLine/NameCol are the name's.
@@ -2860,7 +2860,7 @@ func (*AsPattern) NodeType() string { return "AsPattern" }
 func (n *AsPattern) LineNum() int   { return n.Line }
 
 // OrPattern matches when any of its alternatives matches:
-// `#.Circle{r} or #.Square{r}`. Every alternative binds the same names at the
+// `.Circle{r} or .Square{r}`. Every alternative binds the same names at the
 // same types, and the names bind from whichever alternative matched. `or`
 // binds looser than every pattern construct but `as`, so `A or B as x` names
 // the whole value; parentheses group (`(A as a) or (B as a)`). The parser

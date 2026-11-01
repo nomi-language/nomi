@@ -100,7 +100,7 @@ import std/url.{Query, Url}
 
 fn main() -> Result<Unit, http.Error> {
     base = Url.parse("BASE")!
-    r = http.fetch(#Request{url: Url.join_path(base, ["hello"]) |> Url.with_query(Query[#("name", "ann")]), headers: Headers[#("User-Agent", "nomi-test")]})?
+    r = http.fetch(Request{url: Url.join_path(base, ["hello"]) |> Url.with_query(Query[#("name", "ann")]), headers: Headers[#("User-Agent", "nomi-test")]})?
     io.print(Status.line(r.status))
     io.print(Response.text(r)?)
     io.print(Headers.get(r.headers, "x-seen-agent") |> Maybe.with_default("-"))
@@ -140,10 +140,10 @@ import std/url.Url
 
 fn kind(e: Error) -> String {
     case e {
-        #.TooManyRedirects{count} -> "too many ${count}"
-        #.Timeout{during: _} -> "timeout ${Error.is_timeout(e)}"
-        #.BodyTooLarge{limit} -> "too large ${limit}"
-        #.Connect{address: _, reason: _} -> "connect"
+        .TooManyRedirects{count} -> "too many ${count}"
+        .Timeout{during: _} -> "timeout ${Error.is_timeout(e)}"
+        .BodyTooLarge{limit} -> "too large ${limit}"
+        .Connect{address: _, reason: _} -> "connect"
         other -> "other ${other}"
     }
 }
@@ -159,16 +159,16 @@ fn main() {
     base = Url.parse("BASE")!
     moved = http.get(Url.join_path(base, ["moved"]))!
     io.print("${moved.status} ${Response.text(moved)!} ${moved.url |> Maybe.map(fn u -> u.path)}")
-    never = Client.new(#ClientOptions{redirects: Redirects.Never})
+    never = Client.new(ClientOptions{redirects: Redirects.Never})
     stay = Client.get(never, Url.join_path(base, ["moved"]))!
     io.print("${stay.status} ${Response.location(stay)! |> Maybe.map(fn u -> u.path)}")
-    io.print(failure(Client.get(Client.new(#ClientOptions{redirects: #Redirects.Follow{max: 3}}), Url.join_path(base, ["loop"]))))
-    quick = Client.new(#ClientOptions{timeout: Some(Duration.milliseconds(50))})
+    io.print(failure(Client.get(Client.new(ClientOptions{redirects: Redirects.Follow{max: 3}}), Url.join_path(base, ["loop"]))))
+    quick = Client.new(ClientOptions{timeout: Some(Duration.milliseconds(50))})
     io.print(failure(Client.get(quick, Url.join_path(base, ["slow"]))))
-    small = Client.new(#ClientOptions{max_body: Some(10)})
+    small = Client.new(ClientOptions{max_body: Some(10)})
     io.print(failure(Client.get(small, Url.join_path(base, ["big"]))))
     io.print(failure(http.get(Url.parse("CLOSED")!)))
-    n = Client.with_response(small, #Request{url: Url.join_path(base, ["big"])}, fn r -> Response.bytes(r) |> Result.map(Bytes.length))!
+    n = Client.with_response(small, Request{url: Url.join_path(base, ["big"])}, fn r -> Response.bytes(r) |> Result.map(Bytes.length))!
     io.print("streamed ${n!}")
     Client.close_idle(never)
 }
@@ -197,17 +197,17 @@ fn log_and_follow(next: Request, via: List<Request>) -> Redirect {
 
 fn main() -> Result<Unit, http.Error> {
     base = Url.parse("BASE")!
-    following = Client.new(#ClientOptions{redirects: Redirects.Decide(log_and_follow)})
+    following = Client.new(ClientOptions{redirects: Redirects.Decide(log_and_follow)})
     r = Client.get(following, Url.join_path(base, ["moved"]))?
     io.print(Response.text(r)?)
     p = Client.post(following, Url.join_path(base, ["post-moved"]), Body.Text("x"))?
     io.print(Response.text(p)?)
     k = Client.post(following, Url.join_path(base, ["post-kept"]), Body.Text("x"))?
     io.print(Response.text(k)?)
-    stopping = Client.new(#ClientOptions{redirects: Redirects.Decide(fn _, _ -> Redirect.Stop)})
+    stopping = Client.new(ClientOptions{redirects: Redirects.Decide(fn _, _ -> Redirect.Stop)})
     stopped = Client.get(stopping, Url.join_path(base, ["moved"]))?
     io.print("${Status.code(stopped.status)}")
-    refusing = Client.new(#ClientOptions{redirects: Redirects.Decide(fn _, via -> if Iter.count(via) < 3 { Redirect.Follow } else { Redirect.Refuse("too deep") })})
+    refusing = Client.new(ClientOptions{redirects: Redirects.Decide(fn _, via -> if Iter.count(via) < 3 { Redirect.Follow } else { Redirect.Refuse("too deep") })})
     refused = case Client.get(refusing, Url.join_path(base, ["loop"])) {
         Ok(_) -> "followed"
         Err(e) -> "${e}"
@@ -234,8 +234,8 @@ import std/url.Url
 
 fn main() -> Result<Unit, http.Error> {
     parts = [
-        #FormPart.Field{name: "name", value: "ann"},
-        #FormPart.File{field: "doc", filename: "a.txt", content_type: "text/plain", content: String.to_bytes("hello")},
+        FormPart.Field{name: "name", value: "ann"},
+        FormPart.File{field: "doc", filename: "a.txt", content_type: "text/plain", content: String.to_bytes("hello")},
     ]
 
     r = http.post(Url.join_path(Url.parse("BASE")!, ["multipart"]), Body.Multipart(parts))?

@@ -42,7 +42,7 @@ struct Config {
 }
 
 fn boot() -> Result<Config, String> {
-    Ok(#Config{
+    Ok(Config{
         context: Context.root(),
         audit: Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
         notify: Supervisor.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
@@ -141,7 +141,7 @@ struct Config {
 }
 
 fn boot() -> Result<Config, String> {
-    Ok(#Config{
+    Ok(Config{
         context: Context.root(),
         audit: Supervisor.new(max_running: 4),
         written: Channel.buffered<Int>(8),
@@ -313,7 +313,7 @@ rule when a failed task should run again:
 
 ```nomi
 fn boot() -> Result<Config, String> {
-    Ok(#Config{
+    Ok(Config{
         context: Context.root(),
         // A long-lived worker: retry patiently through a long outage,
         // and if it still can't run, take the process down so we get
@@ -321,7 +321,7 @@ fn boot() -> Result<Config, String> {
         workers: Supervisor.new(
             max_running: 8,
             restart: Restart.Transient,
-            backoff: #Backoff.Exponential{
+            backoff: Backoff.Exponential{
                 max_restarts: 60,
                 max_elapsed: Duration.hours(1),
             },
@@ -468,7 +468,7 @@ fn start() -> Counter {
         Supervisor.new(max_running: 1, restart: Restart.Permanent)
         |> Supervisor.spawn(fn -> serve(inbox))
 
-    #Counter{inbox}
+    Counter{inbox}
 }
 
 fn serve(inbox: Channel<Request>) -> Unit {
@@ -477,7 +477,7 @@ fn serve(inbox: Channel<Request>) -> Unit {
             Some(.Increment(n)) ->
                 count + n
 
-            Some(#.Get{reply}) -> {
+            Some(.Get{reply}) -> {
                 _ = Sender.send(reply.sender, count)
                 count
             }
@@ -496,7 +496,7 @@ fn increment(counter: Counter, n: Int) -> Unit {
 
 fn get(counter: Counter) -> Int {
     reply = Channel.buffered<Int>(1)
-    _ = Sender.send(counter.inbox.sender, #.Get{reply})
+    _ = Sender.send(counter.inbox.sender, .Get{reply})
     Receiver.receive(reply.receiver)!
 }
 
@@ -507,7 +507,7 @@ struct Config {
 }
 
 fn boot() -> Result<Config, String> {
-    Ok(#Config{context: Context.root(), counter: start()})
+    Ok(Config{context: Context.root(), counter: start()})
 }
 
 fn main() {

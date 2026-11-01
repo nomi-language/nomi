@@ -70,7 +70,7 @@ fn scan(text: String, chars: Vector<String>, i: Int, acc: List<Token>) -> List<T
 
         Some(c) -> {
             #(kind, end) = token_at(chars, i, c)
-            token = #Token{kind, text: String.slice(text, i, end), start: i, end}
+            token = Token{kind, text: String.slice(text, i, end), start: i, end}
             scan(text, chars, end, [token, ..acc])
         }
     }
@@ -164,7 +164,7 @@ pub struct Override {
 }
 
 /// The override a quoted name holds, if it holds one.
-//! t = #Token{kind: Kind.Quoted, text: "\"n!: Int\"", start: 0, end: 9}
+//! t = Token{kind: Kind.Quoted, text: "\"n!: Int\"", start: 0, end: 9}
 //! o = sqltext.override(t)
 //!
 //! assert o |> Maybe.map(fn x -> #(x.column, x.nullable, x.type_text)) == Some(
@@ -193,7 +193,7 @@ pub fn override(token: Token) -> Maybe<Override> {
     if nullable == None and type_text == None {
         None
     } else {
-        Some(#Override{column, nullable, type_text, token})
+        Some(Override{column, nullable, type_text, token})
     }
 }
 

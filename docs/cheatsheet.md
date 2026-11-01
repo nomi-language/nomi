@@ -47,9 +47,12 @@ test result: ok. 1 passed, 0 failed
 
 ## Literals
 
-- Every literal but a list starts with its shape's symbol: `#` for vectors,
-  structs and tuples, `%` for maps and sets. A plain `{` is always a block, and
-  a name followed by `{` never starts a literal.
+- A named struct is its name and its fields: `Point{x: 1}`,
+  `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}`. In the head of an `if`
+  or `case` it goes in parentheses: `case (Point{x: 1}) { ... }`.
+- Every other literal but a list starts with its shape's symbol: `#` for an
+  anonymous struct, a tuple or a vector (`#{x: 1}`, `#(a, b)`, `#[1, 2]`),
+  `%` for a map or a set. A plain `{` is always a block.
 - Patterns use the same forms as literals.
 - Types are written without a symbol, except tuples and anonymous structs:
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `#(Int, String)`,
@@ -64,7 +67,7 @@ test result: ok. 1 passed, 0 failed
 | list | `[1, 2]` | `Ids[1, 2]` |
 | vector | `#[1, 2]` | `#Path[1, 2]` |
 | tuple | `#(1, "x")` | `#Pair(1, "x")` |
-| struct | `#Point{x: 1}`, `#{x: 1}` | `#Shape.Circle{radius: 1.0}`, `#.Circle{radius: 1.0}` |
+| struct | `Point{x: 1}`, `#{x: 1}` | `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` |
 | map | `%{"a" => 1}` | `%Kvs{"a" => 1}` |
 | set | `%[1, 2]` | `%Tags["a"]` |
 
@@ -75,11 +78,11 @@ struct Point {
 }
 
 test "literals" {
-    point = #Point{x: 1}
+    point = Point{x: 1}
     moved = #{..point, y: 5}
     #(count, name) = #(2, "Ada")
 
-    assert moved == #Point{x: 1, y: 5}
+    assert moved == Point{x: 1, y: 5}
     assert %{"a" => 1, "b" => 2} == %{"b" => 2, "a" => 1}
     assert "${name} has ${count}" == "Ada has 2"
     assert `a\n` == "a\\n"
@@ -126,8 +129,8 @@ interface Named {
 impl Shape {
     fn area(shape: Shape) -> Float {
         case shape {
-            #.Circle{radius} -> 3.0 * radius * radius
-            #.Square{side} -> side * side
+            .Circle{radius} -> 3.0 * radius * radius
+            .Square{side} -> side * side
         }
     }
 }
@@ -135,8 +138,8 @@ impl Shape {
 impl Named for Shape {
     fn name(shape: Shape) -> String {
         case shape {
-            #.Circle{} -> "circle"
-            #.Square{} -> "square"
+            .Circle{} -> "circle"
+            .Square{} -> "square"
         }
     }
 }
@@ -150,13 +153,13 @@ fn label<T>(value: T) -> String where T: Named {
 }
 
 test "types and calls" {
-    shape = #Shape.Square{side: 2.0}
+    shape = Shape.Square{side: 2.0}
     UserId(id) = UserId(7)
 
     assert Shape.area(shape) == 4.0
     assert Named.name(shape) == "square"
     assert label(shape) == "a square"
-    assert shape == #.Square{side: 2.0}
+    assert shape == .Square{side: 2.0}
     assert id == 7
     assert String.length("héllo") == 5
     assert Int.to_string(42) == "42"
@@ -283,7 +286,7 @@ import {
 }
 
 fn main() {
-    io.print(shapes.area(#Box{side: 3}))
+    io.print(shapes.area(Box{side: 3}))
 }
 
 // FILE: nomi.toml
@@ -329,7 +332,7 @@ struct App {
 }
 
 fn boot(startup: Startup) -> Result<App, String> {
-    Ok(#App{greeting: Map.get(startup.env, "GREETING") |> Maybe.with_default("hello")})
+    Ok(App{greeting: Map.get(startup.env, "GREETING") |> Maybe.with_default("hello")})
 }
 
 fn greet(name: String) -> String {
@@ -341,7 +344,7 @@ fn main() {
 }
 
 group "greetings" {
-    boot boot(#Startup{env: %{"GREETING" => "hi"}})
+    boot boot(Startup{env: %{"GREETING" => "hi"}})
 
     test "app fields" {
         assert greet("Ada") == "hi, Ada"

@@ -97,7 +97,7 @@ func compoundOperator(tt token.TokenType) bool {
 }
 
 // confusedOperand is the error for an operand written as another language
-// writes it: `match x { ... }`, `Point{x: 1}`, `{x: 1}`, `{"k": v}`,
+// writes it: `match x { ... }`, `{x: 1}`, `{"k": v}`,
 // `%User{name: "a"}`, `%{x: 1}`, `vec![1, 2]`. nil when the operand starts
 // as Nomi's do.
 func (p *Parser) confusedOperand() error {
@@ -129,12 +129,6 @@ func (p *Parser) confusedOperand() error {
 					Message: "a map literal is `%{key => value}`: `Map` names the type, and the literal starts with `%`",
 					Fix:     Replace("Write `%{`", t.Line, t.Col, t.Line, t.Col+len(t.Lexeme), "%")}
 			}
-			if p.structFieldAt(2) {
-				return ParseError{Line: t.Line, Col: t.Col,
-					Message: fmt.Sprintf("a struct literal starts with `#`: write `#%s{...}`", t.Lexeme),
-					Hints:   []string{"a name followed by `{` never starts a literal; `#` names the shape"},
-					Fix:     Replace("Write `#"+t.Lexeme+"{`", t.Line, t.Col, t.Line, t.Col, "#")}
-			}
 		}
 	case token.LBRACE:
 		if p.structFieldAt(1) {
@@ -165,8 +159,8 @@ func (p *Parser) confusedOperand() error {
 		if open := p.peekAt(at); open.Type == token.LBRACE && open.Col == p.peekAt(at-1).Col+len(p.peekAt(at-1).Lexeme) && p.structFieldAt(at+1) {
 			if at == 2 {
 				return ParseError{Line: t.Line, Col: t.Col,
-					Message: fmt.Sprintf("a struct literal starts with `#`: write `#%s{...}`; `%%` opens a map, whose entries are `key => value`", n1.Lexeme),
-					Fix:     Replace("Write `#"+n1.Lexeme+"{`", t.Line, t.Col, t.Line, t.Col+1, "#")}
+					Message: fmt.Sprintf("a struct literal is its name and its fields: write `%s{...}`; `%%` opens a map, whose entries are `key => value`", n1.Lexeme),
+					Fix:     Replace("Write `"+n1.Lexeme+"{`", t.Line, t.Col, t.Line, t.Col+1, "")}
 			}
 			return ParseError{Line: t.Line, Col: t.Col,
 				Message: "a map's entries are `key => value`: write `%{\"x\" => 1}`, or `#{x: 1}` for a struct with field `x`",
@@ -271,40 +265,6 @@ func (p *Parser) commaListOnLine(offset int) bool {
 			}
 		}
 	}
-}
-
-// confusedStructPattern is the error for a case arm whose pattern is a
-// name followed by `{`, as in `.Circle{radius} -> ...` or
-// `Point{x, y} -> ...`: a struct pattern starts with `#`, as its literal
-// does. The tokens from start to the parser's position are the name the
-// arm head parsed. nil when the next token is not a `{` against that name.
-func (p *Parser) confusedStructPattern(start int) error {
-	open := p.peek()
-	if open.Type != token.LBRACE || p.pos <= start {
-		return nil
-	}
-	last := p.tokens[p.pos-1]
-	if open.Line != last.Line || open.Col != last.Col+len(last.Lexeme) {
-		return nil
-	}
-	name, typed := "", false
-	for _, t := range p.tokens[start:p.pos] {
-		switch t.Type {
-		case token.TYPE_IDENT:
-			typed = true
-		case token.DOT, token.IDENT:
-		default:
-			return nil
-		}
-		name += t.Lexeme
-	}
-	if !typed {
-		return nil
-	}
-	first := p.tokens[start]
-	return ParseError{Line: first.Line, Col: first.Col,
-		Message: fmt.Sprintf("a struct pattern starts with `#`, as its literal does: write `#%s{...}`", name),
-		Fix:     Replace("Write `#"+name+"{`", first.Line, first.Col, first.Line, first.Col, "#")}
 }
 
 // confusedCapture is the error for a capture written as Elixir's

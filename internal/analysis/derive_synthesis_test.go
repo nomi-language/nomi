@@ -1127,9 +1127,9 @@ derive Debug for Point`
 		t.Fatalf("expected StringInterp body, got %T", es.Expr)
 	}
 	// Static fragments must include the type-and-first-field opener
-	// `#Point{x: ` and the closing `}`. The intermediate `, y: ` is the
+	// `Point{x: ` and the closing `}`. The intermediate `, y: ` is the
 	// separator between the two fields.
-	for _, want := range []string{"#Point{x: ", ", y: ", "}"} {
+	for _, want := range []string{"Point{x: ", ", y: ", "}"} {
 		if !debugStringPartsContain(si.Parts, want) {
 			t.Errorf("StringInterp parts missing static fragment %q; parts: %v", want, si.Parts)
 		}
@@ -1161,7 +1161,7 @@ derive Debug for Point`
 }
 
 // TestDeriveDebugOnEmptyStructIsBareName pins the 0-field special case:
-// the body is a static StringLit `"#TypeName{}"` with no interpolation
+// the body is a static StringLit `"TypeName{}"` with no interpolation
 // slots, since there are no fields to render.
 func TestDeriveDebugOnEmptyStructIsBareName(t *testing.T) {
 	src := `struct Empty {}
@@ -1182,8 +1182,8 @@ derive Debug for Empty`
 	if !ok {
 		t.Fatalf("expected body == StringLit, got %T %v", es.Expr, es.Expr)
 	}
-	if sl.Value != "#Empty{}" {
-		t.Errorf("expected StringLit.Value == \"#Empty{}\", got %q", sl.Value)
+	if sl.Value != "Empty{}" {
+		t.Errorf("expected StringLit.Value == \"Empty{}\", got %q", sl.Value)
 	}
 }
 
@@ -1501,7 +1501,7 @@ func synthFnBy(t *testing.T, src, fnName, ifaceName, typeName string) *ast.FuncD
 // TestDeriveOnGenericStructAddsInterfaceBound pins the implicit bound: `@derive Equatable
 // struct Box<T> { value: T }` synthesizes `fn equal(a: Box<T>, b: Box<T>):
 // Bool` whose TypeParams carry an implicit `T: Equatable` bound. Without
-// this bound, calling `Equatable.equal(#Box{value: #NoEqType{}}, ...)`
+// this bound, calling `Equatable.equal(Box{value: NoEqType{}}, ...)`
 // would fall through to a runtime "no impl found" error instead of a
 // compile-time type-check failure (spec §12 *Derive*).
 func TestDeriveOnGenericStructAddsInterfaceBound(t *testing.T) {
