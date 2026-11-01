@@ -119,3 +119,43 @@ func EnterRequest(parent *Frame, done context.Context, c Context) (*Frame, func(
 		releaseDeadline()
 	}
 }
+
+// TLSCertificate is std/http_host's `Certificate`: a certificate chain and
+// its private key, which internal/stdhttp holds and never hands back.
+type TLSCertificate struct{ v any }
+
+// NewTLSCertificate wraps v as a value.
+func NewTLSCertificate(v any) TLSCertificate { return TLSCertificate{v: v} }
+
+// Value is what the value wraps.
+func (c TLSCertificate) Value() any { return c.v }
+
+// TLSConfig is std/http_host's `TlsConfig`: the Go TLS configuration
+// std/tls builds from a ClientConfig or ServerConfig for one use.
+type TLSConfig struct{ v any }
+
+// NewTLSConfig wraps v as a value.
+func NewTLSConfig(v any) TLSConfig { return TLSConfig{v: v} }
+
+// Value is what the value wraps.
+func (c TLSConfig) Value() any { return c.v }
+
+// NetConn is std/http_host's `Conn`: a network connection, TCP or TLS over
+// TCP, that std/net reads and writes as a Reader and a Writer.
+type NetConn struct{ v any }
+
+// NewNetConn wraps v as a value.
+func NewNetConn(v any) NetConn { return NetConn{v: v} }
+
+// Value is what the value wraps.
+func (c NetConn) Value() any { return c.v }
+
+// NetListener is std/http_host's `TcpListener`: a listening socket whose
+// connections std/net accepts.
+type NetListener struct{ v any }
+
+// NewNetListener wraps v as a value.
+func NewNetListener(v any) NetListener { return NetListener{v: v} }
+
+// Value is what the value wraps.
+func (l NetListener) Value() any { return l.v }

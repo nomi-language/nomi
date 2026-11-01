@@ -1,0 +1,232 @@
+//# TCP connections over Go's net package. `net.dial` opens a connection,
+//# and `net.listen` with `net.serve` answers the connections that arrive,
+//# each as a task of a supervisor, as `http.serve` answers requests. A
+//# connection is read and written through std/io's streams:
+//#
+//# ```nomi
+//# conn = net.dial("example.com:7")?
+//# _ = Writer.write_text(Connection.writer(conn), "ping\n")
+//# reply = Reader.read_line(Connection.reader(conn))
+//# Connection.close(conn)
+//# ```
+//#
+//# Dialing runs under the context in force, and a connection's reads and
+//# writes stop when the task that opened it is cancelled. std/tls runs TLS
+//# over the same `Connection`.
+
+import {
+    display.Display
+    duration.Duration
+    equatable.Equatable
+    http_host
+    instant.Instant
+    int.Int
+    io.{Reader, Writer}
+    lists.List
+    maybe.Maybe.{self, None}
+    results.Result.{self, Err, Ok}
+    strings.String
+    supervisors.Supervisor
+    tls
+    unit.Unit
+}
+
+/// An open network connection: TCP, or TLS over TCP.
+pub struct Connection {
+    handle: http_host.Conn
+}
+
+impl Connection {
+    /// What the peer sends, as a stream. The same reader each call.
+    pub fn reader(conn: Connection) -> Reader {
+        http_host.conn_reader(conn.handle)
+    }
+
+    /// What goes to the peer: each write is sent as it is made.
+    pub fn writer(conn: Connection) -> Writer {
+        http_host.conn_writer(conn.handle)
+    }
+
+    /// Closes both directions. A read or write after it fails.
+    pub fn close(conn: Connection) -> Unit {
+        http_host.conn_close(conn.handle)
+    }
+
+    /// Closes the sending direction, so the peer reads the end of its
+    /// input, while this side can still read.
+    pub fn close_write(conn: Connection) -> Unit {
+        http_host.conn_close_write(conn.handle)
+    }
+
+    /// This side's address, `host:port`.
+    pub fn local_address(conn: Connection) -> String {
+        http_host.conn_local(conn.handle)
+    }
+
+    /// The peer's address, `host:port`.
+    pub fn remote_address(conn: Connection) -> String {
+        http_host.conn_remote(conn.handle)
+    }
+
+    /// Reads and writes past `at` fail with a timeout; `None` clears it.
+    pub fn set_deadline(conn: Connection, at: Maybe<Instant>) -> Unit {
+        http_host.conn_deadline(conn.handle, 0, unix(at))
+    }
+
+    pub fn set_read_deadline(conn: Connection, at: Maybe<Instant>) -> Unit {
+        http_host.conn_deadline(conn.handle, 1, unix(at))
+    }
+
+    pub fn set_write_deadline(conn: Connection, at: Maybe<Instant>) -> Unit {
+        http_host.conn_deadline(conn.handle, 2, unix(at))
+    }
+
+    /// For std/tls: the connection a handle holds.
+    pub fn of_handle(handle: http_host.Conn) -> Connection {
+        #Connection{handle}
+    }
+
+    /// For std/tls: the handle a connection holds.
+    pub fn handle_of(conn: Connection) -> http_host.Conn {
+        conn.handle
+    }
+}
+
+fn unix(at: Maybe<Instant>) -> Int {
+    at |> Maybe.map(Instant.as_nanos) |> Maybe.with_default(0)
+}
+
+/// How `dial` connects.
+pub struct DialOptions {
+    /// The longest connecting may take; the context's deadline applies too.
+    timeout: Maybe<Duration> = None
+    /// How often TCP keep-alive probes go out; `None` is Go's 15 seconds.
+    keep_alive: Maybe<Duration> = None
+    /// The local address to connect from, `host:port`.
+    local_address: Maybe<String> = None
+}
+
+/// Why a connection could not be made or used.
+pub enum Error {
+    Dial {address: String, reason: String}
+    Listen {address: String, reason: String}
+    Timeout {address: String}
+    /// The listener or connection is closed, or the task waiting was
+    /// stopped.
+    Closed
+    Tls {error: tls.Error}
+}
+
+derive Equatable for Error
+
+impl Error {
+    /// The error for the parts a crossing answers: a net variant, or a
+    /// tls.Error's.
+    pub fn from_parts(parts: List<String>) -> Error {
+        case parts {
+            ["Dial", address, reason] -> #Error.Dial{address, reason}
+            ["Listen", address, reason] -> #Error.Listen{address, reason}
+            ["Timeout", address] -> #Error.Timeout{address}
+            ["Closed"] -> Error.Closed
+            _ -> #Error.Tls{error: tls.Error.from_parts(parts)}
+        }
+    }
+
+    /// A TLS failure as a net error.
+    pub fn of_tls(error: tls.Error) -> Error {
+        #Error.Tls{error}
+    }
+}
+
+impl Display for Error {
+    //! assert "${#Error.Dial{address: "a:1", reason: "refused"}}" == "dialing a:1: refused"
+    //
+    fn to_string(error: Error) -> String {
+        case error {
+            #.Dial{address, reason} -> "dialing ${address}: ${reason}"
+            #.Listen{address, reason} -> "listening on ${address}: ${reason}"
+            #.Timeout{address} -> "timed out on ${address}"
+            .Closed -> "the connection is closed"
+            #.Tls{error} -> "${error}"
+        }
+    }
+}
+
+/// A TCP connection to `address`, `host:port`.
+pub fn dial(address: String, options: DialOptions = #DialOptions{}) -> Result<Connection, Error> {
+    handle =
+        http_host.dial(
+            address,
+            nanos(options.timeout),
+            nanos(options.keep_alive),
+            Maybe.with_default(options.local_address, ""),
+        )
+        |> Result.map_err(Error.from_parts)?
+
+    Ok(#Connection{handle})
+}
+
+fn nanos(d: Maybe<Duration>) -> Int {
+    d |> Maybe.map(Duration.as_nanos) |> Maybe.with_default(0)
+}
+
+/// A listening socket. Close it with `Listener.close`; a program that is
+/// shutting down closes every listener when its supervisors start draining.
+pub struct Listener {
+    handle: http_host.TcpListener
+}
+
+impl Listener {
+    /// The address it is bound to, with the port it picked for port 0.
+    pub fn address(listener: Listener) -> String {
+        http_host.net_listener_address(listener.handle)
+    }
+
+    /// The next connection. `Error.Closed` once the listener is closed or
+    /// the calling task is stopped.
+    pub fn accept(listener: Listener) -> Result<Connection, Error> {
+        handle = http_host.net_accept(listener.handle) |> Result.map_err(Error.from_parts)?
+        Ok(#Connection{handle})
+    }
+
+    /// Stops listening. A connection already accepted stays open.
+    pub fn close(listener: Listener) -> Unit {
+        http_host.net_listener_close(listener.handle)
+    }
+
+    /// For std/tls: the listener a handle holds.
+    pub fn of_handle(handle: http_host.TcpListener) -> Listener {
+        #Listener{handle}
+    }
+}
+
+/// Binds `address`, `host:port`; port 0 picks a free one.
+pub fn listen(address: String) -> Result<Listener, Error> {
+    handle = http_host.net_listen(address) |> Result.map_err(Error.from_parts)?
+    Ok(#Listener{handle})
+}
+
+/// Answers each connection `listener` accepts with `handler`, each as a
+/// task of `supervisor`, and closes the connection when the handler
+/// returns. Returns when the listener is closed or the calling task is
+/// stopped, as at shutdown, after closing the listener.
+pub fn serve(listener: Listener, handler: (Connection) -> Unit, supervisor: Supervisor) -> Unit {
+    defer Listener.close(listener)
+    accept_each(listener, handler, supervisor)
+}
+
+fn accept_each(listener: Listener, handler: (Connection) -> Unit, supervisor: Supervisor) -> Unit {
+    case Listener.accept(listener) {
+        Ok(conn) -> {
+            _ = Supervisor.spawn(supervisor, fn -> {
+                defer Connection.close(conn)
+                handler(conn)
+            })
+
+            accept_each(listener, handler, supervisor)
+        }
+
+        Err(_) ->
+            Unit
+    }
+}

@@ -3,6 +3,7 @@ package stdhttp
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -98,6 +99,18 @@ func (l *listener) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // supervisors' grace period (rt.OnDrain).
 func Listen(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes int64,
 	keepAlives bool, shutdownTimeout int64) rt.Result[rt.HTTPListener, *rt.List[string]] {
+	return listen(address, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes, keepAlives, shutdownTimeout, nil)
+}
+
+// ListenTLS is `http_host.listen_tls`: Listen, serving HTTPS with cfg, as
+// Go's ListenAndServeTLS does (HTTP/2 included when cfg allows it).
+func ListenTLS(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes int64,
+	keepAlives bool, shutdownTimeout int64, cfg rt.TLSConfig) rt.Result[rt.HTTPListener, *rt.List[string]] {
+	return listen(address, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes, keepAlives, shutdownTimeout, configOf(cfg))
+}
+
+func listen(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes int64,
+	keepAlives bool, shutdownTimeout int64, cfg *tls.Config) rt.Result[rt.HTTPListener, *rt.List[string]] {
 	ln, err := net.Listen("tcp", address)
 	if err != nil {
 		return rt.Err[rt.HTTPListener](listOf([]string{"Listen", address, err.Error()}))
@@ -112,7 +125,12 @@ func Listen(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTi
 		MaxHeaderBytes:    int(maxHeaderBytes),
 	}
 	l.srv.SetKeepAlivesEnabled(keepAlives)
-	go func() { _ = l.srv.Serve(ln) }()
+	if cfg != nil {
+		l.srv.TLSConfig = cfg
+		go func() { _ = l.srv.ServeTLS(ln, "", "") }()
+	} else {
+		go func() { _ = l.srv.Serve(ln) }()
+	}
 	l.unhook = rt.OnDrain(func() { go l.shutdown(shutdownTimeout) })
 	return rt.Ok[rt.HTTPListener, *rt.List[string]](rt.NewHTTPListener(l))
 }

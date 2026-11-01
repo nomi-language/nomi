@@ -281,3 +281,136 @@ pub host fn encode_multipart(parts: List<Bytes>) -> List<Bytes>
 
 /// Go's `multipart.FileContentDisposition`.
 pub host fn file_content_disposition(field: String, filename: String) -> String
+
+/// A certificate chain and its private key, for std/tls.
+pub host type Certificate
+
+/// Go's TLS configuration, built from a std/tls config for one use.
+pub host type TlsConfig
+
+/// A network connection, TCP or TLS over TCP, for std/net.
+pub host type Conn
+
+/// A listening TCP socket, for std/net.
+pub host type TcpListener
+
+/// Go's `X509KeyPair`. An `Err` is a `tls.Error` variant's name and fields.
+pub host fn certificate_from_pem(cert: String, key: String) -> Result<Certificate, List<String>>
+
+/// Go's `LoadX509KeyPair`.
+pub host fn certificate_load(
+    cert_path: String,
+    key_path: String,
+) -> Result<Certificate, List<String>>
+
+/// The leaf's subject, issuer, serial, validity (Unix nanoseconds) and DNS
+/// names, in that order.
+pub host fn certificate_info(certificate: Certificate) -> List<String>
+
+/// Go's configuration for one side. Versions are 10 to 13, 0 for Go's
+/// default; `roots_kind` is 0 for the system's, 1 for `roots_pem`, 2 for
+/// `roots_files`; renegotiation is 0, 1 or 2, client_auth Go's in order.
+pub host fn tls_config(
+    server: Bool,
+    roots_kind: Int,
+    roots_pem: String,
+    roots_files: List<String>,
+    server_name: String,
+    insecure: Bool,
+    next_protocols: List<String>,
+    min_version: Int,
+    max_version: Int,
+    cipher_suites: List<Int>,
+    has_cipher_suites: Bool,
+    curves: List<String>,
+    has_curves: Bool,
+    session_tickets: Bool,
+    session_cache: Int,
+    renegotiation: Int,
+    client_auth: Int,
+) -> Result<TlsConfig, List<String>>
+
+/// Adds a certificate the configuration presents.
+pub host fn tls_with_certificate(config: TlsConfig, certificate: Certificate) -> TlsConfig
+
+/// Go's `CipherSuites`, or `InsecureCipherSuites`: each suite's ID, name,
+/// whether it is insecure, then its versions.
+pub host fn cipher_suites(insecure: Bool) -> List<List<String>>
+
+/// Go's `CipherSuiteName`.
+pub host fn cipher_suite_name(id: Int) -> String
+
+/// A TCP connection to `address`. A duration is in nanoseconds, 0 Go's
+/// default; `local` is "" for any.
+pub host fn dial(
+    address: String,
+    timeout: Int,
+    keep_alive: Int,
+    local: String,
+) -> Result<Conn, List<String>>
+
+/// `dial`, then a TLS client handshake.
+pub host fn tls_dial(
+    address: String,
+    timeout: Int,
+    keep_alive: Int,
+    local: String,
+    config: TlsConfig,
+) -> Result<Conn, List<String>>
+
+/// A TLS client over an open connection, its handshake done.
+pub host fn tls_client(conn: Conn, config: TlsConfig) -> Result<Conn, List<String>>
+
+/// A TLS server over an open connection, its handshake done.
+pub host fn tls_server(conn: Conn, config: TlsConfig) -> Result<Conn, List<String>>
+
+pub host fn conn_reader(conn: Conn) -> Reader
+pub host fn conn_writer(conn: Conn) -> Writer
+pub host fn conn_close(conn: Conn) -> Unit
+pub host fn conn_close_write(conn: Conn) -> Unit
+pub host fn conn_local(conn: Conn) -> String
+pub host fn conn_remote(conn: Conn) -> String
+
+/// `which` is 0 for both, 1 for reads, 2 for writes; `at` is Unix
+/// nanoseconds, 0 for none.
+pub host fn conn_deadline(conn: Conn, which: Int, at: Int) -> Unit
+
+/// A TLS connection's version, handshake_complete, resumed, cipher suite,
+/// curve, protocol and server name; `None` when it is not TLS.
+pub host fn tls_state(conn: Conn) -> Maybe<List<String>>
+
+pub host fn tls_peer_certificates(conn: Conn) -> List<List<String>>
+pub host fn tls_verified_chains(conn: Conn) -> List<List<List<String>>>
+
+/// "" when `host` matches the peer's certificate, else why not.
+pub host fn tls_verify_hostname(conn: Conn, host: String) -> String
+
+/// A TCP listener on `address`.
+pub host fn net_listen(address: String) -> Result<TcpListener, List<String>>
+
+/// A TCP listener whose connections are TLS servers.
+pub host fn tls_listen(address: String, config: TlsConfig) -> Result<TcpListener, List<String>>
+
+pub host fn net_listener_address(listener: TcpListener) -> String
+
+/// The next connection; `Err` `["Closed"]` once the listener is closed or
+/// the calling task is stopped.
+pub host fn net_accept(listener: TcpListener) -> Result<Conn, List<String>>
+
+pub host fn net_listener_close(listener: TcpListener) -> Unit
+
+/// `listen`, serving HTTPS with `config`.
+pub host fn listen_tls(
+    address: String,
+    read_timeout: Int,
+    read_header_timeout: Int,
+    write_timeout: Int,
+    idle_timeout: Int,
+    max_header_bytes: Int,
+    keep_alives: Bool,
+    shutdown_timeout: Int,
+    config: TlsConfig,
+) -> Result<Listener, List<String>>
+
+/// A client sharing `client`'s options that uses `config` for TLS.
+pub host fn with_tls(client: Client, config: TlsConfig) -> Client

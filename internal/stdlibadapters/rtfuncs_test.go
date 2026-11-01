@@ -664,6 +664,16 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"parse_multipart", "encode_multipart"} {
 		elsewhere["http_host."+k] = true
 	}
+	// Its TLS and TCP crossings for std/tls and std/net open sockets and run
+	// handshakes; TestTLS_HTTPSAndTCPEndToEnd runs each through a Nomi
+	// program on 127.0.0.1 with a certificate made for the test.
+	for _, k := range []string{"listen_tls", "with_tls", "certificate_from_pem", "certificate_load", "certificate_info",
+		"tls_config", "tls_with_certificate", "cipher_suites", "cipher_suite_name", "dial", "tls_dial", "tls_client",
+		"tls_server", "conn_reader", "conn_writer", "conn_close", "conn_close_write", "conn_local", "conn_remote",
+		"conn_deadline", "tls_state", "tls_peer_certificates", "tls_verified_chains", "tls_verify_hostname",
+		"net_listen", "tls_listen", "net_listener_address", "net_accept", "net_listener_close"} {
+		elsewhere["http_host."+k] = true
+	}
 	var missing []string
 	for _, b := range stdlibbindings.RtFuncs() {
 		if p.covered[b.Name] == 0 && !elsewhere[b.Name] {

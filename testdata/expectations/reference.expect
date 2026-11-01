@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 59
-declared-cases 718
+records 61
+declared-cases 724
 failing 0
 C assertions
 E 0
@@ -673,6 +673,11 @@ T ok Money.empty_sum (impl Summable for Money)
 T ok Money.from_fragments (impl Literal for Money)
 T ok Money.to_string (impl Display for Money)
 T ok Error.to_string (impl Display for Error)
+C net
+E 0
+N 1
+H 2cb2a5d2a27143e7c2fab1adb5813f5d046b389b2a485617281ecc5ed16586d0
+T ok Error.to_string (impl Display for Error)
 C path
 E 0
 N 10
@@ -899,6 +904,15 @@ E 0
 N 1
 H d32ee0ffb81943e76ef7703be67e41e793ba900ec933672de8b19741ddfeb05f
 T ok timer.sleep
+C tls
+E 0
+N 5
+H ef26942a2c7dea3ac4df7170edc49a9f864eee07ab2b073e2f07866812a3ff9d
+T ok Version.to_string (impl Display for Version)
+T ok Curve.to_string (impl Display for Curve)
+T ok CipherSuite.secure
+T ok CipherSuite.name_of
+T ok Error.to_string (impl Display for Error)
 C toml
 E 0
 N 1

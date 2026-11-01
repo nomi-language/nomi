@@ -42,6 +42,7 @@ import {
     strings.String
     supervisors.Supervisor
     tasks.Task
+    tls
     unit.Unit
     url.{self, Query, Url}
 }
@@ -1164,6 +1165,10 @@ pub struct ClientOptions {
     /// Where the client keeps cookies: it sends a jar's cookies with each
     /// request and stores those each response sets. `None` keeps none.
     cookies: Maybe<CookieJar> = None
+    /// How the client checks servers and what it offers over TLS; `None`
+    /// is Go's defaults. `Client.new` traps when its roots hold no
+    /// certificate.
+    tls: Maybe<tls.ClientConfig> = None
 }
 
 /// A client: its options and its connection pool. Make one with
@@ -1210,6 +1215,11 @@ impl Client {
 
         handle = case options.cookies {
             Some(jar) -> http_host.with_jar(handle, jar.handle)
+            None -> handle
+        }
+
+        handle = case options.tls {
+            Some(config) -> http_host.with_tls(handle, tls.ClientConfig.host(config)!)
             None -> handle
         }
 
@@ -1538,6 +1548,9 @@ pub struct Server {
     request_timeout: Maybe<Duration> = None
     /// How long `serve` waits for requests in flight when it stops.
     shutdown_timeout: Duration = Duration.seconds(5)
+    /// Serves HTTPS with this configuration, as Go's `ListenAndServeTLS`
+    /// does, HTTP/2 included; `None` serves plain HTTP.
+    tls: Maybe<tls.ServerConfig> = None
 }
 
 /// A server listening for requests: `listen` binds it, and `serve` answers
@@ -1566,16 +1579,37 @@ impl Listener {
 /// on; `serve` answers the requests they send.
 pub fn listen(server: Server = #Server{}) -> Result<Listener, Error> {
     handle =
-        http_host.listen(
-            server.address,
-            nanos(server.read_timeout),
-            nanos(server.read_header_timeout),
-            nanos(server.write_timeout),
-            nanos(server.idle_timeout),
-            server.max_header_bytes,
-            server.keep_alives,
-            Duration.as_nanos(server.shutdown_timeout),
-        )
+        case server.tls {
+            None ->
+                http_host.listen(
+                    server.address,
+                    nanos(server.read_timeout),
+                    nanos(server.read_header_timeout),
+                    nanos(server.write_timeout),
+                    nanos(server.idle_timeout),
+                    server.max_header_bytes,
+                    server.keep_alives,
+                    Duration.as_nanos(server.shutdown_timeout),
+                )
+
+            Some(config) -> {
+                host =
+                    tls.ServerConfig.host(config)
+                    |> Result.map_err(fn e -> #Error.Tls{reason: "${e}"})?
+
+                http_host.listen_tls(
+                    server.address,
+                    nanos(server.read_timeout),
+                    nanos(server.read_header_timeout),
+                    nanos(server.write_timeout),
+                    nanos(server.idle_timeout),
+                    server.max_header_bytes,
+                    server.keep_alives,
+                    Duration.as_nanos(server.shutdown_timeout),
+                    host,
+                )
+            }
+        }
         |> Result.map_err(Error.from_parts)?
 
     Ok(#Listener{handle, server})
