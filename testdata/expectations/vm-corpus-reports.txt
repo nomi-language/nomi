@@ -143,7 +143,9 @@
 15-app-and-defer/exit_status/exit_test.nomi
 15-app-and-defer/file_store_pattern_test.nomi
 15-app-and-defer/import_vs_app/import_vs_app_test.nomi
+15-app-and-defer/logging/logging_test.nomi
 15-app-and-defer/with_overrides/with_overrides_test.nomi
+16-concurrency/actor/actor_test.nomi
 16-concurrency/message_loop/message_loop_test.nomi
 16-concurrency/supervisors/supervisors_test.nomi
 17-typed-literals/toml_literal_test.nomi
