@@ -1,3 +1,5 @@
+//go:build !js
+
 package goside
 
 import (
@@ -10,47 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-// Cell kinds: how a value crosses between Nomi and Go, one per std/sql
-// Value variant. A calendar value crosses as its ISO text, an instant as
-// Unix nanoseconds in Int, and an array as its Items.
-const (
-	KindNull int64 = iota
-	KindInt
-	KindFloat
-	KindText
-	KindBytes
-	KindDecimal
-	KindBool
-	KindDate
-	KindTime
-	KindTimestamp
-	KindTimestamptz
-	KindUuid
-	KindJson
-	KindArray
-)
-
-// Cell is one value, tagged by Kind, since the Go FFI has no projection
-// for a Nomi enum.
-type Cell struct {
-	Kind  int64
-	Int   int64
-	Float float64
-	Text  string
-	Bytes []byte
-	Items []Item
-}
-
-// Item is one element of an array: a Cell that is not itself an array,
-// since Postgres arrays of more than one dimension do not cross.
-type Item struct {
-	Kind  int64
-	Int   int64
-	Float float64
-	Text  string
-	Bytes []byte
-}
 
 // mismatchError is a value that cannot cross.
 type mismatchError string

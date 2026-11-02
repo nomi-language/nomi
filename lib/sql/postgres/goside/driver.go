@@ -1,12 +1,5 @@
-// Package goside is the Go half of the Nomi module postgres: a pool of
-// connections, or one connection, to a Postgres database over pgx, with the
-// transaction and savepoint bookkeeping std/sql's Conn rules ask for. The
-// Nomi facade (postgres.nomi) binds these functions and turns their plain
-// structs into std/sql's values and errors.
-//
-// Every function that talks to the server takes the calling task's context
-// first, which the Go binding fills (spec §19 *The task's context*), so a
-// deadline or a cancelled task stops the statement.
+//go:build !js
+
 package goside
 
 import (
@@ -23,54 +16,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn/ctxwatch"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
-
-// Failure kinds. FailNone means no failure.
-const (
-	FailNone int64 = iota
-	FailConnection
-	FailConstraint
-	FailDatabase
-	FailFinished
-	FailClosed
-	FailTimeout
-	FailSerialization
-)
-
-// Constraint kinds, in std/sql's ConstraintKind order.
-const (
-	ConstraintUnique int64 = iota
-	ConstraintForeignKey
-	ConstraintNotNull
-	ConstraintCheck
-)
-
-// Failure is an error as the facade maps it to sql.Error: a Go error
-// crosses only as a String, which would lose the constraint.
-type Failure struct {
-	Kind       int64
-	Code       string
-	Message    string
-	Constraint int64
-	Name       string
-	Table      string
-	Column     string
-}
-
-// Answer is what a statement answers: the result's columns, the rows, and
-// the number of rows a statement that writes changed.
-type Answer struct {
-	Columns []string
-	Rows    [][]Cell
-	Changed int64
-	Failure Failure
-}
-
-// Row is one row as each_row passes it. The facade binds it as RawRow,
-// since std/sql names its own Row.
-type Row struct {
-	Columns []string
-	Cells   []Cell
-}
 
 // DB is a pool, or one connection. Every Session of it shares it, and
 // closing any of them closes it.
