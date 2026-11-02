@@ -86,6 +86,9 @@ test "an optional attribute is written or left out by its value" {
 
     assert render(Html"<button title=${none} class='b'>x</button>")
         == "<button class='b'>x</button>"
+
+    assert render(Html"<input disabled=${None}>") == "<input>"
+    assert render(Html"<input title=${Some("t")}>") == "<input title=\"t\">"
 }
 
 test "title and textarea text is escaped" {

@@ -132,12 +132,21 @@ slot takes, with help for its context (`htmlSlotHelp`).
 
 A file that imports std/html gains `import std/html as html$`
 (`withHtmlImport`), so `html$` reaches std/html's private slot functions as
-`message$` reaches std/message's. A std file other than std/html gets no
-hidden import: built as a program, as a reference page's editor builds it,
-the hidden import rebinds the file's own std qualifiers (`io` in
-`io.Writer.write_text`) to scopes the IR builder does not recognize as
-std's, so an `Html` literal there is refused with a message, and std/http
-builds its markup with `Html.text`. std/html is a program std module: its
+`message$` reaches std/message's; another std file gains it as `import html
+as html$`, in std's spelling, and std/http's directory listing is a
+literal. An aliased whole-module import moves the module's key in the
+builder's module map to the alias, so the file's own `import html.Html`
+then finds std/html among the scopes the file is built against
+(`builder.stdlibScopes`, in `resolveStdlibImport`). Before that fallback, a
+std file built as a program (a reference page's editor) loaded std/html
+again from source, and with it fresh copies of std/io and the rest, and its
+`io.Writer.write_text` resolved to a scope the IR builder did not know as
+std's. A slot's value whose type the checker has not solved (a bare `None`
+in `disabled=${None}`) is solved by the one impl of the slot's interface
+whose receiver it fits (`unifyInterfaceAgainstConcrete`): an impl at an
+instance of a generic type (`impl OptionalAttribute for Maybe<String>`)
+records its receiver (`recordImplTypeArgsFromBlock`), which also refuses a
+`Maybe<Int>` there. std/html is a program std module: its
 types are the program's. Its escapers are host functions in the internal
 `std/html_host`, over `rt/html.go`, which `internal/htmltemplate`'s fuzz
 target `FuzzTemplateEscaping` also calls: a slot value cannot change a

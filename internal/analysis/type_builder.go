@@ -636,8 +636,14 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 		})
 		return
 	}
-	if len(iface.TypeParamDefs) == 0 && !ContainsTypeParam(receiver) {
-		return // non-generic interface + concrete receiver: no template to record
+	if len(iface.TypeParamDefs) == 0 && !ContainsTypeParam(receiver) && len(concreteTypeArgs(receiver)) == 0 {
+		// A non-generic interface on a receiver with no type arguments: the
+		// receiver's name is the whole match, so there is nothing to record.
+		// One with type arguments (`impl OptionalAttribute for
+		// Maybe<String>`) records its receiver, so a Maybe<Int> is refused
+		// and a bare `None` is solved to the one instance that implements it
+		// (unifyInterfaceAgainstConcrete).
+		return
 	}
 
 	subs := map[*TypeParam_]Type{}

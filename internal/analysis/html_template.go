@@ -36,11 +36,15 @@ const htmlModuleAlias = "html$"
 
 // htmlImport is `import std/html as html$`, on the hidden imports' line,
 // after the json import's columns.
-func htmlImport() *ast.ImportStmt {
+func htmlImport(fromStd bool) *ast.ImportStmt {
 	l := hiddenImportLine
+	path := []ast.Node{&ast.Ident{Name: "std", Line: l, Col: 14}, &ast.Ident{Name: "html", Line: l, Col: 15}}
+	if fromStd {
+		path = path[1:]
+	}
 	return &ast.ImportStmt{
-		ModulePath:   []ast.Node{&ast.Ident{Name: "std", Line: l, Col: 14}, &ast.Ident{Name: "html", Line: l, Col: 15}},
-		FileSegments: 2,
+		ModulePath:   path,
+		FileSegments: len(path),
 		ModuleAlias:  &ast.Ident{Name: htmlModuleAlias, Line: l, Col: 16},
 		Line:         l,
 		Col:          13,
@@ -70,12 +74,7 @@ func withHtmlImport(nodes []ast.Node) []ast.Node {
 			}
 		}
 	}
-	if !importsHtml || fromStd {
-		// A std file names its imports without `std/`. Another std file gets
-		// no hidden import: built as a program (a reference page's editor),
-		// the hidden import rebinds the file's std qualifiers (`io` in
-		// `io.Writer.write_text`) to scopes the IR builder does not know as
-		// std's. Its `Html` literals are refused (htmlTemplate).
+	if !importsHtml {
 		return nodes
 	}
 	at := 0
@@ -84,7 +83,7 @@ func withHtmlImport(nodes []ast.Node) []ast.Node {
 	}
 	out := make([]ast.Node, 0, len(nodes)+1)
 	out = append(out, nodes[:at]...)
-	out = append(out, htmlImport())
+	out = append(out, htmlImport(fromStd))
 	return append(out, nodes[at:]...)
 }
 
@@ -144,6 +143,11 @@ func (b *builder) stdHtmlScopes() []*Scope {
 	if s := b.modules["html"]; s != nil {
 		out = append(out, s)
 	}
+	if s := b.stdlibScopes["html"]; s != nil {
+		// A std file's own build, whose hidden `import html as html$` moved
+		// b.modules' key to the alias.
+		out = append(out, s)
+	}
 	return out
 }
 
@@ -164,14 +168,6 @@ func (b *builder) htmlTemplate(n *ast.TaggedString) {
 		}
 	}
 	statics = append(statics, pending)
-
-	if IsStdlibKey(b.file.Origin) && b.file.Origin != stdHtmlOrigin {
-		// withHtmlImport gives another std file no hidden import.
-		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{Line: n.Line, Col: max(n.Col-len(n.Tag), 1),
-			Message: "an `Html` literal in std is written only in std/html; build the markup with `Html.text` and `Html.concat`"})
-		n.SetTemplate(nil)
-		return
-	}
 
 	pos := htmlPositions{n: n, statics: statics, slots: slots}
 	tmpl, errs := htmltemplate.Parse(statics, htmltemplate.Options{Line: func(p htmltemplate.Pos) int {
