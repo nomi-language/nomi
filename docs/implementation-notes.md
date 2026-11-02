@@ -231,7 +231,9 @@ A call into another file that leaves a defaulted parameter out fills it
 where the call is when every name the default mentions means the same
 there, and otherwise calls an accessor the declaring file builds, one per
 defaulted parameter, taking the parameters before it (siblingdefault.go).
-A monomorphic impl's `pub` members get theirs as the impl is emitted, a
+A file builds them for each `pub fn`, and for each private `fn` when its
+partner test, the one file that may call it, is in the program. A
+monomorphic impl's `pub` members get theirs as the impl is emitted, a
 generic member with its own type parameters per instance
 (`methodInstAccessors`), and an impl function of a generic type's instance
 (`Job.new` from a file that never imports the `Duration` its `timeout`

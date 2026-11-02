@@ -153,6 +153,22 @@ func (g *gen) partnerTestOf(to int) bool {
 	return x.units[g.fileUnit].key == x.units[to].key+"_test"
 }
 
+// hasPartnerTest reports whether g's file has its partner test in the
+// program, the one other file that may call its private functions.
+func (g *gen) hasPartnerTest() bool {
+	x := g.files
+	if x == nil || g.fileUnit < 0 || g.fileUnit >= len(x.units) {
+		return false
+	}
+	want := x.units[g.fileUnit].key + "_test"
+	for _, u := range x.units {
+		if u != nil && u.key == want {
+			return true
+		}
+	}
+	return false
+}
+
 // fileUnit is one user file, under the Go package name its kind text uses.
 type fileUnit struct {
 	// key is the analyzer's module-path key, and what a refusal names.
