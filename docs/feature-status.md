@@ -69,7 +69,6 @@ Parts of a shipped feature that are not built. Each line is open work.
 ## Type checker
 
 - [ ] Unused file-private declarations are not reported.
-- [ ] A tuple passes any interface bound: `fn show<T>(x: T) -> String where T: Show` called with `#(1, 2)` is accepted, and the IR builder then refuses the program.
 - [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = a / b` can fail on a zero divisor and is observable.
 
 ## Language server
