@@ -58,7 +58,7 @@ fn id<T>(a: T) -> T {
 		{"std Nomi-bodied fn through its type, too many", "List.head([1], 2, 3)",
 			"expected 1 arguments, got 3", "+1:22-+1:26"},
 		{"user inherent fn, too many", "P.get(P{x: 1}, 2)",
-			"expected 1 arguments, got 2", "+1:23-+1:24"},
+			"expected 1 arguments, got 2", "+1:22-+1:23"},
 		{"user inherent fn, too few", "P.get()",
 			"expected 1 arguments, got 0", "+1:7-+1:14"},
 		{"interface-qualified, too few", "Display.to_string()",

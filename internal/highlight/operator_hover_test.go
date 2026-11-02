@@ -86,7 +86,7 @@ fn main() {
 		{"unary - on Int", "  #(n / 3", "-n", 1, "```nomi\n-Int -> Int\n```\n\nNegation, exact at any size."},
 		{"Decimal *", "  #(n / 3", "*", 1, "```nomi\nDecimal * Decimal -> Decimal\n```\n\nExact: never rounds.\n\n`impl Multiply<Decimal, Decimal> for Decimal` in `std/decimal`."},
 		{"Float *", "  #(n / 3", "*", 2, "```nomi\nFloat * Float -> Float\n```\n\nIEEE 754: never traps.\n\n`impl Multiply<Float, Float> for Float` in `std/float`."},
-		{"a user Add", "  m = #Money", "+", 1, "```nomi\nMoney + Money -> Money\n```\n\n`impl Add<Money, Money> for Money` in this file."},
+		{"a user Add", "  m = Money", "+", 1, "```nomi\nMoney + Money -> Money\n```\n\n`impl Add<Money, Money> for Money` in this file."},
 		{"Date + Days", "  #(day + Days", "+", 1, "```nomi\nDate + Days -> Date\n```\n\n`impl Add<Days, Date> for Date` in `std/calendar`."},
 		{"Date + Months", "  #(day + Days", "+", 2, "```nomi\nDate + Months -> Date\n```\n\n`impl Add<Months, Date> for Date` in `std/calendar`."},
 		{"a derived Comparable", "  newer =", "<", 1, "```nomi\nVersion < Version -> Bool\n```\n\nDerived: `derive Comparable for Version`, which compares field by field in declaration order."},

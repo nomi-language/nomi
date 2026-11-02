@@ -43,7 +43,7 @@ func TestMissingImpl_AMembershipTestNamesIn(t *testing.T) {
 func TestMissingImpl_ADemandWithoutABoundStillReports(t *testing.T) {
 	src := "struct Point {\n    x: Int\n}\n\nfn main() {\n    dbg Point{x: 1} < Point{x: 2}\n}\n"
 	rejects(t, src,
-		"main.nomi:6:22: no impl of `Comparable` for `Point` (required via ordering operator `<`)",
+		"main.nomi:6:21: no impl of `Comparable` for `Point` (required via ordering operator `<`)",
 		"add `derive Comparable` to `Point`")
 	err := checkEntry(t, src)
 	for _, line := range strings.Split(err.Error(), "\n") {

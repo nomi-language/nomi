@@ -95,7 +95,7 @@ impl Assertable for Same {
       })
     }
   }
-}`, "l: #AssertionDetails", variantNameHint},
+}`, "l: AssertionDetails", variantNameHint},
 		{"a distinct", `fn f() -> Id {
   Id(n: 5)
 }`, "n: 5", distinctNameHint},

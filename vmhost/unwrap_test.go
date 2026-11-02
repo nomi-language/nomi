@@ -160,7 +160,7 @@ func TestUnwrap_FailureTrapText(t *testing.T) {
 		{`    io.print("${User{name: "a", nickname: None}.nickname!}")`, "`User{name: \"a\", nickname: None}.nickname` found nothing"},
 		{`    io.print("${(9 |> half())! + 1}")`, "`(9 |> half())` failed: 9 is odd"},
 		{`    io.print("${pick(User{name: "a", nickname: None}, .Red, #(1, "x"), 'q', 1.50d, 2.5, True, "a long string")!}")`,
-			"`pick(User{name: \"a\", nickname: None}, .Red, #(1, \"x\"), 'q',...` found nothing"},
+			"`pick(User{name: \"a\", nickname: None}, .Red, #(1, \"x\"), 'q', ...` found nothing"},
 	}
 	for _, tc := range cases {
 		out, errText := runBang(t, tc.body)

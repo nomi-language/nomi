@@ -369,7 +369,8 @@ func TestNamedShapeLiterals(t *testing.T) {
 	wantKinds(t, "c = geo.Shape.Circle{radius: 1.0}", "struct geo.Shape.Circle")
 	wantKinds(t, "c: Shape = .Circle{radius: 1.0}", "struct .Circle")
 	wantKinds(t, "c = Circle{radius: 1.0}", "struct Circle")
-	wantKinds(t, "p = Pair(1, \"x\")", "tuple Pair")
+	// A named tuple is built by a call, `Pair(1, "x")`, which is no literal.
+	wantKinds(t, "p = Pair(1, \"x\")", "")
 	wantKinds(t, "v = #Path[1, 2]", "vector Path")
 	wantKinds(t, "v: Bag = #.Items[1, 2]", "vector .Items")
 	wantKinds(t, "k = %Kvs{\"a\" => 4}", "map Kvs")
@@ -384,7 +385,7 @@ func TestNamedShapeLiterals(t *testing.T) {
 	wantParseError(t, "p = Point{..q, x: 1}", "struct spread `..` has no named form; write `#{..base, field: value}`")
 	wantParseError(t, "v = #Path[..v, 1]", "vector spread `..` has no named form; write `#[..base, item]`")
 	wantParseError(t, "s = %Tags[..s, 1]", "set spread `..` has no named form; write `%[..base, item]`")
-	wantParseError(t, "p = #Point", "expected '(' or '[' after `#Point`")
+	wantParseError(t, "p = #Point", "expected '[' after `#Point`")
 	wantParseError(t, "p = #", "expected '{', '(', '[' or a type name after '#'")
 }
 
