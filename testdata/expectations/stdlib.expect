@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 71
-declared-cases 806
+records 73
+declared-cases 821
 failing 0
 C actors
 E 0
@@ -787,6 +787,33 @@ N 1
 H e7f033df1e99f7b26bc8e9a027eb7e0c909775b18644ccb38984e2ac51457d07
 T ok <root>/std/log_testing.nomi :: run //! test lines 41-49
 T test result: ok. 1 passed, 0 failed
+T
+C mail
+E 0
+N 10
+H e579e0cdd9c6a8acaf1684a13bf0fc93d494f766a9ea32df5882df6d9fec2c78
+T ok <root>/std/mail.nomi :: Address //! test lines 101-104
+T ok <root>/std/mail.nomi :: impl / new //! test lines 116-125
+T ok <root>/std/mail.nomi :: impl / parse //! test lines 136-138
+T ok <root>/std/mail.nomi :: impl / is_temporary //! test lines 335-337
+T ok <root>/std/mail.nomi :: impl / to_string //! test lines 349-350
+T ok <root>/std/mail.nomi :: render //! test lines 479-515
+T ok <root>/std/mail.nomi :: quoted_printable //! test lines 666-668
+T ok <root>/std/mail.nomi :: encoded_words //! test line 736
+T ok <root>/std/mail.nomi :: rfc5322_date //! test lines 818-821
+T ok <root>/std/mail.nomi :: smtp //! test lines 935-979
+T test result: ok. 10 passed, 0 failed
+T
+C mail_testing
+E 0
+N 5
+H a3282f0c2a65c5d3c637ffbf8fc90d086eaaf7bdaffb7704465180c6d8a97031
+T ok <root>/std/mail_testing.nomi :: Memory //! test lines 67-79
+T ok <root>/std/mail_testing.nomi :: Failing //! test lines 146-156
+T ok <root>/std/mail_testing.nomi :: with_smtp_server //! test lines 195-219
+T ok <root>/std/mail_testing.nomi :: conformance //! test lines 595-617
+T ok <root>/std/mail_testing.nomi :: rules //! test line 632
+T test result: ok. 5 passed, 0 failed
 T
 C maps
 E 0

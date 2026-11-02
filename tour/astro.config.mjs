@@ -72,6 +72,8 @@ const referenceItems = [
 		'localize',
 		'log',
 		'log_testing',
+		'mail',
+		'mail_testing',
 		'maps',
 		'matcher',
 		'maybe',

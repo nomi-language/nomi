@@ -65,6 +65,8 @@ var stdlibInventory = []stdModuleRow{
 	{module: "jobs_testing"},
 	{module: "literals"},
 	{module: "literals_testing"},
+	{module: "mail"},
+	{module: "mail_testing"},
 	{module: "maps"},
 	{module: "matcher"},
 	{module: "maybe"},

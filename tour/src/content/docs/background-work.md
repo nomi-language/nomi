@@ -570,6 +570,39 @@ ok a receipt job runs once it is enqueued
 test result: ok. 1 passed, 0 failed
 -->
 
+The job's handler sends the email with [`std/mail`](/reference/mail/): a
+`Message` sent through a `Mailer`. In production the mailer is
+`mail.smtp(...)`, which reaches any SMTP relay or a local catcher such as
+Mailpit. A test passes std/mail_testing's `Memory`, which keeps what it
+sends:
+
+```nomi-run
+import {
+    std/mail.{self, Address, Mailer, Message}
+    std/mail_testing.Memory
+}
+
+fn send_receipt(mailer: Mailer, email: String, order: Int) -> Result<Unit, mail.Error> {
+    Mailer.send(mailer, Message{
+        from: Address.parse("Shop <orders@example.com>")?,
+        to: [Address.new(email)?],
+        subject: "Receipt for order ${order}",
+        text: Some("Thanks for order ${order}."),
+    })
+}
+
+test "the receipt goes to the customer" {
+    memory = Memory.new()
+    send_receipt(memory, "ana@example.com", 42)?
+    assert [message] = Memory.sent(memory)
+    assert message.subject == "Receipt for order 42"
+}
+```
+<!-- expect
+ok the receipt goes to the customer
+test result: ok. 1 passed, 0 failed
+-->
+
 [Databases](/databases/#transactions) shows transactions.
 
 [Databases](/databases/) is next. It queries SQLite from Nomi, the
