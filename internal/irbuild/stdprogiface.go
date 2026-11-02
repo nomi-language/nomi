@@ -25,9 +25,10 @@ import (
 //     same resolveIface over the declaration, so its method kinds are this
 //     gen's. The declaration is std's source, so while it resolves srcFA
 //     answers std's file (withStdSrc) and a type expression naming no
-//     substituted parameter resolves in std's scope (stdSrcTypeOf). It is
-//     not built when a name its signatures mention means a different
-//     declaration in this file (portableStdSignatures). A generic
+//     substituted parameter resolves in std's scope (stdSrcTypeOf): std's
+//     `Json` stays std's in a file that declares its own. A type the anchors
+//     miss is not resolved through a name this file binds to another
+//     declaration (stdSrcShadowed). A generic
 //     interface's def is its template, instantiated per type arguments by
 //     ifaceInstAt.
 //   - THE METHOD SYMBOLS ARE THE PROGRAM'S, not the gen's: no unit declares
@@ -155,7 +156,7 @@ func (g *gen) stdProgIfaceOf(sym *analysis.Symbol) *ifaceDef {
 	}
 	g.stdProgIfaces[decl] = d
 	switch {
-	case !g.portableStdSignatures(decl, module), len(decl.WhereClauses) > 0:
+	case len(decl.WhereClauses) > 0:
 		// An interface-level where clause is a constraint no dispatch
 		// checks, as ifaceTemplate refuses one of a program's own.
 		d.lowerable, d.why = false, "std interface signature"
@@ -208,40 +209,37 @@ func (g *gen) withStdSrc(module string) func() {
 	return func() { g.stdSrc = prev }
 }
 
-// portableStdSignatures reports whether no name decl's functions mention
-// means a different declaration in this file than in the declaring std
-// module. resolveIface reads the signatures against std's file by position
-// (withStdSrc), but a name-keyed lookup reads this gen's tables, where this
-// file's own `Json` would stand in for std's. A name this file does not bind
-// is std's alone: `k: ToJson = xs` needs no import of `Json`, and a name no
-// arm resolves leaves its function a gap of its own.
-func (g *gen) portableStdSignatures(decl *ast.InterfaceDef, module string) bool {
-	lib := stdAnchorLib()
-	if lib == nil || g.fa == nil {
+// stdSrcShadowed reports whether te, written in the std file being
+// resolved (stdSrc) and missed by its anchors (stdSrcTypeOf), is headed by a
+// name this file binds to a different declaration than std's file does.
+// The arms typeOf falls through to look a head name up in this gen's
+// tables, where this file's own `Json` would stand in for std's; nominal
+// identity is the declaring file, so such a name is refused here and its
+// function is a gap of its own, while the interface still lowers. A name
+// this file does not bind is std's alone (`k: ToJson = xs` needs no import
+// of `Json`), and a type parameter being substituted is this gen's.
+// Components are asked on their own as typeOf recurses into them.
+func (g *gen) stdSrcShadowed(te ast.TypeExpr) bool {
+	var name string
+	switch t := te.(type) {
+	case *ast.SimpleType:
+		name = t.Name
+	case *ast.GenericType:
+		name = t.Name
+	case *ast.QualifiedType:
+		name = t.Module
+	default:
 		return false
 	}
-	owner := lib.Files[module]
-	if owner == nil {
+	if _, subst := g.genericSubstKind(name); subst {
 		return false
 	}
-	names := map[string]bool{}
-	for i := range decl.Methods {
-		im := &decl.Methods[i]
-		for j := range im.Params {
-			walkNames(im.Params[j].TypeAnnotation, names, pickAnyName)
-		}
-		walkNames(im.ReturnTypeExpr, names, pickAnyName)
+	here := resolvedTypeSymbol(g.fa, name)
+	if here == nil {
+		return false
 	}
-	for _, tp := range decl.TypeParams {
-		delete(names, tp.Name)
-	}
-	for name := range names {
-		there, here := resolvedTypeSymbol(owner, name), resolvedTypeSymbol(g.fa, name)
-		if here != nil && (there == nil || there.Node != here.Node) {
-			return false
-		}
-	}
-	return true
+	there := resolvedTypeSymbol(g.stdSrc, name)
+	return there == nil || there.Node != here.Node
 }
 
 // stdProgTemplate is the declaration of a std generic interface's template

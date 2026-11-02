@@ -251,14 +251,20 @@ is the spec's §12 *Interface values*.
 
 A std interface held as a value is lowered as a program's own is
 (`internal/irbuild/stdprogiface.go`). Each file that names one builds a def
-from std's declaration, unless one of the names its signatures mention means
-a different declaration in that file, and a generic one is instantiated per
-type arguments as a program template is. The signatures are std's source:
-while they resolve, `srcFA` answers std's file, so a position-keyed lookup
-(`Maybe<String>` in `Matcher.find_in`) reads what the checker recorded there,
-and a type expression naming no substituted type parameter resolves in the
-declaring module's scope, as a std function's signature does (`stdTypeKind`),
-so `ToJson`'s `Json` needs no import. Its dispatch symbols are the program's,
+from std's declaration, and a generic one is instantiated per type arguments
+as a program template is. The signatures are std's source: while they
+resolve, `srcFA` answers std's file, so a position-keyed lookup
+(`Maybe<String>` in `Matcher.find_in`, `Fragment<I>` in `Literal`) reads what
+the checker recorded there, and a type expression naming no substituted type
+parameter resolves in the declaring module's scope, as a std function's
+signature does (`stdTypeKind`), so `ToJson`'s `Json` needs no import and
+stays std's in a file that declares its own `Json`. A type expression neither
+resolves is looked up by name in this file's tables only when its head name
+means the same declaration here as in std's file (`stdSrcShadowed`); else that
+function is a signature gap of its own. A file that binds a prelude enum's
+name to its own type (`struct Fragment`) keeps std's declaration as a
+by-position anchor (`preludeAnchorsOf`), so `literals.Fragment<String>` there
+is still std's. Its dispatch symbols are the program's,
 interned in the first file's table, so a value boxed in one file dispatches
 to an impl recorded in another. A program type's impl is recorded as any impl
 is. A std type's value enters as a program interface's would: a builtin
