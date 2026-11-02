@@ -13,16 +13,17 @@ import (
 )
 
 // TestLibModules runs the first-party modules under lib/ as their checkout
-// runs them: `nomi test` on the sqlite and postgres drivers, on migrate and
-// on sqlkit, `nomi tool sqlkit generate --check` and `nomi test .` in the
-// shop example, and the drivers' Go tests (`go test ./...` in each, its own
-// Go module). Each is its own module with its own go.mod, which root `go
-// test ./...` does not reach. They require modernc.org/sqlite and pgx,
-// which the compiler's module does not: `go mod download` in sqlkit, whose
-// module graph holds both drivers through migrate, puts them in the Go
-// module cache first, from the network when the cache lacks them. The
-// postgres and migrate runs skip where postgres.scratch() cannot start a
-// server. Every case must pass.
+// runs them: `nomi test` on the sqlite and postgres drivers, on migrate, on
+// sqlkit, and on the Postgres jobs queue and its notify example,
+// `nomi tool sqlkit generate --check` and `nomi test .` in the shop
+// example, and the drivers' Go tests (`go test ./...` in each, its own Go
+// module). Each is its own module with its own go.mod, which root `go test
+// ./...` does not reach. They require modernc.org/sqlite and pgx, which the
+// compiler's module does not: `go mod download` in sqlkit, whose module
+// graph holds both drivers through migrate, puts them in the Go module cache
+// first, from the network when the cache lacks them. The postgres, migrate
+// and jobs runs skip where postgres.scratch() cannot start a server. Every
+// case must pass.
 func TestLibModules(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; builds the sqlite driver's runner; -short")
@@ -132,6 +133,16 @@ func TestLibModules(t *testing.T) {
 	t.Run("migrate", func(t *testing.T) {
 		requireScratchPostgres(t)
 		passes(t, root, "test", filepath.Join("lib", "sql", "migrate"))
+	})
+	// The jobs queue over Postgres and the example that ports an app's
+	// notifications to it run on the same scratch servers.
+	t.Run("jobs/postgres", func(t *testing.T) {
+		requireScratchPostgres(t)
+		passes(t, root, "test", filepath.Join("lib", "jobs", "postgres"))
+	})
+	t.Run("jobs/examples/notify", func(t *testing.T) {
+		requireScratchPostgres(t)
+		passes(t, root, "test", filepath.Join("lib", "jobs", "examples", "notify"))
 	})
 	t.Run("postgres's Go tests", func(t *testing.T) {
 		requireScratchPostgres(t)

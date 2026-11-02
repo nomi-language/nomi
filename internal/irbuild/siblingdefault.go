@@ -168,9 +168,18 @@ func (bl *irScalarBuilder) namedSiblingImplFill(t *ast.Call, fa *ast.FieldAccess
 		return false, false
 	}
 	for i, tmp := range temps {
-		if tmp == ir.NoTemp {
+		switch {
+		case tmp == ir.NoTemp:
 			kinds[i] = params[i]
-		} else if kinds[i] != params[i] {
+		case kinds[i] != params[i] && irExistentialKind(params[i]):
+			// A concrete operand of an interface-typed slot enters it by
+			// erasure, as a positional call's does (qualEraseSlotted).
+			v, got, erased := bl.coerceEmpty(t, tmp, kinds[i], params[i])
+			if !erased {
+				return false, true
+			}
+			temps[i], kinds[i] = v, got
+		case kinds[i] != params[i]:
 			return false, true
 		}
 	}

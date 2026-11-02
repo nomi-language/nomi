@@ -594,7 +594,13 @@ type gen struct {
 	// See foreignfielddefault.go.
 	fieldDefaults     map[irFieldDefaultFill]*irFieldDefaultReq
 	fieldDefaultQueue []*irFieldDefaultReq
-	genericSubst      []map[string]kind
+	// instImplAccessors interns one request per generic instance's impl
+	// function another file calls omitting a default it cannot name;
+	// instImplAccessorQueue holds them for flushInstImplAccessors. See
+	// instimplaccessor.go.
+	instImplAccessors     map[*implItem]*instImplAccessorReq
+	instImplAccessorQueue []*instImplAccessorReq
+	genericSubst          []map[string]kind
 	// ifaceInsts is one monomorphized *ifaceDef per (impl block, receiver) of a
 	// GENERIC interface. PER-GEN for genericInsts' reason: an instance's method
 	// kinds can name a type one generated package declares. The key needs its
