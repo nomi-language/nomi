@@ -349,14 +349,22 @@ its own database replaces the field with `with App.db = db` in its `setup`.
 
 ## Postgres
 
-With `dialect = "postgres"`, `generate` makes a scratch database,
-`nomi_prepare_<hash>_<random>`, on the development server whose URL the
-environment variable `dev_url_env` holds (`DATABASE_URL` by default),
-applies the migrations there, describes each query, and drops the database
-before it answers, also when it fails. Nothing is written to the database
-the URL names, but its user must be allowed to create databases. The
-generated code runs on a `Conn` from the Postgres driver
-(`postgres.pool(url)`); the SQL it sends binds `$1`, `$2`, ....
+With `dialect = "postgres"`, `generate` needs a Postgres development
+server, whose URL the environment variable `dev_url_env` holds
+(`DATABASE_URL` by default). It makes a scratch database there,
+`nomi_prepare_<hash>_<random>`, applies the migrations, describes each
+query, and drops the database before it finishes, also when it fails.
+Nothing is written to the database the URL names, but its user must be
+allowed to create databases. `generate --check` does the same, so CI that
+runs it needs a server and the variable too; with the variable unset,
+`generate` stops and says to set it.
+
+The generated code runs on a `Conn` from the
+[Postgres driver](../postgres), which a project adds with `nomi add
+github.com/nomi-language/nomi/lib/sql/postgres`, and the SQL it sends
+binds `$1`, `$2`, .... A test gets a fresh database from the driver's
+throwaway server, `postgres.connect(postgres.scratch()?)?`, and
+`sqlkit.migrate` builds the schema there as it does on SQLite.
 
 What differs from SQLite:
 
