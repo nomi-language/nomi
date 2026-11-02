@@ -1441,6 +1441,11 @@
 14-modules-and-packaging/module_qualified_literals/shapes.nomi:Shape.inspect	ran
 14-modules-and-packaging/module_qualified_literals/shapes.nomi:holder_int	ran
 14-modules-and-packaging/module_qualified_literals/shapes.nomi:ring_radius	ran
+14-modules-and-packaging/partner_test_file/shapes.nomi:Area.inspect	ran
+14-modules-and-packaging/partner_test_file/shapes.nomi:Kind.inspect	ran
+14-modules-and-packaging/partner_test_file/shapes.nomi:Shape.inspect	ran
+14-modules-and-packaging/partner_test_file/shapes.nomi:area	ran
+14-modules-and-packaging/partner_test_file/shapes.nomi:describe	ran
 14-modules-and-packaging/re_export_facade/leaf.nomi:Box.inspect	ran
 14-modules-and-packaging/re_export_facade/leaf.nomi:add	ran
 14-modules-and-packaging/re_export_facade/leaf.nomi:double	ran
@@ -1579,6 +1584,11 @@
 15-app-and-defer/import_vs_app/import_app.nomi:main	ran
 15-app-and-defer/import_vs_app/wallclock.nomi:FakeClock.inspect	ran
 15-app-and-defer/import_vs_app/wallclock.nomi:FakeClock.now	ran
+15-app-and-defer/logging/orders_app.nomi:App.inspect	ran
+15-app-and-defer/logging/orders_app.nomi:boot	ran
+15-app-and-defer/logging/orders_app.nomi:boot failure	ran
+15-app-and-defer/logging/orders_app.nomi:main	ran
+15-app-and-defer/logging/orders_app.nomi:place_order	ran
 15-app-and-defer/with_overrides/app.nomi:App.inspect	ran
 15-app-and-defer/with_overrides/app.nomi:Level.inspect	ran
 15-app-and-defer/with_overrides/app.nomi:boot	ran
@@ -1589,6 +1599,13 @@
 15-app-and-defer/with_overrides/with_overrides_test.nomi:labelled	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:labeller	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:sequential	ran
+16-concurrency/actor/counter_actor.nomi:App.inspect	ran
+16-concurrency/actor/counter_actor.nomi:Counter.inspect	ran
+16-concurrency/actor/counter_actor.nomi:boot	ran
+16-concurrency/actor/counter_actor.nomi:boot failure	ran
+16-concurrency/actor/counter_actor.nomi:get	ran
+16-concurrency/actor/counter_actor.nomi:handle	ran
+16-concurrency/actor/counter_actor.nomi:main	ran
 16-concurrency/concurrent_diagnostics/test_helpers.nomi:has_diagnostic	ran
 16-concurrency/concurrent_diagnostics/test_helpers.nomi:hover_signature	ran
 16-concurrency/concurrent_runtime_test.nomi:consume	ran
@@ -3392,6 +3409,18 @@ exercism/zipper/zipper_test.nomi:apply	ran
 exercism/zipper/zipper_test.nomi:follow	ran
 exercism/zipper/zipper_test.nomi:initial_tree	ran
 exercism/zipper/zipper_test.nomi:leaf	ran
+std/actors.nomi:Actor.call	ran
+std/actors.nomi:Actor.call default 2	ran
+std/actors.nomi:Actor.cast	ran
+std/actors.nomi:Actor.inspect	ran
+std/actors.nomi:Actor.start	ran
+std/actors.nomi:Actor.stop	ran
+std/actors.nomi:CallError.equal	ran
+std/actors.nomi:CallError.inspect	ran
+std/actors.nomi:CallError.to_string	ran
+std/actors.nomi:Reply.inspect	ran
+std/actors.nomi:Reply.send	ran
+std/actors.nomi:serve	ran
 std/bits.nomi:Bits.equal	ran
 std/bits.nomi:Bits.field	ran
 std/bits.nomi:Bits.from_fragments	ran
@@ -3590,6 +3619,63 @@ std/fs_testing.nomi:text	ran
 std/fs_testing.nomi:text	ran
 std/fs_testing.nomi:text	ran
 std/fs_testing.nomi:under	ran
+std/log.nomi:Field.equal	ran
+std/log.nomi:Field.inspect	ran
+std/log.nomi:Level.at_least	ran
+std/log.nomi:Level.equal	ran
+std/log.nomi:Level.inspect	ran
+std/log.nomi:Level.rank	ran
+std/log.nomi:Level.to_string	ran
+std/log.nomi:Logger.discard	ran
+std/log.nomi:Logger.enabled	ran
+std/log.nomi:Logger.inspect	ran
+std/log.nomi:Logger.json	ran
+std/log.nomi:Logger.json default 1	ran
+std/log.nomi:Logger.json default 2	ran
+std/log.nomi:Logger.min	ran
+std/log.nomi:Logger.records	ran
+std/log.nomi:Logger.text	ran
+std/log.nomi:Logger.text default 1	ran
+std/log.nomi:Logger.text default 2	ran
+std/log.nomi:Logger.with_fields	ran
+std/log.nomi:Logger.with_min	ran
+std/log.nomi:Sink.inspect	ran
+std/log.nomi:Value.equal	ran
+std/log.nomi:Value.inspect	ran
+std/log.nomi:any	ran
+std/log.nomi:bool	ran
+std/log.nomi:debug	ran
+std/log.nomi:debug default 3	ran
+std/log.nomi:emit	ran
+std/log.nomi:error	ran
+std/log.nomi:error default 3	ran
+std/log.nomi:float	ran
+std/log.nomi:info	ran
+std/log.nomi:info default 3	ran
+std/log.nomi:int	ran
+std/log.nomi:json_line	ran
+std/log.nomi:json_value	ran
+std/log.nomi:log	ran
+std/log.nomi:log default 4	ran
+std/log.nomi:quoted	ran
+std/log.nomi:record_line	ran
+std/log.nomi:string	ran
+std/log.nomi:text_line	ran
+std/log.nomi:text_value	ran
+std/log.nomi:timestamp	ran
+std/log.nomi:value_kind	ran
+std/log.nomi:warn	ran
+std/log.nomi:warn default 3	ran
+std/log.nomi:write	ran
+std/log_testing.nomi:Logged.inspect	ran
+std/log_testing.nomi:Record.equal	ran
+std/log_testing.nomi:Record.inspect	ran
+std/log_testing.nomi:field	ran
+std/log_testing.nomi:level_named	ran
+std/log_testing.nomi:messages	ran
+std/log_testing.nomi:record	ran
+std/log_testing.nomi:run	ran
+std/log_testing.nomi:run default 1	ran
 std/message.nomi:Argument.equal	ran
 std/message.nomi:Argument.inspect	ran
 std/message.nomi:Catalog.inspect	ran
