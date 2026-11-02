@@ -444,7 +444,8 @@ std holds what Go's standard library can back with no third-party code:
 `std/fs`, `std/sql`'s vocabulary, later `std/http` over `net/http`. `lib/`
 holds first-party modules that need third-party Go code or are opinionated
 layers over std: database drivers (`lib/sql/sqlite`, over
-modernc.org/sqlite, and `lib/sql/postgres`, over pgx), `lib/sql/sqlkit`,
+modernc.org/sqlite, and `lib/sql/postgres`, over pgx), `lib/sql/migrate`
+(the migration runner sqlkit's `migrate` calls), `lib/sql/sqlkit`,
 `lib/markdown`, over goldmark, `lib/image`, over golang.org/x/image, later
 an HTTP router or framework.
 
