@@ -850,6 +850,17 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			// table for that interface in the whole artifact. See stdiface.go.
 			d.iface, _ = g.stdIfaceNamed(name)
 		}
+		if d.iface == nil && name == "Debug" && d.synth && g.programStd {
+			// The universal Debug the front end synthesizes for every type
+			// a std module lowered with the program declares
+			// (programStdModules, analysis.SynthesizeUniversalDebug).
+			// A std module has no prelude, and one that never names Debug
+			// (std/url, std/money) imports none, so the block's `Debug`
+			// resolves to nothing in its scope. It is std's Debug by
+			// construction: without this its impls were in no table, and a
+			// program could not hold a `Url` as a `Debug`.
+			d.iface = g.stdDebugDef()
+		}
 		if d.iface == nil && d.oper == nil {
 			// Any other std interface: the def a value of the receiver
 			// held as it dispatches through. See stdprogiface.go.
