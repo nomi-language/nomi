@@ -59,8 +59,12 @@ type Module struct {
 
 // Modules is every module the tour links.
 var Modules = []Module{
+	// sqlkit's generate tool imports postgres/describe beside
+	// sqlite/describe. In the browser the driver's Go side has no pgx
+	// (goside_js.go), and every call answers that Postgres cannot be reached.
+	{Name: "postgres", Path: "github.com/nomi-language/nomi/lib/sql/postgres", Dir: "lib/sql/postgres", Files: moduleSources["postgres"]},
 	{Name: "sqlite", Path: "github.com/nomi-language/nomi/lib/sql/sqlite", Dir: "lib/sql/sqlite", Files: moduleSources["sqlite"]},
-	{Name: "sqlkit", Path: "github.com/nomi-language/nomi/lib/sql/sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"sqlite"}, Files: moduleSources["sqlkit"]},
+	{Name: "sqlkit", Path: "github.com/nomi-language/nomi/lib/sql/sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"postgres", "sqlite"}, Files: moduleSources["sqlkit"]},
 }
 
 // GoWork is the Go workspace file, relative to the repository root, that

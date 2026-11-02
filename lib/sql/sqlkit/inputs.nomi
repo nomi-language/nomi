@@ -17,12 +17,15 @@ pub struct Input {
 
 derive Equatable for Input
 
-/// The `.sql` files directly in `dir`, in name order, with their text.
+/// The `.sql` files directly in `dir`, in name order, with their text. A
+/// `.down.sql` file is left out: it undoes the `.up.sql` beside it, as
+/// golang-migrate writes a migration, and sqlkit only applies migrations.
 pub fn read(dir: String) -> Result<List<Input>, String> {
     pattern = "${sqltext_dir(dir)}*.sql"
     paths = fs.glob(pattern) |> Result.map_err(fn e -> "${dir}: ${e}")?
 
     paths
+    |> Iter.reject(is_down)
     |> Iter.sort()
     |> Iter.map(fn path -> {
         fs.read_text(path)
@@ -30,6 +33,15 @@ pub fn read(dir: String) -> Result<List<Input>, String> {
         |> Result.map_err(fn e -> "${path}: ${e}")
     })
     |> Result.collect()
+}
+
+/// Whether path is a migration that undoes another: `1_users.down.sql`.
+//! assert inputs.is_down("db/migrations/000001_users.down.sql")
+//! assert not inputs.is_down("db/migrations/000001_users.up.sql")
+//! assert not inputs.is_down("db/migrations/20261019_shutdown.sql")
+//
+pub fn is_down(path: String) -> Bool {
+    String.ends_with(path, ".down.sql")
 }
 
 // `dir` with one `/` after it, or nothing for the current directory.
