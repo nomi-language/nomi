@@ -47,6 +47,18 @@ analyzes the whole program. The checker has two phases: one registers every
 type, and the second walks bodies. Names resolve whole-program, so the
 import graph may be cyclic and import order never matters.
 
+The boot-only check (`CheckBootScope`, spec §16 *Supervision*) runs per file
+over a graph of the whole program's functions: every function of every
+project file, read through its own file's analysis, and each std function the
+program reaches, whose calls are read once per process (std's analysis never
+changes). A function is boot-only through its first call to `Supervisor.new`
+or to a boot-only function, to a fixed point. A file reports the calls its
+roots make (`main`, test bodies, lambdas, private functions nothing calls)
+to boot-only functions, and the boot-only functions it names as values. It
+runs when a file's diagnostics are assembled, never from a cached check, so
+an edit that makes a function boot-only reaches its callers' files when the
+language server re-analyzes a changed file's importers.
+
 The lexer leaves `>>>` as three `>` tokens. The parser joins them into the
 shift operator only after an operand, so nested type arguments such as
 `List<Maybe<Box<Int>>>` still close one `>` at a time.
