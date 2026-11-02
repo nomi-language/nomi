@@ -1276,7 +1276,12 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 	if f.defaults && args.ok && len(args.temps) < len(params) {
 		// `Powered.describe(e)` omitting a parameter the declaring file
 		// defaults: the default is built here, when every name it mentions
-		// resolves to the same declaration from both files.
+		// resolves to the same declaration from both files. A concrete
+		// operand of an interface-typed slot enters it first, since the
+		// slotting matches kinds exactly.
+		if erased, changed := bl.qualEraseSlotted(t, args, params, f.params0); changed {
+			args = erased
+		}
 		full, ok := bl.siblingDefaultArgs(t, args, chosen, params, owning)
 		if !ok {
 			return nil
@@ -2168,6 +2173,43 @@ func (g *gen) stdOwnerUnshadowed(owner string) bool {
 // whose parameter is an `Iter<T>` as that sequence (`Statement.join(parts,
 // sep)` over a list), as a direct call's operand is (coerceEmpty). changed
 // is false when no operand needed it, and args is then unchanged.
+// qualEraseSlotted is args with each operand whose slot is interface-typed,
+// and whose own kind is a concrete one that erases into it, entered at the
+// slot's kind: `Worker.new(Inline.new(), 2)` against `queue: Queue`, which
+// leaves defaults out, so an operand's slot is read off the call's slot
+// plan rather than its position.
+func (bl *irScalarBuilder) qualEraseSlotted(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param) (irQualArgs, bool) {
+	if !args.ok || len(args.temps) != len(t.Args) || len(decl) != len(params) {
+		return args, false
+	}
+	names := make([]string, len(decl))
+	for i, p := range decl {
+		names[i] = p.Name
+	}
+	plan, planned := argSlotPlan(t.Args, params, names)
+	if !planned {
+		return args, false
+	}
+	var out irQualArgs
+	for i, slot := range plan.slots {
+		if slot < 0 || args.kinds[i] == params[slot] || !irExistentialKind(params[slot]) {
+			continue
+		}
+		v, got, ok := bl.coerceEmpty(argExpr(t.Args[i]), args.temps[i], args.kinds[i], params[slot])
+		if !ok {
+			return args, false
+		}
+		if out.temps == nil {
+			out = irQualArgs{temps: slices.Clone(args.temps), kinds: slices.Clone(args.kinds), mobile: slices.Clone(args.mobile), ok: true}
+		}
+		out.temps[i], out.kinds[i] = v, got
+	}
+	if out.temps == nil {
+		return args, false
+	}
+	return out, true
+}
+
 func (bl *irScalarBuilder) qualWidenEmbeds(t *ast.Call, args irQualArgs, params []kind) (irQualArgs, bool) {
 	if !args.ok || len(args.kinds) != len(params) {
 		return args, false
@@ -2175,7 +2217,11 @@ func (bl *irScalarBuilder) qualWidenEmbeds(t *ast.Call, args irQualArgs, params 
 	var out irQualArgs
 	for i, k := range args.kinds {
 		seq := params[i].tag == tagSeq && params[i].comp != nil
-		if k == params[i] || (!irEmbeddedIn(params[i], k) && !seq) {
+		// A concrete value entering an interface-typed parameter
+		// (`Worker.new(Inline.new(), 2)` against `queue: Queue`) enters by
+		// erasure, as it does a module function's parameter.
+		erased := irExistentialKind(params[i])
+		if k == params[i] || (!irEmbeddedIn(params[i], k) && !seq && !erased) {
 			continue
 		}
 		if out.temps == nil {
@@ -2190,8 +2236,9 @@ func (bl *irScalarBuilder) qualWidenEmbeds(t *ast.Call, args irQualArgs, params 
 			return args, false
 		}
 		out.temps[i], out.kinds[i] = v, got
-		if i < len(out.mobile) {
-			// The widened value is a pure construction (embedWiden).
+		if i < len(out.mobile) && v != args.temps[i] {
+			// The widened value is a pure construction (embedWiden); an
+			// erased one is the operand itself and keeps its own.
 			out.mobile[i] = true
 		}
 	}
