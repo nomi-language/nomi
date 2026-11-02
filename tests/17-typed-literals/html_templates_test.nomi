@@ -40,11 +40,7 @@ test "a quoted attribute escapes both quotes, in either quote" {
     kind = "a\"b'c"
     assert render(Html"<i data-kind='${kind}'></i>") == "<i data-kind='a&#34;b&#39;c'></i>"
 
-    assert render(
-        Html"""
-        <i data-kind="${kind}"></i>
-        """
-    ) == "<i data-kind=\"a&#34;b&#39;c\"></i>"
+    assert render(Html"""<i data-kind="${kind}"></i>""") == "<i data-kind=\"a&#34;b&#39;c\"></i>"
 
     assert render(Html"<span class='badge ${html.class_if(True, "on")}'>x</span>")
         == "<span class='badge on'>x</span>"
