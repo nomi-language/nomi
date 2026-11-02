@@ -988,7 +988,7 @@ T ok type Unit
 C url
 E 0
 N 24
-H 82b336c64bf8d3994ced6db8930c605e8318c6a851e6380cb2d9351401a3d57c
+H 909b4e93784651a54ebf8ace4c3a4fd25cc23528e50d5c27e94e24e4c3e268cd
 T ok url.escape_query
 T ok url.unescape_query
 T ok url.escape_path_segment
@@ -1008,7 +1008,7 @@ T ok Url.resolve
 T ok Url.resolve_text
 T ok Url.join_path
 T ok Url.to_string (impl Display for Url)
-T ok Url.from_fragments (impl Literal for Url)
+T ok Url.check (impl CheckedLiteral<String, Url> for Url)
 T ok Query.parse
 T ok Query.get
 T ok Query.set

@@ -2,7 +2,9 @@ import std/url.Url
 
 // A Url"..." slot's value is escaped for where it stands, so no value can
 // change the URL's scheme, user, host or port, or climb its path. Each test
-// lists the values that break its rule, so a failure names them.
+// lists the values that break its rule, so a failure names them. A slot in
+// the scheme, user or host is a compile error, tested in vmhost
+// (checked_literals_load_test.go).
 once hostile = [
     "",
     "a",
@@ -39,10 +41,8 @@ fn breaks(rule: (String) -> Bool) -> List<String> {
 
 test "a slot in an absolute URL's path keeps its host and cannot climb" {
     bad = breaks(fn v -> {
-        case Url"https://api.example.com/greet/${v}/end" {
-            Ok(u) -> u.host == "api.example.com" and u.scheme == "https" and not climbs(u)
-            Err(_) -> False
-        }
+        u = Url"https://api.example.com/greet/${v}/end"
+        u.host == "api.example.com" and u.scheme == "https" and not climbs(u)
     })
 
     assert bad == []
@@ -50,10 +50,8 @@ test "a slot in an absolute URL's path keeps its host and cannot climb" {
 
 test "a slot in a relative URL's path cannot make it name a host" {
     bad = breaks(fn v -> {
-        case Url"/${v}/b" {
-            Ok(u) -> u.host == "" and not String.starts_with("${u}", "//") and not climbs(u)
-            Err(_) -> False
-        }
+        u = Url"/${v}/b"
+        u.host == "" and not String.starts_with("${u}", "//") and not climbs(u)
     })
 
     assert bad == []
@@ -61,17 +59,9 @@ test "a slot in a relative URL's path cannot make it name a host" {
 
 test "a slot in a query keeps its host and path" {
     bad = breaks(fn v -> {
-        case Url"https://example.com/search?q=${v}&page=2" {
-            Ok(u) -> u.host == "example.com" and u.path == "/search"
-            Err(_) -> False
-        }
+        u = Url"https://example.com/search?q=${v}&page=2"
+        u.host == "example.com" and u.path == "/search"
     })
-
-    assert bad == []
-}
-
-test "a slot where no escaping is safe is an error, empty or not" {
-    bad = breaks(fn v -> Result.is_err(Url"${v}") and Result.is_err(Url"https://${v}/"))
 
     assert bad == []
 }

@@ -1142,31 +1142,31 @@ T
 C url
 E 0
 N 24
-H ab4b0fe6150576e794151c619d2eff45ec9656954f8a4e23dc8bf28a9976ee8a
-T ok <root>/std/url.nomi :: escape_query //! test lines 54-58
-T ok <root>/std/url.nomi :: unescape_query //! test lines 66-71
-T ok <root>/std/url.nomi :: escape_path_segment //! test lines 79-82
-T ok <root>/std/url.nomi :: unescape_path_segment //! test lines 90-94
-T ok <root>/std/url.nomi :: impl / parse //! test lines 157-166
-T ok <root>/std/url.nomi :: impl / parse_request_uri //! test lines 176-179
-T ok <root>/std/url.nomi :: impl / is_absolute //! test lines 188-191
-T ok <root>/std/url.nomi :: impl / hostname //! test lines 199-201
-T ok <root>/std/url.nomi :: impl / port //! test lines 208-211
-T ok <root>/std/url.nomi :: impl / escaped_path //! test lines 222-224
-T ok <root>/std/url.nomi :: impl / escaped_fragment //! test lines 231-233
-T ok <root>/std/url.nomi :: impl / request_uri //! test lines 241-243
-T ok <root>/std/url.nomi :: impl / redacted //! test lines 250-252
-T ok <root>/std/url.nomi :: impl / query_values //! test lines 260-266
-T ok <root>/std/url.nomi :: impl / with_query //! test lines 273-276
-T ok <root>/std/url.nomi :: impl / resolve //! test lines 284-288
-T ok <root>/std/url.nomi :: impl / resolve_text //! test lines 295-297
-T ok <root>/std/url.nomi :: impl / join_path //! test lines 307-310
-T ok <root>/std/url.nomi :: impl / to_string //! test lines 319-321
-T ok <root>/std/url.nomi :: impl / parse //! test lines 347-350
-T ok <root>/std/url.nomi :: impl / get //! test lines 360-363
-T ok <root>/std/url.nomi :: impl / set //! test lines 383-387
-T ok <root>/std/url.nomi :: impl / encode //! test lines 429-431
-T ok <root>/std/url.nomi :: impl / from_fragments //! test lines 453-474
+H 49af8474e57d7bf65e6638d2eb0476eb84f03a4a00de6ec5b2eab177d453f946
+T ok <root>/std/url.nomi :: escape_query //! test lines 55-59
+T ok <root>/std/url.nomi :: unescape_query //! test lines 67-72
+T ok <root>/std/url.nomi :: escape_path_segment //! test lines 80-83
+T ok <root>/std/url.nomi :: unescape_path_segment //! test lines 91-95
+T ok <root>/std/url.nomi :: impl / parse //! test lines 158-167
+T ok <root>/std/url.nomi :: impl / parse_request_uri //! test lines 177-180
+T ok <root>/std/url.nomi :: impl / is_absolute //! test lines 189-192
+T ok <root>/std/url.nomi :: impl / hostname //! test lines 200-202
+T ok <root>/std/url.nomi :: impl / port //! test lines 209-212
+T ok <root>/std/url.nomi :: impl / escaped_path //! test lines 223-225
+T ok <root>/std/url.nomi :: impl / escaped_fragment //! test lines 232-234
+T ok <root>/std/url.nomi :: impl / request_uri //! test lines 242-244
+T ok <root>/std/url.nomi :: impl / redacted //! test lines 251-253
+T ok <root>/std/url.nomi :: impl / query_values //! test lines 261-267
+T ok <root>/std/url.nomi :: impl / with_query //! test lines 274-277
+T ok <root>/std/url.nomi :: impl / resolve //! test lines 285-289
+T ok <root>/std/url.nomi :: impl / resolve_text //! test lines 296-298
+T ok <root>/std/url.nomi :: impl / join_path //! test lines 308-311
+T ok <root>/std/url.nomi :: impl / to_string //! test lines 320-322
+T ok <root>/std/url.nomi :: impl / parse //! test lines 348-351
+T ok <root>/std/url.nomi :: impl / get //! test lines 361-364
+T ok <root>/std/url.nomi :: impl / set //! test lines 384-388
+T ok <root>/std/url.nomi :: impl / encode //! test lines 430-432
+T ok <root>/std/url.nomi :: impl / check //! test lines 455-474
 T test result: ok. 24 passed, 0 failed
 T
 C uuid

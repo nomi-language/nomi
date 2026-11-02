@@ -20,7 +20,7 @@ import {
 }
 
 fn greeting(name: String) -> Result<String, http.Error> {
-    response = http.get(Url"https://api.example.com/greet/${name}"!)?
+    response = http.get(Url"https://api.example.com/greet/${name}")?
     if not Status.is_success(response.status) { return Ok("no greeting: ${response.status}") }
     Response.text(response)
 }
