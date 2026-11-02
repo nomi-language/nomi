@@ -270,7 +270,12 @@ to an impl recorded in another. A program type's impl is recorded as any impl
 is. A std type's value enters as a program interface's would: a builtin
 scalar or a std struct or enum unboxed, its run-time value naming its type,
 and a std container or leaf (`List<Int>`, `Range`, `Regex`, `Bytes`) boxed
-under its type's name (`irBoxPlan`). Either way each function's dispatch
+under its type's name (`irBoxPlan`). A tuple or anonymous record entering a
+std interface (`h: Hashable = #(1, 2)`) is boxed the same way
+(`irStructuralBoxes`); its `Hashable.hash` thunk is the derive mix a direct
+call lowers (`tupleHashOf`, irtuplehash.go), and its Display is the
+structural rendering a container's is (`irDisplayErasedContainer`,
+`vm.displayStructural`). Either way each function's dispatch
 entry is a thunk the program builds, once per file, type and function: a
 function of the method's operands whose body is the call `Iface.method(...)`,
 planned as a rendering's `Display.to_string(v)` is, so std's impl is whatever

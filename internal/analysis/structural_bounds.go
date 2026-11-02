@@ -105,6 +105,23 @@ func (c *checker) structuralBoundHelp(concrete Type, bound *InterfaceType) (help
 	return "", false
 }
 
+// mismatchHint is the package's mismatchHint, except where a tuple, an
+// anonymous struct or a function value is given for an interface: then it
+// is the help a bound on that interface gives the same value (boundHelp), so
+// `fn f(h: Hashable)` and `fn f<T>(h: T) where T: Hashable` explain a
+// rejected `#(1, q)` alike.
+func (c *checker) mismatchHint(want, have Type) string {
+	if iface, ok := resolveTV(want).(*InterfaceType); ok {
+		switch resolveTypeVar(have).(type) {
+		case *TupleType, *AnonStructType, *FuncType:
+			if h := c.boundHelp(have, iface); h != "" {
+				return h
+			}
+		}
+	}
+	return mismatchHint(want, have)
+}
+
 // isStructuralIface reports whether bound is one of std's interfaces a
 // tuple or an anonymous struct meets through its parts.
 func isStructuralIface(bound *InterfaceType) bool {

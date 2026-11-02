@@ -184,6 +184,10 @@ func (g *gen) irDisplayErasedContainer(want, have kind) bool {
 		parts = have.comp.parts
 	case have.tag == tagMap && have.comp != nil && len(have.comp.parts) == 2:
 		parts = have.comp.parts
+	case irStructuralBoxes(have) && have.comp != nil:
+		// A tuple or an anonymous record renders as its shape around each
+		// part's Display text, as `"${t}"` renders it.
+		parts = have.comp.parts
 	default:
 		elem, vector := vectorElem(have)
 		if !vector || have == kindEmptyVector {
