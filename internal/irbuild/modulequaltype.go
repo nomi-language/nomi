@@ -124,7 +124,19 @@ func (g *gen) moduleQualifiedOwner(qualifier, name string) *typeOwner {
 // stdProgQualifiedIface's.
 func (g *gen) moduleQualifiedIface(t *ast.QualifiedType) (*ifaceDef, bool) {
 	qualifier, name, ok := qualifiedTypeParts(t)
-	if !ok || g.reg == nil || g.fa == nil || g.fileUnit < 0 {
+	if !ok {
+		return nil, false
+	}
+	return g.moduleQualifiedIfaceNamed(qualifier, name)
+}
+
+// moduleQualifiedIfaceNamed is moduleQualifiedIface reached from the two
+// segments of a call's owner (`storage.Store`, of `storage.Store.exists(s,
+// "x")`). The def is registered in g.ifaces under the dotted spelling, so the
+// type-qualified route (ifaceNamed) reaches the one mirror the bare imported
+// name reaches, defaults and all.
+func (g *gen) moduleQualifiedIfaceNamed(qualifier, name string) (*ifaceDef, bool) {
+	if g.reg == nil || g.fa == nil || g.fileUnit < 0 {
 		return nil, false
 	}
 	scope := g.moduleScope(qualifier)
@@ -135,7 +147,11 @@ func (g *gen) moduleQualifiedIface(t *ast.QualifiedType) (*ifaceDef, bool) {
 	if o == nil || !o.isIface {
 		return nil, false
 	}
-	return g.mirrorIface(o), true
+	d := g.mirrorIface(o)
+	if _, taken := g.ifaces[qualifier+"."+name]; !taken {
+		g.ifaces[qualifier+"."+name] = d
+	}
+	return d, true
 }
 
 // moduleQualifiedBare is the DOTTED spelling for a declaration named BARE,
