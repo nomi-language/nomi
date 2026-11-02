@@ -51,6 +51,8 @@ var programStdModules = map[string]bool{
 	"html":            true,
 	"http":            true,
 	"http_testing":    true,
+	"jobs":            true,
+	"jobs_testing":    true,
 	"log":             true,
 	"log_testing":     true,
 	"message":         true,

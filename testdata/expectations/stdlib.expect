@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 67
-declared-cases 785
+records 69
+declared-cases 797
 failing 0
 C actors
 E 0
@@ -656,6 +656,30 @@ T ok <root>/std/iter.nomi :: impl / sum_by //! test lines 1272-1277
 T ok <root>/std/iter.nomi :: impl / product //! test lines 1292-1297
 T ok <root>/std/iter.nomi :: impl / product_by //! test lines 1311-1315
 T test result: ok. 59 passed, 0 failed
+T
+C jobs
+E 0
+N 7
+H 61b0aeaed6a0095a5acd30bb4ac207f18470c64d2f0f15cd054841ec78a6120c
+T ok <root>/std/jobs.nomi :: Failure //! test line 89
+T ok <root>/std/jobs.nomi :: impl / new //! test lines 144-148
+T ok <root>/std/jobs.nomi :: impl / renamed_from //! test lines 162-165
+T ok <root>/std/jobs.nomi :: run_one //! test lines 313-316
+T ok <root>/std/jobs.nomi :: backoff //! test lines 348-349
+T ok <root>/std/jobs.nomi :: settle_for //! test lines 359-378
+T ok <root>/std/jobs.nomi :: handlers_by_kind //! test lines 524-527
+T test result: ok. 7 passed, 0 failed
+T
+C jobs_testing
+E 0
+N 5
+H 19db46ab16e3847052012975ab719c09ddead5ba69162c0bfc3a6d71c8160222
+T ok <root>/std/jobs_testing.nomi :: Inline //! test lines 84-87
+T ok <root>/std/jobs_testing.nomi :: run_queued //! test lines 345-367
+T ok <root>/std/jobs_testing.nomi :: decodes //! test lines 409-411
+T ok <root>/std/jobs_testing.nomi :: conformance //! test lines 454-456
+T ok <root>/std/jobs_testing.nomi :: rules //! test line 480
+T test result: ok. 5 passed, 0 failed
 T
 C json
 E 0
