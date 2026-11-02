@@ -60,23 +60,6 @@ fn main() {
 }
 `,
 	},
-	{
-		name: "gapIterGetOfAFunctionOverAStruct",
-		fix: "builder: `Iter.get` over a `List<(Foo) -> Foo>` declines at the call, while one over " +
-			"a `List<(Int) -> Int>` and one over a `List<Foo>` lower; the instantiation of std/iter's " +
-			"generic `get`, whose `reduce` state is `#(Int, Maybe<T>)`, refuses T a function that " +
-			"names a struct",
-		reason: "qualified call, Type.method: Iter.get",
-		src: `struct Foo {
-    n: Int
-}
-
-fn main() {
-    hs: List<(Foo) -> Foo> = [fn f -> f]
-    dbg Maybe.is_some(Iter.get(hs, 0))
-}
-`,
-	},
 }
 
 // knownGapFor is the known gap every one of reasons matches, or nil.
