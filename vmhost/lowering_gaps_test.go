@@ -60,23 +60,6 @@ fn main() {
 }
 `,
 	},
-	{
-		name: "gapModuleQualifiedInterfaceCall",
-		fix: "builder: a function of an interface named through the module that declares it, " +
-			"`sql.Conn.dialect(c)` or `shapes.Shape.area(s)`, declines when the module is a " +
-			"program module or a std module lowered with the program; `Conn.dialect(c)` with " +
-			"`Conn` imported by name lowers, and so does a std module's `matcher.Matcher.find_in`",
-		reason: "an ident bound nowhere this builder can see",
-		noSkip: true,
-		src: `import std/sql
-import std/sql_testing.Fake
-
-fn main() {
-    c: sql.Conn = Fake.new()
-    dbg sql.Conn.dialect(c)
-}
-`,
-	},
 }
 
 // knownGapFor is the known gap every one of reasons matches, or nil.

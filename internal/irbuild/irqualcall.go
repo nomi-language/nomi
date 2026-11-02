@@ -1932,7 +1932,9 @@ func (bl *irScalarBuilder) qualCalleeIsValue(fa *ast.FieldAccess) bool {
 
 // qualDottedOwner resolves a 3-segment qualifier's owner. A namespaced type
 // name (`Json.DecodeError`, `shapes.Colour`) answers its whole spelling, which
-// the type-qualified route resolves like any other owner. A stdlib file
+// the type-qualified route resolves like any other owner, and so does an
+// interface a program module or a std module lowered with the program
+// declares (`shapes.Shape`, `storage.Store`). A stdlib file
 // qualifier followed by a type (`random.Seed`) answers the bare type name and
 // the module, because stdlib types are indexed by bare name and a local type
 // of the same name must not capture the call.
@@ -1947,6 +1949,13 @@ func (bl *irScalarBuilder) qualDottedOwner(n ast.Node) (owner, stdModule string,
 	mod, isIdent := inner.Object.(*ast.Ident)
 	if !isIdent || irQualIsLocal(bl, mod.Name) {
 		return "", "", false
+	}
+	if _, isIface := bl.g.moduleQualifiedIfaceNamed(mod.Name, inner.Field.Name); isIface {
+		// `shapes.Shape.area(s)`, `storage.Store.exists(s, "x")`: an
+		// interface a program module or a std module lowered with the
+		// program declares, which the type-qualified route dispatches as
+		// it does the bare imported name.
+		return mod.Name + "." + inner.Field.Name, "", true
 	}
 	std, isStd := stdFileQualifier(bl.g.fa, mod)
 	if !isStd {
