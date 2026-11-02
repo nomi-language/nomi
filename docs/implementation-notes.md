@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
 
@@ -217,6 +217,15 @@ a trap inside it is reported at the program's call, as one inside a shared
 module is. `TestProgramStdModulesQualify` holds each listed module to the
 rule: no `host fn` or `host type`, no shared std module imports it, and it
 checks and lowers with no decline.
+
+A listed module's reference editor checks the module from edited source, and
+the listed modules its editor imports are lowered beside it from the shared
+analysis (std/storage_testing beside an edited std/storage). Those name the
+shared copy's declarations, so each is resolved to the edited module's
+declaration of the same kind and name (`implFuncTwins`): its types in the
+type registry, and its module scope and file-level functions in the file
+index (`indexEditedStdTwins`), so `storage.check_key` in storage_testing
+calls the edited module's function.
 
 A call into another file that leaves a defaulted parameter out fills it
 where the call is when every name the default mentions means the same
@@ -748,6 +757,36 @@ with a stop channel closed on drain, so it ends when shutdown starts rather
 than after the grace period. `std/jobs_testing.conformance` is the suite a
 backend runs; `Inline` passes it without the rollback rule, and
 `lib/jobs/postgres` passes all of it on `postgres.scratch()`.
+
+## Object storage
+
+`std/storage` and `std/storage_testing` are written in Nomi alone and
+lowered with each program. `Store` is an interface no function of which
+returns `self` or takes two `self` operands, so it is dispatched on
+interface values, and `storage.local`, `storage_testing.failing` and
+`s3.store` each answer a `Store` over a private struct, so boot code picks
+a backend with an `if` whose branches are both `Store`. Every backend calls
+`check_key` before anything else, and `check_content_type` in `put`; the
+key grammar (unreserved URL characters, no empty segment, no segment
+starting with `.`) is what keeps the local store inside its root, with no
+path cleaning.
+
+The local store goes through std/fs, so `fs_testing.run` sandboxes it. A
+`put` writes the content type to `<root>/.nomi-storage/types/<key>` and
+then the bytes to `<root>/<key>`, each with `WriteMode.ReplaceAtomically`,
+whose temporary file starts with `.`, so no key names it. A read of a key
+whose path is a directory, or runs through a file, is `NotFound`; a file
+with no type file is typed by `http.detect_content_type`. `storage.handler`
+answers through `Response.content`, which runs Go's `ServeContent` for
+ranges and conditional requests, and then sets the stored type on a 200 or
+a single-range 206.
+
+`Memory` keeps a `Map<String, Object>` in a `Channel<State>` of capacity
+one, as `jobs_testing.Inline` does. `storage_testing.conformance` runs each
+rule on a fresh store from `open`; `Memory` passes it, and the corpus runs
+the local store through it in a sandbox and in a temporary directory. There
+is no rule that keys `a` and `a/b` coexist, which S3 allows and a directory
+tree cannot.
 
 ## Processes
 

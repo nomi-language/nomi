@@ -6,6 +6,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/std"
 )
 
 // Sibling FILES: a user's `test_helpers.has_diagnostic(d, s)` reaching the
@@ -295,8 +296,39 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 			}
 		}
 	}
+	x.indexEditedStdTwins(p)
 	x.closeReferences(p, reg)
 	return x
+}
+
+// indexEditedStdTwins lets a module lowered beside a std module checked from
+// edited source (a reference editor's) reach the edited module's functions.
+// Such a module (std/storage_testing beside an edited std/storage) was
+// checked against the shared analysis, so its `storage.check_key` names the
+// shared copy's module scope and FuncDef: each resolves to the edited unit
+// and its function of the same name (implFuncTwins), as the type registry
+// resolves the shared copy's types.
+func (x *fileIndex) indexEditedStdTwins(p *Program) {
+	for i := range p.Modules {
+		m := &p.Modules[i]
+		if m.twins == nil {
+			continue
+		}
+		if name, inStd := strings.CutPrefix(m.Name, "std/"); inStd {
+			if shared := std.Shared().Files[name]; shared != nil && shared.ModuleScope != nil {
+				if _, dup := x.byScope[shared.ModuleScope]; !dup {
+					x.byScope[shared.ModuleScope] = i
+				}
+			}
+		}
+		for shared, edited := range m.twins {
+			if site, ok := x.byDecl[edited]; ok {
+				if _, dup := x.byDecl[shared]; !dup {
+					x.byDecl[shared] = site
+				}
+			}
+		}
+	}
 }
 
 // resolveSignatures types every callable sibling function, once every file's

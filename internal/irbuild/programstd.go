@@ -66,6 +66,8 @@ var programStdModules = map[string]bool{
 	"actors":           true,
 	"bits":             true,
 	"sql":              true,
+	"storage":          true,
+	"storage_testing":  true,
 	"tls":              true,
 	"toml":             true,
 	"sql_testing":      true,
