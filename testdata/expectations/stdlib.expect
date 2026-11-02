@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 67
-declared-cases 785
+declared-cases 790
 failing 0
 C actors
 E 0
@@ -400,18 +400,23 @@ T test result: ok. 4 passed, 0 failed
 T
 C hash
 E 0
-N 9
-H e4e2d8f55c1aa185f219f3fcc9237b190c26bff85d8f3ca33613ecf67ba4d11f
+N 14
+H 0692bbd8f2148b513b18c3c1c64795e97a7baeda2030934c16db6510a1acc87b
 T ok <root>/std/hash.nomi :: sha256 //! test lines 27-29
 T ok <root>/std/hash.nomi :: sha256_hex //! test lines 34-40
 T ok <root>/std/hash.nomi :: sha512 //! test lines 47-49
 T ok <root>/std/hash.nomi :: sha512_hex //! test lines 54-62
-T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 71-77
-T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 79-92
-T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 97-100
-T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 102-117
-T ok <root>/std/hash.nomi :: equal_in_constant_time //! test lines 125-131
-T test result: ok. 9 passed, 0 failed
+T ok <root>/std/hash.nomi :: md5 //! test lines 73-75
+T ok <root>/std/hash.nomi :: md5_hex //! test lines 81-87
+T ok <root>/std/hash.nomi :: md5_hex //! test lines 89-94
+T ok <root>/std/hash.nomi :: sha1 //! test lines 104-106
+T ok <root>/std/hash.nomi :: sha1_hex //! test lines 112-119
+T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 128-134
+T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 136-149
+T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 154-157
+T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 159-174
+T ok <root>/std/hash.nomi :: equal_in_constant_time //! test lines 182-188
+T test result: ok. 14 passed, 0 failed
 T
 C hex
 E 0

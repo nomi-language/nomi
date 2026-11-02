@@ -427,6 +427,8 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"bytes.Bytes.contains":                holds,
 		"hash.sha256":                         unary(blobs...),
 		"hash.sha512":                         unary(blobs...),
+		"hash.md5":                            unary(blobs...),
+		"hash.sha1":                           unary(blobs...),
 		"hash.hmac_sha256":                    pairs(blobs...),
 		"hash.hmac_sha512":                    pairs(blobs...),
 		"hash.equal_in_constant_time":         pairs(blobs...),
