@@ -34,9 +34,17 @@ reads that file from disk. A new edit stops the document's run in progress.
 
 Every load, `nomi check`'s included, runs one thing on the VM before the
 program runs: the handler of each backtick typed literal whose handler
-returns a `Result`. An `Err` is a compile error at the literal. A handler
-that can reach something acting outside the machine is refused, so a
-compile never has effects. The language server also evaluates double-quoted
+returns a `Result`, and the `check` of each checked literal (a tag that
+implements `CheckedLiteral`). An `Err` is a compile error at the literal;
+a checked literal's `LiteralError` names a static and an offset, which
+vmhost maps back to the source (checked_literals.go). The checker types a
+checked literal as its `build`'s result and records it in
+`FileAnalysis.CheckedLiterals`; irbuild lowers it as a `build` call and
+declares a check site, a lazy cell over `check` and the literal's statics,
+in the same `LiteralSite` list backtick literals use (irchecked.go). A
+handler or check that can reach something acting outside the machine is
+refused, an effectful check once at the check, so a compile never has
+effects. The language server also evaluates double-quoted
 typed literals with no `${...}` this way, for hovers and diagnostics.
 
 ## Front end

@@ -67,6 +67,7 @@ const referenceItems = [
 		'json',
 		'lists',
 		'literals',
+		'literals_testing',
 		'locale',
 		'localize',
 		'log',

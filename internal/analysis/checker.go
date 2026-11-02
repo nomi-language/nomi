@@ -11,6 +11,9 @@ import (
 
 // checker walks function bodies and validates type consistency.
 type checker struct {
+	// caseLiteral is the checked literal the case being checked matches on,
+	// for its patterns' errors (checkCase).
+	caseLiteral *ast.TaggedString
 	// methodCalls is the call each field access checked as a callee stands
 	// for, so a `xs.len()` the checker rejects can name the qualified call
 	// and rewrite it (methodCallConfusion).
@@ -5650,6 +5653,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 		if n.Interface != nil {
 			c.checkImplInterfaceArgsResolve(n)
 			c.checkImplInstantiations(n)
+			c.checkOneLiteralHandler(n)
 		}
 	}
 
@@ -14223,7 +14227,9 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	if !ok || !isTryOperandName(et.Name) {
 		line, col := nodeLineCol(at)
 		e := TypeError{Line: line, Col: col, Message: c.typef("`?` requires a Result or Maybe, got %s", ty)}
-		if lit, raw := ungroupExpr(operand).(*ast.TaggedString); raw && lit.Raw {
+		if lit, isLit := ungroupExpr(operand).(*ast.TaggedString); isLit && c.fa.CheckedLiterals[lit] {
+			e.Hints = []string{fmt.Sprintf("a `%s` literal is checked when the program is checked, so this one is already a %s: remove the `?`", lit.Tag, ty)}
+		} else if isLit && lit.Raw {
 			e.Hints = []string{fmt.Sprintf("a backtick typed literal is checked at compile time, so this one is already a %s: remove the `?`", ty)}
 		}
 		c.report(e)
@@ -15697,7 +15703,11 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		et, ok := expectedTy.(*EnumType)
 		if !ok {
-			c.addError(n.Line, n.Col, c.typef("enum pattern requires an enum type, got %s", expectedTy))
+			e := TypeError{Line: n.Line, Col: n.Col, Message: c.typef("enum pattern requires an enum type, got %s", expectedTy)}
+			if lit := c.caseLiteral; lit != nil {
+				e.Hints = []string{fmt.Sprintf("a `%s` literal is a %s, not a Result: it is checked when the program is checked", lit.Tag, expectedTy)}
+			}
+			c.report(e)
 			return
 		}
 		// Opaque-types: destructuring an opaque enum (inline-body opaque)
@@ -16651,9 +16661,17 @@ func isUnconstrainedPattern(p ast.Node) bool {
 }
 
 func (c *checker) checkCase(n *ast.Case, expected Type) Type {
+	// A checked literal's case reads as a Result's out of habit; its
+	// patterns' errors say it is not one.
+	prevLit := c.caseLiteral
+	c.caseLiteral = nil
+	defer func() { c.caseLiteral = prevLit }()
 	var scrutineeTy Type
 	if n.Value != nil {
 		scrutineeTy = c.checkNode(n.Value)
+		if lit, isLit := ungroupExpr(n.Value).(*ast.TaggedString); isLit && c.fa.CheckedLiterals[lit] {
+			c.caseLiteral = lit
+		}
 	} else {
 		// A subject-less case written as a value, not the right side of a
 		// pipe (which checkPipe checks with the piped type): its arms are
@@ -19509,13 +19527,19 @@ func concreteTypeName(t Type) string {
 // compared by their receiver's declaring module, as interfacesWritingMethod
 // compares them. Nil when none, or more than one, is the tag's.
 func (c *checker) literalImplOf(tag string) *ast.FuncDef {
+	return c.handlerImplOf(tag, "Literal", "from_fragments")
+}
+
+// handlerImplOf is literalImplOf for any handler interface and function: the
+// `from_fragments` of `Literal`, or the `build` of `CheckedLiteral`.
+func (c *checker) handlerImplOf(tag, iface, method string) *ast.FuncDef {
 	idx := c.fa.Program().ImplIndex
 	if idx == nil {
 		return nil
 	}
 	qualified := qualifyReceiver(c.fa, tag, nil, c.fa.Program().entryOrigin())
 	var match *ast.FuncDef
-	for _, fn := range idx.IfaceMethodImpls["Literal"]["from_fragments"] {
+	for _, fn := range idx.IfaceMethodImpls[iface][method] {
 		if fn == nil || idx.ReceiverOf(fn) != tag || IsSynthesizedLine(fn.Line) {
 			continue
 		}
@@ -19528,6 +19552,40 @@ func (c *checker) literalImplOf(tag string) *ast.FuncDef {
 		match = fn
 	}
 	return match
+}
+
+// checkedLiteralBuildOf is the `build` of the `impl CheckedLiteral` for the
+// type tag names, or nil.
+func (c *checker) checkedLiteralBuildOf(tag string) *ast.FuncDef {
+	if fd := resolveConcreteImpl(c.fa.Program().ImplIndex, "CheckedLiteral", "build", &DistinctType{Name: tag}); fd != nil {
+		return fd
+	}
+	return c.handlerImplOf(tag, "CheckedLiteral", "build")
+}
+
+// checkOneLiteralHandler reports an `impl CheckedLiteral` for a type that
+// also implements `Literal`, at the CheckedLiteral impl's interface: a typed
+// literal has one handler, and which interface the tag implements decides
+// the literal's type.
+func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
+	if TypeExprBaseName(n.Interface) != "CheckedLiteral" {
+		return
+	}
+	blockTP, _ := buildImplBlockTypeParams(c.fa, c.reg, n)
+	resolved, err := ResolveTypeExpr(n.Interface, c.reg, blockTP, nil)
+	it, isIface := resolved.(*InterfaceType)
+	if err != nil || !isIface || it.Origin != "std/literals" {
+		return
+	}
+	tag := TypeExprBaseName(n.Receiver)
+	if resolveConcreteImpl(c.fa.Program().ImplIndex, "Literal", "from_fragments", &DistinctType{Name: tag}) == nil && c.literalImplOf(tag) == nil {
+		return
+	}
+	c.errors = append(c.errors, TypeError{
+		Line:    n.Line,
+		Col:     n.Col,
+		Message: fmt.Sprintf("type `%s` implements both `Literal` and `CheckedLiteral`; a typed literal has one handler", tag),
+	}.WithHint("keep `CheckedLiteral`, whose literal is checked when the program is checked, and parse text the program reads at run time with the type's own function"))
 }
 
 // checkTaggedString type-checks a typed literal `<tag>"..."` and
@@ -19583,6 +19641,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		interpSym = interpSym.Resolved
 	}
 	var ft *FuncType
+	checked := false
 	switch interpSym.Kind {
 	case SymbolStruct, SymbolEnum, SymbolType:
 		// Block form: the tag names a type whose handler is an
@@ -19598,6 +19657,17 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		if impl == nil {
 			impl = c.literalImplOf(n.Tag)
 		}
+		handlerIface := "Literal"
+		if impl == nil {
+			// A checked literal (spec §18 *Checked literals*): the handler
+			// is CheckedLiteral's build, and the literal is build's result
+			// in every quote style.
+			impl = c.checkedLiteralBuildOf(n.Tag)
+			if impl != nil {
+				checked = true
+				handlerIface = "CheckedLiteral"
+			}
+		}
 		if impl == nil {
 			c.errors = append(c.errors, TypeError{
 				Line:    n.Line,
@@ -19606,7 +19676,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 			})
 			return nil
 		}
-		if rival, ok := c.fromFragmentsRival(n.Tag, impl); ok {
+		if rival, ok := c.fromFragmentsRival(n.Tag, impl); !checked && ok {
 			c.errors = append(c.errors, TypeError{
 				Line:    n.Line,
 				Col:     tagCol,
@@ -19627,7 +19697,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		// Record the (Literal, Tag) impl demand so coherence / orphan
 		// / the runtime manifest bridge force-load the handler's module, and
 		// point the tag reference at the impl for go-to-def.
-		c.fa.RecordManifest(n.Tag, "Literal", Recording{Pos: tagPos, Kind: RecordingKindCallSite})
+		c.fa.RecordManifest(n.Tag, handlerIface, Recording{Pos: tagPos, Kind: RecordingKindCallSite})
 		proxy := *interpSym
 		proxy.DispatchImpl = impl
 		proxy.DispatchReceiver = tagType
@@ -19683,6 +19753,15 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 	}
 
 	ret := ft.Return
+	if checked {
+		// build cannot fail, so the literal is its result whatever the
+		// quote style; check runs when the program is checked.
+		if c.fa.CheckedLiterals == nil {
+			c.fa.CheckedLiterals = map[*ast.TaggedString]bool{}
+		}
+		c.fa.CheckedLiterals[n] = true
+		return ret
+	}
 	if typed := regexLiteralType(n, ret); typed != nil {
 		// `Regex`(\d+)-(\w+)?``: the capture type from the pattern
 		// (regex_literal.go).

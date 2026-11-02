@@ -522,6 +522,9 @@ type gen struct {
 	// irliteralcell.go.
 	literalCells map[*ast.TaggedString]*ir.Symbol
 	literalSites []LiteralSite
+	// checkSites holds each checked literal whose check site this unit
+	// declared (irchecked.go), and whether it lowered.
+	checkSites map[*ast.TaggedString]bool
 	// bangRenders holds the function that renders a failed `!` call's error,
 	// by the error's kind (unwrap.go); nil for a kind with no rendering.
 	bangRenders map[kind]*ir.Symbol

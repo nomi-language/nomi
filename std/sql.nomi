@@ -137,18 +137,19 @@ impl Literal for Sql {
     //! assert Sql"${1}${2}".parts == ["", "", ""]
     //
     fn from_fragments(fragments: List<Fragment<ToSql>>) -> Statement {
-        // A literal leaves out empty text, so two slots side by side, or one
-        // at either end, have no `Static` between them.
-        #(parts, text, params) = Iter.reduce(fragments, #([], "", []), fn acc, fragment -> {
-            #(parts, text, params) = acc
+        // The fragments alternate Static, Dynamic, ..., Static, with an
+        // empty Static between two slots and at either end, so each Static
+        // is one part and there is one more part than parameters.
+        #(parts, params) = Iter.reduce(fragments, #([], []), fn acc, fragment -> {
+            #(parts, params) = acc
 
             case fragment {
-                .Static(s) -> #(parts, text + s, params)
-                .Dynamic(value) -> #(parts + [text], "", params + [ToSql.to_sql(value)])
+                .Static(s) -> #(parts + [s], params)
+                .Dynamic(value) -> #(parts, params + [ToSql.to_sql(value)])
             }
         })
 
-        Statement{parts: parts + [text], params}
+        Statement{parts, params}
     }
 }
 

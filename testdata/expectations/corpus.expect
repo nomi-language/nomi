@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 653
-declared-cases 3754
+records 655
+declared-cases 3759
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3343,6 +3343,14 @@ T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task
 T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / a cancelled task reports Cancelled rather than Completed
 T test result: ok. 6 passed, 0 failed
 T
+C 17-typed-literals/fragments_test.nomi
+E 0
+N 2
+H 61115a0608660402661ab0e5885c8fcf5def2830c8e5d6e5e0a487773e5e3900
+T ok <root>/tests/17-typed-literals/fragments_test.nomi :: fragments alternate, with empty statics kept
+T ok <root>/tests/17-typed-literals/fragments_test.nomi :: the empty statics sit where the spec puts them
+T test result: ok. 2 passed, 0 failed
+T
 C 17-typed-literals/html_templates_test.nomi
 E 0
 N 11
@@ -3407,6 +3415,15 @@ T ok <root>/tests/17-typed-literals/typed_literals/typed_literals_test.nomi :: S
 T ok <root>/tests/17-typed-literals/typed_literals/typed_literals_test.nomi :: type-attached literals can construct ordinary user types
 T ok <root>/tests/17-typed-literals/typed_literals/typed_literals_test.nomi :: Regex typed literals use the standard adapter
 T test result: ok. 7 passed, 0 failed
+T
+C 17-typed-literals/url_slots_test.nomi
+E 0
+N 3
+H b4dcdad2b350d0499648ea267e6e4fe680335cf1c188f2357ab9f45ed28bcd7b
+T ok <root>/tests/17-typed-literals/url_slots_test.nomi :: a slot in an absolute URL's path keeps its host and cannot climb
+T ok <root>/tests/17-typed-literals/url_slots_test.nomi :: a slot in a relative URL's path cannot make it name a host
+T ok <root>/tests/17-typed-literals/url_slots_test.nomi :: a slot in a query keeps its host and path
+T test result: ok. 3 passed, 0 failed
 T
 C 18-ffi-and-dynamic/callback_ffi_app/ffi.nomi
 E 1

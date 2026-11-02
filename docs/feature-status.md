@@ -41,6 +41,8 @@ match each item above.
 
 Parts of a shipped feature that are not built. Each line is open work.
 
+- **Checked literals.** `Url` is the only std type that implements `CheckedLiteral`; `Regex`, `Route`, `Uuid` and the calendar types keep `Literal`, since their slots splice text or can fail. `LiteralError`'s fields have no defaults, so a `check` names all three. A checked literal with no slots is built each time it is reached, not once per site as a backtick literal is. A `Url` path slot of `.` or `..` is written `%2E` or `%2E%2E`, which a WHATWG URL parser, as browsers use, still reads as a dot segment.
+
 - **Streams.** `io.is_terminal` and `Writer.from_fn`. Deadlines on pollable reads: a file read runs to completion, and only a read of standard input can be cancelled.
 - **Capability classes.** No real target lacks `files` yet; `--web` prints a note when a program uses files. `nomi check --target` and a `[build] targets` list for the language server are not built. A refusal names a call's opening parenthesis as its column.
 - **Recursion check.** Mutual recursion, calls inside lambdas and interface default bodies are not checked for calling themselves forever.

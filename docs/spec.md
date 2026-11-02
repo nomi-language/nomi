@@ -7198,7 +7198,7 @@ A typed literal is a call of its prefix type's handler:
 <Type>.from_fragments(fragments: List<Fragment<I>>): R
 ```
 
-Each `${expr}` slot becomes a `Dynamic(value)`, and the text between slots a `Static(text)`. <!-- OPEN: the compiler drops empty Static fragments. With `impl Literal for Count` answering `Iter.count(fragments)`, `Count"${x}"` gives 1, `Count"a${x}"` 2, `Count"${x}${x}"` 2 and `Count""` 1, where this rule gives 3, 3, 5 and 1. The Joiner example's trailing `Static("")` depends on the rule. -->
+Each `${expr}` slot becomes a `Dynamic(value)`, and the text between slots a `Static(text)`.
 The list always alternates `Static, Dynamic, ..., Static`: the first and last `Static` are present even when empty. `Joiner"name: ${name}, age: ${age}"` is:
 
 ```nomi
@@ -7209,7 +7209,7 @@ Joiner.from_fragments(
 
 A triple-quoted typed literal strips its leading newline, common indentation and trailing newline as a triple-quoted string does, and the `${...}` and `\${` rules of strings apply inside a non-raw body (§3 *String Literals*). A raw (backtick) body has no slots: it is one `Static` holding the text as written.
 
-The type of a double-quoted typed literal is `R`, interpolated or not: `Date"2026-05-04"` is a `Result<Date, Error>`, built when the program runs. A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is `Result<Regex<String>, String>`, while `Regex"room ${n}"` is `Result<Regex<List<Maybe<String>>>, String>` ([std/regex](/reference/regex/#capture-types)).
+The type of a double-quoted typed literal is `R`, interpolated or not: `Date"2026-05-04"` is a `Result<Date, Error>`, built when the program runs. A checked literal is the exception: its type is its `build`'s result in every quote style (§18 *Checked literals*). A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is `Result<Regex<String>, String>`, while `Regex"room ${n}"` is `Result<Regex<List<Maybe<String>>>, String>` ([std/regex](/reference/regex/#capture-types)).
 
 #### Raw literals are checked at compile time
 
@@ -7239,6 +7239,42 @@ fn main() {
 ```
 
 When the program runs, a raw literal still calls its handler, once per literal site: the first evaluation builds the value and later ones reuse it. The handler is pure and its input fixed, so the run gets the value the compiler got.
+
+#### Checked literals
+
+A type may implement `CheckedLiteral<I, T>` from std/literals instead of `Literal`:
+
+```nomi
+pub interface CheckedLiteral<I, T> {
+    fn check(statics: List<String>) -> Result<Unit, LiteralError>
+    fn build(fragments: List<Fragment<I>>) -> T
+}
+```
+
+Its literals are checked literals. A checked literal's type is `T` in every quote style, with or without slots, never a `Result`:
+
+- `check` runs while the program is checked, once per literal, on the literal's static text: the `n + 1` pieces around its `n` slots, in order, empty ones included. It follows the rules of a raw literal's handler: a `check` that reaches an effect is one error at the check, ``Url.check has effects (...); a checked literal's check runs when the program is checked``, and one that does not finish within the step limit is an error at the literal.
+- An `Err(LiteralError{fragment, offset, message})` is a compile error carrying `message` at the character `offset` code points into static `fragment`, counted in the text as `check` received it. An offset at a static's end points at the `${` of the slot after it; fragment 0 and offset 0 point at the literal.
+- `build` runs when the program runs, gets the fragments `from_fragments` would get, and cannot fail: once `check` accepts the text, every slot value must build. A `build` that traps anyway traps where it runs.
+
+A type implements `Literal` or `CheckedLiteral`, not both: ``type `Twice` implements both `Literal` and `CheckedLiteral`; a typed literal has one handler``. The orphan rule below applies to both.
+
+std/url's `Url` is a checked literal. A slot in its path, query or fragment is escaped for where it stands, and a slot in its scheme, user or host is a compile error at the slot: ``typed literal Url"https://${host}/greet" is invalid: a slot in the scheme, user or host cannot be escaped``.
+
+```nomi
+import {
+    std/io
+    std/url.Url
+}
+
+fn main() {
+    name = "ann b"
+    u = Url"https://api.example.com/greet/${name}"
+    io.print(u) // https://api.example.com/greet/ann%20b
+}
+```
+
+A `?` or `!` on a checked literal is the ordinary error for a value that is not a `Result`, and a `?`'s hint says the literal is already its type: `` a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `?` ``. std/literals_testing's `build_each` runs a type's `check` and then its `build` over test values, so a library's tests can hold `build` to its contract.
 
 #### Coherence
 
