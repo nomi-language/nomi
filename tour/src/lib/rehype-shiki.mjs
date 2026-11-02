@@ -43,6 +43,9 @@ const SHIKI_LANGS = {
   kotlin: { lang: "kotlin", chip: "kotlin" },
   swift: { lang: "swift", chip: "swift" },
   ruby: { lang: "ruby", chip: "ruby" },
+  sh: { lang: "shellscript", chip: "sh" },
+  bash: { lang: "shellscript", chip: "sh" },
+  shell: { lang: "shellscript", chip: "sh" },
 };
 
 async function highlight(code, { lang, chip }) {

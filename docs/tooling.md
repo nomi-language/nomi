@@ -145,7 +145,7 @@ A compiled program (`.nomic`) has no source to watch and is refused.
 `nomi <file> [args]` is `nomi run <file> [args]`. Together with a shebang line
 (spec §2 *Shebang line*) it lets a file run as a command:
 
-```sh
+```console
 $ cat hi.nomi
 #!/usr/bin/env nomi
 import std/io
@@ -178,7 +178,7 @@ one of the module's tools under `tools/`.
 **Extensionless scripts.** A file without the `.nomi` extension is a program
 when it starts with `#!`, so a command can be named like any other:
 
-```sh
+```console
 $ head -1 ~/bin/greet
 #!/usr/bin/env nomi
 $ greet world        # runs as nomi /home/me/bin/greet world
