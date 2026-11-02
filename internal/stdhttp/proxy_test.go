@@ -92,6 +92,10 @@ fn main() {
     http_testing.with_server(fn r -> Response{body: http.Body.Text("v${r.protocol.major}")}, tls: True, http2: True, fn server -> {
         io.print("h2 ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!)}")
         TestServer.close_client_connections(server)
+        // The client still pools the connection the server just closed; a
+        // request on it races the client noticing, so drop it first and
+        // the next request dials a new one.
+        Client.close_idle(server.client)
         io.print("after close ${Client.get(server.client, server.url) |> Result.map(fn r -> Response.text(r)!)}")
     })
 
