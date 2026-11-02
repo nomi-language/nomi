@@ -194,6 +194,15 @@ If `from_fragments` cannot fail, as with `Html` and `Box` above, the compiler
 doesn't run it. The literal is built each time it is reached, and both kinds
 of quote give the same type.
 
+A type can also check literals that have `${...}` slots, by implementing
+`CheckedLiteral` instead of `Literal`: its `check` reads the text around the
+slots while Nomi checks your program, and its `build` fills the slots when
+the program runs and cannot fail. `Url` works this way, so
+`Url"https://api.example.com/greet/${name}"` is a `Url` in any quotes, with
+no `?`, and `Url"https://${host}/"` is a compile error at the slot, since no
+escaping makes a value safe in a host. Spec:
+[Checked literals](/spec/typed-literals-and-keyword-declarations/#checked-literals).
+
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 

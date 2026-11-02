@@ -26,11 +26,11 @@
 //# search = Url.with_query(users, Query[#("tab", "posts"), #("page", "2")])
 //# ```
 //#
-//# A ``Url`...` `` literal is parsed when the program is checked, so a
-//# malformed one is a compile error. A `Url"..."` literal with `${...}`
-//# slots answers a `Result`, and escapes each slot for where it stands: a
-//# slot in the path cannot add a segment, and one in the query cannot add
-//# a key. Every function here is pure, so a typed literal's handler may
+//# A `Url` literal is a checked literal: in any quotes it is a `Url`,
+//# checked when the program is checked, so a malformed one is a compile
+//# error. A `Url"..."` literal escapes each `${...}` slot for where it
+//# stands: a slot in the path cannot add a segment, and one in the query
+//# cannot add a key. A slot in the scheme, user or host is a compile error. Every function here is pure, so a typed literal's handler may
 //# call them.
 
 import {
