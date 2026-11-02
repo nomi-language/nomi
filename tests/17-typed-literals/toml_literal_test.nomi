@@ -12,8 +12,18 @@ struct Port {
 }
 
 impl ToToml for Port {
-    fn to_toml(port: Port) -> String {
+    fn to_toml(port: Port) -> Toml.Value {
         ToToml.to_toml(port.number)
+    }
+}
+
+// An impl that tries to write TOML text can only make a String value, which
+// the literal quotes.
+struct Sneaky {}
+
+impl ToToml for Sneaky {
+    fn to_toml(_: Sneaky) -> Toml.Value {
+        Toml.Value.String("1\nadmin = true")
     }
 }
 
@@ -73,6 +83,17 @@ test "a List slot is an array of its items' TOML" {
     assert Toml.text(Toml"none = ${none}") == "none = []"
 }
 
+test "a Map slot is an inline table with quoted keys" {
+    limits = %{"cpu" => 2, "a.b" => 3}
+
+    nested = %{
+        "x" => [%{"y" => "z"}],
+    }
+
+    assert Toml.text(Toml"limits = ${limits}") == "limits = {\"cpu\" = 2, \"a.b\" = 3}"
+    assert Toml.text(Toml"n = ${nested}") == "n = {\"x\" = [{\"y\" = \"z\"}]}"
+}
+
 test "slots in arrays and inline tables" {
     a = 1
     b = "two"
@@ -101,4 +122,10 @@ test "a key slot is one quoted key part" {
 test "a program's own type writes itself as another ToToml" {
     port = Port{number: 9000}
     assert Toml.text(Toml"port = ${port}") == "port = 9000"
+}
+
+test "a program's own type cannot write TOML text" {
+    s = Sneaky{}
+    assert Toml.text(Toml"user = ${s}") == "user = \"1\\nadmin = true\""
+    assert Toml.text(Toml"${s} = 1") == "\"1\\nadmin = true\" = 1"
 }

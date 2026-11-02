@@ -10,7 +10,8 @@
 //# - In value position (after `=`, or as an array item), the slot is its
 //#   value's TOML: a `String` quoted and escaped, an `Int`, `Float` or `Bool`
 //#   as a TOML number or boolean, a `Date`, `Time`, `NaiveDateTime` or
-//#   `OffsetDateTime` as a TOML date or time, and a `List` as an array.
+//#   `OffsetDateTime` as a TOML date or time, a `List` as an array, and a
+//#   `Map<String, V>` as an inline table.
 //# - In key position (at the start of a line, after `.` in a dotted key,
 //#   in a `[table]` header, or as an inline table's key), the slot is one
 //#   quoted key part.
@@ -30,17 +31,21 @@
 //# }
 //# ```
 //#
-//# A slot's value must implement `ToToml`. std implements it for the types
-//# above, and a program's own type can implement it too.
+//# A slot's value must implement `ToToml`, which turns it into a
+//# `Toml.Value`. std implements it for the types above, and a program's own
+//# type can implement it too. The literal writes the `Toml.Value` itself, so
+//# no impl can put TOML text in the document.
 
 import {
     bool.Bool
     calendar.{Date, NaiveDateTime, OffsetDateTime, Time}
+    equatable.Equatable
     float.Float
     int.Int
     iter.Iter
     lists.List
     literals.{CheckedLiteral, Fragment, LiteralError}
+    maps.Map
     results.Result.{self, Err, Ok}
     strings.String
     toml_host
@@ -71,100 +76,196 @@ impl Toml {
     }
 }
 
-/// A value a `Toml"..."` slot can hold. `to_toml` returns the value's TOML,
-/// which the literal writes as it is where the slot stands for a value, and
-/// quotes as one key where it stands for a key.
+/// A TOML value, which `ToToml` makes and a `Toml"..."` literal writes. The
+/// literal writes each kind itself, so a value cannot hold TOML text: a
+/// `String` is quoted and escaped wherever it sits, and a `Table`'s keys are
+/// quoted keys.
 ///
-/// A program's own type implements it by returning another `ToToml`'s TOML:
+/// `Int` is written as its decimal digits. TOML integers are 64-bit, so a
+/// reader may refuse an `Int` outside that range. `Table` is an inline
+/// table, `{"a" = 1, "b" = 2}`, its keys in the map's order.
+//! import std/toml.Toml
+//!
+//! v = Toml.Value.Array([Toml.Value.Int(1), Toml.Value.String("a\"b")])
+//! assert Toml.Value.text(v) == "[1, \"a\\\"b\"]"
+//!
+//! t = Toml.Value.Table(%{"x y" => Toml.Value.Int(1)})
+//! assert Toml.Value.text(t) == "{\"x y\" = 1}"
+//
+pub enum Toml.Value {
+    String String
+    Int Int
+    Float Float
+    Bool Bool
+    Date Date
+    Time Time
+    NaiveDateTime NaiveDateTime
+    OffsetDateTime OffsetDateTime
+    Array List<Toml.Value>
+    Table Map<String, Toml.Value>
+}
+
+derive Equatable for Toml.Value
+
+impl Toml.Value {
+    /// The value as TOML, as a `Toml"..."` literal writes it where a slot
+    /// stands for a value.
+    pub fn text(value: Toml.Value) -> String {
+        case value {
+            .String(s) ->
+                toml_host.quote(s)
+
+            .Int(n) ->
+                "${n}"
+
+            .Float(x) ->
+                toml_host.float(x)
+
+            .Bool(b) ->
+                if b { "true" } else { "false" }
+
+            .Date(d) ->
+                "${d}"
+
+            .Time(t) ->
+                "${t}"
+
+            .NaiveDateTime(t) ->
+                "${t}"
+
+            .OffsetDateTime(t) ->
+                "${t}"
+
+            .Array(items) -> {
+                texts =
+                    items
+                    |> Iter.map(fn item -> Toml.Value.text(item))
+                    |> Iter.to_list()
+
+                "[" + String.join(texts, ", ") + "]"
+            }
+
+            .Table(entries) -> {
+                pairs =
+                    entries
+                    |> Iter.map(fn #(k, v) -> toml_host.quote(k) + " = " + Toml.Value.text(v))
+                    |> Iter.to_list()
+
+                "{" + String.join(pairs, ", ") + "}"
+            }
+        }
+    }
+}
+
+/// A value a `Toml"..."` slot can hold. `to_toml` returns the value as a
+/// `Toml.Value`, which the literal writes where the slot stands for a value,
+/// and quotes as one key where it stands for a key.
+///
+/// A program's own type implements it by returning a `Toml.Value`, often
+/// another `ToToml`'s:
 ///
 /// ```nomi
 /// impl ToToml for Port {
-///     fn to_toml(port: Port) -> String {
+///     fn to_toml(port: Port) -> Toml.Value {
 ///         ToToml.to_toml(port.number)
 ///     }
 /// }
 /// ```
 ///
-/// The literal does not check what `to_toml` returns. An impl that writes
-/// TOML text by hand can add keys or break the document, so build it from
-/// std's impls.
-//! import std/toml.ToToml
+/// No impl can write TOML text. The literal writes every `Toml.Value`
+/// itself, quoting and escaping each string and key, so a slot cannot add a
+/// key or break the document's structure.
+//! import std/toml.{ToToml, Toml}
 //!
-//! assert ToToml.to_toml("a\"b") == "\"a\\\"b\""
-//! assert ToToml.to_toml([1, 2]) == "[1, 2]"
-//! assert ToToml.to_toml(2.0) == "2.0"
+//! assert ToToml.to_toml("a\"b") == Toml.Value.String("a\"b")
+//! assert ToToml.to_toml([1, 2]) == Toml.Value.Array([Toml.Value.Int(1), Toml.Value.Int(2)])
+//! assert ToToml.to_toml(%{"n" => 2.0}) == Toml.Value.Table(%{"n" => Toml.Value.Float(2.0)})
 //
 pub interface ToToml {
-    fn to_toml(value: self) -> String
+    fn to_toml(value: self) -> Toml.Value
+}
+
+impl ToToml for Toml.Value {
+    /// The value itself.
+    fn to_toml(value: Toml.Value) -> Toml.Value {
+        value
+    }
 }
 
 impl ToToml for String {
     /// A basic string: `"` and `\` escaped, and every control character
     /// written as an escape.
-    fn to_toml(value: String) -> String {
-        toml_host.quote(value)
+    fn to_toml(value: String) -> Toml.Value {
+        Toml.Value.String(value)
     }
 }
 
 impl ToToml for Int {
     /// Its decimal digits. TOML integers are 64-bit, so a reader may refuse
     /// an `Int` outside that range.
-    fn to_toml(value: Int) -> String {
-        "${value}"
+    fn to_toml(value: Int) -> Toml.Value {
+        Toml.Value.Int(value)
     }
 }
 
 impl ToToml for Float {
     /// The shortest text that reads back as the value, with `.0` when it
     /// would read as an integer; `inf`, `-inf` and `nan` for those.
-    fn to_toml(value: Float) -> String {
-        toml_host.float(value)
+    fn to_toml(value: Float) -> Toml.Value {
+        Toml.Value.Float(value)
     }
 }
 
 impl ToToml for Bool {
-    fn to_toml(value: Bool) -> String {
-        if value { "true" } else { "false" }
+    fn to_toml(value: Bool) -> Toml.Value {
+        Toml.Value.Bool(value)
     }
 }
 
 impl ToToml for Date {
     /// A local date, `2026-05-04`.
-    fn to_toml(value: Date) -> String {
-        "${value}"
+    fn to_toml(value: Date) -> Toml.Value {
+        Toml.Value.Date(value)
     }
 }
 
 impl ToToml for Time {
     /// A local time, `09:30:00`.
-    fn to_toml(value: Time) -> String {
-        "${value}"
+    fn to_toml(value: Time) -> Toml.Value {
+        Toml.Value.Time(value)
     }
 }
 
 impl ToToml for NaiveDateTime {
     /// A local date-time, `2026-05-04T09:30:00`.
-    fn to_toml(value: NaiveDateTime) -> String {
-        "${value}"
+    fn to_toml(value: NaiveDateTime) -> Toml.Value {
+        Toml.Value.NaiveDateTime(value)
     }
 }
 
 impl ToToml for OffsetDateTime {
     /// An offset date-time, `2026-05-04T09:30:00+02:00`.
-    fn to_toml(value: OffsetDateTime) -> String {
-        "${value}"
+    fn to_toml(value: OffsetDateTime) -> Toml.Value {
+        Toml.Value.OffsetDateTime(value)
     }
 }
 
 impl ToToml for List<T> where T: ToToml {
-    /// An array of its items' TOML.
-    fn to_toml(value: List<T>) -> String {
+    /// An array of its items' values.
+    fn to_toml(value: List<T>) -> Toml.Value {
         items =
             value
             |> Iter.map(fn item -> ToToml.to_toml(item))
             |> Iter.to_list()
 
-        "[" + String.join(items, ", ") + "]"
+        Toml.Value.Array(items)
+    }
+}
+
+impl ToToml for Map<String, V> where V: ToToml {
+    /// An inline table, each key quoted, in the map's order.
+    fn to_toml(value: Map<String, V>) -> Toml.Value {
+        Toml.Value.Table(Map.map_values(value, fn item -> ToToml.to_toml(item)))
     }
 }
 
@@ -225,7 +326,7 @@ impl CheckedLiteral<ToToml, Toml> for Toml {
             |> Iter.flat_map(fn frag -> {
                 case frag {
                     .Static(_) -> []
-                    .Dynamic(v) -> [ToToml.to_toml(v)]
+                    .Dynamic(v) -> [Toml.Value.text(ToToml.to_toml(v))]
                 }
             })
             |> Iter.to_list()

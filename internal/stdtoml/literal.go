@@ -452,7 +452,9 @@ func FFICheck(statics []string) (fragment, offset int64, message string) {
 
 // FFIBuild is std/toml's `build`: the statics with each slot's TOML between
 // them, written as a key where the slot stands for a key. slots holds each
-// slot's value as ToToml writes it.
+// slot's `Toml.Value` as std/toml's `Toml.Value.text` writes it, never text
+// a program wrote: a `String` is one basic string, which a key slot writes
+// as it is, and any other value is quoted as a key.
 func FFIBuild(statics, slots []string) string {
 	// check accepted the statics before the program ran.
 	ps, _ := places(statics)
