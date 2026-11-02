@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 65
-declared-cases 772
+records 69
+declared-cases 786
 failing 0
 C actors
 E 0
@@ -603,6 +603,26 @@ T ok Iter.sum
 T ok Iter.sum_by
 T ok Iter.product
 T ok Iter.product_by
+C jobs
+E 0
+N 7
+H f43553b263f7deb7516a080f0b34c745f28e818205d3546390d2960e90811c8f
+T ok enum Failure
+T ok Job.new
+T ok Job.renamed_from
+T ok jobs.run_one
+T ok jobs.backoff
+T ok jobs.settle_for
+T ok jobs.handlers_by_kind
+C jobs_testing
+E 0
+N 5
+H 9f1c4dc94d4a19b9a6e392809dd9438a2511356397f2b942c650e3e8ea0134bc
+T ok struct Inline
+T ok jobs_testing.run_queued
+T ok jobs_testing.decodes
+T ok jobs_testing.conformance
+T ok jobs_testing.rules
 C json
 E 0
 N 5
@@ -627,6 +647,16 @@ T ok List.starts_with
 T ok List.ends_with
 T ok List.contains (impl Contains for List<T>)
 T ok List.empty_sum (impl Summable for List<T>)
+C literals
+E 0
+N 1
+H 3e1aaf677cbb88cf12437a8374fb1c60ad270fc74082feaacceeefcbe47a4fed
+T ok struct LiteralError
+C literals_testing
+E 0
+N 1
+H 4f0ac9a5eacf50c3d6c2c1449b99ab79367b7d22d0f9b1356d7e17dbee66e657
+T ok literals_testing.build_each
 C locale
 E 0
 N 13
@@ -988,7 +1018,7 @@ T ok type Unit
 C url
 E 0
 N 24
-H 82b336c64bf8d3994ced6db8930c605e8318c6a851e6380cb2d9351401a3d57c
+H 909b4e93784651a54ebf8ace4c3a4fd25cc23528e50d5c27e94e24e4c3e268cd
 T ok url.escape_query
 T ok url.unescape_query
 T ok url.escape_path_segment
@@ -1008,7 +1038,7 @@ T ok Url.resolve
 T ok Url.resolve_text
 T ok Url.join_path
 T ok Url.to_string (impl Display for Url)
-T ok Url.from_fragments (impl Literal for Url)
+T ok Url.check (impl CheckedLiteral<String, Url> for Url)
 T ok Query.parse
 T ok Query.get
 T ok Query.set

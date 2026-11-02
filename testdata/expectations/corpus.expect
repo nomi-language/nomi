@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 655
-declared-cases 3759
+records 657
+declared-cases 3767
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3287,6 +3287,26 @@ T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: env context tim
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / cancellation reaches tasks nested inside a cancelled sibling
 T test result: ok. 9 passed, 0 failed
+T
+C 16-concurrency/jobs/app.nomi
+E 0
+N 0
+H c5fa82d189d479e8f25624dae9ac04ef4cdce2b76bada300e95ce74da2d7724f
+T hello, Ada
+T
+C 16-concurrency/jobs/jobs_test.nomi
+E 0
+N 8
+H 536094f90ad0c95512ae66d3c26671098cee600ab5f2c36f863433aa031cc6cd
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued after it starts
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued before it starts
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a completed job is marked completed
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a retry waits its backoff with the attempt counted
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a discard is final
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a trap is a retry that names the trap
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a job past its timeout is cancelled and retried
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker with a start rate / it starts no more jobs a second than its rate
+T test result: ok. 8 passed, 0 failed
 T
 C 16-concurrency/message_loop/counter_app.nomi
 E 0
