@@ -445,12 +445,28 @@ std holds what Go's standard library can back with no third-party code:
 holds first-party modules that need third-party Go code or are opinionated
 layers over std: database drivers (`lib/sql/sqlite`, over
 modernc.org/sqlite, and `lib/sql/postgres`, over pgx), `lib/sql/sqlkit`,
-`lib/markdown`, over goldmark, later an HTTP router or framework.
+`lib/markdown`, over goldmark, `lib/image`, over golang.org/x/image, later
+an HTTP router or framework.
 
 `lib/markdown` renders with goldmark's CommonMark and GFM extensions and
 keeps its safe defaults (raw HTML omitted, dangerous URLs emptied), which is
 what lets `markdown.render` answer its output through `Html.trusted`. Its Go
 side is one function bound with `go`; rendering to memory cannot fail.
+
+`lib/image` decodes with Go's `image/jpeg` and `image/png` and x/image's
+`webp`, choosing the decoder from the data's leading bytes, and resizes
+with x/image's `draw.CatmullRom`. x/image has no Lanczos kernel; on a
+2048 by 1536 photo, Catmull-Rom's 800 by 600 and 267 by 200 downscales
+are within 46 and 43 dB PSNR of disintegration/imaging's Lanczos, which
+is below what an eye sees, so the module needs no third-party Go beyond
+x/image. `decode` reads the header first and refuses an image declaring
+more than its `max_pixels` before decoding, since Go's decoders allocate
+for the declared size. A Go `*Image` is never changed after it is made,
+and a failed call answers a shared empty one beside its failure, so no nil
+handle reaches Nomi. No call takes a context: the decoders and scalers
+cannot stop partway, and the pixel limit bounds each call. A call does
+not hold up other tasks; four decode, fit and encode passes on that photo
+take about 0.55 s in one task and 0.2 s in four.
 
 The postgres driver's Go side (`lib/sql/postgres/goside`) keeps the
 transaction bookkeeping the SQLite driver does, per transaction instead of
