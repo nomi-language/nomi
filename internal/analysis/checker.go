@@ -7523,6 +7523,10 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	if fnTy == nil {
 		return nil
 	}
+	// A local whose type an inference variable holds, solved to a function
+	// type by the time the stage is checked: `b = Result.with_default(Err("no"),
+	// fn x: Float -> ...)` then `1.5 |> b()`.
+	fnTy = resolveTypeVar(fnTy)
 	ft, ok := fnTy.(*FuncType)
 	if !ok {
 		// `x |> y()` with `y` an `Int` or a `T`, as the direct call reports it.
