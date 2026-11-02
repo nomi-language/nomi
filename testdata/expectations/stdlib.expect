@@ -723,23 +723,23 @@ T
 C maps
 E 0
 N 16
-H 79624518569a62d68b9eda496d4da61a7f91b4d6e75589ffde57c5a5f2955e5e
+H 81779de5f07f2f4cdc9b3e4920171bd94f77ead805f5d3eb24f8d5e130c6b6e5
 T ok <root>/std/maps.nomi :: Map //! test lines 36-45
 T ok <root>/std/maps.nomi :: impl / get //! test lines 54-56
 T ok <root>/std/maps.nomi :: impl / put //! test lines 61-62
 T ok <root>/std/maps.nomi :: impl / remove //! test line 67
 T ok <root>/std/maps.nomi :: impl / merge //! test line 73
 T ok <root>/std/maps.nomi :: impl / merge_with //! test lines 81-87
-T ok <root>/std/maps.nomi :: impl / update //! test lines 103-112
-T ok <root>/std/maps.nomi :: impl / map_next //! test line 121
-T ok <root>/std/maps.nomi :: impl / size //! test lines 127-129
-T ok <root>/std/maps.nomi :: impl / keys //! test line 134
-T ok <root>/std/maps.nomi :: impl / values //! test line 141
-T ok <root>/std/maps.nomi :: impl / map_values //! test line 148
-T ok <root>/std/maps.nomi :: impl / map_keys //! test line 156
-T ok <root>/std/maps.nomi :: impl / contains //! test lines 165-169
-T ok <root>/std/maps.nomi :: impl / add //! test lines 245-247
-T ok <root>/std/maps.nomi :: impl / empty_sum //! test lines 257-260
+T ok <root>/std/maps.nomi :: impl / update //! test lines 104-105
+T ok <root>/std/maps.nomi :: impl / map_next //! test line 114
+T ok <root>/std/maps.nomi :: impl / size //! test lines 120-122
+T ok <root>/std/maps.nomi :: impl / keys //! test line 127
+T ok <root>/std/maps.nomi :: impl / values //! test line 134
+T ok <root>/std/maps.nomi :: impl / map_values //! test line 141
+T ok <root>/std/maps.nomi :: impl / map_keys //! test line 149
+T ok <root>/std/maps.nomi :: impl / contains //! test lines 158-162
+T ok <root>/std/maps.nomi :: impl / add //! test lines 238-240
+T ok <root>/std/maps.nomi :: impl / empty_sum //! test lines 250-253
 T test result: ok. 16 passed, 0 failed
 T
 C matcher

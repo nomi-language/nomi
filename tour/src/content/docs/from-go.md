@@ -60,9 +60,8 @@ func parsePort(s string) (int, error) {
 fn count_words(text: String) -> Map<String, Int> {
     text
     |> String.words()
-    |> Iter.reduce(%{}, fn counts: Map<String, Int>, word -> {
-        Map.update(counts, String.lowercase(word), 0, &(&1 + 1))
-    })
+    |> Iter.map(String.lowercase)
+    |> Iter.frequencies()
 }
 
 fn parse_port(text: String) -> Result<Int, String> {
@@ -93,5 +92,5 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-`count_words` builds a new map at each word instead of changing one. `||`
-and `&&` are written `or` and `and`.
+`Iter.frequencies` counts each value into a new map, where the Go loop
+changes one map in place. `||` and `&&` are written `or` and `and`.
