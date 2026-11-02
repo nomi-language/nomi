@@ -1,12 +1,49 @@
-//# TOML source text values. `Toml"..."` and `Toml"""..."""` preserve TOML
-//# as data while giving callers and editor tooling a format-specific type.
+//# TOML source text as a value. `Toml"..."` and `Toml"""..."""` hold TOML
+//# while giving callers and editor tooling a format-specific type.
+//#
+//# A `Toml` literal is a checked literal: in any quotes it is a `Toml`, and
+//# its text is read as TOML when the program is checked, so text that is not
+//# TOML is a compile error. Each `${...}` slot is written for where it
+//# stands:
+//#
+//# - In value position (after `=`, or as an array item), the slot is its
+//#   value's TOML: a `String` quoted and escaped, an `Int`, `Float` or `Bool`
+//#   as a TOML number or boolean, a `Date`, `Time`, `NaiveDateTime` or
+//#   `OffsetDateTime` as a TOML date or time, and a `List` as an array.
+//# - In key position (at the start of a line, after `.` in a dotted key,
+//#   in a `[table]` header, or as an inline table's key), the slot is one
+//#   quoted key part.
+//# - Anywhere else, inside a string or a comment or next to other text of
+//#   the same key or value, the slot is a compile error, since no escaping
+//#   makes it safe there.
+//#
+//# ```nomi
+//# import std/toml.Toml
+//#
+//# fn server(name: String, port: Int, hosts: List<String>) -> Toml {
+//#     Toml"""
+//#         [servers.${name}]
+//#         port = ${port}
+//#         hosts = ${hosts}
+//#         """
+//# }
+//# ```
+//#
+//# A slot's value is a `ToToml`. A program's own type can be one by writing
+//# itself as another `ToToml`'s TOML.
 
 import {
-    display.Display
+    bool.Bool
+    calendar.{Date, NaiveDateTime, OffsetDateTime, Time}
+    float.Float
+    int.Int
     iter.Iter
     lists.List
-    literals.{Fragment, Literal}
+    literals.{CheckedLiteral, Fragment, LiteralError}
+    results.Result.{self, Err, Ok}
     strings.String
+    toml_host
+    unit.Unit
 }
 
 /// TOML source text as a distinct value.
@@ -35,15 +72,153 @@ impl Toml {
     }
 }
 
-impl Literal for Toml {
-    fn from_fragments(fragments: List<Fragment<Display>>) -> Toml {
-        body = Iter.reduce(fragments, "", fn acc, frag -> {
-            case frag {
-                .Static(s) -> acc + s
-                .Dynamic(v) -> acc + "${v}"
-            }
-        })
+/// A value a `Toml"..."` slot can hold: written as a TOML value where the
+/// slot stands for one, and as a quoted key where it stands for a key. An
+/// impl answers its value's TOML, which a program's own type writes by
+/// calling another `ToToml`, as `ToToml.to_toml(port.number)`: the literal
+/// writes what `to_toml` answers as it is.
+//! import std/toml.ToToml
+//!
+//! assert ToToml.to_toml("a\"b") == "\"a\\\"b\""
+//! assert ToToml.to_toml([1, 2]) == "[1, 2]"
+//! assert ToToml.to_toml(2.0) == "2.0"
+//
+pub interface ToToml {
+    fn to_toml(value: self) -> String
+}
 
-        Toml(body)
+impl ToToml for String {
+    /// A basic string: `"` and `\` escaped, and every control character
+    /// written as an escape.
+    fn to_toml(value: String) -> String {
+        toml_host.quote(value)
+    }
+}
+
+impl ToToml for Int {
+    /// Its decimal digits. TOML integers are 64-bit, so a reader may refuse
+    /// an `Int` outside that range.
+    fn to_toml(value: Int) -> String {
+        "${value}"
+    }
+}
+
+impl ToToml for Float {
+    /// The shortest text that reads back as the value, with `.0` when it
+    /// would read as an integer; `inf`, `-inf` and `nan` for those.
+    fn to_toml(value: Float) -> String {
+        toml_host.float(value)
+    }
+}
+
+impl ToToml for Bool {
+    fn to_toml(value: Bool) -> String {
+        if value { "true" } else { "false" }
+    }
+}
+
+impl ToToml for Date {
+    /// A local date, `2026-05-04`.
+    fn to_toml(value: Date) -> String {
+        "${value}"
+    }
+}
+
+impl ToToml for Time {
+    /// A local time, `09:30:00`.
+    fn to_toml(value: Time) -> String {
+        "${value}"
+    }
+}
+
+impl ToToml for NaiveDateTime {
+    /// A local date-time, `2026-05-04T09:30:00`.
+    fn to_toml(value: NaiveDateTime) -> String {
+        "${value}"
+    }
+}
+
+impl ToToml for OffsetDateTime {
+    /// An offset date-time, `2026-05-04T09:30:00+02:00`.
+    fn to_toml(value: OffsetDateTime) -> String {
+        "${value}"
+    }
+}
+
+impl ToToml for List<T> where T: ToToml {
+    /// An array of its items' TOML.
+    fn to_toml(value: List<T>) -> String {
+        items =
+            value
+            |> Iter.map(fn item -> ToToml.to_toml(item))
+            |> Iter.to_list()
+
+        "[" + String.join(items, ", ") + "]"
+    }
+}
+
+impl CheckedLiteral<ToToml, Toml> for Toml {
+    /// A `Toml` literal is checked when the program is checked: its text,
+    /// with a stand-in for each slot, must be TOML, and each slot must stand
+    /// for a whole key or value. In value position a slot is its value's
+    /// TOML; in key position it is one quoted key part.
+    //! import std/toml.Toml
+    //!
+    //! name = "web 1"
+    //! port = 8080
+    //! tags = ["a", "b"]
+    //!
+    //! t = Toml"""
+    //!     [servers.${name}]
+    //!     port = ${port}
+    //!     tags = ${tags}
+    //!     """
+    //!
+    //! assert Toml.text(t) == """
+    //!     [servers."web 1"]
+    //!     port = 8080
+    //!     tags = ["a", "b"]
+    //!     """
+    //!
+    //! // A string cannot add a key: its quotes and newline are escaped.
+    //! evil = "x\"\nadmin = true"
+    //! assert Toml.text(Toml"user = ${evil}") == "user = \"x\\\"\\nadmin = true\""
+    //!
+    //! // In key position every value is one quoted key.
+    //! id = 42
+    //! assert Toml.text(Toml"${id} = true") == "\"42\" = true"
+    //
+    fn check(statics: List<String>) -> Result<Unit, LiteralError> {
+        #(fragment, offset, message) = toml_host.check(statics)
+
+        if fragment < 0 {
+            Ok(Unit)
+        } else {
+            Err(LiteralError{fragment, offset, message})
+        }
+    }
+
+    fn build(fragments: List<Fragment<ToToml>>) -> Toml {
+        statics =
+            fragments
+            |> Iter.flat_map(fn frag -> {
+                case frag {
+                    .Static(s) -> [s]
+                    .Dynamic(_) -> []
+                }
+            })
+            |> Iter.to_list()
+
+        slots =
+            fragments
+            |> Iter.flat_map(fn frag -> {
+                case frag {
+                    .Static(_) -> []
+                    .Dynamic(v) -> [ToToml.to_toml(v)]
+                }
+            })
+            |> Iter.to_list()
+
+        Toml(toml_host.build(statics, slots))
     }
 }

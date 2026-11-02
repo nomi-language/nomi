@@ -80,7 +80,10 @@ func (p *Program) checkCheckedLiteral(m *vm.Machine, site irbuild.LiteralSite, e
 	}
 	payload := rec.Field(0)
 	fragment, offset := literalErrorPlace(payload)
-	line, col := checkedLiteralPos(p.sources[path], site, fragment, offset)
+	// A program loaded from disk keeps no text, so the file is read here: the
+	// position of a static's character needs the source it was written in.
+	src, _ := p.sourceOf(path)
+	line, col := checkedLiteralPos(src, site, fragment, offset)
 	return at(line, col, fmt.Sprintf("%s is invalid: %s", label, p.literalMessage(m, site, payload)))
 }
 

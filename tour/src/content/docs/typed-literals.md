@@ -200,7 +200,9 @@ slots while Nomi checks your program, and its `build` fills the slots when
 the program runs and cannot fail. `Url` works this way, so
 `Url"https://api.example.com/greet/${name}"` is a `Url` in any quotes, with
 no `?`, and `Url"https://${host}/"` is a compile error at the slot, since no
-escaping makes a value safe in a host. Spec:
+escaping makes a value safe in a host. `Toml` works the same way: in
+`Toml"name = ${name}"` the slot is written as a quoted TOML string, and a
+slot inside a TOML string is a compile error. Spec:
 [Checked literals](/spec/typed-literals-and-keyword-declarations/#checked-literals).
 
 <div class="tour-details">

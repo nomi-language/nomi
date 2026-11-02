@@ -631,6 +631,9 @@ json.nomi:Time.to_json	ran
 json.nomi:shape_error_prepend	ran
 json.nomi:shape_error_root	ran
 json.nomi:shape_error_text	ran
+literals.nomi:LiteralError.equal	ran
+literals.nomi:LiteralError.inspect	ran
+literals.nomi:LiteralError.to_string	ran
 locale.nomi:Error.equal	ran
 locale.nomi:Error.inspect	ran
 locale.nomi:Error.to_string	ran
@@ -754,9 +757,6 @@ supervisors.nomi:supervisors.Supervisor.new default 2	ran
 supervisors.nomi:supervisors.Supervisor.new default 3	ran
 supervisors.nomi:supervisors.Supervisor.new default 4	ran
 supervisors.nomi:supervisors.Supervisor.new default 5	ran
-toml.nomi:Toml.from_fragments	ran
-toml.nomi:Toml.inspect	ran
-toml.nomi:Toml.text	ran
 unit.nomi:Unit.equal	ran
 unit.nomi:Unit.hash	ran
 unit.nomi:Unit.inspect	ran

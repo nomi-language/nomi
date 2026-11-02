@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 657
-declared-cases 3767
+declared-cases 3772
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -684,13 +684,12 @@ T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/interpolate_display_value_test.nomi
 E 0
-N 4
-H 2e294402ca6a4a831fcc214f19109143a29837fc370ad771a2797ef595ce3392
+N 3
+H 8ee939bac63dcc36b7c356fcf9b21de879458c3e67479b8e172bb9073f66cd38
 T ok <root>/tests/04-scalars-and-text/interpolate_display_value_test.nomi :: a Display parameter interpolates through the value's own impl
 T ok <root>/tests/04-scalars-and-text/interpolate_display_value_test.nomi :: a type parameter bounded by Display interpolates
 T ok <root>/tests/04-scalars-and-text/interpolate_display_value_test.nomi :: a lambda over a list of Display values interpolates each
-T ok <root>/tests/04-scalars-and-text/interpolate_display_value_test.nomi :: a Toml literal writes each hole through Display
-T test result: ok. 4 passed, 0 failed
+T test result: ok. 3 passed, 0 failed
 T
 C 04-scalars-and-text/ints_test.nomi
 E 0
@@ -3390,10 +3389,16 @@ T test result: ok. 11 passed, 0 failed
 T
 C 17-typed-literals/toml_literal_test.nomi
 E 0
-N 1
-H 826a2698f20f0b1fa76e77c28b02db0e7f61b752f88ee1dabaf69469f5a867f3
+N 7
+H ee3f1fbe6bedfb27aad5550b159955d9dff34ae5fcc0c8e94c26b0e31a8a7673
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: Toml literal preserves source text
-T test result: ok. 1 passed, 0 failed
+T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a String slot is one quoted value, whatever it holds
+T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: numbers, booleans and dates are TOML values
+T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a List slot is an array of its items' TOML
+T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: slots in arrays and inline tables
+T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a key slot is one quoted key part
+T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a program's own type writes itself as another ToToml
+T test result: ok. 7 passed, 0 failed
 T
 C 17-typed-literals/typed_literals/html_tags.nomi
 E 1

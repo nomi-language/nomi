@@ -96,6 +96,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdrandom"
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
+	"github.com/nomi-language/nomi/internal/stdtoml"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -297,6 +298,10 @@ func Funcs() []Binding {
 		{Name: "Regex.replace_in", Fn: stdregex.FFIReplace},
 		{Name: "Regex.split_in", Fn: stdregex.FFISplit},
 		{Name: "Regex.is_suffix_of", Fn: stdregex.FFISuffixOf},
+		{Name: "toml_host.check", Fn: stdtoml.FFICheck},
+		{Name: "toml_host.build", Fn: stdtoml.FFIBuild},
+		{Name: "toml_host.quote", Fn: stdtoml.FFIQuote},
+		{Name: "toml_host.float", Fn: stdtoml.FFIFloat},
 		{Name: "strings.capture_groups", Fn: stdstrings.FFICaptures},
 		{Name: "strings.capture_groups_all", Fn: stdstrings.FFICapturesAll},
 		{Name: "String.capitalize", Fn: stdstrings.FFICapitalize},

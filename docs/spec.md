@@ -7297,6 +7297,20 @@ fn main() {
 }
 ```
 
+std/toml's `Toml` is a checked literal too. Its text, with a stand-in for each slot, must be TOML. A slot in value position (after `=`, or as an array item) is its value's TOML, through the slot interface `ToToml`: a `String` quoted and escaped, a number, a boolean, a date or time, or a `List` as an array. A slot in key position (at the start of a line, after a `.` in a dotted key, in a table header, or as an inline table's key) is one quoted key. A slot anywhere else is a compile error at the slot: ``typed literal Toml"user = \"${name}\"" is invalid: a slot cannot go inside a TOML string; write it where the whole value goes, as in `key = ${value}` ``.
+
+```nomi
+import {
+    std/io
+    std/toml.Toml
+}
+
+fn main() {
+    user = "x\"\nadmin = true"
+    io.print(Toml.text(Toml"user = ${user}")) // user = "x\"\nadmin = true"
+}
+```
+
 A `?` or `!` on a checked literal is the ordinary error for a value that is not a `Result`, and a `?`'s hint says the literal is already its type: `` a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `?` ``. std/literals_testing's `build_each` runs a type's `check` and then its `build` over test values, so a library's tests can hold `build` to its contract.
 
 #### Coherence

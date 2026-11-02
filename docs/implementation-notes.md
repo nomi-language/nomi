@@ -152,6 +152,16 @@ types are the program's. Its escapers are host functions in the internal
 target `FuzzTemplateEscaping` also calls: a slot value cannot change a
 rendered template's tags.
 
+std/toml is a program std module as well, so its slot interface `ToToml`
+is held and dispatched as a program interface is. A shared std body that
+takes a std interface without an rt table as a value declines
+(stdprogiface.go), which is why `Toml` cannot be shared, and why
+std/compiler, which is, takes its manifest as a `String`. `Toml`'s check and build cross into the internal
+`std/toml_host`, over internal/stdtoml: it follows the text far enough to
+place each slot (a key part, a value, or refused in a string, a comment
+or touching a token) and reads the text with a stand-in per slot with
+github.com/BurntSushi/toml, mapping its error back to a static and offset.
+
 ## Language server analysis
 
 An open document is analyzed as part of a whole program that the
