@@ -148,7 +148,7 @@ func (c *checker) opaquePatchField(arg, target Type) (typeName, fieldName string
 	}
 	if st, ok := resolveTypeVar(target).(*StructType); ok {
 		st = canonicalStructForFieldAccess(c, st)
-		if st != nil && st.Opaque && (c.fa == nil || c.fa.FilePath != st.OwningSourceFile) {
+		if st != nil && st.Opaque && (c.fa == nil || !c.fa.inside(st.OwningSourceFile)) {
 			return st.Name, anon.Fields[0].Name, true
 		}
 	}

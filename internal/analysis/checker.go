@@ -2747,7 +2747,7 @@ func (c *checker) checkModuleMemberVisibility(obj ast.Node, member *ast.Ident, s
 	if real.Resolved != nil {
 		real = real.Resolved
 	}
-	if real == nil || real.Public {
+	if real == nil || real.Public || c.fa.readsPrivateOf(real) {
 		return
 	}
 	moduleName := moduleObjectName(obj)
@@ -3064,7 +3064,7 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 				origName, strings.Join(parts, "/"), origName))
 			continue
 		}
-		if !real.Public {
+		if !real.Public && !c.fa.readsPrivateOf(real) {
 			if std, ok := c.stdModuleOfImport(n); ok {
 				if !IsStdlibKey(c.fa.Origin) {
 					nameLine, nameCol := nodeLineCol(nameNode)
@@ -5278,7 +5278,7 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 		// itself produces the enum value.
 		if real.Kind == SymbolEnumVariant {
 			if et, ok := real.Type.(*EnumType); ok && et != nil && et.Opaque {
-				if c.fa == nil || c.fa.FilePath != et.OwningSourceFile {
+				if c.fa == nil || !c.fa.inside(et.OwningSourceFile) {
 					c.addError(n.Line, n.Col, fmt.Sprintf(
 						"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", et.Name))
 				}
@@ -8023,7 +8023,7 @@ func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
 		return
 	}
 	// Same-module construction is the owner's right.
-	if c.fa != nil && c.fa.FilePath == et.OwningSourceFile {
+	if c.fa != nil && c.fa.inside(et.OwningSourceFile) {
 		return
 	}
 	// Confirm the callee is a variant constructor (not a top-level
@@ -8075,7 +8075,7 @@ func (c *checker) checkOpaqueConstructor(callee ast.Node, dt *DistinctType) {
 	// FileAnalysis matches the type's OwningSourceFile inside the
 	// owning module; outside callers see different paths (or, for the
 	// project entry's own opaque types, both paths are empty).
-	if c.fa != nil && c.fa.FilePath == dt.OwningSourceFile {
+	if c.fa != nil && c.fa.inside(dt.OwningSourceFile) {
 		return
 	}
 	var line, col int
@@ -11470,7 +11470,7 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 // a constructor function instead. Mirrors the StructLit branch in
 // checkStructLit and checkOpaqueConstructor for distinct types.
 func (c *checker) checkOpaqueStructCall(n *ast.Call, st *StructType) {
-	if !st.Opaque || (c.fa != nil && c.fa.FilePath == st.OwningSourceFile) {
+	if !st.Opaque || (c.fa != nil && c.fa.inside(st.OwningSourceFile)) {
 		return
 	}
 	line, col := n.Line, 1
@@ -11815,7 +11815,7 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 	if canon == nil || len(canon.Fields) == 0 {
 		return c.checkNode(lit)
 	}
-	if canon.Opaque && (c.fa == nil || c.fa.FilePath != canon.OwningSourceFile) {
+	if canon.Opaque && (c.fa == nil || !c.fa.inside(canon.OwningSourceFile)) {
 		c.addError(lit.Line, lit.Col, fmt.Sprintf(
 			"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", canon.Name))
 	}
@@ -12066,7 +12066,7 @@ func (c *checker) opaqueUpdateBlocked(st *StructType, lit *ast.StructLit, fbLine
 		return false
 	}
 	canon := canonicalStructForFieldAccess(c, st)
-	if canon == nil || !canon.Opaque || (c.fa != nil && c.fa.FilePath == canon.OwningSourceFile) {
+	if canon == nil || !canon.Opaque || (c.fa != nil && c.fa.inside(canon.OwningSourceFile)) {
 		return false
 	}
 	line, col := lit.Fields[0].Line, lit.Fields[0].Col
@@ -13033,7 +13033,7 @@ func (c *checker) checkSingleVariantDestructure(n *ast.DistinctDestructure, et *
 	if qt, ok := n.TypeNameExpr.(*ast.QualifiedType); ok && !c.checkPatternQualifier(qt, et) {
 		return
 	}
-	if et.Opaque && (c.fa == nil || c.fa.FilePath != et.OwningSourceFile) {
+	if et.Opaque && (c.fa == nil || !c.fa.inside(et.OwningSourceFile)) {
 		c.addError(n.Line, n.Col, fmt.Sprintf(
 			"cannot destructure opaque type '%s' outside its defining module", et.Name))
 		return
@@ -13604,7 +13604,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			// Mirrors the bare-name TypeIdent path in checkTypeIdent and
 			// the call-site path in checkOpaqueEnumVariantCall.
 			if et, ok := sym.Type.(*EnumType); ok && et != nil && et.Opaque {
-				if c.fa == nil || c.fa.FilePath != et.OwningSourceFile {
+				if c.fa == nil || !c.fa.inside(et.OwningSourceFile) {
 					c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
 						"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", et.Name))
 				}
@@ -13979,7 +13979,7 @@ func fieldTypeFromObject(c *checker, objTy Type, fieldName string, fieldPos Pos)
 		// opaque) from outside its owning module exposes the field
 		// representation. Block it; same-module field access is the
 		// owner's right. Mirrors the destructuring boundary check.
-		if ty.Opaque && (c.fa == nil || c.fa.FilePath != ty.OwningSourceFile) {
+		if ty.Opaque && (c.fa == nil || !c.fa.inside(ty.OwningSourceFile)) {
 			c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
 				"cannot access field '%s' of opaque type '%s' outside its defining module — use an exported accessor",
 				fieldName, ty.Name))
@@ -15663,7 +15663,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			// Opaque-types: destructuring an opaque distinct type from
 			// outside its owning module exposes the wrapped value. Block
 			// it. Same-module destructuring is fine.
-			if dt.Opaque && (c.fa == nil || c.fa.FilePath != dt.OwningSourceFile) {
+			if dt.Opaque && (c.fa == nil || !c.fa.inside(dt.OwningSourceFile)) {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
 					"cannot destructure opaque type '%s' outside its defining module", dt.Name))
 				return
@@ -15699,7 +15699,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		// from outside its owning module exposes the variant shape and
 		// payloads. Block it; same-module destructuring is the owner's
 		// right. Mirrors the DistinctType branch above.
-		if et.Opaque && (c.fa == nil || c.fa.FilePath != et.OwningSourceFile) {
+		if et.Opaque && (c.fa == nil || !c.fa.inside(et.OwningSourceFile)) {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"cannot destructure opaque type '%s' outside its defining module", et.Name))
 			return
@@ -15811,7 +15811,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			// opaque) from outside its owning module exposes the field
 			// representation. Block it; same-module destructuring is the
 			// owner's right.
-			if st.Opaque && (c.fa == nil || c.fa.FilePath != st.OwningSourceFile) {
+			if st.Opaque && (c.fa == nil || !c.fa.inside(st.OwningSourceFile)) {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
 					"cannot destructure opaque type '%s' outside its defining module", st.Name))
 				return
@@ -17801,7 +17801,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 	// because it is about the literal's HEAD, which the constructor-call
 	// form spells differently and guards at its own call site
 	// (checkStructCallForm).
-	if st.Opaque && (c.fa == nil || c.fa.FilePath != st.OwningSourceFile) {
+	if st.Opaque && (c.fa == nil || !c.fa.inside(st.OwningSourceFile)) {
 		line, col := n.Line, n.Col
 		if simp, ok := n.TypeName.(*ast.SimpleType); ok {
 			line, col = simp.Line, simp.Col

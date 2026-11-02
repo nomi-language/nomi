@@ -74,7 +74,7 @@ func (c *checker) resolveShapeTarget(te ast.TypeExpr, line, col int, spelled, sh
 			name, shape, what, spelled, name, form))
 		return shapeTarget{}, false
 	}
-	if dt.Opaque && (c.fa == nil || c.fa.FilePath != dt.OwningSourceFile) {
+	if dt.Opaque && (c.fa == nil || !c.fa.inside(dt.OwningSourceFile)) {
 		c.addError(line, col, fmt.Sprintf(
 			"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", dt.Name))
 		return shapeTarget{}, false
@@ -183,7 +183,7 @@ func (c *checker) shapePatternTarget(typeName ast.TypeExpr, line, col int, expec
 			c.addError(line, col, fmt.Sprintf(
 				"%s pattern prefix %s does not match scrutinee type %s", shape, typeName.TypeString(), dt.Name))
 		}
-		if dt.Opaque && (c.fa == nil || c.fa.FilePath != dt.OwningSourceFile) {
+		if dt.Opaque && (c.fa == nil || !c.fa.inside(dt.OwningSourceFile)) {
 			c.addError(line, col, fmt.Sprintf(
 				"cannot destructure opaque type '%s' outside its defining module", dt.Name))
 			return nil

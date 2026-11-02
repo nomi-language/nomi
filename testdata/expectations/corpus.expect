@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 647
-declared-cases 3739
+records 649
+declared-cases 3741
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2756,6 +2756,21 @@ N 0
 H 33ec1bff8d3f7269ce7e6f18fa738171f17570162d885cf053e40571fe20d016
 T --- stderr ---
 T nomi run: <root>/tests/14-modules-and-packaging/module_qualified_literals/shapes.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/partner_test_file/shapes.nomi
+E 1
+N 0
+H 943e0947bf79bae950d176ddb54a2a493a31fff8b90a9763552925975f30a1b1
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/partner_test_file/shapes.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/partner_test_file/shapes_test.nomi
+E 0
+N 2
+H d747f0344aa06f6914daa6d01c4e4435663396cc43db65a480f88475d21518c8
+T ok <root>/tests/14-modules-and-packaging/partner_test_file/shapes_test.nomi :: the partner test file reads private declarations
+T ok <root>/tests/14-modules-and-packaging/partner_test_file/shapes_test.nomi :: a file-qualified private function is reachable too
+T test result: ok. 2 passed, 0 failed
 T
 C 14-modules-and-packaging/re_export_facade/facade.nomi
 E 1

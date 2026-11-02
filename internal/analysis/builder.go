@@ -448,17 +448,18 @@ func (fa *FileAnalysis) lookupVisibleTypeMethod(typeName, methodName string, mod
 		return nil
 	}
 	for _, key := range fa.ImportedModules {
-		if sym := importedTypeMethod(module(key), typeName, methodName); sym != nil {
+		if sym := fa.importedTypeMethod(module(key), typeName, methodName); sym != nil {
 			return sym
 		}
 	}
 	return nil
 }
 
-// importedTypeMethod is the function an importer reaches as
-// `typeName.methodName` in the module file declares: a public one.
-func importedTypeMethod(file *FileAnalysis, typeName, methodName string) *Symbol {
-	if sym := file.LookupTypeMethod(typeName, methodName); sym != nil && sym.Public {
+// importedTypeMethod is the function the importer fa reaches as
+// `typeName.methodName` in the module file declares: a public one, or any
+// one when fa is file's partner test.
+func (fa *FileAnalysis) importedTypeMethod(file *FileAnalysis, typeName, methodName string) *Symbol {
+	if sym := file.LookupTypeMethod(typeName, methodName); sym != nil && (sym.Public || fa.readsPrivateOf(sym)) {
 		return sym
 	}
 	return nil
@@ -482,7 +483,7 @@ func (fa *FileAnalysis) VisibleTypeMethods(typeName string) map[string]*Symbol {
 			continue
 		}
 		for name, sym := range file.TypeMethods[typeName] {
-			if _, present := out[name]; !present && sym != nil && sym.Public {
+			if _, present := out[name]; !present && sym != nil && (sym.Public || fa.readsPrivateOf(sym)) {
 				out[name] = sym
 			}
 		}
@@ -4027,7 +4028,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 				}
 			}
 			b.file.References[Pos{Line: seg.LineNum(), Col: b.nodeCol(seg)}] = ownerSym
-			if !ownerSym.Public {
+			if !ownerSym.Public && !b.file.readsPrivateOf(ownerSym) {
 				b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 					Line:    seg.LineNum(),
 					Col:     b.nodeCol(seg),
@@ -4329,7 +4330,7 @@ func (b *builder) defineDottedImportsForOwner(scope, modScope *Scope, sourceOwne
 	}
 	prefix := sourceOwner + "."
 	for name, member := range modScope.Symbols {
-		if !strings.HasPrefix(name, prefix) || !member.Public {
+		if !strings.HasPrefix(name, prefix) || (!member.Public && !b.file.readsPrivateOf(member)) {
 			continue
 		}
 		dotted := bindOwner + strings.TrimPrefix(name, sourceOwner)

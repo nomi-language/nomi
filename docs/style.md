@@ -1423,6 +1423,11 @@ test "result values can be asserted directly" {
 }
 ```
 
+Put the tests of `shapes.nomi` in `shapes_test.nomi` beside it. That file
+is its partner test and reads its private declarations (spec §14
+*Visibility*), so a private helper is tested as it is: don't make a
+declaration `pub` only so a test can reach it.
+
 Use unique full test names within a file. The enclosing `group` is part
 of the full name, so repeated leaf names are fine in different groups.
 

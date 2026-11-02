@@ -870,7 +870,7 @@ func (bl *irScalarBuilder) qualPreResolve(ti *ast.TypeIdent, obj *ast.Ident, isT
 		return
 	}
 	f := g.files.units[to].funcs[method]
-	if f == nil || !f.lowerable() {
+	if f == nil || !f.lowerable() || f.private && !g.partnerTestOf(to) {
 		return
 	}
 	for _, p := range f.params {
@@ -1548,6 +1548,9 @@ func (bl *irScalarBuilder) synthStdFilePlan(t *ast.Call, args irQualArgs, owner 
 func (bl *irScalarBuilder) qualSiblingPlan(t *ast.Call, args irQualArgs, to int, method string) *irQualPlan {
 	unit := bl.g.files.units[to]
 	f := unit.funcs[method]
+	if bl.g.siblingPrivate(to, f) {
+		return nil
+	}
 	if f != nil && f.generic {
 		params, result, sym, ok := bl.g.siblingGenericInstance(t, to, f)
 		if !ok || !bl.qualSignature(t, args, params, result) {
@@ -1606,7 +1609,7 @@ func (g *gen) siblingFuncPlan(to int, f *fileFunc, result kind) *irQualPlan {
 func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	f := site.fn
-	if f == nil || f.decl == nil {
+	if f == nil || f.decl == nil || bl.g.siblingPrivate(site.unit, f) {
 		return no()
 	}
 	var params []kind

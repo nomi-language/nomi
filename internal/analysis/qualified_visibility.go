@@ -79,7 +79,7 @@ func (c *checker) checkQualifiedTypeMember(qt *ast.QualifiedType, seen map[Pos]b
 	if member.Resolved != nil {
 		member = member.Resolved
 	}
-	if member.Public || seen[pos] {
+	if member.Public || seen[pos] || c.fa.readsPrivateOf(member) {
 		return
 	}
 	if std, ok := stdModuleOfSymbol(fileSym, c.fa.Origin); ok {

@@ -126,10 +126,6 @@ enum Shape {
     Square {side: Float}
 }
 
-interface Named {
-    fn name(value: self) -> String
-}
-
 impl Shape {
     fn area(shape: Shape) -> Float {
         case shape {
@@ -137,6 +133,12 @@ impl Shape {
             .Square{side} -> side * side
         }
     }
+}
+
+derive Equatable for Shape
+
+interface Named {
+    fn name(value: self) -> String
 }
 
 impl Named for Shape {
@@ -147,8 +149,6 @@ impl Named for Shape {
         }
     }
 }
-
-derive Equatable for Shape
 
 type UserId Int
 
@@ -263,7 +263,8 @@ test result: ok. 1 passed, 0 failed
 ## Modules and imports
 
 - A `.nomi` file is the unit of import and of visibility. Its top-level
-  declarations are private unless marked `pub`.
+  declarations are private unless marked `pub`. Its partner test,
+  `shapes_test.nomi` for `shapes.nomi`, reads its private ones too.
 - A module is the directory tree under a `nomi.toml`. `entry_points` lists the
   files with a `fn main`. An `impl Interface for Type` needs the interface,
   the type or both to be the module's own.

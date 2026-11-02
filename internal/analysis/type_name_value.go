@@ -209,7 +209,7 @@ func (c *checker) checkTypeNameCall(ref typeNameRef, resolved Type, args []ast.N
 // destructuring, `Balance(n) = balance`. An opaque distinct outside its file
 // cannot be destructured either, so the help names its accessors instead.
 func (c *checker) distinctUnwrapHint(dt *DistinctType, arg ast.Node) string {
-	if dt.Opaque && (c.fa == nil || c.fa.FilePath != dt.OwningSourceFile) {
+	if dt.Opaque && (c.fa == nil || !c.fa.inside(dt.OwningSourceFile)) {
 		return fmt.Sprintf("the value inside %s is private to the file that declares it; use a function its module exports", dt.Name)
 	}
 	value := "value"
