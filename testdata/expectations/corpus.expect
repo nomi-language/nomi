@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 652
-declared-cases 3743
+records 653
+declared-cases 3754
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3342,6 +3342,23 @@ T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task
 T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / cancelling one grouped task leaves the rest alone
 T ok <root>/tests/16-concurrency/supervisors/supervisors_test.nomi :: named task groups / a cancelled task reports Cancelled rather than Completed
 T test result: ok. 6 passed, 0 failed
+T
+C 17-typed-literals/html_templates_test.nomi
+E 0
+N 11
+H f45d320026295b9198e541a640ce944e34e379de2f513fe3a66d2ae555f9056f
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: element text escapes a String and keeps an Html
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a List, a Maybe and a program's own type render in element text
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a quoted attribute escapes both quotes, in either quote
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: the start of a URL takes a Url or a SafeUrl, and refuses a javascript scheme
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a slot later in a URL is escaped for its part
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a style value takes a number or a Css
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: an optional attribute is written or left out by its value
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: title and textarea text is escaped
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a multi-line template keeps its text, with its indentation stripped
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a raw literal is a template with no slots
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: Html values are equal by their text
+T test result: ok. 11 passed, 0 failed
 T
 C 17-typed-literals/toml_literal_test.nomi
 E 0

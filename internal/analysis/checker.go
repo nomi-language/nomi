@@ -19533,6 +19533,9 @@ func (c *checker) literalImplOf(tag string) *ast.FuncDef {
 // checking. builder.go's resolveTaggedStringTag handles the "tag not in scope" /
 // "module has no interpolate" cases before this method runs.
 func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
+	if x, ok := n.Template(); ok {
+		return c.checkHtmlLiteral(n, x)
+	}
 	// Walk every slot expression first so each one's identifiers /
 	// nested calls / etc. get checked even if the tag itself is
 	// unresolved. The slot-level conformance check below short-circuits

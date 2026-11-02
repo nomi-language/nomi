@@ -4936,6 +4936,15 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		// LSP / hover need, and walk slot expressions so identifiers
 		// inside them get resolved.
 		b.resolveTaggedStringTag(n, scope)
+		if b.isStdHtmlTag(n, scope) {
+			// An `Html` literal is the call its template expands into
+			// (html_template.go), which holds the slot expressions.
+			b.htmlTemplate(n)
+			if x, _ := n.Template(); x != nil {
+				b.walkNode(x, scope)
+				return
+			}
+		}
 		for _, part := range n.Parts {
 			if se, ok := part.(ast.StringExpr); ok {
 				b.walkNode(se.Expr, scope)

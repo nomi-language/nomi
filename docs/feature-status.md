@@ -54,12 +54,14 @@ Parts of a shipped feature that are not built. Each line is open work.
 - **Messages and nouns.** Nouns built from data at run time. A noun declared in a source locale whose language has genders is refused. No quick fix adds a missing noun translation from its declaration, and none accepts every locale's stale entry at once. A message parameter whose type is an alias of `Int`, `Float`, `Decimal` or `String` must be written as that type. A stale entry rejected by `Catalog.load` shows the declaration's text in canonical MF2, not as written.
 - **Locales in the browser.** The wasip1 reactor cannot load `.nomil` files through `nomi-wasi.js`. `nomi run --web` and `--watch` do not rebuild when only a catalog changes.
 - **The Postgres driver.** `copy_from` (`COPY ... FROM STDIN`): it needs the driver's own connection, and a transaction's `Conn` reaches a program as the std interface, with no way back to it. Arrays of more than one dimension and composite values, which are refused. `postgres.scratch()` on Windows, which has no POSIX shell to stop its server. `nomi tool sqlkit` checks SQL against SQLite only.
+- **HTML templates.** A slot cannot stand for a whole attribute list (`<input ${attributes}>`), and `<script type="application/json">` takes no slot; pass data to a script in a `data-` attribute. Attribute names are not checked. `Html` is written by that name: a type alias of it is an ordinary prefix. Markdown is in `lib/markdown`; std renders none. The language server does not complete element or attribute names inside a literal.
 - **Generated code.** `nomi check` and the language server do not check a generated file's header digest; only the generated test catches a stale file.
 - **Modules.** Full minimal version selection over pure-Go modules' go.mod files (the wrapper's `go build -mod=mod` resolves those), `exclude` directives, the proxy's `/sumdb/` endpoint, and `GOINSECURE`. Old managed Go toolchains are never evicted.
 
 ## Type checker
 
 - [ ] Unused file-private declarations are not reported.
+- [ ] A tuple passes any interface bound: `fn show<T>(x: T) -> String where T: Show` called with `#(1, 2)` is accepted, and the IR builder then refuses the program.
 - [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = a / b` can fail on a zero divisor and is observable.
 
 ## Language server

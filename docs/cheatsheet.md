@@ -61,6 +61,10 @@ test result: ok. 1 passed, 0 failed
 - Strings interpolate with `${...}`. A backtick string is raw: no escapes and
   no interpolation. A type name before a backtick string is a typed literal,
   checked at compile time: ``Regex`\d+` ``, ``Url`https://nomi-lang.org` ``.
+- std/html's `Html"..."` is an HTML template the compiler checks; each
+  `${...}` is escaped for where it stands. A one-line fragment quotes its
+  attributes with `'` (`Html"<b class='x'>${n}</b>"`); several lines are
+  `Html"""..."""`.
 - The constants are `True`, `False`, `None` and `Unit`. There is no `null`.
 
 | Shape | Literal | Named form |

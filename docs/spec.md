@@ -7176,6 +7176,8 @@ The prefix is a type, found by ordinary name lookup, and its `impl Literal` supp
 - A type with no `Literal` impl is ``type 'Plain' has no typed-literal handler — write `impl Literal for Plain { fn from_fragments(fragments: List<Fragment<I>>) -> R }` ``.
 - A slot whose type does not implement `I`, or is not `I`, is an error at the slot: `slot expression of type 'Int' does not match required type 'String' (required by tag 'Joiner')`.
 
+**`Html` is a prefix the compiler knows.** std/html's `Html` has no `Literal` handler: the compiler reads an `Html` literal's text as an HTML template (§18 *HTML templates*), and the literal is an `Html`, never a `Result`. A type named `Html` declared anywhere else is an ordinary prefix, since a type's identity is its declaring file and name.
+
 **One `from_fragments` per prefix.** A typed literal names no interface, so its prefix type may declare `from_fragments` only once. When another of its impls, or its inherent block, also declares `from_fragments`, the literal is an error at the prefix that names the rival declaration:
 
 ```text
@@ -7237,6 +7239,95 @@ When the program runs, a raw literal still calls its handler, once per literal s
 #### Coherence
 
 A handler is an ordinary interface impl, so the impl rules apply (§12). There is at most one `impl Literal` for a type in a program, and the orphan rule requires `Literal` or the prefix type to be declared in the implementing module. Unlike other impls (§12 *Foreign Types*), a `Literal` impl is not admitted by a type argument the module declares: `impl Literal for List<Mine>` is an orphan impl even when `Mine` is the module's, since the handler is chosen by the prefix alone.
+
+#### HTML templates
+
+An `Html` literal, std/html's prefix, is a fragment of HTML that the compiler reads when it checks the program. It is zero or more nodes: text, elements, comments, and first in the literal `<!DOCTYPE html>`. Every element opened in the literal is closed in it.
+
+A small fragment is usually written on one line with double quotes, its attributes quoted with `'`, since a `"` ends the literal. Markup of several lines is triple-quoted:
+
+```nomi
+import {
+    std/html.Html
+    std/io
+}
+
+fn badge(count: Int) -> Html {
+    Html"<span class='badge'>${count}</span>"
+}
+
+fn comment(author: String, body: String, likes: Int) -> Html {
+    Html"""
+        <article class="comment">
+          <p>${author} ${badge(likes)}</p>
+          <p>${body}</p>
+        </article>
+        """
+}
+
+fn main() {
+    io.print(Html.to_string(comment("Bo & Co", "<b>hi</b>", 2)))
+}
+```
+
+The program prints the comment with its text escaped:
+
+```text
+<article class="comment">
+  <p>Bo &amp; Co <span class='badge'>2</span></p>
+  <p>&lt;b&gt;hi&lt;/b&gt;</p>
+</article>
+```
+
+The template language is HTML with stricter rules:
+
+- Every non-void element has an explicit end tag (`</p>`, `</li>`, `</td>`, which HTML lets a page leave out).
+- A `/>` closes only a void element (`<input/>`) or an element inside `<svg>` or `<math>`.
+- An element's name is an HTML, SVG or MathML name, or a custom element's name, which has a hyphen (`el-dropdown`). Attribute names are not checked.
+- An attribute value quoted with `'` is read as one quoted with `"`: the same contexts, escaping and errors.
+
+Each `${...}` slot has the context of where it stands, which decides how its value is written and which type it must have:
+
+| Context | Example | The value must be | Written as |
+|---|---|---|---|
+| Element content | `<p>${x}</p>` | `ToHtml` | `String` and numbers escaped as text; `Html` as it is; `List<Html>` joined; `Maybe<Html>`'s `None` as nothing |
+| Text of `<title>` or `<textarea>` | `<title>${t}</title>` | `Display` | escaped text; an `Html` is refused, since its markup could end the element |
+| Quoted attribute value | `class='a ${c}'`, `data-reaction="${kind}"` | `Display` | escaped for an attribute: `&`, `<`, `>`, `"` and `'` |
+| URL attribute, the start of its value | `href="${link}"` | `UrlValue` (`Url`, `SafeUrl`) | a `Url` whose scheme is not `http`, `https`, `mailto` or `tel` as `about:invalid#unsafe-url`; then escaped |
+| URL attribute, after text | `href="/posts/${id}"`, `?q=${q}`, `#${f}` | `Display` | percent-encoded as a path segment (`/` and `:` included), a query value or a fragment, then escaped |
+| `style` attribute | `style="width: ${pct}%"` | `CssValue` (`Int`, `Float`, `Decimal`, `Css`) | a number as written; a `Css` as it is; escaped |
+| A whole unquoted value | `checked=${on}`, `title=${tip}` | `OptionalAttribute` (`Bool`, `Maybe<String>`) | `True` writes `checked`; `False` and `None` leave the attribute out; `Some(s)` writes `title="..."` escaped |
+
+The URL attributes are `action`, `background`, `cite`, `formaction`, `href`, `icon`, `longdesc`, `manifest`, `poster`, `profile`, `src`, `usemap`, `xmlns`, and `data` on `<object>`.
+
+A value of the wrong type is an error at the slot that says what the slot takes: `<title>${page}</title>` with an `Html` is ``this slot takes a `Display`, and an `Html` is not one``, with help for the context.
+
+A slot anywhere else is an error at the slot:
+
+| Where | Error |
+|---|---|
+| A tag or attribute name | ``a slot cannot name a tag or an attribute: `<${tag}>` `` |
+| Part of an unquoted value | ``quote the attribute's value to put a slot in it: `class="...${...}..."` `` |
+| An unquoted URL or `style` value | ``quote `href`'s value to put a slot in it: `href="${...}"` `` |
+| An event handler attribute | ``a slot in `onclick` would be JavaScript; pass the value in a `data-` attribute and read it in a script`` |
+| Inside `<script>` or `<style>` | ``a slot in a `<script>` element would be JavaScript; pass the value in a `data-` attribute`` |
+| Inside a comment | `a slot in an HTML comment is not rendered safely` |
+| In `srcset` | ``a slot in `srcset` is not supported; build the attribute from `SafeUrl` values`` |
+| A URL's scheme or host | ``a slot in a URL's scheme or host cannot be escaped: `href="https://${host}/"` `` |
+
+Malformed markup is an error at the place it is noticed: `` `<div>` is not closed in this literal ``, `` `</span>` closes `<p>`, opened at line 4 ``, ``a `/>` does not close `<div>` in HTML; write `</div>` ``, ``unknown element `<dvi>`; a custom element's name has a hyphen``.
+
+A raw body, ``Html`...` ``, is a template with no slots under the same rules.
+
+**The value.** Static text is written exactly as it stands, after a triple-quoted literal's indentation strip; no whitespace is collapsed. An `Html` built from templates, `Html.text`, `Html.each` and `Html.concat` is balanced markup, because each template was checked and each slot's value was escaped or was itself such an `Html`. `Html.trusted(markup)` is the one way to insert markup unchecked, for HTML a trusted renderer produced, such as Markdown.
+
+**How it is built.** The literal is read once, when the program is checked; nothing is parsed when it runs. It stands for a call of std/html's functions with each slot an argument of the function its context chose, whose parameter's interface is the slot's type rule:
+
+```text
+html.assemble(["<p class=\"", html.slot_attribute(c), "\">", html.slot_text(x), "</p>"])
+```
+
+The slot expressions are the program's own, so hovering and errors inside a slot are at the source.
 
 ### Keyword declarations
 

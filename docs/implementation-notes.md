@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
 
@@ -81,6 +81,42 @@ messages is checked over the whole program.
 A kept program records its inputs. A changed input is an edit to the files
 that read it, with their text unchanged, so a catalog edit that keeps every
 message's signature rebuilds one file's bodies.
+
+## HTML templates
+
+An `Html` literal (spec §18 *HTML templates*) expands too, but where its tag
+resolves rather than per declaration. The builder's walk of a
+`TaggedString` asks whether the tag names std/html's `Html`: the tag's
+symbol's declaration node is the one std/html's analysis declares (or, in
+std/html itself, the file's own `Html`). If so it reads the literal with
+`internal/htmltemplate`, a strict HTML tokenizer and a context machine
+modelled on Go's html/template, run over the static parts with one slot
+between each two. Its errors become the file's type errors, placed at their
+character: a part's first line starts after the opening quote or after the
+previous slot's `}` (the slot expression's span), and later lines start at
+the literal's `BodyCol`, the column a triple-quoted body starts at once its
+indentation is stripped (the lexer's `Indent` on the opening token). A slot's
+error is at its expression.
+
+A literal that reads cleanly gets its expansion, `html$.assemble([...])`
+with each slot a call of the std/html function its context chose
+(`slot_text`, `slot_attribute`, `slot_url_start`, ...), whose parameter's
+interface is the slot's type rule. The expansion is kept in an unexported
+field of the `TaggedString` (`Template()`), so a walk of the tree still
+visits the slot expressions once, under `Parts`. The builder walks the
+expansion in the literal's place, the checker checks it, and the IR builder
+lowers it. The added nodes are placed on characters of the literal no node
+is placed on, the quotes and each slot's `${`, since resolutions are keyed by
+position. The checker rewrites an argument-type error at a slot into what the
+slot takes, with help for its context (`htmlSlotHelp`).
+
+A file that imports std/html gains `import std/html as html$`
+(`withHtmlImport`), so `html$` reaches std/html's private slot functions as
+`message$` reaches std/message's. std/html is a program std module: its
+types are the program's. Its escapers are host functions in the internal
+`std/html_host`, over `rt/html.go`, which `internal/htmltemplate`'s fuzz
+target `FuzzTemplateEscaping` also calls: a slot value cannot change a
+rendered template's tags.
 
 ## Language server analysis
 
