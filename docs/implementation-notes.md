@@ -425,7 +425,12 @@ std holds what Go's standard library can back with no third-party code:
 holds first-party modules that need third-party Go code or are opinionated
 layers over std: database drivers (`lib/sql/sqlite`, over
 modernc.org/sqlite, and `lib/sql/postgres`, over pgx), `lib/sql/sqlkit`,
-later an HTTP router or framework.
+`lib/markdown`, over goldmark, later an HTTP router or framework.
+
+`lib/markdown` renders with goldmark's CommonMark and GFM extensions and
+keeps its safe defaults (raw HTML omitted, dangerous URLs emptied), which is
+what lets `markdown.render` answer its output through `Html.trusted`. Its Go
+side is one function bound with `go`; rendering to memory cannot fail.
 
 The postgres driver's Go side (`lib/sql/postgres/goside`) keeps the
 transaction bookkeeping the SQLite driver does, per transaction instead of
