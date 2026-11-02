@@ -651,6 +651,16 @@ func assignAliases(packages []DiscoveredPackage) {
 		seqs[base]++
 		packages[i].Alias = fmt.Sprintf("%s%d", base, seqs[base])
 	}
+	// A host type's expression was written with the Nomi file's name for
+	// its package; the wrapper imports the package under its alias, which
+	// differs when two packages share a name (each driver's `goside`).
+	for i := range packages {
+		for j := range packages[i].Types {
+			if packages[i].Types[j].GoTypeExpr != "" {
+				packages[i].Types[j].GoTypeExpr = "*" + packages[i].Alias + "." + packages[i].Types[j].TypeName
+			}
+		}
+	}
 }
 
 // lastPathSegment returns the part of importPath after the last "/".
