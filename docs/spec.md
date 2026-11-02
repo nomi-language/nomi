@@ -3732,31 +3732,32 @@ fn main() {
 - `else` is required when the branches have a value other than `Unit`. An `if`
   without `else` has the value `Unit`.
 - The branches have one type. Two types are the error `if/else branch type
-  mismatch: then is Range<Int>, else is List<Int>`. There are two joins: a
-  concrete type beside an interface it implements is the interface, and a type
-  beside an enum that `embeds` it is the enum.
+  mismatch: then is Range<Int>, else is List<Int>`. Two joins need nothing
+  written: a concrete type beside an interface it implements is the
+  interface, and a type beside an enum that `embeds` it is the enum.
 - Two types that both implement an interface join as that interface only
   where the value's type is written as it: a binding's annotation, a
-  parameter's type or a function's declared result. Any interface does,
-  std's or the program's, generic or not: `s: Shape = if round { Circle{r:
-  1.0} } else { Square{side: 2.0} }` is a `Shape`, `d: Display = if n > 0 {
-  n } else { "none" }` is a `Display`, and a `Range` beside a `List` under a
-  written `Iter<Int>` is an `Iter<Int>`. Each branch's value enters the
-  interface as any value assigned to it does. The same holds for every arm of
-  a `case`. A pipe's head is its first stage's first argument, so `if up {
-  1..4 } else { [3, 2, 1] } |> Iter.count()` joins at `Iter.count`'s
-  `Iter<T>` parameter.
-- Without a written interface the mismatch stands. When both branches are an
-  `Iter` of one element, its help names the annotation: ``both are an
-  Iter<Int>, and two kinds of Iter join only where the value's type is written
-  as one: annotate it `: Iter<Int>`, or declare the function's result as
-  `Iter<Int>` ``. When the only interface declared outside std that both
-  implement is `Shape`, and it has no type parameters, the help is ``both
-  implement Shape, and two types join as an interface only where the value's
-  type is written as one: annotate it `: Shape`, or declare the function's
-  result as `Shape` ``. std's other interfaces are never named, since nearly
-  any two types share `Display`, `Debug` and `Equatable`, and two candidate
-  interfaces leave no help.
+  parameter's type or a function's declared result. Any interface joins
+  this way, std's or the program's, generic or not:
+  `s: Shape = if round { Circle{r: 1.0} } else { Square{side: 2.0} }` is a
+  `Shape`, `d: Display = if n > 0 { n } else { "none" }` is a `Display`,
+  and a `Range` beside a `List` under a written `Iter<Int>` is an
+  `Iter<Int>`. Each branch's value enters the interface as any value
+  assigned to it does. The same holds for every arm of a `case`. A pipe's
+  head is its first stage's first argument, so
+  `if up { 1..4 } else { [3, 2, 1] } |> Iter.count()` joins at
+  `Iter.count`'s `Iter<T>` parameter.
+- Without a written interface the mismatch stands, and its help may name
+  the annotation. When both branches are an `Iter` of one element type, the
+  help is ``both are an Iter<Int>, and two kinds of Iter join only where the
+  value's type is written as one: annotate it `: Iter<Int>`, or declare the
+  function's result as `Iter<Int>` ``. When exactly one interface declared
+  outside std, with no type parameters, is implemented by both types, the
+  help names it: ``both implement Shape, and two types join as an interface
+  only where the value's type is written as one: annotate it `: Shape`, or
+  declare the function's result as `Shape` ``. No std interface but `Iter`
+  is named, since nearly any two types share `Display`, `Debug` and
+  `Equatable`, and two candidate interfaces give no help.
 - `else` and `else if` may start a fresh line after the previous block's `}`.
 
 ```nomi
@@ -5245,7 +5246,7 @@ receiver replaces `self`.
   position typed exactly `self` is free. `fn format(report: Report, s: String)`
   for `format(value: self, style: String)` is the error `impl function
   'format': parameter name 's' does not match interface declaration 'style'`.
-  A parameter the body does not read takes the discard form of the name:
+  A parameter the body does not read is named in the discard form:
   `_style` matches `style`, and a call still names the argument `style`.
 - **A `self` position takes the receiver.** `fn greet(p: Person)` in `impl
   Greeter for Peon` is `impl function 'greet': parameter 1 has type Person, but
@@ -5396,25 +5397,31 @@ can write:
   `Ordering`; wrap it in a type of your own that implements `Hashable` ``.
 
 **Tuples, anonymous structs and functions.** No impl can be written for a
-tuple, an anonymous struct or a function type, so none meets a bound on an
-interface the program declares, nor is a value of one. The same rule decides
-a bound and an interface-typed position (a parameter, a field, a list element
-or a map key of type `Hashable`, *Interface values*). A tuple meets `Equatable`, `Hashable`,
-`Comparable` and `Display` when every element does, and nothing else but
-`Debug`. An anonymous struct meets `Struct`, and `Equatable`, `Hashable` and
-`Display` when every field does. A function meets only `Debug`. So a
-`where T: Hashable` bound takes `#(1, "a")` and `[#(1, 2)]`, and not `#(1,
-p)` for a `p: P` with no `Hashable`: ``#(Int, P) does not implement Hashable
-(required by `where T: Hashable`)``, with the help `` `#(Int, P)` is Hashable
-when each element is, and `P` is not ``. A `where T: Shape` bound rejects
-`#(1, 2)` with the help ``no impl can be written for a tuple, which implements
-only Equatable, Hashable, Comparable and Display, each when every element
-does; declare a struct of your own that implements `Shape` ``. An
-interface-typed parameter refuses the same values with the same help:
-`fn f(h: Hashable)` called with `#(1, p)` is `` argument 1: expected Hashable,
-got #(Int, P) ``. A tuple held as an interface value behaves as the tuple
-does: `Hashable.hash` of it is the tuple's own hash, two equal tuples are
-`==`, and `"${d}"` renders it as the tuple renders.
+tuple, an anonymous struct or a function type, so none of them implements
+an interface the program declares. What each implements of std's:
+
+- A tuple implements `Equatable`, `Hashable`, `Comparable` and `Display`
+  when every element does, and `Debug`.
+- An anonymous struct implements `Struct` and `Debug`, and `Equatable`,
+  `Hashable` and `Display` when every field does.
+- A function implements only `Debug`.
+
+One rule decides both a bound and an interface-typed position (*Interface
+values*): a parameter, a field, a list element, or a map key of type
+`Hashable`. So a `where T: Hashable` bound takes `#(1, "a")` and
+`[#(1, 2)]`, and refuses `#(1, p)` for a `p: P` that is not `Hashable`:
+``#(Int, P) does not implement Hashable (required by `where T: Hashable`)``,
+with help that begins `` `#(Int, P)` is Hashable when each element is, and
+`P` is not ``. A `where T: Shape` bound refuses `#(1, 2)` with the help
+``no impl can be written for a tuple, which implements only Equatable,
+Hashable, Comparable and Display, each when every element does; declare a
+struct of your own that implements `Shape` ``. An interface-typed parameter
+refuses the same values with the same help: `fn f(h: Hashable)` called with
+`#(1, p)` is `` argument 1: expected Hashable, got #(Int, P) ``.
+
+A tuple held as an interface value behaves as the tuple does: its
+`Hashable.hash` is the tuple's own hash, two equal tuples are `==`, and
+`"${d}"` renders it as the tuple renders.
 
 **Calls through a bound.** In generic code, call an interface function through
 the interface (`Formatted.format(item, style)`) or through the bounded type
@@ -7213,7 +7220,7 @@ Neither `Literal`, `Fragment` nor `Fragment`'s variants are in the prelude. Only
 
 #### The prefix
 
-The prefix is a type, found by ordinary name lookup, and its `impl Literal` supplies the handler. Importing the type brings its impl, as it brings a `Display` impl. A domain type makes the literal read as a constructor (`Date"2026-05-04"`), and a zero-sized type gives a DSL a stateless prefix (`type Sql`, then `Sql"SELECT ..."`).
+The prefix is a type, found by ordinary name lookup, and its `Literal` or `CheckedLiteral` impl supplies the handler. Importing the type brings its impl, as it brings a `Display` impl. A domain type makes the literal read as a constructor (`Date"2026-05-04"`), and a zero-sized type gives a DSL a stateless prefix (`type Sql`, then `Sql"SELECT ..."`).
 
 - A prefix that is not a type in scope is the error ``tag 'Nope' is not in scope — a typed literal `Nope"..."` requires `Nope` to be a type with an `impl Literal for Nope` block``.
 - A type with no `Literal` impl is ``type 'Plain' has no typed-literal handler — write `impl Literal for Plain { fn from_fragments(fragments: List<Fragment<I>>) -> R }` ``.
@@ -7248,7 +7255,7 @@ Joiner.from_fragments(
 
 A triple-quoted typed literal strips its leading newline, common indentation and trailing newline as a triple-quoted string does, and the `${...}` and `\${` rules of strings apply inside a non-raw body (§3 *String Literals*). A raw (backtick) body has no slots: it is one `Static` holding the text as written.
 
-The type of a double-quoted typed literal is `R`, interpolated or not: `Date"2026-05-04"` is a `Result<Date, Error>`, built when the program runs. A checked literal is the exception: its type is its `build`'s result in every quote style (§18 *Checked literals*). A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is `Result<Regex<String>, String>`, while `Regex"room ${n}"` is `Result<Regex<List<Maybe<String>>>, String>` ([std/regex](/reference/regex/#capture-types)).
+The type of a double-quoted typed literal is `R`, interpolated or not: `Date"2026-05-04"` is a `Result<Date, Error>`, built when the program runs. A checked literal is an exception: its type is its `build`'s result in every quote style (§18 *Checked literals*), and an `Html` literal is always an `Html`. A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is `Result<Regex<String>, String>`, while `Regex"room ${n}"` is `Result<Regex<List<Maybe<String>>>, String>` ([std/regex](/reference/regex/#capture-types)).
 
 #### Raw literals are checked at compile time
 
@@ -7290,7 +7297,7 @@ pub interface CheckedLiteral<I, T> {
 }
 ```
 
-Its literals are checked literals. A checked literal's type is `T` in every quote style, with or without slots, never a `Result`:
+Its literals are checked literals. A checked literal's type is `T` in every quote style, with or without slots; it is never a `Result`:
 
 - `check` runs while the program is checked, once per literal, on the literal's static text: the `n + 1` pieces around its `n` slots, in order, empty ones included. It follows the rules of a raw literal's handler: a `check` that reaches an effect is one error at the check, ``Url.check has effects (...); a checked literal's check runs when the program is checked``, and one that does not finish within the step limit is an error at the literal.
 - An `Err(LiteralError{fragment, offset, message})` is a compile error carrying `message` at the character `offset` code points into static `fragment`, counted in the text as `check` received it. An offset at a static's end points at the `${` of the slot after it; fragment 0 and offset 0 point at the literal.
@@ -7331,11 +7338,11 @@ A `?` or `!` on a checked literal is the ordinary error for a value that is not 
 
 #### Coherence
 
-A handler is an ordinary interface impl, so the impl rules apply (§12). There is at most one `impl Literal` for a type in a program, and the orphan rule requires `Literal` or the prefix type to be declared in the implementing module. Unlike other impls (§12 *Foreign Types*), a `Literal` impl is not admitted by a type argument the module declares: `impl Literal for List<Mine>` is an orphan impl even when `Mine` is the module's, since the handler is chosen by the prefix alone.
+A handler is an ordinary interface impl, so the impl rules apply (§12). There is at most one `Literal` or `CheckedLiteral` impl for a type in a program, and the orphan rule requires the interface or the prefix type to be declared in the implementing module. Unlike other impls (§12 *Foreign Types*), a `Literal` impl is not admitted by a type argument the module declares: `impl Literal for List<Mine>` is an orphan impl even when `Mine` is the module's, since the handler is chosen by the prefix alone.
 
 #### HTML templates
 
-An `Html` literal, std/html's prefix, is a fragment of HTML that the compiler reads when it checks the program. It is zero or more nodes: text, elements, comments, and first in the literal `<!DOCTYPE html>`. Every element opened in the literal is closed in it.
+An `Html` literal, with std/html's `Html` as its prefix, is a fragment of HTML that the compiler reads when it checks the program. It is zero or more nodes: text, elements and comments, with an optional `<!DOCTYPE html>` at its start. Every element opened in the literal is closed in it.
 
 A small fragment is usually written on one line with double quotes, its attributes quoted with `'`, since a `"` ends the literal. Markup of several lines is triple-quoted:
 
@@ -7414,7 +7421,7 @@ A raw body, ``Html`...` ``, is a template with no slots under the same rules.
 
 **The value.** Static text is written exactly as it stands, after a triple-quoted literal's indentation strip; no whitespace is collapsed. An `Html` built from templates, `Html.text`, `Html.each` and `Html.concat` is balanced markup, because each template was checked and each slot's value was escaped or was itself such an `Html`. `Html.trusted(markup)` is the one way to insert markup unchecked, for HTML a trusted renderer produced, such as Markdown.
 
-**How it is built.** The literal is read once, when the program is checked; nothing is parsed when it runs. It stands for a call of std/html's functions with each slot an argument of the function its context chose, whose parameter's interface is the slot's type rule:
+**How it is built.** The literal is read once, when the program is checked; nothing is parsed when it runs. It stands for a call of std/html's `assemble` over the static text and one call per slot. The slot's context picks that function, and the function's parameter type is the slot's type rule:
 
 ```text
 html.assemble(["<p class=\"", html.slot_attribute(c), "\">", html.slot_text(x), "</p>"])
