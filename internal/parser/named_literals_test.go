@@ -28,6 +28,8 @@ func TestNamedLiterals_ParseWithoutTheSymbol(t *testing.T) {
 		"head variant":      "fn main() {\n    if s == .Paid {\n        dbg 1\n    }\n}\n",
 		"head is variant":   "fn main() {\n    if s is .Paid {\n        dbg 1\n    }\n}\n",
 		"head type name":    "fn main() {\n    case s {\n        Paid -> 1\n    }\n}\n",
+		"if binding value":  "fn main() {\n    if x = True {\n        dbg x\n    }\n}\n",
+		"if variant value":  "fn main() {\n    if Bool.True = flag {\n        dbg 1\n    }\n}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := Parse(lexer.Lex(src)); err != nil {

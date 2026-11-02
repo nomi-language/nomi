@@ -3964,7 +3964,11 @@ func (p *Parser) parseIf() (ast.Node, error) {
 	if !p.atEnd() && canStartPatternAssertion(p.peek().Type) {
 		if pat, patErr := p.parseSinglePattern(); patErr == nil && !p.atEnd() && p.peek().Type == token.EQ {
 			p.advance() // consume EQ
+			// The value after `=` is the head too: in `if x = True {`,
+			// `True {` is the name and the body, not a literal.
+			leave := p.enterHead()
 			cond, err = p.parseExpr(1)
+			leave()
 			if err != nil {
 				return nil, err
 			}
