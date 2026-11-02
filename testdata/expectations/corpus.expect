@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 658
-declared-cases 3784
+declared-cases 3786
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3389,16 +3389,18 @@ T test result: ok. 11 passed, 0 failed
 T
 C 17-typed-literals/toml_literal_test.nomi
 E 0
-N 7
-H ee3f1fbe6bedfb27aad5550b159955d9dff34ae5fcc0c8e94c26b0e31a8a7673
+N 9
+H d33e24466d76c7afb4fd408ddb27f9fae0703ce2d0362fc5c1fd830f24db6f90
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: Toml literal preserves source text
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a String slot is one quoted value, whatever it holds
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: numbers, booleans and dates are TOML values
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a List slot is an array of its items' TOML
+T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a Map slot is an inline table with quoted keys
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: slots in arrays and inline tables
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a key slot is one quoted key part
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a program's own type writes itself as another ToToml
-T test result: ok. 7 passed, 0 failed
+T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a program's own type cannot write TOML text
+T test result: ok. 9 passed, 0 failed
 T
 C 17-typed-literals/typed_literals/html_tags.nomi
 E 1

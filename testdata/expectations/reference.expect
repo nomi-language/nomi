@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 73
-declared-cases 815
+declared-cases 816
 failing 0
 C actors
 E 0
@@ -1050,10 +1050,11 @@ T ok CipherSuite.name_of
 T ok Error.to_string (impl Display for Error)
 C toml
 E 0
-N 3
-H 8981205479fd5eda583500c1ea456e06557e93d1fd74db9eed293a82fb66f338
+N 4
+H b784546b5361dbb3dfbff0e13d409342a14effcd49af4d6a71c282baa1347ae3
 T ok Toml.text
 T ok Toml.check (impl CheckedLiteral<ToToml, Toml> for Toml)
+T ok enum Toml.Value
 T ok interface ToToml
 C unit
 E 0

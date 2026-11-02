@@ -1311,7 +1311,7 @@
 "url_host.port_parts#4([\"file\", \"\", \"\", \"\", \"\", \"\", \"\", \"/etc\", \"\", \"\", \"\", \"\", \"\", \"\"])"	"value String(\"\")"
 "url_host.port_parts#5([\"https\", \"\", \"\", \"\", \"\", \"\", \"example.com\", \"/\", \"\", \"1\", \"\", \"\", \"\", \"\"])"	"value String(\"\")"
 "url_host.query_encode#0([])"	"value String(\"\")"
-"url_host.query_encode#1([\"b\", \"x y\", \"a\", \"1\", \"b\", \"&\"])"	"value String(\"a=1&b=x+y&b=%26\")"
+"url_host.query_encode#1([\"b\", \"x y\", \"a\", \"1\", \"b\", \"&\"])"	"value String(\"b=x+y&a=1&b=%26\")"
 "url_host.query_encode#2([\"odd\"])"	"value String(\"\")"
 "url_host.query_error#0(\"\")"	"value String(\"\")"
 "url_host.query_error#1(\"a=1&b=2&a=3\")"	"value String(\"\")"

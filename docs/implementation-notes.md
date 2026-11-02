@@ -160,7 +160,10 @@ std/compiler, which is, takes its manifest as a `String`. `Toml`'s check and bui
 `std/toml_host`, over internal/stdtoml: it follows the text far enough to
 place each slot (a key part, a value, or refused in a string, a comment
 or touching a token) and reads the text with a stand-in per slot with
-github.com/BurntSushi/toml, mapping its error back to a static and offset.
+github.com/BurntSushi/toml, mapping its error back to a static and offset. `ToToml` returns a `Toml.Value`, never text; `build` writes each slot's
+value with `Toml.Value.text` in Nomi (strings and table keys through
+`toml_host.quote`) and hands the texts to the host, which quotes any value
+but a `String` where the slot stands for a key.
 
 ## Language server analysis
 

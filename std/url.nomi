@@ -26,8 +26,8 @@
 //# ```
 //#
 //# A `Query` is a query string's pairs, in order, and a key may appear more
-//# than once. `Query.encode`, and so `Url.with_query`, writes the keys
-//# sorted.
+//# than once. `Query.encode`, and so `Url.with_query`, writes the pairs in
+//# that order.
 //#
 //# For a piece of text rather than a whole URL, `url.escape_query` escapes a
 //# query key or value (a space as `+`), and `url.escape_path_segment` one
@@ -280,11 +280,11 @@ impl Url {
     }
 
     /// The URL with its query replaced by `query`, encoded as
-    /// `Query.encode` writes it, keys sorted.
+    /// `Query.encode` writes it, the pairs in their order.
     //! import std/url.{Query, Url}
     //!
-    //! u = Url.with_query(Url`https://example.com/s`, Query[#("q", "tea & cake")])
-    //! assert "${u}" == "https://example.com/s?q=tea+%26+cake"
+    //! u = Url.with_query(Url`https://example.com/s`, Query[#("q", "tea & cake"), #("n", "2")])
+    //! assert "${u}" == "https://example.com/s?q=tea+%26+cake&n=2"
     //
     pub fn with_query(url: Url, query: Query) -> Url {
         #{..url, query: Some(Query.encode(query))}
@@ -435,11 +435,11 @@ impl Query {
         )
     }
 
-    /// The query encoded, keys sorted and each key's values in order, as
-    /// Go's `Values.Encode` writes it.
+    /// The query encoded: each pair as `key=value`, both escaped as
+    /// `url.escape_query` does, in the pairs' order and joined with `&`.
     //! import std/url.Query
     //!
-    //! assert Query.encode(Query[#("b", "x y"), #("a", "1"), #("b", "&")]) == "a=1&b=x+y&b=%26"
+    //! assert Query.encode(Query[#("b", "x y"), #("a", "1"), #("b", "&")]) == "b=x+y&a=1&b=%26"
     //
     pub fn encode(query: Query) -> String {
         Query(pairs) = query
