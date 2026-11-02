@@ -27,7 +27,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `{a: 1}`, `{"k" => v}` | `#{a: 1}`, `%{"k" => v}` |
 | `"#{name} has #{n}"` | `"${name} has ${n}"` |
 | `Order = Data.define(:customer, :total)` | `struct Order` with `customer: String` and `total: Int`, one field per line |
-| `case x in {status: :paid, total:}` | `case x { Order{status: .Paid, total} -> .. }` |
+| `case x in {status: :paid, total:}` | `case x { #{status: .Paid, total} -> .. }` |
 | `raise`, `rescue` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
 | `do .. end` | Braces: `fn x -> { .. }`, `if c { .. }` |
 | `empty?`, `save!` | `is_empty`, `has_key`; a postfix `!` on a value unwraps a `Maybe` or `Result` |
@@ -85,9 +85,9 @@ fn revenue_by_customer(orders: List<Order>) -> Map<String, Int> {
 
 fn describe(order: Order) -> String {
     case order {
-        Order{status: .Paid, total} when total > 100 -> "big order"
-        Order{status: .Paid} -> "paid"
-        Order{status: .Refunded} -> "refunded"
+        #{status: .Paid, total} when total > 100 -> "big order"
+        #{status: .Paid} -> "paid"
+        #{status: .Refunded} -> "refunded"
     }
 }
 

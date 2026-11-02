@@ -665,6 +665,25 @@ fn sign(style: Style) -> CurrencySign {
 }
 ```
 
+A struct pattern works the same way. Where the value being matched already
+has the struct's type (a `case` subject, the right side of a binding, a
+typed parameter), write `#{...}`, not `Order{...}`:
+
+```nomi
+fn describe(order: Order) -> String {
+    case order {
+        #{status: .Paid, total} when total > 100 -> "big order"
+        #{status: .Paid} -> "paid"
+        #{status: .Refunded} -> "refunded"
+    }
+}
+```
+
+Keep the name where it chooses the type: arms that match different structs
+of an `embeds` enum or an interface value, or a parameter pattern with no
+annotation (`fn advance(Position{x, y}, ...)`), where the name is the
+parameter's type.
+
 ### 17. Use a tuple for a local pairing and a struct once it travels
 
 Use a tuple, `#(a, b)`, for a small, local pairing whose positions are
