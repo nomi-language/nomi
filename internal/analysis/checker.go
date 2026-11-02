@@ -19870,6 +19870,14 @@ func (c *checker) checkTaggedStringSlot(n *ast.TaggedString, se ast.StringExpr, 
 	}
 	slotLine, slotCol := slotPosition(se)
 	if iface, ok := interfaceTy.(*InterfaceType); ok {
+		// A value of another interface type may hold anything, so it must be
+		// the slot's interface itself, as an argument of that type must
+		// (existential_demand.go). typeImplementsInterface answers yes for
+		// every interface-typed value.
+		if it, isIface := resolveTypeVar(slotTy).(*InterfaceType); isIface && !it.DefaultSelf {
+			c.checkExistentialDemand(it, iface.Name, Recording{Pos: c.recPos(slotLine, slotCol), Kind: RecordingKindTypedLiteralSlot})
+			return
+		}
 		if !c.typeImplementsInterface(slotTy, iface.Name, c.recPos(slotLine, slotCol), RecordingKindTypedLiteralSlot) {
 			c.errors = append(c.errors, TypeError{
 				Line:    slotLine,
