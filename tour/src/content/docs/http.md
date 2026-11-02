@@ -99,6 +99,44 @@ main.nomi:4:9: typed literal Route`GET /users/{id}/posts/{id}` is invalid: patte
 requests, since each literal sees only its own pattern. `Route.parse`
 checks a pattern built at run time.
 
+A handler answers with a page through `Response.html`, which takes an
+[`Html`](/reference/html/). An `Html"..."` literal is an HTML template the
+compiler checks: each `${...}` is escaped for where it stands, and an
+unclosed tag or a slot in a `<script>` is a compile error. A small fragment
+goes on one line with its attributes quoted with `'`; markup of several
+lines is triple-quoted:
+
+```nomi-run
+import {
+    std/html.Html
+    std/http.{Request, Response}
+    std/http_testing
+}
+
+fn badge(count: Int) -> Html {
+    Html"<span class='badge'>${count}</span>"
+}
+
+fn profile(request: Request) -> Response {
+    name = Request.path_value(request, "name") |> Maybe.with_default("<nobody>")
+
+    page = Html"""
+        <main>
+          <h1>${name} ${badge(3)}</h1>
+        </main>
+        """
+
+    Response.html(page)
+}
+
+fn main() {
+    dbg Response.text(profile(http_testing.request(.Get, "/")))
+}
+```
+<!-- expect
+dbg line 24: Response.text(profile(http_testing.request(.Get, "/"))) = Ok("<main>\n  <h1>&lt;nobody&gt; <span class='badge'>3</span></h1>\n</main>")
+-->
+
 ## Serving
 
 `http.listen` binds the server's address, and `http.serve` answers each
