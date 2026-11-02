@@ -18858,10 +18858,18 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 	// Measured: leaving the per-file probe first resolved `beta.Error.to_string`
 	// to alpha's method with the origin correctly in hand, which is the original
 	// defect one table over.
-	byIdentity := c.fa.Program().ImplIndex.LookupTypeMethodByIdentity(origin, typeName, method)
+	idx := c.fa.Program().ImplIndex
+	byIdentity := idx.LookupTypeMethodByIdentity(origin, typeName, method)
 	local := c.fa.LookupVisibleTypeMethod(typeName, method)
 	if byIdentity != nil && byIdentity != local {
 		return byIdentity, typeMethodByIdentity
+	}
+	// A receiver whose declaring module is known is never answered by
+	// another module's same-named type: a program's own `interface Html`
+	// or `struct Url` is not std's, and `Html.to_html` on it must not reach
+	// std/html's impl through the bare-name tables below.
+	if idx.foreignTypeMethod(local, origin) {
+		local = nil
 	}
 	// Then the per-file table, which still owns what the project index
 	// deliberately excludes: a module-private inherent method, reachable only
@@ -18869,11 +18877,11 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 	if local != nil {
 		return local, typeMethodLocal
 	}
-	if c.fa.Program().ImplIndex == nil {
+	if idx == nil {
 		return nil, typeMethodUnresolved
 	}
-	if byName, ok := c.fa.Program().ImplIndex.TypeMethods[typeName]; ok {
-		if sym := byName[method]; sym != nil {
+	if byName, ok := idx.TypeMethods[typeName]; ok {
+		if sym := byName[method]; sym != nil && !idx.foreignTypeMethod(sym, origin) {
 			return sym, typeMethodByName
 		}
 	}
