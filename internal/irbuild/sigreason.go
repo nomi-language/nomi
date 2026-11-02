@@ -240,6 +240,11 @@ func (g *gen) genericRefusal(t *ast.GenericType) (string, string, bool) {
 		// their argument rather than their container.
 		return g.genericArgRefusal(t)
 	}
+	// A generic interface held as a value (`Literal<Int, Int>`) is a boxed
+	// existential typeOf builds, so it has no reason.
+	if g.typeOf(t) != kindInvalid {
+		return "", "", false
+	}
 	// Everything else instantiates a GENERIC DECLARATION — `Fragment<String>`,
 	// `Pair<E>`, `Channel<Int>`, `Set<Int>` — that no arm above represents, so
 	// it lands on the key the generic family uses rather than a new one.
