@@ -320,7 +320,10 @@ func outerJoined(ctx context.Context, conn *pgx.Conn, text string, params int) (
 		explain += "(" + args + ")"
 	}
 	var raw string
-	if err := tx.QueryRow(ctx, explain, pgx.QueryExecModeSimpleProtocol).Scan(&raw); err != nil {
+	// The extended protocol: pgx refuses the simple protocol's client-side
+	// argument sanitizing on a server whose encoding is not UTF8, which a
+	// development server made by a bare initdb (SQL_ASCII) is.
+	if err := tx.QueryRow(ctx, explain).Scan(&raw); err != nil {
 		return nil, false
 	}
 	var plans []struct {

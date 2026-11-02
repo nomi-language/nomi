@@ -139,6 +139,27 @@ func TestDescribe_AColumnAnOuterJoinMayLeaveOutIsNullable(t *testing.T) {
 	}
 }
 
+// A development server made by a bare initdb has the encoding SQL_ASCII,
+// where pgx refuses a simple-protocol query, so reading the plan that way
+// failed and every table column came out nullable. client_encoding in the
+// URL makes the scratch connection such a one.
+func TestDescribe_ReadsThePlanOnAServerThatIsNotUTF8(t *testing.T) {
+	url := fresh(t) + "&client_encoding=SQL_ASCII"
+	d := Describe(background, url, shopMigrations, []string{
+		"SELECT p.title, u.email FROM posts p LEFT JOIN users u ON u.id = p.user_id WHERE p.id = $1",
+	})
+	if d.Error != "" {
+		t.Fatal(d.Error)
+	}
+	var nullable []bool
+	for _, c := range d.Statements[0].Columns {
+		nullable = append(nullable, c.Nullable)
+	}
+	if !slices.Equal(nullable, []bool{false, true}) {
+		t.Errorf("nullable %v, want [false true]: the plan was not read", nullable)
+	}
+}
+
 func TestDescribe_AnErrorAndTheByteItIsAt(t *testing.T) {
 	text := "SELECT émail, nope FROM users"
 	d := describeShop(t, text)
