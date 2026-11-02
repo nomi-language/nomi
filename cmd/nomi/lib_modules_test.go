@@ -97,6 +97,23 @@ func TestLibModules(t *testing.T) {
 			t.Fatalf("go test ./... in lib/markdown: %v\n%s", err, out)
 		}
 	})
+	imageDir := filepath.Join(root, "lib", "image")
+	t.Run("image", func(t *testing.T) {
+		download := exec.Command("go", "mod", "download")
+		download.Dir = imageDir
+		if out, err := download.CombinedOutput(); err != nil {
+			t.Fatalf("go mod download in lib/image: %v\n%s", err, out)
+		}
+		passes(t, root, "test", filepath.Join("lib", "image"))
+	})
+	t.Run("image's Go tests", func(t *testing.T) {
+		cmd := exec.Command("go", "test", "-count=1", "./...")
+		cmd.Dir = imageDir
+		cmd.Env = os.Environ()
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("go test ./... in lib/image: %v\n%s", err, out)
+		}
+	})
 	// The postgres driver's tests run on postgres.scratch()'s throwaway
 	// server, which needs initdb and postgres on PATH and a POSIX shell.
 	postgresDir := filepath.Join(root, "lib", "sql", "postgres")
