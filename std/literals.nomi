@@ -10,7 +10,15 @@
 //# `impl Literal for Type { ... }` block and a `from_fragments` function of
 //# their own.
 
-import strings.String
+import {
+    display.Display
+    equatable.Equatable
+    int.Int
+    lists.List
+    results.Result
+    strings.String
+    unit.Unit
+}
 
 /// One piece of a typed-literal body — either a `Static` text segment
 /// from the source between interpolation slots, or a `Dynamic` value
@@ -53,4 +61,54 @@ pub enum Fragment<T> {
 /// ```
 pub interface Literal<I, R> {
     fn from_fragments(fragments: List<Fragment<I>>) -> R
+}
+
+/// The interface behind a checked literal: a typed literal whose type can
+/// check its text when the program is checked, so the literal is a `T` in
+/// every quote style, never a `Result`. `check` gets the literal's static
+/// text, the `n + 1` pieces around its `n` slots in order, empty ones
+/// included, and runs while the program is checked: an `Err` is a compile
+/// error at the character its `LiteralError` names. `build` runs when the
+/// program runs, gets the same fragments `Literal.from_fragments` gets, and
+/// cannot fail: once `check` accepts the text, every slot value must build.
+/// `check` may not have effects (output, files, the clock, tasks, an
+/// application field). A type implements `Literal` or `CheckedLiteral`,
+/// never both.
+///
+/// ```nomi
+/// impl CheckedLiteral<String, Url> for Url {
+///     fn check(statics: List<String>) -> Result<Unit, LiteralError> {
+///         ...
+///     }
+///
+///     fn build(fragments: List<Fragment<String>>) -> Url {
+///         ...
+///     }
+/// }
+/// ```
+pub interface CheckedLiteral<I, T> {
+    fn check(statics: List<String>) -> Result<Unit, LiteralError>
+    fn build(fragments: List<Fragment<I>>) -> T
+}
+
+/// Why `CheckedLiteral.check` refused a literal's text. `fragment` is the
+/// index of the static the problem is in, and `offset` counts code points
+/// into it; an offset at a static's end points at the slot after it. The
+/// compile error shows `message` there. A check that cannot name a place
+/// gives fragment 0 and offset 0, and the error lands on the literal.
+//! e = LiteralError{fragment: 1, offset: 4, message: "a slot cannot go here"}
+//! assert "${e}" == "a slot cannot go here"
+//
+pub struct LiteralError {
+    fragment: Int
+    offset: Int
+    message: String
+}
+
+derive Equatable for LiteralError
+
+impl Display for LiteralError {
+    fn to_string(error: LiteralError) -> String {
+        error.message
+    }
 }

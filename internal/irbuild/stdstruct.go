@@ -813,6 +813,20 @@ var stdStructSpecs = []stdStructSpec{{
 		stdScalarField("detail", kindString),
 	},
 	transparent: true,
+}, {
+	// std/literals' LiteralError, what a CheckedLiteral's check answers when
+	// it refuses a literal's text. std/literals is lowered once for the
+	// process, so its struct needs this row; Display and Equatable are
+	// ordinary Nomi in std/literals.nomi.
+	origin: "std/literals",
+	nomi:   "LiteralError",
+	goType: reflect.TypeFor[rt.LiteralError](),
+	fields: []stdStructField{
+		stdScalarField("fragment", kindInt),
+		stdScalarField("offset", kindInt),
+		stdScalarField("message", kindString),
+	},
+	transparent: true,
 }}
 
 // The spec indices a row needs to name another row. Constants rather than
