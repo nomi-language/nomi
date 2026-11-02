@@ -806,9 +806,8 @@ that share nothing with it.
 `std/storage` and `std/storage_testing` are written in Nomi alone and
 lowered with each program. `Store` is an interface no function of which
 returns `self` or takes two `self` operands, so it is dispatched on
-interface values, and `storage.local`, `storage_testing.failing` and
-`s3.store` each answer a `Store` over a private struct, so boot code picks
-a backend with an `if` whose branches are both `Store`. Every backend calls
+interface values, and `storage.local` and `s3.store` each answer a
+`Store` over a private struct, so boot code picks a backend with an `if` whose branches are both `Store`. Every backend calls
 `check_key` before anything else, and `check_content_type` in `put`; the
 key grammar (unreserved URL characters, no empty segment, no segment
 starting with `.`) is what keeps the local store inside its root, with no

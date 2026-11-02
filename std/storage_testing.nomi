@@ -12,9 +12,10 @@
 //# }
 //# ```
 //#
-//# `failing(error)` is a store whose every call fails, for testing what a
-//# caller does when storage is down. `conformance` is the suite every
-//# backend passes: a backend's own tests run it against stores it opens.
+//# `Failing` is a store whose every call fails with an error the test
+//# picks, for testing what a caller does when storage is down.
+//# `conformance` is the suite every backend passes: a backend's own tests
+//# run it against stores it opens.
 
 import {
     bool.Bool.{self, False, True}
@@ -126,18 +127,16 @@ fn peek(memory: Memory) -> State {
     state
 }
 
-/// A store whose every call answers `error`, whatever the key, for testing
-/// what a caller does when storage fails. `exists` answers it too.
-//! store = failing(Error.Unavailable{message: "down"})
+/// A `Store` whose every call fails with `error`, whatever the key, for
+/// testing what a caller does when storage is down. `exists` fails with it
+/// too. The default `error` is an `Unavailable` one.
+//! store = Failing{error: Error.Unavailable{message: "down"}}
 //! assert Store.get(store, "a") == Err(Error.Unavailable{message: "down"})
 //! assert Store.exists(store, "a") == Err(Error.Unavailable{message: "down"})
+//! assert Store.put(Failing{}, "a", String.to_bytes(""), "text/plain") is Err(.Unavailable{})
 //
-pub fn failing(error: Error) -> Store {
-    Failing{error}
-}
-
-struct Failing {
-    error: Error
+pub struct Failing {
+    error: Error = Error.Unavailable{message: "the test's store is failing"}
 }
 
 impl Store for Failing {
@@ -190,7 +189,9 @@ impl Display for Broken {
 /// Runs every conformance rule against stores from `open`, and answers the
 /// rules broken: none for a backend that conforms. Each rule opens a fresh
 /// store and puts and reads objects under keys starting with
-/// `conformance/`. A store `open` cannot make breaks the rule it was for.
+/// `conformance/`, except the rule on invalid keys, which puts `b` and
+/// reads the valid keys a backend that cleaned an invalid key would have
+/// used. A store `open` cannot make breaks the rule it was for.
 ///
 /// The rules cover a put read back with its bytes, type and size, a put
 /// replacing another, a missing key for each function, a delete, every
@@ -394,39 +395,60 @@ fn checks() -> List<#(String, (Store) -> Result<Unit, String>)> {
         #(
             "every function refuses an invalid key and stores nothing",
             fn store -> {
-                invalid_keys()
+                probe = bytes("probe")
+                put_object(store, "b", probe, "text/plain")?
+
+                _ =
+                    invalid_keys()
+                    |> Iter.map(fn key -> {
+                        refuses(key, "put", Store.put(store, key, bytes("x"), "text/plain"))?
+
+                        refuses(
+                            key,
+                            "get",
+                            Store.get(store, key)
+                            |> Result.map(fn _ -> Unit),
+                        )?
+
+                        refuses(
+                            key,
+                            "info",
+                            Store.info(store, key)
+                            |> Result.map(fn _ -> Unit),
+                        )?
+
+                        refuses(
+                            key,
+                            "exists",
+                            Store.exists(store, key)
+                            |> Result.map(fn _ -> Unit),
+                        )?
+
+                        refuses(key, "delete", Store.delete(store, key))?
+
+                        refuses(
+                            key,
+                            "url",
+                            Store.url(store, key)
+                            |> Result.map(fn _ -> Unit),
+                        )
+                    })
+                    |> Result.collect()?
+
+                kept = get_object(store, "b")?
+
+                expect(
+                    kept.data == probe,
+                    "a refused put or delete of an invalid key changed the object b",
+                )?
+
+                ["a", "a/b", "hidden"]
                 |> Iter.map(fn key -> {
-                    refuses(key, "put", Store.put(store, key, bytes("x"), "text/plain"))?
-
-                    refuses(
-                        key,
-                        "get",
-                        Store.get(store, key)
-                        |> Result.map(fn _ -> Unit),
-                    )?
-
-                    refuses(
-                        key,
-                        "info",
-                        Store.info(store, key)
-                        |> Result.map(fn _ -> Unit),
-                    )?
-
-                    refuses(
-                        key,
-                        "exists",
-                        Store.exists(store, key)
-                        |> Result.map(fn _ -> Unit),
-                    )?
-
-                    refuses(key, "delete", Store.delete(store, key))?
-
-                    refuses(
-                        key,
-                        "url",
-                        Store.url(store, key)
-                        |> Result.map(fn _ -> Unit),
-                    )
+                    case Store.info(store, key) {
+                        Ok(None) -> Ok(Unit)
+                        Ok(Some(_)) -> Err("a refused put of an invalid key stored ${key}")
+                        Err(e) -> Err("info ${key}: ${e}")
+                    }
                 })
                 |> Result.collect()
                 |> Result.map(fn _ -> Unit)
