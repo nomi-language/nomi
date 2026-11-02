@@ -472,8 +472,11 @@ A block runs on an in-memory file system. A `// FILE:` section that is not
 Nomi source or `nomi.toml` is a data file the block starts with; one named
 `go.mod` makes the block a project of modules. A block's entry is its first
 file with a `fn main`, else its first Nomi file that declares tests, else
-its first Nomi file. After editing a block's `go` bindings or Go file, run
-`go generate ./internal/tourgo`. How blocks of modules, sibling projects, Go
+its first Nomi file. After editing a block's `go` bindings or Go file, or
+the Nomi or Go side of a `lib/` module the tour links (`sqlite`, `sqlkit`),
+run `go generate ./internal/tourgo`; `TestGeneratedFileIsCurrent`
+(`internal/tourgo/tourgogen`) fails until you do, and `make start-tour`
+does not build. How blocks of modules, sibling projects, Go
 bindings and the linked `sqlite` and `sqlkit` modules run, and the live
 editor's layout, is in
 [implementation-notes.md, "Tour internals"](docs/implementation-notes.md#tour-internals).

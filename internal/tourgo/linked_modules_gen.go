@@ -688,7 +688,7 @@ func (b *tourModule0Bound) fn30(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	if err != nil {
 		return nil, hostadapt.Param("sqlite.each_row_raw", 5, "goside.EachRow", "f", err)
 	}
-	r0 := goside.EachRow(a0, a1, a2, a3, a4, a5)
+	r0 := goside.EachRow(fr.Context(), a0, a1, a2, a3, a4, a5)
 	v0, err := b.out26(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.EachRow", err)
@@ -762,7 +762,7 @@ func (b *tourModule0Bound) fn41(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	if err != nil {
 		return nil, hostadapt.Param("sqlite.exec_raw", 4, "goside.Exec", "params", err)
 	}
-	r0 := goside.Exec(a0, a1, a2, a3, a4)
+	r0 := goside.Exec(fr.Context(), a0, a1, a2, a3, a4)
 	v0, err := b.out42(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Exec", err)
@@ -878,7 +878,7 @@ func (b *tourModule0Bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	if err != nil {
 		return nil, hostadapt.Param("sqlite.run_raw", 4, "goside.Run", "params", err)
 	}
-	r0 := goside.Run(a0, a1, a2, a3, a4)
+	r0 := goside.Run(fr.Context(), a0, a1, a2, a3, a4)
 	v0, err := b.out42(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Run", err)
