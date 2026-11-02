@@ -15204,7 +15204,6 @@ func (c *checker) checkTupleLitExpecting(n *ast.TupleLit, expected []Type) Type 
 	elems := make([]Type, len(n.Items))
 	unknown := false
 	for i, item := range n.Items {
-		errsBefore := len(c.errors)
 		var ty Type
 		if expected != nil {
 			ty = c.checkNodeExpecting(item, expected[i])
@@ -15212,9 +15211,11 @@ func (c *checker) checkTupleLitExpecting(n *ast.TupleLit, expected []Type) Type 
 			ty = c.checkNode(item)
 		}
 		if ty == nil {
-			// An element with an error has no type, and neither does the
-			// tuple: a Unit in its place draws a follow-on mismatch.
-			unknown = unknown || len(c.errors) > errsBefore
+			// An element with no type has an error, here or where its type
+			// was lost (a call of a lambda whose parameter could not be
+			// inferred), and the tuple has no type either: a Unit in its
+			// place draws a follow-on mismatch.
+			unknown = true
 			ty = TypeUnit
 		}
 		elems[i] = ty
@@ -17604,6 +17605,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 		}
 		fields := make([]FieldDef, 0, len(n.Fields))
 		seen := make(map[string]bool, len(n.Fields))
+		unknown := false
 		for _, f := range n.Fields {
 			// Spec §2 *Naming Conventions*: struct fields are ALWAYS snake_case, with no
 			// nominal/anonymous distinction. checkNamingConventions walks
@@ -17616,6 +17618,10 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 			c.requireSnakeCase(f.Name, f.Line, f.Col, "anon struct field name")
 			ty := c.checkNode(f.Value)
 			if ty == nil {
+				// A field with no type has an error, here or where its type
+				// was lost, and so has the record: as for a tuple item, a Unit
+				// in its place would draw a follow-on mismatch.
+				unknown = true
 				ty = TypeUnit
 			}
 			if seen[f.Name] {
@@ -17643,6 +17649,9 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 					c.fa.References[sym.Pos] = sym
 				}
 			}
+		}
+		if unknown {
+			return nil
 		}
 		return &AnonStructType{Fields: fields}
 	}
