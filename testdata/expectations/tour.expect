@@ -190,7 +190,7 @@ N 0
 H 6b69232c9c850170547e4ee927872cb7eb2f719ab756f5dc6e7b08bd25667885
 T dbg line 10: area(6, 7) = 42
 T
-C calling-go.md:L185
+C calling-go.md:L186
 E 0
 N 0
 H 7aea34fb4595f432050d3c577f09659e2801420722e0fda73286182eb0dc27c2
@@ -399,20 +399,20 @@ N 0
 H 3339a05f5c0b79fd6335143f1aedae34dbda7764e5aebea63f3f6ec5a2c7882b
 T dbg line 40: total = 60
 T
-C databases.md:L129
+C databases.md:L100
+E 0
+N 0
+H ad7644bb362150d94e26cb30eeb2479a10d122c43b2dcc91b052506f66c92bb2
+T dbg line 7: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
+T dbg line 8: statement.params = [Text("x' OR '1'='1")]
+T
+C databases.md:L133
 E 0
 N 0
 H 9abcd7ad79b8914755b0f27cf4ca0deb95786daf155601933c3f1d20df55bddf
 T dbg line 29: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
 T dbg line 30: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
 T dbg line 31: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
-T
-C databases.md:L96
-E 0
-N 0
-H ad7644bb362150d94e26cb30eeb2479a10d122c43b2dcc91b052506f66c92bb2
-T dbg line 7: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
-T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T
 C dates-and-times.md:L108
 E 0

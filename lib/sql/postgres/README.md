@@ -1,0 +1,105 @@
+# postgres
+
+The Postgres driver for Nomi's `std/sql`, over
+[`pgx`](https://pkg.go.dev/github.com/jackc/pgx/v5), a pure-Go Postgres
+client: a program that uses it needs no C compiler and no `libpq`.
+
+```nomi
+import {
+    std/io
+    std/sql.{self, Conn, Error, Row, Sql}
+    postgres
+}
+
+fn main() -> Result<Unit, Error> {
+    db = postgres.pool("postgres://localhost/notes")
+    defer sql.close_quietly(db)
+    _ = Conn.exec(db, Sql"CREATE TABLE IF NOT EXISTS notes (id BIGSERIAL PRIMARY KEY, body TEXT NOT NULL)")?
+    _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"hello"})")?
+    rows = Conn.query(db, Sql"SELECT body FROM notes")?
+
+    Iter.each(rows, fn row -> {
+        io.print(Row.get<String>(row, "body") |> Result.with_default("?"))
+    })
+
+    Ok(Unit)
+}
+```
+
+## What it does
+
+- `postgres.pool(url)` is a pool of connections. It connects lazily, as
+  Go's `sql.Open` does: an unreachable server, or a URL that does not
+  parse, is `Error.Connection` from the first statement, so a program that
+  must fail early calls `Conn.ping`. A statement runs on any connection of
+  the pool.
+- `postgres.connect(url)` is one connection, opened now. A temporary table
+  lives on one connection, so code that uses one connects.
+- `Conn.begin` is `BEGIN` on a connection the transaction holds until it
+  commits or rolls back; on a transaction it is a savepoint, which
+  `commit` releases and `rollback` rolls back to. A statement must run on
+  the innermost open transaction or savepoint, and the driver refuses one
+  sent through an outer `Conn`. On a `connect` connection, a statement
+  sent through the connection while a transaction is open is refused too.
+- Parameters are bound as `$1`, `$2`, ..., never spliced into the SQL.
+- Every statement runs under the calling task's context. A
+  `with App.context = Context.with_timeout(...)` deadline, or a cancelled
+  task, cancels the statement on the server and answers `Error.Timeout`,
+  and the connection stays usable.
+- A constraint error names the constraint as Postgres does, with its table
+  and columns. A not-null violation is named as Postgres 18 names it
+  (`users_email_not_null`), which older servers do not report. A
+  serialization failure or a deadlock is `Error.Serialization`; any other
+  error is `Error.Database` with its SQLSTATE.
+- `postgres.listen(url, channel)` is a `Listener` on a connection of its
+  own: `Listener.wait` answers the next `Notification` sent on the
+  channel (`NOTIFY` or `pg_notify`), waiting as long as the task's context
+  allows.
+- `postgres.scratch()` is the URL of a fresh empty database on a throwaway
+  server, for tests. The first call in a process starts the server, with
+  the `initdb` and `postgres` on `PATH`, in a temporary directory and on a
+  free local port, with durability off; it stops and its directory is
+  removed when the process ends, however it ends. It needs a POSIX shell,
+  so it answers `Error.Connection` on Windows.
+- It passes `std/sql_testing`'s conformance suite (every rule;
+  `postgres_test.nomi`).
+
+## Values
+
+| `Value` | Written as | Read back from |
+|---|---|---|
+| `Int` | `bigint`; past 64 bits, `numeric` (a `BIGINT` column refuses it) | `smallint`, `integer`, `bigint` |
+| `Float` | `double precision` | `real`, `double precision`; also `numeric`'s `NaN` and infinities |
+| `Decimal` | `numeric` | `numeric` |
+| `Text` | `text` | `text`, `varchar`, `char`, and any type with no `Value` of its own (an interval, an enum, `citext`), as its text |
+| `Bool` | `boolean` | `boolean` |
+| `Bytes` | `bytea` | `bytea` |
+| `Date`, `Time`, `Timestamp`, `Timestamptz` | `date`, `time`, `timestamp`, `timestamptz` | the same |
+| `Uuid` | `uuid` | `uuid` |
+| `Json` | its text, to `json` or `jsonb` | `json`, `jsonb` |
+| `Array` | a one-dimensional array of its elements' type, which must all be one kind | a one-dimensional array |
+
+A `List<T>` is an `Array` parameter, so `WHERE id = ANY(${ids})` matches a
+list of ids, and an array column reads as a `List<T>`
+(`Row.get<List<Int>>`). A time keeps microseconds, as Postgres stores it.
+
+## Not built
+
+- `copy_from` (`COPY ... FROM STDIN`). It needs the driver's own
+  connection behind a `Conn`, and a transaction's `Conn` reaches a program
+  as the std interface, which offers no way back to it.
+- Arrays of more than one dimension, and composite values, which are
+  refused with a message.
+- `nomi tool sqlkit prepare` against Postgres (sqlkit checks SQL against
+  SQLite only).
+- `postgres.scratch()` on Windows.
+
+## Working on it
+
+```
+nomi test lib/sql/postgres
+go test -C lib/sql/postgres ./...
+```
+
+Both start a scratch server, so they need `initdb` and `postgres` on
+`PATH`; `TestLibModules` (`cmd/nomi`) skips them where they are absent.

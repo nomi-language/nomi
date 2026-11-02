@@ -7396,6 +7396,8 @@ Taught in [Calling Go](/calling-go/#binding-the-go-standard-library).
 - The alias in `go alias.Symbol` is one a `gopkg` of the same file declares: `` `go t.ToUpper`: no `gopkg` in this file declares the alias t ``.
 - A Go type binding is opaque: `type B go s.Builder` is ``Go type binding B must be declared with `opaque type` ``. It may be private, a raw handle behind a Nomi facade (`opaque type RawConn go ffi.Conn`), or public (`pub opaque type Regex go ffi.Regex`); either way it can be named and passed but not constructed, unwrapped or inspected.
 
+**The task's context.** A Go function whose first parameter is `context.Context` receives the calling task's context there, and the binding leaves that parameter out: `func Fetch(ctx context.Context, url string) (string, error)` binds as `fn fetch(url: String) -> Result<String, String> go web.Fetch`. The context carries the deadline of the `Context` in force (`with App.context = Context.with_timeout(...)`) and ends when the task is cancelled, so a Go call that honours it stops then. A `context.Context` at any other position is an error at the binding: ``Go function "Late" in package "example.com/web" takes a context.Context as parameter 2; only a first parameter may be a context.Context, where Go receives the calling task's context``. Nomi's `Context` value itself does not cross.
+
 Building and running a program with Go bindings is in the [tooling reference](/tooling/go-bindings/).
 
 ### How Nomi types project to Go

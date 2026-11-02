@@ -383,7 +383,21 @@ std holds what Go's standard library can back with no third-party code:
 `std/fs`, `std/sql`'s vocabulary, later `std/http` over `net/http`. `lib/`
 holds first-party modules that need third-party Go code or are opinionated
 layers over std: database drivers (`lib/sql/sqlite`, over
-modernc.org/sqlite), `lib/sql/sqlkit`, later an HTTP router or framework.
+modernc.org/sqlite, and `lib/sql/postgres`, over pgx), `lib/sql/sqlkit`,
+later an HTTP router or framework.
+
+The postgres driver's Go side (`lib/sql/postgres/goside`) keeps the
+transaction bookkeeping the SQLite driver does, per transaction instead of
+per connection: a `Session` is one Nomi `Conn` (the pool or connection, or a
+transaction or savepoint at a depth with a token), and a pool's transaction
+holds a connection acquired for it until it ends. Every function that
+reaches the server takes the task's context first (spec §19 *The task's
+context*), and connections are configured to cancel a statement on the
+server when it ends (`keepOnCancel`), since pgx's default breaks the socket
+and the connection with it. `postgres.scratch()` runs one throwaway cluster
+per process under `sh`, which stops it and removes its directory when its
+standard input, a pipe the process holds, closes at exit; the driver's tests
+and the conformance suite run on it.
 
 Each lib module is its own module with its own `go.mod` and `nomi.toml`,
 nested in this repository, so the compiler's module excludes it and its
@@ -398,10 +412,13 @@ newer sibling, and `scripts/pin-lib.sh --verify <commit>` adds sqlkit at a
 pushed commit from the proxy into a fresh project and runs sqlite.
 
 `TestLibModules` in `cmd/nomi` runs their Nomi tests, the shop example's
-generated-code check and the driver's Go tests. It first runs
-`go mod download` in the driver, which needs the network when the Go module
-cache lacks modernc.org/sqlite. CI's lib job vets and tests their Go side. By hand: `go test -C lib/sql/sqlite ./...`, and `go vet` the same
-way in `lib/sql/sqlite` and `lib/sql/sqlkit`. The tour links a lib module's
+generated-code check and the drivers' Go tests. It first runs
+`go mod download` in each driver, which needs the network when the Go module
+cache lacks modernc.org/sqlite or pgx. Its postgres runs skip without
+`initdb` and `postgres` on PATH and on Windows. CI's lib job vets and tests
+their Go side. By hand: `go test -C lib/sql/sqlite ./...` and
+`go test -C lib/sql/postgres ./...`, and `go vet` the same way in each lib
+module. The tour links a lib module's
 browser build through a workspace (see [Tour internals](#tour-internals)).
 
 ## Host functions
@@ -706,6 +723,22 @@ keeps the stream past the call reads or writes it later on that frame. The
 match is by the declared Go type, so a function that answers a concrete type
 (`*gzip.Reader`) needs a one-line Go function in the project that answers
 the interface.
+
+The generator reads a Go type's exported fields only: an unexported
+field's type is recorded as an unread placeholder (`fieldType` in
+gotypes.go, and gotypesimport.go for a type-checked package), since no
+value crosses through it. A bound handle's internals may then name types the
+reader does not read, such as pgxpool's `*puddle.Pool[*connResource]`.
+
+A leading `context.Context` parameter is left out of the match
+(`withoutTaskContext`, validate.go) and of the adapter's arity, and the
+adapter passes `fr.Context()` there (internal/hostgen's `isGoContext`, beside
+the `*rt.Frame` parameter std's hosts take). That context is the frame's: the
+ambient deadline `rt.EnterDeadline` derived at the last `with App.context`
+rebind, ending when the task is cancelled. A `context.Context` at any other
+position is refused, by validation at the binding and by the generator if one
+reaches it. `tests/18-ffi-and-dynamic/context_ffi_app` holds a Go call to the
+deadline.
 
 ### The wrapper's module, its cache and the toolchain
 

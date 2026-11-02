@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"testing"
 
@@ -12,13 +13,14 @@ import (
 )
 
 // TestLibModules runs the first-party modules under lib/ as their checkout
-// runs them: `nomi test` on the sqlite driver and on sqlkit, `nomi tool
-// sqlkit generate --check` and `nomi test .` in the shop example, and the
-// driver's Go tests (`go test ./...` in lib/sql/sqlite, its own Go
+// runs them: `nomi test` on the sqlite and postgres drivers and on sqlkit,
+// `nomi tool sqlkit generate --check` and `nomi test .` in the shop
+// example, and the drivers' Go tests (`go test ./...` in each, its own Go
 // module). Each is its own module with its own go.mod, which root `go test
-// ./...` does not reach. They require modernc.org/sqlite, which the
-// compiler's module does not: `go mod download` in lib/sql/sqlite puts it in
-// the Go module cache first, from the network when the cache lacks it.
+// ./...` does not reach. They require modernc.org/sqlite and pgx, which the
+// compiler's module does not: `go mod download` in each driver puts them in
+// the Go module cache first, from the network when the cache lacks them.
+// The postgres runs skip where postgres.scratch() cannot start a server.
 // Every case must pass.
 func TestLibModules(t *testing.T) {
 	if testing.Short() {
@@ -78,4 +80,39 @@ func TestLibModules(t *testing.T) {
 			t.Fatalf("go test ./... in lib/sql/sqlite: %v\n%s", err, out)
 		}
 	})
+	// The postgres driver's tests run on postgres.scratch()'s throwaway
+	// server, which needs initdb and postgres on PATH and a POSIX shell.
+	postgresDir := filepath.Join(root, "lib", "sql", "postgres")
+	t.Run("postgres", func(t *testing.T) {
+		requireScratchPostgres(t)
+		download := exec.Command("go", "mod", "download")
+		download.Dir = postgresDir
+		if out, err := download.CombinedOutput(); err != nil {
+			t.Fatalf("go mod download in lib/sql/postgres: %v\n%s", err, out)
+		}
+		passes(t, root, "test", filepath.Join("lib", "sql", "postgres"))
+	})
+	t.Run("postgres's Go tests", func(t *testing.T) {
+		requireScratchPostgres(t)
+		cmd := exec.Command("go", "test", "-count=1", "./...")
+		cmd.Dir = postgresDir
+		cmd.Env = os.Environ()
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("go test ./... in lib/sql/postgres: %v\n%s", err, out)
+		}
+	})
+}
+
+// requireScratchPostgres skips a test that needs postgres.scratch()'s
+// server when this machine cannot run one.
+func requireScratchPostgres(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("postgres.scratch() needs a POSIX shell to stop its server")
+	}
+	for _, tool := range []string{"initdb", "postgres"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s is not on PATH, so postgres.scratch() has no server to run", tool)
+		}
+	}
 }
