@@ -551,12 +551,24 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 			continue
 		}
 		recorded = true
-		if implReceiverMatches(info, concrete, impls, implTypeArgs) {
+		// A trial: matching a receiver solves the inference variables
+		// concrete holds (`None`'s `Maybe<?>` against `Maybe<String>`), and
+		// only the one impl that fits may keep that solution.
+		saved := saveTypeVars(concrete)
+		matches := implReceiverMatches(info, concrete, impls, implTypeArgs)
+		saved.restore()
+		if matches {
 			infos = append(infos, info)
 		}
 	}
 	if recorded && len(infos) == 0 {
 		return fmt.Errorf("%s does not implement %s", concrete, iface.Name)
+	}
+	if len(infos) == 1 && containsTypeVar(concrete) {
+		// One impl fits a value whose type is not yet solved: the value is
+		// of that impl's receiver, as `show(None)` against `impl Opt for
+		// Maybe<String>` is a Maybe<String>.
+		implReceiverMatches(infos[0], concrete, impls, implTypeArgs)
 	}
 	if len(iface.TypeArgs) == 0 {
 		return nil
