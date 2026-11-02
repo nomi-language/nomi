@@ -9,5 +9,6 @@ use (
 	../..
 	../../lib/sql/postgres
 	../../lib/sql/sqlite
+	../../lib/sql/migrate
 	../../lib/sql/sqlkit
 )

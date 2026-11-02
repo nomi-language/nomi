@@ -47,7 +47,6 @@ type DiscoveredType struct {
 	EntryKey    string
 	LocalName   string
 	TypeName    string
-	GoTypeExpr  string
 	Declaration string
 	SourceFile  string
 	SourceLine  int
@@ -446,10 +445,10 @@ func collectForeignTypeBindings(file string, nodes []nomiast.Node, moduleName, o
 				continue
 			}
 			pkg := ensureDiscoveredPackage(byImportPath, pkgDecl, file)
-			// No GoTypeExpr: the type is *Name of the package, which the
-			// wrapper names by the alias it assigns the package, not by the
-			// gopkg alias of this file. Two modules may each bind a package
-			// named goside, which the wrapper imports as goside1 and goside2.
+			// The type is *TypeName of the package, which the wrapper names
+			// by the alias it assigns the package, not by the gopkg alias of
+			// this file: two modules may each bind a package named goside,
+			// which the wrapper imports as goside1 and goside2.
 			pkg.Types = append(pkg.Types, DiscoveredType{
 				Key:         key,
 				EntryKey:    entryScopedKey(moduleName, owner, v.Name),
