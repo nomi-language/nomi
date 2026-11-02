@@ -54,29 +54,33 @@ end
 ```
 
 ```nomi-run
-enum Status {
+// FILE: orders.nomi
+pub enum Status {
     Paid
     Open
 }
 
-struct Order {
+pub struct Order {
     status: Status
     amount: Int
 }
 
-fn total(orders: List<Order>) -> Int {
+pub fn total(orders: List<Order>) -> Int {
     orders
     |> Iter.filter(&(&1.status == .Paid))
     |> Iter.map(.amount)
     |> Iter.sum()
 }
 
-fn parse_amount(text: String) -> Result<Int, String> {
+pub fn parse_amount(text: String) -> Result<Int, String> {
     case String.to_int(text) {
         Some(n) when n >= 0 -> Ok(n)
         _ -> Err("not an amount: ${text}")
     }
 }
+
+// FILE: orders_test.nomi
+import orders.{Order, parse_amount, total}
 
 test "the same program" {
     orders = [Order{status: .Paid, amount: 5}, Order{status: .Open, amount: 7}]

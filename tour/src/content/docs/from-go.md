@@ -56,7 +56,8 @@ func parsePort(s string) (int, error) {
 ```
 
 ```nomi-run
-fn count_words(text: String) -> Map<String, Int> {
+// FILE: words.nomi
+pub fn count_words(text: String) -> Map<String, Int> {
     text
     |> String.words()
     |> Iter.reduce(%{}, fn counts: Map<String, Int>, word -> {
@@ -64,7 +65,7 @@ fn count_words(text: String) -> Map<String, Int> {
     })
 }
 
-fn parse_port(text: String) -> Result<Int, String> {
+pub fn parse_port(text: String) -> Result<Int, String> {
     n =
         text
         |> String.to_int()
@@ -76,6 +77,9 @@ fn parse_port(text: String) -> Result<Int, String> {
         Ok(n)
     }
 }
+
+// FILE: words_test.nomi
+import words.{count_words, parse_port}
 
 test "the same program" {
     assert count_words("the The cat") == %{"the" => 2, "cat" => 1}

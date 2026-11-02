@@ -64,17 +64,18 @@ func firstLarge(_ coffees: [Coffee]) -> Coffee? { coffees.first { $0.size == .la
 ```
 
 ```nomi-run
-enum Size {
+// FILE: coffee.nomi
+pub enum Size {
     Small
     Large
 }
 
-struct Coffee {
+pub struct Coffee {
     size: Size
     shots: Int = 1
 }
 
-interface Priced {
+pub interface Priced {
     fn price(value: self) -> Int
 }
 
@@ -93,7 +94,7 @@ derive Equatable for Size
 
 derive Equatable for Coffee
 
-fn parse_size(text: String) -> Result<Size, String> {
+pub fn parse_size(text: String) -> Result<Size, String> {
     case text {
         "small" -> Ok(.Small)
         "large" -> Ok(.Large)
@@ -101,13 +102,16 @@ fn parse_size(text: String) -> Result<Size, String> {
     }
 }
 
-fn total<T>(items: List<T>) -> Int where T: Priced {
+pub fn total<T>(items: List<T>) -> Int where T: Priced {
     Iter.reduce(items, 0, fn sum, item -> sum + T.price(item))
 }
 
-fn first_large(coffees: List<Coffee>) -> Maybe<Coffee> {
+pub fn first_large(coffees: List<Coffee>) -> Maybe<Coffee> {
     Iter.find(coffees, fn coffee -> coffee.size == .Large)
 }
+
+// FILE: coffee_test.nomi
+import coffee.{Coffee, first_large, parse_size, total}
 
 test "the same program" {
     order = [Coffee{size: .Small}, Coffee{size: parse_size("large")!, shots: 2}]

@@ -62,12 +62,13 @@ end
 ```
 
 ```nomi-run
-enum Status {
+// FILE: orders.nomi
+pub enum Status {
     Paid
     Refunded
 }
 
-struct Order {
+pub struct Order {
     customer: String
     total: Int
     status: Status
@@ -75,14 +76,14 @@ struct Order {
 
 derive Equatable for Status
 
-fn revenue_by_customer(orders: List<Order>) -> Map<String, Int> {
+pub fn revenue_by_customer(orders: List<Order>) -> Map<String, Int> {
     orders
     |> Iter.filter(fn order -> order.status == .Paid)
     |> Iter.group_by(.customer)
     |> Map.map_values(fn paid -> paid |> Iter.map(.total) |> Iter.sum())
 }
 
-fn describe(order: Order) -> String {
+pub fn describe(order: Order) -> String {
     case order {
         Order{status: .Paid, total} when total > 100 -> "big order"
         Order{status: .Paid} -> "paid"
@@ -90,9 +91,12 @@ fn describe(order: Order) -> String {
     }
 }
 
-fn find_order(orders: List<Order>, customer: String) -> Maybe<Order> {
+pub fn find_order(orders: List<Order>, customer: String) -> Maybe<Order> {
     Iter.find(orders, fn order -> order.customer == customer)
 }
+
+// FILE: orders_test.nomi
+import orders.{Order, describe, find_order, revenue_by_customer}
 
 test "the same program" {
     orders = [

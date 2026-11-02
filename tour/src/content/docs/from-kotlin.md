@@ -60,19 +60,20 @@ fun findOwner(accounts: List<Account>, owner: String): Account? =
 ```
 
 ```nomi-run
-struct Account {
+// FILE: accounts.nomi
+pub struct Account {
     owner: String
     balance: Int = 0
 }
 
-enum Event {
+pub enum Event {
     Deposit Int
     Withdraw Int
 }
 
 derive Equatable for Account
 
-fn apply(account: Account, event: Event) -> Result<Account, String> {
+pub fn apply(account: Account, event: Event) -> Result<Account, String> {
     balance = case event {
         .Deposit(amount) -> account.balance + amount
         .Withdraw(amount) -> account.balance - amount
@@ -85,13 +86,16 @@ fn apply(account: Account, event: Event) -> Result<Account, String> {
     }
 }
 
-fn replay(account: Account, events: List<Event>) -> Result<Account, String> {
+pub fn replay(account: Account, events: List<Event>) -> Result<Account, String> {
     Iter.try_reduce(events, account, apply)
 }
 
-fn find_owner(accounts: List<Account>, owner: String) -> Maybe<Account> {
+pub fn find_owner(accounts: List<Account>, owner: String) -> Maybe<Account> {
     Iter.find(accounts, fn account -> account.owner == owner)
 }
+
+// FILE: accounts_test.nomi
+import accounts.{Account, find_owner, replay}
 
 test "the same program" {
     ada = Account{owner: "Ada"}

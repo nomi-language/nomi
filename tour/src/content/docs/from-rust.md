@@ -62,7 +62,8 @@ fn parse_square(text: &str) -> Result<Shape, String> {
 ```
 
 ```nomi-run
-enum Shape {
+// FILE: shapes.nomi
+pub enum Shape {
     Circle {radius: Int}
     Square {side: Int}
 }
@@ -78,11 +79,11 @@ impl Shape {
     }
 }
 
-fn total_area(shapes: List<Shape>) -> Int {
+pub fn total_area(shapes: List<Shape>) -> Int {
     shapes |> Iter.map(Shape.area) |> Iter.sum()
 }
 
-fn parse_square(text: String) -> Result<Shape, String> {
+pub fn parse_square(text: String) -> Result<Shape, String> {
     side =
         String.trim(text)
         |> String.to_int()
@@ -90,6 +91,9 @@ fn parse_square(text: String) -> Result<Shape, String> {
 
     Ok(.Square{side})
 }
+
+// FILE: shapes_test.nomi
+import shapes.{Shape, parse_square, total_area}
 
 test "the same program" {
     shapes = [Shape.Circle{radius: 1}, .Square{side: 2}]
