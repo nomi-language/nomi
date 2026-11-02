@@ -427,6 +427,11 @@ func ProjectRunner(r *Result, target Target, v Variant) (string, error) {
 	if v.Reactor {
 		args = append(args, "-buildmode=c-shared")
 	}
+	if v.NoNetwork {
+		// The project's own Go is linked either way; the tag drops std's
+		// network adapters, as for a runner with no project (buildTags).
+		args = append(args, "-tags", "nomi_nonet")
+	}
 	if err := goBuildInto(gotoolchain.FindForProjectRunner, dir, bin, dir, env, append(args, "-o"), mainPath, clean); err != nil {
 		// A bound package that does not build for target is reported at
 		// its `gopkg`, not as the compiler's output (target.go).
@@ -469,6 +474,9 @@ type BuiltImage struct {
 	// UsesFiles is set, for a web build, when the program reaches the
 	// `files` class (vmhost.WebFilesNote).
 	UsesFiles bool
+	// NoNetwork is set when the program reaches no network crossing
+	// (vmhost.Program.UsesNetwork), so its runner is the NoNetwork variant.
+	NoNetwork bool
 	// Declarations is a web build's nomi.d.ts (vmhost.Program.WebDeclarations).
 	Declarations string
 	// LocaleFiles are a web build's locale files by their path in the
@@ -507,6 +515,7 @@ func BuildImageVM(r *Result, entryAbsPath string, spec ImageBuild) (built BuiltI
 	built.UsesCompiler = strings.Contains(out.String(), "__NOMI_IMAGE_USES_COMPILER")
 	built.HasExports = strings.Contains(out.String(), "__NOMI_IMAGE_HAS_EXPORTS")
 	built.UsesFiles = strings.Contains(out.String(), "__NOMI_IMAGE_USES_FILES")
+	built.NoNetwork = strings.Contains(out.String(), "__NOMI_IMAGE_NO_NETWORK")
 	if built.Image, err = os.ReadFile(filepath.Join(dir, "image")); err != nil {
 		return built, "", false, fmt.Errorf("ffirun: reading the wrapper's image: %w", err)
 	}

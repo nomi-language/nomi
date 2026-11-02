@@ -304,7 +304,7 @@ func build(b buildArgs, stderr io.Writer) error {
 			}
 			decls, localeFiles = built.Declarations, built.LocaleFiles
 		}
-		if runner, err = ffirun.ProjectRunner(res, b.target, ffirun.Variant{Compiler: built.UsesCompiler, Reactor: reactor}); err != nil {
+		if runner, err = ffirun.ProjectRunner(res, b.target, ffirun.Variant{Compiler: built.UsesCompiler, Reactor: reactor, NoNetwork: built.NoNetwork}); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
 	}

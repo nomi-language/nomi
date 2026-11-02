@@ -778,9 +778,12 @@ the smaller runner when it reaches none of `NetworkNames`
 and `ffirun.Variant.NoNetwork` names, caches and finds it; a prebuilt
 runner's `-tags` must match its name. A runner without the network handed
 an image that reaches one refuses it before running anything
-(`vmrunner/network.go`). Go-FFI projects' runners always link the network:
-they are built per project, from the project's own Go, and the wrapper's
-build would need the reached crossings before it exists.
+(`vmrunner/network.go`). A Go-FFI project's runner follows the same rule:
+its wrapper, which builds the image, prints whether the program reaches a
+network crossing (`ffirun.BuiltImage.NoNetwork`), and `ffirun.ProjectRunner`
+builds the project's runner with `nomi_nonet` when it does not. The tag
+drops only std's network adapters; the project's own Go is linked as
+written.
 `TestNoNetworkVMImportsNoNetworkCode` (cmd/nomi-vm) holds the packages out
 of the tagged build on every target.
 
