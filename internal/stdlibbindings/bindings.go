@@ -392,6 +392,8 @@ func RtFuncs() []Binding {
 		{Name: "bytes.Bytes.length", Fn: rt.BytesLength},
 		{Name: "hash.sha256", Fn: rt.SHA256},
 		{Name: "hash.sha512", Fn: rt.SHA512},
+		{Name: "hash.md5", Fn: rt.MD5},
+		{Name: "hash.sha1", Fn: rt.SHA1},
 		{Name: "hash.hmac_sha256", Fn: rt.HMACSHA256},
 		{Name: "hash.hmac_sha512", Fn: rt.HMACSHA512},
 		{Name: "hash.equal_in_constant_time", Fn: rt.EqualInConstantTime},
