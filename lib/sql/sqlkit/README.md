@@ -9,8 +9,10 @@ nomi tool sqlkit generate           # write the generated files
 nomi tool sqlkit generate --check   # write nothing; fail when they are stale
 ```
 
-`generate` applies the migrations to a scratch in-memory SQLite database,
-asks SQLite to describe every query, and writes:
+`generate` applies the migrations to a scratch database (an in-memory
+SQLite database, or one it makes on a Postgres development server; see
+[Postgres](#postgres)), asks the database to describe every query, and
+writes:
 
 - `schema.nomi`: a row struct per table, named in the singular (`users`
   holds `User` rows), an enum per `CHECK (column IN (...))` column, and the
@@ -48,10 +50,12 @@ The defaults need no configuration. To change them:
 ```toml
 # nomi.toml
 [sqlkit.database.main]
+dialect = "sqlite"             # or "postgres"
 migrations = "db/migrations"   # SQL files, applied in name order
 queries = "db/queries"         # the query files, *.sql
 out = "."                      # where the generated files go
 schema = "schema"              # the schema file's name: schema.nomi
+dev_url_env = "DATABASE_URL"   # postgres: the variable naming a development server
 
 [sqlkit.database.main.tables]
 people = "Person"              # a table's row struct, when the rule misses
@@ -61,7 +65,7 @@ Every key may be left out; those are the defaults. A module with no
 `[sqlkit.database]` table has one database, `main`, with the defaults.
 With several databases, give each its own `queries` and `out` or `schema`,
 so no two write one file. The migrations and the query files are the `.sql`
-files directly in their directories. SQLite is the only database so far.
+files directly in their directories.
 
 A table's row struct is its name in the singular, in PascalCase: a final
 `ies` becomes `y` (`categories`, `Category`), a final `ses` becomes `s`
@@ -343,11 +347,52 @@ ends. A test group that writes `boot main.boot(Startup{})` gets a fresh
 in-memory database and its own `App.db` for each test; a test that builds
 its own database replaces the field with `with App.db = db` in its `setup`.
 
+## Postgres
+
+With `dialect = "postgres"`, `generate` makes a scratch database,
+`nomi_prepare_<hash>_<random>`, on the development server whose URL the
+environment variable `dev_url_env` holds (`DATABASE_URL` by default),
+applies the migrations there, describes each query, and drops the database
+before it answers, also when it fails. Nothing is written to the database
+the URL names, but its user must be allowed to create databases. The
+generated code runs on a `Conn` from the Postgres driver
+(`postgres.pool(url)`); the SQL it sends binds `$1`, `$2`, ....
+
+What differs from SQLite:
+
+- Postgres reports a type for every column, expressions included, so an
+  anonymous row needs no `AS "n: Int"`.
+- A column is non-null only when it reads a `NOT NULL` table column that
+  no outer join of the query can leave out, which the query's generic
+  plan shows (Postgres 12 or later). `AS "n!"` and `AS "n?"` still say
+  otherwise.
+- An enum type's labels, like a `CHECK (column IN (...))`, make the
+  column a generated enum.
+- `T[]` reads and binds as `List<T>`: `WHERE id = ANY(@ids)` with
+  `ids: List<Uuid>`.
+- A type sqlkit has no family for (`interval`, `inet`) reads as text,
+  and `generate` prints a note; `citext` reads as text without one.
+
+| Postgres | Nomi type |
+|---|---|
+| `smallint`, `integer`, `bigint` | `Int` |
+| `real`, `double precision` | `Float` |
+| `numeric(p, s)` | `Decimal`, at scale `s` |
+| `text`, `varchar`, `char`, `citext` | `String` |
+| `boolean` | `Bool` |
+| `bytea` | `Bytes` |
+| `date`, `time` | `Date`, `Time` |
+| `timestamp`, `timestamptz` | `NaiveDateTime`, `Instant` |
+| `uuid` | `Uuid` |
+| `json`, `jsonb` | `Json` |
+| `T[]` | `List<T>` |
+
 ## Limits
 
-- SQLite only. Postgres needs its driver and an `EXPLAIN`-based
-  nullability.
 - A query is one statement.
+- Postgres parameters are not yet checked against the type Postgres infers
+  for them: a parameter binds through `ToSql`, and a mismatch is
+  Postgres's error when the query runs.
 - The editor reads the generated code, not the SQL: there is no hover,
   completion or error inside a `.sql` file unless a SQL language server is
   configured for it.

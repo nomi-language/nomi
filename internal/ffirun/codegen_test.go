@@ -186,12 +186,12 @@ func TestCodegen_HostTypesNameTheirPackageByItsImportAlias(t *testing.T) {
 		{
 			ImportPath: "github.com/x/postgres/goside",
 			Owner:      "goside",
-			Types:      []DiscoveredType{{Key: "postgres_Handle", TypeName: "Session", GoTypeExpr: "*goside.Session"}},
+			Types:      []DiscoveredType{{Key: "postgres_Handle", TypeName: "Session"}},
 		},
 		{
 			ImportPath: "github.com/x/sqlite/goside",
 			Owner:      "goside",
-			Types:      []DiscoveredType{{Key: "sqlite_Handle", TypeName: "Conn", GoTypeExpr: "*goside.Conn"}},
+			Types:      []DiscoveredType{{Key: "sqlite_Handle", TypeName: "Conn"}},
 		},
 	}
 	assignAliases(pkgs)

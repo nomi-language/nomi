@@ -539,7 +539,7 @@ func (g *Generator) store(w *bytes.Buffer, rec string, off int, s *Shape, t Type
 
 // in answers the name of a method `func (b *bound) NAME(v rt.Value) (T, error)`.
 func (g *Generator) in(s *Shape, t Type) (string, error) {
-	key := "in|" + shapeKey(s) + "|" + t.String() + "|" + t.PkgPath()
+	key := "in|" + shapeKey(s) + "|" + typeIdentity(t)
 	if m, ok := g.memo[key]; ok {
 		return m, nil
 	}
@@ -882,7 +882,7 @@ func indent(s string) string {
 
 // out answers the name of a method `func (b *bound) NAME(v T) (rt.Value, error)`.
 func (g *Generator) out(s *Shape, t Type) (string, error) {
-	key := "out|" + shapeKey(s) + "|" + t.String() + "|" + t.PkgPath()
+	key := "out|" + shapeKey(s) + "|" + typeIdentity(t)
 	if m, ok := g.memo[key]; ok {
 		return m, nil
 	}
@@ -1268,7 +1268,10 @@ func (g *Generator) structDesc(s *Shape) string {
 		fmt.Fprintf(&b, "{Name: %q, Type: %s}, ", f.Name, slotExpr(f.Shape.Slot()))
 	}
 	b.WriteString("}}")
-	return g.addDesc("struct|"+shapeKey(s), b.String(), "")
+	// Keyed by the spec, not by shapeKey's name: two modules may each
+	// declare a describe.Table, of different fields, and each must get its
+	// own descriptor.
+	return g.addDesc("struct|"+b.String(), b.String(), "")
 }
 
 func (g *Generator) distinctDesc(s *Shape) string {
@@ -1277,7 +1280,7 @@ func (g *Generator) distinctDesc(s *Shape) string {
 		inner = fmt.Sprintf("hostadapt.Slot(%s)", slotExpr(s.Elems[0].Slot()))
 	}
 	spec := fmt.Sprintf("&hostadapt.DescSpec{Name: %q, Kind: rt.KindDistinct, Inner: %s}", s.Name, inner)
-	return g.addDesc("distinct|"+shapeKey(s), spec, "")
+	return g.addDesc("distinct|"+spec, spec, "")
 }
 
 // enumDesc is the descriptor of a Maybe or Result instantiation. Tags follow

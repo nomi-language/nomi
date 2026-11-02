@@ -86,6 +86,20 @@ fn main() -> Result<Unit, Error> {
   so it answers `Error.Connection` on Windows.
 - It passes `std/sql_testing`'s conformance suite (every rule;
   `postgres_test.nomi`).
+- `postgres/describe` is what `nomi tool sqlkit generate` asks a Postgres
+  database. `describe.describe(url, migrations, statements)` makes a
+  scratch database, `nomi_prepare_<hash>_<random>`, on the development
+  server at `url`, applies the migrations, and answers the tables, each
+  statement's inferred parameter types and its result columns: their
+  types, the table column each reads, and whether it may be NULL. A column
+  is non-null only when it reads a `NOT NULL` column that no outer join of
+  the statement can leave out, which the statement's generic plan shows
+  (`EXPLAIN EXECUTE` under `plan_cache_mode = force_generic_plan`, so
+  Postgres 12 or later). It drops the scratch database before it answers,
+  also when it is cancelled.
+- In the browser (the tour's wasm build) the Go side has no pgx: a page
+  cannot open a TCP connection, so every call answers `Error.Connection`
+  saying Postgres cannot be reached from the browser.
 
 ## Values
 
@@ -113,8 +127,6 @@ list of ids, and an array column reads as a `List<T>`
   as the std interface, which offers no way back to it.
 - Arrays of more than one dimension, and composite values, which are
   refused with a message.
-- `nomi tool sqlkit prepare` against Postgres (sqlkit checks SQL against
-  SQLite only).
 - `postgres.scratch()` on Windows.
 
 ## Working on it

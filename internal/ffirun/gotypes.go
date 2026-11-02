@@ -106,18 +106,6 @@ func goPackageName(dir, importPath string) string {
 	return defaultImportName(importPath)
 }
 
-// mainPkg is the wrapper's own package, the scope a binding's Go type
-// expression resolves in. It declares nothing; the expression names its
-// package through the wrapper's imports.
-func (gt *goTypes) mainPkg() *goSourcePkg {
-	if p, ok := gt.pkgs["main"]; ok {
-		return p
-	}
-	p := &goSourcePkg{path: "main", name: "main", types: map[string]goTypeSymbol{}, funcs: map[string]goFuncSymbol{}}
-	gt.pkgs["main"] = p
-	return p
-}
-
 var predeclared = map[string]reflect.Kind{
 	"bool": reflect.Bool, "string": reflect.String,
 	"int": reflect.Int, "int8": reflect.Int8, "int16": reflect.Int16, "int32": reflect.Int32, "int64": reflect.Int64,

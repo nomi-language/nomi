@@ -9,6 +9,7 @@ import {
     std/tasks.{Outcome, Task}
     std/uuid.Uuid
     postgres.{self, Listener, Notification}
+    postgres/describe
 }
 
 // Every test runs on a fresh database of the process's scratch server,
@@ -21,6 +22,47 @@ test "the driver passes std/sql_testing's conformance suite" {
     url = postgres.scratch()?
     failures = sql_testing.conformance(fn -> postgres.connect(url))
     assert failures == []
+}
+
+test "describe answers the schema and each statement's types and nullability" {
+    url = postgres.scratch()?
+
+    migrations = [
+        describe.Migration{
+            path: "1.up.sql",
+            text: "CREATE TABLE users (id uuid PRIMARY KEY, email text NOT NULL, name text);\nCREATE TABLE posts (id bigint PRIMARY KEY, user_id uuid REFERENCES users (id), title text NOT NULL);",
+        },
+    ]
+
+    d = describe.describe(url, migrations, [
+        "SELECT p.title, u.email FROM posts p LEFT JOIN users u ON u.id = p.user_id WHERE p.id = $1",
+        "SELECT nope FROM posts",
+    ])
+
+    assert d.error == ""
+    assert d.tables |> Iter.map(fn t -> t.name) |> Iter.to_list() == ["posts", "users"]
+    assert [joined, broken] = d.statements
+    assert joined.params == ["bigint"]
+
+    assert joined.columns == [
+        describe.Column{
+            name: "title",
+            type_name: "text",
+            table: "posts",
+            column: "title",
+            nullable: False,
+        },
+        describe.Column{
+            name: "email",
+            type_name: "text",
+            table: "users",
+            column: "email",
+            nullable: True,
+        },
+    ]
+
+    assert broken.error == "column \"nope\" does not exist"
+    assert broken.offset == 7
 }
 
 test "a connection says it is Postgres" {

@@ -1,3 +1,5 @@
+//go:build !js
+
 package goside
 
 import (
@@ -22,13 +24,6 @@ type Listener struct {
 	closing    bool
 	cancelWait context.CancelFunc
 	received   int64
-}
-
-// Notice is a notification, or the failure of waiting for one.
-type Notice struct {
-	Channel string
-	Payload string
-	Failure Failure
 }
 
 // Listen opens a connection to the database at url and LISTENs on channel.
