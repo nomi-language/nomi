@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
 
@@ -754,6 +754,40 @@ with a stop channel closed on drain, so it ends when shutdown starts rather
 than after the grace period. `std/jobs_testing.conformance` is the suite a
 backend runs; `Inline` passes it without the rollback rule, and
 `lib/jobs/postgres` passes all of it on `postgres.scratch()`.
+
+## Mail
+
+`std/mail` and `std/mail_testing` are written in Nomi alone and lowered
+with each program. There is no host function and no Go SMTP code: the
+SMTP client speaks the protocol over std/net's `Connection`, upgrades with
+`tls.client` for STARTTLS or dials with `tls.dial` for TLS from the first
+byte, and reads replies with `Reader.read_line`. So sending mail inherits
+std/net's `network` class (`nomi build` checks the target with no row of
+its own), its context rule (a cancelled task's reads and writes stop), and
+the network runner, since such a program reaches net crossings. Go's
+net/smtp was not used: it is frozen, takes no context and has no implicit
+TLS. `SmtpConfig.timeout` is set as the connection's deadline before each
+command and each reply. One send is one connection.
+
+`mail.render` is the one encoder; `Smtp`, `Memory` and any other backend
+call it, and it checks the message before anything connects. Its output
+is 7-bit: RFC 2047 encoded words (base64, cut between graphemes) for a
+subject, display name or header value that is not printable ASCII or holds
+`=?`, quoted-printable bodies, base64 attachments, CRLF line ends, header
+lines folded before spaces at 78 characters. Boundaries are fixed strings
+starting `=_`, which neither quoted-printable nor base64 can write, so the
+output is deterministic for a given Message-ID and date. The date is
+computed from Unix time with Hinnant's civil-from-days, so std/mail does
+not import std/calendar.
+
+`mail_testing.with_smtp_server` serves one connection at a time on a task
+of its `concurrent` block, with `http_host.test_certificate` for STARTTLS.
+`conformance` runs against `Memory` and against `mail.smtp` on that server
+in std's `//!` cases. `vmhost/mail_smtp_test.go` runs a Nomi program
+against a fake server written in Go (STARTTLS with AUTH PLAIN and LOGIN,
+TLS from the first byte, no TLS) and reads what arrives with Go's
+net/mail, mime and mime/multipart, so the encoder is checked by parsers
+that share nothing with it.
 
 ## Processes
 
