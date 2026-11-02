@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"golang.org/x/mod/modfile"
 
@@ -338,18 +339,23 @@ func moduleNameForNomiFile(file string) string {
 // BindingModule is the module part of the key a Go-bound declaration in a
 // file other than the entry crosses into Go under: the file's path relative
 // to the nearest directory at or above it that holds a nomi.toml or a go.mod,
-// "/"-separated and without its .nomi extension. A file at that root is its
-// base name (ffi.nomi declares ffi.open); a/util.nomi declares a/util.open.
+// "/"-separated and without its .nomi extension, after the name an import
+// gives that module, the last element of its go.mod's module path. A file at
+// the root of the module `timeffiapp` is `timeffiapp/ffi` (ffi.nomi declares
+// timeffiapp/ffi.open); a/util.nomi declares timeffiapp/a/util.open.
 //
 // The path, not the base name, so that a/util.nomi and b/util.nomi in one
-// program register under different keys: under one key the wrapper's host
-// table does not compile, and each file's bindings must find their adapter in
-// their own file. It is relative, so an image `nomi build` writes carries no
-// path of the machine that built it. irbuild names a crossing with it and
-// discovery keys the wrapper's adapter with it, both from the file's absolute
-// path alone, so the two agree whichever file is the entry.
+// program register under different keys, and the module's name, so that
+// sqlite/describe.nomi and postgres/describe.nomi of two modules one program
+// reaches do too: under one key the wrapper's host table does not compile,
+// and each file's bindings must find their adapter in their own file. It is
+// relative, so an image `nomi build` writes carries no path of the machine
+// that built it. irbuild names a crossing with it and discovery keys the
+// wrapper's adapter with it, both from the file's absolute path alone, so the
+// two agree whichever file is the entry.
 //
-// With neither file above it, it is the base name.
+// A root with a nomi.toml and no go.mod adds no name; with neither file above
+// it, it is the base name.
 func BindingModule(file string) string {
 	name := strings.TrimSuffix(filepath.Base(file), ".nomi")
 	for dir := filepath.Dir(file); ; {
@@ -358,7 +364,11 @@ func BindingModule(file string) string {
 			if err != nil {
 				return name
 			}
-			return strings.TrimSuffix(filepath.ToSlash(rel), ".nomi")
+			key := strings.TrimSuffix(filepath.ToSlash(rel), ".nomi")
+			if module := goModuleName(dir); module != "" {
+				return module + "/" + key
+			}
+			return key
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
@@ -366,6 +376,28 @@ func BindingModule(file string) string {
 		}
 		dir = parent
 	}
+}
+
+// goModuleNames caches goModuleName by directory: irbuild asks once per
+// Go-bound declaration.
+var goModuleNames sync.Map
+
+// goModuleName is the last element of the module path dir/go.mod declares,
+// the name an import gives the module (`sqlite` of
+// github.com/nomi-language/nomi/lib/sql/sqlite), or "" without a go.mod or
+// a module line.
+func goModuleName(dir string) string {
+	if v, ok := goModuleNames.Load(dir); ok {
+		return v.(string)
+	}
+	name := ""
+	if data, err := os.ReadFile(filepath.Join(dir, "go.mod")); err == nil {
+		if path := modfile.ModulePath(data); path != "" {
+			name = path[strings.LastIndex(path, "/")+1:]
+		}
+	}
+	goModuleNames.Store(dir, name)
+	return name
 }
 
 func collectExternPackages(nodes []nomiast.Node, aliases map[string]*nomiast.ExternPackage) {
@@ -414,13 +446,15 @@ func collectForeignTypeBindings(file string, nodes []nomiast.Node, moduleName, o
 				continue
 			}
 			pkg := ensureDiscoveredPackage(byImportPath, pkgDecl, file)
-			goTypeExpr := "*" + v.ForeignAlias + "." + v.ForeignName
+			// No GoTypeExpr: the type is *Name of the package, which the
+			// wrapper names by the alias it assigns the package, not by the
+			// gopkg alias of this file. Two modules may each bind a package
+			// named goside, which the wrapper imports as goside1 and goside2.
 			pkg.Types = append(pkg.Types, DiscoveredType{
 				Key:         key,
 				EntryKey:    entryScopedKey(moduleName, owner, v.Name),
 				LocalName:   v.Name,
 				TypeName:    v.ForeignName,
-				GoTypeExpr:  goTypeExpr,
 				Declaration: fmt.Sprintf("host type %s", v.Name),
 				SourceFile:  file,
 				SourceLine:  v.ForeignNameLine,

@@ -689,7 +689,8 @@ fn touch_event(event: Event) -> Event go binding.TouchEvent
 }
 
 // hi.nomi and bin/hi.nomi share a base name and declare one binding, and
-// each is keyed by its path under the project (hi.upper, bin/hi.upper), so
+// each is keyed by its path under the project, after the project's module
+// name (testproject/hi.upper, testproject/bin/hi.upper), so
 // discovery keeps an export for each. Either can be the entry, whose own
 // declarations the runtime keys bare, so the wrapper rekeys each export for
 // its own file, or `nomi run` of that file finds no binding for upper.
@@ -715,7 +716,7 @@ fn upper(s: String) -> String go binding.EchoUpper
 	if err != nil {
 		t.Fatalf("renderWrapper: %v", err)
 	}
-	want := map[string]string{"bin/hi.upper": nested, "hi.upper": top}
+	want := map[string]string{"testproject/bin/hi.upper": nested, "testproject/hi.upper": top}
 	for _, exp := range got[0].Exports {
 		file, ok := want[exp.Key]
 		if !ok || exp.SourceFile != file || exp.EntryKey != "upper" || len(exp.AlsoDeclaredIn) != 0 {
@@ -728,10 +729,13 @@ fn upper(s: String) -> String go binding.EchoUpper
 	}
 }
 
-// BindingModule keys a file by its path under the nearest nomi.toml or go.mod, so two
-// files with one base name in different directories cross under different
-// keys, and a file at the Go module's root keeps its base name. The key is
-// relative: it carries no path of the machine that computed it.
+// BindingModule keys a file by its path under the nearest nomi.toml or go.mod,
+// after the name an import gives that Go module (the last element of its
+// module path), so two files with one base name in different directories,
+// or in different modules, cross under different keys: sqlite/describe.nomi
+// and postgres/describe.nomi each declare `describe`, and one program
+// reaches both through sqlkit's tool. The key is relative: it carries no
+// path of the machine that computed it.
 func TestBindingModule_IsThePathUnderTheNearestGoModule(t *testing.T) {
 	root := t.TempDir()
 	write := func(rel, content string) string {
@@ -748,15 +752,19 @@ func TestBindingModule_IsThePathUnderTheNearestGoModule(t *testing.T) {
 	write("app/go.mod", "module app\n")
 	write("dep/go.mod", "module dep\n")
 	write("app/lib/nomi.toml", "[module]\nname = \"lib\"\n")
+	write("lite/go.mod", "module example.com/sql/sqlite\n")
+	write("pg/go.mod", "module example.com/sql/postgres\n")
 	cases := map[string]string{
 		"app/lib/x.nomi":      "x",
 		"app/lib/sub/y.nomi":  "sub/y",
-		"app/ffi.nomi":        "ffi",
-		"app/a/util.nomi":     "a/util",
-		"app/b/util.nomi":     "b/util",
-		"app/bin/hi":          "bin/hi",
-		"dep/sqlite.nomi":     "sqlite",
-		"dep/inner/conn.nomi": "inner/conn",
+		"app/ffi.nomi":        "app/ffi",
+		"app/a/util.nomi":     "app/a/util",
+		"app/b/util.nomi":     "app/b/util",
+		"app/bin/hi":          "app/bin/hi",
+		"dep/sqlite.nomi":     "dep/sqlite",
+		"dep/inner/conn.nomi": "dep/inner/conn",
+		"lite/describe.nomi":  "sqlite/describe",
+		"pg/describe.nomi":    "postgres/describe",
 		"loose/util.nomi":     "util",
 	}
 	for rel, want := range cases {
