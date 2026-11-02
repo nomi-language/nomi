@@ -104,6 +104,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "timer"},
 	{module: "tls"},
 	{module: "toml"},
+	{module: "toml_host"},
 	{module: "type"},
 	{module: "unit"},
 	{module: "url"},

@@ -28,7 +28,7 @@ import (
 // stdlibCall's order, unchanged: it builds the arguments first and returns
 // bad() when they refuse, WITHOUT reporting the callee's own reason. A typed
 // literal is a call site, so it follows that order. This is not a preference —
-// reporting the callee instead would give one key to `Toml"…"` (whose handler is
+// reporting the callee instead would give one key to `Date"…"` (whose handler is
 // stdlib: `stdlib function outside the scalar subset`) and another to `Sql"…"`
 // (whose handler is the user's own), splitting one gap by where the handler
 // happens to live.

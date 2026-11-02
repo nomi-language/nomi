@@ -1618,6 +1618,20 @@
 16-concurrency/concurrent_runtime_test.nomi:nested_outer_body	ran
 16-concurrency/concurrent_runtime_test.nomi:produce	ran
 16-concurrency/concurrent_runtime_test.nomi:short_fail	ran
+16-concurrency/jobs/app.nomi:App.inspect	ran
+16-concurrency/jobs/app.nomi:Greeting.from_json	ran
+16-concurrency/jobs/app.nomi:Greeting.inspect	ran
+16-concurrency/jobs/app.nomi:Greeting.mood default	ran
+16-concurrency/jobs/app.nomi:Greeting.to_json	ran
+16-concurrency/jobs/app.nomi:boot	ran
+16-concurrency/jobs/app.nomi:boot failure	ran
+16-concurrency/jobs/app.nomi:greet	ran
+16-concurrency/jobs/app.nomi:main	ran
+16-concurrency/jobs/app.nomi:next_report	ran
+16-concurrency/jobs/app.nomi:slow	ran
+16-concurrency/jobs/jobs_test.nomi:eventually	ran
+16-concurrency/jobs/jobs_test.nomi:handlers	ran
+16-concurrency/jobs/jobs_test.nomi:states	ran
 16-concurrency/message_loop/counter_app.nomi:Config.inspect	ran
 16-concurrency/message_loop/counter_app.nomi:Counter.inspect	ran
 16-concurrency/message_loop/counter_app.nomi:Request.inspect	ran
@@ -1643,11 +1657,46 @@
 16-concurrency/supervisors/app.nomi:send_email	ran
 16-concurrency/supervisors/app.nomi:send_welcome	ran
 16-concurrency/supervisors/app.nomi:slow_work	ran
+17-typed-literals/fragments_test.nomi:Count.from_fragments	ran
+17-typed-literals/fragments_test.nomi:Count.inspect	ran
+17-typed-literals/fragments_test.nomi:Shape.from_fragments	ran
+17-typed-literals/fragments_test.nomi:Shape.inspect	ran
 17-typed-literals/html_templates_test.nomi:Campaign.inspect	ran
 17-typed-literals/html_templates_test.nomi:Campaign.to_html	ran
-17-typed-literals/html_templates_test.nomi:literal Url`https://x` at 50:74 failure	ran
-17-typed-literals/html_templates_test.nomi:literal Url`https://x` at 51:67 failure	ran
+17-typed-literals/html_templates_test.nomi:check Url`https://x` at 50:74 failure	ran
+17-typed-literals/html_templates_test.nomi:check Url`https://x` at 51:67 failure	ran
 17-typed-literals/html_templates_test.nomi:render	ran
+17-typed-literals/toml_literal_test.nomi:Port.inspect	ran
+17-typed-literals/toml_literal_test.nomi:Port.to_toml	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"""
+    [module]
+    name = "demo"
+    """ at 21:16 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"""
+    [servers.${name}]
+    ${id} = true
+    a.${id}.b = 1
+    """ at 88:9 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"""
+    port = ${port}
+    ratio = ${ratio}
+    whole = ${whole}
+    on = ${on}
+    day = ${day}
+    noon = ${noon}
+    at = ${at}
+    """ at 46:9 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"grid = ${grid}" at 72:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"hosts = ${hosts}" at 71:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"k = ${odd}" at 34:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"none = ${none}" at 73:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"port = ${port}" at 103:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"t = {${key} = ${a}}" at 81:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"user = ${evil}" at 31:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml"xs = [${a}, ${b}]" at 80:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:literal Date`2026-05-04` at 42:11 failure	ran
+17-typed-literals/toml_literal_test.nomi:literal OffsetDateTime`2026-05-04T09:30:00+02:00` at 44:10 failure	ran
+17-typed-literals/toml_literal_test.nomi:literal Time`12:00:00` at 43:12 failure	ran
 17-typed-literals/typed_literals/html_tags.nomi:Raw.from_fragments	ran
 17-typed-literals/typed_literals/html_tags.nomi:Raw.inspect	ran
 17-typed-literals/typed_literals/html_tags.nomi:Safe.from_fragments	ran
@@ -1665,6 +1714,11 @@
 17-typed-literals/typed_literals/typed_literals_test.nomi:Box.to_string	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:param_strings	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:render_fragment	ran
+17-typed-literals/url_slots_test.nomi:breaks	ran
+17-typed-literals/url_slots_test.nomi:check Url"/${v}/b" at 53:13 failure	ran
+17-typed-literals/url_slots_test.nomi:check Url"https://api.example.com/greet/${v}/end" at 44:13 failure	ran
+17-typed-literals/url_slots_test.nomi:check Url"https://example.com/search?q=${v}&page=2" at 62:13 failure	ran
+17-typed-literals/url_slots_test.nomi:climbs	ran
 18-ffi-and-dynamic/callback_ffi_app/ffi.nomi:apply_twice	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/callback_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/context_ffi_app/ffi.nomi:has_deadline	UNLINKED: a project Go binding this process does not link
@@ -3672,6 +3726,117 @@ std/html.nomi:slot_url_fragment	ran
 std/html.nomi:slot_url_path	ran
 std/html.nomi:slot_url_query	ran
 std/html.nomi:slot_url_start	ran
+std/jobs.nomi:Claimed.equal	ran
+std/jobs.nomi:Claimed.inspect	ran
+std/jobs.nomi:Failure.equal	ran
+std/jobs.nomi:Failure.inspect	ran
+std/jobs.nomi:Failure.to_string	ran
+std/jobs.nomi:Job.inspect	ran
+std/jobs.nomi:Job.inspect	ran
+std/jobs.nomi:Job.kind	ran
+std/jobs.nomi:Job.kind	ran
+std/jobs.nomi:Job.new	ran
+std/jobs.nomi:Job.new	ran
+std/jobs.nomi:Job.renamed_from	ran
+std/jobs.nomi:Job.renamed_from	ran
+std/jobs.nomi:Job.run	ran
+std/jobs.nomi:Job.run	ran
+std/jobs.nomi:Job.timeout	ran
+std/jobs.nomi:Job.timeout	ran
+std/jobs.nomi:JobId.equal	ran
+std/jobs.nomi:JobId.inspect	ran
+std/jobs.nomi:JobId.to_string	ran
+std/jobs.nomi:NewJob.equal	ran
+std/jobs.nomi:NewJob.inspect	ran
+std/jobs.nomi:Next.inspect	ran
+std/jobs.nomi:Rate.burst default	ran
+std/jobs.nomi:Rate.equal	ran
+std/jobs.nomi:Rate.inspect	ran
+std/jobs.nomi:Settle.equal	ran
+std/jobs.nomi:Settle.inspect	ran
+std/jobs.nomi:Worker.id	ran
+std/jobs.nomi:Worker.inspect	ran
+std/jobs.nomi:Worker.new	ran
+std/jobs.nomi:Worker.new default 3	ran
+std/jobs.nomi:Worker.new default 4	ran
+std/jobs.nomi:Worker.new default 5	ran
+std/jobs.nomi:Worker.new default 6	ran
+std/jobs.nomi:Worker.new default 7	ran
+std/jobs.nomi:Worker.new default 8	ran
+std/jobs.nomi:Worker.start	ran
+std/jobs.nomi:backoff	ran
+std/jobs.nomi:charge	ran
+std/jobs.nomi:claim_loop	ran
+std/jobs.nomi:enqueue	ran
+std/jobs.nomi:enqueue	ran
+std/jobs.nomi:enqueue default 5	ran
+std/jobs.nomi:enqueue default 5	ran
+std/jobs.nomi:fields	ran
+std/jobs.nomi:free_slot	ran
+std/jobs.nomi:handlers_by_kind	ran
+std/jobs.nomi:hold_for_rate	ran
+std/jobs.nomi:idle	ran
+std/jobs.nomi:interval	ran
+std/jobs.nomi:renew_until	ran
+std/jobs.nomi:renewing	ran
+std/jobs.nomi:report	ran
+std/jobs.nomi:rfc3339	ran
+std/jobs.nomi:run_claimed	ran
+std/jobs.nomi:run_one	ran
+std/jobs.nomi:settle_for	ran
+std/jobs.nomi:shut_down	ran
+std/jobs.nomi:tidy	ran
+std/jobs.nomi:wake	ran
+std/jobs_testing.nomi:Broken.equal	ran
+std/jobs_testing.nomi:Broken.inspect	ran
+std/jobs_testing.nomi:Broken.to_string	ran
+std/jobs_testing.nomi:Inline.claim	ran
+std/jobs_testing.nomi:Inline.insert	ran
+std/jobs_testing.nomi:Inline.inspect	ran
+std/jobs_testing.nomi:Inline.jobs	ran
+std/jobs_testing.nomi:Inline.new	ran
+std/jobs_testing.nomi:Inline.new default 1	ran
+std/jobs_testing.nomi:Inline.prune	ran
+std/jobs_testing.nomi:Inline.release	ran
+std/jobs_testing.nomi:Inline.renew	ran
+std/jobs_testing.nomi:Inline.rescue	ran
+std/jobs_testing.nomi:Inline.settle	ran
+std/jobs_testing.nomi:Inline.watch	ran
+std/jobs_testing.nomi:JobError.equal	ran
+std/jobs_testing.nomi:JobError.inspect	ran
+std/jobs_testing.nomi:JobState.equal	ran
+std/jobs_testing.nomi:JobState.inspect	ran
+std/jobs_testing.nomi:Opened.inspect	ran
+std/jobs_testing.nomi:Ran.equal	ran
+std/jobs_testing.nomi:Ran.inspect	ran
+std/jobs_testing.nomi:State.inspect	ran
+std/jobs_testing.nomi:StoredJob.equal	ran
+std/jobs_testing.nomi:StoredJob.inspect	ran
+std/jobs_testing.nomi:all_queues	ran
+std/jobs_testing.nomi:change_where	ran
+std/jobs_testing.nomi:checks	ran
+std/jobs_testing.nomi:claim	ran
+std/jobs_testing.nomi:claim_one	ran
+std/jobs_testing.nomi:claims_none	ran
+std/jobs_testing.nomi:conformance	ran
+std/jobs_testing.nomi:conformance default 1	ran
+std/jobs_testing.nomi:expect	ran
+std/jobs_testing.nomi:expire	ran
+std/jobs_testing.nomi:held	ran
+std/jobs_testing.nomi:id_of	ran
+std/jobs_testing.nomi:job	ran
+std/jobs_testing.nomi:kinds	ran
+std/jobs_testing.nomi:other	ran
+std/jobs_testing.nomi:past	ran
+std/jobs_testing.nomi:peek	ran
+std/jobs_testing.nomi:put	ran
+std/jobs_testing.nomi:put_job	ran
+std/jobs_testing.nomi:rolled_back_rule	ran
+std/jobs_testing.nomi:rules	ran
+std/jobs_testing.nomi:run_due	ran
+std/jobs_testing.nomi:run_queued	ran
+std/jobs_testing.nomi:settle	ran
+std/jobs_testing.nomi:take	ran
 std/log.nomi:Field.equal	ran
 std/log.nomi:Field.inspect	ran
 std/log.nomi:Level.at_least	ran
@@ -3965,6 +4130,7 @@ std/sql.nomi:transaction	ran
 std/sql.nomi:transaction	ran
 std/sql.nomi:transaction	ran
 std/sql.nomi:transaction	ran
+std/sql.nomi:transaction	ran
 std/sql.nomi:where_of	ran
 std/sql.nomi:with_connection	ran
 std/sql.nomi:with_connection	ran
@@ -4054,6 +4220,21 @@ std/sql_testing.nomi:times_in_order	ran
 std/sql_testing.nomi:times_table	ran
 std/sql_testing.nomi:violation	ran
 std/sql_testing.nomi:with_effect	ran
+std/toml.nomi:Bool.to_toml	ran
+std/toml.nomi:Date.to_toml	ran
+std/toml.nomi:Float.to_toml	ran
+std/toml.nomi:Int.to_toml	ran
+std/toml.nomi:List<Int>.to_toml	ran
+std/toml.nomi:List<List<Int>>.to_toml	ran
+std/toml.nomi:List<String>.to_toml	ran
+std/toml.nomi:NaiveDateTime.to_toml	ran
+std/toml.nomi:OffsetDateTime.to_toml	ran
+std/toml.nomi:String.to_toml	ran
+std/toml.nomi:Time.to_toml	ran
+std/toml.nomi:Toml.build	ran
+std/toml.nomi:Toml.check	ran
+std/toml.nomi:Toml.inspect	ran
+std/toml.nomi:Toml.text	ran
 std/url.nomi:Place.inspect	ran
 std/url.nomi:Query.add	ran
 std/url.nomi:Query.encode	ran
@@ -4067,10 +4248,11 @@ std/url.nomi:Query.remove	ran
 std/url.nomi:Query.set	ran
 std/url.nomi:Query.to_string	ran
 std/url.nomi:Query.values	ran
+std/url.nomi:Url.build	ran
+std/url.nomi:Url.check	ran
 std/url.nomi:Url.equal	ran
 std/url.nomi:Url.escaped_fragment	ran
 std/url.nomi:Url.escaped_path	ran
-std/url.nomi:Url.from_fragments	ran
 std/url.nomi:Url.hash	ran
 std/url.nomi:Url.hostname	ran
 std/url.nomi:Url.inspect	ran
@@ -4093,14 +4275,19 @@ std/url.nomi:Userinfo.equal	ran
 std/url.nomi:Userinfo.hash	ran
 std/url.nomi:Userinfo.inspect	ran
 std/url.nomi:Userinfo.to_string	ran
+std/url.nomi:`!` failure UrlError	ran
+std/url.nomi:escapable	ran
 std/url.nomi:escape_path_segment	ran
 std/url.nomi:escape_query	ran
 std/url.nomi:flag	ran
 std/url.nomi:from_parts	ran
+std/url.nomi:keep_path	ran
 std/url.nomi:maybe_text	ran
 std/url.nomi:pairs_of	ran
+std/url.nomi:path_slot	ran
 std/url.nomi:place_after	ran
 std/url.nomi:query_from_text	ran
+std/url.nomi:slot_text	ran
 std/url.nomi:to_parts	ran
 std/url.nomi:unescape_path_segment	ran
 std/url.nomi:unescape_query	ran
