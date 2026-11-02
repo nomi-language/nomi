@@ -98,6 +98,8 @@ const referenceItems = [
 		'sql_testing',
 		'startup',
 		'steppable',
+		'storage',
+		'storage_testing',
 		'strings',
 		'structs',
 		'subtract',

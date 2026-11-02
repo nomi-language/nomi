@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
 
@@ -218,11 +218,22 @@ module is. `TestProgramStdModulesQualify` holds each listed module to the
 rule: no `host fn` or `host type`, no shared std module imports it, and it
 checks and lowers with no decline.
 
+A listed module's reference editor checks the module from edited source, and
+the listed modules its editor imports are lowered beside it from the shared
+analysis (std/storage_testing beside an edited std/storage). Those name the
+shared copy's declarations, so each is resolved to the edited module's
+declaration of the same kind and name (`implFuncTwins`): its types in the
+type registry, and its module scope and file-level functions in the file
+index (`indexEditedStdTwins`), so `storage.check_key` in storage_testing
+calls the edited module's function.
+
 A call into another file that leaves a defaulted parameter out fills it
 where the call is when every name the default mentions means the same
 there, and otherwise calls an accessor the declaring file builds, one per
 defaulted parameter, taking the parameters before it (siblingdefault.go).
-A monomorphic impl's `pub` members get theirs as the impl is emitted, a
+A file builds them for each `pub fn`, and for each private `fn` when its
+partner test, the one file that may call it, is in the program. A
+monomorphic impl's `pub` members get theirs as the impl is emitted, a
 generic member with its own type parameters per instance
 (`methodInstAccessors`), and an impl function of a generic type's instance
 (`Job.new` from a file that never imports the `Duration` its `timeout`
@@ -516,8 +527,9 @@ holds first-party modules that need third-party Go code or are opinionated
 layers over std: database drivers (`lib/sql/sqlite`, over
 modernc.org/sqlite, and `lib/sql/postgres`, over pgx), `lib/sql/migrate`
 (the migration runner sqlkit's `migrate` calls), `lib/sql/sqlkit`,
-`lib/markdown`, over goldmark, `lib/image`, over golang.org/x/image, later
-an HTTP router or framework.
+`lib/markdown`, over goldmark, `lib/image`, over golang.org/x/image,
+`lib/jobs/postgres` and `lib/storage/s3`, Nomi alone over std, later an
+HTTP router or framework.
 
 `lib/markdown` renders with goldmark's CommonMark and GFM extensions and
 keeps its safe defaults (raw HTML omitted, dangerous URLs emptied), which is
@@ -788,6 +800,56 @@ against a fake server written in Go (STARTTLS with AUTH PLAIN and LOGIN,
 TLS from the first byte, no TLS) and reads what arrives with Go's
 net/mail, mime and mime/multipart, so the encoder is checked by parsers
 that share nothing with it.
+
+## Object storage
+
+`std/storage` and `std/storage_testing` are written in Nomi alone and
+lowered with each program. `Store` is an interface no function of which
+returns `self` or takes two `self` operands, so it is dispatched on
+interface values, and `storage.local`, `storage_testing.failing` and
+`s3.store` each answer a `Store` over a private struct, so boot code picks
+a backend with an `if` whose branches are both `Store`. Every backend calls
+`check_key` before anything else, and `check_content_type` in `put`; the
+key grammar (unreserved URL characters, no empty segment, no segment
+starting with `.`) is what keeps the local store inside its root, with no
+path cleaning.
+
+The local store goes through std/fs, so `fs_testing.run` sandboxes it. A
+`put` writes the content type to `<root>/.nomi-storage/types/<key>` and
+then the bytes to `<root>/<key>`, each with `WriteMode.ReplaceAtomically`,
+whose temporary file starts with `.`, so no key names it. A read of a key
+whose path is a directory, or runs through a file, is `NotFound`; a file
+with no type file is typed by `http.detect_content_type`. `storage.handler`
+answers through `Response.content`, which runs Go's `ServeContent` for
+ranges and conditional requests, and then sets the stored type on a 200 or
+a single-range 206.
+
+`Memory` keeps a `Map<String, Object>` in a `Channel<State>` of capacity
+one, as `jobs_testing.Inline` does. `storage_testing.conformance` runs each
+rule on a fresh store from `open`; `Memory` passes it, and the corpus runs
+the local store through it in a sandbox and in a temporary directory. There
+is no rule that keys `a` and `a/b` coexist, which S3 allows and a directory
+tree cannot.
+
+`lib/storage/s3` is Nomi over std/http with no Go code. Its signer follows
+AWS's SigV4 for S3: one URI encoding of the path (no double encoding and no
+`.` normalization, unlike other AWS services), the query re-encoded and
+sorted, every header the request carries signed with `host`, and the body's
+SHA-256 or `UNSIGNED-PAYLOAD`. It builds a request's `Url` with the encoded
+path in `raw_path` when it differs, so what Go sends is what was signed.
+std/url's escapers are Go's, which differ from SigV4's (`$` kept, a space
+as `+`), so the module has its own `uri_encode`. S3's error documents are
+read with three regular expressions for `Code`, `Message` and `Region`, and
+the five predefined entities; std has no XML. Each attempt is signed afresh,
+and a call that ends `Unavailable` (a transport failure or a 429 or 5xx)
+sleeps 100 ms, then 400 ms, with up to half again from the clock's
+nanoseconds, before trying again. A library cannot read the context in
+force, so a retry does not check the deadline itself: a passed deadline
+unwinds the task. Its tests sign AWS's three published examples, and
+answer requests with std/http_testing, including a fake server over a
+`Memory` that runs the conformance suite; `lib/storage/minio` runs it
+against a real MinIO, and `TestLibModules` skips that project without
+`minio` on PATH.
 
 ## Processes
 

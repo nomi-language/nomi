@@ -177,6 +177,42 @@ fn main() -> Result<Unit, http.Error> {
 The page cannot listen on a port, so this one does not run here.
 `nomi run` serves it on port 8080.
 
+## Storing files
+
+Uploaded files go in a [`Store`](/reference/storage/), an interface over a
+place objects live under keys. `storage.local(root)` keeps them in a
+directory, `lib/storage/s3` in a bucket on any S3-protocol server, and
+`storage_testing.Memory` in memory for tests. Code that stores files takes
+a `Store`, so boot picks the backend and nothing else changes.
+`storage.handler` serves any store's objects through the app, with their
+stored content type:
+
+```nomi-run
+import {
+    std/http.{Headers, Route, Router}
+    std/http_testing
+    std/storage.{self, Store}
+    std/storage_testing.Memory
+}
+
+fn main() {
+    store = Memory.new()
+    _ = Store.put(store, "avatars/7.png", String.to_bytes("png"), "image/png")
+    router = Router.new([#(Route`GET /files/{key...}`, storage.handler(store))])!
+    response = Router.serve(router, http_testing.request(.Get, "/files/avatars/7.png"))
+    dbg Headers.get(response.headers, "Content-Type")
+    dbg "${Store.url(store, "avatars/7.png")!}"
+}
+```
+<!-- expect
+dbg line 13: Headers.get(response.headers, "Content-Type") = Some("image/png")
+dbg line 14: "${Store.url(store, "avatars/7.png")!}" = "https://storage.test/avatars/7.png"
+-->
+
+A key is ASCII letters, digits, `-`, `_`, `.` and `~` in segments
+separated by `/`, and no segment starts with a dot, so a key from a request
+cannot reach outside a local store's directory.
+
 ## Testing against a real server
 
 A test that needs a real connection, for a client's redirects, cookies or

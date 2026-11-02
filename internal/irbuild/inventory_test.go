@@ -96,6 +96,8 @@ var stdlibInventory = []stdModuleRow{
 	{module: "sql"},
 	{module: "sql_testing"},
 	{module: "steppable"},
+	{module: "storage"},
+	{module: "storage_testing"},
 	{module: "strings"},
 	{module: "structs"},
 	{module: "subtract"},

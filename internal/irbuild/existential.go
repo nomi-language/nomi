@@ -1,6 +1,8 @@
 package irbuild
 
 import (
+	"strings"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -600,6 +602,13 @@ func pickAnyName(n ast.Node, out map[string]bool) bool {
 		out[t.Module] = true
 	case *ast.TypeIdent:
 		out[t.Name] = true
+	case *ast.TaggedString:
+		// A typed literal's tag names its type, or the file that declares
+		// it (`url.Url`): the literal's handler is found through it.
+		if t.Tag != "" {
+			name, _, _ := strings.Cut(t.Tag, ".")
+			out[name] = true
+		}
 	}
 	return false
 }
