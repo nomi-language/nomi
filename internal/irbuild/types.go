@@ -1134,6 +1134,21 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 		if k, ok := g.stdSrcTypeOf(te); ok {
 			return k
 		}
+		// `Fragment<I>` at a substituted `I` resolves by the position std
+		// wrote it at, in std's file (preludeTypeOf reads srcFA), so this
+		// file's own `Fragment` is not asked.
+		if gt, isGeneric := te.(*ast.GenericType); isGeneric {
+			if k, isPrelude := g.preludeTypeOf(gt); isPrelude {
+				return k
+			}
+		}
+		// The arms below look a head name up in this file's tables, which
+		// would answer with this file's own same-named declaration, not
+		// std's: the function is a signature gap of its own
+		// (methodSignatureGap).
+		if g.stdSrcShadowed(te) {
+			return kindInvalid
+		}
 	}
 	if _, isSelf := te.(*ast.SelfType); isSelf {
 		// `self` names the implementor while an interface default is

@@ -471,3 +471,145 @@ fn main() {
 }
 `, "Int True\nFloat True\nString True\nBool True\nList True\nSet True\nMap True\nBytes True\nMaybe True\nDate True\nP True\nList True\nMaybe True\nP True\nList True\nMap True\nP True\nInt True\nP True\n")
 }
+
+// A file that declares its own `Json` holds values as std's ToJson, whose
+// `to_json` returns std's `Json`: the signature resolves in std's scope, so
+// the result is std's enum, not the file's struct. At a binding, a
+// parameter, a struct field and over a program impl. Beside it, the file's
+// own interface whose function returns `Json` means the file's struct.
+func TestStdProgIface_SignatureNamesATypeTheFileAlsoDeclares(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import std/io
+import std/json
+import std/json.ToJson
+
+struct Json {
+    raw: String
+}
+
+interface Encode {
+    fn encode(v: self) -> Json
+}
+
+struct Box {
+    v: ToJson
+}
+
+struct Point {
+    x: Int
+}
+
+impl ToJson for Point {
+    fn to_json(p: Point) -> json.Json {
+        ToJson.to_json([p.x, p.x])
+    }
+}
+
+impl Encode for Point {
+    fn encode(p: Point) -> Json {
+        Json{raw: "p${p.x}"}
+    }
+}
+
+fn encoded(v: ToJson) -> String {
+    "${ToJson.to_json(v)}"
+}
+
+fn raw(e: Encode) -> String {
+    Encode.encode(e).raw
+}
+
+fn main() {
+    x: ToJson = 5
+    io.print("${ToJson.to_json(x)}")
+    io.print(encoded("hi"))
+    io.print(encoded(Point{x: 7}))
+    b = Box{v: [1, 2]}
+    io.print(encoded(b.v))
+    io.print(raw(Point{x: 3}))
+    io.print(Json{raw: "own"}.raw)
+}
+`, "5\n\"hi\"\n[7,7]\n[1,2]\np3\nown\n")
+}
+
+// The same across files: a sibling holds a value as ToJson in a struct
+// field, and the file that reads it declares its own `Json`; and the other
+// way, the sibling declares a `Json` and the entry holds the ToJson.
+func TestStdProgIface_SignatureNameShadowedAcrossFiles(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	typeCycleRun(t, map[string]string{
+		"nomi.toml": "[module]\nname = \"held\"\nentry_points = [\"main\"]\n",
+		"main.nomi": `import boxes
+import std/io
+import std/json.ToJson
+
+struct Json {
+    raw: String
+}
+
+fn main() {
+    io.print("${ToJson.to_json(boxes.make().v)}")
+    io.print(boxes.shown(boxes.make().v))
+    k: ToJson = ["a"]
+    io.print(boxes.shown(k))
+    io.print(Json{raw: "own"}.raw)
+}
+`,
+		"boxes.nomi": `import std/json.ToJson
+
+pub struct Json {
+    n: Int
+}
+
+pub struct Box {
+    v: ToJson
+}
+
+pub fn make() -> Box {
+    Box{v: Json{n: 4}.n}
+}
+
+pub fn shown(v: ToJson) -> String {
+    "${ToJson.to_json(v)}"
+}
+`,
+	}, "4\n4\n[\"a\"]\nown\n")
+}
+
+// A program's own typed-literal handler in a file that declares its own
+// `Fragment`: the impl names std's as `literals.Fragment`, and std's
+// generic Literal interface reads `Fragment<I>` by the position std wrote it
+// at, so neither resolves to the file's struct.
+func TestStdProgIface_LiteralHandlerBesideAFileFragment(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import std/io
+import std/literals
+import std/literals.Literal
+
+struct Fragment {
+    x: Int
+}
+
+struct Joiner {
+    s: String
+}
+
+impl Literal<String, Joiner> for Joiner {
+    fn from_fragments(fragments: List<literals.Fragment<String>>) -> Joiner {
+        Joiner{s: "${Iter.count(fragments)}"}
+    }
+}
+
+fn main() {
+    name = "a"
+    io.print(Joiner"x ${name} y".s)
+    io.print("${Fragment{x: 1}.x}")
+}
+`, "3\n1\n")
+}
