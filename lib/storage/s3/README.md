@@ -1,9 +1,17 @@
 # s3
 
 A `std/storage` backend for any server that speaks the S3 protocol:
-DigitalOcean Spaces, MinIO, Cloudflare R2, Backblaze B2 and AWS. It is Nomi
-over `std/http`, with SigV4 signing over `std/hash`, and has no Go code of
-its own.
+DigitalOcean Spaces, MinIO, Cloudflare R2, Backblaze B2 and AWS.
+`s3.store(config)` returns a `Store`, std/storage's interface, so code
+written against `Store` runs on it unchanged. It is Nomi over `std/http`,
+with SigV4 signing over `std/hash`, and has no Go code of its own.
+
+```
+nomi add github.com/nomi-language/nomi/lib/storage/s3
+```
+
+This `boot` stores files in a Spaces bucket in production and in a local
+directory elsewhere:
 
 ```nomi
 import {
@@ -35,8 +43,10 @@ fn boot(startup: Startup) -> Result<App, String> {
 }
 ```
 
-- `s3.store(config)` answers a `Store`, so code that stores files takes a
-  `Store` and runs the same against `storage.local` in development and
+- `s3.store(config)` checks the config and sends nothing. An endpoint
+  with a path, a bucket name S3 refuses, an empty key and the like are
+  `Err(.Backend{code: "InvalidConfig", ...})`. Code that takes a `Store`
+  runs the same against `storage.local` in development and
   `std/storage_testing`'s `Memory` in tests.
 - `region` defaults to `us-east-1`, which suits MinIO and Spaces; R2 wants
   `auto`, and AWS and B2 the bucket's own region.
@@ -49,14 +59,18 @@ fn boot(startup: Startup) -> Result<App, String> {
   object for up to 7 days with no credentials. `s3.sign` and `s3.presign`
   sign a request this module does not make, such as `ListObjectsV2`.
 
-Listing, multipart uploads, streaming, session tokens and bucket
-management are not built.
+## Not built
+
+- Listing, multipart uploads and streaming.
+- Session tokens and AWS configuration: it takes a static key pair and an
+  explicit endpoint.
+- Bucket management.
 
 ## Tests
 
 `nomi test lib/storage/s3` needs no server: it checks AWS's published SigV4
 examples byte for byte, and the requests the store sends, with
-`std/http_testing`. `lib/storage/minio` runs the conformance suite,
-presigned URLs and a public object against a MinIO it starts, when `minio`
-is on `PATH`; its `real.nomi` runs the same checks against any bucket the
-environment names.
+`std/http_testing`. [`lib/storage/minio`](../minio) runs std/storage's
+conformance suite, presigned URLs and a public object against a throwaway
+MinIO server it starts, and its `real.nomi` runs the same checks against
+any bucket the environment names.

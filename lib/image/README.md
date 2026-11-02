@@ -6,14 +6,26 @@ and [golang.org/x/image](https://pkg.go.dev/golang.org/x/image).
 `Image.fit` scales one down into a box, and `Image.encode_jpeg` and
 `Image.encode_png` write it back out.
 
+```
+nomi add github.com/nomi-language/nomi/lib/image
+```
+
 ```nomi
 import image.{self, Image}
 
 fn thumbnail(upload: Bytes) -> Result<Bytes, image.Error> {
     picture = image.decode(upload)?
-    Ok(Image.fit(picture, 300, 200) |> Image.encode_jpeg())
+
+    Ok(
+        Image.fit(picture, 300, 200)
+        |> Image.encode_jpeg()
+    )
 }
 ```
+
+The module's Go code is built into the program's runner the first time a
+program that uses it runs, with the `go` on `PATH` or the Go toolchain
+`nomi` downloads.
 
 ## What it does
 
@@ -52,7 +64,7 @@ for quality resizing. On a 2048 by 1536 photo its downscales to 800 by 600
 and 267 by 200 are within 46 and 43 dB PSNR of a Lanczos resize, a
 difference an eye does not see.
 
-## Not handled
+## Not built
 
 - **EXIF orientation.** A phone photo stored sideways with an orientation
   tag decodes sideways; the tag is not read.
