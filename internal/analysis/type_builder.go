@@ -2546,6 +2546,14 @@ func registerQualifiedTypesFromScope(reg *TypeRegistry, prefix string, scope *Sc
 		if prefix != "" {
 			name = prefix + "." + ts.Name
 		}
+		if tReal.Type == nil && tReal.Kind == SymbolTypeAlias && prefix != "" {
+			// Another module's `typealias` this file reaches through its
+			// qualifier (`sqlkit.Migration`) may not be resolved yet: modules
+			// build their types in an order this file does not control. Its
+			// qualified name is registered for the first lookup instead.
+			registerQualifiedAliasLater(reg, name, tReal)
+			continue
+		}
 		if tReal.Type != nil {
 			switch tReal.Kind {
 			case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
@@ -2556,6 +2564,19 @@ func registerQualifiedTypesFromScope(reg *TypeRegistry, prefix string, scope *Sc
 			}
 		}
 	}
+}
+
+// registerQualifiedAliasLater registers name for alias's type at the first
+// lookup that finds the alias resolved. A lookup before then finds nothing and
+// leaves the registration in place for the next one.
+func registerQualifiedAliasLater(reg *TypeRegistry, name string, alias *Symbol) {
+	reg.RegisterLazy(name, func() {
+		if alias.Type == nil {
+			registerQualifiedAliasLater(reg, name, alias)
+			return
+		}
+		reg.Register(name, alias.Type)
+	})
 }
 
 func registerQualifiedTypeMembers(reg *TypeRegistry, prefix string, sym *Symbol) {

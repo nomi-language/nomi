@@ -1223,6 +1223,18 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 		}
 		d, found := g.namespacedType(qt)
 		if !found {
+			// `shapes.Shape`, `sql.Conn`: an interface named through the
+			// qualifier of the module that declares it, the same existential
+			// the bare imported name gives. Ahead of qualifiedStdKind, which
+			// answers a std module lowered with the program by projecting its
+			// interface type, and that projection has no answer while this
+			// file's struct fields are still being resolved.
+			if id, isIface := g.moduleQualifiedIface(qt); isIface {
+				if id.lowerable {
+					return existential(id)
+				}
+				return kindInvalid
+			}
 			// `random.Error` — a std type named through its module's qualifier.
 			// See modulequaltype.go.
 			if k, isStd := g.qualifiedStdKind(qt); isStd {

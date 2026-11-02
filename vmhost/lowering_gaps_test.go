@@ -83,47 +83,19 @@ fn main() {
 `,
 	},
 	{
-		name: "gapStructFieldOfAModuleQualifiedStdInterface",
-		fix: "builder: a struct field typed by a std interface written through its module " +
-			"(`db: sql.Conn`) declines at the literal, while the same field written `Conn` " +
-			"(imported by name) lowers, and so does a binding annotated `sql.Conn`; an " +
-			"application struct with such a field declines its `boot`",
-		reason: "a struct literal: Holder",
+		name: "gapModuleQualifiedInterfaceCall",
+		fix: "builder: a function of an interface named through the module that declares it, " +
+			"`sql.Conn.dialect(c)` or `shapes.Shape.area(s)`, declines when the module is a " +
+			"program module or a std module lowered with the program; `Conn.dialect(c)` with " +
+			"`Conn` imported by name lowers, and so does a std module's `matcher.Matcher.find_in`",
+		reason: "an ident bound nowhere this builder can see",
 		noSkip: true,
 		src: `import std/sql
 import std/sql_testing.Fake
 
-struct Holder {
-    db: sql.Conn
-}
-
 fn main() {
-    h = Holder{db: Fake.new()}
-    sql.close_quietly(h.db)
-}
-`,
-	},
-	{
-		name: "gapStructLiteralThroughAnAliasOfAnImportedStruct",
-		fix: "builder: a struct literal written through a `typealias` whose target is another " +
-			"file's struct (`shapes.P{x: 1}`, `pub typealias P g.Pt`) declines; the literal " +
-			"through an alias of a struct in the alias's own file lowers. Across modules the " +
-			"checker also refuses the qualified alias as a type (`unknown type`)",
-		reason: "a struct literal: shapes.P",
-		noSkip: true,
-		src: `// FILE: main.nomi
-import shapes
-
-fn main() {
-    dbg shapes.P{x: 1}
-}
-// FILE: shapes.nomi
-import geom as g
-
-pub typealias P g.Pt
-// FILE: geom.nomi
-pub struct Pt {
-    x: Int
+    c: sql.Conn = Fake.new()
+    dbg sql.Conn.dialect(c)
 }
 `,
 	},

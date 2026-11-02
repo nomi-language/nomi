@@ -105,15 +105,10 @@ pub struct Changed {
 
 derive Equatable for Changed
 
-/// One migration: its path from the module root and its SQL. The generated
-/// schema file holds `migrations`, a list of them in name order, which
-/// `migrate` hands to the migrate module.
-pub struct Migration {
-    path: String
-    sql: String
-}
-
-derive Equatable for Migration
+/// One migration: its path from the module root and its SQL, the migrate
+/// module's own type. The generated schema file holds `migrations`, a list
+/// of them in name order, which `migrate` hands to the migrate module.
+pub typealias Migration runner.Migration
 
 /// Bring `conn`'s database up to date with `migrations`, as the migrate
 /// module's `apply` does: under a lock, run each one it has not run yet, in
@@ -122,12 +117,7 @@ derive Equatable for Migration
 /// `Error.Database{code: "migrate"}` naming its file; a migration that fails
 /// answers its own error, and the ones before it stay applied.
 pub fn migrate(conn: Conn, migrations: List<Migration>) -> Result<Unit, sql.Error> {
-    runner.apply(
-        conn,
-        migrations
-        |> Iter.map(fn m -> runner.Migration{path: m.path, sql: m.sql})
-        |> Iter.to_list(),
-    )
+    runner.apply(conn, migrations)
     |> Result.map(fn _ -> Unit)
     |> Result.map_err(fn e -> {
         case e {
