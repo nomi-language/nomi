@@ -188,6 +188,7 @@ func (g *gen) stdSrcTypeOf(te ast.TypeExpr) (kind, bool) {
 		}
 		g.stdSrcAnchors[g.stdSrc] = anchors
 	}
+	// kindInvalid: lookup — a miss answers false, and the caller resolves the type its usual way, which refuses what nothing resolves.
 	if k := stdTypeKind(te, anchors); k != kindInvalid {
 		return k, true
 	}
