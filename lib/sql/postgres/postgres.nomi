@@ -21,9 +21,12 @@
 
 import {
     std/calendar.{Date, NaiveDateTime, Time}
+    std/channels.{Arm, Channel, Receiver, Sender}
+    std/duration.Duration
     std/instant.Instant
     std/json.Json
     std/sql.{self, Conn, ConstraintKind, Dialect, Row, Statement, Value}
+    std/supervisors.Supervisor
     std/uuid.Uuid
 }
 
@@ -119,6 +122,14 @@ fn wait_raw(l: ListenHandle) -> Notice go goside.Wait
 
 fn close_listener_raw(l: ListenHandle) -> Failure go goside.CloseListener
 
+fn listener_closed_raw(l: ListenHandle) -> Bool go goside.IsClosed
+
+// Whether a `wait` is blocked on the server now; for this module's tests.
+fn listener_waiting_raw(l: ListenHandle) -> Bool go goside.Waiting
+
+// How many notifications `wait` has answered; for this module's tests.
+fn listener_received_raw(l: ListenHandle) -> Int go goside.Received
+
 /// A pool of connections to a Postgres database, or a transaction or
 /// savepoint on it: what `pool` and `connect` answer, and what
 /// `Conn.begin` answers on one.
@@ -195,10 +206,89 @@ impl Listener {
         Ok(Notification{channel: notice.channel, payload: notice.payload})
     }
 
-    /// Closes the listener's connection. A `close` while a `wait` runs on
-    /// another task waits for it to end. Closing it again does nothing.
+    /// Closes the listener's connection. A `wait` running on another task
+    /// ends with `Err(.Closed)`. Closing it again does nothing.
     pub fn close(listener: Listener) -> Result<Unit, sql.Error> {
         failed(close_listener_raw(listener.handle))
+    }
+
+    /// The listener's notifications as a channel, so one can be an arm of
+    /// `Channel.select` beside a timer or another channel: `forward` runs
+    /// in a task under `supervisor`, which an app creates in `boot`, and the
+    /// channel holds up to `capacity` notifications the reader has not
+    /// taken yet. Call it once per listener.
+    pub fn receiver(
+        listener: Listener,
+        supervisor: Supervisor,
+        capacity: Int = 16,
+    ) -> Receiver<Result<Notification, sql.Error>> {
+        channel = Channel.buffered<Result<Notification, sql.Error>>(capacity)
+        _ = Supervisor.spawn(supervisor, fn -> Listener.forward(listener, channel.sender))
+        channel.receiver
+    }
+
+    /// Waits for each notification and sends it on `sender`, until the
+    /// listener closes, the calling task is cancelled (as a supervisor's
+    /// drain does at shutdown), or the connection fails. Then it closes
+    /// `sender` and returns. A failure is sent first, as the last value,
+    /// `Err(e)`: a reader that receives `None` knows the listener was
+    /// closed or the task was stopped, and one that receives `Err` knows
+    /// the connection failed. `forward` must be `sender`'s only sender,
+    /// since it closes the channel. While the channel is full it looks
+    /// every 200 milliseconds at whether the listener was closed, so
+    /// `close` ends it even when nothing reads the channel. Two tasks
+    /// forwarding one listener take turns, and each notification goes to
+    /// one of them.
+    pub fn forward(listener: Listener, sender: Sender<Result<Notification, sql.Error>>) {
+        case Listener.wait(listener) {
+            Ok(notification) ->
+                if deliver(listener, sender, Ok(notification)) {
+                    Listener.forward(listener, sender)
+                } else {
+                    Sender.close(sender)
+                }
+
+            Err(.Closed) ->
+                Sender.close(sender)
+
+            Err(.Timeout) ->
+                Sender.close(sender)
+
+            Err(e) -> {
+                _ = deliver(listener, sender, Err(e))
+                Sender.close(sender)
+            }
+        }
+    }
+}
+
+// How often a send blocked on a full channel looks again at whether its
+// listener was closed. A closed listener otherwise keeps the task until
+// the reader takes a value or the program stops.
+once forward_recheck = Duration.milliseconds(200)
+
+// Sends `value`, looking again every `forward_recheck` at whether the
+// listener was closed while the channel stays full. False when it was.
+fn deliver(
+    listener: Listener,
+    sender: Sender<Result<Notification, sql.Error>>,
+    value: Result<Notification, sql.Error>,
+) -> Bool {
+    sent = Channel.select([
+        Arm.send(sender, value, fn _ -> Some(True)),
+        Arm.after(forward_recheck, fn -> None),
+    ])
+
+    case sent {
+        Some(_) ->
+            True
+
+        None ->
+            if listener_closed_raw(listener.handle) {
+                False
+            } else {
+                deliver(listener, sender, value)
+            }
     }
 }
 

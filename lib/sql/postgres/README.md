@@ -54,7 +54,30 @@ fn main() -> Result<Unit, Error> {
 - `postgres.listen(url, channel)` is a `Listener` on a connection of its
   own: `Listener.wait` answers the next `Notification` sent on the
   channel (`NOTIFY` or `pg_notify`), waiting as long as the task's context
-  allows.
+  allows. `Listener.close` ends a `wait` running on another task with
+  `Error.Closed`.
+- `Listener.receiver(listener, supervisor)` is the listener's
+  notifications as a channel, `Receiver<Result<Notification, Error>>`, so
+  one can be an arm of `Channel.select` beside a timer:
+
+  ```nomi
+  notes = Listener.receiver(listener, App.workers)
+
+  Channel.select([
+      Arm.receive(notes, fn note -> handle(note)),
+      Arm.after(Duration.seconds(30), fn -> poll()),
+  ])
+  ```
+
+  A task under the supervisor, which an app creates in `boot`, runs
+  `Listener.forward`, which a program can also run in a task of its own.
+  The channel closes when the task ends: after `close`, when the task is
+  cancelled (as the supervisor's drain does at shutdown), or after a
+  connection failure, which arrives first as a last value, `Err(e)`. So
+  `None` means the listener was closed or the program is stopping, and
+  `Err` means the connection failed. While the channel is full the task
+  looks every 200 milliseconds at whether the listener was closed, so
+  `close` ends it even when nothing reads the channel.
 - `postgres.scratch()` is the URL of a fresh empty database on a throwaway
   server, for tests. The first call in a process starts the server, with
   the `initdb` and `postgres` on `PATH`, in a temporary directory and on a
