@@ -266,15 +266,23 @@ one at a time; a row that does not decode stops it with the error.
 Every generated function takes the `Conn` first, so one function runs on a
 connection, a transaction (`sql.transaction`) or a test's.
 
-`sqlkit.migrate(conn, schema.migrations)` brings a database up to date: it
-runs each generated migration the database has not run, in order, each in
-its own transaction with its record. The records are the table
-`nomi_migrations` (`version`, the migration's file name; `checksum`, of its
-text; `applied_at`), which the first run creates. So it builds a test's
-fresh database and migrates one that lives on, run after run. A migration
-whose text changed after it ran is refused before anything runs, with
-`sql.Error.Database` coded `sqlkit` naming the file: write the change as a
-new migration.
+`sqlkit.migrate(conn, schema.migrations)` brings a database up to date
+through the [migrate](../migrate) module: under a lock (on Postgres an
+advisory lock, on SQLite the write lock), it runs each generated migration
+the database has not run, in order, each in a savepoint with its record.
+The records are the table `nomi_migrations` (`version`, the migration's
+file name; `checksum`, of its text; `applied_at`), which the first run
+creates. So it builds a test's fresh database and migrates one that lives
+on, run after run, and two processes that start at once do not both
+migrate. A migration whose text changed after it ran is refused before
+anything runs, with `sql.Error.Database` coded `migrate` naming the file:
+write the change as a new migration. A migration that fails answers its
+own error; the ones before it stay applied.
+
+The migrations directory is read as the migrate module reads it: the
+`.sql` files directly in it, in name order, without `.down.sql` files, so
+a directory golang-migrate keeps (`000001_x.up.sql`, `000001_x.down.sql`)
+describes the schema its `.up.sql` files build.
 
 ### Testing with the schema
 

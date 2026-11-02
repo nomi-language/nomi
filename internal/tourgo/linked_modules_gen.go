@@ -886,6 +886,38 @@ func (b *tourModule0Bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	return v0, nil
 }
 
+// The tour module migrate (github.com/nomi-language/nomi/lib/sql/migrate)
+
+var (
+	_ = errors.New
+	_ = fmt.Errorf
+	_ = rt.TupleDesc
+)
+
+// tourModule1Bound holds the descriptors the adapters build with, resolved once.
+type tourModule1Bound struct {
+	env *hostadapt.Env
+}
+
+// tourModule1Specs lists the descriptor specs the adapters build with, so an engine can
+// link its own descriptors for them before tourModule1Bind.
+func tourModule1Specs() []*hostadapt.DescSpec {
+	return []*hostadapt.DescSpec{}
+}
+
+// tourModule1Names lists every binding this file adapts, in table order.
+func tourModule1Names() []string {
+	return []string{}
+}
+
+// tourModule1Bind resolves every descriptor through env and answers the adapters by
+// binding name.
+func tourModule1Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
+	b := &tourModule1Bound{env: env}
+	_ = b
+	return map[string]hostadapt.Func{}, nil
+}
+
 // The tour module sqlkit (github.com/nomi-language/nomi/lib/sql/sqlkit)
 
 var (
@@ -893,28 +925,28 @@ var (
 	_ = fmt.Errorf
 )
 
-var tourModule1Spec_d0 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
+var tourModule2Spec_d0 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
 
-var tourModule1Spec_d1 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
+var tourModule2Spec_d1 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
 
-// tourModule1Bound holds the descriptors the adapters build with, resolved once.
-type tourModule1Bound struct {
+// tourModule2Bound holds the descriptors the adapters build with, resolved once.
+type tourModule2Bound struct {
 	env *hostadapt.Env
 	d0  *rt.TypeDesc
 	d1  *rt.TypeDesc
 }
 
-// tourModule1Specs lists the descriptor specs the adapters build with, so an engine can
-// link its own descriptors for them before tourModule1Bind.
-func tourModule1Specs() []*hostadapt.DescSpec {
+// tourModule2Specs lists the descriptor specs the adapters build with, so an engine can
+// link its own descriptors for them before tourModule2Bind.
+func tourModule2Specs() []*hostadapt.DescSpec {
 	return []*hostadapt.DescSpec{
-		tourModule1Spec_d0,
-		tourModule1Spec_d1,
+		tourModule2Spec_d0,
+		tourModule2Spec_d1,
 	}
 }
 
-// tourModule1Names lists every binding this file adapts, in table order.
-func tourModule1Names() []string {
+// tourModule2Names lists every binding this file adapts, in table order.
+func tourModule2Names() []string {
 	return []string{
 		"remove_all",
 		"temp_dir",
@@ -922,15 +954,15 @@ func tourModule1Names() []string {
 	}
 }
 
-// tourModule1Bind resolves every descriptor through env and answers the adapters by
+// tourModule2Bind resolves every descriptor through env and answers the adapters by
 // binding name.
-func tourModule1Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
-	b := &tourModule1Bound{env: env}
+func tourModule2Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
+	b := &tourModule2Bound{env: env}
 	var err error
-	if b.d0, err = env.Desc(tourModule1Spec_d0); err != nil {
+	if b.d0, err = env.Desc(tourModule2Spec_d0); err != nil {
 		return nil, err
 	}
-	if b.d1, err = env.Desc(tourModule1Spec_d1); err != nil {
+	if b.d1, err = env.Desc(tourModule2Spec_d1); err != nil {
 		return nil, err
 	}
 	return map[string]hostadapt.Func{
@@ -941,7 +973,7 @@ func tourModule1Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 }
 
 // in2 reads a String as Go string.
-func (b *tourModule1Bound) in2(fr *rt.Frame, v rt.Value) (out string, err error) {
+func (b *tourModule2Bound) in2(fr *rt.Frame, v rt.Value) (out string, err error) {
 	x, ok := v.(string)
 	if !ok {
 		return out, hostadapt.Want("String", v)
@@ -950,7 +982,7 @@ func (b *tourModule1Bound) in2(fr *rt.Frame, v rt.Value) (out string, err error)
 }
 
 // fn1 adapts remove_all: remove_all(path: String) -> Result<Unit, String>
-func (b *tourModule1Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *tourModule2Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("remove_all", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("remove_all", 1, len(args))
@@ -971,12 +1003,12 @@ func (b *tourModule1Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err e
 }
 
 // out4 builds a String from Go string.
-func (b *tourModule1Bound) out4(v string) (rt.Value, error) {
+func (b *tourModule2Bound) out4(v string) (rt.Value, error) {
 	return string(v), nil
 }
 
 // fn3 adapts temp_dir: temp_dir() -> Result<String, String>
-func (b *tourModule1Bound) fn3(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *tourModule2Bound) fn3(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("temp_dir", &err)
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("temp_dir", 0, len(args))
@@ -997,7 +1029,7 @@ func (b *tourModule1Bound) fn3(fr *rt.Frame, args []rt.Value) (_ rt.Value, err e
 }
 
 // fn5 adapts tools/generate.config_text: config_text(root: String) -> Result<String, String>
-func (b *tourModule1Bound) fn5(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *tourModule2Bound) fn5(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("tools/generate.config_text", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("tools/generate.config_text", 1, len(args))
@@ -1024,5 +1056,6 @@ func (b *tourModule1Bound) fn5(fr *rt.Frame, args []rt.Value) (_ rt.Value, err e
 // linkedModules is the adapters of every tour module's bindings.
 var linkedModules = []linkedModule{
 	{module: "github.com/nomi-language/nomi/lib/sql/sqlite", bind: tourModule0Bind},
-	{module: "github.com/nomi-language/nomi/lib/sql/sqlkit", bind: tourModule1Bind},
+	{module: "github.com/nomi-language/nomi/lib/sql/migrate", bind: tourModule1Bind},
+	{module: "github.com/nomi-language/nomi/lib/sql/sqlkit", bind: tourModule2Bind},
 }
