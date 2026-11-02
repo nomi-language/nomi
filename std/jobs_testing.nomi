@@ -1,12 +1,14 @@
-//# Testing code that uses `std/jobs`. `Inline` is a `Queue` kept in
-//# memory, and `run_queued` runs every due job in the test's own task, so
-//# a test enqueues, runs and asserts with no worker, supervisor or sleep:
+//# Testing code that uses std/jobs. `Inline` is a `Queue` kept in memory,
+//# and `run_queued` runs every due job in the test's own task, so a test
+//# enqueues, runs and asserts with no database, worker or sleep:
 //#
 //# ```nomi
-//# test "publishing enqueues the batch job" {
+//# test "a batch job emails each subscriber" {
 //#     queue = Inline.new()
 //#     _ = jobs.enqueue(queue, Fake.new(), batch_job, BatchArgs{post_id: 7})?
-//#     ran = jobs_testing.run_queued(queue, [batch_job, email_job])
+//#     // The post has two subscribers, so batch_job enqueues two email jobs,
+//#     // which run in the same call.
+//#     ran = run_queued(queue, [batch_job, email_job])
 //#     assert Iter.map(ran, &(&1.kind)) |> Iter.to_list() == ["batch", "email", "email"]
 //# }
 //# ```
@@ -14,7 +16,7 @@
 //# `Inline` ignores the `Conn` it is given, so a job enqueued in a
 //# transaction that rolls back is still stored. A test about rollback runs
 //# against a durable backend. `conformance` is the suite every backend
-//# runs against its own queues.
+//# passes: a backend's own tests run it against queues it opens.
 
 import {
     bool.Bool.{self, False, True}
@@ -80,7 +82,8 @@ derive Equatable for StoredJob
 
 /// A `Queue` kept in memory, shared by every copy of the value. It ignores
 /// the `Conn` an enqueue gives it, and wakes the workers watching it on
-/// each enqueue.
+/// each enqueue. A test usually runs its jobs with `run_queued` rather
+/// than a `Worker`.
 //! queue = Inline.new()
 //! job = Job.new("count", fn _: Int -> Ok(Unit))
 //! assert Result.is_ok(jobs.enqueue(queue, Fake.new(), job, 3))
@@ -338,10 +341,11 @@ pub struct Ran {
 
 derive Equatable for Ran
 
-/// Run every due job of the kinds `handlers` handle, in the test's own
-/// task, oldest first, and settle each as a worker would. A job a handler
-/// enqueues runs in the same call when it is due; a retried or snoozed
-/// job is not, since it is due later. Answers each job run, in order.
+/// Runs every due job of the kinds `handlers` handle, in the test's own
+/// task, oldest first, and settles each as a worker would. A job a handler
+/// enqueues runs in the same call when it is due; a retried or snoozed job
+/// does not, since it is due later. Answers each job run, in order. Two
+/// handlers of one kind trap, as `Worker.start` does.
 //! queue = Inline.new()
 //!
 //! double = Job.new("double", fn n: Int -> {
@@ -403,9 +407,9 @@ fn run_due(
     }
 }
 
-/// Decode `text`, a stored job's arguments as JSON, as `job`'s argument
-/// type: a test keeps an old payload, copied out of a queue, decoding
-/// against the current type.
+/// Decodes `text`, a stored job's arguments as JSON, as `job`'s argument
+/// type, or answers the decode error. A test keeps an old payload, copied
+/// out of a queue, decoding against the current type.
 //! job = Job.new("count", fn _: Int -> Ok(Unit))
 //! assert decodes(job, "3") == Ok(3)
 //! assert Result.is_err(decodes(job, "\"three\""))
@@ -437,7 +441,7 @@ impl Display for Broken {
     }
 }
 
-/// Run every conformance rule against queues from `open`, and answer the
+/// Runs every conformance rule against queues from `open`, and answers the
 /// rules broken: none for a backend that conforms. Each rule opens a fresh
 /// queue on a fresh connection and enqueues jobs of the kinds
 /// `conformance` and `conformance_other` on it. `transactional` is

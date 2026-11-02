@@ -606,10 +606,10 @@ T ok Iter.product_by
 C jobs
 E 0
 N 7
-H f43553b263f7deb7516a080f0b34c745f28e818205d3546390d2960e90811c8f
-T ok enum Failure
+H 0950d2f8660c483801a045e9460c174c005558f4d8c1a986b517edf93b101c23
 T ok Job.new
 T ok Job.renamed_from
+T ok enum Failure
 T ok jobs.run_one
 T ok jobs.backoff
 T ok jobs.settle_for
@@ -701,17 +701,17 @@ T ok log_testing.run
 C mail
 E 0
 N 10
-H 870f04dd20ecf7e40e19c3bfd37fd1c32eaba35a3dd6891cfbc4135534265057
+H 5aa395f1b842e15f54481065afb85a765a0743f890e961995e3033afd47aa27b
 T ok struct Address
 T ok Address.new
 T ok Address.parse
 T ok Error.is_temporary
 T ok Error.to_string (impl Display for Error)
+T ok mail.smtp
 T ok mail.render
 T ok mail.quoted_printable
 T ok mail.encoded_words
 T ok mail.rfc5322_date
-T ok mail.smtp
 C mail_testing
 E 0
 N 5

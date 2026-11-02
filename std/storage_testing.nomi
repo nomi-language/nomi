@@ -1,11 +1,12 @@
-//# Testing code that uses `std/storage`. `Memory` is a `Store` kept in
+//# Testing code that uses std/storage. `Memory` is a `Store` kept in
 //# memory, so a test stores, reads and asserts with no directory or
 //# server:
 //#
 //# ```nomi
 //# test "an upload stores the avatar" {
 //#     store = Memory.new()
-//#     url = save_avatar(store, 7, png)?
+//#     with App.store = store
+//#     url = save_avatar(7, png)?
 //#     assert Memory.keys(store) == ["avatars/7.png"]
 //#     assert "${url}" == "https://storage.test/avatars/7.png"
 //# }
@@ -13,7 +14,7 @@
 //#
 //# `failing(error)` is a store whose every call fails, for testing what a
 //# caller does when storage is down. `conformance` is the suite every
-//# backend runs against its own stores.
+//# backend passes: a backend's own tests run it against stores it opens.
 
 import {
     bool.Bool.{self, False, True}
@@ -125,8 +126,8 @@ fn peek(memory: Memory) -> State {
     state
 }
 
-/// A store whose every call answers `error`, for testing what a caller does
-/// when storage fails. `exists` answers it too.
+/// A store whose every call answers `error`, whatever the key, for testing
+/// what a caller does when storage fails. `exists` answers it too.
 //! store = failing(Error.Unavailable{message: "down"})
 //! assert Store.get(store, "a") == Err(Error.Unavailable{message: "down"})
 //! assert Store.exists(store, "a") == Err(Error.Unavailable{message: "down"})
@@ -186,10 +187,10 @@ impl Display for Broken {
     }
 }
 
-/// Run every conformance rule against fresh stores from `open`, and answer
-/// the rules broken: none for a backend that conforms. Each rule opens a
-/// fresh store and puts and reads objects under keys starting with
-/// `conformance/`.
+/// Runs every conformance rule against stores from `open`, and answers the
+/// rules broken: none for a backend that conforms. Each rule opens a fresh
+/// store and puts and reads objects under keys starting with
+/// `conformance/`. A store `open` cannot make breaks the rule it was for.
 ///
 /// The rules cover a put read back with its bytes, type and size, a put
 /// replacing another, a missing key for each function, a delete, every

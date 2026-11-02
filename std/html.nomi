@@ -22,10 +22,20 @@
 //# Each `${...}` is written by where it stands. In element text a `String`
 //# is escaped and an `Html` is inserted as it is; a quoted attribute value
 //# takes any `Display`; the start of an `href` or `src` takes a `Url` or a
-//# `SafeUrl`; a `style` value takes a number or a `Css`; `checked=${on}`
-//# takes a `Bool` or a `Maybe<String>` and writes the attribute or leaves it
-//# out. A slot where no escaping is safe, markup that is not closed, and a
-//# value with no rendering where it stands are compile errors.
+//# `SafeUrl`; later in a URL a value is escaped for the path segment, query
+//# value or fragment it stands in, so `/p/${id}` writes a `/` in `id` as
+//# `%2F`; a `style` value takes a number or a `Css`; `checked=${on}` takes
+//# a `Bool` or a `Maybe<String>` and writes the attribute or leaves it out.
+//# A slot where no escaping is safe, markup that is not closed, and a value
+//# with no rendering where it stands are compile errors.
+//#
+//# `Html.each` renders a list, and `Html.concat` joins parts:
+//#
+//# ```nomi
+//# fn names(all: List<String>) -> Html {
+//#     Html"<ul>${Html.each(all, fn name -> Html"<li>${name}</li>")}</ul>"
+//# }
+//# ```
 //#
 //# An attribute value may be quoted with `"` or `'`. A one-line fragment is
 //# usually written `Html"..."` with `'` around its attributes, and markup of

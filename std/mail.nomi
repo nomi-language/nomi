@@ -1,32 +1,42 @@
-//# Sending email. A `Message` is one literal; a `Mailer` sends it.
+//# Sending email. A `Message` is one struct literal. Code that sends mail
+//# calls the `Mailer` interface, so one function sends through an SMTP
+//# server in production and into a test's `mail_testing.Memory`:
+//#
+//# ```nomi
+//# fn send_login_link(email: String, link: Url) -> Result<Unit, mail.Error> {
+//#     message = Message{
+//#         from: Address.parse("Updates <no-reply@example.com>")?,
+//#         to: [Address.new(email)?],
+//#         subject: "Your login link",
+//#         text: Some("Open ${link} to log in."),
+//#         html: Some(Html"<p><a href='${link}'>Log in</a></p>"),
+//#     }
+//#
+//#     Mailer.send(App.mailer, message)
+//# }
+//# ```
+//#
 //# `mail.smtp` is a mailer for any SMTP server: a provider's relay
 //# (Mailgun, Postmark, SES), a company relay, or a local catcher such as
-//# Mailpit.
+//# Mailpit. Boot code makes one:
 //#
 //# ```nomi
 //# mailer = mail.smtp(SmtpConfig{
 //#     host: "smtp.mailgun.org",
 //#     credentials: Some(Credentials{username: login, password: secret}),
 //# })
-//#
-//# message = Message{
-//#     from: Address.parse("Updates <no-reply@example.com>")?,
-//#     to: [Address.new(user.email)?],
-//#     subject: "Your login link",
-//#     text: Some("Open ${link} to log in."),
-//#     html: Some(Html"<p><a href='${link}'>Log in</a></p>"),
-//# }
-//#
-//# Mailer.send(mailer, message)?
 //# ```
+//#
+//# std/mail_testing has `Memory`, a mailer that keeps what it sends for
+//# tests, `Failing`, a mailer whose every send fails, `with_smtp_server`,
+//# an SMTP server for tests, and `conformance`, the suite every backend
+//# passes.
 //#
 //# Every mailer writes a message with `mail.render`: headers that cannot
 //# be injected into, RFC 2047 encoded words for text that is not plain
 //# ASCII, quoted-printable UTF-8 bodies, multipart/alternative for text
-//# and HTML together, and CRLF line ends. std/mail_testing has a mailer
-//# that records what it sends, a test SMTP server, and the conformance
-//# suite every backend runs. A limit on how fast mail goes out belongs to
-//# the caller: std/jobs's `Rate` limits sends from jobs.
+//# and HTML together, and CRLF line ends. A limit on how fast mail goes
+//# out belongs to the caller: std/jobs's `Rate` limits sends from jobs.
 
 import {
     base64
@@ -52,8 +62,8 @@ import {
     unit.Unit
 }
 
-/// Anything that sends a message: `mail.smtp`'s `Smtp`, or a test's
-/// mailer from std/mail_testing.
+/// Something that sends messages. `mail.smtp` and
+/// `mail_testing.Memory` implement it.
 pub interface Mailer {
     /// Sends `message` to every recipient, or fails without sending it.
     fn send(mailer: self, message: Message) -> Result<Unit, Error>
@@ -112,7 +122,7 @@ derive Equatable for Address
 
 impl Address {
     /// The address `email`, with `name` shown beside it when it is not
-    /// empty.
+    /// empty, or `Err(.InvalidAddress)` saying what is wrong with `email`.
     //! assert Result.is_ok(Address.new("a.b+tag@mail.example.com", name: "Ana"))
     //! assert Result.is_ok(Address.new("dev@localhost"))
     //!
@@ -133,6 +143,7 @@ impl Address {
 
     /// An address as a person writes it: `noah@example.com`,
     /// `Noah <noah@example.com>` or `"Baldwin, Noah" <noah@example.com>`.
+    /// Text of none of these forms is `Err(.InvalidAddress)`.
     //! assert Address.name(Address.parse("\"Baldwin, Noah\" <n@x.org>")?) == Some("Baldwin, Noah")
     //! assert Address.name(Address.parse("  n@x.org ")?) == None
     //! assert Result.is_err(Address.parse("Noah n@x.org>"))
@@ -331,7 +342,8 @@ derive Equatable for Error
 
 impl Error {
     /// Whether sending again later may succeed: a network failure or a
-    /// 4xx reply. A job retries on these and gives up on the rest.
+    /// 4xx reply. A job that sends mail can answer `Failure.Retry` for these
+    /// and `Failure.Discard` for the rest.
     //! assert Error.is_temporary(Error.Rejected{command: "RCPT TO", code: 421, reply: "busy"})
     //! refute Error.is_temporary(Error.Rejected{command: "RCPT TO", code: 550, reply: "no such user"})
     //! assert Error.is_temporary(Error.Network{reason: "reset"})
@@ -366,6 +378,368 @@ impl Display for Error {
             .Protocol{reason} ->
                 "mail server: ${reason}"
         }
+    }
+}
+
+// SMTP.
+/// How an SMTP connection is protected.
+pub enum Security {
+    /// Upgrade with STARTTLS, and fail with `Protocol` if the server does
+    /// not offer it. Servers take it on port 587, `SmtpConfig`'s default.
+    StartTls
+    /// Upgrade with STARTTLS when the server offers it, else send in the
+    /// clear.
+    StartTlsIfOffered
+    /// TLS from the first byte. Servers take it on port 465, which
+    /// `SmtpConfig.port` must then name.
+    Tls
+    /// No TLS, for a local catcher such as Mailpit.
+    Off
+}
+
+derive Equatable for Security
+
+/// A username and password for SMTP AUTH.
+pub struct Credentials {
+    username: String
+    password: String
+}
+
+/// Where an SMTP server is and how to reach it.
+pub struct SmtpConfig {
+    /// The server's host name or IP address.
+    host: String
+    port: Int = 587
+    security: Security = Security.StartTls
+    /// Sent with AUTH PLAIN, or AUTH LOGIN when the server offers only
+    /// that. Never sent without TLS, except to `localhost`, `::1` or a
+    /// `127.` address: a send that would is `Err(.Protocol)`.
+    credentials: Maybe<Credentials> = None
+    /// The name this side gives in EHLO.
+    hello: String = "localhost"
+    /// The longest connecting, or waiting for any one reply, may take. The
+    /// task's context bounds the whole send too.
+    timeout: Duration = Duration.seconds(30)
+    /// How TLS checks the server. The server name it checks is `host`
+    /// unless this names one.
+    tls: ClientConfig = ClientConfig{}
+}
+
+/// A mailer that sends through an SMTP server, one connection per message.
+pub opaque struct Smtp {
+    config: SmtpConfig
+}
+
+/// A mailer for the SMTP server `config` describes. Nothing connects until
+/// a message is sent.
+//! import std/mail_testing.{SmtpServer, with_smtp_server}
+//!
+//! message = Message{
+//!     from: Address.new("a@example.com")?,
+//!     to: [Address.new("b@example.com")?],
+//!     text: Some("hi"),
+//! }
+//!
+//! rejected = #{..message, to: [Address.new("reject-me@example.com")?]}
+//! credentials = Credentials{username: "u", password: "p"}
+//!
+//! answers = with_smtp_server(fn server -> {
+//!     config = SmtpServer.config(server)
+//!
+//!     [
+//!         Mailer.send(smtp(config), message),
+//!         Mailer.send(smtp(config), rejected),
+//!         Mailer.send(smtp(#{..config, security: Security.StartTls}), message),
+//!         Mailer.send(smtp(#{..config, security: Security.StartTlsIfOffered}), message),
+//!         Mailer.send(smtp(#{..config, credentials: Some(credentials)}), message),
+//!     ]
+//! })
+//!
+//! assert [
+//!     Ok(_),
+//!     Err(Error.Rejected{command: "RCPT TO <reject-me@example.com>", code: 550, reply: _}),
+//!     Err(Error.Protocol{reason: _}),
+//!     Ok(_),
+//!     Err(Error.Protocol{reason: _}),
+//! ] = answers
+//!
+//! wrong = with_smtp_server(starttls: True, credentials: Some(credentials), fn server -> {
+//!     config = SmtpServer.config(server)
+//!     Mailer.send(smtp(#{..config, credentials: Some(#{..credentials, password: "x"})}), message)
+//! })
+//!
+//! assert Err(Error.Rejected{command: "AUTH PLAIN", code: 535, reply: _}) = wrong
+//!
+//! remote = SmtpConfig{
+//!     host: "mail.example.com",
+//!     security: Security.Off,
+//!     credentials: Some(credentials),
+//! }
+//!
+//! assert Err(Error.Protocol{reason: _}) = Mailer.send(smtp(remote), message)
+//
+pub fn smtp(config: SmtpConfig) -> Smtp {
+    Smtp{config}
+}
+
+impl Mailer for Smtp {
+    fn send(smtp: Smtp, message: Message) -> Result<Unit, Error> {
+        data = render(message)?
+        deliver(smtp.config, message.from.email, recipients(message), data)
+    }
+}
+
+/// Sends `data`, a rendered message, from `from` to `recipients` over an
+/// SMTP connection `config` describes. `Smtp.send` is `render` and then
+/// this.
+pub fn deliver(
+    config: SmtpConfig,
+    from: String,
+    recipients: List<String>,
+    data: String,
+) -> Result<Unit, Error> {
+    if config.security == Security.Off
+        and config.credentials is Some(_)
+        and not is_loopback(config.host) {
+        return Err(cleartext_credentials(config.host))
+    }
+
+    address = net.join_host_port(config.host, "${config.port}")
+    options = net.DialOptions{timeout: Some(config.timeout)}
+
+    dialed = case config.security {
+        .Tls -> tls.dial(address, tls_config(config), options)
+        _ -> net.dial(address, options)
+    }
+
+    conn = dialed |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
+    defer Connection.close(conn)
+    session = Session{conn, timeout: config.timeout, encrypted: config.security == Security.Tls}
+    converse(config, session, from, recipients, data)
+}
+
+fn tls_config(config: SmtpConfig) -> ClientConfig {
+    case config.tls.server_name {
+        Some(_) -> config.tls
+        None -> #{..config.tls, server_name: Some(config.host)}
+    }
+}
+
+struct Session {
+    conn: Connection
+    timeout: Duration
+    encrypted: Bool
+}
+
+struct Reply {
+    code: Int
+    lines: List<String>
+}
+
+fn converse(
+    config: SmtpConfig,
+    plain: Session,
+    from: String,
+    recipients: List<String>,
+    data: String,
+) -> Result<Unit, Error> {
+    expect(plain, read_reply(plain)?, [220], "the greeting")?
+    extensions = hello(plain, config)?
+    #(session, extensions) = secure(plain, extensions, config)?
+    authenticate(session, extensions, config)?
+    expect(session, command(session, "MAIL FROM:<${from}>")?, [250], "MAIL FROM")?
+
+    _ =
+        recipients
+        |> Iter.map(fn to -> {
+            expect(session, command(session, "RCPT TO:<${to}>")?, [250, 251], "RCPT TO <${to}>")
+        })
+        |> Result.collect()?
+
+    expect(session, command(session, "DATA")?, [354], "DATA")?
+    write(session, "${dot_stuffed(data)}.\r\n")?
+    expect(session, read_reply(session)?, [250], "the message")?
+    _ = command(session, "QUIT")
+    Ok(Unit)
+}
+
+// `data` with a dot doubled at the start of each line that starts with
+// one, and a final line break.
+fn dot_stuffed(data: String) -> String {
+    stuffed =
+        String.split(data, "\r\n")
+        |> Iter.map(fn line -> {
+            if String.starts_with(line, ".") {
+                ".${line}"
+            } else {
+                line
+            }
+        })
+        |> String.join("\r\n")
+
+    if String.ends_with(stuffed, "\r\n") {
+        stuffed
+    } else {
+        "${stuffed}\r\n"
+    }
+}
+
+// The server's extensions after EHLO, upper-cased, or none after HELO.
+fn hello(session: Session, config: SmtpConfig) -> Result<List<String>, Error> {
+    reply = command(session, "EHLO ${config.hello}")?
+
+    if reply.code == 250 {
+        Ok(
+            List.tail(reply.lines)
+            |> Maybe.with_default([])
+            |> Iter.map(String.uppercase)
+            |> Iter.to_list()
+        )
+    } else if reply.code >= 500 {
+        expect(session, command(session, "HELO ${config.hello}")?, [250], "HELO")?
+        Ok([])
+    } else {
+        expect(session, reply, [250], "EHLO")?
+        Ok([])
+    }
+}
+
+fn secure(
+    session: Session,
+    extensions: List<String>,
+    config: SmtpConfig,
+) -> Result<#(Session, List<String>), Error> {
+    wants = config.security == Security.StartTls or config.security == Security.StartTlsIfOffered
+    offered = Iter.any(extensions, fn e -> e == "STARTTLS")
+
+    if wants and offered {
+        expect(session, command(session, "STARTTLS")?, [220], "STARTTLS")?
+
+        conn =
+            tls.client(session.conn, tls_config(config))
+            |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
+
+        upgraded = Session{conn, timeout: session.timeout, encrypted: True}
+        Ok(#(upgraded, hello(upgraded, config)?))
+    } else if config.security == Security.StartTls {
+        Err(Error.Protocol{
+            reason: "${config.host} does not offer STARTTLS, and the config requires it (Security.StartTls)",
+        })
+    } else {
+        Ok(#(session, extensions))
+    }
+}
+
+fn cleartext_credentials(host: String) -> Error {
+    Error.Protocol{reason: "refusing to send credentials to ${host} over a connection without TLS"}
+}
+
+fn is_loopback(host: String) -> Bool {
+    host == "localhost" or host == "::1" or String.starts_with(host, "127.")
+}
+
+fn authenticate(
+    session: Session,
+    extensions: List<String>,
+    config: SmtpConfig,
+) -> Result<Unit, Error> {
+    credentials = case config.credentials {
+        None -> return Ok(Unit)
+        Some(c) -> c
+    }
+
+    if not session.encrypted and not is_loopback(config.host) {
+        return Err(cleartext_credentials(config.host))
+    }
+
+    mechanisms =
+        extensions
+        |> Iter.find_map(fn e -> String.strip_prefix(e, "AUTH ") |> Maybe.map(String.words))
+        |> Maybe.with_default([])
+
+    user = String.to_bytes(credentials.username)
+    password = String.to_bytes(credentials.password)
+
+    if Iter.contains(mechanisms, "PLAIN") {
+        zero = Bytes.from_list([0])
+        token = base64.encode(Bytes.concat(zero, Bytes.concat(user, Bytes.concat(zero, password))))
+        expect(session, command(session, "AUTH PLAIN ${token}")?, [235], "AUTH PLAIN")?
+        Ok(Unit)
+    } else if Iter.contains(mechanisms, "LOGIN") {
+        expect(session, command(session, "AUTH LOGIN")?, [334], "AUTH LOGIN")?
+        expect(session, command(session, base64.encode(user))?, [334], "AUTH LOGIN")?
+        expect(session, command(session, base64.encode(password))?, [235], "AUTH LOGIN")?
+        Ok(Unit)
+    } else {
+        offered = if Iter.is_empty(mechanisms) {
+            "none"
+        } else {
+            String.join(mechanisms, " ")
+        }
+
+        Err(Error.Protocol{
+            reason: "${config.host} offers no AUTH mechanism std/mail speaks (PLAIN, LOGIN); it offers ${offered}",
+        })
+    }
+}
+
+// The reply when its code is one of `codes`; otherwise QUIT is sent, as
+// far as it goes, and the reply is the error.
+fn expect(session: Session, reply: Reply, codes: List<Int>, what: String) -> Result<Unit, Error> {
+    if Iter.contains(codes, reply.code) {
+        Ok(Unit)
+    } else {
+        _ = write(session, "QUIT\r\n")
+        Err(Error.Rejected{command: what, code: reply.code, reply: String.join(reply.lines, " ")})
+    }
+}
+
+fn command(session: Session, line: String) -> Result<Reply, Error> {
+    write(session, "${line}\r\n")?
+    read_reply(session)
+}
+
+fn deadline(session: Session) {
+    Connection.set_deadline(session.conn, Some(Instant.now() + session.timeout))
+}
+
+fn write(session: Session, text: String) -> Result<Unit, Error> {
+    deadline(session)
+
+    Writer.write_text(Connection.writer(session.conn), text)
+    |> Result.map_err(fn e -> Error.Network{reason: "${e}"})
+}
+
+fn read_reply(session: Session) -> Result<Reply, Error> {
+    deadline(session)
+    read_lines(session, [])
+}
+
+fn read_lines(session: Session, lines: List<String>) -> Result<Reply, Error> {
+    line = case Reader.read_line(Connection.reader(session.conn)) {
+        Ok(Some(text)) -> text
+        Ok(None) -> return Err(Error.Network{reason: "the server closed the connection"})
+        Err(e) -> return Err(Error.Network{reason: "${e}"})
+    }
+
+    code = case String.to_int(String.take(line, 3)) {
+        Some(n) when String.length(line) >= 3 ->
+            n
+
+        _ ->
+            return Err(
+                Error.Protocol{
+                    reason: "the server sent ${String.to_literal(line)}, not an SMTP reply",
+                }
+            )
+    }
+
+    more = List.concat(lines, [String.drop(line, 4)])
+
+    if String.slice(line, 3, 4) == "-" {
+        read_lines(session, more)
+    } else {
+        Ok(Reply{code, lines: more})
     }
 }
 
@@ -882,363 +1256,4 @@ pub fn recipients(message: Message) -> List<String> {
             List.concat(seen, [email])
         }
     })
-}
-
-// SMTP.
-/// How an SMTP connection is protected.
-pub enum Security {
-    /// Upgrade with STARTTLS, and fail if the server does not offer it.
-    /// Port 587.
-    StartTls
-    /// Upgrade with STARTTLS when the server offers it, else send in the
-    /// clear.
-    StartTlsIfOffered
-    /// TLS from the first byte. Port 465.
-    Tls
-    /// No TLS: a local catcher such as Mailpit.
-    Off
-}
-
-derive Equatable for Security
-
-/// A username and password for SMTP AUTH.
-pub struct Credentials {
-    username: String
-    password: String
-}
-
-/// Where an SMTP server is and how to reach it.
-pub struct SmtpConfig {
-    host: String
-    port: Int = 587
-    security: Security = Security.StartTls
-    /// Sent with AUTH PLAIN, or AUTH LOGIN when the server offers only
-    /// that. Never sent without TLS, except to a loopback host.
-    credentials: Maybe<Credentials> = None
-    /// The name this side gives in EHLO.
-    hello: String = "localhost"
-    /// The longest connecting, or waiting for any one reply, may take. The
-    /// task's context bounds the whole send too.
-    timeout: Duration = Duration.seconds(30)
-    /// How TLS checks the server. The server name it checks is `host`
-    /// unless this names one.
-    tls: ClientConfig = ClientConfig{}
-}
-
-/// A mailer that sends through an SMTP server, one connection per message.
-pub opaque struct Smtp {
-    config: SmtpConfig
-}
-
-/// A mailer for the SMTP server `config` describes. Nothing connects until
-/// a message is sent.
-//! import std/mail_testing.{SmtpServer, with_smtp_server}
-//!
-//! message = Message{
-//!     from: Address.new("a@example.com")?,
-//!     to: [Address.new("b@example.com")?],
-//!     text: Some("hi"),
-//! }
-//!
-//! rejected = #{..message, to: [Address.new("reject-me@example.com")?]}
-//! credentials = Credentials{username: "u", password: "p"}
-//!
-//! answers = with_smtp_server(fn server -> {
-//!     config = SmtpServer.config(server)
-//!
-//!     [
-//!         Mailer.send(smtp(config), message),
-//!         Mailer.send(smtp(config), rejected),
-//!         Mailer.send(smtp(#{..config, security: Security.StartTls}), message),
-//!         Mailer.send(smtp(#{..config, security: Security.StartTlsIfOffered}), message),
-//!         Mailer.send(smtp(#{..config, credentials: Some(credentials)}), message),
-//!     ]
-//! })
-//!
-//! assert [
-//!     Ok(_),
-//!     Err(Error.Rejected{command: "RCPT TO <reject-me@example.com>", code: 550, reply: _}),
-//!     Err(Error.Protocol{reason: _}),
-//!     Ok(_),
-//!     Err(Error.Protocol{reason: _}),
-//! ] = answers
-//!
-//! wrong = with_smtp_server(starttls: True, credentials: Some(credentials), fn server -> {
-//!     config = SmtpServer.config(server)
-//!     Mailer.send(smtp(#{..config, credentials: Some(#{..credentials, password: "x"})}), message)
-//! })
-//!
-//! assert Err(Error.Rejected{command: "AUTH PLAIN", code: 535, reply: _}) = wrong
-//!
-//! remote = SmtpConfig{
-//!     host: "mail.example.com",
-//!     security: Security.Off,
-//!     credentials: Some(credentials),
-//! }
-//!
-//! assert Err(Error.Protocol{reason: _}) = Mailer.send(smtp(remote), message)
-//
-pub fn smtp(config: SmtpConfig) -> Smtp {
-    Smtp{config}
-}
-
-impl Mailer for Smtp {
-    fn send(smtp: Smtp, message: Message) -> Result<Unit, Error> {
-        data = render(message)?
-        deliver(smtp.config, message.from.email, recipients(message), data)
-    }
-}
-
-/// Sends `data`, a rendered message, from `from` to `recipients` over an
-/// SMTP connection `config` describes. `Smtp.send` is `render` and then
-/// this.
-pub fn deliver(
-    config: SmtpConfig,
-    from: String,
-    recipients: List<String>,
-    data: String,
-) -> Result<Unit, Error> {
-    if config.security == Security.Off
-        and config.credentials is Some(_)
-        and not is_loopback(config.host) {
-        return Err(cleartext_credentials(config.host))
-    }
-
-    address = net.join_host_port(config.host, "${config.port}")
-    options = net.DialOptions{timeout: Some(config.timeout)}
-
-    dialed = case config.security {
-        .Tls -> tls.dial(address, tls_config(config), options)
-        _ -> net.dial(address, options)
-    }
-
-    conn = dialed |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
-    defer Connection.close(conn)
-    session = Session{conn, timeout: config.timeout, encrypted: config.security == Security.Tls}
-    converse(config, session, from, recipients, data)
-}
-
-fn tls_config(config: SmtpConfig) -> ClientConfig {
-    case config.tls.server_name {
-        Some(_) -> config.tls
-        None -> #{..config.tls, server_name: Some(config.host)}
-    }
-}
-
-struct Session {
-    conn: Connection
-    timeout: Duration
-    encrypted: Bool
-}
-
-struct Reply {
-    code: Int
-    lines: List<String>
-}
-
-fn converse(
-    config: SmtpConfig,
-    plain: Session,
-    from: String,
-    recipients: List<String>,
-    data: String,
-) -> Result<Unit, Error> {
-    expect(plain, read_reply(plain)?, [220], "the greeting")?
-    extensions = hello(plain, config)?
-    #(session, extensions) = secure(plain, extensions, config)?
-    authenticate(session, extensions, config)?
-    expect(session, command(session, "MAIL FROM:<${from}>")?, [250], "MAIL FROM")?
-
-    _ =
-        recipients
-        |> Iter.map(fn to -> {
-            expect(session, command(session, "RCPT TO:<${to}>")?, [250, 251], "RCPT TO <${to}>")
-        })
-        |> Result.collect()?
-
-    expect(session, command(session, "DATA")?, [354], "DATA")?
-    write(session, "${dot_stuffed(data)}.\r\n")?
-    expect(session, read_reply(session)?, [250], "the message")?
-    _ = command(session, "QUIT")
-    Ok(Unit)
-}
-
-// `data` with a dot doubled at the start of each line that starts with
-// one, and a final line break.
-fn dot_stuffed(data: String) -> String {
-    stuffed =
-        String.split(data, "\r\n")
-        |> Iter.map(fn line -> {
-            if String.starts_with(line, ".") {
-                ".${line}"
-            } else {
-                line
-            }
-        })
-        |> String.join("\r\n")
-
-    if String.ends_with(stuffed, "\r\n") {
-        stuffed
-    } else {
-        "${stuffed}\r\n"
-    }
-}
-
-// The server's extensions after EHLO, upper-cased, or none after HELO.
-fn hello(session: Session, config: SmtpConfig) -> Result<List<String>, Error> {
-    reply = command(session, "EHLO ${config.hello}")?
-
-    if reply.code == 250 {
-        Ok(
-            List.tail(reply.lines)
-            |> Maybe.with_default([])
-            |> Iter.map(String.uppercase)
-            |> Iter.to_list()
-        )
-    } else if reply.code >= 500 {
-        expect(session, command(session, "HELO ${config.hello}")?, [250], "HELO")?
-        Ok([])
-    } else {
-        expect(session, reply, [250], "EHLO")?
-        Ok([])
-    }
-}
-
-fn secure(
-    session: Session,
-    extensions: List<String>,
-    config: SmtpConfig,
-) -> Result<#(Session, List<String>), Error> {
-    wants = config.security == Security.StartTls or config.security == Security.StartTlsIfOffered
-    offered = Iter.any(extensions, fn e -> e == "STARTTLS")
-
-    if wants and offered {
-        expect(session, command(session, "STARTTLS")?, [220], "STARTTLS")?
-
-        conn =
-            tls.client(session.conn, tls_config(config))
-            |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
-
-        upgraded = Session{conn, timeout: session.timeout, encrypted: True}
-        Ok(#(upgraded, hello(upgraded, config)?))
-    } else if config.security == Security.StartTls {
-        Err(Error.Protocol{
-            reason: "${config.host} does not offer STARTTLS, and the config requires it (Security.StartTls)",
-        })
-    } else {
-        Ok(#(session, extensions))
-    }
-}
-
-fn cleartext_credentials(host: String) -> Error {
-    Error.Protocol{reason: "refusing to send credentials to ${host} over a connection without TLS"}
-}
-
-fn is_loopback(host: String) -> Bool {
-    host == "localhost" or host == "::1" or String.starts_with(host, "127.")
-}
-
-fn authenticate(
-    session: Session,
-    extensions: List<String>,
-    config: SmtpConfig,
-) -> Result<Unit, Error> {
-    credentials = case config.credentials {
-        None -> return Ok(Unit)
-        Some(c) -> c
-    }
-
-    if not session.encrypted and not is_loopback(config.host) {
-        return Err(cleartext_credentials(config.host))
-    }
-
-    mechanisms =
-        extensions
-        |> Iter.find_map(fn e -> String.strip_prefix(e, "AUTH ") |> Maybe.map(String.words))
-        |> Maybe.with_default([])
-
-    user = String.to_bytes(credentials.username)
-    password = String.to_bytes(credentials.password)
-
-    if Iter.contains(mechanisms, "PLAIN") {
-        zero = Bytes.from_list([0])
-        token = base64.encode(Bytes.concat(zero, Bytes.concat(user, Bytes.concat(zero, password))))
-        expect(session, command(session, "AUTH PLAIN ${token}")?, [235], "AUTH PLAIN")?
-        Ok(Unit)
-    } else if Iter.contains(mechanisms, "LOGIN") {
-        expect(session, command(session, "AUTH LOGIN")?, [334], "AUTH LOGIN")?
-        expect(session, command(session, base64.encode(user))?, [334], "AUTH LOGIN")?
-        expect(session, command(session, base64.encode(password))?, [235], "AUTH LOGIN")?
-        Ok(Unit)
-    } else {
-        offered = if Iter.is_empty(mechanisms) {
-            "none"
-        } else {
-            String.join(mechanisms, " ")
-        }
-
-        Err(Error.Protocol{
-            reason: "${config.host} offers no AUTH mechanism std/mail speaks (PLAIN, LOGIN); it offers ${offered}",
-        })
-    }
-}
-
-// The reply when its code is one of `codes`; otherwise QUIT is sent, as
-// far as it goes, and the reply is the error.
-fn expect(session: Session, reply: Reply, codes: List<Int>, what: String) -> Result<Unit, Error> {
-    if Iter.contains(codes, reply.code) {
-        Ok(Unit)
-    } else {
-        _ = write(session, "QUIT\r\n")
-        Err(Error.Rejected{command: what, code: reply.code, reply: String.join(reply.lines, " ")})
-    }
-}
-
-fn command(session: Session, line: String) -> Result<Reply, Error> {
-    write(session, "${line}\r\n")?
-    read_reply(session)
-}
-
-fn deadline(session: Session) {
-    Connection.set_deadline(session.conn, Some(Instant.now() + session.timeout))
-}
-
-fn write(session: Session, text: String) -> Result<Unit, Error> {
-    deadline(session)
-
-    Writer.write_text(Connection.writer(session.conn), text)
-    |> Result.map_err(fn e -> Error.Network{reason: "${e}"})
-}
-
-fn read_reply(session: Session) -> Result<Reply, Error> {
-    deadline(session)
-    read_lines(session, [])
-}
-
-fn read_lines(session: Session, lines: List<String>) -> Result<Reply, Error> {
-    line = case Reader.read_line(Connection.reader(session.conn)) {
-        Ok(Some(text)) -> text
-        Ok(None) -> return Err(Error.Network{reason: "the server closed the connection"})
-        Err(e) -> return Err(Error.Network{reason: "${e}"})
-    }
-
-    code = case String.to_int(String.take(line, 3)) {
-        Some(n) when String.length(line) >= 3 ->
-            n
-
-        _ ->
-            return Err(
-                Error.Protocol{
-                    reason: "the server sent ${String.to_literal(line)}, not an SMTP reply",
-                }
-            )
-    }
-
-    more = List.concat(lines, [String.drop(line, 4)])
-
-    if String.slice(line, 3, 4) == "-" {
-        read_lines(session, more)
-    } else {
-        Ok(Reply{code, lines: more})
-    }
 }
