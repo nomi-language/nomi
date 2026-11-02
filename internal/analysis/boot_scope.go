@@ -175,16 +175,6 @@ func (s *bootScope) validate(nodes []ast.Node) {
 	for _, node := range nodes {
 		s.seedFromTestBoot(node, covered)
 	}
-	// A public group-creating function no function of this file calls is
-	// for another module's boot, which this file cannot see (`Worker.new`
-	// in std/jobs): left to the runtime guard, as the header says of
-	// cross-module calls. One this file calls from outside boot is still
-	// reported at that call.
-	for sym := range s.createsGroup {
-		if sym != nil && sym.Public && !s.hasInFileCaller(sym) {
-			covered[sym] = true
-		}
-	}
 	changed := true
 	for changed {
 		changed = false
