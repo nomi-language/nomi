@@ -60,6 +60,28 @@ fn main() {
 }
 `,
 	},
+	{
+		name: "gapStdInterfaceSignatureNameShadowed",
+		fix: "builder: a std interface whose signature names a type the program also declares " +
+			"(`ToJson`'s `Json`, in a file with its own `struct Json`) is refused as a value " +
+			"(stdprogiface.go: \"std interface signature\"), so a binding, field or parameter " +
+			"of that interface declines; resolving the signature in std's own scope would lower it",
+		reason: "a binding annotation outside the retained value domain",
+		noSkip: true,
+		src: `import std/json.ToJson
+
+struct Json {
+    raw: String
+}
+
+fn main() {
+    j = Json{raw: "x"}
+    x: ToJson = 5
+    dbg j.raw
+    dbg ToJson.to_json(x)
+}
+`,
+	},
 }
 
 // knownGapFor is the known gap every one of reasons matches, or nil.
