@@ -1,5 +1,5 @@
-//# Testing code that sends mail. `Memory` is a `Mailer` that keeps what
-//# it sends, so a test sends and then asserts on the messages:
+//# Testing code that uses std/mail. `Memory` is a `Mailer` that keeps
+//# what it sends in memory, so a test sends and asserts with no server:
 //#
 //# ```nomi
 //# test "signing up sends a login link" {
@@ -11,11 +11,13 @@
 //# }
 //# ```
 //#
-//# `Failing` refuses every send with an error the test picks.
+//# `Failing` is a mailer whose every send fails with an error the test
+//# picks, for testing what a caller does when mail cannot go out.
 //# `with_smtp_server` runs a small SMTP server on 127.0.0.1 for the length
 //# of a test body, with STARTTLS and AUTH when asked, so `mail.smtp` is
 //# tested with no network and no outside tool. `conformance` is the suite
-//# every `Mailer` runs.
+//# every backend passes: a backend's own tests run it against mailers it
+//# opens.
 
 import {
     base64
@@ -141,8 +143,9 @@ fn peek(state: Channel<State>) -> State {
     s
 }
 
-/// A `Mailer` whose every send fails with `error`, for the path where
-/// mail cannot go out.
+/// A `Mailer` whose every send fails with `error`, for testing what a
+/// caller does when mail cannot go out. The default `error` is a
+/// `Network` one.
 //! import std/mail.{Address, Error, Mailer, Message}
 //!
 //! failing = Failing{error: Error.Rejected{command: "RCPT TO", code: 550, reply: "no"}}
@@ -581,7 +584,7 @@ impl Display for Broken {
 }
 
 /// Runs every conformance rule against mailers from `open`, and answers
-/// the rules broken: none for a mailer that conforms. Each rule opens a
+/// the rules broken: none for a backend that conforms. Each rule opens a
 /// fresh mailer and reads what reached its server through `received`.
 ///
 /// The rules cover every recipient getting a message once, Bcc in no

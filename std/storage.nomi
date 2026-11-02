@@ -1,8 +1,8 @@
-//# Object storage: files kept whole under keys, in a directory, a bucket or
-//# memory. A backend implements the `Store` interface, and code that stores
-//# files takes a `Store`, so one function serves the local directory in
-//# development, an S3 bucket in production and a test's
-//# `storage_testing.Memory`.
+//# Object storage: files kept whole under keys, in a directory, an S3
+//# bucket or memory. Code that stores files calls the `Store` interface,
+//# and each backend implements it, so one function serves the local
+//# directory in development, a bucket in production and a test's
+//# `storage_testing.Memory`:
 //#
 //# ```nomi
 //# fn save_avatar(user_id: Int, data: Bytes) -> Result<Url, storage.Error> {
@@ -25,6 +25,10 @@
 //#     storage.local("tmp/files", public_base: Some(Url`/files/`))
 //# }
 //# ```
+//#
+//# std/storage_testing has `Memory`, a store kept in memory for tests,
+//# `failing`, a store whose every call fails, and `conformance`, the suite
+//# every backend passes.
 //#
 //# ## Keys
 //#
@@ -119,7 +123,7 @@ pub struct Info {
 derive Equatable for Info
 derive Debug for Info
 
-/// An object read whole.
+/// An object read whole: its bytes and its `Info`.
 pub struct Object {
     data: Bytes
     info: Info
@@ -128,11 +132,10 @@ pub struct Object {
 derive Equatable for Object
 derive Debug for Object
 
-/// A place objects live, each under a key. A backend implements it; code
-/// that stores files takes a `Store`, so one function serves the local
-/// directory, an S3 bucket and a test's `Memory`.
+/// A place objects live, each under a key. `storage.local`, `lib/storage/s3`
+/// and `storage_testing.Memory` implement it.
 ///
-/// Every backend follows these rules, and `std/storage_testing`'s
+/// Every backend follows these rules, and std/storage_testing's
 /// `conformance` suite checks each:
 ///
 /// - Every function checks its key with `check_key` first, and answers its
@@ -153,17 +156,18 @@ derive Debug for Object
 //! assert Store.exists(store, "notes/b.txt") == Ok(False)
 //
 pub interface Store {
-    /// Store `data` under `key` with `content_type`, replacing any object
+    /// Stores `data` under `key` with `content_type`, replacing any object
     /// there.
     fn put(store: self, key: String, data: Bytes, content_type: String) -> Result<Unit, Error>
-    /// The object under `key`, read whole.
+    /// The object under `key`, read whole, or `Err(.NotFound)`.
     fn get(store: self, key: String) -> Result<Object, Error>
     /// What the store knows about the object under `key`, or `None` when
     /// there is none.
     fn info(store: self, key: String) -> Result<Maybe<Info>, Error>
-    /// Remove the object under `key`. A missing key is `Ok`.
+    /// Removes the object under `key`. A missing key is `Ok`.
     fn delete(store: self, key: String) -> Result<Unit, Error>
-    /// Where a reader fetches the object under `key`, with no I/O.
+    /// Where a reader fetches the object under `key`, with no I/O, or
+    /// `Err(.NoPublicUrl)` from a store made without one.
     fn url(store: self, key: String) -> Result<Url, Error>
 
     /// Whether an object has the key.

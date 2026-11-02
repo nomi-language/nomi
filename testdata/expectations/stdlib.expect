@@ -429,15 +429,15 @@ T
 C html
 E 0
 N 8
-H ee7a3425de97328034ac1916f2cbc537dd114e0ee00759e9862dec83256af1bd
-T ok <root>/std/html.nomi :: Html //! test line 60
-T ok <root>/std/html.nomi :: impl / inspect //! test line 70
-T ok <root>/std/html.nomi :: impl / trusted //! test line 81
-T ok <root>/std/html.nomi :: impl / text //! test line 88
-T ok <root>/std/html.nomi :: impl / empty //! test line 95
-T ok <root>/std/html.nomi :: impl / concat //! test line 102
-T ok <root>/std/html.nomi :: impl / each //! test lines 109-110
-T ok <root>/std/html.nomi :: class_if //! test lines 259-260
+H 0c19f49c02f84173b54230af7c7db3099968d20a1b165bf1d62e3931800653f3
+T ok <root>/std/html.nomi :: Html //! test line 70
+T ok <root>/std/html.nomi :: impl / inspect //! test line 80
+T ok <root>/std/html.nomi :: impl / trusted //! test line 91
+T ok <root>/std/html.nomi :: impl / text //! test line 98
+T ok <root>/std/html.nomi :: impl / empty //! test line 105
+T ok <root>/std/html.nomi :: impl / concat //! test line 112
+T ok <root>/std/html.nomi :: impl / each //! test lines 119-120
+T ok <root>/std/html.nomi :: class_if //! test lines 269-270
 T test result: ok. 8 passed, 0 failed
 T
 C http
@@ -665,25 +665,25 @@ T
 C jobs
 E 0
 N 7
-H 61b0aeaed6a0095a5acd30bb4ac207f18470c64d2f0f15cd054841ec78a6120c
-T ok <root>/std/jobs.nomi :: Failure //! test line 89
-T ok <root>/std/jobs.nomi :: impl / new //! test lines 144-148
-T ok <root>/std/jobs.nomi :: impl / renamed_from //! test lines 162-165
-T ok <root>/std/jobs.nomi :: run_one //! test lines 313-316
-T ok <root>/std/jobs.nomi :: backoff //! test lines 348-349
-T ok <root>/std/jobs.nomi :: settle_for //! test lines 359-378
-T ok <root>/std/jobs.nomi :: handlers_by_kind //! test lines 524-527
+H a6c960a940dd47c913bf2766865992c8ef95dea65fb570a52412eda80e743077
+T ok <root>/std/jobs.nomi :: impl / new //! test lines 127-131
+T ok <root>/std/jobs.nomi :: impl / renamed_from //! test lines 145-148
+T ok <root>/std/jobs.nomi :: Failure //! test line 162
+T ok <root>/std/jobs.nomi :: run_one //! test lines 464-466
+T ok <root>/std/jobs.nomi :: backoff //! test lines 498-499
+T ok <root>/std/jobs.nomi :: settle_for //! test lines 509-528
+T ok <root>/std/jobs.nomi :: handlers_by_kind //! test lines 554-557
 T test result: ok. 7 passed, 0 failed
 T
 C jobs_testing
 E 0
 N 5
-H 19db46ab16e3847052012975ab719c09ddead5ba69162c0bfc3a6d71c8160222
-T ok <root>/std/jobs_testing.nomi :: Inline //! test lines 84-87
-T ok <root>/std/jobs_testing.nomi :: run_queued //! test lines 345-367
-T ok <root>/std/jobs_testing.nomi :: decodes //! test lines 409-411
-T ok <root>/std/jobs_testing.nomi :: conformance //! test lines 454-456
-T ok <root>/std/jobs_testing.nomi :: rules //! test line 480
+H 607986df1850af939412d2c50bc6068745036c6a6a04609868ba2418b0ee13ae
+T ok <root>/std/jobs_testing.nomi :: Inline //! test lines 87-90
+T ok <root>/std/jobs_testing.nomi :: run_queued //! test lines 349-371
+T ok <root>/std/jobs_testing.nomi :: decodes //! test lines 413-415
+T ok <root>/std/jobs_testing.nomi :: conformance //! test lines 458-460
+T ok <root>/std/jobs_testing.nomi :: rules //! test line 484
 T test result: ok. 5 passed, 0 failed
 T
 C json
@@ -791,28 +791,28 @@ T
 C mail
 E 0
 N 10
-H e579e0cdd9c6a8acaf1684a13bf0fc93d494f766a9ea32df5882df6d9fec2c78
-T ok <root>/std/mail.nomi :: Address //! test lines 101-104
-T ok <root>/std/mail.nomi :: impl / new //! test lines 116-125
-T ok <root>/std/mail.nomi :: impl / parse //! test lines 136-138
-T ok <root>/std/mail.nomi :: impl / is_temporary //! test lines 335-337
-T ok <root>/std/mail.nomi :: impl / to_string //! test lines 349-350
-T ok <root>/std/mail.nomi :: render //! test lines 479-515
-T ok <root>/std/mail.nomi :: quoted_printable //! test lines 666-668
-T ok <root>/std/mail.nomi :: encoded_words //! test line 736
-T ok <root>/std/mail.nomi :: rfc5322_date //! test lines 818-821
-T ok <root>/std/mail.nomi :: smtp //! test lines 935-979
+H 31e5481552cf840928e9c8b7200821c8fed75d6673653dda10b128ad81056c41
+T ok <root>/std/mail.nomi :: Address //! test lines 111-114
+T ok <root>/std/mail.nomi :: impl / new //! test lines 126-135
+T ok <root>/std/mail.nomi :: impl / parse //! test lines 147-149
+T ok <root>/std/mail.nomi :: impl / is_temporary //! test lines 347-349
+T ok <root>/std/mail.nomi :: impl / to_string //! test lines 361-362
+T ok <root>/std/mail.nomi :: smtp //! test lines 435-479
+T ok <root>/std/mail.nomi :: render //! test lines 853-889
+T ok <root>/std/mail.nomi :: quoted_printable //! test lines 1040-1042
+T ok <root>/std/mail.nomi :: encoded_words //! test line 1110
+T ok <root>/std/mail.nomi :: rfc5322_date //! test lines 1192-1195
 T test result: ok. 10 passed, 0 failed
 T
 C mail_testing
 E 0
 N 5
-H 56b32deaed8dde6791f352e4f6abd9fe62dc58b3d69edbac4ea1021f145f7f34
-T ok <root>/std/mail_testing.nomi :: Memory //! test lines 67-79
-T ok <root>/std/mail_testing.nomi :: Failing //! test lines 146-156
-T ok <root>/std/mail_testing.nomi :: with_smtp_server //! test lines 194-218
-T ok <root>/std/mail_testing.nomi :: conformance //! test lines 594-616
-T ok <root>/std/mail_testing.nomi :: rules //! test line 631
+H 6e2e68261021a8cc36f78ccd13588d35b98e46bbc301067e1d3a43f6201929a7
+T ok <root>/std/mail_testing.nomi :: Memory //! test lines 69-81
+T ok <root>/std/mail_testing.nomi :: Failing //! test lines 149-159
+T ok <root>/std/mail_testing.nomi :: with_smtp_server //! test lines 197-221
+T ok <root>/std/mail_testing.nomi :: conformance //! test lines 597-619
+T ok <root>/std/mail_testing.nomi :: rules //! test line 634
 T test result: ok. 5 passed, 0 failed
 T
 C maps
@@ -1092,25 +1092,25 @@ T
 C storage
 E 0
 N 6
-H 62910f11cc155bf68bedd6e4a5d2f730b469aeb51d1ad3f87cefb6c5a7efa5c2
-T ok <root>/std/storage.nomi :: Error //! test line 63
-T ok <root>/std/storage.nomi :: Store //! test lines 148-153
-T ok <root>/std/storage.nomi :: check_key //! test lines 179-188
-T ok <root>/std/storage.nomi :: check_content_type //! test lines 222-225
-T ok <root>/std/storage.nomi :: local //! test lines 269-279
-T ok <root>/std/storage.nomi :: handler //! test lines 470-487
+H b84f42a18f49add57c541217ecb69baafd06f4e4c182f701f9486f68efed80d6
+T ok <root>/std/storage.nomi :: Error //! test line 67
+T ok <root>/std/storage.nomi :: Store //! test lines 151-156
+T ok <root>/std/storage.nomi :: check_key //! test lines 183-192
+T ok <root>/std/storage.nomi :: check_content_type //! test lines 226-229
+T ok <root>/std/storage.nomi :: local //! test lines 273-283
+T ok <root>/std/storage.nomi :: handler //! test lines 474-491
 T test result: ok. 6 passed, 0 failed
 T
 C storage_testing
 E 0
 N 6
-H 334f23599e0b03a33f6e8ff3ffe970fb46f075a8e34c10c026f436ad4a34087c
-T ok <root>/std/storage_testing.nomi :: Memory //! test lines 40-43
-T ok <root>/std/storage_testing.nomi :: impl / keys //! test lines 63-66
-T ok <root>/std/storage_testing.nomi :: failing //! test lines 130-132
-T ok <root>/std/storage_testing.nomi :: conformance //! test line 200
-T ok <root>/std/storage_testing.nomi :: rules //! test line 220
-T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 227
+H 9e54a60893deb138eecc295a3f1f3b29d49c1e7aedf7298a1b51670ca1bc50b7
+T ok <root>/std/storage_testing.nomi :: Memory //! test lines 41-44
+T ok <root>/std/storage_testing.nomi :: impl / keys //! test lines 64-67
+T ok <root>/std/storage_testing.nomi :: failing //! test lines 131-133
+T ok <root>/std/storage_testing.nomi :: conformance //! test line 201
+T ok <root>/std/storage_testing.nomi :: rules //! test line 221
+T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 228
 T test result: ok. 6 passed, 0 failed
 T
 C strings
