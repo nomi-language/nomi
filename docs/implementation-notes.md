@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
 
@@ -178,6 +178,20 @@ a trap inside it is reported at the program's call, as one inside a shared
 module is. `TestProgramStdModulesQualify` holds each listed module to the
 rule: no `host fn` or `host type`, no shared std module imports it, and it
 checks and lowers with no decline.
+
+A call into another file that leaves a defaulted parameter out fills it
+where the call is when every name the default mentions means the same
+there, and otherwise calls an accessor the declaring file builds, one per
+defaulted parameter, taking the parameters before it (siblingdefault.go).
+A monomorphic impl's `pub` members get theirs as the impl is emitted, a
+generic member with its own type parameters per instance
+(`methodInstAccessors`), and an impl function of a generic type's instance
+(`Job.new` from a file that never imports the `Duration` its `timeout`
+default names) on request: the declaring gen queues the request and builds
+the accessors under the instance's frame in the late-instance flush
+(instimplaccessor.go). A concrete operand of an interface-typed parameter
+of a type-qualified call enters by erasure before its slot is matched
+(`qualEraseSlotted`).
 
 A `Regex<C>`'s capture type C is phantom. The builder lowers every
 `Regex<X>` as one host handle, and a std function whose type parameters
@@ -627,6 +641,46 @@ call gives a timeout. Both defaults sit before the trailing function, so a
 call that leaves them out is filled as any call into another file is: the
 callback goes to the last slot, and std/actors' accessor for the instance
 fills the default (`slottedOperands`, `methodInstAccessors`).
+
+## Background jobs
+
+`std/jobs` and `std/jobs_testing` are written in Nomi alone and lowered
+with each program. A `Job<A>` erases to a `Handler` through `impl Handler
+for Job<A> where A: FromJson`, so a worker holds a `List<Handler>` of jobs
+at several argument types and keys it by kind in a `Map`; no `Handler` or
+`Queue` function returns `self` or takes two `self` operands, so both are
+dispatched on interface values. `jobs.enqueue<A>` is a free function and
+writes through `Queue.insert` on the caller's `Conn`.
+
+`run_one` runs the handler in a task and a second task that waits on
+`Task.outcome` and sends it on a channel, so the worker's `select` over that
+channel and `Arm.after(timeout)` sees a trap at once and a timeout before
+the handler ends; on a timeout it calls `Task.cancel`, which reaches a Go
+call the handler is in through the FFI context rule. A library cannot set
+`App.context`, so the timeout is the worker's.
+
+`Worker.new` creates two supervisors, so it runs while boot builds the app
+value: `loops` (`.Transient`, a grace period two seconds longer than the
+jobs') holds the claim loop and the queue's watcher, and `runs` holds the
+jobs, with `max_running`. Handlers come in `Worker.start`, in `main`,
+because boot runs what it references and a handler reads app fields. The
+claim loop takes a slot (a buffered channel holding `max_running` units),
+claims one job, spawns it under `runs`, and charges the rate's token bucket
+(a theoretical arrival time, GCRA); an empty claim returns the slot, runs
+`rescue` and `prune`, and waits on the wake channel or the poll. The wake
+channel is closed on drain, so the loop then flushes `runs` for the grace
+period, by which time `runs` has cancelled what is left, and sends
+`release` for its worker id. A running job's lease is renewed every third
+of it by a task beside the handler.
+
+`lib/jobs/postgres` is Nomi over `lib/sql/postgres`. Its statements match
+renew, settle and release on id, attempt and worker, so a settle after a
+rescue changes nothing; the table name option rewrites `nomi_jobs` in each
+statement's text. The watcher relays `Listener.forward` into a `select`
+with a stop channel closed on drain, so it ends when shutdown starts rather
+than after the grace period. `std/jobs_testing.conformance` is the suite a
+backend runs; `Inline` passes it without the rollback rule, and
+`lib/jobs/postgres` passes all of it on `postgres.scratch()`.
 
 ## Processes
 

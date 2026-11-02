@@ -534,10 +534,42 @@ The shutdown timeout gives work time to finish. It doesn't guarantee that
 the work happens.
 
 That's fine for a welcome email. It isn't fine for a password reset or a
-receipt. A longer timeout won't fix it. Instead, write the message as an
-outbox row in the same database transaction as the change itself, and let a
-long-lived worker under a supervisor send the pending rows and mark them
-sent. If the process dies, the rows are still there when it starts again.
+receipt. A longer timeout won't fix it. Instead, enqueue a job with
+[`std/jobs`](/reference/jobs/) in the same database transaction as the
+change itself. The job is stored only if the transaction commits, and a
+`Worker`, built in boot and started in `main`, runs it, again after a crash
+if it had not finished. `lib/jobs/postgres` keeps the jobs in a Postgres
+table. A test runs them with `std/jobs_testing`, with no database:
+
+```nomi-run
+import {
+    std/jobs.{self, Failure, Job}
+    std/jobs_testing.{self, Inline}
+    std/sql_testing.Fake
+}
+
+fn send_receipt(order: Int) -> Result<Unit, Failure> {
+    if order > 0 {
+        Ok(Unit)
+    } else {
+        Err(Failure.Discard("no such order"))
+    }
+}
+
+once receipt_job = Job.new("receipt", send_receipt)
+
+test "a receipt job runs once it is enqueued" {
+    queue = Inline.new()
+    _ = jobs.enqueue(queue, Fake.new(), receipt_job, 42)?
+    ran = jobs_testing.run_queued(queue, [receipt_job])
+    assert Iter.map(ran, &(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
+}
+```
+<!-- expect
+ok a receipt job runs once it is enqueued
+test result: ok. 1 passed, 0 failed
+-->
+
 [Databases](/databases/#transactions) shows transactions.
 
 [Databases](/databases/) is next. It queries SQLite from Nomi, the
