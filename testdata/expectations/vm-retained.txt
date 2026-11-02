@@ -1657,6 +1657,12 @@
 17-typed-literals/typed_literals/typed_literals_test.nomi:render_fragment	ran
 18-ffi-and-dynamic/callback_ffi_app/ffi.nomi:apply_twice	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/callback_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
+18-ffi-and-dynamic/context_ffi_app/ffi.nomi:has_deadline	UNLINKED: a project Go binding this process does not link
+18-ffi-and-dynamic/context_ffi_app/ffi.nomi:wait_for_cancel	UNLINKED: a project Go binding this process does not link
+18-ffi-and-dynamic/context_ffi_app/main.nomi:Config.inspect	ran
+18-ffi-and-dynamic/context_ffi_app/main.nomi:boot	ran
+18-ffi-and-dynamic/context_ffi_app/main.nomi:boot failure	ran
+18-ffi-and-dynamic/context_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/duration_ffi_app/ffi.nomi:double	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/duration_ffi_app/ffi.nomi:timeout	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/duration_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link

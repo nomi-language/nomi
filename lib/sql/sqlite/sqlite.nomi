@@ -49,7 +49,7 @@ struct Cell {
 }
 
 // An error as Go reports it: kind 0 none, 1 connection, 2 constraint,
-// 3 database, 4 finished, 5 closed.
+// 3 database, 4 finished, 5 closed, 6 the task's context ended.
 struct Failure {
     kind: Int
     code: String
@@ -216,6 +216,7 @@ fn failed(failure: Failure) -> Result<Unit, sql.Error> {
         2 -> Err(constraint_error(failure))
         4 -> Err(sql.Error.Finished)
         5 -> Err(sql.Error.Closed)
+        6 -> Err(sql.Error.Timeout)
         _ -> Err(sql.Error.Database{code: failure.code, message: failure.message})
     }
 }

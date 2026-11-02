@@ -146,6 +146,9 @@ func isFrame(t Type) bool {
 	return t != nil && t.Kind() == reflect.Pointer && isNamed(t.Elem(), rtPkg, "Frame")
 }
 
+// isGoContext reports whether t is Go's context.Context.
+func isGoContext(t Type) bool { return isNamed(t, "context", "Context") }
+
 // isRtBytes reports whether t is rt.Bytes.
 func isRtBytes(t Type) bool { return isNamed(t, rtPkg, "Bytes") }
 

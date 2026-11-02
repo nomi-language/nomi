@@ -313,9 +313,19 @@ func (g *Generator) adapter(b Binding) (string, error) {
 	// which is read off the signature rather than declared, as irbuild's
 	// hostFn.takesFrame is.
 	takesFrame := ft.NumIn() > 0 && isFrame(ft.In(0))
+	// A Go function whose first parameter is context.Context is handed the
+	// caller's task context (spec §19 *The task's context*): the frame's Go
+	// context, which carries the ambient deadline and ends when the task is
+	// cancelled. The declaration leaves the parameter out.
+	takesContext := ft.NumIn() > 0 && isGoContext(ft.In(0))
 	first := 0
-	if takesFrame {
+	if takesFrame || takesContext {
 		first = 1
+	}
+	for i := first; i < ft.NumIn(); i++ {
+		if isGoContext(ft.In(i)) {
+			return "", fmt.Errorf("%s takes a context.Context as parameter %d; only a first parameter may be a context.Context", call, i+1)
+		}
 	}
 	if len(decl.Params) != ft.NumIn()-first {
 		return "", fmt.Errorf("the declaration takes %d parameter(s) and %s takes %d", len(decl.Params), call, ft.NumIn()-first)
@@ -364,8 +374,11 @@ func (g *Generator) adapter(b Binding) (string, error) {
 	n := len(decl.Params)
 	fmt.Fprintf(&w, "\tif len(args) != %d {\n\t\treturn nil, hostadapt.Arity(%s, %d, len(args))\n\t}\n", n, key, n)
 	var argNames []string
-	if takesFrame {
+	switch {
+	case takesFrame:
 		argNames = append(argNames, "fr")
+	case takesContext:
+		argNames = append(argNames, "fr.Context()")
 	}
 	for i := range n {
 		ps, err := res.Shape(b.Decl.Module, decl.Params[i].TypeAnnotation)

@@ -402,6 +402,51 @@ fn missing_func() -> String go binding.MissingFunc
 	}
 }
 
+// A Go function's leading context.Context receives the calling task's
+// context, so the Nomi declaration leaves it out (spec §19 *The task's context*).
+// Anywhere else it has nothing to receive, and the binding is refused.
+func TestPrepareMatchesALeadingGoContextParameter(t *testing.T) {
+	root := stageSourceBindingProject(t)
+	mustWriteHelper(t, filepath.Join(root, "binding", "extra.go"), `package taggedbinding
+
+import "context"
+
+func Waits(ctx context.Context, n int64) int64 {
+	_ = ctx
+	return n
+}
+`)
+	mustWriteHelper(t, filepath.Join(root, "main.nomi"), `gopkg "example.com/binding/source" as binding
+
+fn waits(n: Int) -> Int go binding.Waits
+`)
+	if _, err := Prepare(filepath.Join(root, "main.nomi")); err != nil {
+		t.Fatalf("the binding with a leading context.Context is refused: %v", err)
+	}
+}
+
+func TestPrepareRejectsAGoContextParameterAfterTheFirst(t *testing.T) {
+	for _, tc := range []struct{ name, sig, decl, param string }{
+		{"second", "func Late(n int64, ctx context.Context) int64 { _ = ctx; return n }", "fn late(n: Int) -> Int go binding.Late", "parameter 2"},
+		{"two in one field", "func Late(a, b context.Context) int64 { _, _ = a, b; return 0 }", "fn late() -> Int go binding.Late", "parameter 2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := stageSourceBindingProject(t)
+			mustWriteHelper(t, filepath.Join(root, "binding", "extra.go"), "package taggedbinding\n\nimport \"context\"\n\n"+tc.sig+"\n")
+			mustWriteHelper(t, filepath.Join(root, "main.nomi"), "gopkg \"example.com/binding/source\" as binding\n\n"+tc.decl+"\n")
+			res, err := Prepare(filepath.Join(root, "main.nomi"))
+			if err == nil {
+				t.Fatalf("a context.Context past the first parameter is admitted: %+v", res)
+			}
+			want := `Go function "Late" in package "example.com/binding/source" takes a context.Context as ` + tc.param +
+				"; only a first parameter may be a context.Context, where Go receives the calling task's context"
+			if !strings.Contains(err.Error(), want) {
+				t.Fatalf("error = %v\nwant it to contain %q", err, want)
+			}
+		})
+	}
+}
+
 func TestPrepareRejectsGoSelectorSignatureMismatch(t *testing.T) {
 	root := stageSourceBindingProject(t)
 	mustWriteHelper(t, filepath.Join(root, "main.nomi"), `gopkg "example.com/binding/source" as binding

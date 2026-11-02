@@ -689,6 +689,16 @@ match is by the declared Go type, so a function that answers a concrete type
 (`*gzip.Reader`) needs a one-line Go function in the project that answers
 the interface.
 
+A leading `context.Context` parameter is left out of the match
+(`withoutTaskContext`, validate.go) and of the adapter's arity, and the
+adapter passes `fr.Context()` there (internal/hostgen's `isGoContext`, beside
+the `*rt.Frame` parameter std's hosts take). That context is the frame's: the
+ambient deadline `rt.EnterDeadline` derived at the last `with App.context`
+rebind, ending when the task is cancelled. A `context.Context` at any other
+position is refused, by validation at the binding and by the generator if one
+reaches it. `tests/18-ffi-and-dynamic/context_ffi_app` holds a Go call to the
+deadline.
+
 ### The wrapper's module, its cache and the toolchain
 
 The wrapper is generated under `os.UserCacheDir()/nomi/builds/<hash>/`.
