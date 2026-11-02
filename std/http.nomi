@@ -2359,7 +2359,7 @@ impl Router {
         case Router.route(router, request) {
             ["match", index, pattern, ..] ->
                 String.to_int(index)
-                |> Maybe.flat_map(fn i -> nth(router.handlers, i))
+                |> Maybe.flat_map(fn i -> Iter.get(router.handlers, i))
                 |> Maybe.map(fn h -> #(h, pattern))
 
             _ ->
@@ -2373,7 +2373,8 @@ impl Router {
     pub fn serve(router: Router, request: Request) -> Response {
         case Router.route(router, request) {
             ["match", index, pattern, ..values] -> {
-                handler = String.to_int(index) |> Maybe.flat_map(fn i -> nth(router.handlers, i))
+                handler =
+                    String.to_int(index) |> Maybe.flat_map(fn i -> Iter.get(router.handlers, i))
 
                 found = #{
                     ..request,
@@ -2414,22 +2415,6 @@ impl Router {
             Maybe.with_default(request.host, ""),
             "${request.url}",
         )
-    }
-}
-
-// The handler at index: Iter.get declines a list of functions over a
-// struct (vmhost's gapIterGetOfAFunctionOverAStruct).
-fn nth(handlers: List<(Request) -> Response>, index: Int) -> Maybe<(Request) -> Response> {
-    case handlers {
-        [first, ..rest] ->
-            if index == 0 {
-                Some(first)
-            } else {
-                nth(rest, index - 1)
-            }
-
-        [] ->
-            None
     }
 }
 
