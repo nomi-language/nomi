@@ -77,30 +77,6 @@ fn main() {
 }
 `,
 	},
-	{
-		name: "gapStructLiteralThroughAnAliasOfAnImportedStruct",
-		fix: "builder: a struct literal written through a `typealias` whose target is another " +
-			"file's struct (`shapes.P{x: 1}`, `pub typealias P g.Pt`) declines; the literal " +
-			"through an alias of a struct in the alias's own file lowers. Across modules the " +
-			"checker also refuses the qualified alias as a type (`unknown type`)",
-		reason: "a struct literal: shapes.P",
-		noSkip: true,
-		src: `// FILE: main.nomi
-import shapes
-
-fn main() {
-    dbg shapes.P{x: 1}
-}
-// FILE: shapes.nomi
-import geom as g
-
-pub typealias P g.Pt
-// FILE: geom.nomi
-pub struct Pt {
-    x: Int
-}
-`,
-	},
 }
 
 // knownGapFor is the known gap every one of reasons matches, or nil.
