@@ -14,7 +14,8 @@ import (
 
 // TestLibModules runs the first-party modules under lib/ as their checkout
 // runs them: `nomi test` on the sqlite and postgres drivers, on migrate, on
-// sqlkit, and on the Postgres jobs queue and its notify example,
+// sqlkit, on the Postgres jobs queue and its notify example, on the S3
+// storage backend and its MinIO project (skipped without `minio` on PATH),
 // `nomi tool sqlkit generate --check` and `nomi test .` in the shop
 // example, and the drivers' Go tests (`go test ./...` in each, its own Go
 // module). Each is its own module with its own go.mod, which root `go test
@@ -144,6 +145,16 @@ func TestLibModules(t *testing.T) {
 		requireScratchPostgres(t)
 		passes(t, root, "test", filepath.Join("lib", "jobs", "examples", "notify"))
 	})
+	// The S3 backend's own tests need no server: they sign AWS's published
+	// examples and answer requests with std/http_testing. The MinIO
+	// project runs it against a real server.
+	t.Run("storage/s3", func(t *testing.T) {
+		passes(t, root, "test", filepath.Join("lib", "storage", "s3"))
+	})
+	t.Run("storage/minio", func(t *testing.T) {
+		requireMinio(t)
+		passes(t, root, "test", filepath.Join("lib", "storage", "minio"))
+	})
 	t.Run("postgres's Go tests", func(t *testing.T) {
 		requireScratchPostgres(t)
 		cmd := exec.Command("go", "test", "-count=1", "./...")
@@ -153,6 +164,16 @@ func TestLibModules(t *testing.T) {
 			t.Fatalf("go test ./... in lib/sql/postgres: %v\n%s", err, out)
 		}
 	})
+}
+
+// requireMinio skips a test that starts a MinIO server when `minio` is not
+// on PATH. A Nomi test cannot skip itself, which is why the MinIO tests are
+// a project of their own.
+func requireMinio(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("minio"); err != nil {
+		t.Skip("minio is not on PATH, so lib/storage/minio has no server to run")
+	}
 }
 
 // requireScratchPostgres skips a test that needs postgres.scratch()'s

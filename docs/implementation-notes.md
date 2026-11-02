@@ -521,8 +521,9 @@ holds first-party modules that need third-party Go code or are opinionated
 layers over std: database drivers (`lib/sql/sqlite`, over
 modernc.org/sqlite, and `lib/sql/postgres`, over pgx), `lib/sql/migrate`
 (the migration runner sqlkit's `migrate` calls), `lib/sql/sqlkit`,
-`lib/markdown`, over goldmark, `lib/image`, over golang.org/x/image, later
-an HTTP router or framework.
+`lib/markdown`, over goldmark, `lib/image`, over golang.org/x/image,
+`lib/jobs/postgres` and `lib/storage/s3`, Nomi alone over std, later an
+HTTP router or framework.
 
 `lib/markdown` renders with goldmark's CommonMark and GFM extensions and
 keeps its safe defaults (raw HTML omitted, dangerous URLs emptied), which is
@@ -789,6 +790,26 @@ rule on a fresh store from `open`; `Memory` passes it, and the corpus runs
 the local store through it in a sandbox and in a temporary directory. There
 is no rule that keys `a` and `a/b` coexist, which S3 allows and a directory
 tree cannot.
+
+`lib/storage/s3` is Nomi over std/http with no Go code. Its signer follows
+AWS's SigV4 for S3: one URI encoding of the path (no double encoding and no
+`.` normalization, unlike other AWS services), the query re-encoded and
+sorted, every header the request carries signed with `host`, and the body's
+SHA-256 or `UNSIGNED-PAYLOAD`. It builds a request's `Url` with the encoded
+path in `raw_path` when it differs, so what Go sends is what was signed.
+std/url's escapers are Go's, which differ from SigV4's (`$` kept, a space
+as `+`), so the module has its own `uri_encode`. S3's error documents are
+read with three regular expressions for `Code`, `Message` and `Region`, and
+the five predefined entities; std has no XML. Each attempt is signed afresh,
+and a call that ends `Unavailable` (a transport failure or a 429 or 5xx)
+sleeps 100 ms, then 400 ms, with up to half again from the clock's
+nanoseconds, before trying again. A library cannot read the context in
+force, so a retry does not check the deadline itself: a passed deadline
+unwinds the task. Its tests sign AWS's three published examples, and
+answer requests with std/http_testing, including a fake server over a
+`Memory` that runs the conformance suite; `lib/storage/minio` runs it
+against a real MinIO, and `TestLibModules` skips that project without
+`minio` on PATH.
 
 ## Processes
 
