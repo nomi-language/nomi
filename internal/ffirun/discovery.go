@@ -7,8 +7,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 
+	"github.com/BurntSushi/toml"
 	"golang.org/x/mod/modfile"
 
 	nomiast "github.com/nomi-language/nomi/internal/ast"
@@ -338,10 +338,10 @@ func moduleNameForNomiFile(file string) string {
 // BindingModule is the module part of the key a Go-bound declaration in a
 // file other than the entry crosses into Go under: the file's path relative
 // to the nearest directory at or above it that holds a nomi.toml or a go.mod,
-// "/"-separated and without its .nomi extension, after the name an import
-// gives that module, the last element of its go.mod's module path. A file at
-// the root of the module `timeffiapp` is `timeffiapp/ffi` (ffi.nomi declares
-// timeffiapp/ffi.open); a/util.nomi declares timeffiapp/a/util.open.
+// "/"-separated and without its .nomi extension, after the name of the Nomi
+// module that directory is, its nomi.toml's `[module] name`. A file at the
+// root of the module `time_ffi_app` is `time_ffi_app/ffi` (ffi.nomi declares
+// time_ffi_app/ffi.open); a/util.nomi declares time_ffi_app/a/util.open.
 //
 // The path, not the base name, so that a/util.nomi and b/util.nomi in one
 // program register under different keys, and the module's name, so that
@@ -353,8 +353,8 @@ func moduleNameForNomiFile(file string) string {
 // wrapper's adapter with it, both from the file's absolute path alone, so the
 // two agree whichever file is the entry.
 //
-// A root with a nomi.toml and no go.mod adds no name; with neither file above
-// it, it is the base name.
+// A root that is not a Nomi module (a go.mod alone, as a tour block's Go is
+// staged) adds no name; with neither file above it, it is the base name.
 func BindingModule(file string) string {
 	name := strings.TrimSuffix(filepath.Base(file), ".nomi")
 	for dir := filepath.Dir(file); ; {
@@ -364,7 +364,7 @@ func BindingModule(file string) string {
 				return name
 			}
 			key := strings.TrimSuffix(filepath.ToSlash(rel), ".nomi")
-			if module := goModuleName(dir); module != "" {
+			if module := nomiModuleName(dir); module != "" {
 				return module + "/" + key
 			}
 			return key
@@ -377,26 +377,18 @@ func BindingModule(file string) string {
 	}
 }
 
-// goModuleNames caches goModuleName by directory: irbuild asks once per
-// Go-bound declaration.
-var goModuleNames sync.Map
-
-// goModuleName is the last element of the module path dir/go.mod declares,
-// the name an import gives the module (`sqlite` of
-// github.com/nomi-language/nomi/lib/sql/sqlite), or "" without a go.mod or
-// a module line.
-func goModuleName(dir string) string {
-	if v, ok := goModuleNames.Load(dir); ok {
-		return v.(string)
+// nomiModuleName is the `[module] name` of dir/nomi.toml, or "" when dir
+// holds none or it names none.
+func nomiModuleName(dir string) string {
+	var manifest struct {
+		Module struct {
+			Name string `toml:"name"`
+		} `toml:"module"`
 	}
-	name := ""
-	if data, err := os.ReadFile(filepath.Join(dir, "go.mod")); err == nil {
-		if path := modfile.ModulePath(data); path != "" {
-			name = path[strings.LastIndex(path, "/")+1:]
-		}
+	if _, err := toml.DecodeFile(filepath.Join(dir, "nomi.toml"), &manifest); err != nil {
+		return ""
 	}
-	goModuleNames.Store(dir, name)
-	return name
+	return manifest.Module.Name
 }
 
 func collectExternPackages(nodes []nomiast.Node, aliases map[string]*nomiast.ExternPackage) {

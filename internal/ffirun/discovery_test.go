@@ -730,12 +730,13 @@ fn upper(s: String) -> String go binding.EchoUpper
 }
 
 // BindingModule keys a file by its path under the nearest nomi.toml or go.mod,
-// after the name an import gives that Go module (the last element of its
-// module path), so two files with one base name in different directories,
-// or in different modules, cross under different keys: sqlite/describe.nomi
-// and postgres/describe.nomi each declare `describe`, and one program
-// reaches both through sqlkit's tool. The key is relative: it carries no
-// path of the machine that computed it.
+// after the name of the Nomi module there (its nomi.toml's `[module] name`),
+// so two files with one base name in different directories, or in different
+// modules, cross under different keys: sqlite/describe.nomi and
+// postgres/describe.nomi each declare `describe`, and one program reaches
+// both through sqlkit's tool. A go.mod alone, which is not a Nomi module
+// (dep/), adds no name. The key is relative: it carries no path of the
+// machine that computed it.
 func TestBindingModule_IsThePathUnderTheNearestGoModule(t *testing.T) {
 	root := t.TempDir()
 	write := func(rel, content string) string {
@@ -750,19 +751,22 @@ func TestBindingModule_IsThePathUnderTheNearestGoModule(t *testing.T) {
 		return p
 	}
 	write("app/go.mod", "module app\n")
+	write("app/nomi.toml", "[module]\nname = \"app\"\n")
 	write("dep/go.mod", "module dep\n")
 	write("app/lib/nomi.toml", "[module]\nname = \"lib\"\n")
 	write("lite/go.mod", "module example.com/sql/sqlite\n")
+	write("lite/nomi.toml", "[module]\nname = \"sqlite\"\n")
 	write("pg/go.mod", "module example.com/sql/postgres\n")
+	write("pg/nomi.toml", "[module]\nname = \"postgres\"\n")
 	cases := map[string]string{
-		"app/lib/x.nomi":      "x",
-		"app/lib/sub/y.nomi":  "sub/y",
+		"app/lib/x.nomi":      "lib/x",
+		"app/lib/sub/y.nomi":  "lib/sub/y",
 		"app/ffi.nomi":        "app/ffi",
 		"app/a/util.nomi":     "app/a/util",
 		"app/b/util.nomi":     "app/b/util",
 		"app/bin/hi":          "app/bin/hi",
-		"dep/sqlite.nomi":     "dep/sqlite",
-		"dep/inner/conn.nomi": "dep/inner/conn",
+		"dep/sqlite.nomi":     "sqlite",
+		"dep/inner/conn.nomi": "inner/conn",
 		"lite/describe.nomi":  "sqlite/describe",
 		"pg/describe.nomi":    "postgres/describe",
 		"loose/util.nomi":     "util",

@@ -49,10 +49,10 @@ func tourBlock0Specs() []*hostadapt.DescSpec {
 // tourBlock0Names lists every binding this file adapts, in table order.
 func tourBlock0Names() []string {
 	return []string{
-		"urltools/urls.escape_query",
-		"urltools/urls.parse",
-		"urltools/urls.parse_query",
-		"urltools/urls.unescape_query",
+		"urls.escape_query",
+		"urls.parse",
+		"urls.parse_query",
+		"urls.unescape_query",
 	}
 }
 
@@ -71,10 +71,10 @@ func tourBlock0Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		return nil, err
 	}
 	return map[string]hostadapt.Func{
-		"urltools/urls.escape_query":   b.fn1,
-		"urltools/urls.parse":          b.fn4,
-		"urltools/urls.parse_query":    b.fn9,
-		"urltools/urls.unescape_query": b.fn10,
+		"urls.escape_query":   b.fn1,
+		"urls.parse":          b.fn4,
+		"urls.parse_query":    b.fn9,
+		"urls.unescape_query": b.fn10,
 	}, nil
 }
 
@@ -92,15 +92,15 @@ func (b *tourBlock0Bound) out3(v string) (rt.Value, error) {
 	return string(v), nil
 }
 
-// fn1 adapts urltools/urls.escape_query: escape_query(value: String) -> String
+// fn1 adapts urls.escape_query: escape_query(value: String) -> String
 func (b *tourBlock0Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("urltools/urls.escape_query", &err)
+	defer hostadapt.Recover("urls.escape_query", &err)
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("urltools/urls.escape_query", 1, len(args))
+		return nil, hostadapt.Arity("urls.escape_query", 1, len(args))
 	}
 	a0, err := b.in2(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("urltools/urls.escape_query", 0, "urltools.EscapeQuery", "value", err)
+		return nil, hostadapt.Param("urls.escape_query", 0, "urltools.EscapeQuery", "value", err)
 	}
 	r0 := tourBlock0_urltools.EscapeQuery(a0)
 	v0, err := b.out3(r0)
@@ -156,15 +156,15 @@ func (b *tourBlock0Bound) out5(v tourBlock0_urltools.ParsedURL) (rt.Value, error
 	return r, nil
 }
 
-// fn4 adapts urltools/urls.parse: parse(raw: String) -> Result<ParsedURL, String>
+// fn4 adapts urls.parse: parse(raw: String) -> Result<ParsedURL, String>
 func (b *tourBlock0Bound) fn4(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("urltools/urls.parse", &err)
+	defer hostadapt.Recover("urls.parse", &err)
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("urltools/urls.parse", 1, len(args))
+		return nil, hostadapt.Arity("urls.parse", 1, len(args))
 	}
 	a0, err := b.in2(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("urltools/urls.parse", 0, "urltools.Parse", "raw", err)
+		return nil, hostadapt.Param("urls.parse", 0, "urltools.Parse", "raw", err)
 	}
 	r0, e := tourBlock0_urltools.Parse(a0)
 	if e != nil {
@@ -181,15 +181,15 @@ func (b *tourBlock0Bound) fn4(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn9 adapts urltools/urls.parse_query: parse_query(raw: String) -> Result<Map<String, List<String>>, String>
+// fn9 adapts urls.parse_query: parse_query(raw: String) -> Result<Map<String, List<String>>, String>
 func (b *tourBlock0Bound) fn9(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("urltools/urls.parse_query", &err)
+	defer hostadapt.Recover("urls.parse_query", &err)
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("urltools/urls.parse_query", 1, len(args))
+		return nil, hostadapt.Arity("urls.parse_query", 1, len(args))
 	}
 	a0, err := b.in2(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("urltools/urls.parse_query", 0, "urltools.ParseQuery", "raw", err)
+		return nil, hostadapt.Param("urls.parse_query", 0, "urltools.ParseQuery", "raw", err)
 	}
 	r0, e := tourBlock0_urltools.ParseQuery(a0)
 	if e != nil {
@@ -206,15 +206,15 @@ func (b *tourBlock0Bound) fn9(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn10 adapts urltools/urls.unescape_query: unescape_query(value: String) -> Result<String, String>
+// fn10 adapts urls.unescape_query: unescape_query(value: String) -> Result<String, String>
 func (b *tourBlock0Bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("urltools/urls.unescape_query", &err)
+	defer hostadapt.Recover("urls.unescape_query", &err)
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("urltools/urls.unescape_query", 1, len(args))
+		return nil, hostadapt.Arity("urls.unescape_query", 1, len(args))
 	}
 	a0, err := b.in2(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("urltools/urls.unescape_query", 0, "urltools.UnescapeQuery", "value", err)
+		return nil, hostadapt.Param("urls.unescape_query", 0, "urltools.UnescapeQuery", "value", err)
 	}
 	r0, e := tourBlock0_urltools.UnescapeQuery(a0)
 	if e != nil {
@@ -340,10 +340,10 @@ func (b *tourBlock1Bound) fn4(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 
 // linked is every Go function the tour links.
 var linked = []linkedFunc{
-	{importPath: "urltools", fn: "EscapeQuery", decl: "fn escape_query(value: String) -> String", shape: "4\t->4", file: "urls.nomi", block: 0, bind: tourBlock0Bind, key: "urltools/urls.escape_query"},
-	{importPath: "urltools", fn: "Parse", decl: "fn parse(raw: String) -> Result<ParsedURL, String>", shape: "4\t->10<12\"urls.ParsedURL\"{\"scheme\":4;\"host\":4;\"path\":4;\"raw_query\":4;\"query\":16<4,8<4,>,>;},4,>", file: "urls.nomi", block: 0, bind: tourBlock0Bind, key: "urltools/urls.parse"},
-	{importPath: "urltools", fn: "ParseQuery", decl: "fn parse_query(raw: String) -> Result<Map<String, List<String>>, String>", shape: "4\t->10<16<4,8<4,>,>,4,>", file: "urls.nomi", block: 0, bind: tourBlock0Bind, key: "urltools/urls.parse_query"},
-	{importPath: "urltools", fn: "UnescapeQuery", decl: "fn unescape_query(value: String) -> Result<String, String>", shape: "4\t->10<4,4,>", file: "urls.nomi", block: 0, bind: tourBlock0Bind, key: "urltools/urls.unescape_query"},
+	{importPath: "urltools", fn: "EscapeQuery", decl: "fn escape_query(value: String) -> String", shape: "4\t->4", file: "urls.nomi", block: 0, bind: tourBlock0Bind, key: "urls.escape_query"},
+	{importPath: "urltools", fn: "Parse", decl: "fn parse(raw: String) -> Result<ParsedURL, String>", shape: "4\t->10<12\"urls.ParsedURL\"{\"scheme\":4;\"host\":4;\"path\":4;\"raw_query\":4;\"query\":16<4,8<4,>,>;},4,>", file: "urls.nomi", block: 0, bind: tourBlock0Bind, key: "urls.parse"},
+	{importPath: "urltools", fn: "ParseQuery", decl: "fn parse_query(raw: String) -> Result<Map<String, List<String>>, String>", shape: "4\t->10<16<4,8<4,>,>,4,>", file: "urls.nomi", block: 0, bind: tourBlock0Bind, key: "urls.parse_query"},
+	{importPath: "urltools", fn: "UnescapeQuery", decl: "fn unescape_query(value: String) -> Result<String, String>", shape: "4\t->10<4,4,>", file: "urls.nomi", block: 0, bind: tourBlock0Bind, key: "urls.unescape_query"},
 	{importPath: "strconv", fn: "Atoi", decl: "fn parse_int(s: String) -> Result<Int, String>", shape: "4\t->10<1,4,>", file: "main.nomi", block: 1, bind: tourBlock1Bind, key: "parse_int"},
 	{importPath: "strings", fn: "ToUpper", decl: "fn upper(s: String) -> String", shape: "4\t->4", file: "main.nomi", block: 1, bind: tourBlock1Bind, key: "upper"},
 }
