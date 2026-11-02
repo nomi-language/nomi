@@ -1,0 +1,193 @@
+import {
+    std/calendar.{Date, NaiveDateTime, Time}
+    std/instant.Instant
+    std/json.Json
+    std/sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Value}
+    std/sql_testing
+    std/uuid.Uuid
+    postgres.{self, Listener, Notification}
+}
+
+// Every test runs on a fresh database of the process's scratch server,
+// which needs `initdb` and `postgres` on PATH.
+fn fresh() -> Result<Conn, sql.Error> {
+    postgres.connect(postgres.scratch()?)
+}
+
+test "the driver passes std/sql_testing's conformance suite" {
+    url = postgres.scratch()?
+    failures = sql_testing.conformance(fn -> postgres.connect(url))
+    assert failures == []
+}
+
+test "a connection says it is Postgres" {
+    db = fresh()?
+    defer sql.close_quietly(db)
+    assert Conn.dialect(db) == Dialect.Postgres
+}
+
+test "every Value reads back as the Value it was written as" {
+    db = fresh()?
+    defer sql.close_quietly(db)
+
+    _ = Conn.exec(
+        db,
+        Sql"""
+        CREATE TABLE v (
+            i BIGINT, f DOUBLE PRECISION, d NUMERIC(12, 2), t TEXT, b BOOLEAN, x BYTEA,
+            day DATE, at TIME, ts TIMESTAMP, tz TIMESTAMPTZ, id UUID, j JSONB, ns BIGINT[]
+        )
+        """,
+    )?
+
+    day = Date`2026-10-19`
+    at = Time`12:30:05`
+    ts = NaiveDateTime`2026-10-19T12:30:05`
+    tz = Instant.from_seconds(1_760_000_000)
+    id = Uuid`0192f4c8-6f0e-7b39-9d6a-3c1f2b5e8a10`
+    j = Json.decode("{\"a\":[1,2]}")?
+    bytes = String.to_bytes("hi")
+
+    _ = Conn.exec(
+        db,
+        Sql"""
+        INSERT INTO v VALUES (${7}, ${2.5}, ${12.25d}, ${"text"}, ${True}, ${bytes},
+        ${day}, ${at}, ${ts}, ${tz}, ${id}, ${j}, ${[1, 2, 3]})
+        """,
+    )?
+
+    rows = Conn.query(db, Sql"SELECT * FROM v")?
+
+    Some(row) = Iter.first(rows) else {
+        None -> return Err(sql.Error.Finished)
+    }
+
+    assert Row.values(row) == [
+        Value.Int(7),
+        Value.Float(2.5),
+        Value.Decimal(12.25d),
+        Value.Text("text"),
+        Value.Bool(True),
+        Value.Bytes(bytes),
+        Value.Date(day),
+        Value.Time(at),
+        Value.Timestamp(ts),
+        Value.Timestamptz(tz),
+        Value.Uuid(id),
+        Value.Json(j),
+        Value.Array([Value.Int(1), Value.Int(2), Value.Int(3)]),
+    ]
+
+    ns: List<Int> = Row.get(row, "ns")?
+    assert ns == [1, 2, 3]
+}
+
+test "a List parameter matches with = ANY" {
+    db = fresh()?
+    defer sql.close_quietly(db)
+    _ = Conn.exec(db, Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, name TEXT NOT NULL)")?
+    _ = Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a'), (2, 'b'), (3, 'c')")?
+    ids = [1, 3]
+    rows = Conn.query(db, Sql"SELECT name FROM users WHERE id = ANY(${ids}) ORDER BY id")?
+
+    names = rows |> Iter.map(fn row -> Row.get<String>(row, "name")) |> Result.collect()?
+
+    assert names == ["a", "c"]
+}
+
+test "an Int past BIGINT is written as a decimal" {
+    db = fresh()?
+    defer sql.close_quietly(db)
+    big = 123_456_789_012_345_678_901
+    rows = Conn.query(db, Sql"SELECT ${big}::NUMERIC AS n")?
+
+    Some(row) = Iter.first(rows) else {
+        None -> return Err(sql.Error.Finished)
+    }
+
+    assert Row.value(row, "n") == Ok(Value.Decimal(123456789012345678901d))
+}
+
+test "a constraint error names the constraint, its table and its columns" {
+    db = fresh()?
+    defer sql.close_quietly(db)
+    _ = Conn.exec(db, Sql"CREATE TABLE users (id BIGINT PRIMARY KEY, email TEXT NOT NULL UNIQUE)")?
+    _ = Conn.exec(db, Sql"INSERT INTO users VALUES (1, 'a@example.com')")?
+
+    assert Conn.exec(db, Sql"INSERT INTO users VALUES (2, 'a@example.com')") == Err(
+        sql.Error.Constraint{
+            kind: ConstraintKind.Unique,
+            name: "users_email_key",
+            table: Some("users"),
+            column: Some("email"),
+        }
+    )
+
+    assert Conn.exec(db, Sql"INSERT INTO users VALUES (3, NULL)") == Err(
+        sql.Error.Constraint{
+            kind: ConstraintKind.NotNull,
+            name: "users_email_not_null",
+            table: Some("users"),
+            column: Some("email"),
+        }
+    )
+}
+
+test "SQL the server rejects is a Database error with its SQLSTATE" {
+    db = fresh()?
+    defer sql.close_quietly(db)
+
+    assert Conn.query(db, Sql"SELECT * FROM missing")
+        == Err(sql.Error.Database{code: "42P01", message: "relation \"missing\" does not exist"})
+}
+
+test "a pool's transaction holds one connection until it ends" {
+    url = postgres.scratch()?
+    db = postgres.pool(url)
+    defer sql.close_quietly(db)
+    _ = Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")?
+
+    tx = Conn.begin(db)?
+    _ = Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")?
+    savepoint = Conn.begin(tx)?
+    _ = Conn.exec(savepoint, Sql"INSERT INTO t VALUES (2)")?
+    Conn.rollback(savepoint)?
+
+    outside = Conn.query(db, Sql"SELECT count(*) AS n FROM t")?
+
+    Some(before) = Iter.first(outside) else {
+        None -> return Err(sql.Error.Finished)
+    }
+
+    assert Row.get<Int>(before, "n") == Ok(0)
+
+    Conn.commit(tx)?
+    after = Conn.query(db, Sql"SELECT n FROM t")?
+    assert after |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
+}
+
+test "a listener answers a notification sent on its channel" {
+    url = postgres.scratch()?
+    listener = postgres.listen(url, "orders")?
+    db = postgres.connect(url)?
+    defer sql.close_quietly(db)
+    _ = Conn.query(db, Sql"SELECT pg_notify('orders', ${"order 7"})")?
+
+    assert Listener.wait(listener) == Ok(Notification{channel: "orders", payload: "order 7"})
+
+    Listener.close(listener)?
+    assert Listener.wait(listener) == Err(sql.Error.Closed)
+}
+
+test "a pool connects lazily: an unreachable server fails its first statement" {
+    db = postgres.pool("postgres://postgres@127.0.0.1:1/none?sslmode=disable&connect_timeout=2")
+    defer sql.close_quietly(db)
+
+    reached = case Conn.ping(db) {
+        Err(sql.Error.Connection{message: _}) -> "Connection"
+        Err(e) -> "${e}"
+        Ok(_) -> "Ok"
+    }
+
+    assert reached == "Connection"
+}

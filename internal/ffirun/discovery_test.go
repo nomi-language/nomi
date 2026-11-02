@@ -406,6 +406,7 @@ fn missing_func() -> String go binding.MissingFunc
 // context, so the Nomi declaration leaves it out (spec §19 *The task's context*).
 // Anywhere else it has nothing to receive, and the binding is refused.
 func TestPrepareMatchesALeadingGoContextParameter(t *testing.T) {
+	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
 	root := stageSourceBindingProject(t)
 	mustWriteHelper(t, filepath.Join(root, "binding", "extra.go"), `package taggedbinding
 

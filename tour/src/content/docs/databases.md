@@ -26,6 +26,10 @@ $ nomi add github.com/nomi-language/nomi/lib/sql/sqlite
 The examples run in this page on a real SQLite. Edit them and they run
 again.
 
+For Postgres, add `github.com/nomi-language/nomi/lib/sql/postgres` instead
+and open the connection with `postgres.pool(url)`. Everything after that is
+the same code, since both drivers answer the same `Conn`.
+
 ## Running SQL directly
 
 ### A first query
