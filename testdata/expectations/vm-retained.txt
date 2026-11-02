@@ -1668,20 +1668,26 @@
 17-typed-literals/html_templates_test.nomi:render	ran
 17-typed-literals/toml_literal_test.nomi:Port.inspect	ran
 17-typed-literals/toml_literal_test.nomi:Port.to_toml	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 103:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 21:16 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 31:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 34:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 46:9 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 71:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 72:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 73:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 80:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:Sneaky.inspect	ran
+17-typed-literals/toml_literal_test.nomi:Sneaky.to_toml	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 101:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 102:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 109:9 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 124:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 129:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 130:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 31:16 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 41:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 44:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 56:9 failure	ran
 17-typed-literals/toml_literal_test.nomi:check Toml literal at 81:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml literal at 88:9 failure	ran
-17-typed-literals/toml_literal_test.nomi:literal Date`2026-05-04` at 42:11 failure	ran
-17-typed-literals/toml_literal_test.nomi:literal OffsetDateTime`2026-05-04T09:30:00+02:00` at 44:10 failure	ran
-17-typed-literals/toml_literal_test.nomi:literal Time`12:00:00` at 43:12 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 82:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 83:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 93:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 94:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:literal Date`2026-05-04` at 52:11 failure	ran
+17-typed-literals/toml_literal_test.nomi:literal OffsetDateTime`2026-05-04T09:30:00+02:00` at 54:10 failure	ran
+17-typed-literals/toml_literal_test.nomi:literal Time`12:00:00` at 53:12 failure	ran
 17-typed-literals/typed_literals/html_tags.nomi:Raw.from_fragments	ran
 17-typed-literals/typed_literals/html_tags.nomi:Raw.inspect	ran
 17-typed-literals/typed_literals/html_tags.nomi:Safe.from_fragments	ran
@@ -4670,10 +4676,18 @@ std/toml.nomi:Int.to_toml	ran
 std/toml.nomi:List<Int>.to_toml	ran
 std/toml.nomi:List<List<Int>>.to_toml	ran
 std/toml.nomi:List<String>.to_toml	ran
+std/toml.nomi:Map<String, Int>.to_toml	ran
+std/toml.nomi:Map<String, List<Map<String, String>>>.to_toml	ran
 std/toml.nomi:NaiveDateTime.to_toml	ran
 std/toml.nomi:OffsetDateTime.to_toml	ran
 std/toml.nomi:String.to_toml	ran
 std/toml.nomi:Time.to_toml	ran
+std/toml.nomi:ToToml.to_toml	ran
+std/toml.nomi:ToToml.to_toml	ran
+std/toml.nomi:Toml.Value.equal	ran
+std/toml.nomi:Toml.Value.inspect	ran
+std/toml.nomi:Toml.Value.text	ran
+std/toml.nomi:Toml.Value.to_toml	ran
 std/toml.nomi:Toml.build	ran
 std/toml.nomi:Toml.check	ran
 std/toml.nomi:Toml.inspect	ran
