@@ -1,22 +1,11 @@
-//# Percent-encoding for URLs (RFC 3986): text made safe to put in a query
-//# string or a path segment. `url.escape_query` writes a query key or value
-//# (a space as `+`), and `url.escape_path_segment` one segment of a path
-//# (a space as `%20`, and `/` escaped so it cannot start a new segment):
+//# URLs (RFC 3986): parsed into parts, built from literals, and
+//# percent-encoded. Parsing and writing follow Go's `net/url`.
 //#
-//# ```nomi
-//# link = "/search/${url.escape_path_segment(tag)}?q=${url.escape_query(term)}"
-//# ```
-//#
-//# Each `unescape_` function reverses its `escape_` function and returns an
-//# `Err` for a malformed `%` escape or text that is not UTF-8 once
-//# unescaped.
-//#
-//# ## URLs
-//#
-//# A `Url` is a parsed URL, read with Go's `net/url`: `Url.parse` takes
-//# text apart, `Display` writes it back escaped, and the functions on `Url`
-//# answer its parts. Its fields hold decoded text. A `Query` is a query
-//# string's pairs, in order.
+//# A `Url` is a parsed URL whose fields hold decoded text. `Url.parse` reads
+//# text and returns a `UrlError` for text that is not a URL, and `Display`
+//# writes the URL back escaped. A `Url` literal is checked when the program
+//# is checked, so a malformed one is a compile error, and it is a `Url`, not
+//# a `Result`, in every quote style:
 //#
 //# ```nomi
 //# api = Url`https://api.example.com/v1/`
@@ -26,12 +15,32 @@
 //# search = Url.with_query(users, Query[#("tab", "posts"), #("page", "2")])
 //# ```
 //#
-//# A `Url` literal is a checked literal: in any quotes it is a `Url`,
-//# checked when the program is checked, so a malformed one is a compile
-//# error. A `Url"..."` literal escapes each `${...}` slot for where it
-//# stands: a slot in the path cannot add a segment, and one in the query
-//# cannot add a key. A slot in the scheme, user or host is a compile error. Every function here is pure, so a typed literal's handler may
-//# call them.
+//# In `Url"..."`, each `${...}` slot is escaped for where it stands, so data
+//# cannot change the URL's shape: a slot in the path is one segment, one in
+//# the query is one key or value, and one after `#` is the fragment. A slot
+//# in the scheme, user or host is a compile error, since no escaping makes
+//# it safe there; build that URL with `Url.parse`.
+//#
+//# ```nomi
+//# profile = Url"https://example.com/users/${name}?tab=${tab}"
+//# ```
+//#
+//# A `Query` is a query string's pairs, in order, and a key may appear more
+//# than once. `Query.encode`, and so `Url.with_query`, writes the keys
+//# sorted.
+//#
+//# For a piece of text rather than a whole URL, `url.escape_query` escapes a
+//# query key or value (a space as `+`), and `url.escape_path_segment` one
+//# segment of a path (a space as `%20`, and `/` escaped so it cannot start a
+//# new segment). Each `unescape_` function reverses its `escape_` function
+//# and returns an `Err` for a malformed `%` escape or text that is not UTF-8
+//# once unescaped.
+//#
+//# ```nomi
+//# link = "/search/${url.escape_path_segment(tag)}?q=${url.escape_query(term)}"
+//# ```
+//#
+//# Every function here is pure, so a typed literal's handler may call them.
 
 import {
     bool.Bool.{self, False, True}
@@ -270,7 +279,8 @@ impl Url {
         url.query |> Maybe.with_default("") |> query_from_text()
     }
 
-    /// The URL with its query replaced by `query`, encoded.
+    /// The URL with its query replaced by `query`, encoded as
+    /// `Query.encode` writes it, keys sorted.
     //! import std/url.{Query, Url}
     //!
     //! u = Url.with_query(Url`https://example.com/s`, Query[#("q", "tea & cake")])
@@ -445,13 +455,15 @@ impl Display for Query {
 }
 
 impl CheckedLiteral<String, Url> for Url {
-    /// A `Url` literal is checked when the program is checked, in every
-    /// quote style, and is a `Url`, never a `Result`. ``Url`https://example.com/a` ``
-    /// is the URL `Url.parse` reads from its text. In `Url"..."`, each
-    /// `${...}` slot is escaped for where it stands: as one path segment in
-    /// the path, as a key or value in the query and as a fragment after
-    /// `#`. A slot in the scheme, user or host is a compile error, since no
-    /// escaping makes it safe there: build such a URL with `Url.parse`.
+    /// A `Url` literal is a `Url` in every quote style, never a `Result`,
+    /// and is checked when the program is checked: text that `Url.parse`
+    /// would refuse is a compile error. ``Url`https://example.com/a` `` is
+    /// the URL `Url.parse` reads from its text. In `Url"..."`, each `${...}`
+    /// slot is escaped for where it stands: as one path segment in the path,
+    /// as a key or value in the query, and as the fragment after `#`. A slot
+    /// of `.` or `..` in the path is escaped too, so it cannot climb the path.
+    /// A slot in the scheme, user or host is a compile error, since no
+    /// escaping makes it safe there; build such a URL with `Url.parse`.
     //! import std/url.Url
     //!
     //! id = "a/b c"
