@@ -303,7 +303,9 @@ shop/
 ```
 
 You write the migration, `queries.sql`, `main.nomi` and `shop_test.nomi`.
-sqlkit's `generate` tool writes the other three `.nomi` files.
+sqlkit's `generate` tool writes the other three `.nomi` files. The shop
+uses SQLite; `dialect = "postgres"` in `nomi.toml` checks the same files
+against Postgres instead ([sqlkit's README](https://github.com/nomi-language/nomi/tree/main/lib/sql/sqlkit#postgres)).
 
 ### Migrations
 
