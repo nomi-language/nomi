@@ -63,27 +63,27 @@ end
 
 ```nomi-run
 // FILE: orders.nomi
-pub enum Status {
+enum Status {
     Paid
     Refunded
 }
 
-pub struct Order {
+derive Equatable for Status
+
+struct Order {
     customer: String
     total: Int
     status: Status
 }
 
-derive Equatable for Status
-
-pub fn revenue_by_customer(orders: List<Order>) -> Map<String, Int> {
+fn revenue_by_customer(orders: List<Order>) -> Map<String, Int> {
     orders
     |> Iter.filter(fn order -> order.status == .Paid)
     |> Iter.group_by(.customer)
-    |> Map.map_values(fn paid -> paid |> Iter.map(.total) |> Iter.sum())
+    |> Map.map_values(fn paid -> Iter.sum_by(paid, .total))
 }
 
-pub fn describe(order: Order) -> String {
+fn describe(order: Order) -> String {
     case order {
         Order{status: .Paid, total} when total > 100 -> "big order"
         Order{status: .Paid} -> "paid"
@@ -91,7 +91,7 @@ pub fn describe(order: Order) -> String {
     }
 }
 
-pub fn find_order(orders: List<Order>, customer: String) -> Maybe<Order> {
+fn find_order(orders: List<Order>, customer: String) -> Maybe<Order> {
     Iter.find(orders, fn order -> order.customer == customer)
 }
 
@@ -116,6 +116,7 @@ test result: ok. 1 passed, 0 failed
 -->
 
 The chain keeps its order and its words: `select` is `Iter.filter`,
-`group_by` is `Iter.group_by`, and `transform_values` is `Map.map_values`.
-`&:customer` becomes the field accessor `.customer`. `find_order` returns
+`group_by` is `Iter.group_by`, `transform_values` is `Map.map_values`, and
+`sum(&:total)` is `Iter.sum_by(paid, .total)`. `&:customer` becomes the
+field accessor `.customer`. `find_order` returns
 `None` where Ruby returns `nil`, and its type says so.

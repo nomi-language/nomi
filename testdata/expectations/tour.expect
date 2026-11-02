@@ -227,7 +227,7 @@ H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L276
+C cheat-sheet.md:L277
 E 0
 N 0
 H 2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a
@@ -240,7 +240,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L328
+C cheat-sheet.md:L329
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -1793,7 +1793,7 @@ H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
 T no settings.toml, so the defaults
 T logs: not found
 T
-C from-elixir.md:L56
+C from-elixir.md:L55
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
@@ -2805,14 +2805,14 @@ T dbg line 28: problems("al", rules) = ["too short"]
 T dbg line 29: problems("ada lovelace", rules) = ["has a space"]
 T dbg line 30: problems("ada", rules) = []
 T
-C testing.md:L117
+C testing.md:L118
 E 0
 N 1
 H 879b1b8903d9a0d7baacc308b6979ce89b32ac57d3a1af95d7bcfb85342dcf14
 T ok formats parsed date
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L138
+C testing.md:L139
 E 0
 N 1
 H 6b04ccbeea1dc5ca4de4a98540f68ebcae24999a249d75d6ad56a31614803278
@@ -2820,42 +2820,42 @@ T ok answer //! test lines 1-2
 T ok label //! test line 8
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L161
+C testing.md:L162
 E 0
 N 1
 H 712da6c14a4271b5a08eb89f4e859a200d419383c29ccae0f1a99a50d0a08707
 T ok parse_int //! test lines 1-3
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L180
+C testing.md:L181
 E 0
 N 1
 H b6f742b0734d3b765366105b12405ca4ac01bdae6753dc25d94003cd499553b9
 T ok pipeline assertions validate transformed values
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L19
+C testing.md:L20
 E 0
 N 1
 H 8eeca313765dd04281036cf844cec131b22a8e5e72a400c514cfdef774f77606
 T ok arithmetic has the expected shape
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L202
+C testing.md:L203
 E 0
 N 1
 H c718fee8366293ac979eed122530defb267fe83a80f5e292df92d0345abfac04
 T ok determines palindromes (3 cases)
 T test result: ok. 3 passed, 0 failed
 T
-C testing.md:L255
+C testing.md:L256
 E 0
 N 1
 H ea7c0d4d7e80368e897f54858d9187a8804aa570cf4f7d7408f867a67805a552
 T ok leap years (3 cases)
 T test result: ok. 3 passed, 0 failed
 T
-C testing.md:L320
+C testing.md:L321
 E 0
 N 1
 H a529d2aef3956d5ef189622e65532fffad58bf2db7f89c3238addc7971a12287
@@ -2864,7 +2864,14 @@ T ok greets the name it reads
 T ok greets a stranger when there is no input
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L35
+C testing.md:L357
+E 0
+N 1
+H 689a5fa4b60f419109c4e4ef868b48fafd7281d6aa30e37edb55433bff24140d
+T ok a bad count warns on stderr
+T test result: ok. 1 passed, 0 failed
+T
+C testing.md:L36
 E 0
 N 1
 H dabcba4406ad63d73ade5d4fc338e41a451c8879c97bbf228b06a0e0da6de9a0
@@ -2872,14 +2879,7 @@ T ok assert checks successful results
 T ok refute checks result errors
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L356
-E 0
-N 1
-H 689a5fa4b60f419109c4e4ef868b48fafd7281d6aa30e37edb55433bff24140d
-T ok a bad count warns on stderr
-T test result: ok. 1 passed, 0 failed
-T
-C testing.md:L395
+C testing.md:L396
 E 0
 N 1
 H 11e6df1f55bd27672717d56bebed415683122c04b2efa0e8ef7dc0976d009a56
@@ -2888,7 +2888,7 @@ T hello, stranger
 T ok asks for a name, then an age
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L448
+C testing.md:L449
 E 0
 N 1
 H 29f9191f9f1843ac32f0130f1f324909f10c53f3ca9cfbdb082f6f379d988540
@@ -2897,7 +2897,7 @@ T  -5.0 C |   23.0 F
 T ok converts to Fahrenheit
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L479
+C testing.md:L480
 E 0
 N 1
 H f2bd4d358a0711cb60aa46191c1246f835d81388acdd02b91f70b68200206fc8
@@ -2905,21 +2905,21 @@ T ok user labels / setup value is explicit
 T ok user labels / a test may ignore the setup value
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L540
+C testing.md:L541
 E 0
 N 1
 H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48
 T ok retry policy / gives up after backing off
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L67
+C testing.md:L68
 E 0
 N 1
 H 96e900cd5cd8591ae7f3c64c60673a9c8aee4155fb7162ba0bc6184787f16285
 T ok assert can destructure expected shapes
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L82
+C testing.md:L83
 E 0
 N 1
 H cfbb19b0fc6f852297e1671c2273a5570f042ffcc58080b0bf25fd569435bfdb

@@ -47,7 +47,7 @@ def average(numbers: list[int]) -> float | None:
 
 ```nomi-run
 // FILE: stats.nomi
-pub fn word_lengths(text: String) -> Map<String, Int> {
+fn word_lengths(text: String) -> Map<String, Int> {
     text
     |> String.words()
     |> Iter.filter(fn word -> String.length(word) > 2)
@@ -55,7 +55,7 @@ pub fn word_lengths(text: String) -> Map<String, Int> {
     |> Iter.to_map()
 }
 
-pub fn average(numbers: List<Int>) -> Maybe<Float> {
+fn average(numbers: List<Int>) -> Maybe<Float> {
     if Iter.is_empty(numbers) {
         None
     } else {

@@ -57,7 +57,7 @@ func parsePort(s string) (int, error) {
 
 ```nomi-run
 // FILE: words.nomi
-pub fn count_words(text: String) -> Map<String, Int> {
+fn count_words(text: String) -> Map<String, Int> {
     text
     |> String.words()
     |> Iter.reduce(%{}, fn counts: Map<String, Int>, word -> {
@@ -65,7 +65,7 @@ pub fn count_words(text: String) -> Map<String, Int> {
     })
 }
 
-pub fn parse_port(text: String) -> Result<Int, String> {
+fn parse_port(text: String) -> Result<Int, String> {
     n =
         text
         |> String.to_int()

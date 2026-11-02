@@ -40,8 +40,7 @@ defmodule Orders do
   def total(orders) do
     orders
     |> Enum.filter(&(&1.status == :paid))
-    |> Enum.map(& &1.amount)
-    |> Enum.sum()
+    |> Enum.sum_by(& &1.amount)
   end
 
   def parse_amount(text) do
@@ -55,24 +54,23 @@ end
 
 ```nomi-run
 // FILE: orders.nomi
-pub enum Status {
+enum Status {
     Paid
     Open
 }
 
-pub struct Order {
+struct Order {
     status: Status
     amount: Int
 }
 
-pub fn total(orders: List<Order>) -> Int {
+fn total(orders: List<Order>) -> Int {
     orders
     |> Iter.filter(&(&1.status == .Paid))
-    |> Iter.map(.amount)
-    |> Iter.sum()
+    |> Iter.sum_by(.amount)
 }
 
-pub fn parse_amount(text: String) -> Result<Int, String> {
+fn parse_amount(text: String) -> Result<Int, String> {
     case String.to_int(text) {
         Some(n) when n >= 0 -> Ok(n)
         _ -> Err("not an amount: ${text}")

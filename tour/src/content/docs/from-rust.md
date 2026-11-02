@@ -63,12 +63,10 @@ fn parse_square(text: &str) -> Result<Shape, String> {
 
 ```nomi-run
 // FILE: shapes.nomi
-pub enum Shape {
+enum Shape {
     Circle {radius: Int}
     Square {side: Int}
 }
-
-derive Equatable for Shape
 
 impl Shape {
     fn area(shape: Shape) -> Int {
@@ -79,11 +77,13 @@ impl Shape {
     }
 }
 
-pub fn total_area(shapes: List<Shape>) -> Int {
-    shapes |> Iter.map(Shape.area) |> Iter.sum()
+derive Equatable for Shape
+
+fn total_area(shapes: List<Shape>) -> Int {
+    Iter.sum_by(shapes, Shape.area)
 }
 
-pub fn parse_square(text: String) -> Result<Shape, String> {
+fn parse_square(text: String) -> Result<Shape, String> {
     side =
         String.trim(text)
         |> String.to_int()

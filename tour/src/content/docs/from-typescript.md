@@ -56,21 +56,21 @@ function parseQty(text: string): number {
 
 ```nomi-run
 // FILE: cart.nomi
-pub struct Item {
+struct Item {
     name: String
     price: Int
     qty: Int = 1
 }
 
-pub fn total(items: List<Item>) -> Int {
+fn total(items: List<Item>) -> Int {
     Iter.reduce(items, 0, fn sum, item -> sum + item.price * item.qty)
 }
 
-pub fn cheapest(items: List<Item>) -> Maybe<String> {
+fn cheapest(items: List<Item>) -> Maybe<String> {
     items |> Iter.min_by(.price) |> Maybe.map(.name)
 }
 
-pub fn parse_qty(text: String) -> Result<Int, String> {
+fn parse_qty(text: String) -> Result<Int, String> {
     qty = String.trim(text) |> String.to_int() |> Maybe.to_result("not a number: ${text}")?
 
     if qty < 1 {
