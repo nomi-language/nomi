@@ -3735,14 +3735,28 @@ fn main() {
   mismatch: then is Range<Int>, else is List<Int>`. There are two joins: a
   concrete type beside an interface it implements is the interface, and a type
   beside an enum that `embeds` it is the enum.
-- Two `Iter` types (a `Range` and a `List`) join as `Iter<T>` only where the
-  value's type is written as one: a binding's annotation, a parameter's type
-  or a function's declared result. A pipe's head is its first stage's first
-  argument, so `if up { 1..4 } else { [3, 2, 1] } |> Iter.count()` joins at
-  `Iter.count`'s `Iter<T>` parameter. Without a written `Iter<T>` the mismatch
-  stands, and its help names the annotation: ``both are an Iter<Int>, and two
-  kinds of Iter join only where the value's type is written as one: annotate it
-  `: Iter<Int>`, or declare the function's result as `Iter<Int>` ``.
+- Two types that both implement an interface join as that interface only
+  where the value's type is written as it: a binding's annotation, a
+  parameter's type or a function's declared result. Any interface does,
+  std's or the program's, generic or not: `s: Shape = if round { Circle{r:
+  1.0} } else { Square{side: 2.0} }` is a `Shape`, `d: Display = if n > 0 {
+  n } else { "none" }` is a `Display`, and a `Range` beside a `List` under a
+  written `Iter<Int>` is an `Iter<Int>`. Each branch's value enters the
+  interface as any value assigned to it does. The same holds for every arm of
+  a `case`. A pipe's head is its first stage's first argument, so `if up {
+  1..4 } else { [3, 2, 1] } |> Iter.count()` joins at `Iter.count`'s
+  `Iter<T>` parameter.
+- Without a written interface the mismatch stands. When both branches are an
+  `Iter` of one element, its help names the annotation: ``both are an
+  Iter<Int>, and two kinds of Iter join only where the value's type is written
+  as one: annotate it `: Iter<Int>`, or declare the function's result as
+  `Iter<Int>` ``. When the only interface declared outside std that both
+  implement is `Shape`, and it has no type parameters, the help is ``both
+  implement Shape, and two types join as an interface only where the value's
+  type is written as one: annotate it `: Shape`, or declare the function's
+  result as `Shape` ``. std's other interfaces are never named, since nearly
+  any two types share `Display`, `Debug` and `Equatable`, and two candidate
+  interfaces leave no help.
 - `else` and `else if` may start a fresh line after the previous block's `}`.
 
 ```nomi
