@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 66
-declared-cases 764
+declared-cases 776
 failing 0
 C actors
 E 0
@@ -644,15 +644,25 @@ T test result: ok. 59 passed, 0 failed
 T
 C json
 E 0
-N 6
-H 1591536eefcc50743e069fd807d4acc0d30997c4b5a93ee4545e96df64db5e43
-T ok <root>/std/json.nomi :: impl / decode //! test lines 52-58
-T ok <root>/std/json.nomi :: impl / encode //! test lines 68-71
-T ok <root>/std/json.nomi :: impl / to_dynamic //! test lines 77-78
-T ok <root>/std/json.nomi :: impl / decode_as //! test lines 86-97
-T ok <root>/std/json.nomi :: impl / encode_as //! test lines 115-119
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 325-326
-T test result: ok. 6 passed, 0 failed
+N 16
+H 53aa57ea4a34f64e2469e46401ef0f5f1c289ae620e46f27bcbeaf6dce939c97
+T ok <root>/std/json.nomi :: impl / decode //! test lines 56-62
+T ok <root>/std/json.nomi :: impl / encode //! test lines 72-75
+T ok <root>/std/json.nomi :: impl / to_dynamic //! test lines 81-82
+T ok <root>/std/json.nomi :: impl / decode_as //! test lines 90-101
+T ok <root>/std/json.nomi :: impl / encode_as //! test lines 119-123
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 329-330
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 508-511
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 528-535
+T ok <root>/std/json.nomi :: impl / to_json //! test line 554
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 563-568
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 586-587
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 596-601
+T ok <root>/std/json.nomi :: impl / to_json //! test line 619
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 628-633
+T ok <root>/std/json.nomi :: impl / to_json //! test line 651
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 662-674
+T test result: ok. 16 passed, 0 failed
 T
 C lists
 E 0
@@ -1139,18 +1149,20 @@ T test result: ok. 24 passed, 0 failed
 T
 C uuid
 E 0
-N 9
-H d49b409b8085a4f5b9b4341b5879256cce8983846c596ce0b45b778f7dc9d234
-T ok <root>/std/uuid.nomi :: Uuid //! test lines 37-39
-T ok <root>/std/uuid.nomi :: impl / parse //! test lines 82-90
-T ok <root>/std/uuid.nomi :: impl / nil //! test line 114
-T ok <root>/std/uuid.nomi :: impl / from_bytes //! test lines 122-124
-T ok <root>/std/uuid.nomi :: impl / to_bytes //! test line 133
-T ok <root>/std/uuid.nomi :: impl / version //! test line 141
-T ok <root>/std/uuid.nomi :: impl / v4 //! test lines 151-152
-T ok <root>/std/uuid.nomi :: impl / v7 //! test lines 168-169
-T ok <root>/std/uuid.nomi :: impl / compare //! test line 183
-T test result: ok. 9 passed, 0 failed
+N 11
+H 17bf23dc0bb49f15a561cf655191679b1842b955358ecba1fcc2db20ce080cdd
+T ok <root>/std/uuid.nomi :: Uuid //! test lines 38-40
+T ok <root>/std/uuid.nomi :: impl / parse //! test lines 83-91
+T ok <root>/std/uuid.nomi :: impl / nil //! test line 115
+T ok <root>/std/uuid.nomi :: impl / from_bytes //! test lines 123-125
+T ok <root>/std/uuid.nomi :: impl / to_bytes //! test line 134
+T ok <root>/std/uuid.nomi :: impl / version //! test line 142
+T ok <root>/std/uuid.nomi :: impl / v4 //! test lines 152-153
+T ok <root>/std/uuid.nomi :: impl / v7 //! test lines 169-170
+T ok <root>/std/uuid.nomi :: impl / compare //! test line 184
+T ok <root>/std/uuid.nomi :: impl / to_json //! test lines 216-217
+T ok <root>/std/uuid.nomi :: impl / from_json //! test lines 226-232
+T test result: ok. 11 passed, 0 failed
 T
 C variants
 E 0

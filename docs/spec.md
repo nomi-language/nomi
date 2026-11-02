@@ -2991,6 +2991,10 @@ Values cross as `ToJson` writes them and `FromJson` reads them:
 | `Int` | number, its exact digits at any size | `number`, or a `BigInt` past `Number.MAX_SAFE_INTEGER` |
 | `Float` | number | `number` |
 | `String`, `Bool` | string, boolean | `string`, `boolean` |
+| `Decimal` | string of its exact digits, scale kept (`"12.50"`); a number is read too | `string` |
+| `Uuid` | string, lowercase 8-4-4-4-12 hex | `string` |
+| `Instant` | string, RFC 3339 in UTC (`"2023-11-14T22:13:20.25Z"`); any offset is read | `string` |
+| `Date`, `Time`, `NaiveDateTime` | string, `YYYY-MM-DD`, `HH:MM:SS[.fff]`, `YYYY-MM-DDTHH:MM:SS[.fff]` | `string` |
 | `List<T>`, `Vector<T>`, `Set<T>` | array | array |
 | `Map<String, V>` | object | object |
 | struct | object, as `derive ToJson` writes it | object |
