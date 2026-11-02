@@ -4,10 +4,14 @@ Markdown for Nomi's `std/html`, over
 [goldmark](https://github.com/yuin/goldmark): `markdown.render(text)` is
 `text` rendered as HTML, an `Html` a template inserts as it is.
 
+```
+nomi add github.com/nomi-language/nomi/lib/markdown
+```
+
 ```nomi
 import {
-    markdown
     std/html.Html
+    markdown
 }
 
 fn post(title: String, body: String) -> Html {
@@ -19,6 +23,10 @@ fn post(title: String, body: String) -> Html {
         """
 }
 ```
+
+The module's Go code is built into the program's runner the first time a
+program that uses it runs, with the `go` on `PATH` or the Go toolchain
+`nomi` downloads.
 
 ## What it renders
 
@@ -38,9 +46,3 @@ defaults are kept:
 
 So Markdown a user wrote renders safely. There is no option to let raw HTML
 through.
-
-## Installing
-
-`nomi add github.com/nomi-language/nomi/lib/markdown`. The module has Go
-code, so a program that imports it is built with the Go toolchain, as
-`lib/sql/sqlite` is.

@@ -6,6 +6,14 @@ name order, and recorded in the table `nomi_migrations`. It works on any
 start at once do not both migrate. There are no down migrations: a mistake
 is fixed by a new migration.
 
+```
+nomi add github.com/nomi-language/nomi/lib/sql/migrate
+```
+
+Then `nomi tool migrate up` applies a project's migrations from the
+command line ([The tool](#the-tool)), and `migrate.up` applies them from
+the program:
+
 ```nomi
 import {
     std/sql
@@ -107,6 +115,8 @@ number, or when a migration has no leading number.
 ## Tests
 
 `nomi test lib/sql/migrate` runs each case on SQLite in memory and on a
-Postgres database from `postgres.scratch()`, which needs `initdb` and
-`postgres` on `PATH`, and runs two processes at once against Postgres to
-check the lock.
+database on `postgres.scratch()`'s throwaway server, and runs two processes
+at once against Postgres to check the lock. The Postgres cases need
+`initdb` and `postgres` on `PATH`. Without them they fail, since a Nomi
+test cannot skip itself; `TestLibModules` (`cmd/nomi`) skips this module
+instead.

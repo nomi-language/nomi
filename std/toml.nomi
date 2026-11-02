@@ -1,8 +1,9 @@
-//# TOML source text as a value. `Toml"..."` and `Toml"""..."""` hold TOML
-//# while giving callers and editor tooling a format-specific type.
+//# TOML text built from a literal. A `Toml` holds TOML source text, and
+//# `Toml.text` returns it. This module writes TOML; it does not read TOML
+//# into values.
 //#
-//# A `Toml` literal is a checked literal: in any quotes it is a `Toml`, and
-//# its text is read as TOML when the program is checked, so text that is not
+//# A `Toml` literal is a `Toml` in every quote style, never a `Result`. Its
+//# text is read as TOML when the program is checked, so text that is not
 //# TOML is a compile error. Each `${...}` slot is written for where it
 //# stands:
 //#
@@ -29,8 +30,8 @@
 //# }
 //# ```
 //#
-//# A slot's value is a `ToToml`. A program's own type can be one by writing
-//# itself as another `ToToml`'s TOML.
+//# A slot's value must implement `ToToml`. std implements it for the types
+//# above, and a program's own type can implement it too.
 
 import {
     bool.Bool
@@ -46,10 +47,8 @@ import {
     unit.Unit
 }
 
-/// TOML source text as a distinct value.
-///
-/// Use `Toml"""..."""` when an API expects TOML content rather than an
-/// arbitrary `String`.
+/// TOML source text, made by a `Toml"..."` literal. Its own type keeps it
+/// apart from an arbitrary `String`, so a function that takes TOML says so.
 pub type Toml String
 
 impl Toml {
@@ -72,11 +71,23 @@ impl Toml {
     }
 }
 
-/// A value a `Toml"..."` slot can hold: written as a TOML value where the
-/// slot stands for one, and as a quoted key where it stands for a key. An
-/// impl answers its value's TOML, which a program's own type writes by
-/// calling another `ToToml`, as `ToToml.to_toml(port.number)`: the literal
-/// writes what `to_toml` answers as it is.
+/// A value a `Toml"..."` slot can hold. `to_toml` returns the value's TOML,
+/// which the literal writes as it is where the slot stands for a value, and
+/// quotes as one key where it stands for a key.
+///
+/// A program's own type implements it by returning another `ToToml`'s TOML:
+///
+/// ```nomi
+/// impl ToToml for Port {
+///     fn to_toml(port: Port) -> String {
+///         ToToml.to_toml(port.number)
+///     }
+/// }
+/// ```
+///
+/// The literal does not check what `to_toml` returns. An impl that writes
+/// TOML text by hand can add keys or break the document, so build it from
+/// std's impls.
 //! import std/toml.ToToml
 //!
 //! assert ToToml.to_toml("a\"b") == "\"a\\\"b\""

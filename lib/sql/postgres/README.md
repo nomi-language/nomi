@@ -3,6 +3,12 @@
 The Postgres driver for Nomi's `std/sql`, over
 [`pgx`](https://pkg.go.dev/github.com/jackc/pgx/v5), a pure-Go Postgres
 client: a program that uses it needs no C compiler and no `libpq`.
+`postgres.pool(url)` returns a `Conn`, std/sql's interface, so code
+written against `Conn` runs on it unchanged.
+
+```
+nomi add github.com/nomi-language/nomi/lib/sql/postgres
+```
 
 ```nomi
 import {
@@ -14,17 +20,29 @@ import {
 fn main() -> Result<Unit, Error> {
     db = postgres.pool("postgres://localhost/notes")
     defer sql.close_quietly(db)
-    _ = Conn.exec(db, Sql"CREATE TABLE IF NOT EXISTS notes (id BIGSERIAL PRIMARY KEY, body TEXT NOT NULL)")?
+
+    _ = Conn.exec(
+        db,
+        Sql"CREATE TABLE IF NOT EXISTS notes (id BIGSERIAL PRIMARY KEY, body TEXT NOT NULL)",
+    )?
+
     _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"hello"})")?
     rows = Conn.query(db, Sql"SELECT body FROM notes")?
 
     Iter.each(rows, fn row -> {
-        io.print(Row.get<String>(row, "body") |> Result.with_default("?"))
+        io.print(
+            Row.get<String>(row, "body")
+            |> Result.with_default("?")
+        )
     })
 
     Ok(Unit)
 }
 ```
+
+The driver's Go code is built into the program's runner the first time a
+program that uses it runs, with the `go` on `PATH` or the Go toolchain
+`nomi` downloads.
 
 ## What it does
 
@@ -78,12 +96,14 @@ fn main() -> Result<Unit, Error> {
   `Err` means the connection failed. While the channel is full the task
   looks every 200 milliseconds at whether the listener was closed, so
   `close` ends it even when nothing reads the channel.
-- `postgres.scratch()` is the URL of a fresh empty database on a throwaway
-  server, for tests. The first call in a process starts the server, with
-  the `initdb` and `postgres` on `PATH`, in a temporary directory and on a
-  free local port, with durability off; it stops and its directory is
-  removed when the process ends, however it ends. It needs a POSIX shell,
-  so it answers `Error.Connection` on Windows.
+- `postgres.scratch()` is the URL of a fresh empty database on a
+  throwaway server, for tests. The first call in a process starts the
+  server with the `initdb` and `postgres` on `PATH`, in a temporary
+  directory, on a free local port, with `fsync` off; it stops and its
+  directory is removed when the process ends, however it ends. Each call
+  makes another database on that server. Without `initdb` and `postgres`
+  on `PATH`, or on Windows (it needs a POSIX shell), it returns
+  `Error.Connection` saying so.
 - It passes `std/sql_testing`'s conformance suite (every rule;
   `postgres_test.nomi`).
 - `postgres/describe` is what `nomi tool sqlkit generate` asks a Postgres
@@ -129,12 +149,14 @@ list of ids, and an array column reads as a `List<T>`
   refused with a message.
 - `postgres.scratch()` on Windows.
 
-## Working on it
+## Tests
 
 ```
 nomi test lib/sql/postgres
 go test -C lib/sql/postgres ./...
 ```
 
-Both start a scratch server, so they need `initdb` and `postgres` on
-`PATH`; `TestLibModules` (`cmd/nomi`) skips them where they are absent.
+Both run on `postgres.scratch()`'s throwaway server, so they need `initdb`
+and `postgres` on `PATH`. Without them the tests fail, since a Nomi test
+cannot skip itself; `TestLibModules` (`cmd/nomi`) skips this module
+instead.
