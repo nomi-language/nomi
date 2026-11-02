@@ -1135,7 +1135,7 @@ T
 C url
 E 0
 N 24
-H da1948d934f1bbe3c96d0d25c00dc7a82c232283bc870b717155d99da2f187b4
+H ab4b0fe6150576e794151c619d2eff45ec9656954f8a4e23dc8bf28a9976ee8a
 T ok <root>/std/url.nomi :: escape_query //! test lines 54-58
 T ok <root>/std/url.nomi :: unescape_query //! test lines 66-71
 T ok <root>/std/url.nomi :: escape_path_segment //! test lines 79-82
@@ -1159,7 +1159,7 @@ T ok <root>/std/url.nomi :: impl / parse //! test lines 347-350
 T ok <root>/std/url.nomi :: impl / get //! test lines 360-363
 T ok <root>/std/url.nomi :: impl / set //! test lines 383-387
 T ok <root>/std/url.nomi :: impl / encode //! test lines 429-431
-T ok <root>/std/url.nomi :: impl / from_fragments //! test lines 453-468
+T ok <root>/std/url.nomi :: impl / from_fragments //! test lines 453-474
 T test result: ok. 24 passed, 0 failed
 T
 C uuid

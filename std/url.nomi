@@ -466,6 +466,12 @@ impl Literal for Url {
     //! r = Url"/${empty}/b"!
     //! assert r.host == ""
     //! assert "${r}" == "/.//b"
+    //!
+    //! // A slot of `.` or `..` is written escaped, so data cannot climb the
+    //! // path with a dot segment.
+    //! up = ".."
+    //! f = Url"/files/${up}/secret"!
+    //! assert "${f}" == "/files/%2E%2E/secret"
     //
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Url, UrlError> {
         #(state, text) = Iter.reduce(fragments, #(Ok(Place.InScheme), ""), fn acc, frag -> {
@@ -482,7 +488,7 @@ impl Literal for Url {
 
                         .Dynamic(v) ->
                             case place {
-                                .InPath -> #(Ok(place), text + url_host.escape_path_segment(v))
+                                .InPath -> #(Ok(place), text + path_slot(v))
                                 .InQuery -> #(Ok(place), text + url_host.escape_query(v))
                                 .InFragment -> #(Ok(place), text + url_host.escape_fragment(v))
                                 _ -> #(Err(text + "\${...}"), text)
@@ -503,6 +509,19 @@ impl Literal for Url {
             Ok(_) ->
                 Url.parse(keep_path(fragments, text))
         }
+    }
+}
+
+// A path slot's text: one escaped segment. Escaping leaves `.` alone, so a
+// value of `.` or `..` would be a dot segment, which a client resolving the
+// path removes or climbs with; such a value is written `%2E` or `%2E%2E`.
+fn path_slot(value: String) -> String {
+    if value == "." {
+        "%2E"
+    } else if value == ".." {
+        "%2E%2E"
+    } else {
+        url_host.escape_path_segment(value)
     }
 }
 
