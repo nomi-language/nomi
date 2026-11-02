@@ -389,3 +389,85 @@ fn main() {
 }
 `, "oo\nTrue\nx\n")
 }
+
+// A function called through a value held as a std interface answers what
+// the same call on the concrete value answers: `Hashable.hash(h)` with
+// `h: Hashable = v` is `Hashable.hash(v)`, for every std type that
+// implements Hashable and for a program struct. Map keys and Set elements
+// of interface type hash with vm.hash_value, which only has to agree with
+// `==`; a call written `Hashable.hash` dispatches to the held type's impl.
+// `==` over two Equatable values, Debug and Display are held to the same
+// rule. (`Equatable.equal` itself takes two `self` operands, which the
+// checker refuses on interface values.)
+func TestStdProgIface_InterfaceCallsAnswerAsTheDirectCall(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import {
+    std/io
+    std/calendar.Date
+}
+
+struct P {
+    n: Int
+}
+
+impl Hashable for P {
+    fn hash(value: P) -> Int {
+        value.n
+    }
+}
+
+derive Equatable for P
+
+derive Debug for P
+
+impl Display for P {
+    fn to_string(value: P) -> String {
+        "P${value.n}"
+    }
+}
+
+fn hashes(label: String, direct: Int, h: Hashable) {
+    io.print("${label} ${direct == Hashable.hash(h)}")
+}
+
+fn equals(label: String, direct: Bool, a: Equatable, b: Equatable) {
+    io.print("${label} ${direct == (a == b)}")
+}
+
+fn inspects(label: String, direct: String, d: Debug) {
+    io.print("${label} ${direct == Debug.inspect(d)}")
+}
+
+fn shows(label: String, direct: String, d: Display) {
+    io.print("${label} ${direct == Display.to_string(d)}")
+}
+
+fn main() {
+    hashes("Int", Hashable.hash(5), 5)
+    hashes("Float", Hashable.hash(1.5), 1.5)
+    hashes("String", Hashable.hash("ab"), "ab")
+    hashes("Bool", Hashable.hash(True), True)
+    hashes("List", Hashable.hash([1, 2]), [1, 2])
+    hashes("Set", Hashable.hash(%[1, 2]), %[1, 2])
+    hashes("Map", Hashable.hash(%{"a" => 1}), %{"a" => 1})
+    hashes("Bytes", Hashable.hash(Bytes.from_list([1, 2])), Bytes.from_list([1, 2]))
+    hashes("Maybe", Hashable.hash(Some(3)), Some(3))
+    case Date.new(2026, 5, 4) {
+        Ok(d) -> hashes("Date", Hashable.hash(d), d)
+        Err(_) -> io.print("Date missing")
+    }
+    hashes("P", Hashable.hash(P{n: 7}), P{n: 7})
+    equals("List", Equatable.equal([1, 2], [1, 2]), [1, 2], [1, 2])
+    none: Maybe<Int> = None
+    equals("Maybe", Equatable.equal(Some(1), none), Some(1), none)
+    equals("P", Equatable.equal(P{n: 1}, P{n: 2}), P{n: 1}, P{n: 2})
+    inspects("List", Debug.inspect([1, 2]), [1, 2])
+    inspects("Map", Debug.inspect(%{"a" => 1}), %{"a" => 1})
+    inspects("P", Debug.inspect(P{n: 3}), P{n: 3})
+    shows("Int", Display.to_string(4), 4)
+    shows("P", Display.to_string(P{n: 3}), P{n: 3})
+}
+`, "Int True\nFloat True\nString True\nBool True\nList True\nSet True\nMap True\nBytes True\nMaybe True\nDate True\nP True\nList True\nMaybe True\nP True\nList True\nMap True\nP True\nInt True\nP True\n")
+}

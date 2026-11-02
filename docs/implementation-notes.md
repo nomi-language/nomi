@@ -200,9 +200,12 @@ std function whose impl header names the interface's declaration. A thunk is
 built with the gen's refusals and the decline bookkeeping set aside
 (`stdProgIsolated`), so a failed one leaves the boxing site's refusal. Its
 nodes sit at line 1, column 1, where no reference is recorded.
-`Hashable.hash` of an interface value is `vm.hash_value`, the hash a Map key
-of interface type takes, not a dispatch, so a boxed `List<Int>` hashes alike
-with another of equal value but not with `Hashable.hash` of the unboxed list.
+`Hashable.hash` of a value held as `Hashable` dispatches through the table
+like any other function, so it answers what the call on the concrete value
+answers (`TestStdProgIface_InterfaceCallsAnswerAsTheDirectCall`). A Map key
+or Set element of interface type, and `Hashable.hash` of a value held as
+some other interface, hash with `vm.hash_value` (vm/keys.go), which has
+only to agree with `==`.
 `Display`, `Comparable` and `Debug` keep their `stdIfaceSpecs` rows, `Struct`
 and `Iter` their own representations, and the stdlib lowered once for the
 process builds no such def, so a shared std body taking one declines.
