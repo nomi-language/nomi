@@ -301,9 +301,12 @@ expect block and its tour.expect key.
 The rules most often gotten wrong are in
 [`docs/cheatsheet.md`](docs/cheatsheet.md), each with an example the doctests
 run. Read it before writing Nomi; the spec is canonical where the two differ.
-The site publishes it as the cheat sheet page and `cheatsheet.md`, and
-`llms-full.txt` holds it beside the spec, the style guide and the stdlib's API
-(`nomi-docgen -llms`).
+The site publishes it as the cheat sheet page, whose examples a reader can
+run, and `cheatsheet.md`, and `llms-full.txt` holds it beside the spec, the
+style guide and the stdlib's API (`nomi-docgen -llms`). The page is committed,
+since tour.expect records its blocks: after editing `docs/cheatsheet.md`, run
+`go run ./cmd/nomi-docgen -llms . tour` (`TestCheatSheetPageIsCurrent` fails
+until you do).
 
 ## Compiler conventions
 

@@ -21,10 +21,13 @@ const siteURL = "https://nomi-lang.org"
 // writeLLMs writes what -llms publishes, from the repository at root into its
 // tour: the cheat sheet's page (src/content/docs/cheat-sheet.md), and, at the
 // site root (public/), llms.txt, llms-full.txt and cheatsheet.md, the cheat
-// sheet as Markdown to paste into a model's context. All four are generated
-// and gitignored. docs/cheatsheet.md is the cheat sheet's one source; its
-// examples are ```nomi-run blocks that TestTourDoctests runs, and the copies
-// here show them as plain ```nomi fences without their expect blocks.
+// sheet as Markdown to paste into a model's context. docs/cheatsheet.md is the
+// cheat sheet's one source; its examples are ```nomi-run blocks with their
+// expect blocks, which TestTourDoctests runs. The page keeps them, so a reader
+// can edit and run each one, and it is committed, as the Examples pages are,
+// because tour.expect records every page's blocks (TestCheatSheetPageIsCurrent
+// fails while it is stale). The three files at the site root are gitignored
+// and show the examples as plain ```nomi fences without their expect blocks.
 func writeLLMs(root, tourDir string) error {
 	files, err := renderLLMs(root, tourDir)
 	if err != nil {
@@ -75,7 +78,7 @@ func renderLLMs(root, tourDir string) (map[string]string, error) {
 
 	plainCheat := plainDoc(cheat)
 	return map[string]string{
-		"src/content/docs/cheat-sheet.md": cheatSheetPage(plainCheat),
+		"src/content/docs/cheat-sheet.md": cheatSheetPage(cheat),
 		"public/cheatsheet.md":            absoluteLinks(plainCheat),
 		"public/llms.txt":                 llmsIndex(groups),
 		"public/llms-full.txt":            llmsFull(plainCheat, spec, style),
@@ -112,8 +115,9 @@ func withoutComments(md string) string {
 	return htmlComment.ReplaceAllString(md, "\n")
 }
 
-// cheatSheetPage is the site's page for the cheat sheet: its title moves to
-// the front matter, and its links to the site become relative.
+// cheatSheetPage is the site's page for the cheat sheet, from its source: its
+// title moves to the front matter, its links to the site become relative, and
+// its ```nomi-run blocks and their expect blocks stay as they are.
 func cheatSheetPage(plain string) string {
 	title, body, _ := strings.Cut(plain, "\n")
 	title = strings.TrimSpace(strings.TrimPrefix(title, "# "))

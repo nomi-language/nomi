@@ -53,7 +53,7 @@ func TestTourDoctests(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if !d.IsDir() && (strings.HasSuffix(path, ".md") || strings.HasSuffix(path, ".mdx")) {
+		if !d.IsDir() && (strings.HasSuffix(path, ".md") || strings.HasSuffix(path, ".mdx")) && filepath.Base(path) != "cheat-sheet.md" {
 			chapters = append(chapters, path)
 		}
 		return nil
@@ -61,8 +61,10 @@ func TestTourDoctests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("walk tour content: %v", err)
 	}
-	// The cheat sheet's source is docs/cheatsheet.md. nomi-docgen
-	// publishes it with plain fences, so its examples are checked here.
+	// The cheat sheet's page is nomi-docgen's copy of docs/cheatsheet.md,
+	// which TestCheatSheetPageIsCurrent holds it to, so its blocks run here
+	// from the source, once, and a regeneration rewrites the source's expect
+	// blocks; the page follows when nomi-docgen -llms runs again.
 	chapters = append(chapters, filepath.Clean("../docs/cheatsheet.md"))
 
 	// NOMI_REGENERATE_EXPECTATIONS=1 writes each ordinary block's expect

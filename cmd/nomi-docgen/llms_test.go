@@ -17,7 +17,7 @@ const cheatSheetTokenBudget = 6000
 var leftoverHTML = regexp.MustCompile(`<(span|pre|p|section|div|ul|li|a)[ >]|<!--`)
 
 // TestLLMsFiles holds what -llms writes to its sources: llms.txt lists every
-// page of the Guides, Language Tour and Libraries groups with its
+// page of the Coming from…, Language Tour and Libraries groups with its
 // description; llms-full.txt holds the cheat sheet, the spec, Writing Nomi
 // and every module that has a reference page, with no HTML and no
 // site-relative link; and the cheat sheet keeps every example, as a plain
@@ -39,21 +39,27 @@ func TestLLMsFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	pages := 0
-	for _, g := range llmsGroups(string(config), "Guides", "Language Tour", "Libraries") {
+	guides := 0
+	for _, g := range llmsGroups(string(config), comingFrom, "Language Tour", "Libraries") {
 		for _, item := range g.items {
 			pages++
 			if item.link == "/cheat-sheet/" {
 				// Listed once, as the raw cheatsheet.md, under Start here.
 				continue
 			}
-			line := "- [" + item.label + "](" + siteURL + item.link + "): "
+			label := item.label
+			if g.label == comingFrom {
+				guides++
+				label = "Coming from " + label
+			}
+			line := "- [" + label + "](" + siteURL + item.link + "): "
 			if !strings.Contains(index, line) {
 				t.Errorf("llms.txt has no line for %s with a description; want one starting %q", item.link, line)
 			}
 		}
 	}
-	if pages < 30 {
-		t.Errorf("read %d pages from the sidebar; the Guides, Language Tour and Libraries groups hold more", pages)
+	if pages < 30 || guides == 0 {
+		t.Errorf("read %d pages, %d of them guides, from the sidebar; the Coming from…, Language Tour and Libraries groups hold more", pages, guides)
 	}
 
 	full := files["public/llms-full.txt"]
@@ -108,4 +114,27 @@ func outsideFences(md string) string {
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+// TestCheatSheetPageIsCurrent holds the committed cheat sheet page to what
+// -llms writes from docs/cheatsheet.md. The page is committed because
+// tour.expect records its runnable blocks; regenerate it with `go run
+// ./cmd/nomi-docgen -llms . tour` from the repository root.
+func TestCheatSheetPageIsCurrent(t *testing.T) {
+	root := filepath.Join("..", "..")
+	files, err := renderLLMs(root, filepath.Join(root, "tour"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const rel = "src/content/docs/cheat-sheet.md"
+	committed, err := os.ReadFile(filepath.Join(root, "tour", filepath.FromSlash(rel)))
+	if err != nil {
+		t.Fatalf("read the committed page: %v", err)
+	}
+	if string(committed) != files[rel] {
+		t.Errorf("tour/%s is stale; regenerate it with `go run ./cmd/nomi-docgen -llms . tour` from the repository root", rel)
+	}
+	if !strings.Contains(files[rel], "```nomi-run") || !strings.Contains(files[rel], "<!-- expect") {
+		t.Errorf("the cheat sheet page has no runnable blocks with their expect blocks")
+	}
 }

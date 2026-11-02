@@ -152,8 +152,9 @@ echo "==> generate examples (cmd/nomi-docgen -examples)"
 go run -C "$ROOT" ./cmd/nomi-docgen -examples "$ROOT/tests/exercism" "$ROOT/tour/src/content/docs/examples"
 
 # The files for models: the cheat sheet's page (tour/src/content/docs/
-# cheat-sheet.md) from docs/cheatsheet.md, its one source, and llms.txt,
-# llms-full.txt and cheatsheet.md at the site root. Gitignored.
+# cheat-sheet.md, committed; TestCheatSheetPageIsCurrent fails while it is
+# stale) from docs/cheatsheet.md, its one source, and llms.txt,
+# llms-full.txt and cheatsheet.md at the site root (gitignored).
 echo "==> generate the cheat sheet and llms.txt (cmd/nomi-docgen -llms)"
 go run -C "$ROOT" ./cmd/nomi-docgen -llms "$ROOT" "$ROOT/tour"
 

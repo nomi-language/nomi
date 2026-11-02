@@ -23,11 +23,6 @@ const writingSidebar = existsSync(writingSidebarFile) ? JSON.parse(readFileSync(
 const toolingSidebarFile = new URL('./src/content/docs/tooling/_sidebar.json', import.meta.url);
 const toolingSidebar = existsSync(toolingSidebarFile) ? JSON.parse(readFileSync(toolingSidebarFile, 'utf8')) : null;
 
-// The cheat sheet's page, written by `nomi-docgen -llms` from
-// docs/cheatsheet.md. Gitignored, so the Language Tour lists it only once
-// it has been generated.
-const hasCheatSheet = existsSync(new URL('./src/content/docs/cheat-sheet.md', import.meta.url));
-
 const referenceItems = [
 	{ label: 'Standard Library', link: '/reference/' },
 	...[
@@ -185,7 +180,7 @@ export default defineConfig({
 					collapsed: false,
 					items: [
 						{ label: 'Introduction', link: '/' },
-						...(hasCheatSheet ? [{ label: 'Cheat Sheet', link: '/cheat-sheet/' }] : []),
+						{ label: 'Cheat Sheet', link: '/cheat-sheet/' },
 						{ label: 'Bindings & Expressions', link: '/bindings-and-expressions/' },
 						{ label: 'Functions & Lambdas', link: '/functions-and-lambdas/' },
 						{ label: 'Pipes', link: '/pipes/' },
