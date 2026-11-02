@@ -1526,11 +1526,15 @@ field must give it one type, or the read is
 An embedded type is a type of its own, so a function that handles one
 variant takes it as a parameter (`fn area(c: Circle)` above).
 
-> **Status: not yet implemented.** A struct variant declared inline
-> (`Rectangle {width: Float, height: Float}`) is not a type:
-> `fn perimeter(rect: Shape.Rectangle)` is `unknown type "Shape.Rectangle"`.
-> Declare the payload as a struct and `embeds` it when a function needs to
-> take that one variant.
+A variant declared inside the enum is not a type, bare or qualified:
+`fn perimeter(rect: Shape.Rectangle)` is `unknown type "Shape.Rectangle"`,
+with the help
+`` `Rectangle` is a variant of `Shape`, not a type: take a `Shape`, or declare `Rectangle` on its own and write `embeds Rectangle` in `Shape` ``.
+A function that takes one variant takes an embedded type, and a `case` arm
+that matches that variant narrows an enum value to it (§10 *Type Narrowing*).
+An embedded variant's qualified name is not a type either: `Shape.Circle`
+is `unknown type "Shape.Circle"`, with the help
+``write `Circle`, the embedded variant's own type``.
 
 ### Distinct Types
 

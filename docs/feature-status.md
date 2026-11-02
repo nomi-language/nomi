@@ -17,7 +17,7 @@ For the forward view (big-ticket initiatives and their order) see
 
 Spec sections with a "Status: not yet implemented" callout.
 
-- [§4 *Variants as Parameter Types*](spec.md): a struct variant declared inline is not a type: `fn f(r: Rectangle)` and `fn f(r: Shape.Rectangle)` are both `unknown type`. Embedded structs work.
+None.
 
 
 `grep -n "Status: not yet" docs/spec.md` should
@@ -26,6 +26,7 @@ match each item above.
 ## Decisions: intentionally not adopted
 
 - **Interface composition / `extends`.** Multi-bound `where` clauses (`where T: A and B`) cover consumer-side composition, and `embeds` enums cover heterogeneous collections, so an interface-inheritance mechanism would add a second way to say both.
+- **Variants as types.** A variant declared inside an enum is not a type (spec §4 *Variants as Parameter Types*). `embeds` already makes a struct or distinct type declared on its own a variant, a subtype of the enum and a narrowing target, so a function that takes one variant takes that type. Making inline variants types too would add a second way to say it, and a rule for whether `Shape.Rectangle{...}` builds a `Rectangle` or a `Shape`. Rust, Swift, Haskell, F#, Elm and Gleam make the same choice and write the wrapping struct; Scala 3 and Kotlin, whose enum cases are classes, do not.
 - **Read-only (matchable but not constructable) fields.** `opaque` stays all-or-nothing: a type either exposes its fields for construction, matching and access, or hides all three behind its own functions.
 
 ## Known quirks and open defects
