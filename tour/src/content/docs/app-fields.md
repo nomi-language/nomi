@@ -103,28 +103,9 @@ field, build an updated copy of it:
 `with App.database = #{..App.database, host: "localhost"}`.
 
 ```nomi-run
-import std/io
-
-interface Logger {
-    fn log(logger: self, msg: String) -> Unit
-}
-
-type Stdout
-
-impl Logger for Stdout {
-    fn log(_logger: Stdout, msg: String) -> Unit {
-        io.print("[log] ${msg}")
-    }
-}
-
-struct PrefixedLogger {
-    tag: String
-}
-
-impl Logger for PrefixedLogger {
-    fn log(logger: PrefixedLogger, msg: String) -> Unit {
-        io.print("[${logger.tag}] ${msg}")
-    }
+import {
+    std/log.{self, Logger}
+    std/log_testing
 }
 
 struct App {
@@ -132,28 +113,46 @@ struct App {
 }
 
 fn boot() -> Result<App, String> {
-    Ok(App{logger: Stdout})
+    Ok(App{logger: Logger.text(min: .Warn)})
 }
 
 fn main() {
     greet("World")
-    audit_greet("Alice")
-    greet("Bob")
 }
 
 fn audit_greet(name: String) {
-    with App.logger = PrefixedLogger{tag: "audit"}
+    with App.logger = Logger.with_fields(App.logger, [log.bool("audit", True)])
     greet(name)
 }
 
 fn greet(name: String) {
-    Logger.log(App.logger, "hello, ${name}")
+    log.info(App.logger, "hello", [log.string("name", name)])
+}
+
+group "greetings" {
+    boot boot()
+
+    test "only the audited greeting carries the audit field" {
+        got = log_testing.run(fn logger -> {
+            with App.logger = logger
+            greet("World")
+            audit_greet("Alice")
+            greet("Bob")
+        })
+
+        fields = Iter.map(got.records, .fields) |> Iter.to_list()
+
+        assert fields == [
+            [log.string("name", "World")],
+            [log.bool("audit", True), log.string("name", "Alice")],
+            [log.string("name", "Bob")],
+        ]
+    }
 }
 ```
 <!-- expect
-[log] hello, World
-[audit] hello, Alice
-[log] hello, Bob
+ok greetings / only the audited greeting carries the audit field
+test result: ok. 1 passed, 0 failed
 -->
 
 When the block ends, the field gets its old value back. This happens however
@@ -163,8 +162,10 @@ function you call can't change the fields you see.
 To replace a field for only part of a function, move that part into a
 function of its own, as `audit_greet` does here.
 
-A real program keeps a [`std/log`](/reference/log/) `Logger` in such a
-field, and a test replaces it with `log_testing`'s recorder the same way.
+The app's [`std/log`](/reference/log/) `Logger` writes warnings and errors.
+The test replaces it with a `log_testing` recorder, which keeps every record
+as a value, so it can check that only Alice's greeting carries the `audit`
+field.
 
 A closure reads app fields when it is called, not when it is made. So a
 closure returned from a function after a `with` line doesn't keep the
