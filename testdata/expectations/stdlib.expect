@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 66
-declared-cases 761
+declared-cases 762
 failing 0
 C actors
 E 0
@@ -154,19 +154,20 @@ T test result: ok. 61 passed, 0 failed
 T
 C channels
 E 0
-N 10
-H f8d2812444ce5bd91dcfe9265c2ec64a23ff409631b0ac97a540959e6554ffda
+N 11
+H b5a95e1e8354d90d872705024ee77cc3a1eafa980c5ebedc3eb0a393cade0b3d
 T ok <root>/std/channels.nomi :: impl / buffered //! test lines 110-112
 T ok <root>/std/channels.nomi :: impl / unbuffered //! test lines 125-134
 T ok <root>/std/channels.nomi :: impl / select //! test lines 160-168
 T ok <root>/std/channels.nomi :: impl / send //! test lines 181-182
 T ok <root>/std/channels.nomi :: impl / close //! test lines 190-193
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 204-206
-T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 217-220
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 236-238
-T ok <root>/std/channels.nomi :: impl / send //! test lines 245-248
-T ok <root>/std/channels.nomi :: impl / after //! test lines 258-265
-T test result: ok. 10 passed, 0 failed
+T ok <root>/std/channels.nomi :: impl / close_on_drain //! test lines 203-207
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 218-220
+T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 231-234
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 250-252
+T ok <root>/std/channels.nomi :: impl / send //! test lines 259-262
+T ok <root>/std/channels.nomi :: impl / after //! test lines 272-279
+T test result: ok. 11 passed, 0 failed
 T
 C code_points
 E 0

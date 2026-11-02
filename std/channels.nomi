@@ -193,6 +193,20 @@ impl Sender<T> {
     //! assert Sender.send(ch.sender, 7) == Result.Err(ChannelClosed)
     //
     pub host fn close<T>(sender: Sender<T>) -> Unit
+
+    /// Close the channel when the program starts shutting down, as its
+    /// supervisors begin to drain. A task that reads the channel until it
+    /// closes then finishes what is queued and ends, so the drain does not
+    /// wait out its grace period for a reader parked on an empty channel.
+    /// A `close` before shutdown cancels it, and a `close` after shutdown
+    /// closed the channel is no double close.
+    //! ch = Channel.buffered<Int>(1)
+    //! Sender.close_on_drain(ch.sender)
+    //! assert Ok(_) = Sender.send(ch.sender, 1)
+    //! Sender.close(ch.sender)
+    //! assert Receiver.receive(ch.receiver) == Maybe.Some(1)
+    //
+    pub host fn close_on_drain<T>(sender: Sender<T>) -> Unit
 }
 
 impl Receiver<T> {

@@ -101,6 +101,9 @@ impl Actor<M> {
         handle: (S, M) -> S,
     ) -> Actor<M> {
         inbox = Channel.buffered<M>(inbox)
+        // The actor ends when the program starts shutting down, so the
+        // drain need not wait out its grace period for an idle actor.
+        Sender.close_on_drain(inbox.sender)
         _ = Supervisor.spawn(supervisor, fn -> serve(inbox.receiver, state, handle))
         Actor{inbox}
     }
