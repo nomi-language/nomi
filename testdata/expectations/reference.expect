@@ -955,10 +955,10 @@ T ok storage.handler
 C storage_testing
 E 0
 N 6
-H 0ca0cacf2f832d97e97f63dd7300322f605948bb4c77b425c0f2dc5d79c0167d
+H bb6a26bbe3fb4f752db21ce906f7a060b4702767cfece8b2eaf8268fd545fe00
 T ok struct Memory
 T ok Memory.keys
-T ok storage_testing.failing
+T ok struct Failing
 T ok storage_testing.conformance
 T ok storage_testing.rules
 T ok storage_testing.invalid_keys

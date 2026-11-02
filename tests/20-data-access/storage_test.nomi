@@ -149,7 +149,7 @@ test "the handler maps store errors to statuses" {
             storage.Error.Unavailable{message: "down"},
             storage.Error.Backend{code: "X", message: "x"},
         ]
-        |> Iter.map(fn error -> serve(storage_testing.failing(error), Method.Get, "a.txt").status)
+        |> Iter.map(fn error -> serve(storage_testing.Failing{error}, Method.Get, "a.txt").status)
         |> Iter.to_list()
 
     assert statuses == [Status.forbidden, Status.service_unavailable, Status.internal_server_error]

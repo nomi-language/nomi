@@ -1104,13 +1104,13 @@ T
 C storage_testing
 E 0
 N 6
-H 9e54a60893deb138eecc295a3f1f3b29d49c1e7aedf7298a1b51670ca1bc50b7
-T ok <root>/std/storage_testing.nomi :: Memory //! test lines 41-44
-T ok <root>/std/storage_testing.nomi :: impl / keys //! test lines 64-67
-T ok <root>/std/storage_testing.nomi :: failing //! test lines 131-133
-T ok <root>/std/storage_testing.nomi :: conformance //! test line 201
-T ok <root>/std/storage_testing.nomi :: rules //! test line 221
-T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 228
+H b5e2564bd8669b65cfee2fff7010bb5e38990ecb5a03f7266fe7ca7e660c363c
+T ok <root>/std/storage_testing.nomi :: Memory //! test lines 42-45
+T ok <root>/std/storage_testing.nomi :: impl / keys //! test lines 65-68
+T ok <root>/std/storage_testing.nomi :: Failing //! test lines 133-136
+T ok <root>/std/storage_testing.nomi :: conformance //! test line 202
+T ok <root>/std/storage_testing.nomi :: rules //! test line 222
+T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 229
 T test result: ok. 6 passed, 0 failed
 T
 C strings

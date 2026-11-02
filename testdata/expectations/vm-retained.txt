@@ -2344,7 +2344,7 @@
 20-data-access/sql_test.nomi:round_trips	ran
 20-data-access/sql_test.nomi:user_row	ran
 20-data-access/storage_test.nomi:check Url literal at 20:57 failure	ran
-20-data-access/storage_test.nomi:check Url literal at 56:35 failure	ran
+20-data-access/storage_test.nomi:check Url literal at 58:35 failure	ran
 20-data-access/storage_test.nomi:fresh_local	ran
 20-data-access/storage_test.nomi:serve	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.begin	ran
@@ -4592,11 +4592,10 @@ std/storage_testing.nomi:Memory.url	ran
 std/storage_testing.nomi:State.inspect	ran
 std/storage_testing.nomi:all_bytes	ran
 std/storage_testing.nomi:bytes	ran
-std/storage_testing.nomi:check Url literal at 56:35 failure	ran
+std/storage_testing.nomi:check Url literal at 58:35 failure	ran
 std/storage_testing.nomi:checks	ran
 std/storage_testing.nomi:conformance	ran
 std/storage_testing.nomi:expect	ran
-std/storage_testing.nomi:failing	ran
 std/storage_testing.nomi:get_object	ran
 std/storage_testing.nomi:invalid_keys	ran
 std/storage_testing.nomi:peek	ran

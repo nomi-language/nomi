@@ -27,7 +27,7 @@
 //# ```
 //#
 //# std/storage_testing has `Memory`, a store kept in memory for tests,
-//# `failing`, a store whose every call fails, and `conformance`, the suite
+//# `Failing`, a store whose every call fails, and `conformance`, the suite
 //# every backend passes.
 //#
 //# ## Keys
