@@ -37,6 +37,12 @@ const SHIKI_LANGS = {
   csv: { lang: "csv", chip: "csv" },
   rust: { lang: "rust", chip: "rust" },
   elixir: { lang: "elixir", chip: "elixir" },
+  typescript: { lang: "typescript", chip: "ts" },
+  ts: { lang: "typescript", chip: "ts" },
+  python: { lang: "python", chip: "python" },
+  kotlin: { lang: "kotlin", chip: "kotlin" },
+  swift: { lang: "swift", chip: "swift" },
+  ruby: { lang: "ruby", chip: "ruby" },
 };
 
 async function highlight(code, { lang, chip }) {

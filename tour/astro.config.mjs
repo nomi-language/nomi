@@ -215,6 +215,11 @@ export default defineConfig({
 						{ label: 'Coming from Rust', link: '/from-rust/' },
 						{ label: 'Coming from Go', link: '/from-go/' },
 						{ label: 'Coming from Elixir', link: '/from-elixir/' },
+						{ label: 'Coming from TypeScript', link: '/from-typescript/' },
+						{ label: 'Coming from Python', link: '/from-python/' },
+						{ label: 'Coming from Kotlin', link: '/from-kotlin/' },
+						{ label: 'Coming from Swift', link: '/from-swift/' },
+						{ label: 'Coming from Ruby', link: '/from-ruby/' },
 					],
 				},
 				// Programs a reader writes with a library: each chapter shows a
