@@ -51,6 +51,8 @@ var stdlibInventory = []stdModuleRow{
 	{module: "hash"},
 	{module: "hashable"},
 	{module: "hex"},
+	{module: "html"},
+	{module: "html_host"},
 	{module: "instant"},
 	{module: "int"},
 	{module: "io"},
