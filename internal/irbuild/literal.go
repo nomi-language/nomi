@@ -121,6 +121,39 @@ func fragmentVariants(d *typeDef) (static, dynamic *variantDef, ok bool) {
 }
 
 // lastDynamicPart is the index of the final `${…}` slot, or -1.
+// fragmentParts is a literal's parts as the handler receives them: Static and
+// Dynamic alternating, starting and ending with a Static (spec §18 *Typed
+// literals*). The parser leaves out empty text, so `"${a}${b}"` has no text
+// part; an empty Static goes before a slot with no text before it, after the
+// last slot when no text follows, and alone in an empty literal. Adjacent
+// text parts become one Static.
+func fragmentParts(parts []ast.StringPart) []ast.StringPart {
+	out := make([]ast.StringPart, 0, 2*len(parts)+1)
+	textLast := false
+	for _, p := range parts {
+		switch p := p.(type) {
+		case ast.StringText:
+			if textLast {
+				prev := out[len(out)-1].(ast.StringText)
+				out[len(out)-1] = ast.StringText{Value: prev.Value + p.Value}
+				continue
+			}
+			out = append(out, p)
+			textLast = true
+		default:
+			if !textLast {
+				out = append(out, ast.StringText{})
+			}
+			out = append(out, p)
+			textLast = false
+		}
+	}
+	if !textLast {
+		out = append(out, ast.StringText{})
+	}
+	return out
+}
+
 func lastDynamicPart(parts []ast.StringPart) int {
 	last := -1
 	for i, p := range parts {

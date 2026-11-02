@@ -7198,7 +7198,7 @@ A typed literal is a call of its prefix type's handler:
 <Type>.from_fragments(fragments: List<Fragment<I>>): R
 ```
 
-Each `${expr}` slot becomes a `Dynamic(value)`, and the text between slots a `Static(text)`. <!-- OPEN: the compiler drops empty Static fragments. With `impl Literal for Count` answering `Iter.count(fragments)`, `Count"${x}"` gives 1, `Count"a${x}"` 2, `Count"${x}${x}"` 2 and `Count""` 1, where this rule gives 3, 3, 5 and 1. The Joiner example's trailing `Static("")` depends on the rule. -->
+Each `${expr}` slot becomes a `Dynamic(value)`, and the text between slots a `Static(text)`.
 The list always alternates `Static, Dynamic, ..., Static`: the first and last `Static` are present even when empty. `Joiner"name: ${name}, age: ${age}"` is:
 
 ```nomi

@@ -76,9 +76,10 @@ func (bl *irScalarBuilder) taggedLiteral(t *ast.TaggedString) (ir.Temp, kind, bo
 		// time; its value is the Ok payload of its cell.
 		return bl.checkedLiteral(t, h.result)
 	}
-	last := lastDynamicPart(t.Parts)
-	items := make([]ir.Temp, 0, len(t.Parts))
-	for i, part := range t.Parts {
+	parts := fragmentParts(t.Parts)
+	last := lastDynamicPart(parts)
+	items := make([]ir.Temp, 0, len(parts))
+	for i, part := range parts {
 		switch p := part.(type) {
 		case ast.StringText:
 			c := ir.NewString(bl.g.irNodeSpan(t), bl.f.NewTemp(), p.Value)
