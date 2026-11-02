@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 66
-declared-cases 759
+declared-cases 761
 failing 0
 C actors
 E 0
@@ -578,8 +578,8 @@ T test result: ok. 32 passed, 0 failed
 T
 C iter
 E 0
-N 57
-H 49734462ec2ebc335744e266dcbcb14d20e1d40f8ad1458909c2b2d5132ff2bf
+N 59
+H 7dd78c7561147ddfad3f1f2bc76e1e778ed6964a735bb2658176a97490870383
 T ok <root>/std/iter.nomi :: impl / loop //! test lines 278-294
 T ok <root>/std/iter.nomi :: impl / reduce //! test lines 320-322
 T ok <root>/std/iter.nomi :: impl / scan //! test lines 336-340
@@ -636,8 +636,10 @@ T ok <root>/std/iter.nomi :: impl / max //! test lines 1189-1191
 T ok <root>/std/iter.nomi :: impl / min_by //! test lines 1206-1207
 T ok <root>/std/iter.nomi :: impl / max_by //! test lines 1226-1227
 T ok <root>/std/iter.nomi :: impl / sum //! test lines 1252-1258
-T ok <root>/std/iter.nomi :: impl / product //! test lines 1273-1278
-T test result: ok. 57 passed, 0 failed
+T ok <root>/std/iter.nomi :: impl / sum_by //! test lines 1271-1276
+T ok <root>/std/iter.nomi :: impl / product //! test lines 1291-1296
+T ok <root>/std/iter.nomi :: impl / product_by //! test lines 1310-1314
+T test result: ok. 59 passed, 0 failed
 T
 C json
 E 0

@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 64
-declared-cases 752
+declared-cases 754
 failing 0
 C actors
 E 0
@@ -523,8 +523,8 @@ T ok io.capture
 T ok io.replay
 C iter
 E 0
-N 57
-H ceb1c61fc00f308a9c7587e5c0380b7967e03ee8c12a91ab68e29e1a5148c9f4
+N 59
+H e85a39dd4407189c82dff0790e0bcfdf3eb40d6d7a0b062344097ed79ac26e0b
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -581,7 +581,9 @@ T ok Iter.max
 T ok Iter.min_by
 T ok Iter.max_by
 T ok Iter.sum
+T ok Iter.sum_by
 T ok Iter.product
+T ok Iter.product_by
 C json
 E 0
 N 5
