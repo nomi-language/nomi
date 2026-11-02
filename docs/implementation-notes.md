@@ -174,6 +174,22 @@ Values carry their type identity, and the call selects the implementation by
 the receiver's identity. What a program may do with a value of interface type
 is the spec's §12 *Interface values*.
 
+A std interface held as a value is lowered as a program's own is
+(`internal/irbuild/stdprogiface.go`). Each file that names one builds a def
+from std's declaration, when every name its signatures mention means the same
+declaration in that file as in the declaring std module, and a generic one is
+instantiated per type arguments as a program template is. Its dispatch
+symbols are the program's, interned in the first file's table, so a value
+boxed in one file dispatches to an impl recorded in another. A program type's
+impl is recorded as any impl is. A builtin scalar's std impl is recorded per
+program for each scalar the program boxes into the interface: its retained
+body, or, for a `host fn`, a trampoline the program builds that makes the
+host call. A std type other than a builtin scalar is not boxed into such an
+interface (pinned as `gapStdTypeHeldAsStdInterface`). `Display`, `Comparable`
+and `Debug` keep their `stdIfaceSpecs` rows, `Struct` and `Iter` their own
+representations, and the stdlib lowered once for the process builds no such
+def, so a shared std body taking one declines.
+
 ## VM
 
 The VM compiles each `ir.Func` to a flat `[]uint32` bytecode with three typed
@@ -405,9 +421,11 @@ A new Go-backed module also needs:
 In a module lowered once for the process, a std type that a public
 signature names (an enum, an opaque distinct, a carrier struct a host
 function returns) needs an rt Go type and a row in `internal/irbuild`'s
-`stdenum.go`, `opaque.go` or `stdstruct.go`. An interface used as a value
-needs a `stdIfaceSpecs` row and an rt dispatch table. Without them, every
-call whose signature names the type is reported as not supported yet.
+`stdenum.go`, `opaque.go` or `stdstruct.go`. An interface such a body
+takes as a value needs a `stdIfaceSpecs` row and an rt dispatch table; a
+program holding one needs neither (see [Instantiation and
+dispatch](#instantiation-and-dispatch)). Without them, every call whose
+signature names the type is reported as not supported yet.
 
 The shared std modules are lowered once, in import order, and a body that
 calls into a module lowered after its own is refused. So a foundational

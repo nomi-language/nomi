@@ -1219,6 +1219,15 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 			if k, isStd := g.qualifiedStdKind(qt); isStd {
 				return k
 			}
+			// `matcher.Matcher`, a std interface named through its module.
+			if qualifier, name, ok := qualifiedTypeParts(qt); ok {
+				if sd := g.stdProgQualifiedIface(qualifier, name); sd != nil {
+					if sd.lowerable {
+						return existential(sd)
+					}
+					return kindInvalid
+				}
+			}
 		}
 		// kindInvalid: reports — an undeclared or refused dotted name is named
 		// by rejectTypeAnnotation, which reaches the same def.
@@ -1387,6 +1396,14 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 	// impossible here. See stdiface.go.
 	if d, isStd := g.stdIfaceNamed(st.Name); isStd {
 		return existential(d)
+	}
+	// Any other std interface this module names (`h: Hashable`), built from
+	// std's declaration. See stdprogiface.go.
+	if d := g.stdProgIfaceNamed(st.Name); d != nil {
+		if d.lowerable {
+			return existential(d)
+		}
+		return kindInvalid
 	}
 	// A name this file does not declare may still be another user FILE's type.
 	// Asked LAST, so a local declaration and a local interface both win, and

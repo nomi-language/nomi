@@ -61,6 +61,21 @@ fn main() {
 `,
 	},
 	{
+		name: "gapStdTypeHeldAsStdInterface",
+		fix: "builder: a value of a std type other than a builtin scalar (`List<Int>`, `Regex`, " +
+			"`Bytes`) held as a std interface it implements (`Contains<Int>`, `Matcher`, " +
+			"`Hashable`) declines at the binding, while a program type and an Int or a String " +
+			"lower; std's impl over a std container is a generic body the program would build " +
+			"per instance and record under the container's run-time type, which a dispatch " +
+			"cannot key on today",
+		reason: "a value of kind List<Int> held as the existential Contains",
+		src: `fn main() {
+    c: Contains<Int> = [1, 2, 3]
+    dbg 2 in c
+}
+`,
+	},
+	{
 		name: "gapIterGetOfAFunctionOverAStruct",
 		fix: "builder: `Iter.get` over a `List<(Foo) -> Foo>` declines at the call, while one over " +
 			"a `List<(Int) -> Int>` and one over a `List<Foo>` lower; the instantiation of std/iter's " +
@@ -74,31 +89,6 @@ fn main() {
 fn main() {
     hs: List<(Foo) -> Foo> = [fn f -> f]
     dbg Maybe.is_some(Iter.get(hs, 0))
-}
-`,
-	},
-	{
-		name: "gapStdGenericInterfaceExistential",
-		fix: "builder: a value held as an instantiation of a std generic interface (`Contains<Int>`) " +
-			"has no kind: ifaceInstTypeOf instantiates only a program interface's template, and std's " +
-			"generic interfaces have no rt dispatch table (stdIfaceSpec.matches refuses type parameters)",
-		reason: "a binding annotation outside the retained value domain: an unsupported type",
-		noSkip: true,
-		src: `import std/io
-
-struct Bag {
-    n: Int
-}
-
-impl Contains<Int> for Bag {
-    fn contains(c: Bag, x: Int) -> Bool {
-        c.n == x
-    }
-}
-
-fn main() {
-    b: Contains<Int> = Bag{n: 3}
-    io.print(Bool.to_string(Contains.contains(b, 3)))
 }
 `,
 	},

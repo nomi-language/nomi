@@ -597,6 +597,11 @@ type gen struct {
 	// kinds can name a type one generated package declares. The key needs its
 	// RECEIVER half; see ifaceinst.go.
 	ifaceInsts map[ifaceInstKey]*ifaceInst
+	// stdProgIfaces is this gen's def of each std interface it names that
+	// has no rt table, and stdProgScalars each builtin scalar a value of one
+	// was held at. See stdprogiface.go.
+	stdProgIfaces  map[*ast.InterfaceDef]*ifaceDef
+	stdProgScalars map[*ifaceDef]map[kind]bool
 	// The generic FUNCTION templates' monomorphized instances. monoInsts
 	// interns one instance per (declaration, argument tuple), monoQueue is the
 	// lowering worklist, monoSig is the instance funcDecl is currently

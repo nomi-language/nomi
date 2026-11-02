@@ -957,6 +957,10 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	if d, isIface := bl.g.ifaceNamed(owner); isIface && d != nil {
 		return bl.concreteInterfacePlan(t, args, d, method)
 	}
+	if p := bl.stdProgErasedPlan(t, args, owner, method); p != nil {
+		// A receiver held as a std interface (stdprogiface.go).
+		return p
+	}
 	if p := bl.foreignIfacePlan(t, args, owner, method, nil); p != nil {
 		return p
 	}

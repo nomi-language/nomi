@@ -408,6 +408,9 @@ func (g *gen) project(t analysis.Type) kind {
 		if d, found := g.solvedIface(ty.Origin, ty.Name); found && d.lowerable {
 			return existential(d)
 		}
+		if d := g.stdProgSolved(ty); d != nil && d.lowerable {
+			return existential(d)
+		}
 		return kindInvalid
 	}
 
