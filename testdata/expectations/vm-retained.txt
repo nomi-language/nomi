@@ -307,8 +307,13 @@
 05-calendar-and-time/times_test.nomi:literal Time`23:30:00` at 24:12 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time`23:30:00` at 28:23 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time`23:45:12.5` at 17:12 failure	ran
+06-collections/contains_test.nomi:List<Int>.contains	ran
+06-collections/contains_test.nomi:Map<String, Int>.contains	ran
+06-collections/contains_test.nomi:Range<Int>.contains	ran
+06-collections/contains_test.nomi:Set<Int>.contains	ran
 06-collections/contains_test.nomi:Tag.equal	ran
 06-collections/contains_test.nomi:Tag.inspect	ran
+06-collections/contains_test.nomi:Vector<Int>.contains	ran
 06-collections/contains_test.nomi:all_present	ran
 06-collections/contains_test.nomi:all_present	ran
 06-collections/contains_test.nomi:all_present	ran
@@ -1638,6 +1643,11 @@
 16-concurrency/supervisors/app.nomi:send_email	ran
 16-concurrency/supervisors/app.nomi:send_welcome	ran
 16-concurrency/supervisors/app.nomi:slow_work	ran
+17-typed-literals/html_templates_test.nomi:Campaign.inspect	ran
+17-typed-literals/html_templates_test.nomi:Campaign.to_html	ran
+17-typed-literals/html_templates_test.nomi:literal Url`https://x` at 50:74 failure	ran
+17-typed-literals/html_templates_test.nomi:literal Url`https://x` at 51:67 failure	ran
+17-typed-literals/html_templates_test.nomi:render	ran
 17-typed-literals/typed_literals/html_tags.nomi:Raw.from_fragments	ran
 17-typed-literals/typed_literals/html_tags.nomi:Raw.inspect	ran
 17-typed-literals/typed_literals/html_tags.nomi:Safe.from_fragments	ran
@@ -3625,6 +3635,43 @@ std/fs_testing.nomi:text	ran
 std/fs_testing.nomi:text	ran
 std/fs_testing.nomi:text	ran
 std/fs_testing.nomi:under	ran
+std/html.nomi:Bool.attribute	ran
+std/html.nomi:Css.inspect	ran
+std/html.nomi:Css.to_css	ran
+std/html.nomi:Decimal.to_css	ran
+std/html.nomi:Decimal.to_html	ran
+std/html.nomi:Float.to_css	ran
+std/html.nomi:Float.to_html	ran
+std/html.nomi:Html.concat	ran
+std/html.nomi:Html.each	ran
+std/html.nomi:Html.empty	ran
+std/html.nomi:Html.equal	ran
+std/html.nomi:Html.inspect	ran
+std/html.nomi:Html.text	ran
+std/html.nomi:Html.to_html	ran
+std/html.nomi:Html.to_string	ran
+std/html.nomi:Html.trusted	ran
+std/html.nomi:Html.write_to	ran
+std/html.nomi:Int.to_css	ran
+std/html.nomi:Int.to_html	ran
+std/html.nomi:List<Html>.to_html	ran
+std/html.nomi:Maybe<Html>.to_html	ran
+std/html.nomi:Maybe<String>.attribute	ran
+std/html.nomi:SafeUrl.inspect	ran
+std/html.nomi:SafeUrl.to_url	ran
+std/html.nomi:String.to_html	ran
+std/html.nomi:Url.to_url	ran
+std/html.nomi:assemble	ran
+std/html.nomi:class_if	ran
+std/html.nomi:slot_attribute	ran
+std/html.nomi:slot_css	ran
+std/html.nomi:slot_optional_attribute	ran
+std/html.nomi:slot_rcdata	ran
+std/html.nomi:slot_text	ran
+std/html.nomi:slot_url_fragment	ran
+std/html.nomi:slot_url_path	ran
+std/html.nomi:slot_url_query	ran
+std/html.nomi:slot_url_start	ran
 std/log.nomi:Field.equal	ran
 std/log.nomi:Field.inspect	ran
 std/log.nomi:Level.at_least	ran
@@ -4057,6 +4104,7 @@ std/url.nomi:query_from_text	ran
 std/url.nomi:to_parts	ran
 std/url.nomi:unescape_path_segment	ran
 std/url.nomi:unescape_query	ran
+std/uuid.nomi:Display.to_string	ran
 std/uuid.nomi:Error.equal	ran
 std/uuid.nomi:Error.inspect	ran
 std/uuid.nomi:Error.to_string	ran
@@ -4064,11 +4112,13 @@ std/uuid.nomi:Uuid.compare	ran
 std/uuid.nomi:Uuid.equal	ran
 std/uuid.nomi:Uuid.from_bytes	ran
 std/uuid.nomi:Uuid.from_fragments	ran
+std/uuid.nomi:Uuid.from_json	ran
 std/uuid.nomi:Uuid.hash	ran
 std/uuid.nomi:Uuid.inspect	ran
 std/uuid.nomi:Uuid.nil	ran
 std/uuid.nomi:Uuid.parse	ran
 std/uuid.nomi:Uuid.to_bytes	ran
+std/uuid.nomi:Uuid.to_json	ran
 std/uuid.nomi:Uuid.to_string	ran
 std/uuid.nomi:Uuid.v4	ran
 std/uuid.nomi:Uuid.v7	ran

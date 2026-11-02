@@ -602,6 +602,10 @@ io.nomi:io.Writer.from_fn default 2	ran
 io.nomi:replay_reason	ran
 json.nomi:Bool.from_json	ran
 json.nomi:Bool.to_json	ran
+json.nomi:Date.from_json	ran
+json.nomi:Date.to_json	ran
+json.nomi:Decimal.from_json	ran
+json.nomi:Decimal.to_json	ran
 json.nomi:Float.from_json	ran
 json.nomi:Float.to_json	ran
 json.nomi:Int.from_json	ran
@@ -616,10 +620,15 @@ json.nomi:Json.equal	ran
 json.nomi:Json.inspect	ran
 json.nomi:Json.kind	ran
 json.nomi:Json.to_string	ran
+json.nomi:NaiveDateTime.from_json	ran
+json.nomi:NaiveDateTime.to_json	ran
 json.nomi:String.from_json	ran
 json.nomi:String.to_json	ran
+json.nomi:Time.from_json	ran
+json.nomi:Time.to_json	ran
 json.nomi:shape_error_prepend	ran
 json.nomi:shape_error_root	ran
+json.nomi:shape_error_text	ran
 locale.nomi:Error.equal	ran
 locale.nomi:Error.inspect	ran
 locale.nomi:Error.to_string	ran
