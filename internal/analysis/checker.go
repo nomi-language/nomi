@@ -11094,6 +11094,13 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 			return false
 		}
 	}
+	// A tuple, an anonymous struct or a function has no impls of its own
+	// (structural_bounds.go).
+	if implements, decided := structuralConformance(concrete, iface, func(p Type) bool {
+		return typeImplementsInterface(c, p, iface, recPos, recKind)
+	}); decided {
+		return implements
+	}
 	concreteName := interfaceImplName(concrete)
 	if concreteName == "" {
 		return true

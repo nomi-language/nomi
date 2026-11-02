@@ -5379,6 +5379,20 @@ can write:
 - otherwise, to wrap the type: ``only std can implement `Hashable` for
   `Ordering`; wrap it in a type of your own that implements `Hashable` ``.
 
+**Tuples, anonymous structs and functions.** No impl can be written for a
+tuple, an anonymous struct or a function type, so none meets a bound on an
+interface the program declares. A tuple meets `Equatable`, `Hashable`,
+`Comparable` and `Display` when every element does, and nothing else but
+`Debug`. An anonymous struct meets `Struct`, and `Equatable`, `Hashable` and
+`Display` when every field does. A function meets only `Debug`. So a
+`where T: Hashable` bound takes `#(1, "a")` and `[#(1, 2)]`, and not `#(1,
+p)` for a `p: P` with no `Hashable`: ``#(Int, P) does not implement Hashable
+(required by `where T: Hashable`)``, with the help `` `#(Int, P)` is Hashable
+when each element is, and `P` is not ``. A `where T: Shape` bound rejects
+`#(1, 2)` with the help ``no impl can be written for a tuple, which implements
+only Equatable, Hashable, Comparable and Display, each when every element
+does; declare a struct of your own that implements `Shape` ``.
+
 **Calls through a bound.** In generic code, call an interface function through
 the interface (`Formatted.format(item, style)`) or through the bounded type
 parameter (`T.format(item, style)`). The checker resolves `T` to the bound that
