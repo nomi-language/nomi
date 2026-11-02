@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 655
-declared-cases 3762
+declared-cases 3763
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3214,15 +3214,16 @@ T test result: ok. 2 passed, 0 failed
 T
 C 15-app-and-defer/supervisor_boot_only_test.nomi
 E 0
-N 6
-H 6b525b15eb1422f7f3d3fc0c8c3d9f9108350f127bcdfc1d6cf1c332beee085e
+N 7
+H 0d5ad0d6a92bc8546967439cf0f5f82f2bf26b75a9e5be21c4616e856c1c4d07
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a task group created in a plain function is rejected
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: boot can create task groups
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a struct field default may create a task group
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a group-owned body must return Unit
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a constructor boot calls may create its own group
 T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: calling that constructor outside boot is rejected
-T test result: ok. 6 passed, 0 failed
+T ok <root>/tests/15-app-and-defer/supervisor_boot_only_test.nomi :: a public constructor no function of its file calls is left to the run-time check
+T test result: ok. 7 passed, 0 failed
 T
 C 15-app-and-defer/with_overrides/app.nomi
 E 0

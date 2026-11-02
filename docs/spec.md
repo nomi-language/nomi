@@ -6818,7 +6818,7 @@ Taught in [Background Work](/background-work/#declaring-your-supervisors).
 
 Long-lived background work is owned by a `Supervisor`, from `std/supervisors`. A supervisor is a set of tasks that share one policy: a required `max_running` bound, a shutdown budget (`shutdown_timeout`, with a default for ordinary background work) and a restart policy. `max_running` is required because no default bound is safe for an unknown downstream.
 
-A supervisor is created only while `boot` builds the application value, in boot or in something boot calls, and is usually kept in an application field. Anywhere else, `Supervisor.new` is the error `` a supervisor here would be a new one every time this runs, and each is kept for the life of the program with a `max_running` of its own — so the bound would be per call rather than per downstream. Create it while `boot` builds the app value: in boot, or in something boot calls ``.
+A supervisor is created only while `boot` builds the application value, in boot or in something boot calls, and is usually kept in an application field. Anywhere else, `Supervisor.new` is the error `` a supervisor here would be a new one every time this runs, and each is kept for the life of the program with a `max_running` of its own — so the bound would be per call rather than per downstream. Create it while `boot` builds the app value: in boot, or in something boot calls ``. A `pub` function that creates one and that no function of its own file calls, such as std/jobs's `Worker.new`, is for another module's boot, which the checker cannot see; a call to it from outside boot traps with the same message when it runs.
 
 ```nomi
 import {

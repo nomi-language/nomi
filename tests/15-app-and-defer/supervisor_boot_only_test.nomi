@@ -231,3 +231,27 @@ test "calling that constructor outside boot is rejected" {
             )
         })
 }
+
+// A public constructor is for another module's boot, which this file cannot
+// see, so a file with no caller of it is not an error. A call from outside
+// boot traps with the same message when it runs.
+test "a public constructor no function of its file calls is left to the run-time check" {
+    diagnostics = compiler.check(
+        """
+        import {
+          std/duration.Duration
+          std/supervisors.Supervisor
+        }
+
+        pub fn make_group() -> Supervisor {
+          Supervisor.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
+        }
+
+        fn main() {
+          Unit
+        }
+        """
+    )
+
+    assert Iter.count(diagnostics) == 0
+}
