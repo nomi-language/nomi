@@ -66,7 +66,7 @@ func renderLLMs(root, tourDir string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	groups := llmsGroups(string(config), "Guides", "Language Tour", "Libraries")
+	groups := llmsGroups(string(config), comingFrom, "Language Tour", "Libraries")
 	for _, g := range groups {
 		for i, item := range g.items {
 			g.items[i].description = pageDescription(tourDir, item.link)
@@ -177,6 +177,10 @@ func pageDescription(tourDir, link string) string {
 
 const llmsSummary = "Nomi is a statically typed, fully immutable, functional-first language. Calls are qualified (`String.trim(s)`, never `s.trim()`), a named struct is built by its name (`Point{x: 1}`) and other literals start with their shape's symbol (`#{x: 1}`, `%{\"a\" => 1}`), errors are `Maybe` and `Result` values with a postfix `?`, and tasks run inside `concurrent` blocks. It runs on a bytecode VM written in Go."
 
+// comingFrom is the sidebar group of guides for someone who writes another
+// language.
+const comingFrom = "Coming from…"
+
 // llmsIndex is llms.txt: the site's map for a model, in the llms.txt format
 // (a title, a summary, then sections of links).
 func llmsIndex(groups []llmsGroup) string {
@@ -187,19 +191,26 @@ func llmsIndex(groups []llmsGroup) string {
 	fmt.Fprintf(&b, "- [Cheat sheet](%s/cheatsheet.md): the rules most often written wrong, with checked examples\n", siteURL)
 	fmt.Fprintf(&b, "- [Full text](%s/llms-full.txt): the cheat sheet, the specification, Writing Nomi and the standard library in one file\n", siteURL)
 	for _, g := range groups {
-		if g.label != "Guides" {
+		if g.label != comingFrom {
 			continue
 		}
 		for _, item := range g.items {
+			// The sidebar names each guide by its language alone, under
+			// the group's heading; out of the group it needs the phrase.
+			item.label = "Coming from " + item.label
 			writeLLMsItem(&b, item)
 		}
 	}
 	for _, g := range groups {
-		if g.label == "Guides" || len(g.items) == 0 {
+		if g.label == comingFrom || len(g.items) == 0 {
 			continue
 		}
 		fmt.Fprintf(&b, "\n## %s\n\n", g.label)
 		for _, item := range g.items {
+			if item.link == "/cheat-sheet/" {
+				// Listed first, under Start here.
+				continue
+			}
 			writeLLMsItem(&b, item)
 		}
 	}

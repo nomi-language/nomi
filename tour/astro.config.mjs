@@ -24,7 +24,7 @@ const toolingSidebarFile = new URL('./src/content/docs/tooling/_sidebar.json', i
 const toolingSidebar = existsSync(toolingSidebarFile) ? JSON.parse(readFileSync(toolingSidebarFile, 'utf8')) : null;
 
 // The cheat sheet's page, written by `nomi-docgen -llms` from
-// docs/cheatsheet.md. Gitignored, so the Guides group lists it only once
+// docs/cheatsheet.md. Gitignored, so the Language Tour lists it only once
 // it has been generated.
 const hasCheatSheet = existsSync(new URL('./src/content/docs/cheat-sheet.md', import.meta.url));
 
@@ -185,6 +185,7 @@ export default defineConfig({
 					collapsed: false,
 					items: [
 						{ label: 'Introduction', link: '/' },
+						...(hasCheatSheet ? [{ label: 'Cheat Sheet', link: '/cheat-sheet/' }] : []),
 						{ label: 'Bindings & Expressions', link: '/bindings-and-expressions/' },
 						{ label: 'Functions & Lambdas', link: '/functions-and-lambdas/' },
 						{ label: 'Pipes', link: '/pipes/' },
@@ -207,19 +208,20 @@ export default defineConfig({
 					],
 				},
 				// Short pages for someone who already writes another language.
+				// Each item is the language alone, since the group says
+				// "Coming from…"; the page titles keep the whole phrase.
 				{
-					label: 'Guides',
+					label: 'Coming from…',
 					collapsed: false,
 					items: [
-						...(hasCheatSheet ? [{ label: 'Cheat Sheet', link: '/cheat-sheet/' }] : []),
-						{ label: 'Coming from Rust', link: '/from-rust/' },
-						{ label: 'Coming from Go', link: '/from-go/' },
-						{ label: 'Coming from Elixir', link: '/from-elixir/' },
-						{ label: 'Coming from TypeScript', link: '/from-typescript/' },
-						{ label: 'Coming from Python', link: '/from-python/' },
-						{ label: 'Coming from Kotlin', link: '/from-kotlin/' },
-						{ label: 'Coming from Swift', link: '/from-swift/' },
-						{ label: 'Coming from Ruby', link: '/from-ruby/' },
+						{ label: 'Rust', link: '/from-rust/' },
+						{ label: 'Go', link: '/from-go/' },
+						{ label: 'Elixir', link: '/from-elixir/' },
+						{ label: 'TypeScript', link: '/from-typescript/' },
+						{ label: 'Python', link: '/from-python/' },
+						{ label: 'Kotlin', link: '/from-kotlin/' },
+						{ label: 'Swift', link: '/from-swift/' },
+						{ label: 'Ruby', link: '/from-ruby/' },
 					],
 				},
 				// Programs a reader writes with a library: each chapter shows a
