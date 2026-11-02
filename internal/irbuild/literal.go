@@ -256,6 +256,12 @@ func (g *gen) literalImpl(t *ast.TaggedString) (literalTarget, bool) {
 	if !found {
 		return literalTarget{}, false
 	}
+	return g.literalImplFor(t, fd)
+}
+
+// literalImplFor is literalImpl for the handler function fd of t's tag: its
+// `from_fragments` or `build`, or a CheckedLiteral's `check`.
+func (g *gen) literalImplFor(t *ast.TaggedString, fd *ast.FuncDef) (literalTarget, bool) {
 	label := t.Tag + "." + fd.Name
 	rivalled := g.literalHandlerRivals(t.Tag, fd.Name)
 	for _, d := range g.implOrder {
