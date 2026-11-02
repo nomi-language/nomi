@@ -64,6 +64,8 @@ const referenceItems = [
 		'int',
 		'io',
 		'iter',
+		'jobs',
+		'jobs_testing',
 		'json',
 		'lists',
 		'literals',
