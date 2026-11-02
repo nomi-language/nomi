@@ -110,9 +110,10 @@ func (g *gen) declareCheckSite(t *ast.TaggedString) bool {
 			slots = append(slots, SlotPos{Line: line, Col: col})
 		}
 	}
-	text := renderNode(t)
+	// The tag and position name the site; the literal's text may span lines,
+	// and a function name is one line wherever it is printed.
 	tagCol := max(t.Col-len(t.Tag), 1)
-	name := fmt.Sprintf("check %s at %d:%d", text, t.Line, tagCol)
+	name := fmt.Sprintf("check %s literal at %d:%d", t.Tag, t.Line, tagCol)
 	at := g.irNodePos(t)
 	f := ir.NewFunc(at, name)
 	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
@@ -148,7 +149,7 @@ func (g *gen) declareCheckSite(t *ast.TaggedString) bool {
 	sym := g.irTypes().Symbol(checkedLiteralKey{t}, name)
 	cell := g.irModule().DeclareLazyCell(sym, ty, f)
 	site := LiteralSite{
-		Line: t.Line, Col: tagCol, Text: text, Cell: cell,
+		Line: t.Line, Col: tagCol, Text: renderNode(t), Cell: cell,
 		Render:  g.literalRender(t, name, k.def.preludeArgs[1]),
 		Checked: true, Tag: t.Tag, Statics: statics, Slots: slots,
 		Check: fd, CheckName: t.Tag + ".check",

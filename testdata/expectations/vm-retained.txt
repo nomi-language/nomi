@@ -1663,37 +1663,22 @@
 17-typed-literals/fragments_test.nomi:Shape.inspect	ran
 17-typed-literals/html_templates_test.nomi:Campaign.inspect	ran
 17-typed-literals/html_templates_test.nomi:Campaign.to_html	ran
-17-typed-literals/html_templates_test.nomi:check Url`https://x` at 50:74 failure	ran
-17-typed-literals/html_templates_test.nomi:check Url`https://x` at 51:67 failure	ran
+17-typed-literals/html_templates_test.nomi:check Url literal at 50:74 failure	ran
+17-typed-literals/html_templates_test.nomi:check Url literal at 51:67 failure	ran
 17-typed-literals/html_templates_test.nomi:render	ran
 17-typed-literals/toml_literal_test.nomi:Port.inspect	ran
 17-typed-literals/toml_literal_test.nomi:Port.to_toml	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"""
-    [module]
-    name = "demo"
-    """ at 21:16 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"""
-    [servers.${name}]
-    ${id} = true
-    a.${id}.b = 1
-    """ at 88:9 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"""
-    port = ${port}
-    ratio = ${ratio}
-    whole = ${whole}
-    on = ${on}
-    day = ${day}
-    noon = ${noon}
-    at = ${at}
-    """ at 46:9 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"grid = ${grid}" at 72:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"hosts = ${hosts}" at 71:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"k = ${odd}" at 34:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"none = ${none}" at 73:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"port = ${port}" at 103:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"t = {${key} = ${a}}" at 81:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"user = ${evil}" at 31:22 failure	ran
-17-typed-literals/toml_literal_test.nomi:check Toml"xs = [${a}, ${b}]" at 80:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 103:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 21:16 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 31:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 34:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 46:9 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 71:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 72:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 73:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 80:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 81:22 failure	ran
+17-typed-literals/toml_literal_test.nomi:check Toml literal at 88:9 failure	ran
 17-typed-literals/toml_literal_test.nomi:literal Date`2026-05-04` at 42:11 failure	ran
 17-typed-literals/toml_literal_test.nomi:literal OffsetDateTime`2026-05-04T09:30:00+02:00` at 44:10 failure	ran
 17-typed-literals/toml_literal_test.nomi:literal Time`12:00:00` at 43:12 failure	ran
@@ -1715,9 +1700,9 @@
 17-typed-literals/typed_literals/typed_literals_test.nomi:param_strings	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:render_fragment	ran
 17-typed-literals/url_slots_test.nomi:breaks	ran
-17-typed-literals/url_slots_test.nomi:check Url"/${v}/b" at 53:13 failure	ran
-17-typed-literals/url_slots_test.nomi:check Url"https://api.example.com/greet/${v}/end" at 44:13 failure	ran
-17-typed-literals/url_slots_test.nomi:check Url"https://example.com/search?q=${v}&page=2" at 62:13 failure	ran
+17-typed-literals/url_slots_test.nomi:check Url literal at 44:13 failure	ran
+17-typed-literals/url_slots_test.nomi:check Url literal at 53:13 failure	ran
+17-typed-literals/url_slots_test.nomi:check Url literal at 62:13 failure	ran
 17-typed-literals/url_slots_test.nomi:climbs	ran
 18-ffi-and-dynamic/callback_ffi_app/ffi.nomi:apply_twice	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/callback_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
