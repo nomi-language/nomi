@@ -2762,26 +2762,21 @@ fn directory(request: Request, dir: String) -> Response {
         Err(_) ->
             case fs.list(dir) {
                 Ok(entries) -> {
-                    links =
-                        entries
-                        |> Iter.map(fn e -> {
-                            name = case e.kind {
-                                fs.Kind.Directory -> "${e.name}/"
-                                _ -> e.name
-                            }
+                    links = Html.each(entries, fn e -> {
+                        case e.kind {
+                            fs.Kind.Directory -> Html"<a href='./${e.name}/'>${e.name}/</a>\n"
+                            _ -> Html"<a href='./${e.name}'>${e.name}</a>\n"
+                        }
+                    })
 
-                            "<a href=\"${html_escape(
-                                url.escape_path_segment(name)
-                            )}\">${html_escape(name)}</a>\n"
-                        })
-                        |> String.join("")
-
-                    html = "<!doctype html>\n<meta name=\"viewport\" content=\"width=device-width\">\n<pre>\n${links}</pre>\n"
-
-                    Response{
-                        headers: Headers.set(Headers[], "Content-Type", "text/html; charset=utf-8"),
-                        body: Body.Text(html),
-                    }
+                    Response.html(
+                        Html"""
+                        <!doctype html>
+                        <meta name="viewport" content="width=device-width">
+                        <pre>
+                        ${links}</pre>
+                        """
+                    )
                 }
 
                 Err(e) ->
@@ -2796,15 +2791,6 @@ fn failed(error: io.Error) -> Response {
         .PermissionDenied{path: _} -> Response.error(Status.forbidden, "403 Forbidden")
         _ -> Response.error(Status.internal_server_error, "500 Internal Server Error")
     }
-}
-
-fn html_escape(text: String) -> String {
-    text
-    |> String.replace("&", "&amp;")
-    |> String.replace("<", "&lt;")
-    |> String.replace(">", "&gt;")
-    |> String.replace("\"", "&#34;")
-    |> String.replace("'", "&#39;")
 }
 
 /// Go's `DetectContentType`: the media type of `data` from at most its
