@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 73
-declared-cases 821
+records 75
+declared-cases 833
 failing 0
 C actors
 E 0
@@ -1088,6 +1088,30 @@ T ok <root>/std/sql_testing.nomi :: Failure //! test lines 381-382
 T ok <root>/std/sql_testing.nomi :: conformance //! test line 439
 T ok <root>/std/sql_testing.nomi :: rules //! test line 454
 T test result: ok. 7 passed, 0 failed
+T
+C storage
+E 0
+N 6
+H 62910f11cc155bf68bedd6e4a5d2f730b469aeb51d1ad3f87cefb6c5a7efa5c2
+T ok <root>/std/storage.nomi :: Error //! test line 63
+T ok <root>/std/storage.nomi :: Store //! test lines 148-153
+T ok <root>/std/storage.nomi :: check_key //! test lines 179-188
+T ok <root>/std/storage.nomi :: check_content_type //! test lines 222-225
+T ok <root>/std/storage.nomi :: local //! test lines 269-279
+T ok <root>/std/storage.nomi :: handler //! test lines 470-487
+T test result: ok. 6 passed, 0 failed
+T
+C storage_testing
+E 0
+N 6
+H 334f23599e0b03a33f6e8ff3ffe970fb46f075a8e34c10c026f436ad4a34087c
+T ok <root>/std/storage_testing.nomi :: Memory //! test lines 40-43
+T ok <root>/std/storage_testing.nomi :: impl / keys //! test lines 63-66
+T ok <root>/std/storage_testing.nomi :: failing //! test lines 130-132
+T ok <root>/std/storage_testing.nomi :: conformance //! test line 200
+T ok <root>/std/storage_testing.nomi :: rules //! test line 220
+T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 227
+T test result: ok. 6 passed, 0 failed
 T
 C strings
 E 0
