@@ -19533,6 +19533,9 @@ func (c *checker) literalImplOf(tag string) *ast.FuncDef {
 // checking. builder.go's resolveTaggedStringTag handles the "tag not in scope" /
 // "module has no interpolate" cases before this method runs.
 func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
+	if x, ok := n.Template(); ok {
+		return c.checkHtmlLiteral(n, x)
+	}
 	// Walk every slot expression first so each one's identifiers /
 	// nested calls / etc. get checked even if the tag itself is
 	// unresolved. The slot-level conformance check below short-circuits
@@ -19870,6 +19873,14 @@ func (c *checker) checkTaggedStringSlot(n *ast.TaggedString, se ast.StringExpr, 
 	}
 	slotLine, slotCol := slotPosition(se)
 	if iface, ok := interfaceTy.(*InterfaceType); ok {
+		// A value of another interface type may hold anything, so it must be
+		// the slot's interface itself, as an argument of that type must
+		// (existential_demand.go). typeImplementsInterface answers yes for
+		// every interface-typed value.
+		if it, isIface := resolveTypeVar(slotTy).(*InterfaceType); isIface && !it.DefaultSelf {
+			c.checkExistentialDemand(it, iface.Name, Recording{Pos: c.recPos(slotLine, slotCol), Kind: RecordingKindTypedLiteralSlot})
+			return
+		}
 		if !c.typeImplementsInterface(slotTy, iface.Name, c.recPos(slotLine, slotCol), RecordingKindTypedLiteralSlot) {
 			c.errors = append(c.errors, TypeError{
 				Line:    slotLine,

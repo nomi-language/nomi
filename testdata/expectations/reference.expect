@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 64
-declared-cases 758
+records 65
+declared-cases 767
 failing 0
 C actors
 E 0
@@ -376,10 +376,22 @@ N 2
 H 28e33cf39d24ca75107c3747b15aff1c5a0b49742f2edc42c4ca3049804b2500
 T ok hex.encode
 T ok hex.decode
+C html
+E 0
+N 8
+H 8be585bd7320b53dc0fc27aabae9ef459ed1f55fa6fd198fc7702bd8e2a4fcdd
+T ok struct Html
+T ok Html.inspect (impl Debug for Html)
+T ok Html.trusted
+T ok Html.text
+T ok Html.empty
+T ok Html.concat
+T ok Html.each
+T ok html.class_if
 C http
 E 0
-N 43
-H d2b1112ea56eaa9be83bb3dd560fbb49ea0d56c9e091ed7734b46989c94726ae
+N 44
+H feb87c0bb61bf9bcffb32a695bf05b075a58a419de6a2e950a38363bd7aaf25e
 T ok Method.text
 T ok Method.parse
 T ok Status.from_code
@@ -403,6 +415,7 @@ T ok Request.read
 T ok Request.dump
 T ok Response.write_to
 T ok Response.set_cookie
+T ok Response.html
 T ok Response.error
 T ok Response.redirect
 T ok Response.content

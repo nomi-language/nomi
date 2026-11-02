@@ -27,6 +27,7 @@ import {
     equatable.Equatable
     fs
     hashable.Hashable
+    html.Html
     http_host
     instant.Instant
     int.Int
@@ -395,6 +396,9 @@ pub enum Body {
     /// Encoded with `Json.encode`; sent with `Content-Type:
     /// application/json` unless the request sets one.
     Json Json
+    /// Rendered markup; sent with `Content-Type: text/html;
+    /// charset=utf-8` unless the request or response sets one.
+    Html Html
     /// URL-encoded; sent with `Content-Type:
     /// application/x-www-form-urlencoded` unless the request sets one.
     Form Query
@@ -437,6 +441,7 @@ impl Body {
             .Text(text) -> String.to_bytes(text)
             .Bytes(data) -> data
             .Json(value) -> String.to_bytes(Json.encode(value))
+            .Html(page) -> String.to_bytes(Html.to_string(page))
             .Form(query) -> String.to_bytes(Query.encode(query))
             .Multipart(parts) -> FormPart.encode(parts).body
             .Stream(_) -> String.to_bytes("")
@@ -1112,6 +1117,23 @@ impl Response {
         #{..response, headers: Headers.add(response.headers, "Set-Cookie", text)}
     }
 
+    /// A page or a fragment of one: a 200 whose body is `page`, sent as
+    /// `text/html; charset=utf-8` with its length.
+    //! import std/html.Html
+    //! import std/http.Response
+    //! import std/io.Writer
+    //!
+    //! page = Html.text("a < b")
+    //! #(_, wire) = Writer.collect(fn w -> Response.write_to(Response.html(page), w))
+    //! sent = Bytes.to_string(wire)!
+    //! assert String.contains(sent, "Content-Type: text/html; charset=utf-8")
+    //! assert String.contains(sent, "Content-Length: 8")
+    //! assert String.ends_with(sent, "a &lt; b")
+    //
+    pub fn html(page: Html) -> Response {
+        Response{body: Body.Html(page)}
+    }
+
     /// A plain-text response with `status` and `message`, as Go's `Error`
     /// writes it: `text/plain; charset=utf-8`, `X-Content-Type-Options:
     /// nosniff`, and the message and a newline.
@@ -1744,6 +1766,7 @@ fn typed(headers: Headers, body: Body) -> Headers {
     content_type = case body {
         .Text(_) -> Some("text/plain; charset=utf-8")
         .Json(_) -> Some("application/json")
+        .Html(_) -> Some("text/html; charset=utf-8")
         .Form(_) -> Some("application/x-www-form-urlencoded")
         .Multipart(parts) -> Some(FormPart.encode(parts).content_type)
         _ -> None
