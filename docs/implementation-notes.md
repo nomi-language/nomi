@@ -328,7 +328,13 @@ declared `self` operand. A value whose runtime type names no impl (a std
 container, a value widened into an `embeds` variant) is boxed where it
 becomes an interface value. The box names the static type. Dispatch selects
 by that name and opens the box for a body that takes the concrete type, and
-hashing and rendering otherwise see through the box.
+hashing and rendering otherwise see through the box. A std type that is no
+container and enters std's `Display` or `Debug` without its own erased
+rendering (`d: Display = 'c'`, a `Duration`, a `Date`, a `Byte` as `Debug`)
+is boxed too: the `Display` box names a thunk whose body is the direct call
+`Display.to_string(v)`, so a host function's impl is reached as a direct
+call reaches it, and `Debug` renders the value inside through std's Debug
+body (`irStdNamedBoxPlan`).
 
 `==` on two interface values, a Set element and a Map key compare by
 run-time type. Values of two types (two box names) are unequal. Values of

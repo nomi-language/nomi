@@ -252,6 +252,11 @@ func (g *gen) irStdBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 		}
 		return &irBoxPlan{typ: g.irImplTypeSym(have)}
 	}
+	if _, std := stdNamedRecv(have); std {
+		if _, _, container := stdRecvParts(have); !container {
+			return g.irStdNamedBoxPlan(d, have)
+		}
+	}
 	if _, _, container := stdRecvParts(have); !container {
 		return nil
 	}
@@ -281,6 +286,40 @@ func (g *gen) irStdBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 	if display != nil {
 		display.typ = p.typ
 		p.impls = []irBoxedImpl{*display}
+	}
+	return p
+}
+
+// irStdNamedBoxPlan is the plan that boxes have, a std type that is no
+// container (`Codepoint`, `Duration`, `Date`, `Byte`), into std's Display or
+// Debug existential d, when it does not enter unboxed (irErases). Its value
+// names no Display body an erased rendering can call: std's impl may be a
+// host function (`Codepoint.to_string`) or a body this unit never lowered.
+// So the box names a thunk whose body is the direct call
+// `Display.to_string(v)` (stdProgThunk), which reaches whatever that call
+// reaches, and an erased rendering selects it by the box's name. Debug needs
+// no entry: the renderer names the type's Debug body as a container's leaf
+// (existentialDebugImpls over the unit's boxes).
+func (g *gen) irStdNamedBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
+	if g.irErases(existential(d), have) {
+		return nil
+	}
+	vt := g.irValType(have)
+	if vt == nil || vt.Erased() {
+		return nil
+	}
+	name := vt.String()
+	p := &irBoxPlan{typ: g.irTypes().Symbol(irBoxTypeToken{name}, name)}
+	if d.nomi == "Display" {
+		m := d.methods["to_string"]
+		if m == nil {
+			return nil
+		}
+		fn := g.stdProgThunk(d, m, have, name)
+		if fn == nil {
+			return nil
+		}
+		p.impls = []irBoxedImpl{{fn: fn, typ: p.typ, owner: g}}
 	}
 	return p
 }

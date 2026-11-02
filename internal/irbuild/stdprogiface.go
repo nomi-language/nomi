@@ -656,6 +656,20 @@ func (bl *irScalarBuilder) stdProgErasedPlanOf(t *ast.Call, args irQualArgs, nam
 // imports, which leaves the call to std's index.
 func (g *gen) stdProgBareNames(d *ifaceDef) bool {
 	name := d.decl.Name
+	if d.stdShared {
+		// std's Display or Debug, an interface with an rt table, which no
+		// std-program def stands for: the bare name is std's unless this
+		// file binds it to an interface of its own.
+		if _, local := g.ifaceNamed(name); local {
+			return false
+		}
+		sym := resolvedTypeSymbol(g.fa, name)
+		if sym == nil {
+			return true
+		}
+		it, isIface := sym.Type.(*analysis.InterfaceType)
+		return isIface && strings.HasPrefix(it.Origin, "std/")
+	}
 	if named := g.stdProgIfaceNamed(name); named != nil {
 		return named.decl == d.decl || named.decl == d.instOf
 	}
