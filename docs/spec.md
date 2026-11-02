@@ -5627,7 +5627,10 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   with an `embeds` variant and a value of the struct it embeds. Values of one
   concrete type compare as `==` on that type does (§5 *Equality and Ordering
   Semantics*), and hash by its hand-written `impl Hashable` when it has one.
-  The same holds for values held as `Display` or `Debug`.
+  The same holds for values held as `Display` or `Debug`, and for `==` and
+  `!=` between an interface value and a value of a concrete type, on either
+  side: `t == #(1, "a")` for a `t: Equatable` compares as if the tuple were
+  held as an `Equatable` too.
 - So an interface value satisfies an `Equatable` or `Hashable` bound with that
   meaning (`List.contains(scales, s)`, `Iter.to_set`, `derive Equatable` over a
   `Scale` field). An `Iter<T>` value is the exception: it is a function and has
