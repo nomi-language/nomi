@@ -807,12 +807,12 @@ T
 C mail_testing
 E 0
 N 5
-H a3282f0c2a65c5d3c637ffbf8fc90d086eaaf7bdaffb7704465180c6d8a97031
+H 56b32deaed8dde6791f352e4f6abd9fe62dc58b3d69edbac4ea1021f145f7f34
 T ok <root>/std/mail_testing.nomi :: Memory //! test lines 67-79
 T ok <root>/std/mail_testing.nomi :: Failing //! test lines 146-156
-T ok <root>/std/mail_testing.nomi :: with_smtp_server //! test lines 195-219
-T ok <root>/std/mail_testing.nomi :: conformance //! test lines 595-617
-T ok <root>/std/mail_testing.nomi :: rules //! test line 632
+T ok <root>/std/mail_testing.nomi :: with_smtp_server //! test lines 194-218
+T ok <root>/std/mail_testing.nomi :: conformance //! test lines 594-616
+T ok <root>/std/mail_testing.nomi :: rules //! test line 631
 T test result: ok. 5 passed, 0 failed
 T
 C maps

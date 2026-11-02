@@ -5927,8 +5927,12 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 			// path): a non-self-position parameter's name must match the
 			// interface declaration. The self/receiver param name is free, and a
 			// destructured parameter has no user-facing slot name to compare.
+			// The discard form `_style` matches `style`: a call names its
+			// arguments by the interface's names, so the prefix only says the
+			// body does not read it.
 			if i < len(params) && i < len(sig.ParamNames) && sig.ParamNames[i] != "" &&
-				!isSelfPositionParam(sig.Params[i], iface) && params[i].Destructure == nil && params[i].Name != sig.ParamNames[i] {
+				!isSelfPositionParam(sig.Params[i], iface) && params[i].Destructure == nil &&
+				params[i].Name != sig.ParamNames[i] && params[i].Name != "_"+sig.ParamNames[i] {
 				p := params[i]
 				pp := implDiagPos(n, Pos{Line: p.Line, Col: p.Col})
 				e := TypeError{Line: pp.Line, Col: pp.Col, Message: fmt.Sprintf("impl function '%s': parameter name '%s' does not match interface declaration '%s'", name, p.Name, sig.ParamNames[i])}

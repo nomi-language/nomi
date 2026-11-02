@@ -5245,6 +5245,8 @@ receiver replaces `self`.
   position typed exactly `self` is free. `fn format(report: Report, s: String)`
   for `format(value: self, style: String)` is the error `impl function
   'format': parameter name 's' does not match interface declaration 'style'`.
+  A parameter the body does not read takes the discard form of the name:
+  `_style` matches `style`, and a call still names the argument `style`.
 - **A `self` position takes the receiver.** `fn greet(p: Person)` in `impl
   Greeter for Peon` is `impl function 'greet': parameter 1 has type Person, but
   it stands for `self`, which this block implements for Peon`.

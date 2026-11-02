@@ -160,8 +160,7 @@ pub struct Failing {
 }
 
 impl Mailer for Failing {
-    fn send(failing: Failing, message: Message) -> Result<Unit, Error> {
-        _ = message
+    fn send(failing: Failing, _message: Message) -> Result<Unit, Error> {
         Err(failing.error)
     }
 }
