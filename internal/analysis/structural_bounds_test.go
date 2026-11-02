@@ -119,3 +119,108 @@ fn d<T>(_x: T) -> Int where T: Display {
 		})
 	}
 }
+
+// An interface-typed parameter or list element takes a tuple, an anonymous
+// struct or a function by the rule a bound does, with the help a bound
+// gives when it refuses one.
+func TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement(t *testing.T) {
+	const decls = `interface Shape {
+  fn area(value: self) -> Int
+}
+
+struct Q {
+  a: Int
+}
+
+fn hh(h: Hashable) -> Int {
+  Hashable.hash(h)
+}
+
+fn sh(s: Shape) -> Int {
+  Shape.area(s)
+}
+
+fn show(d: Display) -> String {
+  "${d}"
+}
+
+fn inc(x: Int) -> Int {
+  x + 1
+}
+`
+	cases := []struct {
+		name, stmt, want string
+	}{
+		{"a tuple with a struct without Hashable", `_ = hh(#(1, Q{a: 1}))`,
+			"argument 1: expected Hashable, got #(Int, Q)\n" +
+				"help: `#(Int, Q)` is Hashable when each element is, and `Q` is not: add `derive Hashable` to `Q`"},
+		{"a tuple at a program interface", `_ = sh(#(1, 2))`,
+			"argument 1: expected Shape, got #(Int, Int)\n" +
+				"help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `Shape`"},
+		{"an anonymous struct at a program interface", `_ = sh(#{a: 1})`,
+			"argument 1: expected Shape, got #{a: Int}\n" +
+				"help: no impl can be written for an anonymous struct"},
+		{"a tuple with a function at Display", `_ = show(#(1, inc))`,
+			"help: `#(Int, (Int) -> Int)` is Display when each part is, and `(Int) -> Int` is not: a function value has no `Display`"},
+		{"a list element", `xs: List<Hashable> = [#(1, Q{a: 1})]
+  _ = xs`,
+			"list element type mismatch: expected Hashable, got #(Int, Q)\n" +
+				"help: `#(Int, Q)` is Hashable when each element is, and `Q` is not"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := decls + "\nfn run() -> Unit {\n  " + tc.stmt + "\n}\n"
+			fa := buildWithStdlibForDerive(src)
+			if !hasErrSubstring(fa.TypeErrors, tc.want) {
+				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",
+					tc.stmt, tc.want, errorsText(fa.TypeErrors))
+			}
+		})
+	}
+}
+
+// A tuple or anonymous struct whose parts all meet one of std's structural
+// interfaces is a value of that interface: an argument, a list element, a
+// map key, a binding.
+func TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement(t *testing.T) {
+	const decls = `struct P {
+  a: Int
+}
+
+derive Equatable for P
+derive Hashable for P
+
+fn hh(h: Hashable) -> Int {
+  Hashable.hash(h)
+}
+
+fn eq(a: Equatable, b: Equatable) -> Bool {
+  a == b
+}
+
+fn show(d: Display) -> String {
+  "${d}"
+}
+`
+	for _, stmt := range []string{
+		`_ = hh(#(1, 2))`,
+		`_ = hh(#(P{a: 1}, "x"))`,
+		`_ = hh(#{a: 1, b: #(2, 3)})`,
+		`_ = eq(#(1, 2), #(1, 2))`,
+		`_ = eq(#{a: 1}, 3)`,
+		`_ = show(#(1, "a"))`,
+		`_ = show(#{a: 1})`,
+		"xs: List<Hashable> = [#(1, 2), 3]\n  _ = xs",
+		"ds: List<Display> = [#(1, \"x\"), #{b: 2.5}]\n  _ = ds",
+		"m: Map<Hashable, Int> = %{#(1, 2) => 1, 3 => 4}\n  _ = m",
+		"e: Equatable = #(P{a: 1}, [1])\n  _ = e",
+	} {
+		t.Run(stmt, func(t *testing.T) {
+			src := decls + "\nfn run() -> Unit {\n  " + stmt + "\n}\n"
+			fa := buildWithStdlibForDerive(src)
+			if len(fa.TypeErrors) != 0 {
+				t.Fatalf("the checker rejects %s:\n%s", stmt, errorsText(fa.TypeErrors))
+			}
+		})
+	}
+}

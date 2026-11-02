@@ -150,7 +150,7 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 	if vt == nil || vt.Erased() {
 		return nil
 	}
-	if _, _, container := stdRecvParts(have); !container && !irStdLeafBoxes(have, vt) {
+	if _, _, container := stdRecvParts(have); !container && !irStdLeafBoxes(have, vt) && !(d.stdOrigin != "" && irStructuralBoxes(have)) {
 		return nil
 	}
 	name := vt.String()
@@ -213,6 +213,14 @@ func irStdLeafBoxes(have kind, vt *ir.ValType) bool {
 	}
 	k := vt.Kind()
 	return k != ir.KindStruct && k != ir.KindEnum
+}
+
+// irStructuralBoxes reports whether have, a tuple or an anonymous record,
+// enters a std interface's existential boxed: neither has a declaration
+// whose name a dispatch could read, so `Hashable.hash` of one held as
+// `Hashable` selects the box's thunk, which hashes it as a direct call does.
+func irStructuralBoxes(have kind) bool {
+	return irRetainedTupleKind(have) || irRetainedRecordKind(have)
 }
 
 // irStdBoxPlan is the plan that boxes have into std's Display or Debug

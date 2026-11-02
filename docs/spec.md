@@ -5381,7 +5381,9 @@ can write:
 
 **Tuples, anonymous structs and functions.** No impl can be written for a
 tuple, an anonymous struct or a function type, so none meets a bound on an
-interface the program declares. A tuple meets `Equatable`, `Hashable`,
+interface the program declares, nor is a value of one. The same rule decides
+a bound and an interface-typed position (a parameter, a field, a list element
+or a map key of type `Hashable`, *Interface values*). A tuple meets `Equatable`, `Hashable`,
 `Comparable` and `Display` when every element does, and nothing else but
 `Debug`. An anonymous struct meets `Struct`, and `Equatable`, `Hashable` and
 `Display` when every field does. A function meets only `Debug`. So a
@@ -5391,7 +5393,12 @@ p)` for a `p: P` with no `Hashable`: ``#(Int, P) does not implement Hashable
 when each element is, and `P` is not ``. A `where T: Shape` bound rejects
 `#(1, 2)` with the help ``no impl can be written for a tuple, which implements
 only Equatable, Hashable, Comparable and Display, each when every element
-does; declare a struct of your own that implements `Shape` ``.
+does; declare a struct of your own that implements `Shape` ``. An
+interface-typed parameter refuses the same values with the same help:
+`fn f(h: Hashable)` called with `#(1, p)` is `` argument 1: expected Hashable,
+got #(Int, P) ``. A tuple held as an interface value behaves as the tuple
+does: `Hashable.hash` of it is the tuple's own hash, two equal tuples are
+`==`, and `"${d}"` renders it as the tuple renders.
 
 **Calls through a bound.** In generic code, call an interface function through
 the interface (`Formatted.format(item, style)`) or through the bounded type

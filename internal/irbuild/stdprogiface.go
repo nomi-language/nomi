@@ -501,7 +501,14 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, sym *ir.
 	var v ir.Temp
 	var rk kind
 	ok, handled := false, false
-	if g.stdProgBareNames(d) {
+	if irStructuralBoxes(have) && d.stdOrigin == "std/hashable" && d.decl.Name == "Hashable" && m.name == "hash" && len(params) == 1 {
+		// A tuple or record has no impl to reach: its hash is the derive
+		// mix over its parts, as a direct `Hashable.hash` of it lowers
+		// (irtuplehash.go).
+		v, rk, _, ok = bl.tupleHashOf(at, sh.paramTemps[0], have)
+		handled = true
+	}
+	if !handled && g.stdProgBareNames(d) {
 		v, rk, _, ok, handled = bl.ifaceContainerCall(at, args, d.decl.Name, m.name)
 	}
 	if !handled {
