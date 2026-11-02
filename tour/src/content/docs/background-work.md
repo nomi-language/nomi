@@ -536,10 +536,15 @@ the work happens.
 That's fine for a welcome email. It isn't fine for a password reset or a
 receipt. A longer timeout won't fix it. Instead, enqueue a job with
 [`std/jobs`](/reference/jobs/) in the same database transaction as the
-change itself. The job is stored only if the transaction commits, and a
-`Worker`, built in boot and started in `main`, runs it, again after a crash
-if it had not finished. `lib/jobs/postgres` keeps the jobs in a Postgres
-table. A test runs them with `std/jobs_testing`, with no database:
+change itself. The job is stored only if the transaction commits. A
+`Worker`, built in boot and started in `main`, runs each stored job, and
+runs it again if the process died before it finished, so a job's handler
+must be safe to run twice. `lib/jobs/postgres` keeps the jobs in a Postgres
+table.
+
+A test needs no database. std/jobs_testing's `Inline` queue keeps jobs in
+memory, std/sql_testing's `Fake` stands in for the transaction, and
+`run_queued` runs what was enqueued:
 
 ```nomi-run
 import {
@@ -570,11 +575,11 @@ ok a receipt job runs once it is enqueued
 test result: ok. 1 passed, 0 failed
 -->
 
-The job's handler sends the email with [`std/mail`](/reference/mail/): a
-`Message` sent through a `Mailer`. In production the mailer is
-`mail.smtp(...)`, which reaches any SMTP relay or a local catcher such as
-Mailpit. A test passes std/mail_testing's `Memory`, which keeps what it
-sends:
+This handler only checks the order. A real one sends the email with
+[`std/mail`](/reference/mail/), which sends a `Message` through a `Mailer`.
+In production the mailer is `mail.smtp(...)`, which reaches any SMTP relay
+or a local catcher such as Mailpit. A test passes std/mail_testing's
+`Memory`, which keeps what it is sent:
 
 ```nomi-run
 import {
@@ -603,7 +608,6 @@ ok the receipt goes to the customer
 test result: ok. 1 passed, 0 failed
 -->
 
-[Databases](/databases/#transactions) shows transactions.
-
-[Databases](/databases/) is next. It queries SQLite from Nomi, the
-database a background worker often drains.
+[Databases](/databases/) is next. It queries SQLite and Postgres from Nomi
+and shows the [transactions](/databases/#transactions) a job is enqueued
+in.

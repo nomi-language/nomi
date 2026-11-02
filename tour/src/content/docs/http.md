@@ -41,9 +41,11 @@ dbg line 20: ran.value = Ok("hello from /greet/ann b")
 
 The page cannot reach the network, so `main` runs `greeting` under
 [`http_testing`](/reference/http_testing/), which answers each request with
-a function instead, as a test does. The `Url"..."` literal is a `Url`,
-checked when the program is checked, and escapes each `${...}` for where it
-stands, so `ann b` becomes the one path segment `ann%20b`. A request runs under the context in force, so a deadline or a
+a function instead, as a test does. `Url"..."` is a [checked
+literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
+and it escapes each `${...}` for where it stands. `ann b` goes out as the
+path segment `ann%20b`, and the handler's `request.url.path` reads it back
+decoded. A request runs under the context in force, so a deadline or a
 cancelled task stops it.
 
 ## Handlers and routes
@@ -100,11 +102,12 @@ requests, since each literal sees only its own pattern. `Route.parse`
 checks a pattern built at run time.
 
 A handler answers with a page through `Response.html`, which takes an
-[`Html`](/reference/html/). An `Html"..."` literal is an HTML template the
-compiler checks: each `${...}` is escaped for where it stands, and an
-unclosed tag or a slot in a `<script>` is a compile error. A small fragment
-goes on one line with its attributes quoted with `'`; markup of several
-lines is triple-quoted:
+[`Html`](/reference/html/). Write one with an `Html"..."` literal, an HTML
+template the compiler checks. Each `${...}` is escaped for where it stands,
+so the `<nobody>` below arrives as text, and an unclosed tag or a slot in a
+`<script>` is a compile error. A one-line fragment quotes its attributes
+with `'`, since a `"` would end the literal. Markup of several lines goes in
+triple quotes:
 
 ```nomi-run
 import {
@@ -136,6 +139,9 @@ fn main() {
 <!-- expect
 dbg line 24: Response.text(profile(http_testing.request(.Get, "/"))) = Ok("<main>\n  <h1>&lt;nobody&gt; <span class='badge'>3</span></h1>\n</main>")
 -->
+
+What a slot in an attribute, a URL or a `style` takes is in the spec's
+[HTML templates](/spec/typed-literals-and-keyword-declarations/#html-templates).
 
 ## Serving
 
@@ -179,13 +185,14 @@ The page cannot listen on a port, so this one does not run here.
 
 ## Storing files
 
-Uploaded files go in a [`Store`](/reference/storage/), an interface over a
-place objects live under keys. `storage.local(root)` keeps them in a
-directory, `lib/storage/s3` in a bucket on any S3-protocol server, and
+Uploaded files go in a [`Store`](/reference/storage/), which keeps each
+file whole under a key. `storage.local(root)` keeps them in a directory,
+`lib/storage/s3` in a bucket on any S3-protocol server, and
 `storage_testing.Memory` in memory for tests. Code that stores files takes
-a `Store`, so boot picks the backend and nothing else changes.
-`storage.handler` serves any store's objects through the app, with their
-stored content type:
+a `Store`, so boot picks the backend and the rest of the code doesn't
+change. `Store.url` answers where a file can be fetched, and
+`storage.handler` serves a store's files through the app with their stored
+content type:
 
 ```nomi-run
 import {
@@ -193,25 +200,32 @@ import {
     std/http_testing
     std/storage.{self, Store}
     std/storage_testing.Memory
+    std/url.Url
+}
+
+fn save_avatar(store: Store, user: Int, image: Bytes) -> Result<Url, storage.Error> {
+    key = "avatars/${user}.png"
+    Store.put(store, key, image, "image/png")?
+    Store.url(store, key)
 }
 
 fn main() {
-    store = Memory.new()
-    _ = Store.put(store, "avatars/7.png", String.to_bytes("png"), "image/png")
+    store = Memory.new(public_base: Url`/files/`)
+    dbg "${save_avatar(store, 7, String.to_bytes("png"))!}"
+
     router = Router.new([#(Route`GET /files/{key...}`, storage.handler(store))])!
     response = Router.serve(router, http_testing.request(.Get, "/files/avatars/7.png"))
     dbg Headers.get(response.headers, "Content-Type")
-    dbg "${Store.url(store, "avatars/7.png")!}"
 }
 ```
 <!-- expect
-dbg line 13: Headers.get(response.headers, "Content-Type") = Some("image/png")
-dbg line 14: "${Store.url(store, "avatars/7.png")!}" = "https://storage.test/avatars/7.png"
+dbg line 17: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
+dbg line 21: Headers.get(response.headers, "Content-Type") = Some("image/png")
 -->
 
 A key is ASCII letters, digits, `-`, `_`, `.` and `~` in segments
-separated by `/`, and no segment starts with a dot, so a key from a request
-cannot reach outside a local store's directory.
+separated by `/`, and no segment starts with a dot. So a key taken from a
+request cannot reach outside a local store's directory.
 
 ## Testing against a real server
 

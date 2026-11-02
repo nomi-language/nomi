@@ -85,14 +85,14 @@ T count: Ok(2)
 T ok a counter actor / messages accumulate into state a caller can read back
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L544
+C background-work.md:L549
 E 0
 N 1
 H 10d6b786d27bbc303bc4d0615d5d71c534fc08ed3b71cfbb4fee9f35ac88e5c9
 T ok a receipt job runs once it is enqueued
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L579
+C background-work.md:L584
 E 0
 N 1
 H 10e6aafdfa1dd5e1fecbb29908ea72d07f631b2e5642f8f83fc0c359ab079271
@@ -413,14 +413,14 @@ N 0
 H 3339a05f5c0b79fd6335143f1aedae34dbda7764e5aebea63f3f6ec5a2c7882b
 T dbg line 40: total = 60
 T
-C databases.md:L100
+C databases.md:L103
 E 0
 N 0
 H ad7644bb362150d94e26cb30eeb2479a10d122c43b2dcc91b052506f66c92bb2
 T dbg line 7: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
 T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T
-C databases.md:L133
+C databases.md:L136
 E 0
 N 0
 H 9abcd7ad79b8914755b0f27cf4ca0deb95786daf155601933c3f1d20df55bddf
@@ -1958,7 +1958,7 @@ H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
 T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
 T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
-C http.md:L109
+C http.md:L112
 E 0
 N 0
 H 17a32976d88b397334d71c10ec2f11af6f247933a3da8dcf1e9ba939bdad603d
@@ -1970,14 +1970,14 @@ N 0
 H b2d081ab19838216aa3178588b98237b4643bd979c1b80c5b81b74734a70f366
 T dbg line 20: ran.value = Ok("hello from /greet/ann b")
 T
-C http.md:L190
+C http.md:L197
 E 0
 N 0
-H 1bfdba761762ea2df6d76aa9b8bcd67b55f7ad6400286ee3a26692bddf27dd28
-T dbg line 13: Headers.get(response.headers, "Content-Type") = Some("image/png")
-T dbg line 14: "${Store.url(store, "avatars/7.png")!}" = "https://storage.test/avatars/7.png"
+H 7a85e46390ce5ea6c5dc0967f13c2693d828a917d1b6e03ae486a121de9ea31d
+T dbg line 17: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
+T dbg line 21: Headers.get(response.headers, "Content-Type") = Some("image/png")
 T
-C http.md:L60
+C http.md:L62
 E 0
 N 0
 H 3476914905abd2abf097ed7a552d8b47563f2fb0a55baae25df6bab38ad79a78
