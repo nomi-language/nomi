@@ -459,6 +459,13 @@ impl Literal for Url {
     //! assert "${u}" == "https://example.com/users/a%2Fb%20c?tab=x%26y#x&y"
     //! host = "evil.org"
     //! assert Url"https://${host}/" |> Result.is_err()
+    //!
+    //! // An empty slot is an empty segment, and cannot make a relative
+    //! // URL name a host: `//b` would be the host `b`.
+    //! empty = ""
+    //! r = Url"/${empty}/b"!
+    //! assert r.host == ""
+    //! assert "${r}" == "/.//b"
     //
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Url, UrlError> {
         #(state, text) = Iter.reduce(fragments, #(Ok(Place.InScheme), ""), fn acc, frag -> {
@@ -494,8 +501,26 @@ impl Literal for Url {
                 )
 
             Ok(_) ->
-                Url.parse(text)
+                Url.parse(keep_path(fragments, text))
         }
+    }
+}
+
+// The literal's text, written so a slot cannot make it name a host. A URL
+// with no authority whose path starts with `//` reads as the host after the
+// slashes, and an empty slot after a leading `/` writes exactly that
+// (`Url"/${x}/b"` with `x = ""`). WHATWG's URL serializer keeps such a path
+// a path by writing `/.` before it, and so does this.
+fn keep_path(fragments: List<Fragment<String>>, text: String) -> String {
+    first = case fragments {
+        [.Static(s), ..] -> s
+        _ -> ""
+    }
+
+    if String.starts_with(text, "//") and not String.starts_with(first, "//") {
+        "/." + text
+    } else {
+        text
     }
 }
 
