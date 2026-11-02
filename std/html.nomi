@@ -43,7 +43,7 @@ import {
     float.Float
     html_host.{escape, escape_url_path, filter_url}
     int.Int
-    io.{self, Writer}
+    io.{Error, Writer}
     iter.Iter
     lists.List
     maybe.Maybe.{self, None, Some}
@@ -119,7 +119,7 @@ impl Html {
     }
 
     /// Writes the markup to `writer`.
-    pub fn write_to(html: Html, writer: Writer) -> Result<Unit, io.Error> {
+    pub fn write_to(html: Html, writer: Writer) -> Result<Unit, Error> {
         Writer.write_text(writer, html.text)
     }
 }

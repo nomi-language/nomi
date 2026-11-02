@@ -112,7 +112,12 @@ slot takes, with help for its context (`htmlSlotHelp`).
 
 A file that imports std/html gains `import std/html as html$`
 (`withHtmlImport`), so `html$` reaches std/html's private slot functions as
-`message$` reaches std/message's. std/html is a program std module: its
+`message$` reaches std/message's. A std file other than std/html gets no
+hidden import: built as a program, as a reference page's editor builds it,
+the hidden import rebinds the file's own std qualifiers (`io` in
+`io.Writer.write_text`) to scopes the IR builder does not recognize as
+std's, so an `Html` literal there is refused with a message, and std/http
+builds its markup with `Html.text`. std/html is a program std module: its
 types are the program's. Its escapers are host functions in the internal
 `std/html_host`, over `rt/html.go`, which `internal/htmltemplate`'s fuzz
 target `FuzzTemplateEscaping` also calls: a slot value cannot change a

@@ -52,7 +52,7 @@ func htmlImport() *ast.ImportStmt {
 // module std/html already is, so it costs nothing; a file whose literals
 // do not need it leaves it unused, which a hidden import may be.
 func withHtmlImport(nodes []ast.Node) []ast.Node {
-	importsHtml := false
+	importsHtml, fromStd := false, false
 	for _, n := range nodes {
 		var imps []*ast.ImportStmt
 		switch imp := n.(type) {
@@ -65,12 +65,17 @@ func withHtmlImport(nodes []ast.Node) []ast.Node {
 			if imp.Line == hiddenImportLine && imp.ModuleAlias != nil && ast.ImportNodeName(imp.ModuleAlias) == htmlModuleAlias {
 				return nodes
 			}
-			if importsStdHtml(imp) {
-				importsHtml = true
+			if segs, ok := importsStdHtml(imp); ok {
+				importsHtml, fromStd = true, segs == 1
 			}
 		}
 	}
-	if !importsHtml {
+	if !importsHtml || fromStd {
+		// A std file names its imports without `std/`. Another std file gets
+		// no hidden import: built as a program (a reference page's editor),
+		// the hidden import rebinds the file's std qualifiers (`io` in
+		// `io.Writer.write_text`) to scopes the IR builder does not know as
+		// std's. Its `Html` literals are refused (htmlTemplate).
 		return nodes
 	}
 	at := 0
@@ -83,20 +88,21 @@ func withHtmlImport(nodes []ast.Node) []ast.Node {
 	return append(out, nodes[at:]...)
 }
 
-// importsStdHtml reports whether imp imports std/html: `std/html` from a
-// program, `html` from another std file.
-func importsStdHtml(imp *ast.ImportStmt) bool {
+// importsStdHtml reports whether imp imports std/html, `std/html` from a
+// program or `html` from another std file, and how many segments its path
+// has.
+func importsStdHtml(imp *ast.ImportStmt) (int, bool) {
 	segs := imp.ModulePath
 	if imp.FileSegments > 0 && imp.FileSegments <= len(segs) {
 		segs = segs[:imp.FileSegments]
 	}
 	switch len(segs) {
 	case 1:
-		return ast.ImportNodeName(segs[0]) == "html"
+		return 1, ast.ImportNodeName(segs[0]) == "html"
 	case 2:
-		return ast.ImportNodeName(segs[0]) == "std" && ast.ImportNodeName(segs[1]) == "html"
+		return 2, ast.ImportNodeName(segs[0]) == "std" && ast.ImportNodeName(segs[1]) == "html"
 	}
-	return false
+	return 0, false
 }
 
 // stdHtmlOrigin is std/html's build key.
@@ -116,12 +122,29 @@ func (b *builder) isStdHtmlTag(n *ast.TaggedString, scope *Scope) bool {
 		def, isStruct := real.Node.(*ast.StructDef)
 		return isStruct && def.Name == "Html" && sym.Resolved == nil
 	}
-	fa := b.stdlibFAs["html"]
-	if fa == nil || fa.ModuleScope == nil {
-		return false
+	for _, scope := range b.stdHtmlScopes() {
+		if decl := scope.Lookup("Html"); decl != nil && decl.Node != nil && decl.Node == real.Node {
+			return true
+		}
 	}
-	decl := fa.ModuleScope.Lookup("Html")
-	return decl != nil && decl.Node != nil && decl.Node == real.Node
+	return false
+}
+
+// stdHtmlScopes are the module scopes this build holds for std/html: the
+// stdlib analysis a program build is handed, or, inside the stdlib's own
+// build, the module loaded under its name.
+func (b *builder) stdHtmlScopes() []*Scope {
+	var out []*Scope
+	if fa := b.stdlibFAs["html"]; fa != nil && fa.ModuleScope != nil {
+		out = append(out, fa.ModuleScope)
+	}
+	if fa := b.cache[stdHtmlOrigin]; fa != nil && fa.ModuleScope != nil {
+		out = append(out, fa.ModuleScope)
+	}
+	if s := b.modules["html"]; s != nil {
+		out = append(out, s)
+	}
+	return out
 }
 
 // htmlTemplate reads n, whose tag is std/html's Html, and gives it its
@@ -141,6 +164,14 @@ func (b *builder) htmlTemplate(n *ast.TaggedString) {
 		}
 	}
 	statics = append(statics, pending)
+
+	if IsStdlibKey(b.file.Origin) && b.file.Origin != stdHtmlOrigin {
+		// withHtmlImport gives another std file no hidden import.
+		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{Line: n.Line, Col: max(n.Col-len(n.Tag), 1),
+			Message: "an `Html` literal in std is written only in std/html; build the markup with `Html.text` and `Html.concat`"})
+		n.SetTemplate(nil)
+		return
+	}
 
 	pos := htmlPositions{n: n, statics: statics, slots: slots}
 	tmpl, errs := htmltemplate.Parse(statics, htmltemplate.Options{Line: func(p htmltemplate.Pos) int {
