@@ -13,7 +13,8 @@ import (
 )
 
 // TestLibModules runs the first-party modules under lib/ as their checkout
-// runs them: `nomi test` on the sqlite and postgres drivers and on sqlkit,
+// runs them: `nomi test` on the sqlite and postgres drivers, on sqlkit, on
+// the Postgres jobs queue and its notify example,
 // `nomi tool sqlkit generate --check` and `nomi test .` in the shop
 // example, and the drivers' Go tests (`go test ./...` in each, its own Go
 // module). Each is its own module with its own go.mod, which root `go test
@@ -108,6 +109,16 @@ func TestLibModules(t *testing.T) {
 			t.Fatalf("go mod download in lib/sql/postgres: %v\n%s", err, out)
 		}
 		passes(t, root, "test", filepath.Join("lib", "sql", "postgres"))
+	})
+	// The jobs queue over Postgres and the example that ports an app's
+	// notifications to it run on the same scratch servers.
+	t.Run("jobs/postgres", func(t *testing.T) {
+		requireScratchPostgres(t)
+		passes(t, root, "test", filepath.Join("lib", "jobs", "postgres"))
+	})
+	t.Run("jobs/examples/notify", func(t *testing.T) {
+		requireScratchPostgres(t)
+		passes(t, root, "test", filepath.Join("lib", "jobs", "examples", "notify"))
 	})
 	t.Run("postgres's Go tests", func(t *testing.T) {
 		requireScratchPostgres(t)
