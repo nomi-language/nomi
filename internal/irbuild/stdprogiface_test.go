@@ -109,8 +109,8 @@ fn main() {
 }
 
 // A String held as Matcher, whose std impl is a set of host functions,
-// dispatched through the trampolines the program builds for them.
-func TestStdProgIface_HostImplsDispatchThroughTrampolines(t *testing.T) {
+// dispatched through the thunks the program builds for them.
+func TestStdProgIface_HostImplsDispatchThroughThunks(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
@@ -184,4 +184,208 @@ pub fn holds(c: Contains<Int>, x: Int) -> Bool {
 }
 `,
 	}, "200\n108\nTrue\nFalse\n")
+}
+
+// Every Matcher function called on a value held as Matcher, including those
+// whose result is no scalar (`List<String>`, `Maybe<String>`), over a String
+// and over a program struct. The signatures are std's declaration, resolved
+// against std's own file (stdProgIfaceOf), so `Maybe<String>` is the prelude
+// enum's instance.
+func TestStdProgIface_EveryMatcherFunctionOnAnErasedReceiver(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import std/io
+import std/matcher.Matcher
+
+struct Letter {
+    c: String
+}
+
+impl Matcher for Letter {
+    fn is_contained_in(m: Letter, text: String) -> Bool {
+        String.contains(text, m.c)
+    }
+
+    fn is_prefix_of(m: Letter, text: String) -> Bool {
+        String.starts_with(text, m.c)
+    }
+
+    fn is_suffix_of(m: Letter, text: String) -> Bool {
+        String.ends_with(text, m.c)
+    }
+
+    fn split_in(m: Letter, text: String) -> List<String> {
+        String.split(text, m.c)
+    }
+
+    fn replace_in(m: Letter, text: String, replacement: String) -> String {
+        String.replace(text, m.c, replacement)
+    }
+
+    fn find_all_in(m: Letter, text: String) -> List<String> {
+        String.split(text, m.c) |> Iter.drop(1) |> Iter.map(fn _ -> m.c) |> Iter.to_list()
+    }
+
+    fn find_in(m: Letter, text: String) -> Maybe<String> {
+        if String.contains(text, m.c) { Some(m.c) } else { None }
+    }
+}
+
+fn report(m: Matcher) {
+    io.print(Bool.to_string(Matcher.is_contained_in(m, "banana")))
+    io.print(Bool.to_string(Matcher.is_suffix_of(m, "banana")))
+    io.print(String.join(Matcher.split_in(m, "banana"), "|"))
+    io.print(Matcher.replace_in(m, "banana", "o"))
+    io.print(Int.to_string(Iter.count(Matcher.find_all_in(m, "banana"))))
+    io.print(Matcher.find_in(m, "banana") |> Maybe.with_default("none"))
+    io.print(Matcher.find_in(m, "xyz") |> Maybe.with_default("none"))
+}
+
+fn main() {
+    report("a")
+    report(Letter{c: "n"})
+}
+`, "True\nTrue\nb|n|n|\nbonono\n3\na\nnone\nTrue\nFalse\nba|a|a\nbaoaoa\n2\nn\nnone\n")
+}
+
+// A value of a std type other than a builtin scalar held as a std interface
+// it implements: containers (List, Set, Map over its keys, Range), whose
+// runtime value names none of its type arguments, and a Regex as Matcher,
+// whose std impl is a set of host functions. Each enters boxed under its
+// type's name, and the box's dispatch entries are functions the program
+// builds that make the call a direct `Contains.contains(xs, 2)` makes
+// (stdProgThunk). Mixed with program types in one list.
+func TestStdProgIface_StdTypesHeldAsStdInterfaces(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import std/io
+import std/matcher.Matcher
+import std/regex.Regex
+
+struct Bag {
+    n: Int
+}
+
+impl Contains<Int> for Bag {
+    fn contains(c: Bag, x: Int) -> Bool {
+        x <= c.n
+    }
+}
+
+fn holders(x: Int, cs: List<Contains<Int>>) -> Int {
+    cs |> Iter.filter(fn c -> x in c) |> Iter.count()
+}
+
+fn found(ms: List<Matcher>, text: String) -> List<String> {
+    ms |> Iter.map(&(Matcher.find_in(&1, text) |> Maybe.with_default("-"))) |> Iter.to_list()
+}
+
+fn main() {
+    c: Contains<Int> = [1, 2, 3]
+    io.print(Bool.to_string(2 in c))
+    io.print(Bool.to_string(Contains.contains(c, 9)))
+    io.print(Int.to_string(holders(3, [[1, 2], 1..5, Bag{n: 3}, %[3]])))
+    keys: Contains<String> = %{"a" => 1}
+    io.print(Bool.to_string("a" in keys))
+    re = Regex`+"`a+`"+`
+    ms: List<Matcher> = ["n", re]
+    io.print(String.join(found(ms, "banaana"), ","))
+    m: Matcher = re
+    io.print(String.join(Matcher.split_in(m, "baaxaay"), "|"))
+    h: Hashable = [1, 2]
+    same: Hashable = [1, 2]
+    io.print(Bool.to_string(Hashable.hash(h) == Hashable.hash(same)))
+}
+`, "True\nFalse\n3\nTrue\nn,a\nb|x|y\nTrue\n")
+}
+
+// A std struct held as a std interface enters unboxed, its run-time value
+// naming its type (Date as DateParts); a std leaf enters boxed (Bytes as
+// Contains<Byte>); and a std interface whose signature names a std type this
+// file does not import (ToJson's `Json`) resolves it in std's scope.
+func TestStdProgIface_StdRecordsLeavesAndUnimportedSignatureTypes(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import std/io
+import std/calendar.{Date, DateParts}
+import std/json.ToJson
+
+struct P {
+    n: Int
+}
+
+derive ToJson for P
+
+fn main() {
+    ds: List<DateParts> = [Date`+"`2020-01-02`"+`, Date`+"`2021-03-04`"+`]
+    io.print(String.join(ds |> Iter.map(&Int.to_string(DateParts.month(&1))) |> Iter.to_list(), ","))
+    b: Contains<Byte> = Bytes.from_list([1, 2, 3])
+    x: Byte = 2
+    io.print(Bool.to_string(x in b))
+    js: List<ToJson> = [P{n: 1}, 5, "x", [True]]
+    io.print(String.join(js |> Iter.map(fn j -> "${ToJson.to_json(j)}") |> Iter.to_list(), " "))
+}
+`, "1,3\nTrue\n{\"n\":1} 5 \"x\" [true]\n")
+}
+
+// A std container boxed as a std interface in one file is dispatched in
+// another, which names neither the container nor the interface's module.
+func TestStdProgIface_BoxedStdValueAcrossFiles(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	typeCycleRun(t, map[string]string{
+		"nomi.toml": "[module]\nname = \"held\"\nentry_points = [\"main\"]\n",
+		"main.nomi": `import shapes.{holds, first_match}
+import std/io
+import std/matcher.Matcher
+import std/regex.Regex
+
+fn main() {
+    io.print(Bool.to_string(holds([1, 2, 3], 2)))
+    io.print(Bool.to_string(holds(1..3, 7)))
+    m: Matcher = Regex` + "`o+`" + `
+    io.print(first_match(m, "foo"))
+}
+`,
+		"shapes.nomi": `import std/matcher.Matcher
+
+pub fn holds(c: Contains<Int>, x: Int) -> Bool {
+    x in c
+}
+
+pub fn first_match(m: Matcher, text: String) -> String {
+    Matcher.find_in(m, text) |> Maybe.with_default("-")
+}
+`,
+	}, "True\nFalse\noo\n")
+}
+
+// A file that declares its own `Matcher` holds std values as
+// `matcher.Matcher`: the box's dispatch entries reach std's impl by the
+// interface's declaration, not by the bare name, which means the file's
+// struct here, and a module-qualified call dispatches the erased receiver.
+func TestStdProgIface_ShadowedBareNameThroughItsModule(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	irRunSource(t, `import std/io
+import std/matcher
+import std/regex.Regex
+
+struct Matcher {
+    s: String
+}
+
+fn main() {
+    m: matcher.Matcher = Regex`+"`o+`"+`
+    io.print(matcher.Matcher.find_in(m, "foo") |> Maybe.with_default("-"))
+    n: matcher.Matcher = "o"
+    io.print(Bool.to_string(matcher.Matcher.is_contained_in(n, "foo")))
+    io.print(Matcher{s: "x"}.s)
+}
+`, "oo\nTrue\nx\n")
 }

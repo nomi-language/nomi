@@ -176,19 +176,36 @@ is the spec's §12 *Interface values*.
 
 A std interface held as a value is lowered as a program's own is
 (`internal/irbuild/stdprogiface.go`). Each file that names one builds a def
-from std's declaration, when every name its signatures mention means the same
-declaration in that file as in the declaring std module, and a generic one is
-instantiated per type arguments as a program template is. Its dispatch
-symbols are the program's, interned in the first file's table, so a value
-boxed in one file dispatches to an impl recorded in another. A program type's
-impl is recorded as any impl is. A builtin scalar's std impl is recorded per
-program for each scalar the program boxes into the interface: its retained
-body, or, for a `host fn`, a trampoline the program builds that makes the
-host call. A std type other than a builtin scalar is not boxed into such an
-interface (pinned as `gapStdTypeHeldAsStdInterface`). `Display`, `Comparable`
-and `Debug` keep their `stdIfaceSpecs` rows, `Struct` and `Iter` their own
-representations, and the stdlib lowered once for the process builds no such
-def, so a shared std body taking one declines.
+from std's declaration, unless one of the names its signatures mention means
+a different declaration in that file, and a generic one is instantiated per
+type arguments as a program template is. The signatures are std's source:
+while they resolve, `srcFA` answers std's file, so a position-keyed lookup
+(`Maybe<String>` in `Matcher.find_in`) reads what the checker recorded there,
+and a type expression naming no substituted type parameter resolves in the
+declaring module's scope, as a std function's signature does (`stdTypeKind`),
+so `ToJson`'s `Json` needs no import. Its dispatch symbols are the program's,
+interned in the first file's table, so a value boxed in one file dispatches
+to an impl recorded in another. A program type's impl is recorded as any impl
+is. A std type's value enters as a program interface's would: a builtin
+scalar or a std struct or enum unboxed, its run-time value naming its type,
+and a std container or leaf (`List<Int>`, `Range`, `Regex`, `Bytes`) boxed
+under its type's name (`irBoxPlan`). Either way each function's dispatch
+entry is a thunk the program builds, once per file, type and function: a
+function of the method's operands whose body is the call `Iface.method(...)`,
+planned as a rendering's `Display.to_string(v)` is, so std's impl is whatever
+a direct call with that type reaches (a container family's operation, an
+instance of std's generic body, a retained body or a host function). Where the
+file binds the interface's bare name to something else, the thunk calls the
+std function whose impl header names the interface's declaration. A thunk is
+built with the gen's refusals and the decline bookkeeping set aside
+(`stdProgIsolated`), so a failed one leaves the boxing site's refusal. Its
+nodes sit at line 1, column 1, where no reference is recorded.
+`Hashable.hash` of an interface value is `vm.hash_value`, the hash a Map key
+of interface type takes, not a dispatch, so a boxed `List<Int>` hashes alike
+with another of equal value but not with `Hashable.hash` of the unboxed list.
+`Display`, `Comparable` and `Debug` keep their `stdIfaceSpecs` rows, `Struct`
+and `Iter` their own representations, and the stdlib lowered once for the
+process builds no such def, so a shared std body taking one declines.
 
 ## VM
 

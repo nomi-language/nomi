@@ -598,10 +598,24 @@ type gen struct {
 	// RECEIVER half; see ifaceinst.go.
 	ifaceInsts map[ifaceInstKey]*ifaceInst
 	// stdProgIfaces is this gen's def of each std interface it names that
-	// has no rt table, and stdProgScalars each builtin scalar a value of one
-	// was held at. See stdprogiface.go.
-	stdProgIfaces  map[*ast.InterfaceDef]*ifaceDef
-	stdProgScalars map[*ifaceDef]map[kind]bool
+	// has no rt table, and stdProgHeld each std type a value of one was
+	// held at unboxed: a builtin scalar, or a std struct or enum. See
+	// stdprogiface.go.
+	stdProgIfaces map[*ast.InterfaceDef]*ifaceDef
+	stdProgHeld   map[*ifaceDef]map[kind]bool
+	// stdSrc is the analysis of the std file whose interface declaration
+	// this gen is resolving, while it does (withStdSrc), and nil otherwise.
+	// srcFA answers it: the declaration's nodes and positions are that
+	// file's, so a position lookup here would read whatever this file wrote
+	// at the same line and column.
+	stdSrc *analysis.FileAnalysis
+	// stdSrcAnchors is each std file's anchors, for resolving the
+	// signatures of an interface it declares (stdSrcTypeOf).
+	stdSrcAnchors map[*analysis.FileAnalysis]stdAnchors
+	// stdProgThunkFailed is each std interface dispatch entry whose
+	// function did not build, so a later boxing site does not build it
+	// again (stdProgThunk).
+	stdProgThunkFailed map[stdProgThunkToken]bool
 	// The generic FUNCTION templates' monomorphized instances. monoInsts
 	// interns one instance per (declaration, argument tuple), monoQueue is the
 	// lowering worklist, monoSig is the instance funcDecl is currently

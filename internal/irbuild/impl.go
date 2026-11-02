@@ -462,6 +462,11 @@ func (g *gen) resolveIfaces() {
 }
 
 func (g *gen) resolveIface(d *ifaceDef) {
+	if d.stdOrigin != "" {
+		// A std interface's declaration is std's source: its positions
+		// resolve against std's file (stdprogiface.go).
+		defer g.withStdSrc(strings.TrimPrefix(d.stdOrigin, "std/"))()
+	}
 	for i := range d.decl.Methods {
 		im := &d.decl.Methods[i]
 		m := &ifaceMethod{

@@ -1126,6 +1126,15 @@ func (g *gen) settleLowerable(order []*typeDef) {
 // sigreason.go names WHICH of those it was, so a signature position reports the
 // type's own gap rather than the position's shape.
 func (g *gen) typeOf(te ast.TypeExpr) kind {
+	if g.stdSrc != nil {
+		// A std interface's signature (stdprogiface.go): its names are std's,
+		// resolved in the declaring module's scope as a std function's
+		// signature is (stdTypeKind). One that names a type parameter being
+		// substituted is this gen's to resolve, by the arms below.
+		if k, ok := g.stdSrcTypeOf(te); ok {
+			return k
+		}
+	}
 	if _, isSelf := te.(*ast.SelfType); isSelf {
 		// `self` names the implementor while an interface default is
 		// monomorphized for one (inheritDefaults, irImplLower); anywhere else

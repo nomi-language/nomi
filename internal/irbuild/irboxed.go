@@ -155,6 +155,17 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 	}
 	name := vt.String()
 	p := &irBoxPlan{typ: g.irTypes().Symbol(irBoxTypeToken{name}, name)}
+	if d.stdOrigin != "" {
+		// A std interface over a std type: std's impl, reached as a direct
+		// call reaches it (stdprogiface.go). The orphan rule leaves the
+		// program no impl of its own here.
+		impls, ok := g.stdProgBoxImpls(d, have, p.typ)
+		if !ok {
+			return nil
+		}
+		p.impls = impls
+		return p
+	}
 	for _, m := range d.order {
 		var found *stdRecvCand
 		for _, c := range g.stdRecvCandidates(have, m.name, d.nomi, nil) {

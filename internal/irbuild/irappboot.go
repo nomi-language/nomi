@@ -415,7 +415,7 @@ func (g *gen) irRecordImpls() {
 			g.irMod.Implement(method, typ, fn)
 		}
 	}
-	g.stdProgScalarImpls()
+	g.stdProgHeldImpls()
 }
 
 // implIface is the interface d's methods dispatch through: the interface's

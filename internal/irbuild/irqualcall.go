@@ -1975,6 +1975,13 @@ func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method st
 	if !args.ok || len(args.kinds) == 0 {
 		return no()
 	}
+	if def := bl.g.stdProgQualifiedIface(mod, iface); def != nil {
+		// A receiver held as the std interface the module names
+		// (stdprogiface.go).
+		if plan := bl.stdProgErasedPlanOf(t, args, def, iface, method); plan != nil {
+			return bl.qualEmit(t, args, plan)
+		}
+	}
 	// This file declares an interface named iface, so a program impl of the
 	// std one is filed under its key (qualifiedStdIface).
 	plan := bl.ifaceImplPlanOf(t, args, decl.Node, stdIfaceKey("std/"+mod, iface), method)

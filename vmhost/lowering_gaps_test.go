@@ -61,21 +61,6 @@ fn main() {
 `,
 	},
 	{
-		name: "gapStdTypeHeldAsStdInterface",
-		fix: "builder: a value of a std type other than a builtin scalar (`List<Int>`, `Regex`, " +
-			"`Bytes`) held as a std interface it implements (`Contains<Int>`, `Matcher`, " +
-			"`Hashable`) declines at the binding, while a program type and an Int or a String " +
-			"lower; std's impl over a std container is a generic body the program would build " +
-			"per instance and record under the container's run-time type, which a dispatch " +
-			"cannot key on today",
-		reason: "a value of kind List<Int> held as the existential Contains",
-		src: `fn main() {
-    c: Contains<Int> = [1, 2, 3]
-    dbg 2 in c
-}
-`,
-	},
-	{
 		name: "gapIterGetOfAFunctionOverAStruct",
 		fix: "builder: `Iter.get` over a `List<(Foo) -> Foo>` declines at the call, while one over " +
 			"a `List<(Int) -> Int>` and one over a `List<Foo>` lower; the instantiation of std/iter's " +

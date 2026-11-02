@@ -603,8 +603,8 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 		impls = append(impls, nested...)
 		boxed = true
 	}
-	for d, kinds := range bl.g.stdProgScalars {
-		// A builtin scalar held as a std interface (stdprogiface.go)
+	for d, kinds := range bl.g.stdProgHeld {
+		// A std type held unboxed as a std interface (stdprogiface.go)
 		// renders as itself.
 		if of(d) && len(kinds) > 0 {
 			boxed = true
