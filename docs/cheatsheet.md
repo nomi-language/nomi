@@ -181,6 +181,10 @@ test result: ok. 1 passed, 0 failed
 
 - `if` and `case` are expressions. `case` must cover every shape the value can
   take. A guard is written `when`: `Some(n) when n > 0 -> ...`.
+- The branches of an `if` or `case` have one type. Branches of different
+  types join as an interface they all implement only where the value's type
+  is written as that interface, by an annotation, a parameter or a declared
+  result: `store: Store = if prod { S3Store{} } else { LocalStore{} }`.
 - There are no exceptions. A function that can fail returns `Maybe<T>`
   (`Some(v)` or `None`) or `Result<T, E>` (`Ok(v)` or `Err(e)`).
 - A postfix `?` returns an `Err` or `None` from the enclosing function, lambda

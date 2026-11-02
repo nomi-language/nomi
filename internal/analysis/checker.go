@@ -6645,16 +6645,17 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		}
 	}
 	// An `if` or `case` head of a stage whose first parameter is written as
-	// an `Iter<T>` (`if up { 1..4 } else { [3, 2, 1] } |> Iter.count()`) is
+	// an interface (`if up { 1..4 } else { [3, 2, 1] } |> Iter.count()`) is
 	// checked against that parameter, as the same `if` as the call's first
-	// argument is, so its branches join as that Iter (iterBranchJoin).
+	// argument is, so its branches join as that interface
+	// (interfaceBranchJoin).
 	if n.Op == "|>" && !leftChecked && isConditionalExpr(n.Left) {
 		if call, ok := n.Right.(*ast.Call); ok {
 			if !earlyCall {
 				earlyCallee = c.pipeCalleeType(call)
 				earlyCall = true
 			}
-			if ft, ok := earlyCallee.(*FuncType); ok && len(ft.Params) > 0 && isStdIterType(resolveTypeVar(ft.Params[0])) {
+			if ft, ok := earlyCallee.(*FuncType); ok && len(ft.Params) > 0 && isInterfaceParam(ft.Params[0]) {
 				left = c.checkNodeExpecting(n.Left, ft.Params[0])
 				leftChecked = true
 			}
@@ -13229,11 +13230,11 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		// unparameterized struct/enum names to avoid regressing
 		// pre-existing stdlib shapes.
 		if err := c.unify(thenTy, elseTy, nil); err != nil {
-			if joined := c.iterBranchJoin(expected, thenTy, elseTy); joined != nil {
+			if joined := c.interfaceBranchJoin(expected, thenTy, elseTy); joined != nil {
 				thenTy = joined
 			} else if !TypesEqual(thenTy, elseTy) {
 				c.report(errAt(valueExpr(n.Else), c.typef(
-					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy)).WithHint(c.iterJoinHint(thenTy, elseTy)))
+					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy)).WithHint(c.branchJoinHint(thenTy, elseTy)))
 			}
 		} else {
 			thenTy = branchJoin(thenTy, elseTy)
@@ -13243,15 +13244,25 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	return thenTy
 }
 
-// iterBranchJoin is the type of an `if` or `case` whose branches so far have
-// type have and whose next branch has type next, two types that do not
-// unify, when the position's expected type is written as std's `Iter<T>`
-// (an annotation, a parameter, a return type) and both enter it: the
-// expression is that Iter, and each branch's value is viewed as one. With
-// no such expected type it is nil, and the branches' mismatch stands: two
-// different Iters join only where the program says the value is an Iter.
-func (c *checker) iterBranchJoin(expected, have, next Type) Type {
-	if expected == nil || !isStdIterType(resolveTypeVar(expected)) {
+// interfaceBranchJoin is the type of an `if` or `case` whose branches so far
+// have type have and whose next branch has type next, two types that do not
+// unify, when the position's expected type is written as an interface (an
+// annotation, a parameter, a return type) that both implement: the
+// expression is that interface, and each branch's value enters it as any
+// value entering an interface position does (two Iters, a Range and a List,
+// join as `Iter<T>`; a Circle and a Square as a `Shape`). With no such
+// expected type it is nil, and the branches' mismatch stands: two types join
+// as an interface only where the program says the value is one.
+func isInterfaceParam(t Type) bool {
+	_, ok := resolveTypeVar(t).(*InterfaceType)
+	return ok
+}
+
+func (c *checker) interfaceBranchJoin(expected, have, next Type) Type {
+	if expected == nil {
+		return nil
+	}
+	if _, ok := resolveTypeVar(expected).(*InterfaceType); !ok {
 		return nil
 	}
 	subs := map[*TypeParam_]Type{}
@@ -13261,15 +13272,71 @@ func (c *checker) iterBranchJoin(expected, have, next Type) Type {
 	return Substitute(expected, subs)
 }
 
-// iterJoinHint is the help for two branch types that do not unify but are
+// branchJoinHint is the help for two branch types that do not unify but are
 // both an `Iter` of one element: annotate the value's type as that Iter,
-// where iterBranchJoin joins them. Otherwise it is empty.
-func (c *checker) iterJoinHint(have, next Type) string {
+// where interfaceBranchJoin joins them. Failing that, it is programJoinHint's.
+// Otherwise it is empty.
+func (c *checker) branchJoinHint(have, next Type) string {
 	for _, t := range []Type{have, next} {
-		if isStdIterType(resolveTypeVar(t)) {
+		if _, ok := resolveTypeVar(t).(*InterfaceType); ok {
 			return ""
 		}
 	}
+	if h := c.iterElemJoinHint(have, next); h != "" {
+		return h
+	}
+	return c.programJoinHint(have, next)
+}
+
+// programJoinHint names the interface two branch types that do not unify
+// could join as, when there is one obvious candidate: the only interface
+// declared outside std that both implement, and one with no type
+// parameters, so its name is the whole annotation. std's interfaces are
+// left out, since Display, Debug, Equatable and Hashable are shared by
+// nearly every pair of types and naming one would be a guess.
+func (c *checker) programJoinHint(have, next Type) string {
+	haveName, nextName := interfaceImplName(resolveTypeVar(have)), interfaceImplName(resolveTypeVar(next))
+	if haveName == "" || nextName == "" || c.fa == nil {
+		return ""
+	}
+	// The candidates are the interfaces the first type has an impl of that
+	// the file names bare; the check that both implement one is the
+	// assignment's own.
+	seen := map[string]bool{}
+	var found []*InterfaceType
+	for _, table := range c.implsContext() {
+		for name := range table.Impls[haveName] {
+			if seen[name] {
+				continue
+			}
+			seen[name] = true
+			sym := c.fa.ModuleScope.Lookup(name)
+			if sym == nil || sym.Kind != SymbolInterface {
+				continue
+			}
+			iface, ok := sym.Type.(*InterfaceType)
+			if !ok || iface.Origin == OriginUnresolved || strings.HasPrefix(iface.Origin, "std/") {
+				continue
+			}
+			if len(iface.TypeParams) == 0 && c.unifyInto(iface, have, nil) == nil && c.unifyInto(iface, next, nil) == nil {
+				found = append(found, iface)
+			} else if len(iface.TypeParams) != 0 && interfaceImplemented(nextName, iface.Name, iface.Origin, c.implsContext()) {
+				// A generic interface both implement is a candidate too,
+				// and one whose arguments the hint would have to guess.
+				return ""
+			}
+		}
+	}
+	if len(found) != 1 {
+		return ""
+	}
+	iface := found[0]
+	return c.typef("both implement %s, and two types join as an interface only where the value's type is written as one: annotate it `: %s`, or declare the function's result as `%s`", iface, iface, iface)
+}
+
+// iterElemJoinHint is branchJoinHint's Iter case: both types are an Iter of
+// one element.
+func (c *checker) iterElemJoinHint(have, next Type) string {
 	elem := c.freshTypeVar()
 	it := &InterfaceType{Name: "Iter", Origin: "std/iter", TypeArgs: []Type{elem}}
 	if c.unifyInto(it, have, nil) != nil || c.unifyInto(it, next, nil) != nil {
@@ -16747,7 +16814,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 		// sibling's `Maybe<Int>`). Fall back to TypesEqual's leniency around
 		// unparameterized struct/enum names.
 		if err := c.unify(resultTy, bodyTy, nil); err != nil {
-			if joined := c.iterBranchJoin(expected, resultTy, bodyTy); joined != nil {
+			if joined := c.interfaceBranchJoin(expected, resultTy, bodyTy); joined != nil {
 				resultTy = joined
 				continue
 			}
@@ -16759,7 +16826,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 					_ = c.unify(expected, resultTy, nil)
 				}
 				c.report(errAt(valueExpr(branch.Body), c.typef(
-					"case branch type mismatch: expected %s, got %s", resultTy, bodyTy)).WithHint(c.wholeResultHint(resultTy, bodyTy, valueExpr(branch.Body))).WithHint(c.mismatchHint(resultTy, bodyTy)).WithHint(c.iterJoinHint(resultTy, bodyTy)))
+					"case branch type mismatch: expected %s, got %s", resultTy, bodyTy)).WithHint(c.wholeResultHint(resultTy, bodyTy, valueExpr(branch.Body))).WithHint(c.mismatchHint(resultTy, bodyTy)).WithHint(c.branchJoinHint(resultTy, bodyTy)))
 			}
 			continue
 		}

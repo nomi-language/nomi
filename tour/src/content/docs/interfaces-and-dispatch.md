@@ -67,6 +67,12 @@ have to match: the interface says `animal`, and the impls say `d` and `c`.
 Every other parameter keeps the interface's name, since a caller can pass it by
 name. An impl that doesn't use one writes `_ = name` in its body.
 
+An interface is also a type. Where a value's type is written as one, the
+branches of an `if` or `case` may be different types that implement it:
+`pet: Speech = if quiet { Cat{name: "Tom"} } else { Dog{name: "Rex"} }`, and
+then `Speech.speak(pet)`. Without the annotation the branches' types must
+match.
+
 ## Qualified call shapes
 
 You call an interface function through a name and a dot, never bare as
