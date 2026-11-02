@@ -90,6 +90,9 @@ func boot(image []byte, stdout, stderr io.Writer, stdin io.Reader, args []string
 	if err != nil {
 		return nil, fmt.Errorf("the compiled program cannot be read: %v", err)
 	}
+	if err := networkRefusal(im); err != nil {
+		return nil, err
+	}
 	entry := im.EntryModule()
 	if entry == nil {
 		return nil, errors.New("the compiled program has no entry module")

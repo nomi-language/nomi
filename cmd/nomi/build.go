@@ -268,7 +268,10 @@ func build(b buildArgs, stderr io.Writer) error {
 		if b.noVM {
 			return writeImageFile(b.out, image, usesCompiler)
 		}
-		if runner, err = ffirun.Runner(b.target, ffirun.Variant{Compiler: usesCompiler, Reactor: reactor}, stderr); err != nil {
+		// A program that reaches no network crossing is appended to the
+		// runner without the network, a third smaller (ffirun.Variant).
+		variant := ffirun.Variant{Compiler: usesCompiler, Reactor: reactor, NoNetwork: !p.UsesNetwork(b.web || reactor)}
+		if runner, err = ffirun.Runner(b.target, variant, stderr); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
 	} else {

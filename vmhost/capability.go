@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/stdlibadapters"
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/internal/vm"
 )
@@ -100,6 +101,42 @@ type CapabilityUse struct {
 // keep. Call it on a program that builds.
 func (p *Program) CapabilityUses(withExports bool) []CapabilityUse {
 	classes := stdlibbindings.Classes()
+	roots, boots := p.capabilityRoots(withExports)
+	sites := vm.ReachedCrossingSites(p.entry, p.res.IRModules(), roots, boots, func(name string) bool {
+		return classes[name] != ""
+	})
+	out := make([]CapabilityUse, len(sites))
+	for i, s := range sites {
+		out[i] = CapabilityUse{
+			Class:    classes[s.Name],
+			Crossing: s.Name,
+			Callee:   s.Via,
+			Site:     fmt.Sprintf("%s:%d:%d", p.imageName(s.At.File()), s.At.Line(), s.At.Col()),
+			Chain:    s.Chain,
+		}
+	}
+	return out
+}
+
+// UsesNetwork reports whether the program reaches a crossing whose adapter
+// needs the network (stdlibadapters.NetworkNames), from main, the boot and,
+// when withExports is set, each exported function: whether `nomi build`
+// must append it to the runner with the network rather than the smaller
+// one built with the nomi_nonet tag.
+func (p *Program) UsesNetwork(withExports bool) bool {
+	roots, boots := p.capabilityRoots(withExports)
+	network := stdlibadapters.NetworkNames()
+	for _, name := range vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots) {
+		if _, found := slices.BinarySearch(network, name); found {
+			return true
+		}
+	}
+	return false
+}
+
+// capabilityRoots is the functions a built image starts from: main, the
+// boot and, when withExports is set, each exported function.
+func (p *Program) capabilityRoots(withExports bool) ([]*ir.Func, []*ir.Symbol) {
 	var roots []*ir.Func
 	if p.HasMain() {
 		if mainFn := p.entryFunc("main"); mainFn != nil {
@@ -119,20 +156,7 @@ func (p *Program) CapabilityUses(withExports bool) []CapabilityUse {
 			boots = append(boots, boot)
 		}
 	}
-	sites := vm.ReachedCrossingSites(p.entry, p.res.IRModules(), roots, boots, func(name string) bool {
-		return classes[name] != ""
-	})
-	out := make([]CapabilityUse, len(sites))
-	for i, s := range sites {
-		out[i] = CapabilityUse{
-			Class:    classes[s.Name],
-			Crossing: s.Name,
-			Callee:   s.Via,
-			Site:     fmt.Sprintf("%s:%d:%d", p.imageName(s.At.File()), s.At.Line(), s.At.Col()),
-			Chain:    s.Chain,
-		}
-	}
-	return out
+	return roots, boots
 }
 
 // Unsupported is a build refused because the program reaches calls its

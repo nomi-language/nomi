@@ -118,7 +118,11 @@ the same in the background. Details:
   [modules](docs/implementation-notes.md#modules).
 - **`nomi build` and the REPL.** `nomi build` appends a pruned IR image to
   `nomi-vm` or the wasip1 reactor, or writes a browser folder or a `.nomic`.
-  The REPL links each input into one live VM. Details:
+  Each runner has a variant built with the `nomi_nonet` tag
+  (`nomi-vm-nonet`), with no net/http, crypto/tls or net, which a program
+  that reaches no network crossing is appended to; `go generate
+  ./internal/stdlibadapters` writes the split. The REPL links each input
+  into one live VM. Details:
   [`nomi build`](docs/implementation-notes.md#nomi-build),
   [REPL](docs/implementation-notes.md#repl).
 

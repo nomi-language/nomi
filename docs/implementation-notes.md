@@ -760,6 +760,30 @@ checksum database, never the network.
 linked IR image appended. It is not native code; it skips the front end at
 startup. `--target goos/goarch` cross-compiles.
 
+**Runner variants.** Every runner comes in two builds. The untagged one
+links every std module's Go side; the one built with the `nomi_nonet` tag
+(`nomi-vm-nonet`, `nomi-vm-reactor-nonet`) answers the network crossings
+with an error instead, so it links no net/http, crypto/tls, crypto/x509
+or net. Importing net/http keeps its whole client transport alive through
+`DefaultTransport`, so leaving the package out is the only way to drop it:
+the js/wasm and wasip1 runners go from 23.5 to 14.6 MB stripped, darwin's
+from 12.6 to 7.9 MB. `go generate ./internal/stdlibadapters` writes the
+split: `adapters_gen.go` holds every adapter that does not call
+internal/stdhttp and `NetworkNames`, `adapters_net_gen.go` the ones that
+do (built without the tag), and `adapters_nonet_gen.go` an error stub for
+each (built with it), so `Bind` names the same crossings in both
+(internal/hostgen/stdtable/netsplit.go). `nomi build` appends a program to
+the smaller runner when it reaches none of `NetworkNames`
+(`vmhost.Program.UsesNetwork`, over the crossings the pruned image keeps),
+and `ffirun.Variant.NoNetwork` names, caches and finds it; a prebuilt
+runner's `-tags` must match its name. A runner without the network handed
+an image that reaches one refuses it before running anything
+(`vmrunner/network.go`). Go-FFI projects' runners always link the network:
+they are built per project, from the project's own Go, and the wrapper's
+build would need the reached crossings before it exists.
+`TestNoNetworkVMImportsNoNetworkCode` (cmd/nomi-vm) holds the packages out
+of the tagged build on every target.
+
 **Pruning.** The image holds only the functions the VM's own reachability
 walk reaches from `main`, the boot and each `export fn`. It is the walk the
 VM itself uses, so a call it did not foresee fails naming the callee, never
