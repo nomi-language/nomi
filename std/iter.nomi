@@ -66,7 +66,8 @@
 //# `to_vector`, `to_set`, `to_map`, `count`, `last`, `reverse`, `flatten`,
 //# `transpose`, `permutations`, `combinations`, `sort`, `sort_by`,
 //# `sort_with`, `partition`, `group_by`, `frequencies`, `min`, `max`,
-//# `min_by`, `max_by`, `sum`, `String.join`, `Maybe.values`,
+//# `min_by`, `max_by`, `sum`, `sum_by`, `product`, `product_by`,
+//# `String.join`, `Maybe.values`,
 //# `Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and
 //# `reduce`, `each` and `map_reduce` when their callback cannot `break`. The
 //# ones that may stop early do not: `first`, `find`, `any`, `all`,
