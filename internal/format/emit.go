@@ -2708,28 +2708,22 @@ func emitCase(v *ast.Case) Doc {
 
 // emitCaseArms lays out case arms, each on its own line after a HardLine,
 // followed by endTrivia, the comments between the last arm and the `}`.
-// When every arm fits on its line and none has a block body, the arms sit on
-// consecutive lines; otherwise each arm breaks and a blank line separates them.
+// When every arm fits on its line and none has a block or triple-quoted body,
+// the arms sit on consecutive lines; otherwise each arm breaks and a blank
+// line separates them.
 func emitCaseArms(branches []ast.CaseBranch, endTrivia []ast.Trivia) Doc {
 	return WithIndent(func(indent, width int) Doc {
 		flat := true
 		for i := range branches {
 			b := &branches[i]
-			if _, isBlock := b.Body.(*ast.Block); isBlock {
+			// A block or triple-quoted body spans lines, as a block does:
+			// every arm breaks, and blank lines separate them.
+			if _, isBlock := b.Body.(*ast.Block); isBlock || isTripleLiteral(b.Body) {
 				flat = false
 				break
 			}
 			rem := width - indent
 			line := caseArmLine(b, false)
-			if isTripleLiteral(b.Body) {
-				// The literal's body is on the lines below its opening
-				// delimiter, so only the arm's first line is measured.
-				if ok, _ := fitsFirstLine(line, &rem); !ok {
-					flat = false
-					break
-				}
-				continue
-			}
 			if caseArmKeepsBroken(b, line) || !fitsWalk(line, &rem, false) {
 				flat = false
 				break

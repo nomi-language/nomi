@@ -3634,7 +3634,9 @@ SELECT *
         Some(url) -> Html"""
             <img src="${url}" alt="">
             """
-        None -> Html"<span>${initial}</span>"
+
+        None ->
+            Html"<span>${initial}</span>"
     }
 }
 `,

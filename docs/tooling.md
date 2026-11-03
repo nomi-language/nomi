@@ -754,7 +754,9 @@ fn page(name: String, avatar: Maybe<String>) -> Html {
             ${title}
             <img src="${url}" alt="">
             """
-        None -> title
+
+        None ->
+            title
     }
 }
 ```
@@ -788,8 +790,10 @@ way ([below](implementation-notes.md#formatter-a-line-break-after-a-literals-ope
 
 **`case` arms.** When every arm fits on one line as `pattern -> body` and no
 body is a block, the arms sit on consecutive lines. Otherwise every arm
-breaks: a block body keeps `-> {` on the pattern's line, any other body goes
-on the next line one indent in, and one blank line separates every two arms.
+breaks: a block body keeps `-> {` on the pattern's line, and so does a
+triple-quoted body its `"""`, any other body goes on the next line one indent
+in, and one blank line separates every two arms. A triple-quoted body breaks
+the arms as a block does.
 Blank lines the source put between arms are ignored, and a comment stays
 above its arm.
 

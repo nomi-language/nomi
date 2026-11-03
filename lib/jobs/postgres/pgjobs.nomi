@@ -223,17 +223,20 @@ impl Queue for Table {
                 UPDATE nomi_jobs SET state = 'completed', finished_at = now(), locked_by = NULL, locked_until = NULL
                 WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
                 """
+
             .Retry{at, error} -> Sql"""
                 UPDATE nomi_jobs SET state = 'available', run_at = ${at}, locked_by = NULL, locked_until = NULL,
                     errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', ${error}::text))
                 WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
                 """
+
             .Snoozed{at, error} -> Sql"""
                 UPDATE nomi_jobs SET state = 'available', run_at = ${at}, attempt = attempt - 1,
                     locked_by = NULL, locked_until = NULL,
                     errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', ${error}::text))
                 WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
                 """
+
             .Discarded(error) -> Sql"""
                 UPDATE nomi_jobs SET state = 'discarded', finished_at = now(), locked_by = NULL, locked_until = NULL,
                     errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', ${error}::text))
