@@ -137,9 +137,10 @@ impl Html {
 
 /// A value that renders itself in an element's content: `String` and the
 /// numbers as escaped text, an `Html` as it is, a `List<Html>` joined, and
-/// a `Maybe<Html>`'s `None` as nothing. Element content writes a `Display`
-/// value that is not a `ToHtml` as escaped text; a program's own type
-/// implements `ToHtml` to render as markup instead.
+/// a `Maybe` of any of them as its value, or nothing for `None`, so an `if`
+/// with no `else` shows its branch or nothing. Element content writes a
+/// `Display` value that is not a `ToHtml` as escaped text; a program's own
+/// type implements `ToHtml` to render as markup instead.
 pub interface ToHtml {
     fn to_html(value: self) -> Html
 }
@@ -180,10 +181,16 @@ impl ToHtml for List<Html> {
     }
 }
 
-impl ToHtml for Maybe<Html> {
-    fn to_html(value: Maybe<Html>) -> Html {
+impl ToHtml for Maybe<T> where T: ToHtml {
+    //! n = 3
+    //! shown = Html"<p>${if n > 0 { n }}</p>"
+    //! hidden = Html"<p>${if n > 5 { Html"<b>big</b>" }}</p>"
+    //! assert Html.to_string(shown) == "<p>3</p>"
+    //! assert Html.to_string(hidden) == "<p></p>"
+    //
+    fn to_html(value: Maybe<T>) -> Html {
         case value {
-            Some(html) -> html
+            Some(inner) -> ToHtml.to_html(inner)
             None -> Html.empty()
         }
     }

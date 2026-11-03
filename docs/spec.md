@@ -3729,8 +3729,44 @@ fn main() {
 }
 ```
 
-- `else` is required when the branches have a value other than `Unit`. An `if`
-  without `else` has the value `Unit`.
+- An `if` without `else` whose branch has a value of a type `T` other than
+  `Unit` is a `Maybe<T>`: `Some` of the branch's value when the condition
+  holds, `None` when it does not. An `else if` chain with no final `else` is
+  the same: `if a { "a" } else if b { "b" }` is a `Maybe<String>`, `None`
+  when no branch runs, and its branches have one type as any `if`'s do.
+- An `if` without `else` is `Unit` when its branch is `Unit`, or when the
+  branch leaves (`return`, `break`, a `?` that propagates, a call that never
+  returns), so `if debug { log.debug("x") }` and `if n < 0 { return Err(e) }`
+  are statements.
+- Nothing flattens: a branch that is a `Maybe<U>` makes the `if` a
+  `Maybe<Maybe<U>>`, as `if c { Map.get(m, k) }` and `if a { if b { x } }`
+  are.
+- The position's expected type reaches the branch: where a `Maybe<T>` is
+  expected, the branch is checked against `T`, so
+  `shape: Maybe<Shape> = if round { .Circle(1.0) }` resolves `.Circle`.
+- A forgotten `else` shows as a Maybe where the value is used. `fn label(n:
+  Int) -> String { if n > 0 { "positive" } }` is the error `return type
+  mismatch: expected String, got Maybe<String>`, with the help ``an `if`
+  without `else` is a `Maybe`, `None` when no branch runs; add an `else` to
+  return a String``. Before a block's end, `if c { 5 }` is the error
+  `non-final expression has type Maybe<Int>, but only Unit results can be
+  ignored`, whose help says so too.
+
+```nomi
+fn sign(n: Int) -> Maybe<String> {
+    if n > 0 {
+        "positive"
+    } else if n < 0 {
+        "negative"
+    }
+}
+
+fn main() {
+    dbg sign(3) // Some("positive")
+    dbg sign(0) // None
+}
+```
+
 - The branches have one type. Two types are the error `if/else branch type
   mismatch: then is Range<Int>, else is List<Int>`. Two joins need nothing
   written: a concrete type beside an interface it implements is the
@@ -3772,8 +3808,9 @@ fn in_order(values: Range<Int>, descending: Bool) -> Iter<Int> {
 
 **Pattern `if`.** `if Pattern = value { ... } else { ... }` runs the first
 branch when the value matches the pattern, with the pattern's names bound
-there only, and the `else` branch otherwise. Without `else` the expression is
-`Unit`.
+there only, and the `else` branch otherwise. Without `else` it is a `Maybe` of
+the branch's value, or `Unit`, as an `if` without `else` is:
+`if Some(n) = m { n + 1 }` is a `Maybe<Int>`.
 
 ```nomi
 fn label(maybe_name: Maybe<String>) -> String {
@@ -7421,7 +7458,7 @@ Each `${...}` slot has the context of where it stands, which decides how its val
 
 | Context | Example | The value must be | Written as |
 |---|---|---|---|
-| Element content | `<p>${x}</p>` | `ToHtml`, or another `Display` | a `ToHtml` value by its `to_html`: `String` and numbers escaped as text, `Html` as it is, `List<Html>` joined, `Maybe<Html>`'s `None` as nothing; another `Display` value's text escaped |
+| Element content | `<p>${x}</p>` | `ToHtml`, or another `Display` | a `ToHtml` value by its `to_html`: `String` and numbers escaped as text, `Html` as it is, `List<Html>` joined, a `Maybe` of a `ToHtml` value as that value and `None` as nothing; another `Display` value's text escaped |
 | Text of `<title>` or `<textarea>` | `<title>${t}</title>` | `Display` | escaped text; an `Html` is refused, since its markup could end the element |
 | Quoted attribute value | `class='a ${c}'`, `data-reaction="${kind}"` | `Display` | escaped for an attribute: `&`, `<`, `>`, `"` and `'` |
 | URL attribute, the start of its value | `href="${link}"` | `UrlValue` (`Url`, `SafeUrl`) | a `Url` whose scheme is not `http`, `https`, `mailto` or `tel` as `about:invalid#unsafe-url`; then escaped |
@@ -7434,6 +7471,31 @@ The URL attributes are `action`, `background`, `cite`, `formaction`, `href`, `ic
 A value of the wrong type is an error at the slot that says what the slot takes: `<title>${page}</title>` with an `Html` is ``this slot takes a `Display`, and an `Html` is not one``, with help for the context.
 
 In element content, a type that implements `ToHtml` renders itself, even when it is also `Display`. Std's `Maybe`, `Result`, collections and tuples are `Display`, but their text is not the value's, `Some(x)` or `[a, b]`, so element content refuses one that is not `ToHtml`: `<p>${names}</p>` with a `List<String>` is ``element content does not show a `List<String>` ``, with help to render the elements with `Html.each`. A value of a type parameter is taken as a `ToHtml`.
+
+An `if` without `else` is a `Maybe` (§8 *`if`/`else`*), so a slot shows a part of the page only when a condition holds. In element content the `Maybe` shows its value or nothing, and in a whole unquoted value it writes the attribute or leaves it out:
+
+```nomi
+import {
+    std/html.Html
+    std/io
+}
+
+fn inbox(unread: Int, active: Bool) -> Html {
+    Html"<a class=${if active { "active" }}>Inbox${if unread > 0 { Html" <b>${unread}</b>" }}</a>"
+}
+
+fn main() {
+    io.print(Html.to_string(inbox(2, True)))
+    io.print(Html.to_string(inbox(0, False)))
+}
+```
+
+```text
+<a class="active">Inbox <b>2</b></a>
+<a>Inbox</a>
+```
+
+A quoted attribute value takes any `Display`, and a `Maybe`'s text there is `Some(...)`: to leave an attribute out, give it a whole unquoted value.
 
 A slot anywhere else is an error at the slot:
 

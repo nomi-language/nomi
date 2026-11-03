@@ -91,7 +91,7 @@ func TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes(t *testing.T) {
 		{`    Html"<a href='${name}'>x</a>"`, "this slot takes a `UrlValue`, and a `String` is not one", "a URL attribute's value starts with a `Url`"},
 		{`    Html"<b style='${name}'></b>"`, "this slot takes a `CssValue`, and a `String` is not one", "a `style` value takes a number, or a `Css`"},
 		{`    Html"<input checked=${name}>"`, "this slot takes an `OptionalAttribute`, and a `String` is not one", "pass a `Bool` or a `Maybe<String>`"},
-		{`    Html"<p>${Some(name)}</p>"`, "element content does not show a `Maybe<String>`", "unwrap it, or make it a `Maybe<Html>`"},
+		{`    Html"<p>${Some(n > 0)}</p>"`, "element content does not show a `Maybe<Bool>`", "unwrap it; a `Maybe` of a `ToHtml` value shows its value"},
 		{`    Html"<p>${[name]}</p>"`, "element content does not show a `List<String>`", "render its elements with `Html.each`"},
 		{`    Html"<p>${#(n, n)}</p>"`, "element content does not show a `#(Int, Int)`", "put each part in a slot of its own"},
 		{`    Html"<p>${fn x: Int -> x}</p>"`, "this slot takes a `ToHtml` or a `Display`, and a `(Int) -> Int` is neither", "or any other `Display` value, escaped as text"},

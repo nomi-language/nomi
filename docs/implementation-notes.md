@@ -12,7 +12,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 **How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
-**Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
+**Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [`if` without `else`](#if-without-else), [Captures](#captures).
 
 **Testing, editors and the tour.** [Test harnesses](#test-harnesses), [Grammar checks](#grammar-checks), [Editor development setup](#editor-development-setup), [Tour internals](#tour-internals).
 
@@ -1457,6 +1457,36 @@ the pattern's success block, where each name is bound once, so an arm's
 guard and body are lowered once. A parameter's destructuring prologue cannot
 branch, so for an `or` inside a parameter it holds the value, and the body
 tests it before running.
+
+## `if` without `else`
+
+An `if` with no `else`, or an `else if` chain with no final `else`, whose
+branches have a value of a type T other than Unit is `Maybe<T>`. The checker
+(`analysis/elseless_if.go`) checks the chain's branches as an `if` with an
+`else` does, each link answering its branches' own type, against the
+expected Maybe's payload or, with no Maybe expected, against Unit as a
+statement's are. The joined type T makes the head `Maybe<T>` unless it is
+Unit or Infallible (every branch leaves). The head is recorded in
+`FileAnalysis.ElselessIfs` with its Maybe type; the links are not. A
+mismatch whose value is such an `if` gets a help naming it
+(`elselessIfHint`), at a function's result, a `return`, an annotation, an
+argument and a non-final statement.
+
+The IR builder reads the record (`irbuild/irelseless.go`). `ifRegion`
+lowers a recorded head's arms with `irFuncSig.elseless` set: each arm lowers
+its value at the payload's kind and wraps it in `Some`, the missing `else`
+writes `None`, and an `else if` link continues the region. A nested `if` or
+`case` in an arm is lowered as a value of its own and wrapped whole, so a
+nested `if` without `else` gives `Some(None)`, not a flattened `None`. Where
+the region's result is not a Maybe (an `Html` slot's `ToHtml`), the `if` is
+lowered as a Maybe value that then enters the result. A pipe's `if` stage
+is lowered from a copy of its node, which `gen.splicedIfs` maps back to the
+recorded one. A test body's statement `if` discards its value, so its arms
+stay test statements.
+
+`nomi fmt` strips a tail `return value` only where the value is the body's:
+a branch of an `if` with no final `else` keeps its value returns, since its
+value is wrapped.
 
 ## Captures
 

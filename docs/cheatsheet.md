@@ -187,6 +187,12 @@ test result: ok. 1 passed, 0 failed
   types that implement one interface join as it only where the value's type
   is written as that interface, by an annotation, a parameter or a declared
   result: `shape: Shape = if round { Circle{r: 1.0} } else { Square{side: 2.0} }`.
+- An `if` without `else` whose branch has a value is a `Maybe`:
+  `if n > 0 { "positive" }` is `Some("positive")` or `None`, and so is an
+  `else if` chain with no final `else`. A branch that is `Unit` or leaves
+  (`return`, `?`) keeps the `if` a `Unit` statement. A forgotten `else`
+  shows as `expected String, got Maybe<String>`. In an `Html` literal,
+  `${if c { Html"..." }}` shows the part or nothing.
 - There are no exceptions. A function that can fail returns `Maybe<T>`
   (`Some(v)` or `None`) or `Result<T, E>` (`Ok(v)` or `Err(e)`).
 - A postfix `?` returns an `Err` or `None` from the enclosing function, lambda
@@ -220,6 +226,7 @@ test "branching and errors" {
     assert parse_age("41") == Ok(41)
     assert parse_age("x") == Err("not a number: x")
     assert describe(Some(12)) == "minor"
+    assert (if 41 > 18 { "adult" }) == Some("adult")
     assert String.to_int("7")! == 7
     assert Some(1) is Some(_)
 }

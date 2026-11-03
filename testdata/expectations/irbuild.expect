@@ -7236,7 +7236,7 @@ T     assert [a, b] = ["one"]
 T     actual: ["one"]
 T test result: FAILED. 3 passed, 4 failed
 T
-C internal/irbuild/testdata/pattern_if.nomi@6b776db0f296267c
+C internal/irbuild/testdata/pattern_if.nomi@6b776dea9d005f70
 E 0
 N 0
 H c4e679b2f7ee5dc769032e6f42dc46513eb0fefa736e6067def11388ad996b5a

@@ -22,6 +22,10 @@ type checker struct {
 	// for, with the test (in.go): a mismatch names an argument of one by
 	// its place in the test.
 	memberships map[*ast.Call]*ast.Binary
+	// elselessLinks holds the `if`s of an `else if` chain with no final
+	// `else` while the chain's head checks them: each answers its branches'
+	// own type, and the head makes the chain a Maybe (elseless_if.go).
+	elselessLinks map[*ast.If]bool
 	// callHoles holds the open arguments (`&1`) of the partial captures
 	// checked so far (markCallHoles).
 	callHoles map[*ast.Placeholder]bool
@@ -2511,7 +2515,7 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 			}
 			if !matched {
 				c.report(returnMismatchError(fn, c.typef(
-					"return type mismatch: expected %s, got %s", c.returnTy, bodyTy)).WithHint(c.wholeResultHint(c.returnTy, bodyTy, tailExpr(fn.Body))).WithHint(c.mismatchHint(c.returnTy, bodyTy)))
+					"return type mismatch: expected %s, got %s", c.returnTy, bodyTy)).WithHint(c.elselessIfHint(c.returnTy, tailExpr(fn.Body), "return")).WithHint(c.wholeResultHint(c.returnTy, bodyTy, tailExpr(fn.Body))).WithHint(c.mismatchHint(c.returnTy, bodyTy)))
 			}
 		}
 	}
@@ -3136,7 +3140,7 @@ func (c *checker) checkOnce(n *ast.OnceBinding) {
 	if declared != nil {
 		if err := c.unifyInto(declared, valTy, map[*TypeParam_]Type{}); err != nil {
 			c.report(shapeLiteralConfusion(errAt(n.Value, c.typef(
-				"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(c.mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)), declared, n.Value))
+				"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.elselessIfHint(declared, n.Value, "make it")).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(c.mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)), declared, n.Value))
 		}
 		return
 	}
@@ -3320,9 +3324,10 @@ func (c *checker) checkNonFinalExprStmt(stmt ast.Node, ty Type, isTail bool) {
 	if col == 0 {
 		line, col = exprStartLineCol(es.Expr)
 	}
-	c.addError(line, col, fmt.Sprintf(
+	msg := fmt.Sprintf(
 		"non-final expression has type %s, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it",
-		ty))
+		ty)
+	c.report(TypeError{Line: line, Col: col, Message: msg}.WithHint(c.elselessNonFinalHint(es.Expr)))
 }
 
 func isInfallibleLike(t Type) bool {
@@ -8706,7 +8711,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 				argLine, argCol := nodeLineCol(a.Value)
 				if !c.argMatchesParam(argTy, expectedParamTy, c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
 					c.report(errAt(a.Value, c.typef(
-						"argument '%s': expected %s, got %s", a.Name, expectedParamTy, argTy)).WithHint(c.defaultedFuncValueHint(expectedParamTy, argTy, a.Value)).WithHint(c.wholeResultHint(expectedParamTy, argTy, a.Value)).WithHint(c.mismatchHint(expectedParamTy, argTy)))
+						"argument '%s': expected %s, got %s", a.Name, expectedParamTy, argTy)).WithHint(c.elselessIfHint(expectedParamTy, a.Value, "pass")).WithHint(c.defaultedFuncValueHint(expectedParamTy, argTy, a.Value)).WithHint(c.wholeResultHint(expectedParamTy, argTy, a.Value)).WithHint(c.mismatchHint(expectedParamTy, argTy)))
 				}
 			}
 		case *ast.Placeholder:
@@ -8732,7 +8737,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 				argLine, argCol := nodeLineCol(arg)
 				if !c.argMatchesParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
 					c.report(errAt(arg, c.typef(
-						"%s: expected %s, got %s", c.argLabel(n, i), ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
+						"%s: expected %s, got %s", c.argLabel(n, i), ft.Params[slot], argTy)).WithHint(c.elselessIfHint(ft.Params[slot], arg, "pass")).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
 				}
 			}
 		}
@@ -9832,7 +9837,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 			if hint == "" {
 				hint = c.functionJoinHint(param, substituted, argTy)
 			}
-			c.report(expectedGot(substituted).WithHint(hint).WithHint(c.wholeResultHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
+			c.report(expectedGot(substituted).WithHint(hint).WithHint(c.elselessIfHint(substituted, arg, "pass")).WithHint(c.wholeResultHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
 		}
 		return
 	}
@@ -9846,7 +9851,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	// still holds a type parameter, and no solution of it makes the argument
 	// fit (`#(Float, T)` given `#(Int, String)`, `Set<T>` given Unit,
 	// `Maybe<T>` given a function), so the call could never be lowered.
-	c.report(expectedGot(substituted).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
+	c.report(expectedGot(substituted).WithHint(c.elselessIfHint(substituted, arg, "pass")).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
 }
 
 // functionJoinHint explains a rejected argument whose function type would be
@@ -12482,7 +12487,7 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 			subs := map[*TypeParam_]Type{}
 			if err := c.unifyInto(declared, valTy, subs); err != nil {
 				c.report(shapeLiteralConfusion(errAt(n.Value, c.typef(
-					"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(c.mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)), declared, n.Value))
+					"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.elselessIfHint(declared, n.Value, "make it")).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(c.mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)), declared, n.Value))
 			} else if len(subs) > 0 {
 				valTy = Substitute(valTy, subs)
 			}
@@ -13210,19 +13215,17 @@ func (c *checker) checkIfWithConditionType(n *ast.If, condTy Type, expected Type
 // narrowSym and narrowTy are the name the first branch narrows and its type
 // there (narrowing.go), or nil.
 func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, patternInput bool, narrowSym *Symbol, narrowTy Type) Type {
+	if !c.elselessLinks[n] && ifChainLacksElse(n) {
+		return c.checkElselessIf(n, condTy, expected, patternInput, narrowSym, narrowTy)
+	}
 	checkThen := func(want Type) (ty Type) {
 		c.withNarrowing(narrowSym, narrowTy, func() { ty = c.checkBlockExpecting(n.Then, want) })
 		return ty
 	}
 	if n.Else == nil {
-		thenTy := checkThen(TypeUnit)
-		if thenTy != nil && !isUnitLike(thenTy) && !isInfallibleLike(thenTy) {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"if without else returns Unit, so then branch result of type %s is ignored — bind it to `_` inside the branch if intentional, or add an else branch to return a value",
-				thenTy))
-		}
-		c.registerControlFlowHover(n.Line, n.Col, "if", condTy, TypeUnit, true, patternInput)
-		return TypeUnit
+		// The last `if` of a chain with no final `else`: its branch's own
+		// type, which checkElselessIf makes the chain's Maybe.
+		return checkThen(expected)
 	}
 
 	// Push `expected` into each branch so a generic constructor in a branch tail
@@ -14533,7 +14536,7 @@ func (c *checker) checkReturn(n *ast.Return) Type {
 		}
 		if !c.argMatchesParam(valTy, c.returnTy, c.recPos(n.Line, n.Col), RecordingKindInterfaceTypedParam) {
 			c.report(errAt(n.Value, c.typef(
-				"return type mismatch: expected %s, got %s", c.returnTy, valTy)).WithHint(c.wholeResultHint(c.returnTy, valTy, n.Value)).WithHint(c.mismatchHint(c.returnTy, valTy)))
+				"return type mismatch: expected %s, got %s", c.returnTy, valTy)).WithHint(c.elselessIfHint(c.returnTy, n.Value, "return")).WithHint(c.wholeResultHint(c.returnTy, valTy, n.Value)).WithHint(c.mismatchHint(c.returnTy, valTy)))
 		}
 	}
 	return TypeInfallible
@@ -16920,6 +16923,10 @@ func (c *checker) settleTodo(body ast.Node, ty Type) {
 			c.settleTodo(n.Stmts[len(n.Stmts)-1], ty)
 		}
 	case *ast.If:
+		if maybe, ok := c.fa.ElselessIfs[n]; ok && TypesEqual(ty, maybe) {
+			// The branches of an `if` with no `else` hold the payload.
+			ty = maybePayload(maybe)
+		}
 		c.settleTodo(n.Then, ty)
 		if n.Else != nil {
 			c.settleTodo(n.Else, ty)

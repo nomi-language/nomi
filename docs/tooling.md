@@ -823,7 +823,8 @@ test body does is removed, including the last expression of each branch of a
 tail `if` and each arm of a tail `case`. A bare `return` at the end of a
 `Unit` body goes when an expression statement comes before it. In a test
 body, a tail `if` or `case` keeps its `return value`s, since its branches'
-values need not share a type there.
+values need not share a type there. A tail `if` with no final `else` keeps
+its `return value`s too, since its branches' values are wrapped in `Some`.
 
 **Struct literals and anonymous struct types** are kept on one line when
 short and broken one field per line, each with a comma, when long
