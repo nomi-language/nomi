@@ -296,7 +296,7 @@ func findUnusedImports(fa *FileAnalysis, nodes []ast.Node) []UnusedImport {
 
 	var out []UnusedImport
 	for i, it := range items {
-		if used[i] {
+		if used[i] || moduleImportLostItsSlot(fa, it.sym) {
 			continue
 		}
 		u := UnusedImport{
@@ -313,6 +313,18 @@ func findUnusedImports(fa *FileAnalysis, nodes []ast.Node) []UnusedImport {
 		out = append(out, u)
 	}
 	return out
+}
+
+// moduleImportLostItsSlot reports whether a file import's name is held by a
+// declaration of the file. That is the error `'b' is already defined in this
+// scope as a module` at the declaration, and the import cannot be used under
+// its name, so it is not reported unused as well.
+func moduleImportLostItsSlot(fa *FileAnalysis, sym *Symbol) bool {
+	if sym == nil || sym.Kind != SymbolModule || fa.ModuleScope == nil {
+		return false
+	}
+	holder := fa.ModuleScope.LookupLocal(sym.Name)
+	return holder != nil && holder != sym && holder.Kind != SymbolModule && !symbolCameFromImport(holder)
 }
 
 // compilerWritten reports whether a use at line is compiler output rather

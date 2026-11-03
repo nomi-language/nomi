@@ -3896,7 +3896,9 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			b.reportMissingModule(n, n.ModulePath, miss)
 		}
 		sym.ModuleScope = modScope
-		scope.Define(sym)
+		if b.moduleImportMayTakeScopeSlot(scope, bindName, n, sym.Pos) {
+			scope.Define(sym)
+		}
 		b.define(sym.Pos, sym)
 
 		// Top-level imports also update b.modules so qualified-type
