@@ -175,6 +175,10 @@ error: 1 problem in the SQL; nothing was written
 - A result type that does not fit whether the SQL returns rows: none, or a
   row type, on SQL that returns no rows; `-> Unit` or `-> Changed` on SQL
   that returns rows.
+- A result that names no row type: `-> List` or `-> Maybe` with no type
+  argument, `-> Result<...>` or another generic, a lower-case or qualified
+  name, and a value type such as `-> Int` on a query of more than one
+  column.
 - A column whose name cannot be a field's, two columns of one name, and an
   expression with no type in an anonymous row.
 - A type in a signature that nothing imports.

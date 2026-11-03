@@ -764,12 +764,14 @@ fn shape_of(q: Query) -> Result<#(Shape, Maybe<String>), Problem> {
 
             if text == "Changed" or text == "sqlkit.Changed" { return Ok(#(Shape.Changed, None)) }
 
-            #(shape, inner, prefix) = if is_wrapped(text, "Maybe") {
-                #(Shape.Optional, unwrap(text, "Maybe"), "Maybe<")
+            #(shape, inner, wrapper) = if is_wrapped(text, "Maybe") {
+                #(Shape.Optional, unwrap(text, "Maybe"), "Maybe")
             } else if is_wrapped(text, "List") {
-                #(Shape.Many, unwrap(text, "List"), "List<")
+                #(Shape.Many, unwrap(text, "List"), "List")
             } else if is_wrapped(text, "Rows") {
-                #(Shape.Stream, unwrap(text, "Rows"), "Rows<")
+                #(Shape.Stream, unwrap(text, "Rows"), "Rows")
+            } else if Iter.contains(["Maybe", "List", "Rows"], text) {
+                #(Shape.One, "", text)
             } else {
                 #(Shape.One, text, "")
             }
@@ -779,8 +781,29 @@ fn shape_of(q: Query) -> Result<#(Shape, Maybe<String>), Problem> {
                     at_annotation(
                         q,
                         q.result_col,
-                        "a query's result names its row type: `-> ${prefix}User>`",
-                        [],
+                        "`-> ${wrapper}` names no row type: write `-> ${wrapper}<MyRow>`",
+                        [
+                            "or leave the result type out to read the rows as a `List` of anonymous structs",
+                        ],
+                    )
+                )
+            }
+
+            if not is_scalar(inner) and not is_row_name(inner) {
+                result_hint = if String.starts_with(text, "Result") {
+                    [
+                        "the generated function already answers a `Result<T, sql.Error>`: write `-> T`",
+                    ]
+                } else {
+                    []
+                }
+
+                return Err(
+                    at_annotation(
+                        q,
+                        q.result_col,
+                        "`${inner}` is not a row type: a row type names a struct, or for a query of one column one of std's value types",
+                        result_hint + [result_forms],
                     )
                 )
             }
@@ -788,6 +811,28 @@ fn shape_of(q: Query) -> Result<#(Shape, Maybe<String>), Problem> {
             Ok(#(shape, Some(inner)))
         }
     }
+}
+
+// The results a query may declare.
+once result_forms: String = "a query's result is `-> T`, `-> Maybe<T>`, `-> List<T>` or `-> Rows<T>`; `-> Changed` or `-> Unit` on SQL that returns no rows; or nothing, for a `List` of anonymous structs"
+
+/// Whether a row type is a struct's name: one capitalized name that is
+/// not one of the prelude's other types.
+//! assert codegen.is_row_name("User")
+//! refute codegen.is_row_name("List")
+//! refute codegen.is_row_name("Result<User, String>")
+//! refute codegen.is_row_name("user")
+//! refute codegen.is_row_name("shop.User")
+//
+pub fn is_row_name(text: String) -> Bool {
+    first = String.slice(text, 0, 1)
+
+    first != ""
+        and first in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        and Iter.all(text, fn c -> {
+            c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+        })
+        and not Iter.contains(prelude, text)
 }
 
 fn is_wrapped(text: String, name: String) -> Bool {
@@ -860,6 +905,20 @@ fn described_shape(
                     result_col,
                     "`${q.name}` returns no rows, so it has no row type",
                     [count_hint],
+                )
+            )
+
+        #(_, Some(t), False) when is_scalar(t) and Iter.count(columns) != 1 ->
+            Err(
+                at_annotation(
+                    q,
+                    result_col,
+                    "`${q.name}` returns ${Iter.count(
+                        columns
+                    )} columns, so its row type cannot be `${t}`",
+                    [
+                        "a value type reads a query of one column; name a struct with a field per column, `-> List<MyRow>`, or leave the result type out to read the rows as anonymous structs",
+                    ],
                 )
             )
 
@@ -1266,7 +1325,7 @@ fn field_line(field: Field, name: String, anonymous: Bool) -> String {
 //! refute codegen.is_scalar("User")
 //
 pub fn is_scalar(text: String) -> Bool {
-    inner = if String.starts_with(text, "Maybe<") {
+    inner = if String.starts_with(text, "Maybe<") and String.ends_with(text, ">") {
         text |> sqltext.cut_prefix("Maybe<") |> sqltext.cut_suffix(">")
     } else {
         text
