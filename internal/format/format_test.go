@@ -3204,10 +3204,9 @@ func TestFormat_StringWithFormatChar_RoundTrips(t *testing.T) {
 }
 
 func TestFormat_TripleStringLit_Idempotent(t *testing.T) {
-	// Multi-line triple-quoted literal inside a fn body. The block adds
-	// one level of indent; the StringLit's Nest adds another, so the
-	// canonical body indent is 8.
-	src := "fn main() {\n    x = \"\"\"\n        SELECT *\n        FROM users\n        \"\"\"\n}\n"
+	// Multi-line triple-quoted literal inside a fn body. The body and the
+	// closing `"""` sit at the indent of the line that opens it, 4.
+	src := "fn main() {\n    x = \"\"\"\n    SELECT *\n    FROM users\n    \"\"\"\n}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3219,7 +3218,7 @@ func TestFormat_TripleStringLit_Idempotent(t *testing.T) {
 }
 
 func TestFormat_TripleStringInterp_Idempotent(t *testing.T) {
-	src := "fn main() {\n    name = \"Alice\"\n\n    q = \"\"\"\n        SELECT *\n        FROM users\n        WHERE name = '${name}'\n        \"\"\"\n}\n"
+	src := "fn main() {\n    name = \"Alice\"\n\n    q = \"\"\"\n    SELECT *\n    FROM users\n    WHERE name = '${name}'\n    \"\"\"\n}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3234,7 +3233,7 @@ func TestFormat_TripleStringWithLiteralDollarBrace_Idempotent(t *testing.T) {
 	// Body has literal `\${name}` (decoded value: `${name}`). The
 	// formatter must re-emit `\${` so the lexer reads it as text rather
 	// than an interpolation slot.
-	src := "fn main() {\n    q = \"\"\"\n        literal: \\${name} and #{tag}\n        \"\"\"\n}\n"
+	src := "fn main() {\n    q = \"\"\"\n    literal: \\${name} and #{tag}\n    \"\"\"\n}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3269,12 +3268,31 @@ func TestFormat_TripleStringSingleLineBody_Idempotent(t *testing.T) {
 	}
 }
 
+// A body line that ends in a carriage return is written with a second one,
+// since the lexer reads one `\r` before a line feed as a CRLF line end.
+// FuzzFormatKeepsMeaning found `{0("""\r\r\n\n""")}`, whose value "\r\n"
+// became "\n".
+func TestFormat_TripleStringBodyLineEndingInCRKeepsIt(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{
+			"fn main() {\n    f(\"\"\"\r\r\n\n\"\"\")\n}\n",
+			"fn main() {\n    f(\n        \"\"\"\n        \r\r\n\n        \"\"\"\n    )\n}\n",
+		},
+		{
+			"fn main() {\n    x = `\na\r\r\nb\r\r\n`\n}\n",
+			"fn main() {\n    x = `\n    a\r\r\n    b\r\r\n    `\n}\n",
+		},
+	} {
+		formatsKeepingMeaning(t, c.src, c.want)
+	}
+}
+
 // A one-line triple-quoted literal that does not fit in the line is
 // framed, its body on its own line; a framed one stays framed.
 func TestFormat_TripleStringOneLineTooWideIsFramed(t *testing.T) {
 	long := strings.Repeat("x", 120)
 	once := formatOnce(t, "fn main() {\n    q = \"\"\""+long+"\"\"\"\n}\n")
-	want := "fn main() {\n    q = \"\"\"\n        " + long + "\n        \"\"\"\n}\n"
+	want := "fn main() {\n    q = \"\"\"\n    " + long + "\n    \"\"\"\n}\n"
 	if once != want {
 		t.Fatalf("got %q, want %q", once, want)
 	}
@@ -3301,7 +3319,7 @@ func TestFormat_OneLineTypedLiteralsStayOnOneLine(t *testing.T) {
 // `${`.
 func TestFormat_AMultiLineSlotStartsAtItsDollar(t *testing.T) {
 	src := "fn f(on: Bool) -> Html {\n    Html\"\"\"\n        <p>${if on {\n            Html\"<b>on</b>\"\n        } else {\n            Html\"<i>off</i>\"\n        }}</p>\n        \"\"\"\n}\n"
-	want := "fn f(on: Bool) -> Html {\n    Html\"\"\"\n        <p>${if on {\n               Html\"<b>on</b>\"\n           } else {\n               Html\"<i>off</i>\"\n           }}</p>\n        \"\"\"\n}\n"
+	want := "fn f(on: Bool) -> Html {\n    Html\"\"\"\n    <p>${if on {\n           Html\"<b>on</b>\"\n       } else {\n           Html\"<i>off</i>\"\n       }}</p>\n    \"\"\"\n}\n"
 	once := formatOnce(t, src)
 	if once != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", once, want)
@@ -3318,8 +3336,8 @@ func TestFormat_AOneLineSlotIsNotBrokenByTheWidth(t *testing.T) {
 	for _, src := range []string{
 		`pub fn avatar(email: String) -> Html {
     Html"""
-        <span class="inline-flex size-10 items-center justify-center rounded-full outline -outline-offset-1 ${color(email)}">x</span>
-        """
+    <span class="inline-flex size-10 items-center justify-center rounded-full outline -outline-offset-1 ${color(email)}">x</span>
+    """
 }
 `,
 		`fn f(email: String) -> String {
@@ -3328,8 +3346,8 @@ func TestFormat_AOneLineSlotIsNotBrokenByTheWidth(t *testing.T) {
 `,
 		`fn f(emails: List<String>) -> Html {
     Html"""
-        <ul class="inline-flex size-10 items-center justify-center rounded-full">${Html.each(emails, fn e -> Html"<li>${e}</li>")}</ul>
-        """
+    <ul class="inline-flex size-10 items-center justify-center rounded-full">${Html.each(emails, fn e -> Html"<li>${e}</li>")}</ul>
+    """
 }
 `,
 	} {
@@ -3340,9 +3358,8 @@ func TestFormat_AOneLineSlotIsNotBrokenByTheWidth(t *testing.T) {
 }
 
 func TestFormat_TripleStringTopLevel_Idempotent(t *testing.T) {
-	// At top level (no enclosing block), the body indent is just
-	// defaultIndent (4 spaces).
-	src := "q = \"\"\"\n    SELECT *\n    FROM users\n    \"\"\"\n"
+	// At top level (no enclosing block), the body sits at column 0.
+	src := "q = \"\"\"\nSELECT *\nFROM users\n\"\"\"\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3424,7 +3441,7 @@ func TestFormat_RawSingleLine_BackslashLiteral(t *testing.T) {
 func TestFormat_RawTriple_Idempotent(t *testing.T) {
 	// Regex with `\d{3,4}` survives verbatim — `\` is literal, no
 	// escape interpretation.
-	src := "x = `\n    \\d{3,4}\n    `\n"
+	src := "x = `\n\\d{3,4}\n`\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3439,7 +3456,7 @@ func TestFormat_RawTripleWithLiteralDollarBrace_Idempotent(t *testing.T) {
 	// Critical: in raw form, `${name}` is literal — the formatter must
 	// NOT escape it to `\${name}` on emission, because the re-lex of the
 	// backtick string is in raw mode and would keep the backslash.
-	src := "x = `\n    for f in *.sh; do echo ${f}; done\n    `\n"
+	src := "x = `\nfor f in *.sh; do echo ${f}; done\n`\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3459,7 +3476,7 @@ func TestFormat_RawTripleWithLiteralDollarBrace_Idempotent(t *testing.T) {
 
 func TestFormat_RawTriple_EscapedDollarLiteral(t *testing.T) {
 	// `\${` in raw form is verbatim — the backslash must stay.
-	src := "x = `\n    cost: \\${price}\n    `\n"
+	src := "x = `\ncost: \\${price}\n`\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3474,7 +3491,7 @@ func TestFormat_RawTriple_IndentStripping(t *testing.T) {
 	// Raw triple uses the same min-indent semantics as plain triple
 	// — indentation is stripped during lexing, the
 	// formatter reapplies a canonical body indent on emission.
-	src := "fn main() {\n    q = `\n        \\d{3,4}\n        `\n}\n"
+	src := "fn main() {\n    q = `\n    \\d{3,4}\n    `\n}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3485,18 +3502,113 @@ func TestFormat_RawTriple_IndentStripping(t *testing.T) {
 	}
 }
 
-// --- Triple-quoted string: call-arg layout exception ---
+// --- Triple-quoted string: body at the opener line's indent ---
 //
-// A multi-line triple-quoted string that is a direct argument of a
-// function call places its content at the SAME column as the opening
-// `"""`, not at +defaultIndent. Bindings (where the opening `"""` sits
-// on a different line from the binding name) keep the +defaultIndent
-// rule. The two halves are exercised below.
+// A multi-line triple-quoted or raw string's body and closing delimiter
+// sit at the indent of the line that opens it, in every position, as
+// Elixir lays out a heredoc. A body written one level deeper moves out
+// with its closing delimiter, so its value and its own nesting are kept.
+
+func TestFormat_TripleStringBodyAtOpenerLineIndent(t *testing.T) {
+	cases := []struct{ name, src, want string }{
+		{
+			name: "statement",
+			src: "fn footer() -> Html {\n" +
+				"    Html\"\"\"\n" +
+				"        <footer class=\"x\">\n" +
+				"          <div>${1}</div>\n" +
+				"        </footer>\n" +
+				"        \"\"\"\n" +
+				"}\n",
+			want: "fn footer() -> Html {\n" +
+				"    Html\"\"\"\n" +
+				"    <footer class=\"x\">\n" +
+				"      <div>${1}</div>\n" +
+				"    </footer>\n" +
+				"    \"\"\"\n" +
+				"}\n",
+		},
+		{
+			name: "binding",
+			src: "fn main() {\n" +
+				"    page = \"\"\"\n" +
+				"        <ul>\n" +
+				"          <li>a</li>\n" +
+				"        </ul>\n" +
+				"        \"\"\"\n" +
+				"    println(page)\n" +
+				"}\n",
+			want: "fn main() {\n" +
+				"    page = \"\"\"\n" +
+				"    <ul>\n" +
+				"      <li>a</li>\n" +
+				"    </ul>\n" +
+				"    \"\"\"\n" +
+				"\n" +
+				"    println(page)\n" +
+				"}\n",
+		},
+		{
+			name: "return",
+			src: "fn f(on: Bool) -> String {\n" +
+				"    if on {\n" +
+				"        return `\n" +
+				"            <p>\n" +
+				"              ${raw}\n" +
+				"            </p>\n" +
+				"            `\n" +
+				"    }\n" +
+				"    \"\"\n" +
+				"}\n",
+			want: "fn f(on: Bool) -> String {\n" +
+				"    if on {\n" +
+				"        return `\n" +
+				"        <p>\n" +
+				"          ${raw}\n" +
+				"        </p>\n" +
+				"        `\n" +
+				"    }\n" +
+				"\n" +
+				"    \"\"\n" +
+				"}\n",
+		},
+		{
+			// The call breaks its arguments onto their own lines, so the
+			// opening `"""` starts a line one level in, and the body
+			// sits there.
+			name: "argument",
+			src: "fn main() {\n" +
+				"    println(\"\"\"\n" +
+				"        <div>\n" +
+				"          <span>${1}</span>\n" +
+				"        </div>\n" +
+				"        \"\"\")\n" +
+				"}\n",
+			want: "fn main() {\n" +
+				"    println(\n" +
+				"        \"\"\"\n" +
+				"        <div>\n" +
+				"          <span>${1}</span>\n" +
+				"        </div>\n" +
+				"        \"\"\"\n" +
+				"    )\n" +
+				"}\n",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			formatsKeepingMeaning(t, c.src, c.want)
+			if twice := formatOnce(t, c.want); twice != c.want {
+				t.Fatalf("not idempotent:\n%s", twice)
+			}
+		})
+	}
+}
 
 func TestFormat_TripleStringCallArg_ContentAtOpening(t *testing.T) {
-	// Input: the +defaultIndent layout (content indented one level inside the
-	// opening `"""`'s column). The formatter must normalize it to
-	// content-at-opening: closing and body both at the opening's column.
+	// Input: the body indented one level inside the opening line. The
+	// formatter moves it, and the closing `"""`, to the opening line's
+	// indent.
 	src := "fn main() {\n" +
 		"    show(\n" +
 		"        \"label\",\n" +
@@ -3523,15 +3635,13 @@ func TestFormat_TripleStringCallArg_ContentAtOpening(t *testing.T) {
 	}
 }
 
-func TestFormat_TripleStringBinding_PreservesPlusTwo(t *testing.T) {
-	// Companion to the call-arg test: bindings keep the +defaultIndent
-	// layout. Input here is already canonical for a binding-RHS triple-
-	// quoted string (block adds one level; the StringLit's Nest adds another; the
-	// canonical body indent is 8). Round-trip must preserve it.
+func TestFormat_TripleStringBinding_Canonical(t *testing.T) {
+	// A binding's triple-quoted body already at the opening line's indent
+	// round-trips unchanged.
 	src := "fn main() {\n" +
 		"    greeting = \"\"\"\n" +
-		"        hello\n" +
-		"        \"\"\"\n" +
+		"    hello\n" +
+		"    \"\"\"\n" +
 		"}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
@@ -3539,7 +3649,7 @@ func TestFormat_TripleStringBinding_PreservesPlusTwo(t *testing.T) {
 		t.Fatalf("not idempotent:\n  once: %q\n twice: %q", once, twice)
 	}
 	if once != src {
-		t.Errorf("binding triple-quoted layout changed (must stay at +defaultIndent):\n want: %q\n  got: %q", src, once)
+		t.Errorf("binding triple-quoted layout changed:\n want: %q\n  got: %q", src, once)
 	}
 }
 

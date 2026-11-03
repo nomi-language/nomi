@@ -11,7 +11,7 @@ func TestFormat_KeywordDeclRoundTrips(t *testing.T) {
 		"message hello() `Hello`\n",
 		"query user_by_email(email: String) -> Maybe<User> `select 1`\n",
 		"noun item `{{item}}`\n",
-		"message status(state: Status) `\n    .input {$state :string}\n    .match $state\n    * {{Done}}\n    `\n",
+		"message status(state: Status) `\n.input {$state :string}\n.match $state\n* {{Done}}\n`\n",
 	} {
 		if got := formatTwice(t, src); got != src {
 			t.Errorf("got:\n%s\nwant:\n%s", got, src)

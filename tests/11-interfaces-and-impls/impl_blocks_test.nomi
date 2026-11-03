@@ -153,26 +153,26 @@ test "functions in type bodies are rejected" {
         entry_point: "main",
         files: %{
             "main" => """
-                struct Thing {
-                  name: String
+            struct Thing {
+              name: String
 
-                  fn name(t: Thing) -> String {
-                    t.name
-                  }
+              fn name(t: Thing) -> String {
+                t.name
+              }
 
-                  fn name_again(t: Thing) -> String {
-                    String.uppercase(t.name)
-                  }
+              fn name_again(t: Thing) -> String {
+                String.uppercase(t.name)
+              }
 
-                  fn name(t: Thing) -> String {
-                    "duplicate"
-                  }
-                }
+              fn name(t: Thing) -> String {
+                "duplicate"
+              }
+            }
 
-                fn main() {
-                  Unit
-                }
-                """,
+            fn main() {
+              Unit
+            }
+            """,
         },
     })
 
@@ -187,29 +187,29 @@ test "old inherent impl block syntax is rejected" {
         entry_point: "main",
         files: %{
             "main" => """
-                import {
-                  api: api
-                  model: Thing
-                }
+            import {
+              api: api
+              model: Thing
+            }
 
-                fn main() {
-                  Unit
-                }
-                """,
+            fn main() {
+              Unit
+            }
+            """,
             "model" => """
-                pub struct Thing {
-                  name: String
-                }
-                """,
+            pub struct Thing {
+              name: String
+            }
+            """,
             "api" => """
-                import model: Thing
+            import model: Thing
 
-                impl Thing {
-                  pub fn shout(t: Thing) -> String {
-                    String.uppercase(t.name)
-                  }
-                }
-                """,
+            impl Thing {
+              pub fn shout(t: Thing) -> String {
+                String.uppercase(t.name)
+              }
+            }
+            """,
         },
     })
 

@@ -8,17 +8,17 @@ test "private functions cannot be imported" {
         entry_point: "main",
         files: %{
             "main" => """
-                import api.ping
+            import api.ping
 
-                fn main() {
-                  _ = ping()
-                }
-                """,
+            fn main() {
+              _ = ping()
+            }
+            """,
             "api" => """
-                fn ping() -> String {
-                  "pong"
-                }
-                """,
+            fn ping() -> String {
+              "pong"
+            }
+            """,
         },
     })
 
@@ -31,17 +31,17 @@ test "private types cannot be imported through public modules" {
         entry_point: "main",
         files: %{
             "main" => """
-                import api.Hidden
+            import api.Hidden
 
-                fn main() {
-                  _ = Hidden{name: "Ada"}
-                }
-                """,
+            fn main() {
+              _ = Hidden{name: "Ada"}
+            }
+            """,
             "api" => """
-                struct Hidden {
-                  name: String
-                }
-                """,
+            struct Hidden {
+              name: String
+            }
+            """,
         },
     })
 
@@ -54,30 +54,30 @@ test "private helpers are hidden from imported modules" {
         entry_point: "main",
         files: %{
             "main" => """
-                import api.{self, Widget}
+            import api.{self, Widget}
 
-                fn main() {
-                  w: Widget = api.make("Ada")
-                  _ = api.secret(w)
-                }
-                """,
+            fn main() {
+              w: Widget = api.make("Ada")
+              _ = api.secret(w)
+            }
+            """,
             "api" => """
-                pub struct Widget {
-                  name: String
-                }
+            pub struct Widget {
+              name: String
+            }
 
-                pub fn label(w: Widget) -> String {
-                  w.name
-                }
+            pub fn label(w: Widget) -> String {
+              w.name
+            }
 
-                fn secret(w: Widget) -> String {
-                  "secret " + w.name
-                }
+            fn secret(w: Widget) -> String {
+              "secret " + w.name
+            }
 
-                pub fn make(name: String) -> Widget {
-                  Widget{name}
-                }
-                """,
+            pub fn make(name: String) -> Widget {
+              Widget{name}
+            }
+            """,
         },
     })
 

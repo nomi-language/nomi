@@ -232,18 +232,18 @@ test "a failing assertion shows the updated value" {
 
     // The patch's row shows each `..` field as the value it became.
     assert AssertionFailure.format(failure) == """
-        line 231: check failed
-          check Struct.update(w, #{p: #{.., a: 5}}) == w
-          values:
-            w
-              = Wrap{p: Pair{a: 1, b: 2}}
-            #{p: #{.., a: 5}}
-              = #{p: Pair{a: 5, b: 2}}
-            Struct.update(w, #{p: #{.., a: 5}})
-              = Wrap{p: Pair{a: 5, b: 2}}
-            w
-              = Wrap{p: Pair{a: 1, b: 2}}
-        """
+    line 231: check failed
+      check Struct.update(w, #{p: #{.., a: 5}}) == w
+      values:
+        w
+          = Wrap{p: Pair{a: 1, b: 2}}
+        #{p: #{.., a: 5}}
+          = #{p: Pair{a: 5, b: 2}}
+        Struct.update(w, #{p: #{.., a: 5}})
+          = Wrap{p: Pair{a: 5, b: 2}}
+        w
+          = Wrap{p: Pair{a: 1, b: 2}}
+    """
 }
 
 // --- errors ------------------------------------------------------------------
@@ -383,29 +383,29 @@ test "an opaque struct's fields stay closed through a nested `..`" {
         entry_point: "main",
         files: %{
             "main" => """
-                import counter.{self, Counter}
+            import counter.{self, Counter}
 
-                struct Box {
-                  inner: Counter
-                  label: String
-                }
+            struct Box {
+              inner: Counter
+              label: String
+            }
 
-                fn main() {
-                  b = Box{inner: counter.new(), label: "x"}
-                  _a = #{..b, inner: #{.., value: 9}}
-                  _b = Struct.update(b, #{inner: #{.., value: 9}})
-                  _c = #{..b, label: "y", inner: counter.new()}
-                }
-                """,
+            fn main() {
+              b = Box{inner: counter.new(), label: "x"}
+              _a = #{..b, inner: #{.., value: 9}}
+              _b = Struct.update(b, #{inner: #{.., value: 9}})
+              _c = #{..b, label: "y", inner: counter.new()}
+            }
+            """,
             "counter" => """
-                pub opaque struct Counter {
-                  value: Int
-                }
+            pub opaque struct Counter {
+              value: Int
+            }
 
-                pub fn new() -> Counter {
-                  Counter{value: 0}
-                }
-                """,
+            pub fn new() -> Counter {
+              Counter{value: 0}
+            }
+            """,
         },
     })
 

@@ -11,11 +11,11 @@
 //#
 //# fn comment(author: String, body: String) -> Html {
 //#     Html"""
-//#         <article class="comment">
-//#           <p class="author">${author}</p>
-//#           <p>${body}</p>
-//#         </article>
-//#         """
+//#     <article class="comment">
+//#       <p class="author">${author}</p>
+//#       <p>${body}</p>
+//#     </article>
+//#     """
 //# }
 //# ```
 //#

@@ -1188,26 +1188,24 @@ func emitInterpolatedExpr(n ast.Node) Doc {
 
 // emitTripleStringLit renders a triple-quoted non-interpolated string.
 //
-// Canonical shape:
+// Canonical shape, as Elixir lays out a heredoc:
 //
+//	x = """
+//	line1
+//	line2
 //	"""
-//	  line1
-//	  line2
-//	  """
 //
-// where each `  ` is `defaultIndent` spaces of additional indent beyond the
-// current pretty-printer indent. The opening `"""` sits on the current
-// line; a HardLine immediately follows; each line of the decoded value
-// renders as `Text(line)` followed by a HardLine; the closing `"""` sits
-// on its own line at the body indent. Wrapping the body and closing in
-// `Nest(defaultIndent, ...)` is what bumps every embedded HardLine to the
-// body-indent column — this is the formatter's existing indent mechanism,
-// not a hand-rolled string of spaces.
+// The body lines and the closing `"""` sit at the indent of the line the
+// opening `"""` is on, which is the pretty-printer's current indent. The
+// opening `"""` sits on the current line; a HardLine immediately follows;
+// each line of the decoded value renders as `Text(line)` followed by a
+// HardLine; the closing `"""` sits on its own line. Every HardLine breaks
+// to the current indent, so the body needs no Nest of its own.
 //
-// The lexer strips the indent of the line preceding the closing `"""`
-// from every body line, so the closing-quote indent and the body indent
-// must match for the round-trip to be lossless. Both come from the same
-// Nest, so they always agree.
+// The lexer strips the indent of the closing `"""` from every body line,
+// so the closing-quote indent and the body indent must match for the
+// round-trip to be lossless. Both are the current indent, so they always
+// agree, and the body's own nesting is kept relative to it.
 //
 // Content encoding: triple-quoted source preserves real newlines, real
 // `"`, real `\`, etc. The only re-encoding rule is `${` -> `\${`, which is
@@ -1220,26 +1218,22 @@ func emitTripleStringLit(v *ast.StringLit) Doc {
 	if strings.HasSuffix(v.Value, "\r") && !strings.Contains(v.Value, "\n") {
 		return Text(`"""` + encodeTripleStringContent(v.Value) + `"""`)
 	}
-	return tripleLiteral("", []ast.StringPart{ast.StringText{Value: v.Value}}, false, v.EndLine == v.Line, defaultIndent)
+	return tripleLiteral("", []ast.StringPart{ast.StringText{Value: v.Value}}, false, v.EndLine == v.Line)
 }
 
-// tripleStringFraming wraps a body Doc in `<prefix>"""\n  <body>\n  """`,
-// using a Nest to thread the body indent through the pretty-printer
-// rather than emitting hand-rolled spaces. `prefix` is empty for plain
-// triple-quoted strings; raw backtick strings use rawBacktickFraming.
-// framing. `bodyIndent` is how many spaces beyond the current pretty-
-// printer indent the body and closing `"""` sit at — `defaultIndent` for
-// the default case (binding RHS, struct field value, etc.), `0` for the
-// call-arg case (content-at-opening's-column; see emitCallArg).
-func tripleStringFraming(prefix string, body Doc, bodyIndent int) Doc {
+// tripleStringFraming wraps a body Doc in `<prefix>"""\n<body>\n"""`,
+// with the body and closing `"""` at the current indent: the indent of
+// the line the opening `"""` is on. `prefix` is a typed literal's tag, or
+// empty; raw backtick strings use rawBacktickFraming.
+func tripleStringFraming(prefix string, body Doc) Doc {
 	return Concat(
 		Text(prefix+`"""`),
-		InString(Nest(bodyIndent, Concat(
+		InString(Concat(
 			HardLine(),
 			body,
 			HardLine(),
 			Text(`"""`),
-		))),
+		)),
 	)
 }
 
@@ -1249,12 +1243,12 @@ func tripleStringFraming(prefix string, body Doc, bodyIndent int) Doc {
 // and dynamic parts emit as `${ <expr> }`. Static text content is run
 // through encodeTripleStringContent so a literal `${` round-trips.
 func emitTripleStringInterp(v *ast.StringInterp) Doc {
-	return tripleLiteral("", v.Parts, false, v.EndLine == v.Line, defaultIndent)
+	return tripleLiteral("", v.Parts, false, v.EndLine == v.Line)
 }
 
 // tripleLiteral renders a triple-quoted literal, or a multi-line raw one,
 // with prefix (a typed literal's tag) before its opening delimiter and its
-// body bodyIndent beyond the current indent.
+// body and closing delimiter at the current indent.
 //
 // Two rules keep a template readable:
 //
@@ -1263,24 +1257,25 @@ func emitTripleStringInterp(v *ast.StringInterp) Doc {
 //     the column it starts at. One that does not fit is framed.
 //   - A slot whose expression spans lines is laid out from the column of
 //     its `${` (tripleSlot), so its lines stay with the markup around it.
-func tripleLiteral(prefix string, parts []ast.StringPart, raw, oneLine bool, bodyIndent int) Doc {
+func tripleLiteral(prefix string, parts []ast.StringPart, raw, oneLine bool) Doc {
 	var body []Doc
-	for _, p := range parts {
+	for i, p := range parts {
 		switch part := p.(type) {
 		case ast.StringText:
+			last := i == len(parts)-1
 			if raw {
-				body = append(body, tripleBodyDoc(part.Value))
+				body = append(body, tripleBodyDoc(part.Value, last))
 			} else {
-				body = append(body, tripleBodyDoc(encodeTripleStringContent(part.Value)))
+				body = append(body, tripleBodyDoc(encodeTripleStringContent(part.Value), last))
 			}
 		case ast.StringExpr:
 			body = append(body, tripleSlot(part.Expr))
 		}
 	}
 	if raw {
-		return rawBacktickFraming(prefix, Concat(body...), bodyIndent)
+		return rawBacktickFraming(prefix, Concat(body...))
 	}
-	framed := tripleStringFraming(prefix, Concat(body...), bodyIndent)
+	framed := tripleStringFraming(prefix, Concat(body...))
 	if !oneLine {
 		return framed
 	}
@@ -1334,7 +1329,7 @@ func emitTaggedString(v *ast.TaggedString) Doc {
 	if v.Triple {
 		// Triple-quoted, or a multi-line raw literal, whose one
 		// StringText is its body with no escaping.
-		return tripleLiteral(prefix, v.Parts, v.Raw, taggedOnOneLine(v), defaultIndent)
+		return tripleLiteral(prefix, v.Parts, v.Raw, taggedOnOneLine(v))
 	}
 	// Single-line: walk Parts emitting `<prefix>"<encoded body>"`.
 	// Raw single-line typed literals carry exactly one StringText
@@ -1385,7 +1380,7 @@ func emitRawStringLit(v *ast.StringLit) Doc {
 
 // emitRawTripleStringLit renders a raw multi-line backtick string.
 //
-// Same framing as the non-raw triple form (Nest-based body indent,
+// Same framing as the non-raw triple form (body at the current indent,
 // HardLine boundaries promoted from `\n`s in the body), but the body
 // content is emitted verbatim — no `${` escaping and no other
 // transformation. A literal `${name}` in the source becomes `${name}`
@@ -1394,26 +1389,33 @@ func emitRawStringLit(v *ast.StringLit) Doc {
 // On re-lex the backtick opener again puts the lexer into raw mode, so
 // the round-trip is lossless.
 func emitRawTripleStringLit(v *ast.StringLit) Doc {
-	body := tripleBodyDoc(v.Value)
-	return rawBacktickFraming("", body, defaultIndent)
+	body := tripleBodyDoc(v.Value, true)
+	return rawBacktickFraming("", body)
 }
 
-func rawBacktickFraming(prefix string, body Doc, bodyIndent int) Doc {
+// rawBacktickFraming is tripleStringFraming for a multi-line raw string:
+// the body and closing backtick sit at the current indent.
+func rawBacktickFraming(prefix string, body Doc) Doc {
 	return Concat(
 		Text(prefix+"`"),
-		InString(Nest(bodyIndent, Concat(
+		InString(Concat(
 			HardLine(),
 			body,
 			HardLine(),
 			Text("`"),
-		))),
+		)),
 	)
 }
 
 // tripleBodyDoc converts an already-hash-escaped string into a Doc whose
-// `\n` boundaries have been promoted to HardLines, so the Nest re-indents
-// each body line to the chosen body-indent column.
-func tripleBodyDoc(s string) Doc {
+// `\n` boundaries have been promoted to HardLines, so each body line
+// breaks to the current indent. endsBody says s is the body's last text,
+// so the closing delimiter's line break follows it.
+//
+// A line that ends in `\r` just before a line break is written with one
+// more `\r`: the lexer reads the `\r` right before a line feed as part of
+// a CRLF line end and drops it, and drops only that one.
+func tripleBodyDoc(s string, endsBody bool) Doc {
 	if s == "" {
 		return Nil()
 	}
@@ -1422,6 +1424,9 @@ func tripleBodyDoc(s string) Doc {
 	for i, line := range lines {
 		if i > 0 {
 			parts = append(parts, HardLine())
+		}
+		if strings.HasSuffix(line, "\r") && (i < len(lines)-1 || endsBody) {
+			line += "\r"
 		}
 		if line != "" {
 			parts = append(parts, Verbatim(line))
@@ -2987,49 +2992,11 @@ func emitArgList(args []ast.Node) Doc {
 	))
 }
 
-// emitCallArg renders one argument inside a call's argument list. It is a
-// thin wrapper over emit() that applies the call-arg layout exception for
-// multi-line triple-quoted strings: content aligns with the opening `"""`'s
-// column (`bodyIndent = 0`) rather than the default `+defaultIndent` rule
-// used for bindings, struct field values, etc.
-//
-// The exception only fires when the AST shape is exactly "Call's Args slot
-// directly contains a triple-quoted StringLit/StringInterp/TaggedString" —
-// no NamedArg wrapper, no nested expression. Bindings (where the opening
-// `"""` sits on a different line from the binding name) keep the `+defaultIndent`
-// rule; it reads naturally there and the existing
-// tests/triple_quoted_strings.nomi convention lives at that
-// layout.
-//
-// Rationale: every major prescriptive formatter that strips indentation
-// in multi-line strings (Python's Black, Swift's swift-format, Elixir's
-// mix format) settled on content-at-opening. The closing `"""` at the
-// same column serves as the strip baseline; no extra indent for free.
+// emitCallArg renders one argument inside a call's argument list. A pipe
+// chain as an argument is always laid out stacked.
 func emitCallArg(n ast.Node) Doc {
-	switch v := n.(type) {
-	case *ast.Binary:
-		if v.Op == "|>" {
-			return withPipeDangling(v, emitPipeChainForced(v))
-		}
-	case *ast.StringLit:
-		switch {
-		case v.Raw && v.Triple:
-			body := tripleBodyDoc(v.Value)
-			return rawBacktickFraming("", body, 0)
-		case v.Triple:
-			if strings.HasSuffix(v.Value, "\r") && !strings.Contains(v.Value, "\n") {
-				return emitTripleStringLit(v)
-			}
-			return tripleLiteral("", []ast.StringPart{ast.StringText{Value: v.Value}}, false, v.EndLine == v.Line, 0)
-		}
-	case *ast.StringInterp:
-		if v.Triple {
-			return tripleLiteral("", v.Parts, false, v.EndLine == v.Line, 0)
-		}
-	case *ast.TaggedString:
-		if v.Triple {
-			return tripleLiteral(v.Tag, v.Parts, v.Raw, taggedOnOneLine(v), 0)
-		}
+	if v, ok := n.(*ast.Binary); ok && v.Op == "|>" {
+		return withPipeDangling(v, emitPipeChainForced(v))
 	}
 	return emit(n)
 }

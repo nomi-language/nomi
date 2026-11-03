@@ -62,23 +62,23 @@ pub fn install(conn: Conn, table: String = "nomi_jobs") -> Result<Unit, sql.Erro
 
     statements = [
         Sql"""
-            CREATE TABLE IF NOT EXISTS nomi_jobs (
-                id           bigserial   PRIMARY KEY,
-                queue        text        NOT NULL DEFAULT 'default',
-                kind         text        NOT NULL,
-                args         jsonb       NOT NULL,
-                state        text        NOT NULL DEFAULT 'available'
-                             CHECK (state IN ('available', 'running', 'completed', 'discarded')),
-                attempt      integer     NOT NULL DEFAULT 0,
-                max_attempts integer     NOT NULL,
-                run_at       timestamptz NOT NULL DEFAULT now(),
-                locked_until timestamptz,
-                locked_by    text,
-                errors       jsonb       NOT NULL DEFAULT '[]',
-                inserted_at  timestamptz NOT NULL DEFAULT now(),
-                finished_at  timestamptz
-            )
-            """,
+        CREATE TABLE IF NOT EXISTS nomi_jobs (
+            id           bigserial   PRIMARY KEY,
+            queue        text        NOT NULL DEFAULT 'default',
+            kind         text        NOT NULL,
+            args         jsonb       NOT NULL,
+            state        text        NOT NULL DEFAULT 'available'
+                         CHECK (state IN ('available', 'running', 'completed', 'discarded')),
+            attempt      integer     NOT NULL DEFAULT 0,
+            max_attempts integer     NOT NULL,
+            run_at       timestamptz NOT NULL DEFAULT now(),
+            locked_until timestamptz,
+            locked_by    text,
+            errors       jsonb       NOT NULL DEFAULT '[]',
+            inserted_at  timestamptz NOT NULL DEFAULT now(),
+            finished_at  timestamptz
+        )
+        """,
         Sql"CREATE INDEX IF NOT EXISTS nomi_jobs_due ON nomi_jobs (queue, run_at, id) WHERE state = 'available'",
         Sql"CREATE INDEX IF NOT EXISTS nomi_jobs_lease ON nomi_jobs (locked_until) WHERE state = 'running'",
         Sql"CREATE INDEX IF NOT EXISTS nomi_jobs_done ON nomi_jobs (finished_at) WHERE state IN ('completed', 'discarded')",
@@ -114,12 +114,10 @@ pub fn stuck(
         |> Result.map_err(fn message -> sql.Error.Database{code: "42602", message})?
 
     statement = Sql"""
-        SELECT id, queue, kind, run_at FROM nomi_jobs
-        WHERE state = 'available' AND run_at < now() - ${millis(
-                                                           older_than
-                                                       )} * interval '1 millisecond'
-        ORDER BY run_at, id LIMIT 100
-        """
+    SELECT id, queue, kind, run_at FROM nomi_jobs
+    WHERE state = 'available' AND run_at < now() - ${millis(older_than)} * interval '1 millisecond'
+    ORDER BY run_at, id LIMIT 100
+    """
 
     rows = Conn.query(conn, in_table(name, statement))?
 
@@ -150,12 +148,12 @@ struct Table {
 impl Queue for Table {
     fn insert(t: Table, conn: Conn, job: NewJob) -> Result<JobId, sql.Error> {
         statement = Sql"""
-            INSERT INTO nomi_jobs (queue, kind, args, max_attempts, run_at)
-            VALUES (${job.queue}, ${job.kind}, ${Value.Json(
-                                                   job.args
-                                               )}, ${job.max_attempts}, COALESCE(${job.run_at}, now()))
-            RETURNING id
-            """
+        INSERT INTO nomi_jobs (queue, kind, args, max_attempts, run_at)
+        VALUES (${job.queue}, ${job.kind}, ${Value.Json(
+                                               job.args
+                                           )}, ${job.max_attempts}, COALESCE(${job.run_at}, now()))
+        RETURNING id
+        """
 
         rows = Conn.query(conn, in_table(t.table, statement))?
         id = first_id(rows)?
@@ -172,22 +170,22 @@ impl Queue for Table {
         lease: Duration,
     ) -> Result<List<Claimed>, sql.Error> {
         statement = Sql"""
-            WITH picked AS (
-                SELECT id FROM nomi_jobs
-                WHERE state = 'available' AND run_at <= now()
-                  AND queue = ANY(${queues}) AND kind = ANY(${kinds})
-                ORDER BY run_at, id
-                LIMIT ${limit}
-                FOR UPDATE SKIP LOCKED
-            )
-            UPDATE nomi_jobs j
-            SET state = 'running', attempt = j.attempt + 1,
-                locked_until = now() + ${millis(
-                                           lease
-                                       )} * interval '1 millisecond', locked_by = ${worker}
-            FROM picked WHERE j.id = picked.id
-            RETURNING j.id, j.queue, j.kind, j.args, j.attempt, j.max_attempts, j.run_at
-            """
+        WITH picked AS (
+            SELECT id FROM nomi_jobs
+            WHERE state = 'available' AND run_at <= now()
+              AND queue = ANY(${queues}) AND kind = ANY(${kinds})
+            ORDER BY run_at, id
+            LIMIT ${limit}
+            FOR UPDATE SKIP LOCKED
+        )
+        UPDATE nomi_jobs j
+        SET state = 'running', attempt = j.attempt + 1,
+            locked_until = now() + ${millis(
+                                       lease
+                                   )} * interval '1 millisecond', locked_by = ${worker}
+        FROM picked WHERE j.id = picked.id
+        RETURNING j.id, j.queue, j.kind, j.args, j.attempt, j.max_attempts, j.run_at
+        """
 
         rows = Conn.query(t.db, in_table(t.table, statement))?
 
@@ -207,11 +205,11 @@ impl Queue for Table {
 
     fn renew(t: Table, worker: String, job: Claimed, lease: Duration) -> Result<Bool, sql.Error> {
         statement = Sql"""
-            UPDATE nomi_jobs SET locked_until = now() + ${millis(lease)} * interval '1 millisecond'
-            WHERE id = ${id_of(
-                           job.id
-                       )} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
-            """
+        UPDATE nomi_jobs SET locked_until = now() + ${millis(lease)} * interval '1 millisecond'
+        WHERE id = ${id_of(
+                       job.id
+                   )} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+        """
 
         changed = Conn.exec(t.db, in_table(t.table, statement))?
         Ok(changed == 1)
@@ -223,31 +221,31 @@ impl Queue for Table {
         statement = case how {
             .Completed ->
                 Sql"""
-                    UPDATE nomi_jobs SET state = 'completed', finished_at = now(), locked_by = NULL, locked_until = NULL
-                    WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
-                    """
+                UPDATE nomi_jobs SET state = 'completed', finished_at = now(), locked_by = NULL, locked_until = NULL
+                WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+                """
 
             .Retry{at, error} ->
                 Sql"""
-                    UPDATE nomi_jobs SET state = 'available', run_at = ${at}, locked_by = NULL, locked_until = NULL,
-                        errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', ${error}::text))
-                    WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
-                    """
+                UPDATE nomi_jobs SET state = 'available', run_at = ${at}, locked_by = NULL, locked_until = NULL,
+                    errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', ${error}::text))
+                WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+                """
 
             .Snoozed{at, error} ->
                 Sql"""
-                    UPDATE nomi_jobs SET state = 'available', run_at = ${at}, attempt = attempt - 1,
-                        locked_by = NULL, locked_until = NULL,
-                        errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', ${error}::text))
-                    WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
-                    """
+                UPDATE nomi_jobs SET state = 'available', run_at = ${at}, attempt = attempt - 1,
+                    locked_by = NULL, locked_until = NULL,
+                    errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', ${error}::text))
+                WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+                """
 
             .Discarded(error) ->
                 Sql"""
-                    UPDATE nomi_jobs SET state = 'discarded', finished_at = now(), locked_by = NULL, locked_until = NULL,
-                        errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', ${error}::text))
-                    WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
-                    """
+                UPDATE nomi_jobs SET state = 'discarded', finished_at = now(), locked_by = NULL, locked_until = NULL,
+                    errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', ${error}::text))
+                WHERE id = ${id} AND attempt = ${job.attempt} AND locked_by = ${worker} AND state = 'running'
+                """
         }
 
         changed = Conn.exec(t.db, in_table(t.table, statement))?
@@ -256,36 +254,36 @@ impl Queue for Table {
 
     fn release(t: Table, worker: String) -> Result<Int, sql.Error> {
         statement = Sql"""
-            UPDATE nomi_jobs SET state = 'available', attempt = attempt - 1, run_at = now(),
-                locked_by = NULL, locked_until = NULL
-            WHERE state = 'running' AND locked_by = ${worker}
-            """
+        UPDATE nomi_jobs SET state = 'available', attempt = attempt - 1, run_at = now(),
+            locked_by = NULL, locked_until = NULL
+        WHERE state = 'running' AND locked_by = ${worker}
+        """
 
         Conn.exec(t.db, in_table(t.table, statement))
     }
 
     fn rescue(t: Table) -> Result<Int, sql.Error> {
         statement = Sql"""
-            UPDATE nomi_jobs SET
-                state = CASE WHEN attempt >= max_attempts THEN 'discarded' ELSE 'available' END,
-                finished_at = CASE WHEN attempt >= max_attempts THEN now() END,
-                run_at = now(), locked_by = NULL, locked_until = NULL,
-                errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', 'lease expired'))
-            WHERE state = 'running' AND locked_until < now()
-            """
+        UPDATE nomi_jobs SET
+            state = CASE WHEN attempt >= max_attempts THEN 'discarded' ELSE 'available' END,
+            finished_at = CASE WHEN attempt >= max_attempts THEN now() END,
+            run_at = now(), locked_by = NULL, locked_until = NULL,
+            errors = errors || jsonb_build_array(jsonb_build_object('attempt', attempt, 'at', now(), 'error', 'lease expired'))
+        WHERE state = 'running' AND locked_until < now()
+        """
 
         Conn.exec(t.db, in_table(t.table, statement))
     }
 
     fn prune(t: Table) -> Result<Int, sql.Error> {
         statement = Sql"""
-            DELETE FROM nomi_jobs WHERE id IN (
-                SELECT id FROM nomi_jobs
-                WHERE state IN ('completed', 'discarded')
-                  AND finished_at < now() - ${millis(t.retention)} * interval '1 millisecond'
-                LIMIT 1000
-            )
-            """
+        DELETE FROM nomi_jobs WHERE id IN (
+            SELECT id FROM nomi_jobs
+            WHERE state IN ('completed', 'discarded')
+              AND finished_at < now() - ${millis(t.retention)} * interval '1 millisecond'
+            LIMIT 1000
+        )
+        """
 
         Conn.exec(t.db, in_table(t.table, statement))
     }

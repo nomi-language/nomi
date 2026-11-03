@@ -114,9 +114,9 @@ fn public_bucket(config: Config, bucket: String) -> Result<Config, String> {
     create_bucket(public)?
 
     policy = """
-        {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": {"AWS": ["*"]},
-        "Action": ["s3:GetObject"], "Resource": ["arn:aws:s3:::${bucket}/*"]}]}
-        """
+    {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": {"AWS": ["*"]},
+    "Action": ["s3:GetObject"], "Resource": ["arn:aws:s3:::${bucket}/*"]}]}
+    """
 
     url = #{..Url.join_path(config.endpoint, [bucket]), query: Some("policy=")}
     _ = signed(public, Request{method: Method.Put, url, body: Body.Text(policy)})?

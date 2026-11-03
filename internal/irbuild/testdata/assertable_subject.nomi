@@ -140,20 +140,20 @@ test "the report shows the authored details, in the order they were answered" {
     assert Err(failure) = testing.check(equals(x, y))
 
     assert AssertionFailure.format(failure) == """
-        line 140: values were not equal
-          check equals(x, y)
-          values:
-            x
-              = 41
-            y
-              = 42
-          details:
-            actual
-              = 41
-            expected
-              = 42
-          actual: 41
-        """
+    line 140: values were not equal
+      check equals(x, y)
+      values:
+        x
+          = 41
+        y
+          = 42
+      details:
+        actual
+          = 41
+        expected
+          = 42
+      actual: 41
+    """
 }
 
 test "an Assertable answering the declared defaults reports them" {
@@ -164,9 +164,9 @@ test "an Assertable answering the declared defaults reports them" {
     refute failure.actual
 
     assert AssertionFailure.format(failure) == """
-        line 160: assertion failed
-          check Defaulted{ok: False}
-        """
+    line 160: assertion failed
+      check Defaulted{ok: False}
+    """
 }
 
 test "an explicitly empty reason falls back to the site's own words" {
@@ -188,9 +188,9 @@ test "a failed refutation says so in its own words" {
     refute failure.actual
 
     assert AssertionFailure.format(failure) == """
-        line 105: refute failed
-          refute equals(3, 3)
-        """
+    line 105: refute failed
+      refute equals(3, 3)
+    """
 }
 
 test "a bound Assertable subject carries its defining expression" {

@@ -12,27 +12,27 @@ test "raw single-line strings preserve doubled dollar signs" {
 
 test "multi-line raw strings preserve multiline regex text" {
     pattern = `
-        \d{3,4}
-        [a-zA-Z_]+
-        `
+    \d{3,4}
+    [a-zA-Z_]+
+    `
 
     assert pattern == "\\d{3,4}\n[a-zA-Z_]+"
 }
 
 test "multi-line raw strings preserve shell interpolation syntax" {
     script = `
-        for f in *.sh; do
-            echo "${f%.sh}"
-        done
-        `
+    for f in *.sh; do
+        echo "${f%.sh}"
+    done
+    `
 
     assert script == "for f in *.sh; do\n    echo \"\${f%.sh}\"\ndone"
 }
 
 test "multi-line raw strings preserve doubled dollar signs" {
     literal_dollars = `
-        cost: $${price}
-        `
+    cost: $${price}
+    `
 
     assert literal_dollars == "cost: $\${price}"
 }

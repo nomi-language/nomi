@@ -8,30 +8,30 @@ test "compiler can check diagnostics across an in-memory project" {
         entry_point: "main",
         files: %{
             "main" => """
-                import api.{make, secret}
+            import api.{make, secret}
 
-                fn main() {
-                  w = make("Ada")
-                  _ = secret(w)
-                }
-                """,
+            fn main() {
+              w = make("Ada")
+              _ = secret(w)
+            }
+            """,
             "api" => """
-                pub struct Widget {
-                  name: String
-                }
+            pub struct Widget {
+              name: String
+            }
 
-                pub fn label(w: Widget) -> String {
-                  w.name
-                }
+            pub fn label(w: Widget) -> String {
+              w.name
+            }
 
-                fn secret(w: Widget) -> String {
-                  "secret " + w.name
-                }
+            fn secret(w: Widget) -> String {
+              "secret " + w.name
+            }
 
-                pub fn make(name: String) -> Widget {
-                  Widget{name}
-                }
-                """,
+            pub fn make(name: String) -> Widget {
+              Widget{name}
+            }
+            """,
         },
     })
 
@@ -51,18 +51,18 @@ test "compiler project checks manifest entry points" {
         ),
         files: %{
             "main" => """
-                import other
+            import other
 
-                fn main() {
-                  other.helper()
-                  Unit
-                }
-                """,
+            fn main() {
+              other.helper()
+              Unit
+            }
+            """,
             "other" => """
-                pub fn helper() -> Unit {
-                  Unit
-                }
-                """,
+            pub fn helper() -> Unit {
+              Unit
+            }
+            """,
         },
     })
 

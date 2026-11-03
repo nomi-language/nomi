@@ -723,6 +723,23 @@ by one.
 typed (`Html"..."`) or not, stays on its line however long. A triple-quoted
 one written on one line, `Html"""<i>${n}</i>"""`, stays on one line when it
 fits, and is framed, its body on lines of its own, when it does not. A
+framed triple-quoted or multi-line backtick string's body and closing
+delimiter sit at the indent of the line that opens it, as Elixir lays out a
+heredoc:
+
+```nomi
+fn footer() -> Html {
+    Html"""
+    <footer class="site">
+      <p>Made with Nomi</p>
+    </footer>
+    """
+}
+```
+
+`nomi fmt` moves a body written deeper out to that indent, with its closing
+delimiter, so the lines keep their nesting relative to each other and the
+string's value is unchanged. A
 `${...}` written on one line stays on one line, however long the line of
 text around it, since that text cannot break either. One whose expression
 spans lines, in a triple-quoted body, is laid out from the column of its

@@ -124,10 +124,10 @@ fn profile(request: Request) -> Response {
     name = Request.path_value(request, "name") |> Maybe.with_default("<nobody>")
 
     page = Html"""
-        <main>
-          <h1>${name} ${badge(3)}</h1>
-        </main>
-        """
+    <main>
+      <h1>${name} ${badge(3)}</h1>
+    </main>
+    """
 
     Response.html(page)
 }

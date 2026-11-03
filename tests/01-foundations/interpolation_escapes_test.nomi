@@ -14,8 +14,8 @@ test "a dollar or hash alone is text" {
 
 test "a triple-quoted string reads only the escaped opener" {
     text = """
-        echo \${HOME} \d #{x}
-        """
+    echo \${HOME} \d #{x}
+    """
 
     assert text == "echo $" + "{HOME} \\d #" + "{x}"
 }

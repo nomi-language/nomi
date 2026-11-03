@@ -77,22 +77,22 @@ test "in a function, the failed rows are its Err" {
     assert first.failure.expression == "x < y"
 
     assert AssertionFailure.format(failure) == """
-        subtest Point{x: 4, y: 3}: line 61: assertion failed
-          assert x < y
-          values:
-            x
-              = 4
-            y
-              = 3
-        subtest Point{x: 6, y: 5}: line 61: assertion failed
-          assert x < y
-          values:
-            x
-              = 6
-            y
-              = 5
-        2 of 3 subtests failed
-        """
+    subtest Point{x: 4, y: 3}: line 61: assertion failed
+      assert x < y
+      values:
+        x
+          = 4
+        y
+          = 3
+    subtest Point{x: 6, y: 5}: line 61: assertion failed
+      assert x < y
+      values:
+        x
+          = 6
+        y
+          = 5
+    2 of 3 subtests failed
+    """
 }
 
 fn subtests(n: Int) -> Int {
@@ -149,15 +149,15 @@ test "a failed row's name stands where its row would" {
     assert first.row == "\"4 before 3\""
 
     assert AssertionFailure.format(failure) == """
-        subtest "4 before 3": line 139: assertion failed
-          assert x < y
-          values:
-            x
-              = 4
-            y
-              = 3
-        1 of 2 subtests failed
-        """
+    subtest "4 before 3": line 139: assertion failed
+      assert x < y
+      values:
+        x
+          = 4
+        y
+          = 3
+    1 of 2 subtests failed
+    """
 }
 
 fn named_by_quotient(ns: List<Int>) -> Result<Unit, AssertionFailure> {
@@ -172,10 +172,10 @@ test "a name that traps fails its row under the rendered row" {
     assert Err(failure) = named_by_quotient([3, 0, 4])
 
     assert AssertionFailure.format(failure) == """
-        subtest 0: line 164: its name trapped: division by zero
-          "\${12 / n}"
-        1 of 3 subtests failed
-        """
+    subtest 0: line 164: its name trapped: division by zero
+      "\${12 / n}"
+    1 of 3 subtests failed
+    """
 }
 
 test "discarded columns work with and without a name" {

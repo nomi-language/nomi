@@ -52,9 +52,9 @@ test "a slot takes any ToSql value, each its own Value" {
     paid: Maybe<Instant> = None
 
     s = Sql"""
-        INSERT INTO orders VALUES (${id}, ${day}, ${Time`09:30:00`}, ${NaiveDateTime`2026-10-19T09:30:00`},
-        ${at}, ${12.50d}, ${2.5}, ${True}, ${Bytes.from_list([])}, ${Json.Int(1)}, ${due}, ${paid})
-        """
+    INSERT INTO orders VALUES (${id}, ${day}, ${Time`09:30:00`}, ${NaiveDateTime`2026-10-19T09:30:00`},
+    ${at}, ${12.50d}, ${2.5}, ${True}, ${Bytes.from_list([])}, ${Json.Int(1)}, ${due}, ${paid})
+    """
 
     assert s.params == [
         Value.Uuid(id),

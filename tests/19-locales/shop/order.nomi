@@ -6,27 +6,27 @@ import {
 
 /// A book, one of the shop's product categories.
 pub noun book `
-    .input {$count :integer}
-    .match $count
-    one {{book}}
-    * {{books}}
-    `
+.input {$count :integer}
+.match $count
+one {{book}}
+* {{books}}
+`
 
 /// A laptop.
 pub noun laptop `
-    .input {$count :integer}
-    .match $count
-    one {{laptop}}
-    * {{laptops}}
-    `
+.input {$count :integer}
+.match $count
+one {{laptop}}
+* {{laptops}}
+`
 
 /// A phone case.
 pub noun phone_case `
-    .input {$count :integer}
-    .match $count
-    one {{phone case}}
-    * {{phone cases}}
-    `
+.input {$count :integer}
+.match $count
+one {{phone case}}
+* {{phone cases}}
+`
 
 /// Sent when a parcel leaves the warehouse.
 pub message has_shipped(product: Noun) `Your {$product :nomi:noun} has shipped.`
@@ -43,11 +43,11 @@ pub message in_cart(
 /// Other shoppers looking at the same item, the verb agreeing with how many
 /// there are.
 pub message watching(people: List<String>) `
-    .input {$people :nomi:list}
-    .match $people
-    one {{{$people} is watching this item}}
-    * {{{$people} are watching this item}}
-    `
+.input {$people :nomi:list}
+.match $people
+one {{{$people} is watching this item}}
+* {{{$people} are watching this item}}
+`
 
 /// The order's total, in its currency.
 pub message order_total(total: Money) `Total: {$total :currency}`

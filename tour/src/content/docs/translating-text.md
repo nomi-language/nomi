@@ -30,11 +30,11 @@ Here is the cart badge as a message:
 ```nomi
 /// The cart badge, such as "3 items in your cart".
 pub message cart_count(count: Int) `
-    .input {$count :integer}
-    .match $count
-    one {{{$count} item in your cart}}
-    * {{{$count} items in your cart}}
-    `
+.input {$count :integer}
+.match $count
+one {{{$count} item in your cart}}
+* {{{$count} items in your cart}}
+`
 ```
 
 It reads like this:
@@ -93,11 +93,11 @@ fn main() {
 // FILE: cart.nomi
 /// The cart badge, such as "3 items in your cart".
 pub message cart_count(count: Int) `
-    .input {$count :integer}
-    .match $count
-    one {{{$count} item in your cart}}
-    * {{{$count} items in your cart}}
-    `
+.input {$count :integer}
+.match $count
+one {{{$count} item in your cart}}
+* {{{$count} items in your cart}}
+`
 
 // FILE: locales/pl/cart.toml
 [cart_count]
@@ -270,29 +270,29 @@ pub enum Status {
 
 /// The cart badge, such as "3 items in your cart".
 pub message cart_count(count: Int) `
-    .input {$count :integer}
-    .match $count
-    one {{{$count} item in your cart}}
-    * {{{$count} items in your cart}}
-    `
+.input {$count :integer}
+.match $count
+one {{{$count} item in your cart}}
+* {{{$count} items in your cart}}
+`
 
 /// Where the customer's order is.
 pub message order_status(status: Status) `
-    .input {$status :string}
-    .match $status
-    Pending {{Your order is waiting to ship}}
-    Shipped {{Your order is on its way}}
-    Delivered {{Your order was delivered}}
-    * {{Your order is on its way}}
-    `
+.input {$status :string}
+.match $status
+Pending {{Your order is waiting to ship}}
+Shipped {{Your order is on its way}}
+Delivered {{Your order was delivered}}
+* {{Your order is on its way}}
+`
 
 /// Other shoppers looking at the same item.
 pub message watching(people: List<String>) `
-    .input {$people :nomi:list}
-    .match $people
-    one {{{$people} is watching this item}}
-    * {{{$people} are watching this item}}
-    `
+.input {$people :nomi:list}
+.match $people
+one {{{$people} is watching this item}}
+* {{{$people} are watching this item}}
+`
 
 /// A greeting before the cart badge.
 pub message greeting(name: String, cart: Message) `{$name}, you have {$cart}`
@@ -494,18 +494,18 @@ fn main() {
 import std/message.Noun
 
 pub noun book `
-    .input {$count :integer}
-    .match $count
-    one {{book}}
-    * {{books}}
-    `
+.input {$count :integer}
+.match $count
+one {{book}}
+* {{books}}
+`
 
 pub noun laptop `
-    .input {$count :integer}
-    .match $count
-    one {{laptop}}
-    * {{laptops}}
-    `
+.input {$count :integer}
+.match $count
+one {{laptop}}
+* {{laptops}}
+`
 
 /// Sent when a parcel leaves the warehouse.
 pub message has_shipped(product: Noun) `Your {$product :nomi:noun} has shipped.`
