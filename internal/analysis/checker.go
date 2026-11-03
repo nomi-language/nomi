@@ -7765,8 +7765,9 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		// function's own parameters stay. Returning it as is made the stage
 		// `Iter<T>` with Iter.filter's own T whenever the piped value had no
 		// type, and the next stage's lambda then saw that rigid T.
+		opened := map[*TypeParam_]Type{}
 		if ContainsTypeParam(retTy) {
-			retTy = instantiateUnboundCalleeParams(retTy, c.fnTypeParams, c)
+			retTy = c.openCalleeParams(retTy, opened)
 		}
 
 		// Interface-bound enforcement (mirror of checkGenericCall's loop): each
@@ -7805,6 +7806,17 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		}
 
 		// Store instantiated function type on the call-site reference symbol.
+		pipeArgs := [][2]Type{}
+		for slot, a := range slotArgs {
+			ty := c.fa.ExprTypes[a]
+			if a == n.Left {
+				ty = argTy
+			}
+			if ty != nil && slot < len(ft.Params) {
+				pipeArgs = append(pipeArgs, [2]Type{ft.Params[slot], ty})
+			}
+		}
+		c.openLeakedCalleeParams(ft, subs, pipeArgs, opened)
 		if len(subs) > 0 {
 			instParams := make([]Type, len(ft.Params))
 			for i, p := range ft.Params {
@@ -10597,8 +10609,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// argMatchesParam's unify can bind to String. Caller-scope TypeParam_s
 	// (c.fnTypeParams) are preserved as nominal so a generic body's own
 	// params don't get accidentally fresh-vared.
+	opened := map[*TypeParam_]Type{}
 	if ContainsTypeParam(retTy) {
-		retTy = instantiateUnboundCalleeParams(retTy, c.fnTypeParams, c)
+		retTy = c.openCalleeParams(retTy, opened)
 	}
 
 	// Interface-bound enforcement: each TypeParam_ carries zero or more
@@ -10668,6 +10681,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// each parameter at itself (selfCallAtOwnParams). A self call at a
 	// larger type is polymorphic recursion, which instantiation_cycle.go
 	// rejects, and records nothing here.
+	c.openLeakedCalleeParams(ft, subs, instArgs, opened)
 	attached := false
 	if len(subs) > 0 || c.selfCallAtOwnParams(ft, instArgs) {
 		instParams := make([]Type, len(ft.Params))
@@ -16936,6 +16950,124 @@ func instantiateUnboundCalleeParams(t Type, keep map[string]*TypeParam_, c *chec
 		fresh[tp] = c.freshTypeVar()
 	}
 	return Substitute(t, fresh)
+}
+
+// openCalleeParams is instantiateUnboundCalleeParams recording the variable
+// it opens each callee parameter to in opened, and reusing one already there,
+// so the call's parameters and result can name the same variable.
+func (c *checker) openCalleeParams(t Type, opened map[*TypeParam_]Type) Type {
+	if t == nil {
+		return nil
+	}
+	for _, tp := range collectOrderedTypeParams(&FuncType{Return: t}) {
+		if existing, ok := c.fnTypeParams[tp.Name_]; ok && existing == tp {
+			continue
+		}
+		if _, ok := opened[tp]; !ok {
+			opened[tp] = c.freshTypeVar()
+		}
+	}
+	return Substitute(t, opened)
+}
+
+// openLeakedCalleeParams opens a callee type parameter that nothing solved
+// and that unification wrote into an argument's own inference variable.
+// `Maybe.flatten(None)` checks None, a `Maybe<?a>`, against
+// `Maybe<Maybe<T>>`: unify binds ?a to `Maybe<T>` and T to nothing, so the
+// argument's type holds the callee's T, a type parameter of another
+// declaration, and the call's instantiation names it and is not recorded.
+// Each such parameter becomes a variable (the one the result was opened to,
+// when it was), entered in subs and written in place of the parameter
+// inside the arguments' variables. The call is then recorded at that
+// variable, as `Maybe.is_none(None)` is at its unsolved T, and
+// checkUndeterminedTypeArgs judges it as any unsolved type argument.
+func (c *checker) openLeakedCalleeParams(ft *FuncType, subs map[*TypeParam_]Type, instArgs [][2]Type, opened map[*TypeParam_]Type) {
+	leaked := map[*TypeParam_]Type{}
+	for _, tp := range collectOrderedTypeParams(ft) {
+		if _, solved := subs[tp]; solved {
+			continue
+		}
+		if existing, ok := c.fnTypeParams[tp.Name_]; ok && existing == tp {
+			continue
+		}
+		for _, pa := range instArgs {
+			if varsHoldTypeParam(pa[1], tp, 0) {
+				v, ok := opened[tp]
+				if !ok {
+					v = c.freshTypeVar()
+					opened[tp] = v
+				}
+				leaked[tp] = v
+				break
+			}
+		}
+	}
+	if len(leaked) == 0 {
+		return
+	}
+	for tp, v := range leaked {
+		subs[tp] = v
+	}
+	seen := map[*TypeVar]bool{}
+	for _, pa := range instArgs {
+		rewriteLeakedParams(pa[1], leaked, seen, 0)
+	}
+}
+
+// varsHoldTypeParam reports whether tp is reachable in t through a solved
+// inference variable.
+func varsHoldTypeParam(t Type, tp *TypeParam_, depth int) bool {
+	if t == nil || depth > 32 {
+		return false
+	}
+	if v, ok := t.(*TypeVar); ok {
+		return v.Resolved != nil && (mentionsTypeParamDeep(v.Resolved, tp, depth+1) || varsHoldTypeParam(v.Resolved, tp, depth+1))
+	}
+	for _, a := range typeChildren(t) {
+		if varsHoldTypeParam(a, tp, depth+1) {
+			return true
+		}
+	}
+	return false
+}
+
+// mentionsTypeParamDeep is mentionsTypeParam following solved variables.
+func mentionsTypeParamDeep(t Type, tp *TypeParam_, depth int) bool {
+	if t == nil || depth > 32 {
+		return false
+	}
+	switch tt := t.(type) {
+	case *TypeParam_:
+		return tt == tp
+	case *TypeVar:
+		return tt.Resolved != nil && mentionsTypeParamDeep(tt.Resolved, tp, depth+1)
+	}
+	for _, a := range typeChildren(t) {
+		if mentionsTypeParamDeep(a, tp, depth+1) {
+			return true
+		}
+	}
+	return false
+}
+
+// rewriteLeakedParams substitutes leaked into the solution of every solved
+// inference variable reachable in t.
+func rewriteLeakedParams(t Type, leaked map[*TypeParam_]Type, seen map[*TypeVar]bool, depth int) {
+	if t == nil || depth > 32 {
+		return
+	}
+	if v, ok := t.(*TypeVar); ok {
+		if v.Resolved == nil || seen[v] {
+			return
+		}
+		seen[v] = true
+		v.Resolved = Substitute(v.Resolved, leaked)
+		rewriteLeakedParams(v.Resolved, leaked, seen, depth+1)
+		return
+	}
+	for _, a := range typeChildren(t) {
+		rewriteLeakedParams(a, leaked, seen, depth+1)
+	}
 }
 
 // openUnsolvedCalleeParams replaces each unbounded type parameter in t that

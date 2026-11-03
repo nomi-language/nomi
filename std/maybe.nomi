@@ -119,6 +119,7 @@ impl Maybe<T> {
     //!
     //! nothing: Maybe<Maybe<Int>> = Maybe.None
     //! assert Maybe.flatten(nothing) == Maybe.None
+    //! assert Maybe.flatten(Maybe.None) == Maybe.None
     //
     pub fn flatten<T>(maybe: Maybe<Maybe<T>>) -> Maybe<T> {
         case maybe {
