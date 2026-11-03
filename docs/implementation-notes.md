@@ -1772,6 +1772,17 @@ Go parser must reject, and fails on one tree-sitter reads with no ERROR or
 MISSING node. It runs the CLI through `scripts/tree-sitter.sh` and skips
 when `npx` or a cached copy of the pinned CLI is missing.
 
+`tree-sitter-nomi/queries/injections.scm` hands a tagged literal's body to
+the tag's language as one document with its `${...}` slots left out: each
+pattern matches the literal's children as one repetition, so one match
+captures every body chunk, and Zed, Helix and Neovim parse the content
+nodes of one match together. Zed also groups by `@injection.host`. Neither
+`injection.combined` (every literal in the file as one document) nor a
+whole-node capture without `injection.include-children` (Zed injects the
+whole node; Neovim cuts out only named children) works across the editors.
+`TestTreeSitterInjectsASlottedLiteralAsOneDocument` (`internal/parser`)
+holds the one-match shape.
+
 `scripts/tree-sitter.sh test` checks the `// ^ capture` assertions in
 `tree-sitter-nomi/test/highlight/*.nomi` against
 `tree-sitter-nomi/queries/highlights.scm`. `make test-nvim` checks which of
