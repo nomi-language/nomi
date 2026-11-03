@@ -303,7 +303,8 @@ fn main() {
 	if len(got) != 1 || got[0].ImportPath != "example.com/dep" || len(got[0].Exports) != 1 {
 		t.Fatalf("expected dep binding, got %+v", got)
 	}
-	if got[0].Exports[0].Key != "binding.ping" {
+	// A binding is keyed under its Nomi module's name (BindingModule).
+	if got[0].Exports[0].Key != "dep/binding.ping" {
 		t.Fatalf("export key: got %+v", got[0].Exports[0])
 	}
 }

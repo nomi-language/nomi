@@ -10641,18 +10641,20 @@ T ok <dir>/supervisors_test.nomi :: named task groups / cancelling one grouped t
 T ok <dir>/supervisors_test.nomi :: named task groups / a cancelled task reports Cancelled rather than Completed
 T test result: ok. 6 passed, 0 failed
 T
-C tests/17-typed-literals/toml_literal_test.nomi@63512951508f6976
+C tests/17-typed-literals/toml_literal_test.nomi@441de10bc5d385b2
 E 0
 N 0
-H 6789c2ba60c81d5aaf61e8999d1ff253a0089c4ecbbd7ba37a3d7e637a796b46
+H 6e23940da7bc16159934fc5937c470e9bd6ebe9827114ade3a25f415581d3327
 T ok <dir>/toml_literal_test.nomi :: Toml literal preserves source text
 T ok <dir>/toml_literal_test.nomi :: a String slot is one quoted value, whatever it holds
 T ok <dir>/toml_literal_test.nomi :: numbers, booleans and dates are TOML values
 T ok <dir>/toml_literal_test.nomi :: a List slot is an array of its items' TOML
+T ok <dir>/toml_literal_test.nomi :: a Map slot is an inline table with quoted keys
 T ok <dir>/toml_literal_test.nomi :: slots in arrays and inline tables
 T ok <dir>/toml_literal_test.nomi :: a key slot is one quoted key part
 T ok <dir>/toml_literal_test.nomi :: a program's own type writes itself as another ToToml
-T test result: ok. 7 passed, 0 failed
+T ok <dir>/toml_literal_test.nomi :: a program's own type cannot write TOML text
+T test result: ok. 9 passed, 0 failed
 T
 C tests/18-ffi-and-dynamic/callback_ffi_app/main_test.nomi@c6da00ab54938984
 E 0
