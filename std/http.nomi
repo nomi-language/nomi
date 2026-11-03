@@ -1,4 +1,4 @@
-//# An HTTP client over Go's net/http. A `Request` is a value; `http.fetch`
+//# An HTTP client and server. A `Request` is a value; `http.fetch`
 //# sends it with the ambient client and reads the whole response, and
 //# `http.with_response` gives a body the response with its body still
 //# streaming. A status is never an error: a 404 is a `Response` whose
