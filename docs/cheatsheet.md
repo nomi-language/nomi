@@ -19,7 +19,9 @@ compiler checks. The full rules are in the
 - A parameter may have a default, and an argument may name its parameter.
 - A lambda is `fn x -> ...` or `fn x, y -> { ... }`. Its parameters are
   inferred from where it is passed. A lambda bound to a name needs annotated
-  parameters: `fn n: Int -> n * 2`.
+  parameters: `fn n: Int -> n * 2`. In a collection literal, one element's
+  annotation types the same parameter in the others:
+  `[#("a", fn n: Int -> n), #("b", fn n -> n * 2)]`.
 - `once name = expr` is the only file-level value. It is computed on first
   use, once, even when several tasks read it at the same time.
 

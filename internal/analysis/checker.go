@@ -73,6 +73,7 @@ type checker struct {
 	blockMethodIfaces map[*ast.FuncDef][]string
 	errors            []TypeError
 	pipeLambdaParams  []pipeLambdaParam      // parameters of earlier bare-bodied `then` stages of the pipelines being checked; see pipe_then_stage.go
+	litLambdaParams   map[*ast.Lambda][]Type // parameter types a collection literal's other elements give a lambda in it; see lit_lambda_params.go
 	returnTy          Type                   // expected return type of current function boundary
 	iterBreakTy       Type                   // expected type of `break v` in the current iter-callback lambda
 	iterStateless     bool                   // the current iter callback is a stateless `Iter.loop(fn -> …)`: its state, every `break` and its result are Unit
@@ -14680,6 +14681,8 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 	var elemTy Type
 	var pos litPosition
 	itemTys := make([]Type, 0, len(n.Items))
+	seeds := c.seedLitLambdas(litLambdaRoot{items: n.Items})
+	defer seeds.done()
 	for _, item := range n.Items {
 		ty := c.checkLitElem(&pos, item, elemTy)
 		if ty == nil {
@@ -14691,6 +14694,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 			c.report(errAt(item, c.typef("list element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(c.mismatchHint(elemTy, ty)))
 		}
 		elemTy = joined
+		seeds.learn("", elemTy)
 	}
 
 	// A bare variant no enum resolved leaves the literal's type undecided,
@@ -14700,7 +14704,10 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 		return nil
 	}
 	if elemTy == nil {
-		elemTy = c.freshTypeVar()
+		// Every element has an error, reported where it is: the literal's
+		// type is unknown, not a collection of an open element type, which draws
+		// "not locally determined" over the binding it is given to.
+		return nil
 	}
 	markEmbedsWidening(n, elemTy, itemTys)
 	return &ListType{Elem: elemTy}
@@ -15060,6 +15067,8 @@ func (c *checker) checkVectorLit(n *ast.VectorLit) Type {
 
 	var elemTy Type
 	var pos litPosition
+	seeds := c.seedLitLambdas(litLambdaRoot{items: n.Items})
+	defer seeds.done()
 	for _, item := range n.Items {
 		ty := c.checkLitElem(&pos, item, elemTy)
 		if ty == nil {
@@ -15070,12 +15079,16 @@ func (c *checker) checkVectorLit(n *ast.VectorLit) Type {
 			c.report(errAt(item, c.typef("vector element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(c.mismatchHint(elemTy, ty)))
 		}
 		elemTy = joined
+		seeds.learn("", elemTy)
 	}
 	if pos.unresolved {
 		return nil
 	}
 	if elemTy == nil {
-		elemTy = c.freshTypeVar()
+		// Every element has an error, reported where it is: the literal's
+		// type is unknown, not a collection of an open element type, which draws
+		// "not locally determined" over the binding it is given to.
+		return nil
 	}
 	return makeVectorType(elemTy, c.reg)
 }
@@ -15106,6 +15119,8 @@ func (c *checker) checkSetLit(n *ast.SetLit) Type {
 
 	var elemTy Type
 	var pos litPosition
+	seeds := c.seedLitLambdas(litLambdaRoot{items: n.Items})
+	defer seeds.done()
 	for _, item := range n.Items {
 		ty := c.checkLitElem(&pos, item, elemTy)
 		if ty == nil {
@@ -15116,12 +15131,16 @@ func (c *checker) checkSetLit(n *ast.SetLit) Type {
 			c.report(errAt(item, c.typef("set element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(c.mismatchHint(elemTy, ty)))
 		}
 		elemTy = joined
+		seeds.learn("", elemTy)
 	}
 	if pos.unresolved {
 		return nil
 	}
 	if elemTy == nil {
-		elemTy = c.freshTypeVar()
+		// Every element has an error, reported where it is: the literal's
+		// type is unknown, not a collection of an open element type, which draws
+		// "not locally determined" over the binding it is given to.
+		return nil
 	}
 	return makeSetType(elemTy, c.reg)
 }
@@ -15440,6 +15459,13 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 
 	var keyTy, valTy Type
 	var keyPos, valPos litPosition
+	keys := make([]ast.Node, len(n.Entries))
+	vals := make([]ast.Node, len(n.Entries))
+	for i, entry := range n.Entries {
+		keys[i], vals[i] = entry.Key, entry.Value
+	}
+	seeds := c.seedLitLambdas(litLambdaRoot{root: "k", items: keys}, litLambdaRoot{root: "v", items: vals})
+	defer seeds.done()
 	for _, entry := range n.Entries {
 		kt := c.checkLitElem(&keyPos, entry.Key, keyTy)
 		vt := c.checkLitElem(&valPos, entry.Value, valTy)
@@ -15457,6 +15483,8 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 			}
 			valTy = joined
 		}
+		seeds.learn("k", keyTy)
+		seeds.learn("v", valTy)
 	}
 	if keyPos.unresolved || valPos.unresolved {
 		return nil
@@ -17460,15 +17488,25 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 				params[i] = defTy
 				attachParamType(c.fa, p.Name, p.Line, p.Col, defTy)
 			}
+		} else if seeded := c.litLambdaParam(n, i); seeded != nil {
+			// Another element of the collection literal this lambda is in
+			// types the parameter at this place (lit_lambda_params.go).
+			params[i] = seeded
+			attachParamType(c.fa, p.Name, p.Line, p.Col, seeded)
 		} else if undeterminedErr {
 			// No annotation, no default, and no function type expected
 			// here: nothing determines the parameter's type, so neither its
 			// uses nor the lambda's own type can be checked. A later use of
 			// the lambda (`case Some(fn x -> ...) { Some(h) -> f(h) }`) does
 			// not fix it; the checker has no variable for it to solve.
+			hint := fmt.Sprintf("annotate the parameter with its type, as in `fn %s: T -> ...`; a later use of the lambda does not give it one", p.Name)
+			if _, inLit := c.litLambdaParams[n]; inLit {
+				// In a collection literal, one element's annotation types
+				// the parameter at the same place in every other element.
+				hint = fmt.Sprintf("annotate the parameter with its type, as in `fn %s: T -> ...`, in this element or another one: the parameter at the same place in every element takes it", p.Name)
+			}
 			c.report(TypeError{Line: p.Line, Col: p.Col,
-				Message: fmt.Sprintf("cannot infer type for parameter %s", p.Name)}.
-				WithHint(fmt.Sprintf("annotate the parameter with its type, as in `fn %s: T -> ...`; a later use of the lambda does not give it one", p.Name)))
+				Message: fmt.Sprintf("cannot infer type for parameter %s", p.Name)}.WithHint(hint))
 			undetermined = true
 		}
 	}
@@ -17493,6 +17531,11 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 		// of no type, is unknown too, so a use of the lambda draws no
 		// follow-on mismatch over it.
 		bodyTy = nil
+		if _, inLit := c.litLambdaParams[n]; inLit {
+			// In a collection literal the lambda itself is unknown, so the
+			// element joins with no `(?) -> Unit` against its typed siblings.
+			return nil
+		}
 	}
 	return &FuncType{Params: params, Return: bodyTy, DefaultCount: lambdaDefaultCount(n.Params)}
 }

@@ -220,3 +220,29 @@ fn main() {
 `, ""},
 	})
 }
+
+// A lambda parameter a sibling element of its list types (an annotation at
+// the same place in another element) shows that type on hover and as an
+// inlay hint.
+func TestHover_LambdaParamTypedByAListSibling(t *testing.T) {
+	src := "struct Day { n: Int }\n\n" +
+		"fn main() {\n" +
+		"  xs = [#(\"a\", fn d: Day -> d.n), #(\"b\", fn d -> d.n + 1)]\n" +
+		"  _ = xs\n" +
+		"}\n"
+	col := strings.LastIndex(strings.Split(src, "\n")[3], "fn d") + 3
+	got, _ := hoverAt(t, src, protocol.Position{Line: 3, Character: uint32(col)})
+	if !strings.Contains(got, "d: Day") {
+		t.Errorf("hover on the unannotated d = %q, want it to show `d: Day`", got)
+	}
+	hints := getInlayHints(t, src)
+	found := false
+	for _, h := range filterByKind(hints, InlayHintKindType) {
+		if h.Position.Line == 3 && h.Position.Character == uint32(col+1) && h.Label == ": Day" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("no `: Day` inlay hint after the unannotated d: %+v", hints)
+	}
+}

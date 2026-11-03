@@ -2002,9 +2002,20 @@ function-typed annotation, a declared return type, or a generic parameter the
 call's own expected type fixes (`f: (Int) -> Int = ident(fn x -> x + 1)`,
 `g: Maybe<(Int) -> Int> = Some(fn x -> x * 3)`).
 
-Where no function type is expected, it is `cannot infer type for parameter x`,
-whose help says a later use does not type it. That covers an unannotated
-binding (`f = fn x -> x`), a tuple or list element, and the argument of a
+In a list, vector or set literal, or a map literal's keys or values, with no
+expected type, the elements share one type, so a parameter annotated in one
+element types the unannotated parameter at the same place in the others,
+before or after it. A place is the lambda's position inside the element,
+through tuples, records and nested collection literals: in
+`[#("a", fn d: Date -> f(d)), #("b", fn d -> g(d))]` the second `d` is a
+`Date`. An earlier element that is a function value rather than a lambda
+(`#("a", month_name)`) types the places of the elements after it. Elements
+that annotate different types at one place are an element type mismatch.
+
+Anywhere else no function type is expected, it is `cannot infer type for
+parameter x`, whose help says a later use does not type it. That covers an
+unannotated binding (`f = fn x -> x`), a tuple element, a collection literal
+whose elements type nothing at the parameter's place, and the argument of a
 generic constructor with no expected type (`h = Some(fn x -> x)`).
 
 ### No Implicit Conversion
