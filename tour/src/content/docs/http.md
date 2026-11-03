@@ -5,7 +5,7 @@ description: "Send HTTP requests, write handlers, route requests by checked patt
 
 ## Making requests
 
-[`std/http`](/reference/http/) sends requests with Go's HTTP client.
+[`std/http`](/reference/http/) sends HTTP requests and answers them.
 `http.get` fetches a URL and answers a `Response` with its whole body read,
 `http.post` sends a body, and `http.fetch` sends a `Request` you build. A
 status is not an error: a 404 is a `Response` like a 200, and
@@ -52,7 +52,7 @@ cancelled task stops it.
 
 A handler is a plain function from a `Request` to a `Response`. A
 [`Router`](/reference/http/#struct-router) picks the handler for each
-request by a `Route`, a pattern with the rules of Go's `ServeMux`:
+request by a `Route`, a method and a path pattern:
 ``Route`GET /users/{id}` `` matches a `GET` of `/users/7`, and
 `Request.path_value` reads what `{id}` matched. A request no route matches
 gets a 404, and one that matches only under another method a 405. Since a
