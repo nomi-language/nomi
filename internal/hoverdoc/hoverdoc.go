@@ -1961,6 +1961,18 @@ func renderDefault(node ast.Node) string {
 	if node == nil {
 		return ""
 	}
+	// A default the parser could not read holds an ErrorNode, which the
+	// formatter cannot render; the signature shows that one is there.
+	broken := false
+	ast.Inspect(node, func(n ast.Node) bool {
+		if _, isErr := n.(*ast.ErrorNode); isErr {
+			broken = true
+		}
+		return !broken
+	})
+	if broken {
+		return " = …"
+	}
 	return " = " + nomiformat.RenderNode(node)
 }
 
