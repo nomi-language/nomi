@@ -5377,6 +5377,28 @@ from the function's `where`, its impl block's, or its type's declaration. That
 covers an interface-qualified call or pipe, `"${value}"`, an ordering or
 arithmetic operator, and a call of a generic function that bounds it.
 
+A `T` value with `where T: Iface` also enters any position of type `Iface`:
+a parameter, an annotated binding, a list element, a result or a struct
+field. It is held there as an interface value of the type argument the
+caller passed (*Interface values*). For a generic interface the bound's type
+arguments must be the position's: `where T: Conv<String>` does not make a
+`T` a `Conv<Int>`.
+
+```nomi
+fn take(x: Display) -> String {
+    "${x}"
+}
+
+fn wrap<T>(v: T) -> String where T: Display {
+    take(v)
+}
+```
+
+Without the bound it is the position's ordinary mismatch, with a hint
+showing the signature with the bound added: `take(v)` in `fn wrap<T>(v: T)
+-> String` is `argument 1: expected Display, got T`, with the help ``require
+it in the signature: `fn wrap<T>(v: T) -> String where T: Display` ``.
+
 - Without the bound the use is an error: `` `x` is a `T`, and `f` does not
   require Display of `T` ``, with a hint showing the signature with `where T:
   Display`. A value that holds `T` is reported as `` `xs` holds values of `T`,
