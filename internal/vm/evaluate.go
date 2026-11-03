@@ -248,7 +248,7 @@ var pureCrossings = map[string]bool{
 	"NaiveDateTime.to_date": true, "NaiveDateTime.to_string": true, "NaiveDateTime.to_time": true,
 	"OffsetDateTime.day": true, "OffsetDateTime.hour": true, "OffsetDateTime.minute": true,
 	"OffsetDateTime.month": true, "OffsetDateTime.nanosecond": true, "OffsetDateTime.second": true,
-	"OffsetDateTime.to_string": true, "OffsetDateTime.year": true,
+	"OffsetDateTime.to_naive": true, "OffsetDateTime.to_string": true, "OffsetDateTime.year": true,
 	"Time.to_string":         true,
 	"calendar.date_add_days": true, "calendar.date_add_months": true, "calendar.date_add_years": true,
 	"calendar.date_new_raw": true, "calendar.date_parse_raw": true,

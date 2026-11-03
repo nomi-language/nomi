@@ -309,6 +309,13 @@ fn main() -> Result<Unit, Error> {
 
 The output changes each time, because it reads the real clock.
 
+A reading with no zone, such as a database `timestamp` column, is a
+`NaiveDateTime`.
+[`NaiveDateTime.from_instant(Instant.now())`](/reference/calendar/#naivedatetimefrom_instant)
+gives the UTC reading, and `NaiveDateTime.to_instant` reads one back.
+`DateTime.to_naive` and `OffsetDateTime.to_naive` drop the zone or offset
+and keep the clock reading.
+
 <div class="tour-details">
 <p class="tour-details-label">Where to look next</p>
 

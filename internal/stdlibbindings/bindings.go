@@ -205,6 +205,7 @@ func Funcs() []Binding {
 		{Name: "OffsetDateTime.month", Fn: stdcalendar.OffsetDateTimeMonth},
 		{Name: "OffsetDateTime.nanosecond", Fn: stdcalendar.OffsetDateTimeNanosecond},
 		{Name: "OffsetDateTime.second", Fn: stdcalendar.OffsetDateTimeSecond},
+		{Name: "OffsetDateTime.to_naive", Fn: stdcalendar.OffsetDateTimeWall},
 		{Name: "OffsetDateTime.to_string", Fn: stdcalendar.OffsetDateTimeToString},
 		{Name: "OffsetDateTime.year", Fn: stdcalendar.OffsetDateTimeYear},
 		{Name: "Time.to_string", Fn: stdcalendar.TimeToString},
