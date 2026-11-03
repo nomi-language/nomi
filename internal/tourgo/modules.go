@@ -304,8 +304,8 @@ type linkedModule struct {
 // project of src, a block Source attached its modules to: MarkedHosts',
 // with the bindings of the tool's own file, tools/<name>.nomi, also under
 // the keys a program whose entry it is crosses under, their bare names
-// (`config_text` for `tools/generate.config_text`), since the tool runs as
-// that program.
+// (`config_text` for `sqlkit/tools/generate.config_text`, a binding keyed
+// under its module's name), since the tool runs as that program.
 func ToolHosts(src, name string) (func(*hostadapt.Env) (map[string]hostadapt.Func, error), error) {
 	hosts, err := MarkedHosts(src)
 	if err != nil || hosts == nil {
@@ -320,7 +320,9 @@ func ToolHosts(src, name string) (func(*hostadapt.Env) (map[string]hostadapt.Fun
 		out := make(map[string]hostadapt.Func, len(funcs))
 		for k, f := range funcs {
 			out[k] = f
-			if bare, ok := strings.CutPrefix(k, prefix); ok {
+			if _, rest, ok := strings.Cut(k, "/"+prefix); ok {
+				out[rest] = f
+			} else if bare, ok := strings.CutPrefix(k, prefix); ok {
 				out[bare] = f
 			}
 		}
