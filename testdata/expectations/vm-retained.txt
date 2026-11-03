@@ -1665,11 +1665,17 @@
 17-typed-literals/fragments_test.nomi:Count.inspect	ran
 17-typed-literals/fragments_test.nomi:Shape.from_fragments	ran
 17-typed-literals/fragments_test.nomi:Shape.inspect	ran
+17-typed-literals/html_templates_test.nomi:Badge.inspect	ran
+17-typed-literals/html_templates_test.nomi:Badge.to_html	ran
+17-typed-literals/html_templates_test.nomi:Badge.to_string	ran
 17-typed-literals/html_templates_test.nomi:Campaign.inspect	ran
 17-typed-literals/html_templates_test.nomi:Campaign.to_html	ran
+17-typed-literals/html_templates_test.nomi:Handle.inspect	ran
+17-typed-literals/html_templates_test.nomi:Handle.to_string	ran
 17-typed-literals/html_templates_test.nomi:check Url literal at 50:74 failure	ran
 17-typed-literals/html_templates_test.nomi:check Url literal at 51:67 failure	ran
 17-typed-literals/html_templates_test.nomi:render	ran
+17-typed-literals/html_templates_test.nomi:shown	ran
 17-typed-literals/toml_literal_test.nomi:Port.inspect	ran
 17-typed-literals/toml_literal_test.nomi:Port.to_toml	ran
 17-typed-literals/toml_literal_test.nomi:Sneaky.inspect	ran
@@ -3734,6 +3740,7 @@ std/html.nomi:slot_css	ran
 std/html.nomi:slot_optional_attribute	ran
 std/html.nomi:slot_rcdata	ran
 std/html.nomi:slot_text	ran
+std/html.nomi:slot_text_display	ran
 std/html.nomi:slot_url_fragment	ran
 std/html.nomi:slot_url_path	ran
 std/html.nomi:slot_url_query	ran

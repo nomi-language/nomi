@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 658
-declared-cases 3787
+records 659
+declared-cases 3791
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1462,6 +1462,16 @@ T ok <root>/tests/08-pattern-matching/try_test.nomi :: unwraps? Result values an
 T ok <root>/tests/08-pattern-matching/try_test.nomi :: `?` unwraps only its immediate operand in surrounding expressions
 T ok <root>/tests/08-pattern-matching/try_test.nomi :: unwraps? Maybe values and propagates None
 T ok <root>/tests/08-pattern-matching/try_test.nomi :: `?` can unwrap the previous pipe stage
+T test result: ok. 4 passed, 0 failed
+T
+C 08-pattern-matching/unit_patterns_test.nomi
+E 0
+N 4
+H 431f61412f99fe7b1514210447c311eeebd3c08a8c2c5bf8d8f823fdcd93094b
+T ok <root>/tests/08-pattern-matching/unit_patterns_test.nomi :: Ok(Unit) matches a Result<Unit, E>
+T ok <root>/tests/08-pattern-matching/unit_patterns_test.nomi :: Unit alone covers a Unit scrutinee
+T ok <root>/tests/08-pattern-matching/unit_patterns_test.nomi :: Unit in tuples, struct fields and Maybe
+T ok <root>/tests/08-pattern-matching/unit_patterns_test.nomi :: Unit in binding else, is and or patterns
 T test result: ok. 4 passed, 0 failed
 T
 C 08-pattern-matching/variant_literal_attach_test.nomi
