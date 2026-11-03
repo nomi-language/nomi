@@ -242,6 +242,7 @@ func (g *gen) genericRefusal(t *ast.GenericType) (string, string, bool) {
 	}
 	// A generic interface held as a value (`Literal<Int, Int>`) is a boxed
 	// existential typeOf builds, so it has no reason.
+	// kindInvalid: reports — a generic type typeOf declines is named below.
 	if g.typeOf(t) != kindInvalid {
 		return "", "", false
 	}
