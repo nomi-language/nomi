@@ -7459,11 +7459,11 @@ Each `${...}` slot has the context of where it stands, which decides how its val
 | Context | Example | The value must be | Written as |
 |---|---|---|---|
 | Element content | `<p>${x}</p>` | `ToHtml`, or another `Display` | a `ToHtml` value by its `to_html`: `String` and numbers escaped as text, `Html` as it is, `List<Html>` joined, a `Maybe` of a `ToHtml` value as that value and `None` as nothing; another `Display` value's text escaped |
-| Text of `<title>` or `<textarea>` | `<title>${t}</title>` | `Display` | escaped text; an `Html` is refused, since its markup could end the element |
-| Quoted attribute value | `class='a ${c}'`, `data-reaction="${kind}"` | `Display` | escaped for an attribute: `&`, `<`, `>`, `"` and `'` |
-| URL attribute, the start of its value | `href="${link}"` | `UrlValue` (`Url`, `SafeUrl`) | a `Url` whose scheme is not `http`, `https`, `mailto` or `tel` as `about:invalid#unsafe-url`; then escaped |
-| URL attribute, after text | `href="/posts/${id}"`, `?q=${q}`, `#${f}` | `Display` | percent-encoded as a path segment (`/` and `:` included), a query value or a fragment, then escaped |
-| `style` attribute | `style="width: ${pct}%"` | `CssValue` (`Int`, `Float`, `Decimal`, `Css`) | a number as written; a `Css` as it is; escaped |
+| Text of `<title>` or `<textarea>` | `<title>${t}</title>` | `Display`, or a `Maybe` of one | escaped text; an `Html` is refused, since its markup could end the element |
+| Quoted attribute value | `class='a ${c}'`, `data-reaction="${kind}"` | `Display`, or a `Maybe` of one | escaped for an attribute: `&`, `<`, `>`, `"` and `'` |
+| URL attribute, the start of its value | `href="${link}"` | `UrlValue` (`Url`, `SafeUrl`, a `Maybe` of one) | a `Url` whose scheme is not `http`, `https`, `mailto` or `tel` as `about:invalid#unsafe-url`; then escaped |
+| URL attribute, after text | `href="/posts/${id}"`, `?q=${q}`, `#${f}` | `Display`, or a `Maybe` of one | percent-encoded as a path segment (`/` and `:` included), a query value or a fragment, then escaped |
+| `style` attribute | `style="width: ${pct}%"` | `CssValue` (`Int`, `Float`, `Decimal`, `Css`, a `Maybe` of one) | a number as written; a `Css` as it is; escaped |
 | A whole unquoted value | `checked=${on}`, `title=${tip}` | `OptionalAttribute` (`Bool`, `Maybe<String>`) | `True` writes `checked`; `False` and `None` leave the attribute out; `Some(s)` writes `title="..."` escaped |
 
 The URL attributes are `action`, `background`, `cite`, `formaction`, `href`, `icon`, `longdesc`, `manifest`, `poster`, `profile`, `src`, `usemap`, `xmlns`, and `data` on `<object>`.
@@ -7472,7 +7472,7 @@ A value of the wrong type is an error at the slot that says what the slot takes:
 
 In element content, a type that implements `ToHtml` renders itself, even when it is also `Display`. Std's `Maybe`, `Result`, collections and tuples are `Display`, but their text is not the value's, `Some(x)` or `[a, b]`, so element content refuses one that is not `ToHtml`: `<p>${names}</p>` with a `List<String>` is ``element content does not show a `List<String>` ``, with help to render the elements with `Html.each`. A value of a type parameter is taken as a `ToHtml`.
 
-An `if` without `else` is a `Maybe` (§8 *`if`/`else`*), so a slot shows a part of the page only when a condition holds. In element content the `Maybe` shows its value or nothing, and in a whole unquoted value it writes the attribute or leaves it out:
+An `if` without `else` is a `Maybe` (§8 *`if`/`else`*), so a slot shows a part of the page only when a condition holds. In a whole unquoted value a `Maybe` writes the attribute or leaves it out. In every other context it writes its value as that context writes one, or nothing for `None`, so a `Maybe`'s text, `Some(...)`, is never written:
 
 ```nomi
 import {
@@ -7484,18 +7484,26 @@ fn inbox(unread: Int, active: Bool) -> Html {
     Html"<a class=${if active { "active" }}>Inbox${if unread > 0 { Html" <b>${unread}</b>" }}</a>"
 }
 
+fn badge(label: String, urgent: Bool, count: Maybe<Int>) -> Html {
+    Html"<span class='badge ${if urgent { "urgent" }}' data-count='${count}'>${label}</span>"
+}
+
 fn main() {
     io.print(Html.to_string(inbox(2, True)))
     io.print(Html.to_string(inbox(0, False)))
+    io.print(Html.to_string(badge("new", True, Some(3))))
+    io.print(Html.to_string(badge("old", False, None)))
 }
 ```
 
 ```text
 <a class="active">Inbox <b>2</b></a>
 <a>Inbox</a>
+<span class='badge urgent' data-count='3'>new</span>
+<span class='badge ' data-count=''>old</span>
 ```
 
-A quoted attribute value takes any `Display`, and a `Maybe`'s text there is `Some(...)`: to leave an attribute out, give it a whole unquoted value.
+The rule goes by the slot's type when the program is checked: a value whose type is a type parameter or `Display` writes its `Display` text, `Some(...)` included, when it holds a `Maybe`. In a context that takes a `Display`, a `Maybe` of a `Maybe` is an error at the slot, ``this slot does not show a `Maybe<Maybe<Int>>` ``, with help to flatten it with `Maybe.flatten`. `None` in a URL attribute's value writes an empty value, `href=''`, which is a link to the page itself.
 
 A slot anywhere else is an error at the slot:
 
@@ -7516,7 +7524,7 @@ A raw body, ``Html`...` ``, is a template with no slots under the same rules.
 
 **The value.** Static text is written exactly as it stands, after a triple-quoted literal's indentation strip; no whitespace is collapsed. An `Html` built from templates, `Html.text`, `Html.each` and `Html.concat` is balanced markup, because each template was checked and each slot's value was escaped or was itself such an `Html`. `Html.trusted(markup)` is the one way to insert markup unchecked, for HTML a trusted renderer produced, such as Markdown.
 
-**How it is built.** The literal is read once, when the program is checked; nothing is parsed when it runs. It stands for a call of std/html's `assemble` over the static text and one call per slot. The slot's context picks that function, and in element content the value's type does too (`slot_text` for a `ToHtml`, `slot_text_display` for another `Display`); the function's parameter type is the slot's type rule:
+**How it is built.** The literal is read once, when the program is checked; nothing is parsed when it runs. It stands for a call of std/html's `assemble` over the static text and one call per slot. The slot's context picks that function, and in element content the value's type does too (`slot_text` for a `ToHtml`, `slot_text_display` for another `Display`), as it does for a `Maybe` in a context that takes a `Display` (`slot_attribute_maybe`); the function's parameter type is the slot's type rule:
 
 ```text
 html.assemble(["<p class=\"", html.slot_attribute(c), "\">", html.slot_text(x), "</p>"])

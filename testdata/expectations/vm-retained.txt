@@ -1672,8 +1672,9 @@
 17-typed-literals/html_templates_test.nomi:Campaign.to_html	ran
 17-typed-literals/html_templates_test.nomi:Handle.inspect	ran
 17-typed-literals/html_templates_test.nomi:Handle.to_string	ran
-17-typed-literals/html_templates_test.nomi:check Url literal at 50:74 failure	ran
-17-typed-literals/html_templates_test.nomi:check Url literal at 51:67 failure	ran
+17-typed-literals/html_templates_test.nomi:badge	ran
+17-typed-literals/html_templates_test.nomi:check Url literal at 47:74 failure	ran
+17-typed-literals/html_templates_test.nomi:check Url literal at 48:67 failure	ran
 17-typed-literals/html_templates_test.nomi:render	ran
 17-typed-literals/html_templates_test.nomi:shown	ran
 17-typed-literals/toml_literal_test.nomi:Port.inspect	ran
@@ -3734,23 +3735,33 @@ std/html.nomi:Html.write_to	ran
 std/html.nomi:Int.to_css	ran
 std/html.nomi:Int.to_html	ran
 std/html.nomi:List<Html>.to_html	ran
+std/html.nomi:Maybe<Css>.to_css	ran
 std/html.nomi:Maybe<Html>.to_html	ran
+std/html.nomi:Maybe<Int>.to_css	ran
+std/html.nomi:Maybe<Int>.to_html	ran
+std/html.nomi:Maybe<SafeUrl>.to_url	ran
 std/html.nomi:Maybe<String>.attribute	ran
+std/html.nomi:Maybe<Url>.to_url	ran
 std/html.nomi:SafeUrl.inspect	ran
 std/html.nomi:SafeUrl.to_url	ran
 std/html.nomi:String.to_html	ran
 std/html.nomi:Url.to_url	ran
 std/html.nomi:assemble	ran
-std/html.nomi:class_if	ran
 std/html.nomi:slot_attribute	ran
+std/html.nomi:slot_attribute_maybe	ran
+std/html.nomi:slot_attribute_maybe	ran
 std/html.nomi:slot_css	ran
 std/html.nomi:slot_optional_attribute	ran
 std/html.nomi:slot_rcdata	ran
+std/html.nomi:slot_rcdata_maybe	ran
 std/html.nomi:slot_text	ran
 std/html.nomi:slot_text_display	ran
 std/html.nomi:slot_url_fragment	ran
+std/html.nomi:slot_url_fragment_maybe	ran
 std/html.nomi:slot_url_path	ran
+std/html.nomi:slot_url_path_maybe	ran
 std/html.nomi:slot_url_query	ran
+std/html.nomi:slot_url_query_maybe	ran
 std/html.nomi:slot_url_start	ran
 std/http.nomi:Body.bytes_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Body.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 75
-declared-cases 843
+declared-cases 844
 failing 0
 C actors
 E 0
@@ -432,18 +432,19 @@ T test result: ok. 2 passed, 0 failed
 T
 C html
 E 0
-N 9
-H 225f5d241a7a93fbed707626b2cc3d0ecbf618dbc9895a4ecbbf742b29e32f08
-T ok <root>/std/html.nomi :: Html //! test line 71
-T ok <root>/std/html.nomi :: impl / inspect //! test line 81
-T ok <root>/std/html.nomi :: impl / trusted //! test line 92
-T ok <root>/std/html.nomi :: impl / text //! test line 99
-T ok <root>/std/html.nomi :: impl / empty //! test line 106
-T ok <root>/std/html.nomi :: impl / concat //! test line 113
-T ok <root>/std/html.nomi :: impl / each //! test lines 120-121
-T ok <root>/std/html.nomi :: impl / to_html //! test lines 185-189
-T ok <root>/std/html.nomi :: class_if //! test lines 278-279
-T test result: ok. 9 passed, 0 failed
+N 10
+H 7d97919e4edf1dbd46b85618c5e85af6f33826bfc5def5b61a27c1bae3ea5c36
+T ok <root>/std/html.nomi :: Html //! test lines 73-81
+T ok <root>/std/html.nomi :: impl / inspect //! test line 91
+T ok <root>/std/html.nomi :: impl / trusted //! test line 102
+T ok <root>/std/html.nomi :: impl / text //! test line 109
+T ok <root>/std/html.nomi :: impl / empty //! test line 116
+T ok <root>/std/html.nomi :: impl / concat //! test line 123
+T ok <root>/std/html.nomi :: impl / each //! test lines 130-131
+T ok <root>/std/html.nomi :: impl / to_html //! test lines 195-199
+T ok <root>/std/html.nomi :: impl / to_url //! test lines 234-237
+T ok <root>/std/html.nomi :: impl / to_css //! test lines 281-282
+T test result: ok. 10 passed, 0 failed
 T
 C http
 E 0

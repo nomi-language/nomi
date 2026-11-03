@@ -195,7 +195,9 @@ test result: ok. 1 passed, 0 failed
   `else if` chain with no final `else`. A branch that is `Unit` or leaves
   (`return`, `?`) keeps the `if` a `Unit` statement. A forgotten `else`
   shows as `expected String, got Maybe<String>`. In an `Html` literal,
-  `${if c { Html"..." }}` shows the part or nothing.
+  `${if c { Html"..." }}` shows the part or nothing, and so does
+  `class='badge ${if c { "on" }}'` inside a quoted value; an unquoted
+  `class=${if c { "on" }}` writes the attribute or leaves it out.
 - There are no exceptions. A function that can fail returns `Maybe<T>`
   (`Some(v)` or `None`) or `Result<T, E>` (`Ok(v)` or `Err(e)`).
 - A postfix `?` returns an `Err` or `None` from the enclosing function, lambda

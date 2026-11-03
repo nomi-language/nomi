@@ -27,6 +27,8 @@
 //# value or fragment it stands in, so `/p/${id}` writes a `/` in `id` as
 //# `%2F`; a `style` value takes a number or a `Css`; `checked=${on}` takes
 //# a `Bool` or a `Maybe<String>` and writes the attribute or leaves it out.
+//# Everywhere else a `Maybe` writes its value, or nothing for `None`, so an
+//# `if` with no `else` adds a class: `class="badge ${if on { "on" }}"`.
 //# A slot where no escaping is safe, markup that is not closed, and a value
 //# with no rendering where it stands are compile errors.
 //#
@@ -69,6 +71,14 @@ import {
 /// vouches for through `Html.trusted`. Two `Html` values are equal when
 /// they render the same text.
 //! assert Html.to_string(Html"<b>${"<i>"}</b>") == "<b>&lt;i&gt;</b>"
+//!
+//! // A `Maybe` in a quoted attribute value writes its value, or nothing.
+//! tag = fn on: Bool -> Html"<b class='tag ${if on { "on" }}'></b>"
+//! assert Html.to_string(tag(True)) == "<b class='tag on'></b>"
+//! assert Html.to_string(tag(False)) == "<b class='tag '></b>"
+//!
+//! count: Maybe<Int> = None
+//! assert Html.to_string(Html"<b data-count='${count}'></b>") == "<b data-count=''></b>"
 //
 pub opaque struct Html {
     text: String
@@ -220,6 +230,20 @@ impl UrlValue for SafeUrl {
     }
 }
 
+impl UrlValue for Maybe<T> where T: UrlValue {
+    //! home = Url.parse("https://example.com") |> Result.to_maybe()
+    //! assert Html.to_string(Html"<a href='${home}'>x</a>") == "<a href='https://example.com'>x</a>"
+    //! none: Maybe<SafeUrl> = None
+    //! assert Html.to_string(Html"<a href='${none}'>x</a>") == "<a href=''>x</a>"
+    //
+    fn to_url(value: Maybe<T>) -> String {
+        case value {
+            Some(inner) -> UrlValue.to_url(inner)
+            None -> ""
+        }
+    }
+}
+
 /// A value a `style` attribute can hold: a number, or a `Css` the program
 /// vouches for.
 pub interface CssValue {
@@ -253,6 +277,18 @@ impl CssValue for Css {
     }
 }
 
+impl CssValue for Maybe<T> where T: CssValue {
+    //! wide = False
+    //! assert Html.to_string(Html"<i style='width: ${if wide { 80 }}%'></i>") == "<i style='width: %'></i>"
+    //
+    fn to_css(value: Maybe<T>) -> String {
+        case value {
+            Some(inner) -> CssValue.to_css(inner)
+            None -> ""
+        }
+    }
+}
+
 /// An attribute written or left out by its value, in `name=${value}`:
 /// `True` writes the bare attribute and `False` leaves it out; `Some(text)`
 /// writes `name="text"` and `None` leaves it out.
@@ -272,14 +308,6 @@ impl OptionalAttribute for Maybe<String> {
     fn attribute(value: Maybe<String>) -> Maybe<String> {
         value
     }
-}
-
-/// `class` when `condition` holds, else "": for a class list.
-//! assert class_if(True, "active") == "active"
-//! assert class_if(False, "active") == ""
-//
-pub fn class_if(condition: Bool, class: String) -> String {
-    if condition { class } else { "" }
 }
 
 // The functions an `Html` literal expands into (the compiler's
@@ -330,5 +358,43 @@ fn slot_optional_attribute(name: String, value: OptionalAttribute) -> String {
         None -> ""
         Some("") -> " ${name}"
         Some(text) -> " ${name}=\"${escape(text)}\""
+    }
+}
+
+// A `Maybe` in a slot that takes a `Display` writes its value as the slot
+// writes one, or nothing for `None`; the checker moves a slot whose value is
+// a `Maybe` to these (chooseHtmlTextSlots).
+fn slot_rcdata_maybe<T>(value: Maybe<T>) -> String where T: Display {
+    case value {
+        Some(inner) -> slot_rcdata(inner)
+        None -> ""
+    }
+}
+
+fn slot_attribute_maybe<T>(value: Maybe<T>) -> String where T: Display {
+    case value {
+        Some(inner) -> slot_attribute(inner)
+        None -> ""
+    }
+}
+
+fn slot_url_path_maybe<T>(value: Maybe<T>) -> String where T: Display {
+    case value {
+        Some(inner) -> slot_url_path(inner)
+        None -> ""
+    }
+}
+
+fn slot_url_query_maybe<T>(value: Maybe<T>) -> String where T: Display {
+    case value {
+        Some(inner) -> slot_url_query(inner)
+        None -> ""
+    }
+}
+
+fn slot_url_fragment_maybe<T>(value: Maybe<T>) -> String where T: Display {
+    case value {
+        Some(inner) -> slot_url_fragment(inner)
+        None -> ""
     }
 }

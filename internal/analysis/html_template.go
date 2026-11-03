@@ -334,16 +334,21 @@ func (c *checker) checkHtmlLiteral(n *ast.TaggedString, expansion ast.Node) Type
 	return c.reg.Lookup(n.Tag)
 }
 
-// chooseHtmlTextSlots checks the value of each element-content slot of
-// expansion and picks the function that writes it: `slot_text` for a value
-// that renders itself (`ToHtml`), else `slot_text_display`, which escapes
-// any `Display` value as text. A value that is neither keeps `slot_text`,
-// whose argument check reports it. The value's type is kept for the
-// slot's call, which does not check it again.
+// chooseHtmlTextSlots checks the value of each slot of expansion whose
+// function depends on the value's type, and picks the function that writes
+// it. In element content that is `slot_text` for a value that renders
+// itself (`ToHtml`), else `slot_text_display`, which escapes any `Display`
+// value as text; a value that is neither keeps `slot_text`, whose argument
+// check reports it. In a context that writes a `Display` value's text (a
+// quoted attribute value, `<title>`'s text, a URL after its start), a
+// `Maybe` moves to the context's `_maybe` function, which writes its value
+// or nothing, so a `Maybe`'s `Some(...)` is never written; a `Maybe` of a
+// `Maybe` is an error there. The value's type is kept for the slot's call,
+// which does not check it again.
 func (c *checker) chooseHtmlTextSlots(expansion ast.Node) {
 	for _, slot := range htmlSlotCalls(expansion) {
 		name := htmlSlotCallee(slot)
-		if name == nil || *name != "slot_text" || len(slot.Args) != 1 {
+		if name == nil || len(slot.Args) != 1 || (*name != "slot_text" && !htmlDisplaySlots[*name]) {
 			continue
 		}
 		arg := slot.Args[0]
@@ -352,11 +357,44 @@ func (c *checker) chooseHtmlTextSlots(expansion ast.Node) {
 			c.checkedSlots = map[ast.Node]Type{}
 		}
 		c.checkedSlots[arg] = ty
+		if *name != "slot_text" {
+			line, col := exprStartLineCol(arg)
+			if inner := maybePayload(ty); inner != nil && c.htmlSlotWritesInner(inner, c.recPos(line, col)) {
+				if maybePayload(inner) != nil {
+					e := errAt(arg, fmt.Sprintf("this slot does not show a `%s`", ty))
+					e.Hints = []string{htmlNestedMaybeHelp}
+					c.report(e)
+				}
+				c.retargetHtmlSlot(slot, *name+"_maybe")
+			}
+			continue
+		}
 		line, col := exprStartLineCol(arg)
 		if c.htmlTextTakesDisplay(ty, c.recPos(line, col)) {
 			c.retargetHtmlSlot(slot, "slot_text_display")
 		}
 	}
+}
+
+// htmlSlotWritesInner reports whether a `Maybe<inner>` in a slot that
+// writes a `Display` value's text moves to the slot's `_maybe` function:
+// inner is `Display`, or not yet known. Another keeps the slot's own
+// function, whose argument check says what the slot takes.
+func (c *checker) htmlSlotWritesInner(inner Type, at Pos) bool {
+	if _, ok := resolveTypeVar(inner).(*TypeVar); ok {
+		return true
+	}
+	return c.typeImplementsInterface(inner, "Display", at, RecordingKindCallSite)
+}
+
+// htmlDisplaySlots is the slot functions that write a `Display` value's
+// text, each with a `_maybe` twin in std/html for a `Maybe`.
+var htmlDisplaySlots = map[string]bool{
+	"slot_rcdata":       true,
+	"slot_attribute":    true,
+	"slot_url_path":     true,
+	"slot_url_query":    true,
+	"slot_url_fragment": true,
 }
 
 // htmlTextTakesDisplay reports whether an element-content slot writes a
@@ -466,10 +504,10 @@ func htmlSlotCallee(slot *ast.Call) *string {
 var htmlSlotHelps = map[string]string{
 	"slot_text":               "an element's content takes a value that renders itself (`ToHtml`: a `String`, a number, an `Html`, a `List<Html>`, a `Maybe` of one), or any other `Display` value, escaped as text",
 	"slot_rcdata":             "`<title>` and `<textarea>` hold text, not markup: pass a `String`",
-	"slot_attribute":          "an attribute's value is text: pass a `String` or another `Display` value",
-	"slot_url_path":           "a slot after the start of a URL is text, escaped for its part of the URL: pass a `String` or another `Display` value",
-	"slot_url_query":          "a slot after the start of a URL is text, escaped for its part of the URL: pass a `String` or another `Display` value",
-	"slot_url_fragment":       "a slot after the start of a URL is text, escaped for its part of the URL: pass a `String` or another `Display` value",
+	"slot_attribute":          "an attribute's value is text: pass a `String` or another `Display` value, or a `Maybe` of one, which writes nothing for `None`",
+	"slot_url_path":           "a slot after the start of a URL is text, escaped for its part of the URL: pass a `String` or another `Display` value, or a `Maybe` of one",
+	"slot_url_query":          "a slot after the start of a URL is text, escaped for its part of the URL: pass a `String` or another `Display` value, or a `Maybe` of one",
+	"slot_url_fragment":       "a slot after the start of a URL is text, escaped for its part of the URL: pass a `String` or another `Display` value, or a `Maybe` of one",
 	"slot_url_start":          "a URL attribute's value starts with a `Url` (`Url.parse(text)`) or a `SafeUrl` the program vouches for, so data cannot make a `javascript:` link",
 	"slot_css":                "a `style` value takes a number, or a `Css` the program vouches for",
 	"slot_optional_attribute": "`name=${...}` writes the attribute or leaves it out: pass a `Bool` or a `Maybe<String>`; to write text, quote the value, `name=\"${...}\"`",
@@ -480,6 +518,7 @@ var htmlSlotHelps = map[string]string{
 const (
 	htmlTextWrapperHelp    = "a `Maybe` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it; a `Maybe` of a `ToHtml` value shows its value, and `None` nothing"
 	htmlTextCollectionHelp = "a collection would show as its `Display` form, `[a, b]`: render its elements with `Html.each`, or join them into a `String`"
+	htmlNestedMaybeHelp    = "a `Maybe` writes its value or nothing, and the inner `Maybe` would show as `Some(...)`: flatten it with `Maybe.flatten`"
 	htmlTextTupleHelp      = "a tuple would show as `#(a, b)`: put each part in a slot of its own"
 )
 

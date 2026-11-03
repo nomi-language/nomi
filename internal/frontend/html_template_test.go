@@ -44,6 +44,9 @@ func TestHtmlTemplate_Accepted(t *testing.T) {
 		`    Html"<div style='width: ${n}%'>${[h, h]}</div>"`,
 		"    Html\"\"\"\n        <!DOCTYPE html>\n        <html><title>${name}</title></html>\n        \"\"\"",
 		"    Html`<p>${name}</p>`",
+		`    Html"<p class='a ${if n > 0 { name }} ${Some(n)}'><title>${if n > 0 { name }}</title></p>"`,
+		`    Html"<a href='/u/${Some(name)}?q=${if n > 0 { n }}#${Some(n)}'>x</a>"`,
+		`    Html"<b style='width: ${Some(n)}%'></b>"`,
 	} {
 		if ds := htmlDiagnostics(t, body); len(ds) > 0 {
 			t.Errorf("the front end rejects %s: %v", body, ds)
@@ -94,6 +97,8 @@ func TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes(t *testing.T) {
 		{`    Html"<p>${Some(n > 0)}</p>"`, "element content does not show a `Maybe<Bool>`", "unwrap it; a `Maybe` of a `ToHtml` value shows its value"},
 		{`    Html"<p>${[name]}</p>"`, "element content does not show a `List<String>`", "render its elements with `Html.each`"},
 		{`    Html"<p>${#(n, n)}</p>"`, "element content does not show a `#(Int, Int)`", "put each part in a slot of its own"},
+		{`    Html"<p class='${Some(Some(n))}'></p>"`, "this slot does not show a `Maybe<Maybe<Int>>`", "flatten it with `Maybe.flatten`"},
+		{`    Html"<p class='${Some(h)}'></p>"`, "this slot takes a `Display`, and a `Maybe<Html>` is not one", "or a `Maybe` of one, which writes nothing for `None`"},
 		{`    Html"<p>${fn x: Int -> x}</p>"`, "this slot takes a `ToHtml` or a `Display`, and a `(Int) -> Int` is neither", "or any other `Display` value, escaped as text"},
 	}
 	for _, tc := range cases {
