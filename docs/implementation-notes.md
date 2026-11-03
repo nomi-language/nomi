@@ -1823,6 +1823,16 @@ whole node; Neovim cuts out only named children) works across the editors.
 `TestTreeSitterInjectsASlottedLiteralAsOneDocument` (`internal/parser`)
 holds the one-match shape.
 
+An HTML node that spans a slot, such as `href="/posts/${id}/edit"`'s
+value, keeps the slot's characters inside its range, and Neovim reads a
+node's text for a predicate from the buffer over that range.
+nvim-treesitter's html injections inject JavaScript into any attribute
+value whose text matches `%${` (lit-html), so in Neovim every attribute
+value with a slot became JavaScript. The Neovim ftplugin creates a Nomi
+buffer's parser with an html injection query that leaves those patterns out
+(`editors/nvim/lua/nomi/injections.lua`); HTML files keep theirs. `make
+test-nvim` holds it, when the machine has an html parser.
+
 `scripts/tree-sitter.sh test` checks the `// ^ capture` assertions in
 `tree-sitter-nomi/test/highlight/*.nomi` against
 `tree-sitter-nomi/queries/highlights.scm`. `make test-nvim` checks which of
