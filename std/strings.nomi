@@ -583,6 +583,23 @@ impl String {
     //
     pub host fn to_int(s: String) -> Maybe<Int>
 
+    /// Parses `s` as a base-10 Float, the same in every locale: an optional
+    /// sign, digits, an optional `.` with digits on both sides, and an
+    /// optional exponent (`e` or `E`, an optional sign, digits).
+    /// Surrounding whitespace is tolerated, as `String.to_int` tolerates it.
+    /// Returns None for anything else: empty text, `_` separators, hex,
+    /// `.5` or `5.`, the words `Inf` and `NaN`, and a value too large for a
+    /// Float. The result is the Float nearest the text. To read what a
+    /// reader of some locale wrote (`1.234,5`), use `Float.parse_in`.
+    //! assert String.to_float("19.99") == Some(19.99)
+    //! assert String.to_float("-2.5e3") == Some(-2500.0)
+    //! assert String.to_float(" 7 ") == Some(7.0)
+    //! assert String.to_float("1,5") == None
+    //! assert String.to_float(".5") == None
+    //! assert String.to_float("1e400") == None
+    //
+    pub host fn to_float(s: String) -> Maybe<Float>
+
     /// Parses `s` as a plain base-10 Decimal. It accepts an optional sign,
     /// `_` digit separators and one fractional part, and the number of
     /// digits after the `.` becomes the scale (`"1.50"` is scale 2).

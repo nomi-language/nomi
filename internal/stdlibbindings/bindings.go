@@ -504,6 +504,7 @@ func RtFuncs() []Binding {
 		{Name: "duration.nanos_in_range", Fn: rt.DurationNanosInRange},
 		{Name: "instant.nanos_in_range", Fn: rt.InstantNanosInRange},
 		{Name: "strings.String.to_decimal", Fn: rt.StringToDecimal},
+		{Name: "strings.String.to_float", Fn: rt.StringToFloat},
 		{Name: "decimal.Decimal.to_int", Fn: rt.DecimalToInt},
 		{Name: "decimal.Decimal.to_float", Fn: rt.DecimalToFloat},
 		{Name: "float.Float.to_decimal", Fn: rt.FloatToDecimal},
