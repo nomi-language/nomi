@@ -9124,6 +9124,10 @@ func articleFor(name string) string {
 	if name == "" {
 		return "a"
 	}
+	// A `U` read as "you" takes "a": a Unit, a Uuid, a Url.
+	if strings.HasPrefix(name, "Uni") || strings.HasPrefix(name, "Uu") || strings.HasPrefix(name, "Ur") || strings.HasPrefix(name, "Use") {
+		return "a"
+	}
 	switch name[0] {
 	case 'A', 'E', 'I', 'O', 'U':
 		return "an"
@@ -15705,6 +15709,16 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	case *ast.EnumPattern:
 		if _, isSelf := n.Variant.(*ast.SelfType); isSelf {
 			c.checkSelfPattern(n, expectedTy)
+			return
+		}
+		if st, ok := n.Variant.(*ast.SimpleType); ok && st.Name == "Unit" && !IsUnitPattern(n) {
+			c.addError(n.Line, n.Col, "the pattern `Unit` takes no payload; write `Unit` or `_`")
+			return
+		}
+		if IsUnitPattern(n) {
+			// `Unit` is a constant pattern, as it is a constant expression
+			// (spec §10 *Literal patterns*): it matches the one Unit value.
+			c.checkLiteralPattern("Unit", n.Line, n.Col, TypeUnit, expectedTy)
 			return
 		}
 		if expectedTy == nil {

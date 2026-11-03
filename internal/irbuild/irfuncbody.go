@@ -2740,7 +2740,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 	if !adHoc {
 		var ok bool
 		subj, sk, _, ok = bl.lower(t.Value)
-		if !ok || (sk != kindInt && sk != kindString && sk != kindBool && !irLiteralCaseKind(sk, bl) &&
+		if !ok || (sk != kindInt && sk != kindString && sk != kindBool && sk != kindUnit && !irLiteralCaseKind(sk, bl) &&
 			(!irRetainedTupleKind(sk) && !irCaseListKind(sk) && !irVectorCaseKind(sk) && !irSetCaseKind(sk) && !(sk.tag == tagNamed && irRetainedEnumKind(sk.def)) && !(sk.tag == tagMap && irRetainedMapKind(sk)) && !irNominalCaseKind(sk))) {
 			if ok {
 				irDeclineNote("a tail `case` scrutinee outside retained literal-pattern kinds: " + sk.nomi())

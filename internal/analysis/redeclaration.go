@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"strings"
 	"unicode"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -105,11 +106,10 @@ func (b *builder) checkRedeclareInScopeKind(scope *Scope, name string, line, col
 		// Same node revisited (idempotent re-entry); not a real duplicate.
 		return false
 	}
-	// Imported modules can share a name with a local declaration: Nomi's
-	// field-access semantics fall back to module resolution when a local
-	// binding has no field of that name. The canonical case is `pub fn map`
-	// alongside `import std.map` in stdlib/lists.nomi. Don't treat the
-	// pair as a redeclaration.
+	// A module symbol in the slot is a file import, which
+	// collidesWithImportedModule reports in its own words, or the file's
+	// implicit self module, which any declaration may take. Neither is
+	// reported here.
 	if prior.Kind == SymbolModule {
 		return false
 	}
@@ -145,23 +145,70 @@ func (b *builder) checkRedeclareInScopeKind(scope *Scope, name string, line, col
 }
 
 // collidesWithImportedModule reports an error if a local definition's
-// name shadows an imported module in the same scope. Returns true if a
-// collision was reported (the caller may use this to skip further
-// processing, though the symbol is still defined to keep downstream
-// checks meaningful).
+// name is the name a file import (`import b`, `import x/b`, `import x as
+// b`) binds in the same scope. It runs when the import was defined
+// first (a file built on its own); moduleImportMayTakeScopeSlot covers
+// the other order (a project build stubs every declaration before any
+// import). Either way the error is at the declaration and the
+// declaration keeps the slot. Returns true if a collision was reported.
 func (b *builder) collidesWithImportedModule(scope *Scope, name string, line, col int) bool {
 	existing := scope.LookupLocal(name)
-	if existing == nil || existing.Kind != SymbolModule {
+	if existing == nil || existing.Kind != SymbolModule || !symbolCameFromImport(existing) {
 		return false
 	}
-	b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
-		Line: line,
-		Col:  col,
-		Message: fmt.Sprintf(
-			"name '%s' collides with imported module — alias the import (e.g. `import ... as %s2`) or rename this definition",
-			name, name),
-	})
+	imp, _ := existing.Node.(*ast.ImportStmt)
+	b.reportModuleImportCollision(name, Pos{Line: line, Col: col}, imp, existing.Pos)
 	return true
+}
+
+// moduleImportMayTakeScopeSlot answers whether the file import n may bind
+// name in scope, reporting the collision at the declaration that holds the
+// slot when it may not. A declaration of the file keeps its slot, so other
+// files still find it as a member; the import stays reachable through
+// b.imported, the field-access fallback for a name a local declaration
+// shadows.
+func (b *builder) moduleImportMayTakeScopeSlot(scope *Scope, name string, n *ast.ImportStmt, importPos Pos) bool {
+	if IsSynthesizedLine(importPos.Line) {
+		return true
+	}
+	prior := scope.LookupLocal(name)
+	if prior == nil || symbolCameFromImport(prior) || prior.Kind == SymbolModule ||
+		prior.Kind == SymbolInterfaceMethod || isLocalVariant(prior) ||
+		prior.Pos.Line <= 0 || IsSynthesizedLine(prior.Pos.Line) {
+		return true
+	}
+	b.reportModuleImportCollision(name, prior.Pos, n, importPos)
+	return false
+}
+
+// reportModuleImportCollision reports a declaration at declPos sharing its
+// name with the file import imp (§14 *Import forms*): `'b' is already defined in
+// this scope as a module`, pointing at the import and naming the alias that
+// keeps both.
+func (b *builder) reportModuleImportCollision(name string, declPos Pos, imp *ast.ImportStmt, importPos Pos) {
+	msg := fmt.Sprintf("'%s' is already defined in this scope as a module", name)
+	for _, e := range b.file.TypeErrors {
+		if e.Line == declPos.Line && e.Col == declPos.Col && e.Message == msg {
+			return
+		}
+	}
+	path := name
+	if imp != nil && len(imp.ModulePath) > 0 {
+		segs := make([]string, len(imp.ModulePath))
+		for i, seg := range imp.ModulePath {
+			segs[i] = ast.ImportNodeName(seg)
+		}
+		path = strings.Join(segs, "/")
+	}
+	e := TypeError{
+		Line:    declPos.Line,
+		Col:     declPos.Col,
+		Message: msg,
+	}.WithHint(fmt.Sprintf("a declaration may not share a name with an import: alias the import (`import %s as %s`) or rename this declaration", path, otherName(name)))
+	if importPos.Line > 0 && importPos.Col > 0 {
+		e = e.WithRelated(nameRelated("", importPos, name, "'"+name+"' is imported here"))
+	}
+	b.file.TypeErrors = append(b.file.TypeErrors, e)
 }
 
 // importMayTakeScopeSlot answers whether a selectively-imported name may

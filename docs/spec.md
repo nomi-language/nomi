@@ -4059,6 +4059,12 @@ depth. A literal never converts: `case n { "a" -> ... }` over an `Int` is the
 error `pattern "a" is a String, but the value is an Int`, and `3` does not
 match a `Float` (write `3.0`).
 
+The constants are patterns too. `True`, `False` and `None` are variant
+patterns (*Variant patterns*), and `Unit` matches the one value of type
+Unit, so it covers its type: `Ok(Unit)` and `Err(e)` are exhaustive over a
+`Result<Unit, E>`. `Unit` over a value of another type is the error
+`pattern Unit is a Unit, but the value is an Int`.
+
 ### Variant patterns
 
 A variant pattern names the variant in the dot-leading form (`.Circle`,
@@ -6236,7 +6242,7 @@ The rules:
 
 Two imports that bind one name to two declarations are an error at the second: `import a.{Thing}` then `import b.{Thing}` is `'Thing' is already imported on line 1 from another file; two imports cannot bind one name`, with the hint to import one under another name (`Thing as OtherThing`). Importing the same declaration twice is an unused import.
 
-A top-level declaration may not share a name with an imported name: `import other.helper` beside `fn helper` is `'helper' is already defined in this scope as a function`. Alias the import to keep both.
+A top-level declaration may not share a name with an imported name: `import other.helper` beside `fn helper` is `'helper' is already defined in this scope as a function`. The name a file import binds counts too: `import jobs/notifications` (or `import jobs/mail as notifications`) beside `fn notifications` is `'notifications' is already defined in this scope as a module`, reported at the declaration. Alias the import to keep both.
 
 **Placement.** Imports come first: at the top of a file, before any declaration, and at the top of a block, before any other statement. An import after a declaration is the error `imports must appear at the top of the file — 'std/io' came after another statement`, and one after a statement in a block is `imports must appear at the top of this block — 'std/io' came after another statement`.
 
