@@ -838,9 +838,18 @@ returns `self` or takes two `self` operands, so it is dispatched on
 interface values, and `storage.local` and `s3.store` each answer a
 `Store` over a private struct, so boot code picks a backend with an `if` whose branches are both `Store`. Every backend calls
 `check_key` before anything else, and `check_content_type` in `put`; the
-key grammar (unreserved URL characters, no empty segment, no segment
-starting with `.`) is what keeps the local store inside its root, with no
-path cleaning.
+key grammar (no empty segment, no segment starting with `.`, no control
+character and no `\`) is what keeps the local store inside its root, with
+no path cleaning. Every other character is a key's, as S3 allows, so the
+local store writes each segment's name on disk with `%`, the characters
+Windows refuses in a name, a trailing `.` or space, and a device name's
+first letter as `%XX` (`file_names`); escaping `%` keeps the mapping
+one-to-one. `storage.join_key` escapes each segment for a public URL,
+since `Url.join_path` reads its segments as already escaped and drops a
+join whose `%` is not an escape. lib/storage/s3 signs and sends the path
+with every byte outside `A-Z a-z 0-9 - _ . ~` escaped, and its fake server
+in the conformance test refuses a request whose escaped path differs from
+that encoding.
 
 The local store goes through std/fs, so `fs_testing.run` sandboxes it. A
 `put` writes the content type to `<root>/.nomi-storage/types/<key>` and

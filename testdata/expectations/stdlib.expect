@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 75
-declared-cases 839
+declared-cases 841
 failing 0
 C actors
 E 0
@@ -1095,27 +1095,29 @@ T test result: ok. 7 passed, 0 failed
 T
 C storage
 E 0
-N 6
-H b84f42a18f49add57c541217ecb69baafd06f4e4c182f701f9486f68efed80d6
-T ok <root>/std/storage.nomi :: Error //! test line 67
-T ok <root>/std/storage.nomi :: Store //! test lines 151-156
-T ok <root>/std/storage.nomi :: check_key //! test lines 183-192
-T ok <root>/std/storage.nomi :: check_content_type //! test lines 226-229
-T ok <root>/std/storage.nomi :: local //! test lines 273-283
-T ok <root>/std/storage.nomi :: handler //! test lines 474-491
-T test result: ok. 6 passed, 0 failed
+N 7
+H b29c81c645658476c69dc80d461d092aa6366521d3828a3bcef7cc11222a91c9
+T ok <root>/std/storage.nomi :: Error //! test line 74
+T ok <root>/std/storage.nomi :: Store //! test lines 158-163
+T ok <root>/std/storage.nomi :: check_key //! test lines 191-203
+T ok <root>/std/storage.nomi :: join_key //! test lines 246-248
+T ok <root>/std/storage.nomi :: check_content_type //! test lines 259-262
+T ok <root>/std/storage.nomi :: local //! test lines 317-327
+T ok <root>/std/storage.nomi :: handler //! test lines 558-575
+T test result: ok. 7 passed, 0 failed
 T
 C storage_testing
 E 0
-N 6
-H b5e2564bd8669b65cfee2fff7010bb5e38990ecb5a03f7266fe7ca7e660c363c
+N 7
+H 9c497df59483b56a6021adc9c353068e99a40ef7c4598addbc44e6925884f77a
 T ok <root>/std/storage_testing.nomi :: Memory //! test lines 42-45
 T ok <root>/std/storage_testing.nomi :: impl / keys //! test lines 65-68
 T ok <root>/std/storage_testing.nomi :: Failing //! test lines 133-136
-T ok <root>/std/storage_testing.nomi :: conformance //! test line 202
-T ok <root>/std/storage_testing.nomi :: rules //! test line 222
-T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 229
-T test result: ok. 6 passed, 0 failed
+T ok <root>/std/storage_testing.nomi :: conformance //! test line 203
+T ok <root>/std/storage_testing.nomi :: rules //! test line 223
+T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 230
+T ok <root>/std/storage_testing.nomi :: odd_keys //! test line 255
+T test result: ok. 7 passed, 0 failed
 T
 C strings
 E 0

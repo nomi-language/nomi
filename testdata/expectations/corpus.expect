@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 658
-declared-cases 3786
+declared-cases 3788
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3916,8 +3916,8 @@ T test result: ok. 20 passed, 0 failed
 T
 C 20-data-access/storage_test.nomi
 E 0
-N 12
-H fae8eaa3f77a22614b0fab9459112b044a9f0ea077a8df009695d6e1e1c0a661
+N 14
+H d5159ee8400db0761e9c00668d9b9d87e0a922f7e9ebbbb4e518c2d4f3dbada4
 T ok <root>/tests/20-data-access/storage_test.nomi :: Memory passes the conformance suite
 T ok <root>/tests/20-data-access/storage_test.nomi :: the local store passes the conformance suite in a sandbox
 T ok <root>/tests/20-data-access/storage_test.nomi :: the local store passes the conformance suite on disk
@@ -3930,7 +3930,9 @@ T ok <root>/tests/20-data-access/storage_test.nomi :: a store with no public bas
 T ok <root>/tests/20-data-access/storage_test.nomi :: the handler serves an object with its stored type
 T ok <root>/tests/20-data-access/storage_test.nomi :: the handler answers a range, a HEAD and a conditional request
 T ok <root>/tests/20-data-access/storage_test.nomi :: the handler maps store errors to statuses
-T test result: ok. 12 passed, 0 failed
+T ok <root>/tests/20-data-access/storage_test.nomi :: the local store writes the characters a file name cannot hold as escapes
+T ok <root>/tests/20-data-access/storage_test.nomi :: a key's URL routes back to its object
+T test result: ok. 14 passed, 0 failed
 T
 C 20-data-access/transactions_test.nomi
 E 0
