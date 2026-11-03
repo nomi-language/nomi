@@ -192,10 +192,12 @@ func (b *builder) htmlTemplate(n *ast.TaggedString) {
 func (b *builder) htmlExpansion(n *ast.TaggedString, tmpl *htmltemplate.Template, slots []ast.Node) ast.Node {
 	inStdHtml := b.file.Origin == stdHtmlOrigin
 	fn := func(name string, line, col int) ast.Node {
+		b.file.recordStandIn(line, col)
 		if inStdHtml {
 			return identExpr(name, line, col)
 		}
 		// `html$` on the first place, the function's name on the second.
+		b.file.recordStandIn(line, col+1)
 		fa := fieldAccess(identExpr(htmlModuleAlias, line, col), name, line, col+1)
 		return fa
 	}
@@ -218,6 +220,7 @@ func (b *builder) htmlExpansion(n *ast.TaggedString, tmpl *htmltemplate.Template
 	}
 	// `html$` on the opening quote, `assemble` on the closing one.
 	line, col := n.Line, n.Col
+	b.file.recordStandIn(line, col)
 	var callee ast.Node
 	if inStdHtml {
 		callee = identExpr("assemble", line, col)
@@ -227,6 +230,7 @@ func (b *builder) htmlExpansion(n *ast.TaggedString, tmpl *htmltemplate.Template
 		if !end.IsZero() && end.EndCol > 1 {
 			closeLine, closeCol = end.EndLine, end.EndCol-1
 		}
+		b.file.recordStandIn(closeLine, closeCol)
 		callee = &ast.FieldAccess{
 			Object: identExpr(htmlModuleAlias, line, col),
 			Field:  &ast.Ident{Name: "assemble", Line: closeLine, Col: closeCol},

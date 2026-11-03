@@ -222,6 +222,14 @@ type FileBodies struct {
 	// call, so it records what a written call records, and the IR builder
 	// lowers it with x evaluated first. Nil until the first record.
 	Memberships map[*ast.Binary]*ast.Call
+	// StandIns holds each position, by line and column, where References
+	// holds a name that the text there does not spell: the two columns of a
+	// membership test's `in` (`Contains` and its `contains`), and the
+	// characters an `Html` literal's expansion places its callees on (the
+	// quotes, and each slot's `$` and `{`). A tool that edits, colors or
+	// lists a name's occurrences skips them (StandInReference). Nil until
+	// the first record.
+	StandIns map[Pos]bool
 	// FieldAccessors maps a field accessor (`.name`, `.address.city`) the
 	// checker accepted to the type it reads from: the parameter type of the
 	// function type its position expected. The IR builder lowers the

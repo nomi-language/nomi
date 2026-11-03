@@ -127,7 +127,11 @@ visits the slot expressions once, under `Parts`. The builder walks the
 expansion in the literal's place, the checker checks it, and the IR builder
 lowers it. The added nodes are placed on characters of the literal no node
 is placed on, the quotes and each slot's `${`, since resolutions are keyed by
-position. Element content takes a `ToHtml` or another `Display`, which one
+position. Those positions go in `FileAnalysis.StandIns`, as a membership
+test's `in` does: the text there does not spell the name, so semantic
+tokens, rename, find-references and document highlights skip them
+(`StandInReference`). A token there would be as long as the function's
+name and paint over the slot's code. Element content takes a `ToHtml` or another `Display`, which one
 function's parameter cannot say, so the checker checks each `slot_text`
 argument first (`chooseHtmlTextSlots`): a type that is `Display` and not
 `ToHtml`, and is not std's `Maybe`, `Result`, a collection or a tuple,
