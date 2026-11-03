@@ -69,6 +69,7 @@ test result: ok. 1 passed, 0 failed
   attributes with `'`, since `"` ends the literal:
   `Html"<b class='x'>${n}</b>"`. Several lines go in `Html"""..."""`.
 - The constants are `True`, `False`, `None` and `Unit`. There is no `null`.
+  Each is a pattern as well: `Ok(Unit) -> ...` matches a `Result<Unit, E>`.
 
 | Shape | Literal | Named form |
 |---|---|---|

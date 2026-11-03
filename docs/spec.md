@@ -4059,6 +4059,12 @@ depth. A literal never converts: `case n { "a" -> ... }` over an `Int` is the
 error `pattern "a" is a String, but the value is an Int`, and `3` does not
 match a `Float` (write `3.0`).
 
+The constants are patterns too. `True`, `False` and `None` are variant
+patterns (*Variant patterns*), and `Unit` matches the one value of type
+Unit, so it covers its type: `Ok(Unit)` and `Err(e)` are exhaustive over a
+`Result<Unit, E>`. `Unit` over a value of another type is the error
+`pattern Unit is a Unit, but the value is an Int`.
+
 ### Variant patterns
 
 A variant pattern names the variant in the dot-leading form (`.Circle`,
