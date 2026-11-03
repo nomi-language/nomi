@@ -402,7 +402,12 @@ test "a result that names no row type is a problem at the annotation" {
     assert refused("Lsit<User>").0 == not_a_row("Lsit<User>")
     assert refused("List<User").0 == not_a_row("List<User")
     assert refused("user").0 == not_a_row("user")
-    assert refused("shop.User").0 == not_a_row("shop.User")
+
+    assert refused("shop.User").0 == [
+        "`shop` in `shop.User` is not a module the file imports",
+    ]
+
+    assert refused("schema.user").0 == not_a_row("schema.user")
     assert refused("Lsit<User>").1 == [#(1, 18)]
 
     result = problems_of(
@@ -471,6 +476,81 @@ test "a type no import gives is a problem, and `-- import:` gives one" {
     )
 
     assert "\n    shop.Report\n" in source
+}
+
+test "an imported type shadows the row of its name, and `schema.User` is the row with no import line" {
+    text = "-- import: models.{User}\n\n-- query: account(id: Int) -> Maybe<User>\nSELECT id, name FROM users WHERE id = @id;\n\n-- query: row(id: Int) -> Maybe<schema.User>\nSELECT id, name FROM users WHERE id = @id;\n"
+
+    source = case generate(
+        text,
+        [Ok([id_column(), name_column()]), Ok([id_column(), name_column()])],
+    ) {
+        Ok(s) -> s
+        Err(ps) -> "${messages(ps)}"
+    }
+
+    assert "import {\n    std/sql\n    models.User\n    schema\n    sqlkit/runtime\n}\n" in source
+    assert "pub fn account(conn: sql.Conn, id: Int) -> Result<Maybe<User>, sql.Error> {" in source
+    assert "runtime.optional(conn, \"account\", statement, fn row -> Ok(User{" in source
+
+    assert "pub fn row(conn: sql.Conn, id: Int) -> Result<Maybe<schema.User>, sql.Error> {" in source
+    assert "runtime.optional(conn, \"row\", statement, fn row -> Ok(schema.User{" in source
+
+    // Where `User` is the import, a comment above the row it builds names
+    // the table's row, for a type error there.
+    assert "    // `User` is models.User, which db/queries/q.sql imports. The row of the table\n    // `users` is `schema.User`.\n    runtime.optional(conn, \"account\"" in source
+    refute "    // `User` is models.User, which db/queries/q.sql imports. The row of the table\n    // `users` is `schema.User`.\n    runtime.optional(conn, \"row\"" in source
+}
+
+test "only a qualified name imports the schema module, and an unused `-- import:` is left out" {
+    text = "-- import: models.{User}\n-- query: q(id: Int) -> Maybe<schema.User>\nSELECT id, name FROM users WHERE id = @id;\n"
+    source = source_of(text, [id_column(), name_column()])
+    assert "import {\n    std/sql\n    schema\n    sqlkit/runtime\n}\n" in source
+
+    bare = source_of(
+        "-- query: q(id: Int) -> Maybe<User>\nSELECT id, name FROM users WHERE id = @id;\n",
+        [id_column(), name_column()],
+    )
+
+    assert "    schema.User\n" in bare
+    refute "    schema\n" in bare
+}
+
+test "an enum an import shadows is written qualified in an anonymous row" {
+    status = Column{
+        name: "status",
+        type_name: "TEXT",
+        table: "users",
+        column: "status",
+        nullable: False,
+    }
+
+    generated = generate(
+        "-- import: models.UserStatus\n-- query: q(s: UserStatus) -> Changed\nUPDATE users SET name = @s;\n-- query: r()\nSELECT status FROM users;\n",
+        [Ok([]), Ok([status])],
+    )
+
+    source = case generated {
+        Ok(text) -> text
+        Err(ps) -> "${messages(ps)}"
+    }
+
+    assert "pub fn q(conn: sql.Conn, s: UserStatus)" in source
+    assert "status: schema.UserStatus" in source
+    assert "    models.UserStatus\n    schema\n" in source
+}
+
+test "a qualified name the schema does not declare is a problem that lists its types" {
+    problems = problems_of(
+        "-- query: q() -> List<schema.Usr>\nSELECT id FROM users;\n",
+        [Ok([id_column()])],
+    )
+
+    assert messages(problems) == ["`schema.Usr` is not a type of the schema"]
+
+    assert problems |> Iter.flat_map(fn p -> p.hints) |> Iter.to_list() == [
+        "the schema's types are each table's row struct and each `CHECK (column IN (...))` enum: `schema.User`, `schema.UserStatus`",
+    ]
 }
 
 test "a long signature and long SQL are laid out as the formatter lays them out" {

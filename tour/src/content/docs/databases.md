@@ -395,7 +395,9 @@ pub struct User {
 ```
 
 Each column's SQL type picks its field's Nomi type, and a nullable column
-is a `Maybe`. `queries.nomi` holds a function for each query, which takes
+is a `Maybe`. A query file names a row as `User` or `schema.User`; when it
+imports a type of its own called `User`, the bare name means that type and
+`schema.User` is the row. `queries.nomi` holds a function for each query, which takes
 the connection first and wraps its result in a `Result`:
 
 ```nomi
