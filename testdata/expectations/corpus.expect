@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 659
-declared-cases 3799
+declared-cases 3800
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1568,12 +1568,13 @@ T test result: ok. 14 passed, 0 failed
 T
 C 09-functions-and-control-flow/closures_and_lambdas_test.nomi
 E 0
-N 3
-H e7b38929f216595278860def17731239d724c5ae967af841e9429356d44954f9
+N 4
+H d49072b466e3afea5145e7e18217696b2d20a36e290ae8c5d240a0fb35e93b26
 T ok <root>/tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi :: closures capture values and lambdas infer local parameter types
 T ok <root>/tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi :: lambdas compose through iterator pipelines
 T ok <root>/tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi :: lambda defaults drive parameter inference
-T test result: ok. 3 passed, 0 failed
+T ok <root>/tests/09-functions-and-control-flow/closures_and_lambdas_test.nomi :: one element's annotation types the lambdas beside it in a literal
+T test result: ok. 4 passed, 0 failed
 T
 C 09-functions-and-control-flow/constructor_values_test.nomi
 E 0
