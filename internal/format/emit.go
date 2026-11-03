@@ -1166,12 +1166,24 @@ func emitStringInterp(v *ast.StringInterp) Doc {
 
 // emitInterpolatedExpr renders the expression of a `${...}`. A pipeline
 // there keeps the line layout it was written with: a `then` stage stacks a
-// pipeline elsewhere, but a line break would split a one-line string.
+// pipeline elsewhere, but a line break would split a one-line string. An
+// expression written on one line stays on it however long its line is,
+// since the text around it cannot break: `${color(email)}` at the end of a
+// long line of markup is not split into `${color(` and `email` and `)}`.
 func emitInterpolatedExpr(n ast.Node) Doc {
+	var d Doc
 	if pipe, ok := n.(*ast.Binary); ok && pipe.Op == "|>" {
-		return withPipeDangling(pipe, emitPipeChainWithMode(pipe, pipeStackAsWritten))
+		d = withPipeDangling(pipe, emitPipeChainWithMode(pipe, pipeStackAsWritten))
+	} else {
+		d = emit(n)
 	}
-	return emit(n)
+	if nodeStartLine(n) != nodeEndLine(n) {
+		return d
+	}
+	if flat := Render(d, 1<<30); !strings.Contains(flat, "\n") {
+		return Text(flat)
+	}
+	return d
 }
 
 // emitTripleStringLit renders a triple-quoted non-interpolated string.

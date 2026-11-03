@@ -723,8 +723,10 @@ by one.
 typed (`Html"..."`) or not, stays on its line however long. A triple-quoted
 one written on one line, `Html"""<i>${n}</i>"""`, stays on one line when it
 fits, and is framed, its body on lines of its own, when it does not. A
-`${...}` whose expression spans lines, in a triple-quoted body, is laid out
-from the column of its `${`, so its lines stay with the text around it.
+`${...}` written on one line stays on one line, however long the line of
+text around it, since that text cannot break either. One whose expression
+spans lines, in a triple-quoted body, is laid out from the column of its
+`${`, so its lines stay with the text around it.
 `nomi fmt` never changes the text of a string, a template's markup
 included.
 

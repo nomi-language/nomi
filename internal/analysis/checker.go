@@ -49,6 +49,10 @@ type checker struct {
 	// inside, innermost last, by which a diagnostic finds the call an
 	// argument stands in (captures.go).
 	exprStack []ast.Node
+	// checkedSlots holds the `Html` literal slot expressions already checked
+	// with their types (checkHtmlLiteral), so checking the slot's call
+	// does not check its argument a second time.
+	checkedSlots map[ast.Node]Type
 	// discardsReported holds the `_`s read as values that an error at
 	// another `_` of the same call already covers (checkDiscardRead).
 	discardsReported map[*ast.Ident]bool
@@ -4326,6 +4330,9 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	if node == nil {
 		return nil
 	}
+	if ty, ok := c.takeCheckedSlot(node); ok {
+		return ty
+	}
 	if expected == nil {
 		return c.checkNode(node)
 	}
@@ -4869,6 +4876,9 @@ func (c *checker) checkNode(node ast.Node) Type {
 func (c *checker) checkNodeType(node ast.Node) Type {
 	if node == nil {
 		return nil
+	}
+	if ty, ok := c.takeCheckedSlot(node); ok {
+		return ty
 	}
 
 	switch n := node.(type) {

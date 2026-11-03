@@ -38,6 +38,7 @@ func htmlDiagnostics(t *testing.T, body string) frontend.Diagnostics {
 func TestHtmlTemplate_Accepted(t *testing.T) {
 	for _, body := range []string{
 		`    Html"<p class='${name}'>${n}</p>"`,
+		`    Html"<p>${n > 0}</p>"`,
 		`    Html"<a href='/u/${name}?q=${n}#${name}'>${h}</a>"`,
 		`    Html"<input checked=${n > 0} title=${Some(name)}/>"`,
 		`    Html"<div style='width: ${n}%'>${[h, h]}</div>"`,
@@ -90,8 +91,10 @@ func TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes(t *testing.T) {
 		{`    Html"<a href='${name}'>x</a>"`, "this slot takes a `UrlValue`, and a `String` is not one", "a URL attribute's value starts with a `Url`"},
 		{`    Html"<b style='${name}'></b>"`, "this slot takes a `CssValue`, and a `String` is not one", "a `style` value takes a number, or a `Css`"},
 		{`    Html"<input checked=${name}>"`, "this slot takes an `OptionalAttribute`, and a `String` is not one", "pass a `Bool` or a `Maybe<String>`"},
-		{`    Html"<p>${n > 0}</p>"`, "this slot takes a `ToHtml`, and a `Bool` is not one", "an element's content takes"},
-		{`    Html"<p>${#(n, n)}</p>"`, "this slot takes a `ToHtml`", "an element's content takes"},
+		{`    Html"<p>${Some(name)}</p>"`, "element content does not show a `Maybe<String>`", "unwrap it, or make it a `Maybe<Html>`"},
+		{`    Html"<p>${[name]}</p>"`, "element content does not show a `List<String>`", "render its elements with `Html.each`"},
+		{`    Html"<p>${#(n, n)}</p>"`, "element content does not show a `#(Int, Int)`", "put each part in a slot of its own"},
+		{`    Html"<p>${fn x: Int -> x}</p>"`, "this slot takes a `ToHtml` or a `Display`, and a `(Int) -> Int` is neither", "or any other `Display` value, escaped as text"},
 	}
 	for _, tc := range cases {
 		ds := htmlDiagnostics(t, tc.body)
