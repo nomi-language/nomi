@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 659
-declared-cases 3797
+declared-cases 3799
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3386,8 +3386,8 @@ T test result: ok. 2 passed, 0 failed
 T
 C 17-typed-literals/html_templates_test.nomi
 E 0
-N 12
-H e35d72e9dd2c657d8436342bb4ed42556b382f6a9c1d9a7320d9ad0053d5bdff
+N 14
+H 8491001c0e9518f6ee19ecb5da35fbaf2a6169a002551c13b322189d5a59489b
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: element text escapes a String and keeps an Html
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a List, a Maybe and a program's own type render in element text
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a quoted attribute escapes both quotes, in either quote
@@ -3400,7 +3400,9 @@ T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a multi-line tem
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a raw literal is a template with no slots
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: Html values are equal by their text
 T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: element text writes any other Display value as escaped text
-T test result: ok. 12 passed, 0 failed
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a Maybe in a quoted attribute writes its value, or nothing for None
+T ok <root>/tests/17-typed-literals/html_templates_test.nomi :: a Maybe in a URL, a style value or a title writes its value, or nothing
+T test result: ok. 14 passed, 0 failed
 T
 C 17-typed-literals/toml_literal_test.nomi
 E 0

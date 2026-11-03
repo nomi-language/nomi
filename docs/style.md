@@ -976,13 +976,16 @@ value.
 
 An `if` without `else` whose branch has a value is a `Maybe` of it (spec §8
 *`if`/`else`*). Write one where a `Maybe` is what the position takes, as an
-`Html` literal's slot does, which shows the branch or nothing:
+`Html` literal's slot does, which shows the branch or nothing, in element
+content and inside a quoted attribute value alike:
 
 ```nomi
-Html"<p>Inbox${if unread > 0 { Html" <b>${unread}</b>" }}</p>"
+Html"<p class='inbox ${if unread > 0 { "unread" }}'>Inbox${if unread > 0 { Html" <b>${unread}</b>" }}</p>"
 ```
 
-not `${if unread > 0 { ... } else { Html.empty() }}`. Where the value is used
+not `${if unread > 0 { ... } else { Html.empty() }}` or `else { "" }`. To
+leave a whole attribute out, give it an unquoted value:
+`class=${if active { "active" }}`. Where the value is used
 as itself, keep the `else`: `if c { x } else { y }`, not an `if` without
 `else` followed by `Maybe.with_default(y)`.
 

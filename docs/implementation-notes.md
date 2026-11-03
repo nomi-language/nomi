@@ -136,7 +136,13 @@ function's parameter cannot say, so the checker checks each `slot_text`
 argument first (`chooseHtmlTextSlots`): a type that is `Display` and not
 `ToHtml`, and is not std's `Maybe`, `Result`, a collection or a tuple,
 moves the call to `slot_text_display`, and the reference at the callee's
-position with it. The argument's type is kept in `checkedSlots`, so checking
+position with it. The same pass moves a slot whose function takes a
+`Display` (`slot_attribute`, `slot_rcdata`, `slot_url_path`,
+`slot_url_query`, `slot_url_fragment`) to its `_maybe` twin when the
+argument is a `Maybe` of a `Display`, which writes the value as the slot
+does or nothing for `None`; a `Maybe` of a `Maybe` there is an error.
+`UrlValue` and `CssValue` reach the same rule through impls for `Maybe<T>`.
+The argument's type is kept in `checkedSlots`, so checking
 the call does not check the argument again. The checker rewrites an
 argument-type error at a slot into what the slot takes, with help for its
 context (`htmlSlotHelp`).
