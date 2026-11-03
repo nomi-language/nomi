@@ -460,7 +460,7 @@ func htmlSlotCallee(slot *ast.Call) *string {
 // htmlSlotHelps is the help for a slot whose value has no rendering where
 // it stands, by the function its context calls.
 var htmlSlotHelps = map[string]string{
-	"slot_text":               "an element's content takes a value that renders itself (`ToHtml`: a `String`, a number, an `Html`, a `List<Html>`, a `Maybe<Html>`), or any other `Display` value, escaped as text",
+	"slot_text":               "an element's content takes a value that renders itself (`ToHtml`: a `String`, a number, an `Html`, a `List<Html>`, a `Maybe` of one), or any other `Display` value, escaped as text",
 	"slot_rcdata":             "`<title>` and `<textarea>` hold text, not markup: pass a `String`",
 	"slot_attribute":          "an attribute's value is text: pass a `String` or another `Display` value",
 	"slot_url_path":           "a slot after the start of a URL is text, escaped for its part of the URL: pass a `String` or another `Display` value",
@@ -474,7 +474,7 @@ var htmlSlotHelps = map[string]string{
 // The help for an element-content slot whose value is a wrapper or a
 // collection that is `Display` but not `ToHtml`.
 const (
-	htmlTextWrapperHelp    = "a `Maybe` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it, or make it a `Maybe<Html>`, whose `None` shows nothing"
+	htmlTextWrapperHelp    = "a `Maybe` or a `Result` would show as `Some(...)` or `Ok(...)`: unwrap it; a `Maybe` of a `ToHtml` value shows its value, and `None` nothing"
 	htmlTextCollectionHelp = "a collection would show as its `Display` form, `[a, b]`: render its elements with `Html.each`, or join them into a `String`"
 	htmlTextTupleHelp      = "a tuple would show as `#(a, b)`: put each part in a slot of its own"
 )

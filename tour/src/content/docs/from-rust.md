@@ -23,6 +23,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `Point { x: 1 }`, `(1, "a")` | `Point{x: 1}`, `#(1, "a")` |
 | `vec![1, 2]`, `HashMap` | `[1, 2]` (a list) or `#[1, 2]` (a vector), `%{"a" => 1}` |
 | `Option<T>`, `.unwrap()` | `Maybe<T>`, a postfix `!` |
+| `c.then(\|\| x)`; `if c { x }` needs `x: ()` | `if c { x }` is a `Maybe`: `Some(x)` or `None`. With a `Unit` branch it is a statement. |
 | `trait`, `fn f(&self)` | `interface`, `fn f(value: self)` |
 | `Shape::new()`, `Shape::Circle { radius: 1 }` | `Shape.new()`, `Shape.Circle{radius: 1}` or `.Circle{radius: 1}` |
 | `format!("{x}")` | `"${x}"` |

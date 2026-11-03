@@ -140,7 +140,10 @@ fn main() {
 dbg line 24: Response.text(profile(http_testing.request(.Get, "/"))) = Ok("<main>\n  <h1>&lt;nobody&gt; <span class='badge'>3</span></h1>\n</main>")
 -->
 
-What a slot in an attribute, a URL or a `style` takes is in the spec's
+An `if` without `else` is a `Maybe`, and a slot shows a `Maybe`'s value or
+nothing, so `${if unread > 0 { Html"<b>${unread} new</b>" }}` shows its part
+only when the condition holds. What a slot in an attribute, a URL or a
+`style` takes is in the spec's
 [HTML templates](/spec/typed-literals-and-keyword-declarations/#html-templates).
 
 ## Serving

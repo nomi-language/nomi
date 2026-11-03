@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 659
-declared-cases 3793
+declared-cases 3797
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -47,11 +47,15 @@ T test result: ok. 2 passed, 0 failed
 T
 C 01-foundations/if_else/if_else_test.nomi
 E 0
-N 10
-H 9b15f6f7b25388b54e217ca7963938ad80f6c07e1dec8ee1bc70b25bb4bfe170
+N 14
+H 52f257bc0fca89d221258cf1717f42a09da8086d5b4606bda3a3f45e0ecae810
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if else is an expression
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else returns Unit either way
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else rejects non-Unit branch results
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else is a Maybe when its branch has a value
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an else if chain without a final else is a Maybe
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else does not flatten a Maybe branch
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a Maybe if is not a statement
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a forgotten else is a Maybe where a value is expected
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else allows Unit side effects
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else allows early return branches
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: nested if expressions return branch values
@@ -59,7 +63,7 @@ T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if can match and b
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern mismatch evaluates else
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern bindings are scoped to the then branch
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: else if chains select the first matching branch
-T test result: ok. 10 passed, 0 failed
+T test result: ok. 14 passed, 0 failed
 T
 C 01-foundations/if_else/test_helpers.nomi
 E 1

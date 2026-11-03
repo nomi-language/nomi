@@ -974,6 +974,18 @@ A plain `if`/`else` of two branches stays an `if`, and so does a chain
 whose branches run statements for their effects rather than produce a
 value.
 
+An `if` without `else` whose branch has a value is a `Maybe` of it (spec §8
+*`if`/`else`*). Write one where a `Maybe` is what the position takes, as an
+`Html` literal's slot does, which shows the branch or nothing:
+
+```nomi
+Html"<p>Inbox${if unread > 0 { Html" <b>${unread}</b>" }}</p>"
+```
+
+not `${if unread > 0 { ... } else { Html.empty() }}`. Where the value is used
+as itself, keep the `else`: `if c { x } else { y }`, not an `if` without
+`else` followed by `Maybe.with_default(y)`.
+
 ### 28. Negate with `!=`, `refute` and `Iter.reject` before `not`
 
 `not` takes everything down to `==` (spec §8 *Logical operators*), so
