@@ -392,3 +392,40 @@ ok greetings / app fields
 ok greetings / tasks
 test result: ok. 2 passed, 0 failed
 -->
+
+## Dates
+
+- There is no `strftime`-style pattern for text a person reads. Write it with
+  a skeleton and a locale: `DateTime.format_fields(at, locale,
+  DateTimeFields`yMMMd`)` names the fields and their widths, and the locale
+  gives the order, punctuation and words. `DateTime.format(at, locale, date:
+  .Long, time: .Short)` takes a style instead. `Date`, `Time` and
+  `NaiveDateTime` have the same two functions.
+- In `en-US`, a skeleton with a date and a time puts a comma after the year,
+  and writes U+202F, a narrow no-break space, before `AM` or `PM`. A test
+  that compares against a plain space fails; write `\u{202f}`.
+- `DateTimePattern`, `DatePattern` and `TimePattern` write fixed numeric text
+  for file names, logs and protocols, with `to_string_with`. They refuse
+  month and weekday names and `AM`/`PM`, which are words of a language.
+
+```nomi-run
+import {
+    std/calendar.{DateTime, DateTimeFields, DateTimePattern}
+    std/locale.Locale
+}
+
+test "dates" {
+    at = DateTime`2026-01-05T15:04:00-05:00[America/New_York]`
+    en = Locale`en-US`
+
+    assert DateTime.format_fields(at, en, DateTimeFields`yMMMd`) == "Jan 5, 2026"
+    assert DateTime.format_fields(at, en, DateTimeFields`yMMMMd`) == "January 5, 2026"
+    assert DateTime.format_fields(at, en, DateTimeFields`yMMMdjmm`) == "Jan 5, 2026, 3:04\u{202f}PM"
+    assert DateTime.format(at, en, date: .Long, time: .Short) == "January 5, 2026, 3:04\u{202f}PM"
+    assert DateTime.to_string_with(at, DateTimePattern`yyyy-MM-dd HH:mm`) == "2026-01-05 15:04"
+}
+```
+<!-- expect
+ok dates
+test result: ok. 1 passed, 0 failed
+-->
