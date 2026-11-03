@@ -3311,6 +3311,34 @@ func TestFormat_AMultiLineSlotStartsAtItsDollar(t *testing.T) {
 	}
 }
 
+// A slot written on one line stays on it however long the line around it
+// is: the text cannot break, so breaking the slot's call only scatters it
+// down the page.
+func TestFormat_AOneLineSlotIsNotBrokenByTheWidth(t *testing.T) {
+	for _, src := range []string{
+		`pub fn avatar(email: String) -> Html {
+    Html"""
+        <span class="inline-flex size-10 items-center justify-center rounded-full outline -outline-offset-1 ${color(email)}">x</span>
+        """
+}
+`,
+		`fn f(email: String) -> String {
+    "inline-flex size-10 items-center justify-center rounded-full outline -outline-offset-1 ${color(email)} and more"
+}
+`,
+		`fn f(emails: List<String>) -> Html {
+    Html"""
+        <ul class="inline-flex size-10 items-center justify-center rounded-full">${Html.each(emails, fn e -> Html"<li>${e}</li>")}</ul>
+        """
+}
+`,
+	} {
+		if once := formatOnce(t, src); once != src {
+			t.Errorf("got:\n%s\nwant it unchanged:\n%s", once, src)
+		}
+	}
+}
+
 func TestFormat_TripleStringTopLevel_Idempotent(t *testing.T) {
 	// At top level (no enclosing block), the body indent is just
 	// defaultIndent (4 spaces).
