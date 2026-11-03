@@ -156,6 +156,59 @@ fn main() {
 	}
 }
 
+// The form readers' defaults: a URL-encoded body of exactly 10 MB is read
+// and one byte more refused, with no more than one byte past the limit
+// taken from the stream; limit_body raises the default; a multipart body
+// one byte past 32 MB is refused.
+func TestServer_FormReadersHaveDefaultLimits(t *testing.T) {
+	got := run(t, `import std/http.{Body, Headers, Method, Request}
+import std/http_testing
+import std/io.{self, Reader}
+
+fn posted(body: Reader) -> Request {
+    #{
+        ..http_testing.request(Method.Post, "/"),
+        headers: Headers[#("Content-Type", "application/x-www-form-urlencoded")],
+        body: Body.Stream(body),
+    }
+}
+
+fn form(size: Int) -> Request {
+    posted(Reader.from_text("a=${String.repeat("x", size - 2)}"))
+}
+
+fn main() {
+    io.print("at ${Request.post_form(form(10_485_760)) |> Result.is_ok()}")
+    io.print("over ${Request.post_form(form(10_485_761))}")
+    io.print("raised ${Request.post_form(Request.limit_body(form(10_485_761), 20_000_000)) |> Result.is_ok()}")
+
+    huge = Reader.from_text("a=${String.repeat("x", 19_999_998)}")
+    io.print("huge ${Request.post_form(posted(huge))}")
+    io.print("left ${Bytes.length(Reader.read_all(huge)!)}")
+
+    upload = #{
+        ..http_testing.request(Method.Post, "/upload"),
+        headers: Headers[#("Content-Type", "multipart/form-data; boundary=b")],
+        body: Body.Stream(Reader.from_bytes(String.to_bytes(String.repeat("x", 33_554_433)))),
+    }
+
+    io.print("multipart ${Request.multipart_form(upload) |> Result.map(fn _ -> "read")}")
+}
+`)
+	for _, w := range []string{
+		"at True",
+		"over Err(the body is larger than 10485760 bytes)",
+		"raised True",
+		"huge Err(the body is larger than 10485760 bytes)",
+		"left 9514239",
+		"multipart Err(the body is larger than 33554432 bytes)",
+	} {
+		if !strings.Contains(got, w) {
+			t.Errorf("output lacks %q:\n%s", w, got)
+		}
+	}
+}
+
 // A Server's max_body limits every request's body, as Request.limit_body
 // does: a form of exactly the limit is read, one byte more is
 // Error.BodyTooLarge, and a route's own limit only lowers the server's.

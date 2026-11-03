@@ -782,20 +782,12 @@ impl Request {
     //!     }
     //! }
     //!
-    //! assert Request.post_form(posted(10_485_760)) |> Result.is_ok()
-    //! assert Request.post_form(posted(10_485_761)) == Err(Error.BodyTooLarge{limit: 10_485_760})
-    //!
     //! assert Request.post_form(Request.limit_body(posted(8), 8)) |> Result.is_ok()
     //!
     //! assert Request.post_form(Request.limit_body(posted(9), 8)) == Err(Error.BodyTooLarge{limit: 8})
     //!
-    //! raised = Request.limit_body(posted(10_485_761), 20_000_000)
-    //! assert Request.post_form(raised) |> Result.is_ok()
-    //!
-    //! huge = Reader.from_text("a=${String.repeat("x", 19_999_998)}")
-    //! request = #{..posted(2), body: Body.Stream(huge)}
-    //! assert Request.post_form(request) == Err(Error.BodyTooLarge{limit: 10_485_760})
-    //! assert Bytes.length(Reader.read_all(huge)!) == 20_000_000 - 10_485_761
+    //! twice = Request.limit_body(Request.limit_body(posted(9), 8), 100)
+    //! assert Request.post_form(twice) == Err(Error.BodyTooLarge{limit: 8})
     //
     pub fn post_form(request: Request) -> Result<Query, Error> {
         media = Request.media_type(request)
@@ -859,8 +851,6 @@ impl Request {
     //!
     //! assert Request.multipart_form(Request.limit_body(upload(1000), 999))
     //!     == Err(Error.BodyTooLarge{limit: 999})
-    //!
-    //! assert Request.multipart_form(upload(33_554_433)) == Err(Error.BodyTooLarge{limit: 33_554_432})
     //
     pub fn multipart_form(request: Request) -> Result<MultipartForm, Error> {
         content_type = Headers.get(request.headers, "Content-Type") |> Maybe.with_default("")
