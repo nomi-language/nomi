@@ -130,26 +130,26 @@ pub host fn hover(source: String) -> Result<Hover, String>
 //!     ),
 //!     files: %{
 //!         "main" => """
-//!         import api.{Widget, make}
+//!             import api.{Widget, make}
 //!
-//!         fn main() {
-//!           w = make("Ada")
-//!           Widget.secret(w)
-//!         }
-//!         """,
+//!             fn main() {
+//!               w = make("Ada")
+//!               Widget.secret(w)
+//!             }
+//!             """,
 //!         "api" => """
-//!         pub struct Widget {
-//!           name: String
-//!         }
+//!             pub struct Widget {
+//!               name: String
+//!             }
 //!
-//!         fn secret(w: Widget) -> String {
-//!           "secret " + w.name
-//!         }
+//!             fn secret(w: Widget) -> String {
+//!               "secret " + w.name
+//!             }
 //!
-//!         pub fn make(name: String) -> Widget {
-//!           Widget{name}
-//!         }
-//!         """,
+//!             pub fn make(name: String) -> Widget {
+//!               Widget{name}
+//!             }
+//!             """,
 //!     },
 //! })
 //!

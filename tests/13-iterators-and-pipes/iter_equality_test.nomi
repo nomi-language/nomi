@@ -6,26 +6,26 @@ fn reports(source: String, text: String) -> Bool {
 
 test "an Iter has no equality" {
     source = """
-    fn main() {
-      xs = [1] |> Iter.map(fn x -> x)
-      _same = xs == xs
-    }
-    """
+        fn main() {
+          xs = [1] |> Iter.map(fn x -> x)
+          _same = xs == xs
+        }
+        """
 
     assert reports(source, "`==` cannot compare `Iter<Int>`: an Iter has no equality")
 }
 
 test "a value holding an Iter has no equality" {
     source = """
-    struct Feed {
-      items: Iter<Int>
-    }
+        struct Feed {
+          items: Iter<Int>
+        }
 
-    fn main() {
-      feed = Feed{items: [1]}
-      _same = #(1, feed) != #(1, feed)
-    }
-    """
+        fn main() {
+          feed = Feed{items: [1]}
+          _same = #(1, feed) != #(1, feed)
+        }
+        """
 
     assert reports(
         source,
@@ -35,11 +35,11 @@ test "a value holding an Iter has no equality" {
 
 test "a function value has no equality" {
     source = """
-    fn main() {
-      f = fn x: Int -> x
-      _same = [f] == [f]
-    }
-    """
+        fn main() {
+          f = fn x: Int -> x
+          _same = [f] == [f]
+        }
+        """
 
     assert reports(
         source,
@@ -49,22 +49,22 @@ test "a function value has no equality" {
 
 test "a type with its own Equatable impl compares through it" {
     source = """
-    struct Feed {
-      name: String
-      items: Iter<Int>
-    }
+        struct Feed {
+          name: String
+          items: Iter<Int>
+        }
 
-    impl Equatable for Feed {
-      fn equal(a: Feed, b: Feed) -> Bool {
-        a.name == b.name
-      }
-    }
+        impl Equatable for Feed {
+          fn equal(a: Feed, b: Feed) -> Bool {
+            a.name == b.name
+          }
+        }
 
-    fn main() {
-      feed = Feed{name: "f", items: [1]}
-      _same = feed == feed
-    }
-    """
+        fn main() {
+          feed = Feed{name: "f", items: [1]}
+          _same = feed == feed
+        }
+        """
 
     assert compiler.check(source) == []
 }

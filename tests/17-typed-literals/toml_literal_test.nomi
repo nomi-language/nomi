@@ -29,9 +29,9 @@ impl ToToml for Sneaky {
 
 test "Toml literal preserves source text" {
     manifest = Toml"""
-    [module]
-    name = "demo"
-    """
+        [module]
+        name = "demo"
+        """
 
     assert "name = \"demo\"" in Toml.text(manifest)
 }
@@ -54,24 +54,24 @@ test "numbers, booleans and dates are TOML values" {
     at = OffsetDateTime`2026-05-04T09:30:00+02:00`
 
     t = Toml"""
-    port = ${port}
-    ratio = ${ratio}
-    whole = ${whole}
-    on = ${on}
-    day = ${day}
-    noon = ${noon}
-    at = ${at}
-    """
+        port = ${port}
+        ratio = ${ratio}
+        whole = ${whole}
+        on = ${on}
+        day = ${day}
+        noon = ${noon}
+        at = ${at}
+        """
 
     assert Toml.text(t) == """
-    port = 8080
-    ratio = 0.5
-    whole = 2.0
-    on = true
-    day = 2026-05-04
-    noon = 12:00:00
-    at = 2026-05-04T09:30:00+02:00
-    """
+        port = 8080
+        ratio = 0.5
+        whole = 2.0
+        on = true
+        day = 2026-05-04
+        noon = 12:00:00
+        at = 2026-05-04T09:30:00+02:00
+        """
 }
 
 test "a List slot is an array of its items' TOML" {
@@ -107,16 +107,16 @@ test "a key slot is one quoted key part" {
     id = 42
 
     t = Toml"""
-    [servers.${name}]
-    ${id} = true
-    a.${id}.b = 1
-    """
+        [servers.${name}]
+        ${id} = true
+        a.${id}.b = 1
+        """
 
     assert Toml.text(t) == """
-    [servers."web.1]\n[admin"]
-    "42" = true
-    a."42".b = 1
-    """
+        [servers."web.1]\n[admin"]
+        "42" = true
+        a."42".b = 1
+        """
 }
 
 test "a program's own type writes itself as another ToToml" {

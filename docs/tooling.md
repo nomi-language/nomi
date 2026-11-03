@@ -724,8 +724,9 @@ typed (`Html"..."`) or not, stays on its line however long. A triple-quoted
 one written on one line, `Html"""<i>${n}</i>"""`, stays on one line when it
 fits, and is framed, its body on lines of its own, when it does not. A
 framed triple-quoted or multi-line backtick string's body and closing
-delimiter sit at the indent of the line that opens it, as Elixir lays out a
-heredoc:
+delimiter share one indent, taken from the line the opening delimiter is
+on. A literal that starts its line (a statement, a function's result, an
+argument on a line of its own) puts them at that line's indent:
 
 ```nomi
 fn footer() -> Html {
@@ -737,9 +738,31 @@ fn footer() -> Html {
 }
 ```
 
-`nomi fmt` moves a body written deeper out to that indent, with its closing
-delimiter, so the lines keep their nesting relative to each other and the
-string's value is unchanged. A
+A literal that follows code on its line (after a binding's `=`, a struct
+field's `:`, a map entry's `=>`, a case arm's or lambda's `->`, `return`,
+or a declaration's header) puts them one level in, the way a broken
+pipeline continues after `=`:
+
+```nomi
+fn page(name: String, avatar: Maybe<String>) -> Html {
+    title = Html"""
+        <h1>${name}</h1>
+        """
+
+    case avatar {
+        Some(url) -> Html"""
+            ${title}
+            <img src="${url}" alt="">
+            """
+        None -> title
+    }
+}
+```
+
+A case arm's or a lambda's literal stays on the `->` line. `nomi fmt` moves
+a body written at another indent to this one, with its closing delimiter,
+so the lines keep their nesting relative to each other and the string's
+value is unchanged. A
 `${...}` written on one line stays on one line, however long the line of
 text around it, since that text cannot break either. One whose expression
 spans lines, in a triple-quoted body, is laid out from the column of its

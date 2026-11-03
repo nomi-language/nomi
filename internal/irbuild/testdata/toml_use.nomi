@@ -29,9 +29,9 @@ fn main() {
     // `impl CheckedLiteral for Toml`. The triple-quote body is dedented at lex
     // time, so what reaches `build` is already the final text.
     b = Toml"""
-    y = 2
-    z = 3
-    """
+        y = 2
+        z = 3
+        """
 
     io.print(unwrap(b))
 

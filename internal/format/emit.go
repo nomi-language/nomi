@@ -1188,23 +1188,23 @@ func emitInterpolatedExpr(n ast.Node) Doc {
 
 // emitTripleStringLit renders a triple-quoted non-interpolated string.
 //
-// Canonical shape, as Elixir lays out a heredoc:
+// Canonical shape:
 //
 //	x = """
-//	line1
-//	line2
-//	"""
+//	    line1
+//	    line2
+//	    """
 //
-// The body lines and the closing `"""` sit at the indent of the line the
-// opening `"""` is on, which is the pretty-printer's current indent. The
+// The body lines and the closing `"""` sit at one indent, which
+// bodyFromOpenerLine measures from the line the opening `"""` is on. The
 // opening `"""` sits on the current line; a HardLine immediately follows;
 // each line of the decoded value renders as `Text(line)` followed by a
 // HardLine; the closing `"""` sits on its own line. Every HardLine breaks
-// to the current indent, so the body needs no Nest of its own.
+// to that indent, so the body needs no Nest of its own.
 //
 // The lexer strips the indent of the closing `"""` from every body line,
 // so the closing-quote indent and the body indent must match for the
-// round-trip to be lossless. Both are the current indent, so they always
+// round-trip to be lossless. Both are the same indent, so they always
 // agree, and the body's own nesting is kept relative to it.
 //
 // Content encoding: triple-quoted source preserves real newlines, real
@@ -1222,11 +1222,11 @@ func emitTripleStringLit(v *ast.StringLit) Doc {
 }
 
 // tripleStringFraming wraps a body Doc in `<prefix>"""\n<body>\n"""`,
-// with the body and closing `"""` at the current indent: the indent of
-// the line the opening `"""` is on. `prefix` is a typed literal's tag, or
-// empty; raw backtick strings use rawBacktickFraming.
+// with the body and closing `"""` placed by bodyFromOpenerLine. `prefix`
+// is a typed literal's tag, or empty; raw backtick strings use
+// rawBacktickFraming.
 func tripleStringFraming(prefix string, body Doc) Doc {
-	return Concat(
+	return bodyFromOpenerLine(Concat(
 		Text(prefix+`"""`),
 		InString(Concat(
 			HardLine(),
@@ -1234,7 +1234,24 @@ func tripleStringFraming(prefix string, body Doc) Doc {
 			HardLine(),
 			Text(`"""`),
 		)),
-	)
+	))
+}
+
+// bodyFromOpenerLine renders a framed multi-line literal, whose body and
+// closing delimiter sit at one indent, measured from the line its opening
+// delimiter is on. A literal that starts its line (a statement, a
+// function's result, an argument on a line of its own) puts them at that
+// line's indent. One that follows code on its line (`page = Html"""`,
+// `body: Html"""`, `Some(url) -> Html"""`, `return Html"""`) puts them one
+// level in, as a broken pipeline or call continues after `=`. The decision
+// is made from the rendered line, not from the literal's parent node.
+func bodyFromOpenerLine(framed Doc) Doc {
+	return AtLineIndent(func(startsLine bool) Doc {
+		if startsLine {
+			return framed
+		}
+		return Nest(defaultIndent, framed)
+	})
 }
 
 // emitTripleStringInterp renders a triple-quoted interpolated string. Same
@@ -1248,7 +1265,7 @@ func emitTripleStringInterp(v *ast.StringInterp) Doc {
 
 // tripleLiteral renders a triple-quoted literal, or a multi-line raw one,
 // with prefix (a typed literal's tag) before its opening delimiter and its
-// body and closing delimiter at the current indent.
+// body and closing delimiter placed by bodyFromOpenerLine.
 //
 // Two rules keep a template readable:
 //
@@ -1394,9 +1411,9 @@ func emitRawTripleStringLit(v *ast.StringLit) Doc {
 }
 
 // rawBacktickFraming is tripleStringFraming for a multi-line raw string:
-// the body and closing backtick sit at the current indent.
+// the body and closing backtick are placed by bodyFromOpenerLine.
 func rawBacktickFraming(prefix string, body Doc) Doc {
-	return Concat(
+	return bodyFromOpenerLine(Concat(
 		Text(prefix+"`"),
 		InString(Concat(
 			HardLine(),
@@ -1404,7 +1421,7 @@ func rawBacktickFraming(prefix string, body Doc) Doc {
 			HardLine(),
 			Text("`"),
 		)),
-	)
+	))
 }
 
 // tripleBodyDoc converts an already-hash-escaped string into a Doc whose
@@ -2261,6 +2278,8 @@ func containsHardLine(d Doc) bool {
 		return containsHardLine(v.f(0, unboundedWidth))
 	case docWithColumn:
 		return containsHardLine(v.f(0, 0, unboundedWidth))
+	case docAtLineIndent:
+		return containsHardLine(v.f(true))
 	}
 	return false
 }
@@ -2702,6 +2721,15 @@ func emitCaseArms(branches []ast.CaseBranch, endTrivia []ast.Trivia) Doc {
 			}
 			rem := width - indent
 			line := caseArmLine(b, false)
+			if isTripleLiteral(b.Body) {
+				// The literal's body is on the lines below its opening
+				// delimiter, so only the arm's first line is measured.
+				if ok, _ := fitsFirstLine(line, &rem); !ok {
+					flat = false
+					break
+				}
+				continue
+			}
 			if caseArmKeepsBroken(b, line) || !fitsWalk(line, &rem, false) {
 				flat = false
 				break
@@ -2736,9 +2764,10 @@ func caseArmKeepsBroken(b *ast.CaseBranch, line Doc) bool {
 
 // caseArmLine renders one arm, `<pattern> [when <guard>] -> <body>`, without
 // its comments. A block body follows `-> ` on the pattern's line and is always
-// broken, its statements on the lines below. Any other
-// body follows on the same line, or with broken on the next line one indent
-// in.
+// broken, its statements on the lines below. A triple-quoted or multi-line
+// raw literal follows `-> ` on the pattern's line too, its body one level in
+// (bodyFromOpenerLine). Any other body follows on the same line, or with
+// broken on the next line one indent in.
 func caseArmLine(b *ast.CaseBranch, broken bool) Doc {
 	prefix := emitGroupedPattern(b.Pattern)
 	if b.Guard != nil {
@@ -2749,7 +2778,7 @@ func caseArmLine(b *ast.CaseBranch, broken bool) Doc {
 		// arm's body starts on the line after its pattern, one indent in.
 		return Concat(prefix, Text(" -> "), emitBlockForceBroken(block))
 	}
-	if broken {
+	if broken && !isTripleLiteral(b.Body) {
 		return Concat(prefix, Text(" ->"), Nest(defaultIndent, Concat(HardLine(), emitLambdaSingleExprBody(b.Body))))
 	}
 	return Concat(prefix, Text(" -> "), emit(b.Body))
@@ -2833,9 +2862,10 @@ func emitCall(v *ast.Call) Doc {
 				)
 				return Concat(callee, Concat(parts...))
 			}
-			if isStructLitExpr(expr) {
+			if isStructLitExpr(expr) || isTripleLiteral(expr) {
 				// A struct literal body stays on the parameters' line and
-				// breaks itself, as in emitLambdaKeepingBraces.
+				// breaks itself, as in emitLambdaKeepingBraces, and so does
+				// a triple-quoted or multi-line raw literal.
 				parts := []Doc{Text("(")}
 				for _, a := range leading {
 					parts = append(parts, emitCallArg(a), Text(", "))
@@ -3114,11 +3144,13 @@ func emitLambdaKeepingBraces(v *ast.Lambda, keepBraces bool) Doc {
 					Text("}"),
 				))
 			}
-			if isStructLitExpr(es.Expr) {
+			if isStructLitExpr(es.Expr) || isTripleLiteral(es.Expr) {
 				// A struct literal body stays on the parameters' line and
 				// breaks itself when too wide. Read back, a broken literal
 				// is stacked, which keeps it on that line, so moving it to
-				// the next line would not survive a second format.
+				// the next line would not survive a second format. A
+				// triple-quoted or multi-line raw literal stays there too,
+				// its body one level in (bodyFromOpenerLine).
 				return Concat(header, Text(" "), emit(es.Expr))
 			}
 			// A body too long for the parameters' line moves below them as
@@ -3175,6 +3207,21 @@ func isStructLitExpr(n ast.Node) bool {
 	}
 	_, ok := n.(*ast.StructLit)
 	return ok
+}
+
+// isTripleLiteral reports whether n is a triple-quoted literal or a
+// multi-line raw one, tagged or not: a literal that frames its body on the
+// lines below its opening delimiter.
+func isTripleLiteral(n ast.Node) bool {
+	switch v := n.(type) {
+	case *ast.StringLit:
+		return v.Triple
+	case *ast.StringInterp:
+		return v.Triple
+	case *ast.TaggedString:
+		return v.Triple
+	}
+	return false
 }
 
 func lambdaExprBodyShouldBreak(expr ast.Node) bool {

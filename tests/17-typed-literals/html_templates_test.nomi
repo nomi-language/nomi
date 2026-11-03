@@ -97,11 +97,11 @@ test "title and textarea text is escaped" {
 
 test "a multi-line template keeps its text, with its indentation stripped" {
     page = Html"""
-    <!DOCTYPE html>
-    <html lang="en">
-      <body>${Html.each([1, 2], fn n -> Html"<p>${n}</p>")}</body>
-    </html>
-    """
+        <!DOCTYPE html>
+        <html lang="en">
+          <body>${Html.each([1, 2], fn n -> Html"<p>${n}</p>")}</body>
+        </html>
+        """
 
     assert render(page)
         == "<!DOCTYPE html>\n<html lang=\"en\">\n  <body><p>1</p><p>2</p></body>\n</html>"

@@ -21,17 +21,17 @@ fn main() {
         entry_point: "main",
         files: %{
             "main" => """
-            import api.ping
+                import api.ping
 
-            fn main() {
-              _ = ping()
-            }
-            """,
+                fn main() {
+                  _ = ping()
+                }
+                """,
             "api" => """
-            fn ping() -> String {
-              "pong"
-            }
-            """,
+                fn ping() -> String {
+                  "pong"
+                }
+                """,
         },
     })
 
@@ -47,18 +47,18 @@ fn main() {
         entry_point: "main",
         files: %{
             "main" => """
-            import other
+                import other
 
-            fn main() {
-              other.helper()
-              Unit
-            }
-            """,
+                fn main() {
+                  other.helper()
+                  Unit
+                }
+                """,
             "other" => """
-            pub fn helper() -> Unit {
-              Unit
-            }
-            """,
+                pub fn helper() -> Unit {
+                  Unit
+                }
+                """,
         },
     })
 
@@ -75,18 +75,18 @@ fn main() {
         ),
         files: %{
             "main" => """
-            import other
+                import other
 
-            fn main() {
-              other.helper()
-              Unit
-            }
-            """,
+                fn main() {
+                  other.helper()
+                  Unit
+                }
+                """,
             "other" => """
-            pub fn helper() -> Unit {
-              Unit
-            }
-            """,
+                pub fn helper() -> Unit {
+                  Unit
+                }
+                """,
         },
     })
 

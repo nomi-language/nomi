@@ -3204,9 +3204,9 @@ func TestFormat_StringWithFormatChar_RoundTrips(t *testing.T) {
 }
 
 func TestFormat_TripleStringLit_Idempotent(t *testing.T) {
-	// Multi-line triple-quoted literal inside a fn body. The body and the
-	// closing `"""` sit at the indent of the line that opens it, 4.
-	src := "fn main() {\n    x = \"\"\"\n    SELECT *\n    FROM users\n    \"\"\"\n}\n"
+	// Multi-line triple-quoted literal after a binding's `=`: the body and
+	// the closing `"""` sit one level in from the line that opens it, 8.
+	src := "fn main() {\n    x = \"\"\"\n        SELECT *\n        FROM users\n        \"\"\"\n}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3218,7 +3218,7 @@ func TestFormat_TripleStringLit_Idempotent(t *testing.T) {
 }
 
 func TestFormat_TripleStringInterp_Idempotent(t *testing.T) {
-	src := "fn main() {\n    name = \"Alice\"\n\n    q = \"\"\"\n    SELECT *\n    FROM users\n    WHERE name = '${name}'\n    \"\"\"\n}\n"
+	src := "fn main() {\n    name = \"Alice\"\n\n    q = \"\"\"\n        SELECT *\n        FROM users\n        WHERE name = '${name}'\n        \"\"\"\n}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3233,7 +3233,7 @@ func TestFormat_TripleStringWithLiteralDollarBrace_Idempotent(t *testing.T) {
 	// Body has literal `\${name}` (decoded value: `${name}`). The
 	// formatter must re-emit `\${` so the lexer reads it as text rather
 	// than an interpolation slot.
-	src := "fn main() {\n    q = \"\"\"\n    literal: \\${name} and #{tag}\n    \"\"\"\n}\n"
+	src := "fn main() {\n    q = \"\"\"\n        literal: \\${name} and #{tag}\n        \"\"\"\n}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3280,7 +3280,7 @@ func TestFormat_TripleStringBodyLineEndingInCRKeepsIt(t *testing.T) {
 		},
 		{
 			"fn main() {\n    x = `\na\r\r\nb\r\r\n`\n}\n",
-			"fn main() {\n    x = `\n    a\r\r\n    b\r\r\n    `\n}\n",
+			"fn main() {\n    x = `\n        a\r\r\n        b\r\r\n        `\n}\n",
 		},
 	} {
 		formatsKeepingMeaning(t, c.src, c.want)
@@ -3292,7 +3292,7 @@ func TestFormat_TripleStringBodyLineEndingInCRKeepsIt(t *testing.T) {
 func TestFormat_TripleStringOneLineTooWideIsFramed(t *testing.T) {
 	long := strings.Repeat("x", 120)
 	once := formatOnce(t, "fn main() {\n    q = \"\"\""+long+"\"\"\"\n}\n")
-	want := "fn main() {\n    q = \"\"\"\n    " + long + "\n    \"\"\"\n}\n"
+	want := "fn main() {\n    q = \"\"\"\n        " + long + "\n        \"\"\"\n}\n"
 	if once != want {
 		t.Fatalf("got %q, want %q", once, want)
 	}
@@ -3358,8 +3358,9 @@ func TestFormat_AOneLineSlotIsNotBrokenByTheWidth(t *testing.T) {
 }
 
 func TestFormat_TripleStringTopLevel_Idempotent(t *testing.T) {
-	// At top level (no enclosing block), the body sits at column 0.
-	src := "q = \"\"\"\nSELECT *\nFROM users\n\"\"\"\n"
+	// At top level (no enclosing block), the body after `q =` sits one
+	// level in, at column 4.
+	src := "q = \"\"\"\n    SELECT *\n    FROM users\n    \"\"\"\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3441,7 +3442,7 @@ func TestFormat_RawSingleLine_BackslashLiteral(t *testing.T) {
 func TestFormat_RawTriple_Idempotent(t *testing.T) {
 	// Regex with `\d{3,4}` survives verbatim — `\` is literal, no
 	// escape interpretation.
-	src := "x = `\n\\d{3,4}\n`\n"
+	src := "x = `\n    \\d{3,4}\n    `\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3456,7 +3457,7 @@ func TestFormat_RawTripleWithLiteralDollarBrace_Idempotent(t *testing.T) {
 	// Critical: in raw form, `${name}` is literal — the formatter must
 	// NOT escape it to `\${name}` on emission, because the re-lex of the
 	// backtick string is in raw mode and would keep the backslash.
-	src := "x = `\nfor f in *.sh; do echo ${f}; done\n`\n"
+	src := "x = `\n    for f in *.sh; do echo ${f}; done\n    `\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3476,7 +3477,7 @@ func TestFormat_RawTripleWithLiteralDollarBrace_Idempotent(t *testing.T) {
 
 func TestFormat_RawTriple_EscapedDollarLiteral(t *testing.T) {
 	// `\${` in raw form is verbatim — the backslash must stay.
-	src := "x = `\ncost: \\${price}\n`\n"
+	src := "x = `\n    cost: \\${price}\n    `\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3491,7 +3492,7 @@ func TestFormat_RawTriple_IndentStripping(t *testing.T) {
 	// Raw triple uses the same min-indent semantics as plain triple
 	// — indentation is stripped during lexing, the
 	// formatter reapplies a canonical body indent on emission.
-	src := "fn main() {\n    q = `\n    \\d{3,4}\n    `\n}\n"
+	src := "fn main() {\n    q = `\n        \\d{3,4}\n        `\n}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3502,65 +3503,275 @@ func TestFormat_RawTriple_IndentStripping(t *testing.T) {
 	}
 }
 
-// --- Triple-quoted string: body at the opener line's indent ---
+// --- Triple-quoted string: body placed from the opener's line ---
 //
 // A multi-line triple-quoted or raw string's body and closing delimiter
-// sit at the indent of the line that opens it, in every position, as
-// Elixir lays out a heredoc. A body written one level deeper moves out
-// with its closing delimiter, so its value and its own nesting are kept.
+// share one indent. A literal that starts its line puts them at that
+// line's indent; one that follows code on its line puts them one level
+// in. Each case gives the body at some other indent; the formatter moves
+// it with its closing delimiter, so its value and its own nesting are
+// kept.
 
-func TestFormat_TripleStringBodyAtOpenerLineIndent(t *testing.T) {
+func TestFormat_TripleStringBodyFromOpenerLine(t *testing.T) {
 	cases := []struct{ name, src, want string }{
 		{
-			name: "statement",
-			src: "fn footer() -> Html {\n" +
-				"    Html\"\"\"\n" +
-				"        <footer class=\"x\">\n" +
-				"          <div>${1}</div>\n" +
-				"        </footer>\n" +
-				"        \"\"\"\n" +
-				"}\n",
-			want: "fn footer() -> Html {\n" +
-				"    Html\"\"\"\n" +
-				"    <footer class=\"x\">\n" +
-				"      <div>${1}</div>\n" +
-				"    </footer>\n" +
-				"    \"\"\"\n" +
-				"}\n",
+			name: "function result starts its line",
+			src: `fn footer() -> Html {
+    Html"""
+        <footer>
+          <p>Bye</p>
+        </footer>
+        """
+}
+`,
+			want: `fn footer() -> Html {
+    Html"""
+    <footer>
+      <p>Bye</p>
+    </footer>
+    """
+}
+`,
 		},
 		{
 			name: "binding",
-			src: "fn main() {\n" +
-				"    page = \"\"\"\n" +
-				"        <ul>\n" +
-				"          <li>a</li>\n" +
-				"        </ul>\n" +
-				"        \"\"\"\n" +
-				"    println(page)\n" +
-				"}\n",
-			want: "fn main() {\n" +
-				"    page = \"\"\"\n" +
-				"    <ul>\n" +
-				"      <li>a</li>\n" +
-				"    </ul>\n" +
-				"    \"\"\"\n" +
-				"\n" +
-				"    println(page)\n" +
-				"}\n",
+			src: `fn main() {
+    page = Html"""
+    <main>
+      <h1>${name}</h1>
+    </main>
+    """
+}
+`,
+			want: `fn main() {
+    page = Html"""
+        <main>
+          <h1>${name}</h1>
+        </main>
+        """
+}
+`,
+		},
+		{
+			name: "annotated binding",
+			src: `fn main() {
+    page: Html = Html"""
+    <p>${name}</p>
+    """
+}
+`,
+			want: `fn main() {
+    page: Html = Html"""
+        <p>${name}</p>
+        """
+}
+`,
+		},
+		{
+			name: "top-level binding",
+			src: `q = """
+SELECT *
+"""
+`,
+			want: `q = """
+    SELECT *
+    """
+`,
+		},
+		{
+			name: "struct field",
+			src: `fn main() {
+    email = Email{
+        to: user.email,
+        body: Html"""
+        <p>Hi ${user.name},</p>
+        """,
+    }
+}
+`,
+			want: `fn main() {
+    email = Email{
+        to: user.email,
+        body: Html"""
+            <p>Hi ${user.name},</p>
+            """,
+    }
+}
+`,
+		},
+		{
+			name: "map entry",
+			src: `fn main() {
+    pages = %{
+        "home" => """
+        <p>Home</p>
+        """,
+    }
+}
+`,
+			want: `fn main() {
+    pages = %{
+        "home" => """
+            <p>Home</p>
+            """,
+    }
+}
+`,
+		},
+		{
+			name: "case arm",
+			src: `fn avatar_html(avatar: Maybe<String>, initial: String) -> Html {
+    case avatar {
+        Some(url) -> Html"""
+        <img src="${url}" alt="">
+        """
+        None -> Html"<span>${initial}</span>"
+    }
+}
+`,
+			want: `fn avatar_html(avatar: Maybe<String>, initial: String) -> Html {
+    case avatar {
+        Some(url) -> Html"""
+            <img src="${url}" alt="">
+            """
+        None -> Html"<span>${initial}</span>"
+    }
+}
+`,
+		},
+		{
+			name: "lambda body",
+			src: `fn list(posts: List<Post>) -> Html {
+    Html.each(posts, fn post -> Html"""
+    <li>${post.title}</li>
+    """)
+}
+`,
+			want: `fn list(posts: List<Post>) -> Html {
+    Html.each(posts, fn post -> Html"""
+        <li>${post.title}</li>
+        """)
+}
+`,
 		},
 		{
 			name: "return",
+			src: `fn empty(posts: List<Post>) -> Html {
+    if posts == [] {
+        return Html"""
+        <p>No posts yet.</p>
+        """
+    }
+
+    Html""
+}
+`,
+			want: `fn empty(posts: List<Post>) -> Html {
+    if posts == [] {
+        return Html"""
+            <p>No posts yet.</p>
+            """
+    }
+
+    Html""
+}
+`,
+		},
+		{
+			// A message's body is a raw string.
+			name: "keyword declaration",
+			src:  "message welcome(name: String) `\nHello, {$name}!\n`\n",
+			want: "message welcome(name: String) `\n    Hello, {$name}!\n    `\n",
+		},
+		{
+			// The list breaks its elements onto their own lines, so the
+			// literal starts its line.
+			name: "list element",
+			src: `fn main() {
+    rows = ["""
+    a
+    """]
+}
+`,
+			want: `fn main() {
+    rows = [
+        """
+        a
+        """,
+    ]
+}
+`,
+		},
+		{
+			// The call breaks its arguments onto their own lines, so the
+			// opening `"""` starts a line one level in, and the body
+			// sits there.
+			name: "argument on its own line",
+			src: `fn main() {
+    println("""
+        <div>
+          <span>${1}</span>
+        </div>
+        """)
+}
+`,
+			want: `fn main() {
+    println(
+        """
+        <div>
+          <span>${1}</span>
+        </div>
+        """
+    )
+}
+`,
+		},
+		{
+			name: "pipeline head starts its line",
+			src: `fn main() {
+    """
+        a
+        """
+        |> println()
+}
+`,
+			want: `fn main() {
+    """
+    a
+    """
+    |> println()
+}
+`,
+		},
+		{
+			name: "nested literal in a slot",
+			src: `fn page(posts: List<Post>) -> Html {
+    body = Html"""
+    <ul>
+      ${Html.each(posts, fn post -> Html"""
+      <li>${post.title}</li>
+      """)}
+    </ul>
+    """
+    body
+}
+`,
+			want: `fn page(posts: List<Post>) -> Html {
+    body = Html"""
+        <ul>
+          ${Html.each(posts, fn post -> Html"""
+              <li>${post.title}</li>
+              """)}
+        </ul>
+        """
+
+    body
+}
+`,
+		},
+		{
+			name: "raw string after return",
 			src: "fn f(on: Bool) -> String {\n" +
-				"    if on {\n" +
-				"        return `\n" +
-				"            <p>\n" +
-				"              ${raw}\n" +
-				"            </p>\n" +
-				"            `\n" +
-				"    }\n" +
-				"    \"\"\n" +
-				"}\n",
-			want: "fn f(on: Bool) -> String {\n" +
 				"    if on {\n" +
 				"        return `\n" +
 				"        <p>\n" +
@@ -3571,27 +3782,16 @@ func TestFormat_TripleStringBodyAtOpenerLineIndent(t *testing.T) {
 				"\n" +
 				"    \"\"\n" +
 				"}\n",
-		},
-		{
-			// The call breaks its arguments onto their own lines, so the
-			// opening `"""` starts a line one level in, and the body
-			// sits there.
-			name: "argument",
-			src: "fn main() {\n" +
-				"    println(\"\"\"\n" +
-				"        <div>\n" +
-				"          <span>${1}</span>\n" +
-				"        </div>\n" +
-				"        \"\"\")\n" +
-				"}\n",
-			want: "fn main() {\n" +
-				"    println(\n" +
-				"        \"\"\"\n" +
-				"        <div>\n" +
-				"          <span>${1}</span>\n" +
-				"        </div>\n" +
-				"        \"\"\"\n" +
-				"    )\n" +
+			want: "fn f(on: Bool) -> String {\n" +
+				"    if on {\n" +
+				"        return `\n" +
+				"            <p>\n" +
+				"              ${raw}\n" +
+				"            </p>\n" +
+				"            `\n" +
+				"    }\n" +
+				"\n" +
+				"    \"\"\n" +
 				"}\n",
 		},
 	}
@@ -3636,12 +3836,12 @@ func TestFormat_TripleStringCallArg_ContentAtOpening(t *testing.T) {
 }
 
 func TestFormat_TripleStringBinding_Canonical(t *testing.T) {
-	// A binding's triple-quoted body already at the opening line's indent
-	// round-trips unchanged.
+	// A binding's triple-quoted body already one level in from the
+	// opening line round-trips unchanged.
 	src := "fn main() {\n" +
 		"    greeting = \"\"\"\n" +
-		"    hello\n" +
-		"    \"\"\"\n" +
+		"        hello\n" +
+		"        \"\"\"\n" +
 		"}\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)

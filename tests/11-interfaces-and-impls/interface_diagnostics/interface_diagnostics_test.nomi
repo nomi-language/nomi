@@ -44,22 +44,22 @@ test "package-local types can use impl blocks" {
         ),
         files: %{
             "main" => """
-            interface Label {
-              fn label(value: self) -> String
-            }
+                interface Label {
+                  fn label(value: self) -> String
+                }
 
-            struct Thing {
-              name: String
-            }
+                struct Thing {
+                  name: String
+                }
 
-            impl Label for Thing {
-              fn label(value: Thing) -> String { value.name }
-            }
+                impl Label for Thing {
+                  fn label(value: Thing) -> String { value.name }
+                }
 
-            fn main() {
-              Unit
-            }
-            """,
+                fn main() {
+                  Unit
+                }
+                """,
         },
     })
 
@@ -77,24 +77,24 @@ test "duplicate type-owned functions report coherence diagnostics" {
         entry_point: "main",
         files: %{
             "main" => """
-            struct Cookie {
-              flavor: String
-            }
+                struct Cookie {
+                  flavor: String
+                }
 
-            impl Cookie {
-              pub fn new(flavor: String) -> Cookie {
-                Cookie{flavor: flavor}
-              }
+                impl Cookie {
+                  pub fn new(flavor: String) -> Cookie {
+                    Cookie{flavor: flavor}
+                  }
 
-              pub fn new(other: String) -> Cookie {
-                Cookie{flavor: other}
-              }
-            }
+                  pub fn new(other: String) -> Cookie {
+                    Cookie{flavor: other}
+                  }
+                }
 
-            fn main() {
-              Unit
-            }
-            """,
+                fn main() {
+                  Unit
+                }
+                """,
         },
     })
 

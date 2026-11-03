@@ -4,11 +4,11 @@
 //#
 //# ```nomi
 //# pub message cart_items(count: Int) `
-//# .input {$count :integer}
-//# .match $count
-//# one {{{$count} item in your cart}}
-//# * {{{$count} items in your cart}}
-//# `
+//#     .input {$count :integer}
+//#     .match $count
+//#     one {{{$count} item in your cart}}
+//#     * {{{$count} items in your cart}}
+//#     `
 //# ```
 //#
 //# Each translation is an entry of a catalog, a TOML file per locale beside

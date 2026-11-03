@@ -54,9 +54,9 @@ test "a bare Bool failure renders the header and the assertion" {
     assert Err(failure) = testing.check(False)
 
     assert AssertionFailure.format(failure) == """
-    line 54: check failed
-      check False
-    """
+        line 54: check failed
+          check False
+        """
 }
 
 test "a failed comparison renders both operands in the order they were seen" {
@@ -65,14 +65,14 @@ test "a failed comparison renders both operands in the order they were seen" {
     assert Err(failure) = testing.check(actual == expected)
 
     assert AssertionFailure.format(failure) == """
-    line 65: check failed
-      check actual == expected
-      values:
-        actual
-          = "Ada"
-        expected
-          = "Grace"
-    """
+        line 65: check failed
+          check actual == expected
+          values:
+            actual
+              = "Ada"
+            expected
+              = "Grace"
+        """
 }
 
 test "a struct-valued operand renders with its fields sorted, not declared" {
@@ -81,14 +81,14 @@ test "a struct-valued operand renders with its fields sorted, not declared" {
     assert Err(failure) = testing.check(is_same_alpha(left, right))
 
     assert AssertionFailure.format(failure) == """
-    line 81: check failed
-      check is_same_alpha(left, right)
-      values:
-        left
-          = Point{alpha: 1, zed: 2}
-        right
-          = Point{alpha: 9, zed: 2}
-    """
+        line 81: check failed
+          check is_same_alpha(left, right)
+          values:
+            left
+              = Point{alpha: 1, zed: 2}
+            right
+              = Point{alpha: 9, zed: 2}
+        """
 }
 
 test "a bound-name subject renders the expression it was defined as" {
@@ -96,30 +96,30 @@ test "a bound-name subject renders the expression it was defined as" {
     assert Err(failure) = testing.check(alpha_matches)
 
     assert AssertionFailure.format(failure) == """
-    line 96: check failed
-      check alpha_matches
-      defined as:
-        is_same_alpha(Point{zed: 0, alpha: 3}, Point{zed: 0, alpha: 4})
-    """
+        line 96: check failed
+          check alpha_matches
+          defined as:
+            is_same_alpha(Point{zed: 0, alpha: 3}, Point{zed: 0, alpha: 4})
+        """
 }
 
 test "a pattern assertion renders its own keyword once and shows actual" {
     assert Err(failure) = fails_pattern_binding()
 
     assert AssertionFailure.format(failure) == """
-    line 41: pattern did not match
-      assert [_, _] = [1]
-      actual: [1]
-    """
+        line 41: pattern did not match
+          assert [_, _] = [1]
+          actual: [1]
+        """
 }
 
 test "a failed refutation carries the refute keyword and its own reason" {
     assert Err(failure) = fails_refutation()
 
     assert AssertionFailure.format(failure) == """
-    line 49: refute failed
-      refute True
-    """
+        line 49: refute failed
+          refute True
+        """
 }
 
 test "the rendered text is an ordinary String and can be printed" {

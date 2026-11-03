@@ -64,9 +64,9 @@ impl Toml {
     //!     name = "demo"
     //!     """
     //! ) == """
-    //! [module]
-    //! name = "demo"
-    //! """
+    //!     [module]
+    //!     name = "demo"
+    //!     """
     //!
     //! assert Toml.text(Toml"title = 'demo'") == "title = 'demo'"
     //
@@ -281,16 +281,16 @@ impl CheckedLiteral<ToToml, Toml> for Toml {
     //! tags = ["a", "b"]
     //!
     //! t = Toml"""
-    //! [servers.${name}]
-    //! port = ${port}
-    //! tags = ${tags}
-    //! """
+    //!     [servers.${name}]
+    //!     port = ${port}
+    //!     tags = ${tags}
+    //!     """
     //!
     //! assert Toml.text(t) == """
-    //! [servers."web 1"]
-    //! port = 8080
-    //! tags = ["a", "b"]
-    //! """
+    //!     [servers."web 1"]
+    //!     port = 8080
+    //!     tags = ["a", "b"]
+    //!     """
     //!
     //! // A string cannot add a key: its quotes and newline are escaped.
     //! evil = "x\"\nadmin = true"

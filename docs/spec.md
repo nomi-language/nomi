@@ -424,9 +424,9 @@ quoted string does. Its body is cut by three rules, in order:
 ```nomi
 fn main() {
     sql = """
-    SELECT *
-      FROM users
-    """
+        SELECT *
+          FROM users
+        """
 
     dbg sql // "SELECT *\n  FROM users"
 }
@@ -7491,11 +7491,11 @@ Text a person reads is declared once, in the program's source language, with `me
 ```nomi
 /// How many items the cart holds.
 pub message cart_items(count: Int) `
-.input {$count :integer}
-.match $count
-one {{{$count} item in your cart}}
-* {{{$count} items in your cart}}
-`
+    .input {$count :integer}
+    .match $count
+    one {{{$count} item in your cart}}
+    * {{{$count} items in your cart}}
+    `
 ```
 
 #### The declaration

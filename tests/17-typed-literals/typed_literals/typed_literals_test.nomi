@@ -76,9 +76,9 @@ test "typed literals pass static and dynamic fragments to tag impls" {
     assert Joiner"static text" == "static text"
 
     msg = Joiner"""
-    Hello, ${name}!
-    You are ${age} years old.
-    """
+        Hello, ${name}!
+        You are ${age} years old.
+        """
 
     assert msg == "Hello, Alice!\nYou are 30 years old."
 
@@ -110,9 +110,9 @@ test "SQL typed literal turns dynamic slots into ordered params" {
     assert param_strings(q3) == []
 
     q4 = SQL"""
-    INSERT INTO users (id, name)
-    VALUES (${user_id}, ${name})
-    """
+        INSERT INTO users (id, name)
+        VALUES (${user_id}, ${name})
+        """
 
     assert q4.sql == "INSERT INTO users (id, name)\nVALUES (?, ?)"
     assert param_strings(q4) == ["42", "Alice"]

@@ -200,15 +200,15 @@ test "a case subject in a function reports its rows" {
     assert Err(failure) = case_subject(1)
 
     assert AssertionFailure.format(failure) == """
-    line 129: assertion failed
-      assert case x {
-          1 -> False
-          _ -> x > 0
-      }
-      values:
-        x
-          = 1
-    """
+        line 129: assertion failed
+          assert case x {
+              1 -> False
+              _ -> x > 0
+          }
+          values:
+            x
+              = 1
+        """
 }
 
 test "a Type witness is a row" {
@@ -219,14 +219,14 @@ test "a Type witness is a row" {
     assert Err(failure) = testing.check(has(Context.root(), t))
 
     assert AssertionFailure.format(failure) == """
-    line 219: check failed
-      check has(Context.root(), t)
-      values:
-        Context.root()
-          = <context>
-        t
-          = Type
-    """
+        line 219: check failed
+          check has(Context.root(), t)
+          values:
+            Context.root()
+              = <context>
+            t
+              = Type
+        """
 }
 
 test "a nested block may rebind a name, and the outer one keeps its definition" {
@@ -242,11 +242,11 @@ test "a nested block may rebind a name, and the outer one keeps its definition" 
     assert Err(failure) = testing.check(ok)
 
     assert AssertionFailure.format(failure) == """
-    line 242: check failed
-      check ok
-      defined as:
-        id(1) == 2
-    """
+        line 242: check failed
+          check ok
+          defined as:
+            id(1) == 2
+        """
 }
 
 test "an assertion binding and a pattern may rebind a name" {
@@ -263,16 +263,16 @@ test "a pipe binding whose stage holds a pipe records its spine" {
     assert Err(failure) = testing.check(ok)
 
     assert AssertionFailure.format(failure) == """
-    line 263: check failed
-      check ok
-      defined as:
-        [1, 2] |> Iter.any(fn x: Int -> x |> double() > 10)
-      pipeline values:
-        [1, 2]
-          = [1, 2]
-        [1, 2] |> Iter.any(fn x: Int -> x |> double() > 10)
-          = False
-    """
+        line 263: check failed
+          check ok
+          defined as:
+            [1, 2] |> Iter.any(fn x: Int -> x |> double() > 10)
+          pipeline values:
+            [1, 2]
+              = [1, 2]
+            [1, 2] |> Iter.any(fn x: Int -> x |> double() > 10)
+              = False
+        """
 }
 
 test "an annotated pipe binding" {

@@ -425,10 +425,10 @@ fn main() {
     name = "Alice"
 
     query = """
-    SELECT *
-    FROM users
-    WHERE name = '${name}'
-    """
+        SELECT *
+        FROM users
+        WHERE name = '${name}'
+        """
 
     io.print(query)
 }
@@ -453,10 +453,10 @@ fn main() {
     template = `price: ${PRICE}`
 
     query = `
-    SELECT *
-    FROM invoices
-    WHERE total > ${MIN_TOTAL}
-    `
+        SELECT *
+        FROM invoices
+        WHERE total > ${MIN_TOTAL}
+        `
 
     io.print(pattern)
     io.print(template)
