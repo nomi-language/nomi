@@ -288,6 +288,14 @@ reports the case as `BLOCKED` with that diagnostic. The builder's own
 decline reason is shown only with `NOMI_DEBUG_LOWERING=1`, which adds it to
 each such diagnostic as a hint.
 
+A dispatched call reaches every retained implementation of its method. One
+with none blocks the program only when some module implements the method
+without a dispatch entry (`ir.Module.ImplementUnretained`: the body was
+declined, or the type's values do not dispatch). A method nothing
+implements is not reported: no value of an implementing type exists, so
+the call runs over none (`Handler.kind` over an empty `List<Handler>`), and
+were it reached it would stop with the VM's dispatch miss.
+
 The builder's own type is `kind` (a tag plus declaration pointers, spelled
 in Nomi by `nomi()`), and a value is an `expr`: its IR temporary and its
 kind. Do not add Go text or Go names to the builder.

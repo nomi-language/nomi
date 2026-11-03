@@ -266,7 +266,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, holes map[st
 		}
 	}
 	for _, k := range view.params {
-		if !irCallableValueKind(k) {
+		if !irCallOperandKind(k) {
 			return nil, "a generic stdlib instance's parameter outside the domain: " + f.key + " at " + kindsNomi(args)
 		}
 	}
