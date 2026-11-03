@@ -221,6 +221,21 @@ module is. `TestProgramStdModulesQualify` holds each listed module to the
 rule: no `host fn` or `host type`, no shared std module imports it, and it
 checks and lowers with no decline.
 
+What a listed module costs a program is its lowering. Its analysis is the
+shared one (`std.Shared`) and is not repeated: for the HTTP chapter's first
+tour block, analysis takes about 2 ms and lowering the program's own file
+about 3 ms, while lowering the listed modules it reaches (std/http,
+std/http_testing, std/url, std/fs, std/net, std/tls and the rest) takes the
+remaining 115 ms or so. Their lowering is not kept from one program to the
+next: it builds the program's type registry entries, impl index entries and
+generic std instances, and the program's own lowering reads and adds to all
+three, so a reused lowering would have to be frozen against every one of
+those writes. The lowering is kept fast instead, which also serves `nomi run`,
+where every process lowers one program. `kindmemo.go` memoizes the retention
+predicates, `stdHostOriginKind` is an index, the lint describes an
+instruction only for a violation, and a generic std instance's module binding
+clones the earlier modules' index rather than refilling it.
+
 A listed module's reference editor checks the module from edited source, and
 the listed modules its editor imports are lowered beside it from the shared
 analysis (std/storage_testing beside an edited std/storage). Those name the
@@ -269,6 +284,17 @@ each such diagnostic as a hint.
 The builder's own type is `kind` (a tag plus declaration pointers, spelled
 in Nomi by `nomi()`), and a value is an `expr`: its IR temporary and its
 kind. Do not add Go text or Go names to the builder.
+
+`irRetainedStructKind` and `irRetainedEnumKind` keep each typeDef's last
+answer, stamped with a process-wide epoch (`kindmemo.go`). A function that
+writes an existing typeDef's fields, variants, slots, layout or
+lowerability opens a `changingTypes` bracket around the writes: the memo is
+off while one is open, and opening or closing one invalidates every stored
+answer. A function that builds a new typeDef and writes nothing else opens a
+`constructingType` bracket, which turns the memo off without invalidating.
+Under `go test` every memoized answer is recomputed and compared, so a write
+outside a bracket fails the first test that reads the stale answer;
+`TestKindMemo_*` count the walks one lowering makes and plant such a write.
 
 ### Instantiation and dispatch
 
