@@ -155,3 +155,48 @@ fn main() {
 		}
 	}
 }
+
+// A Server's max_body limits every request's body, as Request.limit_body
+// does: a form of exactly the limit is read, one byte more is
+// Error.BodyTooLarge, and a route's own limit only lowers the server's.
+func TestServer_MaxBodyLimitsEveryRequest(t *testing.T) {
+	got := run(t, `import std/http.{Body, Client, Request, Response, Server, Status}
+import std/http_testing
+import std/io
+import std/url.{Query, Url}
+
+fn echo(request: Request) -> Response {
+    limited = if request.url.path == "/small" { Request.limit_body(request, 3) } else { request }
+
+    case Request.form(limited) {
+        Ok(form) -> Response{body: Body.Text(Query.get(form, "a") |> Maybe.with_default(""))}
+        Err(e) -> Response.error(Status.request_entity_too_large, "${e}")
+    }
+}
+
+fn main() {
+    http_testing.with_server(echo, server: Server{max_body: Some(5)}, fn server -> {
+        post = fn path: String, a: String -> {
+            url = Url.resolve_text(server.url, path)!
+            r = Client.post_form(server.client, url, Query[#("a", a)])!
+            io.print("${path} ${a}: ${Status.code(r.status)} ${Response.text(r)!}")
+        }
+
+        post("/", "123")
+        post("/", "1234")
+        post("/small", "1")
+        post("/small", "12")
+    })
+}
+`)
+	for _, w := range []string{
+		"/ 123: 200 123",
+		"/ 1234: 413 the body is larger than 5 bytes",
+		"/small 1: 200 1",
+		"/small 12: 413 the body is larger than 3 bytes",
+	} {
+		if !strings.Contains(got, w) {
+			t.Errorf("output lacks %q:\n%s", w, got)
+		}
+	}
+}
