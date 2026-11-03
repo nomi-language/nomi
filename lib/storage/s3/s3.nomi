@@ -317,7 +317,7 @@ impl Store for Bucket {
         storage.check_key(key)?
 
         case bucket.config.public_base {
-            Some(base) -> Ok(Url.join_path(base, [key]))
+            Some(base) -> Ok(storage.join_key(base, key))
             None -> Ok(object_url(bucket.config, key))
         }
     }

@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 75
-declared-cases 834
+declared-cases 841
 failing 0
 C actors
 E 0
@@ -87,8 +87,8 @@ T test result: ok. 20 passed, 0 failed
 T
 C calendar
 E 0
-N 61
-H b162e51d293e34805491d061c9f36bc242b06f0d47d1b94ef746aebaa0543f52
+N 65
+H cd73cf5e873fa6e615db744efb382e9895fe71e2a1d02250514647205bb58e76
 T ok <root>/std/calendar.nomi :: Months //! test line 349
 T ok <root>/std/calendar.nomi :: Hours //! test lines 377-379
 T ok <root>/std/calendar.nomi :: Date //! test line 458
@@ -126,31 +126,35 @@ T ok <root>/std/calendar.nomi :: impl / to_time //! test line 1090
 T ok <root>/std/calendar.nomi :: impl / new //! test lines 1096-1097
 T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1139-1142
 T ok <root>/std/calendar.nomi :: impl / between //! test lines 1155-1156
-T ok <root>/std/calendar.nomi :: impl / with_offset //! test lines 1403-1404
-T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1418-1419
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1427-1430
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 1444-1447
-T ok <root>/std/calendar.nomi :: Disambiguation //! test lines 1733-1747
-T ok <root>/std/calendar.nomi :: DateTime //! test lines 1776-1781
-T ok <root>/std/calendar.nomi :: impl / format //! test lines 1793-1797
-T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 1813-1814
-T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 1822-1823
-T ok <root>/std/calendar.nomi :: impl / in_zone //! test lines 1850-1856
-T ok <root>/std/calendar.nomi :: impl / from_instant_in //! test lines 1889-1890
-T ok <root>/std/calendar.nomi :: impl / now_in //! test line 1904
-T ok <root>/std/calendar.nomi :: impl / to_offset //! test lines 1913-1914
-T ok <root>/std/calendar.nomi :: impl / with_zone //! test lines 1920-1921
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1937-1940
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 1954-1957
-T ok <root>/std/calendar.nomi :: Weekday //! test line 2203
-T ok <root>/std/calendar.nomi :: impl / format_relative //! test lines 2302-2307
-T ok <root>/std/calendar.nomi :: DateFields //! test lines 2336-2337
-T ok <root>/std/calendar.nomi :: TimeFields //! test line 2380
-T ok <root>/std/calendar.nomi :: DateTimeFields //! test line 2421
-T ok <root>/std/calendar.nomi :: DatePattern //! test lines 2466-2467
-T ok <root>/std/calendar.nomi :: TimePattern //! test line 2510
-T ok <root>/std/calendar.nomi :: DateTimePattern //! test line 2551
-T test result: ok. 61 passed, 0 failed
+T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1168-1171
+T ok <root>/std/calendar.nomi :: impl / to_instant //! test lines 1182-1190
+T ok <root>/std/calendar.nomi :: impl / with_offset //! test lines 1439-1440
+T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1454-1455
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1463-1466
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 1480-1483
+T ok <root>/std/calendar.nomi :: impl / to_naive //! test lines 1491-1492
+T ok <root>/std/calendar.nomi :: Disambiguation //! test lines 1776-1790
+T ok <root>/std/calendar.nomi :: DateTime //! test lines 1819-1824
+T ok <root>/std/calendar.nomi :: impl / format //! test lines 1836-1840
+T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 1856-1857
+T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 1865-1866
+T ok <root>/std/calendar.nomi :: impl / in_zone //! test lines 1893-1899
+T ok <root>/std/calendar.nomi :: impl / from_instant_in //! test lines 1932-1933
+T ok <root>/std/calendar.nomi :: impl / now_in //! test line 1947
+T ok <root>/std/calendar.nomi :: impl / to_offset //! test lines 1956-1957
+T ok <root>/std/calendar.nomi :: impl / to_naive //! test lines 1964-1965
+T ok <root>/std/calendar.nomi :: impl / with_zone //! test lines 1973-1974
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1990-1993
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 2007-2010
+T ok <root>/std/calendar.nomi :: Weekday //! test line 2256
+T ok <root>/std/calendar.nomi :: impl / format_relative //! test lines 2355-2360
+T ok <root>/std/calendar.nomi :: DateFields //! test lines 2389-2390
+T ok <root>/std/calendar.nomi :: TimeFields //! test line 2433
+T ok <root>/std/calendar.nomi :: DateTimeFields //! test line 2474
+T ok <root>/std/calendar.nomi :: DatePattern //! test lines 2519-2520
+T ok <root>/std/calendar.nomi :: TimePattern //! test line 2563
+T ok <root>/std/calendar.nomi :: DateTimePattern //! test line 2604
+T test result: ok. 65 passed, 0 failed
 T
 C channels
 E 0
@@ -1091,32 +1095,34 @@ T test result: ok. 7 passed, 0 failed
 T
 C storage
 E 0
-N 6
-H b84f42a18f49add57c541217ecb69baafd06f4e4c182f701f9486f68efed80d6
-T ok <root>/std/storage.nomi :: Error //! test line 67
-T ok <root>/std/storage.nomi :: Store //! test lines 151-156
-T ok <root>/std/storage.nomi :: check_key //! test lines 183-192
-T ok <root>/std/storage.nomi :: check_content_type //! test lines 226-229
-T ok <root>/std/storage.nomi :: local //! test lines 273-283
-T ok <root>/std/storage.nomi :: handler //! test lines 474-491
-T test result: ok. 6 passed, 0 failed
+N 7
+H b29c81c645658476c69dc80d461d092aa6366521d3828a3bcef7cc11222a91c9
+T ok <root>/std/storage.nomi :: Error //! test line 74
+T ok <root>/std/storage.nomi :: Store //! test lines 158-163
+T ok <root>/std/storage.nomi :: check_key //! test lines 191-203
+T ok <root>/std/storage.nomi :: join_key //! test lines 246-248
+T ok <root>/std/storage.nomi :: check_content_type //! test lines 259-262
+T ok <root>/std/storage.nomi :: local //! test lines 317-327
+T ok <root>/std/storage.nomi :: handler //! test lines 558-575
+T test result: ok. 7 passed, 0 failed
 T
 C storage_testing
 E 0
-N 6
-H b5e2564bd8669b65cfee2fff7010bb5e38990ecb5a03f7266fe7ca7e660c363c
+N 7
+H 9c497df59483b56a6021adc9c353068e99a40ef7c4598addbc44e6925884f77a
 T ok <root>/std/storage_testing.nomi :: Memory //! test lines 42-45
 T ok <root>/std/storage_testing.nomi :: impl / keys //! test lines 65-68
 T ok <root>/std/storage_testing.nomi :: Failing //! test lines 133-136
-T ok <root>/std/storage_testing.nomi :: conformance //! test line 202
-T ok <root>/std/storage_testing.nomi :: rules //! test line 222
-T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 229
-T test result: ok. 6 passed, 0 failed
+T ok <root>/std/storage_testing.nomi :: conformance //! test line 203
+T ok <root>/std/storage_testing.nomi :: rules //! test line 223
+T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 230
+T ok <root>/std/storage_testing.nomi :: odd_keys //! test line 255
+T test result: ok. 7 passed, 0 failed
 T
 C strings
 E 0
-N 50
-H 62d8f925fa5fe0acf1f24d24689026db5b91c9fc5f851c7b4aebd78c6d376b41
+N 51
+H f80561a862ca45f4981d3f56ebdf59771bc9a96f893e02138d48210a7e38294f
 T ok <root>/std/strings.nomi :: impl / contains //! test lines 78-80
 T ok <root>/std/strings.nomi :: impl / contains //! test lines 89-92
 T ok <root>/std/strings.nomi :: impl / contains //! test lines 101-102
@@ -1155,19 +1161,20 @@ T ok <root>/std/strings.nomi :: impl / words //! test lines 546-550
 T ok <root>/std/strings.nomi :: impl / lines //! test lines 557-562
 T ok <root>/std/strings.nomi :: impl / trim //! test lines 569-571
 T ok <root>/std/strings.nomi :: impl / to_int //! test lines 578-582
-T ok <root>/std/strings.nomi :: impl / to_decimal //! test lines 591-593
-T ok <root>/std/strings.nomi :: impl / to_bytes //! test lines 598-601
-T ok <root>/std/strings.nomi :: impl / to_codepoints //! test lines 606-610
-T ok <root>/std/strings.nomi :: impl / from_codepoints //! test lines 617-628
-T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 670-677
-T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 683-684
-T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 698-699
-T ok <root>/std/strings.nomi :: impl / length //! test lines 715-716
-T ok <root>/std/strings.nomi :: impl / is_contained_in //! test lines 814-822
-T ok <root>/std/strings.nomi :: impl / to_string //! test lines 865-866
-T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 880-882
-T ok <root>/std/strings.nomi :: impl / inspect //! test lines 892-893
-T test result: ok. 50 passed, 0 failed
+T ok <root>/std/strings.nomi :: impl / to_float //! test lines 594-599
+T ok <root>/std/strings.nomi :: impl / to_decimal //! test lines 608-610
+T ok <root>/std/strings.nomi :: impl / to_bytes //! test lines 615-618
+T ok <root>/std/strings.nomi :: impl / to_codepoints //! test lines 623-627
+T ok <root>/std/strings.nomi :: impl / from_codepoints //! test lines 634-645
+T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 687-694
+T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 700-701
+T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 715-716
+T ok <root>/std/strings.nomi :: impl / length //! test lines 732-733
+T ok <root>/std/strings.nomi :: impl / is_contained_in //! test lines 831-839
+T ok <root>/std/strings.nomi :: impl / to_string //! test lines 882-883
+T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 897-899
+T ok <root>/std/strings.nomi :: impl / inspect //! test lines 909-910
+T test result: ok. 51 passed, 0 failed
 T
 C summable
 E 0

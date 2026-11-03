@@ -223,9 +223,10 @@ dbg line 17: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avata
 dbg line 21: Headers.get(response.headers, "Content-Type") = Some("image/png")
 -->
 
-A key is ASCII letters, digits, `-`, `_`, `.` and `~` in segments
-separated by `/`, and no segment starts with a dot. So a key taken from a
-request cannot reach outside a local store's directory.
+A key is segments separated by `/`. A segment may hold spaces,
+punctuation and letters of any script, but not a control character or a
+`\`, and it may not start with a dot. So a key taken from a request
+cannot reach outside a local store's directory.
 
 ## Testing against a real server
 
