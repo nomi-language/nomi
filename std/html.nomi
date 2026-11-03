@@ -19,8 +19,9 @@
 //# }
 //# ```
 //#
-//# Each `${...}` is written by where it stands. In element text a `String`
-//# is escaped and an `Html` is inserted as it is; a quoted attribute value
+//# Each `${...}` is written by where it stands. In element text an `Html`
+//# is inserted as it is, a `ToHtml` value renders itself, and a `String` or
+//# any other `Display` value is escaped as text; a quoted attribute value
 //# takes any `Display`; the start of an `href` or `src` takes a `Url` or a
 //# `SafeUrl`; later in a URL a value is escaped for the path segment, query
 //# value or fragment it stands in, so `/p/${id}` writes a `/` in `id` as
@@ -134,10 +135,11 @@ impl Html {
     }
 }
 
-/// A value an element's content can show: `String` and the numbers as
-/// escaped text, an `Html` as it is, a `List<Html>` joined, and a
-/// `Maybe<Html>`'s `None` as nothing. A program's own type can render
-/// itself by implementing it.
+/// A value that renders itself in an element's content: `String` and the
+/// numbers as escaped text, an `Html` as it is, a `List<Html>` joined, and
+/// a `Maybe<Html>`'s `None` as nothing. Element content writes a `Display`
+/// value that is not a `ToHtml` as escaped text; a program's own type
+/// implements `ToHtml` to render as markup instead.
 pub interface ToHtml {
     fn to_html(value: self) -> Html
 }
@@ -282,6 +284,10 @@ fn assemble(parts: List<String>) -> Html {
 
 fn slot_text(value: ToHtml) -> String {
     ToHtml.to_html(value).text
+}
+
+fn slot_text_display(value: Display) -> String {
+    escape("${value}")
 }
 
 fn slot_rcdata(value: Display) -> String {

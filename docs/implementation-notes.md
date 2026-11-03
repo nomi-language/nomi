@@ -127,8 +127,15 @@ visits the slot expressions once, under `Parts`. The builder walks the
 expansion in the literal's place, the checker checks it, and the IR builder
 lowers it. The added nodes are placed on characters of the literal no node
 is placed on, the quotes and each slot's `${`, since resolutions are keyed by
-position. The checker rewrites an argument-type error at a slot into what the
-slot takes, with help for its context (`htmlSlotHelp`).
+position. Element content takes a `ToHtml` or another `Display`, which one
+function's parameter cannot say, so the checker checks each `slot_text`
+argument first (`chooseHtmlTextSlots`): a type that is `Display` and not
+`ToHtml`, and is not std's `Maybe`, `Result`, a collection or a tuple,
+moves the call to `slot_text_display`, and the reference at the callee's
+position with it. The argument's type is kept in `checkedSlots`, so checking
+the call does not check the argument again. The checker rewrites an
+argument-type error at a slot into what the slot takes, with help for its
+context (`htmlSlotHelp`).
 
 A file that imports std/html gains `import std/html as html$`
 (`withHtmlImport`), so `html$` reaches std/html's private slot functions as

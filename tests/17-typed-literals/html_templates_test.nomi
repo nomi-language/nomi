@@ -115,3 +115,42 @@ test "Html values are equal by their text" {
     assert Html"<b>x</b>" == Html.trusted("<b>x</b>")
     assert Html"<b>${"<"}</b>" != Html.trusted("<b><</b>")
 }
+
+struct Handle {
+    name: String
+}
+
+impl Display for Handle {
+    fn to_string(handle: Handle) -> String {
+        "<@${handle.name}>"
+    }
+}
+
+struct Badge {
+    count: Int
+}
+
+impl Display for Badge {
+    fn to_string(badge: Badge) -> String {
+        "${badge.count}"
+    }
+}
+
+impl ToHtml for Badge {
+    fn to_html(badge: Badge) -> Html {
+        Html"<span class='badge'>${badge.count}</span>"
+    }
+}
+
+fn shown(value: Display) -> Html {
+    Html"<td>${value}</td>"
+}
+
+test "element text writes any other Display value as escaped text" {
+    assert render(Html"<td>${Handle{name: "bo&co"}}</td>") == "<td>&lt;@bo&amp;co&gt;</td>"
+    assert render(Html"<td>${3 > 2}</td>") == "<td>True</td>"
+    assert render(shown(Handle{name: "x"})) == "<td>&lt;@x&gt;</td>"
+
+    // A type that renders itself is written by its ToHtml.
+    assert render(Html"<td>${Badge{count: 2}}</td>") == "<td><span class='badge'>2</span></td>"
+}

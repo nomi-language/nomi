@@ -7393,7 +7393,7 @@ Each `${...}` slot has the context of where it stands, which decides how its val
 
 | Context | Example | The value must be | Written as |
 |---|---|---|---|
-| Element content | `<p>${x}</p>` | `ToHtml` | `String` and numbers escaped as text; `Html` as it is; `List<Html>` joined; `Maybe<Html>`'s `None` as nothing |
+| Element content | `<p>${x}</p>` | `ToHtml`, or another `Display` | a `ToHtml` value by its `to_html`: `String` and numbers escaped as text, `Html` as it is, `List<Html>` joined, `Maybe<Html>`'s `None` as nothing; another `Display` value's text escaped |
 | Text of `<title>` or `<textarea>` | `<title>${t}</title>` | `Display` | escaped text; an `Html` is refused, since its markup could end the element |
 | Quoted attribute value | `class='a ${c}'`, `data-reaction="${kind}"` | `Display` | escaped for an attribute: `&`, `<`, `>`, `"` and `'` |
 | URL attribute, the start of its value | `href="${link}"` | `UrlValue` (`Url`, `SafeUrl`) | a `Url` whose scheme is not `http`, `https`, `mailto` or `tel` as `about:invalid#unsafe-url`; then escaped |
@@ -7404,6 +7404,8 @@ Each `${...}` slot has the context of where it stands, which decides how its val
 The URL attributes are `action`, `background`, `cite`, `formaction`, `href`, `icon`, `longdesc`, `manifest`, `poster`, `profile`, `src`, `usemap`, `xmlns`, and `data` on `<object>`.
 
 A value of the wrong type is an error at the slot that says what the slot takes: `<title>${page}</title>` with an `Html` is ``this slot takes a `Display`, and an `Html` is not one``, with help for the context.
+
+In element content, a type that implements `ToHtml` renders itself, even when it is also `Display`. Std's `Maybe`, `Result`, collections and tuples are `Display`, but their text is not the value's, `Some(x)` or `[a, b]`, so element content refuses one that is not `ToHtml`: `<p>${names}</p>` with a `List<String>` is ``element content does not show a `List<String>` ``, with help to render the elements with `Html.each`. A value of a type parameter is taken as a `ToHtml`.
 
 A slot anywhere else is an error at the slot:
 
@@ -7424,7 +7426,7 @@ A raw body, ``Html`...` ``, is a template with no slots under the same rules.
 
 **The value.** Static text is written exactly as it stands, after a triple-quoted literal's indentation strip; no whitespace is collapsed. An `Html` built from templates, `Html.text`, `Html.each` and `Html.concat` is balanced markup, because each template was checked and each slot's value was escaped or was itself such an `Html`. `Html.trusted(markup)` is the one way to insert markup unchecked, for HTML a trusted renderer produced, such as Markdown.
 
-**How it is built.** The literal is read once, when the program is checked; nothing is parsed when it runs. It stands for a call of std/html's `assemble` over the static text and one call per slot. The slot's context picks that function, and the function's parameter type is the slot's type rule:
+**How it is built.** The literal is read once, when the program is checked; nothing is parsed when it runs. It stands for a call of std/html's `assemble` over the static text and one call per slot. The slot's context picks that function, and in element content the value's type does too (`slot_text` for a `ToHtml`, `slot_text_display` for another `Display`); the function's parameter type is the slot's type rule:
 
 ```text
 html.assemble(["<p class=\"", html.slot_attribute(c), "\">", html.slot_text(x), "</p>"])
