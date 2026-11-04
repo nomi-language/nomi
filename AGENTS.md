@@ -625,6 +625,12 @@ Rules enforced by something in the repository:
   or a heading its chapter lacks.
 - `TestScriptsNameGoPackagesThatExist` and `TestScriptsAreExecutable` hold
   `scripts/` to the tree.
+- `nomi run`, `check`, `test` and `build` keep each program in the artifact
+  cache ([kept programs](docs/implementation-notes.md#kept-programs)). Under
+  `go test` a process keeps none unless the test sets `NOMI_ARTIFACT_CACHE`
+  to a directory of its own; a `nomi` a test starts keeps them under the
+  directory the test binary chose. `NOMI_DEBUG_ARTIFACT_CACHE=1` says why a
+  command read or kept nothing.
 - `internal/ffirun`'s cache refuses the real user cache under `go test`; set
   `NOMI_FFIRUN_CACHE_ROOT`. The managed toolchain's cache refuses it too
   (`NOMI_TOOLCHAIN_ROOT`), and a module download refuses a `GOMODCACHE`

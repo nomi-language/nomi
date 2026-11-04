@@ -23,6 +23,25 @@ func TestTestsWriteNoUserCache(t *testing.T) {
 	}
 }
 
+// TestTestsKeepNoProgramUnlessTheyAsk holds ProgramRoot under go test: off
+// at the directory init chose, so a test that loads a program loads it
+// afresh, and on at a directory the test set.
+func TestTestsKeepNoProgramUnlessTheyAsk(t *testing.T) {
+	t.Setenv(RootEnv, testRoot())
+	if root := ProgramRoot(); root != "" {
+		t.Fatalf("a test that asked for no cache keeps programs under %s", root)
+	}
+	dir := t.TempDir()
+	t.Setenv(RootEnv, dir)
+	if root := ProgramRoot(); root != dir {
+		t.Fatalf("a test that set %s=%s keeps programs under %q", RootEnv, dir, root)
+	}
+	t.Setenv(RootEnv, "off")
+	if root := ProgramRoot(); root != "" {
+		t.Fatalf("%s=off keeps programs under %s", RootEnv, root)
+	}
+}
+
 // TestCompilerIDIsTheBuildID reads this test binary's Go build ID, which the
 // std bundle is cached under.
 func TestCompilerIDIsTheBuildID(t *testing.T) {

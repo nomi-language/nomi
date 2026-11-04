@@ -205,6 +205,35 @@ needs no `go.mod`.
 
 The REPL compiles each input as a new program that sees the declarations and top-level bindings of the inputs before it, and runs it on one live VM. An earlier input never runs again: a later input reads the value an earlier binding computed, and a closure keeps the value it captured. Redefining a function or type affects later inputs only. An input that fails to check, faults or is blocked prints its error and changes nothing.
 
+### The artifact cache
+
+`nomi run`, `nomi check`, `nomi test` and `nomi build` keep each program
+they check and compile in the artifact cache, `<user cache>/nomi/artifacts`
+(`~/Library/Caches` on macOS, `~/.cache` on Linux, `%LocalAppData%` on
+Windows), or `NOMI_ARTIFACT_CACHE`. The next command over the same files
+reads it and checks and compiles nothing: an unchanged program of 50,000
+lines runs in about 0.06 s instead of 2 s. A program is kept only when it
+checks with no error and every part of it a run or its tests reach can
+run, so a command that reads one prints exactly what it would print
+otherwise. A program with Go bindings is not kept.
+
+A program is read again only while the files its build can read are as
+they were: its `.nomi` files and every other in its project and its
+dependencies, `nomi.toml` and the other `.toml` files (message catalogs),
+`go.mod` and `go.sum`, the files under a directory an `embed` reads, and
+any `nomi.toml`, `main.nomi` or `go.mod` above the project. Any change to
+them, or a new `nomi`, builds the program again; other files the project
+holds, such as what a run writes, change nothing. A file saved with the
+same text is not a change. The settings in `NOMI_` variables are part of
+what is kept, so a command with other settings builds again.
+
+`std` holds the standard library's artifacts and `programs` the programs'.
+A program nothing has read for five days is removed by the next command
+that keeps one, which looks at most once an hour. The cache is safe to
+delete. `NOMI_ARTIFACT_CACHE=off` keeps and reads nothing, and
+`NOMI_DEBUG_ARTIFACT_CACHE=1` says on stderr, for each command, whether it
+read a kept program and why not.
+
 ## Projects
 
 ### Starting a project: `nomi new` and `nomi init`
@@ -1308,7 +1337,8 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_FFIRUN_CACHE_ROOT` | The directory that holds Go-binding builds, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
 | `NOMI_FFIRUN_CACHE_MAX_ENTRIES` | How many build directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
-| `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where a `nomi` built from source keeps what it compiles once and reads back in later runs: today the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
+| `NOMI_ARTIFACT_CACHE` | The directory, in place of `<user cache>/nomi/artifacts`, where `nomi` keeps what it compiles once and reads back in later runs: each program `nomi run`, `check`, `test` and `build` compiled ([The artifact cache](#the-artifact-cache)), and for a `nomi` built from source the standard library's interfaces and its lowering, which a release embeds instead. `off` keeps nothing. The cache is safe to delete. |
+| `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |
 | `NOMI_DEBUG_STD_BUNDLE` | For work on the compiler. `1` reports on stderr why a cached standard library lowering or its cached interfaces were not used. |
 
 ## Editors and debugger
