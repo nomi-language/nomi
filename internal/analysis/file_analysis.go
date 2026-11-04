@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 	"sync/atomic"
+	"unicode"
 
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -39,6 +40,18 @@ type FileAnalysis struct {
 	boot *bootSummary
 }
 
+// scopeNames are the file's ScopeNames that name types, capitalized, or
+// those that name values.
+func (d *FileDecls) scopeNames(types bool) []string {
+	var out []string
+	for _, name := range d.ScopeNames {
+		if name != "" && unicode.IsUpper([]rune(name)[0]) == types {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 // FileDecls is the declaration part of a file's analysis. See FileAnalysis.
 type FileDecls struct {
 	ModuleScope *Scope
@@ -47,6 +60,13 @@ type FileDecls struct {
 	// that names the full path where a local or a declaration shadows the
 	// short name. A single-segment path has no entry.
 	ImportedFiles map[string][]string
+	// ScopeNames are names the file could reach without declaring or
+	// importing them, which a "did you mean" hint offers beside the ones
+	// in its scope, a capitalized one for a type and any other for a
+	// value: a REPL session's names, which the session imports into an
+	// input's file only when the input names them
+	// (SourceProgram.ScopeNames).
+	ScopeNames []string
 	// FilePath is the absolute path of the file this analysis describes.
 	// Set by BuildProject for every project-loaded file. A user file's
 	// symbols carry it as their SourceFile (builder.define). Empty for an

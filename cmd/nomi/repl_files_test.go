@@ -73,3 +73,40 @@ func TestReplVM_ARedefinedImplReachesEarlierFunctions(t *testing.T) {
 		"impl P {\n  pub fn get(p: P) -> Int {\n    p.x * 10\n  }\n}\nuse_get(P{x: 3})\n",
 		"\"one 1\"\n\"two 1\"\n3\n30\n")
 }
+
+// A derive in a later input for an earlier input's type replaces the impl
+// the type had, for every derivable interface: the Debug every type has
+// with no derive, a hand-written impl, and an earlier derive. Code an
+// earlier input compiled calls the new impl too.
+func TestReplVM_ALaterDeriveReplacesTheTypesImpl(t *testing.T) {
+	replExpect(t, "import std::json.{Json, ToJson, FromJson}\n"+
+		"struct R {\n  x: Int\n}\nfn show(r: R) -> String {\n  Debug.inspect(r)\n}\n"+
+		"derive Debug for R\nR{x: 5}\n[R{x: 6}]\n"+
+		"impl Debug for R {\n  fn inspect(r: R) -> String {\n    \"custom ${r.x}\"\n  }\n}\nshow(R{x: 7})\n"+
+		"derive Debug for R\nshow(R{x: 8})\n"+
+		"impl Display for R {\n  fn to_string(r: R) -> String {\n    \"hand ${r.x}\"\n  }\n}\n\"${R{x: 1}}\"\n"+
+		"derive Display for R\n\"${R{x: 2}}\"\n"+
+		"impl Equatable for R {\n  fn equal(_: R, _: R) -> Bool {\n    True\n  }\n}\n"+
+		"fn same(a: R, b: R) -> Bool {\n  a == b\n}\nsame(R{x: 1}, R{x: 2})\n"+
+		"derive Equatable for R\nsame(R{x: 1}, R{x: 2})\n"+
+		"derive Comparable for R\nR{x: 1} < R{x: 2}\nderive Comparable for R\nR{x: 3} < R{x: 2}\n"+
+		"derive Hashable for R\nMap.get(%{R{x: 1} => 1}, R{x: 1})\nderive Hashable for R\nMap.get(%{R{x: 2} => 2}, R{x: 2})\n"+
+		"derive ToJson for R\nJson.encode_as(R{x: 1})\nderive ToJson for R\nJson.encode_as(R{x: 2})\n"+
+		"derive FromJson for R\nJson.decode_as<R>(\"{\\\"x\\\": 3}\")\n"+
+		"enum Coin {\n  Penny\n  Nickel\n}\nderive Variants for Coin\nCoin.variants()\n",
+		"R{x: 5}\n[R{x: 6}]\n\"custom 7\"\n\"R{x: 8}\"\n\"hand 1\"\n\"R{x: 2}\"\nTrue\nFalse\n"+
+			"True\nFalse\nSome(1)\nSome(2)\n\"{\\\"x\\\":1}\"\n\"{\\\"x\\\":2}\"\nOk(R{x: 3})\n[Penny, Nickel]\n")
+}
+
+// An undefined name's hint offers every name the session has in scope, not
+// only the ones the input's file imports: a value, a function, a once and a
+// type of earlier inputs.
+func TestReplVM_AHintOffersAnEarlierInputsName(t *testing.T) {
+	replExpect(t, "abc = 3\nabd\nfn hello() -> Int {\n  1\n}\nhelo()\nonce zed: Int = 4\nzef\n"+
+		"struct Poynt {\n  x: Int\n}\nPoint{x: 1}\n",
+		"",
+		"undefined variable 'abd'\n  help: did you mean 'abc'?",
+		"undefined variable 'helo'\n  help: did you mean 'hello'?",
+		"undefined variable 'zef'\n  help: did you mean 'zed'?",
+		"unknown type \"Point\"\n  help: did you mean 'Poynt'?")
+}

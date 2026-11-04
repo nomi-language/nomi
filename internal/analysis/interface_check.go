@@ -86,6 +86,12 @@ type SourceProgram struct {
 	// entry's own boot adds its application type to AppTypeNames, since
 	// each new file is the entry while it is checked.
 	Session bool
+	// ScopeNames are the names a session's next file has in scope though
+	// it imports only the ones its text names: every function, value,
+	// once and type earlier files left in force. A "did you mean" hint
+	// for an undefined name in the entry offers them too
+	// (FileDecls.ScopeNames).
+	ScopeNames []string
 }
 
 // AppTypeName is an application type by its declaring file's origin and
@@ -766,6 +772,7 @@ func (pi *ProgramInterfaces) buildAll(key string, closure map[string]bool, relev
 		},
 		programDiags: func(k string) []TypeError { return pi.diags[k] },
 		session:      sp.Session,
+		scopeNames:   sp.ScopeNames,
 	}
 
 	if key == sp.Entry {

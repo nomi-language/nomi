@@ -249,6 +249,7 @@ type fileTyping struct {
 // file's own types and the ones it sees.
 func startFileTyping(fa *FileAnalysis, nodes []ast.Node) *fileTyping {
 	reg := NewTypeRegistry()
+	reg.suggest = fa.scopeNames(true)
 
 	// Pre-populate registry with types from parent scopes (e.g. primitives types
 	// like Result, Maybe) so that modules can reference them. The

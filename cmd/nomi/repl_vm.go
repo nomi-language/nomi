@@ -108,10 +108,13 @@ import (
 //     (vmhost.Session.Supersede), so code an earlier input compiled calls
 //     it too.
 //   - An input may extend an earlier input's type: an inherent impl or a
-//     `derive` for it is the input's (frontend.Checker.SessionSource).
-//     `derive Debug` for an earlier input's type leaves the type's own
-//     Debug impl beside the derived one, and inspecting a value of it is
-//     BLOCKED.
+//     `derive` for it is the input's (frontend.Checker.SessionSource). A
+//     derive and a written impl of one interface for one type share a key
+//     (replIfaceImplKey), so either replaces the other, and an impl for an
+//     earlier input's type replaces the Debug the front end synthesized in
+//     the type's file for code earlier inputs compiled too.
+//   - A "did you mean" hint offers every name in scope, not only the ones
+//     the input's file imports (vmhost.Session.SetScopeNames).
 //   - A function declared in the same input as a binding sees the binding's
 //     earlier value, since the binding is a local of that input's main.
 //   - `fn main` cannot be declared. A `fn boot` runs again on every input
@@ -253,8 +256,10 @@ type replDecl struct {
 	fnName   string
 	typeName string
 	name     string
-	// inherent is the type an inherent impl extends.
+	// inherent is the type an inherent impl extends, and implFor the type an
+	// impl of an interface, written or derived, is for.
 	inherent string
+	implFor  string
 	// types are the type names the declaration mentions, and refs the
 	// entities it refers to.
 	types map[string]bool
@@ -476,11 +481,13 @@ func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 		d.key, d.typeName, d.name = "type "+name, name, name
 	case *ast.ImplBlock:
 		d.key = "impl " + replImplHeader(flat)
-		if st, ok := t.Receiver.(*ast.SimpleType); ok && t.Interface == nil {
+		if t.Interface != nil {
+			d.key, d.implFor = replIfaceImplKey(t.Interface, t.Receiver)
+		} else if st, ok := t.Receiver.(*ast.SimpleType); ok {
 			d.inherent = st.Name
 		}
 	case *ast.ImplConformance:
-		d.key = "impl " + replImplHeader(flat)
+		d.key, d.implFor = replIfaceImplKey(t.Interface, t.Receiver)
 	case *ast.ImportStmt, *ast.ImportBlock:
 		d.key, d.isImport = "import "+flat, true
 	case *ast.ExternPackage, *ast.TestDecl, *ast.Decorator:
@@ -493,6 +500,19 @@ func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 		return nil, false
 	}
 	return d, true
+}
+
+// replIfaceImplKey is the key of an impl of iface for recv, written or
+// derived: `impl impl Display for P`, the declaration name its functions'
+// linkage names carry (analysis.DeclarationNames) after `impl `. A derive
+// and a written impl of one interface for one type share it, so a later
+// one replaces an earlier one. implFor is the receiver's name when it is a
+// plain type name.
+func replIfaceImplKey(iface, recv ast.TypeExpr) (key, implFor string) {
+	if st, ok := recv.(*ast.SimpleType); ok {
+		implFor = st.Name
+	}
+	return "impl impl " + iface.TypeString() + " for " + recv.TypeString(), implFor
 }
 
 // replImplHeader is an impl's header: what it implements for what.
@@ -681,6 +701,23 @@ type replPlan struct {
 	// bootFile is the earlier input whose `fn boot` the input runs under,
 	// which its file imports whole, "" for none.
 	bootFile string
+}
+
+// scopeNames are the names the input has in scope, though its file imports
+// only the ones its text names: every earlier function, value, once, type
+// and embed in force, which a "did you mean" hint offers.
+func (plan *replPlan) scopeNames() []string {
+	var names []string
+	for name := range plan.visible {
+		names = append(names, name)
+	}
+	for _, d := range plan.decls {
+		if d.name != "" {
+			names = append(names, d.name)
+		}
+	}
+	sort.Strings(names)
+	return names
 }
 
 // replSource is a file's text and, for each of its lines, where the line
@@ -1260,6 +1297,7 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 		plan.bootFile = e.file
 	}
 	s.vm.SetBoot(plan.bootFile)
+	s.vm.SetScopeNames(plan.scopeNames())
 	restore := s.replace(plan)
 	ran := false
 	defer func() {
@@ -1388,6 +1426,19 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 			decl = d.inherent
 		}
 		s.vm.Supersede(p, key, d.file, decl)
+	}
+	for _, d := range in.decls {
+		// An impl for an earlier input's type replaces the impl the front
+		// end synthesized in the type's file (the universal Debug) for code
+		// earlier inputs compiled too.
+		if d.implFor == "" {
+			continue
+		}
+		for _, td := range s.decls {
+			if td.typeName == d.implFor && td.file != "" && td.file != key {
+				s.vm.Supersede(p, key, td.file, strings.TrimPrefix(d.key, "impl "))
+			}
+		}
 	}
 	for _, n := range s.commit(in, plan, src) {
 		notKept = append(notKept, n)
