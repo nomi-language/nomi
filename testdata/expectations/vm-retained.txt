@@ -4175,6 +4175,7 @@ std/jobs.nomi:Worker.start	ran
 std/jobs.nomi:Worker.start default 3	ran
 std/jobs.nomi:`!` failure CronError	ran
 std/jobs.nomi:`!` failure Error	ran
+std/jobs.nomi:`!` failure Error	ran
 std/jobs.nomi:backoff	ran
 std/jobs.nomi:charge	ran
 std/jobs.nomi:claim_loop	ran

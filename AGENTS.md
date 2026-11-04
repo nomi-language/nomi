@@ -95,7 +95,9 @@ the same in the background. Details:
   [VM](docs/implementation-notes.md#vm), [rt](docs/implementation-notes.md#rt),
   [debugging and `nomi dap`](docs/implementation-notes.md#debugging-and-nomi-dap).
 - **Stdlib.** `std/` is one embedded module, analyzed and lowered once per
-  process except `programStdModules`. A `host fn` is a VM intrinsic or an
+  process; `programStdModules` are declared with each program and lowered
+  once per process for each set a program reaches, then linked by name. A
+  `host fn` is a VM intrinsic or an
   adapter generated from `internal/stdlibbindings`. `lib/` holds first-party
   modules that need third-party Go code. Details:
   [stdlib](docs/implementation-notes.md#stdlib),

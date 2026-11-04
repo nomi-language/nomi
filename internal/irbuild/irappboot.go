@@ -417,6 +417,10 @@ func (g *gen) irRecordImpls() {
 				continue
 			}
 			fn := g.irCalleeSym(it, m.name)
+			if g.linked && g.irMod.FuncFor(fn) == nil {
+				// The kept lowering records it (programstdlink.go).
+				continue
+			}
 			if typ == nil || g.irMod.FuncFor(fn) == nil {
 				// A value of the type may reach a dispatch that finds no
 				// body, which must block the program before it runs

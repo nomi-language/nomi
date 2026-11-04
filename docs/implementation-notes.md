@@ -306,8 +306,8 @@ Generic functions, types and impls are instantiated per type-argument tuple
 a program reaches. Generic stdlib bodies are instantiated per program, never
 in the shared cache.
 
-A std module in `programStdModules` is not in the shared cache at all. It is
-lowered with each program that imports it, as one more module of the
+A std module in `programStdModules` is not in the shared cache. It is
+declared with each program that imports it, as one more module of the
 program, so its types are the program's types and one program has one
 descriptor for each. Its interfaces are program interfaces, boxed and
 dispatched by the VM's ordinary path. Its positions are stdlib positions, so
@@ -316,20 +316,40 @@ module is. `TestProgramStdModulesQualify` holds each listed module to the
 rule: no `host fn` or `host type`, no shared std module imports it, and it
 checks and lowers with no decline.
 
-What a listed module costs a program is its lowering. Its analysis is the
-shared one (`std.Shared`) and is not repeated: for the HTTP chapter's first
-tour block, analysis takes about 2 ms and lowering the program's own file
-about 3 ms, while lowering the listed modules it reaches (std/http,
-std/http_testing, std/url, std/fs, std/net, std/tls and the rest) takes the
-remaining 115 ms or so. Their lowering is not kept from one program to the
-next: it builds the program's type registry entries, impl index entries and
-generic std instances, and the program's own lowering reads and adds to all
-three, so a reused lowering would have to be frozen against every one of
-those writes. The lowering is kept fast instead, which also serves `nomi run`,
-where every process lowers one program. `kindmemo.go` memoizes the retention
-predicates, `stdHostOriginKind` is an index, the lint describes an
-instruction only for a violation, and a generic std instance's module binding
-clones the earlier modules' index rather than refilling it.
+Its bodies are lowered once per process for each set of listed modules a
+program reaches, and linked into each program by name
+(`programstdlink.go`). The set is lowered as a program of its own and kept:
+its modules, the std instances its bodies asked for, its typed literals and
+refusals, and the linkage name of every symbol it defines. A program that
+reaches the set still builds its type registry, file index and impl index
+over the listed modules, so its own files name their types, signatures and
+impls as before, but their gens are `linked`: emitModule skips their walk,
+a synthesized impl block takes the kept lowering's verdict instead of being
+lowered again, and every table of the program resolves a linkage name the
+kept lowering defines to the kept symbol (`ir.Table.SetLinkage`). A linked
+gen still lowers what the program asks of it that the kept lowering lacks,
+a generic function's instance at one of the program's types, and that links
+beside the kept modules. A body both define is kept once
+(`dropLinkedDuplicates`). The key is the whole set, because the builder's
+declaration waves are whole-program: one lowering gives http and url each
+other's symbols. The first program of a process that reaches a set lowers
+it with itself, as before, and the second lowers the set to keep, so `nomi
+run` and `nomi build`, which lower one program, pay nothing for it. Not
+linked: a program whose entry is a listed module, a shared module's cases
+that import listed modules, and a reference editor's edited module with its
+twins (below).
+
+For the HTTP chapter's first tour block, a program's lowering takes 16-17
+ms once the set is kept, against 101-107 ms when it lowered std/http,
+std/http_testing, std/url, std/fs, std/net, std/tls and the rest itself.
+What remains is the program's own file and the listed modules'
+declarations: the file index's reference walk (`closeReferences`) over
+every body, the type and signature waves, and the tail graphs. The second
+program of a set pays one more lowering of it, about 130 ms against 105.
+`kindmemo.go` memoizes the retention predicates, `stdHostOriginKind` is an
+index, the lint describes an instruction only for a violation, and a
+generic std instance's module binding clones the earlier modules' index
+rather than refilling it.
 
 ### Linkage names
 
@@ -346,7 +366,8 @@ function adds its block's receiver and the substitution it was built
 under; a default accessor its slot; an interface method a program interns
 for a std interface (`stdIfaceMethodToken`) is the program's, not a
 module's. The name depends on the declaration and not on the lowering, so
-two lowerings of one module name its declarations alike. A symbol only its own module
+two lowerings of one module name its declarations alike, which is what lets
+a program import the kept lowering's symbols. A symbol only its own module
 names (a local, a field's projection, a type's symbol, whose run-time
 identity is its spelling) has no linkage name.
 
@@ -357,7 +378,7 @@ objects define is linked once when the two bodies encode identically.
 `ir.CheckLinkage` reports a symbol two modules name with no linkage name,
 and two symbols that share one with different code. `NOMI_LINK_OBJECTS=1`,
 or `irbuild.LinkThroughObjects` in a test, makes every lowering encode each
-of its modules (the program's, the shared std modules, its std
+of its modules (the program's, the kept and shared std modules, its std
 instances) as an object and link them again before the VM sees them
 (`objects.go`); see [Objects link to the same
 program](#objects-link-to-the-same-program).
@@ -678,7 +699,8 @@ of the exact result as a signed int64, so a hash stays a 64-bit number.
 
 `std/` is one Nomi module embedded into the binaries. Each process analyzes
 it once and lowers it once, except the modules in `programStdModules`, which
-are lowered with each program that imports them (see
+each program declares and which are lowered once per process for each set
+of them a program reaches, then linked by name (see
 [IR builder](#ir-builder)).
 
 The analysis also works out the stdlib's share of a program's impl index and
@@ -1790,7 +1812,9 @@ block and every failure fixture (about 20 seconds); `NOMI_OBJECTS_LINK=full`
 runs all of them. `make check-full`'s `objects` step runs it in full and
 the whole `internal/irbuild` package under `NOMI_LINK_OBJECTS=1`, which
 covers every program an irbuild test runs. The `TestLink_*` tests in
-`internal/ir` hold the linker's rules.
+`internal/ir` hold the linker's rules, and `TestLinkedStd_*` in
+`internal/irbuild` hold that two programs reaching one set of listed std
+modules link one kept lowering of it.
 
 ### Every expression has a type after checking
 

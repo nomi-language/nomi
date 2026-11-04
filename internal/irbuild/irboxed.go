@@ -470,7 +470,7 @@ func (g *gen) noteBoxedImpls(p *irBoxPlan) {
 // its owner retained.
 func (g *gen) irRecordBoxedImpls() {
 	for _, e := range g.boxes.impls {
-		if e.owner == nil || e.owner.irMod == nil || e.owner.irMod.FuncFor(e.fn) == nil {
+		if !e.owner.retains(e.fn) {
 			if e.method != nil {
 				g.irMod.ImplementUnretained(e.method)
 			}

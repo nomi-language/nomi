@@ -393,6 +393,11 @@ type gen struct {
 	// so a recursive or forward sibling call links before its callee's graph
 	// is in the module (irStdSiblingSym). Keyed by declaration key.
 	irStdPending map[string]bool
+	// linked is set on the gen of a listed std module whose bodies the
+	// program links from a kept lowering rather than lowering them
+	// (programstdlink.go): the gen declares the module and lowers only
+	// what the program asks of it that the kept lowering lacks.
+	linked bool
 	// progLinks is, on a std instance's gen, the declaration names of the
 	// program that asked for the instance (link.go).
 	progLinks map[ast.Node]declName
@@ -1204,7 +1209,13 @@ func (g *gen) declareFuncs() {
 // `Equatable.equal`. Lowered before that index exists, the call found no
 // candidate and the whole derived block was refused.
 func (g *gen) settleImpls() {
-	g.emitSynthImpls(g.implOrder)
+	if g.linked {
+		// The kept lowering speculated these blocks; its refusals stand
+		// for them here (programstdlink.go).
+		g.settleLinkedSynthImpls()
+	} else {
+		g.emitSynthImpls(g.implOrder)
+	}
 
 	decls := map[string]*ast.FuncDef{}
 	for _, n := range g.nodes {
@@ -1229,6 +1240,16 @@ func (g *gen) settleImpls() {
 }
 
 func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
+	if g.linked {
+		// Its bodies are the kept lowering's; only the instances the
+		// program's files asked of it are lowered here, and its refusals
+		// are the kept lowering's (programstdlink.go).
+		g.flushMonoInstances()
+		g.flushGenericImpls()
+		g.flushMethodInsts()
+		g.flushFieldDefaults()
+		return nil, nil
+	}
 	// Collected before any body is emitted, because the duplicate-name
 	// question has to be answered before a table exists and answering it needs
 	// every case. Emitted from the walk below, so the table's order is the

@@ -9,8 +9,9 @@ package irbuild
 // `std/uuid.once nil`. A generic instance adds its type arguments
 // (portableArgsKey), a default accessor its slot. The name depends on the
 // declaration and not on the lowering, so two lowerings of one module name
-// its declarations alike, and a module encoded as an object links back into
-// its program by them (objects.go).
+// its declarations alike: a program links the std modules lowered once for
+// the process by these names (programstdlink.go), and a module encoded as
+// an object links back into its program by them (objects.go).
 //
 // A symbol only its own module names (a local, a lambda's parameter, a
 // field's projection symbol, a type's symbol, whose identity at run time is
@@ -26,6 +27,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -277,4 +279,14 @@ func (g *gen) implItemLink(it *implItem) string {
 		b.WriteString("<" + it.instKey + ">")
 	}
 	return b.String()
+}
+
+// linkImport is the symbol a declaration lowered once for the process
+// already has under link, or nil: what makes a call into a linked module
+// name the linked module's function (programstdlink.go).
+func (g *gen) linkImport(link string) *ir.Symbol {
+	if g.reg == nil || g.reg.imports == nil {
+		return nil
+	}
+	return g.reg.imports[link]
 }

@@ -73,6 +73,11 @@ func relinkThroughObjects(res *Result) error {
 	}
 	n := len(res.IR)
 	res.IR, res.irLibraries = out[:n:n], out[n:]
+	linked := make([]*ir.Module, len(res.linkedMods))
+	for i, m := range res.linkedMods {
+		linked[i] = modules[m]
+	}
+	res.linkedMods = linked
 	remap := func(f *ir.Func) *ir.Func {
 		if f == nil {
 			return nil

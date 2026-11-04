@@ -3,6 +3,7 @@ package irbuild
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/ir"
 )
 
 // Cross-package type identity: a user type declared in one Nomi FILE named
@@ -118,6 +119,10 @@ type typeRegistry struct {
 	// linkNames is the linkage path of each declaration of the program's
 	// own files (link.go).
 	linkNames map[ast.Node]declName
+	// imports is the symbol of each linkage name the linked std modules
+	// define (programstdlink.go), or nil; linked is their kept lowering.
+	imports map[string]*ir.Symbol
+	linked  *linkedStd
 	// gens is one generator per module, filled by Generate before any type
 	// table is built. Indexed by unit.
 	gens []*gen
