@@ -487,6 +487,14 @@ and the test reporter. Built executables link it, so it links no front end
 standard library, `uniseg` and itself (`TestRuntimeImportsOnlyItsAllowlist`).
 Its internal organization may change freely to serve the VM.
 
+A frame's Go context carries what the machine gives every frame: its locale
+data, message tables, streams, files and input. A supervised task's frame
+takes those values from the frame that spawned it and its cancellation from
+the supervisor, so it outlives the request that spawned it and still reads
+the program's locale data rather than `cldrdata.Default`'s, which a runner
+leaves empty (`TestSupervisorTaskReadsTheSpawnersContextValues`,
+`TestLocaleImage_ASupervisedTaskReadsTheProgramsLocales`).
+
 ## Int: exact at any size
 
 An `Int` holds a whole number of any size, and its arithmetic is exact. The
