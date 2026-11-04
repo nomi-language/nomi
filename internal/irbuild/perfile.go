@@ -101,8 +101,11 @@ type KeptUnit struct {
 }
 
 // FileMiss is LowerFile's answer when it cannot lower the file on its
-// own: the caller lowers the whole program.
-type FileMiss struct{ Why string }
+// own: the caller lowers the whole program. Undefined, when set, is the
+// linkage name the file's lowering named and no module defines: an
+// instance of another file's generic declaration no kept object holds,
+// which a lowering that reads that file with its bodies can make.
+type FileMiss struct{ Why, Undefined string }
 
 func (m *FileMiss) Error() string { return "irbuild: the file cannot be lowered on its own: " + m.Why }
 
@@ -327,6 +330,23 @@ func DeclFingerprints(nodes []ast.Node) map[string][32]byte {
 // old ones, and is a miss. A *FileMiss says the file cannot be lowered on
 // its own.
 func LowerFile(p *Program, kept *KeptLowering, moved bool) (res *Result, err error) {
+	return LowerFileAmong(p, kept, moved, nil)
+}
+
+// LowerFileAmong is LowerFile for one of several files lowered on their
+// own after one edit: relowering holds the paths of the others, true for
+// those not lowered yet. An object of one of them that holds a position in
+// a file that moved is not a miss, since each is lowered against the new
+// positions. What the file's old object held that was made from a
+// declaration that changed (a default accessor of a parameter it no
+// longer has, an impl it no longer declares) is dropped rather than a
+// miss, when no kept object of a file outside the edit, or of one already
+// lowered again, names it; a file still to be lowered is checked when its
+// turn comes. A file the program's check reads with
+// its bodies (analysis.ProgramInterfaces.SetBodies) is lowered as a linked
+// library is, so the file can ask it for an instance of a generic
+// declaration no kept object holds; Rekeep keeps what it lowered.
+func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering map[string]bool) (res *Result, err error) {
 	if len(p.Modules) == 0 {
 		return nil, miss("no file")
 	}
@@ -352,7 +372,7 @@ func LowerFile(p *Program, kept *KeptLowering, moved bool) (res *Result, err err
 	}
 	if moved {
 		for i, u := range kept.Units {
-			if i != old && slices.Contains(u.Files, f.Path) {
+			if i != old && !relowering[u.Path] && slices.Contains(u.Files, f.Path) {
 				return nil, miss("%s's declarations moved, and %s's object holds positions in it", f.Name, u.Key)
 			}
 		}
@@ -471,8 +491,29 @@ func LowerFile(p *Program, kept *KeptLowering, moved bool) (res *Result, err err
 		if err != nil {
 			return nil, fmt.Errorf("irbuild: decoding %s's object: %w", f.Name, err)
 		}
-		if err := carryKept(mod, was, f.Name, kept.Units[old].Decls, DeclFingerprints(f.Nodes)); err != nil {
+		dropped, err := carryKept(mod, was, f.Name, kept.Units[old].Decls, DeclFingerprints(f.Nodes), relowering != nil)
+		if err != nil {
 			return nil, err
+		}
+		if len(dropped) > 0 {
+			gone := setOf(dropped)
+			for i, u := range kept.Units {
+				if i == old || decoded[i] == nil || relowering[u.Path] {
+					continue
+				}
+				for _, s := range ir.ModuleSymbols(decoded[i]) {
+					if gone[s.Link()] {
+						return nil, miss("%s names %s, which %s no longer makes", u.Key, s.Link(), f.Name)
+					}
+				}
+			}
+			for _, m := range instances {
+				for _, s := range ir.ModuleSymbols(m) {
+					if gone[s.Link()] {
+						return nil, miss("an instance names %s, which %s no longer makes", s.Link(), f.Name)
+					}
+				}
+			}
 		}
 	}
 	if mod != nil && mod.Empty() {
@@ -503,7 +544,7 @@ func LowerFile(p *Program, kept *KeptLowering, moved bool) (res *Result, err err
 	for _, m := range fresh {
 		for _, s := range ir.ModuleSymbols(m) {
 			if link := s.Link(); link != "" && !defined[link] && !dangling[link] {
-				return nil, miss("%s names %s, which no module defines", m.Name(), link)
+				return nil, &FileMiss{Why: fmt.Sprintf("%s names %s, which no module defines", m.Name(), link), Undefined: link}
 			}
 		}
 	}
@@ -531,6 +572,12 @@ func LowerFile(p *Program, kept *KeptLowering, moved bool) (res *Result, err err
 		res.linkedMods = ls.units
 	}
 	res.file = &relowered{unit: old, mod: mod, instMods: whole.instMods, decls: DeclFingerprints(f.Nodes)}
+	for _, m := range p.Modules[1:] {
+		if m.bodies {
+			res.file.linked = others
+			break
+		}
+	}
 	return res, nil
 }
 
@@ -540,6 +587,9 @@ type relowered struct {
 	mod      *ir.Module
 	instMods []*ir.Module
 	decls    map[string][32]byte
+	// linked are the modules of the files read with their bodies, which
+	// hold the instances the file asked them for.
+	linked []*ir.Module
 }
 
 // Rekeep is kept with the file LowerFile relowered into res replaced by
@@ -564,7 +614,7 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 	out.Units[f.unit] = u
 	out.Instances = append([][]byte(nil), kept.Instances...)
 	files := setOf(kept.InstanceFiles)
-	for _, m := range f.instMods {
+	for _, m := range append(append([]*ir.Module(nil), f.instMods...), f.linked...) {
 		if m.Empty() {
 			continue
 		}
@@ -584,6 +634,45 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 	return &out, nil
 }
 
+// WithDecls is kept with the declaration fingerprints of the files at the
+// paths decls holds replaced by decls' (DeclFingerprints): a caller that
+// kept a lowering whose nodes were rewritten since gives each changed
+// file's fingerprints from its old text, so nothing made from a
+// declaration that changed is carried.
+func (kept *KeptLowering) WithDecls(decls map[string]map[string][32]byte) *KeptLowering {
+	out := *kept
+	out.Units = append([]KeptUnit(nil), kept.Units...)
+	for i, u := range out.Units {
+		if d, ok := decls[u.Path]; ok {
+			out.Units[i].Decls = d
+		}
+	}
+	return &out
+}
+
+// AddUnit gives kept a unit for a file the program did not hold, with key
+// and path, which LowerFile then lowers as it lowers a file whose kept
+// object retained nothing. It goes after the program's other files, before
+// the listed std modules.
+func (kept *KeptLowering) AddUnit(key, path string) {
+	at := len(kept.Units)
+	for i, u := range kept.Units {
+		if analysis.IsStdlibKey(u.Key) {
+			at = i
+			break
+		}
+	}
+	kept.Units = slices.Insert(kept.Units, at, KeptUnit{Key: key, Path: path})
+}
+
+// RemoveUnit takes the unit of the file at path out of kept, with its
+// declines and refusals: the program no longer holds the file.
+func (kept *KeptLowering) RemoveUnit(path string) {
+	kept.Units = slices.DeleteFunc(kept.Units, func(u KeptUnit) bool { return u.Path == path })
+	delete(kept.Declines, path)
+	delete(kept.Refusals, path)
+}
+
 // missing is the first of have not in want, or "".
 func missing(have, want []string) string {
 	w := setOf(want)
@@ -599,8 +688,10 @@ func missing(have, want []string) string {
 // what was, the whole lowering's module of it, holds and mod lacks: a
 // function made from a declaration whose fingerprint is unchanged (an
 // instance of a generic function another file asked for), and the entries
-// that dispatch to what mod now holds. Anything else it lacks is a miss.
-func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][32]byte) error {
+// that dispatch to what mod now holds. Anything else it lacks is a miss,
+// unless drop allows one made from a declaration that changed or went,
+// whose linkage name it answers.
+func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][32]byte, drop bool) (dropped []string, err error) {
 	have := map[string]bool{}
 	for _, link := range definedLinks(mod) {
 		have[link] = true
@@ -619,8 +710,8 @@ func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][3
 		if link == "" {
 			// Only its own module names it: the new lowering made it too,
 			// or nothing of it can be carried.
-			if !unnamed[fn.Name()] {
-				return miss("%s's lowering lacks %s", key, fn.Name())
+			if !unnamed[fn.Name()] && !drop {
+				return nil, miss("%s's lowering lacks %s", key, fn.Name())
 			}
 			continue
 		}
@@ -629,31 +720,40 @@ func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][3
 		}
 		decl, ok := templateDecl(link, key, oldDecls)
 		if !ok {
-			return miss("%s's lowering lacks %s", key, link)
+			return nil, miss("%s's lowering lacks %s", key, link)
 		}
 		before, known := oldDecls[decl]
 		if after, ok := newDecls[decl]; !known || !ok || before != after {
-			return miss("%s's lowering lacks %s, and %s changed", key, link, decl)
+			if drop && known {
+				dropped = append(dropped, link)
+				continue
+			}
+			return nil, miss("%s's lowering lacks %s, and %s changed", key, link, decl)
 		}
 		mod.AddFunc(fn)
 		have[link] = true
 	}
 	for _, c := range was.Cells() {
 		if c.Sym().Link() == "" || !have[c.Sym().Link()] {
-			return miss("%s's lowering lacks the cell %s", key, c.Sym().Name())
+			if drop && c.Sym().Link() != "" {
+				dropped = append(dropped, c.Sym().Link())
+				continue
+			}
+			return nil, miss("%s's lowering lacks the cell %s", key, c.Sym().Name())
 		}
 	}
 	mod.CarryEntries(was, func(s *ir.Symbol) bool { return s != nil && have[s.Link()] })
-	return nil
+	return dropped, nil
 }
 
 // templateDecl is the top-level declaration of the module with key, one
 // of decls, that the function with linkage name link was made from: a
 // declaration's linkage name (`billing/util.first_or<...>`,
-// `sat.impl Equatable for Tree<T>[...].equal<...>`, `sat.helper/step`) or
-// a field default accessor's (`type 6@pov.Tree..children default`), with
-// the module, any instance's arguments and receiver, and any path into a
-// body or member taken off. Declaration names may hold `<`, `.` and `/`
+// `sat.impl Equatable for Tree<T>[...].equal<...>`, `sat.helper/step`), a
+// parameter default accessor's (`billing/util.probe default 2`) or a field
+// default accessor's (`type 6@pov.Tree..children default`), with the
+// module, any instance's arguments and receiver, and any path into a body
+// or member taken off. Declaration names may hold `<`, `.`, `/` and spaces
 // themselves, so the longest one link continues is it.
 func templateDecl(link, key string, decls map[string][32]byte) (string, bool) {
 	rest, ok := strings.CutPrefix(link, key+".")
@@ -669,7 +769,7 @@ func templateDecl(link, key string, decls map[string][32]byte) (string, bool) {
 	}
 	best := ""
 	for i := 1; i <= len(rest); i++ {
-		if i < len(rest) && !strings.ContainsRune("<[./", rune(rest[i])) {
+		if i < len(rest) && !strings.ContainsRune("<[./ ", rune(rest[i])) {
 			continue
 		}
 		if _, known := decls[rest[:i]]; known {

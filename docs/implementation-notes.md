@@ -32,6 +32,27 @@ holds it to report exactly what a run from the text reports. An imported
 file open with unsaved edits sends the run to the text, since `nomi check`
 reads that file from disk. A new edit stops the document's run in progress.
 
+A whole lowering from the analysis is held for the document (the last four
+documents lowered; `vmhost/checklowering_perfile.go`). The next run of the
+document, when its program holds the same files and at most four of them
+changed text with their interfaces' hashes as they were, lowers just those
+files from the analysis and links them with the held lowering's objects
+(`irbuild.LowerFile`), as `nomi check` relinks a kept program. The held
+result is encoded as objects (`Result.Keep`) by the first such run, so a
+whole lowering costs what it did. Whether a changed file's interface
+changed, and whether its declarations moved, is read from its old and new
+texts parsed afresh, since a recheck rewrites an edited file's bodies in
+place, and its declarations are fingerprinted from its old text
+(`KeptLowering.WithDecls`), so nothing made from a declaration whose text
+changed is carried. A program whose held lowering declines a body or
+refuses a construct is lowered whole, which words each blocker. At 50k
+generated lines, the run after a body edit of the entry takes 0.38 s
+against 0.85 s for a whole lowering (`internal/scalebench`'s `lsp lowering
+after an entry body edit, file by file`); the entry imports most of the
+program, so its own lowering declares most of it.
+`TestLoweringPerFileMatchesTheSource` (`internal/lsp`) holds the runs file
+by file to the text's.
+
 Every load, `nomi check`'s included, runs one thing on the VM before the
 program runs: the handler of each backtick typed literal whose handler
 returns a `Result`, and the `check` of each checked literal (a tag that
@@ -112,50 +133,133 @@ keeps a record of its files (`vmhost/filerecord.go`, kind `files`, under
 with `progcache.Entry.Sibling`): each project file's interface as checking
 against interfaces reads it (`analysis.StoredInterface`: encoded, with its
 hash, its imports and its impl headers, resolved from the program's check),
-the SHA-256 of its text, its body summary (`analysis.BodySummary`), whether
-it declares keyword declarations, the program's lowering kept per file
-(`irbuild.KeptLowering`, see [lowering one file](#lowering-one-file)) and
-the program's application types. When the program's record misses because
-some of its files' texts changed and nothing else did
-(`progcache.Entry.Changed`: no file added or removed, no other input
-changed), `nomi run`, `check`, `test` and `build` relink it instead of
-checking and lowering the whole program:
+the SHA-256 of its text, its facts for the program's reductions over bodies
+(`analysis.FileFacts`, see [stored facts](#stored-facts)), its body summary
+(`analysis.BodySummary`), whether it declares keyword declarations, the
+program's lowering kept per file (`irbuild.KeptLowering`, see [lowering one
+file](#lowering-one-file)), the supply side of the program's missing-impl
+check (`analysis.ProgramSupply`) and the program's application types.
+When the program's record misses because some of its sources changed, came
+or went and nothing else did (`progcache.Entry.ChangedSources`: a `.nomi`
+file added to or removed from a tree walked for sources, never one walked
+for every file, an `embed`'s; no other input changed), `nomi run`, `check`,
+`test` and `build` relink it instead of checking and lowering the whole
+program:
 
-- each changed file's new interface must hash as its kept one did
-  (otherwise its dependents' checks could differ), and must declare no
-  keyword declaration, whose expansion reads more than the file;
-- each is checked against the stored interfaces of the files it reads
-  (`analysis.NewStoredInterfaces`, with the front end's
-  `Checker.StoredSource` reading the changed files from disk), with no
+- each changed or added file's new interface is extracted
+  (`ProgramInterfaces.AddFile` over `analysis.NewStoredInterfaces`, with the
+  front end's `Checker.StoredSource` reading sources from disk) and a
+  removed one taken out. The program's files are then the entry and what
+  it imports, read from the interfaces' imports (`ImportClosure`), and must
+  be the kept ones less the removed with the added that are imported (an
+  added file nothing imports is not the program's);
+- the files checked again are the changed and added ones, every file that
+  imports a file whose interface hash changed, directly or through others
+  (`Importers`), and, when a file's impl headers changed or a file came or
+  went, every file that can see one of its old or new impls (each project
+  file its header names is the file or one it imports: the relevant impl
+  set). None may declare keyword declarations, whose expansion reads more
+  than the file. An edit that reaches more than 16 files and a quarter of
+  the program (a hub's signature) checks the whole program instead: each
+  file's check and lowering link against every other file, so many of them
+  cost more than one whole check;
+- each is checked against the interfaces of the files it reads, with no
   diagnostic of its own;
-- its body summary must be the kept one: the boot-only check's reading of
-  each function, each declaration's references to declarations and
-  members in order, the impl each dispatched call resolved to, and the
-  impls its checks demand, with positions taken relative to the file's own
-  top-level declarations. The program's reductions over bodies (boot-only
-  calls, application-field roots, whole-file imports, missing impls) read
-  nothing else of a body, and found nothing in the kept program, so they
-  find nothing now. This stands in for running them over stored summaries,
-  which would need each of them keyed by declaration name;
+- the program's reductions over bodies (boot-only calls,
+  application-field roots, whole-file imports, missing impls) run over the
+  checked files' new facts and every other file's stored ones
+  (`analysis.ReduceFacts`) and must find nothing, so a body edit that adds
+  a call, names a function or demands an impl relinks. When impls changed
+  or files came or went, the missing-impl supply is worked out again from
+  the entry built against every other file's interface, which registers
+  every impl and checks no body (`ProgramInterfaces.Supply`). A program
+  with an application type keeps one more rule: its application-field
+  roots follow calls into other files' bodies by a walk no file's facts
+  reproduce, so each checked file's body summary must be the kept one (the
+  boot-only check's reading of each function, each declaration's
+  references in order, the impl each dispatched call resolved to and the
+  impls its checks demand, with positions relative to the file's own
+  declarations);
 - each is lowered on its own and linked with the kept objects of the
-  others (`irbuild.LowerFile`); a file whose declarations moved (its
-  interface's encoding, positions included, differs) is a miss when
-  another module's object holds a position in it, since that object was
-  lowered from the old positions.
+  others (`irbuild.LowerFileAmong`), a file after the files among them it
+  imports, an added file into a new unit (`KeptLowering.AddUnit`) and a
+  removed file's unit taken out (`RemoveUnit`). A file whose declarations
+  moved is a miss when the object of a file not lowered again holds a
+  position in it. A lowering that names an instance of another file's
+  generic declaration no kept object holds (`FileMiss.Undefined`) is made
+  again with that file read with its bodies (`ProgramInterfaces.SetBodies`),
+  which lowers it as a linked library lowers what is asked of it, and the
+  instance is kept beside the std instances (`Rekeep`).
 
 The linked program must reach nothing a machine cannot run, as a kept
-program must. Both records are then written for the new texts
-(`Result.Rekeep` replaces the file's object). Anything else is a miss, and
-the command checks and lowers the whole program and writes both records.
-`NOMI_DEBUG_ARTIFACT_CACHE=1` reports a relink (`relinked 1 of 8 files`)
-or why there was none.
+program must. Both records are then written for the new texts. Anything
+else is a miss, and the command checks and lowers the whole program and
+writes both records. `NOMI_DEBUG_ARTIFACT_CACHE=1` reports a relink
+(`relinked 2 of 8 files`), a lowering again with another file's bodies, or
+why there was no relink.
 
-At 50k generated lines, a built `nomi` after a leaf's body changed takes
-0.24 s for `nomi check` and 0.25 s for `nomi run`, against 1.9 s each when
-the whole program is checked and lowered again; a first run, which writes
-both records (1.3 MB and 6.7 MB), takes 2.33 s against 2.49 s with no
-cache. `internal/scalebench`'s two `after a leaf body edit (file records)`
-operations measure it in process (21 ms at 1k lines, 44 ms at 10k).
+At 50k generated lines (221 files; Apple M2 Max), a built `nomi check` or
+`nomi run` after an edit takes, against 2.6 s when the whole program is
+checked and lowered again:
+
+| edit | relinked | check |
+|---|---|---|
+| a leaf's body | 1 file | 0.32 s |
+| a leaf's body, adding a call into another file | 1 file | 0.35 s |
+| a leaf's body, asking for a new instance of a hub's generic function | 1 file, the hub with its bodies | 0.39 s |
+| a leaf's signature | the leaf and the entry, which imports it | 0.80 s |
+| an impl added to a leaf | the leaf and the entry, and the supply again | 1.07 s |
+| a file added that a leaf imports | the file, the leaf and the entry, and the supply | 1.14 s |
+| the hub's signature | none: it reaches 210 of 221 files | 2.59 s |
+
+The entry imports every unit no other unit imports, so it is checked again
+after any interface edit of a leaf, and its check against interfaces
+registers most of the program. The facts made the files record 9.1 MB
+from 6.8 MB, and a relink after a body edit 30 ms slower than one that
+compared body summaries. A first run, which writes both records, takes
+2.33 s against 2.49 s with no cache. `internal/scalebench`'s `nomi check,
+after a ... (file records)` operations measure each edit in process.
+
+### Stored facts
+
+The program's reductions over bodies (the boot-only check, application-field
+roots, whole-file imports and coherence's missing impls) read each file's
+bodies through summaries keyed by AST and `*Symbol` pointers, which live as
+long as one check. `analysis.FileFactsOf` reads the same of one file into a
+`FileFacts` that names every declaration by declaration name (`DeclRef`: the
+declaring file's module key and its `DeclarationNames` path, or `@line:col`
+for a function that has none), so facts made by different checks and
+processes fit together, and gob writes them. `ReduceFacts` runs the
+reductions over the facts of every project file of a program, with the
+program's missing-impl supply (`ProgramSupply`: the impl index's impls of
+each type with the project files' own laid over them, and the identity
+index) and the stdlib's base (`StdContextOf`), and answers what the passes
+over the analyses answer:
+
+- boot-only: each file's functions with their calls outside lambdas and
+  every project function they call, and the report's visits in order (each
+  function's flags, and each test body). A call into std carries the
+  callee's depth from `Supervisor.new` and its chain's steps, which are the
+  same in every program, since std calls only std. A function is boot-only
+  at one more than the least depth among its callees, and its chain's next
+  step is its first call to a callee of that depth (`bootDepths`); the
+  program's check uses the same rule, which made the chain a diagnostic
+  names independent of map order;
+- application-field roots: the file's own answer, when the program
+  declares no application type (`AppFacts.Exact`). With one, a root's walk
+  reads other files' bodies (a factory's, an interface method's
+  implementations), and the facts do not hold it;
+- whole-file imports: the file's unused whole-file imports with the file
+  each imports, the impl functions of other files its references reach,
+  and its impl blocks for types it does not declare;
+- missing impls: the file's own `ImplManifest`, positions in the file
+  written with no file.
+
+A file's facts read nothing of another file's bodies, so a file checked
+against its imports' interfaces has the facts it has in the program's
+check. A program not built over a stdlib base that holds every std file is
+not reduced over facts. See [stored facts reduce as the program
+does](#stored-facts-reduce-as-the-program-does) for the harness.
 
 ## Front end
 
@@ -169,8 +273,9 @@ The boot-only check (`CheckBootScope`, spec §16 *Supervision*) reports per
 file over a graph of the whole program's functions: every function of every
 project file, and each std function the program reaches, whose calls are
 read once per process (std's analysis never changes). A function is
-boot-only through its first call to `Supervisor.new` or to a boot-only
-function, to a fixed point. A file reports the calls its roots make
+boot-only through a call to `Supervisor.new` or to a boot-only function, to
+a fixed point, and a diagnostic names the shortest chain: the first call to
+a callee nearest `Supervisor.new` (`bootDepths`). A file reports the calls its roots make
 (`main`, test bodies, lambdas, private functions nothing calls) to
 boot-only functions, and the boot-only functions it names as values.
 
@@ -804,6 +909,18 @@ twice do not count), the linked program to define every name the whole
 one does, and no file to miss. See [files lower on their own as in the
 program](#files-lower-on-their-own-as-in-the-program) for the harness over
 every recorded program.
+
+`LowerFileAmong` lowers one of several files a relink lowers again after
+one edit (see [kept programs](#kept-programs)). A file whose positions
+moved is not a miss for the object of another file that is lowered again
+too. What the file's old object held from a declaration that changed or
+went (the default accessor of a parameter it no longer has, an impl it no
+longer declares, an instance of a generic function whose body changed) is
+dropped rather than a miss, unless a kept object of a file not lowered
+again, or of one already lowered again, or a kept instance, names it. A
+file the check read with its bodies is lowered as a linked library is, so
+the file can ask it for an instance no kept object holds, and `Rekeep`
+keeps that module's functions beside the std instances.
 
 `LowerSessionFile` (session.go) is the REPL's form of it: a session's newest
 file lowered against the modules the earlier files lowered, kept in memory,
@@ -2573,11 +2690,16 @@ directory. `TestCachedBuildMatchesFreshSample` (about 15 seconds) runs
 corpus entries; `TestCachedBuildMatchesFreshRotating` runs two more edit
 sequences a day.
 
-The commands relink a program from its file records after an edit that
-changes only bodies, so the same comparisons hold relinking to a fresh
-check and lowering; `TestCachedBuildMatchesFreshSample` fails unless some
-command relinked, which projectgen's body edits make it do, and a fresh
-command sets the file records aside too.
+The commands relink a program from its file records after most edits, so
+the same comparisons hold relinking to a fresh check and lowering.
+`TestCachedBuildMatchesFreshSample` runs each of projectgen's edit kinds
+and a file added that a leaf imports, each made and undone, and fails
+unless a command relinked after each of them but the hub's signature edit
+(it prints the cache's reasons when one did not); the fuzz target runs the
+same edits of the generated project before the fuzzer's. A fresh command
+sets the file records aside too.
+`TestChangedSourcesNamesSourcesAddedAndRemoved` (`internal/progcache`)
+holds which files may come and go.
 
 `TestArtifactCacheRebuildsWhatItCannotRead` truncates, empties and changes
 a kept record and puts another program's in its place, and requires the
@@ -2599,6 +2721,24 @@ a test starts is not a test process and keeps programs under the directory
 the test gave it, or the one `artifactcache` chose for the test binary;
 `cmd/nomi`'s tests share one per test binary, so its CLI tests run on the
 cache as a user's commands do.
+
+### Stored facts reduce as the program does
+
+`TestStoredReductionsMatchTheProgram` (`internal/analysis`, about 40
+seconds) checks a program and requires each project file's facts read from
+the program's check to equal, encoded, its facts read from its check
+against interfaces, and `ReduceFacts` over the facts, written and read
+back, to report what the program's passes report (`StoredFactsForTest`),
+diagnostic for diagnostic, over the incremental harness's projects and edit
+sequences, a project that draws each reduction's diagnostic (a boot-only
+chain through two files and into std, a function value, an unused
+whole-file import), and every multi-file corpus project with its entry
+edited. It fails when some reduction reported nothing over the whole run.
+`FuzzStoredReductionsMatchTheProgram` mutates and edits as
+`FuzzIncrementalMatchesFull` does, and `...Sample` and `...Rotating` run a
+fixed and a daily set under plain `go test`. `TestCachedBuildMatchesFreshSample`
+requires a command after each of projectgen's body edits, the one that adds
+a call into another file among them, to relink.
 
 ### The language server survives typing
 

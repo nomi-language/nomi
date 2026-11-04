@@ -267,9 +267,11 @@ func bootCallsOf(refs []bootRef) []bootCall {
 // own files.
 type bootGraph struct {
 	fns map[*ast.FuncDef]*bootFn
-	// why is each boot-only function's first boot-only call; absent for a
+	// why is each boot-only function's boot-only call, and depth the length
+	// of the chain from it to Supervisor.new (bootDepths); absent for a
 	// function that is not boot-only.
-	why map[*ast.FuncDef]bootCall
+	why   map[*ast.FuncDef]bootCall
+	depth map[*ast.FuncDef]int
 	// called holds every function some function or lambda of the program's
 	// own files calls.
 	called map[*ast.FuncDef]bool
@@ -346,7 +348,7 @@ func programBootGraph(fa *FileAnalysis) *bootGraph {
 // summaries sums, and of each function of the std files std they reach.
 func newBootGraph(files []*FileAnalysis, sums []*bootSummary, std []*FileAnalysis) *bootGraph {
 	noteBootGraph()
-	g := &bootGraph{fns: map[*ast.FuncDef]*bootFn{}, why: map[*ast.FuncDef]bootCall{}, called: map[*ast.FuncDef]bool{}}
+	g := &bootGraph{fns: map[*ast.FuncDef]*bootFn{}, called: map[*ast.FuncDef]bool{}}
 	for i, f := range files {
 		for fd, s := range sums[i].fns {
 			if g.fns[fd] != nil {
@@ -403,24 +405,54 @@ func newBootGraph(files []*FileAnalysis, sums []*bootSummary, std []*FileAnalysi
 			}
 		}
 	}
-	// Boot-only, to a fixed point: a function is boot-only through its
-	// first call to Supervisor.new or to a boot-only function.
+	g.depth, g.why = bootDepths(g.fns)
+	return g
+}
+
+// bootDepths works out which of fns are boot-only. A function's depth is
+// one more than the least depth among its calls' callees, Supervisor.new's
+// being 0, to a fixed point, and its why is its first call in order to a
+// callee of that least depth: the first step of a shortest chain to
+// Supervisor.new. Neither depends on the order the functions are visited
+// in, so the boot-only check over stored facts (stored_facts.go), which
+// keys functions by declaration name, reports the same chain.
+func bootDepths(fns map[*ast.FuncDef]*bootFn) (map[*ast.FuncDef]int, map[*ast.FuncDef]bootCall) {
+	depth := map[*ast.FuncDef]int{}
+	calleeDepth := func(c bootCall) (int, bool) {
+		if c.callee == nil {
+			return 0, true
+		}
+		d, ok := depth[c.callee]
+		return d, ok
+	}
 	for changed := true; changed; {
 		changed = false
-		for fd, fn := range g.fns {
-			if _, done := g.why[fd]; done {
+		for fd, fn := range fns {
+			best := -1
+			for _, c := range fn.calls {
+				if d, ok := calleeDepth(c); ok && (best < 0 || d < best) {
+					best = d
+				}
+			}
+			if best < 0 {
 				continue
 			}
-			for _, c := range fn.calls {
-				if _, bootOnly := g.why[c.callee]; c.callee == nil || bootOnly {
-					g.why[fd] = c
-					changed = true
-					break
-				}
+			if d, ok := depth[fd]; !ok || best+1 < d {
+				depth[fd] = best + 1
+				changed = true
 			}
 		}
 	}
-	return g
+	why := make(map[*ast.FuncDef]bootCall, len(depth))
+	for fd, d := range depth {
+		for _, c := range fns[fd].calls {
+			if at, ok := calleeDepth(c); ok && at == d-1 {
+				why[fd] = c
+				break
+			}
+		}
+	}
+	return depth, why
 }
 
 // readBootRefs is body's calls outside lambdas, each to a function the
@@ -614,13 +646,19 @@ func (r *bootReport) reportCall(c bootCall) {
 // because is "`f` creates a supervisor (...)", naming the chain of calls
 // from c's callee down to its Supervisor.new.
 func (r *bootReport) because(c bootCall) string {
+	return becauseText(bootName(c.sym, c.callee), bootSteps(r.g, c.callee))
+}
+
+// bootSteps names the chain of calls from fd down to its Supervisor.new,
+// one step per boot-only function: "`g` at file.nomi:12", ending
+// "`Supervisor.new` at file.nomi:40".
+func bootSteps(g *bootGraph, fd *ast.FuncDef) []string {
 	var steps []string
 	seen := map[*ast.FuncDef]bool{}
-	fd := c.callee
 	for fd != nil && !seen[fd] {
 		seen[fd] = true
-		why, ok := r.g.why[fd]
-		fn := r.g.fns[fd]
+		why, ok := g.why[fd]
+		fn := g.fns[fd]
 		if !ok || fn == nil {
 			break
 		}
@@ -632,7 +670,13 @@ func (r *bootReport) because(c bootCall) string {
 		steps = append(steps, "`"+bootName(why.sym, why.callee)+"` at "+at)
 		fd = why.callee
 	}
-	head := "`" + bootName(c.sym, c.callee) + "` creates a supervisor"
+	return steps
+}
+
+// becauseText is the reason a call to the function named name, whose chain
+// to Supervisor.new is steps, is boot-only.
+func becauseText(name string, steps []string) string {
+	head := "`" + name + "` creates a supervisor"
 	if len(steps) == 0 {
 		return head
 	}

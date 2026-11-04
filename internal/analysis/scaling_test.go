@@ -104,7 +104,7 @@ func TestEditWorkStaysFlatAsAProjectGrows(t *testing.T) {
 				work[kind] = append(work[kind], counts{files: all, lines: p.Lines(), visits: visits, scans: scans})
 
 				switch kind {
-				case projectgen.BodyLeaf, projectgen.BodyHub, projectgen.BodyEntry:
+				case projectgen.BodyLeaf, projectgen.BodyHub, projectgen.BodyCallLeaf, projectgen.BodyEntry:
 					if outcome.Path != analysis.RecheckBodies || !sameKeys(got, []string{key}) {
 						t.Errorf("%s in %s: want the bodies path re-checking %s alone, got %s re-checking %d files: %s",
 							kind, key, key, outcome.Path, len(got), describeKeys(got))

@@ -344,6 +344,80 @@ func (e *Entry) Changed() (paths []string, ok bool) {
 	return paths, true
 }
 
+// ChangedSources is Changed that also answers the `.nomi` files added to
+// and removed from a tree the record walked for sources (not one walked for
+// every file, an `embed`'s directory), by absolute path: what a build that
+// relinks after files came and went reads (vmhost's file records). Any
+// other difference makes ok false.
+func (e *Entry) ChangedSources() (changed, added, removed []string, ok bool) {
+	if e == nil || e.prev == nil {
+		return nil, nil, nil, false
+	}
+	for _, was := range e.prev.trees {
+		now := e.states[was.tree]
+		if now == nil || now.tooBig {
+			return nil, nil, nil, false
+		}
+		c, a, r, same := changedSourceEntries(was.entries, now.entries, was.tree)
+		if !same {
+			return nil, nil, nil, false
+		}
+		changed, added, removed = append(changed, c...), append(added, a...), append(removed, r...)
+		if _, same := changedEntries(was.probes, now.probes, ""); !same {
+			return nil, nil, nil, false
+		}
+	}
+	for _, was := range e.prev.files {
+		now := e.files[was.path]
+		if now.exists != was.exists {
+			return nil, nil, nil, false
+		}
+		if was.exists && now.sum != was.sum {
+			changed = append(changed, was.path)
+		}
+	}
+	sort.Strings(changed)
+	sort.Strings(added)
+	sort.Strings(removed)
+	return changed, added, removed, true
+}
+
+// changedSourceEntries is changedEntries over a tree's two walks that
+// allows `.nomi` files to come and go in a tree walked for sources,
+// answering them apart.
+func changedSourceEntries(was, now []entry, t Tree) (changed, added, removed []string, same bool) {
+	abs := func(p string) string { return filepath.Join(t.Dir, filepath.FromSlash(p)) }
+	source := func(en entry) bool { return !t.All && en.exists && strings.HasSuffix(en.path, ".nomi") }
+	i, j := 0, 0
+	for i < len(was) || j < len(now) {
+		switch {
+		case j == len(now) || i < len(was) && was[i].path < now[j].path:
+			if !source(was[i]) {
+				return nil, nil, nil, false
+			}
+			removed = append(removed, abs(was[i].path))
+			i++
+		case i == len(was) || now[j].path < was[i].path:
+			if !source(now[j]) {
+				return nil, nil, nil, false
+			}
+			added = append(added, abs(now[j].path))
+			j++
+		default:
+			a, b := was[i], now[j]
+			if a.exists != b.exists {
+				return nil, nil, nil, false
+			}
+			if a.exists && a.sum != b.sum {
+				changed = append(changed, abs(a.path))
+			}
+			i++
+			j++
+		}
+	}
+	return changed, added, removed, true
+}
+
 // changedEntries answers the entries of two walks of one tree whose
 // contents differ, when the walks hold the same files.
 func changedEntries(was, now []entry, dir string) (changed []string, same bool) {
