@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [File interfaces](#file-interfaces), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Kept programs](#kept-programs), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [File interfaces](#file-interfaces), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [`if` without `else`](#if-without-else), [Captures](#captures).
 
@@ -46,6 +46,65 @@ handler or check that can reach something acting outside the machine is
 refused, an effectful check once at the check, so a compile never has
 effects. The language server also evaluates double-quoted
 typed literals with no `${...}` this way, for hovers and diagnostics.
+
+## Kept programs
+
+`nomi run`, `check`, `test` and `build` keep what they make of a program in
+the artifact cache (`internal/progcache`, `vmhost/cache.go`), so the next
+command over the same files reads it instead of checking and lowering the
+program again. A file's program is analyzed in the mode its own tests
+decide, so run, check and test share one record per entry file, the
+lowering (`vmhost.Cache`); `nomi build` keeps its image for a target in a
+record of its own (`cmd/nomi/build_cache.go`), and a build also writes the
+lowering's record.
+
+A record is kept only for a program with no Go bindings that loads
+cleanly: no diagnostic, no declined body, and nothing its main, boot or
+test cases reach that a machine cannot run (`runsClean`), so a hit says the
+program checks and a kept program reports nothing a fresh load would word
+differently. It holds the entry, the root, the message tables and one IR
+image: what main and the boot reach (`vm.PruneImage`, as a build keeps)
+for a program without tests, every module for a file with tests. Positions
+keep their paths. A hit decodes the image and runs it in a `vmhost.Program`
+whose analysis holds only the entry (parsed again for a file with tests,
+whose cases are selected from its nodes); a test file's machine and
+reporting are the ones a fresh load uses. A hit is looked up before
+`ffirun.Prepare`, which parses the program to find Go bindings.
+
+The key is the compiler's build ID, the kind (`load`, or `build` and its
+target and flags), the entry's absolute path, and the `NOMI_` variables and
+the few others a build reads (`GOMODCACHE`, `GOPATH`, `HOME`, `TZ`, `LANG`,
+`LC_ALL`). The record names what the program was built from: trees walked
+for what a build can read in them (`.nomi`, `.toml`, `go.mod`, `go.sum`;
+hidden names and `node_modules` skipped), the project root's and each other
+module's (a dependency's), an `embed`'s declaring directory with every file
+in it, each module file and catalog outside them, and the `nomi.toml`,
+`main.nomi` and `go.mod` above each root, which decide the root
+(`analysis.ProjectRoot`). Each file is held by its size, times, inode and
+SHA-256. A lookup walks the same trees: a file whose stat is the record's
+and was last changed more than two seconds before the record's snapshot is
+taken as it was, and any other is hashed, so a file rewritten with its own
+text is still a hit and an edit in the same timestamp tick is not. A file
+added or removed is a miss. Files a run writes in its project (a log, a
+database) change nothing unless an `embed` reads their directory.
+
+A command takes the snapshot before it builds and writes the record only
+when no snapshotted file's stat moved while it built; a tree it had not
+predicted (a dependency's) is kept only when its files are older than two
+seconds. So a record never names a file's later text beside a lowering of
+earlier text. `NOMI_DEBUG_ARTIFACT_CACHE=1` reports each lookup and write
+and why it missed or was not written.
+
+At 50k generated lines (`projectgen`, 275 files), on an Apple M2 Max: `nomi
+run` of an unchanged project takes 0.056 s against 1.97 s, `nomi check`
+0.018 s against 2.0 s, `nomi test` of the project's 49 test files 0.40 s
+against 3.0 s, and `nomi build` 0.12 s against 1.97 s. Hello world runs in
+0.029 s against 0.11 s. A hit spends most of its time decoding the image
+(7.6 ms for the 50k program's 1.3 MB). Any edit is a miss and costs a whole
+check and lowering, about 50 ms more than with no cache for the snapshot,
+the walk and the record. Per-file records, which would make a body edit cost
+one file's check and lowering, need the IR builder to lower a file from
+other files' interfaces (see [IR builder](#ir-builder)).
 
 ## Front end
 
@@ -2125,6 +2184,50 @@ knows and has not fixed is pinned in `knownInterfaceGaps` by a reproducer
 (`TestKnownInterfaceGaps`), and the harness passes over a difference one
 explains.
 
+### Kept programs run as fresh ones
+
+A command that reads a kept program must print what it prints when it
+checks and lowers the files afresh ([Kept programs](#kept-programs)).
+
+`TestCachedRunsMatchTheRecords` (`internal/expectation`, about 17 seconds)
+runs every sixteenth corpus program and every failure fixture twice with
+the cache in a directory of its own: the first run keeps the program, the
+second runs what was kept, and both transcripts must equal the record
+byte for byte; every program the first kept, the second must read
+(`progcache.Counts`). `NOMI_CACHED_RUNS=full` runs the whole corpus (about
+200 seconds).
+
+`FuzzCachedBuildMatchesFresh` (`cmd/nomi`) writes a project to disk and
+edits one file as `FuzzIncrementalMatchesFull` does (the fuzzer's text,
+then a deleted stretch, a typed character, a pasted block and the original
+back), and after each edit runs `nomi check` and `nomi run`, or `nomi test`
+for a test entry, twice with the cache and once with the programs it keeps
+set aside, as a built `nomi`. All three must print the same, and the second
+must read a kept program whenever the first read or kept one. Its projects
+are a generated one of about 600 lines and every multi-file corpus
+directory. `TestCachedBuildMatchesFreshSample` (about 15 seconds) runs
+`projectgen`'s edit kinds, made and undone, and the fuzzer's edits of two
+corpus entries; `TestCachedBuildMatchesFreshRotating` runs two more edit
+sequences a day.
+
+`TestArtifactCacheRebuildsWhatItCannotRead` truncates, empties and changes
+a kept record and puts another program's in its place, and requires the
+next command to print what a fresh one does and write the record again;
+`TestArtifactCacheTwoProcessesRace` starts two commands over one program
+and an empty cache at once. `internal/progcache`'s tests hold the record's
+rules one by one: each kind of input change, a file rewritten with its own
+text, a same-sized edit with its time put back, a file changed while the
+build ran, the environment in the key, pruning, and racing writers (run
+them with `-race`).
+
+Under `go test` a process keeps no program unless the test points
+`NOMI_ARTIFACT_CACHE` at a directory of its own
+(`artifactcache.ProgramRoot`), so every other test loads afresh. A `nomi`
+a test starts is not a test process and keeps programs under the directory
+the test gave it, or the one `artifactcache` chose for the test binary;
+`cmd/nomi`'s tests share one per test binary, so its CLI tests run on the
+cache as a user's commands do.
+
 ### The language server survives typing
 
 `TestLSPSurvivesTyping` (`internal/lsp`) types a fixed sample of files into
@@ -2150,6 +2253,8 @@ day checks inputs no earlier run did:
 - `TestIncrementalMatchesFullRotating` runs six more edit sequences;
 - `TestCheckFromInterfacesMatchesFullRotating` checks four more edit
   sequences against interfaces;
+- `TestCachedBuildMatchesFreshRotating` runs two more edit sequences through
+  a built `nomi` with and without kept programs;
 - `TestFeatureContextMatrixRotating` checks 60 more matrix triples.
 
 Each of the first five adds 2 to 4 seconds, the incremental one under one.

@@ -53,15 +53,21 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	defer os.RemoveAll(tmp)
+	// The package's directory, from this file's path: a fuzzing worker
+	// starts in the directory its coordinator had moved to, the repository
+	// root.
+	_, file, _, _ := runtime.Caller(0)
+	pkgDir := filepath.Dir(file)
 	binPath := exe(filepath.Join(tmp, "nomi"))
 	build := exec.Command("go", "build", "-o", binPath, ".")
+	build.Dir = pkgDir
 	if out, err := build.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "TestMain: build nomi: %v\n%s", err, out)
 		os.Exit(1)
 	}
 	// The CLI tests name corpus files, fixtures and scripts relative to the
 	// repository root, which is also the module root.
-	if err := os.Chdir(filepath.Join("..", "..")); err != nil {
+	if err := os.Chdir(filepath.Join(pkgDir, "..", "..")); err != nil {
 		fmt.Fprintf(os.Stderr, "TestMain: chdir to the repository root: %v\n", err)
 		os.Exit(1)
 	}

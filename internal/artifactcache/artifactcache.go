@@ -1,6 +1,7 @@
-// Package artifactcache is where a compiler keeps what it builds from its own
-// sources once and reads back in later processes: the lowered standard
-// library today (internal/irbuild's std bundle).
+// Package artifactcache is where a compiler keeps what it builds once and
+// reads back in later processes: the standard library's interfaces and
+// lowering (std's artifact, internal/irbuild's std bundle), and each
+// program's checked and lowered image (internal/progcache).
 //
 // The cache is os.UserCacheDir()/nomi/artifacts, or $NOMI_ARTIFACT_CACHE.
 // Under `go test` without the variable it is a directory under os.TempDir,
@@ -59,6 +60,21 @@ func Root() string {
 		return ""
 	}
 	return filepath.Join(dir, "nomi", "artifacts")
+}
+
+// ProgramRoot is where a program's own artifacts go (internal/progcache), or
+// "" when they are not kept. It is Root, except in a test process that did
+// not ask for a cache: there it is "" while RootEnv is the directory init
+// chose, so every test that loads a program reads and writes nothing and
+// behaves as it would with no cache, and a test of the cache sets RootEnv to
+// a directory of its own. A `nomi` a test starts is not a test process, so
+// it keeps its programs under the directory init chose, as it keeps std.
+func ProgramRoot() string {
+	root := Root()
+	if root != "" && testing.Testing() && os.Getenv(RootEnv) == testRoot() {
+		return ""
+	}
+	return root
 }
 
 // CompilerID is the running executable's Go build ID, or "" when it has none

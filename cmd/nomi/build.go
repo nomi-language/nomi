@@ -210,67 +210,42 @@ func build(b buildArgs, stderr io.Writer) error {
 			}
 		}
 	}
-	res, err := ffirun.Prepare(absPath)
-	if b.noVM && hasGoBindings(res, err) {
-		return errNoVMGoBindings
-	}
-	if err != nil {
-		return fmt.Errorf("nomi build: %w", ffirun.ForBuild(err))
+	// A build of the same files for the same target is kept in the artifact
+	// cache, as a run's lowering is: a hit needs no check, no lowering and
+	// no image, only the runner. It is kept only for a program with no Go
+	// bindings, so the wrapper is not asked about it.
+	cache := vmhost.OpenCacheFor(absPath, buildKind(b))
+	kept, hit := decodeKeptBuild(cache.Kept())
+	var res *ffirun.Result
+	if !hit {
+		res, err = ffirun.Prepare(absPath)
+		if b.noVM && hasGoBindings(res, err) {
+			return errNoVMGoBindings
+		}
+		if err != nil {
+			return fmt.Errorf("nomi build: %w", ffirun.ForBuild(err))
+		}
 	}
 	var image []byte
 	var runner, decls string
 	var reactor bool
 	var localeFiles map[string][]byte
-	if res.FastPath {
-		p, err := vmhost.Load(absPath)
-		if err != nil {
-			vmhost.WriteFailure(stderr, err)
-			return errBuildRefused
-		}
-		reactor = b.target == wasip1 && p.HasExports()
-		if !b.noVM {
-			if refused := p.CheckTarget(buildCommand(b), b.target.GOOS, b.target.GOARCH, b.web || reactor, b.allowUnsupported); refused != nil {
-				refused.Write(stderr)
-				return errBuildRefused
+	if hit || res.FastPath {
+		if !hit {
+			var err error
+			if kept, err = buildInProcess(b, absPath, stderr, cache); err != nil {
+				return err
 			}
-			if b.web && p.Uses(vmhost.ClassFiles, true) {
-				fmt.Fprintln(stderr, vmhost.WebFilesNote)
-			}
+		} else {
+			io.WriteString(stderr, kept.Notes)
 		}
-		buildImage := p.BuildImage
-		// A .nomic carries the exported functions too, for a reactor
-		// to load (`nomi build-vm --reactor`).
-		if b.web || reactor || b.noVM {
-			buildImage = p.BuildExportsImage
-		}
-		if b.web {
-			buildImage = func() ([]byte, bool, error) {
-				web, err := p.BuildWebImage()
-				if err != nil {
-					return nil, false, err
-				}
-				localeFiles = web.Files
-				return web.Image, web.UsesCompiler, nil
-			}
-		}
-		img, usesCompiler, err := buildImage()
-		if err != nil {
-			if blocked, ok := vmhost.IsBlocked(err); ok {
-				blocked.Write(stderr, vmhost.DisplayPath(absPath))
-				return errBuildRefused
-			}
-			return fmt.Errorf("nomi build: %w", err)
-		}
-		image = img
-		if b.web {
-			decls = p.WebDeclarations()
-		}
+		image, reactor, decls, localeFiles = kept.Image, kept.Reactor, kept.Decls, kept.LocaleFiles
 		if b.noVM {
-			return writeImageFile(b.out, image, usesCompiler)
+			return writeImageFile(b.out, image, kept.UsesCompiler)
 		}
 		// A program that reaches no network crossing is appended to the
 		// runner without the network, a third smaller (ffirun.Variant).
-		variant := ffirun.Variant{Compiler: usesCompiler, Reactor: reactor, NoNetwork: !p.UsesNetwork(b.web || reactor)}
+		variant := ffirun.Variant{Compiler: kept.UsesCompiler, Reactor: reactor, NoNetwork: kept.NoNetwork}
 		if runner, err = ffirun.Runner(b.target, variant, stderr); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}

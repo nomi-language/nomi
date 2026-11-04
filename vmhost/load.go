@@ -47,6 +47,8 @@ type config struct {
 	// session is the REPL session a program is loaded for: it provides the
 	// session's host functions and keeps earlier inputs' imports legal.
 	session *Session
+	// cache, when set, keeps the program once it loads cleanly (WithCache).
+	cache *Cache
 }
 
 func newConfig(opts []Option) config {
@@ -210,7 +212,12 @@ func Load(path string, opts ...Option) (*Program, error) {
 	if err != nil {
 		return nil, err
 	}
-	return checked(lower(cfg, func() (*irbuild.Program, error) { return irbuild.AnalyzeFile(path, fc) }))
+	p, err := checked(lower(cfg, func() (*irbuild.Program, error) { return irbuild.AnalyzeFile(path, fc) }))
+	if err != nil {
+		return nil, err
+	}
+	p.keep(false)
+	return p, nil
 }
 
 // LoadFileSource is Load for the file at path whose text is src rather than
@@ -390,7 +397,11 @@ func Check(path string, opts ...Option) error {
 	if err != nil {
 		return err
 	}
-	return p.Unsupported()
+	if err := p.Unsupported(); err != nil {
+		return err
+	}
+	p.keep(true)
+	return nil
 }
 
 // LoadStdlib lowers the test cases of the stdlib module at path, `nomi test
