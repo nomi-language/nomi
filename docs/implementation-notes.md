@@ -846,12 +846,49 @@ period, by which time `runs` has cancelled what is left, and sends
 `release` for its worker id. A running job's lease is renewed every third
 of it by a task beside the handler.
 
+A unique key is resolved in Nomi before it reaches a queue:
+`Unique.key_for` writes the kind, the key and, with a period, the
+period's start as one JSON array, so no two lists of parts write one key,
+and `NewJob` carries that string and the states it is held in. A backend
+compares strings only. Priority orders claims before due time.
+
+Schedules run in the worker's `loops` supervisor, beside the claim loop,
+when `Worker.start` is given any: the loop calls `enqueue_due` for each
+schedule, then waits on a stop channel closed on drain or until the
+earliest next tick. `enqueue_due` reads the schedule's last recorded tick
+(`Queue.last_tick`), finds the latest tick at or before now, and hands its
+job to `Queue.record_tick`, which records the tick and inserts the job in
+one transaction. The job's unique key is the schedule's name and the tick,
+held across every state, so a second process that read the record before
+the first wrote it stores a duplicate that the key turns away; the record
+only spares the insert. With no record a scheduler records now and
+enqueues nothing, which tells a new schedule from one that was down. An
+interval's ticks are whole multiples since the epoch, so processes agree
+without talking. A cron tick is found on Int wall times (month, day, hour,
+minute, each step jumping to the next start that could match, with Vixie
+cron's either-day rule) and then resolved through std::calendar: a fold
+takes `Disambiguation.Earlier` and the search goes on past a time not after
+the start, so the second occurrence never ticks; a gap resolves to the
+transition, found by bisecting seconds between the `Earlier` and `Later`
+readings for the first one whose offset changed. The latest tick at or
+before now comes from a window before now that doubles until a tick falls
+in it, then a walk forward. `Cron` is a `CheckedLiteral` that refuses any
+slot, so its `build` cannot fail; parsing is the same `Cron.parse` at check
+and run time.
+
 `lib/jobs/postgres` is Nomi over `lib/sql/postgres`. Its statements match
 renew, settle and release on id, attempt and worker, so a settle after a
 rescue changes nothing; the table name option rewrites `nomi_jobs` in each
 statement's text. The watcher relays `Listener.forward` into a `select`
 with a stop channel closed on drain, so it ends when shutdown starts rather
-than after the grace period. `std/jobs_testing.conformance` is the suite a
+than after the grace period. A unique key is a partial unique index over
+the rows that hold one (`unique_states = 'kept' OR state IN ('available',
+'running')`), and an insert is `ON CONFLICT ... DO NOTHING` followed, when
+it stored nothing, by a select of the holder; the insert waits for an open
+transaction that holds the key, so the select sees its outcome. Ticks are
+rows of `<table>_schedules`, upserted with `GREATEST`. `install` also runs
+`schema_upgrade.sql`'s `ADD COLUMN IF NOT EXISTS` statements, so it brings
+an older table up to date. `std/jobs_testing.conformance` is the suite a
 backend runs; `Inline` passes it without the rollback rule, and
 `lib/jobs/postgres` passes all of it on `postgres.scratch()`.
 

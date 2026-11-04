@@ -150,6 +150,7 @@
 15-app-and-defer/with_overrides/with_overrides_test.nomi
 16-concurrency/actor/actor_test.nomi
 16-concurrency/jobs/jobs_test.nomi
+16-concurrency/jobs/schedules_test.nomi
 16-concurrency/message_loop/message_loop_test.nomi
 16-concurrency/supervisors/supervisors_test.nomi
 17-typed-literals/fragments_test.nomi

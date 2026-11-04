@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 75
-declared-cases 846
+declared-cases 854
 failing 0
 C actors
 E 0
@@ -672,26 +672,34 @@ T test result: ok. 59 passed, 0 failed
 T
 C jobs
 E 0
-N 7
-H a6c960a940dd47c913bf2766865992c8ef95dea65fb570a52412eda80e743077
-T ok <root>/std/jobs.nomi :: impl / new //! test lines 127-131
-T ok <root>/std/jobs.nomi :: impl / renamed_from //! test lines 145-148
-T ok <root>/std/jobs.nomi :: Failure //! test line 162
-T ok <root>/std/jobs.nomi :: run_one //! test lines 464-466
-T ok <root>/std/jobs.nomi :: backoff //! test lines 498-499
-T ok <root>/std/jobs.nomi :: settle_for //! test lines 509-528
-T ok <root>/std/jobs.nomi :: handlers_by_kind //! test lines 554-557
-T test result: ok. 7 passed, 0 failed
+N 15
+H ef1956beefa21fa98ae6fd26264e243d8f561b271afdd9f0bbbaaf978b456756
+T ok <root>/std/jobs.nomi :: impl / new //! test lines 189-194
+T ok <root>/std/jobs.nomi :: impl / renamed_from //! test lines 209-212
+T ok <root>/std/jobs.nomi :: Failure //! test line 227
+T ok <root>/std/jobs.nomi :: enqueue //! test lines 272-280
+T ok <root>/std/jobs.nomi :: impl / key_for //! test lines 331-334
+T ok <root>/std/jobs.nomi :: impl / every //! test lines 398-402
+T ok <root>/std/jobs.nomi :: impl / cron //! test lines 418-426
+T ok <root>/std/jobs.nomi :: Cron //! test lines 494-495
+T ok <root>/std/jobs.nomi :: impl / parse //! test lines 541-554
+T ok <root>/std/jobs.nomi :: impl / next_after //! test lines 624-628
+T ok <root>/std/jobs.nomi :: run_one //! test lines 1323-1325
+T ok <root>/std/jobs.nomi :: backoff //! test lines 1357-1358
+T ok <root>/std/jobs.nomi :: settle_for //! test lines 1368-1387
+T ok <root>/std/jobs.nomi :: handlers_by_kind //! test lines 1413-1416
+T ok <root>/std/jobs.nomi :: enqueue_due //! test lines 1443-1453
+T test result: ok. 15 passed, 0 failed
 T
 C jobs_testing
 E 0
 N 5
-H 607986df1850af939412d2c50bc6068745036c6a6a04609868ba2418b0ee13ae
-T ok <root>/std/jobs_testing.nomi :: Inline //! test lines 87-90
-T ok <root>/std/jobs_testing.nomi :: run_queued //! test lines 349-371
-T ok <root>/std/jobs_testing.nomi :: decodes //! test lines 413-415
-T ok <root>/std/jobs_testing.nomi :: conformance //! test lines 458-460
-T ok <root>/std/jobs_testing.nomi :: rules //! test line 484
+H fb967b6432e44aae6672865f4451e8f95cac5ea548de0bb38ddda011e6016926
+T ok <root>/std/jobs_testing.nomi :: Inline //! test lines 94-97
+T ok <root>/std/jobs_testing.nomi :: run_queued //! test lines 409-431
+T ok <root>/std/jobs_testing.nomi :: decodes //! test lines 473-475
+T ok <root>/std/jobs_testing.nomi :: conformance //! test lines 521-523
+T ok <root>/std/jobs_testing.nomi :: rules //! test line 547
 T test result: ok. 5 passed, 0 failed
 T
 C json
