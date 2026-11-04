@@ -5987,14 +5987,16 @@ func (d *Decoder) structEmbedPattern(x *ast.EmbedPattern) {
 
 func (e *Encoder) structEmbeddedFile(x *ast.EmbeddedFile) {
 	e.string(string(x.Path))
-	e.string(string(x.Data))
+	e.string(string(x.Source))
 	e.int(int64(x.Size))
+	e.string(string(x.Sum))
 }
 
 func (d *Decoder) structEmbeddedFile(x *ast.EmbeddedFile) {
 	x.Path = string(d.string())
-	x.Data = string(d.string())
+	x.Source = string(d.string())
 	x.Size = int64(d.int())
+	x.Sum = string(d.string())
 }
 
 func (e *Encoder) structItemComments(x *ast.ItemComments) {

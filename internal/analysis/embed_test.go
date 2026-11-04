@@ -1,6 +1,8 @@
 package analysis_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"testing"
 
@@ -70,12 +72,17 @@ func TestEmbed_ExpandsIntoAOnceHoldingItsFiles(t *testing.T) {
 		t.Fatalf("value %#v", once.Value)
 	}
 	value, ok := call.Args[0].(*ast.EmbeddedFiles)
-	if !ok || len(value.Files) != 3 || value.Files[1].Data != "\x89PNG" {
+	if !ok || len(value.Files) != 3 || value.Files[1].Source != "web/img/a.png" || value.Files[1].Size != 4 || value.Files[1].Sum != sha256Hex("\x89PNG") {
 		t.Fatalf("argument %#v", call.Args[0])
 	}
 }
 
-// The language server's site finds the files without reading them.
+func sha256Hex(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:])
+}
+
+// The language server's site finds the files without hashing them.
 func TestEmbed_SkippingContentsKeepsSizes(t *testing.T) {
 	nodes, err := parser.Parse(lexer.Lex("embed site `a.txt`\n"))
 	if err != nil {
@@ -85,7 +92,7 @@ func TestEmbed_SkippingContentsKeepsSizes(t *testing.T) {
 	for _, n := range analysis.ExpandDeclarations(nodes, site) {
 		if o, ok := n.(*ast.OnceBinding); ok {
 			value := o.Value.(*ast.Call).Args[0].(*ast.EmbeddedFiles)
-			if len(value.Files) != 1 || value.Files[0].Data != "" || value.Files[0].Size != 5 {
+			if len(value.Files) != 1 || value.Files[0].Sum != "" || value.Files[0].Size != 5 {
 				t.Fatalf("files %#v", value.Files)
 			}
 			return
