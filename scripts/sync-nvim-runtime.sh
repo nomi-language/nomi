@@ -117,7 +117,6 @@ text = must_replace(text, "(float) @number\n", "(float) @number.float\n", src, 1
 text = must_replace(text, "(decimal) @number\n", "(decimal) @number.float\n", src, 1)
 text = must_replace(text, "(codepoint) @string.special\n", "(codepoint) @character\n", src, 1)
 text = must_sub(text, r"@property(?![\w.])", "@variable.member", src)
-text = must_replace(text, "@module.path_separator", "@punctuation.delimiter", src, 1)
 text = must_replace(
     text,
     "(call_expression\n  . (identifier) @function)",
