@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 667
-declared-cases 3829
+records 668
+declared-cases 3834
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2025,6 +2025,17 @@ T ok <root>/tests/11-interfaces-and-impls/interface_field_update_test.nomi :: th
 T ok <root>/tests/11-interfaces-and-impls/interface_field_update_test.nomi :: a nested patch preserves the sibling field it does not name
 T ok <root>/tests/11-interfaces-and-impls/interface_field_update_test.nomi :: dispatch through the patched field selects the new impl
 T test result: ok. 8 passed, 0 failed
+T
+C 11-interfaces-and-impls/interface_results_in_tuples_test.nomi
+E 0
+N 5
+H fa7226a5bdaeb5918b9335a20ed1b512065237da00e4b831f3b7e2f0be2fc254
+T ok <root>/tests/11-interfaces-and-impls/interface_results_in_tuples_test.nomi :: a list of tuples mixes plain, Result and lambda handlers
+T ok <root>/tests/11-interfaces-and-impls/interface_results_in_tuples_test.nomi :: a tuple held in a variable enters as a literal does
+T ok <root>/tests/11-interfaces-and-impls/interface_results_in_tuples_test.nomi :: an annotated binding, a record and a declared result
+T ok <root>/tests/11-interfaces-and-impls/interface_results_in_tuples_test.nomi :: a struct field
+T ok <root>/tests/11-interfaces-and-impls/interface_results_in_tuples_test.nomi :: a distinct type's result is dispatched by its impl
+T test result: ok. 5 passed, 0 failed
 T
 C 11-interfaces-and-impls/missing_impls/missing_impls_test.nomi
 E 0

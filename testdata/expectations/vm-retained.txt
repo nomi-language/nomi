@@ -1069,6 +1069,20 @@
 11-interfaces-and-impls/interface_field_update_test.nomi:RealClock.at	ran
 11-interfaces-and-impls/interface_field_update_test.nomi:RealClock.inspect	ran
 11-interfaces-and-impls/interface_field_update_test.nomi:base_cfg	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:Answer.inspect	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:Answer.to_answer	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:Code.inspect	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:Code.to_answer	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:Failure.inspect	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:Failure.to_answer	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:Result<Answer, Failure>.to_answer	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:Route.inspect	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:bypassed	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:coded	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:codes	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:failing	ran
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:first	LINKING: a declaration this module did not retain
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi:plain	ran
 11-interfaces-and-impls/missing_impls/test_helpers.nomi:has_diagnostic	ran
 11-interfaces-and-impls/missing_impls/test_helpers.nomi:hover_signature	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:Admin.inspect	ran
@@ -3577,6 +3591,7 @@ std/bits.nomi:Error.inspect	ran
 std/bits.nomi:Error.to_string	ran
 std/bits.nomi:Scan.inspect	ran
 std/bits.nomi:read_bit	ran
+std/embed.nomi:Contents.inspect	ran
 std/embed.nomi:Files.exists	ran
 std/embed.nomi:Files.inspect	ran
 std/embed.nomi:Files.list	ran
@@ -3589,9 +3604,13 @@ std/embed.nomi:Files.walk	ran
 std/embed.nomi:Walk.each_while	ran
 std/embed.nomi:Walk.inspect	ran
 std/embed.nomi:add_parents	ran
+std/embed.nomi:contents	ran
 std/embed.nomi:from_entries	ran
+std/embed.nomi:from_held	ran
 std/embed.nomi:invalid_at	ran
 std/embed.nomi:key	ran
+std/embed.nomi:size	ran
+std/embed.nomi:tree	ran
 std/embed.nomi:walk_dir	ran
 std/embed.nomi:walk_entries	ran
 std/fs.nomi:Access.equal	ran
@@ -3895,6 +3914,7 @@ std/http.nomi:Headers.set	NETWORK: declared in std/http, std/net or std/tls, so 
 std/http.nomi:Headers.values	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.write_to	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Headers.write_to default 3	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Html.to_response	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Http2Options.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Listener.address	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Listener.close_connections	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -3986,6 +4006,7 @@ std/http.nomi:Response.read	NETWORK: declared in std/http, std/net or std/tls, s
 std/http.nomi:Response.redirect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.set_cookie	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.text	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Response.to_response	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.upgrade	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.upgrade default 1	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.write_to	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4030,6 +4051,7 @@ std/http.nomi:`!` failure UrlError	NETWORK: declared in std/http, std/net or std
 std/http.nomi:accept	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:allow_query_semicolons	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:answer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:bypassed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:chunked_reader	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:chunked_writer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:conn_state	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4098,7 +4120,7 @@ std/http.nomi:write_multipart	NETWORK: declared in std/http, std/net or std/tls,
 std/http_testing.nomi:TestServer.close_client_connections	ran
 std/http_testing.nomi:TestServer.inspect	ran
 std/http_testing.nomi:`!` failure UrlError	ran
-std/http_testing.nomi:check Url literal at 85:28 failure	ran
+std/http_testing.nomi:check Url literal at 86:28 failure	ran
 std/http_testing.nomi:chunks	ran
 std/http_testing.nomi:gather	ran
 std/http_testing.nomi:request	ran

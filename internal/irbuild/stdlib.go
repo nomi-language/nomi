@@ -2201,7 +2201,7 @@ func stdTypeKind(te ast.TypeExpr, anchors stdAnchors) kind {
 		return k
 	}
 	if ft, isFunc := te.(*ast.FuncType); isFunc && ft.Return != nil {
-		// A FUNCTION type — `Server.serve`'s `handler: (Request) -> Response`.
+		// A FUNCTION type — `http.serve`'s `handler: (Request) -> ToResponse`.
 		// Its parts resolve through this same function, and the kind interns
 		// process-wide when every part is package-neutral (funcKindIn with no
 		// gen); a part that is not declines rather than interning nowhere.

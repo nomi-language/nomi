@@ -9622,6 +9622,21 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 		}
 		return true
 	}
+	// A tuple admits each element as a parameter of the element's type
+	// would: `#("/", home)` enters `#(Route, (Request) -> ToResponse)`
+	// when `home` returns a type that implements ToResponse.
+	if expected, ok := resolveTypeVar(paramTy).(*TupleType); ok {
+		actual, ok := resolveTypeVar(argTy).(*TupleType)
+		if !ok || len(actual.Elems) != len(expected.Elems) {
+			return false
+		}
+		for i, elem := range expected.Elems {
+			if !c.argMatchesParam(actual.Elems[i], elem, recPos, recKind) {
+				return false
+			}
+		}
+		return true
+	}
 	// A `Partial<T>` parameter (Struct.update, or a user function taking a
 	// patch) accepts a deep partial of T. Struct.update is generic so it flows
 	// through checkGenericCall; this branch handles a non-generic function with a

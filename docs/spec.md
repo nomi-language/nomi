@@ -1852,7 +1852,9 @@ are the same, when a concrete type meets an interface it implements, when a
 type meets an enum that embeds it, or when both are function types that fit.
 Type arguments are otherwise compared exactly, except an `Iter`'s element,
 which fits by this rule since an `Iter` only hands its elements out. The
-rule holds at every position a function value flows into. So
+rule holds at every position a function value flows into, a tuple's
+element and a record's field among them: `#("a", f)` is a
+`#(String, (Int) -> Display)` when `f` is an `(Int) -> Int`. So
 `gs: List<(Float) -> String> = fs` with `fs: List<(Display) -> String>` is
 `type mismatch: expected List<(Float) -> String>, got List<(Display) -> String>`.
 
