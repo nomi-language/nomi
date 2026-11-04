@@ -41,7 +41,9 @@ import (
 // document with unsaved edits sends its importers' runs to the text:
 // `nomi check` reads that file from disk. A run waits for the analysis
 // when the text's analysis is still running. Such a run costs what
-// lowering costs, 1 to 7 ms on the corpus's largest such programs. Any
+// lowering costs, 1 to 7 ms on the corpus's largest such programs, and
+// after an edit that changes only bodies, the edited files' lowering
+// linked with the last run's (vmhost's checklowering_perfile.go). Any
 // other run checks the program as `nomi check` does, its own front end
 // included: 10 to 38 ms. The first run in a process lowers the whole
 // stdlib, about 120 ms. Hence a longer quiet period than analysisDelay.

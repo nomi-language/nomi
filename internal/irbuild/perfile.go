@@ -634,6 +634,22 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 	return &out, nil
 }
 
+// WithDecls is kept with the declaration fingerprints of the files at the
+// paths decls holds replaced by decls' (DeclFingerprints): a caller that
+// kept a lowering whose nodes were rewritten since gives each changed
+// file's fingerprints from its old text, so nothing made from a
+// declaration that changed is carried.
+func (kept *KeptLowering) WithDecls(decls map[string]map[string][32]byte) *KeptLowering {
+	out := *kept
+	out.Units = append([]KeptUnit(nil), kept.Units...)
+	for i, u := range out.Units {
+		if d, ok := decls[u.Path]; ok {
+			out.Units[i].Decls = d
+		}
+	}
+	return &out
+}
+
 // AddUnit gives kept a unit for a file the program did not hold, with key
 // and path, which LowerFile then lowers as it lowers a file whose kept
 // object retained nothing. It goes after the program's other files, before

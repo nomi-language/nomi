@@ -157,6 +157,7 @@ func ops() []op {
 				}
 			}
 		}},
+		op{"lsp lowering after an entry body edit, file by file", entryEditLowering},
 		op{"lsp lowering, from the text", func(tb testing.TB, p *project) func(testing.TB, int) {
 			src := p.gen.Files[p.gen.Entry]
 			return func(tb testing.TB, _ int) {
@@ -324,7 +325,37 @@ func memberLowering(kind projectgen.EditKind, kept bool) func(tb testing.TB, p *
 	}
 }
 
-// analyzedOf is the language server's analyzedOf (internal/lsp/lowering.go).
+// entryEditLowering is the language server's lowering of the entry
+// document's program from its analysis after a body edit of the entry,
+// which lowers the entry alone and links it with the kept objects of the
+// others (vmhost's checklowering_perfile.go). Two analyses of two texts
+// are made outside the clock, and each step lowers the other one's.
+func entryEditLowering(tb testing.TB, p *project) func(testing.TB, int) {
+	path := p.entry
+	var texts [2]string
+	var as [2]*analyzedlowering.Analyzed
+	for i := range texts {
+		_, texts[i] = p.gen.Edit(projectgen.BodyEntry, i)
+		dm := newManager(p.dir)
+		uri := p.uri(p.gen.Entry)
+		dm.Open(uri, texts[i])
+		dm.AnalyzeLatest(context.Background(), uri)
+		if as[i] = analyzedOf(dm.Snapshot(uri)); as[i] == nil {
+			tb.Fatal("the entry's analysis is not the program nomi check builds")
+		}
+	}
+	before := vmhost.AnalyzedRelowersForTest()
+	return func(tb testing.TB, i int) {
+		if _, ok, err := analyzedlowering.Check(context.Background(), path, texts[i%2], as[i%2]); !ok || err != nil {
+			tb.Fatalf("lowering from the analysis: ok %v, err %v", ok, err)
+		}
+		if i > 0 && vmhost.AnalyzedRelowersForTest() == before {
+			tb.Fatal("the lowering after an entry body edit lowered the whole program")
+		}
+	}
+}
+
+// analyzedOfis the language server's analyzedOf (internal/lsp/lowering.go).
 func analyzedOf(snap *analysis.DocSnapshot) *analyzedlowering.Analyzed {
 	if snap == nil || snap.Program == nil || len(snap.Errors) > 0 || len(snap.Damaged) > 0 {
 		return nil

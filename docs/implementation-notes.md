@@ -32,6 +32,27 @@ holds it to report exactly what a run from the text reports. An imported
 file open with unsaved edits sends the run to the text, since `nomi check`
 reads that file from disk. A new edit stops the document's run in progress.
 
+A whole lowering from the analysis is held for the document (the last four
+documents lowered; `vmhost/checklowering_perfile.go`). The next run of the
+document, when its program holds the same files and at most four of them
+changed text with their interfaces' hashes as they were, lowers just those
+files from the analysis and links them with the held lowering's objects
+(`irbuild.LowerFile`), as `nomi check` relinks a kept program. The held
+result is encoded as objects (`Result.Keep`) by the first such run, so a
+whole lowering costs what it did. Whether a changed file's interface
+changed, and whether its declarations moved, is read from its old and new
+texts parsed afresh, since a recheck rewrites an edited file's bodies in
+place, and its declarations are fingerprinted from its old text
+(`KeptLowering.WithDecls`), so nothing made from a declaration whose text
+changed is carried. A program whose held lowering declines a body or
+refuses a construct is lowered whole, which words each blocker. At 50k
+generated lines, the run after a body edit of the entry takes 0.38 s
+against 0.85 s for a whole lowering (`internal/scalebench`'s `lsp lowering
+after an entry body edit, file by file`); the entry imports most of the
+program, so its own lowering declares most of it.
+`TestLoweringPerFileMatchesTheSource` (`internal/lsp`) holds the runs file
+by file to the text's.
+
 Every load, `nomi check`'s included, runs one thing on the VM before the
 program runs: the handler of each backtick typed literal whose handler
 returns a `Result`, and the `check` of each checked literal (a tag that
