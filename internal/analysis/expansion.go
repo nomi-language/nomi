@@ -62,8 +62,8 @@ type ExpansionSite struct {
 	Manifest *Manifest
 	// Read reads an input; nil reads the disk.
 	Read InputReader
-	// Embed is the files an `embed` reads, by their paths from the
-	// directory ModulePath is under: the module root, or the program's
+	// Embed is the files an `embed` reads, by their paths from the module
+	// root (the directory ModulePath is under), or from the program's
 	// directory for a file with no project. Nil for a file with no
 	// directory, whose `embed` is an error.
 	Embed EmbedFS

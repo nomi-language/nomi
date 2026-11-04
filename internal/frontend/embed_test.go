@@ -48,11 +48,11 @@ func TestEmbed_AcceptedPatterns(t *testing.T) {
 // admitted.
 func TestEmbed_EachPatternErrorRefuses(t *testing.T) {
 	cases := []struct{ decl, want string }{
-		{"embed site `nope`", "main.nomi:3:13: the `embed` pattern `nope` matches no file\n  help: a pattern names files from the declaring file's directory, the module root"},
+		{"embed site `nope`", "main.nomi:3:13: the `embed` pattern `nope` matches no file\n  help: a pattern names files from the module root, as an import path does"},
 		{"embed site `static/*.png`", "main.nomi:3:13: the `embed` pattern `static/*.png` matches no file"},
-		{"embed site `/static`", "main.nomi:3:13: the `embed` pattern `/static` starts with `/`\n  help: a pattern names files from the declaring file's directory; remove the `/`"},
+		{"embed site `/static`", "main.nomi:3:13: the `embed` pattern `/static` starts with `/`\n  help: a pattern names files from the module root; remove the `/`"},
 		{"embed site `static/`", "main.nomi:3:13: the `embed` pattern `static/` ends with `/`\n  help: a directory's name embeds every file under it; remove the `/`"},
-		{"embed site `../x`", "main.nomi:3:13: the `embed` pattern `../x` names `..`\n  help: an `embed` reads only files under the declaring file's directory"},
+		{"embed site `../x`", "main.nomi:3:13: the `embed` pattern `../x` names `..`\n  help: an `embed` reads only files in its own module, named from the module root"},
 		{"embed site `./static`", "main.nomi:3:13: the `embed` pattern `./static` names `.`"},
 		{"embed site `static//a`", "main.nomi:3:13: the `embed` pattern `static//a` has an empty name between two `/`"},
 		{"embed site `static/**`", "main.nomi:3:13: the `embed` pattern `static/**` holds `**`\n  help: a directory's name embeds every file under it: write the directory"},
@@ -112,22 +112,35 @@ func TestEmbed_ASymbolicLinkIsRefused(t *testing.T) {
 	}
 }
 
-// A pattern is read from the declaring file's directory, not the module
-// root's.
-func TestEmbed_PatternsAreFromTheDeclaringFilesDirectory(t *testing.T) {
-	files := map[string]string{
-		"nomi.toml":         embedManifest,
-		"main.nomi":         "import {\n    std::embed.Files\n    web::assets\n}\n\nfn main() {\n    _ = Files.paths(assets.site)\n}\n",
-		"web/assets.nomi":   "pub embed site `public`\n",
-		"web/public/a.html": "a\n",
-		"public/b.html":     "b\n",
+// A pattern names files from the module root, as an import path does,
+// whatever directory the declaring file is in: moving the file keeps its
+// patterns valid, and a nested file's `static` is the root's.
+func TestEmbed_PatternsAreFromTheModuleRoot(t *testing.T) {
+	project := func(declDir string) map[string]string {
+		module := "pages"
+		if declDir != "" {
+			module = strings.ReplaceAll(declDir, "/", "::") + "::pages"
+		}
+		files := map[string]string{
+			"nomi.toml":     embedManifest,
+			"main.nomi":     "import {\n    std::embed.Files\n    " + module + "\n}\n\nfn main() {\n    _ = Files.paths(pages.site)\n}\n",
+			"assets/x.css":  "body {}\n",
+			"static/a.html": "a\n",
+		}
+		files[strings.TrimPrefix(declDir+"/pages.nomi", "/")] = "pub embed site `assets static`\n"
+		return files
 	}
-	if ds := checkShop(t, files); len(ds) > 0 {
-		t.Fatalf("refused:\n%s", strings.Join(ds, "\n"))
+	for _, dir := range []string{"", "web", "web/deep"} {
+		if ds := checkShop(t, project(dir)); len(ds) > 0 {
+			t.Errorf("pages.nomi in %q is refused:\n%s", dir, strings.Join(ds, "\n"))
+		}
 	}
-	delete(files, "web/public/a.html")
+	// A nested file's `static` names the root's static, never web/static.
+	files := project("web")
+	delete(files, "static/a.html")
+	files["web/static/b.html"] = "b\n"
 	ds := checkShop(t, files)
-	want := "web/assets.nomi:1:17: the `embed` pattern `public` matches no file\n  help: a pattern names files from the declaring file's directory, `web/` in the module"
+	want := "web/pages.nomi:1:24: the `embed` pattern `static` matches no file\n  help: a pattern names files from the module root, as an import path does"
 	if len(ds) == 0 || ds[0] != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", strings.Join(ds, "\n"), want)
 	}

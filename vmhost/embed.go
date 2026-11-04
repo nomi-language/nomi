@@ -33,9 +33,9 @@ func (p *Program) EmbeddedFiles() []string {
 			if info == nil {
 				continue
 			}
-			dir := info.Dir
-			if filepath.IsAbs(dir) {
-				if rel, err := filepath.Rel(p.prog.Root, dir); err == nil {
+			dir := "."
+			if info.Root != "" {
+				if rel, err := filepath.Rel(p.prog.Root, info.Root); err == nil {
 					dir = filepath.ToSlash(rel)
 				}
 			}

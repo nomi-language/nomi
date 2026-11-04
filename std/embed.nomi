@@ -14,7 +14,8 @@
 //# ```
 //#
 //# The value is a `Files`: a read-only tree whose paths are slash-separated
-//# and relative to the declaring file's directory (`static/index.html`).
+//# and run from the module root, as the patterns do, whatever directory
+//# the declaring file is in (`static/index.html`).
 //# `.` and the empty path name its root. A path is cleaned first, so
 //# `./static//a.css` is `static/a.css`; one that starts with `/` or leaves
 //# the tree with `..` is `InvalidPath`. Errors are std::io's, as std::fs
@@ -22,6 +23,13 @@
 //# the same `case`. Every file reports the Unix epoch,
 //# `1970-01-01T00:00:00Z`, as its modification time, and mode `0o444`; a
 //# directory reports `0o555`.
+//#
+//# A path written as a string literal is checked when the program
+//# compiles: `Files.read_text(site, "static/indx.html")` is an error,
+//# since `site` holds no such file, and so is a `list`, `walk` or `sub`
+//# of a directory it does not hold, through `Files.sub` of a literal
+//# directory too. A path built at run time is checked when it is read,
+//# and its error is a `Result` as above.
 
 import {
     bool.Bool.{self, False, True}
@@ -163,7 +171,7 @@ fn key(p: String) -> Result<String, Error> {
         Err(
             Error.InvalidPath{
                 path: p,
-                reason: "an embedded path is relative to the declaring file's directory",
+                reason: "an embedded path is relative to the root of the embedded tree",
             }
         )
     } else if cleaned == ".." or String.starts_with(cleaned, "../") {
