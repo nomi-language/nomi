@@ -55,14 +55,25 @@ analyzes the whole program. The checker has two phases: one registers every
 type, and the second walks bodies. Names resolve whole-program, so the
 import graph may be cyclic and import order never matters.
 
-The boot-only check (`CheckBootScope`, spec §16 *Supervision*) runs per file
-over a graph of the whole program's functions: every function of every
-project file, read through its own file's analysis, and each std function the
-program reaches, whose calls are read once per process (std's analysis never
-changes). A function is boot-only through its first call to `Supervisor.new`
-or to a boot-only function, to a fixed point. A file reports the calls its
-roots make (`main`, test bodies, lambdas, private functions nothing calls)
-to boot-only functions, and the boot-only functions it names as values. It
+The boot-only check (`CheckBootScope`, spec §16 *Supervision*) reports per
+file over a graph of the whole program's functions: every function of every
+project file, and each std function the program reaches, whose calls are
+read once per process (std's analysis never changes). A function is
+boot-only through its first call to `Supervisor.new` or to a boot-only
+function, to a fixed point. A file reports the calls its roots make
+(`main`, test bodies, lambdas, private functions nothing calls) to
+boot-only functions, and the boot-only functions it names as values.
+
+No report reads a body. Each file's bodies are read once per body part
+(`FileBodies.generation`) into a summary the analysis keeps
+(`bootSummaryOf`): per function and test body, its calls outside lambdas,
+its lambdas' calls, the functions it names as values, and every function it
+calls; per test group, the functions its `boot` calls. Calls name their
+callee by `*Symbol`, and the callee's `FuncDef` is read from it when the
+graph is built. The graph is built from the summaries once per program and
+kept on the `Program` until a summary or the file list changes
+(`programBootGraph`). Before, every file's report rebuilt the graph from
+every body, which was quadratic: 83% of a 50k-line check. The check still
 runs when a file's diagnostics are assembled, never from a cached check, so
 an edit that makes a function boot-only reaches its callers' files when the
 language server re-analyzes a changed file's importers.
@@ -263,8 +274,10 @@ the impls a file brings, when a kept file holds something of a rechecked
 one, or when the rechecked files are every file.
 
 The program-wide reductions over bodies (coherence, whole-file imports, a
-rootless file's application-field roots) keep each file's part with the
-analysis it came from, so a body edit reads only the edited files again.
+rootless file's application-field roots, the boot-only check's summaries)
+keep each file's part with the analysis it came from, so a body edit reads
+only the edited files again. The boot-only check then rebuilds its program
+graph once from the kept summaries and reports every file from it.
 
 A recheck rewrites installed analyses in place. So a reader of one holds
 `DocumentManager.View`, and a recheck takes that lock exclusively until it
@@ -1830,7 +1843,10 @@ second) counts the files whose bodies each kind of edit re-checks at about
 1k and 10k lines. A body-only edit re-checks the edited file alone, and a
 signature edit the edited file and the files that import it. It also counts
 the program-wide passes' visits to project files: a body-only edit's
-reductions visit the edited file once, at every size. It pins, with a
+reductions visit the edited file once, at every size. It counts the bodies
+the boot-only check reads and the program graphs it builds
+(`BootWorkForTest`): on every edit it reads only the bodies of the files the
+edit checked, each once, and builds one graph. It pins, with a
 comment, the work that still grows with the project: the full check after an
 impl is added. It counts work rather than timing it, so it holds on any
 machine.
