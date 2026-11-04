@@ -2330,7 +2330,9 @@ file binds to nothing now names nothing
 (`TestUndefinedTypeOwnerReadsNoOtherFile`), and answering `List.size`, in a
 file with its own `impl Sized for List<Int>`, with another file's impl of
 another `Sized`: the impl index keyed by receiver and name keeps one, so a
-file's own impl now wins. An empty file's interface holds
+file's own impl now wins, for the receiver its impl header names (under a
+block import of std's `Duration`, a file's own `Duration.seconds` does not
+answer; `TestOwnerDecl_BlockImportRebindsAStdType`). An empty file's interface holds
 no nodes rather than an empty list, so a check against interfaces passes
 over it as discovery passes over the empty source. A difference the harness
 knows and has not fixed is pinned in `knownInterfaceGaps` by a reproducer
