@@ -22,13 +22,13 @@ import {
         Client,
         ClientOptions,
         Error,
+        Handler,
         Listener,
         Method,
         Protocols,
         Request,
         Response,
         Server,
-        ToResponse,
         Transport
     }
     http_host
@@ -177,7 +177,7 @@ impl TestServer {
 //! assert said == "hi"
 //
 pub fn with_server<T>(
-    handler: (Request) -> ToResponse,
+    handler: Handler,
     tls: Bool = False,
     http2: Bool = False,
     server: Server = Server{},

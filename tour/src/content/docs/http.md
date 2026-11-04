@@ -151,10 +151,13 @@ What a slot in an attribute, a URL or a
 
 A handler may answer with any value whose type implements
 [`ToResponse`](/reference/http/#interface-toresponse): a `Response`, an
-`Html` page, or a `Result` of two such types. So a handler with several
-steps that can fail returns a `Result` and passes each failure up with
-`?`, and the app's error enum says how each failure answers. One route
-list holds both kinds of handler:
+`Html` page, or a `Result` of two such types. The handler's type,
+`(Request) -> ToResponse`, is named
+[`http.Handler`](/reference/http/#type-handler), which `Router.new`,
+`http.serve` and middleware such as `http.limit_body` take. So a handler
+with several steps that can fail returns a `Result` and passes each
+failure up with `?`, and the app's error enum says how each failure
+answers. One route list holds both kinds of handler:
 
 ```nomi-run
 import {

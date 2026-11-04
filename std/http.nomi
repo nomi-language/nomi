@@ -1374,11 +1374,11 @@ impl Response {
 }
 
 /// A value a handler may answer with: every place std::http takes a
-/// handler takes a `(Request) -> ToResponse`, and calls `to_response` once
-/// on what it returns. A handler with several steps that can fail returns
-/// `Result<Response, AppError>` and uses `?`, and the program's error
-/// type implements `ToResponse` to render itself, as axum's
-/// `IntoResponse` does.
+/// handler takes a `Handler`, a `(Request) -> ToResponse`, and calls
+/// `to_response` once on what it returns. A handler with several steps
+/// that can fail returns `Result<Response, AppError>` and uses `?`, and
+/// the program's error type implements `ToResponse` to render itself, as
+/// axum's `IntoResponse` does.
 ///
 /// `Response` answers as itself, `Html` as `Response.html` does (a 200
 /// page), and a `Result` as its `Ok` or its `Err`. `String` has no
@@ -1413,6 +1413,11 @@ impl Response {
 pub interface ToResponse {
     fn to_response(value: self) -> Response
 }
+
+/// A request handler: a function from a `Request` to any value that
+/// answers as a response (`ToResponse`). `Router.new`, `serve` and the
+/// middleware take one. A named function or a lambda is one as it stands.
+pub typealias Handler (Request) -> ToResponse
 
 impl ToResponse for Response {
     fn to_response(value: Response) -> Response {
@@ -2292,12 +2297,12 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error> {
 /// server stops accepting at once, as Go's `Server.Shutdown` does. The
 /// requests it took run to their end, for up to the server's
 /// `shutdown_timeout` and the supervisor's, and then `serve` returns.
-pub fn serve(listener: Listener, handler: (Request) -> ToResponse, supervisor: Supervisor) -> Unit {
+pub fn serve(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit {
     defer Listener.shutdown(listener)
     accept(listener, handler, supervisor)
 }
 
-fn accept(listener: Listener, handler: (Request) -> ToResponse, supervisor: Supervisor) -> Unit {
+fn accept(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit {
     case http_host.next(listener.handle) {
         Some(incoming) -> {
             _ = Supervisor.spawn(supervisor, fn -> answer(listener, incoming, handler))
@@ -2309,11 +2314,7 @@ fn accept(listener: Listener, handler: (Request) -> ToResponse, supervisor: Supe
     }
 }
 
-fn answer(
-    listener: Listener,
-    incoming: http_host.Incoming,
-    handler: (Request) -> ToResponse,
-) -> Unit {
+fn answer(listener: Listener, incoming: http_host.Incoming, handler: Handler) -> Unit {
     if http_host.answered_already(incoming) { return Unit }
     defer http_host.finish(incoming, [])
 
@@ -2529,7 +2530,7 @@ impl Display for Route {
 //
 pub struct Router {
     mux: http_host.Mux
-    handlers: List<(Request) -> ToResponse>
+    handlers: List<Handler>
 }
 
 impl Router {
@@ -2543,7 +2544,7 @@ impl Router {
     //! conflict = Router.new([#(Route`/a/{x}`, fn _ -> Response{}), #(Route`/a/{y}`, fn _ -> Response{})])
     //! assert Result.is_err(conflict)
     //
-    pub fn new(routes: List<#(Route, (Request) -> ToResponse)>) -> Result<Router, Error> {
+    pub fn new(routes: List<#(Route, Handler)>) -> Result<Router, Error> {
         patterns = routes |> Iter.map(fn #(p, _) -> "${p}") |> Iter.to_list()
         mux = http_host.new_mux(patterns) |> Result.map_err(Error.from_parts)?
         Ok(Router{mux, handlers: routes |> Iter.map(fn #(_, h) -> h) |> Iter.to_list()})
@@ -2551,7 +2552,7 @@ impl Router {
 
     /// The handler for `request` and the pattern that matched it, or
     /// `None` when no pattern matches, as Go's `ServeMux.Handler`.
-    pub fn find(router: Router, request: Request) -> Maybe<#((Request) -> ToResponse, String)> {
+    pub fn find(router: Router, request: Request) -> Maybe<#(Handler, String)> {
         case Router.route(router, request) {
             ["match", index, pattern, ..] ->
                 String.to_int(index)
@@ -2649,7 +2650,7 @@ pub fn redirect_to(to: String, status: Status) -> (Request) -> Response {
 //! show = http.strip_prefix("/static")(fn r -> Response{body: Body.Text(r.url.path)})
 //! assert Response.text(show(http_testing.request(Method.Get, "/static/a.css"))) == Ok("/a.css")
 //
-pub fn strip_prefix(prefix: String) -> ((Request) -> ToResponse) -> (Request) -> Response {
+pub fn strip_prefix(prefix: String) -> (Handler) -> (Request) -> Response {
     fn handler -> {
         fn request -> {
             case String.strip_prefix(request.url.path, prefix) {
@@ -2678,7 +2679,7 @@ pub fn strip_prefix(prefix: String) -> ((Request) -> ToResponse) -> (Request) ->
 //! response = seen(http_testing.request(Method.Get, "/?a=1;b=2"))
 //! assert Response.text(response) == Ok("a=1&b=2")
 //
-pub fn allow_query_semicolons(handler: (Request) -> ToResponse) -> (Request) -> Response {
+pub fn allow_query_semicolons(handler: Handler) -> (Request) -> Response {
     fn request -> {
         rewritten = case request.url.query {
             Some(q) when String.contains(q, ";") ->
@@ -2711,9 +2712,7 @@ pub fn allow_query_semicolons(handler: (Request) -> ToResponse) -> (Request) -> 
 //! fast = within(fn _ -> Response{body: Body.Text("ok")})
 //! assert Response.text(fast(http_testing.request(Method.Get, "/"))) == Ok("ok")
 //
-pub fn timeout(after: Duration, message: String) -> ((Request) -> ToResponse) -> (
-    Request
-) -> Response {
+pub fn timeout(after: Duration, message: String) -> (Handler) -> (Request) -> Response {
     fn handler -> {
         fn request -> {
             concurrent {
@@ -2749,7 +2748,7 @@ pub struct CrossOrigin {
     bypass_patterns: List<Route> = []
     /// The handler a refused request goes to; `None` answers `403
     /// Forbidden`.
-    deny: Maybe<(Request) -> ToResponse> = None
+    deny: Maybe<Handler> = None
 }
 
 impl CrossOrigin {
@@ -2828,7 +2827,7 @@ impl CrossOrigin {
 /// `CrossOrigin.check` refuses to `options.deny`, or answers `403`. An
 /// `Err` when a trusted origin is not `scheme://host[:port]` or a bypass
 /// pattern does not parse.
-pub fn cross_origin_protection(options: CrossOrigin) -> Result<((Request) -> ToResponse) -> (
+pub fn cross_origin_protection(options: CrossOrigin) -> Result<(Handler) -> (
     Request
 ) -> Response, Error> {
     bad =
@@ -2878,14 +2877,14 @@ pub fn cross_origin_protection(options: CrossOrigin) -> Result<((Request) -> ToR
     })
 }
 
-fn bypassed(route: Route) -> #(Route, (Request) -> ToResponse) {
+fn bypassed(route: Route) -> #(Route, Handler) {
     #(route, not_found)
 }
 
 /// Go's `MaxBytesHandler`: middleware that limits each request's body to
 /// `max` bytes (`Request.limit_body`), which lowers the server's
 /// `max_body` or replaces the form readers' defaults.
-pub fn limit_body(max: Int) -> ((Request) -> ToResponse) -> (Request) -> Response {
+pub fn limit_body(max: Int) -> (Handler) -> (Request) -> Response {
     fn handler -> fn request -> ToResponse.to_response(handler(Request.limit_body(request, max)))
 }
 
@@ -3317,7 +3316,7 @@ impl Display for ConnState {
 /// down and every request it took is answered. For a server with no
 /// supervisor, as in a test; a program's server uses `serve` and a
 /// supervisor, whose `max_running` bounds the requests in flight.
-pub fn serve_here(listener: Listener, handler: (Request) -> ToResponse) -> Unit {
+pub fn serve_here(listener: Listener, handler: Handler) -> Unit {
     concurrent {
         _ = Task.await_all(take_requests(listener, handler, []))
     }
@@ -3325,7 +3324,7 @@ pub fn serve_here(listener: Listener, handler: (Request) -> ToResponse) -> Unit 
 
 fn take_requests(
     listener: Listener,
-    handler: (Request) -> ToResponse,
+    handler: Handler,
     taken: List<Task<Unit>>,
 ) -> List<Task<Unit>> {
     case http_host.next(listener.handle) {
