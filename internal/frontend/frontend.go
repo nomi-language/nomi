@@ -114,6 +114,10 @@ type Checker struct {
 	// siblingSyntax holds the syntax errors of every project file the
 	// loader read, by path.
 	siblingSyntax map[string][]parser.ParseError
+	// entryMode is the mode Prepare prepared the entry in, and prepared
+	// whether Prepare made the nodes Analyze is given.
+	entryMode Mode
+	prepared  bool
 	// rootManifest is the root's nomi.toml once read (manifestRead).
 	rootManifest *analysis.Manifest
 	manifestRead bool
@@ -282,7 +286,7 @@ type Mode struct {
 // injection, derive lowering, attached-test stripping, derive and universal
 // Debug synthesis.
 func (c *Checker) Prepare(src string, mode Mode) ([]ast.Node, error) {
-	c.entrySrc = src
+	c.entrySrc, c.entryMode, c.prepared = src, mode, true
 	filesParsed.Add(1)
 	nodes, err := parser.Parse(lexer.Lex(src))
 	if err != nil {
@@ -338,12 +342,16 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		c.placeEntry,
 	)
 	c.projectFiles = collectProjectFiles(siblingFAs, siblingNodes)
+	// Each file's own diagnostics, for the check against interfaces
+	// (NOMI_CHECK_FROM_INTERFACES) to be compared with.
+	local := map[string]*analysis.FileCheck{c.entryModRel: {Build: slices.Clone(fa.TypeErrors)}}
 	errs := c.buildErrors(fa)
 	// The program's own errors (duplicate and orphan impls) are reported with
 	// the entry's, after its build-phase errors, each in the file it names
 	// (entryDiagnostics).
 	errs = append(errs, c.kept(fa.Program().Errors)...)
-	errs = append(errs, c.kept(analysis.CheckTypes(fa, nodes))...)
+	local[c.entryModRel].Check = analysis.CheckTypes(fa, nodes)
+	errs = append(errs, c.kept(local[c.entryModRel].Check)...)
 	// A sibling's CheckTypes records the conformance its bodies demand in its
 	// own ImplManifest, which the missing-impl check folds, and reports the
 	// sibling's own diagnostics at the sibling's position, after its
@@ -368,10 +376,12 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 			continue
 		}
 		own := c.buildErrors(sibFA)
-		sibErrs[key] = append(own, c.kept(analysis.CheckTypes(sibFA, siblingNodes[key]))...)
+		l := &analysis.FileCheck{Build: slices.Clone(sibFA.TypeErrors), Check: analysis.CheckTypes(sibFA, siblingNodes[key])}
 		// Its break and continue placement, which only its own call sites
 		// decide (analysis.AnalyzeIterSensitivity).
-		sibErrs[key] = append(sibErrs[key], c.kept(analysis.AnalyzeIterSensitivity(sibFA, siblingNodes[key]))...)
+		l.Check = append(l.Check, analysis.AnalyzeIterSensitivity(sibFA, siblingNodes[key])...)
+		local[key] = l
+		sibErrs[key] = append(own, c.kept(l.Check)...)
 		program = append(program, analysis.ProgramFile{FA: sibFA, Nodes: siblingNodes[key]})
 	}
 	// The application-field roots of every file, now that every file is
@@ -450,11 +460,20 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		}
 		errs = append(errs, analysis.CheckCatalogTree(c.root, c.manifest(), files)...)
 	}
-	errs = append(errs, analysis.AnalyzeIterSensitivity(fa, nodes)...)
-	errs = append(errs, analysis.CheckConcurrentScope(fa, nodes)...)
+	iter := analysis.AnalyzeIterSensitivity(fa, nodes)
+	concurrent := analysis.CheckConcurrentScope(fa, nodes)
+	tasks := analysis.CheckTaskLifetime(fa, nodes)
+	local[c.entryModRel].EntryChecks = append(append(slices.Clone(iter), concurrent...), tasks...)
+	errs = append(errs, iter...)
+	errs = append(errs, concurrent...)
 	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
-	errs = append(errs, analysis.CheckTaskLifetime(fa, nodes)...)
+	errs = append(errs, tasks...)
 	analysis.MarkTailCalls(nodes)
+	if checkFromInterfaces && c.prepared {
+		if err := c.compareFromInterfaces(fa, nodes, siblingFAs, siblingNodes, local); err != nil {
+			return fa, map[string][]ast.Node{"": nodes}, err
+		}
+	}
 	modules := make(map[string][]ast.Node, len(siblingNodes)+1)
 	modules[""] = nodes
 	for key, sibNodes := range siblingNodes {
@@ -848,7 +867,7 @@ func StdlibModuleErrors(module string) error {
 }
 
 func (c *Checker) prepareStdlib(src string, mode Mode) ([]ast.Node, error) {
-	c.entrySrc = src
+	c.entrySrc, c.prepared = src, false
 	nodes, err := parser.Parse(lexer.Lex(src))
 	if err != nil {
 		return nil, located(c.diagPath, src, err)

@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [File interfaces](#file-interfaces), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [`if` without `else`](#if-without-else), [Captures](#captures).
 
@@ -257,6 +257,62 @@ github.com/BurntSushi/toml, mapping its error back to a static and offset. `ToTo
 value with `Toml.Value.text` in Nomi (strings and table keys through
 `toml_host.quote`) and hands the texts to the host, which quotes any value
 but a `String` where the slot stands for a key.
+
+## File interfaces
+
+A file's interface is what another file's check reads of it
+(`analysis.FileInterface`, `internal/analysis/interface.go`): the file's
+nodes as a build is given them (parsed, Go bindings injected, keyword
+declarations expanded), with what no other file reads taken out. A
+function's body becomes an empty block holding only the `break` and
+`continue` its own scope holds, the one fact of a body another file's check
+reads (`FuncIterSignals`). A `once` written with a type has its value
+replaced by `todo`; an unannotated one, and a `noun`'s, keep theirs, since
+the type is inferred from the value. Test declarations and attached tests
+go. Interface default bodies stay, since registering the interface reads
+them (`TakesSelfApart`, `BuildsSelf`), and so do parameter and field
+defaults. `ExtractInterface` also records the interface hash, a SHA-256 of
+`interfaceFingerprint`.
+
+The nodes are written by `internal/ast/astcodec`, whose encoder and decoder
+per node type are generated from `internal/ast`'s types by
+`internal/ast/astcodec/codecgen` (`go generate ./internal/ast/astcodec`;
+`TestGeneratedCodecIsCurrent` fails until it is rerun after an AST change). A
+pointer met twice is written once and then by number. The two unexported
+fields the analysis sets on a checked tree (`TaggedString`'s template) and
+an `Expansion`'s detail are not written; an interface never holds either.
+`TestInterfaceCodecCoversEveryNode` fills every field of every node form and
+requires it to survive. `FileInterface.Encode` adds a magic, a version
+(`interfaceVersion`), the file's key, path and hash.
+
+**Checking a file against interfaces** (`interface_check.go`). A
+`SourceProgram` describes a program checked from source, and
+`ProgramInterfaces` extracts and encodes its files' interfaces and checks
+one file F at a time: F from its source, the files of F's import closure
+from their interfaces decoded afresh, and of every other file only its
+imports and the impl blocks F can see, those whose interface, receiver and
+type arguments are each declared in F's closure, F or the stdlib (the
+relevant impl set, read from the program's check of that file). No other
+file of the module is read; a file of another module is read from source.
+The build is handed what it cannot work out from those files
+(`buildInputs`): extra discovery roots, the program's application types
+declared in what it reads, and the diagnostics of the two checks that read
+every file's declarations (entry placement and exported names). F other than
+the program's entry is built from an entry with no declarations, so it is
+checked as a non-entry file; one with no nodes is imported by that entry and
+loaded on demand, as in the program. A file's own diagnostics are its
+build's and `CheckTypes`', its `break` and `continue` placement, and for the
+entry its iteration, concurrency and task-lifetime checks. The program's
+reductions over bodies (application-field roots, whole-file imports,
+coherence, boot-only calls, agreement) stay the program's.
+
+The interfaces are registered through the sweeps like source, so a file's
+check against them costs a registration of its closure. Decoding all of
+std's 100 interfaces takes about 4 ms against 60 ms to parse std, and they
+are 1.17 MB against 1.39 MB of source, comments and positions included. The
+stdlib is still analyzed from source once per process, and the IR builder
+still reads other files' analyses; neither reads interfaces yet. See
+[checking against interfaces](#checking-against-interfaces) for the harness.
 
 ## Language server analysis
 
@@ -1952,6 +2008,38 @@ disk: an edit step whose key ends in `.toml` writes that input and rechecks
 with an input edit, and `TestOpenDocumentCatalogEditsMatchFreshBuilds` holds
 open documents to fresh builds through the same edits.
 
+### Checking against interfaces
+
+A file checked against interfaces must answer what a check of the whole
+program from source answers for it (see [file interfaces](#file-interfaces)).
+`DocumentManager.CheckFromInterfacesForTest` checks every project file of a
+checked program against the interfaces of the files it reads, written and
+read back, and answers the program those checks make: each file's analysis,
+nodes and own diagnostics from its check, the program's reductions from the
+check from source (`CheckedProgram.factsFrom`). `TestCheckFromInterfacesMatchesFull`
+(`internal/analysis`, about 40 seconds) compares its dump with the full
+check's, byte for byte, over the incremental harness's projects and edit
+sequences and every multi-file corpus directory; `FuzzCheckFromInterfacesMatchesFull`
+mutates and edits files as `FuzzIncrementalMatchesFull` does, and
+`TestCheckFromInterfacesMatchesFullSample` and `...Rotating` run a fixed and
+a daily set under plain `go test`.
+
+`NOMI_CHECK_FROM_INTERFACES=1` makes the front end check every project file
+of each program again against interfaces after it checks the program, and
+fail the program with the first file whose own diagnostics differ. The
+expectation suites run under it in `scripts/check-full.sh` (the
+`interfaces` step), so every program they record holds the two to one
+answer.
+
+The harness found that two files declaring a type and an interface of the
+same names, each with an impl, were confused: the bound check kept one
+interface origin per receiver and interface name, and a call's dispatch and
+an `==`'s impl were dropped as ambiguous
+(`TestSameNamedDeclarationsInTwoFilesStayApart`). A difference the harness
+knows and has not fixed is pinned in `knownInterfaceGaps` by a reproducer
+(`TestKnownInterfaceGaps`), and the harness passes over a difference one
+explains.
+
 ### The language server survives typing
 
 `TestLSPSurvivesTyping` (`internal/lsp`) types a fixed sample of files into
@@ -1975,6 +2063,8 @@ day checks inputs no earlier run did:
 - `TestLSPSurvivesTypingRotating` types five more documents of at most 400
   lines;
 - `TestIncrementalMatchesFullRotating` runs six more edit sequences;
+- `TestCheckFromInterfacesMatchesFullRotating` checks four more edit
+  sequences against interfaces;
 - `TestFeatureContextMatrixRotating` checks 60 more matrix triples.
 
 Each of the first five adds 2 to 4 seconds, the incremental one under one.

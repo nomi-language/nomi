@@ -188,7 +188,9 @@ them.
 program the front end accepts lowers (`FuzzFrontEndAcceptsSoItLowers`), one
 that lowers runs (`FuzzLoweredProgramsRun`), `nomi fmt` keeps meaning
 (`FuzzFormatKeepsMeaning`), an incremental check matches a full one
-(`FuzzIncrementalMatchesFull`), the language server survives typing
+(`FuzzIncrementalMatchesFull`), a file checked against its imports'
+interfaces matches a full check (`FuzzCheckFromInterfacesMatchesFull`), the
+language server survives typing
 (`FuzzLSPSurvivesEdits`), modules encoded apart link by name to the same
 program (`TestObjectsLinkToTheSameProgram`), and others for the feature × context matrix,
 debug machines, load order, typed expressions, decline sites and scale.
@@ -233,6 +235,7 @@ five minutes, so neither is a per-change check:
   (`scripts/check-full.sh`: gofmt, the tour wasm, build and vet, every package with
   vmhost, rt and the whole irbuild package each on its own, `TestLibModules`,
   the tree-sitter tests, every recorded program linked through objects, the
+  expectation suites with every file checked again against interfaces, the
   race detector, and each fuzz target for
   `FUZZTIME`, 5m by default; `STEPS="pkgs fuzz-FuzzFormatKeepsMeaning"` runs
   only the steps named). It prints each step's exit status and fails when any
@@ -344,7 +347,9 @@ until you do).
   node types (`internal/ast/children_gen.go`, by `internal/ast/walkgen`)
   that follows the reflective `ast.ReflectChildren`'s rules. After adding,
   removing or reordering a node type or field, run
-  `go generate ./internal/ast`; `TestGeneratedChildrenAreCurrent` fails
+  `go generate ./internal/ast` and `go generate ./internal/ast/astcodec` (the
+  interface codec, `docs/implementation-notes.md`, "File interfaces");
+  `TestGeneratedChildrenAreCurrent` and `TestGeneratedCodecIsCurrent` fail
   until you do.
 - No fake symbols: a new concept gets its own representation at every layer.
 - No workarounds for type information the checker should provide; fix the
