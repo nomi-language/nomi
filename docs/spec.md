@@ -1829,34 +1829,28 @@ A value of type `S` may stand where type `T` is expected when:
   interface value (§12);
 - `T` is an enum that embeds `S`, at any depth of type arguments, tuple
   items and record fields (§4 *Embedded Types*);
-- both are function types and `S` fits `T` by the rule below.
+- both are function types and `S` fits `T` by the rule below;
+- both are one std collection, and `S`'s type arguments convert to `T`'s
+  as they are (*Type argument conversion*).
 
 There is no other implicit conversion (*No Implicit Conversion*).
 
-An interface conversion does not reach a generic type's or a collection's
-type argument: a `Maybe<Int>` is not a `Maybe<Display>`, nor a `List<Int>`
-a `List<Display>`, so `y: Maybe<Display> = x` with `x: Maybe<Int>` is
-`type mismatch: expected Maybe<Display>, got Maybe<Int>`. A value built
-where the container is expected converts each element as it is built:
-`y: Maybe<Display> = Some(1)` and `ys: List<Display> = [1, 2]`. `Iter` is
-the exception, since an `Iter` only hands its elements out: a `List<Int>`
-passes where an `Iter<Display>` is expected, and a `List<List<Int>>` where
-a `List<Iter<Int>>` is. A tuple's elements and a record's fields convert
-as the value does: `#(1, p)` is a `#(Int, Named)` when `p`'s type
-implements `Named`.
+A tuple's elements and a record's fields convert as the value does:
+`#(1, p)` is a `#(Int, Named)` when `p`'s type implements `Named`. `Iter`
+takes its element by the same rule as the top, since an `Iter` only hands
+its elements out: a `List<Int>` passes where an `Iter<Display>` is
+expected, and a `List<List<Int>>` where a `List<Iter<Int>>` is.
 
 A function of type `(P1) -> R1` fits where `(P2) -> R2` is expected when
 each `P2` fits its `P1` and `R1` fits `R2`: parameters are contravariant and
 results covariant. Inside a function type, one type fits another when they
 are the same, when a concrete type meets an interface it implements, when a
 type meets an enum that embeds it, or when both are function types that fit.
-Type arguments are otherwise compared exactly, except an `Iter`'s element,
-which fits by this rule since an `Iter` only hands its elements out. The
-rule holds at every position a function value flows into, a tuple's
-element and a record's field among them: `#("a", f)` is a
-`#(String, (Int) -> Display)` when `f` is an `(Int) -> Int`. So
-`gs: List<(Float) -> String> = fs` with `fs: List<(Display) -> String>` is
-`type mismatch: expected List<(Float) -> String>, got List<(Display) -> String>`.
+A type argument inside a function type is compared exactly, except an
+`Iter`'s element, which fits by this rule since an `Iter` only hands its
+elements out. The rule holds at every position a function value flows into,
+a tuple's element and a record's field among them: `#("a", f)` is a
+`#(String, (Int) -> Display)` when `f` is an `(Int) -> Int`.
 
 ```nomi
 fn shown(x: Display) -> String {
@@ -1884,6 +1878,104 @@ function types must be the same. With
 `fn pick<T>(c: Bool, a: T, b: T) -> T`, `pick(c, shown, float_str)` is
 `argument 3: expected (Display) -> String, got (Float) -> String`; pass a
 lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
+
+### Type argument conversion
+
+Values are immutable, so a list of `Int`s may stand where a list of
+`Display`s is expected: nothing can put a `String` into it through the
+wider type. A value of a std collection converts to the same collection at
+other type arguments when each type argument converts *as it is*:
+
+| Collection | Its type arguments that convert |
+|---|---|
+| `List<T>`, `Vector<T>`, `Set<T>`, `Maybe<T>` | `T` |
+| `Map<K, V>` | `K` and `V` |
+| `Result<T, E>` | `T` and `E` |
+
+A type `S` converts as it is to `T` when:
+
+- `S` and `T` are the same type;
+- `T` is an interface that `S` implements, and a value of `S` carries its
+  own type: an `Int`, `Float`, `Bool` or `String`, a declared struct, a
+  declared enum with no `embeds` variant, or a declared distinct type. An
+  interface value of such a type is the value itself;
+- both are function types, each parameter of `T` converts as it is to
+  `S`'s, and `S`'s result to `T`'s;
+- both are one collection, tuple or record shape, and each part converts
+  as it is.
+
+So a `List<Int>` is a `List<Display>`, a `Map<String, Pt>` a
+`Map<String, Named>` when `Pt` implements `Named`, a
+`List<(Display) -> String>` a `List<(Int) -> String>`, and an app's
+`List<#(Route, (Request) -> Response)>` a
+`List<#(Route, (Request) -> ToResponse)>`. The conversion does nothing at
+run time: the value is the one it was, whatever its length.
+
+```nomi
+fn number(n: Int) -> Int {
+    n + 1
+}
+
+fn joined(xs: List<Display>) -> String {
+    String.join(Iter.map(xs, Display.to_string), ", ")
+}
+
+fn applied(fs: List<(Int) -> Display>) -> List<String> {
+    Iter.map(fs, fn f -> Display.to_string(f(1))) |> Iter.to_list()
+}
+
+fn main() {
+    ints = [1, 2]
+    fs = [number]
+    dbg joined(ints) // "1, 2"
+    dbg applied(fs) // ["2"]
+}
+```
+
+Any other change of type argument would take work for each element, and
+is an error whose help names the conversion to write:
+
+- An element that enters the interface boxed: a std collection, a `Maybe`
+  or `Result`, a tuple or record, a std enum or host type, an enum with an
+  `embeds` variant, or a type parameter. `ys: List<Display> = xs` with
+  `xs: List<Maybe<Int>>` is `type mismatch: expected List<Display>, got
+  List<Maybe<Int>>`, with help `` List<Maybe<Int>> does not convert to
+  List<Display>: Maybe<Int> becomes Display boxed, so the conversion would
+  build a new List element by element; write it where that is meant:
+  `Iter.map(xs, fn x -> x) |> Iter.to_list()` ``. `Maybe.map(m, fn x -> x)`,
+  `Result.map(r, fn x -> x)` and `Map.map_values(m, fn v -> v)` are the
+  forms for the others.
+- A function that would need a wrapper: a parameter or result that
+  converts only by boxing, by `embeds` or by viewing a collection as an
+  `Iter`.
+
+A parameter that would narrow is unsound, not costly:
+`gs: List<(Display) -> String> = fs` with `fs: List<(Float) -> String>` is
+`type mismatch: expected List<(Display) -> String>, got List<(Float) ->
+String>`, with help `List<(Float) -> String> does not convert to
+List<(Display) -> String>: each function takes only Float, and one of type
+(Display) -> String may be passed any Display`.
+
+A declared generic type's type arguments compare exactly: a struct's, an
+enum's, a distinct type's, and an interface's other than `Iter`'s. A
+`Box<Int>` is not a `Box<Display>`, since its values carry their type
+arguments (an instance names them at run time, and a call through an
+interface dispatches by that name), so converting one would mean building
+it again. `c: Box<Display> = b` with `b: Box<Int>` is `type mismatch:
+expected Box<Display>, got Box<Int>`, with help `Box<Int> does not convert
+to Box<Display>: a declared generic type's type arguments compare exactly,
+since its values carry them; build a new Box<Display> from the value's
+parts`.
+
+`embeds` is the one conversion that reaches every type argument and does
+work: a `List<Circle>` passed where a `List<Shape>` is expected is built
+again with each `Circle` in its `Shape` (§4 *Embedded Types*).
+
+A value built where the collection is expected converts each element as it
+is built, whatever its type: `ys: List<Display> = [1, Some(2)]`. The
+branches of an `if` or `case` whose type is written as a collection join
+as it when each converts to it: `c: List<Display> = if f { ints } else {
+words }`.
 
 ### Annotations and local inference
 

@@ -1732,7 +1732,9 @@ func (bl *irScalarBuilder) qualSignature(t *ast.Call, args irQualArgs, params []
 		if !irCallOperandKind(k) {
 			return false
 		}
-		if k != params[i] && (!bl.g.irErases(params[i], k)) {
+		// A value at wider type arguments it already has passes as it is
+		// (irrelabel.go), as an erased one does.
+		if k != params[i] && !bl.g.irErases(params[i], k) && (irExistentialKind(params[i]) || !bl.relabels(k, params[i])) {
 			return false
 		}
 	}

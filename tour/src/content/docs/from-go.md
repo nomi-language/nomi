@@ -20,6 +20,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `if err != nil { return err }` | A postfix `?` on a `Result` or `Maybe` |
 | `func (s Shape) Area() int`, `s.Area()` | `impl Shape { fn area(shape: Shape) -> Int }`, `Shape.area(s)` |
 | An interface is satisfied implicitly | `impl Interface for Type { .. }` |
+| A `[]Dog` is no `[]Speaker`; copy it in a loop | A `List<Dog>` passes where a `List<Speaker>` is expected, with nothing copied |
 | `nil` | `None`, from `Maybe<T>` |
 | `[]int{1, 2}`, `map[string]int{"a": 1}` | `[1, 2]`, `%{"a" => 1}` |
 | `Point{X: 1}` | `Point{x: 1}` |

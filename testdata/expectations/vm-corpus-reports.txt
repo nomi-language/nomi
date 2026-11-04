@@ -91,6 +91,7 @@
 10-generics-and-type-wrappers/generics_test.nomi
 10-generics-and-type-wrappers/opaque_types/opaque_types_test.nomi
 10-generics-and-type-wrappers/turbofish_test.nomi
+10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi
 10-generics-and-type-wrappers/type_wrappers_test.nomi
 11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi
 11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi
@@ -99,6 +100,7 @@
 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi
 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi
 11-interfaces-and-impls/interface_field_update_test.nomi
+11-interfaces-and-impls/interface_results_in_tuples_test.nomi
 11-interfaces-and-impls/module_qualified_impl_dispatch/module_qualified_impl_dispatch_test.nomi
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi
 11-interfaces-and-impls/stdlib_error_display/stdlib_error_display_test.nomi

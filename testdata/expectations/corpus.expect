@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 668
-declared-cases 3834
+records 670
+declared-cases 3842
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1766,6 +1766,27 @@ N 1
 H 3bd451d9e13f957dbfbb5006ccc6bc8ffc57a4e60c58c93b0648ec31e71b1c78
 T ok <root>/tests/10-generics-and-type-wrappers/turbofish_test.nomi :: explicit type arguments pin otherwise undetermined type parameters
 T test result: ok. 1 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi
+E 1
+N 0
+H fd65ef1c695f87b0db6ccc7eecb6d73c062ad149d51a01eeb3f694767fecd9dd
+T --- stderr ---
+T nomi run: <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/routes.nomi declares no `fn main`, so there is no program to run
+T
+C 10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi
+E 0
+N 8
+H cdbbc10a72de87d282badc6c651668e28072cd6aea1855190fbd22218b12599a
+T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: the route list of an app
+T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: List
+T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: branches and generic calls
+T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: nested collections
+T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: Maybe and Result
+T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: functions
+T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: tuples, records and fields
+T ok <root>/tests/10-generics-and-type-wrappers/type_argument_conversion/type_argument_conversion_test.nomi :: Map and Set
+T test result: ok. 8 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/type_parameter_fields/test_helpers.nomi
 E 1

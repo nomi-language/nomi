@@ -25,6 +25,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `Option<T>`, `.unwrap()` | `Maybe<T>`, a postfix `!` |
 | `c.then(\|\| x)`; `if c { x }` needs `x: ()` | `if c { x }` is a `Maybe`: `Some(x)` or `None`. With a `Unit` branch it is a statement. |
 | `trait`, `fn f(&self)` | `interface`, `fn f(value: self)` |
+| `Vec<Dog>` into `Vec<Box<dyn Speak>>` takes a `map` | A `List<Dog>` passes where a `List<Speak>` is expected, with nothing copied |
 | `Shape::new()`, `Shape::Circle { radius: 1 }` | `Shape.new()`, `Shape.Circle{radius: 1}` or `.Circle{radius: 1}` |
 | `format!("{x}")` | `"${x}"` |
 | `for x in xs { .. }` | `Iter.each(xs, fn x -> ..)`, a fold, or recursion |

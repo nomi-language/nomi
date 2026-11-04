@@ -9662,6 +9662,12 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 	if containsTypeVar(argTy) || containsTypeVar(paramTy) {
 		return c.unifyInto(paramTy, argTy, nil) == nil
 	}
+	// A std collection converts where its type arguments do, as they are
+	// (spec §5 *Type argument conversion*): a List<Int> enters a
+	// List<Display> parameter.
+	if convertibleArgs(resolveTypeVar(paramTy)) {
+		return c.unifyInto(paramTy, argTy, nil) == nil
+	}
 	return false
 }
 
@@ -13363,7 +13369,10 @@ func (c *checker) interfaceBranchJoin(expected, have, next Type) Type {
 	if expected == nil {
 		return nil
 	}
-	if _, ok := resolveTypeVar(expected).(*InterfaceType); !ok {
+	// A std collection joins the same way where each branch converts to it
+	// (spec §5 *Type argument conversion*): `List<Display>` over a
+	// List<Int> and a List<String>.
+	if _, ok := resolveTypeVar(expected).(*InterfaceType); !ok && !convertibleArgs(resolveTypeVar(expected)) {
 		return nil
 	}
 	subs := map[*TypeParam_]Type{}
