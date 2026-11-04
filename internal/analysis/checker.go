@@ -1450,7 +1450,7 @@ func newChecker(fa *FileAnalysis, nodes []ast.Node) *checker {
 	// registry, so both must register the qualified-name keys for type
 	// resolution to succeed in both passes. See the helper's doc-comment
 	// for the symmetry rationale with destructured-import lookups.
-	registerModuleQualifiedTypes(reg, fa.ModuleScope)
+	registerModuleQualifiedTypes(reg, fa.ModuleScope, nil)
 
 	c := &checker{fa: fa, reg: reg, fileNodes: nodes}
 	c.indexFileImplBlocks(nodes)
@@ -3328,7 +3328,7 @@ func blockImportTypes(fa *FileAnalysis, parent *TypeRegistry, block *ast.Block) 
 					registerQualifiedTypeMembers(reg, name, real)
 				}
 			case SymbolModule:
-				registerQualifiedTypesFromScope(reg, name, moduleScopeOfSym(sym))
+				registerQualifiedTypesFromScope(reg, name, moduleScopeOfSym(sym), nil)
 			}
 		}
 	}

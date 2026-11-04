@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 672
-declared-cases 3847
+records 676
+declared-cases 3849
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2847,6 +2847,85 @@ N 0
 H 6eed78ce58efceb3accfe99537fc3bdc650ce04e40324108a57712cc4a6b8587
 T --- stderr ---
 T nomi run: <root>/tests/14-modules-and-packaging/full_paths/views/admin/users.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/imported_typealias/db/schema.nomi
+E 1
+N 0
+H 0de30208175c4c398ea28a68034df093876fa8e0008de0b1a66ef2614dea5de1
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/imported_typealias/db/schema.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/imported_typealias/domain/fundraising.nomi
+E 1
+N 0
+H 0f9fcb70f1ac0a6588d96cc4c4f9e7428a7f1610a991ea97ba90098ff98946a3
+T --- stderr ---
+T error: no module `domain::models`: no file models.nomi in domain/
+T  --> <root>/tests/14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:2:8
+T   |
+T 2 | import domain::models.Reaction
+T   |        ^^^^^^^^^^^^^^
+T
+T error: unknown type "Reaction"
+T  --> <root>/tests/14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:5:17
+T   |
+T 5 |     kind: Maybe<Reaction>
+T   |                 ^^^^^^^^
+T
+T error: unknown type "Reaction"
+T  --> <root>/tests/14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:9:13
+T   |
+T 9 |     Reacted Reaction
+T   |             ^^^^^^^^
+T
+T error: unknown type "Reaction"
+T   --> <root>/tests/14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:13:37
+T    |
+T 13 | pub fn kind_of(form: Form) -> Maybe<Reaction> {
+T    |                                     ^^^^^^^^
+T
+T error: struct 'Form' has no field 'kind'
+T   --> <root>/tests/14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:14:10
+T    |
+T 14 |     form.kind
+T    |          ^^^^
+T
+T error: struct 'Form' has no field 'kind'
+T   --> <root>/tests/14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:18:15
+T    |
+T 18 |     case form.kind {
+T    |               ^^^^
+T
+T error: struct 'Form' has no field 'kind'
+T  --> <root>/tests/14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:4:12
+T   |
+T 4 | pub struct Form {
+T   |            ^^^^
+T
+C 14-modules-and-packaging/imported_typealias/domain/models.nomi
+E 1
+N 0
+H 18388fd39816e8870350bbd44dedb1cdb172cbdb82f370e57ca125a0a5ffa3b7
+T --- stderr ---
+T error: no module `db::schema`: no file schema.nomi in db/
+T  --> <root>/tests/14-modules-and-packaging/imported_typealias/domain/models.nomi:4:8
+T   |
+T 4 | import db::schema
+T   |        ^^^^^^^^^^
+T
+T error: unknown type "schema.ReactionType"
+T  --> <root>/tests/14-modules-and-packaging/imported_typealias/domain/models.nomi:6:24
+T   |
+T 6 | pub typealias Reaction schema.ReactionType
+T   |                        ^^^^^^
+T
+C 14-modules-and-packaging/imported_typealias/imported_typealias_test.nomi
+E 0
+N 2
+H 5b9fd0e2151ef09166b99d03543c202e6ace8026a1a3a9a7b1bfd2c239ec43ec
+T ok <root>/tests/14-modules-and-packaging/imported_typealias/imported_typealias_test.nomi :: a struct field typed with an imported typealias takes a bare variant
+T ok <root>/tests/14-modules-and-packaging/imported_typealias/imported_typealias_test.nomi :: an enum payload typed with an imported typealias matches a bare variant
+T test result: ok. 2 passed, 0 failed
 T
 C 14-modules-and-packaging/imports_and_modules_test.nomi
 E 0

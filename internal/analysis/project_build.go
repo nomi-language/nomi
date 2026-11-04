@@ -898,10 +898,18 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		from               int
 		declErrs, bodyErrs []TypeError
 	}
+	//
+	// Every file takes pass 1 before any file builds its declarations, so
+	// that a struct field, enum payload or alias typed with another file's
+	// typealias builds that alias in its own file at the first lookup
+	// (projectAliases), whichever file is typed first.
 	typed := make([]fileTyped, len(built))
+	aliases := newProjectAliases()
 	for i, fb := range built {
 		typed[i].from = len(fb.fa.TypeErrors)
-		typed[i].fileTyping = startFileTyping(fb.fa, fb.nodes)
+		typed[i].fileTyping = startFileTyping(fb.fa, fb.nodes, aliases)
+	}
+	for i := range typed {
 		typed[i].typeDeclarations()
 	}
 	for _, ft := range typed {
