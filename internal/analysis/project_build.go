@@ -165,6 +165,8 @@ type buildInputs struct {
 	// inherent impl may extend a type another file declares, and the
 	// entry's own boot adds to appTypes' application types.
 	session bool
+	// scopeNames are the entry's FileDecls.ScopeNames.
+	scopeNames []string
 }
 
 func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map[string]*Scope, stdlibFAs map[string]*FileAnalysis, projectRoot string, entryAbsPath string, entryModRel string, placeEntry bool, loader FileLoader, mfst *Manifest, in *buildInputs) (*FileAnalysis, map[string]*FileAnalysis, map[string][]ast.Node) {
@@ -234,6 +236,9 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			Origin:      originForKey(key),
 			References:  make(map[Pos]*Symbol),
 			Definitions: make(map[Pos]*Symbol),
+		}
+		if key == "" && in != nil {
+			fa.ScopeNames = in.scopeNames
 		}
 		// Per-file modules map: every discovered project + stdlib file
 		// goes in first (so its ModuleScope wins for cross-file

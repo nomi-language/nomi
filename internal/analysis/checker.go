@@ -1402,6 +1402,7 @@ func (c *checker) unifyInto(want, have Type, subs map[*TypeParam_]Type) error {
 // file declares or sees, and its impl-block index.
 func newChecker(fa *FileAnalysis, nodes []ast.Node) *checker {
 	reg := NewTypeRegistry()
+	reg.suggest = fa.scopeNames(true)
 
 	// Register user-defined types so the checker can look them up.
 	for _, node := range nodes {

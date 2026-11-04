@@ -244,6 +244,16 @@ func (s *Session) SetBoot(key string) {
 	}
 }
 
+// SetScopeNames gives the names the files checked after it have in scope
+// though they import only what their text names, as a REPL input's file
+// does: a "did you mean" hint for an undefined name offers them
+// (analysis.SourceProgram.ScopeNames).
+func (s *Session) SetScopeNames(names []string) {
+	if sf, err := s.files(); err == nil {
+		sf.sp.ScopeNames = names
+	}
+}
+
 // Discard takes the file with key out of the session's program.
 func (s *Session) Discard(key string) {
 	if s.sf != nil {
