@@ -1089,3 +1089,155 @@ func (dm *DocumentManager) StoredFactsForTest(full *CheckedProgram) (fromSource,
 	}
 	return fromSource, fromInterfaces, whole, ReduceFacts(decoded, supply, std)
 }
+
+// Supply answers the supply side of the missing-impl check of the program
+// whose entry has key: the entry built from its source against every other
+// file's interface, which registers every file's impls and checks no body.
+// A build that relinks after an edit that adds, removes or changes an impl
+// reads it instead of the program's check (SupplyOf); the two agree
+// (TestStoredReductionsMatchTheProgram).
+func (pi *ProgramInterfaces) Supply(key string) *ProgramSupply {
+	all := map[string]bool{}
+	for k := range pi.encoded {
+		if k != key {
+			all[k] = true
+		}
+	}
+	fa, _, _ := pi.build(key, all, nil)
+	if fa == nil {
+		return nil
+	}
+	return SupplyOf(fa)
+}
+
+// ImportClosure answers the keys of the files the file with key imports,
+// directly or through others, read from the interfaces' imports (the file's
+// own included), with key itself; Closure reads the file's imports from its
+// source instead.
+func (pi *ProgramInterfaces) ImportClosure(key string) map[string]bool {
+	seen := map[string]bool{key: true}
+	queue := slices.Clone(pi.imports[key])
+	for len(queue) > 0 {
+		k := queue[0]
+		queue = queue[1:]
+		if seen[k] {
+			continue
+		}
+		if _, ok := pi.encoded[k]; !ok {
+			continue
+		}
+		seen[k] = true
+		queue = append(queue, pi.imports[k]...)
+	}
+	return seen
+}
+
+// Importers answers the keys of the files that import one of keys,
+// directly or through others, keys excluded.
+func (pi *ProgramInterfaces) Importers(keys []string) map[string]bool {
+	by := map[string][]string{}
+	for k, imps := range pi.imports {
+		if _, ok := pi.encoded[k]; !ok {
+			continue
+		}
+		for _, imp := range imps {
+			by[imp] = append(by[imp], k)
+		}
+	}
+	out := map[string]bool{}
+	queue := slices.Clone(keys)
+	for len(queue) > 0 {
+		k := queue[0]
+		queue = queue[1:]
+		for _, from := range by[k] {
+			if !out[from] {
+				out[from] = true
+				queue = append(queue, from)
+			}
+		}
+	}
+	for _, k := range keys {
+		delete(out, k)
+	}
+	return out
+}
+
+// StoredOfEncoded is StoredOf with no impl headers, which StoredOf works
+// out when the file has none yet.
+func (pi *ProgramInterfaces) StoredOfEncoded(key string) (StoredInterface, bool) {
+	data, ok := pi.encoded[key]
+	if !ok {
+		return StoredInterface{}, false
+	}
+	fi, err := DecodeInterface(data)
+	if err != nil {
+		return StoredInterface{}, false
+	}
+	return StoredInterface{Encoded: data, Path: pi.paths[key], Hash: fi.Hash, Imports: pi.imports[key]}, true
+}
+
+// StoredOf answers the interface of the file with key as a store keeps it
+// (Stored), its impl headers worked out by its check, or by building it
+// when it has had none.
+func (pi *ProgramInterfaces) StoredOf(key string) (StoredInterface, bool) {
+	data, ok := pi.encoded[key]
+	if !ok {
+		return StoredInterface{}, false
+	}
+	fi, err := DecodeInterface(data)
+	if err != nil {
+		return StoredInterface{}, false
+	}
+	return StoredInterface{Encoded: data, Path: pi.paths[key], Hash: fi.Hash, Imports: pi.imports[key], Headers: pi.implHeaders(key)}, true
+}
+
+// SupplyDiffForTest answers how the supply of full, a program dm checked,
+// worked out from its interfaces (ProgramInterfaces.Supply) differs from
+// the program's (SupplyOf), or "".
+func (dm *DocumentManager) SupplyDiffForTest(full *CheckedProgram) string {
+	want := SupplyOf(full.Files[full.Entry])
+	dm.lockBuild(true)
+	pi := NewProgramInterfaces(dm.sourceProgram(full))
+	got := pi.Supply(full.Entry)
+	dm.analyzeMu.Unlock()
+	if want == nil || got == nil {
+		if (want == nil) != (got == nil) {
+			return fmt.Sprintf("one supply is nil: from the program %v, from interfaces %v", want == nil, got == nil)
+		}
+		return ""
+	}
+	diff := func(name string, a, b map[string]map[string]bool) string {
+		for t, ifaces := range a {
+			for i := range ifaces {
+				if !b[t][i] {
+					return fmt.Sprintf("%s: %s %s only from the program", name, t, i)
+				}
+			}
+		}
+		for t, ifaces := range b {
+			for i := range ifaces {
+				if !a[t][i] {
+					return fmt.Sprintf("%s: %s %s only from interfaces", name, t, i)
+				}
+			}
+		}
+		return ""
+	}
+	if d := diff("impls", want.Impls, got.Impls); d != "" {
+		return d
+	}
+	if d := diff("covered", want.Covered, got.Covered); d != "" {
+		return d
+	}
+	for k := range want.Identity {
+		if !got.Identity[k] {
+			return fmt.Sprintf("identity %+v only from the program", k)
+		}
+	}
+	for k := range got.Identity {
+		if !want.Identity[k] {
+			return fmt.Sprintf("identity %+v only from interfaces", k)
+		}
+	}
+	return ""
+}

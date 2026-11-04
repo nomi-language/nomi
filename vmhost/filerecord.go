@@ -1,7 +1,7 @@
 package vmhost
 
 // File records: a kept program's files, kept so that the next command over
-// the program after an edit relowers only the edited files.
+// the program after an edit relowers only the files the edit reaches.
 //
 // Beside the program's record (cache.go), a load that keeps a program also
 // keeps a record of its files (kind "files"): each project file's
@@ -9,26 +9,35 @@ package vmhost
 // for the program's reductions over bodies (analysis.FileFacts), the
 // program's lowering kept per file (irbuild.KeptLowering), the supply side
 // of its missing-impl check (analysis.ProgramSupply), and the application
-// types the program's check worked out. When the program's record misses because some of its files'
-// texts changed, and nothing else did (no file added or removed, the
-// manifest and every other input as they were: progcache's Changed),
-// relink lowers just those files:
+// types the program's check worked out. When the program's record misses
+// because sources changed, came or went and nothing else did (the
+// manifest and every other input as they were: progcache's
+// ChangedSources), relink checks and lowers just the files the edit
+// reaches:
 //
-//   - each changed file's new interface must hash as its kept one did, so
-//     no other file's check or lowering can differ;
-//   - each is checked against the stored interfaces of the files it reads
+//   - each changed or added file's new interface is extracted, and the
+//     program's files, the entry and what it imports, must be the kept ones
+//     less the removed with the added;
+//   - the files checked again are the changed and added ones, those that
+//     import a file whose interface changed, and those that can see an
+//     impl that came, went or changed (the relevant impl set); an edit that
+//     reaches a quarter of the program is a miss;
+//   - each is checked against the interfaces of the files it reads
 //     (analysis.NewStoredInterfaces), with no diagnostic;
 //   - the program's reductions over bodies (boot-only calls,
 //     application-field roots, whole-file imports, missing impls) run over
-//     the changed files' new facts and the others' stored ones
-//     (analysis.ReduceFacts) and find nothing. For a program with an
-//     application type, whose application-field roots no file's facts
-//     answer, each changed file's body summary (analysis.BodySummary) must
+//     the checked files' new facts and the others' stored ones
+//     (analysis.ReduceFacts) and find nothing, the supply worked out again
+//     from every file's interface when impls changed. For a program with
+//     an application type, whose application-field roots no file's facts
+//     answer, each checked file's body summary (analysis.BodySummary) must
 //     also be the kept one, so the roots find nothing as the kept
 //     program's did;
 //   - each is lowered on its own and linked with the kept objects of the
-//     others (irbuild.LowerFile), which declines whatever it cannot answer
-//     as a whole lowering would.
+//     others (irbuild.LowerFileAmong), after the files it imports among
+//     them, which declines whatever it cannot answer as a whole lowering
+//     would; an instance of another file's generic declaration no kept
+//     object holds is made from that file read with its bodies.
 //
 // The program that links runs as a kept program does, after the same
 // checks that it reaches nothing a machine cannot run. Both records are
@@ -43,8 +52,11 @@ import (
 	"crypto/sha256"
 	"encoding/gob"
 	"errors"
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -235,29 +247,47 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		why = "the record does not read"
 		return nil, false
 	}
-	paths, same := c.files.Changed()
-	if !same || len(paths) == 0 {
-		why = "files were added or removed, or no file changed"
+	changed, added, removed, same := c.files.ChangedSources()
+	if !same || len(changed)+len(added)+len(removed) == 0 {
+		why = "a file other than a source changed, or no file changed"
 		return nil, false
 	}
 	byPath := map[string]string{}
 	for key, f := range rec.Files {
 		byPath[f.Iface.Path] = key
 	}
-	var keys []string
-	for _, path := range paths {
-		key, ok := byPath[path]
-		if !ok {
-			why = path + " is not one of the program's files"
-			return nil, false
+	// The program's files whose texts changed, and those removed. A source
+	// that is not one of them changes the program only if a changed file
+	// now imports it.
+	var changedKeys, removedKeys, addedKeys []string
+	for _, path := range changed {
+		if key, ok := byPath[path]; ok {
+			if rec.Files[key].Keyword {
+				why = path + " declares keyword declarations"
+				return nil, false
+			}
+			changedKeys = append(changedKeys, key)
 		}
-		if rec.Files[key].Keyword {
-			why = path + " declares keyword declarations"
-			return nil, false
-		}
-		keys = append(keys, key)
 	}
-	sort.Strings(keys)
+	for _, path := range removed {
+		if key, ok := byPath[path]; ok {
+			removedKeys = append(removedKeys, key)
+		}
+	}
+	addedPaths := map[string]string{}
+	for _, path := range append(append([]string(nil), added...), changed...) {
+		if _, ok := byPath[path]; ok {
+			continue
+		}
+		rel, err := filepath.Rel(rec.Root, path)
+		if err != nil || strings.HasPrefix(rel, "..") {
+			continue
+		}
+		key := strings.TrimSuffix(filepath.ToSlash(rel), ".nomi")
+		addedPaths[key] = path
+		addedKeys = append(addedKeys, key)
+	}
+	sort.Strings(addedKeys)
 	if hasTests, _ := frontend.FileDeclaresTests(c.path); hasTests != rec.HasTests {
 		why = "the entry's tests came or went"
 		return nil, false
@@ -273,14 +303,27 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		why = "the program's root moved"
 		return nil, false
 	}
+	entryKey := byPath[c.path]
 	ifaces := map[string]analysis.StoredInterface{}
 	for key, f := range rec.Files {
 		ifaces[key] = f.Iface
 	}
+	pi := analysis.NewStoredInterfaces(sp, ifaces)
+	for _, key := range removedKeys {
+		pi.RemoveFile(key)
+	}
+	// Each changed or added file's new interface. One whose hash is its
+	// kept one's changes nothing another file's check reads.
 	moved := map[string]bool{}
 	sums := map[string][32]byte{}
-	for _, key := range keys {
-		path := rec.Files[key].Iface.Path
+	keyword := map[string]bool{}
+	ifaceChanged := map[string]bool{}
+	// Added files first, so a changed file's imports of them are known.
+	for _, key := range append(append([]string(nil), addedKeys...), changedKeys...) {
+		path := addedPaths[key]
+		if path == "" {
+			path = rec.Files[key].Iface.Path
+		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return nil, false
@@ -291,17 +334,112 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			why = path + " does not parse"
 			return nil, false
 		}
-		fi := analysis.ExtractInterface(key, path, nodes)
-		if fi.Hash != rec.Files[key].Iface.Hash {
-			why = path + "'s interface changed"
+		keyword[key] = declaresKeywords(nodes)
+		if !pi.AddFile(key, path) {
+			why = path + " does not read"
 			return nil, false
 		}
-		si := ifaces[key]
-		si.Encoded = fi.Encode()
-		moved[key] = !bytes.Equal(si.Encoded, rec.Files[key].Iface.Encoded)
-		ifaces[key] = si
+		si, _ := pi.StoredOfEncoded(key)
+		was, kept := rec.Files[key]
+		switch {
+		case !kept:
+			ifaceChanged[key] = true
+		case si.Hash != was.Iface.Hash:
+			ifaceChanged[key] = true
+			moved[key] = true
+		default:
+			pi.SetImplHeaders(key, was.Iface.Headers)
+			moved[key] = !bytes.Equal(si.Encoded, was.Iface.Encoded)
+		}
 	}
-	pi := analysis.NewStoredInterfaces(sp, ifaces)
+	for _, key := range removedKeys {
+		ifaceChanged[key] = true
+	}
+	// The program's files now: the entry and what it imports. They must be
+	// the kept ones less the removed, with the added that are imported.
+	reach := pi.ImportClosure(entryKey)
+	for _, key := range addedKeys {
+		if !reach[key] {
+			pi.RemoveFile(key)
+			delete(ifaceChanged, key)
+		}
+	}
+	addedKeys = slices.DeleteFunc(addedKeys, func(k string) bool { return !reach[k] })
+	want := map[string]bool{}
+	for key := range rec.Files {
+		want[key] = true
+	}
+	for _, key := range removedKeys {
+		delete(want, key)
+	}
+	for _, key := range addedKeys {
+		want[key] = true
+	}
+	if !maps.Equal(reach, want) {
+		why = "the program's files are not the kept ones with the added and less the removed"
+		return nil, false
+	}
+	for _, key := range addedKeys {
+		if keyword[key] {
+			why = addedPaths[key] + " declares keyword declarations"
+			return nil, false
+		}
+	}
+	// The files to check again: the changed and added ones, the files that
+	// import a file whose interface changed, and the files that can see an
+	// impl that came, went or changed (the relevant impl set).
+	recheck := map[string]bool{}
+	for _, key := range append(append([]string(nil), changedKeys...), addedKeys...) {
+		recheck[key] = true
+	}
+	var ifaceKeys []string
+	for key := range ifaceChanged {
+		ifaceKeys = append(ifaceKeys, key)
+	}
+	sort.Strings(ifaceKeys)
+	for key := range pi.Importers(ifaceKeys) {
+		if reach[key] {
+			recheck[key] = true
+		}
+	}
+	implsChanged := len(addedKeys) > 0 || len(removedKeys) > 0
+	var headers []analysis.ImplHeader
+	for _, key := range ifaceKeys {
+		var now []analysis.ImplHeader
+		if reach[key] {
+			now = pi.ImplHeadersOf(key)
+		}
+		was := rec.Files[key].Iface.Headers
+		if !sameHeaderFiles(was, now) {
+			implsChanged = true
+			headers = append(append(headers, was...), now...)
+		}
+	}
+	if len(headers) > 0 {
+		for key := range reach {
+			visible := pi.ImportClosure(key)
+			for _, h := range headers {
+				if seesHeader(h, visible) {
+					recheck[key] = true
+					break
+				}
+			}
+		}
+	}
+	keys := make([]string, 0, len(recheck))
+	for key := range recheck {
+		if rec.Files[key].Keyword {
+			why = key + " declares keyword declarations and reads a changed file"
+			return nil, false
+		}
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	keys = importOrder(keys, pi)
+	if len(keys) > maxRelowered && len(keys)*4 > len(reach) {
+		why = fmt.Sprintf("the edit reaches %d of the program's %d files", len(keys), len(reach))
+		return nil, false
+	}
 	kept, err := irbuild.DecodeKeptLowering(rec.Kept)
 	if err != nil {
 		why = "the kept lowering does not read"
@@ -311,12 +449,18 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	newRec := *rec
 	newRec.Files = map[string]keptFile{}
 	for key, f := range rec.Files {
-		newRec.Files[key] = f
+		if want[key] {
+			newRec.Files[key] = f
+		}
+	}
+	supply := rec.Supply
+	if implsChanged {
+		supply = pi.Supply(entryKey)
+		newRec.Supply = supply
 	}
 	checks := map[string]*analysis.FileCheck{}
 	facts := map[string]*analysis.FileFacts{}
-	entryKey := byPath[c.path]
-	for key, f := range rec.Files {
+	for key, f := range newRec.Files {
 		if f.Facts == nil {
 			why = key + " has no facts"
 			return nil, false
@@ -335,7 +479,8 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			why = "a file does not parse"
 			return nil, false
 		}
-		if appTypes && analysis.BodySummary(check.FA, check.Nodes) != rec.Files[key].Body {
+		was, isKept := rec.Files[key]
+		if appTypes && (!isKept || analysis.BodySummary(check.FA, check.Nodes) != was.Body) {
 			why = key + "'s bodies call, read or demand something new, and the program has an application type"
 			return nil, false
 		}
@@ -352,19 +497,49 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			return nil, false
 		}
 	}
-	red := analysis.ReduceFacts(facts, rec.Supply, std)
+	red := analysis.ReduceFacts(facts, supply, std)
 	if !red.Clean(appTypes) {
 		why = "the program's reductions over bodies find something"
 		return nil, false
 	}
+	pathOf := func(key string) string {
+		if p := addedPaths[key]; p != "" {
+			return p
+		}
+		return rec.Files[key].Iface.Path
+	}
+	relowering := map[string]bool{}
+	for _, key := range keys {
+		relowering[pathOf(key)] = true
+	}
+	for _, key := range removedKeys {
+		kept.RemoveUnit(rec.Files[key].Iface.Path)
+	}
+	for _, key := range addedKeys {
+		kept.AddUnit(key, addedPaths[key])
+	}
 	for _, key := range keys {
 		check := checks[key]
-		path := rec.Files[key].Iface.Path
-		res, err = irbuild.LowerFile(irbuild.FileProgram(check, key, path, rec.Root, rec.HasTests), kept, moved[key])
-		var fm *irbuild.FileMiss
-		if errors.As(err, &fm) {
-			why = fm.Why
-			return nil, false
+		path := pathOf(key)
+		// An instance of another file's generic declaration that no kept
+		// object holds is made from that file read with its bodies.
+		bodies := map[string]bool{}
+		for {
+			res, err = irbuild.LowerFileAmong(irbuild.FileProgram(check, key, path, rec.Root, rec.HasTests), kept, moved[key], relowering)
+			var fm *irbuild.FileMiss
+			if errors.As(err, &fm) {
+				if t := templateFile(fm.Undefined, reach); t != "" && t != key && !bodies[t] && len(bodies) < 4 {
+					bodies[t] = true
+					c.files.Logf("lowering %s again with %s's bodies, for %s", key, t, fm.Undefined)
+					pi.SetBodies(bodies)
+					check = pi.Check(key)
+					pi.SetBodies(nil)
+					continue
+				}
+				why = fm.Why
+				return nil, false
+			}
+			break
 		}
 		if err != nil {
 			why = err.Error()
@@ -373,8 +548,19 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		if kept, err = res.Rekeep(kept); err != nil {
 			return nil, false
 		}
+		relowering[path] = false
 		f := newRec.Files[key]
-		f.Iface, f.Sum, f.Facts = ifaces[key], sums[key], facts[key]
+		si, ok := pi.StoredOf(key)
+		if !ok {
+			return nil, false
+		}
+		f.Iface, f.Facts = si, facts[key]
+		if sum, ok := sums[key]; ok {
+			f.Sum = sum
+		}
+		if !isKeptFile(rec, key) {
+			f.Keyword = keyword[key]
+		}
 		if appTypes {
 			f.Body = analysis.BodySummary(check.FA, check.Nodes)
 		}
@@ -402,7 +588,7 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		return nil, false
 	}
 	relinks.Add(1)
-	c.files.Logf("relinked %d of %d files", len(keys), len(rec.Files))
+	c.files.Logf("relinked %d of %d files", len(keys), len(newRec.Files))
 	newRec.Kept = kept.Encode()
 	trees, files := c.files.Inputs()
 	if cfg.cacheable() {
@@ -419,4 +605,86 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		}
 	}
 	return p, true
+}
+
+// sameHeaderFiles reports whether two lists of a file's impl headers name
+// the same files, impl by impl, whatever their ordinals.
+func sameHeaderFiles(a, b []analysis.ImplHeader) bool {
+	key := func(hs []analysis.ImplHeader) []string {
+		out := make([]string, len(hs))
+		for i, h := range hs {
+			out[i] = strings.Join(h.Files, "\x00")
+		}
+		sort.Strings(out)
+		return out
+	}
+	return slices.Equal(key(a), key(b))
+}
+
+// seesHeader reports whether a check that reads the files in visible sees
+// the impl h heads: every project file its header names is among them.
+func seesHeader(h analysis.ImplHeader, visible map[string]bool) bool {
+	for _, k := range h.Files {
+		if !visible[k] {
+			return false
+		}
+	}
+	return true
+}
+
+// templateFile is the key of the program's file whose declaration the
+// linkage name link continues ("billing/util.first_or<...>"), the longest
+// key of files that it does, or "".
+func templateFile(link string, files map[string]bool) string {
+	best := ""
+	for key := range files {
+		if strings.HasPrefix(link, key+".") && len(key) > len(best) {
+			best = key
+		}
+	}
+	return best
+}
+
+// isKeptFile reports whether rec holds the file with key.
+func isKeptFile(rec *fileRecord, key string) bool {
+	_, ok := rec.Files[key]
+	return ok
+}
+
+// maxRelowered is how many files a relink checks and lowers again before it
+// takes an edit that reaches a quarter of the program as a reason to check
+// the whole program instead: each file's check against interfaces and its
+// lowering link against every other file, so many of them cost more than
+// one check of the whole.
+const maxRelowered = 16
+
+// importOrder orders keys so that a file comes after the files among keys
+// it imports, directly or through others, and otherwise as keys are: a
+// file is lowered after the files whose new objects it links against.
+func importOrder(keys []string, pi *analysis.ProgramInterfaces) []string {
+	in := map[string]bool{}
+	for _, k := range keys {
+		in[k] = true
+	}
+	done := map[string]bool{}
+	out := make([]string, 0, len(keys))
+	var visit func(k string)
+	visit = func(k string) {
+		if done[k] {
+			return
+		}
+		done[k] = true
+		if si, ok := pi.StoredOfEncoded(k); ok {
+			for _, imp := range si.Imports {
+				if in[imp] {
+					visit(imp)
+				}
+			}
+		}
+		out = append(out, k)
+	}
+	for _, k := range keys {
+		visit(k)
+	}
+	return out
 }

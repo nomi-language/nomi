@@ -170,8 +170,7 @@ func ops() []op {
 		op{"lsp lowering of a leaf, from the text", memberLowering(projectgen.BodyLeaf, false)},
 		op{"lsp lowering of a hub, from the kept program", memberLowering(projectgen.BodyHub, true)},
 		op{"lsp lowering of a hub, from the text", memberLowering(projectgen.BodyHub, false)},
-		op{"nomi check, after a leaf body edit (file records)", cachedAfterEdit(false)},
-		op{"nomi run, after a leaf body edit (file records)", cachedAfterEdit(true)},
+		op{"nomi run, after a leaf body edit (file records)", cachedAfterEdit(string(projectgen.BodyLeaf), true)},
 		op{"nomi run (load + run)", func(tb testing.TB, p *project) func(testing.TB, int) {
 			return func(tb testing.TB, _ int) {
 				prog, err := vmhost.Load(p.entry)
@@ -184,35 +183,90 @@ func ops() []op {
 			}
 		}},
 	)
+	for _, kind := range append(append([]string(nil), editKindNames()...), fileAddedEdit) {
+		list = append(list, op{"nomi check, after a " + kind + " (file records)", cachedAfterEdit(kind, false)})
+	}
 	return list
 }
 
+// fileAddedEdit names projectgen's FileAdded among the edits cachedAfterEdit
+// makes.
+const fileAddedEdit = "file added, leaf"
+
+func editKindNames() []string {
+	var out []string
+	for _, k := range projectgen.EditKinds {
+		out = append(out, string(k))
+	}
+	return out
+}
+
+// cachedEdit answers the texts by key the nth step of cachedAfterEdit's
+// edit of kind writes, from 0, "" for a file it removes. An edit that is
+// made and undone in turn (a signature, an impl, a file added) is made at
+// even steps.
+func cachedEdit(p *project, kind string, n int) map[string]string {
+	if kind == fileAddedEdit {
+		added := p.gen.FileAdded(0)
+		if n%2 == 0 {
+			return added
+		}
+		out := map[string]string{}
+		for key := range added {
+			out[key] = p.gen.Files[key]
+		}
+		return out
+	}
+	key, text := p.gen.Edit(projectgen.EditKind(kind), n)
+	return map[string]string{key: text}
+}
+
+// relinksAfter reports whether a command after an edit of kind relinks the
+// program from its file records at 10k lines and more: every edit but the
+// hub's signature, which reaches most files.
+func relinksAfter(kind string) bool { return kind != string(projectgen.SignatureHub) }
+
 // cachedAfterEdit is `nomi check`, or `nomi run` when run is set, with
-// the artifact cache, after each step rewrites a leaf's body on disk: the
-// program is relinked from its file records (vmhost's filerecord.go),
-// relowering the leaf alone. The cache starts with the program kept, and
-// the leaf's text is put back afterwards.
-func cachedAfterEdit(run bool) func(tb testing.TB, p *project) func(testing.TB, int) {
+// the artifact cache, after each step makes projectgen's edit of kind on
+// disk, or adds or removes a file (fileAddedEdit): the program is relinked
+// from its file records (vmhost's filerecord.go), checking and lowering
+// the files the edit reaches. The cache starts with the program kept, and
+// the files are put back afterwards.
+func cachedAfterEdit(kind string, run bool) func(tb testing.TB, p *project) func(testing.TB, int) {
 	return func(tb testing.TB, p *project) func(testing.TB, int) {
 		tb.Setenv("NOMI_ARTIFACT_CACHE", tb.TempDir())
-		key, _ := p.gen.Edit(projectgen.BodyLeaf, 0)
-		path := p.path(key)
-		tb.Cleanup(func() { _ = os.WriteFile(path, []byte(p.gen.Files[key]), 0o644) })
-		if err := os.WriteFile(path, []byte(p.gen.Files[key]), 0o644); err != nil {
-			tb.Fatal(err)
+		write := func(texts map[string]string) {
+			for key, text := range texts {
+				path := p.path(key)
+				if text == "" {
+					_ = os.Remove(path)
+					continue
+				}
+				if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+					tb.Fatal(err)
+				}
+			}
 		}
+		restore := func() {
+			back := map[string]string{}
+			for _, n := range []int{0, 1} {
+				for key := range cachedEdit(p, kind, n) {
+					back[key] = p.gen.Files[key]
+				}
+			}
+			write(back)
+		}
+		tb.Cleanup(restore)
+		restore()
 		if _, err := vmhost.Load(p.entry, vmhost.WithCache(vmhost.OpenCache(p.entry))); err != nil {
 			tb.Fatal(err)
 		}
-		// Each step's text differs from the last one's (projectgen.Edit),
+		// Each step's texts differ from the last one's (projectgen.Edit),
 		// whatever step numbers the measurement passes.
 		n := 0
 		return func(tb testing.TB, i int) {
 			n++
-			_, text := p.gen.Edit(projectgen.BodyLeaf, n)
-			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-				tb.Fatal(err)
-			}
+			write(cachedEdit(p, kind, n-1))
 			before := vmhost.Relinks()
 			c := vmhost.OpenCache(p.entry)
 			if run {
@@ -231,8 +285,8 @@ func cachedAfterEdit(run bool) func(tb testing.TB, p *project) func(testing.TB, 
 					tb.Fatal(err)
 				}
 			}
-			if vmhost.Relinks() == before {
-				tb.Fatalf("step %d checked the program afresh rather than relinking it", i)
+			if vmhost.Relinks() == before && relinksAfter(kind) && p.gen.Lines() > 5000 {
+				tb.Fatalf("step %d after a %s checked the program afresh rather than relinking it", i, kind)
 			}
 		}
 	}

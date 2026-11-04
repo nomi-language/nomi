@@ -47,6 +47,9 @@ func storedDiff(p incrementalProject, texts map[string]string) string {
 			return fmt.Sprintf("%s's facts differ:\nfrom source:     %+v\nfrom interfaces: %+v", key, *a, *b)
 		}
 	}
+	if d := dm.SupplyDiffForTest(full); d != "" {
+		return "the supply from interfaces differs from the program's: " + d
+	}
 	if stored == nil {
 		// A program not built over a stdlib base holding every std file
 		// (one that declares a primitive a std file resolves) is never

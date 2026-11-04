@@ -109,6 +109,8 @@ var cacheProjects = sync.OnceValues(func() ([]cacheProject, error) {
 // cacheEdit is one step of an edit sequence: file rel's text becomes text.
 type cacheEdit struct {
 	what, rel, text string
+	// others are more files the edit writes, by path; "" removes one.
+	others map[string]string
 }
 
 // fuzzCacheEdits are the incremental fuzzer's edits of rel: its text
@@ -124,7 +126,7 @@ func fuzzCacheEdits(p cacheProject, rel, src string, seed int64) []cacheEdit {
 		}
 		return off
 	}
-	edits := []cacheEdit{{"text replaced", rel, src}}
+	edits := []cacheEdit{{what: "text replaced", rel: rel, text: src}}
 	if len(src) > 0 {
 		from, to := at(), at()
 		if from > to {
@@ -138,24 +140,43 @@ func fuzzCacheEdits(p cacheProject, rel, src string, seed int64) []cacheEdit {
 			at--
 		}
 		edits = append(edits,
-			cacheEdit{"stretch deleted", rel, src[:from] + src[to:]},
-			cacheEdit{"character typed", rel, src[:from] + "." + src[to:]},
-			cacheEdit{"block pasted", rel, src[:at] + block + src[at:]},
+			cacheEdit{what: "stretch deleted", rel: rel, text: src[:from] + src[to:]},
+			cacheEdit{what: "character typed", rel: rel, text: src[:from] + "." + src[to:]},
+			cacheEdit{what: "block pasted", rel: rel, text: src[:at] + block + src[at:]},
 		)
 	}
-	return append(edits, cacheEdit{"original back", rel, p.files[rel]})
+	return append(edits, cacheEdit{what: "original back", rel: rel, text: p.files[rel]})
 }
 
 // genCacheEdits are projectgen's edit kinds, each made once and then
-// undone, over p's generated project.
+// undone, over p's generated project, and a file added that the leaf
+// imports, then taken away.
 func genCacheEdits(p cacheProject) []cacheEdit {
 	var edits []cacheEdit
 	for _, kind := range projectgen.EditKinds {
-		key, text := p.gen.Edit(kind, 1)
+		key, text := p.gen.Edit(kind, 0)
 		rel := key + ".nomi"
-		edits = append(edits, cacheEdit{string(kind), rel, text}, cacheEdit{string(kind) + ", undone", rel, p.files[rel]})
+		edits = append(edits, cacheEdit{what: string(kind), rel: rel, text: text}, cacheEdit{what: string(kind) + ", undone", rel: rel, text: p.files[rel]})
 	}
-	return edits
+	return append(edits, fileAddedEdits(p, 0)...)
+}
+
+// fileAdded names the edit fileAddedEdits makes.
+const fileAdded = "file added"
+
+// fileAddedEdits add a file the leaf imports and calls (projectgen's
+// FileAdded) and then take it away again.
+func fileAddedEdits(p cacheProject, n int) []cacheEdit {
+	texts := p.gen.FileAdded(n)
+	leaf := p.gen.Leaf()
+	add, undo := cacheEdit{what: fileAdded, rel: leaf + ".nomi", text: texts[leaf], others: map[string]string{}},
+		cacheEdit{what: fileAdded + ", undone", rel: leaf + ".nomi", text: p.files[leaf+".nomi"], others: map[string]string{}}
+	for key, text := range texts {
+		if key != leaf {
+			add.others[key+".nomi"], undo.others[key+".nomi"] = text, ""
+		}
+	}
+	return []cacheEdit{add, undo}
 }
 
 // cacheRun is one command's observable output, with the cache's own report
@@ -328,6 +349,14 @@ func commandsFor(entry string) [][]string {
 // first runs relinked one from its file records.
 func requireCachedMatchesFresh(t *testing.T, dir, entry, cache, step string) (read, relinked int) {
 	t.Helper()
+	read, relinked, _ = requireCachedMatchesFreshWhy(t, dir, entry, cache, step)
+	return read, relinked
+}
+
+// requireCachedMatchesFreshWhy is requireCachedMatchesFresh, and answers
+// the cache's reasons for not relinking.
+func requireCachedMatchesFreshWhy(t *testing.T, dir, entry, cache, step string) (read, relinked int, why []string) {
+	t.Helper()
 	for _, args := range commandsFor(entry) {
 		first := runNomiIn(t, dir, cache, args...)
 		second := runNomiIn(t, dir, cache, args...)
@@ -347,8 +376,13 @@ func requireCachedMatchesFresh(t *testing.T, dir, entry, cache, step string) (re
 		if first.relinked() {
 			relinked++
 		}
+		for _, line := range first.report {
+			if _, after, ok := strings.Cut(line, "not relinked: "); ok {
+				why = append(why, after)
+			}
+		}
 	}
-	return read, relinked
+	return read, relinked, why
 }
 
 // runCacheEdits writes p under a new directory, runs requireCachedMatchesFresh
@@ -365,6 +399,7 @@ func runCacheEdits(t *testing.T, p cacheProject, edits []cacheEdit) (read, relin
 func runCacheEditsBy(t *testing.T, p cacheProject, edits []cacheEdit) (read, relinked int, byEdit map[string]int) {
 	t.Helper()
 	byEdit = map[string]int{}
+	cacheWhy = map[string][]string{}
 	dir := t.TempDir()
 	for rel, text := range p.files {
 		path := filepath.Join(dir, filepath.FromSlash(rel))
@@ -381,9 +416,22 @@ func runCacheEditsBy(t *testing.T, p cacheProject, edits []cacheEdit) (read, rel
 		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(e.rel)), []byte(e.text), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		r, l := requireCachedMatchesFresh(t, dir, p.entry, cache, fmt.Sprintf("%s (%s in %s)", e.what, e.rel, p.name))
+		for rel, text := range e.others {
+			path := filepath.Join(dir, filepath.FromSlash(rel))
+			if text == "" {
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+				continue
+			}
+			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		r, l, why := requireCachedMatchesFreshWhy(t, dir, p.entry, cache, fmt.Sprintf("%s (%s in %s)", e.what, e.rel, p.name))
 		read, relinked = read+r, relinked+l
 		byEdit[e.what] += l
+		cacheWhy[e.what] = append(cacheWhy[e.what], why...)
 	}
 	return read, relinked, byEdit
 }
@@ -411,7 +459,9 @@ const cacheFuzzSeedText = 8 << 10
 // exactly what they print with none (requireCachedMatchesFresh). The fuzzer
 // mutates the file's new text and picks the project and the file; the edits
 // that follow delete, type and paste into it and then restore it, as
-// FuzzIncrementalMatchesFull's do. Run it with
+// FuzzIncrementalMatchesFull's do. In the generated project, projectgen's
+// edits of bodies, signatures and impls and an added file, each undone,
+// come first. Run it with
 //
 //	go test ./cmd/nomi -run '^$' -fuzz '^FuzzCachedBuildMatchesFresh$' -fuzztime 5m -fuzzminimizetime 5s -parallel 4
 //
@@ -440,7 +490,13 @@ func FuzzCachedBuildMatchesFresh(f *testing.F) {
 			t.Skip()
 		}
 		p, rel := pickCacheFile(projects, project, file)
-		runCacheEdits(t, p, fuzzCacheEdits(p, rel, src, cacheSeed(src)))
+		edits := fuzzCacheEdits(p, rel, src, cacheSeed(src))
+		if p.gen != nil {
+			// The generated project's edits of signatures, impls and files
+			// first, each undone, then the fuzzer's.
+			edits = append(genCacheEdits(p), edits...)
+		}
+		runCacheEdits(t, p, edits)
 	})
 }
 
@@ -459,9 +515,9 @@ func TestCachedBuildMatchesFreshSample(t *testing.T) {
 	// Each of these edits, and its undoing, relinks the program from its
 	// file records rather than checking it whole.
 	for _, kind := range relinkingKinds {
-		for _, what := range []string{string(kind), string(kind) + ", undone"} {
+		for _, what := range []string{kind, kind + ", undone"} {
 			if byEdit[what] == 0 {
-				t.Errorf("no command relinked the program after the edit %q", what)
+				t.Errorf("no command relinked the program after the edit %q: %q", what, cacheWhy[what])
 			}
 		}
 	}
@@ -480,9 +536,16 @@ func TestCachedBuildMatchesFreshSample(t *testing.T) {
 	}
 }
 
+// cacheWhy holds runCacheEditsBy's last run's reasons for not relinking, by
+// edit.
+var cacheWhy map[string][]string
+
 // relinkingKinds are the projectgen edits a command after which must relink
 // the program from its file records.
-var relinkingKinds = []projectgen.EditKind{projectgen.BodyLeaf, projectgen.BodyHub, projectgen.BodyCallLeaf, projectgen.BodyEntry}
+// The hub's signature edit reaches most of the program's files, which a
+// relink does not check one at a time.
+var relinkingKinds = []string{string(projectgen.BodyLeaf), string(projectgen.BodyHub), string(projectgen.BodyCallLeaf), string(projectgen.InstanceLeaf),
+	string(projectgen.BodyEntry), string(projectgen.SignatureLeaf), string(projectgen.ImplLeaf), fileAdded}
 
 // rotatingCacheCount is how many edit sequences
 // TestCachedBuildMatchesFreshRotating runs.

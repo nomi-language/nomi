@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -353,5 +354,57 @@ func TestChangedNamesTheFilesWhoseTextChanged(t *testing.T) {
 	e = Open("load", main, []Tree{{Dir: root}})
 	if _, ok := e.Changed(); ok {
 		t.Fatal("Changed answered for a file added")
+	}
+}
+
+// TestChangedSourcesNamesSourcesAddedAndRemoved holds ChangedSources to
+// answering a `.nomi` file added to or removed from a tree walked for
+// sources, beside the files whose text changed, and to refusing any other
+// file that came or went, and a source that came to a tree walked for
+// every file (an embed's).
+func TestChangedSourcesNamesSourcesAddedAndRemoved(t *testing.T) {
+	useCache(t)
+	root := project(t)
+	main := filepath.Join(root, "main.nomi")
+	assets := filepath.Join(root, "assets")
+	if err := os.MkdirAll(assets, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(assets, "a.txt"), "a")
+	trees := []Tree{{Dir: root}, {Dir: assets, All: true}}
+	e := Open("load", main, trees)
+	e.Store(trees, []string{main}, []byte("image"))
+
+	util := filepath.Join(root, "lib", "util.nomi")
+	more := filepath.Join(root, "lib", "more.nomi")
+	write(t, util, "pub fn one() -> Int { 2 }\n")
+	write(t, more, "pub fn two() -> Int { 2 }\n")
+	e = Open("load", main, trees)
+	changed, added, removed, ok := e.ChangedSources()
+	if !ok || !slices.Equal(changed, []string{util}) || !slices.Equal(added, []string{more}) || len(removed) != 0 {
+		t.Fatalf("after an edit and a file added, ChangedSources answers %v, %v, %v, %v", changed, added, removed, ok)
+	}
+	e.Store(trees, []string{main}, []byte("image"))
+
+	if err := os.Remove(more); err != nil {
+		t.Fatal(err)
+	}
+	e = Open("load", main, trees)
+	changed, added, removed, ok = e.ChangedSources()
+	if !ok || len(changed) != 0 || len(added) != 0 || !slices.Equal(removed, []string{more}) {
+		t.Fatalf("after a file removed, ChangedSources answers %v, %v, %v, %v", changed, added, removed, ok)
+	}
+	e.Store(trees, []string{main}, []byte("image"))
+
+	for name, path := range map[string]string{"a manifest added": filepath.Join(root, "lib", "nomi.toml"),
+		"a source added to an embed's directory": filepath.Join(assets, "b.nomi")} {
+		write(t, path, "x")
+		e = Open("load", main, trees)
+		if _, _, _, ok := e.ChangedSources(); ok {
+			t.Fatalf("ChangedSources answered after %s", name)
+		}
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
