@@ -19228,6 +19228,21 @@ func (c *checker) reportedUndefinedOwner(ident *ast.TypeIdent) bool {
 	return false
 }
 
+// fileDeclaresOtherType reports whether the checked file declares its own
+// type named typeName while origin, the receiver's declaring module, is
+// another: the file's impls on that name are then its own type's.
+func (c *checker) fileDeclaresOtherType(typeName, origin string) bool {
+	if origin == OriginUnresolved || c.fa.ModuleScope == nil {
+		return false
+	}
+	sym := c.fa.ModuleScope.Lookup(typeNameHead(typeName))
+	if sym == nil || sym.Resolved != nil {
+		return false
+	}
+	declared := declaringOriginOfType(c.fa, typeNameHead(typeName), nil)
+	return declared != "" && declared != origin
+}
+
 // typeMethodSource names which table answered a type-method resolution. Only
 // lookupTypeMethodSymbol acts on it; it exists so the recording lives in one
 // place instead of being duplicated into every caller that needs the answer.
@@ -19260,7 +19275,11 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 	// function per receiver and name, so with two files each implementing
 	// their own same-named interface for `List<Int>`, it answers one file's
 	// `List.size` with the other's.
-	ownImpl := local != nil && local.SourceFile != "" && local.SourceFile == c.fa.FilePath
+	// It answers only for the receiver its impl header names: under a block
+	// import of std's `Duration`, the file's own `struct Duration` and its
+	// `Duration.seconds` are not the receiver.
+	ownImpl := local != nil && local.SourceFile != "" && local.SourceFile == c.fa.FilePath &&
+		!c.fileDeclaresOtherType(typeName, origin)
 	if byIdentity != nil && byIdentity != local && !ownImpl {
 		return byIdentity, typeMethodByIdentity
 	}
