@@ -90,6 +90,10 @@ func (dm *DocumentManager) lockView() bool {
 // documents' analyses asked for.
 type programCounts struct {
 	bodies, dependents, full, reused atomic.Int64
+	// built counts the project files built from source, by any analysis:
+	// a program's check, a closed file's, or a check against interfaces,
+	// which builds one file from source and its closure from interfaces.
+	built atomic.Int64
 	// reasons counts why whole programs were checked.
 	mu      sync.Mutex
 	reasons map[string]int
@@ -111,6 +115,25 @@ func (c *programCounts) note(reason string) {
 func (dm *DocumentManager) ProgramChecks() (bodies, dependents, full, reused int64) {
 	c := &dm.programCounts
 	return c.bodies.Load(), c.dependents.Load(), c.full.Load(), c.reused.Load()
+}
+
+// FilesBuilt counts the project files the manager's analyses have built
+// from source: what opening a document or answering a request cost, in
+// files.
+func (dm *DocumentManager) FilesBuilt() int64 {
+	return dm.programCounts.built.Load()
+}
+
+// countBuilt counts the project files of a build's analyses, the stdlib
+// left out.
+func (dm *DocumentManager) countBuilt(files map[string]*FileAnalysis) {
+	n := 0
+	for key := range files {
+		if key != "" && !IsStdlibKey(key) {
+			n++
+		}
+	}
+	dm.programCounts.built.Add(int64(n))
 }
 
 // FullCheckReasons counts why the open documents' analyses checked whole
@@ -364,6 +387,28 @@ func ownNodes(p *CheckedProgram, key string) []ast.Node {
 // (suppressInDamagedSpans).
 func (dm *DocumentManager) documentBuild(p *CheckedProgram, key, content, manifest string) builtAnalysis {
 	fa := p.Files[key]
+	damaged := p.damaged[key]
+	fa.TypeErrors = documentErrors(p, key)
+	b := builtAnalysis{
+		nodes:      ownNodes(p, key),
+		errs:       p.Syntax[key],
+		damaged:    damaged,
+		fa:         fa,
+		stdDiffers: dm.stdDiffers(fa.FilePath, content),
+	}
+	if key == p.Entry {
+		b.program = entryProgramOf(p, manifest)
+	} else {
+		b.program = memberProgramOf(p, key, manifest)
+	}
+	return b
+}
+
+// documentErrors is the diagnostics the document with module key key of p
+// carries (see documentBuild), without setting them on its analysis: a
+// closed file answered from p reads them so.
+func documentErrors(p *CheckedProgram, key string) []TypeError {
+	fa := p.Files[key]
 	c := p.checks
 	own := ownNodes(p, key)
 	errs := slices.Clone(c.build[key])
@@ -389,21 +434,7 @@ func (dm *DocumentManager) documentBuild(p *CheckedProgram, key, content, manife
 		errs = append(errs, c.declChecks[key]...)
 		errs = append(errs, CheckDuplicateTestNames(own)...)
 	}
-	damaged := p.damaged[key]
-	fa.TypeErrors = suppressInDamagedSpans(errs, damaged)
-	b := builtAnalysis{
-		nodes:      own,
-		errs:       p.Syntax[key],
-		damaged:    damaged,
-		fa:         fa,
-		stdDiffers: dm.stdDiffers(fa.FilePath, content),
-	}
-	if key == p.Entry {
-		b.program = entryProgramOf(p, manifest)
-	} else {
-		b.program = memberProgramOf(p, key, manifest)
-	}
-	return b
+	return suppressInDamagedSpans(errs, p.damaged[key])
 }
 
 // entryCoherence is the missing impls the entry document reports: those

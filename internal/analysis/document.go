@@ -222,6 +222,25 @@ type DocSnapshot struct {
 	Text            string
 	Version         int
 	AnalyzedVersion int
+	// diagnostics, when not nil, are the file's diagnostics, which
+	// Analysis.TypeErrors does not hold: a closed file answered from a
+	// program checked for its open documents (keptClosed), whose analysis
+	// is that program's and is not written to. See TypeErrors.
+	diagnostics []TypeError
+	// fromProgram reports that diagnostics were set.
+	fromProgram bool
+}
+
+// TypeErrors is the file's diagnostics: its analysis's, unless the
+// snapshot carries them apart from it.
+func (s *DocSnapshot) TypeErrors() []TypeError {
+	if s.fromProgram {
+		return s.diagnostics
+	}
+	if s.Analysis == nil {
+		return nil
+	}
+	return s.Analysis.TypeErrors
 }
 
 // Current reports whether the snapshot's analysis was built from its
@@ -992,6 +1011,7 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 			// it is its own entry, so each file's analysis is the same
 			// whichever file the build starts from.
 			entryFA, cache, siblingNodes := BuildProjectFromEntryWithManifest(mainPath, mainNodes, dm.primitives, dm.modules, dm.stdlibFAs, root, loader, nil, relModuleKey(root, mainPath), false)
+			dm.countBuilt(cache)
 			docKey := relModuleKey(root, docPath)
 			if cached, ok := cache[docKey]; ok && cached != nil {
 				fa = cached
@@ -1056,6 +1076,7 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	prog = SynthesizeUniversalDebug(prog)
 	rec := &loadRecord{}
 	docEntryFA, docSiblings, docSiblingNodes := BuildProjectFromEntryWithManifest(fallbackDocPath, prog, dm.primitives, dm.modules, dm.stdlibFAs, root, dm.makeRecordingLoaderWithOverride(uri, nodes, rec), nil, entryModRel, true)
+	dm.countBuilt(docSiblings)
 	fa = docEntryFA
 	// The program's own errors (duplicate and orphan impls) are carried by
 	// the document that is its entry, after its build-phase errors, as the

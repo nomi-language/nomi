@@ -622,6 +622,24 @@ A recheck rewrites installed analyses in place. So a reader of one holds
 `DocumentManager.View`, and a recheck takes that lock exclusively until it
 has installed its answer.
 
+**Closed files.** A request that needs a closed file's analysis
+(references and rename read every file whose text names the symbol, the
+closed files' diagnostics pass reads each file) takes it from a program
+kept for an open document when that program holds the file as a build of
+the file alone would make it (`keptClosed`, `internal/analysis/closed_kept.go`):
+the first entry candidate that reaches the file is the program's entry,
+every closed file and the entry still hold on disk the texts the program
+read, each open document's analyzed text is the one it read, and no file
+has a syntax error or reads an expansion input. Its diagnostics are those
+the file would carry open (`documentErrors`). Otherwise the file is built
+on its own, as before, which builds the declarations of the whole program
+it belongs to: at 50k lines references to a function 137 files call took
+149 s, and take 0.18 s from the program. `TestClosedFilesFromProgramsMatchTheirOwnBuilds`
+holds each closed file of every multi-file corpus project, as a request
+reads it, to a build of the file alone, after each of a sequence of edits
+to the open entry; what a derive synthesizes is left out, since a build of
+the file alone checks less of it and no request reads it.
+
 `TestIncrementalMatchesFull` and `FuzzIncrementalMatchesFull` hold a recheck
 to a full check, dump for dump, with no kept analysis holding one a recheck
 replaced (`StaleForTest`). `TestOpenDocumentEditsMatchFreshBuilds` holds each

@@ -504,6 +504,7 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 	}
 	c.siblings, c.siblingNodes = siblings, siblingNodes
 	p.checks = c
+	dm.programCounts.built.Add(int64(len(p.Files) - len(keep)))
 	c.reduce(p)
 	c.checkEntry(p)
 	MarkTailCalls(prog)
