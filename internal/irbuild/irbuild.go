@@ -32,6 +32,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -109,6 +110,19 @@ type Program struct {
 	// it rather than linking a kept lowering (programstdlink.go): set on
 	// the program that makes the kept lowering.
 	noLinkStd bool
+	// objects, when set, holds the lowering of every module of the
+	// program but the first: their gens are linked to it as a listed std
+	// module's are to the kept lowering, and only the first module's bodies
+	// are lowered (perfile.go).
+	objects *linkedStd
+	// perFile, set with objects, is what the lowering of one file is given
+	// of the program it belongs to (perfile.go).
+	perFile *perFileState
+	// interfaces answers the program's files as interfaces, against which
+	// each can be checked on its own, for the per-file object harness
+	// (perfileharness.go); nil for a program the front end did not check
+	// from files.
+	interfaces func() *analysis.ProgramInterfaces
 }
 
 // programBuild is what a GenerateIR call shares among its gens, for a gen
@@ -176,7 +190,9 @@ func AnalyzeFile(entryPath string, cfg frontend.Config) (*Program, error) {
 	if err != nil {
 		return nil, err
 	}
-	return fileProgram(abs, proj, hasTests), nil
+	p := fileProgram(abs, proj, hasTests)
+	p.interfaces = fe.Interfaces
+	return p, nil
 }
 
 // AnalyzeFileSource is AnalyzeFile for the file at entryPath whose text is
@@ -188,11 +204,14 @@ func AnalyzeFileSource(entryPath, src string, cfg frontend.Config) (*Program, er
 	}
 	hasTests, _ := frontend.SourceDeclaresTests(src)
 	cfg.SourceBoundProvided = true
-	proj, err := frontend.New(cfg).CheckFileSource(abs, src, frontend.Mode{Tests: hasTests})
+	fe := frontend.New(cfg)
+	proj, err := fe.CheckFileSource(abs, src, frontend.Mode{Tests: hasTests})
 	if err != nil {
 		return nil, err
 	}
-	return fileProgram(abs, proj, hasTests), nil
+	p := fileProgram(abs, proj, hasTests)
+	p.interfaces = fe.Interfaces
+	return p, nil
 }
 
 // fileProgram is the Program of a checked file entry at abs.
@@ -256,7 +275,7 @@ func AnalyzeVirtual(name, src string, cfg frontend.Config) (*Program, error) {
 		analysis.MarkTailCalls(f.Nodes)
 		mods = append(mods, Module{Path: path, Name: f.Key, Nodes: f.Nodes, FA: f.FA})
 	}
-	return &Program{Modules: mods, HasTests: hasTests, Root: proj.Root, VirtualFiles: fe.VirtualFiles()}, nil
+	return &Program{Modules: mods, HasTests: hasTests, Root: proj.Root, VirtualFiles: fe.VirtualFiles(), interfaces: fe.Interfaces}, nil
 }
 
 // Result is a program lowered to IR.
@@ -301,6 +320,15 @@ type Result struct {
 	// instNeeds is, for a kept lowering only, the listed std modules each
 	// of instMods' type arguments are declared in (stdInstances.needs).
 	instNeeds [][]string
+	// kept is what Keep writes of the lowering (perfile.go).
+	kept *keptState
+	// perFileTables are, for a lowering of one file, the registry's
+	// program-wide sets once it is done, and file what it lowered.
+	perFileTables struct{ erased, boxed []string }
+	file          *relowered
+	// declines and refusals are each attempt's decline and each refused
+	// construct, by the file it is in (perfile.go).
+	declines, refusals map[string][]string
 }
 
 // IRModules returns the graphs needed to link this compilation, including the
@@ -337,6 +365,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		return nil, nil, fmt.Errorf("irbuild: no modules to generate")
 	}
 	var unsupported []Unsupported
+	// Every attempt's decline, by the file it lowered, which a kept
+	// lowering records and a lowering of one file is compared with
+	// (perfile.go).
+	declines := watchDeclines()
+	defer declines.stop()
 	// masked rides beside unsupported for the whole program, because the
 	// blocker set the report reads is the whole program's and so is its error
 	// bar: a refusal in a SIBLING file is what masks the entry's type-shaped
@@ -363,8 +396,16 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	}
 	reg := buildTypeRegistry(p)
 	reg.linkNames = programLinkNames(p)
+	defer holdDeclKeys(reg.linkNames)()
+	if p.perFile != nil {
+		reg.perFile = p.perFile
+		reg.erasedInsts, reg.boxedEnums = setOf(p.perFile.erased), setOf(p.perFile.boxed)
+	}
 	if linked != nil {
 		reg.imports, reg.linked = linked.defined, linked
+	}
+	if p.objects != nil {
+		reg.imports, reg.linked = mergeLinked(linked, p.objects)
 	}
 	// The program's own files as each other's call sites see them, indexed
 	// before any of them is lowered: whether a cross-file reference closes an
@@ -381,9 +422,10 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// signatures. See foreign.go.
 	gens := make([]*gen, len(p.Modules))
 	for i := range p.Modules {
-		p.Modules[i].DeclaresTests = i == 0 && p.HasTests
+		p.Modules[i].DeclaresTests = i == 0 && p.HasTests && p.entryFirst()
 		gens[i] = newGen(&p.Modules[i], reg.pkgOf[i], std, files, i, reg)
 		gens[i].linked = linked != nil && i >= own
+		gens[i].fromObjects = p.objects != nil && i > 0 && i < own
 	}
 	reg.gens = gens
 	// One table of generic stdlib instances for the whole program, so a
@@ -439,7 +481,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		errs, hidden := gens[i].emitModule(&p.Modules[i])
 		unsupported = append(unsupported, errs...)
 		masked = append(masked, hidden...)
-		if i == 0 {
+		if i == 0 && p.entryFirst() {
 			hasMain = definesMain(&p.Modules[i])
 		}
 	}
@@ -512,10 +554,14 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	}
 	irLibraries = append(irLibraries, instMods...)
 	// Before the impl entries, which name only bodies that survive it.
-	irWithdrawUnforceableReads(irMods, irLibraries)
+	if p.objects != nil {
+		irWithdrawUnforceableReads(irMods, append(slices.Clip(irLibraries), p.objects.mods...))
+	} else {
+		irWithdrawUnforceableReads(irMods, irLibraries)
+	}
 	for i, g := range gens {
 		if g.irMod != nil {
-			if fd := g.bootDecl(); i == 0 && fd != nil {
+			if fd := g.bootDecl(); i == 0 && fd != nil && p.entryFirst() {
 				g.irMod.SetBoot(g.irCalleeSym(fd, fd.Name))
 			}
 			for _, sym := range g.irTestBoots {
@@ -530,9 +576,10 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		}
 		irLintFinished(m)
 	}
-	if linked != nil {
-		dropLinkedDuplicates(append(append([]*ir.Module(nil), irMods...), instMods...), linked)
+	if reg.linked != nil {
+		dropLinkedDuplicates(append(append([]*ir.Module(nil), irMods...), instMods...), reg.linked)
 	}
+
 	res = &Result{HasMain: hasMain,
 		IR: irMods, irLibraries: irLibraries, irHostKeys: hostKeys, Literals: literals,
 		Exports: exports, instMods: instMods}
@@ -542,6 +589,16 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if p.noLinkStd {
 		res.synthRefused = synthRefused(gens)
 		res.instNeeds = insts.needs()
+	}
+	res.kept = keptStateOf(p, own, gens, reg, linked, cases != nil)
+	res.declines, res.refusals = declines.byFile(), refusalsByFile(unsupported)
+	if p.perFile != nil {
+		res.perFileTables.erased, res.perFileTables.boxed = sortedSet(reg.erasedInsts), sortedSet(reg.boxedEnums)
+	}
+	if perFileHarness() {
+		if err := res.relowerEachFile(p); err != nil {
+			return nil, nil, err
+		}
 	}
 	// A kept lowering is linked through objects with each program that
 	// links it, never on its own: its modules are kept as they lowered.

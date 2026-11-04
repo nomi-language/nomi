@@ -181,6 +181,17 @@ func (r cacheRun) read() bool {
 	return false
 }
 
+// relinked reports whether the command relinked a kept program from its
+// file records after files changed (vmhost's filerecord.go).
+func (r cacheRun) relinked() bool {
+	for _, line := range r.report {
+		if strings.Contains(line, ": relinked ") {
+			return true
+		}
+	}
+	return false
+}
+
 // kept reports whether the command read or wrote a kept program.
 func (r cacheRun) kept() bool {
 	for _, line := range r.report {
@@ -272,23 +283,30 @@ func newCacheDir(t *testing.T) string {
 	return cache
 }
 
-// runFreshIn runs nomi as runNomiIn does with the programs cache keeps set
-// aside, so it reads none: the command as it runs with no program kept.
+// runFreshIn runs nomi as runNomiIn does with the programs and file records
+// cache keeps set aside, so it reads none: the command as it runs with no
+// program kept.
 func runFreshIn(t *testing.T, dir, cache string, args ...string) cacheRun {
 	t.Helper()
-	programs := filepath.Join(cache, "programs")
-	aside := programs + ".aside"
-	moved := os.Rename(programs, aside) == nil
-	r := runNomiIn(t, dir, cache, args...)
-	if err := os.RemoveAll(programs); err != nil {
-		t.Fatal(err)
+	var moved []string
+	for _, kind := range []string{"programs", "files"} {
+		kept := filepath.Join(cache, kind)
+		if os.Rename(kept, kept+".aside") == nil {
+			moved = append(moved, kept)
+		}
 	}
-	if moved {
-		if err := os.Rename(aside, programs); err != nil {
+	r := runNomiIn(t, dir, cache, args...)
+	for _, kind := range []string{"programs", "files"} {
+		if err := os.RemoveAll(filepath.Join(cache, kind)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if r.read() {
+	for _, kept := range moved {
+		if err := os.Rename(kept+".aside", kept); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r.read() || r.relinked() {
 		t.Fatalf("`nomi %s` read a kept program with none kept: %v", strings.Join(args, " "), r.report)
 	}
 	return r
@@ -306,10 +324,10 @@ func commandsFor(entry string) [][]string {
 // requireCachedMatchesFresh runs each command three times in dir: twice
 // with cache, then with no program kept (runFreshIn). Both cached runs
 // must print what the fresh one printed, and the second must read a kept program whenever the first
-// read or kept one. It answers how many second runs read one.
-func requireCachedMatchesFresh(t *testing.T, dir, entry, cache, step string) int {
+// read or kept one. It answers how many second runs read one, and how many
+// first runs relinked one from its file records.
+func requireCachedMatchesFresh(t *testing.T, dir, entry, cache, step string) (read, relinked int) {
 	t.Helper()
-	read := 0
 	for _, args := range commandsFor(entry) {
 		first := runNomiIn(t, dir, cache, args...)
 		second := runNomiIn(t, dir, cache, args...)
@@ -320,20 +338,23 @@ func requireCachedMatchesFresh(t *testing.T, dir, entry, cache, step string) int
 					step, strings.Join(args, " "), i+1, got.report, got, fresh)
 			}
 		}
-		if first.kept() && !second.read() {
+		if (first.kept() || first.relinked()) && !second.read() {
 			t.Fatalf("after %s, the second `nomi %s` read no kept program though the first %v", step, strings.Join(args, " "), first.report)
 		}
 		if second.read() {
 			read++
 		}
+		if first.relinked() {
+			relinked++
+		}
 	}
-	return read
+	return read, relinked
 }
 
 // runCacheEdits writes p under a new directory, runs requireCachedMatchesFresh
 // on it as it is and after each edit, and answers how many runs read a kept
-// program.
-func runCacheEdits(t *testing.T, p cacheProject, edits []cacheEdit) int {
+// program and how many relinked one from its file records.
+func runCacheEdits(t *testing.T, p cacheProject, edits []cacheEdit) (read, relinked int) {
 	t.Helper()
 	dir := t.TempDir()
 	for rel, text := range p.files {
@@ -346,14 +367,15 @@ func runCacheEdits(t *testing.T, p cacheProject, edits []cacheEdit) int {
 		}
 	}
 	cache := newCacheDir(t)
-	read := requireCachedMatchesFresh(t, dir, p.entry, cache, "writing "+p.name)
+	read, relinked = requireCachedMatchesFresh(t, dir, p.entry, cache, "writing "+p.name)
 	for _, e := range edits {
 		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(e.rel)), []byte(e.text), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		read += requireCachedMatchesFresh(t, dir, p.entry, cache, fmt.Sprintf("%s (%s in %s)", e.what, e.rel, p.name))
+		r, l := requireCachedMatchesFresh(t, dir, p.entry, cache, fmt.Sprintf("%s (%s in %s)", e.what, e.rel, p.name))
+		read, relinked = read+r, relinked+l
 	}
-	return read
+	return read, relinked
 }
 
 // pickCacheFile answers the project and the .nomi file an input's indexes
@@ -423,13 +445,19 @@ func TestCachedBuildMatchesFreshSample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	read := runCacheEdits(t, projects[0], genCacheEdits(projects[0]))
+	read, relinked := runCacheEdits(t, projects[0], genCacheEdits(projects[0]))
 	for _, i := range []int{1, len(projects) / 2} {
 		p := projects[i]
-		read += runCacheEdits(t, p, fuzzCacheEdits(p, p.entry, p.files[p.entry], cacheSeed(p.name)))
+		r, l := runCacheEdits(t, p, fuzzCacheEdits(p, p.entry, p.files[p.entry], cacheSeed(p.name)))
+		read, relinked = read+r, relinked+l
 	}
 	if read == 0 {
 		t.Fatal("no command read a kept program, so the comparisons say nothing about the cache")
+	}
+	// The generated project's body edits, of a leaf, a hub and the entry,
+	// and their undoing relink the program from its file records.
+	if relinked == 0 {
+		t.Fatal("no command relinked a program from its file records, so the comparisons say nothing about them")
 	}
 }
 
@@ -558,6 +586,117 @@ func TestArtifactCacheRebuildsWhatItCannotRead(t *testing.T) {
 			if !again.read() || again.String() != fresh.String() {
 				t.Fatalf("after its record was %s and rebuilt, `nomi %s` read %v and printed\n%s", d.name, strings.Join(args, " "), again.report, again)
 			}
+		}
+	}
+}
+
+// fileRecords are the file records under cache (vmhost's filerecord.go).
+func fileRecords(t *testing.T, cache string) []string {
+	t.Helper()
+	var out []string
+	_ = filepath.WalkDir(filepath.Join(cache, "files"), func(path string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && !strings.HasPrefix(d.Name(), ".") {
+			out = append(out, path)
+		}
+		return nil
+	})
+	sort.Strings(out)
+	return out
+}
+
+// TestFileRecordsRebuildWhatTheyCannotRead edits a leaf's body and damages
+// the program's file record every way TestArtifactCacheRebuildsWhatItCannotRead
+// damages a program's record, and requires the next command to print what
+// a fresh one prints without relinking from the damaged record, and the
+// edit after it to relink from the record that command wrote again.
+func TestFileRecordsRebuildWhatTheyCannotRead(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs nomi; -short")
+	}
+	projects, err := cacheProjects()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := projects[0]
+	dir := t.TempDir()
+	if err := p.gen.Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	var testFile string
+	for _, rel := range p.nomiFiles() {
+		if strings.HasSuffix(rel, "_test.nomi") {
+			testFile = rel
+			break
+		}
+	}
+	cache := newCacheDir(t)
+	runNomiIn(t, dir, cache, "run", p.entry)
+	records := fileRecords(t, cache)
+	if len(records) != 1 {
+		t.Fatalf("the cache holds %d file records after running a program; want 1", len(records))
+	}
+	record := records[0]
+	runNomiIn(t, dir, cache, "test", testFile)
+	var otherRecord string
+	for _, r := range fileRecords(t, cache) {
+		if r != record {
+			otherRecord = r
+		}
+	}
+	if otherRecord == "" {
+		t.Fatal("running a test file kept no file record of its own")
+	}
+	leaf, _ := p.gen.Edit(projectgen.BodyLeaf, 0)
+	leafPath := filepath.Join(dir, filepath.FromSlash(leaf)+".nomi")
+	edit := 0
+	editLeaf := func() {
+		edit++
+		_, text := p.gen.Edit(projectgen.BodyLeaf, edit)
+		if err := os.WriteFile(leafPath, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The program's own file record is the one the run rewrites.
+	editLeaf()
+	if r := runNomiIn(t, dir, cache, "run", p.entry); !r.relinked() {
+		t.Fatalf("a leaf body edit did not relink the program: %v", r.report)
+	}
+	damages := []struct {
+		name   string
+		damage func(data, other []byte) []byte
+	}{
+		{"truncated", func(data, _ []byte) []byte { return data[:len(data)/2] }},
+		{"emptied", func(_, _ []byte) []byte { return nil }},
+		{"a byte changed", func(data, _ []byte) []byte {
+			out := bytes.Clone(data)
+			out[len(out)*2/3] ^= 0x5a
+			return out
+		}},
+		{"swapped", func(_, other []byte) []byte { return other }},
+	}
+	for _, d := range damages {
+		editLeaf()
+		data, err := os.ReadFile(record)
+		if err != nil {
+			t.Fatal(err)
+		}
+		other, err := os.ReadFile(otherRecord)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(record, d.damage(data, other), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		fresh := runFreshIn(t, dir, cache, "run", p.entry)
+		got := runNomiIn(t, dir, cache, "run", p.entry)
+		if got.relinked() || got.String() != fresh.String() {
+			t.Fatalf("with its file record %s, `nomi run` relinked %v and printed\n%s\nand with none\n%s", d.name, got.relinked(), got, fresh)
+		}
+		editLeaf()
+		fresh = runFreshIn(t, dir, cache, "run", p.entry)
+		again := runNomiIn(t, dir, cache, "run", p.entry)
+		if !again.relinked() || again.String() != fresh.String() {
+			t.Fatalf("after its file record was %s and written again, a leaf edit relinked %v and printed\n%s", d.name, again.relinked(), again)
 		}
 	}
 }

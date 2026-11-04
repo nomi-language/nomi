@@ -3,6 +3,7 @@ package irbuild
 import (
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -100,15 +101,85 @@ func writePortableKind(b *strings.Builder, k kind) {
 	}
 }
 
-// writeDeclKey spells a declaration in a key: a std declaration by its
-// linkage path, the same in every lowering and every process, and any
-// other by its node, which one program's files share.
+// writeDeclKey spells a declaration in a key: by its linkage path, the
+// same in every lowering and every process, a std declaration's or one of
+// a program being lowered (programDeclKeys), and any other by its node.
 func writeDeclKey(b *strings.Builder, n ast.Node) {
 	if d, ok := stdLinkNames()[n]; ok {
 		b.WriteString("@" + d.String())
 		return
 	}
+	declKeys.mu.Lock()
+	k, ok := declKeys.of[n]
+	declKeys.mu.Unlock()
+	if ok {
+		b.WriteString("@" + k.name)
+		return
+	}
 	fmt.Fprintf(b, "@%p", n)
+}
+
+// declKey is a declaration's spelling in a key (writeDeclKey).
+func declKey(n ast.Node) string {
+	var b strings.Builder
+	writeDeclKey(&b, n)
+	return b.String()
+}
+
+// erasedKey is the spelling an instance d held erased is filed under in
+// the registry's erasedInsts: its owner's def's.
+func erasedKey(d *typeDef) string {
+	return portableArgsKey([]kind{{tag: tagNamed, def: instIdentity(d)}})
+}
+
+// markErased files d, an instance some file holds erased.
+func (r *typeRegistry) markErased(d *typeDef) {
+	if r.erasedInsts == nil {
+		r.erasedInsts = map[string]bool{}
+	}
+	r.erasedInsts[erasedKey(d)] = true
+}
+
+// declKeys holds the linkage path of each declaration of every program
+// being lowered, by node, for writeDeclKey: a key that names a program's
+// type by its node would differ between two lowerings of one file, and a
+// file's object lowered on its own (perfile.go) names the types of the
+// files it links against as their own lowering did. A lowering files its
+// declarations when it starts and takes them out when it ends
+// (holdDeclKeys); two lowerings of one analysis count their holds.
+var declKeys = struct {
+	mu sync.Mutex
+	of map[ast.Node]*heldDeclKey
+}{of: map[ast.Node]*heldDeclKey{}}
+
+type heldDeclKey struct {
+	name  string
+	holds int
+}
+
+// holdDeclKeys files names in declKeys and answers the function that
+// takes them out again.
+func holdDeclKeys(names map[ast.Node]declName) (release func()) {
+	declKeys.mu.Lock()
+	for n, d := range names {
+		if k := declKeys.of[n]; k != nil {
+			k.holds++
+			continue
+		}
+		declKeys.of[n] = &heldDeclKey{name: d.String(), holds: 1}
+	}
+	declKeys.mu.Unlock()
+	return func() {
+		declKeys.mu.Lock()
+		defer declKeys.mu.Unlock()
+		for n := range names {
+			if k := declKeys.of[n]; k != nil {
+				if k.holds--; k.holds == 0 {
+					delete(declKeys.of, n)
+				}
+			}
+		}
+	}
 }
 
 // ifaceInstLabel spells an instance for display: `Gets<String>`.

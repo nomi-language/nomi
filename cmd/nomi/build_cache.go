@@ -60,10 +60,16 @@ func buildInProcess(b buildArgs, absPath string, stderr io.Writer, cache *vmhost
 	var k keptBuild
 	var notes bytes.Buffer
 	stderr = io.MultiWriter(stderr, &notes)
-	p, err := vmhost.Load(absPath, vmhost.WithCache(vmhost.OpenCache(absPath)))
-	if err != nil {
-		vmhost.WriteFailure(stderr, err)
-		return k, errBuildRefused
+	// A program some of whose files' bodies changed since it was kept is
+	// relinked from its file records rather than checked and lowered whole.
+	load := vmhost.OpenCache(absPath)
+	p, relinked := load.Relinked()
+	var err error
+	if !relinked {
+		if p, err = vmhost.Load(absPath, vmhost.WithCache(load)); err != nil {
+			vmhost.WriteFailure(stderr, err)
+			return k, errBuildRefused
+		}
 	}
 	k.Reactor = b.target == wasip1 && p.HasExports()
 	if !b.noVM {

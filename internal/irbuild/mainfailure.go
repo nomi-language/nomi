@@ -39,6 +39,9 @@ func (g *gen) irBuildMainFailure() {
 	if g.reg != nil && len(g.reg.gens) > 0 && g.reg.gens[0] != g {
 		return
 	}
+	if g.reg != nil && g.reg.perFile != nil && !g.reg.perFile.isEntry {
+		return
+	}
 	var main *ast.FuncDef
 	for _, n := range g.nodes {
 		if fd, isFunc := n.(*ast.FuncDef); isFunc && fd.Name == "main" && !fd.ImplFunction && len(fd.Params) == 0 {

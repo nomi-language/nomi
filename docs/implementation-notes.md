@@ -102,9 +102,59 @@ against 3.0 s, and `nomi build` 0.12 s against 1.97 s. Hello world runs in
 0.029 s against 0.11 s. A hit spends most of its time decoding the image
 (7.6 ms for the 50k program's 1.3 MB). Any edit is a miss and costs a whole
 check and lowering, about 50 ms more than with no cache for the snapshot,
-the walk and the record. Per-file records, which would make a body edit cost
-one file's check and lowering, need the IR builder to lower a file from
-other files' interfaces (see [IR builder](#ir-builder)).
+the walk and the record, unless the program can be relinked from its file
+records (below).
+
+**File records.** Beside a program's record, a load that keeps a program
+keeps a record of its files (`vmhost/filerecord.go`, kind `files`, under
+`files/` in the artifact cache, opened from the program record's snapshot
+with `progcache.Entry.Sibling`): each project file's interface as checking
+against interfaces reads it (`analysis.StoredInterface`: encoded, with its
+hash, its imports and its impl headers, resolved from the program's check),
+the SHA-256 of its text, its body summary (`analysis.BodySummary`), whether
+it declares keyword declarations, the program's lowering kept per file
+(`irbuild.KeptLowering`, see [lowering one file](#lowering-one-file)) and
+the program's application types. When the program's record misses because
+some of its files' texts changed and nothing else did
+(`progcache.Entry.Changed`: no file added or removed, no other input
+changed), `nomi run`, `check`, `test` and `build` relink it instead of
+checking and lowering the whole program:
+
+- each changed file's new interface must hash as its kept one did
+  (otherwise its dependents' checks could differ), and must declare no
+  keyword declaration, whose expansion reads more than the file;
+- each is checked against the stored interfaces of the files it reads
+  (`analysis.NewStoredInterfaces`, with the front end's
+  `Checker.StoredSource` reading the changed files from disk), with no
+  diagnostic of its own;
+- its body summary must be the kept one: the boot-only check's reading of
+  each function, each declaration's references to declarations and
+  members in order, the impl each dispatched call resolved to, and the
+  impls its checks demand, with positions taken relative to the file's own
+  top-level declarations. The program's reductions over bodies (boot-only
+  calls, application-field roots, whole-file imports, missing impls) read
+  nothing else of a body, and found nothing in the kept program, so they
+  find nothing now. This stands in for running them over stored summaries,
+  which would need each of them keyed by declaration name;
+- each is lowered on its own and linked with the kept objects of the
+  others (`irbuild.LowerFile`); a file whose declarations moved (its
+  interface's encoding, positions included, differs) is a miss when
+  another module's object holds a position in it, since that object was
+  lowered from the old positions.
+
+The linked program must reach nothing a machine cannot run, as a kept
+program must. Both records are then written for the new texts
+(`Result.Rekeep` replaces the file's object). Anything else is a miss, and
+the command checks and lowers the whole program and writes both records.
+`NOMI_DEBUG_ARTIFACT_CACHE=1` reports a relink (`relinked 1 of 8 files`)
+or why there was none.
+
+At 50k generated lines, a built `nomi` after a leaf's body changed takes
+0.24 s for `nomi check` and 0.25 s for `nomi run`, against 1.9 s each when
+the whole program is checked and lowered again; a first run, which writes
+both records (1.3 MB and 6.7 MB), takes 2.33 s against 2.49 s with no
+cache. `internal/scalebench`'s two `after a leaf body edit (file records)`
+operations measure it in process (21 ms at 1k lines, 44 ms at 10k).
 
 ## Front end
 
@@ -380,9 +430,13 @@ check against them costs a registration of its closure. Decoding all of
 std's 100 interfaces takes about 4 ms against 60 ms to parse std, and they
 are 1.17 MB against 1.39 MB of source, comments and positions included. The
 stdlib is built from its interfaces (see
-[the stdlib from its interfaces](#the-stdlib-from-its-interfaces)); a
-program's own files are still checked from source, and the IR builder
-still reads other files' analyses. See
+[the stdlib from its interfaces](#the-stdlib-from-its-interfaces)). A
+program's own files are checked from source, except that a kept program
+whose files' bodies changed checks the changed files against the stored
+interfaces of the rest and lowers them on their own
+([file records](#kept-programs), [lowering one
+file](#lowering-one-file)); a check's `FileCheck` carries the other files
+its build read, which such a lowering declares. See
 [checking against interfaces](#checking-against-interfaces) for the harness.
 
 ## Language server analysis
@@ -560,7 +614,8 @@ Invoice.to_string`, `once rates`, `parse/step` for a function inside a
 body) qualified by the declaring module: `std/http.get`,
 `billing/invoice.impl Display for Invoice[...].to_string`. A generic
 instance adds its type arguments, spelled by `portableArgsKey`, which names
-a std declaration by its linkage path and a program's by its node; an impl
+every declaration by its linkage path (a program's from the names its
+lowering holds while it runs, `holdDeclKeys`); an impl
 function adds its block's receiver and the substitution it was built
 under; a default accessor its slot; an interface method a program interns
 for a std interface (`stdIfaceMethodToken`) is the program's, not a
@@ -653,6 +708,56 @@ answer. A function that builds a new typeDef and writes nothing else opens a
 Under `go test` every memoized answer is recomputed and compared, so a write
 outside a bracket fails the first test that reads the stale answer;
 `TestKindMemo_*` count the walks one lowering makes and plant such a write.
+
+### Lowering one file
+
+A whole program's lowering can be kept (`Result.Keep`, perfile.go): each
+module as an object, its std instances as objects, and what lowering one
+of its files again needs to know of the program and cannot read: the
+listed std modules it links, the registry's program-wide sets (the
+instances some file holds erased and the enums some file boxes, both
+spelled rather than keyed by pointer), the synthesized impls its
+speculation refused, whether the entry starts an app, the linkage names
+some module names and none defines, each file's declines and refusals,
+and a fingerprint of every top-level declaration of each file (its
+encoded nodes, positions included).
+
+`LowerFile` lowers one file F from F's check against its imports'
+interfaces (`ProgramInterfaces.Check`, whose `FileCheck` now carries the
+build's other files), and links it with the kept objects of every other
+module into the program a whole lowering makes. The program it lowers is
+F first, then the files F's check read, declared as a whole lowering
+declares them. Each of those is `fromObjects`: nothing of it is lowered,
+not even what F asks of it, since its nodes are its interface's, and every
+table resolves a linkage name the kept objects name to their symbol, as a
+program resolves the listed std modules it links. F is first but is not
+the entry unless it is, so its gen builds no boot, main failure or test
+table, and whether the program starts an app is the kept answer. The
+registry's sets start as the kept ones, so F records the dispatch entries
+other files' boxing asks of it.
+
+What F's module held in the whole lowering that F's own bodies do not
+make is carried from its kept object (`carryKept`): a function whose
+linkage name continues the name of a top-level declaration of F whose
+fingerprint is unchanged (an instance of F's generic function another file
+asked for, a field default's accessor), and the dispatch entries to what F
+now holds. `LowerFile` answers a `*FileMiss`, and its caller lowers the
+whole program, whenever the result could differ from a whole lowering: F's
+declines or refusals are not the whole lowering's; another file's are not
+among them; F holds erased an instance or boxes an enum no file did; a new
+module names a linkage name no module defines and the whole lowering did
+not name; or F's kept module holds something that cannot be carried.
+`Rekeep` replaces F's object and fingerprints in the kept lowering with
+the new ones, for the next file's lowering.
+
+`TestLowerFileMatchesTheWholeLowering` lowers every file of three
+generated projects this way and requires each module to be the whole
+lowering's part by part (`ir.Parts`: each function and cell encoded on its
+own, each entry by the names it holds, so order and a type symbol made
+twice do not count), the linked program to define every name the whole
+one does, and no file to miss. See [files lower on their own as in the
+program](#files-lower-on-their-own-as-in-the-program) for the harness over
+every recorded program.
 
 ### Instantiation and dispatch
 
@@ -2076,6 +2181,28 @@ covers every program an irbuild test runs. The `TestLink_*` tests in
 `internal/irbuild` hold that two programs reaching listed std modules link
 one kept lowering of them.
 
+### Files lower on their own as in the program
+
+`TestFilesLowerOnTheirOwnAsInTheProgram` (`internal/expectation`) runs the
+same programs with every lowering kept and each of its project files
+lowered again on its own ([lowering one file](#lowering-one-file),
+`irbuild.RelowerEachFile`, or `NOMI_LINK_OBJECTS=perfile` for any test).
+Each file's module must be the whole lowering's part by part, the program
+it links must define every name the whole one does and name no function by
+a symbol no module defines while one defines its name, and the run of the
+program the first file other than the entry links (the entry's, for a
+program of one file) must equal the record byte for byte. A miss is
+allowed; `NOMI_PERFILE_REPORT=1` writes each on stderr. Over the whole
+corpus, the tour and the failure fixtures (`NOMI_OBJECTS_LINK=full`, about
+110 seconds), one file of 1,085 programs misses: it refuses one
+`existential identity` construct where the whole lowering refused two.
+The harness found that a std instance F asks for again was defined twice
+under one symbol, which the VM reads as ambiguous and no body
+(`dropLinkedDuplicates` now runs against the kept objects too), and that
+a program's type was spelled by its node in linkage names, which no other
+lowering can reproduce (`writeDeclKey`). `make check-full`'s
+`objects-expect` step runs it in full.
+
 ### The std bundle decodes to the lowering
 
 Every process under `go test` runs on a decoded std bundle: one that lowers
@@ -2236,9 +2363,18 @@ directory. `TestCachedBuildMatchesFreshSample` (about 15 seconds) runs
 corpus entries; `TestCachedBuildMatchesFreshRotating` runs two more edit
 sequences a day.
 
+The commands relink a program from its file records after an edit that
+changes only bodies, so the same comparisons hold relinking to a fresh
+check and lowering; `TestCachedBuildMatchesFreshSample` fails unless some
+command relinked, which projectgen's body edits make it do, and a fresh
+command sets the file records aside too.
+
 `TestArtifactCacheRebuildsWhatItCannotRead` truncates, empties and changes
 a kept record and puts another program's in its place, and requires the
 next command to print what a fresh one does and write the record again;
+`TestFileRecordsRebuildWhatTheyCannotRead` does the same to a program's
+file record after a leaf's body changed, and requires the command not to
+relink from it, and the next edit to relink from the record it wrote;
 `TestArtifactCacheTwoProcessesRace` starts two commands over one program
 and an empty cache at once. `internal/progcache`'s tests hold the record's
 rules one by one: each kind of input change, a file rewritten with its own

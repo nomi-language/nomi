@@ -35,6 +35,28 @@ func TestObjectsLinkToTheSameProgram(t *testing.T) {
 	}
 	pinRecorderEnv(t)
 	defer irbuild.LinkThroughObjects()()
+	runLinkedPopulations(t, "linked through objects")
+}
+
+// TestFilesLowerOnTheirOwnAsInTheProgram runs the same programs with every
+// lowering kept and each of its files lowered again on its own, against
+// its imports' interfaces and the kept objects of the other files
+// (internal/irbuild's perfile.go, RelowerEachFile). Each file's module
+// must encode as the whole lowering's, and the program a file's lowering
+// links must run as its record says. NOMI_OBJECTS_LINK=full runs every
+// program.
+func TestFilesLowerOnTheirOwnAsInTheProgram(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; runs a sample of every population lowered one file at a time; -short")
+	}
+	pinRecorderEnv(t)
+	defer irbuild.RelowerEachFile()()
+	runLinkedPopulations(t, "lowered one file at a time")
+}
+
+// runLinkedPopulations runs a sample of the corpus and the tour, and every
+// failure fixture, and requires each transcript to equal its record.
+func runLinkedPopulations(t *testing.T, how string) {
 	wtRoot, err := expectation.Root()
 	if err != nil {
 		t.Fatal(err)
@@ -53,8 +75,8 @@ func TestObjectsLinkToTheSameProgram(t *testing.T) {
 		}
 		got := expectation.Normalize(o.transcript(), wtRoot)
 		if got != rec.Transcript || o.exit != rec.Exit {
-			t.Errorf("%s: %s linked through objects differs from its record (exit %d, want %d):\n%s",
-				population, id, o.exit, rec.Exit, expectation.LineDiff(rec.Transcript, got))
+			t.Errorf("%s: %s %s differs from its record (exit %d, want %d):\n%s",
+				population, id, how, o.exit, rec.Exit, expectation.LineDiff(rec.Transcript, got))
 		}
 	}
 	ran := 0
@@ -100,7 +122,7 @@ func TestObjectsLinkToTheSameProgram(t *testing.T) {
 		ran++
 	}
 	if ran < 100 {
-		t.Fatalf("ran %d programs linked through objects; the enumeration is wrong", ran)
+		t.Fatalf("ran %d programs %s; the enumeration is wrong", ran, how)
 	}
-	t.Logf("%d programs linked through objects ran as their records say", ran)
+	t.Logf("%d programs %s ran as their records say", ran, how)
 }

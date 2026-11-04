@@ -398,6 +398,11 @@ type gen struct {
 	// (programstdlink.go): the gen declares the module and lowers only
 	// what the program asks of it that the kept lowering lacks.
 	linked bool
+	// fromObjects marks a project file's gen in a lowering of one other
+	// file (perfile.go): the file is declared, its bodies are the kept
+	// objects', and nothing of it is lowered here, not even what the
+	// lowered file asks of it, since its nodes are its interface's.
+	fromObjects bool
 	// progLinks is, on a std instance's gen, the declaration names of the
 	// program that asked for the instance (link.go).
 	progLinks map[ast.Node]declName
@@ -1209,7 +1214,7 @@ func (g *gen) declareFuncs() {
 // `Equatable.equal`. Lowered before that index exists, the call found no
 // candidate and the whole derived block was refused.
 func (g *gen) settleImpls() {
-	if g.linked {
+	if g.linked || g.fromObjects {
 		// The kept lowering speculated these blocks; its refusals stand
 		// for them here (programstdlink.go).
 		g.settleLinkedSynthImpls()
@@ -1240,6 +1245,10 @@ func (g *gen) settleImpls() {
 }
 
 func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
+	if g.fromObjects {
+		// Its bodies are the kept objects' (perfile.go).
+		return nil, nil
+	}
 	if g.linked {
 		// Its bodies are the kept lowering's; only the instances the
 		// program's files asked of it are lowered here, and its refusals

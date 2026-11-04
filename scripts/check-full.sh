@@ -7,8 +7,10 @@
 # Then, at the same time: every package but internal/irbuild, vmhost and rt
 # (TestLibModules apart), vmhost alone, rt, internal/irbuild alone,
 # TestLibModules, the tree-sitter tests (when npx is on PATH), and the
-# object harness: every recorded program linked through objects, the
-# expectation populations in full (objects-expect) and internal/irbuild's
+# object harness: every recorded program linked through objects, and with
+# each of its files lowered again on its own against the others' kept
+# objects, the expectation populations in full (objects-expect) and
+# internal/irbuild's
 # programs (objects-irbuild), and the expectation suites with every project
 # file checked again against interfaces (interfaces); the package step is
 # the longest, so the others
@@ -183,7 +185,7 @@ pstep rt go -C "$ROOT" test ./rt/... -count=1 -timeout 0
 pstep irbuild go -C "$ROOT" test ./internal/irbuild -count=1 -timeout 0
 pstep lib go -C "$ROOT" test ./cmd/nomi -run '^TestLibModules$' -count=1 -timeout 0
 pstep treesitter treesitter
-pstep objects-expect env NOMI_OBJECTS_LINK=full go -C "$ROOT" test ./internal/expectation -run '^TestObjectsLinkToTheSameProgram$' -count=1 -timeout 0
+pstep objects-expect env NOMI_OBJECTS_LINK=full go -C "$ROOT" test ./internal/expectation -run '^(TestObjectsLinkToTheSameProgram|TestFilesLowerOnTheirOwnAsInTheProgram)$' -count=1 -timeout 0
 pstep objects-irbuild env NOMI_LINK_OBJECTS=1 go -C "$ROOT" test ./internal/irbuild -count=1 -timeout 0
 pstep interfaces env NOMI_CHECK_FROM_INTERFACES=1 go -C "$ROOT" test ./internal/expectation -run '^TestExpectation_(Corpus|Stdlib|Tour|Failure)$' -count=1 -timeout 0
 pwait

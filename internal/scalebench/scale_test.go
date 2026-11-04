@@ -170,6 +170,8 @@ func ops() []op {
 		op{"lsp lowering of a leaf, from the text", memberLowering(projectgen.BodyLeaf, false)},
 		op{"lsp lowering of a hub, from the kept program", memberLowering(projectgen.BodyHub, true)},
 		op{"lsp lowering of a hub, from the text", memberLowering(projectgen.BodyHub, false)},
+		op{"nomi check, after a leaf body edit (file records)", cachedAfterEdit(false)},
+		op{"nomi run, after a leaf body edit (file records)", cachedAfterEdit(true)},
 		op{"nomi run (load + run)", func(tb testing.TB, p *project) func(testing.TB, int) {
 			return func(tb testing.TB, _ int) {
 				prog, err := vmhost.Load(p.entry)
@@ -183,6 +185,57 @@ func ops() []op {
 		}},
 	)
 	return list
+}
+
+// cachedAfterEdit is `nomi check`, or `nomi run` when run is set, with
+// the artifact cache, after each step rewrites a leaf's body on disk: the
+// program is relinked from its file records (vmhost's filerecord.go),
+// relowering the leaf alone. The cache starts with the program kept, and
+// the leaf's text is put back afterwards.
+func cachedAfterEdit(run bool) func(tb testing.TB, p *project) func(testing.TB, int) {
+	return func(tb testing.TB, p *project) func(testing.TB, int) {
+		tb.Setenv("NOMI_ARTIFACT_CACHE", tb.TempDir())
+		key, _ := p.gen.Edit(projectgen.BodyLeaf, 0)
+		path := p.path(key)
+		tb.Cleanup(func() { _ = os.WriteFile(path, []byte(p.gen.Files[key]), 0o644) })
+		if err := os.WriteFile(path, []byte(p.gen.Files[key]), 0o644); err != nil {
+			tb.Fatal(err)
+		}
+		if _, err := vmhost.Load(p.entry, vmhost.WithCache(vmhost.OpenCache(p.entry))); err != nil {
+			tb.Fatal(err)
+		}
+		// Each step's text differs from the last one's (projectgen.Edit),
+		// whatever step numbers the measurement passes.
+		n := 0
+		return func(tb testing.TB, i int) {
+			n++
+			_, text := p.gen.Edit(projectgen.BodyLeaf, n)
+			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+				tb.Fatal(err)
+			}
+			before := vmhost.Relinks()
+			c := vmhost.OpenCache(p.entry)
+			if run {
+				prog, ok := c.Program()
+				if !ok {
+					var err error
+					if prog, err = vmhost.Load(p.entry, vmhost.WithCache(c)); err != nil {
+						tb.Fatal(err)
+					}
+				}
+				if err := prog.Run(context.Background(), io.Discard, nil, false); err != nil {
+					tb.Fatal(err)
+				}
+			} else if !c.Checked() {
+				if err := vmhost.Check(p.entry, vmhost.WithCache(c)); err != nil {
+					tb.Fatal(err)
+				}
+			}
+			if vmhost.Relinks() == before {
+				tb.Fatalf("step %d checked the program afresh rather than relinking it", i)
+			}
+		}
+	}
 }
 
 // memberLowering is the language server's lowering run of the file kind

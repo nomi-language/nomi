@@ -74,8 +74,27 @@ type SourceProgram struct {
 	Primitives *Scope
 	Modules    map[string]*Scope
 	StdlibFAs  map[string]*FileAnalysis
-	// AppTypes are the program's application types.
-	AppTypes []*StructType
+	// AppTypes are the program's application types, or AppTypeNames
+	// their declaring files' origins and names when the program's check is
+	// not at hand (NewStoredInterfaces).
+	AppTypes     []*StructType
+	AppTypeNames []AppTypeName
+}
+
+// AppTypeName is an application type by its declaring file's origin and
+// its name.
+type AppTypeName struct{ Origin, Name string }
+
+// appTypeNames answers the program's application types by name.
+func (sp *SourceProgram) appTypeNames() []AppTypeName {
+	if sp.AppTypeNames != nil {
+		return sp.AppTypeNames
+	}
+	out := make([]AppTypeName, 0, len(sp.AppTypes))
+	for _, st := range sp.AppTypes {
+		out = append(out, AppTypeName{st.Origin, st.Name})
+	}
+	return out
 }
 
 // ProgramInterfaces are a program's files' interfaces, encoded, and what
@@ -128,6 +147,76 @@ func NewProgramInterfaces(sp *SourceProgram) *ProgramInterfaces {
 		pi.imports[key] = pi.projectKeys(importsOf(fi.Nodes))
 	}
 	pi.diags = programDeclDiags(sp)
+	return pi
+}
+
+// StoredInterface is one project file's interface as a store keeps it for
+// checking the program's files against interfaces later
+// (NewStoredInterfaces): the encoded interface, its file's path, its hash,
+// the keys of the project files it imports, and its impl headers.
+type StoredInterface struct {
+	Encoded []byte
+	Path    string
+	Hash    string
+	Imports []string
+	Headers []ImplHeader
+}
+
+// Stored answers every project file's interface for a store, its impl
+// headers resolved from the program's check from source, which a check
+// against interfaces answers alike (TestImplHeadersFromInterfacesMatchTheProgram).
+// ok is false when a file's placement or export-name diagnostics are not
+// empty, which a store does not keep.
+func (pi *ProgramInterfaces) Stored() (out map[string]StoredInterface, ok bool) {
+	for _, diags := range pi.diags {
+		if len(diags) > 0 {
+			return nil, false
+		}
+	}
+	out = map[string]StoredInterface{}
+	for _, key := range pi.Keys() {
+		fi, err := DecodeInterface(pi.encoded[key])
+		if err != nil {
+			return nil, false
+		}
+		headers, known := pi.headers[key]
+		if !known {
+			headers = ResolveImplHeaders(pi.sp.Files[key], pi.sp.Nodes[key], fi.Nodes, pi.keyOfPath)
+		}
+		out[key] = StoredInterface{Encoded: pi.encoded[key], Path: pi.paths[key], Hash: fi.Hash,
+			Imports: pi.imports[key], Headers: headers}
+	}
+	return out, true
+}
+
+// NewStoredInterfaces is the ProgramInterfaces of a program whose files'
+// interfaces a store kept (Stored), for checking a file of it against
+// them with no check of the whole program: sp describes how the program
+// is built, with no Files or Nodes, and its Source answers the files to
+// check. A file whose text changed is given its new interface in files.
+// The program's placement and export-name diagnostics are none, as Stored
+// requires.
+func NewStoredInterfaces(sp *SourceProgram, files map[string]StoredInterface) *ProgramInterfaces {
+	pi := &ProgramInterfaces{
+		sp:      sp,
+		encoded: map[string][]byte{},
+		imports: map[string][]string{},
+		paths:   map[string]string{},
+		headers: map[string][]ImplHeader{},
+		diags:   map[string][]TypeError{},
+	}
+	if sp.Manifest != nil {
+		pi.manifestName = sp.Manifest.Name
+	}
+	if sp.Root != "" {
+		pi.index, _ = BuildModuleIndex(sp.Root)
+	}
+	for key, f := range files {
+		pi.encoded[key] = f.Encoded
+		pi.imports[key] = f.Imports
+		pi.paths[key] = f.Path
+		pi.headers[key] = f.Headers
+	}
 	return pi
 }
 
@@ -462,6 +551,12 @@ type FileCheck struct {
 	// concurrency and task-lifetime rules) and FrontEnd the errors reported
 	// before analysis, both for the program's entry only.
 	Build, Check, EntryChecks, FrontEnd []TypeError
+	// Files and FileNodes are the other project files the check's build
+	// read, by module key: its closure from their interfaces, and the
+	// files whose impls it can see as those impls alone. A lowering of F
+	// from its check (irbuild's per-file lowering) declares them.
+	Files     map[string]*FileAnalysis
+	FileNodes map[string][]ast.Node
 }
 
 // Check checks the file with key, which has an interface, against the
@@ -473,8 +568,8 @@ func (pi *ProgramInterfaces) Check(key string) *FileCheck {
 		visible[k] = true
 	}
 	relevant := pi.relevantImpls(visible)
-	fa, nodes, frontEnd := pi.build(key, closure, relevant)
-	out := &FileCheck{FA: fa, Nodes: nodes, Build: slices.Clone(fa.TypeErrors)}
+	fa, nodes, frontEnd, files, fileNodes := pi.buildAll(key, closure, relevant)
+	out := &FileCheck{FA: fa, Nodes: nodes, Build: slices.Clone(fa.TypeErrors), Files: files, FileNodes: fileNodes}
 	if key == pi.sp.Entry {
 		out.Check = CheckTypes(fa, nodes)
 		out.EntryChecks = AnalyzeIterSensitivity(fa, nodes)
@@ -500,6 +595,13 @@ func (pi *ProgramInterfaces) Check(key string) *FileCheck {
 // nodes, and for the program's entry the errors reported before analysis.
 // Its bodies are not checked.
 func (pi *ProgramInterfaces) build(key string, closure map[string]bool, relevant map[string]map[int]bool) (*FileAnalysis, []ast.Node, []TypeError) {
+	fa, nodes, frontEnd, _, _ := pi.buildAll(key, closure, relevant)
+	return fa, nodes, frontEnd
+}
+
+// buildAll is build, answering besides the build's other project files
+// with their nodes, by key.
+func (pi *ProgramInterfaces) buildAll(key string, closure map[string]bool, relevant map[string]map[int]bool) (*FileAnalysis, []ast.Node, []TypeError, map[string]*FileAnalysis, map[string][]ast.Node) {
 	sp := pi.sp
 	visible := map[string]bool{key: true}
 	for k := range closure {
@@ -544,21 +646,17 @@ func (pi *ProgramInterfaces) build(key string, closure map[string]bool, relevant
 	}
 
 	// The program's application types declared in what the check reads.
-	type decl struct{ origin, name string }
-	var apps []decl
-	for _, st := range sp.AppTypes {
-		apps = append(apps, decl{st.Origin, st.Name})
-	}
+	apps := sp.appTypeNames()
 	in := &buildInputs{
 		roots: roots,
 		appTypes: func(files map[string]*FileAnalysis) []*StructType {
 			var out []*StructType
 			for _, app := range apps {
 				for k, fa := range files {
-					if !visible[k] || fa.Origin != app.origin || fa.ModuleScope == nil {
+					if !visible[k] || fa.Origin != app.Origin || fa.ModuleScope == nil {
 						continue
 					}
-					if sym := fa.ModuleScope.Symbols[app.name]; sym != nil {
+					if sym := fa.ModuleScope.Symbols[app.Name]; sym != nil {
 						if st, ok := sym.Type.(*StructType); ok {
 							out = append(out, st)
 						}
@@ -572,11 +670,26 @@ func (pi *ProgramInterfaces) build(key string, closure map[string]bool, relevant
 
 	if key == sp.Entry {
 		prog, frontEnd := sp.PrepareEntry(pi.source(key))
-		fa, _, _ := buildProjectWithCache(prog, sp.Primitives, sp.Modules, sp.StdlibFAs, sp.Root, sp.EntryPath, key, sp.PlaceEntry, loader, sp.VirtualManifest, in)
-		return fa, prog, frontEnd
+		fa, siblings, siblingNodes := buildProjectWithCache(prog, sp.Primitives, sp.Modules, sp.StdlibFAs, sp.Root, sp.EntryPath, key, sp.PlaceEntry, loader, sp.VirtualManifest, in)
+		files, fileNodes := projectFilesOf(siblings, siblingNodes, key)
+		return fa, prog, frontEnd, files, fileNodes
 	}
 	_, siblings, siblingNodes := buildProjectWithCache(entryNodes, sp.Primitives, sp.Modules, sp.StdlibFAs, sp.Root, "", "", false, loader, sp.VirtualManifest, in)
-	return siblings[key], siblingNodes[key], nil
+	files, fileNodes := projectFilesOf(siblings, siblingNodes, key)
+	return siblings[key], siblingNodes[key], nil, files, fileNodes
+}
+
+// projectFilesOf keeps of a build's files those of the project other than
+// key's.
+func projectFilesOf(fas map[string]*FileAnalysis, nodes map[string][]ast.Node, key string) (map[string]*FileAnalysis, map[string][]ast.Node) {
+	files, fileNodes := map[string]*FileAnalysis{}, map[string][]ast.Node{}
+	for k, fa := range fas {
+		if k == key || k == "" || IsStdlibKey(k) {
+			continue
+		}
+		files[k], fileNodes[k] = fa, nodes[k]
+	}
+	return files, fileNodes
 }
 
 // sourceProgram describes full, a program dm checked, for checking its

@@ -34,6 +34,18 @@ import (
 type Cache struct {
 	entry *progcache.Entry
 	path  string
+	// kind is what the Cache keeps, and files the program's file record
+	// (filerecord.go) beside a load's, opened when first needed.
+	kind  string
+	files *progcache.Entry
+}
+
+// fileEntry opens c's file record from c's snapshot, for a load's cache.
+func (c *Cache) fileEntry() *progcache.Entry {
+	if c.files == nil && c.kind == loadKind {
+		c.files = c.entry.Sibling(filesKind)
+	}
+	return c.files
 }
 
 // OpenCache opens the entry of the program whose entry file is path, a
@@ -58,7 +70,7 @@ func OpenCacheFor(path, kind string) *Cache {
 	if e == nil {
 		return nil
 	}
-	return &Cache{entry: e, path: abs}
+	return &Cache{entry: e, path: abs, kind: kind}
 }
 
 // loadKind names what a Cache keeps: one lowering of the program, which
@@ -69,7 +81,14 @@ const loadKind = "load"
 // Checked reports whether the cache holds the program as its files are now,
 // which a program is kept only when it checks cleanly.
 func (c *Cache) Checked() bool {
-	return c != nil && c.entry.Payload() != nil
+	if c == nil {
+		return false
+	}
+	if c.entry.Payload() != nil {
+		return true
+	}
+	_, ok := c.relink(newConfig(nil))
+	return ok
 }
 
 // Program is the kept program, ready to run or test, or false when there
@@ -80,12 +99,12 @@ func (c *Cache) Program(opts ...Option) (*Program, bool) {
 		return nil, false
 	}
 	data := c.entry.Payload()
-	if data == nil {
-		return nil, false
-	}
 	cfg := newConfig(opts)
 	if !cfg.cacheable() {
 		return nil, false
+	}
+	if data == nil {
+		return c.relink(cfg)
 	}
 	a, err := decodeArtifact(data)
 	if err != nil || a.entry != c.path || len(a.image) == 0 {
@@ -176,6 +195,7 @@ func (p *Program) keep(checked bool) {
 	}
 	trees, files := p.inputs()
 	c.entry.Store(trees, files, a.encode())
+	p.keepFiles(c)
 }
 
 // runsClean reports whether nothing the program's main, boot and test cases
