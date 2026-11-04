@@ -289,47 +289,7 @@ func ResolveImplHeaders(fa *FileAnalysis, nodes, iface []ast.Node, keyOf func(pa
 		if !ok || block.Interface == nil {
 			continue
 		}
-		params := map[string]bool{}
-		for _, tp := range block.Generics {
-			params[tp.Name] = true
-		}
-		named := map[string]bool{}
-		for _, te := range []ast.TypeExpr{block.Interface, block.Receiver} {
-			ast.Inspect(te, func(m ast.Node) bool {
-				var name string
-				var pos Pos
-				switch t := m.(type) {
-				case *ast.SimpleType:
-					name, pos = t.Name, Pos{Line: t.Line, Col: t.Col}
-				case *ast.GenericType:
-					name, pos = t.Name, Pos{Line: t.Line, Col: t.Col}
-				default:
-					return true
-				}
-				if params[name] {
-					return true
-				}
-				ref := fa.References[pos]
-				if ref == nil && IsSynthesizedLine(pos.Line) {
-					// A synthesized impl's header (a derive's) records no
-					// reference; its names mean what they mean in the file.
-					ref = lookupTypeName(fa.ModuleScope, name)
-				}
-				sym := resolvedSymbol(ref)
-				if sym == nil || sym.SourceFile == "" {
-					return true
-				}
-				if k := keyOf(sym.SourceFile); k != "" {
-					named[k] = true
-				}
-				return true
-			})
-		}
-		files := make([]string, 0, len(named))
-		for k := range named {
-			files = append(files, k)
-		}
-		sort.Strings(files)
+		files := implHeaderFiles(fa, block, keyOf)
 		add(Pos{Line: block.Line, Col: block.Col}, files)
 		if block.SynthOriginLine != 0 {
 			add(Pos{Line: block.SynthOriginLine, Col: block.SynthOriginCol}, files)
@@ -337,6 +297,54 @@ func ResolveImplHeaders(fa *FileAnalysis, nodes, iface []ast.Node, keyOf func(pa
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Node < out[j].Node })
 	return out
+}
+
+// implHeaderFiles answers the module keys of the project files that
+// declare what the header of block, an interface impl of the file fa
+// analyzes, names: its interface, receiver and type arguments, sorted.
+func implHeaderFiles(fa *FileAnalysis, block *ast.ImplBlock, keyOf func(path string) string) []string {
+	params := map[string]bool{}
+	for _, tp := range block.Generics {
+		params[tp.Name] = true
+	}
+	named := map[string]bool{}
+	for _, te := range []ast.TypeExpr{block.Interface, block.Receiver} {
+		ast.Inspect(te, func(m ast.Node) bool {
+			var name string
+			var pos Pos
+			switch t := m.(type) {
+			case *ast.SimpleType:
+				name, pos = t.Name, Pos{Line: t.Line, Col: t.Col}
+			case *ast.GenericType:
+				name, pos = t.Name, Pos{Line: t.Line, Col: t.Col}
+			default:
+				return true
+			}
+			if params[name] {
+				return true
+			}
+			ref := fa.References[pos]
+			if ref == nil && IsSynthesizedLine(pos.Line) {
+				// A synthesized impl's header (a derive's) records no
+				// reference; its names mean what they mean in the file.
+				ref = lookupTypeName(fa.ModuleScope, name)
+			}
+			sym := resolvedSymbol(ref)
+			if sym == nil || sym.SourceFile == "" {
+				return true
+			}
+			if k := keyOf(sym.SourceFile); k != "" {
+				named[k] = true
+			}
+			return true
+		})
+	}
+	files := make([]string, 0, len(named))
+	for k := range named {
+		files = append(files, k)
+	}
+	sort.Strings(files)
+	return files
 }
 
 // lookupTypeName answers the symbol a type name means in scope: a bare

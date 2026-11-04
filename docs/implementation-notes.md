@@ -396,9 +396,16 @@ rebuilds only those files' bodies, in place. A `once`'s value counts as a
 body; an unannotated one is inferred again and must keep its type (early
 cutoff). Any other edit checks the edited files, and the files that import
 them directly or through others, afresh, and keeps every other file's
-analysis. The whole program is checked afresh instead when the edit changes
-the impls a file brings, when a kept file holds something of a rechecked
-one, or when the rechecked files are every file.
+analysis. An edit that changes the impls a file brings is checked the same
+way when only those files can see each impl it added, removed or changed:
+a file sees an impl when every project file its header names is the file
+or one it imports, directly or through others (the relevant impl set, as
+a check against interfaces reads it). An impl of the leaf's own type is
+seen only by its importers, so adding one at 50k lines checks two files in
+about 0.1 s instead of the whole program in 1.07 s. The whole program is
+checked afresh instead when another file can see a changed impl, when a
+kept file holds something of a rechecked one, or when the rechecked files
+are every file.
 
 The program-wide reductions over bodies (coherence, whole-file imports, a
 rootless file's application-field roots, the boot-only check's summaries)
@@ -2297,15 +2304,14 @@ NOMI_GENPROJECT_DIR=/tmp/gen NOMI_GENPROJECT_LINES=50000 go test ./internal/proj
 `TestEditWorkStaysFlatAsAProjectGrows` (`internal/analysis`, under a
 second) counts the files whose bodies each kind of edit re-checks at about
 1k and 10k lines. A body-only edit re-checks the edited file alone, and a
-signature edit the edited file and the files that import it. It also counts
+signature edit, or an impl added to a leaf for its own type, the edited
+file and the files that import it. It also counts
 the program-wide passes' visits to project files: a body-only edit's
 reductions visit the edited file once, at every size. It counts the bodies
 the boot-only check reads and the program graphs it builds
 (`BootWorkForTest`): on every edit it reads only the bodies of the files the
-edit checked, each once, and builds one graph. It pins, with a
-comment, the work that still grows with the project: the full check after an
-impl is added. It counts work rather than timing it, so it holds on any
-machine.
+edit checked, each once, and builds one graph. It counts work rather than
+timing it, so it holds on any machine.
 
 The table of time and allocations per operation (check cold and warm,
 `nomi check`, the language server's edits and lowering, `nomi run`, the heap

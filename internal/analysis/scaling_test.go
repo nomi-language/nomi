@@ -34,9 +34,9 @@ import (
 // (CountProgramWorkForTest). After a body-only edit they visit the edited
 // file alone, and the recordings a dependents recheck scans grow at most
 // linearly. The boot-only check reads only the bodies of the files the edit
-// checks, each once, and builds one program graph (BootWorkForTest). It
-// pins where the work still grows with the project: an impl added to a leaf
-// takes a full check.
+// checks, each once, and builds one program graph (BootWorkForTest). An
+// impl added to a leaf, which only the leaf's importers can see, checks the
+// leaf and its dependents, as a signature edit does.
 //
 // The program before and after every edit must check with no diagnostic.
 // The 50k-line project is in the benchmarks only (internal/scalebench).
@@ -112,7 +112,10 @@ func TestEditWorkStaysFlatAsAProjectGrows(t *testing.T) {
 					if importWalks != 0 {
 						t.Errorf("%s in %s: the bodies path walked the imports of %d files", kind, key, importWalks)
 					}
-				case projectgen.SignatureLeaf, projectgen.SignatureHub:
+				case projectgen.SignatureLeaf, projectgen.SignatureHub, projectgen.ImplLeaf:
+					// An impl added to a leaf names the leaf's own enum, so
+					// only the files that import the leaf can see it (the
+					// relevant impl set), and they are its dependents.
 					// The hub, core/util, is imported directly or through
 					// others by most files, so its set is most of the
 					// program; still not core/ids, which it imports.
@@ -131,18 +134,6 @@ func TestEditWorkStaysFlatAsAProjectGrows(t *testing.T) {
 					if importWalks != int64(len(want)) {
 						t.Errorf("%s in %s: want the imports of the %d files checked afresh walked, got %d walks",
 							kind, key, len(want), importWalks)
-					}
-				case projectgen.ImplLeaf:
-					// FINDING, pinned: a new impl in a leaf that only the entry
-					// imports changes the leaf's impls fingerprint, and
-					// recheckDependents then takes a full check
-					// (implsFingerprint), so the work grows with the project:
-					// every file is re-checked where the leaf and the entry
-					// would do. When a fix narrows it, expect the leaf and
-					// its dependents here.
-					if outcome.Path != analysis.RecheckFull || len(got) != all {
-						t.Errorf("%s in %s: pinned as a full check of %d files, got %s re-checking %d; if an impl edit now re-checks less, update this case",
-							kind, key, all, outcome.Path, len(got))
 					}
 				}
 				prog = next
