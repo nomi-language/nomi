@@ -3862,6 +3862,7 @@ std/http.nomi:Redirects.inspect	NETWORK: declared in std/http, std/net or std/tl
 std/http.nomi:Request.add_cookie	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.basic_auth	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.body default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Request.body_limit default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.close default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.content_length default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.context default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -3884,7 +3885,6 @@ std/http.nomi:Request.limit_body	NETWORK: declared in std/http, std/net or std/t
 std/http.nomi:Request.local_address default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.media_type	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.multipart_form	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Request.multipart_form default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.path_value	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.path_values default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.pattern default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -3966,6 +3966,7 @@ std/http.nomi:answer	NETWORK: declared in std/http, std/net or std/tls, so it is
 std/http.nomi:chunked_reader	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:chunked_writer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:conn_state	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:copy_capped	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:cross_origin_protection	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:default_client	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:detect_content_type	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4000,6 +4001,7 @@ std/http.nomi:post_form	NETWORK: declared in std/http, std/net or std/tls, so it
 std/http.nomi:protocol_flags	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:proxy_log	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:pump	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:read_capped	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:read_multipart_form	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:read_multipart_form default 3	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:redirect_to	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
