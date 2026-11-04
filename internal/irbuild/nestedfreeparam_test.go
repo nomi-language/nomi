@@ -12,7 +12,7 @@ import "testing"
 // as any other hole.
 func TestIRNestedFreeParam_PassedThroughParameterRuns(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
-		{"std flatten", `import std/io
+		{"std flatten", `import std::io
 
 fn main() {
   io.print("${Maybe.flatten(Maybe.None)}")
@@ -21,7 +21,7 @@ fn main() {
   io.print("${Maybe.None |> Maybe.flatten()}")
 }
 `, "None\nTrue\nNone\nNone\n"},
-		{"user enum nesting", `import std/io
+		{"user enum nesting", `import std::io
 
 fn flat<T>(m: Maybe<Maybe<T>>) -> Maybe<T> {
   case m {
@@ -39,7 +39,7 @@ fn main() {
   io.print("${Maybe.is_none(pair(Maybe.None))}")
 }
 `, "None\nTrue\n"},
-		{"list nesting", `import std/io
+		{"list nesting", `import std::io
 
 fn count<T>(xs: List<List<T>>) -> Int {
   Iter.count(xs)
@@ -57,7 +57,7 @@ fn main() {
   io.print("${sizes(Maybe.None)}")
 }
 `, "0\n0\n"},
-		{"constructor argument", `import std/io
+		{"constructor argument", `import std::io
 
 fn unwrap_outer<T, E>(r: Result<Result<T, E>, E>) -> Result<T, E> {
   case r {
@@ -70,7 +70,7 @@ fn main() {
   io.print("${unwrap_outer(Err("x"))}")
 }
 `, "Err(x)\n"},
-		{"generic caller", `import std/io
+		{"generic caller", `import std::io
 
 fn outer<T>(x: T) -> Bool {
   _ = x

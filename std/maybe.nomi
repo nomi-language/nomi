@@ -130,7 +130,7 @@ impl Maybe<T> {
 
     /// Returns Some of every value in order when every element is Some, and
     /// otherwise None. It stops consuming the iterator at the first None.
-    //! import std/ranges.Range
+    //! import std::ranges.Range
     //!
     //! assert Maybe.collect([Maybe.Some(1), Maybe.Some(2)]) == Maybe.Some([1, 2])
     //! assert Maybe.collect([Maybe.Some(1), Maybe.None, Maybe.Some(3)]) == Maybe.None

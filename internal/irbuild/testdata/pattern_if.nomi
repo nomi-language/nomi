@@ -1,6 +1,6 @@
 import {
-    std/io
-    std/iter.Iter.loop
+    std::io
+    std::iter.Iter.loop
 }
 
 /// `if pattern = expr` — the refutable match outside a `case`.

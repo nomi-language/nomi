@@ -17,7 +17,7 @@ import (
 // runs are preserved as grouping boundaries. The file ends with a trailing
 // newline.
 //
-// Imports are rendered as one group: a single import stays `import std/io`,
+// Imports are rendered as one group: a single import stays `import std::io`,
 // and two or more (whether written as separate statements or as blocks) merge
 // into one sorted, newline-separated `import { ... }` block.
 //
@@ -90,7 +90,7 @@ func emitFileEndTrivia(trivia []ast.Trivia, hasPrecedingNode bool) Doc {
 }
 
 // collapseSingleEntryBlocks rewrites any single-entry brace block
-// (`import { std/io }`) to the per-statement form (`import std/io`).
+// (`import { std::io }`) to the per-statement form (`import std::io`).
 // A one-item block is just a heavier spelling of a one-line import, so the
 // canonical form is the standalone statement.
 //
@@ -638,6 +638,8 @@ func emitNode(n ast.Node) Doc {
 		return Text(encodeNomiString(v.Value))
 	case *ast.Ident:
 		return Text(v.Name)
+	case *ast.FilePath:
+		return Text(v.Spelling())
 	case *ast.SelfExpr:
 		return Text("self")
 	case *ast.TypeIdent:
@@ -5768,7 +5770,7 @@ func importKeyword(pub bool) string {
 // its body).
 func emitImportBody(v *ast.ImportStmt) Doc {
 	pathParts, owners := importPathAndOwners(v)
-	path := strings.Join(pathParts, "/")
+	path := strings.Join(pathParts, ast.PathSeparator)
 	parts := []Doc{Text(path)}
 	if cs, ok := nodesComments(v.Names); ok {
 		// A comment in the list: the owners join the path, and the
@@ -5838,7 +5840,7 @@ func emitImportSelectorBody(path string, selectors []string) Doc {
 }
 
 // importPathAndOwners splits an import's path into the file path, written
-// `/`-joined, and the owners after it. A parsed import records the split
+// `::`-joined, and the owners after it. A parsed import records the split
 // (FileSegments); one built without it takes its trailing PascalCase
 // segments as owners, the rule the parser applies.
 func importPathAndOwners(v *ast.ImportStmt) ([]string, []string) {
@@ -5909,8 +5911,8 @@ func importHasItemModifiers(v *ast.ImportStmt) bool {
 // emitImportBlock renders the brace block form:
 //
 //	import {
-//	  std/io
-//	  std/lists: List
+//	  std::io
+//	  std::lists: List
 //	}
 //
 // or the same after `pub` for a block of re-exports. Always multiline, one entry per line, newline-separated — no commas and no

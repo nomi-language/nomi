@@ -163,7 +163,7 @@ func TestSemanticTokens_LegendNamesAttachedTest(t *testing.T) {
 func TestSemanticTokens_SourceGoBindingDoesNotPaintImportLine(t *testing.T) {
 	root := stageGoFFIDefinitionProject(t)
 	mainPath := filepath.Join(root, "main.nomi")
-	src := `import std/io
+	src := `import std::io
 
 gopkg "example.com/binding/ffi" as ffi
 
@@ -198,8 +198,8 @@ fn main() {
 // own names keep theirs. A membership test's `in` is the same kind of
 // stand-in.
 func TestSemanticTokens_HtmlLiteralCalleesGetNoTokens(t *testing.T) {
-	src := `import std/html.Html
-import std/html.SafeUrl
+	src := `import std::html.Html
+import std::html.SafeUrl
 
 fn url(email: String) -> String { email }
 

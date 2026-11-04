@@ -124,12 +124,12 @@ fn migrations_source(db: Database) -> String {
 }
 
 /// The import block of a file.
-//! imports = %{"sqlkit" => %["self"], "std/sql" => %["self"], "schema" => %["User", "Order"]}
+//! imports = %{"sqlkit" => %["self"], "std::sql" => %["self"], "schema" => %["User", "Order"]}
 //!
 //! assert codegen.import_block(imports)
-//!     == "import {\n    std/sql\n    schema.{Order, User}\n    sqlkit\n}\n"
+//!     == "import {\n    std::sql\n    schema.{Order, User}\n    sqlkit\n}\n"
 //!
-//! assert codegen.import_block(%{"sqlkit/inputs" => %["self"]}) == "import sqlkit/inputs\n"
+//! assert codegen.import_block(%{"sqlkit::inputs" => %["self"]}) == "import sqlkit::inputs\n"
 //
 /// The imports a generated file needs are each module path with the
 /// names it imports from it, `self` for the module itself.
@@ -140,7 +140,7 @@ pub fn import_block(imports: Map<String, Set<String>>) -> String {
         map
         |> Map.keys()
         |> Iter.sort_by(fn path -> {
-            if String.starts_with(path, "std/") or path == "std" {
+            if String.starts_with(path, "std::") or path == "std" {
                 "0${path}"
             } else {
                 "1${path}"
@@ -178,19 +178,19 @@ fn imports_of(entries: List<#(String, String)>) -> Map<String, Set<String>> {
 }
 
 /// The module path and the names an import entry as written imports:
-/// `shop.Report`, `std/calendar.{Date, Time}`, `shop` (the module).
+/// `shop.Report`, `std::calendar.{Date, Time}`, `shop` (the module).
 //! assert codegen.entry("shop.Report") == #("shop", ["Report"])
-//! assert codegen.entry("std/calendar.{Date, Time}") == #("std/calendar", ["Date", "Time"])
+//! assert codegen.entry("std::calendar.{Date, Time}") == #("std::calendar", ["Date", "Time"])
 //! assert codegen.entry("shop") == #("shop", ["self"])
 //
 pub fn entry(text: String) -> #(String, List<String>) {
-    segments = String.split(text, "/") |> Iter.to_list()
+    segments = String.split(text, "::") |> Iter.to_list()
     last = Iter.last(segments) |> Maybe.with_default("")
 
     dir =
         segments
         |> Iter.take(Iter.count(segments) - 1)
-        |> Iter.map(fn s -> s + "/")
+        |> Iter.map(fn s -> s + "::")
         |> String.join()
 
     case String.split(last, ".") |> Iter.to_list() {
@@ -351,9 +351,9 @@ pub fn schema_file(s: Schema, migrations: List<#(String, String)>, digest: Strin
     sql_value = Iter.any(plain, fn f -> f == None)
 
     base = if any_enum {
-        [#("sqlkit", "self"), #("sqlkit/runtime", "self"), #("std/sql", "self")]
+        [#("sqlkit", "self"), #("sqlkit::runtime", "self"), #("std::sql", "self")]
     } else if sql_value {
-        [#("sqlkit", "self"), #("std/sql", "self")]
+        [#("sqlkit", "self"), #("std::sql", "self")]
     } else {
         [#("sqlkit", "self")]
     }
@@ -429,7 +429,7 @@ pub fn test_file(db: Database, digest: String) -> String {
     header(
         "${migrations_source(db)} and ${db.queries}",
         digest,
-    ) + "import sqlkit/inputs\n\n" + "// Fails when a migration or a query changed after the last\n" + "// `nomi tool sqlkit generate`: run it again. The paths are under the\n" + "// module root, where `nomi test` resolves a test's relative paths.\n" + "test \"generated sql is current\" {\n" + "    assert inputs.current(${quote(
+    ) + "import sqlkit::inputs\n\n" + "// Fails when a migration or a query changed after the last\n" + "// `nomi tool sqlkit generate`: run it again. The paths are under the\n" + "// module root, where `nomi test` resolves a test's relative paths.\n" + "test \"generated sql is current\" {\n" + "    assert inputs.current(${quote(
         db.migrations
     )}, ${quote(db.queries)})\n" + "        == Ok(${quote(digest)})\n" + "}\n"
 }
@@ -503,7 +503,7 @@ pub fn queries_file(
     // An `-- import:` no signature uses is left out, since an unused
     // import is an error.
     needs = made |> Iter.flat_map(fn m -> m.imports) |> Iter.to_list()
-    base = [#("std/sql", "self"), #("sqlkit/runtime", "self")]
+    base = [#("std::sql", "self"), #("sqlkit::runtime", "self")]
     imports = imports_of(base + needs)
     functions = made |> Iter.map(fn m -> "\n" + m.text) |> String.join()
 
@@ -546,12 +546,12 @@ fn used_as(name: String) -> String {
 }
 
 /// The last segment of a module path, the name the module is used as:
-/// `db/schema` is used as `schema`.
-//! assert codegen.last_segment("db/schema") == "schema"
+/// `db::schema` is used as `schema`.
+//! assert codegen.last_segment("db::schema") == "schema"
 //! assert codegen.last_segment("schema") == "schema"
 //
 pub fn last_segment(path: String) -> String {
-    String.split(path, "/") |> Iter.last() |> Maybe.with_default(path)
+    String.split(path, "::") |> Iter.last() |> Maybe.with_default(path)
 }
 
 /// A generated function and the imports it needs.
@@ -582,13 +582,13 @@ once prelude: List<String> = [
 
 // std's types a query may name, and the module each is in.
 once std_types: Map<String, String> = %{
-    "Date" => "std/calendar",
-    "Duration" => "std/duration",
-    "Instant" => "std/instant",
-    "Json" => "std/json",
-    "NaiveDateTime" => "std/calendar",
-    "Time" => "std/calendar",
-    "Uuid" => "std/uuid",
+    "Date" => "std::calendar",
+    "Duration" => "std::duration",
+    "Instant" => "std::instant",
+    "Json" => "std::json",
+    "NaiveDateTime" => "std::calendar",
+    "Time" => "std::calendar",
+    "Uuid" => "std::uuid",
 }
 
 /// The type names a type as written names, outside a qualified name:
@@ -686,7 +686,7 @@ fn resolve(r: Resolver, text: String) -> Result<List<#(String, String)>, #(Strin
                                     #(
                                         "`${n}` is not a type of the schema, the prelude or std",
                                         [
-                                            "import it at the top of the file: `-- import: path/to/file.${n}`",
+                                            "import it at the top of the file: `-- import: path::to::file.${n}`",
                                         ],
                                     )
                                 )
@@ -726,7 +726,7 @@ fn qualified_import(
             Ok(#(path, "self"))
 
         #(None, "sql") ->
-            Ok(#("std/sql", "self"))
+            Ok(#("std::sql", "self"))
 
         #(None, "sqlkit") ->
             Ok(#("sqlkit", "self"))
@@ -735,7 +735,7 @@ fn qualified_import(
             hint = if Iter.contains(r.schema, name) {
                 "the schema's `${name}` is `${r.qualifier}.${name}`"
             } else {
-                "import it at the top of the file: `-- import: path/to/${module}`"
+                "import it at the top of the file: `-- import: path::to::${module}`"
             }
 
             Err(#("`${module}` in `${module}.${name}` is not a module the file imports", [hint]))

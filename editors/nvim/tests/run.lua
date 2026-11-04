@@ -85,7 +85,7 @@ local function test(name, fn)
 end
 
 local source = {
-  'import std/io', --  1
+  'import std::io', --  1
   '', --  2
   '//! assert double(2) == 4', --  3
   'fn double(x: Int) -> Int {', --  4

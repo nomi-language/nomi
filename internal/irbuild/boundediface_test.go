@@ -10,8 +10,8 @@ import "testing"
 // bound and a generic interface's.
 func TestBoundedTypeParamAsInterfaceValue(t *testing.T) {
 	verifyLambdaProgram(t, `import {
-    std/io
-    std/json.{Json, ToJson}
+    std::io
+    std::json.{Json, ToJson}
 }
 
 interface Shape {

@@ -1,4 +1,4 @@
-import std/compiler
+import std::compiler
 
 fn positive(n: Int) -> Bool {
     n > 0

@@ -66,7 +66,7 @@ test result: ok. 1 passed, 0 failed
   A type that implements `CheckedLiteral`, such as `Url`, is checked in
   every quote style, slots included: `Url"https://x.org/${id}"` is a `Url`,
   never a `Result`.
-- std/html's `Html"..."` is an HTML template the compiler checks. Each
+- std::html's `Html"..."` is an HTML template the compiler checks. Each
   `${...}` is escaped for where it stands. A one-line fragment quotes its
   attributes with `'`, since `"` ends the literal:
   `Html"<b class='x'>${n}</b>"`. Several lines go in `Html"""..."""`.
@@ -288,9 +288,14 @@ test result: ok. 1 passed, 0 failed
 - A module is the directory tree under a `nomi.toml`. `entry_points` lists the
   files with a `fn main`. An `impl Interface for Type` needs the interface,
   the type or both to be the module's own.
-- Imports name files: `import std/io`, then `io.print(x)`. Braces bring in
-  names: `import std/io.{self, Writer}`. Several imports group under one
+- Imports name files by path, segments joined by `::` (never `/`):
+  `import std::io`, then `io.print(x)`. Braces bring in names:
+  `import std::io.{self, Writer}`. Several imports group under one
   `import { ... }`. Unused imports are errors.
+- A file is used by its short name, the path's last segment (`io`,
+  `posts`). The full path works anywhere the short name does
+  (`db::posts.find(1)`, `x: db::schema.Post`): write it when two imports
+  share a short name or a local or declaration takes it, not an alias.
 - Names are snake_case, types PascalCase. A predicate is `is_<state>`,
   `has_<thing>` or a bare verb (`contains`, `starts_with`).
 
@@ -304,14 +309,23 @@ pub fn area(box: Box) -> Int {
     box.side * box.side
 }
 
+// FILE: geo/shapes.nomi
+pub fn area(radius: Int) -> Int {
+    3 * radius * radius
+}
+
 // FILE: main.nomi
 import {
-    std/io
-    shapes.{self, Box}
+    std::io
+    demo::shapes.{self, Box}
+    geo::shapes
 }
 
 fn main() {
-    io.print(shapes.area(Box{side: 3}))
+    // `shapes` could be either file, so each is written by its full path.
+    // A file at the module root takes the module's name in front.
+    io.print(demo::shapes.area(Box{side: 3}))
+    io.print(geo::shapes.area(2))
 }
 
 // FILE: nomi.toml
@@ -321,6 +335,7 @@ entry_points = ["main"]
 ```
 <!-- expect
 9
+12
 -->
 
 ## App fields, tests and concurrency
@@ -341,15 +356,15 @@ entry_points = ["main"]
   `test "loads rows", db { ... }`. Each test runs clock, boot, setup and body
   afresh. `clock Clock.Virtual` makes waits instant.
 - Tasks start only inside `concurrent { ... }`, which waits for them:
-  `Task.spawn(fn -> ...)` and `Task.await(task)`, from `std/tasks`. Every task
-  is awaited. `std/channels` splits a channel into a `Sender` and a
+  `Task.spawn(fn -> ...)` and `Task.await(task)`, from `std::tasks`. Every task
+  is awaited. `std::channels` splits a channel into a `Sender` and a
   `Receiver`. A `Supervisor` is created only while `boot` builds the app
   struct.
 
 ```nomi-run
 import {
-    std/io
-    std/tasks.Task
+    std::io
+    std::tasks.Task
 }
 
 struct App {
@@ -412,8 +427,8 @@ test result: ok. 2 passed, 0 failed
 
 ```nomi-run
 import {
-    std/calendar.{DateTime, DateTimeFields, DateTimePattern}
-    std/locale.Locale
+    std::calendar.{DateTime, DateTimeFields, DateTimePattern}
+    std::locale.Locale
 }
 
 test "dates" {

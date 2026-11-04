@@ -26,7 +26,7 @@
 //# }
 //# ```
 //#
-//# std/storage_testing has `Memory`, a store kept in memory for tests,
+//# std::storage_testing has `Memory`, a store kept in memory for tests,
 //# `Failing`, a store whose every call fails, and `conformance`, the suite
 //# every backend passes.
 //#
@@ -142,7 +142,7 @@ derive Debug for Object
 /// A place objects live, each under a key. `storage.local`, `lib/storage/s3`
 /// and `storage_testing.Memory` implement it.
 ///
-/// Every backend follows these rules, and std/storage_testing's
+/// Every backend follows these rules, and std::storage_testing's
 /// `conformance` suite checks each:
 ///
 /// - Every function checks its key with `check_key` first, and answers its
@@ -155,7 +155,7 @@ derive Debug for Object
 /// - `get` of a missing key is `Err(.NotFound)`; `info` of one is
 ///   `Ok(None)`; `delete` of one is `Ok`.
 /// - `url` does no I/O. It answers a URL whether or not the object exists.
-//! import std/storage_testing.Memory
+//! import std::storage_testing.Memory
 //!
 //! store: Store = Memory.new()
 //! assert Store.put(store, "notes/a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
@@ -312,9 +312,9 @@ pub fn check_content_type(content_type: String) -> Result<Unit, Error> {
 ///   keys that differ only in Unicode normalization (`é` as one code
 ///   point or two) do too.
 ///
-/// The calls go through std/fs, so `fs_testing.run` sandboxes the store in
+/// The calls go through std::fs, so `fs_testing.run` sandboxes the store in
 /// tests, and `fs.within` applies.
-//! import std/fs_testing
+//! import std::fs_testing
 //!
 //! ran = fs_testing.run(fs_testing.Sandbox{}, fn -> {
 //!     store = local("files", public_base: Some(Url`/files/`))
@@ -555,9 +555,9 @@ fn io_code(error: io.Error) -> String {
 /// It sets no `Cache-Control`: an app whose keys never change wraps the
 /// handler and adds one. It reads the whole object into memory first,
 /// which suits images and documents, not video.
-//! import std/http.{Method, Status}
-//! import std/http_testing
-//! import std/storage_testing.Memory
+//! import std::http.{Method, Status}
+//! import std::http_testing
+//! import std::storage_testing.Memory
 //!
 //! store = Memory.new()
 //! _ = Store.put(store, "a/b.css", String.to_bytes("p{}"), "text/css")

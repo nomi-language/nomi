@@ -1,4 +1,4 @@
-//# Testing code that uses std/storage. `Memory` is a `Store` kept in
+//# Testing code that uses std::storage. `Memory` is a `Store` kept in
 //# memory, so a test stores, reads and asserts with no directory or
 //# server:
 //#

@@ -1,4 +1,4 @@
-import std/compiler
+import std::compiler
 
 test "an unwrapped Vector.get traps on an index past the end" {
     result =

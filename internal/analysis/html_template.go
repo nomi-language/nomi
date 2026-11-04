@@ -37,7 +37,7 @@ import (
 // htmlModuleAlias is the alias of the hidden import of std/html.
 const htmlModuleAlias = "html$"
 
-// htmlImport is `import std/html as html$`, on the hidden imports' line,
+// htmlImport is `import std::html as html$`, on the hidden imports' line,
 // after the json import's columns.
 func htmlImport(fromStd bool) *ast.ImportStmt {
 	l := hiddenImportLine
@@ -429,7 +429,7 @@ func (c *checker) retargetHtmlSlot(slot *ast.Call, name string) {
 	var at Pos
 	switch f := slot.Func.(type) {
 	case *ast.FieldAccess:
-		obj, ok := f.Object.(*ast.Ident)
+		obj, ok := ast.QualifierIdent(f.Object)
 		if !ok {
 			return
 		}

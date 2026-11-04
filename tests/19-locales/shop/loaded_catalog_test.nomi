@@ -1,6 +1,6 @@
 import {
-    std/locale.Locale
-    std/message.{Catalog, Message, Rejected}
+    std::locale.Locale
+    std::message.{Catalog, Message, Rejected}
     cart
     order
 }

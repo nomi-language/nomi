@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ffirun"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -223,7 +224,7 @@ type checker struct {
 
 // enumsForVariant names every enum in scope that declares the variant, in
 // the order enumsDeclaringVariant gives, or the enum of a variant imported
-// on its own (`import std/json.Json.{Obj}`) when no enum in scope declares
+// on its own (`import std::json.Json.{Obj}`) when no enum in scope declares
 // it. It feeds the "use 'Shape.Circle'" hints when a bare variant is
 // refused, so a hint never depends on map order: two enums that share a
 // variant name are both named.
@@ -494,7 +495,7 @@ func (c *checker) resolveVariantPrefix(typeExpr ast.TypeExpr) (et *EnumType, pay
 		}
 		// Drill-through fallback: a name like `Obj` may resolve directly
 		// to a SymbolEnumVariant brought in by
-		// `import std/json.Json.{Obj}`, where the enclosing enum's
+		// `import std::json.Json.{Obj}`, where the enclosing enum's
 		// *Symbol isn't in scope under any name. Compute the payload
 		// straight from the variant symbol.
 		if local := c.fa.ModuleScope.Lookup(t.Name); local != nil {
@@ -606,7 +607,7 @@ func (c *checker) resolveVariantPrefixOrDot(typeExpr ast.TypeExpr, et *EnumType)
 // AND that symbol arrived via a drill-through import (its `Resolved`
 // chain ends at the real variant in another file). Same-file variants
 // and bare prefixes that resolve only through an imported *enum*'s
-// Members table (e.g. `import std/json.{Json}` then bare `Obj`)
+// Members table (e.g. `import std::json.{Json}` then bare `Obj`)
 // are rejected with a clear diagnostic.
 //
 // Qualified prefixes (`Json.Obj`) defer to resolveVariantPrefix.
@@ -728,7 +729,7 @@ func isPreludeBareVariant(name string) bool {
 // allowsBareVariantPattern reports whether a SimpleType enum pattern may use
 // its bare name. Same-file variants and variants reachable only through an
 // imported enum still use `.Variant` / `Enum.Variant`; a drill-through
-// selective import (`import std/comparable.Ordering.{Equal}`) creates a real
+// selective import (`import std::comparable.Ordering.{Equal}`) creates a real
 // local binding, so the bare pattern is explicit and accepted.
 func (c *checker) allowsBareVariantPattern(name string, pos Pos) bool {
 	return bareVariantPatternAllowed(c.fa, name, pos)
@@ -1159,7 +1160,7 @@ func variantPayloadFromSymbol(enumSym *Symbol, variantName string) (*EnumType, T
 // variantPayloadFromSymbol: it works directly from a SymbolEnumVariant
 // (already chased through Resolved) when the enclosing enum's *Symbol
 // isn't reachable in scope. This happens for drill-through imports
-// such as `import std/json.Json.{Obj}` without `self` — `Obj`
+// such as `import std::json.Json.{Obj}` without `self` — `Obj`
 // resolves but the parent `Json` *Symbol does not appear under
 // any local name. The variant's recorded Type carries the
 // `(Payload) -> EnumType` shape we need; no need to round-trip through
@@ -1443,7 +1444,7 @@ func newChecker(fa *FileAnalysis, nodes []ast.Node) *checker {
 		}
 	}
 	// Register module-qualified type names so e.g. `dynamic.Dynamic`
-	// resolves through ResolveTypeExpr after a bare `import std/dynamic`.
+	// resolves through ResolveTypeExpr after a bare `import std::dynamic`.
 	// Mirrors the same call in BuildTypes — both passes build their own
 	// registry, so both must register the qualified-name keys for type
 	// resolution to succeed in both passes. See the helper's doc-comment
@@ -1558,7 +1559,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
 
-	return c.errors
+	return slices.DeleteFunc(c.errors, c.atAmbiguousShortName)
 }
 
 // fileLevelStatement reports a statement written at file level. A file holds
@@ -2351,6 +2352,17 @@ func (c *checker) report(e TypeError) {
 	c.errors = append(c.errors, e)
 }
 
+// atAmbiguousShortName reports whether e is an unknown name or type at a use
+// of a short name two file imports bind, which CheckAmbiguousShortNames
+// already reports in its own words.
+func (c *checker) atAmbiguousShortName(e TypeError) bool {
+	if c.fa == nil || !strings.HasPrefix(e.Message, "unknown type ") {
+		return false
+	}
+	ref := c.fa.References[Pos{Line: e.Line, Col: e.Col}]
+	return ref != nil && ref.Ambiguous != nil
+}
+
 // checkNestedFunc checks a `fn` declared inside a body.
 //
 // CheckTypes's walk reaches module-level declarations, namespace items and
@@ -2744,6 +2756,8 @@ func (c *checker) isModuleObject(obj ast.Node) bool {
 		pos = Pos{Line: o.Line, Col: o.Col}
 	case *ast.TypeIdent:
 		pos = Pos{Line: o.Line, Col: o.Col}
+	case *ast.FilePath:
+		pos = Pos{Line: o.Line, Col: o.Col}
 	default:
 		return false
 	}
@@ -3073,7 +3087,7 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 			nameLine, nameCol := nodeLineCol(nameNode)
 			c.addError(nameLine, nameCol, fmt.Sprintf(
 				"`%s` is a file that `%s` imports, not an item it exports; import `%s` directly",
-				origName, strings.Join(parts, "/"), origName))
+				origName, strings.Join(parts, ast.PathSeparator), origName))
 			continue
 		}
 		if !real.Public && !c.fa.readsPrivateOf(real) {
@@ -4946,6 +4960,15 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.TaggedString:
 		return c.checkTaggedString(n)
+
+	case *ast.FilePath:
+		// A file's full path qualifies a member; the builder resolved it
+		// (walkFilePath) and reported a path the file does not import.
+		if node != c.qualifierNode && c.isModuleObject(n) {
+			c.report(errAt(n, fmt.Sprintf("`%s` is a file, not a value", n.Spelling())).
+				WithHint(fmt.Sprintf("name one of its members, as in `%s.function(x)`", n.Spelling())))
+		}
+		return nil
 
 	case *ast.Ident:
 		if n.Name == "_" {
@@ -13820,6 +13843,15 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		return nil
 	}
 	if tqTypeName == "" {
+		// `views.record(...)` where a local or a declaration named `views`
+		// shadows the file `db::views`: the file is reached by full path.
+		if obj, isIdent := n.Object.(*ast.Ident); isIdent && objTy != nil {
+			if hint := c.fa.shadowedFileHint(obj.Name, n.Field.Name, c.fa.References[Pos{Line: obj.Line, Col: obj.Col}]); hint != "" {
+				c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
+					"%s has no field '%s'", resolveTypeVar(objTy), n.Field.Name)}.WithHint(hint))
+				return nil
+			}
+		}
 		// A value of interface type (an existential) has no fields: an
 		// interface declares functions only.
 		if it, ok := interfaceObjectType(c, n.Object, objTy); ok {
@@ -15881,7 +15913,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		// Bare-prefix variant patterns are accepted only when the bare
 		// name is an actual variant binding in scope: prelude variants or
 		// drill-through selective imports such as
-		// `import std/comparable.Ordering.{Equal}`. Same-file variants and
+		// `import std::comparable.Ordering.{Equal}`. Same-file variants and
 		// variants reachable only through an imported enum still use the
 		// type-directed `.Variant` form or the qualified `Enum.Variant`
 		// spelling.
@@ -18056,7 +18088,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 				}
 				if real.Kind == SymbolEnumVariant {
 					// An imported variant spelled bare
-					// (`import std/supervisors.Backoff.Exponential`, then
+					// (`import std::supervisors.Backoff.Exponential`, then
 					// `Exponential{}`): the literal builds the variant, as
 					// the qualified spelling does, not its constructor.
 					if et := enumOfVariantSymbol(real); et != nil {
@@ -19230,7 +19262,7 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 //     reproducing the very defect one level down. `namespaceQualifiedTypeName`
 //     reads the same table for the same reason.
 //   - The type REGISTRY, by the spellings the caller already computed. This
-//     covers the base form under a selective import (`import std/calendar.Error`
+//     covers the base form under a selective import (`import std::calendar.Error`
 //     then `Error.to_string`), where there is no dotted owner to reference.
 //
 // Returns OriginUnresolved for a primitive, a type parameter, or a name that

@@ -71,6 +71,32 @@ The lexer leaves `>>>` as three `>` tokens. The parser joins them into the
 shift operator only after an operand, so nested type arguments such as
 `List<Maybe<Box<Int>>>` still close one `>` at a time.
 
+**Paths and full paths.** The lexer emits `::` as `COLONCOLON`, and the
+parser's constructors join each run of words with `::` between them and no
+space around it into one `PATH` token (`parser/paths.go`), so every position
+that takes a file's short name as a qualifier takes a full path with one
+extra token type. An import splits the `PATH` into its `ModulePath` segments;
+a `/` there is the error that spells the path with `::`. In an expression a
+full path is an `*ast.FilePath`, the `Object` of a `FieldAccess`. In a type,
+pattern or literal head it is a `QualifiedType` whose `Module` is its
+spelling (`db::schema`, or `db::schema.Kind` with an owner) and whose `Path`
+holds each segment's position; segments are `ast.PathSegment` values, not
+nodes, so no walk reads one as a name. Internal module keys keep `/`
+(`std/io`, the cache and `Origin` keys); only source text and messages use
+`::`.
+
+The builder binds a file import's file under its full path as well as its
+short name (`file_paths.go`), in the scope and in the builder's module
+tables, so every lookup by qualifier name resolves a full path as it does a
+short name, and nothing can shadow it. `bindFileShortName` leaves the short
+name to a declaration that holds it, and gives a short name two imports share
+an `Ambiguous` symbol, whose uses `CheckAmbiguousShortNames` reports;
+`lookupModuleScope` looks no further than the closest binding, so a local
+wins. `walkFilePath` reports a full path the file does not import and records
+a reference at each segment. Passes after the checker that resolve a
+qualifier by name and position read a `FilePath` through
+`ast.QualifierIdent`, which names it by its spelling.
+
 ## Keyword declarations and their inputs
 
 A top-level declaration that starts with a keyword and a name
@@ -147,7 +173,7 @@ the call does not check the argument again. The checker rewrites an
 argument-type error at a slot into what the slot takes, with help for its
 context (`htmlSlotHelp`).
 
-A file that imports std/html gains `import std/html as html$`
+A file that imports std/html gains `import std::html as html$`
 (`withHtmlImport`), so `html$` reaches std/html's private slot functions as
 `message$` reaches std/message's; another std file gains it as `import html
 as html$`, in std's spelling, and std/http's directory listing is a
@@ -844,7 +870,7 @@ lines folded before spaces at 78 characters. Boundaries are fixed strings
 starting `=_`, which neither quoted-printable nor base64 can write, so the
 output is deterministic for a given Message-ID and date. The date is
 computed from Unix time with Hinnant's civil-from-days, so std/mail does
-not import std/calendar.
+not import std::calendar.
 
 `mail_testing.with_smtp_server` serves one connection at a time on a task
 of its `concurrent` block, with `http_host.test_certificate` for STARTTLS.

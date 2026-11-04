@@ -7,12 +7,12 @@ import (
 
 // serverProgram serves handle on 127.0.0.1, port 0, under a supervisor boot
 // makes, and runs main's requests against it with std/http's own client.
-const serverProgram = `import std/http
-import std/http.{Body, Client, ClientOptions, Cookie, CookieJar, Headers, Listener, Request, Response, Server, Status}
-import std/duration.Duration
-import std/io.{self, Writer}
-import std/supervisors.Supervisor
-import std/url.Url
+const serverProgram = `import std::http
+import std::http.{Body, Client, ClientOptions, Cookie, CookieJar, Headers, Listener, Request, Response, Server, Status}
+import std::duration.Duration
+import std::io.{self, Writer}
+import std::supervisors.Supervisor
+import std::url.Url
 
 struct App {
     web: Supervisor
@@ -112,11 +112,11 @@ func TestServer_AnswersWithAHandler(t *testing.T) {
 // slashed path, index.html and a listing, and a 404. /docs and
 // /docs/index.html both redirect to /docs/, as Go's FileServer does.
 func TestServer_FileServerReadsThroughStdFs(t *testing.T) {
-	got := run(t, `import std/fs_testing.{self, Sandbox}
-import std/http
-import std/http.{Headers, Method, Response, Status}
-import std/http_testing
-import std/io
+	got := run(t, `import std::fs_testing.{self, Sandbox}
+import std::http
+import std::http.{Headers, Method, Response, Status}
+import std::http_testing
+import std::io
 
 fn show(r: Response) -> String {
     "${Status.code(r.status)} ${Headers.get(r.headers, "Content-Type") |> Maybe.with_default("-")} ${Headers.get(r.headers, "Location") |> Maybe.with_default("-")} ${Response.text(r) |> Result.with_default("?")}"

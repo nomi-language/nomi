@@ -1,6 +1,6 @@
 import {
-    std/dynamic.Dynamic
-    std/json.Json
+    std::dynamic.Dynamic
+    std::json.Json
 }
 
 fn describe_root(jv: Json) -> String {

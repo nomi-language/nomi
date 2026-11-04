@@ -71,7 +71,7 @@
   (#eq? @_tag "Regex")
   (#set! injection.language "regex"))
 
-; HTML typed literals (std/html's templates) use the editor's lowercase
+; HTML typed literals (std::html's templates) use the editor's lowercase
 ; `html` grammar.
 ((tagged_type_string
   tag: (type_identifier) @_tag

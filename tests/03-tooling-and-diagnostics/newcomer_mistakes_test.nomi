@@ -1,4 +1,4 @@
-import std/compiler
+import std::compiler
 
 // Mistakes from a newcomer's first program. Each one passed `nomi check`
 // and then failed or was refused at run time; each is now a check error at
@@ -6,7 +6,7 @@ import std/compiler
 test "a bare name is not a pipe stage" {
     diagnostics =
         """
-        import std/io
+        import std::io
 
         fn double(n: Int) -> Int {
           n * 2

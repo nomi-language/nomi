@@ -1,4 +1,4 @@
-import std/compiler
+import std::compiler
 
 fn unfinished(flag: Bool, n: Int) -> Int {
     if flag { todo "handle the flag" } else { n * 2 }

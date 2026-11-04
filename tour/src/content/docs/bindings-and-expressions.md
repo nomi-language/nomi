@@ -27,10 +27,10 @@ for looking while you work: `nomi build` refuses a program that still has a
 `dbg`.
 
 To print output for the people using your program, use
-[`std/io`](/reference/io/):
+[`std::io`](/reference/io/):
 
 ```nomi-run
-import std/io
+import std::io
 
 fn main() {
     io.print("Hello, Nomi!")
