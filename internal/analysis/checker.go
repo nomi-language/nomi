@@ -13581,6 +13581,14 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	// module declares. The tables below are keyed by the base name, which a
 	// type this file declares (`struct DateParts`) would answer, so the
 	// function is resolved below, from the declaration the qualifier names.
+	// A bare owner this file binds to no type (`Box.inspect` where no `Box`
+	// is declared or imported) names nothing, so no other file's same-named
+	// type or its impls answer it: that would read a type the file cannot
+	// see. The access stays untyped, as with no such type in the program.
+	if _, bare := n.Object.(*ast.TypeIdent); bare && tqTypeName != "" && c.reg.Lookup(tqTypeName) == nil && c.fa.ModuleScope.Lookup(tqTypeName) == nil &&
+		(c.attachedTestScope == nil || c.attachedTestScope.Lookup(tqTypeName) == nil) {
+		tqTypeName = ""
+	}
 	if tqTypeName != "" && !c.dottedInterfaceFunction(n) {
 		// Selective import aliases name the same nominal receiver. Restrict
 		// this fallback to an imported type symbol: generated module qualifiers

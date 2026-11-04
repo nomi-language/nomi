@@ -2179,7 +2179,13 @@ The harness found that two files declaring a type and an interface of the
 same names, each with an impl, were confused: the bound check kept one
 interface origin per receiver and interface name, and a call's dispatch and
 an `==`'s impl were dropped as ambiguous
-(`TestSameNamedDeclarationsInTwoFilesStayApart`). A difference the harness
+(`TestSameNamedDeclarationsInTwoFilesStayApart`). It also found the
+program's check typing `Box.inspect`, in a file that neither declares nor
+imports a `Box`, through another file's impl by name; a bare type name the
+file binds to nothing now names nothing
+(`TestUndefinedTypeOwnerReadsNoOtherFile`). An empty file's interface holds
+no nodes rather than an empty list, so a check against interfaces passes
+over it as discovery passes over the empty source. A difference the harness
 knows and has not fixed is pinned in `knownInterfaceGaps` by a reproducer
 (`TestKnownInterfaceGaps`), and the harness passes over a difference one
 explains.
