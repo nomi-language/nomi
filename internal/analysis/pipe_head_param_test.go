@@ -54,9 +54,10 @@ fn low(b: Byte) -> Int {
 	}
 }
 
-// Type arguments still do not convert (spec §5 *Assignability*): a bound
-// `List<(Int) -> Int>` is no `List<(Int) -> Display>`, piped or passed.
-func TestPipeHead_ABoundValueStillDoesNotConvert(t *testing.T) {
+// A bound value converts at a pipe's head as it does at the call's first
+// argument (spec §5 *Type argument conversion*): a `List<(Int) -> Int>` is a
+// `List<(Int) -> Display>`, since each function already returns a Display.
+func TestPipeHead_ABoundValueConvertsAsTheArgumentDoes(t *testing.T) {
 	const decls = `fn number(i: Int) -> Int {
     i
 }
@@ -80,7 +81,7 @@ fn show(fs: List<(Int) -> Display>) -> String {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(decls + body)
-			expectErrorT(t, errs, "List<(Int) -> Display>")
+			expectNoErrorsT(t, errs)
 		})
 	}
 }
