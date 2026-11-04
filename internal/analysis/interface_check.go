@@ -92,6 +92,10 @@ type ProgramInterfaces struct {
 	// manifestName and index classify an import as discovery does.
 	manifestName string
 	index        ModuleIndex
+	// paths holds each project file's path by key, and headers each file's
+	// impl headers once worked out (implHeaders).
+	paths   map[string]string
+	headers map[string][]ImplHeader
 }
 
 // NewProgramInterfaces extracts and writes the interface of every file of
@@ -101,6 +105,8 @@ func NewProgramInterfaces(sp *SourceProgram) *ProgramInterfaces {
 		sp:      sp,
 		encoded: map[string][]byte{},
 		imports: map[string][]string{},
+		paths:   map[string]string{},
+		headers: map[string][]ImplHeader{},
 	}
 	if sp.Manifest != nil {
 		pi.manifestName = sp.Manifest.Name
@@ -116,6 +122,7 @@ func NewProgramInterfaces(sp *SourceProgram) *ProgramInterfaces {
 		}
 		ifaces[key] = ExtractInterface(key, fa.FilePath, nodes)
 		pi.encoded[key] = ifaces[key].Encode()
+		pi.paths[key] = fa.FilePath
 	}
 	for key, fi := range ifaces {
 		pi.imports[key] = pi.projectKeys(importsOf(fi.Nodes))
@@ -187,82 +194,195 @@ func (pi *ProgramInterfaces) closure(key string) map[string]bool {
 	return seen
 }
 
-// relevantImpls answers, for each project file outside visible, the
-// positions of its impl blocks whose interface, receiver and type
-// arguments are each declared in a file visible holds or in no project
-// file (the stdlib), read from the program's check of that file.
-func (pi *ProgramInterfaces) relevantImpls(visible map[string]bool) map[string]map[Pos]bool {
-	keyOf := map[string]string{}
-	for key, fa := range pi.sp.Files {
-		keyOf[fa.FilePath] = key
+// ImplHeader is one impl of a file, as the files a check reads decide
+// whether it is relevant: the ordinal of the interface's top-level node
+// that brings it (an impl block, or the declaration a derive synthesizes
+// it from), and the module keys of the project files that declare its
+// interface, receiver and type arguments. A name declared outside the
+// project (the stdlib) or declared nowhere names no file.
+type ImplHeader struct {
+	Node  int
+	Files []string
+}
+
+// relevantTo reports whether h's impl is one a check that reads the files
+// in visible can see: each file its header names is among them.
+func (h ImplHeader) relevantTo(visible map[string]bool) bool {
+	for _, k := range h.Files {
+		if !visible[k] {
+			return false
+		}
 	}
-	out := map[string]map[Pos]bool{}
-	for key, nodes := range pi.sp.Nodes {
-		if _, ok := pi.encoded[key]; !ok || visible[key] {
+	return true
+}
+
+// relevantImpls answers, for each project file outside visible, the
+// ordinals of its interface's nodes whose impls are relevant to a check
+// that reads visible (ImplHeader.relevantTo).
+func (pi *ProgramInterfaces) relevantImpls(visible map[string]bool) map[string]map[int]bool {
+	out := map[string]map[int]bool{}
+	for _, key := range pi.Keys() {
+		if visible[key] {
 			continue
 		}
-		fa := pi.sp.Files[key]
-		for _, n := range nodes {
-			block, ok := n.(*ast.ImplBlock)
-			if !ok || block.Interface == nil {
-				continue
-			}
-			params := map[string]bool{}
-			for _, tp := range block.Generics {
-				params[tp.Name] = true
-			}
-			seen := true
-			for _, te := range []ast.TypeExpr{block.Interface, block.Receiver} {
-				ast.Inspect(te, func(m ast.Node) bool {
-					var name string
-					var pos Pos
-					switch t := m.(type) {
-					case *ast.SimpleType:
-						name, pos = t.Name, Pos{Line: t.Line, Col: t.Col}
-					case *ast.GenericType:
-						name, pos = t.Name, Pos{Line: t.Line, Col: t.Col}
-					default:
-						return true
-					}
-					if params[name] {
-						return true
-					}
-					sym := resolvedSymbol(fa.References[pos])
-					if sym == nil || sym.SourceFile == "" {
-						return true
-					}
-					if k, ok := keyOf[sym.SourceFile]; ok && !visible[k] {
-						seen = false
-					}
-					return true
-				})
-			}
-			if !seen {
+		for _, h := range pi.implHeaders(key) {
+			if !h.relevantTo(visible) {
 				continue
 			}
 			if out[key] == nil {
-				out[key] = map[Pos]bool{}
+				out[key] = map[int]bool{}
 			}
-			out[key][Pos{Line: block.Line, Col: block.Col}] = true
-			if block.SynthOriginLine != 0 {
-				out[key][Pos{Line: block.SynthOriginLine, Col: block.SynthOriginCol}] = true
-			}
+			out[key][h.Node] = true
 		}
 	}
 	return out
 }
 
-// implsOnly keeps of nodes, a file's interface, its imports and the
-// declarations at positions.
-func implsOnly(nodes []ast.Node, positions map[Pos]bool) []ast.Node {
-	var out []ast.Node
+// implHeaders answers the impl headers of the file with key, worked out
+// once from the file built against its import closure's interfaces with no
+// other file's impls: what the names in a header mean depends on the file
+// and its imports alone.
+func (pi *ProgramInterfaces) implHeaders(key string) []ImplHeader {
+	if h, ok := pi.headers[key]; ok {
+		return h
+	}
+	fa, nodes, _ := pi.build(key, pi.closure(key), nil)
+	h := ResolveImplHeaders(fa, nodes, pi.decode(key), pi.keyOfPath)
+	pi.headers[key] = h
+	return h
+}
+
+// SetImplHeaders gives the impl headers of the file with key, as an
+// earlier check of the same interface and closure worked them out, so a
+// check does not build the file to find them.
+func (pi *ProgramInterfaces) SetImplHeaders(key string, h []ImplHeader) {
+	pi.headers[key] = h
+}
+
+// keyOfPath answers the module key of the project file at path, or "".
+func (pi *ProgramInterfaces) keyOfPath(path string) string {
+	for k, p := range pi.paths {
+		if p == path {
+			return k
+		}
+	}
+	return ""
+}
+
+// ResolveImplHeaders answers the impl headers of a file: fa and nodes are
+// its analysis and nodes as a build left them, and iface its interface's
+// nodes, whose ordinals the headers name. keyOf answers the module key of
+// the project file at a path, "" for any other.
+func ResolveImplHeaders(fa *FileAnalysis, nodes, iface []ast.Node, keyOf func(path string) string) []ImplHeader {
+	ordinal := map[Pos]int{}
+	for i, n := range iface {
+		ordinal[topLevelPos(n)] = i
+	}
+	var out []ImplHeader
+	add := func(pos Pos, files []string) {
+		if i, ok := ordinal[pos]; ok {
+			out = append(out, ImplHeader{Node: i, Files: files})
+		}
+	}
 	for _, n := range nodes {
+		block, ok := n.(*ast.ImplBlock)
+		if !ok || block.Interface == nil {
+			continue
+		}
+		files := implHeaderFiles(fa, block, keyOf)
+		add(Pos{Line: block.Line, Col: block.Col}, files)
+		if block.SynthOriginLine != 0 {
+			add(Pos{Line: block.SynthOriginLine, Col: block.SynthOriginCol}, files)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Node < out[j].Node })
+	return out
+}
+
+// implHeaderFiles answers the module keys of the project files that
+// declare what the header of block, an interface impl of the file fa
+// analyzes, names: its interface, receiver and type arguments, sorted.
+func implHeaderFiles(fa *FileAnalysis, block *ast.ImplBlock, keyOf func(path string) string) []string {
+	params := map[string]bool{}
+	for _, tp := range block.Generics {
+		params[tp.Name] = true
+	}
+	named := map[string]bool{}
+	for _, te := range []ast.TypeExpr{block.Interface, block.Receiver} {
+		ast.Inspect(te, func(m ast.Node) bool {
+			var name string
+			var pos Pos
+			switch t := m.(type) {
+			case *ast.SimpleType:
+				name, pos = t.Name, Pos{Line: t.Line, Col: t.Col}
+			case *ast.GenericType:
+				name, pos = t.Name, Pos{Line: t.Line, Col: t.Col}
+			default:
+				return true
+			}
+			if params[name] {
+				return true
+			}
+			ref := fa.References[pos]
+			if ref == nil && IsSynthesizedLine(pos.Line) {
+				// A synthesized impl's header (a derive's) records no
+				// reference; its names mean what they mean in the file.
+				ref = lookupTypeName(fa.ModuleScope, name)
+			}
+			sym := resolvedSymbol(ref)
+			if sym == nil || sym.SourceFile == "" {
+				return true
+			}
+			if k := keyOf(sym.SourceFile); k != "" {
+				named[k] = true
+			}
+			return true
+		})
+	}
+	files := make([]string, 0, len(named))
+	for k := range named {
+		files = append(files, k)
+	}
+	sort.Strings(files)
+	return files
+}
+
+// lookupTypeName answers the symbol a type name means in scope: a bare
+// name, or `m.T` through the module m binds.
+func lookupTypeName(scope *Scope, name string) *Symbol {
+	if scope == nil {
+		return nil
+	}
+	head, rest, dotted := strings.Cut(name, ".")
+	sym := scope.Lookup(head)
+	for dotted && sym != nil {
+		var next string
+		next, rest, dotted = strings.Cut(rest, ".")
+		switch {
+		case sym.Kind == SymbolModule && sym.ModuleScope != nil:
+			sym = sym.ModuleScope.Symbols[next]
+		default:
+			sym = resolvedSymbol(sym)
+			if sym == nil {
+				return nil
+			}
+			sym = sym.Members[next]
+		}
+	}
+	return sym
+}
+
+// implsOnly keeps of nodes, a file's interface, its imports and the
+// declarations at the ordinals given.
+func implsOnly(nodes []ast.Node, ordinals map[int]bool) []ast.Node {
+	var out []ast.Node
+	for i, n := range nodes {
 		switch n.(type) {
 		case *ast.ImportStmt, *ast.ImportBlock:
 			out = append(out, n)
 			continue
 		}
-		if positions[topLevelPos(n)] {
+		if ordinals[i] {
 			out = append(out, n)
 		}
 	}
@@ -347,13 +467,44 @@ type FileCheck struct {
 // Check checks the file with key, which has an interface, against the
 // program's interfaces.
 func (pi *ProgramInterfaces) Check(key string) *FileCheck {
-	sp := pi.sp
 	closure := pi.closure(key)
 	visible := map[string]bool{key: true}
 	for k := range closure {
 		visible[k] = true
 	}
 	relevant := pi.relevantImpls(visible)
+	fa, nodes, frontEnd := pi.build(key, closure, relevant)
+	out := &FileCheck{FA: fa, Nodes: nodes, Build: slices.Clone(fa.TypeErrors)}
+	if key == pi.sp.Entry {
+		out.Check = CheckTypes(fa, nodes)
+		out.EntryChecks = AnalyzeIterSensitivity(fa, nodes)
+		out.EntryChecks = append(out.EntryChecks, CheckConcurrentScope(fa, nodes)...)
+		out.EntryChecks = append(out.EntryChecks, CheckTaskLifetime(fa, nodes)...)
+		out.FrontEnd = frontEnd
+	} else {
+		out.Check = checkSibling(fa, nodes)
+	}
+	MarkTailCalls(nodes)
+	if _, ok := pi.headers[key]; !ok {
+		// Its impl headers, which a check of another file asks for, are
+		// what this build resolved: another file's impls change no name in
+		// a header.
+		pi.headers[key] = ResolveImplHeaders(fa, nodes, pi.decode(key), pi.keyOfPath)
+	}
+	return out
+}
+
+// build builds the file with key from its source, the files of closure
+// from their interfaces, and of each file in relevant its imports and the
+// interface nodes at the ordinals given, and answers its analysis and
+// nodes, and for the program's entry the errors reported before analysis.
+// Its bodies are not checked.
+func (pi *ProgramInterfaces) build(key string, closure map[string]bool, relevant map[string]map[int]bool) (*FileAnalysis, []ast.Node, []TypeError) {
+	sp := pi.sp
+	visible := map[string]bool{key: true}
+	for k := range closure {
+		visible[k] = true
+	}
 	var roots []string
 	for k := range relevant {
 		roots = append(roots, k)
@@ -419,26 +570,13 @@ func (pi *ProgramInterfaces) Check(key string) *FileCheck {
 		programDiags: func(k string) []TypeError { return pi.diags[k] },
 	}
 
-	out := &FileCheck{}
 	if key == sp.Entry {
 		prog, frontEnd := sp.PrepareEntry(pi.source(key))
 		fa, _, _ := buildProjectWithCache(prog, sp.Primitives, sp.Modules, sp.StdlibFAs, sp.Root, sp.EntryPath, key, sp.PlaceEntry, loader, sp.VirtualManifest, in)
-		out.FA, out.Nodes = fa, prog
-		out.Build = slices.Clone(fa.TypeErrors)
-		out.Check = CheckTypes(fa, prog)
-		out.EntryChecks = AnalyzeIterSensitivity(fa, prog)
-		out.EntryChecks = append(out.EntryChecks, CheckConcurrentScope(fa, prog)...)
-		out.EntryChecks = append(out.EntryChecks, CheckTaskLifetime(fa, prog)...)
-		out.FrontEnd = frontEnd
-		MarkTailCalls(prog)
-		return out
+		return fa, prog, frontEnd
 	}
 	_, siblings, siblingNodes := buildProjectWithCache(entryNodes, sp.Primitives, sp.Modules, sp.StdlibFAs, sp.Root, "", "", false, loader, sp.VirtualManifest, in)
-	out.FA, out.Nodes = siblings[key], siblingNodes[key]
-	out.Build = slices.Clone(out.FA.TypeErrors)
-	out.Check = checkSibling(out.FA, out.Nodes)
-	MarkTailCalls(out.Nodes)
-	return out
+	return siblings[key], siblingNodes[key], nil
 }
 
 // sourceProgram describes full, a program dm checked, for checking its
@@ -549,4 +687,20 @@ func (p *CheckedProgram) withFiles(files map[string]*FileCheck) *CheckedProgram 
 	}
 	out.Errors = c.errorsWith(p, local)
 	return out
+}
+
+// ImplHeadersForTest answers each project file's impl headers of full, a
+// program dm checked, worked out twice: from the file built against its
+// closure's interfaces, and from the program's check from source. The two
+// must agree (TestImplHeadersFromInterfacesMatchTheProgram).
+func (dm *DocumentManager) ImplHeadersForTest(full *CheckedProgram) (fromInterfaces, fromSource map[string][]ImplHeader) {
+	dm.lockBuild(true)
+	defer dm.analyzeMu.Unlock()
+	pi := NewProgramInterfaces(dm.sourceProgram(full))
+	fromInterfaces, fromSource = map[string][]ImplHeader{}, map[string][]ImplHeader{}
+	for _, key := range pi.Keys() {
+		fromInterfaces[key] = pi.implHeaders(key)
+		fromSource[key] = ResolveImplHeaders(full.Files[key], full.Nodes[key], pi.decode(key), pi.keyOfPath)
+	}
+	return fromInterfaces, fromSource
 }

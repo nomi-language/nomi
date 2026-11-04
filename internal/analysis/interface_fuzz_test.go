@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"sort"
 	"strings"
@@ -62,37 +63,7 @@ type interfaceGap struct {
 	reproduce func() (incrementalProject, map[string]string)
 }
 
-var knownInterfaceGaps = []interfaceGap{
-	{
-		name: "an undefined type name reads another file's type function",
-		fix: "the checker types `Box.inspect` with `Box` undefined in the file through the " +
-			"program's type functions by name, so it reads a type of a file the checked file " +
-			"does not import; it should leave the access untyped, as it does with no such type",
-		match: func(before []string, want, _ string) bool {
-			if !strings.HasPrefix(want, "expr ") || !strings.Contains(want, " FieldAccess = ") {
-				return false
-			}
-			line := strings.SplitN(strings.TrimPrefix(want, "expr "), ":", 2)[0]
-			for i := len(before) - 1; i >= 0 && !strings.HasPrefix(before[i], "== "); i-- {
-				if strings.HasPrefix(before[i], "diag "+line+":") && strings.Contains(before[i], "undefined type or variant") {
-					return true
-				}
-			}
-			return false
-		},
-		// The corpus project with its shapes.nomi replaced by its test file's
-		// text (which declares no Box) and a stretch then deleted, as
-		// FuzzCheckFromInterfacesMatchesFull found it.
-		reproduce: func() (incrementalProject, map[string]string) {
-			p := mustCorpusProject("12-derives-and-standard-interfaces/cross_file_debug")
-			src := p.texts[p.entry]
-			texts := map[string]string{p.entry: src}
-			steps := fuzzSteps("shapes", src, int64(hashText(src)))
-			texts["shapes"], _ = steps[1].change(src, src)
-			return p, texts
-		},
-	},
-}
+var knownInterfaceGaps = []interfaceGap{}
 
 // knownInterfaceGapFor is the known gap the first difference of want and
 // got is, or nil.
@@ -336,4 +307,53 @@ func mustCorpusProject(name string) incrementalProject {
 		}
 	}
 	panic("no corpus project " + name)
+}
+
+// TestUndefinedTypeOwnerReadsNoOtherFile holds a file that names a type it
+// does not declare or import (`Box.inspect`, with `Box` declared only in a
+// file it does not import) to the same check from source and against
+// interfaces: the access stays untyped, and no other file's type function
+// answers it. FuzzCheckFromInterfacesMatchesFull found the program's check
+// typing it through another file's impl by name.
+func TestUndefinedTypeOwnerReadsNoOtherFile(t *testing.T) {
+	p := mustCorpusProject("12-derives-and-standard-interfaces/cross_file_debug")
+	src := p.texts[p.entry]
+	texts := map[string]string{p.entry: src}
+	steps := fuzzSteps("shapes", src, int64(hashText(src)))
+	texts["shapes"], _ = steps[1].change(src, src)
+	want, got := interfaceDumps(p, texts)
+	if want != got {
+		t.Fatalf("checked against interfaces differs from a full check:\n%s", dumpDiff(want, got))
+	}
+	if !strings.Contains(want, "undefined type or variant 'Box'") {
+		t.Fatalf("the reproducer no longer names an undefined Box:\n%s", want)
+	}
+}
+
+// TestImplHeadersFromInterfacesMatchTheProgram holds the impl headers a
+// check against interfaces works out for each file, from the file built
+// against its closure's interfaces alone, to the program's check from
+// source, over the harness's projects and every multi-file corpus project.
+func TestImplHeadersFromInterfacesMatchTheProgram(t *testing.T) {
+	projects := []incrementalProject{layeredProject(), signalProject(), dispatchProject(), rateProject(), sameNamesProject(), orderIncremental()}
+	corpus, err := corpusProjects()
+	if err != nil {
+		t.Fatal(err)
+	}
+	projects = append(projects, corpus...)
+	impls := 0
+	for _, p := range projects {
+		dm := newManager()
+		full := dm.CheckProgram(p.root(), p.entry, p.texts)
+		got, want := dm.ImplHeadersForTest(full)
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: impl headers from interfaces %v, from the program %v", p.name, got, want)
+		}
+		for _, h := range want {
+			impls += len(h)
+		}
+	}
+	if impls == 0 {
+		t.Fatal("no project has an impl, so nothing was compared")
+	}
 }

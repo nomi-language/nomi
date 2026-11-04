@@ -70,6 +70,13 @@ func ExtractInterface(key, path string, nodes []ast.Node) *FileInterface {
 		stripBodies(n)
 		out = append(out, n)
 	}
+	if nodes == nil {
+		// A file with no nodes (empty, or only comments) is one no build
+		// loads (discovery passes over it), which an interface of none,
+		// rather than of an empty list, keeps it. A file of test
+		// declarations alone keeps an empty list and is loaded.
+		out = nil
+	}
 	return &FileInterface{Key: key, Path: path, Nodes: out, Hash: hex.EncodeToString(sum[:])}
 }
 
@@ -134,7 +141,7 @@ func clearAttachedTests(n ast.Node) {
 // is written does, so an interface written by another format is a miss.
 const (
 	interfaceMagic   = "NOMIIF"
-	interfaceVersion = 1
+	interfaceVersion = 2
 )
 
 // Encode writes fi as bytes.
