@@ -90,6 +90,12 @@ func (dm *DocumentManager) lockView() bool {
 // documents' analyses asked for.
 type programCounts struct {
 	bodies, dependents, full, reused atomic.Int64
+	// opened and stored count the programs opened from their records and
+	// the records written (stored_program.go).
+	opened, stored atomic.Int64
+	// whole counts the documents analyzed again in their programs checked
+	// whole because a request needed it (CheckWhole).
+	whole atomic.Int64
 	// built counts the project files built from source, by any analysis:
 	// a program's check, a closed file's, or a check against interfaces,
 	// which builds one file from source and its closure from interfaces.
@@ -152,6 +158,7 @@ func (dm *DocumentManager) forgetPrograms() {
 	dm.lockBuild(true)
 	defer dm.analyzeMu.Unlock()
 	dm.programs = nil
+	dm.stored, dm.storedMissed = nil, nil
 }
 
 // buildOpen is build for an open document's text, through the program it
@@ -179,14 +186,51 @@ func (dm *DocumentManager) buildOpen(uri, content string) (builtAnalysis, func()
 		if _, err := os.Stat(entryPath); err != nil {
 			continue
 		}
-		p, release := dm.programFor(root, relModuleKey(root, entryPath), docKey, uri, content, manifest)
+		entry := relModuleKey(root, entryPath)
+		if b, reaches, ok := dm.fromStored(root, entry, docKey, uri, content); ok {
+			if reaches {
+				return b, none
+			}
+			continue
+		}
+		p, release := dm.programFor(root, entry, docKey, uri, content, manifest)
 		if p.Files[docKey] != nil {
 			return dm.documentBuild(p, docKey, content, manifest), release
 		}
 		release()
 	}
+	if b, reaches, ok := dm.fromStored(root, docKey, docKey, uri, content); ok && reaches {
+		return b, none
+	}
 	p, release := dm.programFor(root, docKey, docKey, uri, content, manifest)
 	return dm.documentBuild(p, docKey, content, manifest), release
+}
+
+// fromStored is the build of the document with module key docKey from the
+// program whose entry is entry, opened from its record
+// (stored_program.go), when no program is kept for that entry and a
+// record holds the files as they are: ok, and whether the program reaches
+// the document. ok is false when the program must be checked: there is no
+// such record, a file's text is not the record's, or the document's check
+// reports something. The caller holds analyzeMu.
+func (dm *DocumentManager) fromStored(root, entry, docKey, uri, content string) (b builtAnalysis, reaches, ok bool) {
+	key := programKey{root, entry}
+	if dm.programs[key] != nil {
+		return builtAnalysis{}, false, false
+	}
+	sp := dm.storedFor(root, entry, dm.openTexts(root, uri, content))
+	if sp == nil {
+		return builtAnalysis{}, false, false
+	}
+	if _, in := sp.rec.Files[docKey]; !in {
+		return builtAnalysis{}, false, true
+	}
+	b, ok = dm.storedBuild(sp, docKey, content)
+	if !ok {
+		dm.dropStored(key)
+		return builtAnalysis{}, false, false
+	}
+	return b, true, true
 }
 
 // openTexts are the texts of the open documents under root, by module key:
@@ -351,9 +395,15 @@ func (dm *DocumentManager) programFor(root, entry, docKey, uri, content, manifes
 // synthesis appends after them. They are the file's declarations, derives
 // lowered, as a document's analysis has always held them.
 func ownNodes(p *CheckedProgram, key string) []ast.Node {
-	nodes := p.Nodes[key]
-	if key == p.Entry {
-		return nodes[:min(p.entryOwn, len(nodes))]
+	return ownNodesOf(p.Files[key], p.Nodes[key], key == p.Entry, p.entryOwn)
+}
+
+// ownNodesOf is ownNodes for a file built with analysis fa and nodes:
+// the program's entry, whose first entryOwn nodes are its own, or another
+// file.
+func ownNodesOf(fa *FileAnalysis, nodes []ast.Node, entry bool, entryOwn int) []ast.Node {
+	if entry {
+		return nodes[:min(entryOwn, len(nodes))]
 	}
 	start := 0
 	// The hidden imports of a message expansion or a derive are the file's
@@ -361,7 +411,7 @@ func ownNodes(p *CheckedProgram, key string) []ast.Node {
 	for start < len(nodes) && isPreludeInjectLine(nodes[start].LineNum()) && nodes[start].LineNum() != hiddenImportLine {
 		start++
 	}
-	end := min(start+p.Files[key].ownNodes, len(nodes))
+	end := min(start+fa.ownNodes, len(nodes))
 	return nodes[start:end]
 }
 

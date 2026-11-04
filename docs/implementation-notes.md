@@ -640,6 +640,62 @@ reads it, to a build of the file alone, after each of a sequence of edits
 to the open entry; what a derive synthesizes is left out, since a build of
 the file alone checks less of it and no request reads it.
 
+**Opening from a record.** Opening a document checks the program it
+belongs to whole, about 1.1 s and 303 MB held at 50k lines. When the
+program was checked before, by this server or an earlier one of the same
+build, and its files are as they were, the manager opens it from a record
+in the artifact cache instead (`internal/analysis/stored_program.go`,
+progcache kind `lsp-program`, keyed by the entry's path, its root's tree
+walked as kept programs' are): each project file's interface
+(`StoredInterface`), the SHA-256 of its text, the program's application
+types, and the documents whose lowering found nothing. Each open document
+is checked against the interfaces of the files it reads
+(`ProgramInterfaces.Check` over `NewStoredInterfaces`), and a closed file a
+request needs (references, rename, the closed files' diagnostics) is
+checked the same way when it is asked for, and cached as closed files'
+analyses are. A record is written only for a program with nothing to
+report (no syntax error and no diagnostic in any file, no file of another
+module, no Go bindings, no expansion input, no `embed`), so every
+document's diagnostics are none; a document whose check reports anything
+is checked in its program whole. The record is written when the server's
+lowering of an open document, with its program kept and every text on
+disk, finds nothing (`NoteLoweredClean`): after an open or a save. The
+lowering of a document opened from a record takes its answer from the
+record when the record lists the document (`StoredLoweredClean`), and
+otherwise lowers the document from its text, since a document opened from
+a record offers no `EntryProgram`.
+
+A file checked against interfaces reads the other files' declarations
+without their attached tests and with a typed `once`'s value `todo`. A
+program built so carries the other files' texts, and hover reads a
+declaration's examples and value from its source
+(`FileAnalysis.DeclarationSource`). It also sees only the impls the file
+can see, so implementation, and references to an interface method, check
+the document in its program whole first (`CheckWhole`). The record answers
+while every file holds the text it was written for: the first analysis of
+another text (an edit, a file changed on disk) checks the program whole,
+and from then on the program is kept and rechecked as before. So the
+first edit after an open from a record costs the whole check the open
+saved.
+
+At 50k generated lines (221 files; Apple M2 Max, `TestScaleOpen` with
+`NOMI_SCALE_LSP=1`):
+
+| operation | checked whole | from the record |
+|---|---|---|
+| open the entry, first diagnostics | 1.13 s, 221 files built | 0.30 s, 1 file |
+| heap held, the entry open | 303 MB | 166 MB |
+| hover or definition into a closed file | 2 ms | 1 ms |
+| open a second file (core/util) | 8 ms | 4 ms, 1 file |
+| references to a function 137 files call | 0.22 s, from the program | 1.85 s, 137 files checked against interfaces |
+| a closed leaf's diagnostics | 1 ms | 10 ms, 1 file |
+| the first edit of the entry's body | 13 ms | 1.05 s, 221 files |
+| writing the record | 0.25 s | |
+
+The entry imports every unit no other unit imports, so its check reads
+every other file's interface and holds their declarations: opening a leaf
+reads its own closure, about 10 ms.
+
 `TestIncrementalMatchesFull` and `FuzzIncrementalMatchesFull` hold a recheck
 to a full check, dump for dump, with no kept analysis holding one a recheck
 replaced (`StaleForTest`). `TestOpenDocumentEditsMatchFreshBuilds` holds each
@@ -2682,6 +2738,37 @@ knows and has not fixed is pinned in `knownInterfaceGaps` by a reproducer
 (`TestKnownInterfaceGaps`), and the harness passes over a difference one
 explains.
 
+### Opening from a record
+
+A program the language server opens from its record must answer what the
+program checked whole answers (see [language server
+analysis](#language-server-analysis)). `TestOpenFromRecordMatchesAFullCheck`
+(`internal/lsp`, about 15 seconds) writes the record of every multi-file
+corpus project and a generated one, opens every file in a server that
+reads the record and in one with the artifact cache off, and compares at
+every identifier the answers to hover, definition, type definition,
+document highlight, references, prepare-rename and rename, completion,
+signature help, call hierarchy and implementation, and each document's
+published diagnostics, symbols, semantic tokens, inlay hints, code lenses
+and links. `TestOpenFromRecordMatchesAFullCheckDumps` (`internal/analysis`)
+compares the installed analyses dump for dump, and
+`go test ./internal/analysis -run '^$' -fuzz '^FuzzOpenFromRecordMatchesFull$' -fuzztime 5m -parallel 4`
+replaces one file's text with the input after the record is written, on
+disk before the files are opened (the record must not answer) or in the
+open document after (the program is checked whole), and compares again.
+`TestServerOpensAProgramFromItsRecord` drives two servers over the protocol:
+the first writes the record after its lowering, and the second opens from
+it, building one file, takes its lowering's answer from the record, and
+checks the program whole at its first edit.
+`TestClosedFilesFromProgramsMatchTheirOwnBuilds` holds a closed file read
+from a kept program to a build of the file alone.
+
+The harness found that two of the language server's lookups by position
+took the first of two names covering the cursor in map order: document
+highlight's occurrence index, which now takes the innermost reference as
+`FileAnalysis.TokenAt` does, and rename's `nameAt`, which now orders its
+candidates.
+
 ### Kept programs run as fresh ones
 
 A command that reads a kept program must print what it prints when it
@@ -2832,6 +2919,17 @@ NOMI_SCALE_TABLE=1 go test ./internal/scalebench -run TestScaleTable -count=1 -v
 `NOMI_SCALE_SIZES=1000,10000` picks the sizes. The same operations are Go
 benchmarks for profiling one:
 `go test ./internal/scalebench -run '^$' -bench 'Scale/50000/signature_edit_hub' -cpuprofile cpu.out`.
+
+What opening a project costs the language server, and the requests a
+reader makes next (hover and definition into a closed file, references
+and rename of a function most files call, a closed file's diagnostics,
+the first edit), checked whole and opened from its record, with the files
+each built and the heap held, at about 50k lines (`NOMI_SCALE_LINES` picks
+another size):
+
+```
+NOMI_SCALE_LSP=1 go test ./internal/lsp -run TestScaleOpen -count=1 -v -timeout 0
+```
 
 ### CI
 

@@ -55,6 +55,11 @@ type Document struct {
 	// entry, when the analysis holds exactly that program; see
 	// EntryProgram.
 	Program *EntryProgram
+	// FromRecord reports that the analysis was made in a program opened
+	// from its record (stored_program.go): the document checked against
+	// the other files' interfaces, whose analyses hold their declarations
+	// alone and the impls the document can see.
+	FromRecord bool
 }
 
 // EntryProgram is an analyzed document seen as the entry of the program the
@@ -178,6 +183,12 @@ type DocumentManager struct {
 	// project root, which the next analysis of an open document it reaches
 	// rechecks (document_programs.go). Guarded by analyzeMu.
 	programs map[programKey]*rootProgram
+	// stored holds the programs opened from their records, for each entry
+	// under each project root, while no program is kept for it, and
+	// storedMissed the entries with no record that answers
+	// (stored_program.go). Guarded by analyzeMu.
+	stored       map[programKey]*storedProgram
+	storedMissed map[programKey]bool
 	// viewMu keeps readers of installed analyses away from a recheck that
 	// rewrites them (View).
 	viewMu sync.RWMutex
@@ -217,6 +228,8 @@ type DocSnapshot struct {
 	StdDiffers bool
 	// Program is Document.Program for Content.
 	Program *EntryProgram
+	// FromRecord is Document.FromRecord for Content.
+	FromRecord bool
 	// Text and Version are the latest text and its version.
 	// AnalyzedVersion is the version Content and Analysis belong to.
 	Text            string
@@ -439,6 +452,7 @@ func (dm *DocumentManager) Snapshot(uri string) *DocSnapshot {
 		Damaged:         doc.Damaged,
 		StdDiffers:      doc.StdDiffers,
 		Program:         doc.Program,
+		FromRecord:      doc.FromRecord,
 		Analysis:        doc.Analysis,
 		Text:            doc.Content,
 		Version:         doc.Version,
@@ -823,6 +837,8 @@ type builtAnalysis struct {
 	stdDiffers bool
 	fa         *FileAnalysis
 	program    *EntryProgram
+	// fromRecord reports a build from a program opened from its record.
+	fromRecord bool
 }
 
 // analyze builds the document's latest text and installs the result.
@@ -871,6 +887,7 @@ func (dm *DocumentManager) analyzeLocked(doc *Document) int {
 		doc.Damaged = b.damaged
 		doc.StdDiffers = b.stdDiffers
 		doc.Program = b.program
+		doc.FromRecord = b.fromRecord
 		doc.Analysis = b.fa
 		doc.AnalyzedContent = content
 		doc.AnalyzedVersion = version

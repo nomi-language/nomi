@@ -369,6 +369,9 @@ func (dm *DocumentManager) buildClosed(uri string, foreground bool) *DocSnapshot
 	if snap := dm.keptClosed(uri); snap != nil {
 		return snap
 	}
+	if snap := dm.storedClosed(uri); snap != nil {
+		return snap
+	}
 	b := dm.build(uri, content)
 	return &DocSnapshot{
 		URI:             uri,

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/projectgen"
 
@@ -53,84 +54,120 @@ func TestScaleOpen(t *testing.T) {
 	hoverAt := offsetPosition(gen.Files[gen.Entry], call[2])
 
 	type row struct {
-		name  string
 		took  time.Duration
 		files int64
 		note  string
 	}
-	var rows []row
-	run := func(s *Server, name string, f func() string) {
+	var order []string
+	results := []map[string]row{{}, {}}
+	session := func(n int) {
+		res := results[n]
+		run := func(s *Server, name string, f func() string) {
+			if n == 0 {
+				order = append(order, name)
+			}
+			runtime.GC()
+			before := s.docs.FilesBuilt()
+			start := time.Now()
+			note := f()
+			res[name] = row{time.Since(start), s.docs.FilesBuilt() - before, note}
+		}
+		var base, held runtime.MemStats
 		runtime.GC()
-		before := s.docs.FilesBuilt()
-		start := time.Now()
-		note := f()
-		rows = append(rows, row{name, time.Since(start), s.docs.FilesBuilt() - before, note})
+		runtime.ReadMemStats(&base)
+		s := NewServer()
+		s.docs.SetWorkspaceRoot(dir)
+		run(s, "open the entry, first diagnostics", func() string {
+			s.docs.Open(entry, gen.Files[gen.Entry])
+			s.docs.AnalyzeLatest(context.Background(), entry)
+			snap := s.docs.Snapshot(entry)
+			opened, _ := s.docs.StoredPrograms()
+			return fmt.Sprintf("%d diagnostics, %d opened from a record", len(snap.Analysis.TypeErrors), opened)
+		})
+		runtime.GC()
+		runtime.ReadMemStats(&held)
+		if n == 0 {
+			order = append(order, "heap held after GC, the entry open")
+		}
+		res["heap held after GC, the entry open"] = row{note: fmt.Sprintf("%.0f MB", float64(int64(held.HeapAlloc)-int64(base.HeapAlloc))/1e6)}
+		run(s, "hover on a call into a closed file", func() string {
+			res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+				TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(entry)}, Position: hoverAt}})
+			if err != nil || res == nil {
+				t.Fatalf("hover: %v %v", res, err)
+			}
+			return ""
+		})
+		run(s, "definition into a closed file", func() string {
+			locs := appFieldDefinitions(t, s, entry, hoverAt)
+			return fmt.Sprintf("%d locations", len(locs))
+		})
+		run(s, "open core/util", func() string {
+			s.docs.Open(util, utilText)
+			s.docs.AnalyzeLatest(context.Background(), util)
+			return ""
+		})
+		run(s, "references to util.clamp", func() string {
+			locs, err := s.textDocumentReferences(nil, &protocol.ReferenceParams{
+				TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(util)}, Position: clamp},
+				Context:                    protocol.ReferenceContext{IncludeDeclaration: true},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return fmt.Sprintf("%d locations", len(locs))
+		})
+		run(s, "rename util.clamp", func() string {
+			edit, err := s.textDocumentRename(nil, &protocol.RenameParams{
+				TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(util)}, Position: clamp},
+				NewName:                    "clamp_to",
+			})
+			if err != nil || edit == nil {
+				t.Fatalf("rename: %v", err)
+			}
+			n := 0
+			for _, edits := range edit.Changes {
+				n += len(edits)
+			}
+			return fmt.Sprintf("%d edits in %d files", n, len(edit.Changes))
+		})
+		run(s, "diagnostics of a closed leaf", func() string {
+			snap := s.docs.AnalyzeClosed(uriOf(gen.Leaf()))
+			return fmt.Sprintf("%d diagnostics", len(snap.TypeErrors()))
+		})
+		if n == 0 {
+			run(s, "write the record (after a clean lowering)", func() string {
+				s.docs.NoteLoweredClean(entry, gen.Files[gen.Entry])
+				_, stored := s.docs.StoredPrograms()
+				return fmt.Sprintf("%d written", stored)
+			})
+		}
+		run(s, "edit the entry's body", func() string {
+			text := strings.Replace(gen.Files[gen.Entry], "total = 0", "total = 1", 1)
+			s.docs.Update(entry, text)
+			snap := s.docs.Snapshot(entry)
+			return fmt.Sprintf("%d diagnostics", len(snap.Analysis.TypeErrors))
+		})
 	}
-	s := NewServer()
-	s.docs.SetWorkspaceRoot(dir)
-	var held runtime.MemStats
-	run(s, "open the entry, first diagnostics", func() string {
-		s.docs.Open(entry, gen.Files[gen.Entry])
-		s.docs.AnalyzeLatest(context.Background(), entry)
-		snap := s.docs.Snapshot(entry)
-		return fmt.Sprintf("%d diagnostics", len(snap.Analysis.TypeErrors))
-	})
-	runtime.GC()
-	runtime.ReadMemStats(&held)
-	rows = append(rows, row{name: "heap after GC, the entry open", note: fmt.Sprintf("%.0f MB", float64(held.HeapAlloc)/1e6)})
-	run(s, "hover on a call into a closed file", func() string {
-		res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
-			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(entry)}, Position: hoverAt}})
-		if err != nil || res == nil {
-			t.Fatalf("hover: %v %v", res, err)
-		}
-		return ""
-	})
-	run(s, "definition into a closed file", func() string {
-		locs := appFieldDefinitions(t, s, entry, hoverAt)
-		return fmt.Sprintf("%d locations", len(locs))
-	})
-	run(s, "open core/util", func() string {
-		s.docs.Open(util, utilText)
-		s.docs.AnalyzeLatest(context.Background(), util)
-		return ""
-	})
-	run(s, "references to util.clamp", func() string {
-		locs, err := s.textDocumentReferences(nil, &protocol.ReferenceParams{
-			TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(util)}, Position: clamp},
-			Context:                    protocol.ReferenceContext{IncludeDeclaration: true},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return fmt.Sprintf("%d locations", len(locs))
-	})
-	run(s, "rename util.clamp", func() string {
-		edit, err := s.textDocumentRename(nil, &protocol.RenameParams{
-			TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(util)}, Position: clamp},
-			NewName:                    "clamp_to",
-		})
-		if err != nil || edit == nil {
-			t.Fatalf("rename: %v", err)
-		}
-		n := 0
-		for _, edits := range edit.Changes {
-			n += len(edits)
-		}
-		return fmt.Sprintf("%d edits in %d files", n, len(edit.Changes))
-	})
-	run(s, "diagnostics of a closed leaf", func() string {
-		snap := s.docs.AnalyzeClosed(uriOf(gen.Leaf()))
-		return fmt.Sprintf("%d diagnostics", len(snap.Analysis.TypeErrors))
-	})
+	t.Setenv(artifactcache.RootEnv, t.TempDir())
+	session(0)
+	session(1)
 	var b strings.Builder
-	fmt.Fprintf(&b, "\n%d lines, %d files\n\n| operation | time | files built | |\n|---|---|---|---|\n", gen.Lines(), len(gen.Files)-len(gen.Tests))
-	for _, r := range rows {
-		took := ""
-		if r.took > 0 {
-			took = fmt.Sprintf("%.3f s", r.took.Seconds())
+	fmt.Fprintf(&b, "\n%d lines, %d files\n\n| operation | without a record | files built | | from the record | files built | |\n|---|---|---|---|---|---|---|\n", gen.Lines(), len(gen.Files)-len(gen.Tests))
+	for _, name := range order {
+		fmt.Fprintf(&b, "| %s |", name)
+		for _, res := range results {
+			r, ok := res[name]
+			switch {
+			case !ok:
+				b.WriteString(" | | |")
+			case r.took == 0:
+				fmt.Fprintf(&b, " | | %s |", r.note)
+			default:
+				fmt.Fprintf(&b, " %.3f s | %d | %s |", r.took.Seconds(), r.files, r.note)
+			}
 		}
-		fmt.Fprintf(&b, "| %s | %s | %d | %s |\n", r.name, took, r.files, r.note)
+		b.WriteString("\n")
 	}
 	t.Log(b.String())
 }

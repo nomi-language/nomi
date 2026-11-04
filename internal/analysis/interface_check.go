@@ -803,37 +803,53 @@ func projectFilesOf(fas map[string]*FileAnalysis, nodes map[string][]ast.Node, k
 // files against interfaces: every project file whose text full holds has
 // an interface.
 func (dm *DocumentManager) sourceProgram(full *CheckedProgram) *SourceProgram {
+	text := func(key string) (string, bool) {
+		t, ok := full.Texts[key]
+		return t, ok
+	}
+	sp := dm.textSourceProgram(full.Root, full.Entry, text, full.Inputs, nil)
+	sp.Files, sp.Nodes = full.Files, full.Nodes
+	sp.AppTypes = full.Files[full.Entry].Program().AppTypes
+	return sp
+}
+
+// textSourceProgram describes the program under root whose entry has
+// module key entry, for checking its files against interfaces: text
+// answers each project file's text, inputs holds the texts its
+// expansions read when known, and own, when not nil, is set to how many
+// of the entry's nodes are its declarations each time the entry is
+// prepared (CheckedProgram.entryOwn). It has no Files or Nodes, and no
+// application types.
+func (dm *DocumentManager) textSourceProgram(root, entry string, text func(key string) (string, bool), inputs map[string]ExpansionInput, own *int) *SourceProgram {
 	dm.mu.RLock()
 	primitives, modules, stdlibFAs := dm.primitives, dm.modules, dm.stdlibFAs
 	dm.mu.RUnlock()
-	manifest, _ := LoadManifest(full.Root)
-	externs := dm.syntheticExternsForRoot(full.Root)
+	manifest, _ := LoadManifest(root)
+	externs := dm.syntheticExternsForRoot(root)
 	read := func(path string) (string, bool) {
-		if in, ok := full.Inputs[path]; ok {
+		if in, ok := inputs[path]; ok {
 			return in.Text, in.Found
 		}
 		return dm.readInput(path)
 	}
 	return &SourceProgram{
-		Root:       full.Root,
-		Entry:      full.Entry,
-		EntryPath:  filepath.Join(full.Root, filepath.FromSlash(full.Entry)+".nomi"),
+		Root:       root,
+		Entry:      entry,
+		EntryPath:  filepath.Join(root, filepath.FromSlash(entry)+".nomi"),
 		PlaceEntry: true,
 		Manifest:   manifest,
-		Files:      full.Files,
-		Nodes:      full.Nodes,
 		Source: func(key string) ([]ast.Node, bool) {
-			text, ok := full.Texts[key]
+			text, ok := text(key)
 			if !ok {
 				return nil, false
 			}
 			nodes := parseFile(text).nodes
 			expand := func(nodes []ast.Node) []ast.Node {
-				return ExpandDeclarations(nodes, dm.expansionSite(full.Root, key, manifest, read))
+				return ExpandDeclarations(nodes, dm.expansionSite(root, key, manifest, read))
 			}
-			if key == full.Entry {
+			if key == entry {
 				nodes = expand(nodes)
-				path := filepath.Join(full.Root, filepath.FromSlash(key)+".nomi")
+				path := filepath.Join(root, filepath.FromSlash(key)+".nomi")
 				if injected, err := syntheticextern.Inject(nodes, externs, isFFIEntryPath(path)); err == nil {
 					nodes = injected
 				}
@@ -846,6 +862,9 @@ func (dm *DocumentManager) sourceProgram(full *CheckedProgram) *SourceProgram {
 		},
 		PrepareEntry: func(nodes []ast.Node) ([]ast.Node, []TypeError) {
 			nodes, lowerErrs := LowerDerives(nodes)
+			if own != nil {
+				*own = len(nodes)
+			}
 			testNameErrs := CheckDuplicateTestNames(nodes)
 			prog, _ := SynthesizeDerives(nodes)
 			return SynthesizeUniversalDebug(prog), append(lowerErrs, testNameErrs...)
@@ -854,7 +873,6 @@ func (dm *DocumentManager) sourceProgram(full *CheckedProgram) *SourceProgram {
 		Primitives: primitives,
 		Modules:    modules,
 		StdlibFAs:  stdlibFAs,
-		AppTypes:   full.Files[full.Entry].Program().AppTypes,
 	}
 }
 
