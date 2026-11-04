@@ -315,16 +315,16 @@ T
 C embed
 E 0
 N 9
-H 7219fe08c4e04c4d9a2fea4e815c12e45be8f62123ff18f4a318fb446d566a0e
-T ok <root>/std/embed.nomi :: from_entries //! test lines 67-78
-T ok <root>/std/embed.nomi :: impl / read //! test lines 151-157
-T ok <root>/std/embed.nomi :: impl / read_text //! test lines 172-178
-T ok <root>/std/embed.nomi :: impl / list //! test lines 189-197
-T ok <root>/std/embed.nomi :: impl / walk //! test lines 231-235
-T ok <root>/std/embed.nomi :: impl / metadata //! test lines 243-248
-T ok <root>/std/embed.nomi :: impl / exists //! test lines 273-277
-T ok <root>/std/embed.nomi :: impl / paths //! test lines 287-289
-T ok <root>/std/embed.nomi :: impl / sub //! test lines 298-308
+H 76e3cc0f0a82342fd979d5144f7b9663da5759a82b0767c2bab16fced73076d7
+T ok <root>/std/embed.nomi :: from_held //! test lines 103-114
+T ok <root>/std/embed.nomi :: impl / read //! test lines 193-199
+T ok <root>/std/embed.nomi :: impl / read_text //! test lines 214-220
+T ok <root>/std/embed.nomi :: impl / list //! test lines 231-239
+T ok <root>/std/embed.nomi :: impl / walk //! test lines 273-277
+T ok <root>/std/embed.nomi :: impl / metadata //! test lines 285-290
+T ok <root>/std/embed.nomi :: impl / exists //! test lines 315-319
+T ok <root>/std/embed.nomi :: impl / paths //! test lines 329-331
+T ok <root>/std/embed.nomi :: impl / sub //! test lines 340-350
 T test result: ok. 9 passed, 0 failed
 T
 C float

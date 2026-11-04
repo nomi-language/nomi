@@ -309,6 +309,12 @@ func (p *Program) inputs() ([]progcache.Tree, []string) {
 					for _, base := range info.Bases() {
 						trees = append(trees, progcache.Tree{Dir: filepath.Join(info.Root, filepath.FromSlash(base)), All: true})
 					}
+					// Each embedded file is stamped too: a tree's walk skips
+					// hidden names and node_modules, which an `all:`
+					// pattern or a pattern naming the file embeds.
+					for _, f := range info.Files {
+						files = append(files, filepath.Join(info.Root, filepath.FromSlash(f.Path)))
+					}
 				}
 			}
 		}

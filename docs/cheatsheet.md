@@ -26,8 +26,9 @@ compiler checks. The full rules are in the
   computed on first use, once, even when several tasks read it at the same
   time.
 - ``embed site `static` `` is a file-level `embed.Files` holding the files
-  under `static/`, read when the program is compiled, so a built executable
-  carries them. Read one with `Files.read_text(site, "static/index.html")`.
+  under `static/`, found when the program is compiled, so a built executable
+  carries them. Read one with `Files.read_text(site, "static/index.html")`;
+  its bytes are read then, not at startup.
 
 ```nomi-run
 fn area(width: Int, height: Int = 1) -> Int {

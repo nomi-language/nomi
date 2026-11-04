@@ -8,9 +8,10 @@
 // exception, and its runner links nomi/vmrunner/compiler, which brings the
 // front end with it.
 //
-// A native executable is the runner's bytes, then the image, then a fixed
-// 24-byte trailer: the image's offset and length as little-endian uint64s
-// and the magic "NOMIEXE\x01". A WebAssembly runner carries the image in a
+// A native executable is the runner's bytes, then the image (its code, then
+// its embedded files' region; files.go), then a fixed 24-byte trailer: the
+// image's offset and length as little-endian uint64s and the magic
+// "NOMIEXE\x01". The runner reads the code and maps the region. A WebAssembly runner carries the image in a
 // custom section instead (wasm.go). A built binary runs at `nomi run` speed: it
 // skips the front end and the lowering at startup and runs the same VM over
 // the same IR. It is not native code.
