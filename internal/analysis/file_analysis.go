@@ -464,7 +464,10 @@ func cloneManifest(m map[string]map[string][]Recording) map[string]map[string][]
 // reads References.
 func (fa *FileAnalysis) typingDecls(typeDecls func()) {
 	k := fa.kept
-	if k == nil {
+	if k == nil || k.typing {
+		// A step already under way records what this one does: an alias
+		// another file builds at its first lookup (projectAliases) may reach
+		// back into a file that is mid-step.
 		typeDecls()
 		return
 	}
