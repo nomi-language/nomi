@@ -13585,8 +13585,9 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	// is declared or imported) names nothing, so no other file's same-named
 	// type or its impls answer it: that would read a type the file cannot
 	// see. The access stays untyped, as with no such type in the program.
-	if _, bare := n.Object.(*ast.TypeIdent); bare && tqTypeName != "" && c.reg.Lookup(tqTypeName) == nil && c.fa.ModuleScope.Lookup(tqTypeName) == nil &&
-		(c.attachedTestScope == nil || c.attachedTestScope.Lookup(tqTypeName) == nil) {
+	// A type parameter is no such name: checking it reports nothing, so
+	// the owner counts as unbound only when checking it reported so.
+	if ident, bare := n.Object.(*ast.TypeIdent); bare && tqTypeName != "" && c.reportedUndefinedOwner(ident) {
 		tqTypeName = ""
 	}
 	if tqTypeName != "" && !c.dottedInterfaceFunction(n) {
@@ -19215,6 +19216,18 @@ func (c *checker) lookupTypeMethodSymbol(typeName, method, origin string) *Symbo
 	return sym
 }
 
+// reportedUndefinedOwner reports whether checking ident, the owner of a
+// type-qualified access, reported it as a name the file does not bind.
+func (c *checker) reportedUndefinedOwner(ident *ast.TypeIdent) bool {
+	msg := "undefined type or variant '" + ident.Name + "'"
+	for i := len(c.errors) - 1; i >= 0; i-- {
+		if e := c.errors[i]; e.Line == ident.Line && e.Col == ident.Col && e.Message == msg {
+			return true
+		}
+	}
+	return false
+}
+
 // typeMethodSource names which table answered a type-method resolution. Only
 // lookupTypeMethodSymbol acts on it; it exists so the recording lives in one
 // place instead of being duplicated into every caller that needs the answer.
@@ -19243,7 +19256,12 @@ func (c *checker) resolveTypeMethodSymbol(typeName, method, origin string) (*Sym
 	idx := c.fa.Program().ImplIndex
 	byIdentity := idx.LookupTypeMethodByIdentity(origin, typeName, method)
 	local := c.fa.LookupVisibleTypeMethod(typeName, method)
-	if byIdentity != nil && byIdentity != local {
+	// The file's own impl of the method wins: the identity index keeps one
+	// function per receiver and name, so with two files each implementing
+	// their own same-named interface for `List<Int>`, it answers one file's
+	// `List.size` with the other's.
+	ownImpl := local != nil && local.SourceFile != "" && local.SourceFile == c.fa.FilePath
+	if byIdentity != nil && byIdentity != local && !ownImpl {
 		return byIdentity, typeMethodByIdentity
 	}
 	// A receiver whose declaring module is known is never answered by

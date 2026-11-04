@@ -2200,7 +2200,10 @@ an `==`'s impl were dropped as ambiguous
 program's check typing `Box.inspect`, in a file that neither declares nor
 imports a `Box`, through another file's impl by name; a bare type name the
 file binds to nothing now names nothing
-(`TestUndefinedTypeOwnerReadsNoOtherFile`). An empty file's interface holds
+(`TestUndefinedTypeOwnerReadsNoOtherFile`), and answering `List.size`, in a
+file with its own `impl Sized for List<Int>`, with another file's impl of
+another `Sized`: the impl index keyed by receiver and name keeps one, so a
+file's own impl now wins. An empty file's interface holds
 no nodes rather than an empty list, so a check against interfaces passes
 over it as discovery passes over the empty source. A difference the harness
 knows and has not fixed is pinned in `knownInterfaceGaps` by a reproducer
