@@ -812,7 +812,7 @@ func stdPackage(i int) string { return fmt.Sprintf("nomistd%d", i) }
 
 // buildStdlibIndex lowers every stdlib module, in dependency order.
 func buildStdlibIndex() *stdlibIndex {
-	return buildStdlibIndexBy(lowerStdlibModule, nil)
+	return buildStdlibIndexBy(lowerSharedStdModule, nil)
 }
 
 // stdModuleLowering lowers one stdlib module through its view: what
@@ -1500,6 +1500,15 @@ type stdCandidate struct {
 	sib string
 }
 
+// lowerSharedStdModule lowers one of the shared stdlib's modules, asking std
+// to check its bodies first (stdBodies). lowerStdlibModule itself does not
+// ask: a test's fixture module and an edited module bring a view checked
+// from their own source, which std does not carry.
+func lowerSharedStdModule(v *stdModuleView, earlier *stdlibIndex) ([]*stdFunc, []*stdOnce, *ir.Module) {
+	stdBodies(v.module)
+	return lowerStdlibModule(v, earlier)
+}
+
 // lowerStdlibModule emits one stdlib module's lowerable scalar functions as one
 // Go package, and returns every function it saw — lowered or refused — so call
 // sites can resolve or refuse by name.
@@ -1599,7 +1608,6 @@ type stdCandidate struct {
 // TestStdSettling_TailMarksAreNotAssumed
 // hands the pipeline an unmarked tree on purpose.
 func lowerStdlibModule(v *stdModuleView, earlier *stdlibIndex) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module) {
-	stdBodies(v.module)
 	module, pkg := v.module, v.pkg
 	cands, onces, settled, withCycles := v.cands, v.onces, v.settled, v.withCycles
 

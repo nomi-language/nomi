@@ -192,7 +192,7 @@ func listedDump(t *testing.T, k *listedStd) string {
 // does not match this process to be refused rather than decoded.
 func TestStdBundle_RejectsAStaleOrCorruptBundle(t *testing.T) {
 	var recs []*stdModuleRecord
-	buildStdlibIndexBy(lowerStdlibModule, func(name string, v *stdModuleView, m *ir.Module) {
+	buildStdlibIndexBy(lowerSharedStdModule, func(name string, v *stdModuleView, m *ir.Module) {
 		recs = append(recs, recordStdModule(name, v, m))
 	})
 	shared, err := encodeSharedSection(recs)

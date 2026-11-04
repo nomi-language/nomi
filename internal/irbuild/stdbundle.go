@@ -205,7 +205,7 @@ func StdBundle() ([]byte, error) {
 // shared section.
 func lowerStdBundle() (*stdlibIndex, []byte, error) {
 	var recs []*stdModuleRecord
-	idx := buildStdlibIndexBy(lowerStdlibModule, func(name string, v *stdModuleView, irModule *ir.Module) {
+	idx := buildStdlibIndexBy(lowerSharedStdModule, func(name string, v *stdModuleView, irModule *ir.Module) {
 		recs = append(recs, recordStdModule(name, v, irModule))
 	})
 	data, err := encodeSharedSection(recs)
