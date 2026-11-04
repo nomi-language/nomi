@@ -43,6 +43,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "divide"},
 	{module: "duration"},
 	{module: "dynamic"},
+	{module: "embed"},
 	{module: "equatable"},
 	{module: "float"},
 	{module: "fs"},
