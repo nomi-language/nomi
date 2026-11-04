@@ -274,8 +274,8 @@ func (p *Program) cacheImage() ([]byte, error) {
 }
 
 // inputs are what the program was built from: its root's tree, each other
-// module's root (a dependency's), each `embed`'s directory with every file
-// in it, and each of its files and the catalogs its messages read.
+// module's root (a dependency's), each `embed` pattern's base (the
+// directory or file its literal leading names spell) with every file in it, and each of its files and the catalogs its messages read.
 func (p *Program) inputs() ([]progcache.Tree, []string) {
 	root := p.prog.Root
 	if root == "" {
@@ -305,8 +305,10 @@ func (p *Program) inputs() ([]progcache.Tree, []string) {
 		}
 		for _, n := range m.Nodes {
 			if o, ok := n.(*ast.OnceBinding); ok {
-				if info := analysis.EmbedOf(o); info != nil && filepath.IsAbs(info.Dir) {
-					trees = append(trees, progcache.Tree{Dir: info.Dir, All: true})
+				if info := analysis.EmbedOf(o); info != nil && filepath.IsAbs(info.Root) {
+					for _, base := range info.Bases() {
+						trees = append(trees, progcache.Tree{Dir: filepath.Join(info.Root, filepath.FromSlash(base)), All: true})
+					}
 				}
 			}
 		}

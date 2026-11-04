@@ -89,3 +89,49 @@ func TestEmbed_APatternThatMatchesNothingIsADiagnosticAtIt(t *testing.T) {
 		t.Fatalf("diagnostics %+v", got)
 	}
 }
+
+// A nested file's pattern names files from the module root: go to
+// definition on web/pages.nomi's `static` opens the root's static.
+func TestEmbed_DefinitionOnANestedFilesPatternOpensFromTheRoot(t *testing.T) {
+	pages := "pub embed site `static`\n"
+	files := embedProject()
+	files["main.nomi"] = "import {\n    std::embed.Files\n    web::pages\n}\n\nfn main() {\n    _ = Files.paths(pages.site)\n}\n"
+	files["web/pages.nomi"] = pages
+	s, uri := openProject(t, files, "web/pages.nomi")
+	root := filepath.Dir(filepath.Dir(uriToPath(uri)))
+	got, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
+		Position:     offsetPosition(pages, strings.Index(pages, "static")+1),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	locs, ok := got.([]protocol.Location)
+	if !ok || len(locs) != 1 || uriToPath(string(locs[0].URI)) != filepath.Join(root, "static") {
+		t.Fatalf("got %#v, want %s", got, filepath.Join(root, "static"))
+	}
+}
+
+// A literal path that names no embedded file is a diagnostic at the
+// literal.
+func TestEmbed_ALiteralPathNamingNoEmbeddedFileIsADiagnosticAtIt(t *testing.T) {
+	files := embedProject()
+	main := "import std::embed.Files\n\nembed site `static page.html`\n\nfn main() {\n    _ = Files.read_text(site, \"static/indx.html\")\n}\n"
+	files["main.nomi"] = main
+	root := writeProject(t, files)
+	s, published := recordingServer()
+	s.docs.SetWorkspaceRoot(root)
+	uri := pathToURI(filepath.Join(root, "main.nomi"))
+	s.docs.Open(uri, main)
+	s.publish(s.notify, uri)
+	var got []protocol.Diagnostic
+	for u, ds := range published() {
+		if u == uri {
+			got = ds
+		}
+	}
+	if len(got) != 1 || !strings.HasPrefix(got[0].Message, "`static/indx.html` is not embedded in `site`") ||
+		got[0].Range.Start != (protocol.Position{Line: 5, Character: 30}) || got[0].Range.End != (protocol.Position{Line: 5, Character: 48}) {
+		t.Fatalf("diagnostics %+v", got)
+	}
+}

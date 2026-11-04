@@ -220,7 +220,7 @@ otherwise. A program with Go bindings is not kept.
 A program is read again only while the files its build can read are as
 they were: its `.nomi` files and every other in its project and its
 dependencies, `nomi.toml` and the other `.toml` files (message catalogs),
-`go.mod` and `go.sum`, the files under a directory an `embed` reads, and
+`go.mod` and `go.sum`, the files under a folder an `embed` pattern names, and
 any `nomi.toml`, `main.nomi` or `go.mod` above the project. Any change to
 them, or a new `nomi`, builds the program again; other files the project
 holds, such as what a run writes, change nothing. A file saved with the
@@ -926,7 +926,7 @@ The `js/wasm` build keeps the browser build's limits: its file system is in memo
 
 ### Embedded files
 
-A program's `embed` declarations (spec §18 *Embedded files*) are read when the program is compiled, so every build carries their files: an executable, a WebAssembly module, a `--web` folder's `app.wasm` and a `.nomic` hold the bytes in the compiled program, and read no file for them when they run. Delete the source tree and the build still serves its pages and applies its migrations. `nomi run` and `nomi test` read the files each time they compile the program, from the declaring file's directory; the REPL reads them from its working directory; a tour example reads its `// FILE:` data files.
+A program's `embed` declarations (spec §18 *Embedded files*) are read when the program is compiled, so every build carries their files: an executable, a WebAssembly module, a `--web` folder's `app.wasm` and a `.nomic` hold the bytes in the compiled program, and read no file for them when they run. Delete the source tree and the build still serves its pages and applies its migrations. Patterns name files from the module root, as import paths do, whatever directory the declaring file is in. `nomi run` and `nomi test` read the files each time they compile the program; the REPL reads them from its working directory; a tour example reads its `// FILE:` data files.
 
 Only the declarations a program reaches go into its build, so an `embed` nothing reads costs nothing, and a program with none is unchanged. The files count toward the compiled program's size, so a `wasip1/wasm` module's 4 MiB limit (above) includes them. `nomi run --watch` does not watch embedded files: a change to one is picked up at the next run.
 

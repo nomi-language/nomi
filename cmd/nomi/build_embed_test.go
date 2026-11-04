@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // embedProgram embeds a folder of text and a binary file, and prints what
@@ -121,5 +122,51 @@ func TestBuildCommand_EmbeddedFilesTravelInWasmModules(t *testing.T) {
 	got = runNode(t, env, elsewhere, "", node, "--no-warnings", script, wasiMod)
 	if got.exit != 0 || got.stdout != embedProgramOutput {
 		t.Fatalf("the wasip1 module: exit %d\n%s", got.exit, got.transcript())
+	}
+}
+
+// A file in a subdirectory embeds a folder at the module root: its
+// patterns name files from the root, as import paths do, so web/pages.nomi's
+// `assets` is the root's assets, never web/assets. The kept program tracks
+// what the patterns can match: an edit to an embedded file is read on the
+// next run, and an edit outside the patterns' folders keeps the program.
+func TestRunCommand_ANestedEmbedReadsFromTheModuleRoot(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs nomi; -short")
+	}
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"site\"\nentry_points = [\"main\"]\n")
+	mustWrite(t, filepath.Join(dir, "main.nomi"), `import {
+  std::embed.Files
+  std::io
+  web::pages
+}
+
+fn main() {
+  io.print(Files.paths(pages.site))
+  io.print(Files.read_text(pages.site, "assets/x.css")!)
+}
+`)
+	mustWrite(t, filepath.Join(dir, "web", "pages.nomi"), "pub embed site `assets`\n")
+	mustWrite(t, filepath.Join(dir, "assets", "x.css"), "body {}\n")
+	mustWrite(t, filepath.Join(dir, "web", "assets", "y.css"), "p {}\n")
+	mustWrite(t, filepath.Join(dir, "notes.txt"), "one\n")
+	cache := newCacheDir(t)
+	want := "[assets/x.css]\nbody {}\n\n"
+	if got := runNomiIn(t, dir, cache, "run", "main.nomi"); got.exit != 0 || got.stdout != want {
+		t.Fatalf("nomi run:\n%s\nwant stdout %q", got, want)
+	}
+	// A file younger than the cache's racy window is not kept yet; the
+	// second run, its files a moment older, stores the program.
+	time.Sleep(2100 * time.Millisecond)
+	runNomiIn(t, dir, cache, "run", "main.nomi")
+	mustWrite(t, filepath.Join(dir, "notes.txt"), "two\n")
+	if got := runNomiIn(t, dir, cache, "run", "main.nomi"); !got.read() || got.stdout != want {
+		t.Fatalf("after an edit outside the embedded folder, nomi run read %v and printed\n%s", got.report, got)
+	}
+	mustWrite(t, filepath.Join(dir, "assets", "x.css"), "body { margin: 0 }\n")
+	want = "[assets/x.css]\nbody { margin: 0 }\n\n"
+	if got := runNomiIn(t, dir, cache, "run", "main.nomi"); got.exit != 0 || got.stdout != want {
+		t.Fatalf("after an edit to the embedded file, nomi run:\n%s\nwant stdout %q", got, want)
 	}
 }

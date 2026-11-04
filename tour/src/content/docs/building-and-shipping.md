@@ -34,7 +34,7 @@ code your program uses. To run it, you need the VM: `nomi-vm app.nomic`, or
 
 A program that reads files it ships with, such as pages, templates or
 migrations, can carry them inside itself. An `embed` declaration names
-them by pattern, from the declaring file's folder, and the compiler reads
+them by pattern, from the module root as imports are, and the compiler reads
 them when it builds the program, so the executable reads no file for them:
 
 ```nomi-run
