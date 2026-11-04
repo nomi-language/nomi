@@ -7,7 +7,7 @@
 //# fn boot() -> Result<App, String> {
 //#     url = "postgres://localhost/app"
 //#     db = postgres.pool(url)
-//#     queue = pgjobs.queue(db, url)
+//#     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
 //#     Ok(App{..., db, queue, worker: Worker.new(queue, max_running: 4)})
 //# }
 //# ```
@@ -15,7 +15,8 @@
 //# `schema.sql` beside this file is the table, for a project's migrations to
 //# copy, and `schema_upgrade.sql` brings a table made from an earlier
 //# `schema.sql` up to it; `pgjobs.install(conn)` does both where needed, for
-//# tests and small apps.
+//# tests and small apps. `queue` checks the table first and answers an
+//# error naming what an older table lacks.
 //#
 //# A worker claims due jobs with `FOR UPDATE SKIP LOCKED`, so workers in any
 //# number of processes never take the same job. A claimed job holds a lease
@@ -48,16 +49,136 @@ import {
 
 /// A queue in `table` of the database `db` points at. `url` names the same
 /// database for the connection each worker listens on. Finished jobs are
-/// deleted once they are older than `retention`. A table name that is not
-/// lowercase letters, digits and `_` traps.
+/// deleted once they are older than `retention`.
+///
+/// It checks `table` on `db` first, and is an error when the table lacks a
+/// column, index or table this version needs, as one made from an earlier
+/// `schema.sql` does. The error names what is missing; `install`, or
+/// `schema_upgrade.sql` run as a new migration, adds it. A table name that
+/// is not lowercase letters, digits and `_` is an error too.
 pub fn queue(
     db: Conn,
     url: String,
     table: String = "nomi_jobs",
     retention: Duration = Duration.hours(24 * 7),
-) -> Queue {
-    checked = valid_table(table)!
-    Table{db, url, table: checked, retention}
+) -> Result<Queue, sql.Error> {
+    name =
+        valid_table(table)
+        |> Result.map_err(fn message -> sql.Error.Database{code: "42602", message})?
+
+    check_schema(db, name)?
+    Ok(Table{db, url, table: name, retention})
+}
+
+// The columns of the jobs table the queue's statements read or write.
+once required_columns = [
+    "id",
+    "queue",
+    "kind",
+    "args",
+    "state",
+    "attempt",
+    "max_attempts",
+    "run_at",
+    "locked_until",
+    "locked_by",
+    "errors",
+    "inserted_at",
+    "finished_at",
+    "priority",
+    "unique_key",
+    "unique_states",
+]
+
+// An error naming what `table` lacks of what the queue's statements need:
+// its columns, the unique index an enqueue's ON CONFLICT names, and the
+// schedules table. Names resolve through the search path, as the queue's
+// statements do. The other indexes only make it faster, and are not checked.
+fn check_schema(db: Conn, table: String) -> Result<Unit, sql.Error> {
+    schedules = "${table}_schedules"
+    unique = "${table}_unique"
+
+    statement = Sql"""
+        SELECT 'column' AS kind, attname::text AS name FROM pg_attribute
+        WHERE attrelid = to_regclass(${table}) AND attnum > 0 AND NOT attisdropped
+        UNION ALL
+        SELECT 'relation', relname::text FROM pg_class
+        WHERE oid = to_regclass(${schedules}) OR oid = to_regclass(${unique})
+        """
+
+    rows = Conn.query(db, statement)?
+
+    seed: Result<#(List<String>, List<String>), sql.Error> = Ok(#([], []))
+
+    #(columns, relations) = Iter.reduce(rows, seed, fn acc, row -> {
+        #(cs, rs) = acc?
+        name = Row.get<String>(row, "name")?
+
+        if Row.get<String>(row, "kind")? == "column" {
+            Ok(#(cs + [name], rs))
+        } else {
+            Ok(#(cs, rs + [name]))
+        }
+    })?
+
+    if columns == [] {
+        return Err(
+            sql.Error.Database{
+                code: "42P01",
+                message: "pgjobs: the jobs table ${table} does not exist. Call pgjobs.install(conn) before pgjobs.queue, or create it in a migration from lib/jobs/postgres's schema.sql${renamed(
+                    table
+                )}.",
+            }
+        )
+    }
+
+    missing_columns =
+        required_columns
+        |> Iter.filter(fn c -> not (c in columns))
+        |> Iter.to_list()
+
+    lacks =
+        [
+            if missing_columns != [] {
+                "the columns ${String.join(missing_columns, ", ")}"
+            } else {
+                ""
+            },
+            if not (unique in relations) {
+                "the index ${unique}"
+            } else {
+                ""
+            },
+            if not (schedules in relations) {
+                "the table ${schedules}"
+            } else {
+                ""
+            },
+        ]
+        |> Iter.filter(fn s -> s != "")
+        |> Iter.to_list()
+
+    if lacks == [] { return Ok(Unit) }
+
+    Err(
+        sql.Error.Database{
+            code: "42703",
+            message: "pgjobs: the jobs table ${table} is older than this version of pgjobs and lacks ${String.join(
+                lacks,
+                "; ",
+            )}. Call pgjobs.install(conn) before pgjobs.queue, or add lib/jobs/postgres's schema_upgrade.sql to your migrations as a new migration${renamed(
+                table
+            )}.",
+        }
+    )
+}
+
+fn renamed(table: String) -> String {
+    if table == "nomi_jobs" {
+        ""
+    } else {
+        ", with nomi_jobs replaced by ${table}"
+    }
 }
 
 /// Create `table`, its indexes and its schedules table, as `schema.sql`
