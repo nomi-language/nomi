@@ -47,7 +47,7 @@ import (
 
 // FormatVersion is the version the encoder writes and the only one the
 // decoder reads. Bump it with any change to what is written.
-const FormatVersion = 47
+const FormatVersion = 48
 
 // formatMagic opens every encoded image.
 const formatMagic = "NOMIIR\x00"
@@ -261,23 +261,9 @@ func WithConstTexts(texts map[*Const]string) EncodeOption {
 // EncodeImage writes im in the current format. The same image gives the same
 // bytes.
 func EncodeImage(im Image, opts ...EncodeOption) ([]byte, error) {
-	e := &encoder{
-		strs: map[string]uint64{}, syms: map[*Symbol]uint64{},
-		vts: map[*ValType]uint64{}, tys: map[*Type]uint64{},
-		tabs: map[*Table]uint64{}, fns: map[*Func]uint64{},
-	}
+	e := newEncoder()
 	for _, o := range opts {
 		o(e)
-	}
-	for i, v := range sharedValTypes {
-		e.vts[v] = uint64(i + 1)
-		e.vtL = append(e.vtL, v)
-	}
-	e.doneVT = len(sharedValTypes)
-	// No position has been written in any buffer yet, so the first one
-	// names its file whatever the file's string number is.
-	for _, b := range []*wbuf{&e.fnBuf, &e.vtBuf, &e.tyBuf, &e.modBuf} {
-		b.file = noFile
 	}
 	w := &e.modBuf
 	w.uv(uint64(len(im.Modules)))
@@ -333,6 +319,7 @@ func EncodeImage(im Image, opts ...EncodeOption) ([]byte, error) {
 	body.uv(uint64(len(e.symL)))
 	for _, s := range e.symL {
 		body.uv(e.strs[s.name])
+		body.uv(e.strs[s.link])
 	}
 	body.uv(uint64(len(e.tabL)))
 	body.uv(uint64(len(e.vtL) - len(sharedValTypes)))
@@ -354,6 +341,26 @@ func EncodeImage(im Image, opts ...EncodeOption) ([]byte, error) {
 // EncodeModules is EncodeImage for a module set with no entry.
 func EncodeModules(mods []*Module) ([]byte, error) {
 	return EncodeImage(Image{Modules: mods, Entry: -1})
+}
+
+// newEncoder is an encoder that has numbered only the shared scalar types.
+func newEncoder() *encoder {
+	e := &encoder{
+		strs: map[string]uint64{}, syms: map[*Symbol]uint64{},
+		vts: map[*ValType]uint64{}, tys: map[*Type]uint64{},
+		tabs: map[*Table]uint64{}, fns: map[*Func]uint64{},
+	}
+	for i, v := range sharedValTypes {
+		e.vts[v] = uint64(i + 1)
+		e.vtL = append(e.vtL, v)
+	}
+	e.doneVT = len(sharedValTypes)
+	// No position has been written in any buffer yet, so the first one
+	// names its file whatever the file's string number is.
+	for _, b := range []*wbuf{&e.fnBuf, &e.vtBuf, &e.tyBuf, &e.modBuf} {
+		b.file = noFile
+	}
+	return e
 }
 
 func (e *encoder) fail(format string, args ...any) {
@@ -417,6 +424,7 @@ func (e *encoder) sym(s *Symbol) uint64 {
 		return i
 	}
 	e.str(s.name)
+	e.str(s.link)
 	i := uint64(len(e.symL) + 1)
 	e.syms[s] = i
 	e.symL = append(e.symL, s)
