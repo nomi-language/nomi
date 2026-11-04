@@ -344,8 +344,14 @@ func (g *gen) irBootResultParts(result kind) (app, errK kind, ok bool) {
 // or a boot in one of the entry's test groups. An app-field read in a
 // program that starts none has nothing to find.
 func (g *gen) irDeclaresBoot() bool {
-	if g.reg != nil && g.reg.perFile != nil && !g.reg.perFile.isEntry {
-		return g.reg.perFile.entryBoots
+	if g.reg != nil && g.reg.perFile != nil {
+		if !g.reg.perFile.isEntry {
+			return g.reg.perFile.entryBoots
+		}
+		if g.reg.perFile.entryBoots {
+			// A session file that runs under an earlier file's boot.
+			return true
+		}
 	}
 	if g.bootDecl() != nil {
 		return true

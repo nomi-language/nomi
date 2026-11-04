@@ -1180,6 +1180,15 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			if d := bl.g.onces[id.Name]; d != nil && d.k.tag == tagFunc {
 				return bl.indirectCall(t)
 			}
+			// The same over a `once` another file declares and this one
+			// imports by name: the call reads that file's cell.
+			if g := bl.g; g.onces[id.Name] == nil && g.files != nil && g.reg != nil {
+				if site, ok := g.files.lookupBare(g.srcFA(), id); ok && site.once != nil && site.unit < len(g.reg.gens) && g.reg.gens[site.unit] != nil {
+					if od := g.reg.gens[site.unit].oncesByDecl[site.once]; od != nil && od.k.tag == tagFunc {
+						return bl.indirectCall(t)
+					}
+				}
+			}
 		}
 	} else {
 		return bl.indirectCall(t)
