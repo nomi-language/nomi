@@ -106,6 +106,13 @@ func (g *gen) irImplSlotDefaults(d *implDef, it *implItem) {
 		fd == nil || !fd.Public || len(it.params) != len(fd.Params) || !it.lowerable {
 		return
 	}
+	// A member with type parameters of its own is lowered per instance, and
+	// an instance's accessors are built when a call asks for them, under the
+	// instance's frame and the name the call gives (methodInstSlotDefaults).
+	// Building them here too would define each accessor twice.
+	if len(fd.TypeParams) > 0 {
+		return
+	}
 	if def := d.recv.def; d.recv.tag != tagNamed || def == nil || def.instOrigin != nil || def.genericOf != nil {
 		return
 	}
