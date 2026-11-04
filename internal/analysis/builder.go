@@ -2100,6 +2100,13 @@ func (b *builder) defineInterface(n *ast.InterfaceDef, scope *Scope) *Scope {
 		b.define(pos, sym)
 	}
 	inner := b.defineTypeParams(n.TypeParams, scope)
+	if inner == scope {
+		// An interface with no type parameters still gets a scope of its
+		// own, so its `self` is not defined in the enclosing one: a module
+		// scope that bound `self` made a `//!` prompt's `import
+		// std::http.{self, ...}` look like it rebound a module name.
+		inner = NewScope(scope)
+	}
 	// Define `self` in the method-signature scope so `self` in type position
 	// (`fn hello(value: self) -> String`) records a hover / go-to-def reference
 	// via walkTypeExpr's SelfType case. It resolves to the interface itself —

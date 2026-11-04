@@ -397,7 +397,7 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 		if !ok || len(at.Params) != len(bt.Params) {
 			return typeErrorf("cannot unify %s with %s", a, b)
 		}
-		if m == unifyAssign || m == unifyAssignIn {
+		if m == unifyAssign || m == unifyAssignIn || m == unifyAssignCo {
 			// b's function is called with a's arguments, so each of a's
 			// parameters flows into b's (contravariant), and b's result
 			// into a's (covariant).

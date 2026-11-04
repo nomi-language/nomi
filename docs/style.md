@@ -1883,6 +1883,10 @@ not `Result<String, String>`, whose callers can only compare text. Keep a
 that only reports why it stopped (§38). A variant carries the data its
 message needs (`InvalidDigit Int`), not the message.
 
+An HTTP app's error enum implements std::http's `ToResponse` as well, so a
+handler returns `Result<Response, AppError>` and passes failures up with
+`?` rather than turning each one into a page where it happens.
+
 ### 49. Doc comments and examples
 
 Put a `///` doc comment (spec §2 *Comments*) on every `pub` declaration, and
