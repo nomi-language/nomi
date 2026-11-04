@@ -189,6 +189,12 @@ fn main() -> Result<Unit, http.Error> {
 The page cannot listen on a port, so this one does not run here.
 `nomi run` serves it on port 8080.
 
+A handler that reads a posted form with `Request.form` reads at most
+10 MB of it, and `Request.multipart_form` at most 32 MB; a larger body is
+`Error.BodyTooLarge`. `Server{max_body: Some(n)}` sets one limit for every
+request, and `http.limit_body(n)` one for a route, such as an upload route
+that needs more.
+
 ## Storing files
 
 Uploaded files go in a [`Store`](/reference/storage/), which keeps each
