@@ -203,7 +203,7 @@ needs no `go.mod`.
 
 ### The REPL
 
-The REPL compiles each input as a new program that sees the declarations and top-level bindings of the inputs before it, and runs it on one live VM. An earlier input never runs again: a later input reads the value an earlier binding computed, and a closure keeps the value it captured. Redefining a function or type affects later inputs only. An input that fails to check, faults or is blocked prints its error and changes nothing.
+The REPL compiles each input as one more file of the session's program, which sees the declarations and top-level bindings of the inputs before it, and runs it on one live VM. An earlier input is never checked, compiled or run again, so an input takes as long in a long session as in a new one: a later input reads the value an earlier binding computed, and a closure keeps the value it captured. Redefining a function affects later inputs only. Redeclaring a type with a different declaration drops the values, functions and types that name the old one, with a note; redefining an impl replaces the old one everywhere. An input that fails to check, faults or is blocked prints its error and changes nothing.
 
 ### The artifact cache
 

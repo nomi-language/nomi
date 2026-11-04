@@ -161,6 +161,10 @@ type buildInputs struct {
 	// and checked later (CheckDeferredBodies), and the unused checks,
 	// which read bodies, wait for that walk.
 	deferStdBodies bool
+	// session builds a REPL session's file (SourceProgram.Session): an
+	// inherent impl may extend a type another file declares, and the
+	// entry's own boot adds to appTypes' application types.
+	session bool
 }
 
 func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map[string]*Scope, stdlibFAs map[string]*FileAnalysis, projectRoot string, entryAbsPath string, entryModRel string, placeEntry bool, loader FileLoader, mfst *Manifest, in *buildInputs) (*FileAnalysis, map[string]*FileAnalysis, map[string][]ast.Node) {
@@ -363,7 +367,15 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		// defineSymbolStub) then see exactly like hand-written impls.
 		// Errors are internal parser-regression guards; surface them
 		// alongside the derive errors.
-		lowered, lowerErrs := LowerDerives(nodes)
+		var imported func(string) ast.Node
+		if in != nil && in.session {
+			// A session's file may derive for a type another declares.
+			imported = ImportedTypeDecl(nodes, func(k string) ([]ast.Node, bool) {
+				other, ok := proj.Files[k]
+				return other, ok
+			})
+		}
+		lowered, lowerErrs := LowerDerivesWith(nodes, imported)
 		loweredLen[key] = len(lowered)
 		extended, errs := SynthesizeDerives(lowered)
 		errs = append(lowerErrs, errs...)
@@ -1020,7 +1032,15 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		}
 	}
 	if in != nil && in.appTypes != nil {
-		appTypes = in.appTypes(filesByKey)
+		given := in.appTypes(filesByKey)
+		if in.session {
+			for _, st := range appTypes {
+				if !slices.Contains(given, st) {
+					given = append(given, st)
+				}
+			}
+		}
+		appTypes = given
 	}
 	onces := NewOnceTable()
 	for _, fb := range all {
@@ -1161,6 +1181,13 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		// same file as the inherent impl. Type-qualified functions are the type's
 		// own API, not extension methods.
 		inherentDeclaredLocally := func(module, name string) bool {
+			if in != nil && in.session {
+				for _, types := range declaredTypesByFile {
+					if types[name] {
+						return true
+					}
+				}
+			}
 			return declaredTypesByFile[module][name]
 		}
 		programErrs = append(

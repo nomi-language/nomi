@@ -438,6 +438,9 @@ interfaces of the rest and lowers them on their own
 file](#lowering-one-file)); a check's `FileCheck` carries the other files
 its build read, which such a lowering declares. See
 [checking against interfaces](#checking-against-interfaces) for the harness.
+A REPL session's program grows by one file per input, checked against the
+earlier files' interfaces kept in memory (`ProgramInterfaces.AddFile`; see
+[REPL](#repl)).
 
 ## Language server analysis
 
@@ -758,6 +761,11 @@ twice do not count), the linked program to define every name the whole
 one does, and no file to miss. See [files lower on their own as in the
 program](#files-lower-on-their-own-as-in-the-program) for the harness over
 every recorded program.
+
+`LowerSessionFile` (session.go) is the REPL's form of it: a session's newest
+file lowered against the modules the earlier files lowered, kept in memory,
+with what a lowering of one file of a whole program answers a miss for
+taken as it comes ([REPL](#repl)).
 
 ### Instantiation and dispatch
 
@@ -1839,8 +1847,101 @@ module.
 
 ## REPL
 
-`nomi` with no arguments keeps one live VM and links each input into it as
-a new program. It is lexically scoped across inputs, as GHCi is.
+`nomi` with no arguments keeps one live VM and links each input into it.
+It is lexically scoped across inputs, as GHCi is (`cmd/nomi/repl_vm.go`
+says how each kind of definition carries).
+
+**Inputs as files.** Each input is one file of the session's program,
+`repl_in<N>` (a key with no directory, so an `embed` pattern reads the
+working directory). Its file imports by name, from the earlier input that
+made it, each function, `once`, type, interface or embed in scope that the
+input's text names, and imports whole each earlier input with an inherent
+impl of a type it imports, since the type's members are found through
+it. A session value it names is declared again in the file as a `once`
+read from the session's store. Its own declarations get a generated `pub`
+line above them, so a later input can import them. Versioning falls out of
+the files: a redefinition is declared in its own input's file, and an
+earlier file keeps importing what it imported, so nothing is renamed.
+
+The file is checked against the interfaces of the earlier files
+(`vmhost.Session.CheckFile` and `LoadFile`, `vmhost/session_files.go`):
+one `analysis.ProgramInterfaces` lives for the session, made by
+`NewStoredInterfaces` over `frontend.Checker.SessionSource`, and grows a
+file at a time with `AddFile`; `SetEntry` makes each new file the entry
+while it is checked, and `RemoveFile` takes out the file of an input that
+failed. Each file's impl headers are resolved once, by its own check, and
+kept while the file is in the session. `frontend.Checker.CheckSessionFile`
+reports the file's diagnostics as a check of the program from source
+reports the entry's; the reductions over every file's bodies are not run
+again, since each earlier file passed them. A session's program
+(`SourceProgram.Session`) differs from a project in what one input could
+do to an earlier one's type when the inputs were one file: an inherent
+impl may extend a type another of its files declares, and a `derive` may
+name one, lowered from that file's declaration (`analysis.LowerDerivesWith`,
+`ImportedTypeDecl`) with the derive itself as the impl's origin, so the
+impl's header is the input's. Each new file is the entry while it is
+checked, so its own boot's application type joins the ones earlier boots
+returned (`Session.Commit` adds them to the program's `AppTypeNames`).
+
+A `fn boot` runs with every input after the one that declares it, as it
+did when each input was a program of every live declaration. The machine
+keeps the boot it ran when a new entry declares none
+(`vm.Machine.Extend`); a later input's file imports the boot's file whole,
+its `main` is checked as running under that boot
+(`analysis.CheckAppRootsUnder`, `Session.SetBoot`), and its lowering reads
+application fields as an entry with a boot does (`SessionObjects.Boots`).
+
+The file is lowered on its own (`irbuild.LowerSessionFile`) against the
+modules the earlier files lowered, which the session keeps in memory
+(`irbuild.SessionObjects`) and the machine already links: every earlier
+file its check read is `fromObjects`, and the new file's names resolve to
+the earlier modules' symbols by linkage name, as `LowerFile` resolves kept
+objects. Two things `LowerFile` answers a miss for are taken as they come.
+An earlier file that declares anything generic is read with its bodies
+grafted onto its interface (`ProgramInterfaces.SetBodies`,
+`analysis.GraftBodies`) and checked, and its gen is `linked` rather than
+`fromObjects`, so it lowers the instances the new file asks for and no
+earlier lowering made, into a module of its own. The registry's
+program-wide sets (instances held erased, enums boxed, refused synthesized
+impls) grow by addition: nothing before the new file is lowered again.
+The new file's modules are linked into the live machine with
+`vm.Machine.Extend`, and committed to the session's objects once the input
+ran (`Session.Commit`).
+
+A redefined impl is taken out of its earlier file's text
+(`Session.ReplaceFile`, its lines blanked) before the input is checked, so
+no check sees two, and put back if the input fails. Once the input ran,
+each of the old impl's functions is redirected to the new one's
+(`Session.Supersede`, `vm.Machine.Redirect`, matched by linkage name with
+the file's key changed), so code an earlier input compiled calls the new
+impl, as it did when every input re-lowered every earlier declaration.
+
+Two compiler gaps showed once inputs were files, and are fixed for every
+program: a call to a function-valued `once` another file declares and this
+one imports by name was declined (`TestIROnceSibling_ACallThroughAnImportedFunctionValuedOnce`),
+and the impl header of `impl Named for Box<T>`, a generic receiver with no
+`<T>` clause, named its own file through `T`, so a check against
+interfaces saw the impl only in files that imported it
+(`TestAGenericReceiversImplIsSeenWithoutItsFile`).
+
+What still differs from the REPL before inputs were files: an undefined
+name's `did you mean` hint offers only the names the input's file declares
+or imports, and `derive Debug` in a later input for an earlier input's
+type leaves two Debug impls, so inspecting a value of the type is BLOCKED
+(`struct R { x: Int }`, then `derive Debug for R`, then `R{x: 5}`).
+
+**Cost.** `TestReplVM_AnInputsCostDoesNotGrowWithTheSession` counts what
+each input's checks build (top-level declarations of its file and the
+files they read) and its lowering makes (functions), from
+`Session.Cost`, and requires the hundredth input of a session to cost what
+an input of the same shape early in it did. `NOMI_REPL_TIMING=500 go test
+./cmd/nomi -run TestReplVM_WallTimePerInput -v` prints wall time per
+input. On an Apple M2 Max, for inputs that each declare a function and a
+value and call the first input's function (median of nine inputs): input
+10 takes 2.4 ms, input 100 2.5 ms and input 500 2.9 ms. When each input
+was a program of every live declaration's source, they took 2.4 ms, 9.1 ms
+and 42.6 ms. The first input takes about 0.8 s either way, for the
+stdlib.
 
 ## Formatter
 

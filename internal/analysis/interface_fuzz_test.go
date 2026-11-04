@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -327,6 +328,35 @@ func TestUndefinedTypeOwnerReadsNoOtherFile(t *testing.T) {
 	}
 	if !strings.Contains(want, "undefined type or variant 'Box'") {
 		t.Fatalf("the reproducer no longer names an undefined Box:\n%s", want)
+	}
+}
+
+// TestAGenericReceiversImplIsSeenWithoutItsFile holds an impl for a generic
+// receiver written without a `<T>` clause (`impl Named for Box<T>`) to the
+// same check from source and against interfaces in a file that imports
+// the interface and the type but not the impl's file, and so sees the
+// impl. Its header named its own file too, through `T`, so a check against
+// interfaces read the impl only in a file that imported its file, and
+// `[Box{v: 1}]` as `List<Named>` was a type mismatch there.
+func TestAGenericReceiversImplIsSeenWithoutItsFile(t *testing.T) {
+	p := incrementalProject{name: "generic receiver impl", entry: "main", texts: map[string]string{
+		"box":   "pub struct Box<T> {\n    v: T\n}\n",
+		"named": "pub interface Named {\n    fn name(x: self) -> String\n}\n",
+		"impls": "import {\n    box.{Box}\n    named.{Named}\n}\n\nimpl Named for Box<T> {\n    fn name(_b: Box<T>) -> String {\n        \"box\"\n    }\n}\n",
+		"use":   "import {\n    box.{Box}\n    named.{Named}\n}\n\npub fn boxes() -> List<Named> {\n    [Box{v: 1}]\n}\n",
+		"main":  "import {\n    std::io\n    named.{Named}\n    use\n    impls\n}\n\nfn main() {\n    io.inspect(use.boxes() |> Iter.map(fn x -> Named.name(x)) |> Iter.to_list())\n}\n",
+	}}
+	want, got := interfaceDumps(p, p.texts)
+	if want != got {
+		t.Fatalf("checked against interfaces differs from a full check:\n%s", dumpDiff(want, got))
+	}
+	dm := newManager()
+	full := dm.CheckProgram(p.root(), p.entry, p.texts)
+	fromInterfaces, _ := dm.ImplHeadersForTest(full)
+	for _, h := range fromInterfaces["impls"] {
+		if slices.Contains(h.Files, "impls") {
+			t.Errorf("the impl's header names its own file: %v", h.Files)
+		}
 	}
 }
 

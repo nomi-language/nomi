@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -73,7 +74,7 @@ func FileProgram(fc *analysis.FileCheck, key, path, root string, hasTests bool) 
 			path = k + ".nomi"
 		}
 		analysis.MarkTailCalls(fc.FileNodes[k])
-		p.Modules = append(p.Modules, Module{Path: path, Name: k, Nodes: fc.FileNodes[k], FA: fa})
+		p.Modules = append(p.Modules, Module{Path: path, Name: k, Nodes: fc.FileNodes[k], FA: fa, bodies: slices.Contains(fc.Bodies, k)})
 	}
 	return p
 }

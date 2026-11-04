@@ -79,6 +79,13 @@ type SourceProgram struct {
 	// not at hand (NewStoredInterfaces).
 	AppTypes     []*StructType
 	AppTypeNames []AppTypeName
+	// Session marks a REPL session's program, typed a file at a time
+	// (frontend.Checker.SessionSource): an inherent impl may extend a type
+	// another of its files declares, as an input could extend a type an
+	// earlier input declared when the inputs were one file, and the
+	// entry's own boot adds its application type to AppTypeNames, since
+	// each new file is the entry while it is checked.
+	Session bool
 }
 
 // AppTypeName is an application type by its declaring file's origin and
@@ -115,6 +122,9 @@ type ProgramInterfaces struct {
 	// impl headers once worked out (implHeaders).
 	paths   map[string]string
 	headers map[string][]ImplHeader
+	// bodies holds the files a check reads with their bodies grafted onto
+	// their interfaces (SetBodies).
+	bodies map[string]bool
 }
 
 // NewProgramInterfaces extracts and writes the interface of every file of
@@ -219,6 +229,75 @@ func NewStoredInterfaces(sp *SourceProgram, files map[string]StoredInterface) *P
 	}
 	return pi
 }
+
+// AddFile gives pi the project file with key at path, whose nodes sp's
+// Source answers, one file at a time: a program that grows by files, as a
+// REPL session's does, with no check of the whole program. Its interface
+// is extracted and written, the files it imports are recorded, and its
+// impl headers are worked out by its first check (Check) or by the first
+// check that asks for them. A key added again is replaced. It answers
+// false when Source cannot give the file.
+func (pi *ProgramInterfaces) AddFile(key, path string) bool {
+	nodes, ok := pi.sp.Source(key)
+	if !ok {
+		return false
+	}
+	fi := ExtractInterface(key, path, nodes)
+	pi.encoded[key] = fi.Encode()
+	pi.paths[key] = path
+	pi.imports[key] = pi.projectKeys(importsOf(fi.Nodes))
+	delete(pi.headers, key)
+	return true
+}
+
+// RemoveFile takes the file with key out of pi: no later check reads it.
+func (pi *ProgramInterfaces) RemoveFile(key string) {
+	delete(pi.encoded, key)
+	delete(pi.paths, key)
+	delete(pi.imports, key)
+	delete(pi.headers, key)
+}
+
+// SetEntry makes the file with key the program's entry, which a check
+// builds as the entry is built: its derives lowered and its entry checks
+// run. A program that grows by files makes each new file its entry in
+// turn.
+func (pi *ProgramInterfaces) SetEntry(key, path string) {
+	pi.sp.Entry, pi.sp.EntryPath = key, path
+}
+
+// SetBodies makes the checks after it read the files with the keys given
+// with their bodies: each one's interface with its source's bodies grafted
+// on (GraftBodies), and its bodies checked by the check that reads it, so a
+// lowering of the checked file can lower an instance of a generic
+// declaration of that file the earlier lowerings did not make. Nil reads
+// every file as its interface alone.
+func (pi *ProgramInterfaces) SetBodies(keys map[string]bool) { pi.bodies = keys }
+
+// decodeForCheck answers the nodes a check reads of the file with key: its
+// interface, with its bodies when SetBodies asks for them.
+func (pi *ProgramInterfaces) decodeForCheck(key string) []ast.Node {
+	nodes := pi.decode(key)
+	if !pi.bodies[key] {
+		return nodes
+	}
+	src, ok := pi.sp.Source(key)
+	if !ok {
+		return nodes
+	}
+	if _, err := GraftBodies(nodes, src); err != nil {
+		return pi.decode(key)
+	}
+	return nodes
+}
+
+// ImplHeadersOf answers the impl headers of the file with key, worked out
+// once (implHeaders).
+func (pi *ProgramInterfaces) ImplHeadersOf(key string) []ImplHeader { return pi.implHeaders(key) }
+
+// Closure answers the module keys of the project files a check of the file
+// with key reads whole: the files it imports, and theirs.
+func (pi *ProgramInterfaces) Closure(key string) map[string]bool { return pi.closure(key) }
 
 // Keys answers the module keys of the files with an interface, sorted.
 func (pi *ProgramInterfaces) Keys() []string {
@@ -419,7 +498,7 @@ func implHeaderFiles(fa *FileAnalysis, block *ast.ImplBlock, keyOf func(path str
 				ref = lookupTypeName(fa.ModuleScope, name)
 			}
 			sym := resolvedSymbol(ref)
-			if sym == nil || sym.SourceFile == "" {
+			if sym == nil || sym.SourceFile == "" || implicitTypeParam(sym) {
 				return true
 			}
 			if k := keyOf(sym.SourceFile); k != "" {
@@ -434,6 +513,13 @@ func implHeaderFiles(fa *FileAnalysis, block *ast.ImplBlock, keyOf func(path str
 	}
 	sort.Strings(files)
 	return files
+}
+
+// implicitTypeParam reports whether sym is a type parameter a generic
+// receiver names without a `<T>` clause (`impl Named for Box<T>`): a type
+// symbol with no declaration and no type, which names no file.
+func implicitTypeParam(sym *Symbol) bool {
+	return sym.Kind == SymbolType && sym.Node == nil && sym.Type == nil
 }
 
 // lookupTypeName answers the symbol a type name means in scope: a bare
@@ -557,6 +643,9 @@ type FileCheck struct {
 	// from its check (irbuild's per-file lowering) declares them.
 	Files     map[string]*FileAnalysis
 	FileNodes map[string][]ast.Node
+	// Bodies are the keys of the files of Files read with their bodies
+	// (ProgramInterfaces.SetBodies).
+	Bodies []string
 }
 
 // Check checks the file with key, which has an interface, against the
@@ -579,6 +668,16 @@ func (pi *ProgramInterfaces) Check(key string) *FileCheck {
 	} else {
 		out.Check = checkSibling(fa, nodes)
 	}
+	// A file read with its bodies has them checked, so they are typed for
+	// a lowering; it passed its own check when it was checked as itself.
+	for k := range pi.bodies {
+		if fa := files[k]; fa != nil {
+			CheckTypes(fa, fileNodes[k])
+			MarkTailCalls(fileNodes[k])
+			out.Bodies = append(out.Bodies, k)
+		}
+	}
+	sort.Strings(out.Bodies)
 	MarkTailCalls(nodes)
 	if _, ok := pi.headers[key]; !ok {
 		// Its impl headers, which a check of another file asks for, are
@@ -638,9 +737,9 @@ func (pi *ProgramInterfaces) buildAll(key string, closure map[string]bool, relev
 		case k == key:
 			return pi.source(k), nil
 		case closure[k]:
-			return pi.decode(k), nil
+			return pi.decodeForCheck(k), nil
 		case relevant[k] != nil:
-			return implsOnly(pi.decode(k), relevant[k]), nil
+			return implsOnly(pi.decodeForCheck(k), relevant[k]), nil
 		}
 		return nil, errNotInClosure
 	}
@@ -666,6 +765,7 @@ func (pi *ProgramInterfaces) buildAll(key string, closure map[string]bool, relev
 			return out
 		},
 		programDiags: func(k string) []TypeError { return pi.diags[k] },
+		session:      sp.Session,
 	}
 
 	if key == sp.Entry {

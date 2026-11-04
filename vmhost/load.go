@@ -47,6 +47,8 @@ type config struct {
 	// session is the REPL session a program is loaded for: it provides the
 	// session's host functions and keeps earlier inputs' imports legal.
 	session *Session
+	// generate lowers the checked program, irbuild.GenerateIR when nil.
+	generate func(*irbuild.Program) (*irbuild.Result, error)
 	// cache, when set, keeps the program once it loads cleanly (WithCache).
 	cache *Cache
 }
@@ -327,7 +329,11 @@ func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 		if cfg.lowering != nil {
 			prog.Stop = func() bool { return cfg.lowering.Err() != nil }
 		}
-		res, _, err = irbuild.GenerateIR(prog)
+		if cfg.generate != nil {
+			res, err = cfg.generate(prog)
+		} else {
+			res, _, err = irbuild.GenerateIR(prog)
+		}
 		if errors.Is(err, irbuild.ErrStopped) {
 			err = cfg.lowering.Err()
 		}

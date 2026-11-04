@@ -72,6 +72,11 @@ type Module struct {
 	// module's own, when this module is a std module checked from edited
 	// source (programstd.go's implFuncTwins). Nil otherwise.
 	twins map[ast.Node]ast.Node
+	// bodies marks, in a lowering of one session file, an earlier file
+	// its check read with its bodies: its gen lowers the instances of its
+	// generic declarations the file asks for and the earlier lowerings did
+	// not make (session.go).
+	bodies bool
 }
 
 // Program is a checked Nomi program. Modules[0] is the entry.
@@ -324,7 +329,7 @@ type Result struct {
 	kept *keptState
 	// perFileTables are, for a lowering of one file, the registry's
 	// program-wide sets once it is done, and file what it lowered.
-	perFileTables struct{ erased, boxed []string }
+	perFileTables struct{ erased, boxed, synthRefused []string }
 	file          *relowered
 	// declines and refusals are each attempt's decline and each refused
 	// construct, by the file it is in (perfile.go).
@@ -426,6 +431,9 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		gens[i] = newGen(&p.Modules[i], reg.pkgOf[i], std, files, i, reg)
 		gens[i].linked = linked != nil && i >= own
 		gens[i].fromObjects = p.objects != nil && i > 0 && i < own
+		if gens[i].fromObjects && p.Modules[i].bodies {
+			gens[i].fromObjects, gens[i].linked = false, true
+		}
 	}
 	reg.gens = gens
 	// One table of generic stdlib instances for the whole program, so a
@@ -594,6 +602,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	res.declines, res.refusals = declines.byFile(), refusalsByFile(unsupported)
 	if p.perFile != nil {
 		res.perFileTables.erased, res.perFileTables.boxed = sortedSet(reg.erasedInsts), sortedSet(reg.boxedEnums)
+		for decl := range synthRefused(gens[:1]) {
+			if name, ok := reg.linkNames[decl]; ok {
+				res.perFileTables.synthRefused = append(res.perFileTables.synthRefused, name.String())
+			}
+		}
 	}
 	if perFileHarness() {
 		if err := res.relowerEachFile(p); err != nil {
