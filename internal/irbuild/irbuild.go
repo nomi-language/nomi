@@ -337,6 +337,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		return nil, nil, ErrStopped
 	}
 	reg := buildTypeRegistry(p)
+	reg.linkNames = programLinkNames(p)
 	// The program's own files as each other's call sites see them, indexed
 	// before any of them is lowered: whether a cross-file reference closes an
 	// import cycle is a whole-program property. See siblings.go.
@@ -490,9 +491,15 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		}
 		irLintFinished(m)
 	}
-	return &Result{HasMain: hasMain,
+	res = &Result{HasMain: hasMain,
 		IR: irMods, irLibraries: irLibraries, irHostKeys: hostKeys, Literals: literals,
-		Exports: exports}, refusal, nil
+		Exports: exports}
+	if linksThroughObjects() {
+		if err := relinkThroughObjects(res); err != nil {
+			return nil, nil, err
+		}
+	}
+	return res, refusal, nil
 }
 
 // definesMain reports whether the module declares a zero-parameter `fn main`.

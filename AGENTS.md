@@ -84,8 +84,11 @@ the same in the background. Details:
   [language server analysis](docs/implementation-notes.md#language-server-analysis).
 - **IR builder.** `internal/irbuild` lowers every body a program runs into an
   `ir.Func`; a program that reaches a body it declines fails before its first
-  effect. No Go text or Go names in the builder. Details:
-  [IR builder](docs/implementation-notes.md#ir-builder).
+  effect. A symbol another module names carries a linkage name built from
+  its declaration, so modules encoded apart (`ir.EncodeObject`) link by
+  name (`ir.Linker`). No Go text or Go names in the builder. Details:
+  [IR builder](docs/implementation-notes.md#ir-builder),
+  [linkage names](docs/implementation-notes.md#linkage-names).
 - **VM and rt.** `internal/vm` compiles each `ir.Func` to register bytecode
   over `rt` values; `rt` holds collections, exact Int arithmetic, hashing,
   rendering and tasks. Neither links the front end. Details:
@@ -172,7 +175,8 @@ program the front end accepts lowers (`FuzzFrontEndAcceptsSoItLowers`), one
 that lowers runs (`FuzzLoweredProgramsRun`), `nomi fmt` keeps meaning
 (`FuzzFormatKeepsMeaning`), an incremental check matches a full one
 (`FuzzIncrementalMatchesFull`), the language server survives typing
-(`FuzzLSPSurvivesEdits`), and others for the feature × context matrix,
+(`FuzzLSPSurvivesEdits`), modules encoded apart link by name to the same
+program (`TestObjectsLinkToTheSameProgram`), and others for the feature × context matrix,
 debug machines, load order, typed expressions, decline sites and scale.
 Each, with its commands and environment variables, is in
 [implementation-notes.md, "Test harnesses"](docs/implementation-notes.md#test-harnesses).
@@ -214,7 +218,8 @@ five minutes, so neither is a per-change check:
 - **Before squashing a batch to `main`:** `make check-full`, once
   (`scripts/check-full.sh`: gofmt, the tour wasm, build and vet, every package with
   vmhost, rt and the whole irbuild package each on its own, `TestLibModules`,
-  the tree-sitter tests, the race detector, and each fuzz target for
+  the tree-sitter tests, every recorded program linked through objects, the
+  race detector, and each fuzz target for
   `FUZZTIME`, 5m by default; `STEPS="pkgs fuzz-FuzzFormatKeepsMeaning"` runs
   only the steps named). It prints each step's exit status and fails when any
   failed. A failure there is attributed to the batch's changes by rerunning

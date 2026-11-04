@@ -223,6 +223,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, holes map[st
 	g := newStdGen(v.module, v.path, v.pkg, v.nodes, v.fa, v.cands, offer, v.onces, s.std)
 	g.stdInsts = s
 	if c := s.caller; c != nil {
+		g.progLinks = c.programLinks()
 		if c.preludeInsts == nil {
 			c.preludeInsts = map[string][]*typeDef{}
 		}

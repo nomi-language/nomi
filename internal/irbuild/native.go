@@ -393,6 +393,9 @@ type gen struct {
 	// so a recursive or forward sibling call links before its callee's graph
 	// is in the module (irStdSiblingSym). Keyed by declaration key.
 	irStdPending map[string]bool
+	// progLinks is, on a std instance's gen, the declaration names of the
+	// program that asked for the instance (link.go).
+	progLinks map[ast.Node]declName
 	// stdModule is the stdlib module's short name ("iter", "list", …) when this
 	// gen is lowering a stdlib module, and "" for every user gen. Set by
 	// newStdGen and by nothing else, so it is the CALLER's statement of which

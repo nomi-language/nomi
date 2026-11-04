@@ -115,6 +115,9 @@ type typeOwner struct {
 // that declared it.
 type typeRegistry struct {
 	byDecl map[ast.Node]*typeOwner
+	// linkNames is the linkage path of each declaration of the program's
+	// own files (link.go).
+	linkNames map[ast.Node]declName
 	// gens is one generator per module, filled by Generate before any type
 	// table is built. Indexed by unit.
 	gens []*gen

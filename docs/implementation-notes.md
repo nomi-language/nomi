@@ -331,6 +331,41 @@ predicates, `stdHostOriginKind` is an index, the lint describes an
 instruction only for a violation, and a generic std instance's module binding
 clones the earlier modules' index rather than refilling it.
 
+### Linkage names
+
+A function's identity in memory is its `*ir.Symbol`, interned per gen in an
+`ir.Table`. A symbol another module can name also carries a linkage name
+(`link.go`) built from the analyzer's declaration names
+(`analysis.DeclarationNames`: `parse`, `Invoice.total`, `impl Display for
+Invoice.to_string`, `once rates`, `parse/step` for a function inside a
+body) qualified by the declaring module: `std/http.get`,
+`billing/invoice.impl Display for Invoice[...].to_string`. A generic
+instance adds its type arguments, spelled by `portableArgsKey`, which names
+a std declaration by its linkage path and a program's by its node; an impl
+function adds its block's receiver and the substitution it was built
+under; a default accessor its slot; an interface method a program interns
+for a std interface (`stdIfaceMethodToken`) is the program's, not a
+module's. The name depends on the declaration and not on the lowering, so
+two lowerings of one module name its declarations alike. A symbol only its own module
+names (a local, a field's projection, a type's symbol, whose run-time
+identity is its spelling) has no linkage name.
+
+The image codec writes each symbol's linkage name, so a module encoded on
+its own (`ir.EncodeObject`) is an object: `ir.Linker` decodes objects and
+resolves every linkage name to one symbol across them, and a name two
+objects define is linked once when the two bodies encode identically.
+`ir.CheckLinkage` reports a symbol two modules name with no linkage name,
+and two symbols that share one with different code. `NOMI_LINK_OBJECTS=1`,
+or `irbuild.LinkThroughObjects` in a test, makes every lowering encode each
+of its modules (the program's, the shared std modules, its std
+instances) as an object and link them again before the VM sees them
+(`objects.go`); see [Objects link to the same
+program](#objects-link-to-the-same-program).
+
+A def's run-time spelling is qualified by its declaring file, read from the
+declaration names, so a std instance's gen, which holds its caller's kinds,
+spells fs's `Entry` as `fs.Entry` and not as the instance's module.
+
 A listed module's reference editor checks the module from edited source, and
 the listed modules its editor imports are lowered beside it from the shared
 analysis (std/storage_testing beside an edited std/storage). Those name the
@@ -1740,6 +1775,22 @@ sample of seeds and generated programs in two child processes, one in order
 and one in reverse. It fails when a program's declines, unsupported
 diagnostic or run transcript differ. `NOMI_ORDER_COUNT=100000` checks every
 seed (about 90 seconds).
+
+### Objects link to the same program
+
+`TestObjectsLinkToTheSameProgram` (`internal/expectation`) runs the corpus,
+the tour's blocks and the failure fixtures with every lowering linked
+through objects (`irbuild.LinkThroughObjects`, [IR
+builder](#linkage-names)): each module is encoded on its own, the objects
+are decoded with one `ir.Linker`, and each transcript must equal its record
+byte for byte. Before encoding, `ir.CheckLinkage` fails the lowering when a
+symbol two modules name has no linkage name or two symbols share one with
+different code. By default it runs every eighth corpus program and tour
+block and every failure fixture (about 20 seconds); `NOMI_OBJECTS_LINK=full`
+runs all of them. `make check-full`'s `objects` step runs it in full and
+the whole `internal/irbuild` package under `NOMI_LINK_OBJECTS=1`, which
+covers every program an irbuild test runs. The `TestLink_*` tests in
+`internal/ir` hold the linker's rules.
 
 ### Every expression has a type after checking
 
