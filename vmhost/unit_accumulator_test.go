@@ -7,7 +7,7 @@ import "testing"
 // `scan`, `map_reduce`, `loop`), a source built from one (`repeat`,
 // `iterate`) and a std body instantiated at it (`intersperse`, `contains`).
 func TestRun_IterFunctionsTakeUnitAsTheirValue(t *testing.T) {
-	out := runOutput(t, `import std/io
+	out := runOutput(t, `import std::io
 
 fn check(n: Int) -> Result<Unit, String> {
     if n > 5 {

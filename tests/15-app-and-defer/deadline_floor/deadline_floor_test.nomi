@@ -1,7 +1,7 @@
 import {
-    std/channels.Receiver
-    std/compiler
-    std/supervisors.Supervisor
+    std::channels.Receiver
+    std::compiler
+    std::supervisors.Supervisor
     supervisor_app.{self, Config}
 }
 
@@ -23,9 +23,9 @@ import {
 fn escape_program(attempt: String) -> String {
     """
       import {
-        std/duration.Duration
-        std/io
-        std/timer
+        std::duration.Duration
+        std::io
+        std::timer
       }
 
       struct Config {
@@ -70,9 +70,9 @@ test "a nested deadline still tightens" {
     assert Err(fault) = compiler.run(
         """
         import {
-          std/duration.Duration
-          std/io
-          std/timer
+          std::duration.Duration
+          std::io
+          std::timer
         }
 
         struct Empty {

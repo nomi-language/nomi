@@ -1,6 +1,6 @@
 import {
-    std/html.Html
-    std/io
+    std::html.Html
+    std::io
 }
 
 enum Shape {

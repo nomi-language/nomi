@@ -30,7 +30,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `for x in xs { .. }` | `Iter.each(xs, fn x -> ..)`, a fold, or recursion |
 | `tokio::spawn` | `Task.spawn` inside a `concurrent { .. }` block |
 | `#[test] fn t()` | `test "name" { assert .. }` |
-| `mod`, `use a::b` | A file is the unit of import: `import a.{b}` |
+| `mod`, `use a::b` | A file is the unit of import: `import a.{b}`. A path is `::`-joined like Rust's (`import db::posts`), and the file is then used by its last part, `posts.find(1)`, or by its full path, `db::posts.find(1)`. |
 
 Statements end at a newline, with no semicolons.
 

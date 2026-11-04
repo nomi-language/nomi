@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"fmt"
-	"strings"
 	"unicode"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -144,71 +143,21 @@ func (b *builder) checkRedeclareInScopeKind(scope *Scope, name string, line, col
 	return true
 }
 
-// collidesWithImportedModule reports an error if a local definition's
-// name is the name a file import (`import b`, `import x/b`, `import x as
-// b`) binds in the same scope. It runs when the import was defined
-// first (a file built on its own); moduleImportMayTakeScopeSlot covers
-// the other order (a project build stubs every declaration before any
-// import). Either way the error is at the declaration and the
-// declaration keeps the slot. Returns true if a collision was reported.
+// collidesWithImportedModule hands the slot of a file import's short name to
+// a declaration of the file with that name (spec §14 *Short names and full
+// paths*): the declaration wins, as a local would, and the file stays
+// reachable by its full path. It runs when the import was defined first (a
+// file built on its own); bindFileShortName covers the other order (a
+// project build stubs every declaration before any import). It reports
+// nothing and returns false, and the declaration's own Define then takes
+// the slot.
 func (b *builder) collidesWithImportedModule(scope *Scope, name string, line, col int) bool {
 	existing := scope.LookupLocal(name)
 	if existing == nil || existing.Kind != SymbolModule || !symbolCameFromImport(existing) {
 		return false
 	}
-	imp, _ := existing.Node.(*ast.ImportStmt)
-	b.reportModuleImportCollision(name, Pos{Line: line, Col: col}, imp, existing.Pos)
-	return true
-}
-
-// moduleImportMayTakeScopeSlot answers whether the file import n may bind
-// name in scope, reporting the collision at the declaration that holds the
-// slot when it may not. A declaration of the file keeps its slot, so other
-// files still find it as a member; the import stays reachable through
-// b.imported, the field-access fallback for a name a local declaration
-// shadows.
-func (b *builder) moduleImportMayTakeScopeSlot(scope *Scope, name string, n *ast.ImportStmt, importPos Pos) bool {
-	if IsSynthesizedLine(importPos.Line) {
-		return true
-	}
-	prior := scope.LookupLocal(name)
-	if prior == nil || symbolCameFromImport(prior) || prior.Kind == SymbolModule ||
-		prior.Kind == SymbolInterfaceMethod || isLocalVariant(prior) ||
-		prior.Pos.Line <= 0 || IsSynthesizedLine(prior.Pos.Line) {
-		return true
-	}
-	b.reportModuleImportCollision(name, prior.Pos, n, importPos)
+	b.forgetFileShortName(name)
 	return false
-}
-
-// reportModuleImportCollision reports a declaration at declPos sharing its
-// name with the file import imp (§14 *Import forms*): `'b' is already defined in
-// this scope as a module`, pointing at the import and naming the alias that
-// keeps both.
-func (b *builder) reportModuleImportCollision(name string, declPos Pos, imp *ast.ImportStmt, importPos Pos) {
-	msg := fmt.Sprintf("'%s' is already defined in this scope as a module", name)
-	for _, e := range b.file.TypeErrors {
-		if e.Line == declPos.Line && e.Col == declPos.Col && e.Message == msg {
-			return
-		}
-	}
-	path := name
-	if imp != nil && len(imp.ModulePath) > 0 {
-		segs := make([]string, len(imp.ModulePath))
-		for i, seg := range imp.ModulePath {
-			segs[i] = ast.ImportNodeName(seg)
-		}
-		path = strings.Join(segs, "/")
-	}
-	e := TypeError{
-		Line:    declPos.Line,
-		Col:     declPos.Col,
-		Message: msg,
-	}.WithHint(fmt.Sprintf("a declaration may not share a name with an import: alias the import (`import %s as %s`) or rename this declaration", path, otherName(name)))
-	if importPos.Line > 0 && importPos.Col > 0 {
-		e = e.WithRelated(nameRelated("", importPos, name, "'"+name+"' is imported here"))
-	}
-	b.file.TypeErrors = append(b.file.TypeErrors, e)
 }
 
 // importMayTakeScopeSlot answers whether a selectively-imported name may
@@ -228,7 +177,7 @@ func (b *builder) reportModuleImportCollision(name string, declPos Pos, imp *ast
 //     synth band and has no user-visible position to report at. A local
 //     declaration of a prelude name is diagnosed at its own site by
 //     checkReservedTypeName.
-//   - An import landing on another import's slot. `import std/maybe.{Maybe}`
+//   - An import landing on another import's slot. `import std::maybe.{Maybe}`
 //     beside the prelude's own injected `Maybe` is the explicit-is-better
 //     idiom that stdlib files must write, and two selective imports of the
 //     same name have always resolved last-wins. Import-vs-import precedence

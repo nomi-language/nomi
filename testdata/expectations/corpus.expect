@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 659
-declared-cases 3800
+records 664
+declared-cases 3804
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2739,6 +2739,44 @@ N 0
 H 22a3b69deeaec626631e49f1a558c9c61fdea78129f50a3152b3c2a051524e74
 T --- stderr ---
 T nomi run: <root>/tests/14-modules-and-packaging/file_import_display/shapes.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/full_paths/db/notifications.nomi
+E 1
+N 0
+H 4daec09bee59c8d8e885b75e711946b77423020f4902b77668d4c822b1acd051
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/full_paths/db/notifications.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/full_paths/db/schema.nomi
+E 1
+N 0
+H d6547521706c8740926d7ed29ad344124e4a416b5f090af5bd3ab06399f4e50d
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/full_paths/db/schema.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/full_paths/full_paths_test.nomi
+E 0
+N 4
+H 185595db50c55cef2c9828d7fb5eb0b9b5c74c029419dc8da3ce48a54069336f
+T ok <root>/tests/14-modules-and-packaging/full_paths/full_paths_test.nomi :: a short name and a full path name the same file
+T ok <root>/tests/14-modules-and-packaging/full_paths/full_paths_test.nomi :: a full path names a variant
+T ok <root>/tests/14-modules-and-packaging/full_paths/full_paths_test.nomi :: two files of one short name are each reached by full path
+T ok <root>/tests/14-modules-and-packaging/full_paths/full_paths_test.nomi :: a declaration keeps its name, and the file is reached by full path
+T test result: ok. 4 passed, 0 failed
+T
+C 14-modules-and-packaging/full_paths/jobs/notifications.nomi
+E 1
+N 0
+H 69f0a58cd962784c59b7f57ea00d0c166941260124273ddafa75bcb538dbedba
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/full_paths/jobs/notifications.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/full_paths/views/admin/users.nomi
+E 1
+N 0
+H 6eed78ce58efceb3accfe99537fc3bdc650ce04e40324108a57712cc4a6b8587
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/full_paths/views/admin/users.nomi declares no `fn main`, so there is no program to run
 T
 C 14-modules-and-packaging/imports_and_modules_test.nomi
 E 0

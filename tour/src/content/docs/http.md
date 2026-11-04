@@ -5,7 +5,7 @@ description: "Send HTTP requests, write handlers, route requests by checked patt
 
 ## Making requests
 
-[`std/http`](/reference/http/) sends HTTP requests and answers them.
+[`std::http`](/reference/http/) sends HTTP requests and answers them.
 `http.get` fetches a URL and answers a `Response` with its whole body read,
 `http.post` sends a body, and `http.fetch` sends a `Request` you build. A
 status is not an error: a 404 is a `Response` like a 200, and
@@ -14,9 +14,9 @@ such as a refused connection or a timeout:
 
 ```nomi-run
 import {
-    std/http.{self, Response, Status}
-    std/http_testing
-    std/url.Url
+    std::http.{self, Response, Status}
+    std::http_testing
+    std::url.Url
 }
 
 fn greeting(name: String) -> Result<String, http.Error> {
@@ -61,8 +61,8 @@ no network:
 
 ```nomi-run
 import {
-    std/http.{Request, Response, Route, Router}
-    std/http_testing
+    std::http.{Request, Response, Route, Router}
+    std::http_testing
 }
 
 fn show(request: Request) -> Response {
@@ -87,7 +87,7 @@ A route is checked when the program is checked, so a pattern Go would
 refuse is a compile error at the literal:
 
 ```nomi-run error
-import std/http.Route
+import std::http.Route
 
 fn main() {
     dbg Route`GET /users/{id}/posts/{id}`
@@ -111,9 +111,9 @@ triple quotes:
 
 ```nomi-run
 import {
-    std/html.Html
-    std/http.{Request, Response}
-    std/http_testing
+    std::html.Html
+    std::http.{Request, Response}
+    std::http_testing
 }
 
 fn badge(count: Int) -> Html {
@@ -161,8 +161,8 @@ within its `shutdown_timeout`:
 
 ```nomi-run compile-only
 import {
-    std/http.{self, Request, Response, Route, Router, Server}
-    std/supervisors.Supervisor
+    std::http.{self, Request, Response, Route, Router, Server}
+    std::supervisors.Supervisor
 }
 
 struct App {
@@ -202,11 +202,11 @@ content type:
 
 ```nomi-run
 import {
-    std/http.{Headers, Route, Router}
-    std/http_testing
-    std/storage.{self, Store}
-    std/storage_testing.Memory
-    std/url.Url
+    std::http.{Headers, Route, Router}
+    std::http_testing
+    std::storage.{self, Store}
+    std::storage_testing.Memory
+    std::url.Url
 }
 
 fn save_avatar(store: Store, user: Int, image: Bytes) -> Result<Url, storage.Error> {
@@ -242,8 +242,8 @@ handler on a free port of 127.0.0.1 while its body runs, then shuts down:
 
 ```nomi-run compile-only
 import {
-    std/http.{Client, Request, Response}
-    std/http_testing
+    std::http.{Client, Request, Response}
+    std::http_testing
 }
 
 fn hello(_request: Request) -> Response {

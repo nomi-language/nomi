@@ -1,6 +1,6 @@
 import {
-    std/html.{Css, Html, SafeUrl, ToHtml}
-    std/url.Url
+    std::html.{Css, Html, SafeUrl, ToHtml}
+    std::url.Url
 }
 
 fn render(page: Html) -> String {

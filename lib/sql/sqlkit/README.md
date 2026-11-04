@@ -170,6 +170,9 @@ line before the first query, written as an entry of an import block:
 -- import: reports.CustomerRevenue
 ```
 
+A path joins its directories with `::`, as an import does
+(`-- import: app::reports.CustomerRevenue`).
+
 An import no signature uses is left out of the generated file. A module
 the file imports itself (`-- import: reports`) names its types qualified,
 `reports.CustomerRevenue`. A type sqlkit writes for a column of an

@@ -1,9 +1,9 @@
-import std/compiler
+import std::compiler
 
 test "a reversed integer range traps at the program's call" {
     result =
         """
-        import std/random.Generator
+        import std::random.Generator
 
         fn main() {
           _ = Generator.int(6, 1)
@@ -18,7 +18,7 @@ test "a reversed integer range traps at the program's call" {
 test "an empty float range traps at the program's call" {
     result =
         """
-        import std/random.Generator
+        import std::random.Generator
 
         fn main() {
           _ = Generator.float(2.5, 1.5)
@@ -33,7 +33,7 @@ test "an empty float range traps at the program's call" {
 test "equal float bounds trap" {
     result =
         """
-        import std/random.Generator
+        import std::random.Generator
 
         fn main() {
           _ = Generator.float(1.0, 1.0)
@@ -48,7 +48,7 @@ test "equal float bounds trap" {
 test "a range trap inside a lambda names the lambda's line" {
     result =
         """
-        import std/random.{Generator, Seed}
+        import std::random.{Generator, Seed}
 
         fn main() {
           gen = Generator.int(1, 3)
@@ -68,8 +68,8 @@ test "a range trap inside a lambda names the lambda's line" {
 test "equal integer bounds make a constant draw" {
     result =
         """
-        import std/io
-        import std/random.{Generator, Seed}
+        import std::io
+        import std::random.{Generator, Seed}
 
         fn main() {
           #(n, _) = Generator.step(Generator.int(4, 4), Seed.from_int(9))
@@ -85,7 +85,7 @@ test "equal integer bounds make a constant draw" {
 test "an infinite float bound traps" {
     result =
         """
-        import std/random.Generator
+        import std::random.Generator
 
         fn main() {
           _ = Generator.float(Float.negative_infinity(), 1.0)

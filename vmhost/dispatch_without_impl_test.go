@@ -18,7 +18,7 @@ func TestRun_ADispatchWithNoImplementationAnywhereRuns(t *testing.T) {
 	}{
 		{
 			name: "program interface",
-			src: `import std/io
+			src: `import std::io
 
 interface Named {
     fn name(n: self) -> String
@@ -38,8 +38,8 @@ fn main() {
 		{
 			name: "std interface",
 			src: `import {
-    std/io
-    std/jobs.Handler
+    std::io
+    std::jobs.Handler
 }
 
 fn handlers() -> List<Handler> {
@@ -56,9 +56,9 @@ fn main() {
 		{
 			name: "dispatch in std",
 			src: `import {
-    std/io
-    std/jobs.Worker
-    std/jobs_testing.Inline
+    std::io
+    std::jobs.Worker
+    std::jobs_testing.Inline
 }
 
 pub struct App {
@@ -92,7 +92,7 @@ fn main() {
 // (plantDecline).
 func TestRun_ADispatchWhoseOnlyImplementationDeclinedIsBlocked(t *testing.T) {
 	plantDecline(t)
-	out, err := runVM(t, `import std/io
+	out, err := runVM(t, `import std::io
 
 interface Named {
     fn name(n: self) -> String

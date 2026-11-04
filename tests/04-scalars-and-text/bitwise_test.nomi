@@ -1,4 +1,4 @@
-import std/compiler
+import std::compiler
 
 type Flags Int
 

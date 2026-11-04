@@ -39,6 +39,11 @@ type FileAnalysis struct {
 // FileDecls is the declaration part of a file's analysis. See FileAnalysis.
 type FileDecls struct {
 	ModuleScope *Scope
+	// ImportedFiles maps the short name of each file the file imports at
+	// its top as a file to the full paths imported under it, for the hint
+	// that names the full path where a local or a declaration shadows the
+	// short name. A single-segment path has no entry.
+	ImportedFiles map[string][]string
 	// FilePath is the absolute path of the file this analysis describes.
 	// Set by BuildProject for every project-loaded file. A user file's
 	// symbols carry it as their SourceFile (builder.define). Empty for an
@@ -359,11 +364,9 @@ type keptDecls struct {
 	blockImports map[*ast.ImportStmt]*Scope
 	symbols      map[string]*Symbol
 	scopes       int
-	// builder built the file. builderImported and builderBlockImports are its
-	// tables the bodies walk adds to: a block's `import m.{self}` binds m in
-	// imported, and every block import is noted in blockImports.
+	// builder built the file. builderBlockImports is its table the bodies
+	// walk adds to: every block import is noted in blockImports.
 	builder             *builder
-	builderImported     map[string]*Scope
 	builderBlockImports map[*ast.ImportStmt]bool
 	// typing is set while BuildTypes works on the declarations, after the
 	// bodies are walked: what it writes then is recorded here, so a rebuild
@@ -412,7 +415,6 @@ func (fa *FileAnalysis) keepDecls(b *builder) {
 		symbols:             maps.Clone(fa.ModuleScope.Symbols),
 		scopes:              len(fa.ModuleScope.Children),
 		builder:             b,
-		builderImported:     maps.Clone(b.imported),
 		builderBlockImports: maps.Clone(b.blockImports),
 	}
 }
@@ -504,7 +506,6 @@ func (fa *FileAnalysis) walkBodiesAgain(nodes []ast.Node) bool {
 	fa.ModuleScope.Symbols = maps.Clone(k.symbols)
 	fa.ModuleScope.Children = fa.ModuleScope.Children[:k.scopes]
 	b := k.builder
-	b.imported = maps.Clone(k.builderImported)
 	b.blockImports = maps.Clone(k.builderBlockImports)
 	b.fileScope = fa.ModuleScope
 	b.buildModuleBodies(nodes, fa.ModuleScope)

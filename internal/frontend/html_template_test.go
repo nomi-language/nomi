@@ -16,7 +16,7 @@ import (
 
 func htmlDiagnostics(t *testing.T, body string) frontend.Diagnostics {
 	t.Helper()
-	src := "import std/html.Html\n\nfn page(name: String, n: Int, h: Html) -> Html {\n" + body + "\n}\n"
+	src := "import std::html.Html\n\nfn page(name: String, n: Int, h: Html) -> Html {\n" + body + "\n}\n"
 	err := checkSource(t, src)
 	if err == nil {
 		return nil
@@ -121,7 +121,7 @@ func TestHtmlTemplate_SlotTypeErrorsSayWhatTheContextTakes(t *testing.T) {
 // A type of the program's own named Html is an ordinary typed-literal
 // prefix: its literal goes to its own handler, not to the template reader.
 func TestHtmlTemplate_AProgramsOwnHtmlIsAnOrdinaryPrefix(t *testing.T) {
-	src := `import std/literals.{Fragment, Literal}
+	src := `import std::literals.{Fragment, Literal}
 
 type Html String
 

@@ -1,6 +1,6 @@
 import {
-    std/compiler
-    std/duration.Duration
+    std::compiler
+    std::duration.Duration
 }
 
 // A user type that sums: its own `+` and the value that `+` leaves alone.

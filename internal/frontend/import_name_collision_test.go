@@ -1,6 +1,7 @@
 package frontend_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,31 +10,32 @@ import (
 	"github.com/nomi-language/nomi/internal/frontend"
 )
 
-// A top-level declaration may not share a name with the name a file import
-// binds (spec §14 *Import forms*). The error is at the declaration, and it is the
-// only one: the declaration keeps its name, so a caller in another file still
-// finds it, and the import it collides with is not also reported unused.
-// Checked with the colliding file as the entry and as a file the entry
-// imports, since a file built on its own defines its imports before its
-// declarations and a project build the other way round.
-func TestDeclarationNamedLikeAFileImportIsReportedAtTheDeclaration(t *testing.T) {
+// A top-level declaration named like a file import's short name keeps the
+// name, and the file stays reachable by its full path (spec §14 *Short
+// names and full paths*): no collision is reported. An import nothing uses
+// by either name is the usual unused import. Checked with the file as the
+// entry and as a file the entry imports, since a file built on its own
+// defines its imports before its declarations and a project build the other
+// way round.
+func TestDeclarationNamedLikeAFileImportKeepsItsName(t *testing.T) {
 	for _, c := range []struct {
-		name, imp, decl string
-		col             int
-		hint            string
+		name, src string
+		// want is the one diagnostic, `line:col message`, or "" for none.
+		want string
 	}{
-		{"one segment", "import b", "b", 8, "`import b as other_b`"},
-		{"nested path", "import jobs/b", "b", 8, "`import jobs/b as other_b`"},
-		{"alias", "import jobs/notifications as b", "b", 8, "`import jobs/notifications as other_b`"},
+		{"nested path used by full path", "import jobs::b\n\npub fn b() -> Int {\n    jobs::b.x()\n}\n", ""},
+		{"alias used by full path", "import jobs::notifications as b\n\npub fn b() -> Int {\n    jobs::notifications.x()\n}\n", ""},
+		{"one segment, unused", "import b\n\npub fn b() -> Int {\n    1\n}\n", "1:8 imported module 'b' is unused — remove the import"},
+		{"nested path, unused", "import jobs::b\n\npub fn b() -> Int {\n    1\n}\n", "1:14 imported module 'b' is unused — remove the import"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()
 			files := map[string]string{
-				"a.nomi":                  c.imp + "\n\npub fn b() -> Int { 1 }\n",
-				"b.nomi":                  "pub fn x() -> Int { 2 }\n",
-				"jobs/b.nomi":             "pub fn x() -> Int { 2 }\n",
-				"jobs/notifications.nomi": "pub fn x() -> Int { 2 }\n",
-				"main.nomi":               "import a\n\nfn main() { dbg a.b() }\n",
+				"a.nomi":                  c.src,
+				"b.nomi":                  "pub fn x() -> Int {\n    2\n}\n",
+				"jobs/b.nomi":             "pub fn x() -> Int {\n    2\n}\n",
+				"jobs/notifications.nomi": "pub fn x() -> Int {\n    2\n}\n",
+				"main.nomi":               "import a\n\nfn main() {\n    dbg a.b()\n}\n",
 			}
 			for name, src := range files {
 				path := filepath.Join(dir, filepath.FromSlash(name))
@@ -44,24 +46,26 @@ func TestDeclarationNamedLikeAFileImportIsReportedAtTheDeclaration(t *testing.T)
 					t.Fatal(err)
 				}
 			}
-			const want = "'b' is already defined in this scope as a module"
 			for _, entry := range []string{"main.nomi", "a.nomi"} {
 				t.Run(entry, func(t *testing.T) {
 					path := filepath.Join(dir, entry)
 					_, err := frontend.New(frontend.Config{}).CheckFileSource(path, files[entry], frontend.Mode{})
+					if c.want == "" {
+						if err != nil {
+							t.Fatalf("the front end rejects a declaration named like an import: %v", err)
+						}
+						return
+					}
 					ds, ok := err.(frontend.Diagnostics)
 					if !ok {
-						t.Fatalf("the front end accepts a function named like an import: %v", err)
+						t.Fatalf("the front end admits an import nothing uses: %v", err)
 					}
-					if len(ds) != 1 {
-						t.Fatalf("got %d diagnostics, want the collision alone:\n%v", len(ds), ds)
+					var got []string
+					for _, d := range ds {
+						got = append(got, fmt.Sprintf("%s %d:%d %s", filepath.Base(d.Path), d.Line, d.Col, d.Message))
 					}
-					d := ds[0]
-					if d.Message != want || filepath.Base(d.Path) != "a.nomi" || d.Line != 3 || d.Col != c.col {
-						t.Fatalf("got %s:%d:%d %q, want a.nomi:3:%d %q", d.Path, d.Line, d.Col, d.Message, c.col, want)
-					}
-					if !strings.Contains(strings.Join(d.Hints, "\n"), c.hint) {
-						t.Errorf("hints %q do not name the alias %s", d.Hints, c.hint)
+					if want := "a.nomi " + c.want; strings.Join(got, "\n") != want {
+						t.Fatalf("got\n  %s\nwant\n  %s", strings.Join(got, "\n  "), want)
 					}
 				})
 			}

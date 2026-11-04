@@ -3,8 +3,8 @@
 //# call of the capture evaluates the body, as the equivalent lambda does.
 
 import {
-    std/compiler
-    std/io
+    std::compiler
+    std::io
 }
 
 struct Point {

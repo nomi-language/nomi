@@ -3,7 +3,7 @@
 //# template when it checks the program (spec §18 *HTML templates*).
 //#
 //# ```nomi
-//# import std/html.Html
+//# import std::html.Html
 //#
 //# fn badge(count: Int) -> Html {
 //#     Html"<span class='badge'>${count}</span>"

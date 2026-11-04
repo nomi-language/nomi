@@ -10,10 +10,10 @@
 //# "yesterday". The calendar is the Gregorian one; the words and patterns
 //# come from CLDR, from the data the program carries.
 //#
-//# `std/calendar` covers the civil date-time surface: wall-clock readings,
+//# `std::calendar` covers the civil date-time surface: wall-clock readings,
 //# zoned moments, the conversions between them, and DST-aware arithmetic.
-//# With `std/instant` (the absolute-instant clock and the `Instant` type)
-//# and `std/duration` (exact elapsed time, `Duration`), it is the whole
+//# With `std::instant` (the absolute-instant clock and the `Instant` type)
+//# and `std::duration` (exact elapsed time, `Duration`), it is the whole
 //# date and time story.
 //#
 //# ## The type ladder
@@ -32,11 +32,11 @@
 //#
 //# Two adjacent types live in sibling modules:
 //#
-//# - **`Instant`** (`std/instant`): pure UTC nanoseconds since the Unix
+//# - **`Instant`** (`std::instant`): pure UTC nanoseconds since the Unix
 //#   epoch. No calendar, no zone, no display ceremony. `Instant + Duration`
 //#   and `Instant - Duration` are Instants; `a - b` on two Instants is the
 //#   `Duration` from `b` to `a` (`Instant.between(b, a)`).
-//# - **`Duration`** (`std/duration`): exact elapsed time, in nanoseconds at
+//# - **`Duration`** (`std::duration`): exact elapsed time, in nanoseconds at
 //#   the storage layer. Construct it with unit functions such as
 //#   `Duration.seconds(5)`, or with a literal as `Display` writes it,
 //#   ``Duration`1h30m` ``. Hours, minutes and seconds exist there; months
@@ -273,7 +273,7 @@
 //#
 //# ## Embedded IANA tzdata
 //#
-//# `std/calendar` carries the IANA time zone database, so zone lookups
+//# `std::calendar` carries the IANA time zone database, so zone lookups
 //# (`America/New_York`, `Asia/Tokyo`, ...) work on every host without
 //# system-provided tzdata. Programs ship with their own zone database, and
 //# behavior is the same on every operating system and in minimal Docker

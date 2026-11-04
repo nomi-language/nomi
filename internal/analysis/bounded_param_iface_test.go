@@ -11,7 +11,7 @@ import (
 // own, under one bound, several, a bound alias, an impl block's bound and a
 // generic interface's bound at its type arguments.
 func TestBoundedTypeParamEntersInterfacePositions(t *testing.T) {
-	src := `import std/json.{Json, ToJson}
+	src := `import std::json.{Json, ToJson}
 
 interface Shape {
     fn area(s: self) -> Int

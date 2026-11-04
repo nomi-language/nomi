@@ -1,14 +1,14 @@
 import {
-    std/channels.{Channel, Receiver, Sender}
-    std/duration.Duration
-    std/hash
-    std/http.{self, Body, Headers, Method, Request, Response, Status}
-    std/http_testing
-    std/instant.Instant
-    std/storage.{self, Store}
-    std/storage_testing.{self, Memory}
-    std/testing.Clock
-    std/url.{Query, Url}
+    std::channels.{Channel, Receiver, Sender}
+    std::duration.Duration
+    std::hash
+    std::http.{self, Body, Headers, Method, Request, Response, Status}
+    std::http_testing
+    std::instant.Instant
+    std::storage.{self, Store}
+    std::storage_testing.{self, Memory}
+    std::testing.Clock
+    std::url.{Query, Url}
     s3.{self, Addressing, Config, Credentials, Payload}
 }
 
