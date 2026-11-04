@@ -93,20 +93,26 @@ import (
 //
 // Limits:
 //
-//   - Types are not versioned. Redeclaring a type with a different
-//     declaration drops every value whose type names it, every type, impl,
-//     function and once whose declaration names it, and every definition
-//     that refers to one of those, with a note; later inputs name the new
-//     type. GHCi instead keeps them, typed by the old type (`Ghci1.T`).
-//     Redeclaring a type with the same declaration keeps the earlier type,
-//     and the input declares nothing.
+//   - Types are versioned, as GHCi versions them. A type redeclared with a
+//     different declaration is a new type in the input's file; earlier
+//     values, functions, onces, types and impls that name the old one keep
+//     it, and later inputs that say the name get the new one. A value's or
+//     once's type is spelled through the file that declares each session
+//     type in it (`repl_in1.Point`, replSessionModule), so the spelling
+//     keeps naming the old type, and a file that reads it imports that file
+//     whole. A diagnostic that names two versions qualifies each
+//     (analysis's same-name rule), which the REPL writes as `Point (input
+//     1)`. Redeclaring a type with the same declaration keeps the earlier
+//     type, and the input declares nothing.
 //   - Impls are not versioned. A redefined `impl` replaces the old one for
 //     everything, earlier definitions included: it is taken out of its
 //     earlier input's file, so no later check sees it, the machine
 //     dispatches the type's interface calls to the newest impl, and each of
 //     the old impl's functions is redirected to the new one's
 //     (vmhost.Session.Supersede), so code an earlier input compiled calls
-//     it too.
+//     it too. An impl is for the version of its type in force when it was
+//     written: it stays with that version, and replaces only an impl of
+//     the same version (replDecl.typeFile).
 //   - An input may extend an earlier input's type: an inherent impl or a
 //     `derive` for it is the input's (frontend.Checker.SessionSource). A
 //     derive and a written impl of one interface for one type share a key
@@ -236,10 +242,8 @@ type replEntity struct {
 	// source.
 	vid int
 	typ string
-	// types are the type names its declaration or type mentions, and refs
-	// the entities its declaration refers to.
-	types map[string]bool
-	refs  []*replEntity
+	// refs are the entities its declaration refers to.
+	refs []*replEntity
 }
 
 type replDecl struct {
@@ -256,14 +260,16 @@ type replDecl struct {
 	fnName   string
 	typeName string
 	name     string
-	// inherent is the type an inherent impl extends, and implFor the type an
-	// impl of an interface, written or derived, is for.
+	// inherent is the type an inherent impl extends, and recvType the type
+	// an impl, inherent or of an interface, written or derived, is for when
+	// its receiver is a plain type name. typeFile is the file that declares
+	// the version of recvType the impl is for, "" for a type no input
+	// declares.
 	inherent string
-	implFor  string
-	// types are the type names the declaration mentions, and refs the
-	// entities it refers to.
-	types map[string]bool
-	refs  []*replEntity
+	recvType string
+	typeFile string
+	// refs are the entities the declaration refers to.
+	refs []*replEntity
 	// isImport places the declaration with the imports, which a file must
 	// hold before anything else; every later input's file holds it again.
 	isImport bool
@@ -327,6 +333,28 @@ func replFilePath(key string) string { return key + ".nomi" }
 
 // replImportPath is how a file imports the file with key.
 func replImportPath(key string) string { return key }
+
+// replSessionKey matches a session file's module key, and replQualified a
+// type spelled through one (`repl_in3.Point`).
+var (
+	replSessionKey = regexp.MustCompile(`^repl_in[0-9]+$`)
+	replQualified  = regexp.MustCompile(`\brepl_in([0-9]+)\.([A-Z][A-Za-z0-9_]*)`)
+)
+
+// replSessionModule reports whether module is a session file's: a value's
+// type names each type an input declared through that input's file, so the
+// spelling keeps meaning that type after a later input declares another of
+// its name.
+func replSessionModule(module string) bool { return replSessionKey.MatchString(module) }
+
+// replTypeUses are the files a type spelling names a type through, and the
+// type names it writes bare.
+func replTypeUses(typ string) (files []string, bare map[string]bool) {
+	for _, m := range replQualified.FindAllStringSubmatch(typ, -1) {
+		files = append(files, "repl_in"+m[1])
+	}
+	return files, replTypeWords(replQualified.ReplaceAllString(typ, ""))
+}
 
 // replInput is one input, split for placing in a file.
 type replInput struct {
@@ -470,7 +498,7 @@ func replIdentifier(s string) bool {
 // replDeclOf is n as a declaration, keyed by what it declares.
 func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 	flat := strings.Join(strings.Fields(text), " ")
-	d := &replDecl{text: text, flat: flat, types: replTypeWords(text), pub: replNeedsPub(n)}
+	d := &replDecl{text: text, flat: flat, pub: replNeedsPub(n)}
 	switch t := n.(type) {
 	case *ast.FuncDef:
 		d.key, d.fnName = "fn "+t.Name, t.Name
@@ -482,12 +510,12 @@ func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 	case *ast.ImplBlock:
 		d.key = "impl " + replImplHeader(flat)
 		if t.Interface != nil {
-			d.key, d.implFor = replIfaceImplKey(t.Interface, t.Receiver)
+			d.key, d.recvType = replIfaceImplKey(t.Interface, t.Receiver)
 		} else if st, ok := t.Receiver.(*ast.SimpleType); ok {
-			d.inherent = st.Name
+			d.inherent, d.recvType = st.Name, st.Name
 		}
 	case *ast.ImplConformance:
-		d.key, d.implFor = replIfaceImplKey(t.Interface, t.Receiver)
+		d.key, d.recvType = replIfaceImplKey(t.Interface, t.Receiver)
 	case *ast.ImportStmt, *ast.ImportBlock:
 		d.key, d.isImport = "import "+flat, true
 	case *ast.ExternPackage, *ast.TestDecl, *ast.Decorator:
@@ -506,13 +534,13 @@ func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 // derived: `impl impl Display for P`, the declaration name its functions'
 // linkage names carry (analysis.DeclarationNames) after `impl `. A derive
 // and a written impl of one interface for one type share it, so a later
-// one replaces an earlier one. implFor is the receiver's name when it is a
+// one replaces an earlier one. recvType is the receiver's name when it is a
 // plain type name.
-func replIfaceImplKey(iface, recv ast.TypeExpr) (key, implFor string) {
+func replIfaceImplKey(iface, recv ast.TypeExpr) (key, recvType string) {
 	if st, ok := recv.(*ast.SimpleType); ok {
-		implFor = st.Name
+		recvType = st.Name
 	}
-	return "impl impl " + iface.TypeString() + " for " + recv.TypeString(), implFor
+	return "impl impl " + iface.TypeString() + " for " + recv.TypeString(), recvType
 }
 
 // replImplHeader is an impl's header: what it implements for what.
@@ -703,6 +731,12 @@ type replPlan struct {
 	bootFile string
 }
 
+// spell is typ, a type a value or once has, as the plan's file writes it:
+// a type the file itself declares needs no qualifier.
+func (plan *replPlan) spell(typ string) string {
+	return strings.ReplaceAll(typ, plan.key+".", "")
+}
+
 // scopeNames are the names the input has in scope, though its file imports
 // only the ones its text names: every earlier function, value, once, type
 // and embed in force, which a "did you mean" hint offers.
@@ -796,6 +830,8 @@ func (s *replSource) explainText(text string) string {
 		}
 	}
 	text = replVersionedName.ReplaceAllString(strings.Join(kept, "\n"), "")
+	// Two types of one name from different inputs: each by its input.
+	text = replQualified.ReplaceAllString(text, "$2 (input $1)")
 	// A position in an earlier input's file is that file's line.
 	text = replFileRef.ReplaceAllStringFunc(text, func(ref string) string {
 		m := replFileRef.FindStringSubmatch(ref)
@@ -874,11 +910,11 @@ func (s *replSession) file(in *replInput, plan *replPlan) *replSource {
 	for _, e := range values {
 		plan.values[e.name] = e
 		get := vmhost.SessionGetName(e.vid)
-		src.gen(fmt.Sprintf("host fn %s() -> %s", get, e.typ))
-		src.gen(fmt.Sprintf("once %s: %s = %s()", e.name, e.typ, get))
+		src.gen(fmt.Sprintf("host fn %s() -> %s", get, plan.spell(e.typ)))
+		src.gen(fmt.Sprintf("once %s: %s = %s()", e.name, plan.spell(e.typ), get))
 	}
 	for _, st := range plan.stores {
-		src.gen(fmt.Sprintf("host fn %s(value: %s) -> Unit", vmhost.SessionPutName(st.id), st.typ))
+		src.gen(fmt.Sprintf("host fn %s(value: %s) -> Unit", vmhost.SessionPutName(st.id), plan.spell(st.typ)))
 	}
 	for i, d := range in.decls {
 		if d.isImport || d.same {
@@ -896,9 +932,10 @@ func (s *replSession) file(in *replInput, plan *replPlan) *replSource {
 			continue
 		}
 		force := vmhost.SessionOnceName(o.ent.vid)
-		src.gen(fmt.Sprintf("host fn %s(init: () -> %s) -> %s", force, o.typ, o.typ))
+		typ := plan.spell(o.typ)
+		src.gen(fmt.Sprintf("host fn %s(init: () -> %s) -> %s", force, typ, typ))
 		src.gen("pub")
-		src.add(fmt.Sprintf("once %s: %s = %s(fn -> {", o.name, o.typ, force), replGenerated, replOwner{once: i + 1})
+		src.add(fmt.Sprintf("once %s: %s = %s(fn -> {", o.name, typ, force), replGenerated, replOwner{once: i + 1})
 		src.add(o.rhs(), o.line+o.rhsLine-1, replOwner{once: i + 1})
 		src.gen("})")
 	}
@@ -958,8 +995,15 @@ func (s *replSession) imports(in *replInput, plan *replPlan) (map[string][]strin
 	for w := range in.words {
 		words[w] = true
 	}
+	wholeSet := map[string]bool{}
 	addTypes := func(typ string) {
-		for w := range replTypeWords(typ) {
+		files, bare := replTypeUses(typ)
+		for _, f := range files {
+			if f != plan.key {
+				wholeSet[f] = true
+			}
+		}
+		for w := range bare {
 			words[w] = true
 		}
 	}
@@ -986,17 +1030,19 @@ func (s *replSession) imports(in *replInput, plan *replPlan) (map[string][]strin
 		return false
 	}
 	byName := map[string]*replDecl{}
-	inherent := map[string][]string{}
 	for _, d := range plan.decls {
 		if d.name != "" && d.file != "" {
 			byName[d.name] = d
 		}
-		if d.inherent != "" && d.file != "" {
+	}
+	// inherent are the files with an inherent impl of each type in force.
+	inherent := map[string][]string{}
+	for _, d := range plan.decls {
+		if t := byName[d.inherent]; d.inherent != "" && d.file != "" && t != nil && t.file == d.typeFile {
 			inherent[d.inherent] = append(inherent[d.inherent], d.file)
 		}
 	}
 	named := map[string][]string{}
-	wholeSet := map[string]bool{}
 	var values []*replEntity
 	sorted := make([]string, 0, len(words))
 	for w := range words {
@@ -1041,88 +1087,61 @@ func (o *replOnce) rhs() string {
 	return strings.Join(lines, "\n")
 }
 
-// prepare is what of the session is in force for in: the earlier
-// declarations and live entities, the entity each name means, the impls
-// in redeclares, and a note for each definition in scope that in's type
-// redeclarations drop.
-func (s *replSession) prepare(in *replInput) (*replPlan, []string) {
+// prepare is what of the session is in force for in, whose file has key:
+// the earlier declarations and live entities, the entity each name means,
+// and the impls in redeclares.
+//
+// A type the input declares with a declaration other than the one in force
+// is a new type, in the input's file; earlier values, functions, onces,
+// types and impls that name the type in force keep it, since each names it
+// through the file that declares it. A type redeclared with the
+// declaration in force is that type: the input does not declare it again.
+func (s *replSession) prepare(in *replInput, key string) *replPlan {
 	byKey := map[string]*replDecl{}
 	for _, d := range s.decls {
 		byKey[d.key] = d
 	}
-	// A type redeclared with the same declaration is the earlier type. One
-	// the input declares with a different declaration is a new type, and
-	// so is every earlier type whose declaration names one.
-	changed := map[string]bool{}
 	for _, d := range in.decls {
-		old := byKey[d.key]
-		if d.typeName == "" || old == nil {
-			continue
-		}
-		if old.flat == d.flat {
+		if old := byKey[d.key]; d.typeName != "" && old != nil && old.flat == d.flat {
 			d.same = true
-		} else {
-			changed[d.typeName] = true
 		}
 	}
-	mentions := func(types map[string]bool) bool {
-		for t := range types {
-			if changed[t] {
-				return true
+	// typeFile is the file that declares the version of a type the input
+	// means by its name.
+	typeFile := func(name string) string {
+		for _, d := range in.decls {
+			if d.typeName == name && !d.same {
+				return key
 			}
 		}
-		return false
+		if d := byKey["type "+name]; d != nil {
+			return d.file
+		}
+		return ""
 	}
-	for grew := len(changed) > 0; grew; {
-		grew = false
-		for _, d := range s.decls {
-			if d.typeName != "" && !changed[d.typeName] && mentions(d.types) {
-				changed[d.typeName], grew = true, true
-			}
+	for _, d := range in.decls {
+		if d.recvType != "" {
+			d.typeFile = typeFile(d.recvType)
 		}
 	}
-
-	// Dropped: every entity whose declaration or type names a changed type,
-	// and everything that refers to a dropped entity.
-	dropped := map[*replEntity]bool{}
-	for _, e := range s.ents {
-		if mentions(e.types) || e.kind != replFn && replMentions(e.typ, changed) {
-			dropped[e] = true
-		}
-	}
-	refersToDropped := func(refs []*replEntity) bool {
-		for _, r := range refs {
-			if dropped[r] {
-				return true
-			}
-		}
-		return false
-	}
-	for grew := len(dropped) > 0; grew; {
-		grew = false
-		for _, e := range s.ents {
-			if !dropped[e] && refersToDropped(e.refs) {
-				dropped[e], grew = true, true
-			}
-		}
-	}
-
-	var notes []string
+	// An impl replaces an earlier one of its key for the same version of
+	// its type; one for an earlier version stays with that version.
 	redeclared := map[string]bool{}
 	for _, d := range in.decls {
 		if !d.same {
-			redeclared[d.key] = true
+			redeclared[d.key+"\x00"+d.typeFile] = true
 		}
 	}
-	plan := &replPlan{visible: map[string]*replEntity{}}
+	plan := &replPlan{key: key, visible: map[string]*replEntity{}}
 	for _, d := range s.decls {
 		switch {
-		case redeclared[d.key]:
+		case redeclared[d.key+"\x00"+d.typeFile] && d.typeName == "":
 			if strings.HasPrefix(d.key, "impl ") && d.file != "" {
 				plan.replaced = append(plan.replaced, d)
 			}
-		case mentions(d.types) || refersToDropped(d.refs):
-			notes = append(notes, fmt.Sprintf("note: `%s` is no longer in scope: it uses a redeclared type", d.key))
+		case d.typeName != "" && redeclared[d.key+"\x00"]:
+			// A type the input redeclares: its file keeps it for what
+			// names it there, and the name means the input's.
 		default:
 			plan.decls = append(plan.decls, d)
 		}
@@ -1131,17 +1150,7 @@ func (s *replSession) prepare(in *replInput) (*replPlan, []string) {
 	// The entities in scope for the input: every visible one whose name the
 	// input does not declare.
 	for name, e := range s.visible {
-		switch {
-		case in.fnNames[name]:
-		case dropped[e]:
-			if !replContains(in.bound, name) {
-				if e.kind == replValue {
-					notes = append(notes, fmt.Sprintf("note: %s is no longer in scope: its type %s was redeclared", name, e.typ))
-				} else {
-					notes = append(notes, fmt.Sprintf("note: %s is no longer in scope: it uses a redeclared type", name))
-				}
-			}
-		default:
+		if !in.fnNames[name] {
 			plan.visible[name] = e
 		}
 	}
@@ -1150,7 +1159,7 @@ func (s *replSession) prepare(in *replInput) (*replPlan, []string) {
 	live := map[*replEntity]bool{}
 	var mark func(e *replEntity)
 	mark = func(e *replEntity) {
-		if live[e] || dropped[e] {
+		if live[e] {
 			return
 		}
 		live[e] = true
@@ -1171,8 +1180,7 @@ func (s *replSession) prepare(in *replInput) (*replPlan, []string) {
 			plan.ents = append(plan.ents, e)
 		}
 	}
-	sort.Strings(notes)
-	return plan, notes
+	return plan
 }
 
 func replContains(xs []string, x string) bool {
@@ -1270,6 +1278,10 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 			fmt.Fprintf(errOut, "repl: internal error, not a fault in the input: %v\n", r)
 		}
 	}()
+	// Every input is numbered, so `input N` in a diagnostic counts the
+	// inputs as the reader typed them.
+	s.nextFile++
+	key := replFileKey(s.nextFile)
 	in, err := parseReplInput(input)
 	if err != nil {
 		fmt.Fprintln(errOut, err)
@@ -1287,10 +1299,7 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 	for _, o := range in.onces {
 		o.ent = s.newEntity(o.name, replLazy)
 	}
-	plan, dropNotes := s.prepare(in)
-	s.nextFile++
-	plan.key = replFileKey(s.nextFile)
-	key := plan.key
+	plan := s.prepare(in, key)
 	// An input that declares no boot runs under the boot in scope, as
 	// the machine runs it.
 	if e := plan.visible["boot"]; e != nil && e.kind == replFn && !in.fnNames["boot"] {
@@ -1324,7 +1333,7 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 	var notKept [][2]string
 	const unwritable, uncarried = "its type cannot be written in source", "the VM cannot carry a value of its type between inputs"
 	for i, name := range in.bound {
-		typ, ok := checked.LocalType(fmt.Sprintf("%s%d", replProbePrefix, i))
+		typ, ok := checked.LocalType(fmt.Sprintf("%s%d", replProbePrefix, i), replSessionModule)
 		if !ok {
 			notKept = append(notKept, [2]string{name, unwritable})
 			continue
@@ -1332,7 +1341,7 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 		plan.stores = append(plan.stores, replStore{name: name, id: s.vm.NewID(), typ: typ})
 	}
 	for i, o := range in.onces {
-		if typ, ok := checked.LocalType(fmt.Sprintf("%sonce_%d", replProbePrefix, i)); ok {
+		if typ, ok := checked.LocalType(fmt.Sprintf("%sonce_%d", replProbePrefix, i), replSessionModule); ok {
 			o.typ = typ
 			o.ent.vid = s.vm.NewID()
 		} else {
@@ -1431,20 +1440,12 @@ func (s *replSession) eval(input string, out, errOut io.Writer) {
 		// An impl for an earlier input's type replaces the impl the front
 		// end synthesized in the type's file (the universal Debug) for code
 		// earlier inputs compiled too.
-		if d.implFor == "" {
-			continue
-		}
-		for _, td := range s.decls {
-			if td.typeName == d.implFor && td.file != "" && td.file != key {
-				s.vm.Supersede(p, key, td.file, strings.TrimPrefix(d.key, "impl "))
-			}
+		if d.inherent == "" && d.typeFile != "" && d.typeFile != key {
+			s.vm.Supersede(p, key, d.typeFile, strings.TrimPrefix(d.key, "impl "))
 		}
 	}
 	for _, n := range s.commit(in, plan, src) {
 		notKept = append(notKept, n)
-	}
-	for _, n := range dropNotes {
-		fmt.Fprintln(errOut, n)
 	}
 	for _, n := range notKept {
 		fmt.Fprintf(errOut, "note: %s is not kept for later inputs: %s\n", n[0], n[1])
@@ -1482,7 +1483,7 @@ func (s *replSession) commit(in *replInput, plan *replPlan, src *replSource) [][
 			continue
 		}
 		e := d.ent
-		e.file, e.refs, e.types = plan.key, d.refs, d.types
+		e.file, e.refs = plan.key, d.refs
 		fns = append(fns, e)
 		made[e] = true
 	}
@@ -1493,10 +1494,6 @@ func (s *replSession) commit(in *replInput, plan *replPlan, src *replSource) [][
 		}
 		e := o.ent
 		e.file, e.typ, e.refs = plan.key, o.typ, o.refs
-		e.types = replTypeWords(o.text)
-		for t := range replTypeWords(e.typ) {
-			e.types[t] = true
-		}
 		onces = append(onces, e)
 		made[e] = true
 	}
@@ -1601,22 +1598,4 @@ func (s *replSession) collect() {
 		}
 	}
 	s.ents = ents
-}
-
-// replMentions reports whether the type text typ names any of names.
-func replMentions(typ string, names map[string]bool) bool {
-	if len(names) == 0 {
-		return false
-	}
-	for _, word := range strings.FieldsFunc(typ, func(r rune) bool {
-		return !(r == '_' || r == '.' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z')
-	}) {
-		if i := strings.LastIndexByte(word, '.'); i >= 0 {
-			word = word[i+1:]
-		}
-		if names[word] {
-			return true
-		}
-	}
-	return false
 }

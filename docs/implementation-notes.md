@@ -1916,6 +1916,23 @@ each of the old impl's functions is redirected to the new one's
 the file's key changed), so code an earlier input compiled calls the new
 impl, as it did when every input re-lowered every earlier declaration.
 
+Types are versioned as functions are. A type redeclared with a different
+declaration is declared in the input's file, and the earlier type stays in
+its own: every earlier file keeps importing it, so earlier values,
+functions, onces, types and impls keep it, and a later input's file
+imports the name from the new one. A value's or once's type is kept as
+source with each type an input declared spelled through its file
+(`repl_in1.Point`; `vmhost.Checked.LocalType`'s qualifier,
+`analysis.TypeTextQualifying`), and a file that reads the value imports
+that file whole, so the spelling names the old type whatever the name
+means by then. An impl records the file of the version of its type it was
+written for (`replDecl.typeFile`): it stays with that version, and a later
+impl of the same interface replaces it only for the same version. When a
+diagnostic names both versions, the checker's rule for two types of one
+name qualifies each by its file (`expected repl_in1.Point, got
+repl_in5.Point`), and the REPL prints that as `Point (input 1)`, the input
+numbered as its file is.
+
 Two compiler gaps showed once inputs were files, and are fixed for every
 program: a call to a function-valued `once` another file declares and this
 one imports by name was declined (`TestIROnceSibling_ACallThroughAnImportedFunctionValuedOnce`),

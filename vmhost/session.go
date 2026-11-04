@@ -217,17 +217,18 @@ type Checked struct {
 
 // LocalType is the source spelling of the checked type of the entry's local
 // binding named name, and whether it has one. The spelling is the checker's
-// rendering; a type with an unsolved variable has none.
-func (c *Checked) LocalType(name string) (string, bool) {
+// rendering, with each nominal type whose declaring file's module key
+// qualify accepts written through that file (`repl_in1.Point`); a type with
+// an unsolved variable has none.
+func (c *Checked) LocalType(name string, qualify func(module string) bool) (string, bool) {
 	t := localType(c.prog, name)
 	if t == nil {
 		return "", false
 	}
-	text := t.String()
-	if strings.Contains(text, "?") {
+	if strings.Contains(t.String(), "?") {
 		return "", false
 	}
-	return text, true
+	return analysis.TypeTextQualifying(t, qualify), true
 }
 
 // IsUnit reports whether the entry's local binding named name is Unit.
