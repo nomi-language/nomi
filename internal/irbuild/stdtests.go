@@ -100,7 +100,11 @@ func GenerateStdlibTestIR(module string, nodes []ast.Node, fa *analysis.FileAnal
 		return nil, nil, fmt.Errorf("irbuild: std/%s is not a lowered stdlib module", module)
 	}
 	if nodes == nil {
-		nodes, fa = v.nodes, v.fa
+		tests, err := sharedStdTestDecls(module)
+		if err != nil {
+			return nil, nil, err
+		}
+		nodes, fa = append(slices.Clip(v.nodes), tests...), v.fa
 	} else {
 		analysis.MarkTailCalls(nodes)
 	}
@@ -208,6 +212,7 @@ func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes []ast.Node, fa *
 	lib := std.Shared()
 	p := &Program{}
 	for _, name := range listed {
+		stdBodies(name)
 		p.Modules = append(p.Modules, Module{
 			Path:  lib.SourcePath(name),
 			Name:  "std/" + name,

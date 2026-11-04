@@ -488,10 +488,32 @@ func (fa *FileAnalysis) rebuildBodies(nodes []ast.Node) ([]TypeError, bool) {
 	return CheckTypes(fa, nodes), true
 }
 
+// CheckDeferredBodies walks and checks the bodies of fa, a stdlib module
+// built from its interface (BuildStdDeclarations), once its nodes hold the
+// module's bodies again: what Sweep B-bodies, the unused checks and
+// CheckTypes did for the module in a build from source. It answers the
+// module's own diagnostics, as std.Load gathers them before the checks
+// over every module, and false when fa was not built that way.
+func (fa *FileAnalysis) CheckDeferredBodies(nodes []ast.Node) ([]TypeError, bool) {
+	if !fa.walkBodies(nodes, false) {
+		return nil, false
+	}
+	errs := slices.Clone(fa.TypeErrors)
+	return append(errs, CheckTypes(fa, nodes)...), true
+}
+
 // walkBodiesAgain is rebuildBodies up to CheckTypes: it throws the body part
 // away, walks the bodies, runs the unused checks and types what the bodies
 // declare. It answers false when fa was not kept.
 func (fa *FileAnalysis) walkBodiesAgain(nodes []ast.Node) bool {
+	return fa.walkBodies(nodes, true)
+}
+
+// walkBodies is walkBodiesAgain, which starts the module scope's symbols
+// again from the declarations' when resetSymbols is set. A stdlib module's
+// bodies bind no name in its module scope, which every build in the process
+// reads, so its deferred walk leaves the symbols as they are.
+func (fa *FileAnalysis) walkBodies(nodes []ast.Node, resetSymbols bool) bool {
 	k := fa.kept
 	if k == nil {
 		return false
@@ -506,7 +528,9 @@ func (fa *FileAnalysis) walkBodiesAgain(nodes []ast.Node) bool {
 		BlockImportScopes: maps.Clone(k.blockImports),
 		generation:        bodyGenerations.Add(1),
 	}
-	fa.ModuleScope.Symbols = maps.Clone(k.symbols)
+	if resetSymbols {
+		fa.ModuleScope.Symbols = maps.Clone(k.symbols)
+	}
 	fa.ModuleScope.Children = fa.ModuleScope.Children[:k.scopes]
 	b := k.builder
 	b.blockImports = maps.Clone(k.builderBlockImports)

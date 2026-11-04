@@ -7,6 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	nomiformat "github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/std"
 )
 
 // maxHoverExamples is how many attached tests an editor hover shows before it
@@ -46,8 +47,14 @@ func Examples(sym *analysis.Symbol) string {
 	if node == nil {
 		return ""
 	}
+	tests := ast.AttachedTestsOf(node)
+	if len(tests) == 0 {
+		// A std declaration's, which the shared stdlib holds once it has
+		// checked its module's bodies.
+		tests = std.Shared().AttachedTests(node)
+	}
 	var bodies []string
-	for _, test := range ast.AttachedTestsOf(node) {
+	for _, test := range tests {
 		if body := nomiformat.RenderAttachedTestBody(test); body != "" {
 			bodies = append(bodies, body)
 		}

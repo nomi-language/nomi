@@ -310,8 +310,10 @@ The interfaces are registered through the sweeps like source, so a file's
 check against them costs a registration of its closure. Decoding all of
 std's 100 interfaces takes about 4 ms against 60 ms to parse std, and they
 are 1.17 MB against 1.39 MB of source, comments and positions included. The
-stdlib is still analyzed from source once per process, and the IR builder
-still reads other files' analyses; neither reads interfaces yet. See
+stdlib is built from its interfaces (see
+[the stdlib from its interfaces](#the-stdlib-from-its-interfaces)); a
+program's own files are still checked from source, and the IR builder
+still reads other files' analyses. See
 [checking against interfaces](#checking-against-interfaces) for the harness.
 
 ## Language server analysis
@@ -421,9 +423,10 @@ ir image, and per module what lowering decided for each declaration: the
 outcome fields of each `stdFunc` and `stdOnce` (whether a body lowered, its
 refusal, its arity and default wrappers, its IR body) and the module's
 unlowered table. A process builds each module's view as `buildStdlibIndex`
-does, which reads std's analysis and takes about 2.5 ms, and restores the
-module's outcome in place of lowering it (`restoreStdModule`), in the same
-order, so the index it files is the one a lowering would file. The listed
+does, which reads std's declarations (built from interfaces, no body
+checked) and takes about 2.5 ms, and restores the module's outcome in place
+of lowering it (`restoreStdModule`), in the same order, so the index it
+files is the one a lowering would file. The listed
 section is the kept lowering, its modules one image whose symbols name the
 shared modules' by linkage name, decoded against the process's shared
 lowering with an `ir.Linker` when a program first reaches a listed module.
@@ -432,8 +435,11 @@ lowering that define one instance keep one body.
 
 A binary built with the `nomi_stdbundle` tag embeds a bundle that
 `internal/irbuild/stdbundlegen` lowers from the same tree just before the
-build and supplies with `go build -overlay`, so no bundle file is ever in
-the source tree, and a build with the tag and no overlay does not compile.
+build and supplies with `go build -overlay`, with the stdlib's interfaces
+and facts beside it
+([the stdlib from its interfaces](#the-stdlib-from-its-interfaces)), so no
+bundle file is ever in the source tree, and a build with the tag and no
+overlay does not compile.
 `scripts/build-tour-wasm.sh` and `scripts/release.sh` build that way, so the
 tour and released binaries never lower std. Any other binary looks in the
 artifact cache (`internal/artifactcache`: `os.UserCacheDir()/nomi/artifacts/std/`,
@@ -814,12 +820,13 @@ of the exact result as a signed int64, so a hash stays a 64-bit number.
 
 ## Stdlib
 
-`std/` is one Nomi module embedded into the binaries. Each process analyzes
-it once. Its lowering, the shared modules and one lowering of all the
-modules in `programStdModules`, which each program declares and links by
-name, is decoded from a std bundle the binary embeds or caches, and lowered
-only by a process that has neither (see [IR builder](#ir-builder) and
-[The std bundle](#the-std-bundle)).
+`std/` is one Nomi module embedded into the binaries. Each process builds it
+once from its modules' interfaces and checks a module's bodies only when
+something reads them (below). Its lowering, the shared modules and one
+lowering of all the modules in `programStdModules`, which each program
+declares and links by name, is decoded from a std bundle the binary embeds
+or caches, and lowered only by a process that has neither (see
+[IR builder](#ir-builder) and [The std bundle](#the-std-bundle)).
 
 The analysis also works out the stdlib's share of a program's impl index and
 coherence facts once. A build folds only its own files and lays them over
@@ -833,6 +840,65 @@ outside writes `std/iter`.
 (`std/_fixtures/<name>`). They are in the stdlib only of a test binary run
 with `NOMI_STD_FIXTURES=1`, so a test that needs one runs itself again in a
 child process with it set. They are always lowered per program.
+
+### The stdlib from its interfaces
+
+`std.Shared`, the stdlib every program in a process is checked and
+lowered against, is built from each module's interface
+([file interfaces](#file-interfaces)), whose bodies are stubs: the sweeps
+run over the interfaces (`analysis.BuildStdDeclarations`, which keeps each
+module's declarations as a project build keeps a project file's, defers
+the unused checks and infers the unannotated `once`s), and no body is
+checked. `std.Load` still analyzes the stdlib from source; the stdlib
+reference, `nomi test` of an edited std file and a few tests use it.
+
+What std's bodies tell a program's check is the stdlib's facts
+(`analysis.StdFacts`, `std_facts.go`), worked out from `std.Load` and
+installed over the modules built from interfaces: each module's
+diagnostics, the conformance demands its bodies and attached tests add to
+its declarations' (its `ImplManifest`, which `StdBase` and the whole-file
+import check fold), and each boot-only std function's first boot-only
+call, which the boot-only check reads instead of the function's body
+(`stdBootFns`). std's functions call only std's, so which are boot-only is
+the same in every program. Positions in the facts name a module, not a
+path. A stub body keeps the `break` and `continue` its function's own scope
+holds, which is all a program's check reads of another file's body.
+
+A module's bodies are grafted back from its source (`analysis.GraftBodies`,
+which puts each function body, annotated `once` value and attached test
+back into the interface's nodes, so every pointer into the declarations
+holds) and walked and checked in place, with its test declarations, when
+something first reads them (`StdLib.Bodies`, `CheckDeferredBodies`): the
+module's lowering when no std bundle has it, an instance of one of its
+generic functions, a program that lowers a listed module, the module's
+cases (`StdLib.TestDecls`), and an editor's hover, which shows a
+declaration's attached tests (`StdLib.AttachedTests`). The IR builder asks
+through `stdBodies` before it reads a body. A check of hello world's
+instances checks a handful of modules this way, a few milliseconds each.
+Body checks write the module's own analysis; the module scope's symbols
+stay as they are, and only the prelude's scope, every program file's
+parent, is marked shared, since no build parents a scope under another
+std module's.
+
+The interfaces and facts are one artifact (`std/artifact.go`): a head
+naming its format version, `std.Digest` and the fixtures setting, a CRC-32,
+each module's interface and parse errors, and the facts. A binary built
+with the `nomi_stdbundle` tag embeds it (`std/stdiface.bin`, written by
+`internal/irbuild/stdbundlegen` beside the std bundle and supplied with
+`go build -overlay`); any other binary keeps it in the artifact cache
+under its build ID (`<cache>/std/<hash>.iface`). A process that finds
+neither parses the stdlib, extracts the interfaces, runs `std.Load` for
+the facts, builds from the interfaces as a later process does and writes
+the artifact. An artifact that does not decode or build is made again.
+`NOMI_DEBUG_STD_BUNDLE=1` reports why one was not used.
+
+Building the stdlib this way takes about 53 ms, against 345 ms to analyze
+it from source, and a built `nomi` runs hello world in 0.08 s against 0.38
+s, and the tour's worker starts in 0.55-0.70 s under Node against 2.2 s. The
+first run of a new binary pays about 0.8 s. What remains is the
+sweeps over every module's declarations: interfaces decoded straight into
+symbols and types, and only a program's std closure read, would cut it
+further.
 
 ## std and lib
 
@@ -1956,6 +2022,25 @@ declarations do not match the process's to be refused, and
 `TestStdBundle_TheCacheRewritesABundleItCannotUse` that a corrupt cached one
 is lowered past and written again. `internal/artifactcache`'s tests hold
 that a test never writes the user's cache.
+
+### The stdlib from its interfaces is `std.Load`'s
+
+`TestShared_ModulesAreLoadsModules` (`std`) makes the interfaces artifact,
+decodes it and builds the stdlib from it as a later process does. Before
+any body is checked, every module must declare what `std.Load`'s declares
+(`analysis.DumpDeclarationsForTest`: module scope symbols and types, impls,
+type methods and demands, the facts' included), and the stdlib's errors
+must be `Load`'s. Then each module's bodies are checked (`Bodies`) and its
+whole analysis must dump as `Load`'s (`DumpFileForTest`), with one
+difference allowed: an `import` in an attached test binds a copy of the
+type it names, which `Load`, walking bodies before it types declarations,
+leaves untyped and `Bodies` types. `TestStdArtifact_RefusesAStaleOrCorruptOne`
+requires a truncated or changed artifact, or one of another version or
+stdlib, to be refused. Every other test in the repository runs on the
+stdlib from interfaces, and a test that runs a built `nomi` runs it on a
+cached or fresh artifact, which is where a fact a program's check reads
+from a body that no body check had yet put in place (once types, before
+`BuildStdDeclarations` inferred them) showed.
 
 ### Every expression has a type after checking
 

@@ -471,3 +471,42 @@ func dumpScalars(b *strings.Builder, prefix string, v reflect.Value) {
 		}
 	}
 }
+
+// DumpDeclarationsForTest renders what fa declares, which another file's
+// check reads: its module scope's symbols with their kinds, positions and
+// types, its impls, its type-qualified methods and its demands. Two
+// analyses of one file that dump alike declare the same, whatever they know
+// of its bodies.
+func DumpDeclarationsForTest(fa *FileAnalysis) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "file %s origin %s\n", fa.FilePath, fa.Origin)
+	if s := fa.ModuleScope; s != nil {
+		dumpScope(&b, &Scope{Symbols: s.Symbols, Start: s.Start, End: s.End, ReceiverDisplay: s.ReceiverDisplay}, 0)
+	}
+	var lines []string
+	for typeName, ifaces := range fa.Impls {
+		for iface := range ifaces {
+			lines = append(lines, fmt.Sprintf("impl %s for %s", iface, typeName))
+		}
+	}
+	for iface, byType := range fa.ImplManifest {
+		for typeName, recs := range byType {
+			for _, rec := range recs {
+				lines = append(lines, fmt.Sprintf("demand %s for %s at %s:%d:%d kind %d", iface, typeName, rec.Pos.File, rec.Pos.Line, rec.Pos.Col, rec.Kind))
+			}
+		}
+	}
+	for typeName, byName := range fa.TypeMethods {
+		for name, sym := range byName {
+			if sym != nil {
+				lines = append(lines, fmt.Sprintf("method %s.%s = %s", typeName, name, dumpType(sym.Type)))
+			}
+		}
+	}
+	sort.Strings(lines)
+	for _, l := range lines {
+		b.WriteString(l)
+		b.WriteByte('\n')
+	}
+	return b.String()
+}

@@ -49,9 +49,10 @@ echo "==> nomi wasm"
 # (internal/tourgo/modules.go).
 #
 # The std bundle too, also matched by the rebuild: the wasm embeds the
-# stdlib's lowering (internal/irbuild/stdbundle.go), so a page never lowers
-# std. stdbundlegen lowers it natively from this tree into a temporary
-# directory with a `go build -overlay` file that supplies it under the
+# stdlib's lowering (internal/irbuild/stdbundle.go) and its interfaces and
+# facts (std/shared.go), so a page never analyzes or lowers std.
+# stdbundlegen makes both natively from this tree in a temporary directory
+# with a `go build -overlay` file that supplies them under the
 # nomi_stdbundle tag; nothing is written into the source tree.
 BUNDLE_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUNDLE_DIR"' EXIT
