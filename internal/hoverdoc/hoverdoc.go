@@ -242,6 +242,13 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 			}
 		}
 		if n, ok := sym.Node.(*ast.OnceBinding); ok {
+			if fa != nil {
+				// A typed `once` read as its file's interface has `todo`
+				// for its value.
+				if src, ok := fa.DeclarationSource(n, sym.SourceFile).(*ast.OnceBinding); ok {
+					n = src
+				}
+			}
 			if valStr := renderConstValue(n.Value); valStr != "" {
 				sig += " = " + valStr
 			}

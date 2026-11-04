@@ -80,7 +80,9 @@ the same in the background. Details:
   [keyword declarations](docs/implementation-notes.md#keyword-declarations-and-their-inputs).
 - **Language server analysis.** `analysis.DocumentManager` keeps a checked
   program per project root and entry and rechecks edits incrementally, to
-  the answer a full check gives. Details:
+  the answer a full check gives. A program whose files are as an earlier
+  server left them opens from a record of its interfaces in the artifact
+  cache, each open document checked against them. Details:
   [language server analysis](docs/implementation-notes.md#language-server-analysis).
 - **IR builder.** `internal/irbuild` lowers every body a program runs into an
   `ir.Func`; a program that reaches a body it declines fails before its first
