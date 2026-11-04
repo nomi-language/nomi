@@ -3577,6 +3577,7 @@ std/bits.nomi:Error.inspect	ran
 std/bits.nomi:Error.to_string	ran
 std/bits.nomi:Scan.inspect	ran
 std/bits.nomi:read_bit	ran
+std/embed.nomi:Contents.inspect	ran
 std/embed.nomi:Files.exists	ran
 std/embed.nomi:Files.inspect	ran
 std/embed.nomi:Files.list	ran
@@ -3589,9 +3590,13 @@ std/embed.nomi:Files.walk	ran
 std/embed.nomi:Walk.each_while	ran
 std/embed.nomi:Walk.inspect	ran
 std/embed.nomi:add_parents	ran
+std/embed.nomi:contents	ran
 std/embed.nomi:from_entries	ran
+std/embed.nomi:from_held	ran
 std/embed.nomi:invalid_at	ran
 std/embed.nomi:key	ran
+std/embed.nomi:size	ran
+std/embed.nomi:tree	ran
 std/embed.nomi:walk_dir	ran
 std/embed.nomi:walk_entries	ran
 std/fs.nomi:Access.equal	ran
