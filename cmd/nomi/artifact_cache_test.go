@@ -356,6 +356,15 @@ func requireCachedMatchesFresh(t *testing.T, dir, entry, cache, step string) (re
 // program and how many relinked one from its file records.
 func runCacheEdits(t *testing.T, p cacheProject, edits []cacheEdit) (read, relinked int) {
 	t.Helper()
+	read, relinked, _ = runCacheEditsBy(t, p, edits)
+	return read, relinked
+}
+
+// runCacheEditsBy is runCacheEdits, and answers how many commands relinked
+// after each edit, by the edit's description.
+func runCacheEditsBy(t *testing.T, p cacheProject, edits []cacheEdit) (read, relinked int, byEdit map[string]int) {
+	t.Helper()
+	byEdit = map[string]int{}
 	dir := t.TempDir()
 	for rel, text := range p.files {
 		path := filepath.Join(dir, filepath.FromSlash(rel))
@@ -374,8 +383,9 @@ func runCacheEdits(t *testing.T, p cacheProject, edits []cacheEdit) (read, relin
 		}
 		r, l := requireCachedMatchesFresh(t, dir, p.entry, cache, fmt.Sprintf("%s (%s in %s)", e.what, e.rel, p.name))
 		read, relinked = read+r, relinked+l
+		byEdit[e.what] += l
 	}
-	return read, relinked
+	return read, relinked, byEdit
 }
 
 // pickCacheFile answers the project and the .nomi file an input's indexes
@@ -445,7 +455,16 @@ func TestCachedBuildMatchesFreshSample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	read, relinked := runCacheEdits(t, projects[0], genCacheEdits(projects[0]))
+	read, relinked, byEdit := runCacheEditsBy(t, projects[0], genCacheEdits(projects[0]))
+	// Each of these edits, and its undoing, relinks the program from its
+	// file records rather than checking it whole.
+	for _, kind := range relinkingKinds {
+		for _, what := range []string{string(kind), string(kind) + ", undone"} {
+			if byEdit[what] == 0 {
+				t.Errorf("no command relinked the program after the edit %q", what)
+			}
+		}
+	}
 	for _, i := range []int{1, len(projects) / 2} {
 		p := projects[i]
 		r, l := runCacheEdits(t, p, fuzzCacheEdits(p, p.entry, p.files[p.entry], cacheSeed(p.name)))
@@ -460,6 +479,10 @@ func TestCachedBuildMatchesFreshSample(t *testing.T) {
 		t.Fatal("no command relinked a program from its file records, so the comparisons say nothing about them")
 	}
 }
+
+// relinkingKinds are the projectgen edits a command after which must relink
+// the program from its file records.
+var relinkingKinds = []projectgen.EditKind{projectgen.BodyLeaf, projectgen.BodyHub, projectgen.BodyCallLeaf, projectgen.BodyEntry}
 
 // rotatingCacheCount is how many edit sequences
 // TestCachedBuildMatchesFreshRotating runs.

@@ -5,10 +5,11 @@ package vmhost
 //
 // Beside the program's record (cache.go), a load that keeps a program also
 // keeps a record of its files (kind "files"): each project file's
-// interface (analysis.StoredInterface), the SHA-256 of its text and its body
-// summary (analysis.BodySummary), the program's lowering kept per file
-// (irbuild.KeptLowering), and the application types the program's check
-// worked out. When the program's record misses because some of its files'
+// interface (analysis.StoredInterface), the SHA-256 of its text, its facts
+// for the program's reductions over bodies (analysis.FileFacts), the
+// program's lowering kept per file (irbuild.KeptLowering), the supply side
+// of its missing-impl check (analysis.ProgramSupply), and the application
+// types the program's check worked out. When the program's record misses because some of its files'
 // texts changed, and nothing else did (no file added or removed, the
 // manifest and every other input as they were: progcache's Changed),
 // relink lowers just those files:
@@ -16,11 +17,15 @@ package vmhost
 //   - each changed file's new interface must hash as its kept one did, so
 //     no other file's check or lowering can differ;
 //   - each is checked against the stored interfaces of the files it reads
-//     (analysis.NewStoredInterfaces), with no diagnostic, and its body
-//     summary must be the kept one, so no reduction of the program over
-//     bodies (boot-only calls, application-field roots, whole-file
-//     imports, missing impls) can find anything, since the kept program's
-//     found nothing;
+//     (analysis.NewStoredInterfaces), with no diagnostic;
+//   - the program's reductions over bodies (boot-only calls,
+//     application-field roots, whole-file imports, missing impls) run over
+//     the changed files' new facts and the others' stored ones
+//     (analysis.ReduceFacts) and find nothing. For a program with an
+//     application type, whose application-field roots no file's facts
+//     answer, each changed file's body summary (analysis.BodySummary) must
+//     also be the kept one, so the roots find nothing as the kept
+//     program's did;
 //   - each is lowered on its own and linked with the kept objects of the
 //     others (irbuild.LowerFile), which declines whatever it cannot answer
 //     as a whole lowering would.
@@ -64,6 +69,8 @@ type fileRecord struct {
 	Files map[string]keptFile
 	// Kept is the program's lowering kept per file, encoded.
 	Kept []byte
+	// Supply is the supply side of the program's missing-impl check.
+	Supply *analysis.ProgramSupply
 }
 
 // keptFile is one project file of a file record.
@@ -71,11 +78,13 @@ type keptFile struct {
 	Iface analysis.StoredInterface
 	// Sum is the SHA-256 of the file's text, and Body its body summary.
 	Sum, Body [32]byte
+	// Facts is the file's facts for the program's reductions over bodies.
+	Facts *analysis.FileFacts
 	// Keyword says the file declares keyword declarations.
 	Keyword bool
 }
 
-const fileRecordMagic = "NOMIFILES1"
+const fileRecordMagic = "NOMIFILES2"
 
 func (r *fileRecord) encode() []byte {
 	var b bytes.Buffer
@@ -136,17 +145,30 @@ func (p *Program) keepFiles(c *Cache) {
 	for i := range p.prog.Modules {
 		byPath[p.prog.Modules[i].Path] = &p.prog.Modules[i]
 	}
+	project := map[string][]ast.Node{}
+	entryKey := ""
 	for key, si := range stored {
 		m := byPath[si.Path]
 		if m == nil || m.FA == nil {
 			return
 		}
+		project[key] = m.Nodes
+		if si.Path == rec.Entry {
+			entryKey = key
+		}
+	}
+	namer := analysis.NewFactsNamer(project, entryKey)
+	for key, si := range stored {
+		m := byPath[si.Path]
 		data, err := os.ReadFile(si.Path)
 		if err != nil {
 			return
 		}
 		rec.Files[key] = keptFile{Iface: si, Sum: sha256.Sum256(data), Body: analysis.BodySummary(m.FA, m.Nodes),
-			Keyword: declaresKeywords(m.Nodes)}
+			Keyword: declaresKeywords(m.Nodes), Facts: analysis.FileFactsOf(key, m.FA, m.Nodes, namer, len(rec.AppTypes) > 0)}
+	}
+	if fa := p.prog.Entry().FA; fa != nil {
+		rec.Supply = analysis.SupplyOf(fa)
 	}
 	payload := rec.encode()
 	if payload == nil {
@@ -291,6 +313,18 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	for key, f := range rec.Files {
 		newRec.Files[key] = f
 	}
+	checks := map[string]*analysis.FileCheck{}
+	facts := map[string]*analysis.FileFacts{}
+	entryKey := byPath[c.path]
+	for key, f := range rec.Files {
+		if f.Facts == nil {
+			why = key + " has no facts"
+			return nil, false
+		}
+		facts[key] = f.Facts
+	}
+	appTypes := len(rec.AppTypes) > 0
+	var std analysis.StdContext
 	for _, key := range keys {
 		check := pi.Check(key)
 		if len(check.Build)+len(check.Check)+len(check.EntryChecks)+len(check.FrontEnd) > 0 {
@@ -301,11 +335,30 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			why = "a file does not parse"
 			return nil, false
 		}
-		body := analysis.BodySummary(check.FA, check.Nodes)
-		if body != rec.Files[key].Body {
-			why = key + "'s bodies call, read or demand something new"
+		if appTypes && analysis.BodySummary(check.FA, check.Nodes) != rec.Files[key].Body {
+			why = key + "'s bodies call, read or demand something new, and the program has an application type"
 			return nil, false
 		}
+		nodes := map[string][]ast.Node{key: check.Nodes}
+		for k, n := range check.FileNodes {
+			nodes[k] = n
+		}
+		facts[key] = analysis.FileFactsOf(key, check.FA, check.Nodes, analysis.NewFactsNamer(nodes, entryKey), appTypes)
+		checks[key] = check
+		if s, ok := analysis.StdContextOf(check.FA); ok {
+			std = s
+		} else {
+			why = "the program is not built over the stdlib's base"
+			return nil, false
+		}
+	}
+	red := analysis.ReduceFacts(facts, rec.Supply, std)
+	if !red.Clean(appTypes) {
+		why = "the program's reductions over bodies find something"
+		return nil, false
+	}
+	for _, key := range keys {
+		check := checks[key]
 		path := rec.Files[key].Iface.Path
 		res, err = irbuild.LowerFile(irbuild.FileProgram(check, key, path, rec.Root, rec.HasTests), kept, moved[key])
 		var fm *irbuild.FileMiss
@@ -321,7 +374,10 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			return nil, false
 		}
 		f := newRec.Files[key]
-		f.Iface, f.Sum = ifaces[key], sums[key]
+		f.Iface, f.Sum, f.Facts = ifaces[key], sums[key], facts[key]
+		if appTypes {
+			f.Body = analysis.BodySummary(check.FA, check.Nodes)
+		}
 		newRec.Files[key] = f
 	}
 	prog := &irbuild.Program{

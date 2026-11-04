@@ -111,10 +111,12 @@ keeps a record of its files (`vmhost/filerecord.go`, kind `files`, under
 with `progcache.Entry.Sibling`): each project file's interface as checking
 against interfaces reads it (`analysis.StoredInterface`: encoded, with its
 hash, its imports and its impl headers, resolved from the program's check),
-the SHA-256 of its text, its body summary (`analysis.BodySummary`), whether
-it declares keyword declarations, the program's lowering kept per file
-(`irbuild.KeptLowering`, see [lowering one file](#lowering-one-file)) and
-the program's application types. When the program's record misses because
+the SHA-256 of its text, its facts for the program's reductions over bodies
+(`analysis.FileFacts`, see [stored facts](#stored-facts)), its body summary
+(`analysis.BodySummary`), whether it declares keyword declarations, the
+program's lowering kept per file (`irbuild.KeptLowering`, see [lowering one
+file](#lowering-one-file)), the supply side of the program's missing-impl
+check (`analysis.ProgramSupply`) and the program's application types. When the program's record misses because
 some of its files' texts changed and nothing else did
 (`progcache.Entry.Changed`: no file added or removed, no other input
 changed), `nomi run`, `check`, `test` and `build` relink it instead of
@@ -127,15 +129,17 @@ checking and lowering the whole program:
   (`analysis.NewStoredInterfaces`, with the front end's
   `Checker.StoredSource` reading the changed files from disk), with no
   diagnostic of its own;
-- its body summary must be the kept one: the boot-only check's reading of
-  each function, each declaration's references to declarations and
-  members in order, the impl each dispatched call resolved to, and the
-  impls its checks demand, with positions taken relative to the file's own
-  top-level declarations. The program's reductions over bodies (boot-only
-  calls, application-field roots, whole-file imports, missing impls) read
-  nothing else of a body, and found nothing in the kept program, so they
-  find nothing now. This stands in for running them over stored summaries,
-  which would need each of them keyed by declaration name;
+- the program's reductions over bodies (boot-only calls,
+  application-field roots, whole-file imports, missing impls) run over the
+  changed files' new facts and every other file's stored ones
+  (`analysis.ReduceFacts`) and must find nothing, so a body edit that adds
+  a call, names a function or demands an impl relinks. A program with an
+  application type keeps one more rule: its application-field roots follow
+  calls into other files' bodies by a walk no file's facts reproduce, so
+  each changed file's body summary must be the kept one (the boot-only
+  check's reading of each function, each declaration's references in
+  order, the impl each dispatched call resolved to and the impls its checks
+  demand, with positions relative to the file's own declarations);
 - each is lowered on its own and linked with the kept objects of the
   others (`irbuild.LowerFile`); a file whose declarations moved (its
   interface's encoding, positions included, differs) is a miss when
@@ -150,11 +154,54 @@ the command checks and lowers the whole program and writes both records.
 or why there was none.
 
 At 50k generated lines, a built `nomi` after a leaf's body changed takes
-0.24 s for `nomi check` and 0.25 s for `nomi run`, against 1.9 s each when
-the whole program is checked and lowered again; a first run, which writes
-both records (1.3 MB and 6.7 MB), takes 2.33 s against 2.49 s with no
-cache. `internal/scalebench`'s two `after a leaf body edit (file records)`
+0.33 s for `nomi check` and `nomi run`, and the same after a body edit
+that adds a call into another file, against 2.6 s each when the whole
+program is checked and lowered again (Apple M2 Max; the facts made the
+files record 9.1 MB from 6.8 MB, and a relink 30 ms slower than one that
+compared body summaries); a first run, which writes both records, takes
+2.33 s against 2.49 s with no cache. `internal/scalebench`'s two `after a leaf body edit (file records)`
 operations measure it in process (21 ms at 1k lines, 44 ms at 10k).
+
+### Stored facts
+
+The program's reductions over bodies (the boot-only check, application-field
+roots, whole-file imports and coherence's missing impls) read each file's
+bodies through summaries keyed by AST and `*Symbol` pointers, which live as
+long as one check. `analysis.FileFactsOf` reads the same of one file into a
+`FileFacts` that names every declaration by declaration name (`DeclRef`: the
+declaring file's module key and its `DeclarationNames` path, or `@line:col`
+for a function that has none), so facts made by different checks and
+processes fit together, and gob writes them. `ReduceFacts` runs the
+reductions over the facts of every project file of a program, with the
+program's missing-impl supply (`ProgramSupply`: the impl index's impls of
+each type with the project files' own laid over them, and the identity
+index) and the stdlib's base (`StdContextOf`), and answers what the passes
+over the analyses answer:
+
+- boot-only: each file's functions with their calls outside lambdas and
+  every project function they call, and the report's visits in order (each
+  function's flags, and each test body). A call into std carries the
+  callee's depth from `Supervisor.new` and its chain's steps, which are the
+  same in every program, since std calls only std. A function is boot-only
+  at one more than the least depth among its callees, and its chain's next
+  step is its first call to a callee of that depth (`bootDepths`); the
+  program's check uses the same rule, which made the chain a diagnostic
+  names independent of map order;
+- application-field roots: the file's own answer, when the program
+  declares no application type (`AppFacts.Exact`). With one, a root's walk
+  reads other files' bodies (a factory's, an interface method's
+  implementations), and the facts do not hold it;
+- whole-file imports: the file's unused whole-file imports with the file
+  each imports, the impl functions of other files its references reach,
+  and its impl blocks for types it does not declare;
+- missing impls: the file's own `ImplManifest`, positions in the file
+  written with no file.
+
+A file's facts read nothing of another file's bodies, so a file checked
+against its imports' interfaces has the facts it has in the program's
+check. A program not built over a stdlib base that holds every std file is
+not reduced over facts. See [stored facts reduce as the program
+does](#stored-facts-reduce-as-the-program-does) for the harness.
 
 ## Front end
 
@@ -168,8 +215,9 @@ The boot-only check (`CheckBootScope`, spec §16 *Supervision*) reports per
 file over a graph of the whole program's functions: every function of every
 project file, and each std function the program reaches, whose calls are
 read once per process (std's analysis never changes). A function is
-boot-only through its first call to `Supervisor.new` or to a boot-only
-function, to a fixed point. A file reports the calls its roots make
+boot-only through a call to `Supervisor.new` or to a boot-only function, to
+a fixed point, and a diagnostic names the shortest chain: the first call to
+a callee nearest `Supervisor.new` (`bootDepths`). A file reports the calls its roots make
 (`main`, test bodies, lambdas, private functions nothing calls) to
 boot-only functions, and the boot-only functions it names as values.
 
@@ -2523,6 +2571,24 @@ a test starts is not a test process and keeps programs under the directory
 the test gave it, or the one `artifactcache` chose for the test binary;
 `cmd/nomi`'s tests share one per test binary, so its CLI tests run on the
 cache as a user's commands do.
+
+### Stored facts reduce as the program does
+
+`TestStoredReductionsMatchTheProgram` (`internal/analysis`, about 40
+seconds) checks a program and requires each project file's facts read from
+the program's check to equal, encoded, its facts read from its check
+against interfaces, and `ReduceFacts` over the facts, written and read
+back, to report what the program's passes report (`StoredFactsForTest`),
+diagnostic for diagnostic, over the incremental harness's projects and edit
+sequences, a project that draws each reduction's diagnostic (a boot-only
+chain through two files and into std, a function value, an unused
+whole-file import), and every multi-file corpus project with its entry
+edited. It fails when some reduction reported nothing over the whole run.
+`FuzzStoredReductionsMatchTheProgram` mutates and edits as
+`FuzzIncrementalMatchesFull` does, and `...Sample` and `...Rotating` run a
+fixed and a daily set under plain `go test`. `TestCachedBuildMatchesFreshSample`
+requires a command after each of projectgen's body edits, the one that adds
+a call into another file among them, to relink.
 
 ### The language server survives typing
 

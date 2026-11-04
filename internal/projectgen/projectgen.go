@@ -368,6 +368,9 @@ const (
 	BodyLeaf EditKind = "body edit, leaf"
 	// BodyHub changes a function body in Hub().
 	BodyHub EditKind = "body edit, hub"
+	// BodyCallLeaf changes a function body in Leaf() to call a function of
+	// core/ids it did not call, or to call it with another argument.
+	BodyCallLeaf EditKind = "body edit adding a call, leaf"
 	// SignatureLeaf adds a defaulted parameter to a function in Leaf(), or
 	// takes it away again.
 	SignatureLeaf EditKind = "signature edit, leaf"
@@ -380,7 +383,7 @@ const (
 )
 
 // EditKinds lists every kind Edit makes, in the order reports list them.
-var EditKinds = []EditKind{BodyLeaf, BodyHub, SignatureLeaf, SignatureHub, ImplLeaf, BodyEntry}
+var EditKinds = []EditKind{BodyLeaf, BodyHub, BodyCallLeaf, SignatureLeaf, SignatureHub, ImplLeaf, BodyEntry}
 
 // Edit answers the file kind's n-th edit rewrites and the file's text after
 // it. It rewrites the generated text, so edit n differs from edit n-1 and
@@ -388,7 +391,7 @@ var EditKinds = []EditKind{BodyLeaf, BodyHub, SignatureLeaf, SignatureHub, ImplL
 // the one before left, changes the file every time.
 func (p *Project) Edit(kind EditKind, n int) (key, text string) {
 	switch kind {
-	case BodyLeaf, SignatureLeaf, ImplLeaf:
+	case BodyLeaf, BodyCallLeaf, SignatureLeaf, ImplLeaf:
 		key = p.Leaf()
 	case BodyHub, SignatureHub:
 		key = p.Hub()
@@ -399,6 +402,8 @@ func (p *Project) Edit(kind EditKind, n int) (key, text string) {
 	switch kind {
 	case BodyLeaf, BodyHub:
 		return key, strings.Replace(orig, "    n + 1\n", fmt.Sprintf("    n + %d\n", 2+n%2), 1)
+	case BodyCallLeaf:
+		return key, strings.Replace(orig, "    n + 1\n", fmt.Sprintf("    n + Money.of(%d).cents\n", 1+n%2), 1)
 	case SignatureLeaf, SignatureHub:
 		if n%2 == 1 {
 			return key, orig
