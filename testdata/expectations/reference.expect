@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 73
-declared-cases 825
+declared-cases 833
 failing 0
 C actors
 E 0
@@ -610,15 +610,23 @@ T ok Iter.product
 T ok Iter.product_by
 C jobs
 E 0
-N 7
-H 0950d2f8660c483801a045e9460c174c005558f4d8c1a986b517edf93b101c23
+N 15
+H 1a68ccecaaa0c19b3ba267a150f0be30f95967ab8e4db60fdc4f20fb6e47bf39
 T ok Job.new
 T ok Job.renamed_from
 T ok enum Failure
+T ok jobs.enqueue
+T ok Unique.key_for
+T ok Schedule.every
+T ok Schedule.cron
+T ok struct Cron
+T ok Cron.parse
+T ok Cron.next_after
 T ok jobs.run_one
 T ok jobs.backoff
 T ok jobs.settle_for
 T ok jobs.handlers_by_kind
+T ok jobs.enqueue_due
 C jobs_testing
 E 0
 N 5

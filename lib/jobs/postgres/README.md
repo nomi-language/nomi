@@ -72,15 +72,27 @@ fn main() {
   the database `db` points at; `url` names the same database for the
   connection each worker listens on. An enqueue writes on the `Conn` it is
   given, so the job exists only if that transaction commits.
-- `schema.sql` is the table and its indexes, for a project's migrations to
-  copy. `pgjobs.install(conn)` creates them where they are missing, for
-  tests and small apps. A `table:` argument to `queue`, `install` and
-  `stuck` names another table, and renames its indexes and its `NOTIFY`
-  channel with it. The name must be lowercase letters, digits and `_`:
+- `schema.sql` is the tables and their indexes, for a project's migrations
+  to copy, and `schema_upgrade.sql` brings a table made from an earlier
+  `schema.sql` up to it: the `priority`, `unique_key` and `unique_states`
+  columns, the indexes that use them and the schedules table.
+  `pgjobs.install(conn)` runs both where needed, for tests and small apps.
+  A `table:` argument to `queue`, `install` and `stuck` names another
+  table, and renames its indexes, its schedules table
+  (`<table>_schedules`) and its `NOTIFY` channel with it. The name must be lowercase letters, digits and `_`:
   `queue` traps on another name, and `install` and `stuck` return an
   error.
 - A worker claims due jobs with `FOR UPDATE SKIP LOCKED`, so workers in any
-  number of processes never take the same job.
+  number of processes never take the same job, highest `priority` first,
+  then oldest.
+- A unique enqueue is an `INSERT ... ON CONFLICT DO NOTHING` against a
+  partial unique index over the jobs that hold a key, on the caller's
+  `Conn`. A duplicate answers the holder's id with `duplicate: True`, and
+  a key taken in a transaction that rolls back is free again.
+- A worker started with schedules records each schedule's latest tick in
+  `nomi_jobs_schedules`, in the same transaction as the tick's job. The
+  job's unique key is the schedule's name and the tick, so every process
+  can run the same schedules and each tick is enqueued once.
 - A claimed job holds a lease its worker renews. When a process dies, any
   other worker makes its jobs available again once the leases run out, so
   no process leads. A rescued run counts as an attempt.
@@ -99,8 +111,7 @@ fn main() {
 
 ## Not built
 
-- Recurring and cron jobs, unique jobs, priorities, a rate shared across
-  processes, and a web UI.
+- A rate shared across processes, and a web UI.
 - A rate limit is per worker process, as `std/jobs`'s `Rate` says.
 
 ## Tests
