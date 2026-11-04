@@ -34,6 +34,9 @@ type FileAnalysis struct {
 	// imports is importsOf of the file's nodes for one body part, once a
 	// build or a discovery walk found it (importPaths).
 	imports *fileImports
+	// boot is what the file's bodies tell the boot-only check, for one
+	// body part (bootSummaryOf).
+	boot *bootSummary
 }
 
 // FileDecls is the declaration part of a file's analysis. See FileAnalysis.
