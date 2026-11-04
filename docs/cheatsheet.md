@@ -121,6 +121,11 @@ test result: ok. 1 passed, 0 failed
   { ... }` and `derive Interface for Type` declarations.
 - `type UserId Int` is a distinct type: `UserId(5)` builds one, and the pattern
   `UserId(n)` opens it.
+- A std collection converts where each element already is a value of the
+  wider type: a `List<Int>` passes where a `List<Display>` is expected, and a
+  `List<(Int) -> Int>` where a `List<(Int) -> Display>` is. A declared
+  generic type's type arguments compare exactly: a `Box<Int>` is no
+  `Box<Display>`.
 - There are no method calls. `x.name` only reads a field. A function is called
   through its owner:
   - a type: `String.trim(s)`, `Map.get(m, k)`, `Shape.area(shape)`;

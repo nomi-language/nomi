@@ -986,6 +986,61 @@ only to agree with `==`.
 and `Iter` their own representations, and the stdlib lowered once for the
 process builds no such def, so a shared std body taking one declines.
 
+### Type argument conversion
+
+A std collection converts to wider type arguments (spec §5 *Type argument
+conversion*) only where the conversion costs nothing, so an ordinary call
+never converts a list element by element behind the reader's back. What
+one element's conversion costs decides it:
+
+| Element conversion | Work per element |
+|---|---|
+| the same type | none |
+| `Int`, `Float`, `Bool`, `String`, a declared struct, a declared enum with no `embeds` variant or a declared distinct type into an interface it implements | none: the existential is the value, and a dispatch reads the value's own type name (`erasesUnboxed`) |
+| a function into one whose parameters and result convert as above | none: a call passes and returns the same values |
+| a std container, a `Maybe` or `Result`, a std leaf (`Decimal`, `Bytes`), an `embeds` enum, or a tuple into a std interface, into an interface | a box (`irBoxPlan`) |
+| an embedded type into its enum | a record around it (`irembedsrebuild.go`) |
+| a function that needs its argument or result converted another way | an adapter closure (`funcWiden`) |
+| a collection into an `Iter` | a view |
+
+The checker admits the conversions of the first three rows under a List,
+Vector, Set, Map (keys and values), Maybe or Result, nested and through a
+tuple's elements and a record's fields (`analysis.unifyAssignArg`,
+`carriesOwnType`; `unifyAssignFree` inside a function type there), and
+refuses the others with help that names the explicit form. The builder
+answers such a value with one `ir.Copy` typed at the wider kind
+(`relabels`, `irCopyRelabel`, irrelabel.go), in `coerceEmpty` before any
+rebuild is tried and in `qualSignature`, so a std or sibling function's
+argument passes as it is. `ir.ValType.Accepts` accepts the copy: two
+instances of Maybe or of Result (`sameCovariantEnum`), and a function
+parameter either way round.
+
+A record relabelled this way may hold an `Int` in a word slot where its new
+type says a reference. The VM reads a field through the record's own
+descriptor (`frame.writeField`, `opProjF`, `opProjP`), and equality and
+hashing read each slot by its own layout (`rt.Keys.recordsEqual`,
+`hashSlot`), so it reads, compares and hashes as a record built at the
+wider type. `TestRelabel_ConvertsNoElement` counts it: converting a list of
+10,000 Ints, structs, functions or lists, or a map of 10,000 entries, enters
+one function body (the converting function's) and answers the very list it
+was given, where `Iter.map(xs, keep) |> Iter.to_list()` enters 10,001 and
+builds a new one.
+
+A declared generic type's type arguments stay exact. Its instance's
+descriptor names them (`rt.TypeDesc.Inst`, `main.Box<Int>`), and a
+dispatch on an erased instance (`vm.implOf`) and an erased Display
+rendering select by that name, so a relabelled `Box<Int>` held as a
+`Box<Display>` would reach `Box<Int>`'s impls, which need not exist.
+Converting one for free would take impls recorded for every instance a
+conversion reaches, and a checker rule that `Box<Display>`'s impls imply
+`Box<Pt>`'s, which fails today: an impl's `where T: Equatable` holds for
+any interface value, and need not for `Pt`.
+
+Two conversions the checker admitted before this rule still do work per
+element: an embedded type entering its enum under a type argument (a
+`List<Circle>` as a `List<Shape>`), and a collection of collections
+entering a collection of `Iter`s.
+
 ## VM
 
 The VM compiles each `ir.Func` to a flat `[]uint32` bytecode with three typed
