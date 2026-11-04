@@ -43,7 +43,7 @@ fn main() {
 // defaults: a function in this file, another file's through its qualifier and
 // through a bare import, an owner's (`String.join`), a std file's, at a
 // generic std function's parameter, a user function's, an annotated binding,
-// a named argument, a struct field, a list element, a return value and an if
+// a named argument, a pipe's head, a struct field, a list element, a return value and an if
 // arm, down to no parameters at all.
 func TestDefaultedFuncRef_FillsWhereFewerParametersAreExpected(t *testing.T) {
 	if testing.Short() {
@@ -84,6 +84,7 @@ fn main() {
     io.inspect(f("h"))
     io.inspect(apply(greet, "i"))
     io.inspect(apply(f: lib.shout, s: "j"))
+    io.inspect(greet |> apply("n"))
     io.inspect((Greeter{run: greet}).run("k"))
     fs: List<(String) -> String> = [greet, shout]
     io.inspect(fs |> Iter.map(fn g -> g("l")) |> Iter.to_list())
@@ -98,6 +99,7 @@ Some("c!!")
 "h!"
 "i!"
 "j!!"
+"n!"
 "k!"
 ["l!", "l!!"]
 "m!!"

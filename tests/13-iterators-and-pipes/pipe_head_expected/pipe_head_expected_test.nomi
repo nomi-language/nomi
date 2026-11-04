@@ -26,6 +26,10 @@ fn divide(a: Int, b: Int) -> Int {
     a / b
 }
 
+fn scaled(n: Int, by: Int = 10) -> Int {
+    n * by
+}
+
 test "a list of functions widens to the stage's parameter" {
     assert show([number, word]) == "1,w1"
     assert [number, word] |> show() == "1,w1"
@@ -50,4 +54,9 @@ test "a literal head takes the parameter's type" {
 test "a then stage's capture checks the head as its argument" {
     assert [number, word] |> then &show(&1) == "1,w1"
     assert 4 |> then &divide(100, &1) == 25
+}
+
+test "a function value fills its defaults as the call's argument does" {
+    assert apply(scaled, 2) == 20
+    assert scaled |> apply(3) == 30
 }
