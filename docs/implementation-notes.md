@@ -560,7 +560,8 @@ Invoice.to_string`, `once rates`, `parse/step` for a function inside a
 body) qualified by the declaring module: `std/http.get`,
 `billing/invoice.impl Display for Invoice[...].to_string`. A generic
 instance adds its type arguments, spelled by `portableArgsKey`, which names
-a std declaration by its linkage path and a program's by its node; an impl
+every declaration by its linkage path (a program's from the names its
+lowering holds while it runs, `holdDeclKeys`); an impl
 function adds its block's receiver and the substitution it was built
 under; a default accessor its slot; an interface method a program interns
 for a std interface (`stdIfaceMethodToken`) is the program's, not a
@@ -653,6 +654,56 @@ answer. A function that builds a new typeDef and writes nothing else opens a
 Under `go test` every memoized answer is recomputed and compared, so a write
 outside a bracket fails the first test that reads the stale answer;
 `TestKindMemo_*` count the walks one lowering makes and plant such a write.
+
+### Lowering one file
+
+A whole program's lowering can be kept (`Result.Keep`, perfile.go): each
+module as an object, its std instances as objects, and what lowering one
+of its files again needs to know of the program and cannot read: the
+listed std modules it links, the registry's program-wide sets (the
+instances some file holds erased and the enums some file boxes, both
+spelled rather than keyed by pointer), the synthesized impls its
+speculation refused, whether the entry starts an app, the linkage names
+some module names and none defines, each file's declines and refusals,
+and a fingerprint of every top-level declaration of each file (its
+encoded nodes, positions included).
+
+`LowerFile` lowers one file F from F's check against its imports'
+interfaces (`ProgramInterfaces.Check`, whose `FileCheck` now carries the
+build's other files), and links it with the kept objects of every other
+module into the program a whole lowering makes. The program it lowers is
+F first, then the files F's check read, declared as a whole lowering
+declares them. Each of those is `fromObjects`: nothing of it is lowered,
+not even what F asks of it, since its nodes are its interface's, and every
+table resolves a linkage name the kept objects name to their symbol, as a
+program resolves the listed std modules it links. F is first but is not
+the entry unless it is, so its gen builds no boot, main failure or test
+table, and whether the program starts an app is the kept answer. The
+registry's sets start as the kept ones, so F records the dispatch entries
+other files' boxing asks of it.
+
+What F's module held in the whole lowering that F's own bodies do not
+make is carried from its kept object (`carryKept`): a function whose
+linkage name continues the name of a top-level declaration of F whose
+fingerprint is unchanged (an instance of F's generic function another file
+asked for, a field default's accessor), and the dispatch entries to what F
+now holds. `LowerFile` answers a `*FileMiss`, and its caller lowers the
+whole program, whenever the result could differ from a whole lowering: F's
+declines or refusals are not the whole lowering's; another file's are not
+among them; F holds erased an instance or boxes an enum no file did; a new
+module names a linkage name no module defines and the whole lowering did
+not name; or F's kept module holds something that cannot be carried.
+`Rekeep` replaces F's object and fingerprints in the kept lowering with
+the new ones, for the next file's lowering.
+
+`TestLowerFileMatchesTheWholeLowering` lowers every file of three
+generated projects this way and requires each module to be the whole
+lowering's part by part (`ir.Parts`: each function and cell encoded on its
+own, each entry by the names it holds, so order and a type symbol made
+twice do not count), the linked program to define every name the whole
+one does, and no file to miss. See [files lower on their own as in the
+program](#files-lower-on-their-own-as-in-the-program) for the harness over
+every recorded program.
 
 ### Instantiation and dispatch
 
@@ -2075,6 +2126,28 @@ covers every program an irbuild test runs. The `TestLink_*` tests in
 `internal/ir` hold the linker's rules, and `TestLinkedStd_*` in
 `internal/irbuild` hold that two programs reaching listed std modules link
 one kept lowering of them.
+
+### Files lower on their own as in the program
+
+`TestFilesLowerOnTheirOwnAsInTheProgram` (`internal/expectation`) runs the
+same programs with every lowering kept and each of its project files
+lowered again on its own ([lowering one file](#lowering-one-file),
+`irbuild.RelowerEachFile`, or `NOMI_LINK_OBJECTS=perfile` for any test).
+Each file's module must be the whole lowering's part by part, the program
+it links must define every name the whole one does and name no function by
+a symbol no module defines while one defines its name, and the run of the
+program the first file other than the entry links (the entry's, for a
+program of one file) must equal the record byte for byte. A miss is
+allowed; `NOMI_PERFILE_REPORT=1` writes each on stderr. Over the whole
+corpus, the tour and the failure fixtures (`NOMI_OBJECTS_LINK=full`, about
+110 seconds), one file of 1,085 programs misses: it refuses one
+`existential identity` construct where the whole lowering refused two.
+The harness found that a std instance F asks for again was defined twice
+under one symbol, which the VM reads as ambiguous and no body
+(`dropLinkedDuplicates` now runs against the kept objects too), and that
+a program's type was spelled by its node in linkage names, which no other
+lowering can reproduce (`writeDeclKey`). `make check-full`'s
+`objects-expect` step runs it in full.
 
 ### The std bundle decodes to the lowering
 

@@ -462,6 +462,12 @@ type FileCheck struct {
 	// concurrency and task-lifetime rules) and FrontEnd the errors reported
 	// before analysis, both for the program's entry only.
 	Build, Check, EntryChecks, FrontEnd []TypeError
+	// Files and FileNodes are the other project files the check's build
+	// read, by module key: its closure from their interfaces, and the
+	// files whose impls it can see as those impls alone. A lowering of F
+	// from its check (irbuild's per-file lowering) declares them.
+	Files     map[string]*FileAnalysis
+	FileNodes map[string][]ast.Node
 }
 
 // Check checks the file with key, which has an interface, against the
@@ -473,8 +479,8 @@ func (pi *ProgramInterfaces) Check(key string) *FileCheck {
 		visible[k] = true
 	}
 	relevant := pi.relevantImpls(visible)
-	fa, nodes, frontEnd := pi.build(key, closure, relevant)
-	out := &FileCheck{FA: fa, Nodes: nodes, Build: slices.Clone(fa.TypeErrors)}
+	fa, nodes, frontEnd, files, fileNodes := pi.buildAll(key, closure, relevant)
+	out := &FileCheck{FA: fa, Nodes: nodes, Build: slices.Clone(fa.TypeErrors), Files: files, FileNodes: fileNodes}
 	if key == pi.sp.Entry {
 		out.Check = CheckTypes(fa, nodes)
 		out.EntryChecks = AnalyzeIterSensitivity(fa, nodes)
@@ -500,6 +506,13 @@ func (pi *ProgramInterfaces) Check(key string) *FileCheck {
 // nodes, and for the program's entry the errors reported before analysis.
 // Its bodies are not checked.
 func (pi *ProgramInterfaces) build(key string, closure map[string]bool, relevant map[string]map[int]bool) (*FileAnalysis, []ast.Node, []TypeError) {
+	fa, nodes, frontEnd, _, _ := pi.buildAll(key, closure, relevant)
+	return fa, nodes, frontEnd
+}
+
+// buildAll is build, answering besides the build's other project files
+// with their nodes, by key.
+func (pi *ProgramInterfaces) buildAll(key string, closure map[string]bool, relevant map[string]map[int]bool) (*FileAnalysis, []ast.Node, []TypeError, map[string]*FileAnalysis, map[string][]ast.Node) {
 	sp := pi.sp
 	visible := map[string]bool{key: true}
 	for k := range closure {
@@ -572,11 +585,26 @@ func (pi *ProgramInterfaces) build(key string, closure map[string]bool, relevant
 
 	if key == sp.Entry {
 		prog, frontEnd := sp.PrepareEntry(pi.source(key))
-		fa, _, _ := buildProjectWithCache(prog, sp.Primitives, sp.Modules, sp.StdlibFAs, sp.Root, sp.EntryPath, key, sp.PlaceEntry, loader, sp.VirtualManifest, in)
-		return fa, prog, frontEnd
+		fa, siblings, siblingNodes := buildProjectWithCache(prog, sp.Primitives, sp.Modules, sp.StdlibFAs, sp.Root, sp.EntryPath, key, sp.PlaceEntry, loader, sp.VirtualManifest, in)
+		files, fileNodes := projectFilesOf(siblings, siblingNodes, key)
+		return fa, prog, frontEnd, files, fileNodes
 	}
 	_, siblings, siblingNodes := buildProjectWithCache(entryNodes, sp.Primitives, sp.Modules, sp.StdlibFAs, sp.Root, "", "", false, loader, sp.VirtualManifest, in)
-	return siblings[key], siblingNodes[key], nil
+	files, fileNodes := projectFilesOf(siblings, siblingNodes, key)
+	return siblings[key], siblingNodes[key], nil, files, fileNodes
+}
+
+// projectFilesOf keeps of a build's files those of the project other than
+// key's.
+func projectFilesOf(fas map[string]*FileAnalysis, nodes map[string][]ast.Node, key string) (map[string]*FileAnalysis, map[string][]ast.Node) {
+	files, fileNodes := map[string]*FileAnalysis{}, map[string][]ast.Node{}
+	for k, fa := range fas {
+		if k == key || k == "" || IsStdlibKey(k) {
+			continue
+		}
+		files[k], fileNodes[k] = fa, nodes[k]
+	}
+	return files, fileNodes
 }
 
 // sourceProgram describes full, a program dm checked, for checking its

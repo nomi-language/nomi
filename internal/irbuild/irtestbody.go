@@ -187,6 +187,9 @@ func (g *gen) irTestBodyBuild(c testCaseDecl, name string) (*irScalarPlan, ir.Te
 // keep is IR: the module, its symbols, the `ir.Table` of type identities and
 // the host keys, which the retained graph names and the VM links.
 func (g *gen) irRetryWalkOnlyTestBodies() {
+	if g.fromObjects {
+		return
+	}
 	g.irRetryWalkOnlyTestBodiesWith(nil)
 }
 
@@ -259,6 +262,11 @@ func (g *gen) flushInstanceQueues() {
 // instancesPending reports whether a queue holds work no flush has built:
 // an instance another file's call asked this gen for after its own walk.
 func (g *gen) instancesPending() bool {
+	if g.fromObjects {
+		// What a lowered file asks of it is the kept objects' or missing
+		// (perfile.go), never lowered from its interface.
+		return false
+	}
 	if g.genericImplsDone < len(g.genericImplQueue) {
 		return true
 	}

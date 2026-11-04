@@ -121,6 +121,17 @@ type Checker struct {
 	// rootManifest is the root's nomi.toml once read (manifestRead).
 	rootManifest *analysis.Manifest
 	manifestRead bool
+	// last is the program Analyze last built, for Interfaces.
+	last *analyzedProgram
+}
+
+// analyzedProgram is a program Analyze built: the entry's analysis and
+// nodes and the files it reached.
+type analyzedProgram struct {
+	fa           *analysis.FileAnalysis
+	nodes        []ast.Node
+	siblingFAs   map[string]*analysis.FileAnalysis
+	siblingNodes map[string][]ast.Node
 }
 
 // New returns a Checker over the embedded standard library.
@@ -342,6 +353,7 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		c.placeEntry,
 	)
 	c.projectFiles = collectProjectFiles(siblingFAs, siblingNodes)
+	c.last = &analyzedProgram{fa: fa, nodes: nodes, siblingFAs: siblingFAs, siblingNodes: siblingNodes}
 	// Each file's own diagnostics, for the check against interfaces
 	// (NOMI_CHECK_FROM_INTERFACES) to be compared with.
 	local := map[string]*analysis.FileCheck{c.entryModRel: {Build: slices.Clone(fa.TypeErrors)}}

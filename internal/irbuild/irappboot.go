@@ -145,10 +145,7 @@ func (g *gen) irErases(want, have kind) bool {
 		}
 		g.erasedInstances[have] = true
 		if g.reg != nil {
-			if g.reg.erasedInsts == nil {
-				g.reg.erasedInsts = map[*typeDef]bool{}
-			}
-			g.reg.erasedInsts[instIdentity(have.def)] = true
+			g.reg.markErased(have.def)
 		}
 	}
 	return erases
@@ -347,6 +344,9 @@ func (g *gen) irBootResultParts(result kind) (app, errK kind, ok bool) {
 // or a boot in one of the entry's test groups. An app-field read in a
 // program that starts none has nothing to find.
 func (g *gen) irDeclaresBoot() bool {
+	if g.reg != nil && g.reg.perFile != nil && !g.reg.perFile.isEntry {
+		return g.reg.perFile.entryBoots
+	}
 	if g.bootDecl() != nil {
 		return true
 	}
@@ -480,7 +480,7 @@ func (g *gen) irInstanceImpls() []*implDef {
 			if d == nil || recv.def == nil || recv.def.preludeOf != nil {
 				continue
 			}
-			if !g.erasedInstances[recv] && (g.reg == nil || !g.reg.erasedInsts[instIdentity(recv.def)]) {
+			if !g.erasedInstances[recv] && (g.reg == nil || !g.reg.erasedInsts[erasedKey(recv.def)]) {
 				// Held erased nowhere. Another file may hold erased the
 				// instance an impl written here is for.
 				continue
