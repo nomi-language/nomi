@@ -1419,6 +1419,10 @@
 14-modules-and-packaging/dotted_type_names/telemetry.nomi:Probe.Reading.inspect	ran
 14-modules-and-packaging/dotted_type_names/telemetry.nomi:Probe.inspect	ran
 14-modules-and-packaging/dotted_type_names/telemetry.nomi:severity	ran
+14-modules-and-packaging/embedded_files/embedded_files_test.nomi:`!` failure Error	ran
+14-modules-and-packaging/embedded_files/embedded_files_test.nomi:get	ran
+14-modules-and-packaging/embedded_files/web/site.nomi:`!` failure Error	ran
+14-modules-and-packaging/embedded_files/web/site.nomi:static_files	ran
 14-modules-and-packaging/explicit_item_imports/helper.nomi:call	ran
 14-modules-and-packaging/explicit_item_imports/helper.nomi:ok	ran
 14-modules-and-packaging/file_import_display/main.nomi:main	ran
@@ -3527,6 +3531,23 @@ std/bits.nomi:Error.inspect	ran
 std/bits.nomi:Error.to_string	ran
 std/bits.nomi:Scan.inspect	ran
 std/bits.nomi:read_bit	ran
+std/embed.nomi:Files.exists	ran
+std/embed.nomi:Files.inspect	ran
+std/embed.nomi:Files.list	ran
+std/embed.nomi:Files.metadata	ran
+std/embed.nomi:Files.paths	ran
+std/embed.nomi:Files.read	ran
+std/embed.nomi:Files.read_text	ran
+std/embed.nomi:Files.sub	ran
+std/embed.nomi:Files.walk	ran
+std/embed.nomi:Walk.each_while	ran
+std/embed.nomi:Walk.inspect	ran
+std/embed.nomi:add_parents	ran
+std/embed.nomi:from_entries	ran
+std/embed.nomi:invalid_at	ran
+std/embed.nomi:key	ran
+std/embed.nomi:walk_dir	ran
+std/embed.nomi:walk_entries	ran
 std/fs.nomi:Access.equal	ran
 std/fs.nomi:Access.inspect	ran
 std/fs.nomi:Chunks.each_while	ran
@@ -3974,6 +3995,7 @@ std/http.nomi:directory	NETWORK: declared in std/http, std/net or std/tls, so it
 std/http.nomi:failed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:fetch	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:file_server	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:file_server_embedded	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:flat	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:format_time	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:forward	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4013,6 +4035,7 @@ std/http.nomi:reverse_proxy	NETWORK: declared in std/http, std/net or std/tls, s
 std/http.nomi:send	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:send_following	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:serve	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:serve_embedded	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:serve_file	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:serve_here	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:strip_prefix	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

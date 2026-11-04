@@ -895,6 +895,12 @@ For example, `modernc.org/libc` has no files for either WebAssembly target, so a
 
 The `js/wasm` build keeps the browser build's limits: its file system is in memory, empty under Node, and a call nests at most 1,000 deep. A command-line program that reads real files belongs on `wasip1/wasm`. Every release ships a runner-only archive for each WebAssembly target, so a release `nomi` downloads it as it would any other platform's. The `js/wasm` archive also carries the `wasm_exec.js` of the Go that built its `nomi-vm`, and the `wasip1/wasm` archive carries `nomi-vm-reactor` beside `nomi-vm`.
 
+### Embedded files
+
+A program's `embed` declarations (spec §18 *Embedded files*) are read when the program is compiled, so every build carries their files: an executable, a WebAssembly module, a `--web` folder's `app.wasm` and a `.nomic` hold the bytes in the compiled program, and read no file for them when they run. Delete the source tree and the build still serves its pages and applies its migrations. `nomi run` and `nomi test` read the files each time they compile the program, from the declaring file's directory; the REPL reads them from its working directory; a tour example reads its `// FILE:` data files.
+
+Only the declarations a program reaches go into its build, so an `embed` nothing reads costs nothing, and a program with none is unchanged. The files count toward the compiled program's size, so a `wasip1/wasm` module's 4 MiB limit (above) includes them. `nomi run --watch` does not watch embedded files: a change to one is picked up at the next run.
+
 ### Capability classes
 
 A std host function that acts outside the program in a way some target cannot has a capability class: `files` for std::fs's, `processes` for std::process's, `network` for std::http's requests, `connect` for std::net's and std::tls's dials and std::net's lookups, and `listen` for a server or listener. Every target has `files`, a `js/wasm` module's in memory. A `js/wasm` module sends HTTP requests through the browser's `fetch` but cannot open other connections, start programs or serve; a `wasip1/wasm` module has none of the four.
@@ -1413,6 +1419,10 @@ test `--line` would select, as `nomi run` and `nomi test` run them.
 A launch configuration takes `mode` (`"run"` or `"test"`), `program`,
 `line`, `args`, `cwd`, `env`, `console`, `justMyCode` and `stopOnEntry`;
 the [VS Code README](../editors/vscode/README.md) has the table.
+
+### Embedded files in the editor
+
+Hover on an `embed` declaration's name, or on a use of it, shows its patterns, how many files and bytes it holds, and the first files with their sizes; hover on one pattern shows what that pattern matched. Go to definition on a pattern opens the file or folder it names, every match for a glob. A pattern that matches nothing, or that a rule refuses, is a diagnostic at the pattern. The server finds the files without reading them, and it rechecks the declaration when the declaring file changes, not when a file it embeds is added or removed.
 
 ### Message catalogs in the editor
 

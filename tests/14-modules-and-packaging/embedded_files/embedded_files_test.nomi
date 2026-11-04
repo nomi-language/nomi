@@ -1,0 +1,105 @@
+// An `embed` declaration holds the files its patterns name, read when the
+// program is compiled, from the declaring file's directory: `web/site.nomi`
+// names `public` and `templates/*.html` under `web/`, and this file names
+// `data`. A directory's name embeds every file under it but hidden ones.
+import {
+    std::embed.Files
+    std::fs.{Entry, Kind}
+    std::http.{Headers, Method, Response, Status}
+    std::http_testing
+    std::instant.Instant
+    std::io.Error
+    web::site
+}
+
+embed data `data`
+
+test "each declaration holds the files its patterns match, from its own directory" {
+    assert Files.paths(data) == ["data/greeting.txt"]
+
+    assert Files.paths(site.assets) == [
+        "public/css/site.css",
+        "public/docs/guide.txt",
+        "public/docs/index.html",
+        "public/index.html",
+        "templates/page.html",
+    ]
+}
+
+test "a file reads as bytes or text" {
+    assert Files.read_text(data, "data/greeting.txt") == Ok("hello\n")
+    assert Files.read(data, "data/greeting.txt") == Ok(String.to_bytes("hello\n"))
+    assert Files.read_text(data, "data/.secret") == Err(Error.NotFound{path: "data/.secret"})
+    assert Files.read(site.assets, "public") == Err(Error.IsADirectory{path: "public"})
+}
+
+test "a directory lists and walks" {
+    assert Files.list(site.assets, "public/docs") == Ok([
+            Entry{path: "public/docs/guide.txt", name: "guide.txt", kind: Kind.File},
+            Entry{path: "public/docs/index.html", name: "index.html", kind: Kind.File},
+        ])
+
+    walked =
+        Files.walk(site.assets, ".")
+        |> Iter.map(fn e -> Result.map(e, fn e -> e.path))
+        |> Iter.to_list()
+
+    assert walked == [
+        Ok("./public"),
+        Ok("./public/css"),
+        Ok("./public/css/site.css"),
+        Ok("./public/docs"),
+        Ok("./public/docs/guide.txt"),
+        Ok("./public/docs/index.html"),
+        Ok("./public/index.html"),
+        Ok("./templates"),
+        Ok("./templates/page.html"),
+    ]
+}
+
+test "metadata gives the size and a fixed time" {
+    meta = Files.metadata(data, "data/greeting.txt")!
+    assert meta.kind == Kind.File
+    assert meta.size == 6
+    assert Instant.as_nanos(meta.modified) == 0
+}
+
+fn get(path: String) -> Response {
+    site.static_files()(http_testing.request(Method.Get, path))
+}
+
+test "a file server answers from the embedded files" {
+    home = get("/")
+    assert home.status == Status.ok
+    assert Response.text(home) == Ok("<h1>Home</h1>\n")
+    assert Headers.get(home.headers, "Content-Type") == Some("text/html; charset=utf-8")
+
+    css = get("/css/site.css")
+    assert Response.text(css) == Ok("body { margin: 0 }\n")
+    assert Headers.get(css.headers, "Content-Type") == Some("text/css; charset=utf-8")
+
+    assert Response.text(get("/docs/")) == Ok("<h1>Docs</h1>\n")
+}
+
+test "a file server redirects a directory and an index" {
+    docs = get("/docs")
+    assert docs.status == Status.moved_permanently
+    assert Headers.get(docs.headers, "Location") == Some("/docs/")
+
+    index = get("/docs/index.html")
+    assert index.status == Status.moved_permanently
+    assert Headers.get(index.headers, "Location") == Some("/docs/")
+}
+
+test "a file server answers 404 for what it does not serve" {
+    [
+        #("a directory with no index.html", "/css/"),
+        #("a hidden file", "/.draft"),
+        #("a missing file", "/nope.html"),
+        #("a path that climbs out", "/../site.nomi"),
+        #("a template outside the served folder", "/templates/page.html"),
+    ]
+    |> subtests #(description, path), description {
+        assert get(path).status == Status.not_found
+    }
+}

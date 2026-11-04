@@ -1,0 +1,16 @@
+import {
+    std::embed.Files
+    std::http.{self, Request, Response}
+}
+
+/// The site's static files and its page templates, read from this file's
+/// directory when the program is compiled.
+pub embed assets `
+    public
+    templates/*.html
+    `
+
+/// The static files, served at the root.
+pub fn static_files() -> (Request) -> Response {
+    http.file_server_embedded(Files.sub(assets, "public")!)
+}

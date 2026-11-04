@@ -191,7 +191,7 @@ These words are reserved and cannot name anything:
 
 These words have a meaning only where their construct stands, and are
 ordinary names elsewhere: `host` (§19), `open` (§12), `embeds` (§4),
-`message` and `noun` (§18), and `group`, `clock`, `boot` and `setup` (§17).
+`message`, `noun` and `embed` (§18), and `group`, `clock`, `boot` and `setup` (§17).
 
 `derive`, `gopkg` and `go` may name a parameter or a binding, but a
 statement that begins with one of them always starts that declaration. So
@@ -2150,7 +2150,7 @@ one end. So `a == b` does not imply `a <= b` when both are NaN.
 
 A file's top level holds declarations only: imports, functions, types,
 interfaces, impls, derives, `once` values, tests, host declarations and
-keyword declarations. A binding, an expression or another statement at top
+keyword declarations (`message`, `noun`, `embed`). A binding, an expression or another statement at top
 level is an error; code runs inside a function. `x = 3` at top level is
 `` a binding cannot be written at file level: a file binds a value only with `once` ``.
 
@@ -2220,7 +2220,9 @@ Taught in [Bindings & Expressions](/bindings-and-expressions/#file-level-values-
 `once name = expression` declares a value computed the first time it is
 read and kept for every later read. It stands at file scope or in an
 inherent `impl` block, and is read like any value (`config.value`,
-`Money.zero_usd`), with no call. It is the only file-level value.
+`Money.zero_usd`), with no call. It is the only file-level value computed
+by code; an `embed` declaration (§18 *Embedded files*) names a value of
+files read when the program is compiled.
 
 ```nomi
 once max_retries = 3
@@ -7573,7 +7575,7 @@ A top-level declaration that starts with a keyword and a name is a **keyword dec
 [pub] keyword name [(params)] [-> type] [raw body]
 ```
 
-Each part after the name may be left out, and the body is a backtick string. Two identifiers in a row at the top level of a file always start a keyword declaration (`foo bar` is ``unknown declaration keyword `foo` ``), and a line break between them ends a statement. The keyword decides what the declaration means: `message` and `noun` are the keywords Nomi knows (*Messages* below).
+Each part after the name may be left out, and the body is a backtick string. Two identifiers in a row at the top level of a file always start a keyword declaration (`foo bar` is ``unknown declaration keyword `foo` ``), and a line break between them ends a statement. The keyword decides what the declaration means: `message` and `noun` (*Messages* below) and `embed` (*Embedded files* below) are the keywords Nomi knows.
 
 | Violation | Error |
 |---|---|
@@ -7680,6 +7682,53 @@ Each check is an error at the declaration, in its text, or in the catalog entry 
    In `partial_locales` a stale entry counts as missing, so the message shows in the source locale, never in a translation of an old meaning.
 8. **MF2 validity**, including MF2's required variant whose keys are all `*`, kept even where the other arms cover every value, so catalogs stay valid for other MF2 tools.
 9. **Agreement.** Every noun has a translation in every listed locale, as a message does, with its `source` and no `text`. Its entry has a `gender` exactly when the language's nouns have one, and it is one CLDR lists (``pl: `masculine` is not a gender in Polish``). Every other key is a case of the language (``pl: `genetive` is not a case in Polish, nor a key of a noun's entry``), the `nominative` is present, and each form has the plural arms the locale needs. A `case=` option names a case of the language (``en: `genitive` is not a case in English``). Over the whole program, every noun has each form some message in the locale asks for (``pl: `laptop` has no `genitive` form, which `sold_out` asks for``, at the noun's entry), and each gender selector has an arm for every gender some noun has there, naming the noun (``pl: `has_shipped` has no `personal` arm; the noun `staff.courier` is personal in Polish``). A gender selector in a language with no genders is ``en: English nouns have no grammatical gender, so `has_shipped` cannot select on `$product`'s``.
+
+### Embedded files
+
+Taught in [Building & Shipping](/building-and-shipping/#executables).
+
+An `embed` declaration names files a program carries inside itself:
+
+```
+[pub] embed name `pattern ...`
+```
+
+The compiler reads the files the patterns match when it compiles the program, and `name` is a value of std::embed's `Files`, a read-only tree of them ([std::embed](/reference/embed/)). It is read like a `once` value (`site`, `web.site` from another file). A built program holds the files' bytes in its image, so `nomi build`'s executable, its WebAssembly modules and a `.nomic` read no file for them; `nomi run`, `nomi test` and the REPL read them as they compile. A program reaches an embedded file only through the declaration that names it, and a built image holds the files of the declarations the program reaches.
+
+```nomi
+import std::embed.Files
+
+/// The site's pages and styles.
+pub embed site `
+    static
+    templates/*.html
+    `
+
+fn home() -> String {
+    Files.read_text(site, "static/index.html")!
+}
+```
+
+The body is one or more patterns, separated by white space; a pattern that holds a space is written in double quotes (`"my notes.txt"`). A pattern is Go's `path.Match` pattern (`*`, `?`, `[a-z]`), slash-separated, and names files from the declaring file's directory, never outside it. The rules are Go's `//go:embed`'s:
+
+- A pattern that matches a file embeds it, whatever its name. One that matches a directory embeds every file under it, except names that start with `.` or `_`; a pattern that starts with `all:` embeds those too (`all:static`).
+- A directory holding a `nomi.toml` of its own is another module: a directory walk leaves it out, and a pattern that names it, or a file under it, is an error.
+- A path in the tree is the file's path from the declaring file's directory (`static/index.html`), whatever pattern matched it, and two patterns that match one file embed it once.
+
+| Violation | Error, at the pattern |
+|---|---|
+| A pattern that matches nothing | ``the `embed` pattern `nope` matches no file`` |
+| A leading or trailing `/` | ``the `embed` pattern `/static` starts with `/` `` |
+| A `.` or `..` name, or an empty one | ``the `embed` pattern `../x` names `..` `` |
+| `**` | ``the `embed` pattern `static/**` holds `**` ``: a directory's name already embeds everything under it |
+| A `\` | ``the `embed` pattern `static\a` holds `\` `` |
+| A malformed pattern | ``the `embed` pattern `static/[a` is not a valid pattern: a `[` is not closed, or a `\` ends it`` |
+| A directory with nothing to embed | ``cannot embed `empty`: it holds no file to embed`` |
+| A symbolic link or other irregular file | ``cannot embed `link.html`: it is a symbolic link`` |
+| Another module's directory | ``cannot embed `tools`: it is another module, with its own nomi.toml`` |
+| No body, parameters or a result type | ``an `embed` names the files it holds`` |
+
+Nomi differs from Go in four things: `**` is an error rather than a pattern matching like `*`, since naming a directory embeds its whole tree; `\` is an error rather than an escape, so a pattern reads the same on every system; a quoted pattern takes no escapes; and a file's modification time is the Unix epoch, since an `Instant` cannot hold Go's zero time.
 
 ## 19. Host declarations and Go bindings
 

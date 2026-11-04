@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [`if` without `else`](#if-without-else), [Captures](#captures).
 
@@ -101,7 +101,8 @@ qualifier by name and position read a `FilePath` through
 
 A top-level declaration that starts with a keyword and a name
 (``message cart_items(count: Int) `...` ``) is read by one rule whatever the
-keyword. `message` and `noun` are the only keywords Nomi knows, and any other
+keyword. `message`, `noun` and `embed` ([Embedded files](#embedded-files)) are
+the only keywords Nomi knows, and any other
 is an error. Nomi has no macros: a library that generates code ships a tool
 (`nomi tool`) that writes ordinary `.nomi` files.
 
@@ -127,6 +128,44 @@ messages is checked over the whole program.
 A kept program records its inputs. A changed input is an edit to the files
 that read it, with their text unchanged, so a catalog edit that keeps every
 message's signature rebuilds one file's bodies.
+
+## Embedded files
+
+`embed name `patterns`` (spec §18 *Embedded files*) is written by the
+keyword-declaration rule, so the tree-sitter grammar, the editors'
+queries and the formatter's layout are a keyword declaration's, but the
+parser reads it into its own node, `ast.EmbedDecl`, splitting the body
+into `ast.EmbedPattern`s with their positions (`parser/embed.go`).
+
+The front end resolves the patterns as it expands keyword declarations
+(`analysis/embed.go`): the site's `EmbedFS` lists directories and reads
+files under the module root, from the declaring file's directory. It is
+the disk (`DiskEmbedFS`, rooted at the project root, or the entry's
+directory with no nomi.toml), a tour block's data files
+(`MapEmbedFS`, through `frontend.Config.VirtualData`, which
+`vmhost.WithVirtualData` and `LoadMarked` set), or the REPL's working
+directory (`Config.EmbedRoot`). The resolver walks a pattern a name at a
+time with `path.Match`, so it sees each match's directory entry (a
+symbolic link stays one), skips hidden names and other modules'
+directories in a walk, and records an error per pattern.
+
+The declaration expands into the `once` it names, as a `noun` does:
+`once site: embed$.Files = embed$.from_entries(<EmbeddedFiles>)`, with a
+hidden import of std/embed, whose private constructor the expansion
+reaches. `ast.EmbeddedFiles` holds each file's path and bytes; the checker
+types it `List<#(String, Bytes)>` and reports the pattern errors the
+expansion kept (`checkEmbed`); `analysis.EmbedOf` answers what each pattern
+matched, which the language server's hover and go to definition read. The
+IR builder lowers it to a list of tuples of a `ConstString` path and a
+`ConstBytes` contents (`irembed.go`), so the bytes are in the image and
+only a reached `once`'s are: pruning drops an `embed` nothing reads.
+std/embed is a program std module, written in Nomi over a `Map` of files
+and one of directories.
+
+The language server's sites set `SkipEmbedContents`: it finds the files
+and their sizes without reading them, and records no input, so an edit to
+an embedded file, or a new file under an embedded directory, rechecks
+nothing until the declaring file is edited.
 
 ## HTML templates
 
@@ -1962,7 +2001,9 @@ A file in a live example is editable only when an edit can change what it
 prints. Go files, `go.mod`, `go.sum` and a `nomi.toml` whose only table is
 `[module]` are read-only by kind. For a block on the in-memory file system,
 a successful open of a data file's contents counts as a read for the
-`read-only:` checks; a listing or metadata does not.
+`read-only:` checks; a listing or metadata does not. A data file the
+program embeds counts as read (`Program.EmbeddedFiles`), since an edit to
+it changes the program.
 
 The tour's wasm reaches nothing outside its worker: std/fs goes to an
 in-memory file system, and the stdlib has no networking module

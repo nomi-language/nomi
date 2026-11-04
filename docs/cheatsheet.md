@@ -22,8 +22,12 @@ compiler checks. The full rules are in the
   parameters: `fn n: Int -> n * 2`. In a collection literal, one element's
   annotation types the same parameter in the others:
   `[#("a", fn n: Int -> n), #("b", fn n -> n * 2)]`.
-- `once name = expr` is the only file-level value. It is computed on first
-  use, once, even when several tasks read it at the same time.
+- `once name = expr` is the only file-level value computed by code. It is
+  computed on first use, once, even when several tasks read it at the same
+  time.
+- ``embed site `static` `` is a file-level `embed.Files` holding the files
+  under `static/`, read when the program is compiled, so a built executable
+  carries them. Read one with `Files.read_text(site, "static/index.html")`.
 
 ```nomi-run
 fn area(width: Int, height: Int = 1) -> Int {

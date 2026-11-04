@@ -189,6 +189,11 @@ fn main() -> Result<Unit, http.Error> {
 The page cannot listen on a port, so this one does not run here.
 `nomi run` serves it on port 8080.
 
+`http.file_server(dir)` serves a folder from the disk.
+`http.file_server_embedded(files)` serves files the program
+[embeds](/building-and-shipping/#executables), so a built server needs no
+folder beside it.
+
 A handler that reads a posted form with `Request.form` reads at most
 10 MB of it, and `Request.multipart_form` at most 32 MB; a larger body is
 `Error.BodyTooLarge`. `Server{max_body: Some(n)}` sets one limit for every
