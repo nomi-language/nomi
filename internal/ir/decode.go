@@ -10,7 +10,9 @@ import (
 	"strconv"
 )
 
-// DecodeImage reads an image EncodeImage wrote. A malformed or truncated
+// DecodeImage reads an image EncodeImage wrote: data is its code
+// (ImageCodeLen), or its code and its files region, which it does not
+// read but whose length it checks against Files. A malformed or truncated
 // input, a wrong magic, a version other than FormatVersion and a checksum
 // mismatch are errors, never panics. A decoded image is a fresh graph that
 // shares nothing with any other decoded image except the package's shared
@@ -32,9 +34,13 @@ func DecodeImage(data []byte, opts ...DecodeOption) (im Image, err error) {
 	}
 	sum := r.u32()
 	n := r.uv()
-	if r.err != nil || uint64(len(r.b)) != n {
+	if r.err != nil || uint64(len(r.b)) < n {
 		return Image{}, errors.New("ir: decode: truncated image")
 	}
+	// What follows the code is the files region, when data holds the whole
+	// image; DecodeImage reads only the code.
+	region := int64(len(r.b)) - int64(n)
+	r.b = r.b[:n]
 	if crc32.ChecksumIEEE(r.b) != sum {
 		return Image{}, errors.New("ir: decode: checksum mismatch")
 	}
@@ -48,6 +54,9 @@ func DecodeImage(data []byte, opts ...DecodeOption) (im Image, err error) {
 	}
 	if d.err != nil {
 		return Image{}, d.err
+	}
+	if region != 0 && region != FilesRegionSize(im.Files) {
+		return Image{}, fmt.Errorf("ir: decode: %d bytes follow the code, and its files region is %d", region, FilesRegionSize(im.Files))
 	}
 	return im, nil
 }
@@ -311,6 +320,16 @@ func (d *decoder) image(r *rbuf) Image {
 	}
 	if locales := d.str(modSec.uv()); locales != "" {
 		im.Locales = []byte(locales)
+	}
+	var at int64
+	for k := modSec.count(); k > 0 && modSec.err == nil; k-- {
+		f := FileEntry{Sum: d.str(modSec.uv()), Size: int64(modSec.uv()), Offset: at}
+		if f.Size < 0 || at+f.Size < at {
+			d.fail("embedded file of %d bytes", f.Size)
+			break
+		}
+		at += f.Size
+		im.Files = append(im.Files, f)
 	}
 	for _, s := range []*rbuf{vtSec, tySec, fnSec, modSec} {
 		if s.err != nil {
@@ -725,6 +744,10 @@ func (d *decoder) instr(r *rbuf) Instr {
 				r.fail("Int constant " + strconv.Quote(text))
 			}
 			c.big = z
+		}
+		if c.kind == ConstEmbedded {
+			c.text = d.file(c.text)
+			c.sum = d.str(r.uv())
 		}
 		return c
 	case tagBind:

@@ -182,6 +182,9 @@ func (s *Session) Run(ctx context.Context, p *Program) error {
 		if s.errOut != nil {
 			s.m = s.m.WithErrorOutput(s.errOut)
 		}
+		if src := p.embeddedSource(); src != nil {
+			s.m = s.m.WithEmbeddedSource(src)
+		}
 	} else {
 		s.m.Extend(p.entry, p.res.IRModules())
 	}

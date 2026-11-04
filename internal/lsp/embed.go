@@ -67,13 +67,13 @@ func embedPatternHover(content string, info *analysis.EmbedInfo, i int) *protoco
 // embedPatternLocations are the files and folders pattern i of info
 // matched, as locations to open; none for an in-memory program.
 func embedPatternLocations(info *analysis.EmbedInfo, i int) []protocol.Location {
-	if !filepath.IsAbs(info.Dir) {
+	if !filepath.IsAbs(info.Root) {
 		return nil
 	}
 	var out []protocol.Location
 	for _, m := range info.Matches[i] {
 		out = append(out, protocol.Location{
-			URI:   protocol.DocumentUri(fileuri.FromPath(filepath.Join(info.Dir, filepath.FromSlash(m)))),
+			URI:   protocol.DocumentUri(fileuri.FromPath(filepath.Join(info.Root, filepath.FromSlash(m)))),
 			Range: protocol.Range{},
 		})
 	}

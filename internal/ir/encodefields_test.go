@@ -18,7 +18,7 @@ import (
 // Module.lint is the one field deliberately not encoded: it is
 // LintModuleAdded's progress, and a decoded module starts it over.
 var encodedFields = map[reflect.Type]string{
-	reflect.TypeFor[ir.Image]():         "Modules Entry HostKeys HasMain Root Exports Locales",
+	reflect.TypeFor[ir.Image]():         "Modules Entry HostKeys HasMain Root Exports Locales Files",
 	reflect.TypeFor[ir.Export]():        "Name Func Params Result Encode",
 	reflect.TypeFor[ir.ExportParam]():   "Name Type Decode",
 	reflect.TypeFor[ir.Pos]():           "file line col endLine endCol synth stdlib",
@@ -57,7 +57,7 @@ var encodedFields = map[reflect.Type]string{
 	reflect.TypeFor[ir.Record]():        "pos val kind text suppress before after",
 	reflect.TypeFor[ir.Iter]():          "pos dst op over sig args",
 	reflect.TypeFor[ir.Compare]():       "pos dst op shape lhs rhs rank",
-	reflect.TypeFor[ir.Const]():         "pos dst kind num flt text typ big",
+	reflect.TypeFor[ir.Const]():         "pos dst kind num flt text typ big sum",
 	reflect.TypeFor[ir.Bind]():          "pos dst src sym",
 	reflect.TypeFor[ir.Match]():         "pos dst subj arg kind sym text idx embeds",
 	reflect.TypeFor[ir.NoMatch]():       "pos",

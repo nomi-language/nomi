@@ -4933,8 +4933,9 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return TypeString
 
 	case *ast.EmbeddedFiles:
-		// An `embed`'s files, by path, as std/embed's constructor takes them.
-		return &ListType{Elem: &TupleType{Elems: []Type{TypeString, TypeBytes}}}
+		// An `embed`'s files, each its path, handle and size, as std/embed's
+		// constructor takes them.
+		return &ListType{Elem: &TupleType{Elems: []Type{TypeString, TypeInt, TypeInt}}}
 
 	case *ast.DotVariant:
 		// Reached when a `.Variant` lands in a position that didn't push an
@@ -7081,7 +7082,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				defer c.recordSelectedImpl(pipeCall, sel)
 			}
 		}
-		return c.checkPipe(n, left, right, pipeCall, expected)
+		ty := c.checkPipe(n, left, right, pipeCall, expected)
+		if pipeCall != nil {
+			c.checkEmbeddedPathCall(pipeCall.Func, append([]ast.Node{n.Left}, pipeCall.Args...))
+		}
+		return ty
 
 	default:
 		return nil
@@ -8417,6 +8422,13 @@ func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) 
 }
 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
+	ty := c.checkCallExpr(n, expected)
+	c.checkEmbeddedPathCall(n.Func, n.Args)
+	return ty
+}
+
+// checkCallExpr types the call n.
+func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	if _, ok := n.Func.(*ast.SelfExpr); ok {
 		return c.checkSelfCall(n)
 	}

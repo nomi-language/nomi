@@ -1,7 +1,10 @@
 package analysis
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -23,13 +26,18 @@ import (
 //	once site: embed$.Files = embed$.from_entries(<EmbeddedFiles>)
 //
 // whose value is an ast.EmbeddedFiles holding every file the patterns
-// matched, with its contents, and whose type and call are in the
-// synthesized band, as a `noun`'s are. The IR builder lowers the
-// EmbeddedFiles to a list of path and Bytes constants, so a built image
-// carries the bytes and the program reads no file for them.
+// matched, with where its contents are and their size and SHA-256, and
+// whose type and call are in the synthesized band, as a `noun`'s are. The
+// front end hashes each file a buffer at a time and keeps none of it. The
+// IR builder lowers the EmbeddedFiles to a list of each file's path, handle
+// (ir.ConstEmbedded) and size; the program reads a file's contents when it
+// reads the file, from the image a build wrote them into, or from the
+// source a run checks against the sum.
 //
-// The patterns follow Go's `//go:embed`: each is a path.Match pattern,
-// relative to the declaring file's directory, slash-separated, with no
+// The patterns follow Go's `//go:embed`, except for their base: each is
+// a path.Match pattern naming files from the module root, as an import
+// path names a file, whatever directory the declaring file is in. It is
+// slash-separated, with no
 // `.` or `..` name, no empty name and no leading or trailing `/`, so it
 // never reaches outside the module. A match that is a directory embeds
 // every file under it, except names that start with `.` or `_`, unless
@@ -48,11 +56,13 @@ const keywordEmbed = "embed"
 const embedModuleAlias = "embed$"
 
 // EmbedFS is what an `embed` reads: the files under a module root, by
-// slash-separated paths from it (`.` is the root). ReadFile is called
-// only when the site reads contents.
+// slash-separated paths from it (`.` is the root). Open is called only
+// when the site hashes contents, and Source names where the program reads
+// a file's contents when it runs (ast.EmbeddedFile).
 type EmbedFS interface {
 	ReadDir(dir string) ([]fs.DirEntry, error)
-	ReadFile(name string) ([]byte, error)
+	Open(name string) (io.ReadCloser, error)
+	Source(name string) string
 }
 
 // DiskEmbedFS reads the files under Root on disk. A directory's entries
@@ -63,8 +73,13 @@ func (d DiskEmbedFS) ReadDir(dir string) ([]fs.DirEntry, error) {
 	return os.ReadDir(filepath.Join(d.Root, filepath.FromSlash(dir)))
 }
 
-func (d DiskEmbedFS) ReadFile(name string) ([]byte, error) {
-	return os.ReadFile(filepath.Join(d.Root, filepath.FromSlash(name)))
+func (d DiskEmbedFS) Open(name string) (io.ReadCloser, error) {
+	return os.Open(d.Source(name))
+}
+
+// Source is the file's absolute path.
+func (d DiskEmbedFS) Source(name string) string {
+	return filepath.Join(d.Root, filepath.FromSlash(name))
 }
 
 // MapEmbedFS is an in-memory module's files, by their slash-separated
@@ -102,12 +117,16 @@ func (m MapEmbedFS) ReadDir(dir string) ([]fs.DirEntry, error) {
 	return out, nil
 }
 
-func (m MapEmbedFS) ReadFile(name string) ([]byte, error) {
+func (m MapEmbedFS) Open(name string) (io.ReadCloser, error) {
 	if text, ok := m[path.Clean(name)]; ok {
-		return []byte(text), nil
+		return io.NopCloser(strings.NewReader(text)), nil
 	}
 	return nil, fs.ErrNotExist
 }
+
+// Source is the file's key in the map, which the program reads its
+// contents by (vmhost's in-memory programs).
+func (m MapEmbedFS) Source(name string) string { return path.Clean(name) }
 
 // memEntry is one of MapEmbedFS's entries, and its own FileInfo.
 type memEntry struct {
@@ -139,17 +158,17 @@ func (e memEntry) Sys() any           { return nil }
 // declaration, each embedded file, and each pattern's matches.
 type EmbedInfo struct {
 	Decl *ast.EmbedDecl
-	// Dir is the declaring file's directory: an absolute path on disk, or
-	// a path from an in-memory module's root.
-	Dir   string
+	// Root is the module root the patterns are read from: an absolute
+	// path on disk, or "" for an in-memory module.
+	Root  string
 	Files []EmbedFileInfo
 	// Matches holds, for each pattern in order, the paths it matched from
-	// Dir, files and directories, sorted.
+	// Root, files and directories, sorted.
 	Matches [][]string
 }
 
-// EmbedFileInfo is one embedded file: its path from the declaring file's
-// directory, and its size.
+// EmbedFileInfo is one embedded file: its path from the module root, and
+// its size.
 type EmbedFileInfo struct {
 	Path string
 	Size int64
@@ -162,6 +181,33 @@ func (in *EmbedInfo) TotalSize() int64 {
 		n += f.Size
 	}
 	return n
+}
+
+// Bases are the directories and files, by their paths from Root, whose
+// contents can change what the patterns match: for each pattern, the
+// path its leading names spell before the first name that holds a
+// wildcard, or the whole path when none does. "." is the root.
+func (in *EmbedInfo) Bases() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, p := range in.Decl.Patterns {
+		text, _ := strings.CutPrefix(p.Text, "all:")
+		names := strings.Split(text, "/")
+		var fixed []string
+		for _, name := range names {
+			if strings.ContainsAny(name, `*?[\`) {
+				break
+			}
+			fixed = append(fixed, name)
+		}
+		base := path.Join(append([]string{"."}, fixed...)...)
+		if !seen[base] {
+			seen[base] = true
+			out = append(out, base)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // embedExpansion is what an `embed` keeps on the `once` it expands into.
@@ -236,7 +282,7 @@ func expandEmbed(d *ast.EmbedDecl, site *ExpansionSite, slot int) *ast.OnceBindi
 	}
 	once.Span = d.Span
 	once.TriviaCarrier = d.TriviaCarrier
-	info := &EmbedInfo{Decl: d, Dir: r.displayDir(), Matches: r.matches}
+	info := &EmbedInfo{Decl: d, Root: r.displayRoot(), Matches: r.matches}
 	for _, f := range files {
 		info.Files = append(info.Files, EmbedFileInfo{Path: f.Path, Size: f.Size})
 	}
@@ -244,25 +290,24 @@ func expandEmbed(d *ast.EmbedDecl, site *ExpansionSite, slot int) *ast.OnceBindi
 	return once
 }
 
-// embedResolver finds the files of one `embed`.
+// embedResolver finds the files of one `embed`, by their paths from the
+// site's module root.
 type embedResolver struct {
-	decl *ast.EmbedDecl
-	site *ExpansionSite
-	// dir is the declaring file's directory, by its path from the site's
-	// root.
-	dir     string
+	decl    *ast.EmbedDecl
+	site    *ExpansionSite
 	errs    []TypeError
 	matches [][]string
 }
 
-func (r *embedResolver) displayDir() string {
+// displayRoot is the module root on disk, or "" for an in-memory module.
+func (r *embedResolver) displayRoot() string {
 	if r.site == nil {
 		return ""
 	}
-	if _, onDisk := r.site.Embed.(DiskEmbedFS); onDisk {
-		return filepath.Join(r.site.Embed.(DiskEmbedFS).Root, filepath.FromSlash(r.dir))
+	if d, onDisk := r.site.Embed.(DiskEmbedFS); onDisk {
+		return d.Root
 	}
-	return r.dir
+	return ""
 }
 
 // fail records msg as an error at pattern p.
@@ -284,10 +329,6 @@ func (r *embedResolver) resolve() []ast.EmbeddedFile {
 			Message: fmt.Sprintf("`embed %s` has no directory to read files from: this file is not on disk or in a module", d.Name)})
 		return nil
 	}
-	r.dir = "."
-	if mp := r.site.ModulePath; mp != "" {
-		r.dir = path.Dir(mp)
-	}
 	found := map[string]ast.EmbeddedFile{}
 	for i, p := range r.decl.Patterns {
 		for _, f := range r.pattern(i, p) {
@@ -302,15 +343,15 @@ func (r *embedResolver) resolve() []ast.EmbeddedFile {
 	out := make([]ast.EmbeddedFile, 0, len(paths))
 	for _, p := range paths {
 		f := found[p]
+		f.Source = r.site.Embed.Source(p)
 		if !r.site.SkipEmbedContents {
-			data, err := r.site.Embed.ReadFile(path.Join(r.dir, p))
+			size, sum, err := hashEmbedded(r.site.Embed, p)
 			if err != nil {
 				r.errs = append(r.errs, TypeError{Line: r.decl.Line, Col: r.decl.Col, EndLine: r.decl.Line, EndCol: r.decl.KeywordEndCol(),
 					Message: fmt.Sprintf("`embed %s` cannot read `%s`: %v", r.decl.Name, p, err)})
 				continue
 			}
-			f.Data = string(data)
-			f.Size = int64(len(data))
+			f.Size, f.Sum = size, sum
 		}
 		out = append(out, f)
 	}
@@ -334,7 +375,7 @@ func (r *embedResolver) pattern(i int, p ast.EmbedPattern) []ast.EmbeddedFile {
 	for depth, name := range names {
 		var next []string
 		for _, at := range current {
-			entries, err := r.site.Embed.ReadDir(path.Join(r.dir, at))
+			entries, err := r.site.Embed.ReadDir(at)
 			if err != nil {
 				continue
 			}
@@ -365,7 +406,7 @@ func (r *embedResolver) pattern(i int, p ast.EmbedPattern) []ast.EmbeddedFile {
 			r.fail(p, fmt.Sprintf("cannot embed files under `%s`: it is another module, with its own nomi.toml", anotherModule))
 			return nil
 		}
-		r.fail(p, fmt.Sprintf("the `embed` pattern `%s` matches no file", p.Text), r.whereHint())
+		r.fail(p, fmt.Sprintf("the `embed` pattern `%s` matches no file", p.Text), "a pattern names files from the module root, as an import path does")
 		return nil
 	}
 	sort.Strings(r.matches[i])
@@ -378,14 +419,6 @@ func (r *embedResolver) pattern(i int, p ast.EmbedPattern) []ast.EmbeddedFile {
 		out = append(out, files...)
 	}
 	return out
-}
-
-// whereHint says which directory a pattern is read from.
-func (r *embedResolver) whereHint() string {
-	if r.dir == "." {
-		return "a pattern names files from the declaring file's directory, the module root"
-	}
-	return fmt.Sprintf("a pattern names files from the declaring file's directory, `%s/` in the module", r.dir)
 }
 
 // match answers the files rel, a pattern's match, embeds: itself when it
@@ -430,7 +463,7 @@ func (r *embedResolver) match(p ast.EmbedPattern, rel string, all bool) ([]ast.E
 // walk adds the files under dir to out, leaving out hidden names unless
 // all, and the directories of other modules.
 func (r *embedResolver) walk(p ast.EmbedPattern, dir string, all bool, out *[]ast.EmbeddedFile, skipped *bool) bool {
-	entries, err := r.site.Embed.ReadDir(path.Join(r.dir, dir))
+	entries, err := r.site.Embed.ReadDir(dir)
 	if err != nil {
 		r.fail(p, fmt.Sprintf("cannot embed `%s`: %v", dir, err))
 		return false
@@ -464,7 +497,7 @@ func (r *embedResolver) walk(p ast.EmbedPattern, dir string, all bool, out *[]as
 
 // entry is the directory entry of rel, from its parent's listing.
 func (r *embedResolver) entry(rel string) (fs.DirEntry, bool) {
-	entries, err := r.site.Embed.ReadDir(path.Join(r.dir, path.Dir(rel)))
+	entries, err := r.site.Embed.ReadDir(path.Dir(rel))
 	if err != nil {
 		return nil, false
 	}
@@ -479,7 +512,7 @@ func (r *embedResolver) entry(rel string) (fs.DirEntry, bool) {
 // otherModule reports whether the directory rel holds a nomi.toml of its
 // own, which makes it another module's.
 func (r *embedResolver) otherModule(rel string) bool {
-	entries, err := r.site.Embed.ReadDir(path.Join(r.dir, rel))
+	entries, err := r.site.Embed.ReadDir(rel)
 	if err != nil {
 		return false
 	}
@@ -489,6 +522,23 @@ func (r *embedResolver) otherModule(rel string) bool {
 		}
 	}
 	return false
+}
+
+// hashEmbedded reads the file name in fsys through SHA-256 a buffer at a
+// time, and answers its size and sum: the stamp the program checks the
+// contents against when it reads them. None of it is kept.
+func hashEmbedded(fsys EmbedFS, name string) (int64, string, error) {
+	f, err := fsys.Open(name)
+	if err != nil {
+		return 0, "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	n, err := io.Copy(h, f)
+	if err != nil {
+		return 0, "", err
+	}
+	return n, hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func entrySize(e fs.DirEntry) int64 {
@@ -505,7 +555,7 @@ func embedPatternProblem(text string) (msg, hint string) {
 	case text == "":
 		return "an `embed` pattern after `all:` is empty", ""
 	case strings.HasPrefix(text, "/"):
-		return fmt.Sprintf("the `embed` pattern `%s` starts with `/`", text), "a pattern names files from the declaring file's directory; remove the `/`"
+		return fmt.Sprintf("the `embed` pattern `%s` starts with `/`", text), "a pattern names files from the module root; remove the `/`"
 	case strings.HasSuffix(text, "/"):
 		return fmt.Sprintf("the `embed` pattern `%s` ends with `/`", text), "a directory's name embeds every file under it; remove the `/`"
 	case strings.Contains(text, `\`):
@@ -516,9 +566,9 @@ func embedPatternProblem(text string) (msg, hint string) {
 		case name == "":
 			return fmt.Sprintf("the `embed` pattern `%s` has an empty name between two `/`", text), ""
 		case name == ".":
-			return fmt.Sprintf("the `embed` pattern `%s` names `.`", text), "a pattern names files from the declaring file's directory; leave out `./`"
+			return fmt.Sprintf("the `embed` pattern `%s` names `.`", text), "a pattern names files from the module root; leave out `./`"
 		case name == "..":
-			return fmt.Sprintf("the `embed` pattern `%s` names `..`", text), "an `embed` reads only files under the declaring file's directory"
+			return fmt.Sprintf("the `embed` pattern `%s` names `..`", text), "an `embed` reads only files in its own module, named from the module root"
 		case strings.Contains(name, "**"):
 			return fmt.Sprintf("the `embed` pattern `%s` holds `**`", text), "a directory's name embeds every file under it: write the directory"
 		}

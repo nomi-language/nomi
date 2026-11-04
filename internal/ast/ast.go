@@ -2336,7 +2336,7 @@ func (n *KeywordDecl) BodyPosition(offset int) (line, col int) {
 // *Embedded files*). It is written by the keyword-declaration rule, and
 // the parser reads it into this node: Patterns are the body's patterns,
 // split at white space, each with its position. The front end resolves
-// them against the declaring file's directory and expands the declaration
+// them from the module root and expands the declaration
 // into the `once` it names, whose value is an EmbeddedFiles
 // (analysis.ExpandDeclarations).
 //
@@ -2376,11 +2376,12 @@ type EmbedPattern struct {
 }
 
 // EmbeddedFiles is the value of the `once` an `embed` declaration expands
-// into: every file its patterns matched, by its path from the declaring
-// file's directory, in path order, with its contents. Its type is
-// `List<#(String, Bytes)>`, which std::embed's private constructor makes
-// a `Files` of. It is never written in source. Line and Col are the
-// declaration's name's position in the synthesized band.
+// into: every file its patterns matched, by its path from the module
+// root, in path order, with where its contents are. Its type is
+// `List<#(String, Int, Int)>`, each file's path, handle and size, which
+// std::embed's private constructor makes a `Files` of. It is never written
+// in source. Line and Col are the declaration's name's position in the
+// synthesized band.
 type EmbeddedFiles struct {
 	SpanCarrier
 	Files []EmbeddedFile
@@ -2392,13 +2393,17 @@ func (*EmbeddedFiles) NodeType() string { return "EmbeddedFiles" }
 func (n *EmbeddedFiles) LineNum() int   { return n.Line }
 
 // EmbeddedFile is one embedded file: its slash-separated path from the
-// declaring file's directory, and its contents. Data is empty when the
-// front end ran without reading contents (the language server), which
-// Size still counts.
+// module root, where its contents are read from (Source: a path on disk,
+// or a path in an in-memory program's data files), its size and the
+// SHA-256 of its contents in lowercase hex. The front end hashes the file
+// and keeps none of it: the program reads the contents when it reads the
+// file. Sum is empty when the front end ran without reading contents (the
+// language server).
 type EmbeddedFile struct {
-	Path string
-	Data string
-	Size int64
+	Path   string
+	Source string
+	Size   int64
+	Sum    string
 }
 
 // Expansion marks a declaration a keyword declaration expanded into: the

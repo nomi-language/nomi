@@ -1,7 +1,8 @@
 // An `embed` declaration holds the files its patterns name, read when the
-// program is compiled, from the declaring file's directory: `web/site.nomi`
-// names `public` and `templates/*.html` under `web/`, and this file names
-// `data`. A directory's name embeds every file under it but hidden ones.
+// program is compiled, from the module root whatever directory declares
+// it: `web/site.nomi` names `web/public` and `web/templates/*.html`, and
+// this file names `data`. A directory's name embeds every file under it
+// but hidden ones.
 import {
     std::embed.Files
     std::fs.{Entry, Kind}
@@ -14,29 +15,34 @@ import {
 
 embed data `data`
 
-test "each declaration holds the files its patterns match, from its own directory" {
+test "each declaration holds the files its patterns match, from the module root" {
     assert Files.paths(data) == ["data/greeting.txt"]
 
     assert Files.paths(site.assets) == [
-        "public/css/site.css",
-        "public/docs/guide.txt",
-        "public/docs/index.html",
-        "public/index.html",
-        "templates/page.html",
+        "web/public/css/site.css",
+        "web/public/docs/guide.txt",
+        "web/public/docs/index.html",
+        "web/public/index.html",
+        "web/templates/page.html",
     ]
 }
 
 test "a file reads as bytes or text" {
     assert Files.read_text(data, "data/greeting.txt") == Ok("hello\n")
     assert Files.read(data, "data/greeting.txt") == Ok(String.to_bytes("hello\n"))
-    assert Files.read_text(data, "data/.secret") == Err(Error.NotFound{path: "data/.secret"})
-    assert Files.read(site.assets, "public") == Err(Error.IsADirectory{path: "public"})
+
+    // A literal path is checked against the embedded files when the
+    // program compiles; one held in a variable reaches the run-time error.
+    hidden = "data/.secret"
+    folder = "web/public"
+    assert Files.read_text(data, hidden) == Err(Error.NotFound{path: "data/.secret"})
+    assert Files.read(site.assets, folder) == Err(Error.IsADirectory{path: "web/public"})
 }
 
 test "a directory lists and walks" {
-    assert Files.list(site.assets, "public/docs") == Ok([
-            Entry{path: "public/docs/guide.txt", name: "guide.txt", kind: Kind.File},
-            Entry{path: "public/docs/index.html", name: "index.html", kind: Kind.File},
+    assert Files.list(site.assets, "web/public/docs") == Ok([
+            Entry{path: "web/public/docs/guide.txt", name: "guide.txt", kind: Kind.File},
+            Entry{path: "web/public/docs/index.html", name: "index.html", kind: Kind.File},
         ])
 
     walked =
@@ -45,15 +51,16 @@ test "a directory lists and walks" {
         |> Iter.to_list()
 
     assert walked == [
-        Ok("./public"),
-        Ok("./public/css"),
-        Ok("./public/css/site.css"),
-        Ok("./public/docs"),
-        Ok("./public/docs/guide.txt"),
-        Ok("./public/docs/index.html"),
-        Ok("./public/index.html"),
-        Ok("./templates"),
-        Ok("./templates/page.html"),
+        Ok("./web"),
+        Ok("./web/public"),
+        Ok("./web/public/css"),
+        Ok("./web/public/css/site.css"),
+        Ok("./web/public/docs"),
+        Ok("./web/public/docs/guide.txt"),
+        Ok("./web/public/docs/index.html"),
+        Ok("./web/public/index.html"),
+        Ok("./web/templates"),
+        Ok("./web/templates/page.html"),
     ]
 }
 

@@ -7693,7 +7693,9 @@ An `embed` declaration names files a program carries inside itself:
 [pub] embed name `pattern ...`
 ```
 
-The compiler reads the files the patterns match when it compiles the program, and `name` is a value of std::embed's `Files`, a read-only tree of them ([std::embed](/reference/embed/)). It is read like a `once` value (`site`, `web.site` from another file). A built program holds the files' bytes in its image, so `nomi build`'s executable, its WebAssembly modules and a `.nomic` read no file for them; `nomi run`, `nomi test` and the REPL read them as they compile. A program reaches an embedded file only through the declaration that names it, and a built image holds the files of the declarations the program reaches.
+The compiler finds the files the patterns match when it compiles the program, and records each one's size and SHA-256, and `name` is a value of std::embed's `Files`, a read-only tree of them ([std::embed](/reference/embed/)). It is read like a `once` value (`site`, `web.site` from another file). A program reaches an embedded file only through the declaration that names it, and a built image holds the files of the declarations the program reaches.
+
+**When a file is read.** The tree, each file's path and size, is in the program from the start: `paths`, `list`, `walk`, `metadata`, `exists` and `sub` read no file. A file's contents are read when the program reads that file (`read`, `read_text`), each time it does, and are kept only as long as the program keeps the `Bytes`. A built program holds the contents in its image, after the code it starts from, so `nomi build`'s executable, its WebAssembly modules and a `.nomic` read no file but their own, and starting one costs the same however much it embeds. `nomi run`, `nomi test` and the REPL read a file's contents from the file, and a file whose size or SHA-256 is not what the program was compiled with stops the program with an error naming the file (`static/a.css changed after the program was compiled`); the next run compiles the new contents. A build checks each file the same way when it writes it into the image.
 
 ```nomi
 import std::embed.Files
@@ -7709,11 +7711,11 @@ fn home() -> String {
 }
 ```
 
-The body is one or more patterns, separated by white space; a pattern that holds a space is written in double quotes (`"my notes.txt"`). A pattern is Go's `path.Match` pattern (`*`, `?`, `[a-z]`), slash-separated, and names files from the declaring file's directory, never outside it. The rules are Go's `//go:embed`'s:
+The body is one or more patterns, separated by white space; a pattern that holds a space is written in double quotes (`"my notes.txt"`). A pattern is Go's `path.Match` pattern (`*`, `?`, `[a-z]`), slash-separated, and names files from the module root, as an import path names a file (§14 *Files and modules*), whatever directory the declaring file is in, so moving the file never changes what its patterns name. It never reaches outside the module. The other rules are Go's `//go:embed`'s:
 
 - A pattern that matches a file embeds it, whatever its name. One that matches a directory embeds every file under it, except names that start with `.` or `_`; a pattern that starts with `all:` embeds those too (`all:static`).
 - A directory holding a `nomi.toml` of its own is another module: a directory walk leaves it out, and a pattern that names it, or a file under it, is an error.
-- A path in the tree is the file's path from the declaring file's directory (`static/index.html`), whatever pattern matched it, and two patterns that match one file embed it once.
+- A path in the tree is the file's path from the module root (`static/index.html`), whatever pattern matched it, and two patterns that match one file embed it once.
 
 | Violation | Error, at the pattern |
 |---|---|
@@ -7728,7 +7730,19 @@ The body is one or more patterns, separated by white space; a pattern that holds
 | Another module's directory | ``cannot embed `tools`: it is another module, with its own nomi.toml`` |
 | No body, parameters or a result type | ``an `embed` names the files it holds`` |
 
-Nomi differs from Go in four things: `**` is an error rather than a pattern matching like `*`, since naming a directory embeds its whole tree; `\` is an error rather than an escape, so a pattern reads the same on every system; a quoted pattern takes no escapes; and a file's modification time is the Unix epoch, since an `Instant` cannot hold Go's zero time.
+**Literal paths are checked.** A call to `Files.read`, `read_text`, `metadata`, `list`, `walk` or `sub` whose path is a string literal, and whose tree is an `embed` declaration (`site`, `web.site`) or a `Files.sub` of one with a literal directory, unwrapped with `!` or `?` (`Files.sub(site, "static")!`, nested or piped), is checked against the files the declaration holds. `read` and `read_text` name a file, `list`, `walk` and `sub` a directory, and `metadata` either. The path is cleaned as the run time cleans it, so `./static//a.css` is `static/a.css`. A path built at run time (an interpolation, a variable, a parameter) is not checked and stays a run-time `Result`, and neither `exists` nor `paths` is checked.
+
+| Violation | Error, at the literal |
+|---|---|
+| No such file | `` `static/indx.html` is not embedded in `site` ``, with ``did you mean `static/index.html`?`` when one path is close |
+| A directory where a file is read | `` `static` is a directory in `site`, not a file `` |
+| No such directory | `` `public` is not an embedded directory of `site` `` |
+| A file where a directory is read | `` `page.html` is a file in `site`, not a directory `` |
+| A path under a `Files.sub` | `` `index.htm` is not embedded in `static` of `site` `` |
+| A leading `/` | `` `/a.css` is not an embedded path: an embedded path is relative to the root of the embedded tree `` |
+| `..` out of the tree | `` `../a.css` is not an embedded path: the path leaves the embedded tree `` |
+
+Nomi differs from Go in five things: a pattern names files from the module root, where Go's names them from the declaring file's directory; `**` is an error rather than a pattern matching like `*`, since naming a directory embeds its whole tree; `\` is an error rather than an escape, so a pattern reads the same on every system; a quoted pattern takes no escapes; and a file's modification time is the Unix epoch, since an `Instant` cannot hold Go's zero time.
 
 ## 19. Host declarations and Go bindings
 

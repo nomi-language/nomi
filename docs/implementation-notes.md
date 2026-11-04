@@ -98,8 +98,9 @@ the few others a build reads (`GOMODCACHE`, `GOPATH`, `HOME`, `TZ`, `LANG`,
 `LC_ALL`). The record names what the program was built from: trees walked
 for what a build can read in them (`.nomi`, `.toml`, `go.mod`, `go.sum`;
 hidden names and `node_modules` skipped), the project root's and each other
-module's (a dependency's), an `embed`'s declaring directory with every file
-in it, each module file and catalog outside them, and the `nomi.toml`,
+module's (a dependency's), each `embed` pattern's base with every file in
+it (`EmbedInfo.Bases`: the folder or file the pattern's names spell before
+its first wildcard, so `static` is static/ and `*.html` is the whole root), each module file and catalog outside them, and the `nomi.toml`,
 `main.nomi` and `go.mod` above each root, which decide the root
 (`analysis.ProjectRoot`). Each file is held by its size, times, inode and
 SHA-256. A lookup walks the same trees: a file whose stat is the record's
@@ -107,7 +108,7 @@ and was last changed more than two seconds before the record's snapshot is
 taken as it was, and any other is hashed, so a file rewritten with its own
 text is still a hit and an edit in the same timestamp tick is not. A file
 added or removed is a miss. Files a run writes in its project (a log, a
-database) change nothing unless an `embed` reads their directory.
+database) change nothing unless an `embed` pattern's base holds them.
 
 A command takes the snapshot before it builds and writes the record only
 when no snapshotted file's stat moved while it built; a tree it had not
@@ -364,7 +365,8 @@ into `ast.EmbedPattern`s with their positions (`parser/embed.go`).
 
 The front end resolves the patterns as it expands keyword declarations
 (`analysis/embed.go`): the site's `EmbedFS` lists directories and reads
-files under the module root, from the declaring file's directory. It is
+files under the module root, and every pattern is read from the root,
+whatever directory the declaring file is in, as import paths are. It is
 the disk (`DiskEmbedFS`, rooted at the project root, or the entry's
 directory with no nomi.toml), a tour block's data files
 (`MapEmbedFS`, through `frontend.Config.VirtualData`, which
@@ -377,15 +379,56 @@ directories in a walk, and records an error per pattern.
 The declaration expands into the `once` it names, as a `noun` does:
 `once site: embed$.Files = embed$.from_entries(<EmbeddedFiles>)`, with a
 hidden import of std/embed, whose private constructor the expansion
-reaches. `ast.EmbeddedFiles` holds each file's path and bytes; the checker
-types it `List<#(String, Bytes)>` and reports the pattern errors the
-expansion kept (`checkEmbed`); `analysis.EmbedOf` answers what each pattern
-matched, which the language server's hover and go to definition read. The
-IR builder lowers it to a list of tuples of a `ConstString` path and a
-`ConstBytes` contents (`irembed.go`), so the bytes are in the image and
-only a reached `once`'s are: pruning drops an `embed` nothing reads.
-std/embed is a program std module, written in Nomi over a `Map` of files
-and one of directories.
+reaches. `ast.EmbeddedFiles` holds each file's path, its `Source` (the
+path on disk, or the data file's key) and its size and SHA-256, which the
+resolver computes by streaming the file through the hash; no stage keeps
+an embedded file's bytes. The checker types it `List<#(String, Int, Int)>`
+and reports the pattern errors the expansion kept (`checkEmbed`);
+`analysis.EmbedOf` answers what each pattern matched, which the language
+server's hover and go to definition read. The IR builder lowers it to a
+list of tuples of a `ConstString` path, an `ir.ConstEmbedded` handle and a
+`ConstInt` size (`irembed.go`); only a reached `once`'s are lowered, so
+pruning drops an `embed` nothing reads. std/embed is a program std module,
+written in Nomi over a `Map` of files and one of directories; a file's
+`Contents` is `Stored{handle, size}` (or `Held(Bytes)` for the trees its
+examples build), so `paths`, `list`, `walk`, `metadata`, `exists` and
+`sub` read no contents.
+
+**Reading contents.** A `ConstEmbedded` carries an `ir.EmbeddedRef`
+(source, size, sum), not bytes. When the `once` runs, the VM enters the
+ref in the machine's `rt.EmbeddedFiles` table and the constant's value is
+the ref's index there, its handle. `Files.read` crosses into
+std/embed_host's `read` (`rt.EmbeddedRead`, an RtFuncs row), which finds
+the table on the frame's context and asks the machine's
+`rt.EmbeddedSource` for the ref's bytes. Nothing is cached: the `Bytes`
+live as long as the program holds them. The source is the host's
+(`vm.Machine.WithEmbeddedSource`):
+
+- `vm.DiskEmbedded`, the default (`nomi run`, `nomi test`, the REPL):
+  reads the file each time, one byte past its size through SHA-256, and
+  refuses a file whose size or sum differs from the ref's with an error
+  naming it, which `rt.EmbeddedRead` raises as a fault. A changed file is
+  never served as the one compiled.
+- vmhost's `dataEmbedded` for an in-memory program (the tour): the data
+  file's own string, checked against the sum.
+- vmrunner's `imageEmbedded` for a built program: the image's files
+  region, found by sum (`ir.Image.Files`), [below](#nomi-build).
+
+The kept program stamps each embedded file as a single file beside the
+pattern bases' trees (`vmhost/cache.go`), since a tree's walk skips hidden
+names and `node_modules`, which `all:` embeds: an edit to an embedded
+dotfile misses the record instead of reaching the read-time check.
+
+A `Files` call with a literal path is checked against the declaration's
+files where the checker types the call (`checkCall`, and a pipe stage in
+`checkBinary`; `analysis/embed_paths.go`). The callee is std::embed's
+function when its reference resolves to a `Files` function over std/embed's
+`Files`; the tree is read from the declaration's `once` value, its
+`ast.EmbeddedFiles`, through the files argument's reference (`site`,
+`web.site`), or a `Files.sub` of one with a literal directory under `!` or
+`?`. A file's interface keeps an expanded `once`'s value, so a check
+against interfaces reads the same paths
+(`TestEmbeddedPathsCheckTheSameAgainstInterfaces`).
 
 The language server's sites set `SkipEmbedContents`: it finds the files
 and their sizes without reading them, and records no input, so an edit to
@@ -1869,7 +1912,40 @@ runs every corpus and tour program pruned against its record.
 would: a stdlib module as `std/<file>.nomi`, a project file by its path from
 the project root. It records the project root only for a program that
 reaches `std/compiler`. A Go-FFI runner recognizes an entry that declares
-its own bindings by that relative name.
+its own bindings by that relative name. An embedded file's source is
+renamed the same way.
+
+**Image layout and embedded files.** An image is its code, what
+`ir.EncodeImage` writes and `ir.DecodeImage` reads, then its files region:
+the contents of each file the code's `ConstEmbedded`s name, once per
+SHA-256, back to back. The code says how long it is in its header
+(`ir.ImageCodeLen`) and ends with the region's table, `ir.Image.Files`
+(sum, size, offset). `EncodeImage` writes only the code, so `BuildImage`,
+the build cache (`keptBuild`) and an FFI wrapper's image hold no file's
+bytes. Whoever writes an output appends the region from the files on disk
+(`vmhost.WriteFilesRegion`), streaming each and refusing one whose size or
+sum changed; the sources come from the program's own lowering, whose
+`ConstEmbedded`s name the absolute paths (`Program.EmbeddedSources`,
+which a wrapper writes beside its image as `sources`). A native
+executable's trailer, a `.nomic`'s header and a js/wasm module's
+`nomi.image` section count the region in the image's length, and each is
+written head first (`vmrunner.ImageFileHead`, `WasmImageSectionHead`) so
+the region streams. A wasip1 module's image goes into its 4 MiB image area
+whole.
+
+A runner reads the code and leaves the region where it is
+(`vmrunner/files.go`): in its executable or `.nomic` file, which it keeps
+open and maps read-only (`mmap_unix.go`, `mmap_windows.go`; elsewhere a
+`ReadAt` per read), so a read is a view of the mapping that the operating
+system pages in and drops; in memory it already holds (a wasip1 module's
+image area, a `.nomic` on stdin, a reactor's `nomi_load`), as a view or,
+for bytes the caller still owns (`Run`, `Start`, `Boot`), a copy; or, in a
+page, in the `nomiImage` Uint8Array, whose code alone is copied into Go
+and whose files are copied out a file at a time. Starting reads the same
+bytes however much a program embeds: `TestOpenImageAt_StartingReadsTheCodeAndAFileOnlyWhenRead`
+counts them through the reader an image is opened over (25 KB embedding
+64 MiB, where the whole image is 67 MB), and the run that reads the small
+file reads its bytes and none of the big one's.
 
 **WebAssembly.** Nothing may follow a WebAssembly module's last section, so
 a wasm target carries the image inside the module.
