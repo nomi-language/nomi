@@ -89,11 +89,15 @@ func exe(path string) string {
 
 // noManagedGoEnv is the environment that leaves `nomi` no managed Go
 // toolchain: an empty toolchain cache under dir, and a download URL nothing
-// answers, so a missing `go` stays missing.
+// answers, so a missing `go` stays missing. It also puts the artifact cache
+// under dir, so a child never writes the user's.
 func noManagedGoEnv(dir string) []string {
 	return []string{
 		"NOMI_TOOLCHAIN_ROOT=" + filepath.Join(dir, "no-toolchains"),
 		"NOMI_GO_DOWNLOAD_URL=http://127.0.0.1:1/no-go-download-in-tests",
+		// The std bundle the built nomi caches (internal/artifactcache):
+		// the first child lowers std and writes it, the rest decode it.
+		"NOMI_ARTIFACT_CACHE=" + filepath.Join(dir, "artifacts"),
 	}
 }
 

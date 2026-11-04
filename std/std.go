@@ -9,6 +9,7 @@ import (
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/stdcache"
+	"hash/crc64"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -318,6 +319,27 @@ func isEmbeddedStdlibSource(path string) bool {
 	rest, fixture := strings.CutPrefix(path, "_fixtures/")
 	return !fixture || (FixturesLoaded() && !strings.Contains(rest, "/"))
 }
+
+// Digest is a checksum of the stdlib this process analyzes: every embedded
+// module's path and source, the test-only fixtures included when they are
+// loaded. Something built from one stdlib checks it against another's before
+// it is used (internal/irbuild's std bundle).
+var Digest = sync.OnceValue(func() string {
+	h := crc64.New(crc64.MakeTable(crc64.ECMA))
+	_ = fs.WalkDir(stdlibFS, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !isEmbeddedStdlibSource(path) {
+			return err
+		}
+		data, err := stdlibFS.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(h, "%s\x00%d\x00", path, len(data))
+		h.Write(data)
+		return nil
+	})
+	return fmt.Sprintf("%016x", h.Sum64())
+})
 
 // FixturesLoaded reports whether this process's stdlib holds the test-only
 // modules directly under `_fixtures/` (`std/_fixtures/conn`): only in a

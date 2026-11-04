@@ -780,7 +780,9 @@ func stdlibLowering() *stdlibIndex {
 		observed, at := IRDeclineObserved, IRDeclineAt
 		IRDeclineObserved, IRDeclineAt = nil, nil
 		defer func() { IRDeclineObserved, IRDeclineAt = observed, at }()
-		stdlibCache = buildStdlibIndex()
+		// Decoded from the std bundle when this binary has one, else lowered
+		// and kept as one for the next process (stdbundle.go).
+		stdlibCache = loadStdlibIndex()
 	})
 	return stdlibCache
 }
@@ -793,6 +795,17 @@ func stdPackage(i int) string { return fmt.Sprintf("nomistd%d", i) }
 
 // buildStdlibIndex lowers every stdlib module, in dependency order.
 func buildStdlibIndex() *stdlibIndex {
+	return buildStdlibIndexBy(lowerStdlibModule, nil)
+}
+
+// stdModuleLowering lowers one stdlib module through its view: what
+// lowerStdlibModule does, or what restoreStdModule does from a std bundle.
+type stdModuleLowering func(v *stdModuleView, earlier *stdlibIndex) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module)
+
+// buildStdlibIndexBy is buildStdlibIndex with each module lowered by lower.
+// lowered, when not nil, is told of each module as soon as lower returns it,
+// before the index files its functions (stdbundle.go records it then).
+func buildStdlibIndexBy(lower stdModuleLowering, lowered func(name string, v *stdModuleView, irModule *ir.Module)) *stdlibIndex {
 	lib := std.Shared()
 	names := make([]string, 0, len(lib.Nodes))
 	for name := range lib.Nodes {
@@ -878,9 +891,15 @@ func buildStdlibIndex() *stdlibIndex {
 		v := stdModuleContext(name, path, pkg, nodes, lib.Files[name], idx)
 		v.embedded = true
 		idx.views[name] = v
-		funcs, onces, irModule := lowerStdlibModule(v, idx)
+		funcs, onces, irModule := lower(v, idx)
 		// A module none of whose bodies lowered holds nothing to link.
-		if irModule != nil && (len(irModule.Funcs()) > 0 || len(irModule.Cells()) > 0) {
+		if irModule != nil && len(irModule.Funcs()) == 0 && len(irModule.Cells()) == 0 {
+			irModule = nil
+		}
+		if lowered != nil {
+			lowered(name, v, irModule)
+		}
+		if irModule != nil {
 			if lintEmbeddedStdlib {
 				irLintFinished(irModule)
 			}

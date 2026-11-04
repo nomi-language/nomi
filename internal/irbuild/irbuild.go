@@ -298,6 +298,9 @@ type Result struct {
 	// synthRefused is each synthesized impl block whose speculative
 	// lowering failed, for a kept lowering (Program.noLinkStd) only.
 	synthRefused map[*ast.ImplBlock]bool
+	// instNeeds is, for a kept lowering only, the listed std modules each
+	// of instMods' type arguments are declared in (stdInstances.needs).
+	instNeeds [][]string
 }
 
 // IRModules returns the graphs needed to link this compilation, including the
@@ -538,6 +541,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	}
 	if p.noLinkStd {
 		res.synthRefused = synthRefused(gens)
+		res.instNeeds = insts.needs()
 	}
 	// A kept lowering is linked through objects with each program that
 	// links it, never on its own: its modules are kept as they lowered.
