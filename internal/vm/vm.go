@@ -1357,6 +1357,8 @@ func constValue(c *ir.Const) (any, error) {
 		return rt.ParseDecimalLexeme(c.Text())
 	case ir.ConstString:
 		return c.Text(), nil
+	case ir.ConstBytes:
+		return rt.Bytes(c.Text()), nil
 	case ir.ConstMarker:
 		return markerValue(c.Type().Name()), nil
 	case ir.ConstEmptyList:

@@ -402,6 +402,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		bl.b.Append(c)
 		return c.Dst(), kindString, true, true
 
+	case *ast.EmbeddedFiles:
+		return bl.embeddedFiles(t)
+
 	case *ast.SelfExpr:
 		// `self` as a value in an interface default: the implementor's
 		// constructor (ownerfuncref.go).

@@ -218,6 +218,21 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 			sig, doc = "noun "+sym.Name+": Noun", n.Doc
 			break
 		}
+		if n, ok := sym.Node.(*ast.OnceBinding); ok && n.Expansion != nil && n.Expansion.Keyword == "embed" {
+			// The files an `embed` declaration holds: shown as declared,
+			// with what its patterns matched.
+			sig, doc = "embed "+sym.Name+": Files", n.Doc
+			if info := analysis.EmbedOf(n); info != nil {
+				sig = "embed " + sym.Name + " `" + embedPatternsText(info.Decl) + "`: Files"
+				summary := EmbedSummary(info)
+				if doc != "" {
+					doc += "\n\n" + summary
+				} else {
+					doc = summary
+				}
+			}
+			break
+		}
 		switch {
 		case sym.Type != nil:
 			sig = "once " + sym.Name + ": " + displayBindingType(sym)

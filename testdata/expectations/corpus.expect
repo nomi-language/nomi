@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 665
-declared-cases 3818
+records 667
+declared-cases 3829
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2698,6 +2698,26 @@ N 0
 H cae55eb00981fc17c4e53a283c255f2f91f02398f043dbaa134398f01d871a37
 T --- stderr ---
 T nomi run: <root>/tests/14-modules-and-packaging/dotted_type_names/telemetry.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/embedded_files/embedded_files_test.nomi
+E 0
+N 11
+H 64a67e546a5500b6a81a2a739a2e53257d11dbaba95a5bd6d75a3adeba843e3f
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: each declaration holds the files its patterns match, from its own directory
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file reads as bytes or text
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a directory lists and walks
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: metadata gives the size and a fixed time
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file server answers from the embedded files
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file server redirects a directory and an index
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file server answers 404 for what it does not serve (5 cases)
+T test result: ok. 11 passed, 0 failed
+T
+C 14-modules-and-packaging/embedded_files/web/site.nomi
+E 1
+N 0
+H 41ca70c3b16037e7a786fb79af65de7979907ec84f0bd78f7e1b300abc1983f9
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/embedded_files/web/site.nomi declares no `fn main`, so there is no program to run
 T
 C 14-modules-and-packaging/explicit_item_imports/explicit_item_imports_test.nomi
 E 0

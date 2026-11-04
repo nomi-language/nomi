@@ -64,6 +64,10 @@ const (
 	// ConstByte is an Int literal written where a Byte is expected: a value
 	// from 0 to 255, which the checker has range-checked.
 	ConstByte
+	// ConstBytes is a Bytes value fixed when the program was compiled: an
+	// embedded file's contents (spec §18 *Embedded files*), carried in the
+	// image. Owner: embeddedFiles.
+	ConstBytes
 )
 
 func (k ConstKind) String() string {
@@ -90,6 +94,8 @@ func (k ConstKind) String() string {
 		return "vector"
 	case ConstByte:
 		return "byte"
+	case ConstBytes:
+		return "bytes"
 	}
 	return "const?"
 }
@@ -167,6 +173,13 @@ func NewString(pos Pos, dst Temp, text string) *Const {
 	return c
 }
 
+// NewBytes is a Bytes constant holding data.
+func NewBytes(pos Pos, dst Temp, data string) *Const {
+	c := newConst(pos, dst, ConstBytes, "NewBytes")
+	c.text = data
+	return c
+}
+
 // NewMarker is a std marker type's sole value.
 func NewMarker(pos Pos, dst Temp, typ *Symbol) *Const {
 	return newTypedConst(pos, dst, ConstMarker, typ, "NewMarker")
@@ -230,7 +243,8 @@ func (c *Const) Big() *big.Int { return c.big }
 // Float is the value of a ConstFloat.
 func (c *Const) Float() float64 { return c.flt }
 
-// Text is the exact text of a ConstDecimal or the contents of a ConstString.
+// Text is the exact text of a ConstDecimal, the contents of a ConstString, or
+// the bytes of a ConstBytes.
 func (c *Const) Text() string { return c.text }
 
 // Type is the element type of an empty container or the marker's type. Nil for a scalar, and nil for an UNDISCHARGED
@@ -283,6 +297,8 @@ func (c *Const) String() string {
 		s += " " + strconv.FormatFloat(c.flt, 'g', -1, 64)
 	case ConstDecimal, ConstString:
 		s += " " + strconv.Quote(c.text)
+	case ConstBytes:
+		s += " " + strconv.Itoa(len(c.text)) + " bytes"
 	case ConstMarker, ConstEmptyList, ConstEmptySet, ConstEmptyVector:
 		if c.typ == nil {
 			s += " <undischarged>"

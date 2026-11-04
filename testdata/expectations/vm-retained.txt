@@ -1419,6 +1419,10 @@
 14-modules-and-packaging/dotted_type_names/telemetry.nomi:Probe.Reading.inspect	ran
 14-modules-and-packaging/dotted_type_names/telemetry.nomi:Probe.inspect	ran
 14-modules-and-packaging/dotted_type_names/telemetry.nomi:severity	ran
+14-modules-and-packaging/embedded_files/embedded_files_test.nomi:`!` failure Error	ran
+14-modules-and-packaging/embedded_files/embedded_files_test.nomi:get	ran
+14-modules-and-packaging/embedded_files/web/site.nomi:`!` failure Error	ran
+14-modules-and-packaging/embedded_files/web/site.nomi:static_files	ran
 14-modules-and-packaging/explicit_item_imports/helper.nomi:call	ran
 14-modules-and-packaging/explicit_item_imports/helper.nomi:ok	ran
 14-modules-and-packaging/file_import_display/main.nomi:main	ran
@@ -1648,6 +1652,52 @@
 16-concurrency/jobs/jobs_test.nomi:eventually	ran
 16-concurrency/jobs/jobs_test.nomi:handlers	ran
 16-concurrency/jobs/jobs_test.nomi:states	ran
+16-concurrency/jobs/schedules_test.nomi:again	ran
+16-concurrency/jobs/schedules_test.nomi:at	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 129:24 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 145:25 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 155:24 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 171:22 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 182:42 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 192:38 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 200:34 failure	ran
+16-concurrency/jobs/schedules_test.nomi:hourly	ran
+16-concurrency/jobs/schedules_test.nomi:kinds	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-02-27T00:00:00Z[UTC]` at 194:29 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-01T00:00:00Z[UTC]` at 195:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-07T00:00:00-05:00[America/New_York]` at 131:30 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-07T02:30:00-05:00[America/New_York]` at 132:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-08T00:00:00-05:00[America/New_York]` at 137:15 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-08T00:00:00Z[UTC]` at 196:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-08T01:40:00-05:00[America/New_York]` at 147:31 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-08T01:45:00-05:00[America/New_York]` at 148:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-08T03:00:00-04:00[America/New_York]` at 133:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-08T03:00:00-04:00[America/New_York]` at 140:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-08T03:00:00-04:00[America/New_York]` at 149:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-08T03:15:00-04:00[America/New_York]` at 150:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-09T02:30:00-04:00[America/New_York]` at 134:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-03-15T00:00:00Z[UTC]` at 197:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-06-01T09:00:00Z[UTC]` at 53:8 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-06-05T16:00:00Z[UTC]` at 184:31 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-06-05T17:00:00Z[UTC]` at 185:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-06-08T09:00:00Z[UTC]` at 186:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-06-08T13:00:00Z[UTC]` at 187:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-06-08T17:00:00Z[UTC]` at 188:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-10-31T00:00:00-04:00[America/New_York]` at 157:30 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-10-31T01:30:00-04:00[America/New_York]` at 158:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-11-01T00:00:00-04:00[America/New_York]` at 163:15 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-11-01T00:00:00-04:00[America/New_York]` at 172:15 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-11-01T01:00:00-04:00[America/New_York]` at 175:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-11-01T01:30:00-04:00[America/New_York]` at 159:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-11-01T01:30:00-04:00[America/New_York]` at 166:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-11-01T02:00:00-05:00[America/New_York]` at 176:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-11-01T03:00:00-05:00[America/New_York]` at 177:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2026-11-02T01:30:00-05:00[America/New_York]` at 160:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime`2028-02-29T00:00:00Z[UTC]` at 201:42 failure	ran
+16-concurrency/jobs/schedules_test.nomi:new_york	ran
+16-concurrency/jobs/schedules_test.nomi:nine	ran
+16-concurrency/jobs/schedules_test.nomi:stepped	ran
+16-concurrency/jobs/schedules_test.nomi:ticks	ran
 16-concurrency/message_loop/counter_app.nomi:Config.inspect	ran
 16-concurrency/message_loop/counter_app.nomi:Counter.inspect	ran
 16-concurrency/message_loop/counter_app.nomi:Request.inspect	ran
@@ -3527,6 +3577,23 @@ std/bits.nomi:Error.inspect	ran
 std/bits.nomi:Error.to_string	ran
 std/bits.nomi:Scan.inspect	ran
 std/bits.nomi:read_bit	ran
+std/embed.nomi:Files.exists	ran
+std/embed.nomi:Files.inspect	ran
+std/embed.nomi:Files.list	ran
+std/embed.nomi:Files.metadata	ran
+std/embed.nomi:Files.paths	ran
+std/embed.nomi:Files.read	ran
+std/embed.nomi:Files.read_text	ran
+std/embed.nomi:Files.sub	ran
+std/embed.nomi:Files.walk	ran
+std/embed.nomi:Walk.each_while	ran
+std/embed.nomi:Walk.inspect	ran
+std/embed.nomi:add_parents	ran
+std/embed.nomi:from_entries	ran
+std/embed.nomi:invalid_at	ran
+std/embed.nomi:key	ran
+std/embed.nomi:walk_dir	ran
+std/embed.nomi:walk_entries	ran
 std/fs.nomi:Access.equal	ran
 std/fs.nomi:Access.inspect	ran
 std/fs.nomi:Chunks.each_while	ran
@@ -3974,6 +4041,7 @@ std/http.nomi:directory	NETWORK: declared in std/http, std/net or std/tls, so it
 std/http.nomi:failed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:fetch	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:file_server	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:file_server_embedded	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:flat	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:format_time	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:forward	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4013,6 +4081,7 @@ std/http.nomi:reverse_proxy	NETWORK: declared in std/http, std/net or std/tls, s
 std/http.nomi:send	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:send_following	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:serve	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:serve_embedded	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:serve_file	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:serve_here	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:strip_prefix	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4035,9 +4104,24 @@ std/http_testing.nomi:gather	ran
 std/http_testing.nomi:request	ran
 std/jobs.nomi:Claimed.equal	ran
 std/jobs.nomi:Claimed.inspect	ran
+std/jobs.nomi:Cron.build	ran
+std/jobs.nomi:Cron.check	ran
+std/jobs.nomi:Cron.equal	ran
+std/jobs.nomi:Cron.inspect	ran
+std/jobs.nomi:Cron.next_after	ran
+std/jobs.nomi:Cron.next_after default 3	ran
+std/jobs.nomi:Cron.parse	ran
+std/jobs.nomi:Cron.to_string	ran
+std/jobs.nomi:CronError.equal	ran
+std/jobs.nomi:CronError.inspect	ran
+std/jobs.nomi:CronError.to_string	ran
+std/jobs.nomi:Enqueued.equal	ran
+std/jobs.nomi:Enqueued.inspect	ran
+std/jobs.nomi:Equatable.equal	ran
 std/jobs.nomi:Failure.equal	ran
 std/jobs.nomi:Failure.inspect	ran
 std/jobs.nomi:Failure.to_string	ran
+std/jobs.nomi:Field.inspect	ran
 std/jobs.nomi:Job.inspect	ran
 std/jobs.nomi:Job.inspect	ran
 std/jobs.nomi:Job.kind	ran
@@ -4053,14 +4137,31 @@ std/jobs.nomi:Job.timeout	ran
 std/jobs.nomi:JobId.equal	ran
 std/jobs.nomi:JobId.inspect	ran
 std/jobs.nomi:JobId.to_string	ran
+std/jobs.nomi:Missed.equal	ran
+std/jobs.nomi:Missed.inspect	ran
 std/jobs.nomi:NewJob.equal	ran
 std/jobs.nomi:NewJob.inspect	ran
+std/jobs.nomi:NewJob.priority default	ran
 std/jobs.nomi:Next.inspect	ran
+std/jobs.nomi:Piece.inspect	ran
 std/jobs.nomi:Rate.burst default	ran
 std/jobs.nomi:Rate.equal	ran
 std/jobs.nomi:Rate.inspect	ran
+std/jobs.nomi:Schedule.cron	ran
+std/jobs.nomi:Schedule.every	ran
+std/jobs.nomi:Schedule.inspect	ran
+std/jobs.nomi:Schedule.name	ran
+std/jobs.nomi:Schedule.next_after	ran
 std/jobs.nomi:Settle.equal	ran
 std/jobs.nomi:Settle.inspect	ran
+std/jobs.nomi:Timing.inspect	ran
+std/jobs.nomi:Unique.across default	ran
+std/jobs.nomi:Unique.equal	ran
+std/jobs.nomi:Unique.inspect	ran
+std/jobs.nomi:Unique.key_for	ran
+std/jobs.nomi:Unique.period default	ran
+std/jobs.nomi:UniqueStates.inspect	ran
+std/jobs.nomi:Wall.inspect	ran
 std/jobs.nomi:Worker.id	ran
 std/jobs.nomi:Worker.inspect	ran
 std/jobs.nomi:Worker.new	ran
@@ -4071,29 +4172,72 @@ std/jobs.nomi:Worker.new default 6	ran
 std/jobs.nomi:Worker.new default 7	ran
 std/jobs.nomi:Worker.new default 8	ran
 std/jobs.nomi:Worker.start	ran
+std/jobs.nomi:Worker.start default 3	ran
+std/jobs.nomi:`!` failure CronError	ran
+std/jobs.nomi:`!` failure Error	ran
 std/jobs.nomi:backoff	ran
 std/jobs.nomi:charge	ran
 std/jobs.nomi:claim_loop	ran
+std/jobs.nomi:cron_next	ran
+std/jobs.nomi:cron_search	ran
+std/jobs.nomi:day_field	ran
+std/jobs.nomi:day_matches	ran
+std/jobs.nomi:days_in	ran
+std/jobs.nomi:digits	ran
 std/jobs.nomi:enqueue	ran
 std/jobs.nomi:enqueue	ran
 std/jobs.nomi:enqueue default 5	ran
 std/jobs.nomi:enqueue default 5	ran
+std/jobs.nomi:enqueue default 6	ran
+std/jobs.nomi:enqueue default 6	ran
+std/jobs.nomi:enqueue default 7	ran
+std/jobs.nomi:enqueue default 7	ran
+std/jobs.nomi:enqueue_due	ran
+std/jobs.nomi:falls_in	ran
+std/jobs.nomi:field	ran
 std/jobs.nomi:fields	ran
 std/jobs.nomi:free_slot	ran
 std/jobs.nomi:handlers_by_kind	ran
 std/jobs.nomi:hold_for_rate	ran
+std/jobs.nomi:hour_field	ran
 std/jobs.nomi:idle	ran
 std/jobs.nomi:interval	ran
+std/jobs.nomi:item_values	ran
+std/jobs.nomi:jump	ran
+std/jobs.nomi:key_of	ran
+std/jobs.nomi:latest_tick	ran
+std/jobs.nomi:latest_within	ran
+std/jobs.nomi:minute_field	ran
+std/jobs.nomi:month_field	ran
+std/jobs.nomi:next_day	ran
+std/jobs.nomi:next_hour	ran
+std/jobs.nomi:next_minute	ran
+std/jobs.nomi:next_month	ran
+std/jobs.nomi:next_wall	ran
+std/jobs.nomi:offset_at	ran
+std/jobs.nomi:pieces	ran
+std/jobs.nomi:positive	ran
 std/jobs.nomi:renew_until	ran
 std/jobs.nomi:renewing	ran
 std/jobs.nomi:report	ran
+std/jobs.nomi:resolve	ran
 std/jobs.nomi:rfc3339	ran
 std/jobs.nomi:run_claimed	ran
 std/jobs.nomi:run_one	ran
+std/jobs.nomi:schedule_loop	ran
+std/jobs.nomi:schedule_one	ran
+std/jobs.nomi:schedules_by_name	ran
 std/jobs.nomi:settle_for	ran
 std/jobs.nomi:shut_down	ran
+std/jobs.nomi:template	ran
+std/jobs.nomi:tick_job	ran
 std/jobs.nomi:tidy	ran
+std/jobs.nomi:value	ran
 std/jobs.nomi:wake	ran
+std/jobs.nomi:walk_to	ran
+std/jobs.nomi:wall_of	ran
+std/jobs.nomi:weekday_field	ran
+std/jobs.nomi:weekday_of	ran
 std/jobs_testing.nomi:Broken.equal	ran
 std/jobs_testing.nomi:Broken.inspect	ran
 std/jobs_testing.nomi:Broken.to_string	ran
@@ -4101,9 +4245,11 @@ std/jobs_testing.nomi:Inline.claim	ran
 std/jobs_testing.nomi:Inline.insert	ran
 std/jobs_testing.nomi:Inline.inspect	ran
 std/jobs_testing.nomi:Inline.jobs	ran
+std/jobs_testing.nomi:Inline.last_tick	ran
 std/jobs_testing.nomi:Inline.new	ran
 std/jobs_testing.nomi:Inline.new default 1	ran
 std/jobs_testing.nomi:Inline.prune	ran
+std/jobs_testing.nomi:Inline.record_tick	ran
 std/jobs_testing.nomi:Inline.release	ran
 std/jobs_testing.nomi:Inline.renew	ran
 std/jobs_testing.nomi:Inline.rescue	ran
@@ -4119,31 +4265,41 @@ std/jobs_testing.nomi:Ran.inspect	ran
 std/jobs_testing.nomi:State.inspect	ran
 std/jobs_testing.nomi:StoredJob.equal	ran
 std/jobs_testing.nomi:StoredJob.inspect	ran
+std/jobs_testing.nomi:a_tick	ran
 std/jobs_testing.nomi:all_queues	ran
 std/jobs_testing.nomi:change_where	ran
 std/jobs_testing.nomi:checks	ran
 std/jobs_testing.nomi:claim	ran
 std/jobs_testing.nomi:claim_one	ran
+std/jobs_testing.nomi:claim_order	ran
 std/jobs_testing.nomi:claims_none	ran
 std/jobs_testing.nomi:conformance	ran
 std/jobs_testing.nomi:conformance default 1	ran
 std/jobs_testing.nomi:expect	ran
 std/jobs_testing.nomi:expire	ran
 std/jobs_testing.nomi:held	ran
+std/jobs_testing.nomi:holds	ran
 std/jobs_testing.nomi:id_of	ran
 std/jobs_testing.nomi:job	ran
 std/jobs_testing.nomi:kinds	ran
+std/jobs_testing.nomi:last_tick	ran
 std/jobs_testing.nomi:other	ran
 std/jobs_testing.nomi:past	ran
 std/jobs_testing.nomi:peek	ran
 std/jobs_testing.nomi:put	ran
 std/jobs_testing.nomi:put_job	ran
+std/jobs_testing.nomi:put_unique	ran
+std/jobs_testing.nomi:record	ran
 std/jobs_testing.nomi:rolled_back_rule	ran
+std/jobs_testing.nomi:rolled_back_rules	ran
+std/jobs_testing.nomi:rolled_back_unique_rule	ran
 std/jobs_testing.nomi:rules	ran
 std/jobs_testing.nomi:run_due	ran
 std/jobs_testing.nomi:run_queued	ran
 std/jobs_testing.nomi:settle	ran
+std/jobs_testing.nomi:store	ran
 std/jobs_testing.nomi:take	ran
+std/jobs_testing.nomi:tick_job	ran
 std/log.nomi:Field.equal	ran
 std/log.nomi:Field.inspect	ran
 std/log.nomi:Level.at_least	ran

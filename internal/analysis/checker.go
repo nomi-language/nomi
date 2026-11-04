@@ -1500,6 +1500,12 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 				}
 				continue
 			}
+			if e := embedExpansionOf(n); e != nil {
+				if !c.checkEmbed(n, e) {
+					c.checkOnce(n)
+				}
+				continue
+			}
 			c.checkOnce(n)
 		case *ast.ImportStmt:
 			c.checkImportVisibility(n)
@@ -1542,6 +1548,10 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.checkInterfaceDefaults(n)
 		case *ast.KeywordDecl:
 			c.errors = append(c.errors, c.unexpandedKeywordError(n))
+		case *ast.EmbedDecl:
+			// ExpandDeclarations expands every `embed`; one that reaches the
+			// checker is a defect of the path that prepared its file.
+			c.addError(n.Line, n.Col, "this `embed` declaration was not expanded, a defect in Nomi")
 		}
 	}
 
@@ -4920,6 +4930,10 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.StringLit:
 		return TypeString
+
+	case *ast.EmbeddedFiles:
+		// An `embed`'s files, by path, as std/embed's constructor takes them.
+		return &ListType{Elem: &TupleType{Elems: []Type{TypeString, TypeBytes}}}
 
 	case *ast.DotVariant:
 		// Reached when a `.Variant` lands in a position that didn't push an

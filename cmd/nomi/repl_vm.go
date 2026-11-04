@@ -421,6 +421,10 @@ func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 		d.key, d.isImport = "import "+flat, true
 	case *ast.ExternPackage, *ast.TestDecl, *ast.Decorator:
 		d.key = "text " + flat
+	case *ast.EmbedDecl:
+		// The files it names are read from the working directory, each
+		// time the session's program is built.
+		d.key = "embed " + t.Name
 	default:
 		return nil, false
 	}

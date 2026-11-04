@@ -34,6 +34,13 @@ type Config struct {
 	// VirtualManifest is a pre-parsed nomi.toml for a program with no project
 	// on disk, so manifest-driven checks still fire.
 	VirtualManifest *analysis.Manifest
+	// VirtualData are an in-memory program's other files, by their
+	// slash-separated paths from its root, which its `embed` declarations
+	// read instead of the disk. Nil reads the disk under the root.
+	VirtualData map[string]string
+	// EmbedRoot is where the `embed` declarations of an in-memory program
+	// with no root read their files: the REPL's working directory.
+	EmbedRoot string
 	// ProjectRoot is the directory an in-memory entry resolves project imports
 	// against. A file entry discovers its own root and replaces it.
 	ProjectRoot string
@@ -159,7 +166,23 @@ func (c *Checker) site(modulePath string) *analysis.ExpansionSite {
 		s.Root = "."
 		s.Read = c.virtualInput
 	}
+	s.Embed = c.embedFS()
 	return s
+}
+
+// embedFS is what the program's `embed` declarations read: an in-memory
+// program's data files, else the disk under the root, nil when there is
+// neither.
+func (c *Checker) embedFS() analysis.EmbedFS {
+	switch {
+	case c.cfg.VirtualData != nil:
+		return analysis.MapEmbedFS(c.cfg.VirtualData)
+	case c.root != "":
+		return analysis.DiskEmbedFS{Root: c.root}
+	case c.cfg.EmbedRoot != "":
+		return analysis.DiskEmbedFS{Root: c.cfg.EmbedRoot}
+	}
+	return nil
 }
 
 // virtualInput reads an input of an in-memory program from its virtual
@@ -187,7 +210,7 @@ func (c *Checker) Loader() analysis.FileLoader {
 		if filepath.Clean(projectRoot) != filepath.Clean(c.root) {
 			// A file of another module: its own root and manifest.
 			m, _ := analysis.LoadManifest(projectRoot)
-			site = &analysis.ExpansionSite{ModulePath: strings.Join(modulePath, "/"), Manifest: m}
+			site = &analysis.ExpansionSite{ModulePath: strings.Join(modulePath, "/"), Manifest: m, Embed: analysis.DiskEmbedFS{Root: projectRoot}}
 			if m != nil {
 				site.Root = projectRoot
 			}

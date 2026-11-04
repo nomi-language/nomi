@@ -33,6 +33,13 @@ func (s *Server) textDocumentDefinition(ctx *glsp.Context, params *protocol.Defi
 		Col:  utf16ToByteCol(doc.Content, params.Position.Line, params.Position.Character),
 	}
 
+	// An `embed` pattern opens the files and folders it matched (embed.go).
+	if info, i, ok := embedPatternAt(doc.Nodes, pos); ok {
+		if locs := embedPatternLocations(info, i); len(locs) > 0 {
+			return locs, nil
+		}
+		return nil, nil
+	}
 	sym := doc.Analysis.SymbolAt(pos)
 	if sym == nil {
 		// An operator: the function of the impl the checker chose for it

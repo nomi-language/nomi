@@ -35,6 +35,7 @@ import {
     context.Context
     display.Display
     duration.Duration
+    embed.Files
     equatable.Equatable
     fs
     hashable.Hashable
@@ -2865,6 +2866,70 @@ pub fn file_server(root: String) -> (Request) -> Response {
         }
 
         serve_file(request, path.join(root, path.clean(asked)))
+    }
+}
+
+/// `serve_file` from files a program embeds (std::embed): the file at
+/// `file` in `files` as the response to `request`, with its `Content-Type`
+/// from its name, ranges and conditional requests. A directory is
+/// redirected to its path with a trailing slash, then answered with its
+/// `index.html`; one with no `index.html` is a 404, since an embedded
+/// tree is not listed. A request for `.../index.html` is redirected to
+/// `./`. A missing file is a 404.
+pub fn serve_embedded(request: Request, files: Files, file: String) -> Response {
+    asked = request.url.path
+
+    if String.ends_with(asked, "/index.html") {
+        return Response.redirect(request, "./", Status.moved_permanently)
+    }
+
+    case Files.metadata(files, file) {
+        Ok(meta) ->
+            case meta.kind {
+                fs.Kind.Directory ->
+                    if not String.ends_with(asked, "/") {
+                        Response.redirect(request, "${path.base(asked)}/", Status.moved_permanently)
+                    } else {
+                        case Files.read(files, path.join(file, "index.html")) {
+                            Ok(data) -> Response.content(request, "index.html", None, data)
+                            Err(_) -> Response.not_found()
+                        }
+                    }
+
+                _ ->
+                    case Files.read(files, file) {
+                        Ok(data) -> Response.content(request, path.base(file), None, data)
+                        Err(e) -> failed(e)
+                    }
+            }
+
+        Err(e) ->
+            failed(e)
+    }
+}
+
+/// `file_server` over files a program embeds (std::embed): a handler that
+/// answers each request with the file its cleaned path names in `files`
+/// (`serve_embedded`). A path is cleaned before it is looked up, so no
+/// request reaches outside the tree. Serve a folder's files at the root
+/// with `Files.sub`:
+///
+/// ```nomi
+/// embed site `static`
+///
+/// fn static_files() -> (Request) -> Response {
+///     http.file_server_embedded(Files.sub(site, "static")!)
+/// }
+/// ```
+pub fn file_server_embedded(files: Files) -> (Request) -> Response {
+    fn request -> {
+        asked = if String.starts_with(request.url.path, "/") {
+            request.url.path
+        } else {
+            "/${request.url.path}"
+        }
+
+        serve_embedded(request, files, String.drop(path.clean(asked), 1))
     }
 }
 

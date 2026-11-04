@@ -29,6 +29,7 @@ type Option func(*config)
 type config struct {
 	hosts        []HostTable
 	virtualFiles map[string]string
+	virtualData  map[string]string
 	manifest     *analysis.Manifest
 	projectRoot  string
 	out          io.Writer
@@ -78,6 +79,19 @@ func WithHosts(tables ...HostTable) Option {
 // SplitMultiFile).
 func WithVirtualFiles(files map[string]string) Option {
 	return func(c *config) { c.virtualFiles = files }
+}
+
+// WithVirtualData gives an in-memory program its other files, by their
+// slash-separated paths from its root, which its `embed` declarations read
+// instead of the disk. The tour passes a block's data files, the ones its
+// in-memory file system starts with.
+func WithVirtualData(files map[string]string) Option {
+	return func(c *config) {
+		if files == nil {
+			files = map[string]string{}
+		}
+		c.virtualData = files
+	}
 }
 
 // Manifest is a parsed nomi.toml, as SplitMultiFile returns it.
@@ -138,8 +152,15 @@ func (c *config) frontendConfig() (frontend.Config, error) {
 	if err != nil {
 		return frontend.Config{}, err
 	}
+	// A REPL session's `embed` reads files from its working directory.
+	embedRoot := ""
+	if c.session != nil {
+		embedRoot, _ = os.Getwd()
+	}
 	return frontend.Config{
 		VirtualFiles:    c.virtualFiles,
+		VirtualData:     c.virtualData,
+		EmbedRoot:       embedRoot,
 		VirtualManifest: c.manifest,
 		ProjectRoot:     c.projectRoot,
 		Provided: func(key string) bool {
