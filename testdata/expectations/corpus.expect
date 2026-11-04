@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 668
-declared-cases 3834
+records 670
+declared-cases 3839
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2568,6 +2568,24 @@ T ok <root>/tests/13-iterators-and-pipes/min_max_test.nomi :: Iter.min and Iter.
 T ok <root>/tests/13-iterators-and-pipes/min_max_test.nomi :: Iter.min_by and Iter.max_by compare a key, first on ties
 T ok <root>/tests/13-iterators-and-pipes/min_max_test.nomi :: an empty list literal needs no element type
 T test result: ok. 9 passed, 0 failed
+T
+C 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi
+E 0
+N 5
+H 29fb644506d4d62464b2981560e8e95932ba46325821b330830a0499b3909ce6
+T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a list of functions widens to the stage's parameter
+T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a module-qualified stage with more arguments
+T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a lambda or capture head takes the parameter's types
+T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a literal head takes the parameter's type
+T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a then stage's capture checks the head as its argument
+T test result: ok. 5 passed, 0 failed
+T
+C 13-iterators-and-pipes/pipe_head_expected/shows.nomi
+E 1
+N 0
+H 0673f8e7e97a0a0f0bc71d6ffc1c8946fc8cffee86084aed696d356dfdbb7a55
+T --- stderr ---
+T nomi run: <root>/tests/13-iterators-and-pipes/pipe_head_expected/shows.nomi declares no `fn main`, so there is no program to run
 T
 C 13-iterators-and-pipes/pipe_lambda_test.nomi
 E 0
