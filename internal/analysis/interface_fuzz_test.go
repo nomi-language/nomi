@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"sort"
 	"strings"
@@ -326,5 +327,33 @@ func TestUndefinedTypeOwnerReadsNoOtherFile(t *testing.T) {
 	}
 	if !strings.Contains(want, "undefined type or variant 'Box'") {
 		t.Fatalf("the reproducer no longer names an undefined Box:\n%s", want)
+	}
+}
+
+// TestImplHeadersFromInterfacesMatchTheProgram holds the impl headers a
+// check against interfaces works out for each file, from the file built
+// against its closure's interfaces alone, to the program's check from
+// source, over the harness's projects and every multi-file corpus project.
+func TestImplHeadersFromInterfacesMatchTheProgram(t *testing.T) {
+	projects := []incrementalProject{layeredProject(), signalProject(), dispatchProject(), rateProject(), sameNamesProject(), orderIncremental()}
+	corpus, err := corpusProjects()
+	if err != nil {
+		t.Fatal(err)
+	}
+	projects = append(projects, corpus...)
+	impls := 0
+	for _, p := range projects {
+		dm := newManager()
+		full := dm.CheckProgram(p.root(), p.entry, p.texts)
+		got, want := dm.ImplHeadersForTest(full)
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: impl headers from interfaces %v, from the program %v", p.name, got, want)
+		}
+		for _, h := range want {
+			impls += len(h)
+		}
+	}
+	if impls == 0 {
+		t.Fatal("no project has an impl, so nothing was compared")
 	}
 }

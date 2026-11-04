@@ -351,8 +351,18 @@ one file F at a time: F from its source, the files of F's import closure
 from their interfaces decoded afresh, and of every other file only its
 imports and the impl blocks F can see, those whose interface, receiver and
 type arguments are each declared in F's closure, F or the stdlib (the
-relevant impl set, read from the program's check of that file). No other
-file of the module is read; a file of another module is read from source.
+relevant impl set). Which files an impl's header names is the file's impl
+headers (`ImplHeader`: the interface node that brings the impl, and the
+project files its names are declared in), resolved by building that file
+against its own closure's interfaces with no other file's impls, since no
+impl changes what a name in a header means, or taken from the file's own
+check against interfaces when it has had one. A derive's synthesized impl
+records no reference, so its header's names are looked up in the file's
+scope; before that, every file's derives counted as visible everywhere, and
+a leaf's check at 50k lines read 215 files' impls instead of none (132 ms
+against 11 ms). `TestImplHeadersFromInterfacesMatchTheProgram` holds the
+headers to the program's check from source. No other file of the module is
+read; a file of another module is read from source.
 The build is handed what it cannot work out from those files
 (`buildInputs`): extra discovery roots, the program's application types
 declared in what it reads, and the diagnostics of the two checks that read
