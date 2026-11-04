@@ -77,8 +77,9 @@ the few others a build reads (`GOMODCACHE`, `GOPATH`, `HOME`, `TZ`, `LANG`,
 `LC_ALL`). The record names what the program was built from: trees walked
 for what a build can read in them (`.nomi`, `.toml`, `go.mod`, `go.sum`;
 hidden names and `node_modules` skipped), the project root's and each other
-module's (a dependency's), an `embed`'s declaring directory with every file
-in it, each module file and catalog outside them, and the `nomi.toml`,
+module's (a dependency's), each `embed` pattern's base with every file in
+it (`EmbedInfo.Bases`: the folder or file the pattern's names spell before
+its first wildcard, so `static` is static/ and `*.html` is the whole root), each module file and catalog outside them, and the `nomi.toml`,
 `main.nomi` and `go.mod` above each root, which decide the root
 (`analysis.ProjectRoot`). Each file is held by its size, times, inode and
 SHA-256. A lookup walks the same trees: a file whose stat is the record's
@@ -86,7 +87,7 @@ and was last changed more than two seconds before the record's snapshot is
 taken as it was, and any other is hashed, so a file rewritten with its own
 text is still a hit and an edit in the same timestamp tick is not. A file
 added or removed is a miss. Files a run writes in its project (a log, a
-database) change nothing unless an `embed` reads their directory.
+database) change nothing unless an `embed` pattern's base holds them.
 
 A command takes the snapshot before it builds and writes the record only
 when no snapshotted file's stat moved while it built; a tree it had not
@@ -259,7 +260,8 @@ into `ast.EmbedPattern`s with their positions (`parser/embed.go`).
 
 The front end resolves the patterns as it expands keyword declarations
 (`analysis/embed.go`): the site's `EmbedFS` lists directories and reads
-files under the module root, from the declaring file's directory. It is
+files under the module root, and every pattern is read from the root,
+whatever directory the declaring file is in, as import paths are. It is
 the disk (`DiskEmbedFS`, rooted at the project root, or the entry's
 directory with no nomi.toml), a tour block's data files
 (`MapEmbedFS`, through `frontend.Config.VirtualData`, which

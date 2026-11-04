@@ -2702,8 +2702,8 @@ T
 C 14-modules-and-packaging/embedded_files/embedded_files_test.nomi
 E 0
 N 11
-H 64a67e546a5500b6a81a2a739a2e53257d11dbaba95a5bd6d75a3adeba843e3f
-T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: each declaration holds the files its patterns match, from its own directory
+H 20bb1f4b8c0aa87dfb1d5922c4f2f2a72caf4fc3b6dd6dd82eac6f4b6f76188e
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: each declaration holds the files its patterns match, from the module root
 T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file reads as bytes or text
 T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a directory lists and walks
 T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: metadata gives the size and a fixed time

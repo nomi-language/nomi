@@ -3,14 +3,15 @@ import {
     std::http.{self, Request, Response}
 }
 
-/// The site's static files and its page templates, read from this file's
-/// directory when the program is compiled.
+/// The site's static files and its page templates, read when the program
+/// is compiled. Patterns name files from the module root, as import paths
+/// do, so this file in web/ names web/public as `web/public`.
 pub embed assets `
-    public
-    templates/*.html
+    web/public
+    web/templates/*.html
     `
 
 /// The static files, served at the root.
 pub fn static_files() -> (Request) -> Response {
-    http.file_server_embedded(Files.sub(assets, "public")!)
+    http.file_server_embedded(Files.sub(assets, "web/public")!)
 }

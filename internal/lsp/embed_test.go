@@ -89,3 +89,25 @@ func TestEmbed_APatternThatMatchesNothingIsADiagnosticAtIt(t *testing.T) {
 		t.Fatalf("diagnostics %+v", got)
 	}
 }
+
+// A nested file's pattern names files from the module root: go to
+// definition on web/pages.nomi's `static` opens the root's static.
+func TestEmbed_DefinitionOnANestedFilesPatternOpensFromTheRoot(t *testing.T) {
+	pages := "pub embed site `static`\n"
+	files := embedProject()
+	files["main.nomi"] = "import {\n    std::embed.Files\n    web::pages\n}\n\nfn main() {\n    _ = Files.paths(pages.site)\n}\n"
+	files["web/pages.nomi"] = pages
+	s, uri := openProject(t, files, "web/pages.nomi")
+	root := filepath.Dir(filepath.Dir(uriToPath(uri)))
+	got, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
+		Position:     offsetPosition(pages, strings.Index(pages, "static")+1),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	locs, ok := got.([]protocol.Location)
+	if !ok || len(locs) != 1 || uriToPath(string(locs[0].URI)) != filepath.Join(root, "static") {
+		t.Fatalf("got %#v, want %s", got, filepath.Join(root, "static"))
+	}
+}
