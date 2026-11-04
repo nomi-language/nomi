@@ -284,6 +284,17 @@ only a reached `once`'s are: pruning drops an `embed` nothing reads.
 std/embed is a program std module, written in Nomi over a `Map` of files
 and one of directories.
 
+A `Files` call with a literal path is checked against the declaration's
+files where the checker types the call (`checkCall`, and a pipe stage in
+`checkBinary`; `analysis/embed_paths.go`). The callee is std::embed's
+function when its reference resolves to a `Files` function over std/embed's
+`Files`; the tree is read from the declaration's `once` value, its
+`ast.EmbeddedFiles`, through the files argument's reference (`site`,
+`web.site`), or a `Files.sub` of one with a literal directory under `!` or
+`?`. A file's interface keeps an expanded `once`'s value, so a check
+against interfaces reads the same paths
+(`TestEmbeddedPathsCheckTheSameAgainstInterfaces`).
+
 The language server's sites set `SkipEmbedContents`: it finds the files
 and their sizes without reading them, and records no input, so an edit to
 an embedded file, or a new file under an embedded directory, rechecks

@@ -7728,6 +7728,18 @@ The body is one or more patterns, separated by white space; a pattern that holds
 | Another module's directory | ``cannot embed `tools`: it is another module, with its own nomi.toml`` |
 | No body, parameters or a result type | ``an `embed` names the files it holds`` |
 
+**Literal paths are checked.** A call to `Files.read`, `read_text`, `metadata`, `list`, `walk` or `sub` whose path is a string literal, and whose tree is an `embed` declaration (`site`, `web.site`) or a `Files.sub` of one with a literal directory, unwrapped with `!` or `?` (`Files.sub(site, "static")!`, nested or piped), is checked against the files the declaration holds. `read` and `read_text` name a file, `list`, `walk` and `sub` a directory, and `metadata` either. The path is cleaned as the run time cleans it, so `./static//a.css` is `static/a.css`. A path built at run time (an interpolation, a variable, a parameter) is not checked and stays a run-time `Result`, and neither `exists` nor `paths` is checked.
+
+| Violation | Error, at the literal |
+|---|---|
+| No such file | `` `static/indx.html` is not embedded in `site` ``, with ``did you mean `static/index.html`?`` when one path is close |
+| A directory where a file is read | `` `static` is a directory in `site`, not a file `` |
+| No such directory | `` `public` is not an embedded directory of `site` `` |
+| A file where a directory is read | `` `page.html` is a file in `site`, not a directory `` |
+| A path under a `Files.sub` | `` `index.htm` is not embedded in `static` of `site` `` |
+| A leading `/` | `` `/a.css` is not an embedded path: an embedded path is relative to the root of the embedded tree `` |
+| `..` out of the tree | `` `../a.css` is not an embedded path: the path leaves the embedded tree `` |
+
 Nomi differs from Go in five things: a pattern names files from the module root, where Go's names them from the declaring file's directory; `**` is an error rather than a pattern matching like `*`, since naming a directory embeds its whole tree; `\` is an error rather than an escape, so a pattern reads the same on every system; a quoted pattern takes no escapes; and a file's modification time is the Unix epoch, since an `Instant` cannot hold Go's zero time.
 
 ## 19. Host declarations and Go bindings

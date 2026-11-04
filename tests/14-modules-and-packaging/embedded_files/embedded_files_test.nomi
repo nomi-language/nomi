@@ -30,8 +30,13 @@ test "each declaration holds the files its patterns match, from the module root"
 test "a file reads as bytes or text" {
     assert Files.read_text(data, "data/greeting.txt") == Ok("hello\n")
     assert Files.read(data, "data/greeting.txt") == Ok(String.to_bytes("hello\n"))
-    assert Files.read_text(data, "data/.secret") == Err(Error.NotFound{path: "data/.secret"})
-    assert Files.read(site.assets, "web/public") == Err(Error.IsADirectory{path: "web/public"})
+
+    // A literal path is checked against the embedded files when the
+    // program compiles; one held in a variable reaches the run-time error.
+    hidden = "data/.secret"
+    folder = "web/public"
+    assert Files.read_text(data, hidden) == Err(Error.NotFound{path: "data/.secret"})
+    assert Files.read(site.assets, folder) == Err(Error.IsADirectory{path: "web/public"})
 }
 
 test "a directory lists and walks" {

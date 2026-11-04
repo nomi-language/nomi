@@ -7081,7 +7081,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				defer c.recordSelectedImpl(pipeCall, sel)
 			}
 		}
-		return c.checkPipe(n, left, right, pipeCall, expected)
+		ty := c.checkPipe(n, left, right, pipeCall, expected)
+		if pipeCall != nil {
+			c.checkEmbeddedPathCall(pipeCall.Func, append([]ast.Node{n.Left}, pipeCall.Args...))
+		}
+		return ty
 
 	default:
 		return nil
@@ -8417,6 +8421,13 @@ func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) 
 }
 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
+	ty := c.checkCallExpr(n, expected)
+	c.checkEmbeddedPathCall(n.Func, n.Args)
+	return ty
+}
+
+// checkCallExpr types the call n.
+func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	if _, ok := n.Func.(*ast.SelfExpr); ok {
 		return c.checkSelfCall(n)
 	}
