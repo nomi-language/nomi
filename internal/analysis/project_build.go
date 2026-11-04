@@ -119,14 +119,41 @@ type reusedFile struct {
 	funcs []*ast.FuncDef
 }
 
-func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map[string]*Scope, stdlibFAs map[string]*FileAnalysis, projectRoot string, entryAbsPath string, entryModRel string, placeEntry bool, loader FileLoader, mfst *Manifest, reused map[string]reusedFile) (*FileAnalysis, map[string]*FileAnalysis, map[string][]ast.Node) {
+// buildInputs is what a build is handed beyond its entry and loader: the
+// files it takes as they are (reusedFile), the files it reaches besides
+// what the entry imports, and the program facts it is given rather than
+// working out (a check of one file against interfaces, interface.go).
+type buildInputs struct {
+	reused map[string]reusedFile
+	// roots are module keys of the project the build reaches as if the
+	// entry imported each: a file checked against interfaces that the
+	// entry of its build does not import, and the files declaring impls
+	// it may see.
+	roots []string
+	// appTypes, when set, answers the program's application types from
+	// the build's files by key, in place of the entry's boot: the program
+	// fact a file checked against interfaces is given.
+	appTypes func(files map[string]*FileAnalysis) []*StructType
+	// programDiags, when set, answers the diagnostics the checks that read
+	// every file's declarations (CheckEntryPlacement, CheckExportNames)
+	// give the file with module key, which the build reports in place of
+	// running those checks over its own files, not all the program's.
+	programDiags func(key string) []TypeError
+}
+
+func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map[string]*Scope, stdlibFAs map[string]*FileAnalysis, projectRoot string, entryAbsPath string, entryModRel string, placeEntry bool, loader FileLoader, mfst *Manifest, in *buildInputs) (*FileAnalysis, map[string]*FileAnalysis, map[string][]ast.Node) {
 	var analyzed func(key string) bool
 	if len(stdlibFAs) > 0 {
 		analyzed = func(key string) bool {
 			return IsStdlibKey(key) && stdlibFAs[strings.TrimPrefix(key, "std/")] != nil
 		}
 	}
-	proj, discoverErr := discoverProject(entryNodes, projectRoot, loader, mfst, analyzed, reused)
+	var reused map[string]reusedFile
+	var roots []string
+	if in != nil {
+		reused, roots = in.reused, in.roots
+	}
+	proj, discoverErr := discoverProject(entryNodes, projectRoot, loader, mfst, analyzed, reused, roots)
 	if entryAbsPath != "" {
 		proj.EntryPath = entryAbsPath
 		if proj.FilePaths == nil {
@@ -491,17 +518,28 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 			placementFiles[key] = reused[key].nodes
 		}
 	}
-	entryFB.fa.TypeErrors = append(
-		entryFB.fa.TypeErrors,
-		CheckEntryPlacement(proj.Manifest, entryNodes, placedEntry, placementFiles)...,
-	)
-	exportFiles := make([]ExportFile, 0, len(all))
-	for _, fb := range all {
-		if !IsStdlibKey(fb.key) {
-			exportFiles = append(exportFiles, ExportFile{Path: fb.fa.FilePath, Nodes: fb.nodes, FA: fb.fa})
+	if in != nil && in.programDiags != nil {
+		for _, fb := range all {
+			switch {
+			case fb == entryFB && entryModRel != "":
+				fb.fa.TypeErrors = append(fb.fa.TypeErrors, in.programDiags(entryModRel)...)
+			case fb != entryFB && !fb.reused && !IsStdlibKey(fb.key):
+				fb.fa.TypeErrors = append(fb.fa.TypeErrors, in.programDiags(fb.key)...)
+			}
 		}
+	} else {
+		entryFB.fa.TypeErrors = append(
+			entryFB.fa.TypeErrors,
+			CheckEntryPlacement(proj.Manifest, entryNodes, placedEntry, placementFiles)...,
+		)
+		exportFiles := make([]ExportFile, 0, len(all))
+		for _, fb := range all {
+			if !IsStdlibKey(fb.key) {
+				exportFiles = append(exportFiles, ExportFile{Path: fb.fa.FilePath, Nodes: fb.nodes, FA: fb.fa})
+			}
+		}
+		CheckExportNames(exportFiles)
 	}
-	CheckExportNames(exportFiles)
 	// derive Attach validation errors to each file's FileAnalysis now
 	// that the per-file FA exists.
 	entryFB.fa.TypeErrors = append(entryFB.fa.TypeErrors, entryDeriveErrs...)
@@ -953,6 +991,9 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		if st := validateScopedBootSignature(eb.fb.fa, eb.fn, contextType); st != nil {
 			appTypes = append(appTypes, st)
 		}
+	}
+	if in != nil && in.appTypes != nil {
+		appTypes = in.appTypes(filesByKey)
 	}
 	onces := NewOnceTable()
 	for _, fb := range all {

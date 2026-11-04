@@ -788,7 +788,7 @@ func interfaceImplemented(concreteName, ifaceName, ifaceOrigin string, impls []I
 		if !ok || !ifaces[ifaceName] {
 			continue
 		}
-		if sameNominalIdentity(ifaceOrigin, ifaceName, table.IfaceOrigins[concreteName][ifaceName], ifaceName) {
+		if table.namesInterface(concreteName, ifaceName, ifaceOrigin) {
 			return true
 		}
 	}

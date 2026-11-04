@@ -11189,7 +11189,7 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 		// The recorded impl must name the SAME interface declaration the
 		// bound does; a same-named interface from another file is another
 		// interface. See interface_identity.go.
-		if !sameNominalIdentity(iface.Origin, iface.Name, table.IfaceOrigins[concreteName][iface.Name], iface.Name) {
+		if !table.namesInterface(concreteName, iface.Name, iface.Origin) {
 			continue
 		}
 		if c != nil && !c.implReceiverMatches(concrete, iface.Name) {
@@ -19732,7 +19732,7 @@ func resolveConcreteImplMatching(idx *ProjectImplIndex, ifaceName, ifaceKey, met
 	if name == "" {
 		return nil
 	}
-	var match *ast.FuncDef
+	var candidates []*ast.FuncDef
 	for _, fn := range idx.IfaceMethodImpls[ifaceName][methodName] {
 		if fn == nil || len(fn.Params) == 0 || fn.Params[0].TypeAnnotation == nil {
 			continue
@@ -19753,6 +19753,10 @@ func resolveConcreteImplMatching(idx *ProjectImplIndex, ifaceName, ifaceKey, met
 			// hand-written source position to jump to. Decline.
 			continue
 		}
+		candidates = append(candidates, fn)
+	}
+	var match *ast.FuncDef
+	for _, fn := range ownReceiverImpls(idx, candidates, concrete) {
 		if match != nil {
 			// Two impls of two files are two impls even at one position:
 			// a file copied from another holds its impls where the other
