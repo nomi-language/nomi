@@ -74,8 +74,27 @@ type SourceProgram struct {
 	Primitives *Scope
 	Modules    map[string]*Scope
 	StdlibFAs  map[string]*FileAnalysis
-	// AppTypes are the program's application types.
-	AppTypes []*StructType
+	// AppTypes are the program's application types, or AppTypeNames
+	// their declaring files' origins and names when the program's check is
+	// not at hand (NewStoredInterfaces).
+	AppTypes     []*StructType
+	AppTypeNames []AppTypeName
+}
+
+// AppTypeName is an application type by its declaring file's origin and
+// its name.
+type AppTypeName struct{ Origin, Name string }
+
+// appTypeNames answers the program's application types by name.
+func (sp *SourceProgram) appTypeNames() []AppTypeName {
+	if sp.AppTypeNames != nil {
+		return sp.AppTypeNames
+	}
+	out := make([]AppTypeName, 0, len(sp.AppTypes))
+	for _, st := range sp.AppTypes {
+		out = append(out, AppTypeName{st.Origin, st.Name})
+	}
+	return out
 }
 
 // ProgramInterfaces are a program's files' interfaces, encoded, and what
@@ -128,6 +147,76 @@ func NewProgramInterfaces(sp *SourceProgram) *ProgramInterfaces {
 		pi.imports[key] = pi.projectKeys(importsOf(fi.Nodes))
 	}
 	pi.diags = programDeclDiags(sp)
+	return pi
+}
+
+// StoredInterface is one project file's interface as a store keeps it for
+// checking the program's files against interfaces later
+// (NewStoredInterfaces): the encoded interface, its file's path, its hash,
+// the keys of the project files it imports, and its impl headers.
+type StoredInterface struct {
+	Encoded []byte
+	Path    string
+	Hash    string
+	Imports []string
+	Headers []ImplHeader
+}
+
+// Stored answers every project file's interface for a store, its impl
+// headers resolved from the program's check from source, which a check
+// against interfaces answers alike (TestImplHeadersFromInterfacesMatchTheProgram).
+// ok is false when a file's placement or export-name diagnostics are not
+// empty, which a store does not keep.
+func (pi *ProgramInterfaces) Stored() (out map[string]StoredInterface, ok bool) {
+	for _, diags := range pi.diags {
+		if len(diags) > 0 {
+			return nil, false
+		}
+	}
+	out = map[string]StoredInterface{}
+	for _, key := range pi.Keys() {
+		fi, err := DecodeInterface(pi.encoded[key])
+		if err != nil {
+			return nil, false
+		}
+		headers, known := pi.headers[key]
+		if !known {
+			headers = ResolveImplHeaders(pi.sp.Files[key], pi.sp.Nodes[key], fi.Nodes, pi.keyOfPath)
+		}
+		out[key] = StoredInterface{Encoded: pi.encoded[key], Path: pi.paths[key], Hash: fi.Hash,
+			Imports: pi.imports[key], Headers: headers}
+	}
+	return out, true
+}
+
+// NewStoredInterfaces is the ProgramInterfaces of a program whose files'
+// interfaces a store kept (Stored), for checking a file of it against
+// them with no check of the whole program: sp describes how the program
+// is built, with no Files or Nodes, and its Source answers the files to
+// check. A file whose text changed is given its new interface in files.
+// The program's placement and export-name diagnostics are none, as Stored
+// requires.
+func NewStoredInterfaces(sp *SourceProgram, files map[string]StoredInterface) *ProgramInterfaces {
+	pi := &ProgramInterfaces{
+		sp:      sp,
+		encoded: map[string][]byte{},
+		imports: map[string][]string{},
+		paths:   map[string]string{},
+		headers: map[string][]ImplHeader{},
+		diags:   map[string][]TypeError{},
+	}
+	if sp.Manifest != nil {
+		pi.manifestName = sp.Manifest.Name
+	}
+	if sp.Root != "" {
+		pi.index, _ = BuildModuleIndex(sp.Root)
+	}
+	for key, f := range files {
+		pi.encoded[key] = f.Encoded
+		pi.imports[key] = f.Imports
+		pi.paths[key] = f.Path
+		pi.headers[key] = f.Headers
+	}
 	return pi
 }
 
@@ -557,21 +646,17 @@ func (pi *ProgramInterfaces) buildAll(key string, closure map[string]bool, relev
 	}
 
 	// The program's application types declared in what the check reads.
-	type decl struct{ origin, name string }
-	var apps []decl
-	for _, st := range sp.AppTypes {
-		apps = append(apps, decl{st.Origin, st.Name})
-	}
+	apps := sp.appTypeNames()
 	in := &buildInputs{
 		roots: roots,
 		appTypes: func(files map[string]*FileAnalysis) []*StructType {
 			var out []*StructType
 			for _, app := range apps {
 				for k, fa := range files {
-					if !visible[k] || fa.Origin != app.origin || fa.ModuleScope == nil {
+					if !visible[k] || fa.Origin != app.Origin || fa.ModuleScope == nil {
 						continue
 					}
-					if sym := fa.ModuleScope.Symbols[app.name]; sym != nil {
+					if sym := fa.ModuleScope.Symbols[app.Name]; sym != nil {
 						if st, ok := sym.Type.(*StructType); ok {
 							out = append(out, st)
 						}

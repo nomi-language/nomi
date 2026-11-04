@@ -102,9 +102,59 @@ against 3.0 s, and `nomi build` 0.12 s against 1.97 s. Hello world runs in
 0.029 s against 0.11 s. A hit spends most of its time decoding the image
 (7.6 ms for the 50k program's 1.3 MB). Any edit is a miss and costs a whole
 check and lowering, about 50 ms more than with no cache for the snapshot,
-the walk and the record. Per-file records, which would make a body edit cost
-one file's check and lowering, need the IR builder to lower a file from
-other files' interfaces (see [IR builder](#ir-builder)).
+the walk and the record, unless the program can be relinked from its file
+records (below).
+
+**File records.** Beside a program's record, a load that keeps a program
+keeps a record of its files (`vmhost/filerecord.go`, kind `files`, under
+`files/` in the artifact cache, opened from the program record's snapshot
+with `progcache.Entry.Sibling`): each project file's interface as checking
+against interfaces reads it (`analysis.StoredInterface`: encoded, with its
+hash, its imports and its impl headers, resolved from the program's check),
+the SHA-256 of its text, its body summary (`analysis.BodySummary`), whether
+it declares keyword declarations, the program's lowering kept per file
+(`irbuild.KeptLowering`, see [lowering one file](#lowering-one-file)) and
+the program's application types. When the program's record misses because
+some of its files' texts changed and nothing else did
+(`progcache.Entry.Changed`: no file added or removed, no other input
+changed), `nomi run`, `check`, `test` and `build` relink it instead of
+checking and lowering the whole program:
+
+- each changed file's new interface must hash as its kept one did
+  (otherwise its dependents' checks could differ), and must declare no
+  keyword declaration, whose expansion reads more than the file;
+- each is checked against the stored interfaces of the files it reads
+  (`analysis.NewStoredInterfaces`, with the front end's
+  `Checker.StoredSource` reading the changed files from disk), with no
+  diagnostic of its own;
+- its body summary must be the kept one: the boot-only check's reading of
+  each function, each declaration's references to declarations and
+  members in order, the impl each dispatched call resolved to, and the
+  impls its checks demand, with positions taken relative to the file's own
+  top-level declarations. The program's reductions over bodies (boot-only
+  calls, application-field roots, whole-file imports, missing impls) read
+  nothing else of a body, and found nothing in the kept program, so they
+  find nothing now. This stands in for running them over stored summaries,
+  which would need each of them keyed by declaration name;
+- each is lowered on its own and linked with the kept objects of the
+  others (`irbuild.LowerFile`); a file whose declarations moved (its
+  interface's encoding, positions included, differs) is a miss when
+  another module's object holds a position in it, since that object was
+  lowered from the old positions.
+
+The linked program must reach nothing a machine cannot run, as a kept
+program must. Both records are then written for the new texts
+(`Result.Rekeep` replaces the file's object). Anything else is a miss, and
+the command checks and lowers the whole program and writes both records.
+`NOMI_DEBUG_ARTIFACT_CACHE=1` reports a relink (`relinked 1 of 8 files`)
+or why there was none.
+
+At 50k generated lines, a built `nomi` after a leaf's body changed takes
+0.24 s for `nomi check` and 0.25 s for `nomi run`, against 1.9 s each when
+the whole program is checked and lowered again; a first run, which writes
+both records (1.3 MB and 6.7 MB), takes 2.33 s against 2.49 s with no
+cache. `internal/scalebench`'s two `after a leaf body edit (file records)`
+operations measure it in process (21 ms at 1k lines, 44 ms at 10k).
 
 ## Front end
 
@@ -380,9 +430,13 @@ check against them costs a registration of its closure. Decoding all of
 std's 100 interfaces takes about 4 ms against 60 ms to parse std, and they
 are 1.17 MB against 1.39 MB of source, comments and positions included. The
 stdlib is built from its interfaces (see
-[the stdlib from its interfaces](#the-stdlib-from-its-interfaces)); a
-program's own files are still checked from source, and the IR builder
-still reads other files' analyses. See
+[the stdlib from its interfaces](#the-stdlib-from-its-interfaces)). A
+program's own files are checked from source, except that a kept program
+whose files' bodies changed checks the changed files against the stored
+interfaces of the rest and lowers them on their own
+([file records](#kept-programs), [lowering one
+file](#lowering-one-file)); a check's `FileCheck` carries the other files
+its build read, which such a lowering declares. See
 [checking against interfaces](#checking-against-interfaces) for the harness.
 
 ## Language server analysis
@@ -2309,9 +2363,18 @@ directory. `TestCachedBuildMatchesFreshSample` (about 15 seconds) runs
 corpus entries; `TestCachedBuildMatchesFreshRotating` runs two more edit
 sequences a day.
 
+The commands relink a program from its file records after an edit that
+changes only bodies, so the same comparisons hold relinking to a fresh
+check and lowering; `TestCachedBuildMatchesFreshSample` fails unless some
+command relinked, which projectgen's body edits make it do, and a fresh
+command sets the file records aside too.
+
 `TestArtifactCacheRebuildsWhatItCannotRead` truncates, empties and changes
 a kept record and puts another program's in its place, and requires the
 next command to print what a fresh one does and write the record again;
+`TestFileRecordsRebuildWhatTheyCannotRead` does the same to a program's
+file record after a leaf's body changed, and requires the command not to
+relink from it, and the next edit to relink from the record it wrote;
 `TestArtifactCacheTwoProcessesRace` starts two commands over one program
 and an empty cache at once. `internal/progcache`'s tests hold the record's
 rules one by one: each kind of input change, a file rewritten with its own

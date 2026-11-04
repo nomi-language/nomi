@@ -52,7 +52,7 @@ func TestLowerFileMatchesTheWholeLowering(t *testing.T) {
 		pi := fe.Interfaces()
 		for _, key := range pi.Keys() {
 			path := filepath.Join(dir, filepath.FromSlash(key)+".nomi")
-			got, err := LowerFile(FileProgram(pi.Check(key), key, path, dir, false), kept)
+			got, err := LowerFile(FileProgram(pi.Check(key), key, path, dir, false), kept, false)
 			var fm *FileMiss
 			if errors.As(err, &fm) {
 				t.Errorf("seed %d: %s cannot be lowered on its own: %s", seed, key, fm.Why)

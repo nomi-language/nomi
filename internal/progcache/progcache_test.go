@@ -313,3 +313,45 @@ func TestPruneRemovesRecordsNothingRead(t *testing.T) {
 		t.Fatalf("a record unused for longer than %v was kept and read (%q)", unused, got)
 	}
 }
+
+// TestChangedNamesTheFilesWhoseTextChanged holds Changed, Previous and
+// Sibling: an edit of a file the record tracks is named with the record's
+// payload still at hand, a file added or removed is not an edit Changed
+// answers, and a sibling record is read from the same snapshot.
+func TestChangedNamesTheFilesWhoseTextChanged(t *testing.T) {
+	useCache(t)
+	root := project(t)
+	main := filepath.Join(root, "main.nomi")
+	e := Open("load", main, []Tree{{Dir: root}})
+	e.Store([]Tree{{Dir: root}}, []string{main}, []byte("image"))
+	e.Sibling("files").Store([]Tree{{Dir: root}}, []string{main}, []byte("files"))
+
+	write(t, filepath.Join(root, "lib", "util.nomi"), "pub fn one() -> Int { 2 }\n")
+	e = Open("load", main, []Tree{{Dir: root}})
+	if e.Payload() != nil {
+		t.Fatal("a record answered after a file it read changed")
+	}
+	if string(e.Previous()) != "image" {
+		t.Fatalf("the previous record holds %q", e.Previous())
+	}
+	changed, ok := e.Changed()
+	if !ok || len(changed) != 1 || changed[0] != filepath.Join(root, "lib", "util.nomi") {
+		t.Fatalf("Changed answers %v, %v", changed, ok)
+	}
+	s := e.Sibling("files")
+	if s.Payload() != nil || string(s.Previous()) != "files" {
+		t.Fatalf("the sibling answers %q, previous %q", s.Payload(), s.Previous())
+	}
+	if c, ok := s.Changed(); !ok || len(c) != 1 {
+		t.Fatalf("the sibling's Changed answers %v, %v", c, ok)
+	}
+	if trees, files := s.Inputs(); len(trees) != 1 || len(files) != 0 {
+		t.Fatalf("the sibling's inputs are %v and %v", trees, files)
+	}
+
+	write(t, filepath.Join(root, "lib", "more.nomi"), "pub fn two() -> Int { 2 }\n")
+	e = Open("load", main, []Tree{{Dir: root}})
+	if _, ok := e.Changed(); ok {
+		t.Fatal("Changed answered for a file added")
+	}
+}

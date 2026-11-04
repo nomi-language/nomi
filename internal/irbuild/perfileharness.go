@@ -45,6 +45,16 @@ func RelowerEachFile() (restore func()) {
 	return func() { relowerEachFile.Add(-1) }
 }
 
+// Interfaces answers the program's files as interfaces, against which each
+// can be checked on its own, or nil for a program the front end did not
+// check from files.
+func (p *Program) Interfaces() *analysis.ProgramInterfaces {
+	if p.interfaces == nil {
+		return nil
+	}
+	return p.interfaces()
+}
+
 // FileProgram is the Program LowerFile lowers for the file with module key
 // key at path, from fc, its check against interfaces: the file first, then
 // the other files its check read. root and hasTests are the program's.
@@ -105,9 +115,15 @@ func (r *Result) relowerEachFile(p *Program) (err error) {
 			if fc == nil {
 				continue
 			}
+			for _, m := range p.Modules {
+				if m.Path == u.Path && m.FA != nil && analysis.BodySummary(m.FA, m.Nodes) != analysis.BodySummary(fc.FA, fc.Nodes) {
+					err = fmt.Errorf("irbuild: %s checked against interfaces summarizes its bodies differently from the program's check", u.Path)
+					return
+				}
+			}
 			fp := FileProgram(fc, u.Key, u.Path, p.Root, p.HasTests)
 			fp.VirtualFiles = p.VirtualFiles
-			res, lerr := LowerFile(fp, kept)
+			res, lerr := LowerFile(fp, kept, false)
 			var fm *FileMiss
 			if errors.As(lerr, &fm) {
 				if os.Getenv("NOMI_PERFILE_REPORT") == "1" {

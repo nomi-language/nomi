@@ -120,15 +120,16 @@ type record struct {
 
 // Entry is one program's place in the cache, opened before its build.
 type Entry struct {
-	path    string
-	key     string
-	label   string
-	snap    int64
-	states  map[Tree]*state
-	files   map[string]entry
-	prev    *record
-	payload []byte
-	debug   bool
+	id, entryFile string
+	path          string
+	key           string
+	label         string
+	snap          int64
+	states        map[Tree]*state
+	files         map[string]entry
+	prev          *record
+	payload       []byte
+	debug         bool
 }
 
 // Open looks up what kind was built from the program whose entry file is
@@ -142,13 +143,15 @@ func Open(kind, entryFile string, predicted []Tree) *Entry {
 	}
 	key := keyOf(id, kind, entryFile)
 	e := &Entry{
-		path:   filepath.Join(root, dirName, key[:2], key),
-		key:    key,
-		label:  entryFile,
-		snap:   time.Now().UnixNano(),
-		states: map[Tree]*state{},
-		files:  map[string]entry{},
-		debug:  os.Getenv(DebugEnv) == "1",
+		id:        id,
+		entryFile: entryFile,
+		path:      filepath.Join(root, dirName, key[:2], key),
+		key:       key,
+		label:     entryFile,
+		snap:      time.Now().UnixNano(),
+		states:    map[Tree]*state{},
+		files:     map[string]entry{},
+		debug:     os.Getenv(DebugEnv) == "1",
 	}
 	rec, why := readRecord(e.path, key)
 	e.prev = rec
@@ -214,6 +217,153 @@ func (e *Entry) Payload() []byte {
 		return nil
 	}
 	return e.payload
+}
+
+// Sibling looks up what kind was built from e's program, from e's snapshot:
+// the trees e walked are not walked again, and any other tree or file the
+// sibling's record names is walked or read now. Its records are under a
+// directory of the artifact cache named kind, beside the programs'. It
+// answers nil for a nil e.
+func (e *Entry) Sibling(kind string) *Entry {
+	if e == nil {
+		return nil
+	}
+	key := keyOf(e.id, kind, e.entryFile)
+	root := filepath.Dir(filepath.Dir(filepath.Dir(e.path)))
+	s := &Entry{
+		id: e.id, entryFile: e.entryFile,
+		path:   filepath.Join(root, kind, key[:2], key),
+		key:    key,
+		label:  e.label + " (" + kind + ")",
+		snap:   e.snap,
+		states: map[Tree]*state{},
+		files:  map[string]entry{},
+		debug:  e.debug,
+	}
+	for t, st := range e.states {
+		s.states[t] = st
+	}
+	for p, f := range e.files {
+		s.files[p] = f
+	}
+	rec, why := readRecord(s.path, key)
+	s.prev = rec
+	if rec == nil {
+		s.logf("none: %s", why)
+		return s
+	}
+	for _, st := range rec.trees {
+		if s.states[st.tree] == nil {
+			s.states[st.tree] = scan(st.tree, st, rec.snap, true)
+		}
+	}
+	for _, f := range rec.files {
+		if _, ok := s.files[f.path]; !ok {
+			s.files[f.path] = statFile(f.path, &f, rec.snap, true)
+		}
+	}
+	if diff := s.differs(rec); diff != "" {
+		s.logf("found, %s", diff)
+		return s
+	}
+	s.payload = rec.payload
+	if info, err := os.Stat(s.path); err == nil {
+		artifactcache.Touch(s.path, info)
+	}
+	s.logf("found, unchanged")
+	return s
+}
+
+// Logf reports on stderr, under DebugEnv, what a caller made of e's
+// record.
+func (e *Entry) Logf(format string, args ...any) {
+	if e != nil {
+		e.logf(format, args...)
+	}
+}
+
+// Inputs are the trees and single files the record names, when there is
+// one: what a build that reused the record's program read.
+func (e *Entry) Inputs() ([]Tree, []string) {
+	if e == nil || e.prev == nil {
+		return nil, nil
+	}
+	var trees []Tree
+	for _, st := range e.prev.trees {
+		trees = append(trees, st.tree)
+	}
+	var files []string
+	for _, f := range e.prev.files {
+		files = append(files, f.path)
+	}
+	return trees, files
+}
+
+// Previous is what the record held when the lookup found one, whether or
+// not the program's files are as they were then: what a build of the
+// changed program reuses of the unchanged files (vmhost's file records).
+func (e *Entry) Previous() []byte {
+	if e == nil || e.prev == nil {
+		return nil
+	}
+	return e.prev.payload
+}
+
+// Changed answers the files, by absolute path, whose contents differ from
+// the record's, when that is all that differs: no file was added or
+// removed, and no tree became too large to track. ok is false otherwise,
+// and when there is no record.
+func (e *Entry) Changed() (paths []string, ok bool) {
+	if e == nil || e.prev == nil {
+		return nil, false
+	}
+	for _, was := range e.prev.trees {
+		now := e.states[was.tree]
+		if now == nil || now.tooBig {
+			return nil, false
+		}
+		changed, same := changedEntries(was.entries, now.entries, was.tree.Dir)
+		if !same {
+			return nil, false
+		}
+		paths = append(paths, changed...)
+		if _, same := changedEntries(was.probes, now.probes, ""); !same {
+			return nil, false
+		}
+	}
+	for _, was := range e.prev.files {
+		now := e.files[was.path]
+		if now.exists != was.exists {
+			return nil, false
+		}
+		if was.exists && now.sum != was.sum {
+			paths = append(paths, was.path)
+		}
+	}
+	sort.Strings(paths)
+	return paths, true
+}
+
+// changedEntries answers the entries of two walks of one tree whose
+// contents differ, when the walks hold the same files.
+func changedEntries(was, now []entry, dir string) (changed []string, same bool) {
+	if len(was) != len(now) {
+		return nil, false
+	}
+	for i := range was {
+		a, b := was[i], now[i]
+		if a.path != b.path || a.exists != b.exists {
+			return nil, false
+		}
+		if a.exists && a.sum != b.sum {
+			path := a.path
+			if dir != "" {
+				path = filepath.Join(dir, filepath.FromSlash(a.path))
+			}
+			changed = append(changed, path)
+		}
+	}
+	return changed, true
 }
 
 // Store records payload as what was built from the program, whose files

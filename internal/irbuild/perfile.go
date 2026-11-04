@@ -65,8 +65,10 @@ type KeptLowering struct {
 	// Units are the program's modules in unit order: its files, then the
 	// listed std modules whose gens lowered instances for it.
 	Units []KeptUnit
-	// Instances are the program's std instance modules, as objects.
-	Instances [][]byte
+	// Instances are the program's std instance modules, as objects, and
+	// InstanceFiles the files their positions are in.
+	Instances     [][]byte
+	InstanceFiles []string
 	// Listed are the listed std modules the program links.
 	Listed []string
 	// Erased and Boxed are the registry's erasedInsts and boxedEnums.
@@ -94,6 +96,8 @@ type KeptUnit struct {
 	// Decls fingerprints each top-level declaration of a project file by
 	// its declaration name: its nodes, positions included.
 	Decls map[string][32]byte
+	// Files are the files the object's positions are in.
+	Files []string
 }
 
 // FileMiss is LowerFile's answer when it cannot lower the file on its
@@ -225,26 +229,41 @@ func (r *Result) Keep() (*KeptLowering, error) {
 	for _, u := range k.units {
 		ku := KeptUnit{Key: u.key, Path: u.path}
 		if u.mod != nil {
-			data, err := ir.EncodeObject(u.mod)
+			data, files, err := encodeWithFiles(u.mod)
 			if err != nil {
 				return nil, err
 			}
-			ku.Object = data
+			ku.Object, ku.Files = data, files
 		}
 		if u.project {
 			ku.Decls = DeclFingerprints(u.nodes)
 		}
 		out.Units = append(out.Units, ku)
 	}
+	files := map[string]bool{}
 	for _, m := range r.instMods {
-		data, err := ir.EncodeObject(m)
+		data, fs, err := encodeWithFiles(m)
 		if err != nil {
 			return nil, err
 		}
 		out.Instances = append(out.Instances, data)
+		for _, f := range fs {
+			files[f] = true
+		}
 	}
+	out.InstanceFiles = sortedSet(files)
 	out.Dangling = danglingLinks(r.IRModules())
 	return out, nil
+}
+
+// encodeWithFiles is m as an object and the files its positions are in.
+func encodeWithFiles(m *ir.Module) ([]byte, []string, error) {
+	files := map[string]bool{}
+	data, err := ir.EncodeObject(m, ir.WithFileNames(func(name string) string {
+		files[name] = true
+		return name
+	}))
+	return data, sortedSet(files), err
 }
 
 // danglingLinks are the linkage names mods name and do not define, sorted.
@@ -302,20 +321,44 @@ func DeclFingerprints(nodes []ast.Node) map[string][32]byte {
 // on its own, and links it with the kept objects of the program's other
 // modules into the program a whole lowering makes. p's other modules are
 // the files the first one's check against interfaces read, as that check
-// left them. A *FileMiss says the file cannot be lowered on its own.
-func LowerFile(p *Program, kept *KeptLowering) (res *Result, err error) {
+// left them. moved says the file's declarations are not where they were
+// when it was kept (its interface holds other positions): another
+// module's object that holds a position in the file was lowered from the
+// old ones, and is a miss. A *FileMiss says the file cannot be lowered on
+// its own.
+func LowerFile(p *Program, kept *KeptLowering, moved bool) (res *Result, err error) {
 	if len(p.Modules) == 0 {
 		return nil, miss("no file")
 	}
+	// Each file is named as the whole lowering named it, which its linkage
+	// names spell: a check against interfaces keys the entry by its path
+	// under the root, a whole lowering by its base name.
+	byPath := map[string]int{}
+	for i, u := range kept.Units {
+		byPath[u.Path] = i
+	}
+	for i := range p.Modules {
+		if j, ok := byPath[p.Modules[i].Path]; ok {
+			p.Modules[i].Name = kept.Units[j].Key
+		}
+	}
 	f := &p.Modules[0]
 	old := -1
-	for i, u := range kept.Units {
-		if u.Path == f.Path && u.Key == f.Name {
-			old = i
-		}
+	if j, ok := byPath[f.Path]; ok {
+		old = j
 	}
 	if old < 0 {
 		return nil, miss("%s is not a file of the kept program", f.Name)
+	}
+	if moved {
+		for i, u := range kept.Units {
+			if i != old && slices.Contains(u.Files, f.Path) {
+				return nil, miss("%s's declarations moved, and %s's object holds positions in it", f.Name, u.Key)
+			}
+		}
+		if slices.Contains(kept.InstanceFiles, f.Path) {
+			return nil, miss("%s's declarations moved, and a std instance holds positions in it", f.Name)
+		}
 	}
 	std := stdlibLowering()
 	var ls *linkedStd
@@ -510,23 +553,34 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 	out := *kept
 	out.Units = append([]KeptUnit(nil), kept.Units...)
 	u := out.Units[f.unit]
-	u.Object, u.Decls = nil, f.decls
+	u.Object, u.Decls, u.Files = nil, f.decls, nil
 	if f.mod != nil {
-		data, err := ir.EncodeObject(f.mod)
+		data, files, err := encodeWithFiles(f.mod)
 		if err != nil {
 			return nil, err
 		}
-		u.Object = data
+		u.Object, u.Files = data, files
 	}
 	out.Units[f.unit] = u
 	out.Instances = append([][]byte(nil), kept.Instances...)
+	files := setOf(kept.InstanceFiles)
 	for _, m := range f.instMods {
-		data, err := ir.EncodeObject(m)
+		if m.Empty() {
+			continue
+		}
+		data, fs, err := encodeWithFiles(m)
 		if err != nil {
 			return nil, err
 		}
 		out.Instances = append(out.Instances, data)
+		for _, f := range fs {
+			if files == nil {
+				files = map[string]bool{}
+			}
+			files[f] = true
+		}
 	}
+	out.InstanceFiles = sortedSet(files)
 	return &out, nil
 }
 
@@ -655,6 +709,7 @@ func (k *KeptLowering) Encode() []byte {
 		w.str(u.Key)
 		w.str(u.Path)
 		w.bytes(u.Object)
+		w.strs(u.Files)
 		names := make([]string, 0, len(u.Decls))
 		for n := range u.Decls {
 			names = append(names, n)
@@ -671,6 +726,7 @@ func (k *KeptLowering) Encode() []byte {
 	for _, data := range k.Instances {
 		w.bytes(data)
 	}
+	w.strs(k.InstanceFiles)
 	for _, list := range [][]string{k.Listed, k.Erased, k.Boxed, k.SynthRefused, k.Dangling} {
 		w.strs(list)
 	}
@@ -720,6 +776,7 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 	n := r.count()
 	for i := 0; i < n && r.err == nil; i++ {
 		u := KeptUnit{Key: r.str(), Path: r.str(), Object: r.bytes()}
+		u.Files = r.strs()
 		d := r.count()
 		if d > 0 {
 			u.Decls = map[string][32]byte{}
@@ -736,6 +793,7 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 	for i := 0; i < n && r.err == nil; i++ {
 		k.Instances = append(k.Instances, r.bytes())
 	}
+	k.InstanceFiles = r.strs()
 	for _, list := range []*[]string{&k.Listed, &k.Erased, &k.Boxed, &k.SynthRefused, &k.Dangling} {
 		*list = r.strs()
 	}
