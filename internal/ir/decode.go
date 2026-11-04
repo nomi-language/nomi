@@ -15,7 +15,7 @@ import (
 // mismatch are errors, never panics. A decoded image is a fresh graph that
 // shares nothing with any other decoded image except the package's shared
 // scalar types.
-func DecodeImage(data []byte) (im Image, err error) {
+func DecodeImage(data []byte, opts ...DecodeOption) (im Image, err error) {
 	defer func() {
 		// The decoder bounds-checks every index it reads; a panic here is a
 		// decoder bug, reported as an error rather than taking down a runner.
@@ -39,6 +39,9 @@ func DecodeImage(data []byte) (im Image, err error) {
 		return Image{}, errors.New("ir: decode: checksum mismatch")
 	}
 	d := &decoder{}
+	for _, o := range opts {
+		o(d)
+	}
 	im = d.image(r)
 	if d.err == nil && r.err != nil {
 		d.err = r.err
@@ -47,6 +50,16 @@ func DecodeImage(data []byte) (im Image, err error) {
 		return Image{}, d.err
 	}
 	return im, nil
+}
+
+// DecodeOption changes how DecodeImage reads an image.
+type DecodeOption func(*decoder)
+
+// WithLinkedSymbols makes each symbol the image writes with a linkage name
+// the one resolve answers for it, instead of a fresh symbol: what links an
+// object into the program its other objects make (Linker).
+func WithLinkedSymbols(resolve func(name, link string) *Symbol) DecodeOption {
+	return func(d *decoder) { d.resolve = resolve }
 }
 
 // DecodeModules is DecodeImage for a module set.
@@ -177,13 +190,15 @@ func (r *rbuf) count() int {
 // --- decoder --------------------------------------------------------------------
 
 type decoder struct {
-	strs []string
-	syms []*Symbol
-	tabs []*Table
-	vts  []*ValType
-	tys  []*Type
-	fns  []*Func
-	err  error
+	// resolve answers the symbol of a linkage name (WithLinkedSymbols).
+	resolve func(name, link string) *Symbol
+	strs    []string
+	syms    []*Symbol
+	tabs    []*Table
+	vts     []*ValType
+	tys     []*Type
+	fns     []*Func
+	err     error
 }
 
 func (d *decoder) fail(format string, args ...any) {
@@ -199,7 +214,12 @@ func (d *decoder) image(r *rbuf) Image {
 	}
 	d.syms = make([]*Symbol, r.count())
 	for i := range d.syms {
-		d.syms[i] = &Symbol{name: d.str(r.uv())}
+		name, link := d.str(r.uv()), d.str(r.uv())
+		if link != "" && d.resolve != nil {
+			d.syms[i] = d.resolve(name, link)
+			continue
+		}
+		d.syms[i] = &Symbol{name: name, link: link}
 	}
 	d.tabs = make([]*Table, r.count())
 	for i := range d.tabs {

@@ -105,6 +105,10 @@ type Program struct {
 	// it once every module's bodies are lowered, and links the gen it
 	// answers first.
 	stdCases func(b *programBuild) *gen
+	// noLinkStd lowers every listed std module the program reaches with
+	// it rather than linking a kept lowering (programstdlink.go): set on
+	// the program that makes the kept lowering.
+	noLinkStd bool
 }
 
 // programBuild is what a GenerateIR call shares among its gens, for a gen
@@ -285,6 +289,15 @@ type Result struct {
 	// Exports are the program's `export fn` declarations, in unit order
 	// and then declaration order (exports.go).
 	Exports []Export
+	// instMods are the program's std instances, the last of irLibraries.
+	instMods []*ir.Module
+	// linkedMods are the kept lowering's modules of the listed std modules
+	// the program links (programstdlink.go), which irLibraries holds: the
+	// listed modules a program that lowers them itself holds in IR.
+	linkedMods []*ir.Module
+	// synthRefused is each synthesized impl block whose speculative
+	// lowering failed, for a kept lowering (Program.noLinkStd) only.
+	synthRefused map[*ast.ImplBlock]bool
 }
 
 // IRModules returns the graphs needed to link this compilation, including the
@@ -329,7 +342,16 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	hasMain := false
 	// The lowered standard library, built once for the process.
 	std := stdlibLowering()
+	own := len(p.Modules)
 	p = withProgramStd(p)
+	// The listed std modules p reaches, lowered once for the process and
+	// linked by name rather than lowered here (programstdlink.go).
+	var linked *linkedStd
+	if names := linkedStdNames(p, own); len(names) > 0 {
+		if ls := linkedStdFor(names); ls != nil && ls.err == nil {
+			linked = ls
+		}
+	}
 	// Every type declaration in the program, keyed by the node that declared
 	// it and named program-uniquely, so one module can name both its own
 	// `Point` and a sibling file's. See foreign.go.
@@ -337,6 +359,10 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		return nil, nil, ErrStopped
 	}
 	reg := buildTypeRegistry(p)
+	reg.linkNames = programLinkNames(p)
+	if linked != nil {
+		reg.imports, reg.linked = linked.defined, linked
+	}
 	// The program's own files as each other's call sites see them, indexed
 	// before any of them is lowered: whether a cross-file reference closes an
 	// import cycle is a whole-program property. See siblings.go.
@@ -354,6 +380,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	for i := range p.Modules {
 		p.Modules[i].DeclaresTests = i == 0 && p.HasTests
 		gens[i] = newGen(&p.Modules[i], reg.pkgOf[i], std, files, i, reg)
+		gens[i].linked = linked != nil && i >= own
 	}
 	reg.gens = gens
 	// One table of generic stdlib instances for the whole program, so a
@@ -413,6 +440,10 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 			hasMain = definesMain(&p.Modules[i])
 		}
 	}
+	if linked != nil {
+		unsupported = append(unsupported, linked.unsupported...)
+		masked = append(masked, linked.masked...)
+	}
 	if len(unsupported) > 0 {
 		refusal = newUnsupportedError(unsupported, masked)
 	}
@@ -434,6 +465,9 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	for _, pkg := range stdPkgs {
 		irLibraries = append(irLibraries, std.irModules[pkg])
 	}
+	if linked != nil {
+		irLibraries = append(irLibraries, linked.mods...)
+	}
 	// The IR each unit retained, in unit order. The entry unit's module
 	// records the program boot and its `group` boots, retained or not.
 	// A unit that retained nothing has no module, and nothing to start. The
@@ -451,11 +485,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	var irMods []*ir.Module
 	var literals []LiteralSite
 	hostKeys := map[string]bool{}
-	linked := gens
+	units := gens
 	if cases != nil {
-		linked = append([]*gen{cases}, gens...)
+		units = append([]*gen{cases}, gens...)
 	}
-	for _, g := range linked {
+	for _, g := range units {
 		literals = append(literals, g.literalSites...)
 		for _, key := range g.irHostKeys {
 			hostKeys[key] = true
@@ -463,6 +497,9 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		if g.irMod != nil {
 			irMods = append(irMods, g.irMod)
 		}
+	}
+	if linked != nil {
+		literals = append(literals, linked.literals...)
 	}
 	// The program's stdlib instances link beside the cached modules and are
 	// never written into the cache.
@@ -490,9 +527,26 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		}
 		irLintFinished(m)
 	}
-	return &Result{HasMain: hasMain,
+	if linked != nil {
+		dropLinkedDuplicates(append(append([]*ir.Module(nil), irMods...), instMods...), linked)
+	}
+	res = &Result{HasMain: hasMain,
 		IR: irMods, irLibraries: irLibraries, irHostKeys: hostKeys, Literals: literals,
-		Exports: exports}, refusal, nil
+		Exports: exports, instMods: instMods}
+	if linked != nil {
+		res.linkedMods = linked.units
+	}
+	if p.noLinkStd {
+		res.synthRefused = synthRefused(gens)
+	}
+	// A kept lowering is linked through objects with each program that
+	// links it, never on its own: its modules are kept as they lowered.
+	if linksThroughObjects() && !p.noLinkStd {
+		if err := relinkThroughObjects(res); err != nil {
+			return nil, nil, err
+		}
+	}
+	return res, refusal, nil
 }
 
 // definesMain reports whether the module declares a zero-parameter `fn main`.

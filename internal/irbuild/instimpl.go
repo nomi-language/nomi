@@ -58,17 +58,38 @@ func writePortableKind(b *strings.Builder, k kind) {
 	case k.def != nil:
 		d := instIdentity(k.def)
 		if d.genericOf != nil && d.genericOf.decl != nil {
-			fmt.Fprintf(b, "@%p", d.genericOf.decl)
+			writeDeclKey(b, d.genericOf.decl)
 		} else if d.decl != nil {
-			fmt.Fprintf(b, "@%p", d.decl)
+			writeDeclKey(b, d.decl)
 		} else {
-			b.WriteString(":" + d.nomi)
+			// A std type with one process-wide def per instance: its
+			// module-qualified name and its own arguments, since two std
+			// modules may each declare an `Error`.
+			name, spec := stdSpecTypeName(d)
+			var args []kind
+			switch {
+			case !spec:
+				name = d.nomi
+			case len(d.preludeArgs) > 0:
+				args = d.preludeArgs
+			case len(d.genStructArgs) > 0:
+				args = d.genStructArgs
+			case len(d.genHostArgs) > 0:
+				args = d.genHostArgs
+			case d.nomi != name[strings.LastIndexByte(name, '.')+1:]:
+				// An instance whose arguments only its spelling holds.
+				name += "|" + d.nomi
+			}
+			b.WriteString(":" + name)
+			if len(args) > 0 {
+				b.WriteString("<" + portableArgsKey(args) + ">")
+			}
 		}
 		if len(d.genericArgs) > 0 {
 			b.WriteString("<" + portableArgsKey(d.genericArgs) + ">")
 		}
 	case k.iface != nil:
-		fmt.Fprintf(b, "@%p", k.iface.decl)
+		writeDeclKey(b, k.iface.decl)
 		if len(k.iface.instArgs) > 0 {
 			b.WriteString("<" + portableArgsKey(k.iface.instArgs) + ">")
 		}
@@ -77,6 +98,17 @@ func writePortableKind(b *strings.Builder, k kind) {
 	case k.comp != nil:
 		b.WriteString("(" + strings.Join(k.comp.names, ",") + ":" + portableArgsKey(k.comp.parts) + ")")
 	}
+}
+
+// writeDeclKey spells a declaration in a key: a std declaration by its
+// linkage path, the same in every lowering and every process, and any
+// other by its node, which one program's files share.
+func writeDeclKey(b *strings.Builder, n ast.Node) {
+	if d, ok := stdLinkNames()[n]; ok {
+		b.WriteString("@" + d.String())
+		return
+	}
+	fmt.Fprintf(b, "@%p", n)
 }
 
 // ifaceInstLabel spells an instance for display: `Gets<String>`.

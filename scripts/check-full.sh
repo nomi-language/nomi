@@ -6,8 +6,11 @@
 # build and vet, the tour wasm bundle (vmhost's TestTourWasm* read it).
 # Then, at the same time: every package but internal/irbuild, vmhost and rt
 # (TestLibModules apart), vmhost alone, rt, internal/irbuild alone,
-# TestLibModules and the tree-sitter tests (when npx is on PATH); the
-# package step is the longest, so the others finish inside it. Then the race
+# TestLibModules, the tree-sitter tests (when npx is on PATH), and the
+# object harness: every recorded program linked through objects, the
+# expectation populations in full (objects-expect) and internal/irbuild's
+# programs (objects-irbuild); the package step is the longest, so the others
+# finish inside it. Then the race
 # detector, its parts at the same time: rt and the language server's
 # concurrent tests whole or filtered, internal/vm's and vmhost's task,
 # channel, cancellation and synctest tests, and a race-built `nomi test`
@@ -21,10 +24,12 @@
 #
 #   FUZZTIME=5m       how long each fuzz target runs (default 5m)
 #   STEPS="a b ..."   run only the named steps: gofmt tourwasm buildvet pkgs
-#                     vmhost rt irbuild lib treesitter, race-<part> (race-rt
+#                     vmhost rt irbuild lib treesitter, objects-<part>
+#                     (objects-expect objects-irbuild), race-<part> (race-rt
 #                     race-lsp race-vm race-vmhost race-corpus) and
-#                     fuzz-<Target> (fuzz-FuzzFormatKeepsMeaning); `race`
-#                     and `fuzz` name every part. Empty runs every step.
+#                     fuzz-<Target> (fuzz-FuzzFormatKeepsMeaning); `objects`,
+#                     `race` and `fuzz` name every part. Empty runs every
+#                     step.
 
 set -uo pipefail
 
@@ -35,7 +40,7 @@ T0=$SECONDS
 failed=()
 
 FUZZ_VMHOST="FuzzFrontEndAcceptsSoItLowers FuzzFormatKeepsMeaning FuzzLoweredProgramsRun"
-KNOWN="gofmt tourwasm buildvet pkgs vmhost rt irbuild lib treesitter race race-rt race-lsp race-vm race-vmhost race-corpus fuzz"
+KNOWN="gofmt tourwasm buildvet pkgs vmhost rt irbuild lib treesitter objects objects-expect objects-irbuild race race-rt race-lsp race-vm race-vmhost race-corpus fuzz"
 for t in $FUZZ_VMHOST FuzzIncrementalMatchesFull FuzzLSPSurvivesEdits; do
   KNOWN="$KNOWN fuzz-$t"
 done
@@ -176,6 +181,8 @@ pstep rt go -C "$ROOT" test ./rt/... -count=1 -timeout 0
 pstep irbuild go -C "$ROOT" test ./internal/irbuild -count=1 -timeout 0
 pstep lib go -C "$ROOT" test ./cmd/nomi -run '^TestLibModules$' -count=1 -timeout 0
 pstep treesitter treesitter
+pstep objects-expect env NOMI_OBJECTS_LINK=full go -C "$ROOT" test ./internal/expectation -run '^TestObjectsLinkToTheSameProgram$' -count=1 -timeout 0
+pstep objects-irbuild env NOMI_LINK_OBJECTS=1 go -C "$ROOT" test ./internal/irbuild -count=1 -timeout 0
 pwait
 
 # The race detector finds a race only where goroutines run, so it runs the
