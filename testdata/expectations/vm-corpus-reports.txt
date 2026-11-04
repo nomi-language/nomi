@@ -144,6 +144,7 @@
 14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi
 14-modules-and-packaging/partner_test_file/shapes_test.nomi
 14-modules-and-packaging/re_export_facade/re_export_facade_test.nomi
+14-modules-and-packaging/reexport_order/reexport_order_test.nomi
 14-modules-and-packaging/same_named_types/same_named_types_test.nomi
 15-app-and-defer/config_pattern/config_pattern_test.nomi
 15-app-and-defer/context_module_values/context_module_values_test.nomi

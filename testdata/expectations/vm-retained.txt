@@ -1433,6 +1433,7 @@
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:divide	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:low	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:number	ran
+13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:scaled	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:total	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:word	ran
 13-iterators-and-pipes/pipe_head_expected/shows.nomi:show	ran
@@ -1493,6 +1494,11 @@
 14-modules-and-packaging/full_paths/jobs/notifications.nomi:pending	ran
 14-modules-and-packaging/full_paths/views/admin/users.nomi:UserDetail.inspect	ran
 14-modules-and-packaging/full_paths/views/admin/users.nomi:render	ran
+14-modules-and-packaging/imported_typealias/db/schema.nomi:ReactionType.inspect	ran
+14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:Event.inspect	ran
+14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:Form.inspect	ran
+14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:event_of	ran
+14-modules-and-packaging/imported_typealias/domain/fundraising.nomi:kind_of	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:Account.inspect	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:Axis.inspect	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:GeometryPoint.inspect	ran
@@ -1523,6 +1529,9 @@
 14-modules-and-packaging/re_export_facade/leaf.nomi:open_box	ran
 14-modules-and-packaging/re_export_facade/parser_lib.nomi:greet	ran
 14-modules-and-packaging/re_export_facade/parser_lib.nomi:shout	ran
+14-modules-and-packaging/reexport_order/db/schema.nomi:ReactionType.inspect	ran
+14-modules-and-packaging/reexport_order/domain/fundraising.nomi:Form.inspect	ran
+14-modules-and-packaging/reexport_order/domain/fundraising.nomi:kind_of	ran
 14-modules-and-packaging/same_named_types/same_named_types_test.nomi:Point.inspect	ran
 14-modules-and-packaging/same_named_types/same_named_types_test.nomi:Point.to_string	ran
 14-modules-and-packaging/same_named_types/shapes.nomi:Point.inspect	ran
