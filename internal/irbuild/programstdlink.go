@@ -4,48 +4,59 @@ package irbuild
 //
 // A std module in programStdModules is lowered with the program that reaches
 // it (programstd.go): its types are the program's, keyed in the program's
-// type registry. Its bodies need not be. The set of listed modules a program
-// reaches is lowered once for the process, as a program of its own whose
-// files are those modules, and kept: its modules, the std instances its
-// bodies asked for, and the linkage name of every declaration it defines
-// (link.go). A program that reaches the same set still declares those
-// modules (types, signatures, impls, so its own files can name them) but
-// lowers none of their bodies: each of their gens is `linked`, and every
-// table of the program resolves a linkage name the kept lowering defines to
-// the kept symbol (ir.Table.SetLinkage). What a program asks of a linked
-// module that the kept lowering lacks, a generic function's instance at one
-// of the program's types, is lowered by the linked gen as before, and links
-// beside the kept modules. A body both define (a std instance the program
-// asks for too) is kept once, the kept lowering's (ir's link-once rule).
+// type registry. Its bodies need not be. Every listed module is lowered once
+// for the process, as one program whose files are all of them, and kept
+// (keptListedStd): its modules, the std instances its bodies asked for, its
+// typed literals and refusals, and the linkage name of every declaration it
+// defines (link.go). The std bundle carries that lowering (stdbundlelisted.go),
+// so a process with one decodes it instead.
 //
-// The key is the set, not each module, because the builder's declaration
-// waves are whole-program: one lowering of http and of url gives each the
-// other's symbols, and two lowerings would give url two. A program that
-// reaches another set lowers that set once in turn. Keeping one lowering of
-// every listed module for all programs is what stored objects make cheap
-// (Stage 2): decoding it costs less than lowering a set.
+// A program that reaches listed modules links the part of the kept lowering
+// those modules make (restrict): their own modules, the instances at their
+// types, and their literal sites and refusals, so the program holds no type,
+// impl or refusal of a listed module it does not reach. It still declares
+// the modules it reaches (types, signatures, impls, so its own files can name
+// them) but lowers none of their bodies: each of their gens is `linked`, and
+// every table of the program resolves a linkage name the kept lowering
+// defines to the kept symbol (ir.Table.SetLinkage). What a program asks of a
+// linked module that the kept lowering lacks, a generic function's instance
+// at one of the program's types, is lowered by the linked gen as before, and
+// links beside the kept modules. A body both define (a std instance the
+// program asks for too) is kept once, the kept lowering's (ir's link-once
+// rule).
+//
+// One lowering serves every set of listed modules: the builder's declaration
+// waves are whole-program, so one lowering gives each module the others'
+// symbols, and every program names a declaration by the one linkage name.
+// The expectation suites link it into every recorded program that reaches a
+// listed module. A process that can neither decode the kept lowering nor
+// cache it lowers its first such program's set with the program, and links
+// from the second (linkedStdFor).
 //
 // Not linked: a program whose entry is a listed module (its `//!` cases), a
-// shared module's cases that import listed modules (Program.stdCases), and a
+// shared module's cases that import listed modules (Program.stdCases), a
 // listed module checked from edited source with its twins, whose sibling
-// modules must name the edited declarations rather than the kept ones.
+// modules must name the edited declarations rather than the kept ones, and a
+// program that reaches a test-only fixture module (std/_fixtures).
 
 import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/std"
 )
 
-// linkedStd is one set of listed std modules, lowered once for the process.
+// linkedStd is listed std modules lowered once for the process: all of them
+// (listedStd.all), or the part a program links (listedStd.restrict).
 type linkedStd struct {
-	// mods are the set's modules and the std instances their bodies asked
-	// for, in the order the lowering produced them.
+	// mods are the modules and the std instances their bodies asked for, in
+	// the order the lowering produced them.
 	mods []*ir.Module
-	// units are the set's own modules, the first of mods.
+	// units are the listed modules' own modules, the first of mods.
 	units []*ir.Module
 	// defined is every linkage name the modules name, to its symbol: what
 	// a program's tables import.
@@ -54,107 +65,55 @@ type linkedStd struct {
 	// define, for the link-once drop. A program reaches a kept symbol only
 	// by its linkage name, so one with none is never also the program's.
 	own map[string]bool
-	// literals are the typed literals the set's bodies lowered, which a
-	// program that links it checks at load.
+	// literals are the typed literals the bodies lowered, which a program
+	// that links them checks at load.
 	literals []LiteralSite
-	// unsupported and masked are the set's refusals, reported with each
-	// program that links it as they were when it lowered the set itself.
+	// unsupported and masked are the refusals, reported with each program
+	// that links them as they were when it lowered the modules itself.
 	unsupported []Unsupported
 	masked      []Suppression
-	// synthRefused is each synthesized impl block of the set whose
-	// speculative lowering failed (gen.emitSynthImpls), so a program's
-	// linked gen refuses it without lowering it again.
+	// synthRefused is each synthesized impl block whose speculative lowering
+	// failed (gen.emitSynthImpls), so a program's linked gen refuses it
+	// without lowering it again.
 	synthRefused map[*ast.ImplBlock]bool
 	err          error
 }
 
-var linkedStdSets struct {
-	sync.Mutex
-	byKey map[string]*linkedStdOnce
-}
-
-type linkedStdOnce struct {
-	once sync.Once
-	v    *linkedStd
-	// asked is how many lowerings have reached the set.
-	asked int
-}
-
-// linkedStdFor is the kept lowering of the listed modules names, sorted, or
-// nil for the first program of the process that reaches the set, which
-// lowers them with itself as before. The second program lowers the set to
-// keep, and every later one links it. A process that lowers one program
-// (`nomi run`, `nomi build`) so pays no lowering it does not use: keeping
-// the set costs one more lowering of it and a program's declaration of its
-// modules, about 40 ms for the HTTP chapter's first tour block, which only
-// a later program earns back.
+// linkedStdFor is the part of the kept lowering a program that reaches the
+// listed modules names (sorted) links, or nil when it lowers them itself.
+//
+// A process with no listed section in its bundle and no cache to write one
+// to would lower every listed module for its first such program, about
+// twice what lowering the program's own set with it costs, and a process
+// that runs one program (`nomi run` with NOMI_ARTIFACT_CACHE=off) would earn
+// nothing back. So its first program lowers its set itself, and the kept
+// lowering is made for the second.
 func linkedStdFor(names []string) *linkedStd {
-	key := strings.Join(names, ",")
-	linkedStdSets.Lock()
-	if linkedStdSets.byKey == nil {
-		linkedStdSets.byKey = map[string]*linkedStdOnce{}
+	for _, name := range names {
+		if !programStdModules[name] {
+			return nil
+		}
 	}
-	e := linkedStdSets.byKey[key]
-	if e == nil {
-		e = &linkedStdOnce{}
-		linkedStdSets.byKey[key] = e
-	}
-	e.asked++
-	first := e.asked == 1 && !linkStdFirst
-	linkedStdSets.Unlock()
-	if first {
+	if listedStdAsked.Add(1) == 1 && !listedStdKeepable() {
 		return nil
 	}
-	e.once.Do(func() { e.v = lowerLinkedStd(names) })
-	return e.v
+	k := keptListedStd()
+	if k == nil || k.all.err != nil {
+		return nil
+	}
+	return k.restrict(names)
 }
 
-// linkStdFirst links a set's kept lowering from its first program on, for a
-// test that needs every program linked.
-var linkStdFirst bool
+// listedStdAsked counts the programs that reached a listed module.
+var listedStdAsked atomic.Int32
 
-// lowerLinkedStd lowers the listed modules names as a program of their own.
-func lowerLinkedStd(names []string) *linkedStd {
-	// The host's decline hooks belong to the program being loaded, which is
-	// not this one (stdlibLowering's reason).
-	observed, at := IRDeclineObserved, IRDeclineAt
-	IRDeclineObserved, IRDeclineAt = nil, nil
-	defer func() { IRDeclineObserved, IRDeclineAt = observed, at }()
-	p := &Program{noLinkStd: true}
-	for _, name := range names {
-		p.Modules = append(p.Modules, programStdModule(name))
-	}
-	res, refusal, err := GenerateIR(p)
-	if err != nil {
-		return &linkedStd{err: err}
-	}
-	out := &linkedStd{defined: map[string]*ir.Symbol{}, own: map[string]bool{}, literals: res.Literals,
-		synthRefused: res.synthRefused}
-	if u, ok := refusal.(*UnsupportedError); ok && u != nil {
-		out.unsupported, out.masked = u.Items, u.Suppressed
-	}
-	out.mods = append(append(out.mods, res.IR...), res.instMods...)
-	out.units = out.mods[:len(res.IR):len(res.IR)]
-	for _, m := range out.mods {
-		for _, s := range ir.ModuleSymbols(m) {
-			if s.Link() != "" {
-				out.defined[s.Link()] = s
-			}
-		}
-		for _, f := range m.Funcs() {
-			if f.Sym() != nil {
-				if l := f.Sym().Link(); l != "" {
-					out.own[l] = true
-				}
-			}
-		}
-		for _, c := range m.Cells() {
-			if l := c.Sym().Link(); l != "" {
-				out.own[l] = true
-			}
-		}
-	}
-	return out
+// listedStdKeepable reports whether the kept lowering of the listed modules
+// costs this process no more than a program's own: its bundle has the
+// listed section, or it can cache one for the next process.
+func listedStdKeepable() bool {
+	stdlibLowering()
+	st := &stdBundleState
+	return st.listed != nil || st.path != "" && st.shared != nil || keptListedStdMade()
 }
 
 // linkedStdNames is the listed modules p's lowering may link (p's modules
@@ -237,6 +196,139 @@ func (ls *linkedStd) defines(sym *ir.Symbol) bool {
 		return false
 	}
 	return ls.defined[sym.Link()] == sym
+}
+
+// listedStd is the one lowering of every listed std module, from which each
+// program takes the part it reaches (restrict).
+type listedStd struct {
+	all *linkedStd
+	// needs is, for each module of all.mods, the listed modules a program
+	// must reach to link it: a unit's own module, an instance's type
+	// arguments' modules (stdInstances.needs).
+	needs map[*ir.Module][]string
+	// paths is each listed module's source path: a literal site's,
+	// refusal's or suppression's file.
+	paths map[string]string
+	// links is the linkage name of each symbol a module of all.mods names,
+	// and owns of each function and cell it defines.
+	links, owns map[*ir.Module][]string
+
+	mu    sync.Mutex
+	bySet map[string]*linkedStd
+}
+
+// newListedStd keeps all, the lowering of every listed module, with each of
+// its instance modules' needs, and files what each module names and defines.
+func newListedStd(all *linkedStd, instNeeds [][]string) *listedStd {
+	k := &listedStd{all: all, needs: map[*ir.Module][]string{}, paths: listedStdPaths(),
+		links: map[*ir.Module][]string{}, owns: map[*ir.Module][]string{}, bySet: map[string]*linkedStd{}}
+	if all.err != nil {
+		return k
+	}
+	byPath := map[string]string{}
+	for name, path := range k.paths {
+		byPath[path] = name
+	}
+	for _, m := range all.units {
+		name, ok := byPath[m.Name()]
+		if !ok {
+			// A unit that is no listed module's is linked by no program.
+			name = "?" + m.Name()
+		}
+		k.needs[m] = []string{name}
+	}
+	for i, m := range all.mods[len(all.units):] {
+		if i < len(instNeeds) {
+			k.needs[m] = instNeeds[i]
+		}
+	}
+	all.defined, all.own = map[string]*ir.Symbol{}, map[string]bool{}
+	for _, m := range all.mods {
+		for _, s := range ir.ModuleSymbols(m) {
+			if s.Link() != "" {
+				all.defined[s.Link()] = s
+				k.links[m] = append(k.links[m], s.Link())
+			}
+		}
+		for _, f := range m.Funcs() {
+			if f.Sym() != nil && f.Sym().Link() != "" {
+				k.owns[m] = append(k.owns[m], f.Sym().Link())
+				all.own[f.Sym().Link()] = true
+			}
+		}
+		for _, c := range m.Cells() {
+			if c.Sym().Link() != "" {
+				k.owns[m] = append(k.owns[m], c.Sym().Link())
+				all.own[c.Sym().Link()] = true
+			}
+		}
+	}
+	return k
+}
+
+// restrict is the part of the lowering a program that reaches the listed
+// modules names links: their own modules, the instances at their types,
+// and their literal sites and refusals. A module of another listed module
+// would put types and impls in the program that none of its files reach,
+// and their refusals in its report.
+func (k *listedStd) restrict(names []string) *linkedStd {
+	key := strings.Join(names, ",")
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if ls := k.bySet[key]; ls != nil {
+		return ls
+	}
+	in := map[string]bool{}
+	files := map[string]bool{}
+	for _, name := range names {
+		in[name] = true
+		files[k.paths[name]] = true
+	}
+	out := &linkedStd{defined: map[string]*ir.Symbol{}, own: map[string]bool{}, synthRefused: k.all.synthRefused}
+	for i, m := range k.all.mods {
+		needs, known := k.needs[m]
+		if !known {
+			continue
+		}
+		reached := true
+		for _, n := range needs {
+			if !in[n] {
+				reached = false
+				break
+			}
+		}
+		if !reached {
+			continue
+		}
+		out.mods = append(out.mods, m)
+		if i < len(k.all.units) {
+			out.units = append(out.units, m)
+		}
+		for _, l := range k.links[m] {
+			out.defined[l] = k.all.defined[l]
+		}
+		for _, l := range k.owns[m] {
+			out.own[l] = true
+		}
+	}
+	out.units = slices.Clip(out.units)
+	for _, site := range k.all.literals {
+		if files[site.Path] {
+			out.literals = append(out.literals, site)
+		}
+	}
+	for _, u := range k.all.unsupported {
+		if files[u.File] {
+			out.unsupported = append(out.unsupported, u)
+		}
+	}
+	for _, s := range k.all.masked {
+		if files[s.File] {
+			out.masked = append(out.masked, s)
+		}
+	}
+	k.bySet[key] = out
+	return out
 }
 
 // synthRefused is each synthesized impl block of gens whose speculative

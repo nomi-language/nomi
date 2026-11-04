@@ -2,6 +2,7 @@ package irbuild
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -122,6 +123,39 @@ func (s *stdInstances) modules() []*ir.Module {
 			out = append(out, m)
 		}
 	}
+	return out
+}
+
+// needs is, for each of modules' instances in its order, the listed std
+// modules (programStdModules) that declare a type in its arguments: what a
+// program must reach for the instance to name only what it links
+// (programstdlink.go's restrict).
+func (s *stdInstances) needs() [][]string {
+	if s == nil {
+		return nil
+	}
+	var out [][]string
+	for _, key := range s.order {
+		inst := s.byKey[key]
+		if inst.gen.irMod == nil {
+			continue
+		}
+		out = append(out, listedModulesNamed(portableArgsKey(inst.args)))
+	}
+	return out
+}
+
+// listedModulesNamed is each listed std module a portable spelling
+// (writePortableKind) names a declaration of, sorted: a std declaration is
+// spelled by its linkage path, `@std/<module>.<path>`.
+func listedModulesNamed(spelling string) []string {
+	var out []string
+	for name := range programStdModules {
+		if strings.Contains(spelling, "@std/"+name+".") {
+			out = append(out, name)
+		}
+	}
+	sort.Strings(out)
 	return out
 }
 

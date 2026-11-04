@@ -316,40 +316,101 @@ module is. `TestProgramStdModulesQualify` holds each listed module to the
 rule: no `host fn` or `host type`, no shared std module imports it, and it
 checks and lowers with no decline.
 
-Its bodies are lowered once per process for each set of listed modules a
-program reaches, and linked into each program by name
-(`programstdlink.go`). The set is lowered as a program of its own and kept:
-its modules, the std instances its bodies asked for, its typed literals and
-refusals, and the linkage name of every symbol it defines. A program that
-reaches the set still builds its type registry, file index and impl index
-over the listed modules, so its own files name their types, signatures and
-impls as before, but their gens are `linked`: emitModule skips their walk,
-a synthesized impl block takes the kept lowering's verdict instead of being
-lowered again, and every table of the program resolves a linkage name the
-kept lowering defines to the kept symbol (`ir.Table.SetLinkage`). A linked
-gen still lowers what the program asks of it that the kept lowering lacks,
-a generic function's instance at one of the program's types, and that links
-beside the kept modules. A body both define is kept once
-(`dropLinkedDuplicates`). The key is the whole set, because the builder's
-declaration waves are whole-program: one lowering gives http and url each
-other's symbols. The first program of a process that reaches a set lowers
-it with itself, as before, and the second lowers the set to keep, so `nomi
-run` and `nomi build`, which lower one program, pay nothing for it. Not
-linked: a program whose entry is a listed module, a shared module's cases
-that import listed modules, and a reference editor's edited module with its
-twins (below).
+Their bodies are lowered once per process, all of the listed modules as one
+program, and linked into each program by name (`programstdlink.go`). The
+lowering is kept: its modules, the std instances its bodies asked for, its
+typed literals and refusals, and the linkage name of every symbol it
+defines. A program takes the part of it that the listed modules it reaches
+make (`restrict`): their own modules, the std instances whose type
+arguments are declared only in those modules (`stdInstances.needs`), and
+their literal sites and refusals, so a program holds no type, impl or
+refusal of a listed module it does not reach. It still builds its type
+registry, file index and impl index over the modules it reaches, so its own
+files name their types, signatures and impls as before, but their gens are
+`linked`: emitModule skips their walk, a synthesized impl block takes the
+kept lowering's verdict instead of being lowered again, and every table of
+the program resolves a linkage name the kept lowering defines to the kept
+symbol (`ir.Table.SetLinkage`). A linked gen still lowers what the program
+asks of it that the kept lowering lacks, a generic function's instance at
+one of the program's types, and that links beside the kept modules. A body
+both define is kept once (`dropLinkedDuplicates`). One lowering serves
+every set because the builder's declaration waves are whole-program: it
+gives each listed module the others' symbols, and every program names a
+declaration by one linkage name. The std bundle carries it (below), so a
+process normally decodes it. A process that can neither decode it nor cache
+it lowers its first such program's set with the program, and keeps the
+lowering of all of them for its second. Not linked: a program whose entry
+is a listed module, a shared module's cases that import listed modules, a
+reference editor's edited module with its twins (below), and a program that
+reaches a test-only fixture module.
 
 For the HTTP chapter's first tour block, a program's lowering takes 16-17
-ms once the set is kept, against 101-107 ms when it lowered std/http,
-std/http_testing, std/url, std/fs, std/net, std/tls and the rest itself.
-What remains is the program's own file and the listed modules'
+ms once the listed modules are kept, against 101-107 ms when it lowered
+std/http, std/http_testing, std/url, std/fs, std/net, std/tls and the rest
+itself. What remains is the program's own file and the listed modules'
 declarations: the file index's reference walk (`closeReferences`) over
-every body, the type and signature waves, and the tail graphs. The second
-program of a set pays one more lowering of it, about 130 ms against 105.
-`kindmemo.go` memoizes the retention predicates, `stdHostOriginKind` is an
-index, the lint describes an instruction only for a violation, and a
-generic std instance's module binding clones the earlier modules' index
-rather than refilling it.
+every body, the type and signature waves, and the tail graphs. Lowering
+every listed module takes about 240 ms. `kindmemo.go` memoizes the
+retention predicates, `stdHostOriginKind` is an index, the lint describes
+an instruction only for a violation, and a generic std instance's module
+binding clones the earlier modules' index rather than refilling it.
+
+### The std bundle
+
+The shared stdlib lowering and the kept lowering of the listed modules are
+the same in every process of one binary, so a process decodes them from a
+std bundle (`stdbundle.go`, `stdbundlelisted.go`) instead of lowering them.
+The bundle has two sections. The shared one is the shared modules' IR, one
+ir image, and per module what lowering decided for each declaration: the
+outcome fields of each `stdFunc` and `stdOnce` (whether a body lowered, its
+refusal, its arity and default wrappers, its IR body) and the module's
+unlowered table. A process builds each module's view as `buildStdlibIndex`
+does, which reads std's analysis and takes about 2.5 ms, and restores the
+module's outcome in place of lowering it (`restoreStdModule`), in the same
+order, so the index it files is the one a lowering would file. The listed
+section is the kept lowering, its modules one image whose symbols name the
+shared modules' by linkage name, decoded against the process's shared
+lowering with an `ir.Linker` when a program first reaches a listed module.
+Linking applies the link-once rule: two std instance modules of the kept
+lowering that define one instance keep one body.
+
+A binary built with the `nomi_stdbundle` tag embeds a bundle that
+`internal/irbuild/stdbundlegen` lowers from the same tree just before the
+build and supplies with `go build -overlay`, so no bundle file is ever in
+the source tree, and a build with the tag and no overlay does not compile.
+`scripts/build-tour-wasm.sh` and `scripts/release.sh` build that way, so the
+tour and released binaries never lower std. Any other binary looks in the
+artifact cache (`internal/artifactcache`: `os.UserCacheDir()/nomi/artifacts/std/`,
+or `$NOMI_ARTIFACT_CACHE`) under a name made from its Go build ID. A
+process that finds no bundle lowers the shared modules and writes the
+shared section; one whose bundle has no listed section lowers the listed
+modules when a program first reaches one and writes the bundle again with
+both. Writes go through a temporary file renamed into place, and a write
+prunes the bundles no process has used for a day. Under `go test`, and in a
+child a test starts (`artifactcache` sets the variable for the test
+process), the cache is under the system temp directory.
+
+A bundle is checked before it is used: its own version and
+`ir.FormatVersion`, a digest of the embedded std sources (`std.Digest`), a
+digest of the host function registry the lowering reads, and the fixtures
+flag must be the process's, each section's CRC must hold, and every module,
+declaration and `once` it names must be the one the process's view holds at
+that place. A cached bundle that fails is ignored and written again, a
+listed section that fails costs only itself, and an embedded bundle that
+fails is reported on stderr, since the build that embedded it is broken.
+Positions name std files `std/<file>` in the bundle and the process's
+`SourcePath` once decoded. `NOMI_DEBUG_STD_BUNDLE=1` reports on stderr why a
+bundle was not used.
+
+Natively, decoding the shared section and building the index takes about 5
+ms against 40-45 ms of lowering, and decoding the listed section 22-27 ms
+against 240 ms. Under Node as js/wasm the shared lowering takes 175-295 ms
+and its decoding 17-19 ms (34 ms on first use), and the listed lowering
+1.3-1.6 s against 85-170 ms. A built `nomi` runs hello world in 0.36 s
+against 0.40 s, and the HTTP chapter's first tour block in 0.41 s against
+0.52 s. The first run of a binary with an empty cache pays the lowering,
+and for a program that reaches a listed module about 0.3 s more to lower
+all of them.
 
 ### Linkage names
 
@@ -421,8 +482,8 @@ intrinsic, so no std body is instantiated per capture type.
 Every IR temporary has a stored value type, and a retained graph must pass
 `ir.Lint`. The shared stdlib lowering skips lint outside `go test`, since it
 is the same in every process of a binary; `TestStdlibLowersTheSameWithoutLint`
-requires that lowering to pass lint and to retain what the linted one
-retains.
+requires that lowering, and a std bundle of it decoded, to pass lint and to
+retain what the linted one retains.
 
 A body the builder declines is not retained, and a program that reaches one
 fails before its first effect. `nomi run` prints the diagnostic `nomi check`
@@ -698,10 +759,11 @@ of the exact result as a signed int64, so a hash stays a 64-bit number.
 ## Stdlib
 
 `std/` is one Nomi module embedded into the binaries. Each process analyzes
-it once and lowers it once, except the modules in `programStdModules`, which
-each program declares and which are lowered once per process for each set
-of them a program reaches, then linked by name (see
-[IR builder](#ir-builder)).
+it once. Its lowering, the shared modules and one lowering of all the
+modules in `programStdModules`, which each program declares and links by
+name, is decoded from a std bundle the binary embeds or caches, and lowered
+only by a process that has neither (see [IR builder](#ir-builder) and
+[The std bundle](#the-std-bundle)).
 
 The analysis also works out the stdlib's share of a program's impl index and
 coherence facts once. A build folds only its own files and lays them over
@@ -1813,8 +1875,31 @@ runs all of them. `make check-full`'s `objects` step runs it in full and
 the whole `internal/irbuild` package under `NOMI_LINK_OBJECTS=1`, which
 covers every program an irbuild test runs. The `TestLink_*` tests in
 `internal/ir` hold the linker's rules, and `TestLinkedStd_*` in
-`internal/irbuild` hold that two programs reaching one set of listed std
-modules link one kept lowering of it.
+`internal/irbuild` hold that two programs reaching listed std modules link
+one kept lowering of them.
+
+### The std bundle decodes to the lowering
+
+Every process under `go test` runs on a decoded std bundle: one that lowers
+the stdlib encodes the lowering and decodes it before using it
+(`loadStdlibIndex`, `keptListedStd`), so every test and every expectation
+suite runs on decoded std. `TestStdBundle_DecodesToTheLowering`
+(`internal/irbuild`) has a fresh process, whose std sits at another path
+(`NOMI_STD_PATH`), write a bundle; decoded in the test's process, its shared
+modules must equal the test process's own lowering byte for byte as an ir
+image, and its index must print the same by reflection (every view,
+declaration, `once` and table, each IR function named by its module and
+place), so a field added to `stdFunc` that lowering sets and the bundle
+does not carry fails it. `TestStdBundle_ListedDecodesToTheLowering` holds
+the listed section the same way, against the test process's lowering of
+every listed module linked by name. `TestStdlibLowersTheSameWithoutLint`
+runs over a decoded bundle too. `TestStdBundle_RejectsAStaleOrCorruptBundle`
+requires a truncated or changed bundle, one made for another version,
+stdlib, host registry or fixtures setting, and one whose modules or
+declarations do not match the process's to be refused, and
+`TestStdBundle_TheCacheRewritesABundleItCannotUse` that a corrupt cached one
+is lowered past and written again. `internal/artifactcache`'s tests hold
+that a test never writes the user's cache.
 
 ### Every expression has a type after checking
 

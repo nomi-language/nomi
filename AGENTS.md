@@ -39,7 +39,7 @@ The repository root is the compiler's Go module,
 | `vmhost/` | The public embedding API. |
 | `vmrunner/` | What `nomi-vm` and a built executable run. Generated FFI runners import it. |
 | `hostadapt/` | Support package that generated FFI wrappers import. |
-| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `std*` (Go-backed stdlib adapters), `mf2` (MessageFormat 2) and `catalog` (message catalogs), and the tooling behind them. |
+| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `artifactcache` (what the compiler builds once and reads back: the std bundle), `std*` (Go-backed stdlib adapters), `mf2` (MessageFormat 2) and `catalog` (message catalogs), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. |
 | `lib/` | First-party Nomi modules outside std, each its own nested Go module with its own `go.mod` and `nomi.toml`: `lib/sql/sqlite` (the SQLite driver), `lib/sql/postgres` (the Postgres driver), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, over goldmark), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP, over golang.org/x/image), `lib/jobs/postgres` (std/jobs's queue in a Postgres table), `lib/jobs/examples/notify`, `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). The compiler's module neither contains nor requires them. |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
@@ -94,13 +94,15 @@ the same in the background. Details:
   rendering and tasks. Neither links the front end. Details:
   [VM](docs/implementation-notes.md#vm), [rt](docs/implementation-notes.md#rt),
   [debugging and `nomi dap`](docs/implementation-notes.md#debugging-and-nomi-dap).
-- **Stdlib.** `std/` is one embedded module, analyzed and lowered once per
-  process; `programStdModules` are declared with each program and lowered
-  once per process for each set a program reaches, then linked by name. A
+- **Stdlib.** `std/` is one embedded module, analyzed once per process;
+  `programStdModules` are declared with each program and linked by name
+  from one lowering of all of them. Its lowering is decoded from a std
+  bundle the binary embeds or caches. A
   `host fn` is a VM intrinsic or an
   adapter generated from `internal/stdlibbindings`. `lib/` holds first-party
   modules that need third-party Go code. Details:
   [stdlib](docs/implementation-notes.md#stdlib),
+  [the std bundle](docs/implementation-notes.md#the-std-bundle),
   [std and lib](docs/implementation-notes.md#std-and-lib),
   [host functions](docs/implementation-notes.md#host-functions),
   [files](docs/implementation-notes.md#files),
@@ -152,6 +154,16 @@ a new one. A version directory unused for 14 days is removed by the next
 server that starts navigating. Tests never write there: `NOMI_STD_CACHE_ROOT`
 replaces `~/.cache/nomi`, and under `go test` without it the files go under
 the system temp directory.
+
+A binary built from source lowers the stdlib on its first run and caches
+the lowering as a std bundle under its build ID in
+`os.UserCacheDir()/nomi/artifacts/std/` (`NOMI_ARTIFACT_CACHE` replaces the
+directory; `off` keeps none), so each new build of `nomi` pays one slower
+first run. `scripts/build-tour-wasm.sh` and `scripts/release.sh` embed the
+bundle instead (the `nomi_stdbundle` tag with the `go build -overlay`
+`internal/irbuild/stdbundlegen` writes). Under `go test` the cache is under
+the system temp directory, for the test and every process it starts.
+Details: [the std bundle](docs/implementation-notes.md#the-std-bundle).
 
 ## Test
 

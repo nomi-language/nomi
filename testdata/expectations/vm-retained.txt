@@ -4955,7 +4955,6 @@ std/url.nomi:slot_text	ran
 std/url.nomi:to_parts	ran
 std/url.nomi:unescape_path_segment	ran
 std/url.nomi:unescape_query	ran
-std/uuid.nomi:Display.to_string	ran
 std/uuid.nomi:Error.equal	ran
 std/uuid.nomi:Error.inspect	ran
 std/uuid.nomi:Error.to_string	ran

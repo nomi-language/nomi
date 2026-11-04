@@ -62,6 +62,29 @@ func WithLinkedSymbols(resolve func(name, link string) *Symbol) DecodeOption {
 	return func(d *decoder) { d.resolve = resolve }
 }
 
+// WithDecodedFileNames reads each module's name and each position's file as
+// rename answers for the name the image wrote: WithFileNames' inverse, for a
+// reader that names its source files by its own directories.
+func WithDecodedFileNames(rename func(string) string) DecodeOption {
+	return func(d *decoder) { d.files = rename }
+}
+
+// file is the name this decoder gives a file the image names.
+func (d *decoder) file(name string) string {
+	if d.files == nil || name == "" {
+		return name
+	}
+	if got, ok := d.named[name]; ok {
+		return got
+	}
+	if d.named == nil {
+		d.named = map[string]string{}
+	}
+	got := d.files(name)
+	d.named[name] = got
+	return got
+}
+
 // DecodeModules is DecodeImage for a module set.
 func DecodeModules(data []byte) ([]*Module, error) {
 	im, err := DecodeImage(data)
@@ -192,13 +215,17 @@ func (r *rbuf) count() int {
 type decoder struct {
 	// resolve answers the symbol of a linkage name (WithLinkedSymbols).
 	resolve func(name, link string) *Symbol
-	strs    []string
-	syms    []*Symbol
-	tabs    []*Table
-	vts     []*ValType
-	tys     []*Type
-	fns     []*Func
-	err     error
+	// files renames each file a module name or a position names
+	// (WithDecodedFileNames), memoized in named; nil keeps every name.
+	files func(string) string
+	named map[string]string
+	strs  []string
+	syms  []*Symbol
+	tabs  []*Table
+	vts   []*ValType
+	tys   []*Type
+	fns   []*Func
+	err   error
 }
 
 func (d *decoder) fail(format string, args ...any) {
@@ -361,7 +388,7 @@ func (d *decoder) fn(i uint64) *Func {
 func (d *decoder) pos(r *rbuf) Pos {
 	flags := r.byte1()
 	if flags&1 == 0 {
-		r.file = d.str(r.uv())
+		r.file = d.file(d.str(r.uv()))
 	}
 	var p Pos
 	p.file = r.file
@@ -412,7 +439,7 @@ func (d *decoder) symList(r *rbuf) []*Symbol {
 }
 
 func (d *decoder) module(r *rbuf) *Module {
-	m := &Module{name: d.str(r.uv())}
+	m := &Module{name: d.file(d.str(r.uv()))}
 	if n, isNil := r.slen(); !isNil {
 		m.funcs = make([]*Func, n)
 		for i := range m.funcs {

@@ -61,16 +61,12 @@ func moduleNamed(mods []*ir.Module, suffix string) *ir.Module {
 	return nil
 }
 
-// A listed std module a program reaches is lowered once for the process
-// and linked by name into every later program that reaches the same set:
-// two such programs link the same modules, neither lowers a body of
-// std/uuid itself, and both print what the program lowered with its
-// listed modules printed.
+// The listed std modules are lowered once for the process and linked by
+// name into every program that reaches them: two such programs link the
+// same modules, neither lowers a body of std/uuid itself, and both print
+// what the program lowered with its listed modules printed.
 func TestLinkedStd_ProgramsShareOneLoweringOfTheirListedModules(t *testing.T) {
-	// However many programs this process lowered before, two lowerings make
-	// the set kept (linkedStdFor).
-	_, want := lowerLinkedStdProgram(t)
-	lowerLinkedStdProgram(t)
+	_, want := lowerStdProgram(t, true)
 	a, outA := lowerLinkedStdProgram(t)
 	b, outB := lowerLinkedStdProgram(t)
 	if outA != want || outB != want {
@@ -107,7 +103,6 @@ func TestLinkedStd_ProgramsShareOneLoweringOfTheirListedModules(t *testing.T) {
 // program that lowers its own copy names them as the kept one does.
 func TestLinkedStd_NamesDoNotDependOnTheLowering(t *testing.T) {
 	first, _ := lowerStdProgram(t, true)
-	lowerLinkedStdProgram(t)
 	linked, _ := lowerLinkedStdProgram(t)
 	names := func(mods []*ir.Module) map[string]bool {
 		out := map[string]bool{}
