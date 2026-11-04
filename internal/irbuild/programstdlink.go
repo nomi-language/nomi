@@ -151,6 +151,7 @@ func linkedStdNames(p *Program, from int) []string {
 // from the shared analysis.
 func programStdModule(name string) Module {
 	lib := std.Shared()
+	stdBodies(name)
 	return Module{
 		Path:  lib.SourcePath(name),
 		Name:  "std/" + name,

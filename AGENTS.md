@@ -94,15 +94,18 @@ the same in the background. Details:
   rendering and tasks. Neither links the front end. Details:
   [VM](docs/implementation-notes.md#vm), [rt](docs/implementation-notes.md#rt),
   [debugging and `nomi dap`](docs/implementation-notes.md#debugging-and-nomi-dap).
-- **Stdlib.** `std/` is one embedded module, analyzed once per process;
+- **Stdlib.** `std/` is one embedded module. Each process builds it from
+  its modules' interfaces and checks a module's bodies only when something
+  lowers one (`std.Shared`, `StdLib.Bodies`);
   `programStdModules` are declared with each program and linked by name
-  from one lowering of all of them. Its lowering is decoded from a std
-  bundle the binary embeds or caches. A
+  from one lowering of all of them. Its interfaces and its lowering are
+  decoded from artifacts the binary embeds or caches. A
   `host fn` is a VM intrinsic or an
   adapter generated from `internal/stdlibbindings`. `lib/` holds first-party
   modules that need third-party Go code. Details:
   [stdlib](docs/implementation-notes.md#stdlib),
   [the std bundle](docs/implementation-notes.md#the-std-bundle),
+  [the stdlib from its interfaces](docs/implementation-notes.md#the-stdlib-from-its-interfaces),
   [std and lib](docs/implementation-notes.md#std-and-lib),
   [host functions](docs/implementation-notes.md#host-functions),
   [files](docs/implementation-notes.md#files),
@@ -155,12 +158,13 @@ server that starts navigating. Tests never write there: `NOMI_STD_CACHE_ROOT`
 replaces `~/.cache/nomi`, and under `go test` without it the files go under
 the system temp directory.
 
-A binary built from source lowers the stdlib on its first run and caches
-the lowering as a std bundle under its build ID in
-`os.UserCacheDir()/nomi/artifacts/std/` (`NOMI_ARTIFACT_CACHE` replaces the
-directory; `off` keeps none), so each new build of `nomi` pays one slower
-first run. `scripts/build-tour-wasm.sh` and `scripts/release.sh` embed the
-bundle instead (the `nomi_stdbundle` tag with the `go build -overlay`
+A binary built from source analyzes and lowers the stdlib on its first run
+and caches the stdlib's interfaces and facts and its lowering, a std
+bundle, under its build ID in `os.UserCacheDir()/nomi/artifacts/std/`
+(`NOMI_ARTIFACT_CACHE` replaces the directory; `off` keeps none), so each
+new build of `nomi` pays one slower first run (about 0.8 s for hello
+world). `scripts/build-tour-wasm.sh` and `scripts/release.sh` embed both
+instead (the `nomi_stdbundle` tag with the `go build -overlay`
 `internal/irbuild/stdbundlegen` writes). Under `go test` the cache is under
 the system temp directory, for the test and every process it starts.
 Details: [the std bundle](docs/implementation-notes.md#the-std-bundle).

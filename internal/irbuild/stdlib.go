@@ -768,6 +768,23 @@ var (
 // sync.OnceValue, so concurrent gens may read it freely.
 var stdAnchorLib = std.Shared
 
+// stdBodies makes sure the shared stdlib has checked module's bodies before
+// anything here reads them: std.Shared builds the stdlib from its modules'
+// interfaces, whose bodies are stubs, and checks a module's bodies when
+// asked (std.StdLib.Bodies). Every path that lowers a std body asks first:
+// the module's own lowering, an instance of one of its generic functions,
+// a listed module a program lowers, and a module's cases.
+func stdBodies(module string) {
+	if err := std.Shared().Bodies(module); err != nil {
+		panic("irbuild: " + err.Error())
+	}
+}
+
+// sharedStdTestDecls is the shared stdlib's std.StdLib.TestDecls.
+func sharedStdTestDecls(module string) ([]ast.Node, error) {
+	return std.Shared().TestDecls(module)
+}
+
 func stdlibLowering() *stdlibIndex {
 	// The cache holds no test body: a module's `//!` prompt cases are built
 	// per call, in their own module, by GenerateStdlibTestIR (stdtests.go).
@@ -1582,6 +1599,7 @@ type stdCandidate struct {
 // TestStdSettling_TailMarksAreNotAssumed
 // hands the pipeline an unmarked tree on purpose.
 func lowerStdlibModule(v *stdModuleView, earlier *stdlibIndex) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module) {
+	stdBodies(v.module)
 	module, pkg := v.module, v.pkg
 	cands, onces, settled, withCycles := v.cands, v.onces, v.settled, v.withCycles
 

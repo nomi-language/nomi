@@ -141,11 +141,12 @@ buildinfo() {
 }
 
 # `nomi` and `nomi-lsp` embed the stdlib's lowering (internal/irbuild's std
-# bundle), so they never lower std at startup. stdbundlegen lowers it once,
-# natively, from this tree, and writes a `go build -overlay` file that
-# supplies it under the nomi_stdbundle tag. The lowering does not depend on
-# the target platform; the bundle records the stdlib and host-function
-# digests a binary checks it against.
+# bundle) and its interfaces and facts (std/shared.go), so they never
+# analyze or lower std at startup. stdbundlegen makes both once, natively,
+# from this tree, and writes a `go build -overlay` file that supplies them
+# under the nomi_stdbundle tag. Neither depends on the target platform; each
+# records the stdlib's digest, and the bundle the host-function digest, a
+# binary checks it against.
 bundle_dir="$tools_dir/stdbundle"
 mkdir -p "$bundle_dir"
 go run -C "$module_dir" ./internal/irbuild/stdbundlegen "$bundle_dir"

@@ -126,6 +126,7 @@ func withProgramStd(p *Program) *Program {
 			}
 			seen[name] = true
 			added = append(added, name)
+			stdBodies(name)
 			reach(programStdModuleNodes()[name], true)
 		}
 	}
@@ -201,9 +202,14 @@ func importedStdModules(nodes []ast.Node, inStd bool) []string {
 // for the shared analysis's.
 func generateProgramStdTestIR(module string, nodes []ast.Node, fa *analysis.FileAnalysis) (*Program, *Result, error) {
 	lib := std.Shared()
+	stdBodies(module)
 	var twins map[ast.Node]ast.Node
 	if nodes == nil {
-		nodes, fa = programStdModuleNodes()[module], lib.Files[module]
+		tests, err := lib.TestDecls(module)
+		if err != nil {
+			return nil, nil, err
+		}
+		nodes, fa = append(slices.Clip(programStdModuleNodes()[module]), tests...), lib.Files[module]
 	} else {
 		analysis.MarkTailCalls(nodes)
 		twins = implFuncTwins(programStdModuleNodes()[module], nodes)

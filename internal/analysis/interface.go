@@ -178,3 +178,128 @@ func DecodeInterface(data []byte) (*FileInterface, error) {
 	}
 	return fi, nil
 }
+
+// GraftBodies puts back into iface, a module's interface nodes as
+// ExtractInterface left them, what extraction took out of the same
+// module's nodes source: each function's body, each annotated `once`'s
+// value and each declaration's attached tests. iface's nodes keep their
+// identity, so the analysis built from them reads the bodies where it reads
+// the declarations. It answers source's test declarations, which iface
+// does not hold, and an error, having changed nothing, when source is not
+// the text iface was extracted from.
+func GraftBodies(iface, source []ast.Node) ([]*ast.TestDecl, error) {
+	var own []ast.Node
+	var tests []*ast.TestDecl
+	for _, n := range source {
+		if td, ok := n.(*ast.TestDecl); ok {
+			tests = append(tests, td)
+			continue
+		}
+		own = append(own, n)
+	}
+	if len(own) != len(iface) {
+		return nil, errors.New("analysis: the source has other declarations than the interface")
+	}
+	var to, from graftSites
+	for i := range iface {
+		to.collect(iface[i])
+		from.collect(own[i])
+	}
+	if len(to.fns) != len(from.fns) || len(to.onces) != len(from.onces) || len(to.attached) != len(from.attached) {
+		return nil, errors.New("analysis: the source has other declarations than the interface")
+	}
+	for i, fd := range to.fns {
+		if src := from.fns[i]; fd.Name != src.Name || fd.Line != src.Line || fd.Col != src.Col || (fd.Body == nil) != (src.Body == nil) {
+			return nil, errors.New("analysis: the source's function " + src.Name + " is not the interface's " + fd.Name)
+		}
+	}
+	for i, o := range to.onces {
+		if src := from.onces[i]; o.Line != src.Line || o.Col != src.Col {
+			return nil, errors.New("analysis: the source's onces are not the interface's")
+		}
+	}
+	for i, n := range to.attached {
+		if topLevelPos(n) != topLevelPos(from.attached[i]) {
+			return nil, errors.New("analysis: the source's declarations are not the interface's")
+		}
+	}
+	for i, fd := range to.fns {
+		if fd.Body != nil {
+			fd.Body = from.fns[i].Body
+		}
+	}
+	for i, o := range to.onces {
+		if src := from.onces[i]; src.TypeAnnotation != nil && src.Expansion == nil && src.Value != nil {
+			o.Value = src.Value
+		}
+	}
+	for i, n := range to.attached {
+		tests := reflect.ValueOf(from.attached[i]).Elem().FieldByName("AttachedTests")
+		reflect.ValueOf(n).Elem().FieldByName("AttachedTests").Set(tests)
+	}
+	return tests, nil
+}
+
+// graftSites are a declaration's places extraction changes, in one order
+// for the source and its interface: its functions outside interface
+// declarations, its onces, and its nodes that may carry attached tests.
+type graftSites struct {
+	fns      []*ast.FuncDef
+	onces    []*ast.OnceBinding
+	attached []ast.Node
+}
+
+func (g *graftSites) collect(n ast.Node) {
+	// A declaration's attached tests are nodes too, which an interface
+	// does not hold: each is set aside while the walk passes the
+	// declaration, so the walk does not count what they declare.
+	var set, held []reflect.Value
+	defer func() {
+		for i, f := range set {
+			f.Set(held[i])
+		}
+	}()
+	hold := func(m ast.Node) {
+		if carriesAttachedTests(m) {
+			g.attached = append(g.attached, m)
+			f := reflect.ValueOf(m).Elem().FieldByName("AttachedTests")
+			saved := reflect.New(f.Type()).Elem()
+			saved.Set(f)
+			set, held = append(set, f), append(held, saved)
+			f.SetZero()
+		}
+	}
+	ast.Inspect(n, func(m ast.Node) bool {
+		hold(m)
+		switch m := m.(type) {
+		case *ast.InterfaceDef:
+			// Its default bodies are in the interface; their attached
+			// tests are not.
+			ast.Children(m, func(c ast.Node) {
+				ast.Inspect(c, func(d ast.Node) bool {
+					hold(d)
+					return true
+				})
+			})
+			return false
+		case *ast.FuncDef:
+			g.fns = append(g.fns, m)
+			return false
+		case *ast.OnceBinding:
+			g.onces = append(g.onces, m)
+			return false
+		}
+		return true
+	})
+}
+
+// carriesAttachedTests reports whether n is a declaration that may carry
+// attached tests.
+func carriesAttachedTests(n ast.Node) bool {
+	v := reflect.ValueOf(n)
+	if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Struct {
+		return false
+	}
+	f := v.Elem().FieldByName("AttachedTests")
+	return f.IsValid() && f.Type() == attachedTestsType
+}

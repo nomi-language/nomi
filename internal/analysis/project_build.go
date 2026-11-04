@@ -74,6 +74,22 @@ func BuildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	return buildProjectWithCache(entryNodes, primitives, modules, stdlibFAs, projectRoot, "", "", false, loader, nil, nil)
 }
 
+// BuildStdDeclarations builds the stdlib from its files' interfaces, which
+// loader answers (std.Shared): entryNodes import every module, and the
+// answer is each module's analysis and nodes by key, as BuildProjectWithCache
+// answers them. Each module's bodies are stubs until CheckDeferredBodies
+// walks and checks the bodies grafted into them.
+func BuildStdDeclarations(entryNodes []ast.Node, loader FileLoader) (map[string]*FileAnalysis, map[string][]ast.Node) {
+	_, cache, nodes := buildProjectWithCache(entryNodes, nil, nil, nil, "", "", "", false, loader, nil, &buildInputs{deferStdBodies: true})
+	// An unannotated `once` takes its type from its value, which the
+	// interface holds; a build from source infers it before its first
+	// CheckTypes, which no stdlib body has run here.
+	for _, fa := range cache {
+		fa.Program().Onces.infer()
+	}
+	return cache, nodes
+}
+
 // BuildProjectFromEntry is BuildProjectWithCache plus the entry
 // file's absolute path. The entry's path lets the analyzer set
 // FileAnalysis.FilePath for the entry, which downstream checks
@@ -139,6 +155,12 @@ type buildInputs struct {
 	// give the file with module key, which the build reports in place of
 	// running those checks over its own files, not all the program's.
 	programDiags func(key string) []TypeError
+	// deferStdBodies builds the stdlib's files from their interfaces,
+	// whose bodies are stubs (BuildStdDeclarations): each keeps its
+	// declarations, as a project file does, so its bodies can be walked
+	// and checked later (CheckDeferredBodies), and the unused checks,
+	// which read bodies, wait for that walk.
+	deferStdBodies bool
 }
 
 func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map[string]*Scope, stdlibFAs map[string]*FileAnalysis, projectRoot string, entryAbsPath string, entryModRel string, placeEntry bool, loader FileLoader, mfst *Manifest, in *buildInputs) (*FileAnalysis, map[string]*FileAnalysis, map[string][]ast.Node) {
@@ -793,9 +815,11 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// The declarations are done. Each of the build's own files keeps what
 	// they left in the fields its bodies add to, so its bodies can be thrown
 	// away and walked and checked again (rebuildBodies). The stdlib's files
-	// are checked once and never rebuilt.
+	// are checked once and never rebuilt, and when they are built from their
+	// interfaces they are kept the same way, for that one check.
+	deferStd := in != nil && in.deferStdBodies
 	for _, fb := range built {
-		if !IsStdlibKey(fb.key) {
+		if !IsStdlibKey(fb.key) || deferStd {
 			fb.fa.keepDecls(fb.builder)
 		}
 	}
@@ -816,6 +840,9 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// on-demand resolveImport loads go through buildModule too, so files
 	// in `cache` but not `all` are already covered.
 	for _, fb := range built {
+		if deferStd && IsStdlibKey(fb.key) {
+			continue
+		}
 		fb.fa.TypeErrors = append(fb.fa.TypeErrors, checkUnused(fb.fa, fb.nodes)...)
 	}
 

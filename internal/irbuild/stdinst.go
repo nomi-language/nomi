@@ -247,6 +247,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, holes map[st
 	if v == nil {
 		return nil, "a generic stdlib function with no retained module view: " + f.key
 	}
+	stdBodies(f.module)
 	offer := make(map[*stdCandidate]bool, len(v.settled)+len(v.withCycles))
 	for c := range v.settled {
 		offer[c] = true
@@ -438,6 +439,7 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 	if v == nil {
 		return false
 	}
+	stdBodies(f.module)
 	found := false
 	var walk func(n ast.Node)
 	walk = func(n ast.Node) {
