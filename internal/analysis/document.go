@@ -416,6 +416,7 @@ func (dm *DocumentManager) Close(uri string) bool {
 	if !ok {
 		return false
 	}
+	go dm.forgetClosed(uri)
 	if dm.Covers(uri) && dm.IndexFile(uri) {
 		return true
 	}

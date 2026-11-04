@@ -618,6 +618,11 @@ keep each file's part with the analysis it came from, so a body edit reads
 only the edited files again. The boot-only check then rebuilds its program
 graph once from the kept summaries and reports every file from it.
 
+When a document closes, the program it is the entry of goes, unless it
+is an entry candidate another document reads, and every program under its
+root goes once no document there is open (`forgetClosed`): a server that
+opened and closed many files kept a program for each.
+
 A recheck rewrites installed analyses in place. So a reader of one holds
 `DocumentManager.View`, and a recheck takes that lock exclusively until it
 has installed its answer.
@@ -2854,6 +2859,19 @@ four ways with `NOMI_LSP_TYPING_SHARD=k/4`), and
 `go test ./internal/lsp -run '^$' -fuzz '^FuzzLSPSurvivesEdits$' -fuzztime 5m -fuzzminimizetime 5s -parallel 4`
 mutates them. A known panic is pinned in `knownTypingGaps` with a
 reproducer.
+
+A fuzz worker that died with exit status 2 and no output was a fatal
+concurrent map access: checking a std module's bodies (`std.StdLib.Bodies`,
+which the first lowering of a process, an instance of a generic std
+function and hover's examples ask for) writes into the shared stdlib's
+nodes, analyses and scopes, while the document manager's analyses read
+them on other goroutines. The seeds replayed under `-race`
+(`NOMI_LSP_TYPING=full go test -race ./internal/lsp -run FuzzLSPSurvivesEdits`)
+reported 36 races, every one through `Bodies`. The server now checks every
+std module's bodies when it starts (`StdLib.AllBodies`, about 0.3 s once
+per process), so no later call writes. Setting `NOMI_ARTIFACT_CACHE` to a
+directory of its own makes a run write and open program records
+(`internal/analysis/stored_program.go`) as a server does.
 
 ### Rotating sets
 

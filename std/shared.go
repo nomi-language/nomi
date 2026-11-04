@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 
@@ -108,6 +109,28 @@ func (lib *StdLib) Bodies(module string) error {
 	analysis.MarkTailCalls(checked)
 	d.tests[module] = tests
 	d.checked[module] = true
+	return nil
+}
+
+// AllBodies checks every module's bodies (Bodies), in module order. Bodies
+// writes into the shared modules' nodes, analyses and scopes, which every
+// check of a program reads, so a process that checks programs on several
+// goroutines while it lowers one (the language server) calls this before
+// it checks any: no later Bodies then writes.
+func (lib *StdLib) AllBodies() error {
+	if lib.deferred == nil {
+		return nil
+	}
+	modules := make([]string, 0, len(lib.Files))
+	for module := range lib.Files {
+		modules = append(modules, module)
+	}
+	sort.Strings(modules)
+	for _, module := range modules {
+		if err := lib.Bodies(module); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

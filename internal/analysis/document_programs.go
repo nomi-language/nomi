@@ -151,6 +151,40 @@ func (dm *DocumentManager) FullCheckReasons() map[string]int {
 	return maps.Clone(c.reasons)
 }
 
+// forgetClosed drops the programs kept for the document at uri, which has
+// closed: the program it is the entry of, when it is no entry candidate
+// another document's analysis reads, and every program under its root
+// once no document under the root is open. A server that opens and closes
+// many files would otherwise keep a program for each. It runs at
+// background priority.
+func (dm *DocumentManager) forgetClosed(uri string) {
+	root := dm.projectRootFromURI(uri)
+	path := fileuri.ToPath(uri)
+	key := relModuleKey(root, path)
+	dm.lockBuild(false)
+	defer dm.analyzeMu.Unlock()
+	if dm.IsOpen(uri) {
+		return
+	}
+	openUnder := false
+	for _, u := range dm.OpenURIs() {
+		if dm.projectRootFromURI(u) == root {
+			openUnder = true
+			break
+		}
+	}
+	for pk := range dm.programs {
+		if pk.root == root && (!openUnder || pk.entry == key && !slices.Contains(dm.entryCandidates(root), path)) {
+			delete(dm.programs, pk)
+		}
+	}
+	for pk := range dm.stored {
+		if pk.root == root && (!openUnder || pk.entry == key) {
+			delete(dm.stored, pk)
+		}
+	}
+}
+
 // forgetPrograms drops every kept program, so the next analysis of each
 // checks its program afresh: a file appeared that an import may now
 // resolve to, or the Go bindings changed.
