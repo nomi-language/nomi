@@ -1986,7 +1986,7 @@ N 0
 H b2d081ab19838216aa3178588b98237b4643bd979c1b80c5b81b74734a70f366
 T dbg line 20: ran.value = Ok("hello from /greet/ann b")
 T
-C http.md:L159
+C http.md:L162
 E 0
 N 0
 H 4b0f0888e2c296776a3de89001cc2b607695d40f5b55364d51772222adf2ab11
@@ -1994,7 +1994,7 @@ T dbg line 55: Response.text(answer("/users/7")) = Ok("<h1>Ada</h1>")
 T dbg line 56: answer("/users/8").status = Status(404)
 T dbg line 57: Response.text(answer("/users/x")) = Ok("not a number: x\n")
 T
-C http.md:L287
+C http.md:L290
 E 0
 N 0
 H 7a85e46390ce5ea6c5dc0967f13c2693d828a917d1b6e03ae486a121de9ea31d

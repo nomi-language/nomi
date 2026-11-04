@@ -6720,6 +6720,29 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			}
 		}
 	}
+	// Any other head is checked against the stage's first parameter, as the
+	// call's first argument is (spec §8 *Pipes*): `[number, word] |>
+	// show()` with `show(fs: List<(Int) -> Display>)` builds that list, as
+	// `show([number, word])` does. Only a function's parameter that names no
+	// type parameter: a generic one is solved from the head, as before.
+	if n.Op == "|>" && !leftChecked {
+		if call, ok := n.Right.(*ast.Call); ok {
+			if !earlyCall {
+				earlyCallee = c.pipeCalleeType(call)
+				earlyCall = true
+			}
+			if param := c.pipeHeadParam(call, earlyCallee); param != nil {
+				left = c.checkNodeExpecting(n.Left, param)
+				leftChecked = true
+			}
+		} else if then, ok := n.Right.(*ast.Then); ok && then.Capture != nil {
+			// `xs |> then &show(&1)` is `show(xs)` too.
+			if param := c.thenCaptureHeadParam(then.Capture); param != nil {
+				left = c.checkNodeExpecting(n.Left, param)
+				leftChecked = true
+			}
+		}
+	}
 	var right Type
 	comparison := isComparisonOp(n.Op)
 	byteOperands := false
@@ -7566,6 +7589,79 @@ func isConditionalExpr(n ast.Node) bool {
 		return true
 	}
 	return false
+}
+
+// pipeHeadParam is the first parameter of the function a pipe stage calls,
+// when the head can be checked against it as the call's first argument is:
+// the callee is a function, not a variant's constructor or a type's name,
+// and the parameter names no type parameter and holds no inference variable.
+// nil otherwise.
+func (c *checker) pipeHeadParam(call *ast.Call, calleeTy Type) Type {
+	ft, ok := resolveTypeVar(calleeTy).(*FuncType)
+	if !ok || len(ft.Params) == 0 || ft.Params[0] == nil {
+		return nil
+	}
+	param := ft.Params[0]
+	if ContainsTypeParam(param) || containsTypeVar(param) {
+		return nil
+	}
+	if _, ok := c.variantCtorCallee(call.Func, calleeTy); ok || calleeIsVariantConstructor(c, call.Func) {
+		return nil
+	}
+	if _, _, ok := c.calleeNamedType(call.Func, calleeTy); ok {
+		return nil
+	}
+	return param
+}
+
+// thenCaptureHeadParam is the parameter a `then` stage's partial capture
+// passes the piped value to, `fs` in `|> then &show(&1, ",")`, when the
+// capture's one hole is `&1`, its callee is a declared function, and the
+// parameter names no type parameter. nil otherwise. The callee's type is read
+// from its declaration, since the capture is checked after the head.
+func (c *checker) thenCaptureHeadParam(capture *ast.Capture) Type {
+	call := capture.PartialCall()
+	if call == nil || len(capture.Holes()) != 1 {
+		return nil
+	}
+	sym, ok := c.callFuncSym(call.Func)
+	if !ok || sym.Kind != SymbolFunction {
+		return nil
+	}
+	switch sym.Node.(type) {
+	case *ast.FuncDef, *ast.ExternFunc:
+	default:
+		return nil
+	}
+	ft, ok := sym.Type.(*FuncType)
+	if !ok {
+		return nil
+	}
+	slot, positional := -1, 0
+	for _, a := range call.Args {
+		value, name := a, ""
+		if na, named := a.(*ast.NamedArg); named {
+			value, name = na.Value, na.Name
+		}
+		if ph, open := value.(*ast.Placeholder); open && ph.N == 1 {
+			slot = positional
+			if name != "" {
+				slot = namedArgSlot(name, c.callDefParams(call.Func))
+			}
+			break
+		}
+		if name == "" {
+			positional++
+		}
+	}
+	if slot < 0 || slot >= len(ft.Params) || ft.Params[slot] == nil {
+		return nil
+	}
+	param := ft.Params[slot]
+	if ContainsTypeParam(param) || containsTypeVar(param) {
+		return nil
+	}
+	return param
 }
 
 func (c *checker) pipeHeadExpected(calleeTy, expected Type) Type {
@@ -10604,8 +10700,11 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// argument slot) when there is one. The enclosing function's return type
 	// below is the ambient fallback and says nothing about a call that is not
 	// in tail position: `notes: List<Note> = FromJson.from_json(json)?`
-	// inside a function returning `Result<Int, E>` solved self as Int.
-	if returnOnlySelf != nil && expected != nil && !ContainsTypeParam(expected) {
+	// inside a function returning `Result<Int, E>` solved self as Int. A
+	// partial application's result is a function of its open slots, not the
+	// callee's result: `&Gets.got(&1)` where a `(Gets<String>) -> String` is
+	// expected solved T as that whole function type.
+	if returnOnlySelf != nil && len(openSlots) == 0 && expected != nil && !ContainsTypeParam(expected) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v

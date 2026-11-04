@@ -3545,7 +3545,10 @@ Taught in [Pipes](/pipes/#the-pipe-operator).
 stage's.
 
 - **A call stage.** `x |> f()` is `f(x)` and `x |> f(a)` is `f(x, a)`: the
-  value fills the first argument. A `.Variant` stage is written through its
+  value fills the first argument, and is checked as that argument is, so a
+  pipe accepts what the call accepts: with `fn show(fs: List<(Int) ->
+  Display>)`, `[number, word] |> show()` builds that list as
+  `show([number, word])` does. A `.Variant` stage is written through its
   enum (`x |> Shape.Dot()`), since a bare `.Variant` cannot see its enum.
 - **A name is not a stage.** A name without parentheses is a function
   reference, so `x |> f`, `x |> io.print`, `x |> Ok` and `x |> Shape.area` are
@@ -3587,7 +3590,7 @@ Taught in [Pipes](/pipes/#the-then-stage).
 
 `x |> then fn v -> body` applies the lambda to the piped value, as `(fn v ->
 body)(x)` would. `x |> then &f(a, &1)` applies the capture, as `(&f(a,
-&1))(x)` would.
+&1))(x)` would, and `x` is checked as `f`'s argument at the `&1`.
 
 ```nomi
 fn divide(a: Int, b: Int) -> Int {
