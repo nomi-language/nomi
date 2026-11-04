@@ -16,6 +16,9 @@ import (
 // writes the runner and the image again.
 type keptBuild struct {
 	Image        []byte
+	// Sources are where the image's files region is read from when the
+	// build writes it (vmhost.Program.EmbeddedSources).
+	Sources      []vmhost.EmbedSource
 	UsesCompiler bool
 	// Reactor says the program is built as a wasip1 reactor, and NoNetwork
 	// that it reaches no network crossing (ffirun.Variant).
@@ -103,6 +106,9 @@ func buildInProcess(b buildArgs, absPath string, stderr io.Writer, cache *vmhost
 			blocked.Write(stderr, vmhost.DisplayPath(absPath))
 			return k, errBuildRefused
 		}
+		return k, fmt.Errorf("nomi build: %w", err)
+	}
+	if k.Sources, err = p.EmbeddedSources(k.Image); err != nil {
 		return k, fmt.Errorf("nomi build: %w", err)
 	}
 	if b.web {

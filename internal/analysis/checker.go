@@ -4933,8 +4933,9 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return TypeString
 
 	case *ast.EmbeddedFiles:
-		// An `embed`'s files, by path, as std/embed's constructor takes them.
-		return &ListType{Elem: &TupleType{Elems: []Type{TypeString, TypeBytes}}}
+		// An `embed`'s files, each its path, handle and size, as std/embed's
+		// constructor takes them.
+		return &ListType{Elem: &TupleType{Elems: []Type{TypeString, TypeInt, TypeInt}}}
 
 	case *ast.DotVariant:
 		// Reached when a `.Variant` lands in a position that didn't push an
