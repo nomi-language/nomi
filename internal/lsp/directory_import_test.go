@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -108,5 +109,30 @@ func TestDirectoryImport_FixAllWritesTheShortName(t *testing.T) {
 	want := "import db::posts\n\nfn main() {\n    _ = posts.count() + posts.count()\n}\n"
 	if got := applyWorkspaceEdit(t, main, actions[0], uri); got != want {
 		t.Errorf("after fixAll:\n%s\nwant\n%s", got, want)
+	}
+}
+
+// Hover on a path's segment names the file it reaches, and on a directory
+// import's name in the import, the directory.
+func TestDirectoryImport_Hover(t *testing.T) {
+	s, uri, _ := directoryImportProject(t, directoryImportMain)
+	hover := func(at protocol.Position) string {
+		t.Helper()
+		res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+			TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+				TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
+				Position:     at,
+			},
+		})
+		if err != nil || res == nil {
+			t.Fatalf("hover at %v: %v %v", at, res, err)
+		}
+		return res.Contents.(protocol.MarkupContent).Value
+	}
+	if got := hover(protocol.Position{Line: 3, Character: 15}); !strings.Contains(got, "file views::admin::users") {
+		t.Errorf("hover on `users` in `admin::users`:\n%s\nwant the file views::admin::users", got)
+	}
+	if got := hover(protocol.Position{Line: 0, Character: 15}); !strings.Contains(got, "directory views::admin") {
+		t.Errorf("hover on `admin` in the import:\n%s\nwant the directory views::admin", got)
 	}
 }
