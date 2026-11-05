@@ -3,7 +3,7 @@ title: "Frontends"
 description: "Build the frontend of a Nomi app: server-rendered HTML templates, a React or Vue app over a Nomi JSON API, or Nomi compiled to WebAssembly in the page."
 ---
 
-A Nomi web app can draw its pages in three ways.
+There are three ways to build the pages of a Nomi web app.
 
 **Pages rendered on the server.** Handlers answer with `Html` built from
 checked templates, and the browser gets finished pages. There is no build
@@ -15,7 +15,8 @@ handlers render.
 **A JavaScript frontend.** React, Vue, Svelte or any other framework built
 with Vite runs in the browser, and Nomi serves its JSON API and its built
 files from one executable. Pick this when the interface holds a lot of
-client-side state, or when your team already writes one.
+client-side state, or when your team already works in one of these
+frameworks.
 
 **Nomi in the page.** `nomi build --web` compiles a Nomi program to
 WebAssembly, and a page runs it or calls its functions. Pick this for logic
@@ -25,11 +26,13 @@ the VM together, about 2 MB with brotli for hello world.
 
 ## Pages rendered on the server
 
-A component is a function that returns `Html`, and a page is a component
-that takes the others as arguments. A form posts to a route, and its
-handler reads the fields with `Request.form_value`. When the input is
-wrong, the handler renders the form again with the error. When it is
-right, it redirects with a 303, so a reload does not post twice:
+A component is a function that returns `Html`. Below, `layout` wraps any
+page's content, and `signup_form` draws the form. The form posts to
+`/signup`, and its handler reads the field with `Request.form_value`. When
+the input is wrong, the handler draws the form again with the error. When
+it is right, it redirects with a 303, so reloading the next page does not
+post the form twice. `main` sends two posts through the router without a
+network, one good and one bad, to show the answers:
 
 ```nomi-run
 import {
@@ -102,8 +105,8 @@ dbg line 61: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</titl
 -->
 
 Each `${...}` is escaped for where it stands, so the `<ada>` typed into the
-form comes back as text in the `value` attribute. A slot holding a `Maybe`
-shows its value or nothing. Static files such as the htmx script and a
+form comes back as text in the `value` attribute, not as a tag. A `${...}`
+holding a `Maybe` shows its value, or nothing when it is `None`. Static files such as the htmx script and a
 stylesheet go in a folder the program embeds and serves with
 `http.file_server_embedded`, as the next section does with a Vite build.
 [HTTP](/http/#handlers-and-routes) covers templates, routes and errors in
@@ -166,9 +169,9 @@ dbg line 25: Response.text(list_todos(http_testing.request(.Get, "/api/todos")))
 
 ### Shared types
 
-`nomi types` writes a TypeScript declaration for each `pub` type of the
-files it is given that crosses as JSON. `nomi types api.nomi -o
-web/src/api.ts` writes:
+`nomi types` reads the Nomi files you name and writes a TypeScript
+declaration for each `pub` type in them that is sent as JSON.
+`nomi types api.nomi -o web/src/api.ts` writes:
 
 ```ts
 export interface Todo {
@@ -178,9 +181,10 @@ export interface Todo {
 }
 ```
 
-Run it from an npm script before Vite starts or builds, so a change to a
-Nomi type shows up as a TypeScript error in the frontend. npm runs scripts
-in `web/`, so the path goes up a level:
+Run it from an npm script before Vite starts or builds, so `api.ts` never
+falls behind the Nomi code. When a Nomi type changes, your editor shows
+the TypeScript code that no longer fits, and `npm run build` fails on it.
+npm runs scripts from inside `web/`, so the path goes up a level:
 
 ```json
 {
@@ -213,8 +217,8 @@ Run the two servers side by side: `nomi run app.nomi` serves the API on
 port 8080, and `npm run dev` in `web/` serves the frontend on Vite's port
 with hot reloading. Vite's `server.proxy` forwards every `/api` request to
 Nomi, so the page calls the API on its own origin and needs no CORS
-headers. The compression plugin, `vite-plugin-compression2`, is for the
-release build below:
+headers. The config also adds a compression plugin for the release build,
+described below; install it with `npm install -D vite-plugin-compression2`:
 
 ```ts
 // web/vite.config.ts
@@ -235,8 +239,11 @@ compile, so run `npm run build` once before the first `nomi run`.
 
 ### Serving the build
 
-`app.nomi` routes `/api` to the handlers and everything else to the
-embedded build:
+`app.nomi` routes `/api/todos` to its handler and every other path to the
+embedded build. The `App` struct and `boot` give the server a supervisor
+for its connections, as in [HTTP](/http/). Paths in an embedded tree start
+at the module root, so `Files.sub` makes `web/dist` the root the server
+serves from:
 
 ```nomi-run compile-only
 // FILE: app.nomi
@@ -300,32 +307,36 @@ pub fn list_todos(_request: Request) -> Response {
 `single_page: True` answers a browser's request for a page route such as
 `/settings` with `index.html`, so the client-side router takes it from
 there, while a missing `/assets/x.js` stays a 404. Every file goes out
-with its SHA-256 as its `ETag`, so an unchanged `index.html` costs a 304.
+with its SHA-256 as its `ETag`, so a browser asking again for an
+unchanged `index.html` gets a 304 with no body.
 Vite names the files under `assets` by their contents' hash, and
 `immutable: ["assets"]` lets a browser keep them for a year. The
-compression plugin writes a `.br` and a `.gz` beside each file, and the
-server sends one in its place to a browser that takes it
+compression plugin writes a `.br` and a `.gz` copy beside each file, and
+the server sends the compressed copy to any browser that accepts it
 ([reference](/reference/http/#httpserve_embedded)).
 
 ### Releasing
 
 `npm run build` in `web/` writes `web/dist`, and then `nomi build app.nomi`
-embeds it into one executable. The frontend must be built first, since
-`nomi build` carries whatever `web/dist` holds when it runs:
+embeds it into one executable. Build the frontend first, since
+`nomi build` takes whatever `web/dist` holds at that moment. The `build`
+script above also runs `nomi types`:
 
 ```console
 $ (cd web && npm run build)
 $ nomi build app.nomi
 ```
 
-The executable needs no `web/` folder beside it.
+Copy the executable to the server and run it; it needs no `web/` folder
+beside it.
 
 ## Nomi in the page
 
-`nomi build --web` writes a folder a static host serves, holding the program
-as WebAssembly and the JavaScript that runs it, and `nomi run --web` serves
-it while you work. A function marked `export fn` can be called from the
-page's own JavaScript, with values passed as JSON. [Building &
+`nomi build --web` writes a folder that any static host can serve. It
+holds the program as WebAssembly and the JavaScript that runs it.
+`nomi run --web` serves the same page while you work. The page's own
+JavaScript can call any function marked `export fn`, passing values as
+JSON. [Building &
 Shipping](/building-and-shipping/#web-pages) covers both, and [Calling Nomi
 from a page](/building-and-shipping/#calling-nomi-from-a-page) shows a page
 calling a program's functions.
