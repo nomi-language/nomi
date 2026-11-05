@@ -29,6 +29,7 @@ var directoryImportFiles = map[string]string{
 	"plugins/billing/pay.nomi":        "pub fn amount() -> Int {\n    5\n}\n",
 	"users.nomi":                      "pub fn count() -> Int {\n    6\n}\n",
 	"views/admin/reports/weekly.nomi": "pub fn total() -> Int {\n    7\n}\n",
+	"jobs/admin.nomi":                 "pub fn count() -> Int {\n    8\n}\n",
 }
 
 // directoryImportErrors is the diagnostics of main.nomi, written as main,
@@ -319,6 +320,16 @@ fn main() {
 }
 `,
 		"3:11: 'notifications' is already imported on line 2 from db::notifications; two imports cannot bind one name; import the directories (`import db` and `import jobs`) and write `db::notifications` and `jobs::notifications`, or import one under another name with `as`")
+	rejects(t, `import {
+    views::admin
+    jobs::admin
+}
+
+fn main() {
+    _ = admin::users.render(admin::users.UserDetail{name: ""})
+}
+`,
+		"3:11: 'admin' is already imported on line 2 from views::admin; two imports cannot bind one name; import the directories (`import views` and `import jobs`) and write `views::admin` and `jobs::admin`, or import one under another name with `as`")
 	accepts(t, `import {
     db::notifications
     jobs::notifications as job_notifications

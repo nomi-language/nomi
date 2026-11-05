@@ -254,6 +254,14 @@ func (c *Checker) innerLoader() analysis.FileLoader {
 		}
 		// An empty virtual file parses to no nodes and is still that file.
 		if !virtual {
+			// A directory the virtual files are under is a directory
+			// import's, whatever else the path could name: with no root,
+			// the base loader reads any path as the standard library's.
+			if len(modulePath) > 0 && modulePath[0] != "std" {
+				if dir := c.virtualDirectory(modulePath); dir != nil {
+					return nil, dir
+				}
+			}
 			var err error
 			nodes, err = base(projectRoot, modulePath)
 			if err != nil {
