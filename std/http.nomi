@@ -230,7 +230,8 @@ impl Status {
         code
     }
 
-    /// Go's `StatusText`: "Not Found", or "" for a code Go does not name.
+    /// The reason phrase registered for the status, "Not Found" for 404, or
+    /// "" for a code that has none.
     //! import std::http.Status
     //!
     //! assert Status.text(Status.not_found) == "Not Found"
@@ -297,7 +298,9 @@ pub type Headers List<#(String, String)>
 derive Equatable for Headers
 
 impl Headers {
-    /// Go's `CanonicalHeaderKey`: `content-type` is `Content-Type`.
+    /// `name` as HTTP writes header names, each word capitalized:
+    /// `content-type` is `Content-Type`. A name that holds a space or other
+    /// character a header name cannot is answered as it is.
     //! import std::http.Headers
     //!
     //! assert Headers.canonical_key("x-request-id") == "X-Request-Id"
@@ -381,30 +384,24 @@ impl Headers {
     }
 
     /// Writes the headers in wire format, `Name: value` lines each ending
-    /// in CRLF, sorted by name, leaving out the names in `except`: Go's
-    /// `Header.Write` and `WriteSubset`.
+    /// in CRLF, sorted by name, leaving out the names in `except`. A line
+    /// break in a value is written as a space and the value is trimmed, so
+    /// no value can add a line. It writes as Go's `Header.WriteSubset`.
     //! import std::http.Headers
     //! import std::io.Writer
     //!
     //! #(_, written) = Writer.collect(fn w -> Headers.write_to(Headers[#("b", "2"), #("A", "1")], w))
     //! assert Bytes.to_string(written) == Ok("A: 1\r\nB: 2\r\n")
+    //!
+    //! #(_, folded) = Writer.collect(fn w -> Headers.write_to(Headers[#("X", " a\r\nb ")], w))
+    //! assert Bytes.to_string(folded) == Ok("X: a  b\r\n")
     //
     pub fn write_to(
         headers: Headers,
         w: io.Writer,
         except: List<String> = [],
     ) -> Result<Unit, io.Error> {
-        Headers(fields) = headers
-        skipped = except |> Iter.map(Headers.canonical_key) |> Iter.to_list()
-
-        lines =
-            fields
-            |> Iter.map(fn #(name, value) -> #(Headers.canonical_key(name), value))
-            |> Iter.filter(fn #(name, _) -> not (skipped |> Iter.any(fn s -> s == name)))
-            |> Iter.sort_by(fn #(name, _) -> name)
-            |> Iter.map(fn #(name, value) -> "${name}: ${value}\r\n")
-
-        io.Writer.write_text(w, String.join(lines))
+        io.Writer.write_text(w, http_host.headers_wire(flat(headers), except))
     }
 }
 
@@ -688,28 +685,18 @@ impl Protocol {
         protocol.major > major or protocol.major == major and protocol.minor >= minor
     }
 
-    /// Reads an HTTP version, `HTTP/1.1`: Go's `ParseHTTPVersion`.
+    /// Reads an HTTP version: `HTTP/`, a digit, a `.` and a digit, as in
+    /// `HTTP/1.1`.
     //! import std::http.Protocol
     //!
     //! assert Protocol.parse("HTTP/2.0") == Some(Protocol{major: 2, minor: 0})
     //! assert Protocol.parse("HTTP/x") == None
+    //! assert Protocol.parse("HTTP/1.-1") == None
     //
     pub fn parse(text: String) -> Maybe<Protocol> {
-        case String.strip_prefix(text, "HTTP/") {
-            Some(rest) ->
-                case String.split(rest, ".") {
-                    [a, b] ->
-                        String.to_int(a)
-                        |> Maybe.flat_map(fn major -> {
-                            String.to_int(b) |> Maybe.map(fn minor -> Protocol{major, minor})
-                        })
-
-                    _ ->
-                        None
-                }
-
-            None ->
-                None
+        case http_host.parse_http_version(text) {
+            [major, minor] -> Some(Protocol{major, minor})
+            _ -> None
         }
     }
 }
@@ -760,9 +747,9 @@ pub struct Request {
 }
 
 impl Request {
-    /// The form, as Go's `Request.Form`: the fields of the body
-    /// (`post_form`) and then the URL's query. It reads the body, which a
-    /// request can do once, so keep what it answers.
+    /// The form's fields: those of the body (`post_form`) and then the
+    /// URL's query. It reads the body, which a request can do once, so keep
+    /// what it answers.
     //! import std::http.{Body, Method, Request}
     //! import std::http_testing
     //! import std::url.Query
@@ -777,8 +764,8 @@ impl Request {
         Ok(Query([..posted, ..query]))
     }
 
-    /// The fields of the body, as Go's `Request.PostForm`: a URL-encoded
-    /// body of a `POST`, `PUT` or `PATCH`, or a multipart form's fields.
+    /// The fields of the body: a URL-encoded body of a `POST`, `PUT` or
+    /// `PATCH`, or a multipart form's fields.
     /// Empty for any other request. It reads the body, at most 10 MB of a
     /// URL-encoded one or the request's `body_limit`, and answers
     /// `Error.BodyTooLarge` past that.
@@ -822,8 +809,8 @@ impl Request {
         Query.parse(text) |> Result.map_err(fn e -> Error.Form{reason: e.reason})
     }
 
-    /// The first value of `key` in the form, as Go's `Request.FormValue`:
-    /// `None` when the form has none or does not parse.
+    /// The first value of `key` in the form (`form`), or `None` when the
+    /// form has none or does not parse.
     pub fn form_value(request: Request, key: String) -> Maybe<String> {
         Request.form(request) |> Result.to_maybe() |> Maybe.flat_map(fn q -> Query.get(q, key))
     }
@@ -924,6 +911,9 @@ impl Request {
     //!
     //! r = Request.add_cookie(http_testing.request(Method.Get, "/"), Cookie{name: "a", value: "1"})
     //! assert Request.cookie(r, "a") |> Maybe.map(fn c -> c.value) == Some("1")
+    //!
+    //! spaced = Request.add_cookie(r, Cookie{name: "b", value: "x y"})
+    //! assert Headers.get(spaced.headers, "Cookie") == Some("a=1; b=\"x y\"")
     //
     pub fn cookies(request: Request) -> List<Cookie> {
         Headers.values(request.headers, "Cookie")
@@ -941,17 +931,13 @@ impl Request {
         Request.cookies_named(request, name) |> List.head()
     }
 
-    /// The request with `cookie` added to its `Cookie` header, as Go's
-    /// `Request.AddCookie`: only its name and value are sent.
+    /// The request with `cookie` added to its `Cookie` header. Only its name
+    /// and value are sent; a character a value cannot carry is dropped,
+    /// and a value with a space or a comma is quoted.
     pub fn add_cookie(request: Request, cookie: Cookie) -> Request {
-        pair = "${cookie.name}=${cookie.value}"
-
-        headers = case Headers.get(request.headers, "Cookie") {
-            Some(existing) -> Headers.set(request.headers, "Cookie", "${existing}; ${pair}")
-            None -> Headers.set(request.headers, "Cookie", pair)
-        }
-
-        #{..request, headers}
+        existing = Headers.get(request.headers, "Cookie") |> Maybe.with_default("")
+        line = http_host.add_cookie(existing, Cookie.parts(cookie))
+        #{..request, headers: Headers.set(request.headers, "Cookie", line)}
     }
 
     /// The request with a body that fails past `max` bytes, as Go's
@@ -982,24 +968,24 @@ impl Request {
         Headers.get(request.headers, "Referer")
     }
 
-    /// The user and password of a `Basic` `Authorization` header.
+    /// The user and password of a `Basic` `Authorization` header, whose
+    /// scheme may be written in any case.
     //! import std::http.Request
     //! import std::url.Url
     //!
     //! r = Request.with_basic_auth(Request{url: Url`https://example.com`}, "ann", "pw")
     //! assert Request.basic_auth(r) == Some(#("ann", "pw"))
+    //!
+    //! lower = #{..r, headers: Headers[#("Authorization", "basic YW5uOnB3")]}
+    //! assert Request.basic_auth(lower) == Some(#("ann", "pw"))
     //
     pub fn basic_auth(request: Request) -> Maybe<#(String, String)> {
-        Headers.get(request.headers, "Authorization")
-        |> Maybe.flat_map(fn v -> String.strip_prefix(v, "Basic "))
-        |> Maybe.flat_map(fn encoded -> base64.decode(encoded) |> Result.to_maybe())
-        |> Maybe.flat_map(fn data -> Bytes.to_string(data) |> Result.to_maybe())
-        |> Maybe.flat_map(fn text -> {
-            case String.split(text, ":") {
-                [user, ..rest] -> Some(#(user, String.join(rest, ":")))
-                _ -> None
-            }
-        })
+        authorization = Headers.get(request.headers, "Authorization") |> Maybe.with_default("")
+
+        case http_host.basic_auth(authorization) {
+            [user, password] -> Some(#(user, password))
+            _ -> None
+        }
     }
 
     /// The request with a `Basic` `Authorization` header for `user` and
@@ -1285,13 +1271,13 @@ impl Response {
         Response{status, headers, body: Body.Text("${message}\n")}
     }
 
-    /// Go's `NotFound`: a 404 with `404 page not found`.
+    /// A 404 whose plain-text body is `404 page not found`.
     pub fn not_found() -> Response {
         Response.error(Status.not_found, "404 page not found")
     }
 
-    /// Go's `Redirect`: a redirect to `to`, which may be relative to the
-    /// request's path, with a short HTML body for a `GET` or `HEAD`.
+    /// A redirect to `to`, which may be relative to the request's path,
+    /// with `status` and a short HTML body for a `GET` or `HEAD`.
     //! import std::http.{Method, Response, Status}
     //! import std::http_testing
     //!
@@ -1310,13 +1296,13 @@ impl Response {
         )
     }
 
-    /// Go's `ServeContent`: `data` as the response to `request`, named
-    /// `name` for its `Content-Type` when no header sets one, answering a
-    /// `Range` with 206 and the `If-*` conditional headers against
-    /// `modified` and the `ETag` in `headers`. The response carries
-    /// `headers`, set before Go's code runs, so one there is what it reads:
-    /// an `ETag` makes an `If-None-Match` that names it a 304, and a
-    /// `Content-Type` is kept.
+    /// `data` as the response to `request`. Its `Content-Type` comes from
+    /// the extension of `name`, or from the data itself, unless `headers`
+    /// sets one. A `Range` is answered with 206 and the parts asked for, and
+    /// the `If-*` conditional headers are checked against `modified` and
+    /// the `ETag` in `headers`, so an `If-None-Match` that names it is a
+    /// 304. The response carries `headers`. It answers as Go's
+    /// `ServeContent` does.
     //! import std::http.{Method, Response, Status}
     //! import std::http_testing
     //!
@@ -2700,41 +2686,54 @@ fn from_go(parts: List<String>) -> Response {
     }
 }
 
-/// Go's `NotFoundHandler`: answers every request with `Response.not_found`.
+/// A handler that answers every request with `Response.not_found`.
 pub fn not_found(_request: Request) -> Response {
     Response.not_found()
 }
 
-/// Go's `RedirectHandler`: a handler that redirects every request to `to`.
+/// A handler that redirects every request to `to` with `status`
+/// (`Response.redirect`).
 pub fn redirect_to(to: String, status: Status) -> (Request) -> Response {
     fn request -> Response.redirect(request, to, status)
 }
 
-/// Go's `StripPrefix`: middleware that removes `prefix` from the request's
-/// path before `handler` sees it, and answers 404 to a path without it.
+/// Middleware that removes `prefix` from the request's path, and from its
+/// escaped form, before `handler` sees it, and answers 404 to a path
+/// without it.
 //! import std::http.{Body, Method, Request, Response}
 //! import std::http_testing
+//! import std::url.Url
 //!
-//! show = http.strip_prefix(fn r -> Response{body: Body.Text(r.url.path)}, "/static")
+//! show = http.strip_prefix(fn r -> Response{body: Body.Text(Url.escaped_path(r.url))}, "/static")
 //! assert Response.text(show(http_testing.request(Method.Get, "/static/a.css"))) == Ok("/a.css")
 //! assert show(http_testing.request(Method.Get, "/a.css")).status == Status.not_found
+//!
+//! assert Response.text(show(http_testing.request(Method.Get, "/static/a%2Fb.css")))
+//!     == Ok("/a%2Fb.css")
 //
 pub fn strip_prefix(handler: Handler, prefix: String) -> (Request) -> Response {
     fn request -> {
-        case String.strip_prefix(request.url.path, prefix) {
-            Some(rest) ->
+        // An escaped path must lose the prefix too, as Go's does.
+        raw = case request.url.raw_path {
+            Some(r) -> String.strip_prefix(r, prefix) |> Maybe.map(Some)
+            None -> Some(None)
+        }
+
+        case #(String.strip_prefix(request.url.path, prefix), raw) {
+            #(Some(rest), Some(raw_path)) ->
                 ToResponse.to_response(
-                    handler(#{..request, url: #{..request.url, path: rest, raw_path: None}})
+                    handler(#{..request, url: #{..request.url, path: rest, raw_path}})
                 )
 
-            None ->
+            _ ->
                 Response.not_found()
         }
     }
 }
 
-/// Go's `AllowQuerySemicolons`: middleware that reads a `;` in the query
-/// as Go did before 1.17, as a `&`.
+/// Middleware that reads a `;` in the query as a `&`, for clients that
+/// still separate fields with `;`. Without it, a `;` in the query is an
+/// error to `Query.parse`.
 //! import std::http.{self, Body, Method, Request, Response}
 //! import std::http_testing
 //! import std::url.{Query, Url}
@@ -2760,9 +2759,9 @@ pub fn allow_query_semicolons(handler: Handler) -> (Request) -> Response {
     }
 }
 
-/// Go's `TimeoutHandler`: middleware that answers `503 Service
-/// Unavailable` with `message` when `handler` has not answered within
-/// `after`, and stops the handler's task.
+/// Middleware that answers `503 Service Unavailable` with `message` when
+/// `handler` has not answered within `after`, and stops the handler's
+/// task.
 //! import std::duration.Duration
 //! import std::http.{self, Body, Method, Request, Response, Status}
 //! import std::http_testing
@@ -2880,8 +2879,9 @@ impl Display for Origin {
     }
 }
 
-/// Go's `CrossOriginProtection`: which cross-origin requests to let
-/// through. A `GET`, `HEAD` or `OPTIONS` always passes.
+/// Which cross-origin requests to let through, for
+/// `cross_origin_protection`, which guards against cross-site request
+/// forgery. A `GET`, `HEAD` or `OPTIONS` always passes.
 pub struct CrossOrigin {
     /// Origins whose requests pass.
     trusted_origins: List<Origin> = []
@@ -2893,11 +2893,13 @@ pub struct CrossOrigin {
 }
 
 impl CrossOrigin {
-    /// Whether `request` passes, as Go's `CrossOriginProtection.Check`: a
-    /// safe method passes; then a `Sec-Fetch-Site` of `same-origin` or
-    /// `none`, or else an `Origin` whose host is the request's `Host`, or
-    /// none at all (not a browser); and any request from a trusted origin.
-    /// The bypass patterns are `cross_origin_protection`'s to apply.
+    /// Whether `request` passes: a safe method passes; then a
+    /// `Sec-Fetch-Site` of `same-origin` or `none`, or else an `Origin`
+    /// whose host is the request's `Host`, or none at all (not a browser);
+    /// and any request from a trusted origin. An empty header counts as
+    /// missing. The bypass patterns are `cross_origin_protection`'s to
+    /// apply. The check is Go's `CrossOriginProtection.Check`, with its
+    /// reasons.
     //! import std::http.{CrossOrigin, Method, Origin, Request}
     //! import std::http_testing
     //!
@@ -2913,59 +2915,23 @@ impl CrossOrigin {
     //!
     //! trusting = CrossOrigin{trusted_origins: [Origin`https://evil.example`]}
     //! assert CrossOrigin.check(trusting, from("cross-site")) == Ok(Unit)
+    //!
+    //! no_origin = #{..post, headers: Headers[#("Sec-Fetch-Site", ""), #("Origin", "")]}
+    //! assert CrossOrigin.check(CrossOrigin{}, no_origin) == Ok(Unit)
     //
     pub fn check(options: CrossOrigin, request: Request) -> Result<Unit, Error> {
-        safe = request.method == Method.Get
-            or request.method == Method.Head
-            or request.method == Method.Options
+        trusted = options.trusted_origins |> Iter.map(fn o -> "${o}") |> Iter.to_list()
+        host = Maybe.with_default(request.host, "")
+        method = Method.text(request.method)
 
-        if safe { return Ok(Unit) }
-        origin = Headers.get(request.headers, "Origin")
-
-        trusted = case origin {
-            Some(o) -> Iter.any(options.trusted_origins, fn t -> "${t}" == o)
-            None -> False
-        }
-
-        case Headers.get(request.headers, "Sec-Fetch-Site") {
-            Some(site) when site == "same-origin" or site == "none" ->
-                Ok(Unit)
-
-            Some(_) ->
-                if trusted {
-                    Ok(Unit)
-                } else {
-                    Err(
-                        Error.CrossOrigin{
-                            reason: "cross-origin request detected from Sec-Fetch-Site header",
-                        }
-                    )
-                }
-
-            None ->
-                case origin {
-                    None ->
-                        Ok(Unit)
-
-                    Some(o) -> {
-                        host = Url.parse(o) |> Result.to_maybe() |> Maybe.map(fn u -> u.host)
-
-                        if trusted or host == request.host {
-                            Ok(Unit)
-                        } else {
-                            Err(
-                                Error.CrossOrigin{
-                                    reason: "cross-origin request detected, and/or browser is out of date: Sec-Fetch-Site is missing, and Origin does not match Host",
-                                }
-                            )
-                        }
-                    }
-                }
+        case http_host.cross_origin_check(method, host, flat(request.headers), trusted) {
+            "" -> Ok(Unit)
+            reason -> Err(Error.CrossOrigin{reason})
         }
     }
 }
 
-/// Go's `CrossOriginProtection.Handler`: middleware that sends a request
+/// Middleware that sends a request
 /// `CrossOrigin.check` refuses to `options.deny`, or answers `403`, and
 /// passes one that matches a bypass pattern unchecked. Each `Origin` was
 /// checked when it was made, so the middleware itself cannot fail.
@@ -3017,9 +2983,9 @@ pub fn cross_origin_protection(handler: Handler, options: CrossOrigin) -> (Reque
     }
 }
 
-/// Go's `MaxBytesHandler`: middleware that limits each request's body to
-/// `max` bytes (`Request.limit_body`), which lowers the server's
-/// `max_body` or replaces the form readers' defaults.
+/// Middleware that limits each request's body to `max` bytes
+/// (`Request.limit_body`), which lowers the server's `max_body` or
+/// replaces the form readers' defaults.
 //! import std::http.{self, Body, Method, Request, Response}
 //! import std::http_testing
 //!
@@ -3453,8 +3419,8 @@ fn is_request_id(text: String) -> Bool {
         })
 }
 
-/// Go's `ServeFile`: the file at `path` as the response to `request`,
-/// with ranges and conditional requests (`Response.content`). A directory
+/// The file at `path` as the response to `request`, with ranges and
+/// conditional requests (`Response.content`). A directory
 /// is redirected to its path with a trailing slash, then answered with its
 /// `index.html` or a listing of its entries; a request for `.../index.html`
 /// is redirected to `./`. A missing file is a 404 and one that cannot be
@@ -3492,8 +3458,8 @@ pub fn serve_file(request: Request, file: String) -> Response {
     }
 }
 
-/// Go's `FileServer`: a handler that answers each request with the file
-/// under `root` its cleaned path names (`serve_file`).
+/// A handler that answers each request with the file under `root` its
+/// cleaned path names (`serve_file`).
 ///
 /// With `single_page`, a request for a page route that names no file is
 /// answered with `root`'s `index.html`, status 200, so a single-page app
@@ -3869,15 +3835,17 @@ fn failed(error: io.Error) -> Response {
     }
 }
 
-/// Go's `DetectContentType`: the media type of `data` from at most its
-/// first 512 bytes, `application/octet-stream` when nothing matches.
+/// The media type of `data`, guessed from at most its first 512 bytes by
+/// the WHATWG MIME sniffing rules, as Go's `DetectContentType` guesses it:
+/// `text/plain; charset=utf-8` for text, `application/octet-stream` when
+/// nothing matches.
 //! assert http.detect_content_type(String.to_bytes("<html>")) == "text/html; charset=utf-8"
 //
 pub fn detect_content_type(data: Bytes) -> String {
     http_host.detect_content_type(data)
 }
 
-/// Go's `TimeFormat` of `at`, as HTTP headers write dates:
+/// `at` as HTTP headers write dates, in GMT:
 /// `Mon, 02 Jan 2006 15:04:05 GMT`.
 //! import std::instant.Instant
 //!
@@ -3887,7 +3855,8 @@ pub fn format_time(at: Instant) -> String {
     http_host.format_time(Instant.as_nanos(at))
 }
 
-/// Go's `ParseTime`: a date in any of the three formats HTTP allows.
+/// A date in any of the three formats HTTP allows: the one `format_time`
+/// writes, RFC 850's and ANSI C's `asctime`.
 pub fn parse_time(text: String) -> Result<Instant, Error> {
     http_host.parse_time(text)
     |> Result.map(Instant.from_nanos)
@@ -3919,9 +3888,8 @@ pub enum MaxAge {
 
 derive Equatable for MaxAge
 
-/// An HTTP cookie, as Go's `http.Cookie`: what a `Set-Cookie` header sets
-/// or a `Cookie` header sends. `raw_expires`, `raw` and `unparsed` are set
-/// by parsing only.
+/// An HTTP cookie: what a `Set-Cookie` header sets or a `Cookie` header
+/// sends. `raw_expires`, `raw` and `unparsed` are set by parsing only.
 pub struct Cookie {
     name: String
     value: String
@@ -3970,7 +3938,10 @@ impl Cookie {
         |> Result.map_err(fn reason -> Error.Protocol{reason})
     }
 
-    /// Whether Go would write the cookie, as its `Cookie.Valid`.
+    /// `Ok` when the cookie can be written in a `Set-Cookie` header: its
+    /// name is a token, and its value, path, domain and expiry hold only
+    /// what the header allows, and a partitioned cookie is secure.
+    /// Otherwise `Error.Protocol` says what is wrong.
     pub fn validate(cookie: Cookie) -> Result<Unit, Error> {
         reason = http_host.cookie_valid(Cookie.parts(cookie))
 
@@ -4056,8 +4027,8 @@ impl Cookie {
     }
 }
 
-/// The `Set-Cookie` value, as Go's `Cookie.String`: "" for a cookie Go
-/// cannot write.
+/// The `Set-Cookie` value, or "" for a cookie that cannot be written
+/// (`Cookie.validate`).
 impl Display for Cookie {
     fn to_string(cookie: Cookie) -> String {
         http_host.cookie_text(Cookie.parts(cookie))

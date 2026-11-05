@@ -1913,6 +1913,14 @@ operating system's, one implementation for the whole disk and for an
 `*os.Root` with every path written with `/` on every system, and an
 in-memory one, which resolves symlinks a name at a time.
 
+std/path cleans, joins and takes a path's last name and directory with
+Go's `path` package, through the internal module `std/path_host`
+(rt/path.go, pure, so a typed literal's handler may reach it). The rest
+is Nomi over those: `extension` and `stem`, which differ from Go's `Ext`
+(no leading dot, none for `.bashrc`), `is_absolute`, which also takes a
+drive, `relative`, which Go's `path` lacks, and `matches`, whose `**` and
+hidden-name rule Go's `Match` does not have.
+
 Each `rt.Frame` carries the backend it reaches: the machine's, else the
 build's (the disk natively, one in-memory file system on js/wasm). `nomi
 test`, in process and in a Go-FFI wrapper, gives a test file the disk with
@@ -1934,7 +1942,7 @@ A server is Go's `http.Server` (internal/stdhttp/server.go). Go calls its handle
 
 `Router` builds Go's `ServeMux` over its patterns (`http_host.new_mux`), each with a handler that only records which pattern matched and its wildcards' values; `http_host.route` runs the mux on a recorder and answers the match, or what the mux wrote itself (a redirect, a 405, a 404). So pattern syntax, precedence, conflicts and path cleaning are Go's own. `Response.redirect` and `Response.content` run Go's `Redirect` and `ServeContent` on a recorder the same way; `http.serve_file` reads through std/fs and hands the bytes to `ServeContent`. Cookies cross as lists of their fields, and a `CookieJar` is Go's cookiejar as a handle (rt.HTTPJar).
 
-A listener registers a drain hook (`rt.OnDrain`) when it binds, so when the program starts draining its supervisors the server runs Go's `Server.Shutdown` before any grace period: it stops accepting, the requests it took finish, and `serve` returns, which ends the drain. With `Redirects.Decide` the Go client follows no redirect and std/http's `send_following` follows them on the calling task, since Go would run the callback on its own goroutine. A multipart form crosses as a flat `List<Bytes>` (`http_host.parse_multipart`, `encode_multipart`), parsed and written by Go's `mime/multipart` over bytes already read; `Body.Multipart`'s boundary is a digest of its parts, so its `Content-Type` and its bytes, computed separately, agree. The form readers read a body through `read_capped`, in Nomi, which copies at most one byte past the limit into `Writer.collect` and leaves the rest of the stream unread; the limit is the request's `body_limit` (set by `Request.limit_body`, which also wraps the stream in Go's `MaxBytesReader` semantics, and applied to every request by `Server.max_body` in `answer`), else 10 MB for a URL-encoded form and 32 MB for a multipart one. A read that the `MaxBytesReader` cuts off exactly at `body_limit` is reported as `Error.BodyTooLarge`. Every middleware (`timeout`, `cross_origin_protection`, `cors`, `log_requests`, `security_headers`, `request_id` and the rest) is a Nomi function that takes the handler first and answers a handler, with no host function of its own. `cross_origin_protection` builds one `Router` per bypass pattern, since overlapping patterns are fine there and one router refuses them.
+A listener registers a drain hook (`rt.OnDrain`) when it binds, so when the program starts draining its supervisors the server runs Go's `Server.Shutdown` before any grace period: it stops accepting, the requests it took finish, and `serve` returns, which ends the drain. With `Redirects.Decide` the Go client follows no redirect and std/http's `send_following` follows them on the calling task, since Go would run the callback on its own goroutine. A multipart form crosses as a flat `List<Bytes>` (`http_host.parse_multipart`, `encode_multipart`), parsed and written by Go's `mime/multipart` over bytes already read; `Body.Multipart`'s boundary is a digest of its parts, so its `Content-Type` and its bytes, computed separately, agree. The form readers read a body through `read_capped`, in Nomi, which copies at most one byte past the limit into `Writer.collect` and leaves the rest of the stream unread; the limit is the request's `body_limit` (set by `Request.limit_body`, which also wraps the stream in Go's `MaxBytesReader` semantics, and applied to every request by `Server.max_body` in `answer`), else 10 MB for a URL-encoded form and 32 MB for a multipart one. A read that the `MaxBytesReader` cuts off exactly at `body_limit` is reported as `Error.BodyTooLarge`. Every middleware (`timeout`, `cross_origin_protection`, `cors`, `log_requests`, `security_headers`, `request_id` and the rest) is a Nomi function that takes the handler first and answers a handler, with no host function of its own. `cross_origin_protection` builds one `Router` per bypass pattern, since overlapping patterns are fine there and one router refuses them, and asks `CrossOrigin.check`, which runs Go's `CrossOriginProtection.Check` (`http_host.cross_origin_check`) over the trusted origins and the Nomi request's method, `Host` and headers. It does not hand Go the request the server received (`Request.incoming`): a middleware before it may have changed the headers, and the check must read what the handler holds. The other questions Go answers about a request's parts cross the same way, as plain strings: `Headers.write_to` (`Header.WriteSubset`), `Protocol.parse` (`ParseHTTPVersion`), `Request.basic_auth` and `Request.add_cookie`.
 
 `std/tls` and `std/net` are lowered with each program too, and their crossings sit in `std/http_host` beside HTTP's, implemented in internal/stdhttp (tls.go, netconn.go), so the HTTP, TLS and TCP Go sides share one adapter package. A `ClientConfig` or `ServerConfig` is a Nomi value; each use builds Go's `*tls.Config` from its parts (`http_host.tls_config`, then `tls_with_certificate` per certificate) and holds it as a `TlsConfig` handle for that use. A `Certificate` is a handle over Go's `tls.Certificate`, its key never read back. A `Connection` is a handle (rt.NetConn) over a `net.Conn`, TCP or `*tls.Conn`, with one rt `Reader` and one unbuffered `Writer` made when it opens; a `context.AfterFunc` on the context of the task that dialed sets a past deadline when it ends, so a cancelled task's reads and writes stop. A listener (rt.NetListener) accepts on a goroutine into a channel, as the HTTP server hands requests over, so `Listener.accept` can stop for the waiting task's cancellation or an accept deadline; it registers a drain hook that closes it. `net.Error` sorts Go's errors with `errors.Is` against the system's error numbers (not matched on Windows). `http.serve_here` answers requests as tasks of the enclosing `concurrent` block, which `http_testing.with_server` uses with a certificate `http_host.test_certificate` makes; `http.reverse_proxy` is Nomi over the client's send. `dial_with`, `tls_dial` and `lookup` carry the `connect` class, which js/wasm and wasip1 lack: a browser offers a program only `fetch`, so there each answers the no-sockets error (`noSocketsMessage`).
 
@@ -2045,9 +2053,11 @@ backend runs; `Inline` passes it without the rollback rule, and
 
 ## Mail
 
-`std/mail` and `std/mail_testing` are written in Nomi alone and lowered
-with each program. There is no host function and no Go SMTP code: the
-SMTP client speaks the protocol over std/net's `Connection`, upgrades with
+`std/mail` and `std/mail_testing` are written in Nomi and lowered with
+each program. Two encodings are Go's, through the internal module
+`std/mail_host` (rt/mail.go, pure): quoted-printable bodies are written by
+`mime/quotedprintable`, and the `Date` header is `time`'s `RFC1123Z` in
+UTC. There is no Go SMTP code: the SMTP client speaks the protocol over std/net's `Connection`, upgrades with
 `tls.client` for STARTTLS or dials with `tls.dial` for TLS from the first
 byte, and reads replies with `Reader.read_line`. So sending mail inherits
 std/net's `connect` class (`nomi build` checks the target with no row of
@@ -2064,9 +2074,9 @@ subject, display name or header value that is not printable ASCII or holds
 `=?`, quoted-printable bodies, base64 attachments, CRLF line ends, header
 lines folded before spaces at 78 characters. Boundaries are fixed strings
 starting `=_`, which neither quoted-printable nor base64 can write, so the
-output is deterministic for a given Message-ID and date. The date is
-computed from Unix time with Hinnant's civil-from-days, so std/mail does
-not import std::calendar.
+output is deterministic for a given Message-ID and date. Encoded words
+stay in Nomi because they are cut between graphemes, where Go's
+`mime.BEncoding` cuts between runes.
 
 `mail_testing.with_smtp_server` serves one connection at a time on a task
 of its `concurrent` block, with `http_host.test_certificate` for STARTTLS.
@@ -2074,8 +2084,8 @@ of its `concurrent` block, with `http_host.test_certificate` for STARTTLS.
 in std's `//!` cases. `vmhost/mail_smtp_test.go` runs a Nomi program
 against a fake server written in Go (STARTTLS with AUTH PLAIN and LOGIN,
 TLS from the first byte, no TLS) and reads what arrives with Go's
-net/mail, mime and mime/multipart, so the encoder is checked by parsers
-that share nothing with it.
+net/mail, mime and mime/multipart, so the headers, encoded words and
+multipart structure are checked by parsers that share nothing with them.
 
 ## Object storage
 
