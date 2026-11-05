@@ -1564,7 +1564,8 @@ of the exact result as a signed int64, so a hash stays a 64-bit number.
 - JSON: an integer of any length decodes to an exact `Int` and encodes as its
   digits. nomi.js and nomi-wasi.js hand JavaScript an Int past
   `Number.MAX_SAFE_INTEGER` as a BigInt and take a BigInt argument as the Int
-  it holds; nomi.d.ts types an Int as `number | bigint`.
+  it holds; nomi.d.ts types an Int as `number | bigint`, and `nomi types`,
+  for JSON a frontend reads with `JSON.parse`, as `number`.
 - A Range's count protocol inside rt counts in int64; a range of more
   elements than that declines there, while `known_count` answers the exact
   count.
@@ -2598,6 +2599,35 @@ from its data section, since `debug/buildinfo` cannot read a WebAssembly
 module. A project of lib/ modules at the release's commit is appended to
 nomi-vm-lib from the target's lib archive, found and checked the same way
 ([Prebuilt lib runners](#prebuilt-lib-runners)).
+
+### TypeScript declarations
+
+`internal/webtypes` maps Nomi types to the TypeScript of the JSON their
+`ToJson` writes, for both nomi.d.ts (`nomi build --web`) and `nomi types`.
+Both use one `Writer`, which differs only in `Ints`: nomi.d.ts writes an
+Int as `number | bigint`, which nomi.js hands JavaScript, and `nomi types`
+as `number`, which `JSON.parse` yields.
+
+The writer reads the checked program, not the source: `AddProgram` indexes
+each module's type declarations with the analysis type its scope holds,
+and a field's type is the checker's, so a type named through an import,
+a directory path or an alias resolves as the checker resolved it. A
+declaration is keyed by (file, name), since an origin names a file only
+within one program and every entry's origin is `<entry>`; each program
+keeps its own origin-to-file map. `nomi types` checks each program root of
+the named files as `nomi check` does (`programRoots`) and adds every
+program to one writer.
+
+Writing has two passes. The first visits the roots (the named files' public
+types, or the exported functions' signatures) and records each declaration
+they reach, in the order reached. `Seal` then names them: a Nomi name taken
+by two declarations, or a reserved one (`Record`, and nomi.d.ts's own
+types), is qualified by the fewest trailing path elements of each file that
+tell them apart. The second pass writes the references and the
+declarations under those names. A derived impl's JSON keys come from
+`analysis.DerivedJSONKeys`, the rule the derive synthesis writes them by.
+A std type maps by name through a table of what std's impls write; a type
+whose `ToJson` is hand-written is declared `unknown`.
 
 ## REPL
 
