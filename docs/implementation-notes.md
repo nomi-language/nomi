@@ -431,8 +431,28 @@ time with `path.Match`, so it sees each match's directory entry (a
 symbolic link stays one), skips hidden names and other modules'
 directories in a walk, and records an error per pattern.
 
+A pattern that matches nothing because its base (`EmbedInfo.Bases`'s
+rule, `patternBase`) does not exist, from the root or from the declaring
+file's directory, records no error: its index goes in
+`EmbedInfo.Missing`. The expansion passes the missing bases to std/embed's
+constructor as a second argument, a list of string literals, which makes
+each an empty directory of the tree, so `Files.sub` of it is an empty
+tree. Nothing in the front end reports it: `analysis.EmbedWarnings`
+answers a file's warnings (`EmbedInfo.Warnings`, code `embed-missing`),
+which vmhost hands to `WithWarnings` once a load has checked the program
+(`Program.Warnings`; `nomi run`, `check`, `test`, the FFI wrapper's modes
+and the REPL pass one; `nomi check --format json` writes them as records
+of severity `warning`), and the language server publishes them as
+warnings beside `dbg` and `todo` (`embedWarningDiagnostics`). A build
+refuses them as errors where it refuses a `todo`
+(`Program.missingEmbeds` in `image`, `EmbedInfo.MissingErrors`), which
+covers every target and the FFI wrapper's builds. A program with a
+warning is not kept (`Program.keep`), so a hit never hides one; its
+pattern's base is a tree of its record like any other, so the base
+appearing is a miss.
+
 The declaration expands into the `once` it names, as a `noun` does:
-`once site: embed$.Files = embed$.from_entries(<EmbeddedFiles>)`, with a
+`once site: embed$.Files = embed$.from_entries(<EmbeddedFiles>, [<missing bases>])`, with a
 hidden import of std/embed, whose private constructor the expansion
 reaches. `ast.EmbeddedFiles` holds each file's path, its `Source` (the
 path on disk, or the data file's key) and its size and SHA-256, which the
@@ -493,7 +513,9 @@ function when its reference resolves to a `Files` function over std/embed's
 `web.site`), or a `Files.sub` of one with a literal directory under `!` or
 `?`. A file's interface keeps an expanded `once`'s value, so a check
 against interfaces reads the same paths
-(`TestEmbeddedPathsCheckTheSameAgainstInterfaces`).
+(`TestEmbeddedPathsCheckTheSameAgainstInterfaces`), and the missing bases
+with them (the constructor's second argument): a literal at or under one
+is not checked (`embedTree.unchecked`).
 
 The language server's sites set `SkipEmbedContents`: it finds the files
 and their sizes without reading them, and records no input, so an edit to
