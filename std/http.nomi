@@ -1303,7 +1303,10 @@ impl Response {
     /// Go's `ServeContent`: `data` as the response to `request`, named
     /// `name` for its `Content-Type` when no header sets one, answering a
     /// `Range` with 206 and the `If-*` conditional headers against
-    /// `modified` and an `ETag` header the response does not set here.
+    /// `modified` and the `ETag` in `headers`. The response carries
+    /// `headers`, set before Go's code runs, so one there is what it reads:
+    /// an `ETag` makes an `If-None-Match` that names it a 304, and a
+    /// `Content-Type` is kept.
     //! import std::http.{Method, Response, Status}
     //! import std::http_testing
     //!
@@ -1312,12 +1315,19 @@ impl Response {
     //! r = Response.content(ranged, "f.txt", None, String.to_bytes("hello"))
     //! assert r.status == Status.partial_content
     //! assert Response.text(r) == Ok("el")
+    //!
+    //! tagged = Headers[#("ETag", "\"v1\"")]
+    //! again = #{..request, headers: Headers.set(request.headers, "If-None-Match", "\"v1\"")}
+    //!
+    //! assert Response.content(again, "f.txt", None, String.to_bytes("hello"), headers: tagged).status
+    //!     == Status.not_modified
     //
     pub fn content(
         request: Request,
         name: String,
         modified: Maybe<Instant>,
         data: Bytes,
+        headers: Headers = Headers[],
     ) -> Response {
         from_go(
             http_host.answer_content(
@@ -1328,6 +1338,7 @@ impl Response {
                 modified
                 |> Maybe.map(Instant.as_nanos)
                 |> Maybe.with_default(-1),
+                flat(headers),
                 data,
             )
         )
@@ -2929,15 +2940,38 @@ pub fn serve_file(request: Request, file: String) -> Response {
 
 /// Go's `FileServer`: a handler that answers each request with the file
 /// under `root` its cleaned path names (`serve_file`).
-pub fn file_server(root: String) -> (Request) -> Response {
+///
+/// With `single_page`, a request for a page route that names no file is
+/// answered with `root`'s `index.html`, status 200, so a single-page app
+/// whose client-side router owns `/settings` loads at that URL
+/// (`is_page_route`). A request for a missing asset is still a 404.
+//! import std::fs_testing.{self, Sandbox}
+//! import std::http.{Method, Response, Status}
+//! import std::http_testing
+//!
+//! site = file_server("site", single_page: True)
+//! page = http_testing.request(Method.Get, "/settings")
+//! page = #{..page, headers: Headers.set(page.headers, "Accept", "text/html")}
+//!
+//! ran = fs_testing.run(Sandbox{files: %{"site/index.html" => "<div id=root></div>"}}, fn -> {
+//!     #(site(page), site(http_testing.request(Method.Get, "/app.js")))
+//! })
+//!
+//! #(shell, script) = ran.value
+//! assert Response.text(shell) == Ok("<div id=root></div>")
+//! assert script.status == Status.not_found
+//
+pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Response {
     fn request -> {
-        asked = if String.starts_with(request.url.path, "/") {
-            request.url.path
-        } else {
-            "/${request.url.path}"
-        }
+        file = path.join(root, path.clean(rooted(request.url.path)))
 
-        serve_file(request, path.join(root, path.clean(asked)))
+        if single_page
+            and is_page_route(request)
+            and fs.metadata(file) is Err(io.Error.NotFound{}) {
+            serve_file(request, path.join(root, "index.html"))
+        } else {
+            serve_file(request, file)
+        }
     }
 }
 
@@ -2948,7 +2982,59 @@ pub fn file_server(root: String) -> (Request) -> Response {
 /// `index.html`; one with no `index.html` is a 404, since an embedded
 /// tree is not listed. A request for `.../index.html` is redirected to
 /// `./`. A missing file is a 404.
-pub fn serve_embedded(request: Request, files: Files, file: String) -> Response {
+///
+/// The file's SHA-256, which the compiler took when it read the file, is
+/// its strong `ETag`, so a request whose `If-None-Match` names it is a 304
+/// with no body. A file under one of the `immutable` directories (paths in
+/// `files`, such as Vite's `assets`) is sent with `Cache-Control: public,
+/// max-age=31536000, immutable`: list only directories whose files have
+/// their contents' hash in their names, as a bundler writes them, since a
+/// browser keeps such a file for a year without asking again. Any other
+/// file is sent with `Cache-Control: no-cache`, which has a browser ask
+/// each time and get the 304 while the file is unchanged.
+///
+/// A file that has a precompressed sibling, `file.br` or `file.gz` as
+/// Vite's and webpack's compression plugins write them, is sent as that
+/// sibling when the request's `Accept-Encoding` takes its coding (`br`
+/// first), with `Content-Encoding`, the original name's `Content-Type`,
+/// and the sibling's own `ETag`. Every answer for such a file carries
+/// `Vary: Accept-Encoding`. Nothing is compressed while the program runs.
+//! import std::http.{Method, Response, Status}
+//! import std::http_testing
+//!
+//! files = Files.from_bytes([
+//!     #("index.html", String.to_bytes("<p>home</p>")),
+//!     #("assets/app-3f9a1b2c.js", String.to_bytes("go()")),
+//!     #("assets/app-3f9a1b2c.js.gz", String.to_bytes("zipped")),
+//! ])
+//!
+//! get = http_testing.request(Method.Get, "/assets/app-3f9a1b2c.js")
+//! js = serve_embedded(get, files, "assets/app-3f9a1b2c.js", immutable: ["assets"])
+//! assert Headers.get(js.headers, "Cache-Control") == Some("public, max-age=31536000, immutable")
+//! assert Headers.get(js.headers, "Content-Type") == Some("text/javascript; charset=utf-8")
+//! assert Headers.get(js.headers, "Vary") == Some("Accept-Encoding")
+//! assert Response.text(js) == Ok("go()")
+//!
+//! gzip = #{..get, headers: Headers.set(get.headers, "Accept-Encoding", "gzip, deflate")}
+//! zipped = serve_embedded(gzip, files, "assets/app-3f9a1b2c.js")
+//! assert Headers.get(zipped.headers, "Content-Encoding") == Some("gzip")
+//! assert Headers.get(zipped.headers, "Content-Type") == Some("text/javascript; charset=utf-8")
+//! assert Response.text(zipped) == Ok("zipped")
+//!
+//! home = serve_embedded(http_testing.request(Method.Get, "/"), files, ".")
+//! etag = Headers.get(home.headers, "ETag")!
+//! assert Headers.get(home.headers, "Cache-Control") == Some("no-cache")
+//!
+//! again = http_testing.request(Method.Get, "/")
+//! again = #{..again, headers: Headers.set(again.headers, "If-None-Match", etag)}
+//! assert serve_embedded(again, files, ".").status == Status.not_modified
+//
+pub fn serve_embedded(
+    request: Request,
+    files: Files,
+    file: String,
+    immutable: List<String> = [],
+) -> Response {
     asked = request.url.path
 
     if String.ends_with(asked, "/index.html") {
@@ -2962,17 +3048,17 @@ pub fn serve_embedded(request: Request, files: Files, file: String) -> Response 
                     if not String.ends_with(asked, "/") {
                         Response.redirect(request, "${path.base(asked)}/", Status.moved_permanently)
                     } else {
-                        case Files.read(files, path.join(file, "index.html")) {
-                            Ok(data) -> Response.content(request, "index.html", None, data)
-                            Err(_) -> Response.not_found()
+                        index = path.join(file, "index.html")
+
+                        if Files.exists(files, index) {
+                            embedded_file(request, files, index, immutable)
+                        } else {
+                            Response.not_found()
                         }
                     }
 
                 _ ->
-                    case Files.read(files, file) {
-                        Ok(data) -> Response.content(request, path.base(file), None, data)
-                        Err(e) -> failed(e)
-                    }
+                    embedded_file(request, files, file, immutable)
             }
 
         Err(e) ->
@@ -2982,9 +3068,9 @@ pub fn serve_embedded(request: Request, files: Files, file: String) -> Response 
 
 /// `file_server` over files a program embeds (std::embed): a handler that
 /// answers each request with the file its cleaned path names in `files`
-/// (`serve_embedded`). A path is cleaned before it is looked up, so no
-/// request reaches outside the tree. Serve a folder's files at the root
-/// with `Files.sub`:
+/// (`serve_embedded`, which `immutable` is passed to). A path is cleaned
+/// before it is looked up, so no request reaches outside the tree. Serve
+/// a folder's files at the root with `Files.sub`:
 ///
 /// ```nomi
 /// embed site `static`
@@ -2993,16 +3079,171 @@ pub fn serve_embedded(request: Request, files: Files, file: String) -> Response 
 ///     http.file_server_embedded(Files.sub(site, "static")!)
 /// }
 /// ```
-pub fn file_server_embedded(files: Files) -> (Request) -> Response {
+///
+/// With `single_page`, a request for a page route that names no file is
+/// answered with the root `index.html`, status 200, as `file_server`
+/// answers it. A Vite build's `dist` is served so:
+///
+/// ```nomi
+/// embed web `web/dist`
+///
+/// fn frontend() -> (Request) -> Response {
+///     http.file_server_embedded(Files.sub(web, "web/dist")!, single_page: True, immutable: ["assets"])
+/// }
+/// ```
+//! import std::http.{Method, Response, Status}
+//! import std::http_testing
+//!
+//! app = file_server_embedded(
+//!     Files.from_bytes([
+//!         #("index.html", String.to_bytes("<div id=root></div>")),
+//!         #("assets/app-3f9a1b2c.js", String.to_bytes("go()")),
+//!     ]),
+//!     single_page: True,
+//!     immutable: ["assets"],
+//! )
+//!
+//! page = http_testing.request(Method.Get, "/settings/profile")
+//! page = #{..page, headers: Headers.set(page.headers, "Accept", "text/html,*/*;q=0.8")}
+//! assert app(page).status == Status.ok
+//! assert Response.text(app(page)) == Ok("<div id=root></div>")
+//!
+//! missing = http_testing.request(Method.Get, "/assets/gone-0a1b2c3d.js")
+//! assert app(missing).status == Status.not_found
+//
+pub fn file_server_embedded(
+    files: Files,
+    single_page: Bool = False,
+    immutable: List<String> = [],
+) -> (Request) -> Response {
     fn request -> {
-        asked = if String.starts_with(request.url.path, "/") {
-            request.url.path
+        file = String.drop(path.clean(rooted(request.url.path)), 1)
+
+        if single_page and is_page_route(request) and not Files.exists(files, file) {
+            embedded_file(request, files, "index.html", immutable)
         } else {
-            "/${request.url.path}"
+            serve_embedded(request, files, file, immutable: immutable)
+        }
+    }
+}
+
+/// Whether `request` asks for a page a single-page app's client-side
+/// router answers, which `file_server` and `file_server_embedded` answer
+/// with `index.html` under `single_page`: a `GET` or `HEAD`, whose path's
+/// last segment has no extension (`/settings`, not `/assets/app.js`), from
+/// a client that takes HTML (its `Accept` names `text/html`, as a
+/// browser's navigation does and a `fetch` of data does not).
+//! import std::http.Method
+//! import std::http_testing
+//!
+//! asked = fn method: Method, target: String, accept: String -> {
+//!     r = http_testing.request(method, target)
+//!     #{..r, headers: Headers.set(r.headers, "Accept", accept)}
+//! }
+//!
+//! html = "text/html,application/xhtml+xml,*/*;q=0.8"
+//! assert is_page_route(asked(Method.Get, "/settings/profile", html))
+//! refute is_page_route(asked(Method.Get, "/assets/app.js", html))
+//! refute is_page_route(asked(Method.Post, "/settings", html))
+//! refute is_page_route(asked(Method.Get, "/api/users", "application/json"))
+//! refute is_page_route(asked(Method.Get, "/api/users", "*/*"))
+//
+pub fn is_page_route(request: Request) -> Bool {
+    takes_html =
+        Headers.values(request.headers, "Accept")
+        |> Iter.any(fn v -> String.contains(String.lowercase(v), "text/html"))
+
+    (request.method == Method.Get or request.method == Method.Head)
+        and path.extension(request.url.path) is None
+        and takes_html
+}
+
+/// `asked` with a leading `/`.
+fn rooted(asked: String) -> String {
+    if String.starts_with(asked, "/") {
+        asked
+    } else {
+        "/${asked}"
+    }
+}
+
+/// The embedded file at `file`, which is one, as the response to
+/// `request`: `serve_embedded`'s headers, and its precompressed sibling
+/// when the request takes it.
+fn embedded_file(
+    request: Request,
+    files: Files,
+    file: String,
+    immutable: List<String>,
+) -> Response {
+    siblings =
+        [#("br", "${file}.br"), #("gzip", "${file}.gz")]
+        |> Iter.filter(fn #(_, sibling) -> Files.exists(files, sibling))
+        |> Iter.to_list()
+
+    codings = accepted_codings(request)
+
+    #(sent, coding) =
+        siblings
+        |> Iter.find(fn #(c, _) -> Iter.contains(codings, c))
+        |> Maybe.map(fn #(coding, sibling) -> #(sibling, Some(coding)))
+        |> Maybe.with_default(#(file, None))
+
+    cache = if Iter.any(immutable, fn dir -> String.starts_with(file, "${path.clean(dir)}/")) {
+        "public, max-age=31536000, immutable"
+    } else {
+        "no-cache"
+    }
+
+    case Files.read(files, sent) {
+        Ok(data) -> {
+            sum = Files.sum(files, sent) |> Result.with_default("")
+
+            vary = if Iter.is_empty(siblings) {
+                []
+            } else {
+                [#("Vary", "Accept-Encoding")]
+            }
+
+            encoding = case coding {
+                Some(c) -> [#("Content-Encoding", c)]
+                None -> []
+            }
+
+            headers = Headers(
+                Iter.flatten([[#("ETag", "\"${sum}\""), #("Cache-Control", cache)], vary, encoding])
+            )
+
+            Response.content(request, path.base(file), None, data, headers: headers)
         }
 
-        serve_embedded(request, files, String.drop(path.clean(asked), 1))
+        Err(e) ->
+            failed(e)
     }
+}
+
+/// The content codings `request`'s `Accept-Encoding` takes, lowercased,
+/// without one it gives `q=0`.
+fn accepted_codings(request: Request) -> List<String> {
+    Headers.values(request.headers, "Accept-Encoding")
+    |> Iter.flat_map(fn v -> String.split(v, ","))
+    |> Iter.reject(fn item -> {
+        Iter.drop(String.split(item, ";"), 1)
+        |> Iter.any(fn p -> {
+            case String.strip_prefix(String.trim(p), "q=") {
+                Some(q) -> String.replace(q, "0", "") == "" or String.replace(q, "0", "") == "."
+                None -> False
+            }
+        })
+    })
+    |> Iter.map(fn item -> {
+        String.split(item, ";")
+        |> Iter.first()
+        |> Maybe.with_default("")
+        |> String.trim()
+        |> String.lowercase()
+    })
+    |> Iter.to_list()
 }
 
 fn directory(request: Request, dir: String) -> Response {

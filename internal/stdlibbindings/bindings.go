@@ -560,6 +560,7 @@ func RtFuncs() []Binding {
 		// An embedded file is read from the program itself, which every
 		// target has: no class.
 		{Name: "embed_host.read", Fn: rt.EmbeddedRead},
+		{Name: "embed_host.sum", Fn: rt.EmbeddedSum},
 		{Name: "fs_host.read", Fn: stdio.Read, Class: ClassFiles},
 		{Name: "fs_host.read_text", Fn: stdio.ReadText, Class: ClassFiles},
 		{Name: "fs_host.write", Fn: stdio.Write, Class: ClassFiles},

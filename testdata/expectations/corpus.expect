@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 683
-declared-cases 3854
+declared-cases 3856
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2806,8 +2806,8 @@ T nomi run: <root>/tests/14-modules-and-packaging/dotted_type_names/telemetry.no
 T
 C 14-modules-and-packaging/embedded_files/embedded_files_test.nomi
 E 0
-N 11
-H 20bb1f4b8c0aa87dfb1d5922c4f2f2a72caf4fc3b6dd6dd82eac6f4b6f76188e
+N 13
+H 64de57bc3a788e63e50c4631fd24f99a73158cab6419ba81513ec97e7a4269bb
 T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: each declaration holds the files its patterns match, from the module root
 T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file reads as bytes or text
 T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a directory lists and walks
@@ -2815,7 +2815,9 @@ T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.no
 T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file server answers from the embedded files
 T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file server redirects a directory and an index
 T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file server answers 404 for what it does not serve (5 cases)
-T test result: ok. 11 passed, 0 failed
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a file server sends each file's SHA-256 as its ETag, taken when the program compiled
+T ok <root>/tests/14-modules-and-packaging/embedded_files/embedded_files_test.nomi :: a single-page file server answers a page route with the root index.html
+T test result: ok. 13 passed, 0 failed
 T
 C 14-modules-and-packaging/embedded_files/web/site.nomi
 E 1

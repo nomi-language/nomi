@@ -236,14 +236,16 @@ pub host fn new_mux(patterns: List<String>) -> Result<Mux, List<String>>
 pub host fn route(mux: Mux, method: String, host: String, target: String) -> List<String>
 
 /// Go's `ServeContent` for `data` named `name`, modified at `modified`
-/// nanoseconds (negative for unknown): `["answer", status, body, name,
-/// value, ...]`.
+/// nanoseconds (negative for unknown), with the response headers `set`
+/// (name and value alternating) in place first: `["answer", status, body,
+/// name, value, ...]`.
 pub host fn answer_content(
     method: String,
     target: String,
     headers: List<String>,
     name: String,
     modified: Int,
+    set: List<String>,
     data: Bytes,
 ) -> List<String>
 

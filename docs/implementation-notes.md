@@ -469,6 +469,16 @@ live as long as the program holds them. The source is the host's
 - vmrunner's `imageEmbedded` for a built program: the image's files
   region, found by sum (`ir.Image.Files`), [below](#nomi-build).
 
+`Files.sum` crosses into std/embed_host's `sum` (`rt.EmbeddedSum`), which
+answers the ref's sum from the table and reads nothing; the image already
+holds it, so the format did not change for it. std/http's
+`serve_embedded` sends it as the file's strong `ETag` through
+`Response.content`'s `headers`, which `http_host.answer_content` sets on
+the recorder before Go's `ServeContent` runs, so Go answers
+`If-None-Match` and `If-Range` against it. A precompressed sibling
+(`file.br`, `file.gz`) is a file of the tree like any other, with its own
+sum, so its `ETag` differs from the original's with no extra record.
+
 The kept program stamps each embedded file as a single file beside the
 pattern bases' trees (`vmhost/cache.go`), since a tree's walk skips hidden
 names and `node_modules`, which `all:` embeds: an edit to an embedded

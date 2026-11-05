@@ -37,6 +37,7 @@ import {
     bytes.{Byte, Bytes}
     embed_host
     fs.{Entry, Kind, Metadata}
+    hash
     instant.Instant
     int.Int
     io.Error
@@ -309,6 +310,43 @@ impl Files {
             None ->
                 Err(Error.NotFound{path: p})
         }
+    }
+
+    /// The SHA-256 of the contents of the file at `p`, in lowercase hex.
+    /// An embedded file's was taken when the program was compiled, so it
+    /// is answered without reading the file: `http.serve_embedded` sends
+    /// it as the file's `ETag`.
+    //! files = Files.from_bytes([#("a.txt", String.to_bytes("abc"))])
+    //!
+    //! assert Files.sum(files, "a.txt")
+    //!     == Ok("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    //!
+    //! assert Files.sum(files, "b.txt") == Err(Error.NotFound{path: "b.txt"})
+    //
+    pub fn sum(files: Files, p: String) -> Result<String, Error> {
+        k = key(p)?
+
+        case Map.get(files.files, k) {
+            Some(Contents.Held(data)) -> Ok(hash.sha256_hex(data))
+            Some(Contents.Stored{handle}) -> Ok(embed_host.sum(handle, p))
+            None when Map.get(files.dirs, k) is Some(_) -> Err(Error.IsADirectory{path: p})
+            None -> Err(Error.NotFound{path: p})
+        }
+    }
+
+    /// A tree of the files `entries` name, each a path and its contents,
+    /// held in the value rather than embedded: what a test serves in
+    /// place of an `embed`. Each path is cleaned (`path.clean`).
+    //! files = Files.from_bytes([#("./static//a.css", String.to_bytes("a"))])
+    //!
+    //! assert Files.paths(files) == ["static/a.css"]
+    //! assert Files.read_text(files, "static/a.css") == Ok("a")
+    //
+    pub fn from_bytes(entries: List<#(String, Bytes)>) -> Files {
+        entries
+        |> Iter.map(fn #(p, data) -> #(path.clean(p), data))
+        |> Iter.to_list()
+        |> from_held()
     }
 
     /// Whether a file or directory is at `p`.

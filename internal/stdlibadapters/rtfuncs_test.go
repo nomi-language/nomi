@@ -700,11 +700,13 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"part_reader", "part_form_name", "part_file_name", "multipart_write", "close_connections"} {
 		elsewhere["http_host."+k] = true
 	}
-	// std/embed_host's read answers from the machine's table of embedded
-	// files, which a program's `embed` fills; vmrunner's
-	// TestOpenImageAt_StartingReadsTheCodeAndAFileOnlyWhenRead and
-	// cmd/nomi's embed tests run it through Nomi programs.
+	// std/embed_host's read and sum answer from the machine's table of
+	// embedded files, which a program's `embed` fills; vmrunner's
+	// TestOpenImageAt_StartingReadsTheCodeAndAFileOnlyWhenRead, cmd/nomi's
+	// embed tests and the embedded_files corpus case run them through Nomi
+	// programs.
 	elsewhere["embed_host.read"] = true
+	elsewhere["embed_host.sum"] = true
 	var missing []string
 	for _, b := range stdlibbindings.RtFuncs() {
 		if p.covered[b.Name] == 0 && !elsewhere[b.Name] {
