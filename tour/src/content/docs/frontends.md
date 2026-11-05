@@ -319,9 +319,9 @@ with its SHA-256 as its `ETag`, so a browser asking again for an
 unchanged `index.html` gets a 304 with no body.
 Vite names the files under `assets` by their contents' hash, and
 `immutable: ["assets/**"]` lets a browser keep them for a year. Each
-pattern is a glob over the file's path in the tree
-([`path.matches`](/reference/path/#pathmatches)), so `**` is needed to
-reach inside a folder. The compression plugin writes a `.br` and a `.gz`
+entry is a glob over the file's path in the tree
+([`path.matches`](/reference/path/#pathmatches)); one with no wildcard
+names a folder and covers everything in it, so `["assets"]` works too. The compression plugin writes a `.br` and a `.gz`
 copy beside each file, and the server sends the compressed copy to any
 browser that accepts it
 ([reference](/reference/http/#httpserve_embedded)).

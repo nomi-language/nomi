@@ -2992,8 +2992,9 @@ pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Resp
 /// sent with `Cache-Control: public, max-age=31536000, immutable`. Match
 /// only files that have their contents' hash in their names, as a bundler
 /// writes them, since a browser keeps such a file for a year without
-/// asking again. A pattern is matched against the whole path, so a bare
-/// directory name such as `assets` matches no file under it. Any other
+/// asking again. A pattern with no wildcard (`*`, `?` or `[`) names a
+/// file or a directory, and a directory covers every file under it, as in
+/// an `embed` pattern: `assets` is `assets/**`. Any other
 /// file is sent with `Cache-Control: no-cache`, which has a browser ask
 /// each time and get the 304 while the file is unchanged.
 ///
@@ -3170,6 +3171,18 @@ pub fn is_page_route(request: Request) -> Bool {
     (request.method == Method.Get or request.method == Method.Head) and takes_html
 }
 
+/// Whether `file` is one an `immutable` entry `pattern` covers: a glob
+/// (`path.matches`), or with no wildcard the file itself or every file
+/// under the directory it names.
+fn immutable_match(pattern: String, file: String) -> Bool {
+    if Iter.any(["*", "?", "["], fn w -> String.contains(pattern, w)) {
+        path.matches(pattern, file)
+    } else {
+        named = path.clean(pattern)
+        file == named or String.starts_with(file, "${named}/")
+    }
+}
+
 /// `asked` with a leading `/`.
 fn rooted(asked: String) -> String {
     if String.starts_with(asked, "/") {
@@ -3201,7 +3214,7 @@ fn embedded_file(
         |> Maybe.map(fn #(coding, sibling) -> #(sibling, Some(coding)))
         |> Maybe.with_default(#(file, None))
 
-    cache = if Iter.any(immutable, fn pattern -> path.matches(pattern, file)) {
+    cache = if Iter.any(immutable, fn pattern -> immutable_match(pattern, file)) {
         "public, max-age=31536000, immutable"
     } else {
         "no-cache"
