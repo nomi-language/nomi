@@ -172,6 +172,16 @@ func Loader(virtualFiles map[string]string) analysis.FileLoader {
 			nodes, _ := ParseSource(src)
 			return nodes, nil
 		}
-		return base(root, modulePath)
+		nodes, err := base(root, modulePath)
+		if err != nil {
+			keys := make([]string, 0, len(virtualFiles))
+			for k := range virtualFiles {
+				keys = append(keys, k)
+			}
+			if dir := analysis.VirtualDirectory(modulePath, keys, nil); dir != nil {
+				return nil, dir
+			}
+		}
+		return nodes, err
 	}
 }

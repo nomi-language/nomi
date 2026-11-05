@@ -233,11 +233,6 @@ func TestMissingImport_ModuleRootIsNotAFile(t *testing.T) {
 			entry: "import std.nosuchfile\n\nfn main() {\n    nosuchfile.x()\n}\n",
 			want:  "1:8-11: " + msg + "; import a file in it, such as `std::io`",
 		},
-		{
-			name:  "file API import",
-			entry: "import std\n\nfn main() {\n    std.print(\"hi\")\n}\n",
-			want:  "1:8-11: " + msg + "; import a file in it, such as `std::io`",
-		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

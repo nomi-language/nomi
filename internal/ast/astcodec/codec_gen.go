@@ -3842,6 +3842,10 @@ func (e *Encoder) structImportStmt(x *ast.ImportStmt) {
 	e.bool(x.IncludeParent)
 	e.int(int64(x.SelfLine))
 	e.int(int64(x.SelfCol))
+	e.len(x.PathUses == nil, len(x.PathUses))
+	for i14 := range x.PathUses {
+		e.string(string(x.PathUses[i14]))
+	}
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
 }
@@ -3882,6 +3886,12 @@ func (d *Decoder) structImportStmt(x *ast.ImportStmt) {
 	x.IncludeParent = bool(d.bool())
 	x.SelfLine = int(d.int())
 	x.SelfCol = int(d.int())
+	if n15 := d.len(); n15 >= 0 {
+		x.PathUses = make([]string, n15)
+		for i16 := range x.PathUses {
+			x.PathUses[i16] = string(d.string())
+		}
+	}
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }

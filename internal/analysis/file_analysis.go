@@ -55,11 +55,16 @@ func (d *FileDecls) scopeNames(types bool) []string {
 // FileDecls is the declaration part of a file's analysis. See FileAnalysis.
 type FileDecls struct {
 	ModuleScope *Scope
-	// ImportedFiles maps the short name of each file the file imports at
-	// its top as a file to the full paths imported under it, for the hint
-	// that names the full path where a local or a declaration shadows the
-	// short name. A single-segment path has no entry.
-	ImportedFiles map[string][]string
+	// ImportedPaths are the file's path-only imports at its top, in order,
+	// for the hints of a path at a use that reaches nothing and of a short
+	// name a local shadows.
+	ImportedPaths []ImportedPath
+	// pathErrors are the positions of the paths at a use the builder
+	// reported (walkPath), where the checker reports no unknown type too.
+	pathErrors map[Pos]bool
+	// unboundImports are the path-only imports that bind nothing, since
+	// another import or a declaration holds the name (markUnbound).
+	unboundImports map[*ast.ImportStmt]bool
 	// ScopeNames are names the file could reach without declaring or
 	// importing them, which a "did you mean" hint offers beside the ones
 	// in its scope, a capitalized one for a type and any other for a

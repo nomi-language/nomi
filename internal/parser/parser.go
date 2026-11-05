@@ -96,6 +96,7 @@ func Parse(tokens []token.Token) ([]ast.Node, error) {
 	if err = withStrayPrompt(tokens, p.firstError(err)); err != nil {
 		return nil, err
 	}
+	NotePathUses(stmts)
 	return stmts, nil
 }
 
@@ -112,6 +113,7 @@ func ParseFile(tokens []token.Token) ([]ast.Node, []ast.Trivia, error) {
 		return nil, nil, err
 	}
 	attachDangling(stmts, p.fileEndTrivia, tokens)
+	NotePathUses(stmts)
 	return stmts, p.fileEndTrivia, nil
 }
 
@@ -290,6 +292,7 @@ func (p *Parser) parseWithRecovery() ([]ast.Node, []ParseError) {
 			return a.Line < b.Line || a.Line == b.Line && a.Col < b.Col
 		})
 	}
+	NotePathUses(stmts)
 	return stmts, withStrayPrompts(p.tokens, p.errors)
 }
 

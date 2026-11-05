@@ -2150,6 +2150,16 @@ type ImportStmt struct {
 	// Both are zero when IncludeParent is false.
 	SelfLine int
 	SelfCol  int
+	// PathUses are the paths the import's scope writes below the name a
+	// path-only import binds, each without that name and with `::` between
+	// its segments, sorted and once each: `users` and `reports::daily` for
+	// `import views::admin` in a file that writes `admin::users.index(rows)`
+	// and `admin::reports::daily.show()`. The parser sets it from the file's
+	// text (NotePathUses); it does not know whether the import names a file
+	// or a directory. When it names a directory, these are the files the
+	// import reaches, and the only ones a build loads through it (spec §14
+	// *Directory imports*). Nil for a selective import.
+	PathUses []string
 	Line     int
 	Col      int
 }
