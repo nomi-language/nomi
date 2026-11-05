@@ -270,60 +270,8 @@ The page cannot listen on a port, so this one does not run here.
 [embeds](/building-and-shipping/#executables), so a built server needs no
 folder beside it.
 
-A React or Vue frontend built with Vite ships the same way. Keep it in
-`web/`, and while developing run Vite's dev server with its
-`server.proxy` sending `/api` to `http://localhost:8080`, where `nomi run`
-serves the API. For a release, `npm run build` writes `web/dist`, and
-then `nomi build` embeds it into one executable; `web/dist` must exist
-first, since an `embed` that matches nothing does not compile:
-
-```nomi-run compile-only
-// FILE: main.nomi
-import {
-    std::embed.Files
-    std::http.{self, Request, Response, Route, Router, Server}
-    std::supervisors.Supervisor
-}
-
-embed site `web/dist`
-
-struct App {
-    web: Supervisor
-}
-
-fn boot(_startup: Startup) -> Result<App, String> {
-    Ok(App{web: Supervisor.new(max_running: 256)})
-}
-
-fn health(_request: Request) -> Response {
-    Response{body: .Text("ok")}
-}
-
-fn main() -> Result<Unit, http.Error> {
-    frontend = http.file_server_embedded(
-        Files.sub(site, "web/dist")!,
-        single_page: True,
-        immutable: ["assets"],
-    )
-
-    router = Router.new([#(Route`GET /api/health`, health), #(Route`/`, frontend)])?
-    listener = http.listen(Server{address: ":8080"})?
-    http.serve(listener, Router.handler(router), App.web)
-    Ok(Unit)
-}
-
-// FILE: web/dist/index.html
-<div id="root"></div>
-```
-
-`single_page: True` answers a browser's request for a page route such as
-`/settings` with `index.html`, so the client-side router takes it from
-there, while a missing `/assets/x.js` stays a 404. Every file goes out
-with its SHA-256 as its `ETag`, so an unchanged `index.html` costs a 304.
-Vite names the files under `assets` by their contents' hash, and
-`immutable: ["assets"]` lets a browser keep them for a year. A `.br` or
-`.gz` file that a compression plugin writes beside one is sent in its place
-to a browser that takes it ([reference](/reference/http/#serve_embedded)).
+[Frontends](/frontends/) shows a React or Vue app built with Vite and served
+this way, with a Nomi JSON API behind it.
 
 A handler that reads a posted form with `Request.form` reads at most
 10 MB of it, and `Request.multipart_form` at most 32 MB; a larger body is
@@ -408,5 +356,5 @@ serves HTTPS, with a [`tls.Certificate`](/reference/tls/) loaded from PEM
 files. `with_server(handler, tls: True, ...)` makes a certificate for the
 test, and `server.client` trusts it.
 
-[Background Work](/background-work/) is next. It keeps work running after
-the call that started it.
+[Frontends](/frontends/) is next. It shows the ways to build the pages of a
+Nomi web app.
