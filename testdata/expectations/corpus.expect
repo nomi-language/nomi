@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 676
-declared-cases 3849
+records 681
+declared-cases 3853
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2592,14 +2592,16 @@ T test result: ok. 9 passed, 0 failed
 T
 C 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi
 E 0
-N 5
-H 29fb644506d4d62464b2981560e8e95932ba46325821b330830a0499b3909ce6
+N 7
+H 0c11aecb8a06bc192392f352f2249bfb263401d2f0b820963aa045036d2ca1df
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a list of functions widens to the stage's parameter
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a module-qualified stage with more arguments
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a lambda or capture head takes the parameter's types
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a literal head takes the parameter's type
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a then stage's capture checks the head as its argument
-T test result: ok. 5 passed, 0 failed
+T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a function value fills its defaults as the call's argument does
+T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a head at a generic parameter is checked as the call's argument
+T test result: ok. 7 passed, 0 failed
 T
 C 13-iterators-and-pipes/pipe_head_expected/shows.nomi
 E 1
@@ -3000,6 +3002,84 @@ N 1
 H 257db8f0aafade2bc6e1e54fec312538407e02c2a378e6be741c7d88fd30ca24
 T ok <root>/tests/14-modules-and-packaging/re_export_facade/re_export_facade_test.nomi :: re-export facade exposes leaf and parser items
 T test result: ok. 1 passed, 0 failed
+T
+C 14-modules-and-packaging/reexport_order/db/schema.nomi
+E 1
+N 0
+H e2d6a7c3bc7146dd141b00dfdf52d57611fb481d09dd8377ba3b6e87c19d4788
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/reexport_order/db/schema.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/reexport_order/domain/aliases.nomi
+E 1
+N 0
+H 719d8c9d1af27ab7c64dfac09c4099e3fbe4f91c18c0b90605938cf4a3cee3ac
+T --- stderr ---
+T error: no module `domain::zkinds`: no file zkinds.nomi in domain/
+T  --> <root>/tests/14-modules-and-packaging/reexport_order/domain/aliases.nomi:2:12
+T   |
+T 2 | pub import domain::zkinds.ReactionType as Kind
+T   |            ^^^^^^^^^^^^^^
+T
+T error: import alias "Kind" must be snake_case
+T  --> <root>/tests/14-modules-and-packaging/reexport_order/domain/aliases.nomi:2:43
+T   |
+T 2 | pub import domain::zkinds.ReactionType as Kind
+T   |                                           ^^^^
+T
+C 14-modules-and-packaging/reexport_order/domain/fundraising.nomi
+E 1
+N 0
+H ec01a4115332ff4ad6105e8f1a2ba60c86238ea5fade9edbf81ba65b10d143d7
+T --- stderr ---
+T error: no module `domain::zkinds`: no file zkinds.nomi in domain/
+T  --> <root>/tests/14-modules-and-packaging/reexport_order/domain/fundraising.nomi:2:8
+T   |
+T 2 | import domain::zkinds.ReactionType
+T   |        ^^^^^^^^^^^^^^
+T
+T error: unknown type "ReactionType"
+T  --> <root>/tests/14-modules-and-packaging/reexport_order/domain/fundraising.nomi:5:17
+T   |
+T 5 |     kind: Maybe<ReactionType>
+T   |                 ^^^^^^^^^^^^
+T
+T error: unknown type "ReactionType"
+T  --> <root>/tests/14-modules-and-packaging/reexport_order/domain/fundraising.nomi:8:37
+T   |
+T 8 | pub fn kind_of(form: Form) -> Maybe<ReactionType> {
+T   |                                     ^^^^^^^^^^^^
+T
+T error: struct 'Form' has no field 'kind'
+T  --> <root>/tests/14-modules-and-packaging/reexport_order/domain/fundraising.nomi:9:10
+T   |
+T 9 |     form.kind
+T   |          ^^^^
+T
+T error: struct 'Form' has no field 'kind'
+T  --> <root>/tests/14-modules-and-packaging/reexport_order/domain/fundraising.nomi:4:12
+T   |
+T 4 | pub struct Form {
+T   |            ^^^^
+T
+C 14-modules-and-packaging/reexport_order/domain/zkinds.nomi
+E 1
+N 0
+H b7e3c18a478859835da62502e501dc71cdc279220ea44c2f420e764bc418b445
+T --- stderr ---
+T error: no module `db::schema`: no file schema.nomi in db/
+T  --> <root>/tests/14-modules-and-packaging/reexport_order/domain/zkinds.nomi:3:12
+T   |
+T 3 | pub import db::schema.ReactionType
+T   |            ^^^^^^^^^^
+T
+C 14-modules-and-packaging/reexport_order/reexport_order_test.nomi
+E 0
+N 2
+H cd765db30bf74333bff3fba29114eda5bd7ce177457e3f51b39aa611f40d6a0d
+T ok <root>/tests/14-modules-and-packaging/reexport_order/reexport_order_test.nomi :: a struct field typed with a re-exported enum
+T ok <root>/tests/14-modules-and-packaging/reexport_order/reexport_order_test.nomi :: a re-export of a re-export is the same enum
+T test result: ok. 2 passed, 0 failed
 T
 C 14-modules-and-packaging/same_named_types/same_named_types_test.nomi
 E 0

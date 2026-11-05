@@ -960,6 +960,11 @@ type builder struct {
 	// site for the name is another definition site of the same symbol
 	// (bindPatternName), so the name is one binding with several sites.
 	orBound map[string]*Symbol
+
+	// reexportsDefined are the file's `pub import` statements a project
+	// build defined before any file's annotations (defineReexports), which
+	// Sweep B-ann then skips.
+	reexportsDefined map[*ast.ImportStmt]bool
 }
 
 // typeMethodSlot is one (receiver, method) key of FileAnalysis.TypeMethods.
@@ -2558,14 +2563,18 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 		repointSynthErrors(n, b.file.TypeErrors[from:])
 
 	case *ast.ImportStmt:
-		b.defineImport(n, scope, false /* nested */)
+		if !b.reexportsDefined[n] {
+			b.defineImport(n, scope, false /* nested */)
+		}
 
 	case *ast.ImportBlock:
 		// Block-form import: each entry is a regular ImportStmt. Process
 		// each like a standalone import — they're semantically identical;
 		// the block is just syntactic sugar for grouping.
 		for _, entry := range n.Entries {
-			b.defineImport(entry, scope, false)
+			if !b.reexportsDefined[entry] {
+				b.defineImport(entry, scope, false)
+			}
 		}
 
 	case *ast.Binding:

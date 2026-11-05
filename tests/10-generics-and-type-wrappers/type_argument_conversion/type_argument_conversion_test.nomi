@@ -138,9 +138,11 @@ test "Maybe and Result" {
 test "functions" {
     fs = [double]
     gs = [describe]
+    piped = fs |> apply_all(4)
 
     assert apply_all(fs, 3) == ["6"]
     assert on_ints(gs) == ["<7>"]
+    assert piped == ["8"]
 }
 
 test "tuples, records and fields" {

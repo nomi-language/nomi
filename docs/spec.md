@@ -2471,12 +2471,14 @@ name that copies it (below). A function used as a value has its full
 parameter list, with one exception: where its position
 expects a function type with fewer parameters, and each parameter past those
 has a default, the value is the function of its first parameters, and a call
-of it fills the rest from their defaults. That holds at an argument, an
-annotated binding, a field, a list element, a return and a `case` or `if`
-arm. A pipe's head is checked before the stage, so nothing is expected of
-it: `parse |> apply("1")`, where `apply` takes a `(String) -> Maybe<Int>`,
-is `` `apply` takes (String) -> Maybe<Int> as its first argument, but the pipe passes (String, Bool) -> Maybe<Int> ``,
-whose help suggests the capture `&parse(&1)`.
+of it fills the rest from their defaults. That holds at an argument, a
+pipe's head (§8 *Pipes*), an annotated binding, a field, a list element, a
+return and a `case` or `if` arm: where `apply` takes a `(String) ->
+Maybe<Int>`, `parse |> apply("1")` passes `parse` as `apply(parse, "1")`
+does. A local copy is not the function's name, so after `g = parse`,
+`apply(g, "1")` is
+`` argument 1: expected (String) -> Maybe<Int>, got (String, Bool) -> Maybe<Int> ``,
+whose help suggests the capture `&g(&1)`.
 
 ```nomi
 fn parse(s: String, strict: Bool = False) -> Maybe<Int> {

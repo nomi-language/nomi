@@ -642,6 +642,13 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		fb.builder.validateInlineOpaqueDecls(fb.nodes)
 	}
 
+	// Every file's re-exports, before any file's annotations read them.
+	reexporters := make([]reexportFile, 0, len(built))
+	for _, fb := range built {
+		reexporters = append(reexporters, reexportFile{b: fb.builder, scope: fb.fa.ModuleScope, nodes: fb.nodes})
+	}
+	defineReexports(reexporters)
+
 	// Sweep B-ann: walk type annotations across every file. This
 	// populates each file's own Impls table via
 	// defineImplBlockAnnotations. A file holds only its own impls; the

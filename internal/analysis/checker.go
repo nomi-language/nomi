@@ -6723,8 +6723,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	// Any other head is checked against the stage's first parameter, as the
 	// call's first argument is (spec §8 *Pipes*): `[number, word] |>
 	// show()` with `show(fs: List<(Int) -> Display>)` builds that list, as
-	// `show([number, word])` does. Only a function's parameter that names no
-	// type parameter: a generic one is solved from the head, as before.
+	// `show([number, word])` does. A parameter that names the callee's type
+	// parameters is the expected type as written, as checkGenericCall checks
+	// a first argument against it: `parse |> run("1")` with `f: (String) ->
+	// T` fills parse's defaults, as `run(parse, "1")` does. checkPipe then
+	// solves T from the head's type.
 	if n.Op == "|>" && !leftChecked {
 		if call, ok := n.Right.(*ast.Call); ok {
 			if !earlyCall {
@@ -7594,15 +7597,16 @@ func isConditionalExpr(n ast.Node) bool {
 // pipeHeadParam is the first parameter of the function a pipe stage calls,
 // when the head can be checked against it as the call's first argument is:
 // the callee is a function, not a variant's constructor or a type's name,
-// and the parameter names no type parameter and holds no inference variable.
-// nil otherwise.
+// and the parameter holds no inference variable. A parameter that names the
+// callee's type parameters is returned as written, the type checkGenericCall
+// checks a first argument against. nil otherwise.
 func (c *checker) pipeHeadParam(call *ast.Call, calleeTy Type) Type {
 	ft, ok := resolveTypeVar(calleeTy).(*FuncType)
 	if !ok || len(ft.Params) == 0 || ft.Params[0] == nil {
 		return nil
 	}
 	param := ft.Params[0]
-	if ContainsTypeParam(param) || containsTypeVar(param) {
+	if containsTypeVar(param) {
 		return nil
 	}
 	if _, ok := c.variantCtorCallee(call.Func, calleeTy); ok || calleeIsVariantConstructor(c, call.Func) {
@@ -14931,7 +14935,13 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	// A type-prefixed literal (`Arr[1, 2]`, `.Arr[1, 2]`) constructs the
 	// variant or list-distinct type it names, whatever list is expected.
 	// Typing it as a plain list here left an unknown prefix unreported.
-	if n.TypeName != nil || elemTy == nil || c.openElemType(elemTy) {
+	if n.TypeName != nil || elemTy == nil {
+		return c.checkListLit(n)
+	}
+	if c.openElemType(elemTy) {
+		if !containsTypeVar(elemTy) && funcShapedElem(elemTy) {
+			return c.checkListLitAgainstOpenFunc(n, elemTy)
+		}
 		return c.checkListLit(n)
 	}
 	itemTys := make([]Type, 0, len(n.Items))
@@ -14947,6 +14957,57 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	}
 	markEmbedsWidening(n, elemTy, itemTys)
 	return &ListType{Elem: elemTy}
+}
+
+// funcShapedElem reports an element type that is a function type, or a
+// tuple with one among its elements: the shapes whose items a call's open
+// element type still tells something, the number of parameters a function
+// value takes.
+func funcShapedElem(ty Type) bool {
+	switch t := ty.(type) {
+	case *FuncType:
+		return true
+	case *TupleType:
+		for _, e := range t.Elems {
+			if funcShapedElem(e) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// checkListLitAgainstOpenFunc checks each item of a list literal against
+// elemTy, an element type that names a generic callee's unsolved type
+// parameters and holds a function type, as the call checks an argument
+// against such a parameter: `run_all([parse, parse_hex], "1")` with `fs:
+// List<(String) -> T>` checks `parse` against `(String) -> T`, so its
+// defaults fill (defaultFilledFuncValue) and it joins `parse_hex`'s
+// `(String) -> Maybe<Int>`. The list's element type is the items' join, as
+// with no expected type, and the call solves its parameters from it.
+func (c *checker) checkListLitAgainstOpenFunc(n *ast.ListLit, elemTy Type) Type {
+	if len(n.Items) == 0 {
+		return c.checkListLit(n)
+	}
+	var joined Type
+	itemTys := make([]Type, 0, len(n.Items))
+	for _, item := range n.Items {
+		ty := c.checkNodeExpecting(item, elemTy)
+		if ty == nil {
+			continue
+		}
+		itemTys = append(itemTys, ty)
+		next, ok := c.joinLitElem(joined, ty)
+		if !ok {
+			c.report(errAt(item, c.typef("list element type mismatch: expected %s, got %s", joined, ty)).WithHint(c.mismatchHint(joined, ty)))
+		}
+		joined = next
+	}
+	if joined == nil {
+		return nil
+	}
+	markEmbedsWidening(n, joined, itemTys)
+	return &ListType{Elem: joined}
 }
 
 // iterElemType is T when ty is std's `Iter<T>`.
