@@ -2944,7 +2944,8 @@ pub fn serve_file(request: Request, file: String) -> Response {
 /// With `single_page`, a request for a page route that names no file is
 /// answered with `root`'s `index.html`, status 200, so a single-page app
 /// whose client-side router owns `/settings` loads at that URL
-/// (`is_page_route`). A request for a missing asset is still a 404.
+/// (`is_page_route`). A file that exists is served whatever its name, and
+/// a request for a missing asset is still a 404.
 //! import std::fs_testing.{self, Sandbox}
 //! import std::http.{Method, Response, Status}
 //! import std::http_testing
@@ -2985,11 +2986,14 @@ pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Resp
 ///
 /// The file's SHA-256, which the compiler took when it read the file, is
 /// its strong `ETag`, so a request whose `If-None-Match` names it is a 304
-/// with no body. A file under one of the `immutable` directories (paths in
-/// `files`, such as Vite's `assets`) is sent with `Cache-Control: public,
-/// max-age=31536000, immutable`: list only directories whose files have
-/// their contents' hash in their names, as a bundler writes them, since a
-/// browser keeps such a file for a year without asking again. Any other
+/// with no body. A file whose path in `files` matches one of the
+/// `immutable` patterns (std::path's `matches`: `assets/**` for every
+/// file under Vite's `assets`, `*-*.js` for hashed scripts at the root) is
+/// sent with `Cache-Control: public, max-age=31536000, immutable`. Match
+/// only files that have their contents' hash in their names, as a bundler
+/// writes them, since a browser keeps such a file for a year without
+/// asking again. A pattern is matched against the whole path, so a bare
+/// directory name such as `assets` matches no file under it. Any other
 /// file is sent with `Cache-Control: no-cache`, which has a browser ask
 /// each time and get the 304 while the file is unchanged.
 ///
@@ -3009,7 +3013,7 @@ pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Resp
 //! ])
 //!
 //! get = http_testing.request(Method.Get, "/assets/app-3f9a1b2c.js")
-//! js = serve_embedded(get, files, "assets/app-3f9a1b2c.js", immutable: ["assets"])
+//! js = serve_embedded(get, files, "assets/app-3f9a1b2c.js", immutable: ["assets/**"])
 //! assert Headers.get(js.headers, "Cache-Control") == Some("public, max-age=31536000, immutable")
 //! assert Headers.get(js.headers, "Content-Type") == Some("text/javascript; charset=utf-8")
 //! assert Headers.get(js.headers, "Vary") == Some("Accept-Encoding")
@@ -3088,7 +3092,11 @@ pub fn serve_embedded(
 /// embed web `web/dist`
 ///
 /// fn frontend() -> (Request) -> Response {
-///     http.file_server_embedded(Files.sub(web, "web/dist")!, single_page: True, immutable: ["assets"])
+///     http.file_server_embedded(
+///         Files.sub(web, "web/dist")!,
+///         single_page: True,
+///         immutable: ["assets/**"],
+///     )
 /// }
 /// ```
 //! import std::http.{Method, Response, Status}
@@ -3100,15 +3108,19 @@ pub fn serve_embedded(
 //!         #("assets/app-3f9a1b2c.js", String.to_bytes("go()")),
 //!     ]),
 //!     single_page: True,
-//!     immutable: ["assets"],
+//!     immutable: ["assets/**"],
 //! )
 //!
-//! page = http_testing.request(Method.Get, "/settings/profile")
-//! page = #{..page, headers: Headers.set(page.headers, "Accept", "text/html,*/*;q=0.8")}
-//! assert app(page).status == Status.ok
-//! assert Response.text(app(page)) == Ok("<div id=root></div>")
+//! visit = fn target: String -> {
+//!     r = http_testing.request(Method.Get, target)
+//!     #{..r, headers: Headers.set(r.headers, "Accept", "text/html,*/*;q=0.8")}
+//! }
+//!
+//! assert Response.text(app(visit("/settings/profile"))) == Ok("<div id=root></div>")
+//! assert Response.text(app(visit("/users/jane.doe"))) == Ok("<div id=root></div>")
 //!
 //! missing = http_testing.request(Method.Get, "/assets/gone-0a1b2c3d.js")
+//! missing = #{..missing, headers: Headers.set(missing.headers, "Accept", "*/*")}
 //! assert app(missing).status == Status.not_found
 //
 pub fn file_server_embedded(
@@ -3129,10 +3141,11 @@ pub fn file_server_embedded(
 
 /// Whether `request` asks for a page a single-page app's client-side
 /// router answers, which `file_server` and `file_server_embedded` answer
-/// with `index.html` under `single_page`: a `GET` or `HEAD`, whose path's
-/// last segment has no extension (`/settings`, not `/assets/app.js`), from
-/// a client that takes HTML (its `Accept` names `text/html`, as a
-/// browser's navigation does and a `fetch` of data does not).
+/// with `index.html` under `single_page` when no file matches the path: a
+/// `GET` or `HEAD` from a client that takes HTML, whose `Accept` names
+/// `text/html`. A browser sends that only when it navigates to a page,
+/// never for a script, stylesheet, image or `fetch`, so the path may hold
+/// a dot (`/users/jane.doe`) and a missing `/assets/app.js` stays a 404.
 //! import std::http.Method
 //! import std::http_testing
 //!
@@ -3143,7 +3156,8 @@ pub fn file_server_embedded(
 //!
 //! html = "text/html,application/xhtml+xml,*/*;q=0.8"
 //! assert is_page_route(asked(Method.Get, "/settings/profile", html))
-//! refute is_page_route(asked(Method.Get, "/assets/app.js", html))
+//! assert is_page_route(asked(Method.Get, "/users/jane.doe", html))
+//! refute is_page_route(asked(Method.Get, "/assets/app.js", "*/*"))
 //! refute is_page_route(asked(Method.Post, "/settings", html))
 //! refute is_page_route(asked(Method.Get, "/api/users", "application/json"))
 //! refute is_page_route(asked(Method.Get, "/api/users", "*/*"))
@@ -3153,9 +3167,7 @@ pub fn is_page_route(request: Request) -> Bool {
         Headers.values(request.headers, "Accept")
         |> Iter.any(fn v -> String.contains(String.lowercase(v), "text/html"))
 
-    (request.method == Method.Get or request.method == Method.Head)
-        and path.extension(request.url.path) is None
-        and takes_html
+    (request.method == Method.Get or request.method == Method.Head) and takes_html
 }
 
 /// `asked` with a leading `/`.
@@ -3189,7 +3201,7 @@ fn embedded_file(
         |> Maybe.map(fn #(coding, sibling) -> #(sibling, Some(coding)))
         |> Maybe.with_default(#(file, None))
 
-    cache = if Iter.any(immutable, fn dir -> String.starts_with(file, "${path.clean(dir)}/")) {
+    cache = if Iter.any(immutable, fn pattern -> path.matches(pattern, file)) {
         "public, max-age=31536000, immutable"
     } else {
         "no-cache"

@@ -114,6 +114,11 @@ depth.
 
 ## A JavaScript frontend
 
+Only a static build can be embedded: a single-page app or a framework's
+static export. Next, Nuxt, SvelteKit or Remix in server-rendering mode
+need Node while they run, so they run beside the Nomi program, not inside
+it.
+
 Keep the frontend in a `web/` folder beside the Nomi code. Vite builds it
 into `web/dist`, and the Nomi program embeds that folder:
 
@@ -268,7 +273,7 @@ fn main() -> Result<Unit, http.Error> {
     frontend = http.file_server_embedded(
         Files.sub(web, "web/dist")!,
         single_page: True,
-        immutable: ["assets"],
+        immutable: ["assets/**"],
     )
 
     routes = [#(Route`GET /api/todos`, api.list_todos), #(Route`/`, frontend)]
@@ -305,15 +310,35 @@ pub fn list_todos(_request: Request) -> Response {
 ```
 
 `single_page: True` answers a browser's request for a page route such as
-`/settings` with `index.html`, so the client-side router takes it from
-there, while a missing `/assets/x.js` stays a 404. Every file goes out
+`/settings` or `/users/jane.doe` with `index.html`, so the client-side
+router takes it from there. A file that exists is served as itself, and a
+missing `/assets/x.js` stays a 404, since a browser asks for HTML only
+when it navigates. Every file goes out
 with its SHA-256 as its `ETag`, so a browser asking again for an
 unchanged `index.html` gets a 304 with no body.
 Vite names the files under `assets` by their contents' hash, and
-`immutable: ["assets"]` lets a browser keep them for a year. The
-compression plugin writes a `.br` and a `.gz` copy beside each file, and
-the server sends the compressed copy to any browser that accepts it
+`immutable: ["assets/**"]` lets a browser keep them for a year. Each
+pattern is a glob over the file's path in the tree
+([`path.matches`](/reference/path/#pathmatches)), so `**` is needed to
+reach inside a folder. The compression plugin writes a `.br` and a `.gz`
+copy beside each file, and the server sends the compressed copy to any
+browser that accepts it
 ([reference](/reference/http/#httpserve_embedded)).
+
+Vite is the example here, and other tools work the same way, each with its
+own output folder, dev proxy and hashed files:
+
+- webpack writes `dist/` and proxies with `devServer.proxy`; match the
+  names its `[contenthash]` writes.
+- Angular writes `dist/<project>/browser/`, proxies with
+  `proxy.conf.json`, and hashes the files at its root:
+  `immutable: ["*-*.js", "*-*.css"]`.
+- Create React App writes `build/`, proxies with `"proxy"` in
+  `package.json`, and hashes `static/**`.
+- SvelteKit's static adapter writes `build/` and hashes
+  `_app/immutable/**`.
+- Next's static export, `output: 'export'` in `next.config.js`, writes
+  `out/` and hashes `_next/static/**`.
 
 ### Releasing
 
