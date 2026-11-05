@@ -736,8 +736,19 @@ func (pi *ProgramInterfaces) buildAll(key string, closure map[string]bool, relev
 			return sp.Loader(projectRoot, modulePath)
 		}
 		if _, ok := pi.encoded[k]; !ok {
-			// A file the check from source did not read from Source.
-			return sp.Loader(projectRoot, modulePath)
+			// A file the check from source did not read from Source, or a
+			// directory the program's files are under.
+			nodes, err := sp.Loader(projectRoot, modulePath)
+			if err != nil && DiskDirectory(projectRoot, modulePath) == nil {
+				keys := make([]string, 0, len(pi.encoded))
+				for key := range pi.encoded {
+					keys = append(keys, key)
+				}
+				if dir := VirtualDirectory(modulePath, keys, nil); dir != nil {
+					return nil, dir
+				}
+			}
+			return nodes, err
 		}
 		switch {
 		case k == key:

@@ -21,6 +21,8 @@ type DirectoryError struct {
 	// Module is set when the directory holds a nomi.toml: it is another
 	// module's root, which no path of this module reaches.
 	Module bool
+	// Dir is the directory's path on disk, "" for one held in memory.
+	Dir string
 }
 
 func (e *DirectoryError) Error() string {
@@ -46,7 +48,7 @@ func DiskDirectory(root string, modulePath []string) *DirectoryError {
 	if err != nil {
 		return nil
 	}
-	out := &DirectoryError{}
+	out := &DirectoryError{Dir: dir}
 	for _, e := range entries {
 		name := e.Name()
 		switch {

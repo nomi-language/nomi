@@ -967,10 +967,9 @@ type builder struct {
 	// Sweep B-ann then skips.
 	reexportsDefined map[*ast.ImportStmt]bool
 	// pathsWalked are the paths at a use walkPath has resolved, by the
-	// position of their first segment, with the file each reached (nil for
-	// none), so a path a declaration's type and its body both walk is
-	// resolved and reported once.
-	pathsWalked map[Pos]*Symbol
+	// position of their first segment, so a path two passes walk is
+	// reported once.
+	pathsWalked map[Pos]bool
 }
 
 // typeMethodSlot is one (receiver, method) key of FileAnalysis.TypeMethods.
@@ -1650,8 +1649,9 @@ func (b *builder) walkTypeExpr(te ast.TypeExpr, scope *Scope) {
 			}
 			// The path's first segment is the directory, whatever the
 			// lookups below record at the qualifier's position.
-			headRef := b.file.References[head]
-			defer func() { b.file.References[head] = headRef }()
+			if headRef := b.file.References[head]; headRef != nil {
+				defer func() { b.file.References[head] = headRef }()
+			}
 		}
 		// A dotted type name is one declaration, not a traversal into its
 		// prefix: `Probe.Reading` is its own symbol sitting beside `Probe`,
@@ -5185,10 +5185,9 @@ func (b *builder) isBlockImportBinding(sym *Symbol, scope *Scope) bool {
 
 // lookupModuleScope returns the *Scope of the file bound to `name` in the
 // given scope, or nil if the closest binding of the name is not a file. It
-// is the resolution FieldAccess uses for `<file>.<member>`. A local or a
-// declaration of the name wins over a file import of it (spec §14 *Short
-// names and full paths*): the file stays reachable by its full path, which
-// nothing shadows.
+// is the resolution FieldAccess uses for `<file>.<member>`. A local of the
+// name wins over a file import of it (spec §14 *Short names*), and the file
+// is reached through a directory import instead.
 func (b *builder) lookupModuleScope(name string, scope *Scope) *Scope {
 	return moduleScopeOfSym(scope.Lookup(name))
 }

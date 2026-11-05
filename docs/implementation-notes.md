@@ -297,31 +297,73 @@ The lexer leaves `>>>` as three `>` tokens. The parser joins them into the
 shift operator only after an operand, so nested type arguments such as
 `List<Maybe<Box<Int>>>` still close one `>` at a time.
 
-**Paths and full paths.** The lexer emits `::` as `COLONCOLON`, and the
-parser's constructors join each run of words with `::` between them and no
-space around it into one `PATH` token (`parser/paths.go`), so every position
-that takes a file's short name as a qualifier takes a full path with one
-extra token type. An import splits the `PATH` into its `ModulePath` segments;
-a `/` there is the error that spells the path with `::`. In an expression a
-full path is an `*ast.FilePath`, the `Object` of a `FieldAccess`. In a type,
-pattern or literal head it is a `QualifiedType` whose `Module` is its
-spelling (`db::schema`, or `db::schema.Kind` with an owner) and whose `Path`
-holds each segment's position; segments are `ast.PathSegment` values, not
-nodes, so no walk reads one as a name. Internal module keys keep `/`
-(`std/io`, the cache and `Origin` keys); only source text and messages use
-`::`.
+**Paths at a use.** The lexer emits `::` as `COLONCOLON`, and the parser's
+constructors join each run of words with `::` between them and no space
+around it into one `PATH` token (`parser/paths.go`), so every position that
+takes a file's short name as a qualifier takes a path with one extra token
+type. An import splits the `PATH` into its `ModulePath` segments; a `/`
+there is the error that spells the path with `::`. In an expression a path
+is an `*ast.FilePath`, the `Object` of a `FieldAccess`. In a type, pattern or
+literal head it is a `QualifiedType` whose `Module` is its spelling
+(`db::schema`, or `db::schema.Kind` with an owner) and whose `Path` holds
+each segment's position; segments are `ast.PathSegment` values, not nodes,
+so no walk reads one as a name. Internal module keys keep `/` (`std/io`,
+the cache and `Origin` keys); only source text and messages use `::`.
 
-The builder binds a file import's file under its full path as well as its
-short name (`file_paths.go`), in the scope and in the builder's module
-tables, so every lookup by qualifier name resolves a full path as it does a
-short name, and nothing can shadow it. `bindFileShortName` leaves the short
-name to a declaration that holds it, and gives a short name two imports share
-an `Ambiguous` symbol, whose uses `CheckAmbiguousShortNames` reports;
-`lookupModuleScope` looks no further than the closest binding, so a local
-wins. `walkFilePath` reports a full path the file does not import and records
-a reference at each segment. Passes after the checker that resolve a
-qualifier by name and position read a `FilePath` through
-`ast.QualifierIdent`, which names it by its spelling.
+**Directory imports** (`file_paths.go`, `directory_loader.go`). Every parse
+ends with `parser.NotePathUses`, which sets each path-only import's
+`PathUses`: the paths its scope (the file, or the block it heads) writes
+below the name it binds, `users` and `reports::daily` for `import
+views::admin` in a file that writes `admin::users.index` and
+`admin::reports::daily.show`. The parser cannot tell a file from a
+directory; resolution does. A loader answers a path that names a directory
+and no file with a `*DirectoryError` listing it (the frontend's and
+stdcompiler's virtual files, a `DocumentManager` program's texts and a
+check against interfaces' file set say so for what they hold in memory),
+and the builder asks the disk (`DiskDirectory`) for any other miss. A
+directory holding a `nomi.toml` is another module's and not one. `import
+std`, and a module's or a dependency's name alone with no file of that
+name, are their roots. `defineDirectoryImport` binds a `SymbolDirectory`
+whose `DirectoryBinding` holds the listing and, for each of `PathUses`, the
+file it reaches: the directory's path with the use's segments after it,
+resolved as an import of that file would be (`resolveImportOrMiss`,
+`resolveStdlibImport`) and bound under the use's spelling (`admin::users`)
+in the import's scope and module tables. No identifier spells that name,
+so every pass after the builder that reads a qualifier by name and
+position (`ast.QualifierIdent`) reads a path as it reads a short name, and
+a nested import's entries shadow a file-level one's. A use the import
+cannot resolve keeps its error in the binding, reported at each site.
+
+`importsOf` (discovery) appends each import's reached paths to its own, so
+discovery loads exactly the files a directory import reaches, and every
+artifact built from a file's import paths (the import closure a check
+against interfaces reads, stored interfaces' imports, the dependents an
+incremental recheck visits) depends on those files and no other file
+under the directory. Since `PathUses` is a field of the import, a body edit
+that adds or drops a path changes the file's interface fingerprint, or a
+body's imports for an import in a block, and is checked as an import
+change, never as a body-only rebuild.
+
+`walkPath` checks a path where it is written, for `FilePath` and for a
+`QualifiedType` with a `Path`: its first segment must be the closest
+binding of a directory import's name, and its rest one the binding reached.
+It records the reached file at the first and last segments and the
+directory at each between, for hover, go-to-definition and highlighting,
+and reports any other path in the words of spec §14 *Short names*, with a
+`PathAtUseCode` fix where an import binds the file or directory under
+another name; the checker drops its unknown-type error at a reported path
+(`atPathError`). `bindShortName` binds a path-only import's name, file or
+directory: a second import of the name, or a declaration that holds it, is
+an error at the import, which `markUnbound` keeps out of the unused-import
+check (`collidesWithImportedModule` reports the order where the import was
+defined first).
+
+The language server completes a path at a use one segment at a time from
+the binding's listing and the disk below it (`pathSegmentCandidates`; a
+path without a member never parses, so `pathBeforeWord` reads it from the
+text), goes to a reached file through the directory's path with the use's
+segments after it, and applies every `PathAtUseCode` fix in its
+`source.fixAll`.
 
 ## Keyword declarations and their inputs
 

@@ -4993,8 +4993,8 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return c.checkTaggedString(n)
 
 	case *ast.FilePath:
-		// A file's full path qualifies a member; the builder resolved it
-		// (walkFilePath) and reported a path the file does not import.
+		// A path at a use qualifies a member; the builder resolved it
+		// (walkPath) and reported a path that reaches no file.
 		if node != c.qualifierNode && c.isModuleObject(n) {
 			c.report(errAt(n, fmt.Sprintf("`%s` is a file, not a value", n.Spelling())).
 				WithHint(fmt.Sprintf("name one of its members, as in `%s.function(x)`", n.Spelling())))
@@ -14025,8 +14025,8 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		return nil
 	}
 	if tqTypeName == "" {
-		// `views.record(...)` where a local or a declaration named `views`
-		// shadows the file `db::views`: the file is reached by full path.
+		// `views.record(...)` where a local named `views` shadows the file
+		// `db::views`: the hint says how to reach the file.
 		if obj, isIdent := n.Object.(*ast.Ident); isIdent && objTy != nil {
 			if hint := c.fa.shadowedFileHint(obj.Name, n.Field.Name, c.fa.References[Pos{Line: obj.Line, Col: obj.Col}]); hint != "" {
 				c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(

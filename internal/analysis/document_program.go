@@ -376,6 +376,17 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 		return pf.nodes
 	}
 
+	// textKeys are the module keys of the program's texts.
+	textKeys := func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		keys := make([]string, 0, len(p.Texts))
+		for key := range p.Texts {
+			keys = append(keys, key)
+		}
+		return keys
+	}
+
 	manifest, _ := LoadManifest(root)
 	inputs := dm.recordingInputs(p, &mu)
 	expand := func(key string, nodes []ast.Node) []ast.Node {
@@ -427,7 +438,14 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 		}
 		src, ok := text(key)
 		if !ok {
-			return elsewhere(projectRoot, modulePath)
+			nodes, err := elsewhere(projectRoot, modulePath)
+			if err != nil && DiskDirectory(projectRoot, modulePath) == nil {
+				// A directory the program's texts hold files under.
+				if dir := VirtualDirectory(modulePath, textKeys(), nil); dir != nil {
+					return nil, dir
+				}
+			}
+			return nodes, err
 		}
 		// A file of root: its bindings are the entry's, looked up once.
 		nodes, err := syntheticextern.Inject(parse(key, src), externs, false)

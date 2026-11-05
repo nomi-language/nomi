@@ -305,10 +305,12 @@ test result: ok. 1 passed, 0 failed
   `import std::io`, then `io.print(x)`. Braces bring in names:
   `import std::io.{self, Writer}`. Several imports group under one
   `import { ... }`. Unused imports are errors.
-- A file is used by its short name, the path's last segment (`io`,
-  `posts`). The full path works anywhere the short name does
-  (`db::posts.find(1)`, `x: db::schema.Post`): write it when two imports
-  share a short name or a local or declaration takes it, not an alias.
+- A file import binds the file's short name, the path's last segment (`io`,
+  `posts`), and nothing else: `db::posts.find(1)` after `import db::posts`
+  is an error. Importing a directory (`import db`) binds its name, and a
+  path below it reaches a file: `db::posts.find(1)`, `x: db::schema.Post`.
+  Two imports of one short name are an error; import their directories
+  instead, or alias one.
 - Names are snake_case, types PascalCase. A predicate is `is_<state>`,
   `has_<thing>` or a bare verb (`contains`, `starts_with`).
 
@@ -330,14 +332,14 @@ pub fn area(radius: Int) -> Int {
 // FILE: main.nomi
 import {
     std::io
-    demo::shapes.{self, Box}
-    geo::shapes
+    demo
+    geo
 }
 
 fn main() {
-    // `shapes` could be either file, so each is written by its full path.
-    // A file at the module root takes the module's name in front.
-    io.print(demo::shapes.area(Box{side: 3}))
+    // Two files are `shapes`, so each is reached through its directory.
+    // The module's own name is its root directory.
+    io.print(demo::shapes.area(demo::shapes.Box{side: 3}))
     io.print(geo::shapes.area(2))
 }
 

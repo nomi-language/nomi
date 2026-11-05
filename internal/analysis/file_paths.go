@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // Short names, directory imports and paths at a use (spec §14 *Short names*
@@ -45,6 +46,7 @@ type ImportedPath struct {
 	Bound   string // `posts`, or the alias
 	Dir     bool
 	Line    int
+	stmt    *ast.ImportStmt
 }
 
 // DirectoryBinding is what a directory import binds (SymbolDirectory).
@@ -103,7 +105,7 @@ func (b *builder) bindShortName(scope *Scope, sym *Symbol, n *ast.ImportStmt) bo
 	name := sym.Name
 	if !IsSynthesizedLine(sym.Pos.Line) && scope == b.file.ModuleScope {
 		b.file.ImportedPaths = append(b.file.ImportedPaths, ImportedPath{
-			Spelled: importSpelledPath(n), Bound: name, Dir: sym.Kind == SymbolDirectory, Line: n.Line,
+			Spelled: importSpelledPath(n), Bound: name, Dir: sym.Kind == SymbolDirectory, Line: n.Line, stmt: n,
 		})
 	}
 	prior := scope.LookupLocal(name)
@@ -457,15 +459,16 @@ func (b *builder) walkPath(segs []ast.PathSegment, scope *Scope, member string) 
 	}
 	at := Pos{Line: segs[0].Line, Col: segs[0].Col}
 	if b.pathsWalked == nil {
-		b.pathsWalked = map[Pos]*Symbol{}
+		b.pathsWalked = map[Pos]bool{}
 	}
-	if sym, ok := b.pathsWalked[at]; ok {
-		return sym
-	}
-	b.pathsWalked[at] = nil
+	reported := b.pathsWalked[at]
+	b.pathsWalked[at] = true
 	spelled := ast.PathSpelling(segs)
 	last := segs[len(segs)-1]
 	report := func(e TypeError) {
+		if reported {
+			return
+		}
 		e.Line, e.Col = at.Line, at.Col
 		e.EndLine, e.EndCol = last.Line, last.Col+len(last.Name)
 		b.file.TypeErrors = append(b.file.TypeErrors, e)
@@ -482,7 +485,6 @@ func (b *builder) walkPath(segs []ast.PathSegment, scope *Scope, member string) 
 		use := ast.PathSpelling(segs[1:])
 		if file := head.Directory.Reached[use]; file != nil {
 			b.recordPathRefs(segs, file)
-			b.pathsWalked[at] = file
 			return file
 		}
 		if e, ok := head.Directory.unreached[use]; ok {
@@ -519,6 +521,9 @@ func (b *builder) pathNotReachable(segs []ast.PathSegment, head *Symbol, member 
 			continue
 		}
 		e := TypeError{Message: fmt.Sprintf("`%s` is not a name in this file: `import %s` binds the file as `%s`", spelled, imp.Spelled, imp.Bound)}
+		if !b.file.unboundImports[imp.stmt] {
+			e = e.withPathFix(segs, imp.Bound)
+		}
 		if dir := strings.Join(pathNames(segs[:len(segs)-1]), ast.PathSeparator); dir != "" {
 			return e.WithHint(fmt.Sprintf("write `%s.%s`, or import its directory (`import %s`) and keep `%s.%s`", imp.Bound, member, dir, spelled, member))
 		}
@@ -530,8 +535,11 @@ func (b *builder) pathNotReachable(segs []ast.PathSegment, head *Symbol, member 
 			continue
 		}
 		rest := strings.TrimPrefix(spelled, imp.Spelled+ast.PathSeparator)
-		return TypeError{Message: fmt.Sprintf("`%s` is not a name in this file: `import %s` binds the directory as `%s`", spelled, imp.Spelled, imp.Bound)}.
-			WithHint(fmt.Sprintf("write `%s::%s.%s`", imp.Bound, rest, member))
+		e := TypeError{Message: fmt.Sprintf("`%s` is not a name in this file: `import %s` binds the directory as `%s`", spelled, imp.Spelled, imp.Bound)}
+		if !b.file.unboundImports[imp.stmt] {
+			e = e.withPathFix(segs, imp.Bound+ast.PathSeparator+rest)
+		}
+		return e.WithHint(fmt.Sprintf("write `%s::%s.%s`", imp.Bound, rest, member))
 	}
 	file := segs[len(segs)-1].Name
 	rest := strings.Join(pathNames(segs[1:]), ast.PathSeparator)
@@ -569,6 +577,28 @@ func (b *builder) pathNotReachable(segs []ast.PathSegment, head *Symbol, member 
 	dirName := segs[len(segs)-2].Name
 	return e.WithHint(fmt.Sprintf("import the file (`import %s`) and write `%s.%s`, or a directory above it (`import %s`) and write `%s::%s.%s`",
 		spelled, file, member, parent, dirName, file, member))
+}
+
+// PathAtUseCode tags the error for a path at a use that a file or a
+// directory import binds under another name, whose Fix writes that name:
+// `db::posts.find` after `import db::posts` is `posts.find`. An editor's
+// `source.fixAll` applies every one.
+const PathAtUseCode = "path-at-use"
+
+// withPathFix is e with the code and the fix that replace segs, a path at a
+// use, with text.
+func (e TypeError) withPathFix(segs []ast.PathSegment, text string) TypeError {
+	last := segs[len(segs)-1]
+	e.Code = PathAtUseCode
+	e.Fix = &parser.Fix{
+		Title: fmt.Sprintf("Write `%s`", text),
+		Edits: []parser.Edit{{
+			Start: parser.Pos{Line: segs[0].Line, Col: segs[0].Col},
+			End:   parser.Pos{Line: last.Line, Col: last.Col + len(last.Name)},
+			Text:  text,
+		}},
+	}
+	return e
 }
 
 // pathNames are segs' names.
