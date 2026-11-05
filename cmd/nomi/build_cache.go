@@ -15,7 +15,7 @@ import (
 // picks a runner, so a build of unchanged files for the same target only
 // writes the runner and the image again.
 type keptBuild struct {
-	Image        []byte
+	Image []byte
 	// Sources are where the image's files region is read from when the
 	// build writes it (vmhost.Program.EmbeddedSources).
 	Sources      []vmhost.EmbedSource
