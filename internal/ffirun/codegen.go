@@ -166,14 +166,14 @@ var (
 // check's, nomi run's and nomi test's. The VM calls the project's bindings
 // through the adapters generated below (nomiHostTable).
 func checkProgramVM(entryPath string) {
-	if err := nomivmhost.Check(entryPath, nomivmhost.WithHosts(nomiHostTable(entryPath))); err != nil {
+	if err := nomivmhost.Check(entryPath, nomivmhost.WithHosts(nomiHostTable(entryPath)), nomivmhost.WithWarnings(stdos.Stderr)); err != nil {
 		nomivmhost.WriteFailure(stdos.Stderr, err)
 		stdos.Exit(1)
 	}
 }
 
 func runProgramVM(entryPath string, args []string) {
-	p, err := nomivmhost.Load(entryPath, nomivmhost.WithHosts(nomiHostTable(entryPath)), nomivmhost.WithInput(stdos.Stdin))
+	p, err := nomivmhost.Load(entryPath, nomivmhost.WithHosts(nomiHostTable(entryPath)), nomivmhost.WithInput(stdos.Stdin), nomivmhost.WithWarnings(stdos.Stderr))
 	if err != nil {
 		nomivmhost.WriteFailure(stdos.Stderr, err)
 		stdos.Exit(1)
@@ -297,7 +297,7 @@ func runTestFileVM(testPath string, args []string, format nomivmhost.TestFormat)
 	}
 	// A relative path a test's std/fs call takes is under its module root,
 	// as nomi test gives it in process (vmhost.TestDir).
-	p, err := nomivmhost.Load(testPath, nomivmhost.WithHosts(nomiHostTable(testPath)), nomivmhost.WithFileSystem(nomivmhost.DiskFilesAt(nomivmhost.TestDir(testPath))))
+	p, err := nomivmhost.Load(testPath, nomivmhost.WithHosts(nomiHostTable(testPath)), nomivmhost.WithFileSystem(nomivmhost.DiskFilesAt(nomivmhost.TestDir(testPath))), nomivmhost.WithWarnings(stdos.Stderr))
 	if err != nil {
 		rep.FailFile(testPath, err)
 	} else {

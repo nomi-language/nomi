@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 76
-declared-cases 871
+declared-cases 872
 failing 0
 C actors
 E 0
@@ -315,20 +315,21 @@ T test result: ok. 24 passed, 0 failed
 T
 C embed
 E 0
-N 11
-H 2ec547b0fa68fea3dc387e5aec84b38dd1b2bd5b292119536c738aedb39b91c0
-T ok <root>/std/embed.nomi :: from_held //! test lines 104-115
-T ok <root>/std/embed.nomi :: impl / read //! test lines 194-200
-T ok <root>/std/embed.nomi :: impl / read_text //! test lines 215-221
-T ok <root>/std/embed.nomi :: impl / list //! test lines 232-240
-T ok <root>/std/embed.nomi :: impl / walk //! test lines 274-278
-T ok <root>/std/embed.nomi :: impl / metadata //! test lines 286-291
-T ok <root>/std/embed.nomi :: impl / sum //! test lines 319-324
-T ok <root>/std/embed.nomi :: impl / from_bytes //! test lines 340-343
-T ok <root>/std/embed.nomi :: impl / exists //! test lines 353-357
-T ok <root>/std/embed.nomi :: impl / paths //! test lines 367-369
-T ok <root>/std/embed.nomi :: impl / sub //! test lines 378-388
-T test result: ok. 11 passed, 0 failed
+N 12
+H 056cfc628d98f70eef24b2b50e3be8a4ed9d7847e68417807ced2acc5f2fc427
+T ok <root>/std/embed.nomi :: from_entries //! test lines 103-113
+T ok <root>/std/embed.nomi :: from_held //! test lines 125-136
+T ok <root>/std/embed.nomi :: impl / read //! test lines 224-230
+T ok <root>/std/embed.nomi :: impl / read_text //! test lines 245-251
+T ok <root>/std/embed.nomi :: impl / list //! test lines 262-270
+T ok <root>/std/embed.nomi :: impl / walk //! test lines 304-308
+T ok <root>/std/embed.nomi :: impl / metadata //! test lines 316-321
+T ok <root>/std/embed.nomi :: impl / sum //! test lines 349-354
+T ok <root>/std/embed.nomi :: impl / from_bytes //! test lines 370-373
+T ok <root>/std/embed.nomi :: impl / exists //! test lines 383-387
+T ok <root>/std/embed.nomi :: impl / paths //! test lines 397-399
+T ok <root>/std/embed.nomi :: impl / sub //! test lines 408-418
+T test result: ok. 12 passed, 0 failed
 T
 C float
 E 0

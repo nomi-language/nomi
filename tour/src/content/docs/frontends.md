@@ -229,8 +229,9 @@ export default defineConfig({
 });
 ```
 
-`app.nomi` embeds `web/dist`, and an `embed` that matches nothing does not
-compile, so run `npm run build` once before the first `nomi run`.
+`app.nomi` embeds `web/dist`. Until the first `npm run build` writes it,
+`nomi run` warns that `web/dist` does not exist and serves the API with an
+empty frontend; the next run after a build embeds it.
 
 ### Serving the build
 
@@ -309,8 +310,9 @@ server sends one in its place to a browser that takes it
 ### Releasing
 
 `npm run build` in `web/` writes `web/dist`, and then `nomi build app.nomi`
-embeds it into one executable. The frontend must be built first, since
-`nomi build` carries whatever `web/dist` holds when it runs:
+embeds it into one executable. The frontend must be built first:
+`nomi build` carries whatever `web/dist` holds when it runs, and refuses
+to build while `web/dist` does not exist:
 
 ```console
 $ (cd web && npm run build)

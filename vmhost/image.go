@@ -40,7 +40,9 @@ import (
 // So is a program with a `todo` or a `dbg` in any of its files, reached or
 // not, with a *LeftoversRemain listing each one: a built binary is a release,
 // a `todo` is code nobody has written yet, and a `dbg` is development-only
-// instrumentation. The stdlib has neither.
+// instrumentation. The stdlib has neither. So is a program with an `embed`
+// pattern whose base does not exist (Program.Warnings), with Diagnostics
+// at each one: a build holds the files its patterns name.
 func (p *Program) BuildImage() (image []byte, usesCompiler bool, err error) {
 	return p.buildImage(false)
 }
@@ -81,6 +83,9 @@ func (p *Program) image(withExports bool) (im ir.Image, usesCompiler bool, need 
 	}
 	if sites := p.leftovers(); len(sites) > 0 {
 		return ir.Image{}, false, localeNeed{}, &LeftoversRemain{Sites: sites}
+	}
+	if ds := p.missingEmbeds(); len(ds) > 0 {
+		return ir.Image{}, false, localeNeed{}, ds
 	}
 	var roots []*ir.Func
 	if p.HasMain() {
