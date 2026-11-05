@@ -37,7 +37,10 @@ package irbuild
 // shared module's cases that import listed modules (Program.stdCases), a
 // listed module checked from edited source with its twins, whose sibling
 // modules must name the edited declarations rather than the kept ones, and a
-// program that reaches a test-only fixture module (std/_fixtures).
+// program that reaches a test-only fixture module (std/_fixtures). A
+// reference editor's case is the exception to the first two: its module is
+// the shared analysis's, unedited, so every module links, the entry included
+// (Program.linkAllStd), and only the case is lowered.
 
 import (
 	"slices"
@@ -119,10 +122,10 @@ func listedStdKeepable() bool {
 // linkedStdNames is the listed modules p's lowering may link (p's modules
 // past index from, added by withProgramStd), or nil when p links none.
 func linkedStdNames(p *Program, from int) []string {
-	if p.noLinkStd || p.stdCases != nil || from >= len(p.Modules) {
+	if p.noLinkStd || from >= len(p.Modules) {
 		return nil
 	}
-	if strings.HasPrefix(p.Modules[0].Name, "std/") {
+	if !p.linkAllStd && (p.stdCases != nil || strings.HasPrefix(p.Modules[0].Name, "std/")) {
 		return nil
 	}
 	shared := programStdModuleNodes()
@@ -140,6 +143,10 @@ func linkedStdNames(p *Program, from int) []string {
 			return nil
 		}
 		names = append(names, name)
+	}
+	if p.linkAllStd {
+		// The entry is a listed module too, ahead of the ones it reaches.
+		slices.Sort(names)
 	}
 	if !slices.IsSorted(names) {
 		return nil

@@ -64,7 +64,7 @@ func GenerateEditedStdlibTestIR(module string, nodes []ast.Node, fa *analysis.Fi
 	if irMod != nil && (len(irMod.Funcs()) > 0 || len(irMod.Cells()) > 0) {
 		extra = append(extra, irMod)
 	}
-	return generateStdlibTestIR(edited, nv, nv.nodes, nv.fa, std.irModules, extra, dc)
+	return generateStdlibTestIR(edited, nv, nv.nodes, nv.nodes, nv.fa, std.irModules, extra, false, dc)
 }
 
 // filtered is a copy of the index holding only the entries of the modules keep

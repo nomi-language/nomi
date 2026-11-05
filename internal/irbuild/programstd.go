@@ -274,3 +274,34 @@ func implFuncTwins(shared, edited []ast.Node) map[ast.Node]ast.Node {
 func (g *gen) twinOf(a, b *analysis.Symbol) bool {
 	return a != nil && b != nil && a.Node != nil && g.twins[a.Node] == b.Node
 }
+
+// generateProgramStdReferenceIR is GenerateStdlibReferenceIR for a listed
+// module: the module and every listed module it reaches link the kept
+// lowering (Program.linkAllStd), and the module's gen lowers test alone,
+// checked into fa, the shared analysis's copy (CheckAddedTest). hooks observe
+// the lowering's declines.
+func generateProgramStdReferenceIR(module string, test *ast.TestDecl, fa *analysis.FileAnalysis, hooks DeclineHooks) (*Program, *Result, error) {
+	lib := std.Shared()
+	stdBodies(module)
+	shared := programStdModuleNodes()[module]
+	cases := []ast.Node{test}
+	p := &Program{
+		Modules:    []Module{{Path: lib.SourcePath(module), Name: "std/" + module, Nodes: shared, FA: fa}},
+		HasTests:   true,
+		linkAllStd: true,
+		Declines:   hooks,
+	}
+	p.stdCases = func(b *programBuild) *gen {
+		b.reg.gens[0].lowerStdCases(cases)
+		return nil
+	}
+	res, _, err := GenerateIR(p)
+	if err != nil {
+		return nil, nil, err
+	}
+	prog := &Program{
+		Modules:  []Module{{Path: lib.SourcePath(module), Name: "std/" + module, Nodes: append(slices.Clip(shared), test), FA: fa, DeclaresTests: true}},
+		HasTests: true,
+	}
+	return prog, res, nil
+}

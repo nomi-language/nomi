@@ -1376,6 +1376,8 @@ module's declarations as a project build keeps a project file's, defers
 the unused checks and infers the unannotated `once`s), and no body is
 checked. `std.Load` still analyzes the stdlib from source; the stdlib
 reference, `nomi test` of an edited std file and a few tests use it.
+std/compiler's `check`, `hover` and `run` check their source against
+`std.Shared`, as a program is checked.
 
 What std's bodies tell a program's check is the stdlib's facts
 (`analysis.StdFacts`, `std_facts.go`), worked out from `std.Load` and
@@ -3247,7 +3249,16 @@ it changes the program.
 The tour's wasm reaches nothing outside its worker: std/fs goes to an
 in-memory file system, and the stdlib has no networking module
 (`cmd/nomi-wasm/browser_build_test.go`). Memory is capped at 1 GiB and call
-depth at 1,000 under js/wasm. `tour/public/_headers` keeps a hash-pinned
+depth at 1,000 under js/wasm. The worker starts the wasm with
+`GODEBUG=gcstoptheworld=1`, and so do vmhost's node drivers. Under js/wasm
+the Go runtime has one thread and no preemption, so the background mark
+worker runs only when a run yields, which a run never does, and a
+collection's mark progresses only through allocation assists. The runtime's
+GC CPU limiter turns assists off when the collector's share of wall time
+passes half, which a busy or throttled machine causes; the heap then grew
+without bound (`baffling-birthdays.md`'s block reached the cap under
+`make check-full` and at background priority, and stays at 164 MB with the
+setting). A stop-the-world collection marks at its trigger. `tour/public/_headers` keeps a hash-pinned
 `script-src`, which `csp-audit.mjs` checks against the built HTML.
 
 ### Recorded output and manual blocks
@@ -3315,6 +3326,23 @@ generated pages through the staged wasm under node, requires each live
 editor to run clean, and logs each prompt the page does not run that ran
 clean anyway (`net.lookup_port`, which Go's built-in table of service
 ports answers without a resolver).
+
+An editor's edit is its test: the module's declarations are the embedded
+ones, which the process has checked and lowered. So `vmhost.StdlibReference`
+parses the test alone, at its lines, and checks it in the module's scope of
+the shared analysis (`frontend.Checker.CheckStdlibTest`,
+`analysis.FileAnalysis.CheckAddedTest`): the walk and the checks run over
+the test only, into a copy of the analysis's body part, and the test's scope
+leaves the module scope again once the case has run. The case is lowered
+against the module's lowering (`irbuild.GenerateStdlibReferenceIR`): a
+shared module's case against its cached view, and a listed module's, or a
+shared module's case that imports one, in a program whose modules all link
+the kept lowering (`Program.linkAllStd`). An edit that is not one test
+alone is checked and lowered with the module's whole source
+(`LoadStdlibSource`), as `nomi test` checks an edited std file. Natively a
+calendar editor takes about 5 ms, against 58 ms when each one checked
+std/calendar and lowered its 202 prompts; under node 20-125 ms, against
+0.2-3 s, and all 837 prompts 32-42 s on a loaded machine, against 700 s.
 
 `TestTourWasmAnswersTheTourBlocks` times each block's run under Node and
 logs the slowest. With `NOMI_TOUR_RUN_BUDGET=1`, which `make check-full`

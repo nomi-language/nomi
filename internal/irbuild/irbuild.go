@@ -119,6 +119,12 @@ type Program struct {
 	// it rather than linking a kept lowering (programstdlink.go): set on
 	// the program that makes the kept lowering.
 	noLinkStd bool
+	// linkAllStd links every module of the program, the entry included,
+	// to the kept lowering of the listed std modules: each is a listed
+	// module as the shared analysis holds it, and only what stdCases
+	// lowers is the program's own (a reference editor's case,
+	// GenerateStdlibReferenceIR).
+	linkAllStd bool
 	// objects, when set, holds the lowering of every module of the
 	// program but the first: their gens are linked to it as a listed std
 	// module's are to the kept lowering, and only the first module's bodies
@@ -392,7 +398,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// The listed std modules p reaches, lowered once for the process and
 	// linked by name rather than lowered here (programstdlink.go).
 	var linked *linkedStd
-	if names := linkedStdNames(p, own); len(names) > 0 {
+	linkFrom := own
+	if p.linkAllStd {
+		linkFrom = 0
+	}
+	if names := linkedStdNames(p, linkFrom); len(names) > 0 {
 		if ls := linkedStdFor(names); ls != nil && ls.err == nil {
 			linked = ls
 		}
@@ -434,7 +444,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		p.Modules[i].DeclaresTests = i == 0 && p.HasTests && p.entryFirst()
 		gens[i] = newGen(&p.Modules[i], reg.pkgOf[i], std, files, i, reg)
 		gens[i].dc = declines
-		gens[i].linked = linked != nil && i >= own
+		gens[i].linked = linked != nil && i >= linkFrom
 		gens[i].fromObjects = p.objects != nil && i > 0 && i < own
 		if gens[i].fromObjects && p.Modules[i].bodies {
 			gens[i].fromObjects, gens[i].linked = false, true
