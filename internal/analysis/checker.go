@@ -1570,7 +1570,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
 
-	return slices.DeleteFunc(c.errors, c.atAmbiguousShortName)
+	return slices.DeleteFunc(c.errors, c.atPathError)
 }
 
 // fileLevelStatement reports a statement written at file level. A file holds
@@ -2363,15 +2363,13 @@ func (c *checker) report(e TypeError) {
 	c.errors = append(c.errors, e)
 }
 
-// atAmbiguousShortName reports whether e is an unknown name or type at a use
-// of a short name two file imports bind, which CheckAmbiguousShortNames
-// already reports in its own words.
-func (c *checker) atAmbiguousShortName(e TypeError) bool {
+// atPathError reports whether e is an unknown type at a path at a use the
+// builder already reported in its own words (walkPath).
+func (c *checker) atPathError(e TypeError) bool {
 	if c.fa == nil || !strings.HasPrefix(e.Message, "unknown type ") {
 		return false
 	}
-	ref := c.fa.References[Pos{Line: e.Line, Col: e.Col}]
-	return ref != nil && ref.Ambiguous != nil
+	return c.fa.pathErrors[Pos{Line: e.Line, Col: e.Col}]
 }
 
 // checkNestedFunc checks a `fn` declared inside a body.
@@ -2755,6 +2753,23 @@ func (c *checker) rejectBareNameDispatch(ident *ast.Ident) bool {
 		"bare-name dispatch is not supported: %q is an interface function (of %s); qualify the call as %s.%s(...) or Type.%s(...)",
 		ident.Name, ifaceName, ifaceName, ident.Name, ident.Name))
 	return true
+}
+
+// reportDirectoryIdent reports n, a directory import's name written as a
+// value or as a member access's qualifier: a file in the directory is
+// reached with `::` (spec §14 *Directory imports*).
+func (c *checker) reportDirectoryIdent(n *ast.Ident, dir *Symbol, qualifier bool) {
+	example := n.Name + "::file"
+	if dir.Directory != nil && dir.Directory.Listing != nil && len(dir.Directory.Listing.Files) > 0 {
+		example = n.Name + "::" + dir.Directory.Listing.Files[0]
+	}
+	if qualifier {
+		c.report(errAt(n, fmt.Sprintf("`%s` is a directory, not a file", n.Name)).
+			WithHint(fmt.Sprintf("reach a file in it with `::`, as in `%s.name`", example)))
+		return
+	}
+	c.report(errAt(n, fmt.Sprintf("`%s` is a directory, not a value", n.Name)).
+		WithHint(fmt.Sprintf("name a member of a file in it, as in `%s.name`", example)))
 }
 
 // isModuleObject reports whether the object of a field access resolves to
@@ -4978,8 +4993,8 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return c.checkTaggedString(n)
 
 	case *ast.FilePath:
-		// A file's full path qualifies a member; the builder resolved it
-		// (walkFilePath) and reported a path the file does not import.
+		// A path at a use qualifies a member; the builder resolved it
+		// (walkPath) and reported a path that reaches no file.
 		if node != c.qualifierNode && c.isModuleObject(n) {
 			c.report(errAt(n, fmt.Sprintf("`%s` is a file, not a value", n.Spelling())).
 				WithHint(fmt.Sprintf("name one of its members, as in `%s.function(x)`", n.Spelling())))
@@ -4991,6 +5006,10 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 			return c.checkDiscardRead(n)
 		}
 		ty := c.checkIdent(n)
+		if dir := c.fa.References[Pos{Line: n.Line, Col: n.Col}]; dir != nil && dir.Kind == SymbolDirectory {
+			c.reportDirectoryIdent(n, dir, node == c.qualifierNode)
+			return nil
+		}
 		if node != c.qualifierNode && c.isModuleObject(n) {
 			// A file qualifier names the functions and types a file
 			// declares; on its own (`io`, `x = io`) it has no value.
@@ -14006,8 +14025,8 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		return nil
 	}
 	if tqTypeName == "" {
-		// `views.record(...)` where a local or a declaration named `views`
-		// shadows the file `db::views`: the file is reached by full path.
+		// `views.record(...)` where a local named `views` shadows the file
+		// `db::views`: the hint says how to reach the file.
 		if obj, isIdent := n.Object.(*ast.Ident); isIdent && objTy != nil {
 			if hint := c.fa.shadowedFileHint(obj.Name, n.Field.Name, c.fa.References[Pos{Line: obj.Line, Col: obj.Col}]); hint != "" {
 				c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(

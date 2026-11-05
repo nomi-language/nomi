@@ -306,15 +306,29 @@ func walkImports(nodes []ast.Node) [][]string {
 func importPathsOf(node ast.Node) [][]string {
 	switch s := node.(type) {
 	case *ast.ImportStmt:
-		return [][]string{importStmtPath(s)}
+		return importStmtPaths(nil, s)
 	case *ast.ImportBlock:
 		out := make([][]string, 0, len(s.Entries))
 		for _, entry := range s.Entries {
-			out = append(out, importStmtPath(entry))
+			out = importStmtPaths(out, entry)
 		}
 		return out
 	}
 	return nil
+}
+
+// importStmtPaths appends to out the path stmt imports and, after it, the
+// path of each file its PathUses reach when it names a directory: the
+// import's path with the use's segments after it. Whether it names a
+// directory is resolution's to say; a path that names no file loads
+// nothing.
+func importStmtPaths(out [][]string, stmt *ast.ImportStmt) [][]string {
+	path := importStmtPath(stmt)
+	out = append(out, path)
+	for _, use := range stmt.PathUses {
+		out = append(out, append(slices.Clone(path), strings.Split(use, ast.PathSeparator)...))
+	}
+	return out
 }
 
 // importStmtPath extracts the module path segments from an ImportStmt.

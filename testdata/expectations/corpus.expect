@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 681
-declared-cases 3853
+records 683
+declared-cases 3854
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2722,6 +2722,59 @@ H 2ef8bcf68d32e33827f81e4f19893abe68936b761259546a96a9fa3609fc3d78
 T --- stderr ---
 T nomi run: <root>/tests/14-modules-and-packaging/cross_file_modules/models.nomi declares no `fn main`, so there is no program to run
 T
+C 14-modules-and-packaging/directory_imports/db/notifications.nomi
+E 1
+N 0
+H 5b11889320fb241d29bcc36fee4030ef10c8a27882212bfbebc59da714423da3
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/directory_imports/db/notifications.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/directory_imports/db/schema.nomi
+E 1
+N 0
+H dbb4e9d81d6ca7818afa786a075630d239dff670928cd5666e23068c55d7ca09
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/directory_imports/db/schema.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/directory_imports/directory_imports_test.nomi
+E 0
+N 5
+H 2bbd3ead3973f1bc28feee663fdce82897e60551b485f5b2507e2ce115cc470b
+T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a path below a directory import reaches a file in every position
+T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: two files of one short name are told apart by their directories
+T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a declaration keeps its name, and the file is reached through its directory
+T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a deeper path reaches a file below a subdirectory
+T ok <root>/tests/14-modules-and-packaging/directory_imports/directory_imports_test.nomi :: a file beside a directory of its name is what its import names
+T test result: ok. 5 passed, 0 failed
+T
+C 14-modules-and-packaging/directory_imports/jobs/notifications.nomi
+E 1
+N 0
+H 4e5a521605fa962979dfb1a44c86018d098d8d98ad3874d7e953f260dab3279d
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/directory_imports/jobs/notifications.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/directory_imports/views/admin.nomi
+E 1
+N 0
+H ede5275b3e1bcf065ee4e59ad6ee8dbd0ea168c03ee5c4aa47d1812b962e0fad
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/directory_imports/views/admin.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/directory_imports/views/admin/reports/daily.nomi
+E 1
+N 0
+H 59bb77161e1c57e1363ac1fc4bc12a39ec8f165d7f5db75144fdde5e282a14e7
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/directory_imports/views/admin/reports/daily.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/directory_imports/views/admin/users.nomi
+E 1
+N 0
+H 00716eb475864104c00220e4439afee53ed4493bee1b838c14d9b4a7ac7aaf07
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/directory_imports/views/admin/users.nomi declares no `fn main`, so there is no program to run
+T
 C 14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi
 E 0
 N 9
@@ -2811,44 +2864,6 @@ N 0
 H 22a3b69deeaec626631e49f1a558c9c61fdea78129f50a3152b3c2a051524e74
 T --- stderr ---
 T nomi run: <root>/tests/14-modules-and-packaging/file_import_display/shapes.nomi declares no `fn main`, so there is no program to run
-T
-C 14-modules-and-packaging/full_paths/db/notifications.nomi
-E 1
-N 0
-H 4daec09bee59c8d8e885b75e711946b77423020f4902b77668d4c822b1acd051
-T --- stderr ---
-T nomi run: <root>/tests/14-modules-and-packaging/full_paths/db/notifications.nomi declares no `fn main`, so there is no program to run
-T
-C 14-modules-and-packaging/full_paths/db/schema.nomi
-E 1
-N 0
-H d6547521706c8740926d7ed29ad344124e4a416b5f090af5bd3ab06399f4e50d
-T --- stderr ---
-T nomi run: <root>/tests/14-modules-and-packaging/full_paths/db/schema.nomi declares no `fn main`, so there is no program to run
-T
-C 14-modules-and-packaging/full_paths/full_paths_test.nomi
-E 0
-N 4
-H 185595db50c55cef2c9828d7fb5eb0b9b5c74c029419dc8da3ce48a54069336f
-T ok <root>/tests/14-modules-and-packaging/full_paths/full_paths_test.nomi :: a short name and a full path name the same file
-T ok <root>/tests/14-modules-and-packaging/full_paths/full_paths_test.nomi :: a full path names a variant
-T ok <root>/tests/14-modules-and-packaging/full_paths/full_paths_test.nomi :: two files of one short name are each reached by full path
-T ok <root>/tests/14-modules-and-packaging/full_paths/full_paths_test.nomi :: a declaration keeps its name, and the file is reached by full path
-T test result: ok. 4 passed, 0 failed
-T
-C 14-modules-and-packaging/full_paths/jobs/notifications.nomi
-E 1
-N 0
-H 69f0a58cd962784c59b7f57ea00d0c166941260124273ddafa75bcb538dbedba
-T --- stderr ---
-T nomi run: <root>/tests/14-modules-and-packaging/full_paths/jobs/notifications.nomi declares no `fn main`, so there is no program to run
-T
-C 14-modules-and-packaging/full_paths/views/admin/users.nomi
-E 1
-N 0
-H 6eed78ce58efceb3accfe99537fc3bdc650ce04e40324108a57712cc4a6b8587
-T --- stderr ---
-T nomi run: <root>/tests/14-modules-and-packaging/full_paths/views/admin/users.nomi declares no `fn main`, so there is no program to run
 T
 C 14-modules-and-packaging/imported_typealias/db/schema.nomi
 E 1

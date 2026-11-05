@@ -254,14 +254,40 @@ func (c *Checker) innerLoader() analysis.FileLoader {
 		}
 		// An empty virtual file parses to no nodes and is still that file.
 		if !virtual {
+			// A directory the virtual files are under is a directory
+			// import's, whatever else the path could name: with no root,
+			// the base loader reads any path as the standard library's.
+			if len(modulePath) > 0 && modulePath[0] != "std" {
+				if dir := c.virtualDirectory(modulePath); dir != nil {
+					return nil, dir
+				}
+			}
 			var err error
 			nodes, err = base(projectRoot, modulePath)
 			if err != nil {
+				if dir := c.virtualDirectory(modulePath); dir != nil {
+					return nil, dir
+				}
 				return nil, err
 			}
 		}
 		return syntheticextern.Inject(nodes, synth, false)
 	}
+}
+
+// virtualDirectory is the directory modulePath names among the virtual
+// files' module paths, or nil.
+func (c *Checker) virtualDirectory(modulePath []string) *analysis.DirectoryError {
+	if len(c.cfg.VirtualFiles) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(c.cfg.VirtualFiles))
+	for key := range c.cfg.VirtualFiles {
+		if !strings.HasSuffix(key, ".toml") {
+			keys = append(keys, key)
+		}
+	}
+	return analysis.VirtualDirectory(modulePath, keys, nil)
 }
 
 // filesParsed counts the project files every Checker in the process has

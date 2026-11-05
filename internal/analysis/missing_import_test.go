@@ -75,8 +75,8 @@ func TestMissingImport_IsAnErrorAtThePath(t *testing.T) {
 			want:     "1:8-13: no module `utlis`: no file utlis.nomi in this file's directory; did you mean 'utils'?",
 		},
 		{
-			name:     "directory",
-			entry:    "import sub\n\nfn main() {\n    sub.greet()\n}\n",
+			name:     "names selected from a directory",
+			entry:    "import sub.greet\n\nfn main() {\n    greet()\n}\n",
 			siblings: map[string]string{"sub/helper": utils},
 			want:     "1:8-11: no module `sub`: no file sub.nomi in this file's directory; `sub` is a directory; import a file in it, such as `sub::helper`",
 		},
@@ -231,11 +231,6 @@ func TestMissingImport_ModuleRootIsNotAFile(t *testing.T) {
 		{
 			name:  "selector that is no std file",
 			entry: "import std.nosuchfile\n\nfn main() {\n    nosuchfile.x()\n}\n",
-			want:  "1:8-11: " + msg + "; import a file in it, such as `std::io`",
-		},
-		{
-			name:  "file API import",
-			entry: "import std\n\nfn main() {\n    std.print(\"hi\")\n}\n",
 			want:  "1:8-11: " + msg + "; import a file in it, such as `std::io`",
 		},
 	}

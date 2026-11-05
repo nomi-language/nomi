@@ -135,10 +135,10 @@
 13-iterators-and-pipes/string_iterators_test.nomi
 13-iterators-and-pipes/take_drop_test.nomi
 14-modules-and-packaging/cross_file_modules/cross_file_modules_test.nomi
+14-modules-and-packaging/directory_imports/directory_imports_test.nomi
 14-modules-and-packaging/dotted_type_names/dotted_type_names_test.nomi
 14-modules-and-packaging/embedded_files/embedded_files_test.nomi
 14-modules-and-packaging/explicit_item_imports/explicit_item_imports_test.nomi
-14-modules-and-packaging/full_paths/full_paths_test.nomi
 14-modules-and-packaging/imported_typealias/imported_typealias_test.nomi
 14-modules-and-packaging/imports_and_modules_test.nomi
 14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi
