@@ -61,8 +61,7 @@ func (c *checker) defaultFilledFuncValue(node ast.Node, ty, expected Type) Type 
 // checked where the shorter type is expected takes it
 // (defaultFilledFuncValue), so the mismatch arises where the value is no
 // function's name (a local copy, `g = parse`) or where nothing was expected
-// when it was checked: a pipe's head whose stage's first parameter names a
-// type parameter (pipeHeadParam). arg is the
+// when it was checked. arg is the
 // value's expression, used to name it in the suggested capture and, for a
 // named function, to count its defaults, which its value's type does not
 // carry (funcValueType).

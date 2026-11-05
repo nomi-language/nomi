@@ -117,3 +117,67 @@ fn f(texts: List<Gets<String>>) -> String {
 	_, errs := checkSourceWithStdlib(src)
 	expectNoErrorsT(t, errs)
 }
+
+// A head whose stage's first parameter names a type parameter is checked
+// against that parameter as the direct call's first argument is, so a
+// function with defaults narrows to the function type the parameter names
+// (spec §8 *Pipes*): `parse |> run("1")` checks as `run(parse, "1")` does.
+// Each case's call and pipe agree, both accepted or both refused.
+func TestPipeHead_AGenericParameterChecksTheHeadAsTheCallDoes(t *testing.T) {
+	const decls = `fn run<T>(f: (String) -> T, s: String) -> T {
+    f(s)
+}
+
+fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T> {
+    fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+}
+
+fn run_maybe<T>(f: (String) -> Maybe<T>, s: String) -> Maybe<T> {
+    f(s)
+}
+
+fn run_pairs<K, T>(ps: List<#(K, (String) -> T)>, s: String) -> List<#(K, T)> {
+    ps |> Iter.map(fn p -> #(p.0, p.1(s))) |> Iter.to_list()
+}
+
+fn parse(s: String, base: Int = 10) -> Maybe<Int> {
+    Some(String.length(s) * base)
+}
+
+fn parse_hex(s: String) -> Maybe<Int> {
+    Some(String.length(s) * 16)
+}
+
+fn size(s: String) -> Int {
+    String.length(s)
+}
+
+fn parse_in(s: String, base: Int) -> Maybe<Int> {
+    Some(String.length(s) * base)
+}
+
+`
+	for _, tc := range []struct {
+		name, direct, pipe string
+		ok                 bool
+	}{
+		{"a defaulted function", `run(parse, "1")`, `parse |> run("1")`, true},
+		{"a function with no defaults", `run(size, "ab")`, `size |> run("ab")`, true},
+		{"a lambda", `run(fn s -> String.length(s), "ab")`, `(fn s -> String.length(s)) |> run("ab")`, true},
+		{"a list of functions", `run_all([parse, parse_hex], "10")`, `[parse, parse_hex] |> run_all("10")`, true},
+		{"a nested generic", `run_maybe(parse, "1")`, `parse |> run_maybe("1")`, true},
+		{"a list of tuples of functions", `run_pairs([#("dec", parse), #("hex", parse_hex)], "10")`, `[#("dec", parse), #("hex", parse_hex)] |> run_pairs("10")`, true},
+		{"a function whose extra parameter has no default", `run(parse_in, "1")`, `parse_in |> run("1")`, false},
+	} {
+		for form, expr := range map[string]string{"direct": tc.direct, "pipe": tc.pipe} {
+			t.Run(tc.name+"/"+form, func(t *testing.T) {
+				_, errs := checkSourceWithStdlib(decls + "fn f() {\n    _ = " + expr + "\n}\n")
+				if tc.ok {
+					expectNoErrorsT(t, errs)
+				} else if len(errs) == 0 {
+					t.Fatalf("%s checks, but the extra parameter has no default", expr)
+				}
+			})
+		}
+	}
+}

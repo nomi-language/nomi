@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 681
-declared-cases 3852
+declared-cases 3853
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2592,15 +2592,16 @@ T test result: ok. 9 passed, 0 failed
 T
 C 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi
 E 0
-N 6
-H 1b4052269b7ddb23d73668721f1fb9710ba878e8dbc44870e635f575a33c65b4
+N 7
+H 0c11aecb8a06bc192392f352f2249bfb263401d2f0b820963aa045036d2ca1df
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a list of functions widens to the stage's parameter
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a module-qualified stage with more arguments
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a lambda or capture head takes the parameter's types
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a literal head takes the parameter's type
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a then stage's capture checks the head as its argument
 T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a function value fills its defaults as the call's argument does
-T test result: ok. 6 passed, 0 failed
+T ok <root>/tests/13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi :: a head at a generic parameter is checked as the call's argument
+T test result: ok. 7 passed, 0 failed
 T
 C 13-iterators-and-pipes/pipe_head_expected/shows.nomi
 E 1

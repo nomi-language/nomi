@@ -1431,8 +1431,13 @@
 13-iterators-and-pipes/min_max_test.nomi:Level.inspect	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:apply	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:divide	ran
+13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:length_by	ran
+13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:length_of	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:low	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:number	ran
+13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:run	ran
+13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:run	ran
+13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:run_all	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:scaled	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:total	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:word	ran
