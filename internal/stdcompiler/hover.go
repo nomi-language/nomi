@@ -10,7 +10,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
 	"github.com/nomi-language/nomi/internal/parser"
-	"github.com/nomi-language/nomi/std"
 )
 
 // HoverMarker is the cursor mark `compiler.hover` reads a position from.
@@ -80,7 +79,7 @@ func HoverContent(source, root string, virtualFiles map[string]string) (rt.Hover
 // program.
 func hoverAnalysis(nodes []ast.Node, root string, loader analysis.FileLoader) (*analysis.FileAnalysis, []analysis.TypeError) {
 	nodes, lowerErrs := analysis.LowerDerives(nodes)
-	lib := std.Load()
+	lib := loadStd()
 	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, root, loader)
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
 
