@@ -350,6 +350,11 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		default:
 			pi.SetImplHeaders(key, was.Iface.Headers)
 			moved[key] = !bytes.Equal(si.Encoded, was.Iface.Encoded)
+			// An unannotated `once`'s type is its value's, which the hash
+			// leaves out: the files that import it are checked again.
+			if analysis.InferredOncesChanged(was.Iface.Encoded, si.Encoded) {
+				ifaceChanged[key] = true
+			}
 		}
 	}
 	for _, key := range removedKeys {

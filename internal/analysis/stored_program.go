@@ -58,7 +58,7 @@ import (
 const storedKind = "lsp-program"
 
 // storedMagic heads a record. It changes with storedRecord's layout.
-const storedMagic = "NOMILSP1"
+const storedMagic = "NOMILSP2"
 
 // storedRecord is what a program's record holds.
 type storedRecord struct {
@@ -72,6 +72,9 @@ type storedRecord struct {
 	// the server lowers a document, found nothing to report with every
 	// file as the record holds it.
 	Lowered map[string]bool
+	// Supply is the supply side of the program's missing-impl check, which
+	// an edit's reductions over facts read (stored_edit.go).
+	Supply *ProgramSupply
 }
 
 // storedFile is one project file of a record.
@@ -79,6 +82,11 @@ type storedFile struct {
 	Iface StoredInterface
 	// Sum is the SHA-256 of the file's text.
 	Sum [32]byte
+	// Facts is the file's facts for the program's reductions over bodies,
+	// and Body its body summary, kept only for a program with an
+	// application type (stored_edit.go).
+	Facts *FileFacts
+	Body  [32]byte
 }
 
 func (r *storedRecord) encode() []byte { return gobEncode(storedMagic, r) }
@@ -106,13 +114,47 @@ type storedProgram struct {
 	// cache is the record's place in the artifact cache, from the lookup
 	// that found it: NoteLoweredClean writes the record again through it.
 	cache *progcache.Entry
+	// fresh holds the checks the last edit made (advanceStored), by module
+	// key, which the next analysis of each file takes instead of checking
+	// it again.
+	fresh map[string]*FileCheck
+	// edits counts the edits the program has taken since it was opened.
+	edits int
+	// gen numbers the program's states, one more for each edit taken;
+	// textAt and changedAt hold, by module key, the state at which a file's
+	// text, and how its interface is written, last changed.
+	gen               int
+	textAt, changedAt map[string]int
+	// installed holds the open documents' installed analyses, by module
+	// key (stored_inplace.go).
+	installed map[string]*storedInstall
+	// fingerprints holds the interface fingerprint of a file's text in the
+	// program's state, by module key, once worked out.
+	fingerprints map[string]string
+	// held releases the view lock, which an edit that rebuilt an installed
+	// analysis in place took; the build that asked takes it, and releases
+	// it once its answer is installed.
+	held func()
+}
+
+// takeHeld answers the release of the view lock sp's last edit took, or a
+// release that does nothing.
+func (sp *storedProgram) takeHeld() func() {
+	if sp == nil || sp.held == nil {
+		return func() {}
+	}
+	h := sp.held
+	sp.held = nil
+	return h
 }
 
 // storedFor answers the program whose entry has module key entry under
 // root, opened from its record, or nil when there is none or a file no
-// longer holds the text it was written for. texts are the open documents'
-// texts by module key (openTexts). The caller holds analyzeMu.
-func (dm *DocumentManager) storedFor(root, entry string, texts map[string]string) *storedProgram {
+// longer holds the text the program's state was made for and an edit of
+// it cannot be taken (advanceStored). texts are the open documents' texts
+// by module key (openTexts), and building the module key of the open
+// document whose analysis asks, "" for none. The caller holds analyzeMu.
+func (dm *DocumentManager) storedFor(root, entry, building string, texts map[string]string) *storedProgram {
 	key := programKey{root, entry}
 	sp := dm.stored[key]
 	if sp == nil {
@@ -132,7 +174,20 @@ func (dm *DocumentManager) storedFor(root, entry string, texts map[string]string
 		}
 		dm.stored[key] = sp
 	}
-	if !dm.storedCurrent(sp, texts) {
+	changed, ok := dm.storedChanges(sp, texts)
+	why := ""
+	switch {
+	case !ok:
+		why = "a file does not read"
+	case len(changed) > 0:
+		why = dm.advanceStored(sp, changed, building)
+	}
+	if why != "" {
+		dm.programCounts.note("from the record: " + why)
+		// An installed analysis rebuilt in place stays away from readers
+		// until the whole program's answer is installed.
+		dm.storedHeld = sp.held
+		sp.held = nil
 		dm.dropStored(key)
 		return nil
 	}
@@ -214,6 +269,10 @@ func (dm *DocumentManager) dropStored(key programKey) {
 // interfaces. A closed file's is kept by the closed files' cache, an open
 // document's by its installed analysis.
 func (sp *storedProgram) check(dm *DocumentManager, key string) *FileCheck {
+	if c := sp.fresh[key]; c != nil {
+		delete(sp.fresh, key)
+		return c
+	}
 	dm.programCounts.built.Add(1)
 	c := sp.pi.Check(key)
 	if p := c.FA.Program(); p != nil {
@@ -233,17 +292,26 @@ func (c *FileCheck) clean() bool {
 // sp, or false when its check reports something the record's program did
 // not, which a check of the whole program then words.
 func (dm *DocumentManager) storedBuild(sp *storedProgram, key, content string) (builtAnalysis, bool) {
+	if inst := sp.installed[key]; inst != nil && sp.fresh[key] == nil && sp.texts[key] == content && sp.current(inst, key) {
+		// Nothing the installed analysis read changed.
+		return inst.b, true
+	}
 	c := sp.check(dm, key)
 	if !c.clean() {
 		return builtAnalysis{}, false
 	}
 	c.FA.TypeErrors = nil
-	return builtAnalysis{
+	b := builtAnalysis{
 		nodes:      ownNodesOf(c.FA, c.Nodes, key == sp.rec.Entry, sp.entryOwn),
 		fa:         c.FA,
 		stdDiffers: dm.stdDiffers(c.FA.FilePath, content),
 		fromRecord: true,
-	}, true
+	}
+	if sp.installed == nil {
+		sp.installed = map[string]*storedInstall{}
+	}
+	sp.installed[key] = &storedInstall{c: c, b: b, gen: sp.gen}
+	return b, true
 }
 
 // CheckWhole analyzes the open document at uri again in its program
@@ -300,7 +368,7 @@ func (dm *DocumentManager) storedClosed(uri string) *DocSnapshot {
 		if _, err := os.Stat(entryPath); err != nil {
 			continue
 		}
-		sp := dm.storedFor(root, pk.entry, dm.openTexts(root, "", ""))
+		sp := dm.storedFor(root, pk.entry, "", dm.openTexts(root, "", ""))
 		if sp == nil {
 			return nil
 		}
@@ -388,7 +456,24 @@ func (dm *DocumentManager) NoteLoweredClean(uri, content string) {
 			rec.Lowered[k] = true
 		}
 		sp.rec = &rec
-		sp.cache.Store([]progcache.Tree{{Dir: rec.Root}}, nil, rec.encode())
+		e := sp.cache
+		if sp.edits > 0 {
+			// The state is an edit's: the record is written only when every
+			// file holds it on disk, against a snapshot taken before the
+			// texts are read.
+			entryPath := filepath.Join(rec.Root, filepath.FromSlash(rec.Entry)+".nomi")
+			if e = progcache.Open(storedKind, entryPath, []progcache.Tree{{Dir: rec.Root}}); e == nil {
+				return
+			}
+			for k, f := range rec.Files {
+				data, err := dm.readProjectFile(filepath.Join(rec.Root, filepath.FromSlash(k)+".nomi"))
+				if err != nil || sha256.Sum256([]byte(data)) != f.Sum {
+					return
+				}
+			}
+		}
+		e.Store([]progcache.Tree{{Dir: rec.Root}}, nil, rec.encode())
+		dm.programCounts.stored.Add(1)
 		return
 	}
 	path := fileuri.ToPath(uri)
@@ -441,9 +526,18 @@ func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string) {
 	if !ok || len(stored) != len(p.Files) {
 		return
 	}
+	entryFA := p.Files[p.Entry]
+	appTypes := len(rec.AppTypes) > 0
+	namer := NewFactsNamer(p.Nodes, p.Entry)
 	for key, si := range stored {
-		rec.Files[key] = storedFile{Iface: si, Sum: sha256.Sum256([]byte(p.Texts[key]))}
+		f := storedFile{Iface: si, Sum: sha256.Sum256([]byte(p.Texts[key])),
+			Facts: FileFactsOf(key, p.Files[key], p.Nodes[key], namer, appTypes)}
+		if appTypes {
+			f.Body = BodySummary(p.Files[key], p.Nodes[key])
+		}
+		rec.Files[key] = f
 	}
+	rec.Supply = SupplyOf(entryFA)
 	if was, err := decodeStoredRecord(e.Previous()); err == nil && sameSums(was, rec) {
 		for k := range was.Lowered {
 			rec.Lowered[k] = true

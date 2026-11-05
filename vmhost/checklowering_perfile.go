@@ -199,7 +199,9 @@ func relowerAnalyzed(cfg config, abs, src string, a *analyzedlowering.Analyzed, 
 		name := st.names[path]
 		was, wasHash, wasNodes, ok1 := parsedInterface(name, path, st.texts[path])
 		now, nowHash, _, ok2 := parsedInterface(name, path, texts[path])
-		if !ok1 || !ok2 || wasHash != nowHash {
+		// An unannotated `once` whose value changed may have another type,
+		// which the files that read it lowered against.
+		if !ok1 || !ok2 || wasHash != nowHash || analysis.InferredOncesChanged(was, now) {
 			return nil, false
 		}
 		moved[path] = !bytes.Equal(was, now)
