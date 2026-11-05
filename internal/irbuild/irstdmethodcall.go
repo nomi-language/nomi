@@ -133,7 +133,7 @@ func (g *gen) noteStdBodyDeclined(f *stdFunc) {
 	}
 	// emitStdFunc records a declined body under its key.
 	if _, why, found := strings.Cut(g.std.unlowered[f.pkg][f.key], "|"); found {
-		irDeclineNote("the std body of " + f.key + " did not lower: " + why)
+		g.dc.note("the std body of " + f.key + " did not lower: " + why)
 	}
 }
 
@@ -151,7 +151,7 @@ func (bl *irScalarBuilder) stdUnretainedPlan(f *stdFunc) *irQualPlan {
 	}
 	inst, why := s.instantiate(f, nil, nil, nil, bl.g)
 	if inst == nil {
-		irDeclineNote(why)
+		bl.g.dc.note(why)
 		return nil
 	}
 	if len(inst.view.params) != len(f.params) {

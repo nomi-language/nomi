@@ -101,6 +101,10 @@ type Program struct {
 	// it. GenerateIR asks before each phase, and in each per-file phase
 	// before each file, and answers ErrStopped once it reports true.
 	Stop func() bool
+	// Declines observe the lowering's declines. GenerateIR hands them to
+	// this lowering's census alone, so a host lowering two programs at once
+	// sees each program's declines in its own hooks.
+	Declines DeclineHooks
 	// halted records that Stop reported true: a phase that stopped part
 	// way leaves its work unfinished, and every later question answers
 	// true.
@@ -370,11 +374,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		return nil, nil, fmt.Errorf("irbuild: no modules to generate")
 	}
 	var unsupported []Unsupported
-	// Every attempt's decline, by the file it lowered, which a kept
-	// lowering records and a lowering of one file is compared with
-	// (perfile.go).
-	declines := watchDeclines()
-	defer declines.stop()
+	// This lowering's decline census, which watches every attempt's
+	// decline, by the file it lowered: a kept lowering records them and a
+	// lowering of one file is compared with them (perfile.go).
+	declines := newDeclineCensus(p.Declines)
+	declines.watch = true
 	// masked rides beside unsupported for the whole program, because the
 	// blocker set the report reads is the whole program's and so is its error
 	// bar: a refusal in a SIBLING file is what masks the entry's type-shaped
@@ -429,6 +433,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	for i := range p.Modules {
 		p.Modules[i].DeclaresTests = i == 0 && p.HasTests && p.entryFirst()
 		gens[i] = newGen(&p.Modules[i], reg.pkgOf[i], std, files, i, reg)
+		gens[i].dc = declines
 		gens[i].linked = linked != nil && i >= own
 		gens[i].fromObjects = p.objects != nil && i > 0 && i < own
 		if gens[i].fromObjects && p.Modules[i].bodies {
@@ -438,7 +443,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	reg.gens = gens
 	// One table of generic stdlib instances for the whole program, so a
 	// sibling file's instances are the entry's too. See stdinst.go.
-	insts := newStdInstances(std)
+	insts := newStdInstances(std, declines)
 	insts.program = gens
 	for _, g := range gens {
 		g.stdInsts = insts
@@ -563,9 +568,9 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	irLibraries = append(irLibraries, instMods...)
 	// Before the impl entries, which name only bodies that survive it.
 	if p.objects != nil {
-		irWithdrawUnforceableReads(irMods, append(slices.Clip(irLibraries), p.objects.mods...))
+		irWithdrawUnforceableReads(declines, irMods, append(slices.Clip(irLibraries), p.objects.mods...))
 	} else {
-		irWithdrawUnforceableReads(irMods, irLibraries)
+		irWithdrawUnforceableReads(declines, irMods, irLibraries)
 	}
 	for i, g := range gens {
 		if g.irMod != nil {

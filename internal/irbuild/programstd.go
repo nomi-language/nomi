@@ -199,8 +199,8 @@ func importedStdModules(nodes []ast.Node, inStd bool) []string {
 // test std/uuid.nomi`, a reference editor) as a test file's cases are built:
 // the module is the entry, and every other listed module it reaches is lowered
 // beside it. nodes and fa are the module as checked from edited source, or nil
-// for the shared analysis's.
-func generateProgramStdTestIR(module string, nodes []ast.Node, fa *analysis.FileAnalysis) (*Program, *Result, error) {
+// for the shared analysis's. hooks observe the lowering's declines.
+func generateProgramStdTestIR(module string, nodes []ast.Node, fa *analysis.FileAnalysis, hooks DeclineHooks) (*Program, *Result, error) {
 	lib := std.Shared()
 	stdBodies(module)
 	var twins map[ast.Node]ast.Node
@@ -217,6 +217,7 @@ func generateProgramStdTestIR(module string, nodes []ast.Node, fa *analysis.File
 	p := &Program{
 		Modules:  []Module{{Path: lib.SourcePath(module), Name: "std/" + module, Nodes: nodes, FA: fa, twins: twins}},
 		HasTests: true,
+		Declines: hooks,
 	}
 	res, _, err := GenerateIR(p)
 	if err != nil {

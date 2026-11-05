@@ -92,8 +92,9 @@ func (r *Result) relowerEachFile(p *Program) (err error) {
 	if err != nil {
 		return fmt.Errorf("irbuild: a kept lowering does not read back: %w", err)
 	}
-	var pi *analysis.ProgramInterfaces
-	irDeclineAside(func() { pi = p.interfaces() })
+	// Each file's lowering below is a GenerateIR of its own, with a census
+	// of its own and no hooks, so nothing it declines reaches p's.
+	pi := p.interfaces()
 	if pi == nil {
 		return nil
 	}
@@ -102,7 +103,7 @@ func (r *Result) relowerEachFile(p *Program) (err error) {
 		whole[m.Name()] = m
 	}
 	var chosen *Result
-	irDeclineAside(func() {
+	func() {
 		for _, u := range kept.Units {
 			if u.Decls == nil {
 				continue
@@ -152,7 +153,7 @@ func (r *Result) relowerEachFile(p *Program) (err error) {
 				chosen = res
 			}
 		}
-	})
+	}()
 	if err != nil || chosen == nil {
 		return err
 	}

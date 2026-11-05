@@ -286,14 +286,14 @@ func (g *gen) irBootRetain(fd *ast.FuncDef) {
 	// read "no decline reason recorded".
 	if fd.Body == nil || fd.ReturnTypeExpr == nil {
 		g.irDeclineOpen(fd.Name)
-		irDeclineNote("a boot without a body or a declared result")
+		g.dc.note("a boot without a body or a declared result")
 		return
 	}
 	result := g.typeOf(fd.ReturnTypeExpr)
 	app, errK, isResult := g.irBootResultParts(result)
 	if !isResult {
 		g.irDeclineOpen(fd.Name)
-		irDeclineNote("a boot result that is not a Result: " + result.nomi())
+		g.dc.note("a boot result that is not a Result: " + result.nomi())
 		return
 	}
 	// A named application struct, or an anonymous record
@@ -301,7 +301,7 @@ func (g *gen) irBootRetain(fd *ast.FuncDef) {
 	// publishes by name alike.
 	if !(app.tag == tagNamed && irBootStructKind(app.def)) && !irBootRecordKind(app) {
 		g.irDeclineOpen(fd.Name)
-		irDeclineNote("a boot result whose fields are not all retained values: " + app.nomi())
+		g.dc.note("a boot result whose fields are not all retained values: " + app.nomi())
 		return
 	}
 	g.pushScope()
@@ -318,7 +318,7 @@ func (g *gen) irBootRetain(fd *ast.FuncDef) {
 	sh := g.irFuncShellWithCallee(fd, sig, params, g.irCalleeSym(fd, fd.Name))
 	if sh == nil {
 		g.irDeclineOpen(fd.Name)
-		irDeclineNote("no function shell")
+		g.dc.note("no function shell")
 		return
 	}
 	previous, previousResult := g.irBoot, g.result
@@ -656,17 +656,17 @@ func (g *gen) irIfaceMethodSym(d *ifaceDef, m *ifaceMethod) *ir.Symbol {
 func (bl *irScalarBuilder) appFieldStore(w *ast.With) bool {
 	read, ok := bl.g.appRead(w.Target)
 	if !ok {
-		irDeclineNote("an app-field write the checker did not resolve")
+		bl.g.dc.note("an app-field write the checker did not resolve")
 		return false
 	}
 	k := bl.g.appFieldKind(read)
 	switch {
 	case !bl.g.irDeclaresBoot() && !irContextKind(k) && !bl.testApp:
-		irDeclineNote("an app-field write in a program with no boot")
+		bl.g.dc.note("an app-field write in a program with no boot")
 		return false
 	// kindInvalid: sentinel — a write with no declared field contract declines.
 	case k == kindInvalid || !irAppFieldKind(k):
-		irDeclineNote("an app-field write of an unretained field")
+		bl.g.dc.note("an app-field write of an unretained field")
 		return false
 	}
 	val, vk, _, ok := bl.lowerTypedOperand(w.Value, k)
@@ -679,7 +679,7 @@ func (bl *irScalarBuilder) appFieldStore(w *ast.With) bool {
 		// enters its interface, as an argument enters its parameter.
 		have := vk
 		if val, vk, ok = bl.coerceEmpty(w.Value, val, vk, k); !ok || vk != k {
-			irDeclineNote("an app-field write of kind " + have.nomi() + " where " + k.nomi() + " is the field's")
+			bl.g.dc.note("an app-field write of kind " + have.nomi() + " where " + k.nomi() + " is the field's")
 			return false
 		}
 	}

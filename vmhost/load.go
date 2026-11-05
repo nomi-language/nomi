@@ -193,8 +193,10 @@ func hostKeys(tables []HostTable) (map[string]bool, error) {
 	return keys, nil
 }
 
-// lowering serializes the producer's decline census, which is package state in
-// internal/irbuild.
+// lowering serializes lower, loadStdlib and a Session's CheckFile, whose
+// session files a lowering reads. A lowering's decline hooks are its own
+// (irbuild.Program.Declines), so the lowerings that do not take it, a
+// relink and a relowering of an analyzed file, run beside these safely.
 var lowering sync.Mutex
 
 // loweringStopped is the error of c's lowering context once it is done, or
@@ -313,15 +315,16 @@ func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 				err = &InternalError{Panic: r, Stack: debug.Stack()}
 			}
 		}()
-		irbuild.IRDeclineObserved = func(fn, reason string) { declines[fn] = reason }
-		irbuild.IRDeclineAt = func(d *irbuild.Decline) { details = append(details, d) }
-		defer func() { irbuild.IRDeclineObserved, irbuild.IRDeclineAt = nil, nil }()
 		if err := cfg.loweringStopped(); err != nil {
 			return err
 		}
 		prog, err = analyze()
 		if err != nil {
 			return err
+		}
+		prog.Declines = irbuild.DeclineHooks{
+			Observed: func(fn, reason string) { declines[fn] = reason },
+			At:       func(d *irbuild.Decline) { details = append(details, d) },
 		}
 		if err := cfg.loweringStopped(); err != nil {
 			return err
@@ -530,18 +533,19 @@ func indentLines(s, prefix string) string {
 }
 
 func loadStdlib(module string, nodes []ast.Node, fa *analysis.FileAnalysis,
-	generate func(string, []ast.Node, *analysis.FileAnalysis) (*irbuild.Program, *irbuild.Result, error)) (*Program, error) {
+	generate func(string, []ast.Node, *analysis.FileAnalysis, irbuild.DeclineHooks) (*irbuild.Program, *irbuild.Result, error)) (*Program, error) {
 	lowering.Lock()
 	declines := map[string]string{}
 	var details []*irbuild.Decline
-	irbuild.IRDeclineObserved = func(fn, reason string) { declines[fn] = reason }
-	irbuild.IRDeclineAt = func(d *irbuild.Decline) { details = append(details, d) }
+	hooks := irbuild.DeclineHooks{
+		Observed: func(fn, reason string) { declines[fn] = reason },
+		At:       func(d *irbuild.Decline) { details = append(details, d) },
+	}
 	prog, res, err := func() (*irbuild.Program, *irbuild.Result, error) {
 		// Deferred, as lower's are, so a producer panic does not leave every
 		// later load waiting on the lock.
 		defer lowering.Unlock()
-		defer func() { irbuild.IRDeclineObserved, irbuild.IRDeclineAt = nil, nil }()
-		return generate(module, nodes, fa)
+		return generate(module, nodes, fa, hooks)
 	}()
 	if err != nil {
 		return nil, err

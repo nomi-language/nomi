@@ -125,7 +125,7 @@ func (g *gen) irBuildBootFailure(fd *ast.FuncDef, errK kind) {
 func (g *gen) irBuildFailureRender(decl *ast.FuncDef, key any, name string, errK kind) *ir.Symbol {
 	g.irDeclineOpen(name)
 	if !irCallOperandKind(errK) {
-		irDeclineNote("an error type outside the call domain: " + errK.nomi())
+		g.dc.note("an error type outside the call domain: " + errK.nomi())
 		return nil
 	}
 	sym := g.irCalleeSym(key, name)
@@ -135,7 +135,7 @@ func (g *gen) irBuildFailureRender(decl *ast.FuncDef, key any, name string, errK
 		fn, ok = g.irErrorRenderFunc(decl, name, sym, errK, at, true)
 	}
 	if !ok {
-		irDeclineNote("an error type with no rendering: " + errK.nomi())
+		g.dc.note("an error type with no rendering: " + errK.nomi())
 		return nil
 	}
 	g.irModule().AddFunc(fn)

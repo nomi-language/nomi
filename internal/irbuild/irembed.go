@@ -17,7 +17,7 @@ import (
 func (bl *irScalarBuilder) embeddedFiles(t *ast.EmbeddedFiles) (ir.Temp, kind, bool, bool) {
 	if len(t.Files) == 0 {
 		// The front end reports an `embed` that matched nothing.
-		irDeclineNote("an `embed` with no files")
+		bl.g.dc.note("an `embed` with no files")
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	pos := bl.g.irNodePos(t)
