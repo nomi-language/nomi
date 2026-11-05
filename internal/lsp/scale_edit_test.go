@@ -117,6 +117,9 @@ func TestScaleEdits(t *testing.T) {
 				was := s.docs.StoredEdits()
 				s.docs.Update(doc, text)
 				snap := s.docs.Snapshot(doc)
+				if taken := s.docs.StoredEdits() - was; taken == 0 && mode == 1 {
+					return fmt.Sprintf("%d diagnostics, none taken from the record: %v", len(snap.Analysis.TypeErrors), s.docs.FullCheckReasons())
+				}
 				return fmt.Sprintf("%d diagnostics, %d taken from the record", len(snap.Analysis.TypeErrors), s.docs.StoredEdits()-was)
 			})
 			run("propagation to the open importers", func() string {

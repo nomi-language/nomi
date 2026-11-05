@@ -102,6 +102,9 @@ type programCounts struct {
 	// storedInPlace counts those of them that rebuilt an installed
 	// analysis's bodies in place (stored_inplace.go).
 	storedInPlace atomic.Int64
+	// checksAfter counts the checks those edits made from an open
+	// document's installed check (ProgramInterfaces.CheckAfter).
+	checksAfter atomic.Int64
 	// refsFromRecord counts the closed files whose references a record
 	// answered (stored_refs.go).
 	refsFromRecord atomic.Int64

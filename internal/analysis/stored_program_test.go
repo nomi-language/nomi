@@ -60,6 +60,9 @@ type recordTaken struct {
 	// inPlace says the edit rebuilt the edited document's installed
 	// analysis in place.
 	inPlace bool
+	// checksAfter counts the open documents' checks the edit made from
+	// their installed checks (CheckAfter).
+	checksAfter int64
 	// inRecord says the edited document was analyzed in the program opened
 	// from the record, and clean refers to those documents alone.
 	inRecord bool
@@ -120,6 +123,7 @@ func recordDiffTaken(tb testing.TB, p incrementalProject, dir string, edit *reco
 	if edit != nil && !edit.onDisk {
 		before := stored.StoredEdits()
 		beforeInPlace := stored.StoredInPlace()
+		beforeAfter := stored.ChecksAfterEdits()
 		// The documents analyzed in the program opened from the record.
 		inRecord := map[string]bool{}
 		for _, key := range keys {
@@ -135,6 +139,7 @@ func recordDiffTaken(tb testing.TB, p incrementalProject, dir string, edit *reco
 		}
 		taken.fast = stored.StoredEdits() > before
 		taken.inPlace = stored.StoredInPlace() > beforeInPlace
+		taken.checksAfter = stored.ChecksAfterEdits() - beforeAfter
 		taken.reasons = stored.FullCheckReasons()
 		if taken.reasons == nil {
 			taken.reasons = map[string]int{}
@@ -198,62 +203,75 @@ func TestOpenFromRecordEditsMatchAFullCheck(t *testing.T) {
 	}
 	fast, inPlace, total := 0, 0, 0
 	reporting, reportingFast := 0, 0
-	for _, seq := range seqs {
-		texts := maps.Clone(seq.p.texts)
-		for i, s := range seq.steps {
-			text, ok := s.change(texts[s.key], seq.p.texts[s.key])
-			if !ok {
-				t.Fatalf("%s: step %d (%s) does not apply to %s", seq.p.name, i+1, s.kind, s.key)
-			}
-			p := seq.p
-			p.texts = texts
-			dir := writeProject(t, p)
-			diff, recorded, taken := recordDiffTaken(t, p, dir, &recordEdit{key: s.key, text: text})
-			at := fmt.Sprintf("%s: step %d (%s, editing %s)", p.name, i+1, s.kind, s.key)
-			if diff != "" {
-				t.Fatalf("%s: %s", at, diff)
-			}
-			if !strings.Contains(s.kind, "typo") && !strings.Contains(s.kind, "syntax error") {
-				// The steps after an edit that leaves something to report start
-				// from the texts before it, which have a record.
-				texts = maps.Clone(texts)
-				texts[s.key] = text
-			}
-			if !recorded {
-				continue
-			}
-			total++
-			if taken.fast {
-				fast++
-			}
-			if taken.inPlace {
-				inPlace++
-			}
-			// An unannotated `once` whose value changed checks the files that
-			// import it again, so its file is checked anew too.
-			once := strings.Contains(s.kind, "once")
-			if bodyOnly(s.kind) && !once && taken.inRecord && taken.fast && !taken.inPlace {
-				t.Errorf("%s changes only a body, but the installed analysis was not rebuilt in place: %v", at, taken.reasons)
-			}
-			impl := strings.Contains(s.kind, "impl") || strings.Contains(s.kind, "derive")
-			// A program with an application type compares body summaries,
-			// which a body edit that moves positions changes.
-			appType := false
-			for why := range taken.reasons {
-				appType = appType || strings.Contains(why, "application type")
-			}
-			if taken.inRecord && !impl && !appType && !taken.fast && !reportsWhatNoFileWords(taken.reasons) {
-				t.Errorf("%s was not taken in the program opened from its record: %v", at, taken.reasons)
-			}
-			if !taken.clean {
-				reporting++
+	var checksAfter int64
+	supplies, apart := analysis.CheckSuppliesForTest(func() {
+		for _, seq := range seqs {
+			texts := maps.Clone(seq.p.texts)
+			for i, s := range seq.steps {
+				text, ok := s.change(texts[s.key], seq.p.texts[s.key])
+				if !ok {
+					t.Fatalf("%s: step %d (%s) does not apply to %s", seq.p.name, i+1, s.kind, s.key)
+				}
+				p := seq.p
+				p.texts = texts
+				dir := writeProject(t, p)
+				diff, recorded, taken := recordDiffTaken(t, p, dir, &recordEdit{key: s.key, text: text})
+				at := fmt.Sprintf("%s: step %d (%s, editing %s)", p.name, i+1, s.kind, s.key)
+				if diff != "" {
+					t.Fatalf("%s: %s", at, diff)
+				}
+				if !strings.Contains(s.kind, "typo") && !strings.Contains(s.kind, "syntax error") {
+					// The steps after an edit that leaves something to report start
+					// from the texts before it, which have a record.
+					texts = maps.Clone(texts)
+					texts[s.key] = text
+				}
+				if !recorded {
+					continue
+				}
+				total++
 				if taken.fast {
-					reportingFast++
+					fast++
+				}
+				if taken.inPlace {
+					inPlace++
+				}
+				checksAfter += taken.checksAfter
+				// An unannotated `once` whose value changed checks the files that
+				// import it again, so its file is checked anew too.
+				once := strings.Contains(s.kind, "once")
+				if bodyOnly(s.kind) && !once && taken.inRecord && taken.fast && !taken.inPlace {
+					t.Errorf("%s changes only a body, but the installed analysis was not rebuilt in place: %v", at, taken.reasons)
+				}
+				impl := strings.Contains(s.kind, "impl") || strings.Contains(s.kind, "derive")
+				// A program with an application type compares body summaries,
+				// which a body edit that moves positions changes.
+				appType := false
+				for why := range taken.reasons {
+					appType = appType || strings.Contains(why, "application type")
+				}
+				if taken.inRecord && !impl && !appType && !taken.fast && !reportsWhatNoFileWords(taken.reasons) {
+					t.Errorf("%s was not taken in the program opened from its record: %v", at, taken.reasons)
+				}
+				if !taken.clean {
+					reporting++
+					if taken.fast {
+						reportingFast++
+					}
 				}
 			}
 		}
+	})
+	t.Logf("%d of %d edits taken in the program opened from its record, %d of them in place; %d of the %d that leave something to report; %d open documents checked from their installed checks; %d supplies from the entry's check", fast, total, inPlace, reportingFast, reporting, checksAfter, supplies)
+	if checksAfter == 0 {
+		t.Error("no open document was checked again from its installed check")
 	}
-	t.Logf("%d of %d edits taken in the program opened from its record, %d of them in place; %d of the %d that leave something to report", fast, total, inPlace, reportingFast, reporting)
+	if supplies == 0 {
+		t.Error("no edit took the missing-impl supply from the entry's check")
+	}
+	if apart > 0 {
+		t.Errorf("%d of %d supplies taken from the entry's check differ from the supply worked out from every file's interface", apart, supplies)
+	}
 	if fast == 0 {
 		t.Error("no edit was taken in a program opened from its record")
 	}

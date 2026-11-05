@@ -780,6 +780,34 @@ while no file its check read changed how its interface is written; one an
 edit checks again must import a changed file, so that the edit's
 propagation analyzes it again.
 
+An open document an edit checks again because a file it reads changed
+how its interface is written is checked from its installed check
+(`ProgramInterfaces.CheckAfter`), as a kept program's dependents recheck
+keeps the files that do not import an edited one: the check takes the
+installed check's analyses of the files the edit cannot reach and builds
+the others from their interfaces again. A file the edit can reach is an
+edited one, one that imports a file built again, one whose analysis holds
+something of a file built again (`holdsFrom`), one the check now reads
+otherwise (whole where it read its impls alone, or other impls of it), and
+one that can see an impl the edit added, removed or changed. The build
+hands the kept analyses its own program, as a kept program's recheck
+does, so it takes the view lock first and the edit's build holds it until
+its answer is installed; the installed check is dropped. What the earlier
+program knew of the kept files' `once` bindings carries over, as in
+`checkProgramFrom`. The entry checks every other file through its closure,
+so after a leaf's signature edit it builds the leaf and the entry again,
+not 220 files. An edit that changes an impl takes the missing-impl supply
+from the entry's check when the entry's closure is every other file of
+the program, as it is when the program is the entry's closure: that check
+registers what the entry built against every interface registers
+(`ProgramInterfaces.Supply`), which cost a second build of every file's
+declarations. Reusing a file's analysis found that `primitiveOriginIndex`
+took a `once` typed as a primitive (`pub once scale = 100`) for a
+primitive the file declares: a fresh build asks before onces are inferred,
+and a build that reuses a file's analysis after, so the reusing build gave
+up the stdlib's base and the reductions over facts with it. It now passes
+over values.
+
 An edit that leaves something to report (a typo, a syntax error, a type
 error in an importer) stays in the state. Each checked file's document
 diagnostics are assembled as `documentErrors` assembles them from the
@@ -865,8 +893,8 @@ open, with the entry open, and the edited file when it is another):
 | the entry's body edit | 14 ms | 34 ms, in place |
 | its lowering | 0.50 s | 0.28 s, 1 file from the kept lowering |
 | a leaf's body edit | 19 ms | 8 ms, in place |
-| a leaf's signature edit | 0.11 s, 2 files | 0.33 s, the leaf and the entry against interfaces |
-| an impl added to a leaf | 0.11 s, 2 files | 0.55 s, the two and the supply again |
+| a leaf's signature edit | 0.09 s, 2 files | 0.10 s, the leaf, and the entry from its installed check |
+| an impl added to a leaf | 0.10 s, 2 files | 0.12 s, the two, and the supply from the entry's check |
 | the hub's body edit | 9 ms | 3 ms |
 | the hub's signature edit | 1.01 s, 210 files | 1.03 s, the program whole |
 | a typo in a leaf's body | 0.03 s | 0.04 s, 1 diagnostic |
@@ -876,9 +904,10 @@ open, with the entry open, and the edited file when it is another):
 Before the record kept facts, the kept lowering and references, the first
 edit of the entry's body took 1.05 s from the record, its lowering 2.08 s,
 and references to that function 1.81 s, each file checked against
-interfaces. The entry's check against interfaces reads every other file's
-interface, about 0.27 s, which is what a signature or impl edit of a leaf
-costs on top of the leaf's own check, since the entry imports it.
+interfaces. Before the entry was checked again from its installed check, a
+leaf's signature edit took 0.35 s and an impl added to it 0.60 s: the
+entry's check against interfaces reads every other file's interface, about
+0.27 s, and the supply built the entry against every interface once more.
 
 The entry imports every unit no other unit imports, so its check reads
 every other file's interface and holds their declarations: opening a leaf
@@ -3214,8 +3243,11 @@ record unless it changes an impl, the program has an application type, or
 the manager names a diagnostic only the program checked whole words (the
 program's impl errors, a missing impl, a reduction's diagnostic in a file
 the step does not check again); a body-only step must rebuild the
-installed analysis in place; and some step that leaves something to
-report must be taken. The fuzz target's open-document edits go through
+installed analysis in place; some step that leaves something to report
+must be taken; some open document must be checked from its installed
+check (`ChecksAfterEdits`); and some edit must take the missing-impl
+supply from the entry's check, each such supply equal to the one worked
+out from every file's interface (`CheckSuppliesForTest`). The fuzz target's open-document edits go through
 the same path.
 `TestOpenFromRecordEditsMatchAFullCheck` (`internal/lsp`, about 210
 seconds) makes each of projectgen's edit kinds and its undoing in a server

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
@@ -234,6 +235,24 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 				}
 			}
 		}
+		if inst := sp.installed[key]; c == nil && inst != nil && inst.c.closure != nil && sp.fresh[key] == nil {
+			// The open document's installed check, the analyses of the files
+			// the edit cannot reach taken from it (CheckAfter), which hands
+			// them its program: readers of the installed analysis are kept
+			// away until the build's answer is installed, as an in-place
+			// rebuild keeps them.
+			if sp.held == nil && dm.lockView() {
+				sp.held = dm.viewMu.Unlock
+			}
+			if sp.held != nil {
+				dm.programCounts.built.Add(1)
+				c = sp.pi.CheckAfter(key, inst.c, keys, headers)
+				delete(sp.installed, key)
+				if c.reused > 0 {
+					dm.programCounts.checksAfter.Add(1)
+				}
+			}
+		}
 		if c == nil {
 			c = sp.check(dm, key)
 		}
@@ -290,7 +309,20 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 	}
 	supply := rec.Supply
 	if implsChanged {
-		if supply = pi.Supply(rec.Entry); supply == nil {
+		// The entry sees every impl, so a changed impl checks it again; its
+		// check reads every other file whole when the program is its closure,
+		// and registers what the entry built against every other file's
+		// interface registers (ProgramInterfaces.Supply), which costs a
+		// second build of the whole program's declarations.
+		if ec := checks[rec.Entry]; ec != nil && len(ec.closure)+1 == len(reach) && ec.closure != nil {
+			supply = SupplyOf(ec.FA)
+			if supplyChecks.on.Load() {
+				supplyChecks.note(supply, pi.Supply(rec.Entry))
+			}
+		} else {
+			supply = pi.Supply(rec.Entry)
+		}
+		if supply == nil {
 			return "the program has no impl index"
 		}
 	}
@@ -556,6 +588,11 @@ func sameImplHeaderFiles(a, b []ImplHeader) bool {
 	return slices.Equal(key(a), key(b))
 }
 
+// ChecksAfterEdits counts the checks of open documents an edit of a
+// program opened from its record made from their installed checks
+// (ProgramInterfaces.CheckAfter), taking some files' analyses from them.
+func (dm *DocumentManager) ChecksAfterEdits() int64 { return dm.programCounts.checksAfter.Load() }
+
 // StoredEdits counts the edits the manager answered in programs opened
 // from their records, with no check of the whole program.
 func (dm *DocumentManager) StoredEdits() int64 { return dm.programCounts.storedEdits.Load() }
@@ -673,4 +710,25 @@ func storedDocumentErrors(c *FileCheck, entry bool, entryOwn int, red storedRedu
 		errs = append(errs, CheckDuplicateTestNames(own)...)
 	}
 	return suppressInDamagedSpans(errs, damaged)
+}
+
+// supplyChecks, when on, makes an edit that takes the missing-impl supply
+// from the entry's check work it out from every file's interface too
+// (ProgramInterfaces.Supply), and counts the edits and those whose two
+// supplies differ (TestOpenFromRecordEditsMatchAFullCheck).
+var supplyChecks supplyCheck
+
+// supplyCheck is supplyChecks' state.
+type supplyCheck struct {
+	on          atomic.Bool
+	made, apart atomic.Int64
+}
+
+// note counts one supply taken from the entry's check, got, beside want,
+// the one worked out from every file's interface.
+func (s *supplyCheck) note(got, want *ProgramSupply) {
+	s.made.Add(1)
+	if got == nil || want == nil || !reflect.DeepEqual(got, want) {
+		s.apart.Add(1)
+	}
 }
