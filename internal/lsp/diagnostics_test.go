@@ -8,6 +8,7 @@ import (
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -241,25 +242,22 @@ func TestWorkspaceFixtureDiagnosticsAreQuietWhenExpectationsMatch(t *testing.T) 
 	dm.SetWorkspaceRoot(root)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
 
-	// Every .nomi file of the repository outside std/ and dot directories,
-	// testdata fixtures included: the workspace scan leaves those out, but
-	// an editor that opens one analyzes it the same way.
+	// Every tracked .nomi file of the repository outside std/, testdata
+	// fixtures included: the workspace scan leaves those out, but an editor
+	// that opens one analyzes it the same way. Untracked copies (an editor
+	// extension's checkout of a published grammar, say) are not the
+	// repository's to answer for.
+	out, err := exec.Command("git", "-C", root, "ls-files", "-z", "--", "*.nomi").Output()
+	if err != nil {
+		t.Skipf("git ls-files: %v", err)
+	}
 	var paths []string
-	filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return nil
+	for _, rel := range strings.Split(strings.TrimRight(string(out), "\x00"), "\x00") {
+		if rel == "" || strings.HasPrefix(rel, "std/") {
+			continue
 		}
-		if d.IsDir() {
-			if path != root && (strings.HasPrefix(d.Name(), ".") || path == filepath.Join(root, "std")) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if filepath.Ext(path) == ".nomi" {
-			paths = append(paths, path)
-		}
-		return nil
-	})
+		paths = append(paths, filepath.Join(root, filepath.FromSlash(rel)))
+	}
 	var noisy []string
 	for _, path := range paths {
 		doc := dm.AnalyzeClosed(fileuri.FromPath(path))
