@@ -910,6 +910,10 @@ const dir = process.argv[2];
 require(path.join(dir, "wasm_exec.js")); // sets globalThis.Go
 require(path.join(dir, "go-memfs.js")); // the worker's file system for Go, as run-worker.js loads it
 const go = new Go();
+// Stop-the-world collections, as run-worker.js runs the wasm: with
+// concurrent marking a run under a busy machine grows its heap past the
+// 1 GiB cap (run-worker.js says why).
+go.env = { GODEBUG: "gcstoptheworld=1" };
 (async () => {
   const wasm = zlib.gunzipSync(fs.readFileSync(path.join(dir, "nomi.wasm.gz")));
   const { instance } = await WebAssembly.instantiate(wasm, go.importObject);

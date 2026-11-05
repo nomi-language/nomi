@@ -95,7 +95,7 @@ func PrepareNodes(nodes []ast.Node) ([]ast.Node, []analysis.TypeError) {
 // with no manifest and sibling diagnostics suppressed; `compiler.check_project`
 // reaches it with both.
 func ProjectDiagnostics(entryNodes []ast.Node, root string, loader analysis.FileLoader, manifest *analysis.Manifest, entryPoint string, includeSiblingDiagnostics bool) []rt.Diagnostic {
-	lib := std.Load()
+	lib := std.Shared()
 	entryNodes, prepErrs := PrepareNodes(entryNodes)
 	fa, siblingFAs, siblingNodes := analysis.BuildProjectFromEntryWithManifest(
 		"",
