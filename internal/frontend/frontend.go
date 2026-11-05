@@ -291,7 +291,8 @@ func (c *Checker) virtualDirectory(modulePath []string) *analysis.DirectoryError
 }
 
 // filesParsed counts the project files every Checker in the process has
-// parsed: each entry Prepare reads and each project file its loader reads.
+// parsed: each entry Prepare reads, each project file its loader reads and
+// each stdlib module source CheckStdlibSource checks.
 var filesParsed atomic.Int64
 
 // FilesParsed is how many project files the front end has parsed in this
@@ -879,6 +880,67 @@ func (c *Checker) CheckStdlibSource(moduleKey, src string, mode Mode) ([]ast.Nod
 	return nodes, fa, nil
 }
 
+// CheckStdlibTest checks the `test` declaration that src, the source of
+// the stdlib module moduleKey with one test appended, holds from line on,
+// in the module's scope, as CheckStdlibSource checks it, but against the
+// shared stdlib's analysis of the module rather than src's: the module's own
+// declarations and bodies are the embedded ones, already checked, so only
+// the test is (analysis.FileAnalysis.CheckAddedTest). It answers the test,
+// the copy of the module's analysis holding it, and the restore the copy
+// asks for once the caller is done with it.
+//
+// ok is false when the appended text is not one test declaration alone (an
+// edit that closes the test and declares more), or the stdlib was analyzed
+// from source; the caller checks src whole with CheckStdlibSource.
+func (c *Checker) CheckStdlibTest(moduleKey, src string, line int) (test *ast.TestDecl, fa *analysis.FileAnalysis, restore func(), ok bool, err error) {
+	module := strings.TrimSuffix(strings.TrimPrefix(moduleKey, "std/"), ".nomi")
+	moduleKey = "std/" + module
+	if c.diagPath == "" {
+		c.diagPath = moduleKey + ".nomi"
+	}
+	if c.lib == nil || !c.lib.FromInterfaces() || stdDefectDiagnostics(c.lib) != nil || line < 1 {
+		return nil, nil, nil, false, nil
+	}
+	shared := c.lib.Files[module]
+	if shared == nil {
+		return nil, nil, nil, false, nil
+	}
+	// The test alone, at its lines: the module's lines above it are blank.
+	lines := strings.SplitAfterN(src, "\n", line)
+	if len(lines) < line {
+		return nil, nil, nil, false, nil
+	}
+	text := strings.Repeat("\n", line-1) + lines[line-1]
+	nodes, perr := parser.Parse(lexer.Lex(text))
+	if perr != nil {
+		return nil, nil, nil, true, located(c.diagPath, src, perr)
+	}
+	if nodes, err = lowerDerives(c.diagPath, src, nodes); err != nil {
+		return nil, nil, nil, true, err
+	}
+	nodes, _ = analysis.SynthesizeDerives(nodes)
+	nodes = analysis.SynthesizeUniversalDebug(nodes)
+	if len(nodes) != 1 {
+		return nil, nil, nil, false, nil
+	}
+	test, isTest := nodes[0].(*ast.TestDecl)
+	if !isTest {
+		return nil, nil, nil, false, nil
+	}
+	if err := c.lib.Bodies(module); err != nil {
+		return nil, nil, nil, false, nil
+	}
+	fa, errs, restore, kept := shared.CheckAddedTest(test)
+	if !kept {
+		return nil, nil, nil, false, nil
+	}
+	if len(errs) > 0 {
+		restore()
+		return nil, nil, nil, true, typeDiagnostics(c.diagPath, src, errs)
+	}
+	return test, fa, restore, true, nil
+}
+
 // StdlibModuleErrors answers the diagnostics the process's one analysis of
 // the stdlib (std.Shared) recorded for module ("regex" or "std/regex"), or nil
 // when it recorded none. That analysis keeps every `//!` prompt and checks it
@@ -906,6 +968,7 @@ func StdlibModuleErrors(module string) error {
 
 func (c *Checker) prepareStdlib(src string, mode Mode) ([]ast.Node, error) {
 	c.entrySrc, c.prepared = src, false
+	filesParsed.Add(1)
 	nodes, err := parser.Parse(lexer.Lex(src))
 	if err != nil {
 		return nil, located(c.diagPath, src, err)

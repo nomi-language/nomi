@@ -477,6 +477,13 @@ func LoadEmbeddedStdlib(module string) (*Program, error) {
 // stdlib module's own source, the only case selected. The case's own output
 // goes to out. The tour's worker (cmd/nomi-wasm nomiRunStdlibTest) and
 // cmd/nomi-docgen's reference tests both run an editor through here.
+//
+// The module's declarations are the embedded ones, which the process has
+// checked and lowered already, so only the test is checked, in the module's
+// scope of the shared analysis (frontend.Checker.CheckStdlibTest), and
+// lowered against the module's lowering (irbuild.GenerateStdlibReferenceIR).
+// An edit that is not one test alone is checked and lowered with the whole
+// module, as `nomi test` checks an edited stdlib file.
 func StdlibReference(module, body, context string, out io.Writer) ([]CaseResult, error) {
 	module = strings.TrimSuffix(strings.TrimPrefix(module, "std/"), ".nomi")
 	src, ok := std.ReadFile(module)
@@ -484,7 +491,23 @@ func StdlibReference(module, body, context string, out io.Writer) ([]CaseResult,
 		return nil, fmt.Errorf("unknown stdlib module %q", module)
 	}
 	wrapped, line := ReferenceTestSource(string(src), body, context)
-	p, err := LoadStdlibSource(module, wrapped)
+	// The check adds the test's scope to the shared analysis of the module
+	// until restore, so one editor runs at a time.
+	referenceMu.Lock()
+	defer referenceMu.Unlock()
+	test, fa, restore, ok, err := frontend.New(frontend.Config{}).CheckStdlibTest(module, wrapped, line)
+	if err != nil {
+		return nil, err
+	}
+	var p *Program
+	if ok {
+		defer restore()
+		p, err = loadStdlib(module, nil, nil, func(string, []ast.Node, *analysis.FileAnalysis) (*irbuild.Program, *irbuild.Result, error) {
+			return irbuild.GenerateStdlibReferenceIR(module, test, fa)
+		})
+	} else {
+		p, err = LoadStdlibSource(module, wrapped)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -494,6 +517,9 @@ func StdlibReference(module, body, context string, out io.Writer) ([]CaseResult,
 	}
 	return cases, nil
 }
+
+// referenceMu holds one StdlibReference at a time.
+var referenceMu sync.Mutex
 
 // ReferenceTestSource appends body, after context's lines, to src as
 // `test "reference"`, and answers the result and the test's line.

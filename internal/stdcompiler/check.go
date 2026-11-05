@@ -34,7 +34,6 @@ package stdcompiler
 
 import (
 	"strings"
-	"sync"
 
 	"github.com/nomi-language/nomi/rt"
 
@@ -44,14 +43,6 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
 )
-
-// loadStd is the process's one std.Load for these hosts: the stdlib
-// analyzed from source, which a check, a hover and a run only read. A
-// Load per call cost each `compiler.check` a third of a second, and every
-// Load stayed reachable after its call, so a process that ran many
-// programs calling std/compiler (the expectation suites) grew by megabytes
-// per call: 4 GB of live heap over one run of the corpus.
-var loadStd = sync.OnceValue(std.Load)
 
 // Diagnostics is `compiler.check`: check source as a standalone Nomi entry
 // file and answer every diagnostic, which internal/compilerhosts' host
@@ -104,7 +95,7 @@ func PrepareNodes(nodes []ast.Node) ([]ast.Node, []analysis.TypeError) {
 // with no manifest and sibling diagnostics suppressed; `compiler.check_project`
 // reaches it with both.
 func ProjectDiagnostics(entryNodes []ast.Node, root string, loader analysis.FileLoader, manifest *analysis.Manifest, entryPoint string, includeSiblingDiagnostics bool) []rt.Diagnostic {
-	lib := loadStd()
+	lib := std.Shared()
 	entryNodes, prepErrs := PrepareNodes(entryNodes)
 	fa, siblingFAs, siblingNodes := analysis.BuildProjectFromEntryWithManifest(
 		"",
