@@ -388,23 +388,16 @@ impl Headers {
     //!
     //! #(_, written) = Writer.collect(fn w -> Headers.write_to(Headers[#("b", "2"), #("A", "1")], w))
     //! assert Bytes.to_string(written) == Ok("A: 1\r\nB: 2\r\n")
+    //!
+    //! #(_, folded) = Writer.collect(fn w -> Headers.write_to(Headers[#("X", " a\r\nb ")], w))
+    //! assert Bytes.to_string(folded) == Ok("X: a  b\r\n")
     //
     pub fn write_to(
         headers: Headers,
         w: io.Writer,
         except: List<String> = [],
     ) -> Result<Unit, io.Error> {
-        Headers(fields) = headers
-        skipped = except |> Iter.map(Headers.canonical_key) |> Iter.to_list()
-
-        lines =
-            fields
-            |> Iter.map(fn #(name, value) -> #(Headers.canonical_key(name), value))
-            |> Iter.filter(fn #(name, _) -> not (skipped |> Iter.any(fn s -> s == name)))
-            |> Iter.sort_by(fn #(name, _) -> name)
-            |> Iter.map(fn #(name, value) -> "${name}: ${value}\r\n")
-
-        io.Writer.write_text(w, String.join(lines))
+        io.Writer.write_text(w, http_host.headers_wire(flat(headers), except))
     }
 }
 
@@ -693,23 +686,12 @@ impl Protocol {
     //!
     //! assert Protocol.parse("HTTP/2.0") == Some(Protocol{major: 2, minor: 0})
     //! assert Protocol.parse("HTTP/x") == None
+    //! assert Protocol.parse("HTTP/1.-1") == None
     //
     pub fn parse(text: String) -> Maybe<Protocol> {
-        case String.strip_prefix(text, "HTTP/") {
-            Some(rest) ->
-                case String.split(rest, ".") {
-                    [a, b] ->
-                        String.to_int(a)
-                        |> Maybe.flat_map(fn major -> {
-                            String.to_int(b) |> Maybe.map(fn minor -> Protocol{major, minor})
-                        })
-
-                    _ ->
-                        None
-                }
-
-            None ->
-                None
+        case http_host.parse_http_version(text) {
+            [major, minor] -> Some(Protocol{major, minor})
+            _ -> None
         }
     }
 }
@@ -924,6 +906,9 @@ impl Request {
     //!
     //! r = Request.add_cookie(http_testing.request(Method.Get, "/"), Cookie{name: "a", value: "1"})
     //! assert Request.cookie(r, "a") |> Maybe.map(fn c -> c.value) == Some("1")
+    //!
+    //! spaced = Request.add_cookie(r, Cookie{name: "b", value: "x y"})
+    //! assert Headers.get(spaced.headers, "Cookie") == Some("a=1; b=\"x y\"")
     //
     pub fn cookies(request: Request) -> List<Cookie> {
         Headers.values(request.headers, "Cookie")
@@ -944,14 +929,9 @@ impl Request {
     /// The request with `cookie` added to its `Cookie` header, as Go's
     /// `Request.AddCookie`: only its name and value are sent.
     pub fn add_cookie(request: Request, cookie: Cookie) -> Request {
-        pair = "${cookie.name}=${cookie.value}"
-
-        headers = case Headers.get(request.headers, "Cookie") {
-            Some(existing) -> Headers.set(request.headers, "Cookie", "${existing}; ${pair}")
-            None -> Headers.set(request.headers, "Cookie", pair)
-        }
-
-        #{..request, headers}
+        existing = Headers.get(request.headers, "Cookie") |> Maybe.with_default("")
+        line = http_host.add_cookie(existing, Cookie.parts(cookie))
+        #{..request, headers: Headers.set(request.headers, "Cookie", line)}
     }
 
     /// The request with a body that fails past `max` bytes, as Go's
@@ -988,18 +968,17 @@ impl Request {
     //!
     //! r = Request.with_basic_auth(Request{url: Url`https://example.com`}, "ann", "pw")
     //! assert Request.basic_auth(r) == Some(#("ann", "pw"))
+    //!
+    //! lower = #{..r, headers: Headers[#("Authorization", "basic YW5uOnB3")]}
+    //! assert Request.basic_auth(lower) == Some(#("ann", "pw"))
     //
     pub fn basic_auth(request: Request) -> Maybe<#(String, String)> {
-        Headers.get(request.headers, "Authorization")
-        |> Maybe.flat_map(fn v -> String.strip_prefix(v, "Basic "))
-        |> Maybe.flat_map(fn encoded -> base64.decode(encoded) |> Result.to_maybe())
-        |> Maybe.flat_map(fn data -> Bytes.to_string(data) |> Result.to_maybe())
-        |> Maybe.flat_map(fn text -> {
-            case String.split(text, ":") {
-                [user, ..rest] -> Some(#(user, String.join(rest, ":")))
-                _ -> None
-            }
-        })
+        authorization = Headers.get(request.headers, "Authorization") |> Maybe.with_default("")
+
+        case http_host.basic_auth(authorization) {
+            [user, password] -> Some(#(user, password))
+            _ -> None
+        }
     }
 
     /// The request with a `Basic` `Authorization` header for `user` and
@@ -2714,20 +2693,30 @@ pub fn redirect_to(to: String, status: Status) -> (Request) -> Response {
 /// path before `handler` sees it, and answers 404 to a path without it.
 //! import std::http.{Body, Method, Request, Response}
 //! import std::http_testing
+//! import std::url.Url
 //!
-//! show = http.strip_prefix(fn r -> Response{body: Body.Text(r.url.path)}, "/static")
+//! show = http.strip_prefix(fn r -> Response{body: Body.Text(Url.escaped_path(r.url))}, "/static")
 //! assert Response.text(show(http_testing.request(Method.Get, "/static/a.css"))) == Ok("/a.css")
 //! assert show(http_testing.request(Method.Get, "/a.css")).status == Status.not_found
+//!
+//! assert Response.text(show(http_testing.request(Method.Get, "/static/a%2Fb.css")))
+//!     == Ok("/a%2Fb.css")
 //
 pub fn strip_prefix(handler: Handler, prefix: String) -> (Request) -> Response {
     fn request -> {
-        case String.strip_prefix(request.url.path, prefix) {
-            Some(rest) ->
+        // An escaped path must lose the prefix too, as Go's does.
+        raw = case request.url.raw_path {
+            Some(r) -> String.strip_prefix(r, prefix) |> Maybe.map(Some)
+            None -> Some(None)
+        }
+
+        case #(String.strip_prefix(request.url.path, prefix), raw) {
+            #(Some(rest), Some(raw_path)) ->
                 ToResponse.to_response(
-                    handler(#{..request, url: #{..request.url, path: rest, raw_path: None}})
+                    handler(#{..request, url: #{..request.url, path: rest, raw_path}})
                 )
 
-            None ->
+            _ ->
                 Response.not_found()
         }
     }
@@ -2913,54 +2902,18 @@ impl CrossOrigin {
     //!
     //! trusting = CrossOrigin{trusted_origins: [Origin`https://evil.example`]}
     //! assert CrossOrigin.check(trusting, from("cross-site")) == Ok(Unit)
+    //!
+    //! no_origin = #{..post, headers: Headers[#("Sec-Fetch-Site", ""), #("Origin", "")]}
+    //! assert CrossOrigin.check(CrossOrigin{}, no_origin) == Ok(Unit)
     //
     pub fn check(options: CrossOrigin, request: Request) -> Result<Unit, Error> {
-        safe = request.method == Method.Get
-            or request.method == Method.Head
-            or request.method == Method.Options
+        trusted = options.trusted_origins |> Iter.map(fn o -> "${o}") |> Iter.to_list()
+        host = Maybe.with_default(request.host, "")
+        method = Method.text(request.method)
 
-        if safe { return Ok(Unit) }
-        origin = Headers.get(request.headers, "Origin")
-
-        trusted = case origin {
-            Some(o) -> Iter.any(options.trusted_origins, fn t -> "${t}" == o)
-            None -> False
-        }
-
-        case Headers.get(request.headers, "Sec-Fetch-Site") {
-            Some(site) when site == "same-origin" or site == "none" ->
-                Ok(Unit)
-
-            Some(_) ->
-                if trusted {
-                    Ok(Unit)
-                } else {
-                    Err(
-                        Error.CrossOrigin{
-                            reason: "cross-origin request detected from Sec-Fetch-Site header",
-                        }
-                    )
-                }
-
-            None ->
-                case origin {
-                    None ->
-                        Ok(Unit)
-
-                    Some(o) -> {
-                        host = Url.parse(o) |> Result.to_maybe() |> Maybe.map(fn u -> u.host)
-
-                        if trusted or host == request.host {
-                            Ok(Unit)
-                        } else {
-                            Err(
-                                Error.CrossOrigin{
-                                    reason: "cross-origin request detected, and/or browser is out of date: Sec-Fetch-Site is missing, and Origin does not match Host",
-                                }
-                            )
-                        }
-                    }
-                }
+        case http_host.cross_origin_check(method, host, flat(request.headers), trusted) {
+            "" -> Ok(Unit)
+            reason -> Err(Error.CrossOrigin{reason})
         }
     }
 }
