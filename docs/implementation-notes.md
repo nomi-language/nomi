@@ -711,15 +711,20 @@ request needs (references, rename, the closed files' diagnostics) is
 checked the same way when it is asked for, and cached as closed files'
 analyses are. A record is written only for a program with nothing to
 report (no syntax error and no diagnostic in any file, no file of another
-module, no Go bindings, no expansion input, no `embed`), so every
+module, no Go bindings, no `embed`), so every
 document's diagnostics are none; a document whose check reports anything
-is checked in its program whole. The record is written when the server's
-lowering of an open document, with its program kept and every text on
-disk, finds nothing (`NoteLoweredClean`): after an open or a save. The
-lowering of a document opened from a record takes its answer from the
-record when the record lists the document (`StoredLoweredClean`), and
-otherwise lowers the document from its text, since a document opened from
-a record offers no `EntryProgram`.
+is checked in its program whole. The inputs the files' expansions read
+(message catalogs) are named in the record with their texts' SHA-256, so a
+record is not opened once one changed on disk, and a program opened from
+its record is forgotten once one holds another text, an open catalog's
+edit included (`TestOpenFromRecordReadsCatalogs`). The record is written
+when the server's lowering of an open document, with its program kept and
+every text on disk, finds nothing (`NoteLoweredClean`): after an open or a
+save. The lowering of a document opened from a record takes its answer
+from the record when the record lists the document (`StoredLoweredClean`);
+otherwise the entry is lowered from a kept lowering (below) and any other
+document from its text, since a document opened from a record offers no
+`EntryProgram`.
 
 A file checked against interfaces reads the other files' declarations
 without their attached tests and with a typed `once`'s value `todo`. A
@@ -800,19 +805,38 @@ server lowers every open document as its own entry and keeps references
 the CLI never reads. A release could key both by its VCS revision and
 share the interfaces and facts.
 
-At 50k generated lines (221 files; Apple M2 Max, `TestScaleOpen` with
-`NOMI_SCALE_LSP=1`):
+At 50k generated lines (221 files; Apple M2 Max, `TestScaleOpen` and
+`TestScaleEdits` with `NOMI_SCALE_LSP=1`; each edit the first after the
+open, with the entry open, and the edited file when it is another):
 
 | operation | checked whole | from the record |
 |---|---|---|
-| open the entry, first diagnostics | 1.13 s, 221 files built | 0.30 s, 1 file |
-| heap held, the entry open | 303 MB | 166 MB |
-| hover or definition into a closed file | 2 ms | 1 ms |
+| open the entry, first diagnostics | 1.08 s, 221 files built | 0.28 s, 1 file |
+| heap held, the entry open | 353 MB | 182 MB |
+| hover or definition into a closed file | 3 ms | 1 ms |
 | open a second file (core/util) | 8 ms | 4 ms, 1 file |
-| references to a function 137 files call | 0.22 s, from the program | 1.85 s, 137 files checked against interfaces |
+| references to a function 137 files call | 0.14 s | 0.12 s, none checked |
+| rename of it | 0.14 s | 0.11 s |
 | a closed leaf's diagnostics | 1 ms | 10 ms, 1 file |
-| the first edit of the entry's body | 13 ms | 1.05 s, 221 files |
-| writing the record | 0.25 s | |
+| the entry's body edit | 14 ms | 34 ms, in place |
+| its lowering | 0.50 s | 0.28 s, 1 file from the kept lowering |
+| a leaf's body edit | 19 ms | 8 ms, in place |
+| a leaf's signature edit | 0.11 s, 2 files | 0.33 s, the leaf and the entry against interfaces |
+| an impl added to a leaf | 0.11 s, 2 files | 0.55 s, the two and the supply again |
+| the hub's body edit | 9 ms | 3 ms |
+| the hub's signature edit | 1.01 s, 210 files | 1.03 s, the program whole |
+| writing the record | 0.43 s | |
+
+Before the record kept facts, the kept lowering and references, the first
+edit of the entry's body took 1.05 s from the record, its lowering 2.08 s,
+and references to that function 1.81 s, each file checked against
+interfaces. The entry's check against interfaces reads every other file's
+interface, about 0.27 s, which is what a signature or impl edit of a leaf
+costs on top of the leaf's own check, since the entry imports it.
+
+References after an edit of the entry, with the program checked whole,
+took 97 s: the entry's unsaved text keeps the kept program from answering
+for the closed files (`keptClosed`), so each is built on its own.
 
 The entry imports every unit no other unit imports, so its check reads
 every other file's interface and holds their declarations: opening a leaf

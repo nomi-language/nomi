@@ -69,6 +69,15 @@ const maxStoredRechecked = 16
 // documents' texts from open and the others from disk; ok is false when a
 // file cannot be read.
 func (dm *DocumentManager) storedChanges(sp *storedProgram, open map[string]string) (changed map[string]string, ok bool) {
+	// An input of the files' expansions that holds another text (an open
+	// catalog's edit, a catalog changed on disk) changes what files the
+	// record does not say expand to.
+	for path, in := range sp.rec.Inputs {
+		text, found := dm.readInput(path)
+		if found != in.Found || found && sha256.Sum256([]byte(text)) != in.Sum {
+			return nil, false
+		}
+	}
 	changed = map[string]string{}
 	for key, f := range sp.rec.Files {
 		text, isOpen := open[key]

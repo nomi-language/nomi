@@ -25,8 +25,10 @@ import (
 // each project file's interface (StoredInterface), the SHA-256 of its text,
 // and the documents whose lowering found nothing. A record is written only
 // for a program with nothing to report: no file has a syntax error or a
-// diagnostic, and no file is read from another module, takes Go bindings
-// or expands a keyword declaration from an input, so a program as the
+// diagnostic, no file is read from another module, takes Go bindings or
+// declares an `embed`, and every input an expansion read (a message
+// catalog) holds on disk what it read and is named in the record, so a
+// program as the
 // record holds it reports nothing, and a file as its text is answers what
 // its check against the others' interfaces answers
 // (FuzzCheckFromInterfacesMatchesFull).
@@ -68,6 +70,11 @@ type storedRecord struct {
 	Files map[string]storedFile
 	// AppTypes are the program's application types.
 	AppTypes []AppTypeName
+	// Inputs are the inputs the files' expansions read (message catalogs), by
+	// path, each with the SHA-256 of its text and whether it was found. The
+	// record is stored with them as files it was built from, and a program
+	// opened from it is forgotten once one holds another text.
+	Inputs map[string]storedInput
 	// Lowered holds the module keys of the documents whose lowering, as
 	// the server lowers a document, found nothing to report with every
 	// file as the record holds it.
@@ -82,6 +89,16 @@ type storedRecord struct {
 	Kept      []byte
 	KeptTests bool
 }
+
+// storedInput is one input of a record: the SHA-256 of its text, and
+// whether it was found.
+type storedInput struct {
+	Sum   [32]byte
+	Found bool
+}
+
+// inputPaths are the paths of r's inputs, sorted.
+func (r *storedRecord) inputPaths() []string { return mapKeys(r.Inputs) }
 
 // storedFile is one project file of a record.
 type storedFile struct {
@@ -194,7 +211,7 @@ func (dm *DocumentManager) storedFor(root, entry, building string, texts map[str
 	why := ""
 	switch {
 	case !ok:
-		why = "a file does not read"
+		why = "a file does not read, or an input of an expansion changed"
 	case len(changed) > 0:
 		why = dm.advanceStored(sp, changed, building)
 	}
@@ -491,7 +508,7 @@ func (dm *DocumentManager) NoteLoweredClean(uri, content string, kept KeptLoweri
 				}
 			}
 		}
-		e.Store([]progcache.Tree{{Dir: rec.Root}}, nil, rec.encode())
+		e.Store([]progcache.Tree{{Dir: rec.Root}}, rec.inputPaths(), rec.encode())
 		dm.programCounts.stored.Add(1)
 		return
 	}
@@ -557,6 +574,17 @@ func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string, keptOf 
 		rec.Files[key] = f
 	}
 	rec.Supply = SupplyOf(entryFA)
+	for path, in := range p.Inputs {
+		// An input open with unsaved text is not what the record's next
+		// reader finds on disk.
+		if data, err := os.ReadFile(path); in.Found != (err == nil) || err == nil && string(data) != in.Text {
+			return
+		}
+		if rec.Inputs == nil {
+			rec.Inputs = map[string]storedInput{}
+		}
+		rec.Inputs[path] = storedInput{Sum: sha256.Sum256([]byte(in.Text)), Found: in.Found}
+	}
 	if was, err := decodeStoredRecord(e.Previous()); err == nil && sameSums(was, rec) {
 		for k := range was.Lowered {
 			rec.Lowered[k] = true
@@ -569,16 +597,16 @@ func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string, keptOf 
 		}
 	}
 	if payload := rec.encode(); payload != nil {
-		e.Store([]progcache.Tree{{Dir: p.Root}}, nil, payload)
+		e.Store([]progcache.Tree{{Dir: p.Root}}, rec.inputPaths(), payload)
 		dm.programCounts.stored.Add(1)
 	}
 }
 
 // storable reports whether p is a program a record is kept for: nothing
 // to report in any file, and nothing read that the record's walk of the
-// root does not see.
+// root and its inputs do not see.
 func storable(p *CheckedProgram) bool {
-	if p.unread || p.externs || len(p.Inputs) > 0 || len(p.checks.frontEnd) > 0 || p.Root == "" {
+	if p.unread || p.externs || len(p.checks.frontEnd) > 0 || p.Root == "" {
 		return false
 	}
 	for key := range p.Files {

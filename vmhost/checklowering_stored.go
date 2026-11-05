@@ -42,10 +42,10 @@ const maxStoredKept = 4
 // storedKeptDoc is one entry's kept lowering: its files' text and
 // interface sums, by module key, and their paths.
 type storedKeptDoc struct {
-	kept         *irbuild.KeptLowering
-	tests        bool
+	kept                      *irbuild.KeptLowering
+	tests                     bool
 	sums, ifaces, sigs, impls map[string][32]byte
-	paths        map[string]string
+	paths                     map[string]string
 }
 
 // storedRelowers counts the lowerings that lowered only the changed files
