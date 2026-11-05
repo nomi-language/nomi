@@ -309,7 +309,11 @@ func (sp *storedProgram) check(dm *DocumentManager, key string) *FileCheck {
 	dm.programCounts.built.Add(1)
 	c := sp.pi.Check(key)
 	if p := c.FA.Program(); p != nil {
-		p.sources = &declarationSources{root: sp.rec.Root, texts: maps.Clone(sp.texts)}
+		root, manifest := sp.rec.Root, sp.pi.sp.Manifest
+		p.sources = &declarationSources{root: root, texts: maps.Clone(sp.texts),
+			expand: func(key string, nodes []ast.Node) []ast.Node {
+				return ExpandDeclarations(nodes, dm.expansionSite(root, key, manifest, dm.readInput))
+			}}
 		delete(p.sources.texts, key)
 	}
 	return c

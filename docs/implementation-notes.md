@@ -238,7 +238,14 @@ reductions over the facts of every project file of a program, with the
 program's missing-impl supply (`ProgramSupply`: the impl index's impls of
 each type with the project files' own laid over them, and the identity
 index) and the stdlib's base (`StdContextOf`), and answers what the passes
-over the analyses answer:
+over the analyses answer. A program built over the base keeps only what its
+files change of the base's supply (`OverBase`: the impls and identity
+entries they add, the pairs they make judgeable and those they make
+unjudgeable), which the reduction lays over the base it reduces with. The
+base holds the std modules built so far, which grow as a process reaches
+modules, so a whole supply would depend on which modules the process that
+wrote a record had built
+(`TestStoredFactsSupplyIgnoresModulesBuiltLater`):
 
 - boot-only: each file's functions with their calls outside lambdas and
   every project function they call, and the report's visits in order (each
@@ -729,7 +736,8 @@ document from its text, since a document opened from a record offers no
 A file checked against interfaces reads the other files' declarations
 without their attached tests and with a typed `once`'s value `todo`. A
 program built so carries the other files' texts, and hover reads a
-declaration's examples and value from its source
+declaration's examples and value, and a `message`'s or `noun`'s texts by
+locale, from its source, expanded as its check expands it
 (`FileAnalysis.DeclarationSource`). It also sees only the impls the file
 can see, so implementation, and references to an interface method, check
 the document in its program whole first (`CheckWhole`).

@@ -165,10 +165,61 @@ type DemandFact struct {
 // impl index's impls of each type with the project files' own laid over
 // them, the pairs the identity index can judge, and the identity index
 // (programDemands.supplyFor, for every type).
+//
+// A program built over a stdlib base (StdBase) keeps only what its own
+// files change of the base's supply (OverBase): the impls and identity
+// entries they add, the pairs they make judgeable (Covered) and those
+// they make unjudgeable (Uncovered). The reduction lays them over the base
+// it reduces with (ProgramSupply.over). The base holds the stdlib modules
+// built so far in the process, which a lazily built stdlib grows, so a
+// supply holding the base's part would depend on which modules a process
+// happened to have built; what the program's files change does not, since
+// an impl a program can reach is in a module it reaches.
 type ProgramSupply struct {
-	Impls    map[string]map[string]bool
-	Covered  map[string]map[string]bool
-	Identity map[ImplIdentityKey]bool
+	Impls     map[string]map[string]bool
+	Covered   map[string]map[string]bool
+	Uncovered map[string]map[string]bool
+	Identity  map[ImplIdentityKey]bool
+	OverBase  bool
+}
+
+// over answers the supply of typeName, and the identity index, with s laid
+// over base when s holds only the program's part of it.
+func (s *ProgramSupply) over(base *StdBase, typeName string, identity *map[ImplIdentityKey]bool) (impls, covered map[string]bool) {
+	if !s.OverBase || base == nil {
+		return s.Impls[typeName], cloneSet(s.Covered[typeName])
+	}
+	x := base.index
+	impls = cloneSet(x.Impls[typeName])
+	for iface := range s.Impls[typeName] {
+		if impls == nil {
+			impls = map[string]bool{}
+		}
+		impls[iface] = true
+	}
+	covered = cloneSet(x.implNamesWithIdentity[typeName])
+	for iface := range s.Covered[typeName] {
+		if covered == nil {
+			covered = map[string]bool{}
+		}
+		covered[iface] = true
+	}
+	for iface := range s.Uncovered[typeName] {
+		delete(covered, iface)
+	}
+	if *identity == nil {
+		merged := make(map[ImplIdentityKey]bool, len(x.ImplsByIdentity)+len(s.Identity))
+		for k, v := range x.ImplsByIdentity {
+			if v {
+				merged[k] = true
+			}
+		}
+		for k := range s.Identity {
+			merged[k] = true
+		}
+		*identity = merged
+	}
+	return impls, covered
 }
 
 // FactsNamer names declarations by DeclRef: each declaration of the files
@@ -704,7 +755,51 @@ func SupplyOf(fa *FileAnalysis) *ProgramSupply {
 			s.Covered[t] = covered
 		}
 	}
+	if p.stdBase != nil {
+		return s.overBase(p.stdBase)
+	}
 	return s
+}
+
+// overBase answers the part of s, a program's whole supply, that the
+// program's own files change of base's (ProgramSupply.OverBase).
+func (s *ProgramSupply) overBase(base *StdBase) *ProgramSupply {
+	x := base.index
+	out := &ProgramSupply{Impls: map[string]map[string]bool{}, Covered: map[string]map[string]bool{},
+		Uncovered: map[string]map[string]bool{}, Identity: map[ImplIdentityKey]bool{}, OverBase: true}
+	add := func(m map[string]map[string]bool, t, iface string) {
+		if m[t] == nil {
+			m[t] = map[string]bool{}
+		}
+		m[t][iface] = true
+	}
+	for t, ifaces := range s.Impls {
+		for iface := range ifaces {
+			if !x.Impls[t][iface] {
+				add(out.Impls, t, iface)
+			}
+		}
+	}
+	for t, ifaces := range s.Covered {
+		for iface := range ifaces {
+			if !x.implNamesWithIdentity[t][iface] {
+				add(out.Covered, t, iface)
+			}
+		}
+	}
+	for t, ifaces := range x.implNamesWithIdentity {
+		for iface, v := range ifaces {
+			if v && !s.Covered[t][iface] {
+				add(out.Uncovered, t, iface)
+			}
+		}
+	}
+	for k := range s.Identity {
+		if !x.ImplsByIdentity[k] {
+			out.Identity[k] = true
+		}
+	}
+	return out
 }
 
 func cloneSet(m map[string]bool) map[string]bool {
@@ -1030,6 +1125,9 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 		}
 	}
 	var errs []implPairErr
+	// identity is the identity index with the base's laid under the
+	// supply's, made on first use (ProgramSupply.over).
+	var identity map[ImplIdentityKey]bool
 	for p, b := range buckets {
 		if !b.wanted || !missingImplsChecked(p.iface) {
 			continue
@@ -1040,10 +1138,15 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 		}
 		sortRecordings(recs)
 		recs = dropSortedDuplicates(recs)
+		impls, covered := supply.over(std.base, p.typeName, &identity)
+		ids := supply.Identity
+		if identity != nil {
+			ids = identity
+		}
 		idx := &ProjectImplIndex{
-			Impls:                 map[string]map[string]bool{p.typeName: supply.Impls[p.typeName]},
-			ImplsByIdentity:       supply.Identity,
-			implNamesWithIdentity: map[string]map[string]bool{p.typeName: cloneSet(supply.Covered[p.typeName])},
+			Impls:                 map[string]map[string]bool{p.typeName: impls},
+			ImplsByIdentity:       ids,
+			implNamesWithIdentity: map[string]map[string]bool{p.typeName: covered},
 		}
 		if e, ok := idx.missingImpl(p.iface, p.typeName, recs, nil); ok {
 			errs = append(errs, implPairErr{p, e})
@@ -1080,7 +1183,7 @@ func DecodeFileFacts(data []byte) (*FileFacts, error) {
 	return f, gobDecode(factsMagic, data, f)
 }
 
-const supplyMagic = "NOMISUPPLY1"
+const supplyMagic = "NOMISUPPLY2"
 
 // Encode writes s.
 func (s *ProgramSupply) Encode() []byte {
@@ -1322,6 +1425,12 @@ func (dm *DocumentManager) SupplyDiffForTest(full *CheckedProgram) string {
 	}
 	if d := diff("covered", want.Covered, got.Covered); d != "" {
 		return d
+	}
+	if d := diff("uncovered", want.Uncovered, got.Uncovered); d != "" {
+		return d
+	}
+	if want.OverBase != got.OverBase {
+		return fmt.Sprintf("over a base: from the program %v, from interfaces %v", want.OverBase, got.OverBase)
 	}
 	for k := range want.Identity {
 		if !got.Identity[k] {
