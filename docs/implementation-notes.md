@@ -1439,16 +1439,19 @@ it from source. The first run of a new binary pays about 0.8 s.
 ### The stdlib a module at a time
 
 `std.Shared` builds only the modules something has reached
-(`std/shared.go`, `stdCore`): at first the prelude and std/assertions with
-every module they import (`stdBaseModules`, 47 of 101 modules), then each
-module a build reaches with every module it imports. What a module imports
-is the artifact's index, written when the interfaces are extracted
+(`std/shared.go`, `stdCore`): at first the prelude, std/assertions and
+std/io with every module they import (`stdBaseModules`, 47 of 101
+modules), then each module a build reaches with every module it imports,
+in one build per program that reaches any. What a module imports is the
+artifact's index, written when the interfaces are extracted
 (`analysis.StdModuleImports`): its imports at any depth, its bodies' and
 attached tests' included, since checking its bodies resolves them all.
 std/assertions is in the base because every test, `?` in a test and
 `assert` carries its `AssertionFailure`, which a file declaring tests does
 not import, and the first build that holds it installs it for the process
-(`analysis.TypeAssertionFailure`).
+(`analysis.TypeAssertionFailure`). std/io adds one module, and nearly every
+program imports it; a build of more modules costs about 3 ms over those
+already built, for the program-wide indexes it folds over them.
 
 A build against the shared stdlib extends it before it builds anything
 (`analysis.StdSource`, installed by `std.Shared`): discovery asks for each
@@ -1485,9 +1488,25 @@ reference to another module's declaration holds a copy of that
 declaration's symbol, typed when the module it names was built earlier,
 which the eager build's order leaves untyped.
 
-A built `nomi` runs hello world, with no program record, in about 0.05 s
-against 0.12 s before (the std setup about 23 ms of it against 73 ms), and
-the tour's worker starts faster in proportion.
+On an Apple M2 Max a built `nomi` runs hello world with no program record
+in about 44 ms, against 119 ms when every module was built: the std setup
+(the artifact read, the base modules' build, their facts and the base)
+takes about 18 ms of it against 73 ms, the bundle's decode and the base
+modules' restore 5 ms, and the program record 5 ms, now that a machine
+decodes its CLDR data only when a frame first reads it
+(`cldrdata.NewLazyStore`). The HTTP chapter's first block, which reaches
+the listed modules and so builds 96 of the 101 modules in three builds,
+runs in 232 ms against 245 ms,
+and a check of a generated 50k-line project in 2.26 s against 2.38 s.
+Under Node the tour's worker starts (`go.run`) in 194 ms against 480 ms and
+warms (`nomiWarm`) in 92 ms against 128 ms; its first HTTP block takes
+1.14 s against 0.89 s, since it builds the modules the warm-up no longer
+did, and 1.46 s against 1.58 s from the worker's start.
+
+What remains of the 18 ms is mostly the base build's fresh memory (about
+11 MB, whose page faults the Go runtime takes in `madvise`) and the sweeps
+over the 47 modules' declarations; decoding interfaces straight into
+symbols and types would cut both.
 
 ## std and lib
 

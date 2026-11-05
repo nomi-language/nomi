@@ -98,8 +98,9 @@ the same in the background. Details:
   [VM](docs/implementation-notes.md#vm), [rt](docs/implementation-notes.md#rt),
   [debugging and `nomi dap`](docs/implementation-notes.md#debugging-and-nomi-dap).
 - **Stdlib.** `std/` is one embedded module. Each process builds it from
-  its modules' interfaces and checks a module's bodies only when something
-  lowers one (`std.Shared`, `StdLib.Bodies`);
+  its modules' interfaces, only the modules its programs reach, and checks
+  a module's bodies only when something lowers one (`std.Shared`,
+  `StdLib.Ensure`, `StdLib.Bodies`; `std.All` builds every module);
   `programStdModules` are declared with each program and linked by name
   from one lowering of all of them. Its interfaces and its lowering are
   decoded from artifacts the binary embeds or caches. A
@@ -109,6 +110,7 @@ the same in the background. Details:
   [stdlib](docs/implementation-notes.md#stdlib),
   [the std bundle](docs/implementation-notes.md#the-std-bundle),
   [the stdlib from its interfaces](docs/implementation-notes.md#the-stdlib-from-its-interfaces),
+  [the stdlib a module at a time](docs/implementation-notes.md#the-stdlib-a-module-at-a-time),
   [std and lib](docs/implementation-notes.md#std-and-lib),
   [host functions](docs/implementation-notes.md#host-functions),
   [files](docs/implementation-notes.md#files),
