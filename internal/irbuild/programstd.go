@@ -199,8 +199,8 @@ func importedStdModules(nodes []ast.Node, inStd bool) []string {
 // test std/uuid.nomi`, a reference editor) as a test file's cases are built:
 // the module is the entry, and every other listed module it reaches is lowered
 // beside it. nodes and fa are the module as checked from edited source, or nil
-// for the shared analysis's.
-func generateProgramStdTestIR(module string, nodes []ast.Node, fa *analysis.FileAnalysis) (*Program, *Result, error) {
+// for the shared analysis's. hooks observe the lowering's declines.
+func generateProgramStdTestIR(module string, nodes []ast.Node, fa *analysis.FileAnalysis, hooks DeclineHooks) (*Program, *Result, error) {
 	lib := std.Shared()
 	stdBodies(module)
 	var twins map[ast.Node]ast.Node
@@ -217,6 +217,7 @@ func generateProgramStdTestIR(module string, nodes []ast.Node, fa *analysis.File
 	p := &Program{
 		Modules:  []Module{{Path: lib.SourcePath(module), Name: "std/" + module, Nodes: nodes, FA: fa, twins: twins}},
 		HasTests: true,
+		Declines: hooks,
 	}
 	res, _, err := GenerateIR(p)
 	if err != nil {
@@ -277,8 +278,9 @@ func (g *gen) twinOf(a, b *analysis.Symbol) bool {
 // generateProgramStdReferenceIR is GenerateStdlibReferenceIR for a listed
 // module: the module and every listed module it reaches link the kept
 // lowering (Program.linkAllStd), and the module's gen lowers test alone,
-// checked into fa, the shared analysis's copy (CheckAddedTest).
-func generateProgramStdReferenceIR(module string, test *ast.TestDecl, fa *analysis.FileAnalysis) (*Program, *Result, error) {
+// checked into fa, the shared analysis's copy (CheckAddedTest). hooks observe
+// the lowering's declines.
+func generateProgramStdReferenceIR(module string, test *ast.TestDecl, fa *analysis.FileAnalysis, hooks DeclineHooks) (*Program, *Result, error) {
 	lib := std.Shared()
 	stdBodies(module)
 	shared := programStdModuleNodes()[module]
@@ -287,6 +289,7 @@ func generateProgramStdReferenceIR(module string, test *ast.TestDecl, fa *analys
 		Modules:    []Module{{Path: lib.SourcePath(module), Name: "std/" + module, Nodes: shared, FA: fa}},
 		HasTests:   true,
 		linkAllStd: true,
+		Declines:   hooks,
 	}
 	p.stdCases = func(b *programBuild) *gen {
 		b.reg.gens[0].lowerStdCases(cases)

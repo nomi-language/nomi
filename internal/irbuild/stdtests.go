@@ -89,10 +89,11 @@ func StdlibTestModule(file string) string {
 // nodes and fa are the module's checked declarations. Nil takes the cached
 // lowering's own; the tour passes a re-analyzed copy of the module's source
 // with one `test` appended (vmhost.StdlibReference), whose other
-// declarations are the same Nomi as the cache's.
-func GenerateStdlibTestIR(module string, nodes []ast.Node, fa *analysis.FileAnalysis) (*Program, *Result, error) {
+// declarations are the same Nomi as the cache's. hooks observe the cases'
+// declines.
+func GenerateStdlibTestIR(module string, nodes []ast.Node, fa *analysis.FileAnalysis, hooks DeclineHooks) (*Program, *Result, error) {
 	if isProgramStd(module) {
-		return generateProgramStdTestIR(module, nodes, fa)
+		return generateProgramStdTestIR(module, nodes, fa, hooks)
 	}
 	std := stdlibLowering()
 	v := std.views[module]
@@ -108,7 +109,7 @@ func GenerateStdlibTestIR(module string, nodes []ast.Node, fa *analysis.FileAnal
 	} else {
 		analysis.MarkTailCalls(nodes)
 	}
-	return generateStdlibTestIR(std, v, nodes, nodes, fa, std.irModules, nil, false)
+	return generateStdlibTestIR(std, v, nodes, nodes, fa, std.irModules, nil, false, newDeclineCensus(hooks))
 }
 
 // GenerateStdlibReferenceIR lowers test, one case appended to the embedded
@@ -117,11 +118,12 @@ func GenerateStdlibTestIR(module string, nodes []ast.Node, fa *analysis.FileAnal
 // module), as GenerateStdlibTestIR lowers the module's own cases: the
 // module's declarations are the shared ones, already lowered, so only test
 // is built. A reference editor runs one this way (vmhost.StdlibReference).
-func GenerateStdlibReferenceIR(module string, test *ast.TestDecl, fa *analysis.FileAnalysis) (*Program, *Result, error) {
+// hooks observe the case's declines.
+func GenerateStdlibReferenceIR(module string, test *ast.TestDecl, fa *analysis.FileAnalysis, hooks DeclineHooks) (*Program, *Result, error) {
 	cases := []ast.Node{test}
 	analysis.MarkTailCalls(cases)
 	if isProgramStd(module) {
-		return generateProgramStdReferenceIR(module, test, fa)
+		return generateProgramStdReferenceIR(module, test, fa, hooks)
 	}
 	std := stdlibLowering()
 	v := std.views[module]
@@ -130,15 +132,16 @@ func GenerateStdlibReferenceIR(module string, test *ast.TestDecl, fa *analysis.F
 	}
 	stdBodies(module)
 	nodes := append(slices.Clip(v.nodes), test)
-	return generateStdlibTestIR(std, v, nodes, cases, fa, std.irModules, nil, true)
+	return generateStdlibTestIR(std, v, nodes, cases, fa, std.irModules, nil, true, newDeclineCensus(hooks))
 }
 
 // generateStdlibTestIR builds the cases of cases, nodes of the module v
 // lowered (nodes, as fa checked them), against the index std, and links them
 // beside libMods (the cached stdlib's modules, by package) and extra, which
 // is linked after them. With link, the listed std modules the cases import
-// link the kept lowering rather than being lowered with them.
-func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, libMods map[string]*ir.Module, extra []*ir.Module, link bool) (*Program, *Result, error) {
+// link the kept lowering rather than being lowered with them. dc is the
+// lowering's census.
+func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, libMods map[string]*ir.Module, extra []*ir.Module, link bool, dc *declineCensus) (*Program, *Result, error) {
 	module := v.module
 	offer := make(map[*stdCandidate]bool, len(v.settled)+len(v.withCycles))
 	for c := range v.settled {
@@ -151,10 +154,11 @@ func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast
 		return newStdGenIn(v.module, v.path, v.pkg, nodes, fa, v.cands, offer, v.onces, std, in)
 	}
 	if listed := listedStdModulesOfCases(cases); len(listed) > 0 {
-		return generateStdlibTestIRWithProgramStd(v, nodes, cases, fa, listed, newCasesGen, extra, link)
+		return generateStdlibTestIRWithProgramStd(v, nodes, cases, fa, listed, newCasesGen, extra, link, dc.hooks)
 	}
 	g := newCasesGen(nil)
-	insts := newStdInstances(std)
+	g.dc = dc
+	insts := newStdInstances(std, dc)
 	g.stdInsts = insts
 	g.lowerStdCases(cases)
 	var irMods []*ir.Module
@@ -176,7 +180,7 @@ func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast
 		irLintFinished(m)
 	}
 	libs = append(libs, instMods...)
-	irWithdrawUnforceableReads(irMods, libs)
+	irWithdrawUnforceableReads(dc, irMods, libs)
 	for _, m := range irMods {
 		irLintFinished(m)
 	}
@@ -232,9 +236,9 @@ func listedStdModulesOfCases(nodes []ast.Node) []string {
 // cases are built on the module's own gen inside that program
 // (Program.stdCases): a call or a type of a listed module resolves as a
 // sibling file's, and everything else as the module's cases always do.
-func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, listed []string, newCasesGen func(*programBuild) *gen, extra []*ir.Module, link bool) (*Program, *Result, error) {
+func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, listed []string, newCasesGen func(*programBuild) *gen, extra []*ir.Module, link bool, hooks DeclineHooks) (*Program, *Result, error) {
 	lib := std.Shared()
-	p := &Program{linkAllStd: link}
+	p := &Program{linkAllStd: link, Declines: hooks}
 	for _, name := range listed {
 		stdBodies(name)
 		p.Modules = append(p.Modules, Module{
@@ -315,7 +319,7 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 func (bl *irScalarBuilder) testImport(n *ast.ImportStmt) bool {
 	g := bl.g
 	no := func() bool {
-		irDeclineNote("an `import` in a block that rebinds a name the module scope binds differently")
+		bl.g.dc.note("an `import` in a block that rebinds a name the module scope binds differently")
 		return false
 	}
 	if g.fa == nil || g.fa.ModuleScope == nil {

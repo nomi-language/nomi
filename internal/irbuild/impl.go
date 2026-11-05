@@ -1535,10 +1535,10 @@ func (g *gen) implFunc(d *implDef, it *implItem) {
 	prev := g.result
 	g.result = it.result
 	g.irBodyObserve(irBodyImplFn, irImplSource(it) != nil)
-	irTakeDecline()
+	g.dc.take()
 	produced, retained := g.irImplLower(d, it, nil, it.params)
 	if !retained {
-		declined := irTakeDecline()
+		declined := g.dc.take()
 		if irImplSource(it) == nil {
 			declined = irBecause("an impl function with no source body")
 		}

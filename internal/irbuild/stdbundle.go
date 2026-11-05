@@ -180,9 +180,6 @@ func stdBundlePath() string {
 // listed one, and answers it as a bundle: what stdbundlegen writes for a
 // binary to embed.
 func StdBundle() ([]byte, error) {
-	observed, at := IRDeclineObserved, IRDeclineAt
-	IRDeclineObserved, IRDeclineAt = nil, nil
-	defer func() { IRDeclineObserved, IRDeclineAt = observed, at }()
 	_, shared, err := lowerStdBundle()
 	if err != nil {
 		return nil, err

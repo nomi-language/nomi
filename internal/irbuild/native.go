@@ -377,6 +377,9 @@ type local struct {
 }
 
 type gen struct {
+	// dc is the decline census of the lowering this gen builds in, which
+	// every gen of that lowering shares and no other lowering does.
+	dc       *declineCensus
 	nomiPath string
 	pkg      string
 	// stdUnlowered names, for a stdlib gen, each function whose body the IR
@@ -1113,7 +1116,7 @@ type gen struct {
 // forward-declaration rule in either direction, so no per-file order can
 // satisfy both. See Generate and foreign.go.
 func newGen(m *Module, pkg string, std *stdlibIndex, files *fileIndex, unit int, reg *typeRegistry) *gen {
-	g := &gen{nomiPath: m.Path, pkg: pkg, fa: m.FA, funcs: map[string]*fnSig{}, onces: map[string]*onceDef{}, oncesByDecl: map[ast.Node]*onceDef{}, types: map[string]*typeDef{}, blockTypes: map[*ast.Block]*blockTypeDecls{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}, anonTids: map[kind]bool{}, std: std, files: files, fileUnit: unit, reg: reg, foreignDefs: map[ast.Node]*typeDef{}, foreignIfaces: map[ast.Node]*ifaceDef{}, nodes: m.Nodes}
+	g := &gen{dc: newDeclineCensus(DeclineHooks{}), nomiPath: m.Path, pkg: pkg, fa: m.FA, funcs: map[string]*fnSig{}, onces: map[string]*onceDef{}, oncesByDecl: map[ast.Node]*onceDef{}, types: map[string]*typeDef{}, blockTypes: map[*ast.Block]*blockTypeDecls{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}, anonTids: map[kind]bool{}, std: std, files: files, fileUnit: unit, reg: reg, foreignDefs: map[ast.Node]*typeDef{}, foreignIfaces: map[ast.Node]*ifaceDef{}, nodes: m.Nodes}
 	g.declaresTests = m.DeclaresTests
 	g.twins = m.twins
 	if name, inStd := strings.CutPrefix(m.Name, "std/"); inStd && isProgramStd(name) {

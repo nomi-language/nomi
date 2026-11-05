@@ -434,12 +434,7 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering map[s
 	p.objects = objects
 	p.perFile = &perFileState{isEntry: f.Path == kept.EntryPath, entryBoots: kept.EntryBoots, erased: kept.Erased, boxed: kept.Boxed}
 
-	whole, _, err := func() (*Result, error, error) {
-		observed, at := IRDeclineObserved, IRDeclineAt
-		IRDeclineObserved, IRDeclineAt = nil, nil
-		defer func() { IRDeclineObserved, IRDeclineAt = observed, at }()
-		return GenerateIR(p)
-	}()
+	whole, _, err := GenerateIR(p)
 	if err != nil {
 		return nil, err
 	}
@@ -1037,46 +1032,6 @@ func mergeLinked(std, objects *linkedStd) (map[string]*ir.Symbol, *linkedStd) {
 		}
 	}
 	return out.defined, out
-}
-
-// declineWatch records every attempt's decline while a lowering runs, by
-// the file the attempt lowered, beside the host's hooks.
-type declineWatch struct {
-	observed func(fn, reason string)
-	at       func(*Decline)
-	seen     []*Decline
-}
-
-// watchDeclines starts recording declines until stop.
-func watchDeclines() *declineWatch {
-	w := &declineWatch{observed: IRDeclineObserved, at: IRDeclineAt}
-	at := w.at
-	IRDeclineAt = func(d *Decline) {
-		w.seen = append(w.seen, d)
-		if at != nil {
-			at(d)
-		}
-	}
-	return w
-}
-
-// stop puts the host's hooks back.
-func (w *declineWatch) stop() { IRDeclineObserved, IRDeclineAt = w.observed, w.at }
-
-// byFile is each recorded decline's function and reason by its file, each
-// file's sorted.
-func (w *declineWatch) byFile() map[string][]string {
-	if len(w.seen) == 0 {
-		return nil
-	}
-	out := map[string][]string{}
-	for _, d := range w.seen {
-		out[d.Path] = append(out[d.Path], d.Fn+": "+d.Reason)
-	}
-	for _, list := range out {
-		sort.Strings(list)
-	}
-	return out
 }
 
 // refusalsByFile is each refused construct by its file, each file's sorted.

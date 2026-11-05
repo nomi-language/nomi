@@ -105,11 +105,8 @@ func listedStdNames() []string {
 // lowerListedStd lowers every listed module as a program of their own, and
 // answers the needs of each of its instance modules.
 func lowerListedStd() (*listedStd, [][]string) {
-	// The host's decline hooks belong to the program being loaded, which is
-	// not this one (stdlibLowering's reason).
-	observed, at := IRDeclineObserved, IRDeclineAt
-	IRDeclineObserved, IRDeclineAt = nil, nil
-	defer func() { IRDeclineObserved, IRDeclineAt = observed, at }()
+	// p has no decline hooks: the host's belong to the program being
+	// loaded, which is not this one (stdlibLowering's reason).
 	p := &Program{noLinkStd: true}
 	for _, name := range listedStdNames() {
 		p.Modules = append(p.Modules, programStdModule(name))

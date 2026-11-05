@@ -139,7 +139,7 @@ func (g *gen) siblingPrivate(to int, f *fileFunc) bool {
 	if f == nil || !f.private || g.partnerTestOf(to) {
 		return false
 	}
-	irDeclineNote("private sibling file function")
+	g.dc.note("private sibling file function")
 	return true
 }
 

@@ -789,14 +789,11 @@ func stdlibLowering() *stdlibIndex {
 	// The cache holds no test body: a module's `//!` prompt cases are built
 	// per call, in their own module, by GenerateStdlibTestIR (stdtests.go).
 	stdlibOnce.Do(func() {
-		// The host's decline hooks belong to the program being loaded. The
-		// cache is built inside whichever load comes first, and its declines
-		// reaching that one program's table and no later one's would make a
-		// program's diagnostics depend on what the process loaded before it
+		// The cache is built inside whichever load comes first, in gens
+		// of its own whose census has no hooks: its declines reaching that
+		// one program's hooks and no later one's would make a program's
+		// diagnostics depend on what the process loaded before it
 		// (TestLoadOrderDoesNotChangeAProgram).
-		observed, at := IRDeclineObserved, IRDeclineAt
-		IRDeclineObserved, IRDeclineAt = nil, nil
-		defer func() { IRDeclineObserved, IRDeclineAt = observed, at }()
 		// Decoded from the std bundle when this binary has one, else lowered
 		// and kept as one for the next process (stdbundle.go).
 		stdlibCache = loadStdlibIndex()
@@ -1608,10 +1605,19 @@ func lowerSharedStdModule(v *stdModuleView, earlier *stdlibIndex) ([]*stdFunc, [
 // TestStdSettling_TailMarksAreNotAssumed
 // hands the pipeline an unmarked tree on purpose.
 func lowerStdlibModule(v *stdModuleView, earlier *stdlibIndex) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module) {
+	return lowerStdlibModuleIn(v, earlier, nil)
+}
+
+// lowerStdlibModuleIn is lowerStdlibModule noting its declines in dc, a
+// lowering's census, or in the module gen's own when dc is nil.
+func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCensus) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module) {
 	module, pkg := v.module, v.pkg
 	cands, onces, settled, withCycles := v.cands, v.onces, v.settled, v.withCycles
 
 	g := v.gen(earlier)
+	if dc != nil {
+		g.dc = dc
+	}
 	g.skipLint = v.embedded && !lintEmbeddedStdlib
 	// The bindings before the bodies, because a body may read one and the text
 	// then reads in the order the declarations are written. An emitted binding
@@ -2584,7 +2590,7 @@ func newStdGen(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnal
 // (stdtests.go). It joins the program before its types are built, since a
 // case's block import of a listed module's type is bound then.
 func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex, in *programBuild) *gen {
-	g := &gen{nomiPath: path, pkg: pkg, // stdModule, so this gen can answer "which stdlib module am I". The
+	g := &gen{dc: newDeclineCensus(DeclineHooks{}), nomiPath: path, pkg: pkg, // stdModule, so this gen can answer "which stdlib module am I". The
 		// module name is the caller's — buildStdlibIndex takes it from
 		// std.Load()'s keys — and a user gen never reaches this constructor, so
 		// a non-empty stdModule IS "this is the embedded stdlib module of that
@@ -2602,6 +2608,7 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 		nodes: nodes, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}, anonTids: map[kind]bool{}}
 	if in != nil {
 		g.reg, g.files, g.impls, g.stdInsts = in.reg, in.files, in.impls, in.insts
+		g.dc = in.insts.dc
 		// Past the program's units: every file of the program is another
 		// file to this gen, and none is its own.
 		g.fileUnit = in.units
@@ -2777,7 +2784,7 @@ func (g *gen) emitStdFunc(f *stdFunc, fd *ast.FuncDef) {
 	g.irBodyObserve(irBodyStdFn, true)
 	produced, retained := g.irScalarLower(fd, stdSig, nil, shell, f.result)
 	if !retained {
-		g.stdUnloweredFunc(name, f.key, irTakeDeclineWhy())
+		g.stdUnloweredFunc(name, f.key, g.dc.take().why)
 		produced = f.result
 	}
 	if !destructured {
@@ -3015,6 +3022,7 @@ func (g *gen) irPrebuildStdBodies(module, pkg string, cands []*stdCandidate, emi
 		return
 	}
 	defer irMuteObservers()()
+	defer g.dc.mute()()
 	g.irPrebuilding = true
 	defer func() { g.irPrebuilding = false }()
 	mod := g.irModule()
@@ -3156,19 +3164,25 @@ func (g *gen) irStdTailCycles(cands []*stdCandidate, emittable map[*stdCandidate
 	}
 }
 
-// irMuteObservers silences every test hook and answers the restore.
+// irMuteObservers silences every test observer and answers the restore. The
+// observers are package state that only tests set, and a test that sets one
+// runs one lowering at a time; with none set, as in production, it writes
+// nothing, so lowerings on two goroutines never race on them. A lowering's
+// decline hooks are its census's (declineCensus.suspend), not these.
 func irMuteObservers() func() {
-	decline, fn, declined, body := IRDeclineObserved, irFuncObserved, irRetentionDeclined, irBodyObserved
+	fn, declined, body := irFuncObserved, irRetentionDeclined, irBodyObserved
 	effect, iter, proj, tail := irEffectObserved, irIterObserved, irProjKindObserved, irTailObserved
-	testBody, at := irTestBodyObserved, IRDeclineAt
-	IRDeclineAt = nil
-	IRDeclineObserved, irFuncObserved, irRetentionDeclined, irBodyObserved = nil, nil, nil, nil
+	testBody := irTestBodyObserved
+	if fn == nil && declined == nil && body == nil && effect == nil && iter == nil && proj == nil && tail == nil && testBody == nil {
+		return func() {}
+	}
+	irFuncObserved, irRetentionDeclined, irBodyObserved = nil, nil, nil
 	irEffectObserved, irIterObserved, irProjKindObserved, irTailObserved = nil, nil, nil, nil
 	irTestBodyObserved = nil
 	return func() {
-		IRDeclineObserved, irFuncObserved, irRetentionDeclined, irBodyObserved = decline, fn, declined, body
+		irFuncObserved, irRetentionDeclined, irBodyObserved = fn, declined, body
 		irEffectObserved, irIterObserved, irProjKindObserved, irTailObserved = effect, iter, proj, tail
-		irTestBodyObserved, IRDeclineAt = testBody, at
+		irTestBodyObserved = testBody
 	}
 }
 

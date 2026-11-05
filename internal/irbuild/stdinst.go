@@ -101,11 +101,16 @@ type stdInstances struct {
 	// `Vector<Point>` over the caller's Point is one kind on both sides of the
 	// call.
 	caller *gen
+	// dc is the census of the lowering the table belongs to.
+	dc *declineCensus
 }
 
-func newStdInstances(std *stdlibIndex) *stdInstances {
+// newStdInstances is a lowering's instance table, whose instance gens note
+// their declines in dc, the lowering's census.
+func newStdInstances(std *stdlibIndex, dc *declineCensus) *stdInstances {
 	return &stdInstances{
 		std:     std,
+		dc:      dc,
 		byKey:   map[string]*stdInst{},
 		pending: map[string]*stdInst{},
 		failed:  map[string]string{},
@@ -198,15 +203,13 @@ func (s *stdInstances) instantiate(f *stdFunc, tps []string, args []kind, holes 
 func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, holes map[string]bool, key string) (*stdInst, string) {
 	s.attempting = true
 	// The closure is built in the middle of the caller's own attempt, whose
-	// decline bookkeeping is process state: it is set aside and restored, and
-	// the test observers do not see instance bodies.
-	fn, seen, why0, bodyWhy, line, col := irDeclineFn, irDeclineSeen, irDeclineWhy, irDeclineBodyWhy, irDeclineLine, irDeclineCol
-	path, cur := irDeclinePath, irDeclineCur
+	// decline record is set aside and restored, and neither the decline
+	// hooks nor the test observers see instance bodies.
+	resume := s.dc.suspend()
 	unmute := irMuteObservers()
 	defer func() {
 		unmute()
-		irDeclineFn, irDeclineSeen, irDeclineWhy, irDeclineBodyWhy, irDeclineLine, irDeclineCol = fn, seen, why0, bodyWhy, line, col
-		irDeclinePath, irDeclineCur = path, cur
+		resume()
 		s.attempting = false
 		s.pending = map[string]*stdInst{}
 		s.pendingOrder = nil
@@ -256,7 +259,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, holes map[st
 		offer[c] = true
 	}
 	g := newStdGen(v.module, v.path, v.pkg, v.nodes, v.fa, v.cands, offer, v.onces, s.std)
-	g.stdInsts = s
+	g.stdInsts, g.dc = s, s.dc
 	if c := s.caller; c != nil {
 		g.progLinks = c.programLinks()
 		if c.preludeInsts == nil {
@@ -669,7 +672,7 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 	}
 	no := func(why string) (ir.Temp, kind, bool, bool, bool) {
 		if why != "" {
-			irDeclineNote(why)
+			bl.g.dc.note(why)
 		}
 		return ir.NoTemp, kindInvalid, false, false, true
 	}
