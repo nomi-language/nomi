@@ -727,6 +727,7 @@ var signalEdits = []editStep{
 }
 
 func TestIncrementalMatchesFull(t *testing.T) {
+	t.Parallel()
 	dm := newManager()
 	recheck := dm.RecheckWithOutcome
 	t.Run("layered", func(t *testing.T) {

@@ -60,7 +60,7 @@ func projectErrors(t *testing.T, root, entry string) []string {
 		t.Fatal(err)
 	}
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
-	lib := std.Load()
+	lib := loadStd()
 	fa := analysis.BuildProject(nodes, lib.Primitives, lib.Modules, lib.Files, root, std.MakeLoader())
 	var got []string
 	for _, e := range fa.TypeErrors {

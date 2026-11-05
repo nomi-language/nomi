@@ -7,7 +7,6 @@ import (
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
-	"github.com/nomi-language/nomi/std"
 	"os"
 	"path/filepath"
 	"strings"
@@ -237,7 +236,7 @@ func TestWorkspaceFixtureDiagnosticsAreQuietWhenExpectationsMatch(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	lib := std.Load()
+	lib := loadStd()
 	dm := analysis.NewDocumentManager()
 	dm.SetWorkspaceRoot(root)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
@@ -291,7 +290,7 @@ func TestStdlibSameOwnerPipeCallPublishesCleanly(t *testing.T) {
 		t.Fatalf("read std/strings.nomi: %v", err)
 	}
 
-	lib := std.Load()
+	lib := loadStd()
 	dm := analysis.NewDocumentManager()
 	dm.SetWorkspaceRoot(root)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
@@ -441,7 +440,7 @@ func TestImportedFileBuildErrorsPublishOnThatFile(t *testing.T) {
 		"main.nomi":   "import std::io\nimport helper\n\nfn main() {\n  io.print(helper.greet())\n}\n",
 		"helper.nomi": "import std::regex\n\nstruct A {\n  x: Int\n}\n\nenum A {\n  One\n}\n\npub fn greet() -> String {\n  \"hi\"\n}\n",
 	})
-	lib := std.Load()
+	lib := loadStd()
 	dm := analysis.NewDocumentManager()
 	dm.SetWorkspaceRoot(dir)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
@@ -482,7 +481,7 @@ func TestMissingImportPublishesOnTheImportLine(t *testing.T) {
 		"helper.nomi": "import utlis\n\npub fn greet() -> String {\n  utlis.name()\n}\n",
 		"utils.nomi":  "pub fn name() -> String {\n  \"hi\"\n}\n",
 	})
-	lib := std.Load()
+	lib := loadStd()
 	dm := analysis.NewDocumentManager()
 	dm.SetWorkspaceRoot(dir)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
@@ -624,7 +623,7 @@ func TestImplOnlyImportPublishesWhatTheProgramUses(t *testing.T) {
 	files["main.nomi"] = strings.Replace(files["main.nomi"], "fn main() {\n",
 		"derive Equatable for Box\n\nstruct Box {\n    n: Int\n}\n\nfn main() {\n    _ = extra.one()\n    _ = Box{n: 1} == Box{n: 2}\n", 1)
 	dir := writeProject(t, files)
-	lib := std.Load()
+	lib := loadStd()
 	dm := analysis.NewDocumentManager()
 	dm.SetWorkspaceRoot(dir)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)

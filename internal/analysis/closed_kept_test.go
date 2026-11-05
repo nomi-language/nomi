@@ -81,6 +81,7 @@ func closedDiff(tb testing.TB, dm *analysis.DocumentManager, dir string, texts m
 // entry open, and after each step of edits to the open entry, each
 // written to disk as a save does.
 func TestClosedFilesFromProgramsMatchTheirOwnBuilds(t *testing.T) {
+	t.Parallel()
 	projects := []incrementalProject{orderIncremental(), layeredProject(), rateProject()}
 	corpus, err := corpusProjects()
 	if err != nil {

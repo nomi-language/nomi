@@ -2675,9 +2675,11 @@ byte for byte. Before encoding, `ir.CheckLinkage` fails the lowering when a
 symbol two modules name has no linkage name or two symbols share one with
 different code. By default it runs every eighth corpus program and tour
 block and every failure fixture (about 20 seconds); `NOMI_OBJECTS_LINK=full`
-runs all of them. `make check-full`'s `objects` step runs it in full and
-the whole `internal/irbuild` package under `NOMI_LINK_OBJECTS=1`, which
-covers every program an irbuild test runs. The `TestLink_*` tests in
+runs all of them. `make check-full`'s `objects-link` step runs it in full,
+and its `objects-irbuild` step runs `TestIRGolden_RecordsMatchTheVM` under
+`NOMI_LINK_OBJECTS=1`: every program `irbuild.expect` records, which is
+every program an irbuild test compares with the VM, linked through objects
+and held to its record. The `TestLink_*` tests in
 `internal/ir` hold the linker's rules, and `TestLinkedStd_*` in
 `internal/irbuild` hold that two programs reaching listed std modules link
 one kept lowering of them.
@@ -2702,7 +2704,7 @@ under one symbol, which the VM reads as ambiguous and no body
 (`dropLinkedDuplicates` now runs against the kept objects too), and that
 a program's type was spelled by its node in linkage names, which no other
 lowering can reproduce (`writeDeclKey`). `make check-full`'s
-`objects-expect` step runs it in full.
+`objects-perfile` step runs it in full.
 
 ### The std bundle decodes to the lowering
 
@@ -2816,9 +2818,11 @@ a daily set under plain `go test`.
 `NOMI_CHECK_FROM_INTERFACES=1` makes the front end check every project file
 of each program again against interfaces after it checks the program, and
 fail the program with the first file whose own diagnostics differ. The
-expectation suites run under it in `scripts/check-full.sh` (the
-`interfaces` step), so every program they record holds the two to one
-answer.
+expectation suites run under it in `scripts/check-full.sh`, one step per
+suite (`interfaces-corpus`, `-stdlib`, `-tour`, `-failure`), so every
+program they record holds the two to one answer. Each still compares its
+golden file byte for byte, so the script's package step skips the four
+suites rather than run them a second time without the check.
 
 The harness found that two files declaring a type and an interface of the
 same names, each with an impl, were confused: the bound check kept one

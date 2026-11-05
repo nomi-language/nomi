@@ -127,7 +127,7 @@ func TestMissingImport_CrossModule(t *testing.T) {
 	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, "pub fn pad_left(s: String) -> String {\n  s\n}\n", nil)
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
-	lib := std.Load()
+	lib := loadStd()
 	fa := analysis.BuildProject(entryNodes, lib.Primitives, lib.Modules, lib.Files, todoRoot, std.MakeLoader())
 	want := "1:8-22: no module `stringkit::pda`: module `stringkit` has no file pda.nomi; did you mean 'stringkit::pad'?"
 	var got []string
@@ -261,7 +261,7 @@ func TestMissingImport_CrossModuleRootIsNotAFile(t *testing.T) {
 	todoRoot, _, entryPath := writeCratePackagingExample(t, todoMain, "pub fn pad_left(s: String) -> String {\n  s\n}\n", nil)
 	data, _ := os.ReadFile(entryPath)
 	entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
-	lib := std.Load()
+	lib := loadStd()
 	fa := analysis.BuildProject(entryNodes, lib.Primitives, lib.Modules, lib.Files, todoRoot, std.MakeLoader())
 	want := "1:8-17: `stringkit` is a module, not a file; an import names a file in it; did you mean `import stringkit::pad`?"
 	var got []string

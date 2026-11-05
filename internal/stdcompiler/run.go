@@ -9,7 +9,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/std"
 )
 
 // RunFrontEnd is the front half of `compiler.run`: parse, derive lowering,
@@ -33,7 +32,7 @@ func RunFrontEnd(source, root string, virtualFiles map[string]string) ([]ast.Nod
 	nodes, _ = analysis.SynthesizeDerives(nodes)
 	nodes = analysis.SynthesizeUniversalDebug(nodes)
 
-	lib := std.Load()
+	lib := loadStd()
 	fa, siblingFAs, siblingNodes := analysis.BuildProjectFromEntryWithManifest(
 		"",
 		nodes,
