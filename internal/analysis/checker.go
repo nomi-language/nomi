@@ -6767,7 +6767,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 	var right Type
 	comparison := isComparisonOp(n.Op)
-	byteOperands := false
+	operandsChecked := false
 	if comparison {
 		left, right = c.checkComparisonOperands(n)
 		// The two operands have one type, so a `todo` on one side has the
@@ -6776,9 +6776,14 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		c.settleTodo(n.Right, left)
 	} else if n.Op != "|>" && !leftChecked {
 		// A literal operand of `&&&` and the rest is a Byte when the other
-		// operand is (byte_literal.go).
-		left, right, byteOperands = c.checkByteOperands(n)
-		if !byteOperands {
+		// operand is (byte_literal.go), and a collection literal operand of
+		// `+` or `-` is built as the other operand's collection
+		// (collection_operands.go).
+		left, right, operandsChecked = c.checkByteOperands(n)
+		if !operandsChecked {
+			left, right, operandsChecked = c.checkCollectionOperands(n)
+		}
+		if !operandsChecked {
 			left = c.checkNode(n.Left)
 		}
 	} else if !leftChecked {
@@ -6924,7 +6929,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			c.calleeNode = prevCallee
 			return nil
 		}
-	} else if !comparison && !byteOperands {
+	} else if !comparison && !operandsChecked {
 		right = c.checkNode(n.Right)
 	}
 
@@ -15521,13 +15526,20 @@ func spreadNotIterMessage(kind string, got Type) string {
 // what we want: an empty-list spread's `List<TypeVar>` gets resolved against
 // the elements' type rather than an element's TypeParam_ being captured
 // into a discarded local subs map.
+//
+// A spread of a value with a type of its own (not a literal, nor a form that
+// takes its type from its position) is checked first, and the elements are
+// built as its elements, as a literal operand of `+` is built as the other
+// operand (checkTypedListSpreads): `[#(r, home), ..routes]` is `[#(r,
+// home)] + routes`.
 func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
+	pre, built := c.checkTypedListSpreads(n)
 	var elemTy Type
 	var pos litPosition
 	spreads := n.Spreads
 	for i := 0; i <= len(n.Items); i++ {
 		for len(spreads) > 0 && spreads[0].At == i {
-			ty, ok := c.checkListSpread(n, spreads[0], elemTy)
+			ty, ok := c.checkListSpread(n, spreads[0], elemTy, pre)
 			if !ok {
 				return ty
 			}
@@ -15538,7 +15550,7 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 			break
 		}
 		h := n.Items[i]
-		ht := c.checkLitElem(&pos, h, elemTy)
+		ht := c.checkSpreadLitElem(&pos, h, elemTy, built)
 		if ht == nil {
 			continue
 		}
@@ -15562,8 +15574,14 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 // and spreads before it have the element type elemTy (nil for none yet). It
 // answers the element type after it, or false and the literal's type after
 // an error that ends the literal's check.
-func (c *checker) checkListSpread(n *ast.ListSpreadLit, sp ast.Spread, elemTy Type) (Type, bool) {
-	tailTy := c.checkNode(sp.Head)
+//
+// pre holds the types of the spreads checkTypedListSpreads checked
+// already, by head.
+func (c *checker) checkListSpread(n *ast.ListSpreadLit, sp ast.Spread, elemTy Type, pre map[ast.Node]Type) (Type, bool) {
+	tailTy, checked := pre[sp.Head]
+	if !checked {
+		tailTy = c.checkNode(sp.Head)
+	}
 	if _, bare := sp.Head.(*ast.CurrentValue); bare && tailTy != nil {
 		if _, ok := resolveTypeVar(tailTy).(*ListType); !ok {
 			c.report(errAt(sp.Head, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tailTy))))

@@ -343,9 +343,9 @@ fn stats(_request: Request) -> Response {
 }
 
 fn main() {
-    routes: List<#(Route, Handler)> = [#(Route`GET /dashboard`, require_user(dashboard))]
-    admin: List<#(Route, Handler)> = [#(Route`GET /admin/stats`, stats)]
-    router = Router.new(routes + http.wrap_routes(admin, require_admin))!
+    admin = [#(Route`GET /admin/stats`, stats)] |> http.wrap_routes(require_admin)
+    routes = [#(Route`GET /dashboard`, require_user(dashboard))] + admin
+    router = Router.new(routes)!
 
     app =
         Router.handler(router)

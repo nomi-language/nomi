@@ -3046,12 +3046,12 @@ pub fn limit_body(handler: Handler, max: Int) -> (Request) -> Response {
 //!     }
 //! }
 //!
-//! public: List<#(Route, Handler)> = [
-//!     #(Route`GET /`, fn _: Request -> Response{body: Body.Text("home")}),
-//! ]
+//! home = fn _: Request -> Response{body: Body.Text("home")}
+//! users = fn _: Request -> Response{body: Body.Text("users")}
 //!
-//! admin = [#(Route`GET /admin/users`, fn _: Request -> Response{body: Body.Text("users")})]
-//! router = Router.new(public + http.wrap_routes(admin, require_token))!
+//! admin = [#(Route`GET /admin/users`, users)]
+//! routes = [#(Route`GET /`, home)] + http.wrap_routes(admin, require_token)
+//! router = Router.new(routes)!
 //!
 //! assert Router.serve(router, http_testing.request(Method.Get, "/")).status == Status.ok
 //!

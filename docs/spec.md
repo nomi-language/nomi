@@ -589,6 +589,13 @@ it hands them out. A spread that is no `Iter` is
 `vector`, `set`), and one of other elements is
 `list spread element type mismatch: Int vs String`.
 
+A list literal with no expected type takes its element type from its first
+spread whose value has a type of its own (not a literal, and not a form that
+takes its type from its position), and its elements are built as that type,
+as they are under an annotation (§5 *Type argument conversion*): with
+`routes: List<#(Route, Handler)>`, ``[#(Route`GET /`, home), ..routes]`` is a
+`List<#(Route, Handler)>` though `home` is a `(Request) -> Response`.
+
 A map spread is a map. Each spread must be a `Map<K, V>`
 (``map spread `..` requires a map, got Point``), all of one type
 (`map spread type mismatch: expected Map<String, Int>, got Map<Int, Int>`),
@@ -1874,7 +1881,10 @@ not accept: `fn float_str(f: Float) -> String` as a `(Display) -> String` is
 `type mismatch: expected (Display) -> String, got (Float) -> String`. Where
 nothing says which way a value flows (the branches of an `if` or `case`, the
 elements of an unannotated list, two arguments of one type parameter), two
-function types must be the same. With
+function types must be the same. A collection literal beside a value of
+that collection, as an operand of `+` or `-` or beside a spread in a list
+literal, is built as the value's type, which says the way (§8 *Arithmetic
+operators*, §3 *Spreads*). With
 `fn pick<T>(c: Bool, a: T, b: T) -> T`, `pick(c, shown, float_str)` is
 `argument 3: expected (Display) -> String, got (Float) -> String`; pass a
 lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
@@ -1972,7 +1982,10 @@ work: a `List<Circle>` passed where a `List<Shape>` is expected is built
 again with each `Circle` in its `Shape` (§4 *Embedded Types*).
 
 A value built where the collection is expected converts each element as it
-is built, whatever its type: `ys: List<Display> = [1, Some(2)]`. The
+is built, whatever its type: `ys: List<Display> = [1, Some(2)]`. So does
+a literal operand of `+` or `-` beside a value of the same collection, and
+the elements of a list literal beside a spread: `[1, Some(2)] + ds` and
+`[1, ..ds]` are `List<Display>`s for `ds: List<Display>`. The
 branches of an `if` or `case` whose type is written as a collection join
 as it when each converts to it: `c: List<Display> = if f { ints } else {
 words }`.
@@ -3206,6 +3219,13 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   `Map.merge`: on a shared key the right-hand value wins. `Map` has no `-`.
   There is no collection-plus-element form: write `s + %[x]`, `list + [x]` or
   `m + %{k => v}`.
+- A collection literal operand beside an operand of the same collection is
+  built as that operand's type, on either side, as a literal is under an
+  annotation (§5 *Type argument conversion*): with `routes: List<#(Route,
+  Handler)>`, ``[#(Route`GET /`, home)] + routes`` is a `List<#(Route,
+  Handler)>` though `home` is a `(Request) -> Response`. Two operands that
+  each have a type of their own must have one type: with ``mine =
+  [#(Route`GET /`, home)]``, `mine + routes` is `binary + type mismatch`.
 
 #### Integer arithmetic is exact
 
