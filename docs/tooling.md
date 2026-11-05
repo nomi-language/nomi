@@ -464,7 +464,10 @@ which the project commits; nobody edits `go.mod` by hand.
   release when no version is given, else a full version such as `v1.2.3`),
   with at least the versions of what it requires, download it, and write
   the checksums to `go.sum`. A Go package's path adds the module that holds
-  it, the longest prefix of the path the proxy has.
+  it, the longest prefix of the path the proxy has. A release `nomi` adds
+  a first-party `lib/` module with no version at the commit it was cut at,
+  whose Go side it carries prebuilt ([Go bindings](#go-bindings));
+  `@latest` takes the latest commit.
 - `nomi add <directory>` — for an argument that starts with `./`, `../` or
   `/`: require the Nomi module in that directory (`require <its module
   path> v0.0.0`, from its `go.mod`) and `replace` it with the directory,
@@ -481,7 +484,9 @@ which the project commits; nobody edits `go.mod` by hand.
   -u` does: never a new major version (that is another path, `/v2`), and
   never a pre-release. It raises what the new versions require, writes
   `go.sum` (dropping the old versions' zip checksums), and prints each
-  change as `<path> <old> -> <new>`.
+  change as `<path> <old> -> <new>`. A `lib/` module has no releases: its
+  latest is the latest commit, except on a release `nomi`, which moves every
+  `lib/` module to the commit it was cut at.
 - `nomi fetch [--target <goos>/<goarch>]... [dir]` — download everything the
   project needs: the modules (adding to `go.mod` what a Nomi dependency
   requires), and, for a project with Go bindings, the Go toolchain when
@@ -902,9 +907,11 @@ nomi build: 1 todo and 2 dbgs remain:
 
 A prebuilt `nomi-vm` must come from the same commit as `nomi`. Both carry it in their build information, and `nomi build` refuses a `nomi-vm` from another commit. So a release builds executables for every platform with no Go toolchain, and a built binary needs nothing at all.
 
+A project whose Go bindings are all first-party `lib/` modules' at the release's commit is appended to `nomi-vm-lib`, which links them ([Go bindings](#go-bindings)), with no Go toolchain, for each native platform and `js/wasm`.
+
 Two kinds of program still need Go, which builds their own `nomi-vm` from the compiler module at the release's version:
 
-- a project with Go FFI bindings, whose `nomi-vm` links them;
+- a project with any other Go FFI binding, or a `lib/` module at another commit, whose `nomi-vm` links them;
 - a program importing `std::compiler`, whose `nomi-vm` links the front end and is not shipped.
 
 That Go is the `go` on `PATH`, or, with none, the Go release `nomi` was built with, which `nomi` downloads ([The Go toolchain](#the-go-toolchain)), so neither needs Go installed.
@@ -1291,8 +1298,9 @@ once.
 
 ## Go bindings
 
-A program with `gopkg` bindings needs a Go toolchain. Pure-Nomi programs and tests need none.
+A program with `gopkg` bindings needs a Go toolchain, unless every binding is a first-party `lib/` module's (the SQLite and Postgres drivers, sqlkit, markdown, image) and the `nomi` is a release. Pure-Nomi programs and tests need none.
 
+- A release carries the `lib/` modules' Go side prebuilt, at the commit it was cut at: `nomi-lib`, which `nomi run`, `nomi test` and `nomi check` run such a program in, and `nomi-vm-lib`, which `nomi build` appends it to, for each native platform and `js/wasm`. They ship in a lib archive per platform beside the main one, which `nomi` downloads from its release the first time it needs it unless it is unpacked beside `nomi`, and they must come from the same commit as `nomi`. `nomi add` takes a `lib/` module at that commit, and `nomi update` moves every `lib/` module to it. A project that also has a binding of its own, or a `lib/` module at another commit, builds a wrapper with Go as below; with no Go, the error names the binding or the version, and for a version, that `nomi update` aligns it. `wasip1/wasm` has no prebuilt `lib/` runner, since modernc.org/sqlite does not build for it.
 - `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
 - With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that ([The Go toolchain](#the-go-toolchain)).
 - A bound package may be in a module from the Go module cache, a dependency's included.
