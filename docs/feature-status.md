@@ -34,6 +34,8 @@ match each item above.
 - **`continue` in `Iter.loop` retries with the same state.** By design, and stated in the spec's `loop` section. `continue #(i + 1, s)` is a checker error naming the working form (`internal/analysis/continue_value.go`).
 - **Programs the checker accepts and the VM cannot run.** The IR builder declines some bodies. `nomi check` lowers the program without running it and reports each declined body that `main` or a test reaches as an error at the expression the builder stopped at (`vmhost.Program.Unsupported`), one per function; a function only a declined function calls is reported once its caller lowers. It takes test files and directories of them, and lowers each case as `nomi test` would; on a stdlib module it lowers the module's `//!` cases. `nomi run` stops with the same errors before its first effect, and `nomi test` reports each case it cannot run as `BLOCKED` with the same error; `NOMI_DEBUG_LOWERING=1` adds the builder's own reason to each as a hint. The language server reports them when a file is opened or saved and 400 ms after the last edit of a burst (`internal/lsp/lowering.go`). Each shape found is pinned in `vmhost/lowering_gaps_test.go` and listed here; none is known.
 
+- **`nomi tool sqlkit generate` fails when sqlkit comes from the module cache.** A tool runs as a program rooted at its own module, so its go.mod is read as a project's: sqlkit's `replace` of its sibling lib/ modules with `../migrate` names a directory the module cache does not have, and the run stops with `replace target for "github.com/nomi-language/nomi/lib/sql/migrate" does not exist`. It works where sqlkit is replaced with a checkout's directory, as in `lib/sql/examples/shop`. A tool's program would need the requiring project's module graph instead of its own go.mod's.
+
 ## Gaps in shipped features
 
 Parts of a shipped feature that are not built. Each line is open work.
@@ -151,7 +153,7 @@ Not yet implemented:
 - Every build carries the files the program's `embed` declarations name, in its image.
 - `--no-vm` writes a `.nomic` compiled program, which needs no Go toolchain. `nomi build-vm` (`--compiler`, `--reactor`) writes a runner for `.nomic` files.
 - A file starting with `#!` runs as a script, with or without the `.nomi` extension.
-- Releases ship archives for five platforms, runner archives for `js/wasm` and `wasip1/wasm`, and a checksum manifest ([install.md](install.md)).
+- Releases ship archives for five platforms, runner archives for `js/wasm` and `wasip1/wasm`, a lib archive per native platform and `js/wasm` with the first-party lib/ modules' Go prebuilt, and a checksum manifest ([install.md](install.md)).
 
 ## Go FFI and embedding
 

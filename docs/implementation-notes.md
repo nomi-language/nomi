@@ -1491,7 +1491,10 @@ cache lacks modernc.org/sqlite or pgx. Its postgres runs skip without
 `initdb` and `postgres` on PATH and on Windows. CI's lib job vets and tests
 their Go side. By hand: `go test -C lib/sql/sqlite ./...` and
 `go test -C lib/sql/postgres ./...`, and `go vet` the same way in each lib
-module. The tour links a lib module's
+module. A release carries the Go side of the lib modules with `go`
+bindings prebuilt ([Prebuilt lib runners](#prebuilt-lib-runners)), so
+`TestLibModules` also checks that `librunners/` is what
+`go run ./internal/ffirun/libgen` generates and vets it. The tour links a lib module's
 browser build through a workspace (see [Tour internals](#tour-internals)).
 
 ## Host functions
@@ -2024,6 +2027,72 @@ real one is refused under `go test`. Only the CLI may download the
 toolchain. After bumping the Go version, `go generate ./internal/gotoolchain`
 pins the new archives; `scripts/release.sh` refuses a Go it does not pin.
 
+### Prebuilt lib runners
+
+A release runs, tests and builds a project whose Go bindings are all the
+first-party `lib/` modules' with no Go (`internal/ffirun/libprebuilt.go`).
+`go run ./internal/ffirun/libgen` generates the wrapper and the runner a
+project of every lib/ module with Go bindings would build
+(`ffirun.GenerateLibMains`, over `libModules`: image, markdown,
+sql/postgres, sql/sqlite, sql/sqlkit) into `librunners/nomi-lib` and
+`librunners/nomi-vm-lib`. `librunners/` is a nested module that requires
+the compiler and those modules by directory, and its generated sources are
+committed. They name each declaring file by its module's path and its path
+in it (`github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi`), never
+the generating machine's, and the wrapper's entry-scoped keys match a
+target in the module cache by that suffix once each `@version` is dropped
+(the template's `Relocated` blocks). `TestLibModules` fails while they are
+stale, so changing a lib/ module's `go` bindings, or the wrapper template,
+means rerunning libgen.
+
+`scripts/release.sh` builds both from `librunners/`, nomi-lib with the std
+bundle, for the five native platforms (nomi-vm-lib alone for `js/wasm`)
+into a lib archive per platform, `nomi_<version>_<goos>_<goarch>_lib.tar.gz`,
+and stamps `nomi` with `ffirun.LibVersion`, the pseudo-version of the
+release's commit. Prepare serves a program from nomi-lib in place of a
+generated wrapper when every binding's declaring file is in a module of
+`libModules` whose module cache directory is at `LibVersion`
+(`libBindingsMiss`), and skips validation, which ran when the sources were
+generated. nomi-lib is looked up beside `nomi`, then in the release
+download cache, then downloaded from the release's lib archive
+(`findLibWrapper`, gated by `ffirun.AllowLibDownload`, which only the CLI
+calls); `ProjectRunner` answers nomi-vm-lib the same way for a native or
+`js/wasm` target (`Variant.Lib`). Each must carry `nomi`'s VCS stamp, as
+nomi-vm must. Anything else takes the generated-wrapper path, and a
+missing toolchain or compiler source there names the first binding that
+could not be served (`needsGoError`): a binding of the project's own, a
+lib/ module at another version (with `nomi update`), one replaced with a
+directory, or a target or variant no lib runner ships for.
+
+Decisions, with the numbers they rest on (darwin/arm64, stripped):
+
+- A separate archive. nomi-vm-lib is 21.8 MB (8.0 MB gzipped) against
+  nomi-vm's 13.4 MB (5.1 MB), and nomi-lib with the std bundle 43.9 MB
+  (15.8 MB), so shipping them in the main archive would double every
+  download for the users who need neither. A pure-Nomi program still gets
+  the plain nomi-vm.
+- No nomi_nonet lib runner. pgx links net and crypto/tls whatever the tag,
+  so it saves 2.4 MB natively (19.5 MB); it would save 9 MB on `js/wasm`
+  (28.7 to 19.6 MB), which a later change could ship.
+- No wasip1 lib runner and no reactor: modernc.org/sqlite does not build
+  for wasip1, so such a build falls back to a project runner built with Go.
+  No `std/compiler` variant either, as for the plain runner.
+- A source build keeps generating its own wrapper: `LibVersion` is empty
+  for every build release.sh does not make, so nothing changes for a
+  checkout or a `go install`ed `nomi`.
+- A release `nomi` keeps lib/ modules at `LibVersion`: `nomi add` of a lib/
+  module with no version takes it, and `nomi update` moves every lib/
+  module to it (`modfetch.Options.LibVersion`); `@latest` still takes the
+  latest commit.
+
+`TestLibRelease_*` (cmd/nomi) builds `nomi` with both stamps, nomi-lib and
+nomi-vm-lib once per test process, serves the lib/ modules from a file
+proxy at two versions, and runs, tests, checks and builds a project of
+sqlite, sqlkit, migrate, markdown and image with no `go` on PATH and an
+empty toolchain cache, downloads the lib archive from a local release, and
+checks the refusals of a project binding its own package and of one at the
+other version.
+
 ## Modules
 
 A project's dependencies are the modules its `go.mod` requires.
@@ -2214,7 +2283,9 @@ build` uses the one beside `nomi` only after checking that it comes from the
 same commit. `--target` downloads, checksum-verifies and caches another
 platform's runner from the same release. A wasm runner's commit is read
 from its data section, since `debug/buildinfo` cannot read a WebAssembly
-module.
+module. A project of lib/ modules at the release's commit is appended to
+nomi-vm-lib from the target's lib archive, found and checked the same way
+([Prebuilt lib runners](#prebuilt-lib-runners)).
 
 ## REPL
 
