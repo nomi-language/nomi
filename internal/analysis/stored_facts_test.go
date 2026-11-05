@@ -137,6 +137,7 @@ func storedEdits(p incrementalProject, key, src string, seed int64) string {
 // edit sequences and every multi-file corpus project with its entry
 // edited.
 func TestStoredReductionsMatchTheProgram(t *testing.T) {
+	t.Parallel()
 	steps := func(t *testing.T, p incrementalProject, edits []editStep) {
 		t.Helper()
 		texts := map[string]string{}

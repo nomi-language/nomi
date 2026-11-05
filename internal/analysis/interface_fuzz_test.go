@@ -248,6 +248,7 @@ func interfaceSteps(tb testing.TB, p incrementalProject, steps []editStep) {
 // read by files that do not import the entry's boot (app types), message
 // declarations and their catalogs, and every multi-file corpus project.
 func TestCheckFromInterfacesMatchesFull(t *testing.T) {
+	t.Parallel()
 	t.Run("layered", func(t *testing.T) { interfaceSteps(t, layeredProject(), layeredEdits) })
 	t.Run("signal", func(t *testing.T) { interfaceSteps(t, signalProject(), signalEdits) })
 	t.Run("messages", func(t *testing.T) { interfaceSteps(t, messagesProject(t), messagesEdits) })
