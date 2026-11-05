@@ -164,6 +164,10 @@ type storedProgram struct {
 	// facts holds the files' facts in the program's state, decoded, by module
 	// key (factsOf).
 	facts map[string]*FileFacts
+	// reports holds what each file that reports something reports in the
+	// program's state, by module key (stored_edit.go). The record's program
+	// reports nothing.
+	reports map[string]*storedReport
 	// held releases the view lock, which an edit that rebuilt an installed
 	// analysis in place took; the build that asked takes it, and releases
 	// it once its answer is installed.
@@ -334,15 +338,20 @@ func (dm *DocumentManager) storedBuild(sp *storedProgram, key, content string) (
 		return inst.b, true
 	}
 	c := sp.check(dm, key)
-	if !c.clean() {
+	rep := sp.reports[key]
+	if rep == nil && !c.clean() {
 		return builtAnalysis{}, false
 	}
-	c.FA.TypeErrors = nil
 	b := builtAnalysis{
 		nodes:      ownNodesOf(c.FA, c.Nodes, key == sp.rec.Entry, sp.entryOwn),
 		fa:         c.FA,
 		stdDiffers: dm.stdDiffers(c.FA.FilePath, content),
 		fromRecord: true,
+	}
+	c.FA.TypeErrors = nil
+	if rep != nil {
+		c.FA.TypeErrors = slices.Clone(rep.Errs)
+		b.errs, b.damaged = rep.Syntax, rep.Damaged
 	}
 	if sp.installed == nil {
 		sp.installed = map[string]*storedInstall{}
@@ -413,11 +422,11 @@ func (dm *DocumentManager) storedClosed(uri string) *DocSnapshot {
 			continue
 		}
 		c := sp.check(dm, key)
-		if !c.clean() {
+		rep := sp.reports[key]
+		if rep == nil && !c.clean() {
 			return nil
 		}
-		c.FA.TypeErrors = nil
-		return &DocSnapshot{
+		snap := &DocSnapshot{
 			URI:             uri,
 			Content:         sp.texts[key],
 			Text:            sp.texts[key],
@@ -427,6 +436,12 @@ func (dm *DocumentManager) storedClosed(uri string) *DocSnapshot {
 			AnalyzedVersion: 1,
 			StdDiffers:      dm.stdDiffers(path, sp.texts[key]),
 		}
+		c.FA.TypeErrors = nil
+		if rep != nil {
+			c.FA.TypeErrors = slices.Clone(rep.Errs)
+			snap.Errors, snap.Damaged = rep.Syntax, rep.Damaged
+		}
+		return snap
 	}
 	return nil
 }
@@ -484,7 +499,7 @@ func (dm *DocumentManager) NoteLoweredClean(uri, content string, kept KeptLoweri
 	dm.lockBuild(false)
 	defer dm.analyzeMu.Unlock()
 	if sp, key := dm.storedOf(uri); sp != nil {
-		if sp.rec.Lowered[key] || sp.texts[key] != content || !dm.storedCurrent(sp, dm.openTexts(sp.rec.Root, "", "")) {
+		if sp.rec.Lowered[key] || !sp.clean() || sp.texts[key] != content || !dm.storedCurrent(sp, dm.openTexts(sp.rec.Root, "", "")) {
 			return
 		}
 		rec := *sp.rec

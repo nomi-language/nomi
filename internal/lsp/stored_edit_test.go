@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -60,10 +61,14 @@ func TestOpenFromRecordEditsMatchAFullCheck(t *testing.T) {
 	}
 	was := os.Getenv(artifactcache.RootEnv)
 	steps := 0
-	for _, kind := range projectgen.EditKinds {
+	// The typos leave something to report, which the program opened from
+	// its record must word as the program checked whole does.
+	kinds := append(slices.Clone(projectgen.EditKinds), projectgen.TypoLeaf, projectgen.TypoEntry)
+	for _, kind := range kinds {
 		key, text := gen.Edit(kind, 0)
 		for _, step := range []struct{ what, text string }{{string(kind), text}, {string(kind) + ", undone", gen.Files[key]}} {
 			uri := p.uri(key)
+			taken := stored.docs.StoredEdits()
 			for _, s := range []*Server{full, stored} {
 				if s == full {
 					os.Setenv(artifactcache.RootEnv, "off")
@@ -77,6 +82,10 @@ func TestOpenFromRecordEditsMatchAFullCheck(t *testing.T) {
 				os.Setenv(artifactcache.RootEnv, was)
 			}
 			steps++
+			typo := kind == projectgen.TypoLeaf || kind == projectgen.TypoEntry
+			if typo && stored.docs.StoredEdits() == taken {
+				t.Errorf("%s was not taken in the program opened from its record: %v", step.what, stored.docs.FullCheckReasons())
+			}
 			for _, k := range p.keys {
 				want, got := answers(t, full, p, k), answers(t, stored, p, k)
 				for i := range max(len(want), len(got)) {

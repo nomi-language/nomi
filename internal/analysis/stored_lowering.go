@@ -94,7 +94,7 @@ func (dm *DocumentManager) StoredLowering(uri, content string) *StoredLowering {
 	dm.lockBuild(false)
 	defer dm.analyzeMu.Unlock()
 	sp, key := dm.storedOf(uri)
-	if sp == nil || key != sp.rec.Entry || sp.texts[key] != content || !dm.storedCurrent(sp, dm.openTexts(sp.rec.Root, "", "")) {
+	if sp == nil || key != sp.rec.Entry || !sp.clean() || sp.texts[key] != content || !dm.storedCurrent(sp, dm.openTexts(sp.rec.Root, "", "")) {
 		return nil
 	}
 	rec, base := sp.rec, sp.base

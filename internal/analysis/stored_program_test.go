@@ -136,6 +136,9 @@ func recordDiffTaken(tb testing.TB, p incrementalProject, dir string, edit *reco
 		taken.fast = stored.StoredEdits() > before
 		taken.inPlace = stored.StoredInPlace() > beforeInPlace
 		taken.reasons = stored.FullCheckReasons()
+		if taken.reasons == nil {
+			taken.reasons = map[string]int{}
+		}
 		taken.clean = true
 		for key := range inRecord {
 			if snap := full.Snapshot(uri(key)); snap == nil || len(snap.Errors) > 0 || len(snap.Damaged) > 0 || snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 {
@@ -185,11 +188,16 @@ func TestOpenFromRecordEditsMatchAFullCheck(t *testing.T) {
 		for _, key := range sortedTextKeys(p) {
 			if line := firstBodyLine(p.texts[key]); line != "" {
 				steps = append(steps, replace("body only, positions shift", key, line, line+"    // A comment.\n\n"))
+				// Edits that leave something to report: a name nothing
+				// declares, and a body that does not parse.
+				steps = append(steps, replace("typo in a body", key, line, line+"    zz_misspelled\n"))
+				steps = append(steps, replace("syntax error in a body", key, line, line+"    let = (\n"))
 			}
 		}
 		seqs = append(seqs, sequence{p, steps})
 	}
 	fast, inPlace, total := 0, 0, 0
+	reporting, reportingFast := 0, 0
 	for _, seq := range seqs {
 		texts := maps.Clone(seq.p.texts)
 		for i, s := range seq.steps {
@@ -205,8 +213,12 @@ func TestOpenFromRecordEditsMatchAFullCheck(t *testing.T) {
 			if diff != "" {
 				t.Fatalf("%s: %s", at, diff)
 			}
-			texts = maps.Clone(texts)
-			texts[s.key] = text
+			if !strings.Contains(s.kind, "typo") && !strings.Contains(s.kind, "syntax error") {
+				// The steps after an edit that leaves something to report start
+				// from the texts before it, which have a record.
+				texts = maps.Clone(texts)
+				texts[s.key] = text
+			}
 			if !recorded {
 				continue
 			}
@@ -230,18 +242,54 @@ func TestOpenFromRecordEditsMatchAFullCheck(t *testing.T) {
 			for why := range taken.reasons {
 				appType = appType || strings.Contains(why, "application type")
 			}
-			if taken.inRecord && taken.clean && !impl && !appType && !taken.fast {
-				t.Errorf("%s leaves nothing to report, but the program was checked whole: %v", at, taken.reasons)
+			if taken.inRecord && !impl && !appType && !taken.fast && !reportsWhatNoFileWords(taken.reasons) {
+				t.Errorf("%s was not taken in the program opened from its record: %v", at, taken.reasons)
 			}
-			if !taken.clean && taken.fast {
-				t.Errorf("%s leaves something to report, but the program opened from its record took it: %v", at, taken.reasons)
+			if !taken.clean {
+				reporting++
+				if taken.fast {
+					reportingFast++
+				}
 			}
 		}
 	}
-	t.Logf("%d of %d edits taken in the program opened from its record, %d of them in place", fast, total, inPlace)
+	t.Logf("%d of %d edits taken in the program opened from its record, %d of them in place; %d of the %d that leave something to report", fast, total, inPlace, reportingFast, reporting)
 	if fast == 0 {
 		t.Error("no edit was taken in a program opened from its record")
 	}
+	if reportingFast == 0 {
+		t.Error("no edit that leaves something to report was taken in a program opened from its record")
+	}
+}
+
+// reportsWhatNoFileWords reports whether reasons, why a manager checked
+// whole programs, name only what an edit in a program opened from its
+// record leaves to the program checked whole: diagnostics the program
+// words and no one file's check (its impls' errors and missing impls), a
+// reduction's diagnostic in a file the edit does not check again, an
+// application type, or an impl changed beside a diagnostic.
+func reportsWhatNoFileWords(reasons map[string]int) bool {
+	named := false
+	for why := range reasons {
+		why, ok := strings.CutPrefix(why, "from the record: ")
+		if !ok {
+			// Another check, or a document's first diagnostic, which
+			// recordDiffTaken notes.
+			continue
+		}
+		named = true
+		switch {
+		case strings.Contains(why, "about the program's impls"),
+			strings.Contains(why, "find a missing impl"),
+			strings.Contains(why, "which the edit does not check again"),
+			strings.Contains(why, "application type"),
+			strings.Contains(why, "the edit changed an impl"),
+			strings.Contains(why, "declares keyword declarations"):
+		default:
+			return false
+		}
+	}
+	return named
 }
 
 // sortedTextKeys answers p's module keys in order.

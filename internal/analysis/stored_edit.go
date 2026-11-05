@@ -13,6 +13,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // Editing a program opened from its record.
@@ -125,9 +126,6 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 	parsed := map[string]*parsedFile{}
 	for _, key := range keys {
 		pf := parseFile(changed[key])
-		if len(pf.errs) > 0 || len(pf.damaged) > 0 {
-			return key + " does not parse"
-		}
 		if expandsKeywords(pf.nodes) {
 			return key + " declares keyword declarations"
 		}
@@ -239,11 +237,22 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 		if c == nil {
 			c = sp.check(dm, key)
 		}
-		if !c.clean() {
-			return key + " has diagnostics"
-		}
 		if expandsKeywords(c.Nodes) {
 			return key + " declares keyword declarations"
+		}
+		if len(c.FA.Program().Errors) > 0 {
+			// The program's own errors (impl collisions, the orphan rule) are
+			// the entry's too, and a check of one file sees only the impls it
+			// can see.
+			return key + "'s check reports an error about the program's impls"
+		}
+		if syntax, damaged := sp.syntaxOf(key, parsed[key]); !c.clean() || len(syntax)+len(damaged) > 0 {
+			if appTypes {
+				return key + " has diagnostics, and the program has an application type"
+			}
+			if implsChanged {
+				return key + " has diagnostics, and the edit changed an impl"
+			}
 		}
 		if appTypes {
 			bodies[key] = BodySummary(c.FA, c.Nodes)
@@ -285,10 +294,12 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 			return "the program has no impl index"
 		}
 	}
-	// The reductions found nothing over the stored facts. Facts that differ
-	// from them in positions alone, over the same supply, find nothing
-	// again: a position is only where a diagnostic is reported.
-	if factsMoved || implsChanged {
+	// The reductions found what the state holds over the stored facts.
+	// Facts that differ from them in positions alone, over the same supply,
+	// find nothing again when the state's reductions found nothing: a
+	// position is only where a diagnostic is reported.
+	var red *Reductions
+	if factsMoved || implsChanged || sp.anyReduced() {
 		all := maps.Clone(facts)
 		for key := range rec.Files {
 			if all[key] == nil {
@@ -299,8 +310,43 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 				all[key] = f
 			}
 		}
-		if !ReduceFacts(all, supply, std).Clean(appTypes) {
-			return "the program's reductions over bodies find something"
+		red = ReduceFacts(all, supply, std)
+		switch {
+		case len(red.Coherence) > 0:
+			// The entry reports every missing impl, and each file those its
+			// own demands find, which no reduction over facts words apart.
+			return "the program's reductions over bodies find a missing impl"
+		case appTypes && !red.Clean(appTypes):
+			return "the program's reductions over bodies find something, and the program has an application type"
+		case !appTypes && !red.AppExact:
+			return "a file's application-field roots are not its own"
+		}
+		// A file not checked again keeps its document: what the reductions
+		// report in it must be what they reported.
+		for key := range rec.Files {
+			if checks[key] == nil && !reflect.DeepEqual(red.of(key), sp.reports[key].reductions()) {
+				return "the reductions report something else in " + key + ", which the edit does not check again"
+			}
+		}
+	}
+	reports := map[string]*storedReport{}
+	for key, c := range checks {
+		syntax, damaged := sp.syntaxOf(key, parsed[key])
+		rep := &storedReport{Syntax: syntax, Damaged: damaged}
+		if red != nil {
+			rep.Reduced = red.of(key)
+		}
+		rep.Errs = storedDocumentErrors(c, key == rec.Entry, sp.entryOwn, rep.Reduced, damaged)
+		// Whether each whole-file import is used is the reductions', which
+		// the program checked whole settles on the file's analysis
+		// (CheckImplImports) and its document reads.
+		for _, ii := range c.FA.ImplImports {
+			err := unusedImportError(ii.UnusedImport)
+			unused := slices.ContainsFunc(rep.Reduced.Imports, func(e TypeError) bool { return reflect.DeepEqual(e, err) })
+			c.FA.Program().settleImplImport(ii, unused)
+		}
+		if !rep.empty() {
+			reports[key] = rep
 		}
 	}
 
@@ -345,6 +391,16 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 	}
 	for key := range checks {
 		sp.facts[key] = facts[key]
+	}
+	if sp.reports == nil {
+		sp.reports = map[string]*storedReport{}
+	}
+	for key := range checks {
+		if reports[key] != nil {
+			sp.reports[key] = reports[key]
+		} else {
+			delete(sp.reports, key)
+		}
 	}
 	sp.fresh = checks
 	sp.edits++
@@ -519,4 +575,102 @@ func (sp *storedProgram) factsOf(key string) (*FileFacts, error) {
 	}
 	sp.facts[key] = f
 	return f, nil
+}
+
+// storedReport is what a file of a program opened from its record reports
+// in the program's state, when it reports anything (storedProgram.reports):
+// its syntax errors and repaired declarations, the diagnostics its document
+// carries, assembled as documentErrors assembles them in the program
+// checked whole, and of those what the program's reductions over bodies
+// found in it.
+type storedReport struct {
+	Syntax  []parser.ParseError
+	Damaged []parser.Span
+	Errs    []TypeError
+	Reduced storedReduced
+}
+
+// storedReduced is what the program's reductions over bodies report in one
+// file: its boot-only calls, its application-field roots and its unused
+// whole-file imports.
+type storedReduced struct {
+	Boot, App, Imports []TypeError
+}
+
+// of answers what r reports in the file with key.
+func (r *Reductions) of(key string) storedReduced {
+	return storedReduced{Boot: r.Boot[key], App: r.AppRoots[key], Imports: r.ImplImports[key]}
+}
+
+// reductions answers what the reductions report in r's file, none for a
+// file that reports nothing.
+func (r *storedReport) reductions() storedReduced {
+	if r == nil {
+		return storedReduced{}
+	}
+	return r.Reduced
+}
+
+// empty reports whether r's file reports nothing.
+func (r *storedReport) empty() bool {
+	d := r.Reduced
+	return len(r.Syntax)+len(r.Damaged)+len(r.Errs)+len(d.Boot)+len(d.App)+len(d.Imports) == 0
+}
+
+// anyReduced reports whether the reductions over bodies report something
+// in sp's state.
+func (sp *storedProgram) anyReduced() bool {
+	for _, r := range sp.reports {
+		d := r.Reduced
+		if len(d.Boot)+len(d.App)+len(d.Imports) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// syntaxOf answers the syntax errors and repaired declarations of the file
+// with key: pf's, its new text parsed, or else its state's.
+func (sp *storedProgram) syntaxOf(key string, pf *parsedFile) ([]parser.ParseError, []parser.Span) {
+	if pf != nil {
+		return pf.errs, pf.damaged
+	}
+	if r := sp.reports[key]; r != nil {
+		return r.Syntax, r.Damaged
+	}
+	return nil, nil
+}
+
+// clean reports whether sp's state reports nothing in any file.
+func (sp *storedProgram) clean() bool { return len(sp.reports) == 0 }
+
+// storedDocumentErrors assembles the diagnostics the document of c's file
+// carries, as documentErrors assembles them from the program checked
+// whole: the file's own, from its check against interfaces, and red, what
+// the program's reductions over bodies report in it. The program's own
+// errors, its missing impls and its declaration checks (nouns and
+// messages) are none: an edit after which they would be something checks
+// the program whole. entryOwn is how many of the entry's nodes are its
+// own.
+func storedDocumentErrors(c *FileCheck, entry bool, entryOwn int, red storedReduced, damaged []parser.Span) []TypeError {
+	fa := c.FA
+	own := ownNodesOf(fa, c.Nodes, entry, entryOwn)
+	errs := slices.Clone(c.Build)
+	if entry {
+		errs = append(errs, c.Check...)
+		errs = append(errs, red.App...)
+		errs = append(errs, c.EntryChecks...)
+		errs = append(errs, red.Boot...)
+		errs = append(errs, red.Imports...)
+		errs = append(errs, c.FrontEnd...)
+	} else {
+		errs = append(errs, c.Check...)
+		errs = append(errs, red.App...)
+		errs = append(errs, CheckConcurrentScope(fa, own)...)
+		errs = append(errs, red.Boot...)
+		errs = append(errs, CheckTaskLifetime(fa, own)...)
+		errs = append(errs, red.Imports...)
+		errs = append(errs, CheckDuplicateTestNames(own)...)
+	}
+	return suppressInDamagedSpans(errs, damaged)
 }

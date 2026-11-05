@@ -751,33 +751,58 @@ each changed file's interface is extracted again (a file whose interface
 hash and unannotated `once` values are unchanged keeps its impl headers);
 the program's files must be the ones it had; the changed files, the files
 that import one whose interface changed and the files that see a changed
-impl are checked against the others' interfaces, each with nothing to
-report and no keyword declaration; and the reductions over bodies run
-over their new facts and the stored ones, with the supply worked out again
-when impls changed (`ReduceFacts`), skipped when the new facts differ from
-the stored ones in positions alone. A program with an application type
-also requires each checked file's body summary to be its old one. An edit
-that leaves the edited document's interface as it was rebuilds the bodies
-of its installed check in place (`stored_inplace.go`), as a kept program's
-recheck rebuilds bodies: the declarations take the new bodies and
-positions, every position the check's declarations hold moves with the
-edit over the files the check read, the bodies are walked again, and the
-check's own diagnostics are worked out again. A rebuild rewrites an
-installed analysis, so it takes the view lock, and the build holds it
-until its answer is installed. An open document keeps its installed
-analysis while no file its check read changed how its interface is
-written; one an edit checks again must import a changed file, so that the
-edit's propagation analyzes it again. Anything else (a syntax error, a
-diagnostic, a reduction that finds something, an edit that reaches more
-than 16 files and a quarter of the program, a file that came or went)
-forgets the program opened from its record and checks the program whole,
-as an open with no record does, and from then on the program is kept and
-rechecked as before. The state lives in memory: the record is written
-again only when the server's lowering finds nothing and every file holds
-the state's text on disk. Decided: an edit that leaves something to report
-is checked whole rather than worded from the files' checks against
-interfaces and the reductions over facts, whose diagnostics the harnesses
-hold one by one but not assembled as a document publishes them.
+impl are checked against the others' interfaces, each with no keyword
+declaration; and the reductions over bodies run over their new facts and
+the stored ones, with the supply worked out again when impls changed
+(`ReduceFacts`), skipped when the new facts differ from the stored ones in
+positions alone and the state's reductions found nothing. A program with an
+application type also requires each checked file's body summary to be its
+old one. An edit that leaves the edited document's interface as it was
+rebuilds the bodies of its installed check in place (`stored_inplace.go`),
+as a kept program's recheck rebuilds bodies: the declarations take the new
+bodies and positions, every position the check's declarations hold moves
+with the edit over the files the check read, the bodies are walked again,
+and the check's own diagnostics are worked out again. A rebuild rewrites an
+installed analysis, so it takes the view lock, and the build holds it until
+its answer is installed. An open document keeps its installed analysis
+while no file its check read changed how its interface is written; one an
+edit checks again must import a changed file, so that the edit's
+propagation analyzes it again.
+
+An edit that leaves something to report (a typo, a syntax error, a type
+error in an importer) stays in the state. Each checked file's document
+diagnostics are assembled as `documentErrors` assembles them from the
+program checked whole (`storedDocumentErrors`): its build's and check's
+errors, its concurrency, task-lifetime and duplicate test name checks over
+its own nodes (the entry's own checks and front-end errors for the entry),
+and what the reductions over facts report in it (`Reductions.of`: its
+boot-only calls, application-field roots and unused whole-file imports) in
+the places `documentErrors` puts them, then dropped inside a declaration
+the parse repaired; its syntax errors and repaired declarations are its
+text's. Whether each whole-file import is used is settled on the file's
+analysis from the reductions, as `CheckImplImports` settles it. The state
+keeps what each file reports (`storedProgram.reports`), and the open
+documents and closed files read it. Three kinds of diagnostic are left to
+the program checked whole, since no file's check words them as the program
+does: the program's own errors about impls (collisions, the orphan rule,
+which a check of one file sees only part of and the entry reports too),
+missing impls (the entry reports every one, each file those its demands
+find), and a reduction's diagnostic in a file the edit does not check
+again, whose document would keep its old diagnostics. A program with an
+application type, or an edit that changed an impl, also checks whole when
+a checked file reports anything. While anything is reported the record is
+not written again and the entry is lowered from its text. At 50k lines a
+typo in a leaf's body takes 0.04 s from the record against 1.07 s when it
+checked the program whole, and one in the entry's body 0.05 s against
+1.56 s.
+
+Anything else (a reduction that finds something the above leaves whole,
+an edit that reaches more than 16 files and a quarter of the program, a
+file that came or went) forgets the program opened from its record and
+checks the program whole, as an open with no record does, and from then
+on the program is kept and rechecked as before. The state lives in
+memory: the record is written again only when the server's lowering finds
+nothing and every file holds the state's text on disk.
 
 **Lowering the entry** (`stored_lowering.go`, vmhost's
 `checklowering_stored.go`). A document opened from a record offers no
@@ -833,6 +858,8 @@ open, with the entry open, and the edited file when it is another):
 | an impl added to a leaf | 0.11 s, 2 files | 0.55 s, the two and the supply again |
 | the hub's body edit | 9 ms | 3 ms |
 | the hub's signature edit | 1.01 s, 210 files | 1.03 s, the program whole |
+| a typo in a leaf's body | 0.03 s | 0.04 s, 1 diagnostic |
+| a typo in the entry's body | 0.02 s | 0.05 s, 1 diagnostic |
 | writing the record | 0.43 s | |
 
 Before the record kept facts, the kept lowering and references, the first
@@ -3167,25 +3194,30 @@ the first writes the record after its lowering, and the second opens from
 it, building one file, takes its lowering's answer from the record, and
 takes its first edit in the program opened from the record.
 
-`TestOpenFromRecordEditsMatchAFullCheck` (`internal/analysis`, about 9
+`TestOpenFromRecordEditsMatchAFullCheck` (`internal/analysis`, about 28
 seconds) writes the record of the texts
 before each step of the incremental harness's edit sequences (orderProject,
 layeredProject, rateProject, `genericEdits` over orderProject's files and a
 body edit of every file of every multi-file corpus project), opens every
 file from it and in a program checked whole, makes the step in the open
-document and compares every document dump for dump. A step after which
-the record's documents report nothing must be taken in the program opened
-from the record, unless it changes an impl or the program has an
-application type, and a body-only step must rebuild the installed
-analysis in place; one that leaves something to report must not be taken.
-The fuzz target's open-document edits go through the same path.
-`TestOpenFromRecordEditsMatchAFullCheck` (`internal/lsp`, about 160
+document and compares every document dump for dump. Each corpus file's
+steps include a typo and a syntax error in its first body, which leave
+something to report. A step must be taken in the program opened from the
+record unless it changes an impl, the program has an application type, or
+the manager names a diagnostic only the program checked whole words (the
+program's impl errors, a missing impl, a reduction's diagnostic in a file
+the step does not check again); a body-only step must rebuild the
+installed analysis in place; and some step that leaves something to
+report must be taken. The fuzz target's open-document edits go through
+the same path.
+`TestOpenFromRecordEditsMatchAFullCheck` (`internal/lsp`, about 210
 seconds) makes each of projectgen's edit kinds and its undoing in a server
 that opened a generated project from its record, with its entry, hub and a
 leaf open, and in one that checked it whole, and compares every request at
 every identifier but those that check the document whole (implementation,
 and references to an interface method), references and rename over the
-closed files among them; most edits must be taken from the record.
+closed files among them; most edits must be taken from the record, and
+projectgen's typos (`TypoLeaf`, `TypoEntry`) and their undoing each must.
 `TestOpenFromRecordMatchesAFullCheck` requires a closed file's references
 to have been answered from a record. `TestStoredLoweringMatchesTheText`
 and `...Generated` (`internal/lsp`) lower the entry after edits from the

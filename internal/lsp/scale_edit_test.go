@@ -75,7 +75,7 @@ func TestScaleEdits(t *testing.T) {
 		files int64
 		note  string
 	}
-	kinds := []projectgen.EditKind{projectgen.BodyEntry, projectgen.BodyLeaf, projectgen.BodyCallLeaf, projectgen.SignatureLeaf, projectgen.ImplLeaf, projectgen.BodyHub, projectgen.SignatureHub}
+	kinds := []projectgen.EditKind{projectgen.BodyEntry, projectgen.BodyLeaf, projectgen.BodyCallLeaf, projectgen.SignatureLeaf, projectgen.ImplLeaf, projectgen.BodyHub, projectgen.SignatureHub, projectgen.TypoLeaf, projectgen.TypoEntry}
 	var b strings.Builder
 	fmt.Fprintf(&b, "\n%d lines, %d files\n\n| edit | step | checked whole | files | from the record | files | |\n|---|---|---|---|---|---|---|\n", gen.Lines(), len(gen.Files)-len(gen.Tests))
 	for _, kind := range kinds {
