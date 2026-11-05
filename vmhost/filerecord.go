@@ -65,8 +65,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/irbuild"
-	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // filesKind names the record of a program's files beside its load record.
@@ -524,33 +522,14 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		kept.AddUnit(key, addedPaths[key])
 	}
 	for _, key := range keys {
-		check := checks[key]
 		path := pathOf(key)
-		// An instance of another file's generic declaration that no kept
-		// object holds is made from that file read with its bodies.
-		bodies := map[string]bool{}
-		for {
-			res, err = irbuild.LowerFileAmong(irbuild.FileProgram(check, key, path, rec.Root, rec.HasTests), kept, moved[key], relowering)
-			var fm *irbuild.FileMiss
-			if errors.As(err, &fm) {
-				if t := templateFile(fm.Undefined, reach); t != "" && t != key && !bodies[t] && len(bodies) < 4 {
-					bodies[t] = true
-					c.files.Logf("lowering %s again with %s's bodies, for %s", key, t, fm.Undefined)
-					pi.SetBodies(bodies)
-					check = pi.Check(key)
-					pi.SetBodies(nil)
-					continue
-				}
-				why = fm.Why
-				return nil, false
-			}
-			break
+		recheck := func(bodies map[string]bool) *analysis.FileCheck {
+			pi.SetBodies(bodies)
+			defer pi.SetBodies(nil)
+			return pi.Check(key)
 		}
-		if err != nil {
-			why = err.Error()
-			return nil, false
-		}
-		if kept, err = res.Rekeep(kept); err != nil {
+		var check *analysis.FileCheck
+		if res, kept, check, why = relowerOne(checks[key], key, path, rec.Root, rec.HasTests, kept, moved[key], relowering, reach, recheck, c.files.Logf); why != "" {
 			return nil, false
 		}
 		relowering[path] = false
@@ -571,23 +550,17 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		}
 		newRec.Files[key] = f
 	}
-	prog := &irbuild.Program{
-		Modules:  []irbuild.Module{{Path: c.path, Name: strings.TrimSuffix(filepath.Base(c.path), ".nomi")}},
-		HasTests: rec.HasTests,
-		Root:     rec.Root,
-	}
+	src := ""
 	if rec.HasTests {
-		src, err := os.ReadFile(c.path)
+		data, err := os.ReadFile(c.path)
 		if err != nil {
 			return nil, false
 		}
-		nodes, err := parser.Parse(lexer.Lex(string(src)))
-		if err != nil {
-			return nil, false
-		}
-		prog.Modules[0].Nodes = nodes
+		src = string(data)
 	}
-	p = newProgram(prog, res, map[string]string{}, cfg)
+	if p, ok = relinkedProgram(res, c.path, src, rec.Root, rec.HasTests, cfg); !ok {
+		return nil, false
+	}
 	if p.entry == nil && (p.HasMain() || rec.HasTests) || !p.runsClean() || p.Unsupported() != nil {
 		why = "the program reaches something a machine cannot run"
 		return nil, false

@@ -390,3 +390,7 @@ func holdsFrom(fa *FileAnalysis, keys, paths map[string]bool, impls map[ast.Node
 	}
 	return false
 }
+
+// ImplsFingerprint is implsFingerprint for a file's nodes as parsed: two
+// texts with the same one bring the same impls into the program.
+func ImplsFingerprint(nodes []ast.Node) string { return implsFingerprint(nodes) }

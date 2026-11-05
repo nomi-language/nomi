@@ -207,9 +207,6 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 	}
 	appTypes := len(rec.AppTypes) > 0
 	facts := map[string]*FileFacts{}
-	for key, f := range rec.Files {
-		facts[key] = f.Facts
-	}
 	checks := map[string]*FileCheck{}
 	factsMoved := false
 	bodies := map[string][32]byte{}
@@ -260,7 +257,11 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 			c.namer = namer
 		}
 		facts[key] = FileFactsOf(key, c.FA, c.Nodes, namer, appTypes)
-		if !sameFactsButPositions(facts[key], rec.Files[key].Facts) {
+		was, err := sp.factsOf(key)
+		if err != nil {
+			return key + "'s facts do not read"
+		}
+		if !sameFactsButPositions(facts[key], was) {
 			factsMoved = true
 		}
 		var ok bool
@@ -278,12 +279,26 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 	// The reductions found nothing over the stored facts. Facts that differ
 	// from them in positions alone, over the same supply, find nothing
 	// again: a position is only where a diagnostic is reported.
-	if (factsMoved || implsChanged) && !ReduceFacts(facts, supply, std).Clean(appTypes) {
-		return "the program's reductions over bodies find something"
+	if factsMoved || implsChanged {
+		all := maps.Clone(facts)
+		for key := range rec.Files {
+			if all[key] == nil {
+				f, err := sp.factsOf(key)
+				if err != nil {
+					return key + "'s facts do not read"
+				}
+				all[key] = f
+			}
+		}
+		if !ReduceFacts(all, supply, std).Clean(appTypes) {
+			return "the program's reductions over bodies find something"
+		}
 	}
 
 	// Decided: the state is the new texts'.
 	next := *rec
+	// The kept lowering is of the texts before the edit.
+	next.Kept, next.KeptTests = nil, false
 	next.Files = maps.Clone(rec.Files)
 	next.Supply = supply
 	for key := range checks {
@@ -292,7 +307,9 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 		if !ok {
 			return key + " has no interface"
 		}
-		f.Iface, f.Facts = si, facts[key]
+		f.Iface, f.Facts = si, facts[key].Encode()
+		// What its analysis says now is its new check's.
+		f.Refs = nil
 		if appTypes {
 			f.Body = bodies[key]
 		}
@@ -314,6 +331,12 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 		}
 	}
 	sp.rec = &next
+	if sp.facts == nil {
+		sp.facts = map[string]*FileFacts{}
+	}
+	for key := range checks {
+		sp.facts[key] = facts[key]
+	}
 	sp.fresh = checks
 	sp.edits++
 	sp.gen++
@@ -471,3 +494,20 @@ func sameImplHeaderFiles(a, b []ImplHeader) bool {
 // StoredEdits counts the edits the manager answered in programs opened
 // from their records, with no check of the whole program.
 func (dm *DocumentManager) StoredEdits() int64 { return dm.programCounts.storedEdits.Load() }
+
+// factsOf answers the facts of the file with key in sp's state, decoded
+// once.
+func (sp *storedProgram) factsOf(key string) (*FileFacts, error) {
+	if f := sp.facts[key]; f != nil {
+		return f, nil
+	}
+	f, err := DecodeFileFacts(sp.rec.Files[key].Facts)
+	if err != nil {
+		return nil, err
+	}
+	if sp.facts == nil {
+		sp.facts = map[string]*FileFacts{}
+	}
+	sp.facts[key] = f
+	return f, nil
+}

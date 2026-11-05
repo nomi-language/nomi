@@ -59,9 +59,15 @@ func TestLoweringPerFileMatchesTheSource(t *testing.T) {
 		orig := gen.Files[kinds.key]
 		check(kinds.key, orig, "opened")
 		for _, kind := range kinds.kinds {
+			was := vmhost.AnalyzedRelowersForTest()
 			for n := 0; n < 3; n++ {
 				_, text := gen.Edit(kind, n)
 				check(kinds.key, text, fmt.Sprintf("%s %d", kind, n))
+			}
+			// A signature edit lowers the file and the files that import
+			// it file by file too.
+			if vmhost.AnalyzedRelowersForTest() == was {
+				t.Errorf("%s of %s was lowered whole every time", kind, kinds.key)
 			}
 			check(kinds.key, orig, string(kind)+", undone")
 		}

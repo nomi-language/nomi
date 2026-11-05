@@ -102,6 +102,9 @@ type programCounts struct {
 	// storedInPlace counts those of them that rebuilt an installed
 	// analysis's bodies in place (stored_inplace.go).
 	storedInPlace atomic.Int64
+	// refsFromRecord counts the closed files whose references a record
+	// answered (stored_refs.go).
+	refsFromRecord atomic.Int64
 	// built counts the project files built from source, by any analysis:
 	// a program's check, a closed file's, or a check against interfaces,
 	// which builds one file from source and its closure from interfaces.

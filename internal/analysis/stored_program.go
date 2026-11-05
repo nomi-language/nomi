@@ -75,6 +75,12 @@ type storedRecord struct {
 	// Supply is the supply side of the program's missing-impl check, which
 	// an edit's reductions over facts read (stored_edit.go).
 	Supply *ProgramSupply
+	// Kept is the entry's lowering kept per file (vmhost, irbuild.KeptLowering),
+	// encoded, as the server lowered it with every file as the record holds
+	// it, and KeptTests whether it lowered the entry's tests; nil when the
+	// server has none (stored_lowering.go).
+	Kept      []byte
+	KeptTests bool
 }
 
 // storedFile is one project file of a record.
@@ -83,10 +89,14 @@ type storedFile struct {
 	// Sum is the SHA-256 of the file's text.
 	Sum [32]byte
 	// Facts is the file's facts for the program's reductions over bodies,
-	// and Body its body summary, kept only for a program with an
+	// encoded, and Body its body summary, kept only for a program with an
 	// application type (stored_edit.go).
-	Facts *FileFacts
+	Facts []byte
 	Body  [32]byte
+	// Refs is what references and rename read of the file's analysis
+	// (StoredRefs, stored_refs.go), encoded: a record is decoded when a
+	// program is opened, and a file's references when a request asks.
+	Refs []byte
 }
 
 func (r *storedRecord) encode() []byte { return gobEncode(storedMagic, r) }
@@ -118,6 +128,9 @@ type storedProgram struct {
 	// key, which the next analysis of each file takes instead of checking
 	// it again.
 	fresh map[string]*FileCheck
+	// base is the record as it was opened, whose kept lowering is of its
+	// texts.
+	base *storedRecord
 	// edits counts the edits the program has taken since it was opened.
 	edits int
 	// gen numbers the program's states, one more for each edit taken;
@@ -131,6 +144,9 @@ type storedProgram struct {
 	// fingerprints holds the interface fingerprint of a file's text in the
 	// program's state, by module key, once worked out.
 	fingerprints map[string]string
+	// facts holds the files' facts in the program's state, decoded, by module
+	// key (factsOf).
+	facts map[string]*FileFacts
 	// held releases the view lock, which an edit that rebuilt an installed
 	// analysis in place took; the build that asked takes it, and releases
 	// it once its answer is installed.
@@ -211,7 +227,7 @@ func (dm *DocumentManager) openStored(root, entry string) *storedProgram {
 	if err != nil || rec.Root != root || rec.Entry != entry || rec.Files[entry].Sum == ([32]byte{}) {
 		return nil
 	}
-	sp := &storedProgram{rec: rec, texts: map[string]string{}, cache: e}
+	sp := &storedProgram{rec: rec, base: rec, texts: map[string]string{}, cache: e}
 	ifaces := make(map[string]StoredInterface, len(rec.Files))
 	for key, f := range rec.Files {
 		ifaces[key] = f.Iface
@@ -443,7 +459,7 @@ func (dm *DocumentManager) programEntries(root, path string) []string {
 // of the same texts listed); when the document belongs to a program opened
 // from its record, the record is written again with the document listed.
 // It runs at background priority.
-func (dm *DocumentManager) NoteLoweredClean(uri, content string) {
+func (dm *DocumentManager) NoteLoweredClean(uri, content string, kept KeptLoweringFunc) {
 	dm.lockBuild(false)
 	defer dm.analyzeMu.Unlock()
 	if sp, key := dm.storedOf(uri); sp != nil {
@@ -454,6 +470,9 @@ func (dm *DocumentManager) NoteLoweredClean(uri, content string) {
 		rec.Lowered = map[string]bool{key: true}
 		for k := range sp.rec.Lowered {
 			rec.Lowered[k] = true
+		}
+		if key == rec.Entry && rec.Kept == nil {
+			rec.Kept, rec.KeptTests = keptOfState(kept, &rec)
 		}
 		sp.rec = &rec
 		e := sp.cache
@@ -480,12 +499,12 @@ func (dm *DocumentManager) NoteLoweredClean(uri, content string) {
 	root := dm.projectRootFromURI(uri)
 	docKey := relModuleKey(root, path)
 	for _, entry := range dm.programEntries(root, path) {
-		kept := dm.programs[programKey{root, entry}]
-		if kept == nil || kept.prog.consumed || kept.prog.Files[docKey] == nil {
+		prog := dm.programs[programKey{root, entry}]
+		if prog == nil || prog.prog.consumed || prog.prog.Files[docKey] == nil {
 			continue
 		}
-		if kept.prog.Texts[docKey] == content {
-			dm.keepStored(kept, docKey)
+		if prog.prog.Texts[docKey] == content {
+			dm.keepStored(prog, docKey, kept)
 		}
 		return
 	}
@@ -495,7 +514,7 @@ func (dm *DocumentManager) NoteLoweredClean(uri, content string) {
 // with module key lowered among those lowered, when the program has
 // nothing to report and every file holds on disk the text it read. The
 // caller holds analyzeMu.
-func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string) {
+func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string, keptOf KeptLoweringFunc) {
 	p := kept.prog
 	if p.factsFrom != nil || !storable(p) || kept.manifest != manifestText(p.Root) {
 		return
@@ -531,7 +550,7 @@ func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string) {
 	namer := NewFactsNamer(p.Nodes, p.Entry)
 	for key, si := range stored {
 		f := storedFile{Iface: si, Sum: sha256.Sum256([]byte(p.Texts[key])),
-			Facts: FileFactsOf(key, p.Files[key], p.Nodes[key], namer, appTypes)}
+			Facts: FileFactsOf(key, p.Files[key], p.Nodes[key], namer, appTypes).Encode(), Refs: storedRefsOf(p.Files[key], p.Root).encode()}
 		if appTypes {
 			f.Body = BodySummary(p.Files[key], p.Nodes[key])
 		}
@@ -541,6 +560,12 @@ func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string) {
 	if was, err := decodeStoredRecord(e.Previous()); err == nil && sameSums(was, rec) {
 		for k := range was.Lowered {
 			rec.Lowered[k] = true
+		}
+		rec.Kept, rec.KeptTests = was.Kept, was.KeptTests
+	}
+	if lowered == p.Entry {
+		if data, tests := keptOfState(keptOf, rec); data != nil {
+			rec.Kept, rec.KeptTests = data, tests
 		}
 	}
 	if payload := rec.encode(); payload != nil {

@@ -85,7 +85,7 @@ func recordDiffTaken(tb testing.TB, p incrementalProject, dir string, edit *reco
 	writer.SetWorkspaceRoot(dir)
 	writer.Open(uri(p.entry), p.texts[p.entry])
 	writer.AnalyzeLatest(context.Background(), uri(p.entry))
-	writer.NoteLoweredClean(uri(p.entry), p.texts[p.entry])
+	writer.NoteLoweredClean(uri(p.entry), p.texts[p.entry], nil)
 	if _, stored := writer.StoredPrograms(); stored == 0 {
 		return "", false, taken
 	}

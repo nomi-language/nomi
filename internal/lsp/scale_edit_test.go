@@ -10,9 +10,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/analyzedlowering"
 	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/projectgen"
+	"github.com/nomi-language/nomi/vmhost"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -56,7 +58,14 @@ func TestScaleEdits(t *testing.T) {
 	writer := NewServer()
 	writer.docs.SetWorkspaceRoot(dir)
 	writer.docs.Open(entry, gen.Files[gen.Entry])
-	writer.docs.NoteLoweredClean(entry, gen.Files[gen.Entry])
+	func() {
+		defer writer.docs.View()()
+		a, _ := writer.installedLoweringAnalysis(entry, gen.Files[gen.Entry])
+		if diags := writer.safeLoweringDiagnostics(context.Background(), entry, gen.Files[gen.Entry], a); len(diags) > 0 || a == nil {
+			t.Fatalf("the entry's lowering: %v, from the analysis %v", diags, a != nil)
+		}
+	}()
+	writer.docs.NoteLoweredClean(entry, gen.Files[gen.Entry], analyzedlowering.Kept)
 	if _, stored := writer.docs.StoredPrograms(); stored == 0 {
 		t.Fatal("no record written")
 	}
@@ -114,6 +123,21 @@ func TestScaleEdits(t *testing.T) {
 				s.docs.UpdateImportEdges(doc)
 				open, _ := s.docs.PropagateChange(doc)
 				return fmt.Sprintf("%d open documents", len(open))
+			})
+			run("the edited document's lowering", func() string {
+				if s.docs.StoredLoweredClean(doc, text) {
+					return "answered by the record"
+				}
+				stored := s.docs.StoredLowering(doc, text)
+				was := vmhost.StoredRelowersForTest()
+				release := s.docs.View()
+				a, _ := s.installedLoweringAnalysis(doc, text)
+				if a == nil && stored != nil {
+					a = &analyzedlowering.Analyzed{Stored: stored}
+				}
+				diags := s.safeLoweringDiagnostics(context.Background(), doc, text, a)
+				release()
+				return fmt.Sprintf("%d diagnostics, from the analysis %v, %d files lowered from the record's kept lowering", len(diags), a != nil, vmhost.StoredRelowersForTest()-was)
 			})
 			run("references to util.clamp", func() string {
 				locs, err := s.textDocumentReferences(nil, &protocol.ReferenceParams{
