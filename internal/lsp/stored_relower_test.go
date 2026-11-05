@@ -116,8 +116,9 @@ func TestStoredLoweringMatchesTheText(t *testing.T) {
 // TestStoredLoweringMatchesTheTextGenerated is TestStoredLoweringMatchesTheText
 // over a generated project of about 2k lines and each of projectgen's edit
 // kinds, made in a server that opened the project from its record and
-// then undone. Each body edit of the entry must be lowered from a kept
-// lowering.
+// then undone. Some edit must be lowered from a kept lowering, and so must
+// each impl added to a leaf and its undoing: the files that see the impl are
+// lowered again with the leaf.
 func TestStoredLoweringMatchesTheTextGenerated(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
@@ -163,6 +164,8 @@ func TestStoredLoweringMatchesTheTextGenerated(t *testing.T) {
 			got := lowerAsARun(s, entry, content)
 			if vmhost.StoredRelowersForTest() > was {
 				relowered++
+			} else if kind == projectgen.ImplLeaf {
+				t.Errorf("after %s the entry was not lowered from a kept lowering", step.what)
 			}
 			// The text's lowering reads the other files from disk.
 			if doc != entry {

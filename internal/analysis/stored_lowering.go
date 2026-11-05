@@ -80,9 +80,11 @@ type StoredLoweringFile struct {
 	// file whose signature changed is lowered again with its importers.
 	Signature, BaseSig [32]byte
 	// Impls and BaseImpls fingerprint the files the file's impl headers
-	// name: a changed impl is seen by files that need not import it, and a
-	// lowering after it lowers the whole program.
-	Impls, BaseImpls [32]byte
+	// name, and Headers and BaseHeaders are those headers: a changed impl
+	// is seen by files that need not import it, which a lowering after it
+	// lowers again too.
+	Impls, BaseImpls     [32]byte
+	Headers, BaseHeaders []ImplHeader
 	// Imports are the module keys of the project files it imports.
 	Imports []string
 }
@@ -109,7 +111,7 @@ func (dm *DocumentManager) StoredLowering(uri, content string) *StoredLowering {
 		out.Files = append(out.Files, StoredLoweringFile{Key: k, Path: f.Iface.Path, Sum: f.Sum, Iface: sha256.Sum256(f.Iface.Encoded),
 			BaseSum: b.Sum, BaseIfc: sha256.Sum256(b.Iface.Encoded),
 			Signature: signatureOf(f.Iface), BaseSig: signatureOf(b.Iface), Imports: f.Iface.Imports,
-			Impls: implsOf(f.Iface.Headers), BaseImpls: implsOf(b.Iface.Headers)})
+			Impls: implsOf(f.Iface.Headers), BaseImpls: implsOf(b.Iface.Headers), Headers: f.Iface.Headers, BaseHeaders: b.Iface.Headers})
 	}
 	gen := sp.gen
 	out.Check = func(k string, bodies map[string]bool) *FileCheck {

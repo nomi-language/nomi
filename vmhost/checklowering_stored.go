@@ -3,6 +3,7 @@ package vmhost
 import (
 	"context"
 	"crypto/sha256"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -46,6 +47,8 @@ type storedKeptDoc struct {
 	tests                     bool
 	sums, ifaces, sigs, impls map[string][32]byte
 	paths                     map[string]string
+	// headers holds each file's impl headers, by module key.
+	headers map[string][]analysis.ImplHeader
 }
 
 // storedRelowers counts the lowerings that lowered only the changed files
@@ -82,17 +85,21 @@ func checkLoweringStored(ctx context.Context, cfg config, path, src string, in *
 		if derr != nil {
 			return nil, false, nil
 		}
-		base = &storedKeptDoc{kept: kept, tests: tests, sums: map[string][32]byte{}, ifaces: map[string][32]byte{}, sigs: map[string][32]byte{}, impls: map[string][32]byte{}}
+		base = &storedKeptDoc{kept: kept, tests: tests, sums: map[string][32]byte{}, ifaces: map[string][32]byte{}, sigs: map[string][32]byte{}, impls: map[string][32]byte{}, headers: map[string][]analysis.ImplHeader{}}
 		for _, f := range in.Files {
 			base.sums[f.Key], base.ifaces[f.Key], base.sigs[f.Key], base.impls[f.Key] = f.BaseSum, f.BaseIfc, f.BaseSig, f.BaseImpls
+			base.headers[f.Key] = f.BaseHeaders
 		}
 	}
-	// The files lowered again: those whose texts changed, and those that
-	// import a file whose signature changed, directly or through others,
-	// which were lowered against its old one.
+	// The files lowered again: those whose texts changed, those that import
+	// a file whose signature changed, directly or through others, which were
+	// lowered against its old one, and those that can see an impl that came,
+	// went or changed, which need not import its file.
 	files := map[string]bool{}
 	lower := map[string]bool{}
 	importers := map[string][]string{}
+	imports := map[string][]string{}
+	var moved []analysis.ImplHeader
 	var queue []string
 	for _, f := range in.Files {
 		files[f.Key] = true
@@ -104,8 +111,9 @@ func checkLoweringStored(ctx context.Context, cfg config, path, src string, in *
 			lower[f.Key] = true
 		}
 		if base.impls[f.Key] != f.Impls {
-			return nil, false, nil
+			moved = append(append(moved, base.headers[f.Key]...), f.Headers...)
 		}
+		imports[f.Key] = f.Imports
 		if base.sigs[f.Key] != f.Signature {
 			queue = append(queue, f.Key)
 		}
@@ -123,6 +131,20 @@ func checkLoweringStored(ctx context.Context, cfg config, path, src string, in *
 			}
 		}
 	}
+	if len(moved) > 0 {
+		for key := range files {
+			if lower[key] {
+				continue
+			}
+			visible := importClosureOf(key, imports)
+			for _, h := range moved {
+				if seesHeader(h, visible) {
+					lower[key] = true
+					break
+				}
+			}
+		}
+	}
 	if len(lower) > maxRelowered && len(lower)*4 > len(in.Files) {
 		return nil, false, nil
 	}
@@ -134,9 +156,10 @@ func checkLoweringStored(ctx context.Context, cfg config, path, src string, in *
 			relowering[f.Path] = true
 		}
 	}
-	next := &storedKeptDoc{kept: base.kept, tests: tests, sums: map[string][32]byte{}, ifaces: map[string][32]byte{}, sigs: map[string][32]byte{}, impls: map[string][32]byte{}, paths: map[string]string{}}
+	next := &storedKeptDoc{kept: base.kept, tests: tests, sums: map[string][32]byte{}, ifaces: map[string][32]byte{}, sigs: map[string][32]byte{}, impls: map[string][32]byte{}, paths: map[string]string{}, headers: map[string][]analysis.ImplHeader{}}
 	for _, f := range in.Files {
 		next.sums[f.Key], next.ifaces[f.Key], next.sigs[f.Key], next.impls[f.Key], next.paths[f.Key] = f.Sum, f.Iface, f.Signature, f.Impls, f.Path
+		next.headers[f.Key] = f.Headers
 	}
 	if len(changed) == 0 {
 		if st == nil {
@@ -231,4 +254,21 @@ func keptLoweringOf(path string) (data []byte, tests bool, sums map[string][32]b
 		sums[p] = sha256.Sum256([]byte(text))
 	}
 	return a.kept.Encode(), a.hasTests, sums, true
+}
+
+// importClosureOf answers the module keys of the files the file with key
+// imports, directly or through others, with key itself, imports holding
+// each file's imports.
+func importClosureOf(key string, imports map[string][]string) map[string]bool {
+	seen := map[string]bool{key: true}
+	queue := slices.Clone(imports[key])
+	for len(queue) > 0 {
+		k := queue[0]
+		queue = queue[1:]
+		if !seen[k] {
+			seen[k] = true
+			queue = append(queue, imports[k]...)
+		}
+	}
+	return seen
 }

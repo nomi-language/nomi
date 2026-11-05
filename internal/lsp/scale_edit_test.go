@@ -102,6 +102,16 @@ func TestScaleEdits(t *testing.T) {
 			}
 			s.docs.UpdateImportEdges(entry)
 			s.docs.UpdateImportEdges(doc)
+			if mode == 0 && doc != entry {
+				// The entry's lowering before the edit, which a lowering from the
+				// analysis after it starts from; a program opened from its record
+				// starts from the record's.
+				func() {
+					defer s.docs.View()()
+					a, _ := s.installedLoweringAnalysis(entry, gen.Files[gen.Entry])
+					s.safeLoweringDiagnostics(context.Background(), entry, gen.Files[gen.Entry], a)
+				}()
+			}
 			res := map[string]cell{}
 			run := func(name string, f func() string) {
 				if mode == 0 {
@@ -142,6 +152,29 @@ func TestScaleEdits(t *testing.T) {
 				release()
 				return fmt.Sprintf("%d diagnostics, from the analysis %v, %d files lowered from the record's kept lowering", len(diags), a != nil, vmhost.StoredRelowersForTest()-was)
 			})
+			if doc != entry {
+				run("the entry's lowering", func() string {
+					// The edit saved: a lowering from the analysis reads only texts
+					// that are on disk.
+					path := filepath.Join(dir, filepath.FromSlash(key)+".nomi")
+					if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+						t.Fatal(err)
+					}
+					defer os.WriteFile(path, []byte(gen.Files[key]), 0o644)
+					entryText := gen.Files[gen.Entry]
+					stored := s.docs.StoredLowering(entry, entryText)
+					wasStored, wasAnalyzed := vmhost.StoredRelowersForTest(), vmhost.AnalyzedRelowersForTest()
+					release := s.docs.View()
+					a, _ := s.installedLoweringAnalysis(entry, entryText)
+					if a == nil && stored != nil {
+						a = &analyzedlowering.Analyzed{Stored: stored}
+					}
+					diags := s.safeLoweringDiagnostics(context.Background(), entry, entryText, a)
+					release()
+					return fmt.Sprintf("%d diagnostics, from the analysis %v, file by file %v", len(diags), a != nil,
+						vmhost.StoredRelowersForTest() > wasStored || vmhost.AnalyzedRelowersForTest() > wasAnalyzed)
+				})
+			}
 			run("references to util.clamp", func() string {
 				locs, err := s.textDocumentReferences(nil, &protocol.ReferenceParams{
 					TextDocumentPositionParams: protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(util)}, Position: clamp},
@@ -160,6 +193,10 @@ func TestScaleEdits(t *testing.T) {
 			for _, res := range rows {
 				c := res[name]
 				fmt.Fprintf(&b, " %.3f s | %d |", c.took.Seconds(), c.files)
+			}
+			if n := rows[0][name].note; n != rows[1][name].note && name == "the entry's lowering" {
+				fmt.Fprintf(&b, " %s; checked whole: %s |\n", rows[1][name].note, n)
+				continue
 			}
 			fmt.Fprintf(&b, " %s |\n", rows[1][name].note)
 		}

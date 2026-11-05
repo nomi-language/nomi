@@ -3,6 +3,7 @@ package vmhost
 import (
 	"sort"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/irbuild"
 )
 
@@ -14,7 +15,7 @@ import (
 // among them it imports. ok is false when they are more than
 // maxRelowered and a quarter of the program, whose lowerings one
 // by one cost more than one whole lowering.
-func importersToo(prog *irbuild.Program, changed, signature map[string]bool) (paths []string, ok bool) {
+func importersToo(prog *irbuild.Program, changed, signature, seers map[string]bool) (paths []string, ok bool) {
 	pathOf := map[string]string{}
 	imports := map[string][]string{}
 	for _, m := range prog.Modules {
@@ -33,6 +34,9 @@ func importersToo(prog *irbuild.Program, changed, signature map[string]bool) (pa
 	}
 	lower := map[string]bool{}
 	for path := range changed {
+		lower[path] = true
+	}
+	for path := range seers {
 		lower[path] = true
 	}
 	queue := make([]string, 0, len(signature))
@@ -75,4 +79,30 @@ func importersToo(prog *irbuild.Program, changed, signature map[string]bool) (pa
 		visit(p)
 	}
 	return paths, true
+}
+
+// seersOf answers the paths of prog's files that see an impl whose header
+// names the files of one of headers: each of those files is the file or one
+// it imports, directly or through others.
+func seersOf(prog *irbuild.Program, headers [][]string) map[string]bool {
+	if len(headers) == 0 {
+		return nil
+	}
+	imports := map[string][]string{}
+	for _, m := range prog.Modules {
+		if m.FA != nil {
+			imports[m.Name] = m.FA.ImportedModules
+		}
+	}
+	out := map[string]bool{}
+	for _, m := range prog.Modules {
+		visible := importClosureOf(m.Name, imports)
+		for _, h := range headers {
+			if seesHeader(analysis.ImplHeader{Files: h}, visible) {
+				out[m.Path] = true
+				break
+			}
+		}
+	}
+	return out
 }

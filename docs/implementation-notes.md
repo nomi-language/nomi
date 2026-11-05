@@ -40,8 +40,12 @@ the held lowering's objects (`irbuild.LowerFileAmong`), as `nomi check`
 relinks a kept program. A changed file whose interface hash or unannotated
 `once` values changed is lowered with every file that imports it, directly
 or through others (`importersToo`, up to 16 files or a quarter of the
-program), each after the files it imports; one whose impls changed, which
-files that do not import it may see, sends the run to a whole lowering. The held
+program), each after the files it imports. One whose impl headers name
+other files than before is lowered with every file that sees one of its
+old or new impls, whether or not it imports it: each project file the
+header names is the file or one it imports (`seersOf`, over each file's
+headers as `analysis.ImplHeaderFiles` reads them, held with the lowering).
+The held
 result is encoded as objects (`Result.Keep`) by the first such run, so a
 whole lowering costs what it did. Whether a changed file's interface
 changed, and whether its declarations moved, is read from its old and new
@@ -875,10 +879,16 @@ record's, with each file whose text changed since then lowered on its own
 from its check (`irbuild.LowerFileAmong`, `vmhost.relowerOne`, shared with
 the relink from file records), and the files that import a file whose
 signature (interface hash and unannotated `once` values) changed lowered
-again too, each after the files it imports. A file whose impl headers name
-other files than before, a program that reaches what a machine cannot run
-or a declined body, or more than 16 files and a quarter of the program
-lowers the text instead. Its problems are then what `CheckLowering`
+again too, each after the files it imports, and, when a file's impl
+headers name other files than before, every file that sees one of its old
+or new impls (`StoredLoweringFile.Headers`), as the relink from file
+records lowers them. A program that reaches what a machine cannot run or
+a declined body, or more than 16 files and a quarter of the program,
+lowers the text instead. At 50k lines the entry's lowering after an
+impl added to a leaf takes 0.30 s from the record, where it lowered the
+text in 1.86 s; from the analysis of a program checked whole the first
+such run takes 0.81 s, as a whole lowering does, since it first encodes
+the held whole lowering as objects. Its problems are then what `CheckLowering`
 reports. The record's kept lowering is the server's whole lowering from
 the program's analyses when it wrote the record (`analyzedlowering.Kept`).
 
