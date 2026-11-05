@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"slices"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -210,6 +211,12 @@ func (fa *FileAnalysis) implsOf(typeName string) []map[string]bool {
 		out = append(out, p.ImplIndex.Impls[typeName])
 	}
 	return append(out, p.unindexedImpls[typeName])
+}
+
+// ProgramHolds reports whether other is one of the files of fa's program:
+// one fa's build built or was handed, whose impls its index holds.
+func (fa *FileAnalysis) ProgramHolds(other *FileAnalysis) bool {
+	return other != nil && slices.Contains(fa.Program().Files(), other)
 }
 
 // setFiles records byKey as the program's files.

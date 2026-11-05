@@ -543,6 +543,9 @@ func stdBootFact(fd *ast.FuncDef, std func(*ast.FuncDef) *FileAnalysis) (int, []
 		var fn *bootFn
 		if cached, ok := stdBootFns.Load(next); ok {
 			fn = cached.(*bootFn)
+		} else if facts, ok := stdFactsBootFn(f, next); ok {
+			fn = facts
+			stdBootFns.Store(next, fn)
 		} else {
 			fn = &bootFn{fd: next, fa: f, sym: f.Definitions[Pos{Line: next.Line, Col: next.Col}]}
 			fn.calls = bootCallsOf(readBootRefs(f, next.Body, func(*Symbol) {}))

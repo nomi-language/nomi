@@ -908,9 +908,7 @@ func (c *Checker) CheckStdlibTest(moduleKey, src string, line int) (test *ast.Te
 	if c.lib == nil || !c.lib.FromInterfaces() || stdDefectDiagnostics(c.lib) != nil || line < 1 {
 		return nil, nil, nil, false, nil
 	}
-	c.lib = c.lib.Ensure(module)
-	shared := c.lib.Files[module]
-	if shared == nil {
+	if c.lib.Ensure(module).Files[module] == nil {
 		return nil, nil, nil, false, nil
 	}
 	// The test alone, at its lines: the module's lines above it are blank.
@@ -934,6 +932,19 @@ func (c *Checker) CheckStdlibTest(moduleKey, src string, line int) (test *ast.Te
 	test, isTest := nodes[0].(*ast.TestDecl)
 	if !isTest {
 		return nil, nil, nil, false, nil
+	}
+	// The module and every module the test imports, which the test's check
+	// in the module's scope resolves. A stdlib built a module at a time
+	// (std.Shared) may have built one of them after the module, so the
+	// module's impl index lacks its impls: the test is then checked with the
+	// whole module, as an edit that is not one test alone is.
+	imports := analysis.StdModuleImports(module, nodes)
+	c.lib = c.lib.Ensure(append([]string{module}, imports...)...)
+	shared := c.lib.Files[module]
+	for _, name := range imports {
+		if !shared.ProgramHolds(c.lib.Files[name]) {
+			return nil, nil, nil, false, nil
+		}
 	}
 	if err := c.lib.Bodies(module); err != nil {
 		return nil, nil, nil, false, nil

@@ -27,6 +27,9 @@ type StdSource interface {
 	// Base answers the base have forms (BuildStdBase), built on the first
 	// call for it, when have is a stdlib the source built; otherwise nil.
 	Base(have map[string]*FileAnalysis) *StdBase
+	// Built answers the module's analysis when the source has built it,
+	// building nothing; otherwise nil.
+	Built(name string) *FileAnalysis
 }
 
 var stdSource atomic.Pointer[StdSource]

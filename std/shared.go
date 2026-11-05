@@ -53,8 +53,10 @@ import (
 // and std/assertions, whose AssertionFailure is the error every test, `?`
 // in a test and `assert` carries (analysis.TypeAssertionFailure), which a
 // file declaring tests does not import, and which the first build that
-// holds it installs for the process.
-var stdBaseModules = []string{"prelude", "assertions"}
+// holds it installs for the process. std/io adds one module to them, and
+// nearly every program imports it, which would otherwise cost a build of
+// its own (each costs about 3 ms over the modules built before it).
+var stdBaseModules = []string{"prelude", "assertions", "io"}
 
 // stdCore is a stdlib built from an artifact a module at a time: the
 // artifact, the modules built so far (cur, the latest snapshot) and what
@@ -197,6 +199,14 @@ func (c *stdCore) Extend(have map[string]*analysis.FileAnalysis, names []string)
 	return cur.Ensure(names...).Latest().Files
 }
 
+// Built is analysis.StdSource's.
+func (c *stdCore) Built(name string) *analysis.FileAnalysis {
+	if cur := c.cur.Load(); cur != nil {
+		return cur.Files[name]
+	}
+	return nil
+}
+
 // ModuleNames is analysis.StdSource's.
 func (c *stdCore) ModuleNames() []string { return slices.Clone(c.names) }
 
@@ -215,6 +225,11 @@ func (c *stdCore) Base(have map[string]*analysis.FileAnalysis) *analysis.StdBase
 	}
 	return lib.stdBase()
 }
+
+// StdBase is lib's base, formed on the first call for a stdlib built a
+// module at a time (which forms it when a build first asks): what Base
+// holds once formed.
+func (lib *StdLib) StdBase() *analysis.StdBase { return lib.stdBase() }
 
 // stdBase is lib's base (Base), built on the first call.
 func (lib *StdLib) stdBase() *analysis.StdBase {
@@ -269,7 +284,7 @@ func (c *stdCore) ensureLocked(names []string) (*StdLib, error) {
 		name := embeddedStdlibName(modulePath)
 		data, ok := c.art.ifaces[name]
 		if !ok {
-			return nil, fmt.Errorf("module not found: %s", filepath.Join(modulePath...))
+			return nil, missingStdModule(name, modulePath)
 		}
 		fi, err := analysis.DecodeInterface(data)
 		if err != nil {

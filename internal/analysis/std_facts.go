@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"sync"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ast/astcodec"
@@ -203,19 +204,33 @@ func (f *StdFacts) InstallModules(files map[string]*FileAnalysis, modules []stri
 			m[r.iface][r.typeName] = append(m[r.iface][r.typeName], r.rec)
 		}
 		fa.ImplManifest = m
-		for _, sym := range fa.Definitions {
-			fd := funcDefOf(sym)
-			if fd == nil || fd.Body == nil {
-				continue
-			}
-			fn := &bootFn{fd: fd, fa: fa, sym: sym}
-			if why, ok := whys[fd]; ok {
-				fn.calls = []bootCall{why}
-			}
-			stdBootFns.Store(fd, fn)
-		}
+		// Each of the module's functions is read from the facts, not from
+		// its body, a stub until Bodies grafts the source's back
+		// (stdFactsBootFn).
+		fa.bootFromFacts = true
+	}
+	for fd, why := range whys {
+		stdBootWhys.Store(fd, why)
 	}
 	return nil
+}
+
+// stdBootWhys holds each boot-only std function's first boot-only call, by
+// its declaration, from the facts of the modules installed.
+var stdBootWhys sync.Map // *ast.FuncDef -> bootCall
+
+// stdFactsBootFn is fd's node in the boot graph when f, its file, takes its
+// boot facts from the stdlib's facts (InstallModules): its first boot-only
+// call, or none.
+func stdFactsBootFn(f *FileAnalysis, fd *ast.FuncDef) (*bootFn, bool) {
+	if !f.bootFromFacts {
+		return nil, false
+	}
+	fn := &bootFn{fd: fd, fa: f, sym: f.Definitions[Pos{Line: fd.Line, Col: fd.Col}]}
+	if why, ok := stdBootWhys.Load(fd); ok {
+		fn.calls = []bootCall{why.(bootCall)}
+	}
+	return fn, true
 }
 
 // sameRecordings reports whether a and b hold the same recordings, a

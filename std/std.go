@@ -312,7 +312,7 @@ func embeddedStdlibSourcePath(moduleName string) (string, bool) {
 	if !isEmbeddedStdlibSource(direct) {
 		return "", false
 	}
-	if _, err := stdlibFS.ReadFile(direct); err != nil {
+	if info, err := fs.Stat(stdlibFS, direct); err != nil || info.IsDir() {
 		return "", false
 	}
 	return direct, true
@@ -392,7 +392,7 @@ func makeLoader(report func(path string, errs []parser.ParseError), reportStd fu
 		stdlibName := embeddedStdlibName(modulePath)
 		if stdlibLoad {
 			if _, ok := embeddedStdlibSourcePath(stdlibName); !ok {
-				return nil, fmt.Errorf("module not found: %s", filepath.Join(modulePath...))
+				return nil, missingStdModule(stdlibName, modulePath)
 			}
 		}
 		if stdlibLoad {
@@ -419,6 +419,17 @@ func makeLoader(report func(path string, errs []parser.ParseError), reportStd fu
 		}
 		return nil, fmt.Errorf("module not found: %s", filepath.Join(modulePath...))
 	}
+}
+
+// missingStdModule is a loader's error for name, a path under std/ that
+// names no module: one the disk need not be asked about (ErrNoSuchModule)
+// unless it names one of the embedded directories.
+func missingStdModule(name string, modulePath []string) error {
+	err := fmt.Errorf("module not found: %s", filepath.Join(modulePath...))
+	if info, statErr := fs.Stat(stdlibFS, name); statErr == nil && info.IsDir() {
+		return err
+	}
+	return fmt.Errorf("%w: %w", err, analysis.ErrNoSuchModule)
 }
 
 func embeddedStdlibName(modulePath []string) string {

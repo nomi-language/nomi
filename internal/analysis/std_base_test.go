@@ -148,7 +148,7 @@ func dumpSeed(t *testing.T, seed stdBaseSeed) (string, bool) {
 // ways. No build writes the base.
 func TestStdBase_ABuildOverTheBaseMatchesOneThatFoldsEveryFile(t *testing.T) {
 	t.Parallel()
-	base := std.Shared().Base
+	base := std.Shared().StdBase()
 	if base == nil {
 		t.Fatal("the stdlib forms no base, so every build folds every stdlib file and this test compares nothing")
 	}
@@ -201,6 +201,9 @@ func TestStdBase_AProgramDeclaringAPrimitiveUnderAStdlibNameFoldsEveryFile(t *te
 		}
 		return seed
 	}
+	// std/calendar binds Weeks; a stdlib built a module at a time binds it
+	// once it has built calendar.
+	std.Shared().Ensure("calendar")
 	seed := program("Weeks")
 	with, used := dumpSeed(t, seed)
 	if used {
