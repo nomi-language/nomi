@@ -966,17 +966,17 @@ T
 C path
 E 0
 N 10
-H f8aa4ed143a2d45674580e04ed1481dbe7671cb4de11c08aac1e1e619af23f51
-T ok <root>/std/path.nomi :: join //! test lines 43-48
-T ok <root>/std/path.nomi :: join_all //! test lines 60-62
-T ok <root>/std/path.nomi :: clean //! test lines 82-89
-T ok <root>/std/path.nomi :: is_absolute //! test lines 131-134
-T ok <root>/std/path.nomi :: parent //! test lines 154-159
-T ok <root>/std/path.nomi :: base //! test lines 180-183
-T ok <root>/std/path.nomi :: extension //! test lines 201-205
-T ok <root>/std/path.nomi :: stem //! test lines 221-224
-T ok <root>/std/path.nomi :: relative //! test lines 243-248
-T ok <root>/std/path.nomi :: matches //! test lines 296-305
+H 9fb6ce9327fcc27bc53fdc63ef108e515af999fcc79d0806608576d7c2fe6bea
+T ok <root>/std/path.nomi :: join //! test lines 44-49
+T ok <root>/std/path.nomi :: join_all //! test lines 61-63
+T ok <root>/std/path.nomi :: clean //! test lines 78-85
+T ok <root>/std/path.nomi :: is_absolute //! test lines 104-107
+T ok <root>/std/path.nomi :: parent //! test lines 127-132
+T ok <root>/std/path.nomi :: base //! test lines 150-153
+T ok <root>/std/path.nomi :: extension //! test lines 166-170
+T ok <root>/std/path.nomi :: stem //! test lines 186-189
+T ok <root>/std/path.nomi :: relative //! test lines 208-213
+T ok <root>/std/path.nomi :: matches //! test lines 261-270
 T test result: ok. 10 passed, 0 failed
 T
 C plural

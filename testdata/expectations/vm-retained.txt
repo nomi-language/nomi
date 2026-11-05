@@ -4640,7 +4640,6 @@ std/path.nomi:parent	ran
 std/path.nomi:relative	ran
 std/path.nomi:set_items	ran
 std/path.nomi:stem	ran
-std/path.nomi:step	ran
 std/process.nomi:Child.inspect	ran
 std/process.nomi:Child.stderr	ran
 std/process.nomi:Child.stdin	ran

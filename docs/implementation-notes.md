@@ -1913,6 +1913,14 @@ operating system's, one implementation for the whole disk and for an
 `*os.Root` with every path written with `/` on every system, and an
 in-memory one, which resolves symlinks a name at a time.
 
+std/path cleans, joins and takes a path's last name and directory with
+Go's `path` package, through the internal module `std/path_host`
+(rt/path.go, pure, so a typed literal's handler may reach it). The rest
+is Nomi over those: `extension` and `stem`, which differ from Go's `Ext`
+(no leading dot, none for `.bashrc`), `is_absolute`, which also takes a
+drive, `relative`, which Go's `path` lacks, and `matches`, whose `**` and
+hidden-name rule Go's `Match` does not have.
+
 Each `rt.Frame` carries the backend it reaches: the machine's, else the
 build's (the disk natively, one in-memory file system on js/wasm). `nomi
 test`, in process and in a Go-FFI wrapper, gives a test file the disk with
