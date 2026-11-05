@@ -105,6 +105,9 @@ type programCounts struct {
 	// refsFromRecord counts the closed files whose references a record
 	// answered (stored_refs.go).
 	refsFromRecord atomic.Int64
+	// closedUnsaved counts the closed files a kept program answered past an
+	// unsaved edit of its entry (closed_kept.go).
+	closedUnsaved atomic.Int64
 	// built counts the project files built from source, by any analysis:
 	// a program's check, a closed file's, or a check against interfaces,
 	// which builds one file from source and its closure from interfaces.

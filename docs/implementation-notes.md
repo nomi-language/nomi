@@ -689,13 +689,24 @@ the first entry candidate that reaches the file is the program's entry,
 every closed file and the entry still hold on disk the texts the program
 read, each open document's analyzed text is the one it read, and no file
 has a syntax error or reads an expansion input. Its diagnostics are those
-the file would carry open (`documentErrors`). Otherwise the file is built
+the file would carry open (`documentErrors`). An open entry whose text is
+not the one on disk (an unsaved edit), which a build of the file reads,
+leaves the file to the program when the edit cannot reach it
+(`entryEditReaches`): the two texts import the same files, bring the same
+impls and declare no `export fn` or keyword declaration, the program has
+no application type and no error of its own, the file does not import
+the entry, directly or through others, and its analysis holds nothing of
+the entry (`holdsFrom`, as a dependents recheck keeps a file). References
+to a function 137 files call after an unsaved body edit of the entry took
+104 s at 50k lines, each closed file built on its own, and take 0.12 s. Otherwise the file is built
 on its own, as before, which builds the declarations of the whole program
 it belongs to: at 50k lines references to a function 137 files call took
 149 s, and take 0.18 s from the program. `TestClosedFilesFromProgramsMatchTheirOwnBuilds`
 holds each closed file of every multi-file corpus project, as a request
-reads it, to a build of the file alone, after each of a sequence of edits
-to the open entry; what a derive synthesizes is left out, since a build of
+reads it, to a build of the file alone with the same documents open,
+after each of a sequence of edits to the open entry, saved and then
+unsaved, and requires some closed file answered from the program past an
+unsaved edit (`ClosedPastUnsavedEntry`); what a derive synthesizes is left out, since a build of
 the file alone checks less of it and no request reads it.
 
 **Opening from a record.** Opening a document checks the program it
@@ -868,10 +879,6 @@ and references to that function 1.81 s, each file checked against
 interfaces. The entry's check against interfaces reads every other file's
 interface, about 0.27 s, which is what a signature or impl edit of a leaf
 costs on top of the leaf's own check, since the entry imports it.
-
-References after an edit of the entry, with the program checked whole,
-took 97 s: the entry's unsaved text keeps the kept program from answering
-for the closed files (`keptClosed`), so each is built on its own.
 
 The entry imports every unit no other unit imports, so its check reads
 every other file's interface and holds their declarations: opening a leaf
