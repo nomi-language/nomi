@@ -6014,12 +6014,14 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 			// Parameter-name conformance (Swift-style, matching the decorator
 			// path): a non-self-position parameter's name must match the
 			// interface declaration. The self/receiver param name is free, and a
-			// destructured parameter has no user-facing slot name to compare.
+			// destructured parameter, or one written as its type alone, has no
+			// user-facing name to compare; an interface parameter written as
+			// its type alone names none for the impl to match.
 			// The discard form `_style` matches `style`: a call names its
 			// arguments by the interface's names, so the prefix only says the
 			// body does not read it.
 			if i < len(params) && i < len(sig.ParamNames) && sig.ParamNames[i] != "" &&
-				!isSelfPositionParam(sig.Params[i], iface) && params[i].Destructure == nil &&
+				!isSelfPositionParam(sig.Params[i], iface) && params[i].Destructure == nil && !params[i].TypeOnly &&
 				params[i].Name != sig.ParamNames[i] && params[i].Name != "_"+sig.ParamNames[i] {
 				p := params[i]
 				pp := implDiagPos(n, Pos{Line: p.Line, Col: p.Col})
@@ -17795,7 +17797,7 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 			continue
 		}
 		if p.TypeAnnotation != nil {
-			resolved, err := ResolveTypeExpr(p.TypeAnnotation, c.reg, c.fnTypeParams, c.fa.References)
+			resolved, err := resolveParamType(p, c.fa, c.reg, c.fnTypeParams, false)
 			if err == nil {
 				params[i] = resolved
 				// Attach type to param symbol.
@@ -18040,7 +18042,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			// (e.g. `fn state: #(Int, List<T>) = #(0, []), … ->` inside
 			// `fn drop<T>(...)`)  resolve to the same TypeParam_ used in the
 			// outer signature.
-			resolved, err := ResolveTypeExpr(p.TypeAnnotation, c.reg, c.fnTypeParams, c.fa.References)
+			resolved, err := resolveParamType(p, c.fa, c.reg, c.fnTypeParams, false)
 			if err == nil {
 				params[i] = resolved
 				if i < len(expected.Params) && expected.Params[i] != nil && containsTypeVar(expected.Params[i]) {
@@ -18087,15 +18089,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 				paramTy = c.openUnsolvedCalleeParams(paramTy, open)
 			}
 			params[i] = paramTy
-			if te := unnamedParam(p, c.fa, c.reg); te != nil {
-				// `fn String -> 1` is a parameter written as its type, as
-				// checkLambda and a declared function report it. Checked
-				// as a pattern against the expected type it was "enum
-				// pattern requires an enum type, got String", which names
-				// a pattern the author did not mean to write.
-				c.errors = append(c.errors, *te)
-				c.checkPattern(p.Destructure, nil)
-			} else if p.Destructure != nil {
+			if p.Destructure != nil {
 				// Destructuring param: push the expected type into the pattern
 				// so each bound identifier gets the right element type. Without
 				// this, bindings like `k` in `{ (k, _) -> ... }` end up with a

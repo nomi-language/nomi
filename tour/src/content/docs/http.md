@@ -207,7 +207,7 @@ fn show(request: Request) -> Result<Html, AppError> {
     Ok(Html"<h1>${name}</h1>")
 }
 
-fn health(_request: Request) -> Response {
+fn health(Request) -> Response {
     Response{body: .Text("ok")}
 }
 
@@ -334,11 +334,11 @@ fn require_admin(handler: Handler) -> (Request) -> Response {
     })
 }
 
-fn dashboard(_request: Request, user: User) -> Response {
+fn dashboard(Request, user: User) -> Response {
     Response{body: .Text("hello, ${user.name}")}
 }
 
-fn stats(_request: Request) -> Response {
+fn stats(Request) -> Response {
     Response{body: .Text("42 users")}
 }
 
@@ -434,7 +434,7 @@ import {
     std::http_testing
 }
 
-fn hello(_request: Request) -> Response {
+fn hello(Request) -> Response {
     Response{body: .Text("hi")}
 }
 

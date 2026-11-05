@@ -17,6 +17,8 @@ compiler checks. The full rules are in the
   `Unit`. Its body's last expression is its result. `return` is there for an
   early exit.
 - A parameter may have a default, and an argument may name its parameter.
+- A parameter the body never reads may be written as its type alone:
+  `fn health(Request) -> Response` takes a `Request` and binds nothing.
 - A lambda is `fn x -> ...` or `fn x, y -> { ... }`. Its parameters are
   inferred from where it is passed. A lambda bound to a name needs annotated
   parameters: `fn n: Int -> n * 2`. In a collection literal, one element's

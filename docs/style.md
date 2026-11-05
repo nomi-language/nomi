@@ -255,6 +255,12 @@ same holds inside a pattern: write
 `fn #(_word, count) -> count`, `Some(_) -> True` or `[first, ..]`, and leave a struct
 pattern's unneeded fields out (`.Suspended{reason}`) rather than binding them.
 
+A parameter the body ignores is written as its type alone when the type
+says all a reader needs: `fn health(Request) -> Response`, not
+`fn health(_request: Request) -> Response` (spec §7 *Parameter
+Destructuring*). Keep a discard name, `_retries: Int`, when the name says
+what the type does not.
+
 ## Calls and functions
 
 ### 7. Pipe nested calls

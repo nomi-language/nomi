@@ -943,11 +943,11 @@ func RenderFuncSigResolvedSelf(name string, typeParams []ast.TypeParam, params [
 		if i > 0 {
 			b.WriteString(", ")
 		}
-		b.WriteString(ParamDisplayName(p))
+		typeText := ""
 		if p.TypeAnnotation != nil {
-			b.WriteString(": ")
-			b.WriteString(renderTypeExprSelfAware(p.TypeAnnotation, typeAt(ft, i), receiver, receiverName))
+			typeText = renderTypeExprSelfAware(p.TypeAnnotation, typeAt(ft, i), receiver, receiverName)
 		}
+		b.WriteString(ParamSignature(p, typeText))
 		b.WriteString(renderDefault(p.Default))
 	}
 	b.WriteString(")")
@@ -1083,7 +1083,25 @@ func ParamDisplayName(p ast.Param) string {
 	if p.Destructure != nil {
 		return renderParamPattern(p.Destructure)
 	}
+	if p.TypeOnly && p.TypeAnnotation != nil {
+		// `fn stats(Request)` has no name; its type stands for it.
+		return p.TypeAnnotation.TypeString()
+	}
 	return p.Name
+}
+
+// ParamSignature renders one parameter of a signature as it is written,
+// given its type's text: `name: Type`, a pattern with its annotation, or
+// the type alone for a parameter written as its type (`fn stats(Request)`).
+// typeText is "" when no type is known.
+func ParamSignature(p ast.Param, typeText string) string {
+	if p.TypeOnly && typeText != "" {
+		return typeText
+	}
+	if typeText == "" {
+		return ParamDisplayName(p)
+	}
+	return ParamDisplayName(p) + ": " + typeText
 }
 
 // renderParamPattern stringifies an irrefutable destructuring pattern back to
@@ -1301,11 +1319,11 @@ func RenderInterfaceMethodSig(m *ast.InterfaceMethod) string {
 		if i > 0 {
 			b.WriteString(", ")
 		}
-		b.WriteString(ParamDisplayName(p))
+		typeText := ""
 		if p.TypeAnnotation != nil {
-			b.WriteString(": ")
-			b.WriteString(p.TypeAnnotation.TypeString())
+			typeText = p.TypeAnnotation.TypeString()
 		}
+		b.WriteString(ParamSignature(p, typeText))
 	}
 	b.WriteString(")")
 	if m.ReturnTypeExpr != nil {

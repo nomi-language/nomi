@@ -2883,7 +2883,9 @@ Some layouts do not depend on width or on how the source was written:
 - A parameter pattern whose head names its type loses a redundant
   annotation: `fn raw(Duration(x): Duration)` becomes `fn raw(Duration(x))`.
   A head with nothing after it keeps its annotation, since `fn f(Label)`
-  would be a parameter with no name.
+  is another parameter: one written as its type alone, which the parser
+  gives `ast.Param.TypeOnly` (name `_`, the head as its annotation) and the
+  formatter writes back as the type alone.
 - A `#!` line is kept as written, without trailing whitespace. A blank line
   after it stays one blank line, and no blank line stays none.
 

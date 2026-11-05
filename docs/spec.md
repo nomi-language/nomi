@@ -2422,12 +2422,13 @@ fn main() {
 }
 ```
 
-- Every parameter has a name and a type. A missing type is
+- Every parameter has a type. A missing type is
   `parameter 'x' needs a type annotation`, in a `fn`, an impl's or an
   interface's function and a `host fn`; an impl's parameters are written
-  out, not taken from its interface. A type alone, `fn echo(String)`, is
-  `parameter 'String' needs a name`, and so is a lambda's `fn String -> 1`.
-  Only a lambda's parameter types may be inferred.
+  out, not taken from its interface. A parameter has a name too, unless it
+  is written as its type alone, `fn stats(Request)`, which takes a
+  `Request` and binds nothing (*Parameter Destructuring*). Only a lambda's
+  parameter types may be inferred.
 - The result type is written unless it is `Unit`; a function with no `->`
   returns `Unit`.
 - The body's last expression is the result (*Returning*).
@@ -2554,8 +2555,37 @@ no annotation, though one is allowed: a distinct `Duration(x)`, a named tuple
 `E.V(x)`. A pattern with no
 type head needs one: a tuple, an anonymous struct pattern (`#{x, y}: Point`),
 a dot-leading variant (`.V(x): E`), and a generic distinct without type
-arguments. A head with nothing after it is a type, not a pattern:
-`fn f(Label)` is `parameter 'Label' needs a name`.
+arguments.
+
+A head with nothing after it names the parameter's type and binds nothing:
+`fn stats(Request) -> Response` takes a `Request`, as `_: Request` does,
+and so does a lambda's `fn Request -> ...`. The head may name any type
+written as one name: a struct, an enum of any number of variants (the
+parameter matches every value, whatever its variant), a distinct type, an
+alias, a builtin such as `String`, or a type parameter. A generic type
+needs its arguments, which a head cannot write, so `fn f(Box)` is
+``` `Box` expects 1 type argument, got 0 ```; write `_: Box<Int>`. A
+name that is no type is `unknown type "Label"`. A name that is also a
+variant in scope is not read as a type: `fn f(None)` is
+`parameter 'None' needs a name`, and a variant that a pattern may not write
+bare, `fn f(One)`, is the bare-variant error; where a type has the name too,
+`_: One` takes the type and `.One` matches the variant. A call cannot name
+such an argument, and an impl's parameter matches an interface's written so
+whatever its name.
+
+```nomi
+struct Request {
+    path: String
+}
+
+fn stats(Request) -> String {
+    "ok"
+}
+
+fn main() {
+    dbg stats(Request{path: "/"}) // "ok"
+}
+```
 
 The pattern must match every value of the parameter's type. A refutable one
 is ``refutable pattern in parameter; bind the parameter and use a `case` in the body``:
