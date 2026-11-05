@@ -2687,7 +2687,7 @@ fn from_go(parts: List<String>) -> Response {
 }
 
 /// A handler that answers every request with `Response.not_found`.
-pub fn not_found(_request: Request) -> Response {
+pub fn not_found(Request) -> Response {
     Response.not_found()
 }
 

@@ -64,7 +64,7 @@ fn signup_form(email: String, error: Maybe<String>) -> Html {
     """
 }
 
-fn show_signup(_request: Request) -> Html {
+fn show_signup(Request) -> Html {
     layout("Sign up", signup_form("", None))
 }
 
@@ -155,7 +155,7 @@ pub struct Todo {
 
 derive ToJson for Todo
 
-pub fn list_todos(_request: Request) -> Response {
+pub fn list_todos(Request) -> Response {
     todos = [
         Todo{id: 1, title: "Write the API", done: True},
         Todo{id: 2, title: "Write the page", done: False},
@@ -298,7 +298,7 @@ pub struct Todo {
 
 derive ToJson for Todo
 
-pub fn list_todos(_request: Request) -> Response {
+pub fn list_todos(Request) -> Response {
     todos = [
         Todo{id: 1, title: "Write the API", done: True},
         Todo{id: 2, title: "Write the page", done: False},

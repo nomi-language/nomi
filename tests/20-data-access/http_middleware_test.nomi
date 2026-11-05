@@ -6,7 +6,7 @@ import {
     std::http_testing
 }
 
-fn answer(_request: Request) -> Response {
+fn answer(Request) -> Response {
     Response{status: Status.accepted, body: Body.Text("handled")}
 }
 
