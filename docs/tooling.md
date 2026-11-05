@@ -28,6 +28,7 @@ in the [standard library reference](/reference/). To install `nomi`, see
 | `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
 | `nomi add`, `nomi remove`, `nomi update`, `nomi fetch` | Change and download dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
 | `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
+| `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). |
 | `nomi messages accept <locale> <message>` | Mark a translation current ([`[i18n]`](#i18n)). |
 | `nomi dap` | The debugger editors start ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
@@ -101,6 +102,60 @@ the dependency's own `go.mod` only says which modules it needs. It
 is how a module ships a code generator, such as sqlkit's `nomi tool
 sqlkit generate` ([Databases](/databases/)), which writes ordinary `.nomi` files a program
 commits.
+
+### TypeScript types: `nomi types`
+
+`nomi types <paths> [-o <file>]` writes TypeScript declarations for the JSON
+a Nomi backend's types cross as, so a frontend written in TypeScript shares
+the shapes of its API. Each path is a `.nomi` file or a directory, which
+names every `.nomi` file under it but those of another module (a directory
+with its own `nomi.toml`). The output declares each `pub` struct, enum,
+distinct type and `typealias` those files declare that crosses as JSON (it
+derives `ToJson` or `FromJson`, or implements `ToJson` by hand), and every
+type it reaches in any file, std types included, each once, in the order they
+are reached. It goes to stdout, or to the file `-o` names. Each file is
+checked as `nomi check` checks it, and an error stops the command with its
+diagnostics. A path whose files declare no such type is an error. The
+command writes types only: no client, fetch wrapper or validation.
+
+```
+nomi types models.nomi api -o ../web/src/api-types.ts
+```
+
+A type maps to the JSON its `ToJson` writes:
+
+| Nomi | TypeScript |
+|---|---|
+| `Int`, `Float` | `number` |
+| `String` | `string` |
+| `Bool` | `boolean` |
+| `Decimal` | `string`, its exact digits (`"12.50"`) |
+| `Uuid` | `string`, lowercase 8-4-4-4-12 hex |
+| `Instant` | `string`, RFC 3339 in UTC |
+| `Date`, `Time`, `NaiveDateTime` | `string` (`YYYY-MM-DD`, `HH:MM:SS[.fff]`, `YYYY-MM-DDTHH:MM:SS[.fff]`) |
+| `List<T>`, `Vector<T>`, `Set<T>` | `T[]` |
+| `Map<String, V>` | `Record<string, V>` |
+| `Maybe<T>` | `T \| null`; the field is always present |
+| a struct | an `interface` of its fields under their JSON keys, `rename_all` applied |
+| an enum | a union: a bare variant's name as a string, `{ Variant: payload }` for the others, a tuple payload as `[A, B]` |
+| a distinct type | a `type` of its inner type |
+| `typealias A B` | `type A = B` |
+| a generic type | a generic `interface` or `type`: `Page<T>`, referred to as `Page<User>` |
+| a type whose `ToJson` is written by hand | `unknown`, with a comment that says so |
+
+An `Int` is a `number` because `JSON.parse` reads every JSON number as one,
+so an Int past 2^53 loses precision in JavaScript. An app that sends such
+Ints, such as 64-bit IDs, should send them as `String`s. A `Maybe` field
+that `ToJson` writes as `null` may be missing in what `FromJson` reads, and
+so may a field with a default; the declarations describe what `ToJson`
+writes.
+
+A declaration takes its Nomi name. When two files each declare a type of one
+name, each is named with its file's name before it (`ModelsUser`,
+`OrdersUser`), and with its directories' when the files share a name. A
+Nomi type named `Record` is named with its file's too, since the
+declarations use TypeScript's own `Record`. A `///` comment on a type
+becomes its JSDoc comment.
 
 ### Running a program
 
@@ -1110,11 +1165,11 @@ lists the exported names. `exports()` resolves with each exported function's
 name, parameters, result type and signature, and `close()` stops the worker.
 
 `nomi build --web` also writes `nomi.d.ts`, TypeScript declarations for
-`nomi.js` with a typed `call` overload for each exported function. A type
-maps as the JavaScript column of the table in spec §7 *Exported Functions*
-says; a struct or enum whose `ToJson` is derived
-becomes an interface or a union of its JSON shape, and a type whose impls are
-written by hand is `unknown`.
+`nomi.js` with a typed `call` overload for each exported function, and a
+declaration for each type the functions name. A type maps as
+[`nomi types`](#typescript-types-nomi-types) maps it, except an `Int`, which
+is `number | bigint`, since nomi.js hands JavaScript an Int past
+`Number.MAX_SAFE_INTEGER` as a BigInt.
 
 **Calling from a WASI host.** `nomi build --target wasip1/wasm` writes one of
 two module shapes, chosen by the program, with no flag. Either carries its

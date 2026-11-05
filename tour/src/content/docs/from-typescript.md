@@ -33,6 +33,10 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 `number` splits in two: `Int` is exact at any size and `Float` is a 64-bit
 float, and neither converts to the other on its own.
 
+A TypeScript frontend can share a Nomi backend's JSON shapes: `nomi types
+models.nomi` writes an `interface` or `type` for each `pub` type there that
+crosses as JSON ([JSON & Dynamic](/json-and-dynamic/#your-own-types-as-json)).
+
 ## The same program
 
 ```typescript

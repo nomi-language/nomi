@@ -53,6 +53,9 @@ const usage = `usage:
                                         files and their cases included; short prints
                                         path:line:col: lines, not source snippets
                                         (NOMI_DIAGNOSTICS=short does so for every command)
+  nomi types <paths> [-o <file>]        write TypeScript declarations of the JSON that
+                                        the pub types of the named files and directories
+                                        cross as, for a frontend; stdout by default
   nomi fmt [-w|-l] <paths>              format source
   nomi new <module path> [dir]          start a project: nomi.toml, go.mod and a
                                         main.nomi, in dir (default: the path's last element)
@@ -113,7 +116,7 @@ func main() {
 	}
 	offline := false
 	switch command {
-	case "run", "test", "check", "build", "fetch", "add":
+	case "run", "test", "check", "build", "fetch", "add", "types":
 		var rest []string
 		rest, offline = takeOffline(command, os.Args[2:])
 		os.Args = append([]string{os.Args[0], command}, rest...)
@@ -231,6 +234,13 @@ func main() {
 	} else if command == "tool" {
 		if err := runTool(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	} else if command == "types" {
+		if err := runTypes(os.Args[2:]); err != nil {
+			if !errors.Is(err, errTypesFailed) {
+				fmt.Fprintln(os.Stderr, err)
+			}
 			os.Exit(1)
 		}
 	} else if command == "messages" {

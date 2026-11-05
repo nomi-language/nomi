@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/compilerhosts"
@@ -59,11 +58,7 @@ func (p *Program) BuildExportsImage() (image []byte, usesCompiler bool, err erro
 // nomi.js: the loader's API, with a typed `call` for each exported function
 // (internal/webtypes).
 func (p *Program) WebDeclarations() string {
-	nodes := make([][]ast.Node, len(p.prog.Modules))
-	for i, m := range p.prog.Modules {
-		nodes[i] = m.Nodes
-	}
-	return webtypes.Declarations(filepath.Base(p.prog.Entry().Path), p.res.Exports, nodes)
+	return webtypes.Declarations(filepath.Base(p.prog.Entry().Path), p.res.Exports, webtypes.ModulesOf(p.prog))
 }
 
 func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool, err error) {
