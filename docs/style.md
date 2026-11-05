@@ -1802,6 +1802,15 @@ A function takes the value it works on as its first parameter, so a caller
 can pipe into it (§7): `Map.get(m, k)`, `String.trim(s)`, `Iter.map(xs, f)`.
 Options and callbacks come after it.
 
+HTTP middleware follows the rule: the handler is the value it works on, so
+it comes first, and the middleware answers a handler,
+`fn require_admin(handler: Handler) -> (Request) -> Response`. A stack of
+middleware is then a pipe. A middleware that hands the handler a value,
+such as the signed-in user, says so in the handler's type,
+`(Request, User) -> ToResponse`, rather than storing it on the request, so
+a route that needs a user cannot be registered without the middleware that
+finds one.
+
 ### 46. Name conversions and locale functions by their shape
 
 A conversion from one value type to another is `to_<target>` on the source

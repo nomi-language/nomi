@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 366
+records 367
 declared-cases 181
 failing 0
 C app-fields.md:L105
@@ -2008,7 +2008,17 @@ T dbg line 55: Response.text(answer("/users/7")) = Ok("<h1>Ada</h1>")
 T dbg line 56: answer("/users/8").status = Status(404)
 T dbg line 57: Response.text(answer("/users/x")) = Ok("not a number: x\n")
 T
-C http.md:L293
+C http.md:L299
+E 0
+N 0
+H 2076b0c9d76ac5518fc596ebddaeedaa15c9fa322d11199e216900e2f13403b4
+T dbg line 62: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
+T dbg line 63: get("bob", "/admin/stats").status = Status(403)
+T dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
+T dbg line 65: app(http_testing.request(.Get, "/dashboard")).status = Status(401)
+T dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
+T
+C http.md:L391
 E 0
 N 0
 H 7a85e46390ce5ea6c5dc0967f13c2693d828a917d1b6e03ae486a121de9ea31d

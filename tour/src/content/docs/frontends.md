@@ -222,7 +222,8 @@ Run the two servers side by side: `nomi run app.nomi` serves the API on
 port 8080, and `npm run dev` in `web/` serves the frontend on Vite's port
 with hot reloading. Vite's `server.proxy` forwards every `/api` request to
 Nomi, so the page calls the API on its own origin and needs no CORS
-headers. The config also adds a compression plugin for the release build,
+headers. A frontend served from another origin needs them: wrap the API
+with [`http.cors`](/http/#middleware) and list that origin. The config also adds a compression plugin for the release build,
 described below; install it with `npm install -D vite-plugin-compression2`:
 
 ```ts
