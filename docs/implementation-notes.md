@@ -1420,6 +1420,23 @@ element: an embedded type entering its enum under a type argument (a
 `List<Circle>` as a `List<Shape>`), and a collection of collections
 entering a collection of `Iter`s.
 
+Where nothing says which way values flow (two typed collections joined with
+`+` or `-`, two typed spreads, the branches of an `if` or `case` with no
+expected type, the elements of an unannotated list), their types must be
+one, and the error carries a help and a fix naming the annotation that makes
+them one (`analysis/annotation_help.go`). The type is found by walking the
+two types together: where they differ, a type alias the file can name whose
+type both parts convert to (the one the enclosing signature names wins a
+tie; an unbroken tie suggests nothing), else the walk goes into a List, Map,
+tuple or function result, else the part the other converts to; failing
+that, one side's whole type. The candidate is spelled with the names the
+file writes (`http.Handler` under `import std::http`, `spellType`),
+resolved as an annotation is, and kept only when the value checks against it
+as a binding's value would (`annotationTrialPasses`, a trial check whose
+errors and recorded types are put back). For `+` and spreads the values
+that change must read a binding with no annotation, and that binding is
+the one annotated.
+
 ## VM
 
 The VM compiles each `ir.Func` to a flat `[]uint32` bytecode with three typed
