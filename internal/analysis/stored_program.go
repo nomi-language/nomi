@@ -23,13 +23,13 @@ import (
 // are as they were, the manager reads a record of it from the artifact
 // cache instead (progcache, kind storedKind, keyed by the entry's path):
 // each project file's interface (StoredInterface), the SHA-256 of its text,
-// and the documents whose lowering found nothing. A record is written only
-// for a program with nothing to report: no file has a syntax error or a
-// diagnostic, no file is read from another module, takes Go bindings or
-// declares an `embed`, and every input an expansion read (a message
-// catalog) holds on disk what it read and is named in the record, so a
-// program as the
-// record holds it reports nothing, and a file as its text is answers what
+// and the documents whose lowering found nothing. A record is written for
+// a program that reads no file of another module and takes no Go
+// bindings, every input an expansion read (a message catalog) holding on
+// disk what it read and named in the record, and every `embed`'s files as
+// the snapshot found them. It keeps what each file reports
+// (storedReportsOf), and is not written for a program that reports what
+// only the program checked whole words. A file as its text is answers what
 // its check against the others' interfaces answers
 // (FuzzCheckFromInterfacesMatchesFull).
 //
@@ -60,7 +60,7 @@ import (
 const storedKind = "lsp-program"
 
 // storedMagic heads a record. It changes with storedRecord's layout.
-const storedMagic = "NOMILSP2"
+const storedMagic = "NOMILSP3"
 
 // storedRecord is what a program's record holds.
 type storedRecord struct {
@@ -114,6 +114,9 @@ type storedFile struct {
 	// (StoredRefs, stored_refs.go), encoded: a record is decoded when a
 	// program is opened, and a file's references when a request asks.
 	Refs []byte
+	// Report is what the file reports in the record's program, nil when it
+	// reports nothing (storedReport).
+	Report *storedReport
 }
 
 func (r *storedRecord) encode() []byte { return gobEncode(storedMagic, r) }
@@ -249,6 +252,14 @@ func (dm *DocumentManager) openStored(root, entry string) *storedProgram {
 		return nil
 	}
 	sp := &storedProgram{rec: rec, base: rec, texts: map[string]string{}, cache: e}
+	for key, f := range rec.Files {
+		if f.Report != nil {
+			if sp.reports == nil {
+				sp.reports = map[string]*storedReport{}
+			}
+			sp.reports[key] = f.Report
+		}
+	}
 	ifaces := make(map[string]StoredInterface, len(rec.Files))
 	for key, f := range rec.Files {
 		ifaces[key] = f.Iface
@@ -499,15 +510,20 @@ func (dm *DocumentManager) NoteLoweredClean(uri, content string, kept KeptLoweri
 	dm.lockBuild(false)
 	defer dm.analyzeMu.Unlock()
 	if sp, key := dm.storedOf(uri); sp != nil {
-		if sp.rec.Lowered[key] || !sp.clean() || sp.texts[key] != content || !dm.storedCurrent(sp, dm.openTexts(sp.rec.Root, "", "")) {
+		if sp.rec.Lowered[key] || sp.texts[key] != content || !dm.storedCurrent(sp, dm.openTexts(sp.rec.Root, "", "")) {
 			return
 		}
 		rec := *sp.rec
+		rec.Files = maps.Clone(sp.rec.Files)
+		for k, f := range rec.Files {
+			f.Report = sp.reports[k]
+			rec.Files[k] = f
+		}
 		rec.Lowered = map[string]bool{key: true}
 		for k := range sp.rec.Lowered {
 			rec.Lowered[k] = true
 		}
-		if key == rec.Entry && rec.Kept == nil {
+		if key == rec.Entry && rec.Kept == nil && sp.clean() {
 			rec.Kept, rec.KeptTests = keptOfState(kept, &rec)
 		}
 		sp.rec = &rec
@@ -558,9 +574,18 @@ func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string, keptOf 
 	entryPath := filepath.Join(p.Root, filepath.FromSlash(p.Entry)+".nomi")
 	// The snapshot is taken before the texts are compared with the disk,
 	// so a file written after the comparison is one the store sees moved.
-	e := progcache.Open(storedKind, entryPath, []progcache.Tree{{Dir: p.Root}})
+	// An `embed`'s trees are snapshotted with the root's and its files read
+	// again after (sameOnDisk).
+	embedTrees, embedFiles, embeds := embedInputs(p)
+	e := progcache.Open(storedKind, entryPath, append([]progcache.Tree{{Dir: p.Root}}, embedTrees...))
 	if e == nil {
 		return
+	}
+	manifest, _ := LoadManifest(p.Root)
+	for _, info := range embeds {
+		if !info.sameOnDisk(manifest) {
+			return
+		}
 	}
 	open := dm.openTexts(p.Root, "", "")
 	for key, text := range p.Texts {
@@ -593,6 +618,15 @@ func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string, keptOf 
 		rec.Files[key] = f
 	}
 	rec.Supply = SupplyOf(entryFA)
+	reports, ok := storedReportsOf(p, rec, appTypes)
+	if !ok {
+		return
+	}
+	for key, r := range reports {
+		f := rec.Files[key]
+		f.Report = r
+		rec.Files[key] = f
+	}
 	for path, in := range p.Inputs {
 		// An input open with unsaved text is not what the record's next
 		// reader finds on disk.
@@ -616,29 +650,110 @@ func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string, keptOf 
 		}
 	}
 	if payload := rec.encode(); payload != nil {
-		e.Store([]progcache.Tree{{Dir: p.Root}}, rec.inputPaths(), payload)
+		e.Store(append([]progcache.Tree{{Dir: p.Root}}, embedTrees...), append(rec.inputPaths(), embedFiles...), payload)
 		dm.programCounts.stored.Add(1)
 	}
+}
+
+// embedInputs are the trees and files p's `embed` declarations read, which
+// a record of p is kept with, as a kept program's are (vmhost's
+// Program.inputs): each pattern's base walked for every file, and each
+// embedded file stamped on its own, since a walk skips hidden names. The
+// record is not opened once one changed. The server finds the files and
+// their sizes without reading them and tracks none of them while a
+// program is open, from its record or not (SkipEmbedContents).
+func embedInputs(p *CheckedProgram) ([]progcache.Tree, []string, []*EmbedInfo) {
+	var trees []progcache.Tree
+	var files []string
+	var infos []*EmbedInfo
+	for _, key := range mapKeys(p.Nodes) {
+		for _, n := range p.Nodes[key] {
+			o, ok := n.(*ast.OnceBinding)
+			if !ok {
+				continue
+			}
+			info := EmbedOf(o)
+			if info == nil || !filepath.IsAbs(info.Root) {
+				continue
+			}
+			infos = append(infos, info)
+			for _, base := range info.Bases() {
+				trees = append(trees, progcache.Tree{Dir: filepath.Join(info.Root, filepath.FromSlash(base)), All: true})
+			}
+			for _, f := range info.Files {
+				files = append(files, filepath.Join(info.Root, filepath.FromSlash(f.Path)))
+			}
+		}
+	}
+	return trees, files, infos
+}
+
+// storedReportsOf answers what each file of p reports, for a record of p
+// (storedReport), by module key, and false when p reports something a
+// program opened from its record cannot answer as the program checked
+// whole does: the program's own errors about impls, a missing impl, a
+// noun's or message's disagreement, a catalog nothing reads, a diagnostic
+// in a program with an application type, or one in a program the
+// reductions over facts cannot reduce.
+func storedReportsOf(p *CheckedProgram, rec *storedRecord, appTypes bool) (map[string]*storedReport, bool) {
+	out := map[string]*storedReport{}
+	for key := range rec.Files {
+		r := &storedReport{Syntax: p.Syntax[key], Damaged: p.damaged[key], Errs: documentErrors(p, key)}
+		if !r.empty() {
+			out[key] = r
+		}
+	}
+	if len(out) == 0 {
+		return nil, true
+	}
+	c := p.checks
+	entry := p.Files[p.Entry]
+	if appTypes || len(entry.Program().Errors) > 0 || len(c.coherence) > 0 || len(c.catalogTree) > 0 {
+		return nil, false
+	}
+	for _, errs := range c.declChecks {
+		if len(errs) > 0 {
+			return nil, false
+		}
+	}
+	std, ok := StdContextOf(entry)
+	if !ok {
+		return nil, false
+	}
+	facts := map[string]*FileFacts{}
+	for key, f := range rec.Files {
+		ff, err := DecodeFileFacts(f.Facts)
+		if err != nil {
+			return nil, false
+		}
+		facts[key] = ff
+	}
+	red := ReduceFacts(facts, rec.Supply, std)
+	if len(red.Coherence) > 0 || !red.AppExact {
+		return nil, false
+	}
+	for key := range rec.Files {
+		d := red.of(key)
+		if len(d.Boot)+len(d.App)+len(d.Imports) == 0 {
+			continue
+		}
+		if out[key] == nil {
+			// The reductions report what the file's document does not.
+			return nil, false
+		}
+		out[key].Reduced = d
+	}
+	return out, true
 }
 
 // storable reports whether p is a program a record is kept for: nothing
 // to report in any file, and nothing read that the record's walk of the
 // root and its inputs do not see.
 func storable(p *CheckedProgram) bool {
-	if p.unread || p.externs || len(p.checks.frontEnd) > 0 || p.Root == "" {
+	if p.unread || p.externs || p.Root == "" {
 		return false
 	}
 	for key := range p.Files {
-		if len(p.Syntax[key]) > 0 || len(p.damaged[key]) > 0 || len(documentErrors(p, key)) > 0 {
-			return false
-		}
-		for _, n := range p.Nodes[key] {
-			// An `embed` reads files the record's walk of the root does
-			// not track.
-			if o, ok := n.(*ast.OnceBinding); ok && o.Expansion != nil && o.Expansion.Keyword == "embed" {
-				return false
-			}
-		}
 		if _, ok := p.Texts[key]; !ok {
 			return false
 		}

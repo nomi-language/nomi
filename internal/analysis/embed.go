@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -585,4 +586,26 @@ func embedPatternProblem(text string) (msg, hint string) {
 func (c *checker) checkEmbed(o *ast.OnceBinding, e *embedExpansion) bool {
 	c.errors = append(c.errors, e.errs...)
 	return len(e.errs) > 0
+}
+
+// sameOnDisk reports whether in's patterns, read again from its root on
+// disk as the language server reads them (names and sizes, no contents),
+// match what in holds. A record of a program that embeds files reads them
+// again after it snapshots their trees, so a file that changed after the
+// program's check is one the snapshot sees (keepStored).
+func (in *EmbedInfo) sameOnDisk(m *Manifest) bool {
+	if in == nil || in.Decl == nil || in.Root == "" {
+		return false
+	}
+	r := embedResolver{decl: in.Decl, site: &ExpansionSite{Root: in.Root, Manifest: m, Embed: DiskEmbedFS{Root: in.Root}, SkipEmbedContents: true}}
+	files := r.resolve()
+	if len(files) != len(in.Files) {
+		return false
+	}
+	for i, f := range files {
+		if f.Path != in.Files[i].Path || f.Size != in.Files[i].Size {
+			return false
+		}
+	}
+	return reflect.DeepEqual(r.matches, in.Matches)
 }

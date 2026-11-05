@@ -727,11 +727,33 @@ is checked against the interfaces of the files it reads
 (`ProgramInterfaces.Check` over `NewStoredInterfaces`), and a closed file a
 request needs (references, rename, the closed files' diagnostics) is
 checked the same way when it is asked for, and cached as closed files'
-analyses are. A record is written only for a program with nothing to
-report (no syntax error and no diagnostic in any file, no file of another
-module, no Go bindings, no `embed`), so every
-document's diagnostics are none; a document whose check reports anything
-is checked in its program whole. The inputs the files' expansions read
+analyses are. A record is written for a program that reads no file of
+another module and has no Go bindings. It keeps what each file reports
+(`storedFile.Report`: its syntax errors and repaired declarations, its
+document's diagnostics as `documentErrors` assembles them, and what the
+reductions over facts report in it, `storedReportsOf`), which the open
+documents and closed files read; a program that reports what only the
+program checked whole words (its impls' errors, a missing impl, a noun's
+or message's disagreement, a catalog nothing reads, any diagnostic beside
+an application type, or a reduction's diagnostic its file's document does
+not hold) keeps none. At 50k lines a project with a typo in a leaf opens
+from its record in 0.27 s, where it was checked whole in 1.08 s. A
+document whose check against interfaces reports
+something its record's file does not is checked in its program whole.
+Go-binding projects keep no program at all: the server builds each of
+their documents on its own (`buildOpen`), so there is no program to write
+a record of.
+
+An `embed`'s files are read at its expansion for their names and sizes
+alone (`SkipEmbedContents`), and the server tracks none of them while a
+program is open, from its record or not. A record of a program that
+embeds files is written with each pattern's base walked for every file and
+each embedded file stamped on its own, as a kept program's are, and the
+snapshot that store compares against takes those trees before it reads
+the embeds again (`EmbedInfo.sameOnDisk`), so a file that changed after
+the program's check is one the store sees moved; a record is not opened
+once a file under a base came, went or changed
+(`TestOpenFromRecordReadsEmbeddedFiles`). The inputs the files' expansions read
 (message catalogs) are named in the record with their texts' SHA-256, so a
 record is not opened once one changed on disk, and a program opened from
 its record is forgotten once one holds another text, an open catalog's
@@ -3220,11 +3242,13 @@ document highlight, references, prepare-rename and rename, completion,
 signature help, call hierarchy and implementation, and each document's
 published diagnostics, symbols, semantic tokens, inlay hints, code lenses
 and links. `TestOpenFromRecordMatchesAFullCheckDumps` (`internal/analysis`)
-compares the installed analyses dump for dump, and
+compares the installed analyses dump for dump, over each corpus project
+also with a typo and then a syntax error in its entry's first body; most
+of those, and the project that embeds files, must be recorded. And
 `go test ./internal/analysis -run '^$' -fuzz '^FuzzOpenFromRecordMatchesFull$' -fuzztime 5m -parallel 4`
 replaces one file's text with the input after the record is written, on
 disk before the files are opened (the record must not answer) or in the
-open document after (the program is checked whole), and compares again.
+open document after, and compares again.
 `TestServerOpensAProgramFromItsRecord` drives two servers over the protocol:
 the first writes the record after its lowering, and the second opens from
 it, building one file, takes its lowering's answer from the record, and

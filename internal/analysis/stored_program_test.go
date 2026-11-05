@@ -324,7 +324,10 @@ func sortedTextKeys(p incrementalProject) []string {
 // multi-file corpus project and of orderProject, layeredProject and
 // rateProject opened from its program's record has the analysis it has
 // when its program is checked whole, dump for dump (DumpFileForTest), with
-// the same diagnostics, nodes and offered program.
+// the same diagnostics, nodes and offered program. Each corpus project is
+// opened again with a typo and then a syntax error in its entry's first
+// body, whose record keeps what each file reports: most of those must be
+// recorded, and so must the project that embeds files.
 func TestOpenFromRecordMatchesAFullCheckDumps(t *testing.T) {
 	t.Setenv(artifactcache.RootEnv, t.TempDir())
 	projects := []incrementalProject{orderIncremental(), layeredProject(), rateProject()}
@@ -333,22 +336,53 @@ func TestOpenFromRecordMatchesAFullCheckDumps(t *testing.T) {
 		t.Fatal(err)
 	}
 	projects = append(projects, corpus...)
-	used := 0
+	for _, p := range corpus {
+		line := firstBodyLine(p.texts[p.entry])
+		if line == "" {
+			continue
+		}
+		for _, v := range []struct{ name, text string }{{"typo", "    zz_misspelled\n"}, {"syntax error", "    let = (\n"}} {
+			q := p
+			q.name = p.name + "/" + v.name
+			q.texts = maps.Clone(p.texts)
+			q.texts[p.entry] = strings.Replace(p.texts[p.entry], line, line+v.text, 1)
+			projects = append(projects, q)
+		}
+	}
+	used, reporting, reportingUsed := 0, 0, 0
+	embedded := false
 	for _, p := range projects {
 		t.Run(p.name, func(t *testing.T) {
+			reports := strings.HasSuffix(p.name, "/typo") || strings.HasSuffix(p.name, "/syntax error")
+			if reports {
+				reporting++
+			}
 			dir := writeProject(t, p)
 			diff, ok := recordDiff(t, p, dir, nil)
 			if !ok {
 				t.Skip("no record")
 			}
 			used++
+			if reports {
+				reportingUsed++
+			}
+			if p.name == "14-modules-and-packaging/embedded_files" {
+				embedded = true
+			}
 			if diff != "" {
 				t.Fatal(diff)
 			}
 		})
 	}
+	t.Logf("%d programs opened from their records, %d of the %d that report something", used, reportingUsed, reporting)
 	if used == 0 {
 		t.Error("no program was opened from its record")
+	}
+	if reportingUsed*2 < reporting {
+		t.Errorf("%d of %d programs that report something were opened from their records", reportingUsed, reporting)
+	}
+	if !embedded {
+		t.Error("the program that embeds files was not opened from its record")
 	}
 }
 

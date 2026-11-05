@@ -222,7 +222,16 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 			// The files an `embed` declaration holds: shown as declared,
 			// with what its patterns matched.
 			sig, doc = "embed "+sym.Name+": Files", n.Doc
-			if info := analysis.EmbedOf(n); info != nil {
+			info := analysis.EmbedOf(n)
+			if info == nil && fa != nil {
+				// Read as its file's interface, which keeps the expanded value
+				// and not what the patterns matched: the source's, expanded as
+				// its check expands it.
+				if src, ok := fa.DeclarationSource(n, sym.SourceFile).(*ast.OnceBinding); ok {
+					info = analysis.EmbedOf(src)
+				}
+			}
+			if info != nil {
 				sig = "embed " + sym.Name + " `" + embedPatternsText(info.Decl) + "`: Files"
 				summary := EmbedSummary(info)
 				if doc != "" {
