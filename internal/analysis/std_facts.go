@@ -136,6 +136,18 @@ func ComputeStdFacts(full, decls map[string]*FileAnalysis, errs map[string][]Typ
 // answers an error, and changes nothing, when f names a module or a
 // function files lack.
 func (f *StdFacts) Install(files map[string]*FileAnalysis) error {
+	return f.InstallModules(files, sortedFileNames(files))
+}
+
+// InstallModules is Install for modules alone, files' analyses by name of
+// a stdlib built a module at a time: files holds modules and every module
+// they import, and each of modules takes its facts. A boot-only function's
+// call names a function of its own module or of one it imports.
+func (f *StdFacts) InstallModules(files map[string]*FileAnalysis, modules []string) error {
+	installing := make(map[string]bool, len(modules))
+	for _, name := range modules {
+		installing[name] = true
+	}
 	defOf := func(module string, pos Pos) (*FileAnalysis, *ast.FuncDef, *Symbol) {
 		fa := files[module]
 		if fa == nil {
@@ -150,6 +162,9 @@ func (f *StdFacts) Install(files map[string]*FileAnalysis) error {
 	}
 	whys := map[*ast.FuncDef]bootCall{}
 	for _, w := range f.boot {
+		if !installing[w.module] {
+			continue
+		}
 		_, fd, _ := defOf(w.module, w.fn)
 		if fd == nil {
 			return fmt.Errorf("std/%s has no function at %d:%d", w.module, w.fn.Line, w.fn.Col)
@@ -165,12 +180,15 @@ func (f *StdFacts) Install(files map[string]*FileAnalysis) error {
 		whys[fd] = why
 	}
 	for name := range f.manifests {
-		if files[name] == nil || files[name].kept == nil {
+		if installing[name] && (files[name] == nil || files[name].kept == nil) {
 			return fmt.Errorf("std/%s was not built from its interface", name)
 		}
 	}
-	for _, name := range sortedFileNames(files) {
+	for _, name := range modules {
 		fa := files[name]
+		if fa == nil {
+			return fmt.Errorf("std/%s was not built", name)
+		}
 		if fa.kept == nil {
 			return fmt.Errorf("std/%s was not built from its interface", name)
 		}

@@ -379,6 +379,9 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		c.entryModRel,
 		c.placeEntry,
 	)
+	// The stdlib modules the build reached, which it built if they were not
+	// yet (std.StdLib.Latest).
+	c.lib = c.lib.Latest()
 	c.projectFiles = collectProjectFiles(siblingFAs, siblingNodes)
 	c.last = &analyzedProgram{fa: fa, nodes: nodes, siblingFAs: siblingFAs, siblingNodes: siblingNodes}
 	// Each file's own diagnostics, for the check against interfaces
@@ -657,6 +660,7 @@ func (c *Checker) sharedStdlib(key string, fa *analysis.FileAnalysis) (string, b
 		return "", false
 	}
 	name := strings.TrimPrefix(key, "std/")
+	c.lib = c.lib.Latest()
 	return name, c.lib.Files[name] == fa
 }
 
@@ -689,6 +693,9 @@ func (c *Checker) AnalyzeStdlibModule(moduleKey string, nodes []ast.Node) (*anal
 	if ds := stdDefectDiagnostics(c.lib); ds != nil {
 		return nil, ds
 	}
+	// A module's own source is checked against every other module: its
+	// impl index holds the stdlib's impls.
+	c.lib = c.lib.Complete()
 	fa := analysis.BuildFileWithStdlibAtPath(nodes, nil, c.lib.Modules, c.root, c.Loader(), moduleKey+".nomi")
 	// The impl index holds THIS analysis for the module, not the shared
 	// stdlib's analysis of the same file, so an impl the module declares is
@@ -901,6 +908,7 @@ func (c *Checker) CheckStdlibTest(moduleKey, src string, line int) (test *ast.Te
 	if c.lib == nil || !c.lib.FromInterfaces() || stdDefectDiagnostics(c.lib) != nil || line < 1 {
 		return nil, nil, nil, false, nil
 	}
+	c.lib = c.lib.Ensure(module)
 	shared := c.lib.Files[module]
 	if shared == nil {
 		return nil, nil, nil, false, nil

@@ -3,6 +3,7 @@ package analysis
 import (
 	"sort"
 	"sync"
+	"sync/atomic"
 
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -112,9 +113,11 @@ type Program struct {
 	// CheckImplImports) take the base's files' part from it.
 	stdBase *StdBase
 
-	// formsBase is set on the stdlib's own program only: the base its files
-	// form (BuildStdBase), which a build given those files takes.
-	formsBase *StdBase
+	// formsBase is set on the stdlib's own programs only: the base its files
+	// form (BuildStdBase), which a build given those files takes. A stdlib
+	// built a module at a time sets it again for each larger stdlib, while
+	// other goroutines may be reading it.
+	formsBase atomic.Pointer[StdBase]
 }
 
 // programResults are the program-wide decisions made after every file is
