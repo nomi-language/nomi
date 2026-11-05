@@ -2555,6 +2555,7 @@ test "inline add test" {
 // also cover every case corpus.expect declares, so a case the VM's plan drops
 // cannot pass unnoticed. TestExpectation_Corpus checks each case's output.
 func TestTestCommand_VMCorpus(t *testing.T) {
+	t.Parallel()
 	checkVMTestRun(t, "tests", "corpus")
 }
 
@@ -2564,6 +2565,7 @@ func TestTestCommand_VMCorpus(t *testing.T) {
 // TestTestCommand_VMCorpus's rule. TestExpectation_Stdlib checks each case's
 // output.
 func TestTestCommand_VMStdlib(t *testing.T) {
+	t.Parallel()
 	checkVMTestRun(t, "std", "stdlib")
 }
 
