@@ -137,7 +137,7 @@ func TestScaleOpen(t *testing.T) {
 		})
 		if n == 0 {
 			run(s, "write the record (after a clean lowering)", func() string {
-				s.docs.NoteLoweredClean(entry, gen.Files[gen.Entry])
+				s.docs.NoteLoweredClean(entry, gen.Files[gen.Entry], nil)
 				_, stored := s.docs.StoredPrograms()
 				return fmt.Sprintf("%d written", stored)
 			})

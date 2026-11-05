@@ -3,9 +3,11 @@ package analysis_test
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 	"unicode/utf8"
 
@@ -45,6 +47,30 @@ type recordEdit struct {
 // record was written.
 func recordDiff(tb testing.TB, p incrementalProject, dir string, edit *recordEdit) (string, bool) {
 	tb.Helper()
+	diff, ok, _ := recordDiffTaken(tb, p, dir, edit)
+	return diff, ok
+}
+
+// recordTaken is how a manager that opened from a record took an edit in
+// an open document: whether it took it in the program opened from the
+// record (stored_edit.go), and whether the program checked whole has
+// nothing to report after it.
+type recordTaken struct {
+	fast, clean bool
+	// inPlace says the edit rebuilt the edited document's installed
+	// analysis in place.
+	inPlace bool
+	// inRecord says the edited document was analyzed in the program opened
+	// from the record, and clean refers to those documents alone.
+	inRecord bool
+	// reasons are why the manager checked whole programs.
+	reasons map[string]int
+}
+
+// recordDiffTaken is recordDiff, answering besides how the edit was taken.
+func recordDiffTaken(tb testing.TB, p incrementalProject, dir string, edit *recordEdit) (string, bool, recordTaken) {
+	tb.Helper()
+	var taken recordTaken
 	uri := func(key string) string { return fileuri.FromPath(filepath.Join(dir, filepath.FromSlash(key)+".nomi")) }
 	keys := []string{p.entry}
 	texts := map[string]string{}
@@ -59,9 +85,9 @@ func recordDiff(tb testing.TB, p incrementalProject, dir string, edit *recordEdi
 	writer.SetWorkspaceRoot(dir)
 	writer.Open(uri(p.entry), p.texts[p.entry])
 	writer.AnalyzeLatest(context.Background(), uri(p.entry))
-	writer.NoteLoweredClean(uri(p.entry), p.texts[p.entry])
+	writer.NoteLoweredClean(uri(p.entry), p.texts[p.entry], nil)
 	if _, stored := writer.StoredPrograms(); stored == 0 {
-		return "", false
+		return "", false, taken
 	}
 	if edit != nil && edit.onDisk {
 		texts[edit.key] = edit.text
@@ -82,9 +108,9 @@ func recordDiff(tb testing.TB, p incrementalProject, dir string, edit *recordEdi
 	opened, _ := stored.StoredPrograms()
 	switch {
 	case edit != nil && edit.onDisk && edit.text != p.texts[edit.key] && opened > 0:
-		return fmt.Sprintf("a record of the texts before %s changed on disk was opened", edit.key), true
+		return fmt.Sprintf("a record of the texts before %s changed on disk was opened", edit.key), true, taken
 	case (edit == nil || !edit.onDisk) && opened == 0:
-		return "the record written was not opened", true
+		return "the record written was not opened", true, taken
 	}
 	was := os.Getenv(artifactcache.RootEnv)
 	os.Setenv(artifactcache.RootEnv, "off")
@@ -92,19 +118,140 @@ func recordDiff(tb testing.TB, p incrementalProject, dir string, edit *recordEdi
 	open(full)
 	os.Setenv(artifactcache.RootEnv, was)
 	if edit != nil && !edit.onDisk {
+		before := stored.StoredEdits()
+		beforeInPlace := stored.StoredInPlace()
+		// The documents analyzed in the program opened from the record.
+		inRecord := map[string]bool{}
+		for _, key := range keys {
+			if snap := stored.Snapshot(uri(key)); snap != nil && snap.FromRecord {
+				inRecord[key] = true
+			}
+		}
+		taken.inRecord = inRecord[edit.key]
 		for _, dm := range []*analysis.DocumentManager{stored, full} {
 			dm.Update(uri(edit.key), edit.text)
 			dm.UpdateImportEdges(uri(edit.key))
 			dm.PropagateChange(uri(edit.key))
 		}
+		taken.fast = stored.StoredEdits() > before
+		taken.inPlace = stored.StoredInPlace() > beforeInPlace
+		taken.reasons = stored.FullCheckReasons()
+		taken.clean = true
+		for key := range inRecord {
+			if snap := full.Snapshot(uri(key)); snap == nil || len(snap.Errors) > 0 || len(snap.Damaged) > 0 || snap.Analysis == nil || len(snap.Analysis.TypeErrors) > 0 {
+				taken.clean = false
+				if snap != nil && snap.Analysis != nil && len(snap.Analysis.TypeErrors) > 0 {
+					taken.reasons[key+": "+snap.Analysis.TypeErrors[0].Message]++
+				}
+			}
+		}
 	}
 	for _, key := range keys {
 		want, got := renderOpen(full, uri(key), dir), renderOpen(stored, uri(key), dir)
 		if want != got {
-			return fmt.Sprintf("%s opened from its record:\n%s", key, dumpDiff(want, got)), true
+			return fmt.Sprintf("%s opened from its record:\n%s", key, dumpDiff(want, got)), true, taken
 		}
 	}
-	return "", true
+	return "", true, taken
+}
+
+// TestOpenFromRecordEditsMatchAFullCheck: an edit made in an open document
+// of a program opened from its record answers, in every open document,
+// what the program checked whole answers (recordDiff), for each step of
+// the incremental harness's edit sequences of orderProject, layeredProject
+// and rateProject, of genericEdits over orderProject's files, and of a
+// body edit of every file of every multi-file corpus project. Each step
+// starts from a record of the texts before it. A step after which the
+// program has nothing to report must be taken in the program opened from
+// the record, with no check of the whole program, unless it changes an
+// impl, which a document that does not import the edited file may see.
+func TestOpenFromRecordEditsMatchAFullCheck(t *testing.T) {
+	t.Setenv(artifactcache.RootEnv, t.TempDir())
+	type sequence struct {
+		p     incrementalProject
+		steps []editStep
+	}
+	order := orderIncremental()
+	seqs := []sequence{{order, orderEdits}, {layeredProject(), layeredEdits}, {rateProject(), rateEdits}}
+	for _, key := range sortedTextKeys(order) {
+		seqs = append(seqs, sequence{order, genericEdits(key, order.texts[key])})
+	}
+	corpus, err := corpusProjects()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range corpus {
+		var steps []editStep
+		for _, key := range sortedTextKeys(p) {
+			if line := firstBodyLine(p.texts[key]); line != "" {
+				steps = append(steps, replace("body only, positions shift", key, line, line+"    // A comment.\n\n"))
+			}
+		}
+		seqs = append(seqs, sequence{p, steps})
+	}
+	fast, inPlace, total := 0, 0, 0
+	for _, seq := range seqs {
+		texts := maps.Clone(seq.p.texts)
+		for i, s := range seq.steps {
+			text, ok := s.change(texts[s.key], seq.p.texts[s.key])
+			if !ok {
+				t.Fatalf("%s: step %d (%s) does not apply to %s", seq.p.name, i+1, s.kind, s.key)
+			}
+			p := seq.p
+			p.texts = texts
+			dir := writeProject(t, p)
+			diff, recorded, taken := recordDiffTaken(t, p, dir, &recordEdit{key: s.key, text: text})
+			at := fmt.Sprintf("%s: step %d (%s, editing %s)", p.name, i+1, s.kind, s.key)
+			if diff != "" {
+				t.Fatalf("%s: %s", at, diff)
+			}
+			texts = maps.Clone(texts)
+			texts[s.key] = text
+			if !recorded {
+				continue
+			}
+			total++
+			if taken.fast {
+				fast++
+			}
+			if taken.inPlace {
+				inPlace++
+			}
+			// An unannotated `once` whose value changed checks the files that
+			// import it again, so its file is checked anew too.
+			once := strings.Contains(s.kind, "once")
+			if bodyOnly(s.kind) && !once && taken.inRecord && taken.fast && !taken.inPlace {
+				t.Errorf("%s changes only a body, but the installed analysis was not rebuilt in place: %v", at, taken.reasons)
+			}
+			impl := strings.Contains(s.kind, "impl") || strings.Contains(s.kind, "derive")
+			// A program with an application type compares body summaries,
+			// which a body edit that moves positions changes.
+			appType := false
+			for why := range taken.reasons {
+				appType = appType || strings.Contains(why, "application type")
+			}
+			if taken.inRecord && taken.clean && !impl && !appType && !taken.fast {
+				t.Errorf("%s leaves nothing to report, but the program was checked whole: %v", at, taken.reasons)
+			}
+			if !taken.clean && taken.fast {
+				t.Errorf("%s leaves something to report, but the program opened from its record took it: %v", at, taken.reasons)
+			}
+		}
+	}
+	t.Logf("%d of %d edits taken in the program opened from its record, %d of them in place", fast, total, inPlace)
+	if fast == 0 {
+		t.Error("no edit was taken in a program opened from its record")
+	}
+}
+
+// sortedTextKeys answers p's module keys in order.
+func sortedTextKeys(p incrementalProject) []string {
+	keys := make([]string, 0, len(p.texts))
+	for key := range p.texts {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 // TestOpenFromRecordMatchesAFullCheckDumps: every document of every

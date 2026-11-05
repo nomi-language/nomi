@@ -35,9 +35,13 @@ reads that file from disk. A new edit stops the document's run in progress.
 A whole lowering from the analysis is held for the document (the last four
 documents lowered; `vmhost/checklowering_perfile.go`). The next run of the
 document, when its program holds the same files and at most four of them
-changed text with their interfaces' hashes as they were, lowers just those
-files from the analysis and links them with the held lowering's objects
-(`irbuild.LowerFile`), as `nomi check` relinks a kept program. The held
+changed text, lowers just those files from the analysis and links them with
+the held lowering's objects (`irbuild.LowerFileAmong`), as `nomi check`
+relinks a kept program. A changed file whose interface hash or unannotated
+`once` values changed is lowered with every file that imports it, directly
+or through others (`importersToo`, up to 16 files or a quarter of the
+program), each after the files it imports; one whose impls changed, which
+files that do not import it may see, sends the run to a whole lowering. The held
 result is encoded as objects (`Result.Keep`) by the first such run, so a
 whole lowering costs what it did. Whether a changed file's interface
 changed, and whether its declarations moved, is read from its old and new
@@ -694,23 +698,33 @@ build, and its files are as they were, the manager opens it from a record
 in the artifact cache instead (`internal/analysis/stored_program.go`,
 progcache kind `lsp-program`, keyed by the entry's path, its root's tree
 walked as kept programs' are): each project file's interface
-(`StoredInterface`), the SHA-256 of its text, the program's application
-types, and the documents whose lowering found nothing. Each open document
+(`StoredInterface`), the SHA-256 of its text, its facts for the program's
+reductions over bodies (`FileFacts`, encoded), its body summary for a
+program with an application type, what references and rename read of its
+analysis (`StoredRefs`, encoded), the program's application types and
+missing-impl supply, the documents whose lowering found nothing, and the
+entry's lowering kept per file (`irbuild.KeptLowering`, encoded) as the
+server lowered it from those texts. Each open document
 is checked against the interfaces of the files it reads
 (`ProgramInterfaces.Check` over `NewStoredInterfaces`), and a closed file a
 request needs (references, rename, the closed files' diagnostics) is
 checked the same way when it is asked for, and cached as closed files'
 analyses are. A record is written only for a program with nothing to
 report (no syntax error and no diagnostic in any file, no file of another
-module, no Go bindings, no expansion input, no `embed`), so every
+module, no Go bindings, no `embed`), so every
 document's diagnostics are none; a document whose check reports anything
-is checked in its program whole. The record is written when the server's
-lowering of an open document, with its program kept and every text on
-disk, finds nothing (`NoteLoweredClean`): after an open or a save. The
-lowering of a document opened from a record takes its answer from the
-record when the record lists the document (`StoredLoweredClean`), and
-otherwise lowers the document from its text, since a document opened from
-a record offers no `EntryProgram`.
+is checked in its program whole. The inputs the files' expansions read
+(message catalogs) are named in the record with their texts' SHA-256, so a
+record is not opened once one changed on disk, and a program opened from
+its record is forgotten once one holds another text, an open catalog's
+edit included (`TestOpenFromRecordReadsCatalogs`). The record is written
+when the server's lowering of an open document, with its program kept and
+every text on disk, finds nothing (`NoteLoweredClean`): after an open or a
+save. The lowering of a document opened from a record takes its answer
+from the record when the record lists the document (`StoredLoweredClean`);
+otherwise the entry is lowered from a kept lowering (below) and any other
+document from its text, since a document opened from a record offers no
+`EntryProgram`.
 
 A file checked against interfaces reads the other files' declarations
 without their attached tests and with a typed `once`'s value `todo`. A
@@ -718,26 +732,111 @@ program built so carries the other files' texts, and hover reads a
 declaration's examples and value from its source
 (`FileAnalysis.DeclarationSource`). It also sees only the impls the file
 can see, so implementation, and references to an interface method, check
-the document in its program whole first (`CheckWhole`). The record answers
-while every file holds the text it was written for: the first analysis of
-another text (an edit, a file changed on disk) checks the program whole,
-and from then on the program is kept and rechecked as before. So the
-first edit after an open from a record costs the whole check the open
-saved.
+the document in its program whole first (`CheckWhole`).
 
-At 50k generated lines (221 files; Apple M2 Max, `TestScaleOpen` with
-`NOMI_SCALE_LSP=1`):
+**Edits in a program opened from its record** (`stored_edit.go`). The
+program opened from its record has a state: each file's text, interface,
+facts and body summary, and the missing-impl supply, the record's at
+first. An analysis that sees a file hold another text takes the edit in
+that state as `nomi check` relinks a kept program from its file records:
+each changed file's interface is extracted again (a file whose interface
+hash and unannotated `once` values are unchanged keeps its impl headers);
+the program's files must be the ones it had; the changed files, the files
+that import one whose interface changed and the files that see a changed
+impl are checked against the others' interfaces, each with nothing to
+report and no keyword declaration; and the reductions over bodies run
+over their new facts and the stored ones, with the supply worked out again
+when impls changed (`ReduceFacts`), skipped when the new facts differ from
+the stored ones in positions alone. A program with an application type
+also requires each checked file's body summary to be its old one. An edit
+that leaves the edited document's interface as it was rebuilds the bodies
+of its installed check in place (`stored_inplace.go`), as a kept program's
+recheck rebuilds bodies: the declarations take the new bodies and
+positions, every position the check's declarations hold moves with the
+edit over the files the check read, the bodies are walked again, and the
+check's own diagnostics are worked out again. A rebuild rewrites an
+installed analysis, so it takes the view lock, and the build holds it
+until its answer is installed. An open document keeps its installed
+analysis while no file its check read changed how its interface is
+written; one an edit checks again must import a changed file, so that the
+edit's propagation analyzes it again. Anything else (a syntax error, a
+diagnostic, a reduction that finds something, an edit that reaches more
+than 16 files and a quarter of the program, a file that came or went)
+forgets the program opened from its record and checks the program whole,
+as an open with no record does, and from then on the program is kept and
+rechecked as before. The state lives in memory: the record is written
+again only when the server's lowering finds nothing and every file holds
+the state's text on disk. Decided: an edit that leaves something to report
+is checked whole rather than worded from the files' checks against
+interfaces and the reductions over facts, whose diagnostics the harnesses
+hold one by one but not assembled as a document publishes them.
+
+**Lowering the entry** (`stored_lowering.go`, vmhost's
+`checklowering_stored.go`). A document opened from a record offers no
+`EntryProgram`, and a lowering of the entry's text checks and lowers the
+whole program, about 2.1 s at 50k lines (a leaf's costs 25 ms, since it
+reaches its closure alone). So the entry is lowered from a kept lowering:
+the one this process made last for the entry's state, or else the
+record's, with each file whose text changed since then lowered on its own
+from its check (`irbuild.LowerFileAmong`, `vmhost.relowerOne`, shared with
+the relink from file records), and the files that import a file whose
+signature (interface hash and unannotated `once` values) changed lowered
+again too, each after the files it imports. A file whose impl headers name
+other files than before, a program that reaches what a machine cannot run
+or a declined body, or more than 16 files and a quarter of the program
+lowers the text instead. Its problems are then what `CheckLowering`
+reports. The record's kept lowering is the server's whole lowering from
+the program's analyses when it wrote the record (`analyzedlowering.Kept`).
+
+**References from a record** (`stored_refs.go`). References and rename
+read every closed file whose text names the symbol. A closed file of a
+program opened from its record is answered from its stored references
+(each reference, punned field label and definition with the symbol there,
+by name, source file, kind and position) while it holds the record's text
+and no file a stored symbol is declared in has changed how its interface
+is written; a file an edit checked again drops them. Otherwise it is
+checked against interfaces as before.
+
+Decided: the server's record and `nomi`'s file records stay two formats
+under two keys. Each is keyed by its own binary's build ID, and a
+development build of either changes it on every rebuild; and the file
+record holds one lowering of the entry `nomi check` was given, where the
+server lowers every open document as its own entry and keeps references
+the CLI never reads. A release could key both by its VCS revision and
+share the interfaces and facts.
+
+At 50k generated lines (221 files; Apple M2 Max, `TestScaleOpen` and
+`TestScaleEdits` with `NOMI_SCALE_LSP=1`; each edit the first after the
+open, with the entry open, and the edited file when it is another):
 
 | operation | checked whole | from the record |
 |---|---|---|
-| open the entry, first diagnostics | 1.13 s, 221 files built | 0.30 s, 1 file |
-| heap held, the entry open | 303 MB | 166 MB |
-| hover or definition into a closed file | 2 ms | 1 ms |
+| open the entry, first diagnostics | 1.08 s, 221 files built | 0.28 s, 1 file |
+| heap held, the entry open | 353 MB | 182 MB |
+| hover or definition into a closed file | 3 ms | 1 ms |
 | open a second file (core/util) | 8 ms | 4 ms, 1 file |
-| references to a function 137 files call | 0.22 s, from the program | 1.85 s, 137 files checked against interfaces |
+| references to a function 137 files call | 0.14 s | 0.12 s, none checked |
+| rename of it | 0.14 s | 0.11 s |
 | a closed leaf's diagnostics | 1 ms | 10 ms, 1 file |
-| the first edit of the entry's body | 13 ms | 1.05 s, 221 files |
-| writing the record | 0.25 s | |
+| the entry's body edit | 14 ms | 34 ms, in place |
+| its lowering | 0.50 s | 0.28 s, 1 file from the kept lowering |
+| a leaf's body edit | 19 ms | 8 ms, in place |
+| a leaf's signature edit | 0.11 s, 2 files | 0.33 s, the leaf and the entry against interfaces |
+| an impl added to a leaf | 0.11 s, 2 files | 0.55 s, the two and the supply again |
+| the hub's body edit | 9 ms | 3 ms |
+| the hub's signature edit | 1.01 s, 210 files | 1.03 s, the program whole |
+| writing the record | 0.43 s | |
+
+Before the record kept facts, the kept lowering and references, the first
+edit of the entry's body took 1.05 s from the record, its lowering 2.08 s,
+and references to that function 1.81 s, each file checked against
+interfaces. The entry's check against interfaces reads every other file's
+interface, about 0.27 s, which is what a signature or impl edit of a leaf
+costs on top of the leaf's own check, since the entry imports it.
+
+References after an edit of the entry, with the program checked whole,
+took 97 s: the entry's unsaved text keeps the kept program from answering
+for the closed files (`keptClosed`), so each is built on its own.
 
 The entry imports every unit no other unit imports, so its check reads
 every other file's interface and holds their declarations: opening a leaf
@@ -3058,7 +3157,39 @@ open document after (the program is checked whole), and compares again.
 `TestServerOpensAProgramFromItsRecord` drives two servers over the protocol:
 the first writes the record after its lowering, and the second opens from
 it, building one file, takes its lowering's answer from the record, and
-checks the program whole at its first edit.
+takes its first edit in the program opened from the record.
+
+`TestOpenFromRecordEditsMatchAFullCheck` (`internal/analysis`, about 9
+seconds) writes the record of the texts
+before each step of the incremental harness's edit sequences (orderProject,
+layeredProject, rateProject, `genericEdits` over orderProject's files and a
+body edit of every file of every multi-file corpus project), opens every
+file from it and in a program checked whole, makes the step in the open
+document and compares every document dump for dump. A step after which
+the record's documents report nothing must be taken in the program opened
+from the record, unless it changes an impl or the program has an
+application type, and a body-only step must rebuild the installed
+analysis in place; one that leaves something to report must not be taken.
+The fuzz target's open-document edits go through the same path.
+`TestOpenFromRecordEditsMatchAFullCheck` (`internal/lsp`, about 160
+seconds) makes each of projectgen's edit kinds and its undoing in a server
+that opened a generated project from its record, with its entry, hub and a
+leaf open, and in one that checked it whole, and compares every request at
+every identifier but those that check the document whole (implementation,
+and references to an interface method), references and rename over the
+closed files among them; most edits must be taken from the record.
+`TestOpenFromRecordMatchesAFullCheck` requires a closed file's references
+to have been answered from a record. `TestStoredLoweringMatchesTheText`
+and `...Generated` (`internal/lsp`) lower the entry after edits from the
+record's kept lowering and require the diagnostics a lowering of the text
+reports, and a lowering file by file after each body edit.
+`TestRelinkChecksTheImportersOfAOnceWhoseTypeChanged` (`cmd/nomi`) found
+that the relink from file records, the server's lowering file by file and
+the record's edits read an unannotated `once` whose value changed as an
+edit that changes no interface, since the interface hash leaves `once`
+values out: a fresh check reported the importer's type error and the
+relinked `nomi check` printed `ok`. They now check and lower the importers
+again (`analysis.InferredOncesChanged`).
 `TestClosedFilesFromProgramsMatchTheirOwnBuilds` holds a closed file read
 from a kept program to a build of the file alone.
 
@@ -3241,6 +3372,16 @@ another size):
 
 ```
 NOMI_SCALE_LSP=1 go test ./internal/lsp -run TestScaleOpen -count=1 -v -timeout 0
+```
+
+The first edit of each of projectgen's kinds, checked whole and opened
+from its record: the edit's analysis, its propagation to the open
+importers, the edited document's lowering and references to a hub
+function, with the files each built (`NOMI_SCALE_EDITS` picks kinds by
+name):
+
+```
+NOMI_SCALE_LSP=1 go test ./internal/lsp -run TestScaleEdits -count=1 -v -timeout 0
 ```
 
 ### CI

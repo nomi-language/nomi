@@ -652,6 +652,9 @@ type FileCheck struct {
 	// Bodies are the keys of the files of Files read with their bodies
 	// (ProgramInterfaces.SetBodies).
 	Bodies []string
+	// namer names the declarations of the files the check read, made once
+	// for the check's facts (stored_edit.go).
+	namer *FactsNamer
 }
 
 // Check checks the file with key, which has an interface, against the

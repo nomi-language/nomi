@@ -3,7 +3,6 @@ package vmhost
 import (
 	"bytes"
 	"slices"
-	"sort"
 	"sync"
 	"sync/atomic"
 
@@ -195,21 +194,35 @@ func relowerAnalyzed(cfg config, abs, src string, a *analyzedlowering.Analyzed, 
 	}
 	moved := map[string]bool{}
 	oldDecls := map[string]map[string][32]byte{}
+	// The files whose interfaces changed, which the files that import them
+	// were lowered against.
+	signature := map[string]bool{}
 	for path := range changed {
 		name := st.names[path]
 		was, wasHash, wasNodes, ok1 := parsedInterface(name, path, st.texts[path])
-		now, nowHash, _, ok2 := parsedInterface(name, path, texts[path])
-		if !ok1 || !ok2 || wasHash != nowHash {
+		now, nowHash, nowNodes, ok2 := parsedInterface(name, path, texts[path])
+		if !ok1 || !ok2 {
 			return nil, false
+		}
+		// An unannotated `once` whose value changed may have another type.
+		if wasHash != nowHash || analysis.InferredOncesChanged(was, now) {
+			// A changed impl is seen by files that need not import this one.
+			if analysis.ImplsFingerprint(wasNodes) != analysis.ImplsFingerprint(nowNodes) {
+				return nil, false
+			}
+			signature[path] = true
 		}
 		moved[path] = !bytes.Equal(was, now)
 		oldDecls[path] = irbuild.DeclFingerprints(wasNodes)
 	}
-	paths := make([]string, 0, len(changed))
-	for path := range changed {
-		paths = append(paths, path)
+	paths, ok := importersToo(prog, changed, signature)
+	if !ok {
+		return nil, false
 	}
-	sort.Strings(paths)
+	relowering := map[string]bool{}
+	for _, path := range paths {
+		relowering[path] = true
+	}
 	if st.kept == nil {
 		kept, err := st.res.Keep()
 		if err != nil || len(kept.Declines) > 0 || len(kept.Refusals) > 0 {
@@ -230,9 +243,10 @@ func relowerAnalyzed(cfg config, abs, src string, a *analyzedlowering.Analyzed, 
 			}
 		}
 		var err error
-		if res, err = irbuild.LowerFile(one, kept, moved[path]); err != nil {
+		if res, err = irbuild.LowerFileAmong(one, kept, moved[path], relowering); err != nil {
 			return nil, false
 		}
+		relowering[path] = false
 		if kept, err = res.Rekeep(kept); err != nil {
 			return nil, false
 		}
