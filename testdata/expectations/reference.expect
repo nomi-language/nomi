@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 74
-declared-cases 854
+declared-cases 860
 failing 0
 C actors
 E 0
@@ -413,8 +413,8 @@ T ok Html.concat
 T ok Html.each
 C http
 E 0
-N 56
-H e4bf675233f2e2a14bda089fc1384f589e15e4c4484d41295153cb11ad34582c
+N 62
+H d5709425eb7646e40fe9aea3e2e8733c1a9999c141bc12fbd84055b9139fbd5f
 T ok Method.text
 T ok Method.parse
 T ok Status.from_code
@@ -444,6 +444,8 @@ T ok Response.html
 T ok Response.error
 T ok Response.redirect
 T ok Response.content
+T ok Response.with_headers
+T ok Response.with_default_headers
 T ok interface ToResponse
 T ok Protocols.to_string (impl Display for Protocols)
 T ok type Route
@@ -459,6 +461,10 @@ T ok CrossOrigin.check
 T ok http.cross_origin_protection
 T ok http.limit_body
 T ok http.wrap_routes
+T ok http.cors
+T ok http.log_requests
+T ok http.security_headers
+T ok http.request_id
 T ok http.file_server
 T ok http.serve_embedded
 T ok http.file_server_embedded

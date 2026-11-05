@@ -39,6 +39,7 @@ import {
     bool.Bool.{self, False, True}
     bytes.Bytes
     channels.{Channel, Receiver, Sender}
+    code_points.Codepoint
     context.Context
     display.Display
     duration.Duration
@@ -56,6 +57,7 @@ import {
     json.Json
     lists.List
     literals.{Fragment, Literal}
+    log.{self, Logger}
     maps.Map
     maybe.Maybe.{self, None, Some}
     net
@@ -67,6 +69,7 @@ import {
     tls
     unit.Unit
     url.{self, Query, Url}
+    uuid.Uuid
 }
 
 /// A request method. `Other` holds any method Go sends as written.
@@ -1349,6 +1352,54 @@ impl Response {
                 data,
             )
         )
+    }
+
+    /// `value` answered as a response, with each of `headers` set in
+    /// place of any value the response has for that name. Middleware uses
+    /// it on whatever its handler answered.
+    //! import std::html.Html
+    //! import std::http.Response
+    //!
+    //! r = Response.with_headers(Html"<p>hi</p>", Headers[#("Cache-Control", "no-store")])
+    //! assert Headers.get(r.headers, "Cache-Control") == Some("no-store")
+    //! assert Response.text(r) == Ok("<p>hi</p>")
+    //
+    pub fn with_headers(value: ToResponse, headers: Headers) -> Response {
+        response = ToResponse.to_response(value)
+        Headers(pairs) = headers
+
+        set = Iter.reduce(pairs, response.headers, fn acc, #(name, text) -> {
+            Headers.set(acc, name, text)
+        })
+
+        #{..response, headers: set}
+    }
+
+    /// `value` answered as a response, with each of `headers` the
+    /// response does not have already: a header the handler set is kept.
+    //! import std::http.Response
+    //!
+    //! r = Response.with_default_headers(
+    //!     Response{headers: Headers[#("X-Frame-Options", "SAMEORIGIN")]},
+    //!     Headers[#("X-Frame-Options", "DENY"), #("Referrer-Policy", "no-referrer")],
+    //! )
+    //!
+    //! assert Headers.get(r.headers, "X-Frame-Options") == Some("SAMEORIGIN")
+    //! assert Headers.get(r.headers, "Referrer-Policy") == Some("no-referrer")
+    //
+    pub fn with_default_headers(value: ToResponse, headers: Headers) -> Response {
+        response = ToResponse.to_response(value)
+        Headers(pairs) = headers
+
+        added = Iter.reduce(pairs, response.headers, fn acc, #(name, text) -> {
+            if Headers.has(response.headers, name) {
+                acc
+            } else {
+                Headers.add(acc, name, text)
+            }
+        })
+
+        #{..response, headers: added}
     }
 
     /// The whole body as text.
@@ -3012,6 +3063,394 @@ pub fn wrap_routes(
     wrap: (Handler) -> Handler,
 ) -> List<#(Route, Handler)> {
     routes |> Iter.map(fn #(route, handler) -> #(route, wrap(handler))) |> Iter.to_list()
+}
+
+/// Which cross-origin requests `cors` lets a browser make, and what it
+/// tells the browser about them. The defaults let no origin in.
+pub struct Cors {
+    /// The origins whose requests get CORS headers, matched exactly.
+    origins: List<Origin> = []
+    /// Lets every origin in with `Access-Control-Allow-Origin: *`. A
+    /// browser sends no cookies or credentials to `*`, so with this set
+    /// `credentials` is not sent: answering every origin with credentials
+    /// would let any site act as the signed-in user.
+    any_origin: Bool = False
+    /// The methods a preflight allows.
+    methods: List<Method> = [Method.Get, Method.Head, Method.Post]
+    /// The request headers a preflight allows, beyond the ones a browser
+    /// always may send (`Accept`, `Content-Type` of a form, and a few
+    /// more).
+    allowed_headers: List<String> = []
+    /// The response headers a page's script may read, beyond the few a
+    /// browser always shows it.
+    exposed_headers: List<String> = []
+    /// Lets the browser send cookies and credentials, and the page read
+    /// the response to such a request.
+    credentials: Bool = False
+    /// How long a browser may keep a preflight's answer; `None` leaves it
+    /// to the browser, a few seconds.
+    max_age: Maybe<Duration> = None
+}
+
+/// Middleware that answers CORS for the origins `options` allows, so a
+/// page on another origin, such as a frontend on its own host, can call
+/// the handler from a browser.
+///
+/// A preflight, an `OPTIONS` request with `Origin` and
+/// `Access-Control-Request-Method`, is answered `204 No Content` here and
+/// never reaches the handler. Any other request reaches it, and its
+/// response gets `Access-Control-Allow-Origin` with the request's origin
+/// when that origin is allowed. A request from an origin that is not
+/// allowed gets no CORS headers, so the browser keeps the response from
+/// the page; the handler still runs, as it would for a form posted from
+/// that origin, so pair `cors` with `cross_origin_protection` or
+/// credentials checks for requests that change state. Every response
+/// gets `Vary: Origin`, so a cache does not hand one origin's answer to
+/// another.
+//! import std::http.{self, Body, Cors, Method, Origin, Request, Response, Status}
+//! import std::http_testing
+//!
+//! api = fn _: Request -> Response{body: Body.Text("data")}
+//!
+//! app =
+//!     api
+//!     |> http.cors(Cors{
+//!         origins: [Origin`https://app.example.com`],
+//!         methods: [Method.Get, Method.Post, Method.Delete],
+//!         allowed_headers: ["Content-Type", "Authorization"],
+//!     })
+//!
+//! from = fn method: Method, origin: String -> #{
+//!     ..http_testing.request(method, "/api/items"),
+//!     headers: Headers[#("Origin", origin)],
+//! }
+//!
+//! ok = app(from(Method.Get, "https://app.example.com"))
+//! assert Headers.get(ok.headers, "Access-Control-Allow-Origin") == Some("https://app.example.com")
+//! assert Headers.get(ok.headers, "Vary") == Some("Origin")
+//! assert Response.text(ok) == Ok("data")
+//!
+//! refused = app(from(Method.Get, "https://evil.example"))
+//! assert Headers.get(refused.headers, "Access-Control-Allow-Origin") == None
+//! assert Response.text(refused) == Ok("data")
+//!
+//! asking = from(Method.Options, "https://app.example.com")
+//!
+//! preflight = app(
+//!     #{..asking, headers: Headers.set(asking.headers, "Access-Control-Request-Method", "DELETE")}
+//! )
+//!
+//! assert preflight.status == Status.no_content
+//!
+//! assert Headers.get(preflight.headers, "Access-Control-Allow-Methods") == Some("GET, POST, DELETE")
+//!
+//! assert Headers.get(preflight.headers, "Access-Control-Allow-Headers")
+//!     == Some("Content-Type, Authorization")
+//
+pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response {
+    fn request -> {
+        origin = Headers.get(request.headers, "Origin")
+
+        allowed = case origin {
+            Some(o) -> options.any_origin or Iter.any(options.origins, fn a -> "${a}" == o)
+            None -> False
+        }
+
+        preflight = request.method == Method.Options
+            and origin != None
+            and Headers.has(request.headers, "Access-Control-Request-Method")
+
+        if preflight {
+            vary = Headers[
+                #("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"),
+            ]
+
+            if not allowed { return Response{status: Status.no_content, headers: vary} }
+
+            methods =
+                options.methods
+                |> Iter.map(Method.text)
+                |> String.join(", ")
+
+            headers =
+                cors_origin(vary, options, Maybe.with_default(origin, ""))
+                |> Headers.set("Access-Control-Allow-Methods", methods)
+                |> set_listed("Access-Control-Allow-Headers", options.allowed_headers)
+
+            age = case options.max_age {
+                Some(d) ->
+                    Headers.set(headers, "Access-Control-Max-Age", "${Duration.as_seconds(d)}")
+
+                None ->
+                    headers
+            }
+
+            return Response{status: Status.no_content, headers: age}
+        }
+
+        response = ToResponse.to_response(handler(request))
+
+        headers = case origin {
+            Some(o) when allowed ->
+                cors_origin(response.headers, options, o)
+                |> set_listed("Access-Control-Expose-Headers", options.exposed_headers)
+
+            _ ->
+                response.headers
+        }
+
+        #{..response, headers: Headers.add(headers, "Vary", "Origin")}
+    }
+}
+
+fn cors_origin(headers: Headers, options: Cors, origin: String) -> Headers {
+    if options.any_origin {
+        Headers.set(headers, "Access-Control-Allow-Origin", "*")
+    } else {
+        set = Headers.set(headers, "Access-Control-Allow-Origin", origin)
+
+        if options.credentials {
+            Headers.set(set, "Access-Control-Allow-Credentials", "true")
+        } else {
+            set
+        }
+    }
+}
+
+fn set_listed(headers: Headers, name: String, values: List<String>) -> Headers {
+    if Iter.is_empty(values) {
+        headers
+    } else {
+        Headers.set(headers, name, String.join(values, ", "))
+    }
+}
+
+/// Middleware that writes one `Info` record to `logger` for each
+/// request, after the handler answers: `request` with the `method`, the
+/// `path`, the response's `status`, `duration_ms`, the time the handler
+/// took, and `bytes` when the body's length is known without reading it
+/// (a streamed body's is not). A request that carries `X-Request-Id`
+/// adds it as `request_id`, so put `request_id` after `log_requests` in a
+/// pipe, outside it, to log the id it sets.
+//! import std::http.{self, Body, Method, Request, Response, Status}
+//! import std::http_testing
+//! import std::log
+//! import std::log_testing
+//!
+//! hello = fn _: Request -> Response{status: Status.created, body: Body.Text("hello")}
+//!
+//! got = log_testing.run(fn logger -> {
+//!     app = hello |> http.log_requests(logger) |> http.request_id()
+//!     request = http_testing.request(Method.Post, "/items?x=1")
+//!     app(#{..request, headers: Headers[#("X-Request-Id", "req-7")]})
+//! })
+//!
+//! record = List.head(got.records)!
+//! assert record.message == "request"
+//! assert List.contains(record.fields, log.string("method", "POST"))
+//! assert List.contains(record.fields, log.string("path", "/items"))
+//! assert List.contains(record.fields, log.int("status", 201))
+//! assert List.contains(record.fields, log.int("bytes", 5))
+//! assert List.contains(record.fields, log.string("request_id", "req-7"))
+//
+pub fn log_requests(handler: Handler, logger: Logger) -> (Request) -> Response {
+    fn request -> {
+        started = Instant.now()
+        response = ToResponse.to_response(handler(request))
+        took = Instant.between(started, Instant.now())
+
+        size = case response.content_length {
+            Some(n) -> Some(n)
+            None -> known_length(response.body)
+        }
+
+        id = Headers.get(request.headers, "X-Request-Id")
+
+        fields = [
+            log.string("method", Method.text(request.method)),
+            log.string("path", request.url.path),
+            log.int("status", Status.code(response.status)),
+            log.float("duration_ms", Int.to_float(Duration.as_micros(took)) / 1000.0),
+        ]
+
+        sized = case size {
+            Some(n) -> fields + [log.int("bytes", n)]
+            None -> fields
+        }
+
+        tagged = case id {
+            Some(i) -> sized + [log.string("request_id", i)]
+            None -> sized
+        }
+
+        log.info(logger, "request", tagged)
+        response
+    }
+}
+
+fn known_length(body: Body) -> Maybe<Int> {
+    case body {
+        .Empty -> Some(0)
+        .Text(text) -> Some(Bytes.length(String.to_bytes(text)))
+        .Bytes(data) -> Some(Bytes.length(data))
+        _ -> None
+    }
+}
+
+/// The headers `security_headers` adds to each response that does not
+/// set them itself. A `None` leaves that header out.
+pub struct SecurityHeaders {
+    /// `X-Content-Type-Options: nosniff`: the browser takes the
+    /// `Content-Type` as sent and never guesses a script from a text file.
+    nosniff: Bool = True
+    /// `Referrer-Policy`: how much of the page's URL a link or a fetch
+    /// sends on.
+    referrer_policy: Maybe<String> = Some("strict-origin-when-cross-origin")
+    /// `X-Frame-Options`: `DENY` keeps every other page from framing this
+    /// one, against clickjacking. A `Content-Security-Policy` with
+    /// `frame-ancestors` says the same to newer browsers.
+    frame_options: Maybe<String> = Some("DENY")
+    /// `Strict-Transport-Security`, such as `max-age=63072000;
+    /// includeSubDomains`: the browser uses only HTTPS for the host from
+    /// then on. Send it only from a host served over HTTPS for good.
+    strict_transport_security: Maybe<String> = None
+    /// `Content-Security-Policy`, such as `default-src 'self'`.
+    content_security_policy: Maybe<String> = None
+}
+
+/// Middleware that adds the headers `options` names to each response, as
+/// defaults: a header the handler set is kept. With no options it sends
+/// `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+/// strict-origin-when-cross-origin` and `X-Frame-Options: DENY`.
+//! import std::http.{self, Body, Method, Request, Response, SecurityHeaders}
+//! import std::http_testing
+//!
+//! page = fn r: Request -> {
+//!     if r.url.path == "/embed" {
+//!         Response{headers: Headers[#("X-Frame-Options", "SAMEORIGIN")]}
+//!     } else {
+//!         Response{body: Body.Text("page")}
+//!     }
+//! }
+//!
+//! app = page |> http.security_headers()
+//! plain = app(http_testing.request(Method.Get, "/"))
+//! assert Headers.get(plain.headers, "X-Content-Type-Options") == Some("nosniff")
+//! assert Headers.get(plain.headers, "Referrer-Policy") == Some("strict-origin-when-cross-origin")
+//! assert Headers.get(plain.headers, "X-Frame-Options") == Some("DENY")
+//! assert Headers.get(plain.headers, "Strict-Transport-Security") == None
+//!
+//! assert Headers.get(app(http_testing.request(Method.Get, "/embed")).headers, "X-Frame-Options")
+//!     == Some("SAMEORIGIN")
+//!
+//! strict =
+//!     page
+//!     |> http.security_headers(SecurityHeaders{
+//!         strict_transport_security: Some("max-age=63072000"),
+//!         content_security_policy: Some("default-src 'self'"),
+//!     })
+//!
+//! sent = strict(http_testing.request(Method.Get, "/"))
+//! assert Headers.get(sent.headers, "Strict-Transport-Security") == Some("max-age=63072000")
+//! assert Headers.get(sent.headers, "Content-Security-Policy") == Some("default-src 'self'")
+//
+pub fn security_headers(handler: Handler, options: SecurityHeaders = SecurityHeaders{}) -> (
+    Request
+) -> Response {
+    named = [
+        if options.nosniff {
+            Some(#("X-Content-Type-Options", "nosniff"))
+        } else {
+            None
+        },
+        options.referrer_policy |> Maybe.map(fn v -> #("Referrer-Policy", v)),
+        options.frame_options |> Maybe.map(fn v -> #("X-Frame-Options", v)),
+        options.strict_transport_security |> Maybe.map(fn v -> #("Strict-Transport-Security", v)),
+        options.content_security_policy |> Maybe.map(fn v -> #("Content-Security-Policy", v)),
+    ]
+
+    defaults = Headers(
+        Iter.reduce(named, [], fn acc, header -> {
+            case header {
+                Some(pair) -> acc + [pair]
+                None -> acc
+            }
+        })
+    )
+
+    fn request -> Response.with_default_headers(handler(request), defaults)
+}
+
+/// Middleware that gives each request an id in `header`, `X-Request-Id`
+/// unless set, and sends it back on the response. It keeps an id the
+/// request came with when `trust_incoming` holds and the id is 1 to 128
+/// letters, digits and `-_.:+/=`; otherwise it makes a random UUID. The
+/// handler reads the id from the request's headers, and `log_requests`
+/// logs it when it runs inside `request_id`, before it in a pipe.
+//! import std::http.{self, Body, Method, Request, Response}
+//! import std::http_testing
+//!
+//! echo = fn r: Request -> Response{body: Body.Text(Headers.get(r.headers, "X-Request-Id")!)}
+//! app = echo |> http.request_id()
+//!
+//! made = app(http_testing.request(Method.Get, "/"))
+//! id = Headers.get(made.headers, "X-Request-Id")!
+//! assert String.length(id) == 36
+//! assert Response.text(made) == Ok(id)
+//!
+//! given = fn id: String -> #{
+//!     ..http_testing.request(Method.Get, "/"),
+//!     headers: Headers[#("X-Request-Id", id)],
+//! }
+//!
+//! assert Headers.get(app(given("abc-123")).headers, "X-Request-Id") == Some("abc-123")
+//! assert Headers.get(app(given("bad id\n")).headers, "X-Request-Id") != Some("bad id\n")
+//!
+//! untrusting = echo |> http.request_id(trust_incoming: False)
+//! assert Headers.get(untrusting(given("abc-123")).headers, "X-Request-Id") != Some("abc-123")
+//
+pub fn request_id(
+    handler: Handler,
+    header: String = "X-Request-Id",
+    trust_incoming: Bool = True,
+) -> (Request) -> Response {
+    fn request -> {
+        incoming = if trust_incoming {
+            Headers.get(request.headers, header)
+            |> Maybe.flat_map(fn t -> if is_request_id(t) { t })
+        } else {
+            None
+        }
+
+        id = case incoming {
+            Some(given) -> Some(given)
+            None -> Uuid.v4() |> Result.to_maybe() |> Maybe.map(fn u -> "${u}")
+        }
+
+        case id {
+            Some(text) -> {
+                tagged = #{..request, headers: Headers.set(request.headers, header, text)}
+                Response.with_headers(handler(tagged), Headers[#(header, text)])
+            }
+
+            None ->
+                ToResponse.to_response(handler(request))
+        }
+    }
+}
+
+fn is_request_id(text: String) -> Bool {
+    codes = String.to_codepoints(text) |> Iter.map(Codepoint.to_int) |> Iter.to_list()
+    count = Iter.count(codes)
+
+    count >= 1
+        and count <= 128
+        and Iter.all(codes, fn c -> {
+            (c >= 48 and c <= 57)
+                or (c >= 65 and c <= 90)
+                or (c >= 97 and c <= 122)
+                or List.contains([45, 95, 46, 58, 43, 47, 61], c)
+        })
 }
 
 /// Go's `ServeFile`: the file at `path` as the response to `request`,
