@@ -94,7 +94,10 @@ The exit status is the same as in text mode.
 name. A tool is an entry point without being listed in `entry_points`. It
 is an ordinary program, run in the current directory with the same access to files, the network and output
 that `nomi run` gives a program, and runs only when someone runs it.
-`<module>` is the current module's name or one its `go.mod` requires. It
+`<module>` is the current module's name or one its `go.mod` requires. A
+dependency's tool runs with the current project's dependencies, at the
+versions its `go.mod` lists, as `go run` of a dependency's command does;
+the dependency's own `go.mod` only says which modules it needs. It
 is how a module ships a code generator, such as sqlkit's `nomi tool
 sqlkit generate` ([Databases](/databases/)), which writes ordinary `.nomi` files a program
 commits.

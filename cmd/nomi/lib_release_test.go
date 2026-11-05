@@ -406,3 +406,86 @@ func TestLibRelease_WhatNeedsGoIsNamed(t *testing.T) {
 		}
 	})
 }
+
+// TestLibRelease_ToolOfAModuleFromTheCache: `nomi tool sqlkit generate` runs
+// with sqlkit from the module cache, whose go.mod replaces its sibling lib/
+// modules with directories the cache does not hold. A Go module's replaces
+// apply only when it is the main module, so the tool loads its modules as
+// the project's go.mod has them, and it writes the shop example's files as
+// committed: on the release's prebuilt lib wrapper with no Go, and in a
+// wrapper built with Go for a source build of nomi.
+func TestLibRelease_ToolOfAModuleFromTheCache(t *testing.T) {
+	t.Parallel()
+	b := libRelease(t)
+	t.Run("prebuilt, no Go", func(t *testing.T) {
+		t.Parallel()
+		proj := t.TempDir()
+		libProject(t, b, proj, libTestVersion, "")
+		checkShopTool(t, libEnv(t, b, t.TempDir()), proj, exe(filepath.Join(b.install, "nomi")))
+	})
+	t.Run("a wrapper built with Go", func(t *testing.T) {
+		t.Parallel()
+		goBin, err := exec.LookPath("go")
+		if err != nil {
+			t.Skip("no go toolchain")
+		}
+		tmp := t.TempDir()
+		// The lib/ modules from the fake proxy, their Go dependencies from
+		// this machine's module cache, which libRelease's `go mod download`
+		// filled, served as a second file proxy.
+		parentModCache := goEnv(t, goBin, "GOMODCACHE")
+		env := withUserDirs([]string{
+			"HOME=" + filepath.Join(tmp, "home"),
+			"PATH=" + os.Getenv("PATH"),
+			"TERM=dumb",
+			"NOMI_COLOR=never",
+			"NOMI_FFIRUN_CACHE_ROOT=" + filepath.Join(tmp, "nomi-cache"),
+			"NOMI_TOOLCHAIN_ROOT=" + filepath.Join(tmp, "toolchains"),
+			"GOPROXY=" + fileuri.FromPath(b.proxy) + "," + fileuri.FromPath(filepath.Join(parentModCache, "cache", "download")),
+			"GOSUMDB=off",
+			"GOTOOLCHAIN=local",
+			"GOMODCACHE=" + filepath.Join(tmp, "modcache"),
+			"GOPATH=" + filepath.Join(tmp, "gopath"),
+			"GOCACHE=" + goEnv(t, goBin, "GOCACHE"),
+			"GOFLAGS=-modcacherw",
+		})
+		proj := t.TempDir()
+		libProject(t, b, proj, libTestVersion, "")
+		checkShopTool(t, env, proj, nomiBin)
+	})
+}
+
+// checkShopTool runs `nomi tool sqlkit generate` in the lib project at proj
+// with its generated files removed, and checks that it writes them as the
+// shop example commits them, and that `--check` then passes.
+func checkShopTool(t *testing.T, env []string, proj, nomi string) {
+	t.Helper()
+	want := map[string]string{}
+	for _, name := range []string{"queries.nomi", "schema.nomi", "schema_test.nomi"} {
+		data, err := os.ReadFile(filepath.Join(proj, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want[name] = string(data)
+		if err := os.Remove(filepath.Join(proj, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gen := runProcess(t, env, proj, "", nomi, "tool", "sqlkit", "generate")
+	if gen.exit != 0 {
+		t.Fatalf("nomi tool sqlkit generate exited %d:\n%s%s", gen.exit, gen.stdout, gen.stderr)
+	}
+	for name, text := range want {
+		got, err := os.ReadFile(filepath.Join(proj, name))
+		if err != nil {
+			t.Fatalf("the tool wrote no %s: %v", name, err)
+		}
+		if string(got) != text {
+			t.Errorf("the tool wrote %s as\n%s\nwant the committed\n%s", name, got, text)
+		}
+	}
+	check := runProcess(t, env, proj, "", nomi, "tool", "sqlkit", "generate", "--check")
+	if check.exit != 0 {
+		t.Fatalf("nomi tool sqlkit generate --check exited %d:\n%s%s", check.exit, check.stdout, check.stderr)
+	}
+}

@@ -37,6 +37,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/nomi-language/nomi/internal/modcache"
 )
 
 // TestTimeoutEnv is the environment variable that hands the test wrapper
@@ -162,7 +164,10 @@ func Prepare(entryPath string) (*Result, error) {
 	if !script {
 		sourceRoot = findNomiPackageRoot(sourceRoot, projectRoot)
 	}
-	return prepareModule(projectRoot, sourceRoot, absEntry)
+	// A dependency's tool builds in the project's module, which requires
+	// the dependency (modcache.MainModule): the go.mod at the tool's own
+	// root is not the main module's, and its replaces are not read.
+	return prepareModule(modcache.MainModule(projectRoot), sourceRoot, absEntry)
 }
 
 // prepareModule is Prepare for a program whose files are under sourceRoot,
@@ -199,7 +204,14 @@ func prepareModule(projectRoot, sourceRoot, absEntry string) (*Result, error) {
 		return nil, err
 	}
 
-	cacheDir, err := cacheDirForProject(projectRoot)
+	key := projectRoot
+	if rel, err := filepath.Rel(projectRoot, sourceRoot); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		// A dependency's tool (modcache.MainModule) builds in the project's
+		// module with other bindings than the project's own program, so its
+		// wrapper is kept apart from the project's.
+		key = projectRoot + "\x00" + sourceRoot
+	}
+	cacheDir, err := cacheDirForKey(key, projectRoot, cacheKindRun)
 	if err != nil {
 		return nil, err
 	}
