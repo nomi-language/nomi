@@ -49,8 +49,12 @@ import (
 )
 
 // stdBaseModules are the modules the stdlib is first built with, with
-// every module they import: the prelude, which every program file imports.
-var stdBaseModules = []string{"prelude"}
+// every module they import: the prelude, which every program file imports,
+// and std/assertions, whose AssertionFailure is the error every test, `?`
+// in a test and `assert` carries (analysis.TypeAssertionFailure), which a
+// file declaring tests does not import, and which the first build that
+// holds it installs for the process.
+var stdBaseModules = []string{"prelude", "assertions"}
 
 // stdCore is a stdlib built from an artifact a module at a time: the
 // artifact, the modules built so far (cur, the latest snapshot) and what
@@ -190,7 +194,7 @@ func (c *stdCore) Extend(have map[string]*analysis.FileAnalysis, names []string)
 		}
 		break
 	}
-	return cur.Ensure(names...).Files
+	return cur.Ensure(names...).Latest().Files
 }
 
 // ModuleNames is analysis.StdSource's.
@@ -589,12 +593,20 @@ func loadShared() *stdCore {
 
 // lazyFromArtifact is the stdlib art holds with its base modules built. A
 // stdlib with errors (Errors) is built whole, so every module's diagnostics
-// name the paths a build gives them.
+// name the paths a build gives them, and so is every stdlib under
+// NOMI_STD_WHOLE=1.
 func lazyFromArtifact(art *stdArtifact) (*stdCore, error) {
 	c := newStdCore(art)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	lib, err := c.ensureLocked(stdBaseModules)
+	first := stdBaseModules
+	if os.Getenv("NOMI_STD_WHOLE") == "1" {
+		// Every module in one build, as before the stdlib was built a
+		// module at a time: what a lazily built stdlib's answers are
+		// compared with (TestStdLazyRunsAsWhole).
+		first = c.names
+	}
+	lib, err := c.ensureLocked(first)
 	if err != nil {
 		return nil, err
 	}

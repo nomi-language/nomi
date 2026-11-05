@@ -88,6 +88,9 @@ func discoverProject(entryNodes []ast.Node, projectRoot string, loader FileLoade
 // (`std/<name>`) of each stdlib module a walked file imports in a block,
 // when stdBlock is not nil: a module the walk leaves to the shared stdlib
 // analysis, which a lazily built stdlib must have built (StdSource).
+// stdJSONKey is std/json's module key.
+const stdJSONKey = "std/json"
+
 func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLoader, mfst *Manifest, analyzed func(key string) bool, reused map[string]reusedFile, roots []string, stdBlock func(key string)) (*Project, error) {
 	p := &Project{
 		Entry:       entryNodes,
@@ -209,6 +212,15 @@ func discoverProjectStd(entryNodes []ast.Node, projectRoot string, loader FileLo
 			stdBlock(strings.Join(path, "/"))
 		}
 		*stdBlocks = (*stdBlocks)[:0]
+		for _, n := range nodes {
+			if fd, ok := n.(*ast.FuncDef); ok && fd.Export {
+				// An exported function's arguments and result cross as
+				// JSON, through std/json's FromJson and ToJson, which the
+				// file need not import.
+				stdBlock(stdJSONKey)
+				break
+			}
+		}
 		return paths
 	}
 	for _, mp := range walk(entryNodes) {

@@ -824,11 +824,19 @@ The bundle has two sections. The shared one is the shared modules' IR, one
 ir image, and per module what lowering decided for each declaration: the
 outcome fields of each `stdFunc` and `stdOnce` (whether a body lowered, its
 refusal, its arity and default wrappers, its IR body) and the module's
-unlowered table. A process builds each module's view as `buildStdlibIndex`
-does, which reads std's declarations (built from interfaces, no body
-checked) and takes about 2.5 ms, and restores the module's outcome in place
-of lowering it (`restoreStdModule`), in the same order, so the index it
-files is the one a lowering would file. The listed
+unlowered table, recorded once every module is filed, so each outcome is
+the one the whole stdlib gives it (filing another module's declaration of
+one spelling may refuse it, `addOverload`). A process decodes the image and
+the records once, and restores a module when the shared stdlib has built it
+(`stdlibIndex.withModules`, which `stdlibLowering` runs when `std.Shared`
+has grown): it builds the module's view as `buildStdlibIndex` does, from
+std's declarations (built from interfaces, no body checked), restores the
+module's outcome in place of lowering it (`restoreStdModule`), and files
+every restored module again in the bundle's order, the lowering's, in a new
+index, so a gen holding the old one reads it unchanged. Filing a part of
+the stdlib marks no declaration the whole would not, and the index is the
+one a lowering of those modules would file. Every module's IR is the
+image's, which a program links whole. The listed
 section is the kept lowering, its modules one image whose symbols name the
 shared modules' by linkage name, decoded against the process's shared
 lowering with an `ir.Linker` when a program first reaches a listed module.
@@ -857,9 +865,13 @@ process), the cache is under the system temp directory.
 A bundle is checked before it is used: its own version and
 `ir.FormatVersion`, a digest of the embedded std sources (`std.Digest`), a
 digest of the host function registry the lowering reads, and the fixtures
-flag must be the process's, each section's CRC must hold, and every module,
-declaration and `once` it names must be the one the process's view holds at
-that place. A cached bundle that fails is ignored and written again, a
+flag must be the process's, each section's CRC must hold, it must name each
+module the stdlib lowers once, and every declaration and `once` it names
+must be the one the process's view holds at that place, which a module's
+restore checks. A module that does not restore later in a process is
+lowered (in a test it panics: the digest says the bundle is this stdlib's).
+`decodeStdBundle`, which the tests use, restores every module and checks
+the bundle's order too. A cached bundle that fails is ignored and written again, a
 listed section that fails costs only itself, and an embedded bundle that
 fails is reported on stderr, since the build that embedded it is broken.
 Positions name std files `std/<file>` in the bundle and the process's
@@ -1346,17 +1358,19 @@ of the exact result as a signed int64, so a hash stays a 64-bit number.
 ## Stdlib
 
 `std/` is one Nomi module embedded into the binaries. Each process builds it
-once from its modules' interfaces and checks a module's bodies only when
-something reads them (below). Its lowering, the shared modules and one
-lowering of all the modules in `programStdModules`, which each program
-declares and links by name, is decoded from a std bundle the binary embeds
-or caches, and lowered only by a process that has neither (see
+from its modules' interfaces, a module at a time as its programs reach them,
+and checks a module's bodies only when something reads them (below). Its
+lowering, the shared modules and one lowering of all the modules in
+`programStdModules`, which each program declares and links by name, is
+decoded from a std bundle the binary embeds or caches, a module at a time
+too, and lowered only by a process that has neither (see
 [IR builder](#ir-builder) and [The std bundle](#the-std-bundle)).
 
 The analysis also works out the stdlib's share of a program's impl index and
-coherence facts once. A build folds only its own files and lays them over
-that base, which no build writes. The `TestStdBase_*` tests in
-`internal/analysis` and `vmhost` hold it to a build that folds every file.
+coherence facts once per stdlib a process has built. A build folds only its
+own files and lays them over that base, which no build writes. The
+`TestStdBase_*` tests in `internal/analysis` and `vmhost` hold it to a build
+that folds every file.
 
 Stdlib files import each other with bare paths (`import iter.Iter`); code
 outside writes `std/iter`.
@@ -1419,13 +1433,61 @@ the facts, builds from the interfaces as a later process does and writes
 the artifact. An artifact that does not decode or build is made again.
 `NOMI_DEBUG_STD_BUNDLE=1` reports why one was not used.
 
-Building the stdlib this way takes about 53 ms, against 345 ms to analyze
-it from source, and a built `nomi` runs hello world in 0.08 s against 0.38
-s, and the tour's worker starts in 0.55-0.70 s under Node against 2.2 s. The
-first run of a new binary pays about 0.8 s. What remains is the
-sweeps over every module's declarations: interfaces decoded straight into
-symbols and types, and only a program's std closure read, would cut it
-further.
+Building every module this way takes about 53 ms, against 345 ms to analyze
+it from source. The first run of a new binary pays about 0.8 s.
+
+### The stdlib a module at a time
+
+`std.Shared` builds only the modules something has reached
+(`std/shared.go`, `stdCore`): at first the prelude and std/assertions with
+every module they import (`stdBaseModules`, 47 of 101 modules), then each
+module a build reaches with every module it imports. What a module imports
+is the artifact's index, written when the interfaces are extracted
+(`analysis.StdModuleImports`): its imports at any depth, its bodies' and
+attached tests' included, since checking its bodies resolves them all.
+std/assertions is in the base because every test, `?` in a test and
+`assert` carries its `AssertionFailure`, which a file declaring tests does
+not import, and the first build that holds it installs it for the process
+(`analysis.TypeAssertionFailure`).
+
+A build against the shared stdlib extends it before it builds anything
+(`analysis.StdSource`, installed by `std.Shared`): discovery asks for each
+stdlib module a walked file imports, at the top level or in a block, and
+for std/json when a file declares an `export fn`, whose arguments and
+result cross as JSON; a build with no loader asks for the entry's imports.
+The build then runs over the largest stdlib built so far, so its base is
+the one the next build forms. A module is built against those already
+built (`analysis.BuildStdDeclarationsOver`), its imports of them resolving
+to their analyses as a program's do, with their scopes as the program's
+`StdlibModuleScopes`. Its facts are installed then (`InstallModules`), and
+the `StdBase` of the larger stdlib is formed when a build first asks for it
+(`StdSource.Base`), so a run forms one.
+
+Each extension is a new `StdLib`, a snapshot sharing the smaller one's
+analyses: a caller holding one keeps a consistent view while another
+goroutine extends the stdlib, and asks `Latest` for the larger one after a
+build (the front end does after its build, before telling a shared std
+module from its own files). `Ensure` builds named modules; `All` (and
+`AllBodies`) builds every module, which the language server, `nomi mcp`
+and std/compiler use, since they read the whole stdlib.
+`NOMI_STD_WHOLE=1` builds every module in one build at the first call, as
+before; the tests below compare a run on the lazy stdlib with a run on it.
+
+Two rules make a part of the stdlib answer as the whole does. A program can
+reach no declaration of a module it does not import, directly or through
+what it imports, and an impl lives in its interface's or its type's module,
+one either imports, or a base module, so a program's impl index holds every
+impl it could select (`TestShared_ImplsAreBuiltWithWhatTheyImplement`);
+std is one Nomi module, so the orphan rule alone would allow an impl
+anywhere. And a module built later is the module built at once
+(`TestShared_LazyModulesAreEagerModules`), except that an annotation's
+reference to another module's declaration holds a copy of that
+declaration's symbol, typed when the module it names was built earlier,
+which the eager build's order leaves untyped.
+
+A built `nomi` runs hello world, with no program record, in about 0.05 s
+against 0.12 s before (the std setup about 23 ms of it against 73 ms), and
+the tour's worker starts faster in proportion.
 
 ## std and lib
 
@@ -2837,6 +2899,28 @@ stdlib from interfaces, and a test that runs a built `nomi` runs it on a
 cached or fresh artifact, which is where a fact a program's check reads
 from a body that no body check had yet put in place (once types, before
 `BuildStdDeclarations` inferred them) showed.
+
+### A stdlib built a module at a time answers as the whole one
+
+`TestShared_LazyModulesAreEagerModules` (`std`) builds the stdlib from the
+artifact's base and adds every module alone, in three shuffled orders, and
+holds each module to the one built with every module at once: its
+declarations (`DumpDeclarationsForTest`) before any body is checked, its
+whole analysis once `Bodies` has checked them, and the stdlib's
+diagnostics. `TestShared_ImplsAreBuiltWithWhatTheyImplement` holds the impl
+placement the laziness relies on ([the stdlib a module at a
+time](#the-stdlib-a-module-at-a-time)).
+`TestStdLazyRunsAsWholeSample` and `TestStdLazyRunsAsWholeRotating`
+(`cmd/nomi`) run `nomi check` and `nomi run`, or `nomi test` for a file
+that declares tests, on corpus and stdlib files in fresh processes, on the
+lazy stdlib and under `NOMI_STD_WHOLE=1`, and require the same output and
+exit: the sample holds files that reach the stdlib in ways an import does
+not say (an `export fn`, a boot, a message catalog, embedded files, a std
+module's own cases), the rotating set 12 files of `tests/` and `std/` a
+day. `internal/expectation`'s suites run in one process on the lazy
+stdlib, which grows as the corpus runs, and match their records.
+`internal/irbuild`'s tests ask about the whole stdlib (its spec tables, its
+lowering's index), so its `TestMain` builds every module first (`std.All`).
 
 ### Every expression has a type after checking
 

@@ -17,9 +17,9 @@ import (
 // import, directly or through the modules it imports.
 type StdSource interface {
 	// Extend answers have with the named modules, and every module they
-	// import, built: the analyses of a stdlib at least as large as have's.
-	// A name that is no module of the stdlib is left out, and when nothing
-	// is left to build it answers have.
+	// import, built: the analyses of the largest stdlib built so far, which
+	// holds have's. A name that is no module of the stdlib is left out.
+	// Have itself when it is no part of this stdlib.
 	Extend(have map[string]*FileAnalysis, names []string) map[string]*FileAnalysis
 	// ModuleNames answers every module of the stdlib, built or not, by its
 	// name under std/ ("io", "prelude"), sorted.

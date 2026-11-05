@@ -794,6 +794,14 @@ func stdBodies(module string) {
 	}
 }
 
+// ensureStdModule has the shared stdlib build module, and what it imports,
+// when it has not yet: a module's cases and its reference editors lower it
+// from the stdlib's analysis and lowering, which hold only the modules
+// built (std.Shared).
+func ensureStdModule(module string) {
+	std.Shared().Ensure(module)
+}
+
 // sharedStdTestDecls is the shared stdlib's std.StdLib.TestDecls.
 func sharedStdTestDecls(module string) ([]ast.Node, error) {
 	return std.Shared().TestDecls(module)
