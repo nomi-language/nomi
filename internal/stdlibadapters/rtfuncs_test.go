@@ -467,6 +467,8 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"path_host.join":                     unary(strList("data", "log.txt"), strList("data/", "/log.txt"), strList("", "a"), strList("/", "etc"), strList("", ""), strList()),
 		"path_host.base":                     unary(hStr("data/log.txt"), hStr("data/"), hStr("/"), hStr(""), hStr("a/.."), hStr("//")),
 		"path_host.dir":                      unary(hStr("a/b"), hStr("/etc"), hStr("log.txt"), hStr("/"), hStr("."), hStr("../a")),
+		"mail_host.quoted_printable":         unary(hStr("a=b ö"), hStr("end \nnext"), hStr(strings.Repeat("x", 80)), hStr("a\r\nb\rc"), hStr("tail\t"), hStr("")),
+		"mail_host.date":                     unary(hInt(1793638245_000000000), hInt(951782400_000000000), hInt(0), hInt(-1)),
 		"http_host.headers_wire":             cases(args(strList("b", "2", "a", "1", "B", "3"), strList()), args(strList("x", " a\r\nb ", "y", "1"), strList("Y")), args(strList(), strList())),
 		"http_host.parse_http_version":       unary(hStr("HTTP/1.1"), hStr("HTTP/2.0"), hStr("HTTP/1.-1"), hStr("HTTP/10.0"), hStr("http/1.1"), hStr("")),
 		"http_host.basic_auth":               unary(hStr("Basic YW5uOnB3"), hStr("basic YW5uOnB3OmV4dHJh"), hStr("Bearer x"), hStr("Basic !!"), hStr("Basic /w=="), hStr("")),

@@ -842,17 +842,17 @@ T
 C mail
 E 0
 N 10
-H 31e5481552cf840928e9c8b7200821c8fed75d6673653dda10b128ad81056c41
-T ok <root>/std/mail.nomi :: Address //! test lines 111-114
-T ok <root>/std/mail.nomi :: impl / new //! test lines 126-135
-T ok <root>/std/mail.nomi :: impl / parse //! test lines 147-149
-T ok <root>/std/mail.nomi :: impl / is_temporary //! test lines 347-349
-T ok <root>/std/mail.nomi :: impl / to_string //! test lines 361-362
-T ok <root>/std/mail.nomi :: smtp //! test lines 435-479
-T ok <root>/std/mail.nomi :: render //! test lines 853-889
-T ok <root>/std/mail.nomi :: quoted_printable //! test lines 1040-1042
-T ok <root>/std/mail.nomi :: encoded_words //! test line 1110
-T ok <root>/std/mail.nomi :: rfc5322_date //! test lines 1192-1195
+H 3f2d7e11a4542cabf01defdd0c55924ad8d4ad8852e52fa8cf70e1a3a21c6413
+T ok <root>/std/mail.nomi :: Address //! test lines 112-115
+T ok <root>/std/mail.nomi :: impl / new //! test lines 127-136
+T ok <root>/std/mail.nomi :: impl / parse //! test lines 148-150
+T ok <root>/std/mail.nomi :: impl / is_temporary //! test lines 348-350
+T ok <root>/std/mail.nomi :: impl / to_string //! test lines 362-363
+T ok <root>/std/mail.nomi :: smtp //! test lines 436-480
+T ok <root>/std/mail.nomi :: render //! test lines 854-890
+T ok <root>/std/mail.nomi :: quoted_printable //! test lines 1042-1044
+T ok <root>/std/mail.nomi :: encoded_words //! test line 1063
+T ok <root>/std/mail.nomi :: rfc5322_date //! test lines 1145-1148
 T test result: ok. 10 passed, 0 failed
 T
 C mail_testing

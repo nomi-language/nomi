@@ -441,6 +441,8 @@ func RtFuncs() []Binding {
 		{Name: "path_host.join", Fn: rt.PathJoin},
 		{Name: "path_host.base", Fn: rt.PathBase},
 		{Name: "path_host.dir", Fn: rt.PathDir},
+		{Name: "mail_host.quoted_printable", Fn: rt.MailQuotedPrintable},
+		{Name: "mail_host.date", Fn: rt.MailDate},
 		{Name: "bytes.Bytes.get", Fn: rt.BytesGet},
 		{Name: "bytes.Bytes.slice", Fn: rt.BytesSlice},
 		{Name: "bytes.Bytes.concat", Fn: rt.BytesConcat},

@@ -2053,9 +2053,11 @@ backend runs; `Inline` passes it without the rollback rule, and
 
 ## Mail
 
-`std/mail` and `std/mail_testing` are written in Nomi alone and lowered
-with each program. There is no host function and no Go SMTP code: the
-SMTP client speaks the protocol over std/net's `Connection`, upgrades with
+`std/mail` and `std/mail_testing` are written in Nomi and lowered with
+each program. Two encodings are Go's, through the internal module
+`std/mail_host` (rt/mail.go, pure): quoted-printable bodies are written by
+`mime/quotedprintable`, and the `Date` header is `time`'s `RFC1123Z` in
+UTC. There is no Go SMTP code: the SMTP client speaks the protocol over std/net's `Connection`, upgrades with
 `tls.client` for STARTTLS or dials with `tls.dial` for TLS from the first
 byte, and reads replies with `Reader.read_line`. So sending mail inherits
 std/net's `connect` class (`nomi build` checks the target with no row of
@@ -2072,9 +2074,9 @@ subject, display name or header value that is not printable ASCII or holds
 `=?`, quoted-printable bodies, base64 attachments, CRLF line ends, header
 lines folded before spaces at 78 characters. Boundaries are fixed strings
 starting `=_`, which neither quoted-printable nor base64 can write, so the
-output is deterministic for a given Message-ID and date. The date is
-computed from Unix time with Hinnant's civil-from-days, so std/mail does
-not import std::calendar.
+output is deterministic for a given Message-ID and date. Encoded words
+stay in Nomi because they are cut between graphemes, where Go's
+`mime.BEncoding` cuts between runes.
 
 `mail_testing.with_smtp_server` serves one connection at a time on a task
 of its `concurrent` block, with `http_host.test_certificate` for STARTTLS.
@@ -2082,8 +2084,8 @@ of its `concurrent` block, with `http_host.test_certificate` for STARTTLS.
 in std's `//!` cases. `vmhost/mail_smtp_test.go` runs a Nomi program
 against a fake server written in Go (STARTTLS with AUTH PLAIN and LOGIN,
 TLS from the first byte, no TLS) and reads what arrives with Go's
-net/mail, mime and mime/multipart, so the encoder is checked by parsers
-that share nothing with it.
+net/mail, mime and mime/multipart, so the headers, encoded words and
+multipart structure are checked by parsers that share nothing with them.
 
 ## Object storage
 

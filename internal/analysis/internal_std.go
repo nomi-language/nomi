@@ -36,6 +36,7 @@ var internalStdModules = map[string]string{
 	"toml_host":      "toml",
 	"url_host":       "url",
 	"path_host":      "path",
+	"mail_host":      "mail",
 }
 
 // InternalStdModule reports whether the std module name (`money_format`) is
