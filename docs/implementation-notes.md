@@ -2103,6 +2103,23 @@ database with `golang.org/x/mod`, with no `go` command, and writes or edits
 `go.mod` and `go.sum` for `nomi add`, `nomi fetch`, `nomi remove` and `nomi
 update`. `nomi new` and `nomi init` write a project's first `go.mod`.
 
+As in Go, only the project's `go.mod` is the main module's: a dependency's
+`go.mod` contributes its requires and never its replaces, which name
+directories of the dependency's own checkout (sqlkit's `../migrate`). A
+tool of a dependency (`nomi tool sqlkit generate`) is a program rooted in
+the dependency's directory, so `nomi tool` sets `NOMI_MAIN_MODULE` to the
+project's root, and while it is set a graph rooted at a module the
+project needs is the project's (`modcache.MainModule`, which `Walk`,
+`Load`'s fetch and `ffirun.Prepare` all ask). The tool then reads its
+sibling modules at the versions the project lists, which `nomi add` and
+`nomi update` keep on one commit for the lib/ modules. It is an
+environment variable so the FFI wrapper the tool runs in reads the same
+graph; such a wrapper builds in the project's Go module and is cached
+apart from the project's own (`prepareModule`).
+`TestLibRelease_ToolOfAModuleFromTheCache` runs sqlkit's generator from
+the module cache on the prebuilt lib wrapper and in a wrapper built with
+Go.
+
 A Nomi user never edits `go.mod` or runs `go`, so an error or hint about a
 missing requirement names the `nomi` command that fixes it, never a
 directive to write. For a `gopkg` no go.mod provides, the checker and a
