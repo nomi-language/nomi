@@ -615,7 +615,11 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	}
 	// A kept lowering is linked through objects with each program that
 	// links it, never on its own: its modules are kept as they lowered.
-	if linksThroughObjects() && !p.noLinkStd {
+	// One file lowered on its own (LowerFile) already names the other
+	// files' symbols as its linker decoded them from their objects;
+	// relinking its lowering alone would give each of those names a
+	// symbol of its own, which no module defines.
+	if linksThroughObjects() && !p.noLinkStd && p.perFile == nil {
 		if err := relinkThroughObjects(res); err != nil {
 			return nil, nil, err
 		}
