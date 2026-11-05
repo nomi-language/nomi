@@ -274,9 +274,17 @@ func (dm *DocumentManager) advanceStored(sp *storedProgram, changed map[string]s
 			}
 		}
 		if appTypes {
-			bodies[key] = BodySummary(c.FA, c.Nodes)
+			// The application-field roots' walk crosses into other files'
+			// bodies, which no file's facts hold: the walk of each checked
+			// file's bodies must be its old one (AppWalkSummary), and find
+			// nothing in them.
+			var errs []TypeError
+			bodies[key], errs = AppWalkSummary(c.FA, c.Nodes)
+			if len(errs) > 0 {
+				return key + "'s application-field roots report something, and the program has an application type"
+			}
 			if bodies[key] != rec.Files[key].Body {
-				return key + "'s bodies call, read or demand something new, and the program has an application type"
+				return key + "'s application-field walk changed, and the program has an application type"
 			}
 		}
 		var namer *FactsNamer

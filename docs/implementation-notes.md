@@ -183,11 +183,9 @@ program:
   every impl and checks no body (`ProgramInterfaces.Supply`). A program
   with an application type keeps one more rule: its application-field
   roots follow calls into other files' bodies by a walk no file's facts
-  reproduce, so each checked file's body summary must be the kept one (the
-  boot-only check's reading of each function, each declaration's
-  references in order, the impl each dispatched call resolved to and the
-  impls its checks demand, with positions relative to the file's own
-  declarations);
+  reproduce, so the walk those roots take of each checked file's bodies
+  must be the kept one and find nothing in them (`AppWalkSummary`, as the
+  language server's edits from a record compare it, below);
 - each is lowered on its own and linked with the kept objects of the
   others (`irbuild.LowerFileAmong`), a file after the files among them it
   imports, an added file into a new unit (`KeptLowering.AddUnit`) and a
@@ -721,8 +719,9 @@ in the artifact cache instead (`internal/analysis/stored_program.go`,
 progcache kind `lsp-program`, keyed by the entry's path, its root's tree
 walked as kept programs' are): each project file's interface
 (`StoredInterface`), the SHA-256 of its text, its facts for the program's
-reductions over bodies (`FileFacts`, encoded), its body summary for a
-program with an application type, what references and rename read of its
+reductions over bodies (`FileFacts`, encoded), the walk the
+application-field roots take of its bodies for a program with an
+application type (`AppWalkSummary`), what references and rename read of its
 analysis (`StoredRefs`, encoded), the program's application types and
 missing-impl supply, the documents whose lowering found nothing, and the
 entry's lowering kept per file (`irbuild.KeptLowering`, encoded) as the
@@ -793,8 +792,21 @@ declaration; and the reductions over bodies run over their new facts and
 the stored ones, with the supply worked out again when impls changed
 (`ReduceFacts`), skipped when the new facts differ from the stored ones in
 positions alone and the state's reductions found nothing. A program with an
-application type also requires each checked file's body summary to be its
-old one. An edit that leaves the edited document's interface as it was
+application type also requires the walk its application-field roots take
+of each checked file's bodies to be its old one and to find nothing
+(`AppWalkSummary`), since those roots follow calls into other files' bodies
+by a walk no file's facts hold. The summary walks the file's bodies as
+each root's and function's walk would, with the walker in a local mode:
+each step that would leave the file (a call, a factory's body read for
+what it hands back, an interface method's default body, a dispatch to
+every impl of a method) is named instead of taken, and the file's roots,
+the boots they run under, and the impls the file brings are named too.
+The file's own nodes are named by declaration name or by their order
+among its functions, never by position, so an edit that only moves code
+keeps it, where the body summary it replaced changed with every moved
+line; two texts with one summary take every root through the same reads
+in the same order, so a program whose check found nothing finds nothing
+again. An edit that leaves the edited document's interface as it was
 rebuilds the bodies of its installed check in place (`stored_inplace.go`),
 as a kept program's recheck rebuilds bodies: the declarations take the new
 bodies and positions, every position the check's declarations hold moves
@@ -3272,7 +3284,10 @@ body edit of every file of every multi-file corpus project), opens every
 file from it and in a program checked whole, makes the step in the open
 document and compares every document dump for dump. Each corpus file's
 steps include a typo and a syntax error in its first body, which leave
-something to report. A step must be taken in the program opened from the
+something to report. The project with an application type
+(`app_field_permission`) also moves a read by lines, which must be taken,
+adds a read the entry's main reaches, adds a factory whose lambda reads
+the application type, and adds a test with no boot that reads it. A step must be taken in the program opened from the
 record unless it changes an impl, the program has an application type, or
 the manager names a diagnostic only the program checked whole words (the
 program's impl errors, a missing impl, a reduction's diagnostic in a file

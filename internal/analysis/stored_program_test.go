@@ -199,6 +199,19 @@ func TestOpenFromRecordEditsMatchAFullCheck(t *testing.T) {
 				steps = append(steps, replace("syntax error in a body", key, line, line+"    let = (\n"))
 			}
 		}
+		if p.name == "15-app-and-defer/app_field_permission" {
+			// A program with an application type: a read moved by lines,
+			// which keeps the roots' walk (AppWalkSummary), a read added where
+			// the entry's main reaches it, a function that reads the
+			// application type called from a test with no boot, and a
+			// factory whose lambda reads it.
+			steps = append(steps,
+				replace("body only, read moved", "imports_app", "pub fn read() -> String {\n", "pub fn read() -> String {\n\n    // The tag.\n"),
+				replace("read added", "imports_app", "pub fn payload_of(value: Int) -> Int {\n    value\n", "pub fn payload_of(value: Int) -> Int {\n    _ = Settings.tag\n    value\n"),
+				appendText("factory reads", "imports_app", "\npub fn reader() -> () -> String {\n    fn -> Settings.tag\n}\n"),
+				appendText("test reads without a boot", "no_app_name", "\ntest \"reads\" {\n    assert read() == \"\"\n}\n"),
+			)
+		}
 		seqs = append(seqs, sequence{p, steps})
 	}
 	fast, inPlace, total := 0, 0, 0
@@ -244,11 +257,14 @@ func TestOpenFromRecordEditsMatchAFullCheck(t *testing.T) {
 					t.Errorf("%s changes only a body, but the installed analysis was not rebuilt in place: %v", at, taken.reasons)
 				}
 				impl := strings.Contains(s.kind, "impl") || strings.Contains(s.kind, "derive")
-				// A program with an application type compares body summaries,
-				// which a body edit that moves positions changes.
+				// A program with an application type compares the walk its
+				// application-field roots take of each checked file's bodies
+				// (AppWalkSummary), which an edit that calls or reads something
+				// new changes. A body edit that only moves positions keeps it,
+				// and must be taken.
 				appType := false
 				for why := range taken.reasons {
-					appType = appType || strings.Contains(why, "application type")
+					appType = appType || strings.Contains(why, "application type") && !bodyOnly(s.kind)
 				}
 				if taken.inRecord && !impl && !appType && !taken.fast && !reportsWhatNoFileWords(taken.reasons) {
 					t.Errorf("%s was not taken in the program opened from its record: %v", at, taken.reasons)

@@ -30,9 +30,9 @@ package vmhost
 //     (analysis.ReduceFacts) and find nothing, the supply worked out again
 //     from every file's interface when impls changed. For a program with
 //     an application type, whose application-field roots no file's facts
-//     answer, each checked file's body summary (analysis.BodySummary) must
-//     also be the kept one, so the roots find nothing as the kept
-//     program's did;
+//     answer, the walk those roots take of each checked file's bodies
+//     (analysis.AppWalkSummary) must also be the kept one and find nothing
+//     in them, so the roots find nothing as the kept program's did;
 //   - each is lowered on its own and linked with the kept objects of the
 //     others (irbuild.LowerFileAmong), after the files it imports among
 //     them, which declines whatever it cannot answer as a whole lowering
@@ -94,7 +94,7 @@ type keptFile struct {
 	Keyword bool
 }
 
-const fileRecordMagic = "NOMIFILES2"
+const fileRecordMagic = "NOMIFILES3"
 
 func (r *fileRecord) encode() []byte {
 	var b bytes.Buffer
@@ -174,7 +174,7 @@ func (p *Program) keepFiles(c *Cache) {
 		if err != nil {
 			return
 		}
-		rec.Files[key] = keptFile{Iface: si, Sum: sha256.Sum256(data), Body: analysis.BodySummary(m.FA, m.Nodes),
+		rec.Files[key] = keptFile{Iface: si, Sum: sha256.Sum256(data), Body: appWalkOf(m.FA, m.Nodes),
 			Keyword: declaresKeywords(m.Nodes), Facts: analysis.FileFactsOf(key, m.FA, m.Nodes, namer, len(rec.AppTypes) > 0)}
 	}
 	if fa := p.prog.Entry().FA; fa != nil {
@@ -483,9 +483,12 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			return nil, false
 		}
 		was, isKept := rec.Files[key]
-		if appTypes && (!isKept || analysis.BodySummary(check.FA, check.Nodes) != was.Body) {
-			why = key + "'s bodies call, read or demand something new, and the program has an application type"
-			return nil, false
+		if appTypes {
+			sum, errs := analysis.AppWalkSummary(check.FA, check.Nodes)
+			if !isKept || len(errs) > 0 || sum != was.Body {
+				why = key + "'s application-field walk changed, and the program has an application type"
+				return nil, false
+			}
 		}
 		nodes := map[string][]ast.Node{key: check.Nodes}
 		for k, n := range check.FileNodes {
@@ -546,7 +549,7 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			f.Keyword = keyword[key]
 		}
 		if appTypes {
-			f.Body = analysis.BodySummary(check.FA, check.Nodes)
+			f.Body = appWalkOf(check.FA, check.Nodes)
 		}
 		newRec.Files[key] = f
 	}
@@ -665,4 +668,15 @@ func importOrder(keys []string, pi *analysis.ProgramInterfaces) []string {
 		visit(k)
 	}
 	return out
+}
+
+// appWalkOf is the walk the application-field roots take of a file's
+// bodies (analysis.AppWalkSummary), zero for a program with no application
+// type.
+func appWalkOf(fa *analysis.FileAnalysis, nodes []ast.Node) [32]byte {
+	if fa == nil {
+		return [32]byte{}
+	}
+	sum, _ := analysis.AppWalkSummary(fa, nodes)
+	return sum
 }

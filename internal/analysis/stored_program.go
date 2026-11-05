@@ -60,7 +60,7 @@ import (
 const storedKind = "lsp-program"
 
 // storedMagic heads a record. It changes with storedRecord's layout.
-const storedMagic = "NOMILSP3"
+const storedMagic = "NOMILSP4"
 
 // storedRecord is what a program's record holds.
 type storedRecord struct {
@@ -106,8 +106,9 @@ type storedFile struct {
 	// Sum is the SHA-256 of the file's text.
 	Sum [32]byte
 	// Facts is the file's facts for the program's reductions over bodies,
-	// encoded, and Body its body summary, kept only for a program with an
-	// application type (stored_edit.go).
+	// encoded, and Body the walk the application-field roots take of its
+	// bodies (AppWalkSummary), kept only for a program with an application
+	// type (stored_edit.go).
 	Facts []byte
 	Body  [32]byte
 	// Refs is what references and rename read of the file's analysis
@@ -613,7 +614,7 @@ func (dm *DocumentManager) keepStored(kept *rootProgram, lowered string, keptOf 
 		f := storedFile{Iface: si, Sum: sha256.Sum256([]byte(p.Texts[key])),
 			Facts: FileFactsOf(key, p.Files[key], p.Nodes[key], namer, appTypes).Encode(), Refs: storedRefsOf(p.Files[key], p.Root).encode()}
 		if appTypes {
-			f.Body = BodySummary(p.Files[key], p.Nodes[key])
+			f.Body, _ = AppWalkSummary(p.Files[key], p.Nodes[key])
 		}
 		rec.Files[key] = f
 	}
