@@ -102,6 +102,20 @@ type checker struct {
 	// has to be that identity, and by rejectKeyWithoutEquality, which reports
 	// a collection type once per body.
 	currentFnDecl *ast.FuncDef
+	// unannotatedBinding is the binding with no annotation whose value is
+	// being checked, or nil: what an annotation help names
+	// (annotation_help.go).
+	unannotatedBinding *ast.Binding
+	// annotationTrial is set while annotation_help.go checks a value
+	// against a type it would suggest, so the trial suggests nothing.
+	annotationTrial bool
+	// aliases are the type aliases the file can name, and aliasesDone
+	// says they were gathered (visibleAliases).
+	// modules are the names of the modules it imports whole, in name
+	// order, gathered with them.
+	aliases     []aliasCandidate
+	modules     []string
+	aliasesDone bool
 	// keyWithoutEqualityReported holds the Set and Map types
 	// rejectKeyWithoutEquality has reported, per body (equality_domain.go).
 	keyWithoutEqualityReported map[keyWithoutEqualityReport]bool
@@ -7427,8 +7441,14 @@ func (c *checker) checkBuiltinOperator(n *ast.Binary, left, right Type) (Type, b
 		}
 	}
 	if mismatch {
-		c.addError(n.Line, n.Col, c.typef(
-			"binary %s type mismatch: %s vs %s", n.Op, left, right))
+		e := TypeError{Line: n.Line, Col: n.Col, Message: c.typef(
+			"binary %s type mismatch: %s vs %s", n.Op, left, right)}
+		if (n.Op == "+" || n.Op == "-") && collectionKind(left) != "" && collectionKind(left) == collectionKind(right) {
+			// Two collections of one kind whose types both convert to a
+			// third join once an annotation says which (annotation_help.go).
+			e = c.operandAnnotationHelp(e, []ast.Node{n.Left, n.Right}, []Type{left, right}, left, right, sameSpelling)
+		}
+		c.report(e)
 		return left, true
 	}
 	// A built-in operator takes its left operand's type on the right.
@@ -12692,7 +12712,10 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 			}
 		}
 	} else {
+		prevBinding := c.unannotatedBinding
+		c.unannotatedBinding = n
 		valTy = c.checkNode(n.Value)
+		c.unannotatedBinding = prevBinding
 		if kw := bottomValueKeyword(n.Value); kw != "" && !ast.IsDiscardName(n.Name) {
 			// `todo` and `unreachable` take the type their position expects,
 			// and an unannotated binding expects none, so nothing says what
@@ -13467,8 +13490,12 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 			if joined := c.interfaceBranchJoin(expected, thenTy, elseTy); joined != nil {
 				thenTy = joined
 			} else if !TypesEqual(thenTy, elseTy) {
-				c.report(errAt(valueExpr(n.Else), c.typef(
-					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy)).WithHint(c.branchJoinHint(thenTy, elseTy)))
+				e := errAt(valueExpr(n.Else), c.typef(
+					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy)).WithHint(c.branchJoinHint(thenTy, elseTy))
+				if expected == nil && len(e.Hints) == 0 {
+					e = c.valueAnnotationHelp(e, n, thenTy, elseTy, sameSpelling)
+				}
+				c.report(e)
 			}
 		} else {
 			thenTy = branchJoin(thenTy, elseTy)
@@ -14910,7 +14937,11 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 		itemTys = append(itemTys, ty)
 		joined, ok := c.joinLitElem(elemTy, ty)
 		if !ok {
-			c.report(errAt(item, c.typef("list element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(c.mismatchHint(elemTy, ty)))
+			e := errAt(item, c.typef("list element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(c.mismatchHint(elemTy, ty))
+			if len(e.Hints) == 0 {
+				e = c.valueAnnotationHelp(e, n, elemTy, ty, listOf)
+			}
+			c.report(e)
 		}
 		elemTy = joined
 		seeds.learn("", elemTy)
@@ -15470,8 +15501,13 @@ func (c *checker) checkListSpreadLitExpecting(n *ast.ListSpreadLit, elemTy Type)
 			return nil
 		}
 		if err := UnifyWithImpls(elemTy, spreadElem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
-			c.addErrorAt(sp.Head, c.typef(
+			e := errAt(sp.Head, c.typef(
 				"list spread element type mismatch: %s vs %s", elemTy, resolveTypeVar(spreadElem)))
+			// The list's type is fixed, so the spread's binding takes it.
+			c.report(c.operandAnnotationHelpWith(e, []ast.Node{sp.Head}, []Type{tailTy}, elemTy, spreadElem, listOf, func(t Type) bool {
+				lt, ok := t.(*ListType)
+				return ok && TypesIdentical(lt.Elem, elemTy)
+			}))
 		}
 	}
 	return want
@@ -15611,8 +15647,8 @@ func (c *checker) checkListSpread(n *ast.ListSpreadLit, sp ast.Spread, elemTy Ty
 		return spreadElem, true
 	}
 	if err := UnifyWithImpls(elemTy, spreadElem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
-		c.addErrorAt(sp.Head, c.typef(
-			"list spread element type mismatch: %s vs %s", elemTy, resolveTypeVar(spreadElem)))
+		c.report(c.spreadAnnotationHelp(errAt(sp.Head, c.typef(
+			"list spread element type mismatch: %s vs %s", elemTy, resolveTypeVar(spreadElem))), n, elemTy, spreadElem))
 	}
 	return elemTy, true
 }
@@ -17187,8 +17223,12 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 				if expected != nil && containsTypeVar(resultTy) {
 					_ = c.unify(expected, resultTy, nil)
 				}
-				c.report(errAt(valueExpr(branch.Body), c.typef(
-					"case branch type mismatch: expected %s, got %s", resultTy, bodyTy)).WithHint(c.wholeResultHint(resultTy, bodyTy, valueExpr(branch.Body))).WithHint(c.mismatchHint(resultTy, bodyTy)).WithHint(c.branchJoinHint(resultTy, bodyTy)))
+				e := errAt(valueExpr(branch.Body), c.typef(
+					"case branch type mismatch: expected %s, got %s", resultTy, bodyTy)).WithHint(c.wholeResultHint(resultTy, bodyTy, valueExpr(branch.Body))).WithHint(c.mismatchHint(resultTy, bodyTy)).WithHint(c.branchJoinHint(resultTy, bodyTy))
+				if expected == nil && len(e.Hints) == 0 {
+					e = c.valueAnnotationHelp(e, n, resultTy, bodyTy, sameSpelling)
+				}
+				c.report(e)
 			}
 			continue
 		}
