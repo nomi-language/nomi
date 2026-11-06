@@ -12,9 +12,9 @@ content and forms. A page can still include a script for progressive
 enhancement, such as htmx or Stimulus, which swaps in fragments your
 handlers render.
 
-**A JavaScript frontend.** React, Vue, Svelte or any other framework built
-with Vite runs in the browser, and Nomi serves its JSON API and its built
-files from one executable. Pick this when the interface holds a lot of
+**A JavaScript frontend.** React, Vue, Svelte or any other framework runs
+in the browser, built by Vite, webpack or any bundler, and Nomi serves its
+JSON API and its built files from one executable. Pick this when the interface holds a lot of
 client-side state, or when your team already works in one of these
 frameworks.
 
