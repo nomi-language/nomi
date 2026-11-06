@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 367
+records 368
 declared-cases 181
 failing 0
 C app-fields.md:L105
@@ -1878,19 +1878,19 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C frontends.md:L143
+C frontends.md:L142
 E 0
 N 0
 H 7e21ffb6dbdd29df9ee96fd53625ef0f0b85dcbd32486165ede2d7b322e5fb7b
 T dbg line 25: Response.text(list_todos(http_testing.request(.Get, "/api/todos"))) = Ok("[{\"id\":1,\"title\":\"Write the API\",\"done\":true},{\"id\":2,\"title\":\"Write the page\",\"done\":false}]")
 T
-C frontends.md:L37
+C frontends.md:L38
 E 0
 N 0
-H f0315a41a7c4068f92fa78b6648965b69508b06a2b3bb77a52647740539f70bc
-T dbg line 51: post("ada@example.com").status = Status(303)
-T dbg line 53: bad.status = Status(422)
-T dbg line 54: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
+H 4ca6c7e5f3d5af16a27692243ea3850ae5cfbeb35567fb6bc7cf0fb3eb9bd373
+T dbg line 49: post("ada@example.com").status = Status(303)
+T dbg line 51: bad.status = Status(422)
+T dbg line 52: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
 T
 C functions-and-lambdas.md:L12
 E 0
@@ -2018,7 +2018,15 @@ T dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
 T dbg line 65: app(http_testing.request(.Get, "/dashboard")).status = Status(401)
 T dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
-C http.md:L395
+C http.md:L397
+E 0
+N 0
+H 76a854e0c29bbdbd523ae81c29745f5c00fede19e70a8d6a2134fdc8f31936fc
+T dbg line 55: Response.text(app(Request.add_cookie(http_testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+T dbg line 56: app(http_testing.request(.Get, "/dashboard")).status = Status(303)
+T dbg line 63: app(Request.add_cookie(forged, cookie)).status = Status(403)
+T
+C http.md:L486
 E 0
 N 0
 H 7a85e46390ce5ea6c5dc0967f13c2693d828a917d1b6e03ae486a121de9ea31d

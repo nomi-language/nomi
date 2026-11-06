@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 684
-declared-cases 3868
+records 685
+declared-cases 3881
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4135,6 +4135,25 @@ T ok <root>/tests/20-data-access/http_middleware_test.nomi :: an origin matches 
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: the handler's own Vary is kept
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: a stack reads as a pipe, the last stage outermost
 T test result: ok. 11 passed, 0 failed
+T
+C 20-data-access/sessions_test.nomi
+E 0
+N 13
+H ba29e83cf41d46a64927e957bebeb6fbf8594ae48b7f8df38daefbb614b1ace6
+T ok <root>/tests/20-data-access/sessions_test.nomi :: a session written by one request is read by the next
+T ok <root>/tests/20-data-access/sessions_test.nomi :: a request with no cookie has no session and gets no cookie
+T ok <root>/tests/20-data-access/sessions_test.nomi :: an unchanged session writes no cookie
+T ok <root>/tests/20-data-access/sessions_test.nomi :: a flash message is read once
+T ok <root>/tests/20-data-access/sessions_test.nomi :: clearing deletes the session and keeps its flash
+T ok <root>/tests/20-data-access/sessions_test.nomi :: a changed cookie reads as no session and is deleted
+T ok <root>/tests/20-data-access/sessions_test.nomi :: a cookie sealed for one name does not open as another
+T ok <root>/tests/20-data-access/sessions_test.nomi :: keys rotate: the old key still opens, and the next write uses the new one
+T ok <root>/tests/20-data-access/sessions_test.nomi :: the handler's own write replaces an earlier one
+T ok <root>/tests/20-data-access/sessions_test.nomi :: a session too large for a cookie is a 500
+T ok <root>/tests/20-data-access/sessions_test.nomi :: a cross-site post never reaches the session
+T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / a session ends at max_age however busy it is
+T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / an idle session ends, and a request moves its timeout along
+T test result: ok. 13 passed, 0 failed
 T
 C 20-data-access/sql_test.nomi
 E 0

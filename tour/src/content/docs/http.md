@@ -381,6 +381,97 @@ dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = 
 path, status and time. Put it before `request_id` in the pipe, so it runs
 inside it and logs the id `request_id` gives the request.
 
+### Sessions
+
+[std::sessions](/reference/sessions/) keeps a value of your own type
+across requests in one cookie, encrypted and authenticated with
+AES-256-GCM under a key derived from a secret the app holds.
+`sessions.with_session(store)` is middleware that hands the handler the
+session beside the request, as a `Session<T>`, so `require_user` can be
+built on it. A handler changes the session with `Session.set` or
+`Session.clear` and writes it onto its response with `sessions.write`; a
+response that writes nothing leaves the cookie alone. `Session.add_flash`
+leaves a message the next request reads once, in `session.flash`. A cookie
+that was changed or has expired reads as no session:
+
+```nomi-run
+import {
+    std::html.Html
+    std::http.{self, CrossOrigin, Headers, Request, Response, Route, Router, Status, ToResponse}
+    std::http_testing
+    std::json.{FromJson, ToJson}
+    std::sessions.{self, CookieStore, Session, SessionKey}
+}
+
+struct Visit {
+    user: String
+}
+
+derive ToJson for Visit
+derive FromJson for Visit
+
+// A real app derives the key in boot, from a secret in its environment.
+once store = CookieStore{key: SessionKey.derive("a secret of 32 bytes or more, kept out of git")!}
+
+fn sign_in(request: Request, session: Session<Visit>) -> Response {
+    user = Request.form_value(request, "user") |> Maybe.with_default("")
+
+    Response.redirect(request, "/dashboard", Status.see_other)
+    |> sessions.write(Session.set(session, Visit{user}))
+}
+
+fn sign_out(request: Request, session: Session<Visit>) -> Response {
+    Response.redirect(request, "/", Status.see_other) |> sessions.write(Session.clear(session))
+}
+
+fn require_user(handler: (Request, Visit) -> ToResponse) -> (Request) -> Response {
+    check = fn request: Request, session: Session<Visit> -> {
+        case session.value {
+            Some(visit) -> ToResponse.to_response(handler(request, visit))
+            None -> Response.redirect(request, "/sign-in", Status.see_other)
+        }
+    }
+
+    check |> sessions.with_session(store)
+}
+
+fn dashboard(Request, visit: Visit) -> Html {
+    Html"<h1>Hello, ${visit.user}</h1>"
+}
+
+fn main() {
+    routes = [
+        #(Route`POST /sign-in`, sign_in |> sessions.with_session(store)),
+        #(Route`POST /sign-out`, sign_out |> sessions.with_session(store)),
+        #(Route`GET /dashboard`, require_user(dashboard)),
+    ]
+
+    app = Router.handler(Router.new(routes)!) |> http.cross_origin_protection(CrossOrigin{})
+    signed_in = app(http_testing.form_request(.Post, "/sign-in", [#("user", "Ada")]))
+    cookie = List.head(Response.cookies(signed_in))!
+    dbg Response.text(app(Request.add_cookie(http_testing.request(.Get, "/dashboard"), cookie)))
+    dbg app(http_testing.request(.Get, "/dashboard")).status
+
+    forged = #{
+        ..http_testing.form_request(.Post, "/sign-out", []),
+        headers: Headers[#("Sec-Fetch-Site", "cross-site")],
+    }
+
+    dbg app(Request.add_cookie(forged, cookie)).status
+}
+```
+<!-- expect
+dbg line 55: Response.text(app(Request.add_cookie(http_testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+dbg line 56: app(http_testing.request(.Get, "/dashboard")).status = Status(303)
+dbg line 63: app(Request.add_cookie(forged, cookie)).status = Status(403)
+-->
+
+There is no CSRF token. `cross_origin_protection` refuses a `POST`, `PUT`,
+`PATCH` or `DELETE` that the browser says came from another origin, and
+the session cookie is `SameSite=Lax`, so a browser leaves it off a form
+another site posts. Keep `GET` routes free of changes, since neither
+check stops them.
+
 ## Storing files
 
 Uploaded files go in a [`Store`](/reference/storage/), which keeps each

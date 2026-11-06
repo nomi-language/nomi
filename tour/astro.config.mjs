@@ -94,6 +94,7 @@ const referenceItems = [
 		'regex',
 		'results',
 		'reverse',
+		'sessions',
 		'sets',
 		'sql',
 		'sql_testing',

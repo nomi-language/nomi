@@ -66,6 +66,7 @@ var programStdModules = map[string]bool{
 	"process":          true,
 	"process_testing":  true,
 	"reverse":          true,
+	"sessions":         true,
 	"actors":           true,
 	"bits":             true,
 	"sql":              true,

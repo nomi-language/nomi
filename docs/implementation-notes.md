@@ -2104,6 +2104,28 @@ TLS from the first byte, no TLS) and reads what arrives with Go's
 net/mail, mime and mime/multipart, so the headers, encoded words and
 multipart structure are checked by parsers that share nothing with them.
 
+## Sessions
+
+`std/sessions` is written in Nomi and lowered with each program; its two
+crossings sit in `std/http_host`: `seal` and `open_sealed`, AES-256-GCM
+over Go's crypto/aes and crypto/cipher in rt (rt/seal.go), with a random
+12-byte nonce before the ciphertext. A cookie's value is that, in unpadded
+base64url, over a JSON object: `c` and `s`, the Unix seconds the session
+began and was last written, `f`, the flash messages for the next request,
+and `v`, the app's value through its `ToJson`, absent for none. The
+additional data is `nomi session 1 <cookie name>`, so a value sealed for
+one cookie does not open as another and a change of format is a change of
+label. `SessionKey.derive` is the secret's HMAC-SHA256 under a fixed
+label. `open` tries `key`, then each of `previous_keys`; anything that
+does not open, decode or parse, or is past `max_age` or `idle_timeout`,
+reads as no session. `with_session` writes nothing when the response
+already sets the cookie (`Response.cookies`); otherwise it deletes a
+cookie that did not open, and rewrites one whose flash was read or whose
+last-seen time is a minute old under an idle timeout. `write` replaces
+any `Set-Cookie` of the cookie's name, so the last write wins. There is
+no server-side store: a later one would keep an id in the same sealed
+cookie and the value in the store, behind the same `Session` and `write`.
+
 ## Object storage
 
 `std/storage` and `std/storage_testing` are written in Nomi alone and

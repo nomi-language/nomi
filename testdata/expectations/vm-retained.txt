@@ -2456,6 +2456,20 @@
 20-data-access/http_middleware_test.nomi:from	ran
 20-data-access/http_middleware_test.nomi:literal Origin`https://app.example.com` at 28:19 failure	ran
 20-data-access/http_middleware_test.nomi:preflight	ran
+20-data-access/sessions_test.nomi:Visit.from_json	ran
+20-data-access/sessions_test.nomi:Visit.inspect	ran
+20-data-access/sessions_test.nomi:Visit.to_json	ran
+20-data-access/sessions_test.nomi:`!` failure Error	ran
+20-data-access/sessions_test.nomi:app	ran
+20-data-access/sessions_test.nomi:carry	ran
+20-data-access/sessions_test.nomi:get	ran
+20-data-access/sessions_test.nomi:home	ran
+20-data-access/sessions_test.nomi:literal Route`GET /` at 45:11 failure	ran
+20-data-access/sessions_test.nomi:literal Route`POST /sign-in` at 46:11 failure	ran
+20-data-access/sessions_test.nomi:literal Route`POST /sign-out` at 47:11 failure	ran
+20-data-access/sessions_test.nomi:sign_in	ran
+20-data-access/sessions_test.nomi:sign_out	ran
+20-data-access/sessions_test.nomi:signed_in	ran
 20-data-access/sql_test.nomi:literal Date`2026-10-19` at 119:24 failure	ran
 20-data-access/sql_test.nomi:literal Date`2026-10-19` at 136:25 failure	ran
 20-data-access/sql_test.nomi:literal Date`2026-10-19` at 136:57 failure	ran
@@ -3933,11 +3947,18 @@ std/http.nomi:ConnState.equal	NETWORK: declared in std/http, std/net or std/tls,
 std/http.nomi:ConnState.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ConnState.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Cookie.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Cookie.expires default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Cookie.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Cookie.max_age default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Cookie.of_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Cookie.parse_header	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Cookie.parse_set_cookie	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Cookie.partitioned default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Cookie.parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Cookie.quoted default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Cookie.raw default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Cookie.raw_expires default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Cookie.unparsed default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Cookie.validate	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:CookieJar.cookies	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:CookieJar.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -3951,8 +3972,11 @@ std/http.nomi:Cors.inspect	NETWORK: declared in std/http, std/net or std/tls, so
 std/http.nomi:Cors.max_age default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Cors.methods default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Cors.origins default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:CrossOrigin.bypass_patterns default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:CrossOrigin.check	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:CrossOrigin.deny default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:CrossOrigin.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:CrossOrigin.trusted_origins default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Display.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Error.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Error.from_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4226,8 +4250,9 @@ std/http.nomi:write_multipart	NETWORK: declared in std/http, std/net or std/tls,
 std/http_testing.nomi:TestServer.close_client_connections	ran
 std/http_testing.nomi:TestServer.inspect	ran
 std/http_testing.nomi:`!` failure UrlError	ran
-std/http_testing.nomi:check Url literal at 86:28 failure	ran
+std/http_testing.nomi:check Url literal at 87:28 failure	ran
 std/http_testing.nomi:chunks	ran
+std/http_testing.nomi:form_request	ran
 std/http_testing.nomi:gather	ran
 std/http_testing.nomi:request	ran
 std/jobs.nomi:Claimed.equal	ran
@@ -4694,6 +4719,38 @@ std/process_testing.nomi:run	ran
 std/reverse.nomi:Reverse.compare	ran
 std/reverse.nomi:Reverse.inspect	ran
 std/reverse.nomi:Reverse.of	ran
+std/sessions.nomi:CookieStore.domain default	ran
+std/sessions.nomi:CookieStore.idle_timeout default	ran
+std/sessions.nomi:CookieStore.inspect	ran
+std/sessions.nomi:CookieStore.max_age default	ran
+std/sessions.nomi:CookieStore.name default	ran
+std/sessions.nomi:CookieStore.path default	ran
+std/sessions.nomi:CookieStore.previous_keys default	ran
+std/sessions.nomi:CookieStore.secure default	ran
+std/sessions.nomi:Session.inspect	ran
+std/sessions.nomi:SessionKey.derive	ran
+std/sessions.nomi:SessionKey.inspect	ran
+std/sessions.nomi:SessionState.inspect	ran
+std/sessions.nomi:an unsupported type.add_flash	ran
+std/sessions.nomi:an unsupported type.clear	ran
+std/sessions.nomi:an unsupported type.new	ran
+std/sessions.nomi:an unsupported type.set	ran
+std/sessions.nomi:base_cookie	ran
+std/sessions.nomi:empty	ran
+std/sessions.nomi:idle_due	ran
+std/sessions.nomi:int_field	ran
+std/sessions.nomi:key_bytes	ran
+std/sessions.nomi:label	ran
+std/sessions.nomi:now	ran
+std/sessions.nomi:open	ran
+std/sessions.nomi:read	ran
+std/sessions.nomi:removal	ran
+std/sessions.nomi:replace_cookie	ran
+std/sessions.nomi:strings_field	ran
+std/sessions.nomi:unseal	ran
+std/sessions.nomi:with_session	ran
+std/sessions.nomi:write	ran
+std/sessions.nomi:writes	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran

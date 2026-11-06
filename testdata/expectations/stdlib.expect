@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 76
-declared-cases 885
+records 77
+declared-cases 889
 failing 0
 C actors
 E 0
@@ -1083,6 +1083,16 @@ N 1
 H 6ca4679220a35cf486c248c705065fe0776484ba337b91170275171547836869
 T ok <root>/std/reverse.nomi :: Reverse //! test lines 15-25
 T test result: ok. 1 passed, 0 failed
+T
+C sessions
+E 0
+N 4
+H d8bc67836e6a3805b7a5bf64ac461c506206773c1aa578b32b91bc4b4180f02d
+T ok <root>/std/sessions.nomi :: impl / derive //! test lines 79-82
+T ok <root>/std/sessions.nomi :: impl / new //! test lines 152-156
+T ok <root>/std/sessions.nomi :: with_session //! test lines 197-216
+T ok <root>/std/sessions.nomi :: write //! test lines 242-255
+T test result: ok. 4 passed, 0 failed
 T
 C sets
 E 0

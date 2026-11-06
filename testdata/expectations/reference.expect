@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
-records 74
-declared-cases 862
+records 75
+declared-cases 866
 failing 0
 C actors
 E 0
@@ -938,6 +938,14 @@ E 0
 N 1
 H 1f8a2911d85fc0c2cc46801fd1c76e17bfc099aade578f10dd10c6fab6ee2113
 T ok struct Reverse
+C sessions
+E 0
+N 4
+H bd129b65ee74c521448f73c243ab33d6c285c13261d7c5c83eadedb4876d5608
+T ok SessionKey.derive
+T ok Session.new
+T ok sessions.with_session
+T ok sessions.write
 C sets
 E 0
 N 11
