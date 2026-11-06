@@ -410,6 +410,8 @@ func RtFuncs() []Binding {
 		{Name: "hash.hmac_sha256", Fn: rt.HMACSHA256},
 		{Name: "hash.hmac_sha512", Fn: rt.HMACSHA512},
 		{Name: "hash.equal_in_constant_time", Fn: rt.EqualInConstantTime},
+		{Name: "http_host.seal", Fn: rt.Seal},
+		{Name: "http_host.open_sealed", Fn: rt.Open},
 		{Name: "base64.standard", Fn: rt.Base64Encode},
 		{Name: "base64.decode", Fn: rt.Base64Decode},
 		{Name: "base64.url_safe", Fn: rt.Base64URLEncode},

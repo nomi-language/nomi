@@ -260,9 +260,14 @@ func hBig(text string) any {
 	}
 	return v
 }
-func hFloat(x float64) any   { return x }
-func hStr(s string) any      { return s }
-func hBytes(s string) any    { return rt.Bytes(s) }
+func hFloat(x float64) any { return x }
+func hStr(s string) any    { return s }
+func hBytes(s string) any  { return rt.Bytes(s) }
+
+// sealedVector is "hi" sealed by AES-256-GCM under "k"*32, nonce
+// "0123456789ab", additional data "label": http_host.open_sealed's input.
+const sealedVector = "0123456789abiv\xb3\xffQ\x96lS\tˀ\xf4\x86\x8dG\xb5L\xcb"
+
 func hByte(b byte) any       { return rt.Byte(b) }
 func hDur(n int64) any       { return rb.Distinct("duration.Duration", n) }
 func hCodepoint(n int64) any { return rb.Distinct("code_points.Codepoint", n) }
@@ -393,46 +398,61 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		hCodepoint(0x663), hCodepoint(0x1F642)}
 
 	c := map[string][]hostCase{
-		"strings.String.is_contained_in":     needlePairs,
-		"strings.String.is_prefix_of":        needlePairs,
-		"strings.String.is_suffix_of":        needlePairs,
-		"strings.String.find_all_in":         needlePairs,
-		"strings.string_compare":             stringPairs,
-		"strings.String.split_in":            needlePairs,
-		"strings.String.words":               wordsAndLines,
-		"strings.String.lines":               wordsAndLines,
-		"strings.String.uppercase":           unary(strs...),
-		"strings.String.lowercase":           unary(strs...),
-		"strings.String.is_upper":            unary(inCase...),
-		"strings.String.is_lower":            unary(inCase...),
-		"strings.String.trim":                unary(strs...),
-		"strings.String.hash":                unary(strs...),
-		"strings.String.to_int":              unary(strs...),
-		"strings.String.to_float":            unary(append(strs, hStr("19.99"), hStr("-2.5e3"), hStr(".5"), hStr("5."), hStr("1e400"), hStr("1e-400"), hStr("1_0.5"), hStr("NaN"), hStr("Inf"), hStr("1,5"))...),
-		"strings.String.length":              unary(strs...),
-		"strings.String.reverse":             unary(strs...),
-		"strings.String.to_codepoints":       unary(strs...),
-		"strings.String.to_bytes":            unary(strs...),
-		"strings.String.slice":               slice,
-		"strings.String.replace_in":          cases(args(hStr("-"), hStr("a-b-c"), hStr("+")), args(hStr(""), hStr("aaa"), hStr("x")), args(hStr(""), hStr(""), hStr("y")), args(hStr("l"), hStr("héllo"), hStr("L"))),
-		"int.Int.to_byte":                    unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64), hBig("18446744073709551616")),
-		"duration.nanos_in_range":            unary(hInt(0), hInt(math.MaxInt64), hInt(math.MinInt64), hBig("9223372036854775808"), hBig("-9223372036854775809")),
-		"instant.nanos_in_range":             unary(hInt(0), hInt(math.MaxInt64), hBig("9223372036854775808")),
-		"bytes.Byte.to_int":                  unary(hByte(0), hByte(127), hByte(255)),
-		"bytes.Bytes.length":                 unary(blobs...),
-		"bytes.Bytes.to_string":              unary(blobs...),
-		"bytes.Bytes.get":                    at,
-		"bytes.Bytes.slice":                  bslice,
-		"bytes.Bytes.concat":                 pairs(blobs...),
-		"bytes.bytes_compare":                pairs(blobs...),
-		"bytes.Bytes.contains":               holds,
-		"hash.sha256":                        unary(blobs...),
-		"hash.sha512":                        unary(blobs...),
-		"hash.md5":                           unary(blobs...),
-		"hash.sha1":                          unary(blobs...),
-		"hash.hmac_sha256":                   pairs(blobs...),
-		"hash.hmac_sha512":                   pairs(blobs...),
-		"hash.equal_in_constant_time":        pairs(blobs...),
+		"strings.String.is_contained_in": needlePairs,
+		"strings.String.is_prefix_of":    needlePairs,
+		"strings.String.is_suffix_of":    needlePairs,
+		"strings.String.find_all_in":     needlePairs,
+		"strings.string_compare":         stringPairs,
+		"strings.String.split_in":        needlePairs,
+		"strings.String.words":           wordsAndLines,
+		"strings.String.lines":           wordsAndLines,
+		"strings.String.uppercase":       unary(strs...),
+		"strings.String.lowercase":       unary(strs...),
+		"strings.String.is_upper":        unary(inCase...),
+		"strings.String.is_lower":        unary(inCase...),
+		"strings.String.trim":            unary(strs...),
+		"strings.String.hash":            unary(strs...),
+		"strings.String.to_int":          unary(strs...),
+		"strings.String.to_float":        unary(append(strs, hStr("19.99"), hStr("-2.5e3"), hStr(".5"), hStr("5."), hStr("1e400"), hStr("1e-400"), hStr("1_0.5"), hStr("NaN"), hStr("Inf"), hStr("1,5"))...),
+		"strings.String.length":          unary(strs...),
+		"strings.String.reverse":         unary(strs...),
+		"strings.String.to_codepoints":   unary(strs...),
+		"strings.String.to_bytes":        unary(strs...),
+		"strings.String.slice":           slice,
+		"strings.String.replace_in":      cases(args(hStr("-"), hStr("a-b-c"), hStr("+")), args(hStr(""), hStr("aaa"), hStr("x")), args(hStr(""), hStr(""), hStr("y")), args(hStr("l"), hStr("héllo"), hStr("L"))),
+		"int.Int.to_byte":                unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64), hBig("18446744073709551616")),
+		"duration.nanos_in_range":        unary(hInt(0), hInt(math.MaxInt64), hInt(math.MinInt64), hBig("9223372036854775808"), hBig("-9223372036854775809")),
+		"instant.nanos_in_range":         unary(hInt(0), hInt(math.MaxInt64), hBig("9223372036854775808")),
+		"bytes.Byte.to_int":              unary(hByte(0), hByte(127), hByte(255)),
+		"bytes.Bytes.length":             unary(blobs...),
+		"bytes.Bytes.to_string":          unary(blobs...),
+		"bytes.Bytes.get":                at,
+		"bytes.Bytes.slice":              bslice,
+		"bytes.Bytes.concat":             pairs(blobs...),
+		"bytes.bytes_compare":            pairs(blobs...),
+		"bytes.Bytes.contains":           holds,
+		"hash.sha256":                    unary(blobs...),
+		"hash.sha512":                    unary(blobs...),
+		"hash.md5":                       unary(blobs...),
+		"hash.sha1":                      unary(blobs...),
+		"hash.hmac_sha256":               pairs(blobs...),
+		"hash.hmac_sha512":               pairs(blobs...),
+		"hash.equal_in_constant_time":    pairs(blobs...),
+		// A sealed value has a random nonce, so a good key is recorded by
+		// shape; the vector below was sealed under "k"*32 with the nonce
+		// "0123456789ab", "hi" as data and "label" as additional data.
+		"http_host.seal": {
+			{args: args(hBytes(strings.Repeat("k", 32)), hBytes("hi"), hBytes("label")), shapeOnly: true},
+			{args: args(hBytes("short"), hBytes("hi"), hBytes("label"))},
+		},
+		"http_host.open_sealed": cases(
+			args(hBytes(strings.Repeat("k", 32)), hBytes(sealedVector), hBytes("label")),
+			args(hBytes(strings.Repeat("k", 32)), hBytes(sealedVector), hBytes("other")),
+			args(hBytes(strings.Repeat("j", 32)), hBytes(sealedVector), hBytes("label")),
+			args(hBytes(strings.Repeat("k", 32)), hBytes(sealedVector[:len(sealedVector)-1]+"\x00"), hBytes("label")),
+			args(hBytes(strings.Repeat("k", 32)), hBytes("short"), hBytes("label")),
+			args(hBytes("short"), hBytes(sealedVector), hBytes("label")),
+		),
 		"base64.standard":                    padded,
 		"base64.url_safe":                    padded,
 		"base64.decode":                      unary(hStr(""), hStr("Zm9vYmE="), hStr("Zm9vYmE"), hStr("+/+/"), hStr("-_-_"), hStr("Zm9v!mE="), hStr("Zg="), hStr("Zm9v\nYmFy")),
