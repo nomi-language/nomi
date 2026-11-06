@@ -152,6 +152,32 @@ pub fn chunks(response: Response) -> List<Bytes> {
     }
 }
 
+/// The body `response` holds before any compression: what `http.compress`
+/// gzipped, unzipped, when its `Content-Encoding` is `gzip`, and any other
+/// body as it is. A `Body.Produce` is read as `chunks` reads it.
+//! import std::http.{self, Body, Method, Response}
+//! import std::http_testing
+//!
+//! page = String.repeat("hello ", 500)
+//! app = (fn _ -> Response{body: Body.Text(page)}) |> http.compress()
+//! r = http_testing.request(Method.Get, "/")
+//! sent = app(#{..r, headers: Headers[#("Accept-Encoding", "gzip")]})
+//! assert Headers.get(sent.headers, "Content-Encoding") == Some("gzip")
+//! assert http_testing.decompressed(sent) == Ok(String.to_bytes(page))
+//
+pub fn decompressed(response: Response) -> Result<Bytes, Error> {
+    data = case response.body {
+        .Produce(_) -> Iter.reduce(chunks(response), String.to_bytes(""), Bytes.concat)
+        other -> Body.read_all(other)?
+    }
+
+    if Headers.get(response.headers, "Content-Encoding") == Some("gzip") {
+        http_host.gunzip(data) |> Result.map_err(fn reason -> Error.Protocol{reason})
+    } else {
+        Ok(data)
+    }
+}
+
 fn gather(receiver: Receiver<Bytes>, taken: List<Bytes>) -> List<Bytes> {
     case Receiver.receive(receiver) {
         Some(chunk) when Bytes.length(chunk) > 0 -> gather(receiver, [..taken, chunk])

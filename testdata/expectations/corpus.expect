@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 685
-declared-cases 3881
+declared-cases 3893
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4121,8 +4121,8 @@ T test result: ok. 9 passed, 0 failed
 T
 C 20-data-access/http_middleware_test.nomi
 E 0
-N 11
-H a08c1c103450bf3ecfae8afc88244846cd44b2c74588010ab98f52e093b8ef22
+N 23
+H a70e6947df166eb705e2ad495123c03797af10fe527c04e75ddb6d6c462f3a7a
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: a preflight from an allowed origin is answered without the handler
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: a preflight from another origin gets no CORS headers and no handler
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: an OPTIONS request that is no preflight reaches the handler
@@ -4134,7 +4134,19 @@ T ok <root>/tests/20-data-access/http_middleware_test.nomi :: any origin is a wi
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: an origin matches exactly
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: the handler's own Vary is kept
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: a stack reads as a pipe, the last stage outermost
-T test result: ok. 11 passed, 0 failed
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: compress gzips a streamed body as it is read
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: compress gzips a produced body, and each flush sends what was written
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: compress makes a strong ETag weak, and a weak one stays
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: compress leaves a body with no content, a HEAD and a 304 alone, with Vary
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: compress leaves compressed types alone and compresses SVG
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: compress sniffs a body of bytes with no Content-Type first
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: compress keeps a Vary the handler set and adds to it
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: compress passes a precompressed file through
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: a compressed response reaches a client whole
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: basic_auth quotes its realm and refuses another scheme
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: method_override leaves a streamed body for the handler to read
+T ok <root>/tests/20-data-access/http_middleware_test.nomi :: method_override reads only a POST, and only within the body limit
+T test result: ok. 23 passed, 0 failed
 T
 C 20-data-access/sessions_test.nomi
 E 0

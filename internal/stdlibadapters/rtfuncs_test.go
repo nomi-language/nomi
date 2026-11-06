@@ -32,6 +32,8 @@ package stdlibadapters
 // the clock (Instant.now, a fresh Supervisor) is recorded by shape.
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"fmt"
 	"math"
@@ -268,6 +270,15 @@ func hBytes(s string) any  { return rt.Bytes(s) }
 // "0123456789ab", additional data "label": http_host.open_sealed's input.
 const sealedVector = "0123456789abiv\xb3\xffQ\x96lS\tˀ\xf4\x86\x8dG\xb5L\xcb"
 
+// gzipOf is text compressed with gzip: http_host.gunzip's input.
+func gzipOf(text string) string {
+	var out bytes.Buffer
+	gz := gzip.NewWriter(&out)
+	_, _ = gz.Write([]byte(text))
+	_ = gz.Close()
+	return out.String()
+}
+
 func hByte(b byte) any       { return rt.Byte(b) }
 func hDur(n int64) any       { return rb.Distinct("duration.Duration", n) }
 func hCodepoint(n int64) any { return rb.Distinct("code_points.Codepoint", n) }
@@ -492,7 +503,15 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"http_host.headers_wire":             cases(args(strList("b", "2", "a", "1", "B", "3"), strList()), args(strList("x", " a\r\nb ", "y", "1"), strList("Y")), args(strList(), strList())),
 		"http_host.parse_http_version":       unary(hStr("HTTP/1.1"), hStr("HTTP/2.0"), hStr("HTTP/1.-1"), hStr("HTTP/10.0"), hStr("http/1.1"), hStr("")),
 		"http_host.basic_auth":               unary(hStr("Basic YW5uOnB3"), hStr("basic YW5uOnB3OmV4dHJh"), hStr("Bearer x"), hStr("Basic !!"), hStr("Basic /w=="), hStr("")),
-		"http_host.add_cookie":               cases(args(hStr(""), strList("a", "1")), args(hStr("a=1"), strList("b", "x y")), args(hStr(""), strList("c", "q\"uote;"))),
+		// Deflate's output may change with Go's version, so it is recorded by
+		// shape; gunzip records what a gzip stream holds.
+		"http_host.gzip_bytes": {
+			{args: args(hBytes(""), hInt(6)), shapeOnly: true},
+			{args: args(hBytes(strings.Repeat("ab", 100)), hInt(1)), shapeOnly: true},
+			{args: args(hBytes("hi"), hInt(42)), shapeOnly: true},
+		},
+		"http_host.gunzip":     unary(hBytes(gzipOf("hi")), hBytes(gzipOf("")), hBytes("not gzip"), hBytes(gzipOf("hi")[:12]), hBytes("")),
+		"http_host.add_cookie": cases(args(hStr(""), strList("a", "1")), args(hStr("a=1"), strList("b", "x y")), args(hStr(""), strList("c", "q\"uote;"))),
 		"http_host.cross_origin_check": cases(
 			args(hStr("GET"), hStr("a.example"), strList("Sec-Fetch-Site", "cross-site"), strList()),
 			args(hStr("POST"), hStr("a.example"), strList("Sec-Fetch-Site", "same-origin"), strList()),
@@ -735,7 +754,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// TestWire_RoundTrips and std/http's attached tests run each through
 	// Nomi programs.
 	for _, k := range []string{"wire_read_request", "wire_read_response", "wire_parts", "wire_body", "wire_request",
-		"wire_response", "chunked_reader", "chunked_writer", "multipart_reader", "next_part", "part_headers",
+		"wire_response", "chunked_reader", "chunked_writer", "gzip_writer", "gzip_reader", "multipart_reader", "next_part", "part_headers",
 		"part_reader", "part_form_name", "part_file_name", "multipart_write", "close_connections"} {
 		elsewhere["http_host."+k] = true
 	}

@@ -1878,7 +1878,7 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C frontends.md:L142
+C frontends.md:L145
 E 0
 N 0
 H 7e21ffb6dbdd29df9ee96fd53625ef0f0b85dcbd32486165ede2d7b322e5fb7b
@@ -1988,7 +1988,7 @@ H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
 T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
 T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
-C http.md:L116
+C http.md:L119
 E 0
 N 0
 H 17a32976d88b397334d71c10ec2f11af6f247933a3da8dcf1e9ba939bdad603d
@@ -2000,7 +2000,7 @@ N 0
 H b2d081ab19838216aa3178588b98237b4643bd979c1b80c5b81b74734a70f366
 T dbg line 20: ran.value = Ok("hello from /greet/ann b")
 T
-C http.md:L166
+C http.md:L169
 E 0
 N 0
 H 4b0f0888e2c296776a3de89001cc2b607695d40f5b55364d51772222adf2ab11
@@ -2008,7 +2008,7 @@ T dbg line 55: Response.text(answer("/users/7")) = Ok("<h1>Ada</h1>")
 T dbg line 56: answer("/users/8").status = Status(404)
 T dbg line 57: Response.text(answer("/users/x")) = Ok("not a number: x\n")
 T
-C http.md:L303
+C http.md:L311
 E 0
 N 0
 H 2076b0c9d76ac5518fc596ebddaeedaa15c9fa322d11199e216900e2f13403b4
@@ -2018,7 +2018,7 @@ T dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
 T dbg line 65: app(http_testing.request(.Get, "/dashboard")).status = Status(401)
 T dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
-C http.md:L397
+C http.md:L405
 E 0
 N 0
 H 76a854e0c29bbdbd523ae81c29745f5c00fede19e70a8d6a2134fdc8f31936fc
@@ -2026,7 +2026,7 @@ T dbg line 55: Response.text(app(Request.add_cookie(http_testing.request(.Get, "
 T dbg line 56: app(http_testing.request(.Get, "/dashboard")).status = Status(303)
 T dbg line 63: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L486
+C http.md:L494
 E 0
 N 0
 H 7a85e46390ce5ea6c5dc0967f13c2693d828a917d1b6e03ae486a121de9ea31d

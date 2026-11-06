@@ -85,7 +85,10 @@ dbg line 16: missing.status = Status(404)
 
 `http_testing.form_request(.Post, "/signup", [#("email", "ada@example.com")])`
 builds a request that posts a form, as
-[Frontends](/frontends/#pages-rendered-on-the-server) does.
+[Frontends](/frontends/#pages-rendered-on-the-server) does. An HTML form
+sends only `GET` and `POST`, so `Router.handler(router) |>
+http.method_override()` routes a posted form with a `_method` field of
+`PUT`, `PATCH` or `DELETE` as that method.
 
 A route is checked when the program is checked, so a pattern Go would
 refuse is a compile error at the literal:
@@ -290,9 +293,14 @@ something before or after it. Since a pipe passes its head as the first
 argument, a stack of middleware reads top to bottom, each stage wrapping
 the ones above it. `http.wrap_routes` wraps one group of routes, such as
 every `/admin` route, before they join the others. std::http has `cors`,
-`log_requests`, `security_headers`, `request_id`, `limit_body`, `timeout`
-and `cross_origin_protection`; see the
-[reference](/reference/http/#httpcors) for their options.
+`log_requests`, `security_headers`, `request_id`, `limit_body`, `timeout`,
+`cross_origin_protection`, `compress`, `basic_auth` and
+`method_override`; see the [reference](/reference/http/#httpcors) for
+their options. `http.compress()` gzips a response for a client that
+takes gzip. `http.basic_auth("admin", check)` returns 401 until the
+browser sends a user and password `check` accepts; compare them with
+`hash.equal_in_constant_time`, never `==`, whose timing shows how much
+of a guess was right.
 
 A middleware that finds a value for the handler, such as the signed-in
 user, takes a handler that accepts it, as `require_user` does below.

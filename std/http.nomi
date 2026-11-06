@@ -3418,6 +3418,355 @@ fn is_request_id(text: String) -> Bool {
         })
 }
 
+/// How `compress` compresses.
+pub struct Compress {
+    /// The shortest body worth compressing, in bytes. A body known to be
+    /// shorter is sent as it is, since gzip's framing outweighs what it
+    /// saves on a few hundred bytes.
+    min_size: Int = 1024
+    /// gzip's level, from 1, the fastest, to 9, the smallest.
+    level: Int = 6
+}
+
+/// Middleware that compresses each response body with gzip when the
+/// request's `Accept-Encoding` takes it (a coding it gives `q=0` is
+/// refused), and adds `Vary: Accept-Encoding` to every response so a
+/// cache keeps the two forms apart. A compressed response gets
+/// `Content-Encoding: gzip`, loses its `Content-Length`, and has a strong
+/// `ETag` made weak (`W/"..."`), since its bytes are not the ones the tag
+/// names; `If-None-Match` still matches it.
+///
+/// A response is sent as it is when it already has a `Content-Encoding`
+/// (a precompressed file `serve_embedded` sends), has no body (1xx, 204,
+/// 304, a `HEAD`), is a range (206), says `Cache-Control: no-transform`,
+/// has a body known to be shorter than `options.min_size`, or has a
+/// content type that is compressed already: images other than SVG, audio,
+/// video, archives such as zip and gzip, and `woff` fonts. A body of
+/// bytes with no `Content-Type` gets the one its bytes are sniffed as
+/// first; a streamed body with none is sent as it is.
+///
+/// A `Body.Stream` is compressed as it is read, and a `Body.Produce` as
+/// it writes, each `Writer.flush` passing what it wrote so far to the
+/// client, so server-sent events still arrive one by one. Go's standard
+/// library has no brotli encoder, so `compress` writes only gzip; serve
+/// `.br` files precompressed (`serve_embedded`).
+//! import std::http.{self, Body, Method, Request, Response, Status}
+//! import std::http_testing
+//!
+//! page = String.repeat("<p>hello</p>", 200)
+//! app = (fn _: Request -> Response{body: Body.Text(page)}) |> http.compress()
+//!
+//! asking = fn accept: String -> {
+//!     r = http_testing.request(Method.Get, "/")
+//!     #{..r, headers: Headers[#("Accept-Encoding", accept)]}
+//! }
+//!
+//! zipped = app(asking("gzip, br"))
+//! assert Headers.get(zipped.headers, "Content-Encoding") == Some("gzip")
+//! assert Headers.get(zipped.headers, "Content-Type") == Some("text/plain; charset=utf-8")
+//! assert Headers.get(zipped.headers, "Vary") == Some("Accept-Encoding")
+//! assert Bytes.length(Response.bytes(zipped)!) < 100
+//! assert http_testing.decompressed(zipped) == Ok(String.to_bytes(page))
+//!
+//! plain = app(asking("gzip;q=0, identity"))
+//! assert Headers.get(plain.headers, "Content-Encoding") == None
+//! assert Headers.get(plain.headers, "Vary") == Some("Accept-Encoding")
+//! assert Response.text(plain) == Ok(page)
+//!
+//! small = (fn _: Request -> Response{body: Body.Text("hi")}) |> http.compress()
+//! assert Headers.get(small(asking("gzip")).headers, "Content-Encoding") == None
+//
+pub fn compress(handler: Handler, options: Compress = Compress{}) -> (Request) -> Response {
+    fn request -> compressed(request, ToResponse.to_response(handler(request)), options)
+}
+
+/// `response` to `request` as `compress` sends it.
+fn compressed(request: Request, response: Response, options: Compress) -> Response {
+    code = Status.code(response.status)
+    if code < 200 { return response }
+    varied = #{..response, headers: vary_on(response.headers, "Accept-Encoding")}
+
+    no_transform =
+        Headers.values(response.headers, "Cache-Control")
+        |> Iter.any(fn v -> String.contains(String.lowercase(v), "no-transform"))
+
+    skip = code == 204
+        or code == 206
+        or code == 304
+        or request.method == Method.Head
+        or Headers.has(response.headers, "Content-Encoding")
+        or Headers.has(response.headers, "Content-Range")
+        or no_transform
+        or not Iter.contains(accepted_codings(request), "gzip")
+
+    if skip { return varied }
+
+    short = case response.content_length {
+        Some(n) -> n < options.min_size
+        None -> False
+    }
+
+    if short { return varied }
+    headers = typed(varied.headers, varied.body)
+
+    case varied.body {
+        .Empty ->
+            varied
+
+        .Multipart(_) ->
+            varied
+
+        .Stream(r) ->
+            if Headers.has(headers, "Content-Type") and compressible(headers) {
+                gzip_response(varied, headers, Body.Stream(http_host.gzip_reader(r, options.level)))
+            } else {
+                varied
+            }
+
+        .Produce(produce) ->
+            if Headers.has(headers, "Content-Type") and compressible(headers) {
+                body = Body.Produce(fn w -> {
+                    gz = http_host.gzip_writer(w, options.level)
+                    produced = produce(gz)
+                    closed = Writer.close(gz)
+                    Result.flat_map(produced, fn _: Unit -> closed)
+                })
+
+                gzip_response(varied, headers, body)
+            } else {
+                varied
+            }
+
+        other -> {
+            data = Body.bytes_of(other)
+
+            sniffed = if Headers.has(headers, "Content-Type") {
+                headers
+            } else {
+                Headers.set(headers, "Content-Type", detect_content_type(data))
+            }
+
+            if Bytes.length(data) < options.min_size or not compressible(sniffed) {
+                varied
+            } else {
+                gzip_response(
+                    varied,
+                    sniffed,
+                    Body.Bytes(http_host.gzip_bytes(data, options.level)),
+                )
+            }
+        }
+    }
+}
+
+/// `response` with `body`, compressed, and `headers` changed to say so.
+fn gzip_response(response: Response, headers: Headers, body: Body) -> Response {
+    weak =
+        Headers.values(headers, "ETag")
+        |> Iter.map(fn tag -> {
+            if String.starts_with(tag, "\"") {
+                "W/${tag}"
+            } else {
+                tag
+            }
+        })
+        |> Iter.to_list()
+
+    tagged = Iter.reduce(weak, Headers.remove(headers, "ETag"), fn acc, tag -> {
+        Headers.add(acc, "ETag", tag)
+    })
+
+    sent =
+        tagged
+        |> Headers.remove("Content-Length")
+        |> Headers.set("Content-Encoding", "gzip")
+
+    #{..response, headers: sent, body, content_length: None}
+}
+
+/// Whether the `Content-Type` in `headers` names a type gzip shrinks: not
+/// one compressed already.
+fn compressible(headers: Headers) -> Bool {
+    media =
+        Headers.get(headers, "Content-Type")
+        |> Maybe.with_default("")
+        |> String.split(";")
+        |> List.head()
+        |> Maybe.with_default("")
+        |> String.trim()
+        |> String.lowercase()
+
+    packed = [
+        "application/gzip",
+        "application/x-gzip",
+        "application/zip",
+        "application/x-bzip2",
+        "application/x-xz",
+        "application/zstd",
+        "application/x-7z-compressed",
+        "application/vnd.rar",
+        "application/x-rar-compressed",
+        "application/font-woff",
+        "font/woff",
+        "font/woff2",
+    ]
+
+    media_class = Iter.any(["image/", "audio/", "video/"], fn p -> String.starts_with(media, p))
+    not (media_class and media != "image/svg+xml") and not List.contains(packed, media)
+}
+
+/// `headers` with `name` in `Vary`, unless it is there or `Vary` is `*`.
+fn vary_on(headers: Headers, name: String) -> Headers {
+    listed =
+        Headers.values(headers, "Vary")
+        |> Iter.flat_map(fn v -> String.split(v, ","))
+        |> Iter.map(fn t -> String.lowercase(String.trim(t)))
+        |> Iter.to_list()
+
+    if Iter.any(listed, fn t -> t == "*" or t == String.lowercase(name)) {
+        headers
+    } else {
+        Headers.add(headers, "Vary", name)
+    }
+}
+
+/// Middleware that lets a request through to `handler` only with a
+/// `Basic` `Authorization` header whose user and password `check`
+/// accepts. Any other request gets `401 Unauthorized` with
+/// `WWW-Authenticate: Basic realm="<realm>", charset="UTF-8"`, which has
+/// a browser ask for them. The handler reads the user with
+/// `Request.basic_auth`. Send it only over HTTPS: the password crosses in
+/// every request, encoded but not encrypted.
+///
+/// Write `check` with `hash.equal_in_constant_time`, never `==`, which
+/// returns at the first byte that differs and so tells an attacker by its
+/// timing how much of a guess was right. Comparing SHA-256 digests keeps
+/// the lengths equal, so the time depends on neither, and checking both
+/// before combining them keeps a right user from showing either.
+//! import std::hash
+//! import std::http.{self, Body, Method, Request, Response, Status}
+//! import std::http_testing
+//!
+//! same = fn given: String, expected: String -> {
+//!     hash.equal_in_constant_time(
+//!         hash.sha256(String.to_bytes(given)),
+//!         hash.sha256(String.to_bytes(expected)),
+//!     )
+//! }
+//!
+//! admin_only = fn user: String, password: String -> {
+//!     user_ok = same(user, "admin")
+//!     password_ok = same(password, "s3cret")
+//!     user_ok and password_ok
+//! }
+//!
+//! hello = fn r: Request -> Response{body: Body.Text("hello ${Request.basic_auth(r)!.0}")}
+//! app = hello |> http.basic_auth("admin", admin_only)
+//! visit = http_testing.request(Method.Get, "/admin")
+//!
+//! refused = app(visit)
+//! assert refused.status == Status.unauthorized
+//!
+//! assert Headers.get(refused.headers, "WWW-Authenticate")
+//!     == Some("Basic realm=\"admin\", charset=\"UTF-8\"")
+//!
+//! assert app(Request.with_basic_auth(visit, "admin", "guess")).status == Status.unauthorized
+//! assert Response.text(app(Request.with_basic_auth(visit, "admin", "s3cret"))) == Ok("hello admin")
+//
+pub fn basic_auth(handler: Handler, realm: String, check: (String, String) -> Bool) -> (
+    Request
+) -> Response {
+    quoted = String.replace(realm, "\\", "\\\\") |> String.replace("\"", "\\\"")
+    challenge = "Basic realm=\"${quoted}\", charset=\"UTF-8\""
+
+    fn request -> {
+        case Request.basic_auth(request) {
+            Some(#(user, password)) when check(user, password) ->
+                ToResponse.to_response(handler(request))
+
+            _ ->
+                Response.with_headers(
+                    Response.error(Status.unauthorized, "401 Unauthorized"),
+                    Headers[#("WWW-Authenticate", challenge)],
+                )
+        }
+    }
+}
+
+/// Middleware that lets an HTML form, which can send only `GET` and
+/// `POST`, stand for a `PUT`, `PATCH` or `DELETE`: a `POST` whose
+/// URL-encoded body has a `_method` field naming one of those three, in
+/// any case, reaches `handler` as that method, so a router's
+/// `DELETE /posts/{id}` route takes it. Any other request, and any other
+/// `_method`, passes as it came. The form is read up to the request's
+/// `body_limit`, or 10 MB, and the handler can read it again; past the
+/// limit the request gets `413`.
+///
+/// Wrap the router, so the method is changed before it routes, and put
+/// `limit_body` outside it (after it in a pipe) for its limit to hold
+/// here. The `X-HTTP-Method-Override` header is not read: a page on
+/// another origin could set it on a request a browser lets through.
+//! import std::http.{self, Body, Method, Request, Response, Route, Router}
+//! import std::http_testing
+//!
+//! router = Router.new([
+//!     #(Route`POST /posts`, fn _ -> Response{body: Body.Text("created")}),
+//!     #(
+//!         Route`PATCH /posts/{id}`,
+//!         fn r: Request -> Response{body: Body.Text("titled ${Request.form_value(r, "title")!}")},
+//!     ),
+//!     #(Route`DELETE /posts/{id}`, fn _ -> Response{body: Body.Text("deleted")}),
+//! ])!
+//!
+//! app = Router.handler(router) |> http.method_override()
+//!
+//! form = fn target: String, fields: List<#(String, String)> -> {
+//!     http_testing.form_request(Method.Post, target, fields)
+//! }
+//!
+//! assert Response.text(app(form("/posts/7", [#("_method", "delete")]))) == Ok("deleted")
+//!
+//! assert Response.text(app(form("/posts/7", [#("_method", "PATCH"), #("title", "Hi")])))
+//!     == Ok("titled Hi")
+//!
+//! assert Response.text(app(form("/posts", [#("_method", "CONNECT")]))) == Ok("created")
+//
+pub fn method_override(handler: Handler) -> (Request) -> Response {
+    fn request -> {
+        posted_form = request.method == Method.Post
+            and Request.media_type(request) == "application/x-www-form-urlencoded"
+
+        if not posted_form { return ToResponse.to_response(handler(request)) }
+        max = Maybe.with_default(request.body_limit, max_form_body)
+
+        case read_capped(request.body, max, request.body_limit) {
+            Ok(data) -> {
+                asked =
+                    Bytes.to_string(data)
+                    |> Result.to_maybe()
+                    |> Maybe.flat_map(fn text -> Query.parse(text) |> Result.to_maybe())
+                    |> Maybe.flat_map(fn q -> Query.get(q, "_method"))
+                    |> Maybe.map(String.uppercase)
+
+                method = case asked {
+                    Some("PUT") -> Method.Put
+                    Some("PATCH") -> Method.Patch
+                    Some("DELETE") -> Method.Delete
+                    _ -> Method.Post
+                }
+
+                ToResponse.to_response(handler(#{..request, method, body: Body.Bytes(data)}))
+            }
+
+            Err(Error.BodyTooLarge{limit: _}) ->
+                Response.error(Status.request_entity_too_large, "413 Request Entity Too Large")
+
+            Err(_) ->
+                Response.error(Status.bad_request, "400 Bad Request")
+        }
+    }
+}
+
 /// The file at `path` as the response to `request`, with ranges and
 /// conditional requests (`Response.content`). A directory
 /// is redirected to its path with a trailing slash, then served with its
