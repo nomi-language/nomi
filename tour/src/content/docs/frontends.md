@@ -116,18 +116,22 @@ it.
 Keep the frontend in a `web/` folder beside the Nomi code. Vite builds it
 into `web/dist`, and the Nomi program embeds that folder:
 
-```
+```tree
 todo/
-  app.nomi            routes, serving, main
-  api.nomi            the JSON types and their handlers
-  web/
-    package.json
-    vite.config.ts
-    src/
-      api.ts          written by nomi types
-      main.tsx
-    dist/             written by npm run build
+├── app.nomi
+├── api.nomi
+└── web/
+    ├── package.json
+    ├── vite.config.ts
+    ├── src/
+    │   ├── api.ts
+    │   └── main.tsx
+    └── dist/
 ```
+
+`app.nomi` holds the routes, the serving and `main`, and `api.nomi` the
+JSON types and their handlers. `nomi types` writes `web/src/api.ts`, and
+`npm run build` writes `web/dist`.
 
 ### The API
 
