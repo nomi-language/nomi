@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
-records 75
-declared-cases 870
+records 77
+declared-cases 903
 failing 0
 C actors
 E 0
@@ -212,6 +212,23 @@ T ok Context.with_deadline
 T ok Context.with_timeout
 T ok Context.with_value
 T ok Context.value
+C csv
+E 0
+N 13
+H 88ce9dcca19863525bca8fd1952fd47ce33f678dd0103aafc2bfc65c010c2336
+T ok struct Options
+T ok enum Error
+T ok struct Row
+T ok Row.get
+T ok Row.to_map
+T ok csv.decode
+T ok csv.decode_bytes
+T ok csv.decode_rows
+T ok csv.records
+T ok csv.rows
+T ok struct WriteOptions
+T ok csv.encode
+T ok csv.write
 C currency
 E 0
 N 7
@@ -1003,11 +1020,14 @@ T ok sql_testing.conformance
 T ok sql_testing.rules
 C storage
 E 0
-N 7
-H 08d76698325e2fe0c481da1413cc94d71662a4bdb38425e435f45a2f057fbfed
+N 10
+H ae5dfb9bdc9f8978bd949d562906e4a1795c5fa29667744e765e00b14bad2e38
 T ok enum Error
 T ok interface Store
 T ok storage.check_key
+T ok storage.check_prefix
+T ok storage.page
+T ok storage.list_all
 T ok storage.join_key
 T ok storage.check_content_type
 T ok storage.local
@@ -1184,3 +1204,24 @@ T ok Vector.next_item
 T ok Vector.contains (impl Contains for Vector<T>)
 T ok Vector.add (impl Add<Vector<T>, Vector<T>> for Vector<T>)
 T ok Vector.empty_sum (impl Summable for Vector<T>)
+C xml
+E 0
+N 17
+H d2b1ae0948a104870b28d276c865a0aa6855ec6007013a1c9e4eb14db885b6b3
+T ok struct Name
+T ok struct Element
+T ok Element.new
+T ok Element.elements
+T ok Element.child
+T ok Element.children_named
+T ok Element.child_text
+T ok Element.text
+T ok Element.attribute
+T ok enum Error
+T ok xml.decode
+T ok xml.decode_bytes
+T ok xml.read
+T ok xml.tokens
+T ok struct WriteOptions
+T ok xml.encode
+T ok xml.write

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 685
-declared-cases 3893
+records 687
+declared-cases 3920
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4119,6 +4119,24 @@ T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun formats itself as it
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun is a value: equal when it is the same declaration
 T test result: ok. 9 passed, 0 failed
 T
+C 20-data-access/csv_test.nomi
+E 0
+N 12
+H 5602b6b3f156a07afe8dc5a0c4a8f872a349e4737f59b4da25ac06c5e1ad7a5e
+T ok <root>/tests/20-data-access/csv_test.nomi :: records round-trip through encode and decode
+T ok <root>/tests/20-data-access/csv_test.nomi :: embedded quotes are doubled and read back once
+T ok <root>/tests/20-data-access/csv_test.nomi :: a quoted field may hold line breaks, and the next record's line is counted past them
+T ok <root>/tests/20-data-access/csv_test.nomi :: a byte order mark at the start is dropped, and only there
+T ok <root>/tests/20-data-access/csv_test.nomi :: CRLF line ends read as LF ends, and CRLF writes
+T ok <root>/tests/20-data-access/csv_test.nomi :: malformed input names its line and column in code points
+T ok <root>/tests/20-data-access/csv_test.nomi :: options that cannot be used are an error, not a guess
+T ok <root>/tests/20-data-access/csv_test.nomi :: a stream is read a record at a time and stops at its first failure
+T ok <root>/tests/20-data-access/csv_test.nomi :: a failing reader is an Io error
+T ok <root>/tests/20-data-access/csv_test.nomi :: rows look up fields by column name
+T ok <root>/tests/20-data-access/csv_test.nomi :: writing streams records to a writer
+T ok <root>/tests/20-data-access/csv_test.nomi :: the formula guard is off unless asked for
+T test result: ok. 12 passed, 0 failed
+T
 C 20-data-access/http_middleware_test.nomi
 E 0
 N 23
@@ -4195,8 +4213,8 @@ T test result: ok. 20 passed, 0 failed
 T
 C 20-data-access/storage_test.nomi
 E 0
-N 14
-H d5159ee8400db0761e9c00668d9b9d87e0a922f7e9ebbbb4e518c2d4f3dbada4
+N 16
+H d9c1aaa46e3de9cddefbd5059bb7014de6343f27a2288687fd1861d00b42ca9b
 T ok <root>/tests/20-data-access/storage_test.nomi :: Memory passes the conformance suite
 T ok <root>/tests/20-data-access/storage_test.nomi :: the local store passes the conformance suite in a sandbox
 T ok <root>/tests/20-data-access/storage_test.nomi :: the local store passes the conformance suite on disk
@@ -4211,7 +4229,9 @@ T ok <root>/tests/20-data-access/storage_test.nomi :: the handler answers a rang
 T ok <root>/tests/20-data-access/storage_test.nomi :: the handler maps store errors to statuses
 T ok <root>/tests/20-data-access/storage_test.nomi :: the local store writes the characters a file name cannot hold as escapes
 T ok <root>/tests/20-data-access/storage_test.nomi :: a key's URL routes back to its object
-T test result: ok. 14 passed, 0 failed
+T ok <root>/tests/20-data-access/storage_test.nomi :: the local store lists keys as written, not as their file names
+T ok <root>/tests/20-data-access/storage_test.nomi :: a local store with no directory yet lists nothing
+T test result: ok. 16 passed, 0 failed
 T
 C 20-data-access/transactions_test.nomi
 E 0
@@ -4257,6 +4277,25 @@ T ok <root>/tests/20-data-access/uuid_test.nomi :: v7 under a virtual clock / a 
 T ok <root>/tests/20-data-access/uuid_test.nomi :: order is the unsigned order of the bits
 T ok <root>/tests/20-data-access/uuid_test.nomi :: equal UUIDs are one key
 T test result: ok. 10 passed, 0 failed
+T
+C 20-data-access/xml_test.nomi
+E 0
+N 13
+H a4779ba0d7a5a5f8d7b5d7057100979869e9dfa9a6124750db0386fe0a99c559
+T ok <root>/tests/20-data-access/xml_test.nomi :: a document reads into a tree and writes back as the same tree
+T ok <root>/tests/20-data-access/xml_test.nomi :: namespaces a hand-built tree names are declared where they are not in scope
+T ok <root>/tests/20-data-access/xml_test.nomi :: text and attributes are escaped so they read back as written
+T ok <root>/tests/20-data-access/xml_test.nomi :: entities and character references are read, and others refused
+T ok <root>/tests/20-data-access/xml_test.nomi :: an XXE document is refused before it expands anything
+T ok <root>/tests/20-data-access/xml_test.nomi :: a billion laughs document is refused, and inert even with its DOCTYPE skipped
+T ok <root>/tests/20-data-access/xml_test.nomi :: malformed documents name their line and column
+T ok <root>/tests/20-data-access/xml_test.nomi :: a byte order mark before the document is dropped
+T ok <root>/tests/20-data-access/xml_test.nomi :: a stream is read a token at a time
+T ok <root>/tests/20-data-access/xml_test.nomi :: a stream's failure is its last token
+T ok <root>/tests/20-data-access/xml_test.nomi :: indentation lays out element-only content and leaves mixed content alone
+T ok <root>/tests/20-data-access/xml_test.nomi :: a tree that cannot be written is refused
+T ok <root>/tests/20-data-access/xml_test.nomi :: writing goes to a writer with a declaration
+T test result: ok. 13 passed, 0 failed
 T
 C exercism/acronym/acronym.nomi
 E 1

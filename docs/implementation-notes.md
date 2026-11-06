@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Kept programs](#kept-programs), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [File interfaces](#file-interfaces), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Kept programs](#kept-programs), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [File interfaces](#file-interfaces), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [CSV and XML](#csv-and-xml), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [`if` without `else`](#if-without-else), [Captures](#captures).
 
@@ -1874,6 +1874,17 @@ keeps such an import from reordering the modules. In a shared module, a
 function's parameter cannot be an `Iter<T>` unless it is generic, and a
 generic function's defaults cannot be left out at a call.
 
+A program std module whose Go half holds state across calls keeps it in a
+handle: a `host type` in its internal `_host` module, an rt struct over
+`any` (rt/formats.go, rt/processes.go), a row in `stdHostSpecs`, `rtHeld`
+and `irStreamKinds`, and the module in `alsoImplements` when the Go
+package is named for the public module (`internal/stdcsv` is
+`std/csv_host`'s); the `_host` module goes in `internalStdModules`
+(internal/analysis), so programs cannot import it and the reference
+leaves it out. An rt-shaped host function returns one value, so a
+crossing that has several to give returns a `List<Int>` or splits into
+one call per value.
+
 A module written only in Nomi (no `host fn`, no `host type`) that no shared
 std module imports needs none of that: add its name to `programStdModules`
 (`internal/irbuild/programstd.go`) and a row in `stdlibInventory`, and it is
@@ -1920,6 +1931,40 @@ Why std does not use the `go` spelling:
 
 A user's `go` binding pays the same projection, which is correct: it crosses a
 real FFI boundary into code the compiler does not own.
+
+## CSV and XML
+
+`std/csv` and `std/xml` are Nomi lowered with each program, over the
+internal `std/csv_host` and `std/xml_host` (`internal/stdcsv`,
+`internal/stdxml`, over Go's encoding/csv and encoding/xml). Reading goes
+through a handle, `rt.CsvRecords` or `rt.XmlTokens`, over a Go reader
+that reads the program's `Reader` (`internal/lineinput`), so a string, a
+file and a stream are one path: `csv.decode(text)` is `csv.records` over
+`Reader.from_text`. The input drops a leading UTF-8 byte order mark and
+keeps the lines read since the oldest one an error may still name, so
+Go's byte columns become code point columns, as std/json reports them.
+Each crossing sets the input's frame before it reads, since a Reader is
+read on the crossing's frame; a read that unwinds goes through Go's
+parser as a panic, and the handle is not used again.
+
+The CSV reader replaces Go's error texts with its own. Writing a record
+is Go's `csv.Writer`, one record per crossing, except a record of one
+empty field, which Go writes as an empty line a reader skips; it is
+written `""`.
+
+The XML reader reads Go's raw tokens and does the namespace work itself,
+so a `Name` keeps the prefix the document wrote beside its namespace. It
+checks what raw tokens leave out: an end tag closes the open element,
+one root and no text outside it, a declared prefix, no attribute or
+declaration twice, the XML declaration first. Go's strict decoder knows
+only the five predefined entities and character references and reads no
+DTD, and the reader refuses a DOCTYPE unless `allow_doctype`, so an XXE
+document fails before its first entity. The writer is Nomi: it tracks
+the bindings in scope, declares a namespace an element's or attribute's
+name is in where it is not bound (an unprefixed attribute in a namespace
+gets the first free `nsN`), and escapes text and attribute values in Go
+(`escape_text`, `escape_attribute`, pure crossings), replacing a
+character XML 1.0 cannot hold with U+FFFD.
 
 ## Files
 
@@ -2157,6 +2202,17 @@ responds through `Response.content`, which runs Go's `ServeContent` for
 ranges and conditional requests, and then sets the stored type on a 200 or
 a single-range 206.
 
+`Store.list` pages by one rule, `storage.page`: the entries under the
+prefix in key order, each key that holds the delimiter after the prefix
+folded into its common prefix, deduplicated, then those after the
+continuation, `limit` of them; the continuation is the last key or
+prefix shown. Keys under one prefix are contiguous in that order, so a
+continuation that is a prefix skips every key under it. `Memory` and the
+local store list with it; the local store walks its root, leaves out
+every path with a segment starting with `.` (the types directory, a
+put's temporary files), and reads each name's `%XX` escapes back. S3's
+`ListObjectsV2` pages on the server, whose continuation token is opaque.
+
 `Memory` keeps a `Map<String, Object>` in a `Channel<State>` of capacity
 one, as `jobs_testing.Inline` does. `storage_testing.conformance` runs each
 rule on a fresh store from `open`; `Memory` passes it, and the corpus runs
@@ -2171,9 +2227,9 @@ sorted, every header the request carries signed with `host`, and the body's
 SHA-256 or `UNSIGNED-PAYLOAD`. It builds a request's `Url` with the encoded
 path in `raw_path` when it differs, so what Go sends is what was signed.
 std/url's escapers are Go's, which differ from SigV4's (`$` kept, a space
-as `+`), so the module has its own `uri_encode`. S3's error documents are
-read with three regular expressions for `Code`, `Message` and `Region`, and
-the five predefined entities; std has no XML. Each attempt is signed afresh,
+as `+`), so the module has its own `uri_encode`. S3's error documents and
+`ListObjectsV2` pages are read with std/xml; a listing's query is written
+with the same `uri_encode` the signer applies. Each attempt is signed afresh,
 and a call that ends `Unavailable` (a transport failure or a 429 or 5xx)
 sleeps 100 ms, then 400 ms, with up to half again from the clock's
 nanoseconds, before trying again. A library cannot read the context in

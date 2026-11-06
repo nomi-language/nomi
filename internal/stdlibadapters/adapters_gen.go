@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/stdcalendar"
+	"github.com/nomi-language/nomi/internal/stdcsv"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdlocale"
@@ -19,6 +20,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
 	"github.com/nomi-language/nomi/internal/stdtoml"
+	"github.com/nomi-language/nomi/internal/stdxml"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -735,6 +737,27 @@ func Names() []string {
 		"process_host.fake_dir",
 		"process_host.fake_env",
 		"process_host.fake_input",
+		"csv_host.open",
+		"csv_host.next",
+		"csv_host.line",
+		"csv_host.stopped",
+		"csv_host.message",
+		"csv_host.failure",
+		"csv_host.encode",
+		"xml_host.open",
+		"xml_host.next",
+		"xml_host.name",
+		"xml_host.attributes",
+		"xml_host.namespaces",
+		"xml_host.text",
+		"xml_host.target",
+		"xml_host.position",
+		"xml_host.stopped",
+		"xml_host.message",
+		"xml_host.failure",
+		"xml_host.escape_text",
+		"xml_host.escape_attribute",
+		"xml_host.is_name",
 	}
 }
 
@@ -1391,6 +1414,27 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"process_host.fake_dir":                b.fn796,
 		"process_host.fake_env":                b.fn797,
 		"process_host.fake_input":              b.fn799,
+		"csv_host.open":                        b.fn800,
+		"csv_host.next":                        b.fn802,
+		"csv_host.line":                        b.fn804,
+		"csv_host.stopped":                     b.fn805,
+		"csv_host.message":                     b.fn806,
+		"csv_host.failure":                     b.fn807,
+		"csv_host.encode":                      b.fn808,
+		"xml_host.open":                        b.fn809,
+		"xml_host.next":                        b.fn811,
+		"xml_host.name":                        b.fn813,
+		"xml_host.attributes":                  b.fn814,
+		"xml_host.namespaces":                  b.fn815,
+		"xml_host.text":                        b.fn816,
+		"xml_host.target":                      b.fn817,
+		"xml_host.position":                    b.fn818,
+		"xml_host.stopped":                     b.fn819,
+		"xml_host.message":                     b.fn820,
+		"xml_host.failure":                     b.fn821,
+		"xml_host.escape_text":                 b.fn822,
+		"xml_host.escape_attribute":            b.fn823,
+		"xml_host.is_name":                     b.fn824,
 	}, nil
 }
 
@@ -12785,6 +12829,423 @@ func (b *bound) fn799(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	v0, err := b.out100(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process_host.fake_input", err)
+	}
+	return v0, nil
+}
+
+// out801 builds a Records from Go rt.CsvRecords.
+func (b *bound) out801(v rt.CsvRecords) (rt.Value, error) {
+	return v, nil
+}
+
+// fn800 adapts csv_host.open: open(reader: Reader, delimiter: Int, comment: Int, trim: Bool, lazy: Bool, fields: Int) -> Records
+func (b *bound) fn800(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 6 {
+		return nil, hostadapt.Arity("csv_host.open", 6, len(args))
+	}
+	a0, err := b.in463(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.open", 0, "csv_host.open", "reader", err)
+	}
+	a1, err := b.in39(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.open", 1, "csv_host.open", "delimiter", err)
+	}
+	a2, err := b.in39(fr, args[2])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.open", 2, "csv_host.open", "comment", err)
+	}
+	a3, err := b.in52(fr, args[3])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.open", 3, "csv_host.open", "trim", err)
+	}
+	a4, err := b.in52(fr, args[4])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.open", 4, "csv_host.open", "lazy", err)
+	}
+	a5, err := b.in39(fr, args[5])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.open", 5, "csv_host.open", "fields", err)
+	}
+	r0 := stdcsv.Open(a0, a1, a2, a3, a4, a5)
+	v0, err := b.out801(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("csv_host.open", err)
+	}
+	return v0, nil
+}
+
+// in803 reads a Records as Go rt.CsvRecords.
+func (b *bound) in803(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) {
+	x, ok := v.(rt.CsvRecords)
+	if !ok {
+		return out, hostadapt.Want("Records", v)
+	}
+	return x, nil
+}
+
+// fn802 adapts csv_host.next: next(records: Records) -> List<String>
+func (b *bound) fn802(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("csv_host.next", 1, len(args))
+	}
+	a0, err := b.in803(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.next", 0, "csv_host.next", "records", err)
+	}
+	r0 := stdcsv.Next(fr, a0)
+	v0, err := b.out194(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("csv_host.next", err)
+	}
+	return v0, nil
+}
+
+// fn804 adapts csv_host.line: line(records: Records) -> Int
+func (b *bound) fn804(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("csv_host.line", 1, len(args))
+	}
+	a0, err := b.in803(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.line", 0, "csv_host.line", "records", err)
+	}
+	r0 := stdcsv.Line(a0)
+	v0, err := b.out3(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("csv_host.line", err)
+	}
+	return v0, nil
+}
+
+// fn805 adapts csv_host.stopped: stopped(records: Records) -> List<Int>
+func (b *bound) fn805(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("csv_host.stopped", 1, len(args))
+	}
+	a0, err := b.in803(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.stopped", 0, "csv_host.stopped", "records", err)
+	}
+	r0 := stdcsv.Stopped(a0)
+	v0, err := b.out525(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("csv_host.stopped", err)
+	}
+	return v0, nil
+}
+
+// fn806 adapts csv_host.message: message(records: Records) -> String
+func (b *bound) fn806(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("csv_host.message", 1, len(args))
+	}
+	a0, err := b.in803(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.message", 0, "csv_host.message", "records", err)
+	}
+	r0 := stdcsv.Message(a0)
+	v0, err := b.out5(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("csv_host.message", err)
+	}
+	return v0, nil
+}
+
+// fn807 adapts csv_host.failure: failure(records: Records) -> Error
+func (b *bound) fn807(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("csv_host.failure", 1, len(args))
+	}
+	a0, err := b.in803(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.failure", 0, "csv_host.failure", "records", err)
+	}
+	r0 := stdcsv.Failure(a0)
+	v0, err := b.out455(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("csv_host.failure", err)
+	}
+	return v0, nil
+}
+
+// fn808 adapts csv_host.encode: encode(fields: List<String>, delimiter: Int, crlf: Bool) -> String
+func (b *bound) fn808(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 3 {
+		return nil, hostadapt.Arity("csv_host.encode", 3, len(args))
+	}
+	a0, err := b.in246(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.encode", 0, "csv_host.encode", "fields", err)
+	}
+	a1, err := b.in39(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.encode", 1, "csv_host.encode", "delimiter", err)
+	}
+	a2, err := b.in52(fr, args[2])
+	if err != nil {
+		return nil, hostadapt.Param("csv_host.encode", 2, "csv_host.encode", "crlf", err)
+	}
+	r0 := stdcsv.Encode(a0, a1, a2)
+	v0, err := b.out5(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("csv_host.encode", err)
+	}
+	return v0, nil
+}
+
+// out810 builds a Tokens from Go rt.XmlTokens.
+func (b *bound) out810(v rt.XmlTokens) (rt.Value, error) {
+	return v, nil
+}
+
+// fn809 adapts xml_host.open: open(reader: Reader, allow_doctype: Bool) -> Tokens
+func (b *bound) fn809(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("xml_host.open", 2, len(args))
+	}
+	a0, err := b.in463(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.open", 0, "xml_host.open", "reader", err)
+	}
+	a1, err := b.in52(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.open", 1, "xml_host.open", "allow_doctype", err)
+	}
+	r0 := stdxml.Open(a0, a1)
+	v0, err := b.out810(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.open", err)
+	}
+	return v0, nil
+}
+
+// in812 reads a Tokens as Go rt.XmlTokens.
+func (b *bound) in812(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
+	x, ok := v.(rt.XmlTokens)
+	if !ok {
+		return out, hostadapt.Want("Tokens", v)
+	}
+	return x, nil
+}
+
+// fn811 adapts xml_host.next: next(tokens: Tokens) -> Int
+func (b *bound) fn811(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.next", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.next", 0, "xml_host.next", "tokens", err)
+	}
+	r0 := stdxml.Next(fr, a0)
+	v0, err := b.out3(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.next", err)
+	}
+	return v0, nil
+}
+
+// fn813 adapts xml_host.name: name(tokens: Tokens) -> List<String>
+func (b *bound) fn813(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.name", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.name", 0, "xml_host.name", "tokens", err)
+	}
+	r0 := stdxml.Name(a0)
+	v0, err := b.out194(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.name", err)
+	}
+	return v0, nil
+}
+
+// fn814 adapts xml_host.attributes: attributes(tokens: Tokens) -> List<String>
+func (b *bound) fn814(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.attributes", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.attributes", 0, "xml_host.attributes", "tokens", err)
+	}
+	r0 := stdxml.Attributes(a0)
+	v0, err := b.out194(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.attributes", err)
+	}
+	return v0, nil
+}
+
+// fn815 adapts xml_host.namespaces: namespaces(tokens: Tokens) -> List<String>
+func (b *bound) fn815(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.namespaces", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.namespaces", 0, "xml_host.namespaces", "tokens", err)
+	}
+	r0 := stdxml.Namespaces(a0)
+	v0, err := b.out194(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.namespaces", err)
+	}
+	return v0, nil
+}
+
+// fn816 adapts xml_host.text: text(tokens: Tokens) -> String
+func (b *bound) fn816(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.text", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.text", 0, "xml_host.text", "tokens", err)
+	}
+	r0 := stdxml.Text(a0)
+	v0, err := b.out5(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.text", err)
+	}
+	return v0, nil
+}
+
+// fn817 adapts xml_host.target: target(tokens: Tokens) -> String
+func (b *bound) fn817(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.target", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.target", 0, "xml_host.target", "tokens", err)
+	}
+	r0 := stdxml.Target(a0)
+	v0, err := b.out5(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.target", err)
+	}
+	return v0, nil
+}
+
+// fn818 adapts xml_host.position: position(tokens: Tokens) -> List<Int>
+func (b *bound) fn818(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.position", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.position", 0, "xml_host.position", "tokens", err)
+	}
+	r0 := stdxml.Position(a0)
+	v0, err := b.out525(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.position", err)
+	}
+	return v0, nil
+}
+
+// fn819 adapts xml_host.stopped: stopped(tokens: Tokens) -> List<Int>
+func (b *bound) fn819(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.stopped", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.stopped", 0, "xml_host.stopped", "tokens", err)
+	}
+	r0 := stdxml.Stopped(a0)
+	v0, err := b.out525(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.stopped", err)
+	}
+	return v0, nil
+}
+
+// fn820 adapts xml_host.message: message(tokens: Tokens) -> String
+func (b *bound) fn820(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.message", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.message", 0, "xml_host.message", "tokens", err)
+	}
+	r0 := stdxml.Message(a0)
+	v0, err := b.out5(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.message", err)
+	}
+	return v0, nil
+}
+
+// fn821 adapts xml_host.failure: failure(tokens: Tokens) -> Error
+func (b *bound) fn821(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.failure", 1, len(args))
+	}
+	a0, err := b.in812(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.failure", 0, "xml_host.failure", "tokens", err)
+	}
+	r0 := stdxml.Failure(a0)
+	v0, err := b.out455(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.failure", err)
+	}
+	return v0, nil
+}
+
+// fn822 adapts xml_host.escape_text: escape_text(text: String) -> String
+func (b *bound) fn822(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.escape_text", 1, len(args))
+	}
+	a0, err := b.in40(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.escape_text", 0, "xml_host.escape_text", "text", err)
+	}
+	r0 := stdxml.EscapeText(a0)
+	v0, err := b.out5(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.escape_text", err)
+	}
+	return v0, nil
+}
+
+// fn823 adapts xml_host.escape_attribute: escape_attribute(text: String) -> String
+func (b *bound) fn823(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.escape_attribute", 1, len(args))
+	}
+	a0, err := b.in40(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.escape_attribute", 0, "xml_host.escape_attribute", "text", err)
+	}
+	r0 := stdxml.EscapeAttribute(a0)
+	v0, err := b.out5(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.escape_attribute", err)
+	}
+	return v0, nil
+}
+
+// fn824 adapts xml_host.is_name: is_name(text: String) -> Bool
+func (b *bound) fn824(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("xml_host.is_name", 1, len(args))
+	}
+	a0, err := b.in40(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml_host.is_name", 0, "xml_host.is_name", "text", err)
+	}
+	r0 := stdxml.IsName(a0)
+	v0, err := b.out162(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml_host.is_name", err)
 	}
 	return v0, nil
 }

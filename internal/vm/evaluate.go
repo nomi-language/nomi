@@ -296,6 +296,7 @@ var pureCrossings = map[string]bool{
 	"hex.encode": true, "hex.decode": true,
 	"http_host.check_pattern": true,
 	"toml_host.check":         true, "toml_host.build": true, "toml_host.quote": true, "toml_host.float": true,
+	"csv_host.encode": true, "xml_host.escape_text": true, "xml_host.escape_attribute": true, "xml_host.is_name": true,
 	"url_host.escape_query": true, "url_host.unescape_query": true,
 	"url_host.escape_path_segment": true, "url_host.unescape_path_segment": true,
 	"url_host.parse_parts": true, "url_host.format_parts": true, "url_host.redacted_parts": true,

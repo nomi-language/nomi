@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 77
-declared-cases 893
+records 79
+declared-cases 926
 failing 0
 C actors
 E 0
@@ -240,6 +240,25 @@ T ok <root>/std/context.nomi :: impl / with_timeout //! test lines 67-68
 T ok <root>/std/context.nomi :: impl / with_value //! test lines 78-80
 T ok <root>/std/context.nomi :: impl / value //! test lines 90-92
 T test result: ok. 7 passed, 0 failed
+T
+C csv
+E 0
+N 13
+H 27c006df2b2dd7fb598d5ed0270dacd69f53917c13072e88c61a20c1760fce6a
+T ok <root>/std/csv.nomi :: Options //! test lines 66-71
+T ok <root>/std/csv.nomi :: Error //! test lines 90-92
+T ok <root>/std/csv.nomi :: Row //! test lines 123-127
+T ok <root>/std/csv.nomi :: impl / get //! test lines 142-144
+T ok <root>/std/csv.nomi :: impl / to_map //! test lines 153-154
+T ok <root>/std/csv.nomi :: decode //! test lines 168-183
+T ok <root>/std/csv.nomi :: decode_bytes //! test lines 190-196
+T ok <root>/std/csv.nomi :: decode_rows //! test lines 207-209
+T ok <root>/std/csv.nomi :: records //! test lines 219-228
+T ok <root>/std/csv.nomi :: rows //! test lines 237-244
+T ok <root>/std/csv.nomi :: WriteOptions //! test lines 350-351
+T ok <root>/std/csv.nomi :: encode //! test lines 370-374
+T ok <root>/std/csv.nomi :: write //! test lines 382-384
+T test result: ok. 13 passed, 0 failed
 T
 C currency
 E 0
@@ -1159,28 +1178,31 @@ T test result: ok. 7 passed, 0 failed
 T
 C storage
 E 0
-N 7
-H b29c81c645658476c69dc80d461d092aa6366521d3828a3bcef7cc11222a91c9
-T ok <root>/std/storage.nomi :: Error //! test line 74
-T ok <root>/std/storage.nomi :: Store //! test lines 158-163
-T ok <root>/std/storage.nomi :: check_key //! test lines 191-203
-T ok <root>/std/storage.nomi :: join_key //! test lines 246-248
-T ok <root>/std/storage.nomi :: check_content_type //! test lines 259-262
-T ok <root>/std/storage.nomi :: local //! test lines 317-327
-T ok <root>/std/storage.nomi :: handler //! test lines 558-575
-T test result: ok. 7 passed, 0 failed
+N 10
+H 85bfdcec19f2ca94dddcc9fb1eab54a79c8c6c4fc15108609266ddfb0a427de6
+T ok <root>/std/storage.nomi :: Error //! test line 89
+T ok <root>/std/storage.nomi :: Store //! test lines 219-224
+T ok <root>/std/storage.nomi :: check_key //! test lines 254-266
+T ok <root>/std/storage.nomi :: check_prefix //! test lines 299-301
+T ok <root>/std/storage.nomi :: page //! test lines 322-339
+T ok <root>/std/storage.nomi :: list_all //! test lines 403-411
+T ok <root>/std/storage.nomi :: join_key //! test lines 452-454
+T ok <root>/std/storage.nomi :: check_content_type //! test lines 465-468
+T ok <root>/std/storage.nomi :: local //! test lines 523-533
+T ok <root>/std/storage.nomi :: handler //! test lines 832-849
+T test result: ok. 10 passed, 0 failed
 T
 C storage_testing
 E 0
 N 7
-H 9c497df59483b56a6021adc9c353068e99a40ef7c4598addbc44e6925884f77a
+H 89595789e66cece2b774272497084a110d04f646ee0ec3b152c545e9276309a4
 T ok <root>/std/storage_testing.nomi :: Memory //! test lines 42-45
 T ok <root>/std/storage_testing.nomi :: impl / keys //! test lines 65-68
-T ok <root>/std/storage_testing.nomi :: Failing //! test lines 133-136
-T ok <root>/std/storage_testing.nomi :: conformance //! test line 203
-T ok <root>/std/storage_testing.nomi :: rules //! test line 223
-T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 230
-T ok <root>/std/storage_testing.nomi :: odd_keys //! test line 255
+T ok <root>/std/storage_testing.nomi :: Failing //! test lines 147-150
+T ok <root>/std/storage_testing.nomi :: conformance //! test line 223
+T ok <root>/std/storage_testing.nomi :: rules //! test line 243
+T ok <root>/std/storage_testing.nomi :: invalid_keys //! test line 250
+T ok <root>/std/storage_testing.nomi :: odd_keys //! test line 275
 T test result: ok. 7 passed, 0 failed
 T
 C strings
@@ -1368,4 +1390,27 @@ T ok <root>/std/vectors.nomi :: impl / contains //! test lines 83-86
 T ok <root>/std/vectors.nomi :: impl / add //! test lines 93-94
 T ok <root>/std/vectors.nomi :: impl / empty_sum //! test lines 104-107
 T test result: ok. 9 passed, 0 failed
+T
+C xml
+E 0
+N 17
+H 33587881f3b4cda8e1944fbb8ad59bbc32e55e229d3ba7c8eea60b9208c5028a
+T ok <root>/std/xml.nomi :: Name //! test lines 59-62
+T ok <root>/std/xml.nomi :: Element //! test lines 106-107
+T ok <root>/std/xml.nomi :: impl / new //! test lines 133-136
+T ok <root>/std/xml.nomi :: impl / elements //! test lines 143-144
+T ok <root>/std/xml.nomi :: impl / child //! test lines 159-161
+T ok <root>/std/xml.nomi :: impl / children_named //! test lines 169-174
+T ok <root>/std/xml.nomi :: impl / child_text //! test lines 188-190
+T ok <root>/std/xml.nomi :: impl / text //! test lines 202-203
+T ok <root>/std/xml.nomi :: impl / attribute //! test lines 219-222
+T ok <root>/std/xml.nomi :: Error //! test lines 265-267
+T ok <root>/std/xml.nomi :: decode //! test lines 298-318
+T ok <root>/std/xml.nomi :: decode_bytes //! test line 325
+T ok <root>/std/xml.nomi :: read //! test line 332
+T ok <root>/std/xml.nomi :: tokens //! test lines 345-359
+T ok <root>/std/xml.nomi :: WriteOptions //! test lines 534-547
+T ok <root>/std/xml.nomi :: encode //! test lines 564-579
+T ok <root>/std/xml.nomi :: write //! test lines 592-594
+T test result: ok. 17 passed, 0 failed
 T

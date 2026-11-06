@@ -525,6 +525,11 @@ punctuation and letters of any script, but not a control character or a
 `\`, and it may not start with a dot. So a key taken from a request
 cannot reach outside a local store's directory.
 
+`Store.list(store, ListOptions{prefix: "avatars/", delimiter: "/"})`
+returns a page of the keys under a prefix, in order, with the deeper keys
+folded into their common prefixes, and `storage.list_all` follows the
+pages to the end.
+
 ## Testing against a real server
 
 A test that needs a real connection, for a client's redirects, cookies or

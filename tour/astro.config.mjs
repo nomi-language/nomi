@@ -42,6 +42,7 @@ const referenceItems = [
 		'compiler',
 		'contains',
 		'context',
+		'csv',
 		'currency',
 		'debug',
 		'decimal',
@@ -118,6 +119,7 @@ const referenceItems = [
 		'uuid',
 		'variants',
 		'vectors',
+		'xml',
 	].map((name) => ({ label: `std/${name}`, link: `/reference/${name}/` })),
 ];
 

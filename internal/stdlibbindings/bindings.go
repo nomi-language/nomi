@@ -86,6 +86,7 @@ package stdlibbindings
 import (
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdcalendar"
+	"github.com/nomi-language/nomi/internal/stdcsv"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdhttp"
 	"github.com/nomi-language/nomi/internal/stdio"
@@ -97,6 +98,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
 	"github.com/nomi-language/nomi/internal/stdtoml"
+	"github.com/nomi-language/nomi/internal/stdxml"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -752,6 +754,27 @@ func RtFuncs() []Binding {
 		{Name: "process_host.fake_dir", Fn: stdprocess.FakeDir},
 		{Name: "process_host.fake_env", Fn: stdprocess.FakeEnv},
 		{Name: "process_host.fake_input", Fn: stdprocess.FakeInput},
+		{Name: "csv_host.open", Fn: stdcsv.Open},
+		{Name: "csv_host.next", Fn: stdcsv.Next},
+		{Name: "csv_host.line", Fn: stdcsv.Line},
+		{Name: "csv_host.stopped", Fn: stdcsv.Stopped},
+		{Name: "csv_host.message", Fn: stdcsv.Message},
+		{Name: "csv_host.failure", Fn: stdcsv.Failure},
+		{Name: "csv_host.encode", Fn: stdcsv.Encode},
+		{Name: "xml_host.open", Fn: stdxml.Open},
+		{Name: "xml_host.next", Fn: stdxml.Next},
+		{Name: "xml_host.name", Fn: stdxml.Name},
+		{Name: "xml_host.attributes", Fn: stdxml.Attributes},
+		{Name: "xml_host.namespaces", Fn: stdxml.Namespaces},
+		{Name: "xml_host.text", Fn: stdxml.Text},
+		{Name: "xml_host.target", Fn: stdxml.Target},
+		{Name: "xml_host.position", Fn: stdxml.Position},
+		{Name: "xml_host.stopped", Fn: stdxml.Stopped},
+		{Name: "xml_host.message", Fn: stdxml.Message},
+		{Name: "xml_host.failure", Fn: stdxml.Failure},
+		{Name: "xml_host.escape_text", Fn: stdxml.EscapeText},
+		{Name: "xml_host.escape_attribute", Fn: stdxml.EscapeAttribute},
+		{Name: "xml_host.is_name", Fn: stdxml.IsName},
 	}
 	for i := range rows {
 		rows[i].PanicsPropagate = true

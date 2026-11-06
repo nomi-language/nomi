@@ -211,7 +211,21 @@ var hostPackages = [...]struct{ path, local string }{
 	{formatHostPath, "stdformat"},
 	{messageHostPath, "stdmessageformat"},
 	{tomlHostPath, "stdtoml"},
+	{csvHostPath, "stdcsv"},
+	{xmlHostPath, "stdxml"},
 }
+
+// csvHostPath is std/csv_host's implementation: a CSV reader over a
+// Reader, over Go's encoding/csv, and one record written as CSV. Its
+// boundary is the Records handle, Reader, String, Int, Bool, List<String>
+// and io.Error.
+const csvHostPath = "github.com/nomi-language/nomi/internal/stdcsv"
+
+// xmlHostPath is std/xml_host's implementation: an XML token reader over
+// a Reader, over Go's encoding/xml, and the writer's escaping. Its
+// boundary is the Tokens handle, Reader, String, Int, Bool, List<String>
+// and io.Error.
+const xmlHostPath = "github.com/nomi-language/nomi/internal/stdxml"
 
 // tomlHostPath is std/toml's host implementation: a `Toml"..."` literal's
 // check and build over github.com/BurntSushi/toml. Its boundary is String,

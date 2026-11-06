@@ -34,6 +34,8 @@ var internalStdModules = map[string]string{
 	"process_host":   "process",
 	"http_host":      "http",
 	"toml_host":      "toml",
+	"csv_host":       "csv",
+	"xml_host":       "xml",
 	"url_host":       "url",
 	"path_host":      "path",
 	"mail_host":      "mail",

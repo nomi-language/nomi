@@ -636,6 +636,11 @@ fn main() {
 //
 // std/http's `Compress` (min_size, level) adds two more on a top-level struct.
 //
+// std/csv adds 8 (`Options`' five and `WriteOptions`' three), std/xml 7
+// (`Name`'s space and prefix, `Element`'s attributes, namespaces and
+// children, `WriteOptions`' two) and std/storage 7 (`ListOptions`' four and
+// `Listing`'s three), all on top-level structs.
+//
 // `tour (nomi-run)` reads 1 rather than 2 because the same cutover removed
 // the other site. `app-fields.md`'s "basic shape" block declared
 // `struct MyApp { context: Context = Context.root(); port: Int }` plus an
@@ -656,7 +661,7 @@ fn main() {
 // three, on the top-level struct `Config` (deployment, database_url,
 // max_connections), its development defaults.
 var fieldDefaultDenominator = map[string]int{
-	"std":             247,
+	"std":             269,
 	"tests":           63,
 	"tour (nomi-run)": 26,
 	"tour (nomi)":     0,

@@ -765,6 +765,16 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// programs.
 	elsewhere["embed_host.read"] = true
 	elsewhere["embed_host.sum"] = true
+	// std/csv_host's and std/xml_host's readers hold a Go reader over a
+	// Reader in a handle; TestRtFuncs_CsvAndXmlReaders runs each row, and
+	// std/csv's and std/xml's attached tests run them through Nomi programs.
+	for _, k := range []string{"csv_host.open", "csv_host.next", "csv_host.line", "csv_host.stopped",
+		"csv_host.message", "csv_host.failure", "csv_host.encode", "xml_host.open", "xml_host.next",
+		"xml_host.name", "xml_host.attributes", "xml_host.namespaces", "xml_host.text", "xml_host.target",
+		"xml_host.position", "xml_host.stopped", "xml_host.message", "xml_host.failure",
+		"xml_host.escape_text", "xml_host.escape_attribute", "xml_host.is_name"} {
+		elsewhere[k] = true
+	}
 	var missing []string
 	for _, b := range stdlibbindings.RtFuncs() {
 		if p.covered[b.Name] == 0 && !elsewhere[b.Name] {
