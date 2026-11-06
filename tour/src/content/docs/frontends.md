@@ -5,7 +5,7 @@ description: "Build the frontend of a Nomi app: server-rendered HTML templates, 
 
 There are three ways to build the pages of a Nomi web app.
 
-**Pages rendered on the server.** Handlers answer with `Html` built from
+**Pages rendered on the server.** Handlers return `Html` built from
 checked templates, and the browser gets finished pages. There is no build
 step and no JavaScript toolchain. Pick this when your pages are mostly
 content and forms. A page can still include whatever JavaScript it needs,
@@ -32,7 +32,7 @@ page's content, and `signup_form` draws the form. The form posts to
 the input is wrong, the handler draws the form again with the error. When
 it is right, it redirects with a 303, so reloading the next page does not
 post the form twice. `main` sends two posts through the router without a
-network, one good and one bad, to show the answers:
+network, one good and one bad, to show the responses:
 
 ```nomi-run
 import {
@@ -138,7 +138,7 @@ todo/
 
 ### The API
 
-An API handler answers with a `Json` body. A type the frontend reads
+An API handler returns a response with a `Json` body. A type the frontend reads
 derives `ToJson`, and is `pub` so that `nomi types` declares it:
 
 ```nomi-run
@@ -317,8 +317,8 @@ pub fn list_todos(Request) -> Response {
 <div id="root"></div>
 ```
 
-`single_page: True` answers a browser's request for a page route such as
-`/settings` or `/users/jane.doe` with `index.html`, so the client-side
+`single_page: True` serves `index.html` for a browser's request for a
+page route such as `/settings` or `/users/jane.doe`, so the client-side
 router takes it from there. A file that exists is served as itself, and a
 missing `/assets/x.js` stays a 404, since a browser asks for HTML only
 when it navigates. Every file goes out
@@ -355,7 +355,7 @@ SvelteKit, writes `/about` as `about.html` by default, and the server
 does not look for that file. Set `trailingSlash: true` in
 `next.config.js`, or `export const trailingSlash = 'always'` in
 SvelteKit's root layout, so each page is written as `about/index.html`,
-which the server answers for `/about`. Leave `single_page` off for such a
+which the server serves for `/about`. Leave `single_page` off for such a
 site, so a path with no page is a 404 rather than the home page.
 
 ### Releasing
