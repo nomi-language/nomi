@@ -102,7 +102,7 @@ form comes back as text in the `value` attribute, not as a tag. A `${...}`
 holding a `Maybe` shows its value, or nothing when it is `None`. Static
 files such as the htmx script and a stylesheet go in a folder the program
 embeds and serves with `http.file_server_embedded`, as the next section
-does with a Vite build.
+does with a JavaScript build.
 [HTTP](/http/#handlers-and-routes) covers templates, routes and errors in
 depth.
 
@@ -113,8 +113,10 @@ static export. Next, Nuxt, SvelteKit or Remix in server-rendering mode
 need Node while they run, so they run beside the Nomi program, not inside
 it.
 
-Keep the frontend in a `web/` folder beside the Nomi code. Vite builds it
-into `web/dist`, and the Nomi program embeds that folder:
+Keep the frontend in a `web/` folder beside the Nomi code. Its bundler
+writes the built files into `web/dist`, and the Nomi program embeds that
+folder. The example is a React app built with Vite; the end of this
+section gives the settings for other tools.
 
 ```tree
 todo/
@@ -185,8 +187,8 @@ export interface Todo {
 }
 ```
 
-Run it from an npm script before Vite starts or builds, so `api.ts` is
-rewritten from the Nomi code each time. After a Nomi type changes, the
+Run it from the npm scripts that start and build the frontend, so
+`api.ts` is rewritten from the Nomi code each time. After a Nomi type changes, the
 next `npm run types`, `dev` or `build` rewrites `api.ts`; your editor then
 shows the TypeScript code that no longer fits, and `npm run build` fails
 on it. npm runs scripts from inside `web/`, so the path goes up a level:
@@ -219,15 +221,16 @@ says how each Nomi type maps to TypeScript.
 ### Developing
 
 Run the two servers side by side: `nomi run app.nomi` serves the API on
-port 8080, and `npm run dev` in `web/` serves the frontend on Vite's port
-with hot reloading. Open Vite's port while you work; port 8080 serves the
-frontend as it was at the last build. Vite's `server.proxy` forwards every
-`/api` request to Nomi, so the page calls the API on its own origin and
-needs no CORS headers. A frontend served from another origin needs them:
+port 8080, and `npm run dev` in `web/` serves the frontend on the dev
+server's own port with hot reloading. Open that port while you work; port
+8080 serves the frontend as it was at the last build. The dev server
+forwards every `/api` request to Nomi, so the page calls the API on its
+own origin and needs no CORS headers. A frontend served from another origin needs them:
 wrap the API with [`http.cors`](/http/#middleware) and list that origin.
 
-The config also adds a compression plugin for the release build, described
-below. Install it with `npm install -D vite-plugin-compression2`:
+In Vite the forwarding is `server.proxy`. The config also adds a
+compression plugin for the release build, described below. Install it
+with `npm install -D vite-plugin-compression2`:
 
 ```ts
 // web/vite.config.ts
@@ -321,8 +324,9 @@ missing `/assets/x.js` stays a 404, since a browser asks for HTML only
 when it navigates. Every file goes out
 with its SHA-256 as its `ETag`, so a browser asking again for an
 unchanged `index.html` gets a 304 with no body.
-Vite names the files under `assets` by their contents' hash, and
-`immutable: ["assets/**"]` lets a browser keep them for a year. Each
+A bundler puts a hash of each file's contents in its name, and Vite
+writes those files under `assets`, so `immutable: ["assets/**"]` lets a
+browser keep them for a year. Each
 entry is a glob over the file's path in the tree
 ([`path.matches`](/reference/path/#pathmatches)). An entry with no
 wildcard names a file or a folder, and a folder covers everything in it,
@@ -332,8 +336,8 @@ plugin writes a `.br` and a `.gz` copy beside each file, and the server
 sends the compressed copy to any browser that accepts it
 ([reference](/reference/http/#httpserve_embedded)).
 
-Vite is the example here, and other tools work the same way, each with its
-own output folder, dev proxy and hashed files:
+Other tools work the same way, each with its own output folder, dev
+proxy and hashed files:
 
 - webpack writes `dist/` and proxies with `devServer.proxy`. Name its
   output `assets/[name].[contenthash].js` and use `immutable: ["assets"]`.
