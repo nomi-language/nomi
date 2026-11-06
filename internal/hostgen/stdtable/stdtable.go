@@ -79,8 +79,10 @@ func stdRowModule(row hostgen.FuncRow) (string, error) {
 // alsoImplements are the std modules an adapter package implements besides
 // its own: internal/stdio is std/io's, and std/fs_host's, the Go-backed half
 // of std/fs; internal/stdprocess is std/process_host's, std/process's;
-// internal/stdtoml is std/toml_host's, std/toml's.
-var alsoImplements = map[string][]string{"io": {"fs_host"}, "process": {"process_host"}, "http": {"http_host"}, "toml": {"toml_host"}}
+// internal/stdtoml is std/toml_host's, std/toml's; internal/stdhttp is
+// std/http_host's and std/signatures_host's, whose key encodings need
+// crypto/x509, which only the runner with the network links.
+var alsoImplements = map[string][]string{"io": {"fs_host"}, "process": {"process_host"}, "http": {"http_host", "signatures_host"}, "toml": {"toml_host"}}
 
 const (
 	rtPackage     = "github.com/nomi-language/nomi/rt"

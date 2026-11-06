@@ -10,7 +10,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 ## Contents
 
-**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Kept programs](#kept-programs), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [File interfaces](#file-interfaces), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
+**How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Kept programs](#kept-programs), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [File interfaces](#file-interfaces), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Passwords, signatures and JWTs](#passwords-signatures-and-jwts), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
 **Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [`if` without `else`](#if-without-else), [Captures](#captures).
 
@@ -1781,7 +1781,7 @@ layers over std: database drivers (`lib/sql/sqlite`, over
 modernc.org/sqlite, and `lib/sql/postgres`, over pgx), `lib/sql/migrate`
 (the migration runner sqlkit's `migrate` calls), `lib/sql/sqlkit`,
 `lib/markdown`, over goldmark, `lib/image`, over golang.org/x/image,
-`lib/jobs/postgres` and `lib/storage/s3`, Nomi alone over std, later an
+`lib/password_hashers`, over golang.org/x/crypto, `lib/jobs/postgres` and `lib/storage/s3`, Nomi alone over std, later an
 HTTP router or framework.
 
 `lib/markdown` renders with goldmark's CommonMark and GFM extensions and
@@ -2125,6 +2125,34 @@ last-seen time is a minute old under an idle timeout. `write` replaces
 any `Set-Cookie` of the cookie's name, so the last write wins. There is
 no server-side store: a later one would keep an id in the same sealed
 cookie and the value in the store, behind the same `Session` and `write`.
+
+## Passwords, signatures and JWTs
+
+`std/passwords`, `std/signatures` and `std/jwt` are written in Nomi and
+lowered with each program. `passwords`' one crossing is
+`hash.pbkdf2_sha256` (Go's crypto/pbkdf2 in rt/digest.go), with its salt
+from `random.secure_bytes`. A stored hash is a PHC string (`Phc`), and
+`verify` picks the first `PasswordHasher` in its list whose `reads`
+accepts the string's algorithm id, so a module adds an algorithm by
+implementing the interface: `lib/password_hashers` adds Argon2id and
+bcrypt over golang.org/x/crypto, writing Argon2id's PHC string with
+std's `Phc` and passing bcrypt's own `$2a$` encoding through. Each
+hasher compares with `hash.equal_in_constant_time`.
+
+`signatures`' crossings sit in the internal `std/signatures_host`, whose Go
+side is internal/stdhttp/signatures.go. A key crosses as DER, a private
+key as PKCS #8 and a public key as PKIX, which the opaque `PrivateKey`
+and `PublicKey` hold beside their kind; each crossing parses it again,
+which for RSA is the larger part of a verify's cost, as it is of a
+sign's. The encodings are crypto/x509's, and crypto/x509 links net, so
+the functions are in stdhttp, the package the adapter generator moves to
+the network runner (`alsoImplements` in internal/hostgen/stdtable): a
+program that never touches a key keeps the runner without crypto/x509
+(`cmd/nomi-vm`'s deps test). ECDSA's `EcdsaSha256` signature is r and s
+as 32 bytes each, converted from Go's ASN.1 form; `EcdsaSha256Der` is
+Go's form as it is. `jwt` builds on both: HS256 is `hash.hmac_sha256`,
+the others `signatures.sign_with` and `verify_with`, and a key holds the
+one algorithm it was made for, which a token's `alg` must name.
 
 ## Object storage
 

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
-records 75
-declared-cases 870
+records 78
+declared-cases 893
 failing 0
 C actors
 E 0
@@ -378,8 +378,8 @@ T ok fs_testing.text
 T ok fs_testing.conformance
 C hash
 E 0
-N 14
-H 9075340ff29eb56a0241105f927847dee2fc6df7e806f9cd8728bdaa841e3c06
+N 15
+H d2a96f502c7404fd4e4c7f9514a44cd2019f64e72c6ca7f205cceb1fd071325e
 T ok hash.sha256
 T ok hash.sha256_hex
 T ok hash.sha512
@@ -394,6 +394,7 @@ T ok hash.hmac_sha256 #2
 T ok hash.hmac_sha512
 T ok hash.hmac_sha512 #2
 T ok hash.equal_in_constant_time
+T ok hash.pbkdf2_sha256
 C hex
 E 0
 N 2
@@ -682,6 +683,15 @@ T ok Json.encode
 T ok Json.to_dynamic
 T ok Json.decode_as
 T ok Json.encode_as
+C jwt
+E 0
+N 5
+H 55f3408ad1a605935a5442a36bdc64939dbfb11b041f40a6abb1d1b5e4c06f6d
+T ok SigningKey.hs256
+T ok SigningKey.eddsa
+T ok jwt.sign
+T ok jwt.verify
+T ok jwt.verify_as
 C lists
 E 0
 N 11
@@ -843,6 +853,16 @@ T ok net.split_host_port
 T ok net.join_host_port
 T ok net.lookup_host [not run in the browser: connect]
 T ok net.lookup_port [not run in the browser: connect]
+C passwords
+E 0
+N 6
+H dbe0c13db42109d95f6c8998e3a90a8afb6f3f9f65a331585f0f7476e2d7f622
+T ok passwords.hash
+T ok passwords.verify
+T ok passwords.needs_rehash
+T ok passwords.algorithm
+T ok Phc.parse
+T ok Phc.int_param
 C path
 E 0
 N 10
@@ -965,6 +985,21 @@ T ok Set.contains (impl Contains for Set<T>)
 T ok Set.add (impl Add<Set<T>, Set<T>> for Set<T>)
 T ok Set.empty_sum (impl Summable for Set<T>)
 T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
+C signatures
+E 0
+N 11
+H 3556277e3aebe6f25cbc8da8abcda2fbf42951e2708da0ffa31531d3a25c1db8
+T ok PrivateKey.generate_ed25519
+T ok PrivateKey.generate_ecdsa_p256
+T ok PrivateKey.generate_rsa
+T ok PrivateKey.from_pem
+T ok PrivateKey.from_ed25519_seed
+T ok PrivateKey.to_pem
+T ok PublicKey.from_pem
+T ok signatures.sign
+T ok signatures.sign_with
+T ok signatures.verify
+T ok signatures.verify_with
 C sql
 E 0
 N 21

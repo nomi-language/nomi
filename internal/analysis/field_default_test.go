@@ -655,9 +655,14 @@ fn main() {
 // `app-fields.md`'s "Settings per environment" block adds
 // three, on the top-level struct `Config` (deployment, database_url,
 // max_connections), its development defaults.
+//
+// std/passwords and std/jwt add ten, all on top-level structs: `Pbkdf2`'s
+// three parameters, `Phc`'s `version` and `params`, and `Validation`'s
+// five checks. tests/20-data-access/jwt_test.nomi adds one (`Login`'s
+// `admin`).
 var fieldDefaultDenominator = map[string]int{
-	"std":             247,
-	"tests":           63,
+	"std":             257,
+	"tests":           64,
 	"tour (nomi-run)": 26,
 	"tour (nomi)":     0,
 }

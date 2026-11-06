@@ -670,7 +670,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	p := newRtFuncsSuite(t)
 	all := map[string][]hostCase{}
-	for _, part := range []map[string][]hostCase{p.scalarCases(), p.jsonCases(), p.concurrencyCases()} {
+	for _, part := range []map[string][]hostCase{p.scalarCases(), p.jsonCases(), p.concurrencyCases(), cryptoCases()} {
 		for k, v := range part {
 			all[k] = v
 		}
