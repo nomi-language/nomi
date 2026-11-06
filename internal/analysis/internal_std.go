@@ -26,19 +26,20 @@ import (
 // internalStdModules maps each internal std module to the std module it
 // serves, which is what a program uses instead.
 var internalStdModules = map[string]string{
-	"embed_host":     "embed",
-	"fs_host":        "fs",
-	"html_host":      "html",
-	"message_format": "message",
-	"money_format":   "money",
-	"process_host":   "process",
-	"http_host":      "http",
-	"toml_host":      "toml",
-	"csv_host":       "csv",
-	"xml_host":       "xml",
-	"url_host":       "url",
-	"path_host":      "path",
-	"mail_host":      "mail",
+	"embed_host":      "embed",
+	"fs_host":         "fs",
+	"html_host":       "html",
+	"message_format":  "message",
+	"money_format":    "money",
+	"process_host":    "process",
+	"http_host":       "http",
+	"toml_host":       "toml",
+	"csv_host":        "csv",
+	"xml_host":        "xml",
+	"url_host":        "url",
+	"path_host":       "path",
+	"mail_host":       "mail",
+	"signatures_host": "signatures",
 }
 
 // InternalStdModule reports whether the std module name (`money_format`) is

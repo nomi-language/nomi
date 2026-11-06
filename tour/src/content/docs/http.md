@@ -480,6 +480,23 @@ the session cookie is `SameSite=Lax`, so a browser leaves it off a form
 another site posts. Keep `GET` routes free of changes, since neither
 check stops them.
 
+The sign-in above takes any name. A real one checks a password against
+a hash stored with the user. [std::passwords](/reference/passwords/)
+makes the hash, PBKDF2-SHA256 with a random salt, and checks it in
+constant time; the stored string records how it was made, so
+`passwords.needs_rehash` says when to store a new one at sign-in:
+
+```nomi
+stored = passwords.hash(form.password)?
+
+// at sign-in:
+if passwords.verify(form.password, user.password_hash) == Ok(True) { ... }
+```
+
+Argon2id and bcrypt are in the `lib/password_hashers` module. For an
+API whose clients send a bearer token instead of a cookie,
+[std::jwt](/reference/jwt/) signs and checks JSON Web Tokens.
+
 ## Storing files
 
 Uploaded files go in a [`Store`](/reference/storage/), which keeps each

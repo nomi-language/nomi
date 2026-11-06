@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 687
-declared-cases 3920
+records 690
+declared-cases 3937
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4166,6 +4166,32 @@ T ok <root>/tests/20-data-access/http_middleware_test.nomi :: method_override le
 T ok <root>/tests/20-data-access/http_middleware_test.nomi :: method_override reads only a POST, and only within the body limit
 T test result: ok. 23 passed, 0 failed
 T
+C 20-data-access/jwt_test.nomi
+E 0
+N 9
+H 030a0a1f49871183f1c9fa00a44fb9ce2d19a28ffa85f2f873f3de4808533dcb
+T ok <root>/tests/20-data-access/jwt_test.nomi :: RFC 7515 A.2: an RS256 token verifies, and signing again makes the same token
+T ok <root>/tests/20-data-access/jwt_test.nomi :: RFC 7515 A.3: an ES256 token verifies
+T ok <root>/tests/20-data-access/jwt_test.nomi :: RFC 8037 A.4: an EdDSA token signs as the RFC's
+T ok <root>/tests/20-data-access/jwt_test.nomi :: each algorithm round trips with a fresh key
+T ok <root>/tests/20-data-access/jwt_test.nomi :: claims as a typed struct
+T ok <root>/tests/20-data-access/jwt_test.nomi :: a tampered token does not verify
+T ok <root>/tests/20-data-access/jwt_test.nomi :: an unsigned token, and one signed with another algorithm, are refused
+T ok <root>/tests/20-data-access/jwt_test.nomi :: issuer, audience and a missing expiry
+T ok <root>/tests/20-data-access/jwt_test.nomi :: expiry / a token expires at exp plus the leeway, and is not valid before nbf
+T test result: ok. 9 passed, 0 failed
+T
+C 20-data-access/passwords_test.nomi
+E 0
+N 5
+H 2dae5f1ed2afd17fefbda2c53f63f365a8251bd9982b7252a2905805f1530486
+T ok <root>/tests/20-data-access/passwords_test.nomi :: a hash verifies its password and no other
+T ok <root>/tests/20-data-access/passwords_test.nomi :: the default hasher is PBKDF2-SHA256 at 600,000 iterations
+T ok <root>/tests/20-data-access/passwords_test.nomi :: a hash made with old parameters verifies and asks to be rehashed
+T ok <root>/tests/20-data-access/passwords_test.nomi :: a malformed stored hash is an Err, not a mismatch
+T ok <root>/tests/20-data-access/passwords_test.nomi :: verify picks the hasher that reads the stored algorithm
+T test result: ok. 5 passed, 0 failed
+T
 C 20-data-access/sessions_test.nomi
 E 0
 N 13
@@ -4184,6 +4210,15 @@ T ok <root>/tests/20-data-access/sessions_test.nomi :: a cross-site post never r
 T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / a session ends at max_age however busy it is
 T ok <root>/tests/20-data-access/sessions_test.nomi :: expiry / an idle session ends, and a request moves its timeout along
 T test result: ok. 13 passed, 0 failed
+T
+C 20-data-access/signatures_test.nomi
+E 0
+N 3
+H 009824b4a6e13fc17a2869e9c6a71ea38b3ff3fb84fdc2f38d51ea20ce14e550
+T ok <root>/tests/20-data-access/signatures_test.nomi :: a signature verifies only its message under its key
+T ok <root>/tests/20-data-access/signatures_test.nomi :: keys round trip through PEM and DER, and never print their bytes
+T ok <root>/tests/20-data-access/signatures_test.nomi :: a key of another algorithm or a broken PEM is an Err
+T test result: ok. 3 passed, 0 failed
 T
 C 20-data-access/sql_test.nomi
 E 0
