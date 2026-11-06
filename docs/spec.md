@@ -2563,8 +2563,8 @@ and so does a lambda's `fn Request -> ...`. The head may name any type
 written as one name: a struct, an enum of any number of variants (the
 parameter matches every value, whatever its variant), a distinct type, an
 alias, a builtin such as `String`, or a type parameter. A generic type
-needs its arguments, which a head cannot write, so `fn f(Box)` is
-``` `Box` expects 1 type argument, got 0 ```; write `_: Box<Int>`. A
+needs its arguments, which a head cannot write, so `fn f(Box)` is the
+error that `Box` expects 1 type argument, got 0; write `_: Box<Int>`. A
 name that is no type is `unknown type "Label"`. A name that is also a
 variant in scope is not read as a type: `fn f(None)` is
 `parameter 'None' needs a name`, and a variant that a pattern may not write
