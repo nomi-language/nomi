@@ -1,6 +1,6 @@
 //# TCP connections. `net.dial` opens a connection,
-//# and `net.listen` with `net.serve` answers the connections that arrive,
-//# each as a task of a supervisor, as `http.serve` answers requests. A
+//# and `net.listen` with `net.serve` handles the connections that arrive,
+//# each as a task of a supervisor, as `http.serve` handles requests. A
 //# connection is read and written through std::io's streams:
 //#
 //# ```nomi
@@ -505,7 +505,7 @@ pub fn listen(
     Ok(Listener{handle})
 }
 
-/// Answers each connection `listener` accepts with `handler`, each as a
+/// Handles each connection `listener` accepts with `handler`, each as a
 /// task of `supervisor`, and closes the connection when the handler
 /// returns. Returns when the listener is closed or the calling task is
 /// stopped, as at shutdown, after closing the listener.

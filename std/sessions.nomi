@@ -42,7 +42,7 @@
 //# ## What a cookie session cannot do
 //#
 //# The whole value travels in the cookie, so it must stay under about 4 KB
-//# sealed: `write` answers 500 for one over 4,096 bytes. Keep an id in the
+//# sealed: `write` returns 500 for one over 4,096 bytes. Keep an id in the
 //# session and the data in a database. A copy of the cookie stays valid
 //# until it expires, so `Session.clear` signs one browser out but cannot
 //# revoke a stolen copy; a short `max_age` or `idle_timeout` bounds that.
@@ -237,7 +237,7 @@ pub fn with_session<T>(handler: (Request, Session<T>) -> ToResponse, store: Cook
 /// `response` with a `Set-Cookie` header that holds `session`, in place
 /// of any the response already sets for the session's cookie. A session
 /// with no value and no flash message deletes the cookie. A sealed cookie
-/// over 4,096 bytes is answered as `500 Internal Server Error`, since a
+/// over 4,096 bytes gets `500 Internal Server Error`, since a
 /// browser would drop it.
 //! import std::http.Response
 //! import std::sessions.{self, CookieStore, Session, SessionKey}

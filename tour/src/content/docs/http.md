@@ -5,8 +5,8 @@ description: "Send HTTP requests, write handlers, route requests by checked patt
 
 ## Making requests
 
-[`std::http`](/reference/http/) sends HTTP requests and answers them.
-`http.get` fetches a URL and answers a `Response` with its whole body read,
+[`std::http`](/reference/http/) sends HTTP requests and responds to them.
+`http.get` fetches a URL and returns a `Response` with its whole body read,
 `http.post` sends a body, and `http.fetch` sends a `Request` you build. A
 status is not an error: a 404 is a `Response` like a 200, and
 `Status.is_success` says which it is. An `Err` means no response arrived,
@@ -40,7 +40,7 @@ dbg line 20: ran.value = Ok("hello from /greet/ann b")
 -->
 
 The page cannot reach the network, so `main` runs `greeting` under
-[`http_testing`](/reference/http_testing/), which answers each request with
+[`http_testing`](/reference/http_testing/), which responds to each request with
 a function instead, as a test does. `Url"..."` is a [checked
 literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
 and it escapes each `${...}` for where it stands. `ann b` goes out as the
@@ -101,11 +101,11 @@ fn main() {
 main.nomi:4:9: typed literal Route`GET /users/{id}/posts/{id}` is invalid: pattern GET /users/{id}/posts/{id}: at offset 22: duplicate wildcard name "id"
 -->
 
-`Router.new` still answers an `Err` for two routes that match the same
+`Router.new` still returns an `Err` for two routes that match the same
 requests, since each literal sees only its own pattern. `Route.parse`
 checks a pattern built at run time.
 
-A handler answers with a page through `Response.html`, which takes an
+A handler responds with a page through `Response.html`, which takes an
 [`Html`](/reference/html/). Write one with an `Html"..."` literal, an HTML
 template the compiler checks. Each `${...}` is escaped for where it stands,
 so the `<nobody>` below arrives as text, and an unclosed tag or a slot in a
@@ -153,15 +153,15 @@ What a slot in an attribute, a URL or a
 `style` takes is in the spec's
 [HTML templates](/spec/typed-literals-and-keyword-declarations/#html-templates).
 
-A handler may answer with any value whose type implements
+A handler may return any value whose type implements
 [`ToResponse`](/reference/http/#interface-toresponse): a `Response`, an
 `Html` page, or a `Result` of two such types. The handler's type,
 `(Request) -> ToResponse`, is named
 [`http.Handler`](/reference/http/#type-handler), which `Router.new`,
 `http.serve` and middleware such as `http.limit_body` take. So a handler
 with several steps that can fail returns a `Result` and passes each
-failure up with `?`, and the app's error enum says how each failure
-answers. One route list holds both kinds of handler:
+failure up with `?`, and the app's error enum says what response each
+failure gets. One route list holds both kinds of handler:
 
 ```nomi-run
 import {
@@ -231,9 +231,9 @@ dbg line 57: Response.text(answer("/users/x")) = Ok("not a number: x\n")
 
 ## Serving
 
-`http.listen` binds the server's address, and `http.serve` answers each
+`http.listen` binds the server's address, and `http.serve` serves each
 request as a task of a [supervisor](/background-work/), so its
-`max_running` bounds the requests answered at once. Each handler runs
+`max_running` bounds the requests served at once. Each handler runs
 under its request's context, and its task stops if the client goes away.
 When the program shuts down, at a signal or when `main` returns, the
 server stops accepting at once, and the requests it already took finish
@@ -285,7 +285,7 @@ upload route that needs more.
 
 ## Middleware
 
-A middleware takes a handler first and answers a new handler that does
+A middleware takes a handler first and returns a new handler that does
 something before or after it. Since a pipe passes its head as the first
 argument, a stack of middleware reads top to bottom, each stage wrapping
 the ones above it. `http.wrap_routes` wraps one group of routes, such as
@@ -479,7 +479,7 @@ file whole under a key. `storage.local(root)` keeps them in a directory,
 `lib/storage/s3` in a bucket on any S3-protocol server, and
 `storage_testing.Memory` in memory for tests. Code that stores files takes
 a `Store`, so boot picks the backend and the rest of the code doesn't
-change. `Store.url` answers where a file can be fetched, and
+change. `Store.url` returns where a file can be fetched, and
 `storage.handler` serves a store's files through the app with their stored
 content type:
 
@@ -520,7 +520,7 @@ cannot reach outside a local store's directory.
 ## Testing against a real server
 
 A test that needs a real connection, for a client's redirects, cookies or
-timeouts, runs a server with `http_testing.with_server`. It answers with a
+timeouts, runs a server with `http_testing.with_server`. It serves a
 handler on a free port of 127.0.0.1 while its body runs, then shuts down:
 
 ```nomi-run compile-only

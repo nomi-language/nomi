@@ -344,7 +344,7 @@ impl Files {
 
     /// The SHA-256 of the contents of the file at `p`, in lowercase hex.
     /// An embedded file's was taken when the program was compiled, so it
-    /// is answered without reading the file: `http.serve_embedded` sends
+    /// is returned without reading the file: `http.serve_embedded` sends
     /// it as the file's `ETag`.
     //! files = Files.from_bytes([#("a.txt", String.to_bytes("abc"))])
     //!

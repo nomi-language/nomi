@@ -542,8 +542,8 @@ fn io_code(error: io.Error) -> String {
     }
 }
 
-/// A handler that answers `GET` and `HEAD` with the object whose key is the
-/// request's path value `param`, with its stored content type. It answers
+/// A handler that serves `GET` and `HEAD` with the object whose key is the
+/// request's path value `param`, with its stored content type. It handles
 /// `Range` and conditional requests as `Response.content` does. A missing
 /// object or an invalid key is a 404, `Denied` a 403, `Unavailable` a 503,
 /// and any other error a 500.

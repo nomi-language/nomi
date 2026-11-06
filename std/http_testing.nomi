@@ -1,6 +1,6 @@
-//# Answers std::http's requests with a function instead of the network, and
+//# Serves std::http's requests with a function instead of the network, and
 //# records them. `http_testing.run(answer, body)` runs `body`; every request
-//# std::http sends in it, and in the tasks it starts, is answered by
+//# std::http sends in it, and in the tasks it starts, gets its response from
 //# `answer`, and the result holds body's value and the requests, in order.
 //#
 //# ```nomi
@@ -46,14 +46,14 @@ import {
     url.{Query, Url}
 }
 
-/// What `run` answers: `body`'s value, and each request the fake answered,
+/// What `run` returns: `body`'s value, and each request the fake served,
 /// in order.
 pub struct Ran<T> {
     value: T
     requests: List<Request>
 }
 
-/// Runs `body` with `answer` answering every std::http request in it.
+/// Runs `body` with `answer` responding to every std::http request in it.
 //! import std::http.{Body, Status}
 //! import std::http_testing
 //!
@@ -179,7 +179,7 @@ impl TestServer {
     }
 }
 
-/// Runs `body` while a real server answers on 127.0.0.1 with `handler`,
+/// Runs `body` while a real server listens on 127.0.0.1 with `handler`,
 /// then shuts it down: Go's `httptest.NewServer`. With `tls`, it serves
 /// HTTPS with a certificate made for it, which `TestServer.client` trusts
 /// (`NewTLSServer`). `server` configures it (`NewUnstartedServer`); its

@@ -11,7 +11,7 @@
 //# ```
 //#
 //# Every request runs under the context in force: its deadline bounds the
-//# request, and cancelling the task cancels it. `http_testing.run` answers
+//# request, and cancelling the task cancels it. `http_testing.run` serves
 //# requests with a function instead of the network, in tests and in the
 //# tour. A `Client` made with `Client.new` holds its own options and
 //# connection pool.
@@ -19,7 +19,7 @@
 //# A server never reads more of a request's body than a limit allows.
 //# `Request.form` and `post_form` read at most 10 MB of a URL-encoded body
 //# (Go's `ParseForm` limit), and `multipart_form` and `form_file` at most
-//# 32 MB of a multipart one; they stop one byte past the limit and answer
+//# 32 MB of a multipart one; they stop one byte past the limit and return
 //# `Error.BodyTooLarge`. A limit on the request replaces both defaults, up
 //# or down: `Request.limit_body` or the `http.limit_body` middleware for a
 //# route, and the `Server`'s `max_body` for every request. Limits on one
@@ -29,7 +29,7 @@
 //#
 //# ## Middleware
 //#
-//# A middleware takes a handler first and answers a handler, so a stack
+//# A middleware takes a handler first and returns a handler, so a stack
 //# of them reads as a pipe, each stage wrapping the ones before it:
 //# `Router.handler(router) |> http.limit_body(1_000_000)`. `wrap_routes`
 //# wraps only a group of routes, such as every `/admin` route.
@@ -300,7 +300,7 @@ derive Equatable for Headers
 impl Headers {
     /// `name` as HTTP writes header names, each word capitalized:
     /// `content-type` is `Content-Type`. A name that holds a space or other
-    /// character a header name cannot is answered as it is.
+    /// character a header name cannot is returned as it is.
     //! import std::http.Headers
     //!
     //! assert Headers.canonical_key("x-request-id") == "X-Request-Id"
@@ -749,7 +749,7 @@ pub struct Request {
 impl Request {
     /// The form's fields: those of the body (`post_form`) and then the
     /// URL's query. It reads the body, which a request can do once, so keep
-    /// what it answers.
+    /// what it returns.
     //! import std::http.{Method, Request}
     //! import std::http_testing
     //! import std::url.Query
@@ -766,7 +766,7 @@ impl Request {
     /// The fields of the body: a URL-encoded body of a `POST`, `PUT` or
     /// `PATCH`, or a multipart form's fields.
     /// Empty for any other request. It reads the body, at most 10 MB of a
-    /// URL-encoded one or the request's `body_limit`, and answers
+    /// URL-encoded one or the request's `body_limit`, and returns
     /// `Error.BodyTooLarge` past that.
     //! import std::http.{Body, Method, Request}
     //! import std::http_testing
@@ -940,7 +940,7 @@ impl Request {
     }
 
     /// The request with a body that fails past `max` bytes, as Go's
-    /// `MaxBytesReader`: reading it then answers an `io.Error`, and the
+    /// `MaxBytesReader`: reading it then returns an `io.Error`, and the
     /// form readers `Error.BodyTooLarge`. `max` becomes the request's
     /// `body_limit`, which replaces the form defaults, so an upload route
     /// can raise them; a second limit only lowers the first.
@@ -1116,7 +1116,7 @@ impl Request {
     }
 }
 
-/// A response a client received, or one a handler answers.
+/// A response a client received, or one a handler returns.
 pub struct Response {
     status: Status = Status.ok
     headers: Headers = Headers[]
@@ -1141,7 +1141,7 @@ pub struct Response {
     /// response, as HTTP/1 servers otherwise refuse. Go's
     /// `ResponseController.EnableFullDuplex`.
     full_duplex: Bool = False
-    /// Set by `Response.upgrade`: the server answers, then hands the
+    /// Set by `Response.upgrade`: the server responds, then hands the
     /// connection to this function.
     upgrade: Maybe<(net.Connection) -> Unit> = None
 }
@@ -1198,7 +1198,7 @@ impl Response {
         wire_response(if body { 1 } else { 2 }, response, io.stderr)
     }
 
-    /// A response that answers `status` and `headers`, then hands the
+    /// A response that sends `status` and `headers`, then hands the
     /// connection to `on_connection`, which speaks another protocol over
     /// it, as a WebSocket server does after `101 Switching Protocols`. The
     /// connection is closed when `on_connection` returns. Go's `Hijack`.
@@ -1297,10 +1297,10 @@ impl Response {
 
     /// `data` as the response to `request`. Its `Content-Type` comes from
     /// the extension of `name`, or from the data itself, unless `headers`
-    /// sets one. A `Range` is answered with 206 and the parts asked for, and
+    /// sets one. A `Range` gets 206 and the parts asked for, and
     /// the `If-*` conditional headers are checked against `modified` and
     /// the `ETag` in `headers`, so an `If-None-Match` that names it is a
-    /// 304. The response carries `headers`. It answers as Go's
+    /// 304. The response carries `headers`. It responds as Go's
     /// `ServeContent` does.
     //! import std::http.{Method, Response, Status}
     //! import std::http_testing
@@ -1339,9 +1339,9 @@ impl Response {
         )
     }
 
-    /// `value` answered as a response, with each of `headers` set in
+    /// `value` as a response, with each of `headers` set in
     /// place of any value the response has for that name. Middleware uses
-    /// it on whatever its handler answered.
+    /// it on whatever its handler returned.
     //! import std::html.Html
     //! import std::http.Response
     //!
@@ -1360,7 +1360,7 @@ impl Response {
         #{..response, headers: set}
     }
 
-    /// `value` answered as a response, with each of `headers` the
+    /// `value` as a response, with each of `headers` the
     /// response does not have already: a header the handler set is kept.
     //! import std::http.Response
     //!
@@ -1427,16 +1427,16 @@ impl Response {
     }
 }
 
-/// A value a handler may answer with: every place std::http takes a
+/// A value a handler may return: every place std::http takes a
 /// handler takes a `Handler`, a `(Request) -> ToResponse`, and calls
 /// `to_response` once on what it returns. A handler with several steps
 /// that can fail returns `Result<Response, AppError>` and uses `?`, and
 /// the program's error type implements `ToResponse` to render itself, as
 /// axum's `IntoResponse` does.
 ///
-/// `Response` answers as itself, `Html` as `Response.html` does (a 200
+/// `Response` is sent as it is, `Html` as `Response.html` makes it (a 200
 /// page), and a `Result` as its `Ok` or its `Err`. `String` has no
-/// implementation: a handler that answers text says which kind with
+/// implementation: a handler that returns text says which kind with
 /// `Body.Text`, `Response.error` or a content type of its own.
 //! import std::html.Html
 //! import std::http.{self, Body, Method, Request, Response, Route, Router, Status}
@@ -1469,7 +1469,7 @@ pub interface ToResponse {
 }
 
 /// A request handler: a function from a `Request` to any value that
-/// answers as a response (`ToResponse`). `Router.new`, `serve` and the
+/// converts to a response (`ToResponse`). `Router.new`, `serve` and the
 /// middleware take one. A named function or a lambda is one as it stands.
 pub typealias Handler (Request) -> ToResponse
 
@@ -1532,7 +1532,7 @@ pub enum Error {
 derive Equatable for Error
 
 impl Error {
-    /// Whether the error is a timeout, as Go's `Timeout()` answers.
+    /// Whether the error is a timeout, as Go's `Timeout()` reports.
     pub fn is_timeout(error: Error) -> Bool {
         case error {
             .Timeout{during: _} -> True
@@ -1616,20 +1616,20 @@ impl Display for Error {
 pub enum Redirects {
     /// Follow up to `max` redirects, as Go does (10).
     Follow {max: Int = 10}
-    /// Answer the redirect response itself.
+    /// Return the redirect response itself.
     Never
     /// Ask a function before each redirect, as Go's `CheckRedirect` does.
     /// It gets the request the redirect would send and the requests
-    /// already sent, oldest first, and answers whether to send it. There
+    /// already sent, oldest first, and returns whether to send it. There
     /// is no limit but the function's.
     Decide (Request, List<Request>) -> Redirect
 }
 
-/// What a `Redirects.Decide` function answers for one redirect.
+/// What a `Redirects.Decide` function returns for one redirect.
 pub enum Redirect {
     /// Send the request.
     Follow
-    /// Answer the redirect response itself, as Go's `ErrUseLastResponse`.
+    /// Return the redirect response itself, as Go's `ErrUseLastResponse`.
     Stop
     /// Fail the request with `Error.RedirectRefused` and `reason`.
     Refuse String
@@ -1667,7 +1667,7 @@ pub struct Transport {
     http2: Http2Options = Http2Options{}
     /// Headers sent with each `CONNECT` to a proxy.
     proxy_connect_headers: Headers = Headers[]
-    /// Sees each proxy's answer to `CONNECT`; an `Err` fails the request.
+    /// Sees each proxy's response to `CONNECT`; an `Err` fails the request.
     /// Go's `OnProxyConnectResponse`. It runs on the task sending.
     on_proxy_connect: Maybe<(Url, Response) -> Result<Unit, Error>> = None
 }
@@ -1724,7 +1724,7 @@ pub struct Http2Options {
     max_receive_buffer_per_stream: Maybe<Int> = None
     /// Pings a connection that has been quiet this long.
     send_ping_timeout: Maybe<Duration> = None
-    /// Closes a connection whose ping is not answered in this long.
+    /// Closes a connection whose ping gets no reply in this long.
     ping_timeout: Maybe<Duration> = None
     /// Closes a connection that accepts no bytes for this long.
     write_byte_timeout: Maybe<Duration> = None
@@ -1914,7 +1914,7 @@ impl Client {
 
 /// The client `http.fetch` and the other module functions use: the default
 /// options over one connection pool the whole program shares, as Go's
-/// `DefaultClient`. `http_testing.run` answers in its place.
+/// `DefaultClient`. `http_testing.run` responds in its place.
 pub fn default_client() -> Client {
     Client{handle: http_host.default_client(), options: ClientOptions{}}
 }
@@ -2167,7 +2167,7 @@ fn response_of(exchange: http_host.Exchange, body: Body) -> Response {
     }
 }
 
-/// How a server listens and answers. A timeout of `None` is none.
+/// How a server listens and responds. A timeout of `None` is none.
 pub struct Server {
     /// The address to listen on, `host:port`, as Go's `Server.Addr`:
     /// `:http` is port 80 on every interface. Port 0 picks a free one,
@@ -2199,7 +2199,7 @@ pub struct Server {
     /// The most values one request header may hold: Go's
     /// `DefaultMaxHeaderValueCount`, 500, when `None`.
     max_header_value_count: Maybe<Int> = None
-    /// Answers `OPTIONS *` itself, as Go does; `False` hands it to the
+    /// Responds to `OPTIONS *` itself, as Go does; `False` hands it to the
     /// handler.
     answer_options_star: Bool = True
     /// Honours the priorities HTTP/2 and HTTP/3 clients ask for.
@@ -2230,7 +2230,7 @@ fn conn_state(code: Int) -> ConnState {
     }
 }
 
-/// A server listening for requests: `listen` binds it, and `serve` answers
+/// A server listening for requests: `listen` binds it, and `serve` responds to
 /// what arrives.
 pub struct Listener {
     handle: http_host.Listener
@@ -2246,7 +2246,7 @@ impl Listener {
 
     /// Stops the server as Go's `Server.Shutdown` does: it stops accepting,
     /// waits up to the server's `shutdown_timeout` for the requests it is
-    /// answering, then closes every connection. A second call does nothing.
+    /// serving, then closes every connection. A second call does nothing.
     pub fn shutdown(listener: Listener) -> Unit {
         http_host.shutdown(listener.handle, Duration.as_nanos(listener.server.shutdown_timeout))
     }
@@ -2259,7 +2259,7 @@ impl Listener {
 }
 
 /// Binds the server's address. The server accepts connections from here
-/// on; `serve` answers the requests they send.
+/// on; `serve` responds to the requests they send.
 pub fn listen(server: Server = Server{}) -> Result<Listener, Error> {
     durations = [
         nanos(server.read_timeout),
@@ -2334,8 +2334,8 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error> {
     Ok(Listener{handle, server})
 }
 
-/// Answers each request `listener` receives with `handler`, each as a task
-/// of `supervisor`, so its `max_running` bounds the requests answered at
+/// Serves each request `listener` receives with `handler`, each as a task
+/// of `supervisor`, so its `max_running` bounds the requests served at
 /// once. Returns when the calling task is stopped, as at shutdown, after
 /// shutting the listener down.
 ///
@@ -2343,8 +2343,8 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error> {
 /// with the server's `request_timeout` as a deadline. The app's `Context`
 /// field reads it while the handler runs, and `request.context` holds it.
 /// The handler's task is stopped when the client goes away. A handler that
-/// traps answers a 500. Use a supervisor that does not restart its tasks
-/// (`Restart.Temporary`, the default); a restarted handler answers nothing.
+/// traps sends a 500. Use a supervisor that does not restart its tasks
+/// (`Restart.Temporary`, the default); a restarted handler sends nothing.
 ///
 /// When the program shuts down, at a signal or when `main` returns, the
 /// server stops accepting at once, as Go's `Server.Shutdown` does. The
@@ -2558,7 +2558,7 @@ impl Display for Route {
 /// `{$}` only the end. The most specific pattern wins; `GET` also matches
 /// `HEAD`. A request whose path is not clean, or that lacks a trailing
 /// slash a pattern has, is redirected; one whose path matches only under
-/// another method answers 405 with `Allow`; anything else answers 404.
+/// another method gets 405 with `Allow`; anything else gets 404.
 //! import std::http.{Body, Method, Request, Response, Route, Router, Status}
 //! import std::http_testing
 //!
@@ -2617,9 +2617,9 @@ impl Router {
         }
     }
 
-    /// Answers `request` with the handler of the pattern that matches it,
+    /// Serves `request` with the handler of the pattern that matches it,
     /// with `request.pattern` and its path values set, or with what the
-    /// router answers itself: a redirect, a 405 or a 404.
+    /// router sends itself: a redirect, a 405 or a 404.
     pub fn serve(router: Router, request: Request) -> Response {
         case Router.route(router, request) {
             ["match", index, pattern, ..values] -> {
@@ -2685,7 +2685,7 @@ fn from_go(parts: List<String>) -> Response {
     }
 }
 
-/// A handler that answers every request with `Response.not_found`.
+/// A handler that responds to every request with `Response.not_found`.
 pub fn not_found(Request) -> Response {
     Response.not_found()
 }
@@ -2697,7 +2697,7 @@ pub fn redirect_to(to: String, status: Status) -> (Request) -> Response {
 }
 
 /// Middleware that removes `prefix` from the request's path, and from its
-/// escaped form, before `handler` sees it, and answers 404 to a path
+/// escaped form, before `handler` sees it, and returns 404 for a path
 /// without it.
 //! import std::http.{Body, Method, Request, Response}
 //! import std::http_testing
@@ -2758,8 +2758,8 @@ pub fn allow_query_semicolons(handler: Handler) -> (Request) -> Response {
     }
 }
 
-/// Middleware that answers `503 Service Unavailable` with `message` when
-/// `handler` has not answered within `after`, and stops the handler's
+/// Middleware that returns `503 Service Unavailable` with `message` when
+/// `handler` has not returned within `after`, and stops the handler's
 /// task.
 //! import std::duration.Duration
 //! import std::http.{self, Body, Method, Request, Response, Status}
@@ -2886,7 +2886,7 @@ pub struct CrossOrigin {
     trusted_origins: List<Origin> = []
     /// `Router` patterns whose requests pass unchecked.
     bypass_patterns: List<Route> = []
-    /// The handler a refused request goes to; `None` answers `403
+    /// The handler a refused request goes to; `None` returns `403
     /// Forbidden`.
     deny: Maybe<Handler> = None
 }
@@ -2931,7 +2931,7 @@ impl CrossOrigin {
 }
 
 /// Middleware that sends a request
-/// `CrossOrigin.check` refuses to `options.deny`, or answers `403`, and
+/// `CrossOrigin.check` refuses to `options.deny`, or returns `403`, and
 /// passes one that matches a bypass pattern unchecked. Each `Origin` was
 /// checked when it was made, so the middleware itself cannot fail.
 //! import std::http.{self, Body, CrossOrigin, Method, Request, Response, Route, Status}
@@ -3037,7 +3037,7 @@ pub struct Cors {
     origins: List<Origin> = []
     /// Lets every origin in with `Access-Control-Allow-Origin: *`. A
     /// browser sends no cookies or credentials to `*`, so with this set
-    /// `credentials` is not sent: answering every origin with credentials
+    /// `credentials` is not sent: responding to every origin with credentials
     /// would let any site act as the signed-in user.
     any_origin: Bool = False
     /// The methods a preflight allows.
@@ -3052,17 +3052,17 @@ pub struct Cors {
     /// Lets the browser send cookies and credentials, and the page read
     /// the response to such a request.
     credentials: Bool = False
-    /// How long a browser may keep a preflight's answer; `None` leaves it
+    /// How long a browser may keep a preflight's response; `None` leaves it
     /// to the browser, a few seconds.
     max_age: Maybe<Duration> = None
 }
 
-/// Middleware that answers CORS for the origins `options` allows, so a
+/// Middleware that handles CORS for the origins `options` allows, so a
 /// page on another origin, such as a frontend on its own host, can call
 /// the handler from a browser.
 ///
 /// A preflight, an `OPTIONS` request with `Origin` and
-/// `Access-Control-Request-Method`, is answered `204 No Content` here and
+/// `Access-Control-Request-Method`, gets `204 No Content` here and
 /// never reaches the handler. Any other request reaches it, and its
 /// response gets `Access-Control-Allow-Origin` with the request's origin
 /// when that origin is allowed. A request from an origin that is not
@@ -3070,7 +3070,7 @@ pub struct Cors {
 /// the page; the handler still runs, as it would for a form posted from
 /// that origin, so pair `cors` with `cross_origin_protection` or
 /// credentials checks for requests that change state. Every response
-/// gets `Vary: Origin`, so a cache does not hand one origin's answer to
+/// gets `Vary: Origin`, so a cache does not hand one origin's response to
 /// another.
 //! import std::http.{self, Body, Cors, Method, Origin, Request, Response, Status}
 //! import std::http_testing
@@ -3191,7 +3191,7 @@ fn set_listed(headers: Headers, name: String, values: List<String>) -> Headers {
 }
 
 /// Middleware that writes one `Info` record to `logger` for each
-/// request, after the handler answers: `request` with the `method`, the
+/// request, after the handler returns: `request` with the `method`, the
 /// `path`, the response's `status`, `duration_ms`, the time the handler
 /// took, and `bytes` when the body's length is known without reading it
 /// (a streamed body's is not). A request that carries `X-Request-Id`
@@ -3420,13 +3420,13 @@ fn is_request_id(text: String) -> Bool {
 
 /// The file at `path` as the response to `request`, with ranges and
 /// conditional requests (`Response.content`). A directory
-/// is redirected to its path with a trailing slash, then answered with its
+/// is redirected to its path with a trailing slash, then served with its
 /// `index.html` or a listing of its entries; a request for `.../index.html`
 /// is redirected to `./`.
 ///
 /// When nothing is at `file`, the request's path ends in no `/` and `file`
 /// does not end in `.html`, the page `file.html` is served in its place, as
-/// static hosts do: `/about` is answered with `about.html`, which is the
+/// static hosts do: `/about` gets `about.html`, which is the
 /// file Next's and SvelteKit's static exports write for each route. The
 /// order is the file, then a directory, then the page. A request for
 /// `/about.html` is served that file as named, not redirected. Anything
@@ -3537,14 +3537,14 @@ fn embedded_page(asked: String, files: Files, file: String) -> Maybe<String> {
     })
 }
 
-/// A handler that answers each request with the file under `root` its
+/// A handler that serves each request the file under `root` its
 /// cleaned path names (`serve_file`).
 ///
 /// A path that names no file or directory is tried with `.html` appended,
-/// so `/about` is answered with `about.html` (`serve_file`).
+/// so `/about` gets `about.html` (`serve_file`).
 ///
 /// With `single_page`, a request for a page route that names no file,
-/// directory or `.html` page is answered with `root`'s `index.html`,
+/// directory or `.html` page gets `root`'s `index.html`,
 /// status 200, so a single-page app whose client-side router owns
 /// `/settings` loads at that URL (`is_page_route`). A file that exists is
 /// served whatever its name, and a request for a missing asset is still a
@@ -3583,7 +3583,7 @@ pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Resp
 /// `serve_file` from files a program embeds (std::embed): the file at
 /// `file` in `files` as the response to `request`, with its `Content-Type`
 /// from its name, ranges and conditional requests. A directory is
-/// redirected to its path with a trailing slash, then answered with its
+/// redirected to its path with a trailing slash, then served with its
 /// `index.html`; one with no `index.html` is a 404, since an embedded
 /// tree is not listed. A request for `.../index.html` is redirected to
 /// `./`. When nothing is at `file`, the request's path ends in no `/` and
@@ -3609,7 +3609,7 @@ pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Resp
 /// Vite's and webpack's compression plugins write them, is sent as that
 /// sibling when the request's `Accept-Encoding` takes its coding (`br`
 /// first), with `Content-Encoding`, the original name's `Content-Type`,
-/// and the sibling's own `ETag`. Every answer for such a file carries
+/// and the sibling's own `ETag`. Every response for such a file carries
 /// `Vary: Accept-Encoding`. Nothing is compressed while the program runs.
 //! import std::http.{Method, Response, Status}
 //! import std::http_testing
@@ -3701,7 +3701,7 @@ pub fn serve_embedded(
 }
 
 /// `file_server` over files a program embeds (std::embed): a handler that
-/// answers each request with the file its cleaned path names in `files`
+/// serves each request the file its cleaned path names in `files`
 /// (`serve_embedded`, which `immutable` is passed to). A path is cleaned
 /// before it is looked up, so no request reaches outside the tree. Serve
 /// a folder's files at the root with `Files.sub`:
@@ -3717,8 +3717,8 @@ pub fn serve_embedded(
 /// A path that names no file or directory is tried with `.html` appended,
 /// so a static export with a page per route, `about.html` for `/about`,
 /// is served as written. With `single_page`, a request for a page route
-/// that names no file, directory or `.html` page is answered with the root
-/// `index.html`, status 200, as `file_server` answers it. A Vite build's
+/// that names no file, directory or `.html` page gets the root
+/// `index.html`, status 200, as `file_server` serves it. A Vite build's
 /// `dist` is served so:
 ///
 /// ```nomi
@@ -3787,7 +3787,7 @@ pub fn file_server_embedded(
 }
 
 /// Whether `request` asks for a page a single-page app's client-side
-/// router answers, which `file_server` and `file_server_embedded` answer
+/// router handles, which `file_server` and `file_server_embedded` respond to
 /// with `index.html` under `single_page` when no file matches the path: a
 /// `GET` or `HEAD` from a client that takes HTML, whose `Accept` names
 /// `text/html`. A browser sends that only when it navigates to a page,
@@ -4228,9 +4228,9 @@ impl Display for ConnState {
     }
 }
 
-/// Answers each request `listener` receives with `handler`, each as a task
+/// Serves each request `listener` receives with `handler`, each as a task
 /// of a `concurrent` block of its own, and returns once the listener shuts
-/// down and every request it took is answered. For a server with no
+/// down and every request it took is served. For a server with no
 /// supervisor, as in a test; a program's server uses `serve` and a
 /// supervisor, whose `max_running` bounds the requests in flight.
 pub fn serve_here(listener: Listener, handler: Handler) -> Unit {
@@ -4333,10 +4333,10 @@ pub struct ReverseProxy {
     rewrite: (ProxyRequest) -> ProxyRequest
     /// The client that sends the outgoing request.
     client: Client = default_client()
-    /// Changes each response before it goes back; an `Err` answers as
+    /// Changes each response before it goes back; an `Err` is handled as
     /// `on_error` does.
     modify_response: Maybe<(Response) -> Result<Response, Error>> = None
-    /// Answers when the request fails; `None` answers 502 Bad Gateway.
+    /// Responds when the request fails; `None` returns 502 Bad Gateway.
     on_error: Maybe<(Request, Error) -> Response> = None
     /// How often the response is flushed to the client while it streams:
     /// `None` flushes it as it arrives only for a response of unknown
@@ -4383,7 +4383,7 @@ fn without_hop_headers(headers: Headers) -> Headers {
     [..hop_headers, ..named] |> Iter.reduce(headers, fn h, name -> Headers.remove(h, name))
 }
 
-/// A handler that forwards each request as `options` says and answers
+/// A handler that forwards each request as `options` says and responds
 /// with the response, its connection headers removed: Go's
 /// `ReverseProxy.ServeHTTP`. The response streams to the client as it
 /// arrives, flushed as `flush_interval` says.
@@ -4437,7 +4437,7 @@ fn proxy_log(options: ReverseProxy, text: String) -> Unit {
 
 // The upstream response with a body that streams to the client: sent once,
 // following no redirect, as Go's Transport does for a ReverseProxy. A faked
-// or round-tripped client answers whole.
+// or round-tripped client response comes back whole.
 fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error> {
     faked: Maybe<Result<Response, Error>> = http_host.answered(outgoing)
     if Some(answer) = faked { return answer }
@@ -4526,9 +4526,9 @@ pub enum TraceEvent {
     /// It returned the connection to the idle pool, or failed to.
     PutIdleConnection {error: Maybe<String>}
     FirstResponseByte
-    /// The server answered `100 Continue`.
+    /// The server sent `100 Continue`.
     Continue
-    /// The server answered a 1xx status before the final one.
+    /// The server sent a 1xx status before the final one.
     Informational {status: Status, headers: Headers}
     DnsStart {host: String}
     DnsDone {addresses: List<String>, error: Maybe<String>, coalesced: Bool}
