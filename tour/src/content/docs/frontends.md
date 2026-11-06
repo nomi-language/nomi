@@ -8,9 +8,9 @@ There are three ways to build the pages of a Nomi web app.
 **Pages rendered on the server.** Handlers answer with `Html` built from
 checked templates, and the browser gets finished pages. There is no build
 step and no JavaScript toolchain. Pick this when your pages are mostly
-content and forms. A page can still add JavaScript where it needs it:
-htmx swaps in fragments your handlers render, and Stimulus attaches
-behavior to the HTML they send. Neither needs a build step.
+content and forms. A page can still include whatever JavaScript it needs,
+from a few lines of your own to a library such as htmx or Stimulus,
+served as static files beside the pages.
 
 **A JavaScript frontend.** React, Vue, Svelte or any other framework runs
 in the browser, built by Vite, webpack or any bundler, and Nomi serves its
