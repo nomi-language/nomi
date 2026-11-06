@@ -5273,6 +5273,21 @@ func TestCheckTypeOnlyParam(t *testing.T) {
 	}
 }
 
+// An interface function's parameter written as a pattern with a type head,
+// `fn tag(t: self, Req{path})`, takes that type, as a top-level fn's does:
+// a call through the interface checks its argument against it.
+func TestCheckInterfacePatternParam(t *testing.T) {
+	const decls = "struct Req {\n  path: String\n}\n\ninterface Tagger {\n  fn tag(t: self, Req{path}) -> String\n}\n\nstruct Upper {}\n\nimpl Tagger for Upper {\n  fn tag(_t: Upper, Req{path}) -> String {\n    path\n  }\n}\n\n"
+	_, errs := checkSource(decls + "fn label<T>(x: T) -> String where T: Tagger {\n  T.tag(x, Req{path: \"/a\"})\n}\n\nfn main() {\n  _ = label(Upper{})\n}\n")
+	expectNoErrors(t, errs)
+	_, errs = checkSource(decls + "fn label<T>(x: T) -> String where T: Tagger {\n  T.tag(x, 1)\n}\n")
+	expectError(t, errs, "Req")
+	// An impl whose parameter has another type is told the signature the
+	// interface requires, with the pattern's parameter shown by its type.
+	_, errs = checkSource("struct Req {\n  path: String\n}\n\ninterface Tagger {\n  fn tag(t: self, Req{path}) -> String\n}\n\nstruct Upper {}\n\nimpl Tagger for Upper {\n  fn tag(_t: Upper, n: Int) -> String {\n    \"\"\n  }\n}\n")
+	expectError(t, errs, "interface 'Tagger' requires `fn tag(t: Upper, Req) -> String`")
+}
+
 // A parameter written as its type alone must name a type: an unknown name is
 // an unknown type, and a generic type needs the type arguments a pattern
 // head cannot write.

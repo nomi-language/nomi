@@ -1585,9 +1585,9 @@ func buildInterfaceMethods(fa *FileAnalysis, reg *TypeRegistry, n *ast.Interface
 		params := make([]Type, 0, len(m.Params))
 		paramNames := make([]string, 0, len(m.Params))
 		for _, p := range m.Params {
-			if p.TypeOnly {
-				// `fn handle(h: self, Request)` names no parameter for a
-				// call to name or an impl to match.
+			if p.TypeOnly || p.Destructure != nil {
+				// `fn handle(h: self, Request)` and `fn tag(Req{path})`
+				// name no parameter for a call to name or an impl to match.
 				paramNames = append(paramNames, "")
 			} else {
 				paramNames = append(paramNames, p.Name)
@@ -1595,6 +1595,20 @@ func buildInterfaceMethods(fa *FileAnalysis, reg *TypeRegistry, n *ast.Interface
 			if p.TypeAnnotation == nil && selfPatternParam(p) {
 				// `self(n)` is a `self` taken apart, so its type is `self`.
 				params = append(params, mtp["self"])
+				continue
+			}
+			if p.TypeAnnotation == nil && p.Destructure != nil {
+				// `fn tag(Req{path})` takes the type its pattern's head
+				// names, as a declared fn's does (paramPatternType).
+				resolved, err := paramPatternType(p, reg, mtp, fa)
+				if err != nil {
+					if te, ok := err.(TypeError); ok {
+						errs = append(errs, te)
+					}
+					params = append(params, nil)
+					continue
+				}
+				params = append(params, resolved)
 				continue
 			}
 			if p.TypeAnnotation == nil {

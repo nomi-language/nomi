@@ -256,6 +256,10 @@ export fn hidden() -> Opaque {
 
 export fn reset() {
 }
+
+export fn moved(Point{x_pos}, Point, by: Int) -> Int {
+    x_pos + by
+}
 `
 	p, _, err := loadFiles(t, map[string]string{"main.nomi": src})
 	if err != nil {
@@ -271,6 +275,9 @@ export fn reset() {
 		`  call(name: "counts", new_: Record<string, number | bigint>, seen: string[]): Promise<boolean | null>;`,
 		`  call(name: "hidden"): Promise<Opaque>;`,
 		`  call(name: "reset"): Promise<void>;`,
+		// A destructured parameter and one written as its type alone have
+		// no name, so each is named by its position.
+		`  call(name: "moved", arg1: Point, arg2: Point, by: number | bigint): Promise<number | bigint>;`,
 		"export function load(url: string | URL, options?: NomiLoadOptions): Promise<NomiProgram>;",
 	} {
 		if !strings.Contains(got, want) {
