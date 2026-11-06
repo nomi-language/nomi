@@ -3422,9 +3422,40 @@ fn is_request_id(text: String) -> Bool {
 /// conditional requests (`Response.content`). A directory
 /// is redirected to its path with a trailing slash, then answered with its
 /// `index.html` or a listing of its entries; a request for `.../index.html`
-/// is redirected to `./`. A missing file is a 404 and one that cannot be
-/// read a 403 or 500. Files come through std::fs, so `fs_testing.run` and
-/// `fs.within` apply.
+/// is redirected to `./`.
+///
+/// When nothing is at `file`, the request's path ends in no `/` and `file`
+/// does not end in `.html`, the page `file.html` is served in its place, as
+/// static hosts do: `/about` is answered with `about.html`, which is the
+/// file Next's and SvelteKit's static exports write for each route. The
+/// order is the file, then a directory, then the page. A request for
+/// `/about.html` is served that file as named, not redirected. Anything
+/// else missing is a 404, and a file that cannot be read a 403 or 500.
+/// Files come through std::fs, so `fs_testing.run` and `fs.within` apply.
+//! import std::fs_testing.{self, Sandbox}
+//! import std::http.{Method, Response, Status}
+//! import std::http_testing
+//!
+//! get = fn target: String, file: String -> serve_file(http_testing.request(Method.Get, target), file)
+//!
+//! site = %{"site/about.html" => "<p>about</p>", "site/blog/index.html" => "<p>blog</p>"}
+//!
+//! ran = fs_testing.run(Sandbox{files: site}, fn -> {
+//!     #(
+//!         get("/about", "site/about"),
+//!         get("/about.html", "site/about.html"),
+//!         get("/blog", "site/blog"),
+//!         get("/missing", "site/missing"),
+//!     )
+//! })
+//!
+//! #(about, named, blog, missing) = ran.value
+//! assert Response.text(about) == Ok("<p>about</p>")
+//! assert Headers.get(about.headers, "Content-Type") == Some("text/html; charset=utf-8")
+//! assert Response.text(named) == Ok("<p>about</p>")
+//! assert blog.status == Status.moved_permanently
+//! assert missing.status == Status.not_found
+//
 pub fn serve_file(request: Request, file: String) -> Response {
     asked = request.url.path
 
@@ -3443,28 +3474,81 @@ pub fn serve_file(request: Request, file: String) -> Response {
                     }
 
                 _ ->
-                    case fs.read(file) {
-                        Ok(data) ->
-                            Response.content(request, path.base(file), Some(meta.modified), data)
-
-                        Err(e) ->
-                            failed(e)
-                    }
+                    disk_file(request, file, meta)
             }
 
         Err(e) ->
-            failed(e)
+            case disk_page(asked, file) {
+                Some(#(page, meta)) -> disk_file(request, page, meta)
+                None -> failed(e)
+            }
     }
+}
+
+/// The file on disk at `file`, which is one, as the response to `request`.
+fn disk_file(request: Request, file: String, meta: fs.Metadata) -> Response {
+    case fs.read(file) {
+        Ok(data) -> Response.content(request, path.base(file), Some(meta.modified), data)
+        Err(e) -> failed(e)
+    }
+}
+
+/// The page a request for `asked` tries when nothing is at `file`:
+/// `file.html`, when `asked` ends in no `/` and `file` not in `.html`.
+fn html_page(asked: String, file: String) -> Maybe<String> {
+    if String.ends_with(asked, "/") or String.ends_with(file, ".html") {
+        None
+    } else {
+        Some("${file}.html")
+    }
+}
+
+/// `html_page` on disk, with its metadata, when it is a file there.
+fn disk_page(asked: String, file: String) -> Maybe<#(String, fs.Metadata)> {
+    html_page(asked, file)
+    |> Maybe.flat_map(fn page -> {
+        case fs.metadata(page) {
+            Ok(meta) ->
+                case meta.kind {
+                    fs.Kind.Directory -> None
+                    _ -> Some(#(page, meta))
+                }
+
+            Err(_) ->
+                None
+        }
+    })
+}
+
+/// `html_page` in `files`, when it is a file there.
+fn embedded_page(asked: String, files: Files, file: String) -> Maybe<String> {
+    html_page(asked, file)
+    |> Maybe.flat_map(fn page -> {
+        case Files.metadata(files, page) {
+            Ok(meta) ->
+                case meta.kind {
+                    fs.Kind.Directory -> None
+                    _ -> Some(page)
+                }
+
+            Err(_) ->
+                None
+        }
+    })
 }
 
 /// A handler that answers each request with the file under `root` its
 /// cleaned path names (`serve_file`).
 ///
-/// With `single_page`, a request for a page route that names no file is
-/// answered with `root`'s `index.html`, status 200, so a single-page app
-/// whose client-side router owns `/settings` loads at that URL
-/// (`is_page_route`). A file that exists is served whatever its name, and
-/// a request for a missing asset is still a 404.
+/// A path that names no file or directory is tried with `.html` appended,
+/// so `/about` is answered with `about.html` (`serve_file`).
+///
+/// With `single_page`, a request for a page route that names no file,
+/// directory or `.html` page is answered with `root`'s `index.html`,
+/// status 200, so a single-page app whose client-side router owns
+/// `/settings` loads at that URL (`is_page_route`). A file that exists is
+/// served whatever its name, and a request for a missing asset is still a
+/// 404.
 //! import std::fs_testing.{self, Sandbox}
 //! import std::http.{Method, Response, Status}
 //! import std::http_testing
@@ -3487,7 +3571,8 @@ pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Resp
 
         if single_page
             and is_page_route(request)
-            and fs.metadata(file) is Err(io.Error.NotFound{}) {
+            and fs.metadata(file) is Err(io.Error.NotFound{})
+            and disk_page(request.url.path, file) is None {
             serve_file(request, path.join(root, "index.html"))
         } else {
             serve_file(request, file)
@@ -3501,7 +3586,10 @@ pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Resp
 /// redirected to its path with a trailing slash, then answered with its
 /// `index.html`; one with no `index.html` is a 404, since an embedded
 /// tree is not listed. A request for `.../index.html` is redirected to
-/// `./`. A missing file is a 404.
+/// `./`. When nothing is at `file`, the request's path ends in no `/` and
+/// `file` does not end in `.html`, the page `file.html` is served in its
+/// place, as `serve_file` serves it: the file, then a directory, then the
+/// page. Anything else missing is a 404.
 ///
 /// The file's SHA-256, which the compiler took when it read the file, is
 /// its strong `ETag`, so a request whose `If-None-Match` names it is a 304
@@ -3552,6 +3640,25 @@ pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Resp
 //! again = http_testing.request(Method.Get, "/")
 //! again = #{..again, headers: Headers.set(again.headers, "If-None-Match", etag)}
 //! assert serve_embedded(again, files, ".").status == Status.not_modified
+//!
+//! pages = Files.from_bytes([
+//!     #("about.html", String.to_bytes("<p>about</p>")),
+//!     #("about.html.br", String.to_bytes("squeezed")),
+//! ])
+//!
+//! about = serve_embedded(http_testing.request(Method.Get, "/about"), pages, "about")
+//! assert Response.text(about) == Ok("<p>about</p>")
+//! assert Headers.get(about.headers, "Content-Type") == Some("text/html; charset=utf-8")
+//! assert Headers.get(about.headers, "Vary") == Some("Accept-Encoding")
+//!
+//! brotli = http_testing.request(Method.Get, "/about")
+//! brotli = #{..brotli, headers: Headers.set(brotli.headers, "Accept-Encoding", "br")}
+//! squeezed = serve_embedded(brotli, pages, "about")
+//! assert Headers.get(squeezed.headers, "Content-Encoding") == Some("br")
+//! assert Response.text(squeezed) == Ok("squeezed")
+//!
+//! slashed = serve_embedded(http_testing.request(Method.Get, "/about/"), pages, "about")
+//! assert slashed.status == Status.not_found
 //
 pub fn serve_embedded(
     request: Request,
@@ -3586,7 +3693,10 @@ pub fn serve_embedded(
             }
 
         Err(e) ->
-            failed(e)
+            case embedded_page(asked, files, file) {
+                Some(page) -> embedded_file(request, files, page, immutable)
+                None -> failed(e)
+            }
     }
 }
 
@@ -3604,9 +3714,12 @@ pub fn serve_embedded(
 /// }
 /// ```
 ///
-/// With `single_page`, a request for a page route that names no file is
-/// answered with the root `index.html`, status 200, as `file_server`
-/// answers it. A Vite build's `dist` is served so:
+/// A path that names no file or directory is tried with `.html` appended,
+/// so a static export with a page per route, `about.html` for `/about`,
+/// is served as written. With `single_page`, a request for a page route
+/// that names no file, directory or `.html` page is answered with the root
+/// `index.html`, status 200, as `file_server` answers it. A Vite build's
+/// `dist` is served so:
 ///
 /// ```nomi
 /// embed web `web/dist`
@@ -3637,6 +3750,17 @@ pub fn serve_embedded(
 //! }
 //!
 //! assert Response.text(app(visit("/settings/profile"))) == Ok("<div id=root></div>")
+//!
+//! exported = file_server_embedded(
+//!     Files.from_bytes([
+//!         #("index.html", String.to_bytes("<p>home</p>")),
+//!         #("about.html", String.to_bytes("<p>about</p>")),
+//!     ]),
+//!     single_page: True,
+//! )
+//!
+//! assert Response.text(exported(visit("/about"))) == Ok("<p>about</p>")
+//! assert Response.text(exported(visit("/contact"))) == Ok("<p>home</p>")
 //! assert Response.text(app(visit("/users/jane.doe"))) == Ok("<div id=root></div>")
 //!
 //! missing = http_testing.request(Method.Get, "/assets/gone-0a1b2c3d.js")
@@ -3651,7 +3775,10 @@ pub fn file_server_embedded(
     fn request -> {
         file = String.drop(path.clean(rooted(request.url.path)), 1)
 
-        if single_page and is_page_route(request) and not Files.exists(files, file) {
+        if single_page
+            and is_page_route(request)
+            and not Files.exists(files, file)
+            and embedded_page(request.url.path, files, file) is None {
             embedded_file(request, files, "index.html", immutable)
         } else {
             serve_embedded(request, files, file, immutable: immutable)

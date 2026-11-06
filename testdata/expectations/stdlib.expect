@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 76
-declared-cases 884
+declared-cases 885
 failing 0
 C actors
 E 0
@@ -467,8 +467,8 @@ T test result: ok. 10 passed, 0 failed
 T
 C http
 E 0
-N 62
-H dbb49499f7a7763a4835b10d483f83ef8b2a089f7099628ae004524b9cb4674b
+N 63
+H d0b6963cce92da670d658dc47388820e8861b8357a3f3a11fab1e8e28634b273
 T ok <root>/std/http.nomi :: impl / text //! test lines 94-97
 T ok <root>/std/http.nomi :: impl / parse //! test lines 115-118
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 214-217
@@ -519,19 +519,20 @@ T ok <root>/std/http.nomi :: cors //! test lines 3075-3113
 T ok <root>/std/http.nomi :: log_requests //! test lines 3200-3219
 T ok <root>/std/http.nomi :: security_headers //! test lines 3290-3320
 T ok <root>/std/http.nomi :: request_id //! test lines 3355-3375
-T ok <root>/std/http.nomi :: file_server //! test lines 3468-3482
-T ok <root>/std/http.nomi :: serve_embedded //! test lines 3526-3554
-T ok <root>/std/http.nomi :: file_server_embedded //! test lines 3622-3644
-T ok <root>/std/http.nomi :: is_page_route //! test lines 3669-3683
-T ok <root>/std/http.nomi :: detect_content_type //! test line 3841
-T ok <root>/std/http.nomi :: format_time //! test lines 3849-3851
-T ok <root>/std/http.nomi :: impl / parse_header //! test lines 3914-3917
-T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 3927-3932
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 4050-4059
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 4089-4091
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 4551-4555
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 4597-4608
-T test result: ok. 62 passed, 0 failed
+T ok <root>/std/http.nomi :: serve_file //! test lines 3435-3457
+T ok <root>/std/http.nomi :: file_server //! test lines 3552-3566
+T ok <root>/std/http.nomi :: serve_embedded //! test lines 3614-3661
+T ok <root>/std/http.nomi :: file_server_embedded //! test lines 3735-3768
+T ok <root>/std/http.nomi :: is_page_route //! test lines 3796-3810
+T ok <root>/std/http.nomi :: detect_content_type //! test line 3968
+T ok <root>/std/http.nomi :: format_time //! test lines 3976-3978
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 4041-4044
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 4054-4059
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 4177-4186
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 4216-4218
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 4678-4682
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 4724-4735
+T test result: ok. 63 passed, 0 failed
 T
 C http_testing
 E 0

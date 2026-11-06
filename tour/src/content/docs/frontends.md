@@ -352,12 +352,10 @@ proxy and hashed files:
   `out/` and hashes `_next/static/**`.
 
 A static export with a page per route, from Next or a prerendering
-SvelteKit, writes `/about` as `about.html` by default, and the server
-does not look for that file. Set `trailingSlash: true` in
-`next.config.js`, or `export const trailingSlash = 'always'` in
-SvelteKit's root layout, so each page is written as `about/index.html`,
-which the server serves for `/about`. Leave `single_page` off for such a
-site, so a path with no page is a 404 rather than the home page.
+SvelteKit, writes `/about` as `about.html`, and the server serves that
+file for `/about` when no `about` file or directory exists, so such an
+export works as written. Leave `single_page` off for such a site, so a
+path with no page is a 404 rather than the home page.
 
 ### Releasing
 
