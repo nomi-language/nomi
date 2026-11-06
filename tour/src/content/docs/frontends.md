@@ -8,9 +8,9 @@ There are three ways to build the pages of a Nomi web app.
 **Pages rendered on the server.** Handlers answer with `Html` built from
 checked templates, and the browser gets finished pages. There is no build
 step and no JavaScript toolchain. Pick this when your pages are mostly
-content and forms. A page can still include a script for progressive
-enhancement, such as htmx or Stimulus, which swaps in fragments your
-handlers render.
+content and forms. A page can still add a script where it needs one:
+htmx, for example, swaps in fragments your handlers render, without a
+build step.
 
 **A JavaScript frontend.** React, Vue, Svelte or any other framework runs
 in the browser, built by Vite, webpack or any bundler, and Nomi serves its
@@ -106,9 +106,10 @@ dbg line 61: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</titl
 
 Each `${...}` is escaped for where it stands, so the `<ada>` typed into the
 form comes back as text in the `value` attribute, not as a tag. A `${...}`
-holding a `Maybe` shows its value, or nothing when it is `None`. Static files such as the htmx script and a
-stylesheet go in a folder the program embeds and serves with
-`http.file_server_embedded`, as the next section does with a Vite build.
+holding a `Maybe` shows its value, or nothing when it is `None`. Static
+files such as the htmx script and a stylesheet go in a folder the program
+embeds and serves with `http.file_server_embedded`, as the next section
+does with a Vite build.
 [HTTP](/http/#handlers-and-routes) covers templates, routes and errors in
 depth.
 
@@ -175,7 +176,8 @@ dbg line 25: Response.text(list_todos(http_testing.request(.Get, "/api/todos")))
 ### Shared types
 
 `nomi types` reads the Nomi files you name and writes a TypeScript
-declaration for each `pub` type in them that is sent as JSON.
+declaration for each `pub` type in them that derives `ToJson` or
+`FromJson`, and for every type those reach.
 `nomi types api.nomi -o web/src/api.ts` writes:
 
 ```ts
@@ -186,10 +188,11 @@ export interface Todo {
 }
 ```
 
-Run it from an npm script before Vite starts or builds, so `api.ts` never
-falls behind the Nomi code. When a Nomi type changes, your editor shows
-the TypeScript code that no longer fits, and `npm run build` fails on it.
-npm runs scripts from inside `web/`, so the path goes up a level:
+Run it from an npm script before Vite starts or builds, so `api.ts` is
+rewritten from the Nomi code each time. After a Nomi type changes, the
+next `npm run types`, `dev` or `build` rewrites `api.ts`; your editor then
+shows the TypeScript code that no longer fits, and `npm run build` fails
+on it. npm runs scripts from inside `web/`, so the path goes up a level:
 
 ```json
 {
@@ -220,11 +223,14 @@ says how each Nomi type maps to TypeScript.
 
 Run the two servers side by side: `nomi run app.nomi` serves the API on
 port 8080, and `npm run dev` in `web/` serves the frontend on Vite's port
-with hot reloading. Vite's `server.proxy` forwards every `/api` request to
-Nomi, so the page calls the API on its own origin and needs no CORS
-headers. A frontend served from another origin needs them: wrap the API
-with [`http.cors`](/http/#middleware) and list that origin. The config also adds a compression plugin for the release build,
-described below; install it with `npm install -D vite-plugin-compression2`:
+with hot reloading. Open Vite's port while you work; port 8080 serves the
+frontend as it was at the last build. Vite's `server.proxy` forwards every
+`/api` request to Nomi, so the page calls the API on its own origin and
+needs no CORS headers. A frontend served from another origin needs them:
+wrap the API with [`http.cors`](/http/#middleware) and list that origin.
+
+The config also adds a compression plugin for the release build, described
+below. Install it with `npm install -D vite-plugin-compression2`:
 
 ```ts
 // web/vite.config.ts
@@ -321,17 +327,19 @@ unchanged `index.html` gets a 304 with no body.
 Vite names the files under `assets` by their contents' hash, and
 `immutable: ["assets/**"]` lets a browser keep them for a year. Each
 entry is a glob over the file's path in the tree
-([`path.matches`](/reference/path/#pathmatches)); one with no wildcard
-names a folder and covers everything in it, so `["assets"]` works too. The compression plugin writes a `.br` and a `.gz`
-copy beside each file, and the server sends the compressed copy to any
-browser that accepts it
+([`path.matches`](/reference/path/#pathmatches)). An entry with no
+wildcard names a file or a folder, and a folder covers everything in it,
+so `["assets"]` works too. Match only files with a hash in their names,
+since a browser will not ask for them again for a year. The compression
+plugin writes a `.br` and a `.gz` copy beside each file, and the server
+sends the compressed copy to any browser that accepts it
 ([reference](/reference/http/#httpserve_embedded)).
 
 Vite is the example here, and other tools work the same way, each with its
 own output folder, dev proxy and hashed files:
 
-- webpack writes `dist/` and proxies with `devServer.proxy`; match the
-  names its `[contenthash]` writes.
+- webpack writes `dist/` and proxies with `devServer.proxy`. Name its
+  output `assets/[name].[contenthash].js` and use `immutable: ["assets"]`.
 - Angular writes `dist/<project>/browser/`, proxies with
   `proxy.conf.json`, and hashes the files at its root:
   `immutable: ["*-*.js", "*-*.css"]`.
@@ -341,6 +349,14 @@ own output folder, dev proxy and hashed files:
   `_app/immutable/**`.
 - Next's static export, `output: 'export'` in `next.config.js`, writes
   `out/` and hashes `_next/static/**`.
+
+A static export with a page per route, from Next or a prerendering
+SvelteKit, writes `/about` as `about.html` by default, and the server
+does not look for that file. Set `trailingSlash: true` in
+`next.config.js`, or `export const trailingSlash = 'always'` in
+SvelteKit's root layout, so each page is written as `about/index.html`,
+which the server answers for `/about`. Leave `single_page` off for such a
+site, so a path with no page is a 404 rather than the home page.
 
 ### Releasing
 
