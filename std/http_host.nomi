@@ -527,7 +527,7 @@ pub host fn split_host_port(address: String) -> Result<List<String>, List<String
 
 pub host fn join_host_port(host: String, port: String) -> String
 
-/// The system resolver's answer for `kind` (host, ip, address, cname, ns,
+/// The system resolver's result for `kind` (host, ip, address, cname, ns,
 /// txt, mx, port, srv) about `name`, flat: mx as host and preference
 /// pairs, srv as its cname then target, port, priority and weight; for
 /// srv, `name` is "service protocol domain".

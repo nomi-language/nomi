@@ -14807,7 +14807,7 @@ func (c *checker) checkBreak(n *ast.Break) Type {
 		// state type, so its value must be Unit too.
 		if vTy := c.checkNode(n.Value); vTy != nil && !isUnitLike(vTy) && !isInfallibleLike(vTy) {
 			c.report(errAt(n.Value, c.typef(
-				"a stateless `Iter.loop` answers Unit, so `break` cannot give it %s", vTy)).WithHint(statelessLoopHint))
+				"a stateless `Iter.loop` returns Unit, so `break` cannot give it %s", vTy)).WithHint(statelessLoopHint))
 		}
 		return TypeInfallible
 	}

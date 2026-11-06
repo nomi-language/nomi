@@ -206,7 +206,7 @@ impl Iter for Maybe<T> {
     /// A `Maybe` iterates as zero or one elements: `Some(x)` pushes `x` to
     /// `yield`, and `None` pushes nothing. So a `Maybe` goes wherever an
     /// `Iter` does, as in `Iter.concat(lines, reaction)` or a `flat_map`
-    /// whose function answers a `Maybe`.
+    /// whose function returns a `Maybe`.
     //! assert Iter.to_list(Maybe.Some(3)) == [3]
     //! none: Maybe<Int> = Maybe.None
     //! assert Iter.to_list(none) == []

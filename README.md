@@ -145,8 +145,8 @@ manifest names another), for their diagnostics, completion, hover and quick
 fixes. VS Code and Neovim read each module's `nomi.toml` and attach to its
 catalogs only. Helix's `languages.toml` adds a `nomi-catalog` language for
 `locales/**/*.toml`, using Helix's TOML grammar. Zed attaches a server by
-language, not by path, so the server is sent every TOML buffer and answers
-only catalogs; `"languages": { "TOML": { "language_servers": ["!nomi-lsp",
+language, not by path, so the server is sent every TOML buffer and responds
+only for catalogs; `"languages": { "TOML": { "language_servers": ["!nomi-lsp",
 "..."] } }` turns that off.
 
 Comments wrap at 100 columns, `nomi fmt`'s line width. Neovim sets

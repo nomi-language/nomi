@@ -323,7 +323,7 @@ impl Store for Bucket {
     }
 }
 
-// Send one call's request, signed afresh for each attempt, and answer the
+// Send one call's request, signed afresh for each attempt, and return the
 // response of the first attempt that succeeds, or the last failure.
 fn send(
     bucket: Bucket,
@@ -392,7 +392,7 @@ fn info_of(response: Response, size: Int) -> Info {
     Info{size, content_type, modified}
 }
 
-// The storage error for a response S3 answered with a status other than a
+// The storage error for a response S3 returned with a status other than a
 // success.
 fn failure(key: String, response: Response) -> storage.Error {
     status = Status.code(response.status)

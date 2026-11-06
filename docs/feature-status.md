@@ -95,7 +95,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 
 Not yet implemented:
 
-- [ ] A static typed literal whose `Ok` value's Debug rendering the VM refuses (a `Regex`, a host handle) shows no value on hover; its `Err` is still reported. A buffer that does not check, or whose project answers `host fn`s from an embedder's table, gets no literal evaluation. `nomi check` evaluates no double-quoted literal.
+- [ ] A static typed literal whose `Ok` value's Debug rendering the VM refuses (a `Regex`, a host handle) shows no value on hover; its `Err` is still reported. A buffer that does not check, or whose project takes its `host fn`s from an embedder's table, gets no literal evaluation. `nomi check` evaluates no double-quoted literal.
 - [ ] Completion inside a statement that does not parse yet solves a generic call's type parameters from its arguments' types alone. A lambda argument or explicit type arguments (`f<Int>(xs)`) leave the result unknown, so `.` after such a call offers nothing.
 - [ ] Go-to-definition on a function a type inherits from an interface default (`Dog.shout(rex)` where `shout` is `Speech`'s default) returns nothing.
 - [ ] Sibling files read from disk parse with error recovery but not the editor's resilient parse, so a syntax error inside one of their functions drops that whole function from an open file's project analysis.
@@ -146,7 +146,7 @@ Not yet implemented:
 ## Builds and targets
 
 - `nomi build` writes a native executable, cross-compiled with `--target goos/goarch`. It refuses a program with a `todo` or a `dbg`.
-- `--target js/wasm` and `--target wasip1/wasm` write a WebAssembly module, and refuse a program that starts a process (`--allow-unsupported processes` builds it, and the start answers `Unsupported`). A wasip1 program's compiled image may be at most 4 MiB. A js/wasm build caps call depth at 1,000.
+- `--target js/wasm` and `--target wasip1/wasm` write a WebAssembly module, and refuse a program that starts a process (`--allow-unsupported processes` builds it, and the start returns `Unsupported`). A wasip1 program's compiled image may be at most 4 MiB. A js/wasm build caps call depth at 1,000.
 - A wasip1 program with an `export fn` builds as a WASI reactor, with `nomi-wasi.js` beside it to call its exports from browsers and Node.
 - `--web` writes a folder a static host serves, with typed `call`s for exported functions; `nomi run --web` serves it on localhost and reloads on each change.
 - Every build carries the files the program's `embed` declarations name, in its image.
@@ -164,7 +164,7 @@ Not yet implemented:
 
 - [x] macOS and Linux: built, tested in CI on Linux (`.github/workflows/test.yml`) and day to day on macOS.
 - [ ] Windows (amd64): `scripts/release.sh` builds a windows/amd64 archive, and nothing has run on Windows yet. Every package and its tests cross-compile (`GOOS=windows go vet ./...`), and CI has `windows` and `windows-irbuild` jobs, which have not run yet. What is written for Windows and unverified there:
-  - Paths: std::fs takes `/` or `\` and answers `/`, with a drive as `C:/Users`; the compiler names files by OS path and modules by `/`.
+  - Paths: std::fs takes `/` or `\` and returns `/`, with a drive as `C:/Users`; the compiler names files by OS path and modules by `/`.
   - Executables: `nomi build` writes `<entry>.exe` with no `-o`, the managed Go toolchain and release archives are `.zip`, and the FFI wrapper, `go` and `nomi-vm` are found by their `.exe` names.
   - The language server: document URIs are `file:///C:/...`, and each URI a client sends is made canonical (drive upper-cased, `%3A` unescaped) before a handler reads it.
   - The debugger: breakpoints match a client's path whatever the drive letter's case, and the integrated terminal connects over a Unix socket, which needs Windows 10 1803 or later.

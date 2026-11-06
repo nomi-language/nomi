@@ -138,10 +138,10 @@ func (s *shapeSearch) describeStage(b *ast.Binary, in string) pipeStage {
 	case *ast.Then:
 		if r.Capture != nil {
 			return pipeStage{text: "then " + format.RenderNode(r.Capture), out: out,
-				detail: []string{"`&1` is the `" + in + "`; the stage answers the capture's result."}}
+				detail: []string{"`&1` is the `" + in + "`; the stage returns the capture's result."}}
 		}
 		return pipeStage{text: "then fn " + lambdaParams(r.Lambda) + " -> …", out: out,
-			detail: []string{lambdaBinds(r.Lambda, in) + "; the stage answers the lambda's result."}}
+			detail: []string{lambdaBinds(r.Lambda, in) + "; the stage returns the lambda's result."}}
 	case *ast.Tap:
 		if r.Capture != nil {
 			return pipeStage{text: "tap " + format.RenderNode(r.Capture), out: out,

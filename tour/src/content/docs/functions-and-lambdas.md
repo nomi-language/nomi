@@ -436,7 +436,7 @@ If the program does reach it, the guarantee was wrong, so the program stops
 with `line 4: unreachable: split always returns at least one part`. Use it
 only for what the program itself makes true, as here: `String.split` never
 returns an empty list. Input a user typed makes no such promise, so a
-missing value there needs a real answer.
+missing value there needs real handling.
 
 When the guarantee is that one call succeeds, a
 [postfix `!`](/pattern-matching/#calls-that-cannot-fail) says it after the

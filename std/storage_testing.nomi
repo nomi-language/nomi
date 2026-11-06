@@ -186,7 +186,7 @@ impl Display for Broken {
     }
 }
 
-/// Runs every conformance rule against stores from `open`, and answers the
+/// Runs every conformance rule against stores from `open`, and returns the
 /// rules broken: none for a backend that conforms. Each rule opens a fresh
 /// store and puts and reads objects under keys starting with
 /// `conformance/`, except the rule on invalid keys, which puts `b` and

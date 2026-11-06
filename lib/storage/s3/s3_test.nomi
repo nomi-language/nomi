@@ -381,7 +381,7 @@ test "network failures are Unavailable and a bad certificate is not" {
     assert failing(http.Error.BodyTooLarge{limit: 1}) is Err(.Backend{code: "TooLarge"})
 }
 
-// An answer that fails with `first` for its first `failures` requests and
+// A sender that fails with `first` for its first `failures` requests and
 // succeeds after.
 fn flaky(failures: Int, first: Int) -> (Request) -> Result<Response, http.Error> {
     calls: Channel<Int> = Channel.buffered(1)

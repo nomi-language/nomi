@@ -74,8 +74,8 @@ import {
 //! assert "${Error.NotFound{key: "a.txt"}}" == "no object has the key a.txt"
 //
 pub enum Error {
-    /// No object has the key. `get` answers it; `info` answers `Ok(None)`
-    /// instead, and `delete` answers `Ok`.
+    /// No object has the key. `get` returns it; `info` returns `Ok(None)`
+    /// instead, and `delete` returns `Ok`.
     NotFound {key: String}
 
     /// The key breaks the key rules (`check_key`). `reason` says which.
@@ -145,16 +145,16 @@ derive Debug for Object
 /// Every backend follows these rules, and std::storage_testing's
 /// `conformance` suite checks each:
 ///
-/// - Every function checks its key with `check_key` first, and answers its
+/// - Every function checks its key with `check_key` first, and returns its
 ///   `Err(.InvalidKey)` before doing anything else. `put` then checks the
 ///   content type with `check_content_type`.
 /// - `put` replaces any object under the key. A reader sees the old object
 ///   or the new one, never part of one.
-/// - `get` and `info` answer the bytes and content type the last `put`
+/// - `get` and `info` return the bytes and content type the last `put`
 ///   stored, and its size.
 /// - `get` of a missing key is `Err(.NotFound)`; `info` of one is
 ///   `Ok(None)`; `delete` of one is `Ok`.
-/// - `url` does no I/O. It answers a URL whether or not the object exists.
+/// - `url` does no I/O. It returns a URL whether or not the object exists.
 //! import std::storage_testing.Memory
 //!
 //! store: Store = Memory.new()
@@ -242,7 +242,7 @@ fn is_control(c: Codepoint) -> Bool {
 
 /// `base` with the segments of `key` joined to its path, each escaped, so
 /// that a `%`, `?` or `#` in a key stays part of the path. A backend's
-/// `url` answers it for its public base. `key` is not checked.
+/// `url` returns it for its public base. `key` is not checked.
 //! u = join_key(Url`https://cdn.example.com/files/`, "a b/50%(1)#2.jpg")
 //! assert u.path == "/files/a b/50%(1)#2.jpg"
 //! assert "${u}" == "https://cdn.example.com/files/a%20b/50%25%281%29%232.jpg"
@@ -291,7 +291,7 @@ pub fn check_content_type(content_type: String) -> Result<Unit, Error> {
 ///
 /// `public_base` is where the app serves the directory, as
 /// `Some(Url`/files/`)` with a route to `storage.handler`; `url` joins the
-/// key to it. With `None`, `url` answers `Err(.NoPublicUrl)`.
+/// key to it. With `None`, `url` returns `Err(.NoPublicUrl)`.
 ///
 /// A `put` writes the type file, then the object, each to a temporary file
 /// renamed over the old one, so a reader sees the old object or the new

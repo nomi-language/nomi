@@ -684,7 +684,7 @@ A range over a type that implements `Discrete` (`Int`, `Codepoint`) is an
 (`String`, `Float`, `Decimal`) is an interval, used for membership.
 
 `Discrete` and `Steppable<S>` are the prelude interfaces behind this.
-`Discrete.next(v)` answers the value after `v`, or `None` past the last, and
+`Discrete.next(v)` returns the value after `v`, or `None` past the last, and
 a range of a `Discrete` type walks its values with it. `Steppable<S>`'s
 `step_by(v, by)` moves `v` by a step of type `S`, and `Range.step_by` walks
 a range of a `Steppable` type by a step the caller gives, as
@@ -3177,7 +3177,7 @@ named argument is evaluated where it is written, not where its parameter
 stands, so `f(b: g(), a: h())` runs `g` before `h`. A pipe's head is evaluated
 before the stage's other arguments. `x in c` evaluates `x` before `c`. `and`
 and `or` evaluate their right operand only when the left does not decide the
-answer (*Logical operators*).
+return (*Logical operators*).
 
 ```nomi
 fn add(a: Int, b: Int) -> Int {
@@ -3260,7 +3260,7 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
 #### Integer arithmetic is exact
 
 An `Int` holds a whole number of any size. `+`, `-`, `*`, prefix `-`, `/` and
-`%` answer exactly and never overflow. A value that fits in 64 bits costs what
+`%` give exact results and never overflow. A value that fits in 64 bits costs what
 a machine integer costs; a larger one grows as it needs to.
 
 ```nomi
@@ -3271,7 +3271,7 @@ fn main() {
 }
 ```
 
-`Int.wrapping_add`, `Int.wrapping_sub` and `Int.wrapping_mul` answer the low
+`Int.wrapping_add`, `Int.wrapping_sub` and `Int.wrapping_mul` return the low
 64 bits of the exact result as a signed 64-bit `Int`, for arithmetic defined
 over 64 bits (a hash, a checksum). `derive Hashable` mixes with them.
 
@@ -3327,7 +3327,7 @@ fail on `10d / 3d`.
   `Decimal.divide(a, b, scale, mode)` to round, or `Decimal.divide_exact(a, b)`
   for a quotient that must terminate``.
 - [std::decimal](/reference/decimal/)'s `Decimal.divide` rounds to a scale
-  and `RoundingMode`, and `Decimal.divide_exact` answers `None` for a
+  and `RoundingMode`, and `Decimal.divide_exact` returns `None` for a
   quotient that does not terminate.
 
 Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
@@ -3423,14 +3423,14 @@ fn main() {
 
 - On `Int` the operators read the value as two's complement with as many bits
   as it needs, a negative value having endless leading ones. So `&&&`, `|||`,
-  `^^^` and `~~~` answer at any size, and `~~~n == -n - 1`.
+  `^^^` and `~~~` give exact results at any size, and `~~~n == -n - 1`.
 - `a <<< n` is `a` times 2 to the `n`, exact: no bit is shifted out.
 - `a >>> n` divides by 2 to the `n`, rounding toward negative infinity. A count
-  past `a`'s bits answers `0` for a non-negative `a` and `-1` for a negative
+  past `a`'s bits returns `0` for a non-negative `a` and `-1` for a negative
   one.
 - A negative shift count traps (`line 3: negative shift count -1`), and so does
   a left shift whose result would not fit in memory.
-- `Byte` has `&&&`, `|||`, `^^^` and `~~~`, whose answers stay within 8 bits
+- `Byte` has `&&&`, `|||`, `^^^` and `~~~`, whose results stay within 8 bits
   (`~~~b` is `255 - b`). It has no shift, since a left shift could carry bits
   past 8: shift the `Int` (`Byte.to_int(b) <<< 1`). `b <<< 1` is ``no impl of
   `ShiftLeft` for `Byte` (required via shift left operator `<<<`)``.
@@ -3477,7 +3477,7 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
 
 ### Logical operators
 
-`and`, `or` and prefix `not`. Each takes and answers `Bool`.
+`and`, `or` and prefix `not`. Each takes and returns `Bool`.
 
 - `not x` is `True` when `x` is `False`. An operand of another type is an
   error: `` `not` takes a Bool, got Int ``.
@@ -3493,7 +3493,7 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
   body `&not f(&1)` (write `&(not f(&1))`).
 - `a and b` is `if a { b } else { False }`, and `a or b` is `if a { True } else
   { b }`: the right operand runs only when the left does not decide the
-  answer. The right operand may leave instead of answering (a block ending in
+  result. The right operand may leave instead of returning (a block ending in
   `return`, `break` or `continue`, an `if` or `case` every arm of which
   leaves, a failing `?`, a trap). On that path the expression has no value;
   on the other its value is the left operand's.
@@ -3527,8 +3527,8 @@ fn main() {
 Taught in [Pattern Matching](/pattern-matching/#testing-a-match-with-is).
 
 `value is Pattern` is a `Bool`: whether the value matches the pattern. It
-answers what a `case` with a `True` arm for the pattern and a `_ -> False` arm
-answers.
+returns what a `case` with a `True` arm for the pattern and a `_ -> False` arm
+returns.
 
 ```nomi
 enum Block {
@@ -3572,7 +3572,7 @@ fn main() {
   one pattern ``. When the right side is read as a Bool and is not one, the
   `'or' operands must be Bool` error's help names the parenthesized form.
 - **A pattern that always matches is an error,** since the test could only
-  answer `True`: `` `_` matches every value of type Kind, so this test is
+  return `True`: `` `_` matches every value of type Kind, so this test is
   always True ``. There is no exhaustiveness to check.
 - The value is evaluated once, before the pattern is tested.
 - There is no `is not`: `x is not 1` is `` `is not` is not an operator ``,
@@ -3614,7 +3614,7 @@ fn main() {
   (`` `in` does not chain with `==` ``).
 - There is no `not in`: `x not in xs` is `` `not in` is not an operator ``,
   whose help says to write `not x in xs`.
-- Any type with a `Contains` impl answers `in`, and so does a type parameter
+- Any type with a `Contains` impl supports `in`, and so does a type parameter
   bounded by `Contains<T>`. `String` implements `Contains` at three type
   arguments, and a call takes the one its argument's type chooses (§12
   *Several instantiations for one type*).
@@ -3812,7 +3812,7 @@ This prints `got 3 words`, then `GO NORTH NOW`.
   says to use `then`. A body may end in a `dbg` observation, as a `Unit`
   function body may (§9).
 - A `?` or `return` in the lambda exits the lambda, so a body that uses `?`
-  answers a `Result` or `Maybe` and is rejected.
+  returns a `Result` or `Maybe` and is rejected.
 - `tap?` is `` `tap` passes its input on unchanged, so there is no result for
   a `?` to propagate ``, whose help says to handle the failure inside the
   lambda or use `then?`.
@@ -5018,13 +5018,13 @@ fn main() {
 
 ### Traps, `Maybe` and `Result`
 
-An operation that cannot give the answer asked for either returns a `Maybe` or
+An operation that cannot give the result asked for either returns a `Maybe` or
 `Result`, or traps. std returns one when the outcome depends on data the
 caller does not control (`Map.get`, `String.to_int`, I/O), and traps when the
 caller broke a promise it could have checked: a divisor it chose (`/`, §8
 *Integer division and remainder*), an index it computed (`Vector.set`), a
 `todo` it left in, or an `unreachable` whose invariant it broke. Each trapping
-operation has a total way around it, such as `Vector.get`, which answers
+operation has a total way around it, such as `Vector.get`, which returns
 `None` where `Vector.get(...)!` traps. Writing Nomi's
 [Pick the tool by what happens on failure](/writing/) applies the same rule
 to code a program writes.
@@ -6149,13 +6149,13 @@ expected.
 
 #### Infinite iterators
 
-`is_infinite` answers `True` for `Iter.repeat`, `Iter.from`, `Iter.iterate`
+`is_infinite` returns `True` for `Iter.repeat`, `Iter.from`, `Iter.iterate`
 (whose step cannot `break`), `Range.from`, `Range.naturals`, `Range.step_by` of
 an unbounded range whose step moves, and `Iter.cycle` of a source that is
-infinite or knows a non-zero count. A type of the program answers `False`
+infinite or knows a non-zero count. A type of the program returns `False`
 unless its `impl Iter` writes `is_infinite`. Each adapter carries the
-answer when the pipeline is built: `map` over an infinite source is
-infinite, and `take` never is. When in doubt the answer is `False`.
+result when the pipeline is built: `map` over an infinite source is
+infinite, and `take` never is. When in doubt the result is `False`.
 
 A terminal that has to reach the end of its source (`to_list`, `count`,
 `sort`, `sum`, ...) asks `is_infinite` first and traps on `True`, naming the
@@ -6284,7 +6284,7 @@ fn main() {
 - **Bare `break`** ends the loop with the state this round started with. A
   binding in the body that shadows the parameter does not change it.
 - **A stateless callback** (`fn -> ...`) has state `Unit`. Its body's result is
-  `Unit`, every `break` in it is bare or `break Unit`, and the loop answers
+  `Unit`, every `break` in it is bare or `break Unit`, and the loop returns
   `Unit`. The call takes the callback alone, `Iter.loop(fn -> ...)`. A
   starting state beside it is ``a stateless `Iter.loop` takes no starting
   state``.
@@ -6320,9 +6320,9 @@ Taught in [Iteration and Loops](/iteration-and-loops/#break-and-continue-in-iter
 `Iter.each`, `Iter.find`, `Iter.any`, `Iter.all`, `Map.map_values`,
 `Map.map_keys` and `Iter.loop`.
 
-A callback's result is its answer for this element. `continue` skips the
+A callback's result is its result for this element. `continue` skips the
 element. `break` stops the iteration with what has accumulated. `break value`
-gives `value` as this element's answer and then stops. The signal they send has
+gives `value` as this element's result and then stops. The signal they send has
 no spelling in the language: it is not a type, and nothing imports or matches
 it.
 
@@ -6331,7 +6331,7 @@ it.
 | `map` | this element's output, emitted | no output | stops; outputs so far |
 | `filter` | the keep decision (`break True` keeps it) | drops it | stops |
 | `reduce` | the accumulator | accumulator unchanged | the accumulator so far |
-| `find`, `any`, `all` | the predicate's answer | skips | `None`, `False`, `True` |
+| `find`, `any`, `all` | the predicate's result | skips | `None`, `False`, `True` |
 | `drop_while` | the drop decision: `break False` emits this element and ends | drops it | ends with nothing more |
 | `flat_map` | this element's expansion, emitted | no output | stops |
 | `scan` | the new state, yielded | yields nothing, keeps the state | ends without yielding |
@@ -6880,7 +6880,7 @@ Taught in [App Fields, Defer & Context](/app-fields/#cleanup-and-failure-in-boot
 
 A `defer` in the outer block of an entry boot runs after `main` returns and the tasks it owns have stopped. A `defer` in a test's boot or `setup` runs after that test and its work. A `defer` anywhere else runs when its block ends. A deferred call keeps the arguments and the field values in force when it was registered. A failing cleanup does not hide the first failure or stop the rest of the cleanup.
 
-A boot that returns `Err(e)` fails the program: `main` does not run, work boot started is stopped, the calls boot registered with `defer` run, most recent first, and the program exits as one whose `main` returned `Err(e)` does (*Exit status* above). A program with exported functions answers that error in place of the booted program (§7 *Exported Functions*). In a `group`, a boot that returns `Err` fails each test it serves before the body runs, with the report of an early `?` (§17 *Groups*). A trap in boot is a trap like any other.
+A boot that returns `Err(e)` fails the program: `main` does not run, work boot started is stopped, the calls boot registered with `defer` run, most recent first, and the program exits as one whose `main` returned `Err(e)` does (*Exit status* above). A program with exported functions returns that error in place of the booted program (§7 *Exported Functions*). In a `group`, a boot that returns `Err` fails each test it serves before the body runs, with the report of an early `?` (§17 *Groups*). A trap in boot is a trap like any other.
 
 ```nomi
 import std::io
@@ -7097,7 +7097,7 @@ fn main() -> Unit {
 
 #### Waiting on several channels
 
-`Channel.select(arms)` waits until one of a list of arms can finish, runs that arm's handler and answers its result. An arm is an `Arm<R>`: `Arm.receive(receiver, handle)` passes `handle` the received `Maybe<T>`, `Arm.send(sender, value, handle)` passes it the send's `Result<Unit, ChannelClosed>`, and `Arm.after(wait, handle)` calls it with nothing once `wait` has passed. The arms may be on channels of different element types; every handler returns the one type `R`.
+`Channel.select(arms)` waits until one of a list of arms can finish, runs that arm's handler and returns its result. An arm is an `Arm<R>`: `Arm.receive(receiver, handle)` passes `handle` the received `Maybe<T>`, `Arm.send(sender, value, handle)` passes it the send's `Result<Unit, ChannelClosed>`, and `Arm.after(wait, handle)` calls it with nothing once `wait` has passed. The arms may be on channels of different element types; every handler returns the one type `R`.
 
 ```nomi
 import {
@@ -7884,7 +7884,7 @@ The body is one or more patterns, separated by white space; a pattern that holds
 - A pattern that matches a file embeds it, whatever its name. One that matches a directory embeds every file under it, except names that start with `.` or `_`; a pattern that starts with `all:` embeds those too (`all:static`).
 - A directory holding a `nomi.toml` of its own is another module: a directory walk leaves it out, and a pattern that names it, or a file under it, is an error.
 - A path in the tree is the file's path from the module root (`static/index.html`), whatever pattern matched it, and two patterns that match one file embed it once.
-- A pattern whose base does not exist, from the module root or from the declaring file's directory, is a warning rather than an error, except in a build. The base is the path its names spell before the first one holding a wildcard, the whole pattern when none does: `web/dist` for `web/dist` and for `web/dist/*.js`. The tree holds the base as an empty directory, so `Files.sub(site, "web/dist")` is an empty tree, and a read under it answers `NotFound`. This is the state of a frontend's build folder before its first build: `nomi run`, `nomi check`, `nomi test`, the REPL and the language server report ``the `embed` pattern `web/dist` matches no file: `web/dist` does not exist, so `site` is empty until it does`` at the pattern and go on, and `nomi build` refuses it, for every target, so a built program holds the files its patterns name. A pattern that matches nothing in a base that exists (`static/*.png` in a `static` with no `.png`) is an error everywhere.
+- A pattern whose base does not exist, from the module root or from the declaring file's directory, is a warning rather than an error, except in a build. The base is the path its names spell before the first one holding a wildcard, the whole pattern when none does: `web/dist` for `web/dist` and for `web/dist/*.js`. The tree holds the base as an empty directory, so `Files.sub(site, "web/dist")` is an empty tree, and a read under it returns `NotFound`. This is the state of a frontend's build folder before its first build: `nomi run`, `nomi check`, `nomi test`, the REPL and the language server report ``the `embed` pattern `web/dist` matches no file: `web/dist` does not exist, so `site` is empty until it does`` at the pattern and go on, and `nomi build` refuses it, for every target, so a built program holds the files its patterns name. A pattern that matches nothing in a base that exists (`static/*.png` in a `static` with no `.png`) is an error everywhere.
 
 | Violation | Error, at the pattern |
 |---|---|
@@ -7935,11 +7935,11 @@ host fn abs(n: Int) -> Int
 
 #### `host` declarations and embedders
 
-A Go program that embeds Nomi answers the `host fn`s its Nomi program declares from a host table it passes in ([implementation notes](implementation-notes.md#embedding) cover the Go API).
+A Go program that embeds Nomi implements the `host fn`s its Nomi program declares from a host table it passes in ([implementation notes](implementation-notes.md#embedding) cover the Go API).
 
 - A plain `host type` in such a program is an opaque handle. The table's functions create and read its values; Nomi code passes them around and stores them. The type needs no registration.
-- A table answers each function by its declaration's key: its name in the entry file, `module.name` in another file.
-- A program's own host functions never answer a std call, nor the reverse, even when a file of the program has a Go-backed std module's name: a project's `regex.nomi` may bind a Go function named `compile` and use it beside `std::regex`'s.
+- A table implements each function by its declaration's key: its name in the entry file, `module.name` in another file.
+- A program's own host functions never implement a std call, nor the reverse, even when a file of the program has a Go-backed std module's name: a project's `regex.nomi` may bind a Go function named `compile` and use it beside `std::regex`'s.
 
 ### Binding Go packages: `gopkg` and `go`
 
@@ -7950,7 +7950,7 @@ Taught in [Calling Go](/calling-go/#binding-the-go-standard-library).
 - The path is a valid Go import path: `gopkg "callback:= f(s": not a valid Go import path: invalid char ':'`.
 - A Go standard library package needs no `go.mod` and no Go code of the project's own; its source is the Go toolchain's. A package internal to the standard library is an error: `gopkg "internal/abi": internal to the Go standard library, which no other module may import`.
 - Any other path is provided by the nearest `go.mod` above the declaring file: a package of the project's own module, or of a module that `go.mod` requires or replaces. A path outside those is an error at the path.
-- A file held in memory rather than on disk (one an embedder passes with the source it loads) has no `go.mod`. Its bindings are answered by the host table its program is loaded with, and one the table does not answer is a load error naming it.
+- A file held in memory rather than on disk (one an embedder passes with the source it loads) has no `go.mod`. Its bindings are implemented by the host table its program is loaded with, and one the table does not implement is a load error naming it.
 - A `gopkg` is a top-level declaration: `` a `gopkg` declaration belongs at the top level of a file, beside the `go` bindings that use it; it cannot appear inside a body ``.
 - The alias in `go alias.Symbol` is one a `gopkg` of the same file declares: `` `go t.ToUpper`: no `gopkg` in this file declares the alias t ``.
 - A Go type binding is opaque: `type B go s.Builder` is ``Go type binding B must be declared with `opaque type` ``. It may be private, a raw handle behind a Nomi facade (`opaque type RawConn go ffi.Conn`), or public (`pub opaque type Regex go ffi.Regex`); either way it can be named and passed but not constructed, unwrapped or inspected.

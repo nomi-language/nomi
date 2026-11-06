@@ -268,7 +268,7 @@ so a failure there undoes only the inner part.
   another's rows.
 - To test code with no database at all, [`Fake`](/reference/sql_testing/)
   from `std::sql_testing` is a `Conn` that runs no SQL. It records each
-  statement, answers it with a function you give it, and tells you which
+  statement, responds to it with a function you give it, and tells you which
   statements took effect (`Fake.log`, `Fake.committed`).
 - [`std::sql`](/reference/sql/) lists every `sql.Error` variant and what
   `Row.get` can read.
@@ -364,7 +364,7 @@ It has a name and parameters, as a function has, and a result type:
 the parameter goes. It is SQL's own syntax for a named parameter, so the
 query stays SQL you could paste into a database console. `-> T` expects
 exactly one row, `-> List<T>` every row, `-> Changed` the number of rows an
-`UPDATE` changed, and a query with no result type answers anonymous rows
+`UPDATE` changed, and a query with no result type returns anonymous rows
 of its columns.
 
 ### Generating the code
