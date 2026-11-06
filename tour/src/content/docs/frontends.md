@@ -37,9 +37,8 @@ network, one good and one bad, to show the responses:
 ```nomi-run
 import {
     std::html.Html
-    std::http.{Body, Headers, Request, Response, Route, Router, Status}
+    std::http.{Request, Response, Route, Router, Status}
     std::http_testing
-    std::url.Query
 }
 
 fn layout(title: String, content: Html) -> Html {
@@ -83,13 +82,7 @@ fn main() {
     router = Router.new([#(Route`GET /signup`, show_signup), #(Route`POST /signup`, signup)])!
 
     post = fn email: String -> {
-        request = http_testing.request(.Post, "/signup")
-        form = #("Content-Type", "application/x-www-form-urlencoded")
-
-        Router.serve(
-            router,
-            #{..request, headers: Headers[form], body: Body.Form(Query[#("email", email)])},
-        )
+        Router.serve(router, http_testing.form_request(.Post, "/signup", [#("email", email)]))
     }
 
     dbg post("ada@example.com").status
@@ -99,9 +92,9 @@ fn main() {
 }
 ```
 <!-- expect
-dbg line 58: post("ada@example.com").status = Status(303)
-dbg line 60: bad.status = Status(422)
-dbg line 61: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
+dbg line 51: post("ada@example.com").status = Status(303)
+dbg line 53: bad.status = Status(422)
+dbg line 54: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
 -->
 
 Each `${...}` is escaped for where it stands, so the `<ada>` typed into the
