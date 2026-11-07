@@ -4920,7 +4920,10 @@ each checked at the `?`:
 3. **The error types are the same type.** `` `?` error type mismatch: expected
    String, got Json.DecodeError (the enclosing function returns Result<Int,
    String>); convert the error before the `?`, for example with
-   Result.map_err ``.
+   Result.map_err ``. Its help writes the stage when one is plain: the
+   boundary enum's one variant whose payload is the error
+   (`` |> Result.map_err(AppError.Io)? ``), or, for a `String` boundary and
+   an error with a `Display` impl, `` |> Result.map_err(&"...: ${&1}")? ``.
 
 There is no conversion at the `?`. `Result.map_err` converts, written where the
 types differ:
@@ -4931,7 +4934,7 @@ fn status(text: String) -> Result<Int, Int> {
 }
 
 fn port(text: String) -> Result<Int, String> {
-    n = status(text) |> Result.map_err(fn code -> "error ${code}")?
+    n = status(text) |> Result.map_err(&"error ${&1}")?
     Ok(n)
 }
 

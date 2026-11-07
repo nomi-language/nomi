@@ -14700,7 +14700,32 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	if got == nil || want == nil || c.tryErrTypesAgree(want, got, line, col) {
 		return
 	}
-	c.addMismatch(line, col, want, got, c.typef("`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `?`, for example with Result.map_err", want, got, boundary))
+	msg := c.typef("`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `?`, for example with Result.map_err", want, got, boundary)
+	c.report(TypeError{Line: line, Col: col, Message: msg}.WithHint(c.tryConversionHint(want, got)).WithHint(c.mismatchHint(want, got)))
+}
+
+// tryConversionHint writes the `Result.map_err` stage that converts a `?`
+// operand's error got to the boundary's error want, when one is plain: a
+// variant of want whose one payload is got (`Result.map_err(AppError.Io)`),
+// or, for a String boundary, the error written by its Display impl
+// (`Result.map_err(&"...: ${&1}")`). Otherwise it is "".
+func (c *checker) tryConversionHint(want, got Type) string {
+	if et, ok := want.(*EnumType); ok && len(et.TypeArgs) == 0 {
+		var found []string
+		for _, v := range et.Variants {
+			if v.Kind == VariantPositional && v.DataType != nil && TypesEqual(resolveTypeVar(v.DataType), got) {
+				found = append(found, v.Name)
+			}
+		}
+		if len(found) == 1 {
+			return c.typef("wrap the error in `%s.%s`: `|> Result.map_err(%s.%s)?`", want, found[0], want, found[0])
+		}
+		return ""
+	}
+	if TypesEqual(want, TypeString) && c.hasImpl(got, "Display") {
+		return "write the error as a String that says what failed: `|> Result.map_err(&\"...: ${&1}\")?`"
+	}
+	return ""
 }
 
 // tryErrTypesAgree reports whether a `?` operand's error type `got` inhabits
