@@ -229,6 +229,11 @@ test result: ok. 1 passed, 0 failed
 - In a pipe, `text |> parse()?` passes up a failure of that stage, and
   `|> then? fn v -> ...` does the same for a lambda's result.
 - `x is Pattern` is a `Bool`.
+- A resource is closed by a `defer` on the line after it is acquired; std
+  has no `with_*` function that runs a lambda with one. A deferred call
+  returns `Unit`, so a writer's success path ends with `Writer.close(w)?`,
+  which commits and reports a failed close, after `defer Writer.discard(w)`,
+  which throws the output away on an `Err` or a trap.
 
 ```nomi-run
 fn parse_age(text: String) -> Result<Int, String> {

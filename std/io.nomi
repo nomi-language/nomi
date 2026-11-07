@@ -760,9 +760,11 @@ impl Writer {
     /// what it holds. A closed writer is left alone, so `discard` after a
     /// `close` does nothing.
     ///
-    /// For a writer kept past one body, defer the discard and close on the
-    /// success path, where the close commits and reports a failure.
-    /// `fs.with_writer` does this for one body.
+    /// A writer must be closed with `Writer.close(w)?` on the success path:
+    /// the close commits the write and reports a failed close. Defer the
+    /// discard on the line after the writer is made, and it throws the
+    /// output away when the function leaves any other way, by an `Err` or a
+    /// trap.
     ///
     /// ```nomi
     /// fn save(path: String, rows: List<String>) -> Result<Unit, io.Error> {
@@ -1016,7 +1018,9 @@ impl File {
     pub host fn truncate(f: File, size: Int) -> Result<Unit, Error>
 
     /// Closes the file. A second close is `Closed`, as is every call on a
-    /// closed file. `fs.with_file` closes it for you.
+    /// closed file. A write reaches the file as it is made, so nothing is
+    /// lost by a deferred `File.close_quietly`; end the success path with
+    /// `File.close(f)?` when a failed close should be reported.
     pub host fn close(f: File) -> Result<Unit, Error>
 
     /// Closes the file and ignores the outcome: the form for a `defer`.

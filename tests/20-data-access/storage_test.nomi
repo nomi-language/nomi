@@ -30,8 +30,10 @@ test "the local store passes the conformance suite in a sandbox" {
 }
 
 test "the local store passes the conformance suite on disk" {
-    broken = fs.with_temp_dir(fn dir -> Ok(storage_testing.conformance(fn -> fresh_local(dir))))
-    assert broken == Ok([])
+    dir = fs.make_temp_dir()?
+    defer fs.remove_all_quietly(dir)
+
+    assert storage_testing.conformance(fn -> fresh_local(dir)) == []
 }
 
 test "the local store keeps a content type beside each object" {

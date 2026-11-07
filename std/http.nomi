@@ -1,7 +1,7 @@
 //# An HTTP client and server. A `Request` is a value; `http.fetch`
 //# sends it with the ambient client and reads the whole response, and
-//# `http.with_response` gives a body the response with its body still
-//# streaming. A status is never an error: a 404 is a `Response` whose
+//# `http.stream` returns the response with its body still streaming, for
+//# `defer Response.close(response)` to close. A status is never an error: a 404 is a `Response` whose
 //# `status` a program checks with `Status.is_success`.
 //#
 //# ```nomi
@@ -424,7 +424,7 @@ pub enum Body {
     /// A `multipart/form-data` form; sent with its `Content-Type` and
     /// boundary unless the request sets one.
     Multipart List<FormPart>
-    /// A stream, read once. `with_response`'s response body is one.
+    /// A stream, read once. `http.stream`'s response body is one.
     Stream Reader
     /// A response body a function writes as the client reads it, for
     /// streaming and server-sent events: what it writes is sent each time
@@ -823,7 +823,7 @@ impl Request {
     /// The multipart form the body holds, as Go's
     /// `Request.ParseMultipartForm`. The whole form is read into memory,
     /// so a body past 32 MB, or past the request's `body_limit` when it
-    /// has one, is `Error.BodyTooLarge`; `with_parts` streams a larger
+    /// has one, is `Error.BodyTooLarge`; `parts` streams a larger
     /// one. It reads the body.
     //! import std::http.{Body, FormPart, Method, Request}
     //! import std::http_testing
@@ -1081,14 +1081,11 @@ impl Request {
         wire_request(if body { 4 } else { 5 }, request, io.stderr)
     }
 
-    /// Runs `body` over the parts of the request's multipart body as they
-    /// arrive, each read in turn: Go's `Request.MultipartReader`, for a
-    /// body too large to read whole (`multipart_form`). An `Err` when the
-    /// request is not multipart.
-    pub fn with_parts<T>(
-        request: Request,
-        body: (Iter<Result<Part, Error>>) -> T,
-    ) -> Result<T, Error> {
+    /// The parts of the request's multipart body, read as the iterator
+    /// runs, each in turn: Go's `Request.MultipartReader`, for a body too
+    /// large to read whole (`multipart_form`). An `Err` when the request
+    /// is not multipart.
+    pub fn parts(request: Request) -> Result<Iter<Result<Part, Error>>, Error> {
         content_type = Headers.get(request.headers, "Content-Type") |> Maybe.with_default("")
 
         boundary =
@@ -1099,7 +1096,7 @@ impl Request {
 
         case boundary {
             Some(b) when String.starts_with(content_type, "multipart/") ->
-                Ok(body(multipart_parts(Body.reader(request.body), b)))
+                Ok(multipart_parts(Body.reader(request.body), b))
 
             _ ->
                 Err(Error.Form{reason: "request Content-Type isn't multipart/form-data"})
@@ -1147,6 +1144,16 @@ pub struct Response {
 }
 
 impl Response {
+    /// Closes a streamed body (`http.stream`), so its connection is
+    /// released, and does nothing to any other body: the form for a
+    /// `defer` after `http.stream`.
+    pub fn close(response: Response) -> Unit {
+        case response.body {
+            .Stream(r) -> Reader.close_quietly(r)
+            _ -> Unit
+        }
+    }
+
     /// Reads one response from `r`, to a request like `request`, its body
     /// read whole: Go's `ReadResponse`.
     pub fn read(r: Reader, request: Request) -> Result<Response, Error> {
@@ -1770,7 +1777,7 @@ pub struct ClientOptions {
     /// Replaces the transport: every request goes to this function.
     round_trip: Maybe<(Request) -> Result<Response, Error>> = None
     /// `fetch` refuses a body past this many bytes (`Error.BodyTooLarge`);
-    /// `with_response` streams any size.
+    /// `stream` streams any size.
     max_body: Maybe<Int> = Some(67_108_864)
     /// Where the client keeps cookies: it sends a jar's cookies with each
     /// request and stores those each response sets. `None` keeps none.
@@ -1870,20 +1877,16 @@ impl Client {
         Ok(response_of(exchange, Body.Bytes(http_host.body_bytes(exchange))))
     }
 
-    /// Sends `request` and gives `body` the response, with a `Body.Stream`
-    /// body that is closed when `body` returns, traps or is cancelled.
-    pub fn with_response<T>(
-        client: Client,
-        request: Request,
-        body: (Response) -> T,
-    ) -> Result<T, Error> {
+    /// Sends `request` and returns the response with a `Body.Stream` body,
+    /// read as it arrives, of any size. Defer `Response.close` on the next
+    /// line, so the body is closed however the function ends.
+    pub fn stream(client: Client, request: Request) -> Result<Response, Error> {
         faked: Maybe<Result<Response, Error>> = http_host.answered(request)
-        if Some(answer) = faked { return answer |> Result.map(body) }
+        if Some(answer) = faked { return answer }
         Client{handle, options} = client
-        if Some(round_trip) = options.round_trip { return round_trip(request) |> Result.map(body) }
+        if Some(round_trip) = options.round_trip { return round_trip(request) }
         exchange = send_following(handle, request, True, None, options.redirects, [])?
-        defer http_host.close_body(exchange)
-        Ok(body(response_of(exchange, Body.Stream(http_host.body_reader(exchange)))))
+        Ok(response_of(exchange, Body.Stream(http_host.body_reader(exchange))))
     }
 
     /// A `GET` of `url`.
@@ -1924,10 +1927,33 @@ pub fn fetch(request: Request) -> Result<Response, Error> {
     Client.fetch(default_client(), request)
 }
 
-/// Sends `request` with the default client and gives `body` the streaming
-/// response.
-pub fn with_response<T>(request: Request, body: (Response) -> T) -> Result<T, Error> {
-    Client.with_response(default_client(), request, body)
+/// Sends `request` with the default client and returns the response with
+/// its body still streaming, as `Client.stream` does. Defer
+/// `Response.close` on the next line.
+///
+/// ```nomi
+/// response = http.stream(Request{url})?
+///
+/// defer Response.close(response)
+/// ```
+//! import std::http.{Body, Request, Response}
+//! import std::http_testing
+//! import std::url.Url
+//!
+//! fn first_line(url: Url) -> Result<Maybe<String>, Error> {
+//!     response = stream(Request{url})?
+//!     defer Response.close(response)
+//!     Reader.read_line(Body.reader(response.body)) |> Result.map_err(fn e -> Error.Body{error: e})
+//! }
+//!
+//! ran = http_testing.run(fn _ -> Ok(Response{body: Body.Text("one\ntwo\n")}), fn -> {
+//!     first_line(Url`https://example.com/log`)
+//! })
+//!
+//! assert ran.value == Ok(Some("one"))
+//
+pub fn stream(request: Request) -> Result<Response, Error> {
+    Client.stream(default_client(), request)
 }
 
 /// A `GET` of `url` with the default client.

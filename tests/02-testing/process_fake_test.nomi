@@ -113,13 +113,14 @@ test "run writes the answer's output to the program's own" {
     assert ran.value.errors == "warn\n"
 }
 
-test "with_spawned streams the answer and records what the body wrote" {
+test "spawn streams the answer and records what the caller wrote" {
     ran = process_testing.run([Answer{program: "sort", stdout: "a\nb\n"}], fn -> {
-        process.with_spawned(Command{program: "sort"}, fn child -> {
-            _ = Writer.write_text(Child.stdin(child), "b\n")
-            _ = Writer.write_text(Child.stdin(child), "a\n")
-            #(Child.wait(child), Reader.read_all_text(Child.stdout(child)), Child.wait(child))
-        })
+        child = process.spawn(Command{program: "sort"})?
+        defer Child.kill(child)
+
+        _ = Writer.write_text(Child.stdin(child), "b\n")
+        _ = Writer.write_text(Child.stdin(child), "a\n")
+        Ok(#(Child.wait(child), Reader.read_all_text(Child.stdout(child)), Child.wait(child)))
     })
 
     assert ran.value == Ok(#(Ok(Status.Exited{code: 0}), Ok("a\nb\n"), Ok(Status.Exited{code: 0})))

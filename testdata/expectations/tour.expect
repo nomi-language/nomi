@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 371
+records 370
 declared-cases 182
 failing 0
 C app-fields.md:L105
@@ -234,21 +234,21 @@ H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L236
+C cheat-sheet.md:L241
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L290
+C cheat-sheet.md:L295
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L331
+C cheat-sheet.md:L336
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -262,7 +262,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L393
+C cheat-sheet.md:L398
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -271,7 +271,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L457
+C cheat-sheet.md:L462
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -429,14 +429,14 @@ N 0
 H 3339a05f5c0b79fd6335143f1aedae34dbda7764e5aebea63f3f6ec5a2c7882b
 T dbg line 40: total = 60
 T
-C databases.md:L103
+C databases.md:L104
 E 0
 N 0
 H ad7644bb362150d94e26cb30eeb2479a10d122c43b2dcc91b052506f66c92bb2
 T dbg line 7: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
 T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T
-C databases.md:L136
+C databases.md:L137
 E 0
 N 0
 H 9abcd7ad79b8914755b0f27cf4ca0deb95786daf155601933c3f1d20df55bddf
@@ -1771,21 +1771,14 @@ T bread
 T milk
 T nothing yet
 T
-C files.md:L207
-E 0
-N 0
-H 4bf909f9d74c55877c74001d28610f5b9f8a73d1a4f997867e7abad69a7fe1e3
-T apple,3
-T pear,4
-T
-C files.md:L245
+C files.md:L220
 E 0
 N 0
 H a0ed10c8e4291ee06c8d1aa253634d252c4c928c7f055cc701f9265cfad3742c
 T Ok(3)
 T Ok(2)
 T
-C files.md:L293
+C files.md:L268
 E 0
 N 0
 H 47852bb9f3ba8222f228520f8ad4e384705c5daa10b164cd436f9fd83507c787
@@ -1797,7 +1790,7 @@ T notes.txt
 T photos/alps.jpg
 T True
 T
-C files.md:L341
+C files.md:L316
 E 0
 N 0
 H 5b03d0c916a290485d6f7ad3fe182ddbb94936f415ef1a3dd34e51104cf845be
@@ -1807,14 +1800,14 @@ T notes/2026/trip.md File
 T notes/todo.md File
 T [notes/2026/trip.md, notes/todo.md]
 T
-C files.md:L386
+C files.md:L361
 E 0
 N 0
 H 53d04b5d618e6eda85f5687eff79cc52e3040cd1d800a9032cec162115e1cd9b
 T Ok(home)
 T Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
 T
-C files.md:L423
+C files.md:L398
 E 0
 N 1
 H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e

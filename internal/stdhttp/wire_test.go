@@ -41,7 +41,7 @@ fn main() {
         body: Body.Bytes(form),
     }
 
-    seen = Request.with_parts(upload, fn each -> {
+    seen = Request.parts(upload) |> Result.map(fn each -> {
         each |> Iter.map(fn p -> p |> Result.map(fn part -> "${Part.form_name(part)} ${Part.file_name(part)} ${Reader.read_all_text(part.body)}")) |> Iter.to_list()
     })
 

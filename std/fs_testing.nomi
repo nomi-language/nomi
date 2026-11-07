@@ -225,13 +225,18 @@ pub struct ConformanceFailure {
 /// `rename` and walks; a dangling one; a loop), `set_mode`, a `File`'s
 /// reads and writes at a position, and `fs.within`'s confinement.
 ///
-/// std's own tests run it twice, against the disk inside
-/// `fs.with_temp_dir` and against a sandbox inside `run`, so a rule both
+/// std's own tests run it twice, against the disk in a directory from
+/// `fs.make_temp_dir` and against a sandbox inside `run`, so a rule both
 /// pass is one the sandbox models as the disk behaves.
 //! assert run(Sandbox{}, fn -> conformance("/work")).value == []
 //!
-//! on_disk = fs.with_temp_dir(fn dir -> Ok(conformance(dir)))
-//! assert on_disk == Ok([])
+//! fn on_disk() -> Result<List<ConformanceFailure>, Error> {
+//!     dir = fs.make_temp_dir()?
+//!     defer fs.remove_all_quietly(dir)
+//!     Ok(conformance(dir))
+//! }
+//!
+//! assert on_disk() == Ok([])
 //
 pub fn conformance(root: String) -> List<ConformanceFailure> {
     rules()
@@ -368,14 +373,7 @@ fn rule_atomic_failure(dir: String) -> Maybe<String> {
     p = path.join(dir, "a.txt")
     written = fs.write_text(p, "old")
 
-    failed = fs.with_writer<Unit>(
-        p,
-        fn w -> {
-            Writer.write_text(w, "half")?
-            Err(Error.TimedOut)
-        },
-        mode: WriteMode.ReplaceAtomically,
-    )
+    failed = abandoned_write(p)
 
     first([
         check("write", written, Ok(Unit)),
@@ -383,6 +381,14 @@ fn rule_atomic_failure(dir: String) -> Maybe<String> {
         check("read", fs.read_text(p), Ok("old")),
         check("listing", names(dir), Ok(["a.txt"])),
     ])
+}
+
+// An atomic write of p that fails after writing part of its contents.
+fn abandoned_write(p: String) -> Result<Unit, Error> {
+    w = fs.create(p, mode: WriteMode.ReplaceAtomically)?
+    defer Writer.discard(w)
+    Writer.write_text(w, "half")?
+    Err(Error.TimedOut)
 }
 
 /// The names in dir, in the listing's order.
@@ -1008,8 +1014,8 @@ fn rule_within_escape(dir: String) -> Maybe<String> {
         check("nothing written outside", fs.exists(path.join(dir, "x.txt")), Ok(False)),
         check(
             "a temporary directory inside",
-            fs.within(site, fn -> fs.with_temp_dir(fn d -> Ok(d))),
-            Err(Error.Unsupported{operation: "fs.with_temp_dir", target: "fs.within"}),
+            fs.within(site, fs.make_temp_dir),
+            Err(Error.Unsupported{operation: "fs.make_temp_dir", target: "fs.within"}),
         ),
     ])
 }

@@ -20,7 +20,7 @@ Client.CheckRedirect | covered | phase 2 | `ClientOptions.redirects: Redirects` 
 Client.Jar | covered | phase 3 | `ClientOptions.cookies: Maybe<CookieJar>`
 Client.Timeout | covered | phase 2 | `ClientOptions.timeout: Maybe<Duration>`
 Client.Get | covered | phase 2 | `Client.get(client, url)`
-Client.Do | covered | phase 2 | `Client.fetch(client, request)` (whole body) and `Client.with_response(client, request, body)` (streaming)
+Client.Do | covered | phase 2 | `Client.fetch(client, request)` (whole body) and `Client.stream(client, request)` with `defer Response.close(response)` (streaming)
 Client.Post | covered | phase 2 | `Client.post(client, url, body)`
 Client.PostForm | covered | phase 2 | `Client.post_form(client, url, query)`
 Client.Head | covered | phase 2 | `Client.head(client, url)`
@@ -207,7 +207,7 @@ Request.CookiesNamed | covered | phase 3 | `Request.cookies_named(request, name)
 Request.Cookie | covered | phase 3 | `Request.cookie(request, name) -> Maybe<Cookie>`
 Request.AddCookie | covered | phase 3 | `Request.add_cookie(request, cookie) -> Request`
 Request.Referer | covered | phase 2 | `Request.referer(request) -> Maybe<String>`
-Request.MultipartReader | covered | phase 6 | `Request.with_parts(request, body: (Iter<Result<Part, Error>>) -> T) -> Result<T, Error>`
+Request.MultipartReader | covered | phase 6 | `Request.parts(request) -> Result<Iter<Result<Part, Error>>, Error>`
 Request.Write | covered | phase 6 | `Request.write_to(request, w) -> Result<Unit, Error>`
 Request.WriteProxy | covered | phase 6 | `Request.write_to(request, w, proxy: True)`
 Request.BasicAuth | covered | phase 2 | `Request.basic_auth(request) -> Maybe<#(String, String)>`

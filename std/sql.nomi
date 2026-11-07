@@ -6,9 +6,10 @@
 //# `FromSql`, with NULL as `Maybe`'s `None`. A result row is a `Row`, read
 //# by column name or position. Failures are a `sql.Error`, which keeps a
 //# violated constraint's name. `sql.transaction` runs a body in a
-//# transaction, or in a savepoint when the connection already is one, and
-//# `sql.with_connection` runs a body on a connection it opens and closes;
-//# `sql.close_quietly` closes one in a `defer`.
+//# transaction, or in a savepoint when the connection already is one.
+//# A connection is closed with `defer sql.close_quietly(conn)` on the line
+//# after it is opened, and `Conn.close(conn)?` on the success path when a
+//# failed close should be reported.
 //#
 //# std holds no driver: drivers are modules of their own, such as the
 //# SQLite driver (`nomi add github.com/nomi-language/nomi/lib/sql/sqlite`,
@@ -973,44 +974,26 @@ pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T,
     Ok(value)
 }
 
-/// Open a connection with `open`, run `body` on it, and close it:
-/// after the body returns `Ok`, `Err` or traps, and on every other way
-/// out. The result is the body's, or the `Err` of an `open` or a
-/// `close` that failed after the body returned `Ok`.
-//! import std::sql_testing.Fake
-//!
-//! fake = Fake.new()
-//!
-//! count = with_connection(fn -> Ok(fake), fn conn -> {
-//!     Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
-//! })
-//!
-//! assert count == Ok(0)
-//! assert Fake.is_closed(fake)
-//! assert Fake.log(fake) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
-//
-pub fn with_connection<C, T>(
-    open: () -> Result<C, Error>,
-    body: (Conn) -> Result<T, Error>,
-) -> Result<T, Error> where C: Conn {
-    conn: Conn = open()?
-    // After the close on `Ok` this is a no-op (Conn's rules).
-    defer close_quietly(conn)
-    value = body(conn)?
-    Conn.close(conn)?
-    Ok(value)
-}
-
 /// Close `conn` and drop a failed close: `Conn.close` for a `defer`,
-/// which cannot return anything. Use it for a connection held past one
-/// body, such as one a test group's `setup` opens for each test and
-/// closes when the test ends. Nothing reports or records a close that
-/// fails, so when the code that uses the connection is one body, run it
-/// in `sql.with_connection`, which reports a failed close.
+/// which cannot return anything. Defer it on the line after the
+/// connection is opened, so the connection is closed however the function
+/// ends; end the success path with `Conn.close(conn)?` when a failed close
+/// should be reported, since a close after a close does nothing (Conn's
+/// rules).
 ///
-/// A `defer` call returns `Unit`, so it cannot report a failed close, and a
-/// `defer` in a group's `setup` runs when the test finishes.
-/// `with_connection`'s own `defer` is `close_quietly`.
+/// ```nomi
+/// fn purge(path: String) -> Result<Int, sql.Error> {
+///     conn = sqlite.open(path)?
+///     defer sql.close_quietly(conn)
+///
+///     count = Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")?
+///     Conn.close(conn)?
+///     Ok(count)
+/// }
+/// ```
+///
+/// In a test group's `setup` the deferred close runs when the test
+/// finishes:
 ///
 /// ```nomi
 /// group "sessions" {
@@ -1038,6 +1021,18 @@ pub fn with_connection<C, T>(
 //! assert Fake.is_closed(fake)
 //! close_quietly(fake)
 //! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
+//!
+//! fn purge(conn: Fake) -> Result<Int, Error> {
+//!     defer close_quietly(conn)
+//!     count = Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")?
+//!     Conn.close(conn)?
+//!     Ok(count)
+//! }
+//!
+//! purged = Fake.new()
+//!
+//! assert purge(purged) == Ok(0)
+//! assert Fake.log(purged) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
 //
 pub fn close_quietly(conn: Conn) {
     _ = Conn.close(conn)

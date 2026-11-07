@@ -71,13 +71,14 @@ import std::url.Url
 fn main() {
     proxy = http.reverse_proxy(ReverseProxy.to(Url.parse("BACKEND")!))
     http_testing.with_server(proxy, fn server -> {
-        _ = Client.with_response(server.client, Request{url: server.url}, fn response -> {
-            body = http.Body.reader(response.body)
-            line = Reader.read_line(body)
-            io.print("first ${line}")
-            _ = http.get(Url.parse("UNBLOCK")!)
-            io.print("second ${Reader.read_line(body)}")
-        })
+        response = Client.stream(server.client, Request{url: server.url})!
+        defer Response.close(response)
+
+        body = http.Body.reader(response.body)
+        line = Reader.read_line(body)
+        io.print("first ${line}")
+        _ = http.get(Url.parse("UNBLOCK")!)
+        io.print("second ${Reader.read_line(body)}")
     })
 
     broken = http.reverse_proxy(#{..ReverseProxy.to(Url.parse("http://127.0.0.1:1")!), on_error_log: Some(fn text: String -> io.print("logged ${String.contains(text, "refused")}"))})
