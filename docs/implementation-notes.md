@@ -2903,6 +2903,18 @@ the caller's, is found for a std generic instance by the type's
 declaration (`implForDecl`), as `Json.encode_as(r)` needs for a later
 input's `derive ToJson for R`.
 
+Every top-level declaration the parser makes is a declaration of the
+input's file, never a statement of its `main` (`replDeclOf`;
+`TestReplVM_EveryTopLevelDeclarationIsADeclaration` parses one of each
+node type). A `message` or `noun` (`ast.KeywordDecl`) and an `embed`
+share the key `value <name>` and are imported by name, as a type is; the
+front end expands each in the input's file. The name joins the input's
+function names, so it shadows an earlier function, once or value of that
+name for later inputs, and a later function of its name shadows it. The
+session has no project root, so `[i18n]` is its default: source locale
+`en`, no catalogs. `lexer.IsComplete` reads an input whose last token is a
+raw or triple-quoted string still open as one that continues.
+
 A file imports only the names its text names, so an undefined name's
 `did you mean` hint would offer only those. The REPL hands the session
 every name in force (`Session.SetScopeNames`, `SourceProgram.ScopeNames`),
