@@ -199,6 +199,9 @@ test result: ok. 1 passed, 0 failed
 
 - `if` and `case` are expressions. `case` must cover every shape the value can
   take. A guard is written `when`: `Some(n) when n > 0 -> ...`.
+- A name in a pattern binds a new variable; it never compares. A pattern
+  name that names a `once` is an error, so write the comparison as a guard:
+  `c when c == not_found -> ...`.
 - The branches of an `if` or `case` have one type. Branches of different
   types that implement one interface join as it only where the value's type
   is written as that interface, by an annotation, a parameter or a declared

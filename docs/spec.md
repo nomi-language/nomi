@@ -4272,6 +4272,18 @@ A name in a pattern binds the matched value. A name that starts with `_` is a
 discard and binds nothing. A pattern binds each name once: `Some(n) as n` is
 `` `n` is bound twice in one pattern; give each binding its own name ``.
 
+A name never compares, even when it names a value in scope. In a pattern that
+may fail to match (a `case` arm, a pattern `if`, a binding with `else`, an
+`else` arm and an `assert`), a name that names a `once` visible there, declared
+in the file or imported, is an error at the name, since it would match every
+value: with `once not_found = 404`, `case code { not_found -> ... }` is
+`` this binds a new `not_found`, which matches every value; `not_found` is a
+`once` ``, with the help ``to compare with it, write `code when code ==
+not_found` ``. A local binding of the same name hides the `once` and the rule
+does not apply, and neither does a discard name. A plain binding, a
+parameter and a destructure without `else` bind new names by intent: there a
+name may hide a `once` as it may any other name.
+
 ### Literal patterns
 
 A literal pattern (`3`, `-1`, `2.5`, `1.50d`, `"a"`, `'a'`, `True`) matches a
