@@ -29,6 +29,13 @@ func (bl *irScalarBuilder) tupleCompareCall(t *ast.Call) (v ir.Temp, k kind, mob
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	ft := bl.g.checkedCallSignature(t)
+	if ft == nil {
+		// `compare(b, a)` in a std interface default instantiated at a
+		// tuple: the checker records no signature for the interface's own
+		// function called bare, and each operand is a `self` value, which
+		// projects to the receiver (projectDefaultSelf).
+		ft = bl.g.checkedArgSignature(t)
+	}
 	if ft == nil || len(ft.Params) != 2 || bl.g.project(ft.Params[0]).tag != tagTuple {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}

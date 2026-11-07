@@ -1202,6 +1202,13 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// is `CalleeIndirect` and a different resolution.
 		return no()
 	}
+	if !hasNamed {
+		// `compare(b, a)` in a std interface default being instantiated:
+		// the interface's own function at the receiver.
+		if v, k, mobile, ok, handled := bl.stdIfaceOwnCall(t, callee); handled {
+			return v, k, mobile, ok
+		}
+	}
 	if f := bl.g.stdlibSibling(callee.Name); f != nil {
 		if !hasNamed && !bl.inTest && irScalarHost(f) {
 			args := bl.irQualLowerArgs(t)

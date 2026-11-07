@@ -281,6 +281,10 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, holes map[st
 		frame[tp] = args[i]
 	}
 	g.genericSubst = append(g.genericSubst, frame)
+	if f.why == stdIfaceDefaultWhy && (len(args) != 1 || !g.bindStdIfaceDefaultSelf(f, args[0])) {
+		// A default's every `self` is the receiver it is instantiated at.
+		return nil, "a stdlib interface default whose interface its module does not declare: " + f.key
+	}
 	inst := &stdInst{f: f, fd: f.decl, tps: tps, args: args, holes: holes, gen: g, depth: depth}
 	g.stdInstCur = inst
 	view := *f
@@ -463,7 +467,8 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 				if ti, isType := callee.Object.(*ast.TypeIdent); isType && callee.Field != nil &&
 					(stdModuleGenericTemplate(v, ti.Name, callee.Field.Name) != nil ||
 						s.unretainedMono(stdModuleMonoFunc(v, ti.Name, callee.Field.Name), visiting) ||
-						s.otherModuleTemplate(f.module, ti.Name, callee.Field.Name, visiting)) {
+						s.otherModuleTemplate(f.module, ti.Name, callee.Field.Name, visiting) ||
+						s.namesStdIfaceDefault(v.fa, callee)) {
 					found = true
 					return
 				}

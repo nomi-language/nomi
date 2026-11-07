@@ -125,6 +125,12 @@ func (g *gen) linkName(token any, _ string) string {
 	switch t := token.(type) {
 	case *ast.FuncDef:
 		if inst := g.stdInstCur; inst != nil && inst.fd == t {
+			if im := inst.f.ifaceDefault; im != nil {
+				// A std interface default's instance at a receiver: the
+				// declaration is the interface's function, which the
+				// instance's synthesized FuncDef presents (stdifacedefault.go).
+				return within(g.declLink(im), "<"+stdInstLinkArgs(inst)+">")
+			}
 			// A std generic body's instance, in its own gen (stdinst.go).
 			return within(g.declLink(t), "<"+stdInstLinkArgs(inst)+">")
 		}

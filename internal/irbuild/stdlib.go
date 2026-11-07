@@ -555,6 +555,10 @@ func listKindOfGoType(t reflect.Type) kind {
 
 // stdFunc is one stdlib function as a call site sees it.
 type stdFunc struct {
+	// ifaceDefault is the interface function a std interface default's
+	// template presents as decl, nil for any other function
+	// (stdifacedefault.go).
+	ifaceDefault *ast.InterfaceMethod
 	// tailRec marks a body that makes a tail call into a recursion cycle it
 	// belongs to. Its graph is retained for the VM and its Go is a stub. See
 	// irStdTailCycles.

@@ -1481,6 +1481,38 @@ only to agree with `==`.
 and `Iter` their own representations, and the stdlib lowered once for the
 process builds no such def, so a shared std body taking one declines.
 
+A default a std interface declares with a Nomi body (`Discrete.steps_between`)
+is std's code, whose names resolve in its declaring module, so it is never
+copied into an implementing file as a program interface's default is
+(`inheritDefaults`, which asks `portableDefault` whether every name means the
+same in both files). It is a template over `self`, instantiated per receiver
+kind and program as a generic std function is (stdifacedefault.go,
+stdinst.go): a gen of the declaring module's retained view builds it with
+`self` bound to the receiver (`gen.defaultSelf`), and a bare call of the
+interface's own function in the body (`compare(b, a)`) is that function at
+the receiver (`stdIfaceOwnCall`), which reaches the receiver's impl wherever
+it is: std's, the program's, or a derived one. A call reaches the template
+when the checker resolved it to the interface's function and no route that
+finds a written impl function answered it (`stdIfaceDefaultCall`, the last arm
+of `qualCallLowered`): `Day.steps_between(a, b)`, `Discrete.steps_between(a,
+b)`, and either inside a generic body once its argument is known. So an
+`open` override an impl writes is found first, and is the impl's own function
+(`stdIfaceOverride` admits it beside a `stdIfaceSpecs` row, whose table holds
+the row's functions alone). A row's anchor ignores the interface's Nomi
+defaults (`stdIfaceSpec.matches`), so `Comparable.compare` keeps its table
+when Comparable gains defaults; a default on an erased receiver declines. The
+instance's linkage name is the interface function's with its receiver
+(`std/discrete.Discrete.steps_between<Day>`). A std body that calls a default
+is not retained by the shared lowering, which builds no instances, and a
+program builds it as an instance with no arguments (`stdUnretainedMonoBody`),
+a call that leaves out a parameter with a literal default included
+(`stdUnretainedShortCall`); a parameter default that itself calls one has no
+accessor, so a call that leaves that parameter out declines. Range's and
+Iter's own protocols (`known_count`, `is_infinite`, `steps_between` as a
+Range's step count) keep their lowering in iter.go and irrange.go: the VM
+drives them with the impl's functions as values and answers an inherited
+default statically, and `Iter` is generic, which the template does not cover.
+
 ### Type argument conversion
 
 A std collection converts to wider type arguments (spec §5 *Type argument

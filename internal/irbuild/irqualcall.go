@@ -827,6 +827,14 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if plan == nil {
 		plan = bl.siblingReceiverPlan(t, args, ti.Name, method)
 	}
+	if plan == nil {
+		// `Int.min(3, 4)`, `Comparable.min(v, w)`: a std interface's
+		// default that no impl of the receiver writes, instantiated in its
+		// declaring module (stdifacedefault.go).
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args, ti.Name, method); handled {
+			return v, rk, mobile, ok
+		}
+	}
 	if plan == nil && (ti.Name == "Map" || ti.Name == "Set" || ti.Name == "Vector" || ti.Name == "List") && (bl.g.stdModule == "" || bl.stdTestOwnType()) {
 		// A Map, Set or Vector function with no intrinsic is std's Nomi body,
 		// instantiated at the call's types like any generic std member.

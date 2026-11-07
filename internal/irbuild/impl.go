@@ -1098,7 +1098,7 @@ func (g *gen) implItemSig(d *implDef, fd *ast.FuncDef) (*implItem, implGap) {
 		}
 	}
 	if d.iface != nil {
-		if m := d.iface.methods[fd.Name]; m == nil {
+		if m := d.iface.methods[fd.Name]; m == nil && !g.stdIfaceOverride(d.iface, fd.Name) {
 			return nil, implGap{why: "impl function not declared on the interface",
 				detail: d.ifaceName + "." + fd.Name, whole: true}
 		}

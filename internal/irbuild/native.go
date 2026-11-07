@@ -764,6 +764,10 @@ type gen struct {
 	// is therefore unanswerable from it. See stdiface.go.
 	stdIfacesLoaded bool
 	stdIfaceByName  map[string]int
+	// stdIfaceDecls is the declaration each anchored spec was reached
+	// through, by spec index, for the defaults it declares beside its
+	// table (stdIfaceOverride).
+	stdIfaceDecls map[int]*ast.InterfaceDef
 	// structIfaceOK is whether this module reaches std's `Struct` — the
 	// universal structural marker, which has no spec row because it is no
 	// dispatch table. Loaded beside the anchors above so one `loadStdIfaces`
