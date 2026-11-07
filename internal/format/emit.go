@@ -2523,8 +2523,8 @@ func bracedList(open, close string, elems []Doc, lastComma bool) Doc {
 func emitStructLit(v *ast.StructLit) Doc {
 	open := structOpen(v.TypeName)
 	hasEndTrivia := trailingHasComment(v.EndTrivia)
-	hasInterFieldTrivia := structFieldValsHaveLeading(v.Fields) || v.Spread != nil && itemComments(v.Spread) != nil
-	elems := make([]Doc, 0, len(v.Fields)+1)
+	hasInterFieldTrivia := structFieldValsHaveLeading(v.Fields) || structFieldValsHaveLeading(v.Positional) || v.Spread != nil && itemComments(v.Spread) != nil
+	elems := make([]Doc, 0, len(v.Fields)+len(v.Positional)+1)
 	// `..head` leads, always. The position rule is the parser's and the
 	// formatter has no freedom here: moving it would be a different
 	// program (a spread after a field does not parse).
@@ -2533,6 +2533,12 @@ func emitStructLit(v *ast.StructLit) Doc {
 	}
 	for _, f := range v.Fields {
 		elems = append(elems, emitStructFieldValWithLeading(f))
+	}
+	// A value written with no field name is an error the checker reports;
+	// the formatter, which runs without it, keeps the value after the
+	// named fields.
+	for _, f := range v.Positional {
+		elems = append(elems, Concat(append(emitLeadingComments(withoutBlankTrivia(f.LeadingComments)), emit(f.Value))...))
 	}
 	// EndTrivia (trailing in-body comment) or any inter-field leading
 	// comment forces the broken form — a `// comment` can't share a
@@ -2589,6 +2595,9 @@ func structLitComments(v *ast.StructLit) []*ast.ItemComments {
 		out = append(out, itemComments(v.Spread))
 	}
 	for _, f := range v.Fields {
+		out = append(out, &ast.ItemComments{Trailing: f.Trailing})
+	}
+	for _, f := range v.Positional {
 		out = append(out, &ast.ItemComments{Trailing: f.Trailing})
 	}
 	return out

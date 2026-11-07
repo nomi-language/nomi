@@ -1486,6 +1486,9 @@ func childrenOfStructLit(x *StructLit, fn func(Node)) {
 	for i1 := range x.Fields {
 		childrenOfStructFieldVal(&x.Fields[i1], fn)
 	}
+	for i2 := range x.Positional {
+		childrenOfStructFieldVal(&x.Positional[i2], fn)
+	}
 	if !absent(x.Spread) {
 		fn(x.Spread)
 	}

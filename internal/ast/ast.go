@@ -1391,8 +1391,12 @@ type StructFieldVal struct {
 	// Trailing holds a `// comment` on the line the field or its comma
 	// ends on (`a: 1, // note`). The formatter keeps it after the comma.
 	Trailing []Trivia
-	Line     int // position of the field name token (0 if unknown)
-	Col      int
+	// Source is a positional element's text as written (StructLit's
+	// Positional), for the error that writes it under its field's name;
+	// empty when it runs over several lines, and on a named field.
+	Source string
+	Line   int // position of the field name token, or of a positional element's first token (0 if unknown)
+	Col    int
 }
 
 type StructLit struct {
@@ -1400,6 +1404,12 @@ type StructLit struct {
 	SpanCarrier
 	TypeName TypeExpr
 	Fields   []StructFieldVal
+	// Positional holds the elements of a named literal written without a
+	// field name, `Student{&1.first, &1.second}`, each with an empty Name,
+	// its Source and the position of its first token. Nomi does not build a struct by
+	// position, so the checker reports any as an error that writes the
+	// named form; the parser keeps them so it can.
+	Positional []StructFieldVal
 	// Spread holds the head expression of a struct-update literal,
 	// `#{..base, field: value}` — the `base`. Nil for every other struct
 	// literal. It is only ever set on the anonymous form (TypeName == nil):

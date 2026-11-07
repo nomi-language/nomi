@@ -12,6 +12,9 @@ import (
 
 // checker walks function bodies and validates type consistency.
 type checker struct {
+	// positionalReported holds each struct literal whose values without
+	// field names have been reported (reportPositionalStructLit).
+	positionalReported map[*ast.StructLit]bool
 	// patternBound holds each name a pattern binds, by its position, for
 	// unwrappedOneShortHint.
 	patternBound map[Pos]bool
@@ -11885,6 +11888,13 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 // It refuses `f: Float` given an Int (`expected Float, got Int`), as every
 // other position in the language does.
 func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType, patch bool) Type {
+	if len(lit.Positional) > 0 {
+		var result Type
+		if len(st.TypeParamDefs) == 0 || len(st.TypeArgs) > 0 {
+			result = st
+		}
+		return c.checkPositionalStructLit(lit, canonicalStructForFieldAccess(c, st).Fields, result)
+	}
 	// Mirror checkStructLit's generic inference machinery: when the struct
 	// declares type parameters and the call site doesn't supply explicit
 	// TypeArgs (it never does in call-form), unify declared field types
@@ -18259,6 +18269,19 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 }
 
 func (c *checker) checkStructLit(n *ast.StructLit) Type {
+	if len(n.Positional) > 0 {
+		// A literal whose type names no struct reaches neither
+		// checkStructLitAgainstStruct nor checkStructVariantLit, and its
+		// values without names are still an error.
+		defer func() {
+			if !c.positionalReported[n] {
+				c.reportPositionalStructLit(n, nil)
+				for _, f := range n.Positional {
+					c.checkNode(f.Value)
+				}
+			}
+		}()
+	}
 	// Dot-leading struct-variant literal (`.Rect{w: 4.0, h: 3.0}`).
 	// The TypeName carries a *ast.DotVariantType; resolution proceeds
 	// against c.expectedEnum staged by checkNodeExpecting. Same diagnostics
@@ -18673,6 +18696,13 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 		return nil
 	}
 	fields := variantStructFields(vd)
+	if len(n.Positional) > 0 {
+		var result Type
+		if len(et.TypeParamDefs) == 0 || len(et.TypeArgs) > 0 {
+			result = et
+		}
+		return c.checkPositionalStructLit(n, fields, result)
+	}
 
 	subs, canInferArgs := c.seedVariantTypeArgs(et)
 

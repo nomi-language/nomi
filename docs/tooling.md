@@ -1426,6 +1426,8 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
   - insert `|> Display.to_string()` before a stage that takes a `String` when the piped value implements `Display`;
   - add braces around a `case` arm whose body continues on the next line;
   - put `|> Iter.take(todo)` before a terminal stage over an infinite iterator;
+  - write a tuple read by number by its ordinal, `t.0` as `t.first`;
+  - name a struct literal's values written without field names, in declaration order;
   - write missing functions, fields and `case` arms, each filled with `todo`, so the result checks.
 - Debugger: `nomi dap`; see [Debugging](#debugging).
 - Coding agents: `nomi mcp`; see [Coding agents](#coding-agents-nomi-mcp).

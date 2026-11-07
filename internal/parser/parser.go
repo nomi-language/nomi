@@ -8057,9 +8057,9 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		}
 	}
 
-	var fields []ast.StructFieldVal
+	var fields, positional []ast.StructFieldVal
 	var endTrivia []ast.Trivia
-	separated := true
+	separated, lastPositional := true, false
 	for !p.atEnd() && p.peek().Type != token.RBRACE {
 		// Collect trivia before the next field. If `}` follows, it's
 		// the literal's EndTrivia; otherwise it becomes the next field's
@@ -8080,16 +8080,36 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		if p.peek().Type == token.DOTDOT {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "struct spread `..` has no named form; write `#{..base, field: value}` — the spread head carries the type")
 		}
-		if !separated && p.peek().Type == token.IDENT {
+		positionalNext := p.positionalStructElement()
+		if !separated && (p.peek().Type == token.IDENT || positionalNext) {
+			if lastPositional {
+				return nil, errorAt(p.peek().Line, p.peek().Col, "expected `,` or `}` after the value")
+			}
 			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
 		}
-		// Expect field name (IDENT)
-		if p.peek().Type != token.IDENT {
+		if positionalNext {
+			// `Student{&1.first, &1.second}`: a value with no field name.
+			// The checker reports it with the named form, which only it
+			// can write, since it knows the fields.
 			if err := p.doubledComma(); err != nil {
 				return nil, err
 			}
-			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct literal")
+			start, at := p.pos, p.peek()
+			errs := len(p.errors)
+			val, err := p.parseExpr(1)
+			if err != nil {
+				p.pos, p.errors = start, p.errors[:errs]
+				return nil, errorAt(at.Line, at.Col, "expected field name in struct literal")
+			}
+			positional = append(positional, ast.StructFieldVal{Value: val, LeadingComments: leading,
+				Source: p.tokensText(start, p.pos, ""), Line: at.Line, Col: at.Col})
+			if separated, err = p.structLitFieldEnd(&positional[len(positional)-1]); err != nil {
+				return nil, err
+			}
+			lastPositional = true
+			continue
 		}
+		lastPositional = false
 		fieldTok := p.peek()
 		fieldName := fieldTok.Lexeme
 		p.advance() // consume IDENT
@@ -8129,7 +8149,25 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 	}
 	p.advance() // consume RBRACE
 
-	return &ast.StructLit{TypeName: typeName, Fields: fields, EndTrivia: endTrivia, Line: line, Col: col}, nil
+	return &ast.StructLit{TypeName: typeName, Fields: fields, Positional: positional, EndTrivia: endTrivia, Line: line, Col: col}, nil
+}
+
+// positionalStructElement reports whether the next element of a named
+// struct literal is a value with no field name (`Student{&1.first}`,
+// `Point{a.x, 2}`) rather than a field: anything but a name, or a name an
+// expression goes on from. A name before `:`, a separator or the closing
+// brace is a field, and one before `=` or another name is a field written
+// wrong, which the field path reports.
+func (p *Parser) positionalStructElement() bool {
+	if p.peek().Type != token.IDENT {
+		return true
+	}
+	switch p.peekAt(1).Type {
+	case token.COLON, token.COMMA, token.RBRACE, token.NEWLINE, token.SEMICOLON, token.COMMENT,
+		token.BLANK_LINE, token.EOF, token.EQ, token.IDENT, token.TYPE_IDENT:
+		return false
+	}
+	return true
 }
 
 // atOperandEnd reports whether a `return`, `break` or `continue` has no

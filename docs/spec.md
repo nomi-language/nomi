@@ -523,6 +523,12 @@ line opens a struct literal, `%Name{` a map literal.
 | map | `%{"k" => v}`, `%{}` | `%Kvs{"k" => 1}`, `%Json.Obj{"k" => v}`, `%.Obj{"k" => v}` | `%{"k" => v}`, `%Kvs{"k" => v}` |
 | set | `%[1, 2]`, `%[]` | `%Tags["a"]` | `%["admin", ..rest]`, `%[1, 2]` |
 
+- A struct literal names every value it gives. A value with no name is an
+  error, never a field by position, so reordering a struct's fields cannot
+  swap two values of one type: `Student{&1.first, &1.second}` is
+  `` a struct literal names its fields; write `Student{name: &1.first, score: &1.second}` ``,
+  whose fix writes the names in declaration order. When the values do not
+  fit the fields, the error counts them and names the fields instead.
 - A named literal always builds the type it names, never the underlying
   shape: `Ids[1, 2]` is an `Ids` even where a `List<Int>` is expected, where
   it is a type mismatch. A name that names no type is an error.
