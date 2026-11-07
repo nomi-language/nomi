@@ -122,6 +122,7 @@ const referenceItems = [
 		'uuid',
 		'variants',
 		'vectors',
+		'websocket',
 		'xml',
 	].map((name) => ({ label: `std/${name}`, link: `/reference/${name}/` })),
 ];

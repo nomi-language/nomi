@@ -547,6 +547,120 @@ returns a page of the keys under a prefix, in order, with the deeper keys
 folded into their common prefixes, and `storage.list_all` follows the
 pages to the end.
 
+## WebSockets
+
+A WebSocket keeps one connection open, and either end sends messages on
+it whenever it likes. A handler accepts one with `websocket.accept`, which
+returns the `101 Switching Protocols` response and then runs its function
+over the connection, on the request's task, until the function returns.
+`WebSocket.receive` returns `Ok(None)` once the client has closed, and any
+task may call `WebSocket.send`, so an actor can hold a room's connections
+and broadcast to them:
+
+```nomi-run compile-only
+import {
+    std::actors.Actor
+    std::http.{self, Request, Response, Server}
+    std::supervisors.Supervisor
+    std::websocket.{self, WebSocket}
+}
+
+enum Room {
+    Join WebSocket
+    Leave Int
+    Say String
+}
+
+struct App {
+    web: Supervisor
+    room: Actor<Room>
+}
+
+fn boot(_startup: Startup) -> Result<App, String> {
+    web = Supervisor.new(max_running: 256)
+
+    room = Actor.start(web, %{}, fn members: Map<Int, WebSocket>, message: Room -> {
+        case message {
+            .Join(ws) ->
+                Map.put(members, WebSocket.id(ws), ws)
+
+            .Leave(id) ->
+                Map.remove(members, id)
+
+            .Say(text) -> {
+                Iter.each(Map.values(members), fn ws -> {
+                    _ = WebSocket.send_text(ws, text)
+                })
+
+                members
+            }
+        }
+    })
+
+    Ok(App{web, room})
+}
+
+fn chat(request: Request) -> Response {
+    websocket.accept(request, fn ws -> {
+        _ = Actor.cast(App.room, .Join(ws))
+
+        _ = WebSocket.each(ws, fn message -> {
+            if .Text(text) = message { _ = Actor.cast(App.room, .Say(text)) }
+        })
+
+        _ = Actor.cast(App.room, .Leave(WebSocket.id(ws)))
+    })
+}
+
+fn main() -> Result<Unit, http.Error> {
+    listener = http.listen(Server{address: ":8080"})?
+    http.serve(listener, chat, App.web)
+    Ok(Unit)
+}
+```
+
+`accept` refuses a page from another origin with `403` unless
+`AcceptOptions.allowed_origins` lists it, and closes a connection whose
+message is over `max_message_size`, 1 MiB unless set. A client connects
+with `websocket.connect(Url`wss://example.com/chat`)`. A test hands a
+handler a connection in memory with `http_testing.open_websocket`:
+
+```nomi-run
+import {
+    std::http.{Request, Response}
+    std::http_testing
+    std::websocket.{self, Message, WebSocket}
+}
+
+fn shout(request: Request) -> Response {
+    websocket.accept(request, fn ws -> {
+        _ = WebSocket.each(ws, fn message -> {
+            if .Text(text) = message { _ = WebSocket.send_text(ws, String.uppercase(text)) }
+        })
+    })
+}
+
+test "the server shouts back" {
+    heard = http_testing.open_websocket(shout, "/", fn ws -> {
+        _ = WebSocket.send_text(ws, "hello")
+        WebSocket.receive(ws)
+    })
+
+    assert Ok(reply) = heard
+    assert reply == Ok(Some(Message.Text("HELLO")))
+}
+```
+<!-- expect
+ok the server shouts back
+test result: ok. 1 passed, 0 failed
+-->
+
+Middleware sees the `101` response when the handler returns it, so
+`log_requests` logs the handshake, `timeout` does not stop the connection
+after it, and `compress` leaves it alone. `Server.request_timeout` is a
+deadline for the request's whole task, so leave it unset on a server with
+WebSockets.
+
 ## Testing against a real server
 
 A test that needs a real connection, for a client's redirects, cookies or

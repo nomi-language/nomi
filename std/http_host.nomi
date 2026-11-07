@@ -669,3 +669,42 @@ pub host fn seal(key: Bytes, data: Bytes, label: Bytes) -> Result<Bytes, String>
 /// What `seal` sealed under `key` and `label`, or `None` for anything
 /// else (`rt.Open`).
 pub host fn open_sealed(key: Bytes, sealed: Bytes, label: Bytes) -> Maybe<Bytes>
+
+/// Sec-WebSocket-Accept for a Sec-WebSocket-Key (RFC 6455).
+pub host fn ws_accept_key(key: String) -> String
+
+/// Whether `key` is a Sec-WebSocket-Key: 16 bytes in base64.
+pub host fn ws_valid_key(key: String) -> Bool
+
+/// A WebSocket over `conn`, its handshake done; durations in nanoseconds,
+/// 0 for none, and a `max` message size of 0 or less for no limit.
+pub host fn ws_open(conn: Conn, client: Bool, max: Int, ping: Int, idle: Int) -> Handle
+
+/// A client's opening handshake over `conn`; `headers` alternate name and
+/// value. An Err is a websocket.Error variant's name and fields.
+pub host fn ws_connect(
+    conn: Conn,
+    host: String,
+    target: String,
+    headers: List<String>,
+    protocols: List<String>,
+    max: Int,
+    ping: Int,
+    idle: Int,
+) -> Result<Handle, List<String>>
+
+/// The subprotocol the server chose in `ws_connect`, "" for none.
+pub host fn ws_protocol(ws: Handle) -> String
+
+pub host fn ws_id(ws: Handle) -> Int
+
+/// The next message, its first byte 1 for text or 2 for binary, then its
+/// payload; `None` after a clean close.
+pub host fn ws_receive(ws: Handle) -> Result<Maybe<Bytes>, List<String>>
+
+pub host fn ws_send(ws: Handle, text: Bool, data: Bytes) -> Result<Unit, List<String>>
+pub host fn ws_ping(ws: Handle, data: Bytes) -> Result<Unit, List<String>>
+pub host fn ws_close(ws: Handle, code: Int, reason: String) -> Result<Unit, List<String>>
+
+/// Two connected ends in memory that buffer what is written.
+pub host fn ws_pipe() -> List<Conn>

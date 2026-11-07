@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
-records 80
-declared-cases 927
+records 81
+declared-cases 934
 failing 0
 C actors
 E 0
@@ -501,14 +501,15 @@ T ok http.chunked_reader
 T ok http.multipart_parts
 C http_testing
 E 0
-N 6
-H 14a9830e210d4ccbe2d11191f8ca96d1325de462cb38f6ce6cf604f0c1f119e8
+N 7
+H 6975d42b9510cec54a0b540fc4a02eca259d4f3ded5694eb08d80518fe7d497b
 T ok http_testing.run
 T ok http_testing.request
 T ok http_testing.form_request
 T ok http_testing.chunks
 T ok http_testing.decompressed
 T ok http_testing.with_server [not run in the browser: listen]
+T ok http_testing.open_websocket
 C instant
 E 0
 N 9
@@ -1240,6 +1241,16 @@ T ok Vector.next_item
 T ok Vector.contains (impl Contains for Vector<T>)
 T ok Vector.add (impl Add<Vector<T>, Vector<T>> for Vector<T>)
 T ok Vector.empty_sum (impl Summable for Vector<T>)
+C websocket
+E 0
+N 6
+H ae072e861ace1b3ac51c19fdc97607f14b2d05745e59c64ff9dc619609b65c25
+T ok Error.to_string (impl Display for Error)
+T ok WebSocket.each
+T ok WebSocket.close
+T ok websocket.accept
+T ok websocket.is_upgrade
+T ok websocket.connect [not run in the browser: connect listen]
 C xml
 E 0
 N 17

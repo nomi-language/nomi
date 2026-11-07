@@ -666,7 +666,7 @@ fn main() {
 // five checks. tests/20-data-access/jwt_test.nomi adds one (`Login`'s
 // `admin`).
 var fieldDefaultDenominator = map[string]int{
-	"std":             279,
+	"std":             292,
 	"tests":           64,
 	"tour (nomi-run)": 26,
 	"tour (nomi)":     0,
