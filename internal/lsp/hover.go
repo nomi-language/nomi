@@ -36,6 +36,11 @@ func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverPara
 	if info, i, ok := embedPatternAt(doc.Nodes, pos); ok {
 		return embedPatternHover(doc.Content, info, i), nil
 	}
+	// Inside a `phrase` or `noun` body: the MessageFormat 2 there
+	// (phrase_hover.go).
+	if h := phraseBodyHover(doc.Analysis, doc.Nodes, doc.Content, pos); h != nil {
+		return h, nil
+	}
 	// A static typed literal shows its value (literal_eval.go); on its tag,
 	// below the handler's own hover.
 	literal, literalRange, onTag, isLiteral := s.literalHover(doc, posToOffset(lineOffsets(doc.Content), pos.Line, pos.Col))

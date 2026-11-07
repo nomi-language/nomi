@@ -1019,7 +1019,7 @@ semantic tokens and inlay hints wait up to 2 s for the current analysis.
 Rename and code actions fail with `ContentModified` rather than respond from
 an older one.
 
-**MessageFormat 2 in the editor** (`phrase_tokens.go`,
+**MessageFormat 2 in the editor** (`phrase_tokens.go`, `phrase_hover.go`,
 `code_action_plural.go`). No editor Nomi supports has an MF2 grammar for
 the injection `tree-sitter-nomi/queries/injections.scm` asks for, so the
 server colors MF2 itself. `mf2.Tokens` runs the MF2 parser with recording
@@ -1033,14 +1033,30 @@ stripped indentation, and drops a token that would cross a line;
 `catalog.Value.Offset` and skips a basic string with an escape, which
 breaks the byte mapping. `encodeTokens` merges them with semtokens' identifier
 tokens, drops any token that starts inside the one before it, and converts
-columns to UTF-16. The token types: `keyword` for `.input`, `.local`,
-`.match` and the key `*`; `parameter` for a `$name` that is a parameter
-(a noun's `$count`), `variable` for a `.local`; `namespace` and `function`
-for `:nomi` and `:noun`; `property` for an option's or attribute's name;
-`enumMember` for a key and a name literal, `number` and `string` for
+columns to UTF-16. The token types: `keyword` for `.input`, `.local` and
+`.match`; `parameter` for a `$name` that is a parameter
+(a noun's `$count`), `variable` for a `.local`; `function` for a function,
+namespace and all (`:nomi:noun` is one token, since many colorschemes leave
+`namespace` unstyled); `property` for an option's or attribute's name;
+`enumMember` for a key, `*` included, and a name literal, `number` and `string` for
 number and quoted literals; `type` for a markup name; `operator` for
 `{{`, `}}`, `{`, `}`, `=` and a markup's `/`. The tour's highlighter does
 not use them.
+
+Hover inside MF2 (`phrase_hover.go`) finds the `mf2.Tokens` token under the
+cursor: in a body by mapping the position back through `BodyPosition`, in
+a catalog through `catalog.Value.Body`. An `mf2Text` carries the text, its
+declaration's signature (`analysis.PhraseSignature`, or
+`mf2.NounSignature`) and its locale: the source locale for a body and a
+catalog's `source`, the catalog's locale for its `text` and a noun's forms.
+What functions and options do is one table, `mf2.FunctionDocOf`
+(`internal/mf2/docs.go`), which `TestFunctionDocsMatchValidate` holds to
+the functions and options `Validate` accepts. A variant key asks
+`mf2.Selectors` for its column's selector (plural, with `Ordinal` and
+`Integers`; gender; weekday; enum) and a plural category's numbers come
+from `mf2.PluralExamples`, which scans 0 to 1000 under the locale's rules
+and writes runs (`2–4, 22–24, 32–34, …`). Text a pattern writes has no
+hover, so a catalog entry's own hover answers there.
 
 "Add plural forms" is `mf2.AddPluralForms`: it keeps the declarations,
 adds `.input {$name :integer}` unless one declares the variable, adds
