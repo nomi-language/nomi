@@ -55,6 +55,11 @@ It reads like this:
 - `{$count}` inside a variant writes the number, formatted for the
   reader's locale.
 
+Start from `` `{$count} items in your cart` `` and the editor's refactor
+**Add plural forms for `$count`** writes the `.input`, the `.match` and a
+variant for each category your source language has, each holding the old
+text.
+
 ## Catalogs
 
 The Polish translation of `cart.nomi`'s phrases goes in

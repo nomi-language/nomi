@@ -1019,6 +1019,38 @@ semantic tokens and inlay hints wait up to 2 s for the current analysis.
 Rename and code actions fail with `ContentModified` rather than respond from
 an older one.
 
+**MessageFormat 2 in the editor** (`phrase_tokens.go`,
+`code_action_plural.go`). No editor Nomi supports has an MF2 grammar for
+the injection `tree-sitter-nomi/queries/injections.scm` asks for, so the
+server colors MF2 itself. `mf2.Tokens` runs the MF2 parser with recording
+on: each piece of syntax it consumes is a token, and a parse that stops at
+a syntax error keeps the tokens read before it. Text a pattern writes is
+no token, so the editor's string color stays. `phraseBodyTokens` places
+each token of a `phrase` or `noun` body in the source with
+`ast.KeywordDecl.BodyPosition`, which accounts for a multi-line body's
+stripped indentation, and drops a token that would cross a line;
+`catalogTokens` places a catalog string's tokens through
+`catalog.Value.Offset` and skips a basic string with an escape, which
+breaks the byte mapping. `encodeTokens` merges them with semtokens' identifier
+tokens, drops any token that starts inside the one before it, and converts
+columns to UTF-16. The token types: `keyword` for `.input`, `.local`,
+`.match` and the key `*`; `parameter` for a `$name` that is a parameter
+(a noun's `$count`), `variable` for a `.local`; `namespace` and `function`
+for `:nomi` and `:noun`; `property` for an option's or attribute's name;
+`enumMember` for a key and a name literal, `number` and `string` for
+number and quoted literals; `type` for a markup name; `operator` for
+`{{`, `}}`, `{`, `}`, `=` and a markup's `/`. The tour's highlighter does
+not use them.
+
+"Add plural forms" is `mf2.AddPluralForms`: it keeps the declarations,
+adds `.input {$name :integer}` unless one declares the variable, adds
+`.match`, and asks `mf2.Selectors` which keys the selector needs in the
+locale, so the arms are those the checker would require (whole-number
+categories: English `one`, Polish `one`, `few` and `many`), each with the
+old pattern, then `*`. The server writes the result as a multi-line body
+four spaces past the declaration, which `nomi fmt` leaves as it is, or in a
+catalog as a multi-line literal string (`catalog.Literal`).
+
 ## IR builder
 
 The builder lowers every body a program runs into an `ir.Func`: module and

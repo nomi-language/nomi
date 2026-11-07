@@ -1534,3 +1534,18 @@ Hover on an `embed` declaration's name, or on a use of it, shows its patterns, h
 ### Phrase catalogs in the editor
 
 The language server reports a catalog's errors in the catalog file, open or not, and rechecks when a catalog changes. Go to definition on a call of a phrase lands on its declaration, and go to implementations lists its catalog entries. Hover on a phrase shows its signature, its doc comment and its text in the source locale and in each listed and partial locale, naming the locale whose text a locale with no current translation shows. In a catalog it completes the file's phrase names in a table's header, the phrase's parameters after `$`, and a variant's keys: the plural categories the locale's rules select for the selector, the enum's variants, or the genders the module's nouns have; in a noun's entry, its `gender` and cases, the language's genders as its `gender`, and the cases after `case=`. Hover on a noun shows its gender and forms in each locale, and go to implementations lists its catalog entries. Its quick fixes add a listed locale's missing translation (the source text as `source`, and as `text` with every arm the locale needs), mark a stale translation current as `nomi phrases accept` does, add the plural, enum or gender arms a translation lacks, and add each form a noun lacks that the locale's phrases ask for, a copy of its nominative. An editor attaches the server to the TOML files under `[i18n].catalogs`; the server serves no other TOML file.
+
+The server colors the MessageFormat 2 in a `phrase` or `noun` body and in a catalog's `source`, `text` and form strings with semantic tokens, since no editor ships an MF2 grammar: `.input`, `.local`, `.match` and `*` as keywords, `$count` as a parameter (a `.local` as a variable), `:integer` and `:nomi:noun` as functions with `:nomi` as a namespace, `count=` and `case=` as properties, keys and name literals such as `one` and `genitive` as enum members, and the braces `{{`, `}}`, `{` and `}` as operators. The text between them keeps the string color. A body with a syntax error is colored up to the error. VS Code and Neovim show the tokens with no setting. Zed shows them only with semantic tokens on, `"languages": { "Nomi": { "semantic_tokens": "combined" } }` in its settings, and for catalogs the same under `"TOML"`. Helix does not read semantic tokens, so a body there stays one string.
+
+On a `phrase` whose text has no `.match`, the refactor "Add plural forms for `$count`" is offered for each `Int` parameter, and on a `noun` for its `$count`. It rewrites the text to select on the parameter, with an arm for each plural category the source locale's rules give a whole number and the catch-all, each holding the old text for you to edit:
+
+```nomi
+pub phrase cart_items(count: Int) `
+    .input {$count :integer}
+    .match $count
+    one {{{$count} items in your cart}}
+    * {{{$count} items in your cart}}
+    `
+```
+
+An existing `.input {$count ...}` stays. In a Polish project the arms are `one`, `few`, `many` and `*`. In a catalog the same refactor rewrites the translation or noun form under the cursor with that locale's categories.
