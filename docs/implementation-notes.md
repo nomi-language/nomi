@@ -1336,6 +1336,22 @@ reports the case as `BLOCKED` with that diagnostic. The builder's own
 decline reason is shown only with `NOMI_DEBUG_LOWERING=1`, which adds it to
 each such diagnostic as a hint.
 
+The shared stdlib lowering records no decline of a std body: a std function
+that declines is marked unlowered, and a program's call to it declines at
+the call, which is code the program's author wrote. A stdlib module's own
+cases (`nomi test` and `nomi check` on `std/<module>.nomi`) are std's
+author's code, so there `vmhost` follows such a call into std
+(`stdBlocker`): `irbuild.StdlibDeclines` lowers the callee's module afresh
+with a census that keeps each body's decline, and the report moves to that
+body's decline, through each further call to a std function that did not
+lower, and names the innermost construct in its own file. A program-std
+module's declines already reach the program's hooks; a diagnostic in a
+stdlib file is worded from that module's nodes (`stdModuleAt`). Before a
+module's embedded cases are built, `frontend.StdlibErrors` reports every
+check error the shared analysis recorded, in any module, as a program's
+check does, so a case that reaches a std body that does not check fails
+with the error rather than blocking on the body's missing lowering.
+
 A dispatched call reaches every retained implementation of its method. One
 with none blocks the program only when some module implements the method
 without a dispatch entry (`ir.Module.ImplementUnretained`: the body was
@@ -3436,7 +3452,10 @@ A test about how a blocked program is reported (`nomi run`, `nomi test`,
 `nomi check`, the REPL, exports, the language server) blocks on a planted
 decline: a call to `planted_decline`, which `irbuild.PlantDeclineForTest`
 makes the builder decline. It never blocks on a real gap, which a fix would
-close.
+close. A test of a stdlib module's cases plants the decline on a call std
+itself makes (`withPlantedDeclineOf` in `cmd/nomi`, `nanos_in_range` in
+std/duration.nomi), in a child that keeps no std bundle, so std is lowered
+with the plant in place.
 
 ### Decline sites
 
