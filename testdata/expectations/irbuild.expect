@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 384
+records 385
 declared-cases 0
-failing 86
+failing 87
 C assert_subject_test.nomi@8cbc70b189c27641
 E 1
 N 0
@@ -1126,8 +1126,8 @@ T    |
 T 15 | }
 T    | ^
 T
-C control_test.nomi@6d8be07fce15fc16
-E 1
+C control_test.nomi@6f99216c40c64a62
+E 0
 N 0
 H 1c14dc042c932cbf955cc105ca99669e6262f99f9131f61fdb7369f91cf3a4dd
 S -- control_test.nomi 207 --
@@ -3497,27 +3497,65 @@ T       find(2)
 T     actual: None
 T test result: FAILED. 3 passed, 5 failed
 T
-C internal/irbuild/testdata/assertable_subject.nomi@1813aaf3d3784f83
-E 0
-N 0
-H c3b6fc0e740652657ae926da1a4b695c364541287a80a549a565d65c836d572c
-T ok <dir>/assertable_subject.nomi :: a passing Assertable holds and its value is the subject
-T ok <dir>/assertable_subject.nomi :: a refutation holds when the Assertable reports a failure
-T ok <dir>/assertable_subject.nomi :: a failing check carries the reason, actual and detail rows it answered
-T ok <dir>/assertable_subject.nomi :: the report shows the authored details, in the order they were answered
-T ok <dir>/assertable_subject.nomi :: an Assertable answering the declared defaults reports them
-T ok <dir>/assertable_subject.nomi :: an explicitly empty reason falls back to the site's own words
-T ok <dir>/assertable_subject.nomi :: a failed refutation says so in its own words
-T ok <dir>/assertable_subject.nomi :: a bound Assertable subject carries its defining expression
-T test result: ok. 8 passed, 0 failed
-T
-C internal/irbuild/testdata/assertable_subject_report.nomi@cac61708510a0ec7
+C internal/irbuild/testdata/assertable_subject.nomi@ded6920a58d46d8d
 E 1
 N 0
-H 7c9bb0e319fb15856d43df628ea35b7c8fd2387e13e56187d3a3237b09284366
+H a16c28275f375a445e3d88dcc068dc75eb60c3f5e2f85b9dd94f95dc06f65551
+T ok <dir>/assertable_subject.nomi :: a passing Assertable holds and its value is the subject
+T ok <dir>/assertable_subject.nomi :: a refutation holds when the Assertable reports a failure
+T FAIL <dir>/assertable_subject.nomi :: a failing check carries the reason, actual and detail rows it answered
+T   line 130: assertion failed
+T     assert observed.line == 123
+T     values:
+T       observed.line
+T         = 127
+T FAIL <dir>/assertable_subject.nomi :: the report shows the authored details, in the order they were answered
+T   line 146: assertion failed
+T     assert AssertionFailure.format(failure) == """ lines 147-159 """
+T     values:
+T       failure
+T         = AssertionFailure{actual: Some("41"), binding: None, details: [AssertionDetail{label: "actual", value: "41"}, AssertionDetail{label: "expected", value: "42"}], expression: "equals(x, y)", keyword: "check", line: 144, reason: "values were not equal", subtests: [], values: [AssertionValue{expression: "x", pipeline: [], value: "41"}, AssertionValue{expression: "y", pipeline: [], value: "42"}]}
+T     expected """ ... """ (-) and actual AssertionFailure.format(failure) (+) differ
+T
+T         147 - │ line 140: values were not equal
+T             + │ line 144: values were not equal
+T         148   │   check equals(x, y)
+T         149   │   values:
+T         150   │     x
+T               │   ... 9 lines match ...
+T FAIL <dir>/assertable_subject.nomi :: an Assertable answering the declared defaults reports them
+T   line 170: assertion failed
+T     assert AssertionFailure.format(failure) == """ lines 171-172 """
+T     values:
+T       failure
+T         = AssertionFailure{actual: None, binding: None, details: [], expression: "Defaulted{ok: False}", keyword: "check", line: 164, reason: "assertion failed", subtests: [], values: []}
+T     expected """ ... """ (-) and actual AssertionFailure.format(failure) (+) differ
+T
+T         171 - │ line 160: assertion failed
+T             + │ line 164: assertion failed
+T         172   │   check Defaulted{ok: False}
+T ok <dir>/assertable_subject.nomi :: an explicitly empty reason falls back to the site's own words
+T FAIL <dir>/assertable_subject.nomi :: a failed refutation says so in its own words
+T   line 194: assertion failed
+T     assert AssertionFailure.format(failure) == """ lines 195-196 """
+T     values:
+T       failure
+T         = AssertionFailure{actual: None, binding: None, details: [], expression: "equals(3, 3)", keyword: "refute", line: 109, reason: "refute failed", subtests: [], values: []}
+T     expected """ ... """ (-) and actual AssertionFailure.format(failure) (+) differ
+T
+T         195 - │ line 105: refute failed
+T             + │ line 109: refute failed
+T         196   │   refute equals(3, 3)
+T ok <dir>/assertable_subject.nomi :: a bound Assertable subject carries its defining expression
+T test result: FAILED. 4 passed, 4 failed
+T
+C internal/irbuild/testdata/assertable_subject_report.nomi@ba86ea4177ce532f
+E 1
+N 0
+H fe0e44e001c249d5b289728bbba4fb655ed5605ac7544c918c1856cf7afaf1c2
 T ok <dir>/assertable_subject_report.nomi :: an Assertable that holds keeps the whole file honest
 T FAIL <dir>/assertable_subject_report.nomi :: a failing Assertable assertion renders the rows it authored
-T   line 64: values were not equal
+T   line 68: values were not equal
 T     assert equals(left, right)
 T     values:
 T       left
@@ -3531,10 +3569,10 @@ T       expected
 T         = 42
 T     actual: 41
 T FAIL <dir>/assertable_subject_report.nomi :: a failing refutation of an Assertable says so in its own words
-T   line 68: refute failed
+T   line 72: refute failed
 T     refute equals(9, 9)
 T FAIL <dir>/assertable_subject_report.nomi :: a failing Assertable assertion on a bound name shows where it came from
-T   line 82: values were not equal
+T   line 86: values were not equal
 T     assert comparison
 T     defined as:
 T       equals(5, 6)
