@@ -150,11 +150,11 @@ same for `Bytes`, a piece at a time.
 
 ## Streams
 
-A file you read or write a piece at a time is a stream. `fs.with_reader`
-opens a file as a [`Reader`](/reference/io/#type-reader), runs a function with
-it, and closes it however the function ends. `fs.with_writer` does the same
-with a `Writer`. `Reader.copy_to` copies everything left in a reader into a
-writer:
+A file you read or write a piece at a time is a stream. `fs.open` opens a
+file as a [`Reader`](/reference/io/#type-reader), and `defer
+Reader.close_quietly(r)` closes it however the function ends.
+`fs.with_writer` opens a `Writer`, runs a function with it, and closes it.
+`Reader.copy_to` copies everything left in a reader into a writer:
 
 ```nomi-run
 // FILE: main.nomi
@@ -164,11 +164,12 @@ import {
 }
 
 fn prepend_header(input: String, output: String) -> Result<Int, io.Error> {
-    fs.with_reader(input, fn r -> {
-        fs.with_writer(output, mode: .ReplaceAtomically, fn w -> {
-            Writer.write_text(w, "name,price\n")?
-            Reader.copy_to(r, w)
-        })
+    r = fs.open(input)?
+    defer Reader.close_quietly(r)
+
+    fs.with_writer(output, mode: .ReplaceAtomically, fn w -> {
+        Writer.write_text(w, "name,price\n")?
+        Reader.copy_to(r, w)
     })
 }
 
@@ -197,9 +198,38 @@ closes. That is why `Writer.close` returns a `Result`, and why
 error. When its function returns an `Err` instead, `with_writer` gives the
 write up, and with `.ReplaceAtomically` the old file stays as it was.
 
-A stream you hold past one function closes with `Reader.close` or
-`Writer.close`. A `defer` cannot return an error, so close a stream from a
-`defer` with `defer Reader.close_quietly(r)`, which ignores a failed close.
+A `defer` cannot return an error, so `Reader.close_quietly` ignores a failed
+close. A writer you keep across functions does what `with_writer` does by
+hand: `defer Writer.discard(w)` gives the write up on an `Err` or a trap, and
+`Writer.close(w)?` on the success path commits it and reports a failed close.
+A discard after a close does nothing:
+
+```nomi-run
+// FILE: main.nomi
+import {
+    std::fs
+    std::io.{self, Writer}
+}
+
+fn save(path: String, rows: List<String>) -> Result<Unit, io.Error> {
+    w = fs.create(path, mode: .ReplaceAtomically)?
+    defer Writer.discard(w)
+
+    Writer.write_lines(w, rows)?
+    Writer.close(w)?
+    Ok(Unit)
+}
+
+fn main() -> Result<Unit, io.Error> {
+    save("prices.csv", ["apple,3", "pear,4"])?
+    io.write(fs.read_text("prices.csv")?)
+    Ok(Unit)
+}
+```
+<!-- expect
+apple,3
+pear,4
+-->
 
 A stream goes from the start of a file to its end. For reading and
 writing anywhere in a file, such as a record in the middle of a database

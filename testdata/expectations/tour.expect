@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 370
+records 371
 declared-cases 182
 failing 0
 C app-fields.md:L105
@@ -1771,14 +1771,21 @@ T bread
 T milk
 T nothing yet
 T
-C files.md:L215
+C files.md:L207
+E 0
+N 0
+H 4bf909f9d74c55877c74001d28610f5b9f8a73d1a4f997867e7abad69a7fe1e3
+T apple,3
+T pear,4
+T
+C files.md:L245
 E 0
 N 0
 H a0ed10c8e4291ee06c8d1aa253634d252c4c928c7f055cc701f9265cfad3742c
 T Ok(3)
 T Ok(2)
 T
-C files.md:L263
+C files.md:L293
 E 0
 N 0
 H 47852bb9f3ba8222f228520f8ad4e384705c5daa10b164cd436f9fd83507c787
@@ -1790,7 +1797,7 @@ T notes.txt
 T photos/alps.jpg
 T True
 T
-C files.md:L311
+C files.md:L341
 E 0
 N 0
 H 5b03d0c916a290485d6f7ad3fe182ddbb94936f415ef1a3dd34e51104cf845be
@@ -1800,14 +1807,14 @@ T notes/2026/trip.md File
 T notes/todo.md File
 T [notes/2026/trip.md, notes/todo.md]
 T
-C files.md:L356
+C files.md:L386
 E 0
 N 0
 H 53d04b5d618e6eda85f5687eff79cc52e3040cd1d800a9032cec162115e1cd9b
 T Ok(home)
 T Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
 T
-C files.md:L393
+C files.md:L423
 E 0
 N 1
 H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e

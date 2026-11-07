@@ -268,10 +268,7 @@ impl Iter<Result<String, Error>> for Lines {
 
             Ok(r) -> {
                 defer Reader.close_quietly(r)
-                // Bound rather than returned, so the call is not a tail
-                // call, which would run the deferred close first.
-                more = Iter.each_while(Reader.lines(r), yield)
-                more
+                Iter.each_while(Reader.lines(r), yield)
             }
         }
     }
@@ -290,8 +287,7 @@ impl Iter<Result<Bytes, Error>> for Chunks {
 
             Ok(r) -> {
                 defer Reader.close_quietly(r)
-                more = Iter.each_while(Reader.chunks(r, size: chunks.size), yield)
-                more
+                Iter.each_while(Reader.chunks(r, size: chunks.size), yield)
             }
         }
     }
@@ -361,26 +357,26 @@ pub fn create(path: String, mode: WriteMode = WriteMode.Replace) -> Result<Write
 pub fn with_reader<T>(path: String, body: (Reader) -> Result<T, Error>) -> Result<T, Error> {
     r = open(path)?
     defer Reader.close_quietly(r)
-    // Bound rather than returned: a tail call would run the deferred close
-    // before body.
-    value = body(r)
-    value
+    body(r)
 }
 
 /// Creates `path`, runs `body` with the writer, and on an `Ok` flushes and
 /// closes it and reports a failed close. On an `Err` or a trap it gives the
-/// write up, so with `ReplaceAtomically` the old file is untouched. `body`
+/// write up (`Writer.discard`), so with `ReplaceAtomically` the old file is
+/// untouched. A writer kept across functions does the same by hand: `defer
+/// Writer.discard(w)`, and `Writer.close(w)?` on the success path. `body`
 /// is the last parameter, so a lambda written last routes to it whether or
 /// not `mode` is named before it ([Functions and
 /// closures](/spec/functions-and-closures/)).
 ///
 /// ```nomi
 /// fn prepend_header(input: String, output: String) -> Result<Int, io.Error> {
-///     fs.with_reader(input, fn r -> {
-///         fs.with_writer(output, mode: .ReplaceAtomically, fn w -> {
-///             Writer.write_text(w, "# generated\n")?
-///             Reader.copy_to(r, w)
-///         })
+///     r = fs.open(input)?
+///     defer Reader.close_quietly(r)
+///
+///     fs.with_writer(output, mode: .ReplaceAtomically, fn w -> {
+///         Writer.write_text(w, "# generated\n")?
+///         Reader.copy_to(r, w)
 ///     })
 /// }
 /// ```
@@ -403,7 +399,7 @@ pub fn with_writer<T>(
     body: (Writer) -> Result<T, Error>,
 ) -> Result<T, Error> {
     w = create(path, mode)?
-    defer fs_host.discard(w)
+    defer Writer.discard(w)
     value = body(w)?
     Writer.close(w)?
     Ok(value)

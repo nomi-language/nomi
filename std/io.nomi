@@ -62,7 +62,9 @@
 //# - An operation on a closed stream, a second close included, is
 //#   `Closed`. Closing a standard stream does nothing.
 //# - `Reader.close_quietly` and `Writer.close_quietly` close and drop the
-//#   result, the form for a `defer`.
+//#   result, the form for a `defer`. `Writer.discard` gives a writer up
+//#   instead, so a `ReplaceAtomically` file write that fails leaves the old
+//#   file; defer it and `Writer.close` on the success path.
 //# - A stream the program no longer holds is closed when its memory is
 //#   reclaimed, and what a writer the program never closed has buffered is
 //#   flushed when the program ends (a `Writer.from_fn` writer's is
@@ -732,12 +734,14 @@ impl Writer {
     //
     pub host fn close(w: Writer) -> Result<Unit, Error>
 
-    /// Closes the stream and ignores the outcome: the form for a `defer` on
-    /// a writer kept past one body. Prefer `fs.with_writer`, which closes
-    /// and reports a failed close.
+    /// Closes the stream and ignores the outcome. A close commits what was
+    /// written, so this is for a writer whose partial output is fine to
+    /// keep: a log, a stream, a file not written with `ReplaceAtomically`.
+    /// A file write that should leave the old file when it fails defers
+    /// `Writer.discard` instead.
     ///
     /// ```nomi
-    /// w = fs.create("out.txt")?
+    /// w = fs.create("trace.log", mode: .Append)?
     ///
     /// defer Writer.close_quietly(w)
     /// ```
@@ -749,6 +753,59 @@ impl Writer {
     pub fn close_quietly(w: Writer) -> Unit {
         _ = close(w)
     }
+
+    /// Gives up a writer still open. A `ReplaceAtomically` writer from
+    /// `fs.create` drops its temporary file and leaves the old file as it
+    /// was; any other writer is closed, and a `Writer.from_fn` writer drops
+    /// what it holds. A closed writer is left alone, so `discard` after a
+    /// `close` does nothing.
+    ///
+    /// For a writer kept past one body, defer the discard and close on the
+    /// success path, where the close commits and reports a failure.
+    /// `fs.with_writer` does this for one body.
+    ///
+    /// ```nomi
+    /// fn save(path: String, rows: List<String>) -> Result<Unit, io.Error> {
+    ///     w = fs.create(path, mode: .ReplaceAtomically)?
+    ///     defer Writer.discard(w)
+    ///
+    ///     Writer.write_lines(w, rows)?
+    ///     Writer.close(w)?
+    ///     Ok(Unit)
+    /// }
+    /// ```
+    //! import std::fs
+    //! import std::fs_testing.{self, Sandbox}
+    //!
+    //! fn save(rows: List<String>, fail: Bool) -> Result<Unit, Error> {
+    //!     w = fs.create("out.txt", mode: fs.WriteMode.ReplaceAtomically)?
+    //!     defer Writer.discard(w)
+    //!     Writer.write_lines(w, rows)?
+    //!     if fail { return Result.Err(Error.TimedOut) }
+    //!     Writer.close(w)
+    //! }
+    //!
+    //! failed = fs_testing.run(Sandbox{files: %{"out.txt" => "old\n"}}, fn -> save(["new"], True))
+    //! assert failed.value == Result.Err(Error.TimedOut)
+    //! assert fs_testing.text(failed, "/work/out.txt") == Some("old\n")
+    //! assert failed.open == []
+    //!
+    //! saved = fs_testing.run(Sandbox{files: %{"out.txt" => "old\n"}}, fn -> save(["new"], False))
+    //! assert saved.value == Result.Ok(Unit)
+    //! assert fs_testing.text(saved, "/work/out.txt") == Some("new\n")
+    //!
+    //! appended = fs_testing.run(Sandbox{files: %{"log.txt" => "a\n"}}, fn -> {
+    //!     w = fs.create("log.txt", mode: fs.WriteMode.Append)?
+    //!     _ = Writer.write_text(w, "b\n")
+    //!     Writer.discard(w)
+    //!     Writer.close(w)
+    //! })
+    //!
+    //! assert appended.value == Result.Err(Error.Closed)
+    //! assert fs_testing.text(appended, "/work/log.txt") == Some("a\nb\n")
+    //! assert appended.open == []
+    //
+    pub host fn discard(w: Writer) -> Unit
 
     /// Writes each chunk in order and stops at the first failure, which it
     /// returns. A chunk is pulled when the one before it is written, so the
