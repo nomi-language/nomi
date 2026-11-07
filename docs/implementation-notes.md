@@ -1091,8 +1091,9 @@ word has no row for its main use, `TestContextualWordsAreListed`
 `lexer.ContextualWords` lacks, and `TestKeywordHoverLinksResolve`
 (`cmd/nomi-docgen`) when a row links a page or anchor the site does not
 have, read from the pages the generators would write and the tour's
-chapters (`siteAnchors`). The tour's own hover (`hoverdoc.At`) does not
-call it.
+chapters (`siteAnchors`). The tour's own hover (`hoverdoc.At`, which the
+wasm build's `nomiHover` and `nomiHoverIn` call) asks it first too, as
+`textDocumentHover` does.
 
 "Add plural forms" is `mf2.AddPluralForms`: it keeps the declarations,
 adds `.input {$name :integer}` unless one declares the variable, adds

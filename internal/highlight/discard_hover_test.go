@@ -92,10 +92,10 @@ fn main() {
 				col += at + 1
 			}
 			pos := analysis.Pos{Line: line + 1, Col: col + 1}
-			if got := hoverdoc.At(fa, nodes, pos); got != c.want {
+			if got := hoverdoc.At(fa, nodes, src, pos); got != c.want {
 				t.Errorf("tour hover = %q, want %q", got, c.want)
 			}
-			if got, _, _, _ := hoverdoc.SyntaxAt(editor, editorNodes, pos); got != c.want {
+			if got := hoverdoc.At(editor, editorNodes, src, pos); got != c.want {
 				t.Errorf("editor hover = %q, want %q", got, c.want)
 			}
 		})
@@ -104,10 +104,10 @@ fn main() {
 	last := strings.LastIndex(src, "    _ -> 2")
 	pos := analysis.Pos{Line: strings.Count(src[:last], "\n") + 1, Col: 5}
 	const otherwise = "Otherwise: runs when no condition above holds."
-	if got := hoverdoc.At(fa, nodes, pos); got != otherwise {
+	if got := hoverdoc.At(fa, nodes, src, pos); got != otherwise {
 		t.Errorf("tour hover on the subjectless case's `_` = %q, want %q", got, otherwise)
 	}
-	if got, _, _, _ := hoverdoc.SyntaxAt(editor, editorNodes, pos); got != otherwise {
+	if got := hoverdoc.At(editor, editorNodes, src, pos); got != otherwise {
 		t.Errorf("editor hover on the subjectless case's `_` = %q, want %q", got, otherwise)
 	}
 }

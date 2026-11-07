@@ -25,10 +25,14 @@ import (
 //
 // nodes are the file's syntax trees the analysis was built from, which the
 // hover on a literal's or pattern's punctuation and on a pipe's `|>`
-// reads (SyntaxAt).
-func At(fa *analysis.FileAnalysis, nodes []ast.Node, pos analysis.Pos) string {
+// reads (SyntaxAt), and content is the file's text, which the hover on a
+// keyword lexes (KeywordAt). A keyword answers first, as in the editor.
+func At(fa *analysis.FileAnalysis, nodes []ast.Node, content string, pos analysis.Pos) string {
 	if fa == nil {
 		return ""
+	}
+	if md, _, _, ok := KeywordAt(fa, nodes, content, pos); ok {
+		return md
 	}
 	if content, _, _, ok := SyntaxAt(fa, nodes, pos); ok {
 		return content
