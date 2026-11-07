@@ -166,6 +166,8 @@ func (g *gen) linkName(token any, _ string) string {
 			return ""
 		}
 		return within(g.typeLink(t.def), "."+t.variant+"."+t.field+" default")
+	case irIfaceSlotDefault:
+		return within(g.declLink(t.im), "<"+t.kinds+"> default "+strconv.Itoa(t.slot+1))
 	case irFileSlotDefault:
 		return within(t.callee.Link(), " default "+strconv.Itoa(t.slot+1))
 	case irSlotDefault:

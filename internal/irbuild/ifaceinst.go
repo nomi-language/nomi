@@ -94,7 +94,8 @@ func (g *gen) ifaceTemplate(name string) *ast.InterfaceDef {
 // portableSignatures reports whether a sibling file's generic interface can
 // be instantiated here: its functions' signatures are resolved in this file,
 // so every name they mention must resolve to the same declaration in both
-// files, by portableParamDefaults' rule.
+// files, the rule a default lowered at its call is held to
+// (defaultNamesAgree).
 func (g *gen) portableSignatures(d *ifaceDef) bool {
 	if g.reg == nil || d.unit < 0 || d.unit >= len(g.reg.gens) {
 		return false

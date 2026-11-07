@@ -1504,12 +1504,16 @@ the default's declaration, the receiver and the type arguments it is lowered
 at (the interface's and a generic default's own, a generic default being
 instantiated per call in the implementing block first, methodinst.go), and
 links by the interface function's linkage name with them
-(`shape.Shape.describe<Square>`). A call that leaves out a
-defaulted parameter of an inherited default fills it at the call, under the
-declaring file's names (`declaredIn`, `lowerNamesFrom`); a block whose
-default's parameter defaults name something that means otherwise in its
-file (`portableParamDefaults`) withholds that default as `sibling file
-interface default`.
+(`shape.Shape.describe<Square>`). A call in another file that leaves out
+a parameter default of an interface function, whether it reaches an
+implementing block's function, an erased receiver's dispatch or a
+named-argument call, fills it as a sibling file's `fn` default is
+(ifaceslotdefault.go): at the call, under the declaring file's names
+(`lowerNamesFrom`), when every name it mentions resolves to the same
+declaration in both files (`defaultNamesAgree`), and otherwise by calling
+an accessor the declaring file builds on request, keyed by the interface
+function, the slot and the kinds of the parameters up to it, and linked
+by the function's linkage name with those kinds and the slot.
 
 A default a std interface declares with a Nomi body (`Discrete.steps_between`)
 is std's code, whose names resolve in its declaring module. A std module is

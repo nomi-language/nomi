@@ -3,7 +3,6 @@ package irbuild
 import (
 	"strings"
 
-	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
@@ -473,91 +472,7 @@ func (g *gen) ifaceNamed(name string) (*ifaceDef, bool) {
 	return g.foreignIface(name)
 }
 
-// --- a sibling file's interface default's PARAMETER DEFAULTS ---------------
-
-// portableParamDefaults reports whether the parameter defaults of a sibling
-// file's interface default mean here what they mean in the declaring file.
-//
-// The default's BODY is lowered in the declaring file (ifacedefault.go), so
-// its names are that file's whatever this file binds. A call that omits a
-// defaulted parameter of the implementing block's function fills it where
-// the call is, from the item's parameters (callDefaults), and the expression
-// is Nomi written in the declaring file. When the two files resolve one of
-// its names differently that is a silent wrong answer, the hazard foreign.go
-// refuses `sibling file field default` for.
-//
-// So the question asked is the precise one: does every name a default
-// expression mentions resolve to the SAME declaration from both files? Names
-// are collected reflectively and the set is deliberately a SUPERSET, because
-// a name that resolves in neither scope agrees trivially, and a name that
-// resolves in only one is exactly the divergence being looked for. Over-
-// collecting can only over-refuse. A default with no defaulted parameter
-// agrees trivially.
-func (g *gen) portableParamDefaults(d *ifaceDef, m *ifaceMethod) bool {
-	if m == nil || m.decl == nil || d == nil || g.reg == nil {
-		return false
-	}
-	names := map[string]bool{}
-	for i := range m.decl.Params {
-		walkNames(m.decl.Params[i].Default, names, pickAnyName)
-	}
-	if len(names) == 0 {
-		return true
-	}
-	if d.unit < 0 || d.unit >= len(g.reg.gens) {
-		return false
-	}
-	owner := g.reg.gens[d.unit]
-	if owner == nil || owner.fa == nil || g.fa == nil {
-		return false
-	}
-	// A parameter's name is the parameter in a later default in both files,
-	// whatever either binds at module scope.
-	for _, p := range m.decl.Params {
-		for name := range paramBoundNames(p) {
-			delete(names, name)
-		}
-	}
-	for name := range names {
-		there, here := resolvedTypeSymbol(owner.fa, name), resolvedTypeSymbol(g.fa, name)
-		if valueOnce(there) && (here == nil || here.Kind == analysis.SymbolOnce) {
-			// The declaring file's own `once`: the filled default reads
-			// that file's cell, whatever this file binds the name to
-			// (onceValue under namesFrom). A function-valued one could be
-			// called, which reads this file's binding, so it stays refused.
-			continue
-		}
-		switch {
-		case there == nil && here == nil:
-			// A local, a field label, or a name neither file has. Nothing
-			// for the two scopes to disagree about.
-		case here == nil && there.Kind == analysis.SymbolStruct:
-			// A struct the declaring file names and this one does not (a
-			// struct literal in a default argument). A literal's struct is
-			// the type the checker gave it in the declaring file, read from
-			// that file's analysis under namesFrom, so no name of this file
-			// can take its place.
-		case there == nil || here == nil:
-			return false
-		case there.Node != here.Node:
-			return false
-		}
-	}
-	return true
-}
-
-// valueOnce reports a symbol for a module-level `once` whose type is not a
-// function's.
-func valueOnce(sym *analysis.Symbol) bool {
-	if sym == nil || sym.Kind != analysis.SymbolOnce {
-		return false
-	}
-	if _, ok := sym.Node.(*ast.OnceBinding); !ok {
-		return false
-	}
-	_, fn := sym.Type.(*analysis.FuncType)
-	return !fn
-}
+// --- the names a default mentions -------------------------------------------
 
 // pickAnyName contributes every name a node mentions that a MODULE SCOPE could
 // resolve — an identifier, a type, a file qualifier.
@@ -728,23 +643,4 @@ func (g *gen) bindsImpl(d *ifaceDef, k kind) bool {
 		return impl != nil && impl.lowerable && impl.iface != nil && impl.iface.decl == d.decl
 	}
 	return false
-}
-
-// paramBoundNames is every name parameter p binds: its name, or each name
-// its destructuring pattern binds.
-func paramBoundNames(p ast.Param) map[string]bool {
-	out := map[string]bool{}
-	if p.Destructure == nil {
-		if p.Name != "" {
-			out[p.Name] = true
-		}
-		return out
-	}
-	ast.Inspect(p.Destructure, func(n ast.Node) bool {
-		if id, ok := n.(*ast.Ident); ok {
-			out[id.Name] = true
-		}
-		return true
-	})
-	return out
 }

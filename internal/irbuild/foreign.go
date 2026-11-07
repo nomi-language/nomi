@@ -116,6 +116,10 @@ type typeOwner struct {
 // that declared it.
 type typeRegistry struct {
 	byDecl map[ast.Node]*typeOwner
+	// ifaceParamDefaults is where each parameter default of an interface
+	// function the program's files declare is declared, gathered on first
+	// ask (ifaceslotdefault.go).
+	ifaceParamDefaults map[ast.Node]ifaceParamDefault
 	// linkNames is the linkage path of each declaration of the program's
 	// own files (link.go).
 	linkNames map[ast.Node]declName

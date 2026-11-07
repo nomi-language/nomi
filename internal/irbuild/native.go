@@ -433,15 +433,12 @@ type gen struct {
 	// See inferred.go — every read goes through inferredKind, so there is one
 	// place that decides what the analyzer is allowed to answer for.
 	fa *analysis.FileAnalysis
-	// declaredIn maps the parameter defaults of an interface default
-	// inherited from another file to that file's unit: their names were
-	// written there, and a call that omits one fills it here. namesFrom is
-	// that unit, plus one, while one of them is lowered (0 outside), and a
-	// bare name the declaring file binds to a `once` reads that file's cell
-	// (onceValue). See inheritDefaults; the default's body is lowered in its
-	// declaring file (ifacedefault.go).
-	declaredIn map[ast.Node]int
-	namesFrom  int
+	// namesFrom is the unit, plus one, of the file whose names what is
+	// being lowered was written under (0 outside): another file's
+	// parameter default filled here (ifaceSlotDefault, siblingDefaultArgs),
+	// or an interface signature read here. A bare name that file binds to
+	// a `once` reads that file's cell (onceValue). See lowerNamesFrom.
+	namesFrom int
 	// blockImports is the module scope each qualifier an `import` at the top
 	// of a block binds, built on first use by moduleScope; a name two blocks
 	// bind to different files maps to nil.
@@ -628,7 +625,13 @@ type gen struct {
 	// instimplaccessor.go.
 	instImplAccessors     map[*implItem]*instImplAccessorReq
 	instImplAccessorQueue []*instImplAccessorReq
-	genericSubst          []map[string]kind
+	// ifaceSlotDefaults interns one accessor per parameter default of an
+	// interface function this file declares that another file's call
+	// omitted; ifaceSlotQueue holds them for flushIfaceSlotDefaults. See
+	// ifaceslotdefault.go.
+	ifaceSlotDefaults map[irIfaceSlotDefault]*irIfaceSlotReq
+	ifaceSlotQueue    []*irIfaceSlotReq
+	genericSubst      []map[string]kind
 	// ifaceInsts is one monomorphized *ifaceDef per (impl block, receiver) of a
 	// GENERIC interface. PER-GEN for genericInsts' reason: an instance's method
 	// kinds can name a type one generated package declares. The key needs its
@@ -1277,6 +1280,7 @@ func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
 		g.flushMethodInsts()
 		g.flushIfaceDefaults()
 		g.flushFieldDefaults()
+		g.flushIfaceSlotDefaults()
 		return nil, nil
 	}
 	// Collected before any body is emitted, because the duplicate-name
@@ -1400,6 +1404,9 @@ func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
 	// The field-default accessors another file's literals asked for. See
 	// foreignfielddefault.go.
 	g.flushFieldDefaults()
+	// The parameter-default accessors of this file's interface functions
+	// another file's calls asked for. See ifaceslotdefault.go.
+	g.flushIfaceSlotDefaults()
 	return g.errs, g.masked
 }
 

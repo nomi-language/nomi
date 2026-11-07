@@ -3028,8 +3028,8 @@ func (g *gen) emitStdBody(f *stdFunc, fd *ast.FuncDef, pkg string) bool {
 // IS the declaring module's, so g.scopes[0] is the scope the programmer wrote
 // the default in and g.types resolves the names they wrote; the caller sees only
 // a function of the shorter arity. Nothing about the caller can change what
-// the default means, which is the property `portableParamDefaults` has to
-// CHECK for a sibling file's interface default and this gets for free.
+// the default means, which is the property `defaultNamesAgree` has to
+// CHECK for a sibling file's parameter default and this gets for free.
 //
 // The fill itself is fillParamDefaults — the one implementation module `fn`
 // calls and impl-method calls already share — so "what does an omitted argument

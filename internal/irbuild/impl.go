@@ -1137,21 +1137,6 @@ func (g *gen) inheritDefaults(d *implDef) {
 		}
 		gap := implGap{detail: d.ifaceName + "." + m.name}
 		switch {
-		case d.iface.foreign != "" && !g.portableParamDefaults(d.iface, m):
-			// The body is lowered in the declaring file (ifacedefault.go),
-			// but a call that omits a defaulted parameter fills it where
-			// the call is, from this item's parameters, under the declaring
-			// file's names (declaredIn). portableParamDefaults asks whether
-			// each default expression means the same from here.
-			//
-			// This row routinely stays WHOLE, which is `mayWithhold`'s
-			// condition doing its job: the default has an ordinary
-			// signature, so its table is live and every other implementor
-			// binds into it. Withholding it here would leave THIS receiver
-			// with no entry in a table an erased call reaches, a run-time
-			// trap in place of a refusal.
-			gap.why = "sibling file interface default"
-			gap.detail = d.iface.foreign + "." + d.ifaceName + "." + m.name
 		case m.why != "" && !monomorphizedDefaultAnswers[m.why]:
 			// The erased-receiver rows and the rows about `self` in the
 			// signature do not apply to a MONOMORPHIZED default: the body is
@@ -1176,16 +1161,6 @@ func (g *gen) inheritDefaults(d *implDef) {
 			d.noteGap(m.name, gap)
 			continue
 		}
-		if d.iface.foreign != "" {
-			if g.declaredIn == nil {
-				g.declaredIn = map[ast.Node]int{}
-			}
-			for _, p := range m.decl.Params {
-				if p.Default != nil {
-					g.declaredIn[p.Default] = d.iface.unit
-				}
-			}
-		}
 		it := &implItem{
 			impl:      d,
 			instKey:   g.substLinkKey(),
@@ -1198,11 +1173,9 @@ func (g *gen) inheritDefaults(d *implDef) {
 			inherited: true,
 			lowerable: true,
 			// params0 carries the interface's PARAMETER DEFAULTS as well as its
-			// types, so a call site that omits one fills it from here.
-			// portableParamDefaults has already agreed, name by name, that a
-			// mirror's default expressions resolve identically from both
-			// files, which is what makes filling one in THIS module's scope
-			// the program the programmer wrote there.
+			// types, so a call site that omits one fills it from here, and
+			// one an interface of another file declares is filled under
+			// that file's names (ifaceslotdefault.go).
 		}
 		d.items[m.name] = it
 		d.order = append(d.order, it)

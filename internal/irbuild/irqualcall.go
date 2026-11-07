@@ -1391,8 +1391,9 @@ func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]
 
 // siblingDefaultArgs fills the parameters a short call to a sibling file's
 // impl function omits from their declared defaults, lowered here. A default
-// whose names resolve differently in the two files, for
-// portableParamDefaults' reason, is the declaring file's accessor's instead (siblingAccessorArgs).
+// whose names resolve differently in the two files, a name meaning another
+// declaration here or none, is the declaring file's accessor's instead
+// (siblingAccessorArgs).
 func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, site *implMemberSite, params []kind, owning *gen) (irQualArgs, bool) {
 	g := bl.g
 	f := site.fn
@@ -1402,6 +1403,18 @@ func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, site
 	temps, slots, mobile, ok := slottedOperands(t, args, params, f.params0)
 	if !ok {
 		return args, false
+	}
+	if len(slots) > 0 {
+		if _, iface := g.ifaceParamDefault(f.params0[slots[0]].Default); iface {
+			// An interface default the block inherits: its parameter
+			// defaults are the interface's, whichever file declares it,
+			// and callDefaults fills each under that file's names
+			// (ifaceslotdefault.go).
+			if !bl.callDefaults(&fnSig{decl: &ast.FuncDef{Params: f.params0}, params: params}, temps) {
+				return args, false
+			}
+			return irQualArgs{temps: temps, kinds: append([]kind(nil), params...), mobile: make([]bool, len(temps)), ok: true}, true
+		}
 	}
 	if !bl.siblingDefaultsAgree(f, owning, slots) {
 		// A default naming what this file cannot (the declaring file's
@@ -1480,19 +1493,9 @@ func slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Par
 // in owning's file and in this one, so lowering it here means what it means
 // there.
 func (bl *irScalarBuilder) siblingDefaultsAgree(f *fileFunc, owning *gen, slots []int) bool {
-	g := bl.g
 	for _, i := range slots {
-		d := f.params0[i].Default
-		if d == nil {
+		if d := f.params0[i].Default; d == nil || !defaultNamesAgree(d, owning, bl.g) {
 			return false
-		}
-		names := map[string]bool{}
-		walkNames(d, names, pickAnyName)
-		for name := range names {
-			there, here := resolvedTypeSymbol(owning.fa, name), resolvedTypeSymbol(g.fa, name)
-			if (there == nil) != (here == nil) || (there != nil && there.Node != here.Node) {
-				return false
-			}
 		}
 	}
 	return true
