@@ -1134,7 +1134,9 @@ module is. `TestProgramStdModulesQualify` holds each listed module to the
 rule: no `host fn` or `host type`, no shared std module imports it (the
 prelude, which only re-exports, may), and it checks and lowers with no
 decline. The prelude's import of std/phrase's `Phrase` and `Noun` reaches
-the module only from a file that names one of them (`importedStdModules`);
+the module only from a file that names one of them, anywhere, a
+parameter's type included, whether or not the file's nodes carry the
+prelude's import statement (`importedStdModules`, `preludeListedNames`);
 a `phrase` or `noun` declaration reaches it through its expansion's hidden
 import. Otherwise every program would lower std/phrase and std/money, and
 their checked `Currency` literals would keep any program from a kept
