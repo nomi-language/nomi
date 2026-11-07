@@ -81,6 +81,7 @@ import {
     int.Int
     iter.Iter
     maybe.Maybe.{self, None, Some}
+    resources.{Commit, Release}
     results.Result.{self, Err, Ok}
     strings.String
     unit.Unit
@@ -657,6 +658,12 @@ impl Reader {
     pub host fn from_text_chunks(chunks: Iter<String>) -> Reader
 }
 
+impl Release for Reader {
+    fn release(r: Reader) {
+        Reader.close_quietly(r)
+    }
+}
+
 /// Up to max bytes from r, for `Reader.read`.
 host fn read_up_to(r: Reader, max: Int) -> Result<Maybe<Bytes>, Error>
 
@@ -798,6 +805,7 @@ impl Writer {
     //!
     //! appended = fs_testing.run(Sandbox{files: %{"log.txt" => "a\n"}}, fn -> {
     //!     w = fs.create("log.txt", mode: fs.WriteMode.Append)?
+    //!     defer Writer.discard(w)
     //!     _ = Writer.write_text(w, "b\n")
     //!     Writer.discard(w)
     //!     Writer.close(w)
@@ -934,6 +942,18 @@ impl Writer {
     }
 }
 
+impl Release for Writer {
+    fn release(w: Writer) {
+        Writer.discard(w)
+    }
+}
+
+impl Commit for Writer {
+    fn commit(w: Writer) -> Result<Unit, Error> {
+        Writer.close(w)
+    }
+}
+
 /// `Writer.from_fn`.
 host fn writer_from_fn(
     write: (Bytes) -> Result<Unit, Error>,
@@ -1026,6 +1046,12 @@ impl File {
     /// Closes the file and ignores the outcome: the form for a `defer`.
     pub fn close_quietly(f: File) -> Unit {
         _ = close(f)
+    }
+}
+
+impl Release for File {
+    fn release(f: File) {
+        File.close_quietly(f)
     }
 }
 

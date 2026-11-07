@@ -597,14 +597,18 @@ io.nomi:Error.to_string	ran
 io.nomi:File.close_quietly	ran
 io.nomi:File.inspect	ran
 io.nomi:File.read	ran
+io.nomi:File.release	ran
 io.nomi:Reader.close_quietly	ran
 io.nomi:Reader.inspect	ran
 io.nomi:Reader.read	ran
+io.nomi:Reader.release	ran
 io.nomi:Replayed.failure	ran
 io.nomi:Replayed.inspect	ran
 io.nomi:Writer.close_quietly	ran
+io.nomi:Writer.commit	ran
 io.nomi:Writer.from_fn	ran
 io.nomi:Writer.inspect	ran
+io.nomi:Writer.release	ran
 io.nomi:code_text	ran
 io.nomi:io.File.read arity 1	ran
 io.nomi:io.File.read default 2	ran

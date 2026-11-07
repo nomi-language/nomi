@@ -4228,6 +4228,101 @@ fn main() {
 }
 ```
 
+### Releasing resources
+
+Taught in [Files](/files/#streams).
+
+A type that holds something outside the program (a file, a process, a
+connection) implements the prelude interface `Release`, and a type whose
+release throws away work done with the value also implements `Commit<E>`:
+
+```nomi
+pub interface Release {
+    fn release(value: self) -> Unit
+}
+
+pub interface Commit<E> {
+    fn commit(value: self) -> Result<Unit, E>
+}
+```
+
+The body of an impl's `release` or `commit` is one call, which names the
+type's usual release or commit: `impl Release for Writer` calls
+`Writer.discard(w)`, and `impl Commit for Writer` calls
+`Writer.close(w)`. In std, `Reader` releases with `Reader.close_quietly`,
+`Writer` with `Writer.discard` and commits with `Writer.close`, `File` with
+`File.close_quietly`, `Child` with `Child.kill`, and `sql.Conn` with
+`sql.close_quietly`. A type of the program's own may implement either.
+
+**An acquisition must be released.** An acquisition is a call whose result is
+a `Result` with a value of a Release type in its `Ok` (opening can fail:
+`fs.open`, `fs.create`, `process.spawn`, a database driver's `open`), and
+which names no value of a Release type outside a lambda. A call given one
+returns a view of it that its own release covers: a transaction's `Conn`
+from `Conn.begin(conn)`. A Release value a call returns directly, such as
+`Reader.from_text(s)` or `Child.stdout(child)`, and one that is not a call's,
+such as `io.stdout` or a parameter, is no acquisition.
+
+A name a body binds to an acquired value (`w = fs.create(path)?`, an
+`Ok(r)` arm of a `case` over one, `Ok(r) = fs.open(path) else { ... }`) is
+released or handed on in that body:
+
+- **released**: a `defer` among the statements after the binding, in the
+  block the binding is in (or the arm's block), calls a function that takes
+  it: `defer Writer.discard(w)`, `defer Child.kill(child)`, the type's
+  `release`;
+- **handed on**: it is returned, or is the value of its block; it is an
+  element of a list, set, vector, map, tuple or struct literal, or the
+  argument of a variant or distinct type's constructor (`Ok(r)`,
+  `Body.Stream(r)`), wherever that value goes; or another name is bound to
+  it.
+
+Passing it to a call is a use, not a hand-on: the check reads one body and
+does not follow the value into the callee, so a function that releases a
+parameter does not release its caller's acquisition. A body is a function's,
+a lambda's or a test's, each checked on its own. A name that is neither is
+the error `` `r` is never released; write `defer Reader.close_quietly(r)`
+after it, or return it ``, at the binding, which names the type's usual
+release. A `defer` inside an `if` releases on one path only, so it does not
+count.
+
+**A deferred discard needs a commit on every normal return.** When the
+deferred call is a Commit type's usual release (`Writer.discard`, which drops
+a `ReplaceAtomically` writer's temporary file), every path from the `defer`
+that returns normally calls the commit, or the release itself, which discards
+on purpose, before it returns. A normal return is a `return` or a block's
+last expression that is not `Err(...)` or `None`, and the end of a function
+whose result is `Unit`; the end of the block the `defer` is in, when that
+block is not the body's last, discards too. A path that leaves by `?`,
+`return Err(...)`, `unreachable` or a trap needs no commit, and neither does a
+commit inside a lambda on the path, which counts as made. A path without one
+is the error `` `w` is discarded here: this path returns without
+`Writer.close(w)?` `` at that return, written with `!` in a body whose result
+is neither a `Result` nor a `Maybe`. A deferred release that commits as it
+releases (`Writer.close_quietly`, `File.close_quietly`) needs nothing more; a
+failed close is then dropped, so the success path writes `Writer.close(w)?`
+when it must report one.
+
+```nomi
+fn save(path: String, rows: List<String>) -> Result<Unit, io.Error> {
+    w = fs.create(path, mode: .ReplaceAtomically)?
+    defer Writer.discard(w)
+
+    Writer.write_lines(w, rows)?
+
+    if rows == [] {
+        return Ok(Unit) // `w` is discarded here: this path returns without `Writer.close(w)?`
+    }
+
+    Writer.close(w)?
+    Ok(Unit)
+}
+```
+
+The editor's quick fix for the first error writes the `defer` after the
+binding and, for a Commit type, the commit before each return that lacks
+it; the one for the second writes the commit.
+
 ### `break` and `continue`
 
 Taught in [Iteration and Loops](/iteration-and-loops/#break-and-continue-in-iter-callbacks).

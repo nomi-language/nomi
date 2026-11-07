@@ -82,6 +82,12 @@ pub fn stop(server: Minio) -> Unit {
     fs.remove_all_quietly(server.data)
 }
 
+impl Release for Minio {
+    fn release(server: Minio) {
+        stop(server)
+    }
+}
+
 // A port nothing listens on: one the system picked for a listener that is
 // then closed.
 fn free_port() -> Result<String, String> {

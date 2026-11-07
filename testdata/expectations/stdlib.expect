@@ -637,40 +637,40 @@ T
 C io
 E 0
 N 33
-H 086b4ce9ed8ff83d2781eb8fc3ad454cd93bdc066c0c85481e0a7bdd192735ec
-T ok <root>/std/io.nomi :: Error //! test lines 111-118
-T ok <root>/std/io.nomi :: eprint //! test lines 283-289
-T ok <root>/std/io.nomi :: ewrite //! test lines 299-304
-T ok <root>/std/io.nomi :: read_line //! test lines 324-325
-T ok <root>/std/io.nomi :: lines //! test lines 344-349
-T ok <root>/std/io.nomi :: stdout //! test lines 373-378
-T ok <root>/std/io.nomi :: impl / read_line //! test lines 404-418
-T ok <root>/std/io.nomi :: impl / read //! test lines 433-436
-T ok <root>/std/io.nomi :: impl / read_all //! test lines 447-450
-T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 461-467
-T ok <root>/std/io.nomi :: impl / lines //! test lines 484-495
-T ok <root>/std/io.nomi :: impl / chunks //! test lines 518-524
-T ok <root>/std/io.nomi :: impl / copy_to //! test lines 544-548
-T ok <root>/std/io.nomi :: impl / close //! test lines 558-561
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 574-577
-T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 589-590
-T ok <root>/std/io.nomi :: impl / from_text //! test lines 599-600
-T ok <root>/std/io.nomi :: impl / from_fn //! test lines 615-622
-T ok <root>/std/io.nomi :: impl / from_chunks //! test lines 633-640
-T ok <root>/std/io.nomi :: impl / from_text_chunks //! test lines 650-655
-T ok <root>/std/io.nomi :: impl / write //! test lines 670-674
-T ok <root>/std/io.nomi :: impl / write_text //! test lines 683-686
-T ok <root>/std/io.nomi :: impl / print //! test lines 696-705
-T ok <root>/std/io.nomi :: impl / flush //! test lines 717-719
-T ok <root>/std/io.nomi :: impl / close //! test lines 731-733
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 748-751
-T ok <root>/std/io.nomi :: impl / discard //! test lines 779-808
-T ok <root>/std/io.nomi :: impl / write_all //! test lines 819-824
-T ok <root>/std/io.nomi :: impl / write_lines //! test lines 842-853
-T ok <root>/std/io.nomi :: impl / from_fn //! test lines 884-898
-T ok <root>/std/io.nomi :: impl / collect //! test lines 917-927
-T ok <root>/std/io.nomi :: capture //! test lines 1093-1116
-T ok <root>/std/io.nomi :: replay //! test lines 1243-1347
+H 4c2c4e9996056447b9acb0d33c6460ed753efcd5049920596e937be6988179b0
+T ok <root>/std/io.nomi :: Error //! test lines 112-119
+T ok <root>/std/io.nomi :: eprint //! test lines 284-290
+T ok <root>/std/io.nomi :: ewrite //! test lines 300-305
+T ok <root>/std/io.nomi :: read_line //! test lines 325-326
+T ok <root>/std/io.nomi :: lines //! test lines 345-350
+T ok <root>/std/io.nomi :: stdout //! test lines 374-379
+T ok <root>/std/io.nomi :: impl / read_line //! test lines 405-419
+T ok <root>/std/io.nomi :: impl / read //! test lines 434-437
+T ok <root>/std/io.nomi :: impl / read_all //! test lines 448-451
+T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 462-468
+T ok <root>/std/io.nomi :: impl / lines //! test lines 485-496
+T ok <root>/std/io.nomi :: impl / chunks //! test lines 519-525
+T ok <root>/std/io.nomi :: impl / copy_to //! test lines 545-549
+T ok <root>/std/io.nomi :: impl / close //! test lines 559-562
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 575-578
+T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 590-591
+T ok <root>/std/io.nomi :: impl / from_text //! test lines 600-601
+T ok <root>/std/io.nomi :: impl / from_fn //! test lines 616-623
+T ok <root>/std/io.nomi :: impl / from_chunks //! test lines 634-641
+T ok <root>/std/io.nomi :: impl / from_text_chunks //! test lines 651-656
+T ok <root>/std/io.nomi :: impl / write //! test lines 677-681
+T ok <root>/std/io.nomi :: impl / write_text //! test lines 690-693
+T ok <root>/std/io.nomi :: impl / print //! test lines 703-712
+T ok <root>/std/io.nomi :: impl / flush //! test lines 724-726
+T ok <root>/std/io.nomi :: impl / close //! test lines 738-740
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 755-758
+T ok <root>/std/io.nomi :: impl / discard //! test lines 786-816
+T ok <root>/std/io.nomi :: impl / write_all //! test lines 827-832
+T ok <root>/std/io.nomi :: impl / write_lines //! test lines 850-861
+T ok <root>/std/io.nomi :: impl / from_fn //! test lines 892-906
+T ok <root>/std/io.nomi :: impl / collect //! test lines 925-935
+T ok <root>/std/io.nomi :: capture //! test lines 1119-1142
+T ok <root>/std/io.nomi :: replay //! test lines 1269-1373
 T test result: ok. 33 passed, 0 failed
 T
 C iter
@@ -1050,15 +1050,15 @@ T
 C process
 E 0
 N 8
-H aa519ca5232a9f391cc82d7bb509dba236a6ab70961f216cb968684d395d4f26
-T ok <root>/std/process.nomi :: Exit //! test lines 64-66
-T ok <root>/std/process.nomi :: Command //! test lines 77-79
-T ok <root>/std/process.nomi :: impl / is_success //! test lines 125-127
-T ok <root>/std/process.nomi :: impl / code //! test lines 134-135
-T ok <root>/std/process.nomi :: impl / to_string //! test lines 146-147
-T ok <root>/std/process.nomi :: output //! test lines 171-183
-T ok <root>/std/process.nomi :: run //! test lines 199-207
-T ok <root>/std/process.nomi :: spawn //! test lines 227-240
+H 300fdd945997cb083b6e2f2877f53ede7186720c9e794f839fec804715191e53
+T ok <root>/std/process.nomi :: Exit //! test lines 65-67
+T ok <root>/std/process.nomi :: Command //! test lines 78-80
+T ok <root>/std/process.nomi :: impl / is_success //! test lines 126-128
+T ok <root>/std/process.nomi :: impl / code //! test lines 135-136
+T ok <root>/std/process.nomi :: impl / to_string //! test lines 147-148
+T ok <root>/std/process.nomi :: output //! test lines 172-184
+T ok <root>/std/process.nomi :: run //! test lines 201-209
+T ok <root>/std/process.nomi :: spawn //! test lines 230-243
 T test result: ok. 8 passed, 0 failed
 T
 C process_testing
@@ -1186,29 +1186,29 @@ T
 C sql
 E 0
 N 22
-H acc5b5f7cd7653e655559496a40466740988e20d04debac00d3fa978e0b97991
-T ok <root>/std/sql.nomi :: Statement //! test lines 100-103
-T ok <root>/std/sql.nomi :: impl / from_fragments //! test lines 134-138
-T ok <root>/std/sql.nomi :: impl //! test lines 162-165
-T ok <root>/std/sql.nomi :: impl / join //! test lines 185-190
-T ok <root>/std/sql.nomi :: impl / list //! test lines 208-225
-T ok <root>/std/sql.nomi :: impl / values //! test lines 234-240
-T ok <root>/std/sql.nomi :: impl / all //! test lines 257-265
-T ok <root>/std/sql.nomi :: impl / any //! test lines 274-278
-T ok <root>/std/sql.nomi :: impl / where_all //! test lines 286-292
-T ok <root>/std/sql.nomi :: impl / where_any //! test lines 300-303
-T ok <root>/std/sql.nomi :: Value //! test lines 336-337
-T ok <root>/std/sql.nomi :: impl / kind //! test line 361
-T ok <root>/std/sql.nomi :: ToSql //! test lines 387-389
-T ok <root>/std/sql.nomi :: FromSql //! test lines 402-405
-T ok <root>/std/sql.nomi :: impl //! test lines 630-635
-T ok <root>/std/sql.nomi :: Row //! test lines 656-660
-T ok <root>/std/sql.nomi :: impl / value //! test lines 698-700
-T ok <root>/std/sql.nomi :: impl / value_position //! test lines 713-717
-T ok <root>/std/sql.nomi :: impl / get //! test lines 741-749
-T ok <root>/std/sql.nomi :: impl / to_string //! test lines 793-795
-T ok <root>/std/sql.nomi :: impl / to_string //! test lines 873-883
-T ok <root>/std/sql.nomi :: close_quietly //! test lines 1011-1035
+H 49404d99677e075491002d86989a1c409b0697d8f2eb8279d688dda48ce343c7
+T ok <root>/std/sql.nomi :: Statement //! test lines 101-104
+T ok <root>/std/sql.nomi :: impl / from_fragments //! test lines 135-139
+T ok <root>/std/sql.nomi :: impl //! test lines 163-166
+T ok <root>/std/sql.nomi :: impl / join //! test lines 186-191
+T ok <root>/std/sql.nomi :: impl / list //! test lines 209-226
+T ok <root>/std/sql.nomi :: impl / values //! test lines 235-241
+T ok <root>/std/sql.nomi :: impl / all //! test lines 258-266
+T ok <root>/std/sql.nomi :: impl / any //! test lines 275-279
+T ok <root>/std/sql.nomi :: impl / where_all //! test lines 287-293
+T ok <root>/std/sql.nomi :: impl / where_any //! test lines 301-304
+T ok <root>/std/sql.nomi :: Value //! test lines 337-338
+T ok <root>/std/sql.nomi :: impl / kind //! test line 362
+T ok <root>/std/sql.nomi :: ToSql //! test lines 388-390
+T ok <root>/std/sql.nomi :: FromSql //! test lines 403-406
+T ok <root>/std/sql.nomi :: impl //! test lines 631-636
+T ok <root>/std/sql.nomi :: Row //! test lines 657-661
+T ok <root>/std/sql.nomi :: impl / value //! test lines 699-701
+T ok <root>/std/sql.nomi :: impl / value_position //! test lines 714-718
+T ok <root>/std/sql.nomi :: impl / get //! test lines 742-750
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 794-796
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 874-884
+T ok <root>/std/sql.nomi :: close_quietly //! test lines 1012-1036
 T test result: ok. 22 passed, 0 failed
 T
 C sql_testing

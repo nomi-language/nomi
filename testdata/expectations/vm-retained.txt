@@ -1700,6 +1700,14 @@
 15-app-and-defer/logging/orders_app.nomi:boot failure	ran
 15-app-and-defer/logging/orders_app.nomi:main	ran
 15-app-and-defer/logging/orders_app.nomi:place_order	ran
+15-app-and-defer/release_test.nomi:Draft.commit	ran
+15-app-and-defer/release_test.nomi:Draft.discard	ran
+15-app-and-defer/release_test.nomi:Draft.inspect	ran
+15-app-and-defer/release_test.nomi:Draft.open	ran
+15-app-and-defer/release_test.nomi:Draft.publish	ran
+15-app-and-defer/release_test.nomi:Draft.release	ran
+15-app-and-defer/release_test.nomi:opened	ran
+15-app-and-defer/release_test.nomi:save	ran
 15-app-and-defer/with_overrides/app.nomi:App.inspect	ran
 15-app-and-defer/with_overrides/app.nomi:Level.inspect	ran
 15-app-and-defer/with_overrides/app.nomi:boot	ran
@@ -4902,6 +4910,7 @@ std/phrase.nomi:time	ran
 std/phrase.nomi:variant	ran
 std/process.nomi:Child.inspect	ran
 std/process.nomi:Child.kill	ran
+std/process.nomi:Child.release	ran
 std/process.nomi:Child.stderr	ran
 std/process.nomi:Child.stdin	ran
 std/process.nomi:Child.stdout	ran

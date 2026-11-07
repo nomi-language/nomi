@@ -26,9 +26,8 @@ fn on_each<T>(body: (Conn) -> Result<T, Error>) -> List<#(String, Result<T, Erro
     |> Iter.map(fn #(name, open) -> {
         result = case open() {
             Ok(db) -> {
-                answer = body(db)
-                sql.close_quietly(db)
-                answer
+                defer sql.close_quietly(db)
+                body(db)
             }
 
             Err(error) ->
