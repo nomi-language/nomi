@@ -208,7 +208,8 @@ close.
 The compiler checks both halves. Leave out a `defer`, and the error is
 `` `r` is never released; write `defer Reader.close_quietly(r)` after it,
 or return it ``; return `Ok` without the close, and it is `` `w` is
-discarded here: this path returns without `Writer.close(w)?` ``. The
+discarded here: this path returns without `Writer.close(w)?` ``. A
+reader dropped unread, `_ = fs.open(path)?`, is an error too. The
 editor's quick fix writes the missing lines
 ([Releasing resources](/spec/statements-and-control-flow/#releasing-resources)).
 

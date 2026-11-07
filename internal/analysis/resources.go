@@ -32,6 +32,10 @@ const UnreleasedResourceCode = "unreleased-resource"
 // Commit value to its deferred discard.
 const UncommittedResourceCode = "uncommitted-resource"
 
+// DiscardedResourceCode tags the error at an acquisition whose value is
+// dropped: bound to `_`, or the value of a body that nothing takes.
+const DiscardedResourceCode = "discarded-resource"
+
 // isResourceImpl reports whether n is an `impl Release` or `impl Commit`,
 // whose functions' bodies name the type's usual release and commit.
 func isResourceImpl(n *ast.ImplBlock) bool {
@@ -186,6 +190,11 @@ type releaseBody struct {
 	// `Writer.close(w)?`; in a body whose result is neither a Result nor a
 	// Maybe it is written with `!`.
 	propagates bool
+	// dropped holds the blocks whose value nothing takes: a statement's,
+	// and the body's when its result is Unit or it is a test's.
+	dropped map[*ast.Block]bool
+	// names are the names the body writes, which a fix's new name avoids.
+	names map[string]bool
 }
 
 // acquisition is a name a body binds to a value of a Release type from an
@@ -207,13 +216,16 @@ type acquisition struct {
 }
 
 // checkReleases applies the release rules to body, a function's or a
-// test's, whose result is result, and to each lambda in it.
-func (c *checker) checkReleases(body *ast.Block, result Type, test bool) {
+// test's, whose result is result, and to each lambda in it. dropped says
+// nothing takes the body's value, as for a test or a Unit callback; a body
+// whose result is Unit drops it too.
+func (c *checker) checkReleases(body *ast.Block, result Type, test, dropped bool) {
 	if body == nil || c.fa == nil {
 		return
 	}
 	rb := &releaseBody{block: body, tails: map[*ast.Block]bool{}, propagates: test || propagatesInto(result)}
 	markTailBlocks(body, rb.tails)
+	rb.markDropped(dropped || result == nil || IsUnitType(resolveTypeVar(result)))
 	var acqs []*acquisition
 	c.collectAcquisitions(body, rb, &acqs)
 	for _, a := range acqs {
@@ -252,6 +264,36 @@ func markTailValue(n ast.Node, tails map[*ast.Block]bool) {
 	}
 }
 
+// markDropped fills rb.dropped: the body itself when its value is dropped,
+// and each block that is the value of a statement whose value is.
+func (rb *releaseBody) markDropped(body bool) {
+	rb.dropped = map[*ast.Block]bool{}
+	rb.names = map[string]bool{}
+	if body {
+		markTailBlocks(rb.block, rb.dropped)
+	}
+	ast.Inspect(rb.block, func(n ast.Node) bool {
+		switch v := n.(type) {
+		case *ast.Lambda, *ast.FuncDef:
+			return false
+		case *ast.Ident:
+			rb.names[v.Name] = true
+		case *ast.Binding:
+			rb.names[v.Name] = true
+		case *ast.Block:
+			for i, s := range v.Stmts {
+				if isValueStmt(s) && (i < len(v.Stmts)-1 || rb.dropped[v]) {
+					if es, ok := s.(*ast.ExprStmt); ok {
+						s = es.Expr
+					}
+					markTailValue(s, rb.dropped)
+				}
+			}
+		}
+		return true
+	})
+}
+
 // collectAcquisitions finds the acquisitions under n that belong to rb. A
 // lambda is a body of its own, checked when it is met; a nested function
 // is checked as a function.
@@ -271,12 +313,13 @@ func (c *checker) collectAcquisitions(n ast.Node, rb *releaseBody, acqs *[]*acqu
 			if v.Body != nil {
 				// A lambda written as one expression has a body block the
 				// parser made, with no braces to insert a `defer` in.
-				c.checkReleases(v.Body, result, false)
+				c.checkReleases(v.Body, result, false, c.unitCallbacks[v])
 			}
 			return
 		case *ast.Block:
 			for i, s := range v.Stmts {
 				c.bindingAcquisitions(v, i, s, acqs)
+				c.checkDiscarded(rb, v, i, s)
 				visit(s)
 			}
 			return
@@ -375,24 +418,43 @@ func (c *checker) patternAcquisitions(pattern ast.Node) []*acquisition {
 }
 
 // isAcquisition reports whether e acquires: after its `?`, `!` and
-// parentheses, a call (or a pipe into one) whose result is a Result holding
-// a value of a Release type, that names no value of a Release type outside
-// a lambda. A call given one returns a view of it that the argument's
-// release covers: a transaction's `Conn` from `Conn.begin(conn)`.
+// parentheses, a call (or a pipe into one) whose result is a value of a
+// Release type, or a Result holding one, that names no value of a Release
+// type outside a lambda. A call given one returns a view of it that the
+// argument's release covers: a transaction's `Conn` from
+// `Conn.begin(conn)`. A `Reader` or `Writer` returned outside a Result is
+// no acquisition (isStreamType), nor is a constructor's value.
 func (c *checker) isAcquisition(e ast.Node) bool {
+	_, ok := c.acquired(e)
+	return ok
+}
+
+// acquired is the Release type the acquisition e acquires a value of.
+func (c *checker) acquired(e ast.Node) (Type, bool) {
 	e = stripResultOps(e)
 	switch v := e.(type) {
 	case *ast.Call:
+		if isConstructorCall(v) {
+			return nil, false
+		}
 	case *ast.Binary:
 		if v.Op != "|>" {
-			return false
+			return nil, false
 		}
 	default:
-		return false
+		return nil, false
 	}
-	et, ok := resolveTypeVar(c.fa.ExprTypes[e]).(*EnumType)
-	if !ok || et.Name != "Result" || len(et.TypeArgs) == 0 || c.resourceKindOf(et.TypeArgs[0]) == nil {
-		return false
+	held := resolveTypeVar(c.fa.ExprTypes[e])
+	if et, ok := held.(*EnumType); ok && et.Name == "Result" {
+		if len(et.TypeArgs) == 0 {
+			return nil, false
+		}
+		held = resolveTypeVar(et.TypeArgs[0])
+	} else if isStreamType(held) {
+		return nil, false
+	}
+	if c.resourceKindOf(held) == nil {
+		return nil, false
 	}
 	borrowed := false
 	ast.Inspect(e, func(n ast.Node) bool {
@@ -400,13 +462,28 @@ func (c *checker) isAcquisition(e ast.Node) bool {
 		case *ast.Lambda:
 			return false
 		case *ast.Ident:
-			if c.resourceKindOf(c.fa.ExprTypes[v]) != nil {
-				borrowed = true
-			}
+			borrowed = c.resourceKindOf(c.fa.ExprTypes[v]) != nil
+		case *ast.FieldAccess:
+			borrowed = c.resourceKindOf(c.fa.ExprTypes[v]) != nil
 		}
 		return !borrowed
 	})
-	return !borrowed
+	if borrowed {
+		return nil, false
+	}
+	return held, true
+}
+
+// isStreamType reports whether t is std/io's Reader or Writer, which std
+// makes over memory and functions (`Reader.from_text`) and borrows from
+// values that are no Release type (`Body.reader`, `Connection.reader`).
+// Only a Result holding one, an opening that can fail, acquires it.
+func isStreamType(t Type) bool {
+	p, ok := t.(*PrimitiveType)
+	if !ok || (p.Name_ != "Reader" && p.Name_ != "Writer") {
+		return false
+	}
+	return p.Origin == "std/io"
 }
 
 // stripResultOps takes the `?`, `!` and parentheses off e.
@@ -634,6 +711,117 @@ func (c *checker) yields(n ast.Node, sym *Symbol) bool {
 		return false
 	}
 	return c.refersTo(n, sym)
+}
+
+// checkDiscarded reports s, the i-th statement of b, when it acquires a
+// value and drops it: `_ = fs.open(p)?`, or an acquiring call whose value
+// is a statement's that nothing takes.
+func (c *checker) checkDiscarded(rb *releaseBody, b *ast.Block, i int, s ast.Node) {
+	var value ast.Node
+	line, col := 0, 0
+	bound := false
+	switch v := s.(type) {
+	case *ast.Binding:
+		if !ast.IsDiscardName(v.Name) || IsSynthesizedLine(v.Line) {
+			return
+		}
+		value, line, col, bound = v.Value, v.Line, v.Col, true
+	default:
+		if !isValueStmt(s) || (i == len(b.Stmts)-1 && !rb.dropped[b]) {
+			return
+		}
+		value = s
+		if es, ok := s.(*ast.ExprStmt); ok {
+			value = es.Expr
+		}
+		if span := stmtSpan(s); !span.IsZero() {
+			line, col = span.StartLine, span.StartCol
+		} else {
+			line, col = stmtStart(s)
+		}
+	}
+	held, ok := c.acquired(value)
+	if !ok || line == 0 {
+		return
+	}
+	kind := c.resourceKindOf(held)
+	typeName := typeNameHead(resourceTypeName(held))
+	name := rb.freshName(resourceVarName(typeName))
+	e := TypeError{
+		Line: line,
+		Col:  col,
+		Message: fmt.Sprintf("the `%s` this acquires is never released; bind it and write `defer %s(%s)` after it",
+			typeName, kind.release, name),
+		Code: DiscardedResourceCode,
+	}
+	// The fix binds the value to the new name, then releases it as the
+	// fix for an unreleased binding does.
+	a := &acquisition{name: name, kind: kind, block: b, index: i, stmt: s, line: line, col: col}
+	var bind parser.Edit
+	if bound {
+		v := s.(*ast.Binding)
+		bind = parser.Edit{Start: parser.Pos{Line: v.Line, Col: v.Col}, End: parser.Pos{Line: v.Line, Col: v.Col + len(v.Name)}, Text: name}
+	} else {
+		at := parser.Pos{Line: line, Col: col}
+		bind = parser.Edit{Start: at, End: at, Text: name + " = "}
+	}
+	if edit, ok := deferEdit(a, fmt.Sprintf("defer %s(%s)", kind.release, name)); ok {
+		fix := &parser.Fix{Title: fmt.Sprintf("Release the `%s`", typeName), Edits: []parser.Edit{bind, edit}}
+		if kind.commit != "" {
+			f := &commitFlow{c: c, a: a, rb: rb}
+			f.run(b, i+1)
+			for _, m := range f.misses {
+				if edit, ok := f.commitEdit(m); ok {
+					fix.Edits = append(fix.Edits, edit)
+				}
+			}
+		}
+		e.Fix = fix
+	}
+	c.report(e)
+}
+
+// resourceTypeName is the name a Release type is written by.
+func resourceTypeName(t Type) string {
+	if it, ok := t.(*InterfaceType); ok {
+		return it.Name
+	}
+	return concreteTypeName(t)
+}
+
+// resourceVarName is the name a fix binds a value of the type named
+// typeName to: the name in snake case (`reader`, `streamed_response`).
+func resourceVarName(typeName string) string {
+	if i := strings.LastIndexByte(typeName, '.'); i >= 0 {
+		typeName = typeName[i+1:]
+	}
+	var b strings.Builder
+	for i, r := range typeName {
+		if unicode.IsUpper(r) {
+			if i > 0 {
+				b.WriteByte('_')
+			}
+			r = unicode.ToLower(r)
+		}
+		b.WriteRune(r)
+	}
+	if b.Len() == 0 {
+		return "resource"
+	}
+	return b.String()
+}
+
+// freshName is name, or name with a number after it, when the body
+// already writes name.
+func (rb *releaseBody) freshName(name string) string {
+	if !rb.names[name] {
+		return name
+	}
+	for n := 2; ; n++ {
+		if c := fmt.Sprintf("%s%d", name, n); !rb.names[c] {
+			return c
+		}
+	}
 }
 
 // reportUnreleased reports a, with the fix that defers its release after

@@ -1,6 +1,6 @@
 //# The protocols the checker holds an acquired resource to (spec §9
-//# *Releasing resources*). A value of a `Release` type that a fallible call
-//# returns is the function's to give back: it defers a release of it, or
+//# *Releasing resources*). A value of a `Release` type that a call returns
+//# is the function's to give back: it defers a release of it, or
 //# hands it on. A `Commit` type's release throws its work away, so a
 //# function that defers that release commits on every path that returns
 //# normally.
@@ -22,10 +22,10 @@ import {
 /// }
 /// ```
 ///
-/// A value of the type bound from a call whose result is a `Result` (an
-/// acquisition, which can fail: `fs.create`, `process.spawn`) is released in
-/// the function that binds it: a `defer` of a call taking it, on the lines
-/// after the binding, or it is returned or stored in a value that is.
+/// A value of the type that a call returns, directly or in a `Result` (an
+/// acquisition: `fs.create`, `process.spawn`), is released in the function
+/// that binds it: a `defer` of a call taking it, on the lines after the
+/// binding, or it is returned or stored in a value that is.
 pub interface Release {
     fn release(value: self) -> Unit
 }

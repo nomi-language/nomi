@@ -40,8 +40,9 @@ func releaseActions(t *testing.T, s *Server, src, title string) []protocol.CodeA
 }
 
 // "Release `w`" defers the release after the binding and, for a writer,
-// closes it before the success return; "Commit `w`" adds the close a path
-// misses. Each fixed program checks.
+// closes it before the success return; "Release the `Reader`" binds a
+// dropped acquisition first; "Commit `w`" adds the close a path misses.
+// Each fixed program checks.
 func TestReleaseFix_DefersTheReleaseAndCommits(t *testing.T) {
 	for _, tc := range []struct{ name, title, src, want string }{
 		{
@@ -55,6 +56,12 @@ func TestReleaseFix_DefersTheReleaseAndCommits(t *testing.T) {
 			"Release `w`",
 			"import std::fs\nimport std::io.{Error, Writer}\n\nfn save(path: String) -> Result<Unit, Error> {\n    w = fs.create(path)?\n    Writer.write_text(w, \"x\")?\n    Ok(Unit)\n}\n\nfn main() {\n    _ = save(\"a\")\n}\n",
 			"import std::fs\nimport std::io.{Error, Writer}\n\nfn save(path: String) -> Result<Unit, Error> {\n    w = fs.create(path)?\n    defer Writer.discard(w)\n    Writer.write_text(w, \"x\")?\n    Writer.close(w)?\n    Ok(Unit)\n}\n\nfn main() {\n    _ = save(\"a\")\n}\n",
+		},
+		{
+			"dropped reader",
+			"Release the `Reader`",
+			"import std::fs\nimport std::io.{Error, Reader}\n\nfn touch(path: String) -> Result<Unit, Error> {\n    _ = fs.open(path)?\n    Ok(Unit)\n}\n\nfn main() {\n    _ = touch(\"a\")\n}\n",
+			"import std::fs\nimport std::io.{Error, Reader}\n\nfn touch(path: String) -> Result<Unit, Error> {\n    reader = fs.open(path)?\n    defer Reader.close_quietly(reader)\n    Ok(Unit)\n}\n\nfn main() {\n    _ = touch(\"a\")\n}\n",
 		},
 		{
 			"missing close",

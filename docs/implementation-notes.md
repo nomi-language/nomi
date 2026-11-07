@@ -3355,10 +3355,18 @@ of its `impl Release` and `impl Commit` blocks (`stripBodies`), as it keeps
 interface defaults; every other function's body is stripped.
 
 `collectAcquisitions` walks the body for bindings whose name has a Release
-type and whose value, with its `?`, `!` and parentheses taken off, is a call
-or a pipe whose type is a `Result` holding one, with no identifier of a
-Release type in it outside a lambda; `case` arms and `if` patterns over such
-a call bind them too. A name with no `defer` among its block's later
+type and whose value, with its `?`, `!` and parentheses taken off, is an
+acquiring call or pipe (`acquired`): its type is a Release type or a
+`Result` holding one, with no identifier or field access of a Release type
+in it outside a lambda, and it is no constructor call. A `Reader` or
+`Writer` outside a `Result` does not count (`isStreamType`, by std/io's
+declarations). `case` arms and `if` patterns over such a call bind them
+too. `checkDiscarded` reports an acquiring call bound to a discard name, or
+the last statement of a block whose value nothing takes, as the
+`discarded-resource` error. `markDropped` finds those blocks: a test's
+body, a body whose result is `Unit`, a lambda the checker recorded in
+`unitCallbacks` (`checkLambdaExpecting` with a `Unit` result), and the
+value blocks of a statement whose value is dropped. A name with no `defer` among its block's later
 statements whose call takes it, and that `handedOn` does not find returned,
 yielded, stored in a literal or constructor, or rebound, is the
 `unreleased-resource` error. A Commit type's deferred usual release starts a
@@ -3375,7 +3383,9 @@ analyzer has no control-flow graph to reuse.
 Each error carries a `parser.Fix`, which the language server offers as a
 quick fix: "Release `w`" inserts the `defer` on the line after the binding
 and, for a Commit type, the commit before each return the flow finds
-uncommitted; "Commit `w`" inserts the commit before its return.
+uncommitted; "Release the `Reader`" binds a dropped acquisition to a name
+the body does not write (`reader`, else `reader2`), then does the same;
+"Commit `w`" inserts the commit before its return.
 
 ## Captures
 

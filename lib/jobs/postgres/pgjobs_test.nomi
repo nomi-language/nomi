@@ -88,6 +88,7 @@ test "stuck lists jobs no worker has claimed" {
 test "prune deletes finished jobs older than the retention" {
     url = postgres.scratch()?
     db = postgres.pool(url)
+    defer sql.close_quietly(db)
     pgjobs.install(db)?
     queue = pgjobs.queue(db, url, retention: Duration.seconds(0))?
     _ = jobs.enqueue(queue, db, noop, 1)?
@@ -169,6 +170,7 @@ fn queue_error(result: Result<Queue, sql.Error>) -> String {
 test "a queue over a table made from an earlier schema.sql names what it lacks" {
     url = postgres.scratch()?
     db = postgres.pool(url)
+    defer sql.close_quietly(db)
     old_table(db)?
 
     assert queue_error(
@@ -179,6 +181,7 @@ test "a queue over a table made from an earlier schema.sql names what it lacks" 
 test "a queue names the table it names when that table is behind" {
     url = postgres.scratch()?
     db = postgres.pool(url)
+    defer sql.close_quietly(db)
     old_table(db, table: "app_jobs")?
     _ = Conn.exec(db, Sql"ALTER TABLE app_jobs ADD COLUMN priority integer NOT NULL DEFAULT 0")?
 
@@ -190,6 +193,7 @@ test "a queue names the table it names when that table is behind" {
 test "a queue over a missing table says how to create it" {
     url = postgres.scratch()?
     db = postgres.pool(url)
+    defer sql.close_quietly(db)
 
     assert queue_error(
         pgjobs.queue(db, url)
@@ -199,12 +203,14 @@ test "a queue over a missing table says how to create it" {
 test "a queue over a bad table name is an error" {
     url = postgres.scratch()?
     db = postgres.pool(url)
+    defer sql.close_quietly(db)
     assert Result.is_err(pgjobs.queue(db, url, table: "Jobs; DROP"))
 }
 
 test "install brings a table made from an earlier schema.sql up to date" {
     url = postgres.scratch()?
     db = postgres.pool(url)
+    defer sql.close_quietly(db)
     old_table(db)?
     pgjobs.install(db)?
     queue = pgjobs.queue(db, url)?
@@ -219,6 +225,7 @@ test "install brings a table made from an earlier schema.sql up to date" {
 test "schema_upgrade.sql as a migration brings an earlier table up to date" {
     url = postgres.scratch()?
     db = postgres.pool(url)
+    defer sql.close_quietly(db)
     old_table(db, table: "app_jobs")?
     _ = Conn.exec(db, file_script("schema_upgrade.sql", table: "app_jobs"))?
     queue = pgjobs.queue(db, url, table: "app_jobs")?
@@ -230,6 +237,7 @@ test "schema_upgrade.sql as a migration brings an earlier table up to date" {
 test "a table made from schema.sql, then schema_upgrade.sql, makes a queue" {
     url = postgres.scratch()?
     db = postgres.pool(url)
+    defer sql.close_quietly(db)
     _ = Conn.exec(db, file_script("schema.sql"))?
     _ = Conn.exec(db, file_script("schema_upgrade.sql"))?
     queue = pgjobs.queue(db, url)?
@@ -240,6 +248,7 @@ test "a table made from schema.sql, then schema_upgrade.sql, makes a queue" {
 test "a table made from schema.sql under another name makes a queue of that name" {
     url = postgres.scratch()?
     db = postgres.pool(url)
+    defer sql.close_quietly(db)
     _ = Conn.exec(db, file_script("schema.sql", table: "app_jobs"))?
     queue = pgjobs.queue(db, url, table: "app_jobs")?
     _ = jobs.enqueue(queue, db, noop, 1)?

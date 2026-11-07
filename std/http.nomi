@@ -1,8 +1,9 @@
 //# An HTTP client and server. A `Request` is a value; `http.fetch`
 //# sends it with the ambient client and reads the whole response, and
-//# `http.stream` returns the response with its body still streaming, for
-//# `defer Response.close(response)` to close. A status is never an error: a 404 is a `Response` whose
-//# `status` a program checks with `Status.is_success`.
+//# `http.stream` returns a `StreamedResponse`, its body still arriving,
+//# for `defer StreamedResponse.close(response)` to close. A status is never
+//# an error: a 404 is a `Response` whose `status` a program checks with
+//# `Status.is_success`.
 //#
 //# ```nomi
 //# response = http.get(Url`https://api.example.com/users`)?
@@ -62,6 +63,7 @@ import {
     maybe.Maybe.{self, None, Some}
     net
     path
+    resources.Release
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
@@ -424,7 +426,7 @@ pub enum Body {
     /// A `multipart/form-data` form; sent with its `Content-Type` and
     /// boundary unless the request sets one.
     Multipart List<FormPart>
-    /// A stream, read once. `http.stream`'s response body is one.
+    /// A stream, read once: a request's body as a server receives it.
     Stream Reader
     /// A response body a function writes as the client reads it, for
     /// streaming and server-sent events: what it writes is sent each time
@@ -1144,16 +1146,6 @@ pub struct Response {
 }
 
 impl Response {
-    /// Closes a streamed body (`http.stream`), so its connection is
-    /// released, and does nothing to any other body: the form for a
-    /// `defer` after `http.stream`.
-    pub fn close(response: Response) -> Unit {
-        case response.body {
-            .Stream(r) -> Reader.close_quietly(r)
-            _ -> Unit
-        }
-    }
-
     /// Reads one response from `r`, to a request like `request`, its body
     /// read whole: Go's `ReadResponse`.
     pub fn read(r: Reader, request: Request) -> Result<Response, Error> {
@@ -1768,6 +1760,50 @@ impl Transport {
     pub once default = Transport{}
 }
 
+/// A response whose body is still arriving: what `http.stream` and
+/// `Client.stream` return. It holds its connection until its body is
+/// closed, so `defer StreamedResponse.close(response)` follows it (spec §9
+/// *Releasing resources*). `http.fetch`'s `Response` holds its body whole.
+pub struct StreamedResponse {
+    status: Status
+    headers: Headers
+    /// The body, read as it arrives.
+    body: Reader
+    protocol: Protocol
+    /// The URL the last request went to, after any redirects.
+    url: Maybe<Url>
+    content_length: Maybe<Int>
+    /// What the TLS handshake of the connection agreed on; `None` over
+    /// plain HTTP.
+    tls: Maybe<tls.ConnectionState>
+}
+
+impl StreamedResponse {
+    /// Closes the body, so its connection is released.
+    pub fn close(response: StreamedResponse) -> Unit {
+        Reader.close_quietly(response.body)
+    }
+
+    /// `response` with its body read as a stream.
+    fn of(response: Response) -> StreamedResponse {
+        StreamedResponse{
+            status: response.status,
+            headers: response.headers,
+            body: Body.reader(response.body),
+            protocol: response.protocol,
+            url: response.url,
+            content_length: response.content_length,
+            tls: response.tls,
+        }
+    }
+}
+
+impl Release for StreamedResponse {
+    fn release(response: StreamedResponse) {
+        StreamedResponse.close(response)
+    }
+}
+
 /// A client's options.
 pub struct ClientOptions {
     /// The longest a request may take, its body included.
@@ -1877,16 +1913,32 @@ impl Client {
         Ok(response_of(exchange, Body.Bytes(http_host.body_bytes(exchange))))
     }
 
-    /// Sends `request` and returns the response with a `Body.Stream` body,
-    /// read as it arrives, of any size. Defer `Response.close` on the next
-    /// line, so the body is closed however the function ends.
-    pub fn stream(client: Client, request: Request) -> Result<Response, Error> {
+    /// Sends `request` and returns the response with its body still
+    /// arriving, read as it arrives, of any size. Defer
+    /// `StreamedResponse.close` on the next line, so the body is closed
+    /// however the function ends. A faked or round-tripped response's body
+    /// is read from memory.
+    pub fn stream(client: Client, request: Request) -> Result<StreamedResponse, Error> {
         faked: Maybe<Result<Response, Error>> = http_host.answered(request)
-        if Some(answer) = faked { return answer }
+        if Some(answer) = faked { return Result.map(answer, StreamedResponse.of) }
         Client{handle, options} = client
-        if Some(round_trip) = options.round_trip { return round_trip(request) }
+
+        if Some(round_trip) = options.round_trip {
+            return Result.map(round_trip(request), StreamedResponse.of)
+        }
+
         exchange = send_following(handle, request, True, None, options.redirects, [])?
-        Ok(response_of(exchange, Body.Stream(http_host.body_reader(exchange))))
+        head = response_of(exchange, Body.Empty)
+
+        Ok(StreamedResponse{
+            status: head.status,
+            headers: head.headers,
+            body: http_host.body_reader(exchange),
+            protocol: head.protocol,
+            url: head.url,
+            content_length: head.content_length,
+            tls: head.tls,
+        })
     }
 
     /// A `GET` of `url`.
@@ -1928,22 +1980,22 @@ pub fn fetch(request: Request) -> Result<Response, Error> {
 }
 
 /// Sends `request` with the default client and returns the response with
-/// its body still streaming, as `Client.stream` does. Defer
-/// `Response.close` on the next line.
+/// its body still arriving, as `Client.stream` does. Defer
+/// `StreamedResponse.close` on the next line.
 ///
 /// ```nomi
 /// response = http.stream(Request{url})?
 ///
-/// defer Response.close(response)
+/// defer StreamedResponse.close(response)
 /// ```
-//! import std::http.{Body, Request, Response}
+//! import std::http.{Body, Request, Response, StreamedResponse}
 //! import std::http_testing
 //! import std::url.Url
 //!
 //! fn first_line(url: Url) -> Result<Maybe<String>, Error> {
 //!     response = stream(Request{url})?
-//!     defer Response.close(response)
-//!     Reader.read_line(Body.reader(response.body)) |> Result.map_err(fn e -> Error.Body{error: e})
+//!     defer StreamedResponse.close(response)
+//!     Reader.read_line(response.body) |> Result.map_err(fn e -> Error.Body{error: e})
 //! }
 //!
 //! ran = http_testing.run(fn _ -> Ok(Response{body: Body.Text("one\ntwo\n")}), fn -> {
@@ -1952,7 +2004,7 @@ pub fn fetch(request: Request) -> Result<Response, Error> {
 //!
 //! assert ran.value == Ok(Some("one"))
 //
-pub fn stream(request: Request) -> Result<Response, Error> {
+pub fn stream(request: Request) -> Result<StreamedResponse, Error> {
     Client.stream(default_client(), request)
 }
 

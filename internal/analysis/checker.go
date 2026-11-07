@@ -14,6 +14,9 @@ import (
 type checker struct {
 	// resourceKinds caches resourceKindOf by the type's origin and name.
 	resourceKinds map[string]*resourceKind
+	// unitCallbacks holds each lambda checked as a callback whose result is
+	// Unit, which drops the value its body ends in (`Iter.each`).
+	unitCallbacks map[*ast.Lambda]bool
 	// positionalReported holds each struct literal whose values without
 	// field names have been reported (reportPositionalStructLit).
 	positionalReported map[*ast.StructLit]bool
@@ -2574,7 +2577,7 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 	}
 	c.checkSelfRecursion(fn, impl)
 	if !fn.AutoSynth && !IsSynthesizedLine(fn.Line) {
-		c.checkReleases(fn.Body, c.returnTy, false)
+		c.checkReleases(fn.Body, c.returnTy, false, false)
 	}
 }
 
@@ -4185,7 +4188,7 @@ func (c *checker) checkTestDeclWithContext(n *ast.TestDecl, contextTy Type) Type
 	}
 	defer func() { c.tryBoundary = prevBoundary }()
 	c.checkBlock(n.Body)
-	c.checkReleases(n.Body, nil, true)
+	c.checkReleases(n.Body, nil, true, true)
 	return TypeUnit
 }
 
@@ -17989,6 +17992,12 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 	c.tryBoundary = "lambda"
 	defer func() { c.tryBoundary = prevBoundary }()
 	defer c.enterBoundaryExits()()
+	if expected.Return != nil && isUnitLike(resolveTypeVar(expected.Return)) {
+		if c.unitCallbacks == nil {
+			c.unitCallbacks = map[*ast.Lambda]bool{}
+		}
+		c.unitCallbacks[n] = true
+	}
 
 	// Zero-arg lambda passed where the expected callback takes N>0 params:
 	// coerce to accept-and-ignore. The body is checked against

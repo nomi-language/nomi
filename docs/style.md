@@ -2013,7 +2013,7 @@ fn save(path: String, rows: List<String>) -> Result<Unit, io.Error> {
 
 The other pairs: `fs.open` and `Reader.close_quietly`, `fs.open_file` and
 `File.close_quietly`, `fs.make_temp_dir` and `fs.remove_all_quietly`,
-`process.spawn` and `Child.kill`, `http.stream` and `Response.close`, and a
+`process.spawn` and `Child.kill`, `http.stream` and `StreamedResponse.close`, and a
 driver's open and `sql.close_quietly`.
 
 The checker holds the rule for a type that implements `Release`, and the

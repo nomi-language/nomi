@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 699
-declared-cases 3971
+declared-cases 3972
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3477,12 +3477,13 @@ T test result: ok. 2 passed, 0 failed
 T
 C 15-app-and-defer/release_test.nomi
 E 0
-N 3
-H 2008a853d1a8626c22de5462ee9e935ad1620fbc8e8fff58bf808d19ca8b3fd3
+N 4
+H b4db56b8b01fbbeedfc2e5e47b2c49f99102277a489828218c8f5f80c8d21e8f
 T ok <root>/tests/15-app-and-defer/release_test.nomi :: the deferred discard runs however the function ends, after the publish
 T ok <root>/tests/15-app-and-defer/release_test.nomi :: a draft handed on is released by the caller
 T ok <root>/tests/15-app-and-defer/release_test.nomi :: an open that fails acquires nothing
-T test result: ok. 3 passed, 0 failed
+T ok <root>/tests/15-app-and-defer/release_test.nomi :: a draft returned directly is released by the caller
+T test result: ok. 4 passed, 0 failed
 T
 C 15-app-and-defer/supervisor_boot_only_test.nomi
 E 0
