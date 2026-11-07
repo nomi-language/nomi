@@ -436,6 +436,11 @@ func (g *gen) importIfaceMethods(d, src *ifaceDef) {
 			}
 		}
 		switch {
+		case !ok && sm.why == gapGenericIfaceFunc:
+			// A position naming the function's own type parameter has no
+			// kind until a call instantiates it (methodinst.go), which a
+			// generic default is withheld for in this file as in its own.
+			m.table = false
 		case !ok:
 			m.table, m.why = false, "non-scalar sibling file interface signature"
 		case !sm.table:

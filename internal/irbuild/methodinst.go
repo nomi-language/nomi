@@ -63,7 +63,7 @@ func (d *implDef) withheldMember(method string) (withheldMember, bool) {
 		return w, false
 	}
 	gap, withheld := d.gaps[method]
-	if !withheld || (gap.why != "generic impl function" && gap.why != "generic interface function" && gap.why != "expansive impl function") {
+	if !withheld || (gap.why != "generic impl function" && gap.why != gapGenericIfaceFunc && gap.why != "expansive impl function") {
 		return w, false
 	}
 	if d.decl != nil {
