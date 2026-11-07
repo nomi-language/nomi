@@ -172,7 +172,7 @@ func TestCheckReservedTypeName_PreludeInterfaceNames(t *testing.T) {
 var preludeInterfaceNames = []string{
 	"Add", "BitwiseAnd", "BitwiseNot", "BitwiseOr", "BitwiseXor", "Comparable", "Contains", "Debug",
 	"Discrete", "Display", "Distinct", "Divide", "ShiftLeft", "ShiftRight",
-	"Equatable", "Hashable", "Iter", "Multiply", "Productable", "Steppable", "Struct",
+	"Equatable", "Hashable", "Iter", "Multiply", "Productable", "Remainder", "Steppable", "Struct",
 	"Subtract", "Summable", "Variants",
 }
 

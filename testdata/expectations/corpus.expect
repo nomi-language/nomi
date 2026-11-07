@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 696
-declared-cases 3950
+records 697
+declared-cases 3963
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -611,8 +611,8 @@ T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/decimals_test.nomi
 E 0
-N 13
-H 66ceecb2bde5dc3d200a2bfb11c6b31172d0e9c09f75f81e4484cc81da783dc9
+N 18
+H ddfde736587742708fe12fba91b9398df0f644e320604986d172993cf9d444cc
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal literals preserve display scale
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal operators are exact
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal rounding and shaping functions are explicit
@@ -622,11 +622,16 @@ T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal ran
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal set and map keys are scale insensitive
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal arithmetic supports money-shaped totals
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal arithmetic rejects mixed numeric types
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal has no division operator
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division rounds to 34 significant digits
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: an exact decimal quotient keeps its smallest scale
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division keeps every integer digit of a large quotient
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division counts significant digits from the first non-zero one
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division by zero is a runtime error
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division takes no Int operand
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact keeps the quotient's scale when it terminates
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact is None when the quotient does not terminate
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact by zero is a runtime error
-T test result: ok. 13 passed, 0 failed
+T test result: ok. 18 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/test_helpers.nomi
 E 1
@@ -2135,6 +2140,20 @@ T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: S
 T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: an argument that does not choose an impl is an error
 T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: a generic impl beside a concrete one overlaps
 T test result: ok. 6 passed, 0 failed
+T
+C 11-interfaces-and-impls/remainder_test.nomi
+E 0
+N 8
+H ec6f8976623593a6512c8a3593a7e1691b7b1d0617fb4d8f97a03bd9d7990fcb
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder takes the sign of the left operand
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder by a NonZeroInt cannot trap
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Float remainder is IEEE fmod
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Decimal remainder is exact at the larger scale
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Duration remainder is how far into the interval
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type of its own implements Remainder
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a remainder by zero traps
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type without a Remainder impl is refused at the operator
+T test result: ok. 8 passed, 0 failed
 T
 C 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi
 E 0

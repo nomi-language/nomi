@@ -37,6 +37,7 @@ import {
     localize.{Localize, NumberParseError}
     maybe.Maybe.{self, None, Some}
     multiply.Multiply
+    remainder.Remainder
     results.Result.{self, Err, Ok}
     strings.String
     subtract.Subtract
@@ -381,6 +382,18 @@ impl Divide<Int, Duration> for Duration {
     //
     fn divide(Duration(ns), rhs: Int) -> Duration {
         Duration(nanos_in_range(ns / rhs))
+    }
+}
+
+impl Remainder<Duration, Duration> for Duration {
+    /// What is left of `lhs` after as many whole `rhs` as fit, with `lhs`'s
+    /// sign: `elapsed % Duration.minutes(15)` is how far into the current
+    /// quarter hour `elapsed` is. Traps on a zero `rhs`.
+    //! assert Duration.minutes(40) % Duration.minutes(15) == Duration.minutes(10)
+    //! assert Duration.seconds(-7) % Duration.seconds(3) == Duration.seconds(-1)
+    //
+    fn remainder(Duration(ns), Duration(by)) -> Duration {
+        Duration(ns % by)
     }
 }
 

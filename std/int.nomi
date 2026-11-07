@@ -20,6 +20,7 @@ import {
     maybe.Maybe.{self, None, Some}
     multiply.Multiply
     productable.Productable
+    remainder.Remainder
     results.Result.{self, Err, Ok}
     steppable.Steppable
     strings.String
@@ -482,6 +483,31 @@ impl Divide<NonZeroInt, Int> for Int {
     fn divide(lhs: Int, rhs: NonZeroInt) -> Int {
         NonZeroInt(n) = rhs
         lhs / n
+    }
+}
+
+impl Remainder<Int, Int> for Int {
+    /// `lhs % rhs`: the remainder of `/`'s division, which truncates toward
+    /// zero, so it takes the sign of `lhs`. `(a / b) * b + a % b == a`.
+    /// `Int.modulo` takes the divisor's sign instead. Traps on a zero `rhs`.
+    //! assert 7 % 3 == 1
+    //! assert -7 % 3 == -1
+    //! assert 7 % -3 == 1
+    //! assert Int.remainder(-7, -3) == -1
+    //
+    host fn remainder(lhs: Int, rhs: Int) -> Int
+}
+
+impl Remainder<NonZeroInt, Int> for Int {
+    /// The remainder by a divisor that cannot be zero, so it cannot trap.
+    /// Takes the sign of `lhs`, as `%` does.
+    //! nz = Int.to_non_zero(3)?
+    //! assert Int.remainder(-10, nz) == -1
+    //! assert 10 % nz == 1
+    //
+    fn remainder(lhs: Int, rhs: NonZeroInt) -> Int {
+        NonZeroInt(n) = rhs
+        lhs % n
     }
 }
 

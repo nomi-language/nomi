@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 81
-declared-cases 934
+declared-cases 940
 failing 0
 C actors
 E 0
@@ -242,8 +242,8 @@ T ok Currency.is_iso
 T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
-N 23
-H efd1bb84190840a3ccbb3776c4630e5ae6ce3a61f35992f75377156c599db549
+N 25
+H 082402f2d19cc9edc98e357946d7a6b4206978f058701d785d585183a38bb5a1
 T ok Decimal.to_int
 T ok Decimal.to_float
 T ok Decimal.divide
@@ -265,12 +265,14 @@ T ok Decimal.parse_in
 T ok Decimal.parse_percent_in
 T ok Decimal.to_string (impl Display for Decimal)
 T ok Decimal.empty_sum (impl Summable for Decimal)
+T ok Decimal.divide Divide<Decimal, Decimal> (impl Divide<Decimal, Decimal> for Decimal)
+T ok Decimal.remainder (impl Remainder<Decimal, Decimal> for Decimal)
 T ok Decimal.empty_product (impl Productable for Decimal)
 T ok Decimal.step_by (impl Steppable for Decimal)
 C duration
 E 0
-N 24
-H 7c0eb3847feb51e280a20328c399abc87f29f727b7fa37dc92880da320fa3517
+N 25
+H 65a8c3ba58676dee066933e14df276630e13e38c83d5a4e814ecfc6ad7f2ed80
 T ok Duration.nanoseconds
 T ok Duration.microseconds
 T ok Duration.milliseconds
@@ -293,6 +295,7 @@ T ok Duration.empty_sum (impl Summable for Duration)
 T ok Duration.subtract (impl Subtract<Duration, Duration> for Duration)
 T ok Duration.multiply (impl Multiply<Int, Duration> for Duration)
 T ok Duration.divide (impl Divide<Int, Duration> for Duration)
+T ok Duration.remainder (impl Remainder<Duration, Duration> for Duration)
 T ok Duration.to_string (impl Display for Duration)
 T ok Duration.inspect (impl Debug for Duration)
 C embed
@@ -311,8 +314,8 @@ T ok Files.paths
 T ok Files.sub
 C float
 E 0
-N 37
-H 5469ca179cc08c356fbce0347f5820c1d803aa7466666244a0a6f77259c2f6eb
+N 38
+H 80639a22a3a5d2ae99df6eb83365480e1bb7b8aedafe0a42b2d71d170f614b36
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -349,6 +352,7 @@ T ok Float.parse_percent_in
 T ok Float.to_string (impl Display for Float)
 T ok Float.empty_sum (impl Summable for Float)
 T ok Float.empty_product (impl Productable for Float)
+T ok Float.remainder (impl Remainder<Float, Float> for Float)
 T ok Float.inspect (impl Debug for Float)
 C fs
 E 0
@@ -525,8 +529,8 @@ T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Insta
 T ok Instant.subtract Subtract<Instant, Duration> (impl Subtract<Instant, Duration> for Instant)
 C int
 E 0
-N 38
-H 74fd8df1728ee36d9d4838c5a7ec7b74b4599c93ad1f29dfa508c2bfb698124f
+N 40
+H a1bdd3f9e4eb80d97ffea68b90435210bc8876912d8305e64d7d8d14be901615
 T ok type Int
 T ok Int.to_non_zero
 T ok Int.to_positive
@@ -557,6 +561,8 @@ T ok Int.to_string (impl Display for Int)
 T ok Int.empty_sum (impl Summable for Int)
 T ok Int.empty_product (impl Productable for Int)
 T ok Int.divide Divide<NonZeroInt, Int> (impl Divide<NonZeroInt, Int> for Int)
+T ok Int.remainder Remainder<Int, Int> (impl Remainder<Int, Int> for Int)
+T ok Int.remainder Remainder<NonZeroInt, Int> (impl Remainder<NonZeroInt, Int> for Int)
 T ok Int.bitwise_and (impl BitwiseAnd<Int, Int> for Int)
 T ok Int.bitwise_or (impl BitwiseOr<Int, Int> for Int)
 T ok Int.bitwise_xor (impl BitwiseXor<Int, Int> for Int)

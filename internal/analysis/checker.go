@@ -6953,50 +6953,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 
 	switch n.Op {
-	case "+", "-", "*", "/", "&&&", "|||", "^^^", "<<<", ">>>":
+	case "+", "-", "*", "/", "%", "&&&", "|||", "^^^", "<<<", ">>>":
 		if left == nil || right == nil {
 			return left // best effort
 		}
 		return c.checkOperatorBinary(n, left, right, expected)
-
-	case "%":
-		if left == nil || right == nil {
-			return left // best effort
-		}
-		// Try unify first so a fresh TypeVar on either side (e.g. `prev`
-		// destructured from `Map.get(acc, k)` when acc is `Map<?α, ?β>`)
-		// binds to the concrete operand type. Fall back to TypesEqual.
-		mismatch := false
-		if err := c.unify(left, right, nil); err != nil {
-			if !TypesEqual(left, right) {
-				mismatch = true
-			}
-		}
-		if mismatch {
-			c.addError(n.Line, n.Col, c.typef(
-				"binary %s type mismatch: %s vs %s", n.Op, left, right))
-			return left
-		}
-		// Resolve TypeVars before the numeric check — `prev + v` binding
-		// `prev`'s TypeVar to Int via the unify above leaves left as the
-		// (now-resolved) TypeVar, not the TypeInt singleton.
-		leftResolved := left
-		if tv, ok := left.(*TypeVar); ok && tv.Resolved != nil {
-			leftResolved = tv.Resolved
-		}
-		if n.Op == "%" {
-			// Modulo is defined only on Int (spec §11 *Integer division and
-			// remainder*): Float and Decimal have no `%`. The mixed-operand
-			// check above already rejected Int vs Float.
-			if leftResolved != TypeInt {
-				c.addError(n.Line, n.Col, fmt.Sprintf(
-					"modulo is not defined on %s; `%%` takes two Int operands", left))
-			}
-		} else if leftResolved != TypeInt && leftResolved != TypeFloat && leftResolved != TypeDecimal {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"binary %s operands must be Int, Float, or Decimal, got %s", n.Op, left))
-		}
-		return left
 
 	case "==", "!=":
 		// Operands must be the same type. Use unify first so a fresh TypeVar
@@ -7174,6 +7135,7 @@ var operatorInterfaces = []operatorInterface{
 	{Op: "-", Interface: "Subtract", Method: "subtract", Verb: "subtract"},
 	{Op: "*", Interface: "Multiply", Method: "multiply", Verb: "multiply"},
 	{Op: "/", Interface: "Divide", Method: "divide", Verb: "divide"},
+	{Op: "%", Interface: "Remainder", Method: "remainder", Verb: "remainder"},
 	{Op: "&&&", Interface: "BitwiseAnd", Method: "bitwise_and", Verb: "bitwise and"},
 	{Op: "|||", Interface: "BitwiseOr", Method: "bitwise_or", Verb: "bitwise or"},
 	{Op: "^^^", Interface: "BitwiseXor", Method: "bitwise_xor", Verb: "bitwise xor"},
@@ -7230,10 +7192,6 @@ func (c *checker) checkOperatorBinary(n *ast.Binary, left, right, expected Type)
 	if !ok {
 		return left
 	}
-	if n.Op == "/" && decimalDivision(left, right) {
-		c.addError(n.Line, n.Col, decimalDivisionMessage)
-		return TypeDecimal
-	}
 	if result, ok := c.checkOperatorInterface(n, opIface, left, right, expected); ok {
 		return result
 	}
@@ -7254,33 +7212,6 @@ func (c *checker) checkOperatorBinary(n *ast.Binary, left, right, expected Type)
 	c.addError(n.Line, n.Col, fmt.Sprintf(
 		"binary %s operands must use a left-hand type that implements %s, got %s", n.Op, opIface.Interface, left))
 	return left
-}
-
-// decimalDivisionMessage is the error at a `/` with a Decimal operand.
-// Decimal has no `/`: whether an exact quotient terminates depends on the
-// divisor's value, so an operator that stopped the program on `10d / 3d`
-// would pass tests that divide by 2 and stop in production on 3. The two
-// functions it names are the divisions std/decimal declares.
-const decimalDivisionMessage = "Decimal has no `/`: write `Decimal.divide(a, b, scale, mode)` to round, " +
-	"or `Decimal.divide_exact(a, b)` for a quotient that must terminate"
-
-// decimalDivision reports whether `left / right` divides a Decimal: a
-// Decimal on the left, or one on the right of an Int, a Float or a value
-// whose type is not known yet. A Decimal on the right of any other type is
-// that type's own `Divide` impl to answer (`impl Divide<Decimal, Money> for
-// Money`).
-func decimalDivision(left, right Type) bool {
-	l, r := resolveTypeVar(left), resolveTypeVar(right)
-	if l == TypeDecimal {
-		return true
-	}
-	if r != TypeDecimal {
-		return false
-	}
-	if _, unknown := l.(*TypeVar); unknown {
-		return true
-	}
-	return l == TypeInt || l == TypeFloat
 }
 
 func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterface, left, right, expected Type) (Type, bool) {
@@ -9211,11 +9142,6 @@ func (c *checker) recordPartialOperatorCallType(n *ast.Call, ft *FuncType) {
 // finishOperatorInterfaceCall selects the impl of an operator function's
 // call `Type.add(a, b)` from its operands' types and answers its result.
 func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInterface, left, right, expected Type) (Type, bool) {
-	if opIface.Op == "/" && decimalDivision(left, right) {
-		at := operandPos(n, n.Line, n.Col)
-		c.addError(at.Line, at.Col, decimalDivisionMessage)
-		return TypeDecimal, true
-	}
 	rhsExpected, result, matched, ambiguous, _ := c.selectOperatorImpl(opIface, left, right, expected)
 	if len(ambiguous) > 0 {
 		at := operandPos(n, n.Line, n.Col)

@@ -1144,6 +1144,12 @@
 11-interfaces-and-impls/multiple_instantiations_test.nomi:holds_by	ran
 11-interfaces-and-impls/multiple_instantiations_test.nomi:number	ran
 11-interfaces-and-impls/multiple_instantiations_test.nomi:text	ran
+11-interfaces-and-impls/remainder_test.nomi:Minutes.inspect	ran
+11-interfaces-and-impls/remainder_test.nomi:Minutes.remainder	ran
+11-interfaces-and-impls/remainder_test.nomi:rem	ran
+11-interfaces-and-impls/remainder_test.nomi:rem	ran
+11-interfaces-and-impls/remainder_test.nomi:rem	ran
+11-interfaces-and-impls/remainder_test.nomi:trap_text	ran
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi:Error.inspect	ran
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi:Error.to_string	ran
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi:Seed.from_int	ran
