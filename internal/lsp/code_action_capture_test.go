@@ -33,6 +33,14 @@ func TestUseCapture_RewritesAOneStepLambda(t *testing.T) {
 		{"a then stage", "fn divide(x: Int, y: Int) -> Int {\n    x / y\n}\n\n", "dbg 10 |> then ‸fn n -> divide(100, n)", "dbg 10 |> then &divide(100, &1)"},
 		{"a call in another argument", "", "xs = Iter.map([1], ‸fn x -> Int.max(x, Int.abs(-3))) |> Iter.to_list()\ndbg xs", "xs = Iter.map([1], &Int.max(&1, Int.abs(-3))) |> Iter.to_list()"},
 		{"string", "", "ids = Iter.map([1, 2], ‸fn x -> \"id ${x}\") |> Iter.to_list()\ndbg ids", "ids = Iter.map([1, 2], &\"id ${&1}\") |> Iter.to_list()"},
+		{"two steps", "", "xs = Iter.map([1], ‸fn x -> x * 2 + 1) |> Iter.to_list()\ndbg xs", "xs = Iter.map([1], &(&1 * 2 + 1)) |> Iter.to_list()"},
+		{"two uses", "", "xs = Iter.map([1], ‸fn n -> n * n) |> Iter.to_list()\ndbg xs", "xs = Iter.map([1], &(&1 * &1)) |> Iter.to_list()"},
+		{"a use inside a call", "", "dbg \"level\" |> then ‸fn t -> t == String.reverse(t)", "dbg \"level\" |> then &(&1 == String.reverse(&1))"},
+		{"nested use", "", "xs = Iter.map([1], ‸fn x -> Int.max(x + 1, 0)) |> Iter.to_list()\ndbg xs", "xs = Iter.map([1], &Int.max(&1 + 1, 0)) |> Iter.to_list()"},
+		{"a field read and a use", pointDecl, "xs = Iter.map([Point{x: 1, y: 2}], ‸fn p -> p.x + p.y) |> Iter.to_list()\ndbg xs", "xs = Iter.map([Point{x: 1, y: 2}], &(&1.x + &1.y)) |> Iter.to_list()"},
+		{"a field read below an operand", pointDecl, "xs = Iter.map([Point{x: 1, y: 2}], ‸fn p -> Int.max(Int.abs(p.x), 0)) |> Iter.to_list()\ndbg xs", "xs = Iter.map([Point{x: 1, y: 2}], &Int.max(Int.abs(&1.x), 0)) |> Iter.to_list()"},
+		{"a slot that computes", "", "ids = Iter.map([1], ‸fn x -> \"id ${x + 1}\") |> Iter.to_list()\ndbg ids", "ids = Iter.map([1], &\"id ${&1 + 1}\") |> Iter.to_list()"},
+		{"two parameters, the first used twice", "", "f: (Int, Int) -> Int = ‸fn a, b -> a * a + b\ndbg f(1, 2)", "f: (Int, Int) -> Int = &(&1 * &1 + &2)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := checkRefactor(t, captureMain(c.decls, c.body), "Use a capture", protocol.CodeActionKindRefactorRewrite)
@@ -142,22 +150,18 @@ func TestUseCapture_KeepsALambdaTheRuleKeeps(t *testing.T) {
 		name, decls, body string
 		allowed           []string
 	}{
-		{"two steps", "", "xs = Iter.map([1], ‸fn x -> x * 2 + 1) |> Iter.to_list()\ndbg xs", nil},
-		{"two uses", "", "xs = Iter.map([1], ‸fn n -> n * n) |> Iter.to_list()\ndbg xs", nil},
 		{"pattern", "", "xs = Iter.map([#(1, 2)], ‸fn #(_, v) -> v) |> Iter.to_list()\ndbg xs", nil},
 		{"a bare field read", pointDecl, "xs = Iter.map([Point{x: 1, y: 2}], ‸fn p -> p.x) |> Iter.to_list()\ndbg xs", nil},
-		{"a field read and a use", pointDecl, "xs = Iter.map([Point{x: 1, y: 2}], ‸fn p -> p.x + p.y) |> Iter.to_list()\ndbg xs", nil},
-		{"a field read used twice", pointDecl, "xs = Iter.map([Point{x: 1, y: 2}], ‸fn p -> p.x * p.x) |> Iter.to_list()\ndbg xs", nil},
-		{"a field read below an operand", pointDecl, "xs = Iter.map([Point{x: 1, y: 2}], ‸fn p -> Int.max(Int.abs(p.x), 0)) |> Iter.to_list()\ndbg xs", nil},
 		{"a field read out of order", pointDecl, "sub: (Point, Point) -> Int = ‸fn a, b -> b.x - a.x\ndbg sub(Point{x: 1, y: 0}, Point{x: 2, y: 0})", nil},
 		{"a field read piped", pointDecl, "xs = Iter.map([Point{x: 1, y: 2}], ‸fn p -> p.x |> Int.abs()) |> Iter.to_list()\ndbg xs", nil},
 		{"seed", "", "total = Iter.reduce([1, 2], ‸0, fn acc, x -> acc + x)\ndbg total", nil},
 		{"no expected type", "", "f = ‸fn x: Int -> x > 2\ndbg f(3)", nil},
 		{"out of order", "", "sub: (Int, Int) -> Int = ‸fn a, b -> b - a\ndbg sub(1, 2)", nil},
-		{"nested use", "", "xs = Iter.map([1], ‸fn x -> Int.max(x + 1, 0)) |> Iter.to_list()\ndbg xs", nil},
 		{"and", "", "ready = True\nxs = Iter.filter([True], ‸fn b -> b and ready) |> Iter.to_list()\ndbg xs", nil},
 		{"a list where an Iter is declared", "", "ns = Iter.map([[1], [2, 3]], ‸fn xs -> Iter.count(xs)) |> Iter.to_list()\ndbg ns", nil},
-		{"a slot that computes", "", "ids = Iter.map([1], ‸fn x -> \"id ${x + 1}\") |> Iter.to_list()\ndbg ids", nil},
+		{"a use in a lambda of its own", "", "xs = Iter.map([1], ‸fn x -> Iter.map([2], fn y -> y + x)) |> Iter.to_list()\ndbg xs", nil},
+		{"a capture inside", "", "xs = Iter.map([[1]], ‸fn x -> Iter.map(x, &(&1 + 1))) |> Iter.to_list()\ndbg xs", nil},
+		{"the second parameter read first", "", "f: (Int, Int) -> Int = ‸fn a, b -> b * a + a\ndbg f(1, 2)", nil},
 		{"block body", "", "xs = Iter.map([1], ‸fn x -> {\n    x + 1\n}) |> Iter.to_list()\ndbg xs", nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
