@@ -429,7 +429,7 @@ func TestCodeAction_AddImport_IsTheImportTheHelpNames(t *testing.T) {
 		{"fn main() {\n  _m = Method.Post\n}\n", []string{"std::http.Method"}},
 		{"fn f(_n: Noun) -> Int {\n  1\n}\n", []string{"std::message.Noun"}},
 		{"fn main() {\n  io.inspect(1)\n}\n", []string{"std::io"}},
-		{"fn f(_m: Message) -> Int {\n  1\n}\n", []string{"std::mail.Message", "std::message.Message"}},
+		{"fn f(_m: Message) -> Int {\n  1\n}\n", []string{"std::mail.Message", "std::message.Message", "std::websocket.Message"}},
 	}
 	for _, c := range cases {
 		content, nodes, fa, diags := addImportFixture(t, c.src)

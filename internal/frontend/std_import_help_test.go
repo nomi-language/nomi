@@ -36,15 +36,15 @@ func TestAStdNameWithoutItsImportNamesTheImport(t *testing.T) {
 			"import std::io\nimport std::locale.Locale\nimport std::message.Noun\n\n" + noun +
 				"message shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$count}`\n\n" +
 				"fn main() {\n    io.print(Message.format(shoe_count(shoe, 3), Locale`en`))\n}\n",
-			[]string{"main.nomi:10:14: undefined type or variant 'Message'\n  help: import `std::mail.Message` or `std::message.Message`"},
+			[]string{"main.nomi:10:14: undefined type or variant 'Message'\n  help: import `std::mail.Message`, `std::message.Message` or `std::websocket.Message`"},
 		},
 		{
 			"Message.format in a file with no message",
 			"import std::io\nimport std::locale.Locale\n\n" +
 				"fn show(m: Message) -> String {\n    Message.format(m, Locale`en`)\n}\n\nfn main() {\n    io.print(\"\")\n}\n",
 			[]string{
-				"main.nomi:4:12: unknown type \"Message\"\n  help: import `std::mail.Message` or `std::message.Message`",
-				"main.nomi:5:5: undefined type or variant 'Message'\n  help: import `std::mail.Message` or `std::message.Message`",
+				"main.nomi:4:12: unknown type \"Message\"\n  help: import `std::mail.Message`, `std::message.Message` or `std::websocket.Message`",
+				"main.nomi:5:5: undefined type or variant 'Message'\n  help: import `std::mail.Message`, `std::message.Message` or `std::websocket.Message`",
 			},
 		},
 		{
