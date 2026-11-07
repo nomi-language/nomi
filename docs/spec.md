@@ -184,14 +184,16 @@ These words are reserved and cannot name anything:
 `return`, `self`, `struct`, `tap`, `test`, `then`, `todo`, `type`,
 `typealias`, `unreachable`, `when`, `where`, `with`.
 
-`when` has no construct, and neither has `extern`. `extern fn` is the error
+`when` stands only before an arm's guard (§10 *Guards*). `extern` has no
+construct: `extern fn` is the error
 ``runtime-provided declarations use `host fn`, not `extern fn` ``, and
 `extern` anywhere else is
 `` unexpected 'extern'; runtime-provided declarations use `host`, and Go package handles use `gopkg` ``.
 
 These words have a meaning only where their construct stands, and are
 ordinary names elsewhere: `host` (§19), `open` (§12), `embeds` (§4),
-`phrase`, `noun` and `embed` (§18), and `group`, `clock`, `boot` and `setup` (§17).
+`phrase`, `noun` and `embed` (§18), `concurrent` (§16), and `group`,
+`clock`, `boot`, `setup` and `subtests` (§17).
 
 `derive`, `gopkg` and `go` may name a parameter or a binding, but a
 statement that begins with one of them always starts that declaration. So

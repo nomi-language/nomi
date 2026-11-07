@@ -1058,6 +1058,41 @@ from `mf2.PluralExamples`, which scans 0 to 1000 under the locale's rules
 and writes runs (`2–4, 22–24, 32–34, …`). Text a pattern writes has no
 hover, so a catalog entry's own hover answers there.
 
+**Keyword hover** (`internal/hoverdoc/keywords.go`, `hoverdoc.KeywordAt`,
+called first by `textDocumentHover`). Every keyword's hover is a row of one
+table, `keywordDocs`: the word, the context it stands in (`""` for its main
+use), the construct as Nomi code, one to three sentences from the spec, and
+the tour or spec page that teaches it. `KeywordAt` lexes the file only when
+the word under the cursor is a reserved or contextual word
+(`lexer.ReservedWords`, `lexer.ContextualWords`), then reads the context
+from the neighbouring tokens and the nodes whose span holds the keyword:
+`as` in an import, a `gopkg` or a pattern; `case`, `if` and `dbg` after a
+`|>`; `else` of a binding (`ast.BindingElse` at the keyword); `or` in an
+`ast.OrPattern`; `for` and `with` on a `derive` line; `type` after `host` or
+before a `go` binding; `where self`. Some rows add what the place holds:
+`return` the function it leaves and its result type (a lambda's from
+`ExprTypes`), `break` and `continue` the call their callback is passed to,
+`self` the interface or impl receiver, `pub` the declaration it publishes.
+A contextual word is a keyword only where an AST node records its
+construct at that position (a group's `clock`, `boot` and `setup`
+positions, `ast.Subtests`, `ast.ConcurrentBlock`, `ast.KeywordDecl`, ...),
+or where its tokens are its construct's (`host fn`, `open fn` in an
+interface, `embeds` starting a line of an enum, `derive Name` starting a
+line); elsewhere the hover falls through to the name's. Where the analysis
+already hovers the token, a row says what to do with that hover: keep it
+and add the link when it explains the keyword with its types (`if`,
+`case`, `then`, `assert`, `impl`, the word operators), keep it alone for
+`fn`, whose declaration and lambda hovers are the function's, ignore it
+for `self` in an interface, and otherwise keep it with the row's text
+below. `TestKeywordDocsCoverTheLexer` fails when a reserved or contextual
+word has no row for its main use, `TestContextualWordsAreListed`
+(`internal/parser`) when the parser recognizes a lexeme that
+`lexer.ContextualWords` lacks, and `TestKeywordHoverLinksResolve`
+(`cmd/nomi-docgen`) when a row links a page or anchor the site does not
+have, read from the pages the generators would write and the tour's
+chapters (`siteAnchors`). The tour's own hover (`hoverdoc.At`) does not
+call it.
+
 "Add plural forms" is `mf2.AddPluralForms`: it keeps the declarations,
 adds `.input {$name :integer}` unless one declares the variable, adds
 `.match`, and asks `mf2.Selectors` which keys the selector needs in the
