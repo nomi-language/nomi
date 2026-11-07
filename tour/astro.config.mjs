@@ -96,6 +96,7 @@ const referenceItems = [
 		'ranges',
 		'regex',
 		'remainder',
+		'resources',
 		'results',
 		'reverse',
 		'sessions',
