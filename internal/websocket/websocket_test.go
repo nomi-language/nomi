@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-// RFC 6455 §1.3's example key and its accept value.
+// RFC 6455 section 1.3's example key and its accept value.
 func TestAcceptKey_TheRFCExample(t *testing.T) {
 	if got := AcceptKey("dGhlIHNhbXBsZSBub25jZQ=="); got != "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" {
 		t.Fatalf("AcceptKey = %q", got)

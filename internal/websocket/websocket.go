@@ -26,7 +26,7 @@ import (
 	"unicode/utf8"
 )
 
-// Opcodes (RFC 6455 §5.2).
+// Opcodes (RFC 6455 section 5.2).
 const (
 	opContinuation = 0x0
 	opText         = 0x1
@@ -36,7 +36,7 @@ const (
 	opPong         = 0xA
 )
 
-// Close codes (RFC 6455 §7.4.1).
+// Close codes (RFC 6455 section 7.4.1).
 const (
 	CloseNormal          = 1000
 	CloseGoingAway       = 1001
@@ -275,7 +275,7 @@ type frame struct {
 	payload []byte
 }
 
-// readFrame reads one frame, checking what RFC 6455 §5 requires of it.
+// readFrame reads one frame, checking what RFC 6455 section 5 requires of it.
 // held is the size of the message assembled so far, for the limit.
 func (c *Conn) readFrame(ctx context.Context, held int64, assembling bool) (frame, error) {
 	if c.opts.IdleTimeout > 0 {
@@ -448,7 +448,7 @@ func (c *Conn) peerClosed(payload []byte) error {
 	return term
 }
 
-// validReceivedCode is RFC 6455 §7.4's codes a close frame may carry:
+// validReceivedCode is RFC 6455 section 7.4's codes a close frame may carry:
 // the defined ones, the registered 1012 to 1014, and 3000 to 4999.
 func validReceivedCode(code int) bool {
 	switch {
