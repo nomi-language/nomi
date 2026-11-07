@@ -6953,50 +6953,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 
 	switch n.Op {
-	case "+", "-", "*", "/", "&&&", "|||", "^^^", "<<<", ">>>":
+	case "+", "-", "*", "/", "%", "&&&", "|||", "^^^", "<<<", ">>>":
 		if left == nil || right == nil {
 			return left // best effort
 		}
 		return c.checkOperatorBinary(n, left, right, expected)
-
-	case "%":
-		if left == nil || right == nil {
-			return left // best effort
-		}
-		// Try unify first so a fresh TypeVar on either side (e.g. `prev`
-		// destructured from `Map.get(acc, k)` when acc is `Map<?α, ?β>`)
-		// binds to the concrete operand type. Fall back to TypesEqual.
-		mismatch := false
-		if err := c.unify(left, right, nil); err != nil {
-			if !TypesEqual(left, right) {
-				mismatch = true
-			}
-		}
-		if mismatch {
-			c.addError(n.Line, n.Col, c.typef(
-				"binary %s type mismatch: %s vs %s", n.Op, left, right))
-			return left
-		}
-		// Resolve TypeVars before the numeric check — `prev + v` binding
-		// `prev`'s TypeVar to Int via the unify above leaves left as the
-		// (now-resolved) TypeVar, not the TypeInt singleton.
-		leftResolved := left
-		if tv, ok := left.(*TypeVar); ok && tv.Resolved != nil {
-			leftResolved = tv.Resolved
-		}
-		if n.Op == "%" {
-			// Modulo is defined only on Int (spec §11 *Integer division and
-			// remainder*): Float and Decimal have no `%`. The mixed-operand
-			// check above already rejected Int vs Float.
-			if leftResolved != TypeInt {
-				c.addError(n.Line, n.Col, fmt.Sprintf(
-					"modulo is not defined on %s; `%%` takes two Int operands", left))
-			}
-		} else if leftResolved != TypeInt && leftResolved != TypeFloat && leftResolved != TypeDecimal {
-			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"binary %s operands must be Int, Float, or Decimal, got %s", n.Op, left))
-		}
-		return left
 
 	case "==", "!=":
 		// Operands must be the same type. Use unify first so a fresh TypeVar
@@ -7174,6 +7135,7 @@ var operatorInterfaces = []operatorInterface{
 	{Op: "-", Interface: "Subtract", Method: "subtract", Verb: "subtract"},
 	{Op: "*", Interface: "Multiply", Method: "multiply", Verb: "multiply"},
 	{Op: "/", Interface: "Divide", Method: "divide", Verb: "divide"},
+	{Op: "%", Interface: "Remainder", Method: "remainder", Verb: "remainder"},
 	{Op: "&&&", Interface: "BitwiseAnd", Method: "bitwise_and", Verb: "bitwise and"},
 	{Op: "|||", Interface: "BitwiseOr", Method: "bitwise_or", Verb: "bitwise or"},
 	{Op: "^^^", Interface: "BitwiseXor", Method: "bitwise_xor", Verb: "bitwise xor"},

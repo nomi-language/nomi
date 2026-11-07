@@ -3052,14 +3052,13 @@ func (g *gen) emitStdDefaultWrappers(f *stdFunc, fd *ast.FuncDef) {
 
 // --- call sites -----------------------------------------------------------
 
-// stdOperatorIfaces is the operator-to-interface mapping std declares. `%` is
-// absent because std declares no Modulo interface: `%` on a named type has
-// nothing to dispatch to and keeps refusing.
+// stdOperatorIfaces is the operator-to-interface mapping std declares.
 var stdOperatorIfaces = map[string]string{
 	"+":   "Add.add",
 	"-":   "Subtract.subtract",
 	"*":   "Multiply.multiply",
 	"/":   "Divide.divide",
+	"%":   "Remainder.remainder",
 	"&&&": "BitwiseAnd.bitwise_and",
 	"|||": "BitwiseOr.bitwise_or",
 	"^^^": "BitwiseXor.bitwise_xor",

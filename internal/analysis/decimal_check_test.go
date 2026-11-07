@@ -1,9 +1,6 @@
 package analysis_test
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 // A decimal literal types as Decimal, and the blessed operators on two
 // Decimals type-check cleanly.
@@ -126,53 +123,44 @@ func TestDecimalMixedComparisonRejected(t *testing.T) {
 	expectStdlibError(t, errs, "mismatch")
 }
 
-// Modulo is not defined on Decimal — a Decimal % Decimal is a compile error.
-func TestDecimalModuloRejected(t *testing.T) {
-	src := `fn f() -> Decimal {
-  5.0d % 2d
+// `%` dispatches through `Remainder`: Decimal, Float and Duration have
+// impls, and Decimal and Float meet a `Remainder` bound.
+func TestRemainderOnTheStdNumbersTypechecks(t *testing.T) {
+	src := `import std::duration.Duration
+
+fn rem<T>(a: T, b: T) -> T where T: Remainder<T, T> {
+  a % b
+}
+
+fn f() -> Bool {
+  d = 5.0d % 2d
+  x = 7.5 % 2.0
+  quarter = Duration.minutes(40) % Duration.minutes(15)
+  d == 1.0d and x == 1.5 and rem(10.5d, 3d) == 1.5d and rem(1.5, 1.0) == 0.5 and quarter == Duration.minutes(10)
 }
 `
 	_, errs := checkSourceWithStdlib(src)
-	found := false
-	for _, e := range errs {
-		if strings.Contains(e.Message, "modulo") {
-			found = true
-			break
-		}
-	}
-	if !found {
-		msgs := make([]string, len(errs))
-		for i, e := range errs {
-			msgs[i] = e.Error()
-		}
-		t.Fatalf("expected a 'modulo is not defined on Decimal' error, got %d errors:\n  %s",
-			len(errs), strings.Join(msgs, "\n  "))
-	}
+	expectNoStdlibErrors(t, errs)
 }
 
-// Float has no `%` (spec §8 *Integer division and remainder*), so a Float %
-// Float is a compile error, at the operator, rather than a program that
-// traps on every run.
-func TestFloatModuloRejected(t *testing.T) {
-	src := `fn f(a: Float, b: Float) -> Float {
+// A type with no `Remainder` impl gets the missing-impl error `/` gives a
+// type with no `Divide`, at the operator.
+func TestRemainderWithoutAnImplRejected(t *testing.T) {
+	src := `type Score Int
+
+fn f(a: Score, b: Score) -> Score {
   a % b
 }
 `
-	_, errs := checkSourceWithStdlib(src)
-	want := "modulo is not defined on Float; `%` takes two Int operands"
-	for _, e := range errs {
-		if e.Message == want {
-			if e.Line != 2 || e.Col != 5 {
-				t.Fatalf("error at %d:%d, want 2:5", e.Line, e.Col)
-			}
-			return
-		}
+	errs := buildWithStdlibForDerive(src).TypeErrors
+	want := "no impl of `Remainder` for `Score` (required via remainder operator `%`)"
+	e, ok := deriveDiag(errs, want)
+	if !ok {
+		t.Fatalf("expected %q, got %v", want, errs)
 	}
-	msgs := make([]string, len(errs))
-	for i, e := range errs {
-		msgs[i] = e.Error()
+	if e.Line != 4 || e.Col != 5 {
+		t.Fatalf("error at %d:%d, want 4:5", e.Line, e.Col)
 	}
-	t.Fatalf("expected %q, got %d errors:\n  %s", want, len(errs), strings.Join(msgs, "\n  "))
 }
 
 // Int % Int stays accepted.

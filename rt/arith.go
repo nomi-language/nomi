@@ -73,15 +73,10 @@ func NegFloat(a float64) float64 { return -a }
 
 // --- Float arithmetic ------------------------------------------------------
 
-// FloatModuloText is the fault `%` on Float reports. Exported for the reason
-// DecimalModuloText below is: a caller that needs the string rather
-// than the trap (internal/vm does) calls this instead of retyping it.
-func FloatModuloText(line int) string {
-	return fmt.Sprintf("line %d: modulo not supported on floats", line)
-}
-
-// FloatModuloError is FloatModuloText as the fault the VM returns.
-func FloatModuloError(line int) error { return positioned(line, FloatModuloText(line)) }
+// ModFloat is Nomi's `%` on Float: IEEE 754's fmod, a - b * trunc(a / b)
+// computed exactly, with a's sign. A zero b or an infinite a is NaN, and an
+// infinite b answers a. It never faults.
+func ModFloat(a, b float64) float64 { return math.Mod(a, b) }
 
 // --- Decimal arithmetic ----------------------------------------------------
 //
@@ -89,6 +84,8 @@ func FloatModuloError(line int) error { return positioned(line, FloatModuloText(
 // arbitrary-precision base-10, so a sum's scale is the larger of its operands'
 // and a product's is the sum of them. There is deliberately no wrapping form
 // and no overflow check, which is why the type exists beside Int.
+//
+// `%` is exact too: a - b * trunc(a / b) at the larger scale (Decimal.Rem).
 //
 // `/` rounds: a quotient keeps QuoDigits (34) significant digits, half-even,
 // and an exact one that fits keeps its smallest exact scale (Decimal.Quo).
@@ -101,12 +98,6 @@ func FloatModuloError(line int) error { return positioned(line, FloatModuloText(
 // own line. Its fault text lives here once. `internal/vm`'s
 // `TestTrapText_OneHomePerText` derives every `line %d:` text this package
 // declares and fails if the VM spells one a second time.
-
-// DecimalModuloText is the fault `%` on Decimal reports. The checker rejects it,
-// so this is the runtime backstop, kept because it costs one function.
-func DecimalModuloText(line int) string {
-	return fmt.Sprintf("line %d: modulo is not defined on Decimal", line)
-}
 
 // AddDecimal is Nomi's `+` on Decimal. Exact; never fails.
 func AddDecimal(a, b Decimal) Decimal { return a.Add(b) }
@@ -145,10 +136,13 @@ func DecimalQuoTooLongText(line int) string {
 // latter would be correct too, and would allocate a zero to do it.
 func NegDecimal(v Decimal) Decimal { return v.Negate() }
 
-// ModDecimal is Nomi's `%` on Decimal, which is not defined: it always traps.
+// ModDecimal is Nomi's `%` on Decimal: exact (Decimal.Rem). A zero divisor
+// traps with Int's `%` text.
 func ModDecimal(a, b Decimal, line int) Decimal {
-	trapAt(line, DecimalModuloText(line))
-	return Decimal{}
+	if b.IsZero() {
+		trapAt(line, divByZeroText(line))
+	}
+	return a.Rem(b)
 }
 
 // EqDecimal is Nomi's `==` on Decimal, and it is scale-insensitive: `1.50d`

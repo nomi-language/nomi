@@ -460,9 +460,9 @@ Some operators call interface functions:
 
 - `==` uses [`Equatable`](/reference/equatable/), when the type implements it.
 - `<`, `>` and the other comparisons use [`Comparable`](/reference/comparable/).
-- `+`, `-`, `*` and `/` use [`Add`](/reference/add/),
-  [`Subtract`](/reference/subtract/), [`Multiply`](/reference/multiply/) and
-  [`Divide`](/reference/divide/).
+- `+`, `-`, `*`, `/` and `%` use [`Add`](/reference/add/),
+  [`Subtract`](/reference/subtract/), [`Multiply`](/reference/multiply/),
+  [`Divide`](/reference/divide/) and [`Remainder`](/reference/remainder/).
 
 The arithmetic interfaces take two type parameters: the type of the right-hand
 side, and the type of the result. So the same interface covers adding two

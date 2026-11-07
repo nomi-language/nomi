@@ -119,7 +119,7 @@ func isDir(path string) bool {
 // project-build path explicitly handles it after iterating this slice.
 var StdlibLoadOrder = []string{
 	"display", "debug", "equatable", "hashable", "comparable",
-	"add", "subtract", "multiply", "divide",
+	"add", "subtract", "multiply", "divide", "remainder",
 	"unit", "bool", "maybe", "results",
 	"literals", "assertions", "testing",
 	"discrete", "steppable",

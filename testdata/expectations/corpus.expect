@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 693
-declared-cases 3952
+records 694
+declared-cases 3960
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2117,6 +2117,20 @@ T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: S
 T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: an argument that does not choose an impl is an error
 T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: a generic impl beside a concrete one overlaps
 T test result: ok. 6 passed, 0 failed
+T
+C 11-interfaces-and-impls/remainder_test.nomi
+E 0
+N 8
+H ec6f8976623593a6512c8a3593a7e1691b7b1d0617fb4d8f97a03bd9d7990fcb
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder takes the sign of the left operand
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder by a NonZeroInt cannot trap
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Float remainder is IEEE fmod
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Decimal remainder is exact at the larger scale
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Duration remainder is how far into the interval
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type of its own implements Remainder
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a remainder by zero traps
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type without a Remainder impl is refused at the operator
+T test result: ok. 8 passed, 0 failed
 T
 C 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi
 E 0

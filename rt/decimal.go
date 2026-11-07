@@ -473,6 +473,14 @@ func (v Decimal) DivRound(b Decimal, scale int32, mode RoundingMode) (Decimal, e
 	return Decimal{Mantissa: q, Scale: scale}, nil
 }
 
+// Rem is a - b * trunc(a / b), exactly: the remainder of the division that
+// truncates toward zero, with a's sign, at the larger of the two scales
+// (10.5 rem 3 is 1.5, 10 rem 2.50 is 0.00). The caller checks b for zero.
+func (v Decimal) Rem(b Decimal) Decimal {
+	am, bm, scale := alignScales(v, b)
+	return Decimal{Mantissa: am.Rem(am, bm), Scale: scale}
+}
+
 // QuoDigits is how many significant digits `/` keeps of a quotient that does
 // not end within them: IEEE 754 decimal128's precision, Java's
 // MathContext.DECIMAL128.

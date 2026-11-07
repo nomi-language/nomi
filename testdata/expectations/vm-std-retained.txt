@@ -446,6 +446,7 @@ decimal.nomi:decimal.Decimal.parse_percent_in default 3	ran
 duration.nomi:Duration.Add<Duration, Duration>.add	ran
 duration.nomi:Duration.Divide<Int, Duration>.divide	ran
 duration.nomi:Duration.Multiply<Int, Duration>.multiply	ran
+duration.nomi:Duration.Remainder<Duration, Duration>.remainder	ran
 duration.nomi:Duration.Subtract<Duration, Duration>.subtract	ran
 duration.nomi:Duration.as_hours	ran
 duration.nomi:Duration.as_micros	ran
@@ -553,6 +554,7 @@ instant.nomi:Instant.inspect	ran
 instant.nomi:Instant.is_before	ran
 instant.nomi:Instant.to_seconds	ran
 int.nomi:Int.Divide<NonZeroInt, Int>.divide	ran
+int.nomi:Int.Remainder<NonZeroInt, Int>.remainder	ran
 int.nomi:Int.abs	ran
 int.nomi:Int.compare	ran
 int.nomi:Int.empty_product	ran

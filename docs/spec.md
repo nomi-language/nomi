@@ -3224,9 +3224,9 @@ fn main() {
 ### Operators and precedence
 
 The operator set is fixed. A program cannot define an operator or change a
-precedence. The arithmetic operators `+`, `-`, `*` and `/` and the bitwise
-operators dispatch through std interfaces (*Operators through interfaces*);
-`%` works only on `Int`.
+precedence. The arithmetic operators `+`, `-`, `*`, `/` and `%` and the
+bitwise operators dispatch through std interfaces (*Operators through
+interfaces*).
 
 Precedence, from loosest to tightest:
 
@@ -3263,10 +3263,10 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
 
 `+`, `-`, `*`, `/` and `%`, and prefix `-`.
 
-- `Int`, `Float` and `Decimal` have `+`, `-`, `*` and prefix `-` over two
-  operands of one type. `Int` and `Float` have `/`. `Int` alone has `%`:
-  `a % b` on two Floats is ``modulo is not defined on Float; `%` takes two
-  Int operands``, at the `%`.
+- `Int`, `Float` and `Decimal` have `+`, `-`, `*`, `/`, `%` and prefix `-`
+  over two operands of one type. `%` is the remainder of `/`'s truncating
+  division and takes the sign of the left operand (*Integer division and
+  remainder*).
 
 - The numeric types never mix. `1 + 2.0`, `1 + 1.50d`, `1 < 2.0` and `1 ==
   1.0` are compile errors (`binary + type mismatch: Int vs Float`, `equality
@@ -3334,9 +3334,11 @@ sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
 
 - `/` and `%` trap on a zero divisor: `line N: division by zero` (§11
   *Traps, `Maybe` and `Result`*).
-- `/` with a `NonZeroInt` on the right uses std's `Divide<NonZeroInt, Int>`
-  impl, which cannot trap.
-- `Float` has no `%`.
+- `/` and `%` with a `NonZeroInt` on the right use std's `Divide<NonZeroInt,
+  Int>` and `Remainder<NonZeroInt, Int>` impls, which cannot trap.
+- `Float`'s `%` is IEEE 754's fmod: `a - b * trunc(a / b)` computed exactly,
+  with the sign of `a` (`-7.5 % 2.0 == -1.5`). It never traps: a zero divisor
+  or an infinite dividend gives NaN, and an infinite divisor gives `a`.
 
 Floored division and modulo, powers, roots and digits are functions in
 [std::int](/reference/int/).
@@ -3345,8 +3347,8 @@ Floored division and modulo, powers, roots and digits are functions in
 
 Taught in [Scalars and Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
 
-`Decimal` (§4 *Primitive Types*) has `+`, `-`, `*`, `/`, the comparisons and
-equality. `+`, `-` and `*` never round. The scale grows as needed: `1.50d +
+`Decimal` (§4 *Primitive Types*) has `+`, `-`, `*`, `/`, `%`, the comparisons
+and equality. `+`, `-` and `*` never round. The scale grows as needed: `1.50d +
 1.5d == 3.00d` and `1.50d * 1.5d == 2.250d`.
 
 `/` rounds. A quotient is kept to 34 significant digits, rounded half-even,
@@ -3376,8 +3378,10 @@ rounds to a scale and `RoundingMode` you name, for an answer whose digits are
 fixed (cents, a rate to four places). `Decimal.divide_exact` returns `None`
 for a quotient that does not end.
 
-`Decimal` has no `%`. `a % b` with a `Decimal` operand is the error
-``modulo is not defined on Decimal; `%` takes two Int operands``.
+`%` is exact: `a - b * q`, where `q` is the quotient truncated toward zero.
+It takes the sign of `a`, never rounds, and has the larger of the two scales:
+`10.5d % 3d == 1.5d`, `7.25d % 0.5d` is `0.25d`, `-7.5d % 2d == -1.5d` and
+`10d % 2.50d` is `0.00d`. A zero divisor traps as `Int`'s does.
 
 Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
 `True`. Scale is kept for display: `Decimal.scale(1.50d) == 2` and
@@ -3387,8 +3391,9 @@ Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
 
 Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#operators-that-dispatch).
 
-`+`, `-`, `*` and `/` are the prelude interfaces `Add<Rhs, Out>`,
-`Subtract<Rhs, Out>`, `Multiply<Rhs, Out>` and `Divide<Rhs, Out>`. The left
+`+`, `-`, `*`, `/` and `%` are the prelude interfaces `Add<Rhs, Out>`,
+`Subtract<Rhs, Out>`, `Multiply<Rhs, Out>`, `Divide<Rhs, Out>` and
+`Remainder<Rhs, Out>`. The left
 operand is the implementing type. The type arguments name the right operand's
 type and the result's:
 
@@ -3419,7 +3424,9 @@ fn main() {
   right operand's type (§12 *Several instantiations for one type*): `Instant -
   Duration` is an `Instant` and `Instant - Instant` a `Duration`.
 - std implements arithmetic for `Int`, `Float` and `Decimal`, and `Add` for
-  `String` and `Bytes`.
+  `String` and `Bytes`. `Duration` has `Remainder<Duration, Duration>`:
+  `elapsed % Duration.minutes(15)` is how far into the current quarter hour
+  `elapsed` is.
 - Generic code that uses an operator names the bound: `where T: Add<Step,
   Out>`.
 - An operator impl may be generic over the receiver's type parameters. Its
@@ -3429,7 +3436,8 @@ fn main() {
   expects Set<Int>, got Int`.
 - An operand type with no impl is an error at the operator that names the
   interface: ``no impl of `BitwiseAnd` for `Float` (required via bitwise and
-  operator `&&&`)``.
+  operator `&&&`)``, and for a `type Score Int` with no `Remainder`, ``no impl
+  of `Remainder` for `Score` (required via remainder operator `%`)``.
 
 **Summable.** A type whose `+` takes two of its values and returns one may
 implement the prelude interface `Summable`. `empty_sum()` is the sum of no

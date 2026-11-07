@@ -95,6 +95,7 @@ const referenceItems = [
 		'random',
 		'ranges',
 		'regex',
+		'remainder',
 		'results',
 		'reverse',
 		'sessions',

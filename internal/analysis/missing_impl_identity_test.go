@@ -275,11 +275,11 @@ func TestImplIdentity_TheFallbackPopulationIsClosed(t *testing.T) {
 const implIdentityFallbackPopulation = "Byte/BitwiseAnd Byte/BitwiseNot Byte/BitwiseOr Byte/BitwiseXor " +
 	"Bytes/Add Chunks/Iter Cron/CheckedLiteral Date/Add Date/Subtract DateTime/Add " +
 	"DateTime/Subtract Decimal/Add Decimal/Divide Decimal/Multiply " +
-	"Decimal/Subtract Duration/Add Duration/Divide " +
-	"Duration/Multiply Duration/Subtract Float/Add Float/Divide " +
-	"Float/Multiply Float/Subtract Instant/Add Instant/Subtract " +
+	"Decimal/Remainder Decimal/Subtract Duration/Add Duration/Divide " +
+	"Duration/Multiply Duration/Remainder Duration/Subtract Float/Add Float/Divide " +
+	"Float/Multiply Float/Remainder Float/Subtract Instant/Add Instant/Subtract " +
 	"Int/Add Int/BitwiseAnd Int/BitwiseNot Int/BitwiseOr " +
-	"Int/BitwiseXor Int/Divide Int/Multiply Int/ShiftLeft " +
+	"Int/BitwiseXor Int/Divide Int/Multiply Int/Remainder Int/ShiftLeft " +
 	"Int/ShiftRight Int/Subtract Lines/Iter List/Add Map/Add " +
 	"Money/Add Money/Multiply Money/Subtract NaiveDateTime/Add " +
 	"NaiveDateTime/Subtract OffsetDateTime/Add " +

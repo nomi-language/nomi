@@ -71,7 +71,8 @@ the operation.
 - The number types never mix. `1 + 2.0` is
   `binary + type mismatch: Int vs Float`; convert with `Int.to_float` or
   `Float.to_int`, which is `None` for NaN and the infinities.
-- `Float` has no `%`.
+- `%` works on `Float` and `Decimal` too, with the dividend's sign:
+  `-7.5 % 2.0` is `-1.5`, and `1.0 % 0.0` is NaN.
 
 Spec: [Integer division and remainder](/spec/expressions/#integer-division-and-remainder),
 [Integer arithmetic is exact](/spec/expressions/#integer-arithmetic-is-exact),

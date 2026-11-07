@@ -87,7 +87,9 @@ test result: ok. 1 passed, 0 failed
 - A `Decimal` literal ends in `d`: `1.50d`. `+`, `-` and `*` are exact, and
   `/` rounds to 34 significant digits, half-even, keeping an exact quotient
   exact: `10.00d / 4d == 2.5d`. `Decimal.divide(a, b, 2, .HalfEven)` names the
-  scale instead. An `Int` and a `Decimal` never mix in one operator: write
+  scale instead. `%` is the remainder with the left operand's sign on `Int`,
+  `Float` and `Decimal` alike (`-7 % 3 == -1`; `Int.modulo` is the floored
+  form). An `Int` and a `Decimal` never mix in one operator: write
   `Int.to_decimal(n) / 100d`.
 - The constants are `True`, `False`, `None` and `Unit`. There is no `null`.
   Each is a pattern as well: `Ok(Unit) -> ...` matches a `Result<Unit, E>`.
@@ -118,6 +120,7 @@ test "literals" {
     assert "${name} has ${count}" == "Ada has 2"
     assert pair.second == name
     assert Int.to_decimal(1999) / 100d == 19.99d
+    assert -7.5d % 2d == -1.5d
     assert `a\n` == "a\\n"
     assert [first, ..rest] = [1, 2, 3]
     assert first == 1 and rest == [2, 3]

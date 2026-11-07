@@ -14,6 +14,7 @@ import {
     maybe.Maybe.{self, None, Some}
     multiply.Multiply
     productable.Productable
+    remainder.Remainder
     results.Result.{self, Err, Ok}
     steppable.Steppable
     strings.String
@@ -384,6 +385,19 @@ impl Divide<Decimal, Decimal> for Decimal {
     //! assert Decimal.to_string(-2d / 3d) == "-0.6666666666666666666666666666666667"
     //
     host fn divide(lhs: Decimal, rhs: Decimal) -> Decimal
+}
+
+impl Remainder<Decimal, Decimal> for Decimal {
+    /// `lhs % rhs`: `lhs - rhs * q`, where `q` is the quotient truncated
+    /// toward zero. Exact, never rounds, and takes the sign of `lhs`; the
+    /// scale is the larger of the operands'. A zero `rhs` traps, as Int's
+    /// `%` does.
+    //! assert 10.5d % 3d == 1.5d
+    //! assert Decimal.to_string(7.25d % 0.5d) == "0.25"
+    //! assert -7.5d % 2d == -1.5d
+    //! assert Decimal.to_string(10d % 2.50d) == "0.00"
+    //
+    host fn remainder(lhs: Decimal, rhs: Decimal) -> Decimal
 }
 
 impl Productable for Decimal {

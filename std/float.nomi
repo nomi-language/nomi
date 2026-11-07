@@ -16,6 +16,7 @@ import {
     maybe.Maybe
     multiply.Multiply
     productable.Productable
+    remainder.Remainder
     results.Result.{self, Err, Ok}
     strings.String
     subtract.Subtract
@@ -483,6 +484,20 @@ impl Productable for Float {
 
 impl Divide<Float, Float> for Float {
     host fn divide(lhs: Float, rhs: Float) -> Float
+}
+
+impl Remainder<Float, Float> for Float {
+    /// `lhs % rhs`: IEEE 754's `fmod`, `lhs - rhs * trunc(lhs / rhs)` computed
+    /// exactly, so it takes the sign of `lhs` and never traps. A zero `rhs`
+    /// or an infinite `lhs` gives NaN, and an infinite `rhs` gives `lhs`.
+    //! assert 7.5 % 2.0 == 1.5
+    //! assert -7.5 % 2.0 == -1.5
+    //! assert 7.5 % -2.0 == 1.5
+    //! assert Float.is_nan(1.0 % 0.0)
+    //! assert Float.is_nan(Float.positive_infinity() % 2.0)
+    //! assert 3.0 % Float.positive_infinity() == 3.0
+    //
+    host fn remainder(lhs: Float, rhs: Float) -> Float
 }
 
 impl Debug for Float {
