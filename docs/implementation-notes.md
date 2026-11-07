@@ -1083,17 +1083,17 @@ interface, `embeds` starting a line of an enum, `derive Name` starting a
 line); elsewhere the hover falls through to the name's. Where the analysis
 already hovers the token, a row says what to do with that hover: keep it
 and add the link when it explains the keyword with its types (`if`,
-`case`, `then`, `assert`, `impl`, the word operators), keep it alone for
-`fn`, whose declaration and lambda hovers are the function's, ignore it
-for `self` in an interface, and otherwise keep it with the row's text
-below. `TestKeywordDocsCoverTheLexer` fails when a reserved or contextual
+`case`, `then`, `assert`, `impl`, a lambda's `fn`, the word operators),
+ignore it for `self` in an interface, and otherwise keep it with the
+row's text below (a declaration's `fn` under the function's hover). `TestKeywordDocsCoverTheLexer` fails when a reserved or contextual
 word has no row for its main use, `TestContextualWordsAreListed`
 (`internal/parser`) when the parser recognizes a lexeme that
 `lexer.ContextualWords` lacks, and `TestKeywordHoverLinksResolve`
 (`cmd/nomi-docgen`) when a row links a page or anchor the site does not
 have, read from the pages the generators would write and the tour's
-chapters (`siteAnchors`). The tour's own hover (`hoverdoc.At`) does not
-call it.
+chapters (`siteAnchors`). The tour's own hover (`hoverdoc.At`, which the
+wasm build's `nomiHover` and `nomiHoverIn` call) asks it first too, as
+`textDocumentHover` does.
 
 "Add plural forms" is `mf2.AddPluralForms`: it keeps the declarations,
 adds `.input {$name :integer}` unless one declares the variable, adds

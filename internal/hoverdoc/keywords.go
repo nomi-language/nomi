@@ -32,12 +32,9 @@ const (
 	// adds the keyword's text and link below it.
 	appendKeyword existingHover = iota
 	// typedKeyword keeps the analysis's hover, which explains this keyword
-	// with the types at hand (`if: Bool -> Int`), and adds the link.
+	// with the types at hand (`if: Bool -> Int`, a lambda's type and where
+	// its parameter types come from), and adds the link.
 	typedKeyword
-	// analysisKeyword leaves the analysis's hover as it is: the `fn` of a
-	// declaration answers with the function, and the `fn` of a lambda with
-	// the lambda's type and where its parameter types come from.
-	analysisKeyword
 	// ownKeyword ignores the analysis's hover.
 	ownKeyword
 )
@@ -116,10 +113,10 @@ var keywordDocs = []keywordDoc{
 		link: "/spec/lexical-structure/#keywords"},
 	{word: "fn", form: "fn name(params) -> Result { body }",
 		text: "Declares a function. Every parameter has a type, the result type is written unless it is `Unit`, and the body's last expression is the result.",
-		link: "/functions-and-lambdas/#defining-a-function", existing: analysisKeyword},
+		link: "/functions-and-lambdas/#defining-a-function"},
 	{word: "fn", context: "lambda", form: "fn params -> body",
 		text: "A lambda, a function with no name. Its parameters are written without parentheses, and their types may come from the function type the position expects.",
-		link: "/functions-and-lambdas/#lambdas", existing: analysisKeyword},
+		link: "/functions-and-lambdas/#lambdas", existing: typedKeyword},
 	{word: "for", form: "impl Interface for Type { ... }",
 		text: "Names the type the `impl` implements the interface for.",
 		link: "/interfaces-and-dispatch/#defining-and-implementing-an-interface"},
@@ -356,10 +353,7 @@ func renderKeyword(d keywordDoc, extra, existing string) string {
 		text += " " + extra
 	}
 	if existing != "" && d.existing != ownKeyword {
-		switch d.existing {
-		case analysisKeyword:
-			return existing
-		case typedKeyword:
+		if d.existing == typedKeyword {
 			return existing + "\n\n" + link
 		}
 		return existing + "\n\n---\n\n" + text + "\n\n" + link

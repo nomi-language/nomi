@@ -82,10 +82,10 @@ test "parses" {
 			}
 			for offset := 0; offset < 2; offset++ {
 				pos := analysis.Pos{Line: line + 1, Col: col + 1 + offset}
-				if got := hoverdoc.At(fa, nodes, pos); got != c.want {
+				if got := hoverdoc.At(fa, nodes, src, pos); got != c.want {
 					t.Errorf("tour hover on character %d = %q, want %q", offset+1, got, c.want)
 				}
-				if got, _, _, _ := hoverdoc.SyntaxAt(editor, editorNodes, pos); got != c.want {
+				if got := hoverdoc.At(editor, editorNodes, src, pos); got != c.want {
 					t.Errorf("editor hover on character %d = %q, want %q", offset+1, got, c.want)
 				}
 			}
