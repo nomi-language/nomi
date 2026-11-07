@@ -6030,7 +6030,13 @@ fn main() {
   FromJson`) need none.
 - **Fields.** Each field's type must implement the interface, checked at the
   derive: ``no impl of `Equatable` for `User` (required via `derive Equatable
-  for Wrapper`, field `id`)``. An interface-typed field is not checked there,
+  for Wrapper`, field `id`)``, with the help to derive or implement it on
+  `User`. A variant's payload is checked the same way, named by its variant.
+  When the field's type is a std type, which a program cannot derive or
+  implement an interface for, the help says so: ``only std can implement
+  `Equatable` for `Json.ShapeError`; wrap it in a type of your own that
+  implements `Equatable` ``. Every derivable interface but `Debug`, which
+  every type has, is checked. An interface-typed field is not checked there,
   since its concrete type is known only at run time. A function has no
   equality, so a field that is or holds one cannot take a derived
   `Equatable`, `Hashable` or `Comparable`: ``no impl of `Equatable` for `(Int)
