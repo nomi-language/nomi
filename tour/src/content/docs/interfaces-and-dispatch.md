@@ -623,13 +623,18 @@ derive Comparable for Version
 fn main() {
     dbg Version{major: 1, minor: 9} < Version{major: 1, minor: 10}
     dbg Version{major: 2, minor: 0} < Version{major: 1, minor: 10}
+    dbg Version.max(Version{major: 1, minor: 9}, Version{major: 1, minor: 10})
 }
 
 ```
 <!-- expect
 dbg line 9: Version{major: 1, minor: 9} < Version{major: 1, minor: 10} = True
 dbg line 10: Version{major: 2, minor: 0} < Version{major: 1, minor: 10} = False
+dbg line 11: Version.max(Version{major: 1, minor: 9}, Version{major: 1, minor: 10}) = Version{major: 1, minor: 10}
 -->
+
+Every `Comparable` type also has `min`, `max` and `clamp`, as `Version.max`
+shows. `Int.clamp(n, 0, 100)` holds a number to a range, both ends included.
 
 On an enum, `derive Comparable` ranks the variants in the order they are
 declared, and compares payloads only between two values of the same variant.

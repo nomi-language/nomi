@@ -10511,6 +10511,8 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// polymorphic-recursion check (recordInstantiation).
 	var instArgs [][2]Type
 	var openSlots []int
+	// openArgs is each open slot's `&1`, for its hover.
+	var openArgs []ast.Node
 	// holeTypes is the type each open slot takes from its partial
 	// capture's position (partialHoleType).
 	holeTypes := map[int]Type{}
@@ -10545,6 +10547,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// solved what they can.
 		if isPlaceholderArg(arg) {
 			openSlots = append(openSlots, slot)
+			openArgs = append(openArgs, arg)
 			// A partial capture whose position expects a function of known
 			// parameters is called with arguments of those types, as the
 			// lambda it stands for is (`&Iter.flatten(&1)` where a
@@ -10915,6 +10918,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			if slot < len(calleeDefaults) && calleeDefaults[slot] {
 				defaults++
 			}
+			// The `&1` hovers as the parameter it leaves open, as one in a
+			// call to a function with no type parameters does.
+			c.registerArgSlotHint(openArgs[i], n.Func, slot, params[i])
 		}
 		// The open slots and the result share those variables.
 		return &FuncType{Params: params, Return: whole.Return, DefaultCount: defaults}

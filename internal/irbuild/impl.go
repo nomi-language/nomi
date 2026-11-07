@@ -571,6 +571,11 @@ func (g *gen) methodDispatchGap(d *ifaceDef, im *ast.InterfaceMethod, m *ifaceMe
 // table still exists. See dict.go and stdiface.go.
 const gapMultiSelf = "interface function with more than one self-typed parameter"
 
+// gapGenericIfaceFunc is an interface function with a type parameter of its
+// own, or a `where` subject nothing binds: withheld from each implementing
+// block and instantiated per call (methodinst.go).
+const gapGenericIfaceFunc = "generic interface function"
+
 // erasedReceiverGap names what stops an ERASED RECEIVER from selecting an
 // implementation of m, from m's resolved SHAPE alone.
 //
@@ -632,7 +637,7 @@ func (g *gen) methodSignatureGap(im *ast.InterfaceMethod, m *ifaceMethod) (strin
 		// its unbound `where` subjects: `fn pick<K>(…) where K: Comparable` has
 		// both, and two arms with one answer would each mask the other's
 		// absence. See ifaceinst.go.
-		return "generic interface function", true
+		return gapGenericIfaceFunc, true
 	case im.Extern:
 		return "host-backed interface function", true
 	case m.shape.resultNestedSelf():

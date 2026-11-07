@@ -2255,6 +2255,18 @@ natural order implement `Comparable`: `Int`, `Float`, `Decimal`, `String`,
 `Bool`, `Duration` and the calendar types. `List<T>` and `Vector<T>` are
 `Comparable`, lexicographically, when `T` is. `Map` and `Set` are not.
 
+`Comparable` also gives every implementing type `min`, `max` and `clamp`,
+open defaults written over `compare`: `Int.min(a, b)`, `Date.clamp(day,
+first, last)`, `Version.max(a, b)` on a derived impl, or `Comparable.min(a,
+b)` in a function generic over `T: Comparable`. A tie returns the first
+argument. `clamp(value, low, high)` holds `value` to `low..high`, both ends
+included, and a `low` greater than `high` traps, naming both bounds as
+`Debug` writes them: `Comparable.clamp: low 10 is greater than high 1`.
+`Float` overrides all three: `min` and `max` are IEEE 754-2019's `minimum`
+and `maximum` (NaN if either operand is NaN, and `-0.0` below `0.0`), and
+`clamp` keeps a NaN value NaN and traps on a NaN bound (`Comparable.clamp:
+low NaN is not a number`).
+
 A tuple is `Comparable` when every element is: the first elements decide
 unless they are `Equal`, then the second, and so on, and an element after
 the deciding one is never compared. `#(1, "b") < #(2, "a")`. Ordering a

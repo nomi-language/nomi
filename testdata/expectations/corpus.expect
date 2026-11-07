@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 697
-declared-cases 3963
+records 698
+declared-cases 3968
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1857,6 +1857,17 @@ T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes
 T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: an embeds enum's value held as Display renders through the enum's impl
 T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: containers held as Debug are boxed too
 T test result: ok. 4 passed, 0 failed
+T
+C 11-interfaces-and-impls/comparable_defaults_test.nomi
+E 0
+N 5
+H 9675471c0d2393fb44e1561fc760736310bfe2274f608498a4e96878ffa6811b
+T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a derived Comparable has min, max and clamp
+T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a tie returns the first argument
+T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: clamp through a generic bound
+T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a NaN value stays NaN, a NaN bound traps
+T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: clamp with low above high traps, naming both bounds
+T test result: ok. 5 passed, 0 failed
 T
 C 11-interfaces-and-impls/container_impls/container_impls_test.nomi
 E 0

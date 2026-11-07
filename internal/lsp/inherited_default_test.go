@@ -67,3 +67,44 @@ func TestInheritedDefaultThroughTheTypeInTheEditor(t *testing.T) {
 		t.Errorf("hover on describe = %q, want the default's signature at Square", text)
 	}
 }
+
+// Hover on an interface's function shows its `///` doc beside the
+// signature, as a hover on a function an impl writes does: interface
+// qualified (`Shape.describe`, `Comparable.min`) and as a default a type
+// inherits (`Square.describe`, `Int.min`), a program's interface and std's.
+func TestHoverShowsAnInterfaceFunctionsDoc(t *testing.T) {
+	main := "import shape.Shape\nimport square.Square\n\nfn main() {\n" +
+		"    dbg Square.describe(Square{side: 3})\n" +
+		"    dbg Shape.describe(Square{side: 3})\n" +
+		"    dbg Int.min(3, 4)\n" +
+		"    dbg Comparable.min(3, 4)\n}\n"
+	s, uri, _ := inheritedDefaultProject(t, main)
+	for _, c := range []struct {
+		name      string
+		line, col uint32
+		want      string
+	}{
+		{"Square.describe", 4, 16, "Says the shape's area."},
+		{"Shape.describe", 5, 15, "Says the shape's area."},
+		{"Int.min", 6, 13, "The lesser of `a` and `b` by `compare`"},
+		{"Comparable.min", 7, 20, "The lesser of `a` and `b` by `compare`"},
+	} {
+		res, err := s.textDocumentHover(nil, &protocol.HoverParams{
+			TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+				TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
+				Position:     protocol.Position{Line: c.line, Character: c.col},
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res == nil {
+			t.Errorf("%s: no hover", c.name)
+			continue
+		}
+		text := res.Contents.(protocol.MarkupContent).Value
+		if !strings.Contains(text, "fn ") || !strings.Contains(text, c.want) {
+			t.Errorf("hover on %s = %q, want its signature and %q", c.name, text, c.want)
+		}
+	}
+}

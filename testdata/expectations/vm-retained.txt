@@ -888,6 +888,13 @@
 11-interfaces-and-impls/boxed_existentials/protocols.nomi:Vector<String>.show	ran
 11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi:circle_shape	ran
 11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi:shown	ran
+11-interfaces-and-impls/comparable_defaults_test.nomi:Entry.compare	ran
+11-interfaces-and-impls/comparable_defaults_test.nomi:Entry.inspect	ran
+11-interfaces-and-impls/comparable_defaults_test.nomi:Version.compare	ran
+11-interfaces-and-impls/comparable_defaults_test.nomi:Version.inspect	ran
+11-interfaces-and-impls/comparable_defaults_test.nomi:bounded	ran
+11-interfaces-and-impls/comparable_defaults_test.nomi:bounded	ran
+11-interfaces-and-impls/comparable_defaults_test.nomi:bounded	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:List<Int>.size	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:Maybe<String>.size	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	ran

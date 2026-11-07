@@ -499,6 +499,8 @@ func RtFuncs() []Binding {
 		{Name: "float.Float.to_int", Fn: rt.FloatToInt},
 		{Name: "float.float_bits", Fn: rt.FloatBits},
 		{Name: "float.require_tolerance", Fn: rt.FloatRequireTolerance},
+		{Name: "float.require_clamp_bounds", Fn: rt.FloatRequireClampBounds},
+		{Name: "comparable.clamp_reversed", Fn: rt.ComparableClampReversed},
 		{Name: "float.Float.pow", Fn: rt.FloatPow},
 		{Name: "float.Float.sqrt", Fn: rt.FloatSqrt},
 		{Name: "float.Float.exp", Fn: rt.FloatExp},
