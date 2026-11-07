@@ -2015,3 +2015,9 @@ The other pairs: `fs.open` and `Reader.close_quietly`, `fs.open_file` and
 `File.close_quietly`, `fs.make_temp_dir` and `fs.remove_all_quietly`,
 `process.spawn` and `Child.kill`, `http.stream` and `Response.close`, and a
 driver's open and `sql.close_quietly`.
+
+The checker holds the rule for a type that implements `Release`, and the
+success path's close for one that implements `Commit` (spec §9 *Releasing
+resources*). A type of your own that holds something to give back
+implements `Release`, with the body of its `release` calling the function a
+caller defers.

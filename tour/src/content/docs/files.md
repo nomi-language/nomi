@@ -205,6 +205,13 @@ file stays as it was. A discard after the close does nothing. A reader has
 nothing to commit, so `Reader.close_quietly` closes it and ignores a failed
 close.
 
+The compiler checks both halves. Leave out a `defer`, and the error is
+`` `r` is never released; write `defer Reader.close_quietly(r)` after it,
+or return it ``; return `Ok` without the close, and it is `` `w` is
+discarded here: this path returns without `Writer.close(w)?` ``. The
+editor's quick fix writes the missing lines
+([Releasing resources](/spec/statements-and-control-flow/#releasing-resources)).
+
 A stream goes from the start of a file to its end. For reading and
 writing anywhere in a file, such as a record in the middle of a database
 file, `fs.open_file` opens it as an [`io.File`](/reference/io/#type-file), whose

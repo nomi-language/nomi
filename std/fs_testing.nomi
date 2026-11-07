@@ -864,7 +864,9 @@ fn rule_file(dir: String) -> Maybe<String> {
         Err(e) ->
             Some("open_file: ${e}")
 
-        Ok(f) ->
+        Ok(f) -> {
+            defer File.close_quietly(f)
+
             first([
                 check("write", File.write(f, String.to_bytes("hello")), Ok(Unit)),
                 check("position", File.position(f), Ok(5)),
@@ -883,6 +885,7 @@ fn rule_file(dir: String) -> Maybe<String> {
                 check("read after close", File.read(f), Err(Error.Closed)),
                 check("the file", fs.read_text(p), Ok("he")),
             ])
+        }
     }
 }
 
@@ -894,7 +897,9 @@ fn rule_file_read_only(dir: String) -> Maybe<String> {
         Err(e) ->
             Some("open_file: ${e}")
 
-        Ok(f) ->
+        Ok(f) -> {
+            defer File.close_quietly(f)
+
             first([
                 check("write the file", written, Ok(Unit)),
                 check(
@@ -906,6 +911,7 @@ fn rule_file_read_only(dir: String) -> Maybe<String> {
                 check("close", File.close(f), Ok(Unit)),
                 check("the file", fs.read_text(p), Ok("abc")),
             ])
+        }
     }
 }
 

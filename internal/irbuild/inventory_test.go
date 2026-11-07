@@ -97,6 +97,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "ranges"},
 	{module: "regex"},
 	{module: "remainder"},
+	{module: "resources"},
 	{module: "results"},
 	{module: "reverse"},
 	{module: "sessions"},

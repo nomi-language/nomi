@@ -70,6 +70,7 @@ test "a discarded atomic writer leaves the old file and nothing beside it" {
     p = path.join(dir, "a.txt")
     fs.write_text(p, "old")?
     w = fs.create(p, mode: .ReplaceAtomically)?
+    defer Writer.discard(w)
     Writer.write_text(w, "half")?
     Writer.discard(w)
 

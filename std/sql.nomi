@@ -37,6 +37,7 @@ import {
     lists.List
     literals.{Fragment, Literal}
     maybe.Maybe.{self, None, Some}
+    resources.Release
     results.Result.{self, Err, Ok}
     strings.String
     unit.Unit
@@ -1036,6 +1037,12 @@ pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T,
 //
 pub fn close_quietly(conn: Conn) {
     _ = Conn.close(conn)
+}
+
+impl Release for Conn {
+    fn release(conn: Conn) {
+        close_quietly(conn)
+    }
 }
 
 // Rolls tx back when transaction leaves it, by a return, an `Err` or a trap.

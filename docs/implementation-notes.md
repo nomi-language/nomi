@@ -12,7 +12,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 **How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Kept programs](#kept-programs), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Embedded files](#embedded-files), [HTML templates](#html-templates), [File interfaces](#file-interfaces), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [CSV and XML](#csv-and-xml), [Passwords, signatures and JWTs](#passwords-signatures-and-jwts), [Files](#files), [Logging and actors](#logging-and-actors), [Background jobs](#background-jobs), [Mail](#mail), [Object storage](#object-storage), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
-**Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [`if` without `else`](#if-without-else), [Captures](#captures).
+**Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [`if` without `else`](#if-without-else), [Releasing resources](#releasing-resources), [Captures](#captures).
 
 **Testing, editors and the tour.** [Test harnesses](#test-harnesses), [Grammar checks](#grammar-checks), [Editor development setup](#editor-development-setup), [Tour internals](#tour-internals).
 
@@ -625,8 +625,10 @@ nodes as a build is given them (parsed, Go bindings injected, keyword
 declarations expanded), with what no other file reads taken out. A
 function's body becomes an empty block holding only the `break` and
 `continue` its own scope holds, the one fact of a body another file's check
-reads (`FuncIterSignals`). A `once` written with a type has its value
-replaced by `todo`; an unannotated one, and a `noun`'s, keep theirs, since
+reads (`FuncIterSignals`). The bodies of an `impl Release` and an `impl
+Commit` stay, since another file's release check reads the call each makes
+([releasing resources](#releasing-resources)). A `once` written with a type
+has its value replaced by `todo`; an unannotated one, and a `noun`'s, keep theirs, since
 the type is inferred from the value. Test declarations and attached tests
 go. Interface default bodies stay, since registering the interface reads
 them (`TakesSelfApart`, `BuildsSelf`), and so do parameter and field
@@ -3305,6 +3307,48 @@ stay test statements.
 `nomi fmt` strips a tail `return value` only where the value is the body's:
 a branch of an `if` with no final `else` keeps its value returns, since its
 value is wrapped.
+
+## Releasing resources
+
+The release rules (spec §9 *Releasing resources*) are a check over one body
+at a time, run by the checker at the end of `checkFunc` and of a test's body
+(`analysis/resources.go`, `checkReleases`), once every expression has its
+type. A lambda met in the body is checked as a body of its own; a nested
+function is checked by its own `checkFunc`.
+
+A type is a Release type when the impl index holds an `impl Release` whose
+receiver is that declaration: the index is keyed by the receiver's name, so
+the impl found must carry the type's qualified receiver (std/http_host's
+`Conn` is not std/sql's). What the errors and the quick fix write comes from
+the body of the impl's `release` and `commit`, each one call
+(`resourceCall`): `Writer.discard(w)` gives `Writer.discard`, and a bare
+`close_quietly(conn)` in std/sql is written `sql.close_quietly` outside it.
+So another file can read those bodies, a file's interface keeps the bodies
+of its `impl Release` and `impl Commit` blocks (`stripBodies`), as it keeps
+interface defaults; every other function's body is stripped.
+
+`collectAcquisitions` walks the body for bindings whose name has a Release
+type and whose value, with its `?`, `!` and parentheses taken off, is a call
+or a pipe whose type is a `Result` holding one, with no identifier of a
+Release type in it outside a lambda; `case` arms and `if` patterns over such
+a call bind them too. A name with no `defer` among its block's later
+statements whose call takes it, and that `handedOn` does not find returned,
+yielded, stored in a literal or constructor, or rebound, is the
+`unreleased-resource` error. A Commit type's deferred usual release starts a
+`commitFlow` at the statement after the `defer`: it follows the statements
+in order, branching at `if` and `case` and joining the states of the
+branches that go on (committed only when each committed), and records each
+normal return reached uncommitted (a `return` or a tail value that is not
+`Err` or `None`, `break`, `continue`, and the end of the binding's block) as
+the `uncommitted-resource` error. A call of the commit or of the release
+with the name settles the path, as does one inside a lambda. The flow is
+the unreachable-code rule's shape (`alwaysExits`) carried with a state; the
+analyzer has no control-flow graph to reuse.
+
+Each error carries a `parser.Fix`, which the language server offers as a
+quick fix: "Release `w`" inserts the `defer` on the line after the binding
+and, for a Commit type, the commit before each return the flow finds
+uncommitted; "Commit `w`" inserts the commit before its return.
 
 ## Captures
 
