@@ -398,7 +398,22 @@ source can name. They are the only way in to std's internals: std/message's
 private constructors and the internal modules `std/message_format` and
 `std/money_format`. A program that names one is told it is internal, and
 docgen does not document them. This is why the IR builder lowers a call to a
-std module's private function.
+std module's private function. No diagnostic names a hidden alias: the
+registry's `message$.Noun` is never a "did you mean" (`SuggestDotted`).
+
+A name a file does not bind that a public std module exports as a type, or
+that names a public std module, gets the help `` import `std::http.Method` ``
+(`stdTypeImportHint`, `stdModuleImportHint`, `internal/analysis/std_exports.go`).
+A process builds only the std modules it reaches, so the answer comes from
+std's sources, which package std installs (`analysis.SetStdSources`) and the
+first such diagnostic parses once. A name two or three modules export lists
+each import; a name four or more export gets none, since that list is noise
+(`Wide` in `TestStdImportHints`). Internal modules and the prelude are never
+named. The language server's "Add import" quick fix
+(`FindMissingImports`) reads the same index, so it offers the import the
+help names (`TestCodeAction_AddImport_IsTheImportTheHelpNames`). A message
+parameter whose type names nothing gets that error alone: `checkMessage`
+skips the message's text and wrapping checks, which would repeat it.
 
 The expansion reads inputs, the catalogs, and records each with its text and
 a span map back to the declaration and each catalog entry. An error in an

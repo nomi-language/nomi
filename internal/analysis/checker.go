@@ -5255,6 +5255,11 @@ func (c *checker) unboundNameError(n *ast.Ident, testScope *Scope) TypeError {
 		return e
 	}
 	e := undefinedVariableError(n, c.valueNamesAt(n.Line, n.Col, testScope))
+	if h := stdModuleImportHint(n.Name); h != "" {
+		// `io.print` with no `import std::io`: the module, not a near name.
+		e.Hints = []string{h}
+		return e
+	}
 	if len(e.Hints) == 0 {
 		if de, ok := c.bareDispatchConfusion(e, n); ok {
 			return de
@@ -5402,7 +5407,7 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 				Line:    n.Line,
 				Col:     n.Col,
 				Message: "undefined type or variant '" + n.Name + "'",
-			}.WithHint(didYouMean(n.Name, c.typeNamesAt(n.Line, n.Col))))
+			}.WithHint(c.undefinedTypeHint(n.Name, n.Line, n.Col)))
 		}
 	} else {
 		// derive Synthesized code (position in the synth band) referencing
@@ -5420,7 +5425,7 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 			Line:    n.Line,
 			Col:     n.Col,
 			Message: "undefined type or variant '" + n.Name + "'",
-		}.WithHint(didYouMean(n.Name, c.typeNamesAt(n.Line, n.Col))))
+		}.WithHint(c.undefinedTypeHint(n.Name, n.Line, n.Col)))
 	}
 
 	// Still has unsolved (non-caller-scope) TypeParam_s — instantiate them
