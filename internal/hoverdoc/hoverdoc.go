@@ -1623,6 +1623,10 @@ func docFromNode(node ast.Node) string {
 		return n.Doc
 	case *ast.ExternFunc:
 		return n.Doc
+	case *ast.InterfaceMethod:
+		// `Comparable.min(a, b)`, or `Int.min(a, b)` reaching the
+		// interface's default.
+		return n.Doc
 	default:
 		return ""
 	}
