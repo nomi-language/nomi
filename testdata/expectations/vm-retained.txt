@@ -2567,6 +2567,17 @@
 20-data-access/uuid_test.nomi:literal Uuid`7fffffff-ffff-ffff-ffff-ffffffffffff` at 124:11 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid`80000000-0000-0000-0000-000000000000` at 125:12 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid`ffffffff-ffff-ffff-ffff-ffffffffffff` at 16:15 failure	ran
+20-data-access/websocket_chat/chat.nomi:App.inspect	ran
+20-data-access/websocket_chat/chat.nomi:Room.inspect	ran
+20-data-access/websocket_chat/chat.nomi:boot	ran
+20-data-access/websocket_chat/chat.nomi:boot failure	ran
+20-data-access/websocket_chat/chat.nomi:hold	ran
+20-data-access/websocket_chat/chat.nomi:join	ran
+20-data-access/websocket_chat/chat.nomi:main	ran
+20-data-access/websocket_test.nomi:echo	ran
+20-data-access/websocket_test.nomi:handshake	ran
+20-data-access/websocket_test.nomi:literal Origin`https://app.example.com` at 60:51 failure	ran
+20-data-access/websocket_test.nomi:stacked	ran
 20-data-access/xml_test.nomi:`!` failure Error	ran
 exercism/acronym/acronym.nomi:abbreviate	ran
 exercism/affine-cipher/affine_cipher.nomi:Error.inspect	ran
@@ -3652,16 +3663,25 @@ exercism/zipper/zipper_test.nomi:follow	ran
 exercism/zipper/zipper_test.nomi:initial_tree	ran
 exercism/zipper/zipper_test.nomi:leaf	ran
 std/actors.nomi:Actor.call	ran
+std/actors.nomi:Actor.call	ran
+std/actors.nomi:Actor.call default 2	ran
 std/actors.nomi:Actor.call default 2	ran
 std/actors.nomi:Actor.cast	ran
+std/actors.nomi:Actor.cast	ran
+std/actors.nomi:Actor.inspect	ran
 std/actors.nomi:Actor.inspect	ran
 std/actors.nomi:Actor.start	ran
+std/actors.nomi:Actor.start	ran
+std/actors.nomi:Actor.stop	ran
 std/actors.nomi:Actor.stop	ran
 std/actors.nomi:CallError.equal	ran
 std/actors.nomi:CallError.inspect	ran
 std/actors.nomi:CallError.to_string	ran
 std/actors.nomi:Reply.inspect	ran
+std/actors.nomi:Reply.inspect	ran
 std/actors.nomi:Reply.send	ran
+std/actors.nomi:Reply.send	ran
+std/actors.nomi:serve	ran
 std/actors.nomi:serve	ran
 std/bits.nomi:Bits.equal	ran
 std/bits.nomi:Bits.field	ran
@@ -4211,7 +4231,12 @@ std/http.nomi:Router.route	NETWORK: declared in std/http, std/net or std/tls, so
 std/http.nomi:Router.serve	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:SameSite.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:SameSite.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:SecurityHeaders.content_security_policy default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:SecurityHeaders.frame_options default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:SecurityHeaders.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:SecurityHeaders.nosniff default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:SecurityHeaders.referrer_policy default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:SecurityHeaders.strict_transport_security default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.address default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.answer_options_star default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.client_priority default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4360,11 +4385,16 @@ std/http_testing.nomi:`!` failure Error	ran
 std/http_testing.nomi:`!` failure Error	ran
 std/http_testing.nomi:`!` failure UrlError	ran
 std/http_testing.nomi:`!` failure UrlError	ran
-std/http_testing.nomi:check Url literal at 87:28 failure	ran
+std/http_testing.nomi:check Url literal at 90:28 failure	ran
 std/http_testing.nomi:chunks	ran
 std/http_testing.nomi:decompressed	ran
 std/http_testing.nomi:form_request	ran
 std/http_testing.nomi:gather	ran
+std/http_testing.nomi:open_websocket	LINKING: a declaration this module did not retain
+std/http_testing.nomi:open_websocket	LINKING: a declaration this module did not retain
+std/http_testing.nomi:open_websocket	LINKING: a declaration this module did not retain
+std/http_testing.nomi:open_websocket default 2	ran
+std/http_testing.nomi:open_websocket default 3	ran
 std/http_testing.nomi:request	ran
 std/http_testing.nomi:with_server	ran
 std/http_testing.nomi:with_server default 2	ran
@@ -4667,12 +4697,14 @@ std/log.nomi:warn	ran
 std/log.nomi:warn default 3	ran
 std/log.nomi:write	ran
 std/log_testing.nomi:Logged.inspect	ran
+std/log_testing.nomi:Logged.inspect	ran
 std/log_testing.nomi:Record.equal	ran
 std/log_testing.nomi:Record.inspect	ran
 std/log_testing.nomi:field	ran
 std/log_testing.nomi:level_named	ran
 std/log_testing.nomi:messages	ran
 std/log_testing.nomi:record	ran
+std/log_testing.nomi:run	ran
 std/log_testing.nomi:run	ran
 std/log_testing.nomi:run default 1	ran
 std/message.nomi:Argument.equal	ran
@@ -5286,6 +5318,7 @@ std/tls.nomi:ClientConfig.max_version default	NETWORK: declared in std/http, std
 std/tls.nomi:ClientConfig.min_version default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientConfig.next_protocols default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientConfig.renegotiation default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.roots default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientConfig.server_name default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientConfig.session_cache default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientConfig.session_tickets default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -5447,6 +5480,45 @@ std/uuid.nomi:read_half	ran
 std/uuid.nomi:unsigned_key	ran
 std/uuid.nomi:with_variant	ran
 std/uuid.nomi:with_version	ran
+std/websocket.nomi:AcceptOptions.allowed_origins default	ran
+std/websocket.nomi:AcceptOptions.headers default	ran
+std/websocket.nomi:AcceptOptions.idle_timeout default	ran
+std/websocket.nomi:AcceptOptions.inspect	ran
+std/websocket.nomi:AcceptOptions.max_message_size default	ran
+std/websocket.nomi:AcceptOptions.ping_interval default	ran
+std/websocket.nomi:AcceptOptions.protocols default	ran
+std/websocket.nomi:ConnectOptions.inspect	ran
+std/websocket.nomi:Error.equal	ran
+std/websocket.nomi:Error.inspect	ran
+std/websocket.nomi:Error.to_string	ran
+std/websocket.nomi:Message.equal	ran
+std/websocket.nomi:Message.inspect	ran
+std/websocket.nomi:WebSocket.close	ran
+std/websocket.nomi:WebSocket.close default 2	ran
+std/websocket.nomi:WebSocket.close default 3	ran
+std/websocket.nomi:WebSocket.each	ran
+std/websocket.nomi:WebSocket.id	ran
+std/websocket.nomi:WebSocket.inspect	ran
+std/websocket.nomi:WebSocket.over	ran
+std/websocket.nomi:WebSocket.over default 3	ran
+std/websocket.nomi:WebSocket.over default 4	ran
+std/websocket.nomi:WebSocket.ping	ran
+std/websocket.nomi:WebSocket.ping default 2	ran
+std/websocket.nomi:WebSocket.protocol	ran
+std/websocket.nomi:WebSocket.receive	ran
+std/websocket.nomi:WebSocket.send	ran
+std/websocket.nomi:WebSocket.send_text	ran
+std/websocket.nomi:accept	ran
+std/websocket.nomi:accept default 2	ran
+std/websocket.nomi:connect	ran
+std/websocket.nomi:connect default 2	ran
+std/websocket.nomi:error_of	ran
+std/websocket.nomi:handshake	ran
+std/websocket.nomi:is_upgrade	ran
+std/websocket.nomi:number	ran
+std/websocket.nomi:origin_allowed	ran
+std/websocket.nomi:same_host	ran
+std/websocket.nomi:tokens	ran
 std/xml.nomi:Attribute.equal	ran
 std/xml.nomi:Attribute.inspect	ran
 std/xml.nomi:Element.attribute	ran
