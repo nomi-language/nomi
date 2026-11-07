@@ -55,6 +55,16 @@ func isHiddenImportAlias(alias string) bool {
 	return strings.Contains(alias, "$")
 }
 
+// undefinedTypeHint is the help for name, a type or variant written at
+// line:col that names nothing in scope: the import that brings it when it
+// is a std type, otherwise the closest name in scope.
+func (c *checker) undefinedTypeHint(name string, line, col int) string {
+	if h := stdTypeImportHint(name); h != "" {
+		return h
+	}
+	return didYouMean(name, c.typeNamesAt(line, col))
+}
+
 // internalToStd is the error for a program naming what, a private
 // declaration of the std module std.
 func internalToStd(what, std string) string {

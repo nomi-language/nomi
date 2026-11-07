@@ -10509,7 +10509,7 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 		switch tok := p.peek(); tok.Type {
 		case token.NEWLINE, token.SEMICOLON, token.BLANK_LINE, token.COMMENT, token.EOF:
 		default:
-			return nil, errorAt(tok.Line, tok.Col, "unexpected %s in a `%s` declaration; it is `%s name(params) -> Type `body``, each part after the name optional", tok.Lexeme, written, written)
+			return nil, unexpectedIn(tok, fmt.Sprintf("a `%s` declaration", written), fmt.Sprintf("; it is `%s name(params) -> Type `body``, each part after the name optional", written))
 		}
 	}
 	return decl, nil

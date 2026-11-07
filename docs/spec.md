@@ -6616,6 +6616,10 @@ A hint names a sibling file the path misspells (``did you mean 'helpers'?``), or
 
 A selected name the file does not export is an error at the name: `file 'std::io' has no exported name 'nosuchname'`.
 
+#### Names a missing import would bind
+
+A name is in scope only through an import, so a std type or module used without one is the ordinary error for an unbound name, with a help naming the import. `Method.Post` is `undefined type or variant 'Method'` with ``help: import `std::http.Method` ``, `item: Noun` is `unknown type "Noun"` with ``help: import `std::message.Noun` ``, and `io.print("x")` is `undefined variable 'io'` with ``help: import `std::io` ``. A type name two or three std modules export lists each import (``help: import `std::mail.Message` or `std::message.Message` ``); one that more export names none. The help never names an internal std module.
+
 #### Unused imports are errors
 
 An imported item that nothing in the file uses is an error. There are no warnings in Nomi. The unit is the item: in `import std::calendar.{Days, Months}` with `Months` unused, the error is at `Months`, `imported name 'Months' is unused — remove it from the import`. An unused file import is `imported module 'io' is unused — remove the import`, and an unused directory import `imported directory 'admin' is unused — remove the import`.

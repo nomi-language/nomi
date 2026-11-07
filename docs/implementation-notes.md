@@ -398,7 +398,22 @@ source can name. They are the only way in to std's internals: std/message's
 private constructors and the internal modules `std/message_format` and
 `std/money_format`. A program that names one is told it is internal, and
 docgen does not document them. This is why the IR builder lowers a call to a
-std module's private function.
+std module's private function. No diagnostic names a hidden alias: the
+registry's `message$.Noun` is never a "did you mean" (`SuggestDotted`).
+
+A name a file does not bind that a public std module exports as a type, or
+that names a public std module, gets the help `` import `std::http.Method` ``
+(`stdTypeImportHint`, `stdModuleImportHint`, `internal/analysis/std_exports.go`).
+A process builds only the std modules it reaches, so the answer comes from
+std's sources, which package std installs (`analysis.SetStdSources`) and the
+first such diagnostic parses once. A name two or three modules export lists
+each import; a name four or more export gets none, since that list is noise
+(`Wide` in `TestStdImportHints`). Internal modules and the prelude are never
+named. The language server's "Add import" quick fix
+(`FindMissingImports`) reads the same index, so it offers the import the
+help names (`TestCodeAction_AddImport_IsTheImportTheHelpNames`). A message
+parameter whose type names nothing gets that error alone: `checkMessage`
+skips the message's text and wrapping checks, which would repeat it.
 
 The expansion reads inputs, the catalogs, and records each with its text and
 a span map back to the declaration and each catalog entry. An error in an
@@ -2904,6 +2919,18 @@ a redefined impl's are. An impl in a third file, neither the type's nor
 the caller's, is found for a std generic instance by the type's
 declaration (`implForDecl`), as `Json.encode_as(r)` needs for a later
 input's `derive ToJson for R`.
+
+Every top-level declaration the parser makes is a declaration of the
+input's file, never a statement of its `main` (`replDeclOf`;
+`TestReplVM_EveryTopLevelDeclarationIsADeclaration` parses one of each
+node type). A `message` or `noun` (`ast.KeywordDecl`) and an `embed`
+share the key `value <name>` and are imported by name, as a type is; the
+front end expands each in the input's file. The name joins the input's
+function names, so it shadows an earlier function, once or value of that
+name for later inputs, and a later function of its name shadows it. The
+session has no project root, so `[i18n]` is its default: source locale
+`en`, no catalogs. `lexer.IsComplete` reads an input whose last token is a
+raw or triple-quoted string still open as one that continues.
 
 A file imports only the names its text names, so an undefined name's
 `did you mean` hint would offer only those. The REPL hands the session

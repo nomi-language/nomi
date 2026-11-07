@@ -86,7 +86,9 @@ func TestParseKeywordDeclRefusals(t *testing.T) {
 		line, col       int
 	}{
 		{"quoted body", "message hi \"Hi\"\n", "the body of a `message` declaration is a raw string: write it between backticks", 1, 12},
-		{"trailing", "message hi `Hi` 3\n", "unexpected 3 in a `message` declaration; it is `message name(params) -> Type `body``, each part after the name optional", 1, 17},
+		{"trailing", "message hi `Hi` 3\n", "unexpected `3` in a `message` declaration; it is `message name(params) -> Type `body``, each part after the name optional", 1, 17},
+		{"open body", "noun show `", "unterminated raw string; close it with `", 1, 11},
+		{"open body after params", "message hi(n: Int) `{$n}", "unterminated raw string; close it with `", 1, 20},
 		{"tagged message", "message hi Mf2`Hi`\n", "a `message` body is MessageFormat 2 text and takes no tag: remove `Mf2`", 1, 12},
 		{"tagged noun", "noun item Mf2`{{item}}`\n", "a `noun` body is MessageFormat 2 text and takes no tag: remove `Mf2`", 1, 11},
 		{"misspelled type keyword", "pub strct Point {\n    x: Int\n}\n", "`strct` declares nothing: a type is declared with `struct`, `enum` or `type`", 1, 5},

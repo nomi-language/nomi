@@ -52,6 +52,7 @@ func (c *checker) checkMessage(fn *ast.FuncDef, e *messageExpansion) bool {
 	kd := e.decl
 	sig := mf2.Signature{Name: kd.Name}
 	var ft *FuncType
+	unresolved := false
 	if sym := c.fa.Definitions[Pos{Line: fn.Line, Col: fn.Col}]; sym != nil {
 		ft, _ = sym.Type.(*FuncType)
 	}
@@ -60,9 +61,18 @@ func (c *checker) checkMessage(fn *ast.FuncDef, e *messageExpansion) bool {
 		if ft != nil && i < len(ft.Params) {
 			t = ft.Params[i]
 		}
+		if ft != nil && t == nil {
+			// A parameter type that names no type has its error already;
+			// the text and the wrapping would only repeat it.
+			unresolved = true
+			continue
+		}
 		param := messageParamOf(c.fa, p.Name, t)
 		sig.Params = append(sig.Params, param)
 		c.checkMessageWrapper(p, param, e.wrappers[p.Name])
+	}
+	if unresolved {
+		return true
 	}
 	if kd.ReturnTypeExpr != nil {
 		c.errors = append(c.errors, errAt(kd.ReturnTypeExpr, fmt.Sprintf("a `message` declaration returns a `Message`, so it is written with no `-> %s`", kd.ReturnTypeExpr.TypeString())))
