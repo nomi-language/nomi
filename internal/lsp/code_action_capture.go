@@ -11,9 +11,10 @@ import (
 // "Use a capture" rewrites a lambda as the capture it says (spec §7,
 // *Captures*): `fn s -> s > 50` becomes `&(&1 > 50)`, `fn l
 // -> Set.contains(letters, l)` becomes `&Set.contains(letters, &1)`, `fn
-// x -> Point{x: x, y: 0}` becomes `&Point{x: &1, y: 0}`. "Write as a
-// lambda" is the way back: a capture becomes `fn x -> ...`, each parameter
-// named for the callee's parameter it fills, else `x`, `y`, ...
+// x -> Point{x: x, y: 0}` becomes `&Point{x: &1, y: 0}`, `fn s ->
+// grade(s.score)` becomes `&grade(&1.score)`. "Write as a lambda" is the
+// way back: a capture becomes `fn x -> ...`, each parameter named for the
+// callee's parameter it fills, else `x`, `y`, ...
 //
 // lambdaPlaceholder decides which lambdas the first applies to. A capture
 // evaluates its body on each call as the lambda does, so the rewrite keeps
@@ -25,13 +26,21 @@ import (
 //   - its body is one expression, not a block: a call, an operator other
 //     than `and`, `or` and `|>`, or a struct or tuple literal;
 //   - each parameter stands in that expression exactly once, as a whole
-//     argument, operand or field, in the order the parameters are written;
+//     argument, operand or field or as the receiver of a chain of field
+//     reads there (`s.score`, `s.address.city`, `t.0`), in the order the
+//     parameters are written;
 //   - the checker expected a function type of its arity where it stands,
 //     which gives `&N` its type;
-//   - for a call, each parameter's type is the one the callee's parameter
-//     declares, up to the callee's own type parameters: a partial capture
-//     takes the callee's parameter types, so a lambda over a List passed
-//     where the callee takes an Iter keeps its lambda.
+//   - for a call that takes each parameter whole, each parameter's type is
+//     the one the callee's parameter declares, up to the callee's own type
+//     parameters: a partial capture takes the callee's parameter types, so
+//     a lambda over a List passed where the callee takes an Iter keeps its
+//     lambda. A call with a field read of a parameter is no partial (spec
+//     §7 *Captures*), so its capture takes the expected function type's
+//     parameters, as the lambda does.
+//
+// A lambda whose whole body is a field read, `fn s -> s.score`, keeps its
+// form: style rule 10 writes it `.score`, and no action rewrites it.
 //
 // Both rewrites need an expected function type, so a lambda bound with no
 // annotation, whose parameter only its body types, keeps its form.
@@ -47,6 +56,8 @@ type placeholderRewrite struct {
 type placeholderUse struct {
 	param int
 	id    *ast.Ident
+	// field marks the receiver of a field read, `s` in `s.score`.
+	field bool
 	// pun marks a punned struct field, `Point{x}`, whose one token is
 	// both the field's label and the read.
 	pun bool
@@ -54,7 +65,7 @@ type placeholderUse struct {
 
 // lambdaPlaceholder answers the capture form of l. When l does not qualify
 // it answers why: notPlaceholderShape when the style rule keeps the lambda
-// for its shape (a pattern, two steps, two uses, a field read, a seed),
+// for its shape (a pattern, two steps, two uses, a bare field read, a seed),
 // else what the position or the other arguments lack.
 func (r *refactorRequest) lambdaPlaceholder(l *ast.Lambda) (placeholderRewrite, string) {
 	var none placeholderRewrite
@@ -124,6 +135,12 @@ func (r *refactorRequest) lambdaPlaceholder(l *ast.Lambda) (placeholderRewrite, 
 				continue
 			}
 		}
+		if id := fieldReadReceiver(op); id != nil {
+			if i, isParam := names[id.Name]; isParam {
+				uses = append(uses, placeholderUse{param: i, id: id, field: true})
+				continue
+			}
+		}
 		if mentions(op, names) {
 			return none, notPlaceholderShape
 		}
@@ -156,7 +173,11 @@ func (r *refactorRequest) lambdaPlaceholder(l *ast.Lambda) (placeholderRewrite, 
 			}
 		}
 	}
-	if _, isCall := body.(*ast.Call); isCall {
+	partial := true
+	for _, u := range uses {
+		partial = partial && !u.field
+	}
+	if _, isCall := body.(*ast.Call); isCall && partial {
 		for _, u := range uses {
 			if !r.fillsDeclaredType(u.id) {
 				return none, "the call converts the parameter to the type the callee declares"
@@ -228,6 +249,19 @@ func (r *refactorRequest) placeholderText(l *ast.Lambda, uses []placeholderUse) 
 		b.WriteString(")")
 	}
 	return placeholderRewrite{start: start, end: end, text: b.String()}, ""
+}
+
+// fieldReadReceiver is the name a chain of field reads starts from, `s` in
+// `s.score`, `s.address.city` or a tuple's `t.0`, or nil when n is not one.
+func fieldReadReceiver(n ast.Node) *ast.Ident {
+	fa, ok := n.(*ast.FieldAccess)
+	for ok {
+		if id, isIdent := fa.Object.(*ast.Ident); isIdent {
+			return id
+		}
+		fa, ok = fa.Object.(*ast.FieldAccess)
+	}
+	return nil
 }
 
 // isFunctionSlot reports whether n stands where a lambda can take the
