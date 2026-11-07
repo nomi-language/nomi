@@ -139,7 +139,7 @@ registers the adapter and gives each `nomi run` and `nomi test` task a debug
 entry. Helix's `languages.toml` block adds run and test templates to
 `:debug-start`. The VS Code and Neovim READMEs have the launch settings.
 
-Each editor also attaches `nomi-lsp` to a module's message catalogs, the
+Each editor also attaches `nomi-lsp` to a module's phrase catalogs, the
 TOML files under its `[i18n].catalogs` directory (`locales/` unless the
 manifest names another), for their diagnostics, completion, hover and quick
 fixes. VS Code and Neovim read each module's `nomi.toml` and attach to its

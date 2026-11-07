@@ -951,21 +951,6 @@ T ok <root>/std/maybe.nomi :: impl / values //! test lines 191-209
 T ok <root>/std/maybe.nomi :: impl / each_while //! test lines 228-241
 T test result: ok. 12 passed, 0 failed
 T
-C message
-E 0
-N 2
-H 993d562d6dffbb947c9bba26702881dc5a652bc480a9fb5161fd130e98c3b8e0
-T ok <root>/std/message.nomi :: integer //! test lines 569-570
-T ok <root>/std/message.nomi :: list //! test line 622
-T test result: ok. 2 passed, 0 failed
-T
-C message_format
-E 0
-N 1
-H 4107e9f182e0cfafd7094b660aabe93ab08e99011d989ba23bd4350e1ebfa42d
-T ok <root>/std/message_format.nomi :: variant_name //! test lines 20-22
-T test result: ok. 1 passed, 0 failed
-T
 C money
 E 0
 N 18
@@ -1029,6 +1014,21 @@ T ok <root>/std/path.nomi :: stem //! test lines 186-189
 T ok <root>/std/path.nomi :: relative //! test lines 208-213
 T ok <root>/std/path.nomi :: matches //! test lines 261-270
 T test result: ok. 10 passed, 0 failed
+T
+C phrase
+E 0
+N 2
+H 5b1d981efbccddb580ef599685e705f72d3fe8f1f534f5e37880100ef40c3c5a
+T ok <root>/std/phrase.nomi :: integer //! test lines 569-570
+T ok <root>/std/phrase.nomi :: list //! test line 622
+T test result: ok. 2 passed, 0 failed
+T
+C phrase_format
+E 0
+N 1
+H 4b665ed770e6834dbc0fc73757ef0c2a029b9019a206d443e744aefee9ff2299
+T ok <root>/std/phrase_format.nomi :: variant_name //! test lines 20-22
+T test result: ok. 1 passed, 0 failed
 T
 C plural
 E 0

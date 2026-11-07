@@ -20,7 +20,7 @@ func withStdSources(t *testing.T, sources map[string]string) {
 func TestStdImportHints(t *testing.T) {
 	withStdSources(t, map[string]string{
 		"http":      "pub enum Method {\n    Get\n    Post\n}\n\npub struct Request {\n    method: Method\n}\n",
-		"message":   "pub opaque struct Noun {\n    n: Int\n}\n\nstruct Argument {\n    a: Int\n}\n",
+		"glossary":  "pub opaque struct Term {\n    n: Int\n}\n\nstruct Argument {\n    a: Int\n}\n",
 		"a":         "pub struct Shared {\n    x: Int\n}\n",
 		"b":         "pub struct Shared {\n    x: Int\n}\n\npub struct Wide {\n    x: Int\n}\n",
 		"c":         "pub struct Wide {\n    x: Int\n}\n",
@@ -32,7 +32,7 @@ func TestStdImportHints(t *testing.T) {
 	})
 	types := []struct{ name, want string }{
 		{"Method", "import `std::http.Method`"},
-		{"Noun", "import `std::message.Noun`"},
+		{"Term", "import `std::glossary.Term`"},
 		{"Shared", "import `std::a.Shared` or `std::b.Shared`"},
 		// Four modules export it: a list that long names none.
 		{"Wide", ""},
@@ -63,11 +63,11 @@ func TestStdImportHints(t *testing.T) {
 	}
 }
 
-// A type an expansion's hidden import registered (`message$.Noun`) is never
+// A type an expansion's hidden import registered (`phrase$.Noun`) is never
 // offered by its alias.
 func TestUnknownTypeNeverNamesAHiddenAlias(t *testing.T) {
 	reg := NewTypeRegistry()
-	reg.Register("message$.Noun", &StructType{Name: "Noun", Origin: "std/message"})
+	reg.Register("phrase$.Noun", &StructType{Name: "Noun", Origin: "std/phrase"})
 	reg.Register("Probe.Reading", &StructType{Name: "Probe.Reading"})
 	if got := strings.Join(unknownTypeError(reg, 1, 1, "Noun").Hints, "\n"); strings.Contains(got, "$") {
 		t.Errorf("help names a hidden alias: %q", got)

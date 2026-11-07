@@ -91,7 +91,7 @@ A record is kept only for a program with no Go bindings that loads
 cleanly: no diagnostic, no declined body, and nothing its main, boot or
 test cases reach that a machine cannot run (`runsClean`), so a hit says the
 program checks and a kept program reports nothing a fresh load would word
-differently. It holds the entry, the root, the message tables and one IR
+differently. It holds the entry, the root, the phrase tables and one IR
 image: what main and the boot reach (`vm.PruneImage`, as a build keeps)
 for a program without tests, every module for a file with tests. Positions
 keep their paths. A hit decodes the image and runs it in a `vmhost.Program`
@@ -381,25 +381,25 @@ segments after it, and applies every `PathAtUseCode` fix in its
 ## Keyword declarations and their inputs
 
 A top-level declaration that starts with a keyword and a name
-(``message cart_items(count: Int) `...` ``) is read by one rule whatever the
-keyword. `message`, `noun` and `embed` ([Embedded files](#embedded-files)) are
+(``phrase cart_items(count: Int) `...` ``) is read by one rule whatever the
+keyword. `phrase`, `noun` and `embed` ([Embedded files](#embedded-files)) are
 the only keywords Nomi knows, and any other
 is an error. Nomi has no macros: a library that generates code ships a tool
 (`nomi tool`) that writes ordinary `.nomi` files.
 
 Every path that prepares a file expands these declarations, so the checker,
-the language server and the builder all see the same functions. A `message`
+the language server and the builder all see the same functions. A `phrase`
 becomes the function it declares, in its place, with the declaration's
 parameter nodes and its name's position, and a body in the synthesized band.
-A `noun` becomes the `once` of std/message's `Noun` it names.
+A `noun` becomes the `once` of std/phrase's `Noun` it names.
 
-An expansion gets two hidden imports (`message$`, `message_format$`) that no
-source can name. They are the only way in to std's internals: std/message's
-private constructors and the internal modules `std/message_format` and
+An expansion gets two hidden imports (`phrase$`, `phrase_format$`) that no
+source can name. They are the only way in to std's internals: std/phrase's
+private constructors and the internal modules `std/phrase_format` and
 `std/money_format`. A program that names one is told it is internal, and
 docgen does not document them. This is why the IR builder lowers a call to a
 std module's private function. No diagnostic names a hidden alias: the
-registry's `message$.Noun` is never a "did you mean" (`SuggestDotted`).
+registry's `phrase$.Noun` is never a "did you mean" (`SuggestDotted`).
 
 A name a file does not bind that a public std module exports as a type, or
 that names a public std module, gets the help `` import `std::http.Method` ``
@@ -411,19 +411,19 @@ each import; a name four or more export gets none, since that list is noise
 (`Wide` in `TestStdImportHints`). Internal modules and the prelude are never
 named. The language server's "Add import" quick fix
 (`FindMissingImports`) reads the same index, so it offers the import the
-help names (`TestCodeAction_AddImport_IsTheImportTheHelpNames`). A message
-parameter whose type names nothing gets that error alone: `checkMessage`
-skips the message's text and wrapping checks, which would repeat it.
+help names (`TestCodeAction_AddImport_IsTheImportTheHelpNames`). A phrase
+parameter whose type names nothing gets that error alone: `checkPhrase`
+skips the phrase's text and wrapping checks, which would repeat it.
 
 The expansion reads inputs, the catalogs, and records each with its text and
 a span map back to the declaration and each catalog entry. An error in an
 input is reported at the input: `nomi check` prints the input's text, and
 the language server publishes it on the input's URI. Agreement of nouns and
-messages is checked over the whole program.
+phrases is checked over the whole program.
 
 A kept program records its inputs. A changed input is an edit to the files
 that read it, with their text unchanged, so a catalog edit that keeps every
-message's signature rebuilds one file's bodies.
+phrase's signature rebuilds one file's bodies.
 
 ## Embedded files
 
@@ -584,7 +584,7 @@ context (`htmlSlotHelp`).
 
 A file that imports std/html gains `import std::html as html$`
 (`withHtmlImport`), so `html$` reaches std/html's private slot functions as
-`message$` reaches std/message's; another std file gains it as `import html
+`phrase$` reaches std/phrase's; another std file gains it as `import html
 as html$`, in std's spelling, and std/http's directory listing is a
 literal. An aliased whole-module import moves the module's key in the
 builder's module map to the alias, so the file's own `import html.Html`
@@ -784,7 +784,7 @@ document's diagnostics as `documentErrors` assembles them, and what the
 reductions over facts report in it, `storedReportsOf`), which the open
 documents and closed files read; a program that reports what only the
 program checked whole words (its impls' errors, a missing impl, a noun's
-or message's disagreement, a catalog nothing reads, any diagnostic beside
+or phrase's disagreement, a catalog nothing reads, any diagnostic beside
 an application type, or a reduction's diagnostic its file's document does
 not hold) keeps none. At 50k lines a project with a typo in a leaf opens
 from its record in 0.27 s, where it was checked whole in 1.08 s. A
@@ -804,7 +804,7 @@ the embeds again (`EmbedInfo.sameOnDisk`), so a file that changed after
 the program's check is one the store sees moved; a record is not opened
 once a file under a base came, went or changed
 (`TestOpenFromRecordReadsEmbeddedFiles`). The inputs the files' expansions read
-(message catalogs) are named in the record with their texts' SHA-256, so a
+(phrase catalogs) are named in the record with their texts' SHA-256, so a
 record is not opened once one changed on disk, and a program opened from
 its record is forgotten once one holds another text, an open catalog's
 edit included (`TestOpenFromRecordReadsCatalogs`). The record is written
@@ -819,7 +819,7 @@ document from its text, since a document opened from a record offers no
 A file checked against interfaces reads the other files' declarations
 without their attached tests and with a typed `once`'s value `todo`. A
 program built so carries the other files' texts, and hover reads a
-declaration's examples and value, and a `message`'s or `noun`'s texts by
+declaration's examples and value, and a `phrase`'s or `noun`'s texts by
 locale, from its source, expanded as its check expands it
 (`FileAnalysis.DeclarationSource`). It also sees only the impls the file
 can see, so implementation, and references to an interface method, check
@@ -1034,8 +1034,14 @@ descriptor for each. Its interfaces are program interfaces, boxed and
 dispatched by the VM's ordinary path. Its positions are stdlib positions, so
 a trap inside it is reported at the program's call, as one inside a shared
 module is. `TestProgramStdModulesQualify` holds each listed module to the
-rule: no `host fn` or `host type`, no shared std module imports it, and it
-checks and lowers with no decline.
+rule: no `host fn` or `host type`, no shared std module imports it (the
+prelude, which only re-exports, may), and it checks and lowers with no
+decline. The prelude's import of std/phrase's `Phrase` and `Noun` reaches
+the module only from a file that names one of them (`importedStdModules`);
+a `phrase` or `noun` declaration reaches it through its expansion's hidden
+import. Otherwise every program would lower std/phrase and std/money, and
+their checked `Currency` literals would keep any program from a kept
+lowering (`Result.Keep`).
 
 Their bodies are lowered once per process, all of the listed modules as one
 program, and linked into each program by name (`programstdlink.go`). The
@@ -1534,7 +1540,7 @@ standard library, `uniseg` and itself (`TestRuntimeImportsOnlyItsAllowlist`).
 Its internal organization may change freely to serve the VM.
 
 A frame's Go context carries what the machine gives every frame: its locale
-data, message tables, streams, files and input. A supervised task's frame
+data, phrase tables, streams, files and input. A supervised task's frame
 takes those values from the frame that spawned it and its cancellation from
 the supervisor, so it outlives the request that spawned it and still reads
 the program's locale data rather than `cldrdata.Default`'s, which a runner
@@ -2353,9 +2359,9 @@ data, and it decides a few fallback steps (`zh-TW` to `zh-Hant`) and the
 distances `Locale.negotiate` uses.
 
 `Catalog.load` runs the compiler's own catalog checks while the program
-runs. Each message's function carries a table of its parameters with the
+runs. Each phrase's function carries a table of its parameters with the
 types the checker resolved, and a running program finds the tables in the
-functions it carries. A built image holds only the messages it reaches, and
+functions it carries. A built image holds only the phrases it reaches, and
 `nomi run` walks the same reach, so both accept the same entries.
 
 ## Collation
@@ -2710,7 +2716,7 @@ per exported function, and the page, plus the author's static files from the
 program's `web/` folder or `--static <dir>`. A program that lists its
 locales embeds only `[i18n].web_embedded`'s and gets one
 `locales/<tag>.nomil` per other listed locale, which `Locale.load` fetches
-through nomi.js. The image's message tables are written without those
+through nomi.js. The image's phrase tables are written without those
 locales' texts.
 
 `nomi run --web` serves the generated files from a temporary directory and
@@ -2923,7 +2929,7 @@ input's `derive ToJson for R`.
 Every top-level declaration the parser makes is a declaration of the
 input's file, never a statement of its `main` (`replDeclOf`;
 `TestReplVM_EveryTopLevelDeclarationIsADeclaration` parses one of each
-node type). A `message` or `noun` (`ast.KeywordDecl`) and an `embed`
+node type). A `phrase` or `noun` (`ast.KeywordDecl`) and an `embed`
 share the key `value <name>` and are imported by name, as a type is; the
 front end expands each in the input's file. The name joins the input's
 function names, so it shadows an earlier function, once or value of that
@@ -3374,7 +3380,7 @@ time](#the-stdlib-a-module-at-a-time)).
 that declares tests, on corpus and stdlib files in fresh processes, on the
 lazy stdlib and under `NOMI_STD_WHOLE=1`, and require the same output and
 exit: the sample holds files that reach the stdlib in ways an import does
-not say (an `export fn`, a boot, a message catalog, embedded files, a std
+not say (an `export fn`, a boot, a phrase catalog, embedded files, a std
 module's own cases), the rotating set 12 files of `tests/` and `std/` a
 day. `internal/expectation`'s suites run in one process on the lazy
 stdlib, which grows as the corpus runs, and match their records.
@@ -3419,7 +3425,7 @@ end).
 
 `TestIncrementalMatchesFull` (`internal/analysis`, about 13 seconds) applies
 fixed edit sequences to small projects the test declares (layered imports,
-message catalogs, dispatch, app types) and the multi-file corpus
+phrase catalogs, dispatch, app types) and the multi-file corpus
 directories. After each edit it compares the recheck's dump with a fresh
 full check's, byte for byte. `TestIncrementalHarnessCatchesAStaleResult`
 proves a stale recheck fails it.
@@ -3427,7 +3433,7 @@ proves a stale recheck fails it.
 `go test ./internal/analysis -run '^$' -fuzz '^FuzzIncrementalMatchesFull$' -fuzztime 5m -fuzzminimizetime 5s -parallel 4`
 mutates a project file and edits it the same way, and
 `TestIncrementalMatchesFullSample` (about 2 seconds) runs a fixed sample of
-those edits under plain `go test`. Its `messages` project holds catalogs on
+those edits under plain `go test`. Its `phrases` project holds catalogs on
 disk: an edit step whose key ends in `.toml` writes that input and rechecks
 with an input edit, and `TestOpenDocumentCatalogEditsMatchFreshBuilds` holds
 open documents to fresh builds through the same edits.

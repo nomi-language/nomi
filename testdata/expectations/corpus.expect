@@ -3991,16 +3991,6 @@ T ok <root>/tests/19-locales/locale_test.nomi :: locales are map keys
 T ok <root>/tests/19-locales/locale_test.nomi :: Debug gives the literal
 T test result: ok. 9 passed, 0 failed
 T
-C 19-locales/message_functions_test.nomi
-E 0
-N 4
-H 551b816d6e011d28e3623545d653bdd5b66577ae678d29846b043415c15c36af
-T ok <root>/tests/19-locales/message_functions_test.nomi :: the money and date functions write in the reader's locale
-T ok <root>/tests/19-locales/message_functions_test.nomi :: each function takes the type it writes
-T ok <root>/tests/19-locales/message_functions_test.nomi :: options are checked by name and value
-T ok <root>/tests/19-locales/message_functions_test.nomi :: a date or an amount does not select
-T test result: ok. 4 passed, 0 failed
-T
 C 19-locales/money_test.nomi
 E 0
 N 12
@@ -4036,6 +4026,16 @@ T ok <root>/tests/19-locales/number_format_test.nomi :: a decimal's digits are l
 T ok <root>/tests/19-locales/number_format_test.nomi :: a float reads a percentage back as a fraction
 T test result: ok. 11 passed, 0 failed
 T
+C 19-locales/phrase_functions_test.nomi
+E 0
+N 4
+H 5bf73893373640c2359f6a6052f769f4ce15da09a0cd109c7012b122b90cba5e
+T ok <root>/tests/19-locales/phrase_functions_test.nomi :: the money and date functions write in the reader's locale
+T ok <root>/tests/19-locales/phrase_functions_test.nomi :: each function takes the type it writes
+T ok <root>/tests/19-locales/phrase_functions_test.nomi :: options are checked by name and value
+T ok <root>/tests/19-locales/phrase_functions_test.nomi :: a date or an amount does not select
+T test result: ok. 4 passed, 0 failed
+T
 C 19-locales/plural_test.nomi
 E 0
 N 12
@@ -4064,7 +4064,7 @@ T
 C 19-locales/shop/cart_test.nomi
 E 0
 N 11
-H 12cb823c1352d29798f847ab4c3781e932cad81a37cf09d0c61ec74187251968
+H abfbd68614daa62f62658705ff11b2fe055047914030d357175216c5ced81409
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: a count selects English's and Polish's plural forms
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: a number is written as the locale writes it
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: an enum selects its variant's arm
@@ -4072,22 +4072,22 @@ T ok <root>/tests/19-locales/shop/cart_test.nomi :: pt-PT falls back to pt
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: a partial locale falls back to the source for what it lacks
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: an unlisted locale shows the source
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: a placeholder is isolated in a right-to-left locale
-T ok <root>/tests/19-locales/shop/cart_test.nomi :: a message's argument is another message, formatted in the same locale
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: a phrase's argument is another phrase, formatted in the same locale
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: a list of names fills a placeholder
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: the pseudo-locales need no catalog
-T ok <root>/tests/19-locales/shop/cart_test.nomi :: a message is a value: equal when its declaration and arguments are
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: a phrase is a value: equal when its declaration and arguments are
 T test result: ok. 11 passed, 0 failed
 T
 C 19-locales/shop/loaded_catalog_test.nomi
 E 0
 N 7
-H 606d8ea12c84d881ec1f24dca89c508589c4679515d3bfc7636e705fb5f4fcbf
+H 325de108b084df7bd2fe5c74c052d179c1da5f916f2116a48733b217e70df75f
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a loaded translation comes before the compiled one
-T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: the first catalog that translates a message gives its text
-T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a rejected entry is never used: the message keeps its compiled text
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: the first catalog that translates a phrase gives its text
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a rejected entry is never used: the phrase keeps its compiled text
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: an entry is rejected for what the compiler rejects it for
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a noun's entry is checked as the compiler checks it
-T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: loaded nouns and messages agree with the program's
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: loaded nouns and phrases agree with the program's
 T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a catalog names what the program has, in a locale it lists
 T test result: ok. 7 passed, 0 failed
 T
@@ -4109,10 +4109,10 @@ T
 C 19-locales/shop/order_test.nomi
 E 0
 N 9
-H b2a16c67c3845df136578dcfd080c8e687cf728fcb0c0694fb536f3f87bee2e0
+H 2a2a31757cfc44e1b49ebeb618273456be27ee81d3bff37c23551f7878250cd0
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun's gender chooses the words that agree with it
 T ok <root>/tests/19-locales/shop/order_test.nomi :: Portuguese nouns are masculine or feminine
-T ok <root>/tests/19-locales/shop/order_test.nomi :: a message asks a noun for a case
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a phrase asks a noun for a case
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun's form follows a count
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a list is joined as the locale joins one, and the verb agrees with its length
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a total is written as the reader's locale writes an amount in its currency

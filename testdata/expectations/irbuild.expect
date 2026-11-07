@@ -1129,35 +1129,6 @@ T
 C control_test.nomi@6d8be07fce15fc16
 E 1
 N 0
-H 003a684a8c0304067875a181388c087543bc27e2bbf3ef9fd4cc8d5bce49dd95
-S -- control_test.nomi 342 --
-S import {
-S     std::locale.Locale
-S     std::strings.ListWidth
-S }
-S
-S test "a named argument past an omitted default" {
-S   assert String.join_list(["a", "b"], Locale`en`, width: .Short) == "a & b"
-S }
-S
-S test "a failing one still reports the call's value" {
-S   w = ListWidth.Short
-S   assert String.join_list(["a", "b"], Locale`en`, width: w) == "a and b"
-S }
-S
-S
-T ok <dir>/control_test.nomi :: a named argument past an omitted default
-T FAIL <dir>/control_test.nomi :: a failing one still reports the call's value
-T   line 12: assertion failed
-T     assert String.join_list(["a", "b"], Locale`en`, width: w) == "a and b"
-T     values:
-T       String.join_list(["a", "b"], Locale`en`, width: w)
-T         = "a & b"
-T test result: FAILED. 1 passed, 1 failed
-T
-C control_test.nomi@6f99216c40c64a62
-E 0
-N 0
 H 1c14dc042c932cbf955cc105ca99669e6262f99f9131f61fdb7369f91cf3a4dd
 S -- control_test.nomi 207 --
 S struct Defaulted {
@@ -1865,6 +1836,34 @@ T   left with no
 T ok <dir>/control_test.nomi :: a subject's operand that leaves
 T   operand left
 T test result: FAILED. 3 passed, 1 failed
+T
+C control_test.nomi@d72e12e1f871756a
+E 1
+N 0
+H 4c8f5b26a0c17cb299d908fa81108491b836cb8acf2daa941165daf4ed5a47c7
+S -- control_test.nomi 319 --
+S import {
+S     std::strings.ListWidth
+S }
+S
+S test "a named argument past an omitted default" {
+S   assert String.join_list(["a", "b"], Locale`en`, width: .Short) == "a & b"
+S }
+S
+S test "a failing one still reports the call's value" {
+S   w = ListWidth.Short
+S   assert String.join_list(["a", "b"], Locale`en`, width: w) == "a and b"
+S }
+S
+S
+T ok <dir>/control_test.nomi :: a named argument past an omitted default
+T FAIL <dir>/control_test.nomi :: a failing one still reports the call's value
+T   line 11: assertion failed
+T     assert String.join_list(["a", "b"], Locale`en`, width: w) == "a and b"
+T     values:
+T       String.join_list(["a", "b"], Locale`en`, width: w)
+T         = "a & b"
+T test result: FAILED. 1 passed, 1 failed
 T
 C control_test.nomi@dca829aed7291c62
 E 1

@@ -356,6 +356,13 @@ func isPreludeInjectLine(line int) bool {
 	return line >= lo && line < lo+synthRegionSize*synthLineStride
 }
 
+// IsPreludeImport reports whether s is one of the prelude imports a build
+// prepended to a user file, rather than an import its source writes or an
+// expansion's hidden import (whose alias holds a `$`).
+func IsPreludeImport(s *ast.ImportStmt) bool {
+	return isPreludeInjectLine(s.Line) && s.ModuleAlias == nil
+}
+
 // IsSynthesizedLine reports whether a (1-based) source line falls in the
 // synthesized-position band that derive synthesis allocates from. Callers
 // that walk fa.Definitions or References across an entire file may want to

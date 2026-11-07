@@ -209,7 +209,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{localeHostPath, "stdlocale"},
 	{pluralHostPath, "stdplural"},
 	{formatHostPath, "stdformat"},
-	{messageHostPath, "stdmessageformat"},
+	{phraseHostPath, "stdphraseformat"},
 	{tomlHostPath, "stdtoml"},
 	{csvHostPath, "stdcsv"},
 	{xmlHostPath, "stdxml"},
@@ -232,10 +232,10 @@ const xmlHostPath = "github.com/nomi-language/nomi/internal/stdxml"
 // Float, Int and List<String>.
 const tomlHostPath = "github.com/nomi-language/nomi/internal/stdtoml"
 
-// messageHostPath is std/message_format's host implementation, the
+// phraseHostPath is std/phrase_format's host implementation, the
 // MessageFormat 2 formatter. Its boundary is String, List<Int> and
 // List<String>; the `Locale` crosses as its tag.
-const messageHostPath = "github.com/nomi-language/nomi/internal/stdmessageformat"
+const phraseHostPath = "github.com/nomi-language/nomi/internal/stdphraseformat"
 
 // formatHostPath is the host implementation of locale-aware number and list
 // formatting and number parsing (`Int.format`, `Decimal.parse_in`,

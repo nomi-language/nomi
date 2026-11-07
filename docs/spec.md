@@ -191,7 +191,7 @@ These words are reserved and cannot name anything:
 
 These words have a meaning only where their construct stands, and are
 ordinary names elsewhere: `host` (§19), `open` (§12), `embeds` (§4),
-`message`, `noun` and `embed` (§18), and `group`, `clock`, `boot` and `setup` (§17).
+`phrase`, `noun` and `embed` (§18), and `group`, `clock`, `boot` and `setup` (§17).
 
 `derive`, `gopkg` and `go` may name a parameter or a binding, but a
 statement that begins with one of them always starts that declaration. So
@@ -2257,7 +2257,7 @@ one end. So `a == b` does not imply `a <= b` when both are NaN.
 
 A file's top level holds declarations only: imports, functions, types,
 interfaces, impls, derives, `once` values, tests, host declarations and
-keyword declarations (`message`, `noun`, `embed`). A binding, an expression or another statement at top
+keyword declarations (`phrase`, `noun`, `embed`). A binding, an expression or another statement at top
 level is an error; code runs inside a function. `x = 3` at top level is
 `` a binding cannot be written at file level: a file binds a value only with `once` ``.
 
@@ -6543,7 +6543,7 @@ fn page(rows: List<admin::users.Row>) -> String {
 - **A path that names no file** is an error at the use that says what is there: `admin::user.render(u)` is `` `admin::user` names no file: views::admin has no user.nomi ``, with the hint `` did you mean `admin::users`? ``, or a list of the directory's files and directories when no name is close. A path that names a directory, `admin::reports.total()`, is `` `admin::reports` is a directory, not a file ``, whose hint names a file in it.
 - **Only the files a path reaches are part of the program.** Importing a directory loads no file under it. Each path the import's scope writes below the name loads the file it names, as an import of that file would, and the file's impls come with it. A directory import through which no path reaches a file is unused: `imported directory 'admin' is unused — remove the import`.
 - **A file wins over a directory of its name.** Where `views/admin.nomi` sits beside `views/admin/`, `import views::admin` names the file, since a parent file beside the directory of its children is the usual layout (*Cyclic imports* below). The directory is reached from its parent: `import views`, then `views::admin::users.index(rows)`.
-- **Module roots.** A module's own name alone names its root directory when the root holds no file and no directory of that name: inside module `my_app`, `import my_app` binds the root, and `my_app::users.count()` reaches `users.nomi` there. A dependency's name alone is its root in the same way when the dependency has no file of its name (*Files and modules* above), and `import std` binds the standard library's root: `std::io.print(x)`. A path through `std` reaches an internal std module no more than an import does: `` `std::message_format` is internal to std::message ``.
+- **Module roots.** A module's own name alone names its root directory when the root holds no file and no directory of that name: inside module `my_app`, `import my_app` binds the root, and `my_app::users.count()` reaches `users.nomi` there. A dependency's name alone is its root in the same way when the dependency has no file of its name (*Files and modules* above), and `import std` binds the standard library's root: `std::io.print(x)`. A path through `std` reaches an internal std module no more than an import does: `` `std::phrase_format` is internal to std::phrase ``.
 - **Another module's directory.** A directory that holds its own `nomi.toml` is another module's root, which no path of this module reaches. `import plugins::billing` is the error `` `plugins::billing` is another module's directory: it holds a nomi.toml ``, whose hint says to add the module with `nomi add` and import it by its name, and a path through it at a use is `` `plugins::billing::pay` is in another module's directory: plugins/billing/ holds a nomi.toml ``. A path into an `internal/` directory from outside its parent's subtree is the error an import of that file is (*Files and modules* above).
 - **Scope.** The directory's name is a short name like a file's (*Short names* above): an alias renames it (`import views::admin as pages`, then `pages::users.index(rows)`), an import at the top of a block binds it in that block only, and a local, a parameter or a pattern binding of the name wins in its scope, where a path through the name is the error `` `admin` here is the parameter on line 3, not the directory views::admin ``.
 
@@ -6569,7 +6569,8 @@ Every file outside the standard library starts with the imports in `std/prelude.
 - the primitive and collection types `Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set` and `Range`, and `Bool` with its variants `True` and `False`;
 - `Maybe` with `Some` and `None`, and `Result` with `Ok` and `Err`;
 - the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`;
-- `Ordering`, `Type`, `Startup` and `Context`.
+- `Ordering`, `Type`, `Startup` and `Context`;
+- `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 
 What it leaves out:
 
@@ -6618,7 +6619,7 @@ A selected name the file does not export is an error at the name: `file 'std::io
 
 #### Names a missing import would bind
 
-A name is in scope only through an import, so a std type or module used without one is the ordinary error for an unbound name, with a help naming the import. `Method.Post` is `undefined type or variant 'Method'` with ``help: import `std::http.Method` ``, `item: Noun` is `unknown type "Noun"` with ``help: import `std::message.Noun` ``, and `io.print("x")` is `undefined variable 'io'` with ``help: import `std::io` ``. A type name two or three std modules export lists each import (``help: import `std::mail.Message` or `std::message.Message` ``); one that more export names none. The help never names an internal std module.
+A name is in scope only through an import, so a std type or module used without one is the ordinary error for an unbound name, with a help naming the import. `Method.Post` is `undefined type or variant 'Method'` with ``help: import `std::http.Method` ``, `c: Catalog` is `unknown type "Catalog"` with ``help: import `std::phrase.Catalog` ``, and `io.print("x")` is `undefined variable 'io'` with ``help: import `std::io` ``. A type name two or three std modules export lists each import (``help: import `std::mail.Message` or `std::websocket.Message` ``); one that more export names none. The help never names an internal std module.
 
 #### Unused imports are errors
 
@@ -6695,7 +6696,7 @@ test "area" {
 - **Impl functions follow the interface.** If the interface is `pub`, other files can call an impl's functions; if it is private, they cannot. There is no per-function `pub` in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
 - **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access private (§4 *Opaque distinct types*). `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
-- **Std's internals.** A std file's private declarations, and the internal modules `std::message_format` and `std::money_format`, belong to std. Naming one is the error `` `message.compiled` is internal to std::message ``, or `` `std::money_format` is internal to std::money `` for an import.
+- **Std's internals.** A std file's private declarations, and the internal modules `std::phrase_format` and `std::money_format`, belong to std. Naming one is the error `` `phrase.compiled` is internal to std::phrase ``, or `` `std::money_format` is internal to std::money `` for an import.
 
 ### Visibility consistency
 
@@ -7789,27 +7790,28 @@ A top-level declaration that starts with a keyword and a name is a **keyword dec
 [pub] keyword name [(params)] [-> type] [raw body]
 ```
 
-Each part after the name may be left out, and the body is a backtick string. Two identifiers in a row at the top level of a file always start a keyword declaration (`foo bar` is ``unknown declaration keyword `foo` ``), and a line break between them ends a statement. The keyword decides what the declaration means: `message` and `noun` (*Messages* below) and `embed` (*Embedded files* below) are the keywords Nomi knows.
+Each part after the name may be left out, and the body is a backtick string. Two identifiers in a row at the top level of a file always start a keyword declaration (`foo bar` is ``unknown declaration keyword `foo` ``), and a line break between them ends a statement. The keyword decides what the declaration means: `phrase` and `noun` (*Phrases* below) and `embed` (*Embedded files* below) are the keywords Nomi knows.
 
 | Violation | Error |
 |---|---|
 | Another keyword | `` unknown declaration keyword `database` `` |
-| A type name as the name | `` the name of a `message` is snake_case, not the type name `Hi` `` |
+| `message` | ``unknown declaration keyword `message` ``, with a help naming `phrase` |
+| A type name as the name | `` the name of a `phrase` is snake_case, not the type name `Hi` `` |
 | A name before a type name | `` `strct` declares nothing: a type is declared with `struct`, `enum` or `type` `` |
-| A tag on a `message` body | `` a `message` body is MessageFormat 2 text and takes no tag: remove `Mf2` `` |
-| A result type on a `message` | ``a `message` declaration returns a `Message`, so it is written with no `-> String` `` |
+| A tag on a `phrase` body | `` a `phrase` body is MessageFormat 2 text and takes no tag: remove `Mf2` `` |
+| A result type on a `phrase` | ``a `phrase` declaration returns a `Phrase`, so it is written with no `-> String` `` |
 
 Nomi has no macros. Code a library would generate from data, such as functions from SQL queries, is written by a tool the library ships into ordinary `.nomi` files that a program imports and commits (`nomi tool`, [tooling reference](/tooling/commands/); taught in [Generating Code](/generating-code/#a-tool)).
 
-### Messages
+### Phrases
 
-Taught in [Translating Text](/translating-text/#declaring-a-message).
+Taught in [Translating Text](/translating-text/#declaring-a-phrase).
 
-Text a person reads is declared once, in the program's source language, with `message`, and translated in catalogs, one TOML file per locale and Nomi file. The text is [MessageFormat 2](https://www.unicode.org/reports/tr35/tr35-messageFormat.html) (MF2). Catalogs and `[i18n]` are in the [tooling reference](/tooling/projects/#i18n).
+Text a person reads is declared once, in the program's source language, with `phrase`, and translated in catalogs, one TOML file per locale and Nomi file. The text is [MessageFormat 2](https://www.unicode.org/reports/tr35/tr35-messageFormat.html) (MF2). Catalogs and `[i18n]` are in the [tooling reference](/tooling/projects/#i18n).
 
 ```nomi
 /// How many items the cart holds.
-pub message cart_items(count: Int) `
+pub phrase cart_items(count: Int) `
     .input {$count :integer}
     .match $count
     one {{{$count} item in your cart}}
@@ -7819,15 +7821,15 @@ pub message cart_items(count: Int) `
 
 #### The declaration
 
-A `message` declares a function of the same name whose parameters are the message's and whose result is a `Message` (`std::message`). It is called like any function of its file (`cart.cart_items(3)`) and takes a doc comment and `pub`. It writes no result type. Its body is the text in the source locale, `[i18n].source_locale`, English unless the manifest says otherwise.
+A `phrase` declares a function of the same name whose parameters are the phrase's and whose result is a `Phrase` (`std::phrase`). It is called like any function of its file (`cart.cart_items(3)`) and takes a doc comment and `pub`. It writes no result type. Its body is the text in the source locale, `[i18n].source_locale`, English unless the manifest says otherwise.
 
-A `Message` holds which message and its arguments, and no locale; `Message.format(message, locale)` writes it in one. Two messages are equal when they are the same declaration with equal arguments, `Debug` shows `cart.cart_items(3)`, and `Message` implements `Localize`, so a message passed to another message is formatted in the same locale.
+A `Phrase` holds which phrase and its arguments, and no locale; `Phrase.format(phrase, locale)` writes it in one. Two phrases are equal when they are the same declaration with equal arguments, `Debug` shows `cart.cart_items(3)`, and `Phrase` implements `Localize`, so a phrase passed to another phrase is formatted in the same locale.
 
-MF2 text formats with the stable functions `:string`, `:number`, `:integer`, `:percent` and `:currency`, the draft `:date`, `:time` and `:datetime`, and Nomi's own `:nomi:noun`, `:nomi:gender`, `:nomi:list` and `:nomi:weekday`. Each takes a parameter of the types and the options [std::message](/reference/message/#functions-in-a-text) lists, and anything else is a compile error at the placeholder:
+MF2 text formats with the stable functions `:string`, `:number`, `:integer`, `:percent` and `:currency`, the draft `:date`, `:time` and `:datetime`, and Nomi's own `:nomi:noun`, `:nomi:gender`, `:nomi:list` and `:nomi:weekday`. Each takes a parameter of the types and the options [std::phrase](/reference/phrase/#functions-in-a-text) lists, and anything else is a compile error at the placeholder:
 
 - A field the value lacks is an error at the option, ``en: `hour` names a time of day, and `$day` is a `Date`, which has none``, and so are styles beside fields. `:date`, `:time` and `:datetime` select nothing: ``en: `:date` writes a calendar value and selects nothing``, whose help points to `:nomi:weekday`.
 - `:nomi:weekday` only selects. A selector that names one day needs all seven, and a placeholder that writes it is ``en: `:nomi:weekday` selects by the day of the week and writes nothing``.
-- A placeholder with no function, `{$name}`, writes its value with `Localize`, so its type must implement `Localize` (`Int`, `Float`, `Decimal`, `String` and `Message` do).
+- A placeholder with no function, `{$name}`, writes its value with `Localize`, so its type must implement `Localize` (`Int`, `Float`, `Decimal`, `String` and `Phrase` do).
 - An enum selected or written with `:string` reads as its variant's name (`Shipped`), whatever its `Debug` says.
 - `:offset` and `:unit` are each `` `:offset` is not supported yet ``.
 
@@ -7835,18 +7837,16 @@ MF2 text formats with the stable functions `:string`, `:number`, `:integer`, `:p
 
 Taught in [Translating Text](/translating-text/#nouns).
 
-A sentence often agrees with a noun: in Polish, the possessive, auxiliary and participle of "Your book has shipped" follow the noun's gender. A `noun` declaration names such a thing as a value of std::message's `Noun`:
+A sentence often agrees with a noun: in Polish, the possessive, auxiliary and participle of "Your book has shipped" follow the noun's gender. A `noun` declaration names such a thing as a `Noun`, a prelude type:
 
 ```nomi
-import std::message.Noun
-
 pub noun book `.input {$count :integer} .match $count one {{book}} * {{books}}`
 
 /// Sent when a parcel leaves the warehouse.
-pub message has_shipped(product: Noun) `Your {$product :nomi:noun} has shipped.`
+pub phrase has_shipped(product: Noun) `Your {$product :nomi:noun} has shipped.`
 ```
 
-A `noun` takes no parameters and no result type. Its body is its form in the source locale, MF2 over one implicit `$count: Int`, how many things the text names. `shop.book` is the noun: a `Noun` a message takes as an argument and a struct may hold. Its catalog entry, in the catalog of the file's messages, gives the `source` it was translated from, its `gender` where the language's nouns have one, and one form per grammatical case, each MF2 over `$count`:
+A `noun` takes no parameters and no result type. Its body is its form in the source locale, MF2 over one implicit `$count: Int`, how many things the text names. `shop.book` is the noun: a `Noun` a phrase takes as an argument and a struct may hold. Its catalog entry, in the catalog of the file's phrases, gives the `source` it was translated from, its `gender` where the language's nouns have one, and one form per grammatical case, each MF2 over `$count`:
 
 ```toml
 [book]
@@ -7868,9 +7868,9 @@ inanimate {{Twój {$product :nomi:noun} został wysłany.}}
 
 A language's genders and cases are CLDR's grammatical features: Polish has `animate`, `inanimate`, `personal`, `feminine` and `neuter`, and seven cases. A language CLDR lists no cases for, English among them, has only the `nominative`, the form the declaration gives.
 
-`{$product :nomi:noun}` writes the noun's form for `case` and `count` in the locale of the message's text, and `.input {$product :nomi:gender}` selects by its gender there. `{$product}` with no function, and `Localize`, write its `nominative` for one thing. A noun is formatted only through a message or `Localize`, never by `Display`. Two nouns are equal when they are the same declaration, and `Debug` shows `shop.book`.
+`{$product :nomi:noun}` writes the noun's form for `case` and `count` in the locale of the phrase's text, and `.input {$product :nomi:gender}` selects by its gender there. `{$product}` with no function, and `Localize`, write its `nominative` for one thing. A noun is formatted only through a phrase or `Localize`, never by `Display`. Two nouns are equal when they are the same declaration, and `Debug` shows `shop.book`.
 
-The set of nouns is closed: every `Noun` is a declaration in a file the program reaches, so agreement is checked over the whole program, as coherence is. A name known only at run time, such as a title from a database, is a `String`, and passing one where a `Noun` is expected is the error `expected Noun, got String`, whose hint says a noun is a declaration. A message writes such a name through a `String` parameter, in a sentence that does not agree with it. A `noun` must be declared in a project whose source locale's language has no grammatical gender, since the declaration has no place to give one: `` `noun book` is declared in Polish, whose nouns have a grammatical gender, which a `noun` declaration has no place to give ``.
+The set of nouns is closed: every `Noun` is a declaration in a file the program reaches, so agreement is checked over the whole program, as coherence is. A name known only at run time, such as a title from a database, is a `String`, and passing one where a `Noun` is expected is the error `expected Noun, got String`, whose hint says a noun is a declaration. A phrase writes such a name through a `String` parameter, in a sentence that does not agree with it. A `noun` must be declared in a project whose source locale's language has no grammatical gender, since the declaration has no place to give one: `` `noun book` is declared in Polish, whose nouns have a grammatical gender, which a `noun` declaration has no place to give ``.
 
 #### What the compiler checks
 
@@ -7878,8 +7878,8 @@ Taught in [Translating Text](/translating-text/#what-the-compiler-checks).
 
 Each check is an error at the declaration, in its text, or in the catalog entry it is about:
 
-1. **Completeness.** Every message has text in every locale `locales` lists: in that locale's catalog, in a listed ancestor's on its CLDR fallback chain (`pt-PT` may leave out what `pt` says), or because the source locale is that ancestor. A locale in `partial_locales` may leave a message out, and the message then shows in the source locale.
-2. **No stray entries.** A catalog entry that names no message or noun of its file (``pl: `ghost` is not a message or noun of cart.nomi``), a catalog file whose Nomi file does not exist, and a catalog directory for a locale `[i18n]` does not list, or for the source locale.
+1. **Completeness.** Every phrase has text in every locale `locales` lists: in that locale's catalog, in a listed ancestor's on its CLDR fallback chain (`pt-PT` may leave out what `pt` says), or because the source locale is that ancestor. A locale in `partial_locales` may leave a phrase out, and the phrase then shows in the source locale.
+2. **No stray entries.** A catalog entry that names no phrase or noun of its file (``pl: `ghost` is not a phrase or noun of cart.nomi``), a catalog file whose Nomi file does not exist, and a catalog directory for a locale `[i18n]` does not list, or for the source locale.
 3. **Parameters.** Every variable a text reads is a parameter or a variable the text declares (``pl: `$cnt` is not a parameter of `cart_items` ``), and the source text uses every parameter (``en: the source text of `m` does not use `$count` ``).
 4. **Types.** Each function takes the types its row above names, and an unannotated placeholder's type implements `Localize`.
 5. **Plural arms.** A plural selector has an arm for every category the locale's rules select for the operand's type, except `other`, which `*` covers: for an `Int`, English needs `one`, and Polish `one`, `few` and `many`. An English-shaped Polish text is ``pl: `cart_items` has no `few` arm; 2, 3 and 4 select `few` in Polish``. A key that is not one of the locale's categories, or a number, is an error. A `Float` selects no plural category, since its category depends on the digits it shows, which a `Decimal` keeps.
@@ -7890,12 +7890,12 @@ Each check is an error at the declaration, in its text, or in the catalog entry 
    pl: `cart_items` was translated from an older English text
      was: {$count :integer} items
      now: {$count :integer} items in your cart
-   help: update the translation, then accept it with the quick fix or `nomi messages accept pl cart_items`
+   help: update the translation, then accept it with the quick fix or `nomi phrases accept pl cart_items`
    ```
 
-   In `partial_locales` a stale entry counts as missing, so the message shows in the source locale, never in a translation of an old meaning.
+   In `partial_locales` a stale entry counts as missing, so the phrase shows in the source locale, never in a translation of an old meaning.
 8. **MF2 validity**, including MF2's required variant whose keys are all `*`, kept even where the other arms cover every value, so catalogs stay valid for other MF2 tools.
-9. **Agreement.** Every noun has a translation in every listed locale, as a message does, with its `source` and no `text`. Its entry has a `gender` exactly when the language's nouns have one, and it is one CLDR lists (``pl: `masculine` is not a gender in Polish``). Every other key is a case of the language (``pl: `genetive` is not a case in Polish, nor a key of a noun's entry``), the `nominative` is present, and each form has the plural arms the locale needs. A `case=` option names a case of the language (``en: `genitive` is not a case in English``). Over the whole program, every noun has each form some message in the locale asks for (``pl: `laptop` has no `genitive` form, which `sold_out` asks for``, at the noun's entry), and each gender selector has an arm for every gender some noun has there, naming the noun (``pl: `has_shipped` has no `personal` arm; the noun `staff.courier` is personal in Polish``). A gender selector in a language with no genders is ``en: English nouns have no grammatical gender, so `has_shipped` cannot select on `$product`'s``.
+9. **Agreement.** Every noun has a translation in every listed locale, as a phrase does, with its `source` and no `text`. Its entry has a `gender` exactly when the language's nouns have one, and it is one CLDR lists (``pl: `masculine` is not a gender in Polish``). Every other key is a case of the language (``pl: `genetive` is not a case in Polish, nor a key of a noun's entry``), the `nominative` is present, and each form has the plural arms the locale needs. A `case=` option names a case of the language (``en: `genitive` is not a case in English``). Over the whole program, every noun has each form some phrase in the locale asks for (``pl: `laptop` has no `genitive` form, which `sold_out` asks for``, at the noun's entry), and each gender selector has an arm for every gender some noun has there, naming the noun (``pl: `has_shipped` has no `personal` arm; the noun `staff.courier` is personal in Polish``). A gender selector in a language with no genders is ``en: English nouns have no grammatical gender, so `has_shipped` cannot select on `$product`'s``.
 
 ### Embedded files
 

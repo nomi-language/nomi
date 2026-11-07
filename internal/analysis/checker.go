@@ -1499,8 +1499,8 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		c.checkAttachedTests(node)
 		switch n := node.(type) {
 		case *ast.FuncDef:
-			if e := messageExpansionOf(n); e != nil {
-				if !c.checkMessage(n, e) {
+			if e := phraseExpansionOf(n); e != nil {
+				if !c.checkPhrase(n, e) {
 					c.checkExpansionBody(n)
 				}
 				continue

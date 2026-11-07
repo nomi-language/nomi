@@ -422,7 +422,7 @@ func parseReplInput(input string) (*replInput, error) {
 				in.typeNames[d.typeName] = true
 			}
 			if d.valueName() != "" {
-				// A message, noun or embed takes its name from an earlier
+				// A phrase, noun or embed takes its name from an earlier
 				// function, once or value, as a redefined function does.
 				in.fnNames[d.valueName()] = true
 			}
@@ -530,7 +530,7 @@ func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 		// input is checked.
 		d.key, d.name = "value "+t.Name, t.Name
 	case *ast.KeywordDecl:
-		// A `message` (a function) or a `noun` (a value), which the front end
+		// A `phrase` (a function) or a `noun` (a value), which the front end
 		// expands in the input's file; a later input imports it by name. A
 		// keyword the front end does not build in gets its error there.
 		d.key, d.name = "value "+t.Name, t.Name
@@ -540,7 +540,7 @@ func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 	return d, true
 }
 
-// valueName is the function or value a `message`, `noun` or `embed`
+// valueName is the function or value a `phrase`, `noun` or `embed`
 // declares, "" for any other declaration.
 func (d *replDecl) valueName() string {
 	if strings.HasPrefix(d.key, "value ") {
@@ -1164,7 +1164,7 @@ func (s *replSession) prepare(in *replInput, key string) *replPlan {
 			// A type the input redeclares: its file keeps it for what
 			// names it there, and the name means the input's.
 		case d.valueName() != "" && in.fnNames[d.valueName()]:
-			// A message, noun or embed whose name the input gives a function
+			// A phrase, noun or embed whose name the input gives a function
 			// or once: its file keeps it for what names it there.
 		default:
 			plan.decls = append(plan.decls, d)

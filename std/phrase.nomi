@@ -1,9 +1,9 @@
-//# Messages: text a person reads, declared once in the program's source
-//# language and translated in catalogs. A `message` declaration names a
-//# message, its typed parameters and its MessageFormat 2 text:
+//# Phrases: text a person reads, declared once in the program's source
+//# language and translated in catalogs. A `phrase` declaration names a
+//# phrase, its typed parameters and its MessageFormat 2 text:
 //#
 //# ```nomi
-//# pub message cart_items(count: Int) `
+//# pub phrase cart_items(count: Int) `
 //#     .input {$count :integer}
 //#     .match $count
 //#     one {{{$count} item in your cart}}
@@ -16,10 +16,10 @@
 //# against the declaration: every listed locale has one, it uses only the
 //# parameters, its plural arms are the ones the locale's rules need, and it
 //# was translated from the current text. The declaration is a function that
-//# returns a `Message`, which holds which message and its arguments and is
-//# formatted in a locale later, with `Message.format`.
+//# returns a `Phrase`, which holds which phrase and its arguments and is
+//# formatted in a locale later, with `Phrase.format`.
 //#
-//# A `noun` declaration names a thing a message talks about, in the source
+//# A `noun` declaration names a thing a phrase talks about, in the source
 //# language, as a `Noun`:
 //#
 //# ```nomi
@@ -27,10 +27,10 @@
 //# ```
 //#
 //# Its translation in each catalog gives its grammatical `gender`, where
-//# the language has genders, and a form per grammatical case. A message
+//# the language has genders, and a form per grammatical case. A phrase
 //# writes it with `:nomi:noun` and chooses words that agree with it with
 //# `:nomi:gender`, and the compiler checks that every noun has each form a
-//# message asks for and every message an arm for each gender the program's
+//# phrase asks for and every phrase an arm for each gender the program's
 //# nouns have.
 //#
 //# A translation can choose its words by the day of the week of a `Date`
@@ -65,7 +65,7 @@
 //# Each translation is an entry in a catalog, a TOML file per locale for each
 //# declaring file, under the directory `[i18n].catalogs` names
 //# ([where the files go](/tooling/projects/#i18n)). An entry is a table named
-//# by the message, holding `text`, the translation, and `source`, the source
+//# by the phrase, holding `text`, the translation, and `source`, the source
 //# text it was translated from:
 //#
 //# ```toml
@@ -90,7 +90,7 @@
 //# A catalog holds comments, tables with bare or quoted names, and the two
 //# keys as strings of any TOML kind; `'''` strings need no escaping of MF2's
 //# braces. `[i18n]` names the locales: `locales` must each have every
-//# message, and `partial_locales` may leave any out.
+//# phrase, and `partial_locales` may leave any out.
 //#
 //# ## Functions in a text
 //#
@@ -119,14 +119,14 @@
 //#
 //# ## Formatting
 //#
-//# `Message.format` writes the text of the requested locale when the program
+//# `Phrase.format` writes the text of the requested locale when the program
 //# has one, else that of the nearest locale on its CLDR fallback chain that
 //# has one, else the source text, so an unlisted locale shows the source.
 //# Numbers are written with the requested locale's symbols and patterns, and
 //# plural categories are its rules', from the CLDR data the program carries.
 //# In a right-to-left locale each placeholder is wrapped in Unicode isolates
-//# (U+2068 and U+2069), as MF2 recommends. Each message's texts are stored in
-//# the function it declares, so a program carries the texts of the messages
+//# (U+2068 and U+2069), as MF2 recommends. Each phrase's texts are stored in
+//# the function it declares, so a program carries the texts of the phrases
 //# it reaches and no others.
 //#
 //# Plural categories are selected by the reader's locale's rules when the
@@ -134,13 +134,13 @@
 //# selects by `pt-PT`'s rules), and by the text's own language's otherwise,
 //# since its arms are keyed by that language's categories (an unlisted `fr`
 //# reads the English text by English rules). A noun is written in the locale
-//# of the message's text: its entry there, or the nearest listed ancestor's,
+//# of the phrase's text: its entry there, or the nearest listed ancestor's,
 //# else its source form.
 //#
 //# Two pseudo-locales need no catalog: ``Locale`en-XA` `` writes the source
 //# text accented, bracketed and about a third longer (`[3 îţéɱš îñ ýöûŕ çåŕţ
 //# one two]`), and ``Locale`ar-XB` `` writes it mirrored right to left, so
-//# text that was not declared as a message stands out and layouts are tried
+//# text that was not declared as a phrase stands out and layouts are tried
 //# at another length and direction.
 
 import {
@@ -157,22 +157,22 @@ import {
     lists.List
     locale.Locale
     localize.Localize
-    message_format
     money.Money
+    phrase_format
     strings.String
 }
 
-/// A message with its arguments, in no locale yet: what a `message`
+/// A phrase with its arguments, in no locale yet: what a `phrase`
 /// declaration's function returns. Libraries hand one to whoever knows the
-/// reader's locale, which formats it with `Message.format`. Two messages are
+/// reader's locale, which formats it with `Phrase.format`. Two phrases are
 /// equal when they are the same declaration with equal arguments.
-pub opaque struct Message {
+pub opaque struct Phrase {
     name: String
     table: String
     arguments: List<Argument>
 }
 
-/// One argument of a message, as the formatter reads it. A value of any
+/// One argument of a phrase, as the formatter reads it. A value of any
 /// other type is held as its `Localize` text in a locale, with its `Debug`
 /// text, which compares and shows it, and its variant's name when a
 /// `:string` names it.
@@ -189,16 +189,16 @@ enum Argument {
     Clock Time
     Moment {key: String, shown: String, localize: (Locale) -> String}
     Amount Money
-    Nested Message
+    Nested Phrase
 }
 
-/// A thing a message talks about, such as a product category: what a
+/// A thing a phrase talks about, such as a product category: what a
 /// `noun` declaration names. It holds the noun's forms in each locale and
-/// its gender where the language has genders, which a message reads with
+/// its gender where the language has genders, which a phrase reads with
 /// `:nomi:noun` and `:nomi:gender`. A `Noun` is made only by a declaration,
-/// so the compiler knows every noun of a program and holds every message to
+/// so the compiler knows every noun of a program and holds every phrase to
 /// them; a name read at run time, such as a product's title from a
-/// database, is a `String`, which a message writes with `{$title}` but
+/// database, is a `String`, which a phrase writes with `{$title}` but
 /// cannot agree with. Two nouns are equal when they are the same
 /// declaration.
 ///
@@ -228,19 +228,19 @@ enum Argument {
 /// genitive = '''etui'''
 /// ```
 ///
-/// A message writes a noun with `{$product :nomi:noun}`: `case=` picks the
+/// A phrase writes a noun with `{$product :nomi:noun}`: `case=` picks the
 /// form and `count=` how many, so `{$product :nomi:noun case=genitive
 /// count=5}` is "książek". `.input {$product :nomi:gender}` lets `.match`
 /// choose a variant by the noun's gender, as "Twoja książka została
 /// wysłana" and "Twoje etui zostało wysłane" need.
 ///
-/// A message can be given any noun the program declares, so the compiler
-/// holds every noun to every message, in each locale: every noun has a
-/// gender the language has; every noun has each form some message asks
-/// for, so adding a message that writes `case=genitive` means every Polish
+/// A phrase can be given any noun the program declares, so the compiler
+/// holds every noun to every phrase, in each locale: every noun has a
+/// gender the language has; every noun has each form some phrase asks
+/// for, so adding a phrase that writes `case=genitive` means every Polish
 /// noun needs a `genitive`; and a `.match` on gender has a variant for every
 /// gender the program's nouns have. Declaring a `personal` noun such as
-/// "kurier" (courier) anywhere in the program makes a message that matches
+/// "kurier" (courier) anywhere in the program makes a phrase that matches
 /// on gender without a `personal` variant an error:
 /// `` pl: `has_shipped` has no `personal` arm; the noun `staff.courier` is personal in Polish ``.
 /// The editor shows a noun's gender and forms on hover, completes genders
@@ -268,7 +268,7 @@ impl Localize for Noun {
     /// locale its catalogs translate it into, else the source's: what a
     /// placeholder with no function writes.
     fn localize(noun: Noun, locale: Locale) -> String {
-        message_format.noun_text(noun.table, locale)
+        phrase_format.noun_text(noun.table, locale)
     }
 }
 
@@ -328,10 +328,10 @@ impl Equatable for Argument {
     }
 }
 
-derive Equatable for Message
+derive Equatable for Phrase
 
-impl Message {
-    /// The message's text in `locale`: the translation the program's
+impl Phrase {
+    /// The phrase's text in `locale`: the translation the program's
     /// catalogs give for it, or for the nearest locale it falls back to,
     /// or the declaration's own text, with the arguments formatted as the
     /// locale writes them. `en-XA` and `ar-XB` are pseudo-locales: the
@@ -340,27 +340,27 @@ impl Message {
     ///
     /// `catalogs` are catalogs loaded while the program runs
     /// (`Catalog.load`). At each locale of the fallback chain the first of
-    /// them for that locale with an entry for the message gives its text,
-    /// before the program's own; a message none of them translates keeps
+    /// them for that locale with an entry for the phrase gives its text,
+    /// before the program's own; a phrase none of them translates keeps
     /// its compiled text, as does one whose entry `Catalog.load` rejected. A
-    /// message that is an argument of this one is formatted with the same
+    /// phrase that is an argument of this one is formatted with the same
     /// catalogs.
-    pub fn format(message: Message, locale: Locale, catalogs: List<Catalog> = []) -> String {
-        arguments = message.arguments
+    pub fn format(phrase: Phrase, locale: Locale, catalogs: List<Catalog> = []) -> String {
+        arguments = phrase.arguments
         kinds = arguments |> Iter.map(&argument_kind(&1)) |> Iter.to_list()
         numbers = arguments |> Iter.map(&argument_number(&1)) |> Iter.to_list()
         keys = arguments |> Iter.map(&argument_key(&1)) |> Iter.to_list()
         texts = arguments |> Iter.map(&argument_text(&1, locale, catalogs)) |> Iter.to_list()
         loaded = catalogs |> Iter.map(&catalog_entries(&1)) |> Iter.to_list()
-        message_format.format(message.table, locale, loaded, kinds, numbers, keys, texts)
+        phrase_format.format(phrase.table, locale, loaded, kinds, numbers, keys, texts)
     }
 }
 
 /// Translations loaded while the program runs, for one locale: a catalog a
 /// translation service serves, say, so that a fixed translation needs no
-/// new build. `Message.format` reads them before the program's own
+/// new build. `Phrase.format` reads them before the program's own
 /// catalogs. Those stay the source of truth: a loaded catalog only
-/// translates the messages and nouns the program has, into a locale it
+/// translates the phrases and nouns the program has, into a locale it
 /// lists.
 pub opaque struct Catalog {
     locale: Locale
@@ -382,37 +382,37 @@ derive Equatable for Rejected
 impl Catalog {
     /// The catalog `text` holds for `locale`, and each entry it rejects.
     /// `text` is a catalog's TOML, as the program's own catalogs are
-    /// written, with each table naming a message or noun by its file:
+    /// written, with each table naming a phrase or noun by its file:
     /// `[cart.cart_items]`, holding its `source` and `text`. The table names
-    /// its file because one loaded catalog can hold the messages of every
+    /// its file because one loaded catalog can hold the phrases of every
     /// file, where each of the program's own catalogs holds one file's.
     ///
-    /// Each entry is checked against the program's compiled messages and
-    /// nouns as the compiler checks a catalog: it names a message or noun
-    /// the program uses (`` `cart.ghost` is not a message or noun the
+    /// Each entry is checked against the program's compiled phrases and
+    /// nouns as the compiler checks a catalog: it names a phrase or noun
+    /// the program uses (`` `cart.ghost` is not a phrase or noun the
     /// program uses ``), in a locale `[i18n]` lists other than the source
-    /// locale; its keys are a message's or a noun's; it records the
+    /// locale; its keys are a phrase's or a noun's; it records the
     /// declaration's current text as its `source`, so a stale entry is
     /// rejected in every locale; its text is valid MessageFormat 2 that
-    /// reads only the message's parameters, with the types, plural arms and
+    /// reads only the phrase's parameters, with the types, plural arms and
     /// enum arms its signature and the locale's rules need; and its nouns
-    /// and messages agree with the program's in that locale (a loaded noun
-    /// has every form a message there asks for, and a loaded message an arm
+    /// and phrases agree with the program's in that locale (a loaded noun
+    /// has every form a phrase there asks for, and a loaded phrase an arm
     /// for every gender a noun there has). A rejected entry is never used:
-    /// its message keeps its compiled text, so a bad translation never
+    /// its phrase keeps its compiled text, so a bad translation never
     /// reaches a reader. Each rejection gives the first problem the compiler
     /// would report about the entry, without the locale it starts with: a
     /// Polish entry with no `few` variant is rejected with the reason
     /// `` `cart_items` has no `few` arm; 2, 3 and 4 select `few` in Polish ``.
-    /// Completeness is not asked: a catalog may translate one message.
+    /// Completeness is not asked: a catalog may translate one phrase.
     ///
     /// The checks read the declarations' types as the compiler resolved
-    /// them, which the program carries for each message it reaches, so an
-    /// entry for a message the program never formats is rejected as one it
+    /// them, which the program carries for each phrase it reaches, so an
+    /// entry for a phrase the program never formats is rejected as one it
     /// does not use. Each catalog is checked against the compiled program,
     /// not against the other catalogs a call is handed.
     ///
-    /// Hand the catalog to `Message.format` as `catalogs`; a fixed
+    /// Hand the catalog to `Phrase.format` as `catalogs`; a fixed
     /// translation then needs no new build:
     ///
     /// ```nomi
@@ -423,11 +423,11 @@ impl Catalog {
     /// }
     ///
     /// fn badge(catalog: Catalog) -> String {
-    ///     cart.cart_items(3) |> Message.format(Locale`pl`, catalogs: [catalog])
+    ///     cart.cart_items(3) |> Phrase.format(Locale`pl`, catalogs: [catalog])
     /// }
     /// ```
     pub fn load(text: String, locale: Locale) -> #(Catalog, List<Rejected>) {
-        case message_format.load(text, locale) {
+        case phrase_format.load(text, locale) {
             [entries, ..rest] -> #(Catalog{locale, entries}, rejections(rest, locale))
             [] -> #(Catalog{locale, entries: ""}, [])
         }
@@ -515,23 +515,23 @@ fn argument_text(argument: Argument, locale: Locale, catalogs: List<Catalog>) ->
         Argument.Clock(t) -> Localize.localize(t, locale)
         Argument.Moment{key: _, shown: _, localize} -> localize(locale)
         Argument.Amount(m) -> Localize.localize(m, locale)
-        Argument.Nested(inner) -> Message.format(inner, locale, catalogs: catalogs)
+        Argument.Nested(inner) -> Phrase.format(inner, locale, catalogs: catalogs)
     }
 }
 
-impl Localize for Message {
-    /// A message formats in a locale as `Message.format` does, so a message
+impl Localize for Phrase {
+    /// A phrase formats in a locale as `Phrase.format` does, so a phrase
     /// that is the argument of another is formatted in the same locale.
-    fn localize(message: Message, locale: Locale) -> String {
-        Message.format(message, locale)
+    fn localize(phrase: Phrase, locale: Locale) -> String {
+        Phrase.format(phrase, locale)
     }
 }
 
-impl Debug for Message {
-    /// The message's name and its arguments.
-    fn inspect(message: Message) -> String {
-        arguments = message.arguments |> Iter.map(&argument_shown(&1)) |> String.join(", ")
-        "${message.name}(${arguments})"
+impl Debug for Phrase {
+    /// The phrase's name and its arguments.
+    fn inspect(phrase: Phrase) -> String {
+        arguments = phrase.arguments |> Iter.map(&argument_shown(&1)) |> String.join(", ")
+        "${phrase.name}(${arguments})"
     }
 }
 
@@ -553,15 +553,15 @@ fn argument_shown(argument: Argument) -> String {
     }
 }
 
-// What the function a `message` declaration expands into calls: the
+// What the function a `phrase` declaration expands into calls: the
 // compiled texts and the arguments, each wrapped by its parameter's type.
 // They are private, and the expansion reaches them through its hidden
-// `message$` import; a program naming one is told it is internal to
-// std/message. Nomi code builds a Message by calling the declaration's
+// `phrase$` import; a program naming one is told it is internal to
+// std/phrase. Nomi code builds a Phrase by calling the declaration's
 // function.
-/// A message `name` whose compiled texts are `table`, with its arguments.
-fn compiled(name: String, table: String, arguments: List<Argument>) -> Message {
-    Message{name, table, arguments}
+/// A phrase `name` whose compiled texts are `table`, with its arguments.
+fn compiled(name: String, table: String, arguments: List<Argument>) -> Phrase {
+    Phrase{name, table, arguments}
 }
 
 /// An `Int` argument. Two arguments are equal when they hold equal values
@@ -589,7 +589,7 @@ fn text(value: String) -> Argument {
 }
 
 /// An argument whose type is an enum with bare variants, by the name of its
-/// variant (`message_format.variant_name`), which `:string` formats and
+/// variant (`phrase_format.variant_name`), which `:string` formats and
 /// selects by.
 fn variant(name: String) -> Argument {
     Argument.Variant(name)
@@ -653,9 +653,9 @@ fn money(value: Money) -> Argument {
     Argument.Amount(value)
 }
 
-/// A `Message` argument, which a placeholder formats in the same locale,
-/// with the same catalogs, as the message it is an argument of.
-fn nested(value: Message) -> Argument {
+/// A `Phrase` argument, which a placeholder formats in the same locale,
+/// with the same catalogs, as the phrase it is an argument of.
+fn nested(value: Phrase) -> Argument {
     Argument.Nested(value)
 }
 

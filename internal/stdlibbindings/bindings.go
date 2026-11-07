@@ -91,7 +91,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdhttp"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdlocale"
-	"github.com/nomi-language/nomi/internal/stdmessageformat"
+	"github.com/nomi-language/nomi/internal/stdphraseformat"
 	"github.com/nomi-language/nomi/internal/stdplural"
 	"github.com/nomi-language/nomi/internal/stdprocess"
 	"github.com/nomi-language/nomi/internal/stdrandom"
@@ -276,9 +276,9 @@ func Funcs() []Binding {
 		{Name: "locale.locale_available", Fn: stdlocale.FFIAvailable},
 		{Name: "locale.locale_load_raw", Fn: stdlocale.FFILoad},
 		{Name: "locale.locale_loaded_raw", Fn: stdlocale.FFILoaded},
-		{Name: "message_format.format_raw", Fn: stdmessageformat.FFIFormat, PanicsPropagate: true},
-		{Name: "message_format.load_raw", Fn: stdmessageformat.FFILoad},
-		{Name: "message_format.noun_raw", Fn: stdmessageformat.FFINoun, PanicsPropagate: true},
+		{Name: "phrase_format.format_raw", Fn: stdphraseformat.FFIFormat, PanicsPropagate: true},
+		{Name: "phrase_format.load_raw", Fn: stdphraseformat.FFILoad},
+		{Name: "phrase_format.noun_raw", Fn: stdphraseformat.FFINoun, PanicsPropagate: true},
 		{Name: "money_format.money_format_raw", Fn: stdformat.FFIFormatMoney},
 		{Name: "money_format.money_mixed", Fn: stdformat.FFIMoneyMixed, PanicsPropagate: true},
 		{Name: "money_format.money_parse_raw", Fn: stdformat.FFIParseMoney},
@@ -373,9 +373,9 @@ func LocaleParts() map[string]cldrdata.Parts {
 		"currency.currency_digits_of":      cldrdata.PartCurrencyCodes,
 		"money_format.money_format_raw":    numbers | cldrdata.PartCurrencies | cldrdata.PartCurrencyNames | cldrdata.PartPlurals,
 		"money_format.money_parse_raw":     numbers | cldrdata.PartCurrencies,
-		"message_format.format_raw":        cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
-		"message_format.noun_raw":          cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
-		"message_format.load_raw":          cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartGrammar | cldrdata.PartAvailable,
+		"phrase_format.format_raw":         cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
+		"phrase_format.noun_raw":           cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
+		"phrase_format.load_raw":           cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartGrammar | cldrdata.PartAvailable,
 	}
 }
 

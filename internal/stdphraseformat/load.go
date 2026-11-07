@@ -1,4 +1,4 @@
-package stdmessageformat
+package stdphraseformat
 
 import (
 	"fmt"
@@ -14,24 +14,24 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// A catalog loaded while a program runs (std/message's `Catalog.load`):
-// text in a catalog's TOML, each table naming a message or noun by its
+// A catalog loaded while a program runs (std/phrase's `Catalog.load`):
+// text in a catalog's TOML, each table naming a phrase or noun by its
 // file, `[cart.cart_items]`, checked against the program's compiled tables
 // with the compiler's own checks (internal/catalogcheck):
 //
 //   - the locale is one `[i18n]` lists, and not the source locale;
-//   - each table names a message or noun the program carries;
+//   - each table names a phrase or noun the program carries;
 //   - each entry holds what the compiler holds a catalog's entry to: its
 //     keys, a `source` that is the declaration's current text (a stale
 //     entry is rejected, in every locale), and text that is valid MF2
-//     reading only the message's parameters with the types, plural arms and
+//     reading only the phrase's parameters with the types, plural arms and
 //     enum arms its signature and the locale's rules need;
-//   - its nouns agree with the program's messages, and its messages with
-//     the program's nouns, in that locale: a noun has every form a message
+//   - its nouns agree with the program's phrases, and its phrases with
+//     the program's nouns, in that locale: a noun has every form a phrase
 //     asks for, and a selector on gender an arm for every gender a noun has.
 //
 // An entry that fails any check is rejected, with the first problem the
-// compiler would report about it, and is never used: the message it names
+// compiler would report about it, and is never used: the phrase it names
 // keeps its compiled text. Completeness is not asked of a loaded catalog.
 
 // Rejection is one entry Catalog.load refused, by its name as the catalog
@@ -40,7 +40,7 @@ type Rejection struct {
 	Key, Reason string
 }
 
-// FFILoad is `message_format.load_raw`: the accepted entries, encoded, then
+// FFILoad is `phrase_format.load_raw`: the accepted entries, encoded, then
 // each rejection's key and reason.
 func FFILoad(fr *rt.Frame, text, locale string) []string {
 	encoded, rejected := LoadCatalog(stdlocale.Data(fr), runtimeOf(fr), text, locale)
@@ -77,7 +77,7 @@ func reason(tag, msg string) string {
 func LoadCatalog(d *cldrdata.Data, r *Runtime, text, locale string) (string, []Rejection) {
 	reg := r.registry()
 	file, diags := catalog.ParseQualified(text)
-	out := &Translations{Locale: locale, Messages: map[string]string{}, Nouns: map[string]NounForms{}}
+	out := &Translations{Locale: locale, Phrases: map[string]string{}, Nouns: map[string]NounForms{}}
 	var rejected []Rejection
 	rejectedKeys := map[string]bool{}
 	reject := func(key, why string) {
@@ -109,7 +109,7 @@ func LoadCatalog(d *cldrdata.Data, r *Runtime, text, locale string) (string, []R
 	whole := ""
 	switch avail, listed := d.Available(); {
 	case locale == reg.source || reg.source == "" && locale == "en":
-		whole = fmt.Sprintf("%s is the source locale, whose text is in the `message` declarations", locale)
+		whole = fmt.Sprintf("%s is the source locale, whose text is in the `phrase` declarations", locale)
 	case listed && !slices.Contains(avail, locale):
 		whole = fmt.Sprintf("%s is not a locale `[i18n]` lists; a catalog loaded while the program runs translates only the locales it was built with", locale)
 	}
@@ -126,15 +126,15 @@ func LoadCatalog(d *cldrdata.Data, r *Runtime, text, locale string) (string, []R
 			reject(entry.Name, bareKey(reg, entry.Name))
 			continue
 		}
-		if table, ok := reg.messages[entry.Name]; ok {
+		if table, ok := reg.phrases[entry.Name]; ok {
 			t, _ := mf2.DecodeTable(table)
 			decl := catalogcheck.Declaration{Name: mf2.DeclName(t.Name), Source: t.Texts[t.Source], SourceLocale: t.Source}
-			if ds := catalogcheck.MessageEntry(entry, decl, t.Signature(), loc, false); len(ds) > 0 {
+			if ds := catalogcheck.PhraseEntry(entry, decl, t.Signature(), loc, false); len(ds) > 0 {
 				reject(entry.Name, reason(locale, ds[0].Message))
 				continue
 			}
 			m, _ := mf2.Parse(entry.Text.Text)
-			out.Messages[entry.Name] = mf2.Print(m)
+			out.Phrases[entry.Name] = mf2.Print(m)
 			continue
 		}
 		if table, ok := reg.nouns[entry.Name]; ok {
@@ -156,7 +156,7 @@ func LoadCatalog(d *cldrdata.Data, r *Runtime, text, locale string) (string, []R
 			out.Nouns[entry.Name] = n
 			continue
 		}
-		reject(entry.Name, fmt.Sprintf("`%s` is not a message or noun the program uses", entry.Name))
+		reject(entry.Name, fmt.Sprintf("`%s` is not a phrase or noun the program uses", entry.Name))
 	}
 	for _, a := range agreement(reg, r, d, loc, out) {
 		reject(a.Key, a.Reason)
@@ -167,12 +167,12 @@ func LoadCatalog(d *cldrdata.Data, r *Runtime, text, locale string) (string, []R
 // bareKey is why a table named name, with no file, names nothing.
 func bareKey(reg *registry, name string) string {
 	var named []string
-	for _, n := range append(append([]string(nil), reg.messageNames...), reg.nounNames...) {
+	for _, n := range append(append([]string(nil), reg.phraseNames...), reg.nounNames...) {
 		if mf2.DeclName(n) == name {
 			named = append(named, "`["+n+"]`")
 		}
 	}
-	why := fmt.Sprintf("`%s` names no file: a catalog loaded while the program runs names each message and noun by its file, `[file.%s]`", name, name)
+	why := fmt.Sprintf("`%s` names no file: a catalog loaded while the program runs names each phrase and noun by its file, `[file.%s]`", name, name)
 	if len(named) > 0 {
 		why += "; the program has " + catalogcheck.JoinOr(named)
 	}
@@ -181,8 +181,8 @@ func bareKey(reg *registry, name string) string {
 
 // agreement holds the catalog's accepted entries, out, to the rest of the
 // program in loc, and removes from out each entry it rejects: a loaded noun
-// that lacks a form some message there asks for, or whose gender a message
-// there has no arm for; a loaded message asking a noun for a form it lacks,
+// that lacks a form some phrase there asks for, or whose gender a phrase
+// there has no arm for; a loaded phrase asking a noun for a form it lacks,
 // or with no arm for a gender a noun there has. Each removal can expose
 // another, since a removed entry's compiled text takes its place, so it
 // checks again until nothing changes.
@@ -228,13 +228,13 @@ func agreement(reg *registry, r *Runtime, d *cldrdata.Data, loc mf2.Locale, out 
 			from = append(from, readNoun{name, loaded})
 		}
 		var drop []Rejection
-		for _, name := range reg.messageNames {
-			table := reg.messages[name]
+		for _, name := range reg.phraseNames {
+			table := reg.phrases[name]
 			t, _ := mf2.DecodeTable(table)
-			text, loaded := out.Message(name)
+			text, loaded := out.Phrase(name)
 			if !loaded {
 				var ok bool
-				if text, ok = compiled.message(table, t, loc.Tag); !ok {
+				if text, ok = compiled.phrase(table, t, loc.Tag); !ok {
 					continue
 				}
 			}
@@ -254,7 +254,7 @@ func agreement(reg *registry, r *Runtime, d *cldrdata.Data, loc mf2.Locale, out 
 					drop = append(drop, Rejection{Key: name, Reason: reason(loc.Tag, a.Message)})
 					continue
 				}
-				// A compiled message has an arm for every gender a
+				// A compiled phrase has an arm for every gender a
 				// compiled noun has here, so the gender is a loaded
 				// noun's.
 				for i, n := range nouns {
@@ -266,8 +266,8 @@ func agreement(reg *registry, r *Runtime, d *cldrdata.Data, loc mf2.Locale, out 
 		}
 		removed := 0
 		for _, x := range drop {
-			if _, ok := out.Messages[x.Key]; ok {
-				delete(out.Messages, x.Key)
+			if _, ok := out.Phrases[x.Key]; ok {
+				delete(out.Phrases, x.Key)
 			} else if _, ok := out.Nouns[x.Key]; ok {
 				delete(out.Nouns, x.Key)
 			} else {

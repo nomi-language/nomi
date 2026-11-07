@@ -10,13 +10,13 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// messageProject is a project whose Polish catalog entry was translated
+// phraseProject is a project whose Polish catalog entry was translated
 // from an older English text: the catalog has one diagnostic, on line 2.
-func messageProject() map[string]string {
+func phraseProject() map[string]string {
 	return map[string]string{
 		"nomi.toml":            "[module]\nname = \"shop\"\nentry_points = [\"main\"]\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n",
-		"main.nomi":            "import {\n    std::io\n    std::locale.Locale\n    std::message.Message\n    cart\n}\n\nfn main() {\n    io.print(Message.format(cart.greeting(\"Anna\"), Locale`pl`))\n}\n",
-		"cart.nomi":            "/// Greets a customer.\npub message greeting(name: String) `Hello, {$name}!`\n",
+		"main.nomi":            "import {\n    std::io\n    cart\n}\n\nfn main() {\n    io.print(Phrase.format(cart.greeting(\"Anna\"), Locale`pl`))\n}\n",
+		"cart.nomi":            "/// Greets a customer.\npub phrase greeting(name: String) `Hello, {$name}!`\n",
 		"locales/pl/cart.toml": "[greeting]\nsource = '''Hi, {$name}!'''\ntext = '''Cześć, {$name}!'''\n",
 	}
 }
@@ -32,17 +32,17 @@ func catalogDiagnostic(t *testing.T, diags []protocol.Diagnostic) protocol.Diagn
 }
 
 // A catalog's diagnostics are published on the catalog's URI, from the
-// analysis of the file that declares the message, whether it is open or
+// analysis of the file that declares the phrase, whether it is open or
 // not, and are cleared once the catalog is fixed on disk.
-func TestMessages_ACatalogsDiagnosticsArePublishedOnIt(t *testing.T) {
+func TestPhrases_ACatalogsDiagnosticsArePublishedOnIt(t *testing.T) {
 	t.Run("open", func(t *testing.T) {
-		root := writeProject(t, messageProject())
+		root := writeProject(t, phraseProject())
 		s, published := recordingServer()
 		s.docs.SetWorkspaceRoot(root)
 		cartURI := pathToURI(filepath.Join(root, "cart.nomi"))
 		catalogPath := filepath.Join(root, "locales", "pl", "cart.toml")
 		catalogURI := pathToURI(catalogPath)
-		s.docs.Open(cartURI, messageProject()["cart.nomi"])
+		s.docs.Open(cartURI, phraseProject()["cart.nomi"])
 		s.publish(s.notify, cartURI)
 		catalogDiagnostic(t, published()[catalogURI])
 		for _, d := range published()[cartURI] {
@@ -60,7 +60,7 @@ func TestMessages_ACatalogsDiagnosticsArePublishedOnIt(t *testing.T) {
 	})
 
 	t.Run("unopened", func(t *testing.T) {
-		root := writeProject(t, messageProject())
+		root := writeProject(t, phraseProject())
 		s, published := recordingServer()
 		s.docs.SetWorkspaceRoot(root)
 		s.scanWorkspace()
@@ -69,10 +69,10 @@ func TestMessages_ACatalogsDiagnosticsArePublishedOnIt(t *testing.T) {
 	})
 }
 
-// A call of a message goes to the declaration, and the declaration's
+// A call of a phrase goes to the declaration, and the declaration's
 // implementations are its catalog entries.
-func TestMessages_NavigationGoesToTheDeclarationAndItsEntries(t *testing.T) {
-	files := messageProject()
+func TestPhrases_NavigationGoesToTheDeclarationAndItsEntries(t *testing.T) {
+	files := phraseProject()
 	files["locales/pl/cart.toml"] = currentCatalog
 	s, mainURI := openProject(t, files, "main.nomi")
 	root := strings.TrimSuffix(uriToPath(mainURI), "main.nomi")
@@ -86,8 +86,8 @@ func TestMessages_NavigationGoesToTheDeclarationAndItsEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	loc, ok := def.(*protocol.Location)
-	if !ok || uriToPath(string(loc.URI)) != filepath.Join(root, "cart.nomi") || loc.Range.Start.Line != 1 || loc.Range.Start.Character != 12 {
-		t.Fatalf("definition %+v, want cart.nomi 2:13, the message's name", def)
+	if !ok || uriToPath(string(loc.URI)) != filepath.Join(root, "cart.nomi") || loc.Range.Start.Line != 1 || loc.Range.Start.Character != 11 {
+		t.Fatalf("definition %+v, want cart.nomi 2:12, the phrase's name", def)
 	}
 
 	cartURI := pathToURI(filepath.Join(root, "cart.nomi"))
@@ -108,9 +108,9 @@ func TestMessages_NavigationGoesToTheDeclarationAndItsEntries(t *testing.T) {
 		Position:     protocol.Position{Line: 1, Character: 14},
 	}})
 	if err != nil || hover == nil {
-		t.Fatalf("no hover on the message's name: %v", err)
+		t.Fatalf("no hover on the phrase's name: %v", err)
 	}
-	if text := hover.Contents.(protocol.MarkupContent).Value; !strings.Contains(text, "greeting(name: String) -> Message") || !strings.Contains(text, "Greets a customer.") {
+	if text := hover.Contents.(protocol.MarkupContent).Value; !strings.Contains(text, "greeting(name: String) -> Phrase") || !strings.Contains(text, "Greets a customer.") {
 		t.Errorf("hover %q, want the function's signature and the doc comment", text)
 	}
 }

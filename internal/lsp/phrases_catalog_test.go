@@ -10,7 +10,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// The shop's cart messages: an Int plural, an enum selector and a list of
+// The shop's cart phrases: an Int plural, an enum selector and a list of
 // names, translated into Polish and Portuguese; Portugal's Portuguese falls
 // back to Portuguese, and German is a partial locale.
 const shopCart = `/// Where an order is.
@@ -21,7 +21,7 @@ pub enum Status {
 }
 
 /// How many items the cart holds.
-pub message cart_items(count: Int) ` + "`" + `
+pub phrase cart_items(count: Int) ` + "`" + `
     .input {$count :integer}
     .match $count
     one {{{$count} item in your cart}}
@@ -29,7 +29,7 @@ pub message cart_items(count: Int) ` + "`" + `
     ` + "`" + `
 
 /// Where the customer's order is.
-pub message order_status(status: Status) ` + "`" + `
+pub phrase order_status(status: Status) ` + "`" + `
     .input {$status :string}
     .match $status
     Pending {{Your order is waiting to ship}}
@@ -52,7 +52,7 @@ const portugueseCart = "[cart_items]\nsource = '''\n" + cartItemsSource + "'''\n
 func shopProject() map[string]string {
 	return map[string]string{
 		"nomi.toml":            "[module]\nname = \"shop\"\nentry_points = [\"main\"]\n\n[i18n]\nlocales = [\"en\", \"pl\", \"pt\", \"pt-PT\"]\npartial_locales = [\"de\"]\n",
-		"main.nomi":            "import {\n    std::io\n    std::locale.Locale\n    std::message.Message\n    cart\n}\n\nfn main() {\n    io.print(Message.format(cart.cart_items(3), Locale`pl`))\n    io.print(Message.format(cart.order_status(.Shipped), Locale`pl`))\n}\n",
+		"main.nomi":            "import {\n    std::io\n    cart\n}\n\nfn main() {\n    io.print(Phrase.format(cart.cart_items(3), Locale`pl`))\n    io.print(Phrase.format(cart.order_status(.Shipped), Locale`pl`))\n}\n",
 		"cart.nomi":            shopCart,
 		"locales/pl/cart.toml": polishCart,
 		"locales/pt/cart.toml": portugueseCart,
@@ -145,7 +145,7 @@ func applyEdits(t *testing.T, root string, edit *protocol.WorkspaceEdit) {
 	}
 }
 
-func messageHoverText(t *testing.T, s *Server, uri string, pos protocol.Position) string {
+func phraseHoverText(t *testing.T, s *Server, uri string, pos protocol.Position) string {
 	t.Helper()
 	h, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos,
@@ -156,21 +156,21 @@ func messageHoverText(t *testing.T, s *Server, uri string, pos protocol.Position
 	return h.Contents.(protocol.MarkupContent).Value
 }
 
-// A message's hover shows its signature, its doc comment and its text in
+// A phrase's hover shows its signature, its doc comment and its text in
 // each locale, saying which locale's text a locale with no current
 // translation of its own shows.
-func TestMessages_HoverShowsTheTextInEachLocale(t *testing.T) {
+func TestPhrases_HoverShowsTheTextInEachLocale(t *testing.T) {
 	files := shopProject()
 	s, mainURI := openProject(t, files, "main.nomi")
 	main := files["main.nomi"]
-	call := messageHoverText(t, s, mainURI, offsetPosition(main, strings.Index(main, "cart_items")+2))
+	call := phraseHoverText(t, s, mainURI, offsetPosition(main, strings.Index(main, "cart_items")+2))
 	root := strings.TrimSuffix(uriToPath(mainURI), "main.nomi")
 	cartURI := pathToURI(filepath.Join(root, "cart.nomi"))
 	s.docs.Open(cartURI, files["cart.nomi"])
-	decl := messageHoverText(t, s, cartURI, offsetPosition(shopCart, strings.Index(shopCart, "cart_items")+2))
+	decl := phraseHoverText(t, s, cartURI, offsetPosition(shopCart, strings.Index(shopCart, "cart_items")+2))
 	for name, text := range map[string]string{"call": call, "declaration": decl} {
 		for _, want := range []string{
-			"cart_items(count: Int) -> Message",
+			"cart_items(count: Int) -> Phrase",
 			"How many items the cart holds.",
 			"**Text by locale**",
 			"`en` English, the source\n\n```\n.input {$count :integer}\n.match $count\none {{{$count} item in your cart}}\n* {{{$count} items in your cart}}\n```",
@@ -186,16 +186,16 @@ func TestMessages_HoverShowsTheTextInEachLocale(t *testing.T) {
 	}
 }
 
-// Hover in a catalog shows the message an entry translates, and for a
+// Hover in a catalog shows the phrase an entry translates, and for a
 // stale one the text it was translated from beside the text now.
-func TestMessages_CatalogHoverComparesTheSourceTexts(t *testing.T) {
+func TestPhrases_CatalogHoverComparesTheSourceTexts(t *testing.T) {
 	files := shopProject()
 	s, mainURI := openProject(t, files, "main.nomi")
 	root := strings.TrimSuffix(uriToPath(mainURI), "main.nomi")
 	de := files["locales/de/cart.toml"]
-	got := messageHoverText(t, s, pathToURI(filepath.Join(root, "locales/de/cart.toml")), offsetPosition(de, strings.Index(de, "text")))
+	got := phraseHoverText(t, s, pathToURI(filepath.Join(root, "locales/de/cart.toml")), offsetPosition(de, strings.Index(de, "text")))
 	for _, want := range []string{
-		"```nomi\nmessage cart_items(count: Int)\n```",
+		"```nomi\nphrase cart_items(count: Int)\n```",
 		"How many items the cart holds.",
 		"This translation was made from an older English text.",
 		"It was translated from:\n\n```\n{$count :integer} items\n```",
@@ -206,7 +206,7 @@ func TestMessages_CatalogHoverComparesTheSourceTexts(t *testing.T) {
 		}
 	}
 	pl := files["locales/pl/cart.toml"]
-	if got := messageHoverText(t, s, pathToURI(filepath.Join(root, "locales/pl/cart.toml")), offsetPosition(pl, strings.Index(pl, "[order_status]")+2)); !strings.Contains(got, "This translation is current") || !strings.Contains(got, "message order_status(status: Status)") {
+	if got := phraseHoverText(t, s, pathToURI(filepath.Join(root, "locales/pl/cart.toml")), offsetPosition(pl, strings.Index(pl, "[order_status]")+2)); !strings.Contains(got, "This translation is current") || !strings.Contains(got, "phrase order_status(status: Status)") {
 		t.Errorf("the hover on a current entry:\n%s", got)
 	}
 }
@@ -232,10 +232,10 @@ func catalogCompletionLabels(t *testing.T, s *Server, uri string, pos protocol.P
 	return out
 }
 
-// Completion in a catalog offers the file's messages in a table's header,
-// the message's parameters after `$`, and at the start of a variant the
+// Completion in a catalog offers the file's phrases in a table's header,
+// the phrase's parameters after `$`, and at the start of a variant the
 // keys its selector takes in the catalog's locale.
-func TestMessages_CompletionInACatalog(t *testing.T) {
+func TestPhrases_CompletionInACatalog(t *testing.T) {
 	files := shopProject()
 	// The Polish catalog is being written: `order_status` is not there yet,
 	// and `cart_items` has its `one` arm.
@@ -247,10 +247,10 @@ func TestMessages_CompletionInACatalog(t *testing.T) {
 	s.docs.SetInputOverlay(uriToPath(uri), draft)
 
 	if got := catalogCompletionLabels(t, s, uri, offsetPosition(draft, len(draft)-1)); strings.Join(got, " ") != "order_status" {
-		t.Errorf("in a new table's header: %v, want the message with no entry yet", got)
+		t.Errorf("in a new table's header: %v, want the phrase with no entry yet", got)
 	}
 	if got := catalogCompletionLabels(t, s, uri, offsetPosition(draft, strings.Index(draft, "{$}")+2)); strings.Join(got, " ") != "count" {
-		t.Errorf("after `$`: %v, want the message's parameter", got)
+		t.Errorf("after `$`: %v, want the phrase's parameter", got)
 	}
 	line := strings.Index(draft, "\n\n* {{") + 1
 	if got := catalogCompletionLabels(t, s, uri, offsetPosition(draft, line)); strings.Join(got, " ") != "few many one *" {
@@ -271,7 +271,7 @@ func TestMessages_CompletionInACatalog(t *testing.T) {
 	}
 }
 
-func messageCodeActions(t *testing.T, s *Server, uri string, rng protocol.Range, diags []protocol.Diagnostic) []protocol.CodeAction {
+func phraseCodeActions(t *testing.T, s *Server, uri string, rng protocol.Range, diags []protocol.Diagnostic) []protocol.CodeAction {
 	t.Helper()
 	res, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
 		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
@@ -306,8 +306,8 @@ func catalogPointAt(text, marker string) protocol.Range {
 }
 
 // A stale translation's quick fix records the current source, as `nomi
-// messages accept` does, and the project then checks clean.
-func TestMessages_QuickFixMarksAStaleTranslationCurrent(t *testing.T) {
+// phrases accept` does, and the project then checks clean.
+func TestPhrases_QuickFixMarksAStaleTranslationCurrent(t *testing.T) {
 	files := shopProject()
 	stale := strings.Replace(polishCart, "source = '''\n"+cartItemsSource, "source = '''\n{$count :integer} items\n", 1)
 	files["locales/pl/cart.toml"] = stale
@@ -318,7 +318,7 @@ func TestMessages_QuickFixMarksAStaleTranslationCurrent(t *testing.T) {
 	}
 	s, _ := openProjectAt(t, root, "cart.nomi")
 	uri := pathToURI(filepath.Join(root, "locales/pl/cart.toml"))
-	a := actionTitled(t, messageCodeActions(t, s, uri, ds[0].Range, ds), "Mark the pl translation of `cart_items` current")
+	a := actionTitled(t, phraseCodeActions(t, s, uri, ds[0].Range, ds), "Mark the pl translation of `cart_items` current")
 	if len(a.Diagnostics) != 1 {
 		t.Errorf("the action names %d diagnostics, want the stale one", len(a.Diagnostics))
 	}
@@ -332,7 +332,7 @@ func TestMessages_QuickFixMarksAStaleTranslationCurrent(t *testing.T) {
 
 // A translation that lacks a plural category's arm, or an enum variant's,
 // gets them from its quick fix, copied from the catch-all.
-func TestMessages_QuickFixAddsTheMissingArms(t *testing.T) {
+func TestPhrases_QuickFixAddsTheMissingArms(t *testing.T) {
 	files := shopProject()
 	short := strings.Replace(polishCart, "few {{{$count} produkty w koszyku}}\nmany {{{$count} produktów w koszyku}}\n", "", 1)
 	short = strings.Replace(short, "Delivered {{Zamówienie zostało dostarczone}}\n", "", 1)
@@ -353,22 +353,22 @@ func TestMessages_QuickFixAddsTheMissingArms(t *testing.T) {
 	}
 	s, _ := openProjectAt(t, root, "cart.nomi")
 	uri := pathToURI(filepath.Join(root, "locales/pl/cart.toml"))
-	applyEdits(t, root, actionTitled(t, messageCodeActions(t, s, uri, ds[0].Range, ds), "Give the pl translation of `cart_items` the arms Polish needs").Edit)
+	applyEdits(t, root, actionTitled(t, phraseCodeActions(t, s, uri, ds[0].Range, ds), "Give the pl translation of `cart_items` the arms Polish needs").Edit)
 	data, _ := os.ReadFile(uriToPath(uri))
 	text := string(data)
 	if !strings.Contains(text, "one {{{$count} produkt w koszyku}}\nfew {{{$count} produktu w koszyku}}\nmany {{{$count} produktu w koszyku}}\n* {{{$count} produktu w koszyku}}") {
 		t.Errorf("the arms were not added from the catch-all:\n%s", text)
 	}
 	s.docs.SetInputOverlay(uriToPath(uri), text)
-	applyEdits(t, root, actionTitled(t, messageCodeActions(t, s, uri, catalogPointAt(text, "Shipped {{Zam"), nil), "Give the pl translation of `order_status` the arms Polish needs").Edit)
+	applyEdits(t, root, actionTitled(t, phraseCodeActions(t, s, uri, catalogPointAt(text, "Shipped {{Zam"), nil), "Give the pl translation of `order_status` the arms Polish needs").Edit)
 	requireClean(t, root)
 }
 
-// A listed locale with no translation of a message gets one from the quick
+// A listed locale with no translation of a phrase gets one from the quick
 // fix on the declaration: the source text as `source`, and as `text` with
 // the arms the locale needs, in the catalog, which it writes when there is
 // none.
-func TestMessages_QuickFixAddsAMissingTranslation(t *testing.T) {
+func TestPhrases_QuickFixAddsAMissingTranslation(t *testing.T) {
 	for _, tc := range []struct {
 		name, polish string
 		create       bool
@@ -396,7 +396,7 @@ func TestMessages_QuickFixAddsAMissingTranslation(t *testing.T) {
 			}
 			s, cartURI := openProjectAt(t, root, "cart.nomi")
 			s.createFiles = tc.create
-			a := actionTitled(t, messageCodeActions(t, s, cartURI, missing[0].Range, missing), "Add the pl translation of `order_status` to locales/pl/cart.toml")
+			a := actionTitled(t, phraseCodeActions(t, s, cartURI, missing[0].Range, missing), "Add the pl translation of `order_status` to locales/pl/cart.toml")
 			if len(a.Diagnostics) != 1 {
 				t.Errorf("the action names %d diagnostics, want the missing translation", len(a.Diagnostics))
 			}
@@ -405,7 +405,7 @@ func TestMessages_QuickFixAddsAMissingTranslation(t *testing.T) {
 				// cart_items, into the catalog the fix wrote, with every
 				// arm Polish needs.
 				s, cartURI := openProjectAt(t, root, "cart.nomi")
-				applyEdits(t, root, actionTitled(t, messageCodeActions(t, s, cartURI, catalogPointAt(shopCart, "cart_items"), nil), "Add the pl translation of `cart_items` to locales/pl/cart.toml").Edit)
+				applyEdits(t, root, actionTitled(t, phraseCodeActions(t, s, cartURI, catalogPointAt(shopCart, "cart_items"), nil), "Add the pl translation of `cart_items` to locales/pl/cart.toml").Edit)
 			}
 			data, _ := os.ReadFile(filepath.Join(root, "locales/pl/cart.toml"))
 			text := string(data)
@@ -425,7 +425,7 @@ func TestMessages_QuickFixAddsAMissingTranslation(t *testing.T) {
 	delete(files, "locales/pl/cart.toml")
 	root := writeProject(t, files)
 	s, cartURI := openProjectAt(t, root, "cart.nomi")
-	for _, a := range messageCodeActions(t, s, cartURI, catalogPointAt(shopCart, "order_status"), nil) {
+	for _, a := range phraseCodeActions(t, s, cartURI, catalogPointAt(shopCart, "order_status"), nil) {
 		if strings.HasPrefix(a.Title, "Add the pl translation") {
 			t.Errorf("offered %q to a client that cannot create the catalog", a.Title)
 		}
@@ -452,7 +452,7 @@ func openProjectAt(t *testing.T, root, open string) (*Server, string) {
 // An editor that attaches by language sends every TOML buffer; one that is
 // no catalog is not read as an input, so its edits recheck nothing, while
 // a catalog's buffer is what the analysis reads.
-func TestMessages_OnlyCatalogBuffersAreInputs(t *testing.T) {
+func TestPhrases_OnlyCatalogBuffersAreInputs(t *testing.T) {
 	files := shopProject()
 	files["config/settings.toml"] = "a = 1\n"
 	root := writeProject(t, files)

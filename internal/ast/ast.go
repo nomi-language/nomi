@@ -2256,11 +2256,11 @@ func (n *OnceBinding) LineNum() int   { return n.Line }
 //
 //	[pub] keyword name [(params)] [-> type] [[Tag]raw body]
 //
-// whose keyword the grammar does not know: `message cart_items(count: Int)
+// whose keyword the grammar does not know: `phrase cart_items(count: Int)
 // `{$count :integer} items“. Two names in a row start nothing else at the
 // top of a file, so the rule takes nothing from other declarations. What a
 // declaration means is its keyword's: internal/analysis expands each
-// keyword it builds in (`message`, `noun`) into declarations the checker
+// keyword it builds in (`phrase`, `noun`) into declarations the checker
 // checks (analysis.ExpandDeclarations), and rejects any other.
 //
 // Line and Col are the keyword's position; NameLine and NameCol the
@@ -2414,7 +2414,7 @@ type EmbeddedFile struct {
 }
 
 // Expansion marks a declaration a keyword declaration expanded into: the
-// function a `message` declares, or the `once` a `noun` names. Keyword is
+// function a `phrase` declares, or the `once` a `noun` names. Keyword is
 // the declaration's keyword.
 // What the expanding keyword keeps about the declaration (its body, its
 // inputs, the span map back to them) is Detail, which this package never

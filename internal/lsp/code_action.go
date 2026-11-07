@@ -37,7 +37,7 @@ import (
 //   - the fix a parse error carries: braces around a body written over
 //     several lines, `//` for a `///` or `//!` inside a body
 //     (code_action_parse_fix.go).
-//   - "Add the pl translation of `m`" for a `message` a listed locale has
+//   - "Add the pl translation of `m`" for a `phrase` a listed locale has
 //     no translation of, and in a catalog, marking a stale translation
 //     current and giving one the arms its locale needs (catalogs.go).
 //
