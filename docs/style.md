@@ -399,7 +399,8 @@ output where a Debug rendering is part of the program's behavior.
   `nomi build` refuses it, so it never ships.
 - `|> tap fn v -> ...` is an effect the program keeps, such as a log line or a
   progress message, run on the value without changing it. Its lambda returns
-  `Unit`.
+  `Unit`. A function that takes the value as it is goes by name, `|> tap
+  log_line`, not `|> tap &log_line(&1)`.
 - `|> then fn v -> ...` replaces the value with the lambda's result.
 
 ```nomi

@@ -1057,13 +1057,23 @@ module.exports = grammar({
       field('capture', $.capture),
     )),
 
-    // The pipe stage `x |> tap fn v -> body` runs the lambda (or capture) on
-    // the piped value and passes the value on. Its lambda is a `then`
-    // lambda: the body ends at the next `|>`.
+    // The pipe stage `x |> tap fn v -> body` runs the lambda (or capture, or
+    // the function `x |> tap io.print` names) on the piped value and passes
+    // the value on. Its lambda is a `then` lambda: the body ends at the next
+    // `|>`.
     tap_stage: $ => seq('tap', choice(
       field('lambda', alias($._then_lambda, $.lambda)),
       field('capture', $.capture),
+      field('function', $._tap_function_name),
     )),
+
+    // A function's name: `log_it`, `io.print`, `Log.info`.
+    _tap_function_name: $ => choice(
+      $.identifier,
+      $.type_identifier,
+      alias($._tap_qualified_name, $.field_access),
+    ),
+    _tap_qualified_name: $ => prec.left(12, seq($._tap_function_name, token.immediate('.'), $._field_identifier)),
 
     // A call body is preferred over ending the lambda early: without it,
     // `then fn v -> io.print(v)` parsed as `(x |> then fn v -> io).print(v)`.

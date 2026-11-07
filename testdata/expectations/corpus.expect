@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 690
-declared-cases 3938
+declared-cases 3939
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2624,13 +2624,14 @@ T test result: ok. 5 passed, 0 failed
 T
 C 13-iterators-and-pipes/pipes_test.nomi
 E 0
-N 4
-H 80991e31ce298d88a435924217296bd778c922c5b6ceb910fd519c2c6533f94a
+N 5
+H 0bdaa632ef8f26f01324423dcfed6cdb293719d89ee942dba2aa78f7fa6e2b21
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: pipes thread the previous value into call stages
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: partial applications leave placeholder arguments open
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: bare dbg pipe stages inspect and pass through the previous value
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: pipes into dispatch functions preserve interface dispatch
-T test result: ok. 4 passed, 0 failed
+T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: tap stages run a function by name and pass the value on
+T test result: ok. 5 passed, 0 failed
 T
 C 13-iterators-and-pipes/reader_iter_test.nomi
 E 0

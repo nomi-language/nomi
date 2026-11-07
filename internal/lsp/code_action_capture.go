@@ -617,3 +617,37 @@ func (r *refactorRequest) calleeParamName(call *ast.Call, slot int) string {
 	}
 	return ""
 }
+
+// tapByName offers "Pass `f` by name" on a `tap` stage's capture that only
+// passes the piped value on, `tap &f(&1)`: the stage takes the function
+// itself, `tap f` (spec §8 *The `tap` stage*).
+func (r *refactorRequest) tapByName() (string, string, bool) {
+	found := r.innermost(func(n ast.Node) bool {
+		_, ok := n.(*ast.Capture)
+		return ok
+	})
+	target, _ := found.(*ast.Capture)
+	if target == nil {
+		return "", "", false
+	}
+	if tap, ok := r.parent[target].(*ast.Tap); !ok || tap.Capture != target {
+		return "", "", false
+	}
+	call := target.PartialCall()
+	if call == nil || len(call.Args) != 1 || len(call.TypeArgs) > 0 || !isCalleeName(call.Func) {
+		return "", "", false
+	}
+	if hole, ok := call.Args[0].(*ast.Placeholder); !ok || hole.N != 1 {
+		return "", "", false
+	}
+	capStart, capEnd, ok := r.span(target)
+	if !ok {
+		return "", "", false
+	}
+	nameStart, nameEnd, ok := r.span(call.Func)
+	if !ok {
+		return "", "", false
+	}
+	name := r.content[nameStart:nameEnd]
+	return "Pass `" + name + "` by name", r.replace(capStart, capEnd, name), true
+}

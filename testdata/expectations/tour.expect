@@ -2603,21 +2603,21 @@ H 8e2f8cbcbab2178f82dc2bf661bbd1dc5133d5b4c5a8cbd25c3cc7242a71610b
 T got 3 words
 T GO NORTH NOW
 T
-C pipes.md:L233
+C pipes.md:L234
 E 0
 N 0
 H 19540fbf1d2038602010f27020e1e665e66b9336907a212e02b342d1b977cede
 T dbg line 10: parse("  21  ") = Some(42)
 T dbg line 11: parse("abc") = None
 T
-C pipes.md:L259
+C pipes.md:L260
 E 0
 N 1
 H 6466c7087e99d349b351e11d2c93f7b122939dd4b964973e2d18dcfd315aa648
 T ok pipeline result is true
 T test result: ok. 1 passed, 0 failed
 T
-C pipes.md:L276
+C pipes.md:L277
 E 0
 N 0
 H b19c0d5c19299a93d3148eaf67ed7d28ea8bfe4b2570719cdc7036e4ed4618c5

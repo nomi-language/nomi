@@ -16051,6 +16051,24 @@
           }
         ]
       },
+      "function": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "field_access",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
       "lambda": {
         "multiple": false,
         "required": false,
