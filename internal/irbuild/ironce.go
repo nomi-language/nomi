@@ -28,7 +28,8 @@ func (bl *irScalarBuilder) onceValue(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	if from := bl.g.namesFromGen(); from != nil {
 		if od := from.onces[t.Name]; od != nil && od.k.tag != tagFunc {
 			// A name an inherited default's declaring file binds to its
-			// `once` (portableDefault): that file's cell.
+			// `once`, in a parameter default filled here
+			// (portableParamDefaults): that file's cell.
 			return bl.siblingOnceValue(t, bl.g.namesFrom-1, od)
 		}
 	}

@@ -1162,7 +1162,7 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 	}
 	if _, isSelf := te.(*ast.SelfType); isSelf {
 		// `self` names the implementor while an interface default is
-		// monomorphized for one (inheritDefaults, irImplLower); anywhere else
+		// lowered for one (irImplLower, emitIfaceDefault); anywhere else
 		// it is outside the subset, as structuralTypeOf would answer.
 		if ds := g.defaultSelf; ds != nil {
 			return ds.recv

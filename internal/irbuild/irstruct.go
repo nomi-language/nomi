@@ -711,9 +711,10 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	}
 	d, found := bl.g.namedType(tn.Name)
 	if !found {
-		// Another file's interface default, copied here (namesFrom), names
-		// a struct this file does not (portableDefault): the type the
-		// checker gave the literal there is the struct.
+		// Another file's interface default's parameter default, filled
+		// here (namesFrom), names a struct this file does not
+		// (portableParamDefaults): the type the checker gave the literal
+		// there is the struct.
 		if bl.g.namesFromGen() == nil {
 			return no()
 		}

@@ -58,6 +58,9 @@ func (g *gen) irParamPatternKind(p ast.Param) kind {
 		}
 		return kindInvalid
 	}
+	if d := g.selfHeadDef(head); d != nil {
+		return named(d)
+	}
 	owner, member, ok := g.patternHead(head)
 	if !ok {
 		return kindInvalid

@@ -5093,7 +5093,7 @@ T       d
 T         = Dog{name: "Bo"}
 T test result: FAILED. 0 passed, 6 failed
 T
-C internal/irbuild/testdata/existential/main.nomi@2db238fd59db8c57
+C internal/irbuild/testdata/existential/main.nomi@5f7d731cf3e0f0fc
 E 0
 N 0
 H 2d6a4ddf0a25a9e1d325fda377b01e332bfbe965e83cf802ba6ecefb9a78d5cd

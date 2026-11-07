@@ -1111,8 +1111,11 @@ func (g *gen) implItemSig(d *implDef, fd *ast.FuncDef) (*implItem, implGap) {
 	return it, implGap{}
 }
 
-// inheritDefaults gives the receiver one monomorphized copy of every interface
-// default the block did not override.
+// inheritDefaults gives the receiver one function for every interface
+// default the block did not override: the default's body, lowered for this
+// receiver in this file when the interface is declared here, and otherwise a
+// call of the declaring file's instance at the receiver (irImplLower,
+// ifacedefault.go), whose body that file lowers in its own scope.
 //
 // A default it CANNOT monomorphize is withheld from the block rather than
 // refusing it. Every refusal below is keyed to one `m`, so the block's other
@@ -1134,23 +1137,19 @@ func (g *gen) inheritDefaults(d *implDef) {
 		}
 		gap := implGap{detail: d.ifaceName + "." + m.name}
 		switch {
-		case d.iface.foreign != "" && !g.portableDefault(d.iface, m):
-			// A default's body is Nomi written in the DECLARING file and it is
-			// monomorphized, not called — so lowering it here resolves its
-			// names against THIS file's scope. When the two files resolve one
-			// of those names differently that is a silent wrong answer rather
-			// than a Go compile error, the hazard that has a field default or
-			// a parameter default reached from another file lowered in its
-			// declaring file's gen instead. portableDefault asks
-			// whether any name actually differs, rather than assuming one
-			// does; see existential.go.
+		case d.iface.foreign != "" && !g.portableParamDefaults(d.iface, m):
+			// The body is lowered in the declaring file (ifacedefault.go),
+			// but a call that omits a defaulted parameter fills it where
+			// the call is, from this item's parameters, under the declaring
+			// file's names (declaredIn). portableParamDefaults asks whether
+			// each default expression means the same from here.
 			//
 			// This row routinely stays WHOLE, which is `mayWithhold`'s
-			// condition doing its job: a portable-looking default has an
-			// ordinary signature, so its table is live and every other
-			// implementor binds into it. Withholding it here would leave THIS
-			// receiver with no entry in a table an erased call reaches, a
-			// run-time trap in place of a refusal.
+			// condition doing its job: the default has an ordinary
+			// signature, so its table is live and every other implementor
+			// binds into it. Withholding it here would leave THIS receiver
+			// with no entry in a table an erased call reaches, a run-time
+			// trap in place of a refusal.
 			gap.why = "sibling file interface default"
 			gap.detail = d.iface.foreign + "." + d.ifaceName + "." + m.name
 		case m.why != "" && !monomorphizedDefaultAnswers[m.why]:
@@ -1181,7 +1180,6 @@ func (g *gen) inheritDefaults(d *implDef) {
 			if g.declaredIn == nil {
 				g.declaredIn = map[ast.Node]int{}
 			}
-			g.declaredIn[body] = d.iface.unit
 			for _, p := range m.decl.Params {
 				if p.Default != nil {
 					g.declaredIn[p.Default] = d.iface.unit
@@ -1201,10 +1199,10 @@ func (g *gen) inheritDefaults(d *implDef) {
 			lowerable: true,
 			// params0 carries the interface's PARAMETER DEFAULTS as well as its
 			// types, so a call site that omits one fills it from here.
-			// portableDefault has already agreed, name by name, that a mirror's
-			// default expressions resolve identically from both files — which
-			// is what makes emitting one in THIS module's scope the same
-			// program the programmer wrote there.
+			// portableParamDefaults has already agreed, name by name, that a
+			// mirror's default expressions resolve identically from both
+			// files, which is what makes filling one in THIS module's scope
+			// the program the programmer wrote there.
 		}
 		d.items[m.name] = it
 		d.order = append(d.order, it)

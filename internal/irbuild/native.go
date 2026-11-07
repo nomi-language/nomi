@@ -433,11 +433,13 @@ type gen struct {
 	// See inferred.go — every read goes through inferredKind, so there is one
 	// place that decides what the analyzer is allowed to answer for.
 	fa *analysis.FileAnalysis
-	// declaredIn maps the body and parameter defaults of an interface default
-	// inherited from another file to that file's unit: its names were written
-	// there. namesFrom is that unit, plus one, while one of them is lowered
-	// (0 outside), and a bare name the declaring file binds to a `once`
-	// reads that file's cell (onceValue). See inheritDefaults.
+	// declaredIn maps the parameter defaults of an interface default
+	// inherited from another file to that file's unit: their names were
+	// written there, and a call that omits one fills it here. namesFrom is
+	// that unit, plus one, while one of them is lowered (0 outside), and a
+	// bare name the declaring file binds to a `once` reads that file's cell
+	// (onceValue). See inheritDefaults; the default's body is lowered in its
+	// declaring file (ifacedefault.go).
 	declaredIn map[ast.Node]int
 	namesFrom  int
 	// blockImports is the module scope each qualifier an `import` at the top
@@ -609,6 +611,12 @@ type gen struct {
 	// flushMethodInsts. See methodinst.go.
 	methodInsts     map[string]*methodInst
 	methodInstQueue []*methodInst
+	// ifaceDefaults interns one instance per default of an interface this
+	// file declares and implementing type of another file;
+	// ifaceDefaultQueue holds them for flushIfaceDefaults. See
+	// ifacedefault.go.
+	ifaceDefaults     map[string]*ifaceDefaultInst
+	ifaceDefaultQueue []*ifaceDefaultInst
 	// fieldDefaults interns one accessor per field default another file's
 	// literal omitted; fieldDefaultQueue holds them for flushFieldDefaults.
 	// See foreignfielddefault.go.
@@ -981,6 +989,10 @@ type gen struct {
 	// interface, so a generic call it passes one to reads the implementor
 	// from here (checkedMonoCallKinds). See inheritDefaults.
 	defaultSelf *irDefaultSelf
+	// defaultInst is the instance whose body is being lowered while this
+	// file lowers one of its interface's defaults for another file's
+	// implementing type (ifacedefault.go).
+	defaultInst *ifaceDefaultInst
 	// aliasResolving is the stack of MODULE-LEVEL `typealias` names currently
 	// being expanded, so a cycle is refused rather than recursed. The front end
 	// rejects a cyclic alias before the builder sees it, so this is
@@ -1263,6 +1275,7 @@ func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
 		g.flushMonoInstances()
 		g.flushGenericImpls()
 		g.flushMethodInsts()
+		g.flushIfaceDefaults()
 		g.flushFieldDefaults()
 		return nil, nil
 	}
@@ -1381,6 +1394,9 @@ func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
 	// generic instance, and the method instances. See genericimpl.go.
 	g.flushGenericImpls()
 	g.flushMethodInsts()
+	// The defaults of this file's interfaces another file's implementing
+	// blocks asked for. See ifacedefault.go.
+	g.flushIfaceDefaults()
 	// The field-default accessors another file's literals asked for. See
 	// foreignfielddefault.go.
 	g.flushFieldDefaults()

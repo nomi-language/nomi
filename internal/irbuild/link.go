@@ -144,6 +144,8 @@ func (g *gen) linkName(token any, _ string) string {
 			return ""
 		}
 		return g.declLink(t.decl)
+	case *ifaceDefaultInst:
+		return g.ifaceDefaultLink(t)
 	case *monoInst:
 		if t.tpl == nil {
 			return ""

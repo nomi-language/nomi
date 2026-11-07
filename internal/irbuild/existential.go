@@ -473,34 +473,36 @@ func (g *gen) ifaceNamed(name string) (*ifaceDef, bool) {
 	return g.foreignIface(name)
 }
 
-// --- a sibling file's interface DEFAULT --------------------------------------
+// --- a sibling file's interface default's PARAMETER DEFAULTS ---------------
 
-// portableDefault reports whether a sibling file's interface default can be
-// monomorphized HERE without changing what its body means.
+// portableParamDefaults reports whether the parameter defaults of a sibling
+// file's interface default mean here what they mean in the declaring file.
 //
-// An interface default is not called across the boundary, it is COPIED: impl.go
-// lowers the body once per implementing type, with `self` bound to that type.
-// So the body's names resolve in the IMPLEMENTING file's scope, while the
-// programmer wrote them against the DECLARING file's. When the two files
-// resolve a name differently that is a silent wrong answer rather than a Go
-// compile error — the same hazard foreign.go refuses `sibling file field
-// default` for.
+// The default's BODY is lowered in the declaring file (ifacedefault.go), so
+// its names are that file's whatever this file binds. A call that omits a
+// defaulted parameter of the implementing block's function fills it where
+// the call is, from the item's parameters (callDefaults), and the expression
+// is Nomi written in the declaring file. When the two files resolve one of
+// its names differently that is a silent wrong answer, the hazard foreign.go
+// refuses `sibling file field default` for.
 //
-// Refusing every cross-file default would be too blunt: in
-// `15-app-and-defer/effects/log.nomi`, `Logger.info`'s whole body is
-// `Logger.log(value, "INFO", message)` — one module-level name, `Logger`,
-// which both files resolve to the same declaration.
-//
-// So the question asked is the precise one: does every name the body mentions
-// resolve to the SAME declaration from both files? Names are collected
-// reflectively and the set is deliberately a SUPERSET — it includes field
-// names, parameter names and locals, none of which are module-level — because
+// So the question asked is the precise one: does every name a default
+// expression mentions resolve to the SAME declaration from both files? Names
+// are collected reflectively and the set is deliberately a SUPERSET, because
 // a name that resolves in neither scope agrees trivially, and a name that
 // resolves in only one is exactly the divergence being looked for. Over-
-// collecting can only over-refuse.
-func (g *gen) portableDefault(d *ifaceDef, m *ifaceMethod) bool {
+// collecting can only over-refuse. A default with no defaulted parameter
+// agrees trivially.
+func (g *gen) portableParamDefaults(d *ifaceDef, m *ifaceMethod) bool {
 	if m == nil || m.decl == nil || d == nil || g.reg == nil {
 		return false
+	}
+	names := map[string]bool{}
+	for i := range m.decl.Params {
+		walkNames(m.decl.Params[i].Default, names, pickAnyName)
+	}
+	if len(names) == 0 {
+		return true
 	}
 	if d.unit < 0 || d.unit >= len(g.reg.gens) {
 		return false
@@ -509,53 +511,32 @@ func (g *gen) portableDefault(d *ifaceDef, m *ifaceMethod) bool {
 	if owner == nil || owner.fa == nil || g.fa == nil {
 		return false
 	}
-	names := map[string]bool{}
-	walkNames(m.decl.Body, names, pickAnyName)
-	// A parameter's name is the parameter throughout the body in both files,
-	// whatever either binds at module scope: `fn format(scale: self)` in
-	// scale.nomi, copied into a file that imports `scale` and so binds the
-	// file qualifier `scale`, still reads the parameter.
+	// A parameter's name is the parameter in a later default in both files,
+	// whatever either binds at module scope.
 	for _, p := range m.decl.Params {
 		for name := range paramBoundNames(p) {
 			delete(names, name)
 		}
 	}
-	for i := range m.decl.Params {
-		walkNames(m.decl.Params[i].TypeAnnotation, names, pickAnyName)
-		// The DEFAULT expression too, since impl.go monomorphizes a default
-		// with defaulted parameters. It is Nomi written in the declaring file
-		// exactly as the body is, and it is copied by exactly the same route,
-		// so leaving it out of this walk would let `suffix: String = tag`
-		// resolve `tag` here while the programmer wrote it there.
-		walkNames(m.decl.Params[i].Default, names, pickAnyName)
-	}
 	for name := range names {
 		there, here := resolvedTypeSymbol(owner.fa, name), resolvedTypeSymbol(g.fa, name)
 		if valueOnce(there) && (here == nil || here.Kind == analysis.SymbolOnce) {
-			// The declaring file's own `once`: the lowered default reads
+			// The declaring file's own `once`: the filled default reads
 			// that file's cell, whatever this file binds the name to
 			// (onceValue under namesFrom). A function-valued one could be
 			// called, which reads this file's binding, so it stays refused.
 			continue
 		}
-		if here == nil && there != nil && d.decl != nil && there.OwningInterface == d.decl.Name {
-			// A bare call of the interface's own function (`label(scale)`),
-			// which the declaring file binds and the copy reaches through the
-			// implementing block (sameImplName). A module-level name of this
-			// file would shadow it in the copy, so only an unbound one agrees.
-			continue
-		}
 		switch {
 		case there == nil && here == nil:
-			// A parameter, a local, a field label, or a name neither file has.
-			// Nothing for the two scopes to disagree about.
+			// A local, a field label, or a name neither file has. Nothing
+			// for the two scopes to disagree about.
 		case here == nil && there.Kind == analysis.SymbolStruct:
-			// A struct the declaring file names and this one does not
-			// (a struct literal in a default argument the declaring file
-			// wrote, copied into a file that imports no such name). A literal's struct is the
-			// type the checker gave it in the declaring file, read from that
-			// file's analysis under namesFrom, so no name of this file can
-			// take its place.
+			// A struct the declaring file names and this one does not (a
+			// struct literal in a default argument). A literal's struct is
+			// the type the checker gave it in the declaring file, read from
+			// that file's analysis under namesFrom, so no name of this file
+			// can take its place.
 		case there == nil || here == nil:
 			return false
 		case there.Node != here.Node:

@@ -1483,12 +1483,38 @@ only to agree with `==`.
 and `Iter` their own representations, and the stdlib lowered once for the
 process builds no such def, so a shared std body taking one declines.
 
+An interface default is lowered in the file that declares it, once per
+implementing type, with `self` bound to that type (`gen.defaultSelf`), so its
+names (a private function of that file, its imports, its `once` values) are
+that file's wherever the implementing block is. Each implementing block gets
+one function per default it does not write (`inheritDefaults`), so a
+type-qualified call, the dispatch table, a dictionary and a function value
+all name the block's function as they name a written one. A block in the
+declaring file lowers the body as that function. A block in another file
+makes the function one tail call of the declaring file's instance at its
+receiver (`irImplForwardDefault`, ifacedefault.go), which the declaring gen
+queues and builds in its own scope (`flushIfaceDefaults`, late instances
+included). In the instance, a call of the interface's own function at the
+receiver, bare or qualified (`area(s)`, `Shape.describe(s)`), is the
+implementing block's function (`defaultInstImplPlan`), so an `open` override
+the block writes is the one called and another default is its forwarding
+function. A `self(n)` pattern names the receiver directly (`selfHeadDef`),
+since the declaring file may have no name for it. The instance is keyed by
+the default's declaration, the receiver and the type arguments it is lowered
+at (the interface's and a generic default's own, a generic default being
+instantiated per call in the implementing block first, methodinst.go), and
+links by the interface function's linkage name with them
+(`shape.Shape.describe<Square>`). A call that leaves out a
+defaulted parameter of an inherited default fills it at the call, under the
+declaring file's names (`declaredIn`, `lowerNamesFrom`); a block whose
+default's parameter defaults name something that means otherwise in its
+file (`portableParamDefaults`) withholds that default as `sibling file
+interface default`.
+
 A default a std interface declares with a Nomi body (`Discrete.steps_between`)
-is std's code, whose names resolve in its declaring module, so it is never
-copied into an implementing file as a program interface's default is
-(`inheritDefaults`, which asks `portableDefault` whether every name means the
-same in both files). It is a template over `self`, instantiated per receiver
-kind and program as a generic std function is (stdifacedefault.go,
+is std's code, whose names resolve in its declaring module. A std module is
+lowered once per process, so its default is a template over `self`,
+instantiated per receiver kind and program as a generic std function is (stdifacedefault.go,
 stdinst.go): a gen of the declaring module's retained view builds it with
 `self` bound to the receiver (`gen.defaultSelf`), and a bare call of the
 interface's own function in the body (`compare(b, a)`) is that function at

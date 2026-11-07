@@ -12,16 +12,12 @@ import (
 //
 // `open fn min(a: self, b: self) -> self { case compare(b, a) { ... } }` in
 // std/comparable is Nomi written in std/comparable: its names (`compare`,
-// `Debug`, a private `host fn` of that file) resolve there. A user
-// interface's default is monomorphized into each implementing block
-// (inheritDefaults), which resolves the body in the implementing file and
-// so has to ask portableDefault whether every name means the same there. A
-// std implementor's file is never the declaring one, and a program's is not
-// even in the stdlib, so that question has no general yes.
-//
-// So a std interface's default is a template over `self`, instantiated per
-// receiver kind as a generic std function is instantiated per type argument
-// (stdinst.go): by a gen of the declaring module's retained view, with
+// `Debug`, a private `host fn` of that file) resolve there, as a program
+// interface's default is lowered in its declaring file (ifacedefault.go).
+// A std module is lowered once per process, and the receivers are the
+// program's, so a std interface's default is a template over `self`,
+// instantiated per receiver kind as a generic std function is instantiated
+// per type argument (stdinst.go): by a gen of the declaring module's retained view, with
 // `self` bound to the receiver (gen.defaultSelf), so every name in the body
 // is the declaring module's and every `self` position is the receiver's. A
 // bare call of the interface's own function in the body is that function at
@@ -215,24 +211,21 @@ func (bl *irScalarBuilder) stdIfaceDefaultCall(t *ast.Call, args irQualArgs, own
 	return v, k, mobile, lowered, true
 }
 
-// stdIfaceOwnCall lowers a bare call, in the body of a std interface
-// default being instantiated, of a function of that interface (`compare(b,
-// a)` in `Comparable.min`) as the interface-qualified call it is
+// stdIfaceOwnCall lowers a bare call, in the body of an interface default
+// being instantiated (a std interface's, or a program interface's for another
+// file's implementing type, ifacedefault.go), of a function of that interface
+// (`compare(b, a)` in `Comparable.min`) as the interface-qualified call it is
 // (`Comparable.compare(b, a)`): the receiver's own function, which its impl
 // supplies, or another default instantiated at the same receiver. handled is
 // false for any other call.
 func (bl *irScalarBuilder) stdIfaceOwnCall(t *ast.Call, callee *ast.Ident) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
 	ds := g.defaultSelf
-	if ds == nil || ds.iface == nil || g.stdInstCur == nil || g.stdInstCur.f == nil || g.stdInstCur.f.why != stdIfaceDefaultWhy {
+	stdDefault := g.stdInstCur != nil && g.stdInstCur.f != nil && g.stdInstCur.f.why == stdIfaceDefaultWhy
+	if ds == nil || ds.iface == nil || !stdDefault && g.defaultInst == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	fa := g.srcFA()
-	sym := resolveSymbol(fa.References[analysis.Pos{Line: callee.Line, Col: callee.Col}])
-	if sym == nil {
-		sym = resolvedBareSymbolAt(fa, callee)
-	}
-	if sym == nil || sym.Kind != analysis.SymbolInterfaceMethod || sym.OwningInterface != ds.iface.nomi {
+	if !ownDefaultCall(g.srcFA(), callee, ds) {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	// The qualifier has no position: the checker recorded the bare name's

@@ -808,6 +808,9 @@ func (g *gen) irPatternHeadKind(pattern ast.Node) kind {
 	if !ok {
 		return kindInvalid
 	}
+	if d := g.selfHeadDef(ep.Variant); d != nil {
+		return named(d)
+	}
 	owner, member, ok := g.patternHead(ep.Variant)
 
 	if !ok || owner != "" {

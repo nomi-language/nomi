@@ -246,14 +246,16 @@ func (g *gen) irRetryWalkOnlyTestBodiesWith(setup func(testCaseDecl) func()) {
 func (g *gen) flushInstanceQueues() {
 	for {
 		impls, monos, methods, defaults := len(g.genericImplQueue), len(g.monoQueue), len(g.methodInstQueue), len(g.fieldDefaultQueue)
-		accessors := len(g.instImplAccessorQueue)
+		accessors, ifaceDefaults := len(g.instImplAccessorQueue), len(g.ifaceDefaultQueue)
 		g.flushMonoInstances()
 		g.flushGenericImpls()
 		g.flushMethodInsts()
+		g.flushIfaceDefaults()
 		g.flushFieldDefaults()
 		g.flushInstImplAccessors()
 		if impls == len(g.genericImplQueue) && monos == len(g.monoQueue) && methods == len(g.methodInstQueue) &&
-			defaults == len(g.fieldDefaultQueue) && accessors == len(g.instImplAccessorQueue) {
+			defaults == len(g.fieldDefaultQueue) && accessors == len(g.instImplAccessorQueue) &&
+			ifaceDefaults == len(g.ifaceDefaultQueue) {
 			break
 		}
 	}
@@ -284,6 +286,9 @@ func (g *gen) instancesPending() bool {
 		if !r.built {
 			return true
 		}
+	}
+	if g.ifaceDefaultsPending() {
+		return true
 	}
 	return g.instImplAccessorsPending()
 }

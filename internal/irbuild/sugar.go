@@ -87,6 +87,9 @@ func (g *gen) paramKind(p ast.Param) kind {
 	if head == nil {
 		return kindInvalid
 	}
+	if d := g.selfHeadDef(head); d != nil {
+		return named(d)
+	}
 	owner, member, ok := g.patternHead(head)
 	if !ok {
 		return kindInvalid

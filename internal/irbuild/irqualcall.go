@@ -1391,8 +1391,8 @@ func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]
 
 // siblingDefaultArgs fills the parameters a short call to a sibling file's
 // impl function omits from their declared defaults, lowered here. A default
-// whose names resolve differently in the two files, for portableDefault's
-// reason, is the declaring file's accessor's instead (siblingAccessorArgs).
+// whose names resolve differently in the two files, for
+// portableParamDefaults' reason, is the declaring file's accessor's instead (siblingAccessorArgs).
 func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, site *implMemberSite, params []kind, owning *gen) (irQualArgs, bool) {
 	g := bl.g
 	f := site.fn
