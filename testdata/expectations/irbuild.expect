@@ -2039,7 +2039,7 @@ T
 C group_test.nomi@0096f54cfe4db215
 E 1
 N 0
-H bdb16066a531d9d555c9177b849973a7504ecb357e1c923558a38de0c504e4c7
+H 47faf9166dcb242771c3077d7f9da1fe76241096b6000f2aa2647231f44cb069
 S -- group_test.nomi 551 --
 S pub struct App {
 S   context: Context
@@ -2088,7 +2088,7 @@ T  --> <dir>/group_test.nomi:6:18
 T   |
 T 6 | pub fn boot() -> App {
 T   |                  ^^^
-T   = help: declare `-> Result<App, String>`, or another error type, and wrap the value boot answers in `Ok(...)`
+T   = help: declare `-> Result<App, String>`, or another error type, and wrap the value boot returns in `Ok(...)`
 T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@0cab18e3d7d483c7
@@ -2916,7 +2916,7 @@ T
 C group_test.nomi@bc63065b08a8b8a8
 E 1
 N 0
-H 4f41650651d85eb8221d589f4ed88673ffa08042f4102eeecf28ea4ff4c3b233
+H 37b2b403895263cfdb9d0f4a8a15c2ac0229e4f59df4d9de7566bff0075c8dd4
 S -- group_test.nomi 255 --
 S pub struct App {
 S   context: Context
@@ -2948,7 +2948,7 @@ T   --> <dir>/group_test.nomi:10:18
 T    |
 T 10 | pub fn boot() -> App {
 T    |                  ^^^
-T    = help: declare `-> Result<App, String>`, or another error type, and wrap the value boot answers in `Ok(...)`
+T    = help: declare `-> Result<App, String>`, or another error type, and wrap the value boot returns in `Ok(...)`
 T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@c6d1575d1b3d9c36
@@ -3199,7 +3199,7 @@ T
 C group_test.nomi@e4204a715390286e
 E 1
 N 0
-H bdb16066a531d9d555c9177b849973a7504ecb357e1c923558a38de0c504e4c7
+H 47faf9166dcb242771c3077d7f9da1fe76241096b6000f2aa2647231f44cb069
 S -- group_test.nomi 372 --
 S pub struct App {
 S   context: Context
@@ -3232,7 +3232,7 @@ T  --> <dir>/group_test.nomi:6:18
 T   |
 T 6 | pub fn boot() -> App {
 T   |                  ^^^
-T   = help: declare `-> Result<App, String>`, or another error type, and wrap the value boot answers in `Ok(...)`
+T   = help: declare `-> Result<App, String>`, or another error type, and wrap the value boot returns in `Ok(...)`
 T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@ec152ed22a6cd66e
@@ -9762,15 +9762,16 @@ T ok <dir>/add_test.nomi :: Add impl identity includes rhs type
 T ok <dir>/add_test.nomi :: generic operators use their interface output type
 T test result: ok. 6 passed, 0 failed
 T
-C tests/13-iterators-and-pipes/pipes_test.nomi@b53d28fe3b5c2c1d
+C tests/13-iterators-and-pipes/pipes_test.nomi@3699d07d91b1c5b3
 E 0
 N 0
-H 9e0436ed2f67a56e40284d844885c425b0e97ac92c29c89fa7aa2cb312dab2b1
+H dcc203566113b33932f799caf625098892b57c0ee2d2c964c13dc6fb06e50a41
 T ok <dir>/pipes_test.nomi :: pipes thread the previous value into call stages
 T ok <dir>/pipes_test.nomi :: partial applications leave placeholder arguments open
 T ok <dir>/pipes_test.nomi :: bare dbg pipe stages inspect and pass through the previous value
 T ok <dir>/pipes_test.nomi :: pipes into dispatch functions preserve interface dispatch
-T test result: ok. 4 passed, 0 failed
+T ok <dir>/pipes_test.nomi :: tap stages run a function by name and pass the value on
+T test result: ok. 5 passed, 0 failed
 T
 C tests/15-app-and-defer/context_values_test.nomi@5e00e4f7c87ed43b
 E 0

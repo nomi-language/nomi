@@ -2452,10 +2452,29 @@
 19-locales/shop/order_test.nomi:literal Locale`pt` at 103:53 failure	ran
 19-locales/shop/order_test.nomi:literal Locale`pt` at 23:10 failure	ran
 19-locales/shop/order_test.nomi:literal Locale`pt` at 66:23 failure	ran
+20-data-access/csv_test.nomi:`!` failure Error	ran
+20-data-access/http_middleware_test.nomi:`!` failure Error	ran
 20-data-access/http_middleware_test.nomi:answer	ran
 20-data-access/http_middleware_test.nomi:from	ran
-20-data-access/http_middleware_test.nomi:literal Origin`https://app.example.com` at 28:19 failure	ran
+20-data-access/http_middleware_test.nomi:gzip_request	ran
+20-data-access/http_middleware_test.nomi:literal Origin`https://app.example.com` at 31:19 failure	ran
 20-data-access/http_middleware_test.nomi:preflight	ran
+20-data-access/jwt_test.nomi:Login.equal	ran
+20-data-access/jwt_test.nomi:Login.from_json	ran
+20-data-access/jwt_test.nomi:Login.inspect	ran
+20-data-access/jwt_test.nomi:Login.to_json	ran
+20-data-access/jwt_test.nomi:`!` failure JwtError	ran
+20-data-access/jwt_test.nomi:before_expiry	ran
+20-data-access/jwt_test.nomi:ec_public	ran
+20-data-access/jwt_test.nomi:rsa_private	ran
+20-data-access/jwt_test.nomi:rsa_public_pem	ran
+20-data-access/jwt_test.nomi:secret	ran
+20-data-access/passwords_test.nomi:Reversed.hash	ran
+20-data-access/passwords_test.nomi:Reversed.inspect	ran
+20-data-access/passwords_test.nomi:Reversed.needs_rehash	ran
+20-data-access/passwords_test.nomi:Reversed.reads	ran
+20-data-access/passwords_test.nomi:Reversed.verify	ran
+20-data-access/passwords_test.nomi:fast	ran
 20-data-access/sessions_test.nomi:Visit.from_json	ran
 20-data-access/sessions_test.nomi:Visit.inspect	ran
 20-data-access/sessions_test.nomi:Visit.to_json	ran
@@ -2548,6 +2567,7 @@
 20-data-access/uuid_test.nomi:literal Uuid`7fffffff-ffff-ffff-ffff-ffffffffffff` at 124:11 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid`80000000-0000-0000-0000-000000000000` at 125:12 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid`ffffffff-ffff-ffff-ffff-ffffffffffff` at 16:15 failure	ran
+20-data-access/xml_test.nomi:`!` failure Error	ran
 exercism/acronym/acronym.nomi:abbreviate	ran
 exercism/affine-cipher/affine_cipher.nomi:Error.inspect	ran
 exercism/affine-cipher/affine_cipher.nomi:Key.inspect	ran
@@ -3657,6 +3677,49 @@ std/bits.nomi:Error.inspect	ran
 std/bits.nomi:Error.to_string	ran
 std/bits.nomi:Scan.inspect	ran
 std/bits.nomi:read_bit	ran
+std/csv.nomi:Error.equal	ran
+std/csv.nomi:Error.inspect	ran
+std/csv.nomi:Error.to_string	ran
+std/csv.nomi:FieldCount.equal	ran
+std/csv.nomi:FieldCount.inspect	ran
+std/csv.nomi:Options.comment default	ran
+std/csv.nomi:Options.delimiter default	ran
+std/csv.nomi:Options.fields default	ran
+std/csv.nomi:Options.inspect	ran
+std/csv.nomi:Options.lazy_quotes default	ran
+std/csv.nomi:Options.trim_leading_space default	ran
+std/csv.nomi:RecordIter.each_while	ran
+std/csv.nomi:RecordIter.inspect	ran
+std/csv.nomi:Row.equal	ran
+std/csv.nomi:Row.get	ran
+std/csv.nomi:Row.inspect	ran
+std/csv.nomi:Row.to_map	ran
+std/csv.nomi:RowIter.each_while	ran
+std/csv.nomi:RowIter.inspect	ran
+std/csv.nomi:WriteOptions.crlf default	ran
+std/csv.nomi:WriteOptions.delimiter default	ran
+std/csv.nomi:WriteOptions.escape_formulas default	ran
+std/csv.nomi:WriteOptions.inspect	ran
+std/csv.nomi:decode	ran
+std/csv.nomi:decode default 2	ran
+std/csv.nomi:decode_bytes	ran
+std/csv.nomi:decode_bytes default 2	ran
+std/csv.nomi:decode_rows	ran
+std/csv.nomi:decode_rows default 2	ran
+std/csv.nomi:each_record	ran
+std/csv.nomi:each_row	ran
+std/csv.nomi:encode	ran
+std/csv.nomi:encode default 2	ran
+std/csv.nomi:guard	ran
+std/csv.nomi:line	ran
+std/csv.nomi:open	ran
+std/csv.nomi:records	ran
+std/csv.nomi:records default 2	ran
+std/csv.nomi:rows	ran
+std/csv.nomi:rows default 2	ran
+std/csv.nomi:stopped	ran
+std/csv.nomi:write	ran
+std/csv.nomi:write default 3	ran
 std/embed.nomi:Contents.inspect	ran
 std/embed.nomi:Files.exists	ran
 std/embed.nomi:Files.from_bytes	ran
@@ -3784,6 +3847,8 @@ std/fs_testing.nomi:Ran.inspect	ran
 std/fs_testing.nomi:Ran.inspect	ran
 std/fs_testing.nomi:Ran.inspect	ran
 std/fs_testing.nomi:Ran.inspect	ran
+std/fs_testing.nomi:Ran.inspect	ran
+std/fs_testing.nomi:Ran.inspect	ran
 std/fs_testing.nomi:Sandbox.binary default	ran
 std/fs_testing.nomi:Sandbox.cwd default	ran
 std/fs_testing.nomi:Sandbox.dirs default	ran
@@ -3874,6 +3939,8 @@ std/fs_testing.nomi:run	ran
 std/fs_testing.nomi:run	ran
 std/fs_testing.nomi:run	ran
 std/fs_testing.nomi:run	ran
+std/fs_testing.nomi:run	ran
+std/fs_testing.nomi:run	ran
 std/fs_testing.nomi:text	ran
 std/fs_testing.nomi:text	ran
 std/fs_testing.nomi:text	ran
@@ -3942,7 +4009,15 @@ std/http.nomi:Client.new	NETWORK: declared in std/http, std/net or std/tls, so i
 std/http.nomi:Client.new default 1	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Client.post	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Client.post_form	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:ClientOptions.cookies default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:ClientOptions.max_body default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:ClientOptions.redirects default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:ClientOptions.round_trip default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:ClientOptions.timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:ClientOptions.tls default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:ClientOptions.transport default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Compress.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ConnState.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ConnState.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ConnState.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4032,6 +4107,7 @@ std/http.nomi:Protocol.to_string	NETWORK: declared in std/http, std/net or std/t
 std/http.nomi:Protocols.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Protocols.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Protocols.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Protocols.unencrypted_http2 default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Proxy.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ProxyRequest.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ProxyRequest.set_url	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4136,7 +4212,26 @@ std/http.nomi:Router.serve	NETWORK: declared in std/http, std/net or std/tls, so
 std/http.nomi:SameSite.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:SameSite.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:SecurityHeaders.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.address default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.answer_options_star default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.client_priority default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.http2 default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.idle_timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Server.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.keep_alives default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.max_body default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.max_header_bytes default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.max_header_value_count default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.on_connection_state default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.on_error default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.on_shutdown default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.protocols default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.read_header_timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.read_timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.request_timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.shutdown_timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.tls default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Server.write_timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Status.code	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Status.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Status.from_code	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4162,8 +4257,13 @@ std/http.nomi:accept	NETWORK: declared in std/http, std/net or std/tls, so it is
 std/http.nomi:accepted_codings	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:allow_query_semicolons	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:answer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:basic_auth	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:chunked_reader	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:chunked_writer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:compress	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:compress default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:compressed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:compressible	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:conn_state	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:copy_capped	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:cors	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4172,7 +4272,10 @@ std/http.nomi:cross_origin_protection	NETWORK: declared in std/http, std/net or 
 std/http.nomi:default_client	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:detect_content_type	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:directory	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:disk_file	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:disk_page	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:embedded_file	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:embedded_page	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:failed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:fetch	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:file_server	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4185,7 +4288,9 @@ std/http.nomi:format_time	NETWORK: declared in std/http, std/net or std/tls, so 
 std/http.nomi:forward	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:from_go	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:get	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:gzip_response	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:head	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:html_page	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:http2_flags	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:http2_numbers	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ignore_text	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4199,6 +4304,7 @@ std/http.nomi:limit_body	NETWORK: declared in std/http, std/net or std/tls, so i
 std/http.nomi:listen	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:listen default 1	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:log_requests	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:method_override	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:multipart_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:multipart_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:multipart_raw_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4240,6 +4346,7 @@ std/http.nomi:take_requests	NETWORK: declared in std/http, std/net or std/tls, s
 std/http.nomi:text_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:timeout	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:typed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:vary_on	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_length	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_parts_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_request	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4249,12 +4356,20 @@ std/http.nomi:wrap_routes	NETWORK: declared in std/http, std/net or std/tls, so 
 std/http.nomi:write_multipart	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http_testing.nomi:TestServer.close_client_connections	ran
 std/http_testing.nomi:TestServer.inspect	ran
+std/http_testing.nomi:`!` failure Error	ran
+std/http_testing.nomi:`!` failure Error	ran
+std/http_testing.nomi:`!` failure UrlError	ran
 std/http_testing.nomi:`!` failure UrlError	ran
 std/http_testing.nomi:check Url literal at 87:28 failure	ran
 std/http_testing.nomi:chunks	ran
+std/http_testing.nomi:decompressed	ran
 std/http_testing.nomi:form_request	ran
 std/http_testing.nomi:gather	ran
 std/http_testing.nomi:request	ran
+std/http_testing.nomi:with_server	ran
+std/http_testing.nomi:with_server default 2	ran
+std/http_testing.nomi:with_server default 3	ran
+std/http_testing.nomi:with_server default 4	ran
 std/jobs.nomi:Claimed.equal	ran
 std/jobs.nomi:Claimed.inspect	ran
 std/jobs.nomi:Cron.build	ran
@@ -4454,6 +4569,55 @@ std/jobs_testing.nomi:settle	ran
 std/jobs_testing.nomi:store	ran
 std/jobs_testing.nomi:take	ran
 std/jobs_testing.nomi:tick_job	ran
+std/jwt.nomi:Algorithm.equal	ran
+std/jwt.nomi:Algorithm.inspect	ran
+std/jwt.nomi:Algorithm.to_string	ran
+std/jwt.nomi:Checker.inspect	ran
+std/jwt.nomi:JwtError.equal	ran
+std/jwt.nomi:JwtError.inspect	ran
+std/jwt.nomi:JwtError.to_string	ran
+std/jwt.nomi:Signer.inspect	ran
+std/jwt.nomi:SigningKey.algorithm	ran
+std/jwt.nomi:SigningKey.eddsa	ran
+std/jwt.nomi:SigningKey.es256	ran
+std/jwt.nomi:SigningKey.hs256	ran
+std/jwt.nomi:SigningKey.inspect	ran
+std/jwt.nomi:SigningKey.ps256	ran
+std/jwt.nomi:SigningKey.rs256	ran
+std/jwt.nomi:SigningKey.to_string	ran
+std/jwt.nomi:SigningKey.verifying_key	ran
+std/jwt.nomi:Validation.audience default	ran
+std/jwt.nomi:Validation.inspect	ran
+std/jwt.nomi:Validation.issuer default	ran
+std/jwt.nomi:Validation.leeway default	ran
+std/jwt.nomi:Validation.now default	ran
+std/jwt.nomi:Validation.require_expiry default	ran
+std/jwt.nomi:VerifyingKey.algorithm	ran
+std/jwt.nomi:VerifyingKey.eddsa	ran
+std/jwt.nomi:VerifyingKey.es256	ran
+std/jwt.nomi:VerifyingKey.hs256	ran
+std/jwt.nomi:VerifyingKey.inspect	ran
+std/jwt.nomi:VerifyingKey.ps256	ran
+std/jwt.nomi:VerifyingKey.rs256	ran
+std/jwt.nomi:VerifyingKey.to_string	ran
+std/jwt.nomi:check_claims	ran
+std/jwt.nomi:check_header	ran
+std/jwt.nomi:checked_secret	ran
+std/jwt.nomi:decoded	ran
+std/jwt.nomi:keyed	ran
+std/jwt.nomi:kind	ran
+std/jwt.nomi:kind_check	ran
+std/jwt.nomi:object	ran
+std/jwt.nomi:part	ran
+std/jwt.nomi:public_keyed	ran
+std/jwt.nomi:scheme	ran
+std/jwt.nomi:seconds	ran
+std/jwt.nomi:sign	ran
+std/jwt.nomi:sign_as	ran
+std/jwt.nomi:verify	ran
+std/jwt.nomi:verify default 3	ran
+std/jwt.nomi:verify_as	ran
+std/jwt.nomi:verify_as default 3	ran
 std/log.nomi:Field.equal	ran
 std/log.nomi:Field.inspect	ran
 std/log.nomi:Level.at_least	ran
@@ -4647,6 +4811,29 @@ std/net.nomi:serve	NETWORK: declared in std/http, std/net or std/tls, so it is n
 std/net.nomi:split_host_port	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:srv_records	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:unix	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/passwords.nomi:Display.to_string	ran
+std/passwords.nomi:Pbkdf2.hash	ran
+std/passwords.nomi:Pbkdf2.inspect	ran
+std/passwords.nomi:Pbkdf2.length default	ran
+std/passwords.nomi:Pbkdf2.needs_rehash	ran
+std/passwords.nomi:Pbkdf2.reads	ran
+std/passwords.nomi:Pbkdf2.salt_length default	ran
+std/passwords.nomi:Pbkdf2.verify	ran
+std/passwords.nomi:Phc.inspect	ran
+std/passwords.nomi:Phc.int_param	ran
+std/passwords.nomi:Phc.param	ran
+std/passwords.nomi:Phc.parse	ran
+std/passwords.nomi:algorithm	ran
+std/passwords.nomi:b64	ran
+std/passwords.nomi:digits	ran
+std/passwords.nomi:hash	ran
+std/passwords.nomi:hash default 2	ran
+std/passwords.nomi:needs_rehash	ran
+std/passwords.nomi:needs_rehash default 2	ran
+std/passwords.nomi:parse_params	ran
+std/passwords.nomi:pbkdf2_id	ran
+std/passwords.nomi:verify	ran
+std/passwords.nomi:verify default 3	ran
 std/path.nomi:base	ran
 std/path.nomi:clean	ran
 std/path.nomi:climb	ran
@@ -4751,6 +4938,46 @@ std/sessions.nomi:unseal	ran
 std/sessions.nomi:with_session	ran
 std/sessions.nomi:write	ran
 std/sessions.nomi:writes	ran
+std/signatures.nomi:KeyKind.equal	ran
+std/signatures.nomi:KeyKind.inspect	ran
+std/signatures.nomi:KeyKind.to_string	ran
+std/signatures.nomi:PrivateKey.ed25519_seed	ran
+std/signatures.nomi:PrivateKey.from_der	ran
+std/signatures.nomi:PrivateKey.from_ed25519_seed	ran
+std/signatures.nomi:PrivateKey.from_pem	ran
+std/signatures.nomi:PrivateKey.generate_ecdsa_p256	ran
+std/signatures.nomi:PrivateKey.generate_ed25519	ran
+std/signatures.nomi:PrivateKey.generate_rsa	ran
+std/signatures.nomi:PrivateKey.generate_rsa default 1	ran
+std/signatures.nomi:PrivateKey.inspect	ran
+std/signatures.nomi:PrivateKey.kind	ran
+std/signatures.nomi:PrivateKey.public_key	ran
+std/signatures.nomi:PrivateKey.to_der	ran
+std/signatures.nomi:PrivateKey.to_pem	ran
+std/signatures.nomi:PrivateKey.to_string	ran
+std/signatures.nomi:PublicKey.ed25519_bytes	ran
+std/signatures.nomi:PublicKey.equal	ran
+std/signatures.nomi:PublicKey.from_der	ran
+std/signatures.nomi:PublicKey.from_ed25519_bytes	ran
+std/signatures.nomi:PublicKey.from_pem	ran
+std/signatures.nomi:PublicKey.inspect	ran
+std/signatures.nomi:PublicKey.kind	ran
+std/signatures.nomi:PublicKey.to_der	ran
+std/signatures.nomi:PublicKey.to_pem	ran
+std/signatures.nomi:PublicKey.to_string	ran
+std/signatures.nomi:Scheme.equal	ran
+std/signatures.nomi:Scheme.inspect	ran
+std/signatures.nomi:kind_of	ran
+std/signatures.nomi:private	ran
+std/signatures.nomi:public	ran
+std/signatures.nomi:scheme_kind	ran
+std/signatures.nomi:scheme_name	ran
+std/signatures.nomi:scheme_number	ran
+std/signatures.nomi:sign	ran
+std/signatures.nomi:sign_with	ran
+std/signatures.nomi:usual_scheme	ran
+std/signatures.nomi:verify	ran
+std/signatures.nomi:verify_with	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran
@@ -4932,17 +5159,31 @@ std/sql_testing.nomi:times_in_order	ran
 std/sql_testing.nomi:times_table	ran
 std/sql_testing.nomi:violation	ran
 std/sql_testing.nomi:with_effect	ran
+std/storage.nomi:Entry.equal	ran
+std/storage.nomi:Entry.inspect	ran
 std/storage.nomi:Error.equal	ran
 std/storage.nomi:Error.inspect	ran
 std/storage.nomi:Error.to_string	ran
 std/storage.nomi:Info.equal	ran
 std/storage.nomi:Info.inspect	ran
+std/storage.nomi:ListOptions.continuation default	ran
+std/storage.nomi:ListOptions.delimiter default	ran
+std/storage.nomi:ListOptions.equal	ran
+std/storage.nomi:ListOptions.inspect	ran
+std/storage.nomi:ListOptions.limit default	ran
+std/storage.nomi:ListOptions.prefix default	ran
+std/storage.nomi:Listing.equal	ran
+std/storage.nomi:Listing.inspect	ran
+std/storage.nomi:Listing.next default	ran
+std/storage.nomi:Listing.objects default	ran
+std/storage.nomi:Listing.prefixes default	ran
 std/storage.nomi:Local.content_type	ran
 std/storage.nomi:Local.delete	ran
 std/storage.nomi:Local.exists	ran
 std/storage.nomi:Local.get	ran
 std/storage.nomi:Local.info	ran
 std/storage.nomi:Local.inspect	ran
+std/storage.nomi:Local.list	ran
 std/storage.nomi:Local.object_path	ran
 std/storage.nomi:Local.put	ran
 std/storage.nomi:Local.type_path	ran
@@ -4952,8 +5193,11 @@ std/storage.nomi:Object.inspect	ran
 std/storage.nomi:byte_length	ran
 std/storage.nomi:check_content_type	ran
 std/storage.nomi:check_key	ran
+std/storage.nomi:check_prefix	ran
 std/storage.nomi:file_name	ran
 std/storage.nomi:file_names	ran
+std/storage.nomi:folded	ran
+std/storage.nomi:follow	ran
 std/storage.nomi:from_io	ran
 std/storage.nomi:handler	ran
 std/storage.nomi:handler default 2	ran
@@ -4961,10 +5205,17 @@ std/storage.nomi:io_code	ran
 std/storage.nomi:is_control	ran
 std/storage.nomi:is_device_name	ran
 std/storage.nomi:join_key	ran
+std/storage.nomi:key_segment	ran
+std/storage.nomi:list_all	ran
+std/storage.nomi:list_all default 2	ran
+std/storage.nomi:list_all default 3	ran
+std/storage.nomi:list_all default 4	ran
 std/storage.nomi:local	ran
 std/storage.nomi:local default 2	ran
+std/storage.nomi:local_entry	ran
 std/storage.nomi:make_parent	ran
 std/storage.nomi:missing	ran
+std/storage.nomi:page	ran
 std/storage_testing.nomi:Broken.equal	ran
 std/storage_testing.nomi:Broken.inspect	ran
 std/storage_testing.nomi:Broken.to_string	ran
@@ -4973,6 +5224,7 @@ std/storage_testing.nomi:Failing.exists	ran
 std/storage_testing.nomi:Failing.get	ran
 std/storage_testing.nomi:Failing.info	ran
 std/storage_testing.nomi:Failing.inspect	ran
+std/storage_testing.nomi:Failing.list	ran
 std/storage_testing.nomi:Failing.put	ran
 std/storage_testing.nomi:Failing.url	ran
 std/storage_testing.nomi:Memory.delete	ran
@@ -4981,6 +5233,7 @@ std/storage_testing.nomi:Memory.get	ran
 std/storage_testing.nomi:Memory.info	ran
 std/storage_testing.nomi:Memory.inspect	ran
 std/storage_testing.nomi:Memory.keys	ran
+std/storage_testing.nomi:Memory.list	ran
 std/storage_testing.nomi:Memory.new	ran
 std/storage_testing.nomi:Memory.new default 1	ran
 std/storage_testing.nomi:Memory.put	ran
@@ -4994,7 +5247,10 @@ std/storage_testing.nomi:conformance	ran
 std/storage_testing.nomi:expect	ran
 std/storage_testing.nomi:get_object	ran
 std/storage_testing.nomi:invalid_keys	ran
+std/storage_testing.nomi:list_keys	ran
+std/storage_testing.nomi:list_page	ran
 std/storage_testing.nomi:odd_keys	ran
+std/storage_testing.nomi:paged	ran
 std/storage_testing.nomi:peek	ran
 std/storage_testing.nomi:put	ran
 std/storage_testing.nomi:put_object	ran
@@ -5019,8 +5275,21 @@ std/tls.nomi:ClientAuth.equal	NETWORK: declared in std/http, std/net or std/tls,
 std/tls.nomi:ClientAuth.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientAuth.number	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientAuth.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.certificates default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.cipher_suites default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.curves default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientConfig.host	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.insecure_skip_verify default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientConfig.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.key_log default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.max_version default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.min_version default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.next_protocols default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.renegotiation default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.server_name default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.session_cache default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.session_tickets default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ClientConfig.verify default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientHello.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientHello.of_handle	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ClientHello.supports	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -5038,8 +5307,19 @@ std/tls.nomi:Error.to_string	NETWORK: declared in std/http, std/net or std/tls, 
 std/tls.nomi:Renegotiation.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Renegotiation.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Roots.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.certificate_for default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.cipher_suites default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.client_auth default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.client_roots default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.curves default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ServerConfig.host	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ServerConfig.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.key_log default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.max_version default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.min_version default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.next_protocols default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.session_tickets default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:ServerConfig.verify default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.number	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -5167,3 +5447,72 @@ std/uuid.nomi:read_half	ran
 std/uuid.nomi:unsigned_key	ran
 std/uuid.nomi:with_variant	ran
 std/uuid.nomi:with_version	ran
+std/xml.nomi:Attribute.equal	ran
+std/xml.nomi:Attribute.inspect	ran
+std/xml.nomi:Element.attribute	ran
+std/xml.nomi:Element.attribute default 3	ran
+std/xml.nomi:Element.attributes default	ran
+std/xml.nomi:Element.child	ran
+std/xml.nomi:Element.child default 3	ran
+std/xml.nomi:Element.child_text	ran
+std/xml.nomi:Element.child_text default 3	ran
+std/xml.nomi:Element.children default	ran
+std/xml.nomi:Element.children_named	ran
+std/xml.nomi:Element.children_named default 3	ran
+std/xml.nomi:Element.elements	ran
+std/xml.nomi:Element.equal	ran
+std/xml.nomi:Element.inspect	ran
+std/xml.nomi:Element.namespaces default	ran
+std/xml.nomi:Element.new	ran
+std/xml.nomi:Element.new default 2	ran
+std/xml.nomi:Element.text	ran
+std/xml.nomi:Error.equal	ran
+std/xml.nomi:Error.inspect	ran
+std/xml.nomi:Error.to_string	ran
+std/xml.nomi:Name.equal	ran
+std/xml.nomi:Name.inspect	ran
+std/xml.nomi:Name.prefix default	ran
+std/xml.nomi:Name.space default	ran
+std/xml.nomi:Name.to_string	ran
+std/xml.nomi:Namespace.equal	ran
+std/xml.nomi:Namespace.inspect	ran
+std/xml.nomi:Node.equal	ran
+std/xml.nomi:Node.inspect	ran
+std/xml.nomi:Scope.inspect	ran
+std/xml.nomi:Token.equal	ran
+std/xml.nomi:Token.inspect	ran
+std/xml.nomi:TokenIter.each_while	ran
+std/xml.nomi:TokenIter.inspect	ran
+std/xml.nomi:WriteOptions.declaration default	ran
+std/xml.nomi:WriteOptions.indent default	ran
+std/xml.nomi:WriteOptions.inspect	ran
+std/xml.nomi:attribute_prefix	ran
+std/xml.nomi:attribute_text	ran
+std/xml.nomi:attributes_of	ran
+std/xml.nomi:bind	ran
+std/xml.nomi:check_name	ran
+std/xml.nomi:decode	ran
+std/xml.nomi:decode default 2	ran
+std/xml.nomi:decode_bytes	ran
+std/xml.nomi:decode_bytes default 2	ran
+std/xml.nomi:each_token	ran
+std/xml.nomi:element_text	ran
+std/xml.nomi:encode	ran
+std/xml.nomi:encode default 2	ran
+std/xml.nomi:fresh_prefix	ran
+std/xml.nomi:invalid	ran
+std/xml.nomi:name_of	ran
+std/xml.nomi:named	ran
+std/xml.nomi:namespaces_of	ran
+std/xml.nomi:next_token	ran
+std/xml.nomi:node_text	ran
+std/xml.nomi:read	ran
+std/xml.nomi:read default 2	ran
+std/xml.nomi:read_children	ran
+std/xml.nomi:read_root	ran
+std/xml.nomi:rest	ran
+std/xml.nomi:tokens	ran
+std/xml.nomi:tokens default 2	ran
+std/xml.nomi:write	ran
+std/xml.nomi:write default 3	ran
+std/xml.nomi:xml_namespace	ran

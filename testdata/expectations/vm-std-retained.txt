@@ -392,6 +392,7 @@ compiler.nomi:Hover.inspect	ran
 compiler.nomi:Project.inspect	ran
 compiler.nomi:RunFile.inspect	ran
 context.nomi:Context.inspect	ran
+csv_host.nomi:Records.inspect	ran
 currency.nomi:Currency.code	ran
 currency.nomi:Currency.custom	ran
 currency.nomi:Currency.equal	ran
@@ -768,3 +769,4 @@ supervisors.nomi:supervisors.Supervisor.new default 5	ran
 unit.nomi:Unit.equal	ran
 unit.nomi:Unit.hash	ran
 unit.nomi:Unit.inspect	ran
+xml_host.nomi:Tokens.inspect	ran
