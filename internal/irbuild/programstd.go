@@ -82,6 +82,7 @@ var programStdModules = map[string]bool{
 	"sql_testing":      true,
 	"url":              true,
 	"uuid":             true,
+	"websocket":        true,
 }
 
 // isProgramStd reports whether the std module named name (`uuid`, without

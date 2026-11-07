@@ -695,6 +695,17 @@ func Names() []string {
 		"http_host.part_file_name",
 		"http_host.multipart_write",
 		"http_host.close_connections",
+		"http_host.ws_accept_key",
+		"http_host.ws_valid_key",
+		"http_host.ws_open",
+		"http_host.ws_connect",
+		"http_host.ws_protocol",
+		"http_host.ws_id",
+		"http_host.ws_receive",
+		"http_host.ws_send",
+		"http_host.ws_ping",
+		"http_host.ws_close",
+		"http_host.ws_pipe",
 		"http_host.tls_verify_hostname",
 		"http_host.net_listen_with",
 		"http_host.net_listener_deadline",
@@ -1391,88 +1402,99 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"http_host.part_file_name":                  b.fn722,
 		"http_host.multipart_write":                 b.fn723,
 		"http_host.close_connections":               b.fn725,
-		"http_host.tls_verify_hostname":             b.fn727,
-		"http_host.net_listen_with":                 b.fn728,
-		"http_host.net_listener_deadline":           b.fn732,
-		"http_host.tls_listen":                      b.fn733,
-		"http_host.net_listener_address":            b.fn734,
-		"http_host.net_accept":                      b.fn735,
-		"http_host.net_listener_close":              b.fn736,
-		"http_host.address":                         b.fn737,
-		"http_host.next":                            b.fn738,
-		"http_host.shutdown":                        b.fn742,
-		"http_host.in_method":                       b.fn743,
-		"http_host.in_url":                          b.fn744,
-		"http_host.in_host":                         b.fn745,
-		"http_host.in_remote":                       b.fn746,
-		"http_host.in_target":                       b.fn747,
-		"http_host.in_protocol":                     b.fn748,
-		"http_host.in_headers":                      b.fn749,
-		"http_host.in_trailers":                     b.fn750,
-		"http_host.in_content_length":               b.fn751,
-		"http_host.in_transfer_encoding":            b.fn752,
-		"http_host.in_close":                        b.fn753,
-		"http_host.in_body":                         b.fn754,
-		"http_host.parse_multipart":                 b.fn755,
-		"http_host.encode_multipart":                b.fn759,
-		"http_host.file_content_disposition":        b.fn760,
-		"http_host.respond":                         b.fn761,
-		"http_host.produce":                         b.fn765,
-		"http_host.finish":                          b.fn766,
-		"http_host.answered_already":                b.fn767,
-		"http_host.detect_content_type":             b.fn768,
-		"http_host.new_mux":                         b.fn769,
-		"http_host.check_pattern":                   b.fn774,
-		"http_host.route":                           b.fn775,
-		"http_host.answer_content":                  b.fn777,
-		"http_host.answer_redirect":                 b.fn778,
-		"http_host.format_time":                     b.fn779,
-		"http_host.parse_time":                      b.fn780,
-		"http_host.limit_body":                      b.fn782,
-		"http_host.cookie_text":                     b.fn783,
-		"http_host.cookie_valid":                    b.fn784,
-		"http_host.parse_cookie":                    b.fn785,
-		"http_host.parse_set_cookie":                b.fn788,
-		"http_host.new_jar":                         b.fn789,
-		"http_host.jar_cookies":                     b.fn791,
-		"http_host.jar_set":                         b.fn793,
-		"http_host.with_jar":                        b.fn795,
-		"process_host.start":                        b.fn796,
-		"process_host.child_stdin":                  b.fn801,
-		"process_host.child_stdout":                 b.fn803,
-		"process_host.child_stderr":                 b.fn804,
-		"process_host.wait":                         b.fn805,
-		"process_host.captured":                     b.fn806,
-		"process_host.kill":                         b.fn807,
-		"process_host.new_fake":                     b.fn808,
-		"process_host.fake_answer":                  b.fn810,
-		"process_host.fake_refuse":                  b.fn812,
-		"process_host.fake_calls":                   b.fn813,
-		"process_host.fake_command":                 b.fn814,
-		"process_host.fake_dir":                     b.fn815,
-		"process_host.fake_env":                     b.fn816,
-		"process_host.fake_input":                   b.fn818,
-		"csv_host.open":                             b.fn819,
-		"csv_host.next":                             b.fn821,
-		"csv_host.line":                             b.fn823,
-		"csv_host.stopped":                          b.fn824,
-		"csv_host.message":                          b.fn825,
-		"csv_host.failure":                          b.fn826,
-		"csv_host.encode":                           b.fn827,
-		"xml_host.open":                             b.fn828,
-		"xml_host.next":                             b.fn830,
-		"xml_host.name":                             b.fn832,
-		"xml_host.attributes":                       b.fn833,
-		"xml_host.namespaces":                       b.fn834,
-		"xml_host.text":                             b.fn835,
-		"xml_host.target":                           b.fn836,
-		"xml_host.position":                         b.fn837,
-		"xml_host.stopped":                          b.fn838,
-		"xml_host.message":                          b.fn839,
-		"xml_host.failure":                          b.fn840,
-		"xml_host.escape_text":                      b.fn841,
-		"xml_host.escape_attribute":                 b.fn842,
-		"xml_host.is_name":                          b.fn843,
+		"http_host.ws_accept_key":                   b.fn727,
+		"http_host.ws_valid_key":                    b.fn728,
+		"http_host.ws_open":                         b.fn729,
+		"http_host.ws_connect":                      b.fn730,
+		"http_host.ws_protocol":                     b.fn734,
+		"http_host.ws_id":                           b.fn735,
+		"http_host.ws_receive":                      b.fn736,
+		"http_host.ws_send":                         b.fn740,
+		"http_host.ws_ping":                         b.fn744,
+		"http_host.ws_close":                        b.fn745,
+		"http_host.ws_pipe":                         b.fn746,
+		"http_host.tls_verify_hostname":             b.fn747,
+		"http_host.net_listen_with":                 b.fn748,
+		"http_host.net_listener_deadline":           b.fn752,
+		"http_host.tls_listen":                      b.fn753,
+		"http_host.net_listener_address":            b.fn754,
+		"http_host.net_accept":                      b.fn755,
+		"http_host.net_listener_close":              b.fn756,
+		"http_host.address":                         b.fn757,
+		"http_host.next":                            b.fn758,
+		"http_host.shutdown":                        b.fn762,
+		"http_host.in_method":                       b.fn763,
+		"http_host.in_url":                          b.fn764,
+		"http_host.in_host":                         b.fn765,
+		"http_host.in_remote":                       b.fn766,
+		"http_host.in_target":                       b.fn767,
+		"http_host.in_protocol":                     b.fn768,
+		"http_host.in_headers":                      b.fn769,
+		"http_host.in_trailers":                     b.fn770,
+		"http_host.in_content_length":               b.fn771,
+		"http_host.in_transfer_encoding":            b.fn772,
+		"http_host.in_close":                        b.fn773,
+		"http_host.in_body":                         b.fn774,
+		"http_host.parse_multipart":                 b.fn775,
+		"http_host.encode_multipart":                b.fn779,
+		"http_host.file_content_disposition":        b.fn780,
+		"http_host.respond":                         b.fn781,
+		"http_host.produce":                         b.fn782,
+		"http_host.finish":                          b.fn783,
+		"http_host.answered_already":                b.fn784,
+		"http_host.detect_content_type":             b.fn785,
+		"http_host.new_mux":                         b.fn786,
+		"http_host.check_pattern":                   b.fn791,
+		"http_host.route":                           b.fn792,
+		"http_host.answer_content":                  b.fn794,
+		"http_host.answer_redirect":                 b.fn795,
+		"http_host.format_time":                     b.fn796,
+		"http_host.parse_time":                      b.fn797,
+		"http_host.limit_body":                      b.fn799,
+		"http_host.cookie_text":                     b.fn800,
+		"http_host.cookie_valid":                    b.fn801,
+		"http_host.parse_cookie":                    b.fn802,
+		"http_host.parse_set_cookie":                b.fn805,
+		"http_host.new_jar":                         b.fn806,
+		"http_host.jar_cookies":                     b.fn808,
+		"http_host.jar_set":                         b.fn810,
+		"http_host.with_jar":                        b.fn812,
+		"process_host.start":                        b.fn813,
+		"process_host.child_stdin":                  b.fn818,
+		"process_host.child_stdout":                 b.fn820,
+		"process_host.child_stderr":                 b.fn821,
+		"process_host.wait":                         b.fn822,
+		"process_host.captured":                     b.fn823,
+		"process_host.kill":                         b.fn824,
+		"process_host.new_fake":                     b.fn825,
+		"process_host.fake_answer":                  b.fn827,
+		"process_host.fake_refuse":                  b.fn829,
+		"process_host.fake_calls":                   b.fn830,
+		"process_host.fake_command":                 b.fn831,
+		"process_host.fake_dir":                     b.fn832,
+		"process_host.fake_env":                     b.fn833,
+		"process_host.fake_input":                   b.fn835,
+		"csv_host.open":                             b.fn836,
+		"csv_host.next":                             b.fn838,
+		"csv_host.line":                             b.fn840,
+		"csv_host.stopped":                          b.fn841,
+		"csv_host.message":                          b.fn842,
+		"csv_host.failure":                          b.fn843,
+		"csv_host.encode":                           b.fn844,
+		"xml_host.open":                             b.fn845,
+		"xml_host.next":                             b.fn847,
+		"xml_host.name":                             b.fn849,
+		"xml_host.attributes":                       b.fn850,
+		"xml_host.namespaces":                       b.fn851,
+		"xml_host.text":                             b.fn852,
+		"xml_host.target":                           b.fn853,
+		"xml_host.position":                         b.fn854,
+		"xml_host.stopped":                          b.fn855,
+		"xml_host.message":                          b.fn856,
+		"xml_host.failure":                          b.fn857,
+		"xml_host.escape_text":                      b.fn858,
+		"xml_host.escape_attribute":                 b.fn859,
+		"xml_host.is_name":                          b.fn860,
 	}, nil
 }
 
@@ -12271,44 +12293,113 @@ func (b *bound) in726(fr *rt.Frame, v rt.Value) (out rt.HTTPListener, err error)
 	return x, nil
 }
 
-// out729 builds a Result<TcpListener, List<String>> from Go rt.Result[rt.NetListener, *rt.List[string]].
-func (b *bound) out729(v rt.Result[rt.NetListener, *rt.List[string]]) (rt.Value, error) {
+// out731 builds a Result<Handle, List<String>> from Go rt.Result[rt.HTTPHandle, *rt.List[string]].
+func (b *bound) out731(v rt.Result[rt.HTTPHandle, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w730, err := b.out687(v.Ok)
+		w732, err := b.out640(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w730
+		r.R[0] = w732
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w731, err := b.out194(v.Err)
+		w733, err := b.out194(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w731
+		r.R[0] = w733
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out740 builds a Incoming from Go rt.HTTPIncoming.
-func (b *bound) out740(v rt.HTTPIncoming) (rt.Value, error) {
+// out737 builds a Result<Maybe<Bytes>, List<String>> from Go rt.Result[rt.Maybe[rt.Bytes], *rt.List[string]].
+func (b *bound) out737(v rt.Result[rt.Maybe[rt.Bytes], *rt.List[string]]) (rt.Value, error) {
+	switch v.Tag {
+	case rt.TagOk:
+		r := b.d33.NewVariant(0)
+		w738, err := b.out246(v.Ok)
+		if err != nil {
+			return nil, fmt.Errorf("Ok: %w", err)
+		}
+		r.R[0] = w738
+		return r, nil
+	case rt.TagErr:
+		r := b.d33.NewVariant(1)
+		w739, err := b.out194(v.Err)
+		if err != nil {
+			return nil, fmt.Errorf("Err: %w", err)
+		}
+		r.R[0] = w739
+		return r, nil
+	}
+	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
+}
+
+// out741 builds a Result<Unit, List<String>> from Go rt.Result[rt.Unit, *rt.List[string]].
+func (b *bound) out741(v rt.Result[rt.Unit, *rt.List[string]]) (rt.Value, error) {
+	switch v.Tag {
+	case rt.TagOk:
+		r := b.d33.NewVariant(0)
+		w742, err := b.out136(v.Ok)
+		if err != nil {
+			return nil, fmt.Errorf("Ok: %w", err)
+		}
+		r.R[0] = w742
+		return r, nil
+	case rt.TagErr:
+		r := b.d33.NewVariant(1)
+		w743, err := b.out194(v.Err)
+		if err != nil {
+			return nil, fmt.Errorf("Err: %w", err)
+		}
+		r.R[0] = w743
+		return r, nil
+	}
+	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
+}
+
+// out749 builds a Result<TcpListener, List<String>> from Go rt.Result[rt.NetListener, *rt.List[string]].
+func (b *bound) out749(v rt.Result[rt.NetListener, *rt.List[string]]) (rt.Value, error) {
+	switch v.Tag {
+	case rt.TagOk:
+		r := b.d33.NewVariant(0)
+		w750, err := b.out687(v.Ok)
+		if err != nil {
+			return nil, fmt.Errorf("Ok: %w", err)
+		}
+		r.R[0] = w750
+		return r, nil
+	case rt.TagErr:
+		r := b.d33.NewVariant(1)
+		w751, err := b.out194(v.Err)
+		if err != nil {
+			return nil, fmt.Errorf("Err: %w", err)
+		}
+		r.R[0] = w751
+		return r, nil
+	}
+	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
+}
+
+// out760 builds a Incoming from Go rt.HTTPIncoming.
+func (b *bound) out760(v rt.HTTPIncoming) (rt.Value, error) {
 	return v, nil
 }
 
-// out739 builds a Maybe<Incoming> from Go rt.Maybe[rt.HTTPIncoming].
-func (b *bound) out739(v rt.Maybe[rt.HTTPIncoming]) (rt.Value, error) {
+// out759 builds a Maybe<Incoming> from Go rt.Maybe[rt.HTTPIncoming].
+func (b *bound) out759(v rt.Maybe[rt.HTTPIncoming]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d23.NewVariant(0)
-		w741, err := b.out740(v.Some)
+		w761, err := b.out760(v.Some)
 		if err != nil {
 			return nil, fmt.Errorf("Some: %w", err)
 		}
-		r.R[0] = w741
+		r.R[0] = w761
 		return r, nil
 	case rt.TagNone:
 		return b.d23.NewVariant(1), nil
@@ -12316,8 +12407,8 @@ func (b *bound) out739(v rt.Maybe[rt.HTTPIncoming]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// out757 builds a List<Bytes> from Go *rt.List[rt.Bytes].
-func (b *bound) out757(v *rt.List[rt.Bytes]) (rt.Value, error) {
+// out777 builds a List<Bytes> from Go *rt.List[rt.Bytes].
+func (b *bound) out777(v *rt.List[rt.Bytes]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -12339,16 +12430,16 @@ func (b *bound) out757(v *rt.List[rt.Bytes]) (rt.Value, error) {
 	return xs, nil
 }
 
-// out756 builds a Result<List<Bytes>, String> from Go rt.Result[*rt.List[rt.Bytes], string].
-func (b *bound) out756(v rt.Result[*rt.List[rt.Bytes], string]) (rt.Value, error) {
+// out776 builds a Result<List<Bytes>, String> from Go rt.Result[*rt.List[rt.Bytes], string].
+func (b *bound) out776(v rt.Result[*rt.List[rt.Bytes], string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d21.NewVariant(0)
-		w758, err := b.out757(v.Ok)
+		w778, err := b.out777(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w758
+		r.R[0] = w778
 		return r, nil
 	case rt.TagErr:
 		r := b.d21.NewVariant(1)
@@ -12358,59 +12449,36 @@ func (b *bound) out756(v rt.Result[*rt.List[rt.Bytes], string]) (rt.Value, error
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out762 builds a Result<Unit, List<String>> from Go rt.Result[rt.Unit, *rt.List[string]].
-func (b *bound) out762(v rt.Result[rt.Unit, *rt.List[string]]) (rt.Value, error) {
-	switch v.Tag {
-	case rt.TagOk:
-		r := b.d33.NewVariant(0)
-		w763, err := b.out136(v.Ok)
-		if err != nil {
-			return nil, fmt.Errorf("Ok: %w", err)
-		}
-		r.R[0] = w763
-		return r, nil
-	case rt.TagErr:
-		r := b.d33.NewVariant(1)
-		w764, err := b.out194(v.Err)
-		if err != nil {
-			return nil, fmt.Errorf("Err: %w", err)
-		}
-		r.R[0] = w764
-		return r, nil
-	}
-	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
-}
-
-// out771 builds a Mux from Go rt.HTTPMux.
-func (b *bound) out771(v rt.HTTPMux) (rt.Value, error) {
+// out788 builds a Mux from Go rt.HTTPMux.
+func (b *bound) out788(v rt.HTTPMux) (rt.Value, error) {
 	return v, nil
 }
 
-// out770 builds a Result<Mux, List<String>> from Go rt.Result[rt.HTTPMux, *rt.List[string]].
-func (b *bound) out770(v rt.Result[rt.HTTPMux, *rt.List[string]]) (rt.Value, error) {
+// out787 builds a Result<Mux, List<String>> from Go rt.Result[rt.HTTPMux, *rt.List[string]].
+func (b *bound) out787(v rt.Result[rt.HTTPMux, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w772, err := b.out771(v.Ok)
+		w789, err := b.out788(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w772
+		r.R[0] = w789
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w773, err := b.out194(v.Err)
+		w790, err := b.out194(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w773
+		r.R[0] = w790
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in776 reads a Mux as Go rt.HTTPMux.
-func (b *bound) in776(fr *rt.Frame, v rt.Value) (out rt.HTTPMux, err error) {
+// in793 reads a Mux as Go rt.HTTPMux.
+func (b *bound) in793(fr *rt.Frame, v rt.Value) (out rt.HTTPMux, err error) {
 	x, ok := v.(rt.HTTPMux)
 	if !ok {
 		return out, hostadapt.Want("Mux", v)
@@ -12418,8 +12486,8 @@ func (b *bound) in776(fr *rt.Frame, v rt.Value) (out rt.HTTPMux, err error) {
 	return x, nil
 }
 
-// out781 builds a Result<Int, String> from Go rt.Result[int64, string].
-func (b *bound) out781(v rt.Result[int64, string]) (rt.Value, error) {
+// out798 builds a Result<Int, String> from Go rt.Result[int64, string].
+func (b *bound) out798(v rt.Result[int64, string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d19.NewVariant(0)
@@ -12433,16 +12501,16 @@ func (b *bound) out781(v rt.Result[int64, string]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out786 builds a Result<List<List<String>>, String> from Go rt.Result[*rt.List[*rt.List[string]], string].
-func (b *bound) out786(v rt.Result[*rt.List[*rt.List[string]], string]) (rt.Value, error) {
+// out803 builds a Result<List<List<String>>, String> from Go rt.Result[*rt.List[*rt.List[string]], string].
+func (b *bound) out803(v rt.Result[*rt.List[*rt.List[string]], string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d21.NewVariant(0)
-		w787, err := b.out643(v.Ok)
+		w804, err := b.out643(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w787
+		r.R[0] = w804
 		return r, nil
 	case rt.TagErr:
 		r := b.d21.NewVariant(1)
@@ -12452,13 +12520,13 @@ func (b *bound) out786(v rt.Result[*rt.List[*rt.List[string]], string]) (rt.Valu
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out790 builds a Jar from Go rt.HTTPJar.
-func (b *bound) out790(v rt.HTTPJar) (rt.Value, error) {
+// out807 builds a Jar from Go rt.HTTPJar.
+func (b *bound) out807(v rt.HTTPJar) (rt.Value, error) {
 	return v, nil
 }
 
-// in792 reads a Jar as Go rt.HTTPJar.
-func (b *bound) in792(fr *rt.Frame, v rt.Value) (out rt.HTTPJar, err error) {
+// in809 reads a Jar as Go rt.HTTPJar.
+func (b *bound) in809(fr *rt.Frame, v rt.Value) (out rt.HTTPJar, err error) {
 	x, ok := v.(rt.HTTPJar)
 	if !ok {
 		return out, hostadapt.Want("Jar", v)
@@ -12466,8 +12534,8 @@ func (b *bound) in792(fr *rt.Frame, v rt.Value) (out rt.HTTPJar, err error) {
 	return x, nil
 }
 
-// in794 reads a List<List<String>> as Go *rt.List[*rt.List[string]].
-func (b *bound) in794(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]], err error) {
+// in811 reads a List<List<String>> as Go *rt.List[*rt.List[string]].
+func (b *bound) in811(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -12488,36 +12556,36 @@ func (b *bound) in794(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]],
 	return out, nil
 }
 
-// out798 builds a Child from Go rt.ChildProcess.
-func (b *bound) out798(v rt.ChildProcess) (rt.Value, error) {
+// out815 builds a Child from Go rt.ChildProcess.
+func (b *bound) out815(v rt.ChildProcess) (rt.Value, error) {
 	return v, nil
 }
 
-// out797 builds a Result<Child, Error> from Go rt.Result[rt.ChildProcess, rt.IOError].
-func (b *bound) out797(v rt.Result[rt.ChildProcess, rt.IOError]) (rt.Value, error) {
+// out814 builds a Result<Child, Error> from Go rt.Result[rt.ChildProcess, rt.IOError].
+func (b *bound) out814(v rt.Result[rt.ChildProcess, rt.IOError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w799, err := b.out798(v.Ok)
+		w816, err := b.out815(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w799
+		r.R[0] = w816
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w800, err := b.out474(v.Err)
+		w817, err := b.out474(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w800
+		r.R[0] = w817
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn796 adapts process_host.start: start(program: String, args: List<String>, env: Map<String, String>, clear_env: Bool, dir: String, stdin: Int, input: Reader, stdout: Int, stderr: Int) -> Result<Child, Error>
-func (b *bound) fn796(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn813 adapts process_host.start: start(program: String, args: List<String>, env: Map<String, String>, clear_env: Bool, dir: String, stdin: Int, input: Reader, stdout: Int, stderr: Int) -> Result<Child, Error>
+func (b *bound) fn813(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 9 {
 		return nil, hostadapt.Arity("process_host.start", 9, len(args))
 	}
@@ -12558,15 +12626,15 @@ func (b *bound) fn796(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("process_host.start", 8, "process_host.start", "stderr", err)
 	}
 	r0 := stdprocess.Start(fr, a0, a1, a2, a3, a4, a5, a6, a7, a8)
-	v0, err := b.out797(r0)
+	v0, err := b.out814(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process_host.start", err)
 	}
 	return v0, nil
 }
 
-// in802 reads a Child as Go rt.ChildProcess.
-func (b *bound) in802(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error) {
+// in819 reads a Child as Go rt.ChildProcess.
+func (b *bound) in819(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error) {
 	x, ok := v.(rt.ChildProcess)
 	if !ok {
 		return out, hostadapt.Want("Child", v)
@@ -12574,12 +12642,12 @@ func (b *bound) in802(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error)
 	return x, nil
 }
 
-// fn801 adapts process_host.child_stdin: child_stdin(child: Child) -> Writer
-func (b *bound) fn801(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn818 adapts process_host.child_stdin: child_stdin(child: Child) -> Writer
+func (b *bound) fn818(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process_host.child_stdin", 1, len(args))
 	}
-	a0, err := b.in802(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.child_stdin", 0, "process_host.child_stdin", "child", err)
 	}
@@ -12591,12 +12659,12 @@ func (b *bound) fn801(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn803 adapts process_host.child_stdout: child_stdout(child: Child) -> Reader
-func (b *bound) fn803(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn820 adapts process_host.child_stdout: child_stdout(child: Child) -> Reader
+func (b *bound) fn820(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process_host.child_stdout", 1, len(args))
 	}
-	a0, err := b.in802(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.child_stdout", 0, "process_host.child_stdout", "child", err)
 	}
@@ -12608,12 +12676,12 @@ func (b *bound) fn803(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn804 adapts process_host.child_stderr: child_stderr(child: Child) -> Reader
-func (b *bound) fn804(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn821 adapts process_host.child_stderr: child_stderr(child: Child) -> Reader
+func (b *bound) fn821(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process_host.child_stderr", 1, len(args))
 	}
-	a0, err := b.in802(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.child_stderr", 0, "process_host.child_stderr", "child", err)
 	}
@@ -12625,12 +12693,12 @@ func (b *bound) fn804(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn805 adapts process_host.wait: wait(child: Child) -> Result<List<Int>, Error>
-func (b *bound) fn805(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn822 adapts process_host.wait: wait(child: Child) -> Result<List<Int>, Error>
+func (b *bound) fn822(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process_host.wait", 1, len(args))
 	}
-	a0, err := b.in802(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.wait", 0, "process_host.wait", "child", err)
 	}
@@ -12642,12 +12710,12 @@ func (b *bound) fn805(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn806 adapts process_host.captured: captured(child: Child, stream: Int) -> Bytes
-func (b *bound) fn806(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn823 adapts process_host.captured: captured(child: Child, stream: Int) -> Bytes
+func (b *bound) fn823(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process_host.captured", 2, len(args))
 	}
-	a0, err := b.in802(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.captured", 0, "process_host.captured", "child", err)
 	}
@@ -12663,12 +12731,12 @@ func (b *bound) fn806(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn807 adapts process_host.kill: kill(child: Child) -> Unit
-func (b *bound) fn807(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn824 adapts process_host.kill: kill(child: Child) -> Unit
+func (b *bound) fn824(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process_host.kill", 1, len(args))
 	}
-	a0, err := b.in802(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.kill", 0, "process_host.kill", "child", err)
 	}
@@ -12680,26 +12748,26 @@ func (b *bound) fn807(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out809 builds a Fake from Go rt.ProcessFake.
-func (b *bound) out809(v rt.ProcessFake) (rt.Value, error) {
+// out826 builds a Fake from Go rt.ProcessFake.
+func (b *bound) out826(v rt.ProcessFake) (rt.Value, error) {
 	return v, nil
 }
 
-// fn808 adapts process_host.new_fake: new_fake() -> Fake
-func (b *bound) fn808(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn825 adapts process_host.new_fake: new_fake() -> Fake
+func (b *bound) fn825(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("process_host.new_fake", 0, len(args))
 	}
 	r0 := stdprocess.NewFake()
-	v0, err := b.out809(r0)
+	v0, err := b.out826(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process_host.new_fake", err)
 	}
 	return v0, nil
 }
 
-// in811 reads a Fake as Go rt.ProcessFake.
-func (b *bound) in811(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error) {
+// in828 reads a Fake as Go rt.ProcessFake.
+func (b *bound) in828(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error) {
 	x, ok := v.(rt.ProcessFake)
 	if !ok {
 		return out, hostadapt.Want("Fake", v)
@@ -12707,12 +12775,12 @@ func (b *bound) in811(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error) 
 	return x, nil
 }
 
-// fn810 adapts process_host.fake_answer: fake_answer(fake: Fake, program: String, args: List<String>, any_args: Bool, code: Int, stdout: Bytes, stderr: Bytes) -> Unit
-func (b *bound) fn810(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn827 adapts process_host.fake_answer: fake_answer(fake: Fake, program: String, args: List<String>, any_args: Bool, code: Int, stdout: Bytes, stderr: Bytes) -> Unit
+func (b *bound) fn827(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 7 {
 		return nil, hostadapt.Arity("process_host.fake_answer", 7, len(args))
 	}
-	a0, err := b.in811(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.fake_answer", 0, "process_host.fake_answer", "fake", err)
 	}
@@ -12748,12 +12816,12 @@ func (b *bound) fn810(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn812 adapts process_host.fake_refuse: fake_refuse(fake: Fake, program: String, args: List<String>, any_args: Bool, error: Error) -> Unit
-func (b *bound) fn812(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn829 adapts process_host.fake_refuse: fake_refuse(fake: Fake, program: String, args: List<String>, any_args: Bool, error: Error) -> Unit
+func (b *bound) fn829(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("process_host.fake_refuse", 5, len(args))
 	}
-	a0, err := b.in811(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.fake_refuse", 0, "process_host.fake_refuse", "fake", err)
 	}
@@ -12781,12 +12849,12 @@ func (b *bound) fn812(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn813 adapts process_host.fake_calls: fake_calls(fake: Fake) -> Int
-func (b *bound) fn813(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn830 adapts process_host.fake_calls: fake_calls(fake: Fake) -> Int
+func (b *bound) fn830(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process_host.fake_calls", 1, len(args))
 	}
-	a0, err := b.in811(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.fake_calls", 0, "process_host.fake_calls", "fake", err)
 	}
@@ -12798,12 +12866,12 @@ func (b *bound) fn813(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn814 adapts process_host.fake_command: fake_command(fake: Fake, i: Int) -> List<String>
-func (b *bound) fn814(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn831 adapts process_host.fake_command: fake_command(fake: Fake, i: Int) -> List<String>
+func (b *bound) fn831(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process_host.fake_command", 2, len(args))
 	}
-	a0, err := b.in811(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.fake_command", 0, "process_host.fake_command", "fake", err)
 	}
@@ -12819,12 +12887,12 @@ func (b *bound) fn814(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn815 adapts process_host.fake_dir: fake_dir(fake: Fake, i: Int) -> String
-func (b *bound) fn815(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn832 adapts process_host.fake_dir: fake_dir(fake: Fake, i: Int) -> String
+func (b *bound) fn832(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process_host.fake_dir", 2, len(args))
 	}
-	a0, err := b.in811(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.fake_dir", 0, "process_host.fake_dir", "fake", err)
 	}
@@ -12840,8 +12908,8 @@ func (b *bound) fn815(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out817 builds a Map<String, String> from Go rt.Map[string, string].
-func (b *bound) out817(v rt.Map[string, string]) (rt.Value, error) {
+// out834 builds a Map<String, String> from Go rt.Map[string, string].
+func (b *bound) out834(v rt.Map[string, string]) (rt.Value, error) {
 	ents := rt.MapEntries(v)
 	conv := make([]rt.MapEntry[any, any], len(ents))
 	for i, e := range ents {
@@ -12858,12 +12926,12 @@ func (b *bound) out817(v rt.Map[string, string]) (rt.Value, error) {
 	return rt.MapOf(rt.Hash, rt.Equal, conv), nil
 }
 
-// fn816 adapts process_host.fake_env: fake_env(fake: Fake, i: Int) -> Map<String, String>
-func (b *bound) fn816(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn833 adapts process_host.fake_env: fake_env(fake: Fake, i: Int) -> Map<String, String>
+func (b *bound) fn833(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process_host.fake_env", 2, len(args))
 	}
-	a0, err := b.in811(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.fake_env", 0, "process_host.fake_env", "fake", err)
 	}
@@ -12872,19 +12940,19 @@ func (b *bound) fn816(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("process_host.fake_env", 1, "process_host.fake_env", "i", err)
 	}
 	r0 := stdprocess.FakeEnv(a0, a1)
-	v0, err := b.out817(r0)
+	v0, err := b.out834(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process_host.fake_env", err)
 	}
 	return v0, nil
 }
 
-// fn818 adapts process_host.fake_input: fake_input(fake: Fake, i: Int) -> Bytes
-func (b *bound) fn818(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn835 adapts process_host.fake_input: fake_input(fake: Fake, i: Int) -> Bytes
+func (b *bound) fn835(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process_host.fake_input", 2, len(args))
 	}
-	a0, err := b.in811(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process_host.fake_input", 0, "process_host.fake_input", "fake", err)
 	}
@@ -12900,13 +12968,13 @@ func (b *bound) fn818(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out820 builds a Records from Go rt.CsvRecords.
-func (b *bound) out820(v rt.CsvRecords) (rt.Value, error) {
+// out837 builds a Records from Go rt.CsvRecords.
+func (b *bound) out837(v rt.CsvRecords) (rt.Value, error) {
 	return v, nil
 }
 
-// fn819 adapts csv_host.open: open(reader: Reader, delimiter: Int, comment: Int, trim: Bool, lazy: Bool, fields: Int) -> Records
-func (b *bound) fn819(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn836 adapts csv_host.open: open(reader: Reader, delimiter: Int, comment: Int, trim: Bool, lazy: Bool, fields: Int) -> Records
+func (b *bound) fn836(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 6 {
 		return nil, hostadapt.Arity("csv_host.open", 6, len(args))
 	}
@@ -12935,15 +13003,15 @@ func (b *bound) fn819(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("csv_host.open", 5, "csv_host.open", "fields", err)
 	}
 	r0 := stdcsv.Open(a0, a1, a2, a3, a4, a5)
-	v0, err := b.out820(r0)
+	v0, err := b.out837(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("csv_host.open", err)
 	}
 	return v0, nil
 }
 
-// in822 reads a Records as Go rt.CsvRecords.
-func (b *bound) in822(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) {
+// in839 reads a Records as Go rt.CsvRecords.
+func (b *bound) in839(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) {
 	x, ok := v.(rt.CsvRecords)
 	if !ok {
 		return out, hostadapt.Want("Records", v)
@@ -12951,12 +13019,12 @@ func (b *bound) in822(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) {
 	return x, nil
 }
 
-// fn821 adapts csv_host.next: next(records: Records) -> List<String>
-func (b *bound) fn821(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn838 adapts csv_host.next: next(records: Records) -> List<String>
+func (b *bound) fn838(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv_host.next", 1, len(args))
 	}
-	a0, err := b.in822(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv_host.next", 0, "csv_host.next", "records", err)
 	}
@@ -12968,12 +13036,12 @@ func (b *bound) fn821(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn823 adapts csv_host.line: line(records: Records) -> Int
-func (b *bound) fn823(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn840 adapts csv_host.line: line(records: Records) -> Int
+func (b *bound) fn840(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv_host.line", 1, len(args))
 	}
-	a0, err := b.in822(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv_host.line", 0, "csv_host.line", "records", err)
 	}
@@ -12985,12 +13053,12 @@ func (b *bound) fn823(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn824 adapts csv_host.stopped: stopped(records: Records) -> List<Int>
-func (b *bound) fn824(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn841 adapts csv_host.stopped: stopped(records: Records) -> List<Int>
+func (b *bound) fn841(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv_host.stopped", 1, len(args))
 	}
-	a0, err := b.in822(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv_host.stopped", 0, "csv_host.stopped", "records", err)
 	}
@@ -13002,12 +13070,12 @@ func (b *bound) fn824(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn825 adapts csv_host.message: message(records: Records) -> String
-func (b *bound) fn825(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn842 adapts csv_host.message: message(records: Records) -> String
+func (b *bound) fn842(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv_host.message", 1, len(args))
 	}
-	a0, err := b.in822(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv_host.message", 0, "csv_host.message", "records", err)
 	}
@@ -13019,12 +13087,12 @@ func (b *bound) fn825(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn826 adapts csv_host.failure: failure(records: Records) -> Error
-func (b *bound) fn826(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn843 adapts csv_host.failure: failure(records: Records) -> Error
+func (b *bound) fn843(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv_host.failure", 1, len(args))
 	}
-	a0, err := b.in822(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv_host.failure", 0, "csv_host.failure", "records", err)
 	}
@@ -13036,8 +13104,8 @@ func (b *bound) fn826(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn827 adapts csv_host.encode: encode(fields: List<String>, delimiter: Int, crlf: Bool) -> String
-func (b *bound) fn827(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn844 adapts csv_host.encode: encode(fields: List<String>, delimiter: Int, crlf: Bool) -> String
+func (b *bound) fn844(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("csv_host.encode", 3, len(args))
 	}
@@ -13061,13 +13129,13 @@ func (b *bound) fn827(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out829 builds a Tokens from Go rt.XmlTokens.
-func (b *bound) out829(v rt.XmlTokens) (rt.Value, error) {
+// out846 builds a Tokens from Go rt.XmlTokens.
+func (b *bound) out846(v rt.XmlTokens) (rt.Value, error) {
 	return v, nil
 }
 
-// fn828 adapts xml_host.open: open(reader: Reader, allow_doctype: Bool) -> Tokens
-func (b *bound) fn828(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn845 adapts xml_host.open: open(reader: Reader, allow_doctype: Bool) -> Tokens
+func (b *bound) fn845(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("xml_host.open", 2, len(args))
 	}
@@ -13080,15 +13148,15 @@ func (b *bound) fn828(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("xml_host.open", 1, "xml_host.open", "allow_doctype", err)
 	}
 	r0 := stdxml.Open(a0, a1)
-	v0, err := b.out829(r0)
+	v0, err := b.out846(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml_host.open", err)
 	}
 	return v0, nil
 }
 
-// in831 reads a Tokens as Go rt.XmlTokens.
-func (b *bound) in831(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
+// in848 reads a Tokens as Go rt.XmlTokens.
+func (b *bound) in848(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
 	x, ok := v.(rt.XmlTokens)
 	if !ok {
 		return out, hostadapt.Want("Tokens", v)
@@ -13096,12 +13164,12 @@ func (b *bound) in831(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
 	return x, nil
 }
 
-// fn830 adapts xml_host.next: next(tokens: Tokens) -> Int
-func (b *bound) fn830(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn847 adapts xml_host.next: next(tokens: Tokens) -> Int
+func (b *bound) fn847(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.next", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.next", 0, "xml_host.next", "tokens", err)
 	}
@@ -13113,12 +13181,12 @@ func (b *bound) fn830(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn832 adapts xml_host.name: name(tokens: Tokens) -> List<String>
-func (b *bound) fn832(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn849 adapts xml_host.name: name(tokens: Tokens) -> List<String>
+func (b *bound) fn849(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.name", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.name", 0, "xml_host.name", "tokens", err)
 	}
@@ -13130,12 +13198,12 @@ func (b *bound) fn832(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn833 adapts xml_host.attributes: attributes(tokens: Tokens) -> List<String>
-func (b *bound) fn833(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn850 adapts xml_host.attributes: attributes(tokens: Tokens) -> List<String>
+func (b *bound) fn850(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.attributes", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.attributes", 0, "xml_host.attributes", "tokens", err)
 	}
@@ -13147,12 +13215,12 @@ func (b *bound) fn833(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn834 adapts xml_host.namespaces: namespaces(tokens: Tokens) -> List<String>
-func (b *bound) fn834(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn851 adapts xml_host.namespaces: namespaces(tokens: Tokens) -> List<String>
+func (b *bound) fn851(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.namespaces", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.namespaces", 0, "xml_host.namespaces", "tokens", err)
 	}
@@ -13164,12 +13232,12 @@ func (b *bound) fn834(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn835 adapts xml_host.text: text(tokens: Tokens) -> String
-func (b *bound) fn835(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn852 adapts xml_host.text: text(tokens: Tokens) -> String
+func (b *bound) fn852(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.text", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.text", 0, "xml_host.text", "tokens", err)
 	}
@@ -13181,12 +13249,12 @@ func (b *bound) fn835(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn836 adapts xml_host.target: target(tokens: Tokens) -> String
-func (b *bound) fn836(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn853 adapts xml_host.target: target(tokens: Tokens) -> String
+func (b *bound) fn853(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.target", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.target", 0, "xml_host.target", "tokens", err)
 	}
@@ -13198,12 +13266,12 @@ func (b *bound) fn836(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn837 adapts xml_host.position: position(tokens: Tokens) -> List<Int>
-func (b *bound) fn837(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn854 adapts xml_host.position: position(tokens: Tokens) -> List<Int>
+func (b *bound) fn854(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.position", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.position", 0, "xml_host.position", "tokens", err)
 	}
@@ -13215,12 +13283,12 @@ func (b *bound) fn837(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn838 adapts xml_host.stopped: stopped(tokens: Tokens) -> List<Int>
-func (b *bound) fn838(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn855 adapts xml_host.stopped: stopped(tokens: Tokens) -> List<Int>
+func (b *bound) fn855(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.stopped", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.stopped", 0, "xml_host.stopped", "tokens", err)
 	}
@@ -13232,12 +13300,12 @@ func (b *bound) fn838(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn839 adapts xml_host.message: message(tokens: Tokens) -> String
-func (b *bound) fn839(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn856 adapts xml_host.message: message(tokens: Tokens) -> String
+func (b *bound) fn856(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.message", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.message", 0, "xml_host.message", "tokens", err)
 	}
@@ -13249,12 +13317,12 @@ func (b *bound) fn839(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn840 adapts xml_host.failure: failure(tokens: Tokens) -> Error
-func (b *bound) fn840(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn857 adapts xml_host.failure: failure(tokens: Tokens) -> Error
+func (b *bound) fn857(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.failure", 1, len(args))
 	}
-	a0, err := b.in831(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml_host.failure", 0, "xml_host.failure", "tokens", err)
 	}
@@ -13266,8 +13334,8 @@ func (b *bound) fn840(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn841 adapts xml_host.escape_text: escape_text(text: String) -> String
-func (b *bound) fn841(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn858 adapts xml_host.escape_text: escape_text(text: String) -> String
+func (b *bound) fn858(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.escape_text", 1, len(args))
 	}
@@ -13283,8 +13351,8 @@ func (b *bound) fn841(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn842 adapts xml_host.escape_attribute: escape_attribute(text: String) -> String
-func (b *bound) fn842(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn859 adapts xml_host.escape_attribute: escape_attribute(text: String) -> String
+func (b *bound) fn859(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.escape_attribute", 1, len(args))
 	}
@@ -13300,8 +13368,8 @@ func (b *bound) fn842(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn843 adapts xml_host.is_name: is_name(text: String) -> Bool
-func (b *bound) fn843(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn860 adapts xml_host.is_name: is_name(text: String) -> Bool
+func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml_host.is_name", 1, len(args))
 	}
@@ -13454,6 +13522,17 @@ func NetworkNames() []string {
 		"http_host.wire_response",
 		"http_host.with_jar",
 		"http_host.with_tls",
+		"http_host.ws_accept_key",
+		"http_host.ws_close",
+		"http_host.ws_connect",
+		"http_host.ws_id",
+		"http_host.ws_open",
+		"http_host.ws_ping",
+		"http_host.ws_pipe",
+		"http_host.ws_protocol",
+		"http_host.ws_receive",
+		"http_host.ws_send",
+		"http_host.ws_valid_key",
 		"signatures_host.ed25519_from_seed",
 		"signatures_host.ed25519_public_bytes",
 		"signatures_host.ed25519_public_from_bytes",

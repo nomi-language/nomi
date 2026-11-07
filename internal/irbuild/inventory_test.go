@@ -132,4 +132,5 @@ var stdlibInventory = []stdModuleRow{
 	{module: "log_testing"},
 	{module: "variants"},
 	{module: "vectors"},
+	{module: "websocket"},
 }

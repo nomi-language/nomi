@@ -493,6 +493,8 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"http_host.canonical_key":            unary(hStr("content-type"), hStr("X-REQUEST-ID"), hStr("bad key"), hStr("")),
 		"http_host.check_pattern":            unary(hStr("GET /users/{id}"), hStr("/a/{x}/{x}"), hStr("/f/{rest...}/x"), hStr("GET users"), hStr("")),
 		"http_host.status_text":              unary(hInt(200), hInt(404), hInt(418), hInt(599), hInt(0)),
+		"http_host.ws_accept_key":            unary(hStr("dGhlIHNhbXBsZSBub25jZQ=="), hStr("")),
+		"http_host.ws_valid_key":             unary(hStr("dGhlIHNhbXBsZSBub25jZQ=="), hStr("c2hvcnQ="), hStr("not base64")),
 		"http_host.file_content_disposition": pairs(hStr("doc"), hStr("a \"b\".txt")),
 		"path_host.clean":                    unary(hStr("a/./b/../c"), hStr("a//b/"), hStr("../../a"), hStr("/../a"), hStr("a/.."), hStr(""), hStr("/"), hStr("./")),
 		"path_host.join":                     unary(strList("data", "log.txt"), strList("data/", "/log.txt"), strList("", "a"), strList("/", "etc"), strList("", ""), strList()),
@@ -756,6 +758,14 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"wire_read_request", "wire_read_response", "wire_parts", "wire_body", "wire_request",
 		"wire_response", "chunked_reader", "chunked_writer", "gzip_writer", "gzip_reader", "multipart_reader", "next_part", "part_headers",
 		"part_reader", "part_form_name", "part_file_name", "multipart_write", "close_connections"} {
+		elsewhere["http_host."+k] = true
+	}
+	// std/websocket's crossings hold a connection in a handle and need a
+	// peer; internal/websocket's tests run the protocol, and std/websocket's
+	// attached tests and TestWebSocket_EndToEnd run each row through Nomi
+	// programs, over a pipe and on 127.0.0.1 with and without TLS.
+	for _, k := range []string{"ws_open", "ws_connect", "ws_protocol", "ws_id", "ws_receive", "ws_send",
+		"ws_ping", "ws_close", "ws_pipe"} {
 		elsewhere["http_host."+k] = true
 	}
 	// std/embed_host's read and sum answer from the machine's table of

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 82
-declared-cases 950
+records 83
+declared-cases 957
 failing 0
 C actors
 E 0
@@ -559,15 +559,16 @@ T test result: ok. 66 passed, 0 failed
 T
 C http_testing
 E 0
-N 6
-H d8bb4e2f1e4e9eeaad3c12e2a3860b8abe95cb6056c5aa929d6d07fabb68e2f3
-T ok <root>/std/http_testing.nomi :: run //! test lines 57-69
-T ok <root>/std/http_testing.nomi :: request //! test lines 81-84
-T ok <root>/std/http_testing.nomi :: form_request //! test lines 94-98
-T ok <root>/std/http_testing.nomi :: chunks //! test lines 112-124
-T ok <root>/std/http_testing.nomi :: decompressed //! test lines 158-166
-T ok <root>/std/http_testing.nomi :: with_server //! test lines 213-221
-T test result: ok. 6 passed, 0 failed
+N 7
+H fa4d666c324c35ece71fabb9aa0bc213b90739d1862cfcbe3e1151a0c71a5f42
+T ok <root>/std/http_testing.nomi :: run //! test lines 60-72
+T ok <root>/std/http_testing.nomi :: request //! test lines 84-87
+T ok <root>/std/http_testing.nomi :: form_request //! test lines 97-101
+T ok <root>/std/http_testing.nomi :: chunks //! test lines 115-127
+T ok <root>/std/http_testing.nomi :: decompressed //! test lines 161-169
+T ok <root>/std/http_testing.nomi :: with_server //! test lines 216-224
+T ok <root>/std/http_testing.nomi :: open_websocket //! test lines 291-318
+T test result: ok. 7 passed, 0 failed
 T
 C instant
 E 0
@@ -1432,6 +1433,18 @@ T ok <root>/std/vectors.nomi :: impl / contains //! test lines 83-86
 T ok <root>/std/vectors.nomi :: impl / add //! test lines 93-94
 T ok <root>/std/vectors.nomi :: impl / empty_sum //! test lines 104-107
 T test result: ok. 9 passed, 0 failed
+T
+C websocket
+E 0
+N 6
+H 2e4fc8344dd4e3ffc0d35029cdde16bf94e7db1515a9013f37aa11aa71a7ad51
+T ok <root>/std/websocket.nomi :: impl / to_string //! test lines 99-102
+T ok <root>/std/websocket.nomi :: impl / each //! test lines 183-206
+T ok <root>/std/websocket.nomi :: impl / close //! test lines 245-257
+T ok <root>/std/websocket.nomi :: accept //! test lines 292-319
+T ok <root>/std/websocket.nomi :: is_upgrade //! test lines 365-371
+T ok <root>/std/websocket.nomi :: connect //! test lines 379-410
+T test result: ok. 6 passed, 0 failed
 T
 C xml
 E 0

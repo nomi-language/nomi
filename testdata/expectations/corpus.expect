@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 690
-declared-cases 3939
+records 693
+declared-cases 3947
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4314,6 +4314,32 @@ T ok <root>/tests/20-data-access/uuid_test.nomi :: v7 under a virtual clock / a 
 T ok <root>/tests/20-data-access/uuid_test.nomi :: order is the unsigned order of the bits
 T ok <root>/tests/20-data-access/uuid_test.nomi :: equal UUIDs are one key
 T test result: ok. 10 passed, 0 failed
+T
+C 20-data-access/websocket_chat/chat.nomi
+E 0
+N 0
+H a19698f4c4e016d50dd068a0a487153965d7fcac850fa376baa69799a6e66a16
+T heard back: anyone here?
+T
+C 20-data-access/websocket_chat/chat_test.nomi
+E 0
+N 2
+H 7f35e7aad80380c6b32e67768132b051338f8303387687732bc29616fa200392
+T ok <root>/tests/20-data-access/websocket_chat/chat_test.nomi :: a chat room / a message reaches every member
+T ok <root>/tests/20-data-access/websocket_chat/chat_test.nomi :: a chat room / a member alone hears their own message
+T test result: ok. 2 passed, 0 failed
+T
+C 20-data-access/websocket_test.nomi
+E 0
+N 6
+H 26630d0bbc5885d819a2efec6caa171d06d7a352818c53477cbdb9be025b9e5f
+T ok <root>/tests/20-data-access/websocket_test.nomi :: a handshake is accepted with the key's accept value
+T ok <root>/tests/20-data-access/websocket_test.nomi :: a request that is not a handshake is refused
+T ok <root>/tests/20-data-access/websocket_test.nomi :: an allowed origin passes and another is refused
+T ok <root>/tests/20-data-access/websocket_test.nomi :: middleware leaves the upgrade working
+T ok <root>/tests/20-data-access/websocket_test.nomi :: a message over the limit closes the connection with 1009
+T ok <root>/tests/20-data-access/websocket_test.nomi :: an idle connection is closed with 1001
+T test result: ok. 6 passed, 0 failed
 T
 C 20-data-access/xml_test.nomi
 E 0
