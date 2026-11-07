@@ -537,6 +537,9 @@ func (p *Parser) recoverStmtInBlock(from int, err error) *ast.ErrorNode {
 			}
 		}
 	}
+	// carried counts the brackets at the bottom of open, the ones opened
+	// before the error.
+	carried := len(open)
 	// parseStmt may have failed without consuming anything (a stray
 	// closing bracket where a statement was expected). Step over one
 	// token so the enclosing loop always makes progress.
@@ -555,7 +558,17 @@ skip:
 				break skip
 			}
 			open = open[:len(open)-1]
+			carried = min(carried, len(open))
 		case token.NEWLINE, token.SEMICOLON:
+			// A `(` or `[` opened before the error holds no statements, so
+			// it ends at the line's end: in `let = (` above more lines the
+			// `(` may never be closed, and counting it would take the rest
+			// of the block into the damaged run. A `{` the error is inside,
+			// a case's or a lambda's, holds lines and keeps them.
+			for carried > 0 && carried == len(open) && open[len(open)-1] != token.LBRACE {
+				open = open[:len(open)-1]
+				carried--
+			}
 			if len(open) == 0 {
 				p.advance() // the terminator belongs to the damaged run
 				break skip

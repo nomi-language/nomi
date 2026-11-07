@@ -365,6 +365,7 @@ func (dm *DocumentManager) storedBuild(sp *storedProgram, key, content string) (
 		c.FA.TypeErrors = slices.Clone(rep.Errs)
 		b.errs, b.damaged = rep.Syntax, rep.Damaged
 	}
+	settleStoredImplImports(c.FA, rep.reductions())
 	if sp.installed == nil {
 		sp.installed = map[string]*storedInstall{}
 	}
@@ -453,6 +454,7 @@ func (dm *DocumentManager) storedClosed(uri string) *DocSnapshot {
 			c.FA.TypeErrors = slices.Clone(rep.Errs)
 			snap.Errors, snap.Damaged = rep.Syntax, rep.Damaged
 		}
+		settleStoredImplImports(c.FA, rep.reductions())
 		return snap
 	}
 	return nil
