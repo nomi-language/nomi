@@ -2441,7 +2441,7 @@ func TestCaseBoolMatch(t *testing.T) {
 }
 
 func TestParseTupleFieldAccess(t *testing.T) {
-	tokens := lexer.Lex("pair.0")
+	tokens := lexer.Lex("pair.first")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2451,8 +2451,8 @@ func TestParseTupleFieldAccess(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected FieldAccess, got %T", stmt.Expr)
 	}
-	if fa.Field.Name != "0" {
-		t.Errorf("expected field '0', got '%s'", fa.Field.Name)
+	if fa.Field.Name != "first" {
+		t.Errorf("expected field 'first', got '%s'", fa.Field.Name)
 	}
 }
 

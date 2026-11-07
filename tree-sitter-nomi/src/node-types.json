@@ -6485,10 +6485,6 @@
         {
           "type": "identifier",
           "named": true
-        },
-        {
-          "type": "integer",
-          "named": true
         }
       ]
     }

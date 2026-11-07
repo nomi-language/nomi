@@ -60,6 +60,10 @@ test result: ok. 1 passed, 0 failed
   `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}`. In the head of an `if`
   or `case` it goes in parentheses: `case (Point{x: 1}) { ... }`. A named
   tuple is its name and its elements: `Pair(1, "x")`.
+- A tuple's items are read by ordinal, counting from one as `&1` does:
+  `t.first`, `t.second`, ... `t.twentieth`, never `t.0`. A named tuple reads
+  them the same way, and so do accessors and captures: `Iter.map(.second)`,
+  `&(&1.first * 2)`.
 - Every other literal but a list starts with its shape's symbol: `#` for an
   anonymous struct, a tuple or a vector (`#{x: 1}`, `#(a, b)`, `#[1, 2]`),
   `%` for a map or a set. A plain `{` is always a block.
@@ -99,10 +103,12 @@ test "literals" {
     point = Point{x: 1}
     moved = #{..point, y: 5}
     #(count, name) = #(2, "Ada")
+    pair = #(2, "Ada")
 
     assert moved == Point{x: 1, y: 5}
     assert %{"a" => 1, "b" => 2} == %{"b" => 2, "a" => 1}
     assert "${name} has ${count}" == "Ada has 2"
+    assert pair.second == name
     assert `a\n` == "a\\n"
     assert [first, ..rest] = [1, 2, 3]
     assert first == 1 and rest == [2, 3]

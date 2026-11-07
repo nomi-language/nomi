@@ -71,7 +71,7 @@ fn codes(routes: List<#(String, (Int) -> ToAnswer)>, n: Int) -> List<Int> {
 }
 
 fn first(route: #(String, (Int) -> ToAnswer), n: Int) -> Int {
-    ToAnswer.to_answer(route.1(n)).code
+    ToAnswer.to_answer(route.second(n)).code
 }
 
 fn bypassed(name: String) -> #(String, (Int) -> ToAnswer) {

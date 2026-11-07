@@ -386,14 +386,14 @@ func (g *gen) use(t *gt, v gvar, depth int, sc []gvar) string {
 	switch v.t.k {
 	case "Tuple":
 		if v.t.args[0].eq(t) {
-			add(func() string { return n + ".0" },
+			add(func() string { return n + ".first" },
 				func() string {
 					as, read := g.asWhole()
 					return "{\n#(a, _)" + as + " = " + n + "\n" + read + "a\n}"
 				})
 		}
 		if v.t.args[1].eq(t) {
-			add(func() string { return n + ".1" })
+			add(func() string { return n + ".second" })
 		}
 	case "Box":
 		if v.t.args[0].eq(t) {
@@ -447,7 +447,7 @@ func (g *gen) use(t *gt, v gvar, depth int, sc []gvar) string {
 		}
 	}
 	// A call through a function the value holds, read by a field chain
-	// (`n.0(x)`, `n.v.1(x)`, `n.1.0(x)`) rather than bound first.
+	// (`n.first(x)`, `n.v.second(x)`, `n.second.first(x)`) rather than bound first.
 	for _, p := range fnPaths(v.t, n, 3) {
 		if p.t.args[1].eq(t) {
 			p := p
@@ -543,7 +543,7 @@ type fnPath struct {
 	t     *gt
 }
 
-// fnPaths are the chains of tuple indices and Box fields, at most depth
+// fnPaths are the chains of tuple items and Box fields, at most depth
 // long, from chain (of type t) to a function it holds.
 func fnPaths(t *gt, chain string, depth int) []fnPath {
 	if depth == 0 {
@@ -559,8 +559,8 @@ func fnPaths(t *gt, chain string, depth int) []fnPath {
 	}
 	switch t.k {
 	case "Tuple":
-		step("0", t.args[0])
-		step("1", t.args[1])
+		step("first", t.args[0])
+		step("second", t.args[1])
 	case "Box":
 		step("v", t.args[0])
 	}
@@ -688,8 +688,8 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 			body := g.use(t, gvar{x, u}, d, append(sc, gvar{x, u}))
 			return pipeHead(g.expr(u, d, sc)) + "\n|> then fn " + x + " -> " + body + g.tapStage()
 		},
-		func() string { return paren("#("+lit(t)+", "+lit(g.typ(1))+")") + ".0" },
-		func() string { return paren("#("+lit(g.typ(1))+", "+lit(t)+")") + ".1" },
+		func() string { return paren("#("+lit(t)+", "+lit(g.typ(1))+")") + ".first" },
+		func() string { return paren("#("+lit(g.typ(1))+", "+lit(t)+")") + ".second" },
 		func() string {
 			u := other()
 			f := g.fresh("f")
@@ -700,7 +700,7 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 			cb := g.callback(u, t, d, sc, held)
 			if held {
 				// The function held in tuples and boxes, and called
-				// through the chain that reads it (`f.v.0(x)`).
+				// through the chain that reads it (`f.v.first(x)`).
 				holder, ht := g.holdFn(cb, ft)
 				paths := fnPaths(ht, f, 4)
 				return "{\n" + f + ": " + ht.String() + " = " + holder + "\n" + paths[len(paths)-1].chain + "(" + g.expr(u, d, sc) + ")\n}"

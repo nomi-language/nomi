@@ -35,7 +35,7 @@ func TestIRTuple_CompletePrograms(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"construction and indexing", `import std::io
 fn make(n: Int) -> #(Int, String) { #(n + 1, "answer") }
-fn main() { pair = make(41) io.print(pair.0) io.print(pair.1) }
+fn main() { pair = make(41) io.print(pair.first) io.print(pair.second) }
 `, "42\nanswer\n"},
 		{"effects and destructuring", `import std::io
 fn item(n: Int) -> Int { io.print(n) n + 10 }
@@ -49,9 +49,9 @@ fn main() {
 fn sum(#(a, b): #(Int, Int)) -> Int { a + b }
 fn main() {
   nested = #(#(10, 20), "nested")
-  inner = nested.0
+  inner = nested.first
   io.print(sum(inner))
-  io.print(nested.1)
+  io.print(nested.second)
 }`, "30\nnested\n"},
 		{"conditional and callable tuples", `import std::io
 fn choose(flag: Bool) -> #(Int, String) {
@@ -66,8 +66,8 @@ fn main() {
 struct Point { x: Int }
 fn main() {
   pair = #([1, 2], Point{x: 7})
-  xs = pair.0
-  point = pair.1
+  xs = pair.first
+  point = pair.second
   io.inspect(xs) io.print(point.x)
 }`, "[1, 2]\n7\n"},
 		{"computed projection and discard", `import std::io
@@ -76,10 +76,22 @@ fn make(n: Int) -> #(Int, Int) {
   #(n, n + 1)
 }
 fn main() {
-  io.print(make(10).1)
+  io.print(make(10).second)
   #(_, _) = make(20)
   Unit
 }`, "10\n11\n20\n"},
+		{"named tuple items and a struct field named first", `import std::io
+type Pair #(Int, String)
+struct Holder { first: #(String, Int) }
+fn main() {
+  p = Pair(3, "three")
+  io.print(p.first) io.print(p.second)
+  h = Holder{first: #("h", 4)}
+  io.print(h.first.first) io.print(h.first.second)
+  [p] |> Iter.map(.second) |> Iter.to_list() |> io.inspect()
+  [h] |> Iter.map(.first.second) |> Iter.to_list() |> io.inspect()
+  [#(1, 2)] |> Iter.map(&(&1.first + &1.second)) |> Iter.to_list() |> io.inspect()
+}`, "3\nthree\nh\n4\n[\"three\"]\n[4]\n[3]\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}

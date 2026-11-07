@@ -5171,17 +5171,14 @@ func TestCheckFileQualifierIsNotAValue(t *testing.T) {
 }
 
 // A file is not a value whether it declares members or none: an empty file
-// still has a scope, so its name used alone, `ffi.0` (a tuple element) and
-// `ffi.x` (a member it lacks) are each an error at the checker. Before, an
-// empty file's import bound no scope, `ffi.0` checked clean with no type, and
-// the IR builder declined `ffi`.
+// still has a scope, so its name used alone, `ffi.first` (a tuple's item
+// name) and `ffi.x` (a member it lacks) are each an error at the checker.
 func TestCheckFileIsNotAValueEvenWhenEmpty(t *testing.T) {
 	for _, file := range []string{"", "pub fn four() -> Int {\n  4\n}\n"} {
 		modules := map[string]string{"ffi": file}
 		for _, tc := range []struct{ body, want string }{
-			{"  _ = ffi.0", "`ffi` is a file, not a value, so `ffi.0` has no element to read"},
-			{"  _ = ffi.0 == 1", "`ffi` is a file, not a value, so `ffi.0` has no element to read"},
-			{"  _ = f(ffi.1)", "`ffi` is a file, not a value, so `ffi.1` has no element to read"},
+			{"  _ = ffi.first", "file 'ffi' has no member 'first'"},
+			{"  _ = f(ffi.second)", "file 'ffi' has no member 'second'"},
 			{"  _ = ffi.zz", "file 'ffi' has no member 'zz'"},
 			{"  _ = ffi", "`ffi` is a file, not a value"},
 			{"  _ = f(ffi)", "`ffi` is a file, not a value"},

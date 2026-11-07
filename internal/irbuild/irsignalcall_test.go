@@ -205,7 +205,7 @@ struct Acc {
 
 fn keep(acc: #(Int, List<Int>), x: Int) -> #(Int, List<Int>) {
   if x == 2 { continue }
-  #(acc.0 + x, acc.1 + [x])
+  #(acc.first + x, acc.second + [x])
 }
 
 fn add(acc: Acc, x: Int) -> Acc {

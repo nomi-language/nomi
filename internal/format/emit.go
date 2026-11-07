@@ -736,10 +736,6 @@ func emitNode(n ast.Node) Doc {
 	case *ast.Tap:
 		return emitTap(v)
 	case *ast.FieldAccess:
-		if lit, ok := decimalIntReceiver(v.Object); ok && startsWithDigit(v.Field.Name) {
-			// `0 .0` written `0.0` would lex as one Float.
-			return Concat(Text("("), emit(lit), Text(")."), Text(v.Field.Name))
-		}
 		if comments := triviaComments(v.Object); len(comments) > 0 {
 			// `self // note` then `.get(b)` on the next line: the comment
 			// ends the receiver's line and the access continues below it.
@@ -1820,28 +1816,6 @@ func emitGroupedExpr(v *ast.GroupedExpr) Doc {
 	return Concat(Text("("), emit(v.Expr), Text(")"))
 }
 
-// decimalIntReceiver returns the Int literal a field read's receiver is,
-// through any parentheses, when the literal prints as decimal digits: a
-// number field written straight after it would lex as a Float's fraction.
-// A hex, binary or octal literal ends at the dot, so it needs no guard.
-func decimalIntReceiver(n ast.Node) (*ast.IntLit, bool) {
-	for g, ok := n.(*ast.GroupedExpr); ok && g.Expr != nil; g, ok = n.(*ast.GroupedExpr) {
-		n = g.Expr
-	}
-	lit, ok := n.(*ast.IntLit)
-	if !ok {
-		return nil, false
-	}
-	if len(lit.Lexeme) > 1 && lit.Lexeme[0] == '0' && strings.ContainsRune("xXbBoO", rune(lit.Lexeme[1])) {
-		return nil, false
-	}
-	return lit, true
-}
-
-func startsWithDigit(s string) bool {
-	return s != "" && s[0] >= '0' && s[0] <= '9'
-}
-
 // emitMarked writes the expression a postfix `!` or `?` is written
 // against. A parenthesized `_` keeps its parentheses: `(_)!` parses, and
 // `_!` does not.
@@ -2549,8 +2523,8 @@ func bracedList(open, close string, elems []Doc, lastComma bool) Doc {
 func emitStructLit(v *ast.StructLit) Doc {
 	open := structOpen(v.TypeName)
 	hasEndTrivia := trailingHasComment(v.EndTrivia)
-	hasInterFieldTrivia := structFieldValsHaveLeading(v.Fields) || v.Spread != nil && itemComments(v.Spread) != nil
-	elems := make([]Doc, 0, len(v.Fields)+1)
+	hasInterFieldTrivia := structFieldValsHaveLeading(v.Fields) || structFieldValsHaveLeading(v.Positional) || v.Spread != nil && itemComments(v.Spread) != nil
+	elems := make([]Doc, 0, len(v.Fields)+len(v.Positional)+1)
 	// `..head` leads, always. The position rule is the parser's and the
 	// formatter has no freedom here: moving it would be a different
 	// program (a spread after a field does not parse).
@@ -2559,6 +2533,12 @@ func emitStructLit(v *ast.StructLit) Doc {
 	}
 	for _, f := range v.Fields {
 		elems = append(elems, emitStructFieldValWithLeading(f))
+	}
+	// A value written with no field name is an error the checker reports;
+	// the formatter, which runs without it, keeps the value after the
+	// named fields.
+	for _, f := range v.Positional {
+		elems = append(elems, Concat(append(emitLeadingComments(withoutBlankTrivia(f.LeadingComments)), emit(f.Value))...))
 	}
 	// EndTrivia (trailing in-body comment) or any inter-field leading
 	// comment forces the broken form — a `// comment` can't share a
@@ -2615,6 +2595,9 @@ func structLitComments(v *ast.StructLit) []*ast.ItemComments {
 		out = append(out, itemComments(v.Spread))
 	}
 	for _, f := range v.Fields {
+		out = append(out, &ast.ItemComments{Trailing: f.Trailing})
+	}
+	for _, f := range v.Positional {
 		out = append(out, &ast.ItemComments{Trailing: f.Trailing})
 	}
 	return out

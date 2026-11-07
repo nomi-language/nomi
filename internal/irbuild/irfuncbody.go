@@ -562,7 +562,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 				return v, k, mobile, true
 			}
 		}
-		if index, ok := irTupleIndex(t); ok {
+		if index, ok := bl.g.srcFA().TupleItems[t]; ok {
 			return bl.tupleRead(t, index)
 		}
 		if _, typeOwner := t.Object.(*ast.TypeIdent); typeOwner {

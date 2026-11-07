@@ -651,7 +651,7 @@ var mxWraps = []*mxContext{
 	}),
 	wrapCtx("generic function body", true, mxGives, func(b *mxBuild, n int) {
 		b.decls = append(b.decls, fmt.Sprintf("fn gen%d<A>(a: A) -> #(A, %s) {\n    #(a, %s)\n}", n, b.typ, mxIndentTail(b.expr)))
-		b.expr = fmt.Sprintf("gen%d(0).1", n)
+		b.expr = fmt.Sprintf("gen%d(0).second", n)
 	}),
 	wrapCtx("interface default", false, mxGives, func(b *mxBuild, n int) {
 		b.decls = append(b.decls, fmt.Sprintf("interface Make%d {\n    fn tag%d(x: self) -> Int\n\n    fn make%d(_x: self) -> %s {\n%s\n    }\n}", n, n, n, b.typ, mxIndent(mxIndent(b.expr))),
@@ -708,7 +708,7 @@ var mxWraps = []*mxContext{
 			b.expr, n, n)
 	}),
 	wrapCtx("tuple element", true, mxFlows, func(b *mxBuild, n int) {
-		b.expr = fmt.Sprintf("#(%d, %s).1", n, b.expr)
+		b.expr = fmt.Sprintf("#(%d, %s).second", n, b.expr)
 	}),
 	wrapCtx("maybe payload", true, mxFlows, func(b *mxBuild, n int) {
 		b.expr = fmt.Sprintf("case Some(%s) {\n    Some(p%d) -> p%d\n    None -> todo\n}", b.expr, n, n)

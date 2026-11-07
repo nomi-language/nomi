@@ -6,17 +6,17 @@ import std::io
 // cells) and a tuple holding a NaN (IEEE `==` is not reflexive).
 fn main() {
     pair = #("hello", 42)
-    io.print("${pair.0} / ${pair.1}")
+    io.print("${pair.first} / ${pair.second}")
     io.print("${pair}")
 
     mixed = #(1, "two", 3.5, True)
     io.print("${mixed}")
-    io.print("${mixed.0} ${mixed.1} ${mixed.2} ${mixed.3}")
+    io.print("${mixed.first} ${mixed.second} ${mixed.third} ${mixed.fourth}")
 
     nested = #(1, #("x", #(2, 3.0)))
     io.print("${nested}")
-    inner = nested.1
-    io.print("${inner.0} ${inner.1}")
+    inner = nested.second
+    io.print("${inner.first} ${inner.second}")
 
     #(x, y) = #(10, 20)
     io.print("${x + y}")

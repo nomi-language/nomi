@@ -1984,25 +1984,26 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		case token.DOT:
 			p.advance() // consume DOT
 			field := p.peek()
-			if first, second, ok := tupleIndexPair(field); ok {
-				// `t.1.0`: the lexer reads `1.0` as a Float, and after a
-				// dot it is two tuple indices.
-				if err := checkTupleIndex(field, first, second); err != nil {
+			if field.Type == token.INT || field.Type == token.FLOAT {
+				// `t.0`, `t.1.0`: a tuple's items are read by ordinal
+				// name. The error says which, and the parse goes on as if
+				// it were written, each name at its digits.
+				names, err := p.tupleIndexError(receiverSpelling(left), field)
+				if err != nil {
 					return nil, err
 				}
 				p.advance()
-				left = &ast.FieldAccess{Object: left, Field: &ast.Ident{Name: first, Line: field.Line, Col: field.Col}, Line: tok.Line, Col: tok.Col}
-				dotCol := field.Col + len(first)
-				left = &ast.FieldAccess{Object: left, Field: &ast.Ident{Name: second, Line: field.Line, Col: dotCol + 1}, Line: field.Line, Col: dotCol}
+				col, dot, dotLine := field.Col, tok.Col, tok.Line
+				for i, name := range names {
+					left = &ast.FieldAccess{Object: left, Field: &ast.Ident{Name: name, Line: field.Line, Col: col}, Line: dotLine, Col: dot}
+					dotLine = field.Line
+					dot = col + len(strings.Split(field.Lexeme, ".")[i])
+					col = dot + 1
+				}
 				break
 			}
-			if field.Type != token.IDENT && field.Type != token.TYPE_IDENT && field.Type != token.INT {
+			if field.Type != token.IDENT && field.Type != token.TYPE_IDENT {
 				return nil, errorAt(tok.Line, tok.Col, "expected field name after '.'")
-			}
-			if field.Type == token.INT {
-				if err := checkTupleIndex(field, field.Lexeme); err != nil {
-					return nil, err
-				}
 			}
 			p.advance()
 			left = &ast.FieldAccess{Object: left, Field: &ast.Ident{Name: field.Lexeme, Line: field.Line, Col: field.Col}, Line: tok.Line, Col: tok.Col}
@@ -3179,7 +3180,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// analyzer. A struct- or map-payload variant's literal starts
 		// with its shape's symbol, `.X{...}` or `%.X{...}`, so a `{`
 		// here opens a block.
-		if next := p.peekAt(1); next.Type == token.IDENT || next.Type == token.INT || isTupleIndexPair(next) {
+		if next := p.peekAt(1); next.Type == token.IDENT || isTupleIndexToken(next) {
 			return p.parseFieldAccessor()
 		}
 		if p.peekAt(1).Type != token.TYPE_IDENT {
@@ -6300,51 +6301,6 @@ func (p *Parser) parseParamSection(tok token.Token) (params []ast.Param, end []a
 	return params, nil, nil
 }
 
-// tupleIndexPair splits a Float token that follows a field-access dot into
-// two tuple indices: `t.1.0` lexes as `t`, `.`, `1.0`, and reads as
-// `(t.1).0`. Only plain digits on each side qualify, so `t.1e3` is still an
-// error.
-func isTupleIndexPair(tok token.Token) bool {
-	_, _, ok := tupleIndexPair(tok)
-	return ok
-}
-
-func tupleIndexPair(tok token.Token) (string, string, bool) {
-	if tok.Type != token.FLOAT {
-		return "", "", false
-	}
-	first, second, found := strings.Cut(tok.Lexeme, ".")
-	if !found || !tupleIndexDigits(first) || !tupleIndexDigits(second) {
-		return "", "", false
-	}
-	return first, second, true
-}
-
-// checkTupleIndex rejects a tuple index spelled other than as plain decimal
-// digits with no leading zero (`t.01`, `t.00`, `t.1_0`, `t.0x1`), so each
-// position has one spelling. tok is the index token, which carries one
-// index or, split by tupleIndexPair, two.
-func checkTupleIndex(tok token.Token, indices ...string) error {
-	for _, s := range indices {
-		if !tupleIndexDigits(s) || (len(s) > 1 && s[0] == '0') {
-			return errorAt(tok.Line, tok.Col, "tuple index %q must be written in decimal digits with no leading zero, as in `t.0` or `t.10`", tok.Lexeme)
-		}
-	}
-	return nil
-}
-
-func tupleIndexDigits(s string) bool {
-	if s == "" {
-		return false
-	}
-	for _, r := range s {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
-}
-
 // isTurbofishCallable reports whether `left` is a syntactic form that can
 // carry explicit type arguments before a call: a bare name (`f`), a module/
 // field path (`mod.f`), or a PascalCase identifier (`Static`, `Some`, struct
@@ -8101,9 +8057,9 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		}
 	}
 
-	var fields []ast.StructFieldVal
+	var fields, positional []ast.StructFieldVal
 	var endTrivia []ast.Trivia
-	separated := true
+	separated, lastPositional := true, false
 	for !p.atEnd() && p.peek().Type != token.RBRACE {
 		// Collect trivia before the next field. If `}` follows, it's
 		// the literal's EndTrivia; otherwise it becomes the next field's
@@ -8124,16 +8080,36 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		if p.peek().Type == token.DOTDOT {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "struct spread `..` has no named form; write `#{..base, field: value}` — the spread head carries the type")
 		}
-		if !separated && p.peek().Type == token.IDENT {
+		positionalNext := p.positionalStructElement()
+		if !separated && (p.peek().Type == token.IDENT || positionalNext) {
+			if lastPositional {
+				return nil, errorAt(p.peek().Line, p.peek().Col, "expected `,` or `}` after the value")
+			}
 			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
 		}
-		// Expect field name (IDENT)
-		if p.peek().Type != token.IDENT {
+		if positionalNext {
+			// `Student{&1.first, &1.second}`: a value with no field name.
+			// The checker reports it with the named form, which only it
+			// can write, since it knows the fields.
 			if err := p.doubledComma(); err != nil {
 				return nil, err
 			}
-			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct literal")
+			start, at := p.pos, p.peek()
+			errs := len(p.errors)
+			val, err := p.parseExpr(1)
+			if err != nil {
+				p.pos, p.errors = start, p.errors[:errs]
+				return nil, errorAt(at.Line, at.Col, "expected field name in struct literal")
+			}
+			positional = append(positional, ast.StructFieldVal{Value: val, LeadingComments: leading,
+				Source: p.tokensText(start, p.pos, ""), Line: at.Line, Col: at.Col})
+			if separated, err = p.structLitFieldEnd(&positional[len(positional)-1]); err != nil {
+				return nil, err
+			}
+			lastPositional = true
+			continue
 		}
+		lastPositional = false
 		fieldTok := p.peek()
 		fieldName := fieldTok.Lexeme
 		p.advance() // consume IDENT
@@ -8173,7 +8149,25 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 	}
 	p.advance() // consume RBRACE
 
-	return &ast.StructLit{TypeName: typeName, Fields: fields, EndTrivia: endTrivia, Line: line, Col: col}, nil
+	return &ast.StructLit{TypeName: typeName, Fields: fields, Positional: positional, EndTrivia: endTrivia, Line: line, Col: col}, nil
+}
+
+// positionalStructElement reports whether the next element of a named
+// struct literal is a value with no field name (`Student{&1.first}`,
+// `Point{a.x, 2}`) rather than a field: anything but a name, or a name an
+// expression goes on from. A name before `:`, a separator or the closing
+// brace is a field, and one before `=` or another name is a field written
+// wrong, which the field path reports.
+func (p *Parser) positionalStructElement() bool {
+	if p.peek().Type != token.IDENT {
+		return true
+	}
+	switch p.peekAt(1).Type {
+	case token.COLON, token.COMMA, token.RBRACE, token.NEWLINE, token.SEMICOLON, token.COMMENT,
+		token.BLANK_LINE, token.EOF, token.EQ, token.IDENT, token.TYPE_IDENT:
+		return false
+	}
+	return true
 }
 
 // atOperandEnd reports whether a `return`, `break` or `continue` has no

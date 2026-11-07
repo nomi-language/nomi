@@ -38,6 +38,11 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 		{"& &1.field", "fn main() {\n    xs = [#{amount: 1}] |> Iter.map(& &1.amount) |> Iter.to_list()\n}\n", "the field accessor `.amount`", "fn main() {\n    xs = [#{amount: 1}] |> Iter.map(.amount) |> Iter.to_list()\n}\n"},
 		{"& &1 * 2", "fn main() {\n    xs = [1] |> Iter.map(& &1 * 2) |> Iter.to_list()\n}\n", "holds its body in parentheses", "fn main() {\n    xs = [1] |> Iter.map(&(&1 * 2)) |> Iter.to_list()\n}\n"},
 		{"& &1 in a call", "fn main() {\n    xs = Iter.reduce([1], 0, & &1 + &2)\n}\n", "holds its body in parentheses", "fn main() {\n    xs = Iter.reduce([1], 0, &(&1 + &2))\n}\n"},
+		{"t.0", "fn main() {\n    t = #(1, 2)\n    dbg t.0\n}\n", "write `t.first`", "fn main() {\n    t = #(1, 2)\n    dbg t.first\n}\n"},
+		{"t.1.0", "fn main() {\n    dbg t.1.0 + 1\n}\n", "write `t.second.first`", "fn main() {\n    dbg t.second.first + 1\n}\n"},
+		{"&1.1", "fn main() {\n    xs = Iter.map(ps, &(&1.1 * 2))\n}\n", "write `&1.second`", "fn main() {\n    xs = Iter.map(ps, &(&1.second * 2))\n}\n"},
+		{"accessor .1", "fn main() {\n    xs = Iter.map(ps, .1)\n}\n", "write `.second`", "fn main() {\n    xs = Iter.map(ps, .second)\n}\n"},
+		{"accessor .x.2.0", "fn main() {\n    xs = Iter.map(ps, .x.2.0)\n}\n", "write `.third.first`", "fn main() {\n    xs = Iter.map(ps, .x.third.first)\n}\n"},
 		{"vec!", "fn main() {\n    v = vec![1, 2]\n}\n", "Nomi has no macros", "fn main() {\n    v = [1, 2]\n}\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

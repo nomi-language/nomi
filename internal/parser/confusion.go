@@ -306,7 +306,7 @@ func (p *Parser) confusedCapture() error {
 	if first.Lexeme == "&1" && end >= 3 && (end-1)%2 == 0 {
 		for i := 2; i <= end; i += 2 {
 			dot, name := p.peekAt(i), p.peekAt(i+1)
-			if dot.Type != token.DOT || (name.Type != token.IDENT && name.Type != token.INT) {
+			if dot.Type != token.DOT || name.Type != token.IDENT {
 				accessor = ""
 				break
 			}

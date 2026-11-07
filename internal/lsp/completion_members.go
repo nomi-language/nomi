@@ -41,7 +41,7 @@ func (r *completionRequest) memberCandidates() []candidate {
 		return r.reachedFileMembers(fp)
 	}
 	t := r.exprType(obj)
-	return fieldCandidates(fieldsOf(t), r.declOf(t))
+	return fieldCandidates(readFieldsOf(t), r.declOf(t))
 }
 
 // declOf returns the symbol declaring a struct type when it is visible at

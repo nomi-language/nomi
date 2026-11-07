@@ -69,7 +69,7 @@ fn start_of(l: Line) -> Int {
 fn tuple_arm(p: #(Maybe<Int>, String)) -> String {
     case p {
         #(Some(_) as m, label) -> "${label} ${Maybe.with_default(m, 0)}"
-        #(None, label) as whole -> "${label} none ${whole.1}"
+        #(None, label) as whole -> "${label} none ${whole.second}"
     }
 }
 
@@ -80,12 +80,12 @@ fn param(#{start, end} as tx: Tx) -> Int {
 fn binding(m: Maybe<Int>, pair: #(Int, Int)) -> String {
     #(x, y) as both = pair
     Some(n) as found = m else { return "none" }
-    "${x} ${y} ${both.0} ${n} ${Maybe.with_default(found, 0)}"
+    "${x} ${y} ${both.first} ${n} ${Maybe.with_default(found, 0)}"
 }
 
 fn fallback(r: Result<#(Int, Int), String>) -> Int {
     Ok(#(w, h) as size) = r else { #(10, 20) }
-    w + h + size.0
+    w + h + size.first
 }
 
 fn if_pattern(r: Result<Int, String>) -> String {
@@ -114,7 +114,7 @@ fn main() {
     io.print(fallback(Err("no")))
     io.print(if_pattern(Ok(9)))
     io.print(if_pattern(Err("e")))
-    sums = [#(1, 2), #(3, 4)] |> Iter.map(fn #(a, b) as p -> a + b + p.0) |> Iter.to_list()
+    sums = [#(1, 2), #(3, 4)] |> Iter.map(fn #(a, b) as p -> a + b + p.first) |> Iter.to_list()
     io.print("${sums}")
 }
 `)
@@ -169,7 +169,7 @@ group "setup" {
     test "binds the whole setup value", #(n, word) as pair {
         assert n == 1
         assert word == "one"
-        assert pair.1 == "one"
+        assert pair.second == "one"
     }
 }
 `)

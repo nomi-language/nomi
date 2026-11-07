@@ -2957,16 +2957,16 @@ func TestFormat_FieldAccess_Chained(t *testing.T) {
 	}
 }
 
-func TestFormat_TupleIndex_Zero(t *testing.T) {
-	got, _ := Format("x = pair.0\n")
-	if got != "x = pair.0\n" {
+func TestFormat_TupleItem_First(t *testing.T) {
+	got, _ := Format("x = pair.first\n")
+	if got != "x = pair.first\n" {
 		t.Errorf("got %q", got)
 	}
 }
 
-func TestFormat_TupleIndex_One(t *testing.T) {
-	got, _ := Format("x = pair.1\n")
-	if got != "x = pair.1\n" {
+func TestFormat_TupleItem_Second(t *testing.T) {
+	got, _ := Format("x = pair.second\n")
+	if got != "x = pair.second\n" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -5904,4 +5904,17 @@ func strconvI(i int) string {
 		i /= 10
 	}
 	return string(out)
+}
+
+// A struct literal's values with no field names are an error the checker
+// reports; the formatter, which runs without it, keeps them.
+func TestFormat_PositionalStructLitKeepsItsValues(t *testing.T) {
+	src := "fn A() {\n    s = Student{name, &1.second, f(x) + 1}\n}\n"
+	got, err := Format(src)
+	if err != nil || got != src {
+		t.Fatalf("Format = %q, %v; want it unchanged", got, err)
+	}
+	if err := SameMeaning(src, got); err != nil {
+		t.Fatal(err)
+	}
 }

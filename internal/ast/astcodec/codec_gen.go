@@ -5069,12 +5069,16 @@ func (e *Encoder) structStructLit(x *ast.StructLit) {
 	for i2 := range x.Fields {
 		e.structStructFieldVal(&x.Fields[i2])
 	}
+	e.len(x.Positional == nil, len(x.Positional))
+	for i5 := range x.Positional {
+		e.structStructFieldVal(&x.Positional[i5])
+	}
 	e.value(x.Spread)
 	e.int(int64(x.SpreadLine))
 	e.int(int64(x.SpreadCol))
 	e.len(x.EndTrivia == nil, len(x.EndTrivia))
-	for i6 := range x.EndTrivia {
-		e.structTrivia(&x.EndTrivia[i6])
+	for i9 := range x.EndTrivia {
+		e.structTrivia(&x.EndTrivia[i9])
 	}
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
@@ -5092,15 +5096,21 @@ func (d *Decoder) structStructLit(x *ast.StructLit) {
 			d.structStructFieldVal(&x.Fields[i4])
 		}
 	}
-	if v5 := d.value(); v5 != nil {
-		x.Spread = v5.(ast.Node)
+	if n6 := d.len(); n6 >= 0 {
+		x.Positional = make([]ast.StructFieldVal, n6)
+		for i7 := range x.Positional {
+			d.structStructFieldVal(&x.Positional[i7])
+		}
+	}
+	if v8 := d.value(); v8 != nil {
+		x.Spread = v8.(ast.Node)
 	}
 	x.SpreadLine = int(d.int())
 	x.SpreadCol = int(d.int())
-	if n7 := d.len(); n7 >= 0 {
-		x.EndTrivia = make([]ast.Trivia, n7)
-		for i8 := range x.EndTrivia {
-			d.structTrivia(&x.EndTrivia[i8])
+	if n10 := d.len(); n10 >= 0 {
+		x.EndTrivia = make([]ast.Trivia, n10)
+		for i11 := range x.EndTrivia {
+			d.structTrivia(&x.EndTrivia[i11])
 		}
 	}
 	x.Line = int(d.int())
@@ -6158,6 +6168,7 @@ func (e *Encoder) structStructFieldVal(x *ast.StructFieldVal) {
 	for i5 := range x.Trailing {
 		e.structTrivia(&x.Trailing[i5])
 	}
+	e.string(string(x.Source))
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
 }
@@ -6179,6 +6190,7 @@ func (d *Decoder) structStructFieldVal(x *ast.StructFieldVal) {
 			d.structTrivia(&x.Trailing[i7])
 		}
 	}
+	x.Source = string(d.string())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }

@@ -27,7 +27,7 @@ fn first_of(xs: List<Maybe<Int>>) -> #(Int, Int) {
 }
 
 fn sum_with(#(a, b) as pair: #(Int, Int)) -> Int {
-    a + b + pair.0
+    a + b + pair.first
 }
 
 test "an as name inside a payload binds the payload" {
@@ -62,7 +62,7 @@ test "an as name in each statement position" {
     assert again == Some(m)
 
     assert sum_with(#(3, 4)) == 10
-    sums = [#(1, 2), #(3, 4)] |> Iter.map(fn #(a, b) as p -> a + b + p.1) |> Iter.to_list()
+    sums = [#(1, 2), #(3, 4)] |> Iter.map(fn #(a, b) as p -> a + b + p.second) |> Iter.to_list()
 
     assert sums == [5, 11]
 }

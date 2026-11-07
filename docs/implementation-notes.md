@@ -1075,6 +1075,16 @@ Generic functions, types and impls are instantiated per type-argument tuple
 a program reaches. Generic stdlib bodies are instantiated per program, never
 in the shared cache.
 
+A tuple's items are read by ordinal name (`pair.first`, `ast.TupleOrdinal`),
+and a struct may declare a field called `first`, so the name alone does not
+say which read it is. The checker records each field access it typed as a
+tuple's or a named tuple's item in `FileAnalysis.TupleItems`, with the
+item's index, and the builder reads that slot, unwrapping a named tuple's
+distinct first (`tupleItem`, irtuple.go). An accessor (`.second`) has no
+record and decides by the kind it reads from. The parser reads `t.0` as the
+error that writes `t.first` and goes on with the ordinal, so no later layer
+sees a numeric field.
+
 A std module in `programStdModules` is not in the shared cache. It is
 declared with each program that imports it, as one more module of the
 program, so its types are the program's types and one program has one

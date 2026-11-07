@@ -170,7 +170,7 @@ fn loop_sum(xs: List<Maybe<Int>>) -> Int {
         [head, ..tail] = rest else { break #(acc, rest) }
         Some(n) = head else { return #(acc, tail) }
         #(acc + n, tail)
-    }).0
+    }).first
 }
 
 fn main() {

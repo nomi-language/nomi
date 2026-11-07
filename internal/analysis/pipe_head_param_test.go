@@ -137,7 +137,7 @@ fn run_maybe<T>(f: (String) -> Maybe<T>, s: String) -> Maybe<T> {
 }
 
 fn run_pairs<K, T>(ps: List<#(K, (String) -> T)>, s: String) -> List<#(K, T)> {
-    ps |> Iter.map(fn p -> #(p.0, p.1(s))) |> Iter.to_list()
+    ps |> Iter.map(fn p -> #(p.first, p.second(s))) |> Iter.to_list()
 }
 
 fn parse(s: String, base: Int = 10) -> Maybe<Int> {

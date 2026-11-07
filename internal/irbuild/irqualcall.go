@@ -464,7 +464,7 @@ func (g *gen) declaredCallSignature(t *ast.Call) *analysis.FuncType {
 // any index says so.
 func (bl *irScalarBuilder) qualCall(t *ast.Call, fa *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
 	if bl.qualCalleeIsValue(fa) {
-		// `p.t.0(8)`, `gen.run(seed)`: a function read by a field chain,
+		// `p.t.first(8)`, `gen.run(seed)`: a function read by a field chain,
 		// called through the value it holds. An indirect call records its
 		// own rows in an assertion subject.
 		return bl.indirectCall(t)
@@ -1908,7 +1908,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 // qualCalleeIsValue reports whether a qualified callee is a value read by a
 // field chain rather than an owner qualifier: a bound local's field
 // (`gen.run(seed)`), or a chain of fields and tuple indices, of any length,
-// that names no namespaced type (`p.t.0(8)`, `make().q.f(1)`). Such a call
+// that names no namespaced type (`p.t.first(8)`, `make().q.f(1)`). Such a call
 // goes through the function value the chain reads.
 func (bl *irScalarBuilder) qualCalleeIsValue(fa *ast.FieldAccess) bool {
 	if fa.Field == nil {

@@ -1,8 +1,8 @@
 test "tuples expose positional fields" {
     pair = #("hello", 42)
 
-    assert pair.0 == "hello"
-    assert pair.1 == 42
+    assert pair.first == "hello"
+    assert pair.second == 42
 }
 
 test "tuple destructuring binds positional values" {
