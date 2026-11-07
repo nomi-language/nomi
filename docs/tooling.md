@@ -1513,7 +1513,10 @@ test `--line` would select, as `nomi run` and `nomi test` run them.
 - **Inspecting.** The call stack shows a callback under the operation that
   called it (`main`, then `Iter.map`, then the lambda) and marks a frame a
   tail call replaced. Each frame's locals appear by their Nomi names, as a
-  tree whose lists page. A **Pipeline** scope shows each stage of the `|>`
+  tree whose lists page. A struct's children are its fields, and a tuple's
+  or a named tuple's are its items by the names that read them, `first`,
+  `second` and on to `twentieth`; an item past the twentieth, which has no
+  name, shows as `[20]`, its index counted from zero. A **Pipeline** scope shows each stage of the `|>`
   chain the frame is in, and inside `io.capture` or `io.replay` a
   **Captured output** scope shows what the code printed into the capture.
 - **Evaluating.** Watches, hovers and the debug console evaluate Nomi in the

@@ -1075,9 +1075,11 @@ Generic functions, types and impls are instantiated per type-argument tuple
 a program reaches. Generic stdlib bodies are instantiated per program, never
 in the shared cache.
 
-A tuple's items are read by ordinal name (`pair.first`, `ast.TupleOrdinal`),
-and a struct may declare a field called `first`, so the name alone does not
-say which read it is. The checker records each field access it typed as a
+A tuple's items are read by ordinal name (`pair.first`). The list of
+ordinals lives once in `rt` (`rt.TupleOrdinal`, rt/ordinal.go), which the
+debugger's variable tree reads too; `internal/ast` forwards to it for the
+front end, which already links `rt`. A struct may declare a field called
+`first`, so the name alone does not say which read it is. The checker records each field access it typed as a
 tuple's or a named tuple's item in `FileAnalysis.TupleItems`, with the
 item's index, and the builder reads that slot, unwrapping a named tuple's
 distinct first (`tupleItem`, irtuple.go). An accessor (`.second`) has no
@@ -1575,6 +1577,18 @@ an `io.capture` or `io.replay` returns runs again instead of being recorded,
 so the capture's transcript replays too. A replay cannot reproduce how tasks
 interleave, so step back turns off at the first task, `concurrent`,
 supervisor or channel.
+
+The variables tree is `rt.Inspect`, built from a value's representation
+and running no Nomi code. It names a struct's fields by name and a tuple's
+items by the ordinals that read them (`first` through `twentieth`); a named
+tuple shows its tuple's items as its own children, as `span.first` reads
+them. An item past the twentieth has no ordinal and is `[20]`, its
+zero-based index in brackets as a List's elements are named, so it never
+reads as a field. A watch or hover that is a variable or a path of names on
+one (`p.x`, `nested.second.first`) follows those children with nothing
+compiled (`readPath`, internal/dap/evaluate.go); any other text, `pair.0`
+included, is compiled as below, and the compiler accepts or rejects it as
+Nomi does.
 
 An evaluated expression (a watch, a hover, the debug console) is checked and
 lowered as a function appended to the frame's file, whose parameters are the

@@ -1,34 +1,18 @@
 package ast
 
-// tupleOrdinals name a tuple's items in order: `t.first` reads item one,
-// `t.second` item two (spec §4 *Tuples*). An item past the last has no name
-// and is read by a pattern.
-var tupleOrdinals = [...]string{
-	"first", "second", "third", "fourth", "fifth",
-	"sixth", "seventh", "eighth", "ninth", "tenth",
-	"eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth",
-	"sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth",
-}
+import "github.com/nomi-language/nomi/rt"
+
+// The ordinal names that read a tuple's items (`t.first`, spec §4 *Tuples*)
+// are listed once, in rt, which the debugger's variable tree reads too; the
+// front end reaches them here.
 
 // TupleOrdinalCount is how many items of a tuple have an ordinal name.
-const TupleOrdinalCount = len(tupleOrdinals)
+const TupleOrdinalCount = rt.TupleOrdinalCount
 
 // TupleOrdinal is the name that reads the item at zero-based index i of a
 // tuple: "first" for 0. ok is false past the last ordinal.
-func TupleOrdinal(i int) (name string, ok bool) {
-	if i < 0 || i >= len(tupleOrdinals) {
-		return "", false
-	}
-	return tupleOrdinals[i], true
-}
+func TupleOrdinal(i int) (name string, ok bool) { return rt.TupleOrdinal(i) }
 
 // TupleOrdinalIndex is the zero-based index the ordinal name reads: 0 for
 // "first". ok is false for a name that is no ordinal.
-func TupleOrdinalIndex(name string) (index int, ok bool) {
-	for i, o := range tupleOrdinals {
-		if o == name {
-			return i, true
-		}
-	}
-	return 0, false
-}
+func TupleOrdinalIndex(name string) (index int, ok bool) { return rt.TupleOrdinalIndex(name) }
