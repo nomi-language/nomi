@@ -202,6 +202,8 @@ func (s *shapeSearch) visit(n ast.Node) {
 		})
 	case *ast.Capture:
 		s.capture(n)
+	case *ast.FieldAccessor:
+		s.fieldAccessor(n)
 	case *ast.FuncDef:
 		s.funcKeyword(n)
 		s.discardParams(n.Params, func() *analysis.FuncType { return s.funcDefType(n) })
