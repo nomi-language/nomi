@@ -478,7 +478,7 @@
         },
         {
           "name": "keyword.other.capture.nomi",
-          "match": "&(?=[(\\[#%.!A-Za-z])"
+          "match": "&(?=[(\\[#%.!A-Za-z\"`])"
         },
         {
           "name": "comment.discard.nomi",

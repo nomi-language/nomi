@@ -32,6 +32,7 @@ func TestUseCapture_RewritesAOneStepLambda(t *testing.T) {
 		{"named argument", "", "s = Iter.map([1, 2], ‸fn n -> Int.to_string(n)) |> String.join(\",\")\ndbg s", "s = Iter.map([1, 2], &Int.to_string(&1)) |> String.join(\",\")"},
 		{"a then stage", "fn divide(x: Int, y: Int) -> Int {\n    x / y\n}\n\n", "dbg 10 |> then ‸fn n -> divide(100, n)", "dbg 10 |> then &divide(100, &1)"},
 		{"a call in another argument", "", "xs = Iter.map([1], ‸fn x -> Int.max(x, Int.abs(-3))) |> Iter.to_list()\ndbg xs", "xs = Iter.map([1], &Int.max(&1, Int.abs(-3))) |> Iter.to_list()"},
+		{"string", "", "ids = Iter.map([1, 2], ‸fn x -> \"id ${x}\") |> Iter.to_list()\ndbg ids", "ids = Iter.map([1, 2], &\"id ${&1}\") |> Iter.to_list()"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := checkRefactor(t, captureMain(c.decls, c.body), "Use a capture", protocol.CodeActionKindRefactorRewrite)
@@ -156,6 +157,7 @@ func TestUseCapture_KeepsALambdaTheRuleKeeps(t *testing.T) {
 		{"nested use", "", "xs = Iter.map([1], ‸fn x -> Int.max(x + 1, 0)) |> Iter.to_list()\ndbg xs", nil},
 		{"and", "", "ready = True\nxs = Iter.filter([True], ‸fn b -> b and ready) |> Iter.to_list()\ndbg xs", nil},
 		{"a list where an Iter is declared", "", "ns = Iter.map([[1], [2, 3]], ‸fn xs -> Iter.count(xs)) |> Iter.to_list()\ndbg ns", nil},
+		{"a slot that computes", "", "ids = Iter.map([1], ‸fn x -> \"id ${x + 1}\") |> Iter.to_list()\ndbg ids", nil},
 		{"block body", "", "xs = Iter.map([1], ‸fn x -> {\n    x + 1\n}) |> Iter.to_list()\ndbg xs", nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -179,6 +181,7 @@ func TestWriteAsLambda_RewritesACapture(t *testing.T) {
 		{"a then stage", "fn divide(x: Int, y: Int) -> Int {\n    x / y\n}\n\n", "dbg 10 |> then ‸&divide(100, &1)", "|> then fn y -> divide(100, y)"},
 		{"a field read", studentDecls, studentsLine + "by_grade = ss |> Iter.group_by(‸&grade(&1.score))\ndbg by_grade", "by_grade = ss |> Iter.group_by(fn x -> grade(x.score))"},
 		{"two field reads", studentDecls, "by: (Student, Student) -> Int = ‸&compare(&1.score, &2.score)\ndbg by", "by: (Student, Student) -> Int = fn x, y -> compare(x.score, y.score)"},
+		{"string", "", "ids = Iter.map([1, 2], ‸&\"id ${&1}\") |> Iter.to_list()\ndbg ids", "ids = Iter.map([1, 2], fn x -> \"id ${x}\") |> Iter.to_list()"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := checkRefactor(t, captureMain(c.decls, c.body), "Write as a lambda", protocol.CodeActionKindRefactorRewrite)
@@ -209,6 +212,7 @@ func TestCaptureRoundTrip_KeepsTheProgram(t *testing.T) {
 		{"fn scale(value: Int, by: Int) -> Int {\n    value * by\n}\n\n", "xs = Iter.map([1, 2], ‸fn value -> scale(value, 10)) |> Iter.to_list()\ndbg xs", "fn value -> scale(value, 10)"},
 		{"", "add: (Int, Int) -> Int = ‸fn x, y -> x + y\ndbg add(1, 2)", "fn x, y -> x + y"},
 		{studentDecls, studentsLine + "by_grade = ss |> Iter.group_by(‸fn x -> grade(x.score))\ndbg by_grade", "fn x -> grade(x.score)"},
+		{"", "ids = Iter.map([1, 2], ‸fn x -> \"id ${x}\") |> Iter.to_list()\ndbg ids", "fn x -> \"id ${x}\""},
 	} {
 		src := captureMain(c.decls, c.body)
 		clean, _ := refactorSource(t, src)

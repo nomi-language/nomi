@@ -12528,6 +12528,30 @@
           {
             "type": "SYMBOL",
             "name": "map_construction"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "string"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "triple_string"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "raw_string"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "tagged_type_string"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "tagged_type_triple_string"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "raw_tagged_string"
           }
         ]
       }

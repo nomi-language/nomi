@@ -2304,7 +2304,8 @@ module.exports = grammar({
 
     // A capture: `&` against a function's body, which is one postfix-level
     // operand: a call (`&Int.max(&1, 0)`), a parenthesized expression
-    // (`&(&1 > 2)`) or a literal (`&#Point{x: &1}`, `&#(&1, 0)`, `&[&1]`).
+    // (`&(&1 > 2)`) or a literal (`&#Point{x: &1}`, `&#(&1, 0)`, `&[&1]`,
+    // `&"id ${&1}"`, `&Sql"id = ${&1}"`).
     // It binds below a call and above every binary operator, so
     // `&f(&1)(2)` captures both calls and `&f(&1) + 1` adds to the capture.
     capture: $ => prec(10, seq('&', field('body', $._capture_body))),
@@ -2322,6 +2323,12 @@ module.exports = grammar({
       $.vector,
       $.set,
       $.map_construction,
+      $.string,
+      $.triple_string,
+      $.raw_string,
+      $.tagged_type_string,
+      $.tagged_type_triple_string,
+      $.raw_tagged_string,
     )),
     type_identifier: $ => /[A-Z][a-zA-Z0-9_]*/,
 

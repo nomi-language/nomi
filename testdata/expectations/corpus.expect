@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 690
-declared-cases 3937
+declared-cases 3938
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1545,8 +1545,8 @@ T test result: ok. 8 passed, 0 failed
 T
 C 09-functions-and-control-flow/captures_test.nomi
 E 0
-N 14
-H ce6795c68afe680fdfb6f60942d43a60b39d30ce46146e9d4f00fee8be7b1ca4
+N 15
+H 758d9f9beac02a79d76b20eb3ef4d578fea3b57f5faf186e710d094ebc158ce8
 T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a parenthesized operator is a function of its parameters
 T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a capture names its parameters by number
 T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: ranges and unary operators
@@ -1564,7 +1564,8 @@ T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a pipe fil
 T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: captures do not nest
 T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: with no expected function type a capture has no type
 T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: `_` is a discard, not a capture's parameter
-T test result: ok. 14 passed, 0 failed
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a string literal is a capture's body
+T test result: ok. 15 passed, 0 failed
 T
 C 09-functions-and-control-flow/closures_and_lambdas_test.nomi
 E 0
