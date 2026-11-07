@@ -1541,7 +1541,8 @@ builds the function's arity wrappers and default accessors beside its body,
 as the shared lowering builds a retained function's, and the call is planned
 against them (`stdUnretainedDefaultedCall`). They link by the names the
 shared lowering would give them (`Decimal.format arity 3`), which it never
-defines for a body it does not retain. The shared lowering builds no
+defines for a body it does not retain: `irStdArityRetain` and
+`emitStdSlotDefaults` each build only beside the body. The shared lowering builds no
 instance of a default even at a receiver only std declares (`Int.min`), so
 it never defines a name a program's own `Int.min` call defines too. Range's and
 Iter's own protocols (`known_count`, `is_infinite`, `steps_between` as a

@@ -420,11 +420,6 @@ decimal.nomi:Decimal.sign	ran
 decimal.nomi:Decimal.step_by	ran
 decimal.nomi:RoundingMode.inspect	ran
 decimal.nomi:RoundingMode.to_string	ran
-decimal.nomi:decimal.Decimal.format default 3	ran
-decimal.nomi:decimal.Decimal.format default 5	ran
-decimal.nomi:decimal.Decimal.format default 6	ran
-decimal.nomi:decimal.Decimal.format_percent default 3	ran
-decimal.nomi:decimal.Decimal.format_percent default 5	ran
 decimal.nomi:decimal.Decimal.parse_in arity 2	ran
 decimal.nomi:decimal.Decimal.parse_in default 3	ran
 decimal.nomi:decimal.Decimal.parse_percent_in arity 2	ran
@@ -459,7 +454,6 @@ duration.nomi:Duration.seconds	ran
 duration.nomi:DurationWidth.equal	ran
 duration.nomi:DurationWidth.inspect	ran
 duration.nomi:digits_end	ran
-duration.nomi:duration.Duration.clock default 2	ran
 duration.nomi:duration.Duration.format arity 2	ran
 duration.nomi:duration.Duration.format default 3	ran
 duration.nomi:fraction	ran
