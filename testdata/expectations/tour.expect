@@ -2145,23 +2145,24 @@ T
 C interfaces-and-dispatch.md:L615
 E 0
 N 0
-H e2c4356c9d61e9f31214a25d5f3ddf6f7fa087a9f98475d9ba01de15d0e70714
+H cb20291eb9f5b81aa24a01cdd8f87a1de81de4fb1729c21b0ec26f9cff69111b
 T dbg line 9: Version{major: 1, minor: 9} < Version{major: 1, minor: 10} = True
 T dbg line 10: Version{major: 2, minor: 0} < Version{major: 1, minor: 10} = False
+T dbg line 11: Version.max(Version{major: 1, minor: 9}, Version{major: 1, minor: 10}) = Version{major: 1, minor: 10}
 T
-C interfaces-and-dispatch.md:L643
+C interfaces-and-dispatch.md:L648
 E 0
 N 0
 H f1feaa82465a86d0de7d8507de0eae8cb9fe185341895b9cf5254b4a277df66a
 T dbg line 10: sorted = [User{name: "Ann", age: 41}, User{name: "Cara", age: 35}]
 T
-C interfaces-and-dispatch.md:L674
+C interfaces-and-dispatch.md:L679
 E 0
 N 0
 H ccace190313d0ce68b2112eacea99b972c41f5ce58501190cd6b036728688438
 T dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 T
-C interfaces-and-dispatch.md:L727
+C interfaces-and-dispatch.md:L732
 E 0
 N 0
 H 1b4530e286b86a6eb4fbaf9469bc7a0ce7f6c0572572e0a250f21f92c730d11b

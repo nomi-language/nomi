@@ -203,7 +203,7 @@ impl Duration {
     pub fn clock(d: Duration, fraction_digits: Int = 0) -> String {
         Duration(ns) = d
         whole = Int.abs(ns / 1_000_000_000)
-        digits = fraction_digits |> Int.max(0) |> Int.min(9)
+        digits = Int.clamp(fraction_digits, 0, 9)
 
         fraction = if digits == 0 {
             ""

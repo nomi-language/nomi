@@ -1506,8 +1506,16 @@ instance's linkage name is the interface function's with its receiver
 is not retained by the shared lowering, which builds no instances, and a
 program builds it as an instance with no arguments (`stdUnretainedMonoBody`),
 a call that leaves out a parameter with a literal default included
-(`stdUnretainedShortCall`); a parameter default that itself calls one has no
-accessor, so a call that leaves that parameter out declines. Range's and
+(`stdUnretainedShortCall`). A default that is no literal
+(`max_fraction: Int = Int.max(Decimal.scale(d), min_fraction)` in
+`Decimal.format`) is Nomi of the function's module, so the instance's gen
+builds the function's arity wrappers and default accessors beside its body,
+as the shared lowering builds a retained function's, and the call is planned
+against them (`stdUnretainedDefaultedCall`). They link by the names the
+shared lowering would give them (`Decimal.format arity 3`), which it never
+defines for a body it does not retain. The shared lowering builds no
+instance of a default even at a receiver only std declares (`Int.min`), so
+it never defines a name a program's own `Int.min` call defines too. Range's and
 Iter's own protocols (`known_count`, `is_infinite`, `steps_between` as a
 Range's step count) keep their lowering in iter.go and irrange.go: the VM
 drives them with the impl's functions as values and answers an inherited

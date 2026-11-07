@@ -343,6 +343,15 @@ func (s *stdInstances) build(inst *stdInst) string {
 	defer func() { s.building = prev }()
 	g.emitStdFunc(inst.view, inst.fd)
 	if g.irMod != nil && g.irMod.FuncFor(inst.sym) != nil {
+		if len(inst.tps) == 0 && inst.f.ifaceDefault == nil && irDefaultsNotAllLiteral(inst.fd) {
+			// A monomorphic body built per program whose defaults are not
+			// all literals: its arity wrappers and default accessors, built
+			// here in its own module's scope, where those defaults resolve
+			// (stdUnretainedDefaultedCall).
+			inst.view.irBody = g.irMod.FuncFor(inst.sym)
+			g.emitStdDefaultWrappers(inst.view, inst.fd)
+			g.emitStdSlotDefaults(inst.view, inst.fd)
+		}
 		return ""
 	}
 	why := g.stdUnlowered[g.stdInstName]
@@ -792,6 +801,18 @@ func irClosedDefaults(fd *ast.FuncDef, args []ast.Node) []ast.Node {
 		out = append(out, p.Default)
 	}
 	return out
+}
+
+// irDefaultsNotAllLiteral reports a parameter of fd whose default is not a
+// literal (irClosedLiteral), which a call that leaves it out cannot fill in
+// the caller's file.
+func irDefaultsNotAllLiteral(fd *ast.FuncDef) bool {
+	for _, p := range fd.Params {
+		if p.Default != nil && !irClosedLiteral(p.Default) {
+			return true
+		}
+	}
+	return false
 }
 
 // irKindsUnprojected reports a projected parameter list with a position that

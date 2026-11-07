@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 81
-declared-cases 934
+declared-cases 931
 failing 0
 C actors
 E 0
@@ -242,8 +242,8 @@ T ok Currency.is_iso
 T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
-N 23
-H efd1bb84190840a3ccbb3776c4630e5ae6ce3a61f35992f75377156c599db549
+N 21
+H bea780b24592484f1dec2a9880dc24701f1bf5f506350b01a7949221004f1e63
 T ok Decimal.to_int
 T ok Decimal.to_float
 T ok Decimal.divide
@@ -257,8 +257,6 @@ T ok Decimal.abs
 T ok Decimal.negate
 T ok Decimal.sign
 T ok Decimal.is_zero
-T ok Decimal.min
-T ok Decimal.max
 T ok Decimal.format
 T ok Decimal.format_percent
 T ok Decimal.parse_in
@@ -311,8 +309,8 @@ T ok Files.paths
 T ok Files.sub
 C float
 E 0
-N 37
-H 5469ca179cc08c356fbce0347f5820c1d803aa7466666244a0a6f77259c2f6eb
+N 38
+H cb05b0e015fc701241c62722b90168168effb143622301e6694785e9fd060d99
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -330,8 +328,6 @@ T ok Float.trunc
 T ok Float.abs
 T ok Float.equal_within
 T ok Float.sign
-T ok Float.min
-T ok Float.max
 T ok Float.pow
 T ok Float.sqrt
 T ok Float.exp
@@ -350,6 +346,9 @@ T ok Float.to_string (impl Display for Float)
 T ok Float.empty_sum (impl Summable for Float)
 T ok Float.empty_product (impl Productable for Float)
 T ok Float.inspect (impl Debug for Float)
+T ok Float.min (impl Comparable for Float)
+T ok Float.max (impl Comparable for Float)
+T ok Float.clamp (impl Comparable for Float)
 C fs
 E 0
 N 31
@@ -525,8 +524,8 @@ T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Insta
 T ok Instant.subtract Subtract<Instant, Duration> (impl Subtract<Instant, Duration> for Instant)
 C int
 E 0
-N 38
-H 74fd8df1728ee36d9d4838c5a7ec7b74b4599c93ad1f29dfa508c2bfb698124f
+N 36
+H 8e2a678234792b2dfd81c914e00697a3017e21477ee3bb6021f4447341e1cac3
 T ok type Int
 T ok Int.to_non_zero
 T ok Int.to_positive
@@ -543,8 +542,6 @@ T ok Int.modulo
 T ok Int.floor_div
 T ok Int.abs
 T ok Int.sign
-T ok Int.min
-T ok Int.max
 T ok Int.pow
 T ok Int.sqrt
 T ok Int.gcd

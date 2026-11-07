@@ -172,20 +172,6 @@ impl Decimal {
         d == 0d
     }
 
-    /// Returns the lesser of `a` and `b` (by value; ties return `a`).
-    //! assert Decimal.min(1.50d, 2d) == 1.50d
-    //
-    pub fn min(a: Decimal, b: Decimal) -> Decimal {
-        if a <= b { a } else { b }
-    }
-
-    /// Returns the greater of `a` and `b` (by value; ties return `a`).
-    //! assert Decimal.max(1.50d, 2d) == 2d
-    //
-    pub fn max(a: Decimal, b: Decimal) -> Decimal {
-        if a >= b { a } else { b }
-    }
-
     /// `d` as a reader of `locale` writes it, with as many digits after the
     /// decimal point as its scale has, at least `min_fraction` and at most
     /// `max_fraction` (0 <= min_fraction <= max_fraction <= 100, else a
@@ -246,7 +232,9 @@ impl Decimal {
     }
 
     // `d` at its own scale held between min_fraction and max_fraction,
-    // rounded by mode.
+    // rounded by mode. Not `Int.clamp`: the bounds are checked after this,
+    // by decimal_format, whose trap names them as the caller wrote them, and
+    // a clamp would trap first on a min_fraction above max_fraction.
     fn fraction_digits(
         d: Decimal,
         min_fraction: Int,

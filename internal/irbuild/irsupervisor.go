@@ -208,6 +208,14 @@ func (bl *irScalarBuilder) stdShortCallPlan(t *ast.Call, owner, method, module s
 	if f == nil || f.decl == nil {
 		return nil, irQualArgs{}, false
 	}
+	return bl.stdShortCallPlanFor(t, f)
+}
+
+// stdShortCallPlanFor is stdShortCallPlan's plan against f, whose full body,
+// arity wrappers and default accessors are the ones its canonical function
+// records: the cached lowering's, or a per-program instance's view
+// (stdUnretainedShortCall).
+func (bl *irScalarBuilder) stdShortCallPlanFor(t *ast.Call, f *stdFunc) (*irQualPlan, irQualArgs, bool) {
 	canon := f
 	if f.canon != nil {
 		canon = f.canon
@@ -387,7 +395,7 @@ func (bl *irScalarBuilder) stdUnretainedShortCall(t *ast.Call, owner, method, mo
 			full[slot] = d
 			continue
 		}
-		return no()
+		return bl.stdUnretainedDefaultedCall(t, f)
 	}
 	call := *t
 	call.Args = full
@@ -408,6 +416,28 @@ func (bl *irScalarBuilder) stdUnretainedShortCall(t *ast.Call, owner, method, mo
 		bl.qualRecordArgs = irQualArgs{temps: r.temps[:n], kinds: r.kinds[:n], mobile: r.mobile[:n], ok: r.ok}
 	}
 	return v, k, mobile, lowered, handled
+}
+
+// stdUnretainedDefaultedCall lowers a short call to f, a body a program
+// builds for itself (stdUnretainedMonoBody), that leaves out a parameter
+// whose default is no literal: `Decimal.format(d, locale)`, whose
+// `max_fraction` defaults to `Int.max(Decimal.scale(d), min_fraction)`. Such a
+// default is Nomi of f's module, so it is lowered there: the instance's gen
+// builds f's arity wrappers and default accessors beside its body, as the
+// cached lowering builds a retained function's (stdInstances.build), and the
+// call is planned against them as stdShortCallPlan plans a retained one.
+func (bl *irScalarBuilder) stdUnretainedDefaultedCall(t *ast.Call, f *stdFunc) (ir.Temp, kind, bool, bool, bool) {
+	inst, why := bl.g.stdInsts.instantiate(f, nil, nil, nil, bl.g)
+	if inst == nil {
+		bl.g.dc.note(why)
+		return ir.NoTemp, kindInvalid, false, false, true
+	}
+	plan, args, ok := bl.stdShortCallPlanFor(t, inst.view)
+	if !ok {
+		return ir.NoTemp, kindInvalid, false, false, true
+	}
+	v, k, mobile, lowered := bl.qualEmit(t, args, plan)
+	return v, k, mobile, lowered, true
 }
 
 // stdShortCallLeavesAHole reports that a call stdShortCallShape accepts

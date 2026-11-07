@@ -121,3 +121,28 @@ fn main() {
 		t.Fatalf("the front end rejects this, so the lowering tests above say nothing: %v", err)
 	}
 }
+
+// A std body a program builds for itself (it reaches an interface default,
+// `Int.max`) whose parameter default is no literal: `Decimal.format`'s
+// `max_fraction` defaults to `Int.max(Decimal.scale(d), min_fraction)`, and
+// its `mode` to `RoundingMode.HalfEven`. A call that leaves either out
+// reaches the arity wrapper or default accessor the instance's gen built in
+// std/decimal (stdUnretainedDefaultedCall), linked in memory and through
+// objects by name.
+func TestStdIfaceDefault_UnretainedBodyFillsADefaultThatIsNoLiteral(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const src = "import std::io\n\nfn main() {\n" +
+		"    io.print(Decimal.format(1234.50d, Locale`en`))\n" +
+		"    io.print(Decimal.format(0.125d, Locale`en`, max_fraction: 2))\n" +
+		"    io.print(Decimal.format(12d, Locale`fr`, 2))\n" +
+		"    io.print(Decimal.format(1234.5d, Locale`en`, grouping: False))\n" +
+		"    io.print(Decimal.format_percent(0.125d, Locale`en`))\n}\n"
+	const want = "1,234.50\n0.12\n12,00\n1234.5\n12.5%\n"
+	verifyLambdaProgram(t, src, want)
+	t.Run("linked through objects", func(t *testing.T) {
+		defer LinkThroughObjects()()
+		verifyLambdaProgram(t, src, want)
+	})
+}
