@@ -3760,7 +3760,9 @@ fn main() {
 
 - `then` is followed by a lambda or a capture. Anything else is the parse
   error `` `then` takes a lambda or a capture: write `then fn v -> ...` or
-  `then &f(&1)` ``.
+  `then &f(&1)` ``. For a function by name, `x |> then f` would be `x |> f()`,
+  so it is that error with the help `` write `|> f()` for a function by name
+  ``.
 - The function takes one parameter, the piped value. A lambda's parameter may
   be a destructuring pattern. A capture's is `&1`, which may stand anywhere,
   positional or named, as often as it is written, and is computed once:
@@ -3788,9 +3790,9 @@ fn main() {
 Taught in [Pipes](/pipes/#the-tap-stage).
 
 `x |> tap fn v -> body` runs the lambda on the piped value for its effect and
-passes the value on unchanged. `x |> tap &io.print(&1)` does the same with a
-capture. The value is computed once and the function runs once, at that point
-in the pipeline.
+passes the value on unchanged. `x |> tap io.print` does the same with a
+function by name, and `x |> tap &log(level, &1)` with a capture. The value is
+computed once and the function runs once, at that point in the pipeline.
 
 ```nomi
 import std::io
@@ -3802,12 +3804,13 @@ fn main() {
         |> tap fn words -> io.print("got ${Iter.count(words)} words")
         |> Iter.map(String.uppercase)
         |> String.join(" ")
+        |> tap io.print
 
-    io.print(shout)
+    io.print(String.length(shout))
 }
 ```
 
-This prints `got 3 words`, then `GO NORTH NOW`.
+This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
 
 - The lambda follows the `then` rules: one parameter, which may be a pattern;
   a bare body ends at the next `|>`.
@@ -3815,6 +3818,20 @@ This prints `got 3 words`, then `GO NORTH NOW`.
   input on unchanged, so its lambda must return Unit; got Int ``, whose help
   says to use `then`. A body may end in a `dbg` observation, as a `Unit`
   function body may (§9).
+- A function by name is a plain name (`log_it`), a qualified one
+  (`io.print`, `Log.info`) or a local binding that holds a function. It is
+  typed as a function value passed where `(T) -> Unit` is expected, `T` the
+  piped value's type: a generic function is instantiated from the piped
+  value, and a function whose parameters after the first all have defaults
+  is called with them filled (§7 *Default Arguments*). Any other function is
+  an error at the name: `` a `tap` function takes one parameter, the piped
+  value; `pair` takes 2 ``, `` `says` takes a String, but the pipe passes an
+  Int ``, or `` `tap` passes its input on unchanged, so its function must
+  return Unit; `double` returns Int ``, whose help says to call it as a
+  stage, `|> double()`. A name that holds no function is `` `tap` takes a
+  function, but `count` is an Int ``. Anything after `tap` other than a name,
+  a lambda or a capture is the parse error `` `tap` takes a function: write
+  `tap f`, `tap fn v -> ...` or `tap &f(&1)` ``.
 - A `?` or `return` in the lambda exits the lambda, so a body that uses `?`
   returns a `Result` or `Maybe` and is rejected.
 - `tap?` is `` `tap` passes its input on unchanged, so there is no result for

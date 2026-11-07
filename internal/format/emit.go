@@ -3077,6 +3077,9 @@ func emitTap(v *ast.Tap) Doc {
 	if v.Capture != nil {
 		return Concat(Text("tap "), emit(v.Capture))
 	}
+	if v.Name != nil {
+		return Concat(Text("tap "), emit(v.Name))
+	}
 	return Concat(Text("tap "), emitLambdaKeepingBraces(v.Lambda, true))
 }
 

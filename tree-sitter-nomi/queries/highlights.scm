@@ -86,6 +86,14 @@
   function: (field_access
     (identifier) @function.call .))
 
+; The function a `tap` stage names: `tap log_it`, `tap io.print`
+(tap_stage
+  function: (identifier) @function.call)
+
+(tap_stage
+  function: (field_access
+    (identifier) @function.call .))
+
 ; A postfix `!` (`Map.get(m, k)!`) can stop the program, as `unreachable`
 ; does, and a postfix `?` (`parse(s)?`) can return from it, as `return`
 ; does, so both read as keywords.

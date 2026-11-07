@@ -232,3 +232,33 @@ func TestCaptureRoundTrip_KeepsTheProgram(t *testing.T) {
 		}
 	}
 }
+
+// A `tap` capture that only passes the piped value on becomes the function
+// by name.
+func TestTapByName_RewritesAPassingCapture(t *testing.T) {
+	decls := "fn log_it(n: Int) {\n    io.print(n)\n}\n\n"
+	for _, c := range []struct{ name, body, title, want string }{
+		{"plain", "dbg 1 |> tap ‸&log_it(&1)", "Pass `log_it` by name", "dbg 1 |> tap log_it\n"},
+		{"qualified", "dbg 1 |> tap &io.‸print(&1)", "Pass `io.print` by name", "dbg 1 |> tap io.print\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := checkRefactor(t, fnMainAfter(decls, c.body), c.title, protocol.CodeActionKindRefactorRewrite)
+			if !strings.Contains(got, c.want) {
+				t.Errorf("result lacks %q:\n%s", c.want, got)
+			}
+		})
+	}
+}
+
+// A capture that does more than pass the value on keeps its form, and so
+// does one outside a `tap` stage.
+func TestTapByName_RefusesACaptureThatDoesMore(t *testing.T) {
+	decls := "fn show(label: String, n: Int) {\n    io.print(\"${label} ${n}\")\n}\n\n"
+	for _, body := range []string{
+		"dbg 1 |> tap ‸&show(\"n\", &1)",
+		"dbg 1 |> tap ‸&io.print(&1 + 1)",
+		"show(\"a\", 1)\nxs = Iter.map([1], ‸&Int.abs(&1)) |> Iter.to_list()\ndbg xs",
+	} {
+		refuseRefactor(t, fnMainAfter(decls, body), "Pass `")
+	}
+}

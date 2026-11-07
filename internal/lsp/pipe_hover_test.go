@@ -151,6 +151,12 @@ func TestHover_PipeKeywordStages(t *testing.T) {
   io.inspect(n)
 }
 `, "`Int` → `tap fn v -> …` → `Int`\n\n`v` is the `Int`; the lambda runs for its effect and the value passes on unchanged."},
+		{"tap with a function by name", `fn main() {
+  n = 3
+  ▮|> tap io.inspect
+  io.inspect(n)
+}
+`, "`Int` → `tap io.inspect` → `Int`\n\n`io.inspect` runs on the `Int` for its effect and the value passes on unchanged."},
 		{"a ? in a function", `fn parse(s: String) -> Result<Int, String> {
   n = s |> String.to_int() ▮|> Maybe.to_result("bad")?
   Ok(n)
