@@ -87,23 +87,23 @@ once seed: Migration = m(
 )
 
 test "read lists a directory's migrations in name order, without down files or subdirectories" {
-    got = fs.with_temp_dir(fn dir -> {
-        fs.write_text("${dir}/000002_orders.up.sql", "B")?
-        fs.write_text("${dir}/000001_users.up.sql", "A")?
-        fs.write_text("${dir}/000001_users.down.sql", "DROP TABLE users")?
-        fs.write_text("${dir}/README.md", "notes")?
-        fs.create_dir("${dir}/old")?
-        fs.write_text("${dir}/old/9.sql", "S")?
+    dir = fs.make_temp_dir()?
+    defer fs.remove_all_quietly(dir)
 
-        Ok(
-            migrate.read(dir)
-            |> Result.map(fn ms -> {
-                ms
-                |> Iter.map(fn mig -> #(String.replace(mig.path, "${dir}/", ""), mig.sql))
-                |> Iter.to_list()
-            })
-        )
-    })?
+    fs.write_text("${dir}/000002_orders.up.sql", "B")?
+    fs.write_text("${dir}/000001_users.up.sql", "A")?
+    fs.write_text("${dir}/000001_users.down.sql", "DROP TABLE users")?
+    fs.write_text("${dir}/README.md", "notes")?
+    fs.create_dir("${dir}/old")?
+    fs.write_text("${dir}/old/9.sql", "S")?
+
+    got =
+        migrate.read(dir)
+        |> Result.map(fn ms -> {
+            ms
+            |> Iter.map(fn mig -> #(String.replace(mig.path, "${dir}/", ""), mig.sql))
+            |> Iter.to_list()
+        })
 
     assert got == Ok([#("000001_users.up.sql", "A"), #("000002_orders.up.sql", "B")])
 }

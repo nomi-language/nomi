@@ -312,22 +312,23 @@ T test result: ok. 6 passed, 0 failed
 T
 C 02-testing/fs_disk_test.nomi
 E 0
-N 8
-H 326fc6875f551a235fcf967d37ff32b4d03e12093ab6831dfab1b246c540a869
+N 9
+H 3e41e6ca326cd4cce5df400dc8743d4da83e02d7690d42766a1528b46e361ec2
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: the disk keeps the rules the sandbox models
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: a temporary directory is gone afterwards
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: each write mode
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: a writer buffers until it closes, and a reader reads it back
+T ok <root>/tests/02-testing/fs_disk_test.nomi :: a discarded atomic writer leaves the old file and nothing beside it
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: a listing is sorted and names each entry's kind
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: metadata answers the size, and copy and rename move contents
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: errors name the path the program passed
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: symlinks, modes, a File and within on the disk
-T test result: ok. 8 passed, 0 failed
+T test result: ok. 9 passed, 0 failed
 T
 C 02-testing/fs_sandbox_test.nomi
 E 0
 N 16
-H 31d62bfe021c1d29cb32ce5cdfe577ae0c698039d56f90416a2edaf608c5bb8c
+H 859201bdc6d9c76c4d2e614efbcc28b9565f599df2c1c0fcd0fc72114861baf3
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: sorts the lines into the output file
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a missing input is NotFound
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a full disk leaves the old output in place
@@ -336,7 +337,7 @@ T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: tasks started inside the ru
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: two tasks in two sandboxes do not see each other's files
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a nested run takes over for its own call
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a reader left open shows in open
-T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: with_writer streams a copy with a header
+T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a writer streams a copy with a header
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: directories list sorted, and remove and rename act on them
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: the sandbox's rules are the disk's
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: WriteMode is a value
@@ -366,7 +367,7 @@ T
 C 02-testing/process_fake_test.nomi
 E 0
 N 10
-H 63cf44552856b24a260b5e1028f82056ad839f9f631e504fdbdd226d4f35d5b4
+H 7fdb80f7f368eab11fbbed58673a4f6fdf5cef6588c8d08743a89b7d062b0f6f
 T ok <root>/tests/02-testing/process_fake_test.nomi :: the fake answers the command and records it
 T ok <root>/tests/02-testing/process_fake_test.nomi :: an answer for other arguments does not match
 T ok <root>/tests/02-testing/process_fake_test.nomi :: a non-zero exit is a status, not an error
@@ -374,7 +375,7 @@ T ok <root>/tests/02-testing/process_fake_test.nomi :: an answer with an error f
 T ok <root>/tests/02-testing/process_fake_test.nomi :: the call records the directory, the environment and the input
 T ok <root>/tests/02-testing/process_fake_test.nomi :: a reader as input is read to its end
 T ok <root>/tests/02-testing/process_fake_test.nomi :: run writes the answer's output to the program's own
-T ok <root>/tests/02-testing/process_fake_test.nomi :: with_spawned streams the answer and records what the body wrote
+T ok <root>/tests/02-testing/process_fake_test.nomi :: spawn streams the answer and records what the caller wrote
 T ok <root>/tests/02-testing/process_fake_test.nomi :: tasks started inside the run reach its fake
 T ok <root>/tests/02-testing/process_fake_test.nomi :: a nested run takes over for its own call
 T test result: ok. 10 passed, 0 failed
@@ -4314,8 +4315,8 @@ T test result: ok. 16 passed, 0 failed
 T
 C 20-data-access/transactions_test.nomi
 E 0
-N 23
-H 533ec70af8a7697ff4cef2e013f1c3cb774f9bfe26646e054e6e479602691488
+N 22
+H 3a6b0954bb6d0971f7fb1f5232f7bb54b5f0bce2936378cd68d94b3ac0d099a7
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the fake records every statement and answers with no rows
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a fake answers each statement with the function it was given
 T ok <root>/tests/20-data-access/transactions_test.nomi :: each_row stops when the callback answers False
@@ -4333,13 +4334,12 @@ T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite names the c
 T ok <root>/tests/20-data-access/transactions_test.nomi :: close ends every transaction, refuses everything after, and a second close is a no-op
 T ok <root>/tests/20-data-access/transactions_test.nomi :: closing a transaction closes its connection
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a closed connection's transaction answers Closed
-T ok <root>/tests/20-data-access/transactions_test.nomi :: sql.with_connection closes the connection on Ok and on Err
-T ok <root>/tests/20-data-access/transactions_test.nomi :: sql.with_connection closes the connection when its body traps
-T ok <root>/tests/20-data-access/transactions_test.nomi :: sql.with_connection answers open's Err and runs no body
-T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction inside sql.with_connection commits before the close
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a deferred close_quietly closes the connection on Ok and on Err
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a deferred close_quietly closes the connection when the body traps
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction commits before the deferred close
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / the connection is open while the test runs
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / each test has its own connection
-T test result: ok. 23 passed, 0 failed
+T test result: ok. 22 passed, 0 failed
 T
 C 20-data-access/uuid_test.nomi
 E 0

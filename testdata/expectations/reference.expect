@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 81
-declared-cases 940
+declared-cases 939
 failing 0
 C actors
 E 0
@@ -356,8 +356,8 @@ T ok Float.remainder (impl Remainder<Float, Float> for Float)
 T ok Float.inspect (impl Debug for Float)
 C fs
 E 0
-N 31
-H ee0e710c3e0c93bba03f449e168bd9676f31efb5c1019275c61b4d1d27b61ce0
+N 29
+H 250fb432cb8927f8c8c70576c7c018603ccb9c44d712872df14bef9941d79ce4
 T ok enum WriteMode
 T ok fs.read
 T ok fs.read_text
@@ -367,10 +367,7 @@ T ok fs.lines
 T ok fs.chunks
 T ok fs.open
 T ok fs.create
-T ok fs.with_reader
-T ok fs.with_writer
 T ok fs.open_file
-T ok fs.with_file
 T ok fs.within
 T ok fs.list
 T ok fs.walk
@@ -378,6 +375,7 @@ T ok fs.glob
 T ok fs.create_dir
 T ok fs.remove
 T ok fs.remove_all
+T ok fs.remove_all_quietly
 T ok fs.rename
 T ok fs.copy
 T ok fs.metadata
@@ -387,7 +385,7 @@ T ok fs.read_link
 T ok fs.set_mode
 T ok fs.exists
 T ok fs.temp_dir
-T ok fs.with_temp_dir
+T ok fs.make_temp_dir
 T ok fs.current_dir
 C fs_testing
 E 0
@@ -435,8 +433,8 @@ T ok Html.concat
 T ok Html.each
 C http
 E 0
-N 66
-H ef191754f01df65b47d4494a5880177ad7f16195874543a55273c88caa94631d
+N 67
+H aa8317a6d38a7aae3e29be9e856189240ed26fc9c74a50ace2ba817fac40761f
 T ok Method.text
 T ok Method.parse
 T ok Status.from_code
@@ -470,6 +468,7 @@ T ok Response.with_headers
 T ok Response.with_default_headers
 T ok interface ToResponse
 T ok Protocols.to_string (impl Display for Protocols)
+T ok http.stream
 T ok type Route
 T ok Route.parse
 T ok struct Router
@@ -573,8 +572,8 @@ T ok Int.inspect (impl Debug for Int)
 T ok PositiveInt.to_non_zero
 C io
 E 0
-N 32
-H c4576dfd846eec0a0e6262050d5536df68d6ae994cb97ca36d10b7f6169007c8
+N 33
+H 188b11157f30009659a536dd3ad16fc176935f37f0ca40a5ff35c08780fc75be
 T ok enum Error
 T ok io.eprint
 T ok io.ewrite
@@ -600,6 +599,7 @@ T ok Writer.print
 T ok Writer.flush
 T ok Writer.close
 T ok Writer.close_quietly
+T ok Writer.discard
 T ok Writer.write_all
 T ok Writer.write_lines
 T ok Writer.from_fn
@@ -914,7 +914,7 @@ T ok PluralCategory.ordinals
 C process
 E 0
 N 8
-H dc612ebcb153c35b5cf28e3aabad8f94e687015c07ec18f3b0bcf4a16309fca2
+H a41908e48a5e6da07ea2206a89d75e071f2a665dba2f48d6a01dc23ab915262a
 T ok struct Exit
 T ok struct Command
 T ok Status.is_success
@@ -922,7 +922,7 @@ T ok Status.code
 T ok Status.to_string (impl Display for Status)
 T ok process.output
 T ok process.run
-T ok process.with_spawned
+T ok process.spawn
 C process_testing
 E 0
 N 2
@@ -1027,8 +1027,8 @@ T ok signatures.verify
 T ok signatures.verify_with
 C sql
 E 0
-N 21
-H 8a6549095ca73923e2ef2ea46cf13185f07f20f484815e97cd0583b55d7a0a9b
+N 20
+H da0d0131579c36a5506b23570c6f30a1c013a72146d72def2d719e21c7b0c53a
 T ok struct Statement
 T ok Statement.join
 T ok Statement.list
@@ -1048,7 +1048,6 @@ T ok Row.value_position
 T ok Row.get
 T ok Dialect.to_string (impl Display for Dialect)
 T ok Error.to_string (impl Display for Error)
-T ok sql.with_connection
 T ok sql.close_quietly
 C sql_testing
 E 0

@@ -2151,8 +2151,9 @@ replace the backend for their body, and tasks inherit it as they inherit
 `io.capture`.
 
 `fs_testing.conformance` holds the in-memory backend to the disk; std's
-tests run it against both. A test that touches the disk does it inside
-`fs.with_temp_dir` or a Go `t.TempDir()`.
+tests run it against both. A test that touches the disk does it in a
+directory from `fs.make_temp_dir`, with `defer fs.remove_all_quietly(dir)`,
+or a Go `t.TempDir()`.
 
 ## HTTP
 
@@ -2439,11 +2440,12 @@ program, its arguments, environment and directory, and a mode for each
 stream: null, the running program's own, captured in memory, or piped.
 `process.output` captures stdout and stderr, `process.run` sends them to
 the program's own output (through `io.capture` when one is in force), and
-`process.with_spawned` pipes all three, as `os.Pipe` files the child holds
+`process.spawn` pipes all three, as `os.Pipe` files the child holds
 directly, so its readers outlive the wait. `Child.wait` closes the piped
-input and waits once; `with_spawned` defers `process_host.kill`, which
-kills and reaps a child still running, so a body that returns, traps or is
-cancelled leaves no process behind. A child is started under its frame's
+input and waits once; `Child.kill`, which the caller defers, is
+`process_host.kill`, which kills and reaps a child still running and does
+nothing after a wait, so a function that returns, traps or is cancelled
+leaves no process behind. A child is started under its frame's
 context, so a cancelled task or a passed deadline kills it, and the wait
 then unwinds as the cancellation does. A relative `dir` resolves against
 the program's working directory, which `nomi test` puts at the module root

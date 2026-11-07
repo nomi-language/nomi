@@ -128,21 +128,21 @@ fn variants(upload: Bytes) -> Result<List<#(String, Bytes)>, image.Error> {
 }
 
 test "an upload's variants are written as files that read back" {
-    written = fs.with_temp_dir(fn dir -> {
-        Iter.each(variants(fixture("gradient.webp"))!, fn #(size, data) -> {
-            fs.write("${dir}/${size}.jpg", data)!
-        })
+    dir = fs.make_temp_dir()!
+    defer fs.remove_all_quietly(dir)
 
-        Ok(
-            ["original", "medium", "thumbnail"]
-            |> Iter.map(fn size -> image.dimensions(fs.read("${dir}/${size}.jpg")!))
-            |> Iter.to_list()
-        )
+    Iter.each(variants(fixture("gradient.webp"))!, fn #(size, data) -> {
+        fs.write("${dir}/${size}.jpg", data)!
     })
 
-    assert written == Ok([
-            Ok(Dimensions{format: .Jpeg, width: 120, height: 80}),
-            Ok(Dimensions{format: .Jpeg, width: 120, height: 80}),
-            Ok(Dimensions{format: .Jpeg, width: 120, height: 80}),
-        ])
+    written =
+        ["original", "medium", "thumbnail"]
+        |> Iter.map(fn size -> image.dimensions(fs.read("${dir}/${size}.jpg")!))
+        |> Iter.to_list()
+
+    assert written == [
+        Ok(Dimensions{format: .Jpeg, width: 120, height: 80}),
+        Ok(Dimensions{format: .Jpeg, width: 120, height: 80}),
+        Ok(Dimensions{format: .Jpeg, width: 120, height: 80}),
+    ]
 }

@@ -135,7 +135,12 @@ impl Fake {
     /// Whether `close` was called on the fake or on a `Conn` its `begin`
     /// returned.
     //! fake = Fake.new()
-    //! answer = sql.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql"DELETE FROM t"))
+    //!
+    //! answer = {
+    //!     defer sql.close_quietly(fake)
+    //!     Conn.exec(fake, Sql"DELETE FROM t")
+    //! }
+    //!
     //! assert answer == Ok(0)
     //! assert Fake.is_closed(fake)
     //! assert Conn.ping(fake) == Err(sql.Error.Closed)
@@ -420,8 +425,8 @@ impl Display for Failure {
 /// trap and in a failed inner transaction, a second close as a no-op,
 /// every operation after close as `Closed`, closing a transaction closing
 /// its connection, closing a connection ending its transaction and
-/// savepoint, and `sql.with_connection` closing on `Ok`, on `Err` and on a
-/// trap, an `Instant` written an hour before and after `CURRENT_TIMESTAMP`
+/// savepoint, a deferred `sql.close_quietly` closing on `Ok`, on `Err` and
+/// on a trap, an `Instant` written an hour before and after `CURRENT_TIMESTAMP`
 /// comparing and sorting around it, and the names of a unique,
 /// primary-key, named check, not-null and foreign-key violation, each on
 /// temporary tables of its own. The rollback of an open transaction by a
@@ -722,6 +727,15 @@ fn rollback(tx: Conn) -> Result<Unit, String> {
 }
 
 // A body for sql.transaction that inserts n and then returns `outcome`.
+// Runs body on conn as a function that holds a connection does: the close
+// deferred on the next line, and an explicit close on the success path.
+fn closing<T>(conn: Conn, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error> {
+    defer sql.close_quietly(conn)
+    value = body(conn)?
+    Conn.close(conn)?
+    Ok(value)
+}
+
 fn insert_then<T>(n: Int, outcome: Result<T, sql.Error>) -> (Conn) -> Result<T, sql.Error> {
     fn tx -> {
         _ = Conn.exec(tx, insert(n, None))?
@@ -1113,36 +1127,38 @@ fn checks() -> List<#(String, (Conn) -> Result<Unit, String>)> {
             },
         ),
         #(
-            "sql.with_connection closes on Ok",
+            "a deferred sql.close_quietly closes on Ok",
             fn conn -> {
-                answer = sql.with_connection(fn -> Ok(conn), insert_then(1, Ok(5)))
+                answer = closing(conn, insert_then(1, Ok(5)))
 
                 if answer != Ok(5) {
-                    return Err("sql.with_connection answered ${answer}, not Ok(5)")
+                    return Err("the body closed by a deferred close answered ${answer}, not Ok(5)")
                 }
 
-                expect_closed(Conn.ping(conn), "ping after sql.with_connection")
+                expect_closed(Conn.ping(conn), "ping after the deferred close")
             },
         ),
         #(
-            "sql.with_connection closes on Err",
+            "a deferred sql.close_quietly closes on Err",
             fn conn -> {
                 failed: Result<Int, sql.Error> = Err(sql.Error.Timeout)
-                answer = sql.with_connection(fn -> Ok(conn), insert_then(1, failed))
+                answer = closing(conn, insert_then(1, failed))
 
                 if answer != Err(sql.Error.Timeout) {
-                    return Err("sql.with_connection answered ${answer}, not the body's Err")
+                    return Err(
+                        "the body closed by a deferred close answered ${answer}, not its Err"
+                    )
                 }
 
-                expect_closed(Conn.ping(conn), "ping after sql.with_connection")
+                expect_closed(Conn.ping(conn), "ping after the deferred close")
             },
         ),
         #(
-            "sql.with_connection closes on a trap",
+            "a deferred sql.close_quietly closes on a trap",
             fn conn -> {
                 outcome = concurrent {
                     task = Task.spawn(fn -> {
-                        sql.with_connection(fn -> Ok(conn), fn c -> {
+                        closing(conn, fn c -> {
                             _ = Conn.exec(c, insert(1, None))?
                             zero = Iter.count([])
                             Ok(1 / zero)

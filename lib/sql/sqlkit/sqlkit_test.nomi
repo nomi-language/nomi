@@ -969,14 +969,19 @@ fn remove_quietly(path: String) {
 
 // Opens the database file at path, migrates it, and closes it.
 fn migrate_file(path: String, migrations: List<Migration>) -> Result<Unit, sql.Error> {
-    sql.with_connection(fn -> sqlite.open(path), fn db -> sqlkit.migrate(db, migrations))
+    db = sqlite.open(path)?
+    defer sql.close_quietly(db)
+
+    sqlkit.migrate(db, migrations)?
+    Conn.close(db)
 }
 
 fn applied(path: String) -> Result<List<String>, sql.Error> {
-    sql.with_connection(fn -> sqlite.open(path), fn db -> {
-        rows = Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")?
-        rows |> Iter.map(fn row -> Row.get<String>(row, "version")) |> Result.collect()
-    })
+    db = sqlite.open(path)?
+    defer sql.close_quietly(db)
+
+    rows = Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")?
+    rows |> Iter.map(fn row -> Row.get<String>(row, "version")) |> Result.collect()
 }
 
 test "migrate runs only the migrations a database file has not run, and refuses a changed one" {

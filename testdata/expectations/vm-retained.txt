@@ -53,6 +53,8 @@
 02-testing/attached_tests_test.nomi:done_label	ran
 02-testing/attached_tests_test.nomi:ready_label	ran
 02-testing/attached_tests_test.nomi:render	ran
+02-testing/fs_disk_test.nomi:made_and_removed	ran
+02-testing/fs_sandbox_test.nomi:prepend_header	ran
 02-testing/fs_sandbox_test.nomi:sort_file	ran
 02-testing/io_capture_test.nomi:main	ran
 02-testing/io_capture_test.nomi:main failure	ran
@@ -2545,11 +2547,11 @@
 20-data-access/sql_test.nomi:user_row	ran
 20-data-access/storage_test.nomi:`!` failure Error	ran
 20-data-access/storage_test.nomi:`!` failure Error	ran
-20-data-access/storage_test.nomi:check Url literal at 182:37 failure	ran
+20-data-access/storage_test.nomi:check Url literal at 184:37 failure	ran
 20-data-access/storage_test.nomi:check Url literal at 20:57 failure	ran
 20-data-access/storage_test.nomi:check Url literal at 58:35 failure	ran
 20-data-access/storage_test.nomi:fresh_local	ran
-20-data-access/storage_test.nomi:literal Route`GET /files/{key...}` at 183:28 failure	ran
+20-data-access/storage_test.nomi:literal Route`GET /files/{key...}` at 185:28 failure	ran
 20-data-access/storage_test.nomi:serve	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.begin	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.close	ran
@@ -2571,6 +2573,8 @@
 20-data-access/transactions_test.nomi:NeverCloses.ping	ran
 20-data-access/transactions_test.nomi:NeverCloses.query	ran
 20-data-access/transactions_test.nomi:NeverCloses.rollback	ran
+20-data-access/transactions_test.nomi:add_then	ran
+20-data-access/transactions_test.nomi:add_then_trap	ran
 20-data-access/transactions_test.nomi:expect_closed	ran
 20-data-access/transactions_test.nomi:insert	ran
 20-data-access/transactions_test.nomi:is_all_closed	ran
@@ -3821,6 +3825,7 @@ std/fs.nomi:lines	ran
 std/fs.nomi:link_metadata	ran
 std/fs.nomi:list	ran
 std/fs.nomi:listed	ran
+std/fs.nomi:make_temp_dir	ran
 std/fs.nomi:metadata	ran
 std/fs.nomi:metadata_of	ran
 std/fs.nomi:mode_code	ran
@@ -3832,7 +3837,7 @@ std/fs.nomi:read_link	ran
 std/fs.nomi:read_text	ran
 std/fs.nomi:remove	ran
 std/fs.nomi:remove_all	ran
-std/fs.nomi:remove_quietly	ran
+std/fs.nomi:remove_all_quietly	ran
 std/fs.nomi:rename	ran
 std/fs.nomi:set_mode	ran
 std/fs.nomi:temp_dir	ran
@@ -3840,22 +3845,6 @@ std/fs.nomi:walk	ran
 std/fs.nomi:walk_dir	ran
 std/fs.nomi:walk_entries	ran
 std/fs.nomi:walk_matches	ran
-std/fs.nomi:with_file	ran
-std/fs.nomi:with_file default 2	ran
-std/fs.nomi:with_reader	ran
-std/fs.nomi:with_reader	ran
-std/fs.nomi:with_temp_dir	ran
-std/fs.nomi:with_temp_dir	ran
-std/fs.nomi:with_temp_dir	ran
-std/fs.nomi:with_temp_dir	ran
-std/fs.nomi:with_temp_dir	ran
-std/fs.nomi:with_temp_dir	ran
-std/fs.nomi:with_temp_dir	ran
-std/fs.nomi:with_temp_dir	ran
-std/fs.nomi:with_temp_dir	ran
-std/fs.nomi:with_writer	ran
-std/fs.nomi:with_writer	ran
-std/fs.nomi:with_writer default 2	ran
 std/fs.nomi:within	ran
 std/fs.nomi:within	ran
 std/fs.nomi:within	ran
@@ -3898,6 +3887,7 @@ std/fs_testing.nomi:Sandbox.failures default	ran
 std/fs_testing.nomi:Sandbox.files default	ran
 std/fs_testing.nomi:Sandbox.inspect	ran
 std/fs_testing.nomi:Sandbox.links default	ran
+std/fs_testing.nomi:abandoned_write	ran
 std/fs_testing.nomi:bytes_of	ran
 std/fs_testing.nomi:check	ran
 std/fs_testing.nomi:check	ran
@@ -4051,6 +4041,7 @@ std/http.nomi:Client.new	NETWORK: declared in std/http, std/net or std/tls, so i
 std/http.nomi:Client.new default 1	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Client.post	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Client.post_form	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Client.stream	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.cookies default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.max_body default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4182,6 +4173,7 @@ std/http.nomi:Request.limit_body	NETWORK: declared in std/http, std/net or std/t
 std/http.nomi:Request.local_address default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.media_type	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.multipart_form	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Request.parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.path_value	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.path_values default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.pattern default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4203,6 +4195,7 @@ std/http.nomi:Request.write_to	NETWORK: declared in std/http, std/net or std/tls
 std/http.nomi:Request.write_to default 3	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.body default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.bytes	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Response.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.close default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.content	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.content default 5	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4388,6 +4381,7 @@ std/http.nomi:serve_embedded default 4	NETWORK: declared in std/http, std/net or
 std/http.nomi:serve_file	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:serve_here	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:set_listed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:stream	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:strip_prefix	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:take_requests	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:text_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4907,6 +4901,7 @@ std/phrase.nomi:text	ran
 std/phrase.nomi:time	ran
 std/phrase.nomi:variant	ran
 std/process.nomi:Child.inspect	ran
+std/process.nomi:Child.kill	ran
 std/process.nomi:Child.stderr	ran
 std/process.nomi:Child.stdin	ran
 std/process.nomi:Child.stdout	ran
@@ -4930,9 +4925,9 @@ std/process.nomi:Status.to_string	ran
 std/process.nomi:Stdin.inspect	ran
 std/process.nomi:output	ran
 std/process.nomi:run	ran
+std/process.nomi:spawn	ran
 std/process.nomi:start	ran
 std/process.nomi:stdin_of	ran
-std/process.nomi:with_spawned	ran
 std/process_testing.nomi:Answer.args default	ran
 std/process_testing.nomi:Answer.code default	ran
 std/process_testing.nomi:Answer.error default	ran
@@ -5125,9 +5120,6 @@ std/sql.nomi:transaction	ran
 std/sql.nomi:transaction	ran
 std/sql.nomi:transaction	ran
 std/sql.nomi:where_of	ran
-std/sql.nomi:with_connection	ran
-std/sql.nomi:with_connection	ran
-std/sql.nomi:with_connection	ran
 std/sql_testing.nomi:Failure.equal	ran
 std/sql_testing.nomi:Failure.inspect	ran
 std/sql_testing.nomi:Failure.to_string	ran
@@ -5160,6 +5152,7 @@ std/sql_testing.nomi:checks	ran
 std/sql_testing.nomi:child_violation	ran
 std/sql_testing.nomi:children_table	ran
 std/sql_testing.nomi:close	ran
+std/sql_testing.nomi:closing	ran
 std/sql_testing.nomi:commit	ran
 std/sql_testing.nomi:conformance	ran
 std/sql_testing.nomi:conformance	ran

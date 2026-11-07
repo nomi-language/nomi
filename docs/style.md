@@ -1990,3 +1990,28 @@ tool`), such as sqlkit's `generate` (tour:
   file is not what the tool would write, for an automated check. A generated
   test that computes the inputs' checksum again and compares it with the
   header's makes a plain `nomi test` notice a forgotten run.
+
+### 51. Acquire a resource, then `defer` its release on the next line
+
+std offers no scoped `with_*` form that runs a function with a resource. A
+function acquires the resource, defers its release on the next line, and
+uses it in the same body, so the release runs however the function ends:
+by its last line, a `return`, a `?` or a trap. A writer's success path
+closes it with `?`, which commits the write and reports a failed close; the
+deferred `Writer.discard` throws the output away on every other way out.
+
+```nomi
+fn save(path: String, rows: List<String>) -> Result<Unit, io.Error> {
+    w = fs.create(path, mode: .ReplaceAtomically)?
+    defer Writer.discard(w)
+
+    Writer.write_lines(w, rows)?
+    Writer.close(w)?
+    Ok(Unit)
+}
+```
+
+The other pairs: `fs.open` and `Reader.close_quietly`, `fs.open_file` and
+`File.close_quietly`, `fs.make_temp_dir` and `fs.remove_all_quietly`,
+`process.spawn` and `Child.kill`, `http.stream` and `Response.close`, and a
+driver's open and `sql.close_quietly`.
