@@ -32,6 +32,10 @@ func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverPara
 	if doc.Analysis == nil {
 		return nil, nil
 	}
+	// A keyword: its construct, in the place it stands (hoverdoc.KeywordAt).
+	if content, at, n, ok := hoverdoc.KeywordAt(doc.Analysis, doc.Nodes, doc.Content, pos); ok {
+		return tokenHover(doc.Content, content, at, n), nil
+	}
 	// An `embed` pattern: what it matched (embed.go).
 	if info, i, ok := embedPatternAt(doc.Nodes, pos); ok {
 		return embedPatternHover(doc.Content, info, i), nil
