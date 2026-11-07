@@ -5588,6 +5588,15 @@ fn main() {
   `Box.multiply` is already `Multiply<Int, Box>`'s `multiply` for `Box`, and
   Nomi does not overload, so a call `Box.multiply(...)` would name both; give
   this function another name `` at the inherent function's name.
+- The same holds for a default the type gets from an interface whose impl
+  does not write it. Beside `impl Ord2 for Odd`, where `Ord2` declares `open fn
+  least`, an inherent `fn least` is the error `` `Odd.least` shadows the
+  default `least` that `Ord2` gives `Odd`, and Nomi does not overload, so a
+  call `Odd.least(...)` would name both; to override the default, write `fn
+  least` in `impl Ord2 for Odd` instead ``. For a final default the error ends
+  `` `Ord2`'s `least` is final and cannot be overridden, so give this function
+  another name ``, and for a derived impl it says to rename the function or
+  replace the derive with a written impl.
 - `Display` and `Debug` name their functions `to_string` and `inspect`, so a
   type implements both without a collision.
 
