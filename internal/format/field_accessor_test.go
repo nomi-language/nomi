@@ -12,7 +12,7 @@ fn g(users: List<User>) -> List<String> {
 }
 
 fn h(pairs: List<#(Int, String)>) -> List<String> {
-    pairs |> Iter.map(.1) |> Iter.to_list()
+    pairs |> Iter.map(.second) |> Iter.to_list()
 }
 
 fn name_of() -> (User) -> String {

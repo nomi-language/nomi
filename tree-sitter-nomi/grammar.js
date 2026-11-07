@@ -2255,13 +2255,14 @@ module.exports = grammar({
     // dot-leading alternatives.
     dot_variant: $ => prec(11, seq('.', $.type_identifier)),
 
-    // Field accessor shorthand: `.name`, `.address.city`, `.0`. A function
-    // that reads the field(s) from its argument; a lower-case name after the
-    // leading dot is a field, an upper-case one a `dot_variant`.
+    // Field accessor shorthand: `.name`, `.address.city`, `.first`. A
+    // function that reads the field(s) from its argument; a lower-case name
+    // after the leading dot is a field (a tuple's items are the ordinals
+    // `first`, `second`, ...), an upper-case one a `dot_variant`.
     field_accessor: $ => prec.right(11, seq(
       '.',
-      choice($._field_identifier, $.integer),
-      repeat(seq(token.immediate('.'), choice($._field_identifier, $.integer))),
+      $._field_identifier,
+      repeat(seq(token.immediate('.'), $._field_identifier)),
     )),
 
     call_expression: $ => prec.dynamic(5, prec(10, seq(
@@ -2292,8 +2293,8 @@ module.exports = grammar({
     question: _ => token.immediate('?'),
 
     field_access: $ => choice(
-      prec(12, seq($.type_identifier, token.immediate('.'), choice($._field_identifier, $.integer))),
-      prec(11, seq($._expression, token.immediate('.'), choice($._field_identifier, $.integer))),
+      prec(12, seq($.type_identifier, token.immediate('.'), $._field_identifier)),
+      prec(11, seq($._expression, token.immediate('.'), $._field_identifier)),
     ),
 
     // `self` in expression position: inside an interface default bounded by

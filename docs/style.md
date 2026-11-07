@@ -472,11 +472,12 @@ Keep the lambda when its body does more than read fields: a computation
 (`fn u -> u.age > 18`). Don't pipe into an accessor; read the field from the
 value: `user.name`, not `user |> .name`.
 
-A tuple's elements are read the same way, `.0` and `.1`, when the tuple was
-built a line or two above, where the reader can see what each part is:
+A tuple's items are read the same way, `.first` and `.second`, when the
+tuple was built a line or two above, where the reader can see what each part
+is:
 
 ```nomi
-message |> Iter.zip(zigzag(rails)) |> Iter.sort_by(.1) |> Iter.map(.0)
+message |> Iter.zip(zigzag(rails)) |> Iter.sort_by(.second) |> Iter.map(.first)
 ```
 
 When the tuple was built far from where it is read, such as in another
@@ -730,7 +731,9 @@ obvious (spec §4 *Tuples*; tour:
 [Structs, Enums & Distinct Types](/structs-enums-distinct/#tuples)): a function returning two values, a map entry. Switch to an anonymous
 struct, `#{x: 1, y: 2}` (or a struct), once a slot is updated, or read by
 position far from where the tuple was built. A named field reads better than
-`.1`, and an anonymous struct takes a spread update, which a tuple does not.
+`.second`, and an anonymous struct takes a spread update, which a tuple does
+not. Past four items, use a struct: `.fifth` makes the reader count, and a
+field name says what the item is.
 
 ```nomi
 fn divide(x: Int, y: Int) -> #(Int, Int) {

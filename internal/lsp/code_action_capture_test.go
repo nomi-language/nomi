@@ -89,7 +89,7 @@ func TestUseCapture_RewritesAFieldRead(t *testing.T) {
 		{"a List where an Iter is declared", studentDecls, studentsLine + "ns = Iter.map(ss, ‸fn s -> Iter.count(s.marks)) |> Iter.to_list()\ndbg ns", "ns = Iter.map(ss, &Iter.count(&1.marks)) |> Iter.to_list()"},
 		{"a struct field", pointDecl, "ps = Iter.map([Point{x: 1, y: 2}], ‸fn p -> Point{x: p.y, y: 0}) |> Iter.to_list()\ndbg ps", "ps = Iter.map([Point{x: 1, y: 2}], &Point{x: &1.y, y: 0}) |> Iter.to_list()"},
 		{"a tuple", pointDecl, "ps = Iter.map([Point{x: 1, y: 2}], ‸fn p -> #(p.x, 0)) |> Iter.to_list()\ndbg ps", "ps = Iter.map([Point{x: 1, y: 2}], &#(&1.x, 0)) |> Iter.to_list()"},
-		{"a tuple element", "", "xs = Iter.filter([#(1, 2), #(3, 4)], ‸fn t -> t.0 > 1) |> Iter.to_list()\ndbg xs", "xs = Iter.filter([#(1, 2), #(3, 4)], &(&1.0 > 1)) |> Iter.to_list()"},
+		{"a tuple element", "", "xs = Iter.filter([#(1, 2), #(3, 4)], ‸fn t -> t.first > 1) |> Iter.to_list()\ndbg xs", "xs = Iter.filter([#(1, 2), #(3, 4)], &(&1.first > 1)) |> Iter.to_list()"},
 		{"a negation", pointDecl, "ns = Iter.map([Point{x: 1, y: 2}], ‸fn p -> -p.x) |> Iter.to_list()\ndbg ns", "ns = Iter.map([Point{x: 1, y: 2}], &(-&1.x)) |> Iter.to_list()"},
 		{"a then stage", pointDecl, "dbg Point{x: 1, y: 2} |> then ‸fn p -> Int.abs(p.x)", "|> then &Int.abs(&1.x)"},
 	} {

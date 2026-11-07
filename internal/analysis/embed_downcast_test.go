@@ -135,7 +135,7 @@ func TestEmbedDowncast_EveryPositionRefusesTheEnum(t *testing.T) {
 			"type mismatch: expected List<List<Circle>>, got List<List<Shape>>" + downcastHint},
 		{"a map key join", "", "  m = %{Circle{radius: 1.0} => 1, s => 2}\n  n: Map<Circle, Int> = m\n  _ = n\n",
 			"type mismatch: expected Map<Circle, Int>, got Map<Shape, Int>" + downcastHint},
-		{"a nested if join", "", "  x = if wants(s) { #(1, Circle{radius: 1.0}) } else { #(2, s) }\n  _ = take(x.1)\n",
+		{"a nested if join", "", "  x = if wants(s) { #(1, Circle{radius: 1.0}) } else { #(2, s) }\n  _ = take(x.second)\n",
 			"argument 1: expected Circle, got Shape" + downcastHint},
 		{"elements no side of which takes the other", "", "  _ = [#(Circle{radius: 1.0}, s), #(s, Circle{radius: 1.0})]\n",
 			"list element type mismatch: expected #(Circle, Shape), got #(Shape, Circle)" + downcastHint},

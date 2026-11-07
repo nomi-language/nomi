@@ -76,7 +76,7 @@ test "several verses" {
             verses
             |> Iter.drop(start - 1)
             |> Iter.take(end - start + 1)
-            |> Iter.map(.2)
+            |> Iter.map(.third)
             |> Iter.to_list()
 
         assert house.recite(start, end) == expected

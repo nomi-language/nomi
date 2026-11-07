@@ -2857,14 +2857,6 @@ func (c *checker) reportMissingFileMember(n *ast.FieldAccess) bool {
 	if sym := modScope.LookupLocal(n.Field.Name); sym != nil && sym.Kind != SymbolModule {
 		return false
 	}
-	// `ffi.0` reads a tuple element, and a file is not a tuple or any other
-	// value. A name never starts with a digit, so one that does is an index.
-	if name := n.Field.Name; name != "" && name[0] >= '0' && name[0] <= '9' {
-		file := moduleObjectName(n.Object)
-		c.report(errAt(n.Field, fmt.Sprintf("`%s` is a file, not a value, so `%s.%s` has no element to read", file, file, n.Field.Name)).
-			WithHint(fmt.Sprintf("name one of its members, as in `%s.function(x)`", file)))
-		return true
-	}
 	e := errAt(n.Field, fmt.Sprintf("file '%s' has no member '%s'", moduleObjectName(n.Object), n.Field.Name))
 	if hint := c.typeOwnedMemberHint(modScope, n.Field.Name); hint != "" {
 		e = e.WithHint(hint)
@@ -13883,6 +13875,9 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	// the References table.
 	if objTy != nil && tqTypeName == "" {
 		if ty, ok := fieldTypeFromObject(c, objTy, n.Field.Name, fieldPos); ok {
+			if ty != nil {
+				c.recordTupleItem(n, objTy)
+			}
 			return ty
 		}
 	}
@@ -14344,7 +14339,7 @@ func structSubs(st *StructType) map[*TypeParam_]Type {
 // optimistically recorded. Returns (nil, false) when the object type is not
 // struct-like or has no matching field.
 func fieldTypeFromObject(c *checker, objTy Type, fieldName string, fieldPos Pos) (Type, bool) {
-	// A solved inference variable is its solution: `v.0` where v came back
+	// A solved inference variable is its solution: `v.first` where v came back
 	// from a generic call whose argument fixed it.
 	switch ty := resolveTypeVar(objTy).(type) {
 	case *StructType:
@@ -14450,20 +14445,76 @@ func fieldTypeFromObject(c *checker, objTy Type, fieldName string, fieldPos Pos)
 			}
 		}
 	case *TupleType:
-		// Tuple field access uses numeric "names" like "0", "1"; resolve
-		// to the elem at that index so `pair.0` hovers as `0: <type>`.
-		i, err := strconv.Atoi(fieldName)
-		if err == nil && i >= 0 && i < len(ty.Elems) {
-			c.fa.References[fieldPos] = &Symbol{
-				Name: fieldName,
-				Kind: SymbolField,
-				Pos:  fieldPos,
-				Type: ty.Elems[i],
+		return c.tupleItemType(ty, fieldName, fieldPos)
+	case *DistinctType:
+		// A named tuple reads its items as the tuple it wraps does:
+		// `Pair(1, "x").first`.
+		if tup, isTuple := distinctInnerOf(ty).(*TupleType); isTuple {
+			if ty.Opaque && (c.fa == nil || !c.fa.inside(ty.OwningSourceFile)) {
+				if _, ordinal := ast.TupleOrdinalIndex(fieldName); ordinal {
+					c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
+						"cannot read item '%s' of opaque type '%s' outside its defining module — use an exported accessor",
+						fieldName, ty.Name))
+					return nil, true
+				}
 			}
-			return ty.Elems[i], true
+			return c.tupleItemType(tup, fieldName, fieldPos)
 		}
 	}
 	return nil, false
+}
+
+// recordTupleItem records n, a field access the checker accepted over a
+// value of type objTy, in FileAnalysis.TupleItems when it reads an item of
+// a tuple or a named tuple, so the IR builder reads the item's slot rather
+// than a field of that name.
+func (c *checker) recordTupleItem(n *ast.FieldAccess, objTy Type) {
+	if c.fa == nil {
+		return
+	}
+	i, ordinal := ast.TupleOrdinalIndex(n.Field.Name)
+	if !ordinal {
+		return
+	}
+	switch ty := resolveTypeVar(objTy).(type) {
+	case *TupleType:
+	case *DistinctType:
+		if _, isTuple := distinctInnerOf(ty).(*TupleType); !isTuple {
+			return
+		}
+	default:
+		return
+	}
+	if c.fa.TupleItems == nil {
+		c.fa.TupleItems = map[*ast.FieldAccess]int{}
+	}
+	c.fa.TupleItems[n] = i
+}
+
+// tupleItemType is the type of the tuple item an ordinal name reads
+// (`pair.first`, spec §4 *Tuples*), recorded at the name for hover. A
+// tuple has no other fields, and an ordinal past its last item is an error
+// that says how many it has.
+func (c *checker) tupleItemType(ty *TupleType, fieldName string, fieldPos Pos) (Type, bool) {
+	i, ordinal := ast.TupleOrdinalIndex(fieldName)
+	if !ordinal {
+		return nil, false
+	}
+	if i >= len(ty.Elems) {
+		last, _ := ast.TupleOrdinal(len(ty.Elems) - 1)
+		c.addError(fieldPos.Line, fieldPos.Col, c.typef(
+			"%s has %d items, so it has no `%s`; its last is `%s`", ty, len(ty.Elems), fieldName, last))
+		return nil, true
+	}
+	if c.fa != nil {
+		c.fa.References[fieldPos] = &Symbol{
+			Name: fieldName,
+			Kind: SymbolField,
+			Pos:  fieldPos,
+			Type: ty.Elems[i],
+		}
+	}
+	return ty.Elems[i], true
 }
 
 func canonicalStructForFieldAccess(c *checker, ty *StructType) *StructType {

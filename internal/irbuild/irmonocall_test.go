@@ -54,7 +54,7 @@ func TestIRMonoCall_CompletePrograms(t *testing.T) {
 		{"pair", `fn pair<T, U>(first: T, second: U) -> #(T, U) { #(first, second) }
 fn main() { dbg pair("age", 30) }`, "dbg line 2: pair(\"age\", 30) = #(\"age\", 30)\n"},
 		{"distinct and reused instances", `import std::io
-fn sum<T>(pair: #(T, T)) -> T where T: Add<T, T> { pair.0 + pair.1 }
+fn sum<T>(pair: #(T, T)) -> T where T: Add<T, T> { pair.first + pair.second }
 fn main() {
   io.print(sum(#(20, 22)))
   io.print(sum(#("a", "b")))

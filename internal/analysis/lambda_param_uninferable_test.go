@@ -19,11 +19,11 @@ fn main() {
   v = #(fn y -> {
     _ = y
     1
-  }, 2).1
+  }, 2).second
   fs = [fn z -> 1]
-  ok1 = #(fn a: Int -> a + 1, 2).1
+  ok1 = #(fn a: Int -> a + 1, 2).second
   ok2: (Int) -> Int = fn b -> b + 1
-  ok3 = #(fn c = 0 -> c + 1, 3).1
+  ok3 = #(fn c = 0 -> c + 1, 3).second
   _ = f
   _ = v
   _ = fs

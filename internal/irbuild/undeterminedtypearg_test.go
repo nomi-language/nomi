@@ -31,7 +31,7 @@ fn main() {
     io.inspect(count_all([]))
     io.inspect(Maybe.is_some(first([])))
     f: (Int) -> Int = fn x -> x + 1
-    held = #(1, Ok(f)).1
+    held = #(1, Ok(f)).second
     io.inspect(held)
 }
 `

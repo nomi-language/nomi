@@ -22,7 +22,7 @@ fn main() {
     p = #(1, fn x: Int -> x + 1)
     #(n, f) = p
     io.print("destructured = ${f(n)}")
-    g = p.1
+    g = p.second
     io.print("projected = ${g(10)}")
     io.print("returned and passed = ${apply(scaler(7))}")
 

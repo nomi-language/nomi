@@ -45,7 +45,7 @@ fn main() {
         n = base + 1
         if flag { n + 1 } else { n + 2 }
       }
-      #(_, "yes") -> case p.0 { 2 -> 20 _ -> 30 }
+      #(_, "yes") -> case p.first { 2 -> 20 _ -> 30 }
       _ -> 40
     }
   }

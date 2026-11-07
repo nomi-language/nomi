@@ -110,7 +110,7 @@ test "the `&` marks the function's body" {
     wrap: (Int) -> Maybe<Int> = &Some(&1 + 1)
     assert wrap(1) == Some(2)
     pair = #(&Int.max(&1, 0), 1)
-    assert pair.0(-3) == 0
+    assert pair.first(-3) == 0
 }
 
 test "a partial capture takes the callee's parameters" {

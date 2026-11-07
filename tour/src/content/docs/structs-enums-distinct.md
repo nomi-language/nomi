@@ -214,20 +214,22 @@ fn main() {
 
     dbg pair
     dbg name
-    dbg pair.1
+    dbg pair.second
 }
 
 ```
 <!-- expect
 dbg line 5: pair = #("Ada", 37)
 dbg line 6: name = "Ada"
-dbg line 7: pair.1 = 37
+dbg line 7: pair.second = 37
 -->
 
 A tuple groups a fixed number of values by position instead of by name. You
 write one as `#(a, b)`, with at least two values, and its type the same way,
-`#(String, Int)`. Plain parentheses only group. You read a slot with `.0`,
-`.1` and so on, or take the tuple apart with a pattern like `#(name, _)`.
+`#(String, Int)`. Plain parentheses only group. You read an item by its
+ordinal, `.first`, `.second` and so on, counting from one as `&1` does, or
+take the tuple apart with a pattern like `#(name, _)`. A named tuple,
+`type Pair #(String, Int)`, reads its items the same way.
 
 Tuples suit small groupings used in one place, where the positions are
 obvious. When the values travel further, such as through a public function,
@@ -263,14 +265,15 @@ dbg line 11:
 function is expected and the argument's type is already known. In a pipe, the
 type comes from the collection before it.
 
-`.address.city` reads a field of a field. A tuple slot works too:
-`Iter.map(pairs, .1)`. An accessor is only ever passed to a function. To read
+`.address.city` reads a field of a field. A tuple item works too:
+`Iter.map(pairs, .second)`. An accessor is only ever passed to a function. To read
 a field of a value you have, write `user.name`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- Chains mix fields and slots: `.1.0` reads the first slot of the second.
+- Chains mix fields and items: `.second.first` reads the first item of the
+  second.
 - The record type must be known where the accessor stands. Where only a
   later argument would give it, annotate a binding:
   `f: (User) -> String = .name`.

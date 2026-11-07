@@ -24,11 +24,11 @@ struct Size {
 }
 
 fn weight<T>(pair: #(Float, T)) -> Float {
-    pair.0
+    pair.first
 }
 
 fn nested<T>(pair: #(#(Float, T), Int)) -> Float {
-    pair.0.0
+    pair.first.first
 }
 
 fn rest<T>(pairs: List<#(Float, T)>) -> Int {
@@ -55,11 +55,11 @@ fn record<T>(r: #{w: Float, t: T}) -> Float {
 }
 
 fn first<T>(pair: #(Point, T)) -> Point {
-    pair.0
+    pair.first
 }
 
 fn label<T>(pair: #(String, T)) -> String {
-    pair.0
+    pair.first
 }
 
 fn walk<T>(xs: List<T>) -> Int {

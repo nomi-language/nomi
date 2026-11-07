@@ -314,11 +314,11 @@ fn main() {
   #(q, r) = divmod(17, 5)
   io.print("${q},${r}")
   case split_once("a=b", "=") {
-    Ok(pair) -> io.print("${pair.0}|${pair.1}")
+    Ok(pair) -> io.print("${pair.first}|${pair.second}")
     Err(msg) -> io.print("err: ${msg}")
   }
   case split_once("ab", "=") {
-    Ok(pair) -> io.print("${pair.0}|${pair.1}")
+    Ok(pair) -> io.print("${pair.first}|${pair.second}")
     Err(msg) -> io.print("err: ${msg}")
   }
 }

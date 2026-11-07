@@ -31,7 +31,7 @@ fn named_list() -> List<Named> {
 fn main() {
     #(n, named) = pair()
     io.print("${n} ${Named.name(named)}")
-    io.print(Named.name(gen("a").1))
+    io.print(Named.name(gen("a").second))
 
     io.print(
         named_list()

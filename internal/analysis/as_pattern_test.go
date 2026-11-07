@@ -85,8 +85,8 @@ fn statements(m: Maybe<Int>, pair: #(Int, Int)) -> Int {
     Some(n) as found = m else { return 0 }
     r: Result<Int, String> = Ok(n)
     total = if Ok(v) as res = r { v + ok_count(res) } else { 0 }
-    sums = [#(1, 2)] |> Iter.map(fn #(p, q) as whole_pair -> p + q + whole_pair.0) |> Iter.to_list()
-    x + y + both.0 + n + total + Iter.count(sums) + Maybe.with_default(found, 0)
+    sums = [#(1, 2)] |> Iter.map(fn #(p, q) as whole_pair -> p + q + whole_pair.first) |> Iter.to_list()
+    x + y + both.first + n + total + Iter.count(sums) + Maybe.with_default(found, 0)
 }
 `
 	got := asNameTypes(t, src)
@@ -136,11 +136,11 @@ func TestAsPattern_RefutabilityIsThePatterns(t *testing.T) {
     n + Maybe.with_default(whole, 0)
 }`, "refutable pattern in parameter; bind the parameter and use a `case` in the body"},
 		"if over an irrefutable pattern": {`fn f(pair: #(Int, Int)) -> Int {
-    if #(a, b) as p = pair { a + b + p.0 } else { 0 }
+    if #(a, b) as p = pair { a + b + p.first } else { 0 }
 }`, "this pattern always matches a value of type #(Int, Int), so the `if` has nothing to test; bind it on its own line with `pattern = value`"},
 		"else after an irrefutable pattern": {`fn f(pair: #(Int, Int)) -> Int {
     #(a, b) as p = pair else { return 0 }
-    a + b + p.0
+    a + b + p.first
 }`, "this pattern always matches; remove the else"},
 		"a fallback for the whole value": {`fn f(m: Maybe<Int>) -> Int {
     Some(n) as whole = m else { 0 }
@@ -159,7 +159,7 @@ func TestAsPattern_RefutabilityIsThePatterns(t *testing.T) {
 func TestAsPattern_FallbackBindsTheNameInsideThePayload(t *testing.T) {
 	got := asNameTypes(t, asDecls+`fn f(r: Result<#(Int, Int), String>) -> Int {
     Ok(#(w, h) as size) = r else { #(0, 0) }
-    w + h + size.0
+    w + h + size.first
 }
 `)
 	if got["size"] != "#(Int, Int)" {

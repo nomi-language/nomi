@@ -57,7 +57,7 @@ fn step(n: Int) -> Int {
 
 fn add(acc: #(Int, List<Int>), x: Int) -> #(Int, List<Int>) {
     if x < 0 { continue }
-    #(acc.0 + x, acc.1 + [x])
+    #(acc.first + x, acc.second + [x])
 }
 
 struct Acc {

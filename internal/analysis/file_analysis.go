@@ -280,6 +280,10 @@ type FileBodies struct {
 	// accessor as a one-parameter closure over that type. Nil until the
 	// first record.
 	FieldAccessors map[*ast.FieldAccessor]Type
+	// TupleItems maps each field access that reads a tuple's item by its
+	// ordinal name (`pair.first`, a named tuple's `p.second`) to the item's
+	// zero-based index. A struct field named `first` is not in it.
+	TupleItems map[*ast.FieldAccess]int
 	// Placeholders holds each capture parameter `&N` the checker met, by
 	// position, with its length in bytes: the semantic tokens color it as a
 	// parameter. Nil until the first record.

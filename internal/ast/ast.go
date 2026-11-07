@@ -1210,7 +1210,7 @@ func (n *DotVariant) LineNum() int   { return n.Line }
 
 // FieldAccessor is the field accessor shorthand `.name`: a function that
 // reads field `name` from its one argument. A chain `.address.city` reads
-// each field in turn, and a tuple index reads an element (`.0`). Path holds
+// each field in turn, and an ordinal reads a tuple item (`.first`). Path holds
 // the segments in order, each at its own position.
 //
 // It stands only where a function is expected. The analyzer types it from

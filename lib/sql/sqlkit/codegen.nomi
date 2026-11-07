@@ -776,7 +776,7 @@ fn generated(r: Resolver, text: String) -> #(String, List<#(String, String)>) {
 }
 
 fn unresolved(q: Query, col: Int, found: #(String, List<String>)) -> Problem {
-    at_annotation(q, col, found.0, found.1)
+    at_annotation(q, col, found.first, found.second)
 }
 
 // The function a query generates, or what is wrong with it.
@@ -1376,7 +1376,7 @@ fn field_of(
         #(Some(t), _) ->
             case resolve(r, t) {
                 Ok(needs) -> #(field, needs, None)
-                Err(found) -> #(field, [], Some(at(found.0, found.1)))
+                Err(found) -> #(field, [], Some(at(found.first, found.second)))
             }
 
         #(None, Some(_)) ->

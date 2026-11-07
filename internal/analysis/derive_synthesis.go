@@ -1432,7 +1432,7 @@ func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 			Col:      col,
 		},
 	}
-	// Tuple inner type → element-wise equality on `.0`, `.1`, ...
+	// Tuple inner type → element-wise equality on `.first`, `.second`, ...
 	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
 		// Note: a 1-arity FuncType with Return == nil shouldn't occur from
 		// the parser (`type Name (Int)` is grouped, not a tuple), but if
@@ -1441,8 +1441,8 @@ func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 		parts := make([]ast.Node, len(ft.Params))
 		for i := range ft.Params {
 			parts[i] = equatableEqualsCall(
-				fieldAccess(identExpr("av", line, col), strconv.Itoa(i), line, col),
-				fieldAccess(identExpr("bv", line, col), strconv.Itoa(i), line, col),
+				fieldAccess(identExpr("av", line, col), tupleItemName(i), line, col),
+				fieldAccess(identExpr("bv", line, col), tupleItemName(i), line, col),
 				line, col,
 			)
 		}
@@ -1796,10 +1796,18 @@ func exprStmt(e ast.Node, line, col int) *ast.ExprStmt {
 	return &ast.ExprStmt{Expr: e, Line: line, Col: col}
 }
 
+// tupleItemName is the ordinal name a derived body reads a named tuple's
+// item i by (`inner.first`). A tuple wider than the ordinals go has no name
+// for its later items, and a derive over one reports the missing field.
+func tupleItemName(i int) string {
+	name, _ := ast.TupleOrdinal(i)
+	return name
+}
+
 // fieldAccess returns `*ast.FieldAccess{Object: obj, Field: name, ...}`,
 // matching the postfix-DOT shape the parser produces for `expr.field`.
-// Used to build both `a.x` (struct fields) and `av.0` (tuple element by
-// numeric index).
+// Used to build both `a.x` (struct fields) and `av.first` (tuple item by
+// ordinal name).
 func fieldAccess(obj ast.Node, fieldName string, line, col int) *ast.FieldAccess {
 	return &ast.FieldAccess{
 		Object: obj,
@@ -2576,7 +2584,7 @@ func hashableVariantBody(v ast.EnumVariant, index int, line, col int) ast.Node {
 // hashableDistinctStmts handles `type Name InnerType` and zero-sized
 // `type Name`. Zero-sized → body is the IntLit `0`. For tuple inner: unwrap
 // then mix the component hashes via tuple-element field access on the
-// unwrapped binding (`inner.0`, `inner.1`, ...). For non-tuple inner:
+// unwrapped binding (`inner.first`, `inner.second`, ...). For non-tuple inner:
 // unwrap then delegate to `Hashable.hash(inner)` on the unwrapped value.
 func hashableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 	if t.InnerTypeExpr == nil {
@@ -2595,7 +2603,7 @@ func hashableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 		parts := make([]ast.Node, len(ft.Params))
 		for i := range ft.Params {
 			parts[i] = hashableHashCall(
-				fieldAccess(identExpr("inner", line, col), strconv.Itoa(i), line, col),
+				fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col),
 				line, col,
 			)
 		}
@@ -2704,7 +2712,7 @@ func intLit(n int64, line, col int) *ast.IntLit {
 //     all variants j > i. Variant declaration order determines the total
 //     order — same convention as Hashable's variant index.
 //   - Distinct type: zero-sized → `Equal`; tuple inner → unwrap into `av` /
-//     `bv` and lexicographic-compare on `.0`, `.1`, ...; primitive / generic
+//     `bv` and lexicographic-compare on `.first`, `.second`, ...; primitive / generic
 //     / qualified inner → unwrap and delegate to `Comparable.compare`.
 //
 // Position info on every synthesized node points at the type decl's line/col
@@ -2971,7 +2979,7 @@ func comparableVariantPayload(v ast.EnumVariant, line, col int) ast.Node {
 
 // comparableDistinctStmts handles `type Name InnerType` and zero-sized
 // `type Name`. Zero-sized → body is the bare `Equal` ident. For tuple inner:
-// unwrap into `av` / `bv`, then lex-compare on `.0`, `.1`, ... For non-tuple
+// unwrap into `av` / `bv`, then lex-compare on `.first`, `.second`, ... For non-tuple
 // inner: unwrap then delegate to `Comparable.compare(av, bv)`.
 func comparableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 	if t.InnerTypeExpr == nil {
@@ -2997,8 +3005,8 @@ func comparableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 		pairs := make([]exprPair, len(ft.Params))
 		for i := range ft.Params {
 			pairs[i] = exprPair{
-				left:  fieldAccess(identExpr("av", line, col), strconv.Itoa(i), line, col),
-				right: fieldAccess(identExpr("bv", line, col), strconv.Itoa(i), line, col),
+				left:  fieldAccess(identExpr("av", line, col), tupleItemName(i), line, col),
+				right: fieldAccess(identExpr("bv", line, col), tupleItemName(i), line, col),
 			}
 		}
 		stmts = append(stmts, exprStmt(lexCompare(pairs, line, col), line, col))
@@ -3106,7 +3114,7 @@ func synthesizeDeriveDisplay(typeNode ast.Node, site synthSite) []ast.Node {
 //     the value level, so its output is the embedded value's output
 //     unwrapped.
 //   - Distinct primitive:  `"TypeName(<iface(inner)>)"`
-//   - Distinct tuple:      `"TypeName(<iface(inner.0)>, <iface(inner.1)>, ...)"`
+//   - Distinct tuple:      `"TypeName(<iface(inner.first)>, <iface(inner.second)>, ...)"`
 //   - Distinct zero-sized: bare static `"TypeName"`
 //
 // The body uses string-interpolation AST (`*ast.StringInterp` /
@@ -3261,7 +3269,7 @@ func stringifyVariantBody(iface string, v ast.EnumVariant, wrapping map[string]b
 
 // stringifyDistinctStmts handles `type Name InnerType` and the zero-sized
 // `type Name`. Zero-sized → static `"TypeName"`. For tuple inner: unwrap
-// into `inner` then render `TypeName(<iface inner.0>, <iface inner.1>, ...)`.
+// into `inner` then render `TypeName(<iface inner.first>, <iface inner.second>, ...)`.
 // For non-tuple inner: unwrap then render `TypeName(<iface inner>)`.
 func stringifyDistinctStmts(iface string, t *ast.TypeDef, line, col int) []ast.Node {
 	if t.InnerTypeExpr == nil {
@@ -3279,7 +3287,7 @@ func stringifyDistinctStmts(iface string, t *ast.TypeDef, line, col int) []ast.N
 	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 1 {
 		exprs := make([]ast.Node, len(ft.Params))
 		for i := range ft.Params {
-			exprs[i] = fieldAccess(identExpr("inner", line, col), strconv.Itoa(i), line, col)
+			exprs[i] = fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col)
 		}
 		// `Pair(1, "x")`: the call that builds it.
 		stmts = append(stmts, exprStmt(stringifyTupleLikeBody(iface, t.Name, exprs, line, col), line, col))
@@ -3506,7 +3514,7 @@ func toJsonDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 	if ft, isTuple := t.InnerTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
 		items := make([]ast.Node, len(ft.Params))
 		for i := range ft.Params {
-			items[i] = toJsonCall(fieldAccess(identExpr("inner", line, col), strconv.Itoa(i), line, col), line, col)
+			items[i] = toJsonCall(fieldAccess(identExpr("inner", line, col), tupleItemName(i), line, col), line, col)
 		}
 		stmts = append(stmts, exprStmt(jsonArr(items, line, col), line, col))
 		return stmts

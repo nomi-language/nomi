@@ -3660,7 +3660,7 @@ fn vary_on(headers: Headers, name: String) -> Headers {
 //!     user_ok and password_ok
 //! }
 //!
-//! hello = fn r: Request -> Response{body: Body.Text("hello ${Request.basic_auth(r)!.0}")}
+//! hello = fn r: Request -> Response{body: Body.Text("hello ${Request.basic_auth(r)!.first}")}
 //! app = hello |> http.basic_auth("admin", admin_only)
 //! visit = http_testing.request(Method.Get, "/admin")
 //!

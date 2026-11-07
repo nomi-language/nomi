@@ -736,10 +736,6 @@ func emitNode(n ast.Node) Doc {
 	case *ast.Tap:
 		return emitTap(v)
 	case *ast.FieldAccess:
-		if lit, ok := decimalIntReceiver(v.Object); ok && startsWithDigit(v.Field.Name) {
-			// `0 .0` written `0.0` would lex as one Float.
-			return Concat(Text("("), emit(lit), Text(")."), Text(v.Field.Name))
-		}
 		if comments := triviaComments(v.Object); len(comments) > 0 {
 			// `self // note` then `.get(b)` on the next line: the comment
 			// ends the receiver's line and the access continues below it.
@@ -1818,28 +1814,6 @@ func emitGroupedExpr(v *ast.GroupedExpr) Doc {
 		return emit(v.Expr)
 	}
 	return Concat(Text("("), emit(v.Expr), Text(")"))
-}
-
-// decimalIntReceiver returns the Int literal a field read's receiver is,
-// through any parentheses, when the literal prints as decimal digits: a
-// number field written straight after it would lex as a Float's fraction.
-// A hex, binary or octal literal ends at the dot, so it needs no guard.
-func decimalIntReceiver(n ast.Node) (*ast.IntLit, bool) {
-	for g, ok := n.(*ast.GroupedExpr); ok && g.Expr != nil; g, ok = n.(*ast.GroupedExpr) {
-		n = g.Expr
-	}
-	lit, ok := n.(*ast.IntLit)
-	if !ok {
-		return nil, false
-	}
-	if len(lit.Lexeme) > 1 && lit.Lexeme[0] == '0' && strings.ContainsRune("xXbBoO", rune(lit.Lexeme[1])) {
-		return nil, false
-	}
-	return lit, true
-}
-
-func startsWithDigit(s string) bool {
-	return s != "" && s[0] >= '0' && s[0] <= '9'
 }
 
 // emitMarked writes the expression a postfix `!` or `?` is written

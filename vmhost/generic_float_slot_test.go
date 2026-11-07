@@ -14,7 +14,7 @@ func TestGenericFloatSlot_FloatsRunAndIntsAreRejected(t *testing.T) {
 import std::random.Generator
 
 fn weight<T>(pair: #(Float, T)) -> Float {
-    pair.0
+    pair.first
 }
 
 fn main() {

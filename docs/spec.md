@@ -907,8 +907,10 @@ Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#tuples).
 
 A tuple is written `#(a, b, ...)`: fixed-size, positional, of mixed types,
 with at least two items. Its type is written the same way, `#(Int, String)`,
-and so is its pattern. `t.0`, `t.1`, ... read its items. A tuple type is
-structural: two tuples of the same item types have the same type.
+and so is its pattern. Its items are read by ordinal name, counting from
+one as captures do: `t.first`, `t.second`, `t.third`, ... up to
+`t.twentieth`. A tuple type is structural: two tuples of the same item types
+have the same type.
 
 ```nomi
 fn divide(x: Int, y: Int) -> #(Int, Int) {
@@ -918,9 +920,23 @@ fn divide(x: Int, y: Int) -> #(Int, Int) {
 fn main() {
     #(q, r) = divide(10, 3)
     dbg #(q, r) // #(3, 1)
-    dbg divide(7, 2).1 // 1
+    dbg divide(7, 2).second // 1
 }
 ```
+
+A named tuple, a distinct type over a tuple (§4 *Distinct Types Over
+Tuples and Maps*), reads its items the same way: `Pair(1, "x").first` is
+`1`. Only a tuple has ordinal names; a struct's field called `first` is an
+ordinary field.
+
+Items are never read by number. `t.0` is the error
+`` tuple items are read by ordinal name, not by number: write `t.first` ``,
+whose fix writes the ordinal, and `t.1.0` is the same error for
+`t.second.first`. An item past the twentieth has no name: `t.20` is
+`` tuple items are read by ordinal name, `.first` to `.twentieth`, and item 21 has none ``,
+and such an item is bound by a pattern (`#(a, b, ...)`). A tuple that wide
+is better written as a struct. An ordinal past a tuple's last item is
+`` #(Int, Int) has 2 items, so it has no `third`; its last is `second` ``.
 
 `#(1)` is
 `` a tuple has at least two elements; `(x)` is grouping. Use a struct or distinct type if you need a wrapper ``,
@@ -1658,6 +1674,9 @@ none.
 The named literal checks each element: `Pair("x", 1)` is
 `element 1 of Pair: expected Int, got String`, and `Pair(1)` is
 `Pair wraps #(Int, String), got Int`. Patterns mirror construction (§10).
+A named tuple reads its items by ordinal name, as its tuple does:
+`Pair(1, "x").second` is `"x"`, and `Iter.map(pairs, .first)` reads each
+pair's first item.
 
 #### Opaque distinct types
 
@@ -1675,7 +1694,7 @@ functions. These are rejected:
 |---|---|
 | `PositiveInt(5)`, `Date{...}`, `Status.Active` (construction) | rejected |
 | `PositiveInt(n) = p`, a `case` on its variants (destructuring) | rejected |
-| `d.year` (field access) | rejected |
+| `d.year`, a named tuple's `p.first` (field and item access) | rejected |
 | `Struct.update(d, #{year: 1})`, `#{..d, year: 1}` (a patch naming a field) | rejected |
 
 Inside the defining file every form works. An opaque enum's variants are
@@ -2908,9 +2927,9 @@ fn main() {
 Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#field-accessors).
 
 `.name` is a function that reads field `name` from its argument. A chain
-`.address.city` reads one field after another, and a tuple index reads an
-item (`.0`, `.1.0`). A lowercase name after the dot is a field; a
-capitalized one is a `.Variant`.
+`.address.city` reads one field after another, and an ordinal reads a
+tuple's item (`.first`, `.second.first`, §4 *Tuples*). A lowercase name
+after the dot is a field; a capitalized one is a `.Variant`.
 
 ```nomi
 struct User {
@@ -3645,8 +3664,9 @@ fn main() {
 
 Taught in [Structs, Enums and Distinct Types](/structs-enums-distinct/#structs).
 
-`value.field` reads a struct's or an anonymous struct's field, and `value.0`,
-`value.1`, ... a tuple's element. Access chains: `user.address.city`.
+`value.field` reads a struct's or an anonymous struct's field, and
+`value.first`, `value.second`, ... a tuple's item (§4 *Tuples*). Access
+chains: `user.address.city`.
 
 - A value of interface type or of type-parameter type has no fields (§14
   *Member access is fail-loud*).
@@ -6749,7 +6769,7 @@ pub import {
 `x.y` and `T.y` must name a member the static type guarantees. A missing member is a compile error where it is written, never a run-time trap. The one exception is a value whose type is still being inferred; the check waits until inference resolves it.
 
 - **A value of a concrete type.** `p.z` must name a field the type declares: `struct 'Point' has no field 'z'`. A function of the type is not a field: where `impl HasName for Person` declares `fn name`, `p.name` is `struct 'Person' has no field 'name'`, whose hint names the call `Person.name(p)` or `HasName.name(p)`. A value with no fields at all is the same error, `() -> Int has no field 'x'`.
-- **A tuple** is indexed by position: `pair.0`, `pair.1`. Indices chain left to right, so `nested.1.0` is `(nested.1).0`. An index is decimal digits with no leading zero: `pair.01` is the error ``tuple index "01" must be written in decimal digits with no leading zero, as in `t.0` or `t.10` ``.
+- **A tuple** and a named tuple read their items by ordinal name: `pair.first`, `pair.second`. Reads chain left to right, so `nested.second.first` is `(nested.second).first`. An ordinal past the last item is an error that names the last (§4 *Tuples*), and `pair.0` is the error that writes `pair.first`.
 - **A value of interface type** has no fields, since an interface declares functions only: `interface 'Struct' has no field 'x'`. A required value is read through a function requirement (§12 *Requiring a Value*), qualified by the interface: `n.name` is `interface 'HasName' has no field 'name'` even when `HasName` declares `fn name`.
 - **A value of type-parameter type** has no fields, bounded or not: ``type parameter `T` has no field 'name'``. Call the bound's function, `T.name(x)`.
 - **A type qualifier** must name a real member: an inherent or interface function, a `once`, or a variant. `List.empty()` is `type 'List' has no member 'empty'`, and `Maybe.Bogus` is `type 'Maybe' has no member 'Bogus'`. `empty` or `new` on `Map`, `Set` or `Vector` adds a hint naming the empty literal (`write the empty map as %{}`). Members of imported types are checked the same way.

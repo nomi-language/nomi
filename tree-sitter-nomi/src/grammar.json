@@ -12039,17 +12039,8 @@
             "value": "."
           },
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "_field_identifier"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "integer"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "_field_identifier"
           },
           {
             "type": "REPEAT",
@@ -12064,17 +12055,8 @@
                   }
                 },
                 {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "SYMBOL",
-                      "name": "_field_identifier"
-                    },
-                    {
-                      "type": "SYMBOL",
-                      "name": "integer"
-                    }
-                  ]
+                  "type": "SYMBOL",
+                  "name": "_field_identifier"
                 }
               ]
             }
@@ -12381,17 +12363,8 @@
                 }
               },
               {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "_field_identifier"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "integer"
-                  }
-                ]
+                "type": "SYMBOL",
+                "name": "_field_identifier"
               }
             ]
           }
@@ -12414,17 +12387,8 @@
                 }
               },
               {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "_field_identifier"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "integer"
-                  }
-                ]
+                "type": "SYMBOL",
+                "name": "_field_identifier"
               }
             ]
           }

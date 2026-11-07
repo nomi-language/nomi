@@ -133,7 +133,7 @@ func TestCapture_APartialNeedsNoExpectedType(t *testing.T) {
 		"no expected type":   "fn f() -> Int {\n    inc = &add(1, &1)\n    inc(2)\n}\n",
 		"called by name":     "fn f() -> Int {\n    inc = &add(&1, b: &2)\n    inc(b: 1, a: 2)\n}\n",
 		"called directly":    "fn f() -> Int { (&add(2, &1))(4) }\n",
-		"inside a tuple":     "fn f() -> Int {\n    t = #(&Int.max(&1, 0), 1)\n    t.0(-3)\n}\n",
+		"inside a tuple":     "fn f() -> Int {\n    t = #(&Int.max(&1, 0), 1)\n    t.first(-3)\n}\n",
 		"a variant":          "fn f() -> Maybe<Int> {\n    wrap = &Some(&1)\n    wrap(1)\n}\n",
 		"partial of partial": "fn f() -> Int {\n    g = &add(&1, b: &2)\n    h = &g(1, b: &1)\n    h(2)\n}\n",
 	} {

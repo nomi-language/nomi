@@ -56,11 +56,11 @@ pub fn best_hands(hands: List<String>) -> Result<List<String>, Error> {
         |> Iter.map(fn hand -> Ok(#(hand, score(hand)?)))
         |> Result.collect()?
 
-    Some(best) = scored |> Iter.map(.1) |> Iter.max() else { return Ok([]) }
+    Some(best) = scored |> Iter.map(.second) |> Iter.max() else { return Ok([]) }
 
     scored
     |> Iter.filter(fn #(_hand, score) -> score == best)
-    |> Iter.map(.0)
+    |> Iter.map(.first)
     |> Iter.to_list()
     |> Ok()
 }
@@ -81,8 +81,8 @@ fn score(hand: String) -> Result<Score, Error> {
         |> Iter.frequencies()
         |> Iter.sort_by(.Descending, fn #(rank, count) -> #(count, rank))
 
-    counts = groups |> Iter.map(.1) |> Iter.to_list()
-    ranks = groups |> Iter.map(.0) |> Iter.to_list()
+    counts = groups |> Iter.map(.second) |> Iter.to_list()
+    ranks = groups |> Iter.map(.first) |> Iter.to_list()
     flush = cards |> Iter.map(.suit) |> Iter.to_set() |> Set.size() == 1
 
     Ok(
