@@ -3031,7 +3031,7 @@ H cfbb19b0fc6f852297e1671c2273a5570f042ffcc58080b0bf25fd569435bfdb
 T ok assert can match an error variant
 T test result: ok. 1 passed, 0 failed
 T
-C translating-text.md:L236
+C translating-text.md:L241
 E 0
 N 0
 H 1030230db848a213a42098dbf99578f22a23da347beaf53788f975fd14bab6aa
@@ -3046,7 +3046,7 @@ T Anna ogląda ten produkt
 T Anna, Ben i Chloé oglądają ten produkt
 T Anna, masz 22 produkty w koszyku
 T
-C translating-text.md:L390
+C translating-text.md:L395
 E 0
 N 0
 H ba640e4c0e96c08217264b9e516dadb00a3697a7a479fe8e095f1ea1b8f28352
@@ -3055,14 +3055,14 @@ T Ships Tuesday, October 20
 T Razem: 27,35 USD
 T Wysyłka: wtorek, 20 października
 T
-C translating-text.md:L467
+C translating-text.md:L472
 E 0
 N 0
 H 84f8991f46beecdfda168d26ac8982e7663b2466be5c030ba443800df4709618
 T Your book has shipped. | Twoja książka została wysłana.
 T Your laptop has shipped. | Twój laptop został wysłany.
 T
-C translating-text.md:L74
+C translating-text.md:L79
 E 0
 N 0
 H 6cd765881f6eed0d7cad6f3cc930980c28d2dbb649c94ff0e8742ae72aadf395
