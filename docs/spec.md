@@ -4263,17 +4263,29 @@ type's usual release or commit: `impl Release for Writer` calls
 `Writer.discard(w)`, and `impl Commit for Writer` calls
 `Writer.close(w)`. In std, `Reader` releases with `Reader.close_quietly`,
 `Writer` with `Writer.discard` and commits with `Writer.close`, `File` with
-`File.close_quietly`, `Child` with `Child.kill`, and `sql.Conn` with
-`sql.close_quietly`. A type of the program's own may implement either.
+`File.close_quietly`, `Child` with `Child.kill`, `http.StreamedResponse`
+(what `http.stream` returns) with `StreamedResponse.close`, and `sql.Conn`
+with `sql.close_quietly`. A type of the program's own may implement either.
 
 **An acquisition must be released.** An acquisition is a call whose result is
-a `Result` with a value of a Release type in its `Ok` (opening can fail:
-`fs.open`, `fs.create`, `process.spawn`, a database driver's `open`), and
-which names no value of a Release type outside a lambda. A call given one
-returns a view of it that its own release covers: a transaction's `Conn`
-from `Conn.begin(conn)`. A Release value a call returns directly, such as
-`Reader.from_text(s)` or `Child.stdout(child)`, and one that is not a call's,
-such as `io.stdout` or a parameter, is no acquisition.
+a value of a Release type, or a `Result` with one in its `Ok`, and which
+names no value of a Release type outside a lambda. Opening can fail
+(`fs.open`, `fs.create`, `process.spawn`, `http.stream`, a database
+driver's `open`) or not (`postgres.pool`, a program's `fn lock() -> Lock`).
+A call given a Release value returns a view of it that its own release
+covers: a transaction's `Conn` from `Conn.begin(conn)`, a child's
+`Child.stdout(child)`. Two calls that return a Release value directly are
+no acquisition:
+
+- a constructor of a variant or distinct type (`Handle(raw)`), which builds
+  the value from parts the body already holds;
+- a call returning a `Reader` or a `Writer`. std makes them over memory
+  (`Reader.from_text(s)`) and borrows them from values of no Release type
+  (`Body.reader(body)`, `Connection.reader(conn)`), none of which the caller
+  releases, so only a `Result` holding one acquires it.
+
+A Release value that is not a call's, such as `io.stdout`, a parameter or a
+struct literal, is no acquisition either.
 
 A name a body binds to an acquired value (`w = fs.create(path)?`, an
 `Ok(r)` arm of a `case` over one, `Ok(r) = fs.open(path) else { ... }`) is
@@ -4288,6 +4300,14 @@ released or handed on in that body:
   argument of a variant or distinct type's constructor (`Ok(r)`,
   `Body.Stream(r)`), wherever that value goes; or another name is bound to
   it.
+
+An acquisition whose value is dropped is the error `` the `Reader` this
+acquires is never released; bind it and write `defer
+Reader.close_quietly(reader)` after it ``: one bound to `_`
+(`_ = fs.open(path)?`), and one that is the last expression of a body whose
+value nothing takes, a test's or a callback's whose result is `Unit` (the
+function `Iter.each` calls). Any other statement whose value is not `Unit`
+is already an error.
 
 Passing it to a call is a use, not a hand-on: the check reads one body and
 does not follow the value into the callee, so a function that releases a
@@ -4331,9 +4351,10 @@ fn save(path: String, rows: List<String>) -> Result<Unit, io.Error> {
 }
 ```
 
-The editor's quick fix for the first error writes the `defer` after the
+The editor's quick fix for an unreleased name writes the `defer` after the
 binding and, for a Commit type, the commit before each return that lacks
-it; the one for the second writes the commit.
+it; the one for a dropped acquisition first binds it to a name; the one for
+a missing commit writes the commit.
 
 ### `break` and `continue`
 

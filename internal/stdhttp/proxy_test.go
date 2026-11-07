@@ -62,7 +62,7 @@ func TestReverseProxy_StreamsAndLogs(t *testing.T) {
 	defer backend.Close()
 	unblock := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { close(first) }))
 	defer unblock.Close()
-	got := run(t, strings.ReplaceAll(strings.ReplaceAll(`import std::http.{self, Client, Request, Response, ReverseProxy}
+	got := run(t, strings.ReplaceAll(strings.ReplaceAll(`import std::http.{self, Client, Request, Response, ReverseProxy, StreamedResponse}
 import std::http_testing
 import std::http_testing.TestServer
 import std::io.{self, Reader}
@@ -72,9 +72,9 @@ fn main() {
     proxy = http.reverse_proxy(ReverseProxy.to(Url.parse("BACKEND")!))
     http_testing.with_server(proxy, fn server -> {
         response = Client.stream(server.client, Request{url: server.url})!
-        defer Response.close(response)
+        defer StreamedResponse.close(response)
 
-        body = http.Body.reader(response.body)
+        body = response.body
         line = Reader.read_line(body)
         io.print("first ${line}")
         _ = http.get(Url.parse("UNBLOCK")!)

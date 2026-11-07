@@ -20,7 +20,7 @@ Client.CheckRedirect | covered | phase 2 | `ClientOptions.redirects: Redirects` 
 Client.Jar | covered | phase 3 | `ClientOptions.cookies: Maybe<CookieJar>`
 Client.Timeout | covered | phase 2 | `ClientOptions.timeout: Maybe<Duration>`
 Client.Get | covered | phase 2 | `Client.get(client, url)`
-Client.Do | covered | phase 2 | `Client.fetch(client, request)` (whole body) and `Client.stream(client, request)` with `defer Response.close(response)` (streaming)
+Client.Do | covered | phase 2 | `Client.fetch(client, request)` (whole body) and `Client.stream(client, request)`, a `StreamedResponse`, with `defer StreamedResponse.close(response)` (streaming)
 Client.Post | covered | phase 2 | `Client.post(client, url, body)`
 Client.PostForm | covered | phase 2 | `Client.post_form(client, url, query)`
 Client.Head | covered | phase 2 | `Client.head(client, url)`

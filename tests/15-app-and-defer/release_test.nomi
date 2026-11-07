@@ -75,3 +75,21 @@ test "a draft handed on is released by the caller" {
 test "an open that fails acquires nothing" {
     assert save("", False) == Err("no name")
 }
+
+// A call that returns a Draft outside a Result acquires one too, so the
+// caller defers its release.
+fn scratch(name: String) -> Draft {
+    io.print("open ${name}")
+    Draft{name}
+}
+
+test "a draft returned directly is released by the caller" {
+    ran = io.capture("", fn -> {
+        d = scratch("d")
+        defer Draft.discard(d)
+        Draft.publish(d)
+    })
+
+    assert ran.value == Ok(Unit)
+    assert ran.output == "open d\npublish d\ndiscard d\n"
+}

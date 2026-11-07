@@ -74,7 +74,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 
 ## Type checker
 
-- [ ] The release rules (spec §9 *Releasing resources*) do not cover a streamed `Response` (`http.stream`), a plain `Response` like the one `http.fetch` returns, so a missing `defer Response.close` is not caught; nor `fs.make_temp_dir`, whose directory is a `String`; nor a `Release` value a call returns outside a `Result` (`fn lock() -> Lock`). A `_ = fs.open(p)?` or a call statement that drops an acquisition is not caught either.
+- [ ] The release rules (spec §9 *Releasing resources*) do not cover `fs.make_temp_dir`, whose directory is a `String`, nor a `Reader` or `Writer` that a program's own function returns outside a `Result` (`fn log() -> Reader { fs.open(path)! }`), which a caller is not held to release.
 - [ ] Unused file-private declarations are not reported.
 - [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = a / b` can fail on a zero divisor and is observable.
 

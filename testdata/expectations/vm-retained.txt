@@ -1751,6 +1751,7 @@
 15-app-and-defer/release_test.nomi:Draft.release	ran
 15-app-and-defer/release_test.nomi:opened	ran
 15-app-and-defer/release_test.nomi:save	ran
+15-app-and-defer/release_test.nomi:scratch	ran
 15-app-and-defer/with_overrides/app.nomi:App.inspect	ran
 15-app-and-defer/with_overrides/app.nomi:Level.inspect	ran
 15-app-and-defer/with_overrides/app.nomi:boot	ran
@@ -4246,7 +4247,6 @@ std/http.nomi:Request.write_to	NETWORK: declared in std/http, std/net or std/tls
 std/http.nomi:Request.write_to default 3	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.body default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.bytes	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Response.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.close default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.content	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.content default 5	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4336,6 +4336,10 @@ std/http.nomi:Status.is_success	NETWORK: declared in std/http, std/net or std/tl
 std/http.nomi:Status.line	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Status.text	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Status.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:StreamedResponse.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:StreamedResponse.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:StreamedResponse.of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:StreamedResponse.release	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:TraceEvent.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:TraceEvent.of_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Tracer.events	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

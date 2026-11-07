@@ -134,7 +134,7 @@ func TestClient_OptionsAndErrors(t *testing.T) {
 	l.Close()
 	got := run(t, strings.ReplaceAll(strings.ReplaceAll(`import std::duration.Duration
 import std::http
-import std::http.{Client, ClientOptions, Error, Redirects, Request, Response}
+import std::http.{Client, ClientOptions, Error, Redirects, Request, Response, StreamedResponse}
 import std::io
 import std::url.Url
 
@@ -169,8 +169,8 @@ fn main() {
     io.print(failure(Client.get(small, Url.join_path(base, ["big"]))))
     io.print(failure(http.get(Url.parse("CLOSED")!)))
     streamed = Client.stream(small, Request{url: Url.join_path(base, ["big"])})!
-    defer Response.close(streamed)
-    io.print("streamed ${Response.bytes(streamed) |> Result.map(Bytes.length) |> Result.map_err(kind)}")
+    defer StreamedResponse.close(streamed)
+    io.print("streamed ${io.Reader.read_all(streamed.body) |> Result.map(Bytes.length)}")
     Client.close_idle(never)
 }
 `, "BASE", s.URL), "CLOSED", closed))

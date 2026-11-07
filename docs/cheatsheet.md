@@ -243,8 +243,9 @@ test result: ok. 1 passed, 0 failed
   returns `Unit`, so a writer's success path ends with `Writer.close(w)?`,
   which commits and reports a failed close, after `defer Writer.discard(w)`,
   which throws the output away on an `Err` or a trap. The checker holds both:
-  an opened resource with no deferred release, and a deferred discard on a
-  path that returns `Ok` without the close, are compile errors.
+  an opened resource with no deferred release, one dropped with
+  `_ = fs.open(p)?`, and a deferred discard on a path that returns `Ok`
+  without the close, are compile errors.
 
 ```nomi-run
 fn parse_age(text: String) -> Result<Int, String> {
