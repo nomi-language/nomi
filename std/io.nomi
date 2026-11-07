@@ -783,37 +783,20 @@ impl Writer {
     ///     Ok(Unit)
     /// }
     /// ```
-    //! import std::fs
-    //! import std::fs_testing.{self, Sandbox}
-    //!
-    //! fn save(rows: List<String>, fail: Bool) -> Result<Unit, Error> {
-    //!     w = fs.create("out.txt", mode: fs.WriteMode.ReplaceAtomically)?
-    //!     defer Writer.discard(w)
-    //!     Writer.write_lines(w, rows)?
-    //!     if fail { return Result.Err(Error.TimedOut) }
-    //!     Writer.close(w)
-    //! }
-    //!
-    //! failed = fs_testing.run(Sandbox{files: %{"out.txt" => "old\n"}}, fn -> save(["new"], True))
-    //! assert failed.value == Result.Err(Error.TimedOut)
-    //! assert fs_testing.text(failed, "/work/out.txt") == Some("old\n")
-    //! assert failed.open == []
-    //!
-    //! saved = fs_testing.run(Sandbox{files: %{"out.txt" => "old\n"}}, fn -> save(["new"], False))
-    //! assert saved.value == Result.Ok(Unit)
-    //! assert fs_testing.text(saved, "/work/out.txt") == Some("new\n")
-    //!
-    //! appended = fs_testing.run(Sandbox{files: %{"log.txt" => "a\n"}}, fn -> {
-    //!     w = fs.create("log.txt", mode: fs.WriteMode.Append)?
-    //!     defer Writer.discard(w)
-    //!     _ = Writer.write_text(w, "b\n")
+    //! #(_, data) = Writer.collect(fn w -> {
+    //!     _ = Writer.write_text(w, "kept")
+    //!     _ = Writer.close(w)
     //!     Writer.discard(w)
-    //!     Writer.close(w)
     //! })
     //!
-    //! assert appended.value == Result.Err(Error.Closed)
-    //! assert fs_testing.text(appended, "/work/log.txt") == Some("a\nb\n")
-    //! assert appended.open == []
+    //! assert Bytes.to_string(data) == Result.Ok("kept")
+    //!
+    //! #(late, _) = Writer.collect(fn w -> {
+    //!     Writer.discard(w)
+    //!     Writer.write_text(w, "x")
+    //! })
+    //!
+    //! assert late == Result.Err(Error.Closed)
     //
     pub host fn discard(w: Writer) -> Unit
 

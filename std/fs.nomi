@@ -363,6 +363,18 @@ pub fn open(path: String) -> Result<Reader, Error> {
 //! assert failed.value == Err(Error.TimedOut)
 //! assert fs_testing.text(failed, "/work/out.txt") == Some("old\n")
 //! assert failed.open == []
+//!
+//! appended = fs_testing.run(Sandbox{files: %{"log.txt" => "a\n"}}, fn -> {
+//!     w = create("log.txt", mode: WriteMode.Append)?
+//!     defer Writer.discard(w)
+//!     _ = Writer.write_text(w, "b\n")
+//!     Writer.discard(w)
+//!     Writer.close(w)
+//! })
+//!
+//! assert appended.value == Err(Error.Closed)
+//! assert fs_testing.text(appended, "/work/log.txt") == Some("a\nb\n")
+//! assert appended.open == []
 //
 pub fn create(path: String, mode: WriteMode = WriteMode.Replace) -> Result<Writer, Error> {
     fs_host.create(path, mode_code(mode))
