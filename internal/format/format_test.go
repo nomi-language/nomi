@@ -358,6 +358,10 @@ func TestFormat_In(t *testing.T) {
 		{"x in xs |> Iter.to_set()\n", "x in xs |> Iter.to_set()\n"},
 		{"x + 1 in xs\n", "x + 1 in xs\n"},
 		{"y = &(&1 in seen)\n", "y = &(&1 in seen)\n"},
+		{"y = &\"id ${&1}\"\n", "y = &\"id ${&1}\"\n"},
+		{"y = &\"a${&1}\" + \"b\"\n", "y = &\"a${&1}\" + \"b\"\n"},
+		{"y = &Sql\"id = ${&1}\"\n", "y = &Sql\"id = ${&1}\"\n"},
+		{"y = &(\"id ${&1}\")\n", "y = &(\"id ${&1}\")\n"},
 		{"y = x\n    in seen\n", "y = x in seen\n"},
 	} {
 		got, err := Format(tc.src)

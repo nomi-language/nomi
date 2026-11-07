@@ -2720,7 +2720,10 @@ body, which is one of:
 
 - a call: `&Int.max(&1, 0)`, `&Some(&1 + 1)`, `&f(&2, &1)`;
 - a parenthesized expression: `&(&1 > 2)`, `&(&1 * 2 + 1)`, `&(not &1)`;
-- a literal or construction: `&Point{x: &1, y: 0}`, `&#(&1, 0)`, `&[&1, 0]`.
+- a literal or construction: `&Point{x: &1, y: 0}`, `&#(&1, 0)`, `&[&1, 0]`,
+  and a string literal of any form, typed literals among them:
+  `&"id ${&1}"` is `fn x -> "id ${x}"`, and `&Sql"id = ${&1}"` is
+  `fn x -> Sql"id = ${x}"`.
 
 ```nomi
 fn main() {
@@ -2728,6 +2731,7 @@ fn main() {
     dbg Iter.map(["ab"], &String.length(&1)) |> Iter.to_list() // [2]
     add: (Int, Int) -> Int = &(&1 + &2)
     dbg add(1, 2) // 3
+    dbg Iter.map([7], &"id ${&1}") |> Iter.to_list() // ["id 7"]
 }
 ```
 
@@ -2735,8 +2739,8 @@ The body is one postfix-level operand, so `&f(&1) + 1` adds 1 to a capture;
 the function of the sum is `&(f(&1) + 1)`. Anything else after `&` is
 ``a capture is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)` or `&(&1 > 2)` ``:
 `&x`, `&f(&1).x` (write `&(f(&1).x)`), `&Int.max` (the function itself is
-`Int.max`). `&not f(&1)` is the error that asks for parentheses, and `& (x)`
-with a space is
+`Int.max`), `&'a'`, `&-1`. `&not f(&1)` is the error that asks for
+parentheses, and `& (x)` with a space is
 ``a capture's `&` is written against its body, with no space: `&(&1 > 2)`, `&f(&1)`, `&Point{x: &1}` ``.
 
 `&N` is parameter N of the capture around it. `&` and a decimal number from

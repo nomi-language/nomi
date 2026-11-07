@@ -1142,7 +1142,8 @@ func (l *lexer) scanOperatorOrDelimiter() {
 	case '&':
 		// `&1`, `&2`, ...: the parameter of that number of the capture
 		// around it, and `&` written against a call, a parenthesized
-		// expression or a literal starts a capture (spec §7, *Captures*).
+		// expression or a literal, a string's quote among them, starts a
+		// capture (spec §7, *Captures*).
 		// `&&&` is bitwise and. `&&` is the C-family spelling of `and`, so
 		// it is one ILLEGAL token that says so.
 		if l.peekAt(1) == '&' && l.peekAt(2) == '&' {
@@ -1169,10 +1170,14 @@ func (l *lexer) scanOperatorOrDelimiter() {
 			l.advance()
 			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&&",
 				Problem: "Nomi spells logical and `and`: write `a and b`, not `a && b`", Line: startLine, Col: startCol})
-		} else {
+		} else if next := l.peekAt(1); next == ' ' || next == '\t' || next == '\n' || next == '\r' || next == 0 {
 			l.advance()
 			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&", Line: startLine, Col: startCol,
 				Problem: "a capture's `&` is written against its body, with no space: `&(&1 > 2)`, `&f(&1)`, `&Point{x: &1}`"})
+		} else {
+			l.advance()
+			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&", Line: startLine, Col: startCol,
+				Problem: token.CaptureBodyProblem})
 		}
 	case '?':
 		l.advance()
@@ -1369,7 +1374,7 @@ func isDigit(ch byte) bool {
 // for the C-family negation `&!f(&1)`.
 func startsCaptureBody(ch byte) bool {
 	switch {
-	case ch == '(', ch == '[', ch == '#', ch == '%', ch == '.', ch == '!':
+	case ch == '(', ch == '[', ch == '#', ch == '%', ch == '.', ch == '!', ch == '"', ch == '`':
 		return true
 	case ch >= 'a' && ch <= 'z', ch >= 'A' && ch <= 'Z':
 		return true

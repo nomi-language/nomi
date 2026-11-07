@@ -11,7 +11,8 @@ import (
 // "Use a capture" rewrites a lambda as the capture it says (spec §7,
 // *Captures*): `fn s -> s > 50` becomes `&(&1 > 50)`, `fn l
 // -> Set.contains(letters, l)` becomes `&Set.contains(letters, &1)`, `fn
-// x -> Point{x: x, y: 0}` becomes `&Point{x: &1, y: 0}`. "Write as a
+// x -> Point{x: x, y: 0}` becomes `&Point{x: &1, y: 0}`, `fn x -> "id ${x}"`
+// becomes `&"id ${&1}"`. "Write as a
 // lambda" is the way back: a capture becomes `fn x -> ...`, each parameter
 // named for the callee's parameter it fills, else `x`, `y`, ...
 //
@@ -23,7 +24,8 @@ import (
 //   - it has one parameter, or two, each a plain name with no annotation
 //     and no default;
 //   - its body is one expression, not a block: a call, an operator other
-//     than `and`, `or` and `|>`, or a struct or tuple literal;
+//     than `and`, `or` and `|>`, a struct or tuple literal, or a
+//     one-line string whose slots hold the parameters;
 //   - each parameter stands in that expression exactly once, as a whole
 //     argument, operand or field, in the order the parameters are written;
 //   - the checker expected a function type of its arity where it stands,
@@ -110,6 +112,15 @@ func (r *refactorRequest) lambdaPlaceholder(l *ast.Lambda) (placeholderRewrite, 
 		}
 	case *ast.TupleLit:
 		operands = e.Items
+	case *ast.StringInterp:
+		if e.Triple {
+			return none, notPlaceholderShape
+		}
+		for _, part := range e.Parts {
+			if se, ok := part.(ast.StringExpr); ok {
+				operands = append(operands, se.Expr)
+			}
+		}
 	default:
 		return none, notPlaceholderShape
 	}
@@ -199,7 +210,8 @@ func (r *refactorRequest) placeholderText(l *ast.Lambda, uses []placeholderUse) 
 	}
 	var b strings.Builder
 	_, literal := l.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.StructLit)
-	if _, tuple := l.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.TupleLit); tuple {
+	switch l.Body.Stmts[0].(*ast.ExprStmt).Expr.(type) {
+	case *ast.TupleLit, *ast.StringInterp:
 		literal = true
 	}
 	_, call := l.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.Call)

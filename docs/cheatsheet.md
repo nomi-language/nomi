@@ -267,7 +267,8 @@ test result: ok. 1 passed, 0 failed
 - A fold's starting value comes before its callback:
   `Iter.reduce(xs, 0, fn acc, x -> acc + x)`. So do `Iter.scan`,
   `Iter.map_reduce` and `Iter.loop`.
-- A capture is a short lambda: `&(&1 * 10)`, `&Map.get(m, &1)`.
+- A capture is a short lambda: `&(&1 * 10)`, `&Map.get(m, &1)`,
+  `&"id ${&1}"`.
 - There are no `for` or `while` loops. Use `Iter` functions, recursion (tail
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
