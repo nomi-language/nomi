@@ -63,7 +63,7 @@ func arithCases() []arithCase {
 		{ir.OpSub, dec, "Decimal -", ir.ShapeDecimal, 0},
 		{ir.OpMul, dec, "Decimal *", ir.ShapeDecimal, 0},
 		{ir.OpNeg, dec, "Decimal neg", ir.ShapeDecimal, 0},
-		{ir.OpDiv, dec, "Decimal /", ir.ShapeDecimal, ir.FaultUndefined},
+		{ir.OpDiv, dec, "Decimal /", ir.ShapeDecimal, ir.FaultDivByZero},
 		{ir.OpRem, dec, "Decimal %", ir.ShapeDecimal, ir.FaultUndefined},
 	}
 }

@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 81
-declared-cases 934
+declared-cases 935
 failing 0
 C actors
 E 0
@@ -242,8 +242,8 @@ T ok Currency.is_iso
 T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
-N 23
-H efd1bb84190840a3ccbb3776c4630e5ae6ce3a61f35992f75377156c599db549
+N 24
+H 60337515310cf3ac1609ec880954e0f21d0936a42d2bad8dfb4375a6d55d3c76
 T ok Decimal.to_int
 T ok Decimal.to_float
 T ok Decimal.divide
@@ -265,6 +265,7 @@ T ok Decimal.parse_in
 T ok Decimal.parse_percent_in
 T ok Decimal.to_string (impl Display for Decimal)
 T ok Decimal.empty_sum (impl Summable for Decimal)
+T ok Decimal.divide Divide<Decimal, Decimal> (impl Divide<Decimal, Decimal> for Decimal)
 T ok Decimal.empty_product (impl Productable for Decimal)
 T ok Decimal.step_by (impl Steppable for Decimal)
 C duration

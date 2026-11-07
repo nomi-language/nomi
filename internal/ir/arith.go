@@ -361,9 +361,9 @@ func (a *Arith) Rhs() Temp { return a.rhs }
 //     input including a zero divisor, and `rt.DivFloat` is Go's own `/`.
 //   - Float `%` is undefined: the checker rejects it, and `rt.ModFloat`
 //     always traps.
-//   - Decimal `+ - *` and unary `-` are exact and never fail. `/` and `%` are
-//     undefined: the checker rejects both, `rt.ModDecimal` always traps, and
-//     the VM refuses a Decimal `/`.
+//   - Decimal `+ - *` and unary `-` are exact and never fail. `/` rounds to
+//     34 significant digits and faults on a zero divisor only. `%` is
+//     undefined: the checker rejects it, and `rt.ModDecimal` always traps.
 func (a *Arith) Faults() Faults {
 	switch a.dom {
 	case DomainInt:
@@ -380,7 +380,10 @@ func (a *Arith) Faults() Faults {
 		}
 		return 0
 	case DomainDecimal:
-		if a.op == OpDiv || a.op == OpRem {
+		switch a.op {
+		case OpDiv:
+			return FaultDivByZero
+		case OpRem:
 			return FaultUndefined
 		}
 		return 0

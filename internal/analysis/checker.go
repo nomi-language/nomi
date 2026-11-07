@@ -7230,10 +7230,6 @@ func (c *checker) checkOperatorBinary(n *ast.Binary, left, right, expected Type)
 	if !ok {
 		return left
 	}
-	if n.Op == "/" && decimalDivision(left, right) {
-		c.addError(n.Line, n.Col, decimalDivisionMessage)
-		return TypeDecimal
-	}
 	if result, ok := c.checkOperatorInterface(n, opIface, left, right, expected); ok {
 		return result
 	}
@@ -7254,33 +7250,6 @@ func (c *checker) checkOperatorBinary(n *ast.Binary, left, right, expected Type)
 	c.addError(n.Line, n.Col, fmt.Sprintf(
 		"binary %s operands must use a left-hand type that implements %s, got %s", n.Op, opIface.Interface, left))
 	return left
-}
-
-// decimalDivisionMessage is the error at a `/` with a Decimal operand.
-// Decimal has no `/`: whether an exact quotient terminates depends on the
-// divisor's value, so an operator that stopped the program on `10d / 3d`
-// would pass tests that divide by 2 and stop in production on 3. The two
-// functions it names are the divisions std/decimal declares.
-const decimalDivisionMessage = "Decimal has no `/`: write `Decimal.divide(a, b, scale, mode)` to round, " +
-	"or `Decimal.divide_exact(a, b)` for a quotient that must terminate"
-
-// decimalDivision reports whether `left / right` divides a Decimal: a
-// Decimal on the left, or one on the right of an Int, a Float or a value
-// whose type is not known yet. A Decimal on the right of any other type is
-// that type's own `Divide` impl to answer (`impl Divide<Decimal, Money> for
-// Money`).
-func decimalDivision(left, right Type) bool {
-	l, r := resolveTypeVar(left), resolveTypeVar(right)
-	if l == TypeDecimal {
-		return true
-	}
-	if r != TypeDecimal {
-		return false
-	}
-	if _, unknown := l.(*TypeVar); unknown {
-		return true
-	}
-	return l == TypeInt || l == TypeFloat
 }
 
 func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterface, left, right, expected Type) (Type, bool) {
@@ -9211,11 +9180,6 @@ func (c *checker) recordPartialOperatorCallType(n *ast.Call, ft *FuncType) {
 // finishOperatorInterfaceCall selects the impl of an operator function's
 // call `Type.add(a, b)` from its operands' types and answers its result.
 func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInterface, left, right, expected Type) (Type, bool) {
-	if opIface.Op == "/" && decimalDivision(left, right) {
-		at := operandPos(n, n.Line, n.Col)
-		c.addError(at.Line, at.Col, decimalDivisionMessage)
-		return TypeDecimal, true
-	}
 	rhsExpected, result, matched, ambiguous, _ := c.selectOperatorImpl(opIface, left, right, expected)
 	if len(ambiguous) > 0 {
 		at := operandPos(n, n.Line, n.Col)

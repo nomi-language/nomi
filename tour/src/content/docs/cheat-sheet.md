@@ -84,6 +84,11 @@ test result: ok. 1 passed, 0 failed
   `${...}` is escaped for where it stands. A one-line fragment quotes its
   attributes with `'`, since `"` ends the literal:
   `Html"<b class='x'>${n}</b>"`. Several lines go in `Html"""..."""`.
+- A `Decimal` literal ends in `d`: `1.50d`. `+`, `-` and `*` are exact, and
+  `/` rounds to 34 significant digits, half-even, keeping an exact quotient
+  exact: `10.00d / 4d == 2.5d`. `Decimal.divide(a, b, 2, .HalfEven)` names the
+  scale instead. An `Int` and a `Decimal` never mix in one operator: write
+  `Int.to_decimal(n) / 100d`.
 - The constants are `True`, `False`, `None` and `Unit`. There is no `null`.
   Each is a pattern as well: `Ok(Unit) -> ...` matches a `Result<Unit, E>`.
 
@@ -112,6 +117,7 @@ test "literals" {
     assert %{"a" => 1, "b" => 2} == %{"b" => 2, "a" => 1}
     assert "${name} has ${count}" == "Ada has 2"
     assert pair.second == name
+    assert Int.to_decimal(1999) / 100d == 19.99d
     assert `a\n` == "a\\n"
     assert [first, ..rest] = [1, 2, 3]
     assert first == 1 and rest == [2, 3]

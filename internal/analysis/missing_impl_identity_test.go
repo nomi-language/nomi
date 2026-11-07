@@ -274,7 +274,7 @@ func TestImplIdentity_TheFallbackPopulationIsClosed(t *testing.T) {
 // follow-on with a known mechanism, not an oversight.
 const implIdentityFallbackPopulation = "Byte/BitwiseAnd Byte/BitwiseNot Byte/BitwiseOr Byte/BitwiseXor " +
 	"Bytes/Add Chunks/Iter Cron/CheckedLiteral Date/Add Date/Subtract DateTime/Add " +
-	"DateTime/Subtract Decimal/Add Decimal/Multiply " +
+	"DateTime/Subtract Decimal/Add Decimal/Divide Decimal/Multiply " +
 	"Decimal/Subtract Duration/Add Duration/Divide " +
 	"Duration/Multiply Duration/Subtract Float/Add Float/Divide " +
 	"Float/Multiply Float/Subtract Instant/Add Instant/Subtract " +

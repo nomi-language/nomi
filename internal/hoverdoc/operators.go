@@ -220,7 +220,7 @@ func arithmeticNote(op string, t analysis.Type) string {
 		return "IEEE 754: never traps."
 	case analysis.TypeDecimal:
 		if op == "/" {
-			return "Decimal has no `/`; use `Decimal.divide` to round or `Decimal.divide_exact`."
+			return "Rounds half-even to 34 significant digits; `Decimal.divide` names a scale. Traps on division by zero."
 		}
 		return "Exact: never rounds."
 	case analysis.TypeString:

@@ -804,10 +804,10 @@ and `Float`.
   (`1.50d * 1.5d == 2.250d`). Rounding happens only in functions that name a
   `RoundingMode` ([std::decimal](/reference/decimal/)). There is no global
   precision or rounding context.
-- `Decimal` has no `/`, since whether an exact quotient exists depends on
-  the divisor's value (`10d` by `4d` is `2.50d`; `10d` by `3d` has none).
-  `a / b` with a `Decimal` operand is the error
-  ``Decimal has no `/`: write `Decimal.divide(a, b, scale, mode)` to round, or `Decimal.divide_exact(a, b)` for a quotient that must terminate``.
+- `/` rounds a quotient that does not end to 34 significant digits,
+  half-even (`10d / 3d` is `3.333333333333333333333333333333333d`), and an
+  exact quotient keeps its smallest scale (`10.00d / 4d` is `2.5d`). §8
+  *Decimal arithmetic* gives the rule.
 - `Decimal` has no NaN and no infinities. Division by zero traps, as for
   `Int`.
 - The scale shows in display (`1.50d` prints `1.50`) but not in equality:
@@ -3345,21 +3345,39 @@ Floored division and modulo, powers, roots and digits are functions in
 
 Taught in [Scalars and Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
 
-`Decimal` (§4 *Primitive Types*) has `+`, `-`, `*`, the comparisons and
+`Decimal` (§4 *Primitive Types*) has `+`, `-`, `*`, `/`, the comparisons and
 equality. `+`, `-` and `*` never round. The scale grows as needed: `1.50d +
 1.5d == 3.00d` and `1.50d * 1.5d == 2.250d`.
 
-`Decimal` has no `/` and no `%`. Whether a quotient terminates in base 10
-depends on the divisor's value, so an operator would work on `10.00d / 4d` and
-fail on `10d / 3d`.
+`/` rounds. A quotient is kept to 34 significant digits, rounded half-even,
+which is IEEE 754 decimal128's precision (Java's `MathContext.DECIMAL128`):
+enough for any amount of money and any rate applied to it.
 
-- `a / b` with a `Decimal` on either side, and `Divide.divide` on decimals, is
-  a compile error at the operator: ``Decimal has no `/`: write
-  `Decimal.divide(a, b, scale, mode)` to round, or `Decimal.divide_exact(a, b)`
-  for a quotient that must terminate``.
-- [std::decimal](/reference/decimal/)'s `Decimal.divide` rounds to a scale
-  and `RoundingMode`, and `Decimal.divide_exact` returns `None` for a
-  quotient that does not terminate.
+- The digits are counted from the quotient's first non-zero digit, so
+  `1d / 3000d` keeps 34 threes after `0.000`.
+- A quotient is never rounded left of the decimal point: one whose whole part
+  has more than 34 digits keeps all of them, at scale 0.
+- The result has no trailing zeros after the point. A quotient that ends
+  within its 34 digits is therefore exact, at the smallest scale that holds
+  it, whatever the operands' scales: `10.00d / 4d` is `2.5d`, `1d / 4d` is
+  `0.25d` and `6.00d / 3d` is `2d`. `Decimal.scale` reads that scale (`1`,
+  `2` and `0`) and `Decimal.to_string` prints it (`"2.5"`, `"0.25"`, `"2"`).
+- A quotient that does not end has all 34 digits: `10d / 3d` is
+  `3.333333333333333333333333333333333d` and `2d / -3d` is
+  `-0.6666666666666666666666666666666667d`.
+- A zero divisor traps as `Int`'s `/` does: `line N: division by zero`.
+- `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
+  and `Decimal` meets a `Divide<Decimal, Decimal>` bound.
+- `/` takes two `Decimal`s, as `*` does: `1d / 3` is ``binary / type
+  mismatch: Decimal vs Int``.
+
+[std::decimal](/reference/decimal/)'s `Decimal.divide(a, b, scale, mode)`
+rounds to a scale and `RoundingMode` you name, for an answer whose digits are
+fixed (cents, a rate to four places). `Decimal.divide_exact` returns `None`
+for a quotient that does not end.
+
+`Decimal` has no `%`. `a % b` with a `Decimal` operand is the error
+``modulo is not defined on Decimal; `%` takes two Int operands``.
 
 Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
 `True`. Scale is kept for display: `Decimal.scale(1.50d) == 2` and

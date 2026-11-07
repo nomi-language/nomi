@@ -20,63 +20,45 @@ func TestDecimalLiteralsAndOperatorsTypecheck(t *testing.T) {
 	expectNoStdlibErrors(t, errs)
 }
 
-const decimalDivisionText = "Decimal has no `/`: write `Decimal.divide(a, b, scale, mode)` to round, " +
-	"or `Decimal.divide_exact(a, b)` for a quotient that must terminate"
-
-// Decimal has no `/`. Each division with a Decimal operand, written as the
-// operator or through `Divide.divide`, is one error at the operator (or the
-// call), and it names the two divisions std/decimal declares rather than the
-// missing `Divide` impl. An Int or Float on the other side gets the same
-// help, not the operand mismatch.
-func TestDecimalDivisionRejected(t *testing.T) {
+// Decimal has `/`: written as the operator or through `Divide.divide`, a
+// division of two Decimals is a Decimal, and Decimal meets a `Divide` bound.
+// An Int or Float on the other side is the operand mismatch `*` gives.
+func TestDecimalDivisionTypechecks(t *testing.T) {
 	src := `fn quotient(x: Decimal, y: Decimal) -> Decimal {
   x / y
 }
 
-fn f() -> Decimal {
-  a = 1d / 3d
-  b = 1d / 3
-  c = 1 / 3d
-  d = 1.5 / 3d
-  e = Divide.divide(1d, 3d)
-  a + b + c + d + e
-}
-`
-	_, errs := checkSourceWithStdlib(src)
-	errs = withoutUnusedBindingErrors(errs)
-	type at struct{ line, col int }
-	want := []at{{2, 5}, {6, 10}, {7, 10}, {8, 9}, {9, 11}, {10, 7}}
-	var got []at
-	for _, e := range errs {
-		if e.Message != decimalDivisionText {
-			t.Errorf("%d:%d: %q, want the Decimal division error", e.Line, e.Col, e.Message)
-			continue
-		}
-		got = append(got, at{e.Line, e.Col})
-	}
-	if len(got) != len(want) {
-		t.Fatalf("Decimal division errors at %v, want %v", got, want)
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Errorf("Decimal division error %d at %v, want %v", i, got[i], want[i])
-		}
-	}
-}
-
-// Generic code whose bound a Decimal cannot meet is rejected at the call:
-// Decimal implements no `Divide`.
-func TestDecimalDoesNotSatisfyADivideBound(t *testing.T) {
-	src := `fn half<T>(x: T, two: T) -> T where T: Divide<T, T> {
+fn half<T>(x: T, two: T) -> T where T: Divide<T, T> {
   x / two
 }
 
 fn f() -> Decimal {
-  half(3d, 2d)
+  a = 1d / 3d
+  b = Divide.divide(1d, 3d)
+  c = Decimal.divide(1d, 3d)
+  a + b + c + quotient(1d, 2d) + half(3d, 2d)
 }
 `
 	_, errs := checkSourceWithStdlib(src)
-	expectStdlibError(t, errs, "Divide")
+	expectNoStdlibErrors(t, errs)
+}
+
+func TestDecimalMixedDivisionRejected(t *testing.T) {
+	for _, tc := range []struct{ expr, want string }{
+		{"1d / 3", "binary / type mismatch: Decimal vs Int"},
+		{"1 / 3d", "binary / type mismatch: Int vs Decimal"},
+	} {
+		_, errs := checkSourceWithStdlib("fn f() -> Decimal {\n  " + tc.expr + "\n}\n")
+		found := false
+		for _, e := range errs {
+			if e.Message == tc.want {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: want %q, got %v", tc.expr, tc.want, errs)
+		}
+	}
 }
 
 // A Decimal on the right of a type with its own `Divide<Decimal, _>` impl is
@@ -88,7 +70,7 @@ func TestDecimalDivisorOfAUserTypeUsesItsImpl(t *testing.T) {
 
 impl Divide<Decimal, Money> for Money {
   fn divide(lhs: Money, rhs: Decimal) -> Money {
-    Money{amount: Decimal.divide_exact(lhs.amount, rhs) |> Maybe.with_default(0d)}
+    Money{amount: lhs.amount / rhs}
   }
 }
 

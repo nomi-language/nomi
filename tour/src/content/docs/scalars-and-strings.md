@@ -153,11 +153,12 @@ Spec: [Float Special Values](/spec/types/#float-special-values),
 exactly. Use it when a rounding error would be a bug, as with money. A
 decimal literal ends in `d`.
 
-`Decimal` has `+`, `-` and `*` but no `/`, since 10 divided by 3 never ends
-in base 10. `Decimal.divide(10d, 3d, 2, RoundingMode.HalfEven)` rounds to the
-number of digits and the rounding you name (import
-`std::decimal.RoundingMode` to name one), and `Decimal.divide_exact(10d, 4d)`
-returns `Some(2.5d)`, or `None` when the quotient never ends.
+`Decimal`'s `+`, `-` and `*` are exact. `/` keeps 34 significant digits,
+rounded half-even, so `10d / 3d` is `3.333333333333333333333333333333333d`,
+and a quotient that ends is exact with no trailing zeros: `10.00d / 4d` is
+`2.5d`. To round to a number of places, name them and the rounding:
+`Decimal.divide(10d, 3d, 2, RoundingMode.HalfEven)` is `3.33d` (import
+`std::decimal.RoundingMode` to name one).
 
 ## String interpolation and concatenation
 

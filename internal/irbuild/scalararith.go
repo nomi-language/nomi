@@ -114,7 +114,7 @@ func scalarArithOp(owner, method string) (string, bool) {
 		return v.op, true
 	}
 	switch owner {
-	case "Int", "Float", "String":
+	case "Int", "Float", "Decimal", "String":
 	default:
 		return "", false
 	}
