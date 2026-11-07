@@ -102,7 +102,6 @@ Not yet implemented:
 
 - [ ] A static typed literal whose `Ok` value's Debug rendering the VM refuses (a `Regex`, a host handle) shows no value on hover; its `Err` is still reported. A buffer that does not check, or whose project takes its `host fn`s from an embedder's table, gets no literal evaluation. `nomi check` evaluates no double-quoted literal.
 - [ ] Completion inside a statement that does not parse yet solves a generic call's type parameters from its arguments' types alone. A lambda argument or explicit type arguments (`f<Int>(xs)`) leave the result unknown, so `.` after such a call offers nothing.
-- [ ] Go-to-definition on a function a type inherits from an interface default (`Dog.shout(rex)` where `shout` is `Speech`'s default) returns nothing.
 - [ ] Sibling files read from disk parse with error recovery but not the editor's resilient parse, so a syntax error inside one of their functions drops that whole function from an open file's project analysis.
 - [ ] Call hierarchy does not trace an interface-qualified call (`Display.to_string(x)`) to the implementation it dispatches to, and a stdlib function has no outgoing calls.
 - [ ] The fill quick fix is not offered for an `else` binding's non-exhaustive arms.

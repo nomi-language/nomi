@@ -13839,7 +13839,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				"type '%s' impl %s, which each declare '%s' — type-qualified '%s.%s(...)' is ambiguous; qualify by interface, e.g. '%s.%s(...)'",
 				tqTypeName, strings.Join(quoted, " and "), n.Field.Name,
 				tqTypeName, n.Field.Name, providers[0], n.Field.Name))
-			if it, ok := c.reg.Lookup(providers[0]).(*InterfaceType); ok {
+			if it, _ := c.providerInterface(tqBaseName, providers[0]); it != nil {
 				if ft := interfaceMethodFuncType(it, n.Field.Name); ft != nil {
 					return ft
 				}
@@ -13865,11 +13865,18 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		// type-qualified, typed from that interface's signature. The
 		// reference names the interface's method, as `Pairs.second` does,
 		// so a generic default's call records its instantiation there.
+		// The interface need not be in this file's scope: the default is
+		// the type's member as a function the impl writes is, so it is read
+		// from the interface's own declaration when this file names none.
 		if len(providers) == 1 {
-			if it, ok := c.reg.Lookup(providers[0]).(*InterfaceType); ok {
+			if it, home := c.providerInterface(tqBaseName, providers[0]); it != nil {
 				if ft := interfaceMethodFuncType(it, n.Field.Name); ft != nil {
 					if _, recorded := c.fa.References[fieldPos]; !recorded {
-						if msym := c.lookupInterfaceMethodSymbol(providers[0], n.Field.Name); msym != nil {
+						msym := c.lookupInterfaceMethodSymbol(providers[0], n.Field.Name)
+						if home != nil {
+							msym = interfaceMemberIn(home, providers[0], n.Field.Name)
+						}
+						if msym != nil {
 							c.fa.References[fieldPos] = msym
 						}
 					}
@@ -19487,6 +19494,13 @@ func (c *checker) interfacesDeclaringMethod(typeName, method string) []string {
 // meaning. Such an interface counts when an impl of it for this receiver
 // writes the method, the receiver compared by its declaring module
 // (QualifiedReceiver) so another file's same-named type does not.
+//
+// It counts too when the interface declares the method with a body that the
+// impl leaves unwritten: the receiver inherits that default, and spec §12
+// *Item kinds* makes an inherited default reachable through
+// the type exactly as a function the impl writes is, with no import of the
+// interface (`Square.describe(sq)` beside `Square.area(sq)`). The interface
+// is then read from its own declaration (FileAnalysis.unimportedInterface).
 func (c *checker) interfacesWritingMethod(typeName, method string) []string {
 	out := c.interfacesDeclaringMethod(typeName, method)
 	idx := c.fa.Program().ImplIndex
@@ -19506,20 +19520,39 @@ func (c *checker) interfacesWritingMethod(typeName, method string) []string {
 			// interfacesDeclaringMethod asked this one's own declaration.
 			continue
 		}
+		writes := false
 		for _, fn := range idx.IfaceMethodImpls[iface][method] {
 			if fn == nil || idx.ReceiverOf(fn) != typeName {
 				continue
 			}
-			if q := idx.QualifiedReceiver[fn]; q != "" && q != qualified {
+			if !c.fa.sameReceiver(typeName, qualified, idx.QualifiedReceiver[fn]) {
 				continue
 			}
+			writes = true
+			break
+		}
+		if !writes {
+			it, _ := c.fa.unimportedInterface(typeName, iface, method)
+			writes = it != nil
+		}
+		if writes {
 			seen[iface] = true
 			out = append(out, iface)
-			break
 		}
 	}
 	sort.Strings(out)
 	return out
+}
+
+// providerInterface is the declaration of iface, an interface typeName
+// implements, that interfacesWritingMethod counted: the one this file names,
+// else the one the impl's own file names (FileAnalysis.unimportedInterface). home is the
+// file whose scope holds the interface's name, nil for this file.
+func (c *checker) providerInterface(typeName, iface string) (it *InterfaceType, home *FileAnalysis) {
+	if visible, ok := c.reg.Lookup(iface).(*InterfaceType); ok && visible != nil {
+		return visible, nil
+	}
+	return c.fa.unimportedInterface(typeName, iface, "")
 }
 
 // interfacesImplementedBy returns the sorted names of every interface
@@ -19938,10 +19971,19 @@ func interfaceSelfType(iface *InterfaceType) Type {
 }
 
 func (c *checker) lookupInterfaceMethodSymbol(interfaceName, method string) *Symbol {
-	if c == nil || c.fa == nil || c.fa.ModuleScope == nil {
+	if c == nil {
 		return nil
 	}
-	sym := c.fa.ModuleScope.Lookup(interfaceName)
+	return interfaceMemberIn(c.fa, interfaceName, method)
+}
+
+// interfaceMemberIn is the symbol of the function method that the interface
+// fa's scope names interfaceName declares, or nil.
+func interfaceMemberIn(fa *FileAnalysis, interfaceName, method string) *Symbol {
+	if fa == nil || fa.ModuleScope == nil {
+		return nil
+	}
+	sym := fa.ModuleScope.Lookup(interfaceName)
 	if sym == nil {
 		return nil
 	}

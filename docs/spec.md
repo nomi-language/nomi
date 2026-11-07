@@ -5251,6 +5251,12 @@ interface Display {
 - A default is reachable interface-qualified (`Iter.known_count(xs)`) and
   type-qualified on an implementor (`List.known_count(xs)`). Both name one
   function, selected by the type bound to `self`.
+- A default an implementor inherits is the implementor's member exactly as a
+  function its impl writes is. `Square.describe(sq)` needs no import of the
+  interface, as `Square.area(sq)` needs none, wherever the interface and the
+  impl are declared. An import of the interface that only such a call would
+  use is unused, and so an error. The interface-qualified call
+  `Shape.describe(sq)` names the interface and needs it in scope.
 - A default's body calls the interface's other functions bare.
 - A Nomi-bodied default may give its trailing parameters default values
   (`fn announce(value: self, loud: Bool = False) -> String { ... }`). A required
@@ -5581,7 +5587,10 @@ fn main() {
 - `Dog.speak(rex)` is the error `type 'Dog' impl 'Performer' and 'Speaker',
   which each declare 'speak' — type-qualified 'Dog.speak(...)' is ambiguous;
   qualify by interface, e.g. 'Performer.speak(...)'`. This holds wherever the
-  impls are, a third file included.
+  impls are, a third file included, and for defaults the type inherits as for
+  functions its impls write: two interfaces that each give `Dog` a default
+  `speak` make `Dog.speak(rex)` ambiguous, whether or not the calling file
+  imports either.
 - A type's own function may not share a name with a function its interface
   impls write, in any file or order, since Nomi does not overload. Beside `impl
   Multiply<Int, Box> for Box`, an inherent `fn multiply` is the error ``

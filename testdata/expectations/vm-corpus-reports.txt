@@ -97,6 +97,7 @@
 11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi
 11-interfaces-and-impls/container_impls/container_impls_test.nomi
 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi
+11-interfaces-and-impls/defaults_through_the_type/defaults_through_the_type_test.nomi
 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi
 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi
 11-interfaces-and-impls/interface_field_update_test.nomi
