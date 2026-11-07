@@ -1,11 +1,11 @@
-package stdmessageformat_test
+package stdphraseformat_test
 
 import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/mf2"
-	"github.com/nomi-language/nomi/internal/stdmessageformat"
+	"github.com/nomi-language/nomi/internal/stdphraseformat"
 )
 
 var cartItems = mf2.EncodeTable(mf2.Table{
@@ -21,7 +21,7 @@ var cartItems = mf2.EncodeTable(mf2.Table{
 
 func format(locale, count string) string {
 	d := cldrfull.ForProgram([]string{"en", "pl", "ar", "pt"}, "en")
-	return stdmessageformat.Format(d, nil, cartItems, locale, nil, []int64{0}, []string{count}, []string{""}, []string{count})
+	return stdphraseformat.Format(d, nil, cartItems, locale, nil, []int64{0}, []string{count}, []string{""}, []string{count})
 }
 
 func TestFormatPicksTheTextAlongTheLocalesChain(t *testing.T) {
@@ -41,14 +41,14 @@ func TestFormatPicksTheTextAlongTheLocalesChain(t *testing.T) {
 			t.Errorf("%s %s: %q, want %q", c.locale, c.count, got, c.want)
 		}
 	}
-	if got := stdmessageformat.Format(cldrfull.Full(), nil, "not a table", "en", nil, nil, nil, nil, nil); got != stdmessageformat.Fallback {
+	if got := stdphraseformat.Format(cldrfull.Full(), nil, "not a table", "en", nil, nil, nil, nil, nil); got != stdphraseformat.Fallback {
 		t.Errorf("a table that does not decode formats as %q", got)
 	}
 }
 
 func TestRightToLeft(t *testing.T) {
 	for tag, want := range map[string]bool{"ar": true, "he": true, "fa-IR": true, "ur": true, "en": false, "pl": false, "az-Arab": true} {
-		if got := stdmessageformat.RightToLeft(tag); got != want {
+		if got := stdphraseformat.RightToLeft(tag); got != want {
 			t.Errorf("%s: %v, want %v", tag, got, want)
 		}
 	}

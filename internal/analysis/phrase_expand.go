@@ -10,26 +10,26 @@ import (
 	"github.com/nomi-language/nomi/internal/mf2"
 )
 
-// messageModuleAlias is the name a file's message expansions reach
-// std/message by: the alias of a hidden whole-module import the expansion
-// adds (messageImport). No source can write a name with `$`, so the import
+// phraseModuleAlias is the name a file's phrase expansions reach
+// std/phrase by: the alias of a hidden whole-module import the expansion
+// adds (phraseImport). No source can write a name with `$`, so the import
 // takes no name the file has, and the file's code cannot use it.
-const messageModuleAlias = "message$"
+const phraseModuleAlias = "phrase$"
 
-// messageFormatAlias is the alias of the second hidden import, of
-// std/message_format, whose `variant_name` names an enum argument's variant.
-const messageFormatAlias = "message_format$"
+// phraseFormatAlias is the alias of the second hidden import, of
+// std/phrase_format, whose `variant_name` names an enum argument's variant.
+const phraseFormatAlias = "phrase_format$"
 
-// hiddenImportLine is the line of the hidden imports, the message
+// hiddenImportLine is the line of the hidden imports, the phrase
 // expansions' and derived JSON code's (jsonImport): in the band the prelude
 // imports a build prepends are in (isPreludeInjectLine), at a slot the
 // prelude's own statements never reach, so the imports, like theirs, take
 // no source index.
 var hiddenImportLine = synthSlot(synthOriginPrelude, synthIndexCap-1, synthKindEquatable)
 
-// messageImports are `import std::message as message$` and `import
-// std/message_format as message_format$`.
-func messageImports() []ast.Node {
+// phraseImports are `import std::phrase as phrase$` and `import
+// std/phrase_format as phrase_format$`.
+func phraseImports() []ast.Node {
 	l := hiddenImportLine
 	imp := func(module, alias string, col int) *ast.ImportStmt {
 		return &ast.ImportStmt{
@@ -40,22 +40,22 @@ func messageImports() []ast.Node {
 			Col:          col,
 		}
 	}
-	return []ast.Node{imp("message", messageModuleAlias, 1), imp("message_format", messageFormatAlias, 5)}
+	return []ast.Node{imp("phrase", phraseModuleAlias, 1), imp("phrase_format", phraseFormatAlias, 5)}
 }
 
-func hasMessageImport(nodes []ast.Node) bool {
+func hasPhraseImport(nodes []ast.Node) bool {
 	for _, n := range nodes {
 		if imp, ok := n.(*ast.ImportStmt); ok && imp.Line == hiddenImportLine && imp.ModuleAlias != nil &&
-			ast.ImportNodeName(imp.ModuleAlias) == messageModuleAlias {
+			ast.ImportNodeName(imp.ModuleAlias) == phraseModuleAlias {
 			return true
 		}
 	}
 	return false
 }
 
-// messageCatalog is one catalog a file's messages are translated in: one
+// phraseCatalog is one catalog a file's phrases are translated in: one
 // locale's file at the declaring file's path under the catalog directory.
-type messageCatalog struct {
+type phraseCatalog struct {
 	locale string
 	path   string
 	found  bool
@@ -67,16 +67,16 @@ type messageCatalog struct {
 // catalogSet reads each of a file's catalogs once.
 type catalogSet struct {
 	site  *ExpansionSite
-	files map[string]*messageCatalog
+	files map[string]*phraseCatalog
 }
 
-func (s *catalogSet) get(locale string) *messageCatalog {
+func (s *catalogSet) get(locale string) *phraseCatalog {
 	if c, ok := s.files[locale]; ok {
 		return c
 	}
 	m := s.site.Manifest
 	p := filepath.Join(s.site.Root, filepath.FromSlash(m.CatalogDir()), locale, filepath.FromSlash(s.site.ModulePath)+".toml")
-	c := &messageCatalog{locale: locale, path: p}
+	c := &phraseCatalog{locale: locale, path: p}
 	if text, ok := s.site.read(p); ok {
 		c.found, c.text = true, text
 		c.file, c.diags = catalog.Parse(text)
@@ -85,12 +85,12 @@ func (s *catalogSet) get(locale string) *messageCatalog {
 	return c
 }
 
-// messageExpansion is what a `message` keeps on the function it expands
+// phraseExpansion is what a `phrase` keeps on the function it expands
 // into: the declaration, the locales it is checked in and the catalogs it
-// read, for the checks (checkMessage) and the span map.
-type messageExpansion struct {
+// read, for the checks (checkPhrase) and the span map.
+type phraseExpansion struct {
 	decl *ast.KeywordDecl
-	// module is the declaring file's module path, and name the message's
+	// module is the declaring file's module path, and name the phrase's
 	// qualified name.
 	module, name string
 	// source is the source locale, locales the listed ones besides it and
@@ -98,8 +98,8 @@ type messageExpansion struct {
 	source           string
 	locales, partial []string
 	// catalogs are the catalogs of locales and then partial, in order.
-	catalogs []*messageCatalog
-	// wrappers are, by parameter, the std/message function the generated
+	catalogs []*phraseCatalog
+	// wrappers are, by parameter, the std/phrase function the generated
 	// body wraps the argument with.
 	wrappers map[string]string
 	// root is the module root.
@@ -110,19 +110,19 @@ type messageExpansion struct {
 	// table is the compiled texts, with the parameters by name only, and
 	// tableLit the literal the generated body passes it in, whose value
 	// the lowering replaces with the table and the parameters' resolved
-	// types (MessageTableText).
+	// types (PhraseTableText).
 	table    mf2.Table
 	tableLit *ast.StringLit
 }
 
-// MessageTableText is the text lit, a string literal in fd, is lowered to:
-// for the literal holding the compiled texts of the message fd expands
+// PhraseTableText is the text lit, a string literal in fd, is lowered to:
+// for the literal holding the compiled texts of the phrase fd expands
 // into, the table with each parameter's type as a text reads it
-// (messageParamOf, resolved by the analysis fa), which a catalog loaded
+// (phraseParamOf, resolved by the analysis fa), which a catalog loaded
 // at run time is checked against; false for any other literal. The
 // expansion cannot write the types, which are resolved after it.
-func MessageTableText(fa *FileAnalysis, fd *ast.FuncDef, lit *ast.StringLit) (string, bool) {
-	e := messageExpansionOf(fd)
+func PhraseTableText(fa *FileAnalysis, fd *ast.FuncDef, lit *ast.StringLit) (string, bool) {
+	e := phraseExpansionOf(fd)
 	if e == nil || fa == nil || lit != e.tableLit && lit.Value != e.tableLit.Value {
 		return "", false
 	}
@@ -137,12 +137,12 @@ func MessageTableText(fa *FileAnalysis, fd *ast.FuncDef, lit *ast.StringLit) (st
 		if ft != nil && i < len(ft.Params) {
 			t = ft.Params[i]
 		}
-		table.Params[i] = messageParamOf(fa, p.Name, t)
+		table.Params[i] = phraseParamOf(fa, p.Name, t)
 	}
 	return mf2.EncodeTable(table), true
 }
 
-func (e *messageExpansion) inputs() []ExpansionInput {
+func (e *phraseExpansion) inputs() []ExpansionInput {
 	var out []ExpansionInput
 	for _, c := range e.catalogs {
 		out = append(out, ExpansionInput{Path: c.path, Text: c.text, Found: c.found})
@@ -150,8 +150,8 @@ func (e *messageExpansion) inputs() []ExpansionInput {
 	return out
 }
 
-func (e *messageExpansion) info() *ExpansionInfo {
-	in := &ExpansionInfo{Keyword: keywordMessage, Decl: e.decl}
+func (e *phraseExpansion) info() *ExpansionInfo {
+	in := &ExpansionInfo{Keyword: keywordPhrase, Decl: e.decl}
 	for _, c := range e.catalogs {
 		entry := c.file.Entry(e.decl.Name)
 		if entry == nil {
@@ -167,24 +167,24 @@ func (e *messageExpansion) info() *ExpansionInfo {
 	return in
 }
 
-// expandMessage writes the function a `message` declares:
+// expandPhrase writes the function a `phrase` declares:
 //
-//	pub fn cart_items(count: Int) -> message$.Message {
-//	    message$.compiled("cart.cart_items", "<table>", [message$.integer(count)])
+//	pub fn cart_items(count: Int) -> phrase$.Phrase {
+//	    phrase$.compiled("cart.cart_items", "<table>", [phrase$.integer(count)])
 //	}
 //
 // The parameters are the declaration's own nodes, at their positions; the
 // name is at the declaration's name; the return type and the body are in the
 // synthesized band at slot. The table holds the source text and each
 // locale's current translation (mf2.Table), so a program carries the texts
-// of the messages it reaches. Each argument is wrapped by its parameter's
+// of the phrases it reaches. Each argument is wrapped by its parameter's
 // type as written: `Int`, `Float`, `Decimal` and `String` by their own
 // functions, an enum a text formats with `:string` by its variant's name,
-// and anything else by its `Localize`. checkMessage holds the wrapping to
+// and anything else by its `Localize`. checkPhrase holds the wrapping to
 // the parameter's resolved type.
-func expandMessage(kd *ast.KeywordDecl, site *ExpansionSite, cats *catalogSet, slot int) *ast.FuncDef {
+func expandPhrase(kd *ast.KeywordDecl, site *ExpansionSite, cats *catalogSet, slot int) *ast.FuncDef {
 	m := site.Manifest
-	e := &messageExpansion{decl: kd, module: site.ModulePath, root: site.Root, source: m.Source(), wrappers: map[string]string{}}
+	e := &phraseExpansion{decl: kd, module: site.ModulePath, root: site.Root, source: m.Source(), wrappers: map[string]string{}}
 	e.name = path.Base(site.ModulePath) + "." + kd.Name
 	if site.Root == "" {
 		e.noProject = true
@@ -243,25 +243,25 @@ func expandMessage(kd *ast.KeywordDecl, site *ExpansionSite, cats *catalogSet, s
 
 	var args []ast.Node
 	for _, p := range kd.Params {
-		w := messageWrapper(p, uses[p.Name])
+		w := phraseWrapper(p, uses[p.Name])
 		e.wrappers[p.Name] = w
 		operands := []ast.Node{identExpr(p.Name, 0, 0)}
 		switch w {
 		case "variant", "localized_variant":
 			// The variant's name, read where the argument's type is known.
-			name := &ast.Call{Func: fieldAccess(identExpr(messageFormatAlias, 0, 0), "variant_name", 0, 0), Args: []ast.Node{identExpr(p.Name, 0, 0)}}
+			name := &ast.Call{Func: fieldAccess(identExpr(phraseFormatAlias, 0, 0), "variant_name", 0, 0), Args: []ast.Node{identExpr(p.Name, 0, 0)}}
 			if w == "variant" {
 				operands = []ast.Node{name}
 			} else {
 				operands = []ast.Node{name, identExpr(p.Name, 0, 0)}
 			}
 		}
-		args = append(args, &ast.Call{Func: fieldAccess(identExpr(messageModuleAlias, 0, 0), w, 0, 0), Args: operands})
+		args = append(args, &ast.Call{Func: fieldAccess(identExpr(phraseModuleAlias, 0, 0), w, 0, 0), Args: operands})
 	}
 	e.table = table
 	e.tableLit = &ast.StringLit{Value: mf2.EncodeTable(table)}
 	body := &ast.Call{
-		Func: fieldAccess(identExpr(messageModuleAlias, 0, 0), "compiled", 0, 0),
+		Func: fieldAccess(identExpr(phraseModuleAlias, 0, 0), "compiled", 0, 0),
 		Args: []ast.Node{
 			&ast.StringLit{Value: e.name},
 			e.tableLit,
@@ -273,7 +273,7 @@ func expandMessage(kd *ast.KeywordDecl, site *ExpansionSite, cats *catalogSet, s
 	fn := &ast.FuncDef{
 		Name:           kd.Name,
 		Public:         kd.Public,
-		ReturnTypeExpr: &ast.QualifiedType{Module: messageModuleAlias, Member: &ast.SimpleType{Name: "Message"}},
+		ReturnTypeExpr: &ast.QualifiedType{Module: phraseModuleAlias, Member: &ast.SimpleType{Name: "Phrase"}},
 		Body:           &ast.Block{Stmts: []ast.Node{exprStmt(body, 0, 0)}},
 		Doc:            kd.Doc,
 	}
@@ -283,13 +283,13 @@ func expandMessage(kd *ast.KeywordDecl, site *ExpansionSite, cats *catalogSet, s
 	fn.ParamsEndTrivia = kd.ParamsEndTrivia
 	fn.Span = kd.Span
 	fn.TriviaCarrier = kd.TriviaCarrier
-	fn.Expansion = ast.NewExpansion(keywordMessage, e)
+	fn.Expansion = ast.NewExpansion(keywordPhrase, e)
 	return fn
 }
 
-// messageWrapper is the std/message function that wraps an argument of
+// phraseWrapper is the std/phrase function that wraps an argument of
 // p's type as written, used by the texts as u says.
-func messageWrapper(p ast.Param, u *mf2.Use) string {
+func phraseWrapper(p ast.Param, u *mf2.Use) string {
 	switch TypeExprBaseName(p.TypeAnnotation) {
 	case "Int":
 		return "integer"
@@ -299,7 +299,7 @@ func messageWrapper(p ast.Param, u *mf2.Use) string {
 		return "decimal"
 	case "String":
 		return "text"
-	case "Message":
+	case "Phrase":
 		return "nested"
 	case "Noun":
 		return "noun"

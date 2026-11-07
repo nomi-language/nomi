@@ -13,30 +13,30 @@ import (
 	"github.com/nomi-language/nomi/internal/stdlocale"
 )
 
-// What the language server reads of a `message` and its catalogs: the
+// What the language server reads of a `phrase` and its catalogs: the
 // text each locale shows, the entries that are stale or missing, and the
 // signature and locale rules a catalog's text is checked with, for hover,
 // completion in catalogs and the quick fixes.
 
-// MessageState is what a locale's catalog holds of a message.
-type MessageState int
+// PhraseState is what a locale's catalog holds of a phrase.
+type PhraseState int
 
 const (
-	// MessageCurrent is an entry whose recorded source is the current text.
-	MessageCurrent MessageState = iota
-	// MessageStale is an entry translated from an older source text.
-	MessageStale
-	// MessageUnrecorded is an entry that does not record its source.
-	MessageUnrecorded
-	// MessageNoText is an entry with no `text`.
-	MessageNoText
-	// MessageMissing is no entry.
-	MessageMissing
+	// PhraseCurrent is an entry whose recorded source is the current text.
+	PhraseCurrent PhraseState = iota
+	// PhraseStale is an entry translated from an older source text.
+	PhraseStale
+	// PhraseUnrecorded is an entry that does not record its source.
+	PhraseUnrecorded
+	// PhraseNoText is an entry with no `text`.
+	PhraseNoText
+	// PhraseMissing is no entry.
+	PhraseMissing
 )
 
-// MessageInfo is a `message` declaration with what each locale's catalog
+// PhraseInfo is a `phrase` declaration with what each locale's catalog
 // holds of it.
-type MessageInfo struct {
+type PhraseInfo struct {
 	Decl *ast.KeywordDecl
 	// Name is the qualified name, `cart.cart_items`.
 	Name string
@@ -47,24 +47,24 @@ type MessageInfo struct {
 	Source       string
 	// Locales are the listed locales besides the source one, then the
 	// partial ones, in the manifest's order.
-	Locales []MessageLocale
+	Locales []PhraseLocale
 }
 
-// MessageLocale is one locale's catalog entry of a message.
-type MessageLocale struct {
+// PhraseLocale is one locale's catalog entry of a phrase.
+type PhraseLocale struct {
 	Locale string
 	// Partial reports a locale of `partial_locales`, which may leave the
-	// message out.
+	// phrase out.
 	Partial bool
 	// Path is the catalog's path, Found whether it exists, and Text its
 	// text when it does.
 	Path  string
 	Found bool
 	Text  string
-	// Entry is the message's entry in the catalog, nil when it has none.
+	// Entry is the phrase's entry in the catalog, nil when it has none.
 	Entry *catalog.Entry
-	State MessageState
-	// Shows is the locale whose text `Message.format` writes in this
+	State PhraseState
+	// Shows is the locale whose text `Phrase.format` writes in this
 	// locale: the locale itself for a current entry, else the nearest on
 	// its CLDR fallback chain with a current entry, else the source locale.
 	Shows string
@@ -73,32 +73,32 @@ type MessageLocale struct {
 	Required bool
 }
 
-// MessageOf is the message fn expands, with its catalogs as the expansion
-// read them, or nil when fn is not a message's function.
-func MessageOf(fn *ast.FuncDef) *MessageInfo {
-	e := messageExpansionOf(fn)
+// PhraseOf is the phrase fn expands, with its catalogs as the expansion
+// read them, or nil when fn is not a phrase's function.
+func PhraseOf(fn *ast.FuncDef) *PhraseInfo {
+	e := phraseExpansionOf(fn)
 	if e == nil {
 		return nil
 	}
-	info := &MessageInfo{Decl: e.decl, Name: e.name, Root: e.root, SourceLocale: e.source}
+	info := &PhraseInfo{Decl: e.decl, Name: e.name, Root: e.root, SourceLocale: e.source}
 	if e.decl.Body != nil {
 		info.Source = e.decl.Body.Value
 	}
 	current := map[string]bool{}
 	for _, c := range e.catalogs {
-		l := MessageLocale{Locale: c.locale, Partial: e.partialLocale(c.locale), Path: c.path, Found: c.found, Text: c.text}
+		l := PhraseLocale{Locale: c.locale, Partial: e.partialLocale(c.locale), Path: c.path, Found: c.found, Text: c.text}
 		l.Entry = c.file.Entry(e.decl.Name)
 		switch {
 		case l.Entry == nil:
-			l.State = MessageMissing
+			l.State = PhraseMissing
 		case !l.Entry.Text.Present:
-			l.State = MessageNoText
+			l.State = PhraseNoText
 		case !l.Entry.Source.Present:
-			l.State = MessageUnrecorded
+			l.State = PhraseUnrecorded
 		case !mf2.Same(l.Entry.Source.Text, info.Source):
-			l.State = MessageStale
+			l.State = PhraseStale
 		default:
-			l.State = MessageCurrent
+			l.State = PhraseCurrent
 			current[c.locale] = true
 		}
 		info.Locales = append(info.Locales, l)
@@ -106,12 +106,12 @@ func MessageOf(fn *ast.FuncDef) *MessageInfo {
 	for i := range info.Locales {
 		l := &info.Locales[i]
 		l.Shows = shownLocale(l.Locale, e.source, current)
-		l.Required = l.State == MessageMissing && !l.Partial && !e.fallsBack(l.Locale, info.Source)
+		l.Required = l.State == PhraseMissing && !l.Partial && !e.fallsBack(l.Locale, info.Source)
 	}
 	return info
 }
 
-// shownLocale is the locale whose text a message with current texts in
+// shownLocale is the locale whose text a phrase with current texts in
 // current writes in locale, its source text being in source's.
 func shownLocale(locale, source string, current map[string]bool) string {
 	for _, l := range stdlocale.Fallbacks(cldrfull.Full(), locale) {
@@ -123,7 +123,7 @@ func shownLocale(locale, source string, current map[string]bool) string {
 }
 
 // TextValue is the translation the locale's entry holds, "" when it has none.
-func (l MessageLocale) TextValue() string {
+func (l PhraseLocale) TextValue() string {
 	if l.Entry == nil || !l.Entry.Text.Present {
 		return ""
 	}
@@ -131,19 +131,19 @@ func (l MessageLocale) TextValue() string {
 }
 
 // Locale answers the catalog entry of locale, or false.
-func (m *MessageInfo) Locale(locale string) (MessageLocale, bool) {
+func (m *PhraseInfo) Locale(locale string) (PhraseLocale, bool) {
 	for _, l := range m.Locales {
 		if l.Locale == locale {
 			return l, true
 		}
 	}
-	return MessageLocale{}, false
+	return PhraseLocale{}, false
 }
 
-// MessageSignature is the signature fn's message is checked with: its
+// PhraseSignature is the signature fn's phrase is checked with: its
 // parameters with their resolved types, from fa, the analysis of the file
 // that declares it.
-func MessageSignature(fa *FileAnalysis, fn *ast.FuncDef) mf2.Signature {
+func PhraseSignature(fa *FileAnalysis, fn *ast.FuncDef) mf2.Signature {
 	sig := mf2.Signature{Name: fn.Name}
 	var ft *FuncType
 	if fa != nil {
@@ -156,15 +156,15 @@ func MessageSignature(fa *FileAnalysis, fn *ast.FuncDef) mf2.Signature {
 		if ft != nil && i < len(ft.Params) {
 			t = ft.Params[i]
 		}
-		sig.Params = append(sig.Params, messageParamOf(fa, p.Name, t))
+		sig.Params = append(sig.Params, phraseParamOf(fa, p.Name, t))
 	}
 	return sig
 }
 
-// MessageRules is the locale a text in tag is checked in: its English
+// PhraseRules is the locale a text in tag is checked in: its English
 // name and CLDR plural rules. source marks the source locale's text, which
 // must use every parameter.
-func MessageRules(tag string, source bool) mf2.Locale { return pluralLocale(tag, source) }
+func PhraseRules(tag string, source bool) mf2.Locale { return pluralLocale(tag, source) }
 
 // LanguageName is the English name of tag's language: `pl` is Polish.
 func LanguageName(tag string) string { return languageName(tag) }

@@ -449,10 +449,7 @@ test result: ok. 2 passed, 0 failed
   month and weekday names and `AM`/`PM`, which are words of a language.
 
 ```nomi-run
-import {
-    std::calendar.{DateTime, DateTimeFields, DateTimePattern}
-    std::locale.Locale
-}
+import std::calendar.{DateTime, DateTimeFields, DateTimePattern}
 
 test "dates" {
     at = DateTime`2026-01-05T15:04:00-05:00[America/New_York]`

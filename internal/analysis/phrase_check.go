@@ -16,14 +16,14 @@ import (
 	"github.com/nomi-language/nomi/internal/stdplural"
 )
 
-// The checks of a `message` declaration and its catalogs (spec §18 *Messages*). Every
+// The checks of a `phrase` declaration and its catalogs (spec §18 *Phrases*). Every
 // one is an error, at the declaration, in its text, or in a catalog's
 // entry:
 //
-//  1. Completeness: every listed locale has the message's text, in its own
+//  1. Completeness: every listed locale has the phrase's text, in its own
 //     catalog or in a listed ancestor's on its CLDR fallback chain, or
 //     the source locale is that ancestor; a partial locale may lack it.
-//  2. No stray entries: a catalog key that is no message of its file.
+//  2. No stray entries: a catalog key that is no phrase of its file.
 //     (Stray catalog files and directories are the program's:
 //     CheckCatalogTree.)
 //  3. Parameters, 4. types, 5. plural arms, 6. enum arms and 9. MF2
@@ -31,23 +31,23 @@ import (
 //     with the parameters' resolved types.
 //  8. Freshness: an entry's recorded source is the current text, compared
 //     as MF2 data models. In a listed locale a stale entry is an error; in a
-//     partial one it is left out, and the message shows in the source
+//     partial one it is left out, and the phrase shows in the source
 //     locale.
 
-// messageExpansionOf is fn's message expansion, or nil.
-func messageExpansionOf(fn *ast.FuncDef) *messageExpansion {
+// phraseExpansionOf is fn's phrase expansion, or nil.
+func phraseExpansionOf(fn *ast.FuncDef) *phraseExpansion {
 	if fn == nil || fn.Expansion == nil {
 		return nil
 	}
-	e, _ := fn.Expansion.Detail().(*messageExpansion)
+	e, _ := fn.Expansion.Detail().(*phraseExpansion)
 	return e
 }
 
-// checkMessage checks the message fn expands, and reports whether it found
+// checkPhrase checks the phrase fn expands, and reports whether it found
 // an error, in which case its generated body is not checked: what is wrong
 // is the declaration's or a catalog's, and a body made from them says
 // nothing more.
-func (c *checker) checkMessage(fn *ast.FuncDef, e *messageExpansion) bool {
+func (c *checker) checkPhrase(fn *ast.FuncDef, e *phraseExpansion) bool {
 	before := len(c.errors)
 	kd := e.decl
 	sig := mf2.Signature{Name: kd.Name}
@@ -67,19 +67,19 @@ func (c *checker) checkMessage(fn *ast.FuncDef, e *messageExpansion) bool {
 			unresolved = true
 			continue
 		}
-		param := messageParamOf(c.fa, p.Name, t)
+		param := phraseParamOf(c.fa, p.Name, t)
 		sig.Params = append(sig.Params, param)
-		c.checkMessageWrapper(p, param, e.wrappers[p.Name])
+		c.checkPhraseWrapper(p, param, e.wrappers[p.Name])
 	}
 	if unresolved {
 		return true
 	}
 	if kd.ReturnTypeExpr != nil {
-		c.errors = append(c.errors, errAt(kd.ReturnTypeExpr, fmt.Sprintf("a `message` declaration returns a `Message`, so it is written with no `-> %s`", kd.ReturnTypeExpr.TypeString())))
+		c.errors = append(c.errors, errAt(kd.ReturnTypeExpr, fmt.Sprintf("a `phrase` declaration returns a `Phrase`, so it is written with no `-> %s`", kd.ReturnTypeExpr.TypeString())))
 	}
 	if kd.Body == nil {
 		c.errors = append(c.errors, TypeError{Line: kd.NameLine, Col: kd.NameCol, EndLine: kd.NameLine, EndCol: kd.NameCol + len(kd.Name),
-			Message: fmt.Sprintf("`message %s` has no text", kd.Name)}.WithHint(fmt.Sprintf("write its %s text, MessageFormat 2, in backticks after its parameters", languageName(e.source))))
+			Message: fmt.Sprintf("`phrase %s` has no text", kd.Name)}.WithHint(fmt.Sprintf("write its %s text, MessageFormat 2, in backticks after its parameters", languageName(e.source))))
 		return true
 	}
 	source := kd.Body.Value
@@ -90,14 +90,14 @@ func (c *checker) checkMessage(fn *ast.FuncDef, e *messageExpansion) bool {
 		c.addBodyDiagnostics(kd, "", mf2.Validate(sm, sig, srcLoc))
 	}
 	for _, cat := range e.catalogs {
-		c.checkMessageEntry(e, cat, sig, source)
+		c.checkPhraseEntry(e, cat, sig, source)
 	}
 	return len(c.errors) > before
 }
 
-// messageParamOf is what mf2.Validate reads of a parameter of type t, in
+// phraseParamOf is what mf2.Validate reads of a parameter of type t, in
 // the file fa analyzes.
-func messageParamOf(fa *FileAnalysis, name string, t Type) mf2.Param {
+func phraseParamOf(fa *FileAnalysis, name string, t Type) mf2.Param {
 	t = resolveTypeVar(t)
 	p := mf2.Param{Name: name, Kind: mf2.KindOther}
 	if t != nil {
@@ -115,11 +115,11 @@ func messageParamOf(fa *FileAnalysis, name string, t Type) mf2.Param {
 	case TypesEqual(t, TypeString):
 		p.Kind, p.Localize = mf2.KindString, true
 	default:
-		if st, ok := t.(*StructType); ok && st.Name == "Message" && st.Origin == "std/message" {
-			p.Kind, p.Localize = mf2.KindMessage, true
+		if st, ok := t.(*StructType); ok && st.Name == "Phrase" && st.Origin == "std/phrase" {
+			p.Kind, p.Localize = mf2.KindPhrase, true
 			return p
 		}
-		if st, ok := t.(*StructType); ok && st.Name == "Noun" && st.Origin == "std/message" {
+		if st, ok := t.(*StructType); ok && st.Name == "Noun" && st.Origin == "std/phrase" {
 			p.Kind, p.Localize = mf2.KindNoun, true
 			return p
 		}
@@ -162,9 +162,9 @@ func messageParamOf(fa *FileAnalysis, name string, t Type) mf2.Param {
 	return p
 }
 
-// checkMessageWrapper holds the wrapping the expansion chose for a
+// checkPhraseWrapper holds the wrapping the expansion chose for a
 // parameter by its type as written to the parameter's resolved type.
-func (c *checker) checkMessageWrapper(p ast.Param, param mf2.Param, wrapper string) {
+func (c *checker) checkPhraseWrapper(p ast.Param, param mf2.Param, wrapper string) {
 	want := map[mf2.Kind]string{mf2.KindInt: "integer", mf2.KindFloat: "float", mf2.KindDecimal: "decimal", mf2.KindString: "text"}
 	written := map[string]string{"integer": "Int", "float": "Float", "decimal": "Decimal", "text": "String"}
 	at := ast.Node(p.TypeAnnotation)
@@ -172,17 +172,17 @@ func (c *checker) checkMessageWrapper(p ast.Param, param mf2.Param, wrapper stri
 		return
 	}
 	if w, scalar := want[param.Kind]; scalar && w != wrapper {
-		c.errors = append(c.errors, errAt(at, fmt.Sprintf("write `$%s`'s type as `%s`: a message reads the types of its parameters as they are written", p.Name, param.Type)))
+		c.errors = append(c.errors, errAt(at, fmt.Sprintf("write `$%s`'s type as `%s`: a phrase reads the types of its parameters as they are written", p.Name, param.Type)))
 		return
 	}
 	if name, scalar := written[wrapper]; scalar && want[param.Kind] != wrapper {
-		c.errors = append(c.errors, errAt(at, fmt.Sprintf("this `%s` is not std's `%s`, which a message parameter written `%s` must be", name, name, name)))
+		c.errors = append(c.errors, errAt(at, fmt.Sprintf("this `%s` is not std's `%s`, which a phrase parameter written `%s` must be", name, name, name)))
 	}
-	if wrapper == "nested" && param.Kind != mf2.KindMessage {
-		c.errors = append(c.errors, errAt(at, "this `Message` is not std/message's `Message`, which a message parameter written `Message` must be"))
+	if wrapper == "nested" && param.Kind != mf2.KindPhrase {
+		c.errors = append(c.errors, errAt(at, "this `Phrase` is not std/phrase's `Phrase`, which a phrase parameter written `Phrase` must be"))
 	}
 	if wrapper == "noun" && param.Kind != mf2.KindNoun {
-		c.errors = append(c.errors, errAt(at, "this `Noun` is not std/message's `Noun`, which a message parameter written `Noun` must be"))
+		c.errors = append(c.errors, errAt(at, "this `Noun` is not std/phrase's `Noun`, which a phrase parameter written `Noun` must be"))
 	}
 	for w, want := range map[string]struct {
 		kind mf2.Kind
@@ -195,7 +195,7 @@ func (c *checker) checkMessageWrapper(p ast.Param, param mf2.Param, wrapper stri
 			if w == "moment" {
 				std += " `" + name + "`"
 			}
-			c.errors = append(c.errors, errAt(at, fmt.Sprintf("this `%s` is not %s, which a message parameter written `%s` must be", name, std, name)))
+			c.errors = append(c.errors, errAt(at, fmt.Sprintf("this `%s` is not %s, which a phrase parameter written `%s` must be", name, std, name)))
 		}
 	}
 }
@@ -218,7 +218,7 @@ func (c *checker) addBodyDiagnostics(kd *ast.KeywordDecl, prefix string, ds []mf
 }
 
 // catalogError is an error at span of cat.
-func catalogError(cat *messageCatalog, start, end int, msg string, hints ...string) TypeError {
+func catalogError(cat *phraseCatalog, start, end int, msg string, hints ...string) TypeError {
 	l, col := catalog.LineCol(cat.text, start)
 	el, ec := catalog.LineCol(cat.text, max(end, start+1))
 	e := TypeError{File: cat.path, Line: l, Col: col, EndLine: el, EndCol: ec, Message: msg}
@@ -228,12 +228,12 @@ func catalogError(cat *messageCatalog, start, end int, msg string, hints ...stri
 	return e
 }
 
-func (e *messageExpansion) partialLocale(locale string) bool {
+func (e *phraseExpansion) partialLocale(locale string) bool {
 	return slices.Contains(e.partial, locale)
 }
 
-// checkMessageEntry checks e's entry in cat.
-func (c *checker) checkMessageEntry(e *messageExpansion, cat *messageCatalog, sig mf2.Signature, source string) {
+// checkPhraseEntry checks e's entry in cat.
+func (c *checker) checkPhraseEntry(e *phraseExpansion, cat *phraseCatalog, sig mf2.Signature, source string) {
 	kd := e.decl
 	partial := e.partialLocale(cat.locale)
 	entry := cat.file.Entry(kd.Name)
@@ -247,24 +247,24 @@ func (c *checker) checkMessageEntry(e *messageExpansion, cat *messageCatalog, si
 		if !cat.found {
 			hint = fmt.Sprintf("write %s, with a `[%s]` entry holding its `source` and `text`", e.relativePath(cat.path), kd.Name)
 		}
-		c.errors = append(c.errors, e2.WithHint(hint).WithHint(fmt.Sprintf("or list %s in `[i18n].partial_locales`, where a message may be left untranslated", cat.locale)))
+		c.errors = append(c.errors, e2.WithHint(hint).WithHint(fmt.Sprintf("or list %s in `[i18n].partial_locales`, where a phrase may be left untranslated", cat.locale)))
 		return
 	}
 	decl := catalogcheck.Declaration{Name: kd.Name, Source: source, SourceLocale: e.source}
-	c.addCatalogDiagnostics(cat, catalogcheck.MessageEntry(entry, decl, sig, pluralLocale(cat.locale, false), partial))
+	c.addCatalogDiagnostics(cat, catalogcheck.PhraseEntry(entry, decl, sig, pluralLocale(cat.locale, false), partial))
 }
 
 // addCatalogDiagnostics reports ds, problems in cat's text.
-func (c *checker) addCatalogDiagnostics(cat *messageCatalog, ds []catalog.Diagnostic) {
+func (c *checker) addCatalogDiagnostics(cat *phraseCatalog, ds []catalog.Diagnostic) {
 	for _, d := range ds {
 		c.errors = append(c.errors, catalogError(cat, d.Span.Start, d.Span.End, d.Message, d.Hints...))
 	}
 }
 
 // fallsBack reports whether a listed locale with no entry of its own gets
-// the message from an ancestor on its CLDR fallback chain: the source
+// the phrase from an ancestor on its CLDR fallback chain: the source
 // locale, or a listed locale whose catalog has a current entry.
-func (e *messageExpansion) fallsBack(locale, source string) bool {
+func (e *phraseExpansion) fallsBack(locale, source string) bool {
 	chain := stdlocale.Fallbacks(cldrfull.Full(), locale)
 	for _, anc := range chain[min(1, len(chain)):] {
 		if anc == e.source {
@@ -286,7 +286,7 @@ func (e *messageExpansion) fallsBack(locale, source string) bool {
 }
 
 // relativePath is p from the module root, for a hint.
-func (e *messageExpansion) relativePath(p string) string { return relativeToRoot(e.root, p) }
+func (e *phraseExpansion) relativePath(p string) string { return relativeToRoot(e.root, p) }
 
 // relativeToRoot is p from the module root, for a hint.
 func relativeToRoot(root, p string) string {
@@ -317,17 +317,17 @@ func pluralLocale(tag string, source bool) mf2.Locale {
 func languageName(tag string) string { return catalogcheck.LanguageName(tag) }
 
 // checkFileCatalogs reports what is wrong in the catalogs the file's
-// messages and nouns read that no one declaration's check reports: a
+// phrases and nouns read that no one declaration's check reports: a
 // catalog that is not TOML a catalog may be written in, and an entry that
-// names no message or noun of the file.
+// names no phrase or noun of the file.
 func (c *checker) checkFileCatalogs(nodes []ast.Node) {
-	var catalogs [][]*messageCatalog
+	var catalogs [][]*phraseCatalog
 	module := ""
 	names := map[string]bool{}
 	for _, n := range nodes {
 		switch d := n.(type) {
 		case *ast.FuncDef:
-			if e := messageExpansionOf(d); e != nil {
+			if e := phraseExpansionOf(d); e != nil {
 				catalogs = append(catalogs, e.catalogs)
 				names[e.decl.Name] = true
 				module = e.module
@@ -343,7 +343,7 @@ func (c *checker) checkFileCatalogs(nodes []ast.Node) {
 	if len(catalogs) == 0 {
 		return
 	}
-	seen := map[*messageCatalog]bool{}
+	seen := map[*phraseCatalog]bool{}
 	for _, cats := range catalogs {
 		for _, cat := range cats {
 			if seen[cat] || !cat.found {
@@ -356,8 +356,8 @@ func (c *checker) checkFileCatalogs(nodes []ast.Node) {
 			for _, entry := range cat.file.Entries {
 				if !names[entry.Name] {
 					c.errors = append(c.errors, catalogError(cat, entry.Span.Start, entry.Span.End,
-						fmt.Sprintf("%s: `%s` is not a message or noun of %s", cat.locale, entry.Name, path.Base(module)+".nomi"),
-						"a catalog holds the translations of its Nomi file's `message` and `noun` declarations; remove the entry, or declare it"))
+						fmt.Sprintf("%s: `%s` is not a phrase or noun of %s", cat.locale, entry.Name, path.Base(module)+".nomi"),
+						"a catalog holds the translations of its Nomi file's `phrase` and `noun` declarations; remove the entry, or declare it"))
 				}
 			}
 		}

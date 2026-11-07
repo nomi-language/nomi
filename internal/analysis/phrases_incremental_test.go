@@ -10,19 +10,19 @@ import (
 	"github.com/nomi-language/nomi/internal/fileuri"
 )
 
-// messagesProject is a project with a `message` file and its catalogs, in a
+// phrasesProject is a project with a `phrase` file and its catalogs, in a
 // directory a check reads the catalogs from. The catalogs are in texts too,
 // by their path, so that an edit step can name one.
-func messagesProject(tb testing.TB) incrementalProject {
+func phrasesProject(tb testing.TB) incrementalProject {
 	dir := tb.TempDir()
 	files := map[string]string{
 		"nomi.toml":            "[module]\nname = \"shop\"\nentry_points = [\"main\"]\n\n[i18n]\nlocales = [\"en\", \"pl\"]\npartial_locales = [\"de\"]\n",
 		"locales/pl/cart.toml": "[cart_items]\nsource = '''{$count :integer} items'''\ntext = '''{$count :integer} produkty'''\n",
 		"locales/de/cart.toml": "[cart_items]\nsource = '''{$count :integer} items'''\ntext = '''{$count :integer} Artikel'''\n",
 	}
-	p := incrementalProject{name: "messages", entry: "main", dir: dir, texts: map[string]string{
-		"main": "import {\n    std::io\n    std::locale.Locale\n    std::message.Message\n    cart\n}\n\nfn main() {\n    io.print(Message.format(cart.cart_items(3), Locale`pl`))\n}\n",
-		"cart": "pub message cart_items(count: Int) `{$count :integer} items`\n",
+	p := incrementalProject{name: "phrases", entry: "main", dir: dir, texts: map[string]string{
+		"main": "import {\n    std::io\n    cart\n}\n\nfn main() {\n    io.print(Phrase.format(cart.cart_items(3), Locale`pl`))\n}\n",
+		"cart": "pub phrase cart_items(count: Int) `{$count :integer} items`\n",
 	}}
 	for key, text := range p.texts {
 		files[key+".nomi"] = text
@@ -42,28 +42,28 @@ func messagesProject(tb testing.TB) incrementalProject {
 	return p
 }
 
-// messagesEdits edit a message's text, its catalogs and its signature. An
-// edit to a catalog keeps every message's signature, so it rebuilds the
-// declaring file's bodies alone, as an edit of the message's text does.
-var messagesEdits = []editStep{
+// phrasesEdits edit a phrase's text, its catalogs and its signature. An
+// edit to a catalog keeps every phrase's signature, so it rebuilds the
+// declaring file's bodies alone, as an edit of the phrase's text does.
+var phrasesEdits = []editStep{
 	replace("catalog body only: a translation", "locales/pl/cart.toml", "produkty", "produktów"),
 	replace("catalog body only: a stale source", "locales/pl/cart.toml", "items'''", "things'''"),
 	restore("catalog body only: back", "locales/pl/cart.toml"),
 	replace("catalog body only: a partial locale's stale entry", "locales/de/cart.toml", "items'''", "things'''"),
-	replace("message body only: its text", "cart", "items`", "things`"),
-	replace("message body only: its text back", "cart", "things`", "items`"),
-	replace("message signature", "cart", "(count: Int)", "(count: Int, name: String)"),
-	restore("message signature back", "cart"),
+	replace("phrase body only: its text", "cart", "items`", "things`"),
+	replace("phrase body only: its text back", "cart", "things`", "items`"),
+	replace("phrase signature", "cart", "(count: Int)", "(count: Int, name: String)"),
+	restore("phrase signature back", "cart"),
 }
 
-// TestOpenDocumentCatalogEditsMatchFreshBuilds: with a message file and its
+// TestOpenDocumentCatalogEditsMatchFreshBuilds: with a phrase file and its
 // importer open, an edit to a catalog on disk (the server's watched-file
 // event, InputsChanged) rechecks the program through the bodies of the file
 // that reads the catalog, and each open document gets what a fresh analysis
-// of it gives. An edit to the message's own text does the same through the
+// of it gives. An edit to the phrase's own text does the same through the
 // document.
 func TestOpenDocumentCatalogEditsMatchFreshBuilds(t *testing.T) {
-	p := messagesProject(t)
+	p := phrasesProject(t)
 	uri := func(key string) string {
 		return fileuri.FromPath(filepath.Join(p.dir, filepath.FromSlash(key)+".nomi"))
 	}
@@ -78,7 +78,7 @@ func TestOpenDocumentCatalogEditsMatchFreshBuilds(t *testing.T) {
 	for _, key := range []string{"main", "cart"} {
 		dm.UpdateImportEdges(uri(key))
 	}
-	for i, s := range messagesEdits {
+	for i, s := range phrasesEdits {
 		text, ok := s.change(cur[s.key], p.texts[s.key])
 		if !ok {
 			t.Fatalf("step %d (%s) does not apply to %s", i+1, s.kind, s.key)

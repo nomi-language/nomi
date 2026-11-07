@@ -28,14 +28,14 @@ const shopCart = `pub enum Status {
     Shipped
 }
 
-pub message cart_items(count: Int) ` + "`" + `
+pub phrase cart_items(count: Int) ` + "`" + `
     .input {$count :integer}
     .match $count
     one {{{$count} item in your cart}}
     * {{{$count} items in your cart}}
     ` + "`" + `
 
-pub message order_status(status: Status) ` + "`" + `
+pub phrase order_status(status: Status) ` + "`" + `
     .input {$status :string}
     .match $status
     Pending {{Waiting}}
@@ -65,7 +65,7 @@ func shopFiles() map[string]string {
 	return map[string]string{
 		"nomi.toml": shopManifest,
 		"cart.nomi": shopCart,
-		"main.nomi": "import {\n    std::io\n    std::locale.Locale\n    std::message.Message\n    cart\n}\n\nfn main() {\n    io.print(Message.format(cart.cart_items(3), Locale`pl`))\n    io.print(Message.format(cart.order_status(cart.Status.Pending), Locale`pl`))\n}\n",
+		"main.nomi": "import {\n    std::io\n    cart\n}\n\nfn main() {\n    io.print(Phrase.format(cart.cart_items(3), Locale`pl`))\n    io.print(Phrase.format(cart.order_status(cart.Status.Pending), Locale`pl`))\n}\n",
 		"locales/pl/cart.toml": entry("cart_items", cartItemsSource,
 			".input {$count :integer}\n.match $count\none {{{$count} produkt}}\nfew {{{$count} produkty}}\nmany {{{$count} produktów}}\n* {{{$count} produktu}}") +
 			entry("order_status", orderStatusSource, ".input {$status :string}\n.match $status\nPending {{Czeka}}\nShipped {{Wysłane}}\n* {{Wysłane}}"),
@@ -134,15 +134,15 @@ func itoa(n int) string {
 	return s
 }
 
-func TestMessages_ACompleteProjectChecks(t *testing.T) {
+func TestPhrases_ACompleteProjectChecks(t *testing.T) {
 	if ds := checkShop(t, shopFiles()); len(ds) > 0 {
 		t.Fatalf("a complete, current project is refused:\n%s", strings.Join(ds, "\n"))
 	}
 }
 
-// Each check of a message and its catalogs, with the text it reports and
+// Each check of a phrase and its catalogs, with the text it reports and
 // where. Each case changes the complete project in one way.
-func TestMessages_EachCheckRefuses(t *testing.T) {
+func TestPhrases_EachCheckRefuses(t *testing.T) {
 	cases := []struct {
 		name   string
 		change func(map[string]string)
@@ -150,10 +150,10 @@ func TestMessages_EachCheckRefuses(t *testing.T) {
 	}{
 		{"missing translation", func(f map[string]string) {
 			f["locales/pt/cart.toml"] = entry("order_status", orderStatusSource, ".input {$status :string}\n.match $status\nPending {{A}}\nShipped {{E}}\n* {{E}}")
-		}, "cart.nomi:6:13: pt: `cart_items` has no translation"},
+		}, "cart.nomi:6:12: pt: `cart_items` has no translation"},
 		{"stray entry", func(f map[string]string) {
 			f["locales/pl/cart.toml"] += entry("ghost", "x", "y")
-		}, "locales/pl/cart.toml:25:1: pl: `ghost` is not a message or noun of cart.nomi"},
+		}, "locales/pl/cart.toml:25:1: pl: `ghost` is not a phrase or noun of cart.nomi"},
 		{"catalog with no Nomi file", func(f map[string]string) {
 			f["locales/pl/gone.toml"] = entry("x", "x", "x")
 		}, "locales/pl/gone.toml:1:1: pl: this catalog is for gone.nomi, which does not exist"},
@@ -162,12 +162,12 @@ func TestMessages_EachCheckRefuses(t *testing.T) {
 		}, "locales/fr/cart.toml:1:1: fr is not a locale `[i18n]` lists: its catalog directory is read by nothing"},
 		{"source locale catalog", func(f map[string]string) {
 			f["locales/en/cart.toml"] = entry("cart_items", cartItemsSource, "x")
-		}, "locales/en/cart.toml:1:1: en is the source locale, whose text is in the `message` declarations: its catalog directory is read by nothing"},
+		}, "locales/en/cart.toml:1:1: en is the source locale, whose text is in the `phrase` declarations: its catalog directory is read by nothing"},
 		{"unknown parameter in a translation", func(f map[string]string) {
 			f["locales/pl/cart.toml"] = strings.Replace(f["locales/pl/cart.toml"], "{{{$count} produkt}}", "{{{$cnt} produkt}}", 1)
 		}, "locales/pl/cart.toml:8:8: pl: `$cnt` is not a parameter of `cart_items`"},
 		{"unused parameter in the source", func(f map[string]string) {
-			f["cart.nomi"] = strings.Replace(f["cart.nomi"], "pub message cart_items(count: Int)", "pub message cart_items(count: Int, name: String)", 1)
+			f["cart.nomi"] = strings.Replace(f["cart.nomi"], "pub phrase cart_items(count: Int)", "pub phrase cart_items(count: Int, name: String)", 1)
 		}, "cart.nomi:7:5: en: the source text of `cart_items` does not use `$name`"},
 		{"type", func(f map[string]string) {
 			f["cart.nomi"] = strings.Replace(f["cart.nomi"], ".input {$status :string}", ".input {$status :integer}", 1)
@@ -195,7 +195,7 @@ func TestMessages_EachCheckRefuses(t *testing.T) {
 		}, "locales/pl/cart.toml:1:1: pl: `cart_items` does not record the English text it was translated from"},
 		{"catalog TOML", func(f map[string]string) {
 			f["locales/pl/cart.toml"] += "[order_status.extra]\n"
-		}, "locales/pl/cart.toml:25:1: pl: a catalog's tables are messages: `[name]`, with no dotted name"},
+		}, "locales/pl/cart.toml:25:1: pl: a catalog's tables are phrases: `[name]`, with no dotted name"},
 		{"noun function", func(f map[string]string) {
 			f["locales/pl/cart.toml"] = strings.Replace(f["locales/pl/cart.toml"], "{{{$count} produkt}}", "{{{$count :nomi:noun}}}", 1)
 		}, "locales/pl/cart.toml:8:15: pl: `:nomi:noun` takes a `Noun`, and `$count` is an `Int`"},
@@ -215,9 +215,9 @@ func TestMessages_EachCheckRefuses(t *testing.T) {
 	}
 }
 
-// A partial locale may lack a message, and a stale entry there is left
+// A partial locale may lack a phrase, and a stale entry there is left
 // out, not an error.
-func TestMessages_APartialLocaleMayLackOrBeStale(t *testing.T) {
+func TestPhrases_APartialLocaleMayLackOrBeStale(t *testing.T) {
 	files := shopFiles()
 	files["locales/de/cart.toml"] = entry("cart_items", "{$count :integer} items", "{$count :integer} Artikel")
 	if ds := checkShop(t, files); len(ds) > 0 {
@@ -226,7 +226,7 @@ func TestMessages_APartialLocaleMayLackOrBeStale(t *testing.T) {
 }
 
 // es-419 may leave out what es says, through CLDR's fallback chain.
-func TestMessages_ALocaleFallsBackToAListedAncestor(t *testing.T) {
+func TestPhrases_ALocaleFallsBackToAListedAncestor(t *testing.T) {
 	files := shopFiles()
 	files["nomi.toml"] = strings.Replace(shopManifest, `"pt-PT"]`, `"pt-PT", "es", "es-419"]`, 1)
 	files["locales/es/cart.toml"] = entry("cart_items", cartItemsSource,

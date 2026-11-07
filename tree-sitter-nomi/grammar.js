@@ -223,11 +223,11 @@ module.exports = grammar({
 
     // A declaration by the general rule
     // `[pub] keyword name [(params)] [-> type] [raw body]`, whose keyword
-    // the grammar does not know: `message cart_items(count: Int) `...``,
+    // the grammar does not know: `phrase cart_items(count: Int) `...``,
     // `noun item `...``. Two names in a row at the top level start nothing
     // else; a line break between them ends a statement, as in the Go
     // parser. The body may carry a tag, which the Go parser reads and the
-    // analysis refuses on `message` and `noun`.
+    // analysis refuses on `phrase` and `noun`.
     keyword_declaration: $ => prec.right(seq(
       optional($.pub),
       field('keyword', $.identifier),

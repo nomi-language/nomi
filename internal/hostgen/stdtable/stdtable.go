@@ -66,7 +66,7 @@ func stdRowModule(row hostgen.FuncRow) (string, error) {
 		return "", err
 	}
 	// A Go package name runs words together where the module's has an
-	// underscore: internal/stdmessageformat implements std/message_format.
+	// underscore: internal/stdphraseformat implements std/phrase_format.
 	if found && strings.ReplaceAll(module, "_", "") == name {
 		return module, nil
 	}

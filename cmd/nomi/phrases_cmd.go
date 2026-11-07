@@ -17,18 +17,18 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-const messagesUsage = `usage: nomi messages accept <locale> <message>
+const phrasesUsage = `usage: nomi phrases accept <locale> <phrase>
 
-accept marks a locale's translation of a message current: it records the
-message's text as it is now as the source the translation was made from.
-Run it once the translation says what the current text says. <message> is
-the name of a ` + "`message`" + ` declaration, or path/to/file:name when two
+accept marks a locale's translation of a phrase current: it records the
+phrase's text as it is now as the source the translation was made from.
+Run it once the translation says what the current text says. <phrase> is
+the name of a ` + "`phrase`" + ` declaration, or path/to/file:name when two
 files of the module declare one of that name.`
 
-// runMessages runs `nomi messages`.
-func runMessages(args []string) error {
+// runPhrases runs `nomi phrases`.
+func runPhrases(args []string) error {
 	if len(args) != 3 || args[0] != "accept" {
-		return errors.New(messagesUsage)
+		return errors.New(phrasesUsage)
 	}
 	wd, err := os.Getwd()
 	if err != nil {
@@ -42,7 +42,7 @@ func runMessages(args []string) error {
 	return nil
 }
 
-// acceptTranslation records the current text of the message named name as
+// acceptTranslation records the current text of the phrase named name as
 // the source of locale's translation of it, in the module holding dir. It
 // answers what it did.
 func acceptTranslation(dir, locale, name string) (string, error) {
@@ -88,7 +88,7 @@ func acceptTranslation(dir, locale, name string) (string, error) {
 		}
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(string(data)))
 		for _, n := range nodes {
-			if kd, ok := n.(*ast.KeywordDecl); ok && kd.Keyword == "message" && kd.Name == msgName {
+			if kd, ok := n.(*ast.KeywordDecl); ok && kd.Keyword == "phrase" && kd.Name == msgName {
 				hits = append(hits, found{key, kd})
 			}
 		}
@@ -96,7 +96,7 @@ func acceptTranslation(dir, locale, name string) (string, error) {
 	})
 	switch len(hits) {
 	case 0:
-		return "", fmt.Errorf("no file of the module declares `message %s`", msgName)
+		return "", fmt.Errorf("no file of the module declares `phrase %s`", msgName)
 	case 1:
 	default:
 		var keys []string
@@ -104,11 +104,11 @@ func acceptTranslation(dir, locale, name string) (string, error) {
 			keys = append(keys, h.key+".nomi")
 		}
 		sort.Strings(keys)
-		return "", fmt.Errorf("`message %s` is declared in %s; name one as %s:%s", msgName, strings.Join(keys, " and "), hits[0].key, msgName)
+		return "", fmt.Errorf("`phrase %s` is declared in %s; name one as %s:%s", msgName, strings.Join(keys, " and "), hits[0].key, msgName)
 	}
 	h := hits[0]
 	if h.decl.Body == nil {
-		return "", fmt.Errorf("`message %s` has no text to accept a translation of", msgName)
+		return "", fmt.Errorf("`phrase %s` has no text to accept a translation of", msgName)
 	}
 	path := filepath.Join(catalogs, locale, filepath.FromSlash(h.key)+".toml")
 	data, err := os.ReadFile(path)

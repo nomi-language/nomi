@@ -239,7 +239,7 @@ var pureCrossings = map[string]bool{
 	"money_format.money_format_raw": true, "money_format.money_parse_raw": true,
 	// A message's formatting, and the intrinsic that names an enum
 	// value's variant.
-	"message_format.format_raw": true, "message_format.variant_name": true,
+	"phrase_format.format_raw": true, "phrase_format.variant_name": true,
 
 	"Date.days_between": true, "Date.to_string": true,
 	"DateTime.day": true, "DateTime.hour": true, "DateTime.minute": true, "DateTime.month": true,

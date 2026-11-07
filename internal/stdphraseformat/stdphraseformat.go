@@ -1,5 +1,5 @@
-// Package stdmessageformat is std/message_format's host implementation: it
-// formats a message's compiled table (mf2.Table) in a locale with its
+// Package stdphraseformat is std/phrase_format's host implementation: it
+// formats a phrase's compiled table (mf2.Table) in a locale with its
 // arguments, over the program's CLDR data (stdlocale.Data): the locale's
 // plural rules select a variant and its number symbols and patterns write
 // the numbers (stdformat.Number).
@@ -11,9 +11,9 @@
 // mirrored right to left, as Android's pseudo-locales do.
 //
 // A noun argument (mf2.NounTable) is written and selected in the locale of
-// the message's text: its forms and gender there, or in the nearest locale
+// the phrase's text: its forms and gender there, or in the nearest locale
 // on that locale's chain that translates the noun, else the source's.
-package stdmessageformat
+package stdphraseformat
 
 import (
 	"strconv"
@@ -36,10 +36,10 @@ const (
 )
 
 // Fallback is what a table that does not decode formats to: MessageFormat
-// 2's fallback representation of a message it cannot format.
+// 2's fallback representation of a phrase it cannot format.
 const Fallback = "{\ufffd}"
 
-// The argument kinds std/message's Argument.kind writes.
+// The argument kinds std/phrase's Argument.kind writes.
 const (
 	argInt = iota
 	argFloat
@@ -55,7 +55,7 @@ const (
 	argDateTime
 )
 
-// FFIFormat is `message_format.format`.
+// FFIFormat is `phrase_format.format`.
 func FFIFormat(fr *rt.Frame, table, locale string, catalogs []string, kinds []int64, numbers, keys, texts []string) string {
 	return Format(stdlocale.Data(fr), runtimeOf(fr), table, locale, catalogs, kinds, numbers, keys, texts)
 }
@@ -65,8 +65,8 @@ func FFIFormat(fr *rt.Frame, table, locale string, catalogs []string, kinds []in
 func Format(d *cldrdata.Data, r *Runtime, table, locale string, catalogs []string, kinds []int64, numbers, keys, texts []string) string {
 	t, err := mf2.DecodeTable(table)
 	if err != nil {
-		// Not a table a `message` declaration wrote (`message.compiled`
-		// called by hand): MessageFormat 2's fallback for a message it
+		// Not a table a `phrase` declaration wrote (`phrase.compiled`
+		// called by hand): MessageFormat 2's fallback for a phrase it
 		// cannot format, as formatting never fails.
 		return Fallback
 	}
@@ -87,14 +87,14 @@ func Format(d *cldrdata.Data, r *Runtime, table, locale string, catalogs []strin
 		numberLocale = t.Source
 	} else {
 		for _, tag := range stdlocale.Fallbacks(d, locale) {
-			if found, ok := src.message(table, t, tag); ok {
+			if found, ok := src.phrase(table, t, tag); ok {
 				textLocale, m = tag, found
 				break
 			}
 		}
 	}
 	if m == nil {
-		if _, m, err = mf2.TableMessage(table, t.Source); err != nil {
+		if _, m, err = mf2.TablePhrase(table, t.Source); err != nil {
 			return Fallback
 		}
 	}
@@ -116,27 +116,27 @@ func Format(d *cldrdata.Data, r *Runtime, table, locale string, catalogs []strin
 }
 
 // sources are where a text in a locale comes from, nearest first: the
-// catalogs Message.format was handed, in its order, then the program's
+// catalogs Phrase.format was handed, in its order, then the program's
 // own tables, then the translations Locale.load installed.
 type sources struct {
 	catalogs []*Translations
 	rtm      *Runtime
 }
 
-// message is the message table, t, in tag, if a source has it.
-func (s sources) message(table string, t *mf2.Table, tag string) (*mf2.Message, bool) {
+// phrase is the phrase table, t, in tag, if a source has it.
+func (s sources) phrase(table string, t *mf2.Table, tag string) (*mf2.Message, bool) {
 	for _, c := range s.catalogs {
 		if c.Locale == tag {
-			if m, ok := c.Message(t.Name); ok {
+			if m, ok := c.Phrase(t.Name); ok {
 				return m, true
 			}
 		}
 	}
 	if _, ok := t.Texts[tag]; ok {
-		_, m, err := mf2.TableMessage(table, tag)
+		_, m, err := mf2.TablePhrase(table, tag)
 		return m, err == nil
 	}
-	return s.rtm.installedIn(tag).Message(t.Name)
+	return s.rtm.installedIn(tag).Phrase(t.Name)
 }
 
 // nounIn is a noun's gender and forms in one locale.
@@ -215,7 +215,7 @@ func value(kind int64, number, key, text string) mf2.Value {
 type environment struct {
 	d   *cldrdata.Data
 	src sources
-	// locale writes numbers, text is the locale of the message's text,
+	// locale writes numbers, text is the locale of the phrase's text,
 	// which nouns are written in, and plurals the locale whose rules select
 	// its plural categories (pluralLocale).
 	locale, text, plurals string
@@ -236,7 +236,7 @@ func pluralLocale(d *cldrdata.Data, locale, text string) string {
 	return text
 }
 
-// FFINoun is `message_format.noun_raw`: the noun table's nominative for one
+// FFINoun is `phrase_format.noun_raw`: the noun table's nominative for one
 // thing in locale, which a noun's Localize writes.
 func FFINoun(fr *rt.Frame, table, locale string) string {
 	return Noun(stdlocale.Data(fr), runtimeOf(fr), table, locale)

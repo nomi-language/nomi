@@ -1,4 +1,4 @@
-package stdmessageformat
+package stdphraseformat
 
 import (
 	"context"
@@ -11,24 +11,24 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// Runtime is what a running program knows of its messages beyond the
-// table a call holds: every message and noun table it carries, which
+// Runtime is what a running program knows of its phrases beyond the
+// table a call holds: every phrase and noun table it carries, which
 // Catalog.load checks a catalog against, and the translations std/locale's
 // Locale.load installed from a browser build's locale files (its Loader). A
-// machine has one (vm.Machine.WithMessages); a machine without one carries
+// machine has one (vm.Machine.WithPhrases); a machine without one carries
 // no tables, so a loaded catalog's every entry is stray, and has nothing to
 // load.
 type Runtime struct {
-	tables func() (messages, nouns []string)
+	tables func() (phrases, nouns []string)
 	once   sync.Once
 	reg    *registry
 	files  *localefiles.Loader
 }
 
 // NewRuntime is a program's Runtime over tables, which answers the encoded
-// message and noun tables it carries when first asked, and fetch, which
+// phrase and noun tables it carries when first asked, and fetch, which
 // fetches a locale file (nil for a runner that fetches none).
-func NewRuntime(tables func() (messages, nouns []string), fetch func(tag string) ([]byte, error)) *Runtime {
+func NewRuntime(tables func() (phrases, nouns []string), fetch func(tag string) ([]byte, error)) *Runtime {
 	return &Runtime{tables: tables, files: localefiles.NewLoader(fetch)}
 }
 
@@ -54,30 +54,30 @@ func runtimeOf(fr *rt.Frame) *Runtime {
 
 // registry is a program's tables, decoded, by qualified name.
 type registry struct {
-	source   string
-	messages map[string]string // name -> table text
-	nouns    map[string]string // name -> noun table text
+	source  string
+	phrases map[string]string // name -> table text
+	nouns   map[string]string // name -> noun table text
 	// nounNames are the nouns' names, sorted: the order agreement reads
 	// them in.
 	nounNames []string
-	// messageNames likewise.
-	messageNames []string
+	// phraseNames likewise.
+	phraseNames []string
 }
 
 func (r *Runtime) registry() *registry {
 	if r == nil {
-		return &registry{messages: map[string]string{}, nouns: map[string]string{}}
+		return &registry{phrases: map[string]string{}, nouns: map[string]string{}}
 	}
 	r.once.Do(func() {
-		reg := &registry{messages: map[string]string{}, nouns: map[string]string{}}
-		var messages, nouns []string
+		reg := &registry{phrases: map[string]string{}, nouns: map[string]string{}}
+		var phrases, nouns []string
 		if r.tables != nil {
-			messages, nouns = r.tables()
+			phrases, nouns = r.tables()
 		}
-		for _, text := range messages {
+		for _, text := range phrases {
 			if t, err := mf2.DecodeTable(text); err == nil {
-				reg.messages[t.Name] = text
-				reg.messageNames = append(reg.messageNames, t.Name)
+				reg.phrases[t.Name] = text
+				reg.phraseNames = append(reg.phraseNames, t.Name)
 				reg.source = t.Source
 			}
 		}
@@ -88,15 +88,15 @@ func (r *Runtime) registry() *registry {
 				reg.source = t.Source
 			}
 		}
-		sort.Strings(reg.messageNames)
+		sort.Strings(reg.phraseNames)
 		sort.Strings(reg.nounNames)
 		r.reg = reg
 	})
 	return r.reg
 }
 
-// catalogs caches decoded catalogs by their text: Message.format hands the
-// same catalogs to every message. It holds the last catalogTexts few, since
+// catalogs caches decoded catalogs by their text: Phrase.format hands the
+// same catalogs to every phrase. It holds the last catalogTexts few, since
 // a program that loads a fresh catalog now and then would otherwise keep
 // every one it ever loaded.
 var catalogs struct {

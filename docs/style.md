@@ -169,7 +169,7 @@ it `foo`.
 Write an acronym as a word: `Json`, `Toml`, `Uuid`, `HttpClient`, `IoError`.
 
 Split a file's name into words as any other value name is split:
-`std::message_format`, `std::code_points`, `order_lines.nomi`, never
+`std::phrase_format`, `std::code_points`, `order_lines.nomi`, never
 `orderlines`. A name ends in `_test` only when the
 file holds tests, since `_test.nomi` is what marks a test file; a module that
 helps tests run is named for what it holds, as `std::sql_testing` holds the

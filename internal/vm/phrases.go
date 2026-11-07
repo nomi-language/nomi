@@ -7,37 +7,37 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// The compiled texts of a program's messages and nouns.
+// The compiled texts of a program's phrases and nouns.
 //
-// A `message` declaration expands into a function that passes its compiled
-// texts, as one string constant, to std/message's `compiled`, and a `noun`
+// A `phrase` declaration expands into a function that passes its compiled
+// texts, as one string constant, to std/phrase's `compiled`, and a `noun`
 // into a `once` that passes its forms to `compiled_noun`
 // (internal/analysis's expansions). The tables a program carries are
 // therefore the constants those calls take in the functions it carries: a
 // built image holds only the functions the program reaches (PruneImage), so
-// its tables are the messages and nouns it reaches, and the running
+// its tables are the phrases and nouns it reaches, and the running
 // program checks a catalog loaded at run time against exactly those
-// (std/message's `Catalog.load`).
+// (std/phrase's `Catalog.load`).
 
-// MessageModule is the name a built image gives std/message's module
+// PhraseModule is the name a built image gives std/phrase's module
 // (vmhost's imageName), which a runner reads its tables by.
-const MessageModule = "std/message.nomi"
+const PhraseModule = "std/phrase.nomi"
 
-// StdMessageModule reports whether a module, by its name, is std/message
+// StdPhraseModule reports whether a module, by its name, is std/phrase
 // (stdModule).
-func StdMessageModule(name string) bool { return stdModule(name, MessageModule) }
+func StdPhraseModule(name string) bool { return stdModule(name, PhraseModule) }
 
-// The std/message functions whose second argument is a table.
+// The std/phrase functions whose second argument is a table.
 const (
-	compiledMessage = "compiled"
-	compiledNoun    = "compiled_noun"
+	compiledPhrase = "compiled"
+	compiledNoun   = "compiled_noun"
 )
 
-// MessageTables are the message and noun tables funcs pass to std/message,
-// each once, sorted. stdMessage reports whether a module of mods, by its
-// name, is std/message.
-func MessageTables(mods []*ir.Module, funcs []*ir.Func, stdMessage func(module string) bool) (messages, nouns []string) {
-	ms, ns := MessageTableConsts(mods, funcs, stdMessage)
+// PhraseTables are the phrase and noun tables funcs pass to std/phrase,
+// each once, sorted. stdPhrase reports whether a module of mods, by its
+// name, is std/phrase.
+func PhraseTables(mods []*ir.Module, funcs []*ir.Func, stdPhrase func(module string) bool) (phrases, nouns []string) {
+	ms, ns := PhraseTableConsts(mods, funcs, stdPhrase)
 	return constTexts(ms), constTexts(ns)
 }
 
@@ -50,18 +50,18 @@ func constTexts(cs []*ir.Const) []string {
 	return slices.Compact(out)
 }
 
-// MessageTableConsts are the constants MessageTables reads its tables
+// PhraseTableConsts are the constants PhraseTables reads its tables
 // from, for a writer that carries a table in another form (a browser
 // build's image, which leaves out the locales it loads from files).
-func MessageTableConsts(mods []*ir.Module, funcs []*ir.Func, stdMessage func(module string) bool) (messages, nouns []*ir.Const) {
+func PhraseTableConsts(mods []*ir.Module, funcs []*ir.Func, stdPhrase func(module string) bool) (phrases, nouns []*ir.Const) {
 	// The callees, by the declaration identity a call names.
 	kinds := map[*ir.Symbol]string{}
 	for _, m := range mods {
-		if m == nil || !stdMessage(m.Name()) {
+		if m == nil || !stdPhrase(m.Name()) {
 			continue
 		}
 		for _, f := range m.Funcs() {
-			if f.Sym() != nil && (f.Name() == compiledMessage || f.Name() == compiledNoun) {
+			if f.Sym() != nil && (f.Name() == compiledPhrase || f.Name() == compiledNoun) {
 				kinds[f.Sym()] = f.Name()
 			}
 		}
@@ -84,15 +84,15 @@ func MessageTableConsts(mods []*ir.Module, funcs []*ir.Func, stdMessage func(mod
 				if !ok || k.Kind() != ir.ConstString {
 					continue
 				}
-				if kind == compiledMessage {
-					messages = append(messages, k)
+				if kind == compiledPhrase {
+					phrases = append(phrases, k)
 				} else {
 					nouns = append(nouns, k)
 				}
 			}
 		}
 	}
-	return messages, nouns
+	return phrases, nouns
 }
 
 // ModuleFuncs is every function mods declare, once initializers included.

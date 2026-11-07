@@ -10414,9 +10414,9 @@ func (p *Parser) parseOnceBinding(public bool) (ast.Node, error) {
 // ---------------------------------------------------------------------------
 
 // startsKeywordDecl reports whether the cursor is at a keyword
-// declaration's keyword: two names in a row (`message hi`). A name before
+// declaration's keyword: two names in a row (`phrase hi`). A name before
 // a type name is not one, so a misspelled declaration keyword
-// (`strct Point`) keeps its own error, except after `message`, `noun` and
+// (`strct Point`) keeps its own error, except after `phrase`, `noun` and
 // `embed`, whose declaration's error it is: they name a function or a
 // value.
 func (p *Parser) startsKeywordDecl() bool {
@@ -10428,7 +10428,7 @@ func (p *Parser) startsKeywordDecl() bool {
 		return true
 	case token.TYPE_IDENT:
 		switch p.peek().Lexeme {
-		case "message", "noun", "embed":
+		case "phrase", "noun", "embed":
 			return true
 		}
 	}
@@ -10501,7 +10501,7 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 			col := tok.Col - len(tok.Tag)
 			return nil, errorAt(tok.Line, col, "the body of a `%s` declaration is a raw string: write it between backticks", written)
 		}
-		if decl.BodyTag != "" && (decl.Keyword == "message" || decl.Keyword == "noun") {
+		if decl.BodyTag != "" && (decl.Keyword == "phrase" || decl.Keyword == "noun") {
 			return nil, errorAt(decl.Body.Line, decl.TagCol(), "a `%s` body is MessageFormat 2 text and takes no tag: remove `%s`", decl.Keyword, decl.BodyTag)
 		}
 	}

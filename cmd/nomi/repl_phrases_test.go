@@ -11,33 +11,32 @@ import (
 )
 
 const (
-	replMessageImports = "import std::message.{Message, Noun}\nimport std::locale.Locale\n"
-	replShoe           = "noun shoe `.input {$count :integer} .match $count one {{shoe}} * {{shoes}}`\n"
-	replShoeCount      = "message shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$count}`\n"
+	replShoe      = "noun shoe `.input {$count :integer} .match $count one {{shoe}} * {{shoes}}`\n"
+	replShoeCount = "phrase shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$count}`\n"
 )
 
-// A session declares a noun and a message, each in its own input, and a
-// later input formats the message in the REPL's source locale, `en`, as a
+// A session declares a noun and a phrase, each in its own input, and a
+// later input formats the phrase in the REPL's source locale, `en`, as a
 // file outside a project does.
-func TestReplVM_ANounAndAMessageAreDeclaredAndFormatted(t *testing.T) {
-	replExpect(t, replMessageImports+replShoe+replShoeCount+
-		"Message.format(shoe_count(shoe, 1), Locale`en`)\n"+
-		"Message.format(shoe_count(shoe, 3), Locale`en`)\n",
+func TestReplVM_ANounAndAPhraseAreDeclaredAndFormatted(t *testing.T) {
+	replExpect(t, replShoe+replShoeCount+
+		"Phrase.format(shoe_count(shoe, 1), Locale`en`)\n"+
+		"Phrase.format(shoe_count(shoe, 3), Locale`en`)\n",
 		"\"1 shoe\"\n\"3 shoes\"\n")
 }
 
-// A redeclared message or noun is a new definition, as a redefined `fn` is:
+// A redeclared phrase or noun is a new definition, as a redefined `fn` is:
 // an earlier function keeps the one it was written against, and later
-// inputs get the new one. A `fn` of a message's name replaces it for later
+// inputs get the new one. A `fn` of a phrase's name replaces it for later
 // inputs the same way.
-func TestReplVM_ARedeclaredMessageOrNounIsANewDefinition(t *testing.T) {
-	replExpect(t, replMessageImports+replShoe+replShoeCount+
-		"fn old() -> String {\n  Message.format(shoe_count(shoe, 1), Locale`en`)\n}\n"+
-		"message shoe_count(item: Noun, count: Int) `now {$count} {$item :nomi:noun count=$count}`\n"+
-		"Message.format(shoe_count(shoe, 3), Locale`en`)\n"+
+func TestReplVM_ARedeclaredPhraseOrNounIsANewDefinition(t *testing.T) {
+	replExpect(t, replShoe+replShoeCount+
+		"fn old() -> String {\n  Phrase.format(shoe_count(shoe, 1), Locale`en`)\n}\n"+
+		"phrase shoe_count(item: Noun, count: Int) `now {$count} {$item :nomi:noun count=$count}`\n"+
+		"Phrase.format(shoe_count(shoe, 3), Locale`en`)\n"+
 		"old()\n"+
 		"noun shoe `.input {$count :integer} .match $count one {{boot}} * {{boots}}`\n"+
-		"Message.format(shoe_count(shoe, 3), Locale`en`)\n"+
+		"Phrase.format(shoe_count(shoe, 3), Locale`en`)\n"+
 		"old()\n"+
 		"fn shoe_count() -> Int {\n  5\n}\n"+
 		"shoe_count()\n"+
@@ -45,12 +44,12 @@ func TestReplVM_ARedeclaredMessageOrNounIsANewDefinition(t *testing.T) {
 		"\"now 3 shoes\"\n\"1 shoe\"\n\"now 3 boots\"\n\"1 shoe\"\n5\n\"1 shoe\"\n")
 }
 
-// A message whose text is wrong is reported at the input's line, and the
+// A phrase whose text is wrong is reported at the input's line, and the
 // session keeps what it had.
-func TestReplVM_ARejectedMessageChangesNothing(t *testing.T) {
-	replExpect(t, replMessageImports+replShoe+replShoeCount+
-		"message shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$missing}`\n"+
-		"Message.format(shoe_count(shoe, 3), Locale`en`)\n",
+func TestReplVM_ARejectedPhraseChangesNothing(t *testing.T) {
+	replExpect(t, replShoe+replShoeCount+
+		"phrase shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$missing}`\n"+
+		"Phrase.format(shoe_count(shoe, 3), Locale`en`)\n",
 		"\"3 shoes\"\n",
 		"line 1, col ")
 }
@@ -60,10 +59,10 @@ func TestReplVM_ARejectedMessageChangesNothing(t *testing.T) {
 // one input.
 func TestReplVM_AnOpenBacktickContinuesTheInput(t *testing.T) {
 	var prompts []bool
-	lines := strings.Split(replMessageImports+
+	lines := strings.Split(
 		"noun show `\n.input {$count :integer} .match $count one {{show}} * {{shows}}\n`\n"+
-		"message show_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$count}`\n"+
-		"Message.format(show_count(show, 2), Locale`en`)\n", "\n")
+			"phrase show_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$count}`\n"+
+			"Phrase.format(show_count(show, 2), Locale`en`)\n", "\n")
 	var out, errOut strings.Builder
 	s := newReplSession(&out, &errOut)
 	i := 0
@@ -81,9 +80,9 @@ func TestReplVM_AnOpenBacktickContinuesTheInput(t *testing.T) {
 	if out.String() != "\"2 shows\"\n" {
 		t.Errorf("stdout %q, want %q", out.String(), "\"2 shows\"\n")
 	}
-	// The imports, the noun's three lines (two of them continuations), the
-	// message, the call, and the read that ends the session.
-	want := []bool{false, false, false, true, true, false, false, false, false}
+	// The noun's three lines (two of them continuations), the phrase, the
+	// call, and the read that ends the session.
+	want := []bool{false, true, true, false, false, false, false}
 	if fmt.Sprint(prompts) != fmt.Sprint(want) {
 		t.Errorf("continuation prompts %v, want %v", prompts, want)
 	}
@@ -114,9 +113,9 @@ func TestReplVM_EveryTopLevelDeclarationIsADeclaration(t *testing.T) {
 		"embed site `static`",
 		replShoe,
 		replShoeCount,
-		"message hi `Hi`",
+		"phrase hi `Hi`",
 		"pub noun book `book`",
-		"pub message hello `Hello`",
+		"pub phrase hello `Hello`",
 	}
 	for _, src := range sources {
 		nodes, err := parser.Parse(lexer.Lex(src))

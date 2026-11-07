@@ -415,7 +415,7 @@
 (function_definition
   name: (identifier) @function)
 
-; Keyword declarations: `message cart_items(count: Int) `...``.
+; Keyword declarations: `phrase cart_items(count: Int) `...``.
 (keyword_declaration
   keyword: (identifier) @keyword)
 (keyword_declaration

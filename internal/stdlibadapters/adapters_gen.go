@@ -13,7 +13,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdlocale"
-	"github.com/nomi-language/nomi/internal/stdmessageformat"
+	"github.com/nomi-language/nomi/internal/stdphraseformat"
 	"github.com/nomi-language/nomi/internal/stdplural"
 	"github.com/nomi-language/nomi/internal/stdprocess"
 	"github.com/nomi-language/nomi/internal/stdrandom"
@@ -320,9 +320,9 @@ func Names() []string {
 		"locale.locale_available",
 		"locale.locale_load_raw",
 		"locale.locale_loaded_raw",
-		"message_format.format_raw",
-		"message_format.load_raw",
-		"message_format.noun_raw",
+		"phrase_format.format_raw",
+		"phrase_format.load_raw",
+		"phrase_format.noun_raw",
 		"money_format.money_format_raw",
 		"money_format.money_mixed",
 		"money_format.money_parse_raw",
@@ -1027,9 +1027,9 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"locale.locale_available":                   b.fn126,
 		"locale.locale_load_raw":                    b.fn128,
 		"locale.locale_loaded_raw":                  b.fn129,
-		"message_format.format_raw":                 b.fn130,
-		"message_format.load_raw":                   b.fn132,
-		"message_format.noun_raw":                   b.fn133,
+		"phrase_format.format_raw":                  b.fn130,
+		"phrase_format.load_raw":                    b.fn132,
+		"phrase_format.noun_raw":                    b.fn133,
 		"money_format.money_format_raw":             b.fn134,
 		"money_format.money_mixed":                  b.fn135,
 		"money_format.money_parse_raw":              b.fn137,
@@ -4020,86 +4020,86 @@ func (b *bound) in131(fr *rt.Frame, v rt.Value) (out []string, err error) {
 	return out, nil
 }
 
-// fn130 adapts message_format.format_raw: format_raw(table: String, locale: Locale, catalogs: List<String>, kinds: List<Int>, numbers: List<String>, keys: List<String>, texts: List<String>) -> String
+// fn130 adapts phrase_format.format_raw: format_raw(table: String, locale: Locale, catalogs: List<String>, kinds: List<Int>, numbers: List<String>, keys: List<String>, texts: List<String>) -> String
 func (b *bound) fn130(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 7 {
-		return nil, hostadapt.Arity("message_format.format_raw", 7, len(args))
+		return nil, hostadapt.Arity("phrase_format.format_raw", 7, len(args))
 	}
 	a0, err := b.in40(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.format_raw", 0, "message_format.format_raw", "table", err)
+		return nil, hostadapt.Param("phrase_format.format_raw", 0, "phrase_format.format_raw", "table", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.format_raw", 1, "message_format.format_raw", "locale", err)
+		return nil, hostadapt.Param("phrase_format.format_raw", 1, "phrase_format.format_raw", "locale", err)
 	}
 	a2, err := b.in131(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.format_raw", 2, "message_format.format_raw", "catalogs", err)
+		return nil, hostadapt.Param("phrase_format.format_raw", 2, "phrase_format.format_raw", "catalogs", err)
 	}
 	a3, err := b.in38(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.format_raw", 3, "message_format.format_raw", "kinds", err)
+		return nil, hostadapt.Param("phrase_format.format_raw", 3, "phrase_format.format_raw", "kinds", err)
 	}
 	a4, err := b.in131(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.format_raw", 4, "message_format.format_raw", "numbers", err)
+		return nil, hostadapt.Param("phrase_format.format_raw", 4, "phrase_format.format_raw", "numbers", err)
 	}
 	a5, err := b.in131(fr, args[5])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.format_raw", 5, "message_format.format_raw", "keys", err)
+		return nil, hostadapt.Param("phrase_format.format_raw", 5, "phrase_format.format_raw", "keys", err)
 	}
 	a6, err := b.in131(fr, args[6])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.format_raw", 6, "message_format.format_raw", "texts", err)
+		return nil, hostadapt.Param("phrase_format.format_raw", 6, "phrase_format.format_raw", "texts", err)
 	}
-	r0 := stdmessageformat.FFIFormat(fr, a0, a1, a2, a3, a4, a5, a6)
+	r0 := stdphraseformat.FFIFormat(fr, a0, a1, a2, a3, a4, a5, a6)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, hostadapt.Returned("message_format.format_raw", err)
+		return nil, hostadapt.Returned("phrase_format.format_raw", err)
 	}
 	return v0, nil
 }
 
-// fn132 adapts message_format.load_raw: load_raw(text: String, locale: Locale) -> List<String>
+// fn132 adapts phrase_format.load_raw: load_raw(text: String, locale: Locale) -> List<String>
 func (b *bound) fn132(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("message_format.load_raw", &err)
+	defer hostadapt.Recover("phrase_format.load_raw", &err)
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("message_format.load_raw", 2, len(args))
+		return nil, hostadapt.Arity("phrase_format.load_raw", 2, len(args))
 	}
 	a0, err := b.in40(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.load_raw", 0, "message_format.load_raw", "text", err)
+		return nil, hostadapt.Param("phrase_format.load_raw", 0, "phrase_format.load_raw", "text", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.load_raw", 1, "message_format.load_raw", "locale", err)
+		return nil, hostadapt.Param("phrase_format.load_raw", 1, "phrase_format.load_raw", "locale", err)
 	}
-	r0 := stdmessageformat.FFILoad(fr, a0, a1)
+	r0 := stdphraseformat.FFILoad(fr, a0, a1)
 	v0, err := b.out127(r0)
 	if err != nil {
-		return nil, hostadapt.Returned("message_format.load_raw", err)
+		return nil, hostadapt.Returned("phrase_format.load_raw", err)
 	}
 	return v0, nil
 }
 
-// fn133 adapts message_format.noun_raw: noun_raw(table: String, locale: Locale) -> String
+// fn133 adapts phrase_format.noun_raw: noun_raw(table: String, locale: Locale) -> String
 func (b *bound) fn133(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("message_format.noun_raw", 2, len(args))
+		return nil, hostadapt.Arity("phrase_format.noun_raw", 2, len(args))
 	}
 	a0, err := b.in40(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.noun_raw", 0, "message_format.noun_raw", "table", err)
+		return nil, hostadapt.Param("phrase_format.noun_raw", 0, "phrase_format.noun_raw", "table", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Param("message_format.noun_raw", 1, "message_format.noun_raw", "locale", err)
+		return nil, hostadapt.Param("phrase_format.noun_raw", 1, "phrase_format.noun_raw", "locale", err)
 	}
-	r0 := stdmessageformat.FFINoun(fr, a0, a1)
+	r0 := stdphraseformat.FFINoun(fr, a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, hostadapt.Returned("message_format.noun_raw", err)
+		return nil, hostadapt.Returned("phrase_format.noun_raw", err)
 	}
 	return v0, nil
 }

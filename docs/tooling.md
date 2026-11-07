@@ -29,7 +29,7 @@ in the [standard library reference](/reference/). To install `nomi`, see
 | `nomi add`, `nomi remove`, `nomi update`, `nomi fetch` | Change and download dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
 | `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
 | `nomi types <paths>` | Write TypeScript declarations of the JSON a backend's types cross as ([TypeScript types](#typescript-types-nomi-types)). |
-| `nomi messages accept <locale> <message>` | Mark a translation current ([`[i18n]`](#i18n)). |
+| `nomi phrases accept <locale> <phrase>` | Mark a translation current ([`[i18n]`](#i18n)). |
 | `nomi dap` | The debugger editors start ([Debugging](#debugging)). |
 | `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
 | `nomi version` | Print the version. |
@@ -47,7 +47,7 @@ In a directory without `entry_points`, a file that another file there
 imports is checked through that importer, as `nomi run` loads it, and
 listed as `ok <file> (through <importer>)`; a file nothing there imports
 is checked on its own. A failed check of a directory prints `FAIL <file>` for each file that
-holds errors, a file the program imports or a message catalog, with
+holds errors, a file the program imports or a phrase catalog, with
 its errors below it, and an error two programs share once.
 
 A file that does not parse reports every syntax error it holds in one
@@ -265,7 +265,7 @@ needs no `go.mod`.
 
 The REPL compiles each input as one more file of the session's program, which sees the declarations and top-level bindings of the inputs before it, and runs it on one live VM. An earlier input is never checked, compiled or run again, so an input takes as long in a long session as in a new one: a later input reads the value an earlier binding computed, and a closure keeps the value it captured. Redefining a function affects later inputs only, and so does redeclaring a type with a different declaration: earlier values, functions and impls keep the old type, and a later input that names the type gets the new one, which starts with no impls. When the two meet in an error, each is named by the input that declared it (`expected Point (input 1), got Point (input 5)`). Redeclaring a type exactly as it is keeps it, and redefining an impl replaces the old one everywhere. An input that fails to check, faults or is blocked prints its error and changes nothing.
 
-An input may be any declaration a file may hold: `fn`, `host fn`, a type, an interface, an `impl` or `derive`, an `import`, `gopkg`, `once`, `embed`, `test` and `group`, and `message` and `noun` declarations. A `message`, `noun` or `embed` is redefined as a function is: an earlier function keeps the one it was written against. The REPL is no project, so its source locale is `en` and it reads no catalogs, as a file run outside a project does. An input continues onto the next line while a `{`, `(` or `[` is open, while it ends in an operator, and while a backtick or `"""` string is open.
+An input may be any declaration a file may hold: `fn`, `host fn`, a type, an interface, an `impl` or `derive`, an `import`, `gopkg`, `once`, `embed`, `test` and `group`, and `phrase` and `noun` declarations. A `phrase`, `noun` or `embed` is redefined as a function is: an earlier function keeps the one it was written against. The REPL is no project, so its source locale is `en` and it reads no catalogs, as a file run outside a project does. An input continues onto the next line while a `{`, `(` or `[` is open, while it ends in an operator, and while a backtick or `"""` string is open.
 
 ### The artifact cache
 
@@ -281,7 +281,7 @@ otherwise. A program with Go bindings is not kept.
 
 A program is read again only while the files its build can read are as
 they were: its `.nomi` files and every other in its project and its
-dependencies, `nomi.toml` and the other `.toml` files (message catalogs),
+dependencies, `nomi.toml` and the other `.toml` files (phrase catalogs),
 `go.mod` and `go.sum`, the files under a folder an `embed` pattern names, and
 any `nomi.toml`, `main.nomi` or `go.mod` above the project. Any change to
 them, or a new `nomi`, builds the program again; other files the project
@@ -358,9 +358,9 @@ Every key `nomi.toml` accepts:
 |---|---|---|
 | `[module]` | `name` | The module's short name, the first part of other modules' import paths. |
 | `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode-nomi-run-moduleentry)). |
-| `[i18n]` | `locales` | The locales every message is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
-| `[i18n]` | `partial_locales` | Locales whose catalogs may leave a message out. |
-| `[i18n]` | `source_locale` | The language of `message` declarations' own text; `en` when left out. |
+| `[i18n]` | `locales` | The locales every phrase is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
+| `[i18n]` | `partial_locales` | Locales whose catalogs may leave a phrase out. |
+| `[i18n]` | `source_locale` | The language of `phrase` declarations' own text; `en` when left out. |
 | `[i18n]` | `catalogs` | The catalog directory under the module root; `locales` when left out. |
 | `[i18n]` | `web_embedded` | The locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
 | `[money]` | `custom_currencies` | The custom currencies the module's literals may write ([`[money]`](#money)). |
@@ -441,8 +441,8 @@ This is why a sub-directory file like `app/prod.nomi` correctly finds `types.nom
 ### `[i18n]`
 
 `nomi.toml`'s `[i18n]` table names the locales whose CLDR data the program
-carries ([A program's locale data](#a-programs-locale-data)) and how its messages are translated
-(spec §18 *Messages*):
+carries ([A program's locale data](#a-programs-locale-data)) and how its phrases are translated
+(spec §18 *Phrases*):
 
 ```toml
 # nomi.toml
@@ -462,9 +462,9 @@ every locale. Each of these is an error at the manifest, which `nomi check`,
 canonicalization, `und` (CLDR's root, which every program carries), and a
 tag for which neither CLDR nor any parent of it but root has data (`qaa`).
 
-`source_locale` is the locale a `message` declaration's own text is in,
+`source_locale` is the locale a `phrase` declaration's own text is in,
 English when it is left out. `partial_locales` are locales whose catalogs may
-leave a message out, which then shows in the source locale; they need
+leave a phrase out, which then shows in the source locale; they need
 `locales`, are checked as its entries are, may not repeat one, and the
 program carries their data too. `catalogs` is the directory under the module
 root holding a directory of catalogs per locale, `locales` when it is left
@@ -477,13 +477,13 @@ The program carries the data of one pinned CLDR release, 48.2. Each
 translation is an entry in a catalog: a TOML file at the declaring file's
 path under the catalog directory, in a directory per locale, so
 `shop/cart.nomi`'s Polish catalog is `locales/pl/shop/cart.toml`. Each
-locale in `locales` must have every message, and a locale in
+locale in `locales` must have every phrase, and a locale in
 `partial_locales` may leave any out. What a catalog holds is in
-[std::message](/reference/message/).
+[std::phrase](/reference/phrase/).
 
-`nomi messages accept <locale> <message>` marks a locale's translation of a
-message current: it records the message's text as it is now as the source
-the translation was made from. `<message>` is the name of a `message`
+`nomi phrases accept <locale> <phrase>` marks a locale's translation of a
+phrase current: it records the phrase's text as it is now as the source
+the translation was made from. `<phrase>` is the name of a `phrase`
 declaration, or `path/to/file:name` when two files of the module declare
 one of that name.
 
@@ -1344,13 +1344,13 @@ A site may offer many locales while each reader reads one, so `nomi build
 --web` does not put them all in `app.wasm`. It compiles in the locales
 `[i18n].web_embedded` names (the source locale unless it says otherwise),
 with CLDR's root, every listed locale's plural rules and grammatical
-features, and every message's source text, and writes each other listed
+features, and every phrase's source text, and writes each other listed
 locale to `locales/<tag>.nomil` beside it: that locale's numbers and lists
-and its messages' and nouns' translations, with those of each ancestor on
+and its phrases' and nouns' translations, with those of each ancestor on
 its fallback chain that is not embedded either, so one file serves the
 locale (`pt-PT`'s holds `pt`'s too). Every locale is still checked when the
 program is built. A program that lists no locales, a program with no
-messages that formats nothing, and every other kind of build carry every
+phrases that formats nothing, and every other kind of build carry every
 locale in the program.
 
 A program shows a page in a locale only after
@@ -1531,6 +1531,6 @@ the [VS Code README](../editors/vscode/README.md) has the table.
 
 Hover on an `embed` declaration's name, or on a use of it, shows its patterns, how many files and bytes it holds, and the first files with their sizes; hover on one pattern shows what that pattern matched. Go to definition on a pattern opens the file or folder it names, every match for a glob. A pattern that matches nothing, or that a rule refuses, is a diagnostic at the pattern: a warning when the path it names does not exist yet, an error otherwise. The server finds the files without reading them, and it rechecks the declaration when the declaring file changes, not when a file it embeds is added or removed.
 
-### Message catalogs in the editor
+### Phrase catalogs in the editor
 
-The language server reports a catalog's errors in the catalog file, open or not, and rechecks when a catalog changes. Go to definition on a call of a message lands on its declaration, and go to implementations lists its catalog entries. Hover on a message shows its signature, its doc comment and its text in the source locale and in each listed and partial locale, naming the locale whose text a locale with no current translation shows. In a catalog it completes the file's message names in a table's header, the message's parameters after `$`, and a variant's keys: the plural categories the locale's rules select for the selector, the enum's variants, or the genders the module's nouns have; in a noun's entry, its `gender` and cases, the language's genders as its `gender`, and the cases after `case=`. Hover on a noun shows its gender and forms in each locale, and go to implementations lists its catalog entries. Its quick fixes add a listed locale's missing translation (the source text as `source`, and as `text` with every arm the locale needs), mark a stale translation current as `nomi messages accept` does, add the plural, enum or gender arms a translation lacks, and add each form a noun lacks that the locale's messages ask for, a copy of its nominative. An editor attaches the server to the TOML files under `[i18n].catalogs`; the server serves no other TOML file.
+The language server reports a catalog's errors in the catalog file, open or not, and rechecks when a catalog changes. Go to definition on a call of a phrase lands on its declaration, and go to implementations lists its catalog entries. Hover on a phrase shows its signature, its doc comment and its text in the source locale and in each listed and partial locale, naming the locale whose text a locale with no current translation shows. In a catalog it completes the file's phrase names in a table's header, the phrase's parameters after `$`, and a variant's keys: the plural categories the locale's rules select for the selector, the enum's variants, or the genders the module's nouns have; in a noun's entry, its `gender` and cases, the language's genders as its `gender`, and the cases after `case=`. Hover on a noun shows its gender and forms in each locale, and go to implementations lists its catalog entries. Its quick fixes add a listed locale's missing translation (the source text as `source`, and as `text` with every arm the locale needs), mark a stale translation current as `nomi phrases accept` does, add the plural, enum or gender arms a translation lacks, and add each form a noun lacks that the locale's phrases ask for, a copy of its nominative. An editor attaches the server to the TOML files under `[i18n].catalogs`; the server serves no other TOML file.

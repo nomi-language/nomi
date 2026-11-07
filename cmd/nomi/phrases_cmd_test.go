@@ -9,10 +9,10 @@ import (
 	"github.com/nomi-language/nomi/internal/frontend"
 )
 
-// `nomi messages accept` records a message's current text as the source of
+// `nomi phrases accept` records a phrase's current text as the source of
 // a locale's translation, which makes a stale entry current: the project
 // that failed to check for it checks after.
-func TestMessagesAccept_MakesAStaleTranslationCurrent(t *testing.T) {
+func TestPhrasesAccept_MakesAStaleTranslationCurrent(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, text string) {
 		path := filepath.Join(dir, filepath.FromSlash(name))
@@ -24,7 +24,7 @@ func TestMessagesAccept_MakesAStaleTranslationCurrent(t *testing.T) {
 		}
 	}
 	write("nomi.toml", "[module]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n")
-	write("cart.nomi", "pub message greeting(name: String) `Hello, {$name}!`\n")
+	write("cart.nomi", "pub phrase greeting(name: String) `Hello, {$name}!`\n")
 	write("locales/pl/cart.toml", "[greeting]\nsource = '''Hi, {$name}!'''\ntext = '''Cześć, {$name}!'''\n")
 	check := func() error {
 		_, err := frontend.New(frontend.Config{}).CheckFile(filepath.Join(dir, "cart.nomi"), frontend.Mode{})
@@ -38,7 +38,7 @@ func TestMessagesAccept_MakesAStaleTranslationCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	if msg != "locales/pl/cart.toml: the pl translation of `greeting` is current" {
-		t.Errorf("message %q", msg)
+		t.Errorf("phrase %q", msg)
 	}
 	data, _ := os.ReadFile(filepath.Join(dir, "locales", "pl", "cart.toml"))
 	if want := "[greeting]\nsource = '''Hello, {$name}!'''\ntext = '''Cześć, {$name}!'''\n"; string(data) != want {
@@ -47,8 +47,8 @@ func TestMessagesAccept_MakesAStaleTranslationCurrent(t *testing.T) {
 	if err := check(); err != nil {
 		t.Fatalf("still refused: %v", err)
 	}
-	if _, err := acceptTranslation(dir, "pl", "farewell"); err == nil || err.Error() != "no file of the module declares `message farewell`" {
-		t.Errorf("an unknown message: %v", err)
+	if _, err := acceptTranslation(dir, "pl", "farewell"); err == nil || err.Error() != "no file of the module declares `phrase farewell`" {
+		t.Errorf("an unknown phrase: %v", err)
 	}
 	if _, err := acceptTranslation(dir, "fr", "greeting"); err == nil || err.Error() != "[i18n] lists no locale fr" {
 		t.Errorf("an unlisted locale: %v", err)
