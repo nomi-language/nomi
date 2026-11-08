@@ -249,3 +249,50 @@ func TestRouteLiteral_WrongPickNamesTheOtherFunction(t *testing.T) {
 		}
 	}
 }
+
+// A lambda handler whose body only answers Ok(...), or only Err(...), names
+// one side of its Result and nothing the other. Against the handler's
+// ToResponse result the open side is Infallible (spec §7 *Lambdas*), so
+// `fn _, params -> Ok(page(params))` serves its page.
+func TestRouteHandlers_OkOnlyLambdaServes(t *testing.T) {
+	const src = `import {
+    std::http.{Body, Method, Request, Response, Route, Router, Status}
+    std::http_testing
+    std::io
+}
+
+fn page(params: #{id: Int}) -> Response {
+    Response{body: Body.Text("edit ${params.id}")}
+}
+
+// A named handler declares its result, so it names the error type itself.
+fn named(_: Request) -> Result<Response, Infallible> {
+    Ok(Response{body: Body.Text("named")})
+}
+
+fn main() {
+    admin_post_edit: Route<#{id: Int}> = "POST /admin/posts/{id}/edit"
+    router = Router.new([
+        Route.to_with(admin_post_edit, fn _request, params -> Ok(page(params))),
+        Route.to("GET /home", fn _ -> Ok(Response{body: Body.Text("home")})),
+        Route.to("GET /gone", fn _ -> Err(Response.error(Status.not_found, "gone"))),
+        Route.to("GET /named", named),
+    ])!
+    io.print(Response.text(Router.serve(router, http_testing.request(Method.Post, "/admin/posts/7/edit"))))
+    io.print(Response.text(Router.serve(router, http_testing.request(Method.Get, "/home"))))
+    io.print(Router.serve(router, http_testing.request(Method.Get, "/gone")).status)
+    io.print(Response.text(Router.serve(router, http_testing.request(Method.Get, "/named"))))
+}
+`
+	var out strings.Builder
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if want := "Ok(edit 7)\nOk(home)\n404 Not Found\nOk(named)\n"; out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}

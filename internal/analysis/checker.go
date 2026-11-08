@@ -18178,6 +18178,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			}
 			params[i] = resolveTypeVar(subs[tp])
 		}
+		closeLambdaResultVars(expectedReturn, bodyTy)
 		return &FuncType{Params: params, Return: bodyTy, DefaultCount: lambdaDefaultCount(n.Params)}
 	}
 
@@ -18332,6 +18333,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			bodyTy = Substitute(bodyTy, subs)
 		}
 	}
+	closeLambdaResultVars(expectedReturn, bodyTy)
 
 	return &FuncType{Params: params, Return: bodyTy, DefaultCount: lambdaDefaultCount(n.Params)}
 }

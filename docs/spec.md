@@ -823,9 +823,10 @@ a type argument (`Result<Unit, String>`). It implements `Equatable` and
 `Hashable`, and neither `Display` nor `Comparable`.
 
 **`Infallible`** has no values. `Result<T, Infallible>` is a result that is
-never an `Err`. It implements `Display`, `Equatable` and `Hashable`, whose
-functions can never be called, so a bound such as `where T: Hashable`
-accepts a `Result<Int, Infallible>`.
+never an `Err`. It implements `Display`, `Equatable` and `Hashable`, and
+std/http's `ToResponse`, whose functions can never be called, so a bound
+such as `where T: Hashable` accepts a `Result<Int, Infallible>`. It is what
+a lambda's result leaves open against an interface (§7 *Lambdas*).
 
 **`Codepoint`** is a Unicode scalar value, with a literal for ASCII (§3
 *Codepoint literals*). There is no character type: one character of text is
@@ -2988,6 +2989,33 @@ values, which must agree; a bare `return` gives `Unit`. A lambda parameter's
 default gives its type. A lambda parameter without an annotation or a
 default takes its type from the expected function type (§5 *Lambda
 parameter types*).
+
+The body's type is the lambda's result, and an expected result that names
+a type fixes what the body leaves open: against `(Int) -> Result<Int, MyError>`,
+`fn x -> Ok(x)` is a `Result<Int, MyError>`. An expected result that is an
+interface fixes nothing, so a type the body leaves open is `Infallible`, the
+type with no values, since the body made no value of it. Passed as a
+`(Request) -> ToResponse`, `fn _ -> Ok(page)` is a
+`Result<Response, Infallible>` and `fn _ -> Err(failure)` a
+`Result<Infallible, Response>`, and each implements the interface when
+`Infallible` does. An `Err(e)` in the body names the error type, as it does
+anywhere.
+
+```nomi
+fn show(f: (Int) -> Display) -> String {
+    "${f(1)}"
+}
+
+fn main() {
+    dbg show(fn x -> Ok(x + 1)) // "Ok(2)"
+}
+```
+
+With no expected function type, the open type stays open, which is harmless
+until something needs to know it: after `f = fn x: Int -> Ok(x)`,
+`io.print(f(1))` is
+``Result<Int, _> needs Display (required by `where T: Display`), and nothing names the type its `_` stands for``,
+whose help writes the annotation, `f: (Int) -> Result<Int, String> = fn x -> Ok(x)`.
 
 ### Captures
 
