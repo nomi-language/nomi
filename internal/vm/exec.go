@@ -31,8 +31,8 @@ type regStack struct {
 	// w[i] holds when w[i] is rt.BigWord, and nil when that word is the
 	// int64 math.MinInt64. It is read only beside a word of rt.BigWord, so
 	// an entry beside any other word may be stale, and every write of an
-	// Int word that may be rt.BigWord writes its shadow too. See
-	// docs/implementation-notes.md, "Int: exact at any size".
+	// Int word that may be rt.BigWord writes its shadow too. See the
+	// package doc, "Big Ints in the word bank".
 	b []any
 	// bigs says a big Int has been written to b since the stack was last
 	// parked, so a closing window clears its shadows for the collector.

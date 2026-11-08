@@ -796,7 +796,7 @@ spaces per level and breaks lines at 100 columns. It keeps a few layout
 choices of the author's, which Writing Nomi lists
 ([Let `nomi fmt` own the layout](/writing/files-and-layout/#1-let-nomi-fmt-own-the-layout)),
 and decides the rest from the syntax and the width. The
-[implementation notes](implementation-notes.md#formatter) say why some of
+[formatter's package doc](../internal/format/doc.go) says why some of
 these rules are built the way they are.
 
 **Blank lines between statements.** A statement that spans more than one
@@ -876,13 +876,13 @@ pipeline with a `then` or `tap` stage is always stacked, since that lambda's
 body ends at the next `|>`.
 
 **`if`, binding `else` and lambda bodies.** See
-[one-line `if` and binding `else`](implementation-notes.md#formatter-one-line-if-and-binding-else)
+[one-line `if` and binding `else`](../internal/format/doc.go)
 for when a guard or a two-branch `if` goes on one line; an `else if` chain
 is always broken. A single-expression lambda whose body is an `if` holding
 `break`, `continue` or `return` goes below the header in braces, as does a
 value-producing lambda body that does not fit, and a call it ends closes
 with `})`. A braced body written with its contents below the `{` stays that
-way ([below](implementation-notes.md#formatter-a-line-break-after-a-literals-opening-bracket)).
+way (the [formatter's package doc](../internal/format/doc.go) says why).
 
 **`case` arms.** When every arm fits on one line as `pattern -> body` and no
 body is a block, the arms sit on consecutive lines. Otherwise every arm
@@ -924,16 +924,16 @@ its `return value`s too, since its branches' values are wrapped in `Some`.
 
 **Struct literals and anonymous struct types** are kept on one line when
 short and broken one field per line, each with a comma, when long
-([brace-bounded field constructs](implementation-notes.md#formatter-brace-bounded-field-constructs)).
+([brace-bounded field constructs](../internal/format/doc.go)).
 An anonymous struct type or variant written across lines keeps one field per
 line. Literals follow
-[a line break after a literal's opening bracket](implementation-notes.md#formatter-a-line-break-after-a-literals-opening-bracket);
-lists of numbers are [filled](implementation-notes.md#formatter-filled-literal-lists); long
+[a line break after a literal's opening bracket](../internal/format/doc.go);
+lists of numbers are [filled](../internal/format/doc.go); long
 comparisons and boolean chains break
-[before the operator](implementation-notes.md#formatter-comparison-and-boolean-operators); three
+[before the operator](../internal/format/doc.go); three
 levels of brackets break
-[the outermost](implementation-notes.md#formatter-compound-depth); and comments stay
-[with their item](implementation-notes.md#formatter-comments). A trailing comment is never moved to
+[the outermost](../internal/format/doc.go); and comments stay
+[with their item](../internal/format/doc.go). A trailing comment is never moved to
 make room, so it may run past 100 columns.
 
 **Small layouts.** One space follows `not`, and parentheses written around

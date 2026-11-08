@@ -1,10 +1,3 @@
-// Package frontend is Nomi's front end: parse, inject the synthetic host
-// declarations an FFI project mirrors from its Go bindings, lower derives,
-// synthesize derived and universal Debug impls, analyze the whole import
-// graph, and check that every `host` declaration has something to answer it.
-// It executes nothing.
-//
-// internal/irbuild's Analyze, vmhost and `nomi check` call it directly.
 package frontend
 
 import (

@@ -21,8 +21,8 @@ Other documents cover the rest:
   depends on it.
 - The [tooling reference](/tooling/) documents the `nomi` command,
   `nomi.toml`, dependencies and builds.
-- [`implementation-notes.md`](implementation-notes.md) says how parts of the
-  language are built.
+- How parts of the language are built is in the implementation's package
+  docs, which [`AGENTS.md`](../AGENTS.md) maps.
 - The [roadmap](roadmap.md) holds open design questions.
 
 ### Notation and error text
@@ -8527,11 +8527,11 @@ host fn abs(n: Int) -> Int
 - `host fn name(params) -> R` declares a function with no body. It may also be an item of an `impl` block, where its host key is `module.Type.function`.
 - Host declarations take doc comments like any declaration.
 
-**`host` for the standard library, `go` for user bindings.** Every std declaration whose implementation is Go is a `host fn` or `host type`, whichever Go package implements it, so importing any std module, `std::regex` included, needs no Go toolchain. A user binds Go code with `gopkg` and `go` (*Binding Go packages* below); there is no Go-side registration function. Why std does not use `go` is in [`implementation-notes.md`](implementation-notes.md#why-std-uses-host-rather-than-go).
+**`host` for the standard library, `go` for user bindings.** Every std declaration whose implementation is Go is a `host fn` or `host type`, whichever Go package implements it, so importing any std module, `std::regex` included, needs no Go toolchain. A user binds Go code with `gopkg` and `go` (*Binding Go packages* below); there is no Go-side registration function. Why std does not use `go` is in [the `std` package doc](../std/doc.go).
 
 #### `host` declarations and embedders
 
-A Go program that embeds Nomi implements the `host fn`s its Nomi program declares from a host table it passes in ([implementation notes](implementation-notes.md#embedding) cover the Go API).
+A Go program that embeds Nomi implements the `host fn`s its Nomi program declares from a host table it passes in ([the `vmhost` package doc](../vmhost/doc.go) covers the Go API).
 
 - A plain `host type` in such a program is an opaque handle. The table's functions create and read its values; Nomi code passes them around and stores them. The type needs no registration.
 - A table implements each function by its declaration's key: its name in the entry file, `module.name` in another file.

@@ -386,4 +386,8 @@ test keys' neotest detection, the runner's rerun of a moved or deleted test,
 the neotest adapter's position ids and its `dap` strategy spec, and the
 nvim-dap adapter's registration (never loading nvim-dap), the Debug lenses
 and the debug key, with neotest, nvim-dap, lazy.nvim and snacks.nvim
-stubbed.
+stubbed. CI does not run them.
+
+Nothing under `plugin/` or `ftplugin/` may require neotest or nvim-dap at
+load time: the test keys require neotest at keypress, only when it is
+installed, and the debug commands require nvim-dap at keypress.

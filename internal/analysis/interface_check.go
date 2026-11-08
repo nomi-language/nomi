@@ -21,7 +21,7 @@ import (
 //     shared stdlib's;
 //   - of every other file, the impls F can see: an impl whose interface,
 //     receiver and type arguments are all declared in F's closure, the
-//     stdlib or F (the relevant impl set, docs/design "Impls"). Such a
+//     stdlib or F (the relevant impl set). Such a
 //     file is given as its imports and those impl blocks alone.
 //
 // No other file of the program's module is read. A file of another module
