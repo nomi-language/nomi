@@ -119,6 +119,49 @@ derive Equatable for Wrapper`
 	}
 }
 
+// A field of a tuple or anonymous struct type implements Equatable,
+// Hashable and Display only when each part does (and Comparable, for a
+// tuple), so a derive checks each part, as it checks a field of type P or
+// List<P>. A Map key or Set element needs no impl (spec §5 *Hashing and
+// keys*), so `%{p => 1}` beside the derive is no error.
+func TestDeriveChecksEachPartOfATupleOrAnonymousStructField(t *testing.T) {
+	const p = "struct P {\n    x: Int\n}\n\n"
+	for _, tc := range []struct {
+		iface, field string
+		ok           bool
+	}{
+		{"Hashable", "#(Int, P)", false},
+		{"Equatable", "#(Int, P)", false},
+		{"Comparable", "#(Int, P)", false},
+		{"Display", "#(Int, P)", false},
+		{"Hashable", "#{a: Int, p: P}", false},
+		{"Equatable", "#{a: Int, p: #(P, Int)}", false},
+		{"Hashable", "#(Int, String)", true},
+		{"Equatable", "#{a: Int, b: #(String, Int)}", true},
+	} {
+		src := p + "struct W {\n    f: " + tc.field + "\n}\n\nderive " + tc.iface + " for W\n\nfn keys(p: P) -> Map<P, Int> {\n    %{p => 1}\n}\n"
+		fa := buildWithStdlibForDerive(src)
+		if tc.ok {
+			if len(fa.TypeErrors) != 0 {
+				t.Errorf("derive %s over %s: unexpected errors:\n  %s", tc.iface, tc.field, errMsgs(fa.TypeErrors))
+			}
+			continue
+		}
+		want := "no impl of `" + tc.iface + "` for `P` (required via `derive " + tc.iface + " for W`, field `f`)\nhelp: add `derive " + tc.iface + "` to `P` or write an `impl " + tc.iface + " for P` block"
+		if len(fa.TypeErrors) == 0 {
+			t.Errorf("derive %s over %s: the front end accepts this; want %q", tc.iface, tc.field, want)
+			continue
+		}
+		if len(fa.TypeErrors) != 1 || diagText(fa.TypeErrors[0]) != want {
+			t.Errorf("derive %s over %s: want the one error %q, got:\n  %s", tc.iface, tc.field, want, errMsgs(fa.TypeErrors))
+			continue
+		}
+		if e := fa.TypeErrors[0]; e.Line != 6 || e.Col != 5 {
+			t.Errorf("derive %s over %s: the error is at %d:%d, want the field at 6:5", tc.iface, tc.field, e.Line, e.Col)
+		}
+	}
+}
+
 // TestDeriveOnEnumPayloadWithoutImplErrors pins the enum-payload variant:
 // `@derive Equatable enum E { V(NoImpl) }` reports the missing impl on
 // the variant payload's type. The DeriveCtx FieldName carries the

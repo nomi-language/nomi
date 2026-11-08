@@ -2074,7 +2074,8 @@ func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplInd
 // not Wrapper's synthesizer.
 func checkDeriveComponentTypes(fa *FileAnalysis, impls *ProjectImplIndex, typeNode ast.Node, typeName, ifaceName string, derivePos Pos, typeParamSet map[string]bool) []TypeError {
 	var errs []TypeError
-	report := func(componentDesc, fieldName string, fieldPos Pos, te ast.TypeExpr) {
+	var report func(componentDesc, fieldName string, fieldPos Pos, te ast.TypeExpr)
+	report = func(componentDesc, fieldName string, fieldPos Pos, te ast.TypeExpr) {
 		if te == nil {
 			return
 		}
@@ -2086,6 +2087,15 @@ func checkDeriveComponentTypes(fa *FileAnalysis, impls *ProjectImplIndex, typeNo
 				Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
 					ifaceName, fn.TypeString(), ifaceName, typeName, fieldName),
 			}.WithHint(fmt.Sprintf("a function value has no equality; write an `impl %s for %s` that leaves the field out", ifaceName, typeName)))
+			return
+		}
+		if parts, ok := structuralDeriveParts(te, ifaceName); ok {
+			// A tuple or anonymous struct implements the interface when
+			// each part does (spec §12 *Tuples, anonymous structs and
+			// functions*), so the derived body's demand is each part's.
+			for _, p := range parts {
+				report(componentDesc, fieldName, fieldPos, p)
+			}
 			return
 		}
 		baseName := TypeExprBaseName(te)
@@ -2211,6 +2221,33 @@ func checkDeriveComponentTypes(fa *FileAnalysis, impls *ProjectImplIndex, typeNo
 		}
 	}
 	return errs
+}
+
+// structuralDeriveParts answers the parts of te when te is a tuple or
+// anonymous struct type that implements ifaceName when each part does: a
+// tuple for Equatable, Hashable, Comparable and Display, an anonymous
+// struct for all of them but Comparable, which it cannot implement.
+func structuralDeriveParts(te ast.TypeExpr, ifaceName string) ([]ast.TypeExpr, bool) {
+	switch t := te.(type) {
+	case *ast.FuncType:
+		if t.Return != nil {
+			return nil, false
+		}
+		switch ifaceName {
+		case "Equatable", "Hashable", "Comparable", "Display":
+			return t.Params, true
+		}
+	case *ast.AnonStructType:
+		switch ifaceName {
+		case "Equatable", "Hashable", "Display":
+			parts := make([]ast.TypeExpr, len(t.Fields))
+			for i, f := range t.Fields {
+				parts[i] = f.TypeAnnotation
+			}
+			return parts, true
+		}
+	}
+	return nil, false
 }
 
 // noEqualityIface is the derivable interfaces whose derived body compares
