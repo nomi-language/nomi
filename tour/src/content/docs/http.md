@@ -87,9 +87,13 @@ dbg line 15: Router.serve(router, http_testing.request(.Get, "/users/ann")).stat
 dbg line 16: "${Route.path_with(user, #{id: 8})}" = "/users/8"
 -->
 
-A route literal written with no type, as an argument with nothing to say
-what its parameters are, has a `String` field per wildcard:
-``Route`GET /users/{id}` `` is a `Route<#{id: String}>`.
+A route literal written as an argument takes its parameters from the
+handler beside it: with the `show` above, `Route.to_with("GET
+/users/{id}", show)` is a `Route<#{id: Int}>`, and so is `"GET
+/users/{id}" |> Route.to_with(show)`. With nothing to say what its
+parameters are, such as a lambda handler that states no types, a route
+literal has a `String` field per wildcard: ``Route`GET /users/{id}` `` is
+a `Route<#{id: String}>`.
 `Request.path_value` reads a wildcard's text from the request too.
 
 `http_testing.form_request(.Post, "/signup", [("email", "ada@example.com")])`

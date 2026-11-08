@@ -6837,6 +6837,9 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				earlyCall = true
 			}
 			if param := c.pipeHeadParam(call, earlyCallee); param != nil {
+				if lit := c.pipedLiteralExpected(n.Left, call, earlyCallee); lit != nil {
+					param = lit
+				}
 				left = c.checkNodeExpecting(n.Left, param)
 				leftChecked = true
 			}
@@ -10604,7 +10607,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// capture's position (partialHoleType).
 	holeTypes := map[int]Type{}
 	slotArgs := map[int]ast.Node{}
-	for _, i := range c.argCheckOrder(n.Args) {
+	for _, i := range c.deferCheckedLiterals(c.argCheckOrder(n.Args), n.Args, posSlots, defParams, ft.Params) {
 		arg := n.Args[i]
 		slot := i
 		label := c.argLabel(n, i)
