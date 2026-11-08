@@ -1,0 +1,116 @@
+package vmhost
+
+import (
+	"context"
+	"strings"
+	"testing"
+)
+
+// A typed route hands its handler the parameters parsed into their types,
+// a route with none mixes with it in one router, a segment that does not
+// parse is a 404, a link fills and escapes the parameters, and a literal
+// with no expected type has a String field per wildcard.
+func TestRouteLiteral_TypedParameters(t *testing.T) {
+	const src = `import {
+    std::http.{Body, Method, Request, Response, Route, Router}
+    std::http_testing
+    std::io
+    std::uuid.Uuid
+}
+
+fn show(_: Request, post: #{id: Uuid}) -> Response {
+    Response{body: Body.Text("post ${post.id}")}
+}
+
+fn main() {
+    post: Route<#{id: Uuid}> = "GET /posts/{id}"
+    page: Route<#{name: String, n: Int}> = "GET /pages/{name}/{n}"
+    any = Route` + "`GET /any/{x}`" + `
+
+    router = Router.new([
+        Route.to("GET /", fn _ -> Response{body: Body.Text("home")}),
+        Route.to_with(post, show),
+        Route.to_with(page, fn _, p -> Response{body: Body.Text("${p.name} ${p.n + 1}")}),
+        Route.to_with(any, fn _, p -> Response{body: Body.Text(p.x)}),
+    ])!
+
+    get = fn target: String -> Router.serve(router, http_testing.request(Method.Get, target))
+    io.print(Response.text(get("/")))
+    io.print(Response.text(get("/posts/0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a")))
+    io.print(get("/posts/latest").status)
+    io.print(Response.text(get("/pages/a/41")))
+    io.print(get("/pages/a/x").status)
+    io.print(Response.text(get("/any/7")))
+    io.print(Route.path_with(page, #{name: "ann b/c?", n: 2}))
+    io.print(Route.path_with(Route` + "`GET /files/{rest...}`" + `, #{rest: "a b/c"}))
+    io.print(Route.path(Route` + "`GET example.com/about/{$}`" + `))
+}
+`
+	var out strings.Builder
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := "Ok(home)\nOk(post 0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a)\n404 Not Found\nOk(a 42)\n404 Not Found\nOk(7)\n" +
+		"/pages/ann%20b%2Fc%3F/2\n/files/a%20b/c\n/about/\n"
+	if out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+// A route's wildcards are its parameters' fields, each a type that parses
+// and displays, and a `{rest...}` one a String: each break is a compile
+// error at the wildcard or the literal.
+func TestRouteLiteral_ParametersMatchTheWildcards(t *testing.T) {
+	for _, c := range []struct {
+		line, message string
+		col           int
+	}{
+		{`    r: Route<#{post_id: Uuid}> = "GET /posts/{id}"`, "`Route` literal \"GET /posts/{id}\" is invalid: the pattern has `{id}`, but `#{post_id: Uuid}` has no field `id`", 46},
+		{`    r: Route<#{id: Uuid, slug: String}> = "GET /posts/{id}"`, "`Route` literal \"GET /posts/{id}\" is invalid: `#{id: Uuid, slug: String}` has a field `slug`, but the pattern has no `{slug}`", 43},
+		{`    r: Route<#{rest: Int}> = "GET /files/{rest...}"`, "`Route` literal \"GET /files/{rest...}\" is invalid: `{rest...}` matches the rest of the path, so its field is a `String`, not `Int`", 42},
+		{`    r: Route<Int> = "GET /x"`, "`Route` literal \"GET /x\" is invalid: a route's parameters are `Unit` or an anonymous struct with a field per wildcard, not `Int`", 21},
+		{`    r: Route<Unit> = "GET /users/{id}"`, "`Route` literal \"GET /users/{id}\" is invalid: the pattern has `{id}`, and a `Route<Unit>` has no parameters; a route with them goes to `Route.path_with` or `Route.to_with`", 34},
+		{`    r: Route<#{id: Bool}> = "GET /flags/{id}"`, "a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`", 29},
+	} {
+		src := "import {\n    std::http.Route\n    std::io\n    std::uuid.Uuid\n}\n\nfn main() {\n    _ = Uuid.nil()\n" + c.line + "\n    io.print(r)\n}\n"
+		ds := literalDiagnostics(t, src)
+		if len(ds) != 1 {
+			t.Fatalf("%s: %d diagnostics, want 1: %v", c.line, len(ds), ds)
+		}
+		if ds[0].Message != c.message {
+			t.Errorf("%s:\n got %q\nwant %q", c.line, ds[0].Message, c.message)
+		}
+		if ds[0].Line != 9 || ds[0].Col != c.col {
+			t.Errorf("%s: at %d:%d, want 9:%d", c.line, ds[0].Line, ds[0].Col, c.col)
+		}
+	}
+}
+
+// A route with parameters given to Route.path or Route.to, and one with
+// none given to Route.to_with, gets a help naming the function that fits.
+func TestRouteLiteral_WrongPickNamesTheOtherFunction(t *testing.T) {
+	for _, c := range []struct{ line, help string }{
+		{`    _ = Route.path(r)`, "this route has parameters, `#{id: String}`; use `Route.path_with(route, params)` to fill them into the link"},
+		{`    _ = Route.to(r, fn _ -> Response{})`, "this route has parameters, `#{id: String}`; use `Route.to_with(route, fn request, params -> ...)` to hand them to the handler"},
+		{`    _ = Route.to_with(Route` + "`GET /a`" + `, fn _ -> Response{})` + "\n    _ = Route.path_with(r, #{id: \"7\"})", "this route has no parameters; use `Route.to(route, fn request -> ...)`, whose handler takes only the request"},
+	} {
+		src := "import std::http.{Response, Route}\n\nfn main() {\n    r = Route`GET /users/{id}`\n    _ = Response{}\n" + c.line + "\n}\n"
+		ds := literalDiagnostics(t, src)
+		if len(ds) != 1 {
+			t.Fatalf("%s: %d diagnostics, want 1: %v", c.line, len(ds), ds)
+		}
+		found := false
+		for _, h := range ds[0].Hints {
+			if h == c.help {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: hints %q, want %q", c.line, ds[0].Hints, c.help)
+		}
+	}
+}

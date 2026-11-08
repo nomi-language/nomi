@@ -506,6 +506,32 @@ func (g *gen) genericLiteralImpl(t *ast.TaggedString, fd *ast.FuncDef, label str
 			}
 			return literalTarget{params: it.params, result: it.result, label: label, unit: -1, item: it}, true
 		}
+		// Another file's generic type (std/http's Route, lowered with the
+		// program): the impl its owner built for the instance.
+		src := k.def.instOrigin
+		if src == nil {
+			src = k.def
+		}
+		if owner, impl := g.instanceImplAnywhere(src, "CheckedLiteral", fd.Name); impl != nil && impl.lowerable && owner != g {
+			it := impl.items[fd.Name]
+			if it == nil || !it.lowerable {
+				return literalTarget{}, false
+			}
+			params := make([]kind, len(it.params))
+			for i, p := range it.params {
+				ip, ok := g.importKind(p)
+				if !ok {
+					return literalTarget{}, false
+				}
+				params[i] = ip
+			}
+			result, ok := g.importKind(it.result)
+			if !ok {
+				return literalTarget{}, false
+			}
+			name := impl.recv.nomi() + "." + it.name
+			return literalTarget{params: params, result: result, label: label, unit: -1, sym: owner.irCalleeSym(it, name)}, true
+		}
 	}
 	if g.std == nil || g.stdInsts == nil {
 		return literalTarget{}, false

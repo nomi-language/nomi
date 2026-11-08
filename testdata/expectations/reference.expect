@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
-records 80
-declared-cases 936
+records 81
+declared-cases 942
 failing 0
 C actors
 E 0
@@ -432,8 +432,8 @@ T ok Html.concat
 T ok Html.each
 C http
 E 0
-N 68
-H 6018e55d94a5299bf8b98f0c979da5bd8caffc6d8b05b43869266a1101ae567b
+N 71
+H ac31f293c632981344db1efb5f3d837e73dd5935c9aaede4476c3c43af0c3162
 T ok Method.text
 T ok Method.parse
 T ok Status.from_code
@@ -471,6 +471,9 @@ T ok http.stream
 T ok type Route
 T ok Route.parse
 T ok Route.with_method
+T ok Route.path
+T ok Route.path_with
+T ok Route.to_with
 T ok struct Router
 T ok Router.new
 T ok http.strip_prefix
@@ -871,6 +874,13 @@ T ok net.split_host_port
 T ok net.join_host_port
 T ok net.lookup_host [not run in the browser: connect]
 T ok net.lookup_port [not run in the browser: connect]
+C parse
+E 0
+N 3
+H f92b271749703bd34b38c0898ebe850bfd1b3b3b4c685eaf5ab7552547e61852
+T ok interface Parse
+T ok parse.read_fields
+T ok parse.write_fields
 C passwords
 E 0
 N 6
@@ -1209,15 +1219,15 @@ T ok Query.encode
 C uuid
 E 0
 N 11
-H 324e5d8e7d8d895337d1b35d0fa1715436feecf0c9d8cef092fb359f83e47ac0
+H e42465ed62eb3153ac69ab9ec53019095519aa58c126afd8cbd828c7dd6b4a39
 T ok struct Uuid
-T ok Uuid.parse
 T ok Uuid.nil
 T ok Uuid.from_bytes
 T ok Uuid.to_bytes
 T ok Uuid.version
 T ok Uuid.v4
 T ok Uuid.v7
+T ok Uuid.parse (impl Parse<Error> for Uuid)
 T ok Uuid.compare (impl Comparable for Uuid)
 T ok Uuid.to_json (impl ToJson for Uuid)
 T ok Uuid.from_json (impl FromJson for Uuid)

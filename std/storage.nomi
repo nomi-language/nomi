@@ -823,7 +823,9 @@ fn io_code(error: io.Error) -> String {
 /// and any other error a 500.
 ///
 /// ```nomi
-/// routes = [#(Route`GET /files/{key...}`, storage.handler(App.store))]
+/// files = storage.handler(App.store)
+///
+/// routes = [Route.to_with("GET /files/{key...}", fn r, _ -> files(r))]
 /// ```
 ///
 /// It sets no `Cache-Control`: an app whose keys never change wraps the

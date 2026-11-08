@@ -214,8 +214,14 @@ func (g *gen) checkedLiteralArgs(t *ast.TaggedString) []string {
 	if k.tag != tagNamed || k.def == nil {
 		return nil
 	}
-	out := make([]string, len(k.def.genericArgs))
-	for i, a := range k.def.genericArgs {
+	d := k.def
+	if len(d.genericArgs) == 0 && d.instOrigin != nil {
+		// A mirror of another file's instance carries its arguments on
+		// the instance it mirrors.
+		d = d.instOrigin
+	}
+	out := make([]string, len(d.genericArgs))
+	for i, a := range d.genericArgs {
 		out[i] = kindSpelling(a)
 	}
 	return out

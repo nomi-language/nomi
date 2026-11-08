@@ -114,6 +114,10 @@ func (g *gen) literalCallee(h literalTarget, fd *ast.FuncDef) (*ir.Symbol, strin
 	if h.item != nil {
 		return g.irCalleeSym(h.item, h.label), ""
 	}
+	if h.unit < 0 && h.sym != nil {
+		// Another file's instance impl (genericLiteralImpl).
+		return h.sym, ""
+	}
 	if h.std != nil {
 		// A stdlib handler, such as Regex's, is a retained std body called
 		// as stdlibInvoke spells it.

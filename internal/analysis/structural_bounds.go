@@ -77,6 +77,11 @@ func isStdInterfaceNamed(iface *InterfaceType, name string) bool {
 // own help; for any other interface, what it can implement and what to
 // write instead. ok is false for every other type.
 func (c *checker) structuralBoundHelp(concrete Type, bound *InterfaceType) (help string, ok bool) {
+	if isParseFields(bound) {
+		if help, ok := c.parseFieldsHelp(concrete); ok {
+			return fmt.Sprintf("`%s` is read from text and written as text field by field, so %s", concrete, help), true
+		}
+	}
 	name := fmt.Sprint(concrete)
 	resolved := resolveTypeVar(concrete)
 	var kind, part, ifaces string

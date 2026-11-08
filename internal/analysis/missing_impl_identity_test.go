@@ -279,12 +279,12 @@ const implIdentityFallbackPopulation = "Byte/BitwiseAnd Byte/BitwiseNot Byte/Bit
 	"Duration/Multiply Duration/Remainder Duration/Subtract Float/Add Float/Divide " +
 	"Float/Multiply Float/Remainder Float/Subtract Instant/Add Instant/Subtract " +
 	"Int/Add Int/BitwiseAnd Int/BitwiseNot Int/BitwiseOr " +
-	"Int/BitwiseXor Int/Divide Int/Multiply Int/Remainder Int/ShiftLeft " +
+	"Int/BitwiseXor Int/Divide Int/Multiply Int/Parse Int/Remainder Int/ShiftLeft " +
 	"Int/ShiftRight Int/Subtract Lines/Iter List/Add Map/Add " +
 	"Money/Add Money/Multiply Money/Subtract NaiveDateTime/Add " +
 	"NaiveDateTime/Subtract OffsetDateTime/Add " +
-	"OffsetDateTime/Subtract RecordIter/Iter RowIter/Iter Set/Add Set/Subtract Statement/Add " +
-	"String/Add String/Contains Time/Add Time/Subtract TokenIter/Iter Toml/CheckedLiteral Url/CheckedLiteral Vector/Add " +
+	"OffsetDateTime/Subtract RecordIter/Iter Route/CheckedLiteral RowIter/Iter Set/Add Set/Subtract Statement/Add " +
+	"String/Add String/Contains String/Parse Time/Add Time/Subtract TokenIter/Iter Toml/CheckedLiteral Url/CheckedLiteral Uuid/Parse Vector/Add " +
 	"Walk/Iter"
 
 // A user type that shares a name with a std type implementing an operator

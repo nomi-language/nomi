@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -47,12 +48,21 @@ func (c *checker) checkedLiteralTypeArgs(n *ast.TaggedString, ret Type) Type {
 	if !isDistinct || len(dt.TypeArgs) == 0 {
 		return ret
 	}
-	if exp, ok := resolveTypeVar(c.expectedAt).(*DistinctType); ok && exp.Name == dt.Name && exp.Origin == dt.Origin && len(exp.TypeArgs) == len(dt.TypeArgs) {
+	if exp, ok := resolveTypeVar(c.expectedAt).(*DistinctType); ok && !ContainsTypeParam(exp) && exp.Name == dt.Name && exp.Origin == dt.Origin && len(exp.TypeArgs) == len(dt.TypeArgs) {
 		_ = c.unify(exp, dt, nil)
 	}
 	if dt.Origin == "std/http" && dt.Name == "Route" && len(dt.TypeArgs) == 1 {
 		if tv, open := dt.TypeArgs[0].(*TypeVar); open && resolveTypeVar(tv) == Type(tv) {
 			_ = c.unify(tv, routeParamsType(literalStatics(n)), nil)
+		}
+		// A route's parameters are read from the path and written into
+		// links, field by field: the bound Route.to_with and
+		// Route.path_with hold them to, checked at the literal that names
+		// them.
+		if p := resolveTV(dt.TypeArgs[0]); !containsTypeVar(p) && !ContainsTypeParam(p) {
+			if help, bad := c.parseFieldsHelp(p); bad {
+				c.addError(n.Line, max(n.Col-len(n.Tag), 1), "a route's parameters are read from its path and written into links as text: "+help)
+			}
 		}
 	}
 	return ret
@@ -105,4 +115,56 @@ func RouteWildcards(pattern string) []string {
 		names = append(names, name)
 	}
 	return names
+}
+
+// isRouteType reports whether t is std/http's Route, and its parameters
+// type.
+func isRouteType(t Type) (Type, bool) {
+	dt, ok := resolveTV(t).(*DistinctType)
+	if !ok || dt.Origin != "std/http" || dt.Name != "Route" || len(dt.TypeArgs) != 1 {
+		return nil, false
+	}
+	return resolveTV(dt.TypeArgs[0]), true
+}
+
+// routeCallHint is the help for a route with parameters passed where a
+// `Route<Unit>` is expected, to `Route.path` or `Route.to`: the function
+// that takes the parameters. "" for any other mismatch.
+func routeCallHint(call *ast.Call, want, have Type) string {
+	return routeCalleeHint(call.Func, want, have)
+}
+
+// routeCalleeHint is routeCallHint for the callee callee, and the reverse
+// pick too: a handler of one parameter given to `Route.to_with` with a
+// route that has none, which `Route.to` takes.
+func routeCalleeHint(callee ast.Node, want, have Type) string {
+	fn := ""
+	if fa, ok := callee.(*ast.FieldAccess); ok && fa.Field != nil {
+		fn = fa.Field.Name
+		if ti, ok := fa.Object.(*ast.TypeIdent); !ok || ti.Name != "Route" {
+			return ""
+		}
+	}
+	if wf, ok := resolveTV(want).(*FuncType); ok && fn == "to_with" {
+		hf, ok := resolveTV(have).(*FuncType)
+		if ok && len(wf.Params) == 2 && len(hf.Params) == 1 && resolveTV(wf.Params[1]) == TypeUnit {
+			return "this route has no parameters; use `Route.to(route, fn request -> ...)`, whose handler takes only the request"
+		}
+		return ""
+	}
+	wantP, ok := isRouteType(want)
+	if !ok || wantP != TypeUnit {
+		return ""
+	}
+	haveP, ok := isRouteType(have)
+	if !ok || haveP == TypeUnit {
+		return ""
+	}
+	switch fn {
+	case "path":
+		return fmt.Sprintf("this route has parameters, `%s`; use `Route.path_with(route, params)` to fill them into the link", haveP)
+	case "to":
+		return fmt.Sprintf("this route has parameters, `%s`; use `Route.to_with(route, fn request, params -> ...)` to hand them to the handler", haveP)
+	}
+	return fmt.Sprintf("this route has parameters, `%s`; a `Route<Unit>` has none", haveP)
 }

@@ -182,7 +182,8 @@ test "the local store writes the characters a file name cannot hold as escapes" 
 
 test "a key's URL routes back to its object" {
     store = Memory.new(public_base: Url`http://app.test/files/`)
-    router = Router.new([#(Route`GET /files/{key...}`, storage.handler(store))])!
+    files = storage.handler(store)
+    router = Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])!
     keys = ["a(1) b.jpg", "50%25/#x?y.txt", "café/日本.png"]
 
     served =
