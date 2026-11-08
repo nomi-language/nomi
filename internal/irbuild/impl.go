@@ -1731,11 +1731,14 @@ func (g *gen) handWrittenNominalEquatable(k kind) bool {
 	return d != nil && !d.synth
 }
 
-// noEquatableImpl reports whether this builder can ESTABLISH that no
-// `impl Equatable` exists for k anywhere in the program.
+// noImplOf reports whether this builder can ESTABLISH that no `impl iface`
+// exists for k anywhere in the program, where iface is std's Equatable or
+// Hashable.
 //
-// Only asked of a struct-shaped type, and only to decide whether the
-// STRUCTURAL fallback is the right answer. It has to be positive rather than
+// Asked to decide whether the STRUCTURAL fallback is the right answer: for
+// `==` on a struct-shaped type, and for `Equatable.equal` and
+// `Hashable.hash` on a declared type that meets a bound by its equality
+// (spec §5 *Equality and Ordering Semantics*). It has to be positive rather than
 // "the lookup for a callable impl missed", because that lookup misses for two
 // opposite reasons: no impl at all, which is exactly when `==` is structural
 // equality, and an impl this builder cannot lower, which is when `==` CALLS
@@ -1744,7 +1747,7 @@ func (g *gen) handWrittenNominalEquatable(k kind) bool {
 //
 // Three sources. The FOREIGN arm leaves this gen and establishes the answer
 // program-wide off the declaration node the mirror carries; the reasoning, including why the OWNER'S FILE is the wrong scope to
-// ask, is in foreign.go's foreignNoEquatableImpl.
+// ask, is in foreign.go's foreignNoImpl.
 //
 // The std probe reads `byIface` BEFORE the `why`/signature filtering
 // stdlibImplOf applies, which is the whole point: a std impl that exists and
@@ -1756,7 +1759,7 @@ func (g *gen) handWrittenNominalEquatable(k kind) bool {
 // that has no impl, which over-refuses; it can never grant a structural
 // lowering to a type that has one. The error direction is the safe one and
 // that is deliberate.
-func (g *gen) noEquatableImpl(k kind) bool {
+func (g *gen) noImplOf(iface string, k kind) bool {
 	if k.def == nil {
 		return false
 	}
@@ -1764,13 +1767,23 @@ func (g *gen) noEquatableImpl(k kind) bool {
 		// A MIRROR holds none of the owner's impl table, and the answer is not
 		// in this gen at all. It is established program-wide, keyed on the
 		// declaration node the mirror carries verbatim. See foreign.go.
-		return g.foreignNoEquatableImpl(k.def)
+		return g.foreignNoImpl(iface, k.def)
 	}
-	if g.implsByIface["Equatable"][k] != nil {
+	if g.implsByIface[iface][k] != nil {
 		return false
 	}
-	if g.std != nil && len(g.std.byIface["Equatable.equal"][k]) > 0 {
+	if g.std != nil && len(g.std.byIface[irStructuralIfaceMethod[iface]][k]) > 0 {
 		return false
 	}
 	return true
 }
+
+// irStructuralIfaceMethod is the byIface key of the one method of each
+// interface a declared type may meet by its equality.
+var irStructuralIfaceMethod = map[string]string{
+	"Equatable": "Equatable.equal",
+	"Hashable":  "Hashable.hash",
+}
+
+// noEquatableImpl is noImplOf for Equatable.
+func (g *gen) noEquatableImpl(k kind) bool { return g.noImplOf("Equatable", k) }

@@ -130,18 +130,23 @@ func TestIn_TheCallItStandsFor(t *testing.T) {
 // which it has.
 func TestIn_AnElementMissingTheImplsBoundIsOneError(t *testing.T) {
 	const p = "struct P {\n    x: Int\n}\n\n"
-	equatable := "no impl of `Equatable` for `P` (required via membership test `in`) | add `derive Equatable` to `P` or write an `impl Equatable for P` block"
+	// An element type with equality meets List's and Vector's bound
+	// (TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted); one that holds
+	// a function has none.
+	const op = "struct P {\n    f: (Int) -> Int\n}\n\n"
+	help := "`P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out"
+	equatable := "no impl of `Equatable` for `P` (required via membership test `in`) | " + help
 	for name, tc := range map[string]struct {
 		src  string
 		want string
 		line int
 		col  int
 	}{
-		"a list":          {p + "fn f(p: P) -> Bool {\n    p in [p]\n}", equatable, 6, 10},
-		"a vector":        {p + "fn f(p: P) -> Bool {\n    p in #[p]\n}", equatable, 6, 10},
-		"a tuple element": {p + "fn f(p: P) -> Bool {\n    #(1, p) in [#(1, p)]\n}", equatable, 6, 16},
-		"the call it stands for": {p + "fn f(p: P) -> Bool {\n    Contains.contains([p], p)\n}",
-			"no impl of `Equatable` for `P` (required via interface-typed param/field) | add `derive Equatable` to `P` or write an `impl Equatable for P` block", 6, 23},
+		"a list":          {op + "fn f(p: P) -> Bool {\n    p in [p]\n}", equatable, 6, 10},
+		"a vector":        {op + "fn f(p: P) -> Bool {\n    p in #[p]\n}", equatable, 6, 10},
+		"a tuple element": {op + "fn f(p: P) -> Bool {\n    #(1, p) in [#(1, p)]\n}", equatable, 6, 16},
+		"the call it stands for": {op + "fn f(p: P) -> Bool {\n    Contains.contains([p], p)\n}",
+			"no impl of `Equatable` for `P` (required via interface-typed param/field) | " + help, 6, 23},
 		"a program's impl with a bound": {p + `struct Bag<T> {
     items: List<T>
 }
@@ -184,6 +189,24 @@ func TestIn_ASetOrMapOfAStructWithNoImplsIsAccepted(t *testing.T) {
 	for name, src := range map[string]string{
 		"a set":       p + "fn f(p: P) -> Bool {\n    p in %[p]\n}",
 		"a map's key": p + "fn f(p: P) -> Bool {\n    p in %{p => 1}\n}",
+	} {
+		if got := inErrors(t, src); len(got) != 0 {
+			t.Errorf("%s: unexpected errors:\n%s", name, strings.Join(got, "\n"))
+		}
+	}
+}
+
+// A List or Vector finds a member by `==` too: their `Contains` impls bound
+// the element by Equatable, which a struct with equality and no impl of its
+// own meets (spec §5 *Equality bounds*).
+func TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted(t *testing.T) {
+	const p = "struct P {\n    x: Int\n}\n\n"
+	for name, src := range map[string]string{
+		"a list":          p + "fn f(p: P) -> Bool {\n    p in [p]\n}",
+		"a vector":        p + "fn f(p: P) -> Bool {\n    p in #[p]\n}",
+		"a tuple element": p + "fn f(p: P) -> Bool {\n    #(1, p) in [#(1, p)]\n}",
+		"the call":        p + "fn f(p: P) -> Bool {\n    Contains.contains([p], p)\n}",
+		"List.contains":   p + "fn f(p: P) -> Bool {\n    List.contains([p], p)\n}",
 	} {
 		if got := inErrors(t, src); len(got) != 0 {
 			t.Errorf("%s: unexpected errors:\n%s", name, strings.Join(got, "\n"))

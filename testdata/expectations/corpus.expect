@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 699
-declared-cases 3974
+records 700
+declared-cases 3980
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2339,6 +2339,18 @@ T ok <root>/tests/12-derives-and-standard-interfaces/display_debug_test.nomi :: 
 T ok <root>/tests/12-derives-and-standard-interfaces/display_debug_test.nomi :: Display renders standard enum and structured values
 T ok <root>/tests/12-derives-and-standard-interfaces/display_debug_test.nomi :: extern singleton Debug routes through embedded Bool values
 T test result: ok. 4 passed, 0 failed
+T
+C 12-derives-and-standard-interfaces/equality_bounds_test.nomi
+E 0
+N 6
+H a58eb4b484b73e28ffac98835ca21e5b6714cd7f83ae49597382929a3e82c38d
+T ok <root>/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi :: a struct with no impl meets an Equatable bound
+T ok <root>/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi :: std functions bounded by Equatable take it
+T ok <root>/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi :: an enum and a distinct type meet it too
+T ok <root>/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi :: a custom Equatable decides through the bound, at any depth
+T ok <root>/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi :: a Hashable bound hashes equal values alike
+T ok <root>/tests/12-derives-and-standard-interfaces/equality_bounds_test.nomi :: a derive over a field with equality and no impl
+T test result: ok. 6 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi
 E 0

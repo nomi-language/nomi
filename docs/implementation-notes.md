@@ -1505,6 +1505,22 @@ only to agree with `==`.
 and `Iter` their own representations, and the stdlib lowered once for the
 process builds no such def, so a shared std body taking one declines.
 
+A declared struct, enum or distinct type with no `Equatable` or `Hashable`
+impl of its own meets a `where T: Equatable` or `where T: Hashable` bound
+by its equality (spec §5 *Equality bounds*). The checker decides it in
+`structuralEqualityConformance` (analysis/structural_bounds.go) over
+`noEqualityPartWith`, the one definition of what `==` accepts, at each
+place a bound is checked (`typeImplementsInterface`, the impl-bound match
+`typeSatisfiesInterfaceForImplMatch`), and records no demand for the pair.
+An existential position (`h: Hashable`) still takes only an implementor
+(`partMeetsInterfaceValue`). A derive's field check asks the same of each
+component from its declaration (`deriveComponentHasEquality`), since types
+are not resolved when derives are checked. In the builder, `meetsByEquality`
+establishes that no file and nothing in std writes the impl
+(`noImplOf`, `declaresImpl`); `Equatable.equal` on such a type then lowers
+as `==` (`compareOperands`) and `Hashable.hash` as `vm.hash_value`, the hash
+a Map key of it takes (irscalaroperator.go).
+
 An interface default is lowered in the file that declares it, once per
 implementing type, with `self` bound to that type (`gen.defaultSelf`), so its
 names (a private function of that file, its imports, its `once` values) are

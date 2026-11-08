@@ -2205,10 +2205,44 @@ A value that holds one, in a field, a tuple or record part, an element or a
 payload, has no equality either:
 `` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality; materialize it with `Iter.to_list` to compare its elements ``.
 A struct or enum with its own `impl Equatable` compares through it instead.
-The same holds for a `where T: Equatable`, `Hashable` or `Comparable` bound:
-a function, or a value with no impl of its own that holds one, does not meet it
-(`` (Int) -> Int does not implement Equatable (required by `where T:
-Equatable`) ``).
+
+#### Equality bounds
+
+A `where T: Equatable` bound means that `T` has equality: it accepts exactly
+the types `==` accepts. A type with a hand-written or derived `impl Equatable`
+meets it through that impl. A struct, enum or distinct type with no impl of
+its own meets it by its structural equality, and `==` and `Equatable.equal`
+on it in the body compare it as `==` does outside, through any nested type's
+own impl. A function, an `Iter`, a handle, and a value with no impl of its own
+that holds one do not meet it (`` (Int) -> Int does not implement Equatable
+(required by `where T: Equatable`) ``, and for a struct `Op` holding a
+function, `` Op does not implement Equatable (required by `where T:
+Equatable`) `` with the help `` `Op` holds `(Int) -> Int`, and a function
+value has no equality ``).
+
+```nomi
+struct Point {
+    x: Int
+    y: Int
+}
+
+fn same<T>(a: T, b: T) -> Bool where T: Equatable {
+    a == b
+}
+
+fn main() {
+    p = Point{x: 1, y: 2}
+    dbg same(p, Point{x: 1, y: 2}) // True
+    dbg p in [p] // True
+    dbg List.starts_with([p, p], [p]) // True
+}
+```
+
+So `p in [q]`, `List.contains`, `Iter.contains`, `List.starts_with` and
+the other std functions bounded by `Equatable` take `Point` with no
+`derive Equatable`. A `where T: Hashable` bound follows the same rule
+(*Hashing and keys*). `Comparable` does not: ordering needs a declared
+impl (*Ordering requires a declared `Comparable`*).
 
 #### Custom equality via `impl Equatable`
 
@@ -2239,11 +2273,14 @@ ignore order. An `impl Hashable` must give equal values equal hashes.
 
 A key or element needs equality, not an impl: `%{p => 1}`, `%[p]`,
 `Iter.to_set` and `Iter.group_by` take a struct `P` with no `Equatable` or
-`Hashable` of its own, as `p == p` does. Implementing the interface is
-what a bound and a derive need, as for `Equatable`: `where T: Hashable`
-refuses `P`, and `derive Hashable for W` over a field of type `P`, `List<P>`
-or `#(Int, P)` is ``no impl of `Hashable` for `P` (required via `derive
-Hashable for W`, field `f`)`` (§12 *Derive*).
+`Hashable` of its own, as `p == p` does. A `where T: Hashable` bound accepts
+what a key accepts: a type with an `impl Hashable` hashes through it, and any
+other type with equality meets the bound and hashes in the body as its keys
+do, so `Hashable.hash(a) == Hashable.hash(b)` whenever `a == b`. A derive
+asks the same of each field: `derive Hashable for W` over a field of type
+`P`, `List<P>` or `#(Int, P)` is accepted, and over a `P` that holds a
+function is ``no impl of `Hashable` for `P` (required via `derive Hashable
+for W`, field `f`)`` (§12 *Derive*).
 
 #### Ordering requires a declared `Comparable`
 
@@ -3701,12 +3738,13 @@ fn main() {
   `` for `"a" in [1, 2]`, and `1 in %{"a" => 1}` is `` the value `in` looks
   for: expected String, got Int ``.
 - `List` and `Vector` implement `Contains` where their element is
-  `Equatable`. An element type that is not is one error, the element's, at
-  the collection: `p in [p]` for a struct `P` with no `Equatable` is ``no
-  impl of `Equatable` for `P` (required via membership test `in`)``, with
-  the help to derive or implement it. A program's impl with a bound on its
-  element is reported the same way. A `Set` and a `Map` need no impl of
-  their element or key (§5 *Hashing and keys*), so `p in %[p]` is accepted.
+  `Equatable`, which every type with equality is (§5 *Equality bounds*):
+  `p in [p]` and `p in #[p]` take a struct `P` with no impl of its own, as
+  `p in %[p]` and `p in %{p => 1}` do. An element type with no equality is
+  one error, the element's, at the collection: `o in [o]` for a struct `Op`
+  holding a function is ``no impl of `Equatable` for `Op` (required via
+  membership test `in`)``. A program's impl with a bound on its element is
+  reported the same way.
 - Elements compare as `==` does, so Float equality is reflexive here (§5
   *Equality*): a `NaN` element is found by `NaN`.
 
@@ -5805,7 +5843,10 @@ supply their own types (*Interface values*).
 
 Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#interface-bounded-generics).
 
-`where T: Iface` requires every type argument for `T` to implement `Iface`. Several
+`where T: Iface` requires every type argument for `T` to implement `Iface`.
+For `Equatable` and `Hashable` that means having equality: a declared type
+with no impl of its own meets either bound when `==` accepts it (§5
+*Equality bounds*). Several
 bounds join with `and`: `where T: Showable and Tagged`. There is no `or`. A
 generic header introduces names only; constraints go in the `where` clause,
 after a function's result or after a type declaration's parameter list. Every
@@ -5872,8 +5913,8 @@ can write:
   1)` is ``Int does not implement Matcher (required by `where M: Matcher`)``
   with the help ``only std can implement `Matcher` for `Int`; `Codepoint`,
   `Regex` and `String` implement it``;
-- otherwise, to wrap the type: ``only std can implement `Hashable` for
-  `Ordering`; wrap it in a type of your own that implements `Hashable` ``.
+- otherwise, to wrap the type: ``only std can implement `Comparable` for
+  `Ordering`; wrap it in a type of your own that implements `Comparable` ``.
 
 **Tuples, anonymous structs and functions.** No impl can be written for a
 tuple, an anonymous struct or a function type, so none of them implements
@@ -5885,18 +5926,20 @@ an interface the program declares. What each implements of std's:
   `Hashable` and `Display` when every field does.
 - A function implements only `Debug`.
 
-One rule decides both a bound and an interface-typed position (*Interface
+The same rule decides a bound and an interface-typed position (*Interface
 values*): a parameter, a field, a list element, or a map key of type
 `Hashable`. So a `where T: Hashable` bound takes `#(1, "a")` and
-`[#(1, 2)]`, and refuses `#(1, p)` for a `p: P` that is not `Hashable`:
-``#(Int, P) does not implement Hashable (required by `where T: Hashable`)``,
-with help that begins `` `#(Int, P)` is Hashable when each element is, and
-`P` is not ``. A `where T: Shape` bound refuses `#(1, 2)` with the help
-``no impl can be written for a tuple, which implements only Equatable,
+`[#(1, 2)]`, and refuses `#(1, f)` for a function `f`:
+``#(Int, (Int) -> Int) does not implement Hashable (required by `where T:
+Hashable`)``. One difference: an interface value holds an implementor, so a
+position of type `Equatable` or `Hashable` takes a declared type `P` only
+when `P` has an impl, where a bound takes any `P` with equality.
+`fn f(h: Hashable)` called with `#(1, p)` for a `p: P` with no impl is ``
+argument 1: expected Hashable, got #(Int, P) ``, with help that begins ``
+`#(Int, P)` is Hashable when each element is, and `P` is not ``. A `where T:
+Shape` bound refuses `#(1, 2)` with the help ``no impl can be written for a tuple, which implements only Equatable,
 Hashable, Comparable and Display, each when every element does; declare a
-struct of your own that implements `Shape` ``. An interface-typed parameter
-refuses the same values with the same help: `fn f(h: Hashable)` called with
-`#(1, p)` is `` argument 1: expected Hashable, got #(Int, P) ``.
+struct of your own that implements `Shape` ``.
 
 A tuple held as an interface value behaves as the tuple does: its
 `Hashable.hash` is the tuple's own hash, two equal tuples are `==`, and
@@ -6256,9 +6299,11 @@ fn main() {
   code uses (`Ordering`, `True`, the recursive calls, `Map.get` in `derive
   FromJson`) need none.
 - **Fields.** Each field's type must implement the interface, checked at the
-  derive: ``no impl of `Equatable` for `User` (required via `derive Equatable
+  derive: ``no impl of `Display` for `User` (required via `derive Display
   for Wrapper`, field `id`)``, with the help to derive or implement it on
-  `User`. A variant's payload is checked the same way, named by its variant.
+  `User`. For `Equatable` and `Hashable` a field's type implements the
+  interface when it meets the bound (§5 *Equality bounds*): a struct `P`
+  with no impl of its own is accepted when it has equality. A variant's payload is checked the same way, named by its variant.
   When the field's type is a std type, which a program cannot derive or
   implement an interface for, the help says so: ``only std can implement
   `Equatable` for `Json.ShapeError`; wrap it in a type of your own that

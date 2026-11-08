@@ -8,9 +8,10 @@ import (
 // A missing impl's notes point at the program's own code, never into
 // std: a program's `Error` shares its bare name with std's, whose
 // comparisons in std/json's bodies and doc prompts demand the same pair,
-// and those sites are no note of the program's error.
+// and those sites are no note of the program's error. The program's Error
+// holds a function, so it has no equality and misses Equatable.
 func TestPublishedDiagnostics_MissingImplNotesStayInTheProgram(t *testing.T) {
-	src := "import std::io\nimport std::json.Json\n\nstruct Error {\n    message: String\n}\n\nfn main() {\n    e = Error{message: \"x\"}\n    io.inspect(e in [e])\n    io.inspect(e in [e, e])\n    io.inspect(Json.String(\"a\"))\n}\n"
+	src := "import std::io\nimport std::json.Json\n\nstruct Error {\n    run: (Int) -> Int\n}\n\nfn main() {\n    e = Error{run: fn v -> v}\n    io.inspect(e in [e])\n    io.inspect(e in [e, e])\n    io.inspect(Json.String(\"a\"))\n}\n"
 	d := findDiag(t, publishedFor(t, NewServer(), src, true), "no impl of `Equatable` for `main.Error` (required via membership test `in`)")
 	if got := rangeText(d.Range); got != "9:20-9:21" {
 		t.Errorf("range %s, want the first `in` at 9:20-9:21", got)

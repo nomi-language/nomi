@@ -488,6 +488,11 @@ func missingImplHelp(iface, typeName string) string {
 		return fmt.Sprintf("write an `impl %s<Rhs, Out> for %s { fn %s(lhs: %s, rhs: Rhs) -> Out { ... } }` block",
 			opIface.Interface, typeName, opIface.Method, typeName)
 	}
+	if iface == "Equatable" || iface == "Hashable" {
+		// A declared type with equality meets either with no impl, so one
+		// that misses it holds a value with none (structural_bounds.go).
+		return fmt.Sprintf("`%s` holds a function, an Iter or a handle to running state, which has no equality; write an `impl %s for %s` block that leaves it out", typeName, iface, typeName)
+	}
 	if deriveSupported[iface] {
 		return fmt.Sprintf("add `derive %s` to `%s` or write an `impl %s for %s` block", iface, typeName, iface, typeName)
 	}

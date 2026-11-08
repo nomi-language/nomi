@@ -2153,6 +2153,15 @@ func checkDeriveComponentTypes(fa *FileAnalysis, impls *ProjectImplIndex, typeNo
 		// AttachStdlibProjectImpls), so no graceful-degradation branch
 		// is needed here — if we got past that guard, FinalizeCoherence
 		// is the diagnostic owner.
+		if deriveComponentHasEquality(fa, impls, baseName, ifaceName) {
+			// A declared type with equality and no impl of its own meets
+			// Equatable and Hashable by it, as a bound does
+			// (structural_bounds.go); its type arguments still must.
+			for _, ta := range typeArgs(te) {
+				errs = append(errs, recordDeriveTypeArg(fa, impls, ifaceName, ta, ctx, typeParamSet)...)
+			}
+			return
+		}
 		rec := Recording{
 			Pos:        fieldPos,
 			Kind:       RecordingKindDeriveSynth,
@@ -2323,6 +2332,13 @@ func recordDeriveTypeArg(fa *FileAnalysis, impls *ProjectImplIndex, ifaceName st
 		// Existential at the inner position — runtime resolves.
 		return nil
 	}
+	if deriveComponentHasEquality(fa, impls, baseName, ifaceName) {
+		var errs []TypeError
+		for _, ta := range typeArgs(te) {
+			errs = append(errs, recordDeriveTypeArg(fa, impls, ifaceName, ta, ctx, typeParamSet)...)
+		}
+		return errs
+	}
 	rec := Recording{
 		Pos:        ctx.FieldPos,
 		Kind:       RecordingKindDeriveSynth,
@@ -2339,6 +2355,107 @@ func recordDeriveTypeArg(fa *FileAnalysis, impls *ProjectImplIndex, ifaceName st
 		}
 	}
 	return errs
+}
+
+// deriveComponentHasEquality reports whether baseName, a derive's component
+// type, meets ifaceName (Equatable or Hashable) by its equality, as a bound
+// does (structuralEqualityConformance): a struct, enum or distinct type the
+// file can name, with no impl of the interface, whose components all have
+// equality. Types are not resolved when derives are checked, so this reads
+// the declarations: a component has equality when it is no function type,
+// no Iter and no host type without an `impl Equatable`, at any depth.
+func deriveComponentHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, baseName, ifaceName string) bool {
+	if ifaceName != "Equatable" && ifaceName != "Hashable" || hasInterfaceImpl(fa, impls, baseName, ifaceName) {
+		return false
+	}
+	return deriveDeclHasEquality(fa, impls, baseName, map[string]bool{})
+}
+
+// deriveDeclHasEquality reports whether the declaration baseName names has
+// equality: its own `impl Equatable`, or components that all have it.
+func deriveDeclHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, baseName string, seen map[string]bool) bool {
+	if hasInterfaceImpl(fa, impls, baseName, "Equatable") || seen[baseName] {
+		return true
+	}
+	seen[baseName] = true
+	if fa == nil || fa.ModuleScope == nil {
+		return false
+	}
+	sym := fa.ModuleScope.Lookup(baseName)
+	if sym == nil {
+		return false
+	}
+	if sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	params := map[string]bool{}
+	var parts []ast.TypeExpr
+	switch d := sym.Node.(type) {
+	case *ast.StructDef:
+		for _, tp := range d.TypeParams {
+			params[tp.Name] = true
+		}
+		for _, f := range d.Fields {
+			parts = append(parts, f.TypeAnnotation)
+		}
+	case *ast.EnumDef:
+		for _, tp := range d.TypeParams {
+			params[tp.Name] = true
+		}
+		for _, v := range d.Variants {
+			parts = append(parts, v.DataTypeExpr, v.EmbeddedTypeExpr)
+			for _, f := range v.Fields {
+				parts = append(parts, f.TypeAnnotation)
+			}
+		}
+	case *ast.TypeDef:
+		for _, tp := range d.TypeParams {
+			params[tp.Name] = true
+		}
+		parts = append(parts, d.InnerTypeExpr)
+	default:
+		// A host type, whose equality only its own impl gives, or a name
+		// that is no declared type.
+		return false
+	}
+	for _, te := range parts {
+		if !deriveTypeHasEquality(fa, impls, te, params, seen) {
+			return false
+		}
+	}
+	return true
+}
+
+// deriveTypeHasEquality reports whether te, a component type written in a
+// declaration whose type parameters are params, has equality.
+func deriveTypeHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, te ast.TypeExpr, params map[string]bool, seen map[string]bool) bool {
+	if te == nil {
+		return true
+	}
+	if functionTypeIn(te) != nil {
+		return false
+	}
+	if parts, ok := structuralDeriveParts(te, "Equatable"); ok {
+		for _, p := range parts {
+			if !deriveTypeHasEquality(fa, impls, p, params, seen) {
+				return false
+			}
+		}
+		return true
+	}
+	baseName := TypeExprBaseName(te)
+	if baseName == "" || params[baseName] {
+		return true
+	}
+	for _, ta := range typeArgs(te) {
+		if !deriveTypeHasEquality(fa, impls, ta, params, seen) {
+			return false
+		}
+	}
+	if isInterfaceTypeName(fa, baseName) {
+		return baseName != "Iter"
+	}
+	return deriveDeclHasEquality(fa, impls, baseName, seen)
 }
 
 // deriveComponentOrigin is the build key of the file that declares the

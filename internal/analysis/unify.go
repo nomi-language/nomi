@@ -614,7 +614,7 @@ func unifyInterfaceAgainstConcrete(m unifyMode, iface *InterfaceType, concrete T
 	// A tuple, an anonymous struct or a function has no impls of its own
 	// (structural_bounds.go).
 	if implements, decided := structuralConformance(concrete, iface, func(p Type) bool {
-		return containsTypeVar(p) || typeSatisfiesInterfaceForImplMatch(p, iface, impls, implTypeArgs, nil)
+		return containsTypeVar(p) || partMeetsInterfaceValue(p, iface, impls, implTypeArgs)
 	}); decided {
 		if implements {
 			return nil
@@ -787,6 +787,11 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 		}
 	}
 	if implements, decided := structuralConformance(concrete, iface, func(p Type) bool {
+		return typeSatisfiesInterfaceForImplMatch(p, iface, impls, implTypeArgs, seen)
+	}); decided {
+		return implements
+	}
+	if implements, decided := structuralEqualityConformance(concrete, iface, implementedIn(impls), func(p Type) bool {
 		return typeSatisfiesInterfaceForImplMatch(p, iface, impls, implTypeArgs, seen)
 	}); decided {
 		return implements

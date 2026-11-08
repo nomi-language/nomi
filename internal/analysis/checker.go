@@ -12,6 +12,10 @@ import (
 
 // checker walks function bodies and validates type consistency.
 type checker struct {
+	// helpForValue is set while boundHelp explains a value entering a
+	// position of interface type, whose parts need impls of their own
+	// (partMeetsInterfaceValue), rather than a bound.
+	helpForValue bool
 	// resourceKinds caches resourceKindOf by the type's origin and name.
 	resourceKinds map[string]*resourceKind
 	// unitCallbacks holds each lambda checked as a callback whose result is
@@ -11322,6 +11326,13 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	}); decided {
 		return implements
 	}
+	// A declared type with equality and no Equatable or Hashable of its
+	// own meets either bound structurally (structural_bounds.go).
+	if implements, decided := structuralEqualityConformance(concrete, iface, c.hasOwnImpl, func(p Type) bool {
+		return typeImplementsInterface(c, p, iface, recPos, recKind)
+	}); decided {
+		return implements
+	}
 	concreteName := interfaceImplName(concrete)
 	if concreteName == "" {
 		return true
@@ -19167,6 +19178,11 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 	}); decided {
 		return implements
 	}
+	if implements, decided := structuralEqualityConformance(valTy, &InterfaceType{Name: ifaceName}, c.hasOwnImpl, func(p Type) bool {
+		return c.typeImplementsInterface(p, ifaceName, recPos, recKind)
+	}); decided {
+		return implements
+	}
 	name := concreteTypeName(valTy)
 	if name == "" {
 		// No nominal name, so no impl to find.
@@ -19253,6 +19269,11 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 			for _, p := range parts {
 				c.recordConformanceRecording(p, ifaceName, rec)
 			}
+			return
+		}
+		// A declared type with equality and no impl of its own meets the
+		// interface structurally: there is no impl to demand.
+		if implements, decided := structuralEqualityConformance(resolved, &InterfaceType{Name: ifaceName}, c.hasOwnImpl, func(Type) bool { return true }); decided && implements {
 			return
 		}
 	}

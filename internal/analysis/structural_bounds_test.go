@@ -15,6 +15,10 @@ struct Q {
   a: Int
 }
 
+struct F {
+  f: (Int) -> Int
+}
+
 fn total<T>(x: T) -> Int where T: Shape {
   Shape.area(x)
 }
@@ -43,17 +47,19 @@ fn inc(x: Int) -> Int {
 		{"a function at a program interface", `total(inc)`,
 			"(Int) -> Int does not implement Shape (required by `where T: Shape`)\n" +
 				"help: a function value implements no interface but Debug"},
-		{"a tuple with a struct without Hashable", `h(#(1, Q{a: 1}))`,
-			"#(Int, Q) does not implement Hashable (required by `where T: Hashable`)\n" +
-				"help: `#(Int, Q)` is Hashable when each element is, and `Q` is not: add `derive Hashable` to `Q`"},
-		{"a tuple with a struct without Equatable", `e(#(Q{a: 1}, 2))`,
-			"#(Q, Int) does not implement Equatable (required by `where T: Equatable`)\n" +
-				"help: `#(Q, Int)` is Equatable when each element is, and `Q` is not: add `derive Equatable` to `Q`"},
-		{"a nested tuple with a struct without Hashable", `h(#(1, #("a", Q{a: 1})))`,
-			"#(Int, #(String, Q)) does not implement Hashable (required by `where T: Hashable`)"},
-		{"an anonymous struct with a struct without Hashable", `h(#{q: Q{a: 1}})`,
-			"#{q: Q} does not implement Hashable (required by `where T: Hashable`)\n" +
-				"help: `#{q: Q}` is Hashable when each field is, and `Q` is not"},
+		// A struct with no impl of its own meets Equatable and Hashable by
+		// its equality, so only one that holds a function is refused.
+		{"a tuple with a struct without Hashable", `h(#(1, F{f: inc}))`,
+			"#(Int, F) does not implement Hashable (required by `where T: Hashable`)\n" +
+				"help: `#(Int, F)` holds `(Int) -> Int`, and a function value has no equality"},
+		{"a tuple with a struct without Equatable", `e(#(F{f: inc}, 2))`,
+			"#(F, Int) does not implement Equatable (required by `where T: Equatable`)\n" +
+				"help: `#(F, Int)` holds `(Int) -> Int`, and a function value has no equality"},
+		{"a nested tuple with a struct without Hashable", `h(#(1, #("a", F{f: inc})))`,
+			"#(Int, #(String, F)) does not implement Hashable (required by `where T: Hashable`)"},
+		{"an anonymous struct with a struct without Hashable", `h(#{q: F{f: inc}})`,
+			"#{q: F} does not implement Hashable (required by `where T: Hashable`)\n" +
+				"help: `#{q: F}` holds `(Int) -> Int`, and a function value has no equality"},
 		{"a tuple with a function", `h(#(1, inc))`,
 			"#(Int, (Int) -> Int) does not implement Hashable (required by `where T: Hashable`)"},
 	}

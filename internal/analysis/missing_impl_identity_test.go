@@ -74,6 +74,9 @@ func hasMissingImpl(msgs []string, iface, typeName string) bool {
 // program was ACCEPTED with no impl of its own. An enum named `Zonk` was
 // correctly refused.
 //
+// Both enums hold a function, so neither has equality, and neither meets
+// Equatable without an impl (spec §5 *Equality bounds*).
+//
 // Both rows must produce the diagnostic. A row that stops producing one is
 // a regression whichever direction it moves in, so neither is written as
 // "expect no error".
@@ -82,6 +85,7 @@ func TestMissingImpl_TheOnlyVariableIsTheTypesName(t *testing.T) {
 
 pub enum %[1]s {
   Bad String
+  Run (Int) -> Int
 }
 
 fn mk(s: String) -> Result<Int, %[1]s> { Err(%[1]s.Bad(s)) }
@@ -143,6 +147,7 @@ func TestMissingImpl_StdlibsOwnDemandsAreNotBlamedOnTheUser(t *testing.T) {
 
 pub enum Error {
   Bad String
+  Run (Int) -> Int
 }
 
 fn mk(s: String) -> Result<Int, Error> { Err(Error.Bad(s)) }
