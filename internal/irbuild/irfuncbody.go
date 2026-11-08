@@ -388,6 +388,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.codepointLiteral(t)
 
 	case *ast.StringLit:
+		if twin := bl.g.srcFA().TargetLiterals[t]; twin != nil {
+			return bl.taggedLiteral(twin)
+		}
 		// The parser supplies decoded text for every string spelling; both
 		// consumers use the same constant node and value. A message's
 		// compiled texts are written with its parameters' resolved types,
@@ -467,6 +470,11 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return v, k, mobile, ok
 
 	case *ast.StringInterp:
+		if twin := bl.g.srcFA().TargetLiterals[t]; twin != nil {
+			// A literal its position reads as a checked literal
+			// (analysis/target_literal.go) is that typed literal.
+			return bl.taggedLiteral(twin)
+		}
 		return bl.interp(t)
 
 	case *ast.Is:

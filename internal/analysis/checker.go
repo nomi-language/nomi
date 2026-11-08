@@ -4439,6 +4439,11 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	if acc, ok := node.(*ast.FieldAccessor); ok {
 		return c.checkFieldAccessor(acc, expected)
 	}
+	// A string literal where a type with a CheckedLiteral impl is expected
+	// is that type's literal (target_literal.go).
+	if ty, ok := c.checkTargetTypedLiteral(node, expected); ok {
+		return ty
+	}
 	// An Int literal where a Byte is expected is a Byte (byte_literal.go).
 	if expectsByte(expected) {
 		if _, grouped := node.(*ast.GroupedExpr); !grouped && intLiteralOperand(node) {
@@ -8881,7 +8886,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 				argLine, argCol := nodeLineCol(arg)
 				if !c.argMatchesParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
 					c.report(errAt(arg, c.typef(
-						"%s: expected %s, got %s", c.argLabel(n, i), ft.Params[slot], argTy)).WithHint(c.elselessIfHint(ft.Params[slot], arg, "pass")).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.unwrappedOneShortHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
+						"%s: expected %s, got %s", c.argLabel(n, i), ft.Params[slot], argTy)).WithHint(routeCallHint(n, ft.Params[slot], argTy)).WithHint(c.elselessIfHint(ft.Params[slot], arg, "pass")).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.unwrappedOneShortHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
 				}
 			}
 		}
@@ -10005,7 +10010,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 			if hint == "" {
 				hint = c.functionJoinHint(param, substituted, argTy)
 			}
-			c.report(expectedGot(substituted).WithHint(hint).WithHint(c.elselessIfHint(substituted, arg, "pass")).WithHint(c.wholeResultHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
+			c.report(expectedGot(substituted).WithHint(hint).WithHint(routeCalleeHint(callee, substituted, argTy)).WithHint(c.elselessIfHint(substituted, arg, "pass")).WithHint(c.wholeResultHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
 		}
 		return
 	}
@@ -10019,7 +10024,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	// still holds a type parameter, and no solution of it makes the argument
 	// fit (`#(Float, T)` given `#(Int, String)`, `Set<T>` given Unit,
 	// `Maybe<T>` given a function), so the call could never be lowered.
-	c.report(expectedGot(substituted).WithHint(c.elselessIfHint(substituted, arg, "pass")).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
+	c.report(expectedGot(substituted).WithHint(routeCalleeHint(callee, substituted, argTy)).WithHint(c.elselessIfHint(substituted, arg, "pass")).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
 }
 
 // functionJoinHint explains a rejected argument whose function type would be
@@ -11284,6 +11289,11 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	// here yields the bound's "X does not implement Struct" error.
 	if iface.Name == "Struct" {
 		return isStructShaped(concrete)
+	}
+	// std/parse's ParseFields at an anonymous struct, which no impl can
+	// say (structural_parse_fields.go).
+	if implements, decided := c.structuralParseFields(concrete, iface, recPos, recKind); decided {
+		return implements
 	}
 	// Universal distinct interface: `Distinct<T>` is satisfied by every
 	// distinct type wrapping exactly T, decided the same way (distinct_self.go).
@@ -19424,6 +19434,11 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 			// (regex_literal.go).
 			return
 		}
+		if _, route := isRouteType(ty); route {
+			// So is `Route<P>`'s P: a route holds its text, and only the
+			// functions bounded by ParseFields read P.
+			return
+		}
 		for _, arg := range ty.TypeArgs {
 			c.recordBoundConformanceRecording(arg, ifaceName, rec)
 		}
@@ -20445,6 +20460,19 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 	// here so the lookup hits.
 	tagCol := max(n.Col-len(n.Tag), 1)
 	tagPos := Pos{Line: n.Line, Col: tagCol}
+	var ft *FuncType
+	checked := false
+	if build := c.fa.TargetLiteralBuilds[n]; build != nil {
+		// An untagged literal its position reads as this type's checked
+		// literal (target_literal.go): the position chose the impl, and
+		// no tag was written to resolve.
+		f, isFn := c.fa.Program().ImplIndex.ImplFuncTypes[build].(*FuncType)
+		if !isFn {
+			return nil
+		}
+		c.fa.RecordManifest(n.Tag, "CheckedLiteral", Recording{Pos: tagPos, Kind: RecordingKindCallSite})
+		return c.checkTaggedStringHandler(n, f, true, tagCol, slotTypes)
+	}
 	interpSym, ok := c.fa.References[tagPos]
 	if !ok {
 		// builder.go already emitted the "tag not in scope" /
@@ -20455,8 +20483,6 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 	if interpSym.Resolved != nil {
 		interpSym = interpSym.Resolved
 	}
-	var ft *FuncType
-	checked := false
 	switch interpSym.Kind {
 	case SymbolStruct, SymbolEnum, SymbolType:
 		// Block form: the tag names a type whose handler is an
@@ -20525,7 +20551,13 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		})
 		return nil
 	}
+	return c.checkTaggedStringHandler(n, ft, checked, tagCol, slotTypes)
+}
 
+// checkTaggedStringHandler is checkTaggedString once the handler is known:
+// ft is its signature, and checked marks a CheckedLiteral's build.
+func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, checked bool, tagCol int, slotTypes []Type) Type {
+	ft = c.freshHandlerSignature(ft)
 	// Step 3: signature shape — exactly one parameter of type
 	// List<Fragment<I>>, any return type R.
 	if len(ft.Params) != 1 {
@@ -20575,7 +20607,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 			c.fa.CheckedLiterals = map[*ast.TaggedString]bool{}
 		}
 		c.fa.CheckedLiterals[n] = true
-		return ret
+		return c.checkedLiteralTypeArgs(n, ret)
 	}
 	if typed := regexLiteralType(n, ret); typed != nil {
 		// `Regex`(\d+)-(\w+)?``: the capture type from the pattern

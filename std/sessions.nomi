@@ -14,7 +14,13 @@
 //#     Response.redirect(request, "/", Status.see_other) |> sessions.write(next)
 //# }
 //#
-//# routes = [#(Route`POST /sign-in`, sign_in |> sessions.with_session(App.sessions))]
+//# routes = [
+//#     Route.to(
+//#         "POST /sign-in",
+//#         sign_in
+//#         |> sessions.with_session(App.sessions),
+//#     ),
+//# ]
 //# ```
 //#
 //# A response that writes nothing leaves the cookie as it is. A cookie

@@ -64,6 +64,7 @@ var programStdModules = map[string]bool{
 	"money":            true,
 	"net":              true,
 	"passwords":        true,
+	"parse":            true,
 	"path":             true,
 	"process":          true,
 	"process_testing":  true,

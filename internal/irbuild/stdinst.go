@@ -1081,6 +1081,10 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 	if !qualified || fa.Field == nil {
 		return no()
 	}
+	if v, rk, mobile, ok, handled := bl.parseFieldsCall(t, k, method); handled {
+		// `P.parse_fields(texts)` at an anonymous struct (irparsefields.go).
+		return v, rk, mobile, ok, true
+	}
 	if _, std := stdNamedRecv(k); std {
 		// `T.from_sql(v)` at a `Date`: a program's impl for a std type,
 		// which no operand may name. A call std's own impl answers has

@@ -77,7 +77,9 @@ test result: ok. 1 passed, 0 failed
   A type that implements `CheckedLiteral`, such as `Url`, is checked in
   every quote style, slots included: `Url"https://x.org/${id}"` is a `Url`,
   never a `Result`. A `Url` slot takes any `Display` value, such as an `Int`
-  or a `Uuid`, and escapes its text for where it stands.
+  or a `Uuid`, and escapes its text for where it stands. Where a `Url` is
+  expected, the tag can be left out: `u: Url = "https://x.org/"`, or
+  `http.get("https://x.org/")`. A `String` value there is still an error.
 - std::html's `Html"..."` is an HTML template the compiler checks. Each
   `${...}` is escaped for where it stands. A one-line fragment quotes its
   attributes with `'`, since `"` ends the literal:

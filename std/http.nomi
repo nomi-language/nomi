@@ -57,11 +57,12 @@ import {
     iter.Iter
     json.Json
     lists.List
-    literals.{Fragment, Literal}
+    literals.{CheckedLiteral, Fragment, Literal, LiteralError}
     log.{self, Logger}
     maps.Map
     maybe.Maybe.{self, None, Some}
     net
+    parse.{self, ParseFields}
     path
     resources.Release
     results.Result.{self, Err, Ok}
@@ -1438,23 +1439,18 @@ impl Response {
 /// implementation: a handler that returns text says which kind with
 /// `Body.Text`, `Response.error` or a content type of its own.
 //! import std::html.Html
-//! import std::http.{self, Body, Method, Request, Response, Route, Router, Status}
+//! import std::http.{self, Body, Method, Response, Route, Router, Status}
 //! import std::http_testing
 //!
 //! router = Router.new([
-//!     #(Route`GET /plain`, fn _ -> Response{body: Body.Text("plain")}),
-//!     #(Route`GET /page`, fn _ -> Html"<p>page</p>"),
-//!     #(
-//!         Route`GET /items/{id}`,
-//!         fn r: Request -> {
-//!             id = Request.path_value(r, "id") |> Maybe.flat_map(String.to_int)
-//!
-//!             case id {
-//!                 Some(n) -> Ok(Response{body: Body.Text("item ${n}")})
-//!                 None -> Err(Response.error(Status.bad_request, "not a number"))
-//!             }
-//!         },
-//!     ),
+//!     Route.to("GET /plain", fn _ -> Response{body: Body.Text("plain")}),
+//!     Route.to("GET /page", fn _ -> Html"<p>page</p>"),
+//!     Route.to_with("GET /items/{id}", fn _, p -> {
+//!         case String.to_int(p.id) {
+//!             Some(n) -> Ok(Response{body: Body.Text("item ${n}")})
+//!             None -> Err(Response.error(Status.bad_request, "not a number"))
+//!         }
+//!     }),
 //! ])!
 //!
 //! answer = fn target: String -> Router.serve(router, http_testing.request(Method.Get, target))
@@ -2582,6 +2578,16 @@ fn length_of(response: Response) -> Int {
 /// segment, a last `{name...}` the rest of the path, and `{$}` only the
 /// end. A pattern with no method matches every method.
 ///
+/// `P` is the route's path parameters: an anonymous struct with a field
+/// per wildcard, `Route<#{id: Uuid}>` for `GET /posts/{id}`, or `Unit` for
+/// a route with none. A field's type implements `Parse` and `Display`, and
+/// a `{rest...}` field is a `String`. A literal with no expected type has
+/// a `String` field per wildcard, so ``Route`GET /users/{id}` `` is a
+/// `Route<#{id: String}>`; a typed one names its fields' types:
+/// `post: Route<#{id: Uuid}> = "GET /posts/{id}"`. `Route.to_with` hands a
+/// handler the parsed parameters and `Route.path_with` fills them into a
+/// link. The parameters are a type only: a `Route` holds its text.
+///
 /// Two rules are stricter than Go's. The method is one of `Method`'s
 /// named variants, written in capitals as on the wire (`GET`, `HEAD`,
 /// `POST`, `PUT`, `PATCH`, `DELETE`, `CONNECT`, `OPTIONS`, `TRACE`), so a
@@ -2591,57 +2597,56 @@ fn length_of(response: Response) -> Int {
 /// a literal segment; a path that needs a brace percent-encodes it
 /// (`%7B`, `%7D`).
 ///
-/// ``Route`GET /users/{id}` `` is checked when the program is checked,
-/// so a pattern that breaks these rules or that Go refuses is a compile
-/// error at the literal. A pattern built at run time goes through
-/// `Route.parse`.
+/// A `Route` literal is checked when the program is checked, so a pattern
+/// that breaks these rules, that Go refuses, or whose wildcards are not
+/// `P`'s fields is a compile error at the literal. A pattern built at run
+/// time goes through `Route.parse`.
 //! assert "${Route`GET /users/{id}`}" == "GET /users/{id}"
-//! assert Route.parse("GET /a/{x}/{x}") |> Result.is_err()
-//! assert Route.parse("/files/{rest...}/more") |> Result.is_err()
-//! assert Route.parse("GETX /complete-profile/token}") |> Result.is_err()
-//! assert Route.parse("/a/%7Bliteral%7D") |> Result.is_ok()
+//! assert Route.parse<Unit>("GET /a/{x}/{x}") |> Result.is_err()
+//! assert Route.parse<#{rest: String}>("/files/{rest...}/more") |> Result.is_err()
+//! assert Route.parse<Unit>("GETX /complete-profile/token}") |> Result.is_err()
+//! assert Route.parse<Unit>("/a/%7Bliteral%7D") |> Result.is_ok()
 //
-pub opaque type Route String
+pub opaque type Route<P> String
 
 derive Equatable for Route
 derive Hashable for Route
 
-impl Route {
+impl Route<P> {
     /// The route `text` names, or `Error.Pattern` with the reason when
-    /// it breaks `Route`'s rules or Go's `ServeMux` refuses it. The
-    /// method, when there is one, is a standard one in capitals; a
-    /// near miss names the method it is close to.
+    /// it breaks `Route`'s rules, Go's `ServeMux` refuses it, or its
+    /// wildcards are not `P`'s fields. The method, when there is one, is a
+    /// standard one in capitals; a near miss names the method it is close
+    /// to.
     //! assert Route.parse("POST /orders") == Ok(Route`POST /orders`)
-    //! assert Err(Error.Pattern{reason}) = Route.parse("GET users")
+    //! assert Err(Error.Pattern{reason}) = Route.parse<Unit>("GET users")
     //! assert String.contains(reason, "/")
     //!
-    //! assert Route.parse("GETX /complete-profile") == Err(Error.Pattern{
+    //! assert Route.parse<Unit>("GETX /complete-profile") == Err(Error.Pattern{
     //!         pattern: "GETX /complete-profile",
     //!         reason: "unknown method `GETX`; did you mean `GET`?",
     //!     })
     //!
-    //! assert Err(Error.Pattern{reason: lower}) = Route.parse("get /orders")
+    //! assert Err(Error.Pattern{reason: lower}) = Route.parse<Unit>("get /orders")
     //! assert lower == "unknown method `get`; did you mean `GET`?"
     //!
-    //! assert Err(Error.Pattern{reason: webdav}) = Route.parse("PROPFIND /files")
+    //! assert Err(Error.Pattern{reason: webdav}) = Route.parse<Unit>("PROPFIND /files")
     //! assert webdav == "unknown method `PROPFIND`; a route's method is GET, HEAD, POST, PUT, PATCH, DELETE, CONNECT, OPTIONS or TRACE, and `Route.with_method` takes any other"
     //!
-    //! assert Err(Error.Pattern{reason: closing}) = Route.parse("GET /complete-profile/token}")
+    //! assert Err(Error.Pattern{reason: closing}) = Route.parse<Unit>("GET /complete-profile/token}")
     //! assert closing == "a `}` outside a wildcard; a wildcard is a whole segment, `{name}`"
     //!
-    //! assert Err(Error.Pattern{reason: opening}) = Route.parse("/files/v{n}")
+    //! assert Err(Error.Pattern{reason: opening}) = Route.parse<Unit>("/files/v{n}")
     //! assert opening == "a `{` outside a wildcard; a wildcard is a whole segment, `{name}`"
+    //!
+    //! assert Route.parse<#{id: Int}>("GET /items/{id}") |> Result.is_ok()
+    //! assert Err(Error.Pattern{reason: fields}) = Route.parse<#{id: Int}>("GET /items/{key}")
+    //! assert fields == "the pattern's wildcards are {key}, and the parameters' fields are id"
     //
-    pub fn parse(text: String) -> Result<Route, Error> {
-        case method_rule(text) {
-            Some(reason) ->
-                Err(Error.Pattern{pattern: text, reason})
-
-            None ->
-                case brace_rule(text) {
-                    Some(reason) -> Err(Error.Pattern{pattern: text, reason})
-                    None -> mux_pattern(text)
-                }
+    pub fn parse<P>(text: String) -> Result<Route<P>, Error> where P: ParseFields {
+        case pattern_reason(text) {
+            Some(reason) -> Err(Error.Pattern{pattern: text, reason})
+            None -> fields_rule(text, P.field_names())
         }
     }
 
@@ -2649,26 +2654,28 @@ impl Route {
     /// `Route` literal does not take: one `Method.Other` holds, such as
     /// WebDAV's `PROPFIND`. A standard method is written in the literal,
     /// ``Route`GET /files` ``. The path keeps the literal's rule for
-    /// braces, and the method is a token Go accepts, with no space.
+    /// braces, the method is a token Go accepts, with no space, and the
+    /// wildcards are `P`'s fields, as `Route.parse` holds them.
     //! import std::http.{Body, Method, Request, Response, Route, Router}
     //! import std::http_testing
     //!
-    //! propfind = Route.with_method(Method.Other("PROPFIND"), "/files/{name}")!
+    //! propfind = Route.with_method<#{name: String}>(Method.Other("PROPFIND"), "/files/{name}")!
     //! assert "${propfind}" == "PROPFIND /files/{name}"
     //!
-    //! router = Router.new(
-    //!     [#(propfind, fn r -> Response{body: Body.Text(Request.path_value(r, "name")!)})]
-    //! )!
+    //! router = Router.new([Route.to_with(propfind, fn _, p -> Response{body: Body.Text(p.name)})])!
     //!
     //! answer = Router.serve(router, http_testing.request(Method.Other("PROPFIND"), "/files/a.txt"))
     //! assert Response.text(answer) == Ok("a.txt")
     //!
-    //! assert Route.with_method(Method.Get, "/a") == Ok(Route`GET /a`)
-    //! assert Route.with_method(Method.Other(""), "/a") |> Result.is_err()
-    //! assert Route.with_method(Method.Other("PROP FIND"), "/a") |> Result.is_err()
-    //! assert Route.with_method(Method.Other("PROPFIND"), "/a}") |> Result.is_err()
+    //! assert Route.with_method<Unit>(Method.Get, "/a") == Ok(Route`GET /a`)
+    //! assert Route.with_method<Unit>(Method.Other(""), "/a") |> Result.is_err()
+    //! assert Route.with_method<Unit>(Method.Other("PROP FIND"), "/a") |> Result.is_err()
+    //! assert Route.with_method<Unit>(Method.Other("PROPFIND"), "/a}") |> Result.is_err()
     //
-    pub fn with_method(method: Method, path: String) -> Result<Route, Error> {
+    pub fn with_method<P>(
+        method: Method,
+        path: String,
+    ) -> Result<Route<P>, Error> where P: ParseFields {
         name = Method.text(method)
         text = "${name} ${path}"
 
@@ -2677,29 +2684,117 @@ impl Route {
         } else if String.contains(name, " ") or String.contains(name, "\t") {
             Err(Error.Pattern{pattern: text, reason: "the method `${name}` has a space"})
         } else {
-            case brace_rule(text) {
+            case brace_or_mux_reason(text) {
                 Some(reason) -> Err(Error.Pattern{pattern: text, reason})
-                None -> mux_pattern(text)
+                None -> fields_rule(text, P.field_names())
             }
         }
+    }
+
+    /// The path a route with no parameters matches, for a link: the
+    /// pattern without its method or host, and a `{$}` dropped. A route
+    /// with parameters fills them with `Route.path_with`.
+    //! assert "${Route.path(Route`GET /about`)}" == "/about"
+    //! assert "${Route.path(Route`GET example.com/docs/{$}`)}" == "/docs/"
+    //
+    pub fn path(route: Route<Unit>) -> Url {
+        Route.path_with(route, Unit)
+    }
+
+    /// The path the route matches with `params` in its wildcards, for a
+    /// link: each field's `Display` text escaped as one path segment, a
+    /// `{rest...}` field's text escaped segment by segment, and the
+    /// pattern's method and host left out.
+    //! users = Route`GET /users/{name}/posts/{rest...}`
+    //! link = Route.path_with(users, #{name: "ann b", rest: "2024/a?b"})
+    //! assert "${link}" == "/users/ann%20b/posts/2024/a%3Fb"
+    //
+    pub fn path_with<P>(route: Route<P>, params: P) -> Url where P: ParseFields {
+        Route(text) = route
+        values = parse.write_fields(params) |> Iter.to_map()
+        path = route_path(text)
+
+        filled =
+            String.split(path, "/")
+            |> Iter.map(fn segment -> {
+                case wildcard_of(segment) {
+                    Some(#(name, True)) ->
+                        Map.get(values, name)
+                        |> Maybe.with_default("")
+                        |> String.split("/")
+                        |> Iter.map(url.escape_path_segment)
+                        |> String.join("/")
+
+                    Some(#(name, False)) ->
+                        Map.get(values, name) |> Maybe.with_default("") |> url.escape_path_segment()
+
+                    None ->
+                        if segment == "{$}" { "" } else { segment }
+                }
+            })
+
+        Url.parse(String.join(Iter.to_list(filled), "/"))!
+    }
+
+    /// The router entry that sends a request the route matches to
+    /// `handler`, for a route with no parameters. A route with parameters
+    /// hands them to its handler with `Route.to_with`.
+    pub fn to(route: Route<Unit>, handler: Handler) -> Entry {
+        Route(pattern) = route
+        Entry{pattern, serve: fn request -> Some(ToResponse.to_response(handler(request)))}
+    }
+
+    /// The router entry that sends a request the route matches to
+    /// `handler`, with its path parameters read into `P`, each wildcard's
+    /// text by its field's `Parse`. A request whose wildcard text does not
+    /// parse gets `404`, as if no route matched: `GET /posts/{id}` with an
+    /// `id: Int` does not match `/posts/latest`.
+    //! import std::http.{Body, Method, Response, Route, Router, Status}
+    //! import std::http_testing
+    //!
+    //! item: Route<#{id: Int}> = "GET /items/{id}"
+    //!
+    //! router = Router.new(
+    //!     [Route.to_with(item, fn _, p -> Response{body: Body.Text("item ${p.id + 1}")})]
+    //! )!
+    //!
+    //! answer = fn target: String -> Router.serve(router, http_testing.request(Method.Get, target))
+    //! assert Response.text(answer("/items/7")) == Ok("item 8")
+    //! assert answer("/items/x").status == Status.not_found
+    //
+    pub fn to_with<P>(
+        route: Route<P>,
+        handler: (Request, P) -> ToResponse,
+    ) -> Entry where P: ParseFields {
+        Route(pattern) = route
+
+        Entry{
+            pattern,
+            serve: fn request -> {
+                params = parse.read_fields<P>(request.path_values)
+                Maybe.map(params, fn p -> ToResponse.to_response(handler(request, p)))
+            },
+        }
+    }
+}
+
+/// A route and the handler it sends requests to, for `Router.new`:
+/// `Route.to` and `Route.to_with` make one. It leaves out the route's
+/// parameters type, so routes with different parameters fit one list.
+pub opaque struct Entry {
+    pattern: String
+    serve: (Request) -> Maybe<Response>
+}
+
+impl Display for Entry {
+    fn to_string(entry: Entry) -> String {
+        entry.pattern
     }
 }
 
 /// The methods a `Route` literal takes, `Method`'s named variants.
 fn route_methods() -> List<String> {
     ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "CONNECT", "OPTIONS", "TRACE"]
-}
-
-/// The route `text` names, or `Error.Pattern` with Go's reason when its
-/// `ServeMux` refuses it.
-fn mux_pattern(text: String) -> Result<Route, Error> {
-    reason = http_host.check_pattern(text)
-
-    if reason == "" {
-        Ok(Route(text))
-    } else {
-        Err(Error.Pattern{pattern: text, reason})
-    }
 }
 
 /// Why `text`'s method is not one a `Route` takes, when it has one. Go
@@ -2790,8 +2885,264 @@ fn stray_brace(brace: String) -> String {
     "a `${brace}` outside a wildcard; a wildcard is a whole segment, `{name}`"
 }
 
-impl Literal for Route {
-    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Route, Error> {
+/// Why `text` is not a route pattern, by `Route`'s rules and then Go's,
+/// when it is not one.
+fn pattern_reason(text: String) -> Maybe<String> {
+    case method_rule(text) {
+        Some(reason) -> Some(reason)
+        None -> brace_or_mux_reason(text)
+    }
+}
+
+/// Why `text`'s braces break `Route`'s rule, or else why Go refuses it.
+fn brace_or_mux_reason(text: String) -> Maybe<String> {
+    case brace_rule(text) {
+        Some(reason) -> Some(reason)
+        None -> mux_reason(text)
+    }
+}
+
+/// Go's reason its `ServeMux` refuses `text`, when it does.
+fn mux_reason(text: String) -> Maybe<String> {
+    case http_host.check_pattern(text) {
+        "" -> None
+        reason -> Some(reason)
+    }
+}
+
+/// The route `text` names when its wildcards are `names`, the parameters'
+/// fields; `Error.Pattern` otherwise.
+fn fields_rule<P>(text: String, names: List<String>) -> Result<Route<P>, Error> {
+    wildcards = route_wildcards(text) |> Iter.map(fn #(name, _, _) -> name) |> Iter.to_list()
+
+    if Iter.sort(wildcards) == Iter.sort(names) {
+        Ok(Route(text))
+    } else {
+        have = wildcards |> Iter.map(fn n -> "{${n}}") |> Iter.to_list()
+
+        reason = case #(have, names) {
+            #([], _) ->
+                "the pattern has no wildcards, and the parameters' fields are ${String.join(names, ", ")}"
+
+            #(_, []) ->
+                "the pattern's wildcards are ${String.join(have, ", ")}, and the parameters have no fields"
+
+            _ ->
+                "the pattern's wildcards are ${String.join(have, ", ")}, and the parameters' fields are ${String.join(names, ", ")}"
+        }
+
+        Err(Error.Pattern{pattern: text, reason})
+    }
+}
+
+/// The path of a route pattern: what follows its method and its host.
+fn route_path(text: String) -> String {
+    spaced = String.replace(text, "\t", " ")
+
+    after_method = case String.split(spaced, " ") {
+        [word, ..rest] when rest != [] and not String.contains(word, "/") ->
+            String.join(rest, " ") |> String.trim()
+
+        _ ->
+            spaced
+    }
+
+    case String.split(after_method, "/") {
+        [_, ..segments] -> "/" + String.join(segments, "/")
+        [] -> after_method
+    }
+}
+
+/// A path segment's wildcard name, and whether it is a `{name...}` one,
+/// when the segment is a wildcard; `{$}` is none.
+fn wildcard_of(segment: String) -> Maybe<#(String, Bool)> {
+    if not String.starts_with(segment, "{")
+        or not String.ends_with(segment, "}")
+        or segment == "{$}" {
+        None
+    } else {
+        inner = String.slice(segment, 1, String.length(segment) - 1)
+
+        case String.strip_suffix(inner, "...") {
+            Some(name) -> Some(#(name, True))
+            None -> Some(#(inner, False))
+        }
+    }
+}
+
+/// Each wildcard of the pattern `text`: its name, whether it takes the
+/// rest of the path, and the code point offset of its `{`.
+fn route_wildcards(text: String) -> List<#(String, Bool, Int)> {
+    path = route_path(text)
+    start = String.length(text) - String.length(path)
+
+    #(_, found) = Iter.reduce(String.split(path, "/"), #(start, []), fn acc, segment -> {
+        #(at, found) = acc
+
+        found = case wildcard_of(segment) {
+            Some(#(name, rest)) -> [..found, #(name, rest, at)]
+            None -> found
+        }
+
+        #(at + String.length(segment) + 1, found)
+    })
+
+    found
+}
+
+/// The fields of the anonymous struct `spelling` names, each its name and
+/// its type's spelling, as a checked literal's `check_type` gets them:
+/// `#{id: Uuid, tags: Map<String, Int>}`. `Some([])` for `Unit`, and
+/// `None` for any other type.
+fn param_fields(spelling: String) -> Maybe<List<#(String, String)>> {
+    if spelling == "Unit" { return Some([]) }
+
+    if not String.starts_with(spelling, "#{") or not String.ends_with(spelling, "}") { return None }
+
+    body = String.slice(spelling, 2, String.length(spelling) - 1)
+
+    #(parts, last, _) = Iter.reduce(String.to_codepoints(body), #([], "", 0), fn acc, cp -> {
+        #(parts, current, depth) = acc
+        c = Codepoint.to_string(cp)
+
+        case c {
+            "<" or "(" or "{" -> #(parts, current + c, depth + 1)
+            ">" or ")" or "}" -> #(parts, current + c, depth - 1)
+            "," when depth == 0 -> #([..parts, current], "", depth)
+            _ -> #(parts, current + c, depth)
+        }
+    })
+
+    [..parts, last]
+    |> Iter.map(fn part -> {
+        case String.split(part, ":") {
+            [name, ..rest] when rest != [] ->
+                Some(#(String.trim(name), String.trim(String.join(rest, ":"))))
+
+            _ ->
+                None
+        }
+    })
+    |> Maybe.collect()
+}
+
+/// Why the pattern `text` does not fit the parameters spelled `params`:
+/// a wildcard with no field, a field with no wildcard, a `{rest...}`
+/// field that is not a `String`, or parameters that are not `Unit` or an
+/// anonymous struct. The error names the wildcard's `{`, or the literal.
+fn params_error(text: String, params: String) -> Maybe<LiteralError> {
+    case param_fields(params) {
+        None ->
+            Some(LiteralError{
+                fragment: 0,
+                offset: 0,
+                message: "a route's parameters are `Unit` or an anonymous struct with a field per wildcard, not `${params}`",
+            })
+
+        Some(fields) -> {
+            wildcards = route_wildcards(text)
+
+            missing = Iter.find_map(wildcards, fn #(name, rest, at) -> {
+                case Iter.find(fields, fn #(f, _) -> f == name) {
+                    None when params == "Unit" ->
+                        Some(LiteralError{
+                            fragment: 0,
+                            offset: at,
+                            message: "the pattern has `{${name}}`, and a `Route<Unit>` has no parameters; a route with them goes to `Route.path_with` or `Route.to_with`",
+                        })
+
+                    None ->
+                        Some(
+                            LiteralError{
+                                fragment: 0,
+                                offset: at,
+                                message: "the pattern has `{${name}}`, but `${params}` has no field `${name}`",
+                            }
+                        )
+
+                    Some(#(_, ty)) when rest and ty != "String" ->
+                        Some(LiteralError{
+                            fragment: 0,
+                            offset: at,
+                            message: "`{${name}...}` matches the rest of the path, so its field is a `String`, not `${ty}`",
+                        })
+
+                    Some(_) ->
+                        None
+                }
+            })
+
+            case missing {
+                Some(e) ->
+                    Some(e)
+
+                None ->
+                    Iter.find_map(fields, fn #(f, _) -> {
+                        if Iter.any(wildcards, fn #(name, _, _) -> name == f) {
+                            None
+                        } else {
+                            Some(
+                                LiteralError{
+                                    fragment: 0,
+                                    offset: 0,
+                                    message: "`${params}` has a field `${f}`, but the pattern has no `{${f}}`",
+                                }
+                            )
+                        }
+                    })
+            }
+        }
+    }
+}
+
+impl CheckedLiteral<String, Route<P>> for Route<P> {
+    fn check(statics: List<String>) -> Result<Unit, LiteralError> {
+        case statics {
+            [text] ->
+                case pattern_reason(text) {
+                    Some(reason) ->
+                        Err(
+                            LiteralError{
+                                fragment: 0,
+                                offset: 0,
+                                message: "pattern ${text}: ${reason}",
+                            }
+                        )
+
+                    None ->
+                        Ok(Unit)
+                }
+
+            [first, ..] ->
+                Err(
+                    LiteralError{
+                        fragment: 0,
+                        offset: String.length(first),
+                        message: "a route takes no slots; build one at run time with `Route.parse`",
+                    }
+                )
+
+            [] ->
+                Ok(Unit)
+        }
+    }
+
+    fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError> {
+        check(statics)?
+
+        case #(statics, arguments) {
+            #([text], [params]) ->
+                case params_error(text, params) {
+                    Some(e) -> Err(e)
+                    None -> Ok(Unit)
+                }
+
+            _ ->
+                Ok(Unit)
+        }
+    }
+
+    fn build(fragments: List<Fragment<String>>) -> Route<P> {
         text = Iter.reduce(fragments, "", fn acc, frag -> {
             case frag {
                 .Static(s) -> acc + s
@@ -2799,12 +3150,12 @@ impl Literal for Route {
             }
         })
 
-        Route.parse(text)
+        Route(text)
     }
 }
 
-impl Display for Route {
-    fn to_string(route: Route) -> String {
+impl Display for Route<P> {
+    fn to_string(route: Route<P>) -> String {
         Route(text) = route
         text
     }
@@ -2821,17 +3172,17 @@ impl Display for Route {
 //! import std::http_testing
 //!
 //! router = Router.new([
-//!     #(
-//!         Route`GET /users/{id}`,
-//!         fn r -> Response{body: Body.Text("user ${Request.path_value(r, "id")!}")},
-//!     ),
-//!     #(Route`/files/{path...}`, fn r -> Response{body: Body.Text(Request.path_value(r, "path")!)}),
+//!     Route.to_with("GET /users/{id}", fn _, p -> Response{body: Body.Text("user ${p.id}")}),
+//!     Route.to("/files/", fn r -> Response{body: Body.Text(r.url.path)}),
+//!     Route.to_with("/raw/{path...}", fn r, _ -> Response{
+//!         body: Body.Text(Request.path_value(r, "path")!),
+//!     }),
 //! ])!
 //!
 //! user = Router.serve(router, http_testing.request(Method.Get, "/users/7"))
 //! assert Response.text(user) == Ok("user 7")
 //!
-//! assert Response.text(Router.serve(router, http_testing.request(Method.Get, "/files/a/b.txt")))
+//! assert Response.text(Router.serve(router, http_testing.request(Method.Get, "/raw/a/b.txt")))
 //!     == Ok("a/b.txt")
 //!
 //! assert Router.serve(router, http_testing.request(Method.Post, "/users/7")).status
@@ -2841,43 +3192,42 @@ impl Display for Route {
 //
 pub struct Router {
     mux: http_host.Mux
-    handlers: List<Handler>
+    handlers: List<(Request) -> Maybe<Response>>
 }
 
 impl Router {
-    /// A router over `routes`, each a pattern and its handler, in order.
-    /// A pattern that conflicts with an earlier one, matching the same
-    /// requests with neither more specific, is `Error.Pattern`, where Go's
-    /// `Handle` panics. Each pattern on its own was checked when it became
-    /// a `Route`.
+    /// A router over `routes`, each a route and its handler from
+    /// `Route.to` or `Route.to_with`, in order. A pattern that conflicts
+    /// with an earlier one, matching the same requests with neither more
+    /// specific, is `Error.Pattern`, where Go's `Handle` panics. Each
+    /// pattern on its own was checked when it became a `Route`.
     //! import std::http.{Error, Response, Route, Router}
     //!
-    //! conflict = Router.new([#(Route`/a/{x}`, fn _ -> Response{}), #(Route`/a/{y}`, fn _ -> Response{})])
+    //! conflict = Router.new(
+    //!     [Route.to_with("/a/{x}", fn _, _ -> Response{}), Route.to_with("/a/{y}", fn _, _ -> Response{})]
+    //! )
+    //!
     //! assert Result.is_err(conflict)
     //
-    pub fn new(routes: List<#(Route, Handler)>) -> Result<Router, Error> {
-        patterns = routes |> Iter.map(fn #(p, _) -> "${p}") |> Iter.to_list()
+    pub fn new(routes: List<Entry>) -> Result<Router, Error> {
+        patterns = routes |> Iter.map(fn e -> e.pattern) |> Iter.to_list()
         mux = http_host.new_mux(patterns) |> Result.map_err(Error.from_parts)?
-        Ok(Router{mux, handlers: routes |> Iter.map(fn #(_, h) -> h) |> Iter.to_list()})
+        Ok(Router{mux, handlers: routes |> Iter.map(fn e -> e.serve) |> Iter.to_list()})
     }
 
-    /// The handler for `request` and the pattern that matched it, or
-    /// `None` when no pattern matches, as Go's `ServeMux.Handler`.
-    pub fn find(router: Router, request: Request) -> Maybe<#(Handler, String)> {
+    /// The pattern that matches `request`, or `None` when none does, as
+    /// Go's `ServeMux.Handler` finds it.
+    pub fn find(router: Router, request: Request) -> Maybe<String> {
         case Router.route(router, request) {
-            ["match", index, pattern, ..] ->
-                String.to_int(index)
-                |> Maybe.flat_map(fn i -> Iter.get(router.handlers, i))
-                |> Maybe.map(fn h -> #(h, pattern))
-
-            _ ->
-                None
+            ["match", _, pattern, ..] -> Some(pattern)
+            _ -> None
         }
     }
 
     /// Serves `request` with the handler of the pattern that matches it,
     /// with `request.pattern` and its path values set, or with what the
-    /// router sends itself: a redirect, a 405 or a 404.
+    /// router sends itself: a redirect, a 405 or a 404. A route whose
+    /// parameters do not parse from the request's path is a 404 too.
     pub fn serve(router: Router, request: Request) -> Response {
         case Router.route(router, request) {
             ["match", index, pattern, ..values] -> {
@@ -2890,9 +3240,9 @@ impl Router {
                     path_values: pairs(values) |> Iter.to_map(),
                 }
 
-                case handler {
-                    Some(h) -> ToResponse.to_response(h(found))
-                    None -> Response{status: Status.not_found}
+                case handler |> Maybe.flat_map(fn h -> h(found)) {
+                    Some(response) -> response
+                    None -> Response.not_found()
                 }
             }
 
@@ -3142,8 +3492,9 @@ impl Display for Origin {
 pub struct CrossOrigin {
     /// Origins whose requests pass.
     trusted_origins: List<Origin> = []
-    /// `Router` patterns whose requests pass unchecked.
-    bypass_patterns: List<Route> = []
+    /// `Router` patterns whose requests pass unchecked. A pattern ending
+    /// in `/` matches every path under it.
+    bypass_patterns: List<Route<Unit>> = []
     /// The handler a refused request goes to; `None` returns `403
     /// Forbidden`.
     deny: Maybe<Handler> = None
@@ -3196,7 +3547,7 @@ impl CrossOrigin {
 //! import std::http_testing
 //!
 //! pay = fn _: Request -> Response{body: Body.Text("paid")}
-//! app = pay |> http.cross_origin_protection(CrossOrigin{bypass_patterns: [Route`POST /hooks/`]})
+//! app = pay |> http.cross_origin_protection(CrossOrigin{bypass_patterns: ["POST /hooks/"]})
 //!
 //! post = fn path: String -> #{
 //!     ..http_testing.request(Method.Post, path),
@@ -3211,7 +3562,7 @@ pub fn cross_origin_protection(handler: Handler, options: CrossOrigin) -> (Reque
     // router refuses, and a router of one pattern refuses nothing.
     bypass =
         options.bypass_patterns
-        |> Iter.map(fn route -> Router.new([#(route, not_found)]))
+        |> Iter.map(fn route -> Router.new([Route.to(route, not_found)]))
         |> Iter.to_list()
 
     fn request -> {
@@ -3272,8 +3623,8 @@ pub fn limit_body(handler: Handler, max: Int) -> (Request) -> Response {
 //! home = fn _: Request -> Response{body: Body.Text("home")}
 //! users = fn _: Request -> Response{body: Body.Text("users")}
 //!
-//! admin = [#(Route`GET /admin/users`, users)]
-//! routes = [#(Route`GET /`, home)] + http.wrap_routes(admin, require_token)
+//! admin = [Route.to("GET /admin/users", users)]
+//! routes = [Route.to("GET /", home)] + http.wrap_routes(admin, require_token)
 //! router = Router.new(routes)!
 //!
 //! assert Router.serve(router, http_testing.request(Method.Get, "/")).status == Status.ok
@@ -3281,11 +3632,20 @@ pub fn limit_body(handler: Handler, max: Int) -> (Request) -> Response {
 //! assert Router.serve(router, http_testing.request(Method.Get, "/admin/users")).status
 //!     == Status.unauthorized
 //
-pub fn wrap_routes(
-    routes: List<#(Route, Handler)>,
-    wrap: (Handler) -> Handler,
-) -> List<#(Route, Handler)> {
-    routes |> Iter.map(fn #(route, handler) -> #(route, wrap(handler))) |> Iter.to_list()
+pub fn wrap_routes(routes: List<Entry>, wrap: (Handler) -> Handler) -> List<Entry> {
+    routes
+    |> Iter.map(fn e -> Entry{pattern: e.pattern, serve: wrap_serve(e.serve, wrap)})
+    |> Iter.to_list()
+}
+
+/// An entry's `serve` with `wrap` around it. A request whose parameters
+/// do not parse reaches the wrapped handler as a `404`.
+fn wrap_serve(serve: (Request) -> Maybe<Response>, wrap: (Handler) -> Handler) -> (
+    Request
+) -> Maybe<Response> {
+    inner: Handler = fn request -> Maybe.with_default(serve(request), Response.not_found())
+    wrapped = wrap(inner)
+    fn request -> Some(ToResponse.to_response(wrapped(request)))
 }
 
 /// Which cross-origin requests `cors` lets a browser make, and what it
@@ -3968,12 +4328,11 @@ pub fn basic_auth(handler: Handler, realm: String, check: (String, String) -> Bo
 //! import std::http_testing
 //!
 //! router = Router.new([
-//!     #(Route`POST /posts`, fn _ -> Response{body: Body.Text("created")}),
-//!     #(
-//!         Route`PATCH /posts/{id}`,
-//!         fn r: Request -> Response{body: Body.Text("titled ${Request.form_value(r, "title")!}")},
-//!     ),
-//!     #(Route`DELETE /posts/{id}`, fn _ -> Response{body: Body.Text("deleted")}),
+//!     Route.to("POST /posts", fn _ -> Response{body: Body.Text("created")}),
+//!     Route.to_with("PATCH /posts/{id}", fn r, _ -> Response{
+//!         body: Body.Text("titled ${Request.form_value(r, "title")!}"),
+//!     }),
+//!     Route.to_with("DELETE /posts/{id}", fn _, _ -> Response{body: Body.Text("deleted")}),
 //! ])!
 //!
 //! app = Router.handler(router) |> http.method_override()

@@ -85,6 +85,7 @@ const referenceItems = [
 		'money',
 		'multiply',
 		'net',
+		'parse',
 		'passwords',
 		'path',
 		'phrase',

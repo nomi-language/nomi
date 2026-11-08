@@ -26,6 +26,7 @@ import {
     lists.List
     literals.{Fragment, Literal}
     maybe.Maybe.{self, None, Some}
+    parse.Parse
     random.{self, Generator, Seed}
     results.Result.{self, Err, Ok}
     strings.String
@@ -77,40 +78,6 @@ impl Display for Error {
 }
 
 impl Uuid {
-    /// Read the 36-character hyphenated form, in either case. Braces, a
-    /// `urn:uuid:` prefix and the 32-digit form without hyphens are not
-    /// accepted.
-    //! assert Display.to_string(Uuid.parse("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")?)
-    //!     == "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
-    //!
-    //! assert Uuid.parse("6ba7b810") == Err(Error.Length{length: 8})
-    //!
-    //! assert Uuid.parse("6ba7b810+9dad-11d1-80b4-00c04fd430c8")
-    //!     == Err(Error.Separator{index: 8, found: "+"})
-    //!
-    //! assert Uuid.parse("6ba7b81g-9dad-11d1-80b4-00c04fd430c8") == Err(Error.Digit{index: 7, found: "g"})
-    //
-    pub fn parse(text: String) -> Result<Uuid, Error> {
-        codepoints = String.to_codepoints(text)
-        count = Iter.count(codepoints)
-
-        if count != 36 { return Err(Error.Length{length: count}) }
-
-        #(_, high, low, failure) = Iter.reduce(codepoints, #(0, 0, 0, None), fn acc, cp -> {
-            #(index, high, low, failure) = acc
-
-            case failure {
-                Some(_) -> acc
-                None -> read_char(high, low, index, cp)
-            }
-        })
-
-        case failure {
-            Some(e) -> Err(e)
-            None -> Ok(Uuid{high, low})
-        }
-    }
-
     /// The nil UUID, all 128 bits zero.
     //! assert Display.to_string(Uuid.nil()) == "00000000-0000-0000-0000-000000000000"
     //
@@ -175,6 +142,42 @@ impl Uuid {
         low = random_int()?
         high = millis <<< 16 ||| random_high &&& 4095
         Ok(Uuid{high: with_version(high, 7), low: with_variant(low)})
+    }
+}
+
+impl Parse<Error> for Uuid {
+    /// Read the 36-character hyphenated form, in either case. Braces, a
+    /// `urn:uuid:` prefix and the 32-digit form without hyphens are not
+    /// accepted.
+    //! assert Display.to_string(Uuid.parse("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")?)
+    //!     == "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+    //!
+    //! assert Uuid.parse("6ba7b810") == Err(Error.Length{length: 8})
+    //!
+    //! assert Uuid.parse("6ba7b810+9dad-11d1-80b4-00c04fd430c8")
+    //!     == Err(Error.Separator{index: 8, found: "+"})
+    //!
+    //! assert Uuid.parse("6ba7b81g-9dad-11d1-80b4-00c04fd430c8") == Err(Error.Digit{index: 7, found: "g"})
+    //
+    fn parse(text: String) -> Result<Uuid, Error> {
+        codepoints = String.to_codepoints(text)
+        count = Iter.count(codepoints)
+
+        if count != 36 { return Err(Error.Length{length: count}) }
+
+        #(_, high, low, failure) = Iter.reduce(codepoints, #(0, 0, 0, None), fn acc, cp -> {
+            #(index, high, low, failure) = acc
+
+            case failure {
+                Some(_) -> acc
+                None -> read_char(high, low, index, cp)
+            }
+        })
+
+        case failure {
+            Some(e) -> Err(e)
+            None -> Ok(Uuid{high, low})
+        }
     }
 }
 

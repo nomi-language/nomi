@@ -227,35 +227,35 @@ T example.com/search tags=[go, nomi]
 T a+b%2Bc
 T Err(invalid URL escape "%zz")
 T
-C cheat-sheet.md:L107
+C cheat-sheet.md:L109
 E 0
 N 1
 H f62a4e116d20a85d0facc6a4ca0eb339c7bf6026b105281ca9f0d979bd0036db
 T ok literals
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L163
+C cheat-sheet.md:L165
 E 0
 N 1
 H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L254
+C cheat-sheet.md:L256
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L308
+C cheat-sheet.md:L310
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L349
+C cheat-sheet.md:L351
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -269,7 +269,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L411
+C cheat-sheet.md:L413
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -278,7 +278,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L475
+C cheat-sheet.md:L477
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -1989,7 +1989,7 @@ H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
 T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
 T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
-C http.md:L122
+C http.md:L133
 E 0
 N 0
 H 17a32976d88b397334d71c10ec2f11af6f247933a3da8dcf1e9ba939bdad603d
@@ -2001,15 +2001,15 @@ N 0
 H b2d081ab19838216aa3178588b98237b4643bd979c1b80c5b81b74734a70f366
 T dbg line 20: ran.value = Ok("hello from /greet/ann b")
 T
-C http.md:L172
+C http.md:L183
 E 0
 N 0
-H 4b0f0888e2c296776a3de89001cc2b607695d40f5b55364d51772222adf2ab11
-T dbg line 55: Response.text(answer("/users/7")) = Ok("<h1>Ada</h1>")
-T dbg line 56: answer("/users/8").status = Status(404)
-T dbg line 57: Response.text(answer("/users/x")) = Ok("not a number: x\n")
+H 8716db159c7b6df8e40afaefd5fa1014f777b5fe8baf0251592c776a7725bc76
+T dbg line 57: Response.text(answer("/users/7")) = Ok("<h1>Ada</h1>")
+T dbg line 58: answer("/users/8").status = Status(404)
+T dbg line 59: Response.text(answer("/users/x")) = Ok("not a number: x\n")
 T
-C http.md:L314
+C http.md:L326
 E 0
 N 0
 H 2076b0c9d76ac5518fc596ebddaeedaa15c9fa322d11199e216900e2f13403b4
@@ -2019,29 +2019,30 @@ T dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
 T dbg line 65: app(http_testing.request(.Get, "/dashboard")).status = Status(401)
 T dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
-C http.md:L408
+C http.md:L420
 E 0
 N 0
-H 76a854e0c29bbdbd523ae81c29745f5c00fede19e70a8d6a2134fdc8f31936fc
-T dbg line 55: Response.text(app(Request.add_cookie(http_testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-T dbg line 56: app(http_testing.request(.Get, "/dashboard")).status = Status(303)
-T dbg line 63: app(Request.add_cookie(forged, cookie)).status = Status(403)
+H 0cf431dc734ac78aea6542644896ca4902c337d6a83cfd96757ebaf34e438842
+T dbg line 63: Response.text(app(Request.add_cookie(http_testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+T dbg line 64: app(http_testing.request(.Get, "/dashboard")).status = Status(303)
+T dbg line 71: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L514
+C http.md:L534
 E 0
 N 0
-H 7a85e46390ce5ea6c5dc0967f13c2693d828a917d1b6e03ae486a121de9ea31d
+H acd2e735722a17969ba3fa0292bb232a2a0f5c51cd32884fde310ee1a906f14f
 T dbg line 17: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
-T dbg line 21: Headers.get(response.headers, "Content-Type") = Some("image/png")
+T dbg line 22: Headers.get(response.headers, "Content-Type") = Some("image/png")
 T
-C http.md:L62
+C http.md:L65
 E 0
 N 0
-H 3476914905abd2abf097ed7a552d8b47563f2fb0a55baae25df6bab38ad79a78
+H e895fb39127a3965824f8dc6859418935548df9714870390d7deed66e29855e9
 T dbg line 14: Response.text(found) = Ok("user 7")
-T dbg line 16: missing.status = Status(404)
+T dbg line 15: Router.serve(router, http_testing.request(.Get, "/users/ann")).status = Status(404)
+T dbg line 16: "${Route.path_with(user, #{id: 8})}" = "/users/8"
 T
-C http.md:L631
+C http.md:L652
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4

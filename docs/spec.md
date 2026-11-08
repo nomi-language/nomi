@@ -601,8 +601,8 @@ A list literal with no expected type takes its element type from its first
 spread whose value has a type of its own (not a literal, and not a form that
 takes its type from its position), and its elements are built as that type,
 as they are under an annotation (§5 *Type argument conversion*): with
-`routes: List<#(Route, Handler)>`, ``[#(Route`GET /`, home), ..routes]`` is a
-`List<#(Route, Handler)>` though `home` is a `(Request) -> Response`.
+`routes: List<#(Route<Unit>, Handler)>`, ``[#(Route`GET /`, home), ..routes]`` is a
+`List<#(Route<Unit>, Handler)>` though `home` is a `(Request) -> Response`.
 
 A map spread is a map. Each spread must be a `Map<K, V>`
 (``map spread `..` requires a map, got Point``), all of one type
@@ -1944,8 +1944,8 @@ A type `S` converts as it is to `T` when:
 So a `List<Int>` is a `List<Display>`, a `Map<String, Pt>` a
 `Map<String, Named>` when `Pt` implements `Named`, a
 `List<(Display) -> String>` a `List<(Int) -> String>`, and an app's
-`List<#(Route, (Request) -> Response)>` a
-`List<#(Route, (Request) -> ToResponse)>`. The conversion does nothing at
+`List<#(Route<Unit>, (Request) -> Response)>` a
+`List<#(Route<Unit>, (Request) -> ToResponse)>`. The conversion does nothing at
 run time: the value is the one it was, whatever its length.
 
 ```nomi
@@ -3339,8 +3339,8 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   `m + %{k => v}`.
 - A collection literal operand beside an operand of the same collection is
   built as that operand's type, on either side, as a literal is under an
-  annotation (§5 *Type argument conversion*): with `routes: List<#(Route,
-  Handler)>`, ``[#(Route`GET /`, home)] + routes`` is a `List<#(Route,
+  annotation (§5 *Type argument conversion*): with `routes: List<#(Route<Unit>,
+  Handler)>`, ``[#(Route`GET /`, home)] + routes`` is a `List<#(Route<Unit>,
   Handler)>` though `home` is a `(Request) -> Response`. Two operands that
   each have a type of their own must have one type: with ``mine =
   [#(Route`GET /`, home)]``, `mine + routes` is `binary + type mismatch`.
@@ -5923,7 +5923,9 @@ an interface the program declares. What each implements of std's:
 - A tuple implements `Equatable`, `Hashable`, `Comparable` and `Display`
   when every element does, and `Debug`.
 - An anonymous struct implements `Struct` and `Debug`, and `Equatable`,
-  `Hashable` and `Display` when every field does.
+  `Hashable` and `Display` when every field does. It implements std::parse's
+  `ParseFields`, which reads named texts into its fields and writes them
+  back, when every field implements `Parse` and `Display`.
 - A function implements only `Debug`.
 
 The same rule decides a bound and an interface-typed position (*Interface
@@ -7875,6 +7877,14 @@ A type may implement `CheckedLiteral<I, T>` from std::literals instead of `Liter
 ```nomi
 pub interface CheckedLiteral<I, T> {
     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+
+    open fn check_type(
+        statics: List<String>,
+        arguments: List<String>,
+    ) -> Result<Unit, LiteralError> {
+        _ = arguments
+        check(statics)
+    }
     fn build(fragments: List<Fragment<I>>) -> T
 }
 ```
@@ -7882,6 +7892,9 @@ pub interface CheckedLiteral<I, T> {
 Its literals are checked literals. A checked literal's type is `T` in every quote style, with or without slots; it is never a `Result`:
 
 - `check` runs while the program is checked, once per literal, on the literal's static text: the `n + 1` pieces around its `n` slots, in order, empty ones included. It follows the rules of a raw literal's handler: a `check` that reaches an effect is one error at the check, ``Url.check has effects (...); a checked literal's check runs when the program is checked``, and one that does not finish within the step limit is an error at the literal.
+- What the compiler runs is `check_type`, whose default is `check`. It gets the statics and a description of the literal's type: each of its type arguments as Nomi spells it, in order, after the expected type solved them (§18 *Literals typed by their position*). A `Route<#{id: Uuid}>` literal gets `["#{id: Uuid}"]`, a `Url` literal `[]`. The description is text, not the types; nothing in it is a value of the type. A type whose text must agree with its type arguments, as a route's wildcards agree with its parameters, writes `check_type`; it follows `check`'s rules, and an effect in it is reported as `Route.check_type has effects (...)`.
+- A generic type's impl, `impl CheckedLiteral<String, Route<P>> for Route<P>`, gives each literal fresh type arguments, which the expected type solves as it solves a generic call's.
+- std::http's `Route<P>` is the one checked literal whose type follows from its text when nothing else gives it, as a `Regex` literal's captures do: with no expected type, or one that leaves `P` open, ``Route`GET /users/{id}` `` is a `Route<#{id: String}>`, a `String` field per wildcard (`{rest...}` included), and a route with none is a `Route<Unit>`. Its `check_type` holds the wildcards to `P`'s fields, ``the pattern has `{id}`, but `#{post_id: Uuid}` has no field `id` `` at the wildcard, and the checker holds each field's type to `Parse` and `Display`: ``a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse` ``.
 - An `Err(LiteralError{fragment, offset, message})` is a compile error carrying `message` at the character `offset` code points into static `fragment`, counted in the text as `check` received it. An offset at a static's end points at the `${` of the slot after it; fragment 0 and offset 0 point at the literal.
 - `build` runs when the program runs, gets the fragments `from_fragments` would get, and cannot fail: once `check` accepts the text, every slot value must build. A `build` that traps anyway traps where it runs.
 
@@ -7917,6 +7930,43 @@ fn main() {
 ```
 
 A `?` or `!` on a checked literal is the ordinary error for a value that is not a `Result`, and a `?`'s hint says the literal is already its type: `` a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `?` ``. std::literals_testing's `build_each` runs a type's `check` and then its `build` over test values, so a library's tests can hold `build` to its contract.
+
+#### Literals typed by their position
+
+A string literal with no tag, written where the expected type is a type with a `CheckedLiteral` impl, is that type's checked literal, as if the type's name were written before it. It is the rule a dot-variant follows (§4 *Variant Resolution*): the expected type the checker's outside-in walk finds names the type, and the literal is read as that type's. So an annotated binding, an argument, a struct field, a returned value, a list element and a `case` or `if` arm in one of those all give it.
+
+```nomi
+import {
+    std::io
+    std::url.Url
+}
+
+struct Link {
+    label: String
+    to: Url
+}
+
+fn home() -> Url {
+    "https://example.com/"
+}
+
+fn main() {
+    name = "ann b"
+    profile: Url = "https://example.com/users/${name}"
+    links = [Link{label: "home", to: home()}, Link{label: "me", to: profile}]
+
+    io.print(
+        links
+        |> Iter.map(fn l -> "${l.label}: ${l.to}")
+        |> Iter.to_list()
+    )
+}
+```
+
+- The literal is checked as the tagged one is: its slots take the impl's slot type, `check` runs when the program is checked, and a refusal is an error at the place it names, labelled with the type: ``a `Url` literal "https://${host}/a" is invalid: a slot in the scheme, user or host cannot be escaped``.
+- Only a literal converts. A `String` value where a `Url` is expected is the ordinary mismatch, `` argument 1: expected Url, got String ``.
+- With no expected type, or one with no `CheckedLiteral` impl, the literal is a `String`, as always. A `Literal` impl does not make a literal typed by its position, since such a literal is its handler's result, usually a `Result` built when the program runs.
+- The literal keeps the form it was written in; `nomi fmt` does not add or remove a tag.
 
 #### Coherence
 

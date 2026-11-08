@@ -418,6 +418,13 @@ func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind
 			return want, true
 		}
 	}
+	// A result that erases into an interface the operation calls through
+	// (a handler answering a `Result` where std::http's `ToResponse` is
+	// expected) needs the adapter too, as an element of a list of them
+	// gets one (irlist.go).
+	if r := funcResult(want); r.tag == tagIface && funcResult(k) != r {
+		return want, true
+	}
 	return kindInvalid, false
 }
 
