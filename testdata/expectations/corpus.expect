@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 699
-declared-cases 3972
+declared-cases 3974
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3742,12 +3742,14 @@ T test result: ok. 7 passed, 0 failed
 T
 C 17-typed-literals/url_slots_test.nomi
 E 0
-N 3
-H b4dcdad2b350d0499648ea267e6e4fe680335cf1c188f2357ab9f45ed28bcd7b
+N 5
+H 996fc412d5f715ae991fc98d2ef946569d304ad55d705cfe8b81127f456fe8dd
 T ok <root>/tests/17-typed-literals/url_slots_test.nomi :: a slot in an absolute URL's path keeps its host and cannot climb
 T ok <root>/tests/17-typed-literals/url_slots_test.nomi :: a slot in a relative URL's path cannot make it name a host
 T ok <root>/tests/17-typed-literals/url_slots_test.nomi :: a slot in a query keeps its host and path
-T test result: ok. 3 passed, 0 failed
+T ok <root>/tests/17-typed-literals/url_slots_test.nomi :: a Display slot is escaped as its text is
+T ok <root>/tests/17-typed-literals/url_slots_test.nomi :: an Int slot is its digits in each place
+T test result: ok. 5 passed, 0 failed
 T
 C 18-ffi-and-dynamic/callback_ffi_app/ffi.nomi
 E 1

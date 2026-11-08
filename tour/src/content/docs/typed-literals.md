@@ -226,7 +226,8 @@ cannot fail. So the literal is the value, not a `Result`, whichever quotes
 it uses.
 
 `Url` works this way. `Url"https://api.example.com/greet/${name}"` is a
-`Url`, with `name` escaped as a path segment, and `Url"https://${host}/"`
+`Url`, with `name` escaped as a path segment. A slot takes any `Display`
+value, so an `Int` or a `Uuid` id goes in as it is. `Url"https://${host}/"`
 is a compile error at the slot, since no escaping makes a value safe as a
 host. `Toml` does too: in `Toml"name = ${name}"` the slot is written as the
 value's TOML, so a `String` is quoted and escaped, and a slot inside a TOML

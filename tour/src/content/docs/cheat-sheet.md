@@ -79,7 +79,8 @@ test result: ok. 1 passed, 0 failed
   checked at compile time: ``Regex`\d+` ``, ``Url`https://nomi-lang.org` ``.
   A type that implements `CheckedLiteral`, such as `Url`, is checked in
   every quote style, slots included: `Url"https://x.org/${id}"` is a `Url`,
-  never a `Result`.
+  never a `Result`. A `Url` slot takes any `Display` value, such as an `Int`
+  or a `Uuid`, and escapes its text for where it stands.
 - std::html's `Html"..."` is an HTML template the compiler checks. Each
   `${...}` is escaped for where it stands. A one-line fragment quotes its
   attributes with `'`, since `"` ends the literal:
