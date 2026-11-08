@@ -357,7 +357,7 @@
 
 ; Struct/enum field definitions
 (field_definition
-  (identifier) @property)
+  name: (identifier) @property)
 
 ; Anonymous struct fields
 (anon_struct_field

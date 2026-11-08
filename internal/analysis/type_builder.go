@@ -1235,6 +1235,11 @@ func buildStructType(fa *FileAnalysis, reg *TypeRegistry, n *ast.StructDef) []Ty
 	fields := make([]FieldDef, 0, len(n.Fields))
 	for _, f := range n.Fields {
 		if f.TypeAnnotation == nil {
+			if f.Default != nil {
+				// `misses = 0`: the type comes from the default, which the
+				// inference phase checks (default_type.go).
+				fields = append(fields, FieldDef{Name: f.Name, Type: pendingDefault, HasDefault: true})
+			}
 			continue
 		}
 		resolved, err := ResolveDeclaredType(f.TypeAnnotation, reg, tp, fa.References)
@@ -1305,6 +1310,9 @@ func buildEnumType(fa *FileAnalysis, reg *TypeRegistry, n *ast.EnumDef) []TypeEr
 			fields := make([]FieldDef, 0, len(v.Fields))
 			for _, f := range v.Fields {
 				if f.TypeAnnotation == nil {
+					if f.Default != nil {
+						fields = append(fields, FieldDef{Name: f.Name, Type: pendingDefault, HasDefault: true})
+					}
 					continue
 				}
 				resolved, err := ResolveDeclaredType(f.TypeAnnotation, reg, tp, fa.References)

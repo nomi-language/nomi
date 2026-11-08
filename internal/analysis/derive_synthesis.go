@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/format"
 )
 
 // deriveSupportedList lists the interfaces `derive` can synthesize, in the
@@ -2185,6 +2186,10 @@ func checkDeriveComponentTypes(fa *FileAnalysis, impls *ProjectImplIndex, typeNo
 	switch t := typeNode.(type) {
 	case *ast.StructDef:
 		for _, f := range t.Fields {
+			if f.TypeAnnotation == nil {
+				errs = append(errs, untypedFieldDerive(fa, f, typeName, ifaceName)...)
+				continue
+			}
 			report(fmt.Sprintf("field '%s'", f.Name), f.Name, Pos{File: fa.FilePath, Line: f.Line, Col: f.Col}, f.TypeAnnotation)
 		}
 	case *ast.EnumDef:
@@ -2206,6 +2211,10 @@ func checkDeriveComponentTypes(fa *FileAnalysis, impls *ProjectImplIndex, typeNo
 				}
 			case "struct":
 				for _, f := range v.Fields {
+					if f.TypeAnnotation == nil {
+						errs = append(errs, untypedFieldDerive(fa, f, typeName, ifaceName)...)
+						continue
+					}
 					report(fmt.Sprintf("variant '%s' field '%s'", v.Name, f.Name), v.Name+"."+f.Name, Pos{File: fa.FilePath, Line: f.Line, Col: f.Col}, f.TypeAnnotation)
 				}
 			case "embedded":
@@ -2230,6 +2239,21 @@ func checkDeriveComponentTypes(fa *FileAnalysis, impls *ProjectImplIndex, typeNo
 		}
 	}
 	return errs
+}
+
+// untypedFieldDerive is the error at a field whose type comes from its
+// default (`misses = 0`) under a derive that names each field's type: a
+// derived from_json decodes a field by calling its type's from_json, which
+// it writes from the annotation. The other derives read the fields' values
+// only, and their bodies are checked as written ones are.
+func untypedFieldDerive(fa *FileAnalysis, f ast.StructField, typeName, ifaceName string) []TypeError {
+	if ifaceName != "FromJson" || f.Default == nil {
+		return nil
+	}
+	return []TypeError{TypeError{
+		Line: f.Line, Col: f.Col, File: fa.FilePath,
+		Message: fmt.Sprintf("`derive FromJson for %s` needs field '%s' to have a written type", typeName, f.Name),
+	}.WithHint(fmt.Sprintf("write its type: `%s: T = %s`", f.Name, format.RenderNode(f.Default)))}
 }
 
 // structuralDeriveParts answers the parts of te when te is a tuple or
@@ -3972,6 +3996,12 @@ func fromJsonStructFieldsExpr(fields []ast.StructField, build func([]ast.StructF
 		return okCall(build(decoded), line, col)
 	}
 	field := fields[idx]
+	if field.TypeAnnotation == nil {
+		// A field whose type comes from its default is refused at the
+		// field (untypedFieldDerive); the body leaves it to its default
+		// rather than name a type it does not have.
+		return fromJsonStructFieldsExpr(fields, build, opts, idx+1, decoded, line, col)
+	}
 	key := jsonFieldName(field.Name, opts)
 	jvName := "__json_" + field.Name
 	valueName := "__value_" + field.Name

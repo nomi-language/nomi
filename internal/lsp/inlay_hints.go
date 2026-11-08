@@ -109,6 +109,12 @@ func (r hintRequest) run(fa *analysis.FileAnalysis, nodes []ast.Node) *hintColle
 			c.walkNode(n.Value)
 		case *ast.TestDecl:
 			c.walkNode(n)
+		case *ast.StructDef:
+			c.hintFields(n.Fields)
+		case *ast.EnumDef:
+			for _, v := range n.Variants {
+				c.hintFields(v.Fields)
+			}
 		}
 	}
 	var out []InlayHint
@@ -381,6 +387,21 @@ func (c *hintCollector) hintBinding(n *ast.Binding) {
 	}
 	// Position after the binding name.
 	c.addTypeHint(n.Line, n.Col+len(n.Name), sym.Type.String())
+}
+
+// hintFields shows the type of each field whose type comes from its
+// default (`misses = 0` shows `misses: Int = 0`), after the field's name.
+func (c *hintCollector) hintFields(fields []ast.StructField) {
+	for _, f := range fields {
+		if f.TypeAnnotation != nil || f.Default == nil {
+			continue
+		}
+		sym, ok := c.fa.Definitions[analysis.Pos{Line: f.Line, Col: f.Col}]
+		if !ok || sym.Kind != analysis.SymbolField || sym.Type == nil {
+			continue
+		}
+		c.addTypeHint(f.Line, f.Col+len(f.Name), sym.Type.String())
+	}
 }
 
 // hintCall emits parameter name hints for positional arguments and recurses into args.

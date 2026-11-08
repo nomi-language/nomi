@@ -42,6 +42,9 @@ type OnceTable struct {
 	// reads holds, for each unannotated binding the inference phase
 	// checked, the `once` bindings its value reads.
 	reads map[*ast.OnceBinding][]*ast.OnceBinding
+	// defaults are the fields and parameters whose type comes from their
+	// default (default_type.go), which the phase infers first.
+	defaults []*defaultSite
 }
 
 // onceSite is where a `once` is declared: its file, that file's nodes (a
@@ -112,6 +115,7 @@ func (t *OnceTable) infer() {
 		return
 	}
 	t.inferOnce.Do(func() {
+		t.inferDefaults()
 		pending := make([]*ast.OnceBinding, 0, len(t.sites))
 		for n := range t.sites {
 			if n.TypeAnnotation == nil && n.Value != nil {

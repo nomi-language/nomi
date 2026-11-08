@@ -137,6 +137,9 @@ test result: ok. 1 passed, 0 failed
   per line, with no commas, `|` or `field` keyword. An interface declares only
   functions. A value every implementor supplies is a function, such as
   `fn name(value: self) -> String`.
+- A field with a default may leave out its type when the default alone
+  tells it: `misses = 0` is an `Int` field. An empty collection, `None` or a
+  `.Variant` needs the type written: `guessed: Set<String> = %[]`.
 - Behavior goes in top-level `impl Type { ... }`, `impl Interface for Type
   { ... }` and `derive Interface for Type` declarations.
 - `type UserId Int` is a distinct type: `UserId(5)` builds one, and the pattern

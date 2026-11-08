@@ -224,6 +224,12 @@ checker rejects it with "type is not locally determined" until it has an
 annotation (`once routes: Map<String, Handler> = %{}`,
 `seen: Set<String> = %[]`).
 
+A struct field with a default follows the same rule (spec §4 *Field types
+from defaults*): `misses = 0` and ``home = Route`GET /admin/{$}` `` need no
+type. Keep the type on a public field whose default is a call, such as
+`limit: Int = default_limit()`: a reader of the declaration then sees the
+type without looking up the function.
+
 ### 6. Thread one binding instead of inventing name ladders
 
 Same-scope shadowing (spec §6 *Shadowing and redeclaration*; tour:

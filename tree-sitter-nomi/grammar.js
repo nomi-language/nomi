@@ -578,13 +578,15 @@ module.exports = grammar({
       repeat(seq(token.immediate('.'), $.type_identifier)),
     )),
 
-    // Struct field: `name: Type [= default]`. Fields are newline-separated
-    // (no comma), matching the Go parser's parseStructBody.
+    // Struct field: `name: Type [= default]`, or `name = default`, whose
+    // type comes from the default. Fields are newline-separated (no comma),
+    // matching the Go parser's parseStructBody.
     field_definition: $ => seq(
       field('name', $._field_identifier),
-      ':',
-      field('type', $._type),
-      optional(seq('=', $._expression)),
+      choice(
+        seq(':', field('type', $._type), optional(seq('=', $._expression))),
+        seq('=', $._expression),
+      ),
     ),
 
     // Comma'd field, used for struct-shaped enum-variant payloads
@@ -595,9 +597,10 @@ module.exports = grammar({
     // type>`).
     variant_field: $ => prec(3, seq(
       $._field_identifier,
-      ':',
-      $._type,
-      optional(seq('=', $._expression)),
+      choice(
+        seq(':', $._type, optional(seq('=', $._expression))),
+        seq('=', $._expression),
+      ),
       optional(','),
     )),
 

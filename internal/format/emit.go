@@ -4901,11 +4901,20 @@ func emitStructField(f ast.StructField) Doc {
 	// the next time: none is written.
 	parts = append(parts, emitLeadingComments(withoutBlankTrivia(f.LeadingComments))...)
 	parts = append(parts, emitDocComment(f.Doc)...)
-	parts = append(parts, Text(f.Name), Text(": "), emitTypeExpr(f.TypeAnnotation))
+	parts = append(parts, emitFieldHead(f)...)
 	if f.Default != nil {
 		parts = append(parts, Text(" = "), emit(f.Default))
 	}
 	return Concat(parts...)
+}
+
+// emitFieldHead is a field's name and its type, `name: Type`, or its name
+// alone for a field whose type comes from its default (`misses = 0`).
+func emitFieldHead(f ast.StructField) []Doc {
+	if f.TypeAnnotation == nil {
+		return []Doc{Text(f.Name)}
+	}
+	return []Doc{Text(f.Name), Text(": "), emitTypeExpr(f.TypeAnnotation)}
 }
 
 // emitLeadingComments renders trivia captured on a body-member's
@@ -4947,7 +4956,7 @@ func withoutBlankTrivia(trivia []ast.Trivia) []ast.Trivia {
 }
 
 // emitStructDeclField renders one struct-declaration body field in the
-// canonical form: `name: Type[ = default]` — one per line, no commas.
+// canonical form: `name: Type[ = default]` or `name = default` — one per line, no commas.
 // Leading `//` trivia and the `///` doc comment stack above the item (doc
 // closest to the field). The comma-separated form stays in emitStructField
 // for anon-struct types and struct-shaped enum variant payloads.
@@ -4955,7 +4964,7 @@ func emitStructDeclField(f ast.StructField) Doc {
 	parts := []Doc{}
 	parts = append(parts, emitLeadingComments(f.LeadingComments)...)
 	parts = append(parts, emitDocComment(f.Doc)...)
-	parts = append(parts, Text(f.Name), Text(": "), emitTypeExpr(f.TypeAnnotation))
+	parts = append(parts, emitFieldHead(f)...)
 	if f.Default != nil {
 		parts = append(parts, Text(" = "), emit(f.Default))
 	}

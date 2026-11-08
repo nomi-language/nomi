@@ -53,7 +53,9 @@ dbg line 20: carol = User{name: "Carol", age: 28}
 
 You build a struct with `TypeName{field: value, ...}` and read a field with
 `.field`. A field can have a default value, like `age: Int = 0`. Then you can
-leave that field out when you build the struct.
+leave that field out when you build the struct. When the default says the
+type, the type can go: `age = 0` is an `Int` field. An empty list or `None`
+says no type, so `tags: List<String> = []` keeps it.
 
 You can often leave out the type name too, and write just `#{...}`: when the
 code around the literal already says which struct it needs, the literal

@@ -676,7 +676,7 @@ func (g *gen) resolveStruct(d *typeDef, t *ast.StructDef) {
 func (g *gen) resolveStructFields(d *typeDef, t *ast.StructDef, tps map[string]bool) {
 	defer changingTypes()()
 	for _, f := range t.Fields {
-		k := g.typeOf(f.TypeAnnotation)
+		k := g.fieldKind(f)
 		// kindInvalid: reports — records `non-scalar field type` on the declaration.
 		if k == kindInvalid {
 			if namesTypeParam(f.TypeAnnotation, tps) {
@@ -691,7 +691,7 @@ func (g *gen) resolveStructFields(d *typeDef, t *ast.StructDef, tps map[string]b
 			}
 			d.refusals = append(d.refusals, refusal{
 				construct: "non-scalar field type",
-				detail:    d.nomi + "." + f.Name + ": " + typeText(f.TypeAnnotation),
+				detail:    d.nomi + "." + f.Name + ": " + g.fieldTypeText(f),
 				probe:     []ast.Node{f.Default},
 			})
 			continue
@@ -829,7 +829,7 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 		case "struct":
 			bad := false
 			for _, f := range v.Fields {
-				k := g.typeOf(f.TypeAnnotation)
+				k := g.fieldKind(f)
 				// kindInvalid: reports — records `non-scalar variant payload` on the declaration.
 				if k == kindInvalid {
 					if namesTypeParam(f.TypeAnnotation, tps) {
@@ -841,7 +841,7 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 					}
 					d.refusals = append(d.refusals, refusal{
 						construct: "non-scalar variant payload",
-						detail:    d.nomi + "." + v.Name + "." + f.Name + ": " + typeText(f.TypeAnnotation),
+						detail:    d.nomi + "." + v.Name + "." + f.Name + ": " + g.fieldTypeText(f),
 						probe:     []ast.Node{f.Default},
 					})
 					bad = true

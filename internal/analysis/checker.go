@@ -1879,6 +1879,12 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				continue
 			}
 			for _, f := range n.Fields {
+				if f.TypeAnnotation == nil {
+					if sym := c.fa.Definitions[Pos{Line: f.Line, Col: f.Col}]; sym != nil && sym.Kind == SymbolField {
+						c.checkPublicTypeOf(sym.Type, "public struct field", f.Line, f.Col)
+					}
+					continue
+				}
 				c.checkPublicTypeExpr(f.TypeAnnotation, "public struct field")
 			}
 		case *ast.EnumDef:
@@ -1892,6 +1898,12 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				c.checkPublicTypeExpr(v.EmbeddedTypeExpr, "public enum embed")
 				c.checkPublicTypeExpr(v.DataTypeExpr, "public enum variant data")
 				for _, f := range v.Fields {
+					if f.TypeAnnotation == nil {
+						if sym := c.fa.Definitions[Pos{Line: f.Line, Col: f.Col}]; sym != nil && sym.Kind == SymbolField {
+							c.checkPublicTypeOf(sym.Type, "public enum variant field", f.Line, f.Col)
+						}
+						continue
+					}
 					c.checkPublicTypeExpr(f.TypeAnnotation, "public enum variant field")
 				}
 			}
@@ -1966,6 +1978,14 @@ func (c *checker) checkPublicInferredType(n *ast.OnceBinding) {
 		return
 	}
 	c.ensureOnceType(sym)
+	c.checkPublicTypeOf(sym.Type, "public once binding", n.Line, n.Col)
+}
+
+// checkPublicTypeOf reports each private type t names, t being the type a
+// public declaration at line:col takes from a value rather than from an
+// annotation (subject says which: "public once binding", "public struct
+// field").
+func (c *checker) checkPublicTypeOf(t Type, subject string, line, col int) {
 	reported := map[string]bool{}
 	seen := map[Type]bool{}
 	var walk func(t Type)
@@ -1982,10 +2002,10 @@ func (c *checker) checkPublicInferredType(n *ast.OnceBinding) {
 			if top.Public {
 				return
 			}
-			c.addError(n.Line, n.Col, fmt.Sprintf("public once binding exposes private type %s", name))
+			c.addError(line, col, fmt.Sprintf("%s exposes private type %s", subject, name))
 		case origin == "" && c.bodyTypeNames()[name]:
 			// A type declared inside a body has no origin of its own.
-			c.addError(n.Line, n.Col, fmt.Sprintf("public once binding exposes private type %s, which is declared inside a body", name))
+			c.addError(line, col, fmt.Sprintf("%s exposes private type %s, which is declared inside a body", subject, name))
 		default:
 			return
 		}
@@ -2026,7 +2046,7 @@ func (c *checker) checkPublicInferredType(n *ast.OnceBinding) {
 			}
 		}
 	}
-	walk(sym.Type)
+	walk(t)
 }
 
 // bodyTypeNames are the names of the types the file declares inside a

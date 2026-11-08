@@ -7075,14 +7075,19 @@ func (p *Parser) parseEnumVariant(enumName string) (v ast.EnumVariant, err error
 			fieldName := fieldTok.Lexeme
 			p.advance() // consume field name
 
-			if p.atEnd() || p.peek().Type != token.COLON {
+			// `name: Type`, `name: Type = default`, or `name = default`.
+			var fieldTypeExpr ast.TypeExpr
+			var err error
+			switch {
+			case !p.atEnd() && p.peek().Type == token.COLON:
+				p.advance() // consume COLON
+				fieldTypeExpr, err = p.parseTypeAnnotation()
+				if err != nil {
+					return ast.EnumVariant{}, err
+				}
+			case !p.atEnd() && p.peek().Type == token.EQ:
+			default:
 				return ast.EnumVariant{}, errorAt(p.peek().Line, p.peek().Col, "expected ':' after field name '%s'", fieldName)
-			}
-			p.advance() // consume COLON
-
-			fieldTypeExpr, err := p.parseTypeAnnotation()
-			if err != nil {
-				return ast.EnumVariant{}, err
 			}
 
 			// Optional default value: = expr
@@ -7936,16 +7941,19 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 		fieldName := fieldTok.Lexeme
 		p.advance() // consume IDENT
 
-		// Expect COLON
-		if p.atEnd() || p.peek().Type != token.COLON {
+		// `name: Type`, `name: Type = default`, or `name = default`, whose
+		// type the checker takes from the default (spec §4 *Structs*).
+		var fieldTypeExpr ast.TypeExpr
+		switch {
+		case !p.atEnd() && p.peek().Type == token.COLON:
+			p.advance() // consume COLON
+			fieldTypeExpr, err = p.parseTypeAnnotation()
+			if err != nil {
+				return nil, err
+			}
+		case !p.atEnd() && p.peek().Type == token.EQ:
+		default:
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected ':' after field name '%s'", fieldName)
-		}
-		p.advance() // consume COLON
-
-		// Parse type annotation
-		fieldTypeExpr, err := p.parseTypeAnnotation()
-		if err != nil {
-			return nil, err
 		}
 
 		// Optional default value: = expr

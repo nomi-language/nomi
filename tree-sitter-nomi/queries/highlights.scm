@@ -546,7 +546,7 @@
 
 ; Struct/enum field definitions
 (field_definition
-  (identifier) @variable.other.member)
+  name: (identifier) @variable.other.member)
 
 ; Anonymous struct fields
 (anon_struct_field

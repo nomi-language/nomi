@@ -1111,6 +1111,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	onces := NewOnceTable()
 	for _, fb := range all {
 		onces.Index(fb.fa, fb.nodes)
+		onces.IndexDefaults(fb.fa, fb.nodes)
 	}
 
 	// Coherence: reject duplicate (interface, type) impls. The dispatch

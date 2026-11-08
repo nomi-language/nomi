@@ -310,6 +310,7 @@ func (fa *FileAnalysis) Program() *Program {
 func standaloneProgram(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplIndex, stdlibScopes map[string]*Scope, contextType Type, loaded map[string]*FileAnalysis) *Program {
 	onces := NewOnceTable()
 	onces.Index(fa, nodes)
+	onces.IndexDefaults(fa, nodes)
 	files := map[string]*FileAnalysis{"": fa}
 	users := []*FileAnalysis{fa}
 	for key, file := range loaded {

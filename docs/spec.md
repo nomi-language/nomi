@@ -1037,6 +1037,45 @@ or assertion written directly in it is an error at that token:
 `` `?` cannot be used in the default of field 'port' of Config: a default has no function to return from ``.
 An exit inside a lambda the default builds belongs to the lambda.
 
+#### Field types from defaults
+
+A field with a default may leave out its type: `misses = 0` is an `Int`
+field. Its type is the default's, checked with no expected type, so it is
+known when nothing in the default is left open: a literal, a typed literal
+with its tag (``Route`GET /admin/{$}` `` is a `Route<Unit>`), a struct
+literal or a constructor call, a call (a function's declared result), a
+non-empty collection literal, an operator over such values, or a read of a
+`once` or of another field whose type is known. An untagged string literal
+is a `String`, even where the field is meant to hold a checked literal.
+
+```nomi
+struct Game {
+    word: String
+    misses = 0
+    guessed: Set<String> = %[]
+}
+
+fn main() {
+    game = Game{word: "nomi"}
+    dbg game.misses + 1 // 1
+}
+```
+
+A default whose type only an expected type tells (`[]`, `%[]`, `%{}`, `#[]`,
+`None`, a `.Variant`, or a generic call nothing fixes the type arguments of)
+is an error at the field, with help that writes the annotation:
+`` can't tell this field's type from `%[]` ``, with
+``write `guessed: Set<_> = %[]`, with the type for each `_` ``. A default
+that reads its own field's type, directly or through other such fields, is
+`` can't tell this field's type from `Bad{}.loop`: it depends on a type that comes from this default ``.
+
+The inferred type is part of the struct's interface, as a written one is:
+another file reads it, and a public struct's field may not take a private
+type from its default (`public struct field exposes private type Secret`).
+`derive FromJson` decodes each field by its written type, so it refuses a
+field without one:
+`` `derive FromJson for Cfg` needs field 'port' to have a written type ``.
+
 A struct-shaped variant's fields take defaults the same way. A positional
 payload and a bare variant cannot: `Circle Float = 3.14` is
 `` a positional variant payload can't have a default; name the field to give it one: `Circle {<name>: Float = <value>}` ``,

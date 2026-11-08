@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 700
-declared-cases 3980
+records 702
+declared-cases 3984
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1186,6 +1186,23 @@ T ok <root>/tests/07-structs-and-enums/field_default_types/field_default_types_t
 T ok <root>/tests/07-structs-and-enums/field_default_types/field_default_types_test.nomi :: a concrete default for a type-parameter field is refused
 T ok <root>/tests/07-structs-and-enums/field_default_types/field_default_types_test.nomi :: correct defaults still construct, dispatch and solve through a type parameter
 T test result: ok. 5 passed, 0 failed
+T
+C 07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi
+E 0
+N 4
+H b8daf0aa0a13f4018291c2703179189c6d88bfb6176f6c3fddaa3822212266b7
+T ok <root>/tests/07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi :: a field takes its default's type
+T ok <root>/tests/07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi :: a record variant's field takes its default's type
+T ok <root>/tests/07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi :: another file reads a field's inferred type
+T ok <root>/tests/07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi :: a default whose type needs an expected type is refused
+T test result: ok. 4 passed, 0 failed
+T
+C 07-structs-and-enums/field_types_from_defaults/models.nomi
+E 1
+N 0
+H 31d1d0cf014651f4a0e81680971cc2af8f363314682b92546592d2adf4f15171
+T --- stderr ---
+T nomi run: <root>/tests/07-structs-and-enums/field_types_from_defaults/models.nomi declares no `fn main`, so there is no program to run
 T
 C 07-structs-and-enums/nested_update/nested_update_test.nomi
 E 0
