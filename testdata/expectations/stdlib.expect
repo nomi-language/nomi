@@ -831,8 +831,8 @@ T
 C literals_testing
 E 0
 N 1
-H 12e0474947c1f450521f1a9e6133640347f665c08d67d3379b8dff45d715444d
-T ok <root>/std/literals_testing.nomi :: build_each //! test lines 31-40
+H 8de2aab2b92cd80e00c6ce9098ae724b7aeb738eebff9e2f760860d45d479d29
+T ok <root>/std/literals_testing.nomi :: build_each //! test lines 26-41
 T test result: ok. 1 passed, 0 failed
 T
 C locale
