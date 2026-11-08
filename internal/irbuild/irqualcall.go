@@ -402,7 +402,12 @@ func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind
 	if k.tag != tagFunc || k.comp == nil {
 		return kindInvalid, false
 	}
+	// A non-generic callee (`Route.to(route, handler: Handler)`) has no
+	// instantiated signature; its declared one is the parameter's type.
 	ft := bl.g.checkedCallSignature(t)
+	if ft == nil {
+		ft = bl.g.declaredCallSignature(t)
+	}
 	if ft == nil || i >= len(ft.Params) || irUnsolvedType(ft.Params[i]) {
 		return kindInvalid, false
 	}

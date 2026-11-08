@@ -61,6 +61,105 @@ fn main() {
 	}
 }
 
+// A handler answering a Result whose error implements ToResponse, a user's
+// type or std's Response, runs through Route.to and Route.to_with, named or
+// a lambda: the Ok value is the response, and an Err renders itself.
+func TestRouteHandlers_AnswerAResultOfToResponse(t *testing.T) {
+	src := strings.ReplaceAll(`import {
+    std::http.{Body, Method, Request, Response, Route, Router, Status, ToResponse}
+    std::http_testing
+    std::io
+    std::uuid.Uuid
+}
+
+struct Oops {
+    message: String
+}
+
+impl ToResponse for Oops {
+    fn to_response(oops: Oops) -> Response {
+        Response.error(Status.bad_request, oops.message)
+    }
+}
+
+fn plain(_: Request) -> Response {
+    Response{body: Body.Text("plain")}
+}
+
+fn fallible(request: Request) -> Result<Response, Oops> {
+    if request.url.path == "/b" {
+        Ok(Response{body: Body.Text("ok")})
+    } else {
+        Err(Oops{message: "oops"})
+    }
+}
+
+fn std_error(request: Request) -> Result<Response, Response> {
+    if request.url.path == "/d" {
+        Ok(Response{body: Body.Text("std ok")})
+    } else {
+        Err(Response.error(Status.not_found, "std err"))
+    }
+}
+
+fn show(_: Request, post: #{id: Uuid}) -> Result<Response, Oops> {
+    if post.id == Uuid.nil() {
+        Err(Oops{message: "nil post"})
+    } else {
+        Ok(Response{body: Body.Text("post ${post.id}")})
+    }
+}
+
+fn main() {
+    post: Route<#{id: Uuid}> = "GET /posts/{id}"
+    item: Route<#{n: Int}> = "GET /items/{n}"
+    router = Router.new([
+        Route.to(Route´GET /a´, plain),
+        Route.to(Route´GET /b´, fallible),
+        Route.to(Route´GET /c´, fallible),
+        Route.to(Route´GET /d´, std_error),
+        Route.to(Route´GET /e´, std_error),
+        Route.to(Route´GET /f´, fn request -> if request.url.path == "/f" { Err(Oops{message: "lambda err"}) } else { Ok(Response{body: Body.Text("no")}) }),
+        Route.to(Route´GET /g´, fn request -> if request.url.path == "/g" { Ok(Response{body: Body.Text("lambda ok")}) } else { Err(Response.error(Status.not_found, "no")) }),
+        Route.to_with(post, show),
+        Route.to_with(item, fn _, p -> if p.n > 0 { Ok(Response{body: Body.Text("item ${p.n}")}) } else { Err(Oops{message: "bad item"}) }),
+    ])!
+    line = fn target: String -> {
+        response = Router.serve(router, http_testing.request(Method.Get, target))
+        io.print("${target} ${response.status} ${Response.text(response)}")
+    }
+    line("/a")
+    line("/b")
+    line("/c")
+    line("/d")
+    line("/e")
+    line("/f")
+    line("/g")
+    line("/posts/0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a")
+    line("/posts/00000000-0000-0000-0000-000000000000")
+    line("/items/3")
+    line("/items/0")
+}
+`, "´", "`")
+	var out strings.Builder
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := "/a 200 OK Ok(plain)\n/b 200 OK Ok(ok)\n/c 400 Bad Request Ok(oops\n)\n" +
+		"/d 200 OK Ok(std ok)\n/e 404 Not Found Ok(std err\n)\n" +
+		"/f 400 Bad Request Ok(lambda err\n)\n/g 200 OK Ok(lambda ok)\n" +
+		"/posts/0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a 200 OK Ok(post 0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a)\n" +
+		"/posts/00000000-0000-0000-0000-000000000000 400 Bad Request Ok(nil post\n)\n" +
+		"/items/3 200 OK Ok(item 3)\n/items/0 400 Bad Request Ok(bad item\n)\n"
+	if out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
 // A route's wildcards are its parameters' fields, each a type that parses
 // and displays, and a `{rest...}` one a String: each break is a compile
 // error at the wildcard or the literal.
