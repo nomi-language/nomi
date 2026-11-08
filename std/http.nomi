@@ -25,8 +25,9 @@
 //# or down: `Request.limit_body` or the `http.limit_body` middleware for a
 //# route, and the `Server`'s `max_body` for every request. Limits on one
 //# request only lower each other, so a route cannot pass the server's.
-//# `Body.read_all` and `Body.reader` read what the stream holds, stopped
-//# only by such a limit.
+//# `Request.text` and `json_as` read a body whole under the same limit as a
+//# URL-encoded form. `Body.read_all` and `Body.reader` read what the stream
+//# holds, stopped only by such a limit.
 //#
 //# ## Middleware
 //#
@@ -55,7 +56,7 @@ import {
     io
     io.{Reader, Writer}
     iter.Iter
-    json.Json
+    json.{FromJson, Json}
     lists.List
     literals.{CheckedLiteral, Fragment, Literal, LiteralError}
     log.{self, Logger}
@@ -895,6 +896,67 @@ impl Request {
         |> Maybe.to_result(Error.MissingFile{field})
     }
 
+    /// The whole body as text. It reads at most 10 MB, or the request's
+    /// `body_limit`, as `post_form` does, and returns `Error.BodyTooLarge`
+    /// past that; a body that is not UTF-8 is `Error.MalformedBody`, which a
+    /// handler's `?` answers with a 400. It reads the body, which a request
+    /// can do once.
+    //! import std::http.{Body, Method, Request}
+    //! import std::http_testing
+    //!
+    //! posted = fn body: Body -> #{..http_testing.request(Method.Post, "/notes"), body}
+    //!
+    //! assert Request.text(posted(Body.Stream(Reader.from_text("hello")))) == Ok("hello")
+    //!
+    //! assert Request.text(Request.limit_body(posted(Body.Text("too long")), 4))
+    //!     == Err(Error.BodyTooLarge{limit: 4})
+    //!
+    //! assert Request.text(posted(Body.Bytes(Bytes.from_list([255]))))
+    //!     == Err(Error.MalformedBody{reason: "the body is not UTF-8 text"})
+    //
+    pub fn text(request: Request) -> Result<String, Error> {
+        max = Maybe.with_default(request.body_limit, max_form_body)
+        data = read_capped(request.body, max, request.body_limit)?
+
+        Bytes.to_string(data)
+        |> Result.map_err(fn _ -> Error.MalformedBody{reason: "the body is not UTF-8 text"})
+    }
+
+    /// The body read as JSON into a `T`: `Request.text`, then
+    /// `Json.decode_as`. Text that is not JSON, or JSON that is not a `T`, is
+    /// `Error.MalformedBody`, so a handler that returns `Result<_,
+    /// http.Error>` answers it with a 400 through `?`. It does not check the
+    /// `Content-Type`. Give `T` with a binding's annotation or as
+    /// `Request.json_as<T>(request)`.
+    //! import std::http.{Body, Method, Request, Response, Status}
+    //! import std::http_testing
+    //!
+    //! posted = fn text: String -> #{..http_testing.request(Method.Post, "/todos"), body: Body.Text(text)}
+    //!
+    //! read: Result<Map<String, String>, Error> = Request.json_as(posted(`{"title": "milk"}`))
+    //! assert read == Ok(%{"title" => "milk"})
+    //!
+    //! assert Request.json_as<List<Int>>(posted("[1,")) |> Result.is_err()
+    //!
+    //! create = fn request: Request -> {
+    //!     fields = Request.json_as<Map<String, String>>(request)?
+    //!     Ok(Response{status: Status.created, body: Body.Text("${Map.get(fields, "title")}")})
+    //! }
+    //!
+    //! answer = fn text: String -> ToResponse.to_response(create(posted(text)))
+    //! assert answer(`{"title": "milk"}`).status == Status.created
+    //! assert answer(`{"title": 7}`).status == Status.bad_request
+    //!
+    //! assert Response.text(answer(`{"title": 7}`))
+    //!     == Ok("malformed body: title: expected string, got int\n")
+    //
+    pub fn json_as<T>(request: Request) -> Result<T, Error> where T: FromJson {
+        text = Request.text(request)?
+
+        Json.decode_as<T>(text)
+        |> Result.map_err(fn e -> Error.MalformedBody{reason: "${e}"})
+    }
+
     /// The request's media type: its `Content-Type` without parameters, in
     /// lowercase.
     fn media_type(request: Request) -> String {
@@ -1499,6 +1561,56 @@ impl ToResponse for Result<T, E> where T: ToResponse, E: ToResponse {
     }
 }
 
+/// An error as a handler's answer, so a handler that returns
+/// `Result<Response, http.Error>` passes a failure up with `?`. A request
+/// the handler could not read is the client's fault and gets a 4xx whose
+/// body says why: 413 for `BodyTooLarge`, 403 for `CrossOrigin`, and 400 for
+/// `MalformedBody`, `Form`, `MissingFile` and `Body`. A request the handler
+/// sent upstream and lost is a 502, or a 504 when it timed out, and a
+/// handler that ran out of time a 503. Anything else is a 500. A 5xx body is
+/// the status text alone, so it shows the client nothing internal.
+//! import std::http.{Body, Method, Request, Response, Status}
+//! import std::http_testing
+//!
+//! status = fn e: Error -> ToResponse.to_response(e).status
+//! assert status(Error.MalformedBody{reason: "x"}) == Status.bad_request
+//! assert status(Error.BodyTooLarge{limit: 8}) == Status.request_entity_too_large
+//! assert status(Error.Timeout{during: "dial"}) == Status.gateway_timeout
+//!
+//! hidden = ToResponse.to_response(Error.Listen{address: ":80", reason: "secret"})
+//! assert hidden.status == Status.internal_server_error
+//! assert Response.text(hidden) == Ok("Internal Server Error\n")
+//
+impl ToResponse for Error {
+    fn to_response(error: Error) -> Response {
+        status = case error {
+            .BodyTooLarge{limit: _} -> Status.request_entity_too_large
+            .CrossOrigin{reason: _} -> Status.forbidden
+            .MalformedBody{reason: _} -> Status.bad_request
+            .Form{reason: _} -> Status.bad_request
+            .MissingFile{field: _} -> Status.bad_request
+            .Body{error: _} -> Status.bad_request
+            .Timeout{during: _} -> Status.gateway_timeout
+            .HandlerTimeout -> Status.service_unavailable
+            .InvalidUrl{url: _, reason: _} -> Status.bad_gateway
+            .Dns{host: _, reason: _} -> Status.bad_gateway
+            .Connect{address: _, reason: _} -> Status.bad_gateway
+            .Tls{reason: _} -> Status.bad_gateway
+            .Canceled -> Status.bad_gateway
+            .TooManyRedirects{count: _} -> Status.bad_gateway
+            .RedirectRefused{url: _, reason: _} -> Status.bad_gateway
+            .Protocol{reason: _} -> Status.bad_gateway
+            _ -> Status.internal_server_error
+        }
+
+        if Status.code(status) < 500 {
+            Response.error(status, "${error}")
+        } else {
+            Response.error(status, Status.text(status))
+        }
+    }
+}
+
 /// Why a request got no response.
 pub enum Error {
     InvalidUrl {url: String, reason: String}
@@ -1521,6 +1633,9 @@ pub enum Error {
     RedirectRefused {url: String, reason: String}
     Protocol {reason: String}
     BodyTooLarge {limit: Int}
+    /// A request body `Request.text` or `json_as` could not read as asked:
+    /// not UTF-8, not JSON, or JSON of another shape.
+    MalformedBody {reason: String}
     BodyNotAllowed
     ContentLength
     HandlerTimeout
@@ -1606,6 +1721,7 @@ impl Display for Error {
             .RedirectRefused{url, reason} -> "the redirect to ${url} was refused: ${reason}"
             .Protocol{reason} -> reason
             .BodyTooLarge{limit} -> "the body is larger than ${limit} bytes"
+            .MalformedBody{reason} -> "malformed body: ${reason}"
             .BodyNotAllowed -> "this request or response cannot have a body"
             .ContentLength -> "the body's length is not its Content-Length"
             .HandlerTimeout -> "the handler timed out"

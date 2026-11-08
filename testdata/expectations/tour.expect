@@ -2009,7 +2009,7 @@ T dbg line 57: Response.text(answer("/users/7")) = Ok("<h1>Ada</h1>")
 T dbg line 58: answer("/users/8").status = Status(404)
 T dbg line 59: Response.text(answer("/users/x")) = Ok("not a number: x\n")
 T
-C http.md:L328
+C http.md:L333
 E 0
 N 0
 H 2076b0c9d76ac5518fc596ebddaeedaa15c9fa322d11199e216900e2f13403b4
@@ -2019,7 +2019,7 @@ T dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
 T dbg line 65: app(http_testing.request(.Get, "/dashboard")).status = Status(401)
 T dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
-C http.md:L422
+C http.md:L427
 E 0
 N 0
 H 0cf431dc734ac78aea6542644896ca4902c337d6a83cfd96757ebaf34e438842
@@ -2027,7 +2027,7 @@ T dbg line 63: Response.text(app(Request.add_cookie(http_testing.request(.Get, "
 T dbg line 64: app(http_testing.request(.Get, "/dashboard")).status = Status(303)
 T dbg line 71: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L536
+C http.md:L541
 E 0
 N 0
 H acd2e735722a17969ba3fa0292bb232a2a0f5c51cd32884fde310ee1a906f14f
@@ -2042,7 +2042,7 @@ T dbg line 14: Response.text(found) = Ok("user 7")
 T dbg line 15: Router.serve(router, http_testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 16: "${Route.path_with(user, #{id: 8})}" = "/users/8"
 T
-C http.md:L654
+C http.md:L659
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4

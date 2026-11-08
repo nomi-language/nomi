@@ -299,7 +299,12 @@ this way, with a Nomi JSON API behind it.
 
 A handler that reads a posted form with `Request.form` reads at most
 10 MB of it, and `Request.multipart_form` at most 32 MB; a larger body is
-`Error.BodyTooLarge`. `Server{max_body: Some(n)}` sets one limit for every
+`Error.BodyTooLarge`. `Request.text` reads a body as text and
+`Request.json_as<T>` decodes it as JSON into a `T`, under the 10 MB
+limit too. A body that is not JSON of that shape is
+`Error.MalformedBody`, and `http.Error` implements `ToResponse`, so a
+handler returning `Result<Response, http.Error>` answers it with a 400
+through `?`. `Server{max_body: Some(n)}` sets one limit for every
 request, and `upload |> http.limit_body(n)` one for a route, such as an
 upload route that needs more.
 

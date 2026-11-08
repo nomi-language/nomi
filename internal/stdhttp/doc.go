@@ -106,7 +106,8 @@
 // (`Request.limit_body`, which also applies MaxBytesReader semantics;
 // `Server.max_body` sets it on every request in `answer`), else 10 MB for
 // URL-encoded and 32 MB for multipart. A read cut off exactly at
-// `body_limit` is `Error.BodyTooLarge`.
+// `body_limit` is `Error.BodyTooLarge`. `Request.text` and `json_as` read
+// through it with the URL-encoded default.
 //
 // # Middleware
 //
