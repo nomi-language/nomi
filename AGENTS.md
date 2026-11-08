@@ -169,8 +169,7 @@ bundle, under its build ID in `os.UserCacheDir()/nomi/artifacts/std/`
 (`NOMI_ARTIFACT_CACHE` replaces the directory; `off` keeps none), so each
 new build of `nomi` pays one slower first run (about 0.8 s for hello
 world). `scripts/build-tour-wasm.sh` and `scripts/release.sh` embed both
-instead (the `nomi_stdbundle` tag with the `go build -overlay`
-`internal/irbuild/stdbundlegen` writes). Under `go test` the cache is under
+instead (the `nomi_stdbundle` tag). Under `go test` the cache is under
 the system temp directory, for the test and every process it starts.
 Details: [the std bundle](docs/implementation-notes.md#the-std-bundle).
 
@@ -599,7 +598,9 @@ rt code linked into wasm.
   the same change, when it touches a rule or an example there. Their examples
   are ```` ```nomi-run ```` blocks that `TestTourDoctests` runs.
 - A change to how a subsystem is built, or to a test harness, updates its
-  section of `docs/implementation-notes.md` in the same change.
+  section of `docs/implementation-notes.md` in the same change. Revise the
+  section so it says how the subsystem works now, folding the change into
+  it; do not append a paragraph per fix.
 - A change that affects users (the language, `std/`, the CLI, the editor
   extensions) ends its commit message with a paragraph that starts
   `User-facing:` and says what changed for someone writing or running Nomi,
