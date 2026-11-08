@@ -58,23 +58,32 @@ func (g *gen) literalHandlerDecl(t *ast.TaggedString) (*ast.FuncDef, bool) {
 	if g.fa == nil || g.fa.Program().ImplIndex == nil {
 		return nil, false
 	}
-	pos := analysis.Pos{Line: t.Line, Col: max(t.Col-len(t.Tag), 1)}
-	sym := g.srcFA().References[pos]
-	if sym == nil || sym.DispatchImpl == nil {
-		return nil, false
-	}
-	// A `host fn` handler is an *ast.ExternFunc and carries no resolved
-	// FuncType in ImplFuncTypes, so it declines here rather than being read
-	// through a nil. Nothing in the repo declares one; the type switch is the
-	// cost of not assuming that stays true.
-	fd, isFn := sym.DispatchImpl.(*ast.FuncDef)
-	if !isFn {
+	fd := g.literalDispatch(t)
+	if fd == nil {
 		return nil, false
 	}
 	if twin, ok := g.twins[fd].(*ast.FuncDef); ok {
 		return twin, true
 	}
 	return fd, true
+}
+
+// literalDispatch is the handler function the checker chose for t: the impl
+// function on its tag's reference, or for the twin of an untagged literal its
+// position reads as a checked literal, the `build` the position chose. A
+// `host fn` handler is an *ast.ExternFunc and carries no resolved FuncType in
+// ImplFuncTypes, so it answers nil rather than being read through a nil.
+func (g *gen) literalDispatch(t *ast.TaggedString) *ast.FuncDef {
+	if fd := g.srcFA().TargetLiteralBuilds[t]; fd != nil {
+		return fd
+	}
+	pos := analysis.Pos{Line: t.Line, Col: max(t.Col-len(t.Tag), 1)}
+	sym := g.srcFA().References[pos]
+	if sym == nil || sym.DispatchImpl == nil {
+		return nil
+	}
+	fd, _ := sym.DispatchImpl.(*ast.FuncDef)
+	return fd
 }
 
 // --- lowering ---------------------------------------------------------------

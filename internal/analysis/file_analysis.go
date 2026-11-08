@@ -241,6 +241,12 @@ type FileBodies struct {
 	// result in every quote style, and its check runs when the program is
 	// checked. Nil until the first record.
 	CheckedLiterals map[*ast.TaggedString]bool
+	// TargetLiterals maps each untagged string literal written where a type
+	// with a CheckedLiteral impl is expected to the typed literal it is read
+	// as (target_literal.go), and TargetLiteralBuilds maps that twin to the
+	// impl's `build`, which the position chose. Nil until the first record.
+	TargetLiterals      map[ast.Node]*ast.TaggedString
+	TargetLiteralBuilds map[*ast.TaggedString]*ast.FuncDef
 	// PatternTypes maps each list, vector, set, map, struct and tuple
 	// pattern, and each `_` pattern, the checker checked to the type of the
 	// value it matches. The editor's hover reads it to say what a pattern

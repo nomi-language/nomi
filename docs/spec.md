@@ -7873,6 +7873,43 @@ fn main() {
 
 A `?` or `!` on a checked literal is the ordinary error for a value that is not a `Result`, and a `?`'s hint says the literal is already its type: `` a `Url` literal is checked when the program is checked, so this one is already a Url: remove the `?` ``. std::literals_testing's `build_each` runs a type's `check` and then its `build` over test values, so a library's tests can hold `build` to its contract.
 
+#### Literals typed by their position
+
+A string literal with no tag, written where the expected type is a type with a `CheckedLiteral` impl, is that type's checked literal, as if the type's name were written before it. It is the rule a dot-variant follows (§4 *Variant Resolution*): the expected type the checker's outside-in walk finds names the type, and the literal is read as that type's. So an annotated binding, an argument, a struct field, a returned value, a list element and a `case` or `if` arm in one of those all give it.
+
+```nomi
+import {
+    std::io
+    std::url.Url
+}
+
+struct Link {
+    label: String
+    to: Url
+}
+
+fn home() -> Url {
+    "https://example.com/"
+}
+
+fn main() {
+    name = "ann b"
+    profile: Url = "https://example.com/users/${name}"
+    links = [Link{label: "home", to: home()}, Link{label: "me", to: profile}]
+
+    io.print(
+        links
+        |> Iter.map(fn l -> "${l.label}: ${l.to}")
+        |> Iter.to_list()
+    )
+}
+```
+
+- The literal is checked as the tagged one is: its slots take the impl's slot type, `check` runs when the program is checked, and a refusal is an error at the place it names, labelled with the type: ``a `Url` literal "https://${host}/a" is invalid: a slot in the scheme, user or host cannot be escaped``.
+- Only a literal converts. A `String` value where a `Url` is expected is the ordinary mismatch, `` argument 1: expected Url, got String ``.
+- With no expected type, or one with no `CheckedLiteral` impl, the literal is a `String`, as always. A `Literal` impl does not make a literal typed by its position, since such a literal is its handler's result, usually a `Result` built when the program runs.
+- The literal keeps the form it was written in; `nomi fmt` does not add or remove a tag.
+
 #### Coherence
 
 A handler is an ordinary interface impl, so the impl rules apply (§12). There is at most one `Literal` or `CheckedLiteral` impl for a type in a program, and the orphan rule requires the interface or the prefix type to be declared in the implementing module. Unlike other impls (§12 *Foreign Types*), a `Literal` impl is not admitted by a type argument the module declares: `impl Literal for List<Mine>` is an orphan impl even when `Mine` is the module's, since the handler is chosen by the prefix alone.

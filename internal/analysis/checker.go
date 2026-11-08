@@ -4435,6 +4435,11 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	if acc, ok := node.(*ast.FieldAccessor); ok {
 		return c.checkFieldAccessor(acc, expected)
 	}
+	// A string literal where a type with a CheckedLiteral impl is expected
+	// is that type's literal (target_literal.go).
+	if ty, ok := c.checkTargetTypedLiteral(node, expected); ok {
+		return ty
+	}
 	// An Int literal where a Byte is expected is a Byte (byte_literal.go).
 	if expectsByte(expected) {
 		if _, grouped := node.(*ast.GroupedExpr); !grouped && intLiteralOperand(node) {
@@ -20424,6 +20429,19 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 	// here so the lookup hits.
 	tagCol := max(n.Col-len(n.Tag), 1)
 	tagPos := Pos{Line: n.Line, Col: tagCol}
+	var ft *FuncType
+	checked := false
+	if build := c.fa.TargetLiteralBuilds[n]; build != nil {
+		// An untagged literal its position reads as this type's checked
+		// literal (target_literal.go): the position chose the impl, and
+		// no tag was written to resolve.
+		f, isFn := c.fa.Program().ImplIndex.ImplFuncTypes[build].(*FuncType)
+		if !isFn {
+			return nil
+		}
+		c.fa.RecordManifest(n.Tag, "CheckedLiteral", Recording{Pos: tagPos, Kind: RecordingKindCallSite})
+		return c.checkTaggedStringHandler(n, f, true, tagCol, slotTypes)
+	}
 	interpSym, ok := c.fa.References[tagPos]
 	if !ok {
 		// builder.go already emitted the "tag not in scope" /
@@ -20434,8 +20452,6 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 	if interpSym.Resolved != nil {
 		interpSym = interpSym.Resolved
 	}
-	var ft *FuncType
-	checked := false
 	switch interpSym.Kind {
 	case SymbolStruct, SymbolEnum, SymbolType:
 		// Block form: the tag names a type whose handler is an
@@ -20504,7 +20520,12 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		})
 		return nil
 	}
+	return c.checkTaggedStringHandler(n, ft, checked, tagCol, slotTypes)
+}
 
+// checkTaggedStringHandler is checkTaggedString once the handler is known:
+// ft is its signature, and checked marks a CheckedLiteral's build.
+func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, checked bool, tagCol int, slotTypes []Type) Type {
 	// Step 3: signature shape — exactly one parameter of type
 	// List<Fragment<I>>, any return type R.
 	if len(ft.Params) != 1 {

@@ -3,7 +3,6 @@ package irbuild
 import (
 	"fmt"
 
-	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -32,13 +31,8 @@ func (g *gen) checkedLiteralCheck(t *ast.TaggedString) *ast.FuncDef {
 	if g.fa == nil || g.fa.Program().ImplIndex == nil {
 		return nil
 	}
-	pos := analysis.Pos{Line: t.Line, Col: max(t.Col-len(t.Tag), 1)}
-	sym := g.srcFA().References[pos]
-	if sym == nil {
-		return nil
-	}
-	build, isFn := sym.DispatchImpl.(*ast.FuncDef)
-	if !isFn {
+	build := g.literalDispatch(t)
+	if build == nil {
 		return nil
 	}
 	idx := g.fa.Program().ImplIndex
@@ -166,6 +160,11 @@ func (g *gen) declareCheckSite(t *ast.TaggedString) bool {
 	}
 	if !t.Span.IsZero() {
 		site.EndLine, site.EndCol = t.Span.EndLine, t.Span.EndCol
+	}
+	if g.srcFA().TargetLiteralBuilds[t] != nil {
+		// Written with no tag: the quote is at the literal's position, and
+		// a diagnostic shows the literal as it was written.
+		site.Tag, site.Type, site.Text = "", t.Tag, site.Text[len(t.Tag):]
 	}
 	g.literalSites = append(g.literalSites, site)
 	return true

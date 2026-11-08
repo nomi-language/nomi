@@ -70,7 +70,14 @@ vmhost maps back to the source (checked_literals.go). The checker types a
 checked literal as its `build`'s result and records it in
 `FileAnalysis.CheckedLiterals`; irbuild lowers it as a `build` call and
 declares a check site, a lazy cell over `check` and the literal's statics,
-in the same `LiteralSite` list backtick literals use (irchecked.go). A
+in the same `LiteralSite` list backtick literals use (irchecked.go). An
+untagged string literal whose expected type has a `CheckedLiteral` impl
+is checked as a twin `TaggedString` the checker builds
+(analysis/target_literal.go): `FileAnalysis.TargetLiterals` maps the
+literal to the twin and `TargetLiteralBuilds` the twin to the `build` the
+expected type chose, which irbuild reads in place of the tag's reference
+(`literalDispatch`), lowering the literal as its twin; its site has an
+empty `Tag` and the type in `Type`. A
 handler or check that can reach something acting outside the machine is
 refused, an effectful check once at the check, so a compile never has
 effects. The language server also evaluates double-quoted
