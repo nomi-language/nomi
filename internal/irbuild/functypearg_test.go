@@ -143,6 +143,43 @@ fn main() {
 	}
 }
 
+// A handler whose message parameter is only called needs no annotation: the
+// call makes the actor's message type `(Int) -> Int` (and the other
+// callbacks' open parameters likewise), and the program runs.
+func TestIRFuncTypeArg_ACalledParameterSolvesTheType(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{"an actor started without an annotation", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
+fn main() {
+    local = Actor.start(App.workers, 10, fn s, f -> f(s))
+    _ = Actor.cast(local, fn n -> n * 3)
+    io.print("${read(local)}")
+}
+`, "Some(30)\n"},
+		{"a later argument and several arguments", `import std::io
+
+fn run<M>(h: (Int, M) -> Int, m: M) -> Int {
+    h(1, m)
+}
+
+fn fold<S, M>(state: S, h: (S, M) -> S, m: M) -> S {
+    h(state, m)
+}
+
+fn main() {
+    xs: List<(Int) -> String> = [fn n -> "${n}", fn n -> "#${n}"]
+    io.print("${Iter.map(xs, fn g -> g(1)) |> Iter.to_list()}")
+    io.print("${run(fn s, f -> f(s), fn n -> n * 2)}")
+    io.print(fold("a", fn s, f -> f(s, 3), fn s, n -> "${s}${n}"))
+}
+`, "[1, #1]\n2\na3\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			requireFuncTypeArgLowers(t, tc.body)
+			verifyLambdaProgram(t, tc.body, tc.want)
+		})
+	}
+}
+
 // requireFuncTypeArgLowers fails when the front end rejects src, or when
 // the builder declines any of its bodies.
 func requireFuncTypeArgLowers(t *testing.T, src string) {

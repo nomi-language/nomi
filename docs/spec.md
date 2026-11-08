@@ -2256,6 +2256,14 @@ function-typed annotation, a declared return type, or a generic parameter the
 call's own expected type fixes (`f: (Int) -> Int = ident(fn x -> x + 1)`,
 `g: Maybe<(Int) -> Int> = Some(fn x -> x * 3)`).
 
+A parameter typed by a type parameter of the callee that nothing has solved
+yet, and called in the body, is a function: the call solves it to a
+function of its arguments' types, returning what the call's position needs.
+`Actor.start(workers, 0, fn s, f -> f(s))` makes the actor's message type
+`(Int) -> Int`, since the handler's result is the state, an `Int`.
+A result nothing fixes leaves the type argument undetermined
+(§5 *Determined type arguments*).
+
 In a list, vector or set literal, or a map literal's keys or values, with no
 expected type, the elements share one type, so a parameter annotated in one
 element types the unannotated parameter at the same place in the others,

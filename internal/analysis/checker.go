@@ -152,6 +152,10 @@ type checker struct {
 	// not determined (undetermined.go).
 	undetermined         []undeterminedCall
 	undeterminedReported []ast.Node
+	// calledFuncs is each function type a call made of an open variable
+	// (solveCalledTypeVar), with the variables it holds: one of them still
+	// open leaves the type argument the function solved undetermined.
+	calledFuncs map[*FuncType][]*TypeVar
 	// undeterminedPatterns is the pattern bindings whose names are checked
 	// for a determined type once every body is checked.
 	undeterminedPatterns []undeterminedPattern
@@ -8601,6 +8605,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// Maybe<(Int) -> Int> -> ...)`, read back out) is called as that
 		// type.
 		fnTy = resolveTypeVar(c.checkCallee(n.Func))
+		fnTy = c.solveCalledTypeVar(n, fnTy)
 	}
 	if c.isTestingCheckCall(n) {
 		return c.checkTestingCheckCall(n)
@@ -8952,6 +8957,39 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	}
 
 	return ft.Return
+}
+
+// solveCalledTypeVar makes a callee whose type is still an open inference
+// variable a function: a callback's parameter typed by a callee type
+// parameter nothing has solved yet (`M` in `Actor.start(w, 0, fn s, f ->
+// f(s))`) is called, so the variable is a function of one fresh variable per
+// argument, which the arguments solve, returning a fresh variable, which the
+// call's context solves. Any other callee type is returned as it is. A call
+// with a named argument is left alone: a function value has no parameter
+// names for it to bind.
+func (c *checker) solveCalledTypeVar(n *ast.Call, fnTy Type) Type {
+	tv, ok := fnTy.(*TypeVar)
+	if !ok || tv.Resolved != nil {
+		return fnTy
+	}
+	params := make([]Type, len(n.Args))
+	vars := make([]*TypeVar, 0, len(n.Args)+1)
+	for i, arg := range n.Args {
+		if _, named := arg.(*ast.NamedArg); named {
+			return fnTy
+		}
+		v := c.freshTypeVar()
+		params[i] = v
+		vars = append(vars, v)
+	}
+	ret := c.freshTypeVar()
+	ft := &FuncType{Params: params, Return: ret}
+	tv.Resolved = ft
+	if c.calledFuncs == nil {
+		c.calledFuncs = map[*FuncType][]*TypeVar{}
+	}
+	c.calledFuncs[ft] = append(vars, ret)
+	return ft
 }
 
 // notCallable is a callee's type when it is a data type no call can apply
