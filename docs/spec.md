@@ -7830,6 +7830,14 @@ A type may implement `CheckedLiteral<I, T>` from std::literals instead of `Liter
 ```nomi
 pub interface CheckedLiteral<I, T> {
     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+
+    open fn check_type(
+        statics: List<String>,
+        arguments: List<String>,
+    ) -> Result<Unit, LiteralError> {
+        _ = arguments
+        check(statics)
+    }
     fn build(fragments: List<Fragment<I>>) -> T
 }
 ```
@@ -7837,6 +7845,8 @@ pub interface CheckedLiteral<I, T> {
 Its literals are checked literals. A checked literal's type is `T` in every quote style, with or without slots; it is never a `Result`:
 
 - `check` runs while the program is checked, once per literal, on the literal's static text: the `n + 1` pieces around its `n` slots, in order, empty ones included. It follows the rules of a raw literal's handler: a `check` that reaches an effect is one error at the check, ``Url.check has effects (...); a checked literal's check runs when the program is checked``, and one that does not finish within the step limit is an error at the literal.
+- What the compiler runs is `check_type`, whose default is `check`. It gets the statics and a description of the literal's type: each of its type arguments as Nomi spells it, in order, after the expected type solved them (§18 *Literals typed by their position*). A `Route<#{id: Uuid}>` literal gets `["#{id: Uuid}"]`, a `Url` literal `[]`. The description is text, not the types; nothing in it is a value of the type. A type whose text must agree with its type arguments, as a route's wildcards agree with its parameters, writes `check_type`; it follows `check`'s rules, and an effect in it is reported as `Route.check_type has effects (...)`.
+- A generic type's impl, `impl CheckedLiteral<String, Route<P>> for Route<P>`, gives each literal fresh type arguments, which the expected type solves as it solves a generic call's.
 - An `Err(LiteralError{fragment, offset, message})` is a compile error carrying `message` at the character `offset` code points into static `fragment`, counted in the text as `check` received it. An offset at a static's end points at the `${` of the slot after it; fragment 0 and offset 0 point at the literal.
 - `build` runs when the program runs, gets the fragments `from_fragments` would get, and cannot fail: once `check` accepts the text, every slot value must build. A `build` that traps anyway traps where it runs.
 

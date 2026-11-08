@@ -77,7 +77,14 @@ is checked as a twin `TaggedString` the checker builds
 literal to the twin and `TargetLiteralBuilds` the twin to the `build` the
 expected type chose, which irbuild reads in place of the tag's reference
 (`literalDispatch`), lowering the literal as its twin; its site has an
-empty `Tag` and the type in `Type`. A
+empty `Tag` and the type in `Type`. The check site calls the impl's
+`check_type` when it writes one, with the spelling of each of the
+literal's type arguments (`kindSpelling` over the instance's
+`genericArgs`), and its `check` otherwise. A generic type's handler
+(`impl CheckedLiteral<String, Route<P>> for Route<P>`) is freshened per
+literal in the checker (checked_literal_args.go) and lowered at the
+literal's instance (`genericLiteralImpl`): the instance's impl item for a
+program's type, an instance of the std template for std's. A
 handler or check that can reach something acting outside the machine is
 refused, an effectful check once at the check, so a compile never has
 effects. The language server also evaluates double-quoted

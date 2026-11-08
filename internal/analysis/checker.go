@@ -20526,6 +20526,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 // checkTaggedStringHandler is checkTaggedString once the handler is known:
 // ft is its signature, and checked marks a CheckedLiteral's build.
 func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, checked bool, tagCol int, slotTypes []Type) Type {
+	ft = c.freshHandlerSignature(ft)
 	// Step 3: signature shape — exactly one parameter of type
 	// List<Fragment<I>>, any return type R.
 	if len(ft.Params) != 1 {
@@ -20575,7 +20576,7 @@ func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, ch
 			c.fa.CheckedLiterals = map[*ast.TaggedString]bool{}
 		}
 		c.fa.CheckedLiterals[n] = true
-		return ret
+		return c.checkedLiteralTypeArgs(n, ret)
 	}
 	if typed := regexLiteralType(n, ret); typed != nil {
 		// `Regex`(\d+)-(\w+)?``: the capture type from the pattern

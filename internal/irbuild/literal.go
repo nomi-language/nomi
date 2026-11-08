@@ -197,6 +197,11 @@ type literalTarget struct {
 	// sym is a sibling handler's retained body, interned in the declaring
 	// unit's table as qualSiblingImplPlan interns it; nil when unknown.
 	sym *ir.Symbol
+	// item is the instance's impl item for a handler of a generic type
+	// this file declares, and inst the std instance for a std one
+	// (genericLiteralImpl); nil otherwise.
+	item *implItem
+	inst *stdInst
 	// rivalled marks a receiver with MORE THAN ONE written provider of this
 	// method, program-wide. Carried on the target rather than asked at the
 	// refusal site because the count needs the method NAME, which only the
@@ -282,6 +287,10 @@ func (g *gen) literalImplFor(t *ast.TaggedString, fd *ast.FuncDef) (literalTarge
 			return literalTarget{}, false
 		}
 		return literalTarget{params: it.params, result: it.result, label: label, unit: -1, rivalled: rivalled}, true
+	}
+	if h, found := g.genericLiteralImpl(t, fd, label); found {
+		h.rivalled = rivalled
+		return h, true
 	}
 	if h, found := g.siblingLiteralImpl(t, fd, label); found {
 		h.rivalled = rivalled
@@ -470,4 +479,55 @@ func (g *gen) stdLiteralImpl(tag string, fd *ast.FuncDef, label string) (literal
 		return literalTarget{}, false
 	}
 	return literalTarget{params: f.params, result: f.result, label: label, std: f, unit: -1}, true
+}
+
+// genericLiteralImpl is the handler fd at the instance a literal of a generic
+// type is, `Route<#{id: Uuid}>` for `impl CheckedLiteral<String, Route<P>>
+// for Route<P>`: the instance's impl item when this file declares the type,
+// and an instance of the std template when std does. The instance is the
+// literal's type as the checker solved it.
+func (g *gen) genericLiteralImpl(t *ast.TaggedString, fd *ast.FuncDef, label string) (literalTarget, bool) {
+	ty := g.srcFA().ExprTypes[t]
+	if ty == nil {
+		return literalTarget{}, false
+	}
+	k := g.project(ty)
+	if k.tag != tagNamed || k.def == nil {
+		return literalTarget{}, false
+	}
+	if k.def.genericOf != nil {
+		for _, d := range g.implsOf(k) {
+			if d == nil || d.decl == nil || !implBlockDeclares(d.decl, fd) {
+				continue
+			}
+			it := d.items[fd.Name]
+			if it == nil || !it.lowerable {
+				return literalTarget{}, false
+			}
+			return literalTarget{params: it.params, result: it.result, label: label, unit: -1, item: it}, true
+		}
+	}
+	if g.std == nil || g.stdInsts == nil {
+		return literalTarget{}, false
+	}
+	f := stdSole(g.std.byType[t.Tag+"."+fd.Name])
+	if f == nil || !stdGenericTemplateUsable(f) {
+		return literalTarget{}, false
+	}
+	tps, ib := g.stdInsts.stdTemplateParams(f)
+	if len(tps) == 0 {
+		return literalTarget{}, false
+	}
+	args, ok := g.stdInstSolve(f, tps, ib, nil, kindInvalid, k)
+	if !ok {
+		return literalTarget{}, false
+	}
+	inst, why := g.stdInsts.instantiate(f, tps, args, nil, g)
+	if inst == nil {
+		if why != "" {
+			g.dc.note("a generic typed literal's handler: " + why)
+		}
+		return literalTarget{}, false
+	}
+	return literalTarget{params: inst.view.params, result: inst.view.result, label: label, std: f, inst: inst, unit: -1}, true
 }
