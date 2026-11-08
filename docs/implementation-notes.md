@@ -4455,10 +4455,11 @@ is slower and its times say nothing about the program.
 
 The files a `tool:` step writes replace the block's, in its tabs too, and
 what it prints comes before the run's output. When the module is a tour
-module the block imports, whose Go side only the tour's wasm links, the
-doctest only checks the block's words and expect block, and
-`TestTourWasmAnswersTheTourBlocks` runs the tools and the block. When it is
-a module the block holds (the block's own, as the Generating Code chapter's
+module the block imports, the doctest runs the tools and the block in the
+test binary that links the module's Go (see "Modules the tour links"), and
+fails when the files the tools write are not the ones the block holds,
+since the page shows those before any run. When it is a module the block
+holds (the block's own, as the Generating Code chapter's
 cafe runs `tools/choices.nomi`, or one under a directory of its own, as its
 `csvdata/`), the doctest runs the tools and the block too, and compares what
 they print, the tests' report included, with the expect block. The tour
@@ -4560,13 +4561,26 @@ browser driver, which calls SQLite's official WebAssembly build through
 `globalThis.sqlite3`) imports no modernc.org/sqlite. A js/wasm build without
 the workspace fails at that import. The workspace's checksums are
 `internal/tourgo/tour.work.sum`, which the go command writes as it needs
-them (go.mod checksums only); commit it when it moves.
+them; commit it when it moves.
 `TestTourWorkspaceUsesEveryModule` holds `tour.work` to the linked modules.
 
-Outside the browser no binary links a tour module's Go side. The doctests
-only compile a block that imports one, tour.expect has no record of it, and
-`TestTourWasmAnswersTheTourBlocks` runs it on the staged wasm under Node,
-held to its expect block. `TestTourWasmRunsTheSqliteDriversTests` runs the
+The same adapters build natively with the `nomi_tourmodules` tag, in the
+same workspace, over each module's native Go side (the driver over
+modernc.org/sqlite); `modules_native.go` leaves them out otherwise. That is
+how `TestTourDoctests` runs a block that imports a tour module: its own
+binary, built from the compiler's module, links none (`tourgo.Unlinked`),
+so it builds this package's tests again with the tag in the workspace
+(`go test -c`) and runs `TestTourDoctests` in that binary over only those
+blocks (`runTourModuleBlocks`; `NOMI_TOUR_MODULES_SHOWN` marks the child).
+The child holds each block to its expect block with the same checks, its
+tools' run included, and under `NOMI_REGENERATE_EXPECTATIONS=1` writes
+what each shows to a file the parent puts in the chapter with the rest.
+The build relinks every run and adds about 4 to 10 seconds, plus the
+child's lowering of std; the first build on a machine also compiles
+modernc.org/sqlite and pgx into the Go build cache. tour.expect has no
+record of such a block, and `TestTourWasmAnswersTheTourBlocks` runs it on
+the staged wasm under Node too, held to the same expect block.
+`TestTourWasmRunsTheSqliteDriversTests` runs the
 driver's own `sqlite_test.nomi` there, and `TestLibModules` runs it natively.
 The tour's worker loads SQLite's WebAssembly build (staged in
 `public/nomi/sqlite/` by `scripts/build-tour-wasm.sh`, pinned by version and

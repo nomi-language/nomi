@@ -30,8 +30,11 @@ import (
 // GoWork, which puts each tour module's directory beside the compiler's
 // module, so linked_modules_gen.go imports the module's Go package from
 // the tree; the js/wasm build of that package imports no
-// modernc.org/sqlite. Outside the browser no tour module's Go side is
-// linked (modules_native.go), and Unlinked says so.
+// modernc.org/sqlite. Outside the browser a tour module's Go side is
+// linked only in a build with the nomi_tourmodules tag in that workspace,
+// over the package's native build, which vmhost's TestTourDoctests makes
+// to run the blocks that import one; otherwise none is (modules_native.go),
+// and Unlinked says so.
 //
 // Source attaches the modules a block imports to its source, as the
 // sections of a project that names modules (a go.mod that requires each
@@ -136,11 +139,11 @@ func Imported(src string) []string {
 }
 
 // Unlinked is the names of the modules src imports whose Go side this
-// binary does not link: every one outside the browser, since only the
-// tour's js/wasm build links a module's Go side. A runner of tour blocks
-// outside the browser (the doctests, the tour recorder, the VM harness)
-// leaves such a block to the staged wasm, which TestTourWasm runs under
-// Node with SQLite's WebAssembly build.
+// binary does not link: every one outside the browser, unless the binary
+// is built with the nomi_tourmodules tag in the GoWork workspace. The tour
+// recorder and the VM harness leave such a block to the staged wasm, which
+// TestTourWasm runs under Node with SQLite's WebAssembly build; the
+// doctests run it in a test binary built with the tag.
 func Unlinked(src string) []string {
 	_, used := importedBy(src)
 	var out []string

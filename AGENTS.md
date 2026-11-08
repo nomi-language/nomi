@@ -509,7 +509,11 @@ its first Nomi file. After editing a block's `go` bindings or Go file, or
 the Nomi or Go side of a `lib/` module the tour links (`sqlite`, `sqlkit`),
 run `go generate ./internal/tourgo`; `TestGeneratedFileIsCurrent`
 (`internal/tourgo/tourgogen`) fails until you do, and `make start-tour`
-does not build. How blocks of modules, sibling projects, Go
+does not build. `TestTourDoctests` runs and regenerates a block that
+imports a linked module too, in a second test binary it builds with the
+`nomi_tourmodules` tag in `internal/tourgo/tour.work`, which links the
+module's Go (a few seconds more; the first build on a machine compiles
+modernc.org/sqlite). How blocks of modules, sibling projects, Go
 bindings and the linked `sqlite` and `sqlkit` modules run, and the live
 editor's layout, is in
 [implementation-notes.md, "Tour internals"](docs/implementation-notes.md#tour-internals).
