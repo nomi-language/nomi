@@ -121,6 +121,7 @@ d	gen.checkedFieldTypeArgs | false | !ok#1	generictype.go:730	-	gapGenericVarian
 b	gen.checkedFieldTypeArgs | false | k != kindUnit && !irRetainedLeafKind(k) && !irCallableValueKind(k)#2	generictype.go:737	-	args are unified out of field kinds that already passed the same domain check at :629, so their components are in the domain or Unit
 d	gen.hostFnReject | note | reason#1	hostpkg.go:548	-	gapGoFnDefaultedParam's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 ?	gen.irImplForwardDefault | note | why#1	ifacedefault.go:77	?	
+?	gen.ifaceDefaultFrame | false | outer#1	ifaceslotdefault.go:131	?	
 b	irScalarBuilder.membership | note | "an `in` test with no analysis"#1	in.go:21	-	defensive fence: the builder lowers only checked programs, which carry their analysis
 b	irScalarBuilder.membership | note | "an `in` test the checker did not check"#1	in.go:25	-	the checker records the call of every `in` test it checks (FileAnalysis.Memberships); the one it does not, with no `Contains` in scope in a std file, is its error
 b	gen.importIfaceInstKind | false | len(src.instArgs) != len(tpl.TypeParams)#1	instimpl.go:354	-	defensive fence: an instance's instArgs are its template's arguments in parameter order (ifaceTemplateArgs)
@@ -146,7 +147,6 @@ b	irScalarBuilder.attachedVariant | false | unguarded#1	irattach.go:67	-	parser 
 d	irScalarBuilder.blockBinding | note | "a block's value is not the binding's kind: " + k.nomi() + " vs " + want.nomi()#1	irblockbinding.go:93	-	tried Display/user-interface/empty-list typed block bindings; `d: Display = { ...; 5 }` crashes the compiler (IR lint) instead of reaching this note, user interfaces lower
 -	irScalarBuilder.callDefaultsThrough | false | len(sig.decl.Params) != len(args) ¦¦ n > len(args)#1	ircalldefaults.go:22	-	
 -	irScalarBuilder.callDefaultsThrough | false | p.Default == nil#1	ircalldefaults.go:42	-	
-?	irScalarBuilder.callDefaultsThrough | false | !bound#1	ircalldefaults.go:54	?	
 -	irScalarBuilder.callDefaultsThrough | false | !ok ¦¦ k != sig.params[i] ¦¦ !irCallOperandKind(k)#1	ircalldefaults.go:64	-	
 -	irScalarBuilder.callDefaultsThrough | false | p.Destructure != nil && slices.Contains(args[i+1:n], ir.NoTemp) && !bl.bindParamPattern(p.…#1	ircalldefaults.go:72	-	
 -	irScalarBuilder.bindParamPattern | note | "a destructuring parameter before a defaulted one, outside the retained case tests: " + k.…#1	ircalldefaults.go:96	-	

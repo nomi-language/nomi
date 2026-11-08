@@ -1591,7 +1591,12 @@ A generic function, type or impl is specialized to each set of concrete type
 arguments a program uses it at. Inside a body, `T` is a known type, and
 `T.format(x)` calls that type's implementation directly. A bounded generic
 function's declaration lowers no body of its own (`funcDecl`): every call,
-function value and other file's call names an instance.
+function value and other file's call names an instance. A call's type
+arguments are solved against the argument kinds (`unifyTypeParams`), and an
+argument that is a generic type's instance gives its own type arguments; a
+mirror of another file's instance keeps none, so they are read off the
+declaring file's def and imported (`instanceArgs`), and `fn show<T>(p:
+Pair<T>)` solves `T` from another file's `Pair<Int>`.
 
 Interface calls on existentials dispatch at run time. An interface-typed
 parameter, field or collection element erases its concrete type (spec §4).

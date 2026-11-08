@@ -125,9 +125,7 @@ impl Shape for Pair<E> {
 }
 
 `
-	// A generic caller whose own type parameter is also named T. A generic
-	// function calling a third file's impl over a generic receiver does not
-	// lower yet, defaults or not, so the third-file program leaves it out.
+	// A generic caller whose own type parameter is also named T.
 	const show = `fn show<T>(p: Pair<T>) -> String {
     Pair.describe(p)
 }
@@ -147,14 +145,13 @@ impl Shape for Pair<E> {
 }
 `
 	withShow := show + strings.Replace(calls, "//SHOW\n", showCall, 1)
-	without := strings.Replace(calls, "//SHOW\n", "", 1)
 	const want = "shape 1\ngiven 3\nshape 1\nshape 1\n"
 	t.Run("the impls in the calling file", func(t *testing.T) {
 		verifyLambdaProgram(t, "import std::io\nimport shape.Shape\n\n"+impls+"\n"+mainPick+withShow, want+"shape 1\nmain 0\n",
 			map[string]string{"shape.nomi": shape})
 	})
 	t.Run("the impls in a third file", func(t *testing.T) {
-		verifyLambdaProgram(t, "import std::io\nimport shapes.{Square, Pair}\n\n"+mainPick+without, want+"main 0\n",
+		verifyLambdaProgram(t, "import std::io\nimport shapes.{Square, Pair}\n\n"+mainPick+withShow, want+"shape 1\nmain 0\n",
 			map[string]string{"shape.nomi": shape, "shapes.nomi": "import shape.Shape\n\n" + impls})
 	})
 	t.Run("the impls in the declaring file", func(t *testing.T) {
