@@ -21,6 +21,10 @@ type checker struct {
 	// unitCallbacks holds each lambda checked as a callback whose result is
 	// Unit, which drops the value its body ends in (`Iter.each`).
 	unitCallbacks map[*ast.Lambda]bool
+	// statelessLoops holds the callback of each stateless `Iter.loop(fn ->
+	// …)` (statelessLoopSlot), the one place a lambda of no parameters
+	// stands where its function type takes some.
+	statelessLoops map[*ast.Lambda]bool
 	// positionalReported holds each struct literal whose values without
 	// field names have been reported (reportPositionalStructLit).
 	positionalReported map[*ast.StructLit]bool
@@ -10448,6 +10452,11 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	minArgs := len(ft.Params) - ft.DefaultCount
 	if c.statelessLoopSlot(n) >= 0 {
 		minArgs--
+		cb, _ := loopCallArgs(n, nil)
+		if c.statelessLoops == nil {
+			c.statelessLoops = map[*ast.Lambda]bool{}
+		}
+		c.statelessLoops[cb.(*ast.Lambda)] = true
 	}
 	if len(n.Args) < minArgs || len(n.Args) > len(ft.Params) {
 		if ft.DefaultCount > 0 {
@@ -18097,6 +18106,21 @@ func lambdaDefaultCount(params []ast.Param) int {
 	return n
 }
 
+// lambdaTakesNoParamsError is the error on a lambda of no parameters where
+// expected takes some: `fn -> r` as a `(Request) -> Response`. Its help
+// writes the lambda with a `_` for each parameter.
+func (c *checker) lambdaTakesNoParamsError(n *ast.Lambda, expected *FuncType) TypeError {
+	count := len(expected.Params)
+	noun := "parameters"
+	if count == 1 {
+		noun = "parameter"
+	}
+	e := errAt(n, c.typef("this lambda takes no parameters, but a %s takes %d %s", expected, count, noun))
+	e.Hints = []string{fmt.Sprintf("take the %s and ignore %s: `fn %s -> ...`",
+		noun, map[bool]string{true: "it", false: "them"}[count == 1], strings.TrimSuffix(strings.Repeat("_, ", count), ", "))}
+	return e
+}
+
 // checkLambdaExpecting checks a lambda against an expected FuncType,
 // inferring parameter types for unannotated params from the expected type.
 func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
@@ -18113,19 +18137,21 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 		c.unitCallbacks[n] = true
 	}
 
-	// Zero-arg lambda passed where the expected callback takes N>0 params:
-	// coerce to accept-and-ignore. The body is checked against
-	// expected.Return.
+	// A lambda of no parameters where the expected function type takes some.
+	// The one place that fits is a stateless `Iter.loop(fn -> …)`, whose
+	// state is Unit, so every `break` and the body's result are Unit
+	// (§13 *`loop`*). Anywhere else a function type's parameters pair
+	// with the function's (§5 *Assignability*), so the lambda is refused at
+	// its `fn`, with help to write a `_` for each parameter it ignores. The
+	// body is still checked against expected.Return, for its own errors.
 	if len(n.Params) == 0 && len(expected.Params) > 0 {
-		// Zero-arg lambda ignores the state parameter. A loop-shaped
-		// `(S) -> S` callback, `Iter.loop(fn -> …)`, is a stateless loop: S is
-		// Unit, so every `break` and the body's result are Unit. Any other
-		// callback infers its unsolved parameters from the body, as a
-		// zero-param `Task.spawn(fn -> body)` infers its type param.
 		subs := map[*TypeParam_]Type{}
 		var stateVars []*TypeVar
 		_, stateIsParam := expected.Params[0].(*TypeParam_)
-		stateless := len(expected.Params) == 1 && stateIsParam && expected.Params[0] == expected.Return
+		stateless := c.statelessLoops[n] && len(expected.Params) == 1 && stateIsParam && expected.Params[0] == expected.Return
+		if !stateless {
+			c.report(c.lambdaTakesNoParamsError(n, expected))
+		}
 		for _, p := range expected.Params {
 			tp, ok := p.(*TypeParam_)
 			if !ok {
@@ -18179,6 +18205,9 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			params[i] = resolveTypeVar(subs[tp])
 		}
 		closeLambdaResultVars(expectedReturn, bodyTy)
+		if !stateless {
+			return nil // refused above: unknown, so the call reports nothing more
+		}
 		return &FuncType{Params: params, Return: bodyTy, DefaultCount: lambdaDefaultCount(n.Params)}
 	}
 

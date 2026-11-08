@@ -1987,7 +1987,9 @@ expected, and a `List<List<Int>>` where a `List<Iter<Int>>` is.
 
 A function of type `(P1) -> R1` fits where `(P2) -> R2` is expected when
 each `P2` fits its `P1` and `R1` fits `R2`: parameters are contravariant and
-results covariant. Inside a function type, one type fits another when they
+results covariant. The two take the same number of parameters, except a
+function whose parameters past the expected ones have defaults (§7 *Default
+Arguments*) and the callback of a stateless `Iter.loop` (§13 *`loop`*). Inside a function type, one type fits another when they
 are the same, when a concrete type meets an interface it implements, when a
 type meets an enum that embeds it, or when both are function types that fit.
 A type argument inside a function type is compared exactly, except an
@@ -2974,6 +2976,13 @@ fn main() {
     dbg (fn -> 7)() // 7
 }
 ```
+
+A lambda takes the parameters of the function type its position expects
+(§5 *Assignability*), so a lambda that ignores them still names each one
+`_`. Where a `(Request) -> ToResponse` is expected, `fn -> page` is
+``this lambda takes no parameters, but a (Request) -> ToResponse takes 1 parameter``,
+whose help writes `fn _ -> ...`. The one lambda of no parameters that stands
+for a parameter is a stateless `Iter.loop(fn -> ...)` (§13 *`loop`*).
 
 `fn` starts a declaration when a lowercase name and `(` or `<` follow it;
 anything else after `fn` starts a lambda. `|x| x + 1` is not a lambda
