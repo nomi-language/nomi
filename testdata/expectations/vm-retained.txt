@@ -1916,10 +1916,15 @@
 17-typed-literals/typed_literals/typed_literals_test.nomi:Box.to_string	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:param_strings	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:render_fragment	ran
+17-typed-literals/url_slots_test.nomi:Slug.inspect	ran
+17-typed-literals/url_slots_test.nomi:Slug.to_string	ran
 17-typed-literals/url_slots_test.nomi:breaks	ran
 17-typed-literals/url_slots_test.nomi:check Url literal at 44:13 failure	ran
 17-typed-literals/url_slots_test.nomi:check Url literal at 53:13 failure	ran
 17-typed-literals/url_slots_test.nomi:check Url literal at 62:13 failure	ran
+17-typed-literals/url_slots_test.nomi:check Url literal at 84:13 failure	ran
+17-typed-literals/url_slots_test.nomi:check Url literal at 85:13 failure	ran
+17-typed-literals/url_slots_test.nomi:check Url literal at 94:9 failure	ran
 17-typed-literals/url_slots_test.nomi:climbs	ran
 18-ffi-and-dynamic/callback_ffi_app/ffi.nomi:apply_twice	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/callback_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
@@ -4289,6 +4294,7 @@ std/http.nomi:Route.hash	NETWORK: declared in std/http, std/net or std/tls, so i
 std/http.nomi:Route.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Route.parse	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Route.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Route.with_method	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Router.find	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Router.handler	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Router.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4353,6 +4359,8 @@ std/http.nomi:accepted_codings	NETWORK: declared in std/http, std/net or std/tls
 std/http.nomi:allow_query_semicolons	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:answer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:basic_auth	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:brace_in_segment	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:brace_rule	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:chunked_reader	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:chunked_writer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:compress	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4400,11 +4408,14 @@ std/http.nomi:listen	NETWORK: declared in std/http, std/net or std/tls, so it is
 std/http.nomi:listen default 1	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:log_requests	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:method_override	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:method_rule	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:multipart_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:multipart_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:multipart_raw_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:mux_pattern	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:nanos	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:not_found	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:one_edit_apart	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:pairs	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:parse_time	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:parts_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4426,6 +4437,7 @@ std/http.nomi:respond	NETWORK: declared in std/http, std/net or std/tls, so it i
 std/http.nomi:response_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:reverse_proxy	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:rooted	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:route_methods	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:security_headers	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:security_headers default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:send	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4436,6 +4448,7 @@ std/http.nomi:serve_embedded default 4	NETWORK: declared in std/http, std/net or
 std/http.nomi:serve_file	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:serve_here	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:set_listed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:stray_brace	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:stream	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:strip_prefix	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:take_requests	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

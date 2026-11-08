@@ -1265,7 +1265,11 @@ body) qualified by the declaring module: `std/http.get`,
 `billing/invoice.impl Display for Invoice[...].to_string`. A generic
 instance adds its type arguments, spelled by `portableArgsKey`, which names
 every declaration by its linkage path (a program's from the names its
-lowering holds while it runs, `holdDeclKeys`); an impl
+lowering holds while it runs, `holdDeclKeys`), and a process-wide std
+interface (`stdIfaceDefs`, whose decl is a node of the process's own) by
+its spec's module and name, so `impl CheckedLiteral<Display, Url> for Url`
+names its functions alike in the std bundle a process reads and the
+process that wrote it; an impl
 function adds its block's receiver and the substitution it was built
 under; a default accessor its slot; an interface method a program interns
 for a std interface (`stdIfaceMethodToken`) is the program's, not a

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
-records 81
-declared-cases 937
+records 80
+declared-cases 936
 failing 0
 C actors
 E 0
@@ -734,11 +734,6 @@ E 0
 N 1
 H 3e1aaf677cbb88cf12437a8374fb1c60ad270fc74082feaacceeefcbe47a4fed
 T ok struct LiteralError
-C literals_testing
-E 0
-N 1
-H 4f0ac9a5eacf50c3d6c2c1449b99ab79367b7d22d0f9b1356d7e17dbee66e657
-T ok literals_testing.build_each
 C locale
 E 0
 N 13
@@ -1186,7 +1181,7 @@ T ok type Unit
 C url
 E 0
 N 24
-H 909b4e93784651a54ebf8ace4c3a4fd25cc23528e50d5c27e94e24e4c3e268cd
+H cb7f87914be9904573fc7414dd39a8083dd4ccf9e2f3b33988f9d6624a3afa9c
 T ok url.escape_query
 T ok url.unescape_query
 T ok url.escape_path_segment
@@ -1206,7 +1201,7 @@ T ok Url.resolve
 T ok Url.resolve_text
 T ok Url.join_path
 T ok Url.to_string (impl Display for Url)
-T ok Url.check (impl CheckedLiteral<String, Url> for Url)
+T ok Url.check (impl CheckedLiteral<Display, Url> for Url)
 T ok Query.parse
 T ok Query.get
 T ok Query.set

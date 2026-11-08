@@ -112,12 +112,12 @@ pub interface Literal<I, R> {
 /// A type implements `Literal` or `CheckedLiteral`, never both.
 ///
 /// ```nomi
-/// impl CheckedLiteral<String, Url> for Url {
+/// impl CheckedLiteral<Display, Url> for Url {
 ///     fn check(statics: List<String>) -> Result<Unit, LiteralError> {
 ///         ...
 ///     }
 ///
-///     fn build(fragments: List<Fragment<String>>) -> Url {
+///     fn build(fragments: List<Fragment<Display>>) -> Url {
 ///         ...
 ///     }
 /// }
