@@ -312,6 +312,19 @@ field's type from the field's symbol (`irbuild.fieldKind`), as it reads an
 inferred lambda parameter's. An interface keeps every field default, so a
 file checked against it infers the same type.
 
+**Default type arguments** (`internal/analysis/default_type_args.go`). A
+declaration's type parameter that names a default keeps its resolved type
+on its `TypeParam_` (`Default`), which every instance shares through
+`TypeParamDefs`. The resolver fills a use in a type position that leaves
+arguments out (`Route` is `Route<Unit>`); a use resolved before the
+declaration is built becomes an instance with the arguments written, and
+building the declaration appends the defaults, read from the parameters
+its shell keeps (`unbuiltDecl.params`). A nominal type's `String` leaves
+out trailing arguments equal to their defaults. The IR builder resolves
+annotations itself, so `typeOf` first writes the left-out arguments in as
+the declaration's default syntax (`irbuild.withDefaultTypeArgs`), finding
+the declaration by the reference the analyzer recorded at the name.
+
 The boot-only check (`CheckBootScope`, spec §16 *Supervision*) reports per
 file over a graph of the whole program's functions: every function of every
 project file, and each std function the program reaches, whose calls are

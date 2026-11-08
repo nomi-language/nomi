@@ -54,7 +54,7 @@ A handler is a plain function from a `Request` to a `Response`. A
 [`Router`](/reference/http/#struct-router) picks the handler for each
 request by a `Route`, a method and a path pattern. A route's type says
 what its wildcards hold: `Route<#{id: Uuid}>` for `GET /posts/{id}`, and
-`Route<Unit>` for a route with none. `Route.to_with` hands the handler the
+a plain `Route` (`Route<Unit>`) for a route with none. `Route.to_with` hands the handler the
 parameters, each wildcard parsed into its field's type, and `Route.to`
 takes a route with none. A request whose wildcard does not parse gets a
 404, as one no route matches does, and one that matches only under another

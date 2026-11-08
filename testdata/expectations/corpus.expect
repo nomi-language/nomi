@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 702
-declared-cases 3984
+records 704
+declared-cases 3988
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1706,6 +1706,23 @@ H 4eedaa746d02362d160584f27a3efcd0ea8b04e45bffc775dd78a4f98cb736a4
 T ok <root>/tests/10-generics-and-type-wrappers/bounds_test.nomi :: interface bounds constrain generic functions
 T ok <root>/tests/10-generics-and-type-wrappers/bounds_test.nomi :: interface-bound aliases name reusable bound conjunctions
 T test result: ok. 2 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi
+E 0
+N 4
+H f046c15dbf87854cc988ada084c8925f9c3e078f1c0a2731e1c68b703e9f1406
+T ok <root>/tests/10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi :: a left-out type argument takes its default
+T ok <root>/tests/10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi :: a bare Route is a Route<Unit>
+T ok <root>/tests/10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi :: a bare name means the default, not a type to infer
+T ok <root>/tests/10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi :: a default must follow the parameters without one
+T test result: ok. 4 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/default_type_arguments/shapes.nomi
+E 1
+N 0
+H 70b0a7568063f30acad972c0f2e7b0dc87fcad8f9b86a306542496a0aaa4f4fe
+T --- stderr ---
+T nomi run: <root>/tests/10-generics-and-type-wrappers/default_type_arguments/shapes.nomi declares no `fn main`, so there is no program to run
 T
 C 10-generics-and-type-wrappers/embedded_variants_test.nomi
 E 0

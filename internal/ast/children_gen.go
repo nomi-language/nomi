@@ -1659,6 +1659,9 @@ func childrenOfTypeParam(x *TypeParam, fn func(Node)) {
 			fn(e1)
 		}
 	}
+	if !absent(x.Default) {
+		fn(x.Default)
+	}
 }
 
 func childrenOfTypeParamValue(x TypeParam, fn func(Node)) {
@@ -1666,6 +1669,9 @@ func childrenOfTypeParamValue(x TypeParam, fn func(Node)) {
 		if !absent(e1) {
 			fn(e1)
 		}
+	}
+	if !absent(x.Default) {
+		fn(x.Default)
 	}
 }
 

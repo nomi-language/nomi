@@ -6239,6 +6239,7 @@ func (e *Encoder) structTypeParam(x *ast.TypeParam) {
 	for i1 := range x.Bounds {
 		e.value(x.Bounds[i1])
 	}
+	e.value(x.Default)
 	e.structItemComments(&x.Comments)
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
@@ -6253,6 +6254,9 @@ func (d *Decoder) structTypeParam(x *ast.TypeParam) {
 				x.Bounds[i3] = v4.(ast.TypeExpr)
 			}
 		}
+	}
+	if v5 := d.value(); v5 != nil {
+		x.Default = v5.(ast.TypeExpr)
 	}
 	d.structItemComments(&x.Comments)
 	x.Line = int(d.int())

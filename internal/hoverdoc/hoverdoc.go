@@ -681,6 +681,9 @@ func renderTypeParams(tps []ast.TypeParam) string {
 	parts := make([]string, len(tps))
 	for i, tp := range tps {
 		parts[i] = tp.Name
+		if tp.Default != nil {
+			parts[i] += " = " + tp.Default.TypeString()
+		}
 	}
 	return "<" + strings.Join(parts, ", ") + ">"
 }

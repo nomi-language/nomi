@@ -139,7 +139,7 @@ fn home(_r: http.Request) -> Html { todo }
 fn routes() -> List<#(http.Route<Unit>, http.Handler)> { todo }
 `, "route: http.Route<Unit>",
 		"mine = [#(route, home)]\n  r = mine + routes()",
-		"binary + type mismatch: List<#(Route<Unit>, (Request) -> Html)> vs List<#(Route<Unit>, (Request) -> ToResponse)>\n" +
+		"binary + type mismatch: List<#(Route, (Request) -> Html)> vs List<#(Route, (Request) -> ToResponse)>\n" +
 			"help: annotate the binding: `mine: List<#(http.Route<Unit>, http.Handler)> = ...`"},
 }
 

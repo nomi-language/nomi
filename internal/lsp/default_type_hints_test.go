@@ -1,6 +1,7 @@
 package lsp
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -44,5 +45,20 @@ func TestHoverFieldTypeFromDefault(t *testing.T) {
 	want := "```nomi\nmisses: Int\n```"
 	if got != want {
 		t.Errorf("hover = %q, want %q", got, want)
+	}
+}
+
+// A parameter shows its annotation as written, and the struct it names
+// prints with its trailing defaults left out; the declaration shows its
+// defaults.
+func TestHoverDefaultTypeArguments(t *testing.T) {
+	src := "struct Tagged<T, Tag = String> {\n    value: T\n    tag: Tag\n}\n\nfn label(t: Tagged<Int, String>) -> String {\n    ▮t.tag\n}\n"
+	want := "```nomi\nt: Tagged<Int, String>\n\nstruct Tagged<Int> {\n    value: Int\n    tag: String\n}\n```"
+	if got := hoverAtMark(t, src); got != want {
+		t.Errorf("hover = %q, want %q", got, want)
+	}
+	decl := "struct ▮Tagged<T, Tag = String> {\n    value: T\n    tag: Tag\n}\n"
+	if got := hoverAtMark(t, decl); !strings.Contains(got, "struct Tagged<T, Tag = String>") {
+		t.Errorf("declaration hover = %q, want it to show the default", got)
 	}
 }

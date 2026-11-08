@@ -140,6 +140,9 @@ test result: ok. 1 passed, 0 failed
 - A field with a default may leave out its type when the default alone
   tells it: `misses = 0` is an `Int` field. An empty collection, `None` or a
   `.Variant` needs the type written: `guessed: Set<String> = %[]`.
+- A type parameter may have a default, `Route<P = Unit>`. In a type
+  position a left-out argument is the default, so `route: Route` takes only
+  a `Route<Unit>`; it is never a type to infer.
 - Behavior goes in top-level `impl Type { ... }`, `impl Interface for Type
   { ... }` and `derive Interface for Type` declarations.
 - `type UserId Int` is a distinct type: `UserId(5)` builds one, and the pattern

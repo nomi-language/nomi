@@ -54,7 +54,7 @@ test "another file reads a field's inferred type" {
     assert settings.name == "app"
     assert settings.started.x == 1
     assert settings.limit == 100
-    home: Route<Unit> = settings.home
+    home: Route = settings.home
     assert "${home}" == "GET /admin/{$}"
 }
 

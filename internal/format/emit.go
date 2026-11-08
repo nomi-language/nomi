@@ -4811,7 +4811,7 @@ func emitTypeParams(tp []ast.TypeParam) Doc {
 	if cs := typeParamsComments(tp); anyComments(cs) {
 		docs := make([]Doc, len(tp))
 		for i, p := range tp {
-			docs[i] = Text(p.Name)
+			docs[i] = emitTypeParam(p)
 		}
 		return emitCommentedListNoLastComma("<", ">", docs, cs)
 	}
@@ -4821,10 +4821,18 @@ func emitTypeParams(tp []ast.TypeParam) Doc {
 		if i > 0 {
 			parts = append(parts, Text(", "))
 		}
-		parts = append(parts, Text(p.Name))
+		parts = append(parts, emitTypeParam(p))
 	}
 	parts = append(parts, Text(">"))
 	return Concat(parts...)
+}
+
+// emitTypeParam is one type parameter, `P`, or `P = Unit` with a default.
+func emitTypeParam(p ast.TypeParam) Doc {
+	if p.Default == nil {
+		return Text(p.Name)
+	}
+	return Concat(Text(p.Name), Text(" = "), emitTypeExpr(p.Default))
 }
 
 // emitMultilineBracedListWithEndTrivia renders a declaration body

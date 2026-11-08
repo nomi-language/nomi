@@ -2580,8 +2580,9 @@ fn length_of(response: Response) -> Int {
 ///
 /// `P` is the route's path parameters: an anonymous struct with a field
 /// per wildcard, `Route<#{id: Uuid}>` for `GET /posts/{id}`, or `Unit` for
-/// a route with none. A field's type implements `Parse` and `Display`, and
-/// a `{rest...}` field is a `String`. A literal with no expected type has
+/// a route with none, which is the default: a `Route` is a `Route<Unit>`. A
+/// field's type implements `Parse` and `Display`, and a `{rest...}` field
+/// is a `String`. A literal with no expected type has
 /// a `String` field per wildcard, so ``Route`GET /users/{id}` `` is a
 /// `Route<#{id: String}>`; a typed one names its fields' types:
 /// `post: Route<#{id: Uuid}> = "GET /posts/{id}"`. `Route.to_with` hands a
@@ -2607,7 +2608,7 @@ fn length_of(response: Response) -> Int {
 //! assert Route.parse<Unit>("GETX /complete-profile/token}") |> Result.is_err()
 //! assert Route.parse<Unit>("/a/%7Bliteral%7D") |> Result.is_ok()
 //
-pub opaque type Route<P> String
+pub opaque type Route<P = Unit> String
 
 derive Equatable for Route
 derive Hashable for Route
@@ -2697,7 +2698,7 @@ impl Route<P> {
     //! assert "${Route.path(Route`GET /about`)}" == "/about"
     //! assert "${Route.path(Route`GET example.com/docs/{$}`)}" == "/docs/"
     //
-    pub fn path(route: Route<Unit>) -> Url {
+    pub fn path(route: Route) -> Url {
         Route.path_with(route, Unit)
     }
 
@@ -2739,7 +2740,7 @@ impl Route<P> {
     /// The router entry that sends a request the route matches to
     /// `handler`, for a route with no parameters. A route with parameters
     /// hands them to its handler with `Route.to_with`.
-    pub fn to(route: Route<Unit>, handler: Handler) -> Entry {
+    pub fn to(route: Route, handler: Handler) -> Entry {
         Route(pattern) = route
         Entry{pattern, serve: fn request -> Some(ToResponse.to_response(handler(request)))}
     }
@@ -3048,7 +3049,7 @@ fn params_error(text: String, params: String) -> Maybe<LiteralError> {
                         Some(LiteralError{
                             fragment: 0,
                             offset: at,
-                            message: "the pattern has `{${name}}`, and a `Route<Unit>` has no parameters; a route with them goes to `Route.path_with` or `Route.to_with`",
+                            message: "the pattern has `{${name}}`, and a `Route` has no parameters; a route with them goes to `Route.path_with` or `Route.to_with`",
                         })
 
                     None ->
@@ -3494,7 +3495,7 @@ pub struct CrossOrigin {
     trusted_origins: List<Origin> = []
     /// `Router` patterns whose requests pass unchecked. A pattern ending
     /// in `/` matches every path under it.
-    bypass_patterns: List<Route<Unit>> = []
+    bypass_patterns: List<Route> = []
     /// The handler a refused request goes to; `None` returns `403
     /// Forbidden`.
     deny: Maybe<Handler> = None

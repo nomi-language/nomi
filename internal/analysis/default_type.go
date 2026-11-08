@@ -9,7 +9,7 @@ import (
 	"github.com/nomi-language/nomi/internal/format"
 )
 
-// Types from defaults (spec §4 *Structs*, §7 *Default parameter values*). A
+// Types from defaults (spec §4 *Structs*, §7 *Default Arguments*). A
 // struct or record-variant field, or a function parameter, with a default
 // may leave out its type: `misses = 0`, `fn search(query: String, limit =
 // 10)`. Its type is the default's, checked with no expected type, so a

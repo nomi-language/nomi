@@ -120,7 +120,7 @@ func buildTypeShellInScope(fa *FileAnalysis, scope *Scope, node ast.Node) {
 				Name:             n.Name,
 				Opaque:           sym.Opaque,
 				OwningSourceFile: sym.SourceFile,
-				unbuilt:          &unbuiltDecl{},
+				unbuilt:          newUnbuilt(n.TypeParams),
 			}
 		}
 	case *ast.EnumDef:
@@ -130,7 +130,7 @@ func buildTypeShellInScope(fa *FileAnalysis, scope *Scope, node ast.Node) {
 				Name:             n.Name,
 				Opaque:           sym.Opaque,
 				OwningSourceFile: sym.SourceFile,
-				unbuilt:          &unbuiltDecl{},
+				unbuilt:          newUnbuilt(n.TypeParams),
 			}
 		}
 	case *ast.TypeDef:
@@ -140,7 +140,7 @@ func buildTypeShellInScope(fa *FileAnalysis, scope *Scope, node ast.Node) {
 				Name:             n.Name,
 				Opaque:           sym.Opaque,
 				OwningSourceFile: sym.SourceFile,
-				unbuilt:          &unbuiltDecl{},
+				unbuilt:          newUnbuilt(n.TypeParams),
 			}
 		}
 	case *ast.InterfaceDef:
@@ -149,7 +149,7 @@ func buildTypeShellInScope(fa *FileAnalysis, scope *Scope, node ast.Node) {
 				Origin:     declaredOrigin(fa),
 				Name:       n.Name,
 				TypeParams: typeParamNames(n.TypeParams),
-				unbuilt:    &unbuiltDecl{},
+				unbuilt:    newUnbuilt(n.TypeParams),
 			}
 		}
 	case *ast.ExternType:
@@ -300,7 +300,7 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node, aliases *projectAliases
 		case *ast.StructDef:
 			name, line, col = n.Name, n.Line, n.Col
 			shell = func(sym *Symbol) Type {
-				st := &StructType{Origin: declaredOrigin(fa), Name: n.Name, unbuilt: &unbuiltDecl{}}
+				st := &StructType{Origin: declaredOrigin(fa), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 				if sym != nil {
 					st.Opaque, st.OwningSourceFile = sym.Opaque, sym.SourceFile
 				}
@@ -309,7 +309,7 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node, aliases *projectAliases
 		case *ast.EnumDef:
 			name, line, col = n.Name, n.Line, n.Col
 			shell = func(sym *Symbol) Type {
-				et := &EnumType{Origin: declaredOrigin(fa), Name: n.Name, unbuilt: &unbuiltDecl{}}
+				et := &EnumType{Origin: declaredOrigin(fa), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 				if sym != nil {
 					et.Opaque, et.OwningSourceFile = sym.Opaque, sym.SourceFile
 				}
@@ -318,7 +318,7 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node, aliases *projectAliases
 		case *ast.TypeDef:
 			name, line, col = n.Name, n.Line, n.Col
 			shell = func(sym *Symbol) Type {
-				dt := &DistinctType{Origin: declaredOrigin(fa), Name: n.Name, unbuilt: &unbuiltDecl{}}
+				dt := &DistinctType{Origin: declaredOrigin(fa), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 				if sym != nil {
 					dt.Opaque, dt.OwningSourceFile = sym.Opaque, sym.SourceFile
 				}
@@ -327,7 +327,7 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node, aliases *projectAliases
 		case *ast.InterfaceDef:
 			name, line, col = n.Name, n.Line, n.Col
 			shell = func(*Symbol) Type {
-				return &InterfaceType{Origin: declaredOrigin(fa), Name: n.Name, TypeParams: typeParamNames(n.TypeParams), unbuilt: &unbuiltDecl{}}
+				return &InterfaceType{Origin: declaredOrigin(fa), Name: n.Name, TypeParams: typeParamNames(n.TypeParams), unbuilt: newUnbuilt(n.TypeParams)}
 			}
 		case *ast.ExternType:
 			name, line, col = n.Name, n.Line, n.Col
@@ -913,13 +913,13 @@ func blockTypeDeclsBinding(block *ast.Block) map[ast.Node]bool {
 func blockTypeShell(fa *FileAnalysis, n ast.Node) Type {
 	switch n := n.(type) {
 	case *ast.StructDef:
-		return &StructType{Name: n.Name, unbuilt: &unbuiltDecl{}}
+		return &StructType{Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.EnumDef:
-		return &EnumType{Name: n.Name, unbuilt: &unbuiltDecl{}}
+		return &EnumType{Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.TypeDef:
-		return &DistinctType{Name: n.Name, unbuilt: &unbuiltDecl{}}
+		return &DistinctType{Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.InterfaceDef:
-		return &InterfaceType{Origin: declaredOrigin(fa), Name: n.Name, TypeParams: typeParamNames(n.TypeParams), unbuilt: &unbuiltDecl{}}
+		return &InterfaceType{Origin: declaredOrigin(fa), Name: n.Name, TypeParams: typeParamNames(n.TypeParams), unbuilt: newUnbuilt(n.TypeParams)}
 	}
 	return nil
 }
@@ -1187,6 +1187,7 @@ func buildSemanticTypeParamsWithWhere(fa *FileAnalysis, reg *TypeRegistry, tps [
 		semantic = map[string]*TypeParam_{}
 	}
 	errs := applyWhereBoundsToTypeParams(fa, reg, semantic, clauses, context)
+	errs = append(errs, resolveTypeParamDefaults(fa, reg, tps, semantic)...)
 	return semantic, errs
 }
 
@@ -1594,6 +1595,7 @@ func buildInterfaceMethods(fa *FileAnalysis, reg *TypeRegistry, n *ast.Interface
 		for k, v := range tp {
 			mtp[k] = v
 		}
+		errs = append(errs, rejectFunctionTypeParamDefaults(m.TypeParams)...)
 		mExplicit := buildTypeParamsWithFA(m.TypeParams, reg, fa)
 		for k, v := range mExplicit {
 			mtp[k] = v
@@ -1828,7 +1830,7 @@ func buildFuncType(fa *FileAnalysis, reg *TypeRegistry, n *ast.FuncDef) []TypeEr
 }
 
 func buildFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.FuncDef, base map[string]*TypeParam_) []TypeError {
-	var errs []TypeError
+	errs := rejectFunctionTypeParamDefaults(n.TypeParams)
 	tp := cloneTypeParamMap(base)
 	explicit := buildTypeParamsWithFA(n.TypeParams, reg, fa)
 	for k, v := range explicit {

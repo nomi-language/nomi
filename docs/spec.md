@@ -601,8 +601,8 @@ A list literal with no expected type takes its element type from its first
 spread whose value has a type of its own (not a literal, and not a form that
 takes its type from its position), and its elements are built as that type,
 as they are under an annotation (§5 *Type argument conversion*): with
-`routes: List<#(Route<Unit>, Handler)>`, ``[#(Route`GET /`, home), ..routes]`` is a
-`List<#(Route<Unit>, Handler)>` though `home` is a `(Request) -> Response`.
+`routes: List<#(Route, Handler)>`, ``[#(Route`GET /`, home), ..routes]`` is a
+`List<#(Route, Handler)>` though `home` is a `(Request) -> Response`.
 
 A map spread is a map. Each spread must be a `Map<K, V>`
 (``map spread `..` requires a map, got Point``), all of one type
@@ -1816,6 +1816,55 @@ same way (`List<String>`, `Result<User, String>`); a call usually infers
 them (§5). A `where` clause bounds a type parameter by interfaces (§12
 *Bounds and dispatch in generic code*).
 
+#### Default type arguments
+
+A struct, enum, distinct type, host type or interface may give a type
+parameter a default type, written after `=`: `pub opaque type Route<P = Unit> String`.
+A use that leaves the argument out takes the default, so `Route` is
+`Route<Unit>`, and `Pair<Int>` is `Pair<Int, String>` for
+`struct Pair<A, B = String>`.
+
+```nomi
+struct Tagged<T, Tag = String> {
+    value: T
+    tag: Tag
+}
+
+fn label(t: Tagged<Int>) -> String {
+    "${t.tag}: ${t.value}"
+}
+
+fn main() {
+    dbg label(Tagged{value: 1, tag: "n"}) // "n: 1"
+}
+```
+
+The rules:
+
+- The parameters with a default come after every one without:
+  `struct Pair<A = Int, B>` is
+  `` type parameter `B` has no default, so it can't follow `A`, which has one ``.
+- A default names no type parameter, its own declaration's or another's:
+  `` a type parameter's default can't name a type parameter (`A`) ``. It is
+  resolved where the declaration is, so it may name a type the file using
+  the declaration does not import.
+- A function's type parameters take none, since a call infers them:
+  `` a function's type parameter can't have a default; a call infers `T` ``.
+- A default fills a type position only: an annotation, a parameter or result
+  type, a field's type, a type argument. There, `Route` with no arguments is
+  `Route<Unit>`, never a type to infer: `fn to(route: Route)` takes only a
+  `Route<Unit>`, while a generic function's own type parameter is still
+  inferred at each call. Where a type name stands for the declaration rather
+  than a use of it (an `impl` or `derive` header, a struct literal's or a
+  pattern's head), it keeps its parameters open as before, and they are
+  solved from the values.
+- A use with too few arguments for the parameters without a default is
+  `` `Pair` expects 1 to 2 type arguments, got 0 ``.
+
+A type prints with its trailing default arguments left out, in hover and in
+error messages: a `Route<Unit>` prints as `Route`, and a
+`Tagged<Int, String>` as `Tagged<Int>`.
+
 A function's type parameters are solved at each call from its arguments and
 the type its result is expected to have. So each must appear in a
 parameter's type, in the return type, or in a `where` bound on a type
@@ -1983,8 +2032,8 @@ A type `S` converts as it is to `T` when:
 So a `List<Int>` is a `List<Display>`, a `Map<String, Pt>` a
 `Map<String, Named>` when `Pt` implements `Named`, a
 `List<(Display) -> String>` a `List<(Int) -> String>`, and an app's
-`List<#(Route<Unit>, (Request) -> Response)>` a
-`List<#(Route<Unit>, (Request) -> ToResponse)>`. The conversion does nothing at
+`List<#(Route, (Request) -> Response)>` a
+`List<#(Route, (Request) -> ToResponse)>`. The conversion does nothing at
 run time: the value is the one it was, whatever its length.
 
 ```nomi
@@ -3378,8 +3427,8 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   `m + %{k => v}`.
 - A collection literal operand beside an operand of the same collection is
   built as that operand's type, on either side, as a literal is under an
-  annotation (§5 *Type argument conversion*): with `routes: List<#(Route<Unit>,
-  Handler)>`, ``[#(Route`GET /`, home)] + routes`` is a `List<#(Route<Unit>,
+  annotation (§5 *Type argument conversion*): with `routes: List<#(Route,
+  Handler)>`, ``[#(Route`GET /`, home)] + routes`` is a `List<#(Route,
   Handler)>` though `home` is a `(Request) -> Response`. Two operands that
   each have a type of their own must have one type: with ``mine =
   [#(Route`GET /`, home)]``, `mine + routes` is `binary + type mismatch`.

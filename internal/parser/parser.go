@@ -6398,7 +6398,20 @@ func (p *Parser) parseTypeParams() ([]ast.TypeParam, error) {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "inline generic bounds are not supported; declare type parameters as `<%s>` and add a `where %s: ...` clause after the signature", name, name)
 		}
 
-		params = append(params, ast.TypeParam{Name: name, Line: line, Col: col})
+		// `P = Unit`: the type a use that leaves the argument out takes.
+		var deflt ast.TypeExpr
+		if !p.atEnd() && p.peek().Type == token.EQ {
+			p.advance() // consume '='
+			deflt, err = p.parseTypeAnnotation()
+			if err != nil {
+				return nil, err
+			}
+		}
+		if deflt == nil && len(params) > 0 && params[len(params)-1].Default != nil {
+			return nil, errorAt(line, col, "type parameter `%s` has no default, so it can't follow `%s`, which has one", name, params[len(params)-1].Name)
+		}
+
+		params = append(params, ast.TypeParam{Name: name, Default: deflt, Line: line, Col: col})
 		lc.item(fieldComments(&params[len(params)-1].Comments))
 		p.listAfter(&lc)
 

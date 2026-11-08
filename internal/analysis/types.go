@@ -183,9 +183,9 @@ type StructType struct {
 }
 
 func (t *StructType) String() string {
-	if len(t.TypeArgs) > 0 {
-		args := make([]string, len(t.TypeArgs))
-		for i, a := range t.TypeArgs {
+	if shown := shownTypeArgs(t.TypeArgs, t.TypeParamDefs); len(shown) > 0 {
+		args := make([]string, len(shown))
+		for i, a := range shown {
 			args[i] = a.String()
 		}
 		return t.Name + "<" + strings.Join(args, ", ") + ">"
@@ -247,9 +247,9 @@ type EnumType struct {
 }
 
 func (t *EnumType) String() string {
-	if len(t.TypeArgs) > 0 {
-		args := make([]string, len(t.TypeArgs))
-		for i, a := range t.TypeArgs {
+	if shown := shownTypeArgs(t.TypeArgs, t.TypeParamDefs); len(shown) > 0 {
+		args := make([]string, len(shown))
+		for i, a := range shown {
 			args[i] = a.String()
 		}
 		return t.Name + "<" + strings.Join(args, ", ") + ">"
@@ -294,9 +294,9 @@ type DistinctType struct {
 }
 
 func (t *DistinctType) String() string {
-	if len(t.TypeArgs) > 0 {
-		args := make([]string, len(t.TypeArgs))
-		for i, a := range t.TypeArgs {
+	if shown := shownTypeArgs(t.TypeArgs, t.TypeParamDefs); len(shown) > 0 {
+		args := make([]string, len(shown))
+		for i, a := range shown {
 			args[i] = a.String()
 		}
 		return t.Name + "<" + strings.Join(args, ", ") + ">"
@@ -419,6 +419,9 @@ type TypeParam_ struct {
 	Name_     string
 	Bounds    []*InterfaceType
 	AsWritten []string
+	// Default is the type a use that leaves this parameter's argument out
+	// takes (`Route<P = Unit>`), or nil (default_type_args.go).
+	Default Type
 }
 
 func (t *TypeParam_) String() string { return t.Name_ }
@@ -523,9 +526,9 @@ type InterfaceType struct {
 }
 
 func (t *InterfaceType) String() string {
-	if len(t.TypeArgs) > 0 {
-		args := make([]string, len(t.TypeArgs))
-		for i, a := range t.TypeArgs {
+	if shown := shownTypeArgs(t.TypeArgs, t.TypeParamDefs); len(shown) > 0 {
+		args := make([]string, len(shown))
+		for i, a := range shown {
 			args[i] = a.String()
 		}
 		return t.Name + "<" + strings.Join(args, ", ") + ">"

@@ -1328,6 +1328,10 @@ type StructField struct {
 type TypeParam struct {
 	Name   string
 	Bounds []TypeExpr
+	// Default is the type a use that leaves the argument out takes
+	// (`Route<P = Unit>`), or nil. Only a type declaration's parameters
+	// may have one (spec §4 *Default type arguments*).
+	Default TypeExpr
 	// Comments holds the comments around the type parameter in its list.
 	Comments ItemComments
 	Line     int

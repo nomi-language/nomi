@@ -567,10 +567,12 @@ module.exports = grammar({
     )),
 
     type_parameters: $ => seq('<', commaSep1($.type_parameter), '>'),
-    // Generic headers introduce type-parameter names only. Bounds live in a
-    // following `where` clause (`fn f<T>(x: T) -> T where T: Display`).
+    // Generic headers introduce type-parameter names, each with an optional
+    // default type (`Route<P = Unit>`). Bounds live in a following `where`
+    // clause (`fn f<T>(x: T) -> T where T: Display`).
     type_parameter: $ => seq(
       field('name', $.type_parameter_identifier),
+      optional(seq('=', field('default', $._type))),
     ),
 
     qualified_type_identifier: $ => prec.left(seq(
