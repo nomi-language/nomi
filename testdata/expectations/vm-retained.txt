@@ -1385,6 +1385,35 @@
 12-derives-and-standard-interfaces/derives_test.nomi:use_off	ran
 12-derives-and-standard-interfaces/display_debug_test.nomi:Greeter.inspect	ran
 12-derives-and-standard-interfaces/display_debug_test.nomi:Greeter.to_string	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Box.inspect	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Labeled.inspect	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Meters.inspect	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Point.inspect	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Shape.inspect	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Tag.equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Tag.inspect	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Wrap.equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Wrap.hash	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:Wrap.inspect	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:boxed	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:digest	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:equal	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
+12-derives-and-standard-interfaces/equality_bounds_test.nomi:same	ran
 12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Box.inspect	ran
 12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Box.inspect	ran
 12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Box.inspect	ran
@@ -2562,11 +2591,11 @@
 20-data-access/sessions_test.nomi:`!` failure Error	ran
 20-data-access/sessions_test.nomi:app	ran
 20-data-access/sessions_test.nomi:carry	ran
+20-data-access/sessions_test.nomi:check Route literal at 46:13 failure	ran
+20-data-access/sessions_test.nomi:check Route literal at 51:13 failure	ran
+20-data-access/sessions_test.nomi:check Route literal at 56:13 failure	ran
 20-data-access/sessions_test.nomi:get	ran
 20-data-access/sessions_test.nomi:home	ran
-20-data-access/sessions_test.nomi:literal Route`GET /` at 45:11 failure	ran
-20-data-access/sessions_test.nomi:literal Route`POST /sign-in` at 46:11 failure	ran
-20-data-access/sessions_test.nomi:literal Route`POST /sign-out` at 47:11 failure	ran
 20-data-access/sessions_test.nomi:sign_in	ran
 20-data-access/sessions_test.nomi:sign_out	ran
 20-data-access/sessions_test.nomi:signed_in	ran
@@ -2604,11 +2633,11 @@
 20-data-access/sql_test.nomi:user_row	ran
 20-data-access/storage_test.nomi:`!` failure Error	ran
 20-data-access/storage_test.nomi:`!` failure Error	ran
+20-data-access/storage_test.nomi:check Route literal at 186:40 failure	ran
 20-data-access/storage_test.nomi:check Url literal at 184:37 failure	ran
 20-data-access/storage_test.nomi:check Url literal at 20:57 failure	ran
 20-data-access/storage_test.nomi:check Url literal at 58:35 failure	ran
 20-data-access/storage_test.nomi:fresh_local	ran
-20-data-access/storage_test.nomi:literal Route`GET /files/{key...}` at 185:28 failure	ran
 20-data-access/storage_test.nomi:serve	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.begin	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.close	ran
@@ -4143,6 +4172,8 @@ std/http.nomi:CrossOrigin.deny default	NETWORK: declared in std/http, std/net or
 std/http.nomi:CrossOrigin.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:CrossOrigin.trusted_origins default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Display.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Entry.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Entry.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Error.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Error.from_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Error.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4288,13 +4319,16 @@ std/http.nomi:Response.write_timeout default	NETWORK: declared in std/http, std/
 std/http.nomi:Response.write_to	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ReverseProxy.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ReverseProxy.to	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Route.build	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Route.check	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Route.check_type	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Route.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Route.from_fragments	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Route.hash	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Route.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Route.parse	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Route.path	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Route.path_with	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Route.to	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Route.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Route.with_method	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Router.find	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Router.handler	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Router.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4357,9 +4391,11 @@ std/http.nomi:`!` failure UrlError	NETWORK: declared in std/http, std/net or std
 std/http.nomi:accept	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:accepted_codings	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:allow_query_semicolons	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:an unsupported type.to_with	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:answer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:basic_auth	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:brace_in_segment	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:brace_or_mux_reason	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:brace_rule	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:chunked_reader	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:chunked_writer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4412,13 +4448,16 @@ std/http.nomi:method_rule	NETWORK: declared in std/http, std/net or std/tls, so 
 std/http.nomi:multipart_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:multipart_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:multipart_raw_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:mux_pattern	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:mux_reason	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:nanos	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:not_found	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:one_edit_apart	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:pairs	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:param_fields	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:params_error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:parse_time	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:parts_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:pattern_reason	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:post	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:post_form	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:protocol_flags	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4438,6 +4477,8 @@ std/http.nomi:response_of	NETWORK: declared in std/http, std/net or std/tls, so 
 std/http.nomi:reverse_proxy	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:rooted	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:route_methods	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:route_path	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:route_wildcards	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:security_headers	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:security_headers default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:send	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4456,12 +4497,14 @@ std/http.nomi:text_of	NETWORK: declared in std/http, std/net or std/tls, so it i
 std/http.nomi:timeout	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:typed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:vary_on	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:wildcard_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_length	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_parts_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_request	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_response	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:without_hop_headers	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wrap_routes	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:wrap_serve	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:write_multipart	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http_testing.nomi:TestServer.close_client_connections	ran
 std/http_testing.nomi:TestServer.inspect	ran
@@ -4890,6 +4933,13 @@ std/net.nomi:serve	NETWORK: declared in std/http, std/net or std/tls, so it is n
 std/net.nomi:split_host_port	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:srv_records	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:unix	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/parse.nomi:Int.parse	ran
+std/parse.nomi:String.parse	ran
+std/parse.nomi:Unit.field_names	ran
+std/parse.nomi:Unit.field_texts	ran
+std/parse.nomi:Unit.parse_fields	ran
+std/parse.nomi:read_fields	ran
+std/parse.nomi:write_fields	ran
 std/passwords.nomi:Display.to_string	ran
 std/passwords.nomi:Pbkdf2.hash	ran
 std/passwords.nomi:Pbkdf2.inspect	ran
