@@ -236,6 +236,10 @@ type FileBodies struct {
 	// the first record.
 	ExprTypes     map[ast.Node]Type
 	ExpectedTypes map[ast.Node]Type
+	// RedundantAscriptions holds each `value as Type` whose value has that
+	// type without it (ascription.go), which the editor marks as
+	// unnecessary. Nil until the first record.
+	RedundantAscriptions map[*ast.Ascription]bool
 	// CheckedLiterals holds each typed literal whose tag implements
 	// CheckedLiteral (spec §18 *Checked literals*): its type is build's
 	// result in every quote style, and its check runs when the program is

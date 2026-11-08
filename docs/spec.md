@@ -2241,6 +2241,51 @@ unannotated binding (`f = fn x -> x`), a tuple element, a collection literal
 whose elements type nothing at the parameter's place, and the argument of a
 generic constructor with no expected type (`h = Some(fn x -> x)`).
 
+### Type ascription
+
+`value as Type` checks `value` with `Type` as its expected type, exactly as
+`x: Type = value` does, and is a `Type`. It gives a type where no
+annotation can stand: a field of an anonymous struct literal, an argument,
+a list element. An untagged literal takes the type its position gives it
+(§18 *Literals typed by their position*), and so do an empty collection and
+`None`:
+
+```nomi
+import {
+    std::http.Route
+    std::uuid.Uuid
+}
+
+once admin = #{
+    home: Route`GET /admin/{$}`,
+    user: `GET /admin/users/{id}` as Route<#{id: Uuid}>,
+    tags: [] as List<String>,
+}
+
+fn main() {
+    dbg admin.tags + ["new"] // ["new"]
+    dbg None as Maybe<Int> // None
+}
+```
+
+`as` converts nothing (*No Implicit Conversion*). It admits what
+assignability admits (§5 *Assignability*): a value as an interface it
+implements, an embedded type as its enum, a collection under type-argument
+conversion. Anything else is the annotation's error at the value: with
+`x: Int`, `x as Float` is `type mismatch: expected Float, got Int`, with
+the help `` `as` doesn't convert a value; write `Int.to_float(x)` ``. The
+help names the converting function for the scalar pairs a cast in another
+language covers (`Float.to_int`, `String.to_int`, `String.to_float`,
+`Int.to_string` and the like).
+
+`as` binds like `|>` (§8 *Operators and precedence*). Two in a row,
+`a as T as U`, are
+`` `as` can't follow another `as`: an expression has one ascribed type ``.
+An `as` whose value has the type without it changes nothing and is no
+error. Where the value is a name, a field read or a number literal
+(`x as Int` with `x: Int`), the language server marks the `as`
+unnecessary.
+
 ### No Implicit Conversion
 
 Taught in [Scalars & Strings](/scalars-and-strings/#numbers-booleans-operators).
@@ -3382,7 +3427,7 @@ Precedence, from loosest to tightest:
 | 3 | prefix `not` |
 | 4 | `==` `!=` `is` `in` |
 | 5 | `<` `>` `<=` `>=` |
-| 6 | `\|>` |
+| 6 | `\|>` `as` |
 | 7 | `..` `..=` |
 | 8 | `+` `-` `\|\|\|` `^^^` |
 | 9 | `*` `/` `%` `&&&` `<<<` `>>>` |
@@ -3397,6 +3442,10 @@ Precedence, from loosest to tightest:
   *Membership: `Contains`*).
 - Prefix `not` takes everything to its right that binds at least as tightly as
   `==` (*Logical operators*).
+- `as` takes a type, not an expression, on its right, and ascribes
+  everything to its left at its level, so `xs |> Iter.to_list() as
+  List<Int>` ascribes the pipeline and `a == b as T` is `a == (b as T)`. It
+  does not chain (§5 *Type ascription*).
 
 Other operator tokens: `?` and `!` (postfix, §11 *Propagating with `?`*, §11
 *Unwrapping with `!`*), `=` (binding, §6), `.` (field access and

@@ -480,6 +480,16 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	case *ast.Is:
 		return bl.isTest(t)
 
+	case *ast.Ascription:
+		if want := bl.g.typeOf(t.Type); irExistentialKind(want) {
+			// `Post{...} as Named`: the VM's existential is the concrete
+			// value, and the position that reads it erases it as it would
+			// the bare value (an argument, an annotated binding).
+			return bl.lower(t.Value)
+		}
+		v, k, ok := bl.annotatedValue(t.Value, t.Type)
+		return v, k, false, ok
+
 	case *ast.Unary:
 		if t.Op != "-" && t.Op != "not" && t.Op != "~~~" {
 			return ir.NoTemp, kindInvalid, false, false
@@ -3171,7 +3181,14 @@ func (bl *irScalarBuilder) bindingExpression(b *ast.Binding) (ir.Temp, kind, boo
 		v, k, _, ok := bl.lower(b.Value)
 		return v, k, ok
 	}
-	want := bl.g.typeOf(b.TypeAnnotation)
+	return bl.annotatedValue(b.Value, b.TypeAnnotation)
+}
+
+// annotatedValue lowers value checked against the written type te: an
+// annotated binding's initializer, or the value of `value as Type`, which
+// the checker checks as that binding's.
+func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.Temp, kind, bool) {
+	want := bl.g.typeOf(te)
 	// A local interface's existential (`widened: Clock = FakeClock{...}`)
 	// holds the concrete value, as an interface-typed field does.
 	existential := irExistentialKind(want)
@@ -3179,7 +3196,7 @@ func (bl *irScalarBuilder) bindingExpression(b *ast.Binding) (ir.Temp, kind, boo
 		bl.g.dc.note("a binding annotation outside the retained value domain: " + want.nomi())
 		return ir.NoTemp, kindInvalid, false
 	}
-	if list, isList := b.Value.(*ast.ListLit); isList && irAnnotatedNominalList(list, want) {
+	if list, isList := value.(*ast.ListLit); isList && irAnnotatedNominalList(list, want) {
 		v, k, _, ok := bl.listMakeOf(list, list.Items, nil, want.comp.parts[0])
 		return v, k, ok
 	}
@@ -3188,11 +3205,11 @@ func (bl *irScalarBuilder) bindingExpression(b *ast.Binding) (ir.Temp, kind, boo
 		// it unchanged at the interface's kind, the checker's type for the
 		// name: a record or tuple built from it (`#{d: d}`) then has the
 		// kind the checker gives it.
-		v, k, _, ok := bl.lowerTypedOperand(b.Value, want)
+		v, k, _, ok := bl.lowerTypedOperand(value, want)
 		if ok && k != want && bl.g.irBoxedErasure(want, k) {
 			// A value whose runtime type does not name its impl enters
 			// boxed with the type it has here (irboxed.go).
-			return bl.eraseBoxed(b.Value, v, want, k), want, true
+			return bl.eraseBoxed(value, v, want, k), want, true
 		}
 		if ok && k != want && !bl.g.irErases(want, k) {
 			bl.g.dc.note("a value of kind " + k.nomi() + " held as the existential " + want.nomi())
@@ -3202,7 +3219,7 @@ func (bl *irScalarBuilder) bindingExpression(b *ast.Binding) (ir.Temp, kind, boo
 		}
 		return v, want, true
 	}
-	v, k, _, ok := bl.lowerWant(b.Value, want)
+	v, k, _, ok := bl.lowerWant(value, want)
 	return v, k, ok
 }
 

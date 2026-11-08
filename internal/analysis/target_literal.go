@@ -78,6 +78,12 @@ func (c *checker) checkTargetTypedLiteral(node ast.Node, expected Type) (Type, b
 	}
 	twin := &ast.TaggedString{Tag: name, Raw: raw, Triple: triple, Parts: parts, Line: line, Col: col + len(name)}
 	twin.Span = span
+	if prev := c.fa.TargetLiterals[node]; prev != nil && prev.Tag == name {
+		// The literal checked again (an unannotated `once`'s value, which
+		// the inference phase checks before its file's check does) is the
+		// literal it was, so a reader keyed by node finds one twin.
+		twin = prev
+	}
 	if c.fa.TargetLiterals == nil {
 		c.fa.TargetLiterals = map[ast.Node]*ast.TaggedString{}
 		c.fa.TargetLiteralBuilds = map[*ast.TaggedString]*ast.FuncDef{}

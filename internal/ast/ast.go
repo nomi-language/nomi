@@ -833,6 +833,21 @@ type Is struct {
 func (*Is) NodeType() string { return "Is" }
 func (n *Is) LineNum() int   { return n.Line }
 
+// Ascription is `value as Type`: Value checked with Type as its expected
+// type, as `x: Type = value` checks it. It converts nothing. Line and Col
+// are the `as` keyword's.
+type Ascription struct {
+	TriviaCarrier
+	SpanCarrier
+	Value Node
+	Type  TypeExpr
+	Line  int
+	Col   int
+}
+
+func (*Ascription) NodeType() string { return "Ascription" }
+func (n *Ascription) LineNum() int   { return n.Line }
+
 type Binary struct {
 	TriviaCarrier
 	SpanCarrier

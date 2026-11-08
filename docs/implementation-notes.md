@@ -312,6 +312,18 @@ field's type from the field's symbol (`irbuild.fieldKind`), as it reads an
 inferred lambda parameter's. An interface keeps every field default, so a
 file checked against it infers the same type.
 
+**Type ascription** (`internal/analysis/ascription.go`). `value as Type`
+is an `ast.Ascription`, which the parser reads at `|>`'s precedence. The
+checker checks the value against the type as an annotated binding's value
+(`checkNodeExpecting`, then `unifyInto`), and for a name, a field read or a
+number literal first checks it alone in a
+trial whose effects are put back: when that gives the type already, the
+node goes in `FileAnalysis.RedundantAscriptions`, which the language server
+reports as an unnecessary-code hint, not an error. A hover on `as` reads a
+hover-only symbol at the keyword. The IR builder lowers it as an annotated
+binding's value (`annotatedValue`), and an ascription to an interface as
+its value, which the position that reads it erases.
+
 **Default type arguments** (`internal/analysis/default_type_args.go`). A
 declaration's type parameter that names a default keeps its resolved type
 on its `TypeParam_` (`Default`), which every instance shares through

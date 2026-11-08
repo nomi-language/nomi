@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 704
-declared-cases 3988
+records 705
+declared-cases 3994
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3744,6 +3744,18 @@ T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a key slot is one 
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a program's own type writes itself as another ToToml
 T ok <root>/tests/17-typed-literals/toml_literal_test.nomi :: a program's own type cannot write TOML text
 T test result: ok. 9 passed, 0 failed
+T
+C 17-typed-literals/type_ascription/type_ascription_test.nomi
+E 0
+N 6
+H 74b52832b5c615353fe6c8f4c8528d588c9ab8d4afa256053b6f782455d320ff
+T ok <root>/tests/17-typed-literals/type_ascription/type_ascription_test.nomi :: an ascription types an anonymous struct's fields
+T ok <root>/tests/17-typed-literals/type_ascription/type_ascription_test.nomi :: an ascription types an empty collection and None
+T ok <root>/tests/17-typed-literals/type_ascription/type_ascription_test.nomi :: an ascription admits what an annotation admits
+T ok <root>/tests/17-typed-literals/type_ascription/type_ascription_test.nomi :: an ascription types a whole pipeline
+T ok <root>/tests/17-typed-literals/type_ascription/type_ascription_test.nomi :: an ascription converts nothing
+T ok <root>/tests/17-typed-literals/type_ascription/type_ascription_test.nomi :: two ascriptions in a row are refused
+T test result: ok. 6 passed, 0 failed
 T
 C 17-typed-literals/typed_literals/html_tags.nomi
 E 1

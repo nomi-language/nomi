@@ -671,6 +671,8 @@ func emitNode(n ast.Node) Doc {
 		return emitUnary(v, followsOther)
 	case *ast.Is:
 		return emitIs(v)
+	case *ast.Ascription:
+		return emitAscription(v)
 	case *ast.Block:
 		// Flat form:   "{ expr }"
 		// Broken form: "{\n  stmt1\n  stmt2\n  ...\n}"
@@ -3720,6 +3722,16 @@ const notOperandPrecedence = 4
 // is True`.
 const isPrecedence = 4
 
+// ascriptionPrecedence is the binding level of `as` (the parser's, `|>`'s).
+const ascriptionPrecedence = 6
+
+// emitAscription writes `value as Type`. The value holds what binds at
+// least as tightly as `|>` bare, so `xs |> Iter.to_list() as List<Int>`
+// keeps its shape, and a looser operator keeps its parentheses.
+func emitAscription(v *ast.Ascription) Doc {
+	return Concat(emitOperand(v.Value, ascriptionPrecedence, followsOther), Text(" as "), emitTypeExpr(v.Type))
+}
+
 // emitIs writes `value is Pattern` with one space on each side of `is`. A
 // pattern that is an `or` (or names one with `as`) keeps its parentheses,
 // since a bare `or` after the pattern is the Boolean `or`.
@@ -4029,6 +4041,9 @@ func emitOperand(child ast.Node, minPrec int, next follower) Doc {
 		return Concat(Text("("), emit(child), Text(")"))
 	}
 	if _, ok := child.(*ast.Is); ok && minPrec > isPrecedence {
+		return Concat(Text("("), emit(child), Text(")"))
+	}
+	if _, ok := child.(*ast.Ascription); ok && minPrec > ascriptionPrecedence {
 		return Concat(Text("("), emit(child), Text(")"))
 	}
 	if next == followsOther {

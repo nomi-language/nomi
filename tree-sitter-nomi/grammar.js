@@ -90,6 +90,13 @@ module.exports = grammar({
     // `if #P{x, y} = p {`: a punned field is a struct literal's field or a
     // struct pattern's until the `=` after the `}` decides.
     [$.struct_construction, $.pattern_field],
+    // `x as T` is an ascription, or a pattern named `T` read in its
+    // expression spelling, until an `=` after it decides.
+    [$._expression_as_pattern, $.ascription_expression, $.unary_expression],
+    [$._expression_as_pattern, $.ascription_expression],
+    [$._expression_as_pattern, $.binary_expression, $.ascription_expression],
+    [$._simple_type, $._expression_as_pattern],
+    [$.lambda, $._expression_as_pattern, $.ascription_expression],
     // `if #[.., z] = v` and `if #[.., z] == v`: a `..` is a vector
     // pattern's or a vector literal's bare spread, and a name after it the
     // pattern's rest or the spread's head, until the `=` or `==` decides.
@@ -1125,6 +1132,7 @@ module.exports = grammar({
       alias($.lambda_body_try_expression, $.try_expression),
       $.lambda_body_binary_expression,
       alias($.lambda_body_is_expression, $.is_expression),
+      alias($.lambda_body_ascription_expression, $.ascription_expression),
       $.lambda_body_range_expression,
       $.lambda_body_unary_expression,
       $.dbg_expression,
@@ -1514,6 +1522,7 @@ module.exports = grammar({
       $.unwrap_expression,
       $.binary_expression,
       $.is_expression,
+      $.ascription_expression,
       $.range_expression,
       $.unary_expression,
       $.pipe_expression,
@@ -1576,6 +1585,7 @@ module.exports = grammar({
       $.type_field_access,
       $.binary_expression,
       $.is_expression,
+      $.ascription_expression,
       $.range_expression,
       $.unary_expression,
       $.pipe_expression,
@@ -2095,6 +2105,13 @@ module.exports = grammar({
     // `x is P == b`), which this grammar reads left to right.
     is_expression: $ => prec.left(4, seq(field('value', $._expression), 'is', field('pattern', $._case_pattern))),
     lambda_body_is_expression: $ => prec.left(4, seq(field('value', $._lambda_body_expression), 'is', field('pattern', $._case_pattern))),
+
+    // `value as Type`: the value checked with the type as its expected
+    // type. It binds like `|>` (6) and reads left to right with it, so
+    // `xs |> Iter.to_list() as List<Int>` ascribes the whole pipeline. The
+    // compiler rejects `a as T as U`, which this grammar reads left to right.
+    ascription_expression: $ => prec.left(6, seq(field('value', $._expression), 'as', field('type', $._type))),
+    lambda_body_ascription_expression: $ => prec.left(6, seq(field('value', $._lambda_body_expression), 'as', field('type', $._type))),
 
     // Range literal — bounded binary form only (`1..5`, `1..=5`).
     // Open-ended forms (`..5`, `1..`, `..`) were removed in favour of

@@ -2049,6 +2049,24 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			}
 			left = right
 
+		case token.AS:
+			// `value as Type` (spec §5 *Type ascription*).
+			if prev, chained := left.(*ast.Ascription); chained {
+				return nil, ParseError{Line: tok.Line, Col: tok.Col,
+					Message: "`as` can't follow another `as`: an expression has one ascribed type",
+					Hints:   []string{fmt.Sprintf("keep the type the value needs: `... as %s`, or drop this one", prev.Type.TypeString())}}
+			}
+			p.advance() // consume AS
+			if p.atEnd() || p.peek().Line != tok.Line && p.peek().Type == token.NEWLINE {
+				return nil, errorAt(tok.Line, tok.Col, "expected a type after `as`: `value as Type`")
+			}
+			te, err := p.parseTypeAnnotation()
+			if err != nil {
+				return nil, err
+			}
+			left = &ast.Ascription{Value: left, Type: te, Line: tok.Line, Col: tok.Col}
+			p.recordSpan(left, start)
+
 		case token.IS:
 			if err := chainedWithIs(left, tok); err != nil {
 				return nil, err
@@ -3893,7 +3911,10 @@ func canStartRangeOperand(tt token.TokenType) bool {
 
 func infixPrecedence(tt token.TokenType) int {
 	switch tt {
-	case token.PIPE:
+	// `as` shares `|>`'s level and its left-to-right reading, so
+	// `xs |> Iter.to_list() as List<Int>` ascribes the whole pipeline, and
+	// a comparison's operand holds it: `a == b as T` is `a == (b as T)`.
+	case token.PIPE, token.AS:
 		return 6
 	case token.OR:
 		return 2

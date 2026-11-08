@@ -307,6 +307,9 @@ func (c *hintCollector) walkNode(node ast.Node) {
 	case *ast.Is:
 		c.walkNode(n.Value)
 
+	case *ast.Ascription:
+		c.walkNode(n.Value)
+
 	case *ast.Return:
 		c.walkNode(n.Value)
 
@@ -525,6 +528,8 @@ func nodePosition(node ast.Node) (int, int) {
 	case *ast.Unary:
 		return n.Line, n.Col
 	case *ast.Is:
+		return nodePosition(n.Value)
+	case *ast.Ascription:
 		return nodePosition(n.Value)
 	case *ast.Binary:
 		return n.Line, n.Col

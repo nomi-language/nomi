@@ -4733,6 +4733,11 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.Unary:
 		b.walkNode(n.Right, scope)
 
+	case *ast.Ascription:
+		b.walkNode(n.Value, scope)
+		b.walkTypeExpr(n.Type, scope)
+		b.recordImportedTypeRefs(n.Type, scope)
+
 	case *ast.Is:
 		// The pattern is read in a scope of its own, as a `case` arm's is;
 		// a name it binds is the checker's error, and reaches nothing.

@@ -143,6 +143,10 @@ test result: ok. 1 passed, 0 failed
 - A field with a default may leave out its type when the default alone
   tells it: `misses = 0` is an `Int` field. An empty collection, `None` or a
   `.Variant` needs the type written: `guessed: Set<String> = %[]`.
+- `value as Type` checks the value with the type expected, as
+  `x: Type = value` does, where no annotation can stand: `[] as
+  List<String>` inside an anonymous struct literal. It converts nothing:
+  `x as Float` with `x: Int` is an error; write `Int.to_float(x)`.
 - A type parameter may have a default, `Route<P = Unit>`. In a type
   position a left-out argument is the default, so `route: Route` takes only
   a `Route<Unit>`; it is never a type to infer.

@@ -5201,6 +5201,15 @@
           "value": "is_expression"
         },
         {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "lambda_body_ascription_expression"
+          },
+          "named": true,
+          "value": "ascription_expression"
+        },
+        {
           "type": "SYMBOL",
           "name": "lambda_body_range_expression"
         },
@@ -7206,6 +7215,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "ascription_expression"
+        },
+        {
+          "type": "SYMBOL",
           "name": "range_expression"
         },
         {
@@ -7444,6 +7457,10 @@
         {
           "type": "SYMBOL",
           "name": "is_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "ascription_expression"
         },
         {
           "type": "SYMBOL",
@@ -10867,6 +10884,64 @@
         ]
       }
     },
+    "ascription_expression": {
+      "type": "PREC_LEFT",
+      "value": 6,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "value",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_expression"
+            }
+          },
+          {
+            "type": "STRING",
+            "value": "as"
+          },
+          {
+            "type": "FIELD",
+            "name": "type",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_type"
+            }
+          }
+        ]
+      }
+    },
+    "lambda_body_ascription_expression": {
+      "type": "PREC_LEFT",
+      "value": 6,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "value",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_lambda_body_expression"
+            }
+          },
+          {
+            "type": "STRING",
+            "value": "as"
+          },
+          {
+            "type": "FIELD",
+            "name": "type",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_type"
+            }
+          }
+        ]
+      }
+    },
     "range_expression": {
       "type": "PREC_LEFT",
       "value": 7,
@@ -12749,6 +12824,29 @@
     [
       "struct_construction",
       "pattern_field"
+    ],
+    [
+      "_expression_as_pattern",
+      "ascription_expression",
+      "unary_expression"
+    ],
+    [
+      "_expression_as_pattern",
+      "ascription_expression"
+    ],
+    [
+      "_expression_as_pattern",
+      "binary_expression",
+      "ascription_expression"
+    ],
+    [
+      "_simple_type",
+      "_expression_as_pattern"
+    ],
+    [
+      "lambda",
+      "_expression_as_pattern",
+      "ascription_expression"
     ],
     [
       "_collection_items",

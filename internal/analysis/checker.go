@@ -1332,6 +1332,8 @@ func nodeLineCol(n ast.Node) (int, int) {
 		return v.Line, v.Col
 	case *ast.Is:
 		return v.Line, v.Col
+	case *ast.Ascription:
+		return v.Line, v.Col
 	case *ast.FieldAccess:
 		return v.Line, v.Col
 	case *ast.StructLit:
@@ -3456,6 +3458,8 @@ func exprStartLineCol(n ast.Node) (int, int) {
 		return e.Line, e.Col
 	case *ast.Is:
 		return exprStartLineCol(e.Value)
+	case *ast.Ascription:
+		return exprStartLineCol(e.Value)
 	case *ast.FieldAccess:
 		return exprStartLineCol(e.Object)
 	default:
@@ -5103,6 +5107,9 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.Is:
 		return c.checkIs(n)
+
+	case *ast.Ascription:
+		return c.checkAscription(n)
 
 	case *ast.Call:
 		return c.checkCall(n, nil)

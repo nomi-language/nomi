@@ -78,6 +78,7 @@ func (fb FileBodies) clone() FileBodies {
 	out.ElselessIfs = maps.Clone(fb.ElselessIfs)
 	out.ExprTypes = maps.Clone(fb.ExprTypes)
 	out.ExpectedTypes = maps.Clone(fb.ExpectedTypes)
+	out.RedundantAscriptions = maps.Clone(fb.RedundantAscriptions)
 	out.CheckedLiterals = maps.Clone(fb.CheckedLiterals)
 	out.TargetLiterals = maps.Clone(fb.TargetLiterals)
 	out.TargetLiteralBuilds = maps.Clone(fb.TargetLiteralBuilds)
