@@ -1674,6 +1674,16 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 		g.popScope()
 		return
 	}
+	if sig.dict != nil {
+		// A bounded generic's erased body has no IR: a type parameter has no
+		// representation there. Nothing names it either: a call and a function
+		// value each lower an instance of the template irMonoTemplate derives,
+		// and another file's call instantiates it in its own file
+		// (siblinggeneric.go). Lowering the erased body would only record a
+		// decline for a function no program can reach (std/parse's
+		// `read_fields`, lowered with every listed module that imports it).
+		return
+	}
 
 	g.pushScope()
 	// A destructuring parameter's names come out of the parameter's value in

@@ -2138,11 +2138,6 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 		// A body with a tail plan is `tail`'s shape, not this one.
 		g.dc.note("a tail plan")
 		return nil, false
-	case sig.dicts != 0:
-		// A bounded generic takes dictionaries, and a type parameter has no
-		// representation in this IR at all.
-		g.dc.note("a bounded generic's dictionaries")
-		return nil, false
 	case !sh.patternOK:
 		// A destructuring parameter that did not lower leaves the prologue
 		// PARTIAL — some names bound at an invalid kind, some projections

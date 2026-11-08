@@ -1464,7 +1464,9 @@ taken as it comes ([REPL](#repl)).
 
 A generic function, type or impl is specialized to each set of concrete type
 arguments a program uses it at. Inside a body, `T` is a known type, and
-`T.format(x)` calls that type's implementation directly.
+`T.format(x)` calls that type's implementation directly. A bounded generic
+function's declaration lowers no body of its own (`funcDecl`): every call,
+function value and other file's call names an instance.
 
 Interface calls on existentials dispatch at run time. An interface-typed
 parameter, field or collection element erases its concrete type (spec §4).
