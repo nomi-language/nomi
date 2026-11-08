@@ -947,15 +947,19 @@ fn from_bindings(a: Int, b: Int) -> Range<Int> { a..b }
 	expectNoStdlibErrors(t, errs)
 }
 
+// A Range is an Iter only where its element is Discrete, so a Range<String>
+// is one error, String's missing Discrete, not also the Range's missing Iter.
 func TestNonIntRangeDoesNotMaterializeToList(t *testing.T) {
-	_, errs := checkSourceWithStdlib(`
+	fa, errs := checkSourceWithStdlib(`
 fn f() -> List<String> { Iter.to_list("a".."z") }
 `)
+	errs = append(errs, analysis.FinalizeCoherence(fa)...)
 	if len(errs) == 0 {
 		t.Fatalf("expected Range<String> to fail Iter materialization")
 	}
-	if !strings.Contains(errs[0].Message, "does not implement Iter") {
-		t.Fatalf("expected Iter error, got: %v", errs)
+	const want = "no impl of `Discrete` for `String` (required via interface-typed param/field)"
+	if len(errs) != 1 || errs[0].Message != want {
+		t.Fatalf("want the one error %q, got: %v", want, errs)
 	}
 }
 

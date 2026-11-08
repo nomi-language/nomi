@@ -3692,6 +3692,13 @@ fn main() {
   impl does not take is `` the value `in` looks for: expected Int, got String
   `` for `"a" in [1, 2]`, and `1 in %{"a" => 1}` is `` the value `in` looks
   for: expected String, got Int ``.
+- `List` and `Vector` implement `Contains` where their element is
+  `Equatable`. An element type that is not is one error, the element's, at
+  the collection: `p in [p]` for a struct `P` with no `Equatable` is ``no
+  impl of `Equatable` for `P` (required via membership test `in`)``, with
+  the help to derive or implement it. A program's impl with a bound on its
+  element is reported the same way. A `Set` and a `Map` need no impl of
+  their element or key (§5 *Hashing and keys*), so `p in %[p]` is accepted.
 - Elements compare as `==` does, so Float equality is reflexive here (§5
   *Equality*): a `NaN` element is found by `NaN`.
 
