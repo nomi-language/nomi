@@ -14175,6 +14175,9 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			}
 			hint := emptyCollectionLiteralHint(c.reg.Lookup(tqTypeName), n.Field.Name)
 			if hint == "" {
+				hint = membershipHint(stdCollectionName(c.reg.Lookup(tqTypeName)), n.Field.Name)
+			}
+			if hint == "" {
 				hint = didYouMean(n.Field.Name, c.typeMemberNames(tqTypeName))
 			}
 			c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
@@ -14230,7 +14233,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				"type parameter `%s` has no field '%s'", rt.Name_, n.Field.Name)}.WithHint(c.typeParamFunctionNotFieldHint(rt, n.Field.Name, n.Object)))
 		case *AnonStructType, *TupleType, *PrimitiveType, *ListType, *MapType, *FuncType:
 			c.report(c.methodCallError(n, objTy, fmt.Sprintf(
-				"%s has no field '%s'", rt, n.Field.Name)))
+				"%s has no field '%s'", rt, n.Field.Name)).WithHint(membershipHint(stdCollectionName(rt), n.Field.Name)))
 		}
 	}
 	return nil

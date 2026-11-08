@@ -359,6 +359,18 @@
 //     the name settles the path, including one inside a lambda. The flow is
 //     the unreachable-code rule's shape (alwaysExits) carried with a state,
 //     since the analyzer has no control-flow graph.
+//   - `released-value-escapes` (defer_escape.go, checkDeferredEscapes):
+//     every `defer` in the body, acquisition or not, whose call takes a
+//     name or field path of a Release type. The path's name and fields
+//     (releasePath) are tainted; the later statements of the `defer`'s
+//     block are scanned in order, a binding whose value carries a tainted
+//     path taints its own name, and the first `return` (outside a lambda)
+//     or the block's value, when markDropped did not drop it, that carries
+//     one is reported at the `defer`. A path carries when it is a prefix
+//     of a tainted one (`db` for `db.conn`), or extends one with a value
+//     of a Release type; constructors, literals, `if`, `case`, blocks and
+//     a lambda's references carry what they hold. Other calls are uses,
+//     as for the hand-on rule.
 //
 // Each error carries a parser.Fix, which the language server offers as a
 // quick fix. "Release `w`" inserts the `defer` on the line after the

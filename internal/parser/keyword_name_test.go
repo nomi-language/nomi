@@ -1,0 +1,40 @@
+package parser
+
+import (
+	"testing"
+
+	"github.com/nomi-language/nomi/internal/lexer"
+)
+
+// A reserved word written as a name gets an error that names the word,
+// what it is for, and a name to write instead.
+func TestKeywordAsNameSaysItIsAKeyword(t *testing.T) {
+	for src, want := range map[string]string{
+		"fn apply(todo: Int, patch: Int) -> Int { patch }":       "line 1, col 10: `todo` is a keyword (a placeholder for unwritten code), so it can't name a parameter; name it something else, such as `item`",
+		"fn main() {\n    x = fn test -> 1\n}":                   "line 2, col 12: `test` is a keyword (declares a test), so it can't name a parameter; name it something else, such as `check`",
+		"fn main() {\n    todo = 1\n}":                           "line 2, col 5: `todo` is a keyword (a placeholder for unwritten code), so it can't name a binding; name it something else, such as `item`",
+		"fn main() {\n    for = 2\n}":                            "line 2, col 5: `for` is a keyword (names the type an `impl` is for), so it can't name a binding; name it something else, such as `target`",
+		"fn main() {\n    case 1 {\n        type -> 1\n    }\n}": "line 3, col 9: `type` is a keyword (declares a distinct type), so it can't name a binding; name it something else, such as `kind`",
+		"struct S {\n    when: Int\n}":                           "line 2, col 5: `when` is a keyword (an arm's guard), so it can't name a field; name it something else, such as `condition`",
+		"enum E {\n    A{in: Int}\n}":                            "line 2, col 7: `in` is a keyword (tests membership, `x in collection`), so it can't name a field; name it something else, such as `input`",
+		"fn main() {\n    s = S{test: 1}\n}":                     "line 2, col 11: `test` is a keyword (declares a test), so it can't name a field; name it something else, such as `check`",
+		"fn todo() {}":                                           "line 1, col 4: `todo` is a keyword (a placeholder for unwritten code), so it can't name a function; name it something else, such as `item`",
+	} {
+		if err := parseError(t, src); err.Error() != want {
+			t.Errorf("%q:\n got  %s\n want %s", src, err, want)
+		}
+	}
+}
+
+// A name that a keyword only prefixes (`todos`, `tests`) is an ordinary
+// name.
+func TestKeywordAsNameAcceptsNamesThatAreNotKeywords(t *testing.T) {
+	for _, src := range []string{
+		"fn apply(item: Int, todos: Int) -> Int { todos }",
+		"struct S {\n    kind: Int\n    tests: Int\n}",
+	} {
+		if _, err := Parse(lexer.Lex(src)); err != nil {
+			t.Errorf("%q: the parser rejects this: %v", src, err)
+		}
+	}
+}

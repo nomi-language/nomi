@@ -184,6 +184,11 @@ These words are reserved and cannot name anything:
 `return`, `self`, `struct`, `tap`, `test`, `then`, `todo`, `type`,
 `typealias`, `unreachable`, `when`, `where`, `with`.
 
+One written as a parameter, a binding, a field or a function's name is the
+error `` `todo` is a keyword (a placeholder for unwritten code), so it
+can't name a parameter; name it something else, such as `item` ``, which
+says what the word is for and offers another name.
+
 `when` stands only before an arm's guard (§10 *Guards*). `extern` has no
 construct: `extern fn` is the error
 ``runtime-provided declarations use `host fn`, not `extern fn` ``, and
@@ -4614,6 +4619,38 @@ the error `` `r` is never released; write `defer Reader.close_quietly(r)`
 after it, or return it ``, at the binding, which names the type's usual
 release. A `defer` inside an `if` releases on one path only, so it does not
 count.
+
+**A released value stays in its block.** A deferred call runs when its block
+ends, so a value it releases is released by the time anything outside the
+block sees it. When a `defer` calls a function given a value of a Release
+type, written as a name or a field path (`db`, `db.conn`), that value must
+not leave the `defer`'s block after it: not as the block's value, not in a
+`return`, not inside a literal or a constructor that does (`Ok(r)`,
+`App{store: db}`), not through a name bound to one, and not captured by a
+lambda that does. A value holding the released one counts too:
+`defer sql.close_quietly(db.conn)` releases part of `db`, so `db` stays in
+the block as well. Each is the error `` this `defer` releases `db.conn` when
+the block ends, but `db` leaves the block as its value; defer the release
+where `db` is finally used, or hand `db` on without deferring it here ``, at
+the `defer`. Using the value in the block, passing it to a call, and a
+`defer` in an outer block are fine.
+
+```nomi
+fn open_app(kind: String, path: String) -> Result<App, sql.Error> {
+    store = case kind {
+        "sqlite" -> {
+            db = sqlite_store.open(path)?
+            defer sql.close_quietly(db.conn) // error: `db` leaves the block as its value
+            db
+        }
+
+        _ ->
+            memory_store()
+    }
+
+    Ok(App{store})
+}
+```
 
 **A deferred discard needs a commit on every normal return.** When the
 deferred call is a Commit type's usual release (`Writer.discard`, which drops

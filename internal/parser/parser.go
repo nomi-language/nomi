@@ -1300,6 +1300,11 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	if err := p.confusedStmt(); err != nil {
 		return nil, err
 	}
+	if p.peekAt(1).Type == token.EQ {
+		if err := keywordAsName(p.peek(), "a binding"); err != nil {
+			return nil, err
+		}
+	}
 	if p.peek().Type == token.EXPORT {
 		return p.parseExportFunc()
 	}
@@ -5387,6 +5392,9 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 			if err := p.doubledComma(); err != nil {
 				return nil, nil, err
 			}
+			if err := keywordAsName(tok, "a binding"); err != nil {
+				return nil, nil, err
+			}
 			return nil, nil, errorAt(tok.Line, tok.Col, "unexpected %s in case pattern", tokenShown(tok))
 		}
 	} else {
@@ -5807,6 +5815,9 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 			if err := p.doubledComma(); err != nil {
 				return nil, err
 			}
+			if err := keywordAsName(p.peek(), "a field"); err != nil {
+				return nil, err
+			}
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct literal")
 		}
 		fieldTok := p.peek()
@@ -6043,6 +6054,11 @@ func (p *Parser) parseGoSelectorBinding() (string, string, token.Token, token.To
 
 func (p *Parser) parseFunctionHeaderName(tok token.Token, keyword string, allowImplQualifier bool) (string, token.Token, ast.TypeExpr, bool, error) {
 	if p.atEnd() || (p.peek().Type != token.IDENT && p.peek().Type != token.TYPE_IDENT) {
+		if !p.atEnd() && p.peekAt(1).Type == token.LPAREN {
+			if err := keywordAsName(p.peek(), "a function"); err != nil {
+				return "", token.Token{}, nil, false, err
+			}
+		}
 		return "", token.Token{}, nil, false, errorAt(tok.Line, tok.Col, "expected function name after '%s'", keyword)
 	}
 	segments := []token.Token{p.peek()}
@@ -6127,6 +6143,11 @@ func (p *Parser) parseFuncParamList(tok token.Token) ([]ast.Param, []ast.Trivia,
 // function type when what follows that type ends a parameter (`,`, `->` or
 // `=`), and otherwise the parenthesized type alone.
 func (p *Parser) parseParamPattern(lambda bool) (ast.Param, error) {
+	if tok := p.peek(); tok.Type != token.SELF {
+		if err := keywordAsName(tok, "a parameter"); err != nil {
+			return ast.Param{}, err
+		}
+	}
 	pat, err := p.parseSinglePattern()
 	if err != nil {
 		return ast.Param{}, err
@@ -7142,6 +7163,9 @@ func (p *Parser) parseEnumVariant(enumName string) (v ast.EnumVariant, err error
 				}
 			}
 			if p.peek().Type != token.IDENT {
+				if err := keywordAsName(p.peek(), "a field"); err != nil {
+					return ast.EnumVariant{}, err
+				}
 				return ast.EnumVariant{}, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct variant")
 			}
 			fieldTok := p.peek()
@@ -7998,6 +8022,11 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 		case tk.Type == token.IDENT:
 			// Bare field — parsed below.
 		default:
+			if p.peekAt(1).Type == token.COLON {
+				if err := keywordAsName(tk, "a field"); err != nil {
+					return nil, err
+				}
+			}
 			return nil, errorAt(tk.Line, tk.Col, "expected field name in struct `%s` body, got %s", name, tokenShown(tk))
 		}
 
@@ -8176,6 +8205,11 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 				return nil, err
 			}
 			start, at := p.pos, p.peek()
+			if p.peekAt(1).Type == token.COLON {
+				if err := keywordAsName(at, "a field"); err != nil {
+					return nil, err
+				}
+			}
 			errs := len(p.errors)
 			val, err := p.parseExpr(1)
 			if err != nil {
@@ -8706,6 +8740,9 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		if err := p.doubledComma(); err != nil {
 			return nil, err
 		}
+		if err := keywordAsName(tok, "a binding"); err != nil {
+			return nil, err
+		}
 		return nil, errorAt(tok.Line, tok.Col, "unexpected %s in pattern", tokenShown(tok))
 	}
 }
@@ -9144,6 +9181,9 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 		}
 		if p.peek().Type != token.IDENT {
 			if err := p.doubledComma(); err != nil {
+				return nil, err
+			}
+			if err := keywordAsName(p.peek(), "a field"); err != nil {
 				return nil, err
 			}
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct pattern")
