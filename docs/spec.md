@@ -2237,6 +2237,14 @@ bucket. Every other value hashes structurally, as a derived `Hashable` does
 order, so `#{b: 2, a: 1}` hashes as `#(1, 2)` does. Map equality and hashing
 ignore order. An `impl Hashable` must give equal values equal hashes.
 
+A key or element needs equality, not an impl: `%{p => 1}`, `%[p]`,
+`Iter.to_set` and `Iter.group_by` take a struct `P` with no `Equatable` or
+`Hashable` of its own, as `p == p` does. Implementing the interface is
+what a bound and a derive need, as for `Equatable`: `where T: Hashable`
+refuses `P`, and `derive Hashable for W` over a field of type `P`, `List<P>`
+or `#(Int, P)` is ``no impl of `Hashable` for `P` (required via `derive
+Hashable for W`, field `f`)`` (§12 *Derive*).
+
 #### Ordering requires a declared `Comparable`
 
 `<`, `>`, `<=` and `>=` call `Comparable.compare`, and a type has no
@@ -3692,6 +3700,13 @@ fn main() {
   impl does not take is `` the value `in` looks for: expected Int, got String
   `` for `"a" in [1, 2]`, and `1 in %{"a" => 1}` is `` the value `in` looks
   for: expected String, got Int ``.
+- `List` and `Vector` implement `Contains` where their element is
+  `Equatable`. An element type that is not is one error, the element's, at
+  the collection: `p in [p]` for a struct `P` with no `Equatable` is ``no
+  impl of `Equatable` for `P` (required via membership test `in`)``, with
+  the help to derive or implement it. A program's impl with a bound on its
+  element is reported the same way. A `Set` and a `Map` need no impl of
+  their element or key (§5 *Hashing and keys*), so `p in %[p]` is accepted.
 - Elements compare as `==` does, so Float equality is reflexive here (§5
   *Equality*): a `NaN` element is found by `NaN`.
 
@@ -6248,7 +6263,11 @@ fn main() {
   implement an interface for, the help says so: ``only std can implement
   `Equatable` for `Json.ShapeError`; wrap it in a type of your own that
   implements `Equatable` ``. Every derivable interface but `Debug`, which
-  every type has, is checked. An interface-typed field is not checked there,
+  every type has, is checked. A field of a tuple or anonymous struct type
+  is checked part by part, since it implements `Equatable`, `Hashable`,
+  `Display` (and, for a tuple, `Comparable`) when each part does:
+  `f: #(Int, P)` is ``no impl of `Hashable` for `P` (required via `derive
+  Hashable for W`, field `f`)``. An interface-typed field is not checked there,
   since its concrete type is known only at run time. A function has no
   equality, so a field that is or holds one cannot take a derived
   `Equatable`, `Hashable` or `Comparable`: ``no impl of `Equatable` for `(Int)

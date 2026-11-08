@@ -11,7 +11,7 @@ import (
 // and those sites are no note of the program's error.
 func TestPublishedDiagnostics_MissingImplNotesStayInTheProgram(t *testing.T) {
 	src := "import std::io\nimport std::json.Json\n\nstruct Error {\n    message: String\n}\n\nfn main() {\n    e = Error{message: \"x\"}\n    io.inspect(e in [e])\n    io.inspect(e in [e, e])\n    io.inspect(Json.String(\"a\"))\n}\n"
-	d := findDiag(t, publishedFor(t, NewServer(), src, true), "no impl of `Equatable` for `main.Error` (required via operator)")
+	d := findDiag(t, publishedFor(t, NewServer(), src, true), "no impl of `Equatable` for `main.Error` (required via membership test `in`)")
 	if got := rangeText(d.Range); got != "9:20-9:21" {
 		t.Errorf("range %s, want the first `in` at 9:20-9:21", got)
 	}
@@ -19,7 +19,7 @@ func TestPublishedDiagnostics_MissingImplNotesStayInTheProgram(t *testing.T) {
 		t.Fatalf("related = %+v, want only the second `in`", d.RelatedInformation)
 	}
 	r := d.RelatedInformation[0]
-	if r.Location.URI != spanURI || rangeText(r.Location.Range) != "10:20-10:20" || r.Message != "also required here via operator" {
+	if r.Location.URI != spanURI || rangeText(r.Location.Range) != "10:20-10:20" || r.Message != "also required here via membership test `in`" {
 		t.Errorf("related = %+v, want the second `in` in main.nomi", r)
 	}
 	for _, r := range d.RelatedInformation {

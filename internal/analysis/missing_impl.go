@@ -813,6 +813,9 @@ func formatRecordingVia(rec Recording) string {
 		}
 		return "ordering operator"
 	case RecordingKindOperator:
+		if rec.Op == "in" {
+			return "membership test `in`"
+		}
 		if rec.Op != "" {
 			if opIface, ok := operatorInterfaceForOp(rec.Op); ok {
 				return fmt.Sprintf("%s operator `%s`", opIface.Verb, rec.Op)
@@ -852,11 +855,51 @@ func (c *checker) implBoundsUnmetByNamedTypes(concrete Type, bound *InterfaceTyp
 			if typeSatisfiesInterfaceForImplMatch(arg, b, c.implsContext(), c.implTypeArgsContext(), nil) {
 				continue
 			}
-			if concreteTypeName(resolveTypeVar(arg)) == "" {
+			if !c.unmetDemandReachesNamedTypes(arg, b) {
 				return false
 			}
 			unmet = true
 		}
+	}
+	return unmet
+}
+
+// unmetDemandReachesNamedTypes reports whether the demand that t, which
+// misses bound, implement it is recorded at named types alone: t is one, or
+// a tuple or anonymous struct whose parts that miss the bound are, as
+// recordConformanceRecording splits an Equatable, Hashable or Display demand
+// (and a tuple's Comparable one) into its parts'.
+func (c *checker) unmetDemandReachesNamedTypes(t Type, bound *InterfaceType) bool {
+	resolved := resolveTypeVar(t)
+	if concreteTypeName(resolved) != "" {
+		return true
+	}
+	var parts []Type
+	switch bound.Name {
+	case "Equatable", "Hashable", "Display":
+		ps, ok := displayParts(resolved)
+		if !ok {
+			return false
+		}
+		parts = ps
+	case "Comparable":
+		tup, ok := resolved.(*TupleType)
+		if !ok {
+			return false
+		}
+		parts = tup.Elems
+	default:
+		return false
+	}
+	unmet := false
+	for _, p := range parts {
+		if typeSatisfiesInterfaceForImplMatch(p, bound, c.implsContext(), c.implTypeArgsContext(), nil) {
+			continue
+		}
+		if !c.unmetDemandReachesNamedTypes(p, bound) {
+			return false
+		}
+		unmet = true
 	}
 	return unmet
 }

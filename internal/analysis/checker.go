@@ -7281,7 +7281,7 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 	c.fa.RecordManifest(name, opIface.Interface,
 		Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOperator, Op: n.Op})
 	c.recordArithmeticImpl(n, opIface, leftResolved, chosen)
-	c.recordImplReceiverBoundConformances(leftResolved, opIface.Interface, c.recPos(n.Line, n.Col), RecordingKindOperator)
+	c.recordImplReceiverBoundConformances(leftResolved, opIface.Interface, Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOperator, Op: n.Op})
 	return c.checkOperatorRhs(n, opIface, right, rhsExpected, result)
 }
 
@@ -8169,7 +8169,7 @@ func (c *checker) checkBitwiseNot(n *ast.Unary, operand Type) Type {
 	case 1:
 		c.fa.RecordManifest(name, iface,
 			Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOperator, Op: n.Op})
-		c.recordImplReceiverBoundConformances(resolved, iface, c.recPos(n.Line, n.Col), RecordingKindOperator)
+		c.recordImplReceiverBoundConformances(resolved, iface, Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOperator, Op: n.Op})
 		return cands[0].args[0]
 	case 0:
 		c.addError(n.Line, n.Col, fmt.Sprintf(
@@ -9176,7 +9176,7 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 	if name := interfaceImplName(resolveTypeVar(left)); name != "" {
 		c.fa.RecordManifest(name, opIface.Interface,
 			Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindCallSite})
-		c.recordImplReceiverBoundConformances(left, opIface.Interface, c.recPos(n.Line, n.Col), RecordingKindCallSite)
+		c.recordImplReceiverBoundConformances(left, opIface.Interface, Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindCallSite})
 	}
 	if fa, ok := n.Func.(*ast.FieldAccess); ok {
 		c.attachDispatchImplForInterfaceKey(fa, opIface.Interface, fmt.Sprintf("%s<%s, %s>", opIface.Interface, rhsExpected, result), left)
@@ -9972,6 +9972,14 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	}
 	if iface, ok := param.(*InterfaceType); ok {
 		if !c.typeImplementsInterface(argTy, iface.Name, c.recPos(line, col), RecordingKindInterfaceTypedParam) {
+			if c.implBoundsUnmetByNamedTypes(argTy, iface) {
+				// `List<P>` has Contains only where P is Equatable: the
+				// argument's demand, recorded with the call's, reaches P,
+				// and the missing-impl report names P with its own help.
+				// Saying List<P> lacks Contains too would be a second,
+				// vaguer error for the one missing impl.
+				return
+			}
 			if pipe != nil {
 				c.report(c.pipeHeadNotImplemented(pipe, iface.Name, argTy))
 				return
@@ -10598,8 +10606,11 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// Unify argument type against the (original) parameter type to solve more params.
 		// When the parameter shape constrains the argument (e.g. Iter<#(K, V)>
 		// vs a List of non-tuple values), surface the mismatch as a type error.
+		argErrored := false
 		if err := c.unifyInto(ft.Params[slot], argTy, subs); err != nil {
+			before := len(c.errors)
 			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
+			argErrored = len(c.errors) > before
 		}
 
 		// Conformance recording for concrete-arg-into-interface-param. The
@@ -10612,8 +10623,15 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		argLine, argCol := nodeLineCol(arg)
 		if _, member := c.memberships[n]; member {
 			// A membership test's collection: the demand names the `in`.
+			// A collection already reported as lacking the impl is not
+			// demanded again, or the missing impl would be a second error;
+			// the report takes the help that error would have carried.
 			if iface, ok := ft.Params[slot].(*InterfaceType); ok {
-				c.recordConformanceRecording(argTy, iface.Name, Recording{Pos: c.recPos(argLine, argCol), Kind: RecordingKindOperator, Op: "in"})
+				if !argErrored {
+					c.recordConformanceRecording(argTy, iface.Name, Recording{Pos: c.recPos(argLine, argCol), Kind: RecordingKindOperator, Op: "in"})
+				} else if last := &c.errors[len(c.errors)-1]; strings.HasSuffix(last.Message, " does not implement "+iface.Name) && len(last.Hints) == 0 {
+					*last = last.WithHint(c.boundHelp(argTy, iface))
+				}
 			}
 			continue
 		}
@@ -19166,7 +19184,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 		return false
 	}
 	c.fa.RecordManifest(name, ifaceName, Recording{Pos: recPos, Kind: recKind, TypeOrigin: recOrigin})
-	c.recordImplReceiverBoundConformances(valTy, ifaceName, recPos, recKind)
+	c.recordImplReceiverBoundConformances(valTy, ifaceName, Recording{Pos: recPos, Kind: recKind})
 	return true
 }
 
@@ -19273,11 +19291,14 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 			rec.TypeOrigin = origin
 		}
 		c.fa.RecordManifest(name, ifaceName, rec)
-		c.recordImplReceiverBoundConformances(resolved, ifaceName, rec.Pos, rec.Kind)
+		c.recordImplReceiverBoundConformances(resolved, ifaceName, rec)
 	}
 }
 
-func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName string, recPos Pos, recKind RecordingKind) {
+// recordImplReceiverBoundConformances records, for each bound of the impl of
+// ifaceName that concrete matches, the demand at the type argument it binds,
+// at rec's site and with rec's kind and operator.
+func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName string, rec Recording) {
 	if c == nil || concrete == nil || ifaceName == "" {
 		return
 	}
@@ -19295,7 +19316,7 @@ func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName s
 	}
 	for tp, boundConcrete := range subs {
 		for _, bound := range tp.Bounds {
-			c.recordBoundConformance(boundConcrete, bound.Name, recPos, recKind)
+			c.recordBoundConformanceRecording(boundConcrete, bound.Name, Recording{Pos: rec.Pos, Kind: rec.Kind, Op: rec.Op})
 		}
 	}
 }
