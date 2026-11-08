@@ -60,7 +60,7 @@ func (p *Parser) tupleIndexError(receiver string, tok token.Token) (names []stri
 	if past > 0 {
 		return nil, ParseError{Line: tok.Line, Col: tok.Col,
 			Message: fmt.Sprintf("tuple items are read by ordinal name, `.first` to `.%s`, and item %d has none", last, past),
-			Hints:   []string{"bind the items with a pattern, `#(a, b, ...)`, or make the tuple a struct with named fields"}}
+			Hints:   []string{"bind the items with a pattern, `(a, b, ...)`, or make the tuple a struct with named fields"}}
 	}
 	written := "." + strings.Join(names, ".")
 	p.softError(ParseError{Line: tok.Line, Col: tok.Col,

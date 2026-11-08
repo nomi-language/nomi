@@ -227,35 +227,35 @@ T example.com/search tags=[go, nomi]
 T a+b%2Bc
 T Err(invalid URL escape "%zz")
 T
-C cheat-sheet.md:L111
+C cheat-sheet.md:L114
 E 0
 N 1
 H f62a4e116d20a85d0facc6a4ca0eb339c7bf6026b105281ca9f0d979bd0036db
 T ok literals
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L177
+C cheat-sheet.md:L180
 E 0
 N 1
 H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L268
+C cheat-sheet.md:L271
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L322
+C cheat-sheet.md:L325
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L363
+C cheat-sheet.md:L366
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -269,7 +269,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L425
+C cheat-sheet.md:L428
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -278,7 +278,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L489
+C cheat-sheet.md:L492
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -1919,10 +1919,10 @@ T
 C functions-and-lambdas.md:L284
 E 0
 N 0
-H 2dd345f90f7d867c1f990360e879b4c0045f7be19a25e6aa0bd1d7472f6741ee
+H 50186f7fae2f0e3eae313cd0715e9352453557deb04a1d53e60d14a91c83bdcb
 T dbg line 22: diff = 7
 T dbg line 23: sum_point(Point{x: 4, y: 5}) = 9
-T dbg line 24: add_pair(#(20, 22)) = 42
+T dbg line 24: add_pair((20, 22)) = 42
 T
 C functions-and-lambdas.md:L351
 E 0
@@ -1973,8 +1973,8 @@ T
 C generics.md:L17
 E 0
 N 0
-H db706acb39de43e548131a3b1d115db125e48ed71d7592eec7f7edc12e57fdcd
-T dbg line 6: pair("age", 30) = #("age", 30)
+H 64b98937e1d2b1632aa128962203366068eb29b48a6cda8d9d468f14eb6dea1a
+T dbg line 6: pair("age", 30) = ("age", 30)
 T
 C generics.md:L39
 E 0
@@ -2058,11 +2058,11 @@ T
 C input-and-output.md:L19
 E 0
 N 0
-H 62e9fad045e03207c746f0cd2350440a0131308652efc1f1cd6c0d35f87b9a44
+H 55081d284a92d7f9baf2fa6d6819e78d50cfb3ae2d028bc2e3480467627b510d
 T hello
 T no newline, so this continues the line
 T #{langs: ["en", "fr"], name: "Ada"}
-T #(1, x)
+T (1, x)
 T
 C input-and-output.md:L193
 E 0
@@ -2776,11 +2776,11 @@ T
 C scalars-and-strings.md:L517
 E 0
 N 0
-H 80290f20768ea57b41af7daa07924b7feb7e6f5f56c74a62f777303b1978beaa
+H 39f19ef49586f92b77352f936834cac3f7f67902fdc41657a33134cc83de780e
 T dbg line 7: String.contains(text, date) = True
 T dbg line 8: String.find(text, Regex`\d+`) = Some("1042")
 T dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
-T dbg line 10: String.captures(text, date) = Some(#("2026", "10", "25"))
+T dbg line 10: String.captures(text, date) = Some(("2026", "10", "25"))
 T dbg line 11: String.split("a, b,c ,  d", Regex`\s*,\s*`) = ["a", "b", "c", "d"]
 T dbg line 12: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 2026-10-25, order # on 2026-10-26"
 T dbg line 13: String.replace(text, date, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
@@ -2820,8 +2820,8 @@ T
 C structs-enums-distinct.md:L212
 E 0
 N 0
-H e237e1073fd074575f8bd6120e652bf9928e0339d8e819a9b996d70b4a099b75
-T dbg line 5: pair = #("Ada", 37)
+H 767d5168d373f4b87f0cd342cc02f02e263d7ce2e2f330fadb66c3eaebeb51ae
+T dbg line 5: pair = ("Ada", 37)
 T dbg line 6: name = "Ada"
 T dbg line 7: pair.second = 37
 T

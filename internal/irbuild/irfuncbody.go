@@ -2117,7 +2117,7 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 	}
 	switch st := n.(type) {
 	case *ast.DistinctDestructure, *ast.TupleDestructure, *ast.StructDestructure, *ast.PatternBinding:
-		// A destructuring binding ending a block, `#(_, _) = pair`: the value
+		// A destructuring binding ending a block, `(_, _) = pair`: the value
 		// is evaluated and matched, and the block answers Unit, as it does
 		// after any binding statement.
 		line, col := nodePos(st)

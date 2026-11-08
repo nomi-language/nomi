@@ -137,7 +137,7 @@ type Id User
 struct Box<T> { v: T }
 `
 	for _, iface := range []string{"Equatable", "Hashable"} {
-		for _, field := range []string{"User", "Kind", "Id", "List<User>", "Box<User>", "Maybe<Kind>", "#(Int, User)"} {
+		for _, field := range []string{"User", "Kind", "Id", "List<User>", "Box<User>", "Maybe<Kind>", "(Int, User)"} {
 			src := decls + "\nstruct W {\n  f: " + field + "\n}\nderive " + iface + " for W\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
@@ -161,14 +161,14 @@ func TestDeriveChecksEachPartOfATupleOrAnonymousStructField(t *testing.T) {
 		iface, field string
 		ok           bool
 	}{
-		{"Hashable", "#(Int, P)", false},
-		{"Equatable", "#(Int, P)", false},
-		{"Comparable", "#(Int, P)", false},
-		{"Display", "#(Int, P)", false},
+		{"Hashable", "(Int, P)", false},
+		{"Equatable", "(Int, P)", false},
+		{"Comparable", "(Int, P)", false},
+		{"Display", "(Int, P)", false},
 		{"Hashable", "#{a: Int, p: P}", false},
-		{"Equatable", "#{a: Int, p: #(P, Int)}", false},
-		{"Hashable", "#(Int, String)", true},
-		{"Equatable", "#{a: Int, b: #(String, Int)}", true},
+		{"Equatable", "#{a: Int, p: (P, Int)}", false},
+		{"Hashable", "(Int, String)", true},
+		{"Equatable", "#{a: Int, b: (String, Int)}", true},
 	} {
 		p, keys := plain, "\nfn keys(p: P) -> Map<P, Int> {\n    %{p => 1}\n}\n"
 		help := "add `derive " + tc.iface + "` to `P` or write an `impl " + tc.iface + " for P` block"

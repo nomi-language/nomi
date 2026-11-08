@@ -659,7 +659,7 @@ dbg line 10: sorted = [User{name: "Ann", age: 41}, User{name: "Cara", age: 35}]
 
 A tuple key sorts by several fields, and
 [`Reverse.of`](/reference/reverse/) around a key puts the largest first:
-`Iter.sort_by(users, fn u -> #(Reverse.of(u.age), u.name))`.
+`Iter.sort_by(users, fn u -> (Reverse.of(u.age), u.name))`.
 [`Iter.sort_with`](/reference/iter/#itersort_with) takes a function that
 compares two values. So when the compiler says a type has no `Comparable`
 impl, the fix is usually `sort_by`, not the derive.

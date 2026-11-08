@@ -221,7 +221,7 @@ func (g *gen) methodInstance(d *implDef, method string, w withheldMember, here [
 			inherited: true,
 			lowerable: true,
 		}
-		// A `self` inside a parameter or result type (`#(self, U)`) is the
+		// A `self` inside a parameter or result type (`(self, U)`) is the
 		// implementor, as in inheritedDefaultSig.
 		prevSelf := g.defaultSelf
 		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv}

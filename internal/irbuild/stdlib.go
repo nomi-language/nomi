@@ -435,7 +435,7 @@ func kindOfGoType(t reflect.Type) kind {
 		return k
 	}
 	// A NOMI TUPLE, whose Go representation is a flat anonymous struct over
-	// `F0`, `F1`, …: `#(Int, Int)` is `struct { F0 int64; F1 int64 }`.
+	// `F0`, `F1`, …: `(Int, Int)` is `struct { F0 int64; F1 int64 }`.
 	//
 	// THIS IS READING THE BUILDER'S OWN CONVENTION BACK, not inventing one: tuples
 	// are an interned tagTuple over flat F0/F1 fields (sharedcomp.go's
@@ -2430,7 +2430,7 @@ func stdTypeKind(te ast.TypeExpr, anchors stdAnchors) kind {
 		// constructor would collapse. The identity travels in the components.
 		return stdIfaceKind(i)
 	}
-	// A TUPLE — `random.between_state(...) -> #(Int, Int)`. Placed before the
+	// A TUPLE — `random.between_state(...) -> (Int, Int)`. Placed before the
 	// GenericType block because a tuple is spelled neither nominally nor
 	// generically: the parser gives it as an *ast.FuncType with a nil Return.
 	// Admitted on the List and Map arms' terms; see tupleSigKind.
@@ -2730,7 +2730,7 @@ func stdHeadTypeName(te ast.TypeExpr) string {
 //  2. FIELDS EXACTLY `F0`..`Fn-1`, IN ORDER. Any other name, any gap, or any
 //     reordering is some other struct. Checked positionally rather than as a
 //     set, because the tuple's component ORDER is its meaning.
-//  3. EVERY COMPONENT REPRESENTABLE. Recursive, so `#(Int, #(Float, Int))` works
+//  3. EVERY COMPONENT REPRESENTABLE. Recursive, so `(Int, (Float, Int))` works
 //     and a component this builder cannot represent refuses the whole tuple
 //     rather than producing a kind with a hole in it.
 //

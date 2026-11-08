@@ -43,7 +43,7 @@ func TestInheritedDefaultReachedThroughTheTypeWithoutTheInterface(t *testing.T) 
 fn main() {
     a: Int = Square.area(Square{side: 3})
     d: String = Square.describe(Square{side: 3})
-    dbg #(a, d)
+    dbg (a, d)
 }
 `,
 	})

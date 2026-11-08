@@ -106,7 +106,7 @@ test "a Hashable bound hashes equal values alike" {
     assert digest([p]) == digest([p])
     assert digest(Some(p)) == digest(Some(Point{x: 1, y: 2}))
     assert digest(%[p]) == digest(%[p])
-    assert digest(#(1, p)) == digest(#(1, p))
+    assert digest((1, p)) == digest((1, p))
 }
 
 test "a derive over a field with equality and no impl" {

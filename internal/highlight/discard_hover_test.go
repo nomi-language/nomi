@@ -29,7 +29,7 @@ fn second(_: String, b: Int) -> Int {
 }
 
 fn main() {
-  #(_, coins) = #(1, [Coin.Penny])
+  (_, coins) = (1, [Coin.Penny])
   _ = count()
   a = case Some("a") {
     Some(_) -> 1
@@ -40,12 +40,12 @@ fn main() {
     _ -> 2
   }
   n = Iter.reduce(["a"], 0, fn total, _ -> total + 1)
-  r = Iter.reduce([1, 2], #(0, []), fn #(_, acc), x -> #(x, [x, ..acc]))
+  r = Iter.reduce([1, 2], (0, []), fn (_, acc), x -> (x, [x, ..acc]))
   d = case {
     c > 1 -> 1
     _ -> 2
   }
-  io.inspect(#(coins, a, n, r, d, second("a", 2)))
+  io.inspect((coins, a, n, r, d, second("a", 2)))
 }
 `
 	lib := std.Load()
@@ -63,7 +63,7 @@ fn main() {
 		want string
 	}{
 		{"a function parameter", "fn second(", 1, "`String`, discarded"},
-		{"a tuple element", "  #(_, coins)", 1, "`Int`, discarded"},
+		{"a tuple element", "  (_, coins)", 1, "`Int`, discarded"},
 		{"a binding", "  _ = count()", 1, "`Int`, discarded"},
 		{"a variant payload in a case arm", "    Some(_)", 1, "`String`, discarded: matches any `String`"},
 		{"a case arm's whole pattern", "    _ -> 2", 1, "`Coin`, discarded: matches any `Coin`"},

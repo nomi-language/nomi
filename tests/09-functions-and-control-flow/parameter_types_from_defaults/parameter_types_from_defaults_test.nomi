@@ -29,13 +29,13 @@ impl Shout for Page {
     }
 }
 
-fn pair<T>(x: T, n = 2) -> #(T, Int) {
-    #(x, n)
+fn pair<T>(x: T, n = 2) -> (T, Int) {
+    (x, n)
 }
 
 test "a generic function's parameter takes its default's type" {
-    assert pair("a") == #("a", 2)
-    assert pair(1.5, n: 3) == #(1.5, 3)
+    assert pair("a") == ("a", 2)
+    assert pair(1.5, n: 3) == (1.5, 3)
 }
 
 test "a parameter takes its default's type" {

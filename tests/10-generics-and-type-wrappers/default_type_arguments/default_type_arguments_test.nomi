@@ -37,7 +37,7 @@ test "a left-out type argument takes its default" {
     assert label(Tagged{value: 1, tag: "n"}) == "n: 1"
     assert reason(.Failed("boom")) == "boom"
     assert reason(.Done) == "done"
-    assert first(Labelled(#(3, "x"))) == 3
+    assert first(Labelled((3, "x"))) == 3
     full: Tagged<Int, String> = Tagged{value: 2, tag: "t"}
     assert label(full) == "t: 2"
 }

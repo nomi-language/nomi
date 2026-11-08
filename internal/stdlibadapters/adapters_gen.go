@@ -4464,7 +4464,7 @@ func (b *bound) fn151(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn152 adapts random.between_state: between_state(state: Int, from: Int, to: Int) -> #(Int, Int)
+// fn152 adapts random.between_state: between_state(state: Int, from: Int, to: Int) -> (Int, Int)
 func (b *bound) fn152(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("random.between_state", &err)
 	if len(args) != 3 {
@@ -4569,7 +4569,7 @@ func (b *bound) fn156(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn157 adapts random.unit_float_state: unit_float_state(state: Int) -> #(Float, Int)
+// fn157 adapts random.unit_float_state: unit_float_state(state: Int) -> (Float, Int)
 func (b *bound) fn157(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("random.unit_float_state", &err)
 	if len(args) != 1 {
@@ -4810,7 +4810,7 @@ func (b *bound) fn169(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn170 adapts toml_host.check: check(statics: List<String>) -> #(Int, Int, String)
+// fn170 adapts toml_host.check: check(statics: List<String>) -> (Int, Int, String)
 func (b *bound) fn170(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("toml_host.check", &err)
 	if len(args) != 1 {

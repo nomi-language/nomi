@@ -144,7 +144,7 @@ func TestIn_AnElementMissingTheImplsBoundIsOneError(t *testing.T) {
 	}{
 		"a list":          {op + "fn f(p: P) -> Bool {\n    p in [p]\n}", equatable, 6, 10},
 		"a vector":        {op + "fn f(p: P) -> Bool {\n    p in #[p]\n}", equatable, 6, 10},
-		"a tuple element": {op + "fn f(p: P) -> Bool {\n    #(1, p) in [#(1, p)]\n}", equatable, 6, 16},
+		"a tuple element": {op + "fn f(p: P) -> Bool {\n    (1, p) in [(1, p)]\n}", equatable, 6, 15},
 		"the call it stands for": {op + "fn f(p: P) -> Bool {\n    Contains.contains([p], p)\n}",
 			"no impl of `Equatable` for `P` (required via interface-typed param/field) | " + help, 6, 23},
 		"a program's impl with a bound": {p + `struct Bag<T> {
@@ -204,7 +204,7 @@ func TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted(t *testing.T) {
 	for name, src := range map[string]string{
 		"a list":          p + "fn f(p: P) -> Bool {\n    p in [p]\n}",
 		"a vector":        p + "fn f(p: P) -> Bool {\n    p in #[p]\n}",
-		"a tuple element": p + "fn f(p: P) -> Bool {\n    #(1, p) in [#(1, p)]\n}",
+		"a tuple element": p + "fn f(p: P) -> Bool {\n    (1, p) in [(1, p)]\n}",
 		"the call":        p + "fn f(p: P) -> Bool {\n    Contains.contains([p], p)\n}",
 		"List.contains":   p + "fn f(p: P) -> Bool {\n    List.contains([p], p)\n}",
 	} {

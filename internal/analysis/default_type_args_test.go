@@ -42,7 +42,7 @@ fn raw(id: Id) -> Int {
 }
 
 fn main() {
-    _ = #(tag(Tagged{value: 1, tag: "a"}), reason(.Failed("x")), raw(Id(3)))
+    _ = (tag(Tagged{value: 1, tag: "a"}), reason(.Failed("x")), raw(Id(3)))
 }
 `
 	files := map[string]string{"main.nomi": src, "lib.nomi": defaultArgsLib}

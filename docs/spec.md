@@ -217,7 +217,7 @@ even inside `fn f(derive: Int)`.
 | `..` `..=` | ranges (§3); `..` is also a spread and a rest pattern |
 | `.` | field access, `.Variant`, field accessor |
 | `::` | joins the segments of a file's path, with no space around it (§14) |
-| `#` | starts a vector, struct or tuple literal (§3) |
+| `#` | starts a vector or anonymous struct literal (§3) |
 | `&` | a capture, and `&1`, `&2`, ... its parameters (§7) |
 | `,` `:` `;` | separators |
 | `(` `)` `[` `]` `{` `}` | brackets |
@@ -509,9 +509,10 @@ Taught in [Collections](/collections/).
 A named struct is built by its name, with the `{` against it: `Point{x: 1}`,
 as a variant (`Some(1)`) or a distinct type (`UserId(5)`) is built by its
 name. A named tuple, a distinct type over a tuple, is built by its name
-with the elements as arguments: `Pair(1, "x")`. Every other literal of a built-in shape except a list starts with that
-shape's symbol: `#` for the indexed and product shapes (an anonymous struct,
-a tuple, a vector) and `%` for the hashed ones (map, set). A type built on
+with the elements as arguments: `Pair(1, "x")`. A tuple is its parentheses
+with a comma inside, `(1, "x")` (§4 *Tuples*). Every other literal of a
+built-in shape except a list starts with that shape's symbol: `#` for an
+anonymous struct and a vector and `%` for the hashed shapes (map, set). A type built on
 one of those shapes writes its name right after the symbol. The shape comes
 from the tokens, never from what the name declares: a name with a `{` on its
 line opens a struct literal, `%Name{` a map literal.
@@ -519,7 +520,7 @@ line opens a struct literal, `%Name{` a map literal.
 | Shape | Unnamed | Named | Pattern |
 |---|---|---|---|
 | struct | `#{x: 1}` | `Point{x: 1}`, `geo.Point{x: 1}`, `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` | `#{x, y}`, `Point{x, y}`, `.Circle{radius}` |
-| tuple | `#(a, b)` | `Pair(1, "x")` | `#(a, b)`, `Pair(a, b)` |
+| tuple | `(a, b)` | `Pair(1, "x")` | `(a, b)`, `Pair(a, b)` |
 | vector | `#[1, 2]`, `#[]` | `#Path[1, 2]`, `#.Items[1, 2]` | `#[first, ..rest]`, `#[.., last]`, `#Path[a, ..]` |
 | list | `[1, 2]`, `[]` | `Ids[1, 2]`, `.Items[1, 2]` | `[first, ..rest]`, `[a, b]` |
 | map | `%{"k" => v}`, `%{}` | `%Kvs{"k" => 1}`, `%Json.Obj{"k" => v}`, `%.Obj{"k" => v}` | `%{"k" => v}`, `%Kvs{"k" => v}` |
@@ -557,7 +558,7 @@ line opens a struct literal, `%Name{` a map literal.
 - Map keys are expressions: `%{key => 1}` reads the binding `key`, and a
   string key is quoted.
 - Types are written without a symbol, except a tuple's and an anonymous
-  struct's: `Vector<T>`, `Set<T>`, `Map<K, V>`, `#(Int, Int)`, `#{x: Int}`.
+  struct's: `Vector<T>`, `Set<T>`, `Map<K, V>`, `(Int, Int)`, `#{x: Int}`.
 
 An empty literal takes its element types from the expected type. With none,
 its binding needs an annotation (§5 *Locally-determined bindings and
@@ -601,8 +602,8 @@ A list literal with no expected type takes its element type from its first
 spread whose value has a type of its own (not a literal, and not a form that
 takes its type from its position), and its elements are built as that type,
 as they are under an annotation (§5 *Type argument conversion*): with
-`routes: List<#(Route, Handler)>`, ``[#(Route`GET /`, home), ..routes]`` is a
-`List<#(Route, Handler)>` though `home` is a `(Request) -> Response`.
+`routes: List<(Route, Handler)>`, ``[(Route`GET /`, home), ..routes]`` is a
+`List<(Route, Handler)>` though `home` is a `(Request) -> Response`.
 
 A map spread is a map. Each spread must be a `Map<K, V>`
 (``map spread `..` requires a map, got Point``), all of one type
@@ -660,7 +661,7 @@ compile time:
 - a variant with no payload (`None`, `Direction.North`, `.North`), or a
   variant constructor applied to constants (`Some(1)`), when the enum has no
   `impl Equatable` of its own, written or derived, and std declares none;
-- a tuple of constants (`#(1, "a")`).
+- a tuple of constants (`(1, "a")`).
 
 Any other key, a variable, a call, a struct or a value of a type with its own
 `impl Equatable`, is never compared at compile time. The same rule holds for
@@ -900,7 +901,7 @@ value.
   (§3 *Range literals*). It is opaque: its parts are reached through
   [std::ranges](/reference/ranges/). It implements `Iter<T>` when `T`
   implements `Discrete`.
-- `#(A, B, ...)` is a tuple and `#{name: A, ...}` an anonymous struct
+- `(A, B, ...)` is a tuple and `#{name: A, ...}` an anonymous struct
   (below).
 - `(A, B) -> C` is a function type (§7).
 
@@ -913,21 +914,21 @@ The functions over each type are in the standard library reference:
 
 Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#tuples).
 
-A tuple is written `#(a, b, ...)`: fixed-size, positional, of mixed types,
-with at least two items. Its type is written the same way, `#(Int, String)`,
+A tuple is written `(a, b, ...)`: fixed-size, positional, of mixed types,
+with at least two items. Its type is written the same way, `(Int, String)`,
 and so is its pattern. Its items are read by ordinal name, counting from
 one as captures do: `t.first`, `t.second`, `t.third`, ... up to
 `t.twentieth`. A tuple type is structural: two tuples of the same item types
 have the same type.
 
 ```nomi
-fn divide(x: Int, y: Int) -> #(Int, Int) {
-    #(x / y, x % y)
+fn divide(x: Int, y: Int) -> (Int, Int) {
+    (x / y, x % y)
 }
 
 fn main() {
-    #(q, r) = divide(10, 3)
-    dbg #(q, r) // #(3, 1)
+    (q, r) = divide(10, 3)
+    dbg (q, r) // (3, 1)
     dbg divide(7, 2).second // 1
 }
 ```
@@ -942,15 +943,27 @@ Items are never read by number. `t.0` is the error
 whose fix writes the ordinal, and `t.1.0` is the same error for
 `t.second.first`. An item past the twentieth has no name: `t.20` is
 `` tuple items are read by ordinal name, `.first` to `.twentieth`, and item 21 has none ``,
-and such an item is bound by a pattern (`#(a, b, ...)`). A tuple that wide
+and such an item is bound by a pattern (`(a, b, ...)`). A tuple that wide
 is better written as a struct. An ordinal past a tuple's last item is
-`` #(Int, Int) has 2 items, so it has no `third`; its last is `second` ``.
+`` (Int, Int) has 2 items, so it has no `third`; its last is `second` ``.
 
-`#(1)` is
+A comma at the top level of parentheses makes a tuple. Without one,
+parentheses only group, in an expression, a pattern and a type: `(x)` is
+`x`, and `((Int))` is `Int`. `(1,)` is
 `` a tuple has at least two elements; `(x)` is grouping. Use a struct or distinct type if you need a wrapper ``,
-and `#()` is an error too; the empty value is `Unit`. Parentheses only group,
-in an expression, a pattern and a type: `(x)` is `x`, `((Int))` is `Int`, and
-`(1, 2)` is a parse error.
+and `()` is
+`` `()` is no value: a tuple has at least two elements, and the empty value is `Unit` ``.
+A trailing comma is allowed after a tuple's last item, as in a list.
+
+A tuple passed as a call's one argument is written in its own parentheses,
+`f((a, b))`. In a type, `(A, B) -> C` is a function of two parameters, and a
+function that takes one tuple is `((A, B)) -> C`: a `->` after the `)` makes
+the parentheses a parameter list. `() -> C` takes no parameters; there is no
+empty tuple.
+
+A tuple has no `#`, which an anonymous struct `#{...}` and a vector `#[...]`
+start with: `#(1, 2)`, as a value, a pattern or a type, is
+`` a tuple is written without `#`: `(a, b)` ``, whose fix drops the `#`.
 
 #### Anonymous Structs
 
@@ -1324,7 +1337,7 @@ struct Circle {
 enum Shape {
     embeds Circle
     Rectangle {width: Float, height: Float}
-    Segment #(Int, Int)
+    Segment (Int, Int)
     Point
 }
 ```
@@ -1336,7 +1349,7 @@ A variant is one of four kinds:
 - A **bare variant**, a name alone: `Point`, `None`.
 - A **single-payload variant**: a name and one type expression, with no
   parentheses, as a distinct type's declaration writes it: `Some T`,
-  `Milliseconds Int`, `Segment #(Int, Int)`, `Computation (Int) -> Int`.
+  `Milliseconds Int`, `Segment (Int, Int)`, `Computation (Int) -> Int`.
   Several values go in a tuple, a struct or a struct variant;
   `Rectangle Float, Float` is a parse error.
 - A **struct variant**: a name and named fields in braces, with optional
@@ -1442,7 +1455,7 @@ map's keys and values are two positions. So `[Color.Red, .Green]` is a
 whole type is what a later one is checked against, so the rule reaches into
 nested literals: `[Some(Color.Red), Some(.Green)]` resolves. An element whose
 type is still open sets nothing and blocks nothing. A tuple's items are separate
-positions, so `#(Color.Red, .Green)` gives `.Green` nothing.
+positions, so `(Color.Red, .Green)` gives `.Green` nothing.
 
 A `case` or `if` with no expected type does the same for its arms: each arm
 after the first is checked against the type the earlier arms give. A
@@ -1455,7 +1468,7 @@ diverging arm (`todo`, `return`) gives nothing.
 | `palette: List<Color> = [.Red, .Green]` | yes: the annotation |
 | `palette = [Color.Red, .Green]` | yes: the earlier element |
 | `c: Color = id(.Red)` with generic `id` | yes: the annotation pins `T` |
-| `exits: Map<Direction, Place> = [#(.North, .Cave)] \|> Iter.to_map()` | yes: the pipe's head is checked against the pinned parameter |
+| `exits: Map<Direction, Place> = [(.North, .Cave)] \|> Iter.to_map()` | yes: the pipe's head is checked against the pinned parameter |
 | `Ok(.Quit)` in a function returning `Result<Input, String>` | yes: `Ok`'s payload is pinned from the return |
 | `c == .Red`, `size < .Large` | yes: the other operand |
 | `c = .Red` | no: no expected type |
@@ -1538,8 +1551,8 @@ the way from the enum to the embedded type (§10).
 Where the two meet with no direction (the branches of an `if` or `case`, the
 elements of an unannotated literal, two arguments of one type parameter),
 the result is the enum, inside tuples, records and collections too. When
-neither side takes the other's values, as `#(circle, shape)` beside
-`#(shape, circle)`, they do not join and the literal is an error. `==`
+neither side takes the other's values, as `(circle, shape)` beside
+`(shape, circle)`, they do not join and the literal is an error. `==`
 compares a `Circle` with a `Shape` as two `Shape`s, at any depth: with
 `s: Shape = c`, `Some(c) == Some(s)` and `[c, c] == [s, s]` compare two
 `Maybe<Shape>` and two `List<Shape>` values and are `True`, and
@@ -1614,7 +1627,7 @@ Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#distinct-ty
 A `type` declaration makes a new nominal type, distinct from every other
 type, its representation included. What follows the name decides its kind:
 
-- a tuple type (`type Pair #(Int, String)`), at least two items;
+- a tuple type (`type Pair (Int, String)`), at least two items;
 - a generic type (`type Kvs Map<String, Int>`, `type Ids List<Int>`);
 - a single type name (`type Id Int`, `type Origin Point`, `type Twice Meters`);
 - a function type (`type Handler (Request) -> Response`);
@@ -1624,9 +1637,9 @@ A `type` declaration has no body. `type Wrap (Int)` is `type Wrap Int`,
 since parentheses only group.
 
 A distinct type may take type parameters after its name, which its inner
-type names: `type Tagged<T> #(String, T)`, `type Ids<T> List<T>`. Its call
+type names: `type Tagged<T> (String, T)`, `type Ids<T> List<T>`. Its call
 form solves them from the value it wraps, as a generic struct's literal
-does: `Tagged(#("n", 1))` is a `Tagged<Int>`. A zero-sized type takes none:
+does: `Tagged(("n", 1))` is a `Tagged<Int>`. A zero-sized type takes none:
 `type Marker<T>` is
 ``zero-sized `type Marker` takes no type parameters: it has no value for them to describe``.
 
@@ -1661,9 +1674,9 @@ fn main() {
 The call form takes the one value the type wraps, prefix or piped, checked
 against the wrapped type: `Id("42")` is
 `Id wraps Int, so Id(...) takes an Int; got String`. A distinct over a tuple
-takes its tuple, `Pair(#(1, "x"))`, or the tuple's elements,
+takes its tuple, `Pair((1, "x"))`, or the tuple's elements,
 `Pair(1, "x")`. Any other number of arguments is
-`Pair wraps #(Int, String), a tuple of 2 elements; got 3`, and
+`Pair wraps (Int, String), a tuple of 2 elements; got 3`, and
 `1 |> Pair("x")` is
 `Pair takes the piped value as its only argument, got 1 more`.
 
@@ -1710,7 +1723,7 @@ none.
 | Declaration | Named literal | Call form |
 |---|---|---|
 | `type Id Int` | none | `Id(42)` |
-| `type Pair #(Int, String)` | `Pair(1, "x")` | `Pair(#(1, "x"))` |
+| `type Pair (Int, String)` | `Pair(1, "x")` | `Pair((1, "x"))` |
 | `type Ids List<Int>` | `Ids[1, 2]` | `Ids(xs)` |
 | `type Path Vector<Int>` | `#Path[1, 2]` | `Path(v)` |
 | `type Tags Set<String>` | `%Tags["a", "b"]` | `Tags(s)` |
@@ -1720,7 +1733,7 @@ none.
 
 The named literal checks each element: `Pair("x", 1)` is
 `element 1 of Pair: expected Int, got String`, and `Pair(1)` is
-`Pair wraps #(Int, String), got Int`. Patterns mirror construction (§10).
+`Pair wraps (Int, String), got Int`. Patterns mirror construction (§10).
 A named tuple reads its items by ordinal name, as its tuple does:
 `Pair(1, "x").second` is `"x"`, and `Iter.map(pairs, .first)` reads each
 pair's first item.
@@ -1958,7 +1971,7 @@ A value of type `S` may stand where type `T` is expected when:
 There is no other implicit conversion (*No Implicit Conversion*).
 
 A tuple's elements and a record's fields convert as the value does:
-`#(1, p)` is a `#(Int, Named)` when `p`'s type implements `Named`. `Iter`
+`(1, p)` is a `(Int, Named)` when `p`'s type implements `Named`. `Iter`
 takes its element by the same rule as the top, since an `Iter` only hands
 its elements out: a `List<Int>` passes where an `Iter<Display>` is
 expected, and a `List<List<Int>>` where a `List<Iter<Int>>` is.
@@ -1971,8 +1984,8 @@ type meets an enum that embeds it, or when both are function types that fit.
 A type argument inside a function type is compared exactly, except an
 `Iter`'s element, which fits by this rule since an `Iter` only hands its
 elements out. The rule holds at every position a function value flows into,
-a tuple's element and a record's field among them: `#("a", f)` is a
-`#(String, (Int) -> Display)` when `f` is an `(Int) -> Int`.
+a tuple's element and a record's field among them: `("a", f)` is a
+`(String, (Int) -> Display)` when `f` is an `(Int) -> Int`.
 
 ```nomi
 fn shown(x: Display) -> String {
@@ -2032,8 +2045,8 @@ A type `S` converts as it is to `T` when:
 So a `List<Int>` is a `List<Display>`, a `Map<String, Pt>` a
 `Map<String, Named>` when `Pt` implements `Named`, a
 `List<(Display) -> String>` a `List<(Int) -> String>`, and an app's
-`List<#(Route, (Request) -> Response)>` a
-`List<#(Route, (Request) -> ToResponse)>`. The conversion does nothing at
+`List<(Route, (Request) -> Response)>` a
+`List<(Route, (Request) -> ToResponse)>`. The conversion does nothing at
 run time: the value is the one it was, whatever its length.
 
 ```nomi
@@ -2183,7 +2196,7 @@ once the file is checked. `Ok(z) = Maybe.to_result(None, "none") else { return }
 is
 ``the type of 'z' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)``,
 unless the `else` fallback or a later use of `z` fixes it. A name whose type
-only contains an unknown part, as `a` in `#(a, b) = #(None, 1)`, is
+only contains an unknown part, as `a` in `(a, b) = (None, 1)`, is
 accepted.
 
 #### Determined type arguments
@@ -2237,9 +2250,9 @@ expected type, the elements share one type, so a parameter annotated in one
 element types the unannotated parameter at the same place in the others,
 before or after it. A place is the lambda's position inside the element,
 through tuples, records and nested collection literals: in
-`[#("a", fn d: Date -> f(d)), #("b", fn d -> g(d))]` the second `d` is a
+`[("a", fn d: Date -> f(d)), ("b", fn d -> g(d))]` the second `d` is a
 `Date`. An earlier element that is a function value rather than a lambda
-(`#("a", month_name)`) types the places of the elements after it. Elements
+(`("a", month_name)`) types the places of the elements after it. Elements
 that annotate different types at one place are an element type mismatch.
 
 Anywhere else no function type is expected, it is `cannot infer type for
@@ -2407,8 +2420,8 @@ through it at any depth. The bucket comes from the type's hand-written
 whose `Hashable` is not hashes by its type alone, so all its keys share a
 bucket. Every other value hashes structurally, as a derived `Hashable` does
 (§12 *Derive*): a tuple mixes its slots in order, so
-`Hashable.hash(#(1, 2)) == 33`, and an anonymous record its fields in name
-order, so `#{b: 2, a: 1}` hashes as `#(1, 2)` does. Map equality and hashing
+`Hashable.hash((1, 2)) == 33`, and an anonymous record its fields in name
+order, so `#{b: 2, a: 1}` hashes as `(1, 2)` does. Map equality and hashing
 ignore order. An `impl Hashable` must give equal values equal hashes.
 
 A key or element needs equality, not an impl: `%{p => 1}`, `%[p]`,
@@ -2418,7 +2431,7 @@ what a key accepts: a type with an `impl Hashable` hashes through it, and any
 other type with equality meets the bound and hashes in the body as its keys
 do, so `Hashable.hash(a) == Hashable.hash(b)` whenever `a == b`. A derive
 asks the same of each field: `derive Hashable for W` over a field of type
-`P`, `List<P>` or `#(Int, P)` is accepted, and over a `P` that holds a
+`P`, `List<P>` or `(Int, P)` is accepted, and over a `P` that holds a
 function is ``no impl of `Hashable` for `P` (required via `derive Hashable
 for W`, field `f`)`` (§12 *Derive*).
 
@@ -2454,7 +2467,7 @@ low NaN is not a number`).
 
 A tuple is `Comparable` when every element is: the first elements decide
 unless they are `Equal`, then the second, and so on, and an element after
-the deciding one is never compared. `#(1, "b") < #(2, "a")`. Ordering a
+the deciding one is never compared. `(1, "b") < (2, "a")`. Ordering a
 tuple with a non-`Comparable` element is a compile error naming the element
 type. An anonymous struct is never `Comparable`, since nothing declares it:
 ``no impl of `Comparable` for `#{x: Int}` (required via ordering operator `<`); anonymous struct types cannot implement `Comparable` ``.
@@ -2499,7 +2512,7 @@ optional annotation follows a plain name: `count: Int = parse(s)?` (§5).
 ```nomi
 fn main() {
     x = 5
-    #(a, b) = #(1, 2)
+    (a, b) = (1, 2)
     dbg x + a + b // 8
 }
 ```
@@ -2508,7 +2521,7 @@ Every name a binding, a parameter or a pattern introduces must be read. That
 includes a destructured parameter's names, the names a `case` arm, an
 `else` arm, an `if` condition or a test's setup binding introduces, and
 parameters in every body (`boot` and interface defaults included). An
-unread one is an error: `fn f(#(word, count): ...)` that reads only `count`
+unread one is an error: `fn f((word, count): ...)` that reads only `count`
 is `parameter 'word' is never read`. A value kept on purpose is bound to a
 discard name (§2 *Discard names*). A struct pattern leaves out a field it
 does not need (`.Suspended{reason}`). An impl function that must keep a
@@ -2793,13 +2806,13 @@ fn sum(Point{x, y}) -> Int {
     x + y
 }
 
-fn add_pair(#(a, b): #(Int, Int)) -> Int {
+fn add_pair((a, b): (Int, Int)) -> Int {
     a + b
 }
 
 fn main() {
     dbg sum(Point{x: 1, y: 2}) // 3
-    dbg add_pair(#(3, 4)) // 7
+    dbg add_pair((3, 4)) // 7
 }
 ```
 
@@ -2937,14 +2950,18 @@ function's are, without parentheses: names, annotations, defaults and
 irrefutable patterns, separated by commas. A lambda with none writes nothing
 between `fn` and `->`. The first `->` that is not inside a parameter's
 annotation ends the parameters, so `fn f: (Int) -> Int -> f(1)` takes `f`.
-There is no implicit parameter.
+An annotation in parentheses is a function type when what follows its result
+type ends a parameter (`,`, `->` or `=`); otherwise the `->` ends the
+parameters, so `fn p: (Int, Int) -> p.first` takes a tuple `p`. A lambda that
+takes one tuple apart writes the tuple pattern as its parameter,
+`fn (name, score) -> ...`. There is no implicit parameter.
 
 ```nomi
 fn main() {
     double = fn x: Int -> x * 2
     dbg double(4) // 8
     dbg Iter.reduce([1, 2, 3], 0, fn total, x -> total + x) // 6
-    dbg Iter.map([#("a", 1)], fn #(_, n) -> n) |> Iter.to_list() // [1]
+    dbg Iter.map([("a", 1)], fn (_, n) -> n) |> Iter.to_list() // [1]
     dbg (fn -> 7)() // 7
 }
 ```
@@ -2974,7 +2991,7 @@ body, which is one of:
 
 - a call: `&Int.max(&1, 0)`, `&Some(&1 + 1)`, `&f(&2, &1)`;
 - a parenthesized expression: `&(&1 > 2)`, `&(&1 * 2 + 1)`, `&(not &1)`;
-- a literal or construction: `&Point{x: &1, y: 0}`, `&#(&1, 0)`, `&[&1, 0]`,
+- a literal or construction: `&Point{x: &1, y: 0}`, `&(&1, 0)`, `&[&1, 0]`,
   and a string literal of any form, typed literals among them:
   `&"id ${&1}"` is `fn x -> "id ${x}"`, and `&Sql"id = ${&1}"` is
   `fn x -> Sql"id = ${x}"`.
@@ -3125,12 +3142,12 @@ builds.
 ```nomi
 enum Shape {
     Circle Float
-    Segment #(Int, Int)
+    Segment (Int, Int)
 }
 
 fn main() {
     dbg Iter.map([1.0], Shape.Circle) |> Iter.to_list() // [Circle(1.0)]
-    dbg Iter.map([#(1, 2)], Shape.Segment) |> Iter.to_list() // [Segment(1, 2)]
+    dbg Iter.map([(1, 2)], Shape.Segment) |> Iter.to_list() // [Segment(1, 2)]
     somes: List<Maybe<Int>> = Iter.map([1, 2], Some) |> Iter.to_list()
     dbg somes // [Some(1), Some(2)]
 }
@@ -3142,10 +3159,10 @@ fn main() {
   it from, `f = Some` is
   `cannot infer type parameter T of generic constructor 'Some' used as a value: ...`.
 - A variant over a tuple takes the tuple: `Shape.Segment` is a
-  `(#(Int, Int)) -> Shape`. Its flat call is a call form of the one tuple,
+  `((Int, Int)) -> Shape`. Its flat call is a call form of the one tuple,
   and a partial capture leaves one element open
   (`&Shape.Segment(&1, 0)` is an `(Int) -> Shape`). A distinct over a tuple
-  is the same: `Pair` is a `(#(Int, String)) -> Pair`, and `Pair(1, "x")`
+  is the same: `Pair` is a `((Int, String)) -> Pair`, and `Pair(1, "x")`
   builds one from the elements.
 - A bare variant is a value, not a function: `Shape.Point` is a `Shape`.
 - A struct and a struct-shaped variant are not function values:
@@ -3513,11 +3530,11 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   `m + %{k => v}`.
 - A collection literal operand beside an operand of the same collection is
   built as that operand's type, on either side, as a literal is under an
-  annotation (§5 *Type argument conversion*): with `routes: List<#(Route,
-  Handler)>`, ``[#(Route`GET /`, home)] + routes`` is a `List<#(Route,
+  annotation (§5 *Type argument conversion*): with `routes: List<(Route,
+  Handler)>`, ``[(Route`GET /`, home)] + routes`` is a `List<(Route,
   Handler)>` though `home` is a `(Request) -> Response`. Two operands that
   each have a type of their own must have one type: with ``mine =
-  [#(Route`GET /`, home)]``, `mine + routes` is `binary + type mismatch`.
+  [(Route`GET /`, home)]``, `mine + routes` is `binary + type mismatch`.
 
 #### Integer arithmetic is exact
 
@@ -4046,8 +4063,8 @@ fn main() {
     dbg 10 |> then &divide(100, &1) // 10
     dbg 3 |> then &add(&1, b: &1) // 6
 
-    dbg #(1, 2)
-    |> then fn #(a, b) -> a + b // 3
+    dbg (1, 2)
+    |> then fn (a, b) -> a + b // 3
 }
 ```
 
@@ -4789,7 +4806,7 @@ fn main() {
 
 ### Tuple patterns
 
-`#(p1, p2, ...)` matches a tuple of that many elements, each against its
+`(p1, p2, ...)` matches a tuple of that many elements, each against its
 pattern.
 
 ### Distinct Type Destructuring
@@ -4797,10 +4814,10 @@ pattern.
 A distinct type's value is matched in the form it is built: `Id(n)` for a
 distinct over a scalar, and for one over a tuple, map, vector or set either the
 named literal pattern (`Pair(a, b)`, `%Kvs{...}`, `#Path[...]`, `%Tags[...]`)
-or the call form (`Pair(#(a, b))`, `Kvs(%{...})`).
+or the call form (`Pair((a, b))`, `Kvs(%{...})`).
 
 ```nomi
-type Pair #(Int, String)
+type Pair (Int, String)
 
 fn show(p: Pair) -> String {
     case p {
@@ -4809,7 +4826,7 @@ fn show(p: Pair) -> String {
 }
 
 fn first(p: Pair) -> Int {
-    Pair(#(a, _)) = p
+    Pair((a, _)) = p
     a
 }
 
@@ -5060,7 +5077,7 @@ fn main() {
 - Alternatives are tried left to right, and the first that matches binds the
   names.
 - `or` nests inside any pattern that holds subpatterns: a payload
-  (`Some(.Equilateral or .Isosceles)`), a tuple element (`#(0, x) or #(x,
+  (`Some(.Equilateral or .Isosceles)`), a tuple element (`(0, x) or (x,
   0)`), a struct field, a list or vector element (`[')' or ']' as c, ..rest]`)
   and a map value. Alternatives may be literals (`1 or 2 or 3`, `"yes" or
   "y"`).
@@ -5125,7 +5142,7 @@ fn main() {
 - In a binding with `else`, an `as` around the whole pattern rules out a
   fallback, since there is no value to bind it to: `Some(n) as m = find() else
   { 0 }` is the no-single-payload error. An `as` inside the payload is allowed:
-  `Ok(#(w, h) as size) = r else { #(80, 24) }`.
+  `Ok((w, h) as size) = r else { (80, 24) }`.
 
 ### Exhaustiveness checking
 
@@ -5153,10 +5170,10 @@ component by component:
 - A subject-less `case` needs a `_` arm (§8 *`case`*).
 
 When the compiler can name a missing value it does: `non-exhaustive case on
-Shape: missing Rect`, `non-exhaustive case on #(Maybe<Int>, Maybe<Int>):
-missing #(None, None)`, `non-exhaustive case on List<Int>: missing [_, _,
+Shape: missing Rect`, `non-exhaustive case on (Maybe<Int>, Maybe<Int>):
+missing (None, None)`, `non-exhaustive case on List<Int>: missing [_, _,
 ..]`, `non-exhaustive case on Vector<Int>: missing #[_, _, ..]`. When only a
-value no list of literals can cover is missing, as in `case #(n, n) { #(0, 0)
+value no list of literals can cover is missing, as in `case (n, n) { (0, 0)
 -> "zero" }`, the error is ``non-exhaustive case: add a `_` arm``.
 
 ### Type Narrowing
@@ -5254,7 +5271,7 @@ fn main() {
   payload, `Variant(inner)` or `.Variant{fields}`, whose inner pattern always
   matches. The fallback has the payload's type (for a struct-shaped variant,
   the anonymous struct of its fields), and the inner pattern binds from it as
-  it would from a match: `Ok(#(w, h)) = r else { #(80, 24) }` binds `w` to 80.
+  it would from a match: `Ok((w, h)) = r else { (80, 24) }` binds `w` to 80.
   A fallback of another type is `the fallback stands in for Some's payload of
   type String, got Int`.
 - A pattern with no single payload (a list, vector, map or set pattern, a
@@ -5262,7 +5279,7 @@ fn main() {
   refutable part) requires every path to leave. A path that produces a value is
   the error ``this pattern has no single payload a fallback could stand in for;
   every path through `else` must return, break or continue``.
-- A pattern that always matches takes no `else`: `#(x, y) = pair else { ... }`
+- A pattern that always matches takes no `else`: `(x, y) = pair else { ... }`
   is `this pattern always matches; remove the else`. A single-variant enum's
   pattern always matches: for `enum Only { One Int }`, `Only.One(p) = only`
   needs no `else`, and over a struct-shaped variant, `Rec.Fields(r) = rec` binds
@@ -5727,7 +5744,7 @@ interface Scale {
   function``. Outside an interface it is ``function 'f': `where self` is only
   allowed on an interface's default function``.
 - A default's signature may name `self` anywhere: in its result (`fn grown(x:
-  self) -> self`), in a composite (`-> #(self, self)`, `List<self>`), or with
+  self) -> self`), in a composite (`-> (self, self)`, `List<self>`), or with
   no `self` parameter at all (`fn zero() -> self`). An interface-qualified call
   of a function with no `self` parameter inside the interface's own default
   runs the implementor's function.
@@ -6104,16 +6121,16 @@ an interface the program declares. What each implements of std's:
 
 The same rule decides a bound and an interface-typed position (*Interface
 values*): a parameter, a field, a list element, or a map key of type
-`Hashable`. So a `where T: Hashable` bound takes `#(1, "a")` and
-`[#(1, 2)]`, and refuses `#(1, f)` for a function `f`:
-``#(Int, (Int) -> Int) does not implement Hashable (required by `where T:
+`Hashable`. So a `where T: Hashable` bound takes `(1, "a")` and
+`[(1, 2)]`, and refuses `(1, f)` for a function `f`:
+``(Int, (Int) -> Int) does not implement Hashable (required by `where T:
 Hashable`)``. One difference: an interface value holds an implementor, so a
 position of type `Equatable` or `Hashable` takes a declared type `P` only
 when `P` has an impl, where a bound takes any `P` with equality.
-`fn f(h: Hashable)` called with `#(1, p)` for a `p: P` with no impl is ``
-argument 1: expected Hashable, got #(Int, P) ``, with help that begins ``
-`#(Int, P)` is Hashable when each element is, and `P` is not ``. A `where T:
-Shape` bound refuses `#(1, 2)` with the help ``no impl can be written for a tuple, which implements only Equatable,
+`fn f(h: Hashable)` called with `(1, p)` for a `p: P` with no impl is ``
+argument 1: expected Hashable, got (Int, P) ``, with help that begins ``
+`(Int, P)` is Hashable when each element is, and `P` is not ``. A `where T:
+Shape` bound refuses `(1, 2)` with the help ``no impl can be written for a tuple, which implements only Equatable,
 Hashable, Comparable and Display, each when every element does; declare a
 struct of your own that implements `Shape` ``.
 
@@ -6334,7 +6351,7 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   Semantics*), and hash by its hand-written `impl Hashable` when it has one.
   The same holds for values held as `Display` or `Debug`, and for `==` and
   `!=` between an interface value and a value of a concrete type, on either
-  side: `t == #(1, "a")` for a `t: Equatable` compares as if the tuple were
+  side: `t == (1, "a")` for a `t: Equatable` compares as if the tuple were
   held as an `Equatable` too.
 - So an interface value satisfies an `Equatable` or `Hashable` bound with that
   meaning (`List.contains(scales, s)`, `Iter.to_set`, `derive Equatable` over a
@@ -6487,7 +6504,7 @@ fn main() {
   every type has, is checked. A field of a tuple or anonymous struct type
   is checked part by part, since it implements `Equatable`, `Hashable`,
   `Display` (and, for a tuple, `Comparable`) when each part does:
-  `f: #(Int, P)` is ``no impl of `Hashable` for `P` (required via `derive
+  `f: (Int, P)` is ``no impl of `Hashable` for `P` (required via `derive
   Hashable for W`, field `f`)``. An interface-typed field is not checked there,
   since its concrete type is known only at run time. A function has no
   equality, so a field that is or holds one cannot take a derived
@@ -6526,7 +6543,7 @@ fn main() {
   interface applied to the part): a struct as `T{f1: D(v1), ...}` (`T{}`
   when empty); a bare variant as its name; a positional variant as `V(D(p0),
   ...)`, with one part per element of a payload declared as a tuple
-  (`Node(Leaf(1), Leaf(2))`) and one part otherwise (`Some(#(1, 2))`); a
+  (`Node(Leaf(1), Leaf(2))`) and one part otherwise (`Some((1, 2))`); a
   struct-payload variant as `V{f: D(v), ...}`; an `embeds` variant as the
   embedded value's rendering; a distinct primitive as `T(D(inner))`; a distinct
   tuple as `T(D(a), D(b))`; a distinct map, vector or set in the call form
@@ -6616,7 +6633,7 @@ interface Iter<T> {
   `Map`, `String`, `Bytes`, `Maybe`, range, or a type with an `impl Iter`) and
   keeps its own `known_count` there.
 
-`Map<K, V>` is an `Iter<#(K, V)>`, `String` an `Iter<String>` of grapheme
+`Map<K, V>` is an `Iter<(K, V)>`, `String` an `Iter<String>` of grapheme
 clusters, and `Maybe<T>` an `Iter<T>` of zero or one element. A range is an
 `Iter` when its element type is `Discrete` (§3 *Range literals*). What each std
 source yields is in [std::iter](/reference/iter/).
@@ -6817,7 +6834,7 @@ it.
 | `drop_while` | the drop decision: `break False` emits this element and ends | drops it | ends with nothing more |
 | `flat_map` | this element's expansion, emitted | no output | stops |
 | `scan` | the new state, yielded | yields nothing, keeps the state | ends without yielding |
-| `map_reduce` | `#(next_state, output)`, kept | no output, keeps the state | the state and outputs so far |
+| `map_reduce` | `(next_state, output)`, kept | no output, keeps the state | the state and outputs so far |
 | `Map.map_values`, `Map.map_keys` | the entry's new value or key | leaves the entry out | the entries made so far |
 | `Iter.loop` | the loop's value | the same state again | the state this round started with |
 
@@ -7502,7 +7519,7 @@ concurrent {
         Err(_) -> default_order // handled here; nothing is cancelled
     }
 
-    Ok(#(u, o))
+    Ok((u, o))
 }
 ```
 
@@ -7748,7 +7765,7 @@ group "configured sender" {
 
 **`setup`.** `setup expr`, or `setup { ... }` with statements before its final value, produces the value the group's tests receive. A setup whose last line is a statement, such as a `with` line, produces `Unit`; one whose last line is `assert x` produces what `ok = assert x` binds. `return value` in a setup ends the setup with that value, and the setup's type is the type its final value and every `return` agree on. A `with` line in `setup` stays in force for the body of the test it serves, so `setup` is where a group installs fakes. A `?` or a failed assertion in `setup` fails the test it serves with the same report it would give in the body, and the body does not run.
 
-A test binds the setup's value with a pattern after its name: a name (`test "loads rows", db`), a tuple (`#(left, right)`) or a record (`#{name}`). A test with no pattern ignores the value. The pattern must match every value of the setup's type: `a test's pattern must match every setup value; bind it with a name or an irrefutable pattern and match it in the body`. Bindings inside `setup` do not reach the tests.
+A test binds the setup's value with a pattern after its name: a name (`test "loads rows", db`), a tuple (`(left, right)`) or a record (`#{name}`). A test with no pattern ignores the value. The pattern must match every value of the setup's type: `a test's pattern must match every setup value; bind it with a name or an irrefutable pattern and match it in the body`. Bindings inside `setup` do not reach the tests.
 
 ```nomi
 group "store" {
@@ -7843,13 +7860,13 @@ A failed assertion's report shows the assertion and, under `values:`, each opera
 
 Taught in [Testing](/testing/#subtests).
 
-`subtests rows, pattern { body }` runs a test's body once per row of a table, in order, with `pattern` bound to the row. `rows` is anything `Iter` accepts: a `List`, `Vector`, `Set`, `Range` or `Iter`, or a `Map`, whose rows are its `#(key, value)` pairs.
+`subtests rows, pattern { body }` runs a test's body once per row of a table, in order, with `pattern` bound to the row. `rows` is anything `Iter` accepts: a `List`, `Vector`, `Set`, `Range` or `Iter`, or a `Map`, whose rows are its `(key, value)` pairs.
 
 ```nomi
 test "determines palindromes" {
-    cases = [#("abba", True), #("abc", False), #("x", True)]
+    cases = [("abba", True), ("abc", False), ("x", True)]
 
-    subtests cases, #(line, known_palindrome) {
+    subtests cases, (line, known_palindrome) {
         assert is_palindrome(line) == known_palindrome
     }
 }
@@ -7859,8 +7876,8 @@ The rows may also be piped into the statement: `rows |> subtests pattern, name {
 
 ```nomi
 test "doubles" {
-    [#(1, 2), #(2, 4), #(3, 6)]
-    |> subtests #(n, doubled) {
+    [(1, 2), (2, 4), (3, 6)]
+    |> subtests (n, doubled) {
         assert n * 2 == doubled
     }
 }
@@ -7884,11 +7901,11 @@ The rules:
 ```nomi
 test "leap years" {
     cases = [
-        #("year divisible by 400 is leap year", 2000, True),
-        #("year divisible by 100, not divisible by 400 in common year", 1900, False),
+        ("year divisible by 400 is leap year", 2000, True),
+        ("year divisible by 100, not divisible by 400 in common year", 1900, False),
     ]
 
-    subtests cases, #(description, year, expected), description {
+    subtests cases, (description, year, expected), description {
         assert is_leap_year(year) == expected
     }
 }
@@ -7898,7 +7915,7 @@ test "leap years" {
 
 ```text
 FAIL palindrome_test.nomi :: determines palindromes
-  subtest #("abc", True): line 5: assertion failed
+  subtest ("abc", True): line 5: assertion failed
     assert is_palindrome(line) == known_palindrome
     values:
       line
@@ -8530,7 +8547,7 @@ A binding's Nomi types project to Go types:
 - **Dynamic.** A Go empty interface holds the value the `Dynamic` wraps. A `Dynamic` from `Json.to_dynamic` holds what `encoding/json` decodes to: `map[string]any`, `[]any`, `string`, `float64` or `int64`, `bool`, `nil`. `rt.Dynamic` from `github.com/nomi-language/nomi/rt` is the `Dynamic` itself. Nothing else takes a `Dynamic`; declare the type the Go value has.
 - **Aliases.** A Go type alias (`type ID = core.ID`) projects as its target.
 - **Enums.** A declared Nomi `enum` has no projection. The only enums that cross are `Result`, `Maybe` and `Bool`, as a trailing Go `error`, `*T` and `bool`, matched by the std type's identity: a same-named type of another module is rejected.
-- **Results.** The Go signature decides the result. With `N` results that are not `error`, `N == 0` projects to `Unit`, `N == 1` to that value, and `N >= 2` to the tuple `#(A, B, ...)`. A trailing `error` wraps that in `Result<_, String>`: `error` alone is `Result<Unit, String>`, `(T, error)` is `Result<T, String>`, and `(A, B, error)` is `Result<#(A, B), String>`.
+- **Results.** The Go signature decides the result. With `N` results that are not `error`, `N == 0` projects to `Unit`, `N == 1` to that value, and `N >= 2` to the tuple `(A, B, ...)`. A trailing `error` wraps that in `Result<_, String>`: `error` alone is `Result<Unit, String>`, `(T, error)` is `Result<T, String>`, and `(A, B, error)` is `Result<(A, B), String>`.
 - **Tuples** project in result position only, since Go has no tuple type to take as a parameter. A Go struct against a Nomi struct of the same shape carries several values both ways.
 - **Distinct types.** A distinct type, opaque or not, crosses as its inner type, at every depth: `type Id Int` as `int64` or any Go integer width an `Int` takes, `type Ids List<Int>` as `[]int64`, a distinct over a struct as a Go struct with that struct's fields, and `type Outer Inner` over `type Inner Int` as `int64`. The value Go returns is wrapped in the declared type again. So `Duration` and `Instant`, both `opaque type ... Int` in std, may also fill an `int64` slot. A marker type (`type Expired`) holds no value and has no projection.
 

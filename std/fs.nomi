@@ -223,10 +223,10 @@ pub fn write_text(
 //!
 //! ran = fs_testing.run(Sandbox{files: %{"in.txt" => "pear\r\napple"}}, fn -> {
 //!     each = lines("in.txt")
-//!     #(Result.collect(each), Iter.first(each), Result.collect(lines("none.txt")))
+//!     (Result.collect(each), Iter.first(each), Result.collect(lines("none.txt")))
 //! })
 //!
-//! assert ran.value == #(
+//! assert ran.value == (
 //!     Ok(["pear", "apple"]),
 //!     Some(Ok("pear")),
 //!     Err(Error.NotFound{path: "none.txt"}),
@@ -431,11 +431,11 @@ derive Equatable for Access
 //!     File.seek(f, 0)?
 //!     whole = File.read(f)?
 //!     File.truncate(f, 3)?
-//!     Ok(#(head, tail, at, size, whole))
+//!     Ok((head, tail, at, size, whole))
 //! })
 //!
 //! assert edited.value == Ok(
-//!     #(
+//!     (
 //!         Some(String.to_bytes("ab")),
 //!         Some(String.to_bytes("ef")),
 //!         4,
@@ -497,9 +497,9 @@ pub fn open_file(path: String, access = Access.Read) -> Result<File, Error> {
 /// disk it is Go's `os.Root`; in memory, the same rules.
 ///
 /// ```nomi
-/// fn extract(dest: String, entries: List<#(String, Bytes)>) -> Result<Unit, io.Error> {
+/// fn extract(dest: String, entries: List<(String, Bytes)>) -> Result<Unit, io.Error> {
 ///     fs.within(dest, fn -> {
-///         Iter.each(entries, fn #(name, data) -> fs.write(name, data))
+///         Iter.each(entries, fn (name, data) -> fs.write(name, data))
 ///         Ok(Unit)
 ///     })
 /// }
@@ -577,15 +577,15 @@ fn decoded(dir: String, coded: String) -> Result<Entry, Error> {
             Err(Error.InvalidPath{path: joined(name), reason: "the name is not UTF-8"})
 
         None -> {
-            #(kind, name) = case #(
+            (kind, name) = case (
                 String.strip_prefix(coded, "f"),
                 String.strip_prefix(coded, "d"),
                 String.strip_prefix(coded, "l"),
             ) {
-                #(Some(name), _, _) -> #(Kind.File, name)
-                #(_, Some(name), _) -> #(Kind.Directory, name)
-                #(_, _, Some(name)) -> #(Kind.Symlink, name)
-                _ -> #(Kind.Other, String.strip_prefix(coded, "o") |> Maybe.with_default(coded))
+                (Some(name), _, _) -> (Kind.File, name)
+                (_, Some(name), _) -> (Kind.Directory, name)
+                (_, _, Some(name)) -> (Kind.Symlink, name)
+                _ -> (Kind.Other, String.strip_prefix(coded, "o") |> Maybe.with_default(coded))
             }
 
             Ok(Entry{path: joined(name), name, kind})
@@ -714,11 +714,11 @@ fn walk_entries(
 //
 pub fn glob(pattern: String) -> Result<List<String>, Error> {
     names = String.split(pattern, "/") |> Iter.to_list()
-    #(fixed, rest) = glob_split(names, [])
+    (fixed, rest) = glob_split(names, [])
 
-    base = case #(fixed, String.starts_with(pattern, "/")) {
-        #([], _) -> ""
-        #([""], True) -> "/"
+    base = case (fixed, String.starts_with(pattern, "/")) {
+        ([], _) -> ""
+        ([""], True) -> "/"
         _ -> String.join(fixed, "/")
     }
 
@@ -752,14 +752,14 @@ pub fn glob(pattern: String) -> Result<List<String>, Error> {
 
 /// The leading names of a pattern with no wildcard, and the names from the
 /// first that has one.
-fn glob_split(names: List<String>, fixed: List<String>) -> #(List<String>, List<String>) {
+fn glob_split(names: List<String>, fixed: List<String>) -> (List<String>, List<String>) {
     case names {
         [] ->
-            #(fixed, [])
+            (fixed, [])
 
         [name, ..rest] ->
             if is_wild(name) {
-                #(fixed, names)
+                (fixed, names)
             } else {
                 glob_split(rest, fixed + [name])
             }
@@ -918,10 +918,10 @@ pub fn copy(from: String, to: String) -> Result<Unit, Error> {
 //!
 //! ran = fs_testing.run(Sandbox{files: %{"a.txt" => "four"}}, fn -> {
 //!     m = metadata("a.txt")?
-//!     Ok(#(m.kind, m.size))
+//!     Ok((m.kind, m.size))
 //! })
 //!
-//! assert ran.value == Ok(#(Kind.File, 4))
+//! assert ran.value == Ok((Kind.File, 4))
 //
 pub fn metadata(path: String) -> Result<Metadata, Error> {
     fields = fs_host.metadata(path)?
@@ -940,10 +940,10 @@ pub fn metadata(path: String) -> Result<Metadata, Error> {
 //! ran = fs_testing.run(Sandbox{files: %{"a.txt" => "four"}, links: %{"b" => "a.txt"}}, fn -> {
 //!     followed = metadata("b")?
 //!     link = link_metadata("b")?
-//!     Ok(#(followed.kind, followed.size, link.kind, link.size))
+//!     Ok((followed.kind, followed.size, link.kind, link.size))
 //! })
 //!
-//! assert ran.value == Ok(#(Kind.File, 4, Kind.Symlink, 5))
+//! assert ran.value == Ok((Kind.File, 4, Kind.Symlink, 5))
 //
 pub fn link_metadata(path: String) -> Result<Metadata, Error> {
     fields = fs_host.link_metadata(path)?
@@ -972,10 +972,10 @@ fn metadata_of(path: String, fields: List<Int>) -> Result<Metadata, Error> {
 //!
 //! ran = fs_testing.run(Sandbox{files: %{"releases/v2/app" => "v2"}}, fn -> {
 //!     create_symlink("current", target: "releases/v2")?
-//!     Ok(#(read_text("current/app"), create_symlink("current", target: "x")))
+//!     Ok((read_text("current/app"), create_symlink("current", target: "x")))
 //! })
 //!
-//! assert ran.value == Ok(#(Ok("v2"), Err(Error.AlreadyExists{path: "current"})))
+//! assert ran.value == Ok((Ok("v2"), Err(Error.AlreadyExists{path: "current"})))
 //
 pub fn create_symlink(path: String, target: String) -> Result<Unit, Error> {
     fs_host.create_symlink(path, target)

@@ -24,14 +24,14 @@ fn main() {
     io.write("no newline, ")
     io.write("so this continues the line\n")
     io.inspect(#{name: "Ada", langs: ["en", "fr"]})
-    io.print(#(1, "x"))
+    io.print((1, "x"))
 }
 ```
 <!-- expect
 hello
 no newline, so this continues the line
 #{langs: ["en", "fr"], name: "Ada"}
-#(1, x)
+(1, x)
 -->
 
 `io.print` and `io.write` take any value whose type has `Display`, and

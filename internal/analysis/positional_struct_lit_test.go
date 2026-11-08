@@ -33,9 +33,9 @@ fn apply<A, B>(x: A, f: (A) -> B) -> B {
 // fields. It never suggests building the struct by position.
 func TestPositionalStructLit_Errors(t *testing.T) {
 	for _, tc := range []struct{ body, want, hint, fixed string }{
-		{"  s = apply(#(\"a\", 1), &Student{&1.first, &1.second})",
+		{"  s = apply((\"a\", 1), &Student{&1.first, &1.second})",
 			"a struct literal names its fields; write `Student{name: &1.first, score: &1.second}`", "",
-			"  s = apply(#(\"a\", 1), &Student{name: &1.first, score: &1.second})"},
+			"  s = apply((\"a\", 1), &Student{name: &1.first, score: &1.second})"},
 		{"  s = Opt{1}", "a struct literal names its fields; write `Opt{a: 1}`", "", "  s = Opt{a: 1}"},
 		{"  s = Shape.Rect{1.0, 2.0}", "a struct literal names its fields; write `Shape.Rect{w: 1.0, h: 2.0}`", "", "  s = Shape.Rect{w: 1.0, h: 2.0}"},
 		{"  s = Opt{1, 2, 3}", "a struct literal names its fields; `Opt` has 2 fields, and this literal gives 3 values without names",

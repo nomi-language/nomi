@@ -117,7 +117,7 @@ impl Display for Statement {
     fn to_string(statement: Statement) -> String {
         statement.parts
         |> Iter.with_index()
-        |> Iter.map(fn #(index, part) -> if index == 0 { part } else { "?${index}" + part })
+        |> Iter.map(fn (index, part) -> if index == 0 { part } else { "?${index}" + part })
         |> String.join()
     }
 }
@@ -142,12 +142,12 @@ impl Literal for Sql {
         // The fragments alternate Static, Dynamic, ..., Static, with an
         // empty Static between two slots and at either end, so each Static
         // is one part and there is one more part than parameters.
-        #(parts, params) = Iter.reduce(fragments, #([], []), fn acc, fragment -> {
-            #(parts, params) = acc
+        (parts, params) = Iter.reduce(fragments, ([], []), fn acc, fragment -> {
+            (parts, params) = acc
 
             case fragment {
-                .Static(s) -> #(parts + [s], params)
-                .Dynamic(value) -> #(parts, params + [ToSql.to_sql(value)])
+                .Static(s) -> (parts + [s], params)
+                .Dynamic(value) -> (parts, params + [ToSql.to_sql(value)])
             }
         })
 
@@ -193,7 +193,7 @@ impl Statement {
     pub fn join(statements: Iter<Statement>, separator: Statement) -> Statement {
         statements
         |> Iter.with_index()
-        |> Iter.reduce(Sql"", fn joined, #(index, statement) -> {
+        |> Iter.reduce(Sql"", fn joined, (index, statement) -> {
             if index == 0 {
                 joined + statement
             } else {
@@ -654,7 +654,7 @@ impl FromSql for List<T> where T: FromSql {
 /// statement that read it, which its errors name. It is opaque; a driver
 /// builds it with `Row.new`. A column is found by its name (the first of
 /// that name) or by its position from 0.
-//! row = Row.new("SELECT id, name FROM users", [#("id", Value.Int(7)), #("name", Value.Null)])
+//! row = Row.new("SELECT id, name FROM users", [("id", Value.Int(7)), ("name", Value.Null)])
 //! assert Row.columns(row) == ["id", "name"]
 //! id: Int = Row.get(row, "id")?
 //! assert id == 7
@@ -671,11 +671,11 @@ derive Equatable for Row
 impl Row {
     /// The row that `query` read, with each column's name and value in
     /// order.
-    pub fn new(query: String, cells: List<#(String, Value)>) -> Row {
+    pub fn new(query: String, cells: List<(String, Value)>) -> Row {
         Row{
             query,
-            columns: cells |> Iter.map(fn #(name, _) -> name) |> Iter.to_list(),
-            values: cells |> Iter.map(fn #(_, value) -> value) |> Iter.to_list(),
+            columns: cells |> Iter.map(fn (name, _) -> name) |> Iter.to_list(),
+            values: cells |> Iter.map(fn (_, value) -> value) |> Iter.to_list(),
         }
     }
 
@@ -696,22 +696,22 @@ impl Row {
 
     /// The value of the first column named `column`, or
     /// `Err(.MissingColumn)` when there is none.
-    //! row = Row.new("SELECT 1 AS n", [#("n", Value.Int(1))])
+    //! row = Row.new("SELECT 1 AS n", [("n", Value.Int(1))])
     //! assert Row.value(row, "n") == Ok(Value.Int(1))
     //! assert Row.value(row, "m") == Err(Error.MissingColumn{query: "SELECT 1 AS n", column: "m"})
     //
     pub fn value(row: Row, column: String) -> Result<Value, Error> {
-        found = Iter.zip(row.columns, row.values) |> Iter.find(fn #(name, _) -> name == column)
+        found = Iter.zip(row.columns, row.values) |> Iter.find(fn (name, _) -> name == column)
 
         case found {
-            Some(#(_, value)) -> Ok(value)
+            Some((_, value)) -> Ok(value)
             None -> Err(Error.MissingColumn{query: row.query, column})
         }
     }
 
     /// The value at `position`, counting from 0, or `Err(.ColumnPosition)` when
     /// the row has no column there.
-    //! row = Row.new("SELECT 1 AS n", [#("n", Value.Int(1))])
+    //! row = Row.new("SELECT 1 AS n", [("n", Value.Int(1))])
     //! assert Row.value_position(row, 0) == Ok(Value.Int(1))
     //!
     //! assert Row.value_position(row, 1)
@@ -739,7 +739,7 @@ impl Row {
     /// not a `Maybe` is `Err(.UnexpectedNull)`. `T` is inferred from the
     /// expected type (`n: Int = Row.get(row, "n")?`) or given
     /// (`Row.get<Int>(row, "n")`).
-    //! row = Row.new("SELECT n, t", [#("n", Value.Int(1)), #("t", Value.Null)])
+    //! row = Row.new("SELECT n, t", [("n", Value.Int(1)), ("t", Value.Null)])
     //! n: Int = Row.get(row, "n")?
     //! assert n == 1
     //!
@@ -925,11 +925,11 @@ impl Display for Error {
 }
 
 fn place(table: Maybe<String>, column: Maybe<String>) -> String {
-    case #(table, column) {
-        #(Some(t), Some(c)) -> " on `${t}.${c}`"
-        #(Some(t), None) -> " on table `${t}`"
-        #(None, Some(c)) -> " on column `${c}`"
-        #(None, None) -> ""
+    case (table, column) {
+        (Some(t), Some(c)) -> " on `${t}.${c}`"
+        (Some(t), None) -> " on table `${t}`"
+        (None, Some(c)) -> " on column `${c}`"
+        (None, None) -> ""
     }
 }
 

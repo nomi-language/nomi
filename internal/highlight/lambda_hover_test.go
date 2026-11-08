@@ -26,7 +26,7 @@ fn main() {
   k = 3
   |> then fn v -> v + 1
   f = fn -> 42
-  io.inspect(#(m, total, k, f(), double(2)))
+  io.inspect((m, total, k, f(), double(2)))
 }
 `
 	lib := std.Load()

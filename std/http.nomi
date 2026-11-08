@@ -296,7 +296,7 @@ impl Display for Status {
 
 /// Header fields in order. A name may appear more than once, and names
 /// compare without case.
-pub type Headers List<#(String, String)>
+pub type Headers List<(String, String)>
 
 derive Equatable for Headers
 
@@ -315,7 +315,7 @@ impl Headers {
     /// The first value of `name`.
     //! import std::http.Headers
     //!
-    //! h = Headers[#("Accept", "text/html"), #("accept", "*/*")]
+    //! h = Headers[("Accept", "text/html"), ("accept", "*/*")]
     //! assert Headers.get(h, "ACCEPT") == Some("text/html")
     //! assert Headers.values(h, "accept") == ["text/html", "*/*"]
     //
@@ -329,8 +329,8 @@ impl Headers {
         key = Headers.canonical_key(name)
 
         fields
-        |> Iter.filter(fn #(k, _) -> Headers.canonical_key(k) == key)
-        |> Iter.map(fn #(_, v) -> v)
+        |> Iter.filter(fn (k, _) -> Headers.canonical_key(k) == key)
+        |> Iter.map(fn (_, v) -> v)
         |> Iter.to_list()
     }
 
@@ -343,21 +343,21 @@ impl Headers {
     /// its first value, or added at the end.
     //! import std::http.Headers
     //!
-    //! h = Headers[#("A", "1"), #("B", "2"), #("a", "3")]
-    //! assert Headers.set(h, "a", "9") == Headers[#("A", "9"), #("B", "2")]
+    //! h = Headers[("A", "1"), ("B", "2"), ("a", "3")]
+    //! assert Headers.set(h, "a", "9") == Headers[("A", "9"), ("B", "2")]
     //
     pub fn set(headers: Headers, name: String, value: String) -> Headers {
         if not Headers.has(headers, name) { return Headers.add(headers, name, value) }
         Headers(fields) = headers
         key = Headers.canonical_key(name)
 
-        #(_, kept) = Iter.map_reduce(fields, False, fn seen, #(k, v) -> {
-            if Headers.canonical_key(k) != key { return #(seen, [#(k, v)]) }
+        (_, kept) = Iter.map_reduce(fields, False, fn seen, (k, v) -> {
+            if Headers.canonical_key(k) != key { return (seen, [(k, v)]) }
 
             if seen {
-                #(True, [])
+                (True, [])
             } else {
-                #(True, [#(k, value)])
+                (True, [(k, value)])
             }
         })
 
@@ -371,7 +371,7 @@ impl Headers {
     /// The fields with `value` added to `name`'s, at the end.
     pub fn add(headers: Headers, name: String, value: String) -> Headers {
         Headers(fields) = headers
-        Headers(fields + [#(name, value)])
+        Headers(fields + [(name, value)])
     }
 
     /// The fields without `name`.
@@ -381,7 +381,7 @@ impl Headers {
 
         Headers(
             fields
-            |> Iter.filter(fn #(k, _) -> Headers.canonical_key(k) != key)
+            |> Iter.filter(fn (k, _) -> Headers.canonical_key(k) != key)
             |> Iter.to_list()
         )
     }
@@ -393,10 +393,10 @@ impl Headers {
     //! import std::http.Headers
     //! import std::io.Writer
     //!
-    //! #(_, written) = Writer.collect(fn w -> Headers.write_to(Headers[#("b", "2"), #("A", "1")], w))
+    //! (_, written) = Writer.collect(fn w -> Headers.write_to(Headers[("b", "2"), ("A", "1")], w))
     //! assert Bytes.to_string(written) == Ok("A: 1\r\nB: 2\r\n")
     //!
-    //! #(_, folded) = Writer.collect(fn w -> Headers.write_to(Headers[#("X", " a\r\nb ")], w))
+    //! (_, folded) = Writer.collect(fn w -> Headers.write_to(Headers[("X", " a\r\nb ")], w))
     //! assert Bytes.to_string(folded) == Ok("X: a  b\r\n")
     //
     pub fn write_to(
@@ -528,7 +528,7 @@ impl FormPart {
 
             .Raw{headers, content} -> {
                 Headers(pairs) = headers
-                texts = pairs |> Iter.flat_map(fn #(k, v) -> [k, v]) |> Iter.to_list()
+                texts = pairs |> Iter.flat_map(fn (k, v) -> [k, v]) |> Iter.to_list()
                 [..(["r", "${Iter.count(pairs)}", ..texts] |> Iter.map(String.to_bytes)), content]
             }
         }
@@ -573,7 +573,7 @@ fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm {
                 |> Iter.chunks(2)
                 |> Iter.flat_map(fn kv -> {
                     case kv {
-                        [k, v] -> [#(k, v)]
+                        [k, v] -> [(k, v)]
                         _ -> []
                     }
                 })
@@ -627,7 +627,7 @@ once max_multipart_body = 33_554_432
 fn read_capped(body: Body, max: Int, limit: Maybe<Int>) -> Result<Bytes, Error> {
     case body {
         .Stream(r) -> {
-            #(copied, data) = Writer.collect(fn w -> copy_capped(r, w, max + 1))
+            (copied, data) = Writer.collect(fn w -> copy_capped(r, w, max + 1))
             got = Bytes.length(data)
 
             case copied {
@@ -757,8 +757,8 @@ impl Request {
     //! import std::http_testing
     //! import std::url.Query
     //!
-    //! r = http_testing.form_request(Method.Post, "/?b=2", [#("a", "1")])
-    //! assert Request.form(r) == Ok(Query[#("a", "1"), #("b", "2")])
+    //! r = http_testing.form_request(Method.Post, "/?b=2", [("a", "1")])
+    //! assert Request.form(r) == Ok(Query[("a", "1"), ("b", "2")])
     //
     pub fn form(request: Request) -> Result<Query, Error> {
         Query(posted) = Request.post_form(request)?
@@ -777,7 +777,7 @@ impl Request {
     //! posted = fn size: Int -> {
     //!     #{
     //!         ..http_testing.request(Method.Post, "/"),
-    //!         headers: Headers[#("Content-Type", "application/x-www-form-urlencoded")],
+    //!         headers: Headers[("Content-Type", "application/x-www-form-urlencoded")],
     //!         body: Body.Stream(Reader.from_text("a=${String.repeat("x", size - 2)}")),
     //!     }
     //! }
@@ -841,7 +841,7 @@ impl Request {
     //!
     //!     #{
     //!         ..http_testing.request(Method.Post, "/upload"),
-    //!         headers: Headers[#("Content-Type", encoded.content_type)],
+    //!         headers: Headers[("Content-Type", encoded.content_type)],
     //!         body: Body.Stream(Reader.from_bytes(encoded.body)),
     //!     }
     //! }
@@ -876,7 +876,7 @@ impl Request {
     //!
     //! request = #{
     //!     ..http_testing.request(Method.Post, "/upload"),
-    //!     headers: Headers[#("Content-Type", FormPart.encode(parts).content_type)],
+    //!     headers: Headers[("Content-Type", FormPart.encode(parts).content_type)],
     //!     body: Body.Multipart(parts),
     //! }
     //!
@@ -976,16 +976,16 @@ impl Request {
     //! import std::url.Url
     //!
     //! r = Request.with_basic_auth(Request{url: Url`https://example.com`}, "ann", "pw")
-    //! assert Request.basic_auth(r) == Some(#("ann", "pw"))
+    //! assert Request.basic_auth(r) == Some(("ann", "pw"))
     //!
-    //! lower = #{..r, headers: Headers[#("Authorization", "basic YW5uOnB3")]}
-    //! assert Request.basic_auth(lower) == Some(#("ann", "pw"))
+    //! lower = #{..r, headers: Headers[("Authorization", "basic YW5uOnB3")]}
+    //! assert Request.basic_auth(lower) == Some(("ann", "pw"))
     //
-    pub fn basic_auth(request: Request) -> Maybe<#(String, String)> {
+    pub fn basic_auth(request: Request) -> Maybe<(String, String)> {
         authorization = Headers.get(request.headers, "Authorization") |> Maybe.with_default("")
 
         case http_host.basic_auth(authorization) {
-            [user, password] -> Some(#(user, password))
+            [user, password] -> Some((user, password))
             _ -> None
         }
     }
@@ -1029,11 +1029,11 @@ impl Request {
         message =
             http_host.wire_read_request(r) |> Result.map_err(fn reason -> Error.Protocol{reason})?
 
-        #(head, headers, trailers, encoding) = wire_parts_of(message)
+        (head, headers, trailers, encoding) = wire_parts_of(message)
 
-        #(method, target, major, minor, host, length, close) = case head {
-            [m, t, a, b, h, n, c, _] -> #(m, t, a, b, h, n, c)
-            _ -> #("GET", "/", "1", "1", "", "-1", "false")
+        (method, target, major, minor, host, length, close) = case head {
+            [m, t, a, b, h, n, c, _] -> (m, t, a, b, h, n, c)
+            _ -> ("GET", "/", "1", "1", "", "-1", "false")
         }
 
         url =
@@ -1154,11 +1154,11 @@ impl Response {
             http_host.wire_read_response(r, Method.text(request.method))
             |> Result.map_err(fn reason -> Error.Protocol{reason})?
 
-        #(head, headers, trailers, encoding) = wire_parts_of(message)
+        (head, headers, trailers, encoding) = wire_parts_of(message)
 
-        #(major, minor, length, close, status) = case head {
-            [_, _, a, b, _, n, c, s] -> #(a, b, n, c, s)
-            _ -> #("1", "1", "-1", "false", "200")
+        (major, minor, length, close, status) = case head {
+            [_, _, a, b, _, n, c, s] -> (a, b, n, c, s)
+            _ -> ("1", "1", "-1", "false", "200")
         }
 
         Ok(Response{
@@ -1184,7 +1184,7 @@ impl Response {
     //! import std::http.{Body, Response}
     //! import std::io.Writer
     //!
-    //! #(_, wire) = Writer.collect(fn w -> Response.write_to(Response{body: Body.Text("hi")}, w))
+    //! (_, wire) = Writer.collect(fn w -> Response.write_to(Response{body: Body.Text("hi")}, w))
     //! assert String.starts_with(Bytes.to_string(wire)!, "HTTP/1.1 200 OK")
     //
     pub fn write_to(response: Response, w: Writer) -> Result<Unit, Error> {
@@ -1242,7 +1242,7 @@ impl Response {
     //! import std::io.Writer
     //!
     //! page = Html.text("a < b")
-    //! #(_, wire) = Writer.collect(fn w -> Response.write_to(Response.html(page), w))
+    //! (_, wire) = Writer.collect(fn w -> Response.write_to(Response.html(page), w))
     //! sent = Bytes.to_string(wire)!
     //! assert String.contains(sent, "Content-Type: text/html; charset=utf-8")
     //! assert String.contains(sent, "Content-Length: 8")
@@ -1311,7 +1311,7 @@ impl Response {
     //! assert r.status == Status.partial_content
     //! assert Response.text(r) == Ok("el")
     //!
-    //! tagged = Headers[#("ETag", "\"v1\"")]
+    //! tagged = Headers[("ETag", "\"v1\"")]
     //! again = #{..request, headers: Headers.set(request.headers, "If-None-Match", "\"v1\"")}
     //!
     //! assert Response.content(again, "f.txt", None, String.to_bytes("hello"), headers: tagged).status
@@ -1345,7 +1345,7 @@ impl Response {
     //! import std::html.Html
     //! import std::http.Response
     //!
-    //! r = Response.with_headers(Html"<p>hi</p>", Headers[#("Cache-Control", "no-store")])
+    //! r = Response.with_headers(Html"<p>hi</p>", Headers[("Cache-Control", "no-store")])
     //! assert Headers.get(r.headers, "Cache-Control") == Some("no-store")
     //! assert Response.text(r) == Ok("<p>hi</p>")
     //
@@ -1353,7 +1353,7 @@ impl Response {
         response = ToResponse.to_response(value)
         Headers(pairs) = headers
 
-        set = Iter.reduce(pairs, response.headers, fn acc, #(name, text) -> {
+        set = Iter.reduce(pairs, response.headers, fn acc, (name, text) -> {
             Headers.set(acc, name, text)
         })
 
@@ -1365,8 +1365,8 @@ impl Response {
     //! import std::http.Response
     //!
     //! r = Response.with_default_headers(
-    //!     Response{headers: Headers[#("X-Frame-Options", "SAMEORIGIN")]},
-    //!     Headers[#("X-Frame-Options", "DENY"), #("Referrer-Policy", "no-referrer")],
+    //!     Response{headers: Headers[("X-Frame-Options", "SAMEORIGIN")]},
+    //!     Headers[("X-Frame-Options", "DENY"), ("Referrer-Policy", "no-referrer")],
     //! )
     //!
     //! assert Headers.get(r.headers, "X-Frame-Options") == Some("SAMEORIGIN")
@@ -1376,7 +1376,7 @@ impl Response {
         response = ToResponse.to_response(value)
         Headers(pairs) = headers
 
-        added = Iter.reduce(pairs, response.headers, fn acc, #(name, text) -> {
+        added = Iter.reduce(pairs, response.headers, fn acc, (name, text) -> {
             if Headers.has(response.headers, name) {
                 acc
             } else {
@@ -1832,10 +1832,10 @@ impl Client {
     pub fn new(options: ClientOptions = ClientOptions{}) -> Client {
         t = options.transport
 
-        #(proxy, proxy_url) = case t.proxy {
-            .FromEnvironment -> #(0, "")
-            .Direct -> #(1, "")
-            .Fixed(u) -> #(2, "${u}")
+        (proxy, proxy_url) = case t.proxy {
+            .FromEnvironment -> (0, "")
+            .Direct -> (1, "")
+            .Fixed(u) -> (2, "${u}")
         }
 
         handle = http_host.new_client(
@@ -2030,7 +2030,7 @@ fn nanos(d: Maybe<Duration>) -> Int {
 
 fn flat(headers: Headers) -> List<String> {
     Headers(fields) = headers
-    fields |> Iter.flat_map(fn #(k, v) -> [k, v]) |> Iter.to_list()
+    fields |> Iter.flat_map(fn (k, v) -> [k, v]) |> Iter.to_list()
 }
 
 fn send(
@@ -2041,18 +2041,18 @@ fn send(
 ) -> Result<http_host.Exchange, Error> {
     headers = typed(request.headers, request.body)
 
-    #(kind, data, input) = case request.body {
+    (kind, data, input) = case request.body {
         .Empty ->
-            #(0, String.to_bytes(""), Reader.from_bytes(String.to_bytes("")))
+            (0, String.to_bytes(""), Reader.from_bytes(String.to_bytes("")))
 
         .Stream(r) ->
-            #(2, String.to_bytes(""), r)
+            (2, String.to_bytes(""), r)
 
         .Produce(_) ->
             return Err(Error.InvalidRequest{reason: "a request body cannot be Body.Produce"})
 
         other ->
-            #(1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
+            (1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
     }
 
     http_host.send(
@@ -2102,9 +2102,9 @@ fn typed(headers: Headers, body: Body) -> Headers {
     }
 }
 
-fn pairs(flat: List<String>) -> List<#(String, String)> {
+fn pairs(flat: List<String>) -> List<(String, String)> {
     case flat {
-        [k, v, ..rest] -> [#(k, v), ..pairs(rest)]
+        [k, v, ..rest] -> [(k, v), ..pairs(rest)]
         _ -> []
     }
 }
@@ -2164,8 +2164,8 @@ fn redirected(request: Request, response: Response) -> Result<Maybe<Request>, Er
     code = Status.code(response.status)
     method = request.method
 
-    #(next_method, keeps_body) = if code == 301 or code == 302 {
-        #(
+    (next_method, keeps_body) = if code == 301 or code == 302 {
+        (
             if method == Method.Post {
                 Method.Get
             } else {
@@ -2174,7 +2174,7 @@ fn redirected(request: Request, response: Response) -> Result<Maybe<Request>, Er
             False,
         )
     } else if code == 303 {
-        #(
+        (
             if method == Method.Get or method == Method.Head {
                 method
             } else {
@@ -2183,7 +2183,7 @@ fn redirected(request: Request, response: Response) -> Result<Maybe<Request>, Er
             False,
         )
     } else if code == 307 or code == 308 {
-        #(method, True)
+        (method, True)
     } else {
         return Ok(None)
     }
@@ -2219,9 +2219,9 @@ fn redirected(request: Request, response: Response) -> Result<Maybe<Request>, Er
 }
 
 fn response_of(exchange: http_host.Exchange, body: Body) -> Response {
-    #(major, minor) = case http_host.protocol(exchange) {
-        [a, b] -> #(a, b)
-        _ -> #(1, 1)
+    (major, minor) = case http_host.protocol(exchange) {
+        [a, b] -> (a, b)
+        _ -> (1, 1)
     }
 
     length = http_host.content_length(exchange)
@@ -2461,9 +2461,9 @@ fn answer(listener: Listener, incoming: http_host.Incoming, handler: Handler) ->
 }
 
 fn request_of(incoming: http_host.Incoming, context: Context) -> Request {
-    #(major, minor) = case http_host.in_protocol(incoming) {
-        [a, b] -> #(a, b)
-        _ -> #(1, 1)
+    (major, minor) = case http_host.in_protocol(incoming) {
+        [a, b] -> (a, b)
+        _ -> (1, 1)
     }
 
     length = http_host.in_content_length(incoming)
@@ -2506,7 +2506,7 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit {
     case response.body {
         .Produce(produce) -> {
             Headers(trailers) = response.trailers
-            names = trailers |> Iter.map(fn #(k, _) -> k) |> Iter.to_list()
+            names = trailers |> Iter.map(fn (k, _) -> k) |> Iter.to_list()
 
             writer = http_host.produce(
                 incoming,
@@ -2719,14 +2719,14 @@ impl Route<P> {
             String.split(path, "/")
             |> Iter.map(fn segment -> {
                 case wildcard_of(segment) {
-                    Some(#(name, True)) ->
+                    Some((name, True)) ->
                         Map.get(values, name)
                         |> Maybe.with_default("")
                         |> String.split("/")
                         |> Iter.map(url.escape_path_segment)
                         |> String.join("/")
 
-                    Some(#(name, False)) ->
+                    Some((name, False)) ->
                         Map.get(values, name) |> Maybe.with_default("") |> url.escape_path_segment()
 
                     None ->
@@ -2914,18 +2914,18 @@ fn mux_reason(text: String) -> Maybe<String> {
 /// The route `text` names when its wildcards are `names`, the parameters'
 /// fields; `Error.Pattern` otherwise.
 fn fields_rule<P>(text: String, names: List<String>) -> Result<Route<P>, Error> {
-    wildcards = route_wildcards(text) |> Iter.map(fn #(name, _, _) -> name) |> Iter.to_list()
+    wildcards = route_wildcards(text) |> Iter.map(fn (name, _, _) -> name) |> Iter.to_list()
 
     if Iter.sort(wildcards) == Iter.sort(names) {
         Ok(Route(text))
     } else {
         have = wildcards |> Iter.map(fn n -> "{${n}}") |> Iter.to_list()
 
-        reason = case #(have, names) {
-            #([], _) ->
+        reason = case (have, names) {
+            ([], _) ->
                 "the pattern has no wildcards, and the parameters' fields are ${String.join(names, ", ")}"
 
-            #(_, []) ->
+            (_, []) ->
                 "the pattern's wildcards are ${String.join(have, ", ")}, and the parameters have no fields"
 
             _ ->
@@ -2956,7 +2956,7 @@ fn route_path(text: String) -> String {
 
 /// A path segment's wildcard name, and whether it is a `{name...}` one,
 /// when the segment is a wildcard; `{$}` is none.
-fn wildcard_of(segment: String) -> Maybe<#(String, Bool)> {
+fn wildcard_of(segment: String) -> Maybe<(String, Bool)> {
     if not String.starts_with(segment, "{")
         or not String.ends_with(segment, "}")
         or segment == "{$}" {
@@ -2965,27 +2965,27 @@ fn wildcard_of(segment: String) -> Maybe<#(String, Bool)> {
         inner = String.slice(segment, 1, String.length(segment) - 1)
 
         case String.strip_suffix(inner, "...") {
-            Some(name) -> Some(#(name, True))
-            None -> Some(#(inner, False))
+            Some(name) -> Some((name, True))
+            None -> Some((inner, False))
         }
     }
 }
 
 /// Each wildcard of the pattern `text`: its name, whether it takes the
 /// rest of the path, and the code point offset of its `{`.
-fn route_wildcards(text: String) -> List<#(String, Bool, Int)> {
+fn route_wildcards(text: String) -> List<(String, Bool, Int)> {
     path = route_path(text)
     start = String.length(text) - String.length(path)
 
-    #(_, found) = Iter.reduce(String.split(path, "/"), #(start, []), fn acc, segment -> {
-        #(at, found) = acc
+    (_, found) = Iter.reduce(String.split(path, "/"), (start, []), fn acc, segment -> {
+        (at, found) = acc
 
         found = case wildcard_of(segment) {
-            Some(#(name, rest)) -> [..found, #(name, rest, at)]
+            Some((name, rest)) -> [..found, (name, rest, at)]
             None -> found
         }
 
-        #(at + String.length(segment) + 1, found)
+        (at + String.length(segment) + 1, found)
     })
 
     found
@@ -2995,22 +2995,22 @@ fn route_wildcards(text: String) -> List<#(String, Bool, Int)> {
 /// its type's spelling, as a checked literal's `check_type` gets them:
 /// `#{id: Uuid, tags: Map<String, Int>}`. `Some([])` for `Unit`, and
 /// `None` for any other type.
-fn param_fields(spelling: String) -> Maybe<List<#(String, String)>> {
+fn param_fields(spelling: String) -> Maybe<List<(String, String)>> {
     if spelling == "Unit" { return Some([]) }
 
     if not String.starts_with(spelling, "#{") or not String.ends_with(spelling, "}") { return None }
 
     body = String.slice(spelling, 2, String.length(spelling) - 1)
 
-    #(parts, last, _) = Iter.reduce(String.to_codepoints(body), #([], "", 0), fn acc, cp -> {
-        #(parts, current, depth) = acc
+    (parts, last, _) = Iter.reduce(String.to_codepoints(body), ([], "", 0), fn acc, cp -> {
+        (parts, current, depth) = acc
         c = Codepoint.to_string(cp)
 
         case c {
-            "<" or "(" or "{" -> #(parts, current + c, depth + 1)
-            ">" or ")" or "}" -> #(parts, current + c, depth - 1)
-            "," when depth == 0 -> #([..parts, current], "", depth)
-            _ -> #(parts, current + c, depth)
+            "<" or "(" or "{" -> (parts, current + c, depth + 1)
+            ">" or ")" or "}" -> (parts, current + c, depth - 1)
+            "," when depth == 0 -> ([..parts, current], "", depth)
+            _ -> (parts, current + c, depth)
         }
     })
 
@@ -3018,7 +3018,7 @@ fn param_fields(spelling: String) -> Maybe<List<#(String, String)>> {
     |> Iter.map(fn part -> {
         case String.split(part, ":") {
             [name, ..rest] when rest != [] ->
-                Some(#(String.trim(name), String.trim(String.join(rest, ":"))))
+                Some((String.trim(name), String.trim(String.join(rest, ":"))))
 
             _ ->
                 None
@@ -3043,8 +3043,8 @@ fn params_error(text: String, params: String) -> Maybe<LiteralError> {
         Some(fields) -> {
             wildcards = route_wildcards(text)
 
-            missing = Iter.find_map(wildcards, fn #(name, rest, at) -> {
-                case Iter.find(fields, fn #(f, _) -> f == name) {
+            missing = Iter.find_map(wildcards, fn (name, rest, at) -> {
+                case Iter.find(fields, fn (f, _) -> f == name) {
                     None when params == "Unit" ->
                         Some(LiteralError{
                             fragment: 0,
@@ -3061,7 +3061,7 @@ fn params_error(text: String, params: String) -> Maybe<LiteralError> {
                             }
                         )
 
-                    Some(#(_, ty)) when rest and ty != "String" ->
+                    Some((_, ty)) when rest and ty != "String" ->
                         Some(LiteralError{
                             fragment: 0,
                             offset: at,
@@ -3078,8 +3078,8 @@ fn params_error(text: String, params: String) -> Maybe<LiteralError> {
                     Some(e)
 
                 None ->
-                    Iter.find_map(fields, fn #(f, _) -> {
-                        if Iter.any(wildcards, fn #(name, _, _) -> name == f) {
+                    Iter.find_map(fields, fn (f, _) -> {
+                        if Iter.any(wildcards, fn (name, _, _) -> name == f) {
                             None
                         } else {
                             Some(
@@ -3131,8 +3131,8 @@ impl CheckedLiteral<String, Route<P>> for Route<P> {
     fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError> {
         check(statics)?
 
-        case #(statics, arguments) {
-            #([text], [params]) ->
+        case (statics, arguments) {
+            ([text], [params]) ->
                 case params_error(text, params) {
                     Some(e) -> Err(e)
                     None -> Ok(Unit)
@@ -3327,8 +3327,8 @@ pub fn strip_prefix(handler: Handler, prefix: String) -> (Request) -> Response {
             None -> Some(None)
         }
 
-        case #(String.strip_prefix(request.url.path, prefix), raw) {
-            #(Some(rest), Some(raw_path)) ->
+        case (String.strip_prefix(request.url.path, prefix), raw) {
+            (Some(rest), Some(raw_path)) ->
                 ToResponse.to_response(
                     handler(#{..request, url: #{..request.url, path: rest, raw_path}})
                 )
@@ -3516,7 +3516,7 @@ impl CrossOrigin {
     //!
     //! from = fn site: String -> #{
     //!     ..post,
-    //!     headers: Headers[#("Sec-Fetch-Site", site), #("Origin", "https://evil.example")],
+    //!     headers: Headers[("Sec-Fetch-Site", site), ("Origin", "https://evil.example")],
     //! }
     //!
     //! assert CrossOrigin.check(CrossOrigin{}, from("same-origin")) == Ok(Unit)
@@ -3525,7 +3525,7 @@ impl CrossOrigin {
     //! trusting = CrossOrigin{trusted_origins: [Origin`https://evil.example`]}
     //! assert CrossOrigin.check(trusting, from("cross-site")) == Ok(Unit)
     //!
-    //! no_origin = #{..post, headers: Headers[#("Sec-Fetch-Site", ""), #("Origin", "")]}
+    //! no_origin = #{..post, headers: Headers[("Sec-Fetch-Site", ""), ("Origin", "")]}
     //! assert CrossOrigin.check(CrossOrigin{}, no_origin) == Ok(Unit)
     //
     pub fn check(options: CrossOrigin, request: Request) -> Result<Unit, Error> {
@@ -3552,7 +3552,7 @@ impl CrossOrigin {
 //!
 //! post = fn path: String -> #{
 //!     ..http_testing.request(Method.Post, path),
-//!     headers: Headers[#("Sec-Fetch-Site", "cross-site")],
+//!     headers: Headers[("Sec-Fetch-Site", "cross-site")],
 //! }
 //!
 //! assert app(post("/pay")).status == Status.forbidden
@@ -3706,7 +3706,7 @@ pub struct Cors {
 //!
 //! from = fn method: Method, origin: String -> #{
 //!     ..http_testing.request(method, "/api/items"),
-//!     headers: Headers[#("Origin", origin)],
+//!     headers: Headers[("Origin", origin)],
 //! }
 //!
 //! ok = app(from(Method.Get, "https://app.example.com"))
@@ -3746,7 +3746,7 @@ pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response {
 
         if preflight {
             vary = Headers[
-                #("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"),
+                ("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"),
             ]
 
             if not allowed { return Response{status: Status.no_content, headers: vary} }
@@ -3826,7 +3826,7 @@ fn set_listed(headers: Headers, name: String, values: List<String>) -> Headers {
 //! got = log_testing.run(fn logger -> {
 //!     app = hello |> http.log_requests(logger) |> http.request_id()
 //!     request = http_testing.request(Method.Post, "/items?x=1")
-//!     app(#{..request, headers: Headers[#("X-Request-Id", "req-7")]})
+//!     app(#{..request, headers: Headers[("X-Request-Id", "req-7")]})
 //! })
 //!
 //! record = List.head(got.records)!
@@ -3911,7 +3911,7 @@ pub struct SecurityHeaders {
 //!
 //! page = fn r: Request -> {
 //!     if r.url.path == "/embed" {
-//!         Response{headers: Headers[#("X-Frame-Options", "SAMEORIGIN")]}
+//!         Response{headers: Headers[("X-Frame-Options", "SAMEORIGIN")]}
 //!     } else {
 //!         Response{body: Body.Text("page")}
 //!     }
@@ -3943,14 +3943,14 @@ pub fn security_headers(handler: Handler, options: SecurityHeaders = SecurityHea
 ) -> Response {
     named = [
         if options.nosniff {
-            Some(#("X-Content-Type-Options", "nosniff"))
+            Some(("X-Content-Type-Options", "nosniff"))
         } else {
             None
         },
-        options.referrer_policy |> Maybe.map(fn v -> #("Referrer-Policy", v)),
-        options.frame_options |> Maybe.map(fn v -> #("X-Frame-Options", v)),
-        options.strict_transport_security |> Maybe.map(fn v -> #("Strict-Transport-Security", v)),
-        options.content_security_policy |> Maybe.map(fn v -> #("Content-Security-Policy", v)),
+        options.referrer_policy |> Maybe.map(fn v -> ("Referrer-Policy", v)),
+        options.frame_options |> Maybe.map(fn v -> ("X-Frame-Options", v)),
+        options.strict_transport_security |> Maybe.map(fn v -> ("Strict-Transport-Security", v)),
+        options.content_security_policy |> Maybe.map(fn v -> ("Content-Security-Policy", v)),
     ]
 
     defaults = Headers(
@@ -3984,7 +3984,7 @@ pub fn security_headers(handler: Handler, options: SecurityHeaders = SecurityHea
 //!
 //! given = fn id: String -> #{
 //!     ..http_testing.request(Method.Get, "/"),
-//!     headers: Headers[#("X-Request-Id", id)],
+//!     headers: Headers[("X-Request-Id", id)],
 //! }
 //!
 //! assert Headers.get(app(given("abc-123")).headers, "X-Request-Id") == Some("abc-123")
@@ -4014,7 +4014,7 @@ pub fn request_id(
         case id {
             Some(text) -> {
                 tagged = #{..request, headers: Headers.set(request.headers, header, text)}
-                Response.with_headers(handler(tagged), Headers[#(header, text)])
+                Response.with_headers(handler(tagged), Headers[(header, text)])
             }
 
             None ->
@@ -4077,7 +4077,7 @@ pub struct Compress {
 //!
 //! asking = fn accept: String -> {
 //!     r = http_testing.request(Method.Get, "/")
-//!     #{..r, headers: Headers[#("Accept-Encoding", accept)]}
+//!     #{..r, headers: Headers[("Accept-Encoding", accept)]}
 //! }
 //!
 //! zipped = app(asking("gzip, br"))
@@ -4300,13 +4300,13 @@ pub fn basic_auth(handler: Handler, realm: String, check: (String, String) -> Bo
 
     fn request -> {
         case Request.basic_auth(request) {
-            Some(#(user, password)) when check(user, password) ->
+            Some((user, password)) when check(user, password) ->
                 ToResponse.to_response(handler(request))
 
             _ ->
                 Response.with_headers(
                     Response.error(Status.unauthorized, "401 Unauthorized"),
-                    Headers[#("WWW-Authenticate", challenge)],
+                    Headers[("WWW-Authenticate", challenge)],
                 )
         }
     }
@@ -4338,16 +4338,16 @@ pub fn basic_auth(handler: Handler, realm: String, check: (String, String) -> Bo
 //!
 //! app = Router.handler(router) |> http.method_override()
 //!
-//! form = fn target: String, fields: List<#(String, String)> -> {
+//! form = fn target: String, fields: List<(String, String)> -> {
 //!     http_testing.form_request(Method.Post, target, fields)
 //! }
 //!
-//! assert Response.text(app(form("/posts/7", [#("_method", "delete")]))) == Ok("deleted")
+//! assert Response.text(app(form("/posts/7", [("_method", "delete")]))) == Ok("deleted")
 //!
-//! assert Response.text(app(form("/posts/7", [#("_method", "PATCH"), #("title", "Hi")])))
+//! assert Response.text(app(form("/posts/7", [("_method", "PATCH"), ("title", "Hi")])))
 //!     == Ok("titled Hi")
 //!
-//! assert Response.text(app(form("/posts", [#("_method", "CONNECT")]))) == Ok("created")
+//! assert Response.text(app(form("/posts", [("_method", "CONNECT")]))) == Ok("created")
 //
 pub fn method_override(handler: Handler) -> (Request) -> Response {
     fn request -> {
@@ -4408,7 +4408,7 @@ pub fn method_override(handler: Handler) -> (Request) -> Response {
 //! site = %{"site/about.html" => "<p>about</p>", "site/blog/index.html" => "<p>blog</p>"}
 //!
 //! ran = fs_testing.run(Sandbox{files: site}, fn -> {
-//!     #(
+//!     (
 //!         get("/about", "site/about"),
 //!         get("/about.html", "site/about.html"),
 //!         get("/blog", "site/blog"),
@@ -4416,7 +4416,7 @@ pub fn method_override(handler: Handler) -> (Request) -> Response {
 //!     )
 //! })
 //!
-//! #(about, named, blog, missing) = ran.value
+//! (about, named, blog, missing) = ran.value
 //! assert Response.text(about) == Ok("<p>about</p>")
 //! assert Headers.get(about.headers, "Content-Type") == Some("text/html; charset=utf-8")
 //! assert Response.text(named) == Ok("<p>about</p>")
@@ -4446,7 +4446,7 @@ pub fn serve_file(request: Request, file: String) -> Response {
 
         Err(e) ->
             case disk_page(asked, file) {
-                Some(#(page, meta)) -> disk_file(request, page, meta)
+                Some((page, meta)) -> disk_file(request, page, meta)
                 None -> failed(e)
             }
     }
@@ -4471,14 +4471,14 @@ fn html_page(asked: String, file: String) -> Maybe<String> {
 }
 
 /// `html_page` on disk, with its metadata, when it is a file there.
-fn disk_page(asked: String, file: String) -> Maybe<#(String, fs.Metadata)> {
+fn disk_page(asked: String, file: String) -> Maybe<(String, fs.Metadata)> {
     html_page(asked, file)
     |> Maybe.flat_map(fn page -> {
         case fs.metadata(page) {
             Ok(meta) ->
                 case meta.kind {
                     fs.Kind.Directory -> None
-                    _ -> Some(#(page, meta))
+                    _ -> Some((page, meta))
                 }
 
             Err(_) ->
@@ -4525,10 +4525,10 @@ fn embedded_page(asked: String, files: Files, file: String) -> Maybe<String> {
 //! page = #{..page, headers: Headers.set(page.headers, "Accept", "text/html")}
 //!
 //! ran = fs_testing.run(Sandbox{files: %{"site/index.html" => "<div id=root></div>"}}, fn -> {
-//!     #(site(page), site(http_testing.request(Method.Get, "/app.js")))
+//!     (site(page), site(http_testing.request(Method.Get, "/app.js")))
 //! })
 //!
-//! #(shell, script) = ran.value
+//! (shell, script) = ran.value
 //! assert Response.text(shell) == Ok("<div id=root></div>")
 //! assert script.status == Status.not_found
 //
@@ -4582,9 +4582,9 @@ pub fn file_server(root: String, single_page = False) -> (Request) -> Response {
 //! import std::http_testing
 //!
 //! files = Files.from_bytes([
-//!     #("index.html", String.to_bytes("<p>home</p>")),
-//!     #("assets/app-3f9a1b2c.js", String.to_bytes("go()")),
-//!     #("assets/app-3f9a1b2c.js.gz", String.to_bytes("zipped")),
+//!     ("index.html", String.to_bytes("<p>home</p>")),
+//!     ("assets/app-3f9a1b2c.js", String.to_bytes("go()")),
+//!     ("assets/app-3f9a1b2c.js.gz", String.to_bytes("zipped")),
 //! ])
 //!
 //! get = http_testing.request(Method.Get, "/assets/app-3f9a1b2c.js")
@@ -4609,8 +4609,8 @@ pub fn file_server(root: String, single_page = False) -> (Request) -> Response {
 //! assert serve_embedded(again, files, ".").status == Status.not_modified
 //!
 //! pages = Files.from_bytes([
-//!     #("about.html", String.to_bytes("<p>about</p>")),
-//!     #("about.html.br", String.to_bytes("squeezed")),
+//!     ("about.html", String.to_bytes("<p>about</p>")),
+//!     ("about.html.br", String.to_bytes("squeezed")),
 //! ])
 //!
 //! about = serve_embedded(http_testing.request(Method.Get, "/about"), pages, "about")
@@ -4704,8 +4704,8 @@ pub fn serve_embedded(
 //!
 //! app = file_server_embedded(
 //!     Files.from_bytes([
-//!         #("index.html", String.to_bytes("<div id=root></div>")),
-//!         #("assets/app-3f9a1b2c.js", String.to_bytes("go()")),
+//!         ("index.html", String.to_bytes("<div id=root></div>")),
+//!         ("assets/app-3f9a1b2c.js", String.to_bytes("go()")),
 //!     ]),
 //!     single_page: True,
 //!     immutable: ["assets/**"],
@@ -4720,8 +4720,8 @@ pub fn serve_embedded(
 //!
 //! exported = file_server_embedded(
 //!     Files.from_bytes([
-//!         #("index.html", String.to_bytes("<p>home</p>")),
-//!         #("about.html", String.to_bytes("<p>about</p>")),
+//!         ("index.html", String.to_bytes("<p>home</p>")),
+//!         ("about.html", String.to_bytes("<p>about</p>")),
 //!     ]),
 //!     single_page: True,
 //! )
@@ -4815,17 +4815,17 @@ fn embedded_file(
     immutable: List<String>,
 ) -> Response {
     siblings =
-        [#("br", "${file}.br"), #("gzip", "${file}.gz")]
-        |> Iter.filter(fn #(_, sibling) -> Files.exists(files, sibling))
+        [("br", "${file}.br"), ("gzip", "${file}.gz")]
+        |> Iter.filter(fn (_, sibling) -> Files.exists(files, sibling))
         |> Iter.to_list()
 
     codings = accepted_codings(request)
 
-    #(sent, coding) =
+    (sent, coding) =
         siblings
-        |> Iter.find(fn #(c, _) -> Iter.contains(codings, c))
-        |> Maybe.map(fn #(coding, sibling) -> #(sibling, Some(coding)))
-        |> Maybe.with_default(#(file, None))
+        |> Iter.find(fn (c, _) -> Iter.contains(codings, c))
+        |> Maybe.map(fn (coding, sibling) -> (sibling, Some(coding)))
+        |> Maybe.with_default((file, None))
 
     cache = if Iter.any(immutable, fn pattern -> immutable_match(pattern, file)) {
         "public, max-age=31536000, immutable"
@@ -4840,16 +4840,16 @@ fn embedded_file(
             vary = if Iter.is_empty(siblings) {
                 []
             } else {
-                [#("Vary", "Accept-Encoding")]
+                [("Vary", "Accept-Encoding")]
             }
 
             encoding = case coding {
-                Some(c) -> [#("Content-Encoding", c)]
+                Some(c) -> [("Content-Encoding", c)]
                 None -> []
             }
 
             headers = Headers(
-                Iter.flatten([[#("ETag", "\"${sum}\""), #("Cache-Control", cache)], vary, encoding])
+                Iter.flatten([[("ETag", "\"${sum}\""), ("Cache-Control", cache)], vary, encoding])
             )
 
             Response.content(request, path.base(file), None, data, headers: headers)
@@ -5237,10 +5237,10 @@ impl ProxyRequest {
         out = proxy.outgoing
         incoming_url = out.url
 
-        query = case #(target.query, incoming_url.query) {
-            #(Some(a), Some(b)) when a != "" and b != "" -> Some("${a}&${b}")
-            #(Some(a), _) when a != "" -> Some(a)
-            #(_, b) -> b
+        query = case (target.query, incoming_url.query) {
+            (Some(a), Some(b)) when a != "" and b != "" -> Some("${a}&${b}")
+            (Some(a), _) when a != "" -> Some(a)
+            (_, b) -> b
         }
 
         url = #{
@@ -5263,7 +5263,7 @@ impl ProxyRequest {
 
         client =
             net.split_host_port(incoming.remote_address)
-            |> Result.map(fn #(host, _) -> host)
+            |> Result.map(fn (host, _) -> host)
             |> Result.with_default(incoming.remote_address)
 
         prior = Headers.values(incoming.headers, "X-Forwarded-For")
@@ -5287,9 +5287,9 @@ impl ProxyRequest {
 }
 
 fn join_paths(a: String, b: String) -> String {
-    case #(String.ends_with(a, "/"), String.starts_with(b, "/")) {
-        #(True, True) -> a + String.drop(b, 1)
-        #(False, False) -> "${a}/${b}"
+    case (String.ends_with(a, "/"), String.starts_with(b, "/")) {
+        (True, True) -> a + String.drop(b, 1)
+        (False, False) -> "${a}/${b}"
         _ -> a + b
     }
 }
@@ -5587,10 +5587,10 @@ impl TraceEvent {
 
 fn wire_parts_of(
     message: http_host.Handle,
-) -> #(List<String>, List<String>, List<String>, List<String>) {
+) -> (List<String>, List<String>, List<String>, List<String>) {
     case http_host.wire_parts(message) {
-        [head, headers, trailers, encoding] -> #(head, headers, trailers, encoding)
-        _ -> #([], [], [], [])
+        [head, headers, trailers, encoding] -> (head, headers, trailers, encoding)
+        _ -> ([], [], [], [])
     }
 }
 

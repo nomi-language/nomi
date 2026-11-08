@@ -8,7 +8,7 @@ import (
 // Interface bounds over the types that have no declaration to hang an impl
 // on: a tuple, an anonymous struct and a function type.
 //
-// No impl can be written for one (`impl Shape for #(Int, Int)` names no
+// No impl can be written for one (`impl Shape for (Int, Int)` names no
 // implementing type), so none implements a program's interface, and std's
 // interfaces reach one only structurally (the spec's *Bounds and dispatch in
 // generic code*):
@@ -24,7 +24,7 @@ import (
 // (typeImplementsInterface), and an anonymous struct's Comparable is left
 // to recordConformanceRecording, which names why it cannot have one. Every
 // other bound is decided here, so `where T: Shape` and `where T: Hashable`
-// reject `#(1, fn x -> x)` at the call rather than accepting it and leaving
+// reject `(1, fn x -> x)` at the call rather than accepting it and leaving
 // the IR builder to decline the body.
 
 // structuralConformance answers whether t meets iface when t is a tuple, an
@@ -215,7 +215,7 @@ func (c *checker) structuralBoundHelp(concrete Type, bound *InterfaceType) (help
 // anonymous struct or a function value is given for an interface: then it
 // is the help a bound on that interface gives the same value (boundHelp), so
 // `fn f(h: Hashable)` and `fn f<T>(h: T) where T: Hashable` explain a
-// rejected `#(1, q)` alike.
+// rejected `(1, q)` alike.
 func (c *checker) mismatchHint(want, have Type) string {
 	if iface, ok := resolveTV(want).(*InterfaceType); ok {
 		switch resolveTypeVar(have).(type) {

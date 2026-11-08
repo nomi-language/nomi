@@ -100,7 +100,7 @@ import std::url.{Query, Url}
 
 fn main() -> Result<Unit, http.Error> {
     base = Url.parse("BASE")!
-    r = http.fetch(Request{url: Url.join_path(base, ["hello"]) |> Url.with_query(Query[#("name", "ann")]), headers: Headers[#("User-Agent", "nomi-test")]})?
+    r = http.fetch(Request{url: Url.join_path(base, ["hello"]) |> Url.with_query(Query[("name", "ann")]), headers: Headers[("User-Agent", "nomi-test")]})?
     io.print(Status.line(r.status))
     io.print(Response.text(r)?)
     io.print(Headers.get(r.headers, "x-seen-agent") |> Maybe.with_default("-"))
@@ -108,7 +108,7 @@ fn main() -> Result<Unit, http.Error> {
     io.print("${r.protocol}")
     p = http.post(Url.join_path(base, ["echo"]), Body.Json(Json.String("hi")))?
     io.print(Response.text(p)?)
-    f = http.post_form(Url.join_path(base, ["echo"]), Query[#("a", "1 2")])?
+    f = http.post_form(Url.join_path(base, ["echo"]), Query[("a", "1 2")])?
     io.print(Response.text(f)?)
     m = http.get(Url.join_path(base, ["missing"]))?
     io.print("${m.status} ${Status.is_client_error(m.status)}")

@@ -50,7 +50,7 @@ fn radius(s: Shape) -> Float {
 }
 
 fn main() {
-    _ = #(retries(Settings{}), label(Settings{retries: 1}), radius(Shape.Circle{}))
+    _ = (retries(Settings{}), label(Settings{retries: 1}), radius(Shape.Circle{}))
 }
 `
 	files := map[string]string{"main.nomi": src, "lib.nomi": fieldDefaultsLib}
@@ -217,7 +217,7 @@ fn main() {
     a: String = search("q", limit: 5)
     b: Mode = write("p", mode: .Append)
     c: Int = Page.window(Page{size: 1}, offset: 3)
-    _ = #(a, b, c)
+    _ = (a, b, c)
 }
 `
 	files := map[string]string{"main.nomi": src, "lib.nomi": paramDefaultsLib}
@@ -253,7 +253,7 @@ pub fn leak(s = Secret{v: 1}) -> Int {
 }
 
 fn main() {
-    _ = #(f(), leak())
+    _ = (f(), leak())
 }
 `
 	got := checkOnceProject(t, map[string]string{"main.nomi": src}, []string{""})

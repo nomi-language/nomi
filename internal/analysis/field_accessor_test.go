@@ -84,7 +84,7 @@ func TestFieldAccessor_Accepted(t *testing.T) {
   g = apply(user(), .greet)
   g("hi")
 }`},
-		{"tuple index", `fn f(p: #(Int, String)) -> String {
+		{"tuple index", `fn f(p: (Int, String)) -> String {
   apply(p, .second)
 }`},
 		{"anonymous struct", `fn f(p: #{x: Int, y: Int}) -> Int {

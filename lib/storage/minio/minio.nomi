@@ -94,7 +94,7 @@ fn free_port() -> Result<String, String> {
     listener = net.listen("127.0.0.1:0") |> Result.map_err(fn e -> "${e}")?
     address = net.Listener.address(listener)
     net.Listener.close(listener)
-    #(_, port) = net.split_host_port(address) |> Result.map_err(fn e -> "${e}")?
+    (_, port) = net.split_host_port(address) |> Result.map_err(fn e -> "${e}")?
     Ok(port)
 }
 
@@ -168,9 +168,9 @@ pub fn checks(config: Config, public: Bool = True) -> List<String> {
 
     others =
         [
-            #("a presigned GET reads with no credentials", fn -> presigned_get(config)),
-            #("a presigned PUT writes with no credentials", fn -> presigned_put(config)),
-            #(
+            ("a presigned GET reads with no credentials", fn -> presigned_get(config)),
+            ("a presigned PUT writes with no credentials", fn -> presigned_put(config)),
+            (
                 "a public object reads with no credentials",
                 fn -> {
                     if public {
@@ -181,7 +181,7 @@ pub fn checks(config: Config, public: Bool = True) -> List<String> {
                 },
             ),
         ]
-        |> Iter.flat_map(fn #(name, check) -> {
+        |> Iter.flat_map(fn (name, check) -> {
             case check() {
                 Ok(_) -> []
                 Err(message) -> ["${name}: ${message}"]
@@ -230,7 +230,7 @@ fn presigned_put(config: Config) -> Result<Unit, String> {
             Request{
                 method: Method.Put,
                 url,
-                headers: Headers[#("Content-Type", "text/plain")],
+                headers: Headers[("Content-Type", "text/plain")],
                 body: Body.Text("uploaded"),
             }
         )

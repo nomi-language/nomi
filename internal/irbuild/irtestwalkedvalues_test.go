@@ -33,7 +33,7 @@ impl Literal for Upper {
 }
 
 test "a tuple" {
-  pair = #(1, "one")
+  pair = (1, "one")
   assert pair.first == 1
   assert pair.second == "uno"
 }

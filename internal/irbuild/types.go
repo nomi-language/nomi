@@ -946,7 +946,7 @@ func (g *gen) resolveDistinctInner(d *typeDef, t *ast.TypeDef, tps map[string]bo
 	// kindInvalid: reports — records `non-scalar distinct inner type` on the declaration.
 	if k == kindInvalid {
 		if namesTypeParam(t.InnerTypeExpr, tps) {
-			// `type Tagged<T> #(String, T)`: refused as `generic type`
+			// `type Tagged<T> (String, T)`: refused as `generic type`
 			// already, as resolveStructFields says for a field.
 			return
 		}
@@ -1119,7 +1119,7 @@ func (g *gen) settleLowerable(order []*typeDef) {
 // Four forms name a lowerable type. *ast.SimpleType names a scalar, a declared
 // struct/enum/distinct, or an interface existential. *ast.FuncType names a
 // function type; the SAME node with a nil Return names a TUPLE type, because
-// `#(Int, String)` and `(Int) -> String` differ only in the arrow.
+// `(Int, String)` and `(Int) -> String` differ only in the arrow.
 // *ast.GenericType names `List<T>`. All three of the latter are STRUCTURAL —
 // their identity is interned (see composite.go), not declared.
 //
@@ -1202,7 +1202,7 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 		if k, isGenHost := g.stdGenHostTypeOf(gt); isGenHost {
 			return k
 		}
-		// `Regex<#(String)>` — a std host type whose type parameter is
+		// `Regex<(String)>` — a std host type whose type parameter is
 		// phantom: one leaf whatever the argument. See stdhost.go.
 		if k, isPhantom := g.phantomHostTypeOf(gt); isPhantom {
 			return k

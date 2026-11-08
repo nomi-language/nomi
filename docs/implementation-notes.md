@@ -371,6 +371,19 @@ The lexer leaves `>>>` as three `>` tokens. The parser joins them into the
 shift operator only after an operand, so nested type arguments such as
 `List<Maybe<Box<Int>>>` still close one `>` at a time.
 
+**Parentheses.** One parse reads what parentheses hold: a comma at their top
+level makes a tuple (`ast.TupleLit`, `ast.TuplePattern`, or a tuple type, an
+`ast.FuncType` with no `Return`), and one item alone is grouped
+(`parseParenExpr`, `parseSinglePatternInner`, `parseFuncTypeAnnotation`). In
+a type, a `->` after the `)` makes the list a function's parameters. A
+lambda parameter's annotation is read once as written and, when it is a
+function type that what follows does not end a parameter after, again with
+`parenTypeNoArrow` set, which leaves the `->` for the lambda
+(`parseParamPattern`); the tree-sitter grammar keeps both readings alive
+by a declared conflict. A call's `(` is on the line its callee ends on, so a
+line that starts with `(` after `f()!`, which the lexer ends no statement
+after, starts a statement. `#(` is `hashTupleError`, whose fix drops the `#`.
+
 **Paths at a use.** The lexer emits `::` as `COLONCOLON`, and the parser's
 constructors join each run of words with `::` between them and no space
 around it into one `PATH` token (`parser/paths.go`), so every position that
@@ -533,7 +546,7 @@ hidden import of std/embed, whose private constructor the expansion
 reaches. `ast.EmbeddedFiles` holds each file's path, its `Source` (the
 path on disk, or the data file's key) and its size and SHA-256, which the
 resolver computes by streaming the file through the hash; no stage keeps
-an embedded file's bytes. The checker types it `List<#(String, Int, Int)>`
+an embedded file's bytes. The checker types it `List<(String, Int, Int)>`
 and reports the pattern errors the expansion kept (`checkEmbed`);
 `analysis.EmbedOf` returns what each pattern matched, which the language
 server's hover and go to definition read. The IR builder lowers it to a
@@ -1543,7 +1556,7 @@ is. A std type's value enters as a program interface's would: a builtin
 scalar or a std struct or enum unboxed, its run-time value naming its type,
 and a std container or leaf (`List<Int>`, `Range`, `Regex`, `Bytes`) boxed
 under its type's name (`irBoxPlan`). A tuple or anonymous record entering a
-std interface (`h: Hashable = #(1, 2)`) is boxed the same way
+std interface (`h: Hashable = (1, 2)`) is boxed the same way
 (`irStructuralBoxes`); its `Hashable.hash` thunk is the derive mix a direct
 call lowers (`tupleHashOf`, irtuplehash.go), and its Display is the
 structural rendering a container's is (`irDisplayErasedContainer`,

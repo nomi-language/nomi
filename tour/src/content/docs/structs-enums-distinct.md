@@ -211,8 +211,8 @@ The same `..` works for a map's values and for list fields (`[t, ..]`), as the
 
 ```nomi-run
 fn main() {
-    pair = #("Ada", 37)
-    #(name, _) = pair
+    pair = ("Ada", 37)
+    (name, _) = pair
 
     dbg pair
     dbg name
@@ -221,22 +221,22 @@ fn main() {
 
 ```
 <!-- expect
-dbg line 5: pair = #("Ada", 37)
+dbg line 5: pair = ("Ada", 37)
 dbg line 6: name = "Ada"
 dbg line 7: pair.second = 37
 -->
 
 A tuple groups a fixed number of values by position instead of by name. You
-write one as `#(a, b)`, with at least two values, and its type the same way,
-`#(String, Int)`. Plain parentheses only group. You read an item by its
+write one as `(a, b)`, with at least two values, and its type the same way,
+`(String, Int)`. One value in parentheses is only grouped. You read an item by its
 ordinal, `.first`, `.second` and so on, counting from one as `&1` does, or
-take the tuple apart with a pattern like `#(name, _)`. A named tuple,
-`type Pair #(String, Int)`, reads its items the same way.
+take the tuple apart with a pattern like `(name, _)`. A named tuple,
+`type Pair (String, Int)`, reads its items the same way.
 
 Tuples suit small groupings used in one place, where the positions are
 obvious. When the values travel further, such as through a public function,
 give them names with a struct: a `User` with `name` and `score` fields says
-more than `#(String, Int)`.
+more than `(String, Int)`.
 
 ## Field accessors
 
@@ -332,7 +332,7 @@ A distinct type over a tuple or a collection is built the way its literal is,
 with the type's name right after the symbol:
 
 ```nomi-run
-type Pair #(Int, String)
+type Pair (Int, String)
 type Path Vector<Int>
 type Scores Map<String, Int>
 
@@ -358,7 +358,7 @@ dbg line 13: %Scores{"ada" => 3} = Scores(%{"ada" => 3})
 
 `Pair(1, "one")` builds a `Pair` from its two values, and the pattern
 `Pair(n, word)` takes it apart again. With one argument, `Pair` takes the
-whole tuple instead, `Pair(#(1, "one"))`, as any distinct type takes the one
+whole tuple instead, `Pair((1, "one"))`, as any distinct type takes the one
 value it wraps. A `Path` or `Scores` prints in its call form, the type's
 name around the collection it wraps.
 
