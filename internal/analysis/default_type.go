@@ -92,8 +92,17 @@ type defaultSite struct {
 func (t *OnceTable) IndexDefaults(fa *FileAnalysis, nodes []ast.Node) {
 	for _, node := range nodes {
 		owner := ""
-		if impl, ok := node.(*ast.ImplBlock); ok {
-			owner = TypeExprBaseName(impl.Receiver)
+		switch n := node.(type) {
+		case *ast.ImplBlock:
+			owner = TypeExprBaseName(n.Receiver)
+		case *ast.StructDef:
+			owner = n.Name
+		case *ast.EnumDef:
+			owner = n.Name
+		case *ast.TypeDef:
+			owner = n.Name
+		case *ast.ExternType:
+			owner = n.Name
 		}
 		for _, s := range defaultSitesOf(fa, node) {
 			s.nodes, s.owner = nodes, owner
@@ -108,10 +117,115 @@ func defaultSitesOf(fa *FileAnalysis, node ast.Node) []*defaultSite {
 	switch n := node.(type) {
 	case *ast.StructDef:
 		out = append(out, structDefaultSites(fa, n)...)
+		out = append(out, itemParamSites(fa, n.Items)...)
 	case *ast.EnumDef:
 		out = append(out, enumDefaultSites(fa, n)...)
+		out = append(out, itemParamSites(fa, n.Items)...)
+	case *ast.TypeDef:
+		out = append(out, itemParamSites(fa, n.Items)...)
+	case *ast.ExternType:
+		out = append(out, itemParamSites(fa, n.Items)...)
+	case *ast.ImplBlock:
+		out = append(out, itemParamSites(fa, n.Items)...)
+	case *ast.FuncDef, *ast.ExternFunc:
+		out = append(out, itemParamSites(fa, []ast.Node{n})...)
+	case *ast.InterfaceDef:
+		out = append(out, interfaceParamSites(fa, n)...)
 	}
 	return out
+}
+
+// itemParamSites answers the parameters of the functions among items
+// whose type comes from a default.
+func itemParamSites(fa *FileAnalysis, items []ast.Node) []*defaultSite {
+	var out []*defaultSite
+	for _, item := range items {
+		var params []ast.Param
+		var line, col int
+		switch fn := item.(type) {
+		case *ast.FuncDef:
+			params, line, col = fn.Params, fn.Line, fn.Col
+		case *ast.ExternFunc:
+			params, line, col = fn.Params, fn.Line, fn.Col
+		default:
+			continue
+		}
+		for i, p := range params {
+			if !paramTypeFromDefault(p) {
+				continue
+			}
+			out = append(out, &defaultSite{
+				fa: fa, what: "parameter", name: p.Name,
+				exitless: paramDefaultExitless(p),
+				value:    p.Default, line: p.Line, col: p.Col,
+				set: func(t Type) { setFuncParamType(fa, line, col, i, p, t) },
+			})
+		}
+	}
+	return out
+}
+
+// interfaceParamSites answers the parameters of n's default functions
+// whose type comes from a default.
+func interfaceParamSites(fa *FileAnalysis, n *ast.InterfaceDef) []*defaultSite {
+	var out []*defaultSite
+	for _, m := range n.Methods {
+		for i, p := range m.Params {
+			if !paramTypeFromDefault(p) {
+				continue
+			}
+			out = append(out, &defaultSite{
+				fa: fa, what: "parameter", name: p.Name,
+				exitless: paramDefaultExitless(p),
+				value:    p.Default, line: p.Line, col: p.Col,
+				set: func(t Type) {
+					if it, ok := declaredTypeOf(fa, Pos{Line: n.Line, Col: n.Col}, n.Name).(*InterfaceType); ok && it != nil {
+						for k := range it.Methods {
+							if it.Methods[k].Name == m.Name && i < len(it.Methods[k].Params) {
+								it.Methods[k].Params[i] = t
+							}
+						}
+					}
+					attachInferredParam(fa, p, t)
+				},
+			})
+		}
+	}
+	return out
+}
+
+// paramTypeFromDefault reports whether p is a parameter written with a
+// default and no type, `limit = 10`.
+func paramTypeFromDefault(p ast.Param) bool {
+	return p.TypeAnnotation == nil && p.Default != nil && p.Destructure == nil && !p.TypeOnly
+}
+
+// setFuncParamType gives parameter i of the function declared at line:col
+// the type t: on the function's FuncType and on the parameter's symbol.
+func setFuncParamType(fa *FileAnalysis, line, col, i int, p ast.Param, t Type) {
+	if sym := fa.Definitions[Pos{Line: line, Col: col}]; sym != nil {
+		if ft, ok := sym.Type.(*FuncType); ok && i < len(ft.Params) {
+			ft.Params[i] = t
+		}
+	}
+	attachInferredParam(fa, p, t)
+}
+
+// attachInferredParam puts t on parameter p's symbol, which hover and the
+// IR builder read. A parameter's symbol is defined where its function's
+// body is walked, so walking the body again (rebuildBodies, and std's
+// bodies grafted into its declarations) defines a new one: the type is
+// kept with the declarations' others, which a rebuild writes again.
+func attachInferredParam(fa *FileAnalysis, p ast.Param, t Type) {
+	pos := Pos{Line: p.Line, Col: p.Col}
+	sym, ok := fa.Definitions[pos]
+	if !ok || sym.Kind != SymbolParam || sym.Name != p.Name {
+		return
+	}
+	sym.Type = t
+	if k := fa.kept; k != nil && k.definitions[pos] != sym {
+		k.typed = append(k.typed, keptType{pos, sym.Name, sym.Kind, t})
+	}
 }
 
 // structDefaultSites answers n's fields whose type comes from a default.

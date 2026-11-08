@@ -1629,6 +1629,12 @@ func buildInterfaceMethods(fa *FileAnalysis, reg *TypeRegistry, n *ast.Interface
 				params = append(params, resolved)
 				continue
 			}
+			if p.TypeAnnotation == nil && p.Default != nil {
+				// `limit = 10`: the type comes from the default
+				// (default_type.go).
+				params = append(params, pendingDefault)
+				continue
+			}
 			if p.TypeAnnotation == nil {
 				errs = append(errs, missingParamType(p)...)
 				params = append(params, nil)
@@ -1864,6 +1870,12 @@ func buildFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.FuncDef, 
 				continue
 			}
 			params = append(params, resolved)
+			continue
+		}
+		if p.TypeAnnotation == nil && p.Default != nil {
+			// `limit = 10`: the type comes from the default
+			// (default_type.go).
+			params = append(params, pendingDefault)
 			continue
 		}
 		if p.TypeAnnotation == nil {
@@ -2229,6 +2241,12 @@ func buildImplBlockTypes(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBlock) 
 				params = append(params, resolved)
 				continue
 			}
+			if p.TypeAnnotation == nil && p.Default != nil {
+				// `limit = 10`: the type comes from the default
+				// (default_type.go).
+				params = append(params, pendingDefault)
+				continue
+			}
 			if p.TypeAnnotation == nil {
 				errs = append(errs, missingParamType(p)...)
 				params = append(params, nil)
@@ -2300,6 +2318,12 @@ func buildImplBlockTypes(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBlock) 
 		}
 		params := make([]Type, 0, len(ef.Params))
 		for _, p := range ef.Params {
+			if p.TypeAnnotation == nil && p.Default != nil {
+				// `limit = 10`: the type comes from the default
+				// (default_type.go).
+				params = append(params, pendingDefault)
+				continue
+			}
 			if p.TypeAnnotation == nil {
 				errs = append(errs, missingParamType(p)...)
 				params = append(params, nil)
@@ -2402,6 +2426,12 @@ func buildExternFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.Ext
 	var errs []TypeError
 	params := make([]Type, 0, len(n.Params))
 	for _, p := range n.Params {
+		if p.TypeAnnotation == nil && p.Default != nil {
+			// `limit = 10`: the type comes from the default
+			// (default_type.go).
+			params = append(params, pendingDefault)
+			continue
+		}
 		if p.TypeAnnotation == nil {
 			errs = append(errs, missingParamType(p)...)
 			params = append(params, nil)

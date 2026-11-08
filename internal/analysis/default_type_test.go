@@ -183,3 +183,117 @@ func TestDefaultType_BlockLocalStructField(t *testing.T) {
 		t.Fatalf("unexpected errors:\n%s", strings.Join(messages(errs), "\n"))
 	}
 }
+
+const paramDefaultsLib = `pub enum Mode {
+    Replace
+    Append
+}
+
+pub fn search(query: String, limit = 10, offset = 0) -> String {
+    "${query}${limit}${offset}"
+}
+
+pub fn write(path: String, mode = Mode.Replace) -> Mode {
+    mode
+}
+
+pub struct Page {
+    size: Int
+}
+
+impl Page {
+    pub fn window(page: Page, offset = page.size * 2) -> Int {
+        offset
+    }
+}
+`
+
+// A parameter with a default may leave out its type, which another file's
+// calls read, whichever file is checked first.
+func TestDefaultType_ParamTypeIsReadFromAnotherFile(t *testing.T) {
+	src := `import lib.{Mode, Page, search, write}
+
+fn main() {
+    a: String = search("q", limit: 5)
+    b: Mode = write("p", mode: .Append)
+    c: Int = Page.window(Page{size: 1}, offset: 3)
+    _ = #(a, b, c)
+}
+`
+	files := map[string]string{"main.nomi": src, "lib.nomi": paramDefaultsLib}
+	for _, order := range [][]string{{"", "lib"}, {"lib", ""}} {
+		got := checkOnceProject(t, files, order)
+		for file, errs := range got {
+			if len(errs) > 0 {
+				t.Errorf("order %v: %s: unexpected errors:\n%s", order, file, strings.Join(messages(errs), "\n"))
+			}
+		}
+	}
+	bad := "import lib.search\n\nfn main() {\n    _ = search(\"q\", limit: \"many\")\n}\n"
+	got := checkOnceProject(t, map[string]string{"main.nomi": bad, "lib.nomi": paramDefaultsLib}, []string{"", "lib"})
+	if msgs := strings.Join(messages(got["main.nomi"]), "\n"); !strings.Contains(msgs, "expected Int, got String") {
+		t.Errorf("want the argument mismatch against the inferred Int, got:\n%s", msgs)
+	}
+}
+
+// A parameter's default whose type only an expected type tells is refused
+// with the field rule's error, and a public function may not take a private
+// type from a default.
+func TestDefaultType_UndeterminedParamIsRefused(t *testing.T) {
+	src := `struct Secret {
+    v: Int
+}
+
+fn f(since = None, items = []) -> Int {
+    1
+}
+
+pub fn leak(s = Secret{v: 1}) -> Int {
+    s.v
+}
+
+fn main() {
+    _ = #(f(), leak())
+}
+`
+	got := checkOnceProject(t, map[string]string{"main.nomi": src}, []string{""})
+	errs := got["main.nomi"]
+	want := []struct{ msg, hint string }{
+		{"can't tell this parameter's type from `None`", "write `since: Maybe<_> = None`, with the type for each `_`"},
+		{"can't tell this parameter's type from `[]`", "write `items: List<_> = []`, with the type for each `_`"},
+	}
+	for _, w := range want {
+		found := false
+		for _, e := range errs {
+			if e.Message == w.msg && len(e.Hints) == 1 && e.Hints[0] == w.hint {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("want %q with %q, got:\n%s", w.msg, w.hint, strings.Join(messages(errs), "\n"))
+		}
+	}
+	if msgs := strings.Join(messages(errs), "\n"); !strings.Contains(msgs, "function parameter exposes private type Secret") {
+		t.Errorf("want the private-type error, got:\n%s", msgs)
+	}
+}
+
+// A lambda's parameter takes its default's type, and where the lambda's
+// position expects a function type the two must agree.
+func TestDefaultType_LambdaParamDefault(t *testing.T) {
+	src := `fn apply(f: (Int) -> Int) -> Int {
+    f(1)
+}
+
+fn main() {
+    add = fn a: Int, b = 1 -> a + b
+    _ = add(1)
+    _ = apply(fn x = "a" -> 1)
+}
+`
+	got := checkOnceProject(t, map[string]string{"main.nomi": src}, []string{""})
+	msgs := messages(got["main.nomi"])
+	if len(msgs) != 1 || msgs[0] != "default value for parameter 'x' is String, expected Int" {
+		t.Fatalf("want the one default mismatch, got:\n%s", strings.Join(msgs, "\n"))
+	}
+}

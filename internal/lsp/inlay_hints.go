@@ -97,10 +97,12 @@ func (r hintRequest) run(fa *analysis.FileAnalysis, nodes []ast.Node) *hintColle
 	for _, node := range nodes {
 		switch n := node.(type) {
 		case *ast.FuncDef:
+			c.hintParams(n.Params)
 			c.walkFuncBody(n)
 		case *ast.ImplBlock:
 			for _, item := range n.Items {
 				if fn, ok := item.(*ast.FuncDef); ok {
+					c.hintParams(fn.Params)
 					c.walkFuncBody(fn)
 				}
 			}
@@ -404,6 +406,21 @@ func (c *hintCollector) hintFields(fields []ast.StructField) {
 			continue
 		}
 		c.addTypeHint(f.Line, f.Col+len(f.Name), sym.Type.String())
+	}
+}
+
+// hintParams shows the type of each parameter whose type comes from its
+// default (`limit = 10` shows `limit: Int = 10`), after its name.
+func (c *hintCollector) hintParams(params []ast.Param) {
+	for _, p := range params {
+		if p.TypeAnnotation != nil || p.Default == nil || p.Destructure != nil || p.TypeOnly {
+			continue
+		}
+		sym, ok := c.fa.Definitions[analysis.Pos{Line: p.Line, Col: p.Col}]
+		if !ok || sym.Kind != analysis.SymbolParam || sym.Type == nil {
+			continue
+		}
+		c.addTypeHint(p.Line, p.Col+len(p.Name), sym.Type.String())
 	}
 }
 

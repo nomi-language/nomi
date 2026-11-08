@@ -1639,7 +1639,7 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 			if _, resolved := g.patternParamKind(p, fd); !resolved {
 				ok = false
 			}
-		case p.TypeAnnotation == nil:
+		case p.TypeAnnotation == nil && (p.Default == nil || sig.params[i] == kindInvalid):
 			g.reject("parameter without a declared type", p.Name, fd)
 			ok = false
 		// kindInvalid: reports — rejectTypeAnnotation names the type's own gap.

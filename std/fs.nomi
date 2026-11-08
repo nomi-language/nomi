@@ -376,7 +376,7 @@ pub fn open(path: String) -> Result<Reader, Error> {
 //! assert fs_testing.text(appended, "/work/log.txt") == Some("a\nb\n")
 //! assert appended.open == []
 //
-pub fn create(path: String, mode: WriteMode = WriteMode.Replace) -> Result<Writer, Error> {
+pub fn create(path: String, mode = WriteMode.Replace) -> Result<Writer, Error> {
     fs_host.create(path, mode_code(mode))
 }
 
@@ -467,7 +467,7 @@ derive Equatable for Access
 //! assert fs_testing.text(patched, "/work/db") == Some("v2-data")
 //! assert patched.open == []
 //
-pub fn open_file(path: String, access: Access = Access.Read) -> Result<File, Error> {
+pub fn open_file(path: String, access = Access.Read) -> Result<File, Error> {
     code = case access {
         Access.Read -> 0
         Access.ReadWrite -> 1
@@ -811,7 +811,7 @@ fn walk_matches(w: Walk, base: String, pattern: String) -> Result<List<String>, 
 //!     Err(Error.AlreadyExists{path: "a"}),
 //! ]
 //
-pub fn create_dir(path: String, parents: Bool = False) -> Result<Unit, Error> {
+pub fn create_dir(path: String, parents = False) -> Result<Unit, Error> {
     fs_host.create_dir(path, parents)
 }
 

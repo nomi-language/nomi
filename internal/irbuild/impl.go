@@ -1075,13 +1075,12 @@ func (g *gen) implItemSig(d *implDef, fd *ast.FuncDef) (*implItem, implGap) {
 			continue
 		}
 		switch {
-		case p.TypeAnnotation == nil:
-			// A DEFAULTED parameter is no exception: paramKind's rule, that
-			// inferring a `fn` parameter's type from its default would be a
-			// second inference path inside a backend, holds here too.
+		case p.TypeAnnotation == nil && p.Default == nil:
 			return nil, implGap{why: "parameter without a declared type", detail: p.Name, whole: true}
 		}
-		k := g.typeOf(p.TypeAnnotation)
+		// paramKind: a parameter written `limit = 10` has the type the
+		// checker gave it from its default.
+		k := g.paramKind(*p)
 		// The TYPE's own reason, for the caller to reject — the same repoint funcDecl makes. See sigreason.go.
 		// kindInvalid: reports — typeRefusal names the gap the annotation carries.
 		if k == kindInvalid {

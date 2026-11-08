@@ -296,20 +296,26 @@ analyzes the whole program. The checker has two phases: one registers every
 type, and the second walks bodies. Names resolve whole-program, so the
 import graph may be cyclic and import order never matters.
 
-**Types from values.** An unannotated `once`, and a field written with a
-default and no type (`misses = 0`, `internal/analysis/default_type.go`),
+**Types from values.** An unannotated `once`, and a field or parameter
+written with a default and no type (`misses = 0`, `limit = 10`,
+`internal/analysis/default_type.go`),
 take the type of their value, which only checking the value tells. Both
 are part of the file's interface, so the program's `OnceTable` infers
 every one in one phase before the first file's `CheckTypes`, each with a
 checker for its declaring file: the fields first, in rounds (a default that
 reads a type still pending is tried again after the others), then the
-`once`s. Until then a field's `FieldDef` holds `pendingDefault`, which the
-phase overwrites in place, so an instance of a generic struct, which shares
+`once`s. Until then a field's `FieldDef`, or the parameter's slot of its function's
+`FuncType` (or interface `MethodSig`), holds `pendingDefault`, which the
+phase overwrites in place; a parameter's symbol is defined where the body is
+walked, so its type is kept with the declarations' (`attachInferredParam`)
+and a rebuild of the bodies writes it again, so an instance of a generic struct, which shares
 its declaration's `Fields`, sees the type too. The declaring file's
 `CheckTypes` reports what the phase found (`checkInferredDefault`); a
 block-local struct is inferred there. The IR builder reads an inferred
-field's type from the field's symbol (`irbuild.fieldKind`), as it reads an
-inferred lambda parameter's. An interface keeps every field default, so a
+field's or parameter's type from its symbol (`irbuild.fieldKind`,
+`paramKind`), as it reads an inferred lambda parameter's; a std signature,
+which it builds from the module's syntax, reads such a parameter's type
+from the module's analysis (`stdInferredParamKind`). An interface keeps every field default, so a
 file checked against it infers the same type.
 
 **Type ascription** (`internal/analysis/ascription.go`). `value as Type`

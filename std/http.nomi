@@ -1060,7 +1060,7 @@ impl Request {
 
     /// Writes the request to `w` as a client sends it: Go's `Request.Write`,
     /// or with `proxy` its `WriteProxy`, which names the whole URL.
-    pub fn write_to(request: Request, w: Writer, proxy: Bool = False) -> Result<Unit, Error> {
+    pub fn write_to(request: Request, w: Writer, proxy = False) -> Result<Unit, Error> {
         _ = wire_request(if proxy { 1 } else { 0 }, request, w)?
         Ok(Unit)
     }
@@ -1074,13 +1074,13 @@ impl Request {
     //! dumped = Request.dump(Request{method: Method.Get, url: Url.parse("http://x/a")!})!
     //! assert String.starts_with(dumped, "GET /a HTTP/1.1")
     //
-    pub fn dump(request: Request, body: Bool = True) -> Result<String, Error> {
+    pub fn dump(request: Request, body = True) -> Result<String, Error> {
         wire_request(if body { 2 } else { 3 }, request, io.stderr)
     }
 
     /// The request as text, as a client sends it: httputil's
     /// `DumpRequestOut`.
-    pub fn dump_outgoing(request: Request, body: Bool = True) -> Result<String, Error> {
+    pub fn dump_outgoing(request: Request, body = True) -> Result<String, Error> {
         wire_request(if body { 4 } else { 5 }, request, io.stderr)
     }
 
@@ -1194,7 +1194,7 @@ impl Response {
 
     /// The response as text: httputil's `DumpResponse`. Without `body`, the
     /// body is left out.
-    pub fn dump(response: Response, body: Bool = True) -> Result<String, Error> {
+    pub fn dump(response: Response, body = True) -> Result<String, Error> {
         wire_response(if body { 1 } else { 2 }, response, io.stderr)
     }
 
@@ -4532,7 +4532,7 @@ fn embedded_page(asked: String, files: Files, file: String) -> Maybe<String> {
 //! assert Response.text(shell) == Ok("<div id=root></div>")
 //! assert script.status == Status.not_found
 //
-pub fn file_server(root: String, single_page: Bool = False) -> (Request) -> Response {
+pub fn file_server(root: String, single_page = False) -> (Request) -> Response {
     fn request -> {
         file = path.join(root, path.clean(rooted(request.url.path)))
 

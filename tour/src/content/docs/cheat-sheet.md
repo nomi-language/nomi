@@ -20,6 +20,8 @@ compiler checks. The full rules are in the
   `Unit`. Its body's last expression is its result. `return` is there for an
   early exit.
 - A parameter may have a default, and an argument may name its parameter.
+  A parameter with a default may leave out its type when the default tells
+  it: `fn search(query: String, limit = 10)`.
 - A parameter the body never reads may be written as its type alone:
   `fn health(Request) -> Response` takes a `Request` and binds nothing.
 - A lambda is `fn x -> ...` or `fn x, y -> { ... }`. Its parameters are

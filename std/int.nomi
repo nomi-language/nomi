@@ -367,7 +367,7 @@ impl Int {
     //! assert Int.format(7, Locale`en`, True, 3) == "007"
     //! assert Int.format(Int.pow(10, 21), Locale`de`) == "1.000.000.000.000.000.000.000"
     //
-    pub fn format(n: Int, locale: Locale, grouping: Bool = True, min_digits: Int = 1) -> String {
+    pub fn format(n: Int, locale: Locale, grouping = True, min_digits: Int = 1) -> String {
         int_format(locale, n, grouping, min_digits)
     }
 

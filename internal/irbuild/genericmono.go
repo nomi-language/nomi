@@ -208,6 +208,11 @@ func (g *gen) monoTemplateFor(fd *ast.FuncDef) *monoTemplate {
 	// `fn`.
 	mentioned := make(map[string]bool, len(tpl.params))
 	for _, p := range fd.Params {
+		if p.TypeAnnotation == nil && p.Default != nil && p.Destructure == nil {
+			// `n = 2`: its type comes from its default, which names no type
+			// parameter of the function (paramKind reads it).
+			continue
+		}
 		if p.TypeAnnotation == nil {
 			return nil
 		}
@@ -686,7 +691,7 @@ func (g *gen) resolveMonoInstance(tpl *monoTemplate, args []kind, name string) (
 	}
 	bad := false
 	for i, p := range tpl.decl.Params {
-		sig.params[i] = g.typeOf(p.TypeAnnotation)
+		sig.params[i] = g.paramKind(p)
 		// The refusal below names the whole instantiation ONCE, rather than one
 		// key per parameter position of a signature the program never wrote.
 		// kindInvalid: propagates — `generic instantiation` names the whole instantiation below.

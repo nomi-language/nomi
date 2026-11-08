@@ -140,7 +140,7 @@ impl Float {
     //! assert Float.round(2.675, 2, RoundingMode.HalfUp) == 2.67
     //! assert Float.round(-0.4) == 0.0
     //
-    pub fn round(x: Float, scale: Int = 0, mode: RoundingMode = RoundingMode.HalfEven) -> Float {
+    pub fn round(x: Float, scale: Int = 0, mode = RoundingMode.HalfEven) -> Float {
         float_round(x, scale, mode)
     }
 

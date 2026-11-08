@@ -231,8 +231,8 @@ func (g *gen) methodInstance(d *implDef, method string, w withheldMember, here [
 			k := kindInvalid
 			if w.shape.selfTyped(i) {
 				k = d.recv
-			} else if p.TypeAnnotation != nil {
-				k = g.typeOf(p.TypeAnnotation)
+			} else if p.TypeAnnotation != nil || p.Default != nil {
+				k = g.paramKind(p)
 			}
 			if !irCallableValueKind(k) {
 				return nil

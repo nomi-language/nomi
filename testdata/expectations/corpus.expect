@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 705
-declared-cases 3994
+records 707
+declared-cases 4000
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1669,6 +1669,25 @@ N 0
 H 2421b6cdb73e0ba29369f3f2a2ece45a32a632c6699d585ecca077fa4c9e8602
 T --- stderr ---
 T nomi run: <root>/tests/09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi declares no `fn main`, so there is no program to run
+T
+C 09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi
+E 0
+N 6
+H f3b8b97afc7e994b4e74b36075d0b42940fa7b7f33c58f9bcf7672374de8c0b9
+T ok <root>/tests/09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi :: a generic function's parameter takes its default's type
+T ok <root>/tests/09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi :: a parameter takes its default's type
+T ok <root>/tests/09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi :: a default may read an earlier parameter
+T ok <root>/tests/09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi :: an interface's default function takes the rule too
+T ok <root>/tests/09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi :: a lambda's parameter takes its default's type
+T ok <root>/tests/09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi :: a default whose type needs an expected type is refused
+T test result: ok. 6 passed, 0 failed
+T
+C 09-functions-and-control-flow/parameter_types_from_defaults/search.nomi
+E 1
+N 0
+H f0ef8fd81b79d9db8f115365666b70f9412c0f26673bb02f2520c001142bccd4
+T --- stderr ---
+T nomi run: <root>/tests/09-functions-and-control-flow/parameter_types_from_defaults/search.nomi declares no `fn main`, so there is no program to run
 T
 C 09-functions-and-control-flow/tail_calls_test.nomi
 E 0

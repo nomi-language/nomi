@@ -169,7 +169,7 @@ impl Logger {
     //! line = Bytes.to_string(out)!
     //! assert String.ends_with(line, " level=INFO msg=hi n=2\n")
     //
-    pub fn text(writer: Writer = io.stderr, min: Level = Level.Info) -> Logger {
+    pub fn text(writer: Writer = io.stderr, min = Level.Info) -> Logger {
         Logger{sink: Sink.Text(writer), min, fields: []}
     }
 
@@ -182,7 +182,7 @@ impl Logger {
     //! line = Bytes.to_string(out)!
     //! assert String.ends_with(line, "\"level\":\"WARN\",\"msg\":\"slow\",\"cached\":false}\n")
     //
-    pub fn json(writer: Writer = io.stderr, min: Level = Level.Info) -> Logger {
+    pub fn json(writer: Writer = io.stderr, min = Level.Info) -> Logger {
         Logger{sink: Sink.Json(writer), min, fields: []}
     }
 

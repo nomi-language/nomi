@@ -1859,7 +1859,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				continue
 			}
 			for _, p := range n.Params {
-				c.checkPublicTypeExpr(p.TypeAnnotation, "function parameter")
+				c.checkPublicParam(p, "function parameter")
 			}
 			c.checkPublicTypeExpr(n.ReturnTypeExpr, "function return")
 		case *ast.ExternFunc:
@@ -1867,7 +1867,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				continue
 			}
 			for _, p := range n.Params {
-				c.checkPublicTypeExpr(p.TypeAnnotation, "extern function parameter")
+				c.checkPublicParam(p, "extern function parameter")
 			}
 			c.checkPublicTypeExpr(n.ReturnTypeExpr, "extern function return")
 		case *ast.StructDef:
@@ -1970,6 +1970,18 @@ func (c *checker) symbolIsOpaque(name string) bool {
 // a file-local private type. Recurses into composite type forms (generic
 // arguments, function parameters/returns, qualified types) so a `Secret`
 // hiding inside `List<Maybe<Secret>>` is still caught.
+// checkPublicParam is checkPublicTypeExpr for a public function's
+// parameter, whose type is written or comes from its default.
+func (c *checker) checkPublicParam(p ast.Param, context string) {
+	if p.TypeAnnotation != nil || p.Default == nil {
+		c.checkPublicTypeExpr(p.TypeAnnotation, context)
+		return
+	}
+	if sym := c.fa.Definitions[Pos{Line: p.Line, Col: p.Col}]; sym != nil && sym.Kind == SymbolParam && sym.Type != nil {
+		c.checkPublicTypeOf(sym.Type, context, p.Line, p.Col)
+	}
+}
+
 // checkPublicInferredType reports each private type the inferred type of
 // the unannotated `pub once` n names: a private top-level type of the
 // file, as checkPublicTypeExpr reports one written in an annotation, or a
@@ -2533,7 +2545,10 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 	c.checkDestructureParams(fn.Params, ft)
 	if len(ft.Params) == len(fn.Params) {
 		for i, p := range fn.Params {
-			c.checkParamDefault(p, ft.Params[i])
+			c.checkParamDefault(p, ft.Params[i], func(t Type) {
+				ft.Params[i] = t
+				attachParamType(c.fa, p.Name, p.Line, p.Col, t)
+			})
 		}
 	}
 
@@ -17917,7 +17932,7 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 			recordLambdaPatternType(c.fa, p.Destructure, ty)
 			c.checkParamPatternRefutable(p.Destructure, ty, c.addError)
 			c.checkPattern(p.Destructure, ty)
-			c.checkParamDefault(p, ty)
+			c.checkParamDefault(p, ty, nil)
 			continue
 		}
 		if p.TypeAnnotation != nil {
@@ -17926,7 +17941,7 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 				params[i] = resolved
 				// Attach type to param symbol.
 				attachParamType(c.fa, p.Name, p.Line, p.Col, resolved)
-				c.checkParamDefault(p, resolved)
+				c.checkParamDefault(p, resolved, nil)
 			} else if te, ok := err.(TypeError); ok {
 				// An annotation naming no type is an error, not a
 				// parameter of unknown type that takes any argument.
@@ -18020,7 +18035,10 @@ func (c *checker) checkExternFunc(n *ast.ExternFunc) {
 	c.fnTypeParams = declaredTypeParamsByName(ft, n.TypeParams)
 	defer func() { c.fnTypeParams = prevTP }()
 	for i, p := range n.Params {
-		c.checkParamDefault(p, ft.Params[i])
+		c.checkParamDefault(p, ft.Params[i], func(t Type) {
+			ft.Params[i] = t
+			attachParamType(c.fa, p.Name, p.Line, p.Col, t)
+		})
 	}
 }
 
@@ -18031,8 +18049,15 @@ func (c *checker) checkParamDefaultValue(p ast.Param) Type {
 	})
 }
 
-func (c *checker) checkParamDefault(p ast.Param, declared Type) {
+// A parameter written with no type takes its default's (default_type.go):
+// its default is checked with no expected type, and set gives a nested
+// function's parameter, which the inference phase does not see, its type.
+func (c *checker) checkParamDefault(p ast.Param, declared Type, set func(Type)) {
 	if p.Default == nil || declared == nil {
+		return
+	}
+	if p.TypeAnnotation == nil && p.Destructure == nil && !p.TypeOnly && set != nil {
+		c.checkInferredDefault(paramDefaultExitless(p), "parameter", p.Name, p.Default, declared, p.Line, p.Col, set)
 		return
 	}
 	defTy := c.checkExitless(paramDefaultExitless(p), func() Type {
@@ -18232,7 +18257,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			}
 		}
 		if !defaultChecked && params[i] != nil {
-			c.checkParamDefault(p, params[i])
+			c.checkParamDefault(p, params[i], nil)
 		}
 	}
 

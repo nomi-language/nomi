@@ -187,13 +187,13 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		}
 		for i, p := range fd.Params {
 			if temps[i] == ir.NoTemp {
-				if p.TypeAnnotation == nil {
+				if p.TypeAnnotation == nil && p.Default == nil {
 					return no()
 				}
 				if checked != nil {
 					kinds[i] = bl.g.projectFilledHoles(checked.Params[i])
 				} else {
-					kinds[i] = bl.g.typeOf(p.TypeAnnotation)
+					kinds[i] = bl.g.paramKind(p)
 				}
 				if !irCallOperandKind(kinds[i]) {
 					return no()

@@ -210,11 +210,10 @@ dbg line 12: add(5, 2) = 7
 A parameter can have a default value. A caller can leave that argument out,
 or pass a value to replace the default.
 
-A named function still writes the type of a parameter with a default, as
-`greeting: String` does. Its parameter types are part of its signature,
-which code in other files relies on, so changing a default never changes
-the function's type. A lambda is checked where it stands, so it can leave
-the type off, as `y = 10` does, and the type comes from the default value.
+A parameter with a default can leave its type off when the default says
+it, as the lambda's `y = 10` does: `greeting = "Hello"` would make
+`greeting` a `String` too. An empty list or `None` says no type, so a
+parameter with one of those as its default keeps the type written.
 
 Passed to a function such as `Iter.map`, `greet` still fills `greeting` from
 its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with

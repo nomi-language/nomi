@@ -2219,6 +2219,13 @@ explicit type arguments (`Result.collect<Int, String>([])`).
 
 #### Lambda parameter types
 
+A lambda parameter with a default and no annotation takes its default's
+type, by the rule for a function's parameter (§7 *Parameter types from
+defaults*): `add = fn a: Int, b = 1 -> a + b` needs no other annotation.
+Where the lambda's position also expects a function type, the two must
+agree: passed where a `(Int) -> Int` is expected, `fn x = "a" -> 1` is
+`default value for parameter 'x' is String, expected Int`.
+
 A lambda parameter with no annotation and no default takes its type from the
 function type its position expects: a parameter's type at a call, a
 function-typed annotation, a declared return type, or a generic parameter the
@@ -2738,6 +2745,36 @@ argument out is `expected 2 arguments, got 1`, whose help is
 `once` that holds a lambda or a partial
 capture has none either: after `once ping = &connect(&1, port: &2)`,
 `ping("a")` is `expected 2 arguments, got 1`.
+
+#### Parameter types from defaults
+
+A parameter with a default may leave out its type when the default alone
+tells it, by the rule for fields (§4 *Field types from defaults*): `limit =
+10` is an `Int` parameter, and `mode = WriteMode.Replace` a `WriteMode`.
+This holds for a `fn`, a generic one included, a function in an `impl`
+block or a type's namespace, an interface's default function, a `host fn`
+and a lambda (§5 *Lambda parameter types*). A default that reads an
+earlier parameter takes its type from it (`fn window(page: Page, offset =
+page.size * 2)`).
+
+```nomi
+fn search(query: String, limit = 10, offset = 0) -> String {
+    "${query} ${limit} ${offset}"
+}
+
+fn main() {
+    dbg search("nomi") // "nomi 10 0"
+    dbg search("nomi", offset: 20) // "nomi 10 20"
+}
+```
+
+A default whose type only an expected type tells is the field rule's
+error, `` can't tell this parameter's type from `None` ``, with
+``write `since: Maybe<_> = None`, with the type for each `_` ``. The
+inferred type is the function's signature for every caller, in every file,
+and hover, signature help and the reference show it. A public function's
+parameter may not take a private type from its default
+(`function parameter exposes private type Secret`).
 
 #### Parameter Destructuring
 

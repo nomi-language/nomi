@@ -953,6 +953,9 @@ func RenderFuncSigResolvedSelf(name string, typeParams []ast.TypeParam, params [
 		typeText := ""
 		if p.TypeAnnotation != nil {
 			typeText = renderTypeExprSelfAware(p.TypeAnnotation, typeAt(ft, i), receiver, receiverName)
+		} else if t := typeAt(ft, i); t != nil && p.Default != nil && p.Destructure == nil {
+			// `limit = 10`: the type the checker gave it from its default.
+			typeText = t.String()
 		}
 		b.WriteString(ParamSignature(p, typeText))
 		b.WriteString(renderDefault(p.Default))
