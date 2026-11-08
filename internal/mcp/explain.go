@@ -19,6 +19,9 @@ var explanations = map[string]string{
 	"unreleased-resource": "A resource the function acquires (a file reader or writer, a spawned process, a connection, " +
 		"or a value of a type implementing `Release`) is never released and not handed on. Write `defer` with its release " +
 		"right after the binding (`defer Reader.close_quietly(r)`), or return it or store it where its owner releases it.",
+	"released-value-escapes": "A `defer` releases a resource when its block ends, but the value (or a value holding it) " +
+		"leaves that block: as the block's value, in a `return`, inside a struct or constructor, or captured by a lambda. " +
+		"It would be used after it is closed. Defer the release where the value is finally used, or hand it on without deferring it here.",
 	"discarded-resource": "A call acquires a resource and the value is dropped (bound to `_` or left unused), so nothing " +
 		"can release it. Bind it to a name and `defer` its release, or do not acquire it.",
 	"uncommitted-resource": "A writer's discard is deferred, and a path returns normally without committing it, so the " +
