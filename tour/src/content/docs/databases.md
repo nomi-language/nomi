@@ -240,8 +240,8 @@ fn balance_line(row: Row) -> Result<String, Error> {
 }
 ```
 <!-- expect
-dbg line 33: transfer(db, "ada", "bob", 30) = Ok(Unit)
-dbg line 34: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
+dbg line 35: transfer(db, "ada", "bob", 30) = Ok(Unit)
+dbg line 36: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
 ada: 20
 bob: 30
 -->
