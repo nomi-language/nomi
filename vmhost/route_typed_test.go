@@ -160,6 +160,42 @@ fn main() {
 	}
 }
 
+// A route, an instance of std's generic Route<P>, held as Display renders
+// through Route's impl: in a list, alone and as a Display parameter.
+func TestRouteLiteral_HeldAsDisplay(t *testing.T) {
+	src := strings.ReplaceAll(`import {
+    std::http.Route
+    std::io
+    std::uuid.Uuid
+}
+
+fn show(d: Display) -> String {
+    "<${d}>"
+}
+
+fn main() {
+    post: Route<#{id: Uuid}> = "GET /posts/{id}"
+    all: List<Display> = [Route´GET /{$}´, Route´GET /static/´, post, 3]
+    io.print(all)
+    one: Display = post
+    io.print(one)
+    io.print(show(Route´POST /x´))
+}
+`, "´", "`")
+	var out strings.Builder
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	want := "[GET /{$}, GET /static/, GET /posts/{id}, 3]\nGET /posts/{id}\n<POST /x>\n"
+	if out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
 // A route's wildcards are its parameters' fields, each a type that parses
 // and displays, and a `{rest...}` one a String: each break is a compile
 // error at the wildcard or the literal.
