@@ -208,7 +208,7 @@ func TestRouteLiteral_ParametersMatchTheWildcards(t *testing.T) {
 		{`    r: Route<#{id: Uuid, slug: String}> = "GET /posts/{id}"`, "`Route` literal \"GET /posts/{id}\" is invalid: `#{id: Uuid, slug: String}` has a field `slug`, but the pattern has no `{slug}`", 43},
 		{`    r: Route<#{rest: Int}> = "GET /files/{rest...}"`, "`Route` literal \"GET /files/{rest...}\" is invalid: `{rest...}` matches the rest of the path, so its field is a `String`, not `Int`", 42},
 		{`    r: Route<Int> = "GET /x"`, "`Route` literal \"GET /x\" is invalid: a route's parameters are `Unit` or an anonymous struct with a field per wildcard, not `Int`", 21},
-		{`    r: Route<Unit> = "GET /users/{id}"`, "`Route` literal \"GET /users/{id}\" is invalid: the pattern has `{id}`, and a `Route<Unit>` has no parameters; a route with them goes to `Route.path_with` or `Route.to_with`", 34},
+		{`    r: Route<Unit> = "GET /users/{id}"`, "`Route` literal \"GET /users/{id}\" is invalid: the pattern has `{id}`, and a `Route` has no parameters; a route with them goes to `Route.path_with` or `Route.to_with`", 34},
 		{`    r: Route<#{id: Bool}> = "GET /flags/{id}"`, "a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`", 29},
 	} {
 		src := "import {\n    std::http.Route\n    std::io\n    std::uuid.Uuid\n}\n\nfn main() {\n    _ = Uuid.nil()\n" + c.line + "\n    io.print(r)\n}\n"
