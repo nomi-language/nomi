@@ -632,6 +632,10 @@ type gen struct {
 	ifaceSlotDefaults map[irIfaceSlotDefault]*irIfaceSlotReq
 	ifaceSlotQueue    []*irIfaceSlotReq
 	genericSubst      []map[string]kind
+	// defaultArgKinds is each default type argument this gen wrote into an
+	// annotation that left it out, as the declaring file resolves it. See
+	// defaulttypeargs.go.
+	defaultArgKinds map[ast.TypeExpr]kind
 	// ifaceInsts is one monomorphized *ifaceDef per (impl block, receiver) of a
 	// GENERIC interface. PER-GEN for genericInsts' reason: an instance's method
 	// kinds can name a type one generated package declares. The key needs its

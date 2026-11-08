@@ -341,7 +341,13 @@ its shell keeps (`unbuiltDecl.params`). A nominal type's `String` leaves
 out trailing arguments equal to their defaults. The IR builder resolves
 annotations itself, so `typeOf` first writes the left-out arguments in as
 the declaration's default syntax (`irbuild.withDefaultTypeArgs`), finding
-the declaration by the reference the analyzer recorded at the name.
+the declaration by the reference the analyzer recorded at the name. A
+default means what it means where the declaration wrote it, so the gen of
+the declaring file resolves it at module scope, with no type parameter or
+block of a body it is lowering open (`moduleTypeOf`), and the using gen
+imports the kind (`importKind`) and answers the default's node with it
+(`gen.defaultArgKinds`). A file that uses `Box` for `Box<T = Config>` need
+not import `Config`, and its own `Config` does not replace it.
 
 The boot-only check (`CheckBootScope`, spec §16 *Supervision*) reports per
 file over a graph of the whole program's functions: every function of every

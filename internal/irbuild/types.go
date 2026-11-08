@@ -1136,6 +1136,9 @@ func (g *gen) settleLowerable(order []*typeDef) {
 // sigreason.go names WHICH of those it was, so a signature position reports the
 // type's own gap rather than the position's shape.
 func (g *gen) typeOf(te ast.TypeExpr) kind {
+	if k, isDefault := g.defaultArgKinds[te]; isDefault {
+		return k
+	}
 	te = g.withDefaultTypeArgs(te)
 	if g.stdSrc != nil {
 		// A std interface's signature (stdprogiface.go): its names are std's,
