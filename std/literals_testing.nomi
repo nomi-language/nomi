@@ -28,6 +28,17 @@ import {
 /// ```nomi
 /// built = build_each<Display, Url>(["/users/", ""], ["a/b", 7], Url.check, Url.build)
 /// ```
+//! built = build_each(["a", "b"], ["x", "y"], fn _ -> Ok(Unit), fn fragments -> Iter.count(fragments))
+//! assert built == Ok([3, 3])
+//!
+//! refused = build_each(["a"], ["x"], fn _ -> {
+//!     Err(LiteralError{fragment: 0, offset: 0, message: "no"})
+//! }, fn _ -> {
+//!     0
+//! })
+//!
+//! assert refused == Err(LiteralError{fragment: 0, offset: 0, message: "no"})
+//
 pub fn build_each<I, T>(
     statics: List<String>,
     values: List<I>,

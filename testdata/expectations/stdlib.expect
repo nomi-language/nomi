@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 83
-declared-cases 965
+records 84
+declared-cases 966
 failing 0
 C actors
 E 0
@@ -826,6 +826,13 @@ E 0
 N 1
 H e4d3053b804888f13ee59e5108ddaf1df328939186d00648614b25e016ff0ddf
 T ok <root>/std/literals.nomi :: LiteralError //! test lines 151-152
+T test result: ok. 1 passed, 0 failed
+T
+C literals_testing
+E 0
+N 1
+H 12e0474947c1f450521f1a9e6133640347f665c08d67d3379b8dff45d715444d
+T ok <root>/std/literals_testing.nomi :: build_each //! test lines 31-40
 T test result: ok. 1 passed, 0 failed
 T
 C locale
