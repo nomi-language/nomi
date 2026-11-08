@@ -1429,6 +1429,8 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
   - write a tuple read by number by its ordinal, `t.0` as `t.first`;
   - name a struct literal's values written without field names, in declaration order;
   - write missing functions, fields and `case` arms, each filled with `todo`, so the result checks.
+
+  Its refactors include "Remove type annotation" on a field or parameter whose default already has the written type (`limit: Int = 10` becomes `limit = 10`), and "Add type annotation", which writes the type a default gives (`limit = 10` becomes `limit: Int = 10`). Neither is offered as a fix or run by fix-all.
 - Debugger: `nomi dap`; see [Debugging](#debugging).
 - Coding agents: `nomi mcp`; see [Coding agents](#coding-agents-nomi-mcp).
 

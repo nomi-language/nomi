@@ -1088,6 +1088,23 @@ semantic tokens and inlay hints wait up to 2 s for the current analysis.
 Rename and code actions fail with `ContentModified` rather than respond from
 an older one.
 
+**Annotations a default decides** (`code_action_default_type.go`). On a
+field or parameter written with a default, the `refactor.rewrite` actions
+"Remove type annotation" and "Add type annotation" turn `limit: Int = 10`
+into `limit = 10` and back. They come with no diagnostic or hint and are
+not in `source.fixAll`. Removal asks the analysis what the default's type
+is alone (`FileAnalysis.DefaultTypeAlone`): a checker for the file, under
+the owner the inference phase uses, checks the default with no expected
+type against a copy of the file's body tables (`FileBodies.clone`), so the
+published analysis is not written. It is offered when that check reports
+nothing and leaves no part unknown, when the type is the written one
+(`SameDefaultType`: identical, with no `embeds` coercion, and printed
+alike), and when the written text is that type as the file spells it
+(`FileAnalysis.SpellType`, the spelling the annotation help writes), so
+an alias such as `n: Count = 1` stays. Adding writes the field's or
+parameter's symbol type in that spelling, which is the inlay hint's text
+for the types a file names bare.
+
 **MessageFormat 2 in the editor** (`phrase_tokens.go`, `phrase_hover.go`,
 `code_action_plural.go`). No editor Nomi supports has an MF2 grammar for
 the injection `tree-sitter-nomi/queries/injections.scm` asks for, so the
