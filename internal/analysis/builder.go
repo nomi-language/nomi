@@ -1938,6 +1938,11 @@ func (b *builder) defineTypeParams(typeParams []ast.TypeParam, parent *Scope) *S
 			}
 			b.walkTypeExpr(bound, child)
 		}
+		// A default (`Route<P = Unit>`) names types of the declaration's
+		// scope, never a type parameter, and a name it uses uses its import.
+		if tp.Default != nil {
+			b.walkTypeExpr(tp.Default, parent)
+		}
 	}
 	return child
 }

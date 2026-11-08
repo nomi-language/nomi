@@ -337,7 +337,15 @@ on its `TypeParam_` (`Default`), which every instance shares through
 arguments out (`Route` is `Route<Unit>`); a use resolved before the
 declaration is built becomes an instance with the arguments written, and
 building the declaration appends the defaults, read from the parameters
-its shell keeps (`unbuiltDecl.params`). A nominal type's `String` leaves
+its shell keeps (`unbuiltDecl.params`). Completing such an instance with a
+default that contains it would make a cycle of type arguments, which every
+walk over types follows forever, so `rejectEndlessDefaults` looks for one
+while the declaration's defaults are resolved: a default that reaches,
+through type arguments, an instance of the unbuilt declaration that leaves
+out a parameter whose default leads back. It reports the error there and
+makes that default `Unit`, so no cycle is built. A cycle through several
+declarations closes at the build of the last of them, whichever file builds
+first. A nominal type's `String` leaves
 out trailing arguments equal to their defaults. The IR builder resolves
 annotations itself, so `typeOf` first writes the left-out arguments in as
 the declaration's default syntax (`irbuild.withDefaultTypeArgs`), finding

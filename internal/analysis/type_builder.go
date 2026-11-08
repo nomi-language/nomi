@@ -1180,14 +1180,14 @@ func buildTypeParamsWithFA(tps []ast.TypeParam, reg *TypeRegistry, fa *FileAnaly
 	return m
 }
 
-func buildSemanticTypeParamsWithWhere(fa *FileAnalysis, reg *TypeRegistry, tps []ast.TypeParam, clauses []ast.WhereConstraint, context string) (map[string]*TypeParam_, []TypeError) {
+func buildSemanticTypeParamsWithWhere(fa *FileAnalysis, reg *TypeRegistry, name string, tps []ast.TypeParam, clauses []ast.WhereConstraint, context string) (map[string]*TypeParam_, []TypeError) {
 	source := buildTypeParamsWithFA(tps, reg, fa)
 	semantic := cloneTypeParamMapDeep(source)
 	if semantic == nil {
 		semantic = map[string]*TypeParam_{}
 	}
 	errs := applyWhereBoundsToTypeParams(fa, reg, semantic, clauses, context)
-	errs = append(errs, resolveTypeParamDefaults(fa, reg, tps, semantic)...)
+	errs = append(errs, resolveTypeParamDefaults(fa, reg, name, tps, semantic)...)
 	return semantic, errs
 }
 
@@ -1219,7 +1219,7 @@ func typeParamDefsFromMap(tps []ast.TypeParam, m map[string]*TypeParam_) []*Type
 
 func buildStructType(fa *FileAnalysis, reg *TypeRegistry, n *ast.StructDef) []TypeError {
 	var errs []TypeError
-	tp, whereErrs := buildSemanticTypeParamsWithWhere(fa, reg, n.TypeParams, n.WhereClauses, fmt.Sprintf("struct '%s'", n.Name))
+	tp, whereErrs := buildSemanticTypeParamsWithWhere(fa, reg, n.Name, n.TypeParams, n.WhereClauses, fmt.Sprintf("struct '%s'", n.Name))
 	errs = append(errs, whereErrs...)
 
 	// Position-based lookup handles nested decls (not in module scope).
@@ -1270,7 +1270,7 @@ func buildStructType(fa *FileAnalysis, reg *TypeRegistry, n *ast.StructDef) []Ty
 
 func buildEnumType(fa *FileAnalysis, reg *TypeRegistry, n *ast.EnumDef) []TypeError {
 	var errs []TypeError
-	tp, whereErrs := buildSemanticTypeParamsWithWhere(fa, reg, n.TypeParams, n.WhereClauses, fmt.Sprintf("enum '%s'", n.Name))
+	tp, whereErrs := buildSemanticTypeParamsWithWhere(fa, reg, n.Name, n.TypeParams, n.WhereClauses, fmt.Sprintf("enum '%s'", n.Name))
 	errs = append(errs, whereErrs...)
 
 	// Position-based lookup handles nested decls (not in module scope).
@@ -1496,7 +1496,7 @@ func findVariant(et *EnumType, name string) *VariantDef {
 }
 
 func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeError {
-	tp, errs := buildSemanticTypeParamsWithWhere(fa, reg, n.TypeParams, nil, fmt.Sprintf("type '%s'", n.Name))
+	tp, errs := buildSemanticTypeParamsWithWhere(fa, reg, n.Name, n.TypeParams, nil, fmt.Sprintf("type '%s'", n.Name))
 	// Position-based lookup handles nested decls (not in module scope).
 	sym := fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
 	if sym == nil {
@@ -1535,7 +1535,7 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 }
 
 func buildExternType(fa *FileAnalysis, reg *TypeRegistry, n *ast.ExternType) []TypeError {
-	tp, errs := buildSemanticTypeParamsWithWhere(fa, reg, n.TypeParams, n.WhereClauses, fmt.Sprintf("host type '%s'", n.Name))
+	tp, errs := buildSemanticTypeParamsWithWhere(fa, reg, n.Name, n.TypeParams, n.WhereClauses, fmt.Sprintf("host type '%s'", n.Name))
 	sym := fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
 	if sym == nil {
 		sym = fa.ModuleScope.Lookup(n.Name)
@@ -1578,7 +1578,7 @@ func buildInterfaceMethods(fa *FileAnalysis, reg *TypeRegistry, n *ast.Interface
 			return nil
 		}
 	}
-	tp, whereErrs := buildSemanticTypeParamsWithWhere(fa, reg, n.TypeParams, n.WhereClauses, fmt.Sprintf("interface '%s'", n.Name))
+	tp, whereErrs := buildSemanticTypeParamsWithWhere(fa, reg, n.Name, n.TypeParams, n.WhereClauses, fmt.Sprintf("interface '%s'", n.Name))
 	var errs []TypeError
 	errs = append(errs, whereErrs...)
 	// self is a fresh type param scoped to the interface.
