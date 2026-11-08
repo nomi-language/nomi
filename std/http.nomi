@@ -1521,8 +1521,8 @@ pub enum Error {
     Body {error: io.Error}
     /// A server could not listen on `address`.
     Listen {address: String, reason: String}
-    /// A router pattern Go's `ServeMux` refuses, or one that conflicts
-    /// with an earlier pattern.
+    /// A router pattern that breaks `Route`'s rules or that Go's
+    /// `ServeMux` refuses, or one that conflicts with an earlier pattern.
     Pattern {pattern: String, reason: String}
     /// The target has no network.
     Unsupported {reason: String}
@@ -2580,12 +2580,26 @@ fn length_of(response: Response) -> Int {
 /// A pattern a `Router` routes by, as Go's `ServeMux` reads it:
 /// `[METHOD ][HOST]/PATH`, where a path segment `{name}` matches one
 /// segment, a last `{name...}` the rest of the path, and `{$}` only the
-/// end. ``Route`GET /users/{id}` `` is checked when the program is
-/// checked, so a pattern Go refuses is a compile error at the literal. A
-/// pattern built at run time goes through `Route.parse`.
+/// end. A pattern with no method matches every method.
+///
+/// Two rules are stricter than Go's. The method is one of `Method`'s
+/// named variants, written in capitals as on the wire (`GET`, `HEAD`,
+/// `POST`, `PUT`, `PATCH`, `DELETE`, `CONNECT`, `OPTIONS`, `TRACE`), so a
+/// misspelled `GETX` is an error rather than a route no request reaches;
+/// `Route.with_method` takes any other. A `{` or `}` appears only in a
+/// wildcard that is a whole segment, so `/token}` is an error rather than
+/// a literal segment; a path that needs a brace percent-encodes it
+/// (`%7B`, `%7D`).
+///
+/// ``Route`GET /users/{id}` `` is checked when the program is checked,
+/// so a pattern that breaks these rules or that Go refuses is a compile
+/// error at the literal. A pattern built at run time goes through
+/// `Route.parse`.
 //! assert "${Route`GET /users/{id}`}" == "GET /users/{id}"
 //! assert Route.parse("GET /a/{x}/{x}") |> Result.is_err()
 //! assert Route.parse("/files/{rest...}/more") |> Result.is_err()
+//! assert Route.parse("GETX /complete-profile/token}") |> Result.is_err()
+//! assert Route.parse("/a/%7Bliteral%7D") |> Result.is_ok()
 //
 pub opaque type Route String
 
@@ -2593,21 +2607,187 @@ derive Equatable for Route
 derive Hashable for Route
 
 impl Route {
-    /// The route `text` names, or `Error.Pattern` with Go's reason when
-    /// its `ServeMux` refuses it.
+    /// The route `text` names, or `Error.Pattern` with the reason when
+    /// it breaks `Route`'s rules or Go's `ServeMux` refuses it. The
+    /// method, when there is one, is a standard one in capitals; a
+    /// near miss names the method it is close to.
     //! assert Route.parse("POST /orders") == Ok(Route`POST /orders`)
     //! assert Err(Error.Pattern{reason}) = Route.parse("GET users")
     //! assert String.contains(reason, "/")
+    //!
+    //! assert Route.parse("GETX /complete-profile") == Err(Error.Pattern{
+    //!         pattern: "GETX /complete-profile",
+    //!         reason: "unknown method `GETX`; did you mean `GET`?",
+    //!     })
+    //!
+    //! assert Err(Error.Pattern{reason: lower}) = Route.parse("get /orders")
+    //! assert lower == "unknown method `get`; did you mean `GET`?"
+    //!
+    //! assert Err(Error.Pattern{reason: webdav}) = Route.parse("PROPFIND /files")
+    //! assert webdav == "unknown method `PROPFIND`; a route's method is GET, HEAD, POST, PUT, PATCH, DELETE, CONNECT, OPTIONS or TRACE, and `Route.with_method` takes any other"
+    //!
+    //! assert Err(Error.Pattern{reason: closing}) = Route.parse("GET /complete-profile/token}")
+    //! assert closing == "a `}` outside a wildcard; a wildcard is a whole segment, `{name}`"
+    //!
+    //! assert Err(Error.Pattern{reason: opening}) = Route.parse("/files/v{n}")
+    //! assert opening == "a `{` outside a wildcard; a wildcard is a whole segment, `{name}`"
     //
     pub fn parse(text: String) -> Result<Route, Error> {
-        reason = http_host.check_pattern(text)
+        case method_rule(text) {
+            Some(reason) ->
+                Err(Error.Pattern{pattern: text, reason})
 
-        if reason == "" {
-            Ok(Route(text))
-        } else {
-            Err(Error.Pattern{pattern: text, reason})
+            None ->
+                case brace_rule(text) {
+                    Some(reason) -> Err(Error.Pattern{pattern: text, reason})
+                    None -> mux_pattern(text)
+                }
         }
     }
+
+    /// The route of `method` on `path` (`[HOST]/PATH`), for a method a
+    /// `Route` literal does not take: one `Method.Other` holds, such as
+    /// WebDAV's `PROPFIND`. A standard method is written in the literal,
+    /// ``Route`GET /files` ``. The path keeps the literal's rule for
+    /// braces, and the method is a token Go accepts, with no space.
+    //! import std::http.{Body, Method, Request, Response, Route, Router}
+    //! import std::http_testing
+    //!
+    //! propfind = Route.with_method(Method.Other("PROPFIND"), "/files/{name}")!
+    //! assert "${propfind}" == "PROPFIND /files/{name}"
+    //!
+    //! router = Router.new(
+    //!     [#(propfind, fn r -> Response{body: Body.Text(Request.path_value(r, "name")!)})]
+    //! )!
+    //!
+    //! answer = Router.serve(router, http_testing.request(Method.Other("PROPFIND"), "/files/a.txt"))
+    //! assert Response.text(answer) == Ok("a.txt")
+    //!
+    //! assert Route.with_method(Method.Get, "/a") == Ok(Route`GET /a`)
+    //! assert Route.with_method(Method.Other(""), "/a") |> Result.is_err()
+    //! assert Route.with_method(Method.Other("PROP FIND"), "/a") |> Result.is_err()
+    //! assert Route.with_method(Method.Other("PROPFIND"), "/a}") |> Result.is_err()
+    //
+    pub fn with_method(method: Method, path: String) -> Result<Route, Error> {
+        name = Method.text(method)
+        text = "${name} ${path}"
+
+        if name == "" {
+            Err(Error.Pattern{pattern: text, reason: "the method is empty"})
+        } else if String.contains(name, " ") or String.contains(name, "\t") {
+            Err(Error.Pattern{pattern: text, reason: "the method `${name}` has a space"})
+        } else {
+            case brace_rule(text) {
+                Some(reason) -> Err(Error.Pattern{pattern: text, reason})
+                None -> mux_pattern(text)
+            }
+        }
+    }
+}
+
+/// The methods a `Route` literal takes, `Method`'s named variants.
+fn route_methods() -> List<String> {
+    ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "CONNECT", "OPTIONS", "TRACE"]
+}
+
+/// The route `text` names, or `Error.Pattern` with Go's reason when its
+/// `ServeMux` refuses it.
+fn mux_pattern(text: String) -> Result<Route, Error> {
+    reason = http_host.check_pattern(text)
+
+    if reason == "" {
+        Ok(Route(text))
+    } else {
+        Err(Error.Pattern{pattern: text, reason})
+    }
+}
+
+/// Why `text`'s method is not one a `Route` takes, when it has one. Go
+/// splits the method off at the first space or tab; a first word with a
+/// `/` in it is no method, and Go's own check names it.
+fn method_rule(text: String) -> Maybe<String> {
+    spaced = String.replace(text, "\t", " ")
+    word = String.split(spaced, " ") |> List.head() |> Maybe.with_default("")
+
+    if not String.contains(spaced, " ") or word == "" or String.contains(word, "/") {
+        None
+    } else if Iter.any(route_methods(), &(&1 == word)) {
+        None
+    } else {
+        upper = String.uppercase(word)
+
+        guess = if Iter.any(route_methods(), &(&1 == upper)) {
+            Some(upper)
+        } else {
+            Iter.find(route_methods(), &one_edit_apart(upper, &1))
+        }
+
+        case guess {
+            Some(m) ->
+                Some("unknown method `${word}`; did you mean `${m}`?")
+
+            None ->
+                Some(
+                    "unknown method `${word}`; a route's method is GET, HEAD, POST, PUT, PATCH, DELETE, CONNECT, OPTIONS or TRACE, and `Route.with_method` takes any other"
+                )
+        }
+    }
+}
+
+/// Whether one insertion, deletion or substitution turns `a` into `b`.
+fn one_edit_apart(a: String, b: String) -> Bool {
+    la = String.length(a)
+    lb = String.length(b)
+
+    if la == lb {
+        differ =
+            0..la |> Iter.filter(fn i -> String.slice(a, i, i + 1) != String.slice(b, i, i + 1))
+
+        Iter.count(differ) == 1
+    } else if la == lb + 1 {
+        Iter.any(0..la, fn i -> String.take(a, i) + String.drop(a, i + 1) == b)
+    } else if lb == la + 1 {
+        one_edit_apart(b, a)
+    } else {
+        False
+    }
+}
+
+/// Why `text` has a brace outside a wildcard, when it does: a `{` or
+/// `}` before the path, or in a segment that is not `{...}` as a whole.
+fn brace_rule(text: String) -> Maybe<String> {
+    case String.split(text, "/") {
+        [prefix, ..segments] ->
+            case brace_in_segment(prefix, False) {
+                Some(reason) -> Some(reason)
+                None -> Iter.find_map(segments, &brace_in_segment(&1, True))
+            }
+
+        [] ->
+            None
+    }
+}
+
+/// The reason `segment` has a stray brace, when it does. Only a path
+/// segment (`in_path`) may be a wildcard.
+fn brace_in_segment(segment: String, in_path: Bool) -> Maybe<String> {
+    opening = String.find_all(segment, "{") |> Iter.count()
+    closing = String.find_all(segment, "}") |> Iter.count()
+    wildcard = in_path and String.starts_with(segment, "{") and String.ends_with(segment, "}")
+
+    if opening == 0 and closing == 0 or wildcard and opening == 1 and closing == 1 {
+        None
+    } else if opening > 1 or opening == 1 and not (in_path and String.starts_with(segment, "{")) {
+        Some(stray_brace("{"))
+    } else if closing > 0 {
+        Some(stray_brace("}"))
+    } else {
+        Some(stray_brace("{"))
+    }
+}
+
+fn stray_brace(brace: String) -> String {
+    "a `${brace}` outside a wildcard; a wildcard is a whole segment, `{name}`"
 }
 
 impl Literal for Route {

@@ -91,7 +91,10 @@ http.method_override()` routes a posted form with a `_method` field of
 `PUT`, `PATCH` or `DELETE` as that method.
 
 A route is checked when the program is checked, so a pattern Go would
-refuse is a compile error at the literal:
+refuse is a compile error at the literal. So is a method other than the
+standard ones in capitals, such as `GETX` (`Route.with_method` routes
+WebDAV's `PROPFIND` and the like), and a brace outside a wildcard that is a
+whole segment, such as `/token}`:
 
 ```nomi-run error
 import std::http.Route
