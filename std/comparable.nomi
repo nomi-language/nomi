@@ -22,7 +22,7 @@ impl Ordering {
     /// second, each in its own direction: below, points descending (the
     /// arguments swapped), then name ascending. Both comparisons run; for
     /// keys that all sort the same way, a tuple key (`Iter.sort_by(rows, fn r
-    /// -> #(r.team, r.name))`) says the same thing and compares the second
+    /// -> (r.team, r.name))`) says the same thing and compares the second
     /// key only on a tie.
     //
     //! import std::int.Int
@@ -32,15 +32,15 @@ impl Ordering {
     //! assert Ordering.chain(Ordering.Less, Ordering.Greater) == Ordering.Less
     //! assert Ordering.chain(Ordering.Equal, Ordering.Greater) == Ordering.Greater
     //!
-    //! rows = [#("ann", 3), #("bob", 6), #("cy", 3)]
+    //! rows = [("ann", 3), ("bob", 6), ("cy", 3)]
     //!
     //! ranked =
     //!     rows
-    //!     |> Iter.sort_with(fn #(a, a_points), #(b, b_points) -> {
+    //!     |> Iter.sort_with(fn (a, a_points), (b, b_points) -> {
     //!         Ordering.chain(Int.compare(b_points, a_points), String.compare(a, b))
     //!     })
     //!
-    //! assert ranked == [#("bob", 6), #("ann", 3), #("cy", 3)]
+    //! assert ranked == [("bob", 6), ("ann", 3), ("cy", 3)]
     //
     pub fn chain(first: Ordering, next: Ordering) -> Ordering {
         case first {
@@ -88,9 +88,9 @@ derive Display for Direction
 /// A tuple is `Comparable` when every element is, lexicographically: the
 /// first elements decide unless they are `Equal`, then the second, and so
 /// on. That makes a tuple the key for a sort by several fields,
-/// `Iter.sort_by(rows, fn r -> #(r.team, r.name))`. To sort one of the keys
-/// descending, negate a number in the key (`#(-r.points, r.name)`), or
-/// wrap it in `Reverse.of` from `std::reverse`, `#(Reverse.of(r.name), r.points)`, which works for any `Comparable` key; a number can also be negated, `#(-r.points, r.name)`.
+/// `Iter.sort_by(rows, fn r -> (r.team, r.name))`. To sort one of the keys
+/// descending, negate a number in the key (`(-r.points, r.name)`), or
+/// wrap it in `Reverse.of` from `std::reverse`, `(Reverse.of(r.name), r.points)`, which works for any `Comparable` key; a number can also be negated, `(-r.points, r.name)`.
 ///
 /// Every `Comparable` type also has `min`, `max` and `clamp`, written once
 /// here over `compare`: `Int.min(a, b)`, `Date.clamp(day, first, last)`, or
@@ -102,13 +102,13 @@ derive Display for Direction
 //! import std::maybe.Maybe.Some
 //! import std::strings.String
 //!
-//! assert #(1, "b") < #(2, "a")
-//! assert #(1, "a") < #(1, "b")
-//! assert Iter.max([#(1, "z"), #(2, "a")]) == Some(#(2, "a"))
+//! assert (1, "b") < (2, "a")
+//! assert (1, "a") < (1, "b")
+//! assert Iter.max([(1, "z"), (2, "a")]) == Some((2, "a"))
 //!
-//! rows = [#("cy", 3), #("bob", 6), #("ann", 3)]
-//! by_points = Iter.sort_by(rows, fn #(name, points) -> #(-points, name))
-//! assert by_points == [#("bob", 6), #("ann", 3), #("cy", 3)]
+//! rows = [("cy", 3), ("bob", 6), ("ann", 3)]
+//! by_points = Iter.sort_by(rows, fn (name, points) -> (-points, name))
+//! assert by_points == [("bob", 6), ("ann", 3), ("cy", 3)]
 //!
 //! assert Int.min(3, -2) == -2
 //! assert Int.max(3, -2) == 3
@@ -125,7 +125,7 @@ derive Display for Direction
 //!
 //! assert Date.min(Date`2026-03-01`, Date`2025-12-31`) == Date`2025-12-31`
 //! assert Date.clamp(Date`2027-01-01`, Date`2026-01-01`, Date`2026-12-31`) == Date`2026-12-31`
-//! assert Comparable.max(#(1, "b"), #(1, "a")) == #(1, "b")
+//! assert Comparable.max((1, "b"), (1, "a")) == (1, "b")
 //
 pub interface Comparable {
     fn compare(a: self, b: self) -> Ordering

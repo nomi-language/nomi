@@ -5540,7 +5540,7 @@ func (b *builder) definePattern(node ast.Node, scope *Scope) {
 }
 
 // definePatternRoot binds a whole pattern's names (definePatternOwned) and
-// reports a name it binds twice: `#(a, a)` and `Some(n) as n` would leave the
+// reports a name it binds twice: `(a, a)` and `Some(n) as n` would leave the
 // first binding unreachable.
 func (b *builder) definePatternRoot(node ast.Node, scope *Scope, owner ast.Node) {
 	b.definePatternOwned(node, scope, owner)

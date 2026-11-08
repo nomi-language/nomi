@@ -6,7 +6,7 @@ pub struct Square {
 
 pub type Meters Int
 
-pub type Span #(Int, Int)
+pub type Span (Int, Int)
 
 pub enum Tile {
     Small

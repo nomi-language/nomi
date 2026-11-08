@@ -63,7 +63,7 @@ pub fn build_each<I, T>(
 fn fill<I>(statics: List<String>, value: I) -> List<Fragment<I>> {
     statics
     |> Iter.with_index()
-    |> Iter.flat_map(fn #(i, s) -> {
+    |> Iter.flat_map(fn (i, s) -> {
         if i == 0 {
             [Fragment.Static(s)]
         } else {

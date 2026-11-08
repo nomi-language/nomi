@@ -336,7 +336,7 @@ T
 C embed
 E 0
 N 12
-H 056cfc628d98f70eef24b2b50e3be8a4ed9d7847e68417807ced2acc5f2fc427
+H 364ee98befe8e6176cc64e562270f7bada59f215b2a45b602ceb36b43b44189b
 T ok <root>/std/embed.nomi :: from_entries //! test lines 103-113
 T ok <root>/std/embed.nomi :: from_held //! test lines 125-136
 T ok <root>/std/embed.nomi :: impl / read //! test lines 224-230
@@ -348,7 +348,7 @@ T ok <root>/std/embed.nomi :: impl / sum //! test lines 349-354
 T ok <root>/std/embed.nomi :: impl / from_bytes //! test lines 370-373
 T ok <root>/std/embed.nomi :: impl / exists //! test lines 383-387
 T ok <root>/std/embed.nomi :: impl / paths //! test lines 397-399
-T ok <root>/std/embed.nomi :: impl / sub //! test lines 408-418
+T ok <root>/std/embed.nomi :: impl / sub //! test lines 408-416
 T test result: ok. 12 passed, 0 failed
 T
 C float

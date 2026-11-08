@@ -344,10 +344,10 @@ pub host fn read_line() -> Result<Maybe<String>, Error>
 /// ```
 //! run = capture("one\ntwo\n", fn -> {
 //!     first = read_line()
-//!     #(first, Result.collect(lines()))
+//!     (first, Result.collect(lines()))
 //! })
 //!
-//! assert run.value == #(Result.Ok(Some("one")), Result.Ok(["two"]))
+//! assert run.value == (Result.Ok(Some("one")), Result.Ok(["two"]))
 //
 pub fn lines() -> Iter<Result<String, Error>> {
     Reader.lines(stdin)
@@ -783,7 +783,7 @@ impl Writer {
     ///     Ok(Unit)
     /// }
     /// ```
-    //! #(_, data) = Writer.collect(fn w -> {
+    //! (_, data) = Writer.collect(fn w -> {
     //!     _ = Writer.write_text(w, "kept")
     //!     _ = Writer.close(w)
     //!     Writer.discard(w)
@@ -791,7 +791,7 @@ impl Writer {
     //!
     //! assert Bytes.to_string(data) == Result.Ok("kept")
     //!
-    //! #(late, _) = Writer.collect(fn w -> {
+    //! (late, _) = Writer.collect(fn w -> {
     //!     Writer.discard(w)
     //!     Writer.write_text(w, "x")
     //! })
@@ -807,7 +807,7 @@ impl Writer {
     /// ```nomi
     /// Writer.write_all(w, [header, body])?
     /// ```
-    //! #(written, data) = Writer.collect(fn w -> {
+    //! (written, data) = Writer.collect(fn w -> {
     //!     Writer.write_all(w, [String.to_bytes("ab"), String.to_bytes("c")])
     //! })
     //!
@@ -830,7 +830,7 @@ impl Writer {
     /// ```nomi
     /// Writer.write_lines(io.stdout, ["pear", "apple"])?
     /// ```
-    //! #(_, data) = Writer.collect(fn w -> {
+    //! (_, data) = Writer.collect(fn w -> {
     //!     Writer.write_lines(
     //!         w,
     //!         Iter.from(1)
@@ -872,7 +872,7 @@ impl Writer {
     /// ```nomi
     /// w = Writer.from_fn(fn chunk -> Channel.send(sender, chunk))
     /// ```
-    //! #(_, data) = Writer.collect(fn sink -> {
+    //! (_, data) = Writer.collect(fn sink -> {
     //!     upper = Writer.from_fn(fn chunk -> {
     //!         text = Bytes.to_string(chunk) |> Result.with_default("")
     //!         Writer.write_text(sink, String.uppercase(text))
@@ -903,9 +903,9 @@ impl Writer {
     /// `Bytes.to_string` reads the bytes as text.
     ///
     /// ```nomi
-    /// #(_, data) = Writer.collect(fn w -> Writer.print(w, "hi"))
+    /// (_, data) = Writer.collect(fn w -> Writer.print(w, "hi"))
     /// ```
-    //! #(value, data) = Writer.collect(fn w -> {
+    //! (value, data) = Writer.collect(fn w -> {
     //!     _ = Writer.print(w, "one")
     //!     _ = Writer.write(w, String.to_bytes("two"))
     //!     42
@@ -914,14 +914,14 @@ impl Writer {
     //! assert value == 42
     //! assert Bytes.to_string(data) == Result.Ok("one\ntwo")
     //!
-    //! #(kept, _) = Writer.collect(fn w -> w)
+    //! (kept, _) = Writer.collect(fn w -> w)
     //! assert Writer.write_text(kept, "late") == Result.Err(Error.Closed)
     //
-    pub fn collect<T>(body: (Writer) -> T) -> #(T, Bytes) {
+    pub fn collect<T>(body: (Writer) -> T) -> (T, Bytes) {
         w = memory_writer()
         value = body(w)
         _ = close(w)
-        #(value, collected(w))
+        (value, collected(w))
     }
 }
 

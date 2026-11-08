@@ -90,5 +90,5 @@ test "a type without a Remainder impl is refused at the operator" {
 
     assert [d] = diagnostics
     assert "no impl of `Remainder` for `Score` (required via remainder operator `%`)" in d.message
-    assert #(d.line, d.col) == #(4, 16)
+    assert (d.line, d.col) == (4, 16)
 }

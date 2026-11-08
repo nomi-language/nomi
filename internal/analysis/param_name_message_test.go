@@ -23,7 +23,7 @@ fn defaulted(#{id}: #{id: Int} = "x") -> Int {
   id
 }
 
-fn show<T>(#(x, y): #(T, Int)) -> String {
+fn show<T>((x, y): (T, Int)) -> String {
   "${x} ${y}"
 }
 `
@@ -31,7 +31,7 @@ fn show<T>(#(x, y): #(T, Int)) -> String {
 		{"missing pattern argument", "_ = 1 |> post()", "missing argument 2, `#{id}: #{id: Uuid}`"},
 		{"missing type-only argument", "_ = 1 |> typed()", "missing argument 2, `Int`"},
 		{"pattern default", "_ = defaulted(#{id: 1})", "default value for parameter `#{id}: #{id: Int}` is String, expected #{id: Int}"},
-		{"bound hint", "_ = show(#(1, 2))", "require it in the signature: `fn show<T>(#(x, y): #(T, Int)) -> String where T: Display`"},
+		{"bound hint", "_ = show((1, 2))", "require it in the signature: `fn show<T>((x, y): (T, Int)) -> String where T: Display`"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(decls + "\nfn demo() {\n  " + c.body + "\n}\n")

@@ -621,7 +621,7 @@ func displayValueTypeWithReceiver(t analysis.Type, receiver string) string {
 		for i, e := range v.Elems {
 			parts[i] = displayValueTypeWithReceiver(e, receiver)
 		}
-		return "#(" + strings.Join(parts, ", ") + ")"
+		return "(" + strings.Join(parts, ", ") + ")"
 	case *analysis.FuncType:
 		params := make([]string, len(v.Params))
 		for i, p := range v.Params {
@@ -1045,10 +1045,10 @@ func typeExprIsSelf(te ast.TypeExpr) bool {
 }
 
 // tupleOrParams writes a FuncType's rendered parts in parentheses: a tuple
-// type's as `#(A, B)`, a function type's parameters as `#(A, B)`.
+// type's as `(A, B)`, a function type's parameters as `(A, B)`.
 func tupleOrParams(tuple bool, parts []string) string {
 	if tuple {
-		return "#(" + strings.Join(parts, ", ") + ")"
+		return "(" + strings.Join(parts, ", ") + ")"
 	}
 	return "(" + strings.Join(parts, ", ") + ")"
 }
@@ -1135,7 +1135,7 @@ func renderParamPattern(n ast.Node) string {
 		}
 		return strings.Join(parts, " or ")
 	case *ast.EnumPattern:
-		// `Dur(x)`, `Wrapper.Only(n)`, `Foo(#(a, b))`. A flat tuple payload
+		// `Dur(x)`, `Wrapper.Only(n)`, `Foo((a, b))`. A flat tuple payload
 		// (`.Pos(a, b)`) renders its elements directly inside the `()` the
 		// enum supplies — renderParamPattern of a flat TuplePattern omits its
 		// own parens.
@@ -1179,7 +1179,7 @@ func renderParamPattern(n ast.Node) string {
 			// Caller (EnumPattern) supplies the surrounding parens.
 			return strings.Join(parts, ", ")
 		}
-		return "#(" + strings.Join(parts, ", ") + ")"
+		return "(" + strings.Join(parts, ", ") + ")"
 	default:
 		return ""
 	}

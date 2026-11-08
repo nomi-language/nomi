@@ -1263,7 +1263,7 @@ func enumVariantPattern(enumName string, v ast.EnumVariant, suffix string, line,
 	case "positional":
 		// DataTypeExpr is either a single type or a FuncType (tuple) for
 		// arity ≥ 2. Single → one ident binding. Tuple → nested tuple
-		// pattern with one ident per arg: `Variant(#(a0, a1, ...))`.
+		// pattern with one ident per arg: `Variant((a0, a1, ...))`.
 		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
 			patterns := make([]ast.Node, len(ft.Params))
 			for i := range ft.Params {

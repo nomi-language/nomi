@@ -165,8 +165,8 @@ impl Parse<Error> for Uuid {
 
         if count != 36 { return Err(Error.Length{length: count}) }
 
-        #(_, high, low, failure) = Iter.reduce(codepoints, #(0, 0, 0, None), fn acc, cp -> {
-            #(index, high, low, failure) = acc
+        (_, high, low, failure) = Iter.reduce(codepoints, (0, 0, 0, None), fn acc, cp -> {
+            (index, high, low, failure) = acc
 
             case failure {
                 Some(_) -> acc
@@ -286,25 +286,25 @@ fn unsigned_key(half: Int) -> Int {
 // One character of the 36: a hyphen at 8, 13, 18 and 23, otherwise a digit
 // shifted into the half it belongs to (the first 16 digits are the high
 // half).
-fn read_char(high: Int, low: Int, index: Int, cp: Codepoint) -> #(Int, Int, Int, Maybe<Error>) {
+fn read_char(high: Int, low: Int, index: Int, cp: Codepoint) -> (Int, Int, Int, Maybe<Error>) {
     found = Display.to_string(cp)
     next = index + 1
 
     if index == 8 or index == 13 or index == 18 or index == 23 {
-        if found == "-" { return #(next, high, low, None) }
+        if found == "-" { return (next, high, low, None) }
 
-        return #(next, high, low, Some(Error.Separator{index, found}))
+        return (next, high, low, Some(Error.Separator{index, found}))
     }
 
     case hex_value(Codepoint.to_int(cp)) {
         None ->
-            #(next, high, low, Some(Error.Digit{index, found}))
+            (next, high, low, Some(Error.Digit{index, found}))
 
         Some(digit) ->
             if index < 19 {
-                #(next, Int.wrapping_mul(high, 16) ||| digit, low, None)
+                (next, Int.wrapping_mul(high, 16) ||| digit, low, None)
             } else {
-                #(next, high, Int.wrapping_mul(low, 16) ||| digit, None)
+                (next, high, Int.wrapping_mul(low, 16) ||| digit, None)
             }
     }
 }
@@ -356,7 +356,7 @@ fn half_bytes(half: Int) -> Bytes {
 // whole of Int is a bijection of the seed, so the bits are the entropy's.
 fn random_int() -> Result<Int, random.Error> {
     seed = Seed.from_os()?
-    #(n, _) = Generator.step(Generator.int(sign_bit, -1 - sign_bit), seed)
+    (n, _) = Generator.step(Generator.int(sign_bit, -1 - sign_bit), seed)
     Ok(n)
 }
 

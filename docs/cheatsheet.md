@@ -25,7 +25,7 @@ compiler checks. The full rules are in the
   inferred from where it is passed. A lambda bound to a name needs annotated
   parameters: `fn n: Int -> n * 2`. In a collection literal, one element's
   annotation types the same parameter in the others:
-  `[#("a", fn n: Int -> n), #("b", fn n -> n * 2)]`.
+  `[("a", fn n: Int -> n), ("b", fn n -> n * 2)]`.
 - `once name = expr` is the only file-level value computed by code. It is
   computed on first use, once, even when several tasks read it at the same
   time.
@@ -66,12 +66,15 @@ test result: ok. 1 passed, 0 failed
   `t.first`, `t.second`, ... `t.twentieth`, never `t.0`. A named tuple reads
   them the same way, and so do accessors and captures: `Iter.map(.second)`,
   `&(&1.first * 2)`.
+- A tuple is its parentheses with a comma inside: `(a, b)`; `(x)` only
+  groups. Passed as a call's one argument it keeps its own parentheses,
+  `f((a, b))`, and a function type taking one tuple is `((A, B)) -> C`.
 - Every other literal but a list starts with its shape's symbol: `#` for an
-  anonymous struct, a tuple or a vector (`#{x: 1}`, `#(a, b)`, `#[1, 2]`),
-  `%` for a map or a set. A plain `{` is always a block.
+  anonymous struct or a vector (`#{x: 1}`, `#[1, 2]`), `%` for a map or a
+  set. A plain `{` is always a block.
 - Patterns use the same forms as literals.
-- Types are written without a symbol, except tuples and anonymous structs:
-  `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `#(Int, String)`,
+- Types are written without a symbol, except anonymous structs:
+  `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
   `#{x: Int}`.
 - Strings interpolate with `${...}`. A backtick string is raw: no escapes and
   no interpolation. A type name before a backtick string is a typed literal,
@@ -100,7 +103,7 @@ test result: ok. 1 passed, 0 failed
 |---|---|---|
 | list | `[1, 2]` | `Ids[1, 2]` |
 | vector | `#[1, 2]` | `#Path[1, 2]` |
-| tuple | `#(1, "x")` | `Pair(1, "x")` |
+| tuple | `(1, "x")` | `Pair(1, "x")` |
 | struct | `Point{x: 1}`, `#{x: 1}` | `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` |
 | map | `%{"a" => 1}` | `%Kvs{"a" => 1}` |
 | set | `%[1, 2]` | `%Tags["a"]` |
@@ -114,8 +117,8 @@ struct Point {
 test "literals" {
     point = Point{x: 1}
     moved = #{..point, y: 5}
-    #(count, name) = #(2, "Ada")
-    pair = #(2, "Ada")
+    (count, name) = (2, "Ada")
+    pair = (2, "Ada")
 
     assert moved == Point{x: 1, y: 5}
     assert %{"a" => 1, "b" => 2} == %{"b" => 2, "a" => 1}
@@ -328,7 +331,7 @@ test "iteration and pipes" {
     assert Iter.reduce(evens, 0, fn acc, n -> acc + n) == 300
     assert List.head(evens) == Some(20)
     assert ["b", "a"] |> Iter.sort() |> String.join(", ") == "a, b"
-    assert Iter.map_reduce([1, 2], 0, fn total, n -> #(total + n, total)) == #(3, [0, 1])
+    assert Iter.map_reduce([1, 2], 0, fn total, n -> (total + n, total)) == (3, [0, 1])
 }
 ```
 <!-- expect

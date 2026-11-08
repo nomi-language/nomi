@@ -82,7 +82,7 @@ fn signup(request: Request) -> Response {
 fn main() {
     router = Router.new([Route.to("GET /signup", show_signup), Route.to("POST /signup", signup)])!
     app = Router.handler(router) |> http.cross_origin_protection(CrossOrigin{})
-    post = fn email: String -> app(http_testing.form_request(.Post, "/signup", [#("email", email)]))
+    post = fn email: String -> app(http_testing.form_request(.Post, "/signup", [("email", email)]))
 
     dbg post("ada@example.com").status
     bad = post("<ada>")

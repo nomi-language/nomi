@@ -274,7 +274,7 @@ func (bl *irScalarBuilder) distinctMakeOf(t *ast.Call, d *typeDef) (ir.Temp, kin
 	return m.Dst(), out, pure, true
 }
 
-// compositeDistinctMake lowers `Coord(#(3, 4))` and `Coord(3, 4)` over a
+// compositeDistinctMake lowers `Coord((3, 4))` and `Coord(3, 4)` over a
 // tuple inner, and `Headers(%{...})` over a map inner: the inner value,
 // built at the declared inner type, wrapped by MakeDistinct. The named
 // literals `%Headers{...}` and `#Path[...]` reach it through attachedVariant

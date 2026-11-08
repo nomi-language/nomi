@@ -1178,9 +1178,9 @@ func TestTestCommand_RunsGroups(t *testing.T) {
 }
 
 group "sibling" {
-  setup #(2, 3)
+  setup (2, 3)
 
-  test "setup is bound by a tuple pattern", #(base, extra) {
+  test "setup is bound by a tuple pattern", (base, extra) {
     assert base + extra == 5
   }
 }

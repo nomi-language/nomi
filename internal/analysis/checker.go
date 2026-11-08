@@ -2583,8 +2583,8 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 			}
 			// The declared result is the tail's expected type, as an
 			// annotation is a binding's and as it is a `return`'s value
-			// (checkReturn): what `t: #(Int, Named) = #(1, Pt{x: 5})`
-			// accepts, `fn pair() -> #(Int, Named) { #(1, Pt{x: 5}) }`
+			// (checkReturn): what `t: (Int, Named) = (1, Pt{x: 5})`
+			// accepts, `fn pair() -> (Int, Named) { (1, Pt{x: 5}) }`
 			// accepts.
 			if !matched && c.unifiesAsResult(c.returnTy, bodyTy, c.fnTypeParams) {
 				matched = true
@@ -4558,9 +4558,9 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		}
 		// A collection literal is an `Iter` of its element type, so an
 		// expected `Iter<T>` pushes T into the items as `List<T>` would:
-		// `Iter.to_map([#(.North, .Cave)])` expected to be
+		// `Iter.to_map([(.North, .Cave)])` expected to be
 		// `Map<Direction, Place>` checks each tuple against
-		// `#(Direction, Place)`.
+		// `(Direction, Place)`.
 		if elemTy, ok := iterElemType(expected); ok {
 			return c.checkListLitExpecting(n, elemTy)
 		}
@@ -4605,8 +4605,8 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		return c.checkNode(n)
 	case *ast.TupleLit:
 		// A tuple literal against a tuple type of its arity pushes each element
-		// type into its item, so `#(.North, .Cave)` checked against
-		// `#(Direction, Place)` resolves both variants.
+		// type into its item, so `(.North, .Cave)` checked against
+		// `(Direction, Place)` resolves both variants.
 		if tt, ok := resolveTypeVar(expected).(*TupleType); ok && len(tt.Elems) == len(n.Items) {
 			return c.checkTupleLitExpecting(n, tt.Elems)
 		}
@@ -5547,7 +5547,7 @@ func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg 
 	// specialises nothing. Checking it here, before its parameter's expected
 	// type is known, would also check it a second time against whatever
 	// expected type encloses the call: `.North` inside
-	// `Iter.to_map([#(.North, .Cave)])` would be reported against the call's
+	// `Iter.to_map([(.North, .Cave)])` would be reported against the call's
 	// `Map<Direction, Place>`.
 	switch firstArg.(type) {
 	case *ast.ListLit, *ast.VectorLit, *ast.SetLit, *ast.ListSpreadLit, *ast.MapLit, *ast.TupleLit:
@@ -6051,7 +6051,7 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 		}
 		// `self` substitutes to the impl's OWN resolved self-position parameter
 		// — the applied receiver (e.g. `List<T>`), so `self` inside the return
-		// type (`Maybe<#(T, self)>`) compares correctly. reg.Lookup(recvName)
+		// type (`Maybe<(T, self)>`) compares correctly. reg.Lookup(recvName)
 		// gives the bare, unapplied generic (`List`), which wouldn't unify with
 		// `List<T>`. An interface function whose `self` appears only in other
 		// positions (`fn make() -> self`, `FromJson.from_json(json: Json):
@@ -6777,9 +6777,9 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	// A pipe into a generic call in a position with a known expected type
 	// checks its head against the call's first parameter as the expected type
 	// solves it, as checkGenericCall does for a written-out first argument:
-	// `[#(.North, .Cave)] |> Iter.to_map()` expected to be
+	// `[(.North, .Cave)] |> Iter.to_map()` expected to be
 	// `Map<Direction, Place>` checks the list against
-	// `Iter<#(Direction, Place)>`. The callee is resolved once, here, and reused
+	// `Iter<(Direction, Place)>`. The callee is resolved once, here, and reused
 	// below.
 	var left Type
 	leftChecked := false
@@ -8682,7 +8682,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 				return dt
 			}
 			// Tuple-distinct (inner is a TupleType of arity N>=2) accepts
-			// either a single tuple-typed arg (`Pair(#(1, "x"))`) or N
+			// either a single tuple-typed arg (`Pair((1, "x"))`) or N
 			// positional args matching the inner element types
 			// (`Pair(1, "x")`). Other shapes are arity errors.
 			if innerTup, ok := distinctInnerOf(dt).(*TupleType); ok && len(innerTup.Elems) >= 2 {
@@ -9768,7 +9768,7 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 		return true
 	}
 	// A tuple admits each element as a parameter of the element's type
-	// would: `#("/", home)` enters `#(Route, (Request) -> ToResponse)`
+	// would: `("/", home)` enters `(Route, (Request) -> ToResponse)`
 	// when `home` returns a type that implements ToResponse.
 	if expected, ok := resolveTypeVar(paramTy).(*TupleType); ok {
 		actual, ok := resolveTypeVar(argTy).(*TupleType)
@@ -10074,7 +10074,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	}
 	// Every other failed unification is the argument's error: the parameter
 	// still holds a type parameter, and no solution of it makes the argument
-	// fit (`#(Float, T)` given `#(Int, String)`, `Set<T>` given Unit,
+	// fit (`(Float, T)` given `(Int, String)`, `Set<T>` given Unit,
 	// `Maybe<T>` given a function), so the call could never be lowered.
 	c.report(expectedGot(substituted).WithHint(routeCalleeHint(callee, substituted, argTy)).WithHint(c.elselessIfHint(substituted, arg, "pass")).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
 }
@@ -10221,7 +10221,7 @@ func namedArgSlot(name string, paramNames []string) int {
 // `.Guess(x)`), which resolves against the expected enum, or an empty list,
 // vector, set or map literal, whose element type nothing in it fixes. Either
 // may sit directly in the argument or inside a list, vector, set, tuple or map
-// literal or a nested call's arguments (`[#(.North, .Cave)]`, `Some(.North)`),
+// literal or a nested call's arguments (`[(.North, .Cave)]`, `Some(.North)`),
 // or be the value of an `if` or `case` branch there.
 // Those arguments cannot be checked against an un-instantiated type param, so
 // the expected type has to be seeded into the substitution first. NamedArg
@@ -10496,7 +10496,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// bare type param. `Result.Ok(.Quit)` expected to be `Result<Input, String>`
 	// then sees `.Quit`'s expected type as `Input`, and `Iter.to_map([(.North,
 	// .Cave)])` expected to be `Map<Direction, Place>` checks its list against
-	// `Iter<#(Direction, Place)>`.
+	// `Iter<(Direction, Place)>`.
 	//
 	// Scoped deliberately tight:
 	//   - `expected`, not c.returnTy — c.returnTy is the ambient enclosing return,
@@ -10665,7 +10665,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		instArgs = append(instArgs, [2]Type{ft.Params[slot], argTy})
 
 		// Unify argument type against the (original) parameter type to solve more params.
-		// When the parameter shape constrains the argument (e.g. Iter<#(K, V)>
+		// When the parameter shape constrains the argument (e.g. Iter<(K, V)>
 		// vs a List of non-tuple values), surface the mismatch as a type error.
 		argErrored := false
 		if err := c.unifyInto(ft.Params[slot], argTy, subs); err != nil {
@@ -11654,7 +11654,7 @@ func (c *checker) callParamName(funcNode ast.Node, paramIdx int) string {
 }
 
 // checkTupleDistinctArgs validates a call to a tuple-distinct constructor,
-// `Pair(#(1, "x"))`: like every distinct type's constructor it takes one
+// `Pair((1, "x"))`: like every distinct type's constructor it takes one
 // value, here a tuple whose type unifies with the inner tuple type. The
 // literal of the type, built from the tuple's elements, is `Pair(1, "x")`
 // (checkNamedTupleLit).
@@ -11701,7 +11701,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 	}
 	c.report(arityError(n, n.Args, len(inner.Elems), 0, fmt.Sprintf(
 		"%s wraps %s, a tuple of %d elements; got %d", dt.Name, inner, len(inner.Elems), len(n.Args))).WithHint(fmt.Sprintf(
-		"build it from the elements, `%s(a, b)`, or from a tuple, `%s(#(a, b))`", dt.Name, dt.Name)))
+		"build it from the elements, `%s(a, b)`, or from a tuple, `%s((a, b))`", dt.Name, dt.Name)))
 }
 
 // checkStructCallForm validates a call to a nominal struct constructor
@@ -12413,11 +12413,11 @@ func formatTypeForError(t Type) string {
 
 // flatVariantCallType is the function type a flat call of a tuple-payload
 // variant is checked against: `Shape.Segment(1, 2)` for a variant over
-// `#(Int, Int)` is a call form of its one tuple (spec §4 *Enums (Algebraic Data Types)*), so the call is
+// `(Int, Int)` is a call form of its one tuple (spec §4 *Enums (Algebraic Data Types)*), so the call is
 // checked as one to `(Int, Int) -> Shape`, each element an argument. The
 // generic constructor's flattened type keeps its type parameters, so
 // `Two.Both(1, "x")` solves them from the elements by the same inference a
-// tupled `Two.Both(#(1, "x"))` gets, and a mismatch is reported at the
+// tupled `Two.Both((1, "x"))` gets, and a mismatch is reported at the
 // element. nil when the call is not that shape: the callee is not a variant
 // constructor, its payload is not a tuple of two or more elements, or the
 // call does not supply one argument per element. `piped` counts a pipe's
@@ -12635,13 +12635,13 @@ type undeterminedPattern struct {
 // `Ok(z) = Maybe.to_result(None, "none") else { ... }` binds z to the T of
 // `Maybe<T>`, which nothing fixes, so z is a value of no type and no use of
 // it can be compiled. A name whose type only holds an unsolved variable
-// (`a` in `#(a, b) = #(None, 1)`, a Maybe<T> that can only be None) is a
+// (`a` in `(a, b) = (None, 1)`, a Maybe<T> that can only be None) is a
 // value like any other and is not reported.
 //
 // A pattern's names are checked at the end, not where they are bound as
 // `name = value` is (checkLocallyDetermined), because the matched value is
 // often a lambda parameter that later lines of the body determine
-// (`fn state = #([], []), item -> { #(ts, fs) = state ... }` in std/iter). A
+// (`fn state = ([], []), item -> { (ts, fs) = state ... }` in std/iter). A
 // matched value whose call is reported here is not reported again by
 // checkUndeterminedTypeArgs.
 func (c *checker) checkUndeterminedPatternBindings() {
@@ -13166,7 +13166,7 @@ const noFallbackPayloadMessage = "this pattern has no single payload a fallback 
 // Infallible: return, break, continue, or a branch whose paths all do) or
 // produces a fallback. A fallback is allowed only when the pattern is one
 // variant with a payload whose own pattern always matches (`Some(email)`,
-// `Ok(#(w, h))`, `.Valid{addr, score}`): the fallback stands in for that
+// `Ok((w, h))`, `.Valid{addr, score}`): the fallback stands in for that
 // payload, and the inner pattern binds from it as it would on a match. In
 // the arms form the arms match the value that failed, and the binding's
 // pattern plus the arms must be exhaustive by case's rules.
@@ -13264,7 +13264,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 // to: the payload of the one variant the pattern names, when the pattern's
 // own payload pattern always matches. variant is that variant's name.
 //
-// `Some(email)` over Maybe<String> answers String; `Ok(#(w, h))` answers the
+// `Some(email)` over Maybe<String> answers String; `Ok((w, h))` answers the
 // tuple; `.Valid{addr, score}` and `.Valid(v)` over a struct variant answer
 // the anonymous struct of its fields. A pattern with no single payload to
 // stand in for (`[first, ..rest]`, `Ok(Some(x))`, a literal) answers false.
@@ -15287,7 +15287,7 @@ func makeSetType(elem Type, reg *TypeRegistry) Type {
 // other's type, whichever came first (`None` beside `Some(1)`, `[]` beside
 // `[1]`). Elements mixing an enum with values of a type it embeds take the
 // enum, at the top or nested (`[c, Shape.Dot]` is a `List<Shape>`,
-// `[#(1, c), #(2, Shape.Dot)]` a `List<#(Int, Shape)>`; embedsJoin). ok is false
+// `[(1, c), (2, Shape.Dot)]` a `List<(Int, Shape)>`; embedsJoin). ok is false
 // when the two do not join; the caller reports the mismatch and keeps have.
 func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 	if have == nil {
@@ -15319,15 +15319,15 @@ func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 // `%{N.A => 0, .C => 1}`, `[%{N.A => 0}, %{.C => 1}]`. When have has a named
 // struct in it and item holds an anonymous struct literal
 // (holdsAnonStructLit), the literal takes the struct they fixed, as it would
-// under an annotation: `[Key{a: 1}, #{a: 2}]`, `[#(Key{a: 1}, "x"),
-// #(#{a: 2}, "y")]`. Any other item after a struct is checked on its own, so
+// under an annotation: `[Key{a: 1}, #{a: 2}]`, `[(Key{a: 1}, "x"),
+// (#{a: 2}, "y")]`. Any other item after a struct is checked on its own, so
 // `[Circle{r: 1}, shape]` still joins to the enum that embeds Circle
 // (embedsJoin). Resolution runs left to right, so a bare variant before every qualified one resolves against
 // nothing (`[.Red, Color.Green]` is refused at `.Red`).
 //
 // pos is the literal's state at this position. Once an element has a bare
 // variant no enum resolves, the elements after it report none: the fix is
-// to qualify that one (`[#(.Small, ...), #(.Large, ...)]` is one error, at
+// to qualify that one (`[(.Small, ...), (.Large, ...)]` is one error, at
 // `.Small`), and the later ones would resolve once it is.
 func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type {
 	first := !pos.started
@@ -15714,7 +15714,7 @@ func spreadNotIterMessage(kind string, got Type) string {
 // A spread of a value with a type of its own (not a literal, nor a form that
 // takes its type from its position) is checked first, and the elements are
 // built as its elements, as a literal operand of `+` is built as the other
-// operand (checkTypedListSpreads): `[#(r, home), ..routes]` is `[#(r,
+// operand (checkTypedListSpreads): `[(r, home), ..routes]` is `[(r,
 // home)] + routes`.
 func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 	pre, built := c.checkTypedListSpreads(n)
@@ -16307,7 +16307,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			}
 			if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
 				// `Pair(a, b)` takes the distinct apart and its tuple with
-				// it, as `Pair(#(a, b))` does.
+				// it, as `Pair((a, b))` does.
 				if _, isTuple := resolveTypeVar(distinctInnerOf(dt)).(*TupleType); !isTuple {
 					c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
 						"%s wraps %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, dt.Inner, patternName)})
@@ -16841,8 +16841,8 @@ func stringPatternText(n *ast.StringLit) string {
 //     payload patterns of the arms naming it cover its payload type, so
 //     `Some(Ok(_))` + `Some(Err(_))` + `None` covers `Maybe<Result<T, E>>`.
 //   - A tuple, struct or distinct value is covered component by component:
-//     `#(Some(_), _)` + `#(None, Some(_))` + `#(None, None)` covers
-//     `#(Maybe<A>, Maybe<B>)`.
+//     `(Some(_), _)` + `(None, Some(_))` + `(None, None)` covers
+//     `(Maybe<A>, Maybe<B>)`.
 //   - A list is covered by length: `[]` + `[h, ..t]` covers every list.
 //   - A literal, string prefix or map pattern never covers
 //     its type (Int, String, Codepoint, Map, ...); a catch-all must.
@@ -17857,11 +17857,11 @@ func widenForDefault(t Type) Type {
 //
 // Examples:
 //   - `5` → Int — concrete, pin.
-//   - `#(0, 1)` → (Int, Int) — concrete, pin (loop tuple state).
+//   - `(0, 1)` → (Int, Int) — concrete, pin (loop tuple state).
 //   - `t` → Box<T>, T the enclosing function's — pin.
 //   - `[]` → List<Unit> — Unit placeholder, don't pin.
 //   - `None` → Maybe<T>, T Maybe's own — foreign TypeParam_ inside, don't pin.
-//   - `#(0, [])` → (Int, List<Unit>) — Unit inside, don't pin.
+//   - `(0, [])` → (Int, List<Unit>) — Unit inside, don't pin.
 func (c *checker) canPinFromDefault(t Type) bool {
 	if t == nil {
 		return false
@@ -17965,7 +17965,7 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 			// but only when the default's shape is "concrete enough" — see
 			// canPinFromDefault. Defaults like `[]` and `None` carry placeholder
 			// types (List<Unit>, Maybe<TypeParam_>) and would over-narrow the
-			// param; defaults like `5`, `#(0, 1)`, `False` are fine.
+			// param; defaults like `5`, `(0, 1)`, `False` are fine.
 			if defTy := c.checkParamDefaultValue(p); c.canPinFromDefault(defTy) {
 				defTy = widenForDefault(defTy)
 				params[i] = defTy
@@ -18207,7 +18207,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 		if p.TypeAnnotation != nil {
 			// Explicit annotation — resolve with the enclosing function's
 			// type-param map so references like `T` inside lambda annotations
-			// (e.g. `fn state: #(Int, List<T>) = #(0, []), … ->` inside
+			// (e.g. `fn state: (Int, List<T>) = (0, []), … ->` inside
 			// `fn drop<T>(...)`)  resolve to the same TypeParam_ used in the
 			// outer signature.
 			resolved, err := resolveParamType(p, c.fa, c.reg, c.fnTypeParams, false)
@@ -18239,7 +18239,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 				// is concrete enough (see canPinFromDefault). Defaults like
 				// `[]` or `None` carry placeholder shapes (`List<Unit>`,
 				// `Maybe<TypeParam_>`) that would over-narrow the param;
-				// defaults like `5`, `#(0, 1)`, `False` are fine.
+				// defaults like `5`, `(0, 1)`, `False` are fine.
 				defTy := c.checkParamDefaultValue(p)
 				defaultChecked = true
 				if c.canPinFromDefault(defTy) {

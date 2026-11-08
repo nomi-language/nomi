@@ -374,7 +374,7 @@ func instantiateNominal(t Type, args []Type) Type {
 		inst.unbuilt = bt.unbuilt.recordInstance(inst)
 		return inst
 	case *DistinctType:
-		// A generic distinct (`type Tagged<T> #(String, T)`) or
+		// A generic distinct (`type Tagged<T> (String, T)`) or
 		// generic opaque extern (`host type Task<T>`):
 		// instantiate the shell with the resolved TypeArgs so
 		// unification at call sites reaches the inner T. The

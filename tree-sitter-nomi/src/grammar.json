@@ -4219,7 +4219,7 @@
       "members": [
         {
           "type": "STRING",
-          "value": "#("
+          "value": "("
         },
         {
           "type": "SYMBOL",
@@ -4240,18 +4240,6 @@
               }
             ]
           }
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "STRING",
-              "value": ","
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
         },
         {
           "type": "STRING",
@@ -4516,49 +4504,41 @@
       }
     },
     "tuple_type": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "#("
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_type"
-        },
-        {
-          "type": "REPEAT1",
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "STRING",
-                "value": ","
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_type"
-              }
-            ]
-          }
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "STRING",
-              "value": ","
-            },
-            {
-              "type": "BLANK"
+      "type": "PREC",
+      "value": 3,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "("
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_type"
+          },
+          {
+            "type": "REPEAT1",
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": ","
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_type"
+                }
+              ]
             }
-          ]
-        },
-        {
-          "type": "STRING",
-          "value": ")"
-        }
-      ]
+          },
+          {
+            "type": "STRING",
+            "value": ")"
+          }
+        ]
+      }
     },
     "anon_struct_type": {
       "type": "PREC",
@@ -6448,7 +6428,7 @@
           "members": [
             {
               "type": "STRING",
-              "value": "#("
+              "value": "("
             },
             {
               "type": "SEQ",
@@ -7986,7 +7966,7 @@
       "members": [
         {
           "type": "STRING",
-          "value": "#("
+          "value": "("
         },
         {
           "type": "SYMBOL",
@@ -9433,7 +9413,7 @@
       "members": [
         {
           "type": "STRING",
-          "value": "#("
+          "value": "("
         },
         {
           "type": "SYMBOL",
@@ -13040,6 +13020,10 @@
     [
       "function_definition",
       "_simple_type"
+    ],
+    [
+      "tuple_type",
+      "function_type"
     ]
   ],
   "precedences": [],

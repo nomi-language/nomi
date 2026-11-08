@@ -7,8 +7,8 @@ import "testing"
 func TestPositionalStructLit_QuickFixNamesTheFields(t *testing.T) {
 	s := NewServer()
 	decl := "pub struct Student {\n    name: String\n    score: Int\n}\n\n"
-	src := decl + "pub fn f(p: #(String, Int)) -> Student {\n    Student{p.first, p.second}\n}\n"
-	want := decl + "pub fn f(p: #(String, Int)) -> Student {\n    Student{name: p.first, score: p.second}\n}\n"
+	src := decl + "pub fn f(p: (String, Int)) -> Student {\n    Student{p.first, p.second}\n}\n"
+	want := decl + "pub fn f(p: (String, Int)) -> Student {\n    Student{name: p.first, score: p.second}\n}\n"
 	actions := parseFixActions(t, s, src, "Name the fields")
 	if len(actions) != 1 {
 		t.Fatalf("got %d fixes, want 1", len(actions))

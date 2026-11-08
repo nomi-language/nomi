@@ -489,7 +489,7 @@ func (g *gen) resolveIface(d *ifaceDef) {
 				m.params = append(m.params, kindInvalid)
 				continue
 			}
-			// paramKind, so a destructuring parameter (`#(a, b): #(Int, Int)`,
+			// paramKind, so a destructuring parameter (`(a, b): (Int, Int)`,
 			// `Point{x, y}`) has the kind its annotation or pattern head names;
 			// a default body's prologue reads its names off that value.
 			m.params = append(m.params, g.paramKind(im.Params[j]))
@@ -1196,7 +1196,7 @@ var monomorphizedDefaultAnswers = map[string]bool{
 
 // inheritedDefaultSig is default m's parameter and result kinds for
 // implementor d, with every `self` in its signature, bare or inside a
-// composite (`#(self, self)`, `List<self>`), read as d's receiver. ok is false
+// composite (`(self, self)`, `List<self>`), read as d's receiver. ok is false
 // when a kind is still outside the subset.
 func (g *gen) inheritedDefaultSig(d *implDef, m *ifaceMethod) ([]kind, kind, bool) {
 	prev := g.defaultSelf

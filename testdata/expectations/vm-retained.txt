@@ -374,6 +374,21 @@
 07-structs-and-enums/field_default_types/field_default_types_test.nomi:FakeClock.at	ran
 07-structs-and-enums/field_default_types/field_default_types_test.nomi:FakeClock.inspect	ran
 07-structs-and-enums/field_default_types/field_default_types_test.nomi:has_diagnostic	ran
+07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:Game.equal	ran
+07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:Game.inspect	ran
+07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:Game.to_string	ran
+07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:Shape.inspect	ran
+07-structs-and-enums/field_types_from_defaults/field_types_from_defaults_test.nomi:has_diagnostic	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:Point.inspect	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.home default	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.inspect	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.limit default	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.name default	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.ratio default	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.retries default	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:Settings.started default	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:check Route literal at 9:12 failure	ran
+07-structs-and-enums/field_types_from_defaults/models.nomi:default_limit	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:Address.inspect	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:Address.to_string	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:Building.inspect	ran
@@ -674,6 +689,22 @@
 09-functions-and-control-flow/parameter_destructuring/parameter_destructuring_test.nomi:unwrap	ran
 09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi:has_diagnostic	ran
 09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi:hover_signature	ran
+09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:Page.shout	ran
+09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:Page.word	ran
+09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:greet	ran
+09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:has_diagnostic	ran
+09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:pair	ran
+09-functions-and-control-flow/parameter_types_from_defaults/parameter_types_from_defaults_test.nomi:pair	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:Mode.inspect	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:Page.inspect	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:Page.window	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:Page.window default 2	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:Page.window default 3	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:search	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:search default 2	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:search default 3	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:write	ran
+09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:write default 2	ran
 09-functions-and-control-flow/tail_calls_test.nomi:Down.inspect	ran
 09-functions-and-control-flow/tail_calls_test.nomi:Down.step	ran
 09-functions-and-control-flow/tail_calls_test.nomi:count	ran
@@ -699,6 +730,15 @@
 10-generics-and-type-wrappers/bounds_test.nomi:announce	ran
 10-generics-and-type-wrappers/bounds_test.nomi:describe	ran
 10-generics-and-type-wrappers/bounds_test.nomi:describe_alias	ran
+10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:Admin.inspect	ran
+10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:check Route literal at 33:19 failure	ran
+10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:first	ran
+10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:has_diagnostic	ran
+10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:label	ran
+10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:reason	ran
+10-generics-and-type-wrappers/default_type_arguments/shapes.nomi:Labelled.inspect	ran
+10-generics-and-type-wrappers/default_type_arguments/shapes.nomi:Outcome.inspect	ran
+10-generics-and-type-wrappers/default_type_arguments/shapes.nomi:Tagged.inspect	ran
 10-generics-and-type-wrappers/embedded_variants_test.nomi:Circle.inspect	ran
 10-generics-and-type-wrappers/embedded_variants_test.nomi:Expired.inspect	ran
 10-generics-and-type-wrappers/embedded_variants_test.nomi:Identifier.inspect	ran
@@ -1928,6 +1968,11 @@
 17-typed-literals/toml_literal_test.nomi:literal Date`2026-05-04` at 52:11 failure	ran
 17-typed-literals/toml_literal_test.nomi:literal OffsetDateTime`2026-05-04T09:30:00+02:00` at 54:10 failure	ran
 17-typed-literals/toml_literal_test.nomi:literal Time`12:00:00` at 53:12 failure	ran
+17-typed-literals/type_ascription/type_ascription_test.nomi:Post.inspect	ran
+17-typed-literals/type_ascription/type_ascription_test.nomi:Post.name	ran
+17-typed-literals/type_ascription/type_ascription_test.nomi:check Route literal at 20:11 failure	ran
+17-typed-literals/type_ascription/type_ascription_test.nomi:check Route literal at 21:11 failure	ran
+17-typed-literals/type_ascription/type_ascription_test.nomi:has_diagnostic	ran
 17-typed-literals/typed_literals/html_tags.nomi:Raw.from_fragments	ran
 17-typed-literals/typed_literals/html_tags.nomi:Raw.inspect	ran
 17-typed-literals/typed_literals/html_tags.nomi:Safe.from_fragments	ran
@@ -2740,7 +2785,7 @@ exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1980-11-10
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1988-10-23` at 28:32 failure	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1997-08-04` at 38:14 failure	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1999-10-23` at 28:14 failure	ran
-exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2000-01-01` at 15:29 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2000-01-01` at 15:28 failure	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2000-01-01` at 18:14 failure	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2000-01-01` at 18:32 failure	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2001-07-29` at 48:50 failure	ran
@@ -2951,14 +2996,14 @@ exercism/game-of-life/game_of_life.nomi:tick	ran
 exercism/gigasecond/gigasecond.nomi:add	ran
 exercism/gigasecond/gigasecond_test.nomi:literal Date`1959-07-19` at 16:13 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal Date`1977-06-13` at 11:13 failure	ran
-exercism/gigasecond/gigasecond_test.nomi:literal Date`2011-04-25` at 8:46 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal Date`2011-04-25` at 8:45 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`1991-03-27T01:46:40` at 17:13 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2009-02-19T01:46:40` at 12:13 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T22:00:00` at 29:13 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 34:13 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 44:14 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 47:22 failure	ran
-exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2043-01-01T01:46:40` at 8:64 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2043-01-01T01:46:40` at 8:63 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-02T23:46:40` at 30:13 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-03T01:46:39` at 35:13 failure	ran
 exercism/go-counting/go_counting.nomi:Owner.equal	ran
@@ -3159,8 +3204,8 @@ exercism/meetup/meetup_test.nomi:literal Date`2013-03-18` at 406:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-03-19` at 38:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-03-24` at 614:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-03-25` at 518:13 failure	ran
-exercism/meetup/meetup_test.nomi:literal Date`2013-03-25` at 624:80 failure	ran
-exercism/meetup/meetup_test.nomi:literal Date`2013-03-31` at 685:80 failure	ran
+exercism/meetup/meetup_test.nomi:literal Date`2013-03-25` at 624:79 failure	ran
+exercism/meetup/meetup_test.nomi:literal Date`2013-03-31` at 685:79 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-04-01` at 190:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-04-07` at 286:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-04-08` at 302:13 failure	ran
@@ -3172,8 +3217,8 @@ exercism/meetup/meetup_test.nomi:literal Date`2013-04-19` at 110:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-04-21` at 510:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-04-22` at 526:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-04-28` at 622:13 failure	ran
-exercism/meetup/meetup_test.nomi:literal Date`2013-04-28` at 686:80 failure	ran
-exercism/meetup/meetup_test.nomi:literal Date`2013-04-29` at 625:80 failure	ran
+exercism/meetup/meetup_test.nomi:literal Date`2013-04-28` at 686:79 failure	ran
+exercism/meetup/meetup_test.nomi:literal Date`2013-04-29` at 625:79 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-05-07` at 198:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-05-13` at 14:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-05-14` at 310:13 failure	ran
@@ -3181,7 +3226,7 @@ exercism/meetup/meetup_test.nomi:literal Date`2013-05-16` at 86:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-05-19` at 158:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-05-21` at 422:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-05-28` at 534:13 failure	ran
-exercism/meetup/meetup_test.nomi:literal Date`2013-05-28` at 626:83 failure	ran
+exercism/meetup/meetup_test.nomi:literal Date`2013-05-28` at 626:82 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-06-04` at 206:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-06-11` at 318:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-06-13` at 94:13 failure	ran
@@ -3222,12 +3267,12 @@ exercism/meetup/meetup_test.nomi:literal Date`2013-11-01` at 246:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-11-08` at 358:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-11-15` at 470:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-11-22` at 582:13 failure	ran
-exercism/meetup/meetup_test.nomi:literal Date`2013-11-29` at 667:81 failure	ran
+exercism/meetup/meetup_test.nomi:literal Date`2013-11-29` at 667:80 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-12-06` at 254:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-12-13` at 366:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-12-20` at 478:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-12-27` at 590:13 failure	ran
-exercism/meetup/meetup_test.nomi:literal Date`2013-12-27` at 668:81 failure	ran
+exercism/meetup/meetup_test.nomi:literal Date`2013-12-27` at 668:80 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2014-12-31` at 701:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2015-02-22` at 709:13 failure	ran
 exercism/micro-blog/micro_blog.nomi:truncate	ran
@@ -3558,8 +3603,8 @@ exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:Step.inspect	ra
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:command	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 157:29 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 191:74 failure	ran
-exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 65:75 failure	ran
-exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 66:64 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 65:74 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 66:63 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`10s` at 191:31 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`10s` at 197:26 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`10s` at 201:32 failure	ran

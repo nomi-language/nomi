@@ -107,8 +107,8 @@ pub fn read_fields<P>(texts: Map<String, String>) -> Maybe<P> where P: ParseFiel
 
 /// Each field of `fields` with its name and its `Display` text, in name
 /// order.
-//! assert write_fields(#{id: 7, name: "ann"}) == [#("id", "7"), #("name", "ann")]
+//! assert write_fields(#{id: 7, name: "ann"}) == [("id", "7"), ("name", "ann")]
 //
-pub fn write_fields<P>(fields: P) -> List<#(String, String)> where P: ParseFields {
+pub fn write_fields<P>(fields: P) -> List<(String, String)> where P: ParseFields {
     Iter.zip(P.field_names(), P.field_texts(fields)) |> Iter.to_list()
 }

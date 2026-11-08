@@ -9,7 +9,7 @@ import (
 // (spec §Comparable on tuples, internal/analysis/comparable_structural.go):
 // it compares lexicographically, the first elements by their own type's
 // `Comparable.compare`, and the next pair only when those are Equal. So
-// `#(1, "b") < #(2, "a")`, and a later element's compare never runs once an
+// `(1, "b") < (2, "a")`, and a later element's compare never runs once an
 // earlier one decides.
 //
 // Three routes reach it: `Comparable.compare(a, b)` on two tuples

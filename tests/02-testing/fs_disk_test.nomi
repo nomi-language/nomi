@@ -88,8 +88,8 @@ test "a listing is sorted and names each entry's kind" {
     entries = fs.list(dir)?
 
     assert entries
-    |> Iter.map(fn e -> #(e.name, e.kind))
-    |> Iter.to_list() == [#("a", Kind.Directory), #("b.txt", Kind.File)]
+    |> Iter.map(fn e -> (e.name, e.kind))
+    |> Iter.to_list() == [("a", Kind.Directory), ("b.txt", Kind.File)]
 }
 
 test "metadata answers the size, and copy and rename move contents" {
@@ -131,7 +131,7 @@ test "symlinks, modes, a File and within on the disk" {
 
     walked =
         fs.walk(path.join(dir, "site"))
-        |> Iter.map(fn e -> Result.map(e, fn e -> #(e.name, e.kind)))
+        |> Iter.map(fn e -> Result.map(e, fn e -> (e.name, e.kind)))
         |> Result.collect()
 
     f = fs.open_file(path.join(dir, "site/pages/a.txt"), access: .ReadWrite)?
@@ -142,13 +142,13 @@ test "symlinks, modes, a File and within on the disk" {
     File.close(f)?
 
     inside = fs.within(path.join(dir, "site"), fn -> {
-        Ok(#(fs.read_text("current/a.txt"), Result.is_ok(fs.read_text("../secret.txt"))))
+        Ok((fs.read_text("current/a.txt"), Result.is_ok(fs.read_text("../secret.txt"))))
     })
 
     assert walked
-        == Ok([#("current", Kind.Symlink), #("pages", Kind.Directory), #("a.txt", Kind.File)])
+        == Ok([("current", Kind.Symlink), ("pages", Kind.Directory), ("a.txt", Kind.File)])
 
     assert patched == Ok(3)
-    assert inside == Ok(#(Ok("abc"), False))
+    assert inside == Ok((Ok("abc"), False))
     assert (fs.metadata(path.join(dir, "secret.txt"))?).mode == 0o444
 }

@@ -93,10 +93,10 @@ fn main() {
 		{"a pattern parameter", `import std::io
 
 fn main() {
-  pairs = [#(1, 2)] |> Iter.map(▮fn #(a, b) -> a + b) |> Iter.to_list()
+  pairs = [(1, 2)] |> Iter.map(▮fn (a, b) -> a + b) |> Iter.to_list()
   io.inspect(pairs)
 }
-`, "```nomi\nfn #(a, b): #(Int, Int) -> Int\n```\n\nFills `Iter.map`'s `f: (T) -> U`, which gives its parameter types." + lambdaLink},
+`, "```nomi\nfn (a, b): (Int, Int) -> Int\n```\n\nFills `Iter.map`'s `f: (T) -> U`, which gives its parameter types." + lambdaLink},
 		{"a block body", `import std::io
 
 fn main() {
@@ -236,7 +236,7 @@ fn main() {
 func TestHover_LambdaParamTypedByAListSibling(t *testing.T) {
 	src := "struct Day { n: Int }\n\n" +
 		"fn main() {\n" +
-		"  xs = [#(\"a\", fn d: Day -> d.n), #(\"b\", fn d -> d.n + 1)]\n" +
+		"  xs = [(\"a\", fn d: Day -> d.n), (\"b\", fn d -> d.n + 1)]\n" +
 		"  _ = xs\n" +
 		"}\n"
 	col := strings.LastIndex(strings.Split(src, "\n")[3], "fn d") + 3

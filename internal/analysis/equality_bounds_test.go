@@ -65,7 +65,7 @@ func TestEqualityBoundAcceptsATypeWithEquality(t *testing.T) {
 		"a custom Equatable":     "same(Tag{name: \"a\"}, Tag{name: \"A\"})",
 		"a Hashable bound":       "key(Point{x: 1, y: 2}) == 0",
 		"Hashable, custom equal": "key(Tag{name: \"a\"}) == 0",
-		"a tuple of one":         "key(#(1, Point{x: 1, y: 2})) == 0",
+		"a tuple of one":         "key((1, Point{x: 1, y: 2})) == 0",
 		"a container of one":     "key([Point{x: 1, y: 2}]) == 0",
 		"a Maybe of one":         "same(Some(Point{x: 1, y: 2}), None)",
 		"an enum with no impls":  "same(Ordering.Less, Ordering.Less)",

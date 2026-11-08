@@ -29,12 +29,12 @@ const defaultSelfLambdaIface = `interface Temperature {
     }
 
     fn looped(t: self) -> String {
-        #(c, n) = Iter.loop(#(t, 0), fn state -> {
-            #(c, n) = state
+        (c, n) = Iter.loop((t, 0), fn state -> {
+            (c, n) = state
             if n == 2 {
                 break state
             }
-            #(c, n + 1)
+            (c, n + 1)
         })
         "${Temperature.unit(c)}${n}"
     }

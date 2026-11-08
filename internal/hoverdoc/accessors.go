@@ -9,7 +9,7 @@ import (
 
 // Hover on a field accessor, `.name`, `.address.city` or a tuple's
 // `.second`: the function it is, with the types the checker solved where it
-// stands (`.second: (#(Int, String)) -> String`), and the doc of the field
+// stands (`.second: ((Int, String)) -> String`), and the doc of the field
 // under the cursor, or of the last one on a dot. The whole accessor
 // answers, its dots included.
 

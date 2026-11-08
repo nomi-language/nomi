@@ -49,7 +49,7 @@ pub struct Logged<T> {
 //! assert only.fields == [log.int("ms", 900)]
 //
 pub fn run<T>(min = Level.Debug, body: (Logger) -> T) -> Logged<T> {
-    #(value, out) = Writer.collect(fn w -> body(Logger.records(w, min)))
+    (value, out) = Writer.collect(fn w -> body(Logger.records(w, min)))
     text = Bytes.to_string(out) |> Result.with_default("")
 
     records =

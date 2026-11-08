@@ -267,7 +267,7 @@ func patternColOf(n ast.Node) int {
 
 // checkParamPatternRefutable reports an error for each refutable sub-pattern in
 // a parameter position. It is type-driven, recursing into tuple/struct element
-// types so a nested refutable pattern (`#(.Some(x), n)`) is caught. addError is
+// types so a nested refutable pattern (`(.Some(x), n)`) is caught. addError is
 // the checker's error sink (line, col, msg).
 func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError func(line, col int, msg string)) {
 	switch p := pattern.(type) {

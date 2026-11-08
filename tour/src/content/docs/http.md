@@ -92,7 +92,7 @@ what its parameters are, has a `String` field per wildcard:
 ``Route`GET /users/{id}` `` is a `Route<#{id: String}>`.
 `Request.path_value` reads a wildcard's text from the request too.
 
-`http_testing.form_request(.Post, "/signup", [#("email", "ada@example.com")])`
+`http_testing.form_request(.Post, "/signup", [("email", "ada@example.com")])`
 builds a request that posts a form, as
 [Frontends](/frontends/#pages-rendered-on-the-server) does. An HTML form
 sends only `GET` and `POST`, so `Router.handler(router) |>
@@ -382,7 +382,7 @@ fn main() {
 
     get = fn token: String, path: String -> {
         request = http_testing.request(.Get, path)
-        app(#{..request, headers: Headers[#("Authorization", "Bearer ${token}")]})
+        app(#{..request, headers: Headers[("Authorization", "Bearer ${token}")]})
     }
 
     dbg Response.text(get("bob", "/dashboard"))
@@ -478,14 +478,14 @@ fn main() {
     ]
 
     app = Router.handler(Router.new(routes)!) |> http.cross_origin_protection(CrossOrigin{})
-    signed_in = app(http_testing.form_request(.Post, "/sign-in", [#("user", "Ada")]))
+    signed_in = app(http_testing.form_request(.Post, "/sign-in", [("user", "Ada")]))
     cookie = List.head(Response.cookies(signed_in))!
     dbg Response.text(app(Request.add_cookie(http_testing.request(.Get, "/dashboard"), cookie)))
     dbg app(http_testing.request(.Get, "/dashboard")).status
 
     forged = #{
         ..http_testing.form_request(.Post, "/sign-out", []),
-        headers: Headers[#("Sec-Fetch-Site", "cross-site")],
+        headers: Headers[("Sec-Fetch-Site", "cross-site")],
     }
 
     dbg app(Request.add_cookie(forged, cookie)).status

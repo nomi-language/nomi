@@ -55,7 +55,7 @@ func TestSession_EvaluatesInTheStoppedFrame(t *testing.T) {
 // tuple's too, and an item past the twentieth by its index. A watch of an
 // ordinal path is read from the frame with nothing compiled: its type is the
 // value's runtime type (`Tuple`), where a compiled expression's is its
-// static type (`#(Int, String)`). `pair.0` is not Nomi, and the compiler
+// static type (`(Int, String)`). `pair.0` is not Nomi, and the compiler
 // says so.
 func TestSession_TupleItemsByOrdinal(t *testing.T) {
 	h := newHarness(t)

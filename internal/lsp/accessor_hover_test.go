@@ -6,7 +6,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-const accessorHoverDecls = `type Pair #(Int, String)
+const accessorHoverDecls = `type Pair (Int, String)
 
 struct Address {
   city: String
@@ -28,10 +28,10 @@ func TestHover_FieldAccessor(t *testing.T) {
 		name, body, want string
 	}{
 		{"a tuple item", `fn main() {
-  rules = [#(1, "a")]
+  rules = [(1, "a")]
   _ = rules |> Iter.map(▮.second) |> Iter.to_list()
 }
-`, "```nomi\n.second: (#(Int, String)) -> String\n```"},
+`, "```nomi\n.second: ((Int, String)) -> String\n```"},
 		{"a named tuple's item", `fn main() {
   _ = [Pair(1, "a")] |> Iter.map(▮.first) |> Iter.to_list()
 }

@@ -44,7 +44,7 @@ fn user_route() -> Route<#{id: Uuid}> {
 fn main() {
     later = None as Maybe<Post>
     named = Post{title: "a"} as Named
-    _ = #(user_route(), later, Named.name(named), admin.tags + ["x"])
+    _ = (user_route(), later, Named.name(named), admin.tags + ["x"])
 }
 `
 	got := checkOnceProject(t, map[string]string{"main.nomi": src}, []string{""})

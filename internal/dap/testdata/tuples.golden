@@ -13,19 +13,19 @@
 -> stackTrace {"threadId":1}
 <- response stackTrace {"stackFrames":[{"column":5,"id":1,"line":10,"name":"main","source":{"name":"tuples.nomi","path":"$TESTDATA/tuples.nomi"}}],"totalFrames":1}
 -> evaluate {"context":"watch","expression":"pair","frameId":1}
-<- response evaluate {"namedVariables":2,"result":"#(1, \"uno\")","type":"#(Int, String)","variablesReference":1}
+<- response evaluate {"namedVariables":2,"result":"(1, \"uno\")","type":"(Int, String)","variablesReference":1}
 -> variables {"variablesReference":1}
 <- response variables {"variables":[{"name":"first","type":"Int","value":"1","variablesReference":0},{"name":"second","type":"String","value":"\"uno\"","variablesReference":0}]}
 -> evaluate {"context":"watch","expression":"span","frameId":1}
-<- response evaluate {"namedVariables":2,"result":"Span(#(3, 9))","type":"Span","variablesReference":2}
+<- response evaluate {"namedVariables":2,"result":"Span((3, 9))","type":"Span","variablesReference":2}
 -> variables {"variablesReference":2}
 <- response variables {"variables":[{"name":"first","type":"Int","value":"3","variablesReference":0},{"name":"second","type":"Int","value":"9","variablesReference":0}]}
 -> evaluate {"context":"watch","expression":"wide","frameId":1}
-<- response evaluate {"namedVariables":21,"result":"#(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)","type":"#(Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int)","variablesReference":3}
+<- response evaluate {"namedVariables":21,"result":"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)","type":"(Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int)","variablesReference":3}
 -> variables {"variablesReference":3}
 <- response variables {"variables":[{"name":"first","type":"Int","value":"1","variablesReference":0},{"name":"second","type":"Int","value":"2","variablesReference":0},{"name":"third","type":"Int","value":"3","variablesReference":0},{"name":"fourth","type":"Int","value":"4","variablesReference":0},{"name":"fifth","type":"Int","value":"5","variablesReference":0},{"name":"sixth","type":"Int","value":"6","variablesReference":0},{"name":"seventh","type":"Int","value":"7","variablesReference":0},{"name":"eighth","type":"Int","value":"8","variablesReference":0},{"name":"ninth","type":"Int","value":"9","variablesReference":0},{"name":"tenth","type":"Int","value":"10","variablesReference":0},{"name":"eleventh","type":"Int","value":"11","variablesReference":0},{"name":"twelfth","type":"Int","value":"12","variablesReference":0},{"name":"thirteenth","type":"Int","value":"13","variablesReference":0},{"name":"fourteenth","type":"Int","value":"14","variablesReference":0},{"name":"fifteenth","type":"Int","value":"15","variablesReference":0},{"name":"sixteenth","type":"Int","value":"16","variablesReference":0},{"name":"seventeenth","type":"Int","value":"17","variablesReference":0},{"name":"eighteenth","type":"Int","value":"18","variablesReference":0},{"name":"nineteenth","type":"Int","value":"19","variablesReference":0},{"name":"twentieth","type":"Int","value":"20","variablesReference":0},{"name":"[20]","type":"Int","value":"21","variablesReference":0}]}
 -> evaluate {"context":"watch","expression":"nested.second","frameId":1}
-<- response evaluate {"namedVariables":2,"result":"#(2, \"dos\")","type":"Tuple","variablesReference":4}
+<- response evaluate {"namedVariables":2,"result":"(2, \"dos\")","type":"Tuple","variablesReference":4}
 -> variables {"variablesReference":4}
 <- response variables {"variables":[{"name":"first","type":"Int","value":"2","variablesReference":0},{"name":"second","type":"String","value":"\"dos\"","variablesReference":0}]}
 -> evaluate {"context":"watch","expression":"nested.second.first","frameId":1}

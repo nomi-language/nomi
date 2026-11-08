@@ -86,9 +86,9 @@ fn returned_early(path: String, early: Bool) -> Result<Reader, Error> {
     Ok(r)
 }
 
-fn in_a_tuple(path: String) -> Result<#(Reader, String), Error> {
+fn in_a_tuple(path: String) -> Result<(Reader, String), Error> {
     r = fs.open(path)?
-    Ok(#(r, path))
+    Ok((r, path))
 }
 
 fn stored(path: String) -> Result<Pair, Error> {

@@ -51,7 +51,7 @@ type DLoose Loose
 derive Equatable for DLoose
 derive Hashable for DLoose
 
-type TPair #(Loose, Int)
+type TPair (Loose, Int)
 
 derive Equatable for TPair
 derive Hashable for TPair

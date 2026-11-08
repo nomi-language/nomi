@@ -951,9 +951,9 @@ func emitNode(n ast.Node) Doc {
 	case *ast.OnceBinding:
 		return emitOnceBinding(v)
 	case *ast.TupleDestructure:
-		// #(a, b, _) = expr — bindings are *Ident or nil (wildcard).
+		// (a, b, _) = expr — bindings are *Ident or nil (wildcard).
 		parts := make([]Doc, 0, len(v.Bindings)*2+3)
-		parts = append(parts, Text("#("))
+		parts = append(parts, Text("("))
 		for i, b := range v.Bindings {
 			if i > 0 {
 				parts = append(parts, Text(", "))
@@ -974,7 +974,7 @@ func emitNode(n ast.Node) Doc {
 					docs[i] = Text(b.Name)
 				}
 			}
-			return emitBindingValue(emitCommentedListNoLastComma("#(", ")", docs, cs), v.Value)
+			return emitBindingValue(emitCommentedListNoLastComma("(", ")", docs, cs), v.Value)
 		}
 		return emitBindingValue(Concat(parts...), v.Value)
 	case *ast.StructDestructure:
@@ -1571,9 +1571,9 @@ func emitWith(v *ast.With) Doc {
 // own, after the rows' pipeline written one stage per line:
 //
 //	[
-//	    #("basic", "Portable Network Graphics", "PNG"),
+//	    ("basic", "Portable Network Graphics", "PNG"),
 //	]
-//	|> subtests #(description, phrase, expected), description {
+//	|> subtests (description, phrase, expected), description {
 func emitSubtests(v *ast.Subtests) Doc {
 	if v.Piped {
 		return emitPipedSubtests(v)
@@ -1617,7 +1617,7 @@ func emitSubtestsPattern(n ast.Node) Doc {
 	if hasComments {
 		return emitPattern(n)
 	}
-	return withDangling(n, bracedList("#(", ")", elems, false))
+	return withDangling(n, bracedList("(", ")", elems, false))
 }
 
 // emitDefer renders `defer call(...)`.
@@ -3393,7 +3393,7 @@ func emitLambdaHeader(lam *ast.Lambda) Doc {
 // emitLambdaParam renders a single lambda param. Supports bare name, name
 // with default (`acc = 0`), name with type annotation (`x: Int`),
 // destructuring patterns (tuple/struct/map), and destructuring patterns
-// with defaults (`#(a, b) = #(0, 1)`). Type annotations must round-trip
+// with defaults (`(a, b) = (0, 1)`). Type annotations must round-trip
 // because the checker rejects unannotated local-lambda bindings; a redundant
 // self-typing one is already gone (stripSelfTypingAnnotations).
 func emitLambdaParam(p ast.Param) Doc {
@@ -3502,7 +3502,7 @@ func emitPatternNode(n ast.Node) Doc {
 	case *ast.OrPattern:
 		return emitOrPattern(v)
 	case *ast.TuplePattern:
-		open := shapeOpen("#", nil, "(")
+		open := "("
 		elems, cs, ok := patternItems(v.Patterns)
 		if ok {
 			return emitCommentedListNoLastComma(open, ")", elems, cs)
@@ -4345,7 +4345,7 @@ func emitFuncDefParam(p ast.Param) Doc {
 
 // emitTypeExpr renders a TypeExpr as a Doc. Each type-expression node has
 // its own case so nested anon structs participate in the width budget no
-// matter how deeply they sit (`List<#{...}>`, `#(String, #{...})`,
+// matter how deeply they sit (`List<#{...}>`, `(String, #{...})`,
 // `(Int, #{...}) -> R`, `mod.Foo<#{...}>`).
 //
 // Containers (GenericType, FuncType, QualifiedType) are intentionally
@@ -4353,7 +4353,7 @@ func emitFuncDefParam(p ast.Param) Doc {
 // recursive emitTypeExpr calls. This keeps the "outer container stays
 // inline, inner anon struct flows multi-line" shape — same approach
 // Prettier takes for `Promise<#{...}>` in TypeScript. Long containers of
-// only-simple types (`#(VeryLongTypeA, VeryLongTypeB, ...)`) therefore
+// only-simple types (`(VeryLongTypeA, VeryLongTypeB, ...)`) therefore
 // don't auto-break at the container; they spill, same as before this
 // change. The escape hatch when that bites is a `typealias` for the
 // inner names.
@@ -4427,13 +4427,13 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 		}
 		if cs, ok := typesComments(n.Params); ok {
 			if n.Return == nil {
-				return emitCommentedListNoLastComma("#(", ")", paramDocs, cs)
+				return emitCommentedListNoLastComma("(", ")", paramDocs, cs)
 			}
 			list := emitCommentedListNoLastComma("(", ")", paramDocs, cs)
 			return Concat(list, Text(" -> "), emitTypeExpr(n.Return))
 		}
 		if n.Return == nil {
-			parts := []Doc{Text("#(")}
+			parts := []Doc{Text("(")}
 			for i, p := range paramDocs {
 				if i > 0 {
 					parts = append(parts, Text(", "))

@@ -34,7 +34,7 @@ test "a fake answers each statement with the function it was given" {
         dialect: Dialect.Sqlite,
         answer: fn statement, _ -> {
             if statement.parts == ["SELECT name FROM users"] {
-                Ok([Row.new("${statement}", [#("name", Value.Text("Ada"))])])
+                Ok([Row.new("${statement}", [("name", Value.Text("Ada"))])])
             } else {
                 Err(
                     sql.Error.Constraint{
@@ -60,7 +60,7 @@ test "a fake answers each statement with the function it was given" {
 
 test "each_row stops when the callback answers False" {
     rows =
-        [1, 2, 3] |> Iter.map(fn n -> Row.new("SELECT n", [#("n", Value.Int(n))])) |> Iter.to_list()
+        [1, 2, 3] |> Iter.map(fn n -> Row.new("SELECT n", [("n", Value.Int(n))])) |> Iter.to_list()
 
     fake = Fake.new(answer: fn _, _ -> Ok(rows))
     seen: Channel<Int> = Channel.buffered(3)
@@ -152,10 +152,10 @@ test "a transaction inside a transaction is a savepoint" {
             })
         })
 
-        Ok(#(inner, failed))
+        Ok((inner, failed))
     })
 
-    assert answer == Ok(#(Ok("kept"), Err(sql.Error.Timeout)))
+    assert answer == Ok((Ok("kept"), Err(sql.Error.Timeout)))
 
     assert Fake.log(fake) == [
         "BEGIN",

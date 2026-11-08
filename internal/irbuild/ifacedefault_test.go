@@ -42,8 +42,8 @@ pub interface Shape {
         Debug.inspect(s)
     }
 
-    fn twin(s: self) -> #(self, self) {
-        #(s, s)
+    fn twin(s: self) -> (self, self) {
+        (s, s)
     }
 }
 
@@ -70,7 +70,7 @@ const ifaceDefaultImpls = `struct Square {
 
 type Meters Int
 
-type Span #(Int, Int)
+type Span (Int, Int)
 
 impl Shape for Square {
     fn area(s: Square) -> Int {
@@ -149,7 +149,7 @@ fn main() {
 `
 
 const ifaceDefaultWant = "area 9\narea 9\n617265612039!\narea 9 doubled 18\nbig\n2\nTrue\n" +
-	"Square{side: 3}\n#(Square{side: 3}, Square{side: 3})\narea 4 doubled 0\narea 10\n" +
+	"Square{side: 3}\n(Square{side: 3}, Square{side: 3})\narea 4 doubled 0\narea 10\n" +
 	"61726561203130!\narea 6 doubled 12\narea 8 doubled 16\nTri{base: 4}\n1\n" +
 	"area 9 doubled 18\n61726561203235!\narea 2 doubled 4\n" +
 	`["area 9 doubled 18", "area 9 doubled 0", "area 1 doubled 2", "area 4 doubled 8", "area 7 doubled 14"]` + "\n"
