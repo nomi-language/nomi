@@ -1532,10 +1532,14 @@ An existential position (`h: Hashable`) still takes only an implementor
 (`partMeetsInterfaceValue`). A derive's field check asks the same of each
 component from its declaration (`deriveComponentHasEquality`), since types
 are not resolved when derives are checked. In the builder, `meetsByEquality`
-establishes that no file and nothing in std writes the impl
+establishes that no file and nothing in std writes or derives the impl
 (`noImplOf`, `declaresImpl`); `Equatable.equal` on such a type then lowers
 as `==` (`compareOperands`) and `Hashable.hash` as `vm.hash_value`, the hash
-a Map key of it takes (irscalaroperator.go).
+a Map key of it takes (irscalaroperator.go). `declaresImpl` counts a generic
+type's impls from its template, since they are registered per instance and
+never in `implOrder`. A std instance gen (`Maybe.hash<Point>`) has no
+registry of its own and asks its program's (`programReg`), so a derived
+impl wins there too.
 
 An interface default is lowered in the file that declares it, once per
 implementing type, with `self` bound to that type (`gen.defaultSelf`), so its

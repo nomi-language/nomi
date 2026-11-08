@@ -1106,10 +1106,33 @@ func (r *typeRegistry) declaresImpl(iface string, decl ast.Node) bool {
 					set[impl.recv.def.decl] = true
 				}
 			}
+			// A generic type's impls, derived or written, are registered
+			// against each instance as it is built, never in implOrder; an
+			// instance's decl is its template's.
+			for _, tpl := range g.genericTemplates {
+				markTemplateImpl(set, tpl, iface)
+			}
+			for _, tpl := range g.blockLocalTemplates {
+				markTemplateImpl(set, tpl, iface)
+			}
 		}
 		r.declared[iface] = set
 	}
 	return r.declared[iface][decl]
+}
+
+// markTemplateImpl adds tpl's declaration to set when one of its impl blocks
+// is an `impl iface`.
+func markTemplateImpl(set map[ast.Node]bool, tpl *genericTemplate, iface string) {
+	if tpl == nil || tpl.decl == nil {
+		return
+	}
+	for _, it := range tpl.impls {
+		if it.decl != nil && it.decl.Interface != nil && implReceiverBaseName(it.decl.Interface) == iface {
+			set[tpl.decl] = true
+			return
+		}
+	}
 }
 
 // --- the reference graph ----------------------------------------------------

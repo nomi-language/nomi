@@ -1772,10 +1772,32 @@ func (g *gen) noImplOf(iface string, k kind) bool {
 	if g.implsByIface[iface][k] != nil {
 		return false
 	}
+	if reg := g.programReg(); reg != nil && g.reg == nil && k.def.decl != nil && reg.byDecl[k.def.decl] != nil {
+		// A std instance's body at a type the program declares
+		// (`Maybe.hash<Point>`): this gen's tables are std's, and the
+		// program's impls, derived ones included, are in its own files.
+		return !reg.declaresImpl(iface, k.def.decl)
+	}
 	if g.std != nil && len(g.std.byIface[irStructuralIfaceMethod[iface]][k]) > 0 {
 		return false
 	}
 	return true
+}
+
+// programReg is the registry of the program this gen lowers for: its own,
+// or, for a std instance gen, which has none, its program's units' one.
+func (g *gen) programReg() *typeRegistry {
+	if g.reg != nil {
+		return g.reg
+	}
+	if s := g.stdInsts; s != nil {
+		for _, og := range s.program {
+			if og != nil && og.reg != nil {
+				return og.reg
+			}
+		}
+	}
+	return nil
 }
 
 // irStructuralIfaceMethod is the byIface key of the one method of each

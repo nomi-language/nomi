@@ -173,9 +173,10 @@ func (g *gen) meetsByEquality(iface string, k kind) bool {
 		// instance, and an rt leaf or scalar has its own.
 		return false
 	}
-	if g.reg != nil && k.def.decl != nil && g.reg.byDecl[k.def.decl] != nil {
-		// A user declaration: another file of its module may write the impl.
-		return !g.reg.declaresImpl(iface, k.def.decl)
+	if reg := g.programReg(); reg != nil && k.def.decl != nil && reg.byDecl[k.def.decl] != nil {
+		// A user declaration, here or in a std instance's body: another
+		// file of its module may write or derive the impl.
+		return !reg.declaresImpl(iface, k.def.decl)
 	}
 	return true
 }
