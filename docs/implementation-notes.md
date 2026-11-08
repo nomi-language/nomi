@@ -209,7 +209,8 @@ program:
   generic declaration no kept object holds (`FileMiss.Undefined`) is made
   again with that file read with its bodies (`ProgramInterfaces.SetBodies`),
   which lowers it as a linked library lowers what is asked of it, and the
-  instance is kept beside the std instances (`Rekeep`).
+  instance is kept in that file's object, where a whole lowering holds it
+  (`Rekeep`).
 
 The linked program must reach nothing a machine cannot run, as a kept
 program must. Both records are then written for the new texts. Anything
@@ -1563,10 +1564,21 @@ too. What the file's old object held from a declaration that changed or
 went (the default accessor of a parameter it no longer has, an impl it no
 longer declares, an instance of a generic function whose body changed) is
 dropped rather than a miss, unless a kept object of a file not lowered
-again, or of one already lowered again, or a kept instance, names it. A
-file the check read with its bodies is lowered as a linked library is, so
-the file can ask it for an instance no kept object holds, and `Rekeep`
-keeps that module's functions beside the std instances.
+again, or of one already lowered again, or a kept instance, names it. So
+is a function the file would carry that names what no module defines
+(`carryLinked`): `Tri.pick<Int>`, the forwarding function of a generic
+interface default that main.nomi asked shapes.nomi's block for, calls
+shape.nomi's instance of the default, which shape.nomi's lowering dropped
+when the default's body changed; main.nomi, lowered after, asks for it
+again and makes both from the two files' bodies. A file the check read
+with its bodies is lowered as a linked library is, so the file can ask it
+for an instance no kept object holds, and `Rekeep` adds each function that
+module makes and the file's object lacks to that object (`mergeLinked`),
+where a whole lowering holds it, so a later edit of the file carries or
+drops it by its declaration; the module of a file with no object is kept
+beside the std instances. `TestRelinkAfterABodyEditInAnInterfaceDefaultsFile`
+(cmd/nomi) edits the bodies of an interface's defaults and helpers one
+after another and requires each edit to relink.
 
 `LowerSessionFile` (session.go) is the REPL's form of it: a session's newest
 file lowered against the modules the earlier files lowered, kept in memory,
