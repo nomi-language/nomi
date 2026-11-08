@@ -771,6 +771,22 @@ checked afresh instead when another file can see a changed impl, when a
 kept file holds something of a rechecked one, or when the rechecked files
 are every file.
 
+A field of an anonymous struct is declared where its literal labels it or
+where a type expression names it. A literal's label puts its file and
+position in the type (`FieldDef.File`, `Line`, `Col`), and a field access,
+a field accessor, a destructuring pattern or a struct update's label on the
+value refers there; from another file the reference is a symbol naming that
+file (`anonFieldRef`), which go-to-definition, references and rename read as
+they read an imported declaration's. A type expression's field names no
+file and is linked only within its own file. A use with neither stands at
+itself, marked `Undeclared`, for hover alone. A label in an unannotated
+`once`'s value sits in a body, so a body edit moves the labels of the types
+the file's literals built with its other positions (`shiftDeclarations`),
+and the early cutoff keeps the once's old type only when its labels stand
+where inferring it again put them (`sameLiteralFields`); a label inside the
+edit has no place to move to, and the files that read the once are checked
+again.
+
 The program-wide reductions over bodies (coherence, whole-file imports, a
 rootless file's application-field roots, the boot-only check's summaries)
 keep each file's part with the analysis it came from, so a body edit reads
