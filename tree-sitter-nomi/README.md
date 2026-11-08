@@ -45,6 +45,16 @@ whole node; Neovim cuts out only named children) works across the editors.
 `TestTreeSitterInjectsASlottedLiteralAsOneDocument` (`internal/parser`)
 holds the one-match shape.
 
+Only the std tags with an embedded language inject, each by a static rule
+that sets the grammar's lowercase name: `Sql` as `sql`, `Html` as `html`,
+`Toml` as `toml`, `Regex` as `regex`. No rule passes the tag itself as the
+language. Zed would match it case-insensitively and Neovim lowercases it,
+but Helix compares it to its language ids exactly and then searches its
+`injection-regex`es inside it, so `Sql` found nothing and `Url` found R.
+`TestTreeSitterInjectsTypedLiteralsByGrammarName` checks each tag's
+language in every literal form, and that `Url`, `Cron`, `Locale` and
+`Route` inject nothing.
+
 An HTML node that spans a slot, such as `href="/posts/${id}/edit"`'s value,
 keeps the slot's characters inside its range, and Neovim reads a node's text
 for a predicate from the buffer over that range. nvim-treesitter's html

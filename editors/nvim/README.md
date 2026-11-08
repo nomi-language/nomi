@@ -20,6 +20,12 @@ Neovim support for Nomi. Requires Neovim 0.11 or newer.
 The ftplugin sets `indentexpr` to nvim-treesitter's when that plugin is
 installed; without it Neovim keeps `autoindent`.
 
+A typed literal's body is highlighted only when Neovim has a parser for its
+language: `sql` for `Sql"..."`, `html` for `Html`, `toml` for `Toml`,
+`regex` for `Regex`, and `mf2` for a `phrase` or `noun` body. Neovim bundles
+none of them; with nvim-treesitter, `:TSInstall sql html toml regex`
+installs them. Without one, the literal stays a plain string.
+
 ## Install
 
 From the repository root, install `nomi` and the language server `nomi-lsp`
