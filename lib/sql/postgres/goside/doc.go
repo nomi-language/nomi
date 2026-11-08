@@ -21,7 +21,11 @@
 // transaction instead of per connection. A Session is one Nomi `Conn`: the
 // pool or connection, or a transaction or savepoint at a depth with a
 // token. A pool's transaction holds a connection acquired for it until it
-// ends (Tx). Connections cancel a statement on the server when its context
+// ends (Tx). One connection from Connect has one turn (DB.turn): a
+// statement sent through it holds the turn while it runs, and a
+// transaction from its begin until it ends, so a statement from another
+// task waits for the transaction, under its own context, instead of
+// failing or running inside it. Connections cancel a statement on the server when its context
 // ends (keepOnCancel), since pgx's default breaks the socket and the
 // connection with it.
 //
