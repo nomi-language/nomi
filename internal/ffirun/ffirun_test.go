@@ -1398,7 +1398,10 @@ fn main() {
     io.inspect(closed)
 
     case gunzip(Reader.from_bytes(packed)) {
-        Ok(r) -> io.inspect(Reader.read_all_text(r))
+        Ok(r) -> {
+            defer Reader.close_quietly(r)
+            io.inspect(Reader.read_all_text(r))
+        }
         Err(e) -> io.print("gunzip: ${e}")
     }
 

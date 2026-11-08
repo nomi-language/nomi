@@ -1643,6 +1643,7 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 			if _, resolved := g.patternParamKind(p, fd); !resolved {
 				ok = false
 			}
+		// kindInvalid: reports — an unannotated parameter whose default gave no kind is rejected here by name.
 		case p.TypeAnnotation == nil && (p.Default == nil || sig.params[i] == kindInvalid):
 			g.reject("parameter without a declared type", p.Name, fd)
 			ok = false

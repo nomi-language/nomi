@@ -59,6 +59,7 @@ func (g *gen) withDefaultTypeArgs(te ast.TypeExpr) ast.TypeExpr {
 // one) keeps its default's syntax, which this gen resolves where the
 // declaration's scope is still open.
 func (g *gen) resolveDefaultArg(decl ast.Node, def ast.TypeExpr) {
+	// kindInvalid: lookup — a cached refusal is asked again; a miss falls through to typeOf, which reports.
 	if k, done := g.defaultArgKinds[def]; (done && k != kindInvalid) || g.reg == nil {
 		return
 	}
@@ -70,6 +71,7 @@ func (g *gen) resolveDefaultArg(decl ast.Node, def ast.TypeExpr) {
 		return
 	}
 	k := g.reg.gens[o.unit].moduleTypeOf(def)
+	// kindInvalid: propagates — a default that did not resolve stays kindless for the caller's typeOf to judge.
 	if o.unit != g.fileUnit && k != kindInvalid {
 		var ok bool
 		if k, ok = g.importKind(k); !ok {
