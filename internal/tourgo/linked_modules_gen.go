@@ -1596,7 +1596,7 @@ func (b *tourModule1Bound) fn22(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	if err != nil {
 		return nil, hostadapt.Param("sqlite/sqlite.begin_raw", 2, "goside.Begin", "token", err)
 	}
-	r0 := tourModule1_goside.Begin(a0, a1, a2)
+	r0 := tourModule1_goside.Begin(fr.Context(), a0, a1, a2)
 	v0, err := b.out25(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("goside.Begin", err)
