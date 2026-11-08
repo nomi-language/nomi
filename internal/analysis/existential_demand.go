@@ -169,7 +169,7 @@ func (c *checker) sigWithTypeParamFor(it *InterfaceType, param string, all bool)
 		if i == at {
 			ty = "T"
 		}
-		ps[i] = p.Name + ": " + ty
+		ps[i] = paramHead(p) + ": " + ty
 	}
 	sig := "fn " + fn.Name + "<" + strings.Join(tps, ", ") + ">(" + strings.Join(ps, ", ") + ")"
 	if ft.Return != nil && !isUnitLike(ft.Return) {

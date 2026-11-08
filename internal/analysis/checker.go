@@ -6335,13 +6335,13 @@ func (c *checker) checkInterfaceDefaultParamDefaults(n *ast.InterfaceDef) {
 			if paramTy == nil {
 				continue
 			}
-			defTy := c.checkExitless(paramDefaultExitless(p.Name), func() Type {
+			defTy := c.checkExitless(paramDefaultExitless(p), func() Type {
 				return c.checkNodeExpecting(p.Default, paramTy)
 			})
 			if defTy != nil && !c.argMatchesParam(defTy, paramTy, c.recPos(p.Line, p.Col), RecordingKindGenericBoundCheck) {
 				c.addError(p.Line, p.Col, c.typef(
-					"interface function '%s': default value for parameter '%s' is %s, expected %s",
-					m.Name, p.Name, defTy, paramTy))
+					"interface function '%s': default value for %s is %s, expected %s",
+					m.Name, paramLabel(p), defTy, paramTy))
 			}
 		}
 	}
@@ -9419,8 +9419,18 @@ func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slot
 		if filled[j] || defaults[j] || j == seed {
 			continue
 		}
+		decls := c.calleeParams(call.Func)
+		if len(decls) != nParams {
+			decls = nil
+		}
+		named := decls == nil || paramNamed(decls[j])
 		msg := fmt.Sprintf("missing argument for parameter '%s'", names[j])
-		for k := 0; k < j; k++ {
+		if !named {
+			// A pattern or type-only parameter has no name to quote: it
+			// is named by its position and as the signature writes it.
+			msg = fmt.Sprintf("missing argument %d, `%s`", j+1, paramWritten(decls[j]))
+		}
+		for k := 0; k < j && named; k++ {
 			if defaults[k] && positional[k] {
 				msg += fmt.Sprintf("; positional arguments fill parameters in order and cannot skip "+
 					"the defaulted '%s', so pass this one by name (%s: ...)", names[k], names[j])
@@ -17989,7 +17999,7 @@ func (c *checker) checkExternFunc(n *ast.ExternFunc) {
 
 // checkParamDefaultValue checks a parameter's default with no expected type.
 func (c *checker) checkParamDefaultValue(p ast.Param) Type {
-	return c.checkExitless(paramDefaultExitless(p.Name), func() Type {
+	return c.checkExitless(paramDefaultExitless(p), func() Type {
 		return c.checkNode(p.Default)
 	})
 }
@@ -17998,14 +18008,14 @@ func (c *checker) checkParamDefault(p ast.Param, declared Type) {
 	if p.Default == nil || declared == nil {
 		return
 	}
-	defTy := c.checkExitless(paramDefaultExitless(p.Name), func() Type {
+	defTy := c.checkExitless(paramDefaultExitless(p), func() Type {
 		return c.checkNodeExpecting(p.Default, declared)
 	})
 	if defTy == nil || c.argMatchesParam(defTy, declared, c.recPos(p.Line, p.Col), RecordingKindInterfaceTypedParam) {
 		return
 	}
 	c.addError(p.Line, p.Col, c.typef(
-		"default value for parameter '%s' is %s, expected %s", p.Name, defTy, declared))
+		"default value for %s is %s, expected %s", paramLabel(p), defTy, declared))
 }
 
 // lambdaDefaultCount returns the total number of params with a default
