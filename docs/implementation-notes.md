@@ -1683,8 +1683,15 @@ named-argument call, fills it as a sibling file's `fn` default is
 (`lowerNamesFrom`), when every name it mentions resolves to the same
 declaration in both files (`defaultNamesAgree`), and otherwise by calling
 an accessor the declaring file builds on request, keyed by the interface
-function, the slot and the kinds of the parameters up to it, and linked
-by the function's linkage name with those kinds and the slot.
+function, the slot, the kinds of the parameters up to it and the type
+arguments below, and linked by the function's linkage name with them and
+the slot. A generic interface's parameter default may name its type
+parameters (`x: List<T> = pick()`), so whichever file lowers it, at the
+call or in the accessor, does so in a frame binding the interface's and
+the function's type parameters, solved by matching the declared parameter
+types against the call's kinds (`ifaceDefaultFrame`). One the parameters
+leave unsolved while an enclosing generic binds its name is declined
+rather than read as the enclosing function's type.
 
 A default a std interface declares with a Nomi body (`Discrete.steps_between`)
 is std's code, whose names resolve in its declaring module. A std module is
