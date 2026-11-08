@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 84
-declared-cases 969
+declared-cases 971
 failing 0
 C actors
 E 0
@@ -945,21 +945,23 @@ T test result: ok. 1 passed, 0 failed
 T
 C maybe
 E 0
-N 12
-H a8b498820af6f7884f296c3eac925a6f017a34c8621daebb47c7fb12474a920a
-T ok <root>/std/maybe.nomi :: Maybe //! test lines 24-33
-T ok <root>/std/maybe.nomi :: impl / is_some //! test lines 42-43
-T ok <root>/std/maybe.nomi :: impl / is_none //! test lines 53-54
-T ok <root>/std/maybe.nomi :: impl / map //! test lines 64-65
-T ok <root>/std/maybe.nomi :: impl / with_default //! test lines 75-76
-T ok <root>/std/maybe.nomi :: impl / to_result //! test lines 86-87
-T ok <root>/std/maybe.nomi :: impl / flat_map //! test lines 97-106
-T ok <root>/std/maybe.nomi :: impl / filter //! test lines 117-124
-T ok <root>/std/maybe.nomi :: impl / flatten //! test lines 135-140
-T ok <root>/std/maybe.nomi :: impl / collect //! test lines 151-177
-T ok <root>/std/maybe.nomi :: impl / values //! test lines 191-209
-T ok <root>/std/maybe.nomi :: impl / each_while //! test lines 228-241
-T test result: ok. 12 passed, 0 failed
+N 14
+H c720fb2371fd930f855c55d36f53a96d173776b67d45b5bba2191f563bfcca89
+T ok <root>/std/maybe.nomi :: Maybe //! test lines 25-34
+T ok <root>/std/maybe.nomi :: impl / is_some //! test lines 43-44
+T ok <root>/std/maybe.nomi :: impl / is_none //! test lines 54-55
+T ok <root>/std/maybe.nomi :: impl / map //! test lines 65-66
+T ok <root>/std/maybe.nomi :: impl / with_default //! test lines 76-77
+T ok <root>/std/maybe.nomi :: impl / otherwise //! test lines 89-98
+T ok <root>/std/maybe.nomi :: impl / or_else //! test lines 110-114
+T ok <root>/std/maybe.nomi :: impl / to_result //! test lines 124-125
+T ok <root>/std/maybe.nomi :: impl / flat_map //! test lines 135-144
+T ok <root>/std/maybe.nomi :: impl / filter //! test lines 155-162
+T ok <root>/std/maybe.nomi :: impl / flatten //! test lines 173-178
+T ok <root>/std/maybe.nomi :: impl / collect //! test lines 189-215
+T ok <root>/std/maybe.nomi :: impl / values //! test lines 229-247
+T ok <root>/std/maybe.nomi :: impl / each_while //! test lines 266-279
+T test result: ok. 14 passed, 0 failed
 T
 C money
 E 0
