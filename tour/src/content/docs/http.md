@@ -172,7 +172,9 @@ What a slot in an attribute, a URL or a
 
 A handler may return any value whose type implements
 [`ToResponse`](/reference/http/#interface-toresponse): a `Response`, an
-`Html` page, or a `Result` of two such types. The handler's type,
+`Html` page, or a `Result` of two such types. A lambda handler that only
+ever answers `Ok(...)` names no error type, and the one it leaves open is
+`Infallible`, the type with no values. The handler's type,
 `(Request) -> ToResponse`, is named
 [`http.Handler`](/reference/http/#type-handler), which `Router.new`,
 `http.serve` and middleware such as `http.limit_body` take. So a handler

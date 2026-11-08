@@ -65,6 +65,7 @@ import {
     parse.{self, ParseFields}
     path
     resources.Release
+    results.Infallible
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
@@ -1477,6 +1478,15 @@ impl ToResponse for Response {
 impl ToResponse for Html {
     fn to_response(value: Html) -> Response {
         Response.html(value)
+    }
+}
+
+// Infallible has no values, so this is never called. It lets a handler
+// whose body only answers `Ok(...)`, a `Result<Response, Infallible>`, be a
+// `ToResponse` through the `Result` impl below.
+impl ToResponse for Infallible {
+    fn to_response(value: Infallible) -> Response {
+        value
     }
 }
 
