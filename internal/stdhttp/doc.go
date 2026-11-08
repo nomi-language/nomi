@@ -54,6 +54,13 @@
 // response sent and returns. `Body.Produce` writes through an rt `Writer`
 // that flushes to the client on each write.
 //
+// `request_of` builds the `Request` from the incoming accessors. Go's
+// `r.URL` holds only the target, so `served_url` adds the scheme (`https`
+// when `in_tls` reports a handshake) and the `Host` header's host (the
+// local address when it is empty), making a served `url` absolute like
+// `http_testing.request`'s, which sets `host` to its URL's host. An
+// absolute-form target and `OPTIONS *` are left as Go read them.
+//
 // `http_host.listen` carries the `listen` class (not on js/wasm or
 // wasip1). A listener registers a drain hook (rt.OnDrain), so draining runs
 // `Server.Shutdown` before any grace period: accepting stops, taken requests
@@ -106,7 +113,8 @@
 // (`Request.limit_body`, which also applies MaxBytesReader semantics;
 // `Server.max_body` sets it on every request in `answer`), else 10 MB for
 // URL-encoded and 32 MB for multipart. A read cut off exactly at
-// `body_limit` is `Error.BodyTooLarge`.
+// `body_limit` is `Error.BodyTooLarge`. `Request.text` and `json_as` read
+// through it with the URL-encoded default.
 //
 // # Middleware
 //
