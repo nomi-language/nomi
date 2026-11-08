@@ -184,6 +184,11 @@ These words are reserved and cannot name anything:
 `return`, `self`, `struct`, `tap`, `test`, `then`, `todo`, `type`,
 `typealias`, `unreachable`, `when`, `where`, `with`.
 
+One written as a parameter, a binding, a field or a function's name is the
+error `` `todo` is a keyword (a placeholder for unwritten code), so it
+can't name a parameter; name it something else, such as `item` ``, which
+says what the word is for and offers another name.
+
 `when` stands only before an arm's guard (§10 *Guards*). `extern` has no
 construct: `extern fn` is the error
 ``runtime-provided declarations use `host fn`, not `extern fn` ``, and
