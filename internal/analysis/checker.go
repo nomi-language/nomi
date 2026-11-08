@@ -4666,7 +4666,7 @@ func (c *checker) checkTypeWitnessExpr(node ast.Node, expected Type) (Type, bool
 		Name:   "Type",
 		Params: []ast.TypeExpr{witnessExpr},
 	}
-	resolved, err := ResolveTypeExpr(ty, c.reg, c.fnTypeParams, c.fa.References)
+	resolved, err := ResolveTypeExpr(ty, c.reg, c.fnTypeParams, c.fa)
 	if err != nil {
 		return c.scopedTypeWitness(node, expected)
 	}
@@ -5579,7 +5579,7 @@ func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg 
 // resolveBodyType resolves a binding's inline annotation — `held: Box = …`.
 // That is a declaration position, so a generic must be fully applied here.
 func (c *checker) resolveBodyType(te ast.TypeExpr) (Type, error) {
-	return ResolveDeclaredType(te, c.reg, c.fnTypeParams, c.fa.References)
+	return ResolveDeclaredType(te, c.reg, c.fnTypeParams, c.fa)
 }
 
 func (c *checker) registerImplBlockHover(n *ast.ImplBlock) {
@@ -5860,7 +5860,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 			return
 		}
 	}
-	ifaceTy, err := ResolveTypeExpr(n.Interface, c.reg, blockTP, c.fa.References)
+	ifaceTy, err := ResolveTypeExpr(n.Interface, c.reg, blockTP, c.fa)
 	if err != nil || ifaceTy == nil {
 		return
 	}
@@ -10475,7 +10475,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// naming it gives (`unknown type "Nope"`); ignoring it let
 		// `ident<Nope>(1)` run as `ident(1)`.
 		for i, ta := range n.TypeArgs {
-			resolved, err := ResolveTypeExpr(ta, c.reg, c.fnTypeParams, c.fa.References)
+			resolved, err := ResolveTypeExpr(ta, c.reg, c.fnTypeParams, c.fa)
 			if err != nil {
 				if te, ok := err.(TypeError); ok {
 					c.report(te)
@@ -17102,7 +17102,7 @@ func (c *checker) structPatternTypeKnown(n *ast.StructPattern) bool {
 // structPatternType is the type the struct pattern n's type name resolves
 // to. A name that does not resolve is reported at the pattern.
 func (c *checker) structPatternType(n *ast.StructPattern) (Type, bool) {
-	resolved, err := ResolveTypeExpr(n.TypeName, c.reg, c.fnTypeParams, c.fa.References)
+	resolved, err := ResolveTypeExpr(n.TypeName, c.reg, c.fnTypeParams, c.fa)
 	if err == nil {
 		return resolved, true
 	}
@@ -18461,7 +18461,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 		}
 		return &AnonStructType{Fields: fields}
 	}
-	resolved, err := ResolveTypeExpr(n.TypeName, c.reg, nil, c.fa.References)
+	resolved, err := ResolveTypeExpr(n.TypeName, c.reg, nil, c.fa)
 	if err != nil {
 		// Enum-qualified struct variant: `Error.HttpError{...}`, and with the
 		// parser's module-qualified chain, `random.Error.OsEntropy{...}` — the
@@ -19129,13 +19129,12 @@ func (c *checker) recordLitFieldLabelTypes(n *ast.StructLit, fields []FieldDef, 
 //
 // The expected field's declaration is its Line/Col (FieldDef), where
 // resolveTypeExpr or checkStructLit recorded a SymbolField in the declaring
-// file's References. A type expression's field is linked only when it is in
-// THIS file (anonFieldDecl): its position alone does not say which file
-// declared it, and a label pointed at another file's position with no
-// SourceFile would send go-to-definition to the same line and column here.
-// A literal's field names its file (FieldDef.File), so it is linked from any
-// file (anonFieldDeclared). A struct update's labels are linked the same way,
-// to the fields of its base (checkStructUpdateLit).
+// file's References. A field that names its file (FieldDef.File: a user
+// file's type expression or literal) is linked from any file
+// (anonFieldDeclared); one that names none (a stdlib type's) only within
+// the file that holds it (anonFieldDecl), since its position alone does not
+// say which file declared it. A struct update's labels are linked the same
+// way, to the fields of its base (checkStructUpdateLit).
 //
 // A nested anonymous literal whose field is declared with an anonymous type
 // is linked the same way. The literal's type checking is unchanged: this
@@ -19200,8 +19199,8 @@ func (c *checker) anonFieldDecl(f FieldDef) *Symbol {
 
 // anonFieldRef is the symbol a use of field f of an anonymous struct, at
 // pos, refers to: the field's declaration when this file holds it
-// (anonFieldDecl), and when a literal in another user file declares it, a
-// symbol standing for that label, which names the file as its source as an
+// (anonFieldDecl), and when a type expression or literal in another user
+// file declares it, a symbol standing for that field name or label, which names the file as its source as an
 // imported declaration's symbol does. So go-to-definition on
 // `routes.public.home` opens routes.nomi at `home:`, and references and
 // rename match the label's own symbol there by name, file and position.

@@ -805,12 +805,18 @@ kept file holds something of a rechecked one, or when the rechecked files
 are every file.
 
 A field of an anonymous struct is declared where its literal labels it or
-where a type expression names it. A literal's label puts its file and
-position in the type (`FieldDef.File`, `Line`, `Col`), and a field access,
-a field accessor, a destructuring pattern or a struct update's label on the
-value refers there; from another file the reference is a symbol naming that
-file (`anonFieldRef`), which go-to-definition, references and rename read as
-they read an imported declaration's. A type expression's field names no
+where a type expression names it. A literal's label, and a type
+expression's field name, puts its file and position in the type
+(`FieldDef.File`, `Line`, `Col`): `ResolveTypeExpr` takes the
+`FileAnalysis` the expression is written in, records the field's symbol in
+its References and names its path in the field (`typeFieldFile`). A field
+access, a field accessor, a destructuring pattern or a struct update's label
+on the value refers there; from another file the reference is a symbol
+naming that file (`anonFieldRef`), which go-to-definition, references and
+rename read as they read an imported declaration's. A value whose type a
+signature or annotation declares has that type, not its body's literal's,
+so `routes.make(1).label` reaches `label` in `make`'s return type, and the
+literal's label is a reference to it too. A stdlib type's field names no
 file and is linked only within its own file. A use with neither stands at
 itself, marked `Undeclared`, for hover alone. A label in an unannotated
 `once`'s value sits in a body, so a body edit moves the labels of the types
