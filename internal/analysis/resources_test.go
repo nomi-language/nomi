@@ -18,7 +18,7 @@ func releaseErrors(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
 	var out []analysis.TypeError
 	for _, e := range checkWithStdlib(releaseImports + src) {
-		if e.Code == analysis.UnreleasedResourceCode || e.Code == analysis.UncommittedResourceCode || e.Code == analysis.DiscardedResourceCode {
+		if e.Code == analysis.UnreleasedResourceCode || e.Code == analysis.UncommittedResourceCode || e.Code == analysis.DiscardedResourceCode || e.Code == analysis.EscapedReleaseCode {
 			out = append(out, e)
 		} else if !strings.Contains(e.Message, "never read") {
 			t.Fatalf("the front end rejects this for another reason: %s", e.Error())
@@ -510,6 +510,139 @@ fn read(request: Request, child: Child) -> Result<Unit, Error> {
     _ = Reader.read_line(out)?
     _ = Reader.from_text("x")
     Ok(Unit)
+}
+`)
+}
+
+// escapeMsg is the error at a `defer` of released when subject leaves its
+// block as how says, name being the name that leaves.
+func escapeMsg(released, subject, name, how string) string {
+	return "this `defer` releases `" + released + "` when the block ends, but " + subject + " " + how +
+		"; defer the release where `" + name + "` is finally used, or hand `" + name + "` on without deferring it here"
+}
+
+func TestReleaseDeferredValueLeavingACaseBranchIsAnError(t *testing.T) {
+	expectReleaseErrors(t, `struct Store {
+    reader: Reader
+    path: String
+}
+
+struct App {
+    store: Store
+}
+
+fn open_store(path: String) -> Result<Store, Error> {
+    r = fs.open(path)?
+    Ok(Store{reader: r, path})
+}
+
+fn app(kind: String, path: String) -> Result<App, Error> {
+    store: Store = case kind {
+        "file" -> {
+            db = open_store(path)?
+            defer Reader.close_quietly(db.reader)
+            db
+        }
+        _ -> open_store("/dev/null")?
+    }
+    Ok(App{store})
+}
+`, at(19, 13, escapeMsg("db.reader", "`db`", "db", "leaves the block as its value")))
+}
+
+func TestReleaseDeferredValueReturnedIsAnError(t *testing.T) {
+	expectReleaseErrors(t, `fn opened(path: String) -> Result<Reader, Error> {
+    r = fs.open(path)?
+    defer Reader.close_quietly(r)
+    Ok(r)
+}
+
+fn early(path: String, now: Bool) -> Result<Reader, Error> {
+    r = fs.open(path)?
+    defer Reader.close_quietly(r)
+    if now {
+        return Ok(r)
+    }
+    fs.open("/dev/null")
+}
+
+fn bare(r: Reader) -> Reader {
+    defer Reader.close_quietly(r)
+    r
+}
+`,
+		at(3, 5, escapeMsg("r", "`r`", "r", "leaves the block inside its value")),
+		at(9, 5, escapeMsg("r", "`r`", "r", "leaves the block inside a `return`'s value")),
+		at(17, 5, escapeMsg("r", "`r`", "r", "leaves the block as its value")))
+}
+
+func TestReleaseDeferredValueInAReturnedStructIsAnError(t *testing.T) {
+	expectReleaseErrors(t, `struct Pair {
+    reader: Reader
+    name: String
+}
+
+fn pair(path: String) -> Result<Pair, Error> {
+    r = fs.open(path)?
+    defer Reader.close_quietly(r)
+    p = Pair{reader: r, name: path}
+    Ok(p)
+}
+
+fn direct(path: String) -> Result<Pair, Error> {
+    r = fs.open(path)?
+    defer Reader.close_quietly(r)
+    Ok(Pair{reader: r, name: path})
+}
+`,
+		at(8, 5, escapeMsg("r", "`p`", "p", "leaves the block inside its value")),
+		at(15, 5, escapeMsg("r", "`r`", "r", "leaves the block inside its value")))
+}
+
+func TestReleaseDeferredValueCapturedByAReturnedLambdaIsAnError(t *testing.T) {
+	expectReleaseErrors(t, `fn reading(path: String) -> Result<() -> Result<String, Error>, Error> {
+    r = fs.open(path)?
+    defer Reader.close_quietly(r)
+    Ok(fn -> Reader.read_all_text(r))
+}
+`, at(3, 5, escapeMsg("r", "a lambda that captures `r`", "r", "leaves the block inside its value")))
+}
+
+func TestReleaseDeferredValueUsedInItsBlockIsAccepted(t *testing.T) {
+	expectReleaseErrors(t, `struct Store {
+    reader: Reader
+    path: String
+}
+
+fn open_store(path: String) -> Result<Store, Error> {
+    r = fs.open(path)?
+    Ok(Store{reader: r, path})
+}
+
+fn first(path: String) -> Result<String, Error> {
+    text = {
+        db = open_store(path)?
+        defer Reader.close_quietly(db.reader)
+        Reader.read_all_text(db.reader)?
+    }
+    Ok(text)
+}
+
+fn name(path: String) -> Result<String, Error> {
+    db = open_store(path)?
+    defer Reader.close_quietly(db.reader)
+    Ok(db.path)
+}
+
+fn outer(path: String) -> Result<String, Error> {
+    r = fs.open(path)?
+    defer Reader.close_quietly(r)
+    text = {
+        all = Reader.read_all_text(r)?
+        all
+    }
+    next = fn -> Reader.read_all_text(r)
+    Ok("${text}${next()?}")
 }
 `)
 }

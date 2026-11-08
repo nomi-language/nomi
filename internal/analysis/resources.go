@@ -36,6 +36,10 @@ const UncommittedResourceCode = "uncommitted-resource"
 // dropped: bound to `_`, or the value of a body that nothing takes.
 const DiscardedResourceCode = "discarded-resource"
 
+// EscapedReleaseCode tags the error at a `defer` that releases a value which
+// then leaves the `defer`'s block.
+const EscapedReleaseCode = "released-value-escapes"
+
 // isResourceImpl reports whether n is an `impl Release` or `impl Commit`,
 // whose functions' bodies name the type's usual release and commit.
 func isResourceImpl(n *ast.ImplBlock) bool {
@@ -231,6 +235,7 @@ func (c *checker) checkReleases(body *ast.Block, result Type, test, dropped bool
 	for _, a := range acqs {
 		c.checkAcquisition(rb, a)
 	}
+	c.checkDeferredEscapes(rb)
 }
 
 // propagatesInto reports whether a `?` can leave a body whose result is t.
