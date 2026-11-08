@@ -5918,3 +5918,57 @@ func TestFormat_PositionalStructLitKeepsItsValues(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// An `and` chain whose last operand ends in a literal too long for a line
+// of its own stays on its line and breaks inside the literal. Broken before
+// `and`, the literal kept its line break after `{` and a second format
+// joined the chain.
+func TestFormat_BooleanChainEndingInABrokenLiteralIsIdempotent(t *testing.T) {
+	for _, tc := range []struct{ src, want string }{
+		{
+			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccccccccccccccccccccc: 1}\n}\n",
+			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{\n        cccccccccccccccccccccccccccccccccccccccc: 1,\n    }\n}\n",
+		},
+		{
+			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa is .Point and not aaaaaaaaaaaaaaaaaaaa is .Square{side_rather_long_rather_long_rather_long_rather_long: _}\n}\n",
+			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa is .Point and not aaaaaaaaaaaaaaaaaaaa is .Square{\n        side_rather_long_rather_long_rather_long_rather_long: _,\n    }\n}\n",
+		},
+		// The literal fits on a line of its own: the chain breaks before
+		// `and`, and the literal stays flat.
+		{
+			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccc: 1}\n}\n",
+			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa\n        and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccc: 1}\n}\n",
+		},
+	} {
+		got, err := Format(tc.src)
+		if err != nil || got != tc.want {
+			t.Fatalf("Format(%q) = %q, %v; want %q", tc.src, got, err, tc.want)
+		}
+		if again, err := Format(got); err != nil || again != got {
+			t.Fatalf("Format is not idempotent on %q: %q, %v", got, again, err)
+		}
+	}
+}
+
+// A parenthesized name in a struct literal is a value with no field name;
+// written bare it would pun a field of that name. The formatter keeps one
+// pair of parentheses around it.
+func TestFormat_PositionalStructLitKeepsParensAroundAName(t *testing.T) {
+	for _, tc := range []struct{ src, want string }{
+		{"fn A() {\n    u = User{name, (age)}\n}\n", "fn A() {\n    u = User{name, (age)}\n}\n"},
+		{"fn A() {\n    u = User{((age))}\n}\n", "fn A() {\n    u = User{(age)}\n}\n"},
+		// A value over several lines has no Source; joined, it has one.
+		{"fn A() {\n    u = User{(\n        age)}\n}\n", "fn A() {\n    u = User{(age)}\n}\n"},
+	} {
+		got, err := Format(tc.src)
+		if err != nil || got != tc.want {
+			t.Fatalf("Format(%q) = %q, %v; want %q", tc.src, got, err, tc.want)
+		}
+		if err := SameMeaning(tc.src, got); err != nil {
+			t.Fatal(err)
+		}
+		if again, err := Format(got); err != nil || again != got {
+			t.Fatalf("Format is not idempotent on %q: %q, %v", got, again, err)
+		}
+	}
+}

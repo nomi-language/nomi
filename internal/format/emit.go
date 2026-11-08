@@ -2538,7 +2538,7 @@ func emitStructLit(v *ast.StructLit) Doc {
 	// the formatter, which runs without it, keeps the value after the
 	// named fields.
 	for _, f := range v.Positional {
-		elems = append(elems, Concat(append(emitLeadingComments(withoutBlankTrivia(f.LeadingComments)), emit(f.Value))...))
+		elems = append(elems, Concat(append(emitLeadingComments(withoutBlankTrivia(f.LeadingComments)), emitPositionalValue(f.Value))...))
 	}
 	// EndTrivia (trailing in-body comment) or any inter-field leading
 	// comment forces the broken form — a `// comment` can't share a
@@ -2549,6 +2549,25 @@ func emitStructLit(v *ast.StructLit) Doc {
 		return emitCommentedList(open, "}", elems, structLitComments(v), v.EndTrivia)
 	}
 	return emitBracedList(open, "}", elems)
+}
+
+// emitPositionalValue writes a struct literal's value with no field name. A
+// parenthesized name, `User{(age)}`, keeps one pair of parentheses:
+// emitGroupedExpr drops them around an identifier, and `User{age}` puns
+// the field `age`, a different program.
+func emitPositionalValue(n ast.Node) Doc {
+	g, ok := n.(*ast.GroupedExpr)
+	if !ok || groupedHasComments(g) {
+		return emit(n)
+	}
+	inner := g.Expr
+	for next, ok := inner.(*ast.GroupedExpr); ok && next.Expr != nil && !nodeHasDangling(next); next, ok = inner.(*ast.GroupedExpr) {
+		inner = next.Expr
+	}
+	if _, ok := inner.(*ast.Ident); !ok {
+		return emit(n)
+	}
+	return withDangling(g, Concat(Text("("), emit(inner), Text(")")))
 }
 
 // structLitFirstLine is the line v's first element starts on, its spread's
@@ -3798,11 +3817,70 @@ func emitBinary(v *ast.Binary, next follower) Doc {
 		// operator after the first operand, and the right operand breaks
 		// inside its brackets.
 		last := parts[len(parts)-1]
-		if single && !fits(last.right, nil, width-indent-defaultIndent-len(last.op)-1) {
+		lastFits := fits(last.right, nil, width-indent-defaultIndent-len(last.op)-1)
+		if single && !lastFits {
+			return inline
+		}
+		// An `and` or `or` chain whose last operand ends in a bracketed
+		// literal that breaks even on a line of its own stays on its line,
+		// as far as the literal's opening bracket, when that fits, and the
+		// literal breaks inside its brackets. Broken before the operator
+		// instead, the literal would keep its line break after the bracket
+		// (brokenAfterOpen), and a second format would join the chain.
+		if !single && !lastFits && endsInBrokenLiteral(v.Right) && !anyPartComments(parts) &&
+			fits(Concat(head, chainPrefix(parts[:len(parts)-1])), nil, width-col) && fits(Nil(), inline, width-col) {
 			return inline
 		}
 		return broken
 	})
+}
+
+// endsInBrokenLiteral reports whether n's right edge is a bracketed literal
+// or pattern that keeps a line break after its opening bracket
+// (brokenAfterOpen): the operand of a `not`, the right operand of an
+// operator other than `|>`, or the pattern of an `is`.
+func endsInBrokenLiteral(n ast.Node) bool {
+	for {
+		if hasDangling(n) || itemComments(n) != nil {
+			return false
+		}
+		switch v := n.(type) {
+		case *ast.Unary:
+			n = v.Right
+		case *ast.Binary:
+			if v.Op == "|>" {
+				return false
+			}
+			n = v.Right
+		case *ast.Is:
+			n = v.Pattern
+		case *ast.StructLit, *ast.ListLit, *ast.VectorLit, *ast.SetLit, *ast.MapLit, *ast.StructPattern:
+			return true
+		default:
+			return false
+		}
+	}
+}
+
+// chainPrefix writes parts as emitBinary's flat layout does, each operator
+// and right operand after a space.
+func chainPrefix(parts []binaryPart) Doc {
+	var d Doc = Nil()
+	for _, part := range parts {
+		d = Concat(d, Text(" "), Text(part.op), Text(" "), part.right)
+	}
+	return d
+}
+
+// anyPartComments reports whether a comment is written before any of
+// parts' operators.
+func anyPartComments(parts []binaryPart) bool {
+	for _, part := range parts {
+		if len(part.comments) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // trailingBeforeOperator is the text of each line comment written after
