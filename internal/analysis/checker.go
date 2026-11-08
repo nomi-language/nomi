@@ -12298,6 +12298,10 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 		if c.updateMissing(n) {
 			c.checkUpdateBuildable(n, h)
 		}
+		// The update's value is of its base's type, so each label it writes
+		// is a reference to the base's field: go-to-definition on
+		// `updated.count` and on the `count:` here reach the same label.
+		c.recordAnonLitFieldLabels(n, h)
 		return h
 	default:
 		line, col := n.SpreadLine, n.SpreadCol
@@ -12950,12 +12954,15 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 		return TypeUnit
 	}
 
+	_, anon := valTy.(*AnonStructType)
 	for _, f := range n.Fields {
 		var fieldType Type
+		var field FieldDef
 		found := false
 		for _, sf := range fields {
 			if sf.Name == f.Name {
 				fieldType = sf.Type
+				field = sf
 				found = true
 				break
 			}
@@ -12982,6 +12989,21 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 		// same position fights the binding for semantic-token coloring.
 		bindingLine := structPatternFieldBindingLine(f, n.Line)
 		punning := f.Binding == f.Name && f.NameLine == bindingLine && f.NameCol == f.BindingCol
+		// An anonymous struct's field read here is a reference to where
+		// its literal or type declares it (anonFieldDeclared): the key, or
+		// for a punned field the label PunnedFieldLabels keeps beside the
+		// binding, as a punned literal label is kept.
+		if anon && f.NameLine > 0 && fieldType != nil && !IsSynthesizedLine(f.NameLine) {
+			if decl := c.anonFieldDeclared(field); decl != nil {
+				pos := Pos{Line: f.NameLine, Col: f.NameCol}
+				if punning {
+					c.fa.setPunnedFieldLabel(pos, decl)
+				} else {
+					c.fa.References[pos] = decl
+				}
+				continue
+			}
+		}
 		if f.NameLine > 0 && fieldType != nil && !punning {
 			c.fa.References[Pos{Line: f.NameLine, Col: f.NameCol}] = &Symbol{
 				Name: f.Name,
@@ -14447,19 +14469,10 @@ func fieldTypeFromObject(c *checker, objTy Type, fieldName string, fieldPos Pos)
 	case *AnonStructType:
 		for _, f := range ty.Fields {
 			if f.Name == fieldName {
-				// The field the anonymous type's annotation declares, when
-				// it is in this file; otherwise a field Symbol at the access
+				// The field the anonymous type's annotation or literal
+				// declares; with none, a field Symbol at the access
 				// position, so hover still renders `x: Int`.
-				if decl := c.anonFieldDecl(f); decl != nil {
-					c.fa.References[fieldPos] = decl
-					return f.Type, true
-				}
-				c.fa.References[fieldPos] = &Symbol{
-					Name: f.Name,
-					Kind: SymbolField,
-					Pos:  fieldPos,
-					Type: f.Type,
-				}
+				c.fa.References[fieldPos] = c.anonFieldRef(f, fieldPos)
 				return f.Type, true
 			}
 		}
@@ -18422,11 +18435,11 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 				continue
 			}
 			seen[f.Name] = true
-			fields = append(fields, FieldDef{Name: f.Name, Type: ty})
+			fields = append(fields, c.literalFieldDef(f, ty))
 			// Register a SymbolField at the field name's position so hover
-			// shows `x: Int`. There's no declaration to point at — the anon
-			// struct's fields are inferred from the literal — so the Symbol
-			// owns its own Pos and Type.
+			// shows `x: Int`. The literal declares the field: the Symbol
+			// owns its own Pos and Type, and a field access on the value
+			// refers here (anonFieldRef).
 			// A punned label (`#{x}`) is also the read of `x`, which is
 			// what References keeps there.
 			if f.Line > 0 {
@@ -19115,11 +19128,14 @@ func (c *checker) recordLitFieldLabelTypes(n *ast.StructLit, fields []FieldDef, 
 // where a declaration exists.
 //
 // The expected field's declaration is its Line/Col (FieldDef), where
-// resolveTypeExpr recorded a SymbolField in the declaring file's References.
-// Only a declaration in THIS file is linked (anonFieldDecl): a position alone
-// does not say which file declared it, and a label pointed at another file's
-// position with no SourceFile would send go-to-definition to the same line and
-// column here.
+// resolveTypeExpr or checkStructLit recorded a SymbolField in the declaring
+// file's References. A type expression's field is linked only when it is in
+// THIS file (anonFieldDecl): its position alone does not say which file
+// declared it, and a label pointed at another file's position with no
+// SourceFile would send go-to-definition to the same line and column here.
+// A literal's field names its file (FieldDef.File), so it is linked from any
+// file (anonFieldDeclared). A struct update's labels are linked the same way,
+// to the fields of its base (checkStructUpdateLit).
 //
 // A nested anonymous literal whose field is declared with an anonymous type
 // is linked the same way. The literal's type checking is unchanged: this
@@ -19147,7 +19163,7 @@ func (c *checker) recordAnonLitFieldLabels(n *ast.StructLit, expected *AnonStruc
 				c.recordAnonLitFieldLabels(lit, inner)
 			}
 		}
-		sym := c.anonFieldDecl(*decl)
+		sym := c.anonFieldDeclared(*decl)
 		if sym == nil {
 			continue
 		}
@@ -19161,13 +19177,13 @@ func (c *checker) recordAnonLitFieldLabels(n *ast.StructLit, expected *AnonStruc
 }
 
 // anonFieldDecl returns the symbol recorded where an anonymous struct type
-// written in this file declares field f, or nil when f has no such
-// declaration here (an inferred field, or a type written in another file).
-// Its Type is f's type at this use, which differs from the declared one only
-// under generic substitution; the copy keeps Name and Pos, which is what
-// references and go-to-definition match on.
+// or literal written in this file declares field f, or nil when f has no
+// such declaration here (an inferred field, or one declared in another
+// file). Its Type is f's type at this use, which differs from the declared
+// one only under generic substitution; the copy keeps Name and Pos, which is
+// what references and go-to-definition match on.
 func (c *checker) anonFieldDecl(f FieldDef) *Symbol {
-	if f.Line == 0 || c.fa == nil {
+	if f.Line == 0 || c.fa == nil || f.File != "" && f.File != c.fa.FilePath {
 		return nil
 	}
 	sym := c.fa.References[Pos{Line: f.Line, Col: f.Col}]
@@ -19180,6 +19196,53 @@ func (c *checker) anonFieldDecl(f FieldDef) *Symbol {
 		return &cp
 	}
 	return sym
+}
+
+// anonFieldRef is the symbol a use of field f of an anonymous struct, at
+// pos, refers to: the field's declaration when this file holds it
+// (anonFieldDecl), and when a literal in another user file declares it, a
+// symbol standing for that label, which names the file as its source as an
+// imported declaration's symbol does. So go-to-definition on
+// `routes.public.home` opens routes.nomi at `home:`, and references and
+// rename match the label's own symbol there by name, file and position.
+// With no declaration it is a field symbol at the use, which hover reads
+// and which marks the use as one with no declaration (Undeclared).
+func (c *checker) anonFieldRef(f FieldDef, pos Pos) *Symbol {
+	if decl := c.anonFieldDeclared(f); decl != nil {
+		return decl
+	}
+	return &Symbol{Name: f.Name, Kind: SymbolField, Pos: pos, Type: f.Type, Undeclared: true}
+}
+
+// anonFieldDeclared is anonFieldRef's symbol for a field with a known
+// declaration, and nil for one without.
+func (c *checker) anonFieldDeclared(f FieldDef) *Symbol {
+	if decl := c.anonFieldDecl(f); decl != nil {
+		return decl
+	}
+	if f.Line > 0 && f.File != "" && c.fa != nil && f.File != c.fa.FilePath {
+		return &Symbol{
+			Name:       f.Name,
+			Kind:       SymbolField,
+			Pos:        Pos{Line: f.Line, Col: f.Col},
+			SourceFile: f.File,
+			Type:       f.Type,
+		}
+	}
+	return nil
+}
+
+// literalFieldDef is the field an anonymous literal's label f declares, of
+// type ty. Its position is the label's, and its File this file's path when
+// this is a user file with one: a use in another file finds the label by
+// them. A label in the stdlib or the synthesized band declares no position.
+func (c *checker) literalFieldDef(f ast.StructFieldVal, ty Type) FieldDef {
+	def := FieldDef{Name: f.Name, Type: ty}
+	if f.Line <= 0 || IsSynthesizedLine(f.Line) || c.fa == nil || IsStdlibKey(c.fa.Origin) {
+		return def
+	}
+	def.Line, def.Col, def.File = f.Line, f.Col, c.fa.FilePath
+	return def
 }
 
 // anonStructLitOf returns node as a plain anonymous struct literal (no type
