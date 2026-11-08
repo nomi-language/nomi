@@ -1848,6 +1848,14 @@ The rules:
   `` a type parameter's default can't name a type parameter (`A`) ``. It is
   resolved where the declaration is, so it may name a type the file using
   the declaration does not import.
+- A default may name its own declaration only with every argument
+  written. `struct Box<T = List<Box<Int>>>` is fine, since `Box<Int>` takes
+  no default. `struct Box<T = Box>` would expand forever (`Box<Box<Box<…>>>`)
+  and is an error at the default:
+  `` `Box`'s default for `T` names `Box` itself, which would never end; write the argument where `Box` is used ``.
+  The same holds for a cycle through another declaration's default
+  (`struct A<T = B>` and `struct B<U = A>`), reported at one default on it:
+  `` `B`'s default for `U` names `A`, whose default names `B` again, which would never end; write the argument where `A` is used ``.
 - A function's type parameters take none, since a call infers them:
   `` a function's type parameter can't have a default; a call infers `T` ``.
 - A default fills a type position only: an annotation, a parameter or result

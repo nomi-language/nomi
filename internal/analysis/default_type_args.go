@@ -26,8 +26,9 @@ func newUnbuilt(tps []ast.TypeParam) *unbuiltDecl {
 }
 
 // resolveTypeParamDefaults gives each parameter of tps that names a default
-// its type, on the parameter's own TypeParam_ in tp.
-func resolveTypeParamDefaults(fa *FileAnalysis, reg *TypeRegistry, tps []ast.TypeParam, tp map[string]*TypeParam_) []TypeError {
+// its type, on the parameter's own TypeParam_ in tp. name is the
+// declaration's, whose shell is not built yet.
+func resolveTypeParamDefaults(fa *FileAnalysis, reg *TypeRegistry, name string, tps []ast.TypeParam, tp map[string]*TypeParam_) []TypeError {
 	var errs []TypeError
 	for _, p := range tps {
 		if p.Default == nil {
@@ -49,7 +50,164 @@ func resolveTypeParamDefaults(fa *FileAnalysis, reg *TypeRegistry, tps []ast.Typ
 			def.Default = resolved
 		}
 	}
+	return append(errs, rejectEndlessDefaults(reg.Lookup(name), name, tps, tp)...)
+}
+
+// A default that names its own declaration and leaves an argument to a
+// default, `struct Box<T = Box>`, would expand forever: `Box` is
+// `Box<Box>`, which is `Box<Box<Box>>`, and so on. So would one that comes
+// back through another declaration's default (`A<T = B>`, `B<U = A>`) or
+// through another of its own parameters' defaults. A use that writes every
+// argument, `Box<T = List<Box<Int>>>`, takes no default and is an ordinary
+// type.
+//
+// A use resolved before its declaration is built is an instance that
+// building completes with the defaults (unbuilt_decl.go). Completing an
+// instance with a default that contains the instance is what makes the
+// expansion endless, as a cycle of type arguments, so this looks for
+// exactly that while the declaration's defaults are resolved and it is not
+// built yet: a default that reaches, through type arguments, an instance of
+// the declaration that leaves out a parameter whose default leads back to
+// it. A cycle through several declarations closes at the build of the last
+// of them, since the instances on the way are completed by then, so the
+// error is at that one's default.
+
+// rejectEndlessDefaults is the error at each parameter of the declaration
+// self whose default expands forever. The parameter's default becomes Unit,
+// so building self makes no cycle.
+func rejectEndlessDefaults(self Type, name string, tps []ast.TypeParam, tp map[string]*TypeParam_) []TypeError {
+	_, u, _ := nominalParts(self)
+	if u == nil {
+		return nil
+	}
+	// leaves[i] is each parameter that a use of self in i's default leaves
+	// to its default, with the declarations it is reached through.
+	type leave struct {
+		param int
+		via   []string
+	}
+	leaves := make([][]leave, len(tps))
+	for i, p := range tps {
+		def := tp[p.Name]
+		if def == nil || def.Default == nil {
+			continue
+		}
+		seen := map[Type]bool{}
+		var walk func(t Type, via []string)
+		walk = func(t Type, via []string) {
+			if t == nil || seen[t] {
+				return
+			}
+			seen[t] = true
+			switch tt := t.(type) {
+			case *ListType:
+				walk(tt.Elem, via)
+			case *MapType:
+				walk(tt.Key, via)
+				walk(tt.Val, via)
+			case *TupleType:
+				for _, e := range tt.Elems {
+					walk(e, via)
+				}
+			case *FuncType:
+				for _, e := range tt.Params {
+					walk(e, via)
+				}
+				walk(tt.Return, via)
+			}
+			args, iu, ok := nominalParts(t)
+			if !ok {
+				return
+			}
+			if iu == u {
+				for j := len(args); j < len(tps); j++ {
+					leaves[i] = append(leaves[i], leave{j, via})
+				}
+			}
+			_, _, defs := typeParamShape(t)
+			for k, a := range args {
+				// An argument that is its parameter's default came from
+				// the declaration's default, which the path goes through.
+				if k < len(defs) && defs[k] != nil && defs[k] == a {
+					walk(a, append(append([]string(nil), via...), nominalName(t)))
+				} else {
+					walk(a, via)
+				}
+			}
+		}
+		walk(def.Default, nil)
+	}
+	var errs []TypeError
+	for i, p := range tps {
+		// Does i's default lead back to i, directly or through the
+		// defaults of the parameters the uses on the way leave out?
+		var via []string
+		found := false
+		visited := map[int]bool{}
+		var reach func(k int, path []string)
+		reach = func(k int, path []string) {
+			for _, l := range leaves[k] {
+				if found {
+					return
+				}
+				next := append(append([]string(nil), path...), l.via...)
+				if l.param == i {
+					found, via = true, next
+					return
+				}
+				if !visited[l.param] {
+					visited[l.param] = true
+					reach(l.param, next)
+				}
+			}
+		}
+		reach(i, nil)
+		if !found {
+			continue
+		}
+		msg := fmt.Sprintf("`%s`'s default for `%s` names `%s` itself, which would never end; write the argument where `%s` is used",
+			name, p.Name, name, name)
+		if len(via) > 0 {
+			msg = fmt.Sprintf("`%s`'s default for `%s` names `%s`, whose default names `%s` again, which would never end; write the argument where `%s` is used",
+				name, p.Name, via[0], name, via[0])
+		}
+		errs = append(errs, TypeError{Line: p.Line, Col: p.Col, Message: msg})
+		tp[p.Name].Default = TypeUnit
+	}
 	return errs
+}
+
+// nominalParts answers the type arguments of a struct, enum, distinct type
+// or interface, and the unbuiltDecl it shares with its declaration while
+// that is not built.
+func nominalParts(t Type) (args []Type, u *unbuiltDecl, ok bool) {
+	switch n := t.(type) {
+	case *StructType:
+		return n.TypeArgs, n.unbuilt, true
+	case *EnumType:
+		return n.TypeArgs, n.unbuilt, true
+	case *DistinctType:
+		return n.TypeArgs, n.unbuilt, true
+	case *InterfaceType:
+		return n.TypeArgs, n.unbuilt, true
+	}
+	return nil, nil, false
+}
+
+// nominalName is the declared name of a struct, enum, distinct type or
+// interface.
+func nominalName(t Type) string {
+	switch n := t.(type) {
+	case *StructType:
+		return n.Name
+	case *EnumType:
+		return n.Name
+	case *DistinctType:
+		return n.Name
+	case *InterfaceType:
+		return n.Name
+	}
+	return ""
 }
 
 // namedTypeParam answers the first of tps that te names.
