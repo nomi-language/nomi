@@ -139,14 +139,15 @@ package std
 // was built earlier, which the eager build's order leaves untyped.
 //
 // On an Apple M2 Max shared with other work a built `nomi` runs hello world
-// with no program record in a median of 44 ms, against 113 ms before the
-// import help read the artifact (std_exports.go) and 119 ms with every
-// module built. Of the std setup, the base modules' build is about 17 ms,
-// the StdBase 5 ms and the artifact read 1.2 ms; the facts decode while the
-// build runs. The setup runs at a GC target of 400 (setupGC). A machine
-// decodes its CLDR data only when a frame first reads it
-// (cldrdata.NewLazyStore). Most of what remains is the sweeps over the base
-// modules' declarations and the 35 MB they allocate.
+// with no program record in a median of 28 ms of wall time, against 44 ms
+// when it built the base modules and 113 ms before the import help read
+// the artifact (std_exports.go). The std setup is about 9 ms: reading the
+// base modules' state 7 ms (16 MB), which replaced their build (17 ms) and
+// their StdBase (5 ms), and the artifact and state files the rest; the
+// facts decode on another goroutine, needed only by a module built later.
+// The setup runs at a GC target of 400 (setupGC), and the state's decode
+// with the collector off. A machine decodes its CLDR data only when a frame
+// first reads it (cldrdata.NewLazyStore).
 
 import (
 	"fmt"
