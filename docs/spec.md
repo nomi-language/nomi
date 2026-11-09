@@ -7918,7 +7918,7 @@ test "new user" {
 
 Taught in [Testing](/testing/#groups-and-setup).
 
-`group "name" { ... }` holds tests that share a clock, a boot or a setup. It holds at most one `clock` line, at most one `boot` line, at most one `setup`, and its `test` blocks. Each part is optional and may stand anywhere among the tests; they run in a fixed order whatever their position.
+`group "name" { ... }` holds tests that share a clock, a boot or a setup. It holds at most one `clock` line, at most one `boot` line, at most one `setup`, and its `test` blocks, or a `subtests` block that holds them all and runs them once per row (§17 *Subtests in a group*). Each part is optional and may stand anywhere among the tests; they run in a fixed order whatever their position.
 
 ```nomi
 group "defaults" {
@@ -7939,6 +7939,7 @@ group "defaults" {
 | An empty name | `` a `group` name must not be empty; name the group for what its tests share, such as `group "dates"` `` |
 | A second `clock`, `boot` or `setup` | `` a `group` has at most one `setup` line `` (and the same for `clock` and `boot`) |
 | `fn boot` in a group | `` a `group` does not define `fn boot`; it names an entry's boot on a `boot` line, such as `boot server.boot(startup)` `` |
+| Anything else in a group body | `` a group body may contain only clock, boot, setup, subtests and test declarations `` |
 | A `boot` line that calls anything but an entry's boot | `` `boot` in a `group` calls an entry's boot, the `fn boot` of a file that defines `fn main`, such as `boot server.boot(startup)`; `helpers.make_app` is not one `` |
 
 `group` is a keyword only at the top level of a file, before a name string or a `{`. Anywhere else it is an ordinary name, so `group = Iter.group_by(...)` works.
@@ -8147,6 +8148,41 @@ A row whose name trapped is listed under the rendered row with `its name trapped
 ```
 
 **Cases.** Each row a test runs is a case in the run's totals. A test that runs `subtests` counts as many cases as rows it ran, summed over its statements, and a test with none counts one. A failed row is a failed case and a passing row a passed one, so 9 rows of which 1 failed add `8 passed, 1 failed`. A failure outside every row (an assertion after the rows, or a trap in a row) is one more failed case. A passing test prints one `ok` line with its count, `ok palindrome_test.nomi :: determines palindromes (3 cases)`.
+
+### Subtests in a group
+
+Taught in [Testing](/testing/#subtests-in-a-group).
+
+`subtests rows, pattern { ... }` written in a `group` holds the group's `clock`, `boot` and `setup` lines and its tests, and runs all of them once per row, with `pattern` bound to the row in the `boot` line, the `setup` and every test. Each row's tests are cases of their own, and each starts fresh as any test of a group does: for each row and each test, the clock is selected, the `boot` line runs with that row, then the `setup`, then the test's body. The boot is the entry's `fn boot`, run once for each case.
+
+```nomi
+import {
+    server
+    server.App
+}
+
+group "todo api" {
+    subtests ["memory", "sqlite"], store {
+        boot server.boot(Startup{env: %{"STORE" => store}})
+
+        test "boots the row's store" {
+            assert App.store == store
+        }
+    }
+}
+```
+
+A case is named with its row after the group's name, in brackets: `todo api [memory] / boots the row's store`, then `todo api [sqlite] / boots the row's store`, rows in order and, within a row, the tests in order. A row that is a String is named by its text. `subtests rows, pattern, name { ... }` names a row by a column: `name` is a name the pattern binds to a String in every row, as in `subtests [("memory", 1), ("sqlite", 4)], (store, workers), store`. Any other row is named as a `values:` row renders it: `[2]`, `[("memory", 1)]`. A test inside may run a `subtests` statement of its own, whose rows count as that case's cases (*Cases* above), so the group's cases are its rows times its tests, each counted as its own statements' rows. `nomi test --line` at the `subtests` line, as at the group's, runs the whole group, and at a test, that test for every row.
+
+The rows are read when the tests are collected, before anything runs, because each row's cases are named and counted then. So:
+
+- The rows are a list literal: `` the rows of a `subtests` block in a `group` are a list literal, such as `["memory", "sqlite"]`: each row's tests are named and counted when the tests are collected, before anything runs ``. A test that needs computed rows runs a `subtests` statement in its body.
+- Each row is a literal value, a String without interpolation, an Int or Float with or without a `-`, `True` or `False`, or a tuple of them: `` a row of a `subtests` block in a `group` is a literal value, read when the tests are collected: a String, a number, True or False, or a tuple of them ``. A `?` in a row is `` `?` cannot be used in a row of a `subtests` block in a `group`: the rows are literal values, read when the tests are collected ``.
+- The pattern must match every row, as a statement's must: `` a `subtests` pattern must match every row; bind it with a name or an irrefutable pattern and match it in the body ``.
+- A name is a String column of the pattern: `` the name of a row of a `subtests` block in a `group` is a String column its pattern binds, such as `subtests [("memory", 1)], (store, workers), store` ``, and a column of another type is `` the name of a `subtests` row must be a String, got Int ``.
+- The block is the group's only item, so every item runs once per row and none runs without one: `` a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row ``.
+- Rows have two dimensions at most: a group's row, and a statement's row in one of its tests. A block inside the block is `` `subtests` in a group cannot hold another `subtests`: each row of the outer one boots the group once ``; write the rows as tuples instead, as in `subtests [("memory", 1), ("sqlite", 2)], (store, workers) { ... }`.
+- In a group, `subtests` is a keyword where an item starts with it and an expression follows on its line.
 
 ## 18. Typed literals and keyword declarations
 

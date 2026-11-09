@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 712
-declared-cases 4010
+records 713
+declared-cases 4026
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -345,6 +345,24 @@ T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: an injected failure's opera
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: walk and glob find the files under a directory
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a task inside within is confined too
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a File handle left open is in ran.open
+T test result: ok. 16 passed, 0 failed
+T
+C 02-testing/group_subtests_test.nomi
+E 0
+N 16
+H f6cb67380fccc3ea2b694d423a3891fb6557ae4f4a96128ddf7be23d8db85769
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: stores [memory] / each row boots its own store
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: stores [memory] / code that reads the app sees the row's boot
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: stores [sqlite] / each row boots its own store
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: stores [sqlite] / code that reads the app sees the row's boot
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: row in the setup [2] / the setup reads the row
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: row in the setup [3] / the setup reads the row
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: named rows [one] / a tuple row binds every column
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: named rows [three] / a tuple row binds every column
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: rows of tests with their own subtests [(1, 2)] / each statement row is a case (3 cases)
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: rows of tests with their own subtests [(2, 4)] / each statement row is a case (3 cases)
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: a virtual clock per row [1] / waits without taking time
+T ok <root>/tests/02-testing/group_subtests_test.nomi :: a virtual clock per row [5] / waits without taking time
 T test result: ok. 16 passed, 0 failed
 T
 C 02-testing/io_capture_test.nomi

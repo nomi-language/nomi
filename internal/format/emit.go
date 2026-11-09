@@ -1730,6 +1730,16 @@ func emitTestDecl(v *ast.TestDecl) Doc {
 	if len(items) > 0 {
 		body = []Doc{emitStatementSequence(items)}
 	}
+	if st := v.Subtests; st != nil {
+		// The group's items are the block's, which is the group's only
+		// item.
+		header := Concat(Text("subtests "), emit(st.Rows), Text(", "), emitSubtestsPattern(st.Pattern))
+		if st.Name != nil {
+			header = Concat(header, Text(", "), emit(st.Name))
+		}
+		block := Concat(header, Text(" "), emitDocsBlockForceBroken(body, st.EndTrivia))
+		body = []Doc{emitWithTriviaParts(block, withoutBlankTrivia(st.Leading), st.Trailing)}
+	}
 	return Concat(Text("group "), Text(encodeNomiString(v.Name)), Text(" "), emitDocsBlockForceBroken(body, v.Body.GetTrailing()))
 }
 

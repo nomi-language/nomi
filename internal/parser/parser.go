@@ -4390,6 +4390,7 @@ func (p *Parser) parseTestDecl() (ast.Node, error) {
 	var clockCol int
 	var clockLeading []ast.Trivia
 	var clockTrailing []ast.Trivia
+	var subtests *ast.GroupSubtests
 	var body *ast.Block
 	if group {
 		parsed, err := p.parseGroupBody()
@@ -4408,6 +4409,7 @@ func (p *Parser) parseTestDecl() (ast.Node, error) {
 		clockCol = parsed.clockCol
 		clockLeading = parsed.clockLeading
 		clockTrailing = parsed.clockTrailing
+		subtests = parsed.subtests
 	} else {
 		bodyNode, err := p.parseBlock()
 		if err != nil {
@@ -4419,6 +4421,7 @@ func (p *Parser) parseTestDecl() (ast.Node, error) {
 	testDecl := &ast.TestDecl{
 		Name:           name,
 		Group:          group,
+		Subtests:       subtests,
 		Clock:          clock,
 		ClockLine:      clockLine,
 		ClockCol:       clockCol,
@@ -4487,25 +4490,78 @@ type groupBody struct {
 	clockCol      int
 	clockLeading  []ast.Trivia
 	clockTrailing []ast.Trivia
+	subtests      *ast.GroupSubtests
 }
 
 // parseGroupBody parses a group's body: at most one `clock`, one `boot` and
-// one `setup` line, and its `test` blocks, in any order. The lines run in a
-// fixed order whatever their position, so position means nothing; `nomi fmt`
-// moves them to the top. Groups do not nest.
+// one `setup` line, and its `test` blocks, in any order, or a `subtests`
+// block that holds them all. The lines run in a fixed order whatever their
+// position, so position means nothing; `nomi fmt` moves them to the top.
+// Groups do not nest.
 func (p *Parser) parseGroupBody() (groupBody, error) {
 	tok := p.peek()
 	p.advance() // consume LBRACE
 
 	var children []ast.Node
 	var out groupBody
-	var endTrivia []ast.Trivia
+	endTrivia, err := p.parseGroupItems(&out, &children, nil)
+	if err != nil {
+		return out, err
+	}
+	if p.atEnd() || p.peek().Type != token.RBRACE {
+		return out, errorAt(tok.Line, tok.Col, "expected '}' to close group body")
+	}
+	closeTok := p.peek()
+	p.advance() // consume RBRACE
 
+	block := &ast.Block{
+		Stmts:   children,
+		Line:    tok.Line,
+		Col:     tok.Col,
+		EndLine: closeTok.Line,
+		EndCol:  closeTok.Col,
+	}
+	for _, t := range endTrivia {
+		block.AddTrailing(t)
+	}
+	out.block = block
+	return out, nil
+}
+
+// groupSubtestsAloneMsg is the error at a group item beside a `subtests`
+// block: the block repeats the group's items once per row, so an item
+// outside it would run with no row, and a group that boots per row in one
+// place and once in another reads as one group and runs as two.
+const groupSubtestsAloneMsg = "a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row"
+
+// parseGroupItems parses a group body's items up to its closing brace,
+// which it leaves unconsumed, and answers the comments before the brace.
+// rows is the `subtests` block the items are inside, or nil for the
+// group's own body.
+func (p *Parser) parseGroupItems(out *groupBody, children *[]ast.Node, rows *ast.GroupSubtests) ([]ast.Trivia, error) {
+	items := 0
 	for {
 		leading := p.collectLeadingTrivia()
 		if p.atEnd() || p.peek().Type == token.RBRACE {
-			endTrivia = leading
-			break
+			return leading, nil
+		}
+		if rows == nil && out.subtests != nil {
+			return nil, errorAt(p.peek().Line, p.peek().Col, groupSubtestsAloneMsg)
+		}
+		items++
+
+		if p.atGroupSubtests() {
+			kw := p.peek()
+			if rows != nil {
+				return nil, errorAt(kw.Line, kw.Col, "`subtests` in a group cannot hold another `subtests`: each row of the outer one boots the group once")
+			}
+			if items > 1 {
+				return nil, errorAt(kw.Line, kw.Col, groupSubtestsAloneMsg)
+			}
+			if err := p.parseGroupSubtests(out, children, leading); err != nil {
+				return nil, err
+			}
+			continue
 		}
 
 		// `clock Clock.Virtual` / `clock Clock.System` selects which clock the tests
@@ -4513,15 +4569,15 @@ func (p *Parser) parseGroupBody() (groupBody, error) {
 		if p.peek().Type == token.IDENT && p.peek().Lexeme == "clock" {
 			clockTok := p.peek()
 			if out.clock != nil {
-				return out, errorAt(clockTok.Line, clockTok.Col, "a `group` has at most one `clock` line")
+				return nil, errorAt(clockTok.Line, clockTok.Col, "a `group` has at most one `clock` line")
 			}
 			p.advance() // consume contextual clock
 			if p.atEnd() || p.peek().Line != clockTok.Line || !canStartRangeOperand(p.peek().Type) {
-				return out, errorAt(clockTok.Line, clockTok.Col, "expected a clock after `clock`, such as `clock Clock.Virtual`")
+				return nil, errorAt(clockTok.Line, clockTok.Col, "expected a clock after `clock`, such as `clock Clock.Virtual`")
 			}
 			clockNode, err := p.parseExpr(1)
 			if err != nil {
-				return out, err
+				return nil, err
 			}
 			// The expected type is known here, so `.Virtual` resolves
 			// without an import — the same parse-time stamp param defaults
@@ -4539,7 +4595,7 @@ func (p *Parser) parseGroupBody() (groupBody, error) {
 
 		if p.peek().Type == token.FN && p.peekAt(1).Lexeme == "boot" {
 			fnTok := p.peek()
-			return out, errorAt(fnTok.Line, fnTok.Col, "a `group` does not define `fn boot`; it names an entry's boot on a `boot` line, such as `boot server.boot(startup)`")
+			return nil, errorAt(fnTok.Line, fnTok.Col, "a `group` does not define `fn boot`; it names an entry's boot on a `boot` line, such as `boot server.boot(startup)`")
 		}
 
 		// `boot server.boot(startup)` names the entry boot each test in
@@ -4547,15 +4603,15 @@ func (p *Parser) parseGroupBody() (groupBody, error) {
 		if p.peek().Type == token.IDENT && p.peek().Lexeme == "boot" && p.peekAt(1).Line == p.peek().Line {
 			bootTok := p.peek()
 			if out.boot != nil {
-				return out, errorAt(bootTok.Line, bootTok.Col, "a `group` has at most one `boot` line")
+				return nil, errorAt(bootTok.Line, bootTok.Col, "a `group` has at most one `boot` line")
 			}
 			p.advance() // consume contextual boot
 			if p.atEnd() || p.peek().Line != bootTok.Line || !canStartRangeOperand(p.peek().Type) {
-				return out, errorAt(bootTok.Line, bootTok.Col, "expected a call to an entry's boot after `boot`, such as `boot server.boot(startup)`")
+				return nil, errorAt(bootTok.Line, bootTok.Col, "expected a call to an entry's boot after `boot`, such as `boot server.boot(startup)`")
 			}
 			bootNode, err := p.parseExpr(1)
 			if err != nil {
-				return out, err
+				return nil, err
 			}
 			out.boot = bootNode
 			out.bootLine = bootTok.Line
@@ -4570,15 +4626,15 @@ func (p *Parser) parseGroupBody() (groupBody, error) {
 		if p.peek().Type == token.IDENT && p.peek().Lexeme == "setup" {
 			setupTok := p.peek()
 			if out.setup != nil {
-				return out, errorAt(setupTok.Line, setupTok.Col, "a `group` has at most one `setup` line")
+				return nil, errorAt(setupTok.Line, setupTok.Col, "a `group` has at most one `setup` line")
 			}
 			p.advance() // consume contextual setup
 			if p.atEnd() || p.peek().Line != setupTok.Line || !canStartRangeOperand(p.peek().Type) {
-				return out, errorAt(setupTok.Line, setupTok.Col, "expected setup expression")
+				return nil, errorAt(setupTok.Line, setupTok.Col, "expected setup expression")
 			}
 			setupNode, err := p.parseExpr(1)
 			if err != nil {
-				return out, err
+				return nil, err
 			}
 			if _, ok := setupNode.(*ast.Block); !ok {
 				setupNode = &ast.Block{
@@ -4601,42 +4657,85 @@ func (p *Parser) parseGroupBody() (groupBody, error) {
 
 		if p.atGroupStart() {
 			nested := p.peek()
-			return out, errorAt(nested.Line, nested.Col, "a `group` cannot contain another `group`; write a sibling group instead")
+			return nil, errorAt(nested.Line, nested.Col, "a `group` cannot contain another `group`; write a sibling group instead")
 		}
 
 		if p.peek().Type != token.TEST {
-			return out, errorAt(p.peek().Line, p.peek().Col, "a group body may contain only clock, boot, setup, and test declarations")
+			return nil, errorAt(p.peek().Line, p.peek().Col, "a group body may contain only clock, boot, setup, subtests and test declarations")
 		}
 
 		start := p.pos
 		node, err := p.parseTestDecl()
 		if err != nil {
-			return out, err
+			return nil, err
 		}
 		p.recordSpan(node, start)
 		trailing := p.collectTrailingComment(node.LineNum())
 		attachTrivia(node.(ast.HasTrivia), leading, trailing)
-		children = append(children, node)
+		*children = append(*children, node)
 	}
+}
 
+// atGroupSubtests reports whether the cursor, at the start of a group item,
+// is on a `subtests` block: the word, then after a space an expression on
+// its line. Nothing else in a group body starts with a name, so the word is
+// the block's keyword here before its comma is seen.
+func (p *Parser) atGroupSubtests() bool {
+	if p.atEnd() {
+		return false
+	}
+	tok, next := p.peek(), p.peekAt(1)
+	return tok.Type == token.IDENT && tok.Lexeme == "subtests" &&
+		next.Line == tok.Line && next.Col != tok.Col+len(tok.Lexeme) && canStartRangeOperand(next.Type)
+}
+
+// parseGroupSubtests parses a group's `subtests rows, pattern, name { ... }`
+// block, with the cursor at the keyword: its header into out.subtests and
+// its items into out and children. leading is the comments above it.
+func (p *Parser) parseGroupSubtests(out *groupBody, children *[]ast.Node, leading []ast.Trivia) error {
+	start := p.pos
+	kw := p.peek()
+	p.advance() // consume the contextual `subtests`
+	rows, err := p.parseExpr(1)
+	if err != nil {
+		return err
+	}
+	if p.atEnd() || p.peek().Type != token.COMMA {
+		return errorAt(kw.Line, kw.Col, "expected a comma and a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store { ... }`")
+	}
+	comma := p.peek()
+	p.advance() // consume COMMA
+	if p.atEnd() || p.peek().Line != comma.Line || !canStartPatternAssertion(p.peek().Type) {
+		return errorAt(kw.Line, kw.Col, "expected a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store { ... }`")
+	}
+	pattern, err := p.parseSinglePattern()
+	if err != nil {
+		return err
+	}
+	name, err := p.parseSubtestsName(kw)
+	if err != nil {
+		return err
+	}
+	if p.atEnd() || p.peek().Type != token.LBRACE {
+		return errorAt(kw.Line, kw.Col, "expected '{' for the `subtests` block after its pattern")
+	}
+	p.advance() // consume LBRACE
+	gs := &ast.GroupSubtests{Rows: rows, Pattern: pattern, Name: name, Line: kw.Line, Col: kw.Col}
+	attachTrivia(gs, leading, nil)
+	out.subtests = gs
+	endTrivia, err := p.parseGroupItems(out, children, gs)
+	if err != nil {
+		return err
+	}
 	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return out, errorAt(tok.Line, tok.Col, "expected '}' to close group body")
+		return errorAt(kw.Line, kw.Col, "expected '}' to close the `subtests` block")
 	}
 	closeTok := p.peek()
 	p.advance() // consume RBRACE
-
-	block := &ast.Block{
-		Stmts:   children,
-		Line:    tok.Line,
-		Col:     tok.Col,
-		EndLine: closeTok.Line,
-		EndCol:  closeTok.Col,
-	}
-	for _, t := range endTrivia {
-		block.AddTrailing(t)
-	}
-	out.block = block
-	return out, nil
+	gs.EndTrivia = endTrivia
+	gs.EndLine, gs.EndCol = closeTok.Line, closeTok.Col
+	p.recordSpan(gs, start)
+	return nil
 }
 
 func (p *Parser) parseAssertion() (ast.Node, error) {

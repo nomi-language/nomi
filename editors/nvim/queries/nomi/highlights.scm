@@ -284,6 +284,8 @@
   "refute" @keyword)
 (subtests_statement
   "subtests" @keyword)
+(group_subtests
+  "subtests" @keyword)
 ; Recovery fallback for list-led assertions that can be confused with
 ; `assert <list-pattern> = ...` while editing/highlighting.
 (assertion

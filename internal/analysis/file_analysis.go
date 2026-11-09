@@ -209,6 +209,9 @@ type FileBodies struct {
 	// to the type of its rows: the element type of what it iterates, which
 	// its pattern binds. Nil until the first record.
 	SubtestsRowTypes map[*ast.Subtests]Type
+	// GroupRowTypes maps each group's `subtests` block to the type of its
+	// rows, which its pattern binds. Nil until the first record.
+	GroupRowTypes map[*ast.GroupSubtests]Type
 	// CoveringOrPatterns holds each `or` pattern whose alternatives together
 	// match every value of the type at its position (`.L(n) or .R(n)` over a
 	// two-variant enum), by the coverage rules a `case` applies. The IR

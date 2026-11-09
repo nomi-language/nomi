@@ -284,6 +284,9 @@ var keywordDocs = []keywordDoc{
 	{word: "subtests", form: "subtests rows, pattern { body }",
 		text: "Runs the body once per row, in order, with `pattern` bound to the row. A failed row does not stop the next one.",
 		link: "/testing/#subtests", existing: typedKeyword},
+	{word: "subtests", context: "group", form: "subtests rows, pattern { boot, setup and tests }",
+		text: "Runs the group's boot, setup and tests once per row of literal values, with `pattern` bound to the row. Each row's tests are cases of their own, named `group [row] / test`.",
+		link: "/testing/#subtests-in-a-group"},
 }
 
 // keywordDocFor is the hover of word in context, falling back to its main
@@ -697,6 +700,14 @@ func (k *keywordSite) context() (context, extra string, isKeyword bool) {
 			return 0, 0
 		})
 	case "subtests":
+		if k.declaredAt(func(n ast.Node) (int, int) {
+			if d, ok := n.(*ast.GroupSubtests); ok {
+				return d.Line, d.Col
+			}
+			return 0, 0
+		}) {
+			return "group", "", true
+		}
 		return "", "", k.declaredAt(func(n ast.Node) (int, int) {
 			if d, ok := n.(*ast.Subtests); ok {
 				return d.Line, d.Col
