@@ -54,9 +54,9 @@ A handler is a plain function from a `Request` to a `Response`. A
 [`Router`](/reference/http/#struct-router) picks the handler for each
 request by a `Route`, a method and a path pattern. A route's type says
 what its wildcards hold: `Route<.{id: Uuid}>` for `GET /posts/{id}`, and
-a plain `Route` (`Route<Unit>`) for a route with none. `Route.to_with` hands the handler the
-parameters, each wildcard parsed into its field's type, and `Route.to`
-takes a route with none. A request whose wildcard does not parse gets a
+a plain `Route` (`Route<Unit>`) for a route with none. `Route.to_with`
+hands the handler the parameters, each wildcard parsed into its field's
+type, and `Route.to` takes a route with none. A request whose wildcard does not parse gets a
 404, as one no route matches does, and one that matches only under another
 method a 405. `Route.path_with` fills the parameters into a link. Since a
 handler is a function, a test calls it, or the router, with a request and
@@ -68,7 +68,7 @@ import {
     std::http_testing
 }
 
-fn show(_: Request, user: .{id: Int}) -> Response {
+fn show(Request, user: .{id: Int}) -> Response {
     Response{body: .Text("user ${user.id}")}
 }
 
@@ -177,7 +177,7 @@ What a slot in an attribute, a URL or a
 A handler may return any value whose type implements
 [`ToResponse`](/reference/http/#interface-toresponse): a `Response`, an
 `Html` page, or a `Result` of two such types. A lambda handler that only
-ever answers `Ok(...)` names no error type, and the one it leaves open is
+ever returns `Ok(...)` names no error type, and the one it leaves open is
 `Infallible`, the type with no values. The handler's type,
 `(Request) -> ToResponse`, is named
 [`http.Handler`](/reference/http/#type-handler), which `Router.new`,
@@ -227,7 +227,7 @@ fn find_user(id: Int) -> Result<String, AppError> {
     }
 }
 
-fn show(_: Request, user: .{id: String}) -> Result<Html, AppError> {
+fn show(Request, user: .{id: String}) -> Result<Html, AppError> {
     id =
         String.to_int(user.id)
         |> Maybe.to_result(AppError.BadInput{reason: "not a number: ${user.id}"})?
@@ -242,16 +242,16 @@ fn health(Request) -> Response {
 
 fn main() {
     router = Router.new([Route.to("GET /health", health), Route.to_with("GET /users/{id}", show)])!
-    answer = fn target: String -> Router.serve(router, http_testing.request(.Get, target))
-    dbg Response.text(answer("/users/7"))
-    dbg answer("/users/8").status
-    dbg Response.text(answer("/users/x"))
+    get = fn target: String -> Router.serve(router, http_testing.request(.Get, target))
+    dbg Response.text(get("/users/7"))
+    dbg get("/users/8").status
+    dbg Response.text(get("/users/x"))
 }
 ```
 <!-- expect
-dbg line 57: Response.text(answer("/users/7")) = Ok("<h1>Ada</h1>")
-dbg line 58: answer("/users/8").status = Status(404)
-dbg line 59: Response.text(answer("/users/x")) = Ok("not a number: x\n")
+dbg line 57: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
+dbg line 58: get("/users/8").status = Status(404)
+dbg line 59: Response.text(get("/users/x")) = Ok("not a number: x\n")
 -->
 
 ## Serving
@@ -274,11 +274,11 @@ struct App {
     web: Supervisor
 }
 
-fn boot(_startup: Startup) -> Result<App, String> {
+fn boot(Startup) -> Result<App, String> {
     Ok(App{web: Supervisor.new(max_running: 256)})
 }
 
-fn show(_: Request, user: .{id: String}) -> Response {
+fn show(Request, user: .{id: String}) -> Response {
     Response{body: .Text("user ${user.id}")}
 }
 
@@ -298,8 +298,8 @@ The page cannot listen on a port, so this one does not run here.
 [embeds](/building-and-shipping/#executables), so a built server needs no
 folder beside it.
 
-[Frontends](/frontends/) shows a React or Vue app built with Vite and served
-this way, with a Nomi JSON API behind it.
+[Frontends](/frontends/) shows a React or Vue app served this way, with a
+Nomi JSON API behind it.
 
 A handler that reads a posted form with `Request.form` reads at most
 10 MB of it, and `Request.multipart_form` at most 32 MB; a larger body is
@@ -307,7 +307,7 @@ A handler that reads a posted form with `Request.form` reads at most
 `Request.json_as<T>` decodes it as JSON into a `T`, under the 10 MB
 limit too. A body that is not JSON of that shape is
 `Error.MalformedBody`, and `http.Error` implements `ToResponse`, so a
-handler returning `Result<Response, http.Error>` answers it with a 400
+handler returning `Result<Response, http.Error>` turns it into a 400
 through `?`. `Server{max_body: Some(n)}` sets one limit for every
 request, and `upload |> http.limit_body(n)` one for a route, such as an
 upload route that needs more.
@@ -611,7 +611,7 @@ struct App {
     room: Actor<Room>
 }
 
-fn boot(_startup: Startup) -> Result<App, String> {
+fn boot(Startup) -> Result<App, String> {
     web = Supervisor.new(max_running: 256)
 
     room = Actor.start(web, %{}, fn members: Map<Int, WebSocket>, message: Room -> {
