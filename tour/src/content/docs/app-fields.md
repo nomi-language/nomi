@@ -281,8 +281,13 @@ pub fn open(path: String) -> Result<SqliteStore, sql.Error> {
 }
 ```
 
-The checker asks for it: a `?` between opening a value and handing it on,
-with nothing that releases it on that path, is an error.
+The checker holds these rules for every resource. An opened value that is
+neither released by a `defer` nor returned is an error. So is a `?` between opening a value and
+handing it on, with nothing that releases it on that path, and a path that
+returns normally without the value, such as `return Ok(None)`, unless it
+calls the release first. A value that a plain `defer` releases can't leave
+its block, since it is closed by the time anything outside sees it.
+[Files](/files/#streams) shows the errors.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -528,7 +533,9 @@ test result: ok. 2 passed, 0 failed
 -->
 
 When the program itself runs, `boot` still gets the real arguments. The
-default is used only by a `boot` line that passes nothing.
+default is used only by a `boot` line that passes nothing. To run the same
+tests under several boots, put the group's lines in a `subtests` block
+([Testing](/testing/#subtests-in-a-group)).
 
 In a larger project, tests live in their own file. They import the file that
 holds `main` and call its boot, as `server.boot` below.
@@ -630,7 +637,8 @@ ok postgres without a URL stops the program
 test result: ok. 1 passed, 0 failed
 -->
 
-Outside a test, `boot` can only be called on a group's `boot` line.
+Only a test and a group's `boot` line can call an entry's `boot`. Anywhere
+else, a call of it, or a use of it as a value, is an error.
 
 [Input & Output](/input-and-output/) is next. It prints, reads input and
 sets the exit status.

@@ -602,7 +602,7 @@ A task ends in one of three ways:
 | Outcome | Meaning |
 | --- | --- |
 | Completed | The function returned normally. |
-| Cancelled | Something stopped it: `Task.cancel`, or shutdown. |
+| Cancelled | Something stopped it: `Task.cancel`, a deadline, or shutdown. |
 | Failed | It broke. |
 
 `Task.await` returns the value of a completed task. If the task was
