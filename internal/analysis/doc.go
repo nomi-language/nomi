@@ -438,4 +438,33 @@
 // The formatter keeps a parenthesized body's parentheses, which it drops
 // elsewhere, since they change the meaning: `&(f(&1))` is no partial and
 // `&f(&1)` is one.
+//
+// # Advice
+//
+// Advice is a diagnostic about a program that checks and means the same
+// either way, so it is never an error and the checker does not report it.
+// A redundant `value as Type` is recorded during the check
+// (FileAnalysis.RedundantAscriptions). A type parameter that style rule 52
+// writes as an interface value is found after it by InterfaceValueHints
+// (interface_value_hint.go), from the file's nodes and analysis: a
+// function's (or an inherent impl function's) type parameter that its
+// signature names once, as one parameter's whole type, under one interface
+// bound whose functions the body calls only as an interface value can
+// (`T.name(value)`, nothing returning or taking a second `self`), with the
+// parameter only passed, piped or interpolated, and no call in the file
+// passing the function explicit type arguments. A call in another file is
+// not looked for, which would read the whole program on each edit; such a
+// call is redundant and fails at the call after the fix. An interface of a
+// std module the IR builder lowers with each program (irbuild.IsProgramStd,
+// std/sql's ToSql) gets none, since a value of it dispatched in a module
+// other than its implementation's stops the machine. Each hint carries
+// a parser.Fix that drops the type parameter and its bound, writes the
+// parameter's type as the bound and each `T.` owner as the interface.
+//
+// The language server publishes advice as hints (internal/lsp
+// diagnostics.go) and offers each fix as a quick fix. `nomi check` writes
+// the interface-value hints as warnings that fail no file
+// (vmhost.Program.Advice), from Check only, so `nomi run` and `nomi test`
+// say nothing of them; a program with advice is not kept, so each check
+// reports it. Neither reports advice about a std file.
 package analysis

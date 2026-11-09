@@ -597,11 +597,11 @@ fn variant(name: String) -> Argument {
 
 /// An enum argument, by its variant's name, that a placeholder with no
 /// function also formats, with its `Localize`.
-fn localized_variant<T>(name: String, value: T) -> Argument where T: Localize {
+fn localized_variant(name: String, value: Localize) -> Argument {
     Argument.Localized{
         shown: Debug.inspect(value),
         name,
-        localize: fn locale -> T.localize(value, locale),
+        localize: fn locale -> Localize.localize(value, locale),
     }
 }
 
@@ -661,10 +661,10 @@ fn nested(value: Phrase) -> Argument {
 
 /// An argument of any other type, which a placeholder formats with its
 /// `Localize`.
-fn localized<T>(value: T) -> Argument where T: Localize {
+fn localized(value: Localize) -> Argument {
     Argument.Localized{
         shown: Debug.inspect(value),
         name: "",
-        localize: fn locale -> T.localize(value, locale),
+        localize: fn locale -> Localize.localize(value, locale),
     }
 }

@@ -711,7 +711,7 @@ impl Writer {
     //! assert run.output == "one\n2\n"
     //! assert run.errors == "three\n"
     //
-    pub fn print<T>(w: Writer, value: T) -> Result<Unit, Error> where T: Display {
+    pub fn print(w: Writer, value: Display) -> Result<Unit, Error> {
         write_text(w, "${value}\n")
     }
 

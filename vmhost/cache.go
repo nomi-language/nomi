@@ -186,6 +186,11 @@ func (p *Program) keep(checked bool) {
 	if len(p.Warnings()) > 0 {
 		return
 	}
+	// Nor is a program with advice, so `nomi check` checks it again and
+	// reports it each time, whether a run or a check came first.
+	if len(p.Advice()) > 0 {
+		return
+	}
 	a := artifact{entry: p.prog.Entry().Path, root: p.prog.Root, hasTests: p.prog.HasTests}
 	a.phrases, a.nouns = p.phraseTables()
 	if a.entry != c.path {

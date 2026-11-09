@@ -303,8 +303,8 @@ pub fn sign(claims: Map<String, Json>, key: SigningKey) -> String {
 /// A token holding `claims` as their `ToJson` writes them, signed by
 /// `key`. The claims must be a JSON object, as a struct's derived `ToJson`
 /// is; anything else is a runtime error.
-pub fn sign_as<T>(claims: T, key: SigningKey) -> String where T: ToJson {
-    case T.to_json(claims) {
+pub fn sign_as(claims: ToJson, key: SigningKey) -> String {
+    case ToJson.to_json(claims) {
         .Obj(fields) ->
             sign(fields, key)
 

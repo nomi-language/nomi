@@ -6060,8 +6060,8 @@ impl Tagged for Event {
     }
 }
 
-fn tag_of<T>(x: T) -> Int where T: Tagged {
-    T.tag(x)
+fn tag_of(x: Tagged) -> Int {
+    Tagged.tag(x)
 }
 
 fn main() {
@@ -6563,6 +6563,12 @@ requires nothing of its implementors but its own functions, so the interfaces
 a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
 `Hashable`.
 
+- A value whose type does not implement the interface is the position's
+  mismatch, `` argument 2: expected Matcher, got Int ``, with the help a
+  bound gives the same type: `derive` or an impl block for a type the
+  program declares, and for a std interface and type, ``only std can
+  implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String`
+  implement it``.
 - Any other use (`Display.to_string(other)`, `"${other}"`, `a < b`,
   `Iter.sort(scales)`, a generic call whose bound names another interface) is
   an error at the use: `` `other` is a `Scale`, and Scale does not require
