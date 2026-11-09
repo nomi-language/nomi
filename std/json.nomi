@@ -120,6 +120,8 @@ impl Json {
     //!
     //! text = Json.encode_as(%{"a" => [1, 2]})
     //! assert Json.decode_as<Map<String, List<Int>>>(text) == Ok(%{"a" => [1, 2]})
+    //!
+    //! assert Json.encode_as(.{error: "no todo 99"}) == `{"error":"no todo 99"}`
     //
     pub fn encode_as(value: ToJson) -> String {
         Json.encode(ToJson.to_json(value))
@@ -292,10 +294,28 @@ impl Display for Json.ShapeError {
     }
 }
 
+/// A type whose values are written as JSON: `derive ToJson for T`, or an
+/// impl. An anonymous struct is ToJson when each of its fields is: it is
+/// written as an object keyed by its field names as written, a `None` field
+/// as `null`, as `derive ToJson` writes a struct with the same fields.
+//! assert Json.encode_as(.{id: 7, tags: ["a"], due: None}) == `{"due":null,"id":7,"tags":["a"]}`
+//
 pub interface ToJson {
     fn to_json(value: self) -> Json
 }
 
+/// A type whose values are read from JSON: `derive FromJson for T`, or an
+/// impl. An anonymous struct is FromJson when each of its fields is, and
+/// reads an object as `derive FromJson` reads a struct with the same fields:
+/// each field from the key of its name, a missing key of a `Maybe` field as
+/// `None`, and keys it has no field for ignored. A missing key of any other
+/// field is the error `<key>: expected <type>, got missing`.
+//! todo = Json.decode_as<.{title: String, order: Maybe<Int>}>(`{"title": "milk", "id": 3}`)
+//! assert todo == Ok(.{title: "milk", order: None})
+//!
+//! missing = Json.decode_as<.{title: String}>("{}") |> Result.map_err(&Display.to_string(&1))
+//! assert missing == Err("title: expected String, got missing")
+//
 pub interface FromJson {
     fn from_json(json: Json) -> Result<self, Json.ShapeError>
 }

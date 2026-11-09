@@ -2041,6 +2041,30 @@
 18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:make_box	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:make_box_raw	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/inline_go_block_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
+18-ffi-and-dynamic/json_anon_struct_test.nomi:.{detail: maybe.Maybe<Unit>, error: String}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:.{error: String}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:.{extra: maybe.Maybe<.{k: String}>, items: List<.{done: Bool, id: Int}>, name: String}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:.{order: maybe.Maybe<Int>, title: String}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:.{order: maybe.Maybe<Int>}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:.{p: .{x: Int, y: Int}}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:.{user: json_anon_struct_test.User}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:List<.{x: Int}>.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:Map<String, .{x: Int}>.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:Pinned.equal	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:Pinned.from_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:Pinned.inspect	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:Pinned.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:User.equal	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:User.from_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:User.inspect	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:User.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:decoded	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:encoded	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:maybe.Maybe<.{x: Int}>.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:shape_error	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:shape_error	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:shape_error	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:shape_error	ran
 18-ffi-and-dynamic/json_container_decode_test.nomi:decode	ran
 18-ffi-and-dynamic/json_container_decode_test.nomi:decode	ran
 18-ffi-and-dynamic/json_decode_error_text_test.nomi:decode_error	ran

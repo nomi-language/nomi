@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 713
-declared-cases 4026
+records 714
+declared-cases 4032
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3985,6 +3985,18 @@ H 31ca40b86e95276419a7d560e35f54ec7aa5e53fba9aa770eab5797b4627352a
 T ok <root>/tests/18-ffi-and-dynamic/inline_go_block_app/main_test.nomi :: local Go package functions are available
 T ok <root>/tests/18-ffi-and-dynamic/inline_go_block_app/main_test.nomi :: local Go package types can back opaque Nomi types
 T test result: ok. 2 passed, 0 failed
+T
+C 18-ffi-and-dynamic/json_anon_struct_test.nomi
+E 0
+N 6
+H ae3fca67ee4bff842c70eca5d1278c8e67d65436a2917edd1d273eff1b05d256
+T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct encodes as an object of its fields
+T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: a None field encodes as null
+T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct decodes from an object, a missing Maybe field as None
+T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: a decode error names the field that does not read
+T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: anonymous structs nest in each other, in containers and in a named struct
+T ok <root>/tests/18-ffi-and-dynamic/json_anon_struct_test.nomi :: an anonymous struct reads back what it writes
+T test result: ok. 6 passed, 0 failed
 T
 C 18-ffi-and-dynamic/json_container_decode_test.nomi
 E 0

@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 371
+records 372
 declared-cases 183
 failing 0
 C app-fields.md:L105
@@ -2226,7 +2226,7 @@ H 0bf4e9766d9ff4489c1114a5cc72fa4a89ac80121dc5bbc1485dab23d485d37c
 T dbg line 14: digits(2026) = 4
 T dbg line 15: sum_to(200_000, 0) = 20000100000
 T
-C json-and-dynamic.md:L126
+C json-and-dynamic.md:L149
 E 0
 N 0
 H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2
@@ -2240,7 +2240,7 @@ H 71fd30974ec2dbe550574e36c69e22bb55a2c7c6638fedb45b2217ecdb77eda7
 T dbg line 13: text = "{\"firstName\":\"Ada\",\"age\":36}"
 T dbg line 16: user = User{first_name: "Ada", age: 36}
 T
-C json-and-dynamic.md:L194
+C json-and-dynamic.md:L217
 E 0
 N 0
 H 250a0e4203ea0c9cf401af9d9ddea56df05e09cd85a76966f19c5d57f88cec7b
@@ -2248,7 +2248,14 @@ T dbg line 8: rows |> Iter.map(&csv.Row.get(&1, "age")) |> Iter.to_list() = [Som
 T dbg line 11: Element.child_text(doc, "title") = Some("News & notes")
 T dbg line 12: csv.decode("a,\"b") = Err(Syntax{message: "a quoted field is not closed, or has a quote in it that is not doubled", line: 1, column: 5})
 T
-C json-and-dynamic.md:L72
+C json-and-dynamic.md:L53
+E 0
+N 0
+H 43475185830cefa1b49991c1ff0f1a25f1d5349e2a3d2a3474b59b20097c91c1
+T dbg line 5: reply = "{\"error\":\"no todo 99\"}"
+T dbg line 8: todo = .{order: None, title: "milk"}
+T
+C json-and-dynamic.md:L95
 E 0
 N 0
 H 7ff51088a19028769917e4aa913fe1ff48d497a4a69242bbe66152d1fc2a0011

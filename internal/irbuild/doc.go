@@ -373,9 +373,11 @@
 // `Bytes`) is boxed under its type's name (`irBoxPlan`), and so is a tuple
 // or anonymous record (`h: Hashable = (1, 2)`, `irStructuralBoxes`), whose
 // `Hashable.hash` thunk is the derive mix a direct call lowers
-// (`tupleHashOf`, irtuplehash.go) and whose Display is a container's
+// (`tupleHashOf`, irtuplehash.go), whose Display is a container's
 // structural rendering (`irDisplayErasedContainer`, the VM's
-// `displayStructural`).
+// `displayStructural`), and whose `ToJson.to_json` thunk is the object of
+// its fields a direct call lowers (`recordToJsonOf`, irrecordjson.go, which
+// also lowers a bounded `T.from_json` at a record).
 //
 // Each dispatch entry is a thunk the program builds once per file, type
 // and function, whose body is the call `Iface.method(...)`, so std's impl
