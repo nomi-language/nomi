@@ -20,8 +20,6 @@ pub enum State {
     Lose
 }
 
-derive Equatable for State
-
 /// A guess the game no longer takes.
 pub enum Error {
     AlreadyWon
@@ -52,7 +50,7 @@ pub opaque struct Game {
 impl Game {
     /// A new game whose secret is `word`, with no letters revealed.
     pub fn new(word: String) -> Game {
-        Game{
+        .{
             word: String.to_codepoints(word),
             revealed: %[],
             remaining_failures: allowed_failures,
@@ -191,4 +189,4 @@ test result: ok. 10 passed, 0 failed
 - Guessing after the game is over is an `Err`, one `Error` variant per outcome, whose `Display` gives the canonical messages.
 - A guess is a `Codepoint`, since the game works letter by letter (style §20), and `masked_word` maps each letter of the word to itself or `_`.
 - The test file's `play` folds the guesses with `Iter.try_reduce(guesses, Game.new(word), Game.guess)`, which stops at the first refused guess and answers its `Err`.
- The cases are two `subtests` tables, one for the games that end in a state and one for the refused guesses.
+- The cases are two `subtests` tables, one for the games that end in a state and one for the refused guesses.
