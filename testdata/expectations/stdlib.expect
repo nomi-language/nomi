@@ -214,11 +214,11 @@ T
 C compiler
 E 0
 N 4
-H c991e470483f98f7287cd15263c59bfcac349ba17e31bb9e437c203fe97d9e85
-T ok <root>/std/compiler.nomi :: check //! test lines 54-66
-T ok <root>/std/compiler.nomi :: run //! test lines 78-90
-T ok <root>/std/compiler.nomi :: hover //! test lines 103-114
-T ok <root>/std/compiler.nomi :: check_project //! test lines 119-157
+H 885692789c1acf2437f87502eb0ef9c86e09886555315263f8ffdaf335957010
+T ok <root>/std/compiler.nomi :: check //! test lines 60-72
+T ok <root>/std/compiler.nomi :: run //! test lines 88-100
+T ok <root>/std/compiler.nomi :: hover //! test lines 113-124
+T ok <root>/std/compiler.nomi :: check_project //! test lines 129-167
 T test result: ok. 4 passed, 0 failed
 T
 C contains
