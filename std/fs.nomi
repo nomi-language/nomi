@@ -605,8 +605,7 @@ fn decoded(dir: String, coded: String) -> Result<Entry, Error> {
 /// ```nomi
 /// sources =
 ///     fs.walk("src")
-///     |> Iter.filter(fn e -> Result.map(e, fn e -> e.kind == fs.Kind.File) == Ok(True))
-///     |> Iter.count()
+///     |> Iter.count_by(fn e -> Result.map(e, fn e -> e.kind == fs.Kind.File) == Ok(True))
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!

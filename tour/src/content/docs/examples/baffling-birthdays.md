@@ -49,7 +49,7 @@ pub fn estimated_probability_of_shared_birthday(
     |> Generator.map(has_shared_birthday)
     |> Generator.list(trials)
     |> Generator.map(fn shared -> {
-        hits = shared |> Iter.filter(fn yes -> yes) |> Iter.count()
+        hits = Iter.count_by(shared, fn yes -> yes)
         100.0 * Int.to_float(hits) / Int.to_float(trials)
     })
 }

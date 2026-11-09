@@ -37,7 +37,7 @@ codepoints, and so is a `String`, which gives one character at a time.
 
 The general operations live on `Iter` and work on all of them: `Iter.map`,
 `Iter.filter`, `Iter.take`, `Iter.reduce`, `Iter.sum`, `Iter.count`,
-`Iter.min`, `Iter.max` and more. Each collection type keeps only the operations specific to
+`Iter.count_by`, `Iter.chunk_equal`, `Iter.min`, `Iter.max` and more. Each collection type keeps only the operations specific to
 it, such as `Map.get` or `List.head`.
 
 ```nomi-run

@@ -1159,7 +1159,7 @@ fn change_where(
     change: (StoredJob) -> StoredJob,
 ) -> Int {
     state = take(inline)
-    count = state.jobs |> Iter.filter(matches) |> Iter.count()
+    count = Iter.count_by(state.jobs, matches)
 
     updated =
         state.jobs

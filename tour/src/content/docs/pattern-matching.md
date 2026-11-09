@@ -304,13 +304,13 @@ fn closes(c: Codepoint) -> Bool {
 
 fn main() {
     blocks = [Block.Item("milk"), .Text("note"), .Item("eggs")]
-    dbg blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count()
+    dbg blocks |> Iter.count_by(&(&1 is .Item(_)))
     dbg closes(']')
     dbg not Some(3) is None
 }
 ```
 <!-- expect
-dbg line 12: blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() = 2
+dbg line 12: blocks |> Iter.count_by(&(&1 is .Item(_))) = 2
 dbg line 13: closes(']') = True
 dbg line 14: not Some(3) is None = True
 -->

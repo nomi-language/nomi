@@ -112,9 +112,7 @@ fn standing(team: String, outcomes: Iter<Outcome>) -> Standing {
 }
 
 fn count(outcomes: Iter<Outcome>, wanted: Outcome) -> Int {
-    outcomes
-    |> Iter.filter(&(&1 == wanted))
-    |> Iter.count()
+    Iter.count_by(outcomes, &(&1 == wanted))
 }
 
 /// A line of the table: the team's name in a column of 30, then each

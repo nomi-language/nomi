@@ -241,7 +241,7 @@ test "a kept key outlives its job, and a live one does not" {
 }
 
 fn kinds(kind: String) -> Int {
-    Inline.jobs(App.shared) |> Iter.filter(fn job -> job.kind == kind) |> Iter.count()
+    Inline.jobs(App.shared) |> Iter.count_by(fn job -> job.kind == kind)
 }
 
 group "schedules on two workers over one queue" {

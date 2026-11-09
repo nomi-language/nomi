@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 82
-declared-cases 951
+declared-cases 949
 failing 0
 C actors
 E 0
@@ -432,8 +432,8 @@ T ok Html.concat
 T ok Html.each
 C http
 E 0
-N 75
-H 0877702dff421e0990f981bce5b78e7ac88fba7609666b34bcbc20595f5c25c1
+N 73
+H 5eb679b9e7b6ff3d986d1863ea4b3d8dca5b08b43c2e33b317d6e56b951ffb18
 T ok Method.text
 T ok Method.parse
 T ok Status.from_code
@@ -462,13 +462,11 @@ T ok Request.dump
 T ok Response.write_to
 T ok Response.set_cookie
 T ok Response.html
-T ok Response.json
 T ok Response.error
 T ok Response.redirect
 T ok Response.content
 T ok Response.with_headers
 T ok Response.with_default_headers
-T ok Response.json_as
 T ok interface ToResponse
 T ok Protocols.to_string (impl Display for Protocols)
 T ok http.stream
@@ -614,8 +612,8 @@ T ok io.capture
 T ok io.replay
 C iter
 E 0
-N 59
-H d202c37ba26dbeff8dec0bda48b85bf4ad0bbaeb8f2cf9ec04c8c6a56722e341
+N 61
+H 88124ebf8feffadfb45f7b0aa6b3982579698736af92b93d3aea036d59f3f39e
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -657,6 +655,7 @@ T ok Iter.flat_map
 T ok Iter.chunks
 T ok Iter.windows
 T ok Iter.chunk_by
+T ok Iter.chunk_equal
 T ok Iter.permutations
 T ok Iter.combinations
 T ok Iter.from
@@ -667,6 +666,7 @@ T ok Iter.flatten
 T ok Iter.transpose
 T ok Iter.reverse
 T ok Iter.count
+T ok Iter.count_by
 T ok Iter.min
 T ok Iter.max
 T ok Iter.min_by
@@ -855,8 +855,8 @@ T ok Maybe.values
 T ok Maybe.each_while (impl Iter for Maybe<T>)
 C money
 E 0
-N 20
-H 15275d976c04292c2548615d4eb2e14457ad9bba64c4fd023310da9b98390d2d
+N 18
+H 814942cba668504252f8b05a52a500ce6111c4430349d64dd63708be536bf4bc
 T ok struct Money
 T ok Money.format
 T ok Money.round
@@ -868,8 +868,6 @@ T ok Money.is_zero
 T ok Money.min
 T ok Money.max
 T ok Money.parse_in
-T ok Money.split
-T ok Money.allocate
 T ok Money.add (impl Add<Money, Money> for Money)
 T ok Money.subtract (impl Subtract<Money, Money> for Money)
 T ok Money.multiply (impl Multiply<Int, Money> for Money)

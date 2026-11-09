@@ -50,7 +50,7 @@
 //#
 //# | Adapter | Infinite when |
 //# |---|---|
-//# | `map`, `filter`, `drop`, `drop_while`, `with_index`, `intersperse`, `scan`, `chunk_by`, `flat_map` | the source is, unless the callback can `break` |
+//# | `map`, `filter`, `drop`, `drop_while`, `with_index`, `intersperse`, `scan`, `chunk_by`, `chunk_equal`, `flat_map` | the source is, unless the callback can `break` |
 //# | `chunks(n)` | the source is and `n > 0` |
 //# | `cycle` | the source is, or knows a count above zero |
 //# | `concat(a, b)` | either is |
@@ -66,7 +66,7 @@
 //# `to_vector`, `to_set`, `to_map`, `count`, `last`, `reverse`, `flatten`,
 //# `transpose`, `permutations`, `combinations`, `sort`, `sort_by`,
 //# `sort_with`, `partition`, `group_by`, `frequencies`, `min`, `max`,
-//# `min_by`, `max_by`, `sum`, `sum_by`, `product`, `product_by`,
+//# `min_by`, `max_by`, `sum`, `sum_by`, `product`, `product_by`, `count_by`,
 //# `String.join`, `Maybe.values`,
 //# `Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and
 //# `reduce`, `each` and `map_reduce` when their callback cannot `break`. The
@@ -113,13 +113,13 @@
 //# - **Adapters** are lazy and return an `Iter`: `map`, `filter`, `reject`,
 //#   `scan`, `take`, `drop`, `take_while`, `drop_while`, `flat_map`, `zip`,
 //#   `cycle`, `concat`, `intersperse`, `with_index`, `chunks`, `windows`,
-//#   `chunk_by`, `permutations`, `combinations`. Each is built once, when the
-//#   chain is built, not per element, so a pipeline fuses.
+//#   `chunk_by`, `chunk_equal`, `permutations`, `combinations`. Each is
+//#   built once, when the chain is built, not per element, so a pipeline fuses.
 //# - **Terminals** consume the source and return a value: `reduce`,
 //#   `try_reduce`, `map_reduce`, `find`, `find_index`, `find_map`, `each`,
 //#   `any_match`, `all_match`, `contains`, `is_empty`, `first`, `last`, `get`,
-//#   `count`, `min`, `max`, `min_by`, `max_by`, `sum`, `product`, `sort`, `sort_by`,
-//#   `sort_with`, `partition`, `group_by`, `frequencies`.
+//#   `count`, `count_by`, `min`, `max`, `min_by`, `max_by`, `sum`, `product`,
+//#   `sort`, `sort_by`, `sort_with`, `partition`, `group_by`, `frequencies`.
 //# - **Materializers and constructors** consume a source into a collection,
 //#   or seed one: `to_list`, `to_vector`, `to_set`, `to_map`, `reverse`,
 //#   `flatten`, `transpose`, `from`, `repeat`, `iterate`.
@@ -964,8 +964,7 @@ impl Iter<T> {
     //! rises =
     //!     [3, 5, 4, 8]
     //!     |> Iter.windows(2)
-    //!     |> Iter.filter(fn w -> w == Iter.sort(w))
-    //!     |> Iter.count()
+    //!     |> Iter.count_by(fn w -> w == Iter.sort(w))
     //!
     //! assert rises == 2
     //! assert Iter.from(1) |> Iter.windows(3) |> Iter.first() == Some([1, 2, 3])
@@ -981,9 +980,10 @@ impl Iter<T> {
     }
 
     /// Lazy: yields adjacent runs whose elements produce equal keys. Unlike
-    /// `group_by`, this never reorders or merges non-adjacent elements.
+    /// `group_by`, this never reorders or merges non-adjacent elements. To
+    /// group runs of equal elements themselves, use `Iter.chunk_equal`.
     //
-    //! assert [1, 1, 2, 2, 1] |> Iter.chunk_by(fn x -> x) |> Iter.to_list() == [[1, 1], [2, 2], [1]]
+    //! assert [1, 2, 4, 5, 3] |> Iter.chunk_by(&(&1 % 2)) |> Iter.to_list() == [[1], [2, 4], [5, 3]]
     //!
     //! assert ["ant", "ape", "bee", "bat", "cat"]
     //!     |> Iter.chunk_by(&String.contains(&1, "a"))
@@ -992,6 +992,21 @@ impl Iter<T> {
     //
     pub fn chunk_by<T, K>(source: Iter<T>, key_fn: (T) -> K) -> Iter<List<T>> where K: Equatable {
         Seq{run: fn yield: (List<T>) -> Bool -> chunk_by_each(source, key_fn, yield)}
+    }
+
+    /// Lazy: yields each run of equal neighbouring elements as a List, so
+    /// `Iter.chunk_equal(xs)` is `Iter.chunk_by(xs, fn x -> x)`. Equal
+    /// elements that are not neighbours land in separate runs; for one group
+    /// per value, use `Iter.group_by` or `Iter.frequencies`. A run is never
+    /// empty, and an empty source yields none. It is infinite when `source`
+    /// is.
+    //
+    //! assert [1, 1, 2, 2, 1] |> Iter.chunk_equal() |> Iter.to_list() == [[1, 1], [2, 2], [1]]
+    //! assert "aaabcc" |> Iter.chunk_equal() |> Iter.map(Iter.count) |> Iter.to_list() == [3, 1, 2]
+    //! assert Iter.from(0) |> Iter.chunk_equal() |> Iter.first() == Some([0])
+    //
+    pub fn chunk_equal<T>(source: Iter<T>) -> Iter<List<T>> where T: Equatable {
+        Iter.chunk_by(source, fn item -> item)
     }
 
     /// Lazy: every ordering of the elements of `items`, each as a List, in
@@ -1166,6 +1181,21 @@ impl Iter<T> {
             Some(n) -> n
             None -> reduce(source, 0, fn acc, _item -> acc + 1)
         }
+    }
+
+    /// Returns the number of elements for which `pred` holds, consuming the
+    /// whole iterator: `Iter.count_by(xs, pred)` is
+    /// `Iter.filter(xs, pred) |> Iter.count()`. It calls `pred` once per
+    /// element and traps on an infinite source.
+    //
+    //! assert Iter.count_by([1, 2, 3, 4, 5], &(&1 > 2)) == 3
+    //! assert Iter.count_by("banana", &(&1 == "a")) == 3
+    //! assert Iter.count_by([True, False, True], fn yes -> yes) == 2
+    //! none: List<Int> = []
+    //! assert Iter.count_by(none, &(&1 > 0)) == 0
+    //
+    pub fn count_by<T>(source: Iter<T>, pred: (T) -> Bool) -> Int {
+        reduce(source, 0, fn n, item -> if pred(item) { n + 1 } else { n })
     }
 
     /// Returns the least element, or `None` for an empty source. Of equal
