@@ -73,7 +73,11 @@ package std
 // stdlib and extracts the interfaces, runs Load for the facts, builds from
 // the interfaces as a later process does, and writes the artifact for the
 // next. An artifact that does not decode or build is made again.
-// NOMI_DEBUG_STD_BUNDLE=1 reports why one was not used. Building every
+// NOMI_DEBUG_STD_BUNDLE=1 reports why one was not used. The facts are
+// decoded on another goroutine while the base modules build
+// (decodeFactsAhead), each module's file named under the directory a build
+// finds the stdlib in (analysis.StdlibPath); installFacts decodes them
+// again when the build put the prelude elsewhere. Building every
 // module from interfaces takes about 53 ms, against 345 ms to analyze it
 // from source. TestShared_ModulesAreLoadsModules holds the result to Load's.
 //
@@ -170,8 +174,11 @@ type stdCore struct {
 	// while buildFromArtifact works them out, so no build installs them.
 	facts     *analysis.StdFacts
 	computing bool
-	deferred  *deferredBodies
-	cur       atomic.Pointer[StdLib]
+	// ahead is the facts being decoded while the first modules build, until
+	// installFacts takes them.
+	ahead    *factsAhead
+	deferred *deferredBodies
+	cur      atomic.Pointer[StdLib]
 }
 
 // deferredBodies is what a stdlib built from interfaces keeps to check a
@@ -468,22 +475,18 @@ func (c *stdCore) installFacts(lib *StdLib, added []string) error {
 		if prelude == nil {
 			return fmt.Errorf("the stdlib has no prelude")
 		}
-		// A position names a module's file by the path the build gives it
-		// (analysis.ResolveModulePath), the prelude's beside every other
-		// module's; the facts name it by the module.
 		dir := filepath.Dir(prelude.FilePath)
-		var badName string
-		facts, err := analysis.DecodeStdFacts(c.art.facts, func(name string) string {
-			if module, ok := strings.CutPrefix(name, "@"); ok {
-				if _, ok := c.art.ifaces[module]; ok {
-					return filepath.Join(dir, filepath.FromSlash(module)) + ".nomi"
-				}
+		var facts *analysis.StdFacts
+		var err error
+		if ahead := c.ahead; ahead != nil {
+			c.ahead = nil
+			<-ahead.done
+			if ahead.dir == dir {
+				facts, err = ahead.facts, ahead.err
 			}
-			badName = name
-			return name
-		})
-		if err == nil && badName != "" {
-			err = fmt.Errorf("the stdlib's facts name %s, which is not a std module", badName)
+		}
+		if facts == nil && err == nil {
+			facts, err = c.decodeFacts(dir)
 		}
 		if err != nil {
 			return err
@@ -497,6 +500,60 @@ func (c *stdCore) installFacts(lib *StdLib, added []string) error {
 		}
 	}
 	return c.facts.InstallModules(lib.Files, added)
+}
+
+// decodeFacts decodes the artifact's facts with each module's file under
+// dir. A position names a module's file by the path the build gives it
+// (analysis.ResolveModulePath), the prelude's beside every other module's;
+// the facts name it by the module.
+func (c *stdCore) decodeFacts(dir string) (*analysis.StdFacts, error) {
+	var badName string
+	paths := map[string]string{}
+	facts, err := analysis.DecodeStdFacts(c.art.facts, func(name string) string {
+		if path, ok := paths[name]; ok {
+			return path
+		}
+		if module, ok := strings.CutPrefix(name, "@"); ok {
+			if _, ok := c.art.ifaces[module]; ok {
+				path := filepath.Join(dir, filepath.FromSlash(module)) + ".nomi"
+				paths[name] = path
+				return path
+			}
+		}
+		badName = name
+		return name
+	})
+	if err == nil && badName != "" {
+		err = fmt.Errorf("the stdlib's facts name %s, which is not a std module", badName)
+	}
+	return facts, err
+}
+
+// factsAhead is the artifact's facts decoded on another goroutine while the
+// base modules build, with each module's file under dir, where a build
+// finds the stdlib (analysis.StdlibPath, asked once through stdlibRoot).
+// installFacts takes them when the build put the prelude there, and
+// decodes them again otherwise.
+type factsAhead struct {
+	dir   string
+	facts *analysis.StdFacts
+	err   error
+	done  chan struct{}
+}
+
+// decodeFactsAhead starts decoding the facts (factsAhead), or answers nil
+// when the stdlib has no directory to name files under.
+func (c *stdCore) decodeFactsAhead() *factsAhead {
+	dir, err := stdlibRoot()
+	if err != nil {
+		return nil
+	}
+	a := &factsAhead{dir: dir, done: make(chan struct{})}
+	go func() {
+		defer close(a.done)
+		a.facts, a.err = c.decodeFacts(dir)
+	}()
+	return a
 }
 
 // Bodies checks module's bodies, when lib was built from interfaces and
@@ -716,6 +773,7 @@ func lazyFromArtifact(art *stdArtifact) (*stdCore, error) {
 	c := newStdCore(art)
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.ahead = c.decodeFactsAhead()
 	first := stdBaseModules
 	if os.Getenv("NOMI_STD_WHOLE") == "1" {
 		// Every module in one build, as before the stdlib was built a

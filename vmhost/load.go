@@ -337,6 +337,9 @@ func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 		if err := cfg.loweringStopped(); err != nil {
 			return err
 		}
+		// The std bundle the lowering restores is read and decoded while
+		// the front end builds the stdlib's analysis.
+		irbuild.PrefetchStdBundle()
 		prog, err = analyze()
 		if err != nil {
 			return err
