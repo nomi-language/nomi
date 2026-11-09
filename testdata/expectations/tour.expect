@@ -77,7 +77,7 @@ T store: memory
 T ok postgres without a URL stops the program
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L127
+C background-work.md:L128
 E 0
 N 0
 H f36200b3497184f8f0b8ac70f4c4ea4fb9a27e17384e2a32aa0e5c165535c1b8
@@ -85,7 +85,7 @@ T dbg line 43: handle_order(1) = "order 1 accepted"
 T dbg line 44: handle_order(2) = "order 2 accepted"
 T dbg line 48: audited_total() = 3
 T
-C background-work.md:L447
+C background-work.md:L449
 E 0
 N 1
 H ddd98c693bb3466050638c85c8d1865af29c49d1edffbeebafef20b6255218a3
@@ -93,14 +93,14 @@ T count: Ok(2)
 T ok a counter actor / messages accumulate into state a caller can read back
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L549
+C background-work.md:L552
 E 0
 N 1
 H 10d6b786d27bbc303bc4d0615d5d71c534fc08ed3b71cfbb4fee9f35ac88e5c9
 T ok a receipt job runs once it is enqueued
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L591
+C background-work.md:L594
 E 0
 N 1
 H 10e6aafdfa1dd5e1fecbb29908ea72d07f631b2e5642f8f83fc0c359ab079271
@@ -476,21 +476,21 @@ T dbg line 11: start = 2026-03-07T12:00:00-05:00[America/New_York]
 T dbg line 12: civil = 2026-03-08T12:00:00-04:00[America/New_York]
 T dbg line 13: physical = 2026-03-08T13:00:00-04:00[America/New_York]
 T
-C dates-and-times.md:L201
+C dates-and-times.md:L200
 E 0
 N 0
 H 07bb37977e6a936d4d6e884bc57afd62283600c41cb8659990b2a3509f9c48d2
 T dbg line 5: Date.format(ships, Locale`en-US`, style: .Long) = "October 20, 2026"
 T dbg line 6: Date.format(ships, Locale`de`, style: .Long) = "20. Oktober 2026"
 T
-C dates-and-times.md:L225
+C dates-and-times.md:L224
 E 0
 N 0
 H 38794e768781e37f66fc93601ee066dcd6f6796e72c100a43db2f54839a964a0
 T dbg line 6: tokyo = 2026-06-16T01:00:00+09:00[Asia/Tokyo]
 T dbg line 7: ny == tokyo = True
 T
-C dates-and-times.md:L252
+C dates-and-times.md:L251
 E 0
 N 0
 H 8cdc422a57b9d3eedcd8cc4099cec1027a0a1621697bf2cf8ace0f4051ae9fc3
@@ -1886,13 +1886,13 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C frontends.md:L145
+C frontends.md:L144
 E 0
 N 0
 H 7e21ffb6dbdd29df9ee96fd53625ef0f0b85dcbd32486165ede2d7b322e5fb7b
 T dbg line 25: Response.text(list_todos(http_testing.request(.Get, "/api/todos"))) = Ok("[{\"id\":1,\"title\":\"Write the API\",\"done\":true},{\"id\":2,\"title\":\"Write the page\",\"done\":false}]")
 T
-C frontends.md:L38
+C frontends.md:L37
 E 0
 N 0
 H 4ca6c7e5f3d5af16a27692243ea3850ae5cfbeb35567fb6bc7cf0fb3eb9bd373
@@ -2012,10 +2012,10 @@ T
 C http.md:L189
 E 0
 N 0
-H 8716db159c7b6df8e40afaefd5fa1014f777b5fe8baf0251592c776a7725bc76
-T dbg line 57: Response.text(answer("/users/7")) = Ok("<h1>Ada</h1>")
-T dbg line 58: answer("/users/8").status = Status(404)
-T dbg line 59: Response.text(answer("/users/x")) = Ok("not a number: x\n")
+H 052dc13a74a2b0fd2b0adb2b2335f7849a6c1619060bd0761660e6cc1a27a36d
+T dbg line 57: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
+T dbg line 58: get("/users/8").status = Status(404)
+T dbg line 59: Response.text(get("/users/x")) = Ok("not a number: x\n")
 T
 C http.md:L337
 E 0

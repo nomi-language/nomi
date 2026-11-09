@@ -156,10 +156,10 @@ fn print_users(users: Dynamic, count: Int) {
 }
 
 fn main() -> Result<Unit, String> {
-    text = fs.read_text("users.json") |> Result.map_err(fn e -> "${e}")?
-    users = Json.decode(text) |> Result.map_err(fn e -> "${e}")? |> Json.to_dynamic()
+    text = fs.read_text("users.json") |> Result.map_err(&"${&1}")?
+    users = Json.decode(text) |> Result.map_err(&"${&1}")? |> Json.to_dynamic()
 
-    count = Dynamic.as_list(users) |> Result.map_err(fn e -> "${e}")? |> Iter.count()
+    count = Dynamic.as_list(users) |> Result.map_err(&"${&1}")? |> Iter.count()
     print_users(users, count)
     Ok(Unit)
 }

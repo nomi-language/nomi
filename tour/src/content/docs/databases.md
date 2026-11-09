@@ -405,8 +405,8 @@ pub struct User {
 Each column's SQL type picks its field's Nomi type, and a nullable column
 is a `Maybe`. A query file names a row as `User` or `schema.User`; when it
 imports a type of its own called `User`, the bare name means that type and
-`schema.User` is the row. `queries.nomi` holds a function for each query, which takes
-the connection first and wraps its result in a `Result`:
+`schema.User` is the row. `queries.nomi` holds a function for each query,
+which takes the connection first and wraps its result in a `Result`:
 
 ```nomi
 pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.Error>
@@ -463,7 +463,7 @@ fn main() -> Result<Unit, Error> {
     counts = queries.order_counts(db)?
 
     Iter.each(counts, fn c -> {
-        last = c.last_order |> Maybe.map(fn id -> "${id}") |> Maybe.with_default("none")
+        last = c.last_order |> Maybe.map(&"${&1}") |> Maybe.with_default("none")
         io.print("${c.email}: orders ${c.orders}, last order ${last}")
     })
 

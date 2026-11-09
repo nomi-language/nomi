@@ -82,8 +82,9 @@ app struct. See [Where mutable state lives](#where-mutable-state-lives).
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- `Supervisor.new` outside `boot` and the functions it calls is an error
-  that explains the bound would be per call rather than per downstream.
+- `Supervisor.new` outside `boot` and the functions it calls is a compile
+  error, since its limit would then apply to each call instead of to the
+  whole program.
 - A supervised task's body must return `Unit`, since nobody has to await
   it. Its handle may be discarded with `_ =`.
 - A supervised task may open its own `concurrent` block. The block owns the
@@ -196,8 +197,8 @@ The difference is whether you must use the handle. A task owned by a
 task owned by a supervisor need not be, because the supervisor waits for it.
 
 For batches, `Supervisor.spawn_all` works like
-[`Task.spawn_all`](/concurrency/#running-a-batch). It takes no `max_running`, because the
-supervisor already has one:
+[`Task.spawn_all`](/concurrency/#running-a-batch). It takes no
+`max_running`, because the supervisor already has one:
 
 ```nomi
 _ = Supervisor.spawn_all(Config.notify, users, send_welcome)
@@ -384,14 +385,15 @@ process, such as a desktop app. Use `GiveUp.Report` there.
 A task can retry its own `Err` values in a loop. It can't catch a trap in
 its own code. The restart rule is the first thing that sees those.
 
-To test restart schedules, use [`clock Clock.Virtual`](/testing/#virtual-time). The
-waits are the same as in production, but they take no real time.
+To test restart schedules, use
+[`clock Clock.Virtual`](/testing/#virtual-time). The waits are the same as
+in production, but they take no real time.
 
 ## Testing background work
 
-Background work is hard to test. Your test calls the code, the code returns
-at once, and the work happens somewhere else. If you sleep for a while and
-hope, the test is slow and sometimes fails.
+A test of background work calls the code, the code returns at once, and
+the work happens somewhere else. A test that sleeps for a while and hopes is
+slow and sometimes fails.
 
 `Supervisor.flush` waits until the supervisor's tasks have finished. Without
 a limit it always returns `Flushed`, so the examples assign it to `_`:
@@ -515,16 +517,17 @@ are needed.
 `Actor.cast` returns as soon as its message is queued. `Actor.call` builds
 its message around a new `Reply`, which the handler replies to with
 `Reply.send`, and waits for the reply up to a timeout, five seconds unless
-the call gives another (`timeout: Duration.seconds(1)`). Each call has its own `Reply`, so two callers can't get each
-other's replies, and a call that gets none returns `Err(CallError.TimedOut)`.
+the call gives another (`timeout: Duration.seconds(1)`). Each call has its
+own `Reply`, so two callers can't get each other's replies, and a call that
+gets none returns `Err(CallError.TimedOut)`.
 
 Each read costs two channel operations and a switch between tasks. If the
 state is mostly read, ask whether it needs to live in the program and change
 at all. A value you can compute again, or a row in a database you already
 query, needs none of this.
 
-This pattern is worth it when several callers change shared state and you
-need those changes to happen one at a time.
+Use an actor when several callers change shared state and the changes must
+happen one at a time.
 
 ## What background work can't promise
 
