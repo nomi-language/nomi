@@ -429,7 +429,7 @@ fn follow(store: Store, options: ListOptions, done: Listing) -> Result<Listing, 
 
     case listed.next {
         Some(token) when Some(token) != options.continuation ->
-            follow(store, #{..options, continuation: Some(token)}, all)
+            follow(store, .{..options, continuation: Some(token)}, all)
 
         _ ->
             Ok(all)
@@ -867,7 +867,7 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response {
                         )
 
                 if typed {
-                    #{
+                    .{
                         ..response,
                         headers: Headers.set(
                             response.headers,

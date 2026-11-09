@@ -194,7 +194,7 @@ each `@name` is written as `?1`, `?2`, ... in order, the form std/sql's
 | `-> Maybe<T>` | `Result<Maybe<T>, sql.Error>` | `Ok(None)` | `Err(.RowCount)` |
 | `-> List<T>` | `Result<List<T>, sql.Error>` | `Ok([])` | all |
 | `-> Rows<T>` | `Rows<T>`, read with `Rows.fold` | | streamed |
-| none | `Result<List<#{...}>, sql.Error>`, anonymous rows of the columns | `Ok([])` | all |
+| none | `Result<List<.{...}>, sql.Error>`, anonymous rows of the columns | `Ok([])` | all |
 | `-> Changed`, the SQL returns no rows | `Result<sqlkit.Changed, sql.Error>`, the number of rows changed | | |
 | `-> Unit`, the SQL returns no rows | `Result<Unit, sql.Error>`, the count ignored | | |
 

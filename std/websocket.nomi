@@ -368,7 +368,7 @@ pub fn accept(
 //!
 //! r = http_testing.request(Method.Get, "/")
 //! refute websocket.is_upgrade(r)
-//! assert websocket.is_upgrade(#{..r, headers: Headers[("Upgrade", "WebSocket")]})
+//! assert websocket.is_upgrade(.{..r, headers: Headers[("Upgrade", "WebSocket")]})
 //
 pub fn is_upgrade(request: Request) -> Bool {
     tokens(request.headers, "Upgrade") |> Iter.any(fn t -> String.lowercase(t) == "websocket")
@@ -423,7 +423,7 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
     address = net.join_host_port(host, port)
 
     conn = if secure {
-        named = #{
+        named = .{
             ..options.tls,
             server_name: Some(Maybe.with_default(options.tls.server_name, host)),
         }

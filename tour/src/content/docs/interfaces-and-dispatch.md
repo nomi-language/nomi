@@ -836,10 +836,10 @@ Spec: [Several instantiations for one type](/spec/interfaces-implementations-and
 
 ## Why not structural field matching?
 
-Why not write `fn greet(v: #{name: String})` and accept any struct with a
+Why not write `fn greet(v: .{name: String})` and accept any struct with a
 `name` field? TypeScript, Go and OCaml each allow something like this.
 
-Nomi doesn't. A parameter of type `#{x: Int, y: Int}` accepts only values with
+Nomi doesn't. A parameter of type `.{x: Int, y: Int}` accepts only values with
 exactly those fields. It rejects an anonymous struct with more fields. It also
 rejects a named struct, such as a `Point`, even if its fields match.
 
@@ -852,7 +852,7 @@ you three explicit ways instead:
    gives every type that implements it the same way to get a name. Each type
    opts in with an `impl` block.
 2. Build an anonymous struct at the call, such as
-   `distance(#{x: p.x, y: p.y}, #{x: q.x, y: q.y})`. The call shows exactly
+   `distance(.{x: p.x, y: p.y}, .{x: q.x, y: q.y})`. The call shows exactly
    which fields it passes.
 3. Declare a type for the purpose and a function that converts to it, such
    as `fn to_coord(p: Point) -> Coord2D { … }`.

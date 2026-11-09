@@ -161,5 +161,5 @@ fn with_net(user: User, other: String, net: Float) -> User {
 
     owed = owed_by |> Map.values() |> Iter.sum()
     owing = owes |> Map.values() |> Iter.sum()
-    #{..user, owes, owed_by, balance: owed - owing}
+    .{..user, owes, owed_by, balance: owed - owing}
 }

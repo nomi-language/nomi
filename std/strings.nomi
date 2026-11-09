@@ -514,7 +514,7 @@ impl String {
     //! assert String.captures("b", Regex`(a)|(b)`) == Some((None, Some("b")))
     //! assert String.captures("v12", Regex`v(\d+)`) == Some("12")
     //! date = Regex`(?P<year>\d{4})-(?P<month>\d\d)?`
-    //! assert String.captures("2024-", date) == Some(#{year: "2024", month: None})
+    //! assert String.captures("2024-", date) == Some(.{year: "2024", month: None})
     //! assert String.captures("no address", Regex`(\w+)@(\w+)`) == None
     //! assert String.captures("a1", Regex.compile("(\\w)(\\d)")?) == Some([Some("a"), Some("1")])
     //

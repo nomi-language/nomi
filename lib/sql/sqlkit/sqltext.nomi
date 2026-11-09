@@ -171,7 +171,7 @@ pub struct Override {
 //!     ("n", Some(False), Some("Int"))
 //! )
 //!
-//! assert sqltext.override(#{..t, text: "\"n\""}) == None
+//! assert sqltext.override(.{..t, text: "\"n\""}) == None
 //
 pub fn override(token: Token) -> Maybe<Override> {
     if token.kind != Kind.Quoted { return None }

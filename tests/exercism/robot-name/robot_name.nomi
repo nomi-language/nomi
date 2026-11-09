@@ -46,7 +46,7 @@ impl Factory {
         (name, seed) = Generator.step(names(), factory.seed)
 
         if name in factory.given {
-            Factory.build(#{..factory, seed})
+            Factory.build(.{..factory, seed})
         } else {
             Ok((Robot{name}, Factory{seed, given: Set.insert(factory.given, name)}))
         }

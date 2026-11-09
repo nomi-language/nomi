@@ -63,14 +63,14 @@ impl Stopwatch {
     pub fn start(watch: Stopwatch) -> Result<Stopwatch, Error> {
         case watch.state {
             .Running -> Err(.AlreadyRunning)
-            .Ready or .Stopped -> Ok(#{..watch, state: .Running})
+            .Ready or .Stopped -> Ok(.{..watch, state: .Running})
         }
     }
 
     /// Pauses a running stopwatch.
     pub fn stop(watch: Stopwatch) -> Result<Stopwatch, Error> {
         case watch.state {
-            .Running -> Ok(#{..watch, state: .Stopped})
+            .Running -> Ok(.{..watch, state: .Stopped})
             .Ready or .Stopped -> Err(.StopWhenNotRunning)
         }
     }
@@ -79,7 +79,7 @@ impl Stopwatch {
     /// laps, and starts the next from no time.
     pub fn lap(watch: Stopwatch) -> Result<Stopwatch, Error> {
         case watch.state {
-            .Running -> Ok(#{..watch, current: no_time, laps: watch.laps + [watch.current]})
+            .Running -> Ok(.{..watch, current: no_time, laps: watch.laps + [watch.current]})
             .Ready or .Stopped -> Err(.LapWhenNotRunning)
         }
     }
@@ -96,7 +96,7 @@ impl Stopwatch {
     /// runs, and nothing changes otherwise.
     pub fn advance(watch: Stopwatch, by: Duration) -> Stopwatch {
         case watch.state {
-            .Running -> #{..watch, current: watch.current + by}
+            .Running -> .{..watch, current: watch.current + by}
             .Ready or .Stopped -> watch
         }
     }

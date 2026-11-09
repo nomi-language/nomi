@@ -215,7 +215,7 @@ impl Statement {
     /// row of a multi-row `INSERT` or any other tuple. No statements is
     /// `()`, which is not SQL, so leave the list out when there is nothing
     /// to list.
-    //! users = [#{email: "ada@example.com", name: "Ada"}, #{email: "bob@example.com", name: "Bob"}]
+    //! users = [.{email: "ada@example.com", name: "Ada"}, .{email: "bob@example.com", name: "Bob"}]
     //!
     //! rows =
     //!     users

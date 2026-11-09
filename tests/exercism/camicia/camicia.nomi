@@ -32,7 +32,7 @@ struct Hands {
 /// Plays a game from the decks `player_a` and `player_b`, each from the top
 /// down. Cards are `"2"` to `"10"`, `"J"`, `"Q"`, `"K"` and `"A"`.
 pub fn simulate_game(player_a: List<String>, player_b: List<String>) -> Game {
-    hands: Hands = #{a: player_a, b: player_b}
+    hands: Hands = .{a: player_a, b: player_b}
 
     rounds(hands, leader: .A, seen: %[shape(hands)], cards: 0, tricks: 0)
 }
@@ -53,8 +53,8 @@ fn rounds(
     now = shape(hands)
 
     case {
-        Iter.is_empty(hand(hands, other(collector))) -> #{status: .Finished, cards, tricks}
-        now in seen -> #{status: .Loop, cards, tricks}
+        Iter.is_empty(hand(hands, other(collector))) -> .{status: .Finished, cards, tricks}
+        now in seen -> .{status: .Loop, cards, tricks}
         _ -> rounds(hands, collector, Set.insert(seen, now), cards, tricks)
     }
 }
@@ -129,7 +129,7 @@ fn hand(hands: Hands, side: Side) -> List<String> {
 
 fn with_hand(hands: Hands, side: Side, cards: List<String>) -> Hands {
     case side {
-        .A -> #{..hands, a: cards}
-        .B -> #{..hands, b: cards}
+        .A -> .{..hands, a: cards}
+        .B -> .{..hands, b: cards}
     }
 }

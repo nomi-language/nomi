@@ -441,7 +441,7 @@ pub opaque struct Smtp {
 //!     text: Some("hi"),
 //! }
 //!
-//! rejected = #{..message, to: [Address.new("reject-me@example.com")?]}
+//! rejected = .{..message, to: [Address.new("reject-me@example.com")?]}
 //! credentials = Credentials{username: "u", password: "p"}
 //!
 //! answers = with_smtp_server(fn server -> {
@@ -450,9 +450,9 @@ pub opaque struct Smtp {
 //!     [
 //!         Mailer.send(smtp(config), message),
 //!         Mailer.send(smtp(config), rejected),
-//!         Mailer.send(smtp(#{..config, security: Security.StartTls}), message),
-//!         Mailer.send(smtp(#{..config, security: Security.StartTlsIfOffered}), message),
-//!         Mailer.send(smtp(#{..config, credentials: Some(credentials)}), message),
+//!         Mailer.send(smtp(.{..config, security: Security.StartTls}), message),
+//!         Mailer.send(smtp(.{..config, security: Security.StartTlsIfOffered}), message),
+//!         Mailer.send(smtp(.{..config, credentials: Some(credentials)}), message),
 //!     ]
 //! })
 //!
@@ -466,7 +466,7 @@ pub opaque struct Smtp {
 //!
 //! wrong = with_smtp_server(starttls: True, credentials: Some(credentials), fn server -> {
 //!     config = SmtpServer.config(server)
-//!     Mailer.send(smtp(#{..config, credentials: Some(#{..credentials, password: "x"})}), message)
+//!     Mailer.send(smtp(.{..config, credentials: Some(.{..credentials, password: "x"})}), message)
 //! })
 //!
 //! assert Err(Error.Rejected{command: "AUTH PLAIN", code: 535, reply: _}) = wrong
@@ -522,7 +522,7 @@ pub fn deliver(
 fn tls_config(config: SmtpConfig) -> ClientConfig {
     case config.tls.server_name {
         Some(_) -> config.tls
-        None -> #{..config.tls, server_name: Some(config.host)}
+        None -> .{..config.tls, server_name: Some(config.host)}
     }
 }
 

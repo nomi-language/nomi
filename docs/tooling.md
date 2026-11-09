@@ -1326,7 +1326,7 @@ above it offers `loadRuntime(reactor)`, which compiles the module once;
 to a program whose `exports` are the load's signatures and whose
 `call(name, ...args)` JSON-encodes the arguments, calls `nomi_call`, and
 resolves with `ok` or rejects with an `Error` carrying `error`; and
-`runtime.run(nomic, #{stdin, args, env})`, which loads into a fresh instance,
+`runtime.run(nomic, .{stdin, args, env})`, which loads into a fresh instance,
 calls `nomi_main`, and resolves with its exit status and output. Without
 `nomic`, `load()` and `run()` call `nomi_load` with length 0, so they use
 the program built into the module, and reject with that error result on a

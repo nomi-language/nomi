@@ -100,7 +100,7 @@ Each line sees the values set by the lines above it.
 
 `with` replaces whole fields of the app struct. To change one part of a
 field, build an updated copy of it:
-`with App.database = #{..App.database, host: "localhost"}`.
+`with App.database = .{..App.database, host: "localhost"}`.
 
 ```nomi-run
 import {
@@ -377,12 +377,12 @@ fn configure(deployment: String) -> Config {
 
     case deployment {
         "prod" ->
-            Struct.update(base, #{max_connections: 20})
+            Struct.update(base, .{max_connections: 20})
 
         "test" ->
             Struct.update(
                 base,
-                #{database_url: "postgres://localhost/myapp_test", max_connections: 2},
+                .{database_url: "postgres://localhost/myapp_test", max_connections: 2},
             )
 
         _ ->
@@ -397,7 +397,7 @@ fn boot(startup: Startup) -> Result<Config, String> {
     database_url =
         Map.get(startup.env, "DATABASE_URL") |> Maybe.with_default(configured.database_url)
 
-    Ok(Struct.update(configured, #{database_url}))
+    Ok(Struct.update(configured, .{database_url}))
 }
 
 fn main() {

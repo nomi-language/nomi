@@ -235,35 +235,35 @@ T example.com/search tags=[go, nomi]
 T a+b%2Bc
 T Err(invalid URL escape "%zz")
 T
-C cheat-sheet.md:L114
+C cheat-sheet.md:L116
 E 0
 N 1
 H f62a4e116d20a85d0facc6a4ca0eb339c7bf6026b105281ca9f0d979bd0036db
 T ok literals
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L184
+C cheat-sheet.md:L186
 E 0
 N 1
 H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L282
+C cheat-sheet.md:L284
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L336
+C cheat-sheet.md:L338
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L377
+C cheat-sheet.md:L379
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -277,7 +277,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L440
+C cheat-sheet.md:L442
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -286,7 +286,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L504
+C cheat-sheet.md:L506
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -2045,10 +2045,10 @@ T
 C http.md:L65
 E 0
 N 0
-H e895fb39127a3965824f8dc6859418935548df9714870390d7deed66e29855e9
+H 5d4204d005a988f9643643701830d880c5420bb564735b7dcde155982e962863
 T dbg line 14: Response.text(found) = Ok("user 7")
 T dbg line 15: Router.serve(router, http_testing.request(.Get, "/users/ann")).status = Status(404)
-T dbg line 16: "${Route.path_with(user, #{id: 8})}" = "/users/8"
+T dbg line 16: "${Route.path_with(user, .{id: 8})}" = "/users/8"
 T
 C http.md:L663
 E 0
@@ -2066,10 +2066,10 @@ T
 C input-and-output.md:L19
 E 0
 N 0
-H 55081d284a92d7f9baf2fa6d6819e78d50cfb3ae2d028bc2e3480467627b510d
+H cf0eb59aac4891a097be19ffb5774b8919478e97cdc2bea773e732c5decd9e5d
 T hello
 T no newline, so this continues the line
-T #{langs: ["en", "fr"], name: "Ada"}
+T .{langs: ["en", "fr"], name: "Ada"}
 T (1, x)
 T
 C input-and-output.md:L193
@@ -2806,24 +2806,24 @@ T
 C structs-enums-distinct.md:L114
 E 0
 N 0
-H 93a7a0cc2776436556dff815254ad852dff35d876360f0535b3bd195fc7aae8a
-T dbg line 3: point = #{x: 10, y: 20}
+H 96c7fdc741cc52812e2b323c43bbca810352857e68f4d43a3b9cd7d4a1cc8f1e
+T dbg line 3: point = .{x: 10, y: 20}
 T dbg line 4: point.x + point.y = 30
 T
 C structs-enums-distinct.md:L138
 E 0
 N 0
-H 0ac37b0e7c77c22c68ad4573695e56ba72fb84c967dd0c056ae977a0285c53f3
+H ea4754dd8e0ff410c781a49f2188c4ec5426ab5cfd0799ed5305849ab3c04ee9
 T dbg line 9: older = User{name: "Alice", age: 31}
-T dbg line 12: #{..point, x: 9} = #{x: 9, y: 20}
-T dbg line 16: #{..alice, age} = User{name: "Alice", age: 32}
+T dbg line 12: .{..point, x: 9} = .{x: 9, y: 20}
+T dbg line 16: .{..alice, age} = User{name: "Alice", age: 32}
 T
 C structs-enums-distinct.md:L170
 E 0
 N 0
-H 0871cf94138c3cafa5bc17752de10e7c99889f61b3261f4d7d17a459bde89744
-T dbg line 13: #{..ada, address: #{..ada.address, city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
-T dbg line 14: #{..ada, address: #{.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+H 1bcd6b5bacdd2977093a3265748c712f93fd99fcc31ce68805f003adca4d3d78
+T dbg line 13: .{..ada, address: .{..ada.address, city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+T dbg line 14: .{..ada, address: .{.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
 T
 C structs-enums-distinct.md:L212
 E 0
@@ -2920,14 +2920,14 @@ N 0
 H 55261e44626589291e1917a4a2e1c0c448a2c51f8ef97e338c87a02c6c1c7276
 T dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 T
-C testing.md:L120
+C testing.md:L122
 E 0
 N 1
 H 879b1b8903d9a0d7baacc308b6979ce89b32ac57d3a1af95d7bcfb85342dcf14
 T ok formats parsed date
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L141
+C testing.md:L143
 E 0
 N 1
 H 6b04ccbeea1dc5ca4de4a98540f68ebcae24999a249d75d6ad56a31614803278
@@ -2935,42 +2935,42 @@ T ok answer //! test lines 1-2
 T ok label //! test line 8
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L164
+C testing.md:L166
 E 0
 N 1
 H 712da6c14a4271b5a08eb89f4e859a200d419383c29ccae0f1a99a50d0a08707
 T ok parse_int //! test lines 1-3
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L183
+C testing.md:L185
 E 0
 N 1
 H b6f742b0734d3b765366105b12405ca4ac01bdae6753dc25d94003cd499553b9
 T ok pipeline assertions validate transformed values
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L205
+C testing.md:L207
 E 0
 N 1
 H c718fee8366293ac979eed122530defb267fe83a80f5e292df92d0345abfac04
 T ok determines palindromes (3 cases)
 T test result: ok. 3 passed, 0 failed
 T
-C testing.md:L22
+C testing.md:L24
 E 0
 N 1
 H 8eeca313765dd04281036cf844cec131b22a8e5e72a400c514cfdef774f77606
 T ok arithmetic has the expected shape
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L258
+C testing.md:L260
 E 0
 N 1
 H ea7c0d4d7e80368e897f54858d9187a8804aa570cf4f7d7408f867a67805a552
 T ok leap years (3 cases)
 T test result: ok. 3 passed, 0 failed
 T
-C testing.md:L323
+C testing.md:L325
 E 0
 N 1
 H a529d2aef3956d5ef189622e65532fffad58bf2db7f89c3238addc7971a12287
@@ -2979,14 +2979,14 @@ T ok greets the name it reads
 T ok greets a stranger when there is no input
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L359
+C testing.md:L361
 E 0
 N 1
 H 689a5fa4b60f419109c4e4ef868b48fafd7281d6aa30e37edb55433bff24140d
 T ok a bad count warns on stderr
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L38
+C testing.md:L40
 E 0
 N 1
 H dabcba4406ad63d73ade5d4fc338e41a451c8879c97bbf228b06a0e0da6de9a0
@@ -2994,7 +2994,7 @@ T ok assert checks successful results
 T ok refute checks result errors
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L398
+C testing.md:L400
 E 0
 N 1
 H 11e6df1f55bd27672717d56bebed415683122c04b2efa0e8ef7dc0976d009a56
@@ -3003,7 +3003,7 @@ T hello, stranger
 T ok asks for a name, then an age
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L451
+C testing.md:L453
 E 0
 N 1
 H 29f9191f9f1843ac32f0130f1f324909f10c53f3ca9cfbdb082f6f379d988540
@@ -3012,7 +3012,7 @@ T  -5.0 C |   23.0 F
 T ok converts to Fahrenheit
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L482
+C testing.md:L484
 E 0
 N 1
 H f2bd4d358a0711cb60aa46191c1246f835d81388acdd02b91f70b68200206fc8
@@ -3020,7 +3020,7 @@ T ok user labels / setup value is explicit
 T ok user labels / a test may ignore the setup value
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L544
+C testing.md:L546
 E 0
 N 1
 H 339847d26d92a45a1df60115f8e7807d4a7553acb591a37574444cc517e0ceaa
@@ -3028,21 +3028,21 @@ T ok storage [memory] / describes the booted store
 T ok storage [sqlite] / describes the booted store
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L590
+C testing.md:L593
 E 0
 N 1
 H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48
 T ok retry policy / gives up after backing off
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L70
+C testing.md:L72
 E 0
 N 1
 H 96e900cd5cd8591ae7f3c64c60673a9c8aee4155fb7162ba0bc6184787f16285
 T ok assert can destructure expected shapes
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L85
+C testing.md:L87
 E 0
 N 1
 H cfbb19b0fc6f852297e1671c2273a5570f042ffcc58080b0bf25fd569435bfdb

@@ -18,7 +18,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 |---|---|
 | `val x = 1`, `var x` | `x = 1`. There is no `var`; a later `x = ...` binds the name again. |
 | `data class Account(val owner: String)` | `struct Account { owner: String }`, one field per line |
-| `account.copy(balance = 5)` | `#{..account, balance: 5}` |
+| `account.copy(balance = 5)` | `.{..account, balance: 5}` |
 | `sealed class Event` with subclasses | `enum Event`, one variant per line: `Deposit Int` |
 | `when (e) { is Deposit -> .. }` | `case e { .Deposit(amount) -> .. }`, which must cover every variant |
 | `String?`, `?.`, `?:` | `Maybe<String>`, `Maybe.map`, `Maybe.with_default` |
@@ -82,7 +82,7 @@ fn apply(account: Account, event: Event) -> Result<Account, String> {
     if balance < 0 {
         Err("short by ${-balance}")
     } else {
-        Ok(#{..account, balance})
+        Ok(.{..account, balance})
     }
 }
 
@@ -111,5 +111,5 @@ test result: ok. 1 passed, 0 failed
 -->
 
 `Iter.try_reduce` is the fold that stops at the first `Err`, which Kotlin
-spells with `mapCatching`. `#{..account, balance}` is `copy`: a new value
+spells with `mapCatching`. `.{..account, balance}` is `copy`: a new value
 with one field replaced.

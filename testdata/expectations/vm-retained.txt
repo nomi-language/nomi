@@ -5081,6 +5081,8 @@ std/phrase.nomi:decimal	ran
 std/phrase.nomi:float	ran
 std/phrase.nomi:integer	ran
 std/phrase.nomi:list	ran
+std/phrase.nomi:localized	ran
+std/phrase.nomi:localized_variant	ran
 std/phrase.nomi:moment	ran
 std/phrase.nomi:money	ran
 std/phrase.nomi:nested	ran

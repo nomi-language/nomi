@@ -585,6 +585,7 @@ io.nomi:Writer.close_quietly	ran
 io.nomi:Writer.commit	ran
 io.nomi:Writer.from_fn	ran
 io.nomi:Writer.inspect	ran
+io.nomi:Writer.print	ran
 io.nomi:Writer.release	ran
 io.nomi:code_text	ran
 io.nomi:io.File.read arity 1	ran

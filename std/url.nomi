@@ -288,7 +288,7 @@ impl Url {
     //! assert "${u}" == "https://example.com/s?q=tea+%26+cake&n=2"
     //
     pub fn with_query(url: Url, query: Query) -> Url {
-        #{..url, query: Some(Query.encode(query))}
+        .{..url, query: Some(Query.encode(query))}
     }
 
     /// `reference` resolved against `base`, as RFC 3986 section 5.2 does:
