@@ -275,7 +275,9 @@ test result: ok. 1 passed, 0 failed
   `defer on error sql.close_quietly(conn)` on the line after opening it.
   That call runs only if the function then fails (a `?` or `return` of
   `Err` or `None`, or a trap); a `?` before the value is handed on, with no
-  such release, is a compile error.
+  such release, is a compile error. So is a path that returns normally
+  without the value, such as `return Ok(None)`, unless it calls the release
+  (`sql.close_quietly(conn)`) first.
 
 ```nomi-run
 fn parse_age(text: String) -> Result<Int, String> {

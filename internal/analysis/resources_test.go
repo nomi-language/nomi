@@ -19,7 +19,7 @@ func releaseErrors(t *testing.T, src string) []analysis.TypeError {
 	var out []analysis.TypeError
 	for _, e := range checkWithStdlib(releaseImports + src) {
 		if e.Code == analysis.UnreleasedResourceCode || e.Code == analysis.UncommittedResourceCode || e.Code == analysis.DiscardedResourceCode || e.Code == analysis.EscapedReleaseCode ||
-			e.Code == analysis.ErrorExitLeakCode || e.Code == analysis.DeferOnErrorNoFailureCode {
+			e.Code == analysis.ErrorExitLeakCode || e.Code == analysis.ReturnLeakCode || e.Code == analysis.DeferOnErrorNoFailureCode {
 			out = append(out, e)
 		} else if !strings.Contains(e.Message, "never read") {
 			t.Fatalf("the front end rejects this for another reason: %s", e.Error())
@@ -682,4 +682,133 @@ fn boot() -> Result<App, Error> {
 fn main() {
 }
 `, at(8, 9, escapeMsg("r", "`r`", "r", "leaves the block as its value")))
+}
+
+// A value one path hands on is handed on or released on every other path
+// that returns normally.
+func leakMsg(name, release string) string {
+	return "`" + name + "` leaks here: this path returns without handing it on or releasing it; call `" + release + "(" + name + ")` before the return"
+}
+
+func TestReleaseAPathThatDropsAHandedOnValueIsAnError(t *testing.T) {
+	expectReleaseErrors(t, `fn maybe_open(path: String, want: Bool) -> Result<Maybe<Reader>, Error> {
+    r = fs.open(path)?
+    defer on error Reader.close_quietly(r)
+    if not want {
+        return Ok(None)
+    }
+    Ok(Some(r))
+}
+`, at(5, 9, leakMsg("r", "Reader.close_quietly")))
+	expectReleaseErrors(t, `fn maybe_open(path: String, want: Bool) -> Result<Maybe<Reader>, Error> {
+    r = fs.open(path)?
+    if not want {
+        return Ok(None)
+    }
+    Ok(Some(r))
+}
+`, at(4, 9, leakMsg("r", "Reader.close_quietly")))
+	expectReleaseErrors(t, `fn maybe_open(path: String, want: Bool) -> Result<Maybe<Reader>, Error> {
+    r = fs.open(path)?
+    if want { Ok(Some(r)) } else { Ok(None) }
+}
+`, at(3, 36, leakMsg("r", "Reader.close_quietly")))
+	expectReleaseErrors(t, `fn by_mode(path: String, mode: Int, no: Error) -> Result<Maybe<Reader>, Error> {
+    r = fs.open(path)?
+    defer on error Reader.close_quietly(r)
+    case mode {
+        0 -> Ok(None)
+        1 -> Err(no)
+        _ -> Ok(Some(r))
+    }
+}
+`, at(5, 14, leakMsg("r", "Reader.close_quietly")))
+}
+
+func TestReleaseEveryPathHandingOnIsAccepted(t *testing.T) {
+	expectReleaseErrors(t, `struct Holder {
+    reader: Reader
+}
+
+fn deferred(path: String, want: Bool) -> Result<Maybe<String>, Error> {
+    r = fs.open(path)?
+    defer Reader.close_quietly(r)
+    if not want {
+        return Ok(None)
+    }
+    Ok(Some(Reader.read_all_text(r)?))
+}
+
+fn both(path: String, wrap: Bool) -> Result<Maybe<Reader>, Error> {
+    r = fs.open(path)?
+    if wrap { Ok(Some(r)) } else { Ok(Some(r)) }
+}
+
+fn held(path: String, want: Bool) -> Result<Maybe<Holder>, Error> {
+    r = fs.open(path)?
+    h = Holder{reader: r}
+    if not want {
+        return Ok(None)
+    }
+    Ok(Some(h))
+}
+
+fn released(path: String, want: Bool) -> Result<Maybe<Reader>, Error> {
+    r = fs.open(path)?
+    defer on error Reader.close_quietly(r)
+    if not want {
+        Reader.close_quietly(r)
+        return Ok(None)
+    }
+    Ok(Some(r))
+}
+
+fn fails(path: String, want: Bool, no: Error) -> Result<Reader, Error> {
+    r = fs.open(path)?
+    defer on error Reader.close_quietly(r)
+    if not want {
+        return Err(no)
+    }
+    Ok(r)
+}
+
+fn as_a_value(path: String, want: Bool) -> Result<Maybe<Reader>, Error> {
+    r = fs.open(path)?
+    found = if want {
+        Some(r)
+    } else {
+        Reader.close_quietly(r)
+        None
+    }
+    Ok(found)
+}
+`)
+}
+
+func TestReleasePathLeakFixReleasesBeforeTheReturn(t *testing.T) {
+	errs := expectReleaseErrors(t, `fn maybe_open(path: String, want: Bool) -> Result<Maybe<Reader>, Error> {
+    r = fs.open(path)?
+    if not want {
+        return Ok(None)
+    }
+    Ok(Some(r))
+}
+`, at(4, 9, leakMsg("r", "Reader.close_quietly")))
+	fix := errs[0].Fix
+	if fix == nil || len(fix.Edits) != 1 {
+		t.Fatalf("want one edit, got %+v", fix)
+	}
+	e := fix.Edits[0]
+	if e.Start.Line != releaseLine(4) || e.Start.Col != 1 || e.Text != "        Reader.close_quietly(r)\n" {
+		t.Errorf("edit = %+v", e)
+	}
+	// A return that shares its line with what comes before it gets no fix.
+	errs = expectReleaseErrors(t, `fn maybe_open(path: String, want: Bool) -> Result<Maybe<Reader>, Error> {
+    r = fs.open(path)?
+    if want { Ok(Some(r)) } else { Ok(None) }
+}
+`, at(3, 36, leakMsg("r", "Reader.close_quietly")))
+	if errs[0].Fix != nil {
+		t.Errorf("want no fix, got %+v", errs[0].Fix)
+	}
 }
