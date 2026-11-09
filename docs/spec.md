@@ -5998,7 +5998,7 @@ interface Scale {
 
 #### Defaults over distinct types
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#defaults-over-distinct-types).
+Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#defaults-that-need-another-interface).
 
 In a default bounded by `where self: Distinct<T>` (§4 *Distinct Types*), the
 pattern `self(p)` takes a `self` value apart, binding what it wraps to `p`, and
@@ -6577,6 +6577,8 @@ std's `Contains<T>` for `List` is generic in its type arguments, so it covers
 `Contains<Rate>`, which this impl implements``.
 
 ### Interface values
+
+Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#interfaces-as-types).
 
 A value of interface type holds a value of any implementor. An interface
 requires nothing of its implementors but its own functions, so the interfaces
