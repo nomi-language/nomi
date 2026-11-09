@@ -341,6 +341,11 @@ func (c *stateComparer) compare(want, have reflect.Value, path string) {
 			return
 		}
 		for i := range want.NumField() {
+			if want.Type() == reflect.TypeFor[FileDecls]() && want.Type().Field(i).Name == "keptRest" {
+				// Set only on a file read from a state, which reads its
+				// kept declarations through it.
+				continue
+			}
 			c.compare(readable(want.Field(i)), readable(have.Field(i)), path+"."+want.Type().Field(i).Name)
 		}
 	default:

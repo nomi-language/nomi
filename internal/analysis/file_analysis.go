@@ -157,8 +157,12 @@ type FileDecls struct {
 	ImplBlockInterfaceKeyExtern map[*ast.ExternFunc]string
 	// kept is what a project build kept of the declarations for
 	// rebuildBodies; nil for a file built any other way and for a stdlib
-	// file.
+	// file. Read it through keptDecls.
 	kept *keptDecls
+	// keptRest is set on a file read from the stdlib's state, whose kept
+	// declarations are read from it when something first asks for them
+	// (keptDecls; state_codec.go).
+	keptRest *stateRest
 	// bootFromFacts is set on a stdlib module built from its interface
 	// whose facts are installed (StdFacts.InstallModules): the boot-only
 	// check reads its functions' calls from the facts, not its bodies.
@@ -503,7 +507,7 @@ func cloneManifest(m map[string]map[string][]Recording) map[string]map[string][]
 // their own, which is then laid over fa.References: nothing typeDecls does
 // reads References.
 func (fa *FileAnalysis) typingDecls(typeDecls func()) {
-	k := fa.kept
+	k := fa.keptDecls()
 	if k == nil || k.typing {
 		// A step already under way records what this one does: an alias
 		// another file builds at its first lookup (projectAliases) may reach
@@ -528,7 +532,7 @@ func (fa *FileAnalysis) typingDecls(typeDecls func()) {
 // symbol is one the bodies walk defined.
 func (fa *FileAnalysis) attachDeclType(pos Pos, sym *Symbol, typ Type) {
 	sym.Type = typ
-	if k := fa.kept; k != nil && k.typing && k.definitions[pos] != sym {
+	if k := fa.keptDecls(); k != nil && k.typing && k.definitions[pos] != sym {
 		k.typed = append(k.typed, keptType{pos, sym.Name, sym.Kind, typ})
 	}
 }
@@ -577,7 +581,7 @@ func (fa *FileAnalysis) walkBodiesAgain(nodes []ast.Node) bool {
 // bodies bind no name in its module scope, which every build in the process
 // reads, so its deferred walk leaves the symbols as they are.
 func (fa *FileAnalysis) walkBodies(nodes []ast.Node, resetSymbols bool) bool {
-	k := fa.kept
+	k := fa.keptDecls()
 	if k == nil {
 		return false
 	}

@@ -495,6 +495,13 @@
 // once table's inference, written as whether it ran), a field a finished
 // build leaves empty, or one the stdlib's build never sets.
 //
+// Each file's kept declarations (what rebuilding its bodies reads: the
+// builder, the declarations' share of the references and definitions) are
+// written after the rest, and a process reads them only when something
+// first asks for a file's (FileDecls.keptDecls, stateRest), which only
+// checking a std module's bodies does. They go on with the decoder the
+// state was read with, so they share its objects.
+//
 // Identity is kept. A pointer to a struct, a map and a slice that is not
 // empty are written once and then by their number, keyed by address and
 // type (a struct and its first field share an address) and a slice's

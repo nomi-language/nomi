@@ -61,7 +61,12 @@ var hooks = map[string]bool{
 	"defaultSite.set":       true,
 	"Program.programErrors": true,
 	"OnceTable.inferOnce":   true,
+	"FileDecls.kept":        true,
 }
+
+// extraRoots are types written apart from the root, after it: a file's
+// kept declarations (hookFileDeclsKept).
+var extraRoots = []string{"keptDecls"}
 
 // empty are the fields of functions, a slice or a map of them, that a
 // finished build leaves empty: the encoder fails on one that holds any,
@@ -74,7 +79,8 @@ var empty = map[string]bool{
 // absent are the fields the stdlib's build never sets: the encoder fails
 // on one that is not nil, and the decoder leaves it nil.
 var absent = map[string]bool{
-	"Program.sources": true,
+	"Program.sources":    true,
+	"FileDecls.keptRest": true,
 }
 
 // Generate reads the analysis package in dir, leaving out its tests and the
@@ -512,6 +518,15 @@ func (g *gen) file() ([]byte, error) {
 	}
 	if _, err := g.helper(obj.Type()); err != nil {
 		return nil, err
+	}
+	for _, name := range extraRoots {
+		o := g.pkg.Scope().Lookup(name)
+		if o == nil {
+			return nil, fmt.Errorf("no type %s", name)
+		}
+		if _, err := g.helper(types.NewPointer(o.Type())); err != nil {
+			return nil, err
+		}
 	}
 	names := make([]string, 0, len(g.helpers))
 	for name := range g.helpers {

@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"unsafe"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -167,6 +168,12 @@ func encodeStdState(s StdState, dir string, rec *stateRecording) (data []byte, e
 		}
 	}()
 	e.ststdState(st)
+	// Each file's kept declarations follow the rest of the state, in the
+	// order the files were written, so a process reads them only when
+	// something asks for them (stateRest).
+	for _, x := range e.kept {
+		e.stPkeptDecls(x.kept)
+	}
 	if rec != nil {
 		rec.astEnc = e.w.Pointers()
 	}
@@ -221,11 +228,20 @@ func decodeStdState(data []byte, dir string, loader FileLoader, rec *stateRecord
 			d.strs[i] = s
 		}
 		d.ststdState(&st)
-		if !w.Done() {
+		if len(d.kept) == 0 && !w.Done() {
 			d.fail("bytes after the state")
 		}
 	}); err != nil {
 		return StdState{}, err
+	}
+	if len(d.kept) > 0 {
+		r := &stateRest{d: d, files: d.kept}
+		for _, x := range d.kept {
+			x.keptRest = r
+		}
+		if rec != nil {
+			r.load()
+		}
 	}
 	if rec != nil {
 		rec.dec, rec.astDec = d.refs, w.Pointers()
@@ -269,6 +285,9 @@ type stateEncoder struct {
 	strL []string
 	dir  string
 	rec  *stateRecording
+	// kept are the files whose kept declarations are written after the
+	// state (hookFileDeclsKept).
+	kept []*FileDecls
 }
 
 func (e *stateEncoder) failf(format string, args ...any) {
@@ -354,10 +373,21 @@ func (e *stateEncoder) hookDefaultSiteSet(x *defaultSite) {}
 // not move, so its program's errors are its Errors.
 func (e *stateEncoder) hookProgramProgramErrors(x *Program) {}
 
+// hookFileDeclsKept writes whether x has kept declarations, which are
+// written after the state.
+func (e *stateEncoder) hookFileDeclsKept(x *FileDecls) {
+	e.w.Bool(x.kept != nil)
+	if x.kept != nil {
+		e.kept = append(e.kept, x)
+	}
+}
+
 // hookOnceTableInferOnce writes whether the inference phase ran.
 func (e *stateEncoder) hookOnceTableInferOnce(x *OnceTable) { e.w.Bool(x.inferred) }
 
 type stateDecoder struct {
+	// kept are the files whose kept declarations follow the state.
+	kept []*FileDecls
 	w      *astcodec.Decoder
 	refs   []any
 	strs   []string
@@ -434,6 +464,52 @@ func (d *stateDecoder) hookDefaultSiteSet(x *defaultSite) {
 
 func (d *stateDecoder) hookProgramProgramErrors(x *Program) {
 	x.programErrors = func() []TypeError { return x.Errors }
+}
+
+func (d *stateDecoder) hookFileDeclsKept(x *FileDecls) {
+	if d.w.Bool() {
+		d.kept = append(d.kept, x)
+	}
+}
+
+// stateRest is the part of a stdlib's state read when something first asks
+// for it: every file's kept declarations, which only checking a module's
+// bodies reads (rebuildBodies, CheckDeferredBodies). It goes on with the
+// decoder the state was read with, whose pointer and string tables the
+// kept declarations name.
+type stateRest struct {
+	once  sync.Once
+	d     *stateDecoder
+	files []*FileDecls
+}
+
+// load reads the kept declarations into their files, once. A state reads
+// back whole or the stdlib is built instead (std/state.go), so this part
+// not reading is a bug in the codec, and panics.
+func (r *stateRest) load() {
+	r.once.Do(func() {
+		d := r.d
+		if err := d.w.Run(func() {
+			for _, x := range r.files {
+				x.kept = d.stPkeptDecls()
+			}
+			if !d.w.Done() {
+				d.fail("bytes after the state")
+			}
+		}); err != nil {
+			panic("analysis: the stdlib's state's kept declarations do not read back: " + err.Error())
+		}
+		r.d = nil
+	})
+}
+
+// keptDecls is what a project build kept of the file's declarations, read
+// from the stdlib's state first when the file was.
+func (fd *FileDecls) keptDecls() *keptDecls {
+	if r := fd.keptRest; r != nil {
+		r.load()
+	}
+	return fd.kept
 }
 
 func (d *stateDecoder) hookOnceTableInferOnce(x *OnceTable) {
