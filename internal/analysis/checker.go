@@ -7592,9 +7592,13 @@ func (c *checker) pipeCalleeType(call *ast.Call) Type {
 // seedFromPartlyGenericExpected unifies expected, which names the caller's
 // type parameters or holds unsolved inference variables, with resultTy in a
 // trial, and copies into subs each of ft's own type parameters the trial
-// solved to a type naming no type parameter and no inference variable. A
-// parameter solved to one of the caller's, or to a variable, is left
-// unsolved, so the arguments solve it as they would with no expected type.
+// solved to a type the position determines: one naming no inference variable
+// and no type parameter but the enclosing function's own (openElemType), so
+// `Some((x, .{a: rest, b: []}))` under `Maybe<(T, P<T>)>` checks its payload
+// against `(T, P<T>)` and the literal builds a `P<T>`. A parameter solved to
+// a variable, to a foreign type parameter, or to a type naming ft's own
+// parameters (a recursive call, whose T is the caller's T) is left unsolved,
+// so the arguments solve it as they would with no expected type.
 // The trial may bind the variables it meets; they are restored after it, so
 // only the arguments decide them.
 func (c *checker) seedFromPartlyGenericExpected(expected, resultTy Type, ft *FuncType, subs map[*TypeParam_]Type) {
@@ -7614,10 +7618,24 @@ func (c *checker) seedFromPartlyGenericExpected(expected, resultTy Type, ft *Fun
 		if _, solved := subs[tp]; solved {
 			continue
 		}
-		if v, ok := trial[tp]; ok && !ContainsTypeParam(v) && !containsTypeVar(v) {
+		if v, ok := trial[tp]; ok && !c.openElemType(v) && !namesTypeParamOf(v, ft) {
 			subs[tp] = v
 		}
 	}
+}
+
+// namesTypeParamOf reports whether t names one of ft's own type parameters,
+// as a recursive call's expected type does: seeding the callee's T with a
+// type naming that same T would mix the call's scope with the caller's.
+func namesTypeParamOf(t Type, ft *FuncType) bool {
+	if !ContainsTypeParam(t) {
+		return false
+	}
+	own := map[*TypeParam_]Type{}
+	for _, tp := range collectOrderedTypeParams(ft) {
+		own[tp] = TypeInt
+	}
+	return len(own) > 0 && !TypesIdentical(Substitute(t, own), t)
 }
 
 // expectsInterfaceArgument reports whether expected holds an interface as a
@@ -10654,10 +10672,12 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	} else if expected != nil && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) {
 		// An expected type that holds the caller's own type parameters
-		// (`Result<T, E>` in `fn write<T>`) seeds only the callee's
-		// parameters it solves to a type with none in it: `Err(.Full)` takes
-		// E from it and leaves T to the arguments, so the two scopes never
-		// mix (seedFromPartlyGenericExpected). An expected type still open
+		// (`Result<T, E>` in `fn write<T>`) seeds the callee's parameters it
+		// solves to a type naming only those and concrete types: `Err(.Full)`
+		// takes E from it, and `Some((x, .{...}))` under `Maybe<(T, P<T>)>`
+		// takes its payload as `(T, P<T>)`. One it would solve to a type
+		// naming the callee's own parameters is left to the arguments
+		// (seedFromPartlyGenericExpected). An expected type still open
 		// in an inference variable seeds the same way: in `[Ok([Color.Red]),
 		// Ok([.Blue])]` the second element is expected to be the first's
 		// `Result<List<Color>, ?E>`, so T is `List<Color>` and E is left to

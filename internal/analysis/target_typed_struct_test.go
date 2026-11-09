@@ -344,3 +344,93 @@ fn main() {
 		t.Fatalf("the front end rejects a target-typed opaque literal in its own file: %v", errs)
 	}
 }
+
+// A generic struct the expected type names with the enclosing function's own
+// type parameter reaches a literal through a constructor's payload and a
+// tuple's element: in `fn two<T>(...) -> Maybe<(T, P<T>)>`, `Some((x, .{...}))`
+// builds a `P<T>` and its `[]` is a `List<T>`. The constructor's parameter is
+// seeded from that expected type before its argument is checked
+// (seedFromPartlyGenericExpected).
+const genericPayloadDecls = `struct P<T> {
+  a: List<T>
+  b: List<T>
+}
+`
+
+func TestTargetTypedStruct_GenericStructThroughAPayload(t *testing.T) {
+	cases := []struct{ name, src string }{
+		{"a tuple in Some", `fn two<T>(xs: List<T>) -> Maybe<(T, P<T>)> {
+  case xs {
+    [] -> None
+    [x, ..rest] -> Some((x, .{a: rest, b: []}))
+  }
+}
+`},
+		{"a tuple in Ok", `fn two<T>(xs: List<T>) -> Result<(T, P<T>), String> {
+  case xs {
+    [] -> Err("empty")
+    [x, ..rest] -> Ok((x, .{a: rest, b: []}))
+  }
+}
+`},
+		{"a tuple element alone", `fn two<T>(x: T) -> (T, P<T>) {
+  (x, .{a: [x], b: []})
+}
+`},
+		{"a nested generic", `fn two<T>(x: T) -> Maybe<(T, P<Maybe<T>>)> {
+  Some((x, .{a: [Some(x)], b: [None]}))
+}
+`},
+		{"empty collection fields", `fn two<T>(_x: T) -> Maybe<P<T>> {
+  Some(.{a: [], b: []})
+}
+`},
+		{"a recursive call keeps its own parameter", `fn two<T>(xs: List<T>) -> Maybe<(T, P<T>)> {
+  case xs {
+    [] -> None
+    [x] -> Some((x, .{a: [], b: []}))
+    [_, ..rest] -> two(rest)
+  }
+}
+`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, errs := checkSourceWithStdlib(genericPayloadDecls + tc.src + "fn main() {\n}\n")
+			if len(errs) != 0 {
+				t.Fatalf("the front end rejects a target-typed generic literal: %v", errs)
+			}
+			names := targetStructNames(fa)
+			if len(names) == 0 {
+				t.Fatal("no brace literal was recorded as target-typed")
+			}
+			for _, n := range names {
+				if !strings.HasPrefix(n, "P") {
+					t.Errorf("the literal built %s, want P", n)
+				}
+			}
+		})
+	}
+}
+
+// The literal is still checked against the struct: a field it lacks is named.
+func TestTargetTypedStruct_GenericStructThroughAPayloadNamesAWrongField(t *testing.T) {
+	_, errs := checkSourceWithStdlib(genericPayloadDecls + `fn two<T>(xs: List<T>) -> Maybe<(T, P<T>)> {
+  case xs {
+    [] -> None
+    [x, ..rest] -> Some((x, .{a: rest, c: []}))
+  }
+}
+fn main() {
+}
+`)
+	if len(errs) == 0 {
+		t.Fatal("the front end accepts a literal with a field P lacks")
+	}
+	for _, e := range errs {
+		if strings.Contains(diagText(e), "P has no field 'c'") {
+			return
+		}
+	}
+	t.Fatalf("want \"P has no field 'c'\", got %v", errs)
+}
