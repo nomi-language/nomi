@@ -156,13 +156,15 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, js
 		}
 		var jv ir.Temp
 		var jk kind
-		if irRetainedRecordKind(part) {
+		switch {
+		case irRetainedRecordKind(part):
 			jv, jk, ok = bl.recordToJsonOf(t, field, part, jsonK, path+"."+strconv.Itoa(i))
-		} else if irUnitMaybe(part) && jsonK != kindInvalid {
+		// kindInvalid: sentinel — no Json kind is known yet; the field's own ToJson call below names it.
+		case irUnitMaybe(part) && jsonK != kindInvalid:
 			// `.{detail: None}`: a None nothing typed, read as a Maybe of
 			// Unit, which no ToJson impl answers. It is always None.
 			jv, jk, ok = bl.jsonNull(t, jsonK)
-		} else {
+		default:
 			jv, jk, ok = bl.lowerJsonFieldCall(t, field, part, path+"."+strconv.Itoa(i), func(arg ast.Node) *ast.Call {
 				return synthIfaceCall(t.Line, "ToJson", "to_json", arg)
 			})
@@ -170,6 +172,7 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, js
 		if !ok {
 			return no("field " + name + "'s ToJson.to_json")
 		}
+		// kindInvalid: sentinel — the caller passed no Json kind, so the first field's answer names it.
 		if jsonK == kindInvalid {
 			jsonK = jk
 		}
@@ -287,6 +290,7 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 		return no("a Map<String, Json>.from_json that answers no Result of the map")
 	}
 	shapeK := fErr.payloads[0].k
+	// kindInvalid: sentinel — the caller passed no result kind, so it is built from k and the shape error.
 	if resultK == kindInvalid {
 		anchor, _ := bl.g.preludeNamed("Result")
 		if anchor == nil {
