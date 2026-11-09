@@ -567,10 +567,11 @@ func widenParseErrors(tokens func() []token.Token, diags []protocol.Diagnostic) 
 }
 
 // snapInterfaceValueHints are the advice of snap's document that a type
-// parameter can be an interface value (analysis.InterfaceValueHints).
+// parameter can be an interface value (analysis.InterfaceValueHints, which
+// gives a std file, the source tree's or a materialized copy, none).
 // tokens, when not nil, answers the document's tokens.
 func snapInterfaceValueHints(snap *analysis.DocSnapshot, tokens func() []token.Token) []analysis.TypeError {
-	if snap == nil || snap.Analysis == nil || std.IsSourcePath(fileuri.ToPath(snap.URI)) {
+	if snap == nil || snap.Analysis == nil {
 		return nil
 	}
 	if tokens == nil {

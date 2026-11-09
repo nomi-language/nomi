@@ -43,10 +43,17 @@ const InterfaceValueParamCode = "interface-value-parameter"
 // and after the fix it is an error at the call that deleting its type
 // arguments repairs.
 //
+// A std file gets none, whether it is the source tree's or the copy
+// go-to-definition materializes under the std cache: std's signatures are
+// chosen for its lowering, and a reader cannot apply a fix there.
+//
 // tokens answers the file's tokens; it is called only when some type
 // parameter qualifies, which the edits are placed by.
 func InterfaceValueHints(fa *FileAnalysis, nodes []ast.Node, tokens func() []token.Token) []TypeError {
 	if fa == nil {
+		return nil
+	}
+	if _, isStd := stdlibModuleForPath(fa.FilePath); isStd {
 		return nil
 	}
 	var cands []ivCandidate
