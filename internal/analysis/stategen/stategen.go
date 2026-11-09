@@ -31,6 +31,8 @@ package stategen
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"go/ast"
 	"go/build"
@@ -598,7 +600,10 @@ var (
 	if err != nil {
 		return nil, fmt.Errorf("formatting the generated file: %v\n%s", err, out.Bytes())
 	}
-	return src, nil
+	// A state is read only by code that writes it the same way: the digest
+	// of this file's code keys an embedded one (StdStateFormat).
+	sum := sha256.Sum256(src)
+	return fmt.Appendf(src, "\n// stateCodecDigest is a digest of the code above it (StdStateFormat).\nconst stateCodecDigest = %q\n", hex.EncodeToString(sum[:8])), nil
 }
 
 // upper is s with its first letter upper case.

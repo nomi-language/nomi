@@ -42,6 +42,9 @@ type stdArtifact struct {
 	// written, which names it to the base modules' state built from it
 	// (state.go).
 	sum uint32
+	// embedded is set on the artifact the binary embeds, whose base
+	// modules' state the binary embeds too (state.go).
+	embedded bool
 }
 
 // The artifact's layout:
@@ -263,6 +266,7 @@ func readStdArtifact() (*stdArtifact, string) {
 	if len(embeddedStdInterfaces) > 0 {
 		art, err := decodeStdArtifact(embeddedStdInterfaces)
 		if err == nil {
+			art.embedded = true
 			return art, "embedded"
 		}
 		fmt.Fprintf(os.Stderr, "nomi: the std interfaces this binary embeds are not its own, so it extracts them: %v\n", err)
