@@ -279,9 +279,12 @@ func (s *escapeScan) returns(n ast.Node) *deferEscape {
 }
 
 // checkDeferEscape checks the `defer` d, the i-th statement of b.
+//
+// A `defer on error` is not checked: its release runs only on an error
+// exit, so a value it covers is meant to leave on the success path.
 func (c *checker) checkDeferEscape(rb *releaseBody, b *ast.Block, i int, d *ast.Defer) {
 	call, ok := d.Call.(*ast.Call)
-	if !ok {
+	if !ok || d.OnError {
 		return
 	}
 	s := &escapeScan{c: c}

@@ -18,7 +18,8 @@ func releaseErrors(t *testing.T, src string) []analysis.TypeError {
 	t.Helper()
 	var out []analysis.TypeError
 	for _, e := range checkWithStdlib(releaseImports + src) {
-		if e.Code == analysis.UnreleasedResourceCode || e.Code == analysis.UncommittedResourceCode || e.Code == analysis.DiscardedResourceCode || e.Code == analysis.EscapedReleaseCode {
+		if e.Code == analysis.UnreleasedResourceCode || e.Code == analysis.UncommittedResourceCode || e.Code == analysis.DiscardedResourceCode || e.Code == analysis.EscapedReleaseCode ||
+			e.Code == analysis.ErrorExitLeakCode || e.Code == analysis.DeferOnErrorNoFailureCode {
 			out = append(out, e)
 		} else if !strings.Contains(e.Message, "never read") {
 			t.Fatalf("the front end rejects this for another reason: %s", e.Error())

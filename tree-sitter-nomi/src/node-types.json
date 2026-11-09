@@ -4821,6 +4821,16 @@
             "named": true
           }
         ]
+      },
+      "on_error": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "on_error",
+            "named": true
+          }
+        ]
       }
     }
   },
@@ -19271,6 +19281,10 @@
   {
     "type": "not",
     "named": false
+  },
+  {
+    "type": "on_error",
+    "named": true
   },
   {
     "type": "once",

@@ -1077,8 +1077,8 @@ var keywords = map[string]token.TokenType{
 // construct. `TestContextualWordsAreListed` (internal/parser) holds this
 // list to the lexemes the parser compares against.
 var contextualWords = []string{
-	"boot", "clock", "concurrent", "derive", "embed", "embeds", "go",
-	"gopkg", "group", "host", "noun", "open", "phrase", "setup", "subtests",
+	"boot", "clock", "concurrent", "derive", "embed", "embeds", "error", "go",
+	"gopkg", "group", "host", "noun", "on", "open", "phrase", "setup", "subtests",
 	"todo",
 }
 

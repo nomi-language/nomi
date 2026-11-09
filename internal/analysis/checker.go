@@ -3818,8 +3818,18 @@ func (c *checker) checkInferredBoundaryFlavour(bodyTy Type, rt *EnumType, result
 	return true
 }
 
-// checkDefer type-checks `defer call(...)`.
+// checkDefer type-checks `defer call(...)` and `defer on error call(...)`.
+// The error-only form in a function whose result can carry no failure
+// would run only on a trap, so it is refused there.
 func (c *checker) checkDefer(n *ast.Defer) Type {
+	if n.OnError && strings.HasPrefix(c.tryBoundary, "fn ") && c.returnTy != nil {
+		ret := resolveTypeVar(c.returnTy)
+		if _, isParam := ret.(*TypeParam_); !isParam && !propagatesInto(ret) {
+			c.report(TypeError{Line: n.Line, Col: n.Col, Code: DeferOnErrorNoFailureCode, Message: fmt.Sprintf(
+				"`defer on error` runs only when `%s` fails, and it returns %s, which carries no failure; write `defer`",
+				c.currentFnName, ret)})
+		}
+	}
 	call, ok := n.Call.(*ast.Call)
 	if !ok {
 		c.addError(n.Line, n.Col, "`defer` requires a function call")

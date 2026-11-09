@@ -6225,6 +6225,22 @@
           "value": "defer"
         },
         {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "on_error",
+              "content": {
+                "type": "SYMBOL",
+                "name": "on_error"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
           "type": "FIELD",
           "name": "call",
           "content": {
@@ -6233,6 +6249,30 @@
           }
         }
       ]
+    },
+    "on_error": {
+      "type": "TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 1,
+        "content": {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "on"
+            },
+            {
+              "type": "PATTERN",
+              "value": "[ \\t]+"
+            },
+            {
+              "type": "STRING",
+              "value": "error"
+            }
+          ]
+        }
+      }
     },
     "assertion": {
       "type": "PREC_RIGHT",

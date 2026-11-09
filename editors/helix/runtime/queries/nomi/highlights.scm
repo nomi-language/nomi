@@ -83,6 +83,7 @@
 "where" @keyword
 "with" @keyword
 "defer" @keyword
+(on_error) @keyword
 "test" @keyword
 "assert" @keyword
 "refute" @keyword

@@ -919,13 +919,19 @@ type With struct {
 func (*With) NodeType() string { return "With" }
 func (n *With) LineNum() int   { return n.Line }
 
-// Defer registers a Unit-returning call to run when the current block exits.
+// Defer registers a Unit-returning call to run when the current block exits:
+// `defer call(...)`. OnError marks the error-only form, `defer on error
+// call(...)`, whose call runs only when the block is left through an error
+// exit (spec §9 *`defer`*); OnLine and OnCol are its `on`.
 type Defer struct {
 	TriviaCarrier
 	SpanCarrier
-	Call Node
-	Line int
-	Col  int
+	Call    Node
+	OnError bool
+	Line    int
+	Col     int
+	OnLine  int
+	OnCol   int
 }
 
 func (*Defer) NodeType() string { return "Defer" }
