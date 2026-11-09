@@ -9000,3 +9000,7 @@ var forms = []any{
 	(*ast.WildcardPattern)(nil),
 	(*ast.With)(nil),
 }
+
+// CodecDigest is a digest of the code above it: a reader keys bytes this
+// codec wrote by it when the writer may be another binary.
+const CodecDigest = "a5de54dea5ba4667"

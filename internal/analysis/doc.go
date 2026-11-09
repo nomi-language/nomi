@@ -519,11 +519,18 @@
 // first build, writes a state ([EncodeStdState] refuses otherwise), and
 // reading one installs them from the decoded modules, as that build did.
 //
-// The format is bound to the binary that wrote it: the generated codec
-// writes the fields in declaration order with no names. std keys the state
-// by the binary's artifact (its build ID and the artifact's checksum),
-// checks its own CRC-32, and builds the base modules with the sweeps when a
-// state is missing, stale or does not decode, writing a new one. The
+// The format is bound to the code that wrote it: the generated codec
+// writes the fields in declaration order with no names. [StdStateFormat]
+// names that code: the format's version and digests of the generated
+// codec and of internal/ast/astcodec's, which stategen and codecgen stamp
+// into the files they write (stateCodecDigest, astcodec.CodecDigest). std
+// keys a cached state by the binary's build ID and its artifact's checksum,
+// and an embedded one, which a process of internal/irbuild/stdbundlegen
+// wrote for the binary that embeds it, by the artifact's head and checksum
+// and the format; it checks its own CRC-32, and builds the base modules
+// with the sweeps when a state is missing, stale or does not decode. A
+// path is written with slashes, so a state written on one system reads on
+// another. The
 // stdlib's tests hold a state read back to the build it was written from,
 // field by field and pointer by pointer ([CheckStdStateRoundTrip],
 // TestStdState_ReadsBackAsTheBuild), and a process's stdlib read from a

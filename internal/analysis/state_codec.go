@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"path/filepath"
 	"reflect"
 	"runtime/debug"
 	"strings"
@@ -63,6 +64,15 @@ const (
 	// build that wrote it: a caller keys it by the binary (std's artifact).
 	stateVersion = 1
 )
+
+// StdStateFormat names the code that writes and reads a state: the
+// format's version and digests of the generated codec and of
+// internal/ast/astcodec's, which writes the state's nodes. A binary reads
+// a state another binary wrote only when their formats are equal
+// (std/state.go).
+func StdStateFormat() string {
+	return fmt.Sprintf("%d/%s/%s", stateVersion, stateCodecDigest, astcodec.CodecDigest)
+}
 
 // stateGlobals is every package-level pointer, map and Type as the package
 // started, which a state names by its place here rather than writing.
@@ -223,7 +233,7 @@ func decodeStdState(data []byte, dir string, loader FileLoader, rec *stateRecord
 			b := w.Next(n)
 			s := unsafe.String(unsafe.SliceData(b), n)
 			if rel, ok := strings.CutPrefix(s, stateDirMark); ok {
-				s = dir + rel
+				s = dir + filepath.FromSlash(rel)
 			}
 			d.strs[i] = s
 		}
@@ -327,7 +337,8 @@ func (e *stateEncoder) refKey(k stateKey) bool {
 }
 
 // str writes s by its number in the string table, a path under the
-// stdlib's directory relative to it.
+// stdlib's directory relative to it, with slashes, so a state written on
+// one system reads back on another.
 func (e *stateEncoder) str(s string) {
 	if i, ok := e.strs[s]; ok {
 		e.w.Uint(uint64(i))
@@ -336,7 +347,7 @@ func (e *stateEncoder) str(s string) {
 	stored := s
 	if e.dir != "" {
 		if rel, ok := strings.CutPrefix(s, e.dir); ok && (rel == "" || rel[0] == '/' || rel[0] == '\\') {
-			stored = stateDirMark + rel
+			stored = stateDirMark + filepath.ToSlash(rel)
 		} else if strings.Contains(s, e.dir) {
 			e.failf("%q names the stdlib's directory inside it", s)
 		}

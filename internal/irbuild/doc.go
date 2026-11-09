@@ -210,7 +210,8 @@
 // A binary built with the `nomi_stdbundle` tag embeds a bundle that
 // internal/irbuild/stdbundlegen lowers from the same tree just before the
 // build and supplies with `go build -overlay`, with the stdlib's interfaces
-// and facts beside it (std/shared.go). No bundle file is in the source
+// and facts (std/shared.go) and the base modules' state (std/state.go)
+// beside it. No bundle file is in the source
 // tree, and the tag without the overlay does not compile.
 // scripts/build-tour-wasm.sh and scripts/release.sh build that way. Any
 // other binary uses the artifact cache (internal/artifactcache:

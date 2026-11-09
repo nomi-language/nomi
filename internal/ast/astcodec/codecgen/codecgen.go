@@ -23,6 +23,8 @@ package codecgen
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"go/ast"
 	"go/format"
@@ -476,5 +478,6 @@ var forms = []any{
 	if err != nil {
 		return nil, fmt.Errorf("formatting the generated file: %v\n%s", err, out.Bytes())
 	}
-	return src, nil
+	sum := sha256.Sum256(src)
+	return fmt.Appendf(src, "\n// CodecDigest is a digest of the code above it: a reader keys bytes this\n// codec wrote by it when the writer may be another binary.\nconst CodecDigest = %q\n", hex.EncodeToString(sum[:8])), nil
 }

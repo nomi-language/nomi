@@ -7858,3 +7858,6 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 		x.onBuilt = []func(){}
 	}
 }
+
+// stateCodecDigest is a digest of the code above it (StdStateFormat).
+const stateCodecDigest = "118b78df6e89ef57"

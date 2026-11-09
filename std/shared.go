@@ -89,9 +89,12 @@ package std
 // building the base modules (state.go; the analysis package doc, "The
 // stdlib's state"). The process that makes an artifact writes none, since
 // it analyzed the stdlib from source first; the next one, which builds the
-// base modules from the artifact, writes it. A module beyond the base is
-// built over the state as over a build's. NOMI_STD_STATE=off neither reads
-// nor writes one.
+// base modules from the artifact, writes it. A binary built with the
+// nomi_stdbundle tag embeds one beside its artifact (std/stdstate.bin),
+// which stdbundlegen writes in a process of its own, so a release and the
+// browser read it on their first run. A module beyond the base is built
+// over the state as over a build's. NOMI_STD_STATE=off neither reads nor
+// writes one.
 //
 // # A module at a time
 //
@@ -146,7 +149,13 @@ package std
 // their StdBase (5 ms), and the artifact and state files the rest; the
 // facts decode on another goroutine, needed only by a module built later.
 // The setup runs at a GC target of 400 (setupGC), and the state's decode
-// with the collector off. A machine decodes its CLDR data only when a frame
+// with the collector off. A release-style binary (nomi_stdbundle,
+// -trimpath) runs hello world on its first run, in an empty cache, in a
+// median of 32 ms reading its embedded state against 48 ms building the
+// base modules. The tour's wasm under node starts (its main makes the
+// stdlib) in about 149 ms, 80 ms of it the state's decode, against 230 ms
+// building them, and its first hello world, nomiWarm included, comes about
+// 125 ms sooner; the state adds 1.8 MB to the wasm, 0.7 MB gzipped. A machine decodes its CLDR data only when a frame
 // first reads it (cldrdata.NewLazyStore).
 
 import (
@@ -197,9 +206,9 @@ type stdCore struct {
 	cur      atomic.Pointer[StdLib]
 	// loadErr is why the last build's loader failed (load).
 	loadErr error
-	// fromStateFile is set when the base modules were read from their
-	// state (state.go) rather than built.
-	fromStateFile bool
+	// stateFrom is where the base modules' state was read from (state.go),
+	// "embedded" or a path, or "" when they were built.
+	stateFrom string
 }
 
 // deferredBodies is what a stdlib built from interfaces keeps to check a
