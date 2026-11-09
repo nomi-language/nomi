@@ -387,7 +387,7 @@ func (e *stateEncoder) hookOnceTableInferOnce(x *OnceTable) { e.w.Bool(x.inferre
 
 type stateDecoder struct {
 	// kept are the files whose kept declarations follow the state.
-	kept []*FileDecls
+	kept   []*FileDecls
 	w      *astcodec.Decoder
 	refs   []any
 	strs   []string
