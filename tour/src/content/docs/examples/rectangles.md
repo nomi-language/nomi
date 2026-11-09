@@ -37,8 +37,7 @@ pub fn count(lines: List<String>) -> Int {
 
     corners
     |> Iter.flat_map(fn top_left -> Iter.map(corners, &(top_left, &1)))
-    |> Iter.filter(fn (top_left, bottom_right) -> is_rectangle(grid, top_left, bottom_right))
-    |> Iter.count()
+    |> Iter.count_by(fn (top_left, bottom_right) -> is_rectangle(grid, top_left, bottom_right))
 }
 
 /// Whether `top_left` and `bottom_right` are opposite corners of a

@@ -1264,10 +1264,7 @@ flowers =
     })
     |> Iter.to_set()
 
-count =
-    neighbours
-    |> Iter.filter(fn (dr, dc) -> (row + dr, column + dc) in flowers)
-    |> Iter.count()
+count = Iter.count_by(neighbours, fn (dr, dc) -> (row + dr, column + dc) in flowers)
 ```
 
 Keep a `Vector<Vector<T>>` read with `Vector.get` when the code reads whole

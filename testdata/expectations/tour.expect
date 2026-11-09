@@ -2531,8 +2531,8 @@ T
 C pattern-matching.md:L295
 E 0
 N 0
-H 498504f10c91f943654bf11da7771c8a891d0cc976a59e9cb93a19bfc740a60d
-T dbg line 12: blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() = 2
+H 983bceb9092f12c84758183993358d633f7300acb8ba19ba032d6e58bdf64749
+T dbg line 12: blocks |> Iter.count_by(&(&1 is .Item(_))) = 2
 T dbg line 13: closes(']') = True
 T dbg line 14: not Some(3) is None = True
 T
