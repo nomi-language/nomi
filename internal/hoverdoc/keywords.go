@@ -96,6 +96,15 @@ var keywordDocs = []keywordDoc{
 	{word: "defer", form: "defer call(args)",
 		text: "Registers a call to run when the enclosing block ends, however it ends; the most recently registered runs first. The function and its arguments are evaluated where the `defer` stands, and the call returns `Unit`.",
 		link: "/app-fields/#defer-runs-block-scoped-cleanup"},
+	{word: "defer", context: "error", form: "defer on error call(args)",
+		text: "Registers a call to run only if the enclosing block is left through an error: a `?` or `return` that answers `Err` or `None`, or a trap. A normal exit drops it. It releases a resource the function hands on when it succeeds.",
+		link: "/app-fields/#defer-runs-block-scoped-cleanup"},
+	{word: "on", form: "defer on error call(args)",
+		text: "Registers a call to run only if the enclosing block is left through an error: a `?` or `return` that answers `Err` or `None`, or a trap. A normal exit drops it. It releases a resource the function hands on when it succeeds.",
+		link: "/app-fields/#defer-runs-block-scoped-cleanup"},
+	{word: "error", form: "defer on error call(args)",
+		text: "Registers a call to run only if the enclosing block is left through an error: a `?` or `return` that answers `Err` or `None`, or a trap. A normal exit drops it. It releases a resource the function hands on when it succeeds.",
+		link: "/app-fields/#defer-runs-block-scoped-cleanup"},
 	{word: "else", form: "if condition {\n    ...\n} else {\n    ...\n}",
 		text: "The branch that runs when the `if` condition is `False`, or its pattern does not match. `else if` chains another condition.",
 		link: "/bindings-and-expressions/#ifelse-and-case-are-expressions"},
@@ -614,6 +623,35 @@ func (k *keywordSite) context() (context, extra string, isKeyword bool) {
 		n := k.next(1)
 		inInterface := k.innermost(is[*ast.InterfaceDef]) != nil
 		return "", "", inInterface && (n.Type == token.FN || (n.Type == token.IDENT && n.Lexeme == "host"))
+	case "defer":
+		if n := k.next(1); n.Type == token.IDENT && n.Lexeme == "on" && n.Line == k.at.Line {
+			if e := k.next(2); e.Type == token.IDENT && e.Lexeme == "error" && e.Line == k.at.Line {
+				return "error", "", true
+			}
+		}
+		return "", "", true
+	case "on":
+		return "", "", k.declaredAt(func(n ast.Node) (int, int) {
+			if d, ok := n.(*ast.Defer); ok && d.OnError {
+				return d.OnLine, d.OnCol
+			}
+			return 0, 0
+		})
+	case "error":
+		p := k.prev()
+		if p.Type != token.IDENT || p.Lexeme != "on" || p.Line != k.at.Line {
+			return "", "", false
+		}
+		found := false
+		for _, n := range k.nodes {
+			ast.Inspect(n, func(c ast.Node) bool {
+				if d, ok := c.(*ast.Defer); ok && d.OnError && d.OnLine == p.Line && d.OnCol == p.Col {
+					found = true
+				}
+				return !found
+			})
+		}
+		return "", "", found
 	case "embeds":
 		return "", "", k.startsLine() && k.innermost(is[*ast.EnumDef]) != nil
 	case "derive":

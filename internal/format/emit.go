@@ -1622,6 +1622,9 @@ func emitSubtestsPattern(n ast.Node) Doc {
 
 // emitDefer renders `defer call(...)`.
 func emitDefer(v *ast.Defer) Doc {
+	if v.OnError {
+		return Group(Concat(Text("defer on error "), emit(v.Call)))
+	}
 	return Group(Concat(Text("defer "), emit(v.Call)))
 }
 

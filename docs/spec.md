@@ -4522,6 +4522,51 @@ Taught in [App Fields, Defer and Context](/app-fields/#defer-runs-block-scoped-c
   `main` and the tasks it owns have finished. In a test, one in `boot` or
   `setup` runs when that test finishes (§15, §17).
 
+**`defer on error call(args)`** registers a call that runs only if the block
+is left through an error exit, and is dropped otherwise. It is otherwise a
+`defer`: its operand is a Unit call evaluated where it stands, and it is on
+the same list as the block's other deferred calls, so it runs in its place
+among them, most recent first.
+
+- **An error exit** is a trap (and a cancelled task's unwinding), or the
+  function, lambda or test body returning `Err(...)` when its result is a
+  `Result`, or `None` when it is a `Maybe`, whichever way it returns it: a
+  `?` that propagates, `return Err(e)`, or a last expression that is an
+  `Err`.
+- **Anything else is a normal exit**, and drops the call unrun: the block
+  reaching its end, a `return` or last expression of any other value, and a
+  callback's `break` or `continue`. A `defer on error` in a nested block
+  whose end is reached is dropped there, even if the function fails later.
+- **The function must be able to fail.** In a function whose result is
+  neither a `Result` nor a `Maybe`, where only a trap could run it, it is the
+  error `` `defer on error` runs only when `f` fails, and it returns Int,
+  which carries no failure; write `defer` ``.
+- **`on error` is not reserved.** The two words open the form only right
+  after `defer` on its line; `on` and `error` stay names everywhere else, and
+  `defer on(x)` defers a call of `on`.
+- A function that registers one makes no tail call while it is pending, as
+  for `defer`.
+
+```nomi
+import std::io
+
+fn note(label: String) {
+    io.print(label)
+}
+
+fn half(n: Int) -> Result<Int, String> {
+    defer note("done")
+    defer on error note("failed ${n}")
+    if n % 2 != 0 { return Err("odd") }
+    Ok(n / 2)
+}
+
+fn main() {
+    _ = half(4) // done
+    _ = half(3) // failed 3, done
+}
+```
+
 ```nomi
 import std::io
 
@@ -4603,6 +4648,11 @@ released or handed on in that body:
   `Body.Stream(r)`), wherever that value goes; or another name is bound to
   it.
 
+A `defer on error` that calls a function taking it releases it on the error
+exits only, so it does not count as released on its own: a name with one
+and no hand-on is the error `` `r` is released only if the body fails;
+write `defer Reader.close_quietly(r)` after it, or return it ``.
+
 An acquisition whose value is dropped is the error `` the `Reader` this
 acquires is never released; bind it and write `defer
 Reader.close_quietly(reader)` after it ``: one bound to `_`
@@ -4633,7 +4683,32 @@ the block as well. Each is the error `` this `defer` releases `db.conn` when
 the block ends, but `db` leaves the block as its value; defer the release
 where `db` is finally used, or hand `db` on without deferring it here ``, at
 the `defer`. Using the value in the block, passing it to a call, and a
-`defer` in an outer block are fine.
+`defer` in an outer block are fine. A `defer on error` is not held to this:
+its release runs only when the block fails, so the value it covers is meant
+to leave on the success path.
+
+**An error exit before the hand-on releases.** In a body whose result is a
+`Result` or a `Maybe`, or a test's, an error exit between a binding and the
+statement that defers its release, or, with no `defer`, the statement that
+hands it on, leaks the value: a `?` that propagates, or a `return` of
+`Err(...)` or `None`, outside a lambda. With no deferred release it is the
+error `` `conn` leaks if this `?` returns an error: it isn't released on that
+path; add `defer on error sql.close_quietly(conn)` after acquiring it ``
+(`` if this `return` runs `` for a `return`), at the first such exit. With a
+`defer` or a `defer on error` after it, the error says to move it up to
+right after the binding. A trap and `!` are not checked; the program stops.
+The check stops at the first statement that hands the value on, so an
+error exit after the value is stored in a struct that is later returned is
+not seen.
+
+```nomi
+pub fn open(path: String) -> Result<SqliteStore, sql.Error> {
+    conn = sqlite.open(path)?
+    defer on error sql.close_quietly(conn) // released if a later `?` fails
+    _ = Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")?
+    Ok(SqliteStore{conn})
+}
+```
 
 ```nomi
 fn open_app(kind: String, path: String) -> Result<App, sql.Error> {
@@ -4688,7 +4763,8 @@ fn save(path: String, rows: List<String>) -> Result<Unit, io.Error> {
 The editor's quick fix for an unreleased name writes the `defer` after the
 binding and, for a Commit type, the commit before each return that lacks
 it; the one for a dropped acquisition first binds it to a name; the one for
-a missing commit writes the commit.
+a missing commit writes the commit; the one for an error exit that leaks
+writes the `defer on error` after the binding.
 
 ### `break` and `continue`
 

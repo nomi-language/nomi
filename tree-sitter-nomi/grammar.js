@@ -1378,10 +1378,16 @@ module.exports = grammar({
       seq($._field_identifier, ':', $._type, '=', choice($.assertion, $._expression)),
     )),
 
+    // `defer call(...)`, or the error-only `defer on error call(...)`.
+    // `on error` is one token, so `on` stays a name elsewhere, and in
+    // `defer on(x)`.
     defer_statement: $ => seq(
       'defer',
+      optional(field('on_error', $.on_error)),
       field('call', $._expression),
     ),
+
+    on_error: _ => token(prec(1, seq('on', /[ \t]+/, 'error'))),
 
     assertion: $ => prec.right(1, seq(
       choice('assert', 'refute'),

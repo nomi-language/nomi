@@ -4258,10 +4258,23 @@ func (p *Parser) parseWithTarget() (*ast.FieldAccess, error) {
 }
 
 // parseDefer parses `defer call(...)`, a statement that registers a
-// Unit-returning call for block-exit cleanup.
+// Unit-returning call for block-exit cleanup, and its error-only form
+// `defer on error call(...)`. `on` and `error` are contextual: they open
+// the form only as the two names right after `defer` on its line, where an
+// expression could not hold two names in a row.
 func (p *Parser) parseDefer() (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume DEFER
+	onError, onLine, onCol := false, 0, 0
+	if on, kw := p.peek(), p.peekAt(1); on.Type == token.IDENT && on.Lexeme == "on" && on.Line == tok.Line &&
+		kw.Type == token.IDENT && kw.Lexeme == "error" && kw.Line == on.Line {
+		onError, onLine, onCol = true, on.Line, on.Col
+		p.advance() // consume `on`
+		p.advance() // consume `error`
+		if p.atEnd() || p.peek().Type == token.NEWLINE {
+			return nil, p.errorOnLine(kw.Line, "expected call after `defer on error`")
+		}
+	}
 	p.skipNewlines()
 
 	if p.atEnd() {
@@ -4275,7 +4288,7 @@ func (p *Parser) parseDefer() (ast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ast.Defer{Call: call, Line: tok.Line, Col: tok.Col}, nil
+	return &ast.Defer{Call: call, OnError: onError, Line: tok.Line, Col: tok.Col, OnLine: onLine, OnCol: onCol}, nil
 }
 
 // parseConcurrentBlock parses `concurrent { body }` — the structured

@@ -348,7 +348,20 @@
 //     statement whose value is dropped.
 //   - `unreleased-resource`: a name with no `defer` among its block's later
 //     statements whose call takes it, and that handedOn does not find
-//     returned, yielded, stored in a literal or constructor, or rebound.
+//     returned, yielded, stored in a literal or constructor, or rebound. A
+//     `defer on error` (ast.Defer.OnError) does not count as the `defer`;
+//     with one and no hand-on the message says it is released only on
+//     failure.
+//   - `leaks-on-error` (checkErrorExits): in a body that can propagate, the
+//     first `?` or `return` of `Err` or `None` (firstErrorExit, outside
+//     lambdas) in the statements between the binding and the first `defer`
+//     or `defer on error` taking the name, or, with neither, the first
+//     statement that hands it on (handsOnIn, or the last one yielding it).
+//     With no deferred release its fix inserts `defer on error <release>`
+//     after the binding; with one after the exit the message says to move
+//     it up.
+//   - `defer-on-error-cannot-fail` (checkDefer): a `defer on error` in a
+//     named function whose result is neither a Result nor a Maybe.
 //   - `uncommitted-resource`: a Commit type's deferred usual release starts
 //     a commitFlow at the statement after the `defer`. It follows
 //     statements in order, branching at `if` and `case` and joining the
@@ -360,7 +373,8 @@
 //     the unreachable-code rule's shape (alwaysExits) carried with a state,
 //     since the analyzer has no control-flow graph.
 //   - `released-value-escapes` (defer_escape.go, checkDeferredEscapes):
-//     every `defer` in the body, acquisition or not, whose call takes a
+//     every `defer` in the body but a `defer on error`, acquisition or
+//     not, whose call takes a
 //     name or field path of a Release type. The path's name and fields
 //     (releasePath) are tainted; the later statements of the `defer`'s
 //     block are scanned in order, a binding whose value carries a tainted

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 707
-declared-cases 4000
+records 708
+declared-cases 4002
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3335,6 +3335,14 @@ N 1
 H 38af0e0623a4501930ac81951b0feca1ffd3949ca735e0fb80c557eda832efb0
 T ok <root>/tests/15-app-and-defer/defer_cleanup_test.nomi :: defer runs on normal exit failed acquire and early return
 T test result: ok. 1 passed, 0 failed
+T
+C 15-app-and-defer/defer_on_error_test.nomi
+E 0
+N 2
+H fefb54b97997cb4b56c408b681c64fcc86cf893bb22f2d0c2c3528684ff0fa8e
+T ok <root>/tests/15-app-and-defer/defer_on_error_test.nomi :: defer on error runs only when the function fails
+T ok <root>/tests/15-app-and-defer/defer_on_error_test.nomi :: a question mark before the hand-on leaks the resource
+T test result: ok. 2 passed, 0 failed
 T
 C 15-app-and-defer/effects/app.nomi
 E 1

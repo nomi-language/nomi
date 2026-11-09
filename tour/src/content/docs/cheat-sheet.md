@@ -267,6 +267,11 @@ test result: ok. 1 passed, 0 failed
   an opened resource with no deferred release, one dropped with
   `_ = fs.open(p)?`, and a deferred discard on a path that returns `Ok`
   without the close, are compile errors.
+- A function that opens a resource and returns it releases it with
+  `defer on error sql.close_quietly(conn)` on the line after opening it.
+  That call runs only if the function then fails (a `?` or `return` of
+  `Err` or `None`, or a trap); a `?` before the value is handed on, with no
+  such release, is a compile error.
 
 ```nomi-run
 fn parse_age(text: String) -> Result<Int, String> {

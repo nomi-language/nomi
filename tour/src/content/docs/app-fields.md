@@ -267,6 +267,23 @@ If opening fails, the `?` returns before the `defer` line runs, so there is
 nothing to close. Calls deferred earlier in the block still run.
 [Files](/files/#streams) has more on closing files.
 
+A function that opens something and returns it can't defer the close, since
+the caller still needs it. `defer on error` runs its call only if the
+function fails after that line, through a `?`, a `return` of `Err` or
+`None`, or a trap:
+
+```nomi
+pub fn open(path: String) -> Result<SqliteStore, sql.Error> {
+    conn = sqlite.open(path)?
+    defer on error sql.close_quietly(conn)
+    _ = Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")?
+    Ok(SqliteStore{conn})
+}
+```
+
+The checker asks for it: a `?` between opening a value and handing it on,
+with nothing that releases it on that path, is an error.
+
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 

@@ -2650,8 +2650,11 @@ func (e *Encoder) structDefer(x *ast.Defer) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
 	e.value(x.Call)
+	e.bool(x.OnError)
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
+	e.int(int64(x.OnLine))
+	e.int(int64(x.OnCol))
 }
 
 func (d *Decoder) structDefer(x *ast.Defer) {
@@ -2660,8 +2663,11 @@ func (d *Decoder) structDefer(x *ast.Defer) {
 	if v1 := d.value(); v1 != nil {
 		x.Call = v1.(ast.Node)
 	}
+	x.OnError = bool(d.bool())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
+	x.OnLine = int(d.int())
+	x.OnCol = int(d.int())
 }
 
 func (e *Encoder) structDistinctDestructure(x *ast.DistinctDestructure) {

@@ -693,6 +693,12 @@ func (m *Machine) finish(fr *frame, err error) error {
 		// An abandoned pass runs nothing more (debugtravel.go).
 		return err
 	}
+	if err == nil {
+		dropErrorDefers(fr, fr.stk.ret)
+		if len(fr.deferred) == 0 {
+			return nil
+		}
+	}
 	if err == nil && m.isBootFunc(fr.fn) {
 		m.deferToBootCleanup(fr)
 		return nil

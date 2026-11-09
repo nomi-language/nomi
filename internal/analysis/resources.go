@@ -40,6 +40,15 @@ const DiscardedResourceCode = "discarded-resource"
 // then leaves the `defer`'s block.
 const EscapedReleaseCode = "released-value-escapes"
 
+// ErrorExitLeakCode tags the error at a `?` or an error `return` that leaves
+// a resource unreleased: acquired before it, handed on or released only
+// after it.
+const ErrorExitLeakCode = "leaks-on-error"
+
+// DeferOnErrorNoFailureCode tags the error at a `defer on error` in a
+// function whose result carries no failure.
+const DeferOnErrorNoFailureCode = "defer-on-error-cannot-fail"
+
 // isResourceImpl reports whether n is an `impl Release` or `impl Commit`,
 // whose functions' bodies name the type's usual release and commit.
 func isResourceImpl(n *ast.ImplBlock) bool {
@@ -604,27 +613,50 @@ func (a *acquisition) scopeNodes() []ast.Node {
 	return nil
 }
 
-// checkAcquisition applies both rules to a.
+// checkAcquisition applies the rules to a. A `defer` releases a on every
+// exit; a `defer on error` only on an error exit, so a value it covers must
+// also be handed on.
 func (c *checker) checkAcquisition(rb *releaseBody, a *acquisition) {
-	deferAt, deferFn := -1, ""
+	deferAt, deferFn, errDeferAt := -1, "", -1
 	if a.block != nil {
 		for i := a.index + 1; i < len(a.block.Stmts); i++ {
 			d, ok := a.block.Stmts[i].(*ast.Defer)
 			if !ok {
 				continue
 			}
-			if call, ok := d.Call.(*ast.Call); ok && c.callTakes(call, a.sym) {
-				deferAt, deferFn = i, calleeName(call)
-				break
+			call, ok := d.Call.(*ast.Call)
+			if !ok || !c.callTakes(call, a.sym) {
+				continue
 			}
+			if d.OnError {
+				if errDeferAt < 0 {
+					errDeferAt = i
+				}
+				continue
+			}
+			deferAt, deferFn = i, calleeName(call)
+			break
 		}
 	}
 	if deferAt < 0 {
 		if !c.handedOn(a) {
+			if errDeferAt >= 0 {
+				c.report(TypeError{
+					Line: a.line,
+					Col:  a.col,
+					Message: fmt.Sprintf("`%s` is released only if the body fails; write `defer %s(%s)` after it, or return it",
+						a.name, a.kind.release, a.name),
+					Code: UnreleasedResourceCode,
+				})
+				return
+			}
 			c.reportUnreleased(rb, a)
+			return
 		}
+		c.checkErrorExits(rb, a, errDeferAt, false)
 		return
 	}
+	c.checkErrorExits(rb, a, deferAt, true)
 	if a.kind.commit == "" || (deferFn != a.kind.releaseFn && deferFn != "release") {
 		// A deferred release that is not the discarding one (a writer's
 		// `close_quietly`) commits as it releases.
@@ -637,6 +669,74 @@ func (c *checker) checkAcquisition(rb *releaseBody, a *acquisition) {
 	}
 }
 
+// checkErrorExits reports the first error exit, a `?` or a `return` of
+// `Err` or `None`, that leaves the body between a's binding and the
+// statement releaseAt that defers its release (-1 for none), or the
+// statement that hands it on, whichever comes first. plain says the release
+// at releaseAt is a `defer`, not a `defer on error`.
+func (c *checker) checkErrorExits(rb *releaseBody, a *acquisition, releaseAt int, plain bool) {
+	if !rb.propagates {
+		return
+	}
+	nodes := a.scopeNodes()
+	if releaseAt >= 0 && a.block != nil {
+		nodes = a.block.Stmts[a.index+1 : releaseAt]
+	}
+	for i, n := range nodes {
+		if c.handsOnIn(n, a.sym) || (i == len(nodes)-1 && releaseAt < 0 && c.yields(n, a.sym)) {
+			return
+		}
+		line, col, what := firstErrorExit(n)
+		if line == 0 {
+			continue
+		}
+		e := TypeError{Line: line, Col: col, Code: ErrorExitLeakCode}
+		release := fmt.Sprintf("defer on error %s(%s)", a.kind.release, a.name)
+		switch {
+		case releaseAt >= 0 && plain:
+			e.Message = fmt.Sprintf("`%s` leaks if %s: its `defer` comes after it; move the `defer` up to right after acquiring `%s`",
+				a.name, what, a.name)
+		case releaseAt >= 0:
+			e.Message = fmt.Sprintf("`%s` leaks if %s: its `defer on error` comes after it; move it up to right after acquiring `%s`",
+				a.name, what, a.name)
+		default:
+			e.Message = fmt.Sprintf("`%s` leaks if %s: it isn't released on that path; add `%s` after acquiring it",
+				a.name, what, release)
+			if a.block != nil {
+				if edit, ok := deferEdit(a, release); ok {
+					e.Fix = &parser.Fix{Title: fmt.Sprintf("Release `%s` on error", a.name), Edits: []parser.Edit{edit}}
+				}
+			}
+		}
+		c.report(e)
+		return
+	}
+}
+
+// firstErrorExit is the position of the first `?` or `return` of `Err` or
+// `None` in n outside a lambda or a nested function, and what it does as
+// the leak message words it.
+func firstErrorExit(n ast.Node) (int, int, string) {
+	line, col, what := 0, 0, ""
+	ast.Inspect(n, func(m ast.Node) bool {
+		if line != 0 {
+			return false
+		}
+		switch v := m.(type) {
+		case *ast.Lambda, *ast.FuncDef:
+			return false
+		case *ast.TryOp:
+			line, col, what = v.Line, v.Col, "this `?` returns an error"
+		case *ast.Return:
+			if isFailureValue(v) {
+				line, col, what = v.Line, v.Col, "this `return` runs"
+			}
+		}
+		return line == 0
+	})
+	return line, col, what
+}
+
 // handedOn reports whether a's value leaves the body some other way than
 // through a release: returned, the value of its block, stored in a literal
 // or a constructor, or bound to another name.
@@ -645,45 +745,51 @@ func (c *checker) handedOn(a *acquisition) bool {
 	if len(nodes) > 0 && c.yields(nodes[len(nodes)-1], a.sym) {
 		return true
 	}
-	found := false
 	for _, n := range nodes {
-		ast.Inspect(n, func(m ast.Node) bool {
-			if found {
-				return false
-			}
-			switch v := m.(type) {
-			case *ast.Return:
-				found = c.yields(v.Value, a.sym)
-			case *ast.Binding:
-				found = c.refersTo(v.Value, a.sym)
-			case *ast.Call:
-				found = isConstructorCall(v) && c.callTakes(v, a.sym)
-			case *ast.ListLit:
-				found = c.anyRefers(v.Items, a.sym)
-			case *ast.VectorLit:
-				found = c.anyRefers(v.Items, a.sym)
-			case *ast.SetLit:
-				found = c.anyRefers(v.Items, a.sym)
-			case *ast.ListSpreadLit:
-				found = c.anyRefers(v.Items, a.sym)
-			case *ast.TupleLit:
-				found = c.anyRefers(v.Items, a.sym)
-			case *ast.MapLit:
-				for _, e := range v.Entries {
-					found = found || c.refersTo(e.Key, a.sym) || c.refersTo(e.Value, a.sym)
-				}
-			case *ast.StructLit:
-				for _, f := range v.Fields {
-					found = found || c.refersTo(f.Value, a.sym)
-				}
-			}
-			return !found
-		})
-		if found {
+		if c.handsOnIn(n, a.sym) {
 			return true
 		}
 	}
 	return false
+}
+
+// handsOnIn reports whether n hands sym's value on: returns it, binds
+// another name to it, or stores it in a literal or a constructor.
+func (c *checker) handsOnIn(n ast.Node, sym *Symbol) bool {
+	found := false
+	ast.Inspect(n, func(m ast.Node) bool {
+		if found {
+			return false
+		}
+		switch v := m.(type) {
+		case *ast.Return:
+			found = c.yields(v.Value, sym)
+		case *ast.Binding:
+			found = c.refersTo(v.Value, sym)
+		case *ast.Call:
+			found = isConstructorCall(v) && c.callTakes(v, sym)
+		case *ast.ListLit:
+			found = c.anyRefers(v.Items, sym)
+		case *ast.VectorLit:
+			found = c.anyRefers(v.Items, sym)
+		case *ast.SetLit:
+			found = c.anyRefers(v.Items, sym)
+		case *ast.ListSpreadLit:
+			found = c.anyRefers(v.Items, sym)
+		case *ast.TupleLit:
+			found = c.anyRefers(v.Items, sym)
+		case *ast.MapLit:
+			for _, e := range v.Entries {
+				found = found || c.refersTo(e.Key, sym) || c.refersTo(e.Value, sym)
+			}
+		case *ast.StructLit:
+			for _, f := range v.Fields {
+				found = found || c.refersTo(f.Value, sym)
+			}
+		}
+		return !found
+	})
+	return found
 }
 
 func (c *checker) anyRefers(items []ast.Node, sym *Symbol) bool {

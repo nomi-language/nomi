@@ -29,6 +29,7 @@ test "a connection says it is SQLite" {
 
 fn values_db() -> Result<Conn, sql.Error> {
     db = sqlite.memory()?
+    defer on error sql.close_quietly(db)
 
     _ = Conn.exec(
         db,
@@ -105,6 +106,7 @@ test "an expression's column has no declared type and keeps its storage class" {
 
 fn money_db() -> Result<Conn, sql.Error> {
     db = sqlite.memory()?
+    defer on error sql.close_quietly(db)
     _ = Conn.exec(db, Sql"CREATE TABLE m (id INTEGER PRIMARY KEY, amount DECIMAL(12, 2))")?
     Ok(db)
 }
@@ -211,6 +213,7 @@ test "a stored value that is not exactly a decimal of the column's scale is refu
 
 fn users_db() -> Result<Conn, sql.Error> {
     db = sqlite.memory()?
+    defer on error sql.close_quietly(db)
 
     _ = Conn.exec(
         db,
@@ -342,6 +345,7 @@ test "exec answers the rows a statement changed" {
 
 fn events_db() -> Result<Conn, sql.Error> {
     db = sqlite.memory()?
+    defer on error sql.close_quietly(db)
 
     _ = Conn.exec(
         db,
