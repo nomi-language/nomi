@@ -42,12 +42,10 @@ pub enum Error {
     NotAnInput String
 }
 
-derive Equatable for Error
-
 impl Reactor {
     /// A reactor with no cells.
     pub fn new() -> Reactor {
-        Reactor{values: %{}, inputs: %[], computed: [], callbacks: %{}}
+        .{values: %{}, inputs: %[], computed: [], callbacks: %{}}
     }
 
     /// `reactor` with an input cell `name` holding `value`.
@@ -71,7 +69,7 @@ impl Reactor {
     ) -> Result<Reactor, Error> {
         if name in reactor.values { return Err(.Duplicate(name)) }
 
-        if Some(unknown) = Iter.find(inputs, &(not Map.contains(reactor.values, &1))) {
+        if Some(unknown) = Iter.find(inputs, &(not &1 in reactor.values)) {
             return Err(.UnknownCell(unknown))
         }
 
@@ -169,8 +167,6 @@ enum Step {
     AddCallback (String, String)
     RemoveCallback (String, String)
 }
-
-derive Equatable for Step
 
 /// The reactor that holds `cells`, made in order.
 fn build(cells: List<Cell>) -> Result<Reactor, Error> {

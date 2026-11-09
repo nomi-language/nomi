@@ -5815,8 +5815,8 @@ T
 C exercism/piecing-it-together/piecing_it_together.nomi
 E 0
 N 1
-H c8c38407ba253f3aa384f894fa06c85b9e4421fa68024824fd5c39f366c400e1
-T ok <root>/tests/exercism/piecing-it-together/piecing_it_together.nomi :: jigsaw_data //! test line 45
+H 9ed4f7163f2aed26ef710d7acd96e1ffa24c700c49aae47ed5f76c12e785e533
+T ok <root>/tests/exercism/piecing-it-together/piecing_it_together.nomi :: jigsaw_data //! test line 41
 T test result: ok. 1 passed, 0 failed
 T
 C exercism/piecing-it-together/piecing_it_together_test.nomi

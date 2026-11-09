@@ -7,8 +7,6 @@ pub struct Tree {
     children: List<Tree> = []
 }
 
-derive Equatable for Tree
-
 impl Tree {
     /// `tree` seen from the node labelled `from`: that node is the root, and
     /// each node on the way from it to the old root is a child of the node

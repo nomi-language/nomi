@@ -130,9 +130,9 @@ fn card(text: String) -> Maybe<Card> {
 
 /// The rank of a numbered card, 2 to 10.
 fn pip_rank(digits: String) -> Maybe<Int> {
-    Some(n) = String.to_int(digits) else { return None }
+    n = String.to_int(digits)?
 
-    if n in 2..=10 { Some(n) } else { None }
+    if n in 2..=10 { n }
 }
 
 // FILE: poker_test.nomi

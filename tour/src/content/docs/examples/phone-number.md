@@ -37,9 +37,11 @@ pub fn clean(phrase: String) -> Result<String, Error> {
         return Err(.Punctuation)
     }
 
-    digits = codepoints |> Iter.map(Codepoint.to_digit) |> Maybe.values()
-
-    digits = national(digits)?
+    digits =
+        codepoints
+        |> Iter.map(Codepoint.to_digit)
+        |> Maybe.values()
+        |> national()?
 
     case digits {
         [0, ..] -> Err(.AreaCodeStartsWithZero)

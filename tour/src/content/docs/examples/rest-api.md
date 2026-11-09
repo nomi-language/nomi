@@ -24,7 +24,6 @@ pub struct User {
     balance: Float = 0.0
 }
 
-derive Equatable for User
 derive ToJson for User
 derive FromJson for User
 
@@ -33,7 +32,6 @@ pub struct Users {
     users: List<User>
 }
 
-derive Equatable for Users
 derive ToJson for Users
 derive FromJson for Users
 
@@ -82,11 +80,7 @@ impl RestApi {
     pub fn new(database: String) -> Result<RestApi, Error> {
         database: Users = Json.decode_as(database) |> Result.map_err(Error.InvalidJson)?
 
-        Ok(
-            RestApi{
-                users: database.users |> Iter.map(fn user -> (user.name, user)) |> Iter.to_map(),
-            }
-        )
+        Ok(.{users: database.users |> Iter.map(&(&1.name, &1)) |> Iter.to_map()})
     }
 
     /// Returns a `GET` of `url`: `/users` lists every user, or the users

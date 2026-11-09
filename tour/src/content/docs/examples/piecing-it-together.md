@@ -49,10 +49,6 @@ pub enum Error {
     ContradictoryData
 }
 
-derive Equatable for Format
-
-derive Equatable for Error
-
 /// The one puzzle `clues` describe: `InsufficientData` when more than one
 /// fits them, and `ContradictoryData` when none does.
 //! assert jigsaw_data(.{pieces: Some(6), rows: Some(3)}) |> Result.map(.columns) == Ok(2)
@@ -92,7 +88,7 @@ fn puzzle(rows: Int, columns: Int) -> Jigsaw {
         .Greater -> .Landscape
     }
 
-    Jigsaw{pieces, border: pieces - inside, inside, rows, columns, aspect_ratio, format}
+    .{pieces, border: pieces - inside, inside, rows, columns, aspect_ratio, format}
 }
 
 /// Whether `jigsaw` agrees with every part `clues` knows.
