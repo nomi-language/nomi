@@ -157,8 +157,9 @@ func (bl *irScalarBuilder) stdUnretainedPlan(f *stdFunc) *irQualPlan {
 	if len(inst.view.params) != len(f.params) {
 		return nil
 	}
-	if f.why != stdIterSigWhy {
-		// An Iter has no kind in the index (stdIterSigWhy); every other
+	if f.why != stdProgSigWhy {
+		// An Iter or a std interface value has no kind in the index
+		// (stdProgSigWhy); every other
 		// signature is the one the index resolved.
 		if inst.view.result != f.result {
 			return nil

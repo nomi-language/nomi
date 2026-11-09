@@ -1426,6 +1426,11 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 		return named(d)
 	}
 	if d, found := g.ifaces[st.Name]; found {
+		if pd := g.stdProgOwnIface(d); pd != nil {
+			// A std instance's own module's interface held as a value is
+			// its caller's def, as another module's is (stdprogiface.go).
+			return existential(pd)
+		}
 		// An interface-typed position is an EXISTENTIAL: the concrete type is
 		// erased and only the interface survives. See impl.go.
 		if d.lowerable {

@@ -6328,10 +6328,11 @@ can write:
   and an impl block spelled with its required functions;
 - where the program declares neither the type nor the interface, a note that
   the orphan rule forbids the impl;
-- for an interface at most four types implement, their names: `String.split("a1b",
-  1)` is ``Int does not implement Matcher (required by `where M: Matcher`)``
-  with the help ``only std can implement `Matcher` for `Int`; `Codepoint`,
-  `Regex` and `String` implement it``;
+- for an interface at most four types implement, their names: with `fn
+  has<M>(text: String, m: M) -> Bool where M: Matcher`, `has("a1b", 1)` is
+  ``Int does not implement Matcher (required by `where M: Matcher`)`` with the
+  help ``only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and
+  `String` implement it``;
 - otherwise, to wrap the type: ``only std can implement `Comparable` for
   `Ordering`; wrap it in a type of your own that implements `Comparable` ``.
 

@@ -34,8 +34,8 @@ pub fn statement(parts: List<String>, params: List<Value>) -> Statement {
 }
 
 /// A parameter's value.
-pub fn bind<T>(value: T) -> Value where T: ToSql {
-    T.to_sql(value)
+pub fn bind(value: ToSql) -> Value {
+    ToSql.to_sql(value)
 }
 
 /// The value of the column at `position` as a `T`, with the error naming

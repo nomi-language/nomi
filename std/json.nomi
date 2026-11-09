@@ -122,8 +122,8 @@ impl Json {
     //! text = Json.encode_as(%{"a" => [1, 2]})
     //! assert Json.decode_as<Map<String, List<Int>>>(text) == Ok(%{"a" => [1, 2]})
     //
-    pub fn encode_as<T>(value: T) -> String where T: ToJson {
-        Json.encode(T.to_json(value))
+    pub fn encode_as(value: ToJson) -> String {
+        Json.encode(ToJson.to_json(value))
     }
 
     /// Human-readable shape name used in `Json.ShapeError` messages.
