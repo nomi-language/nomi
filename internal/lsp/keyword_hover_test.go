@@ -136,6 +136,8 @@ func TestHover_ContextualKeywords(t *testing.T) {
 			[]string{"setup: Unit -> Int", "/testing/#groups-and-setup"}, nil},
 		{"subtests", "test \"rows\" {\n  ▮subtests [1, 2], n {\n    assert n > 0\n  }\n}\n",
 			[]string{"subtests: List<Int> -> Unit", "/testing/#subtests"}, nil},
+		{"subtests in a group", "group \"rows\" {\n  ▮subtests [1, 2], n {\n    test \"positive\" {\n      assert n > 0\n    }\n  }\n}\n",
+			[]string{"subtests rows, pattern { boot, setup and tests }", "Runs the group's boot, setup and tests once per row", "/testing/#subtests-in-a-group"}, []string{"subtests: List"}},
 		{"embeds in an enum", "enum Shape2 {\n  ▮embeds Sq\n  Dot\n}\n",
 			[]string{"a variant of this enum"}, nil},
 		{"open in an interface", "fn main() {}\n\ninterface Named {\n  fn name(n: self) -> String\n\n  ▮open fn short(n: self) -> String {\n    name(n)\n  }\n}\n",

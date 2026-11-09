@@ -4178,6 +4178,9 @@ func (c *checker) checkTestDeclWithContext(n *ast.TestDecl, contextTy Type) Type
 		c.addError(n.NameLine, n.NameCol, msg)
 	}
 	if n.Group {
+		if n.Subtests != nil {
+			c.checkGroupSubtests(n.Subtests)
+		}
 		c.checkTestClock(n)
 		if n.Boot != nil {
 			c.checkTestBoot(n)

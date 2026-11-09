@@ -629,7 +629,11 @@ contain test declarations.
 
 `nomi test <file> --line N` runs the test whose declaration starts on line
 `N` (or `N + 1`): a `test`, an attached `//!` test (any of its `//!` lines),
-or a `group`, whose header line runs every test in the group. When
+or a `group`, whose header line runs every test in the group. In a group's
+`subtests` block (spec §17 *Subtests in a group*), the block's line runs the
+whole group too, and a test's line runs that test once for every row, each
+row a test of its own in the report, `todo api [sqlite] / creates a todo`.
+When
 nothing starts there, `nomi test` runs nothing and exits non-zero with
 `no test at <file>:<N>` and the nearest test's first line; with
 `--format json` that error is a `"type":"file"` failure record.
@@ -732,7 +736,10 @@ summary record comes last:
 - `file` is absolute; `line` is the declaration's first line, the one
   `--line` matches, and `end_line` its last. Tools should locate a result by
   `file` and `line`: `name` is the label the text report prints, and an
-  attached test's label embeds display wording and line numbers.
+  attached test's label embeds display wording and line numbers. A test in
+  a group's `subtests` block has one record per row, all at the test's
+  `line`, each `name` carrying its row (`todo api [sqlite] / creates a
+  todo`).
 - `status` is `passed`, `failed` or `blocked`. `blocked` marks a test the
   VM could not run (see [When code cannot run yet](#when-code-cannot-run-yet)); its `message` is what the text report's
   `BLOCKED` lines give: for code the compiler could not lower, the error

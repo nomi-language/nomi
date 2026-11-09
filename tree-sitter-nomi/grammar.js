@@ -859,8 +859,21 @@ module.exports = grammar({
     // `setup`; the grammar accepts it, so an editor keeps highlighting.
     group_body: $ => seq(
       '{',
-      repeat(choice($.clock_block, $.boot_block, $.setup_block, $.test_declaration)),
+      repeat(choice($.clock_block, $.boot_block, $.setup_block, $.test_declaration, $.group_subtests)),
       '}',
+    ),
+
+    // `subtests rows, pattern { ... }` in a group holds the group's lines
+    // and tests and runs them once per row, with the pattern bound to it.
+    // The compiler rejects anything beside it in the group and a second one
+    // inside it; the grammar accepts both, so an editor keeps highlighting.
+    group_subtests: $ => seq(
+      alias($._subtests_keyword, 'subtests'),
+      field('rows', $._expression),
+      ',',
+      field('pattern', $._param_pattern),
+      optional(seq(',', field('name', $._expression))),
+      field('body', $.group_body),
     ),
 
     // `clock Clock.Virtual` selects the clock each test runs under.

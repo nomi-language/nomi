@@ -5468,6 +5468,16 @@ func (b *builder) walkTestDecl(n *ast.TestDecl, scope *Scope) {
 	if n.Clock != nil {
 		b.walkNode(n.Clock, child)
 	}
+	if st := n.Subtests; st != nil {
+		// The rows are read outside the group; the pattern's names reach
+		// its boot line, its setup and every test, as one row runs them.
+		b.walkNode(st.Rows, scope)
+		b.definePatternIn(st.Pattern, child, n.Body)
+		b.walkNode(st.Pattern, child)
+		if st.Name != nil {
+			b.walkNode(st.Name, child)
+		}
+	}
 	if n.Boot != nil {
 		// The `boot` line's call is ordinary code in the group's scope.
 		b.walkNode(n.Boot, child)
