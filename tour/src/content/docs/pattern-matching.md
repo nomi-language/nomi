@@ -225,7 +225,8 @@ The first arm reads `width` and `height`, and passes the whole rectangle to
 the value it names, so `sq` is a `Shape`.
 
 `as` works anywhere a pattern does, including `if`, bindings, parameters and
-inside other patterns.
+inside other patterns. After a value in an expression, `as` states a type
+instead ([Type annotations](/bindings-and-expressions/#type-annotations)).
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>

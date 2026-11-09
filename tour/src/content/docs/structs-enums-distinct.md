@@ -686,7 +686,7 @@ anywhere. There is no wrapping and no conversion: `too_short` is an ordinary
 function, and the list holds it as a `Rule`. `Maybe.values` keeps the `Some`
 returns and drops the `None`s.
 
-The point is shorter signatures. `problems` takes a `List<Rule>` instead of a
+An alias shortens signatures: `problems` takes a `List<Rule>` instead of a
 `List<(String) -> Maybe<String>>`. Reach for an alias to shorten a long
 anonymous shape like this one: a function type, an anonymous struct or a long
 tuple. An alias takes no type parameters. You cannot write an `impl` for it,

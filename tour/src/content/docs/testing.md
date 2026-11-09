@@ -518,7 +518,8 @@ groups side by side. Put the part they share in an ordinary function.
 
 - A group holds at most one `clock`, one `boot` and one `setup`. For each
   test they run in that order, wherever they are written, then the test's
-  body. Nothing carries from one test to the next.
+  body; `nomi fmt` moves them to the top of the group in that order.
+  Nothing carries from one test to the next.
 - A `defer` in the setup runs when the test it served finishes.
 - A `with` line in the setup stays in force for the test's body, so setup
   is where a group installs fakes.
@@ -619,10 +620,6 @@ the clock only moves when the program is waiting.
 as above. If you import `std::testing` instead, write
 `clock testing.Clock.Virtual`.
 
-A group's `clock`, `boot` and `setup` lines can be in any order. They always
-run clock first, then boot, then setup. `nomi fmt` moves them to the top of
-the group in that order.
-
 Tests outside a group with a `clock` line use the real clock.
 
 Under the fake clock, a test that can never finish is reported as a deadlock.
@@ -637,8 +634,8 @@ The fake clock is off by default because it changes how a test behaves:
   carry on into the next test.
 - `Instant.now` starts at midnight UTC on 1 January 2000.
 
-The first two usually point to a problem in the test. Still, they change
-behaviour, so each group opts in.
+The first two usually point to a problem in the test. They still change
+behavior, so each group opts in.
 
 ## Long-running tests and the debugger
 

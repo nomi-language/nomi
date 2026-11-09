@@ -158,8 +158,7 @@ decimal literal ends in `d`.
 rounded half-even, so `10d / 3d` is `3.333333333333333333333333333333333d`,
 and a quotient that ends is exact with no trailing zeros: `10.00d / 4d` is
 `2.5d`. To round to a number of places, name them and the rounding:
-`Decimal.divide(10d, 3d, 2, RoundingMode.HalfEven)` is `3.33d` (import
-`std::decimal.RoundingMode` to name one).
+`Decimal.divide(10d, 3d, 2, .HalfEven)` is `3.33d`.
 
 ## String interpolation and concatenation
 
@@ -190,18 +189,18 @@ Interpolation turns each value into text with
 printing it.
 
 `${` is the only special sequence in a string. To write a literal `${`,
-write `\${`. A `$` on its own, `#` and `#{` are ordinary text:
+write `\${`. A `$` on its own is ordinary text:
 
 ```nomi-run
 import std::io
 
 fn main() {
-    io.print("echo \${HOME} costs $5 #{not a struct}")
+    io.print("echo \${HOME} costs $5")
 }
 
 ```
 <!-- expect
-echo ${HOME} costs $5 #{not a struct}
+echo ${HOME} costs $5
 -->
 
 To split text:
