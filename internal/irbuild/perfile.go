@@ -43,9 +43,11 @@ import (
 	"errors"
 	"fmt"
 	"hash/crc32"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -154,6 +156,9 @@ type keptState struct {
 	synthRefused []string
 	// why says why the lowering cannot be kept, "" when it can.
 	why string
+	// dangling is danglingLinks of the lowering's modules once PrepareKeep
+	// has started it on another goroutine.
+	dangling chan []string
 }
 
 type keptUnitState struct {
@@ -255,8 +260,29 @@ func (r *Result) Keep() (*KeptLowering, error) {
 		}
 	}
 	out.InstanceFiles = sortedSet(files)
-	out.Dangling = danglingLinks(r.IRModules())
+	if k.dangling != nil {
+		out.Dangling = <-k.dangling
+		k.dangling <- out.Dangling
+	} else {
+		out.Dangling = danglingLinks(r.IRModules())
+	}
 	return out, nil
+}
+
+// PrepareKeep starts the slowest part of Keep, the walk of every module's
+// encoding for the names they leave undefined (most of it the stdlib's), on
+// another goroutine, so a caller about to keep the lowering does the rest
+// of its work beside it. Keep takes the result. It reads the lowering's IR
+// only, as Keep's other readers do.
+func (r *Result) PrepareKeep() {
+	k := r.kept
+	if k == nil || k.why != "" || k.dangling != nil {
+		return
+	}
+	ch := make(chan []string, 1)
+	k.dangling = ch
+	mods := r.IRModules()
+	go func() { ch <- danglingLinks(mods) }()
 }
 
 // encodeWithFiles is m as an object and the files its positions are in.
@@ -277,9 +303,23 @@ func danglingLinks(mods []*ir.Module) []string {
 			defined[l] = true
 		}
 	}
+	// Each module's walk is its own, so they run on several goroutines.
+	syms := make([][]*ir.Symbol, len(mods))
+	var wg sync.WaitGroup
+	workers := min(runtime.GOMAXPROCS(0), len(mods), 4)
+	for w := range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := w; i < len(mods); i += workers {
+				syms[i] = ir.ModuleSymbols(mods[i])
+			}
+		}()
+	}
+	wg.Wait()
 	named := map[string]bool{}
-	for _, m := range mods {
-		for _, s := range ir.ModuleSymbols(m) {
+	for _, list := range syms {
+		for _, s := range list {
 			if s.Link() != "" && !defined[s.Link()] {
 				named[s.Link()] = true
 			}

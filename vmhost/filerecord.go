@@ -66,6 +66,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/irbuild"
+	"github.com/nomi-language/nomi/internal/progcache"
 )
 
 // filesKind names the record of a program's files beside its load record.
@@ -128,8 +129,9 @@ func Relinks() int64 { return relinks.Load() }
 
 // keepFiles writes p's file record beside its load record, when its front
 // end can give its files' interfaces and its lowering can be kept.
-func (p *Program) keepFiles(c *Cache) {
-	if c.fileEntry() == nil {
+// files is the record's entry (Cache.fileEntry), which the caller opened.
+func (p *Program) keepFiles(files *progcache.Entry) {
+	if files == nil {
 		return
 	}
 	pi := p.prog.Interfaces()
@@ -142,7 +144,7 @@ func (p *Program) keepFiles(c *Cache) {
 	}
 	kept, err := p.res.Keep()
 	if err != nil {
-		c.files.Logf("not kept: %v", err)
+		files.Logf("not kept: %v", err)
 		return
 	}
 	rec := &fileRecord{Entry: p.prog.Entry().Path, Root: p.prog.Root, HasTests: p.prog.HasTests,
@@ -185,8 +187,8 @@ func (p *Program) keepFiles(c *Cache) {
 	if payload == nil {
 		return
 	}
-	trees, files := p.inputs()
-	c.files.Store(trees, files, payload)
+	trees, inputs := p.inputs()
+	files.Store(trees, inputs, payload)
 }
 
 // declaresKeywords reports whether nodes hold a keyword declaration's

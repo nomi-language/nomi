@@ -178,6 +178,8 @@ func (p *Program) keep(checked bool) {
 	if c == nil || !p.cfg.cacheable() || irbuild.DeclinesPlanted() {
 		return
 	}
+	// The slowest part of the file record (keepFiles) starts first.
+	p.res.PrepareKeep()
 	if (!checked && p.Unsupported() != nil) || !p.runsClean() {
 		return
 	}
@@ -203,9 +205,17 @@ func (p *Program) keep(checked bool) {
 		}
 		a.image = image
 	}
-	trees, files := p.inputs()
-	c.entry.Store(trees, files, a.encode())
-	p.keepFiles(c)
+	// The file record is written beside the load's, on another goroutine:
+	// its lowering's walk and its facts take longer than the load's write.
+	files := c.fileEntry()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		p.keepFiles(files)
+	}()
+	trees, inputs := p.inputs()
+	c.entry.Store(trees, inputs, a.encode())
+	<-done
 }
 
 // runsClean reports whether nothing the program's main, boot and test cases
