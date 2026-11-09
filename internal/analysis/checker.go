@@ -2627,7 +2627,7 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 	}
 	c.checkSelfRecursion(fn, impl)
 	if !fn.AutoSynth && !IsSynthesizedLine(fn.Line) {
-		c.checkReleases(fn.Body, c.returnTy, false, false)
+		c.checkReleases(fn.Body, c.returnTy, false, false, impl == nil && c.implBlock == nil && fn.Name == "boot")
 	}
 }
 
@@ -4253,7 +4253,7 @@ func (c *checker) checkTestDeclWithContext(n *ast.TestDecl, contextTy Type) Type
 	}
 	defer func() { c.tryBoundary = prevBoundary }()
 	c.checkBlock(n.Body)
-	c.checkReleases(n.Body, nil, true, true)
+	c.checkReleases(n.Body, nil, true, true, false)
 	return TypeUnit
 }
 

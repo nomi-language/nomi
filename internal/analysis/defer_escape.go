@@ -12,7 +12,9 @@ import (
 // the block's value, not in a `return`, not inside a literal or a
 // constructor that does, and not captured by a lambda that does. A value
 // holding the released one counts too: `defer sql.close_quietly(db.conn)`
-// releases part of `db`, so `db` must not leave either.
+// releases part of `db`, so `db` must not leave either. A `defer` written
+// directly in an entry's `fn boot` runs after `main` finishes instead
+// (spec §15 *Scoped application fields*), so its value may leave in the App.
 
 // releasePath is a value a deferred call releases, written as a name and
 // the fields after it: `db` for `defer sql.close_quietly(db)`, `db` and
@@ -35,7 +37,7 @@ func (c *checker) checkDeferredEscapes(rb *releaseBody) {
 			return
 		case *ast.Block:
 			for i, s := range v.Stmts {
-				if d, ok := s.(*ast.Defer); ok {
+				if d, ok := s.(*ast.Defer); ok && !(rb.boot && v == rb.block) {
 					c.checkDeferEscape(rb, v, i, d)
 				}
 			}

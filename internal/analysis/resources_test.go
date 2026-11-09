@@ -647,3 +647,39 @@ fn outer(path: String) -> Result<String, Error> {
 }
 `)
 }
+
+// A `defer` in the outer block of an entry boot runs after `main` finishes
+// (spec §15 *Scoped application fields*), so the value it releases may
+// leave in the App. One in a block nested in boot still runs at that
+// block's end.
+func TestReleaseDeferredInAnEntryBootMayLeaveInTheApp(t *testing.T) {
+	expectReleaseErrors(t, `struct App {
+    reader: Reader
+}
+
+fn boot() -> Result<App, Error> {
+    r = fs.open("/dev/null")?
+    defer Reader.close_quietly(r)
+    Ok(App{reader: r})
+}
+
+fn main() {
+}
+`)
+	expectReleaseErrors(t, `struct App {
+    reader: Reader
+}
+
+fn boot() -> Result<App, Error> {
+    reader = {
+        r = fs.open("/dev/null")?
+        defer Reader.close_quietly(r)
+        r
+    }
+    Ok(App{reader})
+}
+
+fn main() {
+}
+`, at(8, 9, escapeMsg("r", "`r`", "r", "leaves the block as its value")))
+}
