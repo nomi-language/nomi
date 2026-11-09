@@ -123,6 +123,13 @@ branches of an `if` or `case` may be different types that implement it:
 then `Speech.speak(pet)`. Without the `: Speech`, the branches must have one
 type.
 
+A parameter used only through one interface takes the interface as its
+type, and any implementor passes: `fn introduce(pet: Speech) -> String`
+takes a `Dog` or a `Cat`. Write a type parameter instead when the caller's
+type comes back, in the result or another parameter, as
+[`advance`](#interface-bounded-generics) does below. `nomi check` suggests
+the interface for a type parameter used once, under one bound.
+
 A collection of them converts the same way: a `List<Dog>` passes where a
 `List<Speech>` is expected, and a `Maybe<Dog>` where a `Maybe<Speech>` is,
 with nothing copied, since each `Dog` already is a `Speech`. A value that
@@ -532,8 +539,6 @@ doesn't have to say so.
 
 - The bitwise operators dispatch the same way: `&&&` through `BitwiseAnd`,
   `|||` through `BitwiseOr`, and so on.
-- `%` has no interface. It works on `Int` only, and a type of your own
-  can't implement it.
 - `==` uses a hand-written `Equatable` when there is one and compares
   structurally otherwise. `<` and the other comparisons need `Comparable`.
 - A type with a `+` over its own values can implement `Summable`, whose
@@ -692,7 +697,9 @@ dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A derive sits in the same file as its type.
+- A derive sits in the same file as its type, or in that file's partner
+  test, where it exists only while the tests run
+  ([Testing](/testing/)).
 - Each field's type must implement the interface. `derive Hashable for
   Outer` with a field of type `Inner` needs `Inner` to implement `Hashable`
   too.

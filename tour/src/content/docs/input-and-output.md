@@ -138,7 +138,8 @@ fn main() {
 
 `nomi run args.nomi a b` prints `2 arguments: a, b`. Only `boot` sees
 `Startup`, so the rest of the program reads the environment through the app
-struct, and a test can give it different arguments with its own `boot`.
+struct, and a test can give it different arguments on its group's `boot`
+line.
 
 ## Exit codes
 

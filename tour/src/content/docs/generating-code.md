@@ -408,7 +408,7 @@ fn main() -> Result<Unit, String> {
         """
 
     changed = stale([("tables.nomi", tables_file), ("tables_test.nomi", test_file)])
-    names = changed |> Iter.map(fn (path, _) -> path) |> String.join(", ")
+    names = changed |> Iter.map(.first) |> String.join(", ")
 
     if Iter.is_empty(changed) {
         io.print("up to date")
