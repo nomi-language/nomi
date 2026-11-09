@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ffirun"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -5983,7 +5984,23 @@ func repointSynthErrors(n *ast.ImplBlock, errs []TypeError) {
 		errs[i].Line = n.SynthOriginLine
 		errs[i].Col = n.SynthOriginCol
 		errs[i].EndLine, errs[i].EndCol = 0, 0
+		errs[i].Message = withoutHiddenQualifiers(errs[i].Message)
 	}
+}
+
+// hiddenQualifier is a qualifier through a hidden import's alias, which
+// holds a `$` no source can write (`json$.`, `partner$1.`).
+var hiddenQualifier = regexp.MustCompile(`\b[a-z_][a-z0-9_]*\$[0-9]*\.`)
+
+// withoutHiddenQualifiers is msg, an error a synthesized body raised, with
+// the qualifiers through hidden imports taken out: they name nothing the
+// programmer wrote, and the name after one is the type as its file writes
+// it.
+func withoutHiddenQualifiers(msg string) string {
+	if !strings.Contains(msg, "$") {
+		return msg
+	}
+	return hiddenQualifier.ReplaceAllString(msg, "")
 }
 
 // validateImplBlockMethodSignatures checks each item of an interface-impl

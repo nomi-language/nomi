@@ -2912,14 +2912,14 @@ N 0
 H 55261e44626589291e1917a4a2e1c0c448a2c51f8ef97e338c87a02c6c1c7276
 T dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 T
-C testing.md:L118
+C testing.md:L120
 E 0
 N 1
 H 879b1b8903d9a0d7baacc308b6979ce89b32ac57d3a1af95d7bcfb85342dcf14
 T ok formats parsed date
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L139
+C testing.md:L141
 E 0
 N 1
 H 6b04ccbeea1dc5ca4de4a98540f68ebcae24999a249d75d6ad56a31614803278
@@ -2927,42 +2927,42 @@ T ok answer //! test lines 1-2
 T ok label //! test line 8
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L162
+C testing.md:L164
 E 0
 N 1
 H 712da6c14a4271b5a08eb89f4e859a200d419383c29ccae0f1a99a50d0a08707
 T ok parse_int //! test lines 1-3
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L181
+C testing.md:L183
 E 0
 N 1
 H b6f742b0734d3b765366105b12405ca4ac01bdae6753dc25d94003cd499553b9
 T ok pipeline assertions validate transformed values
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L20
-E 0
-N 1
-H 8eeca313765dd04281036cf844cec131b22a8e5e72a400c514cfdef774f77606
-T ok arithmetic has the expected shape
-T test result: ok. 1 passed, 0 failed
-T
-C testing.md:L203
+C testing.md:L205
 E 0
 N 1
 H c718fee8366293ac979eed122530defb267fe83a80f5e292df92d0345abfac04
 T ok determines palindromes (3 cases)
 T test result: ok. 3 passed, 0 failed
 T
-C testing.md:L256
+C testing.md:L22
+E 0
+N 1
+H 8eeca313765dd04281036cf844cec131b22a8e5e72a400c514cfdef774f77606
+T ok arithmetic has the expected shape
+T test result: ok. 1 passed, 0 failed
+T
+C testing.md:L258
 E 0
 N 1
 H ea7c0d4d7e80368e897f54858d9187a8804aa570cf4f7d7408f867a67805a552
 T ok leap years (3 cases)
 T test result: ok. 3 passed, 0 failed
 T
-C testing.md:L321
+C testing.md:L323
 E 0
 N 1
 H a529d2aef3956d5ef189622e65532fffad58bf2db7f89c3238addc7971a12287
@@ -2971,14 +2971,14 @@ T ok greets the name it reads
 T ok greets a stranger when there is no input
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L357
+C testing.md:L359
 E 0
 N 1
 H 689a5fa4b60f419109c4e4ef868b48fafd7281d6aa30e37edb55433bff24140d
 T ok a bad count warns on stderr
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L36
+C testing.md:L38
 E 0
 N 1
 H dabcba4406ad63d73ade5d4fc338e41a451c8879c97bbf228b06a0e0da6de9a0
@@ -2986,7 +2986,7 @@ T ok assert checks successful results
 T ok refute checks result errors
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L396
+C testing.md:L398
 E 0
 N 1
 H 11e6df1f55bd27672717d56bebed415683122c04b2efa0e8ef7dc0976d009a56
@@ -2995,7 +2995,7 @@ T hello, stranger
 T ok asks for a name, then an age
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L449
+C testing.md:L451
 E 0
 N 1
 H 29f9191f9f1843ac32f0130f1f324909f10c53f3ca9cfbdb082f6f379d988540
@@ -3004,7 +3004,7 @@ T  -5.0 C |   23.0 F
 T ok converts to Fahrenheit
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L480
+C testing.md:L482
 E 0
 N 1
 H f2bd4d358a0711cb60aa46191c1246f835d81388acdd02b91f70b68200206fc8
@@ -3012,21 +3012,21 @@ T ok user labels / setup value is explicit
 T ok user labels / a test may ignore the setup value
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L541
+C testing.md:L543
 E 0
 N 1
 H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48
 T ok retry policy / gives up after backing off
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L68
+C testing.md:L70
 E 0
 N 1
 H 96e900cd5cd8591ae7f3c64c60673a9c8aee4155fb7162ba0bc6184787f16285
 T ok assert can destructure expected shapes
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L83
+C testing.md:L85
 E 0
 N 1
 H cfbb19b0fc6f852297e1671c2273a5570f042ffcc58080b0bf25fd569435bfdb

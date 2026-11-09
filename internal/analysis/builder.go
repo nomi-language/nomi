@@ -1176,7 +1176,14 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 	// get FuncTypes attached consistently. buildModule lowers its own local copy
 	// internally (idempotent), but BuildTypes runs on the nodes handed here, so
 	// both passes need the same lowered nodes.
+	nodes, partnerErrs := LowerPartnerDerives(nodes, cacheKey, func(k string) ([]ast.Node, bool) {
+		// The partner is in the file's directory.
+		partnerPath := append(slices.Clone(loadPath[:len(loadPath)-1]), k[strings.LastIndex(k, "/")+1:])
+		nodes, err := b.loader(loadRoot, partnerPath)
+		return nodes, err == nil
+	})
 	loweredNodes, lowerErrs := LowerDerives(nodes)
+	sub.file.TypeErrors = append(sub.file.TypeErrors, partnerErrs...)
 	sub.file.TypeErrors = append(sub.file.TypeErrors, lowerErrs...)
 	sub.buildModule(loweredNodes, moduleScope)
 	BuildTypes(sub.file, loweredNodes)
@@ -3283,6 +3290,12 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	b.walkTypeExpr(n.Receiver, inner)
 	if n.Interface != nil {
 		b.walkTypeExpr(n.Interface, inner)
+		if iface := foreignDeriveInterface(n); iface != nil {
+			// A derive for another file's type: no declaration of this
+			// file carries it, so its interface name is held to scope
+			// here, as a derive in the declaring file is.
+			b.walkTypeDeclDecoratorArgs([]ast.Decorator{{Name: "derive", Args: []ast.Node{iface}}}, scope)
+		}
 		// `Struct` is a compiler-managed structural marker: every struct (named
 		// or anonymous) satisfies it automatically by shape — conformance is a
 		// predicate (isStructShaped), not a registered impl — and its `update`

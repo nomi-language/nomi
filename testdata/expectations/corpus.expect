@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 707
-declared-cases 4000
+records 709
+declared-cases 4003
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3048,6 +3048,22 @@ N 0
 H 33ec1bff8d3f7269ce7e6f18fa738171f17570162d885cf053e40571fe20d016
 T --- stderr ---
 T nomi run: <root>/tests/14-modules-and-packaging/module_qualified_literals/shapes.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/partner_test_derive/todos.nomi
+E 1
+N 0
+H 3fe7165bacedcdac0304a2af36e5a2faedac296124867ba40ccb435b78f3827a
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/partner_test_derive/todos.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/partner_test_derive/todos_test.nomi
+E 0
+N 3
+H aea3f19a43f90d9cf50a5dc1e9d984506d8af3c43cf54a14e3dc594e1ae8976c
+T ok <root>/tests/14-modules-and-packaging/partner_test_derive/todos_test.nomi :: a derive in the partner test decodes the private type
+T ok <root>/tests/14-modules-and-packaging/partner_test_derive/todos_test.nomi :: the derived impls compare a decoded value
+T ok <root>/tests/14-modules-and-packaging/partner_test_derive/todos_test.nomi :: a missing field names its type as todos.nomi writes it
+T test result: ok. 3 passed, 0 failed
 T
 C 14-modules-and-packaging/partner_test_file/shapes.nomi
 E 1
