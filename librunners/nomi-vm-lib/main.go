@@ -135,9 +135,9 @@ var (
 	_ = goside5.Rollback
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:94
 	_ = goside5.Run
-//line github.com/nomi-language/nomi/lib/sql/sqlkit/sqlkit_test.nomi:1038
+//line github.com/nomi-language/nomi/lib/sql/sqlkit/sqlkit_test.nomi:1035
 	_ = testside.RemoveAll
-//line github.com/nomi-language/nomi/lib/sql/sqlkit/sqlkit_test.nomi:1036
+//line github.com/nomi-language/nomi/lib/sql/sqlkit/sqlkit_test.nomi:1033
 	_ = testside.TempDir
 //line github.com/nomi-language/nomi/lib/sql/sqlkit/tools/generate.nomi:37
 	_ = toolside.Config
