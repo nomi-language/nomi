@@ -7,11 +7,11 @@ import (
 )
 
 // A std function whose parameter is a std interface held as a value
-// (`String.split(s, separator: Matcher)`, `Json.encode_as(value: ToJson)`,
-// `PluralCategory.cardinal(value: PluralOperand, ...)`) runs from two
-// files: a scalar, a boxed std type and a value already held as the
-// interface pass to it, it runs named as a value, and a function of the
-// program passes its own interface-typed parameter on. The shared stdlib
+// (`Json.encode_as(value: ToJson)`, `PluralCategory.cardinal(value:
+// PluralOperand, ...)`) runs from two files: a scalar and a boxed std type
+// pass to it, and it runs named as a value. A `Matcher` value, held or a
+// function of the program's own interface-typed parameter, passes on to
+// the generic `String.split` too. The shared stdlib
 // lowering has no def for such an interface, so the plan for the
 // `Type.method` call found no function to call and declined; each is now
 // one instance per program, built at its first caller's def, which each
@@ -42,8 +42,8 @@ fn main() {
     io.print(words.encoded([4, 5]))
     io.print(PluralCategory.cardinal(1, Locale` + "`en`" + `) == PluralCategory.One)
     io.print(PluralCategory.cardinal(1.5d, Locale` + "`fr`" + `) == PluralCategory.One)
-    split = String.split
-    io.print(split("m n", " "))
+    encode = Json.encode_as
+    io.print(encode([6]))
 }
 `,
 		"words.nomi": `import {
@@ -74,7 +74,7 @@ pub fn encoded(xs: List<Int>) -> String {
 	if _, err := Analyze(entry); err != nil {
 		t.Fatalf("the front end rejects this, so nothing below is tested: %v", err)
 	}
-	const want = "[a, b, c]\n[x, y]\n[p, q]\n[1, 2]\nTrue\na+b\n{\"k\":[1]}\n[4,5]\nTrue\nTrue\n[m, n]\n"
+	const want = "[a, b, c]\n[x, y]\n[p, q]\n[1, 2]\nTrue\na+b\n{\"k\":[1]}\n[4,5]\nTrue\nTrue\n[6]\n"
 	got := vmReference(entry)
 	if got.stdout != want || got.stderr != "" || got.exit != 0 {
 		t.Fatalf("VM run (exit %d):\n--- stdout ---\n%s--- stderr ---\n%s--- want ---\n%s", got.exit, got.stdout, got.stderr, want)
