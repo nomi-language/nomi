@@ -446,9 +446,8 @@ Spec: [Context](/spec/program-execution/#context),
 Code that reads app fields, such as `Config.env`, needs a `boot` to run. In
 a test, the group calls `boot` on a `boot` line, passing a `Startup` if
 `boot` takes one. Code that reads no app field needs no `boot` line.
-
-Each test starts fresh: `boot` runs, then the group's `setup`, then the
-test's body.
+[Testing](/testing/#groups-and-setup) covers groups, `setup` and the order
+they run in for each test.
 
 ```nomi-run
 import std::io
@@ -538,11 +537,8 @@ tests under several boots, put the group's lines in a `subtests` block
 ([Testing](/testing/#subtests-in-a-group)).
 
 In a larger project, tests live in their own file. They import the file that
-holds `main` and call its boot, as `server.boot` below.
-
-A `with` line in `setup` stays in force for the whole test, so `setup` is a
-good place to swap in a fake. A `defer` in `boot` or `setup` runs when the
-test finishes:
+holds `main` and call its boot, as `server.boot` below. Its `setup` swaps
+in a fake mailer with a `with` line:
 
 ```nomi
 // server_test.nomi
