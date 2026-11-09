@@ -612,8 +612,10 @@ json.nomi:Json.Error.to_string	ran
 json.nomi:Json.ShapeError.inspect	ran
 json.nomi:Json.ShapeError.to_string	ran
 json.nomi:Json.equal	ran
+json.nomi:Json.from_json	ran
 json.nomi:Json.inspect	ran
 json.nomi:Json.kind	ran
+json.nomi:Json.to_json	ran
 json.nomi:Json.to_string	ran
 json.nomi:NaiveDateTime.from_json	ran
 json.nomi:NaiveDateTime.to_json	ran
