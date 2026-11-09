@@ -57,6 +57,8 @@ import (
 	"hash/crc32"
 	"os"
 	"path/filepath"
+	"reflect"
+	goruntime "runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -66,6 +68,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -419,28 +422,24 @@ func restoreStdModule(v *stdModuleView, rec *stdModuleRecord) ([]*stdFunc, []*st
 // cells. The listed section is stdbundlelisted.go's.
 
 // stdHostDigest is a checksum of the host function registry the lowering
-// reads (stdlibHostFuncs): a binary whose registry differs lowers std
-// differently.
+// reads (stdlibHostFunc): a binary whose registry differs lowers std
+// differently. It sums each RtFuncs row's name, Go symbol and Go signature,
+// from which the row's projection is computed, so a process reading a
+// bundle projects none of the rows it does not call.
 var stdHostDigest = sync.OnceValue(func() string {
-	names := make([]string, 0, len(stdlibHostFuncs))
-	for name := range stdlibHostFuncs {
-		names = append(names, name)
-	}
-	sort.Strings(names)
 	var b strings.Builder
-	for _, name := range names {
-		h := stdlibHostFuncs[name]
-		fmt.Fprintf(&b, "%s=%s %s %t (", name, h.call, h.pkg, h.takesFrame)
-		for _, p := range h.params {
-			writePortableKind(&b, p)
-			b.WriteByte(',')
+	for _, row := range stdlibbindings.RtFuncs() {
+		b.WriteString(row.Name)
+		b.WriteByte('=')
+		rv := reflect.ValueOf(row.Fn)
+		if rv.Kind() == reflect.Func {
+			if fn := goruntime.FuncForPC(rv.Pointer()); fn != nil {
+				b.WriteString(fn.Name())
+			}
 		}
-		b.WriteString(") ")
-		writePortableKind(&b, h.result)
+		b.WriteByte(' ')
+		b.WriteString(rv.Type().String())
 		b.WriteByte('\n')
-	}
-	for _, e := range stdlibBindingErrors {
-		b.WriteString(e + "\n")
 	}
 	return fmt.Sprintf("%08x", crc32.ChecksumIEEE([]byte(b.String())))
 })

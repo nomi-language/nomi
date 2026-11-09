@@ -198,7 +198,7 @@ func (g *gen) irStdSiblingSym(f *stdFunc) *ir.Symbol {
 // Most rows are rt functions; std/io's and String.normalize live in their own
 // host packages.
 func irScalarHost(f *stdFunc) bool {
-	_, row := stdlibHostFuncs[f.key]
+	_, row := stdlibHostFunc(f.key)
 	return row && !f.rtFrame && f.rtCall != ""
 }
 
