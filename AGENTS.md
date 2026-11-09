@@ -152,6 +152,13 @@ go install ./cmd/nomi-lsp     # the language server editors launch
 make build                    # all of the above plus tour wasm and editor queries
 ```
 
+On a Mac with Xcode's command line tools, `make build-cli`, `build-lsp` and
+`dev-editors` link `nomi` and `nomi-lsp` with `CGO_ENABLED=1
+-ldflags=-linkmode=external`: the system linker writes chained fixups, so
+`nomi` reaches `main` about 1 ms sooner. On macOS cgo picks no different std
+files. Releases are cross-built with `CGO_ENABLED=0` on one Linux runner and
+keep Go's linker, and so does every `nomi-vm`, which gains nothing measurable.
+
 The stdlib is embedded with `//go:embed`, so after editing `std/`
 rebuild both `nomi` and `nomi-lsp`, and restart the running language server
 (reinstalling the Zed dev extension restarts it). When the server has no
