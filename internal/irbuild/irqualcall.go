@@ -680,6 +680,12 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			}
 		}
 	}
+	if ti.Name == "ToJson" && method == "to_json" {
+		// Only std's ToJson admits a record (irrecordjson.go).
+		if v, rk, mobile, ok, handled := bl.recordToJsonCall(t); handled {
+			return v, rk, mobile, ok
+		}
+	}
 	if ti.Name == "Comparable" && method == "compare" {
 		if _, local := bl.g.types["Comparable"]; !local {
 			if v, rk, mobile, ok, handled := bl.tupleCompareCall(t); handled {

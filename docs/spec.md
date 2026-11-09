@@ -6368,7 +6368,15 @@ an interface the program declares. What each implements of std's:
 - An anonymous struct implements `Struct` and `Debug`, and `Equatable`,
   `Hashable` and `Display` when every field does. It implements std::parse's
   `ParseFields`, which reads named texts into its fields and writes them
-  back, when every field implements `Parse` and `Display`.
+  back, when every field implements `Parse` and `Display`. It implements
+  std::json's `ToJson` and `FromJson` when every field does, as a struct
+  that derives them with no options: an object keyed by its field names as
+  written, a `None` field written as `null` and a missing `Maybe` field read
+  as `None`, keys it has no field for ignored, and a missing key of any
+  other field the error `title: expected String, got missing`. So
+  `Response.json(.{error: "no todo 99"})` sends `{"error":"no todo 99"}`
+  and `Json.decode_as<.{title: String, order: Maybe<Int>}>(text)` reads a
+  request body. A tuple implements neither.
 - A function implements only `Debug`.
 
 The same rule decides a bound and an interface-typed position (*Interface

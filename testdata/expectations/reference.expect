@@ -709,13 +709,15 @@ T ok jobs_testing.conformance
 T ok jobs_testing.rules
 C json
 E 0
-N 5
-H b0f9b7cab9e76fde69b38305ff374ecb2363ad06c7a3f1c6aff1d1d0d237b3db
+N 7
+H 8db274a16debc2fd840d31f6907c5b1898bd2b0158b155f38dbf5e14c3420d7f
 T ok Json.decode
 T ok Json.encode
 T ok Json.to_dynamic
 T ok Json.decode_as
 T ok Json.encode_as
+T ok interface ToJson
+T ok interface FromJson
 C jwt
 E 0
 N 5

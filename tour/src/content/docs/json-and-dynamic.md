@@ -46,6 +46,29 @@ back. The annotation `user: User` tells `decode_as` which type to read, since
 no argument says so. [`std::json`](/reference/json/) has the other options,
 and how enums and `Maybe` fields map to JSON.
 
+A shape used in one place needs no struct. An anonymous struct is JSON when
+each field is, as a struct deriving both with no options: its field names
+are the keys, and a missing `Maybe` field reads as `None`.
+
+```nomi-run
+import std::json.Json
+
+fn main() -> Result<Unit, Json.Error> {
+    reply = Json.encode_as(.{error: "no todo 99"})
+    dbg reply
+
+    todo = Json.decode_as<.{title: String, order: Maybe<Int>}>(`{"title": "milk"}`)?
+    dbg todo
+
+    Ok(Unit)
+}
+
+```
+<!-- expect
+dbg line 5: reply = "{\"error\":\"no todo 99\"}"
+dbg line 8: todo = .{order: None, title: "milk"}
+-->
+
 A frontend written in TypeScript can share these shapes. `nomi types` writes
 a TypeScript declaration for each `pub` type of the named files and
 directories that crosses as JSON, and for each type those reach. Were `User`

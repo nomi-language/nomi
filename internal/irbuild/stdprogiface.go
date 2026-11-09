@@ -586,6 +586,11 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, sym *ir.
 		v, rk, _, ok = bl.tupleHashOf(at, sh.paramTemps[0], have)
 		handled = true
 	}
+	if irRetainedRecordKind(have) && d.stdOrigin == "std/json" && d.decl.Name == "ToJson" && m.name == "to_json" && len(params) == 1 {
+		// A record's JSON is its fields' (irrecordjson.go).
+		v, rk, ok = bl.recordToJsonOf(at, sh.paramTemps[0], have, m.result, "")
+		handled = true
+	}
 	if !handled && (g.stdProgBareNames(d) || g.stdCases) {
 		// A std container's impl is a template instantiated at the call,
 		// which a std module's cases reach under their module's own name

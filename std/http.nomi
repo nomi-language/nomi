@@ -938,6 +938,9 @@ impl Request {
     //!
     //! assert Request.json_as<List<Int>>(posted("[1,")) |> Result.is_err()
     //!
+    //! todo = Request.json_as<.{title: String, order: Maybe<Int>}>(posted(`{"title": "milk"}`))
+    //! assert todo == Ok(.{title: "milk", order: None})
+    //!
     //! create = fn request: Request -> {
     //!     fields = Request.json_as<Map<String, String>>(request)?
     //!     Ok(Response{status: Status.created, body: Body.Text("${Map.get(fields, "title")}")})
@@ -1315,7 +1318,8 @@ impl Response {
 
     /// `value` as JSON: a response with `status`, 200 unless given, whose
     /// body is `ToJson.to_json(value)`, sent as `application/json`. A `Json`
-    /// value is sent as it is.
+    /// value is sent as it is, and an anonymous struct as an object of its
+    /// fields.
     //! import std::http.{Response, Status}
     //!
     //! r = Response.json(%{"id" => 7, "done" => 0})
@@ -1326,6 +1330,9 @@ impl Response {
     //! created = Response.json(%Json.Obj{"id" => Json.Int(8)}, status: Status.created)
     //! assert created.status == Status.created
     //! assert Response.text(created) == Ok(`{"id":8}`)
+    //!
+    //! missing = Response.json(.{error: "no todo 99"}, status: Status.not_found)
+    //! assert Response.text(missing) == Ok(`{"error":"no todo 99"}`)
     //
     pub fn json(value: ToJson, status: Status = Status.ok) -> Response {
         Response{
