@@ -780,16 +780,19 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			return
 		}
 		d.ifaceName = name
-		// `impl calendar.DateParts for Q`: the qualifier names std's
-		// interface, whatever this file declares under the bare name.
+		// `impl other.Shape for Sq`: the qualifier names a program
+		// module's interface, whatever this file declares under the bare
+		// name. A std module lowered with the program (`impl sql.ToSql for
+		// Status`) is one: its interface is the program's, the def the bare
+		// imported name reaches, so a value boxed as it in any file
+		// dispatches to this impl.
+		// `impl calendar.DateParts for Q`: the qualifier names a shared std
+		// interface.
 		qualified := false
-		if std, key, named := g.qualifiedStdIface(ib.Interface); named {
-			d.iface, d.ifaceName, qualified = std, key, true
-		} else if def, key, named := g.qualifiedModuleIface(ib.Interface); named {
-			// `impl other.Shape for Sq`: the qualifier names a program
-			// module's interface, whatever this file declares under the
-			// bare name.
+		if def, key, named := g.qualifiedModuleIface(ib.Interface); named {
 			d.iface, d.ifaceName, qualified = def, key, true
+		} else if std, key, named := g.qualifiedStdIface(ib.Interface); named {
+			d.iface, d.ifaceName, qualified = std, key, true
 		}
 		// A GENERIC interface, monomorphized at this block's type arguments.
 		// Asked FIRST, and the order is the whole safety argument: the template

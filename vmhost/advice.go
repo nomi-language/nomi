@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/frontend"
-	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/token"
 	"github.com/nomi-language/nomi/std"
@@ -31,7 +30,7 @@ func (p *Program) Advice() Diagnostics {
 		hints := analysis.InterfaceValueHints(m.FA, m.Nodes, func() []token.Token {
 			src, _ = p.sourceOf(m.Path)
 			return lexer.Lex(src)
-		}, irbuild.IsProgramStd)
+		})
 		if len(hints) > 0 {
 			out = append(out, frontend.WarningDiagnostics(m.Path, src, hints)...)
 		}

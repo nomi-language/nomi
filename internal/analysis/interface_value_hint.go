@@ -3,7 +3,6 @@ package analysis
 import (
 	"fmt"
 	"sort"
-	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -45,12 +44,8 @@ const InterfaceValueParamCode = "interface-value-parameter"
 // arguments repairs.
 //
 // tokens answers the file's tokens; it is called only when some type
-// parameter qualifies, which the edits are placed by. skipStd, when not
-// nil, names the std modules (`sql`, without `std/`) whose interfaces get no
-// advice: the IR builder lowers those modules with each program, and a value
-// of such an interface dispatched in a module other than its
-// implementation's is a gap of the machine (irbuild.IsProgramStd).
-func InterfaceValueHints(fa *FileAnalysis, nodes []ast.Node, tokens func() []token.Token, skipStd func(module string) bool) []TypeError {
+// parameter qualifies, which the edits are placed by.
+func InterfaceValueHints(fa *FileAnalysis, nodes []ast.Node, tokens func() []token.Token) []TypeError {
 	if fa == nil {
 		return nil
 	}
@@ -58,14 +53,14 @@ func InterfaceValueHints(fa *FileAnalysis, nodes []ast.Node, tokens func() []tok
 	for _, n := range nodes {
 		switch v := n.(type) {
 		case *ast.FuncDef:
-			cands = append(cands, interfaceValueCandidates(fa, v, nil, skipStd)...)
+			cands = append(cands, interfaceValueCandidates(fa, v, nil)...)
 		case *ast.ImplBlock:
 			if v.Interface != nil {
 				continue
 			}
 			for _, item := range v.Items {
 				if f, ok := item.(*ast.FuncDef); ok {
-					cands = append(cands, interfaceValueCandidates(fa, f, v, skipStd)...)
+					cands = append(cands, interfaceValueCandidates(fa, f, v)...)
 				}
 			}
 		}
@@ -119,7 +114,7 @@ type ivCandidate struct {
 // interfaceValueCandidates are fn's type parameters that qualify, except
 // for the explicit type arguments of calls, which InterfaceValueHints reads
 // once for the file. block is fn's inherent impl block, or nil.
-func interfaceValueCandidates(fa *FileAnalysis, fn *ast.FuncDef, block *ast.ImplBlock, skipStd func(string) bool) []ivCandidate {
+func interfaceValueCandidates(fa *FileAnalysis, fn *ast.FuncDef, block *ast.ImplBlock) []ivCandidate {
 	if fn.Body == nil || fn.Expansion != nil || fn.AutoSynth || fn.ImplFunction || fn.Export || len(fn.TypeParams) == 0 {
 		return nil
 	}
@@ -142,7 +137,7 @@ func interfaceValueCandidates(fa *FileAnalysis, fn *ast.FuncDef, block *ast.Impl
 	}
 	var out []ivCandidate
 	for _, tp := range fn.TypeParams {
-		if c, ok := interfaceValueCandidate(fa, fn, ft, tp, names, block == nil && fn.Public, skipStd); ok {
+		if c, ok := interfaceValueCandidate(fa, fn, ft, tp, names, block == nil && fn.Public); ok {
 			out = append(out, c)
 		}
 	}
@@ -152,7 +147,7 @@ func interfaceValueCandidates(fa *FileAnalysis, fn *ast.FuncDef, block *ast.Impl
 // public says fn is a top-level `pub fn`, whose parameters may not name a
 // private type of the file (spec §14 *Visibility consistency*), though its
 // bounds may.
-func interfaceValueCandidate(fa *FileAnalysis, fn *ast.FuncDef, ft *FuncType, tp ast.TypeParam, names []string, public bool, skipStd func(string) bool) (ivCandidate, bool) {
+func interfaceValueCandidate(fa *FileAnalysis, fn *ast.FuncDef, ft *FuncType, tp ast.TypeParam, names []string, public bool) (ivCandidate, bool) {
 	c := ivCandidate{fn: fn, tp: tp, param: -1}
 	if tp.Default != nil {
 		return c, false
@@ -220,9 +215,6 @@ func interfaceValueCandidate(fa *FileAnalysis, fn *ast.FuncDef, ft *FuncType, tp
 	}
 	iface := ifaces[0]
 	if iface == nil || iface.DefaultSelf {
-		return c, false
-	}
-	if skipStd != nil && IsStdlibKey(iface.Origin) && skipStd(strings.TrimPrefix(iface.Origin, "std/")) {
 		return c, false
 	}
 	for _, n := range names {
