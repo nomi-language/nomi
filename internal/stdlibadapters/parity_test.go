@@ -405,7 +405,7 @@ func moneyDateCases() map[string][]argSet {
 			a(s("€12.505"), loc("en"), s("EUR"), i(2), true, false), a(s("12,50 zł"), loc("pl"), s("EUR"), i(2), true, false),
 			a(s("12.50"), loc("en"), s("EUR"), i(2), true, false), a(s(" 12.50 "), loc("en"), s("EUR"), i(2), true, true),
 			a(s("0.5 BTC"), loc("en"), s("BTC"), i(8), false, true), a(s(""), loc("en"), s("EUR"), i(2), true, false)),
-		"money_format.money_mixed": sets(a(s("Money.add"), s("EUR"), s("PLN"))),
+		"money_format.money_mixed":   sets(a(s("Money.add"), s("EUR"), s("PLN"))),
 		"money_format.money_refused": sets(a(s("Money.split"), s("n must be positive, got 0"))),
 		"decimal.decimal_refused":    sets(a(s("Decimal.split"), s("n must be positive, got 0"))),
 		"calendar.civil_format_style": sets(a(loc("en"), date, s("full/-")), a(loc("pl"), date, s("long/-")),
