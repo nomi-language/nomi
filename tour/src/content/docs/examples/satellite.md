@@ -48,8 +48,7 @@ pub fn tree_from_traversals<T>(
 /// pre-order.
 fn build<T>(preorder: List<T>, inorder: List<T>) -> Tree<T> where T: Equatable {
     case preorder {
-        [] ->
-            .Leaf
+        [] -> .Leaf
 
         [root, ..rest] -> {
             left_inorder =

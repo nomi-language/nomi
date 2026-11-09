@@ -446,8 +446,7 @@ enum Counter {
 
 fn handle(count: Int, message: Counter) -> Int {
     case message {
-        .Add(n) ->
-            count + n
+        .Add(n) -> count + n
 
         .Get{reply} -> {
             Reply.send(reply, count)

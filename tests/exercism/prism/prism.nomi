@@ -34,8 +34,7 @@ pub fn find_sequence(start: Laser, prisms: List<Prism>) -> List<Int> {
 /// `from` or, at the start, none.
 fn trace(beam: Laser, from: Maybe<Int>, prisms: List<Prism>, hits: List<Int>) -> List<Int> {
     case next_hit(beam, from, prisms) {
-        None ->
-            Iter.reverse(hits)
+        None -> Iter.reverse(hits)
 
         Some(prism) -> {
             turned = Laser{x: prism.x, y: prism.y, angle: beam.angle + prism.angle}

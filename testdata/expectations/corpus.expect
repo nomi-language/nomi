@@ -3741,14 +3741,14 @@ T
 C 16-concurrency/message_loop/message_loop_test.nomi
 E 0
 N 4
-H de13dfe5bf2085442747e05a09ef6ba7f221179eed5edf2ce834e85117586478
+H 897de3aa3251024f2ea4cdbfee28b5c6e17c12ed3892a91e440820873cb757b3
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / messages accumulate into state a caller can read back
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / each caller gets its own reply
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a handler that breaks restarts the worker with fresh state
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a call observes every cast queued before it
 T test result: ok. 4 passed, 0 failed
 T --- stderr ---
-T nomi: background task errored (attempt 1): line 104: division by zero — retrying in <jitter>
+T nomi: background task errored (attempt 1): line 102: division by zero — retrying in <jitter>
 T
 C 16-concurrency/select_test.nomi
 E 0

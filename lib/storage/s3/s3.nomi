@@ -289,8 +289,7 @@ impl Store for Bucket {
         case send(bucket, Method.Head, key) {
             Ok(response) -> {
                 size = case response.content_length {
-                    Some(n) ->
-                        n
+                    Some(n) -> n
 
                     None ->
                         Headers.get(response.headers, "Content-Length")
@@ -301,11 +300,8 @@ impl Store for Bucket {
                 Ok(Some(info_of(response, size)))
             }
 
-            Err(.NotFound{}) ->
-                Ok(None)
-
-            Err(e) ->
-                Err(e)
+            Err(.NotFound{}) -> Ok(None)
+            Err(e) -> Err(e)
         }
     }
 
@@ -444,8 +440,7 @@ fn attempt(
             attempt(bucket, request, key, tried + 1)
         }
 
-        _ ->
-            outcome
+        _ -> outcome
     }
 }
 
@@ -485,11 +480,8 @@ fn failure(key: String, response: Response) -> storage.Error {
     }
 
     case status {
-        404 when code != "NoSuchBucket" ->
-            storage.Error.NotFound{key}
-
-        403 ->
-            storage.Error.Denied{message: joined(code, message)}
+        404 when code != "NoSuchBucket" -> storage.Error.NotFound{key}
+        403 -> storage.Error.Denied{message: joined(code, message)}
 
         400 when code == "AuthorizationHeaderMalformed" -> {
             wanted = case parsed |> Maybe.flat_map(fn e -> e.region) {
@@ -500,11 +492,8 @@ fn failure(key: String, response: Response) -> storage.Error {
             storage.Error.Backend{code, message: "${message}${wanted}"}
         }
 
-        429 or 500 or 502 or 503 or 504 ->
-            storage.Error.Unavailable{message: joined(code, message)}
-
-        _ ->
-            storage.Error.Backend{code, message}
+        429 or 500 or 502 or 503 or 504 -> storage.Error.Unavailable{message: joined(code, message)}
+        _ -> storage.Error.Backend{code, message}
     }
 }
 
@@ -624,8 +613,7 @@ fn bucket_url(config: Config) -> Url {
     endpoint = config.endpoint
 
     case config.addressing {
-        .Path ->
-            Url{scheme: endpoint.scheme, host: endpoint.host, path: "/${config.bucket}"}
+        .Path -> Url{scheme: endpoint.scheme, host: endpoint.host, path: "/${config.bucket}"}
 
         .VirtualHost ->
             Url{scheme: endpoint.scheme, host: "${config.bucket}.${endpoint.host}", path: "/"}

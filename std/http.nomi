@@ -522,8 +522,7 @@ impl FormPart {
 
     fn flat(part: FormPart) -> List<Bytes> {
         case part {
-            .Field{name, value} ->
-                ["v", name, value] |> Iter.map(String.to_bytes) |> Iter.to_list()
+            .Field{name, value} -> ["v", name, value] |> Iter.map(String.to_bytes) |> Iter.to_list()
 
             .File{field, filename, content_type, content} ->
                 [..(["f", field, filename, content_type] |> Iter.map(String.to_bytes)), content]
@@ -604,13 +603,11 @@ fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm {
                     multipart_of(remaining, .{..form, files})
                 }
 
-                [] ->
-                    form
+                [] -> form
             }
         }
 
-        _ ->
-            form
+        _ -> form
     }
 }
 
@@ -662,8 +659,7 @@ fn copy_capped(r: Reader, w: Writer, left: Int) -> Result<Unit, io.Error> {
             copy_capped(r, w, left - Bytes.length(chunk))
         }
 
-        None ->
-            Ok(Unit)
+        None -> Ok(Unit)
     }
 }
 
@@ -1075,8 +1071,7 @@ impl Request {
                 http_host.extend_read_deadline(incoming, Duration.as_nanos(by))
                 |> Result.map_err(fn reason -> Error.Protocol{reason})
 
-            None ->
-                Err(Error.Protocol{reason: "the request was not received by a server"})
+            None -> Err(Error.Protocol{reason: "the request was not received by a server"})
         }
     }
 
@@ -1168,8 +1163,7 @@ impl Request {
             Some(b) when String.starts_with(content_type, "multipart/") ->
                 Ok(multipart_parts(Body.reader(request.body), b))
 
-            _ ->
-                Err(Error.Form{reason: "request Content-Type isn't multipart/form-data"})
+            _ -> Err(Error.Form{reason: "request Content-Type isn't multipart/form-data"})
         }
     }
 
@@ -1510,8 +1504,7 @@ impl Response {
     /// The `Location` header resolved against the response's URL.
     pub fn location(response: Response) -> Result<Maybe<Url>, Error> {
         case Headers.get(response.headers, "Location") {
-            None ->
-                Ok(None)
+            None -> Ok(None)
 
             Some(text) -> {
                 parsed = case response.url {
@@ -1699,26 +1692,13 @@ impl Error {
 
     fn from_parts(parts: List<String>) -> Error {
         case parts {
-            ["InvalidUrl", url, reason] ->
-                Error.InvalidUrl{url, reason}
-
-            ["InvalidRequest", reason] ->
-                Error.InvalidRequest{reason}
-
-            ["Dns", host, reason] ->
-                Error.Dns{host, reason}
-
-            ["Connect", address, reason] ->
-                Error.Connect{address, reason}
-
-            ["Tls", reason] ->
-                Error.Tls{reason}
-
-            ["Timeout", during] ->
-                Error.Timeout{during}
-
-            ["Canceled"] ->
-                Error.Canceled
+            ["InvalidUrl", url, reason] -> Error.InvalidUrl{url, reason}
+            ["InvalidRequest", reason] -> Error.InvalidRequest{reason}
+            ["Dns", host, reason] -> Error.Dns{host, reason}
+            ["Connect", address, reason] -> Error.Connect{address, reason}
+            ["Tls", reason] -> Error.Tls{reason}
+            ["Timeout", during] -> Error.Timeout{during}
+            ["Canceled"] -> Error.Canceled
 
             ["TooManyRedirects", count] ->
                 Error.TooManyRedirects{count: String.to_int(count) |> Maybe.with_default(0)}
@@ -1726,17 +1706,10 @@ impl Error {
             ["BodyTooLarge", limit] ->
                 Error.BodyTooLarge{limit: String.to_int(limit) |> Maybe.with_default(0)}
 
-            ["Protocol", reason] ->
-                Error.Protocol{reason}
-
-            ["Listen", address, reason] ->
-                Error.Listen{address, reason}
-
-            ["Pattern", pattern, reason] ->
-                Error.Pattern{pattern, reason}
-
-            _ ->
-                Error.Protocol{reason: String.join(parts, ": ")}
+            ["Protocol", reason] -> Error.Protocol{reason}
+            ["Listen", address, reason] -> Error.Listen{address, reason}
+            ["Pattern", pattern, reason] -> Error.Pattern{pattern, reason}
+            _ -> Error.Protocol{reason: String.join(parts, ": ")}
         }
     }
 }
@@ -2041,8 +2014,7 @@ impl Client {
                         }
                     }
 
-                None ->
-                    fn _, _, _ -> ""
+                None -> fn _, _, _ -> ""
             },
             Maybe.is_some(t.on_proxy_connect),
             Maybe.with_default(t.http2.on_error_count, ignore_text),
@@ -2205,17 +2177,13 @@ fn send(
     headers = typed(request.headers, request.body)
 
     (kind, data, input) = case request.body {
-        .Empty ->
-            (0, String.to_bytes(""), Reader.from_bytes(String.to_bytes("")))
-
-        .Stream(r) ->
-            (2, String.to_bytes(""), r)
+        .Empty -> (0, String.to_bytes(""), Reader.from_bytes(String.to_bytes("")))
+        .Stream(r) -> (2, String.to_bytes(""), r)
 
         .Produce(_) ->
             return Err(Error.InvalidRequest{reason: "a request body cannot be Body.Produce"})
 
-        other ->
-            (1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
+        other -> (1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
     }
 
     http_host.send(
@@ -2260,8 +2228,7 @@ fn typed(headers: Headers, body: Body) -> Headers {
                 Headers.add(headers, "Content-Type", t)
             }
 
-        None ->
-            headers
+        None -> headers
     }
 }
 
@@ -2302,8 +2269,7 @@ fn send_following(
             send_following(handle, following, stream, max_body, redirects, sent)
         }
 
-        .Stop ->
-            Ok(exchange)
+        .Stop -> Ok(exchange)
 
         .Refuse(reason) -> {
             http_host.close_body(exchange)
@@ -2599,8 +2565,7 @@ fn accept(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit 
             accept(listener, handler, supervisor)
         }
 
-        None ->
-            Unit
+        None -> Unit
     }
 }
 
@@ -2914,8 +2879,7 @@ impl Route<P> {
                     Some((name, False)) ->
                         Map.get(values, name) |> Maybe.with_default("") |> url.escape_path_segment()
 
-                    None ->
-                        if segment == "{$}" { "" } else { segment }
+                    None -> if segment == "{$}" { "" } else { segment }
                 }
             })
 
@@ -3004,8 +2968,7 @@ fn method_rule(text: String) -> Maybe<String> {
         }
 
         case guess {
-            Some(m) ->
-                Some("unknown method `${word}`; did you mean `${m}`?")
+            Some(m) -> Some("unknown method `${word}`; did you mean `${m}`?")
 
             None ->
                 Some(
@@ -3044,8 +3007,7 @@ fn brace_rule(text: String) -> Maybe<String> {
                 None -> Iter.find_map(segments, &brace_in_segment(&1, True))
             }
 
-        [] ->
-            None
+        [] -> None
     }
 }
 
@@ -3129,8 +3091,7 @@ fn route_path(text: String) -> String {
         [word, ..rest] when rest != [] and not String.contains(word, "/") ->
             String.join(rest, " ") |> String.trim()
 
-        _ ->
-            spaced
+        _ -> spaced
     }
 
     case String.split(after_method, "/") {
@@ -3205,8 +3166,7 @@ fn param_fields(spelling: String) -> Maybe<List<(String, String)>> {
             [name, ..rest] when rest != [] ->
                 Some((String.trim(name), String.trim(String.join(rest, ":"))))
 
-            _ ->
-                None
+            _ -> None
         }
     })
     |> Maybe.collect()
@@ -3253,14 +3213,12 @@ fn params_error(text: String, params: String) -> Maybe<LiteralError> {
                             message: "`{${name}...}` matches the rest of the path, so its field is a `String`, not `${ty}`",
                         })
 
-                    Some(_) ->
-                        None
+                    Some(_) -> None
                 }
             })
 
             case missing {
-                Some(e) ->
-                    Some(e)
+                Some(e) -> Some(e)
 
                 None ->
                     Iter.find_map(fields, fn (f, _) -> {
@@ -3295,8 +3253,7 @@ impl CheckedLiteral<String, Route<P>> for Route<P> {
                             }
                         )
 
-                    None ->
-                        Ok(Unit)
+                    None -> Ok(Unit)
                 }
 
             [first, ..] ->
@@ -3308,8 +3265,7 @@ impl CheckedLiteral<String, Route<P>> for Route<P> {
                     }
                 )
 
-            [] ->
-                Ok(Unit)
+            [] -> Ok(Unit)
         }
     }
 
@@ -3323,8 +3279,7 @@ impl CheckedLiteral<String, Route<P>> for Route<P> {
                     None -> Ok(Unit)
                 }
 
-            _ ->
-                Ok(Unit)
+            _ -> Ok(Unit)
         }
     }
 
@@ -3442,8 +3397,7 @@ impl Router {
                     body: Body.Text(body),
                 }
 
-            _ ->
-                Response{status: Status.internal_server_error}
+            _ -> Response{status: Status.internal_server_error}
         }
     }
 
@@ -3474,8 +3428,7 @@ fn from_go(parts: List<String>) -> Response {
                 body: Body.Text(body),
             }
 
-        _ ->
-            Response{status: Status.internal_server_error}
+        _ -> Response{status: Status.internal_server_error}
     }
 }
 
@@ -3516,8 +3469,7 @@ pub fn strip_prefix(handler: Handler, prefix: String) -> (Request) -> Response {
             (Some(rest), Some(raw_path)) ->
                 ToResponse.to_response(handler(.{..request, url: .{.., path: rest, raw_path}}))
 
-            _ ->
-                Response.not_found()
+            _ -> Response.not_found()
         }
     }
 }
@@ -3542,8 +3494,7 @@ pub fn allow_query_semicolons(handler: Handler) -> (Request) -> Response {
             Some(q) when String.contains(q, ";") ->
                 .{..request, url: .{.., query: Some(String.replace(q, ";", "&"))}}
 
-            _ ->
-                request
+            _ -> request
         }
 
         ToResponse.to_response(handler(rewritten))
@@ -3644,8 +3595,7 @@ impl Origin {
                 }
             }
 
-            Err(_) ->
-                refused
+            Err(_) -> refused
         }
     }
 }
@@ -3760,8 +3710,7 @@ pub fn cross_origin_protection(handler: Handler, options: CrossOrigin) -> (Reque
         if bypassed { return ToResponse.to_response(handler(request)) }
 
         case CrossOrigin.check(options, request) {
-            Ok(_) ->
-                ToResponse.to_response(handler(request))
+            Ok(_) -> ToResponse.to_response(handler(request))
 
             Err(Error.CrossOrigin{reason}) ->
                 case options.deny {
@@ -3769,8 +3718,7 @@ pub fn cross_origin_protection(handler: Handler, options: CrossOrigin) -> (Reque
                     None -> Response.error(Status.forbidden, reason)
                 }
 
-            Err(_) ->
-                Response.error(Status.forbidden, "cross-origin request refused")
+            Err(_) -> Response.error(Status.forbidden, "cross-origin request refused")
         }
     }
 }
@@ -3948,8 +3896,7 @@ pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response {
                 Some(d) ->
                     Headers.set(headers, "Access-Control-Max-Age", "${Duration.as_seconds(d)}")
 
-                None ->
-                    headers
+                None -> headers
             }
 
             return Response{status: Status.no_content, headers: age}
@@ -3962,8 +3909,7 @@ pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response {
                 cors_origin(response.headers, options, o)
                 |> set_listed("Access-Control-Expose-Headers", options.exposed_headers)
 
-            _ ->
-                response.headers
+            _ -> response.headers
         }
 
         .{..response, headers: Headers.add(headers, "Vary", "Origin")}
@@ -4200,8 +4146,7 @@ pub fn request_id(
                 Response.with_headers(handler(tagged), Headers[(header, text)])
             }
 
-            None ->
-                ToResponse.to_response(handler(request))
+            None -> ToResponse.to_response(handler(request))
         }
     }
 }
@@ -4312,11 +4257,8 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
     headers = typed(varied.headers, varied.body)
 
     case varied.body {
-        .Empty ->
-            varied
-
-        .Multipart(_) ->
-            varied
+        .Empty -> varied
+        .Multipart(_) -> varied
 
         .Stream(r) ->
             if Headers.has(headers, "Content-Type") and compressible(headers) {
@@ -4565,8 +4507,7 @@ pub fn method_override(handler: Handler) -> (Request) -> Response {
             Err(Error.BodyTooLarge{limit: _}) ->
                 Response.error(Status.request_entity_too_large, "413 Request Entity Too Large")
 
-            Err(_) ->
-                Response.error(Status.bad_request, "400 Bad Request")
+            Err(_) -> Response.error(Status.bad_request, "400 Bad Request")
         }
     }
 }
@@ -4626,8 +4567,7 @@ pub fn serve_file(request: Request, file: String) -> Response {
                         directory(request, file)
                     }
 
-                _ ->
-                    disk_file(request, file, meta)
+                _ -> disk_file(request, file, meta)
             }
 
         Err(e) ->
@@ -4667,8 +4607,7 @@ fn disk_page(asked: String, file: String) -> Maybe<(String, fs.Metadata)> {
                     _ -> Some((page, meta))
                 }
 
-            Err(_) ->
-                None
+            Err(_) -> None
         }
     })
 }
@@ -4684,8 +4623,7 @@ fn embedded_page(asked: String, files: Files, file: String) -> Maybe<String> {
                     _ -> Some(page)
                 }
 
-            Err(_) ->
-                None
+            Err(_) -> None
         }
     })
 }
@@ -4841,8 +4779,7 @@ pub fn serve_embedded(
                         }
                     }
 
-                _ ->
-                    embedded_file(request, files, file, immutable)
+                _ -> embedded_file(request, files, file, immutable)
             }
 
         Err(e) ->
@@ -5041,8 +4978,7 @@ fn embedded_file(
             Response.content(request, path.base(file), None, data, headers: headers)
         }
 
-        Err(e) ->
-            failed(e)
+        Err(e) -> failed(e)
     }
 }
 
@@ -5100,8 +5036,7 @@ fn directory(request: Request, dir: String) -> Response {
                     )
                 }
 
-                Err(e) ->
-                    failed(e)
+                Err(e) -> failed(e)
             }
     }
 }
@@ -5273,11 +5208,8 @@ impl Cookie {
                     expires: String.to_int(expires) |> Maybe.map(Instant.from_nanos),
                     raw_expires: some(raw_expires),
                     max_age: case max_age {
-                        "" ->
-                            MaxAge.Unset
-
-                        "-1" ->
-                            MaxAge.DeleteNow
+                        "" -> MaxAge.Unset
+                        "-1" -> MaxAge.DeleteNow
 
                         n ->
                             MaxAge.Seconds(
@@ -5300,8 +5232,7 @@ impl Cookie {
                 }
             }
 
-            _ ->
-                Cookie{name: "", value: ""}
+            _ -> Cookie{name: "", value: ""}
         }
     }
 }
@@ -5403,8 +5334,7 @@ fn take_requests(
             take_requests(listener, handler, [task, ..taken])
         }
 
-        None ->
-            taken
+        None -> taken
     }
 }
 
@@ -5562,8 +5492,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
             })
 
         case answered {
-            Ok(response) ->
-                response
+            Ok(response) -> response
 
             Err(error) -> {
                 proxy_log(options, "${error}")
@@ -5579,8 +5508,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
 
 fn proxy_log(options: ReverseProxy, text: String) -> Unit {
     case options.on_error_log {
-        Some(told) ->
-            told(text)
+        Some(told) -> told(text)
 
         None -> {
             _ = io.Writer.write_text(io.stderr, "http: proxy error: ${text}\n")
@@ -5627,8 +5555,7 @@ fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error> 
 
 fn pump(r: Reader, w: Writer, every: Maybe<Duration>, flushed: Instant) -> Result<Unit, io.Error> {
     case Reader.read(r)? {
-        None ->
-            Writer.flush(w)
+        None -> Writer.flush(w)
 
         Some(chunk) -> {
             Writer.write(w, chunk)?
@@ -5702,8 +5629,7 @@ impl TraceEvent {
         error = fn text: String -> if text == "" { None } else { Some(text) }
 
         case parts {
-            [["GetConnection", address]] ->
-                Some(TraceEvent.GetConnection{address})
+            [["GetConnection", address]] -> Some(TraceEvent.GetConnection{address})
 
             [["GotConnection", reused, was_idle, idle]] ->
                 Some(TraceEvent.GotConnection{
@@ -5715,14 +5641,9 @@ impl TraceEvent {
                     ),
                 })
 
-            [["PutIdleConnection", e]] ->
-                Some(TraceEvent.PutIdleConnection{error: error(e)})
-
-            [["FirstResponseByte"]] ->
-                Some(TraceEvent.FirstResponseByte)
-
-            [["Continue"]] ->
-                Some(TraceEvent.Continue)
+            [["PutIdleConnection", e]] -> Some(TraceEvent.PutIdleConnection{error: error(e)})
+            [["FirstResponseByte"]] -> Some(TraceEvent.FirstResponseByte)
+            [["Continue"]] -> Some(TraceEvent.Continue)
 
             [["Informational", code, ..headers]] ->
                 Some(TraceEvent.Informational{
@@ -5733,40 +5654,28 @@ impl TraceEvent {
                     headers: Headers(pairs(headers)),
                 })
 
-            [["DnsStart", host]] ->
-                Some(TraceEvent.DnsStart{host})
+            [["DnsStart", host]] -> Some(TraceEvent.DnsStart{host})
 
             [["DnsDone", coalesced, e, ..addresses]] ->
                 Some(TraceEvent.DnsDone{addresses, error: error(e), coalesced: coalesced == "true"})
 
-            [["ConnectStart", network, address]] ->
-                Some(TraceEvent.ConnectStart{network, address})
+            [["ConnectStart", network, address]] -> Some(TraceEvent.ConnectStart{network, address})
 
             [["ConnectDone", network, address, e]] ->
                 Some(TraceEvent.ConnectDone{network, address, error: error(e)})
 
-            [["TlsStart"]] ->
-                Some(TraceEvent.TlsStart)
+            [["TlsStart"]] -> Some(TraceEvent.TlsStart)
 
             [["TlsDone", e], ..state] ->
                 Some(
                     TraceEvent.TlsDone{state: tls.ConnectionState.of_parts(state), error: error(e)}
                 )
 
-            [["WroteHeader", name, ..values]] ->
-                Some(TraceEvent.WroteHeader{name, values})
-
-            [["WroteHeaders"]] ->
-                Some(TraceEvent.WroteHeaders)
-
-            [["WaitContinue"]] ->
-                Some(TraceEvent.WaitContinue)
-
-            [["WroteRequest", e]] ->
-                Some(TraceEvent.WroteRequest{error: error(e)})
-
-            _ ->
-                None
+            [["WroteHeader", name, ..values]] -> Some(TraceEvent.WroteHeader{name, values})
+            [["WroteHeaders"]] -> Some(TraceEvent.WroteHeaders)
+            [["WaitContinue"]] -> Some(TraceEvent.WaitContinue)
+            [["WroteRequest", e]] -> Some(TraceEvent.WroteRequest{error: error(e)})
+            _ -> None
         }
     }
 }
@@ -5910,11 +5819,8 @@ fn parts_of(reader: http_host.Handle) -> Iter<Result<Part, Error>> {
                     handle: part,
                 })
 
-            Ok(None) ->
-                break
-
-            Err(reason) ->
-                Err(Error.Form{reason})
+            Ok(None) -> break
+            Err(reason) -> Err(Error.Form{reason})
         }
     })
 }

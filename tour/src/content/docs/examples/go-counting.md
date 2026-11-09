@@ -102,8 +102,7 @@ fn spread(
     borders: Set<String>,
 ) -> (Set<Point>, Set<String>) {
     case frontier {
-        [] ->
-            (area, borders)
+        [] -> (area, borders)
 
         [(x, y), ..rest] -> {
             around =

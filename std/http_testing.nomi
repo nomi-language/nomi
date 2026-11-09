@@ -175,8 +175,7 @@ pub fn chunks(response: Response) -> List<Bytes> {
             }
         }
 
-        other ->
-            [Body.read_all(other) |> Result.with_default(String.to_bytes(""))]
+        other -> [Body.read_all(other) |> Result.with_default(String.to_bytes(""))]
     }
 }
 
@@ -324,8 +323,7 @@ pub fn with_server<T>(
 //!                 _ = WebSocket.send_text(ws, String.uppercase(text))
 //!             }
 //!
-//!             _ ->
-//!                 Unit
+//!             _ -> Unit
 //!         }
 //!     })
 //! }

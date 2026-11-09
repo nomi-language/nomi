@@ -51,7 +51,7 @@ N 0
 H 8feac82b1491d389c0360dd65a6689b7a47a6eb9d016618d4dc79bba6c824f09
 T dev: postgres://localhost/myapp_dev, 5 connections
 T
-C app-fields.md:L452
+C app-fields.md:L450
 E 0
 N 1
 H 6f7cc69cd602b57272358318906f7cbbca164ac2f14b83912bd321c886fd9426
@@ -60,7 +60,7 @@ T ok app-backed behavior / reads the booted field
 T ok app-backed behavior / a with line replaces a field for the rest of the body
 T test result: ok. 2 passed, 0 failed
 T
-C app-fields.md:L496
+C app-fields.md:L494
 E 0
 N 1
 H 5e5a6007494211f6690adb2b128d0333f87e2c428ddeb5a37b336cbbc10b226e
@@ -69,7 +69,7 @@ T ok quiet by default / takes no arguments
 T ok verbose / reads -v
 T test result: ok. 2 passed, 0 failed
 T
-C app-fields.md:L604
+C app-fields.md:L602
 E 0
 N 1
 H f8dddb7c5f81249e771f276065062524732366ab8b5b544869ff605ca7ad662f
@@ -93,14 +93,14 @@ T count: Ok(2)
 T ok a counter actor / messages accumulate into state a caller can read back
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L537
+C background-work.md:L536
 E 0
 N 1
 H 10d6b786d27bbc303bc4d0615d5d71c534fc08ed3b71cfbb4fee9f35ac88e5c9
 T ok a receipt job runs once it is enqueued
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L579
+C background-work.md:L578
 E 0
 N 1
 H 10e6aafdfa1dd5e1fecbb29908ea72d07f631b2e5642f8f83fc0c359ab079271
@@ -2005,19 +2005,19 @@ T
 C http.md:L192
 E 0
 N 0
-H 9a9cc4ab7b4aa0d7cc9a7481547166329b657c6191b50e37e4d5cbcc2a150217
-T dbg line 68: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
-T dbg line 69: get("/users/8").status = Status(404)
-T dbg line 70: Response.text(Router.serve(router, http_testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
+H bf64416f14430efae965985c8f40fc984aa8e815a77fdc14233f8e94c6c2fe45
+T dbg line 65: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
+T dbg line 66: get("/users/8").status = Status(404)
+T dbg line 67: Response.text(Router.serve(router, http_testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
 T
-C http.md:L332
+C http.md:L329
 E 0
 N 1
 H 4166934e3bf93cd9b82afe636b758db9cb6babaa3064da3cfe94390b2a391c90
 T ok a todo is created from its JSON
 T test result: ok. 1 passed, 0 failed
 T
-C http.md:L396
+C http.md:L393
 E 0
 N 0
 H 2076b0c9d76ac5518fc596ebddaeedaa15c9fa322d11199e216900e2f13403b4
@@ -2027,7 +2027,7 @@ T dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
 T dbg line 65: app(http_testing.request(.Get, "/dashboard")).status = Status(401)
 T dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
-C http.md:L490
+C http.md:L487
 E 0
 N 0
 H 0cf431dc734ac78aea6542644896ca4902c337d6a83cfd96757ebaf34e438842
@@ -2035,7 +2035,7 @@ T dbg line 63: Response.text(app(Request.add_cookie(http_testing.request(.Get, "
 T dbg line 64: app(http_testing.request(.Get, "/dashboard")).status = Status(303)
 T dbg line 71: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L604
+C http.md:L601
 E 0
 N 0
 H acd2e735722a17969ba3fa0292bb232a2a0f5c51cd32884fde310ee1a906f14f
@@ -2050,7 +2050,7 @@ T dbg line 14: Response.text(found) = Ok("user 7")
 T dbg line 15: Router.serve(router, http_testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 16: "${Route.path_with(user, .{id: 8})}" = "/users/8"
 T
-C http.md:L722
+C http.md:L716
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
@@ -2984,15 +2984,7 @@ H 689a5fa4b60f419109c4e4ef868b48fafd7281d6aa30e37edb55433bff24140d
 T ok a bad count warns on stderr
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L40
-E 0
-N 1
-H dabcba4406ad63d73ade5d4fc338e41a451c8879c97bbf228b06a0e0da6de9a0
-T ok assert checks successful results
-T ok refute checks result errors
-T test result: ok. 2 passed, 0 failed
-T
-C testing.md:L400
+C testing.md:L399
 E 0
 N 1
 H 11e6df1f55bd27672717d56bebed415683122c04b2efa0e8ef7dc0976d009a56
@@ -3001,7 +2993,15 @@ T hello, stranger
 T ok asks for a name, then an age
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L458
+C testing.md:L40
+E 0
+N 1
+H dabcba4406ad63d73ade5d4fc338e41a451c8879c97bbf228b06a0e0da6de9a0
+T ok assert checks successful results
+T ok refute checks result errors
+T test result: ok. 2 passed, 0 failed
+T
+C testing.md:L456
 E 0
 N 1
 H f2bd4d358a0711cb60aa46191c1246f835d81388acdd02b91f70b68200206fc8
@@ -3009,7 +3009,7 @@ T ok user labels / setup value is explicit
 T ok user labels / a test may ignore the setup value
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L521
+C testing.md:L519
 E 0
 N 1
 H 339847d26d92a45a1df60115f8e7807d4a7553acb591a37574444cc517e0ceaa
@@ -3017,7 +3017,7 @@ T ok storage [memory] / describes the booted store
 T ok storage [sqlite] / describes the booted store
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L568
+C testing.md:L566
 E 0
 N 1
 H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48

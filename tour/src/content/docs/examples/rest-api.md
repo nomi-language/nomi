@@ -94,8 +94,7 @@ impl RestApi {
                 query.users
             }
 
-            None ->
-                Map.keys(api.users)
+            None -> Map.keys(api.users)
         }
 
         users = names |> Iter.map(&find(api, &1)) |> Result.collect()?
@@ -131,8 +130,7 @@ impl RestApi {
                 Ok((Json.encode_as(answer), RestApi{users}))
             }
 
-            _ ->
-                Err(.NotFound(url))
+            _ -> Err(.NotFound(url))
         }
     }
 }

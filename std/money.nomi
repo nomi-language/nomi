@@ -109,8 +109,7 @@ impl Display for Error {
                     currency.Error.NotIso{code} ->
                         "`${code}` is not an ISO 4217 currency: a custom currency names its minor digits, as Money`${amount} ${code}:2`"
 
-                    other ->
-                        Display.to_string(other)
+                    other -> Display.to_string(other)
                 }
 
             Error.Interpolated ->
@@ -512,8 +511,7 @@ impl Literal for Money {
                 }
             }
 
-            _ ->
-                Err(Error.Malformed{text: body})
+            _ -> Err(Error.Malformed{text: body})
         }
     }
 }

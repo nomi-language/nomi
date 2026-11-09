@@ -209,8 +209,7 @@ impl Queue for Inline {
             unlocked = .{..stored, locked_by: None, locked_until: None}
 
             case how {
-                .Completed ->
-                    .{..unlocked, state: .Completed, finished_at: Some(now)}
+                .Completed -> .{..unlocked, state: .Completed, finished_at: Some(now)}
 
                 .Retry{at, error} ->
                     .{
@@ -462,8 +461,7 @@ fn run_due(
             run_due(queue, by_kind, kinds, done + [ran])
         }
 
-        _ ->
-            done
+        _ -> done
     }
 }
 
@@ -1084,8 +1082,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
                             "the second record_tick of one tick did not answer the first one's job as a duplicate",
                         )?
 
-                    _ ->
-                        return Err("record_tick with a job answered no enqueue")
+                    _ -> return Err("record_tick with a job answered no enqueue")
                 }
 
                 expect(
