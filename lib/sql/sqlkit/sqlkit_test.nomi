@@ -936,7 +936,7 @@ test "a DECIMAL(p, s) column reads at its scale, exactly or not at all" {
     ]
 
     assert at_scale_2([Value.Float(90_071_992_547_409.94)])
-        |> Iter.all(fn m -> {
+        |> Iter.all_match(fn m -> {
             "not exactly a decimal" in m
         })
 

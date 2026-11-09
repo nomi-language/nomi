@@ -105,7 +105,7 @@ test "two schedulers stepping one schedule at once store each tick once" {
         })
         |> Iter.to_list()
 
-    assert Iter.all(answers, fn (first, second) -> {
+    assert Iter.all_match(answers, fn (first, second) -> {
         first is Ok(Some(Enqueued{duplicate: False}))
             and second is Ok(Some(Enqueued{duplicate: True}))
     })

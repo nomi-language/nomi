@@ -124,7 +124,7 @@ test "an origin matches exactly" {
         "https://app.example.com.evil.example",
     ]
 
-    assert Iter.all(near, fn o -> {
+    assert Iter.all_match(near, fn o -> {
         Headers.get(app(from(Method.Get, o)).headers, "Access-Control-Allow-Origin") == None
     })
 }
@@ -208,7 +208,7 @@ test "compress makes a strong ETag weak, and a weak one stays" {
 test "compress leaves a body with no content, a HEAD and a 304 alone, with Vary" {
     statuses = [Status.no_content, Status.not_modified]
 
-    assert Iter.all(statuses, fn status -> {
+    assert Iter.all_match(statuses, fn status -> {
         app = (fn _: Request -> Response{status}) |> http.compress()
         r = app(gzip_request(Method.Get, "/"))
 

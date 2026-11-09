@@ -65,7 +65,7 @@ import {
 //#
 //# Iter.min(xs) / Iter.max(xs) / Iter.min_by(xs, key) / Iter.max_by(xs, key) / Iter.sum(xs)
 //#
-//# Iter.any(xs, p) / Iter.all(xs, p) / Iter.contains(xs, x)
+//# Iter.any_match(xs, p) / Iter.all_match(xs, p) / Iter.contains(xs, x)
 //#
 //# Iter.sort(xs) / Iter.sort_by(xs, key) / Iter.sort_with(xs, cmp)
 //#

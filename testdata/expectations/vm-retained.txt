@@ -2654,7 +2654,7 @@
 20-data-access/passwords_test.nomi:Reversed.hash	ran
 20-data-access/passwords_test.nomi:Reversed.inspect	ran
 20-data-access/passwords_test.nomi:Reversed.needs_rehash	ran
-20-data-access/passwords_test.nomi:Reversed.reads	ran
+20-data-access/passwords_test.nomi:Reversed.recognizes	ran
 20-data-access/passwords_test.nomi:Reversed.verify	ran
 20-data-access/passwords_test.nomi:fast	ran
 20-data-access/sessions_test.nomi:Visit.from_json	ran
@@ -4294,9 +4294,9 @@ std/http.nomi:Origin.to_string	NETWORK: declared in std/http, std/net or std/tls
 std/http.nomi:Part.file_name	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Part.form_name	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Part.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Protocol.at_least	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Protocol.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Protocol.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Protocol.is_at_least	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Protocol.parse	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Protocol.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Protocols.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4853,14 +4853,14 @@ std/jwt.nomi:verify_as	ran
 std/jwt.nomi:verify_as default 3	ran
 std/log.nomi:Field.equal	ran
 std/log.nomi:Field.inspect	ran
-std/log.nomi:Level.at_least	ran
 std/log.nomi:Level.equal	ran
 std/log.nomi:Level.inspect	ran
+std/log.nomi:Level.is_at_least	ran
 std/log.nomi:Level.rank	ran
 std/log.nomi:Level.to_string	ran
 std/log.nomi:Logger.discard	ran
-std/log.nomi:Logger.enabled	ran
 std/log.nomi:Logger.inspect	ran
+std/log.nomi:Logger.is_enabled	ran
 std/log.nomi:Logger.json	ran
 std/log.nomi:Logger.json default 1	ran
 std/log.nomi:Logger.json default 2	ran
@@ -5021,7 +5021,7 @@ std/passwords.nomi:Pbkdf2.hash	ran
 std/passwords.nomi:Pbkdf2.inspect	ran
 std/passwords.nomi:Pbkdf2.length default	ran
 std/passwords.nomi:Pbkdf2.needs_rehash	ran
-std/passwords.nomi:Pbkdf2.reads	ran
+std/passwords.nomi:Pbkdf2.recognizes	ran
 std/passwords.nomi:Pbkdf2.salt_length default	ran
 std/passwords.nomi:Pbkdf2.verify	ran
 std/passwords.nomi:Phc.inspect	ran
@@ -5213,6 +5213,8 @@ std/signatures.nomi:PublicKey.to_pem	ran
 std/signatures.nomi:PublicKey.to_string	ran
 std/signatures.nomi:Scheme.equal	ran
 std/signatures.nomi:Scheme.inspect	ran
+std/signatures.nomi:is_valid	ran
+std/signatures.nomi:is_valid_with	ran
 std/signatures.nomi:kind_of	ran
 std/signatures.nomi:private	ran
 std/signatures.nomi:public	ran
@@ -5222,8 +5224,6 @@ std/signatures.nomi:scheme_number	ran
 std/signatures.nomi:sign	ran
 std/signatures.nomi:sign_with	ran
 std/signatures.nomi:usual_scheme	ran
-std/signatures.nomi:verify	ran
-std/signatures.nomi:verify_with	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran

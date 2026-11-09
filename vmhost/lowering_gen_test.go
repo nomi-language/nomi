@@ -804,12 +804,12 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 			func() string { return "Maybe.is_some(Some(" + g.expr(g.typ(1), d, sc) + "))" },
 			func() string {
 				u := g.typ(1)
-				return "Iter.any([" + lit(u) + "], " + g.callback(u, tBool, d, sc, false) + ")"
+				return "Iter.any_match([" + lit(u) + "], " + g.callback(u, tBool, d, sc, false) + ")"
 			},
 			func() string { u := g.eqType(); return "not " + paren(lit(u)) + " == " + paren(lit(u)) },
 			func() string {
 				u := g.typ(1)
-				return "[" + lit(u) + "] |> not Iter.any(" + g.callback(u, tBool, d, sc, false) + ")"
+				return "[" + lit(u) + "] |> not Iter.any_match(" + g.callback(u, tBool, d, sc, false) + ")"
 			},
 			func() string { return paren(g.expr(tShape, d, sc)) + " is .Circle(_)" },
 			func() string { return "not " + paren(g.expr(tShape, d, sc)) + " is (.Square(_) or .Dot)" },
@@ -1171,7 +1171,7 @@ func (g *gen) leafDistinctBlock() string {
 
 // divergingBlock is a statement block holding an `Iter.loop`, or an
 // Iter.map, filter, each, reduce (seeded by its lambda or by `from:`), find,
-// any?, all?, drop_while or flat_map callback or a Map.map_values one, or an
+// any_match, all_match, drop_while or flat_map callback or a Map.map_values one, or an
 // iter-sensitive helper passed as one, whose tail `case` or `if`
 // leaves in every arm: by `break`, `break v`, `continue` and `return v`, in
 // bare arms and block arms, with a `case` nested in an arm, and as a binding
@@ -1283,12 +1283,12 @@ func (g *gen) divergingBlock(sc []gvar) string {
 		}
 		return "{\n" + name + " = Iter.map(" + xs + ", " + helper + ") |> Iter.to_list()\nio.inspect(" + name + ")\n}\n"
 	case 7:
-		// The other callback positions: find, any?, all?, drop_while,
+		// The other callback positions: find, any_match, all_match, drop_while,
 		// flat_map and Map.map_values.
 		pred := "fn dx -> case dx {\n" + arms("dx", "2", []string{"break", "break True", "break False"}[r.Intn(3)], "return dx == 1") + "}"
 		switch r.Intn(6) {
 		case 0, 1, 2:
-			op := []string{"find", "any", "all"}[r.Intn(3)]
+			op := []string{"find", "any_match", "all_match"}[r.Intn(3)]
 			return "{\n" + name + " = Iter." + op + "(" + xs + ", " + pred + ")\nio.inspect(" + name + ")\n}\n"
 		case 3:
 			return "{\n" + name + " = Iter.drop_while(" + xs + ", " + pred + ") |> Iter.to_list()\nio.inspect(" + name + ")\n}\n"

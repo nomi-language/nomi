@@ -848,7 +848,7 @@ fn value(text: String, offset: Int, f: Field) -> Result<Int, CronError> {
 fn digits(text: String) -> Maybe<Int> {
     points = String.to_codepoints(text)
 
-    if points != [] and Iter.all(points, &Codepoint.is_digit(&1)) {
+    if points != [] and Iter.all_match(points, &Codepoint.is_digit(&1)) {
         String.to_int(text)
     } else {
         None
@@ -858,7 +858,7 @@ fn digits(text: String) -> Maybe<Int> {
 // Whether some day of `days` falls in some month of `months`, in a leap
 // year.
 fn falls_in(days: Set<Int>, months: Set<Int>) -> Bool {
-    Iter.any(months, fn month -> Iter.any(days, fn day -> day <= days_in(2000, month)))
+    Iter.any_match(months, fn month -> Iter.any_match(days, fn day -> day <= days_in(2000, month)))
 }
 
 // A wall-clock reading to the minute, as plain numbers, for the cron

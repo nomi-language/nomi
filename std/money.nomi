@@ -410,7 +410,7 @@ impl Literal for Money {
     //! assert Money"12.50" == Err(Error.NoCurrency{amount: "12.50"})
     //
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Money, Error> {
-        interpolated = Iter.any(fragments, fn frag -> {
+        interpolated = Iter.any_match(fragments, fn frag -> {
             case frag {
                 .Static(_) -> False
                 .Dynamic(_) -> True

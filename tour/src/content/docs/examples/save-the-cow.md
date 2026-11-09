@@ -102,7 +102,7 @@ fn is_hidden(game: Game, letter: Codepoint) -> Bool {
 /// `game` with `letter` revealed, won when that reveals the whole word.
 fn reveal(game: Game, letter: Codepoint) -> Game {
     revealed = Set.insert(game.revealed, letter)
-    won = Iter.all(game.word, &(&1 in revealed))
+    won = Iter.all_match(game.word, &(&1 in revealed))
 
     .{..game, revealed, state: if won { .Win } else { .Ongoing }}
 }

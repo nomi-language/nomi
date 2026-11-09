@@ -433,7 +433,7 @@ T ok Html.each
 C http
 E 0
 N 73
-H 03688b947f7724a429c803df137b4033abb30c4417e1fcb5f6bd866b68e52bef
+H 5eb679b9e7b6ff3d986d1863ea4b3d8dca5b08b43c2e33b317d6e56b951ffb18
 T ok Method.text
 T ok Method.parse
 T ok Status.from_code
@@ -447,7 +447,7 @@ T ok Headers.write_to
 T ok Body.read_all
 T ok FormPart.encode
 T ok FormPart.file_disposition
-T ok Protocol.at_least
+T ok Protocol.is_at_least
 T ok Protocol.parse
 T ok Request.form
 T ok Request.post_form
@@ -613,7 +613,7 @@ T ok io.replay
 C iter
 E 0
 N 59
-H e85a39dd4407189c82dff0790e0bcfdf3eb40d6d7a0b062344097ed79ac26e0b
+H d202c37ba26dbeff8dec0bda48b85bf4ad0bbaeb8f2cf9ec04c8c6a56722e341
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -626,9 +626,9 @@ T ok Iter.sort_with
 T ok Iter.sort
 T ok Iter.sort_by
 T ok Iter.each
-T ok Iter.any
+T ok Iter.any_match
 T ok Iter.contains
-T ok Iter.all
+T ok Iter.all_match
 T ok Iter.is_empty
 T ok Iter.first
 T ok Iter.last
@@ -771,15 +771,15 @@ T ok NumberParseError.to_string (impl Display for NumberParseError)
 C log
 E 0
 N 8
-H 72f1fd6acf8c78c51d0d87bdd15c32c66ad5e38e2d9bd3b036bd90c2fbee24e0
+H 544a4a5f6c00ad817dfa17e407026891db5e5101273ebcb731c30b5a0abf4303
 T ok Level.rank
-T ok Level.at_least
+T ok Level.is_at_least
 T ok Level.to_string (impl Display for Level)
 T ok log.string
 T ok log.any
 T ok Logger.text
 T ok Logger.json
-T ok Logger.enabled
+T ok Logger.is_enabled
 C log_testing
 E 0
 N 1
@@ -1010,14 +1010,14 @@ T ok sessions.write
 C sets
 E 0
 N 11
-H b196d351d7b4a5e157f3dacbb013d0dfc3d07b353c94b45a8cdc49bb603ac1e7
+H eedf290efadd845b056854c2ea6a2c33d0dee97f4866d124712980fcb04eb1ec
 T ok Set.insert
 T ok Set.remove
 T ok Set.size
 T ok Set.union
 T ok Set.intersection
 T ok Set.difference
-T ok Set.is_subset
+T ok Set.is_subset_of
 T ok Set.contains (impl Contains for Set<T>)
 T ok Set.add (impl Add<Set<T>, Set<T>> for Set<T>)
 T ok Set.empty_sum (impl Summable for Set<T>)
@@ -1025,7 +1025,7 @@ T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
 C signatures
 E 0
 N 11
-H 3556277e3aebe6f25cbc8da8abcda2fbf42951e2708da0ffa31531d3a25c1db8
+H eedfc1142d0323e16ac8d7194b2e74f0356804b01593d73c94490961ba2207f6
 T ok PrivateKey.generate_ed25519
 T ok PrivateKey.generate_ecdsa_p256
 T ok PrivateKey.generate_rsa
@@ -1035,8 +1035,8 @@ T ok PrivateKey.to_pem
 T ok PublicKey.from_pem
 T ok signatures.sign
 T ok signatures.sign_with
-T ok signatures.verify
-T ok signatures.verify_with
+T ok signatures.is_valid
+T ok signatures.is_valid_with
 C sql
 E 0
 N 20

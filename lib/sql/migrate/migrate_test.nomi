@@ -348,7 +348,7 @@ test "two processes that migrate one Postgres database at once run each migratio
     }
 
     // One run did both; the other waited for its lock and found nothing to do.
-    assert runs |> Iter.all(fn r -> Result.is_ok(r))
+    assert runs |> Iter.all_match(fn r -> Result.is_ok(r))
 
     ran =
         runs

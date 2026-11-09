@@ -200,7 +200,7 @@ differ; within one owner, pick a name that describes the path, such as
 Name a function, binding or field that returns a `Bool` for what it asks. A
 state or an adjective takes `is_` or `has_`: `is_empty`, `is_valid`,
 `is_leap_year`, `has_children`. A verb stays bare: `Set.contains`,
-`String.starts_with`, `Iter.any`, `path.matches`. A `?` after an expression
+`String.starts_with`, `Iter.any_match`, `path.matches`. A `?` after an expression
 propagates a failure (§29), so it is no part of a name.
 
 ### 5. Leave a binding's type off when inference settles it
@@ -361,7 +361,7 @@ Iter.to_set([1, 2, 3])
 - A `|>` chain can feed equality or ordering directly:
   `xs |> Iter.to_list() == [1, 2, 3]`.
 - A `|>` chain can be an operand of `and` or `or` directly:
-  `Iter.is_empty(run) or Iter.windows(list, Iter.count(run)) |> Iter.any(&(&1 == run))`.
+  `Iter.is_empty(run) or Iter.windows(list, Iter.count(run)) |> Iter.any_match(&(&1 == run))`.
   Don't bind it first: a binding runs the chain even when the other operand
   already decides the result, and the operator would not.
 - For arithmetic, concatenation and other expression-building operators, bind
@@ -1230,8 +1230,8 @@ if name in reserved {
 }
 ```
 
-not `Iter.any(reserved, fn r -> r == name)`, which spells out the comparison
-`in` makes. Keep `Iter.any` for a predicate other than `==`, and
+not `Iter.any_match(reserved, fn r -> r == name)`, which spells out the comparison
+`in` makes. Keep `Iter.any_match` for a predicate other than `==`, and
 `Iter.contains` for a lazy pipeline, which has no `Contains` impl. A
 predicate that only tests membership needs no lambda:
 `Iter.reject(&(&1 in seen))`. Name the function (`Set.contains`) only where
@@ -1601,7 +1601,7 @@ assert "  ADA LOVELACE  "
 
 assert values
     |> Iter.map(normalize)
-    |> Iter.all(is_valid)
+    |> Iter.all_match(is_valid)
 ```
 
 ### 41. Check a table of inputs with `subtests`

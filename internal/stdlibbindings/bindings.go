@@ -347,7 +347,7 @@ func RtFuncs() []Binding {
 		{Name: "signatures_host.ed25519_public_from_bytes", Fn: stdhttp.SigEd25519PublicFromBytes},
 		{Name: "signatures_host.ed25519_public_bytes", Fn: stdhttp.SigEd25519PublicBytes},
 		{Name: "signatures_host.sign", Fn: stdhttp.SigSign},
-		{Name: "signatures_host.verify", Fn: stdhttp.SigVerify},
+		{Name: "signatures_host.is_valid", Fn: stdhttp.SigIsValid},
 		{Name: "http_host.seal", Fn: rt.Seal},
 		{Name: "http_host.open_sealed", Fn: rt.Open},
 		{Name: "base64.standard", Fn: rt.Base64Encode},

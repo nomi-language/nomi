@@ -83,8 +83,8 @@ fn main() {
     io.print("union = ${Iter.to_list(Set.union(%[1, 2], %[2, 3]))}")
     io.print("intersection = ${Iter.to_list(Set.intersection(%[1, 2, 3], %[3, 1]))}")
     io.print("difference = ${Iter.to_list(Set.difference(%[1, 2, 3], %[2]))}")
-    io.print("subset = ${Set.is_subset(%[1, 2], %[1, 2, 3])}")
-    io.print("not_subset = ${Set.is_subset(%[1, 4], %[1, 2, 3])}")
+    io.print("subset = ${Set.is_subset_of(%[1, 2], %[1, 2, 3])}")
+    io.print("not_subset = ${Set.is_subset_of(%[1, 4], %[1, 2, 3])}")
     io.print("list_to_set = ${Iter.to_list(Iter.to_set([5, 5, 6]))}")
 
     pair = (1, 2)

@@ -259,18 +259,18 @@ test "an assertion binding and a pattern may rebind a name" {
 }
 
 test "a pipe binding whose stage holds a pipe records its spine" {
-    ok = [1, 2] |> Iter.any(fn x: Int -> x |> double() > 10)
+    ok = [1, 2] |> Iter.any_match(fn x: Int -> x |> double() > 10)
     assert Err(failure) = testing.check(ok)
 
     assert AssertionFailure.format(failure) == """
         line 263: check failed
           check ok
           defined as:
-            [1, 2] |> Iter.any(fn x: Int -> x |> double() > 10)
+            [1, 2] |> Iter.any_match(fn x: Int -> x |> double() > 10)
           pipeline values:
             [1, 2]
               = [1, 2]
-            [1, 2] |> Iter.any(fn x: Int -> x |> double() > 10)
+            [1, 2] |> Iter.any_match(fn x: Int -> x |> double() > 10)
               = False
         """
 }

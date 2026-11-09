@@ -361,7 +361,7 @@ pub fn verify(
 
     valid = case key.checker {
         .Hmac(secret) -> hash.equal_in_constant_time(hash.hmac_sha256(secret, input), signature)
-        .Key(public) -> signatures.verify_with(public, scheme(key.algorithm), input, signature)
+        .Key(public) -> signatures.is_valid_with(public, scheme(key.algorithm), input, signature)
     }
 
     if not valid { return Err(JwtError.BadSignature) }
@@ -540,7 +540,7 @@ fn check_claims(claims: Map<String, Json>, validation: Validation) -> Result<Uni
         (Some(audience), Some(.String(aud))) when aud == audience ->
             Ok(Unit)
 
-        (Some(audience), Some(.Arr(list))) when Iter.any(list, fn a -> {
+        (Some(audience), Some(.Arr(list))) when Iter.any_match(list, fn a -> {
             a == Json.String(audience)
         }) ->
             Ok(Unit)

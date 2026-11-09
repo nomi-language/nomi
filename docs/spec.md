@@ -4046,7 +4046,7 @@ fn main() {
 
 ```nomi
 fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T> {
-    Iter.all(wanted, &(&1 in c))
+    Iter.all_match(wanted, &(&1 in c))
 }
 
 fn main() {
@@ -6933,7 +6933,7 @@ terminal and the source, at the program's line:
 line 6: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 ```
 
-A terminal that may stop early (`first`, `find`, `any`, ...) does not trap.
+A terminal that may stop early (`first`, `find`, `any_match`, ...) does not trap.
 An iterator that never ends without saying so (a type that does not write
 `is_infinite`, a `take_while` whose predicate never fails) runs until
 something stops it. [std::iter](/reference/iter/) lists when each adapter is
@@ -7085,7 +7085,7 @@ Taught in [Iteration and Loops](/iteration-and-loops/#break-and-continue-in-iter
 `break` and `continue` work in the callbacks of a closed set of functions:
 `Iter.map`, `Iter.scan`, `Iter.filter`, `Iter.take_while`, `Iter.drop_while`,
 `Iter.flat_map`, `Iter.iterate`, `Iter.reduce`, `Iter.map_reduce`,
-`Iter.each`, `Iter.find`, `Iter.any`, `Iter.all`, `Map.map_values`,
+`Iter.each`, `Iter.find`, `Iter.any_match`, `Iter.all_match`, `Map.map_values`,
 `Map.map_keys` and `Iter.loop`.
 
 A callback's result is its result for this element. `continue` skips the
@@ -7099,7 +7099,7 @@ it.
 | `map` | this element's output, emitted | no output | stops; outputs so far |
 | `filter` | the keep decision (`break True` keeps it) | drops it | stops |
 | `reduce` | the accumulator | accumulator unchanged | the accumulator so far |
-| `find`, `any`, `all` | the predicate's result | skips | `None`, `False`, `True` |
+| `find`, `any_match`, `all_match` | the predicate's result | skips | `None`, `False`, `True` |
 | `drop_while` | the drop decision: `break False` emits this element and ends | drops it | ends with nothing more |
 | `flat_map` | this element's expansion, emitted | no output | stops |
 | `scan` | the new state, yielded | yields nothing, keeps the state | ends without yielding |

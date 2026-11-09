@@ -96,7 +96,7 @@ fn is_well_formed(name: String) -> Bool {
     case String.to_codepoints(name) {
         [a, b, c, d, e] -> {
             is_letter = &Range.contains('A'..='Z', &1)
-            Iter.all([a, b], is_letter) and Iter.all([c, d, e], Codepoint.is_digit)
+            Iter.all_match([a, b], is_letter) and Iter.all_match([c, d, e], Codepoint.is_digit)
         }
 
         _ ->

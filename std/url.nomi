@@ -387,7 +387,7 @@ impl Query {
     /// Whether `key` has a value.
     pub fn has(query: Query, key: String) -> Bool {
         Query(pairs) = query
-        Iter.any(pairs, fn (k, _) -> k == key)
+        Iter.any_match(pairs, fn (k, _) -> k == key)
     }
 
     /// The query with `key`'s values replaced by `value`, in the place of
@@ -519,7 +519,7 @@ impl CheckedLiteral<Display, Url> for Url {
     //!     Url.build,
     //! )
     //!
-    //! assert Iter.all(urls, fn v -> v.host == "example.com")
+    //! assert Iter.all_match(urls, fn v -> v.host == "example.com")
     //! assert Err(_) = build_each<Display, Url>(["https://", "/"], ["x"], Url.check, Url.build)
     //
     fn check(statics: List<String>) -> Result<Unit, LiteralError> {

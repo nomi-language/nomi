@@ -149,7 +149,7 @@ pub fn problems(config: Json) -> List<String> {
         table = Map.get(tables, name) |> Maybe.with_default(Json.Null)
 
         case text(table, "dialect") {
-            Some(g) when not Iter.any(dialects(), fn (n, _) -> n == g) ->
+            Some(g) when not Iter.any_match(dialects(), fn (n, _) -> n == g) ->
                 [
                     "nomi.toml: `[sqlkit.database.${name}]` names the dialect ${Debug.inspect(
                         g

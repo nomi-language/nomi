@@ -59,7 +59,7 @@ fn reads(
 ) -> Bool {
     spelling
     |> Iter.with_index()
-    |> Iter.all(fn (i, letter) -> {
+    |> Iter.all_match(fn (i, letter) -> {
         letter_at(letters, row + down * i, column + across * i) == Some(letter)
     })
 }

@@ -352,7 +352,7 @@ fn converse(peer: Peer, rules: Rules) {
             ok =
                 offers
                 |> Iter.with_index()
-                |> Iter.all(fn (i, offer) -> {
+                |> Iter.all_match(fn (i, offer) -> {
                     reply(
                         peer,
                         if i == lines - 1 {
@@ -756,7 +756,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
                 r = one(o)?
 
                 expect(
-                    not Iter.any(head_of(r.data), fn line -> {
+                    not Iter.any_match(head_of(r.data), fn line -> {
                         String.starts_with(String.lowercase(line), "bcc:")
                     }),
                     "a Bcc line reached the headers",
@@ -771,7 +771,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
                 bytes = String.to_bytes(r.data) |> Bytes.to_list()
 
                 expect(
-                    Iter.all(bytes, fn b -> Byte.to_int(b) < 128),
+                    Iter.all_match(bytes, fn b -> Byte.to_int(b) < 128),
                     "the message text is not 7-bit",
                 )?
 
@@ -782,7 +782,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
                 )?
 
                 expect(
-                    Iter.all(String.split(r.data, "\r\n"), fn line -> {
+                    Iter.all_match(String.split(r.data, "\r\n"), fn line -> {
                         Bytes.length(String.to_bytes(line)) <= 998
                     }),
                     "a line is longer than 998 bytes",

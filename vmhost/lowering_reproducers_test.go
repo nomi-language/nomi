@@ -1207,7 +1207,7 @@ test "an assertion binding that rebinds a name" {
 }
 
 test "a pipe binding whose stage holds a pipe" {
-    ok = [1, 2] |> Iter.any(fn x: Int -> x |> double() > 2)
+    ok = [1, 2] |> Iter.any_match(fn x: Int -> x |> double() > 2)
     assert ok
 }
 `,
@@ -1223,7 +1223,7 @@ fn double(n: Int) -> Int {
 test "testing.check over a pipe whose stage holds a pipe" {
     assert testing.check(
         [1, 2]
-        |> Iter.any(fn x: Int -> x |> double() > 2)
+        |> Iter.any_match(fn x: Int -> x |> double() > 2)
     )
 }
 `,

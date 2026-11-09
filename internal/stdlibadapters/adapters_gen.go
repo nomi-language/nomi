@@ -415,7 +415,7 @@ func Names() []string {
 		"signatures_host.ed25519_public_from_bytes",
 		"signatures_host.ed25519_public_bytes",
 		"signatures_host.sign",
-		"signatures_host.verify",
+		"signatures_host.is_valid",
 		"http_host.seal",
 		"http_host.open_sealed",
 		"base64.standard",
@@ -1124,7 +1124,7 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"signatures_host.ed25519_public_from_bytes": b.fn240,
 		"signatures_host.ed25519_public_bytes":      b.fn241,
 		"signatures_host.sign":                      b.fn242,
-		"signatures_host.verify":                    b.fn243,
+		"signatures_host.is_valid":                  b.fn243,
 		"http_host.seal":                            b.fn244,
 		"http_host.open_sealed":                     b.fn245,
 		"base64.standard":                           b.fn247,
@@ -13586,6 +13586,7 @@ func NetworkNames() []string {
 		"signatures_host.generate_ed25519",
 		"signatures_host.generate_p256",
 		"signatures_host.generate_rsa",
+		"signatures_host.is_valid",
 		"signatures_host.private_from_der",
 		"signatures_host.private_from_pem",
 		"signatures_host.private_kind",
@@ -13596,6 +13597,5 @@ func NetworkNames() []string {
 		"signatures_host.public_of",
 		"signatures_host.public_to_pem",
 		"signatures_host.sign",
-		"signatures_host.verify",
 	}
 }

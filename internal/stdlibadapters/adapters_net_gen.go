@@ -301,31 +301,31 @@ func (b *bound) fn242(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn243 adapts signatures_host.verify: verify(der: Bytes, scheme: Int, message: Bytes, signature: Bytes) -> Bool
+// fn243 adapts signatures_host.is_valid: is_valid(der: Bytes, scheme: Int, message: Bytes, signature: Bytes) -> Bool
 func (b *bound) fn243(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
-		return nil, hostadapt.Arity("signatures_host.verify", 4, len(args))
+		return nil, hostadapt.Arity("signatures_host.is_valid", 4, len(args))
 	}
 	a0, err := b.in216(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("signatures_host.verify", 0, "signatures_host.verify", "der", err)
+		return nil, hostadapt.Param("signatures_host.is_valid", 0, "signatures_host.is_valid", "der", err)
 	}
 	a1, err := b.in39(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Param("signatures_host.verify", 1, "signatures_host.verify", "scheme", err)
+		return nil, hostadapt.Param("signatures_host.is_valid", 1, "signatures_host.is_valid", "scheme", err)
 	}
 	a2, err := b.in216(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Param("signatures_host.verify", 2, "signatures_host.verify", "message", err)
+		return nil, hostadapt.Param("signatures_host.is_valid", 2, "signatures_host.is_valid", "message", err)
 	}
 	a3, err := b.in216(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Param("signatures_host.verify", 3, "signatures_host.verify", "signature", err)
+		return nil, hostadapt.Param("signatures_host.is_valid", 3, "signatures_host.is_valid", "signature", err)
 	}
-	r0 := stdhttp.SigVerify(a0, a1, a2, a3)
+	r0 := stdhttp.SigIsValid(a0, a1, a2, a3)
 	v0, err := b.out162(r0)
 	if err != nil {
-		return nil, hostadapt.Returned("signatures_host.verify", err)
+		return nil, hostadapt.Returned("signatures_host.is_valid", err)
 	}
 	return v0, nil
 }

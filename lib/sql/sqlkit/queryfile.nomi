@@ -222,7 +222,7 @@ fn before_queries(path: String, s: State, number: Int, line: String) -> State {
         None ->
             if String.trim(line) == "" or String.starts_with(String.trim(line), "--") {
                 s
-            } else if s.problems |> Iter.any(fn p -> p.message == sql_first()) {
+            } else if s.problems |> Iter.any_match(fn p -> p.message == sql_first()) {
                 s
             } else {
                 p = problem(path, number, 1, sql_first(), [

@@ -572,7 +572,7 @@ fn is_keyword(word: String) -> Bool {
 /// Whether the SQL joins with `RIGHT` or `FULL`, whose left side may be
 /// NULL, which sqlkit does not track table by table.
 pub fn is_right_or_full_join(tokens: List<Token>) -> Bool {
-    Iter.any(tokens, fn t -> {
+    Iter.any_match(tokens, fn t -> {
         t.kind == Kind.Word
             and (String.uppercase(t.text) == "RIGHT" or String.uppercase(t.text) == "FULL")
     })
@@ -589,7 +589,7 @@ pub fn is_name(word: String) -> Bool {
 
     word != ""
         and not first in "0123456789"
-        and Iter.all(word, fn c -> {
+        and Iter.all_match(word, fn c -> {
             c in "abcdefghijklmnopqrstuvwxyz0123456789_"
         })
 }

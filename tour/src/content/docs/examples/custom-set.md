@@ -39,12 +39,12 @@ impl CustomSet<T> {
 
     /// Whether every value of `set` is in `other`.
     pub fn is_subset(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable {
-        Iter.all(set.items, &CustomSet.contains(other, &1))
+        Iter.all_match(set.items, &CustomSet.contains(other, &1))
     }
 
     /// Whether `set` and `other` share no value.
     pub fn is_disjoint(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable {
-        not Iter.any(set.items, &CustomSet.contains(other, &1))
+        not Iter.any_match(set.items, &CustomSet.contains(other, &1))
     }
 
     /// `set` with `element` in it.

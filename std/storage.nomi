@@ -280,7 +280,7 @@ pub fn check_key(key: String) -> Result<Unit, Error> {
     }
 
     segments = String.split(key, "/")
-    if Iter.any(segments, fn s -> s == "") { return bad("it has an empty segment") }
+    if Iter.any_match(segments, fn s -> s == "") { return bad("it has an empty segment") }
 
     if Some(long) = Iter.find(segments, fn s -> byte_length(s) > 255) {
         return bad("a segment is ${byte_length(long)} bytes, over 255")
@@ -473,7 +473,7 @@ pub fn check_content_type(content_type: String) -> Result<Unit, Error> {
 
     if length == 0
         or length > 255
-        or Iter.any(content_type, fn c -> not String.contains(printable, c)) {
+        or Iter.any_match(content_type, fn c -> not String.contains(printable, c)) {
         Err(Error.InvalidContentType{content_type})
     } else {
         Ok(Unit)
@@ -697,7 +697,7 @@ impl Store for Local {
 // which leaves out the types directory and a put's temporary files.
 fn local_entry(base: String, file: String, prefix: String) -> Result<Maybe<Entry>, Error> {
     segments = String.split(String.drop(file, String.length(base)), "/")
-    if Iter.any(segments, fn s -> String.starts_with(s, ".")) { return Ok(None) }
+    if Iter.any_match(segments, fn s -> String.starts_with(s, ".")) { return Ok(None) }
     key = segments |> Iter.map(key_segment) |> String.join("/")
     if not String.starts_with(key, prefix) { return Ok(None) }
     meta = fs.metadata(file) |> Result.map_err(fn e -> from_io(key, e))?

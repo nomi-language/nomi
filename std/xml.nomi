@@ -642,7 +642,7 @@ fn bind(scope: Scope, prefix: String, uri: String) -> Result<Scope, Error> {
         return Ok(scope)
     }
 
-    if Iter.any(scope.declared, fn n -> n.prefix == prefix) {
+    if Iter.any_match(scope.declared, fn n -> n.prefix == prefix) {
         return Err(
             Error.Invalid{
                 message: "the prefix ${Debug.inspect(prefix)} is bound to two namespaces on one element",
@@ -763,7 +763,7 @@ fn element_text(
 
     if element.children == [] { return Ok("${open}/>") }
 
-    mixed = Iter.any(element.children, fn node -> {
+    mixed = Iter.any_match(element.children, fn node -> {
         case node {
             .Text(t) -> String.trim(t) != ""
             _ -> False

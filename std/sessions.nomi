@@ -414,7 +414,7 @@ fn idle_due<T>(session: Session<T>) -> Bool {
 
 // Whether `response` already sets the cookie `name`.
 fn writes(response: Response, name: String) -> Bool {
-    Response.cookies(response) |> Iter.any(fn c -> c.name == name)
+    Response.cookies(response) |> Iter.any_match(fn c -> c.name == name)
 }
 
 // `response` with `cookie` in place of any `Set-Cookie` of its name.

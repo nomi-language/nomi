@@ -322,7 +322,7 @@ fn is_enum_column(c: TableColumn) -> Bool {
 /// The schema file: the row structs, the enums and the migrations.
 pub fn schema_file(s: Schema, migrations: List<(String, String)>, digest: String) -> String {
     columns = s.tables |> Iter.flat_map(fn t -> t.columns) |> Iter.to_list()
-    any_enum = Iter.any(columns, is_enum_column)
+    any_enum = Iter.any_match(columns, is_enum_column)
 
     plain =
         columns
@@ -348,7 +348,7 @@ pub fn schema_file(s: Schema, migrations: List<(String, String)>, digest: String
         })
         |> Iter.to_list()
 
-    sql_value = Iter.any(plain, fn f -> f == None)
+    sql_value = Iter.any_match(plain, fn f -> f == None)
 
     base = if any_enum {
         [("sqlkit", "self"), ("sqlkit::runtime", "self"), ("std::sql", "self")]
@@ -1124,7 +1124,7 @@ pub fn is_row_name(text: String) -> Bool {
 
     first != ""
         and first in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        and Iter.all(text, fn c -> {
+        and Iter.all_match(text, fn c -> {
             c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
         })
         and not Iter.contains(prelude, text)
@@ -1752,7 +1752,7 @@ fn is_type_name(text: String) -> Bool {
 
     first in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
         and first != ""
-        and Iter.all(text, fn c -> {
+        and Iter.all_match(text, fn c -> {
             c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
         })
 }
@@ -1762,7 +1762,7 @@ fn has_valid_enum_values(values: List<String>) -> Bool {
     names = values |> Iter.map(String.pascal_case) |> Iter.to_list()
 
     Iter.count(Iter.to_set(names)) == Iter.count(names)
-        and Iter.all(names, fn n -> {
+        and Iter.all_match(names, fn n -> {
             n != "" and not String.slice(n, 0, 1) in "0123456789"
         })
 }

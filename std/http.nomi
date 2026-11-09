@@ -683,10 +683,10 @@ impl Protocol {
     /// Whether the version is `major.minor` or later.
     //! import std::http.Protocol
     //!
-    //! assert Protocol.at_least(Protocol{major: 2, minor: 0}, 1, 1)
-    //! assert not Protocol.at_least(Protocol{major: 1, minor: 0}, 1, 1)
+    //! assert Protocol.is_at_least(Protocol{major: 2, minor: 0}, 1, 1)
+    //! assert not Protocol.is_at_least(Protocol{major: 1, minor: 0}, 1, 1)
     //
-    pub fn at_least(protocol: Protocol, major: Int, minor: Int) -> Bool {
+    pub fn is_at_least(protocol: Protocol, major: Int, minor: Int) -> Bool {
         protocol.major > major or protocol.major == major and protocol.minor >= minor
     }
 
@@ -2959,12 +2959,12 @@ fn method_rule(text: String) -> Maybe<String> {
 
     if not String.contains(spaced, " ") or word == "" or String.contains(word, "/") {
         None
-    } else if Iter.any(route_methods(), &(&1 == word)) {
+    } else if Iter.any_match(route_methods(), &(&1 == word)) {
         None
     } else {
         upper = String.uppercase(word)
 
-        guess = if Iter.any(route_methods(), &(&1 == upper)) {
+        guess = if Iter.any_match(route_methods(), &(&1 == upper)) {
             Some(upper)
         } else {
             Iter.find(route_methods(), &one_edit_apart(upper, &1))
@@ -2993,7 +2993,7 @@ fn one_edit_apart(a: String, b: String) -> Bool {
 
         Iter.count(differ) == 1
     } else if la == lb + 1 {
-        Iter.any(0..la, fn i -> String.take(a, i) + String.drop(a, i + 1) == b)
+        Iter.any_match(0..la, fn i -> String.take(a, i) + String.drop(a, i + 1) == b)
     } else if lb == la + 1 {
         one_edit_apart(b, a)
     } else {
@@ -3231,7 +3231,7 @@ fn params_error(text: String, params: String) -> Maybe<LiteralError> {
 
                 None ->
                     Iter.find_map(fields, fn (f, _) -> {
-                        if Iter.any(wildcards, fn (name, _, _) -> name == f) {
+                        if Iter.any_match(wildcards, fn (name, _, _) -> name == f) {
                             None
                         } else {
                             Some(
@@ -3717,7 +3717,7 @@ pub fn cross_origin_protection(handler: Handler, options: CrossOrigin) -> (Reque
         |> Iter.to_list()
 
     fn request -> {
-        bypassed = Iter.any(bypass, fn built -> {
+        bypassed = Iter.any_match(bypass, fn built -> {
             case built {
                 Ok(router) -> Router.find(router, request) |> Maybe.is_some()
                 Err(_) -> False
@@ -3886,7 +3886,7 @@ pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response {
         origin = Headers.get(request.headers, "Origin")
 
         allowed = case origin {
-            Some(o) -> options.any_origin or Iter.any(options.origins, fn a -> "${a}" == o)
+            Some(o) -> options.any_origin or Iter.any_match(options.origins, fn a -> "${a}" == o)
             None -> False
         }
 
@@ -4179,7 +4179,7 @@ fn is_request_id(text: String) -> Bool {
 
     count >= 1
         and count <= 128
-        and Iter.all(codes, fn c -> {
+        and Iter.all_match(codes, fn c -> {
             (c >= 48 and c <= 57)
                 or (c >= 65 and c <= 90)
                 or (c >= 97 and c <= 122)
@@ -4257,7 +4257,7 @@ fn compressed(request: Request, response: Response, options: Compress) -> Respon
 
     no_transform =
         Headers.values(response.headers, "Cache-Control")
-        |> Iter.any(fn v -> String.contains(String.lowercase(v), "no-transform"))
+        |> Iter.any_match(fn v -> String.contains(String.lowercase(v), "no-transform"))
 
     skip = code == 204
         or code == 206
@@ -4380,7 +4380,10 @@ fn compressible(headers: Headers) -> Bool {
         "font/woff2",
     ]
 
-    media_class = Iter.any(["image/", "audio/", "video/"], fn p -> String.starts_with(media, p))
+    media_class = Iter.any_match(["image/", "audio/", "video/"], fn p -> {
+        String.starts_with(media, p)
+    })
+
     not (media_class and media != "image/svg+xml") and not List.contains(packed, media)
 }
 
@@ -4392,7 +4395,7 @@ fn vary_on(headers: Headers, name: String) -> Headers {
         |> Iter.map(fn t -> String.lowercase(String.trim(t)))
         |> Iter.to_list()
 
-    if Iter.any(listed, fn t -> t == "*" or t == String.lowercase(name)) {
+    if Iter.any_match(listed, fn t -> t == "*" or t == String.lowercase(name)) {
         headers
     } else {
         Headers.add(headers, "Vary", name)
@@ -4929,7 +4932,7 @@ pub fn file_server_embedded(
 pub fn is_page_route(request: Request) -> Bool {
     takes_html =
         Headers.values(request.headers, "Accept")
-        |> Iter.any(fn v -> String.contains(String.lowercase(v), "text/html"))
+        |> Iter.any_match(fn v -> String.contains(String.lowercase(v), "text/html"))
 
     (request.method == Method.Get or request.method == Method.Head) and takes_html
 }
@@ -4938,7 +4941,7 @@ pub fn is_page_route(request: Request) -> Bool {
 /// (`path.matches`), or with no wildcard the file itself or every file
 /// under the directory it names.
 fn immutable_match(pattern: String, file: String) -> Bool {
-    if Iter.any(["*", "?", "["], fn w -> String.contains(pattern, w)) {
+    if Iter.any_match(["*", "?", "["], fn w -> String.contains(pattern, w)) {
         path.matches(pattern, file)
     } else {
         named = path.clean(pattern)
@@ -4977,7 +4980,7 @@ fn embedded_file(
         |> Maybe.map(fn (coding, sibling) -> (sibling, Some(coding)))
         |> Maybe.with_default((file, None))
 
-    cache = if Iter.any(immutable, fn pattern -> immutable_match(pattern, file)) {
+    cache = if Iter.any_match(immutable, fn pattern -> immutable_match(pattern, file)) {
         "public, max-age=31536000, immutable"
     } else {
         "no-cache"
@@ -5017,7 +5020,7 @@ fn accepted_codings(request: Request) -> List<String> {
     |> Iter.flat_map(fn v -> String.split(v, ","))
     |> Iter.reject(fn item -> {
         Iter.drop(String.split(item, ";"), 1)
-        |> Iter.any(fn p -> {
+        |> Iter.any_match(fn p -> {
             case String.strip_prefix(String.trim(p), "q=") {
                 Some(q) -> String.replace(q, "0", "") == "" or String.replace(q, "0", "") == "."
                 None -> False

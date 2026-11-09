@@ -160,14 +160,15 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error> {
     names = names |> Iter.map(.second) |> Iter.to_list()
 
     valid = Iter.count(names) == Iter.count(links) + 1
-        and Iter.all(links, fn (_index, word) -> word == "--")
-        and Iter.all(names, is_alphanumeric)
+        and Iter.all_match(links, fn (_index, word) -> word == "--")
+        and Iter.all_match(names, is_alphanumeric)
 
     if valid { Ok(names) } else { Err(.InvalidEdge) }
 }
 
 fn is_alphanumeric(name: String) -> Bool {
-    String.to_codepoints(name) |> Iter.all(fn c -> Codepoint.is_letter(c) or Codepoint.is_digit(c))
+    String.to_codepoints(name)
+    |> Iter.all_match(fn c -> Codepoint.is_letter(c) or Codepoint.is_digit(c))
 }
 
 /// `graph` with `statement`'s nodes, edges or attributes added. Attributes

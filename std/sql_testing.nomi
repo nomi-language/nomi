@@ -158,7 +158,7 @@ impl Conn for Fake {
 
     fn each_row(conn: Fake, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error> {
         rows = run(conn, statement)?
-        _ = Iter.all(rows, f)
+        _ = Iter.all_match(rows, f)
         Ok(Unit)
     }
 
@@ -588,9 +588,9 @@ fn parent_violation(statement: Statement, visible: List<Statement>) -> Result<Un
 
     if c >= 10 {
         Err(violation(ConstraintKind.Check, "nomi_conformance_c_small", table, Some("c")))
-    } else if Iter.any(parents, fn p -> int_param(p, 0) == id) {
+    } else if Iter.any_match(parents, fn p -> int_param(p, 0) == id) {
         Err(violation(ConstraintKind.Unique, "${table}_pkey", table, Some("id")))
-    } else if Iter.any(parents, fn p -> int_param(p, 1) == k) {
+    } else if Iter.any_match(parents, fn p -> int_param(p, 1) == k) {
         Err(violation(ConstraintKind.Unique, "${table}_k_key", table, Some("k")))
     } else {
         Ok(Unit)
@@ -603,7 +603,7 @@ fn child_violation(statement: Statement, visible: List<Statement>) -> Result<Uni
     table = "nomi_conformance_children"
     parent_id = int_param(statement, 1)
 
-    has_parent = Iter.any(visible, fn s -> {
+    has_parent = Iter.any_match(visible, fn s -> {
         is_shaped(s, insert_parent(0, 0, 0)) and int_param(s, 0) == parent_id
     })
 

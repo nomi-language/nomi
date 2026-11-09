@@ -247,7 +247,7 @@ pub fn rules() -> List<String> {
 }
 
 /// The keys every function of a backend must refuse with `InvalidKey`.
-//! assert Iter.all(invalid_keys(), fn key -> Result.is_err(storage.check_key(key)))
+//! assert Iter.all_match(invalid_keys(), fn key -> Result.is_err(storage.check_key(key)))
 //
 pub fn invalid_keys() -> List<String> {
     [
@@ -272,7 +272,7 @@ pub fn invalid_keys() -> List<String> {
 /// punctuation character S3 allows, spaces, `%` escapes that are not
 /// escapes, and letters outside ASCII. The conformance suite puts, reads,
 /// deletes and links each under `conformance/`.
-//! assert Iter.all(odd_keys(), fn key -> storage.check_key("conformance/${key}") == Ok(Unit))
+//! assert Iter.all_match(odd_keys(), fn key -> storage.check_key("conformance/${key}") == Ok(Unit))
 //
 pub fn odd_keys() -> List<String> {
     [

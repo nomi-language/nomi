@@ -273,7 +273,7 @@ derive Equatable for CipherSuite
 
 impl CipherSuite {
     /// The suites Go's TLS uses by default: Go's `CipherSuites`.
-    //! assert Iter.any(CipherSuite.secure(), fn s -> s.name == "TLS_AES_128_GCM_SHA256")
+    //! assert Iter.any_match(CipherSuite.secure(), fn s -> s.name == "TLS_AES_128_GCM_SHA256")
     //
     pub fn secure() -> List<CipherSuite> {
         http_host.cipher_suites(False) |> Iter.map(CipherSuite.of_parts) |> Iter.to_list()

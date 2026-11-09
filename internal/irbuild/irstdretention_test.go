@@ -139,7 +139,7 @@ fn main() {
   io.inspect(lookup(xs, "a"))
   io.inspect(lookup(xs, "z"))
   io.inspect(values(xs, "a"))
-  io.inspect(Iter.any(xs, fn entry -> entry_value(entry) == "2"))
+  io.inspect(Iter.any_match(xs, fn entry -> entry_value(entry) == "2"))
   io.inspect(values(put(xs, "a", "9"), "a"))
   io.inspect(Iter.count(put(xs, "c", "4")))
 }

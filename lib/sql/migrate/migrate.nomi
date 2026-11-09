@@ -308,7 +308,7 @@ fn adopted(tx: Conn, migrations: List<Migration>) -> Result<List<String>, Error>
         |> Iter.map(fn m -> number_of(m) |> Result.map(fn n -> (n, m)))
         |> Result.collect()?
 
-    if not (numbered |> Iter.any(fn (n, _) -> n == version)) {
+    if not (numbered |> Iter.any_match(fn (n, _) -> n == version)) {
         return Err(
             Error.Adopt{
                 message: "golang-migrate is at version ${version}, and no migration has that number",

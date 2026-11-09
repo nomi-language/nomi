@@ -14,11 +14,11 @@ what one record per program an internal/irbuild test compares the VM against, ke
 records 381
 declared-cases 0
 failing 86
-C assert_subject_test.nomi@8cbc70b189c27641
+C assert_subject_test.nomi@dadb44e4a8cd5872
 E 1
 N 0
-H 6a50f062f9d7443c1f858a8d308a2c9690304003808c9083a5e0f3df9b686778
-S -- assert_subject_test.nomi 1111 --
+H ea2c94caa8bd40549f69c92bb1b116486d19f399da9728a7d095656772c86cfc
+S -- assert_subject_test.nomi 1123 --
 S
 S import {
 S   std::assertions.AssertionFailure
@@ -37,7 +37,7 @@ S   Ok(n)
 S }
 S
 S fn checked(xs: List<Int>) -> Result<Bool, AssertionFailure> {
-S   held = testing.check(xs |> Iter.any(fn x -> x > 2))?
+S   held = testing.check(xs |> Iter.any_match(fn x -> x > 2))?
 S   Ok(held)
 S }
 S
@@ -61,7 +61,7 @@ S
 S test "a failing piped check reports its pipeline" {
 S   result = testing.check(
 S     [1, 2]
-S     |> Iter.any(fn x -> x > 2)
+S     |> Iter.any_match(fn x -> x > 2)
 S   )
 S   assert result == Ok(True)
 S }
@@ -82,7 +82,7 @@ T   line 45: assertion failed
 T     assert result == Ok(True)
 T     values:
 T       result
-T         = Err(AssertionFailure{actual: None, binding: None, details: [], expression: "[1, 2]\n|> Iter.any(fn x -> x > 2)", keyword: "check", line: 41, reason: "check failed", subtests: [], values: [AssertionValue{expression: "[1, 2]\n|> Iter.any(fn x -> x > 2)", pipeline: [AssertionPipelineStage{expression: "[1, 2]", value: "[1, 2]"}, AssertionPipelineStage{expression: "[1, 2]\n|> Iter.any(fn x -> x > 2)", value: "False"}], value: "False"}]})
+T         = Err(AssertionFailure{actual: None, binding: None, details: [], expression: "[1, 2]\n|> Iter.any_match(fn x -> x > 2)", keyword: "check", line: 41, reason: "check failed", subtests: [], values: [AssertionValue{expression: "[1, 2]\n|> Iter.any_match(fn x -> x > 2)", pipeline: [AssertionPipelineStage{expression: "[1, 2]", value: "[1, 2]"}, AssertionPipelineStage{expression: "[1, 2]\n|> Iter.any_match(fn x -> x > 2)", value: "False"}], value: "False"}]})
 T FAIL <dir>/assert_subject_test.nomi :: a failing shape assertion shows the value
 T   line 49: refute failed
 T     refute find(1)
@@ -2650,111 +2650,6 @@ T test result: ok. 4 passed, 0 failed
 T --- stderr ---
 T nomi: background task errored (attempt 1): line 104: division by zero — retrying in <jitter>
 T
-C group_test.nomi@9508f50ade3ba078
-E 1
-N 0
-H 86c694c0d6fcd854c516c6b100dc30720c2c6251fa0554221af75252529dfc07
-S -- group_test.nomi 1907 --
-S import {
-S   std::channels.{Channel, Receiver, Sender}
-S   std::duration.Duration
-S   std::supervisors.Supervisor
-S   std::tasks.{Outcome, Task}
-S   std::testing.Clock
-S   std::timer
-S }
-S
-S pub struct App {
-S   context: Context
-S   work: Supervisor
-S   alerts: Channel<String>
-S }
-S
-S fn report(message: String) -> Unit {
-S   case Sender.send(App.alerts.sender, message) {
-S     Ok(_) -> Unit
-S     Err(_) -> Unit
-S   }
-S }
-S
-S fn slow() -> Unit {
-S   timer.sleep(Duration.seconds(30))
-S   report("SHOULD NOT ARRIVE")
-S }
-S
-S fn drain() -> List<String> {
-S   Sender.close(App.alerts.sender)
-S   Iter.loop([], fn seen ->
-S     case Receiver.receive(App.alerts.receiver) {
-S       Some(message) -> [message, ..seen]
-S       None -> break seen
-S     }
-S   )
-S }
-S
-S pub fn boot() -> Result<App, String> {
-S   Ok(App{
-S     context: Context.root(),
-S     work: Supervisor.new(max_running: 2),
-S     alerts: Channel.buffered<String>(8),
-S   })
-S }
-S
-S fn main() {}
-S
-S group "tasks" {
-S   clock Clock.Virtual
-S
-S   boot boot()
-S
-S   test "a cancelled task reports Cancelled" {
-S     doomed = Supervisor.spawn(App.work, fn -> slow())
-S     Task.cancel(doomed)
-S     cancelled: Outcome<Unit> = .Cancelled
-S     assert Task.outcome(doomed) == cancelled
-S   }
-S
-S   test "a failing outcome comparison shows its rows" {
-S     done = Supervisor.spawn(App.work, fn -> report("quick"))
-S     _ = Supervisor.flush(App.work)
-S     cancelled: Outcome<Unit> = .Cancelled
-S     assert Task.outcome(done) == cancelled
-S   }
-S
-S   test "any and all over a drained list" {
-S     _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
-S     _ = Supervisor.flush(App.work)
-S     seen = drain()
-S     assert Iter.any(seen, fn m -> m == "audited 7")
-S     assert Iter.all(seen, fn m -> String.contains(m, "audited"))
-S     refute Iter.any(seen, fn m -> m == "missing")
-S   }
-S
-S   test "a failing any shows its operand" {
-S     _ = Supervisor.spawn(App.work, fn -> report("x"))
-S     _ = Supervisor.flush(App.work)
-S     assert drain() |> Iter.all(fn m -> m == "y")
-S   }
-S }
-S
-S
-T ok <dir>/group_test.nomi :: tasks / a cancelled task reports Cancelled
-T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
-T   line 64: assertion failed
-T     assert Task.outcome(done) == cancelled
-T     values:
-T       done
-T         = <task>
-T       Task.outcome(done)
-T         = Completed(Unit)
-T       cancelled
-T         = Cancelled
-T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
-T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
-T   line 79: assertion failed
-T     assert drain() |> Iter.all(fn m -> m == "y")
-T test result: FAILED. 2 passed, 2 failed
-T
 C group_test.nomi@a6837664e3d183e1
 E 1
 N 0
@@ -3230,6 +3125,111 @@ S
 S
 T ok <dir>/group_test.nomi :: spawn over a called supervisor / both tasks report
 T test result: ok. 1 passed, 0 failed
+T
+C group_test.nomi@ff04253c82504d20
+E 1
+N 0
+H 38ebf20d2379c1aaf325b45a6d4045cf1a700a9f81eb1446cee3a0620af3d924
+S -- group_test.nomi 1931 --
+S import {
+S   std::channels.{Channel, Receiver, Sender}
+S   std::duration.Duration
+S   std::supervisors.Supervisor
+S   std::tasks.{Outcome, Task}
+S   std::testing.Clock
+S   std::timer
+S }
+S
+S pub struct App {
+S   context: Context
+S   work: Supervisor
+S   alerts: Channel<String>
+S }
+S
+S fn report(message: String) -> Unit {
+S   case Sender.send(App.alerts.sender, message) {
+S     Ok(_) -> Unit
+S     Err(_) -> Unit
+S   }
+S }
+S
+S fn slow() -> Unit {
+S   timer.sleep(Duration.seconds(30))
+S   report("SHOULD NOT ARRIVE")
+S }
+S
+S fn drain() -> List<String> {
+S   Sender.close(App.alerts.sender)
+S   Iter.loop([], fn seen ->
+S     case Receiver.receive(App.alerts.receiver) {
+S       Some(message) -> [message, ..seen]
+S       None -> break seen
+S     }
+S   )
+S }
+S
+S pub fn boot() -> Result<App, String> {
+S   Ok(App{
+S     context: Context.root(),
+S     work: Supervisor.new(max_running: 2),
+S     alerts: Channel.buffered<String>(8),
+S   })
+S }
+S
+S fn main() {}
+S
+S group "tasks" {
+S   clock Clock.Virtual
+S
+S   boot boot()
+S
+S   test "a cancelled task reports Cancelled" {
+S     doomed = Supervisor.spawn(App.work, fn -> slow())
+S     Task.cancel(doomed)
+S     cancelled: Outcome<Unit> = .Cancelled
+S     assert Task.outcome(doomed) == cancelled
+S   }
+S
+S   test "a failing outcome comparison shows its rows" {
+S     done = Supervisor.spawn(App.work, fn -> report("quick"))
+S     _ = Supervisor.flush(App.work)
+S     cancelled: Outcome<Unit> = .Cancelled
+S     assert Task.outcome(done) == cancelled
+S   }
+S
+S   test "any and all over a drained list" {
+S     _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
+S     _ = Supervisor.flush(App.work)
+S     seen = drain()
+S     assert Iter.any_match(seen, fn m -> m == "audited 7")
+S     assert Iter.all_match(seen, fn m -> String.contains(m, "audited"))
+S     refute Iter.any_match(seen, fn m -> m == "missing")
+S   }
+S
+S   test "a failing any shows its operand" {
+S     _ = Supervisor.spawn(App.work, fn -> report("x"))
+S     _ = Supervisor.flush(App.work)
+S     assert drain() |> Iter.all_match(fn m -> m == "y")
+S   }
+S }
+S
+S
+T ok <dir>/group_test.nomi :: tasks / a cancelled task reports Cancelled
+T FAIL <dir>/group_test.nomi :: tasks / a failing outcome comparison shows its rows
+T   line 64: assertion failed
+T     assert Task.outcome(done) == cancelled
+T     values:
+T       done
+T         = <task>
+T       Task.outcome(done)
+T         = Completed(Unit)
+T       cancelled
+T         = Cancelled
+T ok <dir>/group_test.nomi :: tasks / any and all over a drained list
+T FAIL <dir>/group_test.nomi :: tasks / a failing any shows its operand
+T   line 79: assertion failed
+T     assert drain() |> Iter.all_match(fn m -> m == "y")
+T test result: FAILED. 2 passed, 2 failed
 T
 C internal/irbuild/testdata/anon_recursive.nomi@c97e1443620b211f
 E 0
@@ -3933,7 +3933,7 @@ T strings = ab
 T second_ctor = 99
 T both = 41
 T
-C internal/irbuild/testdata/check_project.nomi@0c27a08e34dda18b
+C internal/irbuild/testdata/check_project.nomi@d2393d6de189723a
 E 0
 N 0
 H 19845bdd207b1256a62fdd3a196cdc90f7743bfd4ac294e00e18aba02eaaaa67
@@ -4954,7 +4954,7 @@ T match-here = e|w9|lnorigin
 T match-there = whole 9
 T local = mine
 T
-C internal/irbuild/testdata/foreignstd/main.nomi@0bcc4b269921978b
+C internal/irbuild/testdata/foreignstd/main.nomi@9751965d9e388d41
 E 0
 N 0
 H de4bbdbd6a317158cbf7d2bf652450ee23db8708cfd568a4f530ea61902e7133
@@ -5680,7 +5680,7 @@ T [[(0, 2), (1, 3)], [(2, 4), (3, 5)]]
 T [1, 2, 1]
 T [1, 2, 1]
 T
-C internal/irbuild/testdata/iter_terminals.nomi@8c73baa89318b21b
+C internal/irbuild/testdata/iter_terminals.nomi@a4715dd3719232d5
 E 0
 N 0
 H 560183231f2adff9bc44049f2b97bab2854e296068c8ea09dff2503f17a222cf
@@ -6800,7 +6800,7 @@ H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
 T label=staged
 T tier=7
 T
-C internal/irbuild/testdata/ranges.nomi@bf743d9eb65f6610
+C internal/irbuild/testdata/ranges.nomi@d04f4b8543832015
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
@@ -6956,7 +6956,7 @@ T 7
 T 1,a
 T 9
 T
-C internal/irbuild/testdata/sets.nomi@4255de3b14c7b1ec
+C internal/irbuild/testdata/sets.nomi@91351efe2480af14
 E 0
 N 0
 H 5c595f1756bbb1c559c067b091005bae6ddd1e708f8cb5915f5bc6d5b8180028
@@ -8552,11 +8552,11 @@ T   line 27: division by zero
 T ok <dir>/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
-C iter_test.nomi@081b11f1020de137
+C iter_test.nomi@20a4b987ff4aea98
 E 1
 N 0
-H 91330d377fd3c5b2e460b9cd400a8a3b7fc0083a4134ede8ee739afb429e9f65
-S -- iter_test.nomi 717 --
+H 6890ccaeb51b30022c91ab74fd189fb3af73de13031119337bf2fcba7200c538
+S -- iter_test.nomi 723 --
 S fn double(n: Int) -> Int {
 S   n * 2
 S }
@@ -8573,7 +8573,7 @@ S }
 S
 S test "a predicate call records its source" {
 S   xs = [2, 4, 5]
-S   assert Iter.all(xs, fn x -> x % 2 == 0)
+S   assert Iter.all_match(xs, fn x -> x % 2 == 0)
 S }
 S
 S test "a multi-line call leaves the cursor on its last line" {
@@ -8599,7 +8599,7 @@ T ok <dir>/iter_test.nomi :: a count in a subject
 T ok <dir>/iter_test.nomi :: a pipeline bound before the assertion
 T FAIL <dir>/iter_test.nomi :: a predicate call records its source
 T   line 17: assertion failed
-T     assert Iter.all(xs, fn x -> x % 2 == 0)
+T     assert Iter.all_match(xs, fn x -> x % 2 == 0)
 T     values:
 T       xs
 T         = [2, 4, 5]
@@ -8618,11 +8618,11 @@ T         = 5
 T ok <dir>/iter_test.nomi :: a folded count in a subject
 T test result: FAILED. 3 passed, 3 failed
 T
-C leftovers_test.nomi@d581cf5b34d886cf
+C leftovers_test.nomi@2a04500c1d092350
 E 1
 N 0
-H e62f2cce421551fe751cc72d56a512fddc7aa01491ebaf98d7c198386212a5ee
-S -- leftovers_test.nomi 671 --
+H 6e47a0582328a7c0cdbb8adad44a8247b6c2c54b8f4a63b7ddcba052d2e2cac8
+S -- leftovers_test.nomi 677 --
 S fn double(n: Int) -> Int {
 S   n * 2
 S }
@@ -8637,7 +8637,7 @@ S   assert ok
 S }
 S
 S test "a piped binding refuted bare" {
-S   small = [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any(fn x -> x > 4)
+S   small = [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match(fn x -> x > 4)
 S   refute small
 S }
 S
@@ -8679,13 +8679,13 @@ T FAIL <dir>/leftovers_test.nomi :: a piped binding refuted bare
 T   line 16: refute failed
 T     refute small
 T     defined as:
-T       [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any(fn x -> x > 4)
+T       [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match(fn x -> x > 4)
 T     pipeline values:
 T       [1, 2, 3]
 T         = [1, 2, 3]
 T       [1, 2, 3] |> Iter.map(fn x -> x * 2)
 T         = <iter>
-T       [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any(fn x -> x > 4)
+T       [1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.any_match(fn x -> x > 4)
 T         = True
 T ok <dir>/leftovers_test.nomi :: a piped binding that passes
 T FAIL <dir>/leftovers_test.nomi :: a piped binding over a pattern
@@ -9480,7 +9480,7 @@ T       3 < 4
 T ok <dir>/pattern_test.nomi :: a passing bare name
 T test result: FAILED. 4 passed, 7 failed
 T
-C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@28dd79b2a50c7b22
+C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@f9580f6665c330d3
 E 0
 N 0
 H 5021b367003179fc2b49a2322a84aea55c7880ec1461fcbec43b7bf84f8e5451
@@ -9493,7 +9493,7 @@ T ok <dir>/inline_annotations_test.nomi :: annotation mismatches are rejected
 T ok <dir>/inline_annotations_test.nomi :: annotated bindings expose the annotated hover signature
 T test result: ok. 7 passed, 0 failed
 T
-C tests/01-foundations/once_bindings/once_bindings_test.nomi@4f78a1c3bfb3fed9
+C tests/01-foundations/once_bindings/once_bindings_test.nomi@4ef7d0218cfe4275
 E 0
 N 0
 H 35398e1f58e3d2d2065c10f2038e7159668120627ce6f971296cf5d79500ed31
@@ -9506,7 +9506,7 @@ T ok <dir>/once_bindings_test.nomi :: impl block once bindings are rejected
 T ok <dir>/once_bindings_test.nomi :: compiler hover can assert once signatures with a marker
 T test result: ok. 7 passed, 0 failed
 T
-C tests/02-testing/assertion_context/assertion_context_test.nomi@dd5cee8c8fc5d07d
+C tests/02-testing/assertion_context/assertion_context_test.nomi@2facf211a0100d16
 E 0
 N 0
 H 90525e6a79cb3167561d0b459c0513681fefb1f295cd7f27d65db64823b80fc6
@@ -9563,7 +9563,7 @@ T ok <dir>/naive_datetime_test.nomi :: naive datetime differences return duratio
 T ok <dir>/naive_datetime_test.nomi :: naive datetime construction validates component combinations
 T test result: ok. 10 passed, 0 failed
 T
-C tests/07-structs-and-enums/anonymous_structs/anonymous_structs_test.nomi@14e0e3de4def6138
+C tests/07-structs-and-enums/anonymous_structs/anonymous_structs_test.nomi@9b331456871262ca
 E 0
 N 0
 H 755efa6e91cbf37cee6da132c48d6e12561cac0d96d35acda66e76d8a59e8535
@@ -9573,7 +9573,7 @@ T ok <dir>/anonymous_structs_test.nomi :: anonymous struct parameters match by f
 T ok <dir>/anonymous_structs_test.nomi :: anonymous struct parameter mismatches report diagnostics
 T test result: ok. 4 passed, 0 failed
 T
-C tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi@a0b66ed7ca095a48
+C tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi@72374e583dab70d9
 E 0
 N 0
 H 92bd0d2641b7a03171076b0eb9cd1cf113633622fe3964569279c3ae641cb339
@@ -9631,7 +9631,7 @@ H 35acb010380e426fc3b27cc2e71d0bbda566f541b00832d9e8a3a77839c69ee2
 T ok <dir>/generics_test.nomi :: generic structs enums interfaces and functions preserve types
 T test result: ok. 1 passed, 0 failed
 T
-C tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi@aa830a67f14c0362
+C tests/11-interfaces-and-impls/interface_defaults/interface_defaults_test.nomi@c0426543cd63872f
 E 0
 N 0
 H 06b4791bfbd074593fb0d61aa7018e23008fe76120aeb437fb42ab7dc805b2ec
@@ -9650,7 +9650,7 @@ T ok <dir>/interface_defaults_test.nomi :: interface method-local generics must 
 T ok <dir>/interface_defaults_test.nomi :: derive where clauses reject unsatisfied receiver arguments
 T test result: ok. 13 passed, 0 failed
 T
-C tests/11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi@a82a0a955ab269ca
+C tests/11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi@4acd00c443c1f60b
 E 0
 N 0
 H a25ade1c072643689d8df8e46de85effcbc3d2816153227f5188cf3b80cbfdce
@@ -9732,7 +9732,7 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@d106d873602cf917
+C tests/16-concurrency/supervisors/supervisors_test.nomi@edfb18957bf6465d
 E 0
 N 0
 H d2caeccdfc0a9c5e2d9a1ecff6e49c162eb0c8e7eaa586b4fe9f2ddebefe06fe

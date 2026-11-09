@@ -92,16 +92,19 @@ fn fits(clues: Clues, jigsaw: Jigsaw) -> Bool {
             (clues.rows, jigsaw.rows),
             (clues.columns, jigsaw.columns),
         ]
-        |> Iter.all(fn (known, actual) -> agrees(known, actual))
+        |> Iter.all_match(fn (known, actual) -> agrees(known, actual))
 
-    ratio_agrees = Iter.all(clues.aspect_ratio, &Float.equal_within(&1, jigsaw.aspect_ratio, 1e-9))
+    ratio_agrees = Iter.all_match(
+        clues.aspect_ratio,
+        &Float.equal_within(&1, jigsaw.aspect_ratio, 1e-9),
+    )
 
     counts_agree and ratio_agrees and agrees(clues.format, jigsaw.format)
 }
 
 /// Whether `actual` is the `known` value, when there is one.
 fn agrees<T>(known: Maybe<T>, actual: T) -> Bool where T: Equatable {
-    Iter.all(known, &(&1 == actual))
+    Iter.all_match(known, &(&1 == actual))
 }
 
 /// The row counts worth trying: the known one, or every count up to a bound
