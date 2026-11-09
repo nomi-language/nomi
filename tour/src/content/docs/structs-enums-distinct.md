@@ -165,7 +165,7 @@ The result has the same type as `base`. Update a `User` and you get a `User`;
 update an anonymous struct and you get an anonymous struct. So you do not write
 the type name: `User{..alice, age: 31}` is an error.
 
-To change a field inside a nested struct, there are two ways:
+To change a field inside a nested struct, write `..` with nothing after it:
 
 ```nomi-run
 struct Address {
@@ -180,19 +180,17 @@ struct Person {
 
 fn main() {
     ada = Person{name: "Ada", address: .{street: "1 Main", city: "Bath"}}
-    dbg .{..ada, address: .{..ada.address, city: "NYC"}}
     dbg .{..ada, address: .{.., city: "NYC"}}
 }
 
 ```
 <!-- expect
-dbg line 13: .{..ada, address: .{..ada.address, city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
-dbg line 14: .{..ada, address: .{.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+dbg line 13: .{..ada, address: .{.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
 -->
 
-The first line spreads `ada.address` by name. The second writes a `..` with
-nothing after it, which means the value the field already holds. Both change
-the city and keep the street.
+The `..` means the value the field already holds, so this changes the city and
+keeps the street. Spelling that value out, `.{..ada.address, city: "NYC"}`, is
+an error that asks for the `..`.
 
 [`Struct.update`](/reference/structs/) does the same as a function call. It
 takes the changes as an argument:

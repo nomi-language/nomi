@@ -87,9 +87,9 @@ fn main() {
     io.print("whole ${Display.to_string(whole)}")
     io.print("whole_same ${Bool.to_string(whole == whole_update)}")
 
-    // THE CONTROL for the regression: a nested spread over the SAME base. Its
-    // answer is the same whether the head is honoured or discarded.
-    same = .{..o, inner: .{..o.inner, a: 9}}
+    // THE CONTROL for the regression: a nested update of the SAME base, the
+    // bare `..` (spelled `..o.inner` it is a compile error).
+    same = .{..o, inner: .{.., a: 9}}
     io.print("same ${Display.to_string(same)}")
 
     // THE QUESTION: a nested spread over a FOREIGN base. `b` must come from

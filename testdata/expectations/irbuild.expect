@@ -7560,7 +7560,7 @@ T   (built)
 T once Point{x: 1, y: 6}
 T stacked Point{x: 11, y: 12}
 T
-C internal/irbuild/testdata/struct_spread_deep.nomi@201b5fdaccc6ed61
+C internal/irbuild/testdata/struct_spread_deep.nomi@e044275140c2ae8e
 E 0
 N 0
 H a3b86857f401fda091b4b2adaaeed68817eac9da60e4b0a7d49ac70e6678f5f8
@@ -9573,7 +9573,7 @@ T ok <dir>/anonymous_structs_test.nomi :: anonymous struct parameters match by f
 T ok <dir>/anonymous_structs_test.nomi :: anonymous struct parameter mismatches report diagnostics
 T test result: ok. 4 passed, 0 failed
 T
-C tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi@7b827514bbf1d543
+C tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi@a0b66ed7ca095a48
 E 0
 N 0
 H 92bd0d2641b7a03171076b0eb9cd1cf113633622fe3964569279c3ae641cb339

@@ -1290,6 +1290,19 @@ fn main() {
 `.{.., city: "York"}`. A diagnostic names the type the mistake is in:
 `.{..ada, address: .{.., zip: 1}}` is `Address has no field 'zip'`.
 
+The `..` is the one way to write the value already there. A nested struct
+update whose spread names that value as a path, the enclosing update's base
+followed by the field it is written at, is
+`` `..ada.address` is the value `address` already holds here: write `..` ``:
+`.{..ada, address: .{..ada.address, city: "York"}}` is an error, and so is
+`.{..ada, address: .{.., geo: .{..ada.address.geo, lat: 1}}}`, where the
+enclosing `..` is `ada.address`. The same holds in the literal patch of
+`Struct.update(ada, .{...})`. Paths compare by the bindings they name, not
+their text. A spread naming another value (`.{..bob.address, city: "York"}`)
+is a value like any other. A base that is not a binding or a chain of field
+reads of one, such as a call (`.{..load(), address: .{..load().address, ...}}`),
+has no such path, since a `..` would not run the call again.
+
 | At a field or key holding | Write | Means |
 |---|---|---|
 | a struct | `.{.., f: v}` | the struct with `f` replaced |

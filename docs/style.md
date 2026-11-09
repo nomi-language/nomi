@@ -756,9 +756,9 @@ fn step(point: .{x: Int, y: Int}) -> .{x: Int, y: Int} {
 
 To change part of a nested value inside an update (spec §4 *Struct
 Updates*), write the bare `..`
-(`.{..user, address: .{.., city: "NYC"}}`) rather than repeating the path as a
-base (`.{..user.address, city: "NYC"}`); write a literal without `..` only
-when the field gets a whole new value.
+(`.{..user, address: .{.., city: "NYC"}}`; repeating the path as a base,
+`.{..user.address, city: "NYC"}`, is a compile error). Write a literal
+without `..` only when the field gets a whole new value.
 
 ### 18. Read a distinct's value by destructuring
 
