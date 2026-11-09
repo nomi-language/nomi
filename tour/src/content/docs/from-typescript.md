@@ -23,9 +23,12 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `{ ...user, age: 41 }` | `.{..user, age: 41}` |
 | `{ kind: "circle"; r: number } \| ..` | `enum Shape { Circle {radius: Float} .. }` |
 | `switch (s.kind) { case "circle": .. }` | `case s { .Circle{radius} -> .. }`, which must cover every variant |
-| `[a, b]` as a pair, `Record<string, number>` | `(a, b)`, `Map<String, Int>` written `%{"a" => 1}` |
+| `[a, b]` as a pair, `pair[0]` | `(a, b)`, `pair.first` |
+| `Record<string, number>` | `Map<String, Int>`, written `%{"a" => 1}` |
+| `x as Item` | Also `x as Item`, but checked: it states a type the value already fits (`[] as List<String>`) and converts nothing |
 | `xs.filter(f).map(g)` | `xs \|> Iter.filter(f) \|> Iter.map(g) \|> Iter.to_list()` |
 | `async` / `await`, `Promise.all` | `Task.spawn` and `Task.await` inside `concurrent { .. }` |
+| `try { .. } finally { f.close() }`, `using` | `defer Reader.close_quietly(r)` on the line after opening; the checker requires it for a resource |
 | `===` | `==`, which compares values structurally |
 | `export function` | `pub fn` |
 | `describe` / `it` | `test "name" { assert .. }` beside the code |
@@ -63,7 +66,7 @@ function parseQty(text: string): number {
 struct Item {
     name: String
     price: Int
-    qty: Int = 1
+    qty = 1
 }
 
 fn total(items: List<Item>) -> Int {
@@ -102,6 +105,7 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-A field default, `qty: Int = 1`, takes the place of an optional property
-and `??`. `cheapest` returns `None` for an empty list instead of
-`undefined`, and the caller's `case` or `?` has to handle it.
+A field default, `qty = 1`, takes the place of an optional property and
+`??`; the field's type comes from the default. `cheapest` returns `None`
+for an empty list instead of `undefined`, and the caller's `case` or `?`
+has to handle it.

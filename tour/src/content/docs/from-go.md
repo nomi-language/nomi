@@ -18,6 +18,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 |---|---|
 | `x := 1`, `var x int` | `x = 1`, `x: Int = 1`. Nothing is mutable; a later `x = ...` binds the name again. |
 | `if err != nil { return err }` | A postfix `?` on a `Result` or `Maybe` |
+| `defer f.Close()` | `defer Reader.close_quietly(r)` on the line after opening. It runs when its block ends, where Go's waits for the function to return, and the checker requires it for a resource. `defer on error` runs only when the function fails. |
 | `func (s Shape) Area() int`, `s.Area()` | `impl Shape { fn area(shape: Shape) -> Int }`, `Shape.area(s)` |
 | An interface is satisfied implicitly | `impl Interface for Type { .. }` |
 | A `[]Dog` is no `[]Speaker`; copy it in a loop | A `List<Dog>` passes where a `List<Speaker>` is expected, with nothing copied |

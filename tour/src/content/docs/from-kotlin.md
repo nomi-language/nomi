@@ -3,7 +3,7 @@ title: Coming from Kotlin
 description: What carries over from Kotlin to Nomi, what differs, and the same program written in both.
 ---
 
-Much of Kotlin carries over: `val` by default, data classes, sealed
+Much of Kotlin carries over: `val` bindings, data classes, sealed
 hierarchies matched by an exhaustive `when`, named arguments with defaults,
 lambdas with inferred parameters, string templates, and structured
 concurrency. What differs most: nothing is mutable at all, nullable types
@@ -17,17 +17,20 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | Kotlin | Nomi |
 |---|---|
 | `val x = 1`, `var x` | `x = 1`. There is no `var`; a later `x = ...` binds the name again. |
-| `data class Account(val owner: String)` | `struct Account { owner: String }`, one field per line |
+| `data class Account(val owner: String)` | `struct Account { owner: String }`, one field per line. `==` compares the fields, as a data class's `equals` does. |
 | `account.copy(balance = 5)` | `.{..account, balance: 5}` |
 | `sealed class Event` with subclasses | `enum Event`, one variant per line: `Deposit Int` |
 | `when (e) { is Deposit -> .. }` | `case e { .Deposit(amount) -> .. }`, which must cover every variant |
-| `String?`, `?.`, `?:` | `Maybe<String>`, `Maybe.map`, `Maybe.with_default` |
+| `String?`, `?.`, `?:` | `Maybe<String>`, `Maybe.map`, `Maybe.with_default`, or `Maybe.otherwise` when the fallback may be missing too |
 | `throw`, `runCatching` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
 | `fun String.shout() = ..`, `"a".shout()` | A plain function, `shout("a")`, or one in `impl` called through its type |
 | `list.map { it.name }` | `Iter.map(list, .name)` |
-| `Pair(a, b)`, `a to b` | `(a, b)` |
+| `Pair(a, b)`, `a to b` | `(a, b)`, read as `.first` and `.second` as a `Pair` is |
 | `listOf(1, 2)`, `mapOf("a" to 1)` | `[1, 2]`, `%{"a" => 1}` |
-| `interface` with default methods | `interface`, with each implementation in `impl Interface for Type { .. }` |
+| `interface` with default methods | `interface`, where a default an impl may replace is an `open fn`; each implementation goes in `impl Interface for Type { .. }` |
+| `x.toDouble()`, `x as Shape` | `Int.to_float(x)`. Nomi's `x as T` never casts or throws: it only states a type the value already fits (`[] as List<String>`) |
+| `file.use { .. }` | `defer Reader.close_quietly(r)` on the line after opening; the checker requires it for a resource |
+| `TODO("parse")` | `todo "parse"` |
 | `coroutineScope { launch { .. } }` | `concurrent { Task.spawn(fn -> ..) }` |
 | `@Test fun t()` | `test "name" { assert .. }` |
 
@@ -65,8 +68,6 @@ struct Account {
     owner: String
     balance: Int = 0
 }
-
-derive Equatable for Account
 
 enum Event {
     Deposit Int

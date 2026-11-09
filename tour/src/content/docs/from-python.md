@@ -15,14 +15,15 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
 | Python | Nomi |
 |---|---|
-| `def area(w, h=1):` | `fn area(width: Int, height: Int = 1) -> Int { .. }`: parameter types are written, and braces hold the body |
+| `def area(w, h=1):` | `fn area(width: Int, height = 1) -> Int { .. }`: a parameter without a default writes its type, and braces hold the body |
 | `x = 1`, then `x += 1` | `x = 1`, then `x = x + 1`. Values are immutable; the name is bound again. |
 | `s.strip()`, `len(xs)` | `String.trim(s)`, `Iter.count(xs)`: functions are called through their owner |
 | `[f(x) for x in xs if p(x)]` | `xs \|> Iter.filter(p) \|> Iter.map(f) \|> Iter.to_list()` |
 | `{"a": 1}`, `{1, 2}` | `%{"a" => 1}`, `%[1, 2]` |
-| `(a, b)`, `a, b = pair` | `(a, b)`, `(a, b) = pair` |
+| `(a, b)`, `a, b = pair`, `pair[0]` | `(a, b)`, `(a, b) = pair`, `pair.first` |
 | `None` | `None`, but only in a `Maybe<T>`: a value that may be missing says so in its type |
 | `raise ValueError(..)`, `try:` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
+| `with open(path) as f:` | `defer Reader.close_quietly(r)` on the line after opening; the checker requires it for a resource |
 | `class User:` with `self.name` | `struct User { name: String }`, read as `user.name`; behavior goes in `impl User { .. }` |
 | `f"{name} has {n}"` | `"${name} has ${n}"` |
 | `for x in xs:`, `while` | `Iter.each`, a fold, recursion, or `Iter.loop` |
@@ -30,8 +31,11 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `import json` | `import std::json` |
 | `def test_x():` with pytest | `test "name" { assert .. }` beside the code |
 
-`1 / 2` on two `Int`s is `0`; convert an operand with `Int.to_float` for a
-`Float` result. Statements end at a newline, as in Python.
+`/` on two `Int`s truncates toward zero: `1 / 2` is `0` and `-7 / 2` is `-3`,
+where Python's `//` gives `-4`. Convert an operand with `Int.to_float` for a
+`Float` result. `%` takes the sign of its left operand, so `-7 % 3` is `-1`,
+not `2`; `Int.modulo` and `Int.floor_div` are Python's `%` and `//`.
+Statements end at a newline, as in Python.
 
 ## The same program
 
