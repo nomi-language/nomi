@@ -56,6 +56,12 @@
 02-testing/fs_disk_test.nomi:made_and_removed	ran
 02-testing/fs_sandbox_test.nomi:prepend_header	ran
 02-testing/fs_sandbox_test.nomi:sort_file	ran
+02-testing/group_subtests_test.nomi:Config.inspect	ran
+02-testing/group_subtests_test.nomi:boot	ran
+02-testing/group_subtests_test.nomi:boot failure	ran
+02-testing/group_subtests_test.nomi:boot startup	ran
+02-testing/group_subtests_test.nomi:describe	ran
+02-testing/group_subtests_test.nomi:main	ran
 02-testing/io_capture_test.nomi:main	ran
 02-testing/io_capture_test.nomi:main failure	ran
 02-testing/io_capture_test.nomi:read_words	ran
@@ -97,6 +103,7 @@
 03-tooling-and-diagnostics/formatting_test.nomi:control_flow	ran
 03-tooling-and-diagnostics/formatting_test.nomi:greet	ran
 03-tooling-and-diagnostics/formatting_test.nomi:greet default 2	ran
+03-tooling-and-diagnostics/formatting_test.nomi:lambda_forms	ran
 03-tooling-and-diagnostics/formatting_test.nomi:noop	ran
 03-tooling-and-diagnostics/formatting_test.nomi:pipe_chain	ran
 03-tooling-and-diagnostics/formatting_test.nomi:process	ran
@@ -1658,6 +1665,15 @@
 14-modules-and-packaging/module_qualified_literals/shapes.nomi:Shape.inspect	ran
 14-modules-and-packaging/module_qualified_literals/shapes.nomi:holder_int	ran
 14-modules-and-packaging/module_qualified_literals/shapes.nomi:ring_radius	ran
+14-modules-and-packaging/partner_test_derive/todos.nomi:Tag.from_json	ran
+14-modules-and-packaging/partner_test_derive/todos.nomi:Tag.inspect	ran
+14-modules-and-packaging/partner_test_derive/todos.nomi:Tag.to_json	ran
+14-modules-and-packaging/partner_test_derive/todos.nomi:TodoJson.inspect	ran
+14-modules-and-packaging/partner_test_derive/todos.nomi:TodoJson.to_json	ran
+14-modules-and-packaging/partner_test_derive/todos.nomi:encoded	ran
+14-modules-and-packaging/partner_test_derive/todos_test.nomi:TodoJson.equal	ran
+14-modules-and-packaging/partner_test_derive/todos_test.nomi:TodoJson.from_json	ran
+14-modules-and-packaging/partner_test_derive/todos_test.nomi:`!` failure Json.Error	ran
 14-modules-and-packaging/partner_test_file/shapes.nomi:Area.inspect	ran
 14-modules-and-packaging/partner_test_file/shapes.nomi:Kind.inspect	ran
 14-modules-and-packaging/partner_test_file/shapes.nomi:Shape.inspect	ran
@@ -1693,6 +1709,12 @@
 15-app-and-defer/app_field_permission/own_app_struct.nomi:read	ran
 15-app-and-defer/app_field_permission/settings.nomi:Settings.inspect	ran
 15-app-and-defer/app_root_identity_test.nomi:has_diagnostic	ran
+15-app-and-defer/boot_called_in_test/server.nomi:App.inspect	ran
+15-app-and-defer/boot_called_in_test/server.nomi:boot	ran
+15-app-and-defer/boot_called_in_test/server.nomi:boot failure	ran
+15-app-and-defer/boot_called_in_test/server.nomi:close	ran
+15-app-and-defer/boot_called_in_test/server.nomi:heartbeat	ran
+15-app-and-defer/boot_called_in_test/server.nomi:main	ran
 15-app-and-defer/boot_failure/debug_error.nomi:App.inspect	ran
 15-app-and-defer/boot_failure/debug_error.nomi:StartError.inspect	ran
 15-app-and-defer/boot_failure/debug_error.nomi:boot	ran

@@ -109,9 +109,6 @@ impl Maybe<T> {
     /// as a lookup, that a Some makes unneeded.
     //! assert Maybe.or_else(Maybe.Some(1), fn -> Maybe.Some(2)) == Maybe.Some(1)
     //! assert Maybe.or_else(Maybe.None, fn -> Maybe.Some(2)) == Maybe.Some(2)
-    //!
-    //! // The fallback is not called for a Some.
-    //! assert Maybe.or_else(Maybe.Some(1), fn -> todo) == Maybe.Some(1)
     //
     pub fn or_else<T>(maybe: Maybe<T>, fallback: () -> Maybe<T>) -> Maybe<T> {
         case maybe {

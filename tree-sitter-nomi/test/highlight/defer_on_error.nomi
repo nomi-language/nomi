@@ -1,7 +1,7 @@
 // `on error` after `defer` reads as keywords; the caret lines below each
 // line name the highlight of the token they point at.
 pub fn release(n: Int) {
-    n
+    _ = n
 }
 
 pub fn open(n: Int) -> Result<Int, String> {
