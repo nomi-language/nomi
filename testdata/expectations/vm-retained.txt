@@ -4336,6 +4336,7 @@ std/http.nomi:Response.headers default	NETWORK: declared in std/http, std/net or
 std/http.nomi:Response.html	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.json	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Response.json default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.location	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.not_found	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Response.protocol default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4884,6 +4885,7 @@ std/money.nomi:Error.inspect	ran
 std/money.nomi:Error.to_string	ran
 std/money.nomi:Money.abs	ran
 std/money.nomi:Money.add	ran
+std/money.nomi:Money.allocate	ran
 std/money.nomi:Money.empty_sum	ran
 std/money.nomi:Money.equal	ran
 std/money.nomi:Money.format	ran
@@ -4906,10 +4908,12 @@ std/money.nomi:Money.parse_in default 4	ran
 std/money.nomi:Money.round	ran
 std/money.nomi:Money.round default 2	ran
 std/money.nomi:Money.sign	ran
+std/money.nomi:Money.split	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency`XXX` at 318:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 378:52 failure	ran
+std/money.nomi:allocated	ran
+std/money.nomi:literal Currency`XXX` at 385:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 445:52 failure	ran
 std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_read	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_write	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
