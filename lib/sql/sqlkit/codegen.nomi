@@ -1524,7 +1524,8 @@ fn fits(line: String) -> Bool {
 fn listed_source(indent: String, head: String, items: List<String>, tail: String) -> String {
     one = "${indent}${head}${String.join(items, ", ")}${tail}"
 
-    if (fits(one) and not Iter.any(items, &String.contains(&1, "\n"))) or Iter.is_empty(items) {
+    if (fits(one) and not Iter.any_match(items, &String.contains(&1, "\n")))
+        or Iter.is_empty(items) {
         "${one}\n"
     } else {
         lines = items |> Iter.map(fn item -> "${indent}    ${item},\n") |> String.join()
@@ -1544,7 +1545,7 @@ fn statement_source(parts: List<String>, binds: List<String>) -> String {
         ", ",
     )}])"
 
-    spans_lines = Iter.any(parts, &String.contains(&1, "\n"))
+    spans_lines = Iter.any_match(parts, &String.contains(&1, "\n"))
 
     if fits(one) and not spans_lines {
         "${one}\n\n"
@@ -1735,7 +1736,7 @@ pub fn sql_literal(s: String, indent: String) -> String {
             }
 
         _ ->
-            if Iter.any(lines, ends_in_blank) {
+            if Iter.any_match(lines, ends_in_blank) {
                 None
             } else {
                 body =
