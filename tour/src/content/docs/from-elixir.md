@@ -22,7 +22,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and a postfix `?` instead of `with` |
 | `nil` | `None`, from `Maybe<T>` |
 | `:atom` | An enum variant: `.Ready` |
-| `{a, b}` | `(a, b)` |
+| `{a, b}`, `elem(t, 0)` | `(a, b)`, `t.first` |
 | `%{name: "Ada"}` (atom keys) | `.{name: "Ada"}`, an anonymous struct |
 | `%User{name: "Ada"}` | `User{name: "Ada"}`; `%` starts a map or set |
 | `"#{x}"` | `"${x}"` |
@@ -32,6 +32,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `alias MyApp.Db.Posts`, then `Posts.find(1)` | `import db::posts`, then `posts.find(1)`: a file is used by its path's last part. `import db` imports the directory, and `db::posts.find(1)` reaches the file through it. |
 | `spawn`, `send`, `receive` | `Task.spawn` in `concurrent { .. }`, and channels |
 | `Supervisor` | `Supervisor.new` in `boot` |
+| `File.open(path, fn file -> .. end)` | `defer Reader.close_quietly(r)` on the line after opening; the checker requires it for a resource |
 | `ExUnit` | `test "name" { assert .. }` |
 
 ## The same program

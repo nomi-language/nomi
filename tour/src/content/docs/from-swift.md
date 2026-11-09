@@ -18,19 +18,23 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | Swift | Nomi |
 |---|---|
 | `let x = 1`, `var x` | `x = 1`. There is no `var`; a later `x = ...` binds the name again. |
-| `struct Coffee { let size: Size }` | `struct Coffee { size: Size }`, one field per line |
+| `struct Coffee: Equatable { let size: Size }` | `struct Coffee { size: Size }`, one field per line. `==` and hashing work field by field with nothing declared. |
 | `enum Size { case small, large }` | `enum Size`, one capitalized variant per line: `Small`, `Large` |
 | `case .withdraw(let amount):` | `.Withdraw(amount) -> ..` |
+| `(a, b)`, `pair.0` | `(a, b)`, `pair.first` |
 | `Int?`, `if let x = maybe`, `guard let` | `Maybe<Int>`; `case`, `if Some(x) = maybe { .. }`, or a postfix `?` |
 | `throws`, `try`, `do / catch` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
 | `protocol Priced { func price() -> Int }` | `interface Priced { fn price(value: self) -> Int }` |
 | `extension Coffee: Priced { .. }` | `impl Priced for Coffee { fn price(coffee: Coffee) -> Int { .. } }` |
 | `coffee.price()` | `Priced.price(coffee)`, or `T.price(item)` in a generic |
-| `func total<T: Priced>(..)` | `fn total<T>(..) where T: Priced` |
+| `func total(_ items: [any Priced])` | `fn total(items: List<Priced>)`: a `List<Coffee>` passes as it is |
+| `func larger<T: Comparable>(_ a: T, _ b: T) -> T` | `fn larger<T>(a: T, b: T) -> T where T: Comparable`: a type parameter when the type comes back |
 | `[1, 2]`, `["a": 1]`, `Set([1])` | `[1, 2]`, `%{"a" => 1}`, `%[1]` |
+| `Double(x)`, `x as! Coffee` | `Int.to_float(x)`. Nomi's `x as T` is Swift's upcasting `as` only: it states a type the value already fits (`[] as List<String>`) |
+| `defer { file.close() }` | `defer Reader.close_quietly(r)`: one call, run when the block ends. The checker requires it for a resource, and `defer on error` runs only when the function fails. |
 | `xs.filter { $0 > 1 }` | `Iter.filter(xs, &(&1 > 1))` |
 | `async let`, `TaskGroup` | `Task.spawn` and `Task.await` inside `concurrent { .. }` |
-| `XCTAssertEqual(a, b)` | `test "name" { assert a == b }` |
+| `#expect(a == b)`, `XCTAssertEqual(a, b)` | `test "name" { assert a == b }` |
 
 ## The same program
 
@@ -58,7 +62,7 @@ func parseSize(_ text: String) throws -> Size {
     }
 }
 
-func total<T: Priced>(_ items: [T]) -> Int { items.reduce(0) { $0 + $1.price() } }
+func total(_ items: [any Priced]) -> Int { items.reduce(0) { $0 + $1.price() } }
 
 func firstLarge(_ coffees: [Coffee]) -> Coffee? { coffees.first { $0.size == .large } }
 ```
@@ -70,14 +74,10 @@ enum Size {
     Large
 }
 
-derive Equatable for Size
-
 struct Coffee {
     size: Size
     shots: Int = 1
 }
-
-derive Equatable for Coffee
 
 interface Priced {
     fn price(value: self) -> Int
@@ -102,8 +102,8 @@ fn parse_size(text: String) -> Result<Size, String> {
     }
 }
 
-fn total<T>(items: List<T>) -> Int where T: Priced {
-    Iter.reduce(items, 0, fn sum, item -> sum + T.price(item))
+fn total(items: List<Priced>) -> Int {
+    Iter.sum_by(items, Priced.price)
 }
 
 fn first_large(coffees: List<Coffee>) -> Maybe<Coffee> {

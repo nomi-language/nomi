@@ -28,13 +28,19 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `"#{name} has #{n}"` | `"${name} has ${n}"` |
 | `Order = Data.define(:customer, :total)` | `struct Order` with `customer: String` and `total: Int`, one field per line |
 | `case x in {status: :paid, total:}` | `case x { .{status: .Paid, total} -> .. }` |
+| `File.open(path) do \|f\| .. end` | `defer Reader.close_quietly(r)` on the line after opening; the checker requires it for a resource |
 | `raise`, `rescue` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
 | `do .. end` | Braces: `fn x -> { .. }`, `if c { .. }` |
-| `empty?`, `save!` | `is_empty`, `has_key`; a postfix `!` on a value unwraps a `Maybe` or `Result` |
+| `empty?`, `key?` | `is_empty`, `has_key` |
+| `fetch`, `save!` that raise | A postfix `!` on a `Maybe` or `Result`, which traps on `None` or `Err` |
 | `x = x + 1` with `x` reassigned | The same text, but it binds a new `x`; the old value is unchanged |
 | RSpec, Minitest | `test "name" { assert .. }` beside the code |
 
 Parentheses are required on calls, and statements end at a newline.
+
+`/` on two `Int`s truncates toward zero, so `-7 / 2` is `-3` where Ruby gives
+`-4`. `%` takes the sign of its left operand, so `-7 % 3` is `-1`, not `2`;
+`Int.floor_div` and `Int.modulo` are Ruby's `/` and `%`.
 
 ## The same program
 
@@ -67,8 +73,6 @@ enum Status {
     Paid
     Refunded
 }
-
-derive Equatable for Status
 
 struct Order {
     customer: String
@@ -106,7 +110,7 @@ test "the same program" {
     ]
 
     assert revenue_by_customer(orders) == %{"ada" => 180}
-    assert Iter.map(orders, describe) |> Iter.to_list() == ["big order", "refunded", "paid"]
+    assert orders |> Iter.map(describe) |> Iter.to_list() == ["big order", "refunded", "paid"]
     assert find_order(orders, "cy") == None
 }
 ```
