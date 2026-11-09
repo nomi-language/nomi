@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 370
-declared-cases 183
+records 373
+declared-cases 184
 failing 0
 C app-fields.md:L105
 E 0
@@ -51,7 +51,7 @@ N 0
 H 8feac82b1491d389c0360dd65a6689b7a47a6eb9d016618d4dc79bba6c824f09
 T dev: postgres://localhost/myapp_dev, 5 connections
 T
-C app-fields.md:L452
+C app-fields.md:L453
 E 0
 N 1
 H 6f7cc69cd602b57272358318906f7cbbca164ac2f14b83912bd321c886fd9426
@@ -60,7 +60,7 @@ T ok app-backed behavior / reads the booted field
 T ok app-backed behavior / a with line replaces a field for the rest of the body
 T test result: ok. 2 passed, 0 failed
 T
-C app-fields.md:L496
+C app-fields.md:L497
 E 0
 N 1
 H 5e5a6007494211f6690adb2b128d0333f87e2c428ddeb5a37b336cbbc10b226e
@@ -69,7 +69,7 @@ T ok quiet by default / takes no arguments
 T ok verbose / reads -v
 T test result: ok. 2 passed, 0 failed
 T
-C app-fields.md:L604
+C app-fields.md:L608
 E 0
 N 1
 H f8dddb7c5f81249e771f276065062524732366ab8b5b544869ff605ca7ad662f
@@ -85,7 +85,7 @@ T dbg line 43: handle_order(1) = "order 1 accepted"
 T dbg line 44: handle_order(2) = "order 2 accepted"
 T dbg line 48: audited_total() = 3
 T
-C background-work.md:L434
+C background-work.md:L449
 E 0
 N 1
 H ddd98c693bb3466050638c85c8d1865af29c49d1edffbeebafef20b6255218a3
@@ -93,14 +93,14 @@ T count: Ok(2)
 T ok a counter actor / messages accumulate into state a caller can read back
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L537
+C background-work.md:L552
 E 0
 N 1
 H 10d6b786d27bbc303bc4d0615d5d71c534fc08ed3b71cfbb4fee9f35ac88e5c9
 T ok a receipt job runs once it is enqueued
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L579
+C background-work.md:L594
 E 0
 N 1
 H 10e6aafdfa1dd5e1fecbb29908ea72d07f631b2e5642f8f83fc0c359ab079271
@@ -419,13 +419,13 @@ N 0
 H 836e01dc8cc03b4bf544e66091f956a2cc0d5ae5ba56ef023d29bec1ca948be6
 T dbg line 23: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 T
-C concurrency.md:L429
+C concurrency.md:L431
 E 0
 N 0
 H a863eda0833fa93e145d571d5dbb459b9a44a775bbff5d2031874287e59d30da
 T dbg line 22: outcome = Cancelled
 T
-C concurrency.md:L544
+C concurrency.md:L546
 E 0
 N 0
 H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74
@@ -1830,63 +1830,63 @@ H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
 T no settings.toml, so the defaults
 T logs: not found
 T
-C from-elixir.md:L65
+C from-elixir.md:L57
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-go.md:L69
+C from-go.md:L62
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-kotlin.md:L72
+C from-kotlin.md:L65
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-python.md:L60
+C from-python.md:L52
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-ruby.md:L75
+C from-ruby.md:L70
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L80
+C from-rust.md:L72
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-swift.md:L77
+C from-swift.md:L70
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-typescript.md:L70
+C from-typescript.md:L64
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C frontends.md:L143
+C frontends.md:L144
 E 0
 N 0
 H 7e21ffb6dbdd29df9ee96fd53625ef0f0b85dcbd32486165ede2d7b322e5fb7b
@@ -1964,6 +1964,13 @@ T dbg line 10: xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() = [Point{x:
 T dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 T dbg line 12: xs |> Iter.map(&"id ${&1}") |> Iter.to_list() = ["id 1", "id 2", "id 3"]
 T
+C generating-code.md:L285
+E 0
+N 1
+H f607418716a0883517ee56e497a6ae4293b02021c7a6e3024efb189f177b8a04
+T ok generated tables are current
+T test result: ok. 1 passed, 0 failed
+T
 C generating-code.md:L51
 E 0
 N 0
@@ -1990,7 +1997,7 @@ H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
 T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
 T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
-C http.md:L140
+C http.md:L137
 E 0
 N 0
 H 17a32976d88b397334d71c10ec2f11af6f247933a3da8dcf1e9ba939bdad603d
@@ -2002,22 +2009,15 @@ N 0
 H b2d081ab19838216aa3178588b98237b4643bd979c1b80c5b81b74734a70f366
 T dbg line 20: ran.value = Ok("hello from /greet/ann b")
 T
-C http.md:L192
+C http.md:L189
 E 0
 N 0
-H 9a9cc4ab7b4aa0d7cc9a7481547166329b657c6191b50e37e4d5cbcc2a150217
-T dbg line 68: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
-T dbg line 69: get("/users/8").status = Status(404)
-T dbg line 70: Response.text(Router.serve(router, http_testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
+H 052dc13a74a2b0fd2b0adb2b2335f7849a6c1619060bd0761660e6cc1a27a36d
+T dbg line 57: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
+T dbg line 58: get("/users/8").status = Status(404)
+T dbg line 59: Response.text(get("/users/x")) = Ok("not a number: x\n")
 T
-C http.md:L332
-E 0
-N 1
-H 4166934e3bf93cd9b82afe636b758db9cb6babaa3064da3cfe94390b2a391c90
-T ok a todo is created from its JSON
-T test result: ok. 1 passed, 0 failed
-T
-C http.md:L396
+C http.md:L337
 E 0
 N 0
 H 2076b0c9d76ac5518fc596ebddaeedaa15c9fa322d11199e216900e2f13403b4
@@ -2027,7 +2027,7 @@ T dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
 T dbg line 65: app(http_testing.request(.Get, "/dashboard")).status = Status(401)
 T dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
-C http.md:L490
+C http.md:L431
 E 0
 N 0
 H 0cf431dc734ac78aea6542644896ca4902c337d6a83cfd96757ebaf34e438842
@@ -2035,7 +2035,7 @@ T dbg line 63: Response.text(app(Request.add_cookie(http_testing.request(.Get, "
 T dbg line 64: app(http_testing.request(.Get, "/dashboard")).status = Status(303)
 T dbg line 71: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L604
+C http.md:L545
 E 0
 N 0
 H acd2e735722a17969ba3fa0292bb232a2a0f5c51cd32884fde310ee1a906f14f
@@ -2050,27 +2050,20 @@ T dbg line 14: Response.text(found) = Ok("user 7")
 T dbg line 15: Router.serve(router, http_testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 16: "${Route.path_with(user, .{id: 8})}" = "/users/8"
 T
-C http.md:L722
+C http.md:L663
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
 T ok the server shouts back
 T test result: ok. 1 passed, 0 failed
 T
-C input-and-output.md:L121
+C input-and-output.md:L120
 E 0
 N 0
 H a2b165846c9eee6cf7eb3f700604662da4df8611e54589820005778f08c0d9a9
 T 0 arguments: 
 T
-C input-and-output.md:L195
-E 0
-N 0
-H 1a0fbc65edf135342cae02d8148f1b890f9110189ed7f9be53f9338f0f4a46f3
-T dbg line 22: in_repo.value = Ok(Some("main"))
-T dbg line 29: outside.value = Ok(None)
-T
-C input-and-output.md:L20
+C input-and-output.md:L19
 E 0
 N 0
 H cf0eb59aac4891a097be19ffb5774b8919478e97cdc2bea773e732c5decd9e5d
@@ -2079,7 +2072,14 @@ T no newline, so this continues the line
 T .{langs: ["en", "fr"], name: "Ada"}
 T (1, x)
 T
-C input-and-output.md:L56
+C input-and-output.md:L194
+E 0
+N 0
+H 1a0fbc65edf135342cae02d8148f1b890f9110189ed7f9be53f9338f0f4a46f3
+T dbg line 22: in_repo.value = Ok(Some("main"))
+T dbg line 29: outside.value = Ok(None)
+T
+C input-and-output.md:L55
 E 0
 N 0
 H 089a1a56f4089f7a1f16363957d69535ab18636f9aa797bdcd8746d1bc119b18
@@ -2087,13 +2087,13 @@ T 3 items
 T --- stderr ---
 T 0 items
 T
-C input-and-output.md:L88
+C input-and-output.md:L87
 E 0
 N 0
 H aab5c9d0af7dacba01e83c352170d8a7b4ff14a83ba39f77e22029b3d29456d0
 T dbg line 14: run.value = Ok(3)
 T
-C interfaces-and-dispatch.md:L192
+C interfaces-and-dispatch.md:L179
 E 0
 N 0
 H fbe745be4a94067d17d210df0a08151b1ee502231cb53e3eea3faf94bbb88d57
@@ -2108,14 +2108,14 @@ H 7cbfa67d63c7401821e4ee56a63a56eadada1f9328fee95092f09413df9f51cc
 T Rex says woof
 T Whiskers says meow
 T
-C interfaces-and-dispatch.md:L275
+C interfaces-and-dispatch.md:L262
 E 0
 N 0
 H 0c00120598cdf765c7396f6d6ee279f7bb215f486dd212275ba09632629d1c7f
 T 250 g
 T hidden
 T
-C interfaces-and-dispatch.md:L344
+C interfaces-and-dispatch.md:L320
 E 0
 N 0
 H c55a9a0f58ad08e6e6f115951dd8920fbd89e5cd3af659c42a17daceaed75064
@@ -2123,19 +2123,19 @@ T dbg line 14: Point{x: 3, y: 4} = Point{x: 3, y: 4}
 T dbg line 15: Status.Pending(7) = Pending(7)
 T dbg line 16: Email("a@b.com") = Email("a@b.com")
 T
-C interfaces-and-dispatch.md:L399
+C interfaces-and-dispatch.md:L375
 E 0
 N 0
 H b7c07a37968384ab9150b8d18ca406fd3d66c61f67e7cbe9947b8e5c238d551c
 T Alice (30)
 T
-C interfaces-and-dispatch.md:L432
+C interfaces-and-dispatch.md:L408
 E 0
 N 0
 H ea8ef614947e9a99dcd42f98516b23bc2b1a41e1b7279e70be24143c0f9d1d78
 T dbg line 19: advance(Counter(10), 5) = Counter(15)
 T
-C interfaces-and-dispatch.md:L502
+C interfaces-and-dispatch.md:L478
 E 0
 N 0
 H 9afe3396c64f85408f29af4b133f1dc3b8d762a7d343ddc249b9059a2f5b6633
@@ -2143,7 +2143,7 @@ T dbg line 42: score_number(score) = 5
 T dbg line 43: day_number(day) = 14
 T dbg line 44: plus(Day(10), Days(4)) = Day(14)
 T
-C interfaces-and-dispatch.md:L606
+C interfaces-and-dispatch.md:L582
 E 0
 N 0
 H 34c5c9d41923611f88ff0f6b4007e863d1fbfa1310b14c310e20dcbb46817ff7
@@ -2151,7 +2151,7 @@ T dbg line 7: Point{x: 1, y: 2} == Point{x: 1, y: 2} = True
 T dbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False
 T dbg line 9: %{Point{x: 1, y: 2} => "home"} = %{Point{x: 1, y: 2} => "home"}
 T
-C interfaces-and-dispatch.md:L638
+C interfaces-and-dispatch.md:L614
 E 0
 N 0
 H cb20291eb9f5b81aa24a01cdd8f87a1de81de4fb1729c21b0ec26f9cff69111b
@@ -2159,17 +2159,25 @@ T dbg line 9: Version{major: 1, minor: 9} < Version{major: 1, minor: 10} = True
 T dbg line 10: Version{major: 2, minor: 0} < Version{major: 1, minor: 10} = False
 T dbg line 11: Version.max(Version{major: 1, minor: 9}, Version{major: 1, minor: 10}) = Version{major: 1, minor: 10}
 T
-C interfaces-and-dispatch.md:L671
+C interfaces-and-dispatch.md:L647
 E 0
 N 0
 H f1feaa82465a86d0de7d8507de0eae8cb9fe185341895b9cf5254b4a277df66a
 T dbg line 10: sorted = [User{name: "Ann", age: 41}, User{name: "Cara", age: 35}]
 T
-C interfaces-and-dispatch.md:L702
+C interfaces-and-dispatch.md:L678
 E 0
 N 0
 H ccace190313d0ce68b2112eacea99b972c41f5ce58501190cd6b036728688438
 T dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
+T
+C interfaces-and-dispatch.md:L733
+E 0
+N 0
+H 1b4530e286b86a6eb4fbaf9469bc7a0ce7f6c0572572e0a250f21f92c730d11b
+T 21.5 C
+T 70.0 F
+T Celsius(20d)
 T
 C interfaces-and-dispatch.md:L78
 E 0
@@ -2454,7 +2462,14 @@ T dbg line 10: price.amount = 19.99d
 T dbg line 11: price.currency = Currency`USD`
 T dbg line 15: Money{amount, currency: Currency`USD`} == price = True
 T
-C money.md:L182
+C money.md:L173
+E 0
+N 0
+H c24b208de12ecc5f2b3777055a6456f1889036781616858b897415ca23a02d30
+T [3.34 USD, 3.33 USD, 3.33 USD]
+T [7.00 USD, 3.00 USD]
+T
+C money.md:L203
 E 0
 N 0
 H a9e780568d71c1cace880e0198b6137418f8729350d15895cfdc9383e2777f9e
@@ -2462,7 +2477,7 @@ T 1500 PTS:0
 T PTS 1,500
 T dbg line 11: Currency.parse("PTS:0") == Ok(points.currency) = True
 T
-C money.md:L251
+C money.md:L272
 E 0
 N 0
 H 0dcdb19a617fb4d3fa21711111077b0c002988f93b777607a5e7fc63420c6684
@@ -2472,14 +2487,14 @@ T fr: 1 299,50 $US
 T dbg line 12: "${price}" = "1299.5 USD"
 T dbg line 13: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
 T
-C money.md:L292
+C money.md:L313
 E 0
 N 0
 H 650ef88f33a15987de577ce22b2fc04977127ffb04628ae8443a139334e55937
 T dbg line 5: Money.format(usd, Locale`en-US`, display: .Code) = "USD\u{a0}5.00"
 T dbg line 6: Money.format(usd, Locale`en-CA`) = "US$5.00"
 T
-C money.md:L322
+C money.md:L343
 E 0
 N 0
 H 5fffd830661484e4a14d4bac211cf470e828c87363f3ac3f5b690a8a9071dc38
@@ -2776,7 +2791,7 @@ T
 C scalars-and-strings.md:L516
 E 0
 N 0
-H 7510b833eb70110fe08e86264bc1f36bc85ac431e9e3a2122c7184b117689ae8
+H 39f19ef49586f92b77352f936834cac3f7f67902fdc41657a33134cc83de780e
 T dbg line 7: String.contains(text, date) = True
 T dbg line 8: String.find(text, Regex`\d+`) = Some("1042")
 T dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
@@ -2784,7 +2799,7 @@ T dbg line 10: String.captures(text, date) = Some(("2026", "10", "25"))
 T dbg line 11: String.split("a, b,c ,  d", Regex`\s*,\s*`) = ["a", "b", "c", "d"]
 T dbg line 12: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 2026-10-25, order # on 2026-10-26"
 T dbg line 13: String.replace(text, date, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
-T dbg line 15: String.find_all(text, Regex`(?i)order \d+`) = ["Order 1042", "order 977"]
+T dbg line 17: String.find_all(text, orders) = ["Order 1042", "order 977"]
 T
 C scalars-and-strings.md:L85
 E 0
@@ -2994,7 +3009,16 @@ T hello, stranger
 T ok asks for a name, then an age
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L458
+C testing.md:L453
+E 0
+N 1
+H 29f9191f9f1843ac32f0130f1f324909f10c53f3ca9cfbdb082f6f379d988540
+T -10.0 C |   14.0 F
+T  -5.0 C |   23.0 F
+T ok converts to Fahrenheit
+T test result: ok. 1 passed, 0 failed
+T
+C testing.md:L484
 E 0
 N 1
 H f2bd4d358a0711cb60aa46191c1246f835d81388acdd02b91f70b68200206fc8
@@ -3002,7 +3026,7 @@ T ok user labels / setup value is explicit
 T ok user labels / a test may ignore the setup value
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L521
+C testing.md:L547
 E 0
 N 1
 H 339847d26d92a45a1df60115f8e7807d4a7553acb591a37574444cc517e0ceaa
@@ -3010,7 +3034,7 @@ T ok storage [memory] / describes the booted store
 T ok storage [sqlite] / describes the booted store
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L568
+C testing.md:L594
 E 0
 N 1
 H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48

@@ -56,7 +56,7 @@ import {
     io
     io.{Reader, Writer}
     iter.Iter
-    json.{FromJson, Json}
+    json.{FromJson, Json, ToJson}
     lists.List
     literals.{CheckedLiteral, Fragment, Literal, LiteralError}
     log.{self, Logger}
@@ -1319,6 +1319,28 @@ impl Response {
         Response{body: Body.Html(page)}
     }
 
+    /// `value` as JSON: a response with `status`, 200 unless given, whose
+    /// body is `ToJson.to_json(value)`, sent as `application/json`. A `Json`
+    /// value is sent as it is.
+    //! import std::http.{Response, Status}
+    //!
+    //! r = Response.json(%{"id" => 7, "done" => 0})
+    //! assert r.status == Status.ok
+    //! assert Headers.get(r.headers, "Content-Type") == Some("application/json")
+    //! assert Response.json_as<Map<String, Int>>(r) == Ok(%{"id" => 7, "done" => 0})
+    //!
+    //! created = Response.json(%Json.Obj{"id" => Json.Int(8)}, status: Status.created)
+    //! assert created.status == Status.created
+    //! assert Response.text(created) == Ok(`{"id":8}`)
+    //
+    pub fn json(value: ToJson, status: Status = Status.ok) -> Response {
+        Response{
+            status,
+            headers: Headers[("Content-Type", "application/json")],
+            body: Body.Json(ToJson.to_json(value)),
+        }
+    }
+
     /// A plain-text response with `status` and `message`, as Go's `Error`
     /// writes it: `text/plain; charset=utf-8`, `X-Content-Type-Options:
     /// nosniff`, and the message and a newline.
@@ -1466,11 +1488,22 @@ impl Response {
         Body.read_all(response.body)
     }
 
-    /// The whole body read as JSON.
-    pub fn json(response: Response) -> Result<Json, Error> {
+    /// The whole body read as JSON into a `T`: `Response.text`, then
+    /// `Json.decode_as`. Text that is not JSON, or JSON that is not a `T`, is
+    /// `Error.Protocol`. It does not check the `Content-Type`. Give `T` with
+    /// a binding's annotation or as `Response.json_as<T>(response)`;
+    /// `Response.json_as<Json>` reads any JSON.
+    //! import std::http.{Body, Response}
+    //!
+    //! r = Response{body: Body.Text(`{"id": 7}`)}
+    //! assert Response.json_as<Map<String, Int>>(r) == Ok(%{"id" => 7})
+    //! assert Response.json_as<Json>(r) == Ok(%Json.Obj{"id" => Json.Int(7)})
+    //! assert Response.json_as<List<Int>>(r) |> Result.is_err()
+    //
+    pub fn json_as<T>(response: Response) -> Result<T, Error> where T: FromJson {
         text = Response.text(response)?
 
-        Json.decode(text)
+        Json.decode_as<T>(text)
         |> Result.map_err(fn e -> Error.Protocol{reason: "the body is not JSON: ${e}"})
     }
 

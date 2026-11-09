@@ -80,6 +80,12 @@ pub fn require_same(operation: String, a: Currency, b: Currency) -> Unit {
     }
 }
 
+/// Traps with `operation`, a colon and `reason`: an argument the caller
+/// chose and could have checked, such as `Money.split` into no parts.
+pub fn refuse(operation: String, reason: String) -> Unit {
+    money_refused(operation, reason)
+}
+
 fn label(c: Currency) -> String {
     if Currency.is_iso(c) {
         Currency.code(c)
@@ -108,3 +114,5 @@ host fn money_parse_raw(
 ) -> Result<String, NumberParseError>
 
 host fn money_mixed(operation: String, a: String, b: String) -> Unit
+
+host fn money_refused(operation: String, reason: String) -> Unit

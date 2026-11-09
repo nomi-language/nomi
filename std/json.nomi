@@ -302,6 +302,20 @@ pub interface FromJson {
     fn from_json(json: Json) -> Result<self, Json.ShapeError>
 }
 
+// A `Json` value is its own JSON, so a function that takes any `ToJson`
+// value, or decodes into any `FromJson` type, takes `Json` as well.
+impl ToJson for Json {
+    fn to_json(value: Json) -> Json {
+        value
+    }
+}
+
+impl FromJson for Json {
+    fn from_json(json: Json) -> Result<Json, Json.ShapeError> {
+        Ok(json)
+    }
+}
+
 impl ToJson for Int {
     fn to_json(value: Int) -> Json {
         Json.Int(value)

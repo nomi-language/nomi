@@ -17,8 +17,11 @@
 //#
 //# The amount keeps every digit it has: adding, subtracting and multiplying
 //# by a count are exact, and only `Money.round` and `Money.multiply_by`, a
-//# product with a Decimal rate, round, to the currency's minor digits. Two amounts in different currencies do not add: `+` and `-`
-//# trap and name both. Std has no exchange rates;
+//# product with a Decimal rate, round, to the currency's minor digits.
+//# `Money.split` and `Money.allocate` divide an amount into parts that sum
+//# to it exactly, a bill shared three ways or 70 to 30. Two amounts in
+//# different currencies do not add: `+` and `-` trap and name both. Std has
+//# no exchange rates;
 //# a library that has them converts and checks the currency first.
 //# `Money.format` writes an amount as a reader of a locale writes it, and
 //# `Money.parse_in` reads one back, strictly by default.
@@ -44,6 +47,7 @@ import {
     strings.String
     subtract.Subtract
     summable.Summable
+    unit.Unit
 }
 
 /// An exact amount in a currency. Two amounts are equal when their
@@ -314,6 +318,69 @@ impl Money {
         Ok(Money{amount, currency})
     }
 
+    /// The amount split into `n` parts that sum to it exactly and differ by
+    /// at most one minor unit: a bill shared by `n` people. The leftover
+    /// units go one each to the first parts, so the larger parts come first,
+    /// as `Money.allocate` gives them out. It is `Money.allocate` with `n`
+    /// equal ratios. A non-positive `n` traps: `Money.split: n must be
+    /// positive, got 0`.
+    //! assert Money.split(Money`100.00 EUR`, 3) == [Money`33.34 EUR`, Money`33.33 EUR`, Money`33.33 EUR`]
+    //! assert Money.split(Money`5 JPY`, 2) == [Money`3 JPY`, Money`2 JPY`]
+    //! assert Money.split(Money`-0.05 USD`, 2) == [Money`-0.03 USD`, Money`-0.02 USD`]
+    //! assert Money.split(Money`0.01 EUR`, 3) == [Money`0.01 EUR`, Money`0.00 EUR`, Money`0.00 EUR`]
+    //
+    pub fn split(money: Money, n: Int) -> List<Money> {
+        if n <= 0 { money_format.refuse("Money.split", "n must be positive, got ${n}") }
+
+        allocated(
+            money,
+            Iter.repeat(1)
+            |> Iter.take(n)
+            |> Iter.to_list(),
+        )
+    }
+
+    /// The amount split into parts proportional to `ratios`, one part per
+    /// ratio, that sum to it exactly: a payment shared 70 to 30, or a
+    /// discount spread over a cart's lines by their prices. Each part is its
+    /// share rounded toward zero to a minor unit; the units left over go one
+    /// each to the parts in the order of `ratios`, skipping a zero ratio, so
+    /// a zero ratio's part is always zero. This is Fowler's `allocate`, as
+    /// Ruby Money and Dinero.js give it.
+    ///
+    /// A minor unit is the currency's (a cent in `EUR`, a yen in `JPY`), or
+    /// the amount's last digit when it has more: `0.125 EUR` is split in
+    /// thousandths, so the parts still sum to it. A part has that many
+    /// digits. An empty list of ratios, a negative ratio, or ratios that are
+    /// all zero trap, naming the problem: `Money.allocate: the ratios are
+    /// all zero`.
+    //! assert Money.allocate(Money`100.00 EUR`, [1, 1, 1]) == [
+    //!     Money`33.34 EUR`,
+    //!     Money`33.33 EUR`,
+    //!     Money`33.33 EUR`,
+    //! ]
+    //!
+    //! assert Money.allocate(Money`0.05 USD`, [3, 7]) == [Money`0.02 USD`, Money`0.03 USD`]
+    //! assert Money.allocate(Money`10 EUR`, [70, 0, 30]) == [Money`7 EUR`, Money`0 EUR`, Money`3 EUR`]
+    //! assert Money.allocate(Money`0.01 EUR`, [0, 1, 1]) == [Money`0 EUR`, Money`0.01 EUR`, Money`0 EUR`]
+    //! assert Money.allocate(Money`0.125 EUR`, [1, 1]) == [Money`0.063 EUR`, Money`0.062 EUR`]
+    //! assert Money.allocate(Money`-1 USD`, [1, 2]) == [Money`-0.34 USD`, Money`-0.66 USD`]
+    //
+    pub fn allocate(money: Money, ratios: List<Int>) -> List<Money> {
+        if Iter.is_empty(ratios) { money_format.refuse("Money.allocate", "there are no ratios") }
+
+        case Iter.find(ratios, fn r -> r < 0) {
+            Some(r) -> money_format.refuse("Money.allocate", "the ratio ${r} is negative")
+            None -> Unit
+        }
+
+        if Iter.all_match(ratios, fn r -> r == 0) {
+            money_format.refuse("Money.allocate", "the ratios are all zero")
+        }
+
+        allocated(money, ratios)
+    }
+
     /// Whether the amount is the sum of no amounts, `Money.empty_sum()`.
     fn is_empty(money: Money) -> Bool {
         money.currency == Currency`XXX` and Decimal.is_zero(money.amount)
@@ -467,4 +534,34 @@ impl Display for Money {
             "${money.amount} ${currency}:${Currency.minor_digits(currency)}"
         }
     }
+}
+
+// `money` in parts proportional to `ratios`, which are not empty, not
+// negative and not all zero, summing to it exactly: each part's share of the
+// minor units rounded toward zero, and the units left over one each to the
+// nonzero ratios in order. The sign is set apart, so a negative amount
+// splits as its magnitude does.
+fn allocated(money: Money, ratios: List<Int>) -> List<Money> {
+    digits = Int.max(Currency.minor_digits(money.currency), Decimal.scale(money.amount))
+    unit = Decimal.pow(10d, digits)
+    units = Decimal.to_int(money.amount * unit)
+    sign = if units < 0 { -1 } else { 1 }
+    magnitude = Int.abs(units)
+    total = Iter.sum(ratios)
+    left = magnitude - Iter.sum_by(ratios, fn r -> magnitude * r / total)
+
+    // How many nonzero ratios come up to and including each one.
+    ranks = Iter.scan(ratios, 0, fn seen, r -> if r > 0 { seen + 1 } else { seen })
+
+    Iter.zip(ratios, ranks)
+    |> Iter.map(fn (r, rank) -> {
+        extra = if r > 0 and rank <= left { 1 } else { 0 }
+        part = sign * (magnitude * r / total + extra)
+
+        Money{
+            amount: Decimal.divide(Int.to_decimal(part), unit, digits, RoundingMode.Unnecessary),
+            currency: money.currency,
+        }
+    })
+    |> Iter.to_list()
 }
