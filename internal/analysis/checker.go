@@ -20313,7 +20313,7 @@ func (c *checker) attachDispatchImpl(fa *ast.FieldAccess, ifaceName string, conc
 		return
 	}
 	var impl ast.ImplMethodDecl
-	if fn := resolveConcreteImpl(c.fa.Program().ImplIndex, ifaceName, fa.Field.Name, concrete); fn != nil {
+	if fn := resolveConcreteImpl(c.fa.Program(), ifaceName, fa.Field.Name, concrete); fn != nil {
 		impl = fn
 	} else if ext := resolveConcreteImplExtern(c.fa.Program().ImplIndex, ifaceName, fa.Field.Name, concrete); ext != nil {
 		impl = ext
@@ -20381,7 +20381,7 @@ func (c *checker) resolveImplForInterfaceKey(ifaceName, ifaceKey, methodName str
 		return nil
 	}
 	if c.fa.Program().ImplIndex != nil {
-		if fn := resolveConcreteImplForInterfaceKey(c.fa.Program().ImplIndex, ifaceName, ifaceKey, methodName, concrete); fn != nil {
+		if fn := resolveConcreteImplForInterfaceKey(c.fa.Program(), ifaceName, ifaceKey, methodName, concrete); fn != nil {
 			return fn
 		}
 		if ext := resolveConcreteImplExternForInterfaceKey(c.fa.Program().ImplIndex, ifaceName, ifaceKey, methodName, concrete); ext != nil {
@@ -20443,15 +20443,16 @@ func (c *checker) resolveLocalImplForInterfaceKey(ifaceName, ifaceKey, methodNam
 // type name against the receiver's impl-lookup name — the same name
 // keying the project Impls table and the runtime dispatch — so the
 // resolved target agrees with where the call actually lands.
-func resolveConcreteImpl(idx *ProjectImplIndex, ifaceName, methodName string, concrete Type) *ast.FuncDef {
-	return resolveConcreteImplMatching(idx, ifaceName, "", methodName, concrete)
+func resolveConcreteImpl(p *Program, ifaceName, methodName string, concrete Type) *ast.FuncDef {
+	return resolveConcreteImplMatching(p, ifaceName, "", methodName, concrete)
 }
 
-func resolveConcreteImplForInterfaceKey(idx *ProjectImplIndex, ifaceName, ifaceKey, methodName string, concrete Type) *ast.FuncDef {
-	return resolveConcreteImplMatching(idx, ifaceName, ifaceKey, methodName, concrete)
+func resolveConcreteImplForInterfaceKey(p *Program, ifaceName, ifaceKey, methodName string, concrete Type) *ast.FuncDef {
+	return resolveConcreteImplMatching(p, ifaceName, ifaceKey, methodName, concrete)
 }
 
-func resolveConcreteImplMatching(idx *ProjectImplIndex, ifaceName, ifaceKey, methodName string, concrete Type) *ast.FuncDef {
+func resolveConcreteImplMatching(p *Program, ifaceName, ifaceKey, methodName string, concrete Type) *ast.FuncDef {
+	idx := p.ImplIndex
 	if idx == nil {
 		return nil
 	}
@@ -20483,7 +20484,7 @@ func resolveConcreteImplMatching(idx *ProjectImplIndex, ifaceName, ifaceKey, met
 		candidates = append(candidates, fn)
 	}
 	var match *ast.FuncDef
-	for _, fn := range ownReceiverImpls(idx, candidates, concrete) {
+	for _, fn := range ownReceiverImpls(idx, candidates, concrete, p.entryOrigin()) {
 		if match != nil {
 			// Two impls of two files are two impls even at one position:
 			// a file copied from another holds its impls where the other
@@ -20635,7 +20636,7 @@ func (c *checker) handlerImplOf(tag, iface, method string) *ast.FuncDef {
 // checkedLiteralBuildOf is the `build` of the `impl CheckedLiteral` for the
 // type tag names, or nil.
 func (c *checker) checkedLiteralBuildOf(tag string) *ast.FuncDef {
-	if fd := resolveConcreteImpl(c.fa.Program().ImplIndex, "CheckedLiteral", "build", &DistinctType{Name: tag}); fd != nil {
+	if fd := resolveConcreteImpl(c.fa.Program(), "CheckedLiteral", "build", &DistinctType{Name: tag}); fd != nil {
 		return fd
 	}
 	return c.handlerImplOf(tag, "CheckedLiteral", "build")
@@ -20656,7 +20657,7 @@ func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
 		return
 	}
 	tag := TypeExprBaseName(n.Receiver)
-	if resolveConcreteImpl(c.fa.Program().ImplIndex, "Literal", "from_fragments", &DistinctType{Name: tag}) == nil && c.literalImplOf(tag) == nil {
+	if resolveConcreteImpl(c.fa.Program(), "Literal", "from_fragments", &DistinctType{Name: tag}) == nil && c.literalImplOf(tag) == nil {
 		return
 	}
 	c.errors = append(c.errors, TypeError{
@@ -20742,7 +20743,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		// interface-impl methods cross-module). The receiver type is
 		// matched by name only, so a name-bearing placeholder suffices.
 		tagType := &DistinctType{Name: n.Tag}
-		impl := resolveConcreteImpl(c.fa.Program().ImplIndex, "Literal", "from_fragments", tagType)
+		impl := resolveConcreteImpl(c.fa.Program(), "Literal", "from_fragments", tagType)
 		if impl == nil {
 			impl = c.literalImplOf(n.Tag)
 		}
@@ -21015,7 +21016,7 @@ func (c *checker) fromFragmentsRival(tag string, handler *ast.FuncDef) (fromFrag
 	// rather than by name. One rule for every interface, and no name string to
 	// get wrong.
 	for _, iface := range c.interfacesImplementedBy(tag) {
-		fd := resolveConcreteImpl(c.fa.Program().ImplIndex, iface, "from_fragments", &DistinctType{Name: tag})
+		fd := resolveConcreteImpl(c.fa.Program(), iface, "from_fragments", &DistinctType{Name: tag})
 		if fd == nil || (fd.Line == handler.Line && fd.Col == handler.Col) {
 			continue
 		}
