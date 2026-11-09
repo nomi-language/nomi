@@ -228,6 +228,9 @@ runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`.
   `TestShared_LazyModulesAreEagerModules` (`std/shared_test.go`),
   `TestStdLazyRunsAsWholeSample`, `NOMI_STD_WHOLE=1`
   (`cmd/nomi/std_lazy_test.go`).
+- The stdlib's state reads back as the build it was written from, field by
+  field: `TestStdState_ReadsBackAsTheBuild`, `TestStdState_AProcessReadsIt`
+  (`std/state_test.go`), `NOMI_STD_STATE=off`.
 - `nomi fmt` keeps meaning: `FuzzFormatKeepsMeaning`, `knownFormatGaps`
   (`vmhost/format_meaning_test.go`).
 - An incremental check matches a full one: `FuzzIncrementalMatchesFull`
@@ -410,6 +413,11 @@ until you do).
   `go generate ./internal/ast` and `go generate ./internal/ast/astcodec` (the
   interface codec; its package doc, "File interfaces");
   `TestGeneratedChildrenAreCurrent` and `TestGeneratedCodecIsCurrent` fail
+  until you do. After changing a field of any type the stdlib's built
+  analysis holds (a `FileAnalysis`, a symbol, a type, a node), run
+  `go generate ./internal/analysis` (the stdlib's state codec; the
+  analysis package doc, "The stdlib's state");
+  `TestGeneratedStateCodecIsCurrent` (`internal/analysis/stategen`) fails
   until you do.
 - No fake symbols: a new concept gets its own representation at every layer.
 - No workarounds for type information the checker should provide; fix the

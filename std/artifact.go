@@ -38,6 +38,10 @@ type stdArtifact struct {
 	exports map[string]analysis.StdModuleExport
 	// facts is analysis.StdFacts, encoded; nil until worked out.
 	facts []byte
+	// sum is the CRC-32 of the artifact's body as it was read or last
+	// written, which names it to the base modules' state built from it
+	// (state.go).
+	sum uint32
 }
 
 // The artifact's layout:
@@ -157,7 +161,8 @@ func encodeStdArtifact(art *stdArtifact) []byte {
 	}
 	body = appendString(body, string(art.facts))
 	out := thisStdArtifactHead()
-	out = binary.LittleEndian.AppendUint32(out, crc32.ChecksumIEEE(body))
+	art.sum = crc32.ChecksumIEEE(body)
+	out = binary.LittleEndian.AppendUint32(out, art.sum)
 	return append(out, body...)
 }
 
@@ -208,6 +213,7 @@ func decodeStdArtifact(data []byte) (*stdArtifact, error) {
 	}
 	r := &artifactReader{b: data}
 	art := newStdArtifact()
+	art.sum = sum
 	for n := r.uv(); n > 0 && r.err == nil; n-- {
 		name := string(r.bytes())
 		art.ifaces[name] = r.bytes()
