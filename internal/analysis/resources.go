@@ -1080,7 +1080,7 @@ func (f *commitFlow) node(n ast.Node) {
 	if f.dead {
 		return
 	}
-	switch v := n.(type) {
+	switch v := f.c.fa.AsTodo(n).(type) {
 	case nil:
 		return
 	case *ast.FuncDef, *ast.Defer:

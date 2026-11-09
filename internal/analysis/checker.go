@@ -4432,6 +4432,16 @@ func (c *checker) checkBlockExpecting(block *ast.Block, expected Type) Type {
 // on inner expressions without re-pushing an expected type, so the
 // outer expectedEnum remains visible at the leaf.
 func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
+	if td := c.fa.AsTodo(node); td != node {
+		// A bare `todo` naming no binding: the placeholder is checked, and
+		// the identifier the tree holds gets its records too.
+		ty := c.checkNodeExpecting(td, expected)
+		if expected != nil {
+			c.fa.recordExpectedType(node, expected)
+		}
+		c.fa.recordExprType(node, ty)
+		return ty
+	}
 	if expected != nil {
 		c.fa.recordExpectedType(node, expected)
 	}
@@ -4988,6 +4998,11 @@ func (c *checker) reportEmptySpread(sp ast.Spread, what string) {
 }
 
 func (c *checker) checkNode(node ast.Node) Type {
+	if td := c.fa.AsTodo(node); td != node {
+		ty := c.checkNode(td)
+		c.fa.recordExprType(node, ty)
+		return ty
+	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
 	ty := c.rejectKeyWithoutEquality(node, c.checkNodeType(node))
@@ -7002,7 +7017,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			} else {
 				right = c.pipeCalleeType(call)
 			}
-		} else if isPipeKeywordStage(rhs) {
+		} else if isPipeKeywordStage(c.fa, rhs) {
 			// `x |> todo` and the rejected `x |> dbg expr`, both judged
 			// below.
 			right = c.checkNode(n.Right)
@@ -7123,7 +7138,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if pipeDbg {
 			return left
 		}
-		if stage, ok := bottomStage(n.Right); ok {
+		if stage, ok := bottomStage(c.fa, n.Right); ok {
 			// `x |> todo` or `x |> unreachable "..."`: the piped value is
 			// computed and the stage traps, so the pipeline fits whatever its
 			// position expects.
@@ -12814,7 +12829,7 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 		c.unannotatedBinding = n
 		valTy = c.checkNode(n.Value)
 		c.unannotatedBinding = prevBinding
-		if kw := bottomValueKeyword(n.Value); kw != "" && !ast.IsDiscardName(n.Name) {
+		if kw := bottomValueKeyword(c.fa, n.Value); kw != "" && !ast.IsDiscardName(n.Name) {
 			// `todo` and `unreachable` take the type their position expects,
 			// and an unannotated binding expects none, so nothing says what
 			// the name holds.
@@ -17469,10 +17484,14 @@ func (c *checker) settleTodo(body ast.Node, ty Type) {
 	if ty == nil || isInfallibleLike(ty) {
 		return
 	}
-	switch n := body.(type) {
+	switch n := c.fa.AsTodo(body).(type) {
 	case *ast.Todo, *ast.Unreachable:
 		if _, known := c.fa.ExpectedTypes[n]; !known {
 			c.fa.recordExpectedType(n, ty)
+			if body != n {
+				// The bare `todo` the tree holds (checkNodeExpecting).
+				c.fa.recordExpectedType(body, ty)
+			}
 		}
 	case *ast.Call:
 		if _, known := c.fa.ExpectedTypes[n]; !known && isInfallibleLike(c.fa.ExprTypes[n]) {

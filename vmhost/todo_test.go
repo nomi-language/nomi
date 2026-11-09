@@ -3,6 +3,8 @@ package vmhost_test
 import (
 	"bytes"
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -349,6 +351,33 @@ fn main() {
 		t.Errorf("output %q, want %q", out, want)
 	}
 	if want := "todo reached at " + path + ":10: still the placeholder"; err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+}
+
+// A module named `todo` (a file `todo.nomi` beside the program's) is no
+// value: `todo.label()` names a member of it, and a bare `todo` read as a
+// value is still the placeholder.
+func TestTodo_AModuleNamedTodoLeavesTheBarePlaceholder(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "todo.nomi"), []byte("pub fn label() -> String {\n    \"from todo\"\n}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "main.nomi")
+	src := "import std::io\nimport todo\n\nfn later() -> Int {\n    todo\n}\n\nfn main() {\n    io.print(todo.label())\n    io.inspect(later())\n}\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p, err := vmhost.Load(path)
+	if err != nil {
+		t.Fatalf("the front end rejects the program: %v", err)
+	}
+	var out bytes.Buffer
+	err = p.Run(context.Background(), &out, nil, false)
+	if want := "from todo\n"; out.String() != want {
+		t.Errorf("output %q, want %q", out.String(), want)
+	}
+	if want := "todo reached at " + path + ":5"; err == nil || err.Error() != want {
 		t.Fatalf("error %v, want %q", err, want)
 	}
 }

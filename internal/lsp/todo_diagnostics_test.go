@@ -27,7 +27,7 @@ func TestBuildPublishedDiagnosticsReportsTodoWarnings(t *testing.T) {
 	if len(parseErrs) != 0 {
 		t.Fatalf("unexpected parse errors: %+v", parseErrs)
 	}
-	diags := buildPublishedDiagnostics("file:///repo/app/main.nomi", content, nodes, nil, nil)
+	diags := buildPublishedDiagnostics("file:///repo/app/main.nomi", content, nodes, nil, nil, nil)
 	if len(diags) != 2 {
 		t.Fatalf("expected two todo warnings, got %d: %+v", len(diags), diags)
 	}
@@ -68,7 +68,7 @@ func TestTodoDocumentHasNoErrors(t *testing.T) {
 	if len(snap.Errors) > 0 || len(snap.Analysis.TypeErrors) > 0 {
 		t.Fatalf("errors: %v %v", snap.Errors, snap.Analysis.TypeErrors)
 	}
-	diags := buildPublishedDiagnostics(uri, snap.Content, snap.Nodes, snap.Errors, snap.Analysis.TypeErrors)
+	diags := buildPublishedDiagnostics(uri, snap.Content, snap.Nodes, snap.Analysis, snap.Errors, snap.Analysis.TypeErrors)
 	if len(diags) != 1 || diags[0].Source == nil || *diags[0].Source != "nomi-todo" {
 		t.Fatalf("diagnostics %+v, want the one todo warning", diags)
 	}
@@ -85,7 +85,7 @@ func TestTodoNamingABindingIsNoPlaceholder(t *testing.T) {
 	if len(snap.Errors) > 0 || len(snap.Analysis.TypeErrors) > 0 {
 		t.Fatalf("errors: %v %v", snap.Errors, snap.Analysis.TypeErrors)
 	}
-	diags := buildPublishedDiagnostics(uri, snap.Content, snap.Nodes, snap.Errors, snap.Analysis.TypeErrors)
+	diags := buildPublishedDiagnostics(uri, snap.Content, snap.Nodes, snap.Analysis, snap.Errors, snap.Analysis.TypeErrors)
 	if len(diags) != 1 || diags[0].Source == nil || *diags[0].Source != "nomi-todo" || diags[0].Range.Start.Line != 5 {
 		t.Fatalf("diagnostics %+v, want one todo warning, on line 6", diags)
 	}

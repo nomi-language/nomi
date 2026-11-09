@@ -17,8 +17,3 @@ pub fn apply(todo: Int) -> Int {
     //    ^^^^ variable.other.member
     todo
 }
-
-pub fn todo() -> Int {
-    // ^^^^ function.definition
-    1
-}
