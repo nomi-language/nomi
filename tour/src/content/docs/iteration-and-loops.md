@@ -398,23 +398,11 @@ choice. Recursion is for steps that `Iter` doesn't describe well.
   operand of `return`, and the right side of `and` and `or`.
 - A call inside a lambda is in the lambda's tail position, not the outer
   function's. A default and the operand of `?` are never in tail position.
-- A pending `defer` cancels a tail call, since the deferred call runs after
-  it returns. Recursion that registers a `defer` each round keeps a frame
-  per round and counts toward the limit.
+- A pending `defer` cancels a tail call, so recursion that defers each
+  round keeps a frame per round.
 - Each task has its own 100,000-call limit.
 - A function that always calls itself with the arguments it was given is a
   compile error: ``every path through grow calls grow(x) with the arguments it was given, so it never returns``.
-
-```nomi
-fn leave(n: Int) {
-    dbg n
-}
-
-fn down(n: Int) -> Int {
-    defer leave(n) // keeps each frame until leave runs
-    if n == 0 { 0 } else { down(n - 1) }
-}
-```
 
 Spec: [Tail-call optimization](/spec/functions-and-closures/#tail-call-optimization),
 [Recursion depth](/spec/functions-and-closures/#recursion-depth).

@@ -107,7 +107,7 @@ fn largest_label<T>(xs: List<T>) -> String where T: Comparable and Display
 A type parameter is for a type that comes back, in the result or another
 parameter, as `T` does in `first_two_sorted`. A parameter used only through
 one interface takes the interface as its type instead, as
-[Interfaces & Dispatch](/interfaces-and-dispatch/#qualified-call-shapes)
+[Interfaces & Dispatch](/interfaces-and-dispatch/#interfaces-as-types)
 shows.
 
 ## Bounds on declarations

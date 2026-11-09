@@ -8,7 +8,7 @@ run. You can put tests next to the code they check, or in a file whose name
 ends in `_test.nomi`. `shapes_test.nomi` beside `shapes.nomi` can use that
 file's private declarations, so nothing needs `pub` just to be tested.
 It can also `derive` an interface for that file's types, such as
-`derive FromJson for Shape`, which exists only while the tests run.
+`derive Equatable for Shape`, which exists only while the tests run.
 
 `nomi test` runs them. Anything a test prints, `dbg` included, appears under
 its `ok` or `FAIL` line. `nomi test --watch` runs the tests again each time
@@ -447,33 +447,7 @@ An input line the program never reads fails the test, and standard error is
 not compared. The [`io.replay`](/reference/io/#ioreplay) reference has the
 rest of the rules.
 
-A program that reads nothing gets a script of output lines only. The second
-line below expects one leading space.
-
-```nomi-run
-import std::io
-
-fn main() {
-    io.print("-10.0 C |   14.0 F")
-    io.print(" -5.0 C |   23.0 F")
-}
-
-test "converts to Fahrenheit" {
-    assert io.replay(
-        """
-        -10.0 C |   14.0 F
-         -5.0 C |   23.0 F
-        """,
-        main,
-    )
-}
-```
-<!-- expect
--10.0 C |   14.0 F
- -5.0 C |   23.0 F
-ok converts to Fahrenheit
-test result: ok. 1 passed, 0 failed
--->
+A program that reads nothing gets a script of output lines only.
 
 ## Groups and setup
 
@@ -628,10 +602,8 @@ timeout, such as `Supervisor.flush`.
 
 The fake clock is off by default because it changes how a test behaves:
 
-- Waiting on something outside the program, such as reading input or a real
-  network call, never lets the clock move. The test is reported as deadlocked.
-- Background work still running when a test ends is an error. It does not
-  carry on into the next test.
+- A wait on input or the network never moves the clock, so it deadlocks.
+- Background work still running when a test ends is an error.
 - `Instant.now` starts at midnight UTC on 1 January 2000.
 
 The first two usually point to a problem in the test. They still change
