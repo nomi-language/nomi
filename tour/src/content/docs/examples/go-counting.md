@@ -25,8 +25,6 @@ pub enum Owner {
     Neither
 }
 
-derive Equatable for Owner
-
 /// An area of connected empty points and who owns it: the player whose
 /// stones alone border it, or neither.
 pub struct Territory {
@@ -132,7 +130,7 @@ fn spread(
 }
 
 fn is_claimed(found: Territories, point: Point) -> Bool {
-    [found.black, found.white, found.neither] |> Iter.any_match(&Set.contains(&1, point))
+    [found.black, found.white, found.neither] |> Iter.any_match(&(point in &1))
 }
 
 fn add(found: Territories, territory: Territory) -> Territories {
