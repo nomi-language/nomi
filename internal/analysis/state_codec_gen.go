@@ -25,7 +25,7 @@ var (
 )
 
 // stateKinds is the number of types the pointer table keys on.
-const stateKinds = 136
+const stateKinds = 178
 
 // stateGlobalValues answers every package-level pointer, map and Type,
 // in name order.
@@ -534,7 +534,7 @@ func (e *stateEncoder) stMAImplIdentityKey_bool(x map[ImplIdentityKey]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 50) {
+	if !e.ref(mapPointer(x), 68) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -570,7 +570,7 @@ func (e *stateEncoder) stMAPFileAnalysis_bool(x map[*FileAnalysis]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 84) {
+	if !e.ref(mapPointer(x), 115) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -606,7 +606,7 @@ func (e *stateEncoder) stMAPFileAnalysis_implUsePart(x map[*FileAnalysis]implUse
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 95) {
+	if !e.ref(mapPointer(x), 132) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -642,7 +642,7 @@ func (e *stateEncoder) stMAPImplImport_bool(x map[*ImplImport]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 82) {
+	if !e.ref(mapPointer(x), 113) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -678,7 +678,7 @@ func (e *stateEncoder) stMAPSymbol_PSymbol(x map[*Symbol]*Symbol) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 111) {
+	if !e.ref(mapPointer(x), 150) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -714,7 +714,7 @@ func (e *stateEncoder) stMAPSymbol_string(x map[*Symbol]string) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 53) {
+	if !e.ref(mapPointer(x), 72) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -750,7 +750,7 @@ func (e *stateEncoder) stMAPast_Ascription_bool(x map[*ast.Ascription]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 117) {
+	if !e.ref(mapPointer(x), 156) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -786,7 +786,7 @@ func (e *stateEncoder) stMAPast_Binary_POperatorImpl(x map[*ast.Binary]*Operator
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 122) {
+	if !e.ref(mapPointer(x), 161) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -822,7 +822,7 @@ func (e *stateEncoder) stMAPast_Binary_Past_Call(x map[*ast.Binary]*ast.Call) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 124) {
+	if !e.ref(mapPointer(x), 163) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -858,7 +858,7 @@ func (e *stateEncoder) stMAPast_ExternFunc_string(x map[*ast.ExternFunc]string) 
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 56) {
+	if !e.ref(mapPointer(x), 76) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -894,7 +894,7 @@ func (e *stateEncoder) stMAPast_FieldAccess_int(x map[*ast.FieldAccess]int) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 126) {
+	if !e.ref(mapPointer(x), 165) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -930,7 +930,7 @@ func (e *stateEncoder) stMAPast_FieldAccessor_Type(x map[*ast.FieldAccessor]Type
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 125) {
+	if !e.ref(mapPointer(x), 164) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -966,7 +966,7 @@ func (e *stateEncoder) stMAPast_FuncDef_MAstring_Sstring(x map[*ast.FuncDef]map[
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 128) {
+	if !e.ref(mapPointer(x), 167) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1002,7 +1002,7 @@ func (e *stateEncoder) stMAPast_FuncDef_PFileAnalysis(x map[*ast.FuncDef]*FileAn
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 66) {
+	if !e.ref(mapPointer(x), 90) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1038,7 +1038,7 @@ func (e *stateEncoder) stMAPast_FuncDef_PbootFn(x map[*ast.FuncDef]*bootFn) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 75) {
+	if !e.ref(mapPointer(x), 106) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1074,7 +1074,7 @@ func (e *stateEncoder) stMAPast_FuncDef_PbootFnSummary(x map[*ast.FuncDef]*bootF
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 70) {
+	if !e.ref(mapPointer(x), 99) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1110,7 +1110,7 @@ func (e *stateEncoder) stMAPast_FuncDef_Type(x map[*ast.FuncDef]Type) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 44) {
+	if !e.ref(mapPointer(x), 62) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1146,7 +1146,7 @@ func (e *stateEncoder) stMAPast_FuncDef_bool(x map[*ast.FuncDef]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 67) {
+	if !e.ref(mapPointer(x), 91) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1182,7 +1182,7 @@ func (e *stateEncoder) stMAPast_FuncDef_bootCall(x map[*ast.FuncDef]bootCall) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 76) {
+	if !e.ref(mapPointer(x), 107) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1218,7 +1218,7 @@ func (e *stateEncoder) stMAPast_FuncDef_int(x map[*ast.FuncDef]int) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 77) {
+	if !e.ref(mapPointer(x), 108) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1254,7 +1254,7 @@ func (e *stateEncoder) stMAPast_FuncDef_string(x map[*ast.FuncDef]string) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 43) {
+	if !e.ref(mapPointer(x), 61) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1290,7 +1290,7 @@ func (e *stateEncoder) stMAPast_GroupSubtests_Type(x map[*ast.GroupSubtests]Type
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 114) {
+	if !e.ref(mapPointer(x), 153) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1326,7 +1326,7 @@ func (e *stateEncoder) stMAPast_Ident_Past_Todo(x map[*ast.Ident]*ast.Todo) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 110) {
+	if !e.ref(mapPointer(x), 149) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1362,7 +1362,7 @@ func (e *stateEncoder) stMAPast_If_Type(x map[*ast.If]Type) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 116) {
+	if !e.ref(mapPointer(x), 155) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1398,7 +1398,7 @@ func (e *stateEncoder) stMAPast_ImportStmt_PScope(x map[*ast.ImportStmt]*Scope) 
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 101) {
+	if !e.ref(mapPointer(x), 138) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1434,7 +1434,7 @@ func (e *stateEncoder) stMAPast_ImportStmt_bool(x map[*ast.ImportStmt]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 30) {
+	if !e.ref(mapPointer(x), 44) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1470,7 +1470,7 @@ func (e *stateEncoder) stMAPast_OnceBinding_SPast_OnceBinding(x map[*ast.OnceBin
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 62) {
+	if !e.ref(mapPointer(x), 85) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1506,7 +1506,7 @@ func (e *stateEncoder) stMAPast_OnceBinding_Sstring(x map[*ast.OnceBinding][]str
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 60) {
+	if !e.ref(mapPointer(x), 83) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1542,7 +1542,7 @@ func (e *stateEncoder) stMAPast_OnceBinding_bool(x map[*ast.OnceBinding]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 61) {
+	if !e.ref(mapPointer(x), 84) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1578,7 +1578,7 @@ func (e *stateEncoder) stMAPast_OnceBinding_onceSite(x map[*ast.OnceBinding]once
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 59) {
+	if !e.ref(mapPointer(x), 81) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1614,7 +1614,7 @@ func (e *stateEncoder) stMAPast_OrPattern_bool(x map[*ast.OrPattern]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 115) {
+	if !e.ref(mapPointer(x), 154) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1650,7 +1650,7 @@ func (e *stateEncoder) stMAPast_StructLit_PStructType(x map[*ast.StructLit]*Stru
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 123) {
+	if !e.ref(mapPointer(x), 162) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1686,7 +1686,7 @@ func (e *stateEncoder) stMAPast_Subtests_Type(x map[*ast.Subtests]Type) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 113) {
+	if !e.ref(mapPointer(x), 152) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1722,7 +1722,7 @@ func (e *stateEncoder) stMAPast_TaggedString_Past_FuncDef(x map[*ast.TaggedStrin
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 120) {
+	if !e.ref(mapPointer(x), 159) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1758,7 +1758,7 @@ func (e *stateEncoder) stMAPast_TaggedString_bool(x map[*ast.TaggedString]bool) 
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 118) {
+	if !e.ref(mapPointer(x), 157) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1794,7 +1794,7 @@ func (e *stateEncoder) stMAPast_TestDecl_SPSymbol(x map[*ast.TestDecl][]*Symbol)
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 72) {
+	if !e.ref(mapPointer(x), 101) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1830,7 +1830,7 @@ func (e *stateEncoder) stMAPos_AppRead(x map[Pos]AppRead) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 130) {
+	if !e.ref(mapPointer(x), 169) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1866,7 +1866,7 @@ func (e *stateEncoder) stMAPos_PSymbol(x map[Pos]*Symbol) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 100) {
+	if !e.ref(mapPointer(x), 137) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1902,7 +1902,7 @@ func (e *stateEncoder) stMAPos_bool(x map[Pos]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 29) {
+	if !e.ref(mapPointer(x), 43) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1938,7 +1938,7 @@ func (e *stateEncoder) stMAPos_int(x map[Pos]int) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 127) {
+	if !e.ref(mapPointer(x), 166) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1974,7 +1974,7 @@ func (e *stateEncoder) stMATypeMethodKey_PSymbol(x map[TypeMethodKey]*Symbol) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 51) {
+	if !e.ref(mapPointer(x), 69) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2010,7 +2010,7 @@ func (e *stateEncoder) stMATypeMethodKey_string(x map[TypeMethodKey]string) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 52) {
+	if !e.ref(mapPointer(x), 70) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2046,7 +2046,7 @@ func (e *stateEncoder) stMAast_Node_AppRead(x map[ast.Node]AppRead) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 129) {
+	if !e.ref(mapPointer(x), 168) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2082,7 +2082,7 @@ func (e *stateEncoder) stMAast_Node_MAPFileAnalysis_bool(x map[ast.Node]map[*Fil
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 96) {
+	if !e.ref(mapPointer(x), 133) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2118,7 +2118,7 @@ func (e *stateEncoder) stMAast_Node_Past_TaggedString(x map[ast.Node]*ast.Tagged
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 119) {
+	if !e.ref(mapPointer(x), 158) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2154,7 +2154,7 @@ func (e *stateEncoder) stMAast_Node_PbootBody(x map[ast.Node]*bootBody) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 71) {
+	if !e.ref(mapPointer(x), 100) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2190,7 +2190,7 @@ func (e *stateEncoder) stMAast_Node_Type(x map[ast.Node]Type) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 112) {
+	if !e.ref(mapPointer(x), 151) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2226,7 +2226,7 @@ func (e *stateEncoder) stMAimplPair_PdemandBucket(x map[implPair]*demandBucket) 
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 92) {
+	if !e.ref(mapPointer(x), 128) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2262,7 +2262,7 @@ func (e *stateEncoder) stMAimplPair_TypeError(x map[implPair]TypeError) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 93) {
+	if !e.ref(mapPointer(x), 129) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2298,7 +2298,7 @@ func (e *stateEncoder) stMAimplPair_bool(x map[implPair]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 89) {
+	if !e.ref(mapPointer(x), 122) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2334,7 +2334,7 @@ func (e *stateEncoder) stMAimplPair_int(x map[implPair]int) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 97) {
+	if !e.ref(mapPointer(x), 134) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2370,7 +2370,7 @@ func (e *stateEncoder) stMAstring_MAstring_MAstring_SslotImpl(x map[string]map[s
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 87) {
+	if !e.ref(mapPointer(x), 119) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2406,7 +2406,7 @@ func (e *stateEncoder) stMAstring_MAstring_MAstring_bool(x map[string]map[string
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 103) {
+	if !e.ref(mapPointer(x), 140) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2442,7 +2442,7 @@ func (e *stateEncoder) stMAstring_MAstring_PImplTypeArgs(x map[string]map[string
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 35) {
+	if !e.ref(mapPointer(x), 49) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2478,7 +2478,7 @@ func (e *stateEncoder) stMAstring_MAstring_PSymbol(x map[string]map[string]*Symb
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 45) {
+	if !e.ref(mapPointer(x), 63) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2514,7 +2514,7 @@ func (e *stateEncoder) stMAstring_MAstring_SPImplTypeArgs(x map[string]map[strin
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 37) {
+	if !e.ref(mapPointer(x), 52) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2550,7 +2550,7 @@ func (e *stateEncoder) stMAstring_MAstring_SPast_ExternFunc(x map[string]map[str
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 55) {
+	if !e.ref(mapPointer(x), 75) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2586,7 +2586,7 @@ func (e *stateEncoder) stMAstring_MAstring_SPast_FuncDef(x map[string]map[string
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 42) {
+	if !e.ref(mapPointer(x), 60) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2622,7 +2622,7 @@ func (e *stateEncoder) stMAstring_MAstring_SRecording(x map[string]map[string][]
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 40) {
+	if !e.ref(mapPointer(x), 57) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2658,7 +2658,7 @@ func (e *stateEncoder) stMAstring_MAstring_SslotImpl(x map[string]map[string][]s
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 86) {
+	if !e.ref(mapPointer(x), 118) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2694,7 +2694,7 @@ func (e *stateEncoder) stMAstring_MAstring_Sstring(x map[string]map[string][]str
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 49) {
+	if !e.ref(mapPointer(x), 67) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2730,7 +2730,7 @@ func (e *stateEncoder) stMAstring_MAstring_bool(x map[string]map[string]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 32) {
+	if !e.ref(mapPointer(x), 46) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2766,7 +2766,7 @@ func (e *stateEncoder) stMAstring_MAstring_string(x map[string]map[string]string
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 47) {
+	if !e.ref(mapPointer(x), 65) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2802,7 +2802,7 @@ func (e *stateEncoder) stMAstring_PFileAnalysis(x map[string]*FileAnalysis) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 133) {
+	if !e.ref(mapPointer(x), 174) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2838,7 +2838,7 @@ func (e *stateEncoder) stMAstring_PImplTypeArgs(x map[string]*ImplTypeArgs) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 34) {
+	if !e.ref(mapPointer(x), 48) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2874,7 +2874,7 @@ func (e *stateEncoder) stMAstring_PScope(x map[string]*Scope) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 80) {
+	if !e.ref(mapPointer(x), 111) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2910,7 +2910,7 @@ func (e *stateEncoder) stMAstring_PSymbol(x map[string]*Symbol) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 27) {
+	if !e.ref(mapPointer(x), 40) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2946,7 +2946,7 @@ func (e *stateEncoder) stMAstring_SPImplTypeArgs(x map[string][]*ImplTypeArgs) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 36) {
+	if !e.ref(mapPointer(x), 51) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2982,7 +2982,7 @@ func (e *stateEncoder) stMAstring_SPSymbol(x map[string][]*Symbol) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 57) {
+	if !e.ref(mapPointer(x), 78) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3018,7 +3018,7 @@ func (e *stateEncoder) stMAstring_SPast_ExternFunc(x map[string][]*ast.ExternFun
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 54) {
+	if !e.ref(mapPointer(x), 74) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3054,7 +3054,7 @@ func (e *stateEncoder) stMAstring_SPast_FuncDef(x map[string][]*ast.FuncDef) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 41) {
+	if !e.ref(mapPointer(x), 59) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3090,7 +3090,7 @@ func (e *stateEncoder) stMAstring_SRecording(x map[string][]Recording) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 39) {
+	if !e.ref(mapPointer(x), 56) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3126,7 +3126,7 @@ func (e *stateEncoder) stMAstring_STypeError(x map[string][]TypeError) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 135) {
+	if !e.ref(mapPointer(x), 176) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3162,7 +3162,7 @@ func (e *stateEncoder) stMAstring_Sast_Node(x map[string][]ast.Node) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 134) {
+	if !e.ref(mapPointer(x), 175) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3198,7 +3198,7 @@ func (e *stateEncoder) stMAstring_SkeyedSymbol(x map[string][]keyedSymbol) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 88) {
+	if !e.ref(mapPointer(x), 121) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3234,7 +3234,7 @@ func (e *stateEncoder) stMAstring_SslotImpl(x map[string][]slotImpl) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 85) {
+	if !e.ref(mapPointer(x), 117) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3270,7 +3270,7 @@ func (e *stateEncoder) stMAstring_Sstring(x map[string][]string) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 48) {
+	if !e.ref(mapPointer(x), 66) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3306,7 +3306,7 @@ func (e *stateEncoder) stMAstring_Type(x map[string]Type) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 107) {
+	if !e.ref(mapPointer(x), 146) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3342,7 +3342,7 @@ func (e *stateEncoder) stMAstring_TypeError(x map[string]TypeError) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 18) {
+	if !e.ref(mapPointer(x), 31) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3378,7 +3378,7 @@ func (e *stateEncoder) stMAstring_bool(x map[string]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 31) {
+	if !e.ref(mapPointer(x), 45) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3414,7 +3414,7 @@ func (e *stateEncoder) stMAstring_string(x map[string]string) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 46) {
+	if !e.ref(mapPointer(x), 64) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3450,7 +3450,7 @@ func (e *stateEncoder) stMAtypeMethodSlot_bool(x map[typeMethodSlot]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 104) {
+	if !e.ref(mapPointer(x), 141) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3526,7 +3526,7 @@ func (e *stateEncoder) stModuleIndex(x ModuleIndex) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 102) {
+	if !e.ref(mapPointer(x), 139) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3598,7 +3598,7 @@ func (e *stateEncoder) stPAnonStructType(x *AnonStructType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 0) {
+	if e.ref(unsafe.Pointer(x), 2) {
 		e.stAnonStructType(x)
 	}
 }
@@ -3622,7 +3622,7 @@ func (e *stateEncoder) stPAssertionInfo(x *AssertionInfo) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 21) {
+	if e.ref(unsafe.Pointer(x), 34) {
 		e.stAssertionInfo(x)
 	}
 }
@@ -3646,7 +3646,7 @@ func (e *stateEncoder) stPBoundAliasType(x *BoundAliasType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 4) {
+	if e.ref(unsafe.Pointer(x), 13) {
 		e.stBoundAliasType(x)
 	}
 }
@@ -3670,7 +3670,7 @@ func (e *stateEncoder) stPControlFlowInfo(x *ControlFlowInfo) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 24) {
+	if e.ref(unsafe.Pointer(x), 37) {
 		e.stControlFlowInfo(x)
 	}
 }
@@ -3694,7 +3694,7 @@ func (e *stateEncoder) stPDeriveCtx(x *DeriveCtx) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 38) {
+	if e.ref(unsafe.Pointer(x), 54) {
 		e.stDeriveCtx(x)
 	}
 }
@@ -3718,7 +3718,7 @@ func (e *stateEncoder) stPDirectoryBinding(x *DirectoryBinding) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 19) {
+	if e.ref(unsafe.Pointer(x), 32) {
 		e.stDirectoryBinding(x)
 	}
 }
@@ -3742,7 +3742,7 @@ func (e *stateEncoder) stPDirectoryError(x *DirectoryError) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 15) {
+	if e.ref(unsafe.Pointer(x), 25) {
 		e.stDirectoryError(x)
 	}
 }
@@ -3766,7 +3766,7 @@ func (e *stateEncoder) stPDistinctType(x *DistinctType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 5) {
+	if e.ref(unsafe.Pointer(x), 14) {
 		e.stDistinctType(x)
 	}
 }
@@ -3790,7 +3790,7 @@ func (e *stateEncoder) stPEnumType(x *EnumType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 6) {
+	if e.ref(unsafe.Pointer(x), 16) {
 		e.stEnumType(x)
 	}
 }
@@ -3814,7 +3814,7 @@ func (e *stateEncoder) stPFileAnalysis(x *FileAnalysis) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 132) {
+	if e.ref(unsafe.Pointer(x), 173) {
 		e.stFileAnalysis(x)
 	}
 }
@@ -3838,7 +3838,7 @@ func (e *stateEncoder) stPFuncType(x *FuncType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 7) {
+	if e.ref(unsafe.Pointer(x), 17) {
 		e.stFuncType(x)
 	}
 }
@@ -3862,7 +3862,7 @@ func (e *stateEncoder) stPImplImport(x *ImplImport) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 81) {
+	if e.ref(unsafe.Pointer(x), 112) {
 		e.stImplImport(x)
 	}
 }
@@ -3886,7 +3886,7 @@ func (e *stateEncoder) stPImplInfo(x *ImplInfo) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 25) {
+	if e.ref(unsafe.Pointer(x), 38) {
 		e.stImplInfo(x)
 	}
 }
@@ -3910,7 +3910,7 @@ func (e *stateEncoder) stPImplTypeArgs(x *ImplTypeArgs) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 33) {
+	if e.ref(unsafe.Pointer(x), 47) {
 		e.stImplTypeArgs(x)
 	}
 }
@@ -3934,7 +3934,7 @@ func (e *stateEncoder) stPInterfaceType(x *InterfaceType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 3) {
+	if e.ref(unsafe.Pointer(x), 11) {
 		e.stInterfaceType(x)
 	}
 }
@@ -3958,7 +3958,7 @@ func (e *stateEncoder) stPListType(x *ListType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 8) {
+	if e.ref(unsafe.Pointer(x), 18) {
 		e.stListType(x)
 	}
 }
@@ -3982,7 +3982,7 @@ func (e *stateEncoder) stPMapType(x *MapType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 9) {
+	if e.ref(unsafe.Pointer(x), 19) {
 		e.stMapType(x)
 	}
 }
@@ -4006,7 +4006,7 @@ func (e *stateEncoder) stPOnceTable(x *OnceTable) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 65) {
+	if e.ref(unsafe.Pointer(x), 89) {
 		e.stOnceTable(x)
 	}
 }
@@ -4030,7 +4030,7 @@ func (e *stateEncoder) stPOperatorImpl(x *OperatorImpl) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 121) {
+	if e.ref(unsafe.Pointer(x), 160) {
 		e.stOperatorImpl(x)
 	}
 }
@@ -4054,7 +4054,7 @@ func (e *stateEncoder) stPPartialType(x *PartialType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 10) {
+	if e.ref(unsafe.Pointer(x), 20) {
 		e.stPartialType(x)
 	}
 }
@@ -4078,7 +4078,7 @@ func (e *stateEncoder) stPPrimitiveType(x *PrimitiveType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 11) {
+	if e.ref(unsafe.Pointer(x), 21) {
 		e.stPrimitiveType(x)
 	}
 }
@@ -4102,7 +4102,7 @@ func (e *stateEncoder) stPProgram(x *Program) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 99) {
+	if e.ref(unsafe.Pointer(x), 136) {
 		e.stProgram(x)
 	}
 }
@@ -4126,7 +4126,7 @@ func (e *stateEncoder) stPProjectImplIndex(x *ProjectImplIndex) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 58) {
+	if e.ref(unsafe.Pointer(x), 79) {
 		e.stProjectImplIndex(x)
 	}
 }
@@ -4150,7 +4150,7 @@ func (e *stateEncoder) stPScope(x *Scope) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 28) {
+	if e.ref(unsafe.Pointer(x), 41) {
 		e.stScope(x)
 	}
 }
@@ -4174,7 +4174,7 @@ func (e *stateEncoder) stPStdBase(x *StdBase) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 90) {
+	if e.ref(unsafe.Pointer(x), 124) {
 		e.stStdBase(x)
 	}
 }
@@ -4198,7 +4198,7 @@ func (e *stateEncoder) stPStructType(x *StructType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 12) {
+	if e.ref(unsafe.Pointer(x), 22) {
 		e.stStructType(x)
 	}
 }
@@ -4222,7 +4222,7 @@ func (e *stateEncoder) stPSymbol(x *Symbol) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 26) {
+	if e.ref(unsafe.Pointer(x), 39) {
 		e.stSymbol(x)
 	}
 }
@@ -4246,7 +4246,7 @@ func (e *stateEncoder) stPTestDeclInfo(x *TestDeclInfo) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 23) {
+	if e.ref(unsafe.Pointer(x), 36) {
 		e.stTestDeclInfo(x)
 	}
 }
@@ -4270,7 +4270,7 @@ func (e *stateEncoder) stPTestSetupInfo(x *TestSetupInfo) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 22) {
+	if e.ref(unsafe.Pointer(x), 35) {
 		e.stTestSetupInfo(x)
 	}
 }
@@ -4294,7 +4294,7 @@ func (e *stateEncoder) stPTryOpInfo(x *TryOpInfo) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 20) {
+	if e.ref(unsafe.Pointer(x), 33) {
 		e.stTryOpInfo(x)
 	}
 }
@@ -4318,7 +4318,7 @@ func (e *stateEncoder) stPTupleType(x *TupleType) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 13) {
+	if e.ref(unsafe.Pointer(x), 23) {
 		e.stTupleType(x)
 	}
 }
@@ -4342,7 +4342,7 @@ func (e *stateEncoder) stPTypeParam_(x *TypeParam_) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 1) {
+	if e.ref(unsafe.Pointer(x), 5) {
 		e.stTypeParam_(x)
 	}
 }
@@ -4366,7 +4366,7 @@ func (e *stateEncoder) stPTypeRegistry(x *TypeRegistry) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 108) {
+	if e.ref(unsafe.Pointer(x), 147) {
 		e.stTypeRegistry(x)
 	}
 }
@@ -4390,7 +4390,7 @@ func (e *stateEncoder) stPTypeVar(x *TypeVar) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 14) {
+	if e.ref(unsafe.Pointer(x), 24) {
 		e.stTypeVar(x)
 	}
 }
@@ -4726,7 +4726,7 @@ func (e *stateEncoder) stPbootBody(x *bootBody) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 68) {
+	if e.ref(unsafe.Pointer(x), 97) {
 		e.stbootBody(x)
 	}
 }
@@ -4750,7 +4750,7 @@ func (e *stateEncoder) stPbootFn(x *bootFn) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 74) {
+	if e.ref(unsafe.Pointer(x), 105) {
 		e.stbootFn(x)
 	}
 }
@@ -4774,7 +4774,7 @@ func (e *stateEncoder) stPbootFnSummary(x *bootFnSummary) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 69) {
+	if e.ref(unsafe.Pointer(x), 98) {
 		e.stbootFnSummary(x)
 	}
 }
@@ -4798,7 +4798,7 @@ func (e *stateEncoder) stPbootGraph(x *bootGraph) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 78) {
+	if e.ref(unsafe.Pointer(x), 109) {
 		e.stbootGraph(x)
 	}
 }
@@ -4822,7 +4822,7 @@ func (e *stateEncoder) stPbootGraphCache(x *bootGraphCache) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 79) {
+	if e.ref(unsafe.Pointer(x), 110) {
 		e.stbootGraphCache(x)
 	}
 }
@@ -4846,7 +4846,7 @@ func (e *stateEncoder) stPbootSummary(x *bootSummary) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 73) {
+	if e.ref(unsafe.Pointer(x), 102) {
 		e.stbootSummary(x)
 	}
 }
@@ -4870,7 +4870,7 @@ func (e *stateEncoder) stPbuilder(x *builder) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 106) {
+	if e.ref(unsafe.Pointer(x), 143) {
 		e.stbuilder(x)
 	}
 }
@@ -4894,7 +4894,7 @@ func (e *stateEncoder) stPdefaultSite(x *defaultSite) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 64) {
+	if e.ref(unsafe.Pointer(x), 87) {
 		e.stdefaultSite(x)
 	}
 }
@@ -4918,7 +4918,7 @@ func (e *stateEncoder) stPdemandBucket(x *demandBucket) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 91) {
+	if e.ref(unsafe.Pointer(x), 127) {
 		e.stdemandBucket(x)
 	}
 }
@@ -4942,7 +4942,7 @@ func (e *stateEncoder) stPexitlessSite(x *exitlessSite) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 63) {
+	if e.ref(unsafe.Pointer(x), 86) {
 		e.stexitlessSite(x)
 	}
 }
@@ -4966,7 +4966,7 @@ func (e *stateEncoder) stPfileImports(x *fileImports) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 131) {
+	if e.ref(unsafe.Pointer(x), 172) {
 		e.stfileImports(x)
 	}
 }
@@ -4990,7 +4990,7 @@ func (e *stateEncoder) stPkeptDecls(x *keptDecls) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 109) {
+	if e.ref(unsafe.Pointer(x), 148) {
 		e.stkeptDecls(x)
 	}
 }
@@ -5014,7 +5014,7 @@ func (e *stateEncoder) stPkeptImplUses(x *keptImplUses) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 98) {
+	if e.ref(unsafe.Pointer(x), 135) {
 		e.stkeptImplUses(x)
 	}
 }
@@ -5050,7 +5050,7 @@ func (e *stateEncoder) stPparser_BodyWrap(x *parser.BodyWrap) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 16) {
+	if e.ref(unsafe.Pointer(x), 27) {
 		e.stparser_BodyWrap(x)
 	}
 }
@@ -5074,7 +5074,7 @@ func (e *stateEncoder) stPparser_Fix(x *parser.Fix) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 17) {
+	if e.ref(unsafe.Pointer(x), 30) {
 		e.stparser_Fix(x)
 	}
 }
@@ -5098,7 +5098,7 @@ func (e *stateEncoder) stPprogramDemands(x *programDemands) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 94) {
+	if e.ref(unsafe.Pointer(x), 130) {
 		e.stprogramDemands(x)
 	}
 }
@@ -5122,7 +5122,7 @@ func (e *stateEncoder) stPprogramResults(x *programResults) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 83) {
+	if e.ref(unsafe.Pointer(x), 114) {
 		e.stprogramResults(x)
 	}
 }
@@ -5146,7 +5146,7 @@ func (e *stateEncoder) stPrefutablePattern(x *refutablePattern) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 105) {
+	if e.ref(unsafe.Pointer(x), 142) {
 		e.strefutablePattern(x)
 	}
 }
@@ -5289,7 +5289,7 @@ func (e *stateEncoder) stPunbuiltDecl(x *unbuiltDecl) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 2) {
+	if e.ref(unsafe.Pointer(x), 10) {
 		e.stunbuiltDecl(x)
 	}
 }
@@ -5344,17 +5344,32 @@ func (d *stateDecoder) stRelatedInfo(x *RelatedInfo) {
 
 func (e *stateEncoder) stSFieldDef(x []FieldDef) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 1) {
+		return
+	}
 	for i := range x {
 		e.stFieldDef(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSFieldDef() []FieldDef {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []FieldDef{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]FieldDef)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]FieldDef, n)
+	d.add(x)
 	for i := range x {
 		d.stFieldDef(&x[i])
 	}
@@ -5363,17 +5378,32 @@ func (d *stateDecoder) stSFieldDef() []FieldDef {
 
 func (e *stateEncoder) stSImportedPath(x []ImportedPath) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 42) {
+		return
+	}
 	for i := range x {
 		e.stImportedPath(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSImportedPath() []ImportedPath {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []ImportedPath{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]ImportedPath)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]ImportedPath, n)
+	d.add(x)
 	for i := range x {
 		d.stImportedPath(&x[i])
 	}
@@ -5382,17 +5412,32 @@ func (d *stateDecoder) stSImportedPath() []ImportedPath {
 
 func (e *stateEncoder) stSMethodSig(x []MethodSig) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 7) {
+		return
+	}
 	for i := range x {
 		e.stMethodSig(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSMethodSig() []MethodSig {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []MethodSig{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]MethodSig)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]MethodSig, n)
+	d.add(x)
 	for i := range x {
 		d.stMethodSig(&x[i])
 	}
@@ -5401,17 +5446,32 @@ func (d *stateDecoder) stSMethodSig() []MethodSig {
 
 func (e *stateEncoder) stSPFileAnalysis(x []*FileAnalysis) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 93) {
+		return
+	}
 	for i := range x {
 		e.stPFileAnalysis(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPFileAnalysis() []*FileAnalysis {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*FileAnalysis{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*FileAnalysis)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*FileAnalysis, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPFileAnalysis()
 	}
@@ -5420,17 +5480,32 @@ func (d *stateDecoder) stSPFileAnalysis() []*FileAnalysis {
 
 func (e *stateEncoder) stSPImplImport(x []*ImplImport) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 170) {
+		return
+	}
 	for i := range x {
 		e.stPImplImport(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPImplImport() []*ImplImport {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*ImplImport{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*ImplImport)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*ImplImport, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPImplImport()
 	}
@@ -5439,17 +5514,32 @@ func (d *stateDecoder) stSPImplImport() []*ImplImport {
 
 func (e *stateEncoder) stSPImplTypeArgs(x []*ImplTypeArgs) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 50) {
+		return
+	}
 	for i := range x {
 		e.stPImplTypeArgs(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPImplTypeArgs() []*ImplTypeArgs {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*ImplTypeArgs{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*ImplTypeArgs)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*ImplTypeArgs, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPImplTypeArgs()
 	}
@@ -5458,17 +5548,32 @@ func (d *stateDecoder) stSPImplTypeArgs() []*ImplTypeArgs {
 
 func (e *stateEncoder) stSPInterfaceType(x []*InterfaceType) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 12) {
+		return
+	}
 	for i := range x {
 		e.stPInterfaceType(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPInterfaceType() []*InterfaceType {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*InterfaceType{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*InterfaceType)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*InterfaceType, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPInterfaceType()
 	}
@@ -5477,17 +5582,32 @@ func (d *stateDecoder) stSPInterfaceType() []*InterfaceType {
 
 func (e *stateEncoder) stSPScope(x []*Scope) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 0) {
+		return
+	}
 	for i := range x {
 		e.stPScope(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPScope() []*Scope {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*Scope{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*Scope)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*Scope, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPScope()
 	}
@@ -5496,17 +5616,32 @@ func (d *stateDecoder) stSPScope() []*Scope {
 
 func (e *stateEncoder) stSPStructType(x []*StructType) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 92) {
+		return
+	}
 	for i := range x {
 		e.stPStructType(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPStructType() []*StructType {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*StructType{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*StructType)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*StructType, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPStructType()
 	}
@@ -5515,17 +5650,32 @@ func (d *stateDecoder) stSPStructType() []*StructType {
 
 func (e *stateEncoder) stSPSymbol(x []*Symbol) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 77) {
+		return
+	}
 	for i := range x {
 		e.stPSymbol(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPSymbol() []*Symbol {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*Symbol{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*Symbol)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*Symbol, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPSymbol()
 	}
@@ -5534,17 +5684,32 @@ func (d *stateDecoder) stSPSymbol() []*Symbol {
 
 func (e *stateEncoder) stSPTypeParam_(x []*TypeParam_) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 8) {
+		return
+	}
 	for i := range x {
 		e.stPTypeParam_(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPTypeParam_() []*TypeParam_ {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*TypeParam_{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*TypeParam_)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*TypeParam_, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPTypeParam_()
 	}
@@ -5553,17 +5718,32 @@ func (d *stateDecoder) stSPTypeParam_() []*TypeParam_ {
 
 func (e *stateEncoder) stSPast_ExternFunc(x []*ast.ExternFunc) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 73) {
+		return
+	}
 	for i := range x {
 		e.stPast_ExternFunc(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPast_ExternFunc() []*ast.ExternFunc {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*ast.ExternFunc{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*ast.ExternFunc)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*ast.ExternFunc, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPast_ExternFunc()
 	}
@@ -5572,17 +5752,32 @@ func (d *stateDecoder) stSPast_ExternFunc() []*ast.ExternFunc {
 
 func (e *stateEncoder) stSPast_FuncDef(x []*ast.FuncDef) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 58) {
+		return
+	}
 	for i := range x {
 		e.stPast_FuncDef(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPast_FuncDef() []*ast.FuncDef {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*ast.FuncDef{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*ast.FuncDef)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*ast.FuncDef, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPast_FuncDef()
 	}
@@ -5591,17 +5786,32 @@ func (d *stateDecoder) stSPast_FuncDef() []*ast.FuncDef {
 
 func (e *stateEncoder) stSPast_OnceBinding(x []*ast.OnceBinding) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 82) {
+		return
+	}
 	for i := range x {
 		e.stPast_OnceBinding(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPast_OnceBinding() []*ast.OnceBinding {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*ast.OnceBinding{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*ast.OnceBinding)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*ast.OnceBinding, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPast_OnceBinding()
 	}
@@ -5610,17 +5820,32 @@ func (d *stateDecoder) stSPast_OnceBinding() []*ast.OnceBinding {
 
 func (e *stateEncoder) stSPbootSummary(x []*bootSummary) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 103) {
+		return
+	}
 	for i := range x {
 		e.stPbootSummary(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPbootSummary() []*bootSummary {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*bootSummary{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*bootSummary)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*bootSummary, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPbootSummary()
 	}
@@ -5629,17 +5854,32 @@ func (d *stateDecoder) stSPbootSummary() []*bootSummary {
 
 func (e *stateEncoder) stSPdefaultSite(x []*defaultSite) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 88) {
+		return
+	}
 	for i := range x {
 		e.stPdefaultSite(x[i])
 	}
 }
 
 func (d *stateDecoder) stSPdefaultSite() []*defaultSite {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []*defaultSite{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*defaultSite)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]*defaultSite, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stPdefaultSite()
 	}
@@ -5648,17 +5888,32 @@ func (d *stateDecoder) stSPdefaultSite() []*defaultSite {
 
 func (e *stateEncoder) stSRecording(x []Recording) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 55) {
+		return
+	}
 	for i := range x {
 		e.stRecording(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSRecording() []Recording {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []Recording{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]Recording)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]Recording, n)
+	d.add(x)
 	for i := range x {
 		d.stRecording(&x[i])
 	}
@@ -5667,17 +5922,32 @@ func (d *stateDecoder) stSRecording() []Recording {
 
 func (e *stateEncoder) stSRelatedInfo(x []RelatedInfo) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 26) {
+		return
+	}
 	for i := range x {
 		e.stRelatedInfo(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSRelatedInfo() []RelatedInfo {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []RelatedInfo{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]RelatedInfo)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]RelatedInfo, n)
+	d.add(x)
 	for i := range x {
 		d.stRelatedInfo(&x[i])
 	}
@@ -5686,17 +5956,32 @@ func (d *stateDecoder) stSRelatedInfo() []RelatedInfo {
 
 func (e *stateEncoder) stSSstring(x [][]string) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 171) {
+		return
+	}
 	for i := range x {
 		e.stSstring(x[i])
 	}
 }
 
 func (d *stateDecoder) stSSstring() [][]string {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return [][]string{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([][]string)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([][]string, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stSstring()
 	}
@@ -5705,17 +5990,32 @@ func (d *stateDecoder) stSSstring() [][]string {
 
 func (e *stateEncoder) stSType(x []Type) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 4) {
+		return
+	}
 	for i := range x {
 		e.stType(x[i])
 	}
 }
 
 func (d *stateDecoder) stSType() []Type {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []Type{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]Type)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]Type, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stType()
 	}
@@ -5724,17 +6024,32 @@ func (d *stateDecoder) stSType() []Type {
 
 func (e *stateEncoder) stSTypeError(x []TypeError) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 53) {
+		return
+	}
 	for i := range x {
 		e.stTypeError(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSTypeError() []TypeError {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []TypeError{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]TypeError)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]TypeError, n)
+	d.add(x)
 	for i := range x {
 		d.stTypeError(&x[i])
 	}
@@ -5743,17 +6058,32 @@ func (d *stateDecoder) stSTypeError() []TypeError {
 
 func (e *stateEncoder) stSTypeMethodKey(x []TypeMethodKey) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 71) {
+		return
+	}
 	for i := range x {
 		e.stTypeMethodKey(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSTypeMethodKey() []TypeMethodKey {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []TypeMethodKey{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]TypeMethodKey)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]TypeMethodKey, n)
+	d.add(x)
 	for i := range x {
 		d.stTypeMethodKey(&x[i])
 	}
@@ -5762,17 +6092,32 @@ func (d *stateDecoder) stSTypeMethodKey() []TypeMethodKey {
 
 func (e *stateEncoder) stSVariantDef(x []VariantDef) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 15) {
+		return
+	}
 	for i := range x {
 		e.stVariantDef(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSVariantDef() []VariantDef {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []VariantDef{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]VariantDef)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]VariantDef, n)
+	d.add(x)
 	for i := range x {
 		d.stVariantDef(&x[i])
 	}
@@ -5781,17 +6126,32 @@ func (d *stateDecoder) stSVariantDef() []VariantDef {
 
 func (e *stateEncoder) stSWhereBound(x []WhereBound) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 6) {
+		return
+	}
 	for i := range x {
 		e.stWhereBound(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSWhereBound() []WhereBound {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []WhereBound{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]WhereBound)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]WhereBound, n)
+	d.add(x)
 	for i := range x {
 		d.stWhereBound(&x[i])
 	}
@@ -5800,17 +6160,32 @@ func (d *stateDecoder) stSWhereBound() []WhereBound {
 
 func (e *stateEncoder) stSast_Node(x []ast.Node) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 80) {
+		return
+	}
 	for i := range x {
 		e.stast_Node(x[i])
 	}
 }
 
 func (d *stateDecoder) stSast_Node() []ast.Node {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []ast.Node{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]ast.Node)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]ast.Node, n)
+	d.add(x)
 	for i := range x {
 		x[i] = d.stast_Node()
 	}
@@ -5819,17 +6194,32 @@ func (d *stateDecoder) stSast_Node() []ast.Node {
 
 func (e *stateEncoder) stSast_TypeParam(x []ast.TypeParam) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 9) {
+		return
+	}
 	for i := range x {
 		e.stast_TypeParam(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSast_TypeParam() []ast.TypeParam {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []ast.TypeParam{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]ast.TypeParam)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]ast.TypeParam, n)
+	d.add(x)
 	for i := range x {
 		d.stast_TypeParam(&x[i])
 	}
@@ -5838,17 +6228,32 @@ func (d *stateDecoder) stSast_TypeParam() []ast.TypeParam {
 
 func (e *stateEncoder) stSbool(x []bool) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 94) {
+		return
+	}
 	for i := range x {
 		e.w.Bool(x[i])
 	}
 }
 
 func (d *stateDecoder) stSbool() []bool {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []bool{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]bool)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]bool, n)
+	d.add(x)
 	for i := range x {
 		x[i] = bool(d.w.Bool())
 	}
@@ -5857,17 +6262,32 @@ func (d *stateDecoder) stSbool() []bool {
 
 func (e *stateEncoder) stSbootCall(x []bootCall) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 104) {
+		return
+	}
 	for i := range x {
 		e.stbootCall(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSbootCall() []bootCall {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []bootCall{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]bootCall)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]bootCall, n)
+	d.add(x)
 	for i := range x {
 		d.stbootCall(&x[i])
 	}
@@ -5876,17 +6296,32 @@ func (d *stateDecoder) stSbootCall() []bootCall {
 
 func (e *stateEncoder) stSbootRef(x []bootRef) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 95) {
+		return
+	}
 	for i := range x {
 		e.stbootRef(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSbootRef() []bootRef {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []bootRef{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]bootRef)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]bootRef, n)
+	d.add(x)
 	for i := range x {
 		d.stbootRef(&x[i])
 	}
@@ -5895,17 +6330,32 @@ func (d *stateDecoder) stSbootRef() []bootRef {
 
 func (e *stateEncoder) stSbootValue(x []bootValue) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 96) {
+		return
+	}
 	for i := range x {
 		e.stbootValue(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSbootValue() []bootValue {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []bootValue{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]bootValue)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]bootValue, n)
+	d.add(x)
 	for i := range x {
 		d.stbootValue(&x[i])
 	}
@@ -5934,17 +6384,32 @@ func (d *stateDecoder) stScope(x *Scope) {
 
 func (e *stateEncoder) stSfileDemands(x []fileDemands) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 125) {
+		return
+	}
 	for i := range x {
 		e.stfileDemands(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSfileDemands() []fileDemands {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []fileDemands{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]fileDemands)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]fileDemands, n)
+	d.add(x)
 	for i := range x {
 		d.stfileDemands(&x[i])
 	}
@@ -5953,17 +6418,32 @@ func (d *stateDecoder) stSfileDemands() []fileDemands {
 
 func (e *stateEncoder) stSimplPair(x []implPair) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 123) {
+		return
+	}
 	for i := range x {
 		e.stimplPair(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSimplPair() []implPair {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []implPair{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]implPair)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]implPair, n)
+	d.add(x)
 	for i := range x {
 		d.stimplPair(&x[i])
 	}
@@ -5972,17 +6452,32 @@ func (d *stateDecoder) stSimplPair() []implPair {
 
 func (e *stateEncoder) stSint(x []int) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 126) {
+		return
+	}
 	for i := range x {
 		e.w.Int(int64(x[i]))
 	}
 }
 
 func (d *stateDecoder) stSint() []int {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []int{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]int)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]int, n)
+	d.add(x)
 	for i := range x {
 		x[i] = int(d.w.Int())
 	}
@@ -5991,17 +6486,32 @@ func (d *stateDecoder) stSint() []int {
 
 func (e *stateEncoder) stSkeptProgramFiles(x []keptProgramFiles) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 131) {
+		return
+	}
 	for i := range x {
 		e.stkeptProgramFiles(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSkeptProgramFiles() []keptProgramFiles {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []keptProgramFiles{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]keptProgramFiles)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]keptProgramFiles, n)
+	d.add(x)
 	for i := range x {
 		d.stkeptProgramFiles(&x[i])
 	}
@@ -6010,17 +6520,32 @@ func (d *stateDecoder) stSkeptProgramFiles() []keptProgramFiles {
 
 func (e *stateEncoder) stSkeptRef(x []keptRef) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 144) {
+		return
+	}
 	for i := range x {
 		e.stkeptRef(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSkeptRef() []keptRef {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []keptRef{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]keptRef)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]keptRef, n)
+	d.add(x)
 	for i := range x {
 		d.stkeptRef(&x[i])
 	}
@@ -6029,17 +6554,32 @@ func (d *stateDecoder) stSkeptRef() []keptRef {
 
 func (e *stateEncoder) stSkeptType(x []keptType) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 145) {
+		return
+	}
 	for i := range x {
 		e.stkeptType(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSkeptType() []keptType {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []keptType{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]keptType)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]keptType, n)
+	d.add(x)
 	for i := range x {
 		d.stkeptType(&x[i])
 	}
@@ -6048,17 +6588,32 @@ func (d *stateDecoder) stSkeptType() []keptType {
 
 func (e *stateEncoder) stSkeyedSymbol(x []keyedSymbol) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 120) {
+		return
+	}
 	for i := range x {
 		e.stkeyedSymbol(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSkeyedSymbol() []keyedSymbol {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []keyedSymbol{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]keyedSymbol)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]keyedSymbol, n)
+	d.add(x)
 	for i := range x {
 		d.stkeyedSymbol(&x[i])
 	}
@@ -6067,17 +6622,32 @@ func (d *stateDecoder) stSkeyedSymbol() []keyedSymbol {
 
 func (e *stateEncoder) stSparser_Edit(x []parser.Edit) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 29) {
+		return
+	}
 	for i := range x {
 		e.stparser_Edit(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSparser_Edit() []parser.Edit {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []parser.Edit{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]parser.Edit)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]parser.Edit, n)
+	d.add(x)
 	for i := range x {
 		d.stparser_Edit(&x[i])
 	}
@@ -6086,17 +6656,32 @@ func (d *stateDecoder) stSparser_Edit() []parser.Edit {
 
 func (e *stateEncoder) stSparser_Pos(x []parser.Pos) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 28) {
+		return
+	}
 	for i := range x {
 		e.stparser_Pos(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSparser_Pos() []parser.Pos {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []parser.Pos{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]parser.Pos)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]parser.Pos, n)
+	d.add(x)
 	for i := range x {
 		d.stparser_Pos(&x[i])
 	}
@@ -6105,17 +6690,32 @@ func (d *stateDecoder) stSparser_Pos() []parser.Pos {
 
 func (e *stateEncoder) stSslotImpl(x []slotImpl) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 116) {
+		return
+	}
 	for i := range x {
 		e.stslotImpl(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSslotImpl() []slotImpl {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []slotImpl{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]slotImpl)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]slotImpl, n)
+	d.add(x)
 	for i := range x {
 		d.stslotImpl(&x[i])
 	}
@@ -6124,17 +6724,32 @@ func (d *stateDecoder) stSslotImpl() []slotImpl {
 
 func (e *stateEncoder) stSstateBootWhy(x []stateBootWhy) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 177) {
+		return
+	}
 	for i := range x {
 		e.ststateBootWhy(&x[i])
 	}
 }
 
 func (d *stateDecoder) stSstateBootWhy() []stateBootWhy {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []stateBootWhy{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]stateBootWhy)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]stateBootWhy, n)
+	d.add(x)
 	for i := range x {
 		d.ststateBootWhy(&x[i])
 	}
@@ -6143,17 +6758,32 @@ func (d *stateDecoder) stSstateBootWhy() []stateBootWhy {
 
 func (e *stateEncoder) stSstring(x []string) {
 	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 3) {
+		return
+	}
 	for i := range x {
 		e.str(string(x[i]))
 	}
 }
 
 func (d *stateDecoder) stSstring() []string {
-	n := d.w.Len()
+	n := d.w.SliceLen()
 	if n < 0 {
 		return nil
 	}
+	if n == 0 {
+		return []string{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]string)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
 	x := make([]string, n)
+	d.add(x)
 	for i := range x {
 		x[i] = string(d.str())
 	}

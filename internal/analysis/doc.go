@@ -495,10 +495,10 @@
 // once table's inference, written as whether it ran), a field a finished
 // build leaves empty, or one the stdlib's build never sets.
 //
-// Identity is kept. A pointer to a struct and a map are written once and
-// then by their number, keyed by address and type (a struct and its first
-// field share an address), so what the build shares the decoded state
-// shares. A package-level pointer, map or Type, as the package started
+// Identity is kept. A pointer to a struct, a map and a slice that is not
+// empty are written once and then by their number, keyed by address and
+// type (a struct and its first field share an address) and a slice's
+// length too, so what the build shares the decoded state shares. A package-level pointer, map or Type, as the package started
 // (stateGlobals, the singleton primitive types, the fallback Bool and
 // Ordering, pendingDefault), is written by its place in that table and
 // read back as the process's own. AST nodes go through

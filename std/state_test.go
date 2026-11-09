@@ -73,12 +73,23 @@ func TestStdState_ReadsBackAsTheBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("%d modules, %d bytes, encoded in %v", len(st.Files), len(data), time.Since(start))
-	for range 3 {
-		start = time.Now()
-		if _, err := analysis.DecodeStdState(data, dir, nil); err != nil {
+	start = time.Now()
+	if _, err := analysis.DecodeStdState(data, dir, nil); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("decoded in %v", time.Since(start))
+	// Each encoding walks the maps in another order, so what is written
+	// first, and where a slice written before is named, differs: a shared
+	// slice named near the end once failed a length check that assumed
+	// its elements followed it.
+	for i := range 20 {
+		data, err := analysis.EncodeStdState(st, dir)
+		if err != nil {
 			t.Fatal(err)
 		}
-		t.Logf("decoded in %v", time.Since(start))
+		if _, err := analysis.DecodeStdState(data, dir, nil); err != nil {
+			t.Fatalf("encoding %d does not read back: %v", i, err)
+		}
 	}
 	if err := analysis.CheckStdStateRoundTrip(st, dir, "/elsewhere/std"); err != nil {
 		t.Fatal(err)

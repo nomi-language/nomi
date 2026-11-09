@@ -9,6 +9,7 @@ import (
 	"math"
 	"math/big"
 	"reflect"
+	"runtime/debug"
 	"strings"
 	"unsafe"
 
@@ -172,6 +173,8 @@ func encodeStdState(s StdState, dir string, rec *stateRecording) (data []byte, e
 	var out []byte
 	out = append(out, stateMagic...)
 	out = binary.AppendUvarint(out, stateVersion)
+	out = binary.AppendUvarint(out, uint64(len(e.ids)))
+	out = binary.AppendUvarint(out, uint64(e.w.PointerCount()))
 	out = binary.AppendUvarint(out, uint64(len(e.strL)))
 	for _, s := range e.strL {
 		out = binary.AppendUvarint(out, uint64(len(s)))
@@ -195,6 +198,9 @@ func decodeStdState(data []byte, dir string, loader FileLoader, rec *stateRecord
 		return StdState{}, errors.New("analysis: not a stdlib state")
 	}
 	buf := data[len(data)-len(rest):]
+	// Everything read stays live, so a collection while it is read would
+	// find nothing to free.
+	defer debug.SetGCPercent(debug.SetGCPercent(-1))
 	w := astcodec.NewDecoder(buf)
 	d := &stateDecoder{w: w, loader: loader}
 	var st stdState
@@ -202,6 +208,8 @@ func decodeStdState(data []byte, dir string, loader FileLoader, rec *stateRecord
 		if v := w.Uint(); v != stateVersion {
 			d.fail(fmt.Sprintf("version %d, not %d", v, stateVersion))
 		}
+		d.refs = make([]any, 0, d.count())
+		w.Reserve(d.count())
 		d.strs = make([]string, d.count())
 		for i := range d.strs {
 			n := d.count()
@@ -247,6 +255,8 @@ const stateDirMark = "\x00std:"
 type stateKey struct {
 	p    unsafe.Pointer
 	kind int
+	// n is a slice's length.
+	n int
 }
 
 // stateFailure is what the encoder panics with on a state it cannot write.
@@ -275,7 +285,16 @@ func (e *stateEncoder) ref(p unsafe.Pointer, kind int) bool {
 		e.w.Uint(uint64(i))
 		return false
 	}
-	k := stateKey{p, kind}
+	return e.refKey(stateKey{p: p, kind: kind})
+}
+
+// refSlice is ref for a slice of n elements at p, which is no
+// package-level object.
+func (e *stateEncoder) refSlice(p unsafe.Pointer, n, kind int) bool {
+	return e.refKey(stateKey{p: p, kind: kind, n: n})
+}
+
+func (e *stateEncoder) refKey(k stateKey) bool {
 	if id, ok := e.ids[k]; ok {
 		e.w.Uint(uint64(id) + 3)
 		return false
@@ -350,7 +369,7 @@ func (d *stateDecoder) fail(msg string) { d.w.Fail(msg) }
 // count reads a count of things each of which takes a byte at least.
 func (d *stateDecoder) count() int {
 	n := d.w.Uint()
-	if n > uint64(len(d.strs))+1<<40 {
+	if n > uint64(d.w.Remaining()) {
 		d.fail("a count past the data")
 	}
 	return int(n)
@@ -380,7 +399,9 @@ func (d *stateDecoder) ref() (any, bool) {
 	return d.refs[id], false
 }
 
-func (d *stateDecoder) add(v any) { d.refs = append(d.refs, v) }
+func (d *stateDecoder) add(v any) {
+	d.refs = append(d.refs, v)
+}
 
 func (d *stateDecoder) str() string {
 	i := d.w.Uint()

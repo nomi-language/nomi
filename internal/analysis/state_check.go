@@ -30,13 +30,16 @@ func CheckStdStateRoundTrip(s StdState, dir, otherDir string) error {
 	if err != nil {
 		return fmt.Errorf("decoding: %w", err)
 	}
-	c := &stateComparer{dir: dir, other: otherDir, pairs: map[stateCheckKey]unsafe.Pointer{}, seen: map[stateCheckKey]bool{}}
+	c := &stateComparer{dir: dir, other: otherDir, pairs: map[stateCheckKey]unsafe.Pointer{}, slices: map[stateSliceKey]unsafe.Pointer{}, seen: map[stateCheckKey]bool{}}
 	add := func(enc []stateKey, encTypes []reflect.Type, dec []any) error {
 		if len(enc) != len(dec) {
 			return fmt.Errorf("%d pointers written, %d read", len(enc), len(dec))
 		}
 		for i, k := range enc {
 			t := reflect.TypeOf(dec[i])
+			if t.Kind() == reflect.Slice {
+				continue
+			}
 			if encTypes != nil && encTypes[i] != t {
 				return fmt.Errorf("pointer %d written as %s, read as %s", i, encTypes[i], t)
 			}
@@ -85,7 +88,16 @@ type stateCheckKey struct {
 	t reflect.Type
 }
 
+type stateSliceKey struct {
+	p unsafe.Pointer
+	t reflect.Type
+	n int
+}
+
 type stateComparer struct {
+	// slices maps each slice of the encoded state compared to the
+	// elements it was read back as.
+	slices     map[stateSliceKey]unsafe.Pointer
 	dir, other string
 	// pairs maps each pointer and map of the encoded state to what it was
 	// read back as.
@@ -299,6 +311,17 @@ func (c *stateComparer) compare(want, have reflect.Value, path string) {
 		if want.Len() != have.Len() {
 			c.errorf("%s: %d elements read back as %d", path, want.Len(), have.Len())
 			return
+		}
+		if want.Len() > 0 {
+			// Slices that share their elements read back sharing them.
+			k := stateSliceKey{want.UnsafePointer(), want.Type(), want.Len()}
+			if p, ok := c.slices[k]; ok {
+				if p != have.UnsafePointer() {
+					c.errorf("%s: a shared slice read back apart", path)
+				}
+				return
+			}
+			c.slices[k] = have.UnsafePointer()
 		}
 		for i := range want.Len() {
 			c.compare(readable(want.Index(i)), readable(have.Index(i)), fmt.Sprintf("%s[%d]", path, i))

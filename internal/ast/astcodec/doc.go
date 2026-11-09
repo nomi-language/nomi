@@ -8,7 +8,9 @@
 // and requires it to survive.
 //
 // A pointer the tree holds twice is written once and then by its number,
-// so a decoded tree shares what the encoded one shares. Another codec can
+// and so is a slice that is not empty (keyed by its elements' address, its
+// length and its type), so a decoded tree shares what the encoded one
+// shares. Another codec can
 // write nodes into the same stream, through one Encoder and its pointer
 // table, with the exported Value, Len and Struct<Name> methods: the
 // analysis's state codec does (internal/analysis package doc, "The

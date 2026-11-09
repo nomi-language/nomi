@@ -408,8 +408,12 @@ func (g *gen) writeHelper(name string, t types.Type) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		fmt.Fprintf(&b, "func (e *stateEncoder) %s(x %s) {\ne.w.Len(x == nil, len(x))\nfor i := range x {\n%s}\n}\n\n", name, ty, enc)
-		fmt.Fprintf(&b, "func (d *stateDecoder) %s() %s {\nn := d.w.Len()\nif n < 0 {\nreturn nil\n}\nx := make(%s, n)\nfor i := range x {\n%s}\nreturn x\n}\n\n", name, ty, ty, dec)
+		// A slice that is not empty is written once and then by its
+		// number, keyed by its elements' address and its length, so
+		// slices that share their elements read back sharing them.
+		kind := g.kind(ty)
+		fmt.Fprintf(&b, "func (e *stateEncoder) %s(x %s) {\ne.w.Len(x == nil, len(x))\nif len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), %d) {\nreturn\n}\nfor i := range x {\n%s}\n}\n\n", name, ty, kind, enc)
+		fmt.Fprintf(&b, "func (d *stateDecoder) %s() %s {\nn := d.w.SliceLen()\nif n < 0 {\nreturn nil\n}\nif n == 0 {\nreturn %s{}\n}\nif r, fresh := d.ref(); !fresh {\nx, _ := r.(%s)\nif len(x) != n {\nd.fail(\"a shared slice of another length\")\n}\nreturn x\n}\nd.w.Fits(n)\nx := make(%s, n)\nd.add(x)\nfor i := range x {\n%s}\nreturn x\n}\n\n", name, ty, ty, ty, ty, dec)
 		return b.String(), nil
 	case *types.Array:
 		enc, dec, err := g.code(u.Elem(), "x[i]")
