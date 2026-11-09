@@ -7,8 +7,6 @@ pub enum Player {
     O
 }
 
-derive Equatable for Player
-
 /// A cell on the board, `(row, column)`.
 typealias Cell (Int, Int)
 
