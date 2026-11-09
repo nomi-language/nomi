@@ -22,8 +22,6 @@ pub enum State {
     Stopped
 }
 
-derive Equatable for State
-
 /// A command the stopwatch's state does not allow.
 pub enum Error {
     AlreadyRunning
@@ -56,7 +54,7 @@ pub opaque struct Stopwatch {
 impl Stopwatch {
     /// A stopwatch in the ready state, with no time and no laps.
     pub fn new() -> Stopwatch {
-        Stopwatch{state: .Ready, current: no_time, laps: []}
+        .{state: .Ready, current: no_time, laps: []}
     }
 
     /// Starts timing from the ready state, or resumes it from the stopped one.
@@ -143,8 +141,6 @@ enum Step {
     Total Duration
     PreviousLaps List<Duration>
 }
-
-derive Equatable for Step
 
 /// Runs each step on a new stopwatch, in turn, and answers the steps as
 /// they happened. A run that does what every step says answers the steps it

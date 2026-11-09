@@ -19,8 +19,6 @@ pub enum Tree<T> {
     Node {left: Tree<T>, value: T, right: Tree<T>}
 }
 
-derive Equatable for Tree<T>
-
 /// Why two traversals describe no tree.
 pub enum Error {
     DifferentLengths

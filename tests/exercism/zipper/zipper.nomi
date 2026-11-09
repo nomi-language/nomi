@@ -9,8 +9,6 @@ pub struct Tree<T> {
     right: Maybe<Tree<T>>
 }
 
-derive Equatable for Tree<T>
-
 /// A tree seen from one of its nodes, the focus. The zipper holds the focus
 /// subtree and the path back to the root, nearest parent first, so moving
 /// the focus or changing it rebuilds only the nodes on that path.
@@ -26,14 +24,10 @@ enum Crumb<T> {
     FromRight {value: T, left: Maybe<Tree<T>>}
 }
 
-derive Equatable for Crumb<T>
-
-derive Equatable for Zipper<T>
-
 impl Zipper<T> {
     /// A zipper on `tree` with its root in focus.
     pub fn from_tree(tree: Tree<T>) -> Zipper<T> {
-        Zipper{focus: tree, path: []}
+        .{focus: tree, path: []}
     }
 
     /// The whole tree, whatever the focus.

@@ -89,8 +89,6 @@ enum Step {
     Reverse
 }
 
-derive Equatable for Step
-
 /// Runs each step's operation on the list built from `values`, in turn, and
 /// answers the steps as they happened. A list that does what every step
 /// says answers the steps it was given.

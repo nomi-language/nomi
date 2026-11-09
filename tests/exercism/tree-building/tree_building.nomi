@@ -13,8 +13,6 @@ pub struct Node {
     children: List<Node> = []
 }
 
-derive Equatable for Node
-
 /// Why the records do not make a tree.
 pub enum Error {
     RootHasParent
