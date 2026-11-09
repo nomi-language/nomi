@@ -173,6 +173,10 @@ test result: ok. 1 passed, 0 failed
   errors. A file's name reaches only its file-level functions, never one
   declared in an `impl`: `duration.seconds(1)` is an error, and
   `Duration.seconds(1)` is the call.
+- A parameter used only through one interface, whose type appears nowhere
+  else in the signature, takes the interface: `fn label(value: Named)`. A
+  type parameter is for a type that comes back, in another parameter, the
+  result or another type: `fn larger<T>(a: T, b: T) -> T where T: Comparable`.
 
 ```nomi-run
 enum Shape {
@@ -206,8 +210,8 @@ impl Named for Shape {
 
 type UserId Int
 
-fn label<T>(value: T) -> String where T: Named {
-    "a ${T.name(value)}"
+fn label(value: Named) -> String {
+    "a ${Named.name(value)}"
 }
 
 test "types and calls" {
