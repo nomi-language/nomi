@@ -352,7 +352,7 @@ derive ToJson for Todo
 fn create_todo(request: Request) -> Result<Response, http.Error> {
     input: NewTodo = Request.json_as(request)?
     todo = Todo{id: 1, title: input.title}
-    Ok(Response{status: Status.created, body: .Json(ToJson.to_json(todo))})
+    Ok(Response.json(todo, status: Status.created))
 }
 
 test "a todo is created from its JSON" {

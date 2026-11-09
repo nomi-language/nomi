@@ -161,7 +161,7 @@ pub fn list_todos(Request) -> Response {
         Todo{id: 2, title: "Write the page", done: False},
     ]
 
-    Response{body: .Json(ToJson.to_json(todos))}
+    Response.json(todos)
 }
 
 fn main() {
@@ -293,7 +293,7 @@ pub fn list_todos(Request) -> Response {
         Todo{id: 2, title: "Write the page", done: False},
     ]
 
-    Response{body: .Json(ToJson.to_json(todos))}
+    Response.json(todos)
 }
 
 // FILE: web/dist/index.html
