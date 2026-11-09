@@ -44,6 +44,10 @@ type config struct {
 	// allowUnusedBindings drops unused-binding errors. See
 	// WithUnusedBindingsAllowed.
 	allowUnusedBindings bool
+	// standalone marks an in-memory entry that is no file of the project
+	// at projectRoot: compiler.run's nested program (frontend.Config's
+	// StandaloneEntry).
+	standalone bool
 	// session is the REPL session a program is loaded for: it provides the
 	// session's host functions and keeps earlier inputs' imports legal.
 	session *Session
@@ -194,6 +198,7 @@ func (c *config) frontendConfig() (frontend.Config, error) {
 		UnmetHint:           "answer them from a host table passed with vmhost.WithHosts.",
 		AllowUnusedImports:  c.session != nil,
 		AllowUnusedBindings: c.allowUnusedBindings,
+		StandaloneEntry:     c.standalone,
 	}, nil
 }
 
