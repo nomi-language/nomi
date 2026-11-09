@@ -37,7 +37,6 @@ var keywordPurposes = map[string][2]string{
 	"tap":         {"a pipe stage run for its effect", "peek"},
 	"test":        {"declares a test", "check"},
 	"then":        {"a pipe stage that applies a function", "next"},
-	"todo":        {"a placeholder for unwritten code", "item"},
 	"type":        {"declares a distinct type", "kind"},
 	"typealias":   {"declares another name for a type", "alias"},
 	"unreachable": {"marks code that cannot run", "never"},

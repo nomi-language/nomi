@@ -160,3 +160,28 @@ func TestTodos_ListsEveryTodoInSourceOrder(t *testing.T) {
 func todoSite(td *ast.Todo) string {
 	return fmt.Sprintf("%d:%d %q", td.Line, td.Col, td.ReasonText())
 }
+
+// A bare `todo` in the scope of a binding named `todo` reads the binding:
+// resolution puts an identifier in its place, referring to the binding. One
+// outside every such scope, and one with a reason, stay placeholders.
+func TestTodo_InABindingsScopeReadsTheBinding(t *testing.T) {
+	src := "fn apply(todo: Int) -> Int {\n    todo + 1\n}\n\nfn pick(m: Maybe<Int>) -> Int {\n    case m {\n        Some(todo) -> todo\n        None -> todo\n    }\n}\n\nfn later(todo: Int) -> Int {\n    todo \"reasoned\"\n}\n"
+	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
+	if len(perrs) > 0 {
+		t.Fatalf("parse: %v", perrs)
+	}
+	before := len(analysis.Todos(nodes))
+	fa := analysis.BuildFile(nodes)
+	var got []string
+	for _, td := range analysis.Todos(nodes) {
+		got = append(got, todoSite(td))
+	}
+	if want := []string{`8:17 ""`, `13:5 "reasoned"`}; before != 4 || strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("Todos before %d, after %q; want 4, then %q", before, got, want)
+	}
+	for _, at := range []analysis.Pos{{Line: 2, Col: 5}, {Line: 7, Col: 23}} {
+		if sym := fa.References[at]; sym == nil || sym.Name != "todo" {
+			t.Errorf("%v refers to %+v, want the binding `todo`", at, sym)
+		}
+	}
+}

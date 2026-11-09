@@ -6,6 +6,11 @@
 ; Identifiers (default)
 (identifier) @variable
 (type_identifier) @type
+; A bare `todo` read as a value: the placeholder, unless a binding named
+; `todo` is in scope, which only the compiler knows. Its names (a parameter,
+; a field, a function) match their own patterns below, which win.
+((identifier) @keyword
+  (#eq? @keyword "todo"))
 
 ; === Operators and punctuation ===
 

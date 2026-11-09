@@ -181,13 +181,13 @@ These words are reserved and cannot name anything:
 `and`, `as`, `assert`, `break`, `case`, `continue`, `dbg`, `defer`, `else`,
 `enum`, `export`, `extern`, `fn`, `for`, `if`, `impl`, `import`, `in`,
 `interface`, `is`, `not`, `once`, `opaque`, `or`, `pub`, `refute`,
-`return`, `self`, `struct`, `tap`, `test`, `then`, `todo`, `type`,
+`return`, `self`, `struct`, `tap`, `test`, `then`, `type`,
 `typealias`, `unreachable`, `when`, `where`, `with`.
 
 One written as a parameter, a binding, a field or a function's name is the
-error `` `todo` is a keyword (a placeholder for unwritten code), so it
-can't name a parameter; name it something else, such as `item` ``, which
-says what the word is for and offers another name.
+error `` `type` is a keyword (declares a distinct type), so it can't name a
+binding; name it something else, such as `kind` ``, which says what the
+word is for and offers another name.
 
 `when` stands only before an arm's guard (§10 *Guards*). `extern` has no
 construct: `extern fn` is the error
@@ -198,7 +198,23 @@ construct: `extern fn` is the error
 These words have a meaning only where their construct stands, and are
 ordinary names elsewhere: `host` (§19), `open` (§12), `embeds` (§4),
 `phrase`, `noun` and `embed` (§18), `concurrent` (§16), and `group`,
-`clock`, `boot`, `setup` and `subtests` (§17).
+`clock`, `boot`, `setup` and `subtests` (§17), and `todo` (§11).
+
+`todo` names anything a name can: a parameter, a binding, a field, a
+function, a pattern's binding, an import. Read as a value, a bare `todo` is
+the placeholder unless a binding named `todo` is in scope, and then it reads
+that binding:
+
+```nomi
+fn apply(todo: Todo) -> Todo {
+    todo
+}
+```
+
+returns its argument. Inside that scope the placeholder is written with a
+reason, `todo "apply the patch"`, which is always the placeholder. A
+function named `todo` is such a binding throughout its file and in a file
+that imports it by name.
 
 `derive`, `gopkg` and `go` may name a parameter or a binding, but a
 statement that begins with one of them always starts that declaration. So
@@ -5641,6 +5657,9 @@ fn parse(text: String) -> Int {
   they scope over holds one.
 - **Builds.** `nomi build` refuses a program that holds a `todo`
   ([tooling reference](/tooling/building/#executables)).
+- **A name.** `todo` is a contextual keyword (§2 *Keywords*): a bare `todo`
+  in the scope of a binding named `todo` reads the binding, and `todo
+  "reason"` is the placeholder everywhere.
 
 ### Unreachable code: `unreachable`
 

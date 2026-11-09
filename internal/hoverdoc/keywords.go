@@ -190,7 +190,7 @@ var keywordDocs = []keywordDoc{
 		text: "A pipe stage that applies the lambda or capture to the piped value, as `(fn v -> body)(value)` would.",
 		link: "/pipes/#the-then-stage", existing: typedKeyword},
 	{word: "todo", form: "todo\ntodo \"reason\"",
-		text: "A placeholder for code not written yet. It has the type its position expects and traps when reached, and `nomi build` refuses a program that holds one.",
+		text: "A placeholder for code not written yet. It has the type its position expects and traps when reached, and `nomi build` refuses a program that holds one. `todo` is a contextual keyword: it can name a parameter, binding or field, and a bare `todo` in that binding's scope reads it.",
 		link: "/functions-and-lambdas/#unwritten-code"},
 	{word: "type", form: "type Name Inner",
 		text: "Declares a distinct type: a new nominal type over its representation, which is a tuple, a generic or single type, a function type, or nothing for a zero-sized type. `Name(value)` wraps a value and the pattern `Name(x)` unwraps one.",
@@ -645,6 +645,15 @@ func (k *keywordSite) context() (context, extra string, isKeyword bool) {
 	case "concurrent":
 		return "", "", k.declaredAt(func(n ast.Node) (int, int) {
 			if d, ok := n.(*ast.ConcurrentBlock); ok {
+				return d.Line, d.Col
+			}
+			return 0, 0
+		})
+	case "todo":
+		// The placeholder; a `todo` that reads a binding named `todo` is
+		// an identifier by now and gets the binding's hover.
+		return "", "", k.declaredAt(func(n ast.Node) (int, int) {
+			if d, ok := n.(*ast.Todo); ok {
 				return d.Line, d.Col
 			}
 			return 0, 0

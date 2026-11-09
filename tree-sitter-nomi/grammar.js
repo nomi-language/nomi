@@ -70,6 +70,12 @@ module.exports = grammar({
     // line after a space (`rows |> subtests (input, want) { ... }`), as the
     // Go parser reads it. `x |> subtests(y)` leaves it an identifier.
     $._subtests_stage_keyword,
+    // The contextual keyword `todo` with its reason, emitted only when a
+    // string follows it on its line (`todo "parse the header"`). A bare
+    // `todo` is an identifier: the compiler reads it as the placeholder or,
+    // in the scope of a binding named `todo`, as that binding, which only
+    // resolution can tell apart.
+    $._todo_keyword,
   ],
 
   word: $ => $.identifier,
@@ -2151,9 +2157,10 @@ module.exports = grammar({
     _not_stage: $ => prec.right(7, seq('not', choice($._expression, alias($._not_stage, $.unary_expression)))),
     pipe_expression: $ => prec.left(6, seq($._expression, '|>', choice($.bare_assertion, $.assertion, $._expression, alias($._not_stage, $.unary_expression), $.pipe_if_expression, $.then_stage, $.tap_stage))),
     dbg_expression: $ => prec.right(1, seq('dbg', optional(seq($._same_line, field('value', $._expression))))),
-    // A placeholder for code not yet written: `todo` or `todo "reason"`. The
-    // reason is a string literal; the compiler rejects an interpolated one.
-    todo_expression: $ => prec.right(1, seq('todo', optional(seq($._same_line, field('reason', choice($.string, $.triple_string, $.raw_string)))))),
+    // A placeholder for code not yet written, with its reason:
+    // `todo "reason"`. The reason is a string literal; the compiler rejects
+    // an interpolated one. A bare `todo` parses as an identifier.
+    todo_expression: $ => prec.right(1, seq(alias($._todo_keyword, 'todo'), $._same_line, field('reason', choice($.string, $.triple_string, $.raw_string)))),
     // The program's claim that it never reaches a point:
     // `unreachable "reason"`. The reason is required and starts on the
     // keyword's line; the compiler rejects an interpolated one.

@@ -16685,7 +16685,7 @@
     "fields": {
       "reason": {
         "multiple": false,
-        "required": false,
+        "required": true,
         "types": [
           {
             "type": "raw_string",

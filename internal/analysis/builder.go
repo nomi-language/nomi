@@ -893,7 +893,11 @@ func buildFileWithStdlibAtPath(nodes []ast.Node, primitives *Scope, modules map[
 }
 
 type builder struct {
-	file              *FileAnalysis
+	file *FileAnalysis
+	// boundTodos maps each bare `todo` walked inside the scope of a binding
+	// named `todo` to the identifier it reads, which buildModuleBodies
+	// puts in its place once the walk ends (spec §2 *Keywords*).
+	boundTodos        map[ast.Node]ast.Node
 	modules           map[string]*Scope        // module name -> scope (stdlib + resolved user modules)
 	moduleSyms        map[string]*Symbol       // module name -> synthetic symbol for go-to-def
 	blockImports      map[*ast.ImportStmt]bool // imports at the top of a block, which bind only inside it
@@ -1598,6 +1602,31 @@ func (b *builder) buildModuleBodies(nodes []ast.Node, scope *Scope) {
 			b.walkNode(node, scope)
 		}
 	}
+	if len(b.boundTodos) > 0 {
+		ast.Replace(nodes, b.boundTodos)
+		b.boundTodos = nil
+	}
+}
+
+// boundTodo is the identifier a bare `todo` reads when a binding named
+// `todo` is in scope, recorded as a reference to that binding, or nil when
+// none is and the `todo` is the placeholder. The `todo` is replaced by the
+// identifier when buildModuleBodies' walk ends.
+func (b *builder) boundTodo(n *ast.Todo, scope *Scope) *ast.Ident {
+	if n.Reason != nil {
+		return nil
+	}
+	sym := scope.Lookup("todo")
+	if sym == nil {
+		return nil
+	}
+	id := &ast.Ident{TriviaCarrier: n.TriviaCarrier, SpanCarrier: n.SpanCarrier, Name: "todo", Line: n.Line, Col: n.Col}
+	b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
+	if b.boundTodos == nil {
+		b.boundTodos = map[ast.Node]ast.Node{}
+	}
+	b.boundTodos[n] = id
+	return id
 }
 
 // qualifiedTypeMember is the name t names after its qualifier: the owner
@@ -4711,6 +4740,9 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 			b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
 		}
 
+	case *ast.Todo:
+		b.boundTodo(n, scope)
+
 	case *ast.FilePath:
 		b.walkFilePath(n, scope, "")
 
@@ -4754,6 +4786,13 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		}
 
 	case *ast.FieldAccess:
+		// `todo.title` on a binding named `todo`: the object is the
+		// binding's identifier before the module lookup below reads it.
+		if td, ok := n.Object.(*ast.Todo); ok {
+			if id := b.boundTodo(td, scope); id != nil {
+				n.Object = id
+			}
+		}
 		if obj, ok := n.Object.(*ast.TypeIdent); ok {
 			if modSym := b.synthStdFileQualifier(obj); modSym != nil {
 				b.file.References[Pos{Line: obj.Line, Col: obj.Col}] = modSym

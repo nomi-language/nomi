@@ -11225,46 +11225,38 @@
         "type": "SEQ",
         "members": [
           {
-            "type": "STRING",
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_todo_keyword"
+            },
+            "named": false,
             "value": "todo"
           },
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SEQ",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "_same_line"
-                  },
-                  {
-                    "type": "FIELD",
-                    "name": "reason",
-                    "content": {
-                      "type": "CHOICE",
-                      "members": [
-                        {
-                          "type": "SYMBOL",
-                          "name": "string"
-                        },
-                        {
-                          "type": "SYMBOL",
-                          "name": "triple_string"
-                        },
-                        {
-                          "type": "SYMBOL",
-                          "name": "raw_string"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              },
-              {
-                "type": "BLANK"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "_same_line"
+          },
+          {
+            "type": "FIELD",
+            "name": "reason",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "string"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "triple_string"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "raw_string"
+                }
+              ]
+            }
           }
         ]
       }
@@ -13079,6 +13071,10 @@
     {
       "type": "SYMBOL",
       "name": "_subtests_stage_keyword"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_todo_keyword"
     }
   ],
   "inline": [],

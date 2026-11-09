@@ -3162,9 +3162,6 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		}
 		return &ast.Dbg{Expr: expr, Line: tok.Line, Col: tok.Col}, nil
 
-	case token.TODO:
-		return p.parseTodo()
-
 	case token.UNREACHABLE:
 		return p.parseUnreachable()
 
@@ -3248,6 +3245,14 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// interface bodies (and `embeds` after a struct/enum head).
 		if tok.Type == token.IDENT && tok.Lexeme == "concurrent" && p.pos+1 < len(p.tokens) && p.tokens[p.pos+1].Type == token.LBRACE {
 			return p.parseConcurrentBlock()
+		}
+		// Contextual keyword: `todo` read as a value is the placeholder
+		// (spec §2 *Keywords*). A bare one inside the scope of a binding
+		// named `todo` reads that binding instead: resolution, which knows
+		// the scopes, turns it into an identifier (the analysis
+		// builder's boundTodo).
+		if tok.Type == token.IDENT && tok.Lexeme == "todo" {
+			return p.parseTodo()
 		}
 		// A MODULE-QUALIFIED LIST-ATTACH HEAD. `shapes.Bag.Items[1, 2]`
 		// names a list-payload variant or a list-distinct type through the
