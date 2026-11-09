@@ -411,6 +411,10 @@ func (g *gen) file() ([]byte, error) {
 			}
 			fmt.Fprintf(&structs, "func (e *Encoder) struct%s(x *ast.%s) {\n%s}\n\n", name, name, eb.String())
 			fmt.Fprintf(&structs, "func (d *Decoder) struct%s(x *ast.%s) {\n%s}\n\n", name, name, db.String())
+			// Exported, for a codec of values that hold an AST struct in
+			// place (analysis's state codec).
+			fmt.Fprintf(&structs, "// Struct%s writes *x in place.\nfunc (e *Encoder) Struct%s(x *ast.%s) { e.struct%s(x) }\n\n", name, name, name, name)
+			fmt.Fprintf(&structs, "// Struct%s reads into *x what Encoder.Struct%s wrote.\nfunc (d *Decoder) Struct%s(x *ast.%s) { d.struct%s(x) }\n\n", name, name, name, name, name)
 		}
 	}
 

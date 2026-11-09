@@ -2128,6 +2128,12 @@ func (d *Decoder) structAnonStructType(x *ast.AnonStructType) {
 	x.Col = int(d.int())
 }
 
+// StructAnonStructType writes *x in place.
+func (e *Encoder) StructAnonStructType(x *ast.AnonStructType) { e.structAnonStructType(x) }
+
+// StructAnonStructType reads into *x what Encoder.StructAnonStructType wrote.
+func (d *Decoder) StructAnonStructType(x *ast.AnonStructType) { d.structAnonStructType(x) }
+
 func (e *Encoder) structAsPattern(x *ast.AsPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2152,6 +2158,12 @@ func (d *Decoder) structAsPattern(x *ast.AsPattern) {
 	x.Col = int(d.int())
 }
 
+// StructAsPattern writes *x in place.
+func (e *Encoder) StructAsPattern(x *ast.AsPattern) { e.structAsPattern(x) }
+
+// StructAsPattern reads into *x what Encoder.StructAsPattern wrote.
+func (d *Decoder) StructAsPattern(x *ast.AsPattern) { d.structAsPattern(x) }
+
 func (e *Encoder) structAscription(x *ast.Ascription) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2174,6 +2186,12 @@ func (d *Decoder) structAscription(x *ast.Ascription) {
 	x.Col = int(d.int())
 }
 
+// StructAscription writes *x in place.
+func (e *Encoder) StructAscription(x *ast.Ascription) { e.structAscription(x) }
+
+// StructAscription reads into *x what Encoder.StructAscription wrote.
+func (d *Decoder) StructAscription(x *ast.Ascription) { d.structAscription(x) }
+
 func (e *Encoder) structAssertion(x *ast.Assertion) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2195,6 +2213,12 @@ func (d *Decoder) structAssertion(x *ast.Assertion) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructAssertion writes *x in place.
+func (e *Encoder) StructAssertion(x *ast.Assertion) { e.structAssertion(x) }
+
+// StructAssertion reads into *x what Encoder.StructAssertion wrote.
+func (d *Decoder) StructAssertion(x *ast.Assertion) { d.structAssertion(x) }
 
 func (e *Encoder) structAttachedTest(x *ast.AttachedTest) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2245,6 +2269,12 @@ func (d *Decoder) structAttachedTest(x *ast.AttachedTest) {
 	x.EndCol = int(d.int())
 }
 
+// StructAttachedTest writes *x in place.
+func (e *Encoder) StructAttachedTest(x *ast.AttachedTest) { e.structAttachedTest(x) }
+
+// StructAttachedTest reads into *x what Encoder.StructAttachedTest wrote.
+func (d *Decoder) StructAttachedTest(x *ast.AttachedTest) { d.structAttachedTest(x) }
+
 func (e *Encoder) structBinary(x *ast.Binary) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2271,6 +2301,12 @@ func (d *Decoder) structBinary(x *ast.Binary) {
 	x.Col = int(d.int())
 }
 
+// StructBinary writes *x in place.
+func (e *Encoder) StructBinary(x *ast.Binary) { e.structBinary(x) }
+
+// StructBinary reads into *x what Encoder.StructBinary wrote.
+func (d *Decoder) StructBinary(x *ast.Binary) { d.structBinary(x) }
+
 func (e *Encoder) structBinding(x *ast.Binding) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2294,6 +2330,12 @@ func (d *Decoder) structBinding(x *ast.Binding) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructBinding writes *x in place.
+func (e *Encoder) StructBinding(x *ast.Binding) { e.structBinding(x) }
+
+// StructBinding reads into *x what Encoder.StructBinding wrote.
+func (d *Decoder) StructBinding(x *ast.Binding) { d.structBinding(x) }
 
 func (e *Encoder) structBindingElse(x *ast.BindingElse) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2340,6 +2382,12 @@ func (d *Decoder) structBindingElse(x *ast.BindingElse) {
 	x.EndCol = int(d.int())
 }
 
+// StructBindingElse writes *x in place.
+func (e *Encoder) StructBindingElse(x *ast.BindingElse) { e.structBindingElse(x) }
+
+// StructBindingElse reads into *x what Encoder.StructBindingElse wrote.
+func (d *Decoder) StructBindingElse(x *ast.BindingElse) { d.structBindingElse(x) }
+
 func (e *Encoder) structBlock(x *ast.Block) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2370,6 +2418,12 @@ func (d *Decoder) structBlock(x *ast.Block) {
 	x.EndCol = int(d.int())
 }
 
+// StructBlock writes *x in place.
+func (e *Encoder) StructBlock(x *ast.Block) { e.structBlock(x) }
+
+// StructBlock reads into *x what Encoder.StructBlock wrote.
+func (d *Decoder) StructBlock(x *ast.Block) { d.structBlock(x) }
+
 func (e *Encoder) structBreak(x *ast.Break) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2387,6 +2441,12 @@ func (d *Decoder) structBreak(x *ast.Break) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructBreak writes *x in place.
+func (e *Encoder) StructBreak(x *ast.Break) { e.structBreak(x) }
+
+// StructBreak reads into *x what Encoder.StructBreak wrote.
+func (d *Decoder) StructBreak(x *ast.Break) { d.structBreak(x) }
 
 func (e *Encoder) structCall(x *ast.Call) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2444,6 +2504,12 @@ func (d *Decoder) structCall(x *ast.Call) {
 	x.Col = int(d.int())
 }
 
+// StructCall writes *x in place.
+func (e *Encoder) StructCall(x *ast.Call) { e.structCall(x) }
+
+// StructCall reads into *x what Encoder.StructCall wrote.
+func (d *Decoder) StructCall(x *ast.Call) { d.structCall(x) }
+
 func (e *Encoder) structCapture(x *ast.Capture) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2461,6 +2527,12 @@ func (d *Decoder) structCapture(x *ast.Capture) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructCapture writes *x in place.
+func (e *Encoder) StructCapture(x *ast.Capture) { e.structCapture(x) }
+
+// StructCapture reads into *x what Encoder.StructCapture wrote.
+func (d *Decoder) StructCapture(x *ast.Capture) { d.structCapture(x) }
 
 func (e *Encoder) structCase(x *ast.Case) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2492,6 +2564,12 @@ func (d *Decoder) structCase(x *ast.Case) {
 	x.Col = int(d.int())
 }
 
+// StructCase writes *x in place.
+func (e *Encoder) StructCase(x *ast.Case) { e.structCase(x) }
+
+// StructCase reads into *x what Encoder.StructCase wrote.
+func (d *Decoder) StructCase(x *ast.Case) { d.structCase(x) }
+
 func (e *Encoder) structCaseBranch(x *ast.CaseBranch) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2522,6 +2600,12 @@ func (d *Decoder) structCaseBranch(x *ast.CaseBranch) {
 	x.EndCol = int(d.int())
 }
 
+// StructCaseBranch writes *x in place.
+func (e *Encoder) StructCaseBranch(x *ast.CaseBranch) { e.structCaseBranch(x) }
+
+// StructCaseBranch reads into *x what Encoder.StructCaseBranch wrote.
+func (d *Decoder) StructCaseBranch(x *ast.CaseBranch) { d.structCaseBranch(x) }
+
 func (e *Encoder) structCodepointLit(x *ast.CodepointLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2539,6 +2623,12 @@ func (d *Decoder) structCodepointLit(x *ast.CodepointLit) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructCodepointLit writes *x in place.
+func (e *Encoder) StructCodepointLit(x *ast.CodepointLit) { e.structCodepointLit(x) }
+
+// StructCodepointLit reads into *x what Encoder.StructCodepointLit wrote.
+func (d *Decoder) StructCodepointLit(x *ast.CodepointLit) { d.structCodepointLit(x) }
 
 func (e *Encoder) structConcurrentBlock(x *ast.ConcurrentBlock) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2567,6 +2657,12 @@ func (d *Decoder) structConcurrentBlock(x *ast.ConcurrentBlock) {
 	x.Col = int(d.int())
 }
 
+// StructConcurrentBlock writes *x in place.
+func (e *Encoder) StructConcurrentBlock(x *ast.ConcurrentBlock) { e.structConcurrentBlock(x) }
+
+// StructConcurrentBlock reads into *x what Encoder.StructConcurrentBlock wrote.
+func (d *Decoder) StructConcurrentBlock(x *ast.ConcurrentBlock) { d.structConcurrentBlock(x) }
+
 func (e *Encoder) structContinue(x *ast.Continue) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2585,6 +2681,12 @@ func (d *Decoder) structContinue(x *ast.Continue) {
 	x.Col = int(d.int())
 }
 
+// StructContinue writes *x in place.
+func (e *Encoder) StructContinue(x *ast.Continue) { e.structContinue(x) }
+
+// StructContinue reads into *x what Encoder.StructContinue wrote.
+func (d *Decoder) StructContinue(x *ast.Continue) { d.structContinue(x) }
+
 func (e *Encoder) structCurrentValue(x *ast.CurrentValue) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2598,6 +2700,12 @@ func (d *Decoder) structCurrentValue(x *ast.CurrentValue) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructCurrentValue writes *x in place.
+func (e *Encoder) StructCurrentValue(x *ast.CurrentValue) { e.structCurrentValue(x) }
+
+// StructCurrentValue reads into *x what Encoder.StructCurrentValue wrote.
+func (d *Decoder) StructCurrentValue(x *ast.CurrentValue) { d.structCurrentValue(x) }
 
 func (e *Encoder) structDbg(x *ast.Dbg) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2617,6 +2725,12 @@ func (d *Decoder) structDbg(x *ast.Dbg) {
 	x.Col = int(d.int())
 }
 
+// StructDbg writes *x in place.
+func (e *Encoder) StructDbg(x *ast.Dbg) { e.structDbg(x) }
+
+// StructDbg reads into *x what Encoder.StructDbg wrote.
+func (d *Decoder) StructDbg(x *ast.Dbg) { d.structDbg(x) }
+
 func (e *Encoder) structDecimalLit(x *ast.DecimalLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2632,6 +2746,12 @@ func (d *Decoder) structDecimalLit(x *ast.DecimalLit) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructDecimalLit writes *x in place.
+func (e *Encoder) StructDecimalLit(x *ast.DecimalLit) { e.structDecimalLit(x) }
+
+// StructDecimalLit reads into *x what Encoder.StructDecimalLit wrote.
+func (d *Decoder) StructDecimalLit(x *ast.DecimalLit) { d.structDecimalLit(x) }
 
 func (e *Encoder) structDecorator(x *ast.Decorator) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2665,6 +2785,12 @@ func (d *Decoder) structDecorator(x *ast.Decorator) {
 	x.Col = int(d.int())
 }
 
+// StructDecorator writes *x in place.
+func (e *Encoder) StructDecorator(x *ast.Decorator) { e.structDecorator(x) }
+
+// StructDecorator reads into *x what Encoder.StructDecorator wrote.
+func (d *Decoder) StructDecorator(x *ast.Decorator) { d.structDecorator(x) }
+
 func (e *Encoder) structDefer(x *ast.Defer) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2688,6 +2814,12 @@ func (d *Decoder) structDefer(x *ast.Defer) {
 	x.OnLine = int(d.int())
 	x.OnCol = int(d.int())
 }
+
+// StructDefer writes *x in place.
+func (e *Encoder) StructDefer(x *ast.Defer) { e.structDefer(x) }
+
+// StructDefer reads into *x what Encoder.StructDefer wrote.
+func (d *Decoder) StructDefer(x *ast.Defer) { d.structDefer(x) }
 
 func (e *Encoder) structDistinctDestructure(x *ast.DistinctDestructure) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2726,6 +2858,16 @@ func (d *Decoder) structDistinctDestructure(x *ast.DistinctDestructure) {
 	x.Col = int(d.int())
 }
 
+// StructDistinctDestructure writes *x in place.
+func (e *Encoder) StructDistinctDestructure(x *ast.DistinctDestructure) {
+	e.structDistinctDestructure(x)
+}
+
+// StructDistinctDestructure reads into *x what Encoder.StructDistinctDestructure wrote.
+func (d *Decoder) StructDistinctDestructure(x *ast.DistinctDestructure) {
+	d.structDistinctDestructure(x)
+}
+
 func (e *Encoder) structDotVariant(x *ast.DotVariant) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2744,6 +2886,12 @@ func (d *Decoder) structDotVariant(x *ast.DotVariant) {
 	x.ResolvedEnum = string(d.string())
 }
 
+// StructDotVariant writes *x in place.
+func (e *Encoder) StructDotVariant(x *ast.DotVariant) { e.structDotVariant(x) }
+
+// StructDotVariant reads into *x what Encoder.StructDotVariant wrote.
+func (d *Decoder) StructDotVariant(x *ast.DotVariant) { d.structDotVariant(x) }
+
 func (e *Encoder) structDotVariantType(x *ast.DotVariantType) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2761,6 +2909,12 @@ func (d *Decoder) structDotVariantType(x *ast.DotVariantType) {
 	x.Col = int(d.int())
 	x.ResolvedEnum = string(d.string())
 }
+
+// StructDotVariantType writes *x in place.
+func (e *Encoder) StructDotVariantType(x *ast.DotVariantType) { e.structDotVariantType(x) }
+
+// StructDotVariantType reads into *x what Encoder.StructDotVariantType wrote.
+func (d *Decoder) StructDotVariantType(x *ast.DotVariantType) { d.structDotVariantType(x) }
 
 func (e *Encoder) structEmbedDecl(x *ast.EmbedDecl) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2811,6 +2965,12 @@ func (d *Decoder) structEmbedDecl(x *ast.EmbedDecl) {
 	x.NameCol = int(d.int())
 }
 
+// StructEmbedDecl writes *x in place.
+func (e *Encoder) StructEmbedDecl(x *ast.EmbedDecl) { e.structEmbedDecl(x) }
+
+// StructEmbedDecl reads into *x what Encoder.StructEmbedDecl wrote.
+func (d *Decoder) StructEmbedDecl(x *ast.EmbedDecl) { d.structEmbedDecl(x) }
+
 func (e *Encoder) structEmbeddedFiles(x *ast.EmbeddedFiles) {
 	e.structSpanCarrier(&x.SpanCarrier)
 	e.len(x.Files == nil, len(x.Files))
@@ -2832,6 +2992,12 @@ func (d *Decoder) structEmbeddedFiles(x *ast.EmbeddedFiles) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructEmbeddedFiles writes *x in place.
+func (e *Encoder) StructEmbeddedFiles(x *ast.EmbeddedFiles) { e.structEmbeddedFiles(x) }
+
+// StructEmbeddedFiles reads into *x what Encoder.StructEmbeddedFiles wrote.
+func (d *Decoder) StructEmbeddedFiles(x *ast.EmbeddedFiles) { d.structEmbeddedFiles(x) }
 
 func (e *Encoder) structEnumDef(x *ast.EnumDef) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -2927,6 +3093,12 @@ func (d *Decoder) structEnumDef(x *ast.EnumDef) {
 	x.Col = int(d.int())
 }
 
+// StructEnumDef writes *x in place.
+func (e *Encoder) StructEnumDef(x *ast.EnumDef) { e.structEnumDef(x) }
+
+// StructEnumDef reads into *x what Encoder.StructEnumDef wrote.
+func (d *Decoder) StructEnumDef(x *ast.EnumDef) { d.structEnumDef(x) }
+
 func (e *Encoder) structEnumPattern(x *ast.EnumPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -2952,6 +3124,12 @@ func (d *Decoder) structEnumPattern(x *ast.EnumPattern) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructEnumPattern writes *x in place.
+func (e *Encoder) StructEnumPattern(x *ast.EnumPattern) { e.structEnumPattern(x) }
+
+// StructEnumPattern reads into *x what Encoder.StructEnumPattern wrote.
+func (d *Decoder) StructEnumPattern(x *ast.EnumPattern) { d.structEnumPattern(x) }
 
 func (e *Encoder) structEnumVariant(x *ast.EnumVariant) {
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3019,6 +3197,12 @@ func (d *Decoder) structEnumVariant(x *ast.EnumVariant) {
 	x.Col = int(d.int())
 }
 
+// StructEnumVariant writes *x in place.
+func (e *Encoder) StructEnumVariant(x *ast.EnumVariant) { e.structEnumVariant(x) }
+
+// StructEnumVariant reads into *x what Encoder.StructEnumVariant wrote.
+func (d *Decoder) StructEnumVariant(x *ast.EnumVariant) { d.structEnumVariant(x) }
+
 func (e *Encoder) structErrorNode(x *ast.ErrorNode) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3039,6 +3223,12 @@ func (d *Decoder) structErrorNode(x *ast.ErrorNode) {
 	x.EndCol = int(d.int())
 }
 
+// StructErrorNode writes *x in place.
+func (e *Encoder) StructErrorNode(x *ast.ErrorNode) { e.structErrorNode(x) }
+
+// StructErrorNode reads into *x what Encoder.StructErrorNode wrote.
+func (d *Decoder) StructErrorNode(x *ast.ErrorNode) { d.structErrorNode(x) }
+
 func (e *Encoder) structExprStmt(x *ast.ExprStmt) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3056,6 +3246,12 @@ func (d *Decoder) structExprStmt(x *ast.ExprStmt) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructExprStmt writes *x in place.
+func (e *Encoder) StructExprStmt(x *ast.ExprStmt) { e.structExprStmt(x) }
+
+// StructExprStmt reads into *x what Encoder.StructExprStmt wrote.
+func (d *Decoder) StructExprStmt(x *ast.ExprStmt) { d.structExprStmt(x) }
 
 func (e *Encoder) structExternFunc(x *ast.ExternFunc) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -3165,6 +3361,12 @@ func (d *Decoder) structExternFunc(x *ast.ExternFunc) {
 	x.ForeignNameCol = int(d.int())
 }
 
+// StructExternFunc writes *x in place.
+func (e *Encoder) StructExternFunc(x *ast.ExternFunc) { e.structExternFunc(x) }
+
+// StructExternFunc reads into *x what Encoder.StructExternFunc wrote.
+func (d *Decoder) StructExternFunc(x *ast.ExternFunc) { d.structExternFunc(x) }
+
 func (e *Encoder) structExternPackage(x *ast.ExternPackage) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3190,6 +3392,12 @@ func (d *Decoder) structExternPackage(x *ast.ExternPackage) {
 	x.AliasLine = int(d.int())
 	x.AliasCol = int(d.int())
 }
+
+// StructExternPackage writes *x in place.
+func (e *Encoder) StructExternPackage(x *ast.ExternPackage) { e.structExternPackage(x) }
+
+// StructExternPackage reads into *x what Encoder.StructExternPackage wrote.
+func (d *Decoder) StructExternPackage(x *ast.ExternPackage) { d.structExternPackage(x) }
 
 func (e *Encoder) structExternType(x *ast.ExternType) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -3301,6 +3509,12 @@ func (d *Decoder) structExternType(x *ast.ExternType) {
 	x.ForeignNameCol = int(d.int())
 }
 
+// StructExternType writes *x in place.
+func (e *Encoder) StructExternType(x *ast.ExternType) { e.structExternType(x) }
+
+// StructExternType reads into *x what Encoder.StructExternType wrote.
+func (d *Decoder) StructExternType(x *ast.ExternType) { d.structExternType(x) }
+
 func (e *Encoder) structFieldAccess(x *ast.FieldAccess) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3331,6 +3545,12 @@ func (d *Decoder) structFieldAccess(x *ast.FieldAccess) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructFieldAccess writes *x in place.
+func (e *Encoder) StructFieldAccess(x *ast.FieldAccess) { e.structFieldAccess(x) }
+
+// StructFieldAccess reads into *x what Encoder.StructFieldAccess wrote.
+func (d *Decoder) StructFieldAccess(x *ast.FieldAccess) { d.structFieldAccess(x) }
 
 func (e *Encoder) structFieldAccessor(x *ast.FieldAccessor) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -3367,6 +3587,12 @@ func (d *Decoder) structFieldAccessor(x *ast.FieldAccessor) {
 	x.Col = int(d.int())
 }
 
+// StructFieldAccessor writes *x in place.
+func (e *Encoder) StructFieldAccessor(x *ast.FieldAccessor) { e.structFieldAccessor(x) }
+
+// StructFieldAccessor reads into *x what Encoder.StructFieldAccessor wrote.
+func (d *Decoder) StructFieldAccessor(x *ast.FieldAccessor) { d.structFieldAccessor(x) }
+
 func (e *Encoder) structFilePath(x *ast.FilePath) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3391,6 +3617,12 @@ func (d *Decoder) structFilePath(x *ast.FilePath) {
 	x.Col = int(d.int())
 }
 
+// StructFilePath writes *x in place.
+func (e *Encoder) StructFilePath(x *ast.FilePath) { e.structFilePath(x) }
+
+// StructFilePath reads into *x what Encoder.StructFilePath wrote.
+func (d *Decoder) StructFilePath(x *ast.FilePath) { d.structFilePath(x) }
+
 func (e *Encoder) structFloatLit(x *ast.FloatLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3408,6 +3640,12 @@ func (d *Decoder) structFloatLit(x *ast.FloatLit) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructFloatLit writes *x in place.
+func (e *Encoder) StructFloatLit(x *ast.FloatLit) { e.structFloatLit(x) }
+
+// StructFloatLit reads into *x what Encoder.StructFloatLit wrote.
+func (d *Decoder) StructFloatLit(x *ast.FloatLit) { d.structFloatLit(x) }
 
 func (e *Encoder) structFuncDef(x *ast.FuncDef) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -3532,6 +3770,12 @@ func (d *Decoder) structFuncDef(x *ast.FuncDef) {
 	x.FnCol = int(d.int())
 }
 
+// StructFuncDef writes *x in place.
+func (e *Encoder) StructFuncDef(x *ast.FuncDef) { e.structFuncDef(x) }
+
+// StructFuncDef reads into *x what Encoder.StructFuncDef wrote.
+func (d *Decoder) StructFuncDef(x *ast.FuncDef) { d.structFuncDef(x) }
+
 func (e *Encoder) structFuncType(x *ast.FuncType) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3562,6 +3806,12 @@ func (d *Decoder) structFuncType(x *ast.FuncType) {
 	x.Col = int(d.int())
 }
 
+// StructFuncType writes *x in place.
+func (e *Encoder) StructFuncType(x *ast.FuncType) { e.structFuncType(x) }
+
+// StructFuncType reads into *x what Encoder.StructFuncType wrote.
+func (d *Decoder) StructFuncType(x *ast.FuncType) { d.structFuncType(x) }
+
 func (e *Encoder) structGenericType(x *ast.GenericType) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3589,6 +3839,12 @@ func (d *Decoder) structGenericType(x *ast.GenericType) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructGenericType writes *x in place.
+func (e *Encoder) StructGenericType(x *ast.GenericType) { e.structGenericType(x) }
+
+// StructGenericType reads into *x what Encoder.StructGenericType wrote.
+func (d *Decoder) StructGenericType(x *ast.GenericType) { d.structGenericType(x) }
 
 func (e *Encoder) structGroupSubtests(x *ast.GroupSubtests) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -3630,6 +3886,12 @@ func (d *Decoder) structGroupSubtests(x *ast.GroupSubtests) {
 	x.EndCol = int(d.int())
 }
 
+// StructGroupSubtests writes *x in place.
+func (e *Encoder) StructGroupSubtests(x *ast.GroupSubtests) { e.structGroupSubtests(x) }
+
+// StructGroupSubtests reads into *x what Encoder.StructGroupSubtests wrote.
+func (d *Decoder) StructGroupSubtests(x *ast.GroupSubtests) { d.structGroupSubtests(x) }
+
 func (e *Encoder) structGroupedExpr(x *ast.GroupedExpr) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3648,6 +3910,12 @@ func (d *Decoder) structGroupedExpr(x *ast.GroupedExpr) {
 	x.Col = int(d.int())
 }
 
+// StructGroupedExpr writes *x in place.
+func (e *Encoder) StructGroupedExpr(x *ast.GroupedExpr) { e.structGroupedExpr(x) }
+
+// StructGroupedExpr reads into *x what Encoder.StructGroupedExpr wrote.
+func (d *Decoder) StructGroupedExpr(x *ast.GroupedExpr) { d.structGroupedExpr(x) }
+
 func (e *Encoder) structIdent(x *ast.Ident) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3664,6 +3932,12 @@ func (d *Decoder) structIdent(x *ast.Ident) {
 	x.Col = int(d.int())
 }
 
+// StructIdent writes *x in place.
+func (e *Encoder) StructIdent(x *ast.Ident) { e.structIdent(x) }
+
+// StructIdent reads into *x what Encoder.StructIdent wrote.
+func (d *Decoder) StructIdent(x *ast.Ident) { d.structIdent(x) }
+
 func (e *Encoder) structIdentPattern(x *ast.IdentPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3679,6 +3953,12 @@ func (d *Decoder) structIdentPattern(x *ast.IdentPattern) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructIdentPattern writes *x in place.
+func (e *Encoder) StructIdentPattern(x *ast.IdentPattern) { e.structIdentPattern(x) }
+
+// StructIdentPattern reads into *x what Encoder.StructIdentPattern wrote.
+func (d *Decoder) StructIdentPattern(x *ast.IdentPattern) { d.structIdentPattern(x) }
 
 func (e *Encoder) structIf(x *ast.If) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -3720,6 +4000,12 @@ func (d *Decoder) structIf(x *ast.If) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructIf writes *x in place.
+func (e *Encoder) StructIf(x *ast.If) { e.structIf(x) }
+
+// StructIf reads into *x what Encoder.StructIf wrote.
+func (d *Decoder) StructIf(x *ast.If) { d.structIf(x) }
 
 func (e *Encoder) structImplBlock(x *ast.ImplBlock) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -3807,6 +4093,12 @@ func (d *Decoder) structImplBlock(x *ast.ImplBlock) {
 	x.SynthOriginCol = int(d.int())
 }
 
+// StructImplBlock writes *x in place.
+func (e *Encoder) StructImplBlock(x *ast.ImplBlock) { e.structImplBlock(x) }
+
+// StructImplBlock reads into *x what Encoder.StructImplBlock wrote.
+func (d *Decoder) StructImplBlock(x *ast.ImplBlock) { d.structImplBlock(x) }
+
 func (e *Encoder) structImplConformance(x *ast.ImplConformance) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3879,6 +4171,12 @@ func (d *Decoder) structImplConformance(x *ast.ImplConformance) {
 	x.Col = int(d.int())
 }
 
+// StructImplConformance writes *x in place.
+func (e *Encoder) StructImplConformance(x *ast.ImplConformance) { e.structImplConformance(x) }
+
+// StructImplConformance reads into *x what Encoder.StructImplConformance wrote.
+func (d *Decoder) StructImplConformance(x *ast.ImplConformance) { d.structImplConformance(x) }
+
 func (e *Encoder) structImportBlock(x *ast.ImportBlock) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -3925,6 +4223,12 @@ func (d *Decoder) structImportBlock(x *ast.ImportBlock) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructImportBlock writes *x in place.
+func (e *Encoder) StructImportBlock(x *ast.ImportBlock) { e.structImportBlock(x) }
+
+// StructImportBlock reads into *x what Encoder.StructImportBlock wrote.
+func (d *Decoder) StructImportBlock(x *ast.ImportBlock) { d.structImportBlock(x) }
 
 func (e *Encoder) structImportStmt(x *ast.ImportStmt) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4002,6 +4306,12 @@ func (d *Decoder) structImportStmt(x *ast.ImportStmt) {
 	x.Col = int(d.int())
 }
 
+// StructImportStmt writes *x in place.
+func (e *Encoder) StructImportStmt(x *ast.ImportStmt) { e.structImportStmt(x) }
+
+// StructImportStmt reads into *x what Encoder.StructImportStmt wrote.
+func (d *Decoder) StructImportStmt(x *ast.ImportStmt) { d.structImportStmt(x) }
+
 func (e *Encoder) structIntLit(x *ast.IntLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4021,6 +4331,12 @@ func (d *Decoder) structIntLit(x *ast.IntLit) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructIntLit writes *x in place.
+func (e *Encoder) StructIntLit(x *ast.IntLit) { e.structIntLit(x) }
+
+// StructIntLit reads into *x what Encoder.StructIntLit wrote.
+func (d *Decoder) StructIntLit(x *ast.IntLit) { d.structIntLit(x) }
 
 func (e *Encoder) structInterfaceDef(x *ast.InterfaceDef) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4096,6 +4412,12 @@ func (d *Decoder) structInterfaceDef(x *ast.InterfaceDef) {
 	x.EndCol = int(d.int())
 }
 
+// StructInterfaceDef writes *x in place.
+func (e *Encoder) StructInterfaceDef(x *ast.InterfaceDef) { e.structInterfaceDef(x) }
+
+// StructInterfaceDef reads into *x what Encoder.StructInterfaceDef wrote.
+func (d *Decoder) StructInterfaceDef(x *ast.InterfaceDef) { d.structInterfaceDef(x) }
+
 func (e *Encoder) structInterfaceMethod(x *ast.InterfaceMethod) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4166,6 +4488,12 @@ func (d *Decoder) structInterfaceMethod(x *ast.InterfaceMethod) {
 	x.Col = int(d.int())
 }
 
+// StructInterfaceMethod writes *x in place.
+func (e *Encoder) StructInterfaceMethod(x *ast.InterfaceMethod) { e.structInterfaceMethod(x) }
+
+// StructInterfaceMethod reads into *x what Encoder.StructInterfaceMethod wrote.
+func (d *Decoder) StructInterfaceMethod(x *ast.InterfaceMethod) { d.structInterfaceMethod(x) }
+
 func (e *Encoder) structIs(x *ast.Is) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4187,6 +4515,12 @@ func (d *Decoder) structIs(x *ast.Is) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructIs writes *x in place.
+func (e *Encoder) StructIs(x *ast.Is) { e.structIs(x) }
+
+// StructIs reads into *x what Encoder.StructIs wrote.
+func (d *Decoder) StructIs(x *ast.Is) { d.structIs(x) }
 
 func (e *Encoder) structKeywordDecl(x *ast.KeywordDecl) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4257,6 +4591,12 @@ func (d *Decoder) structKeywordDecl(x *ast.KeywordDecl) {
 	x.NameCol = int(d.int())
 }
 
+// StructKeywordDecl writes *x in place.
+func (e *Encoder) StructKeywordDecl(x *ast.KeywordDecl) { e.structKeywordDecl(x) }
+
+// StructKeywordDecl reads into *x what Encoder.StructKeywordDecl wrote.
+func (d *Decoder) StructKeywordDecl(x *ast.KeywordDecl) { d.structKeywordDecl(x) }
+
 func (e *Encoder) structLambda(x *ast.Lambda) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4302,6 +4642,12 @@ func (d *Decoder) structLambda(x *ast.Lambda) {
 	x.ArrowCol = int(d.int())
 }
 
+// StructLambda writes *x in place.
+func (e *Encoder) StructLambda(x *ast.Lambda) { e.structLambda(x) }
+
+// StructLambda reads into *x what Encoder.StructLambda wrote.
+func (d *Decoder) StructLambda(x *ast.Lambda) { d.structLambda(x) }
+
 func (e *Encoder) structListLit(x *ast.ListLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4343,6 +4689,12 @@ func (d *Decoder) structListLit(x *ast.ListLit) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructListLit writes *x in place.
+func (e *Encoder) StructListLit(x *ast.ListLit) { e.structListLit(x) }
+
+// StructListLit reads into *x what Encoder.StructListLit wrote.
+func (d *Decoder) StructListLit(x *ast.ListLit) { d.structListLit(x) }
 
 func (e *Encoder) structListPattern(x *ast.ListPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4402,6 +4754,12 @@ func (d *Decoder) structListPattern(x *ast.ListPattern) {
 	x.Col = int(d.int())
 }
 
+// StructListPattern writes *x in place.
+func (e *Encoder) StructListPattern(x *ast.ListPattern) { e.structListPattern(x) }
+
+// StructListPattern reads into *x what Encoder.StructListPattern wrote.
+func (d *Decoder) StructListPattern(x *ast.ListPattern) { d.structListPattern(x) }
+
 func (e *Encoder) structListSpreadLit(x *ast.ListSpreadLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4437,6 +4795,12 @@ func (d *Decoder) structListSpreadLit(x *ast.ListSpreadLit) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructListSpreadLit writes *x in place.
+func (e *Encoder) StructListSpreadLit(x *ast.ListSpreadLit) { e.structListSpreadLit(x) }
+
+// StructListSpreadLit reads into *x what Encoder.StructListSpreadLit wrote.
+func (d *Decoder) StructListSpreadLit(x *ast.ListSpreadLit) { d.structListSpreadLit(x) }
 
 func (e *Encoder) structMapLit(x *ast.MapLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4486,6 +4850,12 @@ func (d *Decoder) structMapLit(x *ast.MapLit) {
 	x.Col = int(d.int())
 }
 
+// StructMapLit writes *x in place.
+func (e *Encoder) StructMapLit(x *ast.MapLit) { e.structMapLit(x) }
+
+// StructMapLit reads into *x what Encoder.StructMapLit wrote.
+func (d *Decoder) StructMapLit(x *ast.MapLit) { d.structMapLit(x) }
+
 func (e *Encoder) structMapPattern(x *ast.MapPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4524,6 +4894,12 @@ func (d *Decoder) structMapPattern(x *ast.MapPattern) {
 	x.Col = int(d.int())
 }
 
+// StructMapPattern writes *x in place.
+func (e *Encoder) StructMapPattern(x *ast.MapPattern) { e.structMapPattern(x) }
+
+// StructMapPattern reads into *x what Encoder.StructMapPattern wrote.
+func (d *Decoder) StructMapPattern(x *ast.MapPattern) { d.structMapPattern(x) }
+
 func (e *Encoder) structNamedArg(x *ast.NamedArg) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4543,6 +4919,12 @@ func (d *Decoder) structNamedArg(x *ast.NamedArg) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructNamedArg writes *x in place.
+func (e *Encoder) StructNamedArg(x *ast.NamedArg) { e.structNamedArg(x) }
+
+// StructNamedArg reads into *x what Encoder.StructNamedArg wrote.
+func (d *Decoder) StructNamedArg(x *ast.NamedArg) { d.structNamedArg(x) }
 
 func (e *Encoder) structOnceBinding(x *ast.OnceBinding) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4584,6 +4966,12 @@ func (d *Decoder) structOnceBinding(x *ast.OnceBinding) {
 	x.Expansion = d.expansion()
 }
 
+// StructOnceBinding writes *x in place.
+func (e *Encoder) StructOnceBinding(x *ast.OnceBinding) { e.structOnceBinding(x) }
+
+// StructOnceBinding reads into *x what Encoder.StructOnceBinding wrote.
+func (d *Decoder) StructOnceBinding(x *ast.OnceBinding) { d.structOnceBinding(x) }
+
 func (e *Encoder) structOrPattern(x *ast.OrPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4609,6 +4997,12 @@ func (d *Decoder) structOrPattern(x *ast.OrPattern) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructOrPattern writes *x in place.
+func (e *Encoder) StructOrPattern(x *ast.OrPattern) { e.structOrPattern(x) }
+
+// StructOrPattern reads into *x what Encoder.StructOrPattern wrote.
+func (d *Decoder) StructOrPattern(x *ast.OrPattern) { d.structOrPattern(x) }
 
 func (e *Encoder) structPatternBinding(x *ast.PatternBinding) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4645,6 +5039,12 @@ func (d *Decoder) structPatternBinding(x *ast.PatternBinding) {
 	x.Col = int(d.int())
 }
 
+// StructPatternBinding writes *x in place.
+func (e *Encoder) StructPatternBinding(x *ast.PatternBinding) { e.structPatternBinding(x) }
+
+// StructPatternBinding reads into *x what Encoder.StructPatternBinding wrote.
+func (d *Decoder) StructPatternBinding(x *ast.PatternBinding) { d.structPatternBinding(x) }
+
 func (e *Encoder) structPatternDestructure(x *ast.PatternDestructure) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4671,6 +5071,12 @@ func (d *Decoder) structPatternDestructure(x *ast.PatternDestructure) {
 	x.Col = int(d.int())
 }
 
+// StructPatternDestructure writes *x in place.
+func (e *Encoder) StructPatternDestructure(x *ast.PatternDestructure) { e.structPatternDestructure(x) }
+
+// StructPatternDestructure reads into *x what Encoder.StructPatternDestructure wrote.
+func (d *Decoder) StructPatternDestructure(x *ast.PatternDestructure) { d.structPatternDestructure(x) }
+
 func (e *Encoder) structPlaceholder(x *ast.Placeholder) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4687,6 +5093,12 @@ func (d *Decoder) structPlaceholder(x *ast.Placeholder) {
 	x.Col = int(d.int())
 }
 
+// StructPlaceholder writes *x in place.
+func (e *Encoder) StructPlaceholder(x *ast.Placeholder) { e.structPlaceholder(x) }
+
+// StructPlaceholder reads into *x what Encoder.StructPlaceholder wrote.
+func (d *Decoder) StructPlaceholder(x *ast.Placeholder) { d.structPlaceholder(x) }
+
 func (e *Encoder) structPlaceholderParam(x *ast.PlaceholderParam) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4702,6 +5114,12 @@ func (d *Decoder) structPlaceholderParam(x *ast.PlaceholderParam) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructPlaceholderParam writes *x in place.
+func (e *Encoder) StructPlaceholderParam(x *ast.PlaceholderParam) { e.structPlaceholderParam(x) }
+
+// StructPlaceholderParam reads into *x what Encoder.StructPlaceholderParam wrote.
+func (d *Decoder) StructPlaceholderParam(x *ast.PlaceholderParam) { d.structPlaceholderParam(x) }
 
 func (e *Encoder) structQualifiedType(x *ast.QualifiedType) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4733,6 +5151,12 @@ func (d *Decoder) structQualifiedType(x *ast.QualifiedType) {
 	}
 }
 
+// StructQualifiedType writes *x in place.
+func (e *Encoder) StructQualifiedType(x *ast.QualifiedType) { e.structQualifiedType(x) }
+
+// StructQualifiedType reads into *x what Encoder.StructQualifiedType wrote.
+func (d *Decoder) StructQualifiedType(x *ast.QualifiedType) { d.structQualifiedType(x) }
+
 func (e *Encoder) structRangeLit(x *ast.RangeLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4757,6 +5181,12 @@ func (d *Decoder) structRangeLit(x *ast.RangeLit) {
 	x.Col = int(d.int())
 }
 
+// StructRangeLit writes *x in place.
+func (e *Encoder) StructRangeLit(x *ast.RangeLit) { e.structRangeLit(x) }
+
+// StructRangeLit reads into *x what Encoder.StructRangeLit wrote.
+func (d *Decoder) StructRangeLit(x *ast.RangeLit) { d.structRangeLit(x) }
+
 func (e *Encoder) structReturn(x *ast.Return) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4775,6 +5205,12 @@ func (d *Decoder) structReturn(x *ast.Return) {
 	x.Col = int(d.int())
 }
 
+// StructReturn writes *x in place.
+func (e *Encoder) StructReturn(x *ast.Return) { e.structReturn(x) }
+
+// StructReturn reads into *x what Encoder.StructReturn wrote.
+func (d *Decoder) StructReturn(x *ast.Return) { d.structReturn(x) }
+
 func (e *Encoder) structSelfExpr(x *ast.SelfExpr) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4789,6 +5225,12 @@ func (d *Decoder) structSelfExpr(x *ast.SelfExpr) {
 	x.Col = int(d.int())
 }
 
+// StructSelfExpr writes *x in place.
+func (e *Encoder) StructSelfExpr(x *ast.SelfExpr) { e.structSelfExpr(x) }
+
+// StructSelfExpr reads into *x what Encoder.StructSelfExpr wrote.
+func (d *Decoder) StructSelfExpr(x *ast.SelfExpr) { d.structSelfExpr(x) }
+
 func (e *Encoder) structSelfType(x *ast.SelfType) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4802,6 +5244,12 @@ func (d *Decoder) structSelfType(x *ast.SelfType) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructSelfType writes *x in place.
+func (e *Encoder) StructSelfType(x *ast.SelfType) { e.structSelfType(x) }
+
+// StructSelfType reads into *x what Encoder.StructSelfType wrote.
+func (d *Decoder) StructSelfType(x *ast.SelfType) { d.structSelfType(x) }
 
 func (e *Encoder) structSetLit(x *ast.SetLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4853,6 +5301,12 @@ func (d *Decoder) structSetLit(x *ast.SetLit) {
 	x.Col = int(d.int())
 }
 
+// StructSetLit writes *x in place.
+func (e *Encoder) StructSetLit(x *ast.SetLit) { e.structSetLit(x) }
+
+// StructSetLit reads into *x what Encoder.StructSetLit wrote.
+func (d *Decoder) StructSetLit(x *ast.SetLit) { d.structSetLit(x) }
+
 func (e *Encoder) structSetPattern(x *ast.SetPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4903,6 +5357,12 @@ func (d *Decoder) structSetPattern(x *ast.SetPattern) {
 	x.Col = int(d.int())
 }
 
+// StructSetPattern writes *x in place.
+func (e *Encoder) StructSetPattern(x *ast.SetPattern) { e.structSetPattern(x) }
+
+// StructSetPattern reads into *x what Encoder.StructSetPattern wrote.
+func (d *Decoder) StructSetPattern(x *ast.SetPattern) { d.structSetPattern(x) }
+
 func (e *Encoder) structSimpleType(x *ast.SimpleType) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4919,6 +5379,12 @@ func (d *Decoder) structSimpleType(x *ast.SimpleType) {
 	x.Col = int(d.int())
 }
 
+// StructSimpleType writes *x in place.
+func (e *Encoder) StructSimpleType(x *ast.SimpleType) { e.structSimpleType(x) }
+
+// StructSimpleType reads into *x what Encoder.StructSimpleType wrote.
+func (d *Decoder) StructSimpleType(x *ast.SimpleType) { d.structSimpleType(x) }
+
 func (e *Encoder) structSpanCarrier(x *ast.SpanCarrier) {
 	e.structSpan(&x.Span)
 }
@@ -4926,6 +5392,12 @@ func (e *Encoder) structSpanCarrier(x *ast.SpanCarrier) {
 func (d *Decoder) structSpanCarrier(x *ast.SpanCarrier) {
 	d.structSpan(&x.Span)
 }
+
+// StructSpanCarrier writes *x in place.
+func (e *Encoder) StructSpanCarrier(x *ast.SpanCarrier) { e.structSpanCarrier(x) }
+
+// StructSpanCarrier reads into *x what Encoder.StructSpanCarrier wrote.
+func (d *Decoder) StructSpanCarrier(x *ast.SpanCarrier) { d.structSpanCarrier(x) }
 
 func (e *Encoder) structStringExpr(x *ast.StringExpr) {
 	e.value(x.Expr)
@@ -4936,6 +5408,12 @@ func (d *Decoder) structStringExpr(x *ast.StringExpr) {
 		x.Expr = v1.(ast.Node)
 	}
 }
+
+// StructStringExpr writes *x in place.
+func (e *Encoder) StructStringExpr(x *ast.StringExpr) { e.structStringExpr(x) }
+
+// StructStringExpr reads into *x what Encoder.StructStringExpr wrote.
+func (d *Decoder) StructStringExpr(x *ast.StringExpr) { d.structStringExpr(x) }
 
 func (e *Encoder) structStringInterp(x *ast.StringInterp) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -4969,6 +5447,12 @@ func (d *Decoder) structStringInterp(x *ast.StringInterp) {
 	x.EndCol = int(d.int())
 }
 
+// StructStringInterp writes *x in place.
+func (e *Encoder) StructStringInterp(x *ast.StringInterp) { e.structStringInterp(x) }
+
+// StructStringInterp reads into *x what Encoder.StructStringInterp wrote.
+func (d *Decoder) StructStringInterp(x *ast.StringInterp) { d.structStringInterp(x) }
+
 func (e *Encoder) structStringLit(x *ast.StringLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -4993,6 +5477,12 @@ func (d *Decoder) structStringLit(x *ast.StringLit) {
 	x.EndCol = int(d.int())
 }
 
+// StructStringLit writes *x in place.
+func (e *Encoder) StructStringLit(x *ast.StringLit) { e.structStringLit(x) }
+
+// StructStringLit reads into *x what Encoder.StructStringLit wrote.
+func (d *Decoder) StructStringLit(x *ast.StringLit) { d.structStringLit(x) }
+
 func (e *Encoder) structStringText(x *ast.StringText) {
 	e.string(string(x.Value))
 }
@@ -5000,6 +5490,12 @@ func (e *Encoder) structStringText(x *ast.StringText) {
 func (d *Decoder) structStringText(x *ast.StringText) {
 	x.Value = string(d.string())
 }
+
+// StructStringText writes *x in place.
+func (e *Encoder) StructStringText(x *ast.StringText) { e.structStringText(x) }
+
+// StructStringText reads into *x what Encoder.StructStringText wrote.
+func (d *Decoder) StructStringText(x *ast.StringText) { d.structStringText(x) }
 
 func (e *Encoder) structStructDef(x *ast.StructDef) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5095,6 +5591,12 @@ func (d *Decoder) structStructDef(x *ast.StructDef) {
 	x.Col = int(d.int())
 }
 
+// StructStructDef writes *x in place.
+func (e *Encoder) StructStructDef(x *ast.StructDef) { e.structStructDef(x) }
+
+// StructStructDef reads into *x what Encoder.StructStructDef wrote.
+func (d *Decoder) StructStructDef(x *ast.StructDef) { d.structStructDef(x) }
+
 func (e *Encoder) structStructDestructure(x *ast.StructDestructure) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5122,6 +5624,12 @@ func (d *Decoder) structStructDestructure(x *ast.StructDestructure) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructStructDestructure writes *x in place.
+func (e *Encoder) StructStructDestructure(x *ast.StructDestructure) { e.structStructDestructure(x) }
+
+// StructStructDestructure reads into *x what Encoder.StructStructDestructure wrote.
+func (d *Decoder) StructStructDestructure(x *ast.StructDestructure) { d.structStructDestructure(x) }
 
 func (e *Encoder) structStructField(x *ast.StructField) {
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5166,6 +5674,12 @@ func (d *Decoder) structStructField(x *ast.StructField) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructStructField writes *x in place.
+func (e *Encoder) StructStructField(x *ast.StructField) { e.structStructField(x) }
+
+// StructStructField reads into *x what Encoder.StructStructField wrote.
+func (d *Decoder) StructStructField(x *ast.StructField) { d.structStructField(x) }
 
 func (e *Encoder) structStructLit(x *ast.StructLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5223,6 +5737,12 @@ func (d *Decoder) structStructLit(x *ast.StructLit) {
 	x.Col = int(d.int())
 }
 
+// StructStructLit writes *x in place.
+func (e *Encoder) StructStructLit(x *ast.StructLit) { e.structStructLit(x) }
+
+// StructStructLit reads into *x what Encoder.StructStructLit wrote.
+func (d *Decoder) StructStructLit(x *ast.StructLit) { d.structStructLit(x) }
+
 func (e *Encoder) structStructPattern(x *ast.StructPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5250,6 +5770,12 @@ func (d *Decoder) structStructPattern(x *ast.StructPattern) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructStructPattern writes *x in place.
+func (e *Encoder) StructStructPattern(x *ast.StructPattern) { e.structStructPattern(x) }
+
+// StructStructPattern reads into *x what Encoder.StructStructPattern wrote.
+func (d *Decoder) StructStructPattern(x *ast.StructPattern) { d.structStructPattern(x) }
 
 func (e *Encoder) structSubtests(x *ast.Subtests) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5302,6 +5828,12 @@ func (d *Decoder) structSubtests(x *ast.Subtests) {
 	x.Col = int(d.int())
 }
 
+// StructSubtests writes *x in place.
+func (e *Encoder) StructSubtests(x *ast.Subtests) { e.structSubtests(x) }
+
+// StructSubtests reads into *x what Encoder.StructSubtests wrote.
+func (d *Decoder) StructSubtests(x *ast.Subtests) { d.structSubtests(x) }
+
 func (e *Encoder) structTaggedString(x *ast.TaggedString) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5335,6 +5867,12 @@ func (d *Decoder) structTaggedString(x *ast.TaggedString) {
 	x.Col = int(d.int())
 	x.BodyCol = int(d.int())
 }
+
+// StructTaggedString writes *x in place.
+func (e *Encoder) StructTaggedString(x *ast.TaggedString) { e.structTaggedString(x) }
+
+// StructTaggedString reads into *x what Encoder.StructTaggedString wrote.
+func (d *Decoder) StructTaggedString(x *ast.TaggedString) { d.structTaggedString(x) }
 
 func (e *Encoder) structTap(x *ast.Tap) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5379,6 +5917,12 @@ func (d *Decoder) structTap(x *ast.Tap) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructTap writes *x in place.
+func (e *Encoder) StructTap(x *ast.Tap) { e.structTap(x) }
+
+// StructTap reads into *x what Encoder.StructTap wrote.
+func (d *Decoder) StructTap(x *ast.Tap) { d.structTap(x) }
 
 func (e *Encoder) structTestDecl(x *ast.TestDecl) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5476,6 +6020,12 @@ func (d *Decoder) structTestDecl(x *ast.TestDecl) {
 	x.SetupCol = int(d.int())
 }
 
+// StructTestDecl writes *x in place.
+func (e *Encoder) StructTestDecl(x *ast.TestDecl) { e.structTestDecl(x) }
+
+// StructTestDecl reads into *x what Encoder.StructTestDecl wrote.
+func (d *Decoder) StructTestDecl(x *ast.TestDecl) { d.structTestDecl(x) }
+
 func (e *Encoder) structThen(x *ast.Then) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5516,6 +6066,12 @@ func (d *Decoder) structThen(x *ast.Then) {
 	x.Col = int(d.int())
 }
 
+// StructThen writes *x in place.
+func (e *Encoder) StructThen(x *ast.Then) { e.structThen(x) }
+
+// StructThen reads into *x what Encoder.StructThen wrote.
+func (d *Decoder) StructThen(x *ast.Then) { d.structThen(x) }
+
 func (e *Encoder) structTodo(x *ast.Todo) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5542,6 +6098,12 @@ func (d *Decoder) structTodo(x *ast.Todo) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructTodo writes *x in place.
+func (e *Encoder) StructTodo(x *ast.Todo) { e.structTodo(x) }
+
+// StructTodo reads into *x what Encoder.StructTodo wrote.
+func (d *Decoder) StructTodo(x *ast.Todo) { d.structTodo(x) }
 
 func (e *Encoder) structTriviaCarrier(x *ast.TriviaCarrier) {
 	e.len(x.Leading == nil, len(x.Leading))
@@ -5602,6 +6164,12 @@ func (d *Decoder) structTriviaCarrier(x *ast.TriviaCarrier) {
 	}
 }
 
+// StructTriviaCarrier writes *x in place.
+func (e *Encoder) StructTriviaCarrier(x *ast.TriviaCarrier) { e.structTriviaCarrier(x) }
+
+// StructTriviaCarrier reads into *x what Encoder.StructTriviaCarrier wrote.
+func (d *Decoder) StructTriviaCarrier(x *ast.TriviaCarrier) { d.structTriviaCarrier(x) }
+
 func (e *Encoder) structTryOp(x *ast.TryOp) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5619,6 +6187,12 @@ func (d *Decoder) structTryOp(x *ast.TryOp) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructTryOp writes *x in place.
+func (e *Encoder) StructTryOp(x *ast.TryOp) { e.structTryOp(x) }
+
+// StructTryOp reads into *x what Encoder.StructTryOp wrote.
+func (d *Decoder) StructTryOp(x *ast.TryOp) { d.structTryOp(x) }
 
 func (e *Encoder) structTupleDestructure(x *ast.TupleDestructure) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5680,6 +6254,12 @@ func (d *Decoder) structTupleDestructure(x *ast.TupleDestructure) {
 	x.Col = int(d.int())
 }
 
+// StructTupleDestructure writes *x in place.
+func (e *Encoder) StructTupleDestructure(x *ast.TupleDestructure) { e.structTupleDestructure(x) }
+
+// StructTupleDestructure reads into *x what Encoder.StructTupleDestructure wrote.
+func (d *Decoder) StructTupleDestructure(x *ast.TupleDestructure) { d.structTupleDestructure(x) }
+
 func (e *Encoder) structTupleLit(x *ast.TupleLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5705,6 +6285,12 @@ func (d *Decoder) structTupleLit(x *ast.TupleLit) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructTupleLit writes *x in place.
+func (e *Encoder) StructTupleLit(x *ast.TupleLit) { e.structTupleLit(x) }
+
+// StructTupleLit reads into *x what Encoder.StructTupleLit wrote.
+func (d *Decoder) StructTupleLit(x *ast.TupleLit) { d.structTupleLit(x) }
 
 func (e *Encoder) structTuplePattern(x *ast.TuplePattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5733,6 +6319,12 @@ func (d *Decoder) structTuplePattern(x *ast.TuplePattern) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructTuplePattern writes *x in place.
+func (e *Encoder) StructTuplePattern(x *ast.TuplePattern) { e.structTuplePattern(x) }
+
+// StructTuplePattern reads into *x what Encoder.StructTuplePattern wrote.
+func (d *Decoder) StructTuplePattern(x *ast.TuplePattern) { d.structTuplePattern(x) }
 
 func (e *Encoder) structTypeAlias(x *ast.TypeAlias) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5779,6 +6371,12 @@ func (d *Decoder) structTypeAlias(x *ast.TypeAlias) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructTypeAlias writes *x in place.
+func (e *Encoder) StructTypeAlias(x *ast.TypeAlias) { e.structTypeAlias(x) }
+
+// StructTypeAlias reads into *x what Encoder.StructTypeAlias wrote.
+func (d *Decoder) StructTypeAlias(x *ast.TypeAlias) { d.structTypeAlias(x) }
 
 func (e *Encoder) structTypeDef(x *ast.TypeDef) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5864,6 +6462,12 @@ func (d *Decoder) structTypeDef(x *ast.TypeDef) {
 	x.EndCol = int(d.int())
 }
 
+// StructTypeDef writes *x in place.
+func (e *Encoder) StructTypeDef(x *ast.TypeDef) { e.structTypeDef(x) }
+
+// StructTypeDef reads into *x what Encoder.StructTypeDef wrote.
+func (d *Decoder) StructTypeDef(x *ast.TypeDef) { d.structTypeDef(x) }
+
 func (e *Encoder) structTypeIdent(x *ast.TypeIdent) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5879,6 +6483,12 @@ func (d *Decoder) structTypeIdent(x *ast.TypeIdent) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructTypeIdent writes *x in place.
+func (e *Encoder) StructTypeIdent(x *ast.TypeIdent) { e.structTypeIdent(x) }
+
+// StructTypeIdent reads into *x what Encoder.StructTypeIdent wrote.
+func (d *Decoder) StructTypeIdent(x *ast.TypeIdent) { d.structTypeIdent(x) }
 
 func (e *Encoder) structUnary(x *ast.Unary) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5899,6 +6509,12 @@ func (d *Decoder) structUnary(x *ast.Unary) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructUnary writes *x in place.
+func (e *Encoder) StructUnary(x *ast.Unary) { e.structUnary(x) }
+
+// StructUnary reads into *x what Encoder.StructUnary wrote.
+func (d *Decoder) StructUnary(x *ast.Unary) { d.structUnary(x) }
 
 func (e *Encoder) structUnreachable(x *ast.Unreachable) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5927,6 +6543,12 @@ func (d *Decoder) structUnreachable(x *ast.Unreachable) {
 	x.Col = int(d.int())
 }
 
+// StructUnreachable writes *x in place.
+func (e *Encoder) StructUnreachable(x *ast.Unreachable) { e.structUnreachable(x) }
+
+// StructUnreachable reads into *x what Encoder.StructUnreachable wrote.
+func (d *Decoder) StructUnreachable(x *ast.Unreachable) { d.structUnreachable(x) }
+
 func (e *Encoder) structUnwrap(x *ast.Unwrap) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -5944,6 +6566,12 @@ func (d *Decoder) structUnwrap(x *ast.Unwrap) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructUnwrap writes *x in place.
+func (e *Encoder) StructUnwrap(x *ast.Unwrap) { e.structUnwrap(x) }
+
+// StructUnwrap reads into *x what Encoder.StructUnwrap wrote.
+func (d *Decoder) StructUnwrap(x *ast.Unwrap) { d.structUnwrap(x) }
 
 func (e *Encoder) structVectorLit(x *ast.VectorLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -5994,6 +6622,12 @@ func (d *Decoder) structVectorLit(x *ast.VectorLit) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructVectorLit writes *x in place.
+func (e *Encoder) StructVectorLit(x *ast.VectorLit) { e.structVectorLit(x) }
+
+// StructVectorLit reads into *x what Encoder.StructVectorLit wrote.
+func (d *Decoder) StructVectorLit(x *ast.VectorLit) { d.structVectorLit(x) }
 
 func (e *Encoder) structVectorPattern(x *ast.VectorPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -6057,6 +6691,12 @@ func (d *Decoder) structVectorPattern(x *ast.VectorPattern) {
 	x.Col = int(d.int())
 }
 
+// StructVectorPattern writes *x in place.
+func (e *Encoder) StructVectorPattern(x *ast.VectorPattern) { e.structVectorPattern(x) }
+
+// StructVectorPattern reads into *x what Encoder.StructVectorPattern wrote.
+func (d *Decoder) StructVectorPattern(x *ast.VectorPattern) { d.structVectorPattern(x) }
+
 func (e *Encoder) structWildcardPattern(x *ast.WildcardPattern) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -6070,6 +6710,12 @@ func (d *Decoder) structWildcardPattern(x *ast.WildcardPattern) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructWildcardPattern writes *x in place.
+func (e *Encoder) StructWildcardPattern(x *ast.WildcardPattern) { e.structWildcardPattern(x) }
+
+// StructWildcardPattern reads into *x what Encoder.StructWildcardPattern wrote.
+func (d *Decoder) StructWildcardPattern(x *ast.WildcardPattern) { d.structWildcardPattern(x) }
 
 func (e *Encoder) structWith(x *ast.With) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -6102,6 +6748,12 @@ func (d *Decoder) structWith(x *ast.With) {
 	x.Col = int(d.int())
 }
 
+// StructWith writes *x in place.
+func (e *Encoder) StructWith(x *ast.With) { e.structWith(x) }
+
+// StructWith reads into *x what Encoder.StructWith wrote.
+func (d *Decoder) StructWith(x *ast.With) { d.structWith(x) }
+
 func (e *Encoder) structAttachedTestAfter(x *ast.AttachedTestAfter) {
 	e.bool(x.IsDoc)
 	e.string(string(x.Doc))
@@ -6113,6 +6765,12 @@ func (d *Decoder) structAttachedTestAfter(x *ast.AttachedTestAfter) {
 	x.Doc = string(d.string())
 	d.structTrivia(&x.Trivia)
 }
+
+// StructAttachedTestAfter writes *x in place.
+func (e *Encoder) StructAttachedTestAfter(x *ast.AttachedTestAfter) { e.structAttachedTestAfter(x) }
+
+// StructAttachedTestAfter reads into *x what Encoder.StructAttachedTestAfter wrote.
+func (d *Decoder) StructAttachedTestAfter(x *ast.AttachedTestAfter) { d.structAttachedTestAfter(x) }
 
 func (e *Encoder) structEmbedPattern(x *ast.EmbedPattern) {
 	e.string(string(x.Text))
@@ -6128,6 +6786,12 @@ func (d *Decoder) structEmbedPattern(x *ast.EmbedPattern) {
 	x.Width = int(d.int())
 }
 
+// StructEmbedPattern writes *x in place.
+func (e *Encoder) StructEmbedPattern(x *ast.EmbedPattern) { e.structEmbedPattern(x) }
+
+// StructEmbedPattern reads into *x what Encoder.StructEmbedPattern wrote.
+func (d *Decoder) StructEmbedPattern(x *ast.EmbedPattern) { d.structEmbedPattern(x) }
+
 func (e *Encoder) structEmbeddedFile(x *ast.EmbeddedFile) {
 	e.string(string(x.Path))
 	e.string(string(x.Source))
@@ -6141,6 +6805,12 @@ func (d *Decoder) structEmbeddedFile(x *ast.EmbeddedFile) {
 	x.Size = int64(d.int())
 	x.Sum = string(d.string())
 }
+
+// StructEmbeddedFile writes *x in place.
+func (e *Encoder) StructEmbeddedFile(x *ast.EmbeddedFile) { e.structEmbeddedFile(x) }
+
+// StructEmbeddedFile reads into *x what Encoder.StructEmbeddedFile wrote.
+func (d *Decoder) StructEmbeddedFile(x *ast.EmbeddedFile) { d.structEmbeddedFile(x) }
 
 func (e *Encoder) structItemComments(x *ast.ItemComments) {
 	e.len(x.Before == nil, len(x.Before))
@@ -6178,6 +6848,12 @@ func (d *Decoder) structItemComments(x *ast.ItemComments) {
 	}
 }
 
+// StructItemComments writes *x in place.
+func (e *Encoder) StructItemComments(x *ast.ItemComments) { e.structItemComments(x) }
+
+// StructItemComments reads into *x what Encoder.StructItemComments wrote.
+func (d *Decoder) StructItemComments(x *ast.ItemComments) { d.structItemComments(x) }
+
 func (e *Encoder) structMapEntry(x *ast.MapEntry) {
 	e.value(x.Key)
 	e.value(x.Value)
@@ -6192,6 +6868,12 @@ func (d *Decoder) structMapEntry(x *ast.MapEntry) {
 	}
 }
 
+// StructMapEntry writes *x in place.
+func (e *Encoder) StructMapEntry(x *ast.MapEntry) { e.structMapEntry(x) }
+
+// StructMapEntry reads into *x what Encoder.StructMapEntry wrote.
+func (d *Decoder) StructMapEntry(x *ast.MapEntry) { d.structMapEntry(x) }
+
 func (e *Encoder) structMapPatternEntry(x *ast.MapPatternEntry) {
 	e.value(x.Key)
 	e.value(x.Pattern)
@@ -6205,6 +6887,12 @@ func (d *Decoder) structMapPatternEntry(x *ast.MapPatternEntry) {
 		x.Pattern = v2.(ast.Node)
 	}
 }
+
+// StructMapPatternEntry writes *x in place.
+func (e *Encoder) StructMapPatternEntry(x *ast.MapPatternEntry) { e.structMapPatternEntry(x) }
+
+// StructMapPatternEntry reads into *x what Encoder.StructMapPatternEntry wrote.
+func (d *Decoder) StructMapPatternEntry(x *ast.MapPatternEntry) { d.structMapPatternEntry(x) }
 
 func (e *Encoder) structParam(x *ast.Param) {
 	e.string(string(x.Name))
@@ -6234,6 +6922,12 @@ func (d *Decoder) structParam(x *ast.Param) {
 	x.Col = int(d.int())
 }
 
+// StructParam writes *x in place.
+func (e *Encoder) StructParam(x *ast.Param) { e.structParam(x) }
+
+// StructParam reads into *x what Encoder.StructParam wrote.
+func (d *Decoder) StructParam(x *ast.Param) { d.structParam(x) }
+
 func (e *Encoder) structPathSegment(x *ast.PathSegment) {
 	e.string(string(x.Name))
 	e.int(int64(x.Line))
@@ -6245,6 +6939,12 @@ func (d *Decoder) structPathSegment(x *ast.PathSegment) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructPathSegment writes *x in place.
+func (e *Encoder) StructPathSegment(x *ast.PathSegment) { e.structPathSegment(x) }
+
+// StructPathSegment reads into *x what Encoder.StructPathSegment wrote.
+func (d *Decoder) StructPathSegment(x *ast.PathSegment) { d.structPathSegment(x) }
 
 func (e *Encoder) structSpan(x *ast.Span) {
 	e.int(int64(x.StartLine))
@@ -6259,6 +6959,12 @@ func (d *Decoder) structSpan(x *ast.Span) {
 	x.EndLine = int(d.int())
 	x.EndCol = int(d.int())
 }
+
+// StructSpan writes *x in place.
+func (e *Encoder) StructSpan(x *ast.Span) { e.structSpan(x) }
+
+// StructSpan reads into *x what Encoder.StructSpan wrote.
+func (d *Decoder) StructSpan(x *ast.Span) { d.structSpan(x) }
 
 func (e *Encoder) structSpread(x *ast.Spread) {
 	e.value(x.Head)
@@ -6275,6 +6981,12 @@ func (d *Decoder) structSpread(x *ast.Spread) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructSpread writes *x in place.
+func (e *Encoder) StructSpread(x *ast.Spread) { e.structSpread(x) }
+
+// StructSpread reads into *x what Encoder.StructSpread wrote.
+func (d *Decoder) StructSpread(x *ast.Spread) { d.structSpread(x) }
 
 func (e *Encoder) structStructFieldVal(x *ast.StructFieldVal) {
 	e.string(string(x.Name))
@@ -6314,6 +7026,12 @@ func (d *Decoder) structStructFieldVal(x *ast.StructFieldVal) {
 	x.Col = int(d.int())
 }
 
+// StructStructFieldVal writes *x in place.
+func (e *Encoder) StructStructFieldVal(x *ast.StructFieldVal) { e.structStructFieldVal(x) }
+
+// StructStructFieldVal reads into *x what Encoder.StructStructFieldVal wrote.
+func (d *Decoder) StructStructFieldVal(x *ast.StructFieldVal) { d.structStructFieldVal(x) }
+
 func (e *Encoder) structStructPatternField(x *ast.StructPatternField) {
 	e.string(string(x.Name))
 	e.int(int64(x.NameLine))
@@ -6338,6 +7056,12 @@ func (d *Decoder) structStructPatternField(x *ast.StructPatternField) {
 	d.structItemComments(&x.Comments)
 }
 
+// StructStructPatternField writes *x in place.
+func (e *Encoder) StructStructPatternField(x *ast.StructPatternField) { e.structStructPatternField(x) }
+
+// StructStructPatternField reads into *x what Encoder.StructStructPatternField wrote.
+func (d *Decoder) StructStructPatternField(x *ast.StructPatternField) { d.structStructPatternField(x) }
+
 func (e *Encoder) structTrivia(x *ast.Trivia) {
 	e.int(int64(x.Kind))
 	e.string(string(x.Text))
@@ -6351,6 +7075,12 @@ func (d *Decoder) structTrivia(x *ast.Trivia) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructTrivia writes *x in place.
+func (e *Encoder) StructTrivia(x *ast.Trivia) { e.structTrivia(x) }
+
+// StructTrivia reads into *x what Encoder.StructTrivia wrote.
+func (d *Decoder) StructTrivia(x *ast.Trivia) { d.structTrivia(x) }
 
 func (e *Encoder) structTypeParam(x *ast.TypeParam) {
 	e.string(string(x.Name))
@@ -6382,6 +7112,12 @@ func (d *Decoder) structTypeParam(x *ast.TypeParam) {
 	x.Col = int(d.int())
 }
 
+// StructTypeParam writes *x in place.
+func (e *Encoder) StructTypeParam(x *ast.TypeParam) { e.structTypeParam(x) }
+
+// StructTypeParam reads into *x what Encoder.StructTypeParam wrote.
+func (d *Decoder) StructTypeParam(x *ast.TypeParam) { d.structTypeParam(x) }
+
 func (e *Encoder) structWhereConstraint(x *ast.WhereConstraint) {
 	e.string(string(x.Name))
 	e.len(x.Bounds == nil, len(x.Bounds))
@@ -6405,6 +7141,12 @@ func (d *Decoder) structWhereConstraint(x *ast.WhereConstraint) {
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
+
+// StructWhereConstraint writes *x in place.
+func (e *Encoder) StructWhereConstraint(x *ast.WhereConstraint) { e.structWhereConstraint(x) }
+
+// StructWhereConstraint reads into *x what Encoder.StructWhereConstraint wrote.
+func (d *Decoder) StructWhereConstraint(x *ast.WhereConstraint) { d.structWhereConstraint(x) }
 
 // forms holds a value of each form an interface field may hold, in tag
 // order, for the test that encodes a tree of every shape.

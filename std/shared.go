@@ -81,6 +81,18 @@ package std
 // module from interfaces takes about 53 ms, against 345 ms to analyze it
 // from source. TestShared_ModulesAreLoadsModules holds the result to Load's.
 //
+// # The base modules' state
+//
+// The base modules built (stdBaseModules with what they import), their
+// facts installed and their base formed, are kept as bytes beside the
+// artifact, and a process that finds them reads them back whole instead of
+// building the base modules (state.go; the analysis package doc, "The
+// stdlib's state"). The process that makes an artifact writes none, since
+// it analyzed the stdlib from source first; the next one, which builds the
+// base modules from the artifact, writes it. A module beyond the base is
+// built over the state as over a build's. NOMI_STD_STATE=off neither reads
+// nor writes one.
+//
 // # A module at a time
 //
 // Shared holds only the modules something has reached (stdCore): at first
@@ -182,6 +194,11 @@ type stdCore struct {
 	ahead    *factsAhead
 	deferred *deferredBodies
 	cur      atomic.Pointer[StdLib]
+	// loadErr is why the last build's loader failed (load).
+	loadErr error
+	// fromStateFile is set when the base modules were read from their
+	// state (state.go) rather than built.
+	fromStateFile bool
 }
 
 // deferredBodies is what a stdlib built from interfaces keeps to check a
@@ -387,21 +404,8 @@ func (c *stdCore) ensureLocked(names []string) (*StdLib, error) {
 	if len(missing) == 0 {
 		return cur, nil
 	}
-	var decodeErr error
-	loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
-		name := embeddedStdlibName(modulePath)
-		data, ok := c.art.ifaces[name]
-		if !ok {
-			return nil, missingStdModule(name, modulePath)
-		}
-		fi, err := analysis.DecodeInterface(data)
-		if err != nil {
-			decodeErr = fmt.Errorf("std/%s: %w", name, err)
-			return nil, err
-		}
-		c.deferred.iface[name] = fi.Nodes
-		return fi.Nodes, nil
-	}
+	c.loadErr = nil
+	loader := c.load
 	entry := make([]ast.Node, 0, len(missing))
 	for i, name := range missing {
 		entry = append(entry, stdlibDependencyImport(name, i+1))
@@ -413,8 +417,8 @@ func (c *stdCore) ensureLocked(names []string) (*StdLib, error) {
 	} else {
 		cache, extended = analysis.BuildStdDeclarationsOver(entry, loader, have)
 	}
-	if decodeErr != nil {
-		return nil, decodeErr
+	if c.loadErr != nil {
+		return nil, c.loadErr
 	}
 	next := &StdLib{
 		Modules:      make(map[string]*analysis.Scope, len(have)+len(cache)),
@@ -459,6 +463,24 @@ func (c *stdCore) ensureLocked(names []string) (*StdLib, error) {
 	}
 	c.cur.Store(next)
 	return next, nil
+}
+
+// load is the loader every build of c's modules is given: a module's
+// interface, decoded from the artifact, whose nodes it keeps for checking
+// the module's bodies later. A module that does not decode sets loadErr.
+func (c *stdCore) load(projectRoot string, modulePath []string) ([]ast.Node, error) {
+	name := embeddedStdlibName(modulePath)
+	data, ok := c.art.ifaces[name]
+	if !ok {
+		return nil, missingStdModule(name, modulePath)
+	}
+	fi, err := analysis.DecodeInterface(data)
+	if err != nil {
+		c.loadErr = fmt.Errorf("std/%s: %w", name, err)
+		return nil, err
+	}
+	c.deferred.iface[name] = fi.Nodes
+	return fi.Nodes, nil
 }
 
 // copyModules copies from's modules into to's maps.
@@ -797,11 +819,17 @@ func lazyFromArtifact(art *stdArtifact) (*stdCore, error) {
 	defer c.mu.Unlock()
 	c.ahead = c.decodeFactsAhead()
 	first := stdBaseModules
-	if os.Getenv("NOMI_STD_WHOLE") == "1" {
+	whole := os.Getenv("NOMI_STD_WHOLE") == "1"
+	// NOMI_STD_STATE=off builds the base modules and keeps no state, as a
+	// process with no cache does.
+	useState := !whole && os.Getenv("NOMI_STD_STATE") != "off"
+	if whole {
 		// Every module in one build, as before the stdlib was built a
 		// module at a time: what a lazily built stdlib's answers are
 		// compared with (TestStdLazyRunsAsWhole).
 		first = c.names
+	} else if useState && c.fromState() {
+		return c, nil
 	}
 	lib, err := c.ensureLocked(first)
 	if err != nil {
@@ -811,6 +839,8 @@ func lazyFromArtifact(art *stdArtifact) (*stdCore, error) {
 		if _, err := c.ensureLocked(c.names); err != nil {
 			return nil, err
 		}
+	} else if useState {
+		c.keepState(lib)
 	}
 	return c, nil
 }

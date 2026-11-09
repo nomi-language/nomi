@@ -44,6 +44,25 @@ func (e *Encoder) Int(v int64)     { e.int(v) }
 func (e *Encoder) String(s string) { e.string(s) }
 func (e *Encoder) Bool(b bool)     { e.bool(b) }
 
+// Pointers answers every pointer written so far, in the order of their
+// numbers: what a Decoder's Pointers answers, pointer for pointer, once it
+// has read the same bytes.
+func (e *Encoder) Pointers() []any {
+	out := make([]any, len(e.ids))
+	for p, id := range e.ids {
+		out[id] = p
+	}
+	return out
+}
+
+// Len writes a slice's length, telling a nil slice from an empty one.
+func (e *Encoder) Len(isNil bool, n int) { e.len(isNil, n) }
+
+// Value writes v, nil or a value of one of the forms an interface field
+// may hold (a node, by pointer or by value), as an interface field is
+// written.
+func (e *Encoder) Value(v any) { e.value(v) }
+
 func (e *Encoder) uint(v uint64) { e.buf = binary.AppendUvarint(e.buf, v) }
 func (e *Encoder) int(v int64)   { e.buf = binary.AppendVarint(e.buf, v) }
 func (e *Encoder) float(v float64) {
@@ -179,6 +198,30 @@ func (d *Decoder) Uint() uint64   { return d.uint() }
 func (d *Decoder) Int() int64     { return d.int() }
 func (d *Decoder) String() string { return d.string() }
 func (d *Decoder) Bool() bool     { return d.bool() }
+
+// Len reads a slice's length, -1 for a nil slice.
+func (d *Decoder) Len() int { return d.len() }
+
+// Pointers answers every pointer read so far, in the order of their
+// numbers.
+func (d *Decoder) Pointers() []any { return d.refs }
+
+// Value reads what Encoder.Value wrote.
+func (d *Decoder) Value() any { return d.value() }
+
+// Fail stops the decoding as a corrupt one: Run answers an error saying
+// msg.
+func (d *Decoder) Fail(msg string) { d.fail(msg) }
+
+// Next answers the next n bytes, which the caller reads itself.
+func (d *Decoder) Next(n int) []byte {
+	if n < 0 || n > len(d.buf)-d.off {
+		d.fail("a short run of bytes")
+	}
+	b := d.buf[d.off : d.off+n]
+	d.off += n
+	return b
+}
 
 // Done reports whether every byte has been read.
 func (d *Decoder) Done() bool { return d.off == len(d.buf) }

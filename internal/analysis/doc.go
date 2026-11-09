@@ -467,4 +467,60 @@
 // (vmhost.Program.Advice), from Check only, so `nomi run` and `nomi test`
 // say nothing of them; a program with advice is not kept, so each check
 // reports it. Neither reports advice about a std file.
+//
+// # The stdlib's state
+//
+// Building the stdlib's base modules from their interfaces (std/shared.go)
+// runs every sweep over about fifty modules' declarations. Its result is
+// the same in every process of one binary, so std keeps it as bytes beside
+// its artifact and a later process reads it back whole
+// ([EncodeStdState], [DecodeStdState], state_codec.go) instead of running
+// the sweeps and forming the [StdBase] again.
+//
+// What is written is stdState: each module's [FileAnalysis], the nodes its
+// build checked and the interface nodes it was given, the base, the
+// errors, stdBootWhys' entries for the modules' functions (installing the
+// facts stores them) and bodyGenerations. Everything they reach is written,
+// every field of every type, exported or not: the builders a file keeps for
+// rebuilding its bodies, the program, the scopes, symbols and types, the
+// type registries and the node-keyed maps. The encoder and decoder of each
+// type are generated from the package's types by stategen
+// (state_codec_gen.go; `go generate ./internal/analysis`), so a field
+// added anywhere the state reaches is written once the generator runs, and
+// TestGeneratedStateCodecIsCurrent fails until it does. The generator
+// refuses a field it cannot write unless it lists it: a function field is a
+// hook (state_codec.go: a builder's loader, which the decoder is given; a
+// default's setter, which the finished inference never calls again; the
+// program's errors closure, whose answer for the stdlib is its Errors; the
+// once table's inference, written as whether it ran), a field a finished
+// build leaves empty, or one the stdlib's build never sets.
+//
+// Identity is kept. A pointer to a struct and a map are written once and
+// then by their number, keyed by address and type (a struct and its first
+// field share an address), so what the build shares the decoded state
+// shares. A package-level pointer, map or Type, as the package started
+// (stateGlobals, the singleton primitive types, the fallback Bool and
+// Ordering, pendingDefault), is written by its place in that table and
+// read back as the process's own. AST nodes go through
+// internal/ast/astcodec in the same stream, sharing its pointer table, so a
+// map keyed by a FuncDef keys the decoded node the decoded nodes hold.
+// Strings are written once each, in a table, and a path under the
+// directory the stdlib was found in is written relative to it, so a state
+// reads back wherever a process finds the stdlib.
+//
+// A build installs the canonical std types for the process
+// (installCanonicalStdTypes), and the state points at whichever Bool the
+// registries saw. So only a process whose base build installed them, its
+// first build, writes a state ([EncodeStdState] refuses otherwise), and
+// reading one installs them from the decoded modules, as that build did.
+//
+// The format is bound to the binary that wrote it: the generated codec
+// writes the fields in declaration order with no names. std keys the state
+// by the binary's artifact (its build ID and the artifact's checksum),
+// checks its own CRC-32, and builds the base modules with the sweeps when a
+// state is missing, stale or does not decode, writing a new one. The
+// stdlib's tests hold a state read back to the build it was written from,
+// field by field and pointer by pointer ([CheckStdStateRoundTrip],
+// TestStdState_ReadsBackAsTheBuild), and a process's stdlib read from a
+// state to the one analyzed from source (TestShared_ModulesAreLoadsModules).
 package analysis
