@@ -126,13 +126,15 @@ package std
 // holds a copy of that declaration's symbol, typed when the module it names
 // was built earlier, which the eager build's order leaves untyped.
 //
-// On an Apple M2 Max a built `nomi` runs hello world with no program record
-// in about 44 ms, against 119 ms with every module built; the std setup
-// (the artifact read, the base modules' build, their facts and the base) is
-// about 18 ms of it. A machine decodes its CLDR data only when a frame
-// first reads it (cldrdata.NewLazyStore). Most of the remaining setup is
-// the base build's fresh memory (about 11 MB) and the sweeps over the base
-// modules' declarations.
+// On an Apple M2 Max shared with other work a built `nomi` runs hello world
+// with no program record in a median of 44 ms, against 113 ms before the
+// import help read the artifact (std_exports.go) and 119 ms with every
+// module built. Of the std setup, the base modules' build is about 17 ms,
+// the StdBase 5 ms and the artifact read 1.2 ms; the facts decode while the
+// build runs. The setup runs at a GC target of 400 (setupGC). A machine
+// decodes its CLDR data only when a frame first reads it
+// (cldrdata.NewLazyStore). Most of what remains is the sweeps over the base
+// modules' declarations and the 35 MB they allocate.
 
 import (
 	"fmt"
