@@ -38,7 +38,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [allergies](allergies/NOTES.md): clean
 - [alphametics](alphametics/NOTES.md): clean
 - [anagram](anagram/NOTES.md): clean
-- [armstrong-numbers](armstrong-numbers/NOTES.md): friction
+- [armstrong-numbers](armstrong-numbers/NOTES.md): clean
 - [atbash-cipher](atbash-cipher/NOTES.md): clean
 - [baffling-birthdays](baffling-birthdays/NOTES.md): clean
 - [bank-account](bank-account/NOTES.md): clean

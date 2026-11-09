@@ -7,8 +7,6 @@ pub enum Tree<T> {
     Node {left: Tree<T>, value: T, right: Tree<T>}
 }
 
-derive Equatable for Tree<T>
-
 impl Tree<T> {
     /// The tree that inserting `values` one after another into an empty
     /// tree builds.
