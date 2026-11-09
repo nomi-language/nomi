@@ -8,7 +8,8 @@ and [`std::process`](/reference/process/). It prints to standard output,
 reports problems on standard error, reads standard input, reads its
 arguments and environment, and runs other programs. When it ends, its exit
 status tells the shell whether it worked. Reading and writing files is the
-[Files](/files/) chapter.
+[Files](/files/) chapter, and [HTTP](/http/) covers sending requests and
+serving them.
 
 ## Printing
 
@@ -240,7 +241,5 @@ build step would. `process.spawn(command)` starts the program and returns
 it as a `Child`, whose input you write and whose output you read as it
 goes. `defer Child.kill(child)` on the next line kills it if it is still
 running when the function ends.
-
-[HTTP](/http/) covers sending requests and serving them.
 
 [Concurrency](/concurrency/) is next. It runs several tasks at once.

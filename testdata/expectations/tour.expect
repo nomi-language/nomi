@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 372
-declared-cases 184
+records 371
+declared-cases 183
 failing 0
 C app-fields.md:L105
 E 0
@@ -51,7 +51,7 @@ N 0
 H 8feac82b1491d389c0360dd65a6689b7a47a6eb9d016618d4dc79bba6c824f09
 T dev: postgres://localhost/myapp_dev, 5 connections
 T
-C app-fields.md:L453
+C app-fields.md:L452
 E 0
 N 1
 H 6f7cc69cd602b57272358318906f7cbbca164ac2f14b83912bd321c886fd9426
@@ -60,7 +60,7 @@ T ok app-backed behavior / reads the booted field
 T ok app-backed behavior / a with line replaces a field for the rest of the body
 T test result: ok. 2 passed, 0 failed
 T
-C app-fields.md:L497
+C app-fields.md:L496
 E 0
 N 1
 H 5e5a6007494211f6690adb2b128d0333f87e2c428ddeb5a37b336cbbc10b226e
@@ -69,7 +69,7 @@ T ok quiet by default / takes no arguments
 T ok verbose / reads -v
 T test result: ok. 2 passed, 0 failed
 T
-C app-fields.md:L608
+C app-fields.md:L604
 E 0
 N 1
 H f8dddb7c5f81249e771f276065062524732366ab8b5b544869ff605ca7ad662f
@@ -419,13 +419,13 @@ N 0
 H 836e01dc8cc03b4bf544e66091f956a2cc0d5ae5ba56ef023d29bec1ca948be6
 T dbg line 23: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 T
-C concurrency.md:L431
+C concurrency.md:L429
 E 0
 N 0
 H a863eda0833fa93e145d571d5dbb459b9a44a775bbff5d2031874287e59d30da
 T dbg line 22: outcome = Cancelled
 T
-C concurrency.md:L546
+C concurrency.md:L544
 E 0
 N 0
 H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74
@@ -1964,13 +1964,6 @@ T dbg line 10: xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() = [Point{x:
 T dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 T dbg line 12: xs |> Iter.map(&"id ${&1}") |> Iter.to_list() = ["id 1", "id 2", "id 3"]
 T
-C generating-code.md:L285
-E 0
-N 1
-H f607418716a0883517ee56e497a6ae4293b02021c7a6e3024efb189f177b8a04
-T ok generated tables are current
-T test result: ok. 1 passed, 0 failed
-T
 C generating-code.md:L51
 E 0
 N 0
@@ -2057,13 +2050,20 @@ H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
 T ok the server shouts back
 T test result: ok. 1 passed, 0 failed
 T
-C input-and-output.md:L120
+C input-and-output.md:L121
 E 0
 N 0
 H a2b165846c9eee6cf7eb3f700604662da4df8611e54589820005778f08c0d9a9
 T 0 arguments: 
 T
-C input-and-output.md:L19
+C input-and-output.md:L195
+E 0
+N 0
+H 1a0fbc65edf135342cae02d8148f1b890f9110189ed7f9be53f9338f0f4a46f3
+T dbg line 22: in_repo.value = Ok(Some("main"))
+T dbg line 29: outside.value = Ok(None)
+T
+C input-and-output.md:L20
 E 0
 N 0
 H cf0eb59aac4891a097be19ffb5774b8919478e97cdc2bea773e732c5decd9e5d
@@ -2072,14 +2072,7 @@ T no newline, so this continues the line
 T .{langs: ["en", "fr"], name: "Ada"}
 T (1, x)
 T
-C input-and-output.md:L194
-E 0
-N 0
-H 1a0fbc65edf135342cae02d8148f1b890f9110189ed7f9be53f9338f0f4a46f3
-T dbg line 22: in_repo.value = Ok(Some("main"))
-T dbg line 29: outside.value = Ok(None)
-T
-C input-and-output.md:L55
+C input-and-output.md:L56
 E 0
 N 0
 H 089a1a56f4089f7a1f16363957d69535ab18636f9aa797bdcd8746d1bc119b18
@@ -2087,7 +2080,7 @@ T 3 items
 T --- stderr ---
 T 0 items
 T
-C input-and-output.md:L87
+C input-and-output.md:L88
 E 0
 N 0
 H aab5c9d0af7dacba01e83c352170d8a7b4ff14a83ba39f77e22029b3d29456d0
