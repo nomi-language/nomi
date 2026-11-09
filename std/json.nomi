@@ -113,7 +113,7 @@ impl Json {
         }
     }
 
-    /// Writes a `T` as compact JSON text in one step: `T.to_json`, then
+    /// Writes a value as compact JSON text in one step: `ToJson.to_json`, then
     /// `Json.encode`. It is the other direction of `Json.decode_as`, and
     /// `Json.decode_as` reads its text back as the same value.
     //! assert Json.encode_as([1, 2, 3]) == "[1,2,3]"
@@ -694,11 +694,13 @@ impl FromJson for Decimal {
 // from its JSON text with export_argument, at the parameter's type, and
 // encodes the result with export_result. The IR builder instantiates both
 // for each exported signature (internal/irbuild/exports.go); no Nomi code
-// calls them.
+// calls them. export_result calls `T.to_json` itself rather than
+// `Json.encode_as`, which takes a `ToJson` value: the instance knows the
+// type, so it dispatches statically and boxes nothing.
 fn export_argument<T>(text: String) -> Result<T, String> where T: FromJson {
     Json.decode_as<T>(text) |> Result.map_err(&Display.to_string(&1))
 }
 
 fn export_result<T>(value: T) -> String where T: ToJson {
-    Json.encode_as(value)
+    Json.encode(T.to_json(value))
 }
