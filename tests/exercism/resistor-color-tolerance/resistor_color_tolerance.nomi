@@ -26,8 +26,6 @@ pub enum Magnitude {
     Gigaohms
 }
 
-derive Equatable for Magnitude
-
 impl Display for Magnitude {
     fn to_string(unit: Magnitude) -> String {
         case unit {
@@ -45,8 +43,6 @@ pub struct Label {
     unit: Magnitude
     tolerance: Maybe<Decimal>
 }
-
-derive Equatable for Label
 
 impl Display for Label {
     fn to_string(label: Label) -> String {
