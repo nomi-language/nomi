@@ -2461,7 +2461,7 @@ H c24b208de12ecc5f2b3777055a6456f1889036781616858b897415ca23a02d30
 T [3.34 USD, 3.33 USD, 3.33 USD]
 T [7.00 USD, 3.00 USD]
 T
-C money.md:L203
+C money.md:L207
 E 0
 N 0
 H a9e780568d71c1cace880e0198b6137418f8729350d15895cfdc9383e2777f9e
@@ -2469,7 +2469,7 @@ T 1500 PTS:0
 T PTS 1,500
 T dbg line 11: Currency.parse("PTS:0") == Ok(points.currency) = True
 T
-C money.md:L272
+C money.md:L276
 E 0
 N 0
 H 0dcdb19a617fb4d3fa21711111077b0c002988f93b777607a5e7fc63420c6684
@@ -2479,14 +2479,14 @@ T fr: 1 299,50 $US
 T dbg line 12: "${price}" = "1299.5 USD"
 T dbg line 13: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
 T
-C money.md:L313
+C money.md:L317
 E 0
 N 0
 H 650ef88f33a15987de577ce22b2fc04977127ffb04628ae8443a139334e55937
 T dbg line 5: Money.format(usd, Locale`en-US`, display: .Code) = "USD\u{a0}5.00"
 T dbg line 6: Money.format(usd, Locale`en-CA`) = "US$5.00"
 T
-C money.md:L343
+C money.md:L347
 E 0
 N 0
 H 5fffd830661484e4a14d4bac211cf470e828c87363f3ac3f5b690a8a9071dc38
