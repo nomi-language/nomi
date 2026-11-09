@@ -127,8 +127,7 @@ label = ‸case {
         "big ${y}"
     }
 
-    _ ->
-        "small"
+    _ -> "small"
 }
 
 io.print(label)`), toIfElse, toCase},
@@ -268,8 +267,7 @@ label = case m {
             _ -> "less"
         }
 
-    None ->
-        "none"
+    None -> "none"
 }
 
 io.print(label)`))
