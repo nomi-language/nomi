@@ -166,6 +166,27 @@ Rounding to even sends half the ties down and half up, so the errors cancel
 out. Pass `mode:` for another rule, such as `.HalfUp`, when a law or a
 contract asks for it.
 
+Three rounded thirds of $10.00 make $9.99, so a bill split that way loses a
+cent. `Money.split` gives parts that sum to the amount exactly, the leftover
+cent going to the first part, and `Money.allocate` splits by ratios:
+
+```nomi-run
+import {
+    std::io
+    std::money.Money
+}
+
+fn main() {
+    io.print(Money.split(Money`10.00 USD`, 3))
+    io.print(Money.allocate(Money`10.00 USD`, [70, 30]))
+}
+
+```
+<!-- expect
+[3.34 USD, 3.33 USD, 3.33 USD]
+[7.00 USD, 3.00 USD]
+-->
+
 ## Custom currencies
 
 A shop may count in something that isn't money in a bank, such as loyalty

@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 84
-declared-cases 973
+declared-cases 975
 failing 0
 C actors
 E 0
@@ -967,27 +967,29 @@ T test result: ok. 14 passed, 0 failed
 T
 C money
 E 0
-N 18
-H d3508925322a6fdf8aaeb5535f10c689edaba22fa531657a34d2fa316ac572aa
-T ok <root>/std/money.nomi :: Money //! test lines 54-57
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 86-87
-T ok <root>/std/money.nomi :: impl / format //! test lines 152-167
-T ok <root>/std/money.nomi :: impl / round //! test lines 193-196
-T ok <root>/std/money.nomi :: impl / multiply_by //! test lines 215-224
-T ok <root>/std/money.nomi :: impl / abs //! test lines 235-236
-T ok <root>/std/money.nomi :: impl / negate //! test line 244
-T ok <root>/std/money.nomi :: impl / sign //! test lines 252-254
-T ok <root>/std/money.nomi :: impl / is_zero //! test lines 261-262
-T ok <root>/std/money.nomi :: impl / min //! test line 272
-T ok <root>/std/money.nomi :: impl / max //! test line 281
-T ok <root>/std/money.nomi :: impl / parse_in //! test lines 296-305
-T ok <root>/std/money.nomi :: impl / add //! test line 328
-T ok <root>/std/money.nomi :: impl / subtract //! test line 345
-T ok <root>/std/money.nomi :: impl / multiply //! test line 359
-T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 371-376
-T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 406-410
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 458-459
-T test result: ok. 18 passed, 0 failed
+N 20
+H 0b6c3462cdce7a1c38fd84907105e22dfa110ac954b3ac7d6cf98a110107a37c
+T ok <root>/std/money.nomi :: Money //! test lines 58-61
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 90-91
+T ok <root>/std/money.nomi :: impl / format //! test lines 156-171
+T ok <root>/std/money.nomi :: impl / round //! test lines 197-200
+T ok <root>/std/money.nomi :: impl / multiply_by //! test lines 219-228
+T ok <root>/std/money.nomi :: impl / abs //! test lines 239-240
+T ok <root>/std/money.nomi :: impl / negate //! test line 248
+T ok <root>/std/money.nomi :: impl / sign //! test lines 256-258
+T ok <root>/std/money.nomi :: impl / is_zero //! test lines 265-266
+T ok <root>/std/money.nomi :: impl / min //! test line 276
+T ok <root>/std/money.nomi :: impl / max //! test line 285
+T ok <root>/std/money.nomi :: impl / parse_in //! test lines 300-309
+T ok <root>/std/money.nomi :: impl / split //! test lines 327-330
+T ok <root>/std/money.nomi :: impl / allocate //! test lines 357-367
+T ok <root>/std/money.nomi :: impl / add //! test line 395
+T ok <root>/std/money.nomi :: impl / subtract //! test line 412
+T ok <root>/std/money.nomi :: impl / multiply //! test line 426
+T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 438-443
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 473-477
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 525-526
+T test result: ok. 20 passed, 0 failed
 T
 C net
 E 0

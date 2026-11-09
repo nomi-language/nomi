@@ -660,6 +660,7 @@ localize.nomi:String.localize	ran
 money_format.nomi:format	ran
 money_format.nomi:label	ran
 money_format.nomi:parse	ran
+money_format.nomi:refuse	ran
 money_format.nomi:require_same	ran
 phrase_format.nomi:format	ran
 phrase_format.nomi:load	ran

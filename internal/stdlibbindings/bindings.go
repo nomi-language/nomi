@@ -199,6 +199,7 @@ func Funcs() []Binding {
 		{Name: "money_format.money_format_raw", Fn: stdformat.FFIFormatMoney},
 		{Name: "money_format.money_mixed", Fn: stdformat.FFIMoneyMixed, PanicsPropagate: true},
 		{Name: "money_format.money_parse_raw", Fn: stdformat.FFIParseMoney},
+		{Name: "money_format.money_refused", Fn: stdformat.FFIMoneyRefused, PanicsPropagate: true},
 		{Name: "locale.locale_fallbacks", Fn: stdlocale.FFIFallbacks},
 		{Name: "locale.locale_from_posix_raw", Fn: stdlocale.FFIFromPosix},
 		{Name: "locale.locale_language", Fn: stdlocale.FFILanguage},

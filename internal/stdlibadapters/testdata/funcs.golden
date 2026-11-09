@@ -965,6 +965,7 @@
 "money_format.money_parse_raw#4(\" 12.50 \", Locale(\"en\"), \"EUR\", 2, True, True)"	"value results.Result/4.Ok{0=String(\"12.50\")}"
 "money_format.money_parse_raw#5(\"0.5 BTC\", Locale(\"en\"), \"BTC\", 8, False, True)"	"value results.Result/4.Ok{0=String(\"0.5\")}"
 "money_format.money_parse_raw#6(\"\", Locale(\"en\"), \"EUR\", 2, True, False)"	"value results.Result/4.Err{0=localize.NumberParseError/4.Empty{}}"
+"money_format.money_refused#0(\"Money.split\", \"n must be positive, got 0\")"	"fault Money.split: n must be positive, got 0"
 "toml_host.build#0([\"\", \" = \", \"\"], [\"\\\"k\\\"\", \"1\"])"	"value String(\"\\\"k\\\" = 1\")"
 "toml_host.build#1([\"[t.\", \"]\"], [\"42\"])"	"value String(\"[t.\\\"42\\\"]\")"
 "toml_host.build#2([\"x = [\", \", \", \"]\"], [\"1\", \"\\\"two\\\"\"])"	"value String(\"x = [1, \\\"two\\\"]\")"

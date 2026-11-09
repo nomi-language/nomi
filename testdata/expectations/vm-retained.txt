@@ -4920,6 +4920,7 @@ std/money.nomi:Error.inspect	ran
 std/money.nomi:Error.to_string	ran
 std/money.nomi:Money.abs	ran
 std/money.nomi:Money.add	ran
+std/money.nomi:Money.allocate	ran
 std/money.nomi:Money.empty_sum	ran
 std/money.nomi:Money.equal	ran
 std/money.nomi:Money.format	ran
@@ -4942,10 +4943,12 @@ std/money.nomi:Money.parse_in default 4	ran
 std/money.nomi:Money.round	ran
 std/money.nomi:Money.round default 2	ran
 std/money.nomi:Money.sign	ran
+std/money.nomi:Money.split	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency`XXX` at 319:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 379:52 failure	ran
+std/money.nomi:allocated	ran
+std/money.nomi:literal Currency`XXX` at 386:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 446:52 failure	ran
 std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_read	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_write	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
