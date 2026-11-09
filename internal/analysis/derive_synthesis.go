@@ -4306,6 +4306,11 @@ func cloneTypeExprNode(te ast.TypeExpr, line, col int) ast.Node {
 		}
 		return &ast.GenericType{Name: t.Name, Params: params, Line: line, Col: col}
 	case *ast.QualifiedType:
+		if m, ok := t.Member.(*ast.SimpleType); ok && !strings.Contains(m.Name, ".") {
+			// `tags.Tag` as an expression is written as the parser reads
+			// `tags.Tag.from_json`: the file, then its member.
+			return fieldAccess(identExpr(t.Module, line, col), m.Name, line, col)
+		}
 		member, _ := cloneTypeExpr(t.Member, line, col)
 		return &ast.QualifiedType{Module: t.Module, ModuleLine: line, ModuleCol: col, Member: member}
 	default:

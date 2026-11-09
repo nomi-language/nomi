@@ -7,6 +7,8 @@ A test is ordinary Nomi code. A `test` declaration gives a name and a block to
 run. You can put tests next to the code they check, or in a file whose name
 ends in `_test.nomi`. `shapes_test.nomi` beside `shapes.nomi` can use that
 file's private declarations, so nothing needs `pub` just to be tested.
+It can also `derive` an interface for that file's types, such as
+`derive FromJson for Shape`, which exists only while the tests run.
 
 `nomi test` runs them. Anything a test prints, `dbg` included, appears under
 its `ok` or `FAIL` line. `nomi test --watch` runs the tests again each time

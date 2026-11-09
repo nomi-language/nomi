@@ -6669,8 +6669,23 @@ fn main() {
 ```
 
 - **Targets.** A `struct`, `enum`, distinct `type` or `host type`.
-- **Same file.** A derive sits in the file and scope of the type's declaration.
-  A derive in another file is an error.
+- **Same file.** A derive sits in the file and scope of the type's declaration,
+  or in that file's partner test file (§14 *Visibility*). A derive in any
+  other file is the error `` `derive ... for T` must be written in the file
+  that declares `T`, or in that file's partner test file ``.
+- **Derives in a partner test.** `api_test.nomi` may write `derive FromJson
+  for TodoJson` for the `TodoJson` that `api.nomi` declares, `pub` or private,
+  when it imports the name from `api`. The impl is the test file's own, as a
+  hand-written `impl` there is: it is in a program only when the test file
+  is, which `nomi test` makes the entry and an ordinary program reaches only
+  by importing it. So production code that decodes a `TodoJson` fails `nomi
+  check` and `nomi run`, which do not compile the test file, even though its
+  tests pass. The derived body is the one a derive in `api.nomi` would have:
+  a field's type means what `api.nomi` makes it mean, and the test file need
+  not import it. The interface name resolves in the test file. A derive of an
+  interface `api.nomi` already implements for the type, `Debug` included,
+  is the error `` duplicate impl: `FromJson` for `TodoJson` is derived here
+  and implemented in `api` ``.
 - **Scope.** The interface name resolves through ordinary scope: it counts as a
   use, and a name not in scope is an error with the import to add: ``
   `ToJson` is not in scope — import `std::json.ToJson` ``. Names in `with`
@@ -7315,7 +7330,7 @@ fn validate(c: Config) -> Bool {
 - **A file qualifier is not a value.** `io` alone, as a statement, a binding's value or an argument, is the error `` `io` is a file, not a value ``.
 - **File API is top-level functions.** A file's `pub fn` and `pub host fn` are reached through its qualifier (`users.find(...)`). A function or `once` declared in an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
 - **Private names are invisible to other files.** No other file can name a private declaration in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header. A qualified spelling is the error `file 'other' has no member 'Hidden'`, and an import is `'Hidden' is private and cannot be imported`.
-- **A file's partner test reads its private declarations.** A file named as another file in the same directory with `_test` before `.nomi` (`shapes_test.nomi` for `shapes.nomi`) is that file's partner test, whether or not it declares tests. It may import and name every top-level declaration of its partner as if it were `pub`, and is inside the partner's `opaque` types, so it can construct, destructure and read them. It still imports what it uses, and it publishes none of it: a file importing from `shapes_test` reaches only `shapes_test`'s own `pub` declarations. Any other file, a `_test` file named after no sibling included, gets the errors above. A test of a private function goes in the partner test file, and the function stays private.
+- **A file's partner test reads its private declarations.** A file named as another file in the same directory with `_test` before `.nomi` (`shapes_test.nomi` for `shapes.nomi`) is that file's partner test, whether or not it declares tests. It may import and name every top-level declaration of its partner as if it were `pub`, and is inside the partner's `opaque` types, so it can construct, destructure and read them. It still imports what it uses, and it publishes none of it: a file importing from `shapes_test` reaches only `shapes_test`'s own `pub` declarations. Any other file, a `_test` file named after no sibling included, gets the errors above. A test of a private function goes in the partner test file, and the function stays private. A partner test may also `derive` an interface, or write an `impl`, for its partner's types (§12 *Derive*); the impl is the test file's own.
 
 ```nomi
 // shapes.nomi
