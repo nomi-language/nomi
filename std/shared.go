@@ -62,7 +62,10 @@ package std
 // The interfaces and facts are one artifact (stdArtifact, artifact.go): a
 // head naming its format version, Digest and the fixtures setting, a
 // CRC-32, each module's interface and parse errors, the index of what each
-// module imports, and the facts. A binary built with the nomi_stdbundle tag
+// module imports, what each exports to the help that names a missing
+// import (analysis.SetStdExports, which would otherwise parse every
+// module's source the first time a program's check, or the base build's
+// own discarded error, asks), and the facts. A binary built with the nomi_stdbundle tag
 // embeds it (std/stdiface.bin, written by internal/irbuild/stdbundlegen
 // beside the std bundle and supplied with `go build -overlay`); any other
 // binary keeps it in the artifact cache under its build ID
@@ -674,6 +677,9 @@ func loadShared() *stdCore {
 	defer loadMu.Unlock()
 	loadCount.Add(1)
 	art, from := readStdArtifact()
+	if art != nil {
+		artifactExports.Store(&art.exports)
+	}
 	var c *stdCore
 	var err error
 	if art != nil {
@@ -687,6 +693,7 @@ func loadShared() *stdCore {
 	}
 	if art == nil {
 		art = extractStdArtifact()
+		artifactExports.Store(&art.exports)
 		if _, err = coreFromArtifact(art, load()); err == nil {
 			writeStdArtifact(art)
 			// This process builds the stdlib from the artifact as every
