@@ -1033,6 +1033,34 @@ A pattern whose folder or file does not exist yet, such as a frontend's `web/dis
 
 Only the declarations a program reaches go into its build, so an `embed` nothing reads costs nothing, and a program with none is unchanged. The files count toward the compiled program's size, so a `wasip1/wasm` module's 4 MiB limit (above) includes them. `nomi run --watch` does not watch embedded files: a change to one is picked up at the next run.
 
+### Frontend builds
+
+A JavaScript frontend's static build is embedded and served with `http.file_server_embedded` ([Frontends](/frontends/#a-javascript-frontend)). Each bundler needs three settings to match: the folder it writes, which the `embed` names and `Files.sub` makes the served root; a dev proxy that forwards `/api` to the Nomi server, so the page calls the API on its own origin; and the paths of the files whose names carry a hash of their contents, which `immutable:` lists.
+
+| Bundler | Output folder | Dev proxy | `immutable:` |
+|---|---|---|---|
+| Vite | `dist/` | `server.proxy` in `vite.config.ts` | `["assets/**"]` |
+| webpack | `dist/` | `devServer.proxy` | `["assets"]`, with output named `assets/[name].[contenthash].js` |
+| Angular | `dist/<project>/browser/` | `proxy.conf.json` | `["*-*.js", "*-*.css"]`, the hashed files at its root |
+| Create React App | `build/` | `"proxy"` in `package.json` | `["static/**"]` |
+| SvelteKit, static adapter | `build/` | `server.proxy`, as Vite | `["_app/immutable/**"]` |
+| Next, `output: 'export'` in `next.config.js` | `out/` | — | `["_next/static/**"]` |
+
+`http.file_server_embedded` sends a `.br` or `.gz` copy that sits beside a file to a browser that accepts it. In Vite, a compression plugin (`npm install -D vite-plugin-compression2`) writes those copies. A React app's `web/vite.config.ts`, with the proxy to a Nomi server on port 8080:
+
+```ts
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { compression } from "vite-plugin-compression2";
+
+export default defineConfig({
+  plugins: [react(), compression()],
+  server: {
+    proxy: { "/api": "http://localhost:8080" },
+  },
+});
+```
+
 ### Capability classes
 
 A std host function that acts outside the program in a way some target cannot has a capability class: `files` for std::fs's, `processes` for std::process's, `network` for std::http's requests, `connect` for std::net's and std::tls's dials and std::net's lookups, and `listen` for a server or listener. Every target has `files`, a `js/wasm` module's in memory. A `js/wasm` module sends HTTP requests through the browser's `fetch` but cannot open other connections, start programs or serve; a `wasip1/wasm` module has none of the four.

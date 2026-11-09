@@ -116,8 +116,7 @@ it.
 
 Keep the frontend in a `web/` folder beside the Nomi code. Its bundler
 writes the built files into `web/dist`, and the Nomi program embeds that
-folder. The example is a React app built with Vite; the end of this
-section gives the settings for other tools.
+folder. The example is a React app built with Vite.
 
 ```tree
 todo/
@@ -230,24 +229,6 @@ own origin and needs no CORS headers. A frontend served from another
 origin needs them: wrap the API with [`http.cors`](/http/#middleware) and
 list that origin.
 
-In Vite the forwarding is `server.proxy`, and a compression plugin
-(`npm install -D vite-plugin-compression2`) writes the compressed copies
-the server sends, described below:
-
-```ts
-// web/vite.config.ts
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import { compression } from "vite-plugin-compression2";
-
-export default defineConfig({
-  plugins: [react(), compression()],
-  server: {
-    proxy: { "/api": "http://localhost:8080" },
-  },
-});
-```
-
 `app.nomi` embeds `web/dist`. Until the first `npm run build` writes it,
 `nomi run` warns that `web/dist` does not exist and serves the API with an
 empty frontend; the next run after a build embeds it.
@@ -332,24 +313,13 @@ again. Each entry is a glob over the file's path in the tree
 ([`path.matches`](/reference/path/#pathmatches)), and an entry with no
 wildcard names a file or a folder and everything in it, so `["assets"]`
 works too. Match only files with a hash of their contents in their names,
-as a bundler writes them; Vite writes them under `assets`. When a `.br` or
-`.gz` copy sits beside a file, the server sends it to any browser that
-accepts it ([reference](/reference/http/#httpserve_embedded)).
+as a bundler writes them. When a `.br` or `.gz` copy sits beside a file,
+the server sends it to any browser that accepts it
+([reference](/reference/http/#httpserve_embedded)).
 
-Other tools work the same way, each with its own output folder, dev
-proxy and hashed files:
-
-- webpack writes `dist/` and proxies with `devServer.proxy`. Name its
-  output `assets/[name].[contenthash].js` and use `immutable: ["assets"]`.
-- Angular writes `dist/<project>/browser/`, proxies with
-  `proxy.conf.json`, and hashes the files at its root:
-  `immutable: ["*-*.js", "*-*.css"]`.
-- Create React App writes `build/`, proxies with `"proxy"` in
-  `package.json`, and hashes `static/**`.
-- SvelteKit's static adapter writes `build/` and hashes
-  `_app/immutable/**`.
-- Next's static export, `output: 'export'` in `next.config.js`, writes
-  `out/` and hashes `_next/static/**`.
+The [tooling reference](/tooling/building/#frontend-builds) gives each
+bundler's output folder, dev proxy and hashed paths, and the Vite config
+this example uses.
 
 A static export with a page per route, from Next or a prerendering
 SvelteKit, writes `/about` as `about.html`, and the server serves that
