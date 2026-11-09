@@ -103,8 +103,8 @@ fn read<T>() -> (Box<T>, Bool) {
   (Box{value: None}, True)
 }
 
-fn pair<T>() -> #{box: Box<T>, n: Int} {
-  #{box: Box{value: None}, n: 1}
+fn pair<T>() -> .{box: Box<T>, n: Int} {
+  .{box: Box{value: None}, n: 1}
 }
 
 fn wrapped<T>() -> Wrap<T> {
@@ -119,7 +119,7 @@ fn show<T>(handler: (Box<T>) -> String) -> String {
 		binding    string
 	}{
 		{"a tuple destructure of a generic result", "  (box, _) = read()\n  handler(box)", 20, 4, "box"},
-		{"a struct destructure of a generic result", "  #{box, n} = pair()\n  dbg n\n  handler(box)", 20, 5, "box"},
+		{"a struct destructure of a generic result", "  .{box, n} = pair()\n  dbg n\n  handler(box)", 20, 5, "box"},
 		{"a distinct destructure of a generic result", "  Wrap(box) = wrapped()\n  handler(box)", 20, 8, "box"},
 		{"a tuple of None", "  (a, b) = (None, 1)\n  dbg a\n  dbg b\n  handler(Box{value: None})", 20, 4, "a"},
 		{"a binding with else", "  Some(a) = Some(None) else { return \"\" }\n  dbg a\n  handler(Box{value: None})", 20, 8, "a"},

@@ -16,9 +16,9 @@ struct Post {
     title: String
 }
 
-once admin = #{
+once admin = .{
     home: Route`GET /admin/{$}`,
-    user: `GET /admin/users/{id}` as Route<#{id: Uuid}>,
+    user: `GET /admin/users/{id}` as Route<.{id: Uuid}>,
     tags: [] as List<String>,
 }
 

@@ -29,9 +29,9 @@
 // share one surface syntax, so they share one width rule. The break decision
 // is made at the braces, not at the enclosing list, so a long parameter
 // annotation breaks its own anonymous struct rather than the parameter list,
-// and `Map<String, List<#{...}>>` keeps the outer containers inline. The
+// and `Map<String, List<.{...}>>` keeps the outer containers inline. The
 // exception is an anonymous struct in a function type's parameter list
-// (`(#{...}) -> R`): the whole signature including `-> R` is fit-checked as
+// (`(.{...}) -> R`): the whole signature including `-> R` is fit-checked as
 // one unit, so a too-long signature breaks at the parameter list and the
 // struct sits flat at the inner indent.
 //

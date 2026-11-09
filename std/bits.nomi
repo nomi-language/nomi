@@ -242,9 +242,9 @@ fn read_bit(s: Scan, cp: Codepoint) -> Scan {
     found = Display.to_string(cp)
     index = s.index + 1
 
-    if found == "_" { return #{..s, index} }
+    if found == "_" { return .{..s, index} }
 
-    shifted = #{
+    shifted = .{
         ..s,
         index,
         width: s.width + 1,
@@ -256,30 +256,30 @@ fn read_bit(s: Scan, cp: Codepoint) -> Scan {
 
     case found {
         "0" ->
-            #{..shifted, mask: shifted.mask ||| 1}
+            .{..shifted, mask: shifted.mask ||| 1}
 
         "1" ->
-            #{..shifted, mask: shifted.mask ||| 1, value: shifted.value ||| 1}
+            .{..shifted, mask: shifted.mask ||| 1, value: shifted.value ||| 1}
 
         "x" ->
             shifted
 
         _ when not Codepoint.is_lower(cp) or Codepoint.to_int(cp) > 127 ->
-            #{..s, failure: Some(Error.Character{index: s.index, found})}
+            .{..s, failure: Some(Error.Character{index: s.index, found})}
 
         _ ->
             case s.field {
                 None ->
-                    #{..shifted, field: Some(found), field_mask: 1, closed: False}
+                    .{..shifted, field: Some(found), field_mask: 1, closed: False}
 
                 Some(field) when field != found ->
-                    #{..s, failure: Some(Error.SecondField{index: s.index, field, found})}
+                    .{..s, failure: Some(Error.SecondField{index: s.index, field, found})}
 
                 Some(field) when s.closed ->
-                    #{..s, failure: Some(Error.SplitField{index: s.index, field})}
+                    .{..s, failure: Some(Error.SplitField{index: s.index, field})}
 
                 Some(_) ->
-                    #{..shifted, field_mask: shifted.field_mask ||| 1, closed: False}
+                    .{..shifted, field_mask: shifted.field_mask ||| 1, closed: False}
             }
     }
 }

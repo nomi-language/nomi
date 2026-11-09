@@ -1168,9 +1168,9 @@ func TestTestCommand_RunsGroups(t *testing.T) {
 	dir := t.TempDir()
 	testPath := filepath.Join(dir, "math_test.nomi")
 	mustWrite(t, testPath, `group "math" {
-  setup #{base: 2}
+  setup .{base: 2}
 
-  test "assertions", #{base} {
+  test "assertions", .{base} {
     assert base + 2 == 4
     refute base == 5
   }
@@ -2466,15 +2466,15 @@ group "setup cleanup" {
   setup {
     conn = Conn{label: "db"}
     defer close(conn)
-    #{conn: conn}
+    .{conn: conn}
   }
 
-  test "one", #{conn} {
+  test "one", .{conn} {
     io.print("body one")
     assert conn.label == "db"
   }
 
-  test "two", #{conn} {
+  test "two", .{conn} {
     io.print("body two")
     assert conn.label == "db"
   }

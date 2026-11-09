@@ -47,7 +47,7 @@ var sweepTypes = []sweepType{
 	{"Vector", "Vector<Int>", "#[1]", "#[2]", true, true, false},
 	{"Map", "Map<String, Int>", `%{"k" => 1}`, `%{"k" => 2}`, false, true, false},
 	{"Set", "Set<Int>", "%[1]", "%[2]", false, true, false},
-	{"Record", "#{x: Int}", "#{x: 1}", "#{x: 2}", false, false, false},
+	{"Record", ".{x: Int}", ".{x: 1}", ".{x: 2}", false, false, false},
 	// A struct whose hand-written Equatable and Hashable ignore its `note`.
 	{"Hand", "H", `H{k: 1, note: "a"}`, `H{k: 2, note: "a"}`, false, true, false},
 }

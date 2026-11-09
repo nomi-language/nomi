@@ -342,7 +342,7 @@ pub fn sign_as(claims: ToJson, key: SigningKey) -> String {
 //!
 //! after = Validation{now: Some(Instant.from_seconds(1_300_819_500))}
 //! assert jwt.verify(token, key, after) == Err(JwtError.Expired)
-//! assert jwt.verify(token, key, #{..before, issuer: Some("ann")}) == Err(JwtError.WrongIssuer)
+//! assert jwt.verify(token, key, .{..before, issuer: Some("ann")}) == Err(JwtError.WrongIssuer)
 //
 pub fn verify(
     token: String,

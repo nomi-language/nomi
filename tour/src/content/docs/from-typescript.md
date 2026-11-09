@@ -19,8 +19,8 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `xs.length`, `s.trim()`, `xs.map(f)` | `Iter.count(xs)`, `String.trim(s)`, `Iter.map(xs, f)`: there are no method calls. |
 | `x?: T`, `T \| undefined`, `null` | `Maybe<T>`: `Some(v)` or `None` |
 | `throw new Error(..)`, `try { .. }` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
-| `{ name: "Ada" }` | `User{name: "Ada"}` for a declared struct, `#{name: "Ada"}` for an anonymous one |
-| `{ ...user, age: 41 }` | `#{..user, age: 41}` |
+| `{ name: "Ada" }` | `User{name: "Ada"}` for a declared struct, `.{name: "Ada"}` for an anonymous one |
+| `{ ...user, age: 41 }` | `.{..user, age: 41}` |
 | `{ kind: "circle"; r: number } \| ..` | `enum Shape { Circle {radius: Float} .. }` |
 | `switch (s.kind) { case "circle": .. }` | `case s { .Circle{radius} -> .. }`, which must cover every variant |
 | `[a, b]` as a pair, `Record<string, number>` | `(a, b)`, `Map<String, Int>` written `%{"a" => 1}` |

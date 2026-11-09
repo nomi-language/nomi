@@ -38,14 +38,14 @@ pub fn territory(board: List<String>, x: Int, y: Int) -> Result<Territory, Strin
     case Map.get(points, (x, y)) {
         None -> Err("Invalid coordinate")
         Some(" ") -> Ok(fill(points, (x, y)))
-        Some(_) -> Ok(#{owner: .Neither, points: %[]})
+        Some(_) -> Ok(.{owner: .Neither, points: %[]})
     }
 }
 
 /// Every territory of the board, gathered by owner.
 pub fn territories(board: List<String>) -> Territories {
     points = read(board)
-    empty: Territories = #{black: %[], white: %[], neither: %[]}
+    empty: Territories = .{black: %[], white: %[], neither: %[]}
 
     points
     |> Iter.filter(fn (_point, stone) -> stone == " ")
@@ -79,7 +79,7 @@ fn fill(points: Map<Point, String>, start: Point) -> Territory {
         _ -> .Neither
     }
 
-    #{owner, points: area}
+    .{owner, points: area}
 }
 
 /// Grows `area` from the points of `frontier` through empty neighbours,
@@ -124,8 +124,8 @@ fn is_claimed(found: Territories, point: Point) -> Bool {
 
 fn add(found: Territories, territory: Territory) -> Territories {
     case territory.owner {
-        .Black -> #{..found, black: Set.union(found.black, territory.points)}
-        .White -> #{..found, white: Set.union(found.white, territory.points)}
-        .Neither -> #{..found, neither: Set.union(found.neither, territory.points)}
+        .Black -> .{..found, black: Set.union(found.black, territory.points)}
+        .White -> .{..found, white: Set.union(found.white, territory.points)}
+        .Neither -> .{..found, neither: Set.union(found.neither, territory.points)}
     }
 }

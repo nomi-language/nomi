@@ -49,7 +49,7 @@ pub fn character() -> Generator<Character> {
             unreachable "Generator.list(6) draws six scores"
         }
 
-        #{
+        .{
             strength,
             dexterity,
             constitution,

@@ -113,7 +113,7 @@ test "a problem prints as the compiler prints a diagnostic" {
     }
 
     assert "${p}" == "db/queries/q.sql:3:7: no such column: x\ndb/queries/q.sql:3:7: help: a hint"
-    assert "${#{..p, line: 0, hints: []}}" == "db/queries/q.sql: no such column: x"
+    assert "${.{..p, line: 0, hints: []}}" == "db/queries/q.sql: no such column: x"
 }
 
 // --- parameters in SQL ---------------------------------------------------
@@ -298,7 +298,7 @@ test "a query with no result type answers anonymous rows, its enums and std type
 
     assert String.contains(
         source,
-        "pub fn q(conn: sql.Conn) -> Result<List<#{\n    id: Int,\n    status: UserStatus,\n    at: Maybe<Instant>,\n}>, sql.Error> {",
+        "pub fn q(conn: sql.Conn) -> Result<List<.{\n    id: Int,\n    status: UserStatus,\n    at: Maybe<Instant>,\n}>, sql.Error> {",
     )
 
     assert "            id: runtime.int<Int>(\"q\", row, 0)?,\n" in source
@@ -467,7 +467,7 @@ test "a one-column query reads one of the schema's enums as the column, in every
     )
 
     // A nullable column reads as a `Maybe` of the enum.
-    maybe_status = #{..status_column(), nullable: True}
+    maybe_status = .{..status_column(), nullable: True}
 
     assert "fn row -> runtime.text_null(\"q\", row, 0))\n" in source_of(
         "-- query: q() -> List<Maybe<UserStatus>>\nSELECT status FROM users;\n",
@@ -504,7 +504,7 @@ test "a one-column query reads one of the schema's enums as the column, in every
 }
 
 test "a one-column query's row type is a `Maybe` exactly when the column may be NULL" {
-    maybe_status = #{..status_column(), nullable: True}
+    maybe_status = .{..status_column(), nullable: True}
     token = Column{name: "token", type_name: "UUID", table: "", column: "", nullable: True}
 
     refused = fn result: String, column: Column -> {
@@ -526,7 +526,7 @@ test "a one-column query's row type is a `Maybe` exactly when the column may be 
     assert refused("Rows<UserStatus>", maybe_status) == nullable("status", "UserStatus")
     assert refused("Maybe<String>", name_column()) == nullable("name", "String")
     assert refused("Maybe<Uuid>", token) == nullable("token", "Uuid")
-    assert refused("List<Int>", #{..id_column(), nullable: True}) == nullable("id", "Int")
+    assert refused("List<Int>", .{..id_column(), nullable: True}) == nullable("id", "Int")
 
     assert refused("Maybe<Maybe<UserStatus>>", status_column()) == [
         "the column `status` of `q` is never NULL, so its row type cannot be `Maybe<UserStatus>`",
@@ -720,7 +720,7 @@ fn many_tables() -> List<Table> {
 }
 
 fn named(tables: Map<String, String>) -> Database {
-    #{..databases.defaults("main"), tables}
+    .{..databases.defaults("main"), tables}
 }
 
 fn schema_source(db: Database) -> String {
@@ -1008,7 +1008,7 @@ test "migrate runs only the migrations a database file has not run, and refuses 
     assert migrate_file(path, [users, orders]) == Ok(Unit)
     assert applied(path) == Ok(["1_users.sql", "2_orders.sql"])
 
-    renamed = #{..users, sql: "CREATE TABLE users (id INTEGER PRIMARY KEY, mail TEXT)"}
+    renamed = .{..users, sql: "CREATE TABLE users (id INTEGER PRIMARY KEY, mail TEXT)"}
     later = Migration{path: "db/migrations/3_later.sql", sql: "CREATE TABLE later (n INTEGER)"}
 
     assert migrate_file(path, [renamed, orders, later]) == Err(

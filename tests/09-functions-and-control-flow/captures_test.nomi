@@ -78,7 +78,7 @@ test "ranges and unary operators" {
 test "a literal with a parameter is a construction of it" {
     mk: (Int) -> Point = &Point{x: &1, y: 0}
     swap: (Int, Int) -> Point = &Point{y: &1, x: &2}
-    anon: (Int) -> Point = &#{x: &1, y: 7}
+    anon: (Int) -> Point = &.{x: &1, y: 7}
     box: (String) -> Box<String> = &Box{v: &1}
     pair: (Int, String) -> (Int, String) = &(&1, &2)
     twice: (Int) -> List<Int> = &[&1, &1]

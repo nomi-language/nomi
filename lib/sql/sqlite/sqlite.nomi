@@ -257,7 +257,7 @@ fn cell(kind: Int) -> Cell {
 }
 
 fn text_cell(text: String) -> Cell {
-    #{..cell(3), text}
+    .{..cell(3), text}
 }
 
 /// The cell parameter `?position` is written as: what its declared type
@@ -283,22 +283,22 @@ fn to_cell(position: Int, value: Value) -> Result<Cell, sql.Error> {
             Ok(cell(0))
 
         .Int(n) ->
-            Ok(#{..cell(1), int: n})
+            Ok(.{..cell(1), int: n})
 
         .Float(x) ->
-            Ok(#{..cell(2), float: x})
+            Ok(.{..cell(2), float: x})
 
         .Decimal(d) ->
-            Ok(#{..cell(5), text: "${d}"})
+            Ok(.{..cell(5), text: "${d}"})
 
         .Text(s) ->
             Ok(text_cell(s))
 
         .Bool(b) ->
-            Ok(#{..cell(1), int: if b { 1 } else { 0 }})
+            Ok(.{..cell(1), int: if b { 1 } else { 0 }})
 
         .Bytes(b) ->
-            Ok(#{..cell(4), bytes: b})
+            Ok(.{..cell(4), bytes: b})
 
         .Date(d) ->
             Ok(text_cell("${d}"))

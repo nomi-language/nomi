@@ -202,7 +202,7 @@ fn project() -> Project {
 }
 
 fn configured(p: Project) -> Project {
-  #{..p, manifest: Some("[module]\nname = \"demo\"\n")}
+  .{..p, manifest: Some("[module]\nname = \"demo\"\n")}
 }
 
 fn has_manifest(p: Project) -> Bool {

@@ -501,12 +501,12 @@ impl FormPart {
     //! encoded = FormPart.encode([FormPart.Field{name: "a", value: "1"}])
     //! assert String.starts_with(encoded.content_type, "multipart/form-data; boundary=")
     //
-    pub fn encode(parts: List<FormPart>) -> #{content_type: String, body: Bytes} {
+    pub fn encode(parts: List<FormPart>) -> .{content_type: String, body: Bytes} {
         flat = parts |> Iter.flat_map(FormPart.flat) |> Iter.to_list()
 
         case http_host.encode_multipart(flat) {
-            [content_type, body] -> #{content_type: Bytes.to_string(content_type)!, body}
-            _ -> #{content_type: "multipart/form-data", body: String.to_bytes("")}
+            [content_type, body] -> .{content_type: Bytes.to_string(content_type)!, body}
+            _ -> .{content_type: "multipart/form-data", body: String.to_bytes("")}
         }
     }
 
@@ -563,7 +563,7 @@ fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm {
         [kind, name, value, ..rest] when text_of(kind) == "v" ->
             multipart_of(
                 rest,
-                #{..form, values: Query.add(form.values, text_of(name), text_of(value))},
+                .{..form, values: Query.add(form.values, text_of(name), text_of(value))},
             )
 
         [_, field, filename, count, ..rest] -> {
@@ -601,7 +601,7 @@ fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm {
                         [..Map.get(form.files, key) |> Maybe.with_default([]), file],
                     )
 
-                    multipart_of(remaining, #{..form, files})
+                    multipart_of(remaining, .{..form, files})
                 }
 
                 [] ->
@@ -781,7 +781,7 @@ impl Request {
     //! import std::http_testing
     //!
     //! posted = fn size: Int -> {
-    //!     #{
+    //!     .{
     //!         ..http_testing.request(Method.Post, "/"),
     //!         headers: Headers[("Content-Type", "application/x-www-form-urlencoded")],
     //!         body: Body.Stream(Reader.from_text("a=${String.repeat("x", size - 2)}")),
@@ -845,7 +845,7 @@ impl Request {
     //!     overhead = Bytes.length(FormPart.encode([file("")]).body)
     //!     encoded = FormPart.encode([file(String.repeat("x", size - overhead))])
     //!
-    //!     #{
+    //!     .{
     //!         ..http_testing.request(Method.Post, "/upload"),
     //!         headers: Headers[("Content-Type", encoded.content_type)],
     //!         body: Body.Stream(Reader.from_bytes(encoded.body)),
@@ -880,7 +880,7 @@ impl Request {
     //!     FormPart.File{field: "doc", filename: "a.txt", content: String.to_bytes("abc")},
     //! ]
     //!
-    //! request = #{
+    //! request = .{
     //!     ..http_testing.request(Method.Post, "/upload"),
     //!     headers: Headers[("Content-Type", FormPart.encode(parts).content_type)],
     //!     body: Body.Multipart(parts),
@@ -908,7 +908,7 @@ impl Request {
     //! import std::http.{Body, Method, Request}
     //! import std::http_testing
     //!
-    //! posted = fn body: Body -> #{..http_testing.request(Method.Post, "/notes"), body}
+    //! posted = fn body: Body -> .{..http_testing.request(Method.Post, "/notes"), body}
     //!
     //! assert Request.text(posted(Body.Stream(Reader.from_text("hello")))) == Ok("hello")
     //!
@@ -935,7 +935,7 @@ impl Request {
     //! import std::http.{Body, Method, Request, Response, Status}
     //! import std::http_testing
     //!
-    //! posted = fn text: String -> #{..http_testing.request(Method.Post, "/todos"), body: Body.Text(text)}
+    //! posted = fn text: String -> .{..http_testing.request(Method.Post, "/todos"), body: Body.Text(text)}
     //!
     //! read: Result<Map<String, String>, Error> = Request.json_as(posted(`{"title": "milk"}`))
     //! assert read == Ok(%{"title" => "milk"})
@@ -1006,7 +1006,7 @@ impl Request {
     pub fn add_cookie(request: Request, cookie: Cookie) -> Request {
         existing = Headers.get(request.headers, "Cookie") |> Maybe.with_default("")
         line = http_host.add_cookie(existing, Cookie.parts(cookie))
-        #{..request, headers: Headers.set(request.headers, "Cookie", line)}
+        .{..request, headers: Headers.set(request.headers, "Cookie", line)}
     }
 
     /// The request with a body that fails past `max` bytes, as Go's
@@ -1020,7 +1020,7 @@ impl Request {
             None -> max
         }
 
-        #{
+        .{
             ..request,
             body: Body.Stream(http_host.limit_body(Body.reader(request.body), max)),
             body_limit: Some(body_limit),
@@ -1045,7 +1045,7 @@ impl Request {
     //! r = Request.with_basic_auth(Request{url: Url`https://example.com`}, "ann", "pw")
     //! assert Request.basic_auth(r) == Some(("ann", "pw"))
     //!
-    //! lower = #{..r, headers: Headers[("Authorization", "basic YW5uOnB3")]}
+    //! lower = .{..r, headers: Headers[("Authorization", "basic YW5uOnB3")]}
     //! assert Request.basic_auth(lower) == Some(("ann", "pw"))
     //
     pub fn basic_auth(request: Request) -> Maybe<(String, String)> {
@@ -1061,7 +1061,7 @@ impl Request {
     /// `password`.
     pub fn with_basic_auth(request: Request, user: String, password: String) -> Request {
         token = base64.encode(String.to_bytes("${user}:${password}"))
-        #{..request, headers: Headers.set(request.headers, "Authorization", "Basic ${token}")}
+        .{..request, headers: Headers.set(request.headers, "Authorization", "Basic ${token}")}
     }
 
     /// The value a router matched for the wildcard `name`.
@@ -1179,7 +1179,7 @@ impl Request {
 
     /// The request with the wildcard `name` matched as `value`.
     pub fn with_path_value(request: Request, name: String, value: String) -> Request {
-        #{..request, path_values: Map.put(request.path_values, name, value)}
+        .{..request, path_values: Map.put(request.path_values, name, value)}
     }
 }
 
@@ -1299,7 +1299,7 @@ impl Response {
     pub fn set_cookie(response: Response, cookie: Cookie) -> Response {
         text = "${cookie}"
         if text == "" { return response }
-        #{..response, headers: Headers.add(response.headers, "Set-Cookie", text)}
+        .{..response, headers: Headers.add(response.headers, "Set-Cookie", text)}
     }
 
     /// A page or a fragment of one: a 200 whose body is `page`, sent as
@@ -1373,13 +1373,13 @@ impl Response {
     //! import std::http_testing
     //!
     //! request = http_testing.request(Method.Get, "/f")
-    //! ranged = #{..request, headers: Headers.set(request.headers, "Range", "bytes=1-2")}
+    //! ranged = .{..request, headers: Headers.set(request.headers, "Range", "bytes=1-2")}
     //! r = Response.content(ranged, "f.txt", None, String.to_bytes("hello"))
     //! assert r.status == Status.partial_content
     //! assert Response.text(r) == Ok("el")
     //!
     //! tagged = Headers[("ETag", "\"v1\"")]
-    //! again = #{..request, headers: Headers.set(request.headers, "If-None-Match", "\"v1\"")}
+    //! again = .{..request, headers: Headers.set(request.headers, "If-None-Match", "\"v1\"")}
     //!
     //! assert Response.content(again, "f.txt", None, String.to_bytes("hello"), headers: tagged).status
     //!     == Status.not_modified
@@ -1424,7 +1424,7 @@ impl Response {
             Headers.set(acc, name, text)
         })
 
-        #{..response, headers: set}
+        .{..response, headers: set}
     }
 
     /// `value` as a response, with each of `headers` the
@@ -1451,7 +1451,7 @@ impl Response {
             }
         })
 
-        #{..response, headers: added}
+        .{..response, headers: added}
     }
 
     /// The whole body as text.
@@ -2333,7 +2333,7 @@ fn redirected(request: Request, response: Response) -> Result<Maybe<Request>, Er
         |> Iter.reduce(headers, Headers.remove)
     }
 
-    Ok(Some(#{
+    Ok(Some(.{
             ..request,
             method: next_method,
             url: target,
@@ -2632,7 +2632,7 @@ fn request_of(incoming: http_host.Incoming, context: Context) -> Request {
 fn served_url(target: Url, host: String, local_address: String, secure: Bool) -> Url {
     if target.host != "" or not String.starts_with(target.path, "/") { return target }
 
-    #{
+    .{
         ..target,
         scheme: if secure { "https" } else { "http" },
         host: if host == "" { local_address } else { host },
@@ -2731,13 +2731,13 @@ fn length_of(response: Response) -> Int {
 /// end. A pattern with no method matches every method.
 ///
 /// `P` is the route's path parameters: an anonymous struct with a field
-/// per wildcard, `Route<#{id: Uuid}>` for `GET /posts/{id}`, or `Unit` for
+/// per wildcard, `Route<.{id: Uuid}>` for `GET /posts/{id}`, or `Unit` for
 /// a route with none, which is the default: a `Route` is a `Route<Unit>`. A
 /// field's type implements `Parse` and `Display`, and a `{rest...}` field
 /// is a `String`. A literal with no expected type has
 /// a `String` field per wildcard, so ``Route`GET /users/{id}` `` is a
-/// `Route<#{id: String}>`; a typed one names its fields' types:
-/// `post: Route<#{id: Uuid}> = "GET /posts/{id}"`. `Route.to_with` hands a
+/// `Route<.{id: String}>`; a typed one names its fields' types:
+/// `post: Route<.{id: Uuid}> = "GET /posts/{id}"`. `Route.to_with` hands a
 /// handler the parsed parameters and `Route.path_with` fills them into a
 /// link. The parameters are a type only: a `Route` holds its text.
 ///
@@ -2756,7 +2756,7 @@ fn length_of(response: Response) -> Int {
 /// time goes through `Route.parse`.
 //! assert "${Route`GET /users/{id}`}" == "GET /users/{id}"
 //! assert Route.parse<Unit>("GET /a/{x}/{x}") |> Result.is_err()
-//! assert Route.parse<#{rest: String}>("/files/{rest...}/more") |> Result.is_err()
+//! assert Route.parse<.{rest: String}>("/files/{rest...}/more") |> Result.is_err()
 //! assert Route.parse<Unit>("GETX /complete-profile/token}") |> Result.is_err()
 //! assert Route.parse<Unit>("/a/%7Bliteral%7D") |> Result.is_ok()
 //
@@ -2792,8 +2792,8 @@ impl Route<P> {
     //! assert Err(Error.Pattern{reason: opening}) = Route.parse<Unit>("/files/v{n}")
     //! assert opening == "a `{` outside a wildcard; a wildcard is a whole segment, `{name}`"
     //!
-    //! assert Route.parse<#{id: Int}>("GET /items/{id}") |> Result.is_ok()
-    //! assert Err(Error.Pattern{reason: fields}) = Route.parse<#{id: Int}>("GET /items/{key}")
+    //! assert Route.parse<.{id: Int}>("GET /items/{id}") |> Result.is_ok()
+    //! assert Err(Error.Pattern{reason: fields}) = Route.parse<.{id: Int}>("GET /items/{key}")
     //! assert fields == "the pattern's wildcards are {key}, and the parameters' fields are id"
     //
     pub fn parse<P>(text: String) -> Result<Route<P>, Error> where P: ParseFields {
@@ -2812,7 +2812,7 @@ impl Route<P> {
     //! import std::http.{Body, Method, Request, Response, Route, Router}
     //! import std::http_testing
     //!
-    //! propfind = Route.with_method<#{name: String}>(Method.Other("PROPFIND"), "/files/{name}")!
+    //! propfind = Route.with_method<.{name: String}>(Method.Other("PROPFIND"), "/files/{name}")!
     //! assert "${propfind}" == "PROPFIND /files/{name}"
     //!
     //! router = Router.new([Route.to_with(propfind, fn _, p -> Response{body: Body.Text(p.name)})])!
@@ -2859,7 +2859,7 @@ impl Route<P> {
     /// `{rest...}` field's text escaped segment by segment, and the
     /// pattern's method and host left out.
     //! users = Route`GET /users/{name}/posts/{rest...}`
-    //! link = Route.path_with(users, #{name: "ann b", rest: "2024/a?b"})
+    //! link = Route.path_with(users, .{name: "ann b", rest: "2024/a?b"})
     //! assert "${link}" == "/users/ann%20b/posts/2024/a%3Fb"
     //
     pub fn path_with<P>(route: Route<P>, params: P) -> Url where P: ParseFields {
@@ -2905,7 +2905,7 @@ impl Route<P> {
     //! import std::http.{Body, Method, Response, Route, Router, Status}
     //! import std::http_testing
     //!
-    //! item: Route<#{id: Int}> = "GET /items/{id}"
+    //! item: Route<.{id: Int}> = "GET /items/{id}"
     //!
     //! router = Router.new(
     //!     [Route.to_with(item, fn _, p -> Response{body: Body.Text("item ${p.id + 1}")})]
@@ -3145,12 +3145,12 @@ fn route_wildcards(text: String) -> List<(String, Bool, Int)> {
 
 /// The fields of the anonymous struct `spelling` names, each its name and
 /// its type's spelling, as a checked literal's `check_type` gets them:
-/// `#{id: Uuid, tags: Map<String, Int>}`. `Some([])` for `Unit`, and
+/// `.{id: Uuid, tags: Map<String, Int>}`. `Some([])` for `Unit`, and
 /// `None` for any other type.
 fn param_fields(spelling: String) -> Maybe<List<(String, String)>> {
     if spelling == "Unit" { return Some([]) }
 
-    if not String.starts_with(spelling, "#{") or not String.ends_with(spelling, "}") { return None }
+    if not String.starts_with(spelling, ".{") or not String.ends_with(spelling, "}") { return None }
 
     body = String.slice(spelling, 2, String.length(spelling) - 1)
 
@@ -3387,7 +3387,7 @@ impl Router {
                 handler =
                     String.to_int(index) |> Maybe.flat_map(fn i -> Iter.get(router.handlers, i))
 
-                found = #{
+                found = .{
                     ..request,
                     pattern: Some(pattern),
                     path_values: pairs(values) |> Iter.to_map(),
@@ -3482,7 +3482,7 @@ pub fn strip_prefix(handler: Handler, prefix: String) -> (Request) -> Response {
         case (String.strip_prefix(request.url.path, prefix), raw) {
             (Some(rest), Some(raw_path)) ->
                 ToResponse.to_response(
-                    handler(#{..request, url: #{..request.url, path: rest, raw_path}})
+                    handler(.{..request, url: .{..request.url, path: rest, raw_path}})
                 )
 
             _ ->
@@ -3509,7 +3509,7 @@ pub fn allow_query_semicolons(handler: Handler) -> (Request) -> Response {
     fn request -> {
         rewritten = case request.url.query {
             Some(q) when String.contains(q, ";") ->
-                #{..request, url: #{..request.url, query: Some(String.replace(q, ";", "&"))}}
+                .{..request, url: .{..request.url, query: Some(String.replace(q, ";", "&"))}}
 
             _ ->
                 request
@@ -3666,7 +3666,7 @@ impl CrossOrigin {
     //!
     //! post = http_testing.request(Method.Post, "/pay")
     //!
-    //! from = fn site: String -> #{
+    //! from = fn site: String -> .{
     //!     ..post,
     //!     headers: Headers[("Sec-Fetch-Site", site), ("Origin", "https://evil.example")],
     //! }
@@ -3677,7 +3677,7 @@ impl CrossOrigin {
     //! trusting = CrossOrigin{trusted_origins: [Origin`https://evil.example`]}
     //! assert CrossOrigin.check(trusting, from("cross-site")) == Ok(Unit)
     //!
-    //! no_origin = #{..post, headers: Headers[("Sec-Fetch-Site", ""), ("Origin", "")]}
+    //! no_origin = .{..post, headers: Headers[("Sec-Fetch-Site", ""), ("Origin", "")]}
     //! assert CrossOrigin.check(CrossOrigin{}, no_origin) == Ok(Unit)
     //
     pub fn check(options: CrossOrigin, request: Request) -> Result<Unit, Error> {
@@ -3702,7 +3702,7 @@ impl CrossOrigin {
 //! pay = fn _: Request -> Response{body: Body.Text("paid")}
 //! app = pay |> http.cross_origin_protection(CrossOrigin{bypass_patterns: ["POST /hooks/"]})
 //!
-//! post = fn path: String -> #{
+//! post = fn path: String -> .{
 //!     ..http_testing.request(Method.Post, path),
 //!     headers: Headers[("Sec-Fetch-Site", "cross-site")],
 //! }
@@ -3856,7 +3856,7 @@ pub struct Cors {
 //!         allowed_headers: ["Content-Type", "Authorization"],
 //!     })
 //!
-//! from = fn method: Method, origin: String -> #{
+//! from = fn method: Method, origin: String -> .{
 //!     ..http_testing.request(method, "/api/items"),
 //!     headers: Headers[("Origin", origin)],
 //! }
@@ -3873,7 +3873,7 @@ pub struct Cors {
 //! asking = from(Method.Options, "https://app.example.com")
 //!
 //! preflight = app(
-//!     #{..asking, headers: Headers.set(asking.headers, "Access-Control-Request-Method", "DELETE")}
+//!     .{..asking, headers: Headers.set(asking.headers, "Access-Control-Request-Method", "DELETE")}
 //! )
 //!
 //! assert preflight.status == Status.no_content
@@ -3935,7 +3935,7 @@ pub fn cors(handler: Handler, options: Cors) -> (Request) -> Response {
                 response.headers
         }
 
-        #{..response, headers: Headers.add(headers, "Vary", "Origin")}
+        .{..response, headers: Headers.add(headers, "Vary", "Origin")}
     }
 }
 
@@ -3978,7 +3978,7 @@ fn set_listed(headers: Headers, name: String, values: List<String>) -> Headers {
 //! got = log_testing.run(fn logger -> {
 //!     app = hello |> http.log_requests(logger) |> http.request_id()
 //!     request = http_testing.request(Method.Post, "/items?x=1")
-//!     app(#{..request, headers: Headers[("X-Request-Id", "req-7")]})
+//!     app(.{..request, headers: Headers[("X-Request-Id", "req-7")]})
 //! })
 //!
 //! record = List.head(got.records)!
@@ -4134,7 +4134,7 @@ pub fn security_headers(handler: Handler, options: SecurityHeaders = SecurityHea
 //! assert String.length(id) == 36
 //! assert Response.text(made) == Ok(id)
 //!
-//! given = fn id: String -> #{
+//! given = fn id: String -> .{
 //!     ..http_testing.request(Method.Get, "/"),
 //!     headers: Headers[("X-Request-Id", id)],
 //! }
@@ -4165,7 +4165,7 @@ pub fn request_id(
 
         case id {
             Some(text) -> {
-                tagged = #{..request, headers: Headers.set(request.headers, header, text)}
+                tagged = .{..request, headers: Headers.set(request.headers, header, text)}
                 Response.with_headers(handler(tagged), Headers[(header, text)])
             }
 
@@ -4229,7 +4229,7 @@ pub struct Compress {
 //!
 //! asking = fn accept: String -> {
 //!     r = http_testing.request(Method.Get, "/")
-//!     #{..r, headers: Headers[("Accept-Encoding", accept)]}
+//!     .{..r, headers: Headers[("Accept-Encoding", accept)]}
 //! }
 //!
 //! zipped = app(asking("gzip, br"))
@@ -4255,7 +4255,7 @@ pub fn compress(handler: Handler, options: Compress = Compress{}) -> (Request) -
 fn compressed(request: Request, response: Response, options: Compress) -> Response {
     code = Status.code(response.status)
     if code < 200 { return response }
-    varied = #{..response, headers: vary_on(response.headers, "Accept-Encoding")}
+    varied = .{..response, headers: vary_on(response.headers, "Accept-Encoding")}
 
     no_transform =
         Headers.values(response.headers, "Cache-Control")
@@ -4352,7 +4352,7 @@ fn gzip_response(response: Response, headers: Headers, body: Body) -> Response {
         |> Headers.remove("Content-Length")
         |> Headers.set("Content-Encoding", "gzip")
 
-    #{..response, headers: sent, body, content_length: None}
+    .{..response, headers: sent, body, content_length: None}
 }
 
 /// Whether the `Content-Type` in `headers` names a type gzip shrinks: not
@@ -4525,7 +4525,7 @@ pub fn method_override(handler: Handler) -> (Request) -> Response {
                     _ -> Method.Post
                 }
 
-                ToResponse.to_response(handler(#{..request, method, body: Body.Bytes(data)}))
+                ToResponse.to_response(handler(.{..request, method, body: Body.Bytes(data)}))
             }
 
             Err(Error.BodyTooLarge{limit: _}) ->
@@ -4674,7 +4674,7 @@ fn embedded_page(asked: String, files: Files, file: String) -> Maybe<String> {
 //!
 //! site = file_server("site", single_page: True)
 //! page = http_testing.request(Method.Get, "/settings")
-//! page = #{..page, headers: Headers.set(page.headers, "Accept", "text/html")}
+//! page = .{..page, headers: Headers.set(page.headers, "Accept", "text/html")}
 //!
 //! ran = fs_testing.run(Sandbox{files: %{"site/index.html" => "<div id=root></div>"}}, fn -> {
 //!     (site(page), site(http_testing.request(Method.Get, "/app.js")))
@@ -4746,7 +4746,7 @@ pub fn file_server(root: String, single_page = False) -> (Request) -> Response {
 //! assert Headers.get(js.headers, "Vary") == Some("Accept-Encoding")
 //! assert Response.text(js) == Ok("go()")
 //!
-//! gzip = #{..get, headers: Headers.set(get.headers, "Accept-Encoding", "gzip, deflate")}
+//! gzip = .{..get, headers: Headers.set(get.headers, "Accept-Encoding", "gzip, deflate")}
 //! zipped = serve_embedded(gzip, files, "assets/app-3f9a1b2c.js")
 //! assert Headers.get(zipped.headers, "Content-Encoding") == Some("gzip")
 //! assert Headers.get(zipped.headers, "Content-Type") == Some("text/javascript; charset=utf-8")
@@ -4757,7 +4757,7 @@ pub fn file_server(root: String, single_page = False) -> (Request) -> Response {
 //! assert Headers.get(home.headers, "Cache-Control") == Some("no-cache")
 //!
 //! again = http_testing.request(Method.Get, "/")
-//! again = #{..again, headers: Headers.set(again.headers, "If-None-Match", etag)}
+//! again = .{..again, headers: Headers.set(again.headers, "If-None-Match", etag)}
 //! assert serve_embedded(again, files, ".").status == Status.not_modified
 //!
 //! pages = Files.from_bytes([
@@ -4771,7 +4771,7 @@ pub fn file_server(root: String, single_page = False) -> (Request) -> Response {
 //! assert Headers.get(about.headers, "Vary") == Some("Accept-Encoding")
 //!
 //! brotli = http_testing.request(Method.Get, "/about")
-//! brotli = #{..brotli, headers: Headers.set(brotli.headers, "Accept-Encoding", "br")}
+//! brotli = .{..brotli, headers: Headers.set(brotli.headers, "Accept-Encoding", "br")}
 //! squeezed = serve_embedded(brotli, pages, "about")
 //! assert Headers.get(squeezed.headers, "Content-Encoding") == Some("br")
 //! assert Response.text(squeezed) == Ok("squeezed")
@@ -4865,7 +4865,7 @@ pub fn serve_embedded(
 //!
 //! visit = fn target: String -> {
 //!     r = http_testing.request(Method.Get, target)
-//!     #{..r, headers: Headers.set(r.headers, "Accept", "text/html,*/*;q=0.8")}
+//!     .{..r, headers: Headers.set(r.headers, "Accept", "text/html,*/*;q=0.8")}
 //! }
 //!
 //! assert Response.text(app(visit("/settings/profile"))) == Ok("<div id=root></div>")
@@ -4883,7 +4883,7 @@ pub fn serve_embedded(
 //! assert Response.text(app(visit("/users/jane.doe"))) == Ok("<div id=root></div>")
 //!
 //! missing = http_testing.request(Method.Get, "/assets/gone-0a1b2c3d.js")
-//! missing = #{..missing, headers: Headers.set(missing.headers, "Accept", "*/*")}
+//! missing = .{..missing, headers: Headers.set(missing.headers, "Accept", "*/*")}
 //! assert app(missing).status == Status.not_found
 //
 pub fn file_server_embedded(
@@ -4917,7 +4917,7 @@ pub fn file_server_embedded(
 //!
 //! asked = fn method: Method, target: String, accept: String -> {
 //!     r = http_testing.request(method, target)
-//!     #{..r, headers: Headers.set(r.headers, "Accept", accept)}
+//!     .{..r, headers: Headers.set(r.headers, "Accept", accept)}
 //! }
 //!
 //! html = "text/html,application/xhtml+xml,*/*;q=0.8"
@@ -5395,7 +5395,7 @@ impl ProxyRequest {
             (_, b) -> b
         }
 
-        url = #{
+        url = .{
             ..incoming_url,
             scheme: target.scheme,
             host: target.host,
@@ -5404,7 +5404,7 @@ impl ProxyRequest {
             query,
         }
 
-        #{..proxy, outgoing: #{..out, url, host: None}}
+        .{..proxy, outgoing: .{..out, url, host: None}}
     }
 
     /// Sets `X-Forwarded-For` to the client's address (added to what an
@@ -5434,7 +5434,7 @@ impl ProxyRequest {
                 },
             )
 
-        #{..proxy, outgoing: #{..proxy.outgoing, headers}}
+        .{..proxy, outgoing: .{..proxy.outgoing, headers}}
     }
 }
 
@@ -5508,7 +5508,7 @@ fn without_hop_headers(headers: Headers) -> Headers {
 /// arrives, flushed as `flush_interval` says.
 pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
     fn request -> {
-        outgoing = #{
+        outgoing = .{
             ..request,
             headers: without_hop_headers(request.headers),
             request_uri: "",
@@ -5519,7 +5519,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
 
         answered =
             forward(options, rewritten.outgoing)
-            |> Result.map(fn r -> #{..r, headers: without_hop_headers(r.headers)})
+            |> Result.map(fn r -> .{..r, headers: without_hop_headers(r.headers)})
             |> Result.flat_map(fn r -> {
                 case options.modify_response {
                     Some(modify) -> modify(r)
@@ -5577,7 +5577,7 @@ fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error> 
         None -> None
     }
 
-    Ok(#{
+    Ok(.{
         ..head,
         body: Body.Produce(fn w -> {
             defer http_host.close_body(exchange)

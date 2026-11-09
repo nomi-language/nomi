@@ -1129,7 +1129,7 @@ func (g *gen) settleLowerable(order []*typeDef) {
 // cannot be confused with an `Enum.Variant` reading.
 //
 // An *ast.AnonStructType names a RECORD — structural like the tuple form, and
-// canonicalized by field name so `#{x: Int, y: Int}` and `#{y: Int, x: Int}` are
+// canonicalized by field name so `.{x: Int, y: Int}` and `.{y: Int, x: Int}` are
 // one kind. See anonstruct.go.
 //
 // A SelfType or any other GenericType is by construction outside the subset;

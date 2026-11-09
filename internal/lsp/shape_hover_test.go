@@ -88,15 +88,15 @@ func TestHover_StructLiteralHeadAndClose(t *testing.T) {
 	})
 }
 
-// `#{` and its closing brace answer with the struct the expected type made
+// `.{` and its closing brace answer with the struct the expected type made
 // it, or with the anonymous struct's type.
 func TestHover_UnnamedStructLiteral(t *testing.T) {
 	runShapeHoverCases(t, shapeHoverDecls, []shapeHoverCase{
-		{"the # of a target-typed literal", "fn main() {\n  p: Point = ▮#{x: 1, y: 2}\n  io.inspect(p)\n}\n", []string{pointCard, "*from the expected type*", "A point on the plane."}, nil},
-		{"its brace", "fn main() {\n  p: Point = #▮{x: 1, y: 2}\n  io.inspect(p)\n}\n", []string{pointCard, "*from the expected type*"}, nil},
-		{"its closing brace", "fn main() {\n  p: Point = #{x: 1, y: 2▮}\n  io.inspect(p)\n}\n", []string{pointCard, "*from the expected type*"}, nil},
-		{"an anonymous struct", "fn main() {\n  p = ▮#{x: 1, y: \"a\"}\n  io.inspect(p.x)\n}\n", []string{"```nomi\nanonymous struct #{x: Int, y: String}\n```"}, []string{"struct Point"}},
-		{"a binding of an anonymous struct keeps its form", "fn main() {\n  ▮p = #{x: 1, y: \"a\"}\n  io.inspect(p.x)\n}\n", []string{"p: #{x: Int, y: String}"}, []string{"anonymous"}},
+		{"the . of a target-typed literal", "fn main() {\n  p: Point = ▮.{x: 1, y: 2}\n  io.inspect(p)\n}\n", []string{pointCard, "*from the expected type*", "A point on the plane."}, nil},
+		{"its brace", "fn main() {\n  p: Point = .▮{x: 1, y: 2}\n  io.inspect(p)\n}\n", []string{pointCard, "*from the expected type*"}, nil},
+		{"its closing brace", "fn main() {\n  p: Point = .{x: 1, y: 2▮}\n  io.inspect(p)\n}\n", []string{pointCard, "*from the expected type*"}, nil},
+		{"an anonymous struct", "fn main() {\n  p = ▮.{x: 1, y: \"a\"}\n  io.inspect(p.x)\n}\n", []string{"```nomi\nanonymous struct .{x: Int, y: String}\n```"}, []string{"struct Point"}},
+		{"a binding of an anonymous struct keeps its form", "fn main() {\n  ▮p = .{x: 1, y: \"a\"}\n  io.inspect(p.x)\n}\n", []string{"p: .{x: Int, y: String}"}, []string{"anonymous"}},
 	})
 }
 

@@ -496,7 +496,7 @@ fn read_children(
         }
 
         Some(.End{}) ->
-            Ok(#{..element, children: Iter.reverse(reversed)})
+            Ok(.{..element, children: Iter.reverse(reversed)})
 
         Some(.Text(text)) ->
             case reversed {
@@ -571,7 +571,7 @@ pub struct WriteOptions {
 //!
 //! assert encode(a) == Ok("<a xmlns=\"urn:x\" q=\"1 &lt; 2 &amp; &quot;3&quot;\">&lt;&amp;&gt;</a>")
 //!
-//! assert decode(encode(a)!) == Ok(#{
+//! assert decode(encode(a)!) == Ok(.{
 //!         ..a,
 //!         namespaces: [Namespace{prefix: "", uri: "urn:x"}],
 //!     })

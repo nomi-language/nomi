@@ -360,13 +360,13 @@ func (s *shapeSearch) notePipeStage(stage ast.Node) {
 
 // shapeWord leads a literal's type with the word for its shape when the
 // type is spelled in symbols only: `tuple (Int, String)`, `anonymous
-// struct #{x: Int}`. `Set<String>` and the other named collections say
+// struct .{x: Int}`. `Set<String>` and the other named collections say
 // their shape already.
 func shapeWord(t string) string {
 	switch {
 	case isTupleType(t):
 		return "tuple " + t
-	case strings.HasPrefix(t, "#{"):
+	case strings.HasPrefix(t, ".{"):
 		return "anonymous struct " + t
 	}
 	return t
@@ -436,7 +436,7 @@ func (s *shapeSearch) structLit(n *ast.StructLit) string {
 	return fence(shapeWord(displayValueType(ty)))
 }
 
-// targetStruct is the hover of a `#{` that builds the struct st because the
+// targetStruct is the hover of a `.{` that builds the struct st because the
 // position expected it: the struct, said to come from the expected type,
 // and its doc. A generic struct leads with its instantiation.
 func targetStruct(fa *analysis.FileAnalysis, st *analysis.StructType, pos analysis.Pos) string {

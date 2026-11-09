@@ -269,7 +269,7 @@ b	irScalarBuilder.currentValue | note | "a bare `..` with no current value recor
 b	irScalarBuilder.emptyOf | note | "a bare `..` at a missing key of kind " + k.nomi()#1	ircurrentvalue.go:108	-	missing-key `..` literals are only struct (updateBuild) or list/map/set/vector forms; checker rejects the others ("struct spread `..` requires a struct, got Maybe<...>")
 b	irScalarBuilder.emptyOf | false | !ok ¦¦ got != k#1	ircurrentvalue.go:113	-	coerceEmpty of an empty collection to its own collection kind always succeeds (fence)
 b	irScalarBuilder.updateBuild | false | !found#1	ircurrentvalue.go:127	-	field names in an update literal are checked by the checker ("X has no field")
-b	irScalarBuilder.updateBuild | false | unguarded#1	ircurrentvalue.go:139	-	`#{.., f: v}` at a missing key requires a struct or record, which the two arms cover
+b	irScalarBuilder.updateBuild | false | unguarded#1	ircurrentvalue.go:139	-	`.{.., f: v}` at a missing key requires a struct or record, which the two arms cover
 b	irScalarBuilder.updateEntry | note | "a bare `..` at a key of a map whose kind is open"#1	ircurrentvalue.go:161	-	checker rejects an open nested map base: "map spread `..` requires a map, got ?2"
 b	irScalarBuilder.updateEntry | false | !ok ¦¦ mk.def == nil#1	ircurrentvalue.go:167	-	maybeOf of a retained value kind always answers (fence)
 b	irScalarBuilder.updateEntry | false | some == nil ¦¦ len(some.payloads) != 1 ¦¦ ty == nil#1	ircurrentvalue.go:172	-	Maybe's Some always has one payload and vk is a retained kind (fence)
@@ -1050,7 +1050,7 @@ b	irScalarBuilder.variantCallOf | false | pk.tag != tagTuple ¦¦ pk.comp == nil
 a	irScalarBuilder.variantCallOf | false | !ok ¦¦ k != v.payloads[0].k#1	irvariantvalues.go:913	irbuild	tried embedded-struct, list, Maybe, function-value and tuple payloads that widen: coerceEmpty covers them
 b	irScalarBuilder.variantCallForm | false | len(call.Args) != 1#1	irvariantvalues.go:929	-	checker arity for the record call form
 b	irScalarBuilder.variantFromLit | false | !ok ¦¦ k != named(v.embeds)#1	irvariantvalues.go:945	-	the embedded struct literal is typed by the checker; tried literal and record forms
-d	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:968	-	generic struct variant whose args the checker did not record; `Box.Named(#{value: 5})` is rejected by the checker (expected T, got Int), so not reached
+d	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:968	-	generic struct variant whose args the checker did not record; `Box.Named(.{value: 5})` is rejected by the checker (expected T, got Int), so not reached
 a	irScalarBuilder.variantStructLit | false | !found#1	irvariantvalues.go:979	irbuild	
 d	irScalarBuilder.variantStructLitOf | false | !irRetainedEnumKind(d)#1	irvariantvalues.go:988	-	`#S.Rec{w: 1, n: 2}` with `typealias S Shape` declines as `a struct literal: S.Rec`; could not tell whether here or at variantStructLit's unlisted !found
 d	irScalarBuilder.variantStructLitOf | false | v == nil ¦¦ !irStructShapedVariant(v)#1	irvariantvalues.go:991	-	same as :952

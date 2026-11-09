@@ -401,7 +401,7 @@ fn item(kind: Int) -> Item {
 }
 
 fn text_item(kind: Int, text: String) -> Item {
-    #{..item(kind), text}
+    .{..item(kind), text}
 }
 
 /// The item a value that is not an array is written as. An `Int` past a
@@ -416,22 +416,22 @@ fn to_item(value: Value) -> Maybe<Item> {
             Some(text_item(5, "${n}"))
 
         .Int(n) ->
-            Some(#{..item(1), int: n})
+            Some(.{..item(1), int: n})
 
         .Float(x) ->
-            Some(#{..item(2), float: x})
+            Some(.{..item(2), float: x})
 
         .Text(s) ->
             Some(text_item(3, s))
 
         .Bytes(b) ->
-            Some(#{..item(4), bytes: b})
+            Some(.{..item(4), bytes: b})
 
         .Decimal(d) ->
             Some(text_item(5, "${d}"))
 
         .Bool(b) ->
-            Some(#{..item(6), int: if b { 1 } else { 0 }})
+            Some(.{..item(6), int: if b { 1 } else { 0 }})
 
         .Date(d) ->
             Some(text_item(7, "${d}"))
@@ -443,7 +443,7 @@ fn to_item(value: Value) -> Maybe<Item> {
             Some(text_item(9, "${t}"))
 
         .Timestamptz(i) ->
-            Some(#{..item(10), int: Instant.as_nanos(i)})
+            Some(.{..item(10), int: Instant.as_nanos(i)})
 
         .Uuid(id) ->
             Some(text_item(11, "${id}"))

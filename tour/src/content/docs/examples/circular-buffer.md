@@ -39,7 +39,7 @@ impl Buffer<T> {
         if Buffer.is_full(buffer) {
             Err(.Full)
         } else {
-            Ok(#{..buffer, items: [..buffer.items, item]})
+            Ok(.{..buffer, items: [..buffer.items, item]})
         }
     }
 
@@ -52,20 +52,20 @@ impl Buffer<T> {
             buffer.items
         }
 
-        #{..buffer, items: [..kept, item]}
+        .{..buffer, items: [..kept, item]}
     }
 
     /// The oldest item and the buffer without it, or `Empty`.
     pub fn read(buffer: Buffer<T>) -> Result<(T, Buffer<T>), Error> {
         case buffer.items {
-            [oldest, ..rest] -> Ok((oldest, #{..buffer, items: rest}))
+            [oldest, ..rest] -> Ok((oldest, .{..buffer, items: rest}))
             [] -> Err(.Empty)
         }
     }
 
     /// `buffer` with no items, at the same capacity.
     pub fn clear(buffer: Buffer<T>) -> Buffer<T> {
-        #{..buffer, items: []}
+        .{..buffer, items: []}
     }
 
     fn is_full(buffer: Buffer<T>) -> Bool {

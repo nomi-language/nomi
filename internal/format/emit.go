@@ -978,7 +978,7 @@ func emitNode(n ast.Node) Doc {
 		}
 		return emitBindingValue(Concat(parts...), v.Value)
 	case *ast.StructDestructure:
-		// #{x, y} = expr  or  #{x: a, y: b} = expr — anonymous only.
+		// .{x, y} = expr  or  .{x: a, y: b} = expr — anonymous only.
 		// Reuse emitPattern by wrapping in a StructPattern with no TypeName.
 		pat := &ast.StructPattern{Fields: v.Fields}
 		return emitBindingValue(emitPattern(pat), v.Value)
@@ -2530,7 +2530,7 @@ func bracedList(open, close string, elems []Doc, lastComma bool) Doc {
 }
 
 // emitStructLit renders a struct literal, nominal (`User{...}`) or with no
-// type name (`#{...}`). Field punning — where the parser synthesizes
+// type name (`.{...}`). Field punning — where the parser synthesizes
 // Value=Ident{Name:FieldName} — is re-emitted as just the field name.
 //
 // Width-based, except that a literal whose source breaks the line after
@@ -4358,14 +4358,14 @@ func emitFuncDefParam(p ast.Param) Doc {
 
 // emitTypeExpr renders a TypeExpr as a Doc. Each type-expression node has
 // its own case so nested anon structs participate in the width budget no
-// matter how deeply they sit (`List<#{...}>`, `(String, #{...})`,
-// `(Int, #{...}) -> R`, `mod.Foo<#{...}>`).
+// matter how deeply they sit (`List<.{...}>`, `(String, .{...})`,
+// `(Int, .{...}) -> R`, `mod.Foo<.{...}>`).
 //
 // Containers (GenericType, FuncType, QualifiedType) are intentionally
 // *not* wrapped in their own Group — they render as flat text glue with
 // recursive emitTypeExpr calls. This keeps the "outer container stays
 // inline, inner anon struct flows multi-line" shape — same approach
-// Prettier takes for `Promise<#{...}>` in TypeScript. Long containers of
+// Prettier takes for `Promise<.{...}>` in TypeScript. Long containers of
 // only-simple types (`(VeryLongTypeA, VeryLongTypeB, ...)`) therefore
 // don't auto-break at the container; they spill, same as before this
 // change. The escape hatch when that bites is a `typealias` for the
@@ -4490,14 +4490,14 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 // shared brace-list helper since the layout is identical to a struct-
 // shaped enum variant payload.
 func emitAnonStructType(t *ast.AnonStructType) Doc {
-	return emitBracedStructFieldsWithEndTrivia("#{", t.Fields, t.EndTrivia)
+	return emitBracedStructFieldsWithEndTrivia(".{", t.Fields, t.EndTrivia)
 }
 
 // emitBracedStructFieldsWithEndTrivia renders a braced list of struct
-// fields after open, `#{` for an anonymous struct type and `{` for a
+// fields after open, `.{` for an anonymous struct type and `{` for a
 // struct-shaped enum variant. Width-based, with a preserve-user-multi-line escape:
 //
-//	flat:                #{a: Int, b: String}
+//	flat:                .{a: Int, b: String}
 //	broken (auto):       {
 //	                       a: Int,
 //	                       b: String,
@@ -4513,7 +4513,7 @@ func emitAnonStructType(t *ast.AnonStructType) Doc {
 // Trailing comma appears in any broken form (matches named struct
 // declarations). Empty body renders as `{}` for resilience.
 //
-// Used by both anonymous struct type expressions (`fn f(p: #{a: Int}) -> R`)
+// Used by both anonymous struct type expressions (`fn f(p: .{a: Int}) -> R`)
 // and struct-shaped enum variant payloads (`HttpError {status: Int, ...}`)
 // so the brace-bounded-fields layout stays identical wherever it appears.
 //
@@ -6441,12 +6441,12 @@ func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, b
 
 // shapeOpen is the opening of a literal or pattern of a built-in shape: its
 // symbol, the name of the type built on the shape when there is one, and its
-// bracket. `#{`, `Point{`, `.Circle{`, `%Kvs{`, `#Path[`.
-// structOpen is a struct literal's or pattern's opening: `#{` for the
+// bracket. `.{`, `Point{`, `.Circle{`, `%Kvs{`, `#Path[`.
+// structOpen is a struct literal's or pattern's opening: `.{` for the
 // unnamed form, and the name alone for a named one, `Point{`.
 func structOpen(name ast.TypeExpr) string {
 	if name == nil {
-		return "#{"
+		return ".{"
 	}
 	return name.TypeString() + "{"
 }

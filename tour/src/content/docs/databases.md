@@ -625,7 +625,7 @@ pub fn set_status(
 
 /// Every user with the number of orders they placed, including those who
 /// placed none.
-pub fn order_counts(conn: sql.Conn) -> Result<List<#{
+pub fn order_counts(conn: sql.Conn) -> Result<List<.{
     email: String,
     last_order: Maybe<Int>,
     orders: Int,
@@ -637,7 +637,7 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<#{
         [],
     )
 
-    runtime.list(conn, "order_counts", statement, fn row -> Ok(#{
+    runtime.list(conn, "order_counts", statement, fn row -> Ok(.{
             email: runtime.text<String>("order_counts", row, 0)?,
             last_order: runtime.value_null<Int>("order_counts", row, 1)?,
             orders: runtime.value<Int>("order_counts", row, 2)?,

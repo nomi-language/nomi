@@ -928,7 +928,7 @@ fn next_day(w: Wall) -> Wall {
     if w.day >= days_in(w.year, w.month) {
         next_month(w)
     } else {
-        #{..w, day: w.day + 1, hour: 0, minute: 0}
+        .{..w, day: w.day + 1, hour: 0, minute: 0}
     }
 }
 
@@ -936,7 +936,7 @@ fn next_hour(w: Wall) -> Wall {
     if w.hour == 23 {
         next_day(w)
     } else {
-        #{..w, hour: w.hour + 1, minute: 0}
+        .{..w, hour: w.hour + 1, minute: 0}
     }
 }
 
@@ -944,7 +944,7 @@ fn next_minute(w: Wall) -> Wall {
     if w.minute == 59 {
         next_hour(w)
     } else {
-        #{..w, minute: w.minute + 1}
+        .{..w, minute: w.minute + 1}
     }
 }
 
@@ -1377,7 +1377,7 @@ pub fn backoff(attempt: Int) -> Duration {
 //! now = Instant.from_seconds(0)
 //! assert settle_for(claimed, Ok(Unit), now) == Settle.Completed
 //! assert settle_for(claimed, Err(.Retry("x")), now) == Settle.Retry{at: now + backoff(2), error: "x"}
-//! assert settle_for(#{..claimed, attempt: 3}, Err(.Retry("x")), now) == Settle.Discarded("x")
+//! assert settle_for(.{..claimed, attempt: 3}, Err(.Retry("x")), now) == Settle.Discarded("x")
 //! assert settle_for(claimed, Err(.Discard("bad")), now) == Settle.Discarded("bad")
 //! snooze = Failure.Snooze{message: "busy", after: Duration.seconds(60)}
 //!
@@ -1484,7 +1484,7 @@ pub fn enqueue_due(
 
 // The job for `schedule`'s tick at `tick`.
 fn tick_job(schedule: Schedule, tick: Instant) -> NewJob {
-    #{
+    .{
         ..schedule.job,
         run_at: Some(tick),
         unique_key: Some(key_of([schedule.job.kind, "schedule:${schedule.name}", rfc3339(tick)])),

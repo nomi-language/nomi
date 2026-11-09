@@ -383,7 +383,7 @@ fn paged(store: Store, options: ListOptions, left: Int) -> Result<List<List<Stri
 
     case listed.next {
         Some(token) -> {
-            rest = paged(store, #{..options, continuation: Some(token)}, left - 1)?
+            rest = paged(store, .{..options, continuation: Some(token)}, left - 1)?
             Ok([here, ..rest])
         }
 

@@ -33,12 +33,12 @@ impl LinkedList<T> {
 
     /// `list` with `value` after its last value.
     pub fn push(list: LinkedList<T>, value: T) -> LinkedList<T> {
-        #{..list, back: [value, ..list.back]}
+        .{..list, back: [value, ..list.back]}
     }
 
     /// `list` with `value` before its first value.
     pub fn unshift(list: LinkedList<T>, value: T) -> LinkedList<T> {
-        #{..list, front: [value, ..list.front]}
+        .{..list, front: [value, ..list.front]}
     }
 
     /// The last value of `list` and the list without it, or `None` when it is
@@ -46,7 +46,7 @@ impl LinkedList<T> {
     pub fn pop(list: LinkedList<T>) -> Maybe<(T, LinkedList<T>)> {
         case list.back {
             [last, ..back] ->
-                Some((last, #{..list, back}))
+                Some((last, .{..list, back}))
 
             [] -> {
                 case Iter.reverse(list.front) {
@@ -62,7 +62,7 @@ impl LinkedList<T> {
     pub fn shift(list: LinkedList<T>) -> Maybe<(T, LinkedList<T>)> {
         case list.front {
             [first, ..front] ->
-                Some((first, #{..list, front}))
+                Some((first, .{..list, front}))
 
             [] -> {
                 case Iter.reverse(list.back) {

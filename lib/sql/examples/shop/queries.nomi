@@ -77,7 +77,7 @@ pub fn order(conn: sql.Conn, id: Int) -> Result<Order, sql.Error> {
 }
 
 /// A user's orders, newest first, each with the user's email.
-pub fn orders_for_user(conn: sql.Conn, user_id: Int, limit: Int) -> Result<List<#{
+pub fn orders_for_user(conn: sql.Conn, user_id: Int, limit: Int) -> Result<List<.{
     id: Int,
     status: OrderStatus,
     total: Decimal,
@@ -93,7 +93,7 @@ pub fn orders_for_user(conn: sql.Conn, user_id: Int, limit: Int) -> Result<List<
         [runtime.bind(user_id), runtime.bind(limit)],
     )
 
-    runtime.list(conn, "orders_for_user", statement, fn row -> Ok(#{
+    runtime.list(conn, "orders_for_user", statement, fn row -> Ok(.{
             id: runtime.int<Int>("orders_for_user", row, 0)?,
             status: runtime.text<OrderStatus>("orders_for_user", row, 1)?,
             total: runtime.numeric_scaled<Decimal>("orders_for_user", row, 2, 2)?,
@@ -104,7 +104,7 @@ pub fn orders_for_user(conn: sql.Conn, user_id: Int, limit: Int) -> Result<List<
 
 /// Every user with the number of orders they placed, including those who
 /// placed none.
-pub fn order_counts(conn: sql.Conn) -> Result<List<#{
+pub fn order_counts(conn: sql.Conn) -> Result<List<.{
     email: String,
     last_order: Maybe<Int>,
     orders: Int,
@@ -116,7 +116,7 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<#{
         [],
     )
 
-    runtime.list(conn, "order_counts", statement, fn row -> Ok(#{
+    runtime.list(conn, "order_counts", statement, fn row -> Ok(.{
             email: runtime.text<String>("order_counts", row, 0)?,
             last_order: runtime.value_null<Int>("order_counts", row, 1)?,
             orders: runtime.value<Int>("order_counts", row, 2)?,

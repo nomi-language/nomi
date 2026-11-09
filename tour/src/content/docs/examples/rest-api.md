@@ -174,7 +174,7 @@ fn with_net(user: User, other: String, net: Float) -> User {
 
     owed = owed_by |> Map.values() |> Iter.sum()
     owing = owes |> Map.values() |> Iter.sum()
-    #{..user, owes, owed_by, balance: owed - owing}
+    .{..user, owes, owed_by, balance: owed - owing}
 }
 
 // FILE: rest_api_test.nomi
@@ -193,7 +193,7 @@ group "user management" {
     test "no users" {
         api = RestApi.new(`{"users":[]}`)?
         answer = RestApi.get(api, "/users")?
-        assert Json.decode_as<Users>(answer) == Ok(#{users: []})
+        assert Json.decode_as<Users>(answer) == Ok(.{users: []})
     }
 
     test "add user" {
@@ -201,7 +201,7 @@ group "user management" {
         (answer, _api) = RestApi.post(api, "/add", `{"user":"Adam"}`)?
         user: User = Json.decode_as(answer)?
 
-        assert user == #{name: "Adam", owes: %{}, owed_by: %{}, balance: 0.0}
+        assert user == .{name: "Adam", owes: %{}, owed_by: %{}, balance: 0.0}
     }
 
     test "get single user" {

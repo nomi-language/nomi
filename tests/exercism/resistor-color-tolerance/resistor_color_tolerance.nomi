@@ -63,7 +63,7 @@ impl Display for Label {
 pub fn label(bands: List<Color>) -> Maybe<Label> {
     case bands {
         [.Black] ->
-            Some(#{value: 0d, unit: .Ohms, tolerance: None})
+            Some(.{value: 0d, unit: .Ohms, tolerance: None})
 
         [first, second, multiplier, tolerance] ->
             make([first, second], multiplier, tolerance)
@@ -89,7 +89,7 @@ fn make(digits: List<Color>, multiplier: Color, tolerance: Color) -> Maybe<Label
     percent = tolerance_of(tolerance)?
     ohms = number * Int.pow(10, zeros)
     (value, unit) = in_largest_unit(ohms)
-    Some(#{value, unit, tolerance: Some(percent)})
+    Some(.{value, unit, tolerance: Some(percent)})
 }
 
 /// The units above ohms, largest first, with how many ohms each is.

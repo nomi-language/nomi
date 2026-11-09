@@ -23,8 +23,8 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `nil` | `None`, from `Maybe<T>` |
 | `:atom` | An enum variant: `.Ready` |
 | `{a, b}` | `(a, b)` |
-| `%{name: "Ada"}` (atom keys) | `#{name: "Ada"}`, an anonymous struct |
-| `%User{name: "Ada"}` | `User{name: "Ada"}`: `#` is a struct, `%` a map or set |
+| `%{name: "Ada"}` (atom keys) | `.{name: "Ada"}`, an anonymous struct |
+| `%User{name: "Ada"}` | `User{name: "Ada"}`; `%` starts a map or set |
 | `"#{x}"` | `"${x}"` |
 | `cond do`, `if .. do` | `if .. { } else if .. { }`. Without `else` it is `Some(x)` or `None`, where Elixir's is `x` or `nil`. |
 | `when` guards | `when` guards, the same |
