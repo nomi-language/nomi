@@ -111,7 +111,7 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<.{
 }>, sql.Error> {
     statement = runtime.statement(
         [
-            "SELECT u.email, max(o.id) AS \"last_order\", count(o.id) AS \"orders\" FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id ORDER BY u.email",
+            `SELECT u.email, max(o.id) AS "last_order", count(o.id) AS "orders" FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id ORDER BY u.email`,
         ],
         [],
     )
@@ -129,7 +129,7 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<.{
 pub fn revenue_since(conn: sql.Conn, since: Instant) -> Result<List<CustomerRevenue>, sql.Error> {
     statement = runtime.statement(
         [
-            "SELECT u.id AS user_id, u.email, count(*) AS \"order_count\", CAST(sum(o.total) AS DECIMAL(12, 2)) AS \"revenue\" FROM users u JOIN orders o ON o.user_id = u.id WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= ",
+            `SELECT u.id AS user_id, u.email, count(*) AS "order_count", CAST(sum(o.total) AS DECIMAL(12, 2)) AS "revenue" FROM users u JOIN orders o ON o.user_id = u.id WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= `,
             " GROUP BY u.id, u.email ORDER BY revenue DESC",
         ],
         [runtime.bind(since)],

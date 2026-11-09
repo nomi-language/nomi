@@ -377,7 +377,7 @@ pub fn schema_file(s: Schema, migrations: List<(String, String)>, digest: String
 }
 
 fn migration_source(path: String, text: String) -> String {
-    "    sqlkit.Migration{\n        path: ${quote(path)},\n        sql: ${quote(text)},\n    },\n"
+    "    sqlkit.Migration{\n        path: ${quote(path)},\n        sql: ${sql_literal(text, "            ")},\n    },\n"
 }
 
 fn table_source(s: Schema, table: Table) -> String {
@@ -1448,7 +1448,9 @@ fn function_source(
 
     params = q.params |> Iter.map(fn p -> "${p.name}: ${p.type_text}") |> Iter.to_list()
     signature = signature_source(q.name, ["conn: sql.Conn", ..params], shape, row, fields)
-    quoted_parts = parts |> Iter.map(quote) |> Iter.to_list()
+    // A part's lines sit at a list item's indent: a part that spans lines
+    // puts the parts one a line (statement_source).
+    quoted_parts = parts |> Iter.map(&sql_literal(&1, "            ")) |> Iter.to_list()
 
     binds =
         markers
@@ -1522,7 +1524,7 @@ fn fits(line: String) -> Bool {
 fn listed_source(indent: String, head: String, items: List<String>, tail: String) -> String {
     one = "${indent}${head}${String.join(items, ", ")}${tail}"
 
-    if fits(one) or Iter.is_empty(items) {
+    if (fits(one) and not Iter.any(items, &String.contains(&1, "\n"))) or Iter.is_empty(items) {
         "${one}\n"
     } else {
         lines = items |> Iter.map(fn item -> "${indent}    ${item},\n") |> String.join()
@@ -1542,7 +1544,9 @@ fn statement_source(parts: List<String>, binds: List<String>) -> String {
         ", ",
     )}])"
 
-    if fits(one) {
+    spans_lines = Iter.any(parts, &String.contains(&1, "\n"))
+
+    if fits(one) and not spans_lines {
         "${one}\n\n"
     } else {
         "    statement = runtime.statement(\n" + listed_source(
@@ -1696,6 +1700,136 @@ pub fn quote(s: String) -> String {
         |> String.replace("\r", "\\r")
 
     "\"${escaped}\""
+}
+
+/// SQL text as a Nomi string literal that shows it as written: `"..."`
+/// when it needs no escape, a raw backtick string when it holds a `"`, a
+/// `\`, a `${` or a line break, and `quote(s)` when a raw string cannot
+/// hold it exactly. A raw string that spans lines puts its lines and its
+/// closing backtick at `indent`, where `nomi fmt` puts them, so the cut of
+/// a multi-line string gives back `s`.
+///
+/// `quote` writes text with a backtick or a carriage return, a one-line
+/// text with a tab, and a multi-line one with a space or tab at the end of
+/// a line: an editor that trims trailing spaces would change the SQL.
+/// Any literal whose value, cut as the lexer cuts it, is not `s` is
+/// written by `quote` too.
+//! assert codegen.sql_literal("SELECT 1", "") == "\"SELECT 1\""
+//! assert codegen.sql_literal("SELECT \"a\"", "") == "`SELECT \"a\"`"
+//! assert codegen.sql_literal("a\nb\n", "  ") == "`\n  a\n  b\n\n  `"
+//! assert codegen.sql_literal("a`b", "") == "\"a`b\""
+//
+pub fn sql_literal(s: String, indent: String) -> String {
+    quoted = quote(s)
+
+    if quoted == "\"${s}\"" or String.contains(s, "`") or String.contains(s, "\r") { return quoted }
+
+    lines = String.split(s, "\n")
+
+    literal = case lines {
+        [_] ->
+            if String.contains(s, "\t") {
+                None
+            } else {
+                Some("`${s}`")
+            }
+
+        _ ->
+            if Iter.any(lines, ends_in_blank) {
+                None
+            } else {
+                body =
+                    lines
+                    |> Iter.map(fn line -> if line == "" { "" } else { indent + line })
+                    |> String.join("\n")
+
+                Some("`\n${body}\n${indent}`")
+            }
+    }
+
+    case literal {
+        Some(raw) when raw_value(raw) == Some(s) -> raw
+        _ -> quoted
+    }
+}
+
+fn ends_in_blank(line: String) -> Bool {
+    String.ends_with(line, " ") or String.ends_with(line, "\t")
+}
+
+/// The value of a raw backtick literal as the lexer reads it, or None for
+/// text that is not one. A literal that spans lines is cut as a
+/// triple-quoted string is: the line break after the opening backtick
+/// goes, the least indentation of its lines that are not blank and of the
+/// closing line goes from every line, and the closing line goes.
+//! assert codegen.raw_value("`a\"b`") == Some("a\"b")
+//! assert codegen.raw_value("`\n    a\n      b\n    `") == Some("a\n  b")
+//! assert codegen.raw_value("`\n    a\n  `") == Some("  a")
+//! assert codegen.raw_value("\"a\"") == None
+//
+pub fn raw_value(literal: String) -> Maybe<String> {
+    body = String.strip_prefix(literal, "`") |> Maybe.flat_map(&String.strip_suffix(&1, "`"))
+
+    case body {
+        None ->
+            None
+
+        Some(b) when String.contains(b, "`") ->
+            None
+
+        Some(b) when not String.contains(b, "\n") ->
+            Some(b)
+
+        Some(b) -> {
+            lines = String.split(
+                String.strip_prefix(b, "\n")
+                |> Maybe.with_default(b),
+                "\n",
+            )
+
+            last = Iter.count(lines) - 1
+
+            baseline =
+                lines
+                |> Iter.with_index()
+                |> Iter.filter(fn (i, line) -> i == last or blanks_of(line) != line)
+                |> Iter.map(fn (_, line) -> blanks_of(line))
+                |> Iter.min_by(String.length)
+                |> Maybe.with_default("")
+
+            kept = if last == 0 {
+                lines
+            } else {
+                Iter.take(lines, last) |> Iter.to_list()
+            }
+
+            kept |> Iter.map(&cut_blanks(&1, baseline)) |> String.join("\n") |> Some()
+        }
+    }
+}
+
+// The spaces and tabs a line starts with.
+fn blanks_of(line: String) -> String {
+    String.to_codepoints(line)
+    |> Iter.take_while(is_blank)
+    |> Iter.to_list()
+    |> String.from_codepoints()
+}
+
+fn is_blank(cp: Codepoint) -> Bool {
+    Codepoint.to_int(cp) == 32 or Codepoint.to_int(cp) == 9
+}
+
+// A line less the start it shares with `baseline`, as the lexer strips it.
+fn cut_blanks(line: String, baseline: String) -> String {
+    points = String.to_codepoints(line)
+
+    shared =
+        Iter.zip(points, String.to_codepoints(baseline))
+        |> Iter.take_while(fn (a, b) -> a == b)
+        |> Iter.count()
+
+    points |> Iter.drop(shared) |> Iter.to_list() |> String.from_codepoints()
 }
 
 // --- names -----------------------------------------------------------

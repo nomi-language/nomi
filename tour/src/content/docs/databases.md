@@ -632,7 +632,7 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<.{
 }>, sql.Error> {
     statement = runtime.statement(
         [
-            "SELECT u.email, max(o.id) AS \"last_order\", count(o.id) AS \"orders\" FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id ORDER BY u.email",
+            `SELECT u.email, max(o.id) AS "last_order", count(o.id) AS "orders" FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id ORDER BY u.email`,
         ],
         [],
     )
@@ -717,7 +717,25 @@ impl sqlkit.SqlText for OrderStatus
 pub once migrations: List<sqlkit.Migration> = [
     sqlkit.Migration{
         path: "db/migrations/20261019120000_users_and_orders.sql",
-        sql: "CREATE TABLE users (\n    id          INTEGER PRIMARY KEY,\n    email       TEXT NOT NULL UNIQUE,\n    name        TEXT,\n    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\nCREATE TABLE orders (\n    id          INTEGER PRIMARY KEY,\n    user_id     INTEGER NOT NULL REFERENCES users (id),\n    status      TEXT NOT NULL DEFAULT 'pending'\n                CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),\n    -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.\n    total       DECIMAL(12, 2) NOT NULL,\n    placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n",
+        sql: `
+            CREATE TABLE users (
+                id          INTEGER PRIMARY KEY,
+                email       TEXT NOT NULL UNIQUE,
+                name        TEXT,
+                created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE orders (
+                id          INTEGER PRIMARY KEY,
+                user_id     INTEGER NOT NULL REFERENCES users (id),
+                status      TEXT NOT NULL DEFAULT 'pending'
+                            CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+                -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
+                total       DECIMAL(12, 2) NOT NULL,
+                placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+
+            `,
     },
 ]
 

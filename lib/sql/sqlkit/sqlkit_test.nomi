@@ -700,6 +700,80 @@ test "a long signature and long SQL are laid out as the formatter lays them out"
     )
 }
 
+test "SQL is written raw where a raw string holds it exactly, and quoted where not" {
+    [
+        ("plain", "SELECT id FROM users WHERE a = ", "\""),
+        ("an empty part", "", "\""),
+        ("a quoted name", "SELECT \"order\" FROM t", "`"),
+        ("a backslash and a slot", "SELECT '\\d', '\${x}'", "`"),
+        ("lines", "CREATE TABLE t (\n    a INT\n);\n", "`"),
+        ("a blank line and no final line break", "SELECT 1;\n\nSELECT 2;", "`"),
+        ("a first line indented", "    SELECT 1\nFROM t", "`"),
+        ("a last line indented", "SELECT 1\n  ", "\""),
+        ("a tab leading a line", "CREATE TABLE t (\n\ta INT\n);\n", "`"),
+        ("a tab on one line", "SELECT 1\t", "\""),
+        ("a backtick", "SELECT `a`\nFROM t", "\""),
+        ("a carriage return", "SELECT 1;\r\nSELECT 2;", "\""),
+        ("a space at the end of a line", "SELECT 1 \nFROM t", "\""),
+        ("only line breaks", "\n\n", "`"),
+        ("a line of spaces", "a\n  \nb", "\""),
+    ]
+    |> subtests (description, sql, opens), description {
+        literal = codegen.sql_literal(sql, "            ")
+        assert String.starts_with(literal, opens)
+
+        if opens == "`" {
+            assert codegen.raw_value(literal) == Some(sql)
+        } else {
+            assert literal == codegen.quote(sql)
+        }
+    }
+}
+
+// Each right-hand side is a raw literal the compiler reads, so raw_value,
+// which the test above trusts, is held to the compiler's cut.
+test "raw_value reads a literal as the compiler does" {
+    assert codegen.raw_value("`a \"b\" \\ \${c}`") == Some(`a "b" \ ${c}`)
+
+    assert codegen.raw_value("`\n    a\n      b\n    `") == Some(
+        `
+        a
+          b
+        `
+    )
+
+    assert codegen.raw_value("`\n    a\n  `") == Some(
+        `
+          a
+        `
+    )
+
+    assert codegen.raw_value("`\n    a\n\n    b\n\n    `") == Some(
+        `
+        a
+
+        b
+
+        `
+    )
+
+    assert codegen.raw_value("`\n    \ta\n    `") == Some(
+        `
+        	a
+        `
+    )
+}
+
+test "a part that spans lines puts the statement's parts one a line" {
+    text = "-- query: q(a: Int) -> Int\nSELECT id FROM users WHERE id = @a AND name = 'a\nb';\n"
+    source = source_of(text, [id_column()])
+
+    assert String.contains(
+        source,
+        "    statement = runtime.statement(\n        [\n            \"SELECT id FROM users WHERE id = \",\n            `\n             AND name = 'a\n            b'\n            `,\n        ],\n",
+    )
+}
+
 test "an import entry names its module and what it imports" {
     assert codegen.entry("shop.Report") == ("shop", ["Report"])
     assert codegen.entry("std::calendar.{Date, Time}") == ("std::calendar", ["Date", "Time"])
@@ -744,7 +818,7 @@ test "a table's row struct is its name in the singular, and its enums take that 
 
     assert String.contains(
         source,
-        "pub once migrations: List<sqlkit.Migration> = [\n    sqlkit.Migration{\n        path: \"db/migrations/1.sql\",\n        sql: \"CREATE TABLE t (n INT);\\n\",\n    },\n]\n",
+        "pub once migrations: List<sqlkit.Migration> = [\n    sqlkit.Migration{\n        path: \"db/migrations/1.sql\",\n        sql: `\n            CREATE TABLE t (n INT);\n\n            `,\n    },\n]\n",
     )
 }
 
