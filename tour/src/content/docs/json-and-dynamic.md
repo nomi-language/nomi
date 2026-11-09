@@ -217,13 +217,13 @@ dbg line 12: csv.decode("a,\"b") = Err(Syntax{message: "a quoted field is not cl
 JSON, URLs and HTTP headers carry text, so bytes travel in them encoded.
 [`std::base64`](/reference/base64/) and [`std::hex`](/reference/hex/) write
 bytes as text and read them back, a decode returning a `Result`.
-[`std::url`](/reference/url/) percent-encodes text for a query or a path, and
-[`std::hash`](/reference/hash/) signs data with an HMAC:
+A [`Url"..."`](/reference/url/) literal percent-encodes each slot for a
+query or a path, and [`std::hash`](/reference/hash/) signs data with an HMAC:
 
 ```nomi
 signature = hash.hmac_sha256(key, body) |> base64.encode_url(padded: False)
 
-link = "/search?q=${url.escape_query(term)}"
+link = Url"/search?q=${term}"
 ```
 
 Make a key with `random.secure_bytes(32)`, never with a seeded `Generator`.

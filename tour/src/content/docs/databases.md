@@ -790,6 +790,21 @@ test result: ok. 3 passed, 0 failed
 A query function takes any `Conn`, so it runs inside a
 [transaction](#transactions) as a direct statement does.
 
+A program that [boots](/app-fields/) opens the connection in `boot`,
+migrates, and keeps it in an app field, so code reads it as `App.db`:
+
+```nomi
+fn boot(Startup) -> Result<App, Error> {
+    db = sqlite.open("shop.db")?
+    defer sql.close_quietly(db)
+    sqlkit.migrate(db, schema.migrations)?
+    Ok(App{db})
+}
+```
+
+A plain `defer` is right here. A call deferred in `boot` runs after `main`
+returns, so the connection stays open while the program runs.
+
 <div class="tour-details">
 <p class="tour-details-label">What sqlkit checks, and more</p>
 
@@ -802,8 +817,7 @@ covers what the chapter leaves out:
   and column, before it writes anything;
 - every SQL type and the Nomi type it reads as, and how a `DECIMAL` keeps
   its scale;
-- testing with the schema, and keeping the connection in an app field in a
-  program that [boots](/app-fields/);
+- testing with the schema;
 - other layouts and several databases in `nomi.toml`.
 
 [`lib/sql/examples/shop`](https://github.com/nomi-language/nomi/tree/main/lib/sql/examples/shop)

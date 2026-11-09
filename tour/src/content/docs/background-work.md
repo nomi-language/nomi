@@ -310,28 +310,20 @@ too. Only the deadline is dropped.
 
 By default a supervisor restarts nothing. That default is
 `Restart.Temporary`, which only reports failures. Choose another restart
-rule when a failed task should run again:
+rule in `boot` when a failed task should run again:
 
 ```nomi
-fn boot() -> Result<Config, String> {
-    Ok(Config{
-        context: Context.root(),
-        // A long-lived worker: retry patiently through a long outage,
-        // and if it still can't run, take the process down so we get
-        // restarted clean.
-        workers: Supervisor.new(
-            max_running: 8,
-            restart: Restart.Transient,
-            backoff: Backoff.Exponential{
-                max_restarts: 60,
-                max_elapsed: Duration.hours(1),
-            },
-            on_give_up: GiveUp.Exit,
-        ),
-        // One-shot work: the built-in schedule, then give up and report it.
-        notify: Supervisor.new(max_running: 50, restart: Restart.Transient),
-    })
-}
+// One-shot work: the built-in schedule, then give up and report it.
+notify = Supervisor.new(max_running: 50, restart: Restart.Transient)
+
+// A long-lived worker: retry patiently through a long outage, and if it
+// still can't run, take the process down so it gets restarted clean.
+workers = Supervisor.new(
+    max_running: 8,
+    restart: Restart.Permanent,
+    backoff: Backoff.Exponential{max_restarts: 60, max_elapsed: Duration.hours(1)},
+    on_give_up: GiveUp.Exit,
+)
 ```
 
 `Restart.Transient` restarts a task that failed. A task that completed, or
@@ -342,19 +334,12 @@ that you cancelled, is not restarted.
 A restart happens when a task fails. For one-off work, a task that returns
 is done, and running it again would be a bug. A worker that should run until
 it is stopped is different. If it returns by itself, something went wrong.
+Nomi can't tell these apart, so you say which one you have.
 
-Nomi can't tell these apart, so you say which one you have:
-
-```nomi
-workers: Supervisor.new(
-    max_running: 8,
-    restart: Restart.Permanent,
-),
-```
-
-`Restart.Permanent` means the work should never end on its own. If a task
-returns, that counts as a failure, so it is reported and restarted. Without
-it, a worker that returned would stay stopped and nothing would report it.
+`Restart.Permanent`, as `workers` has above, means the work should never
+end on its own. If a task returns, that counts as a failure, so it is
+reported and restarted. Without it, a worker that returned would stay
+stopped and nothing would report it.
 
 Being cancelled isn't returning on its own, so shutdown still works. When
 shutdown or `Task.cancel` stops a permanent task, it is cancelled, not

@@ -94,7 +94,10 @@ handler beside it: with the `show` above, `Route.to_with("GET
 parameters are, such as a lambda handler that states no types, a route
 literal has a `String` field per wildcard: ``Route`GET /users/{id}` `` is
 a `Route<.{id: String}>`.
-`Request.path_value` reads a wildcard's text from the request too.
+`Request.path_value` reads a wildcard's text from the request too. A
+query parameter is not part of the route:
+`Url.query_values(request.url) |> Query.get("page")` returns the first
+`page` of `/posts?page=2` as a `Maybe<String>`.
 
 `http_testing.form_request(.Post, "/signup", [("email", "ada@example.com")])`
 builds a request that posts a form, as
@@ -227,13 +230,19 @@ fn find_user(id: Int) -> Result<String, AppError> {
     }
 }
 
-fn show(Request, user: .{id: String}) -> Result<Html, AppError> {
-    id =
-        String.to_int(user.id)
-        |> Maybe.to_result(AppError.BadInput{reason: "not a number: ${user.id}"})?
-
-    name = find_user(id)?
+fn show(Request, user: .{id: Int}) -> Result<Html, AppError> {
+    name = find_user(user.id)?
     Ok(Html"<h1>${name}</h1>")
+}
+
+fn rename(request: Request, user: .{id: Int}) -> Result<Html, AppError> {
+    name = find_user(user.id)?
+
+    renamed =
+        Request.form_value(request, "name")
+        |> Maybe.to_result(AppError.BadInput{reason: "the form has no name"})?
+
+    Ok(Html"<h1>${name} is now ${renamed}</h1>")
 }
 
 fn health(Request) -> Response {
@@ -241,17 +250,22 @@ fn health(Request) -> Response {
 }
 
 fn main() {
-    router = Router.new([Route.to("GET /health", health), Route.to_with("GET /users/{id}", show)])!
+    router = Router.new([
+        Route.to("GET /health", health),
+        Route.to_with("GET /users/{id}", show),
+        Route.to_with("POST /users/{id}", rename),
+    ])!
+
     get = fn target: String -> Router.serve(router, http_testing.request(.Get, target))
     dbg Response.text(get("/users/7"))
     dbg get("/users/8").status
-    dbg Response.text(get("/users/x"))
+    dbg Response.text(Router.serve(router, http_testing.form_request(.Post, "/users/7", [])))
 }
 ```
 <!-- expect
-dbg line 57: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
-dbg line 58: get("/users/8").status = Status(404)
-dbg line 59: Response.text(get("/users/x")) = Ok("not a number: x\n")
+dbg line 68: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
+dbg line 69: get("/users/8").status = Status(404)
+dbg line 70: Response.text(Router.serve(router, http_testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
 -->
 
 ## Serving
@@ -311,6 +325,51 @@ handler returning `Result<Response, http.Error>` turns it into a 400
 through `?`. `Server{max_body: Some(n)}` sets one limit for every
 request, and `upload |> http.limit_body(n)` one for a route, such as an
 upload route that needs more.
+
+A JSON API handler decodes the body into a type that derives `FromJson`,
+and a body without a `title` gets a 400:
+
+```nomi-run
+import {
+    std::http.{self, Request, Response, Status, ToResponse}
+    std::http_testing
+    std::json.{FromJson, ToJson}
+}
+
+struct NewTodo {
+    title: String
+}
+
+derive FromJson for NewTodo
+
+struct Todo {
+    id: Int
+    title: String
+}
+
+derive ToJson for Todo
+
+fn create_todo(request: Request) -> Result<Response, http.Error> {
+    input: NewTodo = Request.json_as(request)?
+    todo = Todo{id: 1, title: input.title}
+    Ok(Response{status: Status.created, body: .Json(ToJson.to_json(todo))})
+}
+
+test "a todo is created from its JSON" {
+    post = fn text: String -> .{..http_testing.request(.Post, "/todos"), body: .Text(text)}
+
+    created = ToResponse.to_response(create_todo(post(`{"title": "milk"}`)))
+    assert created.status == Status.created
+    assert Response.text(created) == Ok(`{"id":1,"title":"milk"}`)
+
+    refused = ToResponse.to_response(create_todo(post(`{"name": "milk"}`)))
+    assert refused.status == Status.bad_request
+}
+```
+<!-- expect
+ok a todo is created from its JSON
+test result: ok. 1 passed, 0 failed
+-->
 
 ## Middleware
 
