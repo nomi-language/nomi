@@ -946,21 +946,21 @@ T
 C maybe
 E 0
 N 14
-H c720fb2371fd930f855c55d36f53a96d173776b67d45b5bba2191f563bfcca89
+H 1e11bfdcea2a212eaec03c757875104022d69a529bee5671e9d53ae51c41ef8d
 T ok <root>/std/maybe.nomi :: Maybe //! test lines 25-34
 T ok <root>/std/maybe.nomi :: impl / is_some //! test lines 43-44
 T ok <root>/std/maybe.nomi :: impl / is_none //! test lines 54-55
 T ok <root>/std/maybe.nomi :: impl / map //! test lines 65-66
 T ok <root>/std/maybe.nomi :: impl / with_default //! test lines 76-77
 T ok <root>/std/maybe.nomi :: impl / otherwise //! test lines 89-98
-T ok <root>/std/maybe.nomi :: impl / or_else //! test lines 110-114
-T ok <root>/std/maybe.nomi :: impl / to_result //! test lines 124-125
-T ok <root>/std/maybe.nomi :: impl / flat_map //! test lines 135-144
-T ok <root>/std/maybe.nomi :: impl / filter //! test lines 155-162
-T ok <root>/std/maybe.nomi :: impl / flatten //! test lines 173-178
-T ok <root>/std/maybe.nomi :: impl / collect //! test lines 189-215
-T ok <root>/std/maybe.nomi :: impl / values //! test lines 229-247
-T ok <root>/std/maybe.nomi :: impl / each_while //! test lines 266-279
+T ok <root>/std/maybe.nomi :: impl / or_else //! test lines 110-111
+T ok <root>/std/maybe.nomi :: impl / to_result //! test lines 121-122
+T ok <root>/std/maybe.nomi :: impl / flat_map //! test lines 132-141
+T ok <root>/std/maybe.nomi :: impl / filter //! test lines 152-159
+T ok <root>/std/maybe.nomi :: impl / flatten //! test lines 170-175
+T ok <root>/std/maybe.nomi :: impl / collect //! test lines 186-212
+T ok <root>/std/maybe.nomi :: impl / values //! test lines 226-244
+T ok <root>/std/maybe.nomi :: impl / each_while //! test lines 263-276
 T test result: ok. 14 passed, 0 failed
 T
 C money
