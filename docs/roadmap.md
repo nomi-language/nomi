@@ -61,7 +61,7 @@ on it.
 
 ## Track 5: Standard library I/O and services
 
-Where each item lives follows one rule. std holds what Go's standard library can back with no third-party code: `std/fs`, `std/sql`'s vocabulary, later `std/http` over `net/http`. `lib/` holds first-party modules that need third-party Go code or are opinionated layers over std: database drivers (`lib/sql/sqlite`), `lib/sql/sqlkit`, later an HTTP router or framework. Each `lib/` module is its own module with its own `go.mod`, versioned with nomi's commits, tested by nomi's checks, and added by users with `nomi add github.com/nomi-language/nomi/lib/...`.
+Where each item lives follows one rule. std holds what Go's standard library can back with no third-party code: `std::fs`, `std::sql`'s vocabulary, later `std::http` over `net/http`. `lib/` holds first-party modules that need third-party Go code or are opinionated layers over std: database drivers (`lib/sql/sqlite`), `lib/sql/sqlkit`, later an HTTP router or framework. Each `lib/` module is its own module with its own `go.mod`, versioned with nomi's commits, tested by nomi's checks, and added by users with `nomi add github.com/nomi-language/nomi/lib/...`.
 
 What a program needs to talk to the world outside the VM. The items are in the agreed order. Items 1 and 2 and the subprocesses `std::process` now has share one stream type (`Reader`/`Writer`) and one test seam, and were designed together in the I/O design proposal (`docs/design/io.md`, not committed), which also sketches 3, 4, 5 and 7. Every item is backed by Go's standard library, so no program needs a Go toolchain to use it.
 
