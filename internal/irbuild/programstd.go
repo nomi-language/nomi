@@ -95,6 +95,14 @@ func isProgramStd(name string) bool {
 	return programStdModules[name] || strings.HasPrefix(name, "_fixtures/")
 }
 
+// IsProgramStd is isProgramStd for the front end's callers: the language
+// server and vmhost leave an interface of such a module out of the
+// interface-value advice (analysis.InterfaceValueHints), since a value of
+// it dispatched in a module other than its implementation's stops the
+// machine (`ToSql.to_sql dispatches on ..., and this program's modules did
+// not retain an implementation for it`).
+func IsProgramStd(name string) bool { return isProgramStd(name) }
+
 // programStdModuleNodes is each listed module's analyzed nodes from the shared
 // analysis, with their tail calls marked once for the process: std.Load does
 // not mark them (stdModuleContext's reason), and the nodes are shared by

@@ -76,8 +76,10 @@ checked, and a summary last.
   no end.
 - `severity` is `error`, which stops the program, or `warning`, which
   fails no file and is not counted in the summary: an `embed` pattern
-  whose folder does not exist yet (code `embed-missing`). `code` names a
-  diagnostic's class when it has one (`unused-import`).
+  whose folder does not exist yet (code `embed-missing`), or a type
+  parameter the style guide writes as an interface value, with the fix
+  that does (code `interface-value-parameter`, from `nomi check` only).
+  `code` names a diagnostic's class when it has one (`unused-import`).
 - `hints` are the `help:` lines, and `related` the other places the error
   names, each with its own `file`, span and `message`.
 - `fix`, when present, is the rewrite the error knows: its `edits` replace
@@ -1436,6 +1438,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
   - write a tuple read by number by its ordinal, `t.0` as `t.first`;
   - name a struct literal's values written without field names, in declaration order;
   - write missing functions, fields and `case` arms, each filled with `todo`, so the result checks.
+  - write a type parameter used once as a parameter's type, under one bound, as an interface value (`fn label<T>(value: T) where T: Named` becomes `fn label(value: Named)`), which the server reports as a hint.
 
   Its refactors include "Remove type annotation" on a field or parameter whose default already has the written type (`limit: Int = 10` becomes `limit = 10`), and "Add type annotation", which writes the type a default gives (`limit = 10` becomes `limit: Int = 10`). Neither is offered as a fix or run by fix-all.
 - Debugger: `nomi dap`; see [Debugging](#debugging).

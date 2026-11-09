@@ -2057,3 +2057,6 @@ A function taking an interface value passes where a function of the
 concrete type is expected, so `Result.map_err(text)` works on any error
 that implements `Display` (spec §5 *Assignability*). A struct or an enum of
 your own enters its interface unboxed, so the two forms cost the same.
+
+`nomi check` and the editor suggest this rewrite, with a fix, for a type
+parameter used once as a parameter's type under one bound.
