@@ -193,6 +193,18 @@
 //     redone with that file's bodies (ProgramInterfaces.SetBodies), and the
 //     instance is kept in that file's object, where a whole lowering puts it
 //     (Result.Rekeep).
+//   - A body edit of a generic declaration drops the instances of it its
+//     file's object held for other files. When kept objects of files not
+//     lowered again name them (irbuild.FileMiss.Dropped), the relink starts
+//     again with one such file per instance added, lowered after the edited
+//     file and reading it with its bodies, so it asks for the instance again
+//     and the instance goes back into the edited file's object. The other
+//     files that name an instance are not lowered again: their objects name
+//     it by its linkage name, which the new instance keeps. The relink is a
+//     miss if a dropped instance is not defined after the last file
+//     (Result.Undefined). At 5k generated lines an edit of core/util's
+//     `first_or`, which seven files call at Int, lowers two files and runs
+//     in about 0.18 s, against 0.45 s whole.
 //
 // The entry imports every unit no other unit imports, so any leaf interface
 // edit rechecks it, and its check registers most of the program. At 50k

@@ -299,8 +299,13 @@
 // generic interface default that one file asked another's block for, which
 // calls an instance the declaring file's lowering dropped when the
 // default's body changed; the asking file, lowered after, makes both
-// again. A file the check read with its bodies is lowered as a linked
-// library is, so the file can ask it for an instance no kept object holds,
+// again. A name kept objects of files not lowered again name is dropped
+// too when the caller says a file it lowers later asks for it again
+// (`asked`); otherwise the miss's [FileMiss].Dropped lists each such name
+// and the files that name it, so the caller can lower one of them again
+// and check with [Result.Undefined] that the name came back. A file the
+// check read with its bodies is lowered as a linked library is, so the
+// file can ask it for an instance no kept object holds,
 // and [Rekeep] adds each function that module makes and the file's object
 // lacks to that object (`mergeLinked`), so a later edit carries or drops it
 // by its declaration. The module of a file with no object is kept beside

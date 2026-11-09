@@ -40,7 +40,11 @@ package vmhost
 //     others (irbuild.LowerFileAmong), after the files it imports among
 //     them, which declines whatever it cannot answer as a whole lowering
 //     would; an instance of another file's generic declaration no kept
-//     object holds is made from that file read with its bodies.
+//     object holds is made from that file read with its bodies;
+//   - an instance a file's lowering drops because its generic body
+//     changed, which kept objects of other files name, is asked for again
+//     by one of those files, added to the files lowered again
+//     (chooseAskers), and must be defined once the last file is lowered.
 //
 // The program that links runs as a kept program does, after the same
 // checks that it reaches nothing a machine cannot run. Both records are
@@ -443,136 +447,171 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			}
 		}
 	}
-	keys := make([]string, 0, len(recheck))
-	for key := range recheck {
-		if rec.Files[key].Keyword {
-			why = key + " declares keyword declarations and reads a changed file"
-			return nil, false
-		}
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	keys = importOrder(keys, pi)
-	if len(keys) > maxRelowered && len(keys)*4 > len(reach) {
-		why = fmt.Sprintf("the edit reaches %d of the program's %d files", len(keys), len(reach))
-		return nil, false
-	}
-	kept, err := irbuild.DecodeKeptLowering(rec.Kept)
-	if err != nil {
-		why = "the kept lowering does not read"
-		return nil, false
-	}
-	var res *irbuild.Result
-	newRec := *rec
-	newRec.Files = map[string]keptFile{}
-	for key, f := range rec.Files {
-		if want[key] {
-			newRec.Files[key] = f
-		}
-	}
 	supply := rec.Supply
 	if implsChanged {
 		supply = pi.Supply(entryKey)
-		newRec.Supply = supply
-	}
-	checks := map[string]*analysis.FileCheck{}
-	facts := map[string]*analysis.FileFacts{}
-	for key, f := range newRec.Files {
-		if f.Facts == nil {
-			why = key + " has no facts"
-			return nil, false
-		}
-		facts[key] = f.Facts
 	}
 	appTypes := len(rec.AppTypes) > 0
-	var std analysis.StdContext
-	for _, key := range keys {
-		check := pi.Check(key)
-		if len(check.Build)+len(check.Check)+len(check.EntryChecks)+len(check.FrontEnd) > 0 {
-			why = key + " has diagnostics"
+	var keys []string
+	var res *irbuild.Result
+	var kept *irbuild.KeptLowering
+	var newRec fileRecord
+	// A lowering that drops an instance of a changed generic declaration
+	// that kept objects of files not lowered again name
+	// (irbuild.FileMiss.Dropped) starts again with one of those files per
+	// instance lowered too, after the declaring file and reading it with
+	// its bodies, so that it asks for the instance again: asked holds the
+	// instances, and askers the files read with their bodies by each file
+	// lowered for them.
+	checked := map[string]*analysis.FileCheck{}
+	checkedFacts := map[string]*analysis.FileFacts{}
+	asked := map[string]bool{}
+	askers := map[string]map[string]bool{}
+	for again := true; again; {
+		again = false
+		keys = make([]string, 0, len(recheck))
+		for key := range recheck {
+			if rec.Files[key].Keyword {
+				why = key + " declares keyword declarations and reads a changed file"
+				return nil, false
+			}
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		keys = importOrder(keys, pi)
+		if len(keys) > maxRelowered && len(keys)*4 > len(reach) {
+			why = fmt.Sprintf("the edit reaches %d of the program's %d files", len(keys), len(reach))
 			return nil, false
 		}
-		if fe.SyntaxErrors() {
-			why = "a file does not parse"
+		kept, err = irbuild.DecodeKeptLowering(rec.Kept)
+		if err != nil {
+			why = "the kept lowering does not read"
 			return nil, false
 		}
-		was, isKept := rec.Files[key]
-		if appTypes {
-			sum, errs := analysis.AppWalkSummary(check.FA, check.Nodes)
-			if !isKept || len(errs) > 0 || sum != was.Body {
-				why = key + "'s application-field walk changed, and the program has an application type"
+		newRec = *rec
+		newRec.Files = map[string]keptFile{}
+		for key, f := range rec.Files {
+			if want[key] {
+				newRec.Files[key] = f
+			}
+		}
+		newRec.Supply = supply
+		facts := map[string]*analysis.FileFacts{}
+		for key, f := range newRec.Files {
+			if f.Facts == nil {
+				why = key + " has no facts"
+				return nil, false
+			}
+			facts[key] = f.Facts
+		}
+		var std analysis.StdContext
+		for _, key := range keys {
+			check := checked[key]
+			if check != nil {
+				facts[key] = checkedFacts[key]
+				std, _ = analysis.StdContextOf(check.FA)
+				continue
+			}
+			check = pi.Check(key)
+			if len(check.Build)+len(check.Check)+len(check.EntryChecks)+len(check.FrontEnd) > 0 {
+				why = key + " has diagnostics"
+				return nil, false
+			}
+			if fe.SyntaxErrors() {
+				why = "a file does not parse"
+				return nil, false
+			}
+			was, isKept := rec.Files[key]
+			if appTypes {
+				sum, errs := analysis.AppWalkSummary(check.FA, check.Nodes)
+				if !isKept || len(errs) > 0 || sum != was.Body {
+					why = key + "'s application-field walk changed, and the program has an application type"
+					return nil, false
+				}
+			}
+			nodes := map[string][]ast.Node{key: check.Nodes}
+			for k, n := range check.FileNodes {
+				nodes[k] = n
+			}
+			facts[key] = analysis.FileFactsOf(key, check.FA, check.Nodes, analysis.NewFactsNamer(nodes, entryKey), appTypes)
+			checked[key], checkedFacts[key] = check, facts[key]
+			if s, ok := analysis.StdContextOf(check.FA); ok {
+				std = s
+			} else {
+				why = "the program is not built over the stdlib's base"
 				return nil, false
 			}
 		}
-		nodes := map[string][]ast.Node{key: check.Nodes}
-		for k, n := range check.FileNodes {
-			nodes[k] = n
-		}
-		facts[key] = analysis.FileFactsOf(key, check.FA, check.Nodes, analysis.NewFactsNamer(nodes, entryKey), appTypes)
-		checks[key] = check
-		if s, ok := analysis.StdContextOf(check.FA); ok {
-			std = s
-		} else {
-			why = "the program is not built over the stdlib's base"
+		red := analysis.ReduceFacts(facts, supply, std)
+		if !red.Clean(appTypes) {
+			why = "the program's reductions over bodies find something"
 			return nil, false
 		}
+		pathOf := func(key string) string {
+			if p := addedPaths[key]; p != "" {
+				return p
+			}
+			return rec.Files[key].Iface.Path
+		}
+		relowering := map[string]bool{}
+		for _, key := range keys {
+			relowering[pathOf(key)] = true
+		}
+		for _, key := range removedKeys {
+			kept.RemoveUnit(rec.Files[key].Iface.Path)
+		}
+		for _, key := range addedKeys {
+			kept.AddUnit(key, addedPaths[key])
+		}
+		for _, key := range keys {
+			path := pathOf(key)
+			withBodies := func(bodies map[string]bool) *analysis.FileCheck {
+				pi.SetBodies(bodies)
+				defer pi.SetBodies(nil)
+				return pi.Check(key)
+			}
+			check := checked[key]
+			if askers[key] != nil {
+				check = withBodies(askers[key])
+			}
+			var dropped map[string][]string
+			if res, kept, check, dropped, why = relowerOne(check, key, path, rec.Root, rec.HasTests, kept, moved[key], relowering, asked, reach, askers[key], withBodies, c.files.Logf); why != "" {
+				if !chooseAskers(dropped, key, byPath, reach, asked, askers, recheck) {
+					return nil, false
+				}
+				c.files.Logf("lowering again files that name what %s no longer makes: %s", key, why)
+				why, again = "", true
+				break
+			}
+			relowering[path] = false
+			f := newRec.Files[key]
+			si, ok := pi.StoredOf(key)
+			if !ok {
+				return nil, false
+			}
+			f.Iface, f.Facts = si, facts[key]
+			if sum, ok := sums[key]; ok {
+				f.Sum = sum
+			}
+			if !isKeptFile(rec, key) {
+				f.Keyword = keyword[key]
+			}
+			if appTypes {
+				f.Body = appWalkOf(check.FA, check.Nodes)
+			}
+			f.Advice = nil
+			if ownedBy(rec.Root, path) {
+				f.Advice = fileAdvice(path, check.FA, check.Nodes, func() string {
+					data, _ := os.ReadFile(path)
+					return string(data)
+				})
+			}
+			newRec.Files[key] = f
+		}
 	}
-	red := analysis.ReduceFacts(facts, supply, std)
-	if !red.Clean(appTypes) {
-		why = "the program's reductions over bodies find something"
+	if link := res.Undefined(slices.Sorted(maps.Keys(asked))); link != "" {
+		why = "no file lowered again asked for " + link + " again"
 		return nil, false
-	}
-	pathOf := func(key string) string {
-		if p := addedPaths[key]; p != "" {
-			return p
-		}
-		return rec.Files[key].Iface.Path
-	}
-	relowering := map[string]bool{}
-	for _, key := range keys {
-		relowering[pathOf(key)] = true
-	}
-	for _, key := range removedKeys {
-		kept.RemoveUnit(rec.Files[key].Iface.Path)
-	}
-	for _, key := range addedKeys {
-		kept.AddUnit(key, addedPaths[key])
-	}
-	for _, key := range keys {
-		path := pathOf(key)
-		recheck := func(bodies map[string]bool) *analysis.FileCheck {
-			pi.SetBodies(bodies)
-			defer pi.SetBodies(nil)
-			return pi.Check(key)
-		}
-		var check *analysis.FileCheck
-		if res, kept, check, why = relowerOne(checks[key], key, path, rec.Root, rec.HasTests, kept, moved[key], relowering, reach, recheck, c.files.Logf); why != "" {
-			return nil, false
-		}
-		relowering[path] = false
-		f := newRec.Files[key]
-		si, ok := pi.StoredOf(key)
-		if !ok {
-			return nil, false
-		}
-		f.Iface, f.Facts = si, facts[key]
-		if sum, ok := sums[key]; ok {
-			f.Sum = sum
-		}
-		if !isKeptFile(rec, key) {
-			f.Keyword = keyword[key]
-		}
-		if appTypes {
-			f.Body = appWalkOf(check.FA, check.Nodes)
-		}
-		f.Advice = nil
-		if ownedBy(rec.Root, path) {
-			f.Advice = fileAdvice(path, check.FA, check.Nodes, func() string {
-				data, _ := os.ReadFile(path)
-				return string(data)
-			})
-		}
-		newRec.Files[key] = f
 	}
 	src := ""
 	if rec.HasTests {
@@ -615,6 +654,44 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		}
 	}
 	return p, true
+}
+
+// chooseAskers adds to recheck, for each linkage name in dropped (the
+// instances the file with key decl no longer makes that kept objects of
+// files not lowered again name: irbuild.FileMiss.Dropped), one of the
+// files that name it, unless one already chosen does, to be lowered again
+// reading decl with its bodies (askers), and adds the name to asked. It
+// reports false when a name has no such file of the program.
+func chooseAskers(dropped map[string][]string, decl string, byPath map[string]string, reach, asked map[string]bool, askers map[string]map[string]bool, recheck map[string]bool) bool {
+	if len(dropped) == 0 {
+		return false
+	}
+	for _, link := range slices.Sorted(maps.Keys(dropped)) {
+		var keys []string
+		for _, path := range dropped[link] {
+			if k, ok := byPath[path]; ok && reach[k] {
+				keys = append(keys, k)
+			}
+		}
+		if len(keys) == 0 {
+			return false
+		}
+		sort.Strings(keys)
+		chosen := keys[0]
+		for _, k := range keys {
+			if askers[k][decl] {
+				chosen = k
+				break
+			}
+		}
+		if askers[chosen] == nil {
+			askers[chosen] = map[string]bool{}
+		}
+		askers[chosen][decl] = true
+		recheck[chosen] = true
+		asked[link] = true
+	}
+	return true
 }
 
 // sameHeaderFiles reports whether two lists of a file's impl headers name
