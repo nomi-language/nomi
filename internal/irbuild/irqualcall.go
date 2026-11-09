@@ -1566,7 +1566,7 @@ func (bl *irScalarBuilder) stdFilePlan(t *ast.Call, args irQualArgs, std, method
 // generated adapter passes the call's runtime frame, so a cancellation reaches
 // the rt function as it does in Go.
 func irFrameHost(f *stdFunc) bool {
-	_, row := stdlibHostFuncs[f.key]
+	_, row := stdlibHostFunc(f.key)
 	return row && f.rtFrame
 }
 
