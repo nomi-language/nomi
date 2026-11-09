@@ -40,8 +40,8 @@ import {
 //# - Each `Matcher` function returns one of these operations with the
 //#   matcher first (`is_contained_in`, `is_prefix_of`, `is_suffix_of`,
 //#   `split_in`, `replace_in`, `find_all_in`, `find_in`). A type of your own
-//#   implements it to become searchable, and a generic function of your own
-//#   takes any matcher with `where M: Matcher`.
+//#   implements it to become searchable, and a function of your own takes
+//#   any matcher as a `Matcher` parameter.
 //# - `String.contains` is String's `Contains` impl at the same three types,
 //#   chosen by the needle's type, so a `String` also satisfies
 //#   `where C: Contains<String>`.
@@ -115,8 +115,8 @@ impl String {
     //! assert String.starts_with("42 apples", Regex`\d+`)
     //! refute String.starts_with("apples 42", Regex`\d+`)
     //
-    pub fn starts_with<M>(s: String, prefix: M) -> Bool where M: Matcher {
-        M.is_prefix_of(prefix, s)
+    pub fn starts_with(s: String, prefix: Matcher) -> Bool {
+        Matcher.is_prefix_of(prefix, s)
     }
 
     /// True if `suffix` matches at the end of `s`. `suffix` is a `String` or a
@@ -126,8 +126,8 @@ impl String {
     //! assert String.ends_with("hello.txt", ".txt")
     //! assert String.ends_with("report.PDF", Regex`(?i)\.pdf`)
     //
-    pub fn ends_with<M>(s: String, suffix: M) -> Bool where M: Matcher {
-        M.is_suffix_of(suffix, s)
+    pub fn ends_with(s: String, suffix: Matcher) -> Bool {
+        Matcher.is_suffix_of(suffix, s)
     }
 
     /// Upper-cases `s` (Unicode-aware, locale-independent).
@@ -283,8 +283,8 @@ impl String {
     //! assert String.replace("a  b   c", Regex`\s+`, " ") == "a b c"
     //! assert String.replace("pay $1", "$1", "$2") == "pay $2"
     //
-    pub fn replace<M>(s: String, old: M, new: String) -> String where M: Matcher {
-        M.replace_in(old, s, new)
+    pub fn replace(s: String, old: Matcher, new: String) -> String {
+        Matcher.replace_in(old, s, new)
     }
 
     /// Concatenates `count` copies of `s`. A negative `count` is a runtime error.
@@ -461,12 +461,11 @@ impl String {
     //! assert String.split("a, b,c", Regex`,\s*`) == ["a", "b", "c"]
     //! assert "one  two\tthree" |> String.split(Regex`\s+`) == ["one", "two", "three"]
     //!
-    //! // Named as a value, a generic search function needs its type.
-    //! split: (String, String) -> List<String> = String.split
+    //! split = String.split
     //! assert split("a,b", ",") == ["a", "b"]
     //
-    pub fn split<M>(s: String, separator: M) -> List<String> where M: Matcher {
-        M.split_in(separator, s)
+    pub fn split(s: String, separator: Matcher) -> List<String> {
+        Matcher.split_in(separator, s)
     }
 
     /// Every non-overlapping match of `needle` in `s`, left to right. With a
@@ -478,8 +477,8 @@ impl String {
     //! assert String.find_all("banana", "an") == ["an", "an"]
     //! assert String.find_all("banana", "x") == []
     //
-    pub fn find_all<M>(s: String, needle: M) -> List<String> where M: Matcher {
-        M.find_all_in(needle, s)
+    pub fn find_all(s: String, needle: Matcher) -> List<String> {
+        Matcher.find_all_in(needle, s)
     }
 
     /// The first match of `needle` in `s`, the leftmost, or `None` when there is
@@ -493,8 +492,8 @@ impl String {
     //! assert String.find("banana", "x") == None
     //! assert String.find("none", Regex`\d+`) == None
     //
-    pub fn find<M>(s: String, needle: M) -> Maybe<String> where M: Matcher {
-        M.find_in(needle, s)
+    pub fn find(s: String, needle: Matcher) -> Maybe<String> {
+        Matcher.find_in(needle, s)
     }
 
     /// The capture groups of the first match of `re` in `s`, the leftmost, or

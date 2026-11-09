@@ -73,7 +73,7 @@ func checkHints(t *testing.T, src string) ([]analysis.TypeError, []analysis.Type
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 	errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...))
-	return errs, analysis.InterfaceValueHints(fa, nodes, func() []token.Token { return lexer.Lex(src) }, func(m string) bool { return m == "sql" })
+	return errs, analysis.InterfaceValueHints(fa, nodes, func() []token.Token { return lexer.Lex(src) })
 }
 
 // applyFix is src with fix's edits made.
@@ -263,22 +263,19 @@ func TestInterfaceValueParam_MismatchHelp(t *testing.T) {
 }
 
 // An interface of a std module the IR builder lowers with each program
-// (std/sql's ToSql) gets no advice: a value of it dispatched in a module
-// other than its implementation's stops the machine.
-func TestInterfaceValueHint_NotForAPerProgramStdInterface(t *testing.T) {
+// (std/sql's ToSql) gets the hint as any interface does: a value of it
+// dispatches in any module (irbuild's TestProgramStdInterfaceValue_*).
+func TestInterfaceValueHint_FiresForAPerProgramStdInterface(t *testing.T) {
 	src := "import std::sql.{ToSql, Value}\n\nfn bind<T>(value: T) -> Value where T: ToSql {\n    T.to_sql(value)\n}\n"
 	errs, hints := checkHints(t, src)
 	if len(errs) > 0 {
 		t.Fatalf("the source does not check: %v", errs)
 	}
-	if len(hints) > 0 {
-		t.Errorf("want no hint, got %v", hints)
+	if len(hints) != 1 {
+		t.Fatalf("want one hint, got %v", hints)
 	}
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
-	lib := loadStd()
-	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
-	analysis.CheckTypes(fa, nodes)
-	if all := analysis.InterfaceValueHints(fa, nodes, func() []token.Token { return lexer.Lex(src) }, nil); len(all) != 1 {
-		t.Errorf("with no std module left out, want the one hint, got %v", all)
+	const want = "import std::sql.{ToSql, Value}\n\nfn bind(value: ToSql) -> Value {\n    ToSql.to_sql(value)\n}\n"
+	if got := applyFix(t, src, hints[0].Fix); got != want {
+		t.Errorf("fix:\n got %q\nwant %q", got, want)
 	}
 }

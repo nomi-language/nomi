@@ -5,7 +5,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/fileuri"
-	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/testdirectives"
@@ -577,7 +576,7 @@ func snapInterfaceValueHints(snap *analysis.DocSnapshot, tokens func() []token.T
 	if tokens == nil {
 		tokens = func() []token.Token { return lexer.Lex(snap.Content) }
 	}
-	return analysis.InterfaceValueHints(snap.Analysis, snap.Nodes, tokens, irbuild.IsProgramStd)
+	return analysis.InterfaceValueHints(snap.Analysis, snap.Nodes, tokens)
 }
 
 // interfaceValueDiagnostics reports each type parameter that can be an

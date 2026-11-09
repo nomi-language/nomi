@@ -387,8 +387,11 @@
 // other interface, hash with the VM's `hash_value` (internal/vm/keys.go),
 // which has only to agree with `==`. `Display`, `Comparable` and `Debug`
 // keep their `stdIfaceSpecs` rows, `Struct` and `Iter` their own
-// representations, and the stdlib lowered once for the process builds no
-// such def, so a shared std body taking one declines.
+// representations. The stdlib lowered once for the process builds no such
+// def, so a std function that takes or returns one (`String.split(s,
+// separator: Matcher)`, `Json.encode_as(value: ToJson)`) is built per
+// program as an instance with no type arguments, whose interface is its
+// caller's def (stdprogiface.go, stdProgSigWhy).
 //
 // # Equality bounds
 //

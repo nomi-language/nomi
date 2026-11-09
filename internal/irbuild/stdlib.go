@@ -2030,7 +2030,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 }
 
 func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, pub, generic, blocked bool, fd *ast.FuncDef, anchors stdAnchors) *stdCandidate {
-	iterSig := false
+	progSig := false
 	f := &stdFunc{
 		key:      stdKey(module, recv, ifaceKey, name),
 		ifaceKey: ifaceKey,
@@ -2059,8 +2059,8 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		}
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if k == kindInvalid {
-			if fd != nil && fd.Body != nil && isIterType(p.TypeAnnotation) {
-				iterSig = true
+			if fd != nil && fd.Body != nil && stdProgSigType(p.TypeAnnotation, anchors) {
+				progSig = true
 			} else {
 				blocked = true
 			}
@@ -2088,8 +2088,8 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		f.result = stdTypeKind(ret, anchors)
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if f.result == kindInvalid {
-			if fd != nil && fd.Body != nil && isIterType(ret) {
-				iterSig = true
+			if fd != nil && fd.Body != nil && stdProgSigType(ret, anchors) {
+				progSig = true
 			} else {
 				blocked = true
 			}
@@ -2109,8 +2109,8 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		f.why = "stdlib generic function"
 	case blocked:
 		f.why = "stdlib function outside the scalar subset"
-	case iterSig:
-		f.why = stdIterSigWhy
+	case progSig:
+		f.why = stdProgSigWhy
 	case fd == nil && defaulted > 0:
 		// A `host fn` whose declared default THIS BUILDER MAY NOT READ, and the
 		// reason is which side owns the value.

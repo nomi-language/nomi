@@ -454,10 +454,7 @@
 // parameter only passed, piped or interpolated, and no call in the file
 // passing the function explicit type arguments. A call in another file is
 // not looked for, which would read the whole program on each edit; such a
-// call is redundant and fails at the call after the fix. An interface of a
-// std module the IR builder lowers with each program (irbuild.IsProgramStd,
-// std/sql's ToSql) gets none, since a value of it dispatched in a module
-// other than its implementation's stops the machine. Each hint carries
+// call is redundant and fails at the call after the fix. Each hint carries
 // a parser.Fix that drops the type parameter and its bound, writes the
 // parameter's type as the bound and each `T.` owner as the interface.
 //
@@ -465,6 +462,7 @@
 // diagnostics.go) and offers each fix as a quick fix. `nomi check` writes
 // the interface-value hints as warnings that fail no file
 // (vmhost.Program.Advice), from Check only, so `nomi run` and `nomi test`
-// say nothing of them; a program with advice is not kept, so each check
-// reports it. Neither reports advice about a std file.
+// say nothing of them; a kept program holds its advice, so a check that
+// reads it reports what a fresh one does. Neither reports advice about a
+// std file.
 package analysis

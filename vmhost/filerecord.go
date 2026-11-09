@@ -6,10 +6,12 @@ package vmhost
 // Beside the program's record (cache.go), a load that keeps a program also
 // keeps a record of its files (kind "files"): each project file's
 // interface (analysis.StoredInterface), the SHA-256 of its text, its facts
-// for the program's reductions over bodies (analysis.FileFacts), the
-// program's lowering kept per file (irbuild.KeptLowering), the supply side
-// of its missing-impl check (analysis.ProgramSupply), and the application
-// types the program's check worked out. When the program's record misses
+// for the program's reductions over bodies (analysis.FileFacts) and its
+// advice (fileAdvice), which a relink keeps for a file it does not check
+// again and works out for one it does; the program's lowering kept per
+// file (irbuild.KeptLowering), the supply side of its missing-impl check
+// (analysis.ProgramSupply), and the application types the program's check
+// worked out. When the program's record misses
 // because sources changed, came or went and nothing else did (the
 // manifest and every other input as they were: progcache's
 // ChangedSources), relink checks and lowers just the files the edit
@@ -93,9 +95,13 @@ type keptFile struct {
 	Facts *analysis.FileFacts
 	// Keyword says the file declares keyword declarations.
 	Keyword bool
+	// Advice is the file's advice (fileAdvice), which depends on its own
+	// signatures and bodies alone, so a relink that does not check the
+	// file again keeps it.
+	Advice Diagnostics
 }
 
-const fileRecordMagic = "NOMIFILES3"
+const fileRecordMagic = "NOMIFILES4"
 
 func (r *fileRecord) encode() []byte {
 	var b bytes.Buffer
@@ -169,6 +175,10 @@ func (p *Program) keepFiles(c *Cache) {
 		}
 	}
 	namer := analysis.NewFactsNamer(project, entryKey)
+	advice := map[string]Diagnostics{}
+	for _, d := range p.Advice() {
+		advice[d.Path] = append(advice[d.Path], d)
+	}
 	for key, si := range stored {
 		m := byPath[si.Path]
 		data, err := os.ReadFile(si.Path)
@@ -176,7 +186,8 @@ func (p *Program) keepFiles(c *Cache) {
 			return
 		}
 		rec.Files[key] = keptFile{Iface: si, Sum: sha256.Sum256(data), Body: appWalkOf(m.FA, m.Nodes),
-			Keyword: declaresKeywords(m.Nodes), Facts: analysis.FileFactsOf(key, m.FA, m.Nodes, namer, len(rec.AppTypes) > 0)}
+			Keyword: declaresKeywords(m.Nodes), Facts: analysis.FileFactsOf(key, m.FA, m.Nodes, namer, len(rec.AppTypes) > 0),
+			Advice: advice[si.Path]}
 	}
 	if fa := p.prog.Entry().FA; fa != nil {
 		rec.Supply = analysis.SupplyOf(fa)
@@ -552,6 +563,13 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		if appTypes {
 			f.Body = appWalkOf(check.FA, check.Nodes)
 		}
+		f.Advice = nil
+		if ownedBy(rec.Root, path) {
+			f.Advice = fileAdvice(path, check.FA, check.Nodes, func() string {
+				data, _ := os.ReadFile(path)
+				return string(data)
+			})
+		}
 		newRec.Files[key] = f
 	}
 	src := ""
@@ -565,6 +583,12 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	if p, ok = relinkedProgram(res, c.path, src, rec.Root, rec.HasTests, cfg); !ok {
 		return nil, false
 	}
+	byFile := map[string]Diagnostics{}
+	for _, f := range newRec.Files {
+		byFile[f.Iface.Path] = f.Advice
+	}
+	advice := joinAdvice(byFile)
+	p.advice = &advice
 	if p.entry == nil && (p.HasMain() || rec.HasTests) || !p.runsClean() || p.Unsupported() != nil {
 		why = "the program reaches something a machine cannot run"
 		return nil, false
@@ -574,14 +598,16 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	newRec.Kept = kept.Encode()
 	trees, files := c.files.Inputs()
 	if cfg.cacheable() {
-		a := artifact{entry: c.path, root: rec.Root, hasTests: rec.HasTests}
+		a := artifact{entry: c.path, root: rec.Root, hasTests: rec.HasTests, advice: advice}
 		a.phrases, a.nouns = p.phraseTables()
 		if p.HasMain() || rec.HasTests {
 			if image, err := p.cacheImage(); err == nil {
 				a.image = image
 			}
 		}
-		c.entry.Store(trees, files, a.encode())
+		if payload := a.encode(); payload != nil {
+			c.entry.Store(trees, files, payload)
+		}
 		if payload := newRec.encode(); payload != nil {
 			c.files.Store(trees, files, payload)
 		}

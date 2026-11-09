@@ -138,8 +138,11 @@
 // diagnostic, no warning, no declined body, and nothing its main, boot or
 // test cases reach that a machine cannot run (Program.runsClean). So a hit
 // says the program checks, and a kept program reports nothing a fresh load
-// would word differently. The record holds the entry, the root, the phrase
-// tables and one IR image (cacheImage): what main and boot reach
+// would word differently. A program with advice (Program.Advice) is kept,
+// and the record holds the advice, which a check that reads the record
+// writes as a fresh check does. The record holds the entry, the root, the
+// phrase tables, the advice and one IR image (cacheImage): what main and
+// boot reach
 // (vm.PruneImage) for a program without tests, every module for a file
 // with tests. Positions keep their paths. A hit decodes the image into a
 // [Program] whose analysis holds only the entry (parsed again for a test
@@ -167,10 +170,13 @@
 // reductions over them), its body summary and whether it declares keyword
 // declarations; per program the lowering kept per file
 // (irbuild.KeptLowering), the missing-impl supply (analysis.ProgramSupply)
-// and the application types. When the program record misses only because
-// `.nomi` sources changed, came or went (progcache.Entry.ChangedSources),
-// the command relinks: it checks and lowers only the files the edit
-// reaches, against the others' stored interfaces and kept objects.
+// and the application types; and per file its advice, which depends on its
+// own signatures and bodies alone, so a relink works out the advice of the
+// files it checks again and keeps the others'. When the program record
+// misses only because `.nomi` sources changed, came or went
+// (progcache.Entry.ChangedSources), the command relinks: it checks and
+// lowers only the files the edit reaches, against the others' stored
+// interfaces and kept objects.
 // filerecord.go's file comment lists the steps. These hold beyond them:
 //
 //   - More than maxRelowered files and a quarter of the program (a hub's
