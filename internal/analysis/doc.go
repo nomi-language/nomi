@@ -366,6 +366,15 @@
 //     `defer on error` (ast.Defer.OnError) does not count as the `defer`;
 //     with one and no hand-on the message says it is released only on
 //     failure.
+//   - `leaks-on-return` (pathFlow with handOn, leakError): a name with no
+//     such `defer` that handedOn finds handed on somewhere starts a
+//     pathFlow at the statement after the binding, and every normal
+//     return it reaches unsettled is an error there. A path is settled
+//     by a statement handsOnAt counts (a binding, literal or constructor
+//     holding the name, including one in a lambda), by a return or a
+//     taken block value that is the name (carries, blockValue), or by a
+//     call of the release or the commit. The fix inserts the release
+//     before a return that starts its line.
 //   - `leaks-on-error` (checkErrorExits): in a body that can propagate, the
 //     first `?` or `return` of `Err` or `None` (firstErrorExit, outside
 //     lambdas) in the statements between the binding and the first `defer`
@@ -377,15 +386,16 @@
 //   - `defer-on-error-cannot-fail` (checkDefer): a `defer on error` in a
 //     named function whose result is neither a Result nor a Maybe.
 //   - `uncommitted-resource`: a Commit type's deferred usual release starts
-//     a commitFlow at the statement after the `defer`. It follows
+//     a pathFlow at the statement after the `defer`. It follows
 //     statements in order, branching at `if` and `case` and joining the
-//     states of branches that go on (committed only when each committed),
-//     and reports each normal return reached uncommitted: a `return` or
+//     states of branches that go on (settled only when each settled),
+//     and reports each normal return reached unsettled: a `return` or
 //     tail value that is not `Err` or `None`, `break`, `continue`, and the
 //     end of the binding's block. A call of the commit or the release with
 //     the name settles the path, including one inside a lambda. The flow is
 //     the unreachable-code rule's shape (alwaysExits) carried with a state,
-//     since the analyzer has no control-flow graph.
+//     since the analyzer has no control-flow graph; `leaks-on-return` runs
+//     the same flow.
 //   - `released-value-escapes` (defer_escape.go, checkDeferredEscapes):
 //     every `defer` in the body but a `defer on error`, acquisition or
 //     not, whose call takes a

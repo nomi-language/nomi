@@ -4672,6 +4672,35 @@ exits only, so it does not count as released on its own: a name with one
 and no hand-on is the error `` `r` is released only if the body fails;
 write `defer Reader.close_quietly(r)` after it, or return it ``.
 
+**A value handed on is handed on along every path.** A name with no `defer`
+that releases it is handed on along each path that returns normally, or
+released on it. A normal return is a `return` whose value is not `Err(...)`
+or `None`, the body's last expression through the branches of an `if`, a
+`case` or a block that ends it, and the end of the block the binding is in.
+The path hands the value on when the return's value carries it (`r`,
+`Ok(Some(r))`, a struct holding it) or an earlier statement on that path
+handed it on, and releases it with a call of the type's release or commit
+that takes it (`Reader.close_quietly(r)`). A `defer on error` does not run on
+a normal return, so it does not cover one. A path that does neither is the
+error `` `r` leaks here: this path returns without handing it on or
+releasing it; call `Reader.close_quietly(r)` before the return ``, at the
+return. A plain `defer` is no fix when another path hands the value on: it
+would release that value too (*A released value stays in its block*, below).
+
+```nomi
+fn maybe_open(path: String, want: Bool) -> Result<Maybe<Reader>, io.Error> {
+    r = fs.open(path)?
+    defer on error Reader.close_quietly(r)
+
+    if not want {
+        Reader.close_quietly(r) // without it, `r` leaks here
+        return Ok(None)
+    }
+
+    Ok(Some(r))
+}
+```
+
 An acquisition whose value is dropped is the error `` the `Reader` this
 acquires is never released; bind it and write `defer
 Reader.close_quietly(reader)` after it ``: one bound to `_`
@@ -4783,7 +4812,8 @@ The editor's quick fix for an unreleased name writes the `defer` after the
 binding and, for a Commit type, the commit before each return that lacks
 it; the one for a dropped acquisition first binds it to a name; the one for
 a missing commit writes the commit; the one for an error exit that leaks
-writes the `defer on error` after the binding.
+writes the `defer on error` after the binding; the one for a normal return
+that leaks writes the release before it, when the return starts its line.
 
 ### `break` and `continue`
 
