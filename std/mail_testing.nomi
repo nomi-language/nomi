@@ -291,8 +291,7 @@ fn accept_each(listener: Listener, rules: Rules) {
             accept_each(listener, rules)
         }
 
-        Err(_) ->
-            Unit
+        Err(_) -> Unit
     }
 }
 
@@ -366,8 +365,7 @@ fn converse(peer: Peer, rules: Rules) {
             if ok { Some(peer) } else { None }
         }
 
-        "HELO" ->
-            answer(peer, "250 127.0.0.1")
+        "HELO" -> answer(peer, "250 127.0.0.1")
 
         "STARTTLS" ->
             case rules.tls {
@@ -378,17 +376,14 @@ fn converse(peer: Peer, rules: Rules) {
                         Ok(conn) ->
                             Some(Peer{conn, tls: True, username: None, from: None, recipients: []})
 
-                        Err(_) ->
-                            None
+                        Err(_) -> None
                     }
                 }
 
-                _ ->
-                    answer(peer, "502 STARTTLS is not offered")
+                _ -> answer(peer, "502 STARTTLS is not offered")
             }
 
-        "AUTH" ->
-            authenticate(peer, rules, argument)
+        "AUTH" -> authenticate(peer, rules, argument)
 
         "MAIL" -> {
             if rules.credentials is Some(_) and peer.username is None {
@@ -434,29 +429,23 @@ fn converse(peer: Peer, rules: Rules) {
                             answer(.{..peer, from: None, recipients: []}, "250 queued")
                         }
 
-                        None ->
-                            None
+                        None -> None
                     }
                 }
 
-                _ ->
-                    answer(peer, "503 no sender or recipient yet")
+                _ -> answer(peer, "503 no sender or recipient yet")
             }
         }
 
-        "RSET" ->
-            answer(.{..peer, from: None, recipients: []}, "250 reset")
-
-        "NOOP" ->
-            answer(peer, "250 ok")
+        "RSET" -> answer(.{..peer, from: None, recipients: []}, "250 reset")
+        "NOOP" -> answer(peer, "250 ok")
 
         "QUIT" -> {
             _ = reply(peer, "221 bye")
             None
         }
 
-        _ ->
-            answer(peer, "502 not implemented")
+        _ -> answer(peer, "502 not implemented")
     }
 
     case next {
@@ -478,11 +467,8 @@ fn path(argument: String, prefix: String) -> String {
 
 fn read_data(peer: Peer, lines: List<String>) -> Maybe<String> {
     case read(peer) {
-        None ->
-            None
-
-        Some(".") ->
-            Some(String.join(Iter.map(lines, fn l -> "${l}\r\n")))
+        None -> None
+        Some(".") -> Some(String.join(Iter.map(lines, fn l -> "${l}\r\n")))
 
         Some(line) -> {
             unstuffed = if String.starts_with(line, ".") {
@@ -507,8 +493,7 @@ fn authenticate(peer: Peer, rules: Rules, argument: String) -> Maybe<Peer> {
     pair = case mechanism {
         "PLAIN" -> {
             token = case Iter.get(words, 1) {
-                Some(t) ->
-                    Some(t)
+                Some(t) -> Some(t)
 
                 None -> {
                     _ = reply(peer, "334 ")
@@ -538,8 +523,7 @@ fn authenticate(peer: Peer, rules: Rules, argument: String) -> Maybe<Peer> {
             }
         }
 
-        _ ->
-            None
+        _ -> None
     }
 
     case (rules.credentials, pair) {
@@ -547,11 +531,8 @@ fn authenticate(peer: Peer, rules: Rules, argument: String) -> Maybe<Peer> {
             and expected.password == password ->
             answer(.{..peer, username: Some(user)}, "235 authenticated")
 
-        (None, _) ->
-            answer(peer, "502 AUTH is not offered")
-
-        _ ->
-            answer(peer, "535 authentication failed")
+        (None, _) -> answer(peer, "502 AUTH is not offered")
+        _ -> answer(peer, "535 authentication failed")
     }
 }
 
@@ -674,11 +655,8 @@ fn refused(o: Opened, message: Message, why: String) -> Result<Unit, String> {
                 "${why} was refused, and a message was delivered anyway",
             )
 
-        Err(e) ->
-            Err("${why} failed with ${e}, not an InvalidMessage")
-
-        Ok(_) ->
-            Err("${why} was sent")
+        Err(e) -> Err("${why} failed with ${e}, not an InvalidMessage")
+        Ok(_) -> Err("${why} was sent")
     }
 }
 

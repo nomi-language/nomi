@@ -4796,8 +4796,7 @@ fn open_app(kind: String, path: String) -> Result<App, sql.Error> {
             db
         }
 
-        _ ->
-            memory_store()
+        _ -> memory_store()
     }
 
     Ok(App{store})

@@ -153,8 +153,7 @@ impl Address {
         trimmed = String.trim(text)
 
         case String.strip_suffix(trimmed, ">") {
-            None ->
-                Address.new(trimmed)
+            None -> Address.new(trimmed)
 
             Some(before) ->
                 case String.split(before, "<") {
@@ -220,8 +219,7 @@ fn unquote(name: String) -> String {
         |> Maybe.flat_map(fn rest -> String.strip_suffix(rest, "\""))
 
     case inner {
-        None ->
-            name
+        None -> name
 
         Some(quoted) -> {
             (out, _) = Iter.reduce(quoted, ("", False), fn (out, escaped), g -> {
@@ -270,11 +268,8 @@ fn email_problem(email: String) -> Result<Unit, String> {
             domain_problem(domain)
         }
 
-        [_] ->
-            Err("it has no @")
-
-        _ ->
-            Err("it has more than one @")
+        [_] -> Err("it has no @")
+        _ -> Err("it has more than one @")
     }
 }
 
@@ -367,17 +362,13 @@ impl Display for Error {
             .InvalidAddress{address, reason} ->
                 "invalid email address ${String.to_literal(address)}: ${reason}"
 
-            .InvalidMessage{reason} ->
-                "invalid message: ${reason}"
-
-            .Network{reason} ->
-                "sending mail: ${reason}"
+            .InvalidMessage{reason} -> "invalid message: ${reason}"
+            .Network{reason} -> "sending mail: ${reason}"
 
             .Rejected{command, code, reply} ->
                 "the mail server rejected ${command}: ${code} ${reply}"
 
-            .Protocol{reason} ->
-                "mail server: ${reason}"
+            .Protocol{reason} -> "mail server: ${reason}"
         }
     }
 }
@@ -724,8 +715,7 @@ fn read_lines(session: Session, lines: List<String>) -> Result<Reply, Error> {
     }
 
     code = case String.to_int(String.take(line, 3)) {
-        Some(n) when String.length(line) >= 3 ->
-            n
+        Some(n) when String.length(line) >= 3 -> n
 
         _ ->
             return Err(

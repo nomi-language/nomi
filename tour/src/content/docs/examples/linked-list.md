@@ -45,8 +45,7 @@ impl LinkedList<T> {
     /// empty.
     pub fn pop(list: LinkedList<T>) -> Maybe<(T, LinkedList<T>)> {
         case list.back {
-            [last, ..back] ->
-                Some((last, .{..list, back}))
+            [last, ..back] -> Some((last, .{..list, back}))
 
             [] -> {
                 case Iter.reverse(list.front) {
@@ -61,8 +60,7 @@ impl LinkedList<T> {
     /// is empty.
     pub fn shift(list: LinkedList<T>) -> Maybe<(T, LinkedList<T>)> {
         case list.front {
-            [first, ..front] ->
-                Some((first, .{..list, front}))
+            [first, ..front] -> Some((first, .{..list, front}))
 
             [] -> {
                 case Iter.reverse(list.back) {
@@ -113,11 +111,8 @@ fn replay(steps: List<Step>) -> List<Step> {
         steps
         |> Iter.map_reduce(LinkedList.new(), fn list, step -> {
             case step {
-                .Push(value) ->
-                    (LinkedList.push(list, value), Step.Push(value))
-
-                .Unshift(value) ->
-                    (LinkedList.unshift(list, value), .Unshift(value))
+                .Push(value) -> (LinkedList.push(list, value), Step.Push(value))
+                .Unshift(value) -> (LinkedList.unshift(list, value), .Unshift(value))
 
                 .Pop(_) or .PopFails -> {
                     case LinkedList.pop(list) {
@@ -133,11 +128,8 @@ fn replay(steps: List<Step>) -> List<Step> {
                     }
                 }
 
-                .Count(_) ->
-                    (list, .Count(Iter.count(list)))
-
-                .Delete(value) ->
-                    (LinkedList.delete(list, value), .Delete(value))
+                .Count(_) -> (list, .Count(Iter.count(list)))
+                .Delete(value) -> (LinkedList.delete(list, value), .Delete(value))
             }
         })
 

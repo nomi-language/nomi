@@ -31,11 +31,8 @@ fn replay(capacity: Int, steps: List<Step>) -> List<Step> {
                         Err(_) -> (buffer, .ReadFails)
                     }
 
-                .Clear ->
-                    (Buffer.clear(buffer), .Clear)
-
-                .Overwrite(item) ->
-                    (Buffer.overwrite(buffer, item), .Overwrite(item))
+                .Clear -> (Buffer.clear(buffer), .Clear)
+                .Overwrite(item) -> (Buffer.overwrite(buffer, item), .Overwrite(item))
             }
         })
 

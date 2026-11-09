@@ -2401,8 +2401,8 @@ T
 C group_test.nomi@7151abe373597728
 E 0
 N 0
-H e019c6e21c78ff249c81afe7868bda70b47a34ab26570bb52c25d9e725941521
-S -- counter_app.nomi 6145 --
+H 9a198491bbbf15706e250833efc0062187a477d001243c2c0b345002b83e7ae1
+S -- counter_app.nomi 6096 --
 S //# A single long-lived worker owning mutable state, driven by messages.
 S //#
 S //# This is the shape you reach for when several callers need to share
@@ -2495,8 +2495,7 @@ S /// the group's whole workload runs at once.
 S fn serve(inbox: Channel<Request>) -> Unit {
 S     _final = Iter.loop(0, fn count -> {
 S         case Receiver.receive(inbox.receiver) {
-S             Some(Request.Increment(n)) ->
-S                 count + n
+S             Some(Request.Increment(n)) -> count + n
 S
 S             Some(Request.Get{reply}) -> {
 S                 // Best-effort: a caller that gave up is not worth crashing over.
@@ -2505,12 +2504,9 @@ S                 count
 S             }
 S
 S             // Stands in for a handler with a bug in it.
-S             Some(Request.Explode) ->
-S                 count / 0
-S
+S             Some(Request.Explode) -> count / 0
 S             // The inbox closed and drained: no more work is coming.
-S             None ->
-S                 break count
+S             None -> break count
 S         }
 S     })
 S
@@ -2648,7 +2644,7 @@ T ok <dir>/group_test.nomi :: a message-driven worker / a handler that breaks re
 T ok <dir>/group_test.nomi :: a message-driven worker / a call observes every cast queued before it
 T test result: ok. 4 passed, 0 failed
 T --- stderr ---
-T nomi: background task errored (attempt 1): line 104: division by zero — retrying in <jitter>
+T nomi: background task errored (attempt 1): line 102: division by zero — retrying in <jitter>
 T
 C group_test.nomi@a6837664e3d183e1
 E 1

@@ -54,8 +54,7 @@ pub fn start() -> Result<Minio, String> {
     }
 
     child = case process.spawn(command) {
-        Ok(child) ->
-            child
+        Ok(child) -> child
 
         Err(e) -> {
             fs.remove_all_quietly(data)
@@ -66,8 +65,7 @@ pub fn start() -> Result<Minio, String> {
     server = Minio{config, child, data}
 
     case wait_live(endpoint, 100) |> Result.flat_map(fn _ -> create_bucket(config)) {
-        Ok(_) ->
-            Ok(server)
+        Ok(_) -> Ok(server)
 
         Err(e) -> {
             stop(server)

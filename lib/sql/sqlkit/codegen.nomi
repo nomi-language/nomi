@@ -194,8 +194,7 @@ pub fn entry(text: String) -> (String, List<String>) {
         |> String.join()
 
     case String.split(last, ".") |> Iter.to_list() {
-        [module] ->
-            (dir + module, ["self"])
+        [module] -> (dir + module, ["self"])
 
         [module, ..rest] -> {
             items = String.join(rest, ".") |> sqltext.cut_prefix("{") |> sqltext.cut_suffix("}")
@@ -209,8 +208,7 @@ pub fn entry(text: String) -> (String, List<String>) {
             (dir + module, names)
         }
 
-        [] ->
-            (text, ["self"])
+        [] -> (text, ["self"])
     }
 }
 
@@ -279,8 +277,7 @@ pub fn schema(db: Database, tables: List<Table>, module: String) -> Result<Schem
                         ),
                     ]
 
-                None ->
-                    []
+                None -> []
             }
         })
         |> Iter.to_list()
@@ -342,8 +339,7 @@ pub fn schema_file(s: Schema, migrations: List<(String, String)>, digest: String
                     |> Iter.map(fn n -> (m, n))
                     |> Iter.to_list()
 
-                None ->
-                    []
+                None -> []
             }
         })
         |> Iter.to_list()
@@ -670,16 +666,14 @@ fn resolve(r: Resolver, text: String) -> Result<List<(String, String)>, (String,
         |> Iter.reject(&Iter.contains(prelude, &1))
         |> Iter.map(fn n -> {
             case Map.get(r.imported, n) {
-                Some(entry) ->
-                    Ok(entry)
+                Some(entry) -> Ok(entry)
 
                 None ->
                     if Iter.contains(r.schema, n) {
                         Ok((r.schema_module, n))
                     } else {
                         case Map.get(std_types, n) {
-                            Some(m) ->
-                                Ok((m, n))
+                            Some(m) -> Ok((m, n))
 
                             None ->
                                 Err(
@@ -722,14 +716,9 @@ fn qualified_import(
     }
 
     case (Map.get(r.modules, module), module) {
-        (Some(path), _) ->
-            Ok((path, "self"))
-
-        (None, "sql") ->
-            Ok(("std::sql", "self"))
-
-        (None, "sqlkit") ->
-            Ok(("sqlkit", "self"))
+        (Some(path), _) -> Ok((path, "self"))
+        (None, "sql") -> Ok(("std::sql", "self"))
+        (None, "sqlkit") -> Ok(("sqlkit", "self"))
 
         _ -> {
             hint = if Iter.contains(r.schema, name) {
@@ -767,8 +756,7 @@ fn generated(r: Resolver, text: String) -> (String, List<(String, String)>) {
                     (["${last_segment(m)}.${t.text}", ..parts], [(m, "self"), ..imports])
                 }
 
-            _ ->
-                ([t.text, ..parts], imports)
+            _ -> ([t.text, ..parts], imports)
         }
     })
 
@@ -823,8 +811,7 @@ fn function(
     }
 
     columns = case d {
-        Ok(cs) ->
-            cs
+        Ok(cs) -> cs
 
         Err(e) -> {
             reported = "reported by ${s.db.dialect} for `${q.name}`"
@@ -858,8 +845,7 @@ fn function(
     case (row, fields) {
         (Some(t), [only]) when scalar -> {
             case nullability_problem(q, final_shape, t, only) {
-                Some(p) ->
-                    return Err([p])
+                Some(p) -> return Err([p])
 
                 None -> {}
             }
@@ -926,12 +912,10 @@ fn shadowing(r: Resolver, row: Maybe<String>) -> String {
                     |> String.join()
                 }
 
-                _ ->
-                    ""
+                _ -> ""
             }
 
-        None ->
-            ""
+        None -> ""
     }
 }
 
@@ -1000,8 +984,7 @@ fn interpolated_name(text: String) -> String {
 /// The shape the declared result type names, and its row type.
 fn shape_of(r: Resolver, q: Query) -> Result<(Shape, Maybe<String>), Problem> {
     case q.result {
-        None ->
-            Ok((Shape.Many, None))
+        None -> Ok((Shape.Many, None))
 
         Some(text) -> {
             if text == "Unit" { return Ok((Shape.Ignored, None)) }
@@ -1232,8 +1215,7 @@ fn described_shape(
                 )
             )
 
-        (found, _, _) ->
-            Ok(found)
+        (found, _, _) -> Ok(found)
     }
 }
 
@@ -1347,8 +1329,7 @@ fn field_of(
             (Some(text), imports)
         }
 
-        None ->
-            (None, [])
+        None -> (None, [])
     }
 
     type_text = case type_override {
@@ -1379,8 +1360,7 @@ fn field_of(
                 Err(found) -> (field, [], Some(at(found.first, found.second)))
             }
 
-        (None, Some(_)) ->
-            (field, written_imports, None)
+        (None, Some(_)) -> (field, written_imports, None)
     }
 }
 
@@ -1461,11 +1441,8 @@ fn function_source(
     name = quote(q.name)
 
     body = case shape {
-        .Changed ->
-            "    runtime.exec(conn, statement)\n"
-
-        .Ignored ->
-            "    runtime.run(conn, statement)\n"
+        .Changed -> "    runtime.exec(conn, statement)\n"
+        .Ignored -> "    runtime.run(conn, statement)\n"
 
         _ -> {
             reader = case shape {
@@ -1772,14 +1749,9 @@ pub fn raw_value(literal: String) -> Maybe<String> {
     body = String.strip_prefix(literal, "`") |> Maybe.flat_map(&String.strip_suffix(&1, "`"))
 
     case body {
-        None ->
-            None
-
-        Some(b) when String.contains(b, "`") ->
-            None
-
-        Some(b) when not String.contains(b, "\n") ->
-            Some(b)
+        None -> None
+        Some(b) when String.contains(b, "`") -> None
+        Some(b) when not String.contains(b, "\n") -> Some(b)
 
         Some(b) -> {
             lines = String.split(

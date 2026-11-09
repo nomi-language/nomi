@@ -466,8 +466,7 @@ impl Iter<T> {
                         next -> next
                     }
 
-                Err(_) ->
-                    state
+                Err(_) -> state
             }
         })
     }
@@ -1333,8 +1332,7 @@ fn slide<T>(window: List<T>, item: T, size: Int) -> List<T> {
             }
         }
 
-        [] ->
-            [item]
+        [] -> [item]
     }
 }
 

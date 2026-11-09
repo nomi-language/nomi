@@ -289,8 +289,7 @@ impl Decimal {
     // The Decimal of the number text the Go half read.
     fn lift(read: Result<String, NumberParseError>) -> Result<Decimal, NumberParseError> {
         case read {
-            Err(e) ->
-                Err(e)
+            Err(e) -> Err(e)
 
             Ok(text) -> {
                 case String.to_decimal(text) {

@@ -319,8 +319,7 @@ impl Iter<Result<Row, Error>> for RowIter {
                     None -> True
                 }
 
-            header ->
-                each_row(rows.records, header, yield)
+            header -> each_row(rows.records, header, yield)
         }
     }
 }

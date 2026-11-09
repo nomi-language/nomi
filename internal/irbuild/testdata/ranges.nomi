@@ -52,8 +52,7 @@ import std::io
 // --- rendering helpers, so every answer is one printed line -----------------
 fn show_ints(xs: List<Int>) -> String {
     case List.head(xs) {
-        None ->
-            "."
+        None -> "."
 
         Some(x) -> {
             rest = case List.tail(xs) {

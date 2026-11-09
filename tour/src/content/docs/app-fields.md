@@ -381,8 +381,7 @@ fn configure(deployment: String) -> Config {
     base = Config{deployment}
 
     case deployment {
-        "prod" ->
-            Struct.update(base, .{max_connections: 20})
+        "prod" -> Struct.update(base, .{max_connections: 20})
 
         "test" ->
             Struct.update(
@@ -390,8 +389,7 @@ fn configure(deployment: String) -> Config {
                 .{database_url: "postgres://localhost/myapp_test", max_connections: 2},
             )
 
-        _ ->
-            base
+        _ -> base
     }
 }
 
