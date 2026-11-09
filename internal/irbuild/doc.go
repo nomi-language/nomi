@@ -187,6 +187,13 @@
 // so each outcome is the whole stdlib's (filing another module's
 // declaration of one spelling may refuse it, `addOverload`).
 //
+// Reading the bundle and decoding its shared section's IR and outcomes
+// needs no stdlib, so a caller about to check and lower a program starts
+// it on another goroutine (PrefetchStdBundle, which vmhost's lowering
+// calls) while the front end builds the stdlib's analysis, and the first
+// lowering takes the result (`takeStdBundleRead`). Restoring reads the
+// stdlib and runs on the lowering's goroutine.
+//
 // A process decodes the bundle once and restores a module when the shared
 // stdlib has built it (`stdlibIndex.withModules`, run by `stdlibLowering`
 // when std.Shared has grown): it builds the module's view as

@@ -62,7 +62,10 @@ package std
 // The interfaces and facts are one artifact (stdArtifact, artifact.go): a
 // head naming its format version, Digest and the fixtures setting, a
 // CRC-32, each module's interface and parse errors, the index of what each
-// module imports, and the facts. A binary built with the nomi_stdbundle tag
+// module imports, what each exports to the help that names a missing
+// import (analysis.SetStdExports, which would otherwise parse every
+// module's source the first time a program's check, or the base build's
+// own discarded error, asks), and the facts. A binary built with the nomi_stdbundle tag
 // embeds it (std/stdiface.bin, written by internal/irbuild/stdbundlegen
 // beside the std bundle and supplied with `go build -overlay`); any other
 // binary keeps it in the artifact cache under its build ID
@@ -70,7 +73,11 @@ package std
 // stdlib and extracts the interfaces, runs Load for the facts, builds from
 // the interfaces as a later process does, and writes the artifact for the
 // next. An artifact that does not decode or build is made again.
-// NOMI_DEBUG_STD_BUNDLE=1 reports why one was not used. Building every
+// NOMI_DEBUG_STD_BUNDLE=1 reports why one was not used. The facts are
+// decoded on another goroutine while the base modules build
+// (decodeFactsAhead), each module's file named under the directory a build
+// finds the stdlib in (analysis.StdlibPath); installFacts decodes them
+// again when the build put the prelude elsewhere. Building every
 // module from interfaces takes about 53 ms, against 345 ms to analyze it
 // from source. TestShared_ModulesAreLoadsModules holds the result to Load's.
 //
@@ -119,18 +126,21 @@ package std
 // holds a copy of that declaration's symbol, typed when the module it names
 // was built earlier, which the eager build's order leaves untyped.
 //
-// On an Apple M2 Max a built `nomi` runs hello world with no program record
-// in about 44 ms, against 119 ms with every module built; the std setup
-// (the artifact read, the base modules' build, their facts and the base) is
-// about 18 ms of it. A machine decodes its CLDR data only when a frame
-// first reads it (cldrdata.NewLazyStore). Most of the remaining setup is
-// the base build's fresh memory (about 11 MB) and the sweeps over the base
-// modules' declarations.
+// On an Apple M2 Max shared with other work a built `nomi` runs hello world
+// with no program record in a median of 44 ms, against 113 ms before the
+// import help read the artifact (std_exports.go) and 119 ms with every
+// module built. Of the std setup, the base modules' build is about 17 ms,
+// the StdBase 5 ms and the artifact read 1.2 ms; the facts decode while the
+// build runs. The setup runs at a GC target of 400 (setupGC). A machine
+// decodes its CLDR data only when a frame first reads it
+// (cldrdata.NewLazyStore). Most of what remains is the sweeps over the base
+// modules' declarations and the 35 MB they allocate.
 
 import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"sort"
 	"strings"
@@ -167,8 +177,11 @@ type stdCore struct {
 	// while buildFromArtifact works them out, so no build installs them.
 	facts     *analysis.StdFacts
 	computing bool
-	deferred  *deferredBodies
-	cur       atomic.Pointer[StdLib]
+	// ahead is the facts being decoded while the first modules build, until
+	// installFacts takes them.
+	ahead    *factsAhead
+	deferred *deferredBodies
+	cur      atomic.Pointer[StdLib]
 }
 
 // deferredBodies is what a stdlib built from interfaces keeps to check a
@@ -465,22 +478,18 @@ func (c *stdCore) installFacts(lib *StdLib, added []string) error {
 		if prelude == nil {
 			return fmt.Errorf("the stdlib has no prelude")
 		}
-		// A position names a module's file by the path the build gives it
-		// (analysis.ResolveModulePath), the prelude's beside every other
-		// module's; the facts name it by the module.
 		dir := filepath.Dir(prelude.FilePath)
-		var badName string
-		facts, err := analysis.DecodeStdFacts(c.art.facts, func(name string) string {
-			if module, ok := strings.CutPrefix(name, "@"); ok {
-				if _, ok := c.art.ifaces[module]; ok {
-					return filepath.Join(dir, filepath.FromSlash(module)) + ".nomi"
-				}
+		var facts *analysis.StdFacts
+		var err error
+		if ahead := c.ahead; ahead != nil {
+			c.ahead = nil
+			<-ahead.done
+			if ahead.dir == dir {
+				facts, err = ahead.facts, ahead.err
 			}
-			badName = name
-			return name
-		})
-		if err == nil && badName != "" {
-			err = fmt.Errorf("the stdlib's facts name %s, which is not a std module", badName)
+		}
+		if facts == nil && err == nil {
+			facts, err = c.decodeFacts(dir)
 		}
 		if err != nil {
 			return err
@@ -494,6 +503,60 @@ func (c *stdCore) installFacts(lib *StdLib, added []string) error {
 		}
 	}
 	return c.facts.InstallModules(lib.Files, added)
+}
+
+// decodeFacts decodes the artifact's facts with each module's file under
+// dir. A position names a module's file by the path the build gives it
+// (analysis.ResolveModulePath), the prelude's beside every other module's;
+// the facts name it by the module.
+func (c *stdCore) decodeFacts(dir string) (*analysis.StdFacts, error) {
+	var badName string
+	paths := map[string]string{}
+	facts, err := analysis.DecodeStdFacts(c.art.facts, func(name string) string {
+		if path, ok := paths[name]; ok {
+			return path
+		}
+		if module, ok := strings.CutPrefix(name, "@"); ok {
+			if _, ok := c.art.ifaces[module]; ok {
+				path := filepath.Join(dir, filepath.FromSlash(module)) + ".nomi"
+				paths[name] = path
+				return path
+			}
+		}
+		badName = name
+		return name
+	})
+	if err == nil && badName != "" {
+		err = fmt.Errorf("the stdlib's facts name %s, which is not a std module", badName)
+	}
+	return facts, err
+}
+
+// factsAhead is the artifact's facts decoded on another goroutine while the
+// base modules build, with each module's file under dir, where a build
+// finds the stdlib (analysis.StdlibPath, asked once through stdlibRoot).
+// installFacts takes them when the build put the prelude there, and
+// decodes them again otherwise.
+type factsAhead struct {
+	dir   string
+	facts *analysis.StdFacts
+	err   error
+	done  chan struct{}
+}
+
+// decodeFactsAhead starts decoding the facts (factsAhead), or answers nil
+// when the stdlib has no directory to name files under.
+func (c *stdCore) decodeFactsAhead() *factsAhead {
+	dir, err := stdlibRoot()
+	if err != nil {
+		return nil
+	}
+	a := &factsAhead{dir: dir, done: make(chan struct{})}
+	go func() {
+		defer close(a.done)
+		a.facts, a.err = c.decodeFacts(dir)
+	}()
+	return a
 }
 
 // Bodies checks module's bodies, when lib was built from interfaces and
@@ -673,7 +736,11 @@ func loadShared() *stdCore {
 	loadMu.Lock()
 	defer loadMu.Unlock()
 	loadCount.Add(1)
+	defer setupGC()()
 	art, from := readStdArtifact()
+	if art != nil {
+		artifactExports.Store(&art.exports)
+	}
 	var c *stdCore
 	var err error
 	if art != nil {
@@ -687,6 +754,7 @@ func loadShared() *stdCore {
 	}
 	if art == nil {
 		art = extractStdArtifact()
+		artifactExports.Store(&art.exports)
 		if _, err = coreFromArtifact(art, load()); err == nil {
 			writeStdArtifact(art)
 			// This process builds the stdlib from the artifact as every
@@ -701,6 +769,24 @@ func loadShared() *stdCore {
 	return c
 }
 
+// setupGCPercent is the collector's target while Shared is made. The base
+// modules' build allocates about 35 MB and keeps most of it, and at Go's
+// default target of 100 the collector runs about seven times while it
+// does, against two at this one.
+const setupGCPercent = 400
+
+// setupGC raises the collector's target to setupGCPercent for the setup
+// and answers what puts the process's own back: a higher target or none
+// (GOGC=off) is left as it is.
+func setupGC() (restore func()) {
+	prev := debug.SetGCPercent(setupGCPercent)
+	if prev < 0 || prev >= setupGCPercent {
+		debug.SetGCPercent(prev)
+		return func() {}
+	}
+	return func() { debug.SetGCPercent(prev) }
+}
+
 // lazyFromArtifact is the stdlib art holds with its base modules built. A
 // stdlib with errors (Errors) is built whole, so every module's diagnostics
 // name the paths a build gives them, and so is every stdlib under
@@ -709,6 +795,7 @@ func lazyFromArtifact(art *stdArtifact) (*stdCore, error) {
 	c := newStdCore(art)
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.ahead = c.decodeFactsAhead()
 	first := stdBaseModules
 	if os.Getenv("NOMI_STD_WHOLE") == "1" {
 		// Every module in one build, as before the stdlib was built a

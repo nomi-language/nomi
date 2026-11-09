@@ -182,8 +182,10 @@
 // or that names a public std module, gets help that names its import
 // (`import std::http.Method`; stdTypeImportHint, stdModuleImportHint,
 // analysis's std_exports.go). A process builds only the std modules it
-// reaches, so the answer comes from std's sources, which package std installs
-// (analysis.SetStdSources) and the first such diagnostic parses once. A
+// reaches, so the answer is what each std module exports, which package std
+// installs (analysis.SetStdExports): the std artifact's record of it, or,
+// in a process with no artifact, the sources the first such diagnostic
+// parses once. A
 // name two or three modules export lists each import; four or more get none
 // (`Wide` in TestStdImportHints). Internal modules and the prelude are
 // never named. The language server's "Add import" fix (FindMissingImports)
