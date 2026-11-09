@@ -151,6 +151,25 @@ func (g *gen) qualifiedModuleIface(te ast.TypeExpr) (def *ifaceDef, key string, 
 	return def, g.implsKey(def), true
 }
 
+// moduleQualifiedIfaceOwner reports whether n, the owner of a reference
+// `<qualifier>.<Name>.member`, names an interface a program module exports
+// through a qualifier this body does not bind as a value.
+func (bl *irScalarBuilder) moduleQualifiedIfaceOwner(n ast.Node) bool {
+	fa, isFA := n.(*ast.FieldAccess)
+	if !isFA || fa.Field == nil {
+		return false
+	}
+	q, isIdent := ast.QualifierIdent(fa.Object)
+	if !isIdent {
+		return false
+	}
+	if _, local := bl.bound[q.Name]; local || irQualIsLocal(bl, q.Name) {
+		return false
+	}
+	_, ok := bl.g.moduleQualifiedIfaceNamed(q.Name, fa.Field.Name)
+	return ok
+}
+
 // implsKey is the name the impls of d are filed under in implsByIface and
 // instImpls: its bare name, or for a sibling file's interface whose bare
 // name reaches another interface in this file (`other.Shape` beside a

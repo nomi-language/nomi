@@ -612,6 +612,12 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// constructor as a value, as in the TypeIdent arm above.
 			return bl.ownerFuncRef(t)
 		}
+		if bl.moduleQualifiedIfaceOwner(t.Object) {
+			// `other.Shape.area`: another file's interface function as a
+			// value. dottedTypeQualifier answers for types only; the body
+			// is the qualified call, which resolves as the written one does.
+			return bl.ownerFuncRef(t)
+		}
 		if bl.stdQualifiedOwnerDef(t.Object) != nil {
 			// `json.Json.Null`: a std enum's variant through its module's
 			// qualifier.
