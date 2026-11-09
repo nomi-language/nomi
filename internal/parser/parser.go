@@ -271,6 +271,13 @@ func (p *Parser) parseWithRecovery() ([]ast.Node, []ParseError) {
 		node, attachedDoc, attachedLeading, err := p.parseStmt()
 		if err != nil {
 			p.recordParseError(err)
+			// A statement refused at its first token (`fn = 1`, a keyword
+			// written as a binding's name) consumed nothing, and when that
+			// token starts a declaration synchronize stops on it again, so
+			// step over it first.
+			if p.pos == declStart && !p.atEnd() {
+				p.advance()
+			}
 			p.synchronize()
 			continue
 		}

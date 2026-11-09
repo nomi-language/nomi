@@ -6,6 +6,29 @@ import (
 	"github.com/nomi-language/nomi/internal/lexer"
 )
 
+// A top-level statement refused at a declaration keyword it never consumed
+// (`fn=`, a keyword written as a binding's name) used to leave recovery
+// parsing that keyword forever, since synchronize stops on it. Recovery
+// reports it and goes on; a regression hangs until -timeout.
+func TestRecoveryStepsOverAKeywordRefusedAsABindingName(t *testing.T) {
+	for _, src := range []string{
+		"fn=",
+		"fn=main() {}",
+		"type = 1\nfn main() {}",
+		"test = 1",
+		"import = 1",
+		"pub = 1",
+		"fn=main() {\n  zerd   /.00d\n  _ = 1o / zero\n}",
+	} {
+		if _, errs := ParseAll(lexer.Lex(src)); len(errs) == 0 {
+			t.Errorf("ParseAll(%q) reported no error", src)
+		}
+		if _, errs, _ := ParseResilient(lexer.Lex(src)); len(errs) == 0 {
+			t.Errorf("ParseResilient(%q) reported no error", src)
+		}
+	}
+}
+
 // A reserved word written as a name gets an error that names the word,
 // what it is for, and a name to write instead.
 func TestKeywordAsNameSaysItIsAKeyword(t *testing.T) {
