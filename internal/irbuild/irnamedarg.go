@@ -283,7 +283,7 @@ func (bl *irScalarBuilder) ifaceGapDefaults(t *ast.Call, im *ast.InterfaceMethod
 		if m := d.methods[im.Name]; m == nil || m.decl != im {
 			continue
 		}
-		impl := bl.g.implsByIface[d.nomi][recv]
+		impl := bl.g.implsByIface[bl.g.implsKey(d)][recv]
 		if impl == nil {
 			// The impl is another file's (`impl Shape for Sq` beside
 			// `Sq`).

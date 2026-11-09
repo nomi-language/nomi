@@ -142,6 +142,11 @@ type FileDecls struct {
 	// it. ImplBlockReceiver holds the base name alone, which this file's
 	// scope may bind to a type of its own (implReceiverOrigin).
 	ImplBlockReceiverModule map[*ast.FuncDef]string
+	// ImplBlockInterfaceModule is ImplBlockReceiverModule for the header's
+	// interface: the module an `impl calendar.DateParts for Q` names it
+	// through, which an interface of this file's own with the same name
+	// is not (PopulateImplIfaceOrigins).
+	ImplBlockInterfaceModule map[*ast.FuncDef]string
 	// ImplBlockReceiverExtern and ImplBlockInterfaceKeyExtern are the
 	// `host fn` parallel of ImplBlockReceiver and ImplBlockInterfaceKey,
 	// which are FuncDef-typed and so exclude the `host fn` items of an
