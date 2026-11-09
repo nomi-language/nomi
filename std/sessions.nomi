@@ -192,7 +192,7 @@ impl Session<T> {
     /// The session with its `max_age` started again now, as at signing in
     /// when a session already held a value.
     pub fn renew<T>(session: Session<T>) -> Session<T> {
-        .{..session, state: .{..session.state, created: now()}}
+        .{..session, state: .{.., created: now()}}
     }
 }
 

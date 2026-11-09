@@ -3481,9 +3481,7 @@ pub fn strip_prefix(handler: Handler, prefix: String) -> (Request) -> Response {
 
         case (String.strip_prefix(request.url.path, prefix), raw) {
             (Some(rest), Some(raw_path)) ->
-                ToResponse.to_response(
-                    handler(.{..request, url: .{..request.url, path: rest, raw_path}})
-                )
+                ToResponse.to_response(handler(.{..request, url: .{.., path: rest, raw_path}}))
 
             _ ->
                 Response.not_found()
@@ -3509,7 +3507,7 @@ pub fn allow_query_semicolons(handler: Handler) -> (Request) -> Response {
     fn request -> {
         rewritten = case request.url.query {
             Some(q) when String.contains(q, ";") ->
-                .{..request, url: .{..request.url, query: Some(String.replace(q, ";", "&"))}}
+                .{..request, url: .{.., query: Some(String.replace(q, ";", "&"))}}
 
             _ ->
                 request
@@ -5434,7 +5432,7 @@ impl ProxyRequest {
                 },
             )
 
-        .{..proxy, outgoing: .{..proxy.outgoing, headers}}
+        .{..proxy, outgoing: .{.., headers}}
     }
 }
 

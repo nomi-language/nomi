@@ -271,7 +271,8 @@ func TestTargetTypedStruct_SpreadValueAtAField(t *testing.T) {
 	_, errs := checkSourceWithStdlib(targetTypedDecls + `fn main() {
   p = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
   _a = .{..p, address: .{street: "2 Main", city: "York"}}
-  _b = .{..p, address: .{..p.address, city: "York"}}
+  q = Person{name: "Bob", address: Address{street: "9 Elm", city: "Reno"}}
+  _b = .{..p, address: .{..q.address, city: "York"}}
 }
 `)
 	if len(errs) != 0 {

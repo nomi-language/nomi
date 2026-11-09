@@ -283,10 +283,10 @@ test "a nested spread is a value, and its own head is the base" {
     ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Boston"}}
     bob = Person{name: "Bob", address: Address{street: "9 Elm", city: "Reno"}}
 
-    // The SAME base. This is the shape the tour and this file both reached for
-    // first, and it is the one case where discarding the nested head is
-    // invisible — `ada.address` is the field being written.
-    same = .{..ada, address: .{..ada.address, city: "NYC"}}
+    // The SAME base is a bare `..`. Spelled `..ada.address`, it names the
+    // value `address` already holds, which is a compile error that asks for
+    // the `..`.
+    same = .{..ada, address: .{.., city: "NYC"}}
     assert same.address.city == "NYC"
     assert same.address.street == "1 Main"
     assert same == Struct.update(ada, .{address: .{.., city: "NYC"}})

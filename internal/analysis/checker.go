@@ -258,6 +258,12 @@ type checker struct {
 	// structUpdatePatches is the literal patches of `Struct.update` calls
 	// (markStructUpdatePatch).
 	structUpdatePatches map[*ast.StructLit]bool
+	// updatePaths is the name path of the value each struct update
+	// updates, when it has one (`ada`, `ada.address`), and currentPaths
+	// the path each bare `..` stands for: the redundant spread check
+	// (checkRedundantSpread, current_value.go).
+	updatePaths  map[*ast.StructLit]namePath
+	currentPaths map[*ast.CurrentValue]namePath
 }
 
 // enumsForVariant names every enum in scope that declares the variant, in
@@ -12060,6 +12066,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 		// new value of the field's type, checked below as in `Cfg{...}`.
 		if patch && c.holesAllowed(lit) {
 			c.atUpdatePosition(f.Value, declared, c.updateMissing(lit))
+			c.checkRedundantSpread(lit, f)
 		} else if patch {
 			// A patch passed as a value: a brace without `..` is still a
 			// whole value, and its errors still suggest `..`.
@@ -12300,8 +12307,9 @@ func typeArgsKnown(args []Type) bool {
 //
 // are the same operation. `Struct.update` remains the form that takes a
 // COMPUTED patch — a variable holding one — and the form reachable by name.
-// The nested-spread spelling `.{..user, address: .{..user.address, city: …}}`
-// stays legal and stays equivalent.
+// Spelling the field's value as a path, `.{..user, address:
+// .{..user.address, city: …}}`, is an error that asks for the `..`
+// (checkRedundantSpread, redundant_spread.go).
 //
 // A literal `Partial<self>` patch is checked by this same validator
 // (checkPatchLit), so a spread and `Struct.update` admit the same shapes
@@ -12325,6 +12333,7 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 	// value itself does not; the form only gives a reader something to work
 	// out.
 	head := resolveTypeVar(c.checkNode(n.Spread))
+	c.recordUpdatePath(n, n.Spread)
 	_, mapBase := head.(*MapType)
 	_, bare := n.Spread.(*ast.CurrentValue)
 	if len(n.Fields) == 0 && bare {

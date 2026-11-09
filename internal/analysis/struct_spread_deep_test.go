@@ -178,10 +178,16 @@ var spreadDeepPatches = []struct {
 	},
 	{
 		name:  "a nested spread is a value",
+		decl:  "  o = Outer{inner: Inner{a: 1, b: 2}, k: 3}\n  p = Outer{inner: Inner{a: 4, b: 5}, k: 6}\n",
+		head:  "o",
+		patch: "inner: .{..p.inner, a: 9}",
+		ok:    true,
+	},
+	{
+		name:  "a nested spread of the field's own value is refused",
 		decl:  "  o = Outer{inner: Inner{a: 1, b: 2}, k: 3}\n",
 		head:  "o",
 		patch: "inner: .{..o.inner, a: 9}",
-		ok:    true,
 	},
 	{
 		// AN INTERFACE-TYPED FIELD TAKES VALUES ONLY. `Partial<T>` stops

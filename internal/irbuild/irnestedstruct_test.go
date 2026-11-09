@@ -2,8 +2,9 @@ package irbuild
 
 import "testing"
 
-// The Tour's nested update: a nested spread, Struct.update with a `..`
-// literal, and a `..` literal at a struct field, over a struct-typed field.
+// The Tour's nested update: a nested spread of another value,
+// Struct.update with a `..` literal, and a `..` literal at a struct field,
+// over a struct-typed field.
 func TestIRNestedStruct_TourNestedPatch(t *testing.T) {
 	verifyLambdaProgram(t, `struct Address {
   street: String
@@ -17,9 +18,9 @@ struct Person {
 
 fn main() {
   ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
-
-  // A nested change written as a nested spread.
-  dbg .{..ada, address: .{..ada.address, city: "NYC"}}
+  bob = Person{name: "Bob", address: Address{street: "9 Elm", city: "Reno"}}
+  // A nested spread of another person's address.
+  dbg .{..ada, address: .{..bob.address, city: "NYC"}}
 
   // Struct.update reaches the same field with a patch.
   dbg Struct.update(ada, .{address: .{.., city: "NYC"}})
@@ -27,7 +28,7 @@ fn main() {
   // A `+"`.{.., ...}`"+` at a struct field is that update, written as a spread.
   dbg .{..ada, address: .{.., city: "NYC"}}
 }
-`, "dbg line 15: .{..ada, address: .{..ada.address, city: \"NYC\"}} = Person{name: \"Ada\", address: Address{street: \"1 Main\", city: \"NYC\"}}\n"+
+`, "dbg line 15: .{..ada, address: .{..bob.address, city: \"NYC\"}} = Person{name: \"Ada\", address: Address{street: \"9 Elm\", city: \"NYC\"}}\n"+
 		"dbg line 18: Struct.update(ada, .{address: .{.., city: \"NYC\"}}) = Person{name: \"Ada\", address: Address{street: \"1 Main\", city: \"NYC\"}}\n"+
 		"dbg line 21: .{..ada, address: .{.., city: \"NYC\"}} = Person{name: \"Ada\", address: Address{street: \"1 Main\", city: \"NYC\"}}\n")
 }
@@ -49,7 +50,7 @@ struct Person {
 }
 
 fn relocate(p: Person, city: String) -> Person {
-  .{..p, address: .{..p.address, city: city}, age: p.age + 1}
+  .{..p, address: .{.., city: city}, age: p.age + 1}
 }
 
 fn city_of(p: Person) -> String {

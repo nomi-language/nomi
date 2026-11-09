@@ -168,6 +168,8 @@ func (c *checker) markStructUpdatePatch(call *ast.Call) {
 	if ti, ok := fa.Object.(*ast.TypeIdent); !ok || ti.Name != "Struct" {
 		return
 	}
+	var patch *ast.StructLit
+	var original ast.Node
 	for _, arg := range call.Args {
 		if na, ok := arg.(*ast.NamedArg); ok {
 			arg = na.Value
@@ -177,7 +179,15 @@ func (c *checker) markStructUpdatePatch(call *ast.Call) {
 				c.structUpdatePatches = map[*ast.StructLit]bool{}
 			}
 			c.structUpdatePatches[lit] = true
+			patch = lit
+		} else {
+			original = arg
 		}
+	}
+	// The patch updates the original, so a nested spread naming the
+	// original's field is redundant there as in `.{..original, ...}`.
+	if patch != nil && original != nil && len(call.Args) == 2 {
+		c.recordUpdatePath(patch, original)
 	}
 }
 
