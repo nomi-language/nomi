@@ -138,6 +138,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"sort"
 	"strings"
@@ -733,6 +734,7 @@ func loadShared() *stdCore {
 	loadMu.Lock()
 	defer loadMu.Unlock()
 	loadCount.Add(1)
+	defer setupGC()()
 	art, from := readStdArtifact()
 	if art != nil {
 		artifactExports.Store(&art.exports)
@@ -763,6 +765,24 @@ func loadShared() *stdCore {
 	}
 	analysis.SetStdSource(c)
 	return c
+}
+
+// setupGCPercent is the collector's target while Shared is made. The base
+// modules' build allocates about 35 MB and keeps most of it, and at Go's
+// default target of 100 the collector runs about seven times while it
+// does, against two at this one.
+const setupGCPercent = 400
+
+// setupGC raises the collector's target to setupGCPercent for the setup
+// and answers what puts the process's own back: a higher target or none
+// (GOGC=off) is left as it is.
+func setupGC() (restore func()) {
+	prev := debug.SetGCPercent(setupGCPercent)
+	if prev < 0 || prev >= setupGCPercent {
+		debug.SetGCPercent(prev)
+		return func() {}
+	}
+	return func() { debug.SetGCPercent(prev) }
 }
 
 // lazyFromArtifact is the stdlib art holds with its base modules built. A
