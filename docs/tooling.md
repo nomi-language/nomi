@@ -638,6 +638,27 @@ nothing starts there, `nomi test` runs nothing and exits non-zero with
 `no test at <file>:<N>` and the nearest test's first line; with
 `--format json` that error is a `"type":"file"` failure record.
 
+`nomi test --run <regexp>` runs only the tests whose names the regular
+expression matches (Go's RE2 syntax, as `go test -run` takes it). The name
+is the one the report prints after `<file> :: `: `parses a date`,
+`dates / parses a date` for a test in a group, `double //! test line 4` for
+an attached test, and `todo api [sqlite] / creates a todo` for a test in a
+group's `subtests` block. The pattern is matched anywhere in the name, so
+`--run 'creates'` runs that test for every row, `--run '\[sqlite\]'` runs
+the sqlite row's tests, and `--run '^dates / '` runs one group. A row
+whose tests all miss is never booted. The rows of a `subtests` statement
+in a test's body are computed as the test runs, so they are not selected
+on their own: a test that matches runs all its rows. The ` / ` between a
+group and its test is part of the name, with its spaces, and a pattern
+does not split on it.
+
+`--run` and `--line` both narrow: `--line 12 --run sqlite` runs the test
+on line 12 for the sqlite row only. A file in which the pattern selects
+no test is not loaded. The count, the summary line and the exit status
+cover only the tests that ran. A pattern that selects nothing is an error,
+`no test matches --run "<regexp>"`, not an empty pass, and a
+`"type":"file"` failure record with `--format json`.
+
 ### `nomi test --watch`
 
 `nomi test --watch [path]`, with any of the other flags, runs the tests,

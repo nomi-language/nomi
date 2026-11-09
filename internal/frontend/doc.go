@@ -266,4 +266,22 @@
 //     and sizes without reading them and record no input, so an edit to an
 //     embedded file, or a new file under an embedded directory, rechecks
 //     nothing until the declaring file is edited.
+//
+// # Test cases and their selection
+//
+// The case list `nomi test` runs is the front end's (tests.go):
+// CollectTestCases walks the entry's declarations into TestCases, each
+// named as the report prints it after `file :: ` (TestCase.FullName). A
+// group's `subtests` block makes one case per row and test, named with the
+// row's label (ast.GroupRowLabels, the copy irbuild's list shares), so a
+// row's cases exist before anything runs. SelectTests narrows the list by
+// TestOptions: `--line` (FilterTestCases), then `--run`, a regexp matched
+// against FullName. The VM runs only the selected cases, and a case boots
+// its own group, so a row none of whose cases is selected never boots. The
+// rows of a `subtests` statement in a body are values the body computes,
+// not cases, and run with their test. `nomi test` reads the same list from
+// each file's source alone (SourceSelectsTestLine, SourceSelectsTests) to
+// report a selection that names nothing and to skip a file `--run` selects
+// nothing in; the FFI wrapper gets the pattern as an argument and selects
+// with the same SelectTests.
 package frontend

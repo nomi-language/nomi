@@ -112,7 +112,7 @@ func main() {
 		stdos.Args = []string{stdos.Args[0]}
 	}
 	if mode == "" || targetPath == "" {
-		stdfmt.Fprintln(stdos.Stderr, "usage: nomi-ffi-wrapper --nomi-wrapper-mode <check|vmrun|vmtest> <entry.nomi> [line]")
+		stdfmt.Fprintln(stdos.Stderr, "usage: nomi-ffi-wrapper --nomi-wrapper-mode <check|vmrun|vmtest> <entry.nomi> [line] [format] [run]")
 		stdos.Exit(1)
 	}
 	// ffirun launches the compiled wrapper from WrapperDir so every mode starts
@@ -287,6 +287,16 @@ func runTestFileVM(testPath string, args []string, format nomivmhost.TestFormat)
 		}
 		opts.Line = line
 		opts.LineSet = true
+	}
+	// 'nomi test --run' passes its pattern after the format.
+	if len(args) > 2 && args[2] != "" {
+		run, err := nomivmhost.CompileTestRun(args[2])
+		if err != nil {
+			stdfmt.Fprintf(stdos.Stderr, "nomi test: %v\n", err)
+			stdfmt.Printf("%s %d %d %d\n", ffiTestResultMarker, 0, 1, 0)
+			stdos.Exit(1)
+		}
+		opts.Run = run
 	}
 	rep := nomivmhost.NewTestReportFormat(stdos.Stdout, format)
 	// A case's own output is reported under the case. In json mode stdout

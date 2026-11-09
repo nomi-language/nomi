@@ -13,6 +13,8 @@ It can also `derive` an interface for that file's types, such as
 `nomi test` runs them. Anything a test prints, `dbg` included, appears under
 its `ok` or `FAIL` line. `nomi test --watch` runs the tests again each time
 you save a `.nomi` file under the path, or a file the tests import.
+`nomi test --run 'parses'` runs only the tests whose names the regular
+expression matches, as the report prints them.
 
 ## Assertions
 
@@ -577,6 +579,7 @@ and counts each row's tests before anything runs. A row of tuples names
 itself by a String column given after the pattern, as in
 `subtests [("memory", 1), ("sqlite", 4)], (store, workers), store`. The block
 holds everything in the group, so nothing in it runs without a row.
+`nomi test --run '\[sqlite\]'` runs one row's tests, and boots only that row.
 
 Spec: [Subtests in a group](/spec/tests/#subtests-in-a-group).
 
