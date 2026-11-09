@@ -2229,9 +2229,19 @@ destructure or a binding with `else`, must not have a wholly unknown type
 once the file is checked. `Ok(z) = Maybe.to_result(None, "none") else { return }`
 is
 ``the type of 'z' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)``,
-unless the `else` fallback or a later use of `z` fixes it. A name whose type
-only contains an unknown part, as `a` in `(a, b) = (None, 1)`, is
-accepted.
+unless the `else` fallback or a later use of `z` fixes it.
+
+A destructuring binding (a tuple, struct, distinct or variant pattern
+followed by `=`, with or without `else`, or after `assert`) holds each name
+it binds to the rule a `name = value` binding is held to, once the file is
+checked: a name whose type is wholly unresolved is an error. With
+`fn read<T>() -> (Box<T>, Bool)`, `(box, _) = read()` binds `box` to a
+`Box<?>`, and is
+``binding 'box' type is not locally determined: it has unsolved type parameter(s) — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)``;
+`(box, _) = read<Visit>()` is determined. `(a, b) = (None, 1)` is the same
+error unless a later use of `a` fixes its type. In a `case` arm or an
+`if Pattern = value`, a name whose type only contains an unknown part, as a
+`Maybe` that can only be `None`, is accepted.
 
 #### Determined type arguments
 

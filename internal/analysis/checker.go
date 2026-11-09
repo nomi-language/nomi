@@ -12710,11 +12710,21 @@ func patternSites(pattern ast.Node) []patternSite {
 	return out
 }
 
-// notePatternBindings queues the names a pattern or destructure binds for
+// notePatternBindings queues the names a pattern binds for
 // checkUndeterminedPatternBindings. value is the matched expression.
 func (c *checker) notePatternBindings(sites []patternSite, value ast.Node) {
 	if len(sites) > 0 {
 		c.undeterminedPatterns = append(c.undeterminedPatterns, undeterminedPattern{sites: sites, value: value})
+	}
+}
+
+// noteDestructureBindings queues the names a destructuring binding statement
+// binds (`(a, b) = v`, `Point{x} = v`, `Some(x) = v else { ... }`,
+// `assert Ok(x) = v`), which are held to the rule a `name = value`
+// binding is.
+func (c *checker) noteDestructureBindings(sites []patternSite, value ast.Node) {
+	if len(sites) > 0 {
+		c.undeterminedPatterns = append(c.undeterminedPatterns, undeterminedPattern{sites: sites, value: value, destructure: true})
 	}
 }
 
@@ -12723,15 +12733,24 @@ func (c *checker) notePatternBindings(sites []patternSite, value ast.Node) {
 type undeterminedPattern struct {
 	sites []patternSite
 	value ast.Node
+	// destructure marks a destructuring binding statement: a name it binds
+	// is refused when its type is wholly unresolved, as `name = value`'s is.
+	destructure bool
 }
 
 // checkUndeterminedPatternBindings reports each name a pattern bound whose
 // type is still an unsolved variable once every body in the file is checked.
 // `Ok(z) = Maybe.to_result(None, "none") else { ... }` binds z to the T of
 // `Maybe<T>`, which nothing fixes, so z is a value of no type and no use of
-// it can be compiled. A name whose type only holds an unsolved variable
-// (`a` in `(a, b) = (None, 1)`, a Maybe<T> that can only be None) is a
-// value like any other and is not reported.
+// it can be compiled. In a `case` arm or an `if` pattern, a name whose
+// type only holds an unsolved variable (a Maybe<T> that can only be None)
+// is a value like any other and is not reported.
+//
+// A destructuring binding statement is held to checkLocallyDetermined's
+// rule too: a name whose type is wholly unresolved (isWhollyUnresolved) is
+// refused, as `box = read()` is. `(box, _) = read()`, where only `read`'s
+// result names its `T`, would otherwise bind `box` as a `Box<?>` the
+// builder cannot lower; `(a, b) = (None, 1)` is refused as `a = None` is.
 //
 // A pattern's names are checked at the end, not where they are bound as
 // `name = value` is (checkLocallyDetermined), because the matched value is
@@ -12746,7 +12765,18 @@ func (c *checker) checkUndeterminedPatternBindings() {
 				continue
 			}
 			sym := c.fa.Definitions[s.pos]
-			if sym == nil || sym.Type == nil || !isUnresolvedVar(sym.Type) {
+			if sym == nil || sym.Type == nil {
+				continue
+			}
+			if !isUnresolvedVar(sym.Type) {
+				if u.destructure && isWhollyUnresolved(sym.Type) {
+					c.markUndeterminedReported(u.value)
+					c.addError(s.pos.Line, s.pos.Col, fmt.Sprintf(
+						"binding '%s' type is not locally determined: it has unsolved type "+
+							"parameter(s) — give the call a type argument (`f<T>(…)`) or "+
+							"annotate the matched value (`v: T = …`)",
+						s.name))
+				}
 				continue
 			}
 			c.markUndeterminedReported(u.value)
@@ -13008,7 +13038,7 @@ func (c *checker) checkTupleDestructure(n *ast.TupleDestructure) Type {
 			sites = append(sites, patternSite{b.Name, Pos{Line: b.Line, Col: b.Col}})
 		}
 	}
-	c.notePatternBindings(sites, n.Value)
+	c.noteDestructureBindings(sites, n.Value)
 
 	return TypeUnit
 }
@@ -13114,7 +13144,7 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 			sites = append(sites, patternSite{f.Binding, Pos{Line: structPatternFieldBindingLine(f, n.Line), Col: f.BindingCol}})
 		}
 	}
-	c.notePatternBindings(sites, n.Value)
+	c.noteDestructureBindings(sites, n.Value)
 
 	return TypeUnit
 }
@@ -13182,7 +13212,7 @@ func (c *checker) checkMapPatternEntries(entries []ast.MapPatternEntry, valTy Ty
 func (c *checker) checkPatternDestructure(n *ast.PatternDestructure) Type {
 	valTy := c.checkNode(n.Value)
 	c.checkPattern(n.Pattern, valTy)
-	c.notePatternBindings(patternSites(n.Pattern), n.Value)
+	c.noteDestructureBindings(patternSites(n.Pattern), n.Value)
 	c.registerAssertionHoverAt(n.AssertLine, n.AssertCol, n, "assert", valTy, TypeUnit, TypeUnit)
 	if c.subtestsRow != nil {
 		// The failure ends the row it is in, which the statement collects.
@@ -13270,7 +13300,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	c.checkPattern(n.Pattern, valTy)
 	// Checked once the else is: a fallback (`Some(z) = None else { 0 }`)
 	// is part of the binding and determines the payload's type.
-	defer c.notePatternBindings(patternSites(n.Pattern), n.Value)
+	defer c.noteDestructureBindings(patternSites(n.Pattern), n.Value)
 	irrefutable := valTy == nil || c.patternsExhaustiveOver(valTy, []ast.Node{n.Pattern})
 	if n.Else == nil {
 		if !irrefutable {
@@ -13455,7 +13485,7 @@ func (c *checker) checkDistinctDestructure(n *ast.DistinctDestructure) Type {
 		if inner := distinctInnerOf(dt); sym != nil && inner != nil {
 			sym.Type = inner
 		}
-		c.notePatternBindings([]patternSite{{n.Binding.Name, Pos{Line: n.Binding.Line, Col: n.Binding.Col}}}, n.Value)
+		c.noteDestructureBindings([]patternSite{{n.Binding.Name, Pos{Line: n.Binding.Line, Col: n.Binding.Col}}}, n.Value)
 	}
 
 	return TypeUnit
@@ -13512,7 +13542,7 @@ func (c *checker) checkSingleVariantDestructure(n *ast.DistinctDestructure, et *
 		if sym := c.fa.Definitions[Pos{Line: n.Binding.Line, Col: n.Binding.Col}]; sym != nil {
 			sym.Type = payload
 		}
-		c.notePatternBindings([]patternSite{{n.Binding.Name, Pos{Line: n.Binding.Line, Col: n.Binding.Col}}}, n.Value)
+		c.noteDestructureBindings([]patternSite{{n.Binding.Name, Pos{Line: n.Binding.Line, Col: n.Binding.Col}}}, n.Value)
 	}
 }
 
