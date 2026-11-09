@@ -50,7 +50,7 @@ impl LinkedList<T> {
 
             [] -> {
                 case Iter.reverse(list.front) {
-                    [last, ..back] -> Some((last, LinkedList{front: [], back}))
+                    [last, ..back] -> Some((last, .{front: [], back}))
                     [] -> None
                 }
             }
@@ -66,7 +66,7 @@ impl LinkedList<T> {
 
             [] -> {
                 case Iter.reverse(list.back) {
-                    [first, ..front] -> Some((first, LinkedList{front, back: []}))
+                    [first, ..front] -> Some((first, .{front, back: []}))
                     [] -> None
                 }
             }

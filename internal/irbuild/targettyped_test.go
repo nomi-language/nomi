@@ -112,6 +112,50 @@ fn main() {
 `, "Box{item: 3}\ns\nBox{item: Pair{a: 1, b: 2}}\n")
 }
 
+// A generic struct named with the enclosing function's type parameter is
+// built through a constructor's payload and a tuple's element, and its empty
+// list fields are lists of that parameter.
+func TestTargetTyped_GenericStructThroughAPayload(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+
+struct P<T> {
+  a: List<T>
+  b: List<T>
+}
+
+fn pop<T>(xs: List<T>) -> Maybe<(T, P<T>)> {
+  case xs {
+    [] -> None
+    [x, ..rest] -> Some((x, .{a: rest, b: []}))
+  }
+}
+
+fn first<T>(xs: List<T>) -> Result<(T, P<Maybe<T>>), String> {
+  case xs {
+    [] -> Err("empty")
+    [x, ..] -> Ok((x, .{a: [Some(x)], b: [None]}))
+  }
+}
+
+fn main() {
+  io.inspect(pop([1, 2, 3]))
+  io.inspect(pop(["s"]))
+  none: List<Int> = []
+  io.inspect(pop(none))
+  io.inspect(first(["a", "b"]))
+  case pop([4, 5]) {
+    Some((x, p)) -> io.print(x + Iter.count(p.a) + Iter.count(p.b))
+    None -> io.print(0)
+  }
+}
+`, `Some((1, P{a: [2, 3], b: []}))
+Some(("s", P{a: [], b: []}))
+None
+Ok(("a", P{a: [Some("a")], b: [None]}))
+5
+`)
+}
+
 // Under a spread a `..` literal at a struct-typed field updates the base's
 // value; a brace without `..` builds the field's struct.
 func TestTargetTyped_SpreadUpdateStillUpdates(t *testing.T) {

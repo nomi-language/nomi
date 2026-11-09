@@ -1180,7 +1180,9 @@ supply an enum to a `.Variant` (*Variant Resolution*):
 - an operand of `==`, `!=`, `<`, `>`, `<=` or `>=`, against the other
   operand's type;
 - a generic position once its type argument is known
-  (`b: Box<Int> = .{v: 3}`, `Some(.{...})` under `Maybe<Address>`).
+  (`b: Box<Int> = .{v: 3}`, `Some(.{...})` under `Maybe<Address>`), the
+  enclosing function's own type parameters among them (`Some((x, .{...}))`
+  under `Maybe<(T, Box<T>)>` builds a `Box<T>`).
 
 ```nomi
 struct Address {
@@ -1481,9 +1483,12 @@ declaration. The walk passes through:
 - a pattern, whose expected type is the scrutinee's (§10).
 
 A list, vector or set literal checked against `Iter<T>` checks each item
-against `T`. A callee parameter is pinned only to a type that names no type
-parameter: in `fn write<T>(b: Buffer<T>, item: T) -> Result<Buffer<T>, Error>`,
-`Err(.Full)` takes `E` as `Error` and leaves `T` to the arguments.
+against `T`. The expected type may name the enclosing function's own type
+parameters: in `fn write<T>(b: Buffer<T>, item: T) -> Result<Buffer<T>, Error>`,
+`Err(.Full)` takes `E` as `Error`, and in `fn pop<T>(...) -> Maybe<(T, Stack<T>)>`,
+`Some((x, .{items: []}))` takes its payload as `(T, Stack<T>)`, so the literal
+builds a `Stack<T>`. A callee parameter is not pinned to a type that names the
+callee's own parameters, as a recursive call's expected type would.
 
 The walk does not look at later uses, at unannotated bindings, or at a bare
 `.Variant` written as a pipe stage, which would need the type of the stage
