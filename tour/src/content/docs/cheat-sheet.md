@@ -421,7 +421,8 @@ entry_points = ["main"]
   `Some` or `Ok`, or a pattern; `refute` the opposite. `nomi test` runs them.
 - A `group` holds at most one `clock`, `boot` and `setup`, in that order, then
   its tests. Groups do not nest. `boot server.boot(startup)` calls an entry's
-  boot. A test binds the setup value with a pattern:
+  boot; a test may also call `server.boot(startup)` itself to assert on the
+  `Result`. A test binds the setup value with a pattern:
   `test "loads rows", db { ... }`. Each test runs clock, boot, setup and body
   afresh. `clock Clock.Virtual` makes waits instant.
 - Tasks start only inside `concurrent { ... }`, which waits for them:

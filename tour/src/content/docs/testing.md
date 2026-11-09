@@ -529,7 +529,8 @@ Spec: [Groups](/spec/tests/#groups).
 
 A group can also start the application with a `boot` line;
 [App Fields, Defer & Context](/app-fields/#testing-code-that-reads-app-fields)
-shows how.
+shows how. A test can also call `boot` itself and assert on the `Result`, to
+check [how it fails](/app-fields/#a-boot-that-fails).
 
 ## Virtual time
 

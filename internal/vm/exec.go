@@ -591,6 +591,9 @@ func (m *Machine) activateSlot(slot *fnSlot, args, caps []any, runtime *rt.Frame
 		stk = getStack()
 	}
 	c := m.codeOf(slot)
+	if c.boot {
+		runtime = rt.EnterBoot(runtime)
+	}
 	fr := stk.newFrame()
 	fr.c, fr.fn, fr.runtime, fr.testBody, fr.depth = c, f, runtime, testBody, caller+1
 	fr.wb, fr.sb, fr.rb = stk.push(c)
@@ -737,6 +740,10 @@ func (m *Machine) transfer(fr *frame, next *tailTransfer) error {
 			next.fn.Name(), len(next.fn.Params()), len(next.args))
 	}
 	fr.enterCode(m.codeOf(m.slotFor(next.fn)))
+	if fr.c.boot {
+		// A tail call into boot runs it on a boot frame, as a call does.
+		fr.runtime = rt.EnterBoot(fr.runtime)
+	}
 	if m.dbg != nil {
 		fr.tail, fr.taps, fr.entered = true, nil, true
 	}
@@ -1258,6 +1265,10 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				} else {
 					fr.tailInto(callee.fn, at)
 					m.moveTailArgs(fr, callee, args)
+					if callee.boot {
+						// A tail call into boot runs it on a boot frame.
+						fr.runtime = rt.EnterBoot(fr.runtime)
+					}
 					if m.dbg != nil {
 						fr.tail, fr.taps, fr.entered = true, nil, true
 					}
@@ -1277,6 +1288,11 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			cf := stk.newFrame()
 			cf.c, cf.fn, cf.runtime, cf.depth, cf.testBody = callee, callee.fn, fr.runtime, fr.depth+1, false
+			if callee.boot {
+				// A test's call of an entry boot builds the app on a boot
+				// frame, as a group's `boot` line does.
+				cf.runtime = rt.EnterBoot(cf.runtime)
+			}
 			cf.wb, cf.sb, cf.rb = stk.push(callee)
 			pw, ps, pr := cf.wb, cf.sb, cf.rb
 			for _, a := range args {
