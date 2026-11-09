@@ -279,13 +279,16 @@ squashed to `main`, not per change. The whole `go test ./internal/irbuild
 five minutes, so neither is a per-change check:
 
 - **Per change, including an agent's change in its own worktree:** `go build`,
-  `go vet ./...`, and the tests of the packages you touched, with narrow `-run`
-  filters over the tests that exercise the change (for example
-  `go test ./lsp ./analysis`, or
-  `go test ./internal/irbuild -run 'AppField|Scoped'`), plus
-  `go test ./rt/...` if `rt` changed. Do not run the whole irbuild package,
-  `go test ./...` or the fuzzers per change, even for a change to what the
-  front end accepts; say in your report which wider checks you skipped.
+  `go vet ./...`, your new tests, and the existing tests that exercise the
+  change, always with a narrow `-run` filter (for example
+  `go test ./internal/irbuild -run 'AppField|Scoped'`), plus any golden-file
+  regeneration the change needs and `go test ./rt/...` if `rt` changed. Never
+  run a whole package without `-run` per change: `internal/analysis` takes
+  about 5 minutes, `internal/lsp` about 9, `internal/irbuild` 2 to 3. Never
+  run `go test ./...`, the fuzzers or their seed corpora, or editor suites you
+  did not touch, even for a change to what the front end accepts, and even
+  if a brief lists them: the wider checks run after the merge. Say in your
+  report which wider checks you skipped.
 - **Before squashing a batch to `main`:** `make check-full`, once
   (`scripts/check-full.sh`: gofmt, the tour wasm, build and vet, every package with
   vmhost, rt and the whole irbuild package each on its own, `TestLibModules`,
