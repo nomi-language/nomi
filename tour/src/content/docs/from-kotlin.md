@@ -12,27 +12,34 @@ methods or extension functions: a function is called through its owner.
 
 The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
-## What differs
+## Will trip you up
 
 | Kotlin | Nomi |
 |---|---|
 | `val x = 1`, `var x` | `x = 1`. There is no `var`; a later `x = ...` binds the name again. |
+| `list.map { it.name }` | `Iter.map(list, .name)`: there are no method calls on a value |
+| `fun String.shout() = ..`, `"a".shout()` | A plain function, `shout("a")`, or one in `impl` called through its type |
+| `String?`, `?.`, `?:` | `Maybe<String>`, `Maybe.map`, `Maybe.with_default`, or `Maybe.otherwise` when the fallback may be missing too |
+| `throw`, `runCatching` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
+| `x.toDouble()`, `x as Shape` | `Int.to_float(x)`. Nomi's `x as T` never casts or throws: it only states a type the value already fits (`[] as List<String>`) |
+| `file.use { .. }` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
+| Spring's constructor injection, or Koin or Ktor's `dependencies { provide { .. } }` | `fn boot() -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`, with nothing injected. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+
+## Spelled differently
+
+| Kotlin | Nomi |
+|---|---|
 | `data class Account(val owner: String)` | `struct Account { owner: String }`, one field per line. `==` compares the fields, as a data class's `equals` does. |
 | `account.copy(balance = 5)` | `.{..account, balance: 5}` |
 | `sealed class Event` with subclasses | `enum Event`, one variant per line: `Deposit Int` |
 | `when (e) { is Deposit -> .. }` | `case e { .Deposit(amount) -> .. }`, which must cover every variant |
-| `String?`, `?.`, `?:` | `Maybe<String>`, `Maybe.map`, `Maybe.with_default`, or `Maybe.otherwise` when the fallback may be missing too |
-| `throw`, `runCatching` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
-| `fun String.shout() = ..`, `"a".shout()` | A plain function, `shout("a")`, or one in `impl` called through its type |
-| `list.map { it.name }` | `Iter.map(list, .name)` |
 | `Pair(a, b)`, `a to b` | `(a, b)`, read as `.first` and `.second` as a `Pair` is |
 | `listOf(1, 2)`, `mapOf("a" to 1)` | `[1, 2]`, `%{"a" => 1}` |
 | `interface` with default methods | `interface`, where a default an impl may replace is an `open fn`; each implementation goes in `impl Interface for Type { .. }` |
-| `x.toDouble()`, `x as Shape` | `Int.to_float(x)`. Nomi's `x as T` never casts or throws: it only states a type the value already fits (`[] as List<String>`) |
-| `file.use { .. }` | `defer Reader.close_quietly(r)` on the line after opening; the checker requires it for a resource |
 | `TODO("parse")` | `todo "parse"` |
 | `coroutineScope { launch { .. } }` | `concurrent { Task.spawn(fn -> ..) }` |
 | `@Test fun t()` | `test "name" { assert .. }` |
+| Ktor's `get("/users/{id}") { call.parameters["id"] }`, Spring's `@GetMapping("/users/{id}")` with `@PathVariable id: Long` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: .{id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
 
 Named arguments and defaults work as in Kotlin: `area(5, height: 4)`.
 
