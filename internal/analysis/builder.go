@@ -3371,7 +3371,17 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		// nested name the base name keeps.
 		module = q.Module
 	}
+	ifaceModule := ""
+	if n.Interface != nil {
+		ifaceModule = implBlockInterfaceQualifier(n.Interface)
+	}
 	for _, fn := range implBlockFuncDefs(n) {
+		if ifaceModule != "" {
+			if b.file.ImplBlockInterfaceModule == nil {
+				b.file.ImplBlockInterfaceModule = make(map[*ast.FuncDef]string)
+			}
+			b.file.ImplBlockInterfaceModule[fn] = ifaceModule
+		}
 		b.file.ImplBlockReceiver[fn] = recv
 		if ifaceKey != "" {
 			b.file.ImplBlockInterfaceKey[fn] = ifaceKey

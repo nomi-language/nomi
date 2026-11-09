@@ -328,10 +328,10 @@ func (g *gen) stdProgBinds(d *ifaceDef, k kind) bool {
 		g.stdProgHeld[d][k] = true
 		return true
 	}
-	impl := g.implsByIface[d.nomi][k]
+	impl := g.implsByIface[g.implsKey(d)][k]
 	if impl == nil || impl.stdIface != d {
 		impl = nil
-		for _, cand := range g.instImpls[d.nomi][k] {
+		for _, cand := range g.instImpls[g.implsKey(d)][k] {
 			if cand.stdIface == d {
 				impl = cand
 			}
