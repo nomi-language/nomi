@@ -691,10 +691,10 @@ func (k *keywordSite) context() (context, extra string, isKeyword bool) {
 			return 0, 0
 		})
 	case "todo":
-		// The placeholder; a `todo` that reads a binding named `todo` is
-		// an identifier by now and gets the binding's hover.
+		// The placeholder; a bare `todo` that reads a binding named `todo`
+		// gets the binding's hover.
 		return "", "", k.declaredAt(func(n ast.Node) (int, int) {
-			if d, ok := n.(*ast.Todo); ok {
+			if d, ok := k.fa.AsTodo(n).(*ast.Todo); ok {
 				return d.Line, d.Col
 			}
 			return 0, 0

@@ -214,7 +214,9 @@ fn apply(todo: Todo) -> Todo {
 returns its argument. Inside that scope the placeholder is written with a
 reason, `todo "apply the patch"`, which is always the placeholder. A
 function named `todo` is such a binding throughout its file and in a file
-that imports it by name.
+that imports it by name. A module named `todo` (a file `todo.nomi`) is not
+a value, so it leaves a bare `todo` the placeholder; `todo.create(...)`
+still names its member.
 
 `derive`, `gopkg` and `go` may name a parameter or a binding, but a
 statement that begins with one of them always starts that declaration. So

@@ -268,6 +268,20 @@
 // The entry imports every unit no other unit imports, so its check reads
 // every other file's interface; opening a leaf reads its own closure.
 //
+// # A bare todo
+//
+// `todo` is a contextual keyword (spec §2 *Keywords*). The parser reads
+// `todo "reason"` as an ast.Todo and a bare `todo` as an identifier, since
+// only resolution knows whether a binding named `todo` is in scope. Where
+// none is (a module named `todo` is no value, so it does not count), the
+// builder records the identifier in FileAnalysis.TodoPlaceholders with a
+// Todo at its position, and FileAnalysis.AsTodo answers that Todo for it:
+// the checker checks it in the identifier's place, recording its types on
+// both, and the IR builder's placeholder sites, Todos and the hover consult
+// AsTodo. The parsed tree is never rewritten, so a file the language server
+// reuses unparsed, or two checks share, has each check's meaning
+// (TestTodo_ChecksSharingATreeEachResolveIt runs them at once under -race).
+//
 // # Or patterns
 //
 // Each name the alternatives of `A or B` bind is one symbol, defined at

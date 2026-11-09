@@ -2771,9 +2771,32 @@ func (p *Parser) parseBarePipeValueKeywordInner() ast.Node {
 	return &ast.Ident{Name: tok.Lexeme, Line: tok.Line, Col: tok.Col}
 }
 
-// parseTodo parses `todo` and `todo "reason"`. The reason is optional and,
-// when present, starts on the `todo`'s line. It is a string literal in any of
-// the four uninterpolated forms (`"..."`, `"""..."""` and the two raw forms):
+// todoReasonFollows reports whether the `todo` at the cursor has a reason:
+// a string literal starting on its line, which parseTodo reads (and
+// rejects when it interpolates or carries a tag).
+func (p *Parser) todoReasonFollows() bool {
+	if p.pos+1 >= len(p.tokens) {
+		return false
+	}
+	next := p.tokens[p.pos+1]
+	if next.Line != p.tokens[p.pos].Line {
+		return false
+	}
+	switch next.Type {
+	case token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL,
+		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,
+		token.STRING_START, token.TRIPLE_STRING_START,
+		token.TAGGED_STRING_START, token.TAGGED_TRIPLE_STRING_START,
+		token.TAGGED_STRING_LITERAL, token.TAGGED_TRIPLE_STRING_LITERAL,
+		token.RAW_TAGGED_STRING_LITERAL, token.RAW_TAGGED_TRIPLE_STRING_LITERAL:
+		return true
+	}
+	return false
+}
+
+// parseTodo parses `todo "reason"`; a bare `todo` is an identifier
+// (todoReasonFollows). The reason starts on the `todo`'s line. It is a
+// string literal in any of the four uninterpolated forms (`"..."`, `"""..."""` and the two raw forms):
 // the reason is fixed text that `nomi build` and the editor list without
 // running anything, so an interpolated or tagged string is rejected here.
 func (p *Parser) parseTodo() (ast.Node, error) {
@@ -3246,12 +3269,12 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		if tok.Type == token.IDENT && tok.Lexeme == "concurrent" && p.pos+1 < len(p.tokens) && p.tokens[p.pos+1].Type == token.LBRACE {
 			return p.parseConcurrentBlock()
 		}
-		// Contextual keyword: `todo` read as a value is the placeholder
-		// (spec §2 *Keywords*). A bare one inside the scope of a binding
-		// named `todo` reads that binding instead: resolution, which knows
-		// the scopes, turns it into an identifier (the analysis
-		// builder's boundTodo).
-		if tok.Type == token.IDENT && tok.Lexeme == "todo" {
+		// Contextual keyword: `todo` before a reason on its line is the
+		// placeholder (spec §2 *Keywords*). A bare `todo` is an identifier
+		// here: resolution, which knows the scopes, reads it as a binding
+		// named `todo` where one is in scope and as the placeholder
+		// otherwise (analysis.FileAnalysis.TodoPlaceholders).
+		if tok.Type == token.IDENT && tok.Lexeme == "todo" && p.todoReasonFollows() {
 			return p.parseTodo()
 		}
 		// A MODULE-QUALIFIED LIST-ATTACH HEAD. `shapes.Bag.Items[1, 2]`
