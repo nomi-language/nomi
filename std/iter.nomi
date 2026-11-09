@@ -1005,7 +1005,7 @@ impl Iter<T> {
     //! assert Iter.from(0) |> Iter.chunk_equal() |> Iter.first() == Some([0])
     //
     pub fn chunk_equal<T>(source: Iter<T>) -> Iter<List<T>> where T: Equatable {
-        Iter.chunk_by(source, fn item -> item)
+        chunk_by(source, fn item -> item)
     }
 
     /// Lazy: every ordering of the elements of `items`, each as a List, in

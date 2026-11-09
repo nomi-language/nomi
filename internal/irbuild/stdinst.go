@@ -1045,6 +1045,10 @@ func stdBareFileFunc(fa *analysis.FileAnalysis, id *ast.Ident) (string, string, 
 // call to a `host fn` of the receiver's inherent block (`concat(lhs, rhs)`
 // inside `impl Add<Vector<T>, Vector<T>> for Vector<T>`) is the owner-qualified
 // call it names, `Vector.concat(lhs, rhs)`, and lowers as that call does.
+// So is a bare call inside `impl Iter<T>` to an operation iterCall lowers
+// itself (irIterOwnArity): `chunk_by(...)` is `Iter.chunk_by(...)`. Its std
+// body (`chunk_by_each`, `flat_map_each`) reaches a module host fn that only
+// iterCall lowers, so instantiating the body would decline.
 func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, name string) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
 	if g.stdModule == "" || g.stdInsts == nil {
@@ -1090,7 +1094,9 @@ func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, name string) (ir.T
 	if f == nil {
 		f = stdModuleInstFunc(v, "", name)
 	}
-	if callee, bare := t.Func.(*ast.Ident); f == nil && bare && g.implSelf != "" && stdModuleInherentHost(v, g.implSelf, name) {
+	_, iterOwn := irIterOwnArity(name)
+	iterOwn = iterOwn && g.implSelf == "Iter" && f != nil && f.recv == "Iter"
+	if callee, bare := t.Func.(*ast.Ident); bare && g.implSelf != "" && (iterOwn || f == nil && stdModuleInherentHost(v, g.implSelf, name)) {
 		// The field keeps the bare name's position, where the checker
 		// recorded the call's signature.
 		call := *t
