@@ -62,6 +62,13 @@
 02-testing/group_subtests_test.nomi:boot startup	ran
 02-testing/group_subtests_test.nomi:describe	ran
 02-testing/group_subtests_test.nomi:main	ran
+02-testing/io_capture_test.nomi:String.find_all_in	ran
+02-testing/io_capture_test.nomi:String.find_in	ran
+02-testing/io_capture_test.nomi:String.is_contained_in	ran
+02-testing/io_capture_test.nomi:String.is_prefix_of	ran
+02-testing/io_capture_test.nomi:String.is_suffix_of	ran
+02-testing/io_capture_test.nomi:String.replace_in	ran
+02-testing/io_capture_test.nomi:String.split_in	ran
 02-testing/io_capture_test.nomi:main	ran
 02-testing/io_capture_test.nomi:main failure	ran
 02-testing/io_capture_test.nomi:read_words	ran
@@ -70,6 +77,13 @@
 02-testing/setup_semantics_test.nomi:parent_fixture	ran
 02-testing/setup_try_test.nomi:find	ran
 02-testing/setup_try_test.nomi:parse	ran
+02-testing/subtests_pipe_test.nomi:String.find_all_in	ran
+02-testing/subtests_pipe_test.nomi:String.find_in	ran
+02-testing/subtests_pipe_test.nomi:String.is_contained_in	ran
+02-testing/subtests_pipe_test.nomi:String.is_prefix_of	ran
+02-testing/subtests_pipe_test.nomi:String.is_suffix_of	ran
+02-testing/subtests_pipe_test.nomi:String.replace_in	ran
+02-testing/subtests_pipe_test.nomi:String.split_in	ran
 02-testing/subtests_pipe_test.nomi:abbreviate	ran
 02-testing/subtests_pipe_test.nomi:all_short	ran
 02-testing/subtests_test.nomi:Point.inspect	ran
@@ -110,6 +124,13 @@
 03-tooling-and-diagnostics/formatting_test.nomi:process_all_the_users	ran
 03-tooling-and-diagnostics/formatting_test.nomi:tail_aware	ran
 03-tooling-and-diagnostics/formatting_test.nomi:trivia_examples	ran
+03-tooling-and-diagnostics/newcomer_mistakes_test.nomi:String.find_all_in	ran
+03-tooling-and-diagnostics/newcomer_mistakes_test.nomi:String.find_in	ran
+03-tooling-and-diagnostics/newcomer_mistakes_test.nomi:String.is_contained_in	ran
+03-tooling-and-diagnostics/newcomer_mistakes_test.nomi:String.is_prefix_of	ran
+03-tooling-and-diagnostics/newcomer_mistakes_test.nomi:String.is_suffix_of	ran
+03-tooling-and-diagnostics/newcomer_mistakes_test.nomi:String.replace_in	ran
+03-tooling-and-diagnostics/newcomer_mistakes_test.nomi:String.split_in	ran
 03-tooling-and-diagnostics/try_error_type/test_helpers.nomi:has_diagnostic	ran
 03-tooling-and-diagnostics/type_qualified_missing_member/test_helpers.nomi:has_diagnostic	ran
 03-tooling-and-diagnostics/type_qualified_missing_member/test_helpers.nomi:hover_signature	ran
@@ -141,6 +162,13 @@
 04-scalars-and-text/codepoint_literals_test.nomi:token_kind	ran
 04-scalars-and-text/decimals/test_helpers.nomi:has_diagnostic	ran
 04-scalars-and-text/decimals/test_helpers.nomi:hover_signature	ran
+04-scalars-and-text/encodings_test.nomi:String.find_all_in	ran
+04-scalars-and-text/encodings_test.nomi:String.find_in	ran
+04-scalars-and-text/encodings_test.nomi:String.is_contained_in	ran
+04-scalars-and-text/encodings_test.nomi:String.is_prefix_of	ran
+04-scalars-and-text/encodings_test.nomi:String.is_suffix_of	ran
+04-scalars-and-text/encodings_test.nomi:String.replace_in	ran
+04-scalars-and-text/encodings_test.nomi:String.split_in	ran
 04-scalars-and-text/floats_test.nomi:is_negative_zero	ran
 04-scalars-and-text/int_exact_test.nomi:Account.inspect	ran
 04-scalars-and-text/int_exact_test.nomi:Amount.inspect	ran
@@ -169,19 +197,61 @@
 04-scalars-and-text/interpolate_display_value_test.nomi:show_bounded	ran
 04-scalars-and-text/ints_test.nomi:divide_by_positive	ran
 04-scalars-and-text/ints_test.nomi:floor_divide	ran
+04-scalars-and-text/matcher_test.nomi:String.find_all_in	ran
+04-scalars-and-text/matcher_test.nomi:String.find_in	ran
+04-scalars-and-text/matcher_test.nomi:String.is_contained_in	ran
+04-scalars-and-text/matcher_test.nomi:String.is_prefix_of	ran
+04-scalars-and-text/matcher_test.nomi:String.is_suffix_of	ran
+04-scalars-and-text/matcher_test.nomi:String.replace_in	ran
+04-scalars-and-text/matcher_test.nomi:String.split_in	ran
+04-scalars-and-text/matcher_test.nomi:code_points.Codepoint(Int).find_all_in	ran
+04-scalars-and-text/matcher_test.nomi:code_points.Codepoint(Int).find_in	ran
+04-scalars-and-text/matcher_test.nomi:code_points.Codepoint(Int).is_contained_in	ran
+04-scalars-and-text/matcher_test.nomi:code_points.Codepoint(Int).is_prefix_of	ran
+04-scalars-and-text/matcher_test.nomi:code_points.Codepoint(Int).is_suffix_of	ran
+04-scalars-and-text/matcher_test.nomi:code_points.Codepoint(Int).replace_in	ran
+04-scalars-and-text/matcher_test.nomi:code_points.Codepoint(Int).split_in	ran
 04-scalars-and-text/matcher_test.nomi:count	ran
 04-scalars-and-text/matcher_test.nomi:count	ran
 04-scalars-and-text/matcher_test.nomi:first_agrees	ran
 04-scalars-and-text/matcher_test.nomi:first_agrees	ran
+04-scalars-and-text/matcher_test.nomi:regex.Regex.find_all_in	ran
+04-scalars-and-text/matcher_test.nomi:regex.Regex.find_in	ran
+04-scalars-and-text/matcher_test.nomi:regex.Regex.is_contained_in	ran
+04-scalars-and-text/matcher_test.nomi:regex.Regex.is_prefix_of	ran
+04-scalars-and-text/matcher_test.nomi:regex.Regex.is_suffix_of	ran
+04-scalars-and-text/matcher_test.nomi:regex.Regex.replace_in	ran
+04-scalars-and-text/matcher_test.nomi:regex.Regex.split_in	ran
 04-scalars-and-text/not_test.nomi:large_check	ran
 04-scalars-and-text/not_test.nomi:positive	ran
 04-scalars-and-text/not_test.nomi:small	ran
 04-scalars-and-text/strings_test.nomi:Rule.inspect	ran
+04-scalars-and-text/strings_test.nomi:String.find_all_in	ran
+04-scalars-and-text/strings_test.nomi:String.find_in	ran
+04-scalars-and-text/strings_test.nomi:String.is_contained_in	ran
+04-scalars-and-text/strings_test.nomi:String.is_prefix_of	ran
+04-scalars-and-text/strings_test.nomi:String.is_suffix_of	ran
+04-scalars-and-text/strings_test.nomi:String.replace_in	ran
+04-scalars-and-text/strings_test.nomi:String.split_in	ran
 04-scalars-and-text/strings_test.nomi:first_groups	ran
 04-scalars-and-text/strings_test.nomi:first_groups	ran
 04-scalars-and-text/strings_test.nomi:match_count	ran
 04-scalars-and-text/strings_test.nomi:match_count	ran
+04-scalars-and-text/strings_test.nomi:regex.Regex.find_all_in	ran
+04-scalars-and-text/strings_test.nomi:regex.Regex.find_in	ran
+04-scalars-and-text/strings_test.nomi:regex.Regex.is_contained_in	ran
+04-scalars-and-text/strings_test.nomi:regex.Regex.is_prefix_of	ran
+04-scalars-and-text/strings_test.nomi:regex.Regex.is_suffix_of	ran
+04-scalars-and-text/strings_test.nomi:regex.Regex.replace_in	ran
+04-scalars-and-text/strings_test.nomi:regex.Regex.split_in	ran
 04-scalars-and-text/strings_test.nomi:slash_joined	ran
+04-scalars-and-text/words_and_lines_test.nomi:String.find_all_in	ran
+04-scalars-and-text/words_and_lines_test.nomi:String.find_in	ran
+04-scalars-and-text/words_and_lines_test.nomi:String.is_contained_in	ran
+04-scalars-and-text/words_and_lines_test.nomi:String.is_prefix_of	ran
+04-scalars-and-text/words_and_lines_test.nomi:String.is_suffix_of	ran
+04-scalars-and-text/words_and_lines_test.nomi:String.replace_in	ran
+04-scalars-and-text/words_and_lines_test.nomi:String.split_in	ran
 04-scalars-and-text/words_and_lines_test.nomi:count_non_empty_lines	ran
 04-scalars-and-text/words_and_lines_test.nomi:sum_numbers	ran
 05-calendar-and-time/dates_test.nomi:literal Date`2023-02-28` at 84:32 failure	ran
@@ -342,6 +412,13 @@
 06-collections/named_literals_test.nomi:Kvs.inspect	ran
 06-collections/named_literals_test.nomi:Settings.inspect	ran
 06-collections/named_literals_test.nomi:depth_of	ran
+06-collections/spread_diagnostics_test.nomi:String.find_all_in	ran
+06-collections/spread_diagnostics_test.nomi:String.find_in	ran
+06-collections/spread_diagnostics_test.nomi:String.is_contained_in	ran
+06-collections/spread_diagnostics_test.nomi:String.is_prefix_of	ran
+06-collections/spread_diagnostics_test.nomi:String.is_suffix_of	ran
+06-collections/spread_diagnostics_test.nomi:String.replace_in	ran
+06-collections/spread_diagnostics_test.nomi:String.split_in	ran
 06-collections/spread_diagnostics_test.nomi:at	ran
 06-collections/spreads_test.nomi:Team.inspect	ran
 06-collections/spreads_test.nomi:evens	ran
@@ -406,6 +483,13 @@
 07-structs-and-enums/nested_update/nested_update_test.nomi:Geo.to_string	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:Pair.inspect	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:Person.inspect	ran
+07-structs-and-enums/nested_update/nested_update_test.nomi:String.find_all_in	ran
+07-structs-and-enums/nested_update/nested_update_test.nomi:String.find_in	ran
+07-structs-and-enums/nested_update/nested_update_test.nomi:String.is_contained_in	ran
+07-structs-and-enums/nested_update/nested_update_test.nomi:String.is_prefix_of	ran
+07-structs-and-enums/nested_update/nested_update_test.nomi:String.is_suffix_of	ran
+07-structs-and-enums/nested_update/nested_update_test.nomi:String.replace_in	ran
+07-structs-and-enums/nested_update/nested_update_test.nomi:String.split_in	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:Wrap.inspect	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:ada	ran
 07-structs-and-enums/nested_update/nested_update_test.nomi:at	ran
@@ -658,6 +742,13 @@
 09-functions-and-control-flow/constructor_values_test.nomi:Label.inspect	ran
 09-functions-and-control-flow/constructor_values_test.nomi:Pair.inspect	ran
 09-functions-and-control-flow/constructor_values_test.nomi:Shape.inspect	ran
+09-functions-and-control-flow/constructor_values_test.nomi:String.find_all_in	ran
+09-functions-and-control-flow/constructor_values_test.nomi:String.find_in	ran
+09-functions-and-control-flow/constructor_values_test.nomi:String.is_contained_in	ran
+09-functions-and-control-flow/constructor_values_test.nomi:String.is_prefix_of	ran
+09-functions-and-control-flow/constructor_values_test.nomi:String.is_suffix_of	ran
+09-functions-and-control-flow/constructor_values_test.nomi:String.replace_in	ran
+09-functions-and-control-flow/constructor_values_test.nomi:String.split_in	ran
 09-functions-and-control-flow/constructor_values_test.nomi:apply	ran
 09-functions-and-control-flow/field_access_and_predicates_test.nomi:Box.inspect	ran
 09-functions-and-control-flow/field_access_and_predicates_test.nomi:Crate.inspect	ran
@@ -719,6 +810,13 @@
 09-functions-and-control-flow/tail_calls_test.nomi:is_even	ran
 09-functions-and-control-flow/tail_calls_test.nomi:is_odd	ran
 09-functions-and-control-flow/tail_calls_test.nomi:sum_up_to	ran
+09-functions-and-control-flow/todo_test.nomi:String.find_all_in	ran
+09-functions-and-control-flow/todo_test.nomi:String.find_in	ran
+09-functions-and-control-flow/todo_test.nomi:String.is_contained_in	ran
+09-functions-and-control-flow/todo_test.nomi:String.is_prefix_of	ran
+09-functions-and-control-flow/todo_test.nomi:String.is_suffix_of	ran
+09-functions-and-control-flow/todo_test.nomi:String.replace_in	ran
+09-functions-and-control-flow/todo_test.nomi:String.split_in	ran
 09-functions-and-control-flow/todo_test.nomi:unfinished	ran
 10-generics-and-type-wrappers/bound_type_params_test.nomi:Chan.inspect	ran
 10-generics-and-type-wrappers/bound_type_params_test.nomi:Chan.inspect	ran
@@ -1652,6 +1750,13 @@
 14-modules-and-packaging/imports_and_modules_test.nomi:GeometryPoint.inspect	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:Person.greet	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:Person.inspect	ran
+14-modules-and-packaging/imports_and_modules_test.nomi:String.find_all_in	ran
+14-modules-and-packaging/imports_and_modules_test.nomi:String.find_in	ran
+14-modules-and-packaging/imports_and_modules_test.nomi:String.is_contained_in	ran
+14-modules-and-packaging/imports_and_modules_test.nomi:String.is_prefix_of	ran
+14-modules-and-packaging/imports_and_modules_test.nomi:String.is_suffix_of	ran
+14-modules-and-packaging/imports_and_modules_test.nomi:String.replace_in	ran
+14-modules-and-packaging/imports_and_modules_test.nomi:String.split_in	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:axis_name	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:build_person	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:canonical_header_name	ran
@@ -1813,6 +1918,13 @@
 15-app-and-defer/file_store_pattern_test.nomi:Status.equal	ran
 15-app-and-defer/file_store_pattern_test.nomi:Status.inspect	ran
 15-app-and-defer/file_store_pattern_test.nomi:Status.to_string	ran
+15-app-and-defer/file_store_pattern_test.nomi:String.find_all_in	ran
+15-app-and-defer/file_store_pattern_test.nomi:String.find_in	ran
+15-app-and-defer/file_store_pattern_test.nomi:String.is_contained_in	ran
+15-app-and-defer/file_store_pattern_test.nomi:String.is_prefix_of	ran
+15-app-and-defer/file_store_pattern_test.nomi:String.is_suffix_of	ran
+15-app-and-defer/file_store_pattern_test.nomi:String.replace_in	ran
+15-app-and-defer/file_store_pattern_test.nomi:String.split_in	ran
 15-app-and-defer/file_store_pattern_test.nomi:TodoTask.inspect	ran
 15-app-and-defer/file_store_pattern_test.nomi:deserialize	ran
 15-app-and-defer/file_store_pattern_test.nomi:deserialize_one	ran
@@ -1878,6 +1990,13 @@
 16-concurrency/jobs/app.nomi:main	ran
 16-concurrency/jobs/app.nomi:next_report	ran
 16-concurrency/jobs/app.nomi:slow	ran
+16-concurrency/jobs/jobs_test.nomi:String.find_all_in	ran
+16-concurrency/jobs/jobs_test.nomi:String.find_in	ran
+16-concurrency/jobs/jobs_test.nomi:String.is_contained_in	ran
+16-concurrency/jobs/jobs_test.nomi:String.is_prefix_of	ran
+16-concurrency/jobs/jobs_test.nomi:String.is_suffix_of	ran
+16-concurrency/jobs/jobs_test.nomi:String.replace_in	ran
+16-concurrency/jobs/jobs_test.nomi:String.split_in	ran
 16-concurrency/jobs/jobs_test.nomi:eventually	ran
 16-concurrency/jobs/jobs_test.nomi:handlers	ran
 16-concurrency/jobs/jobs_test.nomi:states	ran
@@ -1999,6 +2118,13 @@
 17-typed-literals/typed_literals/html_tags.nomi:Raw.inspect	ran
 17-typed-literals/typed_literals/html_tags.nomi:Safe.from_fragments	ran
 17-typed-literals/typed_literals/html_tags.nomi:Safe.inspect	ran
+17-typed-literals/typed_literals/html_tags.nomi:String.find_all_in	ran
+17-typed-literals/typed_literals/html_tags.nomi:String.find_in	ran
+17-typed-literals/typed_literals/html_tags.nomi:String.is_contained_in	ran
+17-typed-literals/typed_literals/html_tags.nomi:String.is_prefix_of	ran
+17-typed-literals/typed_literals/html_tags.nomi:String.is_suffix_of	ran
+17-typed-literals/typed_literals/html_tags.nomi:String.replace_in	ran
+17-typed-literals/typed_literals/html_tags.nomi:String.split_in	ran
 17-typed-literals/typed_literals/html_tags.nomi:escape	ran
 17-typed-literals/typed_literals/joiner.nomi:Joiner.from_fragments	ran
 17-typed-literals/typed_literals/joiner.nomi:Joiner.inspect	ran
@@ -2011,9 +2137,23 @@
 17-typed-literals/typed_literals/typed_literals_test.nomi:Box.inspect	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:Box.to_string	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:param_strings	ran
+17-typed-literals/typed_literals/typed_literals_test.nomi:regex.Regex.find_all_in	ran
+17-typed-literals/typed_literals/typed_literals_test.nomi:regex.Regex.find_in	ran
+17-typed-literals/typed_literals/typed_literals_test.nomi:regex.Regex.is_contained_in	ran
+17-typed-literals/typed_literals/typed_literals_test.nomi:regex.Regex.is_prefix_of	ran
+17-typed-literals/typed_literals/typed_literals_test.nomi:regex.Regex.is_suffix_of	ran
+17-typed-literals/typed_literals/typed_literals_test.nomi:regex.Regex.replace_in	ran
+17-typed-literals/typed_literals/typed_literals_test.nomi:regex.Regex.split_in	ran
 17-typed-literals/typed_literals/typed_literals_test.nomi:render_fragment	ran
 17-typed-literals/url_slots_test.nomi:Slug.inspect	ran
 17-typed-literals/url_slots_test.nomi:Slug.to_string	ran
+17-typed-literals/url_slots_test.nomi:String.find_all_in	ran
+17-typed-literals/url_slots_test.nomi:String.find_in	ran
+17-typed-literals/url_slots_test.nomi:String.is_contained_in	ran
+17-typed-literals/url_slots_test.nomi:String.is_prefix_of	ran
+17-typed-literals/url_slots_test.nomi:String.is_suffix_of	ran
+17-typed-literals/url_slots_test.nomi:String.replace_in	ran
+17-typed-literals/url_slots_test.nomi:String.split_in	ran
 17-typed-literals/url_slots_test.nomi:breaks	ran
 17-typed-literals/url_slots_test.nomi:check Url literal at 44:13 failure	ran
 17-typed-literals/url_slots_test.nomi:check Url literal at 53:13 failure	ran
@@ -2068,10 +2208,12 @@
 18-ffi-and-dynamic/json_enum_derive_test.nomi:Circle.from_json	ran
 18-ffi-and-dynamic/json_enum_derive_test.nomi:Circle.inspect	ran
 18-ffi-and-dynamic/json_enum_derive_test.nomi:Circle.to_json	ran
+18-ffi-and-dynamic/json_enum_derive_test.nomi:Set<String>.to_json	ran
 18-ffi-and-dynamic/json_enum_derive_test.nomi:Shape.equal	ran
 18-ffi-and-dynamic/json_enum_derive_test.nomi:Shape.from_json	ran
 18-ffi-and-dynamic/json_enum_derive_test.nomi:Shape.inspect	ran
 18-ffi-and-dynamic/json_enum_derive_test.nomi:Shape.to_json	ran
+18-ffi-and-dynamic/json_enum_derive_test.nomi:Vector<Int>.to_json	ran
 18-ffi-and-dynamic/json_enum_derive_test.nomi:decoded	ran
 18-ffi-and-dynamic/json_test.nomi:describe_root	ran
 18-ffi-and-dynamic/json_test.nomi:extract_first_tag	ran
@@ -2285,6 +2427,7 @@
 19-locales/listed_locales/main.nomi:literal Locale`pl` at 22:48 failure	ran
 19-locales/listed_locales/main.nomi:main	ran
 19-locales/listed_locales/main.nomi:total	ran
+19-locales/listed_locales/main_test.nomi:Int.plural_operand	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`de-AT` at 18:32 failure	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`de-CH` at 17:32 failure	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`de` at 11:32 failure	ran
@@ -2521,6 +2664,8 @@
 19-locales/phrase_functions_test.nomi:phrases	ran
 19-locales/phrase_functions_test.nomi:plain	ran
 19-locales/phrase_functions_test.nomi:weekday_and_day	ran
+19-locales/plural_test.nomi:Decimal.plural_operand	ran
+19-locales/plural_test.nomi:Int.plural_operand	ran
 19-locales/plural_test.nomi:cardinals_of	ran
 19-locales/plural_test.nomi:literal Locale`ar` at 51:61 failure	ran
 19-locales/plural_test.nomi:literal Locale`cy` at 71:48 failure	ran
@@ -2582,6 +2727,13 @@
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`pl` at 92:10 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`pt` at 46:22 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:reasons	ran
+19-locales/shop/locale_load_test.nomi:String.find_all_in	ran
+19-locales/shop/locale_load_test.nomi:String.find_in	ran
+19-locales/shop/locale_load_test.nomi:String.is_contained_in	ran
+19-locales/shop/locale_load_test.nomi:String.is_prefix_of	ran
+19-locales/shop/locale_load_test.nomi:String.is_suffix_of	ran
+19-locales/shop/locale_load_test.nomi:String.replace_in	ran
+19-locales/shop/locale_load_test.nomi:String.split_in	ran
 19-locales/shop/locale_load_test.nomi:literal Locale`fr` at 12:24 failure	ran
 19-locales/shop/locale_load_test.nomi:literal Locale`pl` at 10:24 failure	ran
 19-locales/shop/locale_load_test.nomi:literal Locale`pl` at 13:48 failure	ran
@@ -2640,6 +2792,13 @@
 20-data-access/jwt_test.nomi:Login.from_json	ran
 20-data-access/jwt_test.nomi:Login.inspect	ran
 20-data-access/jwt_test.nomi:Login.to_json	ran
+20-data-access/jwt_test.nomi:String.find_all_in	ran
+20-data-access/jwt_test.nomi:String.find_in	ran
+20-data-access/jwt_test.nomi:String.is_contained_in	ran
+20-data-access/jwt_test.nomi:String.is_prefix_of	ran
+20-data-access/jwt_test.nomi:String.is_suffix_of	ran
+20-data-access/jwt_test.nomi:String.replace_in	ran
+20-data-access/jwt_test.nomi:String.split_in	ran
 20-data-access/jwt_test.nomi:`!` failure JwtError	ran
 20-data-access/jwt_test.nomi:before_expiry	ran
 20-data-access/jwt_test.nomi:ec_public	ran
@@ -2651,6 +2810,13 @@
 20-data-access/passwords_test.nomi:Reversed.needs_rehash	ran
 20-data-access/passwords_test.nomi:Reversed.reads	ran
 20-data-access/passwords_test.nomi:Reversed.verify	ran
+20-data-access/passwords_test.nomi:String.find_all_in	ran
+20-data-access/passwords_test.nomi:String.find_in	ran
+20-data-access/passwords_test.nomi:String.is_contained_in	ran
+20-data-access/passwords_test.nomi:String.is_prefix_of	ran
+20-data-access/passwords_test.nomi:String.is_suffix_of	ran
+20-data-access/passwords_test.nomi:String.replace_in	ran
+20-data-access/passwords_test.nomi:String.split_in	ran
 20-data-access/passwords_test.nomi:fast	ran
 20-data-access/sessions_test.nomi:Visit.from_json	ran
 20-data-access/sessions_test.nomi:Visit.inspect	ran
@@ -2759,6 +2925,13 @@
 20-data-access/websocket_test.nomi:stacked	ran
 20-data-access/xml_test.nomi:`!` failure Error	ran
 exercism/acronym/acronym.nomi:abbreviate	ran
+exercism/acronym/acronym.nomi:regex.Regex.find_all_in	ran
+exercism/acronym/acronym.nomi:regex.Regex.find_in	ran
+exercism/acronym/acronym.nomi:regex.Regex.is_contained_in	ran
+exercism/acronym/acronym.nomi:regex.Regex.is_prefix_of	ran
+exercism/acronym/acronym.nomi:regex.Regex.is_suffix_of	ran
+exercism/acronym/acronym.nomi:regex.Regex.replace_in	ran
+exercism/acronym/acronym.nomi:regex.Regex.split_in	ran
 exercism/affine-cipher/affine_cipher.nomi:Error.inspect	ran
 exercism/affine-cipher/affine_cipher.nomi:Key.inspect	ran
 exercism/affine-cipher/affine_cipher.nomi:decode	ran
@@ -2774,6 +2947,13 @@ exercism/allergies/allergies.nomi:is_allergic_to	ran
 exercism/allergies/allergies.nomi:list	ran
 exercism/allergies/allergies.nomi:value	ran
 exercism/alphametics/alphametics.nomi:Letter.inspect	ran
+exercism/alphametics/alphametics.nomi:String.find_all_in	ran
+exercism/alphametics/alphametics.nomi:String.find_in	ran
+exercism/alphametics/alphametics.nomi:String.is_contained_in	ran
+exercism/alphametics/alphametics.nomi:String.is_prefix_of	ran
+exercism/alphametics/alphametics.nomi:String.is_suffix_of	ran
+exercism/alphametics/alphametics.nomi:String.replace_in	ran
+exercism/alphametics/alphametics.nomi:String.split_in	ran
 exercism/alphametics/alphametics.nomi:assign	ran
 exercism/alphametics/alphametics.nomi:is_reachable	ran
 exercism/alphametics/alphametics.nomi:letter	ran
@@ -2849,6 +3029,13 @@ exercism/binary-search-tree/binary_search_tree.nomi:Tree.inspect	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree.sorted	ran
 exercism/binary-search/binary_search.nomi:find	ran
 exercism/binary-search/binary_search.nomi:search	ran
+exercism/bob/bob.nomi:String.find_all_in	ran
+exercism/bob/bob.nomi:String.find_in	ran
+exercism/bob/bob.nomi:String.is_contained_in	ran
+exercism/bob/bob.nomi:String.is_prefix_of	ran
+exercism/bob/bob.nomi:String.is_suffix_of	ran
+exercism/bob/bob.nomi:String.replace_in	ran
+exercism/bob/bob.nomi:String.split_in	ran
 exercism/bob/bob.nomi:response	ran
 exercism/book-store/book_store.nomi:group_price	ran
 exercism/book-store/book_store.nomi:group_sizes	ran
@@ -2928,6 +3115,13 @@ exercism/complex-numbers/complex_numbers.nomi:Float.multiply	ran
 exercism/complex-numbers/complex_numbers.nomi:Float.subtract	ran
 exercism/connect/connect.nomi:Player.equal	ran
 exercism/connect/connect.nomi:Player.inspect	ran
+exercism/connect/connect.nomi:String.find_all_in	ran
+exercism/connect/connect.nomi:String.find_in	ran
+exercism/connect/connect.nomi:String.is_contained_in	ran
+exercism/connect/connect.nomi:String.is_prefix_of	ran
+exercism/connect/connect.nomi:String.is_suffix_of	ran
+exercism/connect/connect.nomi:String.replace_in	ran
+exercism/connect/connect.nomi:String.split_in	ran
 exercism/connect/connect.nomi:connects	ran
 exercism/connect/connect.nomi:reaches	ran
 exercism/connect/connect.nomi:stone	ran
@@ -2972,6 +3166,13 @@ exercism/dot-dsl/dot_dsl.nomi:Error.inspect	ran
 exercism/dot-dsl/dot_dsl.nomi:Error.to_string	ran
 exercism/dot-dsl/dot_dsl.nomi:Graph.inspect	ran
 exercism/dot-dsl/dot_dsl.nomi:Statement.inspect	ran
+exercism/dot-dsl/dot_dsl.nomi:String.find_all_in	ran
+exercism/dot-dsl/dot_dsl.nomi:String.find_in	ran
+exercism/dot-dsl/dot_dsl.nomi:String.is_contained_in	ran
+exercism/dot-dsl/dot_dsl.nomi:String.is_prefix_of	ran
+exercism/dot-dsl/dot_dsl.nomi:String.is_suffix_of	ran
+exercism/dot-dsl/dot_dsl.nomi:String.replace_in	ran
+exercism/dot-dsl/dot_dsl.nomi:String.split_in	ran
 exercism/dot-dsl/dot_dsl.nomi:Value.equal	ran
 exercism/dot-dsl/dot_dsl.nomi:Value.inspect	ran
 exercism/dot-dsl/dot_dsl.nomi:add	ran
@@ -3069,6 +3270,13 @@ exercism/intergalactic-transmission/intergalactic_transmission.nomi:data_bits	ra
 exercism/intergalactic-transmission/intergalactic_transmission.nomi:from_bits	ran
 exercism/intergalactic-transmission/intergalactic_transmission.nomi:receive	ran
 exercism/intergalactic-transmission/intergalactic_transmission.nomi:transmit	ran
+exercism/isbn-verifier/isbn_verifier.nomi:String.find_all_in	ran
+exercism/isbn-verifier/isbn_verifier.nomi:String.find_in	ran
+exercism/isbn-verifier/isbn_verifier.nomi:String.is_contained_in	ran
+exercism/isbn-verifier/isbn_verifier.nomi:String.is_prefix_of	ran
+exercism/isbn-verifier/isbn_verifier.nomi:String.is_suffix_of	ran
+exercism/isbn-verifier/isbn_verifier.nomi:String.replace_in	ran
+exercism/isbn-verifier/isbn_verifier.nomi:String.split_in	ran
 exercism/isbn-verifier/isbn_verifier.nomi:checksum	ran
 exercism/isbn-verifier/isbn_verifier.nomi:is_valid	ran
 exercism/isbn-verifier/isbn_verifier.nomi:value	ran
@@ -3091,6 +3299,13 @@ exercism/largest-series-product/largest_series_product.nomi:Error.inspect	ran
 exercism/largest-series-product/largest_series_product.nomi:largest_product	ran
 exercism/leap/leap.nomi:is_leap_year	ran
 exercism/ledger/ledger.nomi:Entry.inspect	ran
+exercism/ledger/ledger.nomi:String.find_all_in	ran
+exercism/ledger/ledger.nomi:String.find_in	ran
+exercism/ledger/ledger.nomi:String.is_contained_in	ran
+exercism/ledger/ledger.nomi:String.is_prefix_of	ran
+exercism/ledger/ledger.nomi:String.is_suffix_of	ran
+exercism/ledger/ledger.nomi:String.replace_in	ran
+exercism/ledger/ledger.nomi:String.split_in	ran
 exercism/ledger/ledger.nomi:Style.headings	ran
 exercism/ledger/ledger.nomi:Style.inspect	ran
 exercism/ledger/ledger.nomi:Style.locale	ran
@@ -3180,13 +3395,34 @@ exercism/list-ops/list_ops.nomi:reverse	ran
 exercism/list-ops/list_ops.nomi:reverse	ran
 exercism/list-ops/list_ops.nomi:reverse	ran
 exercism/list-ops/list_ops.nomi:reverse	ran
+exercism/luhn/luhn.nomi:String.find_all_in	ran
+exercism/luhn/luhn.nomi:String.find_in	ran
+exercism/luhn/luhn.nomi:String.is_contained_in	ran
+exercism/luhn/luhn.nomi:String.is_prefix_of	ran
+exercism/luhn/luhn.nomi:String.is_suffix_of	ran
+exercism/luhn/luhn.nomi:String.replace_in	ran
+exercism/luhn/luhn.nomi:String.split_in	ran
 exercism/luhn/luhn.nomi:checksum	ran
 exercism/luhn/luhn.nomi:double	ran
 exercism/luhn/luhn.nomi:is_valid	ran
 exercism/markdown/markdown.nomi:Block.inspect	ran
+exercism/markdown/markdown.nomi:String.find_all_in	ran
+exercism/markdown/markdown.nomi:String.find_in	ran
+exercism/markdown/markdown.nomi:String.is_contained_in	ran
+exercism/markdown/markdown.nomi:String.is_prefix_of	ran
+exercism/markdown/markdown.nomi:String.is_suffix_of	ran
+exercism/markdown/markdown.nomi:String.replace_in	ran
+exercism/markdown/markdown.nomi:String.split_in	ran
 exercism/markdown/markdown.nomi:block	ran
 exercism/markdown/markdown.nomi:emphasize	ran
 exercism/markdown/markdown.nomi:parse	ran
+exercism/markdown/markdown.nomi:regex.Regex.find_all_in	ran
+exercism/markdown/markdown.nomi:regex.Regex.find_in	ran
+exercism/markdown/markdown.nomi:regex.Regex.is_contained_in	ran
+exercism/markdown/markdown.nomi:regex.Regex.is_prefix_of	ran
+exercism/markdown/markdown.nomi:regex.Regex.is_suffix_of	ran
+exercism/markdown/markdown.nomi:regex.Regex.replace_in	ran
+exercism/markdown/markdown.nomi:regex.Regex.split_in	ran
 exercism/markdown/markdown.nomi:render	ran
 exercism/markdown/markdown.nomi:render_run	ran
 exercism/matching-brackets/matching_brackets.nomi:is_balanced	ran
@@ -3693,12 +3929,26 @@ exercism/strain/strain.nomi:discard	ran
 exercism/strain/strain.nomi:keep	ran
 exercism/strain/strain.nomi:keep	ran
 exercism/strain/strain.nomi:keep	ran
+exercism/strain/strain_test.nomi:String.find_all_in	ran
+exercism/strain/strain_test.nomi:String.find_in	ran
+exercism/strain/strain_test.nomi:String.is_contained_in	ran
+exercism/strain/strain_test.nomi:String.is_prefix_of	ran
+exercism/strain/strain_test.nomi:String.is_suffix_of	ran
+exercism/strain/strain_test.nomi:String.replace_in	ran
+exercism/strain/strain_test.nomi:String.split_in	ran
 exercism/sublist/sublist.nomi:Relation.inspect	ran
 exercism/sublist/sublist.nomi:contains_run	ran
 exercism/sublist/sublist.nomi:sublist	ran
 exercism/sum-of-multiples/sum_of_multiples.nomi:sum	ran
 exercism/swift-scheduling/swift_scheduling.nomi:Description.inspect	ran
 exercism/swift-scheduling/swift_scheduling.nomi:Error.inspect	ran
+exercism/swift-scheduling/swift_scheduling.nomi:String.find_all_in	ran
+exercism/swift-scheduling/swift_scheduling.nomi:String.find_in	ran
+exercism/swift-scheduling/swift_scheduling.nomi:String.is_contained_in	ran
+exercism/swift-scheduling/swift_scheduling.nomi:String.is_prefix_of	ran
+exercism/swift-scheduling/swift_scheduling.nomi:String.is_suffix_of	ran
+exercism/swift-scheduling/swift_scheduling.nomi:String.replace_in	ran
+exercism/swift-scheduling/swift_scheduling.nomi:String.split_in	ran
 exercism/swift-scheduling/swift_scheduling.nomi:`!` failure Error	ran
 exercism/swift-scheduling/swift_scheduling.nomi:at	ran
 exercism/swift-scheduling/swift_scheduling.nomi:delivery_date	ran
@@ -3752,6 +4002,13 @@ exercism/tournament/tournament.nomi:Outcome.reverse	ran
 exercism/tournament/tournament.nomi:Standing.inspect	ran
 exercism/tournament/tournament.nomi:Standing.played	ran
 exercism/tournament/tournament.nomi:Standing.points	ran
+exercism/tournament/tournament.nomi:String.find_all_in	ran
+exercism/tournament/tournament.nomi:String.find_in	ran
+exercism/tournament/tournament.nomi:String.is_contained_in	ran
+exercism/tournament/tournament.nomi:String.is_prefix_of	ran
+exercism/tournament/tournament.nomi:String.is_suffix_of	ran
+exercism/tournament/tournament.nomi:String.replace_in	ran
+exercism/tournament/tournament.nomi:String.split_in	ran
 exercism/tournament/tournament.nomi:count	ran
 exercism/tournament/tournament.nomi:line	ran
 exercism/tournament/tournament.nomi:parse_row	ran
@@ -3788,6 +4045,13 @@ exercism/variable-length-quantity/variable_length_quantity.nomi:decode	ran
 exercism/variable-length-quantity/variable_length_quantity.nomi:encode	ran
 exercism/variable-length-quantity/variable_length_quantity.nomi:encode_one	ran
 exercism/word-count/word_count.nomi:count_words	ran
+exercism/word-count/word_count.nomi:regex.Regex.find_all_in	ran
+exercism/word-count/word_count.nomi:regex.Regex.find_in	ran
+exercism/word-count/word_count.nomi:regex.Regex.is_contained_in	ran
+exercism/word-count/word_count.nomi:regex.Regex.is_prefix_of	ran
+exercism/word-count/word_count.nomi:regex.Regex.is_suffix_of	ran
+exercism/word-count/word_count.nomi:regex.Regex.replace_in	ran
+exercism/word-count/word_count.nomi:regex.Regex.split_in	ran
 exercism/word-search/word_search.nomi:Position.inspect	ran
 exercism/word-search/word_search.nomi:Span.inspect	ran
 exercism/word-search/word_search.nomi:find	ran
@@ -3796,6 +4060,13 @@ exercism/word-search/word_search.nomi:reads	ran
 exercism/word-search/word_search.nomi:search	ran
 exercism/wordy/wordy.nomi:Error.inspect	ran
 exercism/wordy/wordy.nomi:Operation.inspect	ran
+exercism/wordy/wordy.nomi:String.find_all_in	ran
+exercism/wordy/wordy.nomi:String.find_in	ran
+exercism/wordy/wordy.nomi:String.is_contained_in	ran
+exercism/wordy/wordy.nomi:String.is_prefix_of	ran
+exercism/wordy/wordy.nomi:String.is_suffix_of	ran
+exercism/wordy/wordy.nomi:String.replace_in	ran
+exercism/wordy/wordy.nomi:String.split_in	ran
 exercism/wordy/wordy.nomi:answer	ran
 exercism/wordy/wordy.nomi:apply	ran
 exercism/wordy/wordy.nomi:divide	ran
@@ -3895,6 +4166,13 @@ std/csv.nomi:Row.inspect	ran
 std/csv.nomi:Row.to_map	ran
 std/csv.nomi:RowIter.each_while	ran
 std/csv.nomi:RowIter.inspect	ran
+std/csv.nomi:String.find_all_in	ran
+std/csv.nomi:String.find_in	ran
+std/csv.nomi:String.is_contained_in	ran
+std/csv.nomi:String.is_prefix_of	ran
+std/csv.nomi:String.is_suffix_of	ran
+std/csv.nomi:String.replace_in	ran
+std/csv.nomi:String.split_in	ran
 std/csv.nomi:WriteOptions.crlf default	ran
 std/csv.nomi:WriteOptions.delimiter default	ran
 std/csv.nomi:WriteOptions.escape_formulas default	ran
@@ -3931,6 +4209,13 @@ std/embed.nomi:Files.read_text	ran
 std/embed.nomi:Files.sub	ran
 std/embed.nomi:Files.sum	ran
 std/embed.nomi:Files.walk	ran
+std/embed.nomi:String.find_all_in	ran
+std/embed.nomi:String.find_in	ran
+std/embed.nomi:String.is_contained_in	ran
+std/embed.nomi:String.is_prefix_of	ran
+std/embed.nomi:String.is_suffix_of	ran
+std/embed.nomi:String.replace_in	ran
+std/embed.nomi:String.split_in	ran
 std/embed.nomi:Walk.each_while	ran
 std/embed.nomi:Walk.inspect	ran
 std/embed.nomi:add_parents	ran
@@ -3955,6 +4240,13 @@ std/fs.nomi:Lines.each_while	ran
 std/fs.nomi:Lines.inspect	ran
 std/fs.nomi:Metadata.equal	ran
 std/fs.nomi:Metadata.inspect	ran
+std/fs.nomi:String.find_all_in	ran
+std/fs.nomi:String.find_in	ran
+std/fs.nomi:String.is_contained_in	ran
+std/fs.nomi:String.is_prefix_of	ran
+std/fs.nomi:String.is_suffix_of	ran
+std/fs.nomi:String.replace_in	ran
+std/fs.nomi:String.split_in	ran
 std/fs.nomi:Walk.each_while	ran
 std/fs.nomi:Walk.inspect	ran
 std/fs.nomi:WriteMode.equal	ran
@@ -4040,6 +4332,13 @@ std/fs_testing.nomi:Sandbox.failures default	ran
 std/fs_testing.nomi:Sandbox.files default	ran
 std/fs_testing.nomi:Sandbox.inspect	ran
 std/fs_testing.nomi:Sandbox.links default	ran
+std/fs_testing.nomi:String.find_all_in	ran
+std/fs_testing.nomi:String.find_in	ran
+std/fs_testing.nomi:String.is_contained_in	ran
+std/fs_testing.nomi:String.is_prefix_of	ran
+std/fs_testing.nomi:String.is_suffix_of	ran
+std/fs_testing.nomi:String.replace_in	ran
+std/fs_testing.nomi:String.split_in	ran
 std/fs_testing.nomi:abandoned_write	ran
 std/fs_testing.nomi:bytes_of	ran
 std/fs_testing.nomi:check	ran
@@ -4450,6 +4749,13 @@ std/http.nomi:StreamedResponse.close	NETWORK: declared in std/http, std/net or s
 std/http.nomi:StreamedResponse.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:StreamedResponse.of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:StreamedResponse.release	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:String.find_all_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:String.find_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:String.is_contained_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:String.is_prefix_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:String.is_suffix_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:String.replace_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:String.split_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:TraceEvent.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:TraceEvent.of_parts	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Tracer.events	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4650,6 +4956,13 @@ std/jobs.nomi:Schedule.name	ran
 std/jobs.nomi:Schedule.next_after	ran
 std/jobs.nomi:Settle.equal	ran
 std/jobs.nomi:Settle.inspect	ran
+std/jobs.nomi:String.find_all_in	ran
+std/jobs.nomi:String.find_in	ran
+std/jobs.nomi:String.is_contained_in	ran
+std/jobs.nomi:String.is_prefix_of	ran
+std/jobs.nomi:String.is_suffix_of	ran
+std/jobs.nomi:String.replace_in	ran
+std/jobs.nomi:String.split_in	ran
 std/jobs.nomi:Timing.inspect	ran
 std/jobs.nomi:Unique.across default	ran
 std/jobs.nomi:Unique.equal	ran
@@ -4814,6 +5127,13 @@ std/jwt.nomi:SigningKey.ps256	ran
 std/jwt.nomi:SigningKey.rs256	ran
 std/jwt.nomi:SigningKey.to_string	ran
 std/jwt.nomi:SigningKey.verifying_key	ran
+std/jwt.nomi:String.find_all_in	ran
+std/jwt.nomi:String.find_in	ran
+std/jwt.nomi:String.is_contained_in	ran
+std/jwt.nomi:String.is_prefix_of	ran
+std/jwt.nomi:String.is_suffix_of	ran
+std/jwt.nomi:String.replace_in	ran
+std/jwt.nomi:String.split_in	ran
 std/jwt.nomi:Validation.audience default	ran
 std/jwt.nomi:Validation.inspect	ran
 std/jwt.nomi:Validation.issuer default	ran
@@ -4938,6 +5258,13 @@ std/money.nomi:Money.round default 2	ran
 std/money.nomi:Money.sign	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.to_string	ran
+std/money.nomi:String.find_all_in	ran
+std/money.nomi:String.find_in	ran
+std/money.nomi:String.is_contained_in	ran
+std/money.nomi:String.is_prefix_of	ran
+std/money.nomi:String.is_suffix_of	ran
+std/money.nomi:String.replace_in	ran
+std/money.nomi:String.split_in	ran
 std/money.nomi:literal Currency`XXX` at 319:27 failure	ran
 std/money.nomi:literal Currency`XXX` at 379:52 failure	ran
 std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -5023,6 +5350,13 @@ std/passwords.nomi:Phc.inspect	ran
 std/passwords.nomi:Phc.int_param	ran
 std/passwords.nomi:Phc.param	ran
 std/passwords.nomi:Phc.parse	ran
+std/passwords.nomi:String.find_all_in	ran
+std/passwords.nomi:String.find_in	ran
+std/passwords.nomi:String.is_contained_in	ran
+std/passwords.nomi:String.is_prefix_of	ran
+std/passwords.nomi:String.is_suffix_of	ran
+std/passwords.nomi:String.replace_in	ran
+std/passwords.nomi:String.split_in	ran
 std/passwords.nomi:algorithm	ran
 std/passwords.nomi:b64	ran
 std/passwords.nomi:digits	ran
@@ -5034,6 +5368,13 @@ std/passwords.nomi:parse_params	ran
 std/passwords.nomi:pbkdf2_id	ran
 std/passwords.nomi:verify	ran
 std/passwords.nomi:verify default 3	ran
+std/path.nomi:String.find_all_in	ran
+std/path.nomi:String.find_in	ran
+std/path.nomi:String.is_contained_in	ran
+std/path.nomi:String.is_prefix_of	ran
+std/path.nomi:String.is_suffix_of	ran
+std/path.nomi:String.replace_in	ran
+std/path.nomi:String.split_in	ran
 std/path.nomi:base	ran
 std/path.nomi:clean	ran
 std/path.nomi:climb	ran
@@ -5431,6 +5772,13 @@ std/storage.nomi:Object.equal	ran
 std/storage.nomi:Object.inspect	ran
 std/storage.nomi:Store.exists	ran
 std/storage.nomi:Store.exists	ran
+std/storage.nomi:String.find_all_in	ran
+std/storage.nomi:String.find_in	ran
+std/storage.nomi:String.is_contained_in	ran
+std/storage.nomi:String.is_prefix_of	ran
+std/storage.nomi:String.is_suffix_of	ran
+std/storage.nomi:String.replace_in	ran
+std/storage.nomi:String.split_in	ran
 std/storage.nomi:byte_length	ran
 std/storage.nomi:check_content_type	ran
 std/storage.nomi:check_key	ran
@@ -5480,6 +5828,13 @@ std/storage_testing.nomi:Memory.new default 1	ran
 std/storage_testing.nomi:Memory.put	ran
 std/storage_testing.nomi:Memory.url	ran
 std/storage_testing.nomi:State.inspect	ran
+std/storage_testing.nomi:String.find_all_in	ran
+std/storage_testing.nomi:String.find_in	ran
+std/storage_testing.nomi:String.is_contained_in	ran
+std/storage_testing.nomi:String.is_prefix_of	ran
+std/storage_testing.nomi:String.is_suffix_of	ran
+std/storage_testing.nomi:String.replace_in	ran
+std/storage_testing.nomi:String.split_in	ran
 std/storage_testing.nomi:all_bytes	ran
 std/storage_testing.nomi:bytes	ran
 std/storage_testing.nomi:check Url literal at 58:35 failure	ran
@@ -5562,6 +5917,13 @@ std/tls.nomi:ServerConfig.min_version default	NETWORK: declared in std/http, std
 std/tls.nomi:ServerConfig.next_protocols default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ServerConfig.session_tickets default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:ServerConfig.verify default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:String.find_all_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:String.find_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:String.is_contained_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:String.is_prefix_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:String.is_suffix_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:String.replace_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:String.split_in	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.number	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -5618,6 +5980,13 @@ std/url.nomi:Query.remove	ran
 std/url.nomi:Query.set	ran
 std/url.nomi:Query.to_string	ran
 std/url.nomi:Query.values	ran
+std/url.nomi:String.find_all_in	ran
+std/url.nomi:String.find_in	ran
+std/url.nomi:String.is_contained_in	ran
+std/url.nomi:String.is_prefix_of	ran
+std/url.nomi:String.is_suffix_of	ran
+std/url.nomi:String.replace_in	ran
+std/url.nomi:String.split_in	ran
 std/url.nomi:Url.build	ran
 std/url.nomi:Url.check	ran
 std/url.nomi:Url.equal	ran
@@ -5702,6 +6071,13 @@ std/websocket.nomi:Error.inspect	ran
 std/websocket.nomi:Error.to_string	ran
 std/websocket.nomi:Message.equal	ran
 std/websocket.nomi:Message.inspect	ran
+std/websocket.nomi:String.find_all_in	ran
+std/websocket.nomi:String.find_in	ran
+std/websocket.nomi:String.is_contained_in	ran
+std/websocket.nomi:String.is_prefix_of	ran
+std/websocket.nomi:String.is_suffix_of	ran
+std/websocket.nomi:String.replace_in	ran
+std/websocket.nomi:String.split_in	ran
 std/websocket.nomi:WebSocket.close	ran
 std/websocket.nomi:WebSocket.close default 2	ran
 std/websocket.nomi:WebSocket.close default 3	ran
@@ -5760,6 +6136,13 @@ std/xml.nomi:Namespace.inspect	ran
 std/xml.nomi:Node.equal	ran
 std/xml.nomi:Node.inspect	ran
 std/xml.nomi:Scope.inspect	ran
+std/xml.nomi:String.find_all_in	ran
+std/xml.nomi:String.find_in	ran
+std/xml.nomi:String.is_contained_in	ran
+std/xml.nomi:String.is_prefix_of	ran
+std/xml.nomi:String.is_suffix_of	ran
+std/xml.nomi:String.replace_in	ran
+std/xml.nomi:String.split_in	ran
 std/xml.nomi:Token.equal	ran
 std/xml.nomi:Token.inspect	ran
 std/xml.nomi:TokenIter.each_while	ran
