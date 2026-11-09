@@ -462,6 +462,7 @@
 // diagnostics.go) and offers each fix as a quick fix. `nomi check` writes
 // the interface-value hints as warnings that fail no file
 // (vmhost.Program.Advice), from Check only, so `nomi run` and `nomi test`
-// say nothing of them; a program with advice is not kept, so each check
-// reports it. Neither reports advice about a std file.
+// say nothing of them; a kept program holds its advice, so a check that
+// reads it reports what a fresh one does. Neither reports advice about a
+// std file.
 package analysis

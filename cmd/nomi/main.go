@@ -500,12 +500,13 @@ func ownLines(err error) bool {
 // case `nomi test` would report BLOCKED is an error here.
 //
 // A program the artifact cache keeps checked cleanly, and its files are as
-// they were then, so it is not checked again (vmhost.Cache).
+// they were then, so it is not checked again (vmhost.Cache); its advice,
+// kept with it, is written as a fresh check writes it.
 //
 // warn takes the program's warnings (vmhost.WithWarnings).
 func checkFile(absPath string, warn vmhost.Option) error {
 	cache := vmhost.OpenCache(absPath)
-	if cache.Checked() {
+	if cache.Checked(warn) {
 		return nil
 	}
 	res, err := ffirun.Prepare(absPath)
