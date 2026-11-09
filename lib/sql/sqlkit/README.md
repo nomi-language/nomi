@@ -162,9 +162,8 @@ parameter and the values to bind. Each column is read into its field by a
 reader for the column's type (`text_null` for a nullable `TEXT` column).
 
 The SQL is sent with each run of spaces, line breaks and comments as one
-space, so each part is one line. A part that holds a `"`, a `\` or a `${`
-is written as a raw backtick string, so a quoted name reads as it does in
-the `.sql` file:
+space, so each part is one line. Each part is written as a raw backtick
+string, so a quoted name reads as it does in the `.sql` file:
 
 ```nomi
 `SELECT u.email, max(o.id) AS "last_order" FROM users u LEFT JOIN orders o ON o.user_id = u.id`

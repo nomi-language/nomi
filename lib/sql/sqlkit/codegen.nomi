@@ -1703,10 +1703,9 @@ pub fn quote(s: String) -> String {
     "\"${escaped}\""
 }
 
-/// SQL text as a Nomi string literal that shows it as written: `"..."`
-/// when it needs no escape, a raw backtick string when it holds a `"`, a
-/// `\`, a `${` or a line break, and `quote(s)` when a raw string cannot
-/// hold it exactly. A raw string that spans lines puts its lines and its
+/// SQL text as a Nomi string literal that shows it as written: a raw
+/// backtick string, and `quote(s)` when a raw string cannot hold it
+/// exactly. A raw string that spans lines puts its lines and its
 /// closing backtick at `indent`, where `nomi fmt` puts them, so the cut of
 /// a multi-line string gives back `s`.
 ///
@@ -1715,7 +1714,8 @@ pub fn quote(s: String) -> String {
 /// a line: an editor that trims trailing spaces would change the SQL.
 /// Any literal whose value, cut as the lexer cuts it, is not `s` is
 /// written by `quote` too.
-//! assert codegen.sql_literal("SELECT 1", "") == "\"SELECT 1\""
+//! assert codegen.sql_literal("SELECT 1", "") == "`SELECT 1`"
+//! assert codegen.sql_literal("", "") == "``"
 //! assert codegen.sql_literal("SELECT \"a\"", "") == "`SELECT \"a\"`"
 //! assert codegen.sql_literal("a\nb\n", "  ") == "`\n  a\n  b\n\n  `"
 //! assert codegen.sql_literal("a`b", "") == "\"a`b\""
@@ -1723,7 +1723,7 @@ pub fn quote(s: String) -> String {
 pub fn sql_literal(s: String, indent: String) -> String {
     quoted = quote(s)
 
-    if quoted == "\"${s}\"" or String.contains(s, "`") or String.contains(s, "\r") { return quoted }
+    if String.contains(s, "`") or String.contains(s, "\r") { return quoted }
 
     lines = String.split(s, "\n")
 

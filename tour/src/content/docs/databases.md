@@ -577,7 +577,7 @@ import {
 /// The user with this email, if any.
 pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.Error> {
     statement = runtime.statement(
-        ["SELECT id, email, name, created_at FROM users WHERE email = ", ""],
+        [`SELECT id, email, name, created_at FROM users WHERE email = `, ``],
         [runtime.bind(email)],
     )
 
@@ -592,7 +592,7 @@ pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.E
 /// Add a user, returning its id.
 pub fn insert_user(conn: sql.Conn, email: String, name: Maybe<String>) -> Result<Int, sql.Error> {
     statement = runtime.statement(
-        ["INSERT INTO users (email, name) VALUES (", ", ", ") RETURNING id"],
+        [`INSERT INTO users (email, name) VALUES (`, `, `, `) RETURNING id`],
         [runtime.bind(email), runtime.bind(name)],
     )
 
@@ -602,7 +602,7 @@ pub fn insert_user(conn: sql.Conn, email: String, name: Maybe<String>) -> Result
 /// Place an order for a user.
 pub fn insert_order(conn: sql.Conn, user_id: Int, total: Decimal) -> Result<Int, sql.Error> {
     statement = runtime.statement(
-        ["INSERT INTO orders (user_id, total) VALUES (", ", ", ") RETURNING id"],
+        [`INSERT INTO orders (user_id, total) VALUES (`, `, `, `) RETURNING id`],
         [runtime.bind(user_id), runtime.bind(total)],
     )
 
@@ -616,7 +616,7 @@ pub fn set_status(
     status: OrderStatus,
 ) -> Result<sqlkit.Changed, sql.Error> {
     statement = runtime.statement(
-        ["UPDATE orders SET status = ", " WHERE id = ", ""],
+        [`UPDATE orders SET status = `, ` WHERE id = `, ``],
         [runtime.bind(status), runtime.bind(id)],
     )
 
