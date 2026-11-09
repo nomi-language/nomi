@@ -187,6 +187,10 @@ fn main() {
 [7.00 USD, 3.00 USD]
 -->
 
+A plain `Decimal` splits the same way, to the number of digits you name:
+`Decimal.split(100d, 3, 2)` is `[33.34d, 33.33d, 33.33d]`, and
+`Decimal.allocate` takes ratios.
+
 ## Custom currencies
 
 A shop may count in something that isn't money in a bank, such as loyalty
