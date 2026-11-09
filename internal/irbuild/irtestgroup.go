@@ -87,6 +87,17 @@ func (g *gen) irRecordTestBoot(sym *ir.Symbol) {
 	g.irTestBoots = append(g.irTestBoots, sym)
 }
 
+// irNoteBootCall records callee as a boot this unit's tests start when decl
+// is an entry boot: a test that calls one as an ordinary function (the
+// checker admits no other call outside a group's `boot` line). The VM then
+// runs it on a boot frame, so it may create supervisors, and hands the calls
+// it defers to the case's cleanup, as for a group's boot.
+func (g *gen) irNoteBootCall(decl *ast.FuncDef, callee *ir.Symbol) {
+	if decl != nil && callee != nil && g.fa != nil && g.fa.Program().BootFunctions[decl] {
+		g.irRecordTestBoot(callee)
+	}
+}
+
 // irTestStartupToken is the declaration identity of a group's startup
 // function: the group whose `boot` line it evaluates.
 type irTestStartupToken struct{ group *ast.TestDecl }

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 370
-declared-cases 182
+records 371
+declared-cases 183
 failing 0
 C app-fields.md:L105
 E 0
@@ -68,6 +68,14 @@ T verbose: False
 T ok quiet by default / takes no arguments
 T ok verbose / reads -v
 T test result: ok. 2 passed, 0 failed
+T
+C app-fields.md:L584
+E 0
+N 1
+H f8dddb7c5f81249e771f276065062524732366ab8b5b544869ff605ca7ad662f
+T store: memory
+T ok postgres without a URL stops the program
+T test result: ok. 1 passed, 0 failed
 T
 C background-work.md:L127
 E 0
@@ -269,7 +277,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L428
+C cheat-sheet.md:L429
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -278,7 +286,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L492
+C cheat-sheet.md:L493
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -3012,7 +3020,7 @@ T ok user labels / setup value is explicit
 T ok user labels / a test may ignore the setup value
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L541
+C testing.md:L542
 E 0
 N 1
 H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48

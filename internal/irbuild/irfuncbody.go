@@ -1390,11 +1390,13 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	if t != bl.pipedCall {
 		bl.recordCallSlots(t.Args, plan, sigParamNames(sig), args, sig.params, sig.result)
 	}
+	calleeSym := bl.g.irFunctionCallee(sig)
+	bl.g.irNoteBootCall(sig.decl, calleeSym)
 	if signalling {
-		return bl.signallingCall(t, sig.decl, bl.g.irFunctionCallee(sig), args, sig.result)
+		return bl.signallingCall(t, sig.decl, calleeSym, args, sig.result)
 	}
 	c := ir.NewCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t),
-		bl.g.irFunctionCallee(sig), args...)
+		calleeSym, args...)
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: sig.result, deferrable: true})
 	return c.Dst(), sig.result, false, true
