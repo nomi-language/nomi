@@ -17,4 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/linked-list.
 
 ## Friction
 
-None.
+- [bug] `pop` and `shift` write `LinkedList{front: [], back}` inside `Some((last, ...))`, where the return type names the struct. `.{front: [], back}` there is refused: an anonymous struct literal in a tuple inside `Some` is not typed from a generic struct's expected type (`expected Maybe<(T, LinkedList<T>)>, got Maybe<(T, .{front: List<T>, back: List<_>})>`). The same literal with a non-generic struct, or returned directly as `LinkedList<T>`, is accepted.

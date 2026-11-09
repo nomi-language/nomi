@@ -28,7 +28,7 @@ pub opaque struct LinkedList<T> {
 impl LinkedList<T> {
     /// A list with no values.
     pub fn new() -> LinkedList<T> {
-        LinkedList{front: [], back: []}
+        .{front: [], back: []}
     }
 
     /// `list` with `value` after its last value.
@@ -76,7 +76,7 @@ impl LinkedList<T> {
     /// `list` without the first value equal to `value`; the same values when
     /// there is none.
     pub fn delete(list: LinkedList<T>, value: T) -> LinkedList<T> where T: Equatable {
-        LinkedList{front: list |> Iter.to_list() |> List.remove(value), back: []}
+        .{front: list |> Iter.to_list() |> List.remove(value), back: []}
     }
 }
 
@@ -104,8 +104,6 @@ enum Step {
     Count Int
     Delete Int
 }
-
-derive Equatable for Step
 
 /// Runs each step's operation on an empty list, in turn, and answers the
 /// steps as they happened. A list that does what every step says answers the
