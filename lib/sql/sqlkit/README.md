@@ -243,6 +243,13 @@ may be, and `AS "n: Int"` gives an expression's type, which SQLite does not
 report (an anonymous row needs one). The marker is taken out of the SQL that
 is sent.
 
+A view's column is the column it reads: a `NOT NULL` column a view reads
+through inner joins is not a `Maybe`, and one an outer join in the view may
+leave out is. SQLite's plan names the tables inside a view, a subquery or a
+CTE by the aliases written there, not by the query's own, so on SQLite an
+outer join inside one, or of one, makes every column of the query a
+`Maybe`; `AS "n!"` says otherwise.
+
 ### What is checked
 
 `generate` stops with each problem at its file, line and column, and writes
@@ -469,7 +476,9 @@ What differs from SQLite:
   anonymous row needs no `AS "n: Int"`.
 - A column is non-null only when it reads a `NOT NULL` table column that
   no outer join of the query can leave out, which the query's generic
-  plan shows (Postgres 12 or later). `AS "n!"` and `AS "n?"` still say
+  plan shows (Postgres 12 or later). A view's column is described through
+  the view's definition, and an outer join inside a view or of one leaves
+  out only the tables it joins. `AS "n!"` and `AS "n?"` still say
   otherwise.
 - An enum type's labels, like a `CHECK (column IN (...))`, make the
   column a generated enum.
