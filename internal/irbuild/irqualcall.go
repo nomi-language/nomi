@@ -117,6 +117,14 @@ func (bl *irScalarBuilder) irQualLowerArgs(t *ast.Call) irQualArgs {
 			if src, k, mobile, ok = bl.preludeBareValue(arg, want); !ok {
 				src, k, mobile, ok = bl.lower(arg)
 			}
+		} else if sl, want, wider := bl.qualCheckedLitWant(t, i, arg); wider {
+			// `Own.get(Own{v: Spot{n: 3}})` where a Shape is expected: the
+			// literal is built at the instance the checker instantiated
+			// the parameter at, its field widened into the enum, as an
+			// annotation's expected instance builds it.
+			if src, k, mobile, ok = bl.genericLitWant(sl, want); !ok {
+				src, k, mobile, ok = bl.lower(arg)
+			}
 		} else {
 			src, k, mobile, ok = bl.lower(arg)
 		}
@@ -348,6 +356,29 @@ func (bl *irScalarBuilder) qualCheckedBareWant(t *ast.Call, i int, arg ast.Node)
 		return kindInvalid, false
 	}
 	return want, true
+}
+
+// qualCheckedLitWant is the generic instance the checker instantiated
+// parameter i of the call at, when operand i is a struct literal of that
+// generic type the checker typed at another instance: one whose type
+// argument is a type an enum `embeds`, where the parameter's is the enum.
+func (bl *irScalarBuilder) qualCheckedLitWant(t *ast.Call, i int, arg ast.Node) (*ast.StructLit, kind, bool) {
+	sl, isLit := arg.(*ast.StructLit)
+	if !isLit {
+		return nil, kindInvalid, false
+	}
+	ft := bl.g.checkedCallSignature(t)
+	if ft == nil || i >= len(ft.Params) {
+		return nil, kindInvalid, false
+	}
+	want := bl.g.project(ft.Params[i])
+	if want.tag != tagNamed || want.def == nil || want.def.genericOf == nil {
+		return nil, kindInvalid, false
+	}
+	if have := bl.g.checkedKind(arg); have == want || have.def == nil || have.def.genericOf != want.def.genericOf {
+		return nil, kindInvalid, false
+	}
+	return sl, want, true
 }
 
 // qualCheckedFuncWant is the function type the checker instantiated

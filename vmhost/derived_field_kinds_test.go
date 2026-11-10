@@ -28,3 +28,44 @@ fn main() {
 		t.Fatalf("got %q, want %q", out, want)
 	}
 }
+
+// An owner function's generic argument written as a struct literal whose
+// field is a value an enum embeds, where the call's result is expected as
+// the enum: the checker instantiates the function at the enum, and the
+// literal is built at that instance, its field widened into the enum.
+func TestRun_OwnerGenericFunctionResultWidenedIntoItsEnum(t *testing.T) {
+	out := runOutput(t, `import std::io
+
+struct Spot {
+    n: Int
+}
+
+enum Shape {
+    embeds Spot
+    Dot
+}
+
+struct Own<A> {
+    v: A
+}
+
+impl Own<A> {
+    pub fn get<A>(o: Own<A>) -> A {
+        o.v
+    }
+}
+
+fn take(a: Shape) -> Shape {
+    a
+}
+
+fn main() {
+    io.print(Debug.inspect(take(Own.get(Own{v: Spot{n: 3}}))))
+    s: Shape = Own.get(Own{v: Spot{n: 4}})
+    io.print(Debug.inspect(s is Shape.Dot))
+}
+`)
+	if want := "Spot{n: 3}\nFalse\n"; out != want {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+}

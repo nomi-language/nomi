@@ -20,14 +20,6 @@ var matrixLoweringGaps = []loweringGap{
 		src: "fn add3(a: Int, b: Int, c: Int = 100) -> Int {\n    a + b + c\n}\n\nfn make1() -> Int {\n    add3(1, 2)\n}\n\n" +
 			"test \"matrix\" {\n    assert make1() == 103\n}\n",
 	},
-	{
-		name:   "an owner generic function's result widened into its enum",
-		fix:    "builder: `Own.get(Own{v: Spot{n: 3}})` where a Shape is expected (Spot embedded in Shape) declines",
-		reason: "qualified call, Type.method: Own.get", noSkip: true,
-		src: "import std::io\n\nstruct Spot {\n    n: Int\n}\n\nenum Shape {\n    embeds Spot\n    Dot\n}\n\nstruct Own<A> {\n    v: A\n}\n\n" +
-			"impl Own<A> {\n    pub fn get<A>(o: Own<A>) -> A {\n        o.v\n    }\n}\n\nfn take(a: Shape) -> Shape {\n    a\n}\n\n" +
-			"fn main() {\n    io.print(Debug.inspect(take(Own.get(Own{v: Spot{n: 3}}))))\n}\n",
-	},
 }
 
 func init() {

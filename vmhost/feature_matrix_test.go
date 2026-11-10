@@ -1619,16 +1619,7 @@ func checkCell(dir string, c mxCell) mxOutcome {
 var mxKnown = []struct {
 	gap   string
 	match func(c mxCell) bool
-}{
-	{"an owner generic function's result widened into its enum", func(c mxCell) bool {
-		for i, w := range c.wraps {
-			if w.name == "owner generic function argument" {
-				return c.f.tags.has(tagWidens) && mxLaterGives(c, i+1)
-			}
-		}
-		return false
-	}},
-}
+}{}
 
 func mxKnownFor(c mxCell) string {
 	for _, k := range mxKnown {
