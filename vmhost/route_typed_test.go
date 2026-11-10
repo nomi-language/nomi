@@ -371,3 +371,82 @@ func TestRouteLiteral_ArgumentRefusesAHandlerOfOtherFields(t *testing.T) {
 		}
 	}
 }
+
+// A route literal beside a handler a middleware returns takes the
+// handler's parameters through the middleware, generic over them or not,
+// one layer or two, passed or piped: the request's segment reaches the
+// handler parsed into an Int.
+func TestRouteLiteral_ArgumentTakesTheParametersThroughMiddleware(t *testing.T) {
+	src := strings.ReplaceAll(`import {
+    std::http.{Body, Method, Request, Response, Route, Router, ToResponse}
+    std::http_testing
+    std::io
+}
+
+fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response {
+    fn request, params -> ToResponse.to_response(handler(request, params, 1))
+}
+
+fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response {
+    fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+}
+
+fn concrete(handler: (Request, .{id: Int}, Int) -> Response) -> (Request, .{id: Int}) -> Response {
+    fn request, params -> handler(request, params, 100)
+}
+
+fn show(_: Request, params: .{id: Int}, n: Int) -> Response {
+    Response{body: Body.Text("${params.id + n}")}
+}
+
+fn show2(_: Request, params: .{id: Int}, n: Int, m: Int) -> Response {
+    Response{body: Body.Text("${params.id + n + m}")}
+}
+
+fn main() {
+    router = Router.new([
+        Route.to_with(Route´GET /a/{id}´, wrap(show)),
+        Route.to_with("GET /b/{id}", wrap(wrap2(show2))),
+        Route.to_with(Route´GET /c/{id}´, concrete(show)),
+        "GET /d/{id}" |> Route.to_with(wrap(show)),
+    ])!
+    get = fn target: String -> Router.serve(router, http_testing.request(Method.Get, target))
+    io.print(Response.text(get("/a/7")))
+    io.print(Response.text(get("/b/7")))
+    io.print(Response.text(get("/c/7")))
+    io.print(Response.text(get("/d/7")))
+    io.print(get("/a/x").status)
+}
+`, "´", "`")
+	var out strings.Builder
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if want := "Ok(8)\nOk(18)\nOk(107)\nOk(8)\n404 Not Found\n"; out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+// A route literal whose wildcards are not the fields of the parameters a
+// middleware's handler takes is an error at the wildcard, as it is beside
+// the handler itself.
+func TestRouteLiteral_ArgumentThroughMiddlewareRefusesOtherFields(t *testing.T) {
+	src := "import std::http.{Body, Request, Response, Route, ToResponse}\n\n" +
+		"fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response {\n    fn request, params -> ToResponse.to_response(handler(request, params, 1))\n}\n\n" +
+		"fn show(_: Request, item: .{id: Int}, n: Int) -> Response {\n    Response{body: Body.Text(\"${item.id + n}\")}\n}\n\n" +
+		"fn main() {\n    _ = Route.to_with(\"GET /todos/{name}\", wrap(show))\n}\n"
+	ds := literalDiagnostics(t, src)
+	if len(ds) != 1 {
+		t.Fatalf("%d diagnostics, want 1: %v", len(ds), ds)
+	}
+	if want := "`Route` literal \"GET /todos/{name}\" is invalid: the pattern has `{name}`, but `.{id: Int}` has no field `name`"; ds[0].Message != want {
+		t.Errorf("got %q\nwant %q", ds[0].Message, want)
+	}
+	if ds[0].Line != 12 || ds[0].Col != 35 {
+		t.Errorf("at %d:%d, want 12:35", ds[0].Line, ds[0].Col)
+	}
+}
