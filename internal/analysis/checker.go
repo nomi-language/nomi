@@ -7235,6 +7235,8 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				}
 				right = sel.ft
 				defer c.recordSelectedImpl(pipeCall, sel)
+			} else if ty, handled := c.checkPipedOperatorInterfaceCall(pipeCall, n.Left, left, expected); handled {
+				return ty
 			}
 		}
 		ty := c.checkPipe(n, left, right, pipeCall, expected)
@@ -9204,6 +9206,31 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 		return nil, true
 	}
 	return c.finishOperatorInterfaceCall(n, opIface, left, right, expected)
+}
+
+// checkPipedOperatorInterfaceCall types the stage `a |> Divide.divide(b)`
+// as checkOperatorInterfaceCall types `Divide.divide(a, b)`: the impl is
+// selected from both operands, and its result is the stage's. Without it
+// the interface's Out would stay open, since only the impl fixes it.
+func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, piped ast.Node, left, expected Type) (Type, bool) {
+	if len(stage.Args) != 1 || left == nil {
+		return nil, false
+	}
+	switch stage.Args[0].(type) {
+	case *ast.Placeholder, *ast.NamedArg:
+		return nil, false
+	}
+	opIface, ok := c.operatorInterfaceForCall(stage.Func)
+	if !ok {
+		return nil, false
+	}
+	right := c.checkNode(stage.Args[0])
+	if right == nil {
+		return nil, true
+	}
+	full := *stage
+	full.Args = []ast.Node{piped, stage.Args[0]}
+	return c.finishOperatorInterfaceCall(&full, opIface, left, right, expected)
 }
 
 // concreteOperand is t when it names a type with no open variable or type

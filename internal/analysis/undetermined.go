@@ -210,11 +210,17 @@ func (c *checker) checkUndeterminedTypeArgs() {
 }
 
 // resultMakesValueOf reports whether u's own result makes a value of tp,
-// whose solution is the open variable v: the callee returns tp itself, or a
-// `!` or `?` unwraps v out of the result. The type argument must be one an
-// argument carries, so the error has a place to go.
+// whose solution is the open variable v: the callee returns tp itself and
+// the call's result is still open, or a `!` or `?` unwraps v out of the
+// result. The type argument must be one an argument carries, so the error
+// has a place to go.
+//
+// The call's recorded result, not subs, says whether a bare tp is open: a
+// call of an interface's function is resolved to the impl the arguments
+// select, which fixes the result (`9 |> Divide.divide(2)` is an Int) while
+// the interface's own Out stays unsolved in subs.
 func (c *checker) resultMakesValueOf(u undeterminedCall, tp *TypeParam_, v *TypeVar, unwrappedVars map[*TypeVar]bool) bool {
-	if p, ok := u.ft.Return.(*TypeParam_); !(ok && p == tp) && !unwrappedVars[v] {
+	if !unwrappedVars[v] && !(u.ft.Return == Type(tp) && isUnresolvedVar(c.fa.ExprTypes[u.at])) {
 		return false
 	}
 	arg, _ := undeterminedArg(u, tp)

@@ -210,6 +210,15 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 		"x: Int = List.head([])?\n  dbg x",
 		"dbg pick([]) == 1",
 		"_a = Vector.get<Int>(#[], 0)!",
+		// An interface's function returns its Out bare, and the impl the
+		// arguments select fixes it.
+		"dbg Divide.divide(1.0, 2.0)",
+		"dbg 9 |> Divide.divide(2)",
+		"dbg Add.add(1, 2)",
+		"dbg 1 |> Add.add(2)",
+		"dbg Multiply.multiply(3, 4)",
+		"dbg 3 |> Multiply.multiply(4)",
+		"_ = Divide.divide(20, 4)",
 	}
 	for _, body := range accepted {
 		t.Run(body, func(t *testing.T) {
