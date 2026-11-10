@@ -1002,9 +1002,7 @@ type gen struct {
 	implSelf    string
 	// defaultSelf is set while an interface default is lowered for one
 	// implementor: the interface, and the implementor's kind every `self`
-	// position takes. The checker types a `self` value in a default as the
-	// interface, so a generic call it passes one to reads the implementor
-	// from here (checkedMonoCallKinds). See inheritDefaults.
+	// position takes. See inheritDefaults.
 	defaultSelf *irDefaultSelf
 	// defaultInst is the instance whose body is being lowered while this
 	// file lowers one of its interface's defaults for another file's

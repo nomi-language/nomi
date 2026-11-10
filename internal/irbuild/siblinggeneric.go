@@ -13,11 +13,11 @@ import (
 // The instance is built where the declaration lives, by the declaring file's
 // gen, as an instance of another file's generic TYPE is (foreigngeneric.go):
 // the body resolves its names in its own file's scope, so only that file's gen
-// can lower it. The call site reads the checker's instantiated signature in
-// its own kinds, where a type parameter of an enclosing instance still
-// resolves, and hands those kinds to the owner through importKind. The owner
-// solves its template's type arguments against its own annotations and
-// interns the instance in its own table (resolveMonoInstance), and the call
+// can lower it. The call site reads the type arguments the checker
+// instantiated the call at (calleeTypeArgs) in its own kinds, where a type
+// parameter of an enclosing instance still resolves, and hands them to the
+// owner through importKind. The owner interns the instance at them in its
+// own table (resolveMonoInstance), and the call
 // site translates the instance's signature back, as siblingSignature does for
 // a monomorphic `fn`. The call names the instance's symbol in the owner's
 // table, which is how a cross-file call links (irSiblingCalleeSym).
@@ -26,39 +26,13 @@ import (
 // for an instance, so GenerateIR builds late instances once every walk is
 // done (irFlushLateInstances).
 
-// siblingGenericInstance resolves the call t to unit `to`'s generic `fn` f:
+// siblingGenericInstance resolves ref, a call's callee or a function used
+// as a value (`Iter.map(xs, span.ident)`), to unit `to`'s generic `fn` f:
 // the instance's parameter and result kinds in this gen, and its callee
-// symbol. ok is false when the owner cannot build the instance.
-func (g *gen) siblingGenericInstance(t *ast.Call, to int, f *fileFunc) ([]kind, kind, *ir.Symbol, bool) {
-	no := func() ([]kind, kind, *ir.Symbol, bool) { return nil, kindInvalid, nil, false }
-	if f == nil || !f.generic || f.decl == nil || g.reg == nil || to < 0 || to >= len(g.reg.gens) {
-		return no()
-	}
-	owner := g.reg.gens[to]
-	if owner == nil || owner == g {
-		return no()
-	}
-	sig := owner.funcs[f.decl.Name]
-	if sig == nil || sig.decl != f.decl {
-		return no()
-	}
-	tpl := owner.irMonoTemplate(sig)
-	if tpl == nil || len(t.Args) > len(tpl.decl.Params) {
-		return no()
-	}
-	// A call may omit defaulted parameters or name its arguments: the
-	// checker's instantiated signature has every parameter either way.
-	here, result, ok := g.checkedMonoCallKinds(t, len(tpl.decl.Params))
-	if !ok {
-		return no()
-	}
-	return g.siblingInstanceAt(owner, tpl, f, here, result)
-}
-
-// siblingGenericRef is siblingGenericInstance for a REFERENCE to unit `to`'s
-// generic `fn` f (`Iter.map(xs, span.ident)`): the instance the checker
-// instantiated the reference at (funcref.go's checkedRefKinds).
-func (g *gen) siblingGenericRef(ref ast.Node, to int, f *fileFunc) ([]kind, kind, *ir.Symbol, bool) {
+// symbol. The type arguments are the ones the checker instantiated ref at
+// (calleeTypeArgs), read in this gen's kinds and imported into the
+// owner's. ok is false when the owner cannot build the instance.
+func (g *gen) siblingGenericInstance(ref ast.Node, to int, f *fileFunc) ([]kind, kind, *ir.Symbol, bool) {
 	no := func() ([]kind, kind, *ir.Symbol, bool) { return nil, kindInvalid, nil, false }
 	if f == nil || !f.generic || f.decl == nil || g.reg == nil || to < 0 || to >= len(g.reg.gens) {
 		return no()
@@ -75,43 +49,28 @@ func (g *gen) siblingGenericRef(ref ast.Node, to int, f *fileFunc) ([]kind, kind
 	if tpl == nil {
 		return no()
 	}
-	here, result, ok := g.checkedRefKinds(ref, len(tpl.decl.Params))
+	here, ok := g.calleeTypeArgs(ref, tpl.params)
 	if !ok {
 		return no()
 	}
-	return g.siblingInstanceAt(owner, tpl, f, here, result)
-}
-
-// siblingInstanceAt asks owner for the instance of tpl at the parameter and
-// result kinds here, which are this gen's, and translates its signature back.
-func (g *gen) siblingInstanceAt(owner *gen, tpl *monoTemplate, f *fileFunc, here []kind, result kind) ([]kind, kind, *ir.Symbol, bool) {
-	args, ok := g.siblingSolve(owner, tpl, here, result)
+	args, ok := owner.importKinds(here)
 	if !ok {
-		return nil, kindInvalid, nil, false
+		return no()
 	}
 	return g.siblingResolve(owner, tpl, f, args)
 }
 
-// siblingSolve solves owner's template tpl at the parameter and result
-// kinds here, which are this gen's: the type arguments, in owner's kinds.
-func (g *gen) siblingSolve(owner *gen, tpl *monoTemplate, here []kind, result kind) ([]kind, bool) {
-	there := make([]kind, len(here))
-	for i, k := range here {
-		ik, ok := owner.importKind(k)
+// importKinds is importKind over ks.
+func (g *gen) importKinds(ks []kind) ([]kind, bool) {
+	out := make([]kind, len(ks))
+	for i, k := range ks {
+		ik, ok := g.importKind(k)
 		if !ok {
 			return nil, false
 		}
-		there[i] = ik
+		out[i] = ik
 	}
-	// kindInvalid: sentinel — an open result solves nothing on either side.
-	if result != kindInvalid {
-		ik, ok := owner.importKind(result)
-		if !ok {
-			return nil, false
-		}
-		result = ik
-	}
-	return owner.monoSolve(tpl, there, result)
+	return out, true
 }
 
 // siblingResolve is owner's instance of tpl at args, its signature
@@ -240,47 +199,28 @@ func (bl *irScalarBuilder) siblingInstanceImplPlan(t *ast.Call, args irQualArgs,
 }
 
 // siblingMethodInstance is the instance owner builds of block d's withheld
-// member w for the call t, read in this gen's kinds and imported into the
-// owner's.
+// member w for the call t, at the type arguments the checker instantiated
+// t at, read in this gen's kinds and imported into the owner's.
 func (g *gen) siblingMethodInstance(t *ast.Call, owner *gen, d *implDef, method string, w withheldMember) *implItem {
-	if len(w.tps) == 0 {
-		// kindInvalid: sentinel — a member with no type parameters of its own solves nothing.
-		return owner.methodInstance(d, method, w, nil, kindInvalid)
+	here, ok := g.calleeTypeArgs(t.Func, w.typeParamNames())
+	if !ok {
+		return nil
 	}
-	if here, res, ok := g.checkedMonoCallKinds(t, len(w.params)); ok {
-		there := make([]kind, len(here))
-		for i, k := range here {
-			ik, ok := owner.importKind(k)
-			if !ok {
-				return nil
-			}
-			there[i] = ik
-		}
-		// kindInvalid: sentinel — a result the checker left open solves nothing.
-		result := kindInvalid
-		// kindInvalid: sentinel — checkedMonoCallKinds' open result.
-		if res != kindInvalid {
-			ik, ok := owner.importKind(res)
-			if !ok {
-				return nil
-			}
-			result = ik
-		}
-		if it := owner.methodInstance(d, method, w, there, result); it != nil {
-			return it
-		}
+	there, ok := owner.importKinds(here)
+	if !ok {
+		return nil
 	}
-	return nil
+	return owner.methodInstance(d, method, w, there)
 }
 
 // siblingMethodPlan resolves a call to a generic impl function another file
 // declares (`leaf.Box.ident(6)`, `Wrap.map(w, f)` over another file's
 // `Wrap<Int>`): block d of owner withheld it (implDef.withheldMember), so the
 // owner builds the instance, as siblingGenericInstance has it build a generic
-// `fn`. The call site reads the checker's instantiated signature in its own
-// kinds and hands them to the owner through importKind; the owner solves the
-// member's type parameters against its own annotations (methodInstance),
-// interns the instance in its own table and queues its body, which
+// `fn`. The call site reads the type arguments the checker instantiated the
+// call at in its own kinds and hands them to the owner through importKind;
+// the owner interns the instance in its own table (methodInstance) and
+// queues its body, which
 // irFlushLateInstances builds if the owner's walk is already done. The call
 // names the instance's symbol in the owner's table.
 func (bl *irScalarBuilder) siblingMethodPlan(t *ast.Call, args irQualArgs, owner *gen, d *implDef, method string) *irQualPlan {

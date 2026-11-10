@@ -1064,7 +1064,7 @@ func (bl *irScalarBuilder) stdCompareInstanceSym(k kind) *ir.Symbol {
 	}
 	ord := stdEnumKind(stdEnumOrdering)
 	tps, ib := s.stdTemplateParams(f)
-	args, ok := bl.g.stdInstSolve(f, tps, ib, []kind{k, k}, ord, k)
+	args, ok := bl.g.stdRecvTypeArgs(tps, ib, k, false)
 	if !ok {
 		return nil
 	}

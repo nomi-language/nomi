@@ -846,7 +846,7 @@ func (bl *irScalarBuilder) genericLitWant(t *ast.StructLit, want kind) (ir.Temp,
 		if !isTemplate || tpl.structDecl() == nil || want.def.genericOf != tpl {
 			return no()
 		}
-		if args, ok := bl.g.checkedStructTypeArgs(t, tpl); ok {
+		if args, ok := bl.g.literalTypeArgs(t, len(tpl.params)); ok {
 			if k, ok := instantiate(args); ok && k == want {
 				return no()
 			}
@@ -861,7 +861,7 @@ func (bl *irScalarBuilder) genericLitWant(t *ast.StructLit, want kind) (ir.Temp,
 			return no()
 		}
 		variant := tn.Member.TypeString()
-		if args, ok := bl.g.checkedVariantTypeArgs(t, tpl, variant); ok {
+		if args, ok := bl.g.literalTypeArgs(t, len(tpl.params)); ok {
 			if k, ok := instantiate(args); ok && k == want {
 				return no()
 			}
@@ -959,7 +959,7 @@ func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, enum, variant stri
 	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(enum); isTemplate {
 		// A generic enum's struct variant: the instance its field values
 		// solve (`shapes.Holder.Of{value: 5}` is a `Holder<Int>`).
-		args, ok := bl.g.checkedVariantTypeArgs(t, tpl, variant)
+		args, ok := bl.g.literalTypeArgs(t, len(tpl.params))
 		if !ok {
 			return no()
 		}

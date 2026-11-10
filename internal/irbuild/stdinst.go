@@ -655,21 +655,23 @@ func (s *stdInstances) stdTemplateParams(f *stdFunc) ([]string, *ast.ImplBlock) 
 	return names, ib
 }
 
-// solve binds a template's type parameters by unifying its declared
-// annotations against concrete kinds: each parameter's, the result's, and
-// for a receiver-selected impl member the receiver's against self. An
-// unsolved parameter or one outside the value domain answers false.
-func (g *gen) stdInstSolve(f *stdFunc, tps []string, ib *ast.ImplBlock, params []kind, result, self kind) ([]kind, bool) {
-	return g.stdInstSolveHoled(f, tps, ib, params, result, self, false)
-}
-
-// stdInstSolveHoled is stdInstSolve, admitting a Unit argument when unitOK:
-// the reading of a type argument the checker left unsolved.
-func (g *gen) stdInstSolveHoled(f *stdFunc, tps []string, ib *ast.ImplBlock, params []kind, result, self kind, unitOK bool) ([]kind, bool) {
-	solved, ok := g.stdInstUnify(f, tps, ib, params, result, self)
-	if !ok {
+// stdRecvTypeArgs is the arguments of tps, the type parameters of a member
+// of impl block ib, at the receiver kind self that selected the block
+// (`impl Display for List<T>` at `List<Int>`): each is read off self where
+// ib's receiver names it. A parameter the receiver does not name, or an
+// argument outside the value domain (Unit admitted when unitOK), answers
+// false. This reads which instance of the block a dispatch reaches; a
+// call's own type arguments come from the checker (calleeTypeArgs).
+func (g *gen) stdRecvTypeArgs(tps []string, ib *ast.ImplBlock, self kind, unitOK bool) ([]kind, bool) {
+	if ib == nil {
 		return nil, false
 	}
+	set := make(map[string]bool, len(tps))
+	for _, n := range tps {
+		set[n] = true
+	}
+	solved := map[string]kind{}
+	g.unifyTypeParams(ib.Receiver, self, set, solved)
 	out := make([]kind, len(tps))
 	for i, n := range tps {
 		k, ok := solved[n]
@@ -681,42 +683,11 @@ func (g *gen) stdInstSolveHoled(f *stdFunc, tps []string, ib *ast.ImplBlock, par
 	return out, true
 }
 
-// stdInstUnify is the type parameters of f each of params, result and self
-// solves, by name; a parameter nothing solves is absent.
-func (g *gen) stdInstUnify(f *stdFunc, tps []string, ib *ast.ImplBlock, params []kind, result, self kind) (map[string]kind, bool) {
-	set := make(map[string]bool, len(tps))
-	for _, n := range tps {
-		set[n] = true
-	}
-	solved := map[string]kind{}
-	// kindInvalid: sentinel — no receiver kind selects this member.
-	if self != kindInvalid && ib != nil {
-		g.unifyTypeParams(ib.Receiver, self, set, solved)
-	}
-	if params != nil {
-		if len(params) != len(f.decl.Params) {
-			return nil, false
-		}
-		for i, p := range f.decl.Params {
-			// kindInvalid: lookup — a parameter the checker gave no kind binds nothing; an unsolved type parameter declines below.
-			if p.TypeAnnotation != nil && params[i] != kindInvalid {
-				g.unifyTypeParams(p.TypeAnnotation, params[i], set, solved)
-			}
-		}
-	}
-	// kindInvalid: lookup — as above, for the result.
-	if result != kindInvalid && f.decl.ReturnTypeExpr != nil {
-		g.unifyTypeParams(f.decl.ReturnTypeExpr, result, set, solved)
-	}
-	return solved, true
-}
-
 // --- call sites --------------------------------------------------------------
 
-// stdInstCallAt instantiates template f for the call t, solving its type
-// parameters from the checker's instantiated signature at t (and from self,
-// for a receiver-selected impl member), and lowers the call. handled is false
-// when f is nil.
+// stdInstCallAt instantiates template f for the call t at the type
+// arguments the checker instantiated t at (stdInstTypeArgs), and lowers the
+// call. handled is false when f is nil.
 func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir.Temp, kind, bool, bool, bool) {
 	if f == nil || bl.g.stdInsts == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
@@ -729,38 +700,15 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 	}
 	s := bl.g.stdInsts
 	tps, ib := s.stdTemplateParams(f)
-	var params []kind
-	result := kindInvalid
-	if ft := bl.g.checkedCallSignature(t); ft != nil {
-		params = make([]kind, len(ft.Params))
-		for i, p := range ft.Params {
-			params[i] = bl.g.project(p)
-		}
-		result = bl.g.project(ft.Return)
-	}
 	var args []kind
 	if stdGenericTemplateUsable(f) {
 		if len(tps) == 0 {
 			return no("a generic stdlib call with no type parameters to solve: " + f.key)
 		}
 		var ok bool
-		// kindInvalid: sentinel — no receiver kind selects this member.
-		if cur := bl.g.stdInstCur; (params == nil || irKindsUnprojected(params)) && self == kindInvalid && cur != nil && cur.fd == f.decl {
-			// A self-call the checker recorded no instantiated signature
-			// for (a tail call inside the template's own body), or recorded
-			// one over the template's own type parameters, which do not
-			// project outside the instance's frame: the same type
-			// parameters, so the instance's own arguments.
-			args, ok = cur.args, true
-		} else {
-			// A type argument inference left open is the type the checker
-			// closed it as (analysis.TypeVar.Closed): `Result.map(
-			// Result.Ok(3), f)`'s E, `List.next_item([])`'s T. A Unit
-			// argument is admitted, as the checker may close one at Unit.
-			args, ok = bl.g.stdInstSolveHoled(f, tps, ib, params, result, self, true)
-		}
+		args, ok = bl.stdInstTypeArgs(t, f, tps, ib, self)
 		if !ok {
-			return no("a generic stdlib call whose type arguments are unsolved or outside the domain: " + f.key)
+			return no("a generic stdlib call whose type arguments are unrecorded or outside the domain: " + f.key)
 		}
 	} else {
 		// A monomorphic body the cache could not retain because it reaches
@@ -774,6 +722,61 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 	}
 	v, k, mobile, ok := bl.stdInstCall(t, inst)
 	return v, k, mobile, ok, true
+}
+
+// stdInstTypeArgs is the arguments of tps, template f's type parameters, at
+// the call t: the checker's (calleeTypeArgs). For a member of an impl
+// block the receiver kind self selected, the call's record is the interface
+// method's, so the block's receiver parameters are read off self
+// (stdRecvTypeArgs). A type argument inference left open is the type the
+// checker closed it as, which may be Unit (`Result.map(Result.Ok(3), f)`'s
+// E).
+func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string, ib *ast.ImplBlock, self kind) ([]kind, bool) {
+	g := bl.g
+	recv := map[string]kind{}
+	// kindInvalid: sentinel — no receiver kind selects this member.
+	if self != kindInvalid && ib != nil {
+		// The parameters the block's receiver names, which a derived
+		// member's own declaration may list too.
+		set := make(map[string]bool, len(tps))
+		for _, n := range tps {
+			set[n] = true
+		}
+		mentioned := map[string]bool{}
+		markMentionedParams(ib.Receiver, set, mentioned)
+		var named []string
+		for _, n := range tps {
+			if mentioned[n] {
+				named = append(named, n)
+			}
+		}
+		ks, ok := g.stdRecvTypeArgs(named, ib, self, true)
+		if !ok {
+			return nil, false
+		}
+		for i, n := range named {
+			recv[n] = ks[i]
+		}
+	}
+	var rest []string
+	for _, n := range tps {
+		if _, ok := recv[n]; !ok {
+			rest = append(rest, n)
+		}
+	}
+	called, ok := g.calleeTypeArgs(t.Func, rest)
+	if !ok {
+		return nil, false
+	}
+	out := make([]kind, len(tps))
+	for i, n := range tps {
+		if k, ok := recv[n]; ok {
+			out[i] = k
+			continue
+		}
+		out[i], called = called[0], called[1:]
+	}
+	return out, true
 }
 
 // irClosedDefaults is args, the positional operands of a call to fd, with
@@ -804,18 +807,6 @@ func irClosedDefaults(fd *ast.FuncDef, args []ast.Node) []ast.Node {
 func irDefaultsNotAllLiteral(fd *ast.FuncDef) bool {
 	for _, p := range fd.Params {
 		if p.Default != nil && !irClosedLiteral(p.Default) {
-			return true
-		}
-	}
-	return false
-}
-
-// irKindsUnprojected reports a projected parameter list with a position that
-// did not project (kindInvalid).
-func irKindsUnprojected(ks []kind) bool {
-	for _, k := range ks {
-		// kindInvalid: sentinel — the projection's failure.
-		if k == kindInvalid {
 			return true
 		}
 	}

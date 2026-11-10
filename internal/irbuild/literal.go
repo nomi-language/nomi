@@ -544,7 +544,7 @@ func (g *gen) genericLiteralImpl(t *ast.TaggedString, fd *ast.FuncDef, label str
 	if len(tps) == 0 {
 		return literalTarget{}, false
 	}
-	args, ok := g.stdInstSolve(f, tps, ib, nil, kindInvalid, k)
+	args, ok := g.stdRecvTypeArgs(tps, ib, k, false)
 	if !ok {
 		return literalTarget{}, false
 	}

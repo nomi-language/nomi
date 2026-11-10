@@ -954,19 +954,22 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	}
 	k := bl.g.qualifierKind(owner)
 	if tpl := bl.g.genericTemplates[owner]; tpl != nil {
-		// `Wrapped.describe(boxed)`: a generic template names the instance
-		// its receiver operand is.
-		if r := args.kinds; args.ok && len(r) > 0 && r[0].tag == tagNamed && r[0].def != nil && r[0].def.genericOf == tpl {
-			k = r[0]
+		if inst, ok := bl.g.templateCallInstance(t, tpl, method); ok {
+			// `Span.new(1, 5)`, `Wrapped.describe(boxed)`, `Box.flat(b)`
+			// over a `Box<Maybe<Int>>`: the instance of the block the
+			// checker instantiated the call at, which need not be the
+			// receiver operand's.
+			k = inst
 		} else if bl.instCall == t && bl.instKind.def != nil && bl.instKind.def.genericOf == tpl {
 			// `Field<String>.from_json(json)`, as `derive FromJson` writes
 			// a field's decode: the instance the type argument named,
 			// which stdKindQualCall carried beside the template's name.
 			k = bl.instKind
-		} else if inst, ok := bl.g.templateCallInstance(t, tpl, method); ok {
-			// `Span.new(1, 5)`: no operand is an instance, so the instance
-			// is the one the checker's solved signature names.
-			k = inst
+		} else if r := args.kinds; analysis.IsSynthesizedLine(t.Line) && args.ok && len(r) > 0 && r[0].tag == tagNamed && r[0].def != nil && r[0].def.genericOf == tpl {
+			// A derived body's call, which the checker records no
+			// instantiation for: the instance its receiver operand is.
+			// Step 2c records one and deletes this.
+			k = r[0]
 		}
 	}
 	// kindInvalid: lookup — asks whether `owner` names a type at all, to choose between the local-impl path and falling through; a miss returns nil and the caller reports the qualified callee it could not resolve.
@@ -1557,7 +1560,7 @@ func (bl *irScalarBuilder) qualSiblingPlan(t *ast.Call, args irQualArgs, to int,
 		return nil
 	}
 	if f != nil && f.generic {
-		params, result, sym, ok := bl.g.siblingGenericInstance(t, to, f)
+		params, result, sym, ok := bl.g.siblingGenericInstance(t.Func, to, f)
 		if !ok || !bl.qualSignature(t, args, params, result) {
 			return nil
 		}
@@ -1622,7 +1625,7 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 	var sym *ir.Symbol
 	ok := false
 	if f.generic && !site.host {
-		params, result, sym, ok = bl.g.siblingGenericInstance(t, site.unit, f)
+		params, result, sym, ok = bl.g.siblingGenericInstance(t.Func, site.unit, f)
 	} else if f.lowerable() {
 		params, result, ok = bl.g.siblingSignature(f)
 	}

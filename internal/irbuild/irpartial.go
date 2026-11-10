@@ -538,7 +538,7 @@ func (bl *irScalarBuilder) partialSiblingDefaults(t *ast.Call, kinds []kind, slo
 	ok := false
 	if f.generic {
 		var params []kind
-		params, result, sym, ok = bl.g.siblingGenericInstance(t, site.unit, f)
+		params, result, sym, ok = bl.g.siblingGenericInstance(t.Func, site.unit, f)
 		ok = ok && len(params) == len(kinds)
 	} else if f.lowerable() {
 		_, result, ok = bl.g.siblingSignature(f)
@@ -573,12 +573,8 @@ func (bl *irScalarBuilder) partialMonoSig(t *ast.Call) *fnSig {
 	if tpl == nil {
 		return nil
 	}
-	typeArgs, ok := bl.g.checkedMonoTypeArgs(t, tpl)
-	if !ok {
-		return nil
-	}
-	inst, why, _ := bl.g.resolveMonoInstance(tpl, typeArgs, callee.Name)
-	if why != "" || inst == nil || inst.sig == nil || !inst.sig.lowerable || inst.sig.decl == nil {
+	inst, ok := bl.g.monoInstanceAt(t.Func, tpl, callee.Name)
+	if !ok || inst.sig == nil || !inst.sig.lowerable || inst.sig.decl == nil {
 		return nil
 	}
 	return inst.sig

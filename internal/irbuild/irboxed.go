@@ -368,7 +368,7 @@ func (g *gen) irContainerDisplayInstance(have kind) (*ir.Symbol, *gen) {
 	if ib == nil || ib.Interface == nil || typeText(ib.Interface) != "Display" {
 		return nil, nil
 	}
-	args, ok := g.stdInstSolve(f, tps, ib, []kind{have}, kindString, have)
+	args, ok := g.stdRecvTypeArgs(tps, ib, have, false)
 	if !ok {
 		return nil, nil
 	}

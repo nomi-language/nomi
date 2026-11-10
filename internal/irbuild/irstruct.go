@@ -665,7 +665,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 			// `span.Span{...}`: another file's generic struct, named through
 			// its module, or this file's dotted one (`Tree.Node{v: 1}`).
 			if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Module + "." + tn.Member.TypeString()); isTemplate && tpl.structDecl() != nil {
-				return bl.genericStructMake(t, tpl, instantiate)
+				return bl.genericStructMake(t, t, tpl, instantiate)
 			}
 		}
 		if d, namespaced := bl.g.namespacedType(tn); namespaced {
@@ -707,7 +707,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	// A user generic struct, declared here or selectively imported from
 	// another file (`import span.Span`).
 	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Name); isTemplate {
-		return bl.genericStructMake(t, tpl, instantiate)
+		return bl.genericStructMake(t, t, tpl, instantiate)
 	}
 	d, found := bl.g.namedType(tn.Name)
 	if !found {
@@ -730,12 +730,13 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	return bl.structMakeOf(t, d)
 }
 
-// genericStructMake builds a literal of the user generic struct tpl at the
-// type arguments the checker solved for it. instantiate is the one
-// genericTemplateNamed handed back, so an instance of another file's template
-// is built there and mirrored here.
-func (bl *irScalarBuilder) genericStructMake(t *ast.StructLit, tpl *genericTemplate, instantiate func([]kind) (kind, bool)) (ir.Temp, kind, bool, bool) {
-	args, ok := bl.g.checkedStructTypeArgs(t, tpl)
+// genericStructMake builds a literal t of the user generic struct tpl at the
+// instance the checker typed typed as: the literal itself, or the struct
+// call form (`Box(.{v: 1})`, `.{v: 2} |> Box()`) t is the record of.
+// instantiate is the one genericTemplateNamed handed back, so an instance of
+// another file's template is built there and mirrored here.
+func (bl *irScalarBuilder) genericStructMake(t *ast.StructLit, typed ast.Node, tpl *genericTemplate, instantiate func([]kind) (kind, bool)) (ir.Temp, kind, bool, bool) {
+	args, ok := bl.g.literalTypeArgs(typed, len(tpl.params))
 	if !ok {
 		return ir.NoTemp, kindInvalid, false, false
 	}
@@ -914,73 +915,26 @@ func (bl *irScalarBuilder) stdGenStructLitAnchor(tn *ast.SimpleType) *stdGenStru
 	return a
 }
 
-// stdGenStructMake builds a literal of a generic std struct. The instance is
-// solved from the written field values' kinds against the declaration's
-// field annotations, as a generic call's arguments solve its parameters: the
-// checker's field-label type names the struct's own parameters, which inside
-// a generic function are not the caller's. Every field must be written, and
-// the values are lowered, and forced, in source order.
+// stdGenStructMake builds a literal of a generic std struct at the
+// instance the checker typed it as (literalTypeArgs), each written value
+// converted to its field's kind as any struct literal's is (structMakeOf):
+// `w: Captured<Shape> = Captured{value: c, ...}` with c a Circle is a
+// Captured<Shape> whose value is the Circle entering Shape. Every field
+// must be written.
 func (bl *irScalarBuilder) stdGenStructMake(t *ast.StructLit, a *stdGenStructAnchor) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Fields) != len(a.decl.Fields) {
 		return no()
 	}
-	params := map[string]bool{}
-	for _, tp := range a.decl.TypeParams {
-		params[tp.Name] = true
-	}
-	byName := map[string]ast.TypeExpr{}
-	for _, f := range a.decl.Fields {
-		byName[f.Name] = f.TypeAnnotation
-	}
-	vals := make(map[string]ir.Temp, len(t.Fields))
-	kinds := make(map[string]kind, len(t.Fields))
-	solved := map[string]kind{}
-	for _, f := range t.Fields {
-		ann := byName[f.Name]
-		if ann == nil {
-			return no()
-		}
-		if _, dup := vals[f.Name]; dup {
-			return no()
-		}
-		src, k, mobile, ok := bl.lower(f.Value)
-		if !ok {
-			return no()
-		}
-		if !mobile {
-			cp := ir.NewCopy(bl.g.irNodePos(f.Value), bl.f.NewTemp(), src)
-			bl.b.Append(cp)
-			bl.side(cp.Dst(), irScalarSide{k: k, copy: irCopyForce})
-			src = cp.Dst()
-		}
-		bl.g.unifyTypeParams(ann, k, params, solved)
-		vals[f.Name], kinds[f.Name] = src, k
-	}
-	args := make([]kind, len(a.decl.TypeParams))
-	for i, tp := range a.decl.TypeParams {
-		k, ok := solved[tp.Name]
-		// Unit is a field like any other (`Captured<Unit>`'s value), as
-		// in a user generic struct (generictype.go).
-		if !ok || (k != kindUnit && !irCallableValueKind(k)) {
-			return no()
-		}
-		args[i] = k
+	args, ok := bl.g.literalTypeArgs(t, len(a.decl.TypeParams))
+	if !ok {
+		return no()
 	}
 	k, ok := bl.g.genStructInstance(a.spec, args...)
 	if !ok || k.tag != tagNamed || !irRetainedStructKind(k.def) {
 		return no()
 	}
-	d := k.def
-	if len(d.fields) != len(vals) {
-		return no()
-	}
-	for i := range d.fields {
-		if fk, given := kinds[d.fields[i].nomi]; !given || fk != d.fields[i].k {
-			return no()
-		}
-	}
-	return bl.structMakeEmit(t, d, vals)
+	return bl.structMakeOf(t, k.def)
 }
 
 // targetStruct is the nominal struct the checker gave a brace literal with no

@@ -57,3 +57,37 @@ fn main() {
 }
 `, "none\n3\n")
 }
+
+// An owner function that uses its block's own T rather than declaring one
+// (`fn flat(b: Box<Maybe<T>>) -> Maybe<T>` in `impl Box<T>`) is built in
+// the instance of the block the checker instantiated the call at,
+// `Box<Int>` for a `Box<Maybe<Int>>` operand, and not in the operand's
+// instance (templateCallInstance). It declined before, open T or not.
+func TestOwnerFnBlockParam_InstantiatesAtTheCheckersBlock(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	verifyLambdaProgram(t, `import std::io
+
+enum Box<T> {
+    Empty
+    Full T
+}
+
+impl Box<T> {
+    fn flat(b: Box<Maybe<T>>) -> Maybe<T> {
+        case b {
+            .Full(inner) -> inner
+            .Empty -> Maybe.None
+        }
+    }
+}
+
+fn main() {
+    io.print("${Box.flat(Box.Full(Maybe.None)) == Maybe.None}")
+    empty: Box<Maybe<String>> = Box.Empty
+    io.print("${Box.flat(empty) == Maybe.None}")
+    io.print("${Box.flat(Box.Full(Maybe.Some(2)))}")
+}
+`, "True\nTrue\nSome(2)\n")
+}

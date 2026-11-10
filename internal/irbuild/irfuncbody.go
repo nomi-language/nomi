@@ -1338,12 +1338,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if len(t.Args) > len(tpl.decl.Params) {
 			return no()
 		}
-		typeArgs, ok := bl.g.checkedMonoTypeArgs(t, tpl)
+		inst, ok := bl.g.monoInstanceAt(t.Func, tpl, callee.Name)
 		if !ok {
-			return no()
-		}
-		inst, why, _ := bl.g.resolveMonoInstance(tpl, typeArgs, callee.Name)
-		if why != "" || inst == nil {
 			return no()
 		}
 		sig = inst.sig
@@ -1450,10 +1446,10 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 	}
 	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(ti.Name); isTemplate && tpl.structDecl() != nil {
 		if lit, isLit := anonArgAsLiteral(t.Args[0]); isLit {
-			return bl.genericStructMake(lit, tpl, instantiate)
+			return bl.genericStructMake(lit, bl.checkedCallNode(t), tpl, instantiate)
 		}
-		return bl.structFromRecord(t, func(rec kind) *typeDef {
-			return bl.g.recordInstance(tpl, instantiate, rec)
+		return bl.structFromRecord(t, func(kind) *typeDef {
+			return bl.g.recordInstance(bl.checkedCallNode(t), tpl, instantiate)
 		})
 	}
 	d, found := bl.g.namedType(ti.Name)
@@ -1467,21 +1463,11 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 	return bl.structMakeOf(lit, d)
 }
 
-// recordInstance is the instance of the generic struct template tpl that a
-// record of kind rec fills: each declared field's annotation unified with
-// the record's field of that name. A type parameter only an omitted field
-// names is unsolved, and the answer is nil.
-func (g *gen) recordInstance(tpl *genericTemplate, instantiate func([]kind) (kind, bool), rec kind) *typeDef {
-	params := templateParamSet(tpl)
-	solved := map[string]kind{}
-	for _, f := range tpl.structDecl().Fields {
-		for i, name := range rec.comp.names {
-			if name == f.Name {
-				g.unifyTypeParams(f.TypeAnnotation, rec.comp.parts[i], params, solved)
-			}
-		}
-	}
-	args, ok := templateArgs(tpl, solved)
+// recordInstance is the instance of the generic struct template tpl the
+// struct call form over a record value builds: the one the checker typed
+// n, the call or the pipe it came from, as (literalTypeArgs).
+func (g *gen) recordInstance(n ast.Node, tpl *genericTemplate, instantiate func([]kind) (kind, bool)) *typeDef {
+	args, ok := g.literalTypeArgs(n, len(tpl.params))
 	if !ok {
 		return nil
 	}

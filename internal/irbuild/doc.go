@@ -333,13 +333,25 @@
 // type arguments a program uses it at. Inside a body, `T` is a known type,
 // and `T.format(x)` calls that type's implementation directly. A bounded
 // generic function's declaration lowers no body of its own (`funcDecl`):
-// every call, function value and other file's call names an instance. A
-// call's type arguments are solved against the argument kinds
-// (`unifyTypeParams`), and an argument that is a generic type's instance
-// gives its own type arguments; a mirror of another file's instance keeps
-// none, so they are read off the declaring file's def and imported
-// (`instanceArgs`), and `fn show<T>(p: Pair<T>)` solves `T` from another
-// file's `Pair<Int>`.
+// every call, function value and other file's call names an instance.
+//
+// An instance is built at the type arguments the checker instantiated the
+// call at, and nothing here solves them. `calleeTypeArgs` reads them off
+// the reference at the callee's name (analysis.CallTypeArgs: the
+// instantiated signature matched against the declared one, and the
+// recorded substitution for a parameter only a `where` bound names), in
+// this gen's kinds. It serves a generic `fn` of this file (`monoInstanceAt`)
+// or another (`siblingGenericInstance`, its kinds imported into the
+// owner's), a function used as a value, a generic impl function
+// (`genericMethodItem`, `siblingMethodInstance`), an impl block's
+// instance named by a type-qualified call (`templateCallInstance`), a
+// nested generic `fn` and a std template (`stdInstTypeArgs`). A struct or
+// variant construction is built at the instance the checker typed it as
+// (`literalTypeArgs`). An impl a receiver kind selects (`impl Display for
+// List<T>` at `List<Int>`) is the one instance of the block that receiver
+// is, read off its kind (`stdRecvTypeArgs`). A call in a derived body,
+// which the checker records nothing for, reaches an owner function of a
+// generic template through its receiver operand's instance.
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec

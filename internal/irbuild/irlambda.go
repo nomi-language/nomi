@@ -753,7 +753,7 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 		}
 	}
 	if tpl := bl.g.irMonoTemplate(sig); tpl != nil {
-		inst, ok := bl.g.funcRefInstance(t, tpl, t.Name)
+		inst, ok := bl.g.monoInstanceAt(t, tpl, t.Name)
 		if !ok {
 			return no()
 		}

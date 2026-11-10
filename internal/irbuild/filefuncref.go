@@ -219,7 +219,7 @@ func (bl *irScalarBuilder) siblingFuncRef(ref ast.Node, to int, f *fileFunc, hos
 	var sym *ir.Symbol
 	if f.generic {
 		var ok bool
-		params, result, sym, ok = g.siblingGenericRef(ref, to, f)
+		params, result, sym, ok = g.siblingGenericInstance(ref, to, f)
 		if !ok {
 			return no()
 		}

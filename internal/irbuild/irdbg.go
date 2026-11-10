@@ -564,7 +564,7 @@ func (bl *irScalarBuilder) stdInstDebugSym(k kind) *ir.Symbol {
 	// kindInvalid: sentinel — no call site supplies a result kind. A Unit
 	// argument is admitted: k is a built instance, so Unit is its argument
 	// (`Captured<Unit>`), not a hole.
-	args, ok := bl.g.stdInstSolveHoled(f, tps, ib, []kind{k}, kindInvalid, k, true)
+	args, ok := bl.g.stdRecvTypeArgs(tps, ib, k, true)
 	if !ok {
 		return nil
 	}

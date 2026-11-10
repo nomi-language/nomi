@@ -2,37 +2,7 @@ package irbuild
 
 import (
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/analysis"
 )
-
-func TestIRGenericStruct_MissingFieldMetadataKeepsNativeFallback(t *testing.T) {
-	p, err := AnalyzeSource("main.nomi", "import std::io\nstruct Box<T> { value: T }\nfn main() { box = Box{value: 42} io.print(box.value) }")
-	if err != nil {
-		t.Fatal(err)
-	}
-	cleared := 0
-	for pos, sym := range p.Entry().FA.References {
-		if pos.Line == 3 && sym.Kind == analysis.SymbolField && sym.Name == "value" {
-			delete(p.Entry().FA.References, pos)
-			cleared++
-		}
-	}
-	if cleared == 0 {
-		t.Fatal("no field metadata removed")
-	}
-	res, _, err := GenerateIR(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, mod := range res.IR {
-		for _, fn := range mod.Funcs() {
-			if fn.Name() == "main" {
-				t.Fatal("missing field metadata retained")
-			}
-		}
-	}
-}
 
 // A generic struct's field read runs beside a struct whose field holds a
 // Map of function values.
