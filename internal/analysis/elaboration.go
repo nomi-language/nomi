@@ -33,8 +33,8 @@ func (v ElabViolation) String() string {
 // place it did not. It reads only what the checker recorded (ExprTypes,
 // ExpectedTypes, References and each reference's CallType and
 // DispatchImpl, OperatorImpls, the `?` markers) and changes nothing.
-// vmhost's TestElaborationGate fails on its call and expression categories
-// outside derived bodies (the analysis package doc, "Elaboration").
+// vmhost's TestElaborationGate fails on its call and expression categories,
+// in derived bodies too (the analysis package doc, "Elaboration").
 //
 // The invariant, for a file the checker accepted:
 //
@@ -90,9 +90,11 @@ func (v ElabViolation) String() string {
 // caller, or the checker made a second pointer for the caller's own, and
 // either way the builder resolves it by spelling.
 //
-// Nodes on derive-synthesis lines are walked like any other and reported
-// with Construct "derived ...": the checker records no type for them
-// (recordExprType), so the builder elaborates every derived body itself.
+// Nodes on derive-synthesis lines (derived impls, and the functions a
+// `phrase` or `noun` expands into) are held to the same invariant, since the
+// checker records them as it records written code, and are reported with
+// Construct "derived ..." and the declaration around them, having no source
+// position.
 func VerifyElaboration(fa *FileAnalysis, nodes []ast.Node) []ElabViolation {
 	vs, _ := VerifyElaborationCounting(fa, nodes)
 	return vs

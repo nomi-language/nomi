@@ -5490,6 +5490,33 @@ func (c *checker) synthPreludeVariant(n *ast.TypeIdent) *Symbol {
 	return nil
 }
 
+// synthSupportType is the declaration of the protocol interface or the
+// `Ordering` enum n names at a synthesized position in a file whose scope
+// does not bind it (a std module's derived `Debug.inspect(v)`), from its
+// std module, or nil: the compiler-known route of synthSupportNames for a
+// type.
+func (c *checker) synthSupportType(n *ast.TypeIdent) *Symbol {
+	if !IsSynthesizedLine(n.Line) || c.fa == nil {
+		return nil
+	}
+	home := strings.TrimPrefix(deriveProtocolHomeModule[n.Name], "std/")
+	if n.Name == "Ordering" {
+		home = "comparable"
+	}
+	prog := c.fa.Program()
+	if home == "" || prog == nil || prog.StdlibModuleScopes[home] == nil {
+		return nil
+	}
+	sym := prog.StdlibModuleScopes[home].LookupLocal(n.Name)
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || sym.Type == nil || (sym.Kind != SymbolInterface && sym.Kind != SymbolEnum) {
+		return nil
+	}
+	return sym
+}
+
 func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 	pos := Pos{Line: n.Line, Col: n.Col}
 
@@ -5542,6 +5569,12 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 		// bind it (a std module deriving FromJson writes `Err(e)`): the
 		// compiler-known declaration, recorded as the file's own reference
 		// would be, so the call site's instantiation is recorded on it.
+		c.fa.References[pos] = sym
+		ty = sym.Type
+	} else if sym := c.synthSupportType(n); sym != nil {
+		// A protocol interface or Ordering synthesized code names in a
+		// file that does not bind it: recorded as the file's own
+		// reference would be, so `Debug.inspect` reaches the method.
 		c.fa.References[pos] = sym
 		ty = sym.Type
 	} else if c.attachedTestScope != nil {
@@ -14113,6 +14146,18 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		c.qualifierNode = n.Object
 		objTy = c.checkNode(n.Object)
 		c.qualifierNode = prevQualifier
+	}
+
+	// A qualifier synthesized code resolved through the compiler-known
+	// route (synthSupportType) has no member reference from the builder,
+	// which saw no such name in the file's scope. Record the member, as
+	// the builder records `Debug.inspect` in a file that binds `Debug`.
+	if o, ok := n.Object.(*ast.TypeIdent); ok && IsSynthesizedLine(o.Line) {
+		if _, seen := c.fa.References[fieldPos]; !seen {
+			if member := dottedTypeMember(c.fa.References[Pos{Line: o.Line, Col: o.Col}], n.Field.Name); member != nil {
+				c.fa.References[fieldPos] = member
+			}
+		}
 	}
 
 	// A variant of an enum named through a whole-file import

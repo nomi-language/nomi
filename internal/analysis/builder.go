@@ -1633,17 +1633,6 @@ func (b *builder) walkTypeExpr(te ast.TypeExpr, scope *Scope) {
 	if te == nil {
 		return
 	}
-	// Synthesized impls (explicit @derive and universal-default Debug) carry
-	// positions in the synthLineBase band. Their type references — e.g. the
-	// `User` receiver in a synthesized `impl Debug for User { fn inspect(value: User) }` —
-	// are not navigable source, so they must not enter the LSP
-	// References/Definitions maps; otherwise rename / find-references emit
-	// bogus edits at fabricated positions (and every type gets such an impl
-	// under universal Debug). Type-checking of synth bodies happens via the
-	// checker, not this LSP-facing walk, so skipping the whole subtree is safe.
-	if IsSynthesizedLine(te.LineNum()) {
-		return
-	}
 	switch t := te.(type) {
 	case *ast.SimpleType:
 		if sym := scope.Lookup(t.Name); sym != nil {
