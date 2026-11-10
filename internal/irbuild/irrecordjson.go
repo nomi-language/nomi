@@ -82,8 +82,9 @@ func (bl *irScalarBuilder) recordToJsonCall(t *ast.Call, method string) (v ir.Te
 	}
 	bl.noteQualRecordRow(t, subj, sk)
 	if method == "to_json_field" {
-		// kindInvalid: the call's `Maybe<Json>` kind, which only the
-		// checker's signature gives.
+		// The call's `Maybe<Json>` kind, which only the checker's
+		// signature gives.
+		// kindInvalid: propagates — the call returns unlowered and its caller's decline reports it.
 		if jsonK == kindInvalid {
 			return ir.NoTemp, kindInvalid, false, false, true
 		}

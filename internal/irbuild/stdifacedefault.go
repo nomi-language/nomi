@@ -219,6 +219,7 @@ func (bl *irScalarBuilder) stdIfaceDefaultCall(t *ast.Call, args irQualArgs, own
 		// qualifier is the std interface's own name, as the builder's
 		// other calls of std impls by name are.
 		iface = owner
+	// kindInvalid: sentinel — kindInvalid marks defaultRecv and instKind as unbound; no operand is judged.
 	case bl.defaultRecv != kindInvalid || (bl.instCall == t && bl.instKind != kindInvalid):
 		// `List<Int>.from_missing()` in a derived body, where the checker
 		// recorded no reference: the one std interface with a default of
@@ -245,6 +246,7 @@ func (bl *irScalarBuilder) stdIfaceDefaultCall(t *ast.Call, args irQualArgs, own
 	}
 	var recv kind
 	switch {
+	// kindInvalid: sentinel — kindInvalid marks defaultRecv as unbound; no operand is judged.
 	case f.selfIdx < 0 && bl.defaultRecv != kindInvalid:
 		recv = bl.defaultRecv
 	case f.selfIdx < 0:
@@ -300,15 +302,18 @@ func (bl *irScalarBuilder) stdIfaceDefaultAtKind(t *ast.Call, args irQualArgs, k
 // (`FromJson.from_missing<Int>()`), or else the `self` the checked result
 // holds when the default returns `self` or `Maybe<self>`.
 func (bl *irScalarBuilder) stdIfaceDefaultOwnerSelf(t *ast.Call, f *stdFunc, owner, iface string) (kind, bool) {
+	// kindInvalid: sentinel — kindInvalid marks instKind as unbound; no operand is judged.
 	if bl.instCall == t && bl.instKind != kindInvalid {
 		return bl.instKind, true
 	}
 	if owner != iface {
+		// kindInvalid: lookup — asks whether the qualifier names a type; a miss tries the next source, and the caller declines with its own reason.
 		if k := bl.g.qualifierKind(owner); k != kindInvalid {
 			return k, true
 		}
 	}
 	if len(t.TypeArgs) == 1 {
+		// kindInvalid: lookup — asks whether the type argument names a type; a miss tries the next source, and the caller declines with its own reason.
 		if k := bl.g.typeOf(t.TypeArgs[0]); k != kindInvalid {
 			return k, true
 		}
@@ -320,6 +325,7 @@ func (bl *irScalarBuilder) stdIfaceDefaultOwnerSelf(t *ast.Call, f *stdFunc, own
 	result := bl.g.project(ft.Return)
 	switch ret := f.decl.ReturnTypeExpr.(type) {
 	case *ast.SelfType:
+		// kindInvalid: lookup — the checked result's self; a miss makes the caller decline with its own reason.
 		return result, result != kindInvalid
 	case *ast.GenericType:
 		if _, self := ret.Params[0].(*ast.SelfType); self && len(ret.Params) == 1 && ret.Name == "Maybe" &&
