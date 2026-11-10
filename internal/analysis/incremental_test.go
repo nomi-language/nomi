@@ -30,7 +30,9 @@ import (
 // TestIncrementalMatchesFull (about 13 seconds) applies fixed edit
 // sequences to small projects declared here (layered imports, phrase
 // catalogs, dispatch, application types) and to the multi-file corpus
-// directories. TestIncrementalHarnessCatchesAStaleResult proves a stale
+// directories. TestIncrementalMatchesFullForATryFromImpl adds and removes
+// the `From` impl a `?` in another file converts through.
+// TestIncrementalHarnessCatchesAStaleResult proves a stale
 // recheck fails it. FuzzIncrementalMatchesFull (incremental_fuzz_test.go)
 // mutates a project file and edits it the same way, and
 // TestIncrementalMatchesFullSample (about 2 seconds) and
