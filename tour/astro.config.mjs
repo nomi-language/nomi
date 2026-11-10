@@ -42,6 +42,7 @@ const referenceItems = [
 		'compiler',
 		'contains',
 		'context',
+		'convert',
 		'csv',
 		'currency',
 		'debug',

@@ -86,7 +86,9 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 	// interface-method contract or the param-name-less instantiated type
 	// the CallType branch below would produce. Nil for generic /
 	// existential receivers, which keep rendering the interface contract.
-	if sym.DispatchImpl != nil {
+	// A converting `?` carries its From impl the same way and renders as a
+	// `?` (renderTryOpHover), naming the impl.
+	if sym.DispatchImpl != nil && sym.Kind != analysis.SymbolTryOp {
 		// The impl method is a `fn` (*FuncDef) or an `host fn` (*ExternFunc);
 		// both render the same signature shape.
 		var (
@@ -2023,6 +2025,11 @@ func renderTryOpHover(sym *analysis.Symbol) string {
 		default:
 			fmt.Fprintf(&b, "Unwinds to `%s`.", sym.TryOp.Boundary)
 		}
+	}
+	if conv := sym.TryOp.Convert; conv != nil {
+		// A `?` whose error the boundary's `From` impl converts.
+		fmt.Fprintf(&b, "\n\nConverts the error with `impl From<%s> for %s`: returns `Err(%s.from(e))`.",
+			displayValueType(conv.From), displayValueType(conv.To), displayValueType(conv.To))
 	}
 	return b.String()
 }

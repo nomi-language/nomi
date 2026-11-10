@@ -1459,8 +1459,8 @@ pub fn boot() -> Result<Config, String> {
 **A boot's error is the error of what it calls.** When its steps fail with
 one error type, such as a database's `sql.Error`, make that the `E` of
 `Result<App, E>` and end each step with `?`. A boot whose steps fail with
-different types converts them before each `?` with `Result.map_err` to a type
-of its own. A boot that cannot fail says `Result<App, String>` and returns
+different types returns an error type of its own with a `From` impl for each,
+so each `?` converts (spec §11 *Propagating with `?`*). A boot that cannot fail says `Result<App, String>` and returns
 `Ok(...)`.
 
 **Boot with no startup input when the tests need none.** A boot that reads no
@@ -1837,6 +1837,11 @@ of its units, an encoding or a collection, on the type it builds:
 `String.from_codepoints`, `Bytes.from_list`. A function that returns a
 value of the type it takes is named for what it does, with no `to_`:
 `String.trim`, `String.uppercase`, `String.fold_case`, `String.snake_case`.
+A conversion interface sits on the target type, `impl From<sql.Error> for
+ApiError`, because the orphan rule puts it there: `impl To<ApiError> for
+sql.Error` would put the local type in a type parameter only a result names,
+while `From`'s `E` is an input, so `impl From<LocalErr> for ForeignErr` is
+allowed (spec §12 *Foreign Types*).
 
 A function that reads or changes text by a locale's conventions ends in
 `_in` when its name without the suffix is, or would be, the same operation

@@ -417,7 +417,9 @@ dbg line 17: calculate(100, 0) = Err("div by zero")
 A `?` after a `Maybe` or `Result` value gives you the value inside, or returns
 the `None` or `Err` from the whole function at once. The function must return
 the same kind: a `Maybe`'s `?` needs a function that returns a `Maybe`. To turn
-one into the other, use `Maybe.to_result`, as below.
+one into the other, use `Maybe.to_result`, as below. When the `Err`'s type is
+not the function's error type, `?` applies that type's `From` impl
+([spec](/spec/failure/#propagating-with-)).
 
 In `calculate(100, 0)`, the second `safe_div` fails, so `calculate` returns
 `Err("div by zero")` and never reaches `Ok(ratio + 1)`.

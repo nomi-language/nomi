@@ -100,6 +100,9 @@ type TryOpInfo struct {
 	// Bang is set for a postfix `!`, which traps on the Err or None
 	// instead of unwinding.
 	Bang bool
+	// Convert is the `From` impl a `?` applies to the error it propagates,
+	// nil when the error types agree (try_from.go).
+	Convert *TryConversion
 }
 
 // AssertionInfo holds the per-site data a SymbolAssertion needs to render

@@ -270,6 +270,13 @@ test result: ok. 1 passed, 0 failed
 - A postfix `?` returns an `Err` or `None` from the enclosing function, lambda
   or test. A postfix `!` traps on one. A program's `main` may return a
   `Result`.
+- When the `Err`'s type is not the function's declared error type, `?`
+  applies the declared type's `From` impl: with `impl From<DbError> for
+  ApiError`, `count()?` in a function returning `Result<_, ApiError>`
+  returns `Err(ApiError.from(e))`. The impl is written on the target type,
+  one per wrapped error; there is no `Into` and no chaining. A lambda with no
+  declared result does not convert. Without an impl, convert at the site
+  with `|> Result.map_err(...)?`.
 - A field that must tell a JSON key left out from one set to `null`, as in a
   PATCH body, is std::presence's `Presence<Maybe<T>>`: `Absent`,
   `Present(None)` or `Present(Some(v))`. A `Maybe<T>` field reads both as
@@ -311,6 +318,29 @@ fn parse_age(text: String) -> Result<Int, String> {
     }
 }
 
+enum DbError {
+    Closed
+}
+
+enum ApiError {
+    Database DbError
+}
+
+impl From<DbError> for ApiError {
+    fn from(e: DbError) -> ApiError {
+        ApiError.Database(e)
+    }
+}
+
+fn count() -> Result<Int, DbError> {
+    Err(.Closed)
+}
+
+fn handler() -> Result<Int, ApiError> {
+    n = count()?
+    Ok(n)
+}
+
 fn describe(age: Maybe<Int>) -> String {
     case age {
         Some(n) when n >= 18 -> "adult"
@@ -322,6 +352,7 @@ fn describe(age: Maybe<Int>) -> String {
 test "branching and errors" {
     assert parse_age("41") == Ok(41)
     assert parse_age("x") == Err("not a number: x")
+    assert handler() == Err(ApiError.Database(.Closed))
     assert describe(Some(12)) == "minor"
     assert (if 41 > 18 { "adult" }) == Some("adult")
     assert String.to_int("7")! == 7

@@ -14947,14 +14947,13 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 // unchanged, so nothing would notice until a caller rendered it and died in
 // `Display.to_string`.
 //
-// Equality is required rather than convertibility. Nomi has no
-// error-conversion story at the `?` boundary (Rust's `From`/`?` is the
-// obvious prior art and is a separate feature with its own design questions),
-// and the language already answers this: spec §11 gained `Result.map_err`
-// precisely so a caller converts AT THE SITE. The final tolerance is
-// `argMatchesParam`, so an INTERFACE-typed declared error side still accepts
-// an implementer: the propagated value's type must inhabit the boundary's
-// declared type.
+// The error types agree when the propagated one inhabits the declared one
+// (tryErrTypesAgree, whose last rung is `argMatchesParam`, so an
+// INTERFACE-typed declared error side accepts an implementer). When they do
+// not, the boundary's error type's `From` impl at the propagated one converts
+// it (applyTryFrom, try_from.go), and only with neither is it an error, whose
+// message names both fixes: the impl, when the orphan rule could admit it
+// here, and `Result.map_err` at the site.
 //
 // Boundaries this deliberately does not police:
 //
@@ -15011,7 +15010,13 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	if got == nil || want == nil || c.tryErrTypesAgree(want, got, line, col) {
 		return
 	}
+	if c.applyTryFrom(want, got, line, col) {
+		return
+	}
 	msg := c.typef("`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); convert the error before the `?`, for example with Result.map_err", want, got, boundary)
+	if _, _, down := embedsDowncast(want, got); !down && fromImplAdmissible(want, got) {
+		msg = c.typef("`?` error type mismatch: expected %s, got %s (the enclosing function returns %s); write `impl From<%s> for %s` and the `?` converts the error, or convert it before the `?` with Result.map_err", want, got, boundary, got, want)
+	}
 	c.report(TypeError{Line: line, Col: col, Message: msg}.WithHint(c.tryConversionHint(want, got)).WithHint(c.mismatchHint(want, got)))
 }
 
