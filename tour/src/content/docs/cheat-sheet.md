@@ -296,8 +296,10 @@ test result: ok. 1 passed, 0 failed
   (`sql.close_quietly(conn)`) first.
 
 ```nomi-run
-import std::json.Json
-import std::presence.Presence
+import {
+    std::json.Json
+    std::presence.Presence
+}
 
 fn parse_age(text: String) -> Result<Int, String> {
     age = String.to_int(text) |> Maybe.to_result("not a number: ${text}")?
