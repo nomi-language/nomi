@@ -29,8 +29,8 @@ import (
 // examples of each category, per group (the corpus under tests/ with its
 // embedded programs, the stdlib's modules with their tests, the tour's
 // runnable blocks, the spec's complete programs, and the programs
-// internal/irbuild's tests and testdata hold). It reports and never fails:
-// the verifier is a measure, not a gate.
+// internal/irbuild's tests and testdata hold). It reports and never fails;
+// TestElaborationGate fails on the categories that are closed.
 //
 // It runs only when asked:
 //
@@ -55,14 +55,7 @@ func TestElaborationCensus(t *testing.T) {
 	if dir != "" {
 		groups = append(groups, elabProjectGroup(t, dir))
 	} else {
-		seeds := corpusSeeds(t)
-		groups = append(groups,
-			elabSeedGroup(t, "corpus", seeds),
-			elabStdGroup(t),
-			elabSeedGroup(t, "tour", tourSeeds(t)),
-			elabSeedGroup(t, "spec", specSeeds(t)),
-			elabSeedGroup(t, "irbuild fixtures", irbuildFixtureSeeds(t)),
-		)
+		groups = elabRepositoryGroups(t)
 	}
 	var b strings.Builder
 	all := &elabGroup{name: "all"}
@@ -88,6 +81,45 @@ func TestElaborationCensus(t *testing.T) {
 		if err := os.WriteFile(out, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
 			t.Errorf("write %s: %v", out, err)
 		}
+	}
+}
+
+// TestElaborationGate holds the checker to handing irbuild a closed record
+// for every call and every value expression outside derived bodies: it
+// runs the verifier over the census's groups (the corpus, the stdlib's
+// modules with their tests, the tour, the spec and irbuild's fixtures) and
+// fails on any violation whose construct is "call" or "expr". A variable
+// inference left open counts as closed once the checker has closed it
+// (analysis.TypeVar.Closed). Derived bodies and the "implicit" categories
+// are reported by TestElaborationCensus and gated nowhere yet.
+func TestElaborationGate(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	var bad []string
+	for _, g := range elabRepositoryGroups(t) {
+		for _, f := range g.found {
+			if f.v.Construct == "call" || f.v.Construct == "expr" {
+				bad = append(bad, g.name+"\t"+f.String())
+			}
+		}
+	}
+	if len(bad) > 0 {
+		t.Fatalf("%d calls or expressions outside derived bodies have no closed record "+
+			"(NOMI_ELAB_CENSUS=1 go test ./vmhost -run TestElaborationCensus -v lists them by category):\n%s",
+			len(bad), strings.Join(bad, "\n"))
+	}
+}
+
+// elabRepositoryGroups is every group of programs this repository holds,
+// each verified.
+func elabRepositoryGroups(t *testing.T) []*elabGroup {
+	return []*elabGroup{
+		elabSeedGroup(t, "corpus", corpusSeeds(t)),
+		elabStdGroup(t),
+		elabSeedGroup(t, "tour", tourSeeds(t)),
+		elabSeedGroup(t, "spec", specSeeds(t)),
+		elabSeedGroup(t, "irbuild fixtures", irbuildFixtureSeeds(t)),
 	}
 }
 

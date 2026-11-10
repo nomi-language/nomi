@@ -240,8 +240,10 @@ runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`.
   field: `TestStdState_ReadsBackAsTheBuild`, `TestStdState_AProcessReadsIt`
   (`std/state_test.go`), `NOMI_STD_STATE=off`.
 - The checker hands irbuild every callee, type argument and expression
-  type closed (a census, not a gate): `TestElaborationCensus`,
-  `NOMI_ELAB_CENSUS=1`, `NOMI_ELAB_DIR` (`vmhost/elaboration_census_test.go`).
+  type closed: `TestElaborationGate` fails on a call or expression outside
+  derived bodies without one; `TestElaborationCensus`,
+  `NOMI_ELAB_CENSUS=1`, `NOMI_ELAB_DIR` count the rest (derived bodies,
+  implicit operations) (`vmhost/elaboration_census_test.go`).
 - `nomi fmt` keeps meaning: `FuzzFormatKeepsMeaning`, `knownFormatGaps`
   (`vmhost/format_meaning_test.go`).
 - An incremental check matches a full one: `FuzzIncrementalMatchesFull`

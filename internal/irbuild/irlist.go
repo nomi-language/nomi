@@ -287,16 +287,11 @@ func irNestedEmbeds(k kind) bool {
 // embedded values (`[c, shape]`) is found from the lowered items
 // (irEmbedsJoin, literalItemsCoerced).
 //
-// A type argument the checker left unsolved (`io.inspect([%[]])`, where
-// nothing fixes the set's element) is one no value has, filled as a generic
-// call's is (spec, "Determined type arguments"), so the empty literal in
-// the item is typed at the filled part.
+// A type argument inference left open (`io.inspect([%[]])`, where nothing
+// fixes the set's element) is one no value has, and the empty literal in
+// the item is typed at the type the checker closed it as.
 func (bl *irScalarBuilder) literalParts(at ast.Node, of tag) []kind {
-	ty := bl.g.checkedExprType(at)
-	if ty != nil && irUnsolvedType(ty) {
-		ty = irFillHolesByPosition(ty, false)
-	}
-	parts := bl.literalPartsOf(ty, of)
+	parts := bl.literalPartsOf(bl.g.checkedExprType(at), of)
 	for _, p := range parts {
 		if irNestedEmbeds(p) || ((irIsCollection(p) || irNestedCollection(p)) && irFullyTyped(p)) || irHoldsExistential(p) {
 			return parts

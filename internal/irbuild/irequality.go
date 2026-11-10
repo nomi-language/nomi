@@ -622,7 +622,7 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 }
 
 // recordedPreludeKind is the instance of a's prelude enum the checker
-// recorded as n's type, when inference solved every argument, or false.
+// recorded as n's type, or false.
 func (g *gen) recordedPreludeKind(n ast.Node, a *preludeAnchor) (kind, bool) {
 	if g.fa == nil {
 		return kindInvalid, false
@@ -633,9 +633,6 @@ func (g *gen) recordedPreludeKind(n ast.Node, a *preludeAnchor) (kind, bool) {
 	}
 	args := make([]kind, len(et.TypeArgs))
 	for i, ty := range et.TypeArgs {
-		if irUnsolvedType(ty) {
-			return kindInvalid, false
-		}
 		args[i] = g.project(ty)
 		if !irRetainedPreludePayload(args[i]) {
 			return kindInvalid, false

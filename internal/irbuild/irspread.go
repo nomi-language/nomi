@@ -168,11 +168,7 @@ func (bl *irScalarBuilder) spreadKind(at ast.Node, heads []spreadPart, join spre
 			return h.k, true
 		}
 	}
-	ty := bl.g.checkedExprType(at)
-	if ty != nil && irUnsolvedType(ty) {
-		ty = irFillHolesByPosition(ty, false)
-	}
-	parts := bl.literalPartsOf(ty, join.of)
+	parts := bl.literalPartsOf(bl.g.checkedExprType(at), join.of)
 	if parts == nil {
 		bl.g.dc.note("a collection literal with spreads whose kind is open")
 		return kindInvalid, false

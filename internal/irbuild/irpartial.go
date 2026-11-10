@@ -111,7 +111,7 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 		}
 		slots.names = append(slots.names, name)
 	}
-	if ft, _ := analysis.ResolveTypeVar(bl.g.srcFA().ExprTypes[capture]).(*analysis.FuncType); ft != nil && len(ft.Params) > len(open) {
+	if ft, _ := analysis.ResolveClosed(bl.g.srcFA().ExprTypes[capture]).(*analysis.FuncType); ft != nil && len(ft.Params) > len(open) {
 		// The parameters the position expects past the open arguments,
 		// which the function ignores.
 		for i := len(open); i < len(ft.Params); i++ {
@@ -575,9 +575,6 @@ func (bl *irScalarBuilder) partialMonoSig(t *ast.Call) *fnSig {
 	}
 	typeArgs, ok := bl.g.checkedMonoTypeArgs(t, tpl)
 	if !ok {
-		typeArgs, ok = bl.g.checkedMonoTypeArgsFilled(t, tpl)
-	}
-	if !ok {
 		return nil
 	}
 	inst, why, _ := bl.g.resolveMonoInstance(tpl, typeArgs, callee.Name)
@@ -593,7 +590,7 @@ func (bl *irScalarBuilder) partialMonoSig(t *ast.Call) *fnSig {
 // symbol the callee resolves to; a callee with none in view gets unnamed
 // parameters, which only positional arguments reach.
 func (bl *irScalarBuilder) partialCalleeByType(t *ast.Call) ([]ast.Param, []kind, bool) {
-	kinds, _, ok := bl.g.checkedFuncKinds(t.Func, true)
+	kinds, _, ok := bl.g.checkedValueKinds(t.Func)
 	if !ok {
 		return nil, nil, false
 	}

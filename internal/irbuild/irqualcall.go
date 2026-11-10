@@ -190,24 +190,12 @@ func (bl *irScalarBuilder) qualTypeEmptyArgs(t *ast.Call, a *irQualArgs) {
 			continue
 		}
 		want := bl.g.project(ft.Params[i])
-		// kindInvalid: lookup — an unsolved parameter type tries its filled holes next.
-		if want == kindInvalid && irUnsolvedType(ft.Params[i]) {
-			// `Map.size(%{})`: nothing determines the element
-			// types and no value of them is made (spec, "Determined
-			// type arguments"), so the holes are filled as a generic
-			// call's are.
-			want = bl.g.projectFilledHoles(ft.Params[i])
-		}
 		// kindInvalid: lookup — a parameter with no kind tries the operand's checked type next.
-		if at := bl.g.checkedExprType(t.Args[i]); want == kindInvalid && irUnsolvedType(at) {
-			// `Iter.count(%{})`: a parameter typed by a bound
-			// (`I` where `I: Iter<T>`) names no collection, and the
-			// operand's own checked type is the one with the holes.
-			want = bl.g.projectFilledHoles(at)
-		}
-		// kindInvalid: lookup — still no kind tries an Iter-bounded parameter next.
 		if want == kindInvalid {
-			want = bl.g.emptyAtIterParam(k, ft.Params[i])
+			// `Iter.count(%{})`: a parameter typed by an interface or a
+			// bound (`Iter<T>`, `I` where `I: Iter<T>`) names no
+			// collection, and the operand's own checked type is the one.
+			want = bl.g.checkedKind(t.Args[i])
 		}
 		// kindInvalid: lookup — a parameter with no representation types nothing; the operand keeps its empty kind.
 		if want == kindInvalid || want == k {
@@ -219,55 +207,21 @@ func (bl *irScalarBuilder) qualTypeEmptyArgs(t *ast.Call, a *irQualArgs) {
 	}
 }
 
-// emptyAtIterParam is the collection an empty literal of kind k stands for
-// where its parameter is an `Iter<E>` whose element the checker left open
-// (`Iter.count(%{})`, `Iter.zip([], [])`): the literal's own
-// collection over E, each open hole of E filled as a collection element's is
-// (projectFilledHoles). It answers kindInvalid for any other parameter.
-func (g *gen) emptyAtIterParam(k kind, param analysis.Type) kind {
-	if tv, isVar := param.(*analysis.TypeVar); isVar && tv.Resolved != nil {
-		return g.emptyAtIterParam(k, tv.Resolved)
-	}
-	it, isIface := param.(*analysis.InterfaceType)
-	if !isIface || it.Name != "Iter" || len(it.TypeArgs) != 1 || !irUnsolvedType(it.TypeArgs[0]) {
-		return kindInvalid
-	}
-	elem := func(ty analysis.Type) kind { return g.project(irFillHolesByPosition(ty, true)) }
-	switch k {
-	case kindEmptyList:
-		return g.listKind(elem(it.TypeArgs[0]))
-	case kindEmptySet:
-		return g.setKindOf(elem(it.TypeArgs[0]))
-	case kindEmptyVector:
-		return g.vectorKindOf(elem(it.TypeArgs[0]))
-	case kindEmptyMap:
-		pair, isPair := it.TypeArgs[0].(*analysis.TupleType)
-		if tv, isVar := it.TypeArgs[0].(*analysis.TypeVar); isVar && tv.Resolved != nil {
-			pair, isPair = tv.Resolved.(*analysis.TupleType)
-		}
-		if !isPair || len(pair.Elems) != 2 {
-			return kindInvalid
-		}
-		return g.mapKind(elem(pair.Elems[0]), elem(pair.Elems[1]))
-	}
-	return kindInvalid
-}
-
 // typeOpenEmpty gives an empty collection literal that no position types
-// (`io.inspect(%{})`, `dbg %[]`) the collection over Int, the fill an
-// open element takes (projectFilledHoles); nothing reads an element, so the
-// value shows as the literal does. Any other value is answered unchanged.
+// (`io.inspect(%{})`, `dbg %[]`) the collection the checker typed it as,
+// its element the type the checker closed it as (analysis.TypeVar.Closed);
+// nothing reads an element, so the value shows as the literal does. Any
+// other value is answered unchanged.
 func (bl *irScalarBuilder) typeOpenEmpty(n ast.Node, src ir.Temp, k kind) (ir.Temp, kind, bool) {
-	var want kind
 	switch k {
-	case kindEmptyMap:
-		want = bl.g.mapKind(kindInt, kindInt)
-	case kindEmptySet:
-		want = bl.g.setKindOf(kindInt)
-	case kindEmptyVector:
-		want = bl.g.vectorKindOf(kindInt)
+	case kindEmptyMap, kindEmptySet, kindEmptyVector:
 	default:
 		return src, k, true
+	}
+	want := bl.g.checkedKind(n)
+	// kindInvalid: lookup — a literal the checker typed nothing declines.
+	if want == kindInvalid {
+		return src, k, false
 	}
 	return bl.coerceEmpty(n, src, k, want)
 }
@@ -389,7 +343,7 @@ func (bl *irScalarBuilder) qualCheckedBareWant(t *ast.Call, i int, arg ast.Node)
 	if ft == nil || i >= len(ft.Params) {
 		return kindInvalid, false
 	}
-	want := bl.g.project(unitHoles(ft.Params[i]))
+	want := bl.g.project(ft.Params[i])
 	if want.tag != tagNamed || want.def == nil || want.def.preludeOf == nil || !irRetainedEnumKind(want.def) {
 		return kindInvalid, false
 	}
@@ -409,7 +363,7 @@ func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind
 	if ft == nil {
 		ft = bl.g.declaredCallSignature(t)
 	}
-	if ft == nil || i >= len(ft.Params) || irUnsolvedType(ft.Params[i]) {
+	if ft == nil || i >= len(ft.Params) {
 		return kindInvalid, false
 	}
 	want := bl.g.project(ft.Params[i])
@@ -447,7 +401,7 @@ func (bl *irScalarBuilder) qualCheckedBoxWant(t *ast.Call, i int, k kind) (kind,
 	if ft == nil {
 		ft = bl.g.declaredCallSignature(t)
 	}
-	if ft == nil || i >= len(ft.Params) || irUnsolvedType(ft.Params[i]) {
+	if ft == nil || i >= len(ft.Params) {
 		return kindInvalid, false
 	}
 	want := bl.g.project(ft.Params[i])
@@ -663,9 +617,6 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		if d, found := bl.g.namedType(ti.Name); found && irContextKind(named(d)) {
 			return bl.contextValueCall(t, method)
 		}
-	}
-	if v, rk, mobile, ok, handled := bl.holeBoundCall(t, ti, method); handled {
-		return v, rk, mobile, ok
 	}
 	bl.qualPreResolve(ti, nil, true, method)
 	if method == "equal" && len(t.Args) == 2 && (ti.Name == "List" || ti.Name == "Maybe" || ti.Name == "Result" || ti.Name == "Vector" || ti.Name == "Map") {

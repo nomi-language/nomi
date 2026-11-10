@@ -2310,7 +2310,7 @@ func stdInferredParamKind(p ast.Param, anchors stdAnchors) kind {
 	if !found || sym.Kind != analysis.SymbolParam || sym.Name != p.Name || sym.Type == nil {
 		return kindInvalid
 	}
-	t := analysis.ResolveTypeVar(sym.Type)
+	t := analysis.ResolveClosed(sym.Type)
 	switch t {
 	case analysis.TypeInt:
 		return kindInt

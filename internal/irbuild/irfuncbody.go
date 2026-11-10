@@ -1340,9 +1340,6 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 		typeArgs, ok := bl.g.checkedMonoTypeArgs(t, tpl)
 		if !ok {
-			typeArgs, ok = bl.g.checkedMonoTypeArgsFilled(t, tpl)
-		}
-		if !ok {
 			return no()
 		}
 		inst, why, _ := bl.g.resolveMonoInstance(tpl, typeArgs, callee.Name)
@@ -3289,7 +3286,7 @@ func (g *gen) lambdaResultWant(lam *ast.Lambda, line, col int) func() {
 		ty = tv.Resolved
 	}
 	ft, isFunc := ty.(*analysis.FuncType)
-	if !isFunc || ft.Return == nil || irUnsolvedType(ft.Return) {
+	if !isFunc || ft.Return == nil {
 		return func() {}
 	}
 	k := g.project(ft.Return)

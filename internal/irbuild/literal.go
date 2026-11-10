@@ -548,7 +548,7 @@ func (g *gen) genericLiteralImpl(t *ast.TaggedString, fd *ast.FuncDef, label str
 	if !ok {
 		return literalTarget{}, false
 	}
-	inst, why := g.stdInsts.instantiate(f, tps, args, nil, g)
+	inst, why := g.stdInsts.instantiate(f, tps, args, g)
 	if inst == nil {
 		if why != "" {
 			g.dc.note("a generic typed literal's handler: " + why)

@@ -216,7 +216,7 @@ func (g *gen) distinctInstanceAt(d *typeDef, name string, n ast.Node) *typeDef {
 	if d.genericOf != nil {
 		return d
 	}
-	if dt, ok := analysis.ResolveTypeVar(g.checkedExprType(n)).(*analysis.DistinctType); !ok || len(dt.TypeArgs) == 0 {
+	if dt, ok := analysis.ResolveClosed(g.checkedExprType(n)).(*analysis.DistinctType); !ok || len(dt.TypeArgs) == 0 {
 		return d
 	}
 	k := g.checkedKind(n)

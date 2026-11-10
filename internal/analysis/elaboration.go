@@ -32,9 +32,9 @@ func (v ElabViolation) String() string {
 // fa analyzed, whose top-level declarations are nodes, and returns every
 // place it did not. It reads only what the checker recorded (ExprTypes,
 // ExpectedTypes, References and each reference's CallType and
-// DispatchImpl, OperatorImpls, the `?` markers) and changes nothing. It
-// reports; nothing fails on what it finds (the analysis package doc,
-// "Elaboration").
+// DispatchImpl, OperatorImpls, the `?` markers) and changes nothing.
+// vmhost's TestElaborationGate fails on its call and expression categories
+// outside derived bodies (the analysis package doc, "Elaboration").
 //
 // The invariant, for a file the checker accepted:
 //
@@ -75,17 +75,14 @@ func (v ElabViolation) String() string {
 // (containsForeignTypeParam). An enclosing declaration's own parameter is
 // rigid: monomorphization substitutes it, so it is an answer, not a hole.
 //
-// Nomi has no bottom type and no defaulting rule for an inference
-// variable. The one default the language defines is a declared type
-// argument default (`Route<P = Unit>`), which the checker applies while it
-// resolves the type, so it never reaches here as a variable. The language
-// does permit an unsolved variable where no value of its type is ever made
-// (undetermined.go: `[]`'s element, `Ok(1)`'s error type), and the checker
-// accepts such a program. That variable is still open by this definition,
-// since the builder has to pick a representation for it, but it is
-// reported under its own categories ("nested unsolved variable"), apart
-// from a variable that is the value's whole type or a function's parameter
-// or result, which has no representation at all (UnresolvedExprs's rule).
+// The language permits an unsolved variable where no value of its type is
+// ever made (undetermined.go: `[]`'s element, `Ok(1)`'s error type), and
+// the checker accepts such a program and closes the variable for lowering
+// (closed_vars.go, TypeVar.Closed). A closed variable is its closed type
+// here. One left without a closed type is open, reported under its own
+// categories ("nested unsolved variable"), apart from a variable that is
+// the value's whole type or a function's parameter or result, which has no
+// representation at all (UnresolvedExprs's rule).
 //
 // A type parameter that is not the enclosing declaration's by identity but
 // has the name of one is reported apart too ("foreign type parameter named
@@ -358,7 +355,13 @@ func (v *elabVerifier) openParts(n ast.Node, t Type) openParts {
 		}
 		switch tt := t.(type) {
 		case *TypeVar:
-			o.unsolved = true
+			// A variable the checker closed (closed_vars.go) is its
+			// closed type.
+			if tt.Closed != nil {
+				walk(tt.Closed, depth+1)
+			} else {
+				o.unsolved = true
+			}
 		case *TypeParam_:
 			if !scope[tt] {
 				if names[tt.Name_] {
@@ -561,8 +564,15 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 		}
 	}
 	elabMatch(declFT.Return, ctFT.Return, solved, 0)
+	// A parameter only a where bound's arguments name (`T` of `where I:
+	// Iter<T>`) is fixed by the impl the bound's solved subject has, not
+	// by the signature.
+	inSig := collectTypeParamsByName(&FuncType{Params: declFT.Params, Return: declFT.Return})
 	var missing []string
 	for _, p := range calleeParams {
+		if inSig[p.Name_] != p && !names[p.Name_] {
+			continue
+		}
 		if _, ok := solved[p]; !ok && !names[p.Name_] {
 			missing = append(missing, p.Name_)
 		}
@@ -598,18 +608,60 @@ func (v *elabVerifier) checkInterfaceCall(n *ast.Call, name string, sym *Symbol)
 	if sym.DispatchImpl != nil || sym.CallType != nil {
 		return
 	}
-	if len(n.Args) == 0 {
+	// The receiver is the argument at the method's first parameter of the
+	// self type (a bare type parameter in its declaration). A method with
+	// none (`check(statics)` in CheckedLiteral's default) has its receiver
+	// in the type that qualifies it, or the enclosing default's own self.
+	recv := v.interfaceReceiverIndex(sym, n)
+	if recv < 0 || recv >= len(n.Args) {
 		if sym.CallReceiver != "" && !v.names[n][sym.CallReceiver] {
 			v.report(n, "call", "call: interface method on a concrete type, no impl recorded", name)
 		}
 		return
 	}
-	at, ok := v.fa.ExprTypes[argValue(n.Args[0])]
+	at, ok := v.fa.ExprTypes[argValue(n.Args[recv])]
 	if !ok || at == nil || !concreteType(at) || !v.closed(n, at) {
 		return
 	}
 	v.report(n, "call", "call: interface method on a concrete receiver, no impl recorded",
 		fmt.Sprintf("%s on %s", name, resolveTypeVar(at)))
+}
+
+// interfaceReceiverIndex is the index of the argument an interface
+// method call passes its self in: the method's first parameter of the
+// interface's self type. It is -1 when the method takes no self, and 0
+// when the interface cannot be found.
+func (v *elabVerifier) interfaceReceiverIndex(sym *Symbol, n *ast.Call) int {
+	base := sym
+	for base.Resolved != nil && base.Resolved != base {
+		base = base.Resolved
+	}
+	if base.OwningInterface == "" || v.fa.ModuleScope == nil {
+		return 0
+	}
+	isym := v.fa.ModuleScope.Lookup(base.OwningInterface)
+	for isym != nil && isym.Resolved != nil && isym.Resolved != isym {
+		isym = isym.Resolved
+	}
+	if isym == nil {
+		return 0
+	}
+	it, ok := isym.Type.(*InterfaceType)
+	if !ok || it.SelfParam == nil {
+		return 0
+	}
+	for _, m := range it.Methods {
+		if m.Name != base.Name {
+			continue
+		}
+		for i, p := range m.Params {
+			if p == Type(it.SelfParam) {
+				return i
+			}
+		}
+		return -1
+	}
+	return 0
 }
 
 // elabMatch binds each type parameter in param to the part of arg at the

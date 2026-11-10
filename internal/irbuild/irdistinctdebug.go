@@ -79,7 +79,7 @@ func (bl *irScalarBuilder) stdDebugPlan(k kind) *irQualPlan {
 		// template (Regex's Debug calls `String.contains`): built per
 		// program like an instance with no arguments, as a call to it is
 		// (stdInstCallAt).
-		inst, _ := s.instantiate(f, nil, nil, nil, bl.g)
+		inst, _ := s.instantiate(f, nil, nil, bl.g)
 		if inst == nil || len(inst.view.params) != 1 || inst.view.params[0] != k || inst.view.result != kindString ||
 			!bl.g.debugScalarInspects(k) {
 			return nil

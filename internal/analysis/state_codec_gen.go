@@ -52,6 +52,7 @@ func stateGlobalValues() []any {
 		conversions,
 		deriveProtocolHomeModule,
 		deriveSupported,
+		elabOperatorOps,
 		embedPathFuncs,
 		foldCallbackArg,
 		fromJSONIface,
@@ -7218,11 +7219,13 @@ func (d *stateDecoder) stTypeRegistry(x *TypeRegistry) {
 func (e *stateEncoder) stTypeVar(x *TypeVar) {
 	e.w.Int(int64(x.ID))
 	e.stType(x.Resolved)
+	e.stType(x.Closed)
 }
 
 func (d *stateDecoder) stTypeVar(x *TypeVar) {
 	x.ID = int(d.w.Int())
 	x.Resolved = d.stType()
+	x.Closed = d.stType()
 }
 
 func (e *stateEncoder) stUnusedImport(x *UnusedImport) {
@@ -7896,4 +7899,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "1911bf931aa89dfa"
+const stateCodecDigest = "76c935cd5211c7d4"

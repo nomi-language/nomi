@@ -191,7 +191,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 					return no()
 				}
 				if checked != nil {
-					kinds[i] = bl.g.projectFilledHoles(checked.Params[i])
+					kinds[i] = bl.g.project(checked.Params[i])
 				} else {
 					kinds[i] = bl.g.paramKind(p)
 				}

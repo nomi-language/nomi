@@ -860,7 +860,7 @@ func (g *gen) lambdaCheckedResult(lam *ast.Lambda) kind {
 		ty = tv.Resolved
 	}
 	ft, isFunc := ty.(*analysis.FuncType)
-	if !isFunc || ft.Return == nil || irUnsolvedType(ft.Return) {
+	if !isFunc || ft.Return == nil {
 		return kindInvalid
 	}
 	return g.project(ft.Return)
@@ -876,7 +876,7 @@ func (g *gen) lambdaTypedResult(lam *ast.Lambda) kind {
 		return k
 	}
 	ft, isFunc := g.srcFA().ExprTypes[lam].(*analysis.FuncType)
-	if !isFunc || ft.Return == nil || irUnsolvedType(ft.Return) {
+	if !isFunc || ft.Return == nil {
 		return kindInvalid
 	}
 	return g.project(ft.Return)
@@ -891,7 +891,7 @@ func (g *gen) lambdaArity(t *ast.Lambda) int {
 	if g.fa == nil {
 		return len(t.Params)
 	}
-	ft, _ := analysis.ResolveTypeVar(g.srcFA().ExprTypes[t]).(*analysis.FuncType)
+	ft, _ := analysis.ResolveClosed(g.srcFA().ExprTypes[t]).(*analysis.FuncType)
 	if ft == nil || len(ft.Params) >= len(t.Params) {
 		return len(t.Params)
 	}

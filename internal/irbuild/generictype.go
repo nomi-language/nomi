@@ -651,8 +651,8 @@ func (g *gen) templateInstanceOf(instantiate func([]kind) (kind, bool), t analys
 	args := make([]kind, len(typeArgs))
 	for i, a := range typeArgs {
 		// An argument nothing determines (`E.X(1)`'s other parameter) is
-		// filled as a user template's argument is (irFillHolesByPosition).
-		args[i] = g.project(irFillHolesByPosition(a, true))
+		// the type the checker closed it as.
+		args[i] = g.project(a)
 	}
 	k, ok := instantiate(args)
 	if !ok {
@@ -711,14 +711,9 @@ func (g *gen) checkedFieldTypeArgs(t *ast.StructLit, tpl *genericTemplate, decla
 		if sym == nil || sym.Kind != analysis.SymbolField {
 			return nil, false
 		}
-		ty := sym.Type
-		if irUnsolvedType(ty) {
-			// `Gbox{v: []}` where nothing fixes the list's element: an
-			// unsolved type argument no value has is filled as a generic
-			// call's is (spec, "Determined type arguments").
-			ty = irFillHolesByPosition(ty, false)
-		}
-		k := g.project(ty)
+		// `Gbox{v: []}` where nothing fixes the list's element: the
+		// element is the type the checker closed it as.
+		k := g.project(sym.Type)
 		if k != kindUnit && !irRetainedLeafKind(k) && !irCallableValueKind(k) {
 			return nil, false
 		}
@@ -830,14 +825,13 @@ func (g *gen) unifyTypeParams(ann ast.TypeExpr, actual kind, params map[string]b
 // solveFromLiteralType solves each of tpl's parameters no field fixed from
 // the type the checker gave the literal t. A parameter nothing determines
 // (`Either.L{a: 1}`'s B: spec, "Determined type arguments") has no value
-// in the literal, and its hole is filled by its position
-// (irFillHolesByPosition), as a generic call's is.
+// in the literal, and is the type the checker closed it as.
 func (g *gen) solveFromLiteralType(t *ast.StructLit, tpl *genericTemplate, solved map[string]kind) {
 	if len(solved) == len(tpl.params) {
 		return
 	}
 	var typeArgs []analysis.Type
-	switch ty := irFillHolesByPosition(analysis.ResolveTypeVar(g.checkedExprType(t)), false).(type) {
+	switch ty := analysis.ResolveClosed(g.checkedExprType(t)).(type) {
 	case *analysis.EnumType:
 		typeArgs = ty.TypeArgs
 	case *analysis.StructType:
