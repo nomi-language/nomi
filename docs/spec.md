@@ -6856,7 +6856,10 @@ since the synthesized `Debug` is the same. It is accepted.
 #### Generic types
 
 `derive Equatable for Box<T>` implies the bound `T: Equatable`, checked at each
-use. The implied bound for `Debug` is always met.
+use. The implied bound for `Debug` is always met. The type may be named bare,
+`derive FromJson for Box`, and the derive applies it to the declaration's own
+parameters: decoding a `Box<Int>` needs `Int: FromJson`, as a hand-written
+`impl FromJson for Box<T> where T: FromJson` does.
 
 #### Distinct types
 

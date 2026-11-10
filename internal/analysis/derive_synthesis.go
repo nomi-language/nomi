@@ -799,6 +799,16 @@ func wrapSynthAsImplBlocks(nodes []ast.Node, ifaceName string, site synthSite) [
 			out = append(out, n)
 			continue
 		}
+		generics := fn.TypeParams
+		if len(fn.Params) == 0 || ifaceName == "FromJson" {
+			// A function with no self-position parameter reads `self` off
+			// the header, so its `T` must be the header's: one of its own
+			// would be a second, distinct `T`, and `Result<Pair<T>, ...>`
+			// would match no `self` the header applies. The header alone
+			// declares them, as in a hand-written `impl FromJson for
+			// Pair<T> where T: FromJson`.
+			fn.TypeParams = nil
+		}
 		out = append(out, &ast.ImplBlock{
 			// Header interface from the caller's protocol name; receiver from the
 			// method's first param type. The interface node reuses the fn's
@@ -806,7 +816,7 @@ func wrapSynthAsImplBlocks(nodes []ast.Node, ifaceName string, site synthSite) [
 			// synth band is filtered by IsSynthesizedLine, so it never surfaces.
 			Interface: &ast.SimpleType{Name: ifaceName, Line: fn.Line, Col: fn.Col},
 			Receiver:  receiver,
-			Generics:  fn.TypeParams, // copy onto the header; keep on the fn too
+			Generics:  generics,
 			Items:     []ast.Node{fn},
 			Line:      fn.Line,
 			Col:       fn.Col,
