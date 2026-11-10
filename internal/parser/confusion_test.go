@@ -104,3 +104,78 @@ func TestConfusion_NomisOwnFormsStillParse(t *testing.T) {
 		}
 	}
 }
+
+// A type with arguments written as a call's owner, `List<String>.from_json(json)`,
+// reads as comparisons. The error names it at the `<` and its help gives the
+// call Nomi writes, built from the source's names; a from_json call's fix
+// rewrites it to the interface-qualified call with a type argument.
+func TestTypeOwnerCall_NamesTheTypeArgumentForm(t *testing.T) {
+	for _, tc := range []struct {
+		name, src, message, help, fixed string
+	}{
+		{"List<String>.from_json",
+			"fn f(json: Json) {\n    tags = List<String>.from_json(json)\n}\n",
+			"`List<String>.from_json(...)` names a type with arguments as a call's owner, which Nomi reads as comparisons",
+			"name the target as a type argument, `FromJson.from_json<List<String>>(json)`, or annotate the result: `value: Result<List<String>, Json.ShapeError> = FromJson.from_json(json)`",
+			"fn f(json: Json) {\n    tags = FromJson.from_json<List<String>>(json)\n}\n"},
+		{"Map<String, Int>.from_json",
+			"fn f(j: Json) {\n    m = Map<String, Int>.from_json(j)\n}\n",
+			"`Map<String, Int>.from_json(...)` names a type with arguments as a call's owner, which Nomi reads as comparisons",
+			"name the target as a type argument, `FromJson.from_json<Map<String, Int>>(j)`, or annotate the result: `value: Result<Map<String, Int>, Json.ShapeError> = FromJson.from_json(j)`",
+			"fn f(j: Json) {\n    m = FromJson.from_json<Map<String, Int>>(j)\n}\n"},
+		{"Box<Int>.new",
+			"fn f() {\n    b = Box<Int>.new(1)\n}\n",
+			"`Box<Int>.new(...)` names a type with arguments as a call's owner, which Nomi reads as comparisons",
+			"name the type without its arguments, `Box.new(1)`, and annotate the result as `Box<Int>` if they are not inferred",
+			""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Parse(lexer.Lex(tc.src))
+			if err == nil {
+				t.Fatalf("the parser accepts %q", tc.src)
+			}
+			var pe ParseError
+			if !errors.As(err, &pe) {
+				t.Fatalf("error %v is not a ParseError", err)
+			}
+			if pe.Message != tc.message {
+				t.Fatalf("message = %q, want %q", pe.Message, tc.message)
+			}
+			if len(pe.Hints) != 1 || pe.Hints[0] != tc.help {
+				t.Fatalf("hints = %q, want [%q]", pe.Hints, tc.help)
+			}
+			if tc.fixed == "" {
+				if pe.Fix != nil {
+					t.Fatalf("fix %+v, want none", pe.Fix)
+				}
+				return
+			}
+			if pe.Fix == nil {
+				t.Fatalf("no fix")
+			}
+			got := ApplyEdits(tc.src, pe.Fix.Edits)
+			if got != tc.fixed {
+				t.Fatalf("fixed source:\n%s\nwant:\n%s", got, tc.fixed)
+			}
+			if _, err := Parse(lexer.Lex(got)); err != nil {
+				t.Fatalf("the fixed source does not parse: %v", err)
+			}
+		})
+	}
+}
+
+// Comparisons of values keep parsing as comparisons, `.name(...)` after the
+// `>` included, and a type argument on a call is still a call.
+func TestTypeOwnerCall_LeavesComparisonsAlone(t *testing.T) {
+	for _, src := range []string{
+		"fn f(a: Int, b: Int, c: Int) -> Bool {\n    a < b and b > c\n}\n",
+		"fn f(a: Int, b: Int, c: Int) -> Bool {\n    a < b > .c(x)\n}\n",
+		"fn f(a: Int, b: Int) -> Bool {\n    a < b and b > .first(p)\n}\n",
+		"fn f(json: Json) {\n    tags = FromJson.from_json<List<String>>(json)\n}\n",
+		"fn f() {\n    x = Some<Int>(42)\n}\n",
+	} {
+		if _, err := Parse(lexer.Lex(src)); err != nil {
+			t.Errorf("Parse(%q): %v", src, err)
+		}
+	}
+}

@@ -1972,6 +1972,11 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				left = &ast.Call{Func: left, Args: args, EndTrivia: end, TypeArgs: typeArgs, Line: lp.Line, Col: lp.Col}
 				continue
 			}
+			// `List<String>.from_json(json)`: a type with arguments as a
+			// call's owner (type_owner_call.go).
+			if err := p.typeOwnerCall(left); err != nil {
+				return nil, err
+			}
 		}
 
 		tok := p.peek()
