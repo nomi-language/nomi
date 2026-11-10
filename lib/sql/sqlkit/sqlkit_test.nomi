@@ -75,7 +75,8 @@ test "a parameter's type may hold commas inside brackets" {
             |> Iter.map(fn p -> p.type_text)
             |> Iter.to_list()
 
-        Err(ps) -> return Err("${messages(ps)}")
+        Err(ps) ->
+            return Err("${messages(ps)}")
     }
 
     assert params == ["Map<String, Int>", "(Int, Int)"]
@@ -801,7 +802,8 @@ fn schema_source(db: Database) -> String {
         Ok(s) ->
             codegen.schema_file(s, [("db/migrations/1.sql", "CREATE TABLE t (n INT);\n")], "ab12")
 
-        Err(ps) -> "${messages(ps)}"
+        Err(ps) ->
+            "${messages(ps)}"
     }
 }
 
@@ -892,7 +894,8 @@ test "the inputs are the `.sql` files of the two directories, in name order" {
             assert current == digest
         }
 
-        Err(e) -> return Err(e)
+        Err(e) ->
+            return Err(e)
     }
 }
 

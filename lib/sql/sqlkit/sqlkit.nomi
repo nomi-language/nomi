@@ -74,7 +74,8 @@ impl Rows<T> {
                     False
                 }
 
-                None -> False
+                None ->
+                    False
             }
         })
 

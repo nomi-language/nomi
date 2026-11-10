@@ -84,7 +84,8 @@ fn play(
     collector: Side,
 ) -> (Side, List<String>, Hands) {
     case hand(hands, turn) {
-        [] -> (other(turn), pile, hands)
+        [] ->
+            (other(turn), pile, hands)
 
         [card, ..rest] -> {
             hands = with_hand(hands, turn, rest)

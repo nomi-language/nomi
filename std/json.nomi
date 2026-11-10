@@ -108,7 +108,8 @@ impl Json {
                     Err(e) -> Err(Json.Error.Shape(e))
                 }
 
-            Err(e) -> Err(Json.Error.Decode(e))
+            Err(e) ->
+                Err(Json.Error.Decode(e))
         }
     }
 
@@ -154,7 +155,8 @@ fn decode_list<T>(
     decode_item: (Json) -> Result<T, Json.ShapeError>,
 ) -> Result<List<T>, Json.ShapeError> {
     case items {
-        [] -> Ok(acc)
+        [] ->
+            Ok(acc)
 
         [head, ..tail] ->
             case decode_item(head) {
@@ -480,7 +482,8 @@ impl FromJson for Vector<T> where T: FromJson {
                     Err(e) -> Err(e)
                 }
 
-            _ -> Err(shape_error_root("Vector", json))
+            _ ->
+                Err(shape_error_root("Vector", json))
         }
     }
 }
@@ -504,7 +507,8 @@ impl FromJson for Set<T> where T: FromJson {
                     Err(e) -> Err(e)
                 }
 
-            _ -> Err(shape_error_root("Set", json))
+            _ ->
+                Err(shape_error_root("Set", json))
         }
     }
 }
@@ -521,7 +525,8 @@ impl ToJson for Maybe<T> where T: ToJson {
 impl FromJson for Maybe<T> where T: FromJson {
     fn from_json(json: Json) -> Result<Maybe<T>, Json.ShapeError> {
         case json {
-            Json.Null -> Ok(None)
+            Json.Null ->
+                Ok(None)
 
             _ ->
                 case T.from_json(json) {
@@ -549,7 +554,8 @@ impl FromJson for Map<String, V> where V: FromJson {
             Json.Obj(items) ->
                 Iter.reduce(items, Ok(%{}), fn state, (key, value) -> {
                     case state {
-                        Err(e) -> break Err(e)
+                        Err(e) ->
+                            break Err(e)
 
                         Ok(acc) ->
                             case V.from_json(value) {
@@ -559,7 +565,8 @@ impl FromJson for Map<String, V> where V: FromJson {
                     }
                 })
 
-            _ -> Err(shape_error_root("Map", json))
+            _ ->
+                Err(shape_error_root("Map", json))
         }
     }
 }
@@ -572,7 +579,8 @@ fn shape_error_text(expected: String, json: Json) -> Json.ShapeError {
         Json.String(text) ->
             Json.ShapeError{path: [], expected, got: "string ${Debug.inspect(text)}"}
 
-        _ -> shape_error_root(expected, json)
+        _ ->
+            shape_error_root(expected, json)
     }
 }
 
@@ -617,7 +625,8 @@ impl FromJson for Instant {
                 |> Result.map(&Anchored.to_instant(&1))
                 |> Result.map_err(fn _ -> shape_error_text(expected, json))
 
-            _ -> Err(shape_error_root(expected, json))
+            _ ->
+                Err(shape_error_root(expected, json))
         }
     }
 }
@@ -647,7 +656,8 @@ impl FromJson for Date {
             Json.String(text) ->
                 Date.parse(text) |> Result.map_err(fn _ -> shape_error_text(expected, json))
 
-            _ -> Err(shape_error_root(expected, json))
+            _ ->
+                Err(shape_error_root(expected, json))
         }
     }
 }
@@ -680,7 +690,8 @@ impl FromJson for NaiveDateTime {
                 NaiveDateTime.parse(text)
                 |> Result.map_err(fn _ -> shape_error_text(expected, json))
 
-            _ -> Err(shape_error_root(expected, json))
+            _ ->
+                Err(shape_error_root(expected, json))
         }
     }
 }
@@ -710,7 +721,8 @@ impl FromJson for Time {
             Json.String(text) ->
                 Time.parse(text) |> Result.map_err(fn _ -> shape_error_text(expected, json))
 
-            _ -> Err(shape_error_root(expected, json))
+            _ ->
+                Err(shape_error_root(expected, json))
         }
     }
 }

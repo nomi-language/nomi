@@ -886,7 +886,8 @@ fn page(name: String, avatar: Maybe<String>) -> Html {
             <img src="${url}" alt="">
             """
 
-        None -> title
+        None ->
+            title
     }
 }
 ```
@@ -918,32 +919,17 @@ value-producing lambda body that does not fit, and a call it ends closes
 with `})`. A braced body written with its contents below the `{` stays that
 way (the [formatter's package doc](../internal/format/doc.go) says why).
 
-**`case` arms.** Each arm is laid out on its own. An arm that fits on one
-line as `pattern -> body`, with a body that is not a block or a
-triple-quoted string, stays on that line. Any other arm breaks: a block body
-keeps `-> {` on the pattern's line, and so does a triple-quoted body its
-`"""`, and any other body, such as a stacked pipeline, goes on the next line
-one indent in. One-line arms sit on consecutive lines, and a broken arm has
-a blank line before and after it, as a statement that spans lines does:
-
-```nomi
-fn slices(digits: String, length: Int) -> Result<List<String>, String> {
-    case {
-        length < 1 -> Err("too short")
-        length > String.length(digits) -> Err("too long")
-
-        _ ->
-            digits
-            |> Iter.windows(length)
-            |> Iter.map(String.join)
-            |> Iter.to_list()
-            |> Ok()
-    }
-}
-```
-
-A binding `else` with arms lays them out the same way. Blank lines the
-source put between arms are ignored, and a comment stays above its arm.
+**`case` arms.** When every arm fits on one line as `pattern -> body` and no
+body is a block, the arms sit on consecutive lines. Otherwise every arm
+breaks: a block body keeps `-> {` on the pattern's line, and so does a
+triple-quoted body its `"""`, any other body goes on the next line one indent
+in, and one blank line separates every two arms. A triple-quoted body breaks
+the arms as a block does, and so does a stacked pipeline. A binding `else`
+with arms lays them out the same way. The rule is deliberate: when any arm
+needs more than one line, every arm moves its body below `->` with a blank
+line between arms, so the arms of one `case` always share one layout.
+Blank lines the source put between arms are ignored, and a comment stays
+above its arm.
 
 **Trailing commas.** A multi-line call has a trailing comma after its last
 argument when it has more than one argument, and none when it has one.

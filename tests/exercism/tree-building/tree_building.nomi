@@ -42,13 +42,17 @@ pub fn build_tree(records: List<Record>) -> Result<Maybe<Node>, Error> {
     if not ids_in_order { return Err(.InvalidRecord) }
 
     case sorted {
-        [] -> Ok(None)
-        [root, ..] when root.parent != 0 -> Err(.RootHasParent)
+        [] ->
+            Ok(None)
+
+        [root, ..] when root.parent != 0 ->
+            Err(.RootHasParent)
 
         [_root, ..rest] when Iter.any_match(rest, fn record -> record.parent >= record.id) ->
             Err(.InvalidRecord)
 
-        [_root, ..rest] -> Ok(Some(node(0, Iter.group_by(rest, .parent))))
+        [_root, ..rest] ->
+            Ok(Some(node(0, Iter.group_by(rest, .parent))))
     }
 }
 

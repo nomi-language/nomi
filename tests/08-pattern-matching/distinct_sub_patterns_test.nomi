@@ -37,16 +37,22 @@ fn fallback(m: Maybe<(Pair, Int)>) -> Int {
 
 fn variant(e: E) -> Int {
     case e {
-        .Circle{p: Pair(a, _)} -> a
-        .Rec{p: Pair(a, "r")} -> a * 10
+        .Circle{p: Pair(a, _)} ->
+            a
+
+        .Rec{p: Pair(a, "r")} ->
+            a * 10
 
         .Dist(Pair(a, _) as whole) ->
             case whole {
                 Pair(b, _) -> a + b
             }
 
-        .TP((Pair(a, _), b)) -> a + b
-        _ -> 0
+        .TP((Pair(a, _), b)) ->
+            a + b
+
+        _ ->
+            0
     }
 }
 

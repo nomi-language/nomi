@@ -75,7 +75,8 @@ fn statement(line: String) -> Result<Statement, Error> {
     Some(line) = String.strip_suffix(line, ";") else { return Err(.InvalidGraph) }
 
     (subject, attributes) = case String.split(line, "[") {
-        [subject] -> (subject, %{})
+        [subject] ->
+            (subject, %{})
 
         [subject, list] -> {
             Some(inner) = list |> String.trim() |> String.strip_suffix("]") else {
@@ -85,11 +86,13 @@ fn statement(line: String) -> Result<Statement, Error> {
             (subject, attributes_in(inner)?)
         }
 
-        _ -> return Err(.InvalidAttribute)
+        _ ->
+            return Err(.InvalidAttribute)
     }
 
     case String.words(subject) {
-        [] -> Ok(.GraphAttributes(attributes))
+        [] ->
+            Ok(.GraphAttributes(attributes))
 
         [name] -> {
             if not is_alphanumeric(name) { return Err(.NodeNameNotAlphanumeric) }
@@ -97,7 +100,8 @@ fn statement(line: String) -> Result<Statement, Error> {
             Ok(.Node{name, attributes})
         }
 
-        words -> Ok(.Edges{names: edge_names(words)?, attributes})
+        words ->
+            Ok(.Edges{names: edge_names(words)?, attributes})
     }
 }
 
@@ -157,8 +161,11 @@ fn is_alphanumeric(name: String) -> Bool {
 /// given again for the same node, edge or graph replace those given before.
 fn add(graph: Graph, statement: Statement) -> Graph {
     case statement {
-        .GraphAttributes(attributes) -> .{..graph, attrs: Map.merge(graph.attrs, attributes)}
-        .Node{name, attributes} -> .{..graph, nodes: with_attributes(graph.nodes, name, attributes)}
+        .GraphAttributes(attributes) ->
+            .{..graph, attrs: Map.merge(graph.attrs, attributes)}
+
+        .Node{name, attributes} ->
+            .{..graph, nodes: with_attributes(graph.nodes, name, attributes)}
 
         .Edges{names, attributes} -> {
             nodes = Iter.reduce(names, graph.nodes, &with_attributes(&1, &2, %{}))

@@ -67,14 +67,20 @@ fn last_frame_standing(rolls: List<Int>) -> Maybe<Int> {
 /// frame is its pins, fill balls included.
 fn total(rolls: List<Int>, frame: Int) -> Int {
     case rolls {
-        _ when frame == 10 -> Iter.sum(rolls)
-        [10, ..rest] -> 10 + bonus(rest, 2) + total(rest, frame: frame + 1)
+        _ when frame == 10 ->
+            Iter.sum(rolls)
+
+        [10, ..rest] ->
+            10 + bonus(rest, 2) + total(rest, frame: frame + 1)
 
         [first, second, ..rest] when first + second == 10 ->
             10 + bonus(rest, 1) + total(rest, frame: frame + 1)
 
-        [first, second, ..rest] -> first + second + total(rest, frame: frame + 1)
-        _ -> unreachable "a finished game has two rolls in every frame that is not a strike"
+        [first, second, ..rest] ->
+            first + second + total(rest, frame: frame + 1)
+
+        _ ->
+            unreachable "a finished game has two rolls in every frame that is not a strike"
     }
 }
 

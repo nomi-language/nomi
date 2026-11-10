@@ -275,11 +275,20 @@ impl Localize for Noun {
 impl Equatable for Argument {
     fn equal(a: Argument, b: Argument) -> Bool {
         case (a, b) {
-            (Argument.Integer(x), Argument.Integer(y)) -> x == y
-            (Argument.Floating(x), Argument.Floating(y)) -> x == y
-            (Argument.Exact(x), Argument.Exact(y)) -> x == y
-            (Argument.Text(x), Argument.Text(y)) -> x == y
-            (Argument.Variant(x), Argument.Variant(y)) -> x == y
+            (Argument.Integer(x), Argument.Integer(y)) ->
+                x == y
+
+            (Argument.Floating(x), Argument.Floating(y)) ->
+                x == y
+
+            (Argument.Exact(x), Argument.Exact(y)) ->
+                x == y
+
+            (Argument.Text(x), Argument.Text(y)) ->
+                x == y
+
+            (Argument.Variant(x), Argument.Variant(y)) ->
+                x == y
 
             (Argument.Localized{shown: x, name: m, localize: _}, Argument.Localized{
                 shown: y,
@@ -288,10 +297,17 @@ impl Equatable for Argument {
             }) ->
                 x == y and m == n
 
-            (Argument.Named(x), Argument.Named(y)) -> x == y
-            (Argument.Items(x), Argument.Items(y)) -> x == y
-            (Argument.Day(x), Argument.Day(y)) -> x == y
-            (Argument.Clock(x), Argument.Clock(y)) -> x == y
+            (Argument.Named(x), Argument.Named(y)) ->
+                x == y
+
+            (Argument.Items(x), Argument.Items(y)) ->
+                x == y
+
+            (Argument.Day(x), Argument.Day(y)) ->
+                x == y
+
+            (Argument.Clock(x), Argument.Clock(y)) ->
+                x == y
 
             (Argument.Moment{key: x, shown: _, localize: _}, Argument.Moment{
                 key: y,
@@ -300,9 +316,14 @@ impl Equatable for Argument {
             }) ->
                 x == y
 
-            (Argument.Amount(x), Argument.Amount(y)) -> x == y
-            (Argument.Nested(x), Argument.Nested(y)) -> x == y
-            _ -> False
+            (Argument.Amount(x), Argument.Amount(y)) ->
+                x == y
+
+            (Argument.Nested(x), Argument.Nested(y)) ->
+                x == y
+
+            _ ->
+                False
         }
     }
 }

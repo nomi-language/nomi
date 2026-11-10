@@ -156,7 +156,8 @@ pub fn problems(config: Json) -> List<String> {
                     )}; sqlkit knows \"sqlite\" and \"postgres\"",
                 ]
 
-            _ -> []
+            _ ->
+                []
         }
     })
     |> Iter.to_list()
@@ -226,6 +227,7 @@ fn text_map(json: Json, key: String) -> Map<String, String> {
             })
             |> Iter.to_map()
 
-        _ -> %{}
+        _ ->
+            %{}
     }
 }

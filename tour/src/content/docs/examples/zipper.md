@@ -73,7 +73,8 @@ impl Zipper<T> {
     /// The zipper on the focus's parent, or `None` at the root.
     pub fn up(zipper: Zipper<T>) -> Maybe<Zipper<T>> {
         case zipper.path {
-            [] -> None
+            [] ->
+                None
 
             [.FromLeft{value, right}, ..path] ->
                 Some(Zipper{focus: .{value, left: Some(zipper.focus), right}, path})

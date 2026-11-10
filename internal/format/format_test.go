@@ -1031,24 +1031,25 @@ func TestFormat_Case_LongArmWraps(t *testing.T) {
 	if !strings.Contains(got, wantSubstr) {
 		t.Errorf("expected long arm body wrap, got:\n%s", got)
 	}
-	// Only the long arm breaks: the short arm stays on one line, after a
-	// blank line.
-	wantShort := "extra_options)\n\n    _ -> default()\n"
+	// The arms break together: the short arm moves its body down too, and a
+	// blank line separates the two.
+	wantShort := "extra_options)\n\n    _ ->\n        default()\n"
 	if !strings.Contains(got, wantShort) {
-		t.Errorf("short arm should stay on one line after the long one, got:\n%s", got)
+		t.Errorf("short arm should break with the long one, got:\n%s", got)
 	}
 }
 
 func TestFormat_Case_MultipleStatementsInArmBody(t *testing.T) {
 	// Arm body as an explicit block with multiple statements keeps `-> {` on
-	// the pattern's line; the other arm stays on one line, after a blank line.
+	// the pattern's line; the block makes the other arm break too.
 	src := `x = case y {
     0 -> {
         z = 1
         z + 1
     }
 
-    _ -> 0
+    _ ->
+        0
 }
 `
 	got, _ := Format(src)
@@ -3674,7 +3675,8 @@ SELECT *
             <img src="${url}" alt="">
             """
 
-        None -> Html"<span>${initial}</span>"
+        None ->
+            Html"<span>${initial}</span>"
     }
 }
 `,

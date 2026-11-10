@@ -25,7 +25,7 @@ func TestFormat_StripsTailReturn(t *testing.T) {
 		{
 			"case arms and a nested tail if",
 			"fn c(x: Maybe<Int>) -> Int {\n    case x {\n        Some(n) -> {\n            if n > 0 {\n                return n\n            } else {\n                y = n * 2\n                return y\n            }\n        }\n        None -> return 0\n    }\n}\n",
-			"fn c(x: Maybe<Int>) -> Int {\n    case x {\n        Some(n) -> {\n            if n > 0 {\n                n\n            } else {\n                y = n * 2\n                y\n            }\n        }\n\n        None -> 0\n    }\n}\n",
+			"fn c(x: Maybe<Int>) -> Int {\n    case x {\n        Some(n) -> {\n            if n > 0 {\n                n\n            } else {\n                y = n * 2\n                y\n            }\n        }\n\n        None ->\n            0\n    }\n}\n",
 		},
 		{
 			"a case arm's comment stays on the arm",
@@ -85,7 +85,7 @@ func TestFormat_StripsTailReturn(t *testing.T) {
 		{
 			"brace values in case arms and if branches",
 			"fn j(x: Int) -> .{n: Int} {\n    case x {\n        0 -> return .{n: 0}\n        _ -> {\n            if x > 0 {\n                return .{n: x}\n            } else {\n                return .{n: 1}\n            }\n        }\n    }\n}\n",
-			"fn j(x: Int) -> .{n: Int} {\n    case x {\n        0 -> .{n: 0}\n\n        _ -> {\n            if x > 0 { .{n: x} } else { .{n: 1} }\n        }\n    }\n}\n",
+			"fn j(x: Int) -> .{n: Int} {\n    case x {\n        0 ->\n            .{n: 0}\n\n        _ -> {\n            if x > 0 { .{n: x} } else { .{n: 1} }\n        }\n    }\n}\n",
 		},
 		{
 			"test body",

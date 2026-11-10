@@ -57,7 +57,8 @@ pub fn parse(
     )
 
     case read {
-        Err(e) -> Err(e)
+        Err(e) ->
+            Err(e)
 
         Ok(digits) -> {
             case String.to_decimal(digits) {

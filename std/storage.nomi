@@ -431,7 +431,8 @@ fn follow(store: Store, options: ListOptions, done: Listing) -> Result<Listing, 
         Some(token) when Some(token) != options.continuation ->
             follow(store, .{..options, continuation: Some(token)}, all)
 
-        _ -> Ok(all)
+        _ ->
+            Ok(all)
     }
 }
 
@@ -610,7 +611,8 @@ impl Store for Local {
                 Ok(Some(Info{size: meta.size, content_type, modified: meta.modified}))
             }
 
-            Ok(_) -> Ok(None)
+            Ok(_) ->
+                Ok(None)
 
             Err(e) ->
                 case missing(key, e) {
@@ -625,7 +627,8 @@ impl Store for Local {
         object = Local.object_path(local, key)
 
         is_file = case fs.metadata(object) {
-            Ok(meta) -> meta.kind == Kind.File
+            Ok(meta) ->
+                meta.kind == Kind.File
 
             Err(e) ->
                 case missing(key, e) {
@@ -637,7 +640,8 @@ impl Store for Local {
         if is_file { fs.remove(object) |> Result.map_err(fn e -> from_io(key, e))? }
 
         case fs.remove(Local.type_path(local, key)) {
-            Ok(_) -> Ok(Unit)
+            Ok(_) ->
+                Ok(Unit)
 
             Err(e) ->
                 case missing(key, e) {
@@ -672,9 +676,14 @@ impl Store for Local {
                     Ok(entry) when entry.kind == Kind.File ->
                         local_entry(base, entry.path, options.prefix)
 
-                    Ok(_) -> Ok(None)
-                    Err(.NotFound{path}) when path == local.root -> Ok(None)
-                    Err(e) -> Err(from_io(options.prefix, e))
+                    Ok(_) ->
+                        Ok(None)
+
+                    Err(.NotFound{path}) when path == local.root ->
+                        Ok(None)
+
+                    Err(e) ->
+                        Err(from_io(options.prefix, e))
                 }
             })
             |> Result.collect()?
@@ -715,7 +724,8 @@ fn key_segment(name: String) -> String {
             })
             |> String.join(""))
 
-        [] -> name
+        [] ->
+            name
     }
 }
 
@@ -872,14 +882,20 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response {
 
             Err(error) ->
                 case error {
-                    .NotFound{} -> Response.error(Status.not_found, "404 page not found")
-                    .InvalidKey{} -> Response.error(Status.not_found, "404 page not found")
-                    .Denied{} -> Response.error(Status.forbidden, "forbidden")
+                    .NotFound{} ->
+                        Response.error(Status.not_found, "404 page not found")
+
+                    .InvalidKey{} ->
+                        Response.error(Status.not_found, "404 page not found")
+
+                    .Denied{} ->
+                        Response.error(Status.forbidden, "forbidden")
 
                     .Unavailable{} ->
                         Response.error(Status.service_unavailable, "service unavailable")
 
-                    _ -> Response.error(Status.internal_server_error, "internal server error")
+                    _ ->
+                        Response.error(Status.internal_server_error, "internal server error")
                 }
         }
     }

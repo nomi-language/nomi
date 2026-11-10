@@ -31,7 +31,8 @@ impl Tree<T> {
     /// to the right of a smaller one.
     pub fn insert(tree: Tree<T>, value: T) -> Tree<T> where T: Comparable {
         case tree {
-            .Leaf -> .Node{left: .Leaf, value, right: .Leaf}
+            .Leaf ->
+                .Node{left: .Leaf, value, right: .Leaf}
 
             .Node{left, value: here, right} when value <= here ->
                 .Node{left: Tree.insert(left, value), value: here, right}

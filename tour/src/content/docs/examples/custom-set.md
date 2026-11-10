@@ -74,7 +74,8 @@ impl CustomSet<T> {
 /// `element` in its place, or unchanged when it holds `element` already.
 fn insert<T>(items: List<T>, element: T) -> List<T> where T: Comparable {
     case items {
-        [] -> [element]
+        [] ->
+            [element]
 
         [first, ..rest] ->
             case Comparable.compare(element, first) {

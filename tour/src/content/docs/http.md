@@ -208,8 +208,11 @@ enum AppError {
 impl ToResponse for AppError {
     fn to_response(error: AppError) -> Response {
         case error {
-            .NotFound -> Response.not_found()
-            .BadInput{reason} -> Response.error(Status.bad_request, reason)
+            .NotFound ->
+                Response.not_found()
+
+            .BadInput{reason} ->
+                Response.error(Status.bad_request, reason)
 
             .Internal{reason} -> {
                 log.error(logger, reason)
@@ -260,9 +263,9 @@ fn main() {
 }
 ```
 <!-- expect
-dbg line 65: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
-dbg line 66: get("/users/8").status = Status(404)
-dbg line 67: Response.text(Router.serve(router, http_testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
+dbg line 68: Response.text(get("/users/7")) = Ok("<h1>Ada</h1>")
+dbg line 69: get("/users/8").status = Status(404)
+dbg line 70: Response.text(Router.serve(router, http_testing.form_request(.Post, "/users/7", []))) = Ok("the form has no name\n")
 -->
 
 ## Serving
@@ -672,8 +675,11 @@ fn boot(Startup) -> Result<App, String> {
 
     room = Actor.start(web, %{}, fn members: Map<Int, WebSocket>, message: Room -> {
         case message {
-            .Join(ws) -> Map.put(members, WebSocket.id(ws), ws)
-            .Leave(id) -> Map.remove(members, id)
+            .Join(ws) ->
+                Map.put(members, WebSocket.id(ws), ws)
+
+            .Leave(id) ->
+                Map.remove(members, id)
 
             .Say(text) -> {
                 Iter.each(Map.values(members), fn ws -> {

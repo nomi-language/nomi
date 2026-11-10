@@ -260,7 +260,8 @@ impl Conn for Fake {
                 put(tx, .{..state, log: state.log + [line], levels})
             }
 
-            _ -> put(tx, state)
+            _ ->
+                put(tx, state)
         }
 
         Ok(Unit)
@@ -819,8 +820,11 @@ fn expect_constraint(
         }) when found == kind and found_name == name ->
             Ok(Unit)
 
-        Err(e) -> Err("`${statement}` answered `${e}`, not the ${kind} constraint `${name}`")
-        Ok(_) -> Err("`${statement}` answered Ok, not the ${kind} constraint `${name}`")
+        Err(e) ->
+            Err("`${statement}` answered `${e}`, not the ${kind} constraint `${name}`")
+
+        Ok(_) ->
+            Err("`${statement}` answered Ok, not the ${kind} constraint `${name}`")
     }
 }
 
