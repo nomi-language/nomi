@@ -58,15 +58,14 @@ func (v ElabViolation) String() string {
 //     decision are recorded: an operator over a nominal type names its
 //     impl (OperatorImpls), each `?` and `!` has its marker, and a call
 //     that leaves defaulted parameters out has the record of what fills
-//     them (CallDefaults; a pipe stage's subject fills a slot). Two are
-//     not recorded as operations at all, and are listed so a census counts
-//     them: interface boxing where an expression of a concrete type is
-//     checked against an interface type (both ends are recorded, the
-//     conversion is not), and an interpolated value of a type other than
-//     String (the builder calls Display.to_string on it, which no
-//     reference names). An operator over a tuple, an anonymous struct, a
-//     collection or a type parameter has no impl to name, and is listed
-//     apart.
+//     them (CallDefaults; a pipe stage's subject fills a slot), and each
+//     interpolation hole has the record of how its value renders
+//     (HoleDisplays). Interface boxing, where an expression of a concrete
+//     type is checked against an interface type, is not recorded as an
+//     operation (both ends are recorded, the conversion is not), and is
+//     listed so a census counts it. An operator over a tuple, an anonymous
+//     struct, a collection or a type parameter has no impl to name, and is
+//     listed apart.
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -302,7 +301,11 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 	case *ast.Unwrap:
 		v.checkTryMarker(n, n.Line, n.Col, "`!`")
 	case *ast.StringInterp:
-		v.checkInterpolation(n.Parts)
+		// One read as a typed literal (TargetLiterals) passes its holes to
+		// the literal's handler, not through Display.
+		if _, typed := v.fa.TargetLiterals[n]; !typed {
+			v.checkInterpolation(n.Parts)
+		}
 	}
 }
 
@@ -832,12 +835,15 @@ func (v *elabVerifier) checkInterpolation(parts []ast.StringPart) {
 		if !ok || t == nil {
 			continue
 		}
-		if pt, prim := resolveTypeVar(t).(*PrimitiveType); prim && pt.Name_ == "String" {
-			continue
+		if v.fa.HoleDisplays[e.Expr] == nil {
+			v.report(e.Expr, "implicit", ElabDisplayUnrecorded, resolveTypeVar(t).String())
 		}
-		v.report(e.Expr, "implicit", "implicit: interpolation's Display call not recorded", resolveTypeVar(t).String())
 	}
 }
+
+// ElabDisplayUnrecorded is the category of an interpolation hole with no
+// record of how its value renders (FileAnalysis.HoleDisplays).
+const ElabDisplayUnrecorded = "implicit: interpolation's Display call not recorded"
 
 func symbolKindName(k SymbolKind) string {
 	switch k {

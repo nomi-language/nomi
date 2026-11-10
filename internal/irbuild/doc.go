@@ -133,6 +133,24 @@
 // interface-typed parameter of a type-qualified call enters by erasure
 // before its slot is matched (`qualEraseSlotted`).
 //
+// # Interpolation
+//
+// The checker records how each interpolation hole's value renders by
+// Display (analysis.FileAnalysis.HoleDisplays). `holeDisplay`
+// (irdisplayhole.go) reads that record and `renderDisplay` lowers it: a
+// String is itself, a scalar or a structural value is an `ir.Render`, an
+// interface value is the erased render, a tuple or record with a nominal
+// part renders each part by its own record and lays the texts out
+// structurally, and a declared type or a std container calls its impl
+// (std's instance for a container, `qualImplPlan` for a declared type).
+// The route is the record's; the builder declines a record its lowered
+// kind does not fit. A hole of a type parameter, and a value no hole holds
+// (`io.print(x)`, `Display.to_string` over a tuple, ParseFields' texts, the
+// error `main` returns), renders by `kindDisplay`, the checker's rule over
+// the lowered kind. The universal Debug of a block-local type is
+// synthesized here and never checked, so its holes have no record; they
+// are Strings, each its own text.
+//
 // # Regex
 //
 // A `Regex<C>`'s capture type C is phantom: every `Regex<X>` lowers as one

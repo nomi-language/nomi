@@ -269,7 +269,7 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 	}
 	self := args.kinds[0]
 	if iface == "Display" && method == "to_string" && len(args.kinds) == 1 &&
-		(irRetainedRecordKind(self) || irRetainedTupleKind(self)) && irScalarLeafParts(self) {
+		(irRetainedRecordKind(self) || irRetainedTupleKind(self)) && irStructuralDisplayKind(self) {
 		// An anonymous record or a tuple has no impl: it renders
 		// structurally, which is rt.DisplayText.
 		r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
@@ -754,7 +754,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		(irRetainedRecordKind(args.kinds[0]) || irRetainedTupleKind(args.kinds[0])) {
 		// A tuple or record with a nominal part renders as its
 		// interpolation does.
-		if r, ok := bl.displayHole(t.Args[0], args.temps[0], args.kinds[0], true); ok {
+		if r, ok := bl.displayValue(t.Args[0], args.temps[0], args.kinds[0]); ok {
 			return r, kindString, false, true
 		}
 	}

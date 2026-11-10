@@ -122,6 +122,7 @@ func TestElaborationGate(t *testing.T) {
 // TestElaborationGate holds to zero.
 var gatedImplicit = map[string]bool{
 	analysis.ElabDefaultsUnrecorded: true,
+	analysis.ElabDisplayUnrecorded:  true,
 }
 
 // elabRepositoryGroups is every group of programs this repository holds,

@@ -25,7 +25,7 @@ var (
 )
 
 // stateKinds is the number of types the pointer table keys on.
-const stateKinds = 183
+const stateKinds = 186
 
 // stateGlobalValues answers every package-level pointer, map and Type,
 // in name order.
@@ -215,6 +215,22 @@ func (d *stateDecoder) stDirectoryError(x *DirectoryError) {
 	x.Dir = string(d.str())
 }
 
+func (e *stateEncoder) stDisplayRender(x *DisplayRender) {
+	e.w.Uint(uint64(x.Form))
+	e.stType(x.Type)
+	e.stast_ImplMethodDecl(x.Method)
+	e.str(string(x.File))
+	e.stSPDisplayRender(x.Parts)
+}
+
+func (d *stateDecoder) stDisplayRender(x *DisplayRender) {
+	x.Form = DisplayForm(d.w.Uint())
+	x.Type = d.stType()
+	x.Method = d.stast_ImplMethodDecl()
+	x.File = string(d.str())
+	x.Parts = d.stSPDisplayRender()
+}
+
 func (e *stateEncoder) stDistinctType(x *DistinctType) {
 	e.str(string(x.Origin))
 	e.str(string(x.Name))
@@ -318,6 +334,7 @@ func (e *stateEncoder) stFileBodies(x *FileBodies) {
 	e.stMAPast_StructLit_PStructType(x.TargetStructs)
 	e.stMAPast_Binary_Past_Call(x.Memberships)
 	e.stMAPast_Call_PDefaultedCall(x.CallDefaults)
+	e.stMAast_Node_PDisplayRender(x.HoleDisplays)
 	e.stMAast_Node_PDefaultedCall(x.DefaultedRefs)
 	e.stMAPos_bool(x.StandIns)
 	e.stMAPast_FieldAccessor_Type(x.FieldAccessors)
@@ -357,6 +374,7 @@ func (d *stateDecoder) stFileBodies(x *FileBodies) {
 	x.TargetStructs = d.stMAPast_StructLit_PStructType()
 	x.Memberships = d.stMAPast_Binary_Past_Call()
 	x.CallDefaults = d.stMAPast_Call_PDefaultedCall()
+	x.HoleDisplays = d.stMAast_Node_PDisplayRender()
 	x.DefaultedRefs = d.stMAast_Node_PDefaultedCall()
 	x.StandIns = d.stMAPos_bool()
 	x.FieldAccessors = d.stMAPast_FieldAccessor_Type()
@@ -957,7 +975,7 @@ func (e *stateEncoder) stMAPast_FieldAccess_int(x map[*ast.FieldAccess]int) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 161) {
+	if !e.ref(mapPointer(x), 164) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -993,7 +1011,7 @@ func (e *stateEncoder) stMAPast_FieldAccessor_Type(x map[*ast.FieldAccessor]Type
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 160) {
+	if !e.ref(mapPointer(x), 163) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1029,7 +1047,7 @@ func (e *stateEncoder) stMAPast_FuncDef_MAstring_Sstring(x map[*ast.FuncDef]map[
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 163) {
+	if !e.ref(mapPointer(x), 166) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1893,7 +1911,7 @@ func (e *stateEncoder) stMAPos_AppRead(x map[Pos]AppRead) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 165) {
+	if !e.ref(mapPointer(x), 168) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2001,7 +2019,7 @@ func (e *stateEncoder) stMAPos_int(x map[Pos]int) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 162) {
+	if !e.ref(mapPointer(x), 165) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2109,7 +2127,7 @@ func (e *stateEncoder) stMAast_Node_AppRead(x map[ast.Node]AppRead) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 164) {
+	if !e.ref(mapPointer(x), 167) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2181,7 +2199,7 @@ func (e *stateEncoder) stMAast_Node_PDefaultedCall(x map[ast.Node]*DefaultedCall
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 159) {
+	if !e.ref(mapPointer(x), 162) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2207,6 +2225,42 @@ func (d *stateDecoder) stMAast_Node_PDefaultedCall() map[ast.Node]*DefaultedCall
 		var v *DefaultedCall
 		k = d.stast_Node()
 		v = d.stPDefaultedCall()
+		x[k] = v
+	}
+	return x
+}
+
+func (e *stateEncoder) stMAast_Node_PDisplayRender(x map[ast.Node]*DisplayRender) {
+	if x == nil {
+		e.w.Uint(0)
+		return
+	}
+	if !e.ref(mapPointer(x), 161) {
+		return
+	}
+	e.w.Uint(uint64(len(x)))
+	for k, v := range x {
+		e.stast_Node(k)
+		e.stPDisplayRender(v)
+	}
+}
+
+func (d *stateDecoder) stMAast_Node_PDisplayRender() map[ast.Node]*DisplayRender {
+	r, fresh := d.ref()
+	if !fresh {
+		if r == nil {
+			return nil
+		}
+		return r.(map[ast.Node]*DisplayRender)
+	}
+	n := d.count()
+	x := make(map[ast.Node]*DisplayRender, n)
+	d.add(x)
+	for range n {
+		var k ast.Node
+		var v *DisplayRender
+		k = d.stast_Node()
+		v = d.stPDisplayRender()
 		x[k] = v
 	}
 	return x
@@ -2505,7 +2559,7 @@ func (e *stateEncoder) stMAstring_MAstring_MAstring_bool(x map[string]map[string
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 175) {
+	if !e.ref(mapPointer(x), 178) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2901,7 +2955,7 @@ func (e *stateEncoder) stMAstring_PFileAnalysis(x map[string]*FileAnalysis) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 170) {
+	if !e.ref(mapPointer(x), 173) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3225,7 +3279,7 @@ func (e *stateEncoder) stMAstring_STypeError(x map[string][]TypeError) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 172) {
+	if !e.ref(mapPointer(x), 175) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3261,7 +3315,7 @@ func (e *stateEncoder) stMAstring_Sast_Node(x map[string][]ast.Node) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 171) {
+	if !e.ref(mapPointer(x), 174) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3549,7 +3603,7 @@ func (e *stateEncoder) stMAtypeMethodSlot_bool(x map[typeMethodSlot]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 176) {
+	if !e.ref(mapPointer(x), 179) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3625,7 +3679,7 @@ func (e *stateEncoder) stModuleIndex(x ModuleIndex) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 174) {
+	if !e.ref(mapPointer(x), 177) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3884,6 +3938,30 @@ func (d *stateDecoder) stPDirectoryError() *DirectoryError {
 	return v.(*DirectoryError)
 }
 
+func (e *stateEncoder) stPDisplayRender(x *DisplayRender) {
+	if x == nil {
+		e.w.Uint(0)
+		return
+	}
+	if e.ref(unsafe.Pointer(x), 160) {
+		e.stDisplayRender(x)
+	}
+}
+
+func (d *stateDecoder) stPDisplayRender() *DisplayRender {
+	v, fresh := d.ref()
+	if fresh {
+		x := new(DisplayRender)
+		d.add(x)
+		d.stDisplayRender(x)
+		return x
+	}
+	if v == nil {
+		return nil
+	}
+	return v.(*DisplayRender)
+}
+
 func (e *stateEncoder) stPDistinctType(x *DistinctType) {
 	if x == nil {
 		e.w.Uint(0)
@@ -3937,7 +4015,7 @@ func (e *stateEncoder) stPFileAnalysis(x *FileAnalysis) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 169) {
+	if e.ref(unsafe.Pointer(x), 172) {
 		e.stFileAnalysis(x)
 	}
 }
@@ -4513,7 +4591,7 @@ func (e *stateEncoder) stPTypeRegistry(x *TypeRegistry) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 181) {
+	if e.ref(unsafe.Pointer(x), 184) {
 		e.stTypeRegistry(x)
 	}
 }
@@ -5017,7 +5095,7 @@ func (e *stateEncoder) stPbuilder(x *builder) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 178) {
+	if e.ref(unsafe.Pointer(x), 181) {
 		e.stbuilder(x)
 	}
 }
@@ -5113,7 +5191,7 @@ func (e *stateEncoder) stPfileImports(x *fileImports) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 168) {
+	if e.ref(unsafe.Pointer(x), 171) {
 		e.stfileImports(x)
 	}
 }
@@ -5137,7 +5215,7 @@ func (e *stateEncoder) stPkeptDecls(x *keptDecls) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 182) {
+	if e.ref(unsafe.Pointer(x), 185) {
 		e.stkeptDecls(x)
 	}
 }
@@ -5293,7 +5371,7 @@ func (e *stateEncoder) stPrefutablePattern(x *refutablePattern) {
 		e.w.Uint(0)
 		return
 	}
-	if e.ref(unsafe.Pointer(x), 177) {
+	if e.ref(unsafe.Pointer(x), 180) {
 		e.strefutablePattern(x)
 	}
 }
@@ -5591,6 +5669,40 @@ func (d *stateDecoder) stSMethodSig() []MethodSig {
 	return x
 }
 
+func (e *stateEncoder) stSPDisplayRender(x []*DisplayRender) {
+	e.w.Len(x == nil, len(x))
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 159) {
+		return
+	}
+	for i := range x {
+		e.stPDisplayRender(x[i])
+	}
+}
+
+func (d *stateDecoder) stSPDisplayRender() []*DisplayRender {
+	n := d.w.SliceLen()
+	if n < 0 {
+		return nil
+	}
+	if n == 0 {
+		return []*DisplayRender{}
+	}
+	if r, fresh := d.ref(); !fresh {
+		x, _ := r.([]*DisplayRender)
+		if len(x) != n {
+			d.fail("a shared slice of another length")
+		}
+		return x
+	}
+	d.w.Fits(n)
+	x := make([]*DisplayRender, n)
+	d.add(x)
+	for i := range x {
+		x[i] = d.stPDisplayRender()
+	}
+	return x
+}
+
 func (e *stateEncoder) stSPFileAnalysis(x []*FileAnalysis) {
 	e.w.Len(x == nil, len(x))
 	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 95) {
@@ -5627,7 +5739,7 @@ func (d *stateDecoder) stSPFileAnalysis() []*FileAnalysis {
 
 func (e *stateEncoder) stSPImplImport(x []*ImplImport) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 166) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 169) {
 		return
 	}
 	for i := range x {
@@ -6103,7 +6215,7 @@ func (d *stateDecoder) stSRelatedInfo() []RelatedInfo {
 
 func (e *stateEncoder) stSSstring(x [][]string) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 167) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 170) {
 		return
 	}
 	for i := range x {
@@ -6701,7 +6813,7 @@ func (d *stateDecoder) stSkeptProgramFiles() []keptProgramFiles {
 
 func (e *stateEncoder) stSkeptRef(x []keptRef) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 179) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 182) {
 		return
 	}
 	for i := range x {
@@ -6735,7 +6847,7 @@ func (d *stateDecoder) stSkeptRef() []keptRef {
 
 func (e *stateEncoder) stSkeptType(x []keptType) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 180) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 183) {
 		return
 	}
 	for i := range x {
@@ -6905,7 +7017,7 @@ func (d *stateDecoder) stSslotImpl() []slotImpl {
 
 func (e *stateEncoder) stSstateBootWhy(x []stateBootWhy) {
 	e.w.Len(x == nil, len(x))
-	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 173) {
+	if len(x) == 0 || !e.refSlice(unsafe.Pointer(unsafe.SliceData(x)), len(x), 176) {
 		return
 	}
 	for i := range x {
@@ -8058,4 +8170,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "68c20d7e8f441a73"
+const stateCodecDigest = "dcdb2a94795998cd"

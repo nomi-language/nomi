@@ -302,6 +302,13 @@ type FileBodies struct {
 	// (call_defaults.go). The IR builder fills a call's omitted parameters
 	// from this record alone. Nil until the first record.
 	CallDefaults map[*ast.Call]*DefaultedCall
+	// HoleDisplays maps each interpolation hole's expression to how its
+	// value renders by Display (hole_display.go): its own text, the
+	// machine's rendering of a scalar or a structural value, its parts
+	// each by its record, the impl of its type, the impl an interface
+	// value holds, or a type parameter's instance. The IR builder renders
+	// a hole from this record. Nil until the first record.
+	HoleDisplays map[ast.Node]*DisplayRender
 	// DefaultedRefs maps each declared function named as a value where a
 	// function of fewer parameters is expected (defaultFilledFuncValue)
 	// to the slots a call of that shorter value fills from the function's

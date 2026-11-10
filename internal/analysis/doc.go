@@ -230,7 +230,7 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
 // References with each reference's CallType and DispatchImpl,
-// OperatorImpls, CallDefaults, the `?` markers), and returns each place a record is
+// OperatorImpls, CallDefaults, HoleDisplays, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
@@ -277,11 +277,23 @@
 // call fills (DefaultedRefs). The IR builder fills omitted parameters
 // from these records alone.
 //
+// Each interpolation hole has a record of how its value renders by
+// Display (hole_display.go, HoleDisplays), made once the file's variables
+// are closed: a String is its own text; an Int, Float, Bool or Decimal and
+// a value with no part that has an impl (a tuple, anonymous struct, List,
+// Map or Vector of those scalars and Strings, or an empty collection) are
+// the machine's rendering; a tuple or anonymous struct with another part
+// renders each part by its own record; a declared type or a std container
+// renders through its `impl Display`, which the record names with its
+// file; an interface value renders through the impl of the value it
+// holds. A hole of a type parameter records only that: the IR builder
+// renders it at each instance by the same rule over the instance's kind.
+//
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
 // any call or expression without a closed record, derived bodies included,
 // and on each implicit operation the checker records (gatedImplicit: a
-// call leaving defaulted parameters out).
+// call leaving defaulted parameters out, an interpolation hole).
 // TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
 // with examples, the implicit operations included, which nothing gates

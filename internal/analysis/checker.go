@@ -13,6 +13,10 @@ import (
 
 // checker walks function bodies and validates type consistency.
 type checker struct {
+	// displayHoles is each interpolation hole checked so far, whose
+	// rendering recordHoleDisplays records once the file's variables are
+	// closed.
+	displayHoles []ast.Node
 	// helpForValue is set while boundHelp explains a value entering a
 	// position of interface type, whose parts need impls of their own
 	// (partMeetsInterfaceValue), rather than a bound.
@@ -1627,6 +1631,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkUndeterminedTypeArgs()
 	c.closeOpenVariables()
 	c.settleCallDefaults()
+	c.recordHoleDisplays()
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
 
@@ -5105,6 +5110,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		for _, part := range n.Parts {
 			if se, ok := part.(ast.StringExpr); ok {
 				partTy := c.checkNode(se.Expr)
+				c.displayHoles = append(c.displayHoles, se.Expr)
 				line, col := slotPosition(se)
 				// The demand recurses into type arguments as `io.print`'s
 				// `where T: Display` does: `"${[q]}"` renders q through Display.

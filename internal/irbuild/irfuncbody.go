@@ -879,7 +879,8 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 			if !ok {
 				return ir.NoTemp, kindInvalid, false, false
 			}
-			if never, isNever := bl.neverAs(part.Expr, src, k, kindString); isNever {
+			never, isNever := bl.neverAs(part.Expr, src, k, kindString)
+			if isNever {
 				// A hole of Infallible (`Debug.inspect(e)` in an arm no
 				// value reaches) renders nothing; it never completes.
 				src, k = never, kindString
@@ -895,20 +896,17 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 				bl.side(cp.Dst(), irScalarSide{k: k, copy: irCopyForce})
 				src = cp.Dst()
 			}
-			if k == kindString {
-				// The Display discipline is the IDENTITY on a String, which
-				// render.go names as "the one discipline whose answer for
-				// some kind is the operand unchanged", so a Render here would
-				// be a node whose consumer must recognise as a no-op.
+			if isNever {
 				parts = append(parts, src)
 				continue
 			}
-			if !irScalarLeafKind(k) && !isDecimalKind(k) {
-				if r, ok := bl.displayHole(part.Expr, src, k, mobile); ok {
-					parts = append(parts, r)
-					continue
-				}
-				// A hole displayHole cannot render declines here, naming
+			// The hole renders as the checker recorded (irdisplayhole.go).
+			// On a String that is the IDENTITY, which render.go names as
+			// "the one discipline whose answer for some kind is the operand
+			// unchanged", so no Render is built for it.
+			r, ok := bl.renderDisplay(part.Expr, src, k, bl.holeDisplay(part.Expr, k))
+			if !ok {
+				// A hole the record does not render declines here, naming
 				// the operand and its kind, rather than rendering it
 				// structurally, which would print a wrong string for a
 				// part with its own impl.
@@ -916,10 +914,7 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 					", which no Display rendering reaches")
 				return ir.NoTemp, kindInvalid, false, false
 			}
-			r := ir.NewRenderDisplay(bl.g.irNodePos(part.Expr), bl.f.NewTemp(), src)
-			bl.b.Append(r)
-			bl.side(r.Dst(), irScalarSide{k: kindString})
-			parts = append(parts, r.Dst())
+			parts = append(parts, r)
 		default:
 			bl.g.dc.note("an interpolation part of an unknown form")
 			return ir.NoTemp, kindInvalid, false, false
@@ -1613,14 +1608,14 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 	if len(t.Args) != 1 {
 		return no()
 	}
-	src, k, mobile, ok := bl.lower(t.Args[0])
+	src, k, _, ok := bl.lower(t.Args[0])
 	if ok {
 		src, k, ok = bl.typeOpenEmpty(t.Args[0], src, k)
 	}
 	debug := key == inspectKey
-	if ok && k.tag == tagNamed {
-		plan := bl.namedRenderPlan(k, debug)
-		if plan == nil && debug {
+	if ok && debug && k.tag == tagNamed {
+		plan := bl.namedDebugPlan(k)
+		if plan == nil {
 			// A std type whose Debug impl is a `host fn` (Dynamic).
 			plan = bl.stdHostDebugPlan(t.Args[0], src, k)
 		}
@@ -1648,7 +1643,7 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 	if ok && !debug && !irScalarLeafKind(k) && !isDecimalKind(k) {
 		// `io.print(xs)` over a container, a record or a tuple renders as
 		// its interpolation `"${xs}"` does.
-		if r, rendered := bl.displayHole(t.Args[0], src, k, mobile); rendered {
+		if r, rendered := bl.displayValue(t.Args[0], src, k); rendered {
 			c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), r)
 			bl.b.Append(c)
 			bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
@@ -1670,7 +1665,7 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 		if debug {
 			text, rendered = bl.debugOver(t.Args[0], src, k)
 		} else {
-			text, rendered = bl.displayHole(t.Args[0], src, k, true)
+			text, rendered = bl.displayValue(t.Args[0], src, k)
 		}
 		if !rendered {
 			return no()
@@ -1735,29 +1730,17 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind) (ir.Temp,
 	return v, ok
 }
 
-// namedRenderPlan calls a named value's local Display impl, as displayText
-// does, or a retained struct's or enum's Debug impl through the native named
-// inspector.
-func (bl *irScalarBuilder) namedRenderPlan(k kind, debug bool) *irQualPlan {
-	if debug {
-		if p := bl.stdDebugPlan(k); p != nil {
-			return p
-		}
-		if !irRetainedStructKind(k.def) && !irRetainedEnumKind(k.def) && !irCompositeDistinct(k.def) && !irWrappingDistinct(k.def) {
-			return nil
-		}
-		plan, _ := bl.structDebugPlan(k)
-		return plan
+// namedDebugPlan calls a retained struct's or enum's Debug impl through the
+// native named inspector, or std's.
+func (bl *irScalarBuilder) namedDebugPlan(k kind) *irQualPlan {
+	if p := bl.stdDebugPlan(k); p != nil {
+		return p
 	}
-	impl := bl.g.implsByIface["Display"][k]
-	if impl == nil || !impl.lowerable {
+	if !irRetainedStructKind(k.def) && !irRetainedEnumKind(k.def) && !irCompositeDistinct(k.def) && !irWrappingDistinct(k.def) {
 		return nil
 	}
-	it := impl.items["to_string"]
-	if it == nil || !it.lowerable || irImplSource(it) == nil || len(it.params) != 1 || it.params[0] != k || it.result != kindString {
-		return nil
-	}
-	return &irQualPlan{token: it, name: k.nomi() + ".to_string", result: kindString}
+	plan, _ := bl.structDebugPlan(k)
+	return plan
 }
 
 // irScalarLeafKind is the scalar domain this shape admits: Int, Float, Bool
