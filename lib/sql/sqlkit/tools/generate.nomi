@@ -332,9 +332,11 @@ fn sqlite_found(migrations: List<Input>, tokens: List<List<Token>>) -> Result<Fo
         })
     })
 
+    table_names = found.tables |> Iter.map(fn t -> t.name) |> Iter.to_list()
+
     queries =
         Iter.zip(tokens, found.statements)
-        |> Iter.map(fn (toks, s) -> columns(toks, s))
+        |> Iter.map(fn (toks, s) -> columns(toks, s, table_names))
         |> Iter.to_list()
 
     Ok(Found{tables, queries})
@@ -677,26 +679,16 @@ fn read_values(words: Vector<Token>, i: Int, acc: List<String>) -> Maybe<List<St
 }
 
 /// A query's result columns as SQLite describes them, or its error.
-fn columns(tokens: List<Token>, s: describe.Statement) -> Result<List<Column>, QueryError> {
+fn columns(
+    tokens: List<Token>,
+    s: describe.Statement,
+    tables: List<String>,
+) -> Result<List<Column>, QueryError> {
     if s.error != "" { return Err(QueryError{message: s.error, offset: s.offset}) }
 
-    // The tables an outer join may leave out: SQLite's plan marks each
-    // `LEFT-JOIN`; a RIGHT or FULL join may leave out any of them.
-    outer =
-        s.plan
-        |> Iter.filter(fn line -> "LEFT-JOIN" in line)
-        |> Iter.map(plan_alias)
-        |> Iter.to_list()
-
-    names = sqltext.table_names(tokens)
-
-    nullable_tables =
-        names
-        |> Iter.filter(fn (_, a) -> Iter.contains(outer, a))
-        |> Iter.map(fn (t, _) -> t)
-        |> Iter.to_list()
-
-    all_outer = sqltext.is_right_or_full_join(tokens)
+    // The tables an outer join may leave out, from SQLite's plan; None
+    // when it may leave out any of them.
+    outer = sqltext.outer_joined(tokens, s.plan, tables)
     items = sqltext.select_items(tokens) |> Iter.to_vector()
     aligned = Vector.length(items) == Iter.count(s.columns)
 
@@ -705,7 +697,11 @@ fn columns(tokens: List<Token>, s: describe.Statement) -> Result<List<Column>, Q
         |> Iter.with_index()
         |> Iter.map(fn (i, c) -> {
             from_table = c.table != "" and c.origin != ""
-            outer_joined = all_outer or Iter.contains(nullable_tables, c.table)
+
+            outer_joined = case outer {
+                Some(ts) -> Iter.contains(ts, c.table)
+                None -> True
+            }
 
             // SQLite declares no type for an expression; one `CAST` to a type
             // declares it, which is how a sum keeps its DECIMAL scale.
@@ -725,12 +721,4 @@ fn columns(tokens: List<Token>, s: describe.Statement) -> Result<List<Column>, Q
         })
         |> Iter.to_list()
     )
-}
-
-// The table a plan line names: `SEARCH u USING ...` names `u`.
-fn plan_alias(line: String) -> String {
-    case String.words(line) |> Iter.to_list() {
-        [_, name, ..] -> name
-        _ -> ""
-    }
 }

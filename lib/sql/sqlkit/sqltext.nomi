@@ -574,6 +574,68 @@ pub fn is_right_or_full_join(tokens: List<Token>) -> Bool {
     })
 }
 
+/// The tables of `tables`, a SQLite schema's, that an outer join of a
+/// query may leave out, from the `LEFT-JOIN` lines of its plan; `None`
+/// when any table may be left out. That is so for a `RIGHT` or `FULL`
+/// join, and for a `LEFT-JOIN` line that names no table of the query's own
+/// `FROM` and `JOIN` clauses: SQLite plans a view, a subquery or a CTE
+/// into the query, so the line names an alias written inside it, or the
+/// view, and a column it leaves out reads a table under it.
+//! plan = [
+//!     "SCAN u USING COVERING INDEX sqlite_autoindex_users_1",
+//!     "SEARCH o USING AUTOMATIC COVERING INDEX (user_id=?) LEFT-JOIN",
+//! ]
+//!
+//! direct = sqltext.tokens("SELECT u.email, o.id FROM users u LEFT JOIN orders o ON o.user_id = u.id")
+//! assert sqltext.outer_joined(direct, plan, ["orders", "users"]) == Some(["orders"])
+//!
+//! // `user_orders` is a view over the same LEFT JOIN.
+//! view = sqltext.tokens("SELECT d.email, d.id FROM user_orders d")
+//! assert sqltext.outer_joined(view, plan, ["orders", "users"]) == None
+//
+pub fn outer_joined(
+    tokens: List<Token>,
+    plan: List<String>,
+    tables: List<String>,
+) -> Maybe<List<String>> {
+    left =
+        plan
+        |> Iter.filter(fn line -> "LEFT-JOIN" in line)
+        |> Iter.map(plan_alias)
+        |> Iter.to_list()
+
+    // Each FROM or JOIN of a table, with the table as the schema spells it.
+    named =
+        table_names(tokens)
+        |> Iter.flat_map(fn (t, alias) -> {
+            Iter.find(tables, fn s -> String.lowercase(s) == String.lowercase(t))
+            |> Maybe.map(fn s -> (s, alias))
+            |> listed()
+        })
+        |> Iter.to_list()
+
+    known = Iter.all_match(left, fn a -> Iter.any_match(named, fn (_, alias) -> alias == a))
+
+    if is_right_or_full_join(tokens) or not known {
+        None
+    } else {
+        Some(
+            named
+            |> Iter.filter(fn (_, alias) -> Iter.contains(left, alias))
+            |> Iter.map(fn (t, _) -> t)
+            |> Iter.to_list()
+        )
+    }
+}
+
+// The table a plan line names: `SEARCH u USING ...` names `u`.
+fn plan_alias(line: String) -> String {
+    case String.words(line) |> Iter.to_list() {
+        [_, name, ..] -> name
+        _ -> ""
+    }
+}
+
 /// Whether `word` can be a Nomi field name: lower case letters, digits
 /// and `_`, not starting with a digit.
 //! assert sqltext.is_name("order_count")

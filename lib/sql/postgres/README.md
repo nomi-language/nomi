@@ -123,8 +123,9 @@ runs, with the `go` on `PATH` or the Go toolchain `nomi` downloads.
   is non-null only when it reads a `NOT NULL` column that no outer join of
   the statement can leave out, which the statement's generic plan shows
   (`EXPLAIN EXECUTE` under `plan_cache_mode = force_generic_plan`, so
-  Postgres 12 or later). It drops the scratch database before it answers,
-  also when it is cancelled.
+  Postgres 12 or later). A view's column is described through the view's
+  definition, as the table column that one reads. It drops the scratch
+  database before it answers, also when it is cancelled.
 - In the browser (the tour's wasm build) the Go side has no pgx: a page
   cannot open a TCP connection, so every call answers `Error.Connection`
   saying Postgres cannot be reached from the browser.

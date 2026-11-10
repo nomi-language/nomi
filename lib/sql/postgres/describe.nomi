@@ -38,7 +38,8 @@ pub struct Table {
 }
 
 /// A result column: its name, its type as Postgres writes it, the table
-/// column it reads (`""` for an expression), and whether it may be NULL:
+/// column it reads (`""` for an expression; for a view's column, the
+/// table column the view's column reads), and whether it may be NULL:
 /// an expression always may be, and a table column when it is not `NOT
 /// NULL` or an outer join may leave its table out.
 pub struct Column {
