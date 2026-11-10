@@ -380,8 +380,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	// (`a == b`); the VM compares them as it does a container.
 	bytes := !op.Ordering() && irByteValueKind(lk)
 	list = list || bytes
-	if elem, isRange := rangeElem(lk); isRange && !op.Ordering() && irRetainedRangeKind(lk) &&
-		(elem == kindInt || elem == kindFloat || elem == kindString) {
+	if !op.Ordering() && irScalarRangeKind(lk) {
 		// A Range over a scalar: its fields are scalars and a Maybe of one,
 		// so Range's Equatable and rt.Equal answer alike; the VM holds
 		// it as a container rt.Equal compares.
