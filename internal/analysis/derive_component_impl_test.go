@@ -158,7 +158,7 @@ func buildStdFileForDerive(t *testing.T, name, src string) []analysis.TypeError 
 	lib := loadStdlibOnce()
 	fa := analysis.BuildFileWithStdlibAtPath(nodes, lib.Primitives, lib.Modules, "", nil, "std/"+name+".nomi")
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
-	return analysis.CheckDeriveBounds(fa, nodes, fa.Program().ImplIndex)
+	return analysis.CheckDeriveBounds(fa, nodes, fa.Program().ImplIndex, nil)
 }
 
 // A derive in std over a component with no impl of the interface is an

@@ -323,7 +323,7 @@ func checkSourceWithStdlib(src string) (*analysis.FileAnalysis, []analysis.TypeE
 	// payload conformance recordings (e.g. (Float, Comparable) from
 	// `@derive Comparable enum Shape { Circle Float }`) on
 	// fa.ImplManifest so downstream consumers see them.
-	_ = analysis.CheckDeriveBounds(fa, nodes, fa.Program().ImplIndex)
+	_ = analysis.CheckDeriveBounds(fa, nodes, fa.Program().ImplIndex, nil)
 	// Collect builder-phase errors first, then the per-pass returns.
 	// Omitting fa.TypeErrors here previously made this helper blind to
 	// redeclaration and other builder-phase diagnostics.

@@ -61,7 +61,7 @@ func buildWithStdlibForDerive(src string) *analysis.FileAnalysis {
 	// (the common case) land on fa.TypeErrors. Idempotent re-walk —
 	// duplicate diagnostics from synth-band positions would be a
 	// regression, but this codepath is unit-test-only.
-	fa.TypeErrors = append(fa.TypeErrors, analysis.CheckDeriveBounds(fa, nodes, fa.Program().ImplIndex)...)
+	fa.TypeErrors = append(fa.TypeErrors, analysis.CheckDeriveBounds(fa, nodes, fa.Program().ImplIndex, nil)...)
 	analysis.BuildTypes(fa, nodes)
 	// CheckTypes populates fa.ImplManifest with call-site / generic-
 	// bound recordings; FinalizeCoherence then consumes the manifest

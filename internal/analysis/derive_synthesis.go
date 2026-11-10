@@ -1978,7 +1978,7 @@ func receiverTypeExpr(typeName string, typeParams []ast.TypeParam, line, col int
 // the squiggle lands on the offending interface name rather than on the
 // type decl. The message names the field/variant/payload so the user
 // knows exactly which component type lacks the impl.
-func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplIndex) []TypeError {
+func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis) []TypeError {
 	if fa == nil || impls == nil {
 		// Single-file path (BuildFileWithStdlib / buildTypesFromSource):
 		// no project-level impl index was built. The check would flag
@@ -2029,7 +2029,7 @@ func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplInd
 				ifaceName := st.Name
 				ifaceLine, ifaceCol := st.Line, st.Col
 				derivePos := Pos{File: fa.FilePath, Line: ifaceLine, Col: ifaceCol}
-				errs = append(errs, checkDeriveComponentTypes(fa, fa, impls, n, typeName, ifaceName, derivePos, typeParamSet)...)
+				errs = append(errs, checkDeriveComponentTypes(fa, fa, impls, fileOf, n, typeName, ifaceName, derivePos, typeParamSet)...)
 				// Synth bodies for Display/Debug emit StringInterp literals like
 				// "Some(${Iface.to_string(_v0)})". At runtime, evalStringInterp
 				// re-dispatches Display.to_string on the inner String parts
@@ -2090,7 +2090,7 @@ func CheckDeriveBounds(fa *FileAnalysis, nodes []ast.Node, impls *ProjectImplInd
 // another file's type (CheckForeignDeriveBounds): the impl, and so what its
 // body demands, is the deriving file's, and a check that rebuilds one file
 // and keeps the other must find each demand once, in the file it rebuilt.
-func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, typeNode ast.Node, typeName, ifaceName string, derivePos Pos, typeParamSet map[string]bool) []TypeError {
+func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, typeNode ast.Node, typeName, ifaceName string, derivePos Pos, typeParamSet map[string]bool) []TypeError {
 	var errs []TypeError
 	var report func(componentDesc, fieldName string, fieldPos Pos, te ast.TypeExpr)
 	report = func(componentDesc, fieldName string, fieldPos Pos, te ast.TypeExpr) {
@@ -2181,12 +2181,12 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 		// AttachStdlibProjectImpls), so no graceful-degradation branch
 		// is needed here — if we got past that guard, FinalizeCoherence
 		// is the diagnostic owner.
-		if deriveComponentHasEquality(fa, impls, baseName, ifaceName) {
+		if deriveComponentHasEquality(fa, impls, fileOf, baseName, ifaceName) {
 			// A declared type with equality and no impl of its own meets
 			// Equatable and Hashable by it, as a bound does
 			// (structural_bounds.go); its type arguments still must.
 			for _, ta := range typeArgs(te) {
-				errs = append(errs, recordDeriveTypeArg(fa, into, impls, ifaceName, ta, ctx, typeParamSet)...)
+				errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, ta, ctx, typeParamSet)...)
 			}
 			return
 		}
@@ -2206,7 +2206,7 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 			// recordings to the *current* field so the diagnostic points
 			// at the user's `w: Wrapper<C>` site, not Wrapper's synth.
 			for _, ta := range typeArgs(te) {
-				errs = append(errs, recordDeriveTypeArg(fa, into, impls, ifaceName, ta, ctx, typeParamSet)...)
+				errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, ta, ctx, typeParamSet)...)
 			}
 		}
 	}
@@ -2447,7 +2447,7 @@ func phantomTypeArgs(baseName string) bool {
 // own TypeArgs when the base type itself has an impl — same rationale as
 // the outer report closure's generic-instantiation recursion: the impl's
 // synth body will dispatch through each TypeArg slot too.
-func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, ifaceName string, te ast.TypeExpr, ctx *DeriveCtx, typeParamSet map[string]bool) []TypeError {
+func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, ifaceName string, te ast.TypeExpr, ctx *DeriveCtx, typeParamSet map[string]bool) []TypeError {
 	if te == nil {
 		return nil
 	}
@@ -2464,10 +2464,10 @@ func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, ifaceN
 		// Existential at the inner position — runtime resolves.
 		return nil
 	}
-	if deriveComponentHasEquality(fa, impls, baseName, ifaceName) {
+	if deriveComponentHasEquality(fa, impls, fileOf, baseName, ifaceName) {
 		var errs []TypeError
 		for _, ta := range typeArgs(te) {
-			errs = append(errs, recordDeriveTypeArg(fa, into, impls, ifaceName, ta, ctx, typeParamSet)...)
+			errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, ta, ctx, typeParamSet)...)
 		}
 		return errs
 	}
@@ -2483,7 +2483,7 @@ func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, ifaceN
 	// each layer of its TypeArgs in turn.
 	if hasInterfaceImpl(fa, impls, baseName, ifaceName) && !phantomTypeArgs(baseName) {
 		for _, inner := range typeArgs(te) {
-			errs = append(errs, recordDeriveTypeArg(fa, into, impls, ifaceName, inner, ctx, typeParamSet)...)
+			errs = append(errs, recordDeriveTypeArg(fa, into, impls, fileOf, ifaceName, inner, ctx, typeParamSet)...)
 		}
 	}
 	return errs
@@ -2496,16 +2496,16 @@ func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, ifaceN
 // equality. Types are not resolved when derives are checked, so this reads
 // the declarations: a component has equality when it is no function type,
 // no Iter and no host type without an `impl Equatable`, at any depth.
-func deriveComponentHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, baseName, ifaceName string) bool {
+func deriveComponentHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, baseName, ifaceName string) bool {
 	if ifaceName != "Equatable" && ifaceName != "Hashable" || hasInterfaceImpl(fa, impls, baseName, ifaceName) {
 		return false
 	}
-	return deriveDeclHasEquality(fa, impls, baseName, map[string]bool{})
+	return deriveDeclHasEquality(fa, impls, fileOf, baseName, map[string]bool{})
 }
 
 // deriveDeclHasEquality reports whether the declaration baseName names has
 // equality: its own `impl Equatable`, or components that all have it.
-func deriveDeclHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, baseName string, seen map[string]bool) bool {
+func deriveDeclHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, baseName string, seen map[string]bool) bool {
 	if hasInterfaceImpl(fa, impls, baseName, "Equatable") || seen[baseName] {
 		return true
 	}
@@ -2520,6 +2520,10 @@ func deriveDeclHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, baseName s
 	if sym.Resolved != nil {
 		sym = sym.Resolved
 	}
+	// The declaration's parts name types in the file that declares it,
+	// which the deriving file may not import: an `embeds Spot` of another
+	// file's enum is that file's Spot.
+	fa = declaringFile(fa, fileOf, sym)
 	params := map[string]bool{}
 	var parts []ast.TypeExpr
 	switch d := sym.Node.(type) {
@@ -2551,16 +2555,28 @@ func deriveDeclHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, baseName s
 		return false
 	}
 	for _, te := range parts {
-		if !deriveTypeHasEquality(fa, impls, te, params, seen) {
+		if !deriveTypeHasEquality(fa, impls, fileOf, te, params, seen) {
 			return false
 		}
 	}
 	return true
 }
 
+// declaringFile answers the analysis of the file that declares sym, a
+// type of the program's own files, which fileOf finds by path, or fa.
+func declaringFile(fa *FileAnalysis, fileOf func(path string) *FileAnalysis, sym *Symbol) *FileAnalysis {
+	if fileOf == nil || sym == nil || sym.SourceFile == "" || sym.SourceFile == fa.FilePath {
+		return fa
+	}
+	if decl := fileOf(sym.SourceFile); decl != nil && decl.ModuleScope != nil {
+		return decl
+	}
+	return fa
+}
+
 // deriveTypeHasEquality reports whether te, a component type written in a
 // declaration whose type parameters are params, has equality.
-func deriveTypeHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, te ast.TypeExpr, params map[string]bool, seen map[string]bool) bool {
+func deriveTypeHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf func(path string) *FileAnalysis, te ast.TypeExpr, params map[string]bool, seen map[string]bool) bool {
 	if te == nil {
 		return true
 	}
@@ -2569,7 +2585,7 @@ func deriveTypeHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, te ast.Typ
 	}
 	if parts, ok := structuralDeriveParts(te, "Equatable"); ok {
 		for _, p := range parts {
-			if !deriveTypeHasEquality(fa, impls, p, params, seen) {
+			if !deriveTypeHasEquality(fa, impls, fileOf, p, params, seen) {
 				return false
 			}
 		}
@@ -2580,14 +2596,14 @@ func deriveTypeHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, te ast.Typ
 		return true
 	}
 	for _, ta := range typeArgs(te) {
-		if !deriveTypeHasEquality(fa, impls, ta, params, seen) {
+		if !deriveTypeHasEquality(fa, impls, fileOf, ta, params, seen) {
 			return false
 		}
 	}
 	if isInterfaceTypeName(fa, baseName) {
 		return baseName != "Iter"
 	}
-	return deriveDeclHasEquality(fa, impls, baseName, seen)
+	return deriveDeclHasEquality(fa, impls, fileOf, baseName, seen)
 }
 
 // deriveComponentOrigin is the build key of the file that declares the

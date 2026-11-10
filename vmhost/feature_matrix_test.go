@@ -1490,14 +1490,6 @@ var mxCheckerRules = []mxCheckerRule{
 		why: "an Int literal is a Byte only where a Byte is expected of it; a context that types it first makes it an Int, " +
 			"and an Int never becomes a Byte where one is later required"},
 	{match: func(c mxCell) bool {
-		return mxHasWrap(c, "derived Debug and equality") && c.place.name == "declarations in another file" &&
-			c.f.typ == "Shape"
-	},
-		want: "no impl of `Equatable` for `Shape`",
-		why: "a checker inconsistency: a struct deriving Equatable over a field of an `embeds` enum with no Equatable impl " +
-			"checks when the enum is declared in the same file (equality bounds, spec §5) and is rejected when it is " +
-			"declared in another; one of the two is wrong"},
-	{match: func(c mxCell) bool {
 		return (mxHasWrap(c, "derived Debug and equality") || mxHasWrap(c, "derived JSON")) && c.f.tags.has(tagFn|tagIter)
 	},
 		want: "no impl of `Equatable`|does not require Equatable",
