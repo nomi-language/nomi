@@ -13997,8 +13997,10 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	// type or its impls answer it: that would read a type the file cannot
 	// see. The access stays untyped, as with no such type in the program.
 	// A type parameter is no such name: checking it reports nothing, so
-	// the owner counts as unbound only when checking it reported so.
-	if ident, bare := n.Object.(*ast.TypeIdent); bare && tqTypeName != "" && c.reportedUndefinedOwner(ident) {
+	// the owner counts as unbound only when checking it reported so. An
+	// import that brought in nothing (`users.{Admin}` with no module
+	// `users`) binds the name to no type either.
+	if ident, bare := n.Object.(*ast.TypeIdent); bare && tqTypeName != "" && (c.reportedUndefinedOwner(ident) || c.importedNothing(ident.Name)) {
 		tqTypeName = ""
 	}
 	if tqTypeName != "" && !c.dottedInterfaceFunction(n) {
@@ -19946,6 +19948,21 @@ func (c *checker) lookupTypeMethodSymbol(typeName, method, origin string) *Symbo
 		c.recordTypeMethodModule(typeName, method)
 	}
 	return sym
+}
+
+// importedNothing reports whether name is bound at module scope by an
+// import that resolved to no symbol: one from a module that does not exist
+// or that exports no such name. The import reports the failure.
+func (c *checker) importedNothing(name string) bool {
+	if c.fa.ModuleScope == nil {
+		return false
+	}
+	sym := c.fa.ModuleScope.Lookup(name)
+	if sym == nil || sym.Resolved != nil || sym.Kind != SymbolBinding {
+		return false
+	}
+	_, imported := sym.Node.(*ast.ImportStmt)
+	return imported
 }
 
 // reportedUndefinedOwner reports whether checking ident, the owner of a
