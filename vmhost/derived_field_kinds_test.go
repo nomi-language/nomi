@@ -55,6 +55,47 @@ fn main() {
 	}
 }
 
+// A field, and a variant's payload, typed by an alias of a Map type: the
+// derived FromJson decodes it through the alias as a type argument
+// (`FromJson.from_json<Counts>`), since the checker refuses an alias as a
+// call's owner, and ToJson encodes it.
+func TestRun_DerivedJsonOverAFieldOfAMapAlias(t *testing.T) {
+	out := runOutput(t, `import std::io
+import std::json.{FromJson, Json, ToJson}
+
+typealias Key String
+typealias Counts Map<Key, Int>
+
+struct Tally {
+    counts: Counts
+}
+
+enum Event {
+    Counted(Counts)
+    Cleared
+}
+
+derive Equatable for Tally
+derive ToJson for Tally
+derive FromJson for Tally
+derive Equatable for Event
+derive ToJson for Event
+derive FromJson for Event
+
+fn main() {
+    t = Tally{counts: %{"a" => 1, "b" => 2}}
+    io.print(Json.to_string(ToJson.to_json(t)))
+    io.print(Debug.inspect(FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)))
+    e = Event.Counted(%{"c" => 3})
+    io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(e)) == Ok(e)))
+    io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj(%{})))))
+}
+`)
+	if want := "{\"counts\":{\"a\":1,\"b\":2}}\nTrue\nTrue\nTrue\n"; out != want {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+}
+
 // An owner function's generic argument written as a struct literal whose
 // field is a value an enum embeds, where the call's result is expected as
 // the enum: the checker instantiates the function at the enum, and the

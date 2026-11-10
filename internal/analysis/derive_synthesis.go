@@ -91,6 +91,10 @@ var synthSupportNames = map[string]bool{
 
 type deriveOptions struct {
 	RenameAll string
+	// aliases is the site's (synthSite.aliases): the typealiases the
+	// deriving file declares, which a derived FromJson names as a type
+	// argument rather than as a call's owner.
+	aliases map[string]bool
 }
 
 func defaultDeriveOptions() deriveOptions {
@@ -327,6 +331,22 @@ type synthSite struct {
 	// inner value the variant pattern binds, so the enum renders the embedded
 	// value as the embedded type renders itself (`Id(5)`, not `5`).
 	wrapping map[string]bool
+	// aliases names the file's typealiases (`typealias Counts Map<Key,
+	// Int>`). A derived FromJson decodes a field of one as a user does,
+	// `FromJson.from_json<Counts>(json)`: an alias is no call's owner.
+	aliases map[string]bool
+}
+
+// typeAliasNames is the set of typealiases among a file's nodes. See
+// synthSite.aliases.
+func typeAliasNames(nodes []ast.Node) map[string]bool {
+	out := map[string]bool{}
+	for _, n := range nodes {
+		if ta, ok := n.(*ast.TypeAlias); ok {
+			out[ta.Name] = true
+		}
+	}
+	return out
 }
 
 // wrappingDistincts is the set of wrapping distinct types among a file's
@@ -398,12 +418,14 @@ func IsSynthesizedLine(line int) bool {
 func SynthesizeDerives(nodes []ast.Node) ([]ast.Node, []TypeError) {
 	prior := existingDerivedImpls(nodes)
 	wrapping := wrappingDistincts(typeDeclsInNodeList(nodes))
+	aliases := typeAliasNames(nodes)
 	var synthesized []ast.Node
 	var errs []TypeError
 	index := sourceIndices(nodes)
 	for i, n := range nodes {
 		site := synthSiteOf(index[i], n)
 		site.wrapping = wrapping
+		site.aliases = aliases
 		decls, decErrs := processTypeDeclDeriveDecorators(n, site, prior)
 		synthesized = append(synthesized, decls...)
 		errs = append(errs, decErrs...)
@@ -743,6 +765,7 @@ func synthesizeDeriveFor(ifaceName string, typeNode ast.Node, options ast.Node, 
 	typeNode = withoutRepeatedNames(typeNode)
 	var fns []ast.Node
 	opts := parseDeriveOptionsForSynthesis(ifaceName, options)
+	opts.aliases = site.aliases
 	switch ifaceName {
 	case "Equatable":
 		fns = synthesizeDeriveEquatable(typeNode, site)
@@ -3883,7 +3906,7 @@ func fromJsonBody(typeNode ast.Node, opts deriveOptions, line, col int) []ast.No
 	case *ast.StructDef:
 		return []ast.Node{exprStmt(fromJsonStructExpr(t, opts, line, col), line, col)}
 	case *ast.TypeDef:
-		return fromJsonDistinctStmts(t, line, col)
+		return fromJsonDistinctStmts(t, opts, line, col)
 	case *ast.ExternType:
 		return []ast.Node{exprStmt(okCall(&ast.TypeIdent{Name: t.Name, Line: line, Col: col}, line, col), line, col)}
 	case *ast.EnumDef:
@@ -4025,7 +4048,7 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 			fail = errCall(jsonShapePrepend(jsonShapePrepend(identExpr("__err", line, col), segment, line, col), v.Name, line, col), line, col)
 		}
 		return &ast.Case{
-			Value: fromJsonCallForType(te, subject, line, col),
+			Value: fromJsonCallForType(te, subject, opts, line, col),
 			Branches: []ast.CaseBranch{
 				{Pattern: enumBindPattern("Ok", bind, line, col), Body: then, Line: line, Col: col},
 				{Pattern: enumBindPattern("Err", "__err", line, col), Body: fail, Line: line, Col: col},
@@ -4148,7 +4171,7 @@ func fromJsonStructFieldsExpr(fields []ast.StructField, build func([]ast.StructF
 	})
 	rest := fromJsonStructFieldsExpr(fields, build, opts, idx+1, nextDecoded, line, col)
 	decodePresent := &ast.Case{
-		Value: fromJsonCallForType(field.TypeAnnotation, identExpr(jvName, line, col), line, col),
+		Value: fromJsonCallForType(field.TypeAnnotation, identExpr(jvName, line, col), opts, line, col),
 		Branches: []ast.CaseBranch{
 			{
 				Pattern: enumBindPattern("Ok", valueName, line, col),
@@ -4203,7 +4226,7 @@ func fromJsonStructFieldsExpr(fields []ast.StructField, build func([]ast.StructF
 			Col:   col,
 		})
 		missing = &ast.Case{
-			Value: fromJsonHookForType(field.TypeAnnotation, "from_missing", nil, line, col),
+			Value: fromJsonHookForType(field.TypeAnnotation, "from_missing", nil, opts, line, col),
 			Branches: []ast.CaseBranch{
 				{
 					Pattern: enumBindPattern("Some", missingName, line, col),
@@ -4243,13 +4266,13 @@ func fromJsonStructFieldsExpr(fields []ast.StructField, build func([]ast.StructF
 	}
 }
 
-func fromJsonDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
+func fromJsonDistinctStmts(t *ast.TypeDef, opts deriveOptions, line, col int) []ast.Node {
 	if t.InnerTypeExpr == nil {
 		return []ast.Node{exprStmt(okCall(&ast.TypeIdent{Name: t.Name, Line: line, Col: col}, line, col), line, col)}
 	}
 	innerName := "inner"
 	body := &ast.Case{
-		Value: fromJsonCallForType(t.InnerTypeExpr, identExpr("json", line, col), line, col),
+		Value: fromJsonCallForType(t.InnerTypeExpr, identExpr("json", line, col), opts, line, col),
 		Branches: []ast.CaseBranch{
 			{
 				Pattern: enumBindPattern("Ok", innerName, line, col),
@@ -4320,16 +4343,19 @@ func toJsonFieldCall(arg ast.Node, line, col int) ast.Node {
 	return qualifiedCall("ToJson", "to_json_field", []ast.Node{arg}, line, col)
 }
 
-func fromJsonCallForType(target ast.TypeExpr, arg ast.Node, line, col int) ast.Node {
-	return fromJsonHookForType(target, "from_json", []ast.Node{arg}, line, col)
+func fromJsonCallForType(target ast.TypeExpr, arg ast.Node, opts deriveOptions, line, col int) ast.Node {
+	return fromJsonHookForType(target, "from_json", []ast.Node{arg}, opts, line, col)
 }
 
 // fromJsonHookForType is `Target.method(args)`, a call of FromJson's
 // method at the type target.
-func fromJsonHookForType(target ast.TypeExpr, method string, args []ast.Node, line, col int) ast.Node {
-	if typeExprHoldsAnonStruct(target) {
-		// An anonymous struct type is no expression to call through:
-		// `FromJson.from_json<.{x: Int}>(json)`.
+func fromJsonHookForType(target ast.TypeExpr, method string, args []ast.Node, opts deriveOptions, line, col int) ast.Node {
+	if typeExprHoldsAnonStruct(target) || namesTypeAlias(target, opts.aliases) {
+		// An anonymous struct type is no expression to call through, and
+		// a typealias is no call's owner (the checker refuses
+		// `Counts.from_json`), so the type is the call's type argument:
+		// `FromJson.from_json<.{x: Int}>(json)`,
+		// `FromJson.from_json<Counts>(json)`.
 		if ta, ok := cloneTypeExpr(target, line, col); ok {
 			return &ast.Call{
 				Func:     fieldAccess(&ast.TypeIdent{Name: "FromJson", Line: line, Col: col}, method, line, col),
@@ -4346,6 +4372,18 @@ func fromJsonHookForType(target ast.TypeExpr, method string, args []ast.Node, li
 		Line: line,
 		Col:  col,
 	}
+}
+
+// namesTypeAlias reports whether te names one of aliases, bare or with
+// type arguments.
+func namesTypeAlias(te ast.TypeExpr, aliases map[string]bool) bool {
+	switch t := te.(type) {
+	case *ast.SimpleType:
+		return aliases[t.Name]
+	case *ast.GenericType:
+		return aliases[t.Name]
+	}
+	return false
 }
 
 // jsonModuleAlias is the name derived ToJson and FromJson code reaches
