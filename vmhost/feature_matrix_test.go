@@ -7,6 +7,7 @@ import (
 	"math/rand"
 	"os"
 	"regexp"
+	"runtime"
 	rdebug "runtime/debug"
 	"sort"
 	"strings"
@@ -84,15 +85,18 @@ import (
 // rule. A gap only a std module's tests reach names the module in its
 // `std` field, and its reproducer is the text appended to it.
 //
-// The pairs (each feature in each context, shell and placement alone) all
-// run under plain `go test`. The triples (a fragile feature in a fragile
-// context and one more) are many more: every mxTripleSample-th runs by
-// default, NOMI_MATRIX=full runs them all (about 11 minutes), and
-// TestFeatureContextMatrixRotating checks 60 more that change every UTC
-// day. NOMI_MATRIX_ONLY=<text> checks only the cells whose name contains
-// text, such as "unit × with" or "std module", in either size. A std
-// placement's cell checks a whole std module, about five times a program
-// cell's cost, which is two fifths of the default run.
+// Plain `go test` runs in about 30 seconds, a per-change check. The pairs
+// (each feature in each context, shell and placement alone) all run, but
+// for a std placement's: its cell checks and lowers a whole std module,
+// about five times a program cell's cost, so only every mxStdSample-th
+// runs. The triples (a fragile feature in a fragile context and one more)
+// are many more: every mxTripleSample-th runs, and of a std placement's
+// every mxStdSample-th of those (mxSample). NOMI_MATRIX=full runs every
+// cell (several minutes), and TestFeatureContextMatrixRotating checks 60
+// more triples that change every UTC day. NOMI_MATRIX_ONLY=<text> checks
+// only the cells whose name contains text, such as "unit × with" or "std
+// module", in either size. Cells are checked on every CPU at once and
+// reported in order.
 //
 // To extend it, add one entry to mxFeatures, mxWraps (with its mxTyping),
 // mxShells or mxPlacements. A feature the type system cannot put in some
@@ -126,9 +130,6 @@ const mxUnsolved = "not locally determined|is not determined"
 // mxRows matches the rejection of `subtests` rows whose type has an open
 // part.
 const mxRows = "the type of the rows of `subtests` is not determined"
-
-// mxStdRows is the same rejection in a std module's test.
-const mxStdRows = "`subtests` runs its body once per element of what it is given, which must be something `Iter` accepts"
 
 type mxTags uint32
 
@@ -1490,20 +1491,6 @@ var mxCheckerRules = []mxCheckerRule{
 		why: "an Int literal is a Byte only where a Byte is expected of it; a context that types it first makes it an Int, " +
 			"and an Int never becomes a Byte where one is later required"},
 	{match: func(c mxCell) bool {
-		return mxHasWrap(c, "derived Debug and equality") && c.place.name == "declarations in another file" &&
-			c.f.typ == "Shape"
-	},
-		want: "no impl of `Equatable` for `Shape`",
-		why: "a checker inconsistency: a struct deriving Equatable over a field of an `embeds` enum with no Equatable impl " +
-			"checks when the enum is declared in the same file (equality bounds, spec §5) and is rejected when it is " +
-			"declared in another; one of the two is wrong"},
-	{match: func(c mxCell) bool {
-		return c.place.std != "" && (mxHasWrap(c, "derived Debug and equality") || mxHasWrap(c, "derived JSON")) && c.f.tags.has(tagFn)
-	},
-		hole: true,
-		why: "in a std module the derive's field check admits a function field, which a program's file rejects " +
-			"(knownLoweringGaps \"derive Equatable over a function field in a std module\")"},
-	{match: func(c mxCell) bool {
 		return (mxHasWrap(c, "derived Debug and equality") || mxHasWrap(c, "derived JSON")) && c.f.tags.has(tagFn|tagIter)
 	},
 		want: "no impl of `Equatable`|does not require Equatable",
@@ -1527,18 +1514,20 @@ func mxHasWrap(c mxCell, name string) bool {
 
 // mxJsonable reports whether the checker admits a field of type typ in a
 // struct deriving ToJson and FromJson: std's scalars and containers of
-// them, and an anonymous struct of them. It admits a tuple and a Map of any
-// key too, which the spec rejects (§12 *Bounds and dispatch in generic
-// code*: a tuple implements neither; std's ToJson is for Map<String, V>
-// alone); the
-// builder then declines (knownLoweringGaps "derive ToJson over a tuple
-// field", "derive ToJson over a Map with a non-String key").
+// them, a Map keyed by String, and an anonymous struct of them. A tuple
+// implements neither (spec §12 *Tuples, anonymous structs and functions*),
+// and std's impls are for Map<String, V> alone.
 func mxJsonable(typ string) bool {
-	if strings.Contains(typ, "->") {
+	if strings.Contains(typ, "->") || strings.Contains(typ, "(") {
 		return false
 	}
 	t := regexp.MustCompile(`\w+:`).ReplaceAllString(typ, "")
-	t = regexp.MustCompile(`Map<\w+, `).ReplaceAllString(t, "Map<")
+	for _, key := range regexp.MustCompile(`Map<(\w+)`).FindAllStringSubmatch(t, -1) {
+		if key[1] != "String" {
+			return false
+		}
+	}
+	t = strings.ReplaceAll(t, "Map<String, ", "Map<")
 	for _, id := range mxIdent.FindAllString(t, -1) {
 		switch id {
 		case "Int", "Float", "Decimal", "String", "Bool", "List", "Vector", "Set", "Map", "Maybe":
@@ -1631,12 +1620,6 @@ var mxKnown = []struct {
 	gap   string
 	match func(c mxCell) bool
 }{
-	{"derive ToJson over a tuple field", func(c mxCell) bool {
-		return mxHasWrap(c, "derived JSON") && strings.HasPrefix(c.f.typ, "(")
-	}},
-	{"derive ToJson over a Map with a non-String key", func(c mxCell) bool {
-		return mxHasWrap(c, "derived JSON") && strings.HasPrefix(c.f.typ, "Map<") && !strings.HasPrefix(c.f.typ, "Map<String,")
-	}},
 	{"a derived Equatable over a Range field", func(c mxCell) bool {
 		return mxHasWrap(c, "derived Debug and equality") && strings.HasPrefix(c.f.typ, "Range<")
 	}},
@@ -1650,20 +1633,6 @@ var mxKnown = []struct {
 		for i, w := range c.wraps {
 			if w.name == "owner generic function argument" {
 				return c.f.tags.has(tagWidens) && mxLaterGives(c, i+1)
-			}
-		}
-		return false
-	}},
-	// The checker leaves the nested fn untyped, and the builder declines
-	// some of what it holds for want of the types.
-	{"a fn nested in an impl function, a parameter default or another file's interface default", func(c mxCell) bool {
-		for i, w := range c.wraps[:max(len(c.wraps)-1, 0)] {
-			if w.name == "nested function" {
-				switch c.wraps[i+1].name {
-				case "owner generic function body", "interface default of another file", "interface default",
-					"parameter default of another file", "parameter default":
-					return true
-				}
 			}
 		}
 		return false
@@ -1726,12 +1695,6 @@ func checkCellAlone(dir string, c mxCell) mxOutcome {
 func checkStdCell(c mxCell) (out mxOutcome) {
 	src, from := c.stdSource()
 	wantReject, why, _ := mxExpectedRejection(c)
-	if wantReject != "" && strings.HasPrefix(c.shell.name, "subtests") {
-		// In a std module the checker reports rows with an open part as
-		// rows `Iter` does not accept (`got List<Maybe<_>>`), where a
-		// program's file says their type is not determined.
-		wantReject += "|" + mxStdRows
-	}
 	lo, k := checkStdLowers(c.place.std, src, from)
 	if o, done := mxCheckOutcome(lo, wantReject, why, c.place.std); done {
 		return o
@@ -1970,7 +1933,37 @@ func mxDedupe(cells []mxCell) []mxCell {
 
 // mxTripleSample is the share of the triples plain `go test` checks: every
 // mxTripleSample-th, from a fixed start.
-const mxTripleSample = 12
+const mxTripleSample = 120
+
+// mxStdSample is how much harder plain `go test` samples the cells of a std
+// placement, each of which checks and lowers a whole std module: every
+// mxStdSample-th of the pairs, and of the triples it would otherwise check.
+const mxStdSample = 20
+
+// mxSample answers every every-th of cells, and every (every ×
+// mxStdSample)-th of those of a std placement, each counted from a fixed
+// start, or all of them when full.
+func mxSample(cells []mxCell, every int, full bool) []mxCell {
+	if full {
+		return cells
+	}
+	var out []mxCell
+	plain, std := 0, 0
+	for _, c := range cells {
+		if c.place.std != "" {
+			if std%(every*mxStdSample) == 0 {
+				out = append(out, c)
+			}
+			std++
+			continue
+		}
+		if plain%every == 0 {
+			out = append(out, c)
+		}
+		plain++
+	}
+	return out
+}
 
 // checkCells checks cells, reporting each failure with its source, and
 // logs the tally.
@@ -1979,14 +1972,40 @@ func checkCells(t *testing.T, cells []mxCell, failure func(i int) string) {
 	only := os.Getenv("NOMI_MATRIX_ONLY")
 	tally := map[string]int{}
 	start := time.Now()
-	checked := 0
+	var picked []int
 	for i, c := range cells {
-		name := c.name()
-		if only != "" && !strings.Contains(name, only) {
-			continue
+		if only == "" || strings.Contains(c.name(), only) {
+			picked = append(picked, i)
 		}
-		checked++
-		o := checkCell(t.TempDir(), c)
+	}
+	checked := len(picked)
+	// Cells are independent programs, checked on every CPU at once and
+	// reported in order.
+	outcomes := make([]mxOutcome, len(picked))
+	dirs := make([]string, len(picked))
+	for j := range picked {
+		dirs[j] = t.TempDir()
+	}
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range runtime.GOMAXPROCS(0) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := range next {
+				outcomes[j] = checkCell(dirs[j], cells[picked[j]])
+			}
+		}()
+	}
+	for j := range picked {
+		next <- j
+	}
+	close(next)
+	wg.Wait()
+	for j, i := range picked {
+		c := cells[i]
+		name := c.name()
+		o := outcomes[j]
 		key := o.class
 		if o.gap != "" {
 			key += " (known: " + o.gap + ")"
@@ -2055,11 +2074,12 @@ func mxFormat(src string) (string, error) {
 	return b.String(), nil
 }
 
-// TestFeatureContextMatrix (about two minutes) checks every pair and every
-// mxTripleSample-th triple, from a fixed start. Each cell's program must be
-// rejected with the text the matrix expects, or lower and print the
-// feature's value. NOMI_MATRIX=full checks every triple (about 11 minutes),
-// and NOMI_MATRIX_ONLY=<text> the cells whose name holds the text. It also
+// TestFeatureContextMatrix (about 30 seconds) checks every pair and every
+// mxTripleSample-th triple, from a fixed start, and of the cells of a std
+// placement every mxStdSample-th of those (mxSample). Each cell's program
+// must be rejected with the text the matrix expects, or lower and print the
+// feature's value. NOMI_MATRIX=full checks every cell, and
+// NOMI_MATRIX_ONLY=<text> the cells whose name holds the text. It also
 // fails for an mxKnown entry whose gap no knownLoweringGaps or
 // knownCheckerGaps entry pins. Findings are pinned in
 // lowering_gaps_matrix_test.go.
@@ -2072,19 +2092,14 @@ func TestFeatureContextMatrix(t *testing.T) {
 	}
 	pairs, triples := mxPairs(), mxTriples()
 	full := os.Getenv("NOMI_MATRIX") == "full"
-	var sample []mxCell
-	for i, c := range triples {
-		if full || i%mxTripleSample == 0 {
-			sample = append(sample, c)
-		}
-	}
 	t.Logf("matrix: %d features, %d wrapping contexts, %d more shells, %d more placements; %d pairs, %d triples, checking %s",
 		len(mxFeatures), len(mxWraps), len(mxShells)-1, len(mxPlacements)-1, len(pairs), len(triples),
-		map[bool]string{true: "all", false: fmt.Sprintf("every %dth triple", mxTripleSample)}[full])
+		map[bool]string{true: "all", false: fmt.Sprintf("every pair and every %dth triple, and every %dth of those in a std module",
+			mxTripleSample, mxStdSample)}[full])
 	t.Log("pairs:")
-	checkCells(t, pairs, nil)
+	checkCells(t, mxSample(pairs, 1, full), nil)
 	t.Log("triples:")
-	checkCells(t, sample, nil)
+	checkCells(t, mxSample(triples, mxTripleSample, full), nil)
 }
 
 // mxPinned reports whether a known gap list holds the gap named name.

@@ -1,7 +1,5 @@
 package vmhost
 
-import "regexp"
-
 // matrixLoweringGaps are the gaps the feature × context matrix found
 // (feature_matrix_test.go): programs the front end accepts and the builder
 // declines or panics on, each pinned by a minimal reproducer. They join
@@ -50,30 +48,6 @@ var matrixLoweringGaps = []loweringGap{
 			"test \"matrix\" {\n    assert FromJson.from_json<Jq>(ToJson.to_json(Jq{a: 2})) == Ok(Jq{a: 2})\n}\n",
 	},
 	{
-		name: "derive Equatable over a function field in a std module",
-		fix: "checker: in a std module the derive's field check admits a function field, which a program's file rejects " +
-			"(no impl of `Equatable` for `(Int) -> Int`); the derived body then declines",
-		std:    "presence",
-		reason: "qualified call, Type.method: Equatable.equal", alsoSkip: []string{"qualified call, Type.method: Hashable.hash"},
-		src: "struct Drv {\n    v: (Int) -> Int\n}\n\nderive Equatable for Drv\n\ntest \"matrix\" {\n    d = Drv{v: fn n: Int -> n + 1}\n    assert d == d\n}\n",
-	},
-	{
-		name: "derive ToJson over a tuple field",
-		fix: "checker: a tuple implements neither ToJson nor FromJson (spec §12 *Bounds and dispatch in generic code*), " +
-			"and the derive's field check admits one",
-		reason: "ToJson.to_json_field<(Int, String)>", noSkip: true,
-		src: "import std::io\nimport std::json.{Json, ToJson}\n\nstruct Jsn {\n    v: (Int, String)\n}\n\n" +
-			"derive ToJson for Jsn\n\nfn main() {\n    io.print(Json.encode(ToJson.to_json(Jsn{v: (1, \"a\")})))\n}\n",
-	},
-	{
-		name: "derive ToJson over a Map with a non-String key",
-		fix: "checker: std's ToJson and FromJson are for Map<String, V> alone, and the derive's field check admits a " +
-			"Map<Int, Int> or Map<Show, Int>",
-		reason: "ToJson.to_json_field<Map<Int, Int>>", noSkip: true,
-		src: "import std::io\nimport std::json.{Json, ToJson}\n\nstruct Jsn {\n    v: Map<Int, Int>\n}\n\n" +
-			"derive ToJson for Jsn\n\nfn main() {\n    io.print(Json.encode(ToJson.to_json(Jsn{v: %{1 => 2}})))\n}\n",
-	},
-	{
 		name:   "a derived Equatable over a Range field",
 		fix:    "builder: the derived equal compares a Range<Int> field through Equatable.equal, which declines",
 		reason: "qualified call, Type.method: Equatable.equal", noSkip: true,
@@ -106,21 +80,6 @@ var matrixLoweringGaps = []loweringGap{
 	},
 }
 
-// matrixCheckerGaps are the expressions the matrix found the checker
-// leaving without a type. They join knownCheckerGaps.
-var matrixCheckerGaps = []checkerGap{
-	{
-		name: "a fn nested in an impl function, a parameter default or another file's interface default",
-		fix: "type the body and the call of a `fn` declared inside an impl block's function, a parameter's default " +
-			"or an interface default inherited in another file, as one nested in a top-level fn is",
-		match: regexp.MustCompile("`(j = 1|j \\+ 1|inner\\(\\))`"),
-		src: "import std::io\n\nfn far(k: Int, a: Int = {\n    fn inner() -> Int {\n        j = 1\n        j + 1\n    }\n    inner()\n}) -> Int {\n    _ = k\n    a\n}\n\n" +
-			"struct Mk {\n    v: Int\n}\n\nimpl Mk {\n    pub fn make(_o: Mk) -> Int {\n        fn inner() -> Int {\n            j = 1\n            j + 1\n        }\n        inner()\n    }\n}\n\n" +
-			"fn main() {\n    io.print(Debug.inspect(far(0) + Mk.make(Mk{v: 0})))\n}\n",
-	},
-}
-
 func init() {
 	knownLoweringGaps = append(knownLoweringGaps, matrixLoweringGaps...)
-	knownCheckerGaps = append(knownCheckerGaps, matrixCheckerGaps...)
 }

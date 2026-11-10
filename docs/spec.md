@@ -6908,6 +6908,12 @@ fn main() {
   (`FromJson.from_json<User>(value)`) or an expected type. `Json.encode_as` and
   `Json.decode_as` convert and encode or decode in one call
   ([std::json](/reference/json/)).
+- std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a
+  JSON object's keys are strings, and a tuple implements neither (*Tuples,
+  anonymous structs and functions*). A derive over a field that holds either,
+  directly or inside a `List`, `Vector`, `Set`, `Maybe` or `Map` value, is an
+  error at the field: ``no impl of `ToJson` for `Map<Int, Int>` (required via
+  `derive ToJson for W`, field `m`)``.
 
 `derive Debug` on a type that is neither opaque nor a host type is redundant,
 since the synthesized `Debug` is the same. It is accepted.
