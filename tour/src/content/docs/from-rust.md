@@ -36,6 +36,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `Point { x: 1 }` | `Point{x: 1}` |
 | `vec![1, 2]`, `HashMap` | `[1, 2]` (a list) or `#[1, 2]` (a vector), `%{"a" => 1}` |
 | `Option<T>`, `.unwrap()` | `Maybe<T>`, a postfix `!` |
+| `impl From<sqlx::Error> for ApiError` and `?` | The same: `impl From<sql.Error> for ApiError`, and `?` applies it. There is no `Into`, and `?` converts once, never through a chain of impls. |
 | `.unwrap_or(x)`, `.or(other)`, `.or_else(f)` | `Maybe.with_default(m, x)`, `Maybe.otherwise(m, other)`, `Maybe.or_else(m, f)` |
 | serde's `Option<Option<T>>` for a key missing or `null` | `Presence<Maybe<T>>`: `Absent`, `Present(None)` or `Present(Some(v))` |
 | `trait`, `fn f(&self)` | `interface`, `fn f(value: self)` |

@@ -16,6 +16,7 @@ pub import {
     comparable.{Comparable, Ordering}
     contains.Contains
     context.Context
+    convert.From
 
     // Ordering's variants are intentionally not preluded; use `Ordering.Less` or
     // `.Less`.

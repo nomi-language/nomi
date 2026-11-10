@@ -3,7 +3,8 @@
 //
 //   1. the boundary must be a `Result` or a `Maybe` at all;
 //   2. the flavours must agree — `Result` for a `Result`, `Maybe` for a `Maybe`;
-//   3. when both are `Result`s, the ERROR TYPES must be the same type.
+//   3. when both are `Result`s, the error type must inhabit the boundary's,
+//      or the boundary's must have a `From` impl at it, which converts.
 //
 // Without (3), a `?` propagates the operand's variant value untyped, so
 // `Json.decode(s)?` inside a function declaring `Result<_, String>` would
@@ -135,5 +136,89 @@ test "`?` needs a Result or Maybe boundary to propagate into" {
     assert test_helpers.has_diagnostic(
         diagnostics,
         "`?` cannot propagate a Result out of a function returning Int",
+    )
+}
+
+test "a `?` with no From impl names the impl and Result.map_err" {
+    diagnostics = compiler.check(
+        """
+          enum Low {
+            Failed
+          }
+
+          enum High {
+            Other
+          }
+
+          fn low() -> Result<Int, Low> {
+            Err(.Failed)
+          }
+
+          fn high() -> Result<Int, High> {
+            n = low()?
+
+            Ok(n)
+          }
+
+          fn main() {
+            _ = high()
+          }
+        """
+    )
+
+    assert Iter.count(diagnostics) == 1
+
+    assert test_helpers.has_diagnostic(
+        diagnostics,
+        "write `impl From<Low> for High` and the `?` converts the error, or convert it before the `?` with Result.map_err",
+    )
+}
+
+test "a `?` applies one From impl, never a chain" {
+    diagnostics = compiler.check(
+        """
+          enum Low {
+            Failed
+          }
+
+          enum Mid {
+            Low Low
+          }
+
+          enum High {
+            Mid Mid
+          }
+
+          impl From<Low> for Mid {
+            fn from(e: Low) -> Mid {
+              Mid.Low(e)
+            }
+          }
+
+          impl From<Mid> for High {
+            fn from(e: Mid) -> High {
+              High.Mid(e)
+            }
+          }
+
+          fn low() -> Result<Int, Low> {
+            Err(.Failed)
+          }
+
+          fn high() -> Result<Int, High> {
+            n = low()?
+
+            Ok(n)
+          }
+
+          fn main() {
+            _ = high()
+          }
+        """
+    )
+
+    assert test_helpers.has_diagnostic(
+        diagnostics,
+        "`?` error type mismatch: expected High, got Low",
     )
 }

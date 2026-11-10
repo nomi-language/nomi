@@ -5635,16 +5635,71 @@ each checked at the `?`:
    on a `Maybe` a `Maybe` boundary: `` `?` on a Maybe cannot propagate out of a
    function returning Result<Int, String>: the enclosing function must return a
    Maybe ``. In a lambda this is the lambda's result.
-3. **The error types are the same type.** `` `?` error type mismatch: expected
-   String, got Json.DecodeError (the enclosing function returns Result<Int,
-   String>); convert the error before the `?`, for example with
-   Result.map_err ``. Its help writes the stage when one is plain: the
-   boundary enum's one variant whose payload is the error
-   (`` |> Result.map_err(AppError.Io)? ``), or, for a `String` boundary and
-   an error with a `Display` impl, `` |> Result.map_err(&"...: ${&1}")? ``.
+3. **The error type fits the boundary's, or converts to it.** For a `?` on a
+   `Result<T, E>` in a function declared `Result<_, F>`, in this order:
+   - E is F, or F is an interface E implements, and the `Err(e)` propagates
+     as it is, as an interface-typed parameter takes an implementor;
+   - else F has an `impl From<E>` (std's `From`, in the prelude), and the
+     function returns `Err(F.from(e))`;
+   - else the `?` is an error naming both fixes: `` `?` error type
+     mismatch: expected ApiError, got DbError (the enclosing function
+     returns Result<Int, ApiError>); write `impl From<DbError> for ApiError`
+     and the `?` converts the error, or convert it before the `?` with
+     Result.map_err ``. It names the impl only when one of the two types is
+     not std's, since an impl between two std types is an orphan (§12
+     *Foreign Types*). Its help writes the `map_err` stage when one is
+     plain: the boundary enum's one variant whose payload is the error
+     (`` |> Result.map_err(AppError.Io)? ``), or, for a `String` boundary
+     and an error with a `Display` impl, `` |> Result.map_err(&"...: ${&1}")? ``.
 
-There is no conversion at the `?`. `Result.map_err` converts, written where the
-types differ:
+A domain error type writes one `From` impl for each error it wraps, and each
+`?` converts:
+
+```nomi
+enum DbError {
+    Closed
+}
+
+enum ApiError {
+    Database DbError
+    NotFound String
+}
+
+impl From<DbError> for ApiError {
+    fn from(e: DbError) -> ApiError {
+        ApiError.Database(e)
+    }
+}
+
+fn count(open: Bool) -> Result<Int, DbError> {
+    if open { Ok(3) } else { Err(.Closed) }
+}
+
+fn total(open: Bool) -> Result<Int, ApiError> {
+    n = count(open)?
+    Ok(n + 1)
+}
+
+fn main() {
+    dbg total(True) // Ok(4)
+    dbg total(False) // Err(Database(Closed))
+}
+```
+
+- **The impl is on the target.** `From<E>` is implemented for F, not for E:
+  `impl From<sql.Error> for ApiError`. E is an input of `From` (§12 *Foreign
+  Types*), so a module may also write `impl From<MyError> for String`.
+- **One conversion.** The `?` looks up F's impl at E only. It does not
+  follow `impl From<IoError> for DbError` and then `impl From<DbError> for
+  ApiError`; a `?` on an `IoError` there is the mismatch.
+- **No identity impl.** Equal types need none, and std declares none.
+- **Only a declared boundary converts.** An inferred boundary (below) has no
+  declared error type to convert to.
+- **The impl is an ordinary function.** `ApiError.from(e)` and `|>
+  ApiError.from()` call it.
+
+`Result.map_err` converts at one site, for a conversion that is that
+function's own:
 
 ```nomi
 fn status(text: String) -> Result<Int, Int> {
@@ -5660,9 +5715,6 @@ fn main() {
     dbg port("x") // Err("error 400")
 }
 ```
-
-The one relaxation is assignability: a declared error type that is an
-interface takes a concrete implementor, as an interface-typed parameter does.
 
 **Inferred boundaries.** At a boundary with no declared result (a `concurrent`
 block, an unannotated lambda) the error type is inferred from the `?` sites in
@@ -7325,7 +7377,7 @@ Every file outside the standard library starts with the imports in `std/prelude.
 
 - the primitive and collection types `Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set` and `Range`, and `Bool` with its variants `True` and `False`;
 - `Maybe` with `Some` and `None`, and `Result` with `Ok` and `Err`;
-- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`;
+- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, and `From` (§11 *Propagating with `?`*);
 - `Ordering`, `Type`, `Startup` and `Context`;
 - `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 

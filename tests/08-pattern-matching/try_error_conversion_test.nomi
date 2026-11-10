@@ -3,9 +3,9 @@
 // CONVERTED at the site, and the converted form runs and propagates exactly
 // the declared error type.
 //
-// This is the shape every laundering site converts to — `Result.map_err` is
-// the language's answer (spec §11 gained it for this purpose), not an implicit
-// widening at the boundary.
+// `Result.map_err` converts at the site, for a conversion that is this
+// function's own; a `From` impl on the declared error type converts at every
+// `?` (try_from/).
 enum ParseError {
     NotANumber String
     OutOfRange Int
