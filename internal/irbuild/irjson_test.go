@@ -247,3 +247,49 @@ fn main() -> Result<Unit, Json.Error> {
 `, "dbg line 66: p = Profile{bio: Null, age: Given(4), tags: [Given(\"x\"), Null], span: Pair{left: 1, right: 2}, names: Pair{left: Given(\"l\"), right: Null}}\n"+
 		"dbg line 67: Json.encode(ToJson.to_json(p)) = \"{\\\"bio\\\":null,\\\"age\\\":4,\\\"tags\\\":[\\\"x\\\",null],\\\"span\\\":[1,2],\\\"names\\\":[\\\"l\\\",null]}\"\n")
 }
+
+// A derived FromJson on a generic struct and a generic enum, beside a derived
+// ToJson, decodes what the ToJson encodes: at Int, at an instance of the
+// enum nested in the struct, and through `FromJson.from_json<Opt<Int>>`,
+// whose mismatch is a shape error. The enum's derive names it with its
+// parameter (`Opt<T>`) and the struct's bare (`Pair`); both apply the
+// header to the declaration's parameters.
+func TestIRJSON_DerivedFromJsonOnGenericTypes(t *testing.T) {
+	verifyLambdaProgram(t, `import std::json.{FromJson, Json, ToJson}
+
+struct Pair<T> {
+  a: T
+  b: T
+}
+
+derive ToJson for Pair
+derive FromJson for Pair
+derive Debug for Pair
+
+enum Opt<T> {
+  Nothing
+  Some T
+}
+
+derive ToJson for Opt
+derive FromJson for Opt<T>
+derive Debug for Opt
+
+fn main() -> Result<Unit, Json.Error> {
+  p: Pair<Int> = Json.decode_as("{\"a\": 1, \"b\": 2}")?
+  dbg p
+  dbg Json.encode(ToJson.to_json(p))
+  text = Json.encode(ToJson.to_json(Pair{a: Opt.Some("x"), b: Opt.Nothing}))
+  dbg text
+  back: Pair<Opt<String>> = Json.decode_as(text)?
+  dbg back
+  o = FromJson.from_json<Opt<Int>>(Json.Arr([]))
+  dbg o
+  Ok(Unit)
+}
+`, "dbg line 23: p = Pair{a: 1, b: 2}\n"+
+		"dbg line 24: Json.encode(ToJson.to_json(p)) = \"{\\\"a\\\":1,\\\"b\\\":2}\"\n"+
+		"dbg line 26: text = \"{\\\"a\\\":{\\\"Some\\\":\\\"x\\\"},\\\"b\\\":\\\"Nothing\\\"}\"\n"+
+		"dbg line 28: back = Pair{a: Some(\"x\"), b: Nothing}\n"+
+		"dbg line 30: o = Err(Json.ShapeError{path: [], expected: \"string or object\", got: \"array\"})\n")
+}
