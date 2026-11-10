@@ -1396,10 +1396,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 		args[slot] = src
 	}
-	if len(t.Args) != len(sig.params) {
-		if !bl.callDefaults(sig, args) {
-			return no()
-		}
+	if !bl.fillCallDefaults(t, sig.params, args, nil, defaultHome{inst: sig.instance}) {
+		return no()
 	}
 	// A call inside an assertion subject shows its arguments. The rows are
 	// recorded after every operand is lowered and before the call. A no-op

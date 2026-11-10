@@ -1,8 +1,6 @@
 package irbuild
 
 import (
-	"slices"
-
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -154,42 +152,13 @@ func (bl *irScalarBuilder) siblingInstanceImplPlan(t *ast.Call, args irQualArgs,
 		if erased, changed := bl.qualEraseSlotted(t, args, params, fd.Params); changed {
 			args = erased
 		}
-		temps, slots, mobile, ok := slottedOperands(t, args, params, fd.Params)
+		full, ok := bl.filledOperands(t, args, params, fd.Params, owner.instImplHome(impl, it))
 		if !ok {
 			return nil
 		}
-		// An interface default the block inherits: callDefaults fills its
-		// parameter defaults under the interface's file's names, whichever
-		// file declares the block (ifaceslotdefault.go).
-		inherited := false
-		if len(slots) > 0 {
-			_, inherited = g.ifaceParamDefault(fd.Params[slots[0]].Default)
-		}
-		if !inherited && !bl.siblingDefaultsAgree(&fileFunc{name: method, params0: fd.Params}, owner, slots) {
-			// A default naming what this file cannot: the declaring gen
-			// builds an accessor for each, at this instance's type
-			// arguments (instimplaccessor.go).
-			name := impl.recv.nomi() + "." + it.name
-			callee := owner.instImplAccessorsFor(impl, it, name)
-			if callee == nil || !bl.siblingFill(t, owner, callee, instImplDecl(fd, name), params, temps, mobile) {
-				return nil
-			}
-			full := irQualArgs{temps: temps, kinds: append([]kind(nil), params...), mobile: make([]bool, len(temps)), ok: true}
-			if !bl.qualSignature(&ast.Call{Func: t.Func, Args: make([]ast.Node, len(temps)), Line: t.Line, Col: t.Col}, full, params, result) {
-				return nil
-			}
-			return &irQualPlan{token: it, name: name, result: result, sym: owner.irCalleeSym(it, name), args: &full}
-		}
-		if unit := slices.Index(g.reg.gens, owner); unit >= 0 && owner != g && !inherited {
-			defer g.lowerNamesFrom(unit)()
-		}
-		if !bl.callDefaults(&fnSig{decl: fd, params: params}, temps) {
-			return nil
-		}
-		full := irQualArgs{temps: temps, kinds: append([]kind(nil), params...), mobile: make([]bool, len(temps)), ok: true}
 		filled = &full
 		args = full
-		t = &ast.Call{Func: t.Func, Args: make([]ast.Node, len(temps)), Line: t.Line, Col: t.Col}
+		t = &ast.Call{Func: t.Func, Args: make([]ast.Node, len(full.temps)), Line: t.Line, Col: t.Col}
 	}
 	if !bl.qualSignature(t, args, params, result) {
 		return nil
@@ -258,7 +227,7 @@ func (bl *irScalarBuilder) siblingMethodPlan(t *ast.Call, args irQualArgs, owner
 		f := &fileFunc{name: method, params0: w.params, defaults: true}
 		name := d.recv.nomi() + "." + it.name
 		site := &implMemberSite{fn: f, symName: name, instAccessors: func() *ir.Symbol { return owner.methodInstAccessors(it, name) }}
-		full, ok := bl.siblingDefaultArgs(t, args, site, params, owner)
+		full, ok := bl.filledOperands(t, args, params, site.fn.params0, site.defaultHome(owner))
 		if !ok {
 			return nil
 		}

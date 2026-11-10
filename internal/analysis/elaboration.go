@@ -56,16 +56,17 @@ func (v ElabViolation) String() string {
 //     is its instance.
 //   - The implicit operations the builder performs on the checker's
 //     decision are recorded: an operator over a nominal type names its
-//     impl (OperatorImpls), and each `?` and `!` has its marker. Three are
+//     impl (OperatorImpls), each `?` and `!` has its marker, and a call
+//     that leaves defaulted parameters out has the record of what fills
+//     them (CallDefaults; a pipe stage's subject fills a slot). Two are
 //     not recorded as operations at all, and are listed so a census counts
 //     them: interface boxing where an expression of a concrete type is
 //     checked against an interface type (both ends are recorded, the
-//     conversion is not), a call that leaves defaulted parameters out (the
-//     builder fills them from the declaration), and an interpolated value
-//     of a type other than String (the builder calls Display.to_string on
-//     it, which no reference names). An operator over a tuple, an
-//     anonymous struct, a collection or a type parameter has no impl to
-//     name, and is listed apart.
+//     conversion is not), and an interpolated value of a type other than
+//     String (the builder calls Display.to_string on it, which no
+//     reference names). An operator over a tuple, an anonymous struct, a
+//     collection or a type parameter has no impl to name, and is listed
+//     apart.
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -122,6 +123,7 @@ func VerifyElaborationCounting(fa *FileAnalysis, nodes []ast.Node) ([]ElabViolat
 		synthesized: true,
 	}
 	w.each = v.visit
+	v.stage = w.stage
 	for _, top := range nodes {
 		ast.Inspect(top, w.visit)
 	}
@@ -141,6 +143,9 @@ type elabVerifier struct {
 	// Point fn inspect"), which a report on a synthesized line, having no
 	// source position, carries.
 	labels map[ast.Node]string
+	// stage marks the pipe stages the walk found: a stage's subject fills
+	// the call's first slot.
+	stage  map[ast.Node]bool
 	out    []ElabViolation
 	counts ElabCounts
 }
@@ -532,9 +537,14 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 	} else if containsTypeParamOutside(decl, scope) {
 		calleeParams = []*TypeParam_{nil}
 	}
-	if declFT != nil && declFT.DefaultCount > 0 && len(n.Args) < len(declFT.Params) {
-		v.report(n, "implicit", "implicit: defaulted arguments filled, not recorded",
-			fmt.Sprintf("%s: %d of %d written", name, len(n.Args), len(declFT.Params)))
+	written := len(n.Args)
+	if v.stage[n] {
+		// A pipe stage's subject fills a slot too.
+		written++
+	}
+	if declFT != nil && declFT.DefaultCount > 0 && written < len(declFT.Params) && v.fa.CallDefaults[n] == nil {
+		v.report(n, "implicit", ElabDefaultsUnrecorded,
+			fmt.Sprintf("%s: %d of %d written", name, written, len(declFT.Params)))
 	}
 	if len(calleeParams) == 0 {
 		return
@@ -580,6 +590,10 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 			fmt.Sprintf("%s (%s): %s unread from %s", name, kind, strings.Join(missing, ", "), ct))
 	}
 }
+
+// ElabDefaultsUnrecorded is the category of a call that leaves a defaulted
+// parameter out with no record of what fills it (FileAnalysis.CallDefaults).
+const ElabDefaultsUnrecorded = "implicit: defaulted arguments filled, not recorded"
 
 // checkInterfaceCall holds a call of an interface method to a record of
 // which impl it reaches. An interface method's symbol has no type of its

@@ -297,6 +297,16 @@ type FileBodies struct {
 	// call, so it records what a written call records, and the IR builder
 	// lowers it with x evaluated first. Nil until the first record.
 	Memberships map[*ast.Binary]*ast.Call
+	// CallDefaults maps each call that leaves a defaulted parameter out to
+	// the declaration whose defaults fill it and the slots it fills
+	// (call_defaults.go). The IR builder fills a call's omitted parameters
+	// from this record alone. Nil until the first record.
+	CallDefaults map[*ast.Call]*DefaultedCall
+	// DefaultedRefs maps each declared function named as a value where a
+	// function of fewer parameters is expected (defaultFilledFuncValue)
+	// to the slots a call of that shorter value fills from the function's
+	// defaults. Nil until the first record.
+	DefaultedRefs map[ast.Node]*DefaultedCall
 	// StandIns holds each position, by line and column, where References
 	// holds a name that the text there does not spell: the two columns of a
 	// membership test's `in` (`Contains` and its `contains`), and the

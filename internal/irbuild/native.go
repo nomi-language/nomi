@@ -440,7 +440,7 @@ type gen struct {
 	fa *analysis.FileAnalysis
 	// namesFrom is the unit, plus one, of the file whose names what is
 	// being lowered was written under (0 outside): another file's
-	// parameter default filled here (ifaceSlotDefault, siblingDefaultArgs),
+	// parameter default filled here (ifaceSlotDefault, fillCallDefaults),
 	// or an interface signature read here. A bare name that file binds to
 	// a `once` reads that file's cell (onceValue). See lowerNamesFrom.
 	namesFrom int
@@ -635,8 +635,16 @@ type gen struct {
 	// omitted; ifaceSlotQueue holds them for flushIfaceSlotDefaults. See
 	// ifaceslotdefault.go.
 	ifaceSlotDefaults map[irIfaceSlotDefault]*irIfaceSlotReq
-	ifaceSlotQueue    []*irIfaceSlotReq
-	genericSubst      []map[string]kind
+	// callDefaultsAt indexes callDefaultsFA's CallDefaults by position, for
+	// a copy of a written call (callDefaultsOf).
+	callDefaultsFA *analysis.FileAnalysis
+	callDefaultsAt map[analysis.Pos]*analysis.DefaultedCall
+	// synthDefaults is the record each call callFuncValueOf is lowering
+	// fills from: the default-filled function value's, or the copied
+	// function's.
+	synthDefaults  map[*ast.Call]*analysis.DefaultedCall
+	ifaceSlotQueue []*irIfaceSlotReq
+	genericSubst   []map[string]kind
 	// defaultArgKinds is each default type argument this gen wrote into an
 	// annotation that left it out, as the declaring file resolves it. See
 	// defaulttypeargs.go.

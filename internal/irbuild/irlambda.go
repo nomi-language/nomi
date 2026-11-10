@@ -628,11 +628,11 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 		// A local copy of a declared function (`g = parse`) keeps its
 		// defaults: the call goes through the function's shorter value,
 		// whose body calls it by name with the arguments written here.
-		ref, name := bl.g.copiedFuncRef(t.Func)
-		if ref == nil {
+		rec := bl.g.callDefaultsOf(t)
+		if rec == nil || rec.Ref == nil {
 			return no()
 		}
-		short, sk, _, ok := bl.callFuncValueOf(ref, name, params[:len(t.Args)], funcResult(fk))
+		short, sk, _, ok := bl.callFuncValueOf(rec.Ref, funcRefName(rec.Ref), params[:len(t.Args)], funcResult(fk), rec)
 		if !ok {
 			return no()
 		}

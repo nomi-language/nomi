@@ -5,8 +5,7 @@ import "testing"
 // A named interface call that skips a defaulted slot before a supplied one
 // fills it from the impl's own default, when the impl is another file's:
 // the interface and the impl both in a sibling file, or the interface here
-// and the impl beside its type in a sibling file. ifaceGapDefaults looked
-// only at this file's interfaces and impls, so both declined.
+// and the impl beside its type in a sibling file.
 func TestSiblingIfaceGapDefaults_Run(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")

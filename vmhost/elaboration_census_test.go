@@ -89,10 +89,11 @@ func TestElaborationCensus(t *testing.T) {
 // as in written ones: it runs the verifier over the census's groups (the
 // corpus, the stdlib's modules with their tests, the tour, the spec and
 // irbuild's fixtures) and fails on any violation whose construct is "call"
-// or "expr", with or without "derived". A variable inference left open
+// or "expr", with or without "derived", or whose implicit category is one
+// the checker now records (gatedImplicit). A variable inference left open
 // counts as closed once the checker has closed it (analysis.TypeVar.Closed).
-// The "implicit" categories are reported by TestElaborationCensus and gated
-// nowhere yet.
+// The other "implicit" categories are reported by TestElaborationCensus and
+// gated nowhere yet.
 func TestElaborationGate(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -103,6 +104,10 @@ func TestElaborationGate(t *testing.T) {
 			switch strings.TrimPrefix(f.v.Construct, "derived ") {
 			case "call", "expr":
 				bad = append(bad, g.name+"\t"+f.String())
+			case "implicit":
+				if gatedImplicit[f.v.Category] {
+					bad = append(bad, g.name+"\t"+f.String())
+				}
 			}
 		}
 	}
@@ -111,6 +116,12 @@ func TestElaborationGate(t *testing.T) {
 			"(NOMI_ELAB_CENSUS=1 go test ./vmhost -run TestElaborationCensus -v lists them by category):\n%s",
 			len(bad), strings.Join(bad, "\n"))
 	}
+}
+
+// gatedImplicit are the implicit operations the checker records, which
+// TestElaborationGate holds to zero.
+var gatedImplicit = map[string]bool{
+	analysis.ElabDefaultsUnrecorded: true,
 }
 
 // elabRepositoryGroups is every group of programs this repository holds,
