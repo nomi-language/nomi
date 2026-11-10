@@ -85,13 +85,14 @@ func TestElaborationCensus(t *testing.T) {
 }
 
 // TestElaborationGate holds the checker to handing irbuild a closed record
-// for every call and every value expression outside derived bodies: it
-// runs the verifier over the census's groups (the corpus, the stdlib's
-// modules with their tests, the tour, the spec and irbuild's fixtures) and
-// fails on any violation whose construct is "call" or "expr". A variable
-// inference left open counts as closed once the checker has closed it
-// (analysis.TypeVar.Closed). Derived bodies and the "implicit" categories
-// are reported by TestElaborationCensus and gated nowhere yet.
+// for every call and every value expression, in derived and expanded bodies
+// as in written ones: it runs the verifier over the census's groups (the
+// corpus, the stdlib's modules with their tests, the tour, the spec and
+// irbuild's fixtures) and fails on any violation whose construct is "call"
+// or "expr", with or without "derived". A variable inference left open
+// counts as closed once the checker has closed it (analysis.TypeVar.Closed).
+// The "implicit" categories are reported by TestElaborationCensus and gated
+// nowhere yet.
 func TestElaborationGate(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -99,13 +100,14 @@ func TestElaborationGate(t *testing.T) {
 	var bad []string
 	for _, g := range elabRepositoryGroups(t) {
 		for _, f := range g.found {
-			if f.v.Construct == "call" || f.v.Construct == "expr" {
+			switch strings.TrimPrefix(f.v.Construct, "derived ") {
+			case "call", "expr":
 				bad = append(bad, g.name+"\t"+f.String())
 			}
 		}
 	}
 	if len(bad) > 0 {
-		t.Fatalf("%d calls or expressions outside derived bodies have no closed record "+
+		t.Fatalf("%d calls or expressions have no closed record "+
 			"(NOMI_ELAB_CENSUS=1 go test ./vmhost -run TestElaborationCensus -v lists them by category):\n%s",
 			len(bad), strings.Join(bad, "\n"))
 	}

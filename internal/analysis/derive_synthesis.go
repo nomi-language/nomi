@@ -1637,6 +1637,9 @@ func (s *uniquifyState) node(n ast.Node) {
 	case *ast.Call:
 		e.Line, e.Col = s.bump()
 		s.node(e.Func)
+		for _, ta := range e.TypeArgs {
+			s.typeExpr(ta)
+		}
 		for _, a := range e.Args {
 			s.node(a)
 		}
@@ -1745,6 +1748,15 @@ func (s *uniquifyState) node(n ast.Node) {
 			// reuse the bump for the field name pos.
 			f := &e.Fields[i]
 			f.NameLine, f.NameCol = s.bump()
+			if f.Binding != "" && f.Binding != f.Name {
+				// A renaming binding (`width: a_width`) is defined at its
+				// own position: left at column 0, every binding of the
+				// pattern keyed one Definitions slot and each took the
+				// type of the last.
+				f.BindingLine, f.BindingCol = s.bump()
+			} else if f.Binding != "" {
+				f.BindingLine, f.BindingCol = f.NameLine, f.NameCol
+			}
 			if f.Pattern != nil {
 				s.node(f.Pattern)
 			}
@@ -4347,31 +4359,47 @@ func fromJsonCallForType(target ast.TypeExpr, arg ast.Node, opts deriveOptions, 
 	return fromJsonHookForType(target, "from_json", []ast.Node{arg}, opts, line, col)
 }
 
-// fromJsonHookForType is `Target.method(args)`, a call of FromJson's
-// method at the type target.
+// fromJsonHookForType is a call of FromJson's method at the type target:
+// `Target.method(args)` when target is a type's name (`Int`, `tags.Tag`),
+// and `FromJson.method<Target>(args)` for a type with arguments, an
+// anonymous struct or a typealias (`List<Int>`, `.{x: Int}`, `Counts`),
+// none of which the checker takes as a call's owner. Both are calls source
+// can write, so the checker records each as it records any other.
 func fromJsonHookForType(target ast.TypeExpr, method string, args []ast.Node, opts deriveOptions, line, col int) ast.Node {
-	if typeExprHoldsAnonStruct(target) || namesTypeAlias(target, opts.aliases) {
-		// An anonymous struct type is no expression to call through, and
-		// a typealias is no call's owner (the checker refuses
-		// `Counts.from_json`), so the type is the call's type argument:
-		// `FromJson.from_json<.{x: Int}>(json)`,
-		// `FromJson.from_json<Counts>(json)`.
-		if ta, ok := cloneTypeExpr(target, line, col); ok {
-			return &ast.Call{
-				Func:     fieldAccess(&ast.TypeIdent{Name: "FromJson", Line: line, Col: col}, method, line, col),
-				TypeArgs: []ast.TypeExpr{ta},
-				Args:     args,
-				Line:     line,
-				Col:      col,
-			}
+	if owner := typeNameExpr(target, line, col); owner != nil && !namesTypeAlias(target, opts.aliases) {
+		return &ast.Call{
+			Func: fieldAccess(owner, method, line, col),
+			Args: args,
+			Line: line,
+			Col:  col,
 		}
 	}
-	return &ast.Call{
-		Func: fieldAccess(cloneTypeExprNode(target, line, col), method, line, col),
-		Args: args,
-		Line: line,
-		Col:  col,
+	ta, ok := cloneTypeExpr(target, line, col)
+	if !ok {
+		ta = &ast.SimpleType{Name: target.TypeString(), Line: line, Col: col}
 	}
+	return &ast.Call{
+		Func:     fieldAccess(&ast.TypeIdent{Name: "FromJson", Line: line, Col: col}, method, line, col),
+		TypeArgs: []ast.TypeExpr{ta},
+		Args:     args,
+		Line:     line,
+		Col:      col,
+	}
+}
+
+// typeNameExpr is te as an expression when te is a type's name alone
+// (`Int` as a TypeIdent, `tags.Tag` as the file then its member), and nil
+// for any other type.
+func typeNameExpr(te ast.TypeExpr, line, col int) ast.Node {
+	switch t := te.(type) {
+	case *ast.SimpleType:
+		return &ast.TypeIdent{Name: t.Name, Line: line, Col: col}
+	case *ast.QualifiedType:
+		if m, ok := t.Member.(*ast.SimpleType); ok && !strings.Contains(m.Name, ".") {
+			return fieldAccess(identExpr(t.Module, line, col), m.Name, line, col)
+		}
+	}
+	return nil
 }
 
 // namesTypeAlias reports whether te names one of aliases, bare or with
@@ -4506,61 +4534,6 @@ func enumBindPattern(variant, bind string, line, col int) ast.Node {
 		Line:    line,
 		Col:     col,
 	}
-}
-
-func cloneTypeExprNode(te ast.TypeExpr, line, col int) ast.Node {
-	if te == nil {
-		return &ast.TypeIdent{Name: "", Line: line, Col: col}
-	}
-	switch t := te.(type) {
-	case *ast.SimpleType:
-		return &ast.TypeIdent{Name: t.Name, Line: line, Col: col}
-	case *ast.GenericType:
-		params := make([]ast.TypeExpr, len(t.Params))
-		for i, p := range t.Params {
-			if cloned, ok := cloneTypeExpr(p, line, col); ok {
-				params[i] = cloned
-			}
-		}
-		return &ast.GenericType{Name: t.Name, Params: params, Line: line, Col: col}
-	case *ast.QualifiedType:
-		if m, ok := t.Member.(*ast.SimpleType); ok && !strings.Contains(m.Name, ".") {
-			// `tags.Tag` as an expression is written as the parser reads
-			// `tags.Tag.from_json`: the file, then its member.
-			return fieldAccess(identExpr(t.Module, line, col), m.Name, line, col)
-		}
-		member, _ := cloneTypeExpr(t.Member, line, col)
-		return &ast.QualifiedType{Module: t.Module, ModuleLine: line, ModuleCol: col, Member: member}
-	default:
-		if cloned, ok := cloneTypeExpr(te, line, col); ok {
-			return cloned
-		}
-		return &ast.TypeIdent{Name: te.TypeString(), Line: line, Col: col}
-	}
-}
-
-// typeExprHoldsAnonStruct reports whether te is or holds an anonymous
-// struct type.
-func typeExprHoldsAnonStruct(te ast.TypeExpr) bool {
-	switch t := te.(type) {
-	case *ast.AnonStructType:
-		return true
-	case *ast.GenericType:
-		for _, p := range t.Params {
-			if typeExprHoldsAnonStruct(p) {
-				return true
-			}
-		}
-	case *ast.QualifiedType:
-		return typeExprHoldsAnonStruct(t.Member)
-	case *ast.FuncType:
-		for _, p := range t.Params {
-			if typeExprHoldsAnonStruct(p) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func cloneTypeExpr(te ast.TypeExpr, line, col int) (ast.TypeExpr, bool) {

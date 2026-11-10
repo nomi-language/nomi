@@ -234,8 +234,22 @@
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
-// declaration's own. Derive-synthesized bodies, which the checker records
-// no types for, are reported apart.
+// declaration's own. Derive-synthesized bodies and the functions a
+// `phrase` or `noun` expands into are reported apart, by the declaration
+// around them.
+//
+// Those bodies sit in the synthesized band (derive_synthesis.go,
+// [IsSynthesizedLine]) so that no position of theirs aliases source, and
+// the checker records them in the same maps as written code: ExprTypes,
+// ExpectedTypes, PatternTypes, References and CallType. Their synthesized
+// code names the protocol interfaces, `Ordering` and the prelude variants
+// whatever the file binds; where the file binds none of them (a std
+// module), the checker records the std declaration as the file's own
+// reference would be (synthSupportType, synthPreludeVariant). The
+// language server never shows a band record: a request's position is
+// never in the band, and each reader that walks a whole map (references,
+// rename, highlights, the completion index, a served file's stored
+// references) skips the band.
 //
 // The language lets an inference variable stay unsolved where no value of
 // its type is made (undetermined.go: `[]`'s element, `Ok(1)`'s error
@@ -253,11 +267,11 @@
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
-// any call or expression outside derived bodies without a closed record.
+// any call or expression without a closed record, derived bodies included.
 // TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
-// with examples, the derived bodies and the implicit operations included,
-// which nothing gates yet:
+// with examples, the implicit operations included, which nothing gates
+// yet:
 //
 //	NOMI_ELAB_CENSUS=1 go test ./vmhost -run TestElaborationCensus -count=1 -v
 //	NOMI_ELAB_DIR=<project> go test ./vmhost -run TestElaborationCensus -count=1 -v

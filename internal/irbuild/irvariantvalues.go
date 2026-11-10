@@ -625,11 +625,13 @@ func (bl *irScalarBuilder) retainedVariant(field *ast.FieldAccess) (*typeDef, *v
 		return nil, nil, false
 	}
 	d, found := bl.g.namedType(name)
-	if !found && name == "Ordering" && isSynthesized(field) {
-		// A derived `compare` names `Ordering.Less` qualified whatever the
-		// file imports (the front end resolves it the compiler-known way),
-		// so std/bool's `derive Comparable for True` needs no import.
-		d, found = stdEnumDefs()[stdEnumOrdering], true
+	if owner, ok := field.Object.(*ast.TypeIdent); ok && !found && name == "Ordering" {
+		// A derived `compare` names `Ordering.Less` in a file that binds
+		// no `Ordering` (std/bool's `derive Comparable for True`): the
+		// checker recorded std/comparable's declaration at the qualifier.
+		if mod, std := stdTypeModule(bl.g.checkedTypeRef(owner.Line, owner.Col)); std && mod == "comparable" {
+			d, found = stdEnumDefs()[stdEnumOrdering], true
+		}
 	}
 	if !found || !irRetainedEnumKind(d) {
 		return nil, nil, false

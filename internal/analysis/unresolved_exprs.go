@@ -302,6 +302,9 @@ func exprLabel(n ast.Node) string {
 	if b, ok := n.(*ast.Binary); ok && b.Op == "|>" {
 		return "Pipe"
 	}
+	if id, ok := n.(*ast.Ident); ok {
+		return "Ident " + id.Name
+	}
 	return n.NodeType()
 }
 
