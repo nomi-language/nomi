@@ -25,7 +25,8 @@ fn main() {
                 |> String.join(",")
             )
 
-        None -> io.print("none")
+        None ->
+            io.print("none")
     }
 
     case c {

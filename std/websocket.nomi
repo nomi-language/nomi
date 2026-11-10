@@ -159,7 +159,8 @@ impl WebSocket {
         got = http_host.ws_receive(ws.handle) |> Result.map_err(error_of)?
 
         case got {
-            None -> Ok(None)
+            None ->
+                Ok(None)
 
             Some(data) -> {
                 payload = Bytes.slice(data, 1, Bytes.length(data))
@@ -211,7 +212,8 @@ impl WebSocket {
                 WebSocket.each(ws, handle)
             }
 
-            None -> Ok(Unit)
+            None ->
+                Ok(Unit)
         }
     }
 
@@ -322,7 +324,8 @@ pub fn accept(
     on_open: (WebSocket) -> Unit,
 ) -> Response {
     case handshake(request, options) {
-        Err(refused) -> refused
+        Err(refused) ->
+            refused
 
         Ok((key, protocol)) -> {
             chosen = case protocol {
@@ -507,8 +510,11 @@ fn handshake(
 /// one; a request with none is not from a browser and passes.
 fn origin_allowed(request: Request, allowed: List<Origin>) -> Bool {
     case Headers.get(request.headers, "Origin") {
-        None -> True
-        Some("") -> True
+        None ->
+            True
+
+        Some("") ->
+            True
 
         Some(text) ->
             case Origin.parse(text) {

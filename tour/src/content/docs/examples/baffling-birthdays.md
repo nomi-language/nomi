@@ -59,7 +59,8 @@ pub fn estimated_probability_of_shared_birthday(
 /// repeat.
 fn repeats(birthdates: List<Date>, seen: Set<(Int, Int)>) -> Bool {
     case birthdates {
-        [] -> False
+        [] ->
+            False
 
         [date, ..rest] -> {
             day = (Date.month(date), Date.day(date))

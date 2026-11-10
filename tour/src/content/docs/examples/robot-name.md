@@ -98,7 +98,8 @@ fn is_well_formed(name: String) -> Bool {
             Iter.all_match([a, b], &(&1 in 'A'..='Z'))
                 and Iter.all_match([c, d, e], Codepoint.is_digit)
 
-        _ -> False
+        _ ->
+            False
     }
 }
 

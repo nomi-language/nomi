@@ -91,18 +91,17 @@
 //
 // # Case arms
 //
-// A `case` always breaks, one arm per line, and each arm is laid out on its
-// own (emitCaseArms): one that fits as `<pattern> -> <body>` stays on its
-// line, and one that does not, or whose body is a block, a triple-quoted
-// literal or holds a forced break such as a stacked pipeline, breaks. So a
-// `case` of short arms can end in a four-stage pipeline written one stage
-// per line without moving the short arms' bodies below their `->`. A broken
-// arm has a blank line before and after it, the rule for a statement that
-// spans lines in a block: arms that all fit sit on consecutive lines, and
-// arms that all break have a blank line between every two. A binding `else`
-// with arms uses the same layout. An `if`/`else` chain differs: its branches
-// are braced blocks joined by `} else {`, so one broken branch breaks them
-// all, as gofmt and rustfmt write them.
+// A `case` always breaks, one arm per line, and its arms share one layout
+// (emitCaseArms). When every arm fits as `<pattern> -> <body>` and no body
+// is a block or a triple-quoted literal, the arms sit on consecutive lines.
+// When any arm needs more than one line (a block body, a triple-quoted
+// body, a body holding a forced break such as a stacked pipeline, a body too
+// wide), every arm moves its body below its `->`, a block keeping `-> {` on
+// the pattern's line, with a blank line between every two arms. A binding
+// `else` with arms uses the same layout. This is intentional: the arms of
+// one `case` always read as one table, so a reader never meets a short arm
+// laid out differently from its neighbours. Do not make arms break one at a
+// time.
 //
 // # A line break after a literal's opening bracket
 //

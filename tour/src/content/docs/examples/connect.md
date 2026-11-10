@@ -64,7 +64,8 @@ fn connects(rows: List<List<String>>, player: Player) -> Bool {
                 fn (_row, column): Cell -> column == last_column,
             )
 
-        .O -> (fn (row, _column): Cell -> row == 0, fn (row, _column): Cell -> row == last_row)
+        .O ->
+            (fn (row, _column): Cell -> row == 0, fn (row, _column): Cell -> row == last_row)
     }
 
     starts = stones |> Iter.filter(is_start) |> Iter.to_list()
@@ -88,7 +89,8 @@ fn reaches(
     is_goal: (Cell) -> Bool,
 ) -> Bool {
     case frontier {
-        [] -> False
+        [] ->
+            False
 
         [cell, ..rest] -> {
             if is_goal(cell) { return True }

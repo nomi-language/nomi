@@ -58,13 +58,17 @@ impl Display for Label {
 /// for any other count of bands, or a band whose color cannot stand there.
 pub fn label(bands: List<Color>) -> Maybe<Label> {
     case bands {
-        [.Black] -> Some(.{value: 0d, unit: .Ohms, tolerance: None})
-        [first, second, multiplier, tolerance] -> make([first, second], multiplier, tolerance)
+        [.Black] ->
+            Some(.{value: 0d, unit: .Ohms, tolerance: None})
+
+        [first, second, multiplier, tolerance] ->
+            make([first, second], multiplier, tolerance)
 
         [first, second, third, multiplier, tolerance] ->
             make([first, second, third], multiplier, tolerance)
 
-        _ -> None
+        _ ->
+            None
     }
 }
 

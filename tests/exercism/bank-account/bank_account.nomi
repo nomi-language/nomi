@@ -113,10 +113,17 @@ fn serve(inbox: Receiver<Request>) {
 /// Answers `request` against `balance` and returns the balance after it.
 fn handle(balance: Maybe<Int>, request: Request) -> Maybe<Int> {
     case request {
-        .Open{reply} -> answer(reply, balance, opened(balance))
-        .Close{reply} -> answer(reply, balance, closed(balance))
-        .Deposit{amount, reply} -> answer(reply, balance, deposited(balance, amount))
-        .Withdraw{amount, reply} -> answer(reply, balance, withdrawn(balance, amount))
+        .Open{reply} ->
+            answer(reply, balance, opened(balance))
+
+        .Close{reply} ->
+            answer(reply, balance, closed(balance))
+
+        .Deposit{amount, reply} ->
+            answer(reply, balance, deposited(balance, amount))
+
+        .Withdraw{amount, reply} ->
+            answer(reply, balance, withdrawn(balance, amount))
 
         .Balance{reply} -> {
             _ = Sender.send(reply.sender, Maybe.to_result(balance, .AccountNotOpen))

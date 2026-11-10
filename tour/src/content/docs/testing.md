@@ -363,7 +363,8 @@ import std::io
 
 fn parse_count(text: String) -> Int {
     case String.to_int(text) {
-        Some(n) -> n
+        Some(n) ->
+            n
 
         None -> {
             io.eprint("warning: ${text} is not a number, counting 0")
@@ -412,7 +413,8 @@ fn main() {
             }
         }
 
-        _ -> io.print("hello, stranger")
+        _ ->
+            io.print("hello, stranger")
     }
 }
 

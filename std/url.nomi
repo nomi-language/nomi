@@ -535,7 +535,8 @@ impl CheckedLiteral<Display, Url> for Url {
             after = place_after(place, s)
 
             refused = case refused {
-                Some(_) -> refused
+                Some(_) ->
+                    refused
 
                 None ->
                     if i < last and not escapable(after) {
@@ -557,7 +558,8 @@ impl CheckedLiteral<Display, Url> for Url {
         // The rest of the text must be a URL whatever the slots hold, so it
         // is parsed with a stand-in for each slot.
         case refused {
-            Some(e) -> Err(e)
+            Some(e) ->
+                Err(e)
 
             None ->
                 case Url.parse(String.join(statics, "x")) {
@@ -687,8 +689,11 @@ fn place_after(place: Place, text: String) -> Place {
                         p
                     }
 
-                .InQuery -> if c == "#" { Place.InFragment } else { p }
-                .InFragment -> p
+                .InQuery ->
+                    if c == "#" { Place.InFragment } else { p }
+
+                .InFragment ->
+                    p
             }
 
             (next, seen)
@@ -722,7 +727,8 @@ fn to_parts(url: Url) -> List<String> {
         Some(u) ->
             ("1", u.name, flag(Maybe.is_some(u.password)), Maybe.with_default(u.password, ""))
 
-        None -> ("", "", "", "")
+        None ->
+            ("", "", "", "")
     }
 
     [
@@ -792,6 +798,7 @@ fn from_parts(parts: List<String>) -> Url {
             }
         }
 
-        _ -> todo
+        _ ->
+            todo
     }
 }

@@ -32,7 +32,8 @@ impl LinkedList<T> {
     /// empty.
     pub fn pop(list: LinkedList<T>) -> Maybe<(T, LinkedList<T>)> {
         case list.back {
-            [last, ..back] -> Some((last, .{..list, back}))
+            [last, ..back] ->
+                Some((last, .{..list, back}))
 
             [] -> {
                 case Iter.reverse(list.front) {
@@ -47,7 +48,8 @@ impl LinkedList<T> {
     /// is empty.
     pub fn shift(list: LinkedList<T>) -> Maybe<(T, LinkedList<T>)> {
         case list.front {
-            [first, ..front] -> Some((first, .{..list, front}))
+            [first, ..front] ->
+                Some((first, .{..list, front}))
 
             [] -> {
                 case Iter.reverse(list.back) {

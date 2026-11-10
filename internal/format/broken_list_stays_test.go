@@ -58,7 +58,8 @@ func TestFormat_WidthBrokenListStaysBroken(t *testing.T) {
 				"}\n",
 			"fn decode(r: Result<Int, String>) -> Result<Int, Shape> {\n" +
 				"    case r {\n" +
-				"        Ok(parsed) -> Ok(parsed)\n" +
+				"        Ok(parsed) ->\n" +
+				"            Ok(parsed)\n" +
 				"\n" +
 				"        Err(_) ->\n" +
 				"            Err(\n" +
@@ -208,7 +209,8 @@ func TestFormat_WidthBrokenMapPatternStaysBroken(t *testing.T) {
 		"        } ->\n" +
 		"            v\n" +
 		"\n" +
-		"        _ -> \"?\"\n" +
+		"        _ ->\n" +
+		"            \"?\"\n" +
 		"    }\n" +
 		"}\n"
 	formatsKeepingMeaning(t, src, want)

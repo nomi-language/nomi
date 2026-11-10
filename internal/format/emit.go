@@ -2683,35 +2683,30 @@ func emitStructFieldValWithLeading(f ast.StructFieldVal) Doc {
 }
 
 // emitCase renders a case expression. It always breaks, one arm per line,
-// and lays out each arm on its own:
+// and lays the arms out together in one of two ways:
 //
-//   - An arm that fits on its line as `<pattern> -> <body>`, and whose body
-//     is not a block or a triple-quoted literal, stays on that line.
+//   - Flat, when every arm fits on its line as `<pattern> -> <body>` and no
+//     arm is a block: the arms sit on consecutive lines with no blank line
+//     between them.
 //
-//   - Any other arm breaks: a block body keeps `-> {` on the pattern's line
-//     with the block always broken, even around one statement, and so does
-//     a triple-quoted body its `"""`; every other body goes on the next
-//     line, one indent in.
+//   - Broken, otherwise: an arm whose body is a block keeps `-> {` on the
+//     pattern's line with the block always broken, even around one
+//     statement; every other arm puts its body on the next line, one indent
+//     in; and one blank line separates every two arms:
 //
-// A broken arm has a blank line before and after it, as a statement that
-// spans lines does in a block, and one-line arms sit on consecutive lines:
+//     case <scrutinee> {
+//     <pattern> [when <guard>] ->
+//     <body>
 //
-//	case <scrutinee> {
-//	    <pattern> -> <body>
-//	    <pattern> -> <body>
+//     <pattern> -> {
+//     <statements>
+//     }
+//     }
 //
-//	    <pattern> [when <guard>] ->
-//	        <body that spans lines>
-//
-//	    <pattern> -> {
-//	        <statements>
-//	    }
-//	}
-//
-// The source's blank lines between arms are ignored, and a comment stays
-// directly above its arm. The arms start at a column known only at render
-// time, so the decision is made there (WithIndent), measuring each arm from
-// that column.
+// In both layouts the source's blank lines between arms are ignored, and a
+// comment stays directly above its arm. The arms start at a column known only
+// at render time, so the decision is made there (WithIndent), measuring each
+// arm from that column.
 func emitCase(v *ast.Case) Doc {
 	parts := []Doc{Text("case")}
 	if _, grouped := v.Value.(*ast.GroupedExpr); grouped && v.StagePrefix {
@@ -2734,41 +2729,40 @@ func emitCase(v *ast.Case) Doc {
 
 // emitCaseArms lays out case arms, each on its own line after a HardLine,
 // followed by endTrivia, the comments between the last arm and the `}`.
-// An arm that fits on its line, with no block or triple-quoted body, stays
-// on it (caseArmFits); any other arm breaks, with a blank line between it
-// and each neighbour.
+// When every arm fits on its line and none has a block or triple-quoted body,
+// the arms sit on consecutive lines; otherwise each arm breaks and a blank
+// line separates them.
 func emitCaseArms(branches []ast.CaseBranch, endTrivia []ast.Trivia) Doc {
 	return WithIndent(func(indent, width int) Doc {
-		oneLine := make([]bool, len(branches))
+		flat := true
 		for i := range branches {
-			oneLine[i] = caseArmFits(&branches[i], width-indent)
+			b := &branches[i]
+			// A block or triple-quoted body spans lines, as a block does:
+			// every arm breaks, and blank lines separate them.
+			if _, isBlock := b.Body.(*ast.Block); isBlock || isTripleLiteral(b.Body) {
+				flat = false
+				break
+			}
+			rem := width - indent
+			line := caseArmLine(b, false)
+			if caseArmKeepsBroken(b, line) || !fitsWalk(line, &rem, false) {
+				flat = false
+				break
+			}
 		}
 		body := make([]Doc, 0, len(branches)*3)
 		for i := range branches {
-			if i > 0 && (!oneLine[i] || !oneLine[i-1]) {
+			if i > 0 && !flat {
 				body = append(body, HardLine())
 			}
 			b := &branches[i]
-			body = append(body, HardLine(), emitCaseArmTrivia(b, caseArmLine(b, !oneLine[i])))
+			body = append(body, HardLine(), emitCaseArmTrivia(b, caseArmLine(b, !flat)))
 		}
 		if len(endTrivia) > 0 {
 			body = append(body, emitEndTrivia(endTrivia))
 		}
 		return Concat(body...)
 	})
-}
-
-// caseArmFits reports whether arm b stays on one line, `<pattern> ->
-// <body>`, in rem columns. A block or triple-quoted body spans lines, as a
-// block does, and so does a body that keeps its break below the `->`
-// (caseArmKeepsBroken) or holds one that breaks whatever the width, such as
-// a stacked pipeline.
-func caseArmFits(b *ast.CaseBranch, rem int) bool {
-	if _, isBlock := b.Body.(*ast.Block); isBlock || isTripleLiteral(b.Body) {
-		return false
-	}
-	line := caseArmLine(b, false)
-	return !caseArmKeepsBroken(b, line) && fitsWalk(line, &rem, false)
 }
 
 // caseArmKeepsBroken reports whether arm b keeps its body on the line below

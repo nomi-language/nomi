@@ -557,11 +557,13 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error> {
             .Delete ->
                 Store.delete(memory, key) |> Result.map(fn _ -> Response{status: Status.no_content})
 
-            _ -> Ok(Response{status: Status.method_not_allowed})
+            _ ->
+                Ok(Response{status: Status.method_not_allowed})
         }
 
         case answer {
-            Ok(response) -> Ok(response)
+            Ok(response) ->
+                Ok(response)
 
             Err(.NotFound{}) ->
                 Ok(Response{status: Status.not_found, body: error_body("NoSuchKey", "no key")})

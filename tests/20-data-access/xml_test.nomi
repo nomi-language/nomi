@@ -171,7 +171,8 @@ test "a stream is read a token at a time" {
                 Ok(.Start{name, attributes}) when name.local == "item" ->
                     attributes |> Iter.map(fn a -> a.value) |> Iter.to_list()
 
-                _ -> []
+                _ ->
+                    []
             }
         })
         |> Iter.to_list()

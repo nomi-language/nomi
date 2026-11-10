@@ -568,6 +568,21 @@
 08-pattern-matching/try_error_conversion_test.nomi:describe_twice	ran
 08-pattern-matching/try_error_conversion_test.nomi:error_text	ran
 08-pattern-matching/try_error_conversion_test.nomi:parse_small	ran
+08-pattern-matching/try_from/errors.nomi:ApiError.from	ran
+08-pattern-matching/try_from/errors.nomi:ApiError.from	ran
+08-pattern-matching/try_from/errors.nomi:ApiError.inspect	ran
+08-pattern-matching/try_from/errors.nomi:DiskError.inspect	ran
+08-pattern-matching/try_from/errors.nomi:NetError.inspect	ran
+08-pattern-matching/try_from/errors.nomi:Noted.from	ran
+08-pattern-matching/try_from/errors.nomi:Noted.inspect	ran
+08-pattern-matching/try_from/try_from_test.nomi:LocalError.inspect	ran
+08-pattern-matching/try_from/try_from_test.nomi:String.from	ran
+08-pattern-matching/try_from/try_from_test.nomi:as_text	ran
+08-pattern-matching/try_from/try_from_test.nomi:fetch	ran
+08-pattern-matching/try_from/try_from_test.nomi:handle	ran
+08-pattern-matching/try_from/try_from_test.nomi:local	ran
+08-pattern-matching/try_from/try_from_test.nomi:noted	ran
+08-pattern-matching/try_from/try_from_test.nomi:read	ran
 08-pattern-matching/try_test.nomi:bool_result	ran
 08-pattern-matching/try_test.nomi:calc	ran
 08-pattern-matching/try_test.nomi:double	ran
@@ -4972,8 +4987,8 @@ std/money.nomi:Money.sign	ran
 std/money.nomi:Money.split	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency`XXX` at 390:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 450:52 failure	ran
+std/money.nomi:literal Currency`XXX` at 391:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 451:52 failure	ran
 std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_read	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_write	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
