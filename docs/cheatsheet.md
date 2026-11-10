@@ -175,12 +175,18 @@ test result: ok. 1 passed, 0 failed
   errors. A file's name reaches only its file-level functions, never one
   declared in an `impl`: `duration.seconds(1)` is an error, and
   `Duration.seconds(1)` is the call.
+- An owner is a name, never a type with arguments:
+  `List<String>.from_json(json)` reads as comparisons, and is an error. The
+  type argument goes on the call, `FromJson.from_json<List<String>>(json)`,
+  or the result is annotated.
 - A parameter used only through one interface, whose type appears nowhere
   else in the signature, takes the interface: `fn label(value: Named)`. A
   type parameter is for a type that comes back, in another parameter, the
   result or another type: `fn larger<T>(a: T, b: T) -> T where T: Comparable`.
 
 ```nomi-run
+import std::json.{FromJson, Json}
+
 enum Shape {
     Circle {radius: Float}
     Square {side: Float}
@@ -227,6 +233,9 @@ test "types and calls" {
     assert id == 7
     assert String.length("héllo") == 5
     assert Int.to_string(42) == "42"
+
+    assert Ok(json) = Json.decode("[\"a\", \"b\"]")
+    assert FromJson.from_json<List<String>>(json) == Ok(["a", "b"])
 }
 ```
 <!-- expect
