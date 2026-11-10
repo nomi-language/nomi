@@ -21,7 +21,7 @@ in the [standard library reference](/reference/). To install `nomi`, see
 | `nomi run --web <file>` | Serve a browser build on localhost and rebuild it on a change ([A program in the browser](#a-program-in-the-browser)). |
 | `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
 | `nomi check <path>` | Check a program without running it, as text or JSON ([Checking](#checking-nomi-check)). |
-| `nomi fmt [-w\|-l\|-d] <paths>` | Format source ([Formatting](#formatting)). |
+| `nomi fmt [-w\|-l\|-d\|-check] <paths>` | Format source ([Formatting](#formatting)). |
 | `nomi` | The REPL ([The REPL](#the-repl)). |
 | `nomi build <file>` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
 | `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
@@ -820,9 +820,11 @@ wherever `nomi test` runs.
 
 ## Formatting
 
-`nomi fmt [-w|-l|-d] <paths>` formats Nomi source: `-w` writes the result
-to each file, `-l` lists the files that would change, and `-d` shows a diff.
-Editors format on save through `nomi-lsp`.
+`nomi fmt [-w|-l|-d|-check] <paths>` formats Nomi source: `-w` writes the
+result to each file, `-l` lists the files that would change, and `-d` shows a
+diff. `-check` lists them as `-l` does and exits 1 when there are any, which is
+the check a CI step runs (`-l` exits 0). Editors format on save through
+`nomi-lsp`.
 
 `nomi fmt` gives every program one layout and has no options. It indents 4
 spaces per level and breaks lines at 100 columns. It keeps a few layout
@@ -1496,7 +1498,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 
 ## Editors and debugger
 
-- Opinionated formatter: `nomi fmt [-w|-l|-d] <paths>`
+- Opinionated formatter: `nomi fmt [-w|-l|-d|-check] <paths>`
 - Check without running: `nomi check`, which also reports, at its source, any code the program reaches that type-checks but cannot be compiled to run yet
 - Language server: `nomi-lsp` (diagnostics, hover, go-to-definition, completion, rename, code actions). It reports each `todo` and `dbg` as a warning. Hover on a keyword shows the construct it starts, what it does there and a link to the page that teaches it, following the place it stands in: `as` in an import or a pattern, `case` as an expression or a pipe stage, the function a `return` leaves, the iteration a `break` leaves, what a `pub` publishes. Its quick fixes include:
   - append `()` to a pipe stage that names a function without calling it;
