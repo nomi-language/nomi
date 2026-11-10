@@ -165,8 +165,15 @@ type checker struct {
 	undeterminedPatterns []undeterminedPattern
 	// narrowed is the type each name holds inside the arm being checked
 	// that matched it against an embedded variant (narrowing.go).
-	narrowed          map[*Symbol]Type
-	typeVarID         int                  // counter for generating fresh type variables
+	narrowed  map[*Symbol]Type
+	typeVarID int // counter for generating fresh type variables
+	// vars is every inference variable this checker made, in order, and
+	// openBounds each interface bound checked against a type that still
+	// held one; closeOpenVariables closes the variables left unsolved
+	// against them (closed_vars.go). closing is set while it does.
+	vars              []*TypeVar
+	openBounds        []openBound
+	closing           bool
 	fileTypeSymbols   map[string]*Symbol   // file-local type definitions (struct/enum/type/typealias/interface) by name; populated by checkVisibilityConsistency for the visibility check, bypassing the variant-shadowed scope
 	fileEnumDecls     map[string][]*Symbol // every enum this file declares, block-local ones included, by name; built on first use by enumDeclSymbol
 	fileStructDecls   map[string][]*Symbol // every struct this file declares, block-local ones included, by name; built on first use by structDeclSymbol
@@ -1243,7 +1250,9 @@ func payloadFromVariantSymbol(vsym *Symbol, variantName string) (*EnumType, Type
 
 func (c *checker) freshTypeVar() *TypeVar {
 	c.typeVarID++
-	return &TypeVar{ID: c.typeVarID}
+	v := &TypeVar{ID: c.typeVarID}
+	c.vars = append(c.vars, v)
+	return v
 }
 
 // implsContext returns the interface-impl tables the unifier should consult:
@@ -1616,6 +1625,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkInstantiationCycles()
 	c.checkUndeterminedPatternBindings()
 	c.checkUndeterminedTypeArgs()
+	c.closeOpenVariables()
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
 
@@ -5608,6 +5618,17 @@ func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg 
 	c.errors = c.errors[:mark]
 	c.undetermined = c.undetermined[:undeterminedMark]
 	argIface, ok := argTy.(*InterfaceType)
+	if tp, isParam := argTy.(*TypeParam_); isParam {
+		// A value of a type parameter bounded by the interface (`it: I`
+		// with `where I: Iter<T>`) is the interface at the bound's
+		// arguments.
+		for _, b := range tp.Bounds {
+			if b != nil && b.Name == iface.Name && len(b.TypeArgs) == len(iface.TypeParamDefs) {
+				argIface, ok = b, true
+				break
+			}
+		}
+	}
 	if !ok || argIface.Name != iface.Name || len(argIface.TypeArgs) != len(iface.TypeParamDefs) {
 		return ft
 	}
@@ -9378,6 +9399,13 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 	} else if ident, ok := n.Func.(*ast.Ident); ok {
 		c.attachBareDispatchImplForInterfaceKey(ident, opIface.Interface, fmt.Sprintf("%s<%s, %s>", opIface.Interface, rhsExpected, result), left)
 	}
+	// The selected impl's signature at these operands is the call's
+	// instance, whether or not a single impl function was named above (a
+	// generic impl, `Add<Set<T>, Set<T>> for Set<T>`, is keyed by its
+	// written arguments, not the operands').
+	if l, r, res := resolveTypeVar(left), resolveTypeVar(rhsExpected), resolveTypeVar(result); l != nil && r != nil && res != nil {
+		c.recordPartialOperatorCallType(n, &FuncType{Params: []Type{l, r}, Return: res})
+	}
 	return result, true
 }
 
@@ -11480,6 +11508,11 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	// Every other interface stays demand-driven and enforced.
 	if iface.Name == "Debug" {
 		return true
+	}
+	if c != nil && !c.closing && containsTypeVar(concrete) {
+		c.openBounds = append(c.openBounds, openBound{t: concrete, meets: func(closed Type) bool {
+			return typeImplementsInterface(c, closed, iface, recPos, recKind)
+		}})
 	}
 	if ContainsTypeParam(concrete) {
 		return true
@@ -17920,7 +17953,10 @@ func collectTypeParamsByName(ft *FuncType) map[string]*TypeParam_ {
 			for _, a := range tt.TypeArgs {
 				walk(a)
 			}
-			if tt.Inner != nil {
+			// A generic distinct type's Inner is written in its own
+			// parameters, which its TypeArgs bind (`Labelled<String>`
+			// holds `(Int, L)`): they are not the signature's.
+			if tt.Inner != nil && (len(tt.TypeParamDefs) == 0 || len(tt.TypeArgs) == 0) {
 				walk(tt.Inner)
 			}
 		}
@@ -17931,6 +17967,16 @@ func collectTypeParamsByName(ft *FuncType) map[string]*TypeParam_ {
 	walk(ft.Return)
 	for _, wb := range ft.WhereBounds {
 		walk(wb.Param)
+		// A parameter only a bound's arguments name (`T` of `where I:
+		// Iter<T>`) is the signature's too, the same pointer the bound
+		// holds.
+		for _, b := range wb.Bounds {
+			if b != nil {
+				for _, a := range b.TypeArgs {
+					walk(a)
+				}
+			}
+		}
 	}
 	if len(out) == 0 {
 		return nil
@@ -18499,7 +18545,16 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 		p := n.Params[i]
 		if p.Default != nil {
 			defTy := c.checkParamDefaultValue(p)
-			if defTy != nil {
+			if defTy == nil {
+				continue
+			}
+			if p.Destructure != nil {
+				// `fn a, (b, c) = (1, 2) -> ...`: each name the pattern
+				// binds takes its part of the default's type.
+				recordLambdaPatternType(c.fa, p.Destructure, defTy)
+				c.checkParamPatternRefutable(p.Destructure, defTy, c.addError)
+				c.checkPattern(p.Destructure, defTy)
+			} else {
 				attachParamType(c.fa, p.Name, p.Line, p.Col, defTy)
 			}
 		}
@@ -19501,6 +19556,11 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 	if ifaceName == "Debug" {
 		return true
 	}
+	if !c.closing && containsTypeVar(valTy) {
+		c.openBounds = append(c.openBounds, openBound{t: valTy, meets: func(closed Type) bool {
+			return c.typeImplementsInterface(closed, ifaceName, recPos, recKind)
+		}})
+	}
 	// Interface-typed values, type parameters, and type variables are
 	// existentially typed — treat as "implements anything" (runtime resolves).
 	switch t := valTy.(type) {
@@ -19755,6 +19815,14 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 		return
 	}
 	resolved := resolveTypeVar(t)
+	if v, open := resolved.(*TypeVar); open && !c.closing {
+		// A variable left open here (`Display.to_string(Err("x"))`'s T)
+		// is closed at a type that meets the demand (closed_vars.go): the
+		// impl the demand reaches dispatches on it.
+		c.openBounds = append(c.openBounds, openBound{t: v, meets: func(closed Type) bool {
+			return c.typeImplementsInterface(closed, ifaceName, rec.Pos, rec.Kind)
+		}})
+	}
 	c.recordConformanceRecording(resolved, ifaceName, rec)
 	if !boundConformanceRecurses(ifaceName) {
 		return

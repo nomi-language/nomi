@@ -452,6 +452,13 @@ func (t *BoundAliasType) typeTag()       {}
 type TypeVar struct {
 	ID       int
 	Resolved Type
+	// Closed is the type the IR builder lowers this variable as when
+	// inference left it unsolved (Resolved nil): a variable the language
+	// permits because no value of its type is made. The checker sets it
+	// once the file's bodies are checked (closed_vars.go). Checking and
+	// display never read it: the variable still prints as `?N`, and a
+	// later unification that solves it wins over it.
+	Closed Type
 }
 
 func (t *TypeVar) String() string {

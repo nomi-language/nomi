@@ -115,10 +115,13 @@ func TestVerifyElaboration_ReportsAMissingCalleeAndType(t *testing.T) {
 	}
 }
 
-// TestVerifyElaboration_ANestedUnsolvedVariableIsOpen: `[]` passed to a
+// TestVerifyElaboration_ANestedUnsolvedVariableIsClosed: `[]` passed to a
 // generic callee is accepted by the checker (no value of its element type
-// is made, undetermined.go), and its element is still open.
-func TestVerifyElaboration_ANestedUnsolvedVariableIsOpen(t *testing.T) {
+// is made, undetermined.go). The checker closes the element as Int for
+// lowering (closed_vars.go), so nothing is reported, while the type still
+// reads `?N` to a user. With the closing taken away, the element is open
+// again and reported.
+func TestVerifyElaboration_ANestedUnsolvedVariableIsClosed(t *testing.T) {
 	fa, nodes := checkNodes(t, `fn count<T>(_xs: List<T>) -> Int {
     0
 }
@@ -127,8 +130,26 @@ fn run() -> Int {
     count([])
 }
 `)
-	got := VerifyElaboration(fa, nodes)
 	call := elabCalls(nodes, "count")[0]
+	if got := VerifyElaboration(fa, nodes); len(got) > 0 {
+		t.Fatalf("count([]) is reported though its element is closed: %v", got)
+	}
+	lt, ok := fa.ExprTypes[call.Args[0]].(*ListType)
+	if !ok {
+		t.Fatalf("[] has type %v, want a List", fa.ExprTypes[call.Args[0]])
+	}
+	v, ok := lt.Elem.(*TypeVar)
+	if !ok || v.Resolved != nil {
+		t.Fatalf("[]'s element is %v, want an unsolved variable", lt.Elem)
+	}
+	if v.Closed != TypeInt {
+		t.Fatalf("[]'s element is closed as %v, want Int", v.Closed)
+	}
+	if got := lt.String(); !strings.HasPrefix(got, "List<?") {
+		t.Fatalf("[]'s type displays as %s, want List<?N>", got)
+	}
+	v.Closed = nil
+	got := VerifyElaboration(fa, nodes)
 	if !hasElabCategory(got, call, "call: generic callee, type argument open (nested unsolved variable)") ||
 		!hasElabCategory(got, call.Args[0], "expr: open type (nested unsolved variable)") {
 		t.Fatalf("count([])'s open element type is not reported: %v", got)
