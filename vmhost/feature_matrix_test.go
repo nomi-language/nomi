@@ -1962,7 +1962,13 @@ func checkCells(t *testing.T, cells []mxCell, failure func(i int) string) {
 	}
 	checked := len(picked)
 	// Cells are independent programs, checked on every CPU at once and
-	// reported in order.
+	// reported in order. A cell's lowering checks std bodies (StdLib.Bodies)
+	// in the shared analyses that another cell's check reads, a std
+	// placement's edited module most of all, so every body is checked
+	// before any cell starts, as the language server does.
+	if err := std.Shared().AllBodies(); err != nil {
+		t.Fatalf("the stdlib's bodies do not check: %v", err)
+	}
 	outcomes := make([]mxOutcome, len(picked))
 	dirs := make([]string, len(picked))
 	for j := range picked {
