@@ -503,7 +503,10 @@ func irEqualityContainerKind(k kind) bool {
 // existentialDebugImpls names the Debug body of every type implementing k's
 // interface in this unit (in every unit of the program, for a std instance
 // body), as nestedDebugImpls names a container's leaves.
-// Any implementer whose Debug the renderer cannot name declines.
+// Any implementer whose Debug the renderer cannot name declines, and so
+// does an interface nothing implements or boxes into, except std's
+// Display: a scalar or a std type enters it unboxed and unrecorded
+// (irErases), and renders as itself.
 func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 	if s := bl.g.stdInsts; bl.g.stdModule != "" && s != nil && len(s.program) > 0 && k.iface != nil {
 		// A std instance's body at a program's interface or at std's
@@ -528,7 +531,7 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 				}
 			}
 		}
-		return impls, held
+		return impls, held || irStdDisplayExistential(k)
 	}
 	impls, found, ok := bl.unitExistentialDebugImpls(k, true)
 	if !ok {
@@ -559,7 +562,7 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 			}
 		}
 	}
-	return impls, found
+	return impls, found || irStdDisplayExistential(k)
 }
 
 // unitExistentialDebugImpls is existentialDebugImpls over this unit's impls
