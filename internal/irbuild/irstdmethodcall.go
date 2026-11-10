@@ -149,7 +149,7 @@ func (bl *irScalarBuilder) stdUnretainedPlan(f *stdFunc) *irQualPlan {
 	if s == nil || !s.stdUnretainedMonoBody(f) {
 		return nil
 	}
-	inst, why := s.instantiate(f, nil, nil, nil, bl.g)
+	inst, why := s.instantiate(f, nil, nil, bl.g)
 	if inst == nil {
 		bl.g.dc.note(why)
 		return nil

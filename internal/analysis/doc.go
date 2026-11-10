@@ -234,16 +234,30 @@
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
-// declaration's own. The language lets an unsolved variable stand where no
-// value of its type is made (undetermined.go), and the verifier reports
-// such a variable under categories of its own; derive-synthesized bodies,
-// which the checker records no types for, are reported apart. The verifier
-// is a measure, not a gate: nothing runs it during a build or a check.
+// declaration's own. Derive-synthesized bodies, which the checker records
+// no types for, are reported apart.
 //
-// vmhost's TestElaborationCensus runs it over the corpus, the stdlib, the
-// tour, the spec and internal/irbuild's fixtures, or over one project
+// The language lets an inference variable stay unsolved where no value of
+// its type is made (undetermined.go: `[]`'s element, `Ok(1)`'s error
+// type). Once every body in the file is checked, the checker closes each
+// such variable (closed_vars.go): it records one closed type in the
+// variable's Closed field, which every record mentioning the variable
+// shares, so an argument and the callee it is passed to are built at one
+// instance. The rule is Int, or Unit when Int does not meet an interface
+// bound the variable was checked against and Unit does. Closed is
+// for lowering alone: checking and every display read Resolved, so the
+// variable still prints as `?N`, and a later unification that solves it
+// wins. The IR builder reads it through [ResolveClosed] and [Elaborate],
+// and through its own projection of a variable; it fills no hole itself.
+// The verifier counts a closed variable as closed.
+//
+// vmhost's TestElaborationGate runs the verifier over the corpus, the
+// stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
+// any call or expression outside derived bodies without a closed record.
+// TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
-// with examples:
+// with examples, the derived bodies and the implicit operations included,
+// which nothing gates yet:
 //
 //	NOMI_ELAB_CENSUS=1 go test ./vmhost -run TestElaborationCensus -count=1 -v
 //	NOMI_ELAB_DIR=<project> go test ./vmhost -run TestElaborationCensus -count=1 -v

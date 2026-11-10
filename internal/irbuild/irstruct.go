@@ -717,7 +717,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		if bl.g.namesFromGen() == nil {
 			return no()
 		}
-		st, isStruct := analysis.ResolveTypeVar(bl.g.srcFA().ExprTypes[t]).(*analysis.StructType)
+		st, isStruct := analysis.ResolveClosed(bl.g.srcFA().ExprTypes[t]).(*analysis.StructType)
 		if !isStruct {
 			return no()
 		}

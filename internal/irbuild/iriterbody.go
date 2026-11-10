@@ -1068,7 +1068,7 @@ func (bl *irScalarBuilder) stdCompareInstanceSym(k kind) *ir.Symbol {
 	if !ok {
 		return nil
 	}
-	inst, _ := s.instantiate(f, tps, args, nil, bl.g)
+	inst, _ := s.instantiate(f, tps, args, bl.g)
 	if inst == nil || len(inst.view.params) != 2 || inst.view.params[0] != k || inst.view.params[1] != k || inst.view.result != ord {
 		return nil
 	}

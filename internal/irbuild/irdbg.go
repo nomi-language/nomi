@@ -568,7 +568,7 @@ func (bl *irScalarBuilder) stdInstDebugSym(k kind) *ir.Symbol {
 	if !ok {
 		return nil
 	}
-	inst, _ := s.instantiate(f, tps, args, nil, bl.g)
+	inst, _ := s.instantiate(f, tps, args, bl.g)
 	if inst == nil || len(inst.view.params) != 1 || inst.view.params[0] != k || inst.view.result != kindString {
 		return nil
 	}

@@ -670,7 +670,7 @@ func (bl *irScalarBuilder) fromMissingAt(t *ast.Call, part kind) (ir.Temp, kind,
 	if len(tps) != 1 {
 		return ir.NoTemp, kindInvalid, false
 	}
-	inst, _ := g.stdInsts.instantiate(f, tps, []kind{part}, nil, g)
+	inst, _ := g.stdInsts.instantiate(f, tps, []kind{part}, g)
 	if inst == nil {
 		return ir.NoTemp, kindInvalid, false
 	}

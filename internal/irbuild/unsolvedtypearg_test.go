@@ -2,12 +2,13 @@ package irbuild
 
 import "testing"
 
-// A type argument nothing determines (spec, "Determined type arguments") is
-// read as Unit, and an instance at Unit runs: `is_some(None)`, an argument
-// that is Unit, a default in another file that calls a generic with a bare
-// `None`, and a generic function value at Unit (`f: (Unit) -> Unit =
-// ident`, `Iter.each(io.inspect)` over Units). A bounded type parameter is
-// read as Int instead, since Unit implements no interface.
+// A type argument nothing determines (spec, "Determined type arguments")
+// runs at the type the checker closed it as (analysis's closed_vars.go):
+// `is_some(None)`, a bounded one (`shown(None, ...)` with `T: Display`),
+// and a default in another file that calls a generic with a bare `None`.
+// Instances at Unit run too: an argument that is Unit and a generic
+// function value at Unit (`f: (Unit) -> Unit = ident`,
+// `Iter.each(io.inspect)` over Units).
 func TestUnsolvedTypeArg_AnInstanceAtUnitRuns(t *testing.T) {
 	verifyLambdaProgram(t, `import {
     std::io
@@ -65,7 +66,7 @@ pub fn show(x: Int, flag: Bool = is_some(None)) -> String {
 }
 
 // A generic type's argument nothing determines is a fresh inference
-// variable in the checker, filled by its position in the builder: a struct
+// variable the checker closes, and the builder lowers it as closed: a struct
 // variant literal (`Either2.L{a: 1}`), a positional variant (`E.X(1)`), a
 // payload-free one (`E.Z`, an imported `Empty`), a struct whose parameter
 // no field names (`Tag{n: 3}`), and a literal passed where a generic

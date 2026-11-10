@@ -372,7 +372,7 @@ func (g *gen) irContainerDisplayInstance(have kind) (*ir.Symbol, *gen) {
 	if !ok {
 		return nil, nil
 	}
-	inst, _ := g.stdInsts.instantiate(f, tps, args, nil, g)
+	inst, _ := g.stdInsts.instantiate(f, tps, args, g)
 	if inst == nil {
 		return nil, nil
 	}

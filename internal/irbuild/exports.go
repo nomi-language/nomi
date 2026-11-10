@@ -124,7 +124,7 @@ func (g *gen) jsonCrossing(name string, t analysis.Type) *ir.Func {
 	if len(tps) != 1 {
 		return nil
 	}
-	inst, _ := g.stdInsts.instantiate(f, tps, []kind{k}, nil, g)
+	inst, _ := g.stdInsts.instantiate(f, tps, []kind{k}, g)
 	if inst == nil || inst.gen.irMod == nil {
 		return nil
 	}

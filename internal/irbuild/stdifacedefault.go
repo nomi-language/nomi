@@ -271,7 +271,7 @@ func (bl *irScalarBuilder) stdIfaceDefaultCall(t *ast.Call, args irQualArgs, own
 			return declined("a stdlib interface default whose self operands differ: " + f.key)
 		}
 	}
-	inst, why := bl.g.stdInsts.instantiate(f, []string{stdIfaceDefaultSelfParam}, []kind{recv}, nil, bl.g)
+	inst, why := bl.g.stdInsts.instantiate(f, []string{stdIfaceDefaultSelfParam}, []kind{recv}, bl.g)
 	if inst == nil {
 		return declined(why)
 	}

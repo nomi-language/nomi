@@ -3,9 +3,9 @@ package irbuild
 import "testing"
 
 // A user generic called at a type argument nothing determines, where no
-// value of it is made (spec, "Determined type arguments"), runs at the hole
-// read as Unit, or as Int when every hole is an empty list's element; and a
-// value built with such a hole is shown through std's Debug instance.
+// value of it is made (spec, "Determined type arguments"), runs at the type
+// the checker closed the argument as (analysis's closed_vars.go); and a
+// value built with such an argument is shown through std's Debug instance.
 func TestIRUndeterminedTypeArgument_Runs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")

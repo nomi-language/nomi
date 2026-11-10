@@ -214,19 +214,14 @@ func (g *gen) nestedInstanceSet(fd *ast.FuncDef, visiting map[*ast.FuncDef]bool)
 }
 
 // nestedInstanceArgs solves fd's type parameters from one call's checked
-// signature, or reports false when a parameter is unsolved or outside the
-// domain.
+// signature, or reports false when a parameter is outside the domain.
 func (g *gen) nestedInstanceArgs(fd *ast.FuncDef, params map[string]bool, ft *analysis.FuncType) ([]kind, bool) {
 	if len(ft.Params) != len(fd.Params) {
 		return nil, false
 	}
-	if irUnsolvedType(ft) {
-		// `apply(1, fn x -> Ok(x + 1))` leaves the error type open and makes no
-		// value of it (spec, "Determined type arguments"): the holes are
-		// filled as a module-level generic call's are, so the instance the
-		// declaration builds and the one this call names agree.
-		ft = irFillHolesByPosition(ft, false).(*analysis.FuncType)
-	}
+	// `apply(1, fn x -> Ok(x + 1))` leaves the error type open and makes no
+	// value of it (spec, "Determined type arguments"): it is the type the
+	// checker closed it as, as at every other call.
 	solved := map[string]kind{}
 	for i, p := range fd.Params {
 		g.unifyTypeParams(p.TypeAnnotation, g.project(ft.Params[i]), params, solved)

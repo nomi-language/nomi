@@ -7,7 +7,7 @@ import (
 
 // Value shapes and call forms a VM-only test body retains, one case per
 // shape: prelude constructors whose
-// unconstrained type arguments read as Unit, a bare None with no expected
+// unconstrained type arguments the checker closed, a bare None with no expected
 // type, Result.equal, the prelude predicates as variant tests, one prelude
 // wrapper nested in another, a tuple pattern in a variant payload, a bare std
 // variant constructor, literal-attach forms, a user enum's List and Map

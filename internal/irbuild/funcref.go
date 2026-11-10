@@ -73,14 +73,11 @@ func (g *gen) checkedRefKinds(ref ast.Node, arity int) ([]kind, kind, bool) {
 // funcTypeKinds is a checked function type's parameter and result kinds, ok
 // false unless it has arity parameters and every kind is in the value domain.
 func (g *gen) funcTypeKinds(ft *analysis.FuncType, arity int) ([]kind, kind, bool) {
-	if ft == nil || len(ft.Params) != arity || irUnsolvedType(ft.Return) {
+	if ft == nil || len(ft.Params) != arity {
 		return nil, kindInvalid, false
 	}
 	params := make([]kind, arity)
 	for i, pt := range ft.Params {
-		if irUnsolvedType(pt) {
-			return nil, kindInvalid, false
-		}
 		params[i] = g.project(pt)
 		// A Unit parameter (`Iter.each(units, io.inspect)`) is in the
 		// domain, as irCallableValueKind admits it in a function kind.

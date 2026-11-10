@@ -49,19 +49,10 @@ func (g *gen) siblingGenericInstance(t *ast.Call, to int, f *fileFunc) ([]kind, 
 	// A call may omit defaulted parameters or name its arguments: the
 	// checker's instantiated signature has every parameter either way.
 	here, result, ok := g.checkedMonoCallKinds(t, len(tpl.decl.Params))
-	if ok {
-		return g.siblingInstanceAt(owner, tpl, f, here, result)
-	}
-	// A hole the checker left open (`cnt([])`): filled here, as a call to
-	// this file's own generic is (checkedMonoTypeArgsFilled), and solved
-	// in the owner.
-	args, ok := g.solveFilled(t, tpl, func(tpl *monoTemplate, here []kind, result kind) ([]kind, bool) {
-		return g.siblingSolve(owner, tpl, here, result)
-	})
 	if !ok {
 		return no()
 	}
-	return g.siblingResolve(owner, tpl, f, args)
+	return g.siblingInstanceAt(owner, tpl, f, here, result)
 }
 
 // siblingGenericRef is siblingGenericInstance for a REFERENCE to unit `to`'s
@@ -250,8 +241,7 @@ func (bl *irScalarBuilder) siblingInstanceImplPlan(t *ast.Call, args irQualArgs,
 
 // siblingMethodInstance is the instance owner builds of block d's withheld
 // member w for the call t, read in this gen's kinds and imported into the
-// owner's. A call whose checked signature left a type argument open is
-// instantiated at the holes filled (filledMethodInstance).
+// owner's.
 func (g *gen) siblingMethodInstance(t *ast.Call, owner *gen, d *implDef, method string, w withheldMember) *implItem {
 	if len(w.tps) == 0 {
 		// kindInvalid: sentinel — a member with no type parameters of its own solves nothing.
@@ -279,10 +269,6 @@ func (g *gen) siblingMethodInstance(t *ast.Call, owner *gen, d *implDef, method 
 		if it := owner.methodInstance(d, method, w, there, result); it != nil {
 			return it
 		}
-	}
-	if ft := g.checkedCallSignature(t); ft != nil && irUnsolvedType(ft) {
-		// `boxes.Box.flat(Box.Full(None))`.
-		return g.filledMethodInstance(owner, d, method, w, ft)
 	}
 	return nil
 }

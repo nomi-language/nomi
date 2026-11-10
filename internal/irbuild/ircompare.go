@@ -334,11 +334,6 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 		// A tuple compares lexicographically (irtuplecompare.go).
 		return bl.tupleRankedCompare(t, op, lhs, rhs, lk)
 	}
-	if v, ok := bl.holeCompare(t, op, lk); ok {
-		// `item < m` over a type parameter the call left unsolved; see
-		// irholecall.go.
-		return v, kindBool, false, true
-	}
 	if lk == kindUnit && !op.Ordering() {
 		// Unit has one value, so `==` is True and `!=` False once both
 		// operands have run, as rt.Equal answers.
