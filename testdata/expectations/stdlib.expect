@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 85
-declared-cases 990
+declared-cases 991
 failing 0
 C actors
 E 0
@@ -1074,18 +1074,19 @@ T test result: ok. 5 passed, 0 failed
 T
 C presence
 E 0
-N 9
-H eccc102f230268f73cc0e7be15bc6fb09a13f13bd627cf8cec63f0624a2fc3d5
-T ok <root>/std/presence.nomi :: Presence //! test lines 28-39
-T ok <root>/std/presence.nomi :: impl / is_present //! test lines 48-50
-T ok <root>/std/presence.nomi :: impl / is_absent //! test lines 60-62
-T ok <root>/std/presence.nomi :: impl / map //! test lines 72-73
-T ok <root>/std/presence.nomi :: impl / with_default //! test lines 85-91
-T ok <root>/std/presence.nomi :: impl / otherwise //! test lines 102-108
-T ok <root>/std/presence.nomi :: impl / to_maybe //! test lines 120-122
-T ok <root>/std/presence.nomi :: impl / to_json //! test lines 139-143
-T ok <root>/std/presence.nomi :: impl / from_json //! test lines 163-168
-T test result: ok. 9 passed, 0 failed
+N 10
+H 5e9e42595f965245c5a9c3278bf27ea29338b8d6667350b759fbbc3f6ce84913
+T ok <root>/std/presence.nomi :: Presence //! test lines 29-40
+T ok <root>/std/presence.nomi :: impl / is_present //! test lines 49-51
+T ok <root>/std/presence.nomi :: impl / is_absent //! test lines 61-63
+T ok <root>/std/presence.nomi :: impl / map //! test lines 73-74
+T ok <root>/std/presence.nomi :: impl / with_default //! test lines 86-92
+T ok <root>/std/presence.nomi :: impl / otherwise //! test lines 103-109
+T ok <root>/std/presence.nomi :: impl / to_maybe //! test lines 121-123
+T ok <root>/std/presence.nomi :: impl / flatten //! test lines 137-143
+T ok <root>/std/presence.nomi :: impl / to_json //! test lines 160-164
+T ok <root>/std/presence.nomi :: impl / from_json //! test lines 184-189
+T test result: ok. 10 passed, 0 failed
 T
 C process
 E 0

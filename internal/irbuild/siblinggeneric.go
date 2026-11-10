@@ -248,6 +248,45 @@ func (bl *irScalarBuilder) siblingInstanceImplPlan(t *ast.Call, args irQualArgs,
 	return &irQualPlan{token: it, name: name, result: result, sym: owner.irCalleeSym(it, name), args: filled}
 }
 
+// siblingMethodInstance is the instance owner builds of block d's withheld
+// member w for the call t, read in this gen's kinds and imported into the
+// owner's. A call whose checked signature left a type argument open is
+// instantiated at the holes filled (filledMethodInstance).
+func (g *gen) siblingMethodInstance(t *ast.Call, owner *gen, d *implDef, method string, w withheldMember) *implItem {
+	if len(w.tps) == 0 {
+		// kindInvalid: sentinel — a member with no type parameters of its own solves nothing.
+		return owner.methodInstance(d, method, w, nil, kindInvalid)
+	}
+	if here, res, ok := g.checkedMonoCallKinds(t, len(w.params)); ok {
+		there := make([]kind, len(here))
+		for i, k := range here {
+			ik, ok := owner.importKind(k)
+			if !ok {
+				return nil
+			}
+			there[i] = ik
+		}
+		// kindInvalid: sentinel — a result the checker left open solves nothing.
+		result := kindInvalid
+		// kindInvalid: sentinel — checkedMonoCallKinds' open result.
+		if res != kindInvalid {
+			ik, ok := owner.importKind(res)
+			if !ok {
+				return nil
+			}
+			result = ik
+		}
+		if it := owner.methodInstance(d, method, w, there, result); it != nil {
+			return it
+		}
+	}
+	if ft := g.checkedCallSignature(t); ft != nil && irUnsolvedType(ft) {
+		// `boxes.Box.flat(Box.Full(None))`.
+		return g.filledMethodInstance(owner, d, method, w, ft)
+	}
+	return nil
+}
+
 // siblingMethodPlan resolves a call to a generic impl function another file
 // declares (`leaf.Box.ident(6)`, `Wrap.map(w, f)` over another file's
 // `Wrap<Int>`): block d of owner withheld it (implDef.withheldMember), so the
@@ -267,32 +306,7 @@ func (bl *irScalarBuilder) siblingMethodPlan(t *ast.Call, args irQualArgs, owner
 	if !ok {
 		return nil
 	}
-	var there []kind
-	// kindInvalid: sentinel — a result the checker left open solves nothing.
-	result := kindInvalid
-	if len(w.tps) > 0 {
-		here, res, ok := g.checkedMonoCallKinds(t, len(w.params))
-		if !ok {
-			return nil
-		}
-		there = make([]kind, len(here))
-		for i, k := range here {
-			ik, ok := owner.importKind(k)
-			if !ok {
-				return nil
-			}
-			there[i] = ik
-		}
-		// kindInvalid: sentinel — checkedMonoCallKinds' open result.
-		if res != kindInvalid {
-			ik, ok := owner.importKind(res)
-			if !ok {
-				return nil
-			}
-			result = ik
-		}
-	}
-	it := owner.methodInstance(d, method, w, there, result)
+	it := g.siblingMethodInstance(t, owner, d, method, w)
 	if it == nil || !it.lowerable {
 		return nil
 	}

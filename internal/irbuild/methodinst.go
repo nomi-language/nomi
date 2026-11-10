@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -18,7 +19,10 @@ import (
 // the checker's instantiated signature at the call solves each method type
 // parameter. So a call builds one item per (block, method, arguments) under
 // the block's frame plus the solved one, as genericimpl.go's
-// genericImplInst.subst was written to carry, and queues its body.
+// genericImplInst.subst was written to carry, and queues its body. A type
+// argument the checker left open at the call, which no value depends on
+// (`Box.flat(Box.Full(None))`), is read with its holes filled by position,
+// as the call's operands were (filledMethodInstance).
 //
 // The body is built after the caller's, by flushMethodInsts, for
 // flushMonoInstances' reason: the call names the item's symbol, and building
@@ -45,6 +49,7 @@ type methodInst struct {
 type withheldMember struct {
 	params []ast.Param
 	tps    []ast.TypeParam
+	where  []ast.WhereConstraint
 	ret    ast.TypeExpr
 	body   *ast.Block
 	decl   *ast.FuncDef
@@ -79,6 +84,7 @@ func (d *implDef) withheldMember(method string) (withheldMember, bool) {
 			return w, false
 		}
 		w.params, w.tps, w.ret, w.line, w.body = w.decl.Params, w.decl.TypeParams, w.decl.ReturnTypeExpr, w.decl.Line, w.decl.Body
+		w.where = w.decl.WhereClauses
 	case d.iface != nil && d.iface.methods[method] != nil:
 		m := d.iface.methods[method]
 		if m.decl == nil || m.decl.Body == nil || m.decl.Extern {
@@ -89,6 +95,7 @@ func (d *implDef) withheldMember(method string) (withheldMember, bool) {
 			return w, false
 		}
 		w.params, w.tps, w.ret, w.body, w.line = m.decl.Params, m.decl.TypeParams, m.decl.ReturnTypeExpr, b, m.decl.Line
+		w.where = m.decl.WhereClauses
 		w.shape = &m.shape
 	default:
 		return w, false
@@ -144,8 +151,112 @@ func (bl *irScalarBuilder) genericMethodItem(t *ast.Call, d *implDef, method str
 		if ft.Return != nil && !irUnsolvedType(ft.Return) {
 			result = g.project(ft.Return)
 		}
+		if it := g.methodInstance(d, method, w, here, result); it != nil || !irUnsolvedType(ft) {
+			return it
+		}
+		// `Box.flat(Box.Full(None))`: the checker left a type argument
+		// open, so the holes solve nothing above.
+		return g.filledMethodInstance(g, d, method, w, ft)
 	}
 	return g.methodInstance(d, method, w, here, result)
+}
+
+// filledMethodInstance is block d's withheld member w, which owner declares,
+// instantiated for a call whose checked signature ft (in this gen's types)
+// holds an inference variable nothing solved: a type argument the checker
+// admits undetermined because no value of it is made (spec, "Determined
+// type arguments"), as in `Box.flat(Box.Full(None))`. Each hole is filled by
+// its position (irFillHolesByPosition), as the call's operands were, so the
+// instance takes the values passed to it. A reading that lands Unit on a
+// bounded type parameter, which Unit cannot satisfy, declines: a generic
+// fn's call reads every hole as Int then (solveFilled), but a qualified
+// call's operands are already built at the position reading, and would not
+// match. nil when the reading does not instantiate.
+func (g *gen) filledMethodInstance(owner *gen, d *implDef, method string, w withheldMember, ft *analysis.FuncType) *implItem {
+	if ft == nil || len(ft.Params) != len(w.params) {
+		return nil
+	}
+	read := func(ty analysis.Type) (kind, bool) {
+		k := g.project(irFillHolesByPosition(ty, false))
+		if k != kindUnit && !irCallableValueKind(k) {
+			return k, false
+		}
+		if owner != g {
+			return owner.importKind(k)
+		}
+		return k, true
+	}
+	here := make([]kind, len(ft.Params))
+	for i, p := range ft.Params {
+		k, ok := read(p)
+		if !ok {
+			return nil
+		}
+		here[i] = k
+	}
+	// kindInvalid: sentinel — a result with no reading solves nothing.
+	result := kindInvalid
+	if ft.Return != nil {
+		if r, ok := read(ft.Return); ok {
+			result = r
+		}
+	}
+	if owner.memberBoundedAtUnit(w, here, result) {
+		return nil
+	}
+	return owner.methodInstance(d, method, w, here, result)
+}
+
+// memberBoundedAtUnit reports whether the call kinds here and result solve a
+// type parameter of w that carries a bound to Unit, as monoBoundedAtUnit
+// asks of a generic fn.
+func (g *gen) memberBoundedAtUnit(w withheldMember, here []kind, result kind) bool {
+	bounded := map[string]bool{}
+	for _, tp := range w.tps {
+		if len(tp.Bounds) > 0 {
+			bounded[tp.Name] = true
+		}
+	}
+	for _, wc := range w.where {
+		if len(wc.Bounds) > 0 {
+			bounded[wc.Name] = true
+		}
+	}
+	if len(bounded) == 0 {
+		return false
+	}
+	for name, k := range g.solveMemberTypeParams(w, here, result) {
+		if k == kindUnit && bounded[name] {
+			return true
+		}
+	}
+	return false
+}
+
+// solveMemberTypeParams solves w's own type parameters by unifying its
+// annotations against the kinds a call was typed at. kindInvalid at a
+// position solves nothing.
+func (g *gen) solveMemberTypeParams(w withheldMember, here []kind, result kind) map[string]kind {
+	solved := map[string]kind{}
+	if len(w.tps) == 0 || len(here) != len(w.params) {
+		return solved
+	}
+	own := make(map[string]bool, len(w.tps))
+	for _, tp := range w.tps {
+		own[tp.Name] = true
+	}
+	for i, p := range w.params {
+		// kindInvalid: sentinel — an open parameter solves nothing.
+		if p.TypeAnnotation == nil || here[i] == kindInvalid {
+			continue
+		}
+		g.unifyTypeParams(p.TypeAnnotation, here[i], own, solved)
+	}
+	// kindInvalid: sentinel — an open result solves nothing.
+	if w.ret != nil && result != kindInvalid {
+		g.unifyTypeParams(w.ret, result, own, solved)
+	}
+	return solved
 }
 
 // methodInstance is block d's withheld member w instantiated at the
@@ -157,27 +268,10 @@ func (bl *irScalarBuilder) genericMethodItem(t *ast.Call, d *implDef, method str
 // A call in another file reaches this through the declaring gen
 // (siblingMethodInstance), which hands it kinds imported into its own tables.
 func (g *gen) methodInstance(d *implDef, method string, w withheldMember, here []kind, result kind) *implItem {
-	solved := map[string]kind{}
-	if len(w.tps) > 0 {
-		if len(here) != len(w.params) {
-			return nil
-		}
-		own := make(map[string]bool, len(w.tps))
-		for _, tp := range w.tps {
-			own[tp.Name] = true
-		}
-		for i, p := range w.params {
-			// kindInvalid: sentinel — an open parameter solves nothing.
-			if p.TypeAnnotation == nil || here[i] == kindInvalid {
-				continue
-			}
-			g.unifyTypeParams(p.TypeAnnotation, here[i], own, solved)
-		}
-		// kindInvalid: sentinel — an open result solves nothing.
-		if w.ret != nil && result != kindInvalid {
-			g.unifyTypeParams(w.ret, result, own, solved)
-		}
+	if len(w.tps) > 0 && len(here) != len(w.params) {
+		return nil
 	}
+	solved := g.solveMemberTypeParams(w, here, result)
 	frame := map[string]kind{}
 	if def := d.recv.def; def != nil && def.genericOf != nil {
 		for i, p := range def.genericOf.params {

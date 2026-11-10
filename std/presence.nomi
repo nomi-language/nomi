@@ -19,7 +19,8 @@ import {
 //# Its owner functions are named after `Maybe`'s: test it with `is_present`
 //# and `is_absent`, transform the value with `map`, merge it over what is
 //# already there with `with_default`, fall back to another layer of input
-//# with `otherwise`, and turn it into a `Maybe` with `to_maybe`. `?` and `!`
+//# with `otherwise`, and turn it into a `Maybe` with `to_maybe`, or a
+//# `Presence<Maybe<T>>` into one with `flatten`. `?` and `!`
 //# do not take a `Presence`, since `Absent` is no failure; where it is one,
 //# write `Presence.to_maybe(p)?`.
 
@@ -124,6 +125,26 @@ impl Presence<T> {
     pub fn to_maybe<T>(presence: Presence<T>) -> Maybe<T> {
         case presence {
             .Present(v) -> Maybe.Some(v)
+            .Absent -> Maybe.None
+        }
+    }
+
+    /// The value a `Presence<Maybe<T>>` gives: Some(v) for Present(Some(v)),
+    /// and None both when it is Absent and when it is Present(None). It is
+    /// the merge of a field that may arrive as null but never clears the
+    /// stored value: once validation has refused the null, the field's new
+    /// value is `Presence.flatten(p) |> Maybe.with_default(stored)`.
+    //! assert Presence.flatten(Presence.Present(Maybe.Some("a@b.c"))) == Maybe.Some("a@b.c")
+    //! assert Presence.flatten(Presence.Present(Maybe.None)) == Maybe.None
+    //! absent: Presence<Maybe<String>> = Presence.Absent
+    //! assert Presence.flatten(absent) == Maybe.None
+    //!
+    //! email = Presence.Present(Maybe.Some("new@x.org"))
+    //! assert Presence.flatten(email) |> Maybe.with_default("old@x.org") == "new@x.org"
+    //
+    pub fn flatten<T>(presence: Presence<Maybe<T>>) -> Maybe<T> {
+        case presence {
+            .Present(inner) -> inner
             .Absent -> Maybe.None
         }
     }
