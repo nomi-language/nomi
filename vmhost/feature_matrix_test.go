@@ -1,17 +1,26 @@
 package vmhost
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"math/rand"
 	"os"
 	"regexp"
+	rdebug "runtime/debug"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/rotation"
+	"github.com/nomi-language/nomi/internal/vm"
+	"github.com/nomi-language/nomi/std"
 )
 
 // The feature × context matrix. The random generator (lowering_gen_test.go)
@@ -31,14 +40,28 @@ import (
 //     type and answers another of the same type that holds it somewhere:
 //     a binding, an argument, a `case` arm, a list element, a lambda body,
 //     a `once`, a task body, and so on. Wrapping contexts compose, which
-//     makes the triples.
+//     makes the triples. Some exist because the builder reaches the value
+//     by a route of its own: a field of a struct whose impls are derived
+//     (the derived Debug, equality, hash and JSON bodies run at the
+//     feature's type), a generic owner function's argument or body
+//     (`impl Own<A> { fn get<A>(...) }`, instantiated per call under the
+//     block's frame), a generic function of std/presence, which is lowered
+//     with each program, and an interface default or a parameter default
+//     declared in another file than the one that uses it.
 //   - A shell (mxShells) is where the program observes the final value:
 //     `fn main` (the default), a test body, an `assert` subject, a
-//     `subtests` row or row name, a `defer`'d call, or an application field written by
-//     `with`.
+//     `subtests` row or row name, a `defer`'d call, an application field
+//     written by `with`, or a std module's `//!` prompt.
 //   - A placement (mxPlacements) says which file holds what: one file (the
-//     default), the feature's declarations in a second file, or the whole
-//     value made by a function of a second file.
+//     default), the feature's declarations in a second file, the whole
+//     value made by a function of a second file, the feature's impls in
+//     another file than its types, or a std module (mxStdPlacements): the
+//     whole cell appended to std/presence, which is lowered with each
+//     program, or to std/hex, lowered once for the process, and run by
+//     the module's own tests as `nomi test std/<module>.nomi` runs an
+//     edited module. There the main shell is a test body, and the `//!`
+//     prompt shell joins the test shells. std/hex holds no cell that
+//     declares a type, which a module lowered once cannot.
 //
 // Every cell's program either is rejected by the checker with the text the
 // matrix expects for it (mxExpectedRejection) or lowers and runs, printing
@@ -58,15 +81,18 @@ import (
 // its list names, and, for a gap whose reason the builder derives from the
 // node alone, the cells mxKnown matches by shape. Pin a new finding as a gap
 // with a reproducer (lowering_gaps_matrix_test.go), never by widening a
-// rule.
+// rule. A gap only a std module's tests reach names the module in its
+// `std` field, and its reproducer is the text appended to it.
 //
 // The pairs (each feature in each context, shell and placement alone) all
 // run under plain `go test`. The triples (a fragile feature in a fragile
 // context and one more) are many more: every mxTripleSample-th runs by
-// default, NOMI_MATRIX=full runs them all (about a minute), and
+// default, NOMI_MATRIX=full runs them all (about 11 minutes), and
 // TestFeatureContextMatrixRotating checks 60 more that change every UTC
 // day. NOMI_MATRIX_ONLY=<text> checks only the cells whose name contains
-// text, such as "unit × with".
+// text, such as "unit × with" or "std module", in either size. A std
+// placement's cell checks a whole std module, about five times a program
+// cell's cost, which is two fifths of the default run.
 //
 // To extend it, add one entry to mxFeatures, mxWraps (with its mxTyping),
 // mxShells or mxPlacements. A feature the type system cannot put in some
@@ -100,6 +126,9 @@ const mxUnsolved = "not locally determined|is not determined"
 // mxRows matches the rejection of `subtests` rows whose type has an open
 // part.
 const mxRows = "the type of the rows of `subtests` is not determined"
+
+// mxStdRows is the same rejection in a std module's test.
+const mxStdRows = "`subtests` runs its body once per element of what it is given, which must be something `Iter` accepts"
 
 type mxTags uint32
 
@@ -208,6 +237,11 @@ const (
 		"impl Says for Spot {\n    fn says(s: Spot) -> String {\n        \"spot ${s.n}\"\n    }\n}\n\n" +
 		"impl Says for Int {\n    fn says(n: Int) -> String {\n        \"int ${n}\"\n    }\n}\n\n" +
 		"fn spot_shape() -> Shape {\n    Spot{n: 2}\n}"
+	// A generic enum whose impl block holds a generic owner function over a
+	// nested instance, as std/presence's Presence.flatten is.
+	mxOpt = "enum Opt<T> {\n    Full T\n    Empty\n}\n\n" +
+		"impl Opt<T> {\n    pub fn flat<T>(o: Opt<Maybe<T>>) -> Maybe<T> {\n        case o {\n            .Full(m) -> m\n            .Empty -> None\n        }\n    }\n" +
+		"    pub fn map<T, U>(o: Opt<T>, f: (T) -> U) -> Opt<U> {\n        case o {\n            .Full(v) -> Opt.Full(f(v))\n            .Empty -> Opt.Empty\n        }\n    }\n}"
 )
 
 var mxFeatures = []mxFeature{
@@ -499,6 +533,16 @@ var mxFeatures = []mxFeature{
 	{name: "type parameter qualified call",
 		decls: "fn shown<T>(x: T) -> String where T: Display {\n    T.to_string(x)\n}", typ: "String", expr: "shown(5)",
 		want: `"5"`, tags: tagCall},
+	// Generic owner functions, instantiated per call from the impl block's
+	// frame (irbuild's methodinst.go) rather than as a generic fn is.
+	{name: "owner generic function", decls: mxOpt, typ: "Maybe<Int>", expr: "Opt.flat(Opt.Full(Some(3)))", want: "Some(3)",
+		tags: tagCall},
+	{name: "owner generic function callback", decls: mxOpt, typ: "Opt<String>", expr: `Opt.map(Opt.Full(2), fn n -> "${n * 3}")`,
+		want: `Full("6")`, tags: tagCall},
+	// The owner function's own T is open: nothing determines it, and no
+	// value of it is made.
+	{name: "owner generic function open type argument", decls: mxOpt, typ: "Maybe<Int>", expr: "Opt.flat(Opt.Full(None))",
+		want: "None", tags: tagCall | tagUntyped | tagBareOK, reject: mxUnsolved},
 
 	// Derived impls.
 	{name: "derive Equatable", decls: "struct Cpt {\n    a: Int\n}\n\nderive Equatable for Cpt", typ: "Cpt",
@@ -567,6 +611,9 @@ type mxContext struct {
 	// typing says what a wrapping context does for a value whose type its
 	// position must supply (tagUntyped, tagExpects).
 	typing mxTyping
+	// std, on a placement, names the std module the whole cell is
+	// appended to, whose own tests run it (mxStdPlacements).
+	std string
 }
 
 // mxTyping is what a wrapping context gives the type of the expression it
@@ -736,6 +783,56 @@ var mxWraps = []*mxContext{
 		b.lib = append(b.lib, fmt.Sprintf("fn carry%d<A>(a: A) -> A {\n    a\n}", n))
 		b.expr = fmt.Sprintf("carry%d(%s)", n, b.expr)
 	}),
+	// The value in a field of a struct whose impls are derived, so the
+	// derived bodies run at the feature's type: Debug, `==` and a hash.
+	wrapCtx("derived Debug and equality", true, mxGives, func(b *mxBuild, n int) {
+		s, d := fmt.Sprintf("Drv%d", n), fmt.Sprintf("d%d", n)
+		b.decls = append(b.decls, fmt.Sprintf("struct %s {\n    v: %s\n}\n\nderive Debug for %s\nderive Equatable for %s\nderive Hashable for %s", s, b.typ, s, s, s))
+		b.expr = mxBlock(fmt.Sprintf("%s = %s{v: %s}", d, s, mxIndentTail(b.expr)),
+			fmt.Sprintf("if %s == %s and Hashable.hash(%s) == Hashable.hash(%s) and Debug.inspect(%s) == \"%s{v: ${Debug.inspect(%s.v)}}\" {\n    %s.v\n} else {\n    todo\n}",
+				d, d, d, d, d, s, d, d))
+	}),
+	// The same with ToJson and FromJson derived: the value round-trips
+	// through the derived bodies.
+	wrapCtx("derived JSON", true, mxGives, func(b *mxBuild, n int) {
+		s, d := fmt.Sprintf("Jsn%d", n), fmt.Sprintf("j%d", n)
+		b.decls = append(b.decls, fmt.Sprintf("struct %s {\n    v: %s\n}\n\nderive Equatable for %s\nderive ToJson for %s\nderive FromJson for %s", s, b.typ, s, s, s))
+		b.expr = mxBlock(fmt.Sprintf("%s = %s{v: %s}", d, s, mxIndentTail(b.expr)),
+			fmt.Sprintf("if FromJson.from_json<%s>(ToJson.to_json(%s)) == Ok(%s) {\n    %s.v\n} else {\n    todo\n}", s, d, d, d))
+	}),
+	// A generic owner function (`impl Own<A> { fn get<A>(...) }`) takes the
+	// value, or makes it in its body: instantiated per call under the
+	// block's frame (methodinst.go), not as a generic fn is.
+	wrapCtx("owner generic function argument", true, mxFlows, func(b *mxBuild, n int) {
+		b.decls = append(b.decls, fmt.Sprintf("struct Own%d<A> {\n    v: A\n}\n\nimpl Own%d<A> {\n    pub fn get<A>(o: Own%d<A>) -> A {\n        o.v\n    }\n}", n, n, n))
+		b.expr = fmt.Sprintf("Own%d.get(Own%d{v: %s})", n, n, mxIndentTail(b.expr))
+	}),
+	wrapCtx("owner generic function body", true, mxGives, func(b *mxBuild, n int) {
+		b.decls = append(b.decls, fmt.Sprintf("struct Mk%d<A> {\n    v: A\n}\n\nimpl Mk%d<A> {\n    pub fn make<A>(_o: Mk%d<A>) -> %s {\n%s\n    }\n}",
+			n, n, n, b.typ, mxIndent(mxIndent(b.expr))))
+		b.expr = fmt.Sprintf("Mk%d.make(Mk%d{v: 0})", n, n)
+	}),
+	// A generic function of a std module lowered with each program
+	// (std/presence), instantiated at the feature's type.
+	wrapCtx("program std generic function", true, mxFlows, func(b *mxBuild, n int) {
+		b.expr = fmt.Sprintf("case Presence.to_maybe(Presence.Present(%s)) {\n    Some(p%d) -> p%d\n    None -> todo\n}", mxIndentTail(b.expr), n, n)
+	}),
+	// An interface default declared in another file than the impl that
+	// inherits it: the impl's function forwards to the declaring file's
+	// instance (ifacedefault.go).
+	wrapCtx("interface default of another file", true, mxGives, func(b *mxBuild, n int) {
+		b.lib = append(b.lib, fmt.Sprintf("interface Make%d {\n    fn tag%d(x: self) -> Int\n\n    fn make%d(_x: self) -> %s {\n%s\n    }\n}", n, n, n, b.typ, mxIndent(mxIndent(b.expr))))
+		b.decls = append(b.decls, fmt.Sprintf("type Maker%d Int", n),
+			fmt.Sprintf("impl Make%d for Maker%d {\n    fn tag%d(_x: Maker%d) -> Int {\n        0\n    }\n}", n, n, n, n))
+		b.expr = fmt.Sprintf("Make%d.make%d(Maker%d(0))", n, n, n)
+	}),
+	// A parameter default of another file's function, left out at the
+	// call: filled at the call or through the declaring file's accessor
+	// (irbuild package doc, "Defaulted parameters across files").
+	wrapCtx("parameter default of another file", true, mxGives, func(b *mxBuild, n int) {
+		b.lib = append(b.lib, fmt.Sprintf("fn far%d(k: Int, a: %s = %s) -> %s {\n    _ = k\n    a\n}", n, b.typ, mxIndentTail(b.expr), b.typ))
+		b.expr = fmt.Sprintf("far%d(0)", n)
+	}),
 }
 
 // mxPayload is typ as a variant's payload type: an anonymous struct type is
@@ -816,6 +913,32 @@ var mxShells = []*mxContext{
 		return "fn main() {\n    with App.v = " + mxIndentTail(e) + "\n    got = App.v\n    io.print(" + mxObs(obs, "got") + ")\n}",
 			decls, want + "\n\n--- ok: <nil>"
 	}},
+	mxShellPrompt,
+}
+
+// mxShellTest is the test body shell, which a std placement uses for main.
+var mxShellTest = mxShells[1]
+
+// mxShellPrompt observes the value in a std module's `//!` prompt, which
+// `nomi test std/<module>.nomi` runs as a case built in the module's scope.
+// Only a std placement has one.
+var mxShellPrompt = &mxContext{name: "//! prompt", shell: func(b *mxBuild, e, obs, want string) (string, []string, string) {
+	lines := strings.Split("got = "+e+"\nassert "+mxObs(obs, "got")+" == "+mxString(want), "\n")
+	for i, l := range lines {
+		lines[i] = strings.TrimRight("//! "+l, " ")
+	}
+	return "/// The matrix's probe.\n" + strings.Join(lines, "\n") + "\n//\npub fn matrix_probe() {}", nil, ""
+}}
+
+// mxStdPlacements append the whole cell, its declarations and its test, to
+// a std module's own source, and run the test as `nomi test
+// std/<module>.nomi` runs an edited module (LoadStdlib): std/presence is
+// lowered with each program (irbuild's programstd.go), std/hex once for
+// the process (stdedited.go). A std file has no prelude, so the cell's
+// std names are imported (mxStdFileImports).
+var mxStdPlacements = []*mxContext{
+	{name: "std module lowered with each program", fragile: true, std: "presence", place: func(b *mxBuild, featureDecls []string) {}},
+	{name: "std module lowered once", fragile: true, std: "hex", place: func(b *mxBuild, featureDecls []string) {}},
 }
 
 var mxPlaceSame = &mxContext{name: "one file", place: func(b *mxBuild, featureDecls []string) {}}
@@ -833,6 +956,8 @@ var mxPlacements = []*mxContext{
 		b.expr = "produce()"
 	}},
 	mxPlaceImpls,
+	mxStdPlacements[0],
+	mxStdPlacements[1],
 }
 
 // mxPlaceImpls keeps the feature's impl blocks in the entry file
@@ -865,10 +990,12 @@ func mxHasImpl(decls string) bool {
 	return false
 }
 
-// mxImplDecl reports whether a top-level declaration is an impl block. A
-// derive stays with its type, which the checker requires.
+// mxImplDecl reports whether a top-level declaration is an impl block of an
+// interface. A derive and an inherent impl (`impl Opt<T> { ... }`) stay
+// with their type, which the checker requires.
 func mxImplDecl(decl string) bool {
-	return strings.HasPrefix(decl, "impl ")
+	head, _, _ := strings.Cut(decl, "{")
+	return strings.HasPrefix(decl, "impl ") && strings.Contains(head, " for ")
 }
 
 // mxCell is one program of the matrix.
@@ -900,6 +1027,7 @@ var mxStdImports = []struct{ name, module, item string }{
 	{"Json", "std::json", "Json"},
 	{"ToJson", "std::json", "ToJson"},
 	{"FromJson", "std::json", "FromJson"},
+	{"Presence", "std::presence", "Presence"},
 }
 
 var (
@@ -972,6 +1100,45 @@ func mxImports(text, file string, names []string) string {
 
 // source is the cell's program, and the transcript its run must print.
 func (c mxCell) source() (src, transcript string) {
+	if c.place.std != "" {
+		src, _ = c.stdSource()
+		return src, ""
+	}
+	b := c.build()
+	body, shellDecls, transcript := c.shell.shell(b, b.expr, c.f.obs, c.f.want)
+	mainDecls := strings.Join(append(append([]string{}, b.decls...), shellDecls...), "\n\n")
+	if len(b.lib) == 0 {
+		main := strings.TrimLeft(mainDecls+"\n\n"+body, "\n") + "\n"
+		return mxImports(main, "", nil) + main, transcript
+	}
+	lib := strings.Join(b.lib, "\n\n") + "\n"
+	lib = mxPubDecl.ReplaceAllString(lib, "pub $1 ")
+	var libNames []string
+	for _, m := range mxDeclName.FindAllStringSubmatch(strings.ReplaceAll(lib, "pub ", ""), -1) {
+		libNames = append(libNames, m[1])
+	}
+	// lib.nomi may name the entry's declarations (a wrap's default body
+	// over the feature's types): it imports them back, as imports may be
+	// cyclic.
+	var fromMain []string
+	libUses := mxUses(lib)
+	for _, m := range mxDeclName.FindAllStringSubmatch(mainDecls, -1) {
+		// A name lib.nomi declares a function of itself (an interface's
+		// `fn show`) is its own.
+		if libUses[m[1]] && !strings.Contains(lib, "fn "+m[1]+"(") {
+			fromMain = append(fromMain, m[1])
+		}
+	}
+	if len(fromMain) > 0 {
+		mainDecls = mxPubDecl.ReplaceAllString(mainDecls, "pub $1 ")
+	}
+	main := strings.TrimLeft(mainDecls+"\n\n"+body, "\n") + "\n"
+	return "// FILE: main.nomi\n" + mxImports(main, "lib", libNames) + main +
+		"// FILE: lib.nomi\n" + mxImports(lib, "main", fromMain) + lib, transcript
+}
+
+// build wraps the feature in c's contexts and places its declarations.
+func (c mxCell) build() *mxBuild {
 	b := &mxBuild{typ: c.f.typ, expr: c.f.expr}
 	var featureDecls []string
 	if c.f.decls != "" {
@@ -982,19 +1149,181 @@ func (c mxCell) source() (src, transcript string) {
 		w.wrap(b, i+1)
 	}
 	c.place.place(b, featureDecls)
-	body, shellDecls, transcript := c.shell.shell(b, b.expr, c.f.obs, c.f.want)
-	main := strings.Join(append(append(append([]string{}, b.decls...), shellDecls...), body), "\n\n") + "\n"
-	if len(b.lib) == 0 {
-		return mxImports(main, "", nil) + main, transcript
+	return b
+}
+
+// stdSource is the std module c.place.std's source with the cell appended,
+// its imports after the module's own, and the line the appended text
+// starts at. The main shell is a test body there.
+func (c mxCell) stdSource() (src string, from int) {
+	b := c.build()
+	shell := c.shell
+	if shell == mxShellMain {
+		shell = mxShellTest
 	}
-	lib := strings.Join(b.lib, "\n\n") + "\n"
-	lib = mxPubDecl.ReplaceAllString(lib, "pub $1 ")
-	var libNames []string
-	for _, m := range mxDeclName.FindAllStringSubmatch(strings.ReplaceAll(lib, "pub ", ""), -1) {
-		libNames = append(libNames, m[1])
+	body, shellDecls, _ := shell.shell(b, b.expr, c.f.obs, c.f.want)
+	cell := strings.Join(append(append(append([]string{}, b.decls...), shellDecls...), body), "\n\n") + "\n"
+	return stdEdited(c.place.std, cell)
+}
+
+// stdEdited is std module `module`'s source with cell appended and the
+// imports cell needs after the module's own, and the line cell starts at.
+func stdEdited(module, cell string) (src string, from int) {
+	host, ok := std.ReadFile(module)
+	if !ok {
+		panic("no std/" + module)
 	}
-	return "// FILE: main.nomi\n" + mxImports(main, "lib", libNames) + main +
-		"// FILE: lib.nomi\n" + mxImports(lib, "", nil) + lib, transcript
+	text := string(host)
+	// The module's import block ends at the first `}` alone on a line.
+	end := strings.Index("\n"+text, "\nimport {\n")
+	if end < 0 {
+		panic("std/" + module + " has no import block")
+	}
+	end += strings.Index(text[end:], "\n}\n") + 3
+	imports := mxStdFileImports(cell, text[:end], text)
+	head := text[:end] + imports + text[end:]
+	head = strings.TrimRight(head, "\n") + "\n\n"
+	return head + cell, strings.Count(head, "\n") + 1
+}
+
+// mxStdFileImport is where a std file imports a name the prelude gives a
+// program: `group.item`, grouped as `group.{item, ...}`.
+type mxStdFileImport struct{ group, item string }
+
+// mxStdFileNames is each name a cell may use, with its import in a std
+// file: the prelude's re-exports (std/prelude.nomi), and the names
+// mxStdImports imports in a program.
+var mxStdFileNames = sync.OnceValue(func() map[string]mxStdFileImport {
+	names := map[string]mxStdFileImport{
+		"io":       {"io", "self"},
+		"Task":     {"tasks", "Task"},
+		"Json":     {"json", "Json"},
+		"ToJson":   {"json", "ToJson"},
+		"FromJson": {"json", "FromJson"},
+		"Presence": {"presence", "Presence"},
+	}
+	prelude, _ := std.ReadFile("prelude")
+	in := false
+	for _, line := range strings.Split(string(prelude), "\n") {
+		line = strings.TrimSpace(line)
+		switch {
+		case line == "pub import {":
+			in = true
+			continue
+		case !in || line == "" || strings.HasPrefix(line, "//"):
+			continue
+		case line == "}":
+			in = false
+			continue
+		}
+		for _, imp := range mxStdImportItems(line) {
+			names[imp.name] = imp.mxStdFileImport
+		}
+	}
+	return names
+})
+
+type mxStdImportItem struct {
+	name string
+	mxStdFileImport
+}
+
+// mxStdImportItems reads one line of an import block (`maybe.Maybe`,
+// `bool.Bool.{self, False, True}`) as the names it binds.
+func mxStdImportItems(line string) []mxStdImportItem {
+	split := func(path string) (string, string) {
+		i := strings.LastIndex(path, ".")
+		if i < 0 {
+			return "", path
+		}
+		return path[:i], path[i+1:]
+	}
+	prefix, items, braced := strings.Cut(line, ".{")
+	if !braced {
+		g, n := split(line)
+		return []mxStdImportItem{{n, mxStdFileImport{g, n}}}
+	}
+	var out []mxStdImportItem
+	for _, item := range strings.Split(strings.TrimSuffix(items, "}"), ",") {
+		item = strings.TrimSpace(item)
+		if item == "self" {
+			g, n := split(prefix)
+			if g == "" {
+				out = append(out, mxStdImportItem{n, mxStdFileImport{n, "self"}})
+			} else {
+				out = append(out, mxStdImportItem{n, mxStdFileImport{g, n}})
+			}
+			continue
+		}
+		out = append(out, mxStdImportItem{item, mxStdFileImport{prefix, item}})
+	}
+	return out
+}
+
+var (
+	mxHostDecl      = regexp.MustCompile(`(?m)^(?:pub )?(?:opaque )?(?:struct|enum|type|interface|fn|once) ([A-Za-z_][A-Za-z0-9_]*)`)
+	mxInterpolation = regexp.MustCompile(`\$\{([^}]*)\}`)
+	mxInOperator    = regexp.MustCompile(`[\w)\]] in [\w(\[%#"]`)
+)
+
+// mxStdFileImports is the import block a std module whose source up to the
+// end of its imports is hostImports, and whose whole source is host, needs
+// for cell: each std name cell uses that the module neither imports nor
+// declares.
+func mxStdFileImports(cell, hostImports, host string) string {
+	have := map[string]bool{}
+	block := hostImports[strings.LastIndex(hostImports, "import {\n"):]
+	for _, line := range strings.Split(block, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || line == "import {" || line == "}" || strings.HasPrefix(line, "//") {
+			continue
+		}
+		for _, imp := range mxStdImportItems(line) {
+			have[imp.name] = true
+		}
+	}
+	declared := map[string]bool{}
+	for _, m := range mxDeclName.FindAllStringSubmatch(cell, -1) {
+		declared[m[1]] = true
+	}
+	for _, m := range mxHostDecl.FindAllStringSubmatch(host, -1) {
+		declared[m[1]] = true
+	}
+	// A name an interpolation uses is used, and so is the interface an
+	// operator needs in scope: `in` needs Contains.
+	uses := mxUses(cell)
+	for _, lit := range mxStrLit.FindAllString(cell, -1) {
+		for _, m := range mxInterpolation.FindAllStringSubmatch(lit, -1) {
+			for n := range mxUses(m[1]) {
+				uses[n] = true
+			}
+		}
+	}
+	if mxInOperator.MatchString(mxStrLit.ReplaceAllString(cell, `""`)) {
+		uses["Contains"] = true
+	}
+	groups := map[string][]string{}
+	for name := range uses {
+		imp, ok := mxStdFileNames()[name]
+		if !ok || have[name] || declared[name] {
+			continue
+		}
+		groups[imp.group] = append(groups[imp.group], imp.item)
+	}
+	if len(groups) == 0 {
+		return ""
+	}
+	var lines []string
+	for g, items := range groups {
+		sort.Strings(items)
+		if len(items) == 1 && items[0] != "self" {
+			lines = append(lines, "    "+g+"."+items[0])
+		} else {
+			lines = append(lines, "    "+g+".{"+strings.Join(items, ", ")+"}")
+		}
+	}
+	sort.Strings(lines)
+	return "\nimport {\n" + strings.Join(lines, "\n") + "\n}\n"
 }
 
 // mxDbgLine matches the line a `dbg` prints.
@@ -1013,6 +1342,9 @@ var mxDbgLine = regexp.MustCompile(`(?m)^dbg line \d+: .*\n`)
 func mxExpectedRejection(c mxCell) (want, why, skip string) {
 	if c.place == mxPlaceImpls && !mxHasImpl(c.f.decls) {
 		return "", "", "the " + c.f.name + " declares no impl to place apart"
+	}
+	if skip := mxStdSkip(c); skip != "" {
+		return "", "", skip
 	}
 	for _, r := range mxCheckerRules {
 		if r.applies(c) {
@@ -1060,6 +1392,44 @@ func mxExpectedRejection(c mxCell) (want, why, skip string) {
 	}
 	return c.f.reject, "the " + c.shell.name + " shell gives the " + c.f.name + " no type", ""
 }
+
+// mxStdSkip is why the matrix does not generate c, for a reason of a std
+// placement or of the prompt shell: "" when it does.
+func mxStdSkip(c mxCell) string {
+	if c.place.std == "" {
+		if c.shell == mxShellPrompt {
+			return "a `//!` prompt is a std module's"
+		}
+		return ""
+	}
+	if c.shell.name == "defer" || c.shell.name == "with" {
+		return "a std module's tests have no `fn main`"
+	}
+	if c.shell == mxShellTest {
+		return "the main shell is a test body in a std module"
+	}
+	b := c.build()
+	if len(b.lib) > 0 {
+		return "a std module is one file"
+	}
+	if c.place.std == "presence" {
+		return ""
+	}
+	// A module lowered once for the process names only types with a
+	// process-wide representation (irbuild's programstd.go), and imports no
+	// module lowered with each program.
+	for _, w := range c.wraps {
+		if w.name == "program std generic function" {
+			return "a std module lowered once imports no module lowered with each program"
+		}
+	}
+	if mxDeclaresType.MatchString(strings.Join(b.decls, "\n\n")) {
+		return "a std module lowered once declares no type: it would need an rt type and row"
+	}
+	return ""
+}
+
+var mxDeclaresType = regexp.MustCompile(`(?m)^(struct|enum|type|interface|phrase|derive) `)
 
 // mxLaterGives reports whether a context of c from the i-th wrap out gives
 // a type: a wrap, the placement or the shell.
@@ -1119,6 +1489,64 @@ var mxCheckerRules = []mxCheckerRule{
 	{match: mxByteLiteralFixedAsInt, want: "Byte.*, (got|but the pipe passes) .*Int|is Int, expected Byte",
 		why: "an Int literal is a Byte only where a Byte is expected of it; a context that types it first makes it an Int, " +
 			"and an Int never becomes a Byte where one is later required"},
+	{match: func(c mxCell) bool {
+		return mxHasWrap(c, "derived Debug and equality") && c.place.name == "declarations in another file" &&
+			c.f.typ == "Shape"
+	},
+		want: "no impl of `Equatable` for `Shape`",
+		why: "a checker inconsistency: a struct deriving Equatable over a field of an `embeds` enum with no Equatable impl " +
+			"checks when the enum is declared in the same file (equality bounds, spec §5) and is rejected when it is " +
+			"declared in another; one of the two is wrong"},
+	{match: func(c mxCell) bool {
+		return c.place.std != "" && (mxHasWrap(c, "derived Debug and equality") || mxHasWrap(c, "derived JSON")) && c.f.tags.has(tagFn)
+	},
+		hole: true,
+		why: "in a std module the derive's field check admits a function field, which a program's file rejects " +
+			"(knownLoweringGaps \"derive Equatable over a function field in a std module\")"},
+	{match: func(c mxCell) bool {
+		return (mxHasWrap(c, "derived Debug and equality") || mxHasWrap(c, "derived JSON")) && c.f.tags.has(tagFn|tagIter)
+	},
+		want: "no impl of `Equatable`|does not require Equatable",
+		why:  "a derived Equatable needs every field Equatable, and a function or an Iter is not"},
+	{match: func(c mxCell) bool {
+		return mxHasWrap(c, "derived JSON") && !mxJsonable(c.f.typ) && !strings.Contains(c.f.decls, "derive FromJson for "+c.f.typ)
+	},
+		want: "no impl of `(ToJson|FromJson|Equatable)`|does not require (ToJson|FromJson|Equatable)|has no member '(from|to)_json'",
+		why:  "a derived ToJson and FromJson need every field to implement them"},
+}
+
+// mxHasWrap reports whether c has the wrapping context named name.
+func mxHasWrap(c mxCell, name string) bool {
+	for _, w := range c.wraps {
+		if w.name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// mxJsonable reports whether the checker admits a field of type typ in a
+// struct deriving ToJson and FromJson: std's scalars and containers of
+// them, and an anonymous struct of them. It admits a tuple and a Map of any
+// key too, which the spec rejects (§12 *Bounds and dispatch in generic
+// code*: a tuple implements neither; std's ToJson is for Map<String, V>
+// alone); the
+// builder then declines (knownLoweringGaps "derive ToJson over a tuple
+// field", "derive ToJson over a Map with a non-String key").
+func mxJsonable(typ string) bool {
+	if strings.Contains(typ, "->") {
+		return false
+	}
+	t := regexp.MustCompile(`\w+:`).ReplaceAllString(typ, "")
+	t = regexp.MustCompile(`Map<\w+, `).ReplaceAllString(t, "Map<")
+	for _, id := range mxIdent.FindAllString(t, -1) {
+		switch id {
+		case "Int", "Float", "Decimal", "String", "Bool", "List", "Vector", "Set", "Map", "Maybe":
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // mxByteLiteralFixedAsInt matches the byte literal inside a context that
@@ -1202,7 +1630,45 @@ func checkCell(dir string, c mxCell) mxOutcome {
 var mxKnown = []struct {
 	gap   string
 	match func(c mxCell) bool
-}{}
+}{
+	{"derive ToJson over a tuple field", func(c mxCell) bool {
+		return mxHasWrap(c, "derived JSON") && strings.HasPrefix(c.f.typ, "(")
+	}},
+	{"derive ToJson over a Map with a non-String key", func(c mxCell) bool {
+		return mxHasWrap(c, "derived JSON") && strings.HasPrefix(c.f.typ, "Map<") && !strings.HasPrefix(c.f.typ, "Map<String,")
+	}},
+	{"a derived Equatable over a Range field", func(c mxCell) bool {
+		return mxHasWrap(c, "derived Debug and equality") && strings.HasPrefix(c.f.typ, "Range<")
+	}},
+	{"Debug.inspect of an interface value holding a generic program type", func(c mxCell) bool {
+		return mxHasWrap(c, "derived Debug and equality") && c.f.name == "generic existential"
+	}},
+	{"a derived Debug over an interface-valued field", func(c mxCell) bool {
+		return mxHasWrap(c, "derived Debug and equality") && c.f.tags.has(tagExistential)
+	}},
+	{"an owner generic function's result widened into its enum", func(c mxCell) bool {
+		for i, w := range c.wraps {
+			if w.name == "owner generic function argument" {
+				return c.f.tags.has(tagWidens) && mxLaterGives(c, i+1)
+			}
+		}
+		return false
+	}},
+	// The checker leaves the nested fn untyped, and the builder declines
+	// some of what it holds for want of the types.
+	{"a fn nested in an impl function, a parameter default or another file's interface default", func(c mxCell) bool {
+		for i, w := range c.wraps[:max(len(c.wraps)-1, 0)] {
+			if w.name == "nested function" {
+				switch c.wraps[i+1].name {
+				case "owner generic function body", "interface default of another file", "interface default",
+					"parameter default of another file", "parameter default":
+					return true
+				}
+			}
+		}
+		return false
+	}},
+}
 
 func mxKnownFor(c mxCell) string {
 	for _, k := range mxKnown {
@@ -1215,51 +1681,15 @@ func mxKnownFor(c mxCell) string {
 
 // checkCellAlone is checkCell before mxKnown excuses a decline by its shape.
 func checkCellAlone(dir string, c mxCell) mxOutcome {
+	if c.place.std != "" {
+		return checkStdCell(c)
+	}
 	src, transcript := c.source()
 	var p *Program
 	lo := checkLowersKeeping(dir, src, &p)
 	wantReject, why, _ := mxExpectedRejection(c)
-	switch {
-	case !lo.accepted && wantReject != "" && regexp.MustCompile(wantReject).MatchString(lo.rejection):
-		return mxOutcome{class: "rejected"}
-	case !lo.accepted && wantReject != "":
-		return mxOutcome{class: "unexpected rejection", detail: fmt.Sprintf("the matrix expects a rejection holding %q (%s), and the checker says:\n%s", wantReject, why, lo.rejection)}
-	case !lo.accepted && why != "":
-		return mxOutcome{class: "unexpected rejection", detail: "the matrix pins a checker hole here (" + why + "); if the checker now rejects it, remove the rule:\n" + lo.rejection}
-	case !lo.accepted:
-		return mxOutcome{class: "unexpected rejection", detail: lo.rejection}
-	case lo.internal != "":
-		o := mxOutcome{class: "panics", detail: lo.internal}
-		if gap := knownPanicFor(lo.internal); gap != nil {
-			o.gap = gap.name
-		}
+	if o, done := mxCheckOutcome(lo, wantReject, why, c.place.std); done {
 		return o
-	case len(lo.unplaced) > 0:
-		// A decline that lost its cause is a builder bug wherever it is,
-		// and no gap excuses it, by its reason or by the cell's shape.
-		return mxOutcome{class: "declines without a cause", detail: strings.Join(lo.unplaced, "\n")}
-	case len(lo.declines) > 0:
-		o := mxOutcome{class: "declines", detail: strings.Join(lo.declines, "\n")}
-		if gap := knownGapFor(lo.reasons); gap != nil {
-			o.gap = gap.name
-		}
-		return o
-	case len(lo.unresolved) > 0:
-		o := mxOutcome{class: "untyped", detail: strings.Join(lo.unresolved, "\n")}
-		all := true
-		for _, u := range lo.unresolved {
-			if gap := knownCheckerGapFor(u); gap != nil {
-				o.gap = gap.name
-			} else {
-				all = false
-			}
-		}
-		if !all {
-			o.gap = ""
-		}
-		return o
-	case wantReject != "":
-		return mxOutcome{class: "accepted, expected a rejection", detail: fmt.Sprintf("the matrix expects a rejection holding %q (%s)", wantReject, why)}
 	}
 	plan := mxPlan(p)
 	if plan.main == nil && len(plan.cases) == 0 {
@@ -1288,6 +1718,145 @@ func checkCellAlone(dir string, c mxCell) mxOutcome {
 		}
 	}
 	return mxOutcome{class: "ok"}
+}
+
+// checkStdCell checks a cell of a std placement: the edited module is
+// checked and lowered as `nomi test std/<module>.nomi` does it (LoadStdlib),
+// and its matrix case runs as that command runs it.
+func checkStdCell(c mxCell) (out mxOutcome) {
+	src, from := c.stdSource()
+	wantReject, why, _ := mxExpectedRejection(c)
+	if wantReject != "" && strings.HasPrefix(c.shell.name, "subtests") {
+		// In a std module the checker reports rows with an open part as
+		// rows `Iter` does not accept (`got List<Maybe<_>>`), where a
+		// program's file says their type is not determined.
+		wantReject += "|" + mxStdRows
+	}
+	lo, k := checkStdLowers(c.place.std, src, from)
+	if o, done := mxCheckOutcome(lo, wantReject, why, c.place.std); done {
+		return o
+	}
+	switch {
+	case k.Name == "":
+		return mxOutcome{class: "crash", detail: k.Output}
+	case k.Err != nil:
+		if cp, internal := vm.AsCompilePanic(k.Err); internal {
+			return mxOutcome{class: "crash", detail: fmt.Sprintf("%s: %s\n%s", crashCompile, cp.What(), cp.Stack)}
+		}
+		return mxOutcome{class: "wrong output", detail: fmt.Sprintf("the case fails: %v\n%s", k.Err, k.Output)}
+	}
+	return mxOutcome{class: "ok"}
+}
+
+// checkStdLowers checks src, the source of std module `module` edited from
+// line from on, as `nomi test std/<module>.nomi` checks an edited module
+// (LoadStdlib), and runs its cases whose name starts with "matrix", which
+// must be one. A case the builder blocked is the outcome's decline; a case
+// that ran is answered, or a CaseResult with no name and the reason in its
+// Output when none did.
+func checkStdLowers(module, src string, from int) (lo lowerOutcome, k CaseResult) {
+	var p *Program
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				lo = lowerOutcome{accepted: true, internal: fmt.Sprintf("%v\n%s", r, rdebug.Stack())}
+				p = nil
+			}
+		}()
+		nodes, fa, err := frontend.New(frontend.Config{}).CheckStdlibSource(module, src, frontend.Mode{Tests: true})
+		if err != nil {
+			lo.rejection = err.Error()
+			return
+		}
+		lo.accepted = true
+		for _, u := range analysis.UnresolvedExprs(fa, nodes) {
+			if u.Line >= from {
+				lo.unresolved = append(lo.unresolved, fmt.Sprintf("std/%s.nomi:%s", module, u))
+			}
+		}
+		lp, err := loadStdlib(module, nodes, fa, irbuild.GenerateEditedStdlibTestIR)
+		if err != nil {
+			var ie *InternalError
+			if errors.As(err, &ie) {
+				lo.internal = fmt.Sprintf("%v\n%s", ie.Panic, ie.Stack)
+			} else {
+				lo.internal = "the lowering fails: " + err.Error()
+			}
+			return
+		}
+		p = lp
+	}()
+	if p == nil {
+		return lo, k
+	}
+	var cases []CaseResult
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				cases = []CaseResult{{Output: fmt.Sprintf("%s: %v\n%s", crashPanic, r, rdebug.Stack())}}
+			}
+		}()
+		cases = p.Cases(io.Discard, TestOptions{Run: regexp.MustCompile(`^matrix`)})
+	}()
+	if len(cases) != 1 {
+		return lo, CaseResult{Output: fmt.Sprintf("want the matrix's one case, got %d: %+v", len(cases), cases)}
+	}
+	k = cases[0]
+	lo.declines, lo.reasons = k.Blocked, k.Reasons
+	if len(lo.declines) > 0 && len(lo.reasons) == 0 {
+		lo.unplaced = lo.declines
+	}
+	return lo, k
+}
+
+// mxCheckOutcome sorts what checking a cell's program found, and reports
+// done unless the program is accepted, lowers whole and must run. module is
+// the std module a std placement's cell is appended to, whose own gaps then
+// excuse a decline, or "".
+func mxCheckOutcome(lo lowerOutcome, wantReject, why, module string) (mxOutcome, bool) {
+	switch {
+	case !lo.accepted && wantReject != "" && regexp.MustCompile(wantReject).MatchString(lo.rejection):
+		return mxOutcome{class: "rejected"}, true
+	case !lo.accepted && wantReject != "":
+		return mxOutcome{class: "unexpected rejection", detail: fmt.Sprintf("the matrix expects a rejection holding %q (%s), and the checker says:\n%s", wantReject, why, lo.rejection)}, true
+	case !lo.accepted && why != "":
+		return mxOutcome{class: "unexpected rejection", detail: "the matrix pins a checker hole here (" + why + "); if the checker now rejects it, remove the rule:\n" + lo.rejection}, true
+	case !lo.accepted:
+		return mxOutcome{class: "unexpected rejection", detail: lo.rejection}, true
+	case lo.internal != "":
+		o := mxOutcome{class: "panics", detail: lo.internal}
+		if gap := knownPanicFor(lo.internal); gap != nil {
+			o.gap = gap.name
+		}
+		return o, true
+	case len(lo.unplaced) > 0:
+		// A decline that lost its cause is a builder bug wherever it is,
+		// and no gap excuses it, by its reason or by the cell's shape.
+		return mxOutcome{class: "declines without a cause", detail: strings.Join(lo.unplaced, "\n")}, true
+	case len(lo.declines) > 0:
+		o := mxOutcome{class: "declines", detail: strings.Join(lo.declines, "\n")}
+		if gap := knownGapIn(module, lo.reasons); gap != nil {
+			o.gap = gap.name
+		}
+		return o, true
+	case len(lo.unresolved) > 0:
+		o := mxOutcome{class: "untyped", detail: strings.Join(lo.unresolved, "\n")}
+		all := true
+		for _, u := range lo.unresolved {
+			if gap := knownCheckerGapFor(u); gap != nil {
+				o.gap = gap.name
+			} else {
+				all = false
+			}
+		}
+		if !all {
+			o.gap = ""
+		}
+		return o, true
+	case wantReject != "":
+		return mxOutcome{class: "accepted, expected a rejection", detail: fmt.Sprintf("the matrix expects a rejection holding %q (%s)", wantReject, why)}, true
+	}
+	return mxOutcome{}, false
 }
 
 // mxPlan is what a cell runs: main, or its test cases. Unlike runPlanFor it
@@ -1334,6 +1903,11 @@ func mxPairs() []mxCell {
 		}
 		for _, p := range mxPlacements[1:] {
 			cells = append(cells, mxCell{f: f, shell: mxShellMain, place: p})
+		}
+		for _, p := range mxStdPlacements {
+			for _, s := range mxShells[1:] {
+				cells = append(cells, mxCell{f: f, shell: s, place: p})
+			}
 		}
 	}
 	return mxDedupe(cells)
@@ -1421,15 +1995,11 @@ func checkCells(t *testing.T, cells []mxCell, failure func(i int) string) {
 		if !o.failed() {
 			continue
 		}
-		src, _ := c.source()
-		if formatted, err := mxFormat(src); err == nil {
-			src = formatted
-		}
 		pre := ""
 		if failure != nil {
 			pre = failure(i)
 		}
-		t.Errorf("%s: %s%s:\n%s\n%s", name, pre, o.class, numbered(src), o.detail)
+		t.Errorf("%s: %s%s:\n%s\n%s", name, pre, o.class, mxShown(c), o.detail)
 	}
 	var keys []string
 	for k := range tally {
@@ -1441,6 +2011,30 @@ func checkCells(t *testing.T, cells []mxCell, failure func(i int) string) {
 		fmt.Fprintf(&b, "\n  %s: %d", k, tally[k])
 	}
 	t.Logf("%d cells in %s:%s", checked, time.Since(start).Round(time.Millisecond), b.String())
+}
+
+// mxShown is c's program as a failure shows it, formatted and numbered:
+// for a std placement, the module's lines from the cell's imports on.
+func mxShown(c mxCell) string {
+	if c.place.std == "" {
+		src, _ := c.source()
+		if formatted, err := mxFormat(src); err == nil {
+			src = formatted
+		}
+		return numbered(src)
+	}
+	src, from := c.stdSource()
+	host, _ := std.ReadFile(c.place.std)
+	lines := strings.Split(src, "\n")
+	var b strings.Builder
+	fmt.Fprintf(&b, "std/%s.nomi with the cell's imports after its own and the cell appended at line %d:\n", c.place.std, from)
+	for i := range lines {
+		// The cell's import block, then the cell.
+		if i >= from-1 || (lines[i] != "" && !strings.Contains(string(host), lines[i])) {
+			fmt.Fprintf(&b, "%4d | %s\n", i+1, lines[i])
+		}
+	}
+	return b.String()
 }
 
 // mxFormat formats each file of src.
@@ -1461,10 +2055,10 @@ func mxFormat(src string) (string, error) {
 	return b.String(), nil
 }
 
-// TestFeatureContextMatrix (about 10 seconds) checks every pair and every
+// TestFeatureContextMatrix (about two minutes) checks every pair and every
 // mxTripleSample-th triple, from a fixed start. Each cell's program must be
 // rejected with the text the matrix expects, or lower and print the
-// feature's value. NOMI_MATRIX=full checks every triple (about a minute),
+// feature's value. NOMI_MATRIX=full checks every triple (about 11 minutes),
 // and NOMI_MATRIX_ONLY=<text> the cells whose name holds the text. It also
 // fails for an mxKnown entry whose gap no knownLoweringGaps or
 // knownCheckerGaps entry pins. Findings are pinned in
