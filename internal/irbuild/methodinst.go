@@ -259,7 +259,7 @@ func (g *gen) flushMethodInsts() {
 // methodInstAccessors asks g, the gen that declares the instance it, for an
 // accessor per defaulted parameter of it (irFileSlotRetain), so a call in
 // another file can fill a default that names what only this file can lower
-// (siblingFill). name is the callee name the call site gives the instance.
+// (fillFromAccessors). name is the callee name the call site gives the instance.
 // It answers the instance's callee symbol, or nil when it is no instance of
 // a declared member. A request after the instance was built queues it again,
 // so the next flush builds the accessors.

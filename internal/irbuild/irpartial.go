@@ -513,8 +513,8 @@ func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int
 // partialSiblingDefaults is how a partial over another file's function
 // (`&lib.conn("h", &1)`, or `conn` after `import lib.{conn}`) fills the
 // slots up to slot it omits: with the accessors the declaring file builds
-// for its defaults, as a call omitting them does (siblingFill), over a
-// declaration cut after slot so no later default runs. nil when the
+// for its defaults, as a call omitting them does (fillFromAccessors), over
+// the slots up to slot so no later default runs. nil when the
 // callee is no sibling file's function the builder can call.
 func (bl *irScalarBuilder) partialSiblingDefaults(t *ast.Call, kinds []kind, slot int) func(*irScalarBuilder, []ir.Temp) bool {
 	if bl.g.files == nil {
@@ -550,11 +550,18 @@ func (bl *irScalarBuilder) partialSiblingDefaults(t *ast.Call, kinds []kind, slo
 	if sym != nil {
 		plan.sym = sym
 	}
-	cut := *f.decl
-	cut.Params = f.decl.Params[:slot+1]
 	owner := bl.g.unitGen(site.unit)
+	if f.decl.Params[slot].Default == nil {
+		return nil
+	}
+	accessor := func(s int) *ir.Symbol {
+		if f.decl.Params[s].Default == nil {
+			return nil
+		}
+		return owner.irFileSlotSym(plan.sym, f.decl.Name, s)
+	}
 	return func(child *irScalarBuilder, args []ir.Temp) bool {
-		return child.siblingFill(t, owner, plan.sym, &cut, kinds[:slot+1], args, nil)
+		return child.fillFromAccessors(t, kinds[:slot+1], args, nil, accessor)
 	}
 }
 

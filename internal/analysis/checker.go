@@ -1626,6 +1626,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkUndeterminedPatternBindings()
 	c.checkUndeterminedTypeArgs()
 	c.closeOpenVariables()
+	c.settleCallDefaults()
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
 
@@ -7988,6 +7989,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
 		}
 		c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
+		c.recordCallDefaults(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
 	}
 
 	// Check if the function is generic.
@@ -9038,6 +9040,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		}
 		if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
 			c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
+			c.recordCallDefaults(n, n.Args, posSlots, -1, ft.Params)
 		}
 	}
 
@@ -9673,8 +9676,45 @@ func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slot
 	if nParams == 0 || len(names) != nParams || len(defaults) != nParams {
 		return
 	}
-	filled := make([]bool, nParams)
-	positional := make([]bool, nParams)
+	filled, positional := filledSlots(args, slots, pipedSlot, params, names)
+	seed := c.statelessLoopSlot(call)
+	for j := 0; j < nParams; j++ {
+		if filled[j] || defaults[j] || j == seed {
+			continue
+		}
+		decls := c.calleeParams(call.Func)
+		if len(decls) != nParams {
+			decls = nil
+		}
+		named := decls == nil || paramNamed(decls[j])
+		msg := fmt.Sprintf("missing argument for parameter '%s'", names[j])
+		if !named {
+			// A pattern or type-only parameter has no name to quote: it
+			// is named by its position and as the signature writes it.
+			msg = fmt.Sprintf("missing argument %d, `%s`", j+1, paramWritten(decls[j]))
+		}
+		for k := 0; k < j && named; k++ {
+			if defaults[k] && positional[k] {
+				msg += fmt.Sprintf("; positional arguments fill parameters in order and cannot skip "+
+					"the defaulted '%s', so pass this one by name (%s: ...)", names[k], names[j])
+				break
+			}
+		}
+		c.report(errAt(call, msg))
+		return
+	}
+}
+
+// filledSlots is which of a call's parameter slots its arguments fill, and
+// which of those a positional argument fills: each named argument's
+// parameter, each positional argument's slot (slots, the routing
+// computePositionalSlots or computePipeArgSlots made), a final positional
+// function reference routed to a trailing callback parameter as a lambda
+// is (routesAsTrailingFunc), and pipedSlot, the slot a pipe fills, or -1.
+func filledSlots(args []ast.Node, slots []int, pipedSlot int, params []Type, names []string) (filled, positional []bool) {
+	nParams := len(params)
+	filled = make([]bool, nParams)
+	positional = make([]bool, nParams)
 	if pipedSlot >= 0 && pipedSlot < nParams {
 		filled[pipedSlot] = true
 	}
@@ -9704,32 +9744,7 @@ func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slot
 			positional[slot] = true
 		}
 	}
-	seed := c.statelessLoopSlot(call)
-	for j := 0; j < nParams; j++ {
-		if filled[j] || defaults[j] || j == seed {
-			continue
-		}
-		decls := c.calleeParams(call.Func)
-		if len(decls) != nParams {
-			decls = nil
-		}
-		named := decls == nil || paramNamed(decls[j])
-		msg := fmt.Sprintf("missing argument for parameter '%s'", names[j])
-		if !named {
-			// A pattern or type-only parameter has no name to quote: it
-			// is named by its position and as the signature writes it.
-			msg = fmt.Sprintf("missing argument %d, `%s`", j+1, paramWritten(decls[j]))
-		}
-		for k := 0; k < j && named; k++ {
-			if defaults[k] && positional[k] {
-				msg += fmt.Sprintf("; positional arguments fill parameters in order and cannot skip "+
-					"the defaulted '%s', so pass this one by name (%s: ...)", names[k], names[j])
-				break
-			}
-		}
-		c.report(errAt(call, msg))
-		return
-	}
+	return filled, positional
 }
 
 // computePositionalSlots returns a slice mapping the i-th positional arg
@@ -10839,6 +10854,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	}
 	if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
 		c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
+		c.recordCallDefaults(n, n.Args, posSlots, -1, ft.Params)
 	}
 	// instArgs pairs each parameter type with its argument's type, for the
 	// polymorphic-recursion check (recordInstantiation).

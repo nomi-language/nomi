@@ -71,7 +71,7 @@ type irQualPlan struct {
 	dispatch   bool
 	// args, when set, replaces the call's lowered operands: a callee with
 	// parameter defaults the call omits takes its written operands and then
-	// each omitted default, evaluated at the call (implDefaultArgs).
+	// each omitted default, evaluated at the call (fillCallDefaults).
 	args *irQualArgs
 }
 
@@ -313,30 +313,6 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 	bl.stdInstPreCall, bl.stdInstPreArgs = t, args
 	defer func() { bl.stdInstPreCall, bl.stdInstPreArgs = prevCall, prevArgs }()
 	return bl.stdInstCallAt(t, f, self)
-}
-
-// implDefaultArgs is a call's operands against an impl item whose trailing
-// parameters have defaults the call omits: the written operands, then each
-// omitted parameter's default lowered at the call as a direct call's are
-// (callDefaults), seeing module functions and the earlier parameters. ok is
-// false when an omitted parameter has no default or its default does not
-// lower. A call that omits nothing answers its own operands.
-func (bl *irScalarBuilder) implDefaultArgs(t *ast.Call, args irQualArgs, it *implItem) (irQualArgs, bool) {
-	if !args.ok || len(args.temps) >= len(it.params) || namedArgNode(t.Args) != nil {
-		return args, args.ok && len(args.temps) == len(it.params)
-	}
-	fd := irImplSource(it)
-	if fd == nil || len(fd.Params) != len(it.params) {
-		return args, false
-	}
-	temps, _, _, ok := slottedOperands(t, args, it.params, fd.Params)
-	if !ok {
-		return args, false
-	}
-	if !bl.callDefaults(&fnSig{decl: fd, params: it.params}, temps) {
-		return args, false
-	}
-	return irQualArgs{temps: temps, kinds: append([]kind(nil), it.params...), mobile: make([]bool, len(temps)), ok: true}, true
 }
 
 // qualCheckedBareWant is the checked parameter kind for operand i when that
@@ -1067,7 +1043,11 @@ func (bl *irScalarBuilder) implItemPlan(t *ast.Call, args irQualArgs, only *impl
 	var filled *irQualArgs
 	if args.ok && len(args.temps) < len(only.params) && only.lowerable {
 		// `Box.announce(b)` omitting a defaulted parameter.
-		full, ok := bl.implDefaultArgs(t, args, only)
+		fd := irImplSource(only)
+		if fd == nil || namedArgNode(t.Args) != nil {
+			return nil
+		}
+		full, ok := bl.filledOperands(t, args, only.params, fd.Params, defaultHome{})
 		if !ok {
 			return nil
 		}
@@ -1290,7 +1270,7 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		if erased, changed := bl.qualEraseSlotted(t, args, params, f.params0); changed {
 			args = erased
 		}
-		full, ok := bl.siblingDefaultArgs(t, args, chosen, params, owning)
+		full, ok := bl.filledOperands(t, args, params, f.params0, chosen.defaultHome(owning))
 		if !ok {
 			return nil
 		}
@@ -1389,64 +1369,6 @@ func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]
 	return chosen, params, result, owning
 }
 
-// siblingDefaultArgs fills the parameters a short call to a sibling file's
-// impl function omits from their declared defaults, lowered here. A default
-// whose names resolve differently in the two files, a name meaning another
-// declaration here or none, is the declaring file's accessor's instead
-// (siblingAccessorArgs).
-func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, site *implMemberSite, params []kind, owning *gen) (irQualArgs, bool) {
-	g := bl.g
-	f := site.fn
-	if len(f.params0) != len(params) || owning.fa == nil || g.fa == nil {
-		return args, false
-	}
-	temps, slots, mobile, ok := slottedOperands(t, args, params, f.params0)
-	if !ok {
-		return args, false
-	}
-	if len(slots) > 0 {
-		if _, iface := g.ifaceParamDefault(f.params0[slots[0]].Default); iface {
-			// An interface default the block inherits: its parameter
-			// defaults are the interface's, whichever file declares it,
-			// and callDefaults fills each under that file's names
-			// (ifaceslotdefault.go).
-			if !bl.callDefaults(&fnSig{decl: &ast.FuncDef{Params: f.params0}, params: params}, temps) {
-				return args, false
-			}
-			return irQualArgs{temps: temps, kinds: append([]kind(nil), params...), mobile: make([]bool, len(temps)), ok: true}, true
-		}
-	}
-	if !bl.siblingDefaultsAgree(f, owning, slots) {
-		// A default naming what this file cannot (the declaring file's
-		// private function, a type it never imported, or a name meaning
-		// something else here): filled by the declaring file's accessor
-		// for each omitted slot, never lowered here.
-		switch {
-		case site.accessorDefaults():
-			ok = bl.siblingImplFill(t, site, owning, params, temps, mobile)
-		case site.instAccessors != nil:
-			callee := site.instAccessors()
-			ok = callee != nil && bl.siblingFill(t, owning, callee, &ast.FuncDef{Name: site.symName, Params: f.params0}, params, temps, mobile)
-		default:
-			ok = false
-		}
-		if !ok {
-			return args, false
-		}
-		return irQualArgs{temps: temps, kinds: append([]kind(nil), params...), mobile: make([]bool, len(temps)), ok: true}, true
-	}
-	// The defaults are the declaring file's nodes, so what the checker
-	// recorded of them (a bare `None`'s type) is in its analysis: their
-	// names mean the same here, but their types are read there.
-	if unit := slices.Index(g.reg.gens, owning); unit >= 0 && owning != g {
-		defer g.lowerNamesFrom(unit)()
-	}
-	if !bl.callDefaults(&fnSig{decl: &ast.FuncDef{Params: f.params0}, params: params}, temps) {
-		return args, false
-	}
-	return irQualArgs{temps: temps, kinds: append([]kind(nil), params...), mobile: make([]bool, len(temps)), ok: true}, true
-}
-
 // slottedOperands places a short call's written operands, already lowered
 // in written order (irQualLowerArgs), at the parameter slots a direct call
 // gives them (argSlotPlan): positionally, except that a trailing callback
@@ -1486,19 +1408,6 @@ func slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Par
 		}
 	}
 	return temps, omitted, mobile, true
-}
-
-// siblingDefaultsAgree reports whether each of slots of f, a sibling file's
-// function, has a default whose every name resolves to the same declaration
-// in owning's file and in this one, so lowering it here means what it means
-// there.
-func (bl *irScalarBuilder) siblingDefaultsAgree(f *fileFunc, owning *gen, slots []int) bool {
-	for _, i := range slots {
-		if d := f.params0[i].Default; d == nil || !defaultNamesAgree(d, owning, bl.g) {
-			return false
-		}
-	}
-	return true
 }
 
 // qualFilePlan resolves `owner.method(args)` where owner is a FILE: a sibling
@@ -1614,7 +1523,7 @@ func (g *gen) siblingFuncPlan(to int, f *fileFunc, result kind) *irQualPlan {
 // (`api.make("Ada", greeting: "Hi")`, siblingQualSite). Arguments are placed
 // and lowered as bl.call places a local callee's (argSlotPlan), and each
 // omitted parameter is filled by the declaring unit's accessor for it
-// (siblingFill); the call links to the declaring unit's symbol as
+// (fillFromAccessors); the call links to the declaring unit's symbol as
 // qualSiblingPlan's does.
 func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
@@ -1672,7 +1581,9 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 		// A generic declaration's instance, interned in the declaring unit.
 		plan.sym = sym
 	}
-	if len(t.Args) != len(params) && !bl.siblingFill(t, bl.g.unitGen(site.unit), plan.sym, f.decl, params, temps, mobile) {
+	owner := bl.g.unitGen(site.unit)
+	accessor := func(slot int) *ir.Symbol { return owner.irFileSlotSym(plan.sym, f.decl.Name, slot) }
+	if !bl.fillCallDefaults(t, params, temps, mobile, defaultHome{owner: owner, accessor: accessor}) {
 		return no()
 	}
 	if t != bl.pipedCall {

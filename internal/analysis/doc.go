@@ -230,7 +230,7 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
 // References with each reference's CallType and DispatchImpl,
-// OperatorImpls, the `?` markers), and returns each place a record is
+// OperatorImpls, CallDefaults, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
@@ -265,9 +265,23 @@
 // and through its own projection of a variable; it fills no hole itself.
 // The verifier counts a closed variable as closed.
 //
+// A call that leaves defaulted parameters out has a record of what fills
+// them (call_defaults.go, CallDefaults): the declaration whose defaults
+// they are, its file and the slots, made where the checker routes the
+// call's arguments to their slots, so a pipe's subject and a trailing
+// callback count as it counts them. A call through a local copy of a
+// declared function names the function the copy was made from, and a call
+// of an interface function the checker resolved to an impl takes the impl
+// function's defaults (settleCallDefaults). A declared function named as
+// a value where fewer parameters are expected records the slots its
+// call fills (DefaultedRefs). The IR builder fills omitted parameters
+// from these records alone.
+//
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
-// any call or expression without a closed record, derived bodies included.
+// any call or expression without a closed record, derived bodies included,
+// and on each implicit operation the checker records (gatedImplicit: a
+// call leaving defaulted parameters out).
 // TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
 // with examples, the implicit operations included, which nothing gates

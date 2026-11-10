@@ -105,7 +105,19 @@
 // its twins (below, "Linkage names"), and a program that reaches a
 // test-only fixture module.
 //
-// # Defaulted parameters across files
+// # Defaulted parameters
+//
+// The checker records, for each call that leaves a defaulted parameter out,
+// the declaration whose defaults fill it and which slots
+// (analysis.FileAnalysis.CallDefaults), and for a function named as a value
+// where fewer parameters are expected, the slots its call fills
+// (DefaultedRefs). Every call route places the written operands and hands
+// the rest to one function, `fillCallDefaults` (irdefaults.go), which
+// reads only that record; the routes supply where the callee is declared
+// (`defaultHome`). A call through a local copy of a declared function (`g
+// = parse`) goes through the function the record's Ref names. A call of
+// an interface function on a type parameter takes, at each instance, the
+// defaults of the impl function it reaches (`defaultParams`).
 //
 // A call into another file that omits a defaulted parameter fills it at the
 // call when every name the default mentions means the same there, and

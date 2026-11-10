@@ -33,7 +33,7 @@ func (bl *irScalarBuilder) erasedInterfacePlan(t *ast.Call, args irQualArgs, d *
 		for i := len(args.temps); i < len(temps); i++ {
 			temps[i] = ir.NoTemp
 		}
-		if !bl.callDefaults(&fnSig{decl: &ast.FuncDef{Name: m.name, Params: m.decl.Params}, params: kinds}, temps) {
+		if !bl.fillCallDefaults(t, kinds, temps, nil, defaultHome{}) {
 			return nil
 		}
 		mobile := make([]bool, len(temps))
@@ -149,7 +149,10 @@ func (bl *irScalarBuilder) concreteInterfacePlan(t *ast.Call, args irQualArgs, d
 	var filled *irQualArgs
 	if len(args.temps) < len(it.params) {
 		// `Announcer.announce(b)` omitting a defaulted parameter.
-		full, ok := bl.implDefaultArgs(t, args, it)
+		if namedArgNode(t.Args) != nil {
+			return nil
+		}
+		full, ok := bl.filledOperands(t, args, it.params, irImplSource(it).Params, defaultHome{})
 		if !ok {
 			return nil
 		}
