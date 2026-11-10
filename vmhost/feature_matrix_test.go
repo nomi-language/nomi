@@ -1620,12 +1620,6 @@ var mxKnown = []struct {
 	gap   string
 	match func(c mxCell) bool
 }{
-	{"Debug.inspect of an interface value holding a generic program type", func(c mxCell) bool {
-		return mxHasWrap(c, "derived Debug and equality") && c.f.name == "generic existential"
-	}},
-	{"a derived Debug over an interface-valued field", func(c mxCell) bool {
-		return mxHasWrap(c, "derived Debug and equality") && c.f.tags.has(tagExistential)
-	}},
 	{"an owner generic function's result widened into its enum", func(c mxCell) bool {
 		for i, w := range c.wraps {
 			if w.name == "owner generic function argument" {

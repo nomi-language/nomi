@@ -21,22 +21,6 @@ var matrixLoweringGaps = []loweringGap{
 			"test \"matrix\" {\n    assert make1() == 103\n}\n",
 	},
 	{
-		name:   "a derived Debug over an interface-valued field",
-		fix:    "builder: the derived inspect of a field held as a program interface, here holding a List, declines",
-		reason: "qualified call, Type.method: Debug.inspect", noSkip: true,
-		src: "import std::io\n\ninterface Show {\n    fn show(value: self) -> String\n}\n\nimpl Show for List<T> {\n" +
-			"    fn show(_xs: List<T>) -> String {\n        \"list\"\n    }\n}\n\nstruct Drv {\n    v: Show\n}\n\nderive Debug for Drv\n\n" +
-			"fn main() {\n    d = Drv{v: [1, 2]}\n    io.print(Debug.inspect(d))\n}\n",
-	},
-	{
-		name:   "Debug.inspect of an interface value holding a generic program type",
-		fix:    "builder: Debug.inspect of a Labeled holding a Bx<Int> declines; the matrix reaches it through a derived Debug",
-		reason: "qualified call, Type.method: Debug.inspect", noSkip: true,
-		src: "import std::io\n\ninterface Labeled {\n    fn label(value: self) -> String\n}\n\nstruct Bx<T> {\n    v: T\n}\n\n" +
-			"impl Labeled for Bx<T> {\n    fn label(_b: Bx<T>) -> String {\n        \"bx\"\n    }\n}\n\n" +
-			"fn main() {\n    l: Labeled = Bx{v: 3}\n    io.print(Debug.inspect(l))\n}\n",
-	},
-	{
 		name:   "an owner generic function's result widened into its enum",
 		fix:    "builder: `Own.get(Own{v: Spot{n: 3}})` where a Shape is expected (Spot embedded in Shape) declines",
 		reason: "qualified call, Type.method: Own.get", noSkip: true,

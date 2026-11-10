@@ -21,6 +21,8 @@ package irbuild
 // `!=` is `ir.Not` over the same answer.
 
 import (
+	"slices"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -577,7 +579,15 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 		}
 		return d != nil && sameIfaceInstance(d, k.iface)
 	}
-	for _, d := range bl.g.implOrder {
+	// The impl blocks this unit declares, and those it registered at each
+	// instance of a generic type it declares (`impl Labeled for Bx<T>` at
+	// Bx<Int>, registerInstanceImpls), whose template block is no
+	// implementer of its own.
+	implementers := slices.Clone(bl.g.implOrder)
+	for _, inst := range bl.g.genericImplQueue {
+		implementers = append(implementers, inst.impl)
+	}
+	for _, d := range implementers {
 		if !of(implIface(d)) || d.recv.tag != tagNamed || d.recv.def == nil {
 			continue
 		}
@@ -618,7 +628,74 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 			boxed = true
 		}
 	}
+	// Every value the checker typed entering the interface in this unit's
+	// source, whether or not the body that boxes it is lowered yet: a body
+	// lowered before the one that boxes a List into it (a derived Debug, a
+	// function declared first) names the same implementers.
+	for d, kinds := range bl.g.checkedErasures() {
+		if !of(d) {
+			continue
+		}
+		for _, have := range kinds {
+			nested, ok := bl.nestedDebugImpls(have)
+			if !ok {
+				nested, ok = bl.boxedEnumDebugImpls(have)
+			}
+			if !ok && !irDebugValueKind(have) {
+				return nil, false, false
+			}
+			impls = append(impls, nested...)
+			boxed = true
+		}
+	}
 	return impls, len(impls) != 0 || boxed, true
+}
+
+// checkedErasures is, per interface of the program, the kinds of the values
+// the checker typed at a position expecting a value of that interface in
+// this unit's source (analysis.FileAnalysis.ExpectedTypes): what a body of
+// the unit may box into it. Read once per gen from the record, so the
+// answer does not depend on which bodies are lowered first. A value whose
+// type names a type parameter (in a generic body) is
+// left out; its instances are typed at their own call sites.
+func (g *gen) checkedErasures() map[*ifaceDef][]kind {
+	if g.erasures != nil {
+		return g.erasures
+	}
+	g.erasures = map[*ifaceDef][]kind{}
+	fa := g.srcFA()
+	if fa == nil {
+		return g.erasures
+	}
+	seen := map[*ifaceDef]map[kind]bool{}
+	for n, want := range fa.ExpectedTypes {
+		if _, isIface := irResolvedType(want).(*analysis.InterfaceType); !isIface {
+			continue
+		}
+		have := fa.ExprTypes[n]
+		if have == nil {
+			continue
+		}
+		if _, isIface := irResolvedType(have).(*analysis.InterfaceType); isIface || analysis.ContainsTypeParam(have) || analysis.ContainsTypeParam(want) {
+			continue
+		}
+		wk := g.project(want)
+		if !irExistentialKind(wk) || wk.iface == nil {
+			continue
+		}
+		hk := g.project(have)
+		if hk.tag == tagInvalid || irExistentialKind(hk) {
+			continue
+		}
+		if seen[wk.iface] == nil {
+			seen[wk.iface] = map[kind]bool{}
+		}
+		if !seen[wk.iface][hk] {
+			seen[wk.iface][hk] = true
+			g.erasures[wk.iface] = append(g.erasures[wk.iface], hk)
+		}
+	}
+	return g.erasures
 }
 
 // recordedPreludeKind is the instance of a's prelude enum the checker

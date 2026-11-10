@@ -652,6 +652,9 @@ type gen struct {
 	// stdprogiface.go.
 	stdProgIfaces map[*ast.InterfaceDef]*ifaceDef
 	stdProgHeld   map[*ifaceDef]map[kind]bool
+	// erasures is checkedErasures' answer, read once from the checker's
+	// record of this unit's source.
+	erasures map[*ifaceDef][]kind
 	// stdProgCaller is, in a std instance gen, the program's gen whose call
 	// asked for the instance. A std interface held as a value in the
 	// instance's signature or body is that gen's def, and its dispatch
