@@ -96,6 +96,59 @@ fn main() {
 	}
 }
 
+// The same over an alias another file declares, imported by name
+// (`counts.{Counts}`) and named through its file (`counts.Counts`): the
+// derives resolve the alias by the symbol the file resolved the name to,
+// and read its target in the declaring file, whose key is an alias this
+// file does not import.
+func TestRun_DerivedJsonOverAFieldOfAnImportedMapAlias(t *testing.T) {
+	out := runSiblingProgram(t, map[string]string{
+		"counts.nomi": `pub typealias Key String
+
+pub typealias Counts Map<Key, Int>
+`,
+		"main.nomi": `import {
+    std::io
+    std::json.{FromJson, Json, ToJson}
+    counts
+    counts.{Counts}
+}
+
+struct Tally {
+    picked: Counts
+    whole: counts.Counts
+}
+
+enum Event {
+    Picked(Counts)
+    Whole(counts.Counts)
+    Cleared
+}
+
+derive Equatable for Tally
+derive ToJson for Tally
+derive FromJson for Tally
+derive Equatable for Event
+derive ToJson for Event
+derive FromJson for Event
+
+fn main() {
+    t = Tally{picked: %{"a" => 1}, whole: %{"b" => 2}}
+    io.print(Json.to_string(ToJson.to_json(t)))
+    io.print(Debug.inspect(FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)))
+    p = Event.Picked(%{"c" => 3})
+    io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(p)) == Ok(p)))
+    w = Event.Whole(%{"d" => 4})
+    io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(w)) == Ok(w)))
+    io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj(%{"picked" => Json.Obj(%{})})))))
+}
+`,
+	})
+	if want := "{\"picked\":{\"a\":1},\"whole\":{\"b\":2}}\nTrue\nTrue\nTrue\nTrue\n"; out != want {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+}
+
 // An owner function's generic argument written as a struct literal whose
 // field is a value an enum embeds, where the call's result is expected as
 // the enum: the checker instantiates the function at the enum, and the
