@@ -93,7 +93,7 @@ impl Json {
     //! assert names == Ok(%{"a" => 1})
     //!
     //! shape = Json.decode_as<List<Int>>("[1, true]") |> Result.map_err(&Display.to_string(&1))
-    //! assert shape == Err("[1]: expected int, got bool")
+    //! assert shape == Err("[1]: expected Int, got bool")
     //!
     //! syntax = Json.decode_as<List<Int>>("[1,") |> Result.map_err(&Display.to_string(&1))
     //!
@@ -127,7 +127,9 @@ impl Json {
         Json.encode(ToJson.to_json(value))
     }
 
-    /// Human-readable shape name used in `Json.ShapeError` messages.
+    /// The JSON value's kind as a word: `string`, `int`, `float`, `bool`,
+    /// `array`, `object` or `null`. A `Json.ShapeError` names it as what it
+    /// got, beside the Nomi type it expected: `expected String, got null`.
     pub fn kind(jv: Json) -> String {
         case jv {
             Json.String(_) -> "string"
@@ -258,7 +260,10 @@ derive Equatable for FromJson.Options
 
 /// Shape mismatch while converting an already-parsed `Json` tree into a typed
 /// Nomi value. Parse errors stay `Json.DecodeError`; shape errors describe the
-/// path inside the JSON tree where the typed conversion failed.
+/// path inside the JSON tree where the typed conversion failed. `expected`
+/// names the Nomi type the value was read as (`String`, `List`, `Todo`),
+/// and `got` the JSON value's kind (`Json.kind`), or `missing` for an
+/// absent key: `title: expected String, got null`.
 pub struct Json.ShapeError {
     path: List<String>
     expected: String
@@ -382,7 +387,7 @@ impl FromJson for Int {
     fn from_json(json: Json) -> Result<Int, Json.ShapeError> {
         case json {
             Json.Int(value) -> Ok(value)
-            _ -> Err(shape_error_root("int", json))
+            _ -> Err(shape_error_root("Int", json))
         }
     }
 }
@@ -403,7 +408,7 @@ impl FromJson for Float {
         case json {
             Json.Float(value) -> Ok(value)
             Json.Int(value) -> Ok(Int.to_float(value))
-            _ -> Err(shape_error_root("float", json))
+            _ -> Err(shape_error_root("Float", json))
         }
     }
 }
@@ -418,7 +423,7 @@ impl FromJson for String {
     fn from_json(json: Json) -> Result<String, Json.ShapeError> {
         case json {
             Json.String(value) -> Ok(value)
-            _ -> Err(shape_error_root("string", json))
+            _ -> Err(shape_error_root("String", json))
         }
     }
 }
@@ -433,7 +438,7 @@ impl FromJson for Bool {
     fn from_json(json: Json) -> Result<Bool, Json.ShapeError> {
         case json {
             Json.Bool(value) -> Ok(value)
-            _ -> Err(shape_error_root("bool", json))
+            _ -> Err(shape_error_root("Bool", json))
         }
     }
 }
@@ -451,7 +456,7 @@ impl FromJson for List<T> where T: FromJson {
     fn from_json(json: Json) -> Result<List<T>, Json.ShapeError> {
         case json {
             Json.Arr(items) -> decode_list(items, 0, [], &T.from_json(&1))
-            _ -> Err(shape_error_root("array", json))
+            _ -> Err(shape_error_root("List", json))
         }
     }
 }
@@ -475,7 +480,7 @@ impl FromJson for Vector<T> where T: FromJson {
                     Err(e) -> Err(e)
                 }
 
-            _ -> Err(shape_error_root("array", json))
+            _ -> Err(shape_error_root("Vector", json))
         }
     }
 }
@@ -499,7 +504,7 @@ impl FromJson for Set<T> where T: FromJson {
                     Err(e) -> Err(e)
                 }
 
-            _ -> Err(shape_error_root("array", json))
+            _ -> Err(shape_error_root("Set", json))
         }
     }
 }
@@ -554,7 +559,7 @@ impl FromJson for Map<String, V> where V: FromJson {
                     }
                 })
 
-            _ -> Err(shape_error_root("object", json))
+            _ -> Err(shape_error_root("Map", json))
         }
     }
 }

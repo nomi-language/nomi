@@ -173,7 +173,7 @@ func TestInstance_EachFailureIsAnErrorAndTheNextCallRuns(t *testing.T) {
 	callFails(t, in, "nope", `[]`, "no exported function `nope`; the exported functions are describe, divide, guess, huge, letters, mean, new_game, outcome, shout, unique")
 	callFails(t, in, "divide", `[1]`, "`divide(a: Int, b: Int) -> Int` takes 2 arguments, and was called with 1")
 	callFails(t, in, "divide", `{"a": 1}`, "the arguments to `divide(a: Int, b: Int) -> Int` must be a JSON array")
-	callFails(t, in, "divide", `[1, "2"]`, "argument `b` of `divide(a: Int, b: Int) -> Int`: expected int, got string")
+	callFails(t, in, "divide", `[1, "2"]`, "argument `b` of `divide(a: Int, b: Int) -> Int`: expected Int, got string")
 	callFails(t, in, "guess", `[{"word": "x"}, "e"]`, "argument `game` of `guess(game: Game, letter: String) -> Game`: guesses: expected List<String>, got missing")
 	callFails(t, in, "describe", `["Drawn"]`, `argument `+"`o`"+` of `+"`describe(o: Outcome) -> String`"+`: expected Outcome, got "Drawn"`)
 	// An Int crosses as its exact digits at any size, in both directions:

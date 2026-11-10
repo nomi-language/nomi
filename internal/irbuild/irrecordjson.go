@@ -28,8 +28,8 @@ import (
 //     and `None` the error `<key>: expected <T>, got missing`. A field that
 //     does not read fails with its error, its key put before the error's
 //     path. Keys the record has no field for are ignored. JSON that is not
-//     an object fails as `Map<String, Json>.from_json` fails, with
-//     `expected object, got <kind>`.
+//     an object fails with `expected <R>, got <kind>`, R the record's type
+//     as written.
 //
 // A field is read and written in the canonical (sorted) order a record's
 // kind keeps its fields in, so the first missing or failing field in that
@@ -467,8 +467,17 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	bl.side(isObj.Dst(), irScalarSide{k: kindBool})
 	obj := bl.f.NewBlock(pos, "object")
 	bl.b.SetTerm(ir.NewBranch(pos, isObj.Dst(), obj.ID(), failed.ID()))
+	// JSON that is no object: Map<String, Json>.from_json's error names
+	// the map, so the record's error keeps what it got and names the
+	// record's own type as expected.
 	bl.b = failed
-	if !failWith(bl.variantPayload(t, fields, fd, fErr)) {
+	mapErr := bl.variantPayload(t, fields, fd, fErr)
+	gotKind, gk, _, ok := bl.fieldProject(t, "got", mapErr, shapeK, false)
+	if !ok || gk != kindString {
+		return no("no ShapeError.got")
+	}
+	notObj, ok := bl.shapeErrorAt(t, shapeK, nil, bl.stringConst(pos, k.nomi()), gotKind)
+	if !ok || !failWith(notObj) {
 		return no("Err does not build")
 	}
 	bl.b = obj

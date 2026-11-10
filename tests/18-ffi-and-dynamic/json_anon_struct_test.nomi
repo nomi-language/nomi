@@ -71,12 +71,13 @@ test "a decode error names the field that does not read" {
         == "title: expected String, got missing"
 
     assert shape_error(Json.decode_as<.{title: String}>(`{"title": 1}`))
-        == "title: expected string, got int"
+        == "title: expected String, got int"
 
-    assert shape_error(Json.decode_as<.{title: String}>("[1]")) == "expected object, got array"
+    assert shape_error(Json.decode_as<.{title: String}>("[1]"))
+        == "expected .{title: String}, got array"
 
     assert shape_error(Json.decode_as<.{p: .{x: Int}}>(`{"p": {"x": "no"}}`))
-        == "p.x: expected int, got string"
+        == "p.x: expected Int, got string"
 
     assert shape_error(Json.decode_as<List<.{x: Int}>>(`[{"x": 1}, {}]`))
         == "[1].x: expected Int, got missing"
