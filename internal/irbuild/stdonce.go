@@ -310,7 +310,7 @@ func (bl *irScalarBuilder) stdOnceValue(t *ast.FieldAccess) (ir.Temp, kind, bool
 	if o == nil && g.std != nil {
 		o = g.std.byOnce[key]
 	}
-	if o == nil || !o.settled || o.irCell == nil || !irRetainedValueKind(o.k) {
+	if o == nil || !o.settled || o.irCell == nil || !irOnceKind(o.k) {
 		return no()
 	}
 	n := ir.NewRefOnce(g.irNodePos(t), bl.f.NewTemp(), o.irCell)
@@ -363,7 +363,7 @@ func (bl *irScalarBuilder) stdFileOnceValue(at ast.Node, line, col int) (ir.Temp
 			o = c
 		}
 	}
-	if o == nil || o.recv != "" || !o.settled || o.irCell == nil || !irRetainedValueKind(o.k) {
+	if o == nil || o.recv != "" || !o.settled || o.irCell == nil || !irOnceKind(o.k) {
 		return no()
 	}
 	n := ir.NewRefOnce(g.irNodePos(at), bl.f.NewTemp(), o.irCell)

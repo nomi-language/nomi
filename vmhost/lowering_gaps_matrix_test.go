@@ -10,13 +10,15 @@ package vmhost
 // module's own tests reach: its src is appended to the module.
 var matrixLoweringGaps = []loweringGap{
 	{
-		name: "a shared std module's tests reach its own functions",
-		fix:  "builder: a std module lowered once for the process names its own functions in its tests only qualified (`hex.encode`); a bare call, a function value, a named-argument call or a callback of one declines",
-		std:  "hex", reason: "a direct callee that is also a stdlib sibling",
+		name: "a shared std module's bodies call its own functions short",
+		fix: "builder: a body of a std module lowered once for the process (a function, a `once` initializer, a parameter default, " +
+			"a generic instance) calls a function of the module only with every argument: one omitting a default, directly or " +
+			"through a partial, declines, and so does a function of the module taking an Iter; its tests reach each of them fully",
+		std: "hex", reason: "a direct callee that is also a stdlib sibling",
 		alsoSkip: []string{"an ident bound nowhere this builder can see", "a named argument",
-			"a direct callee outside this module's fn table",
-			"an Iter.loop without a break, in a position that reads its value"},
-		src: "test \"matrix\" {\n    assert encode(String.to_bytes(\"f\")) == \"66\"\n}\n",
+			"a direct callee outside this module's fn table"},
+		src: "fn add3(a: Int, b: Int, c: Int = 100) -> Int {\n    a + b + c\n}\n\nfn make1() -> Int {\n    add3(1, 2)\n}\n\n" +
+			"test \"matrix\" {\n    assert make1() == 103\n}\n",
 	},
 	{
 		name:   "Vector and Set type arguments in a program-std module's tests",

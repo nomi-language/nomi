@@ -1509,7 +1509,7 @@ func (bl *irScalarBuilder) qualFilePlan(t *ast.Call, args irQualArgs, ownerID *a
 		std, isStd = bl.stdOwnFileQualifier(owner)
 	}
 	if !isStd {
-		return nil
+		return bl.ownSiblingPlan(t, args, owner, method)
 	}
 	return bl.stdFilePlan(t, args, std, method)
 }
@@ -1789,11 +1789,14 @@ func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan)
 	return c.Dst(), p.result, false, true
 }
 
-// irQualPlanDecl is the user function declaration a qualified call's plan
-// calls, or nil.
+// irQualPlanDecl is the Nomi function declaration a qualified call's plan
+// calls, or nil: a program's, or a std module's Nomi body (a std module's
+// own test naming its iter-sensitive helper as an Iter.loop step).
 func irQualPlanDecl(p *irQualPlan) *ast.FuncDef {
 	switch tok := p.token.(type) {
 	case *fileFunc:
+		return tok.decl
+	case *stdFunc:
 		return tok.decl
 	case *fnSig:
 		return tok.decl

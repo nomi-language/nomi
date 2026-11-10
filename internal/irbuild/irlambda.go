@@ -735,6 +735,10 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	if bl.g.onces[t.Name] != nil {
 		return no()
 	}
+	if v, k, mobile, ok, handled := bl.stdOwnFuncRef(t, true); handled {
+		// A stdlib sibling resolves before `g.funcs`, as a call to it does.
+		return v, k, mobile, ok
+	}
 	if bl.g.defaultFilledRef(t) {
 		return bl.callFuncValue(t, t.Name)
 	}
@@ -760,6 +764,9 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 		sig = inst.sig
 	}
 	if sig == nil || !sig.lowerable || sig.decl == nil || sig.dict != nil || sig.tps != nil {
+		if v, k, mobile, ok, handled := bl.stdOwnFuncRef(t, false); handled {
+			return v, k, mobile, ok
+		}
 		return no()
 	}
 	fk := funcKindIn(bl.g, sig.params, sig.result)

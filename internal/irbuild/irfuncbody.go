@@ -1254,6 +1254,9 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// A Nomi-bodied sibling links to its retained declaration in this
 		// module, and stdFuncPlan answers only when that body already exists;
 		// an extern-backed host sibling is a crossing by binding name.
+		if qualified, own := bl.ownSiblingCall(t, callee, f, hasNamed); own {
+			return bl.call(qualified)
+		}
 		// A stdlib module's own test body calls a sibling the cached lowering
 		// retained, outside an assertion subject or piped (a piped call
 		// records no rows).
