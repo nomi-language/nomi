@@ -33,23 +33,41 @@ func TestSharedStdModuleTestsReachTheirOwnFunctions(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			src, from := stdEdited("hex", c.src)
-			lo, k := checkStdLowers("hex", src, from)
-			if !lo.accepted {
-				t.Fatalf("the front end rejects it: %s", lo.rejection)
-			}
-			if lo.internal != "" || len(lo.declines) > 0 {
-				t.Fatalf("it does not lower: %s\n%v", lo.internal, lo.reasons)
-			}
-			if k.Err != nil {
-				t.Fatalf("the test fails: %v\n%s", k.Err, k.Output)
-			}
-			at := strings.LastIndex(c.src, " == ")
-			wrong := c.src[:at] + " != " + c.src[at+len(" == "):]
-			src, from = stdEdited("hex", wrong)
-			if _, k := checkStdLowers("hex", src, from); k.Err == nil {
-				t.Fatalf("the test passes with its assertion negated:\n%s", wrong)
-			}
+			checkStdCaseRuns(t, "hex", c.src)
 		})
+	}
+}
+
+// TestProgramStdModuleDerivesJson runs a struct appended to std/presence,
+// which imports `Result` but not its variants, deriving ToJson and FromJson:
+// the derived bodies name `Ok` and `Err` bare, which the checker records as
+// the prelude's variants (synthPreludeVariant), and the round trip runs.
+func TestProgramStdModuleDerivesJson(t *testing.T) {
+	t.Setenv("NOMI_DEBUG_LOWERING", "1")
+	checkStdCaseRuns(t, "presence", "struct Jq {\n    a: Int\n}\n\nderive Equatable for Jq\nderive ToJson for Jq\nderive FromJson for Jq\n\n"+
+		"test \"matrix\" {\n    assert FromJson.from_json<Jq>(ToJson.to_json(Jq{a: 2})) == Ok(Jq{a: 2})\n}\n")
+}
+
+// checkStdCaseRuns appends cell, which declares a test named "matrix" whose
+// last `==` is its assertion's, to std/<module> and requires the test to
+// lower and pass, and to fail with that assertion negated.
+func checkStdCaseRuns(t *testing.T, module, cell string) {
+	t.Helper()
+	src, from := stdEdited(module, cell)
+	lo, k := checkStdLowers(module, src, from)
+	if !lo.accepted {
+		t.Fatalf("the front end rejects it: %s", lo.rejection)
+	}
+	if lo.internal != "" || len(lo.declines) > 0 {
+		t.Fatalf("it does not lower: %s\n%v", lo.internal, lo.reasons)
+	}
+	if k.Err != nil {
+		t.Fatalf("the test fails: %v\n%s", k.Err, k.Output)
+	}
+	at := strings.LastIndex(cell, " == ")
+	wrong := cell[:at] + " != " + cell[at+len(" == "):]
+	src, from = stdEdited(module, wrong)
+	if _, k := checkStdLowers(module, src, from); k.Err == nil {
+		t.Fatalf("the test passes with its assertion negated:\n%s", wrong)
 	}
 }

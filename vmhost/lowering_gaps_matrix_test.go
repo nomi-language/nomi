@@ -42,14 +42,6 @@ var matrixLoweringGaps = []loweringGap{
 		src:    "enum Coin {\n    Penny\n    Dime\n}\n\nderive Equatable for Coin\nderive Comparable for Coin\n\ntest \"matrix\" {\n    assert Coin.Penny < Coin.Dime\n}\n",
 	},
 	{
-		name:   "a derived FromJson in a program-std module",
-		fix:    "builder: a struct std/presence declares and derives FromJson for reads its Maybe default as Maybe<Unit>",
-		std:    "presence",
-		reason: "json.Maybe.from_json<Unit>", alsoSkip: []string{"json.Maybe.to_json<Unit>"},
-		src: "struct Jq {\n    a: Int\n}\n\nderive Equatable for Jq\nderive ToJson for Jq\nderive FromJson for Jq\n\n" +
-			"test \"matrix\" {\n    assert FromJson.from_json<Jq>(ToJson.to_json(Jq{a: 2})) == Ok(Jq{a: 2})\n}\n",
-	},
-	{
 		name:   "a derived Equatable over a Range field",
 		fix:    "builder: the derived equal compares a Range<Int> field through Equatable.equal, which declines",
 		reason: "qualified call, Type.method: Equatable.equal", noSkip: true,

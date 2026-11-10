@@ -5454,6 +5454,42 @@ func typedResolvedSymbol(sym *Symbol) *Symbol {
 	return real
 }
 
+// synthPreludeVariants are the bare prelude variants synthesized code
+// writes (isPreludeBareVariant), by the std module and enum declaring each.
+var synthPreludeVariants = map[string][2]string{
+	"Ok": {"results", "Result"}, "Err": {"results", "Result"},
+	"Some": {"maybe", "Maybe"}, "None": {"maybe", "Maybe"},
+	"True": {"bool", "Bool"}, "False": {"bool", "Bool"},
+}
+
+// synthPreludeVariant is the declaration of the prelude variant n names at a
+// synthesized position in a file whose scope does not bind it, a std
+// module's (which has no prelude), or nil. Synthesized code resolves the
+// names of synthSupportNames through the compiler-known route rather than
+// the file's imports; for a variant that route is its enum's member in its
+// std module.
+func (c *checker) synthPreludeVariant(n *ast.TypeIdent) *Symbol {
+	home, known := synthPreludeVariants[n.Name]
+	if !known || !IsSynthesizedLine(n.Line) || c.fa == nil {
+		return nil
+	}
+	prog := c.fa.Program()
+	if prog == nil || prog.StdlibModuleScopes[home[0]] == nil {
+		return nil
+	}
+	enum := prog.StdlibModuleScopes[home[0]].LookupLocal(home[1])
+	for enum != nil && enum.Resolved != nil {
+		enum = enum.Resolved
+	}
+	if enum == nil {
+		return nil
+	}
+	if v := enum.Members[n.Name]; v != nil && v.Kind == SymbolEnumVariant && v.Type != nil {
+		return v
+	}
+	return nil
+}
+
 func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 	pos := Pos{Line: n.Line, Col: n.Col}
 
@@ -5501,6 +5537,13 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 			real = real.Resolved
 		}
 		ty = real.Type
+	} else if sym := c.synthPreludeVariant(n); sym != nil {
+		// A prelude variant synthesized code names in a file that does not
+		// bind it (a std module deriving FromJson writes `Err(e)`): the
+		// compiler-known declaration, recorded as the file's own reference
+		// would be, so the call site's instantiation is recorded on it.
+		c.fa.References[pos] = sym
+		ty = sym.Type
 	} else if c.attachedTestScope != nil {
 		if sym := c.attachedTestScope.Lookup(n.Name); sym != nil {
 			c.fa.References[pos] = sym
