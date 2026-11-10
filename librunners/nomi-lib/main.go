@@ -123,7 +123,7 @@ var (
 	_ = (*goside4.Session)(nil)
 //line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:111
 	_ = (*goside4.Listener)(nil)
-//line github.com/nomi-language/nomi/lib/sql/postgres/describe.nomi:81
+//line github.com/nomi-language/nomi/lib/sql/postgres/describe.nomi:82
 	_ = goside4.Describe
 //line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:101
 	_ = goside4.Begin
