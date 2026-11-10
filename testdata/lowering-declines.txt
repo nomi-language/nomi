@@ -362,10 +362,10 @@ a	irScalarBuilder.containerEqualCall/maybe | computed | return k.tag == tagNamed
 -	irScalarBuilder.containerEqualCall | false | at == 1 && bare[1] == kindInvalid#1	irequality.go:438	-	pinned as gapMaybeEqualEmbeddedWiden (reason: qualified call, Type.method: Maybe.equal?)
 -	irScalarBuilder.containerEqualCall | false | !bl.g.irPreludeEqualityKind(rk) ¦¦ lk != rk#1	irequality.go:448	-	pinned as gapMaybeEqualStructPayload (reason: qualified call, Type.method: Maybe.equal?)
 b	irScalarBuilder.containerEqualCall | false | unguarded#1	irequality.go:452	-	fence: owner is one of List, Vector, Map, Maybe, Result (equatableContainerOwner)
-a	irScalarBuilder.existentialDebugImpls | computed | return held#1	irequality.go:531	expect,irbuild	
-a	irScalarBuilder.existentialDebugImpls | computed | return found#1	irequality.go:562	expect,irbuild,vmhost	
--	irScalarBuilder.unitExistentialDebugImpls | false | !ok && !irDebugValueKind(d.recv)#1	irequality.go:589	-	
--	irScalarBuilder.unitExistentialDebugImpls | false | !ok && !irDebugValueKind(key.have)#1	irequality.go:606	-	
+a	irScalarBuilder.existentialDebugImpls | computed | return held ¦¦ irStdDisplayExistential(k)#1	irequality.go:534	expect,irbuild	
+a	irScalarBuilder.existentialDebugImpls | computed | return found ¦¦ irStdDisplayExistential(k)#1	irequality.go:565	expect,irbuild,vmhost	
+-	irScalarBuilder.unitExistentialDebugImpls | false | !ok && !irDebugValueKind(d.recv)#1	irequality.go:592	-	
+-	irScalarBuilder.unitExistentialDebugImpls | false | !ok && !irDebugValueKind(key.have)#1	irequality.go:609	-	
 b	irScalarBuilder.fieldAccessor | false | bl.g.fa == nil#1	irfieldaccessor.go:19	-	defensive: fa is set whenever a body is lowered from a checked file
 b	irScalarBuilder.fieldAccessor | false | !found#1	irfieldaccessor.go:23	-	checker records every accessor it accepts in FieldAccessors; a rejected one never reaches the builder
 d	irScalarBuilder.fieldAccessor | note | "a field accessor over a type outside the domain: " + pk.nomi()#1	irfieldaccessor.go:27	-	gapFieldAccessorRecordExistential's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
