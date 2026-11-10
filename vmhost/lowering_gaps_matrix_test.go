@@ -21,20 +21,6 @@ var matrixLoweringGaps = []loweringGap{
 			"test \"matrix\" {\n    assert make1() == 103\n}\n",
 	},
 	{
-		name:   "Vector and Set type arguments in a program-std module's tests",
-		fix:    "builder: in std/presence's own tests a `subtests` row of type Vector<Int> or Set<Int>, or a bounded generic fn called at a Vector, has no kind",
-		std:    "presence",
-		reason: "a `subtests` row type outside the domain", alsoSkip: []string{"a direct callee that is not lowerable: has"},
-		src: "test \"matrix\" {\n    subtests [#[1, 2]], got {\n        assert got == #[1, 2]\n    }\n}\n",
-	},
-	{
-		name:   "Vector and Set type arguments in a shared std module's tests",
-		fix:    "builder: in std/hex's own tests a `subtests` row of type Vector<Int> or Set<Int>, or a bounded generic fn called at a Vector, has no kind",
-		std:    "hex",
-		reason: "a `subtests` row type outside the domain", alsoSkip: []string{"a generic stdlib call whose type arguments are unsolved or outside the domain: hex.has"},
-		src: "test \"matrix\" {\n    subtests [#[1, 2]], got {\n        assert got == #[1, 2]\n    }\n}\n",
-	},
-	{
 		name:   "a derived Comparable's `<` in a program-std module",
 		fix:    "builder: `<` over an enum std/presence declares and derives Comparable for declines in the module's tests",
 		std:    "presence",

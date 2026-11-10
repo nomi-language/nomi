@@ -48,6 +48,27 @@ func TestProgramStdModuleDerivesJson(t *testing.T) {
 		"test \"matrix\" {\n    assert FromJson.from_json<Jq>(ToJson.to_json(Jq{a: 2})) == Ok(Jq{a: 2})\n}\n")
 }
 
+// TestStdModuleVectorAndSetLiterals runs, in std/presence (lowered with each
+// program) and std/hex (lowered once), neither of which imports `Vector` or
+// `Set`, a `subtests` table whose rows are a Vector and a Set and a bounded
+// generic function called at a Vector: the checker types a `#[...]` or
+// `%[...]` literal as std's declaration whatever the file binds, so each
+// has a kind.
+func TestStdModuleVectorAndSetLiterals(t *testing.T) {
+	t.Setenv("NOMI_DEBUG_LOWERING", "1")
+	cells := []string{
+		"test \"matrix\" {\n    subtests [#[1, 2]], got {\n        assert got == #[1, 2]\n    }\n}\n",
+		"test \"matrix\" {\n    subtests [%[1, 2]], got {\n        assert got == %[1, 2]\n    }\n}\n",
+		"fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T> {\n    C.contains(c, x)\n}\n\n" +
+			"test \"matrix\" {\n    assert has(#[1, 2], 2) == True\n}\n",
+	}
+	for _, module := range []string{"presence", "hex"} {
+		for _, cell := range cells {
+			checkStdCaseRuns(t, module, cell)
+		}
+	}
+}
+
 // checkStdCaseRuns appends cell, which declares a test named "matrix" whose
 // last `==` is its assertion's, to std/<module> and requires the test to
 // lower and pass, and to fail with that assertion negated.

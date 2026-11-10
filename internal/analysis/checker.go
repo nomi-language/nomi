@@ -15580,21 +15580,27 @@ func makeVectorType(elem Type, reg *TypeRegistry) Type {
 	if elem == nil {
 		elem = TypeAny
 	}
+	// The name as the file binds it, else std's declaration (a std module
+	// that does not import it).
+	dt := stdVectorDecl
 	if reg != nil {
-		if dt, ok := reg.Lookup("Vector").(*DistinctType); ok {
-			return &DistinctType{
-				Origin:           dt.Origin,
-				Name:             dt.Name,
-				Inner:            dt.Inner,
-				Opaque:           dt.Opaque,
-				OwningSourceFile: dt.OwningSourceFile,
-				TypeParams:       dt.TypeParams,
-				TypeParamDefs:    dt.TypeParamDefs,
-				TypeArgs:         []Type{elem},
-			}
+		if local, bound := reg.Lookup("Vector").(*DistinctType); bound {
+			dt = local
 		}
 	}
-	return &DistinctType{Name: "Vector", Opaque: true, TypeArgs: []Type{elem}}
+	if dt == nil {
+		return &DistinctType{Name: "Vector", Opaque: true, TypeArgs: []Type{elem}}
+	}
+	return &DistinctType{
+		Origin:           dt.Origin,
+		Name:             dt.Name,
+		Inner:            dt.Inner,
+		Opaque:           dt.Opaque,
+		OwningSourceFile: dt.OwningSourceFile,
+		TypeParams:       dt.TypeParams,
+		TypeParamDefs:    dt.TypeParamDefs,
+		TypeArgs:         []Type{elem},
+	}
 }
 
 func setElemType(ty Type) (Type, bool) {
@@ -15609,21 +15615,27 @@ func makeSetType(elem Type, reg *TypeRegistry) Type {
 	if elem == nil {
 		elem = TypeAny
 	}
+	// The name as the file binds it, else std's declaration (a std module
+	// that does not import it).
+	st := stdSetDecl
 	if reg != nil {
-		if st, ok := reg.Lookup("Set").(*StructType); ok {
-			return &StructType{
-				Origin:           st.Origin,
-				Name:             st.Name,
-				Fields:           st.Fields,
-				Opaque:           st.Opaque,
-				OwningSourceFile: st.OwningSourceFile,
-				TypeParams:       st.TypeParams,
-				TypeParamDefs:    st.TypeParamDefs,
-				TypeArgs:         []Type{elem},
-			}
+		if local, bound := reg.Lookup("Set").(*StructType); bound {
+			st = local
 		}
 	}
-	return &StructType{Name: "Set", Opaque: true, TypeArgs: []Type{elem}}
+	if st == nil {
+		return &StructType{Name: "Set", Opaque: true, TypeArgs: []Type{elem}}
+	}
+	return &StructType{
+		Origin:           st.Origin,
+		Name:             st.Name,
+		Fields:           st.Fields,
+		Opaque:           st.Opaque,
+		OwningSourceFile: st.OwningSourceFile,
+		TypeParams:       st.TypeParams,
+		TypeParamDefs:    st.TypeParamDefs,
+		TypeArgs:         []Type{elem},
+	}
 }
 
 // joinLitElem folds ty, the type of one more element of a collection literal
