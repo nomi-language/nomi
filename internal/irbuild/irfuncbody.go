@@ -1266,6 +1266,15 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			if p := bl.stdFuncPlan(t, args, f); p != nil {
 				return bl.qualEmit(t, args, p)
 			}
+			// `add3(1, 2)` against `c: Int = 100`, in a body of the module
+			// that declares add3: the defaults are filled at the call, in
+			// this gen, which is the declaring module's, as
+			// `Type.method(...)` written short in its own module is.
+			if len(t.Args) < len(f.params) {
+				if p := bl.stdSiblingShortPlan(t, args, f); p != nil {
+					return bl.qualEmit(t, args, p)
+				}
+			}
 		}
 		// A stdlib sibling resolves before `g.funcs`, so any other sibling
 		// call is declined here rather than lowered as a direct call to a
