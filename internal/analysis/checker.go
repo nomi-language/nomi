@@ -153,6 +153,9 @@ type checker struct {
 	// not determined (undetermined.go).
 	undetermined         []undeterminedCall
 	undeterminedReported []ast.Node
+	// unwrapped is each `!` and `?` whose value is checked for a
+	// determined type once every body is checked (undetermined.go).
+	unwrapped []unwrappedValue
 	// calledFuncs is each function type a call made of an open variable
 	// (solveCalledTypeVar), with the variables it holds: one of them still
 	// open leaves the type argument the function solved undetermined.
@@ -14877,6 +14880,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	if line, col := nodeLineCol(at); c.rejectExitlessExit("?", line, col) {
 		return et.TypeArgs[0]
 	}
+	c.noteUnwrapped(at, "?", et.TypeArgs[0])
 	// A `?` contributes an early exit to the enclosing `?`-boundary. Record
 	// it so an INFERRING boundary (concurrent block, lambda) can check its
 	// result against what the site propagates and resolve its error side. The
