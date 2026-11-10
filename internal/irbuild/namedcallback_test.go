@@ -257,7 +257,7 @@ test "present, absent and mistyped optional fields" {
   assert a.nick == None
   assert Ok(b) = decode("{\"name\": \"b\", \"nick\": \"bee\"}")
   assert b.nick == Some("bee")
-  assert decode("{\"name\": \"c\", \"age\": \"old\"}") == Err("age: expected int, got string")
+  assert decode("{\"name\": \"c\", \"age\": \"old\"}") == Err("age: expected Int, got string")
 }
 `
 	irTestBodyVM(t, src, 1)

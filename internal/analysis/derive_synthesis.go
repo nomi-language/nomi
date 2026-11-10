@@ -3870,16 +3870,9 @@ func fromJsonEnumExpr(e *ast.EnumDef, opts deriveOptions, line, col int) ast.Nod
 			Col:  col,
 		})
 	}
-	expected := "string"
-	switch {
-	case hasBare && len(tagged) > 0:
-		expected = "string or object"
-	case len(tagged) > 0:
-		expected = "object"
-	}
 	branches = append(branches, ast.CaseBranch{
 		Pattern: &ast.WildcardPattern{Line: line, Col: col},
-		Body:    jsonShapeErr(expected, json(), line, col),
+		Body:    jsonShapeErr(e.Name, json(), line, col),
 		Line:    line,
 		Col:     col,
 	})
@@ -3958,7 +3951,7 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 				{
 					Pattern: &ast.WildcardPattern{Line: line, Col: col},
 					Body: errCall(jsonShapePrepend(
-						jsonCall("shape_error_root", []ast.Node{staticString(fmt.Sprintf("array of %d", len(ft.Params)), line, col), payload()}, line, col),
+						jsonCall("shape_error_root", []ast.Node{staticString(ft.TypeString(), line, col), payload()}, line, col),
 						v.Name, line, col), line, col),
 					Line: line,
 					Col:  col,
@@ -3971,7 +3964,7 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 		build := func(decoded []ast.StructFieldVal) ast.Node {
 			return &ast.StructLit{TypeName: qualifiedTypeExpr(e.Name, v.Name, line, col), Fields: decoded, Line: line, Col: col}
 		}
-		return fromJsonObjectExpr(payload(), v.Fields, build, opts, line, col)
+		return fromJsonObjectExpr(payload(), e.Name+"."+v.Name, v.Fields, build, opts, line, col)
 	case "embedded":
 		return decodeThen(v.EmbeddedTypeExpr, payload(), "__a0", "", okCall(identExpr("__a0", line, col), line, col))
 	}
@@ -3982,14 +3975,14 @@ func fromJsonStructExpr(t *ast.StructDef, opts deriveOptions, line, col int) ast
 	build := func(decoded []ast.StructFieldVal) ast.Node {
 		return &ast.StructLit{TypeName: &ast.SimpleType{Name: t.Name, Line: line, Col: col}, Fields: decoded, Line: line, Col: col}
 	}
-	return fromJsonObjectExpr(identExpr("json", line, col), t.Fields, build, opts, line, col)
+	return fromJsonObjectExpr(identExpr("json", line, col), t.Name, t.Fields, build, opts, line, col)
 }
 
 // fromJsonObjectExpr decodes subject, a Json, as an object holding fields
 // and answers `Ok(build(decoded))`, or an Err naming the field that failed.
 // A derived struct decodes its whole JSON this way, and an enum's struct
 // variant its payload.
-func fromJsonObjectExpr(subject ast.Node, fields []ast.StructField, build func([]ast.StructFieldVal) ast.Node, opts deriveOptions, line, col int) ast.Node {
+func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructField, build func([]ast.StructFieldVal) ast.Node, opts deriveOptions, line, col int) ast.Node {
 	objPattern := &ast.EnumPattern{
 		Variant: jsonVariant("Obj", line, col),
 		Payload: &ast.IdentPattern{Name: "fields", Line: line, Col: col},
@@ -4007,7 +4000,7 @@ func fromJsonObjectExpr(subject ast.Node, fields []ast.StructField, build func([
 			},
 			{
 				Pattern: &ast.WildcardPattern{Line: line, Col: col},
-				Body:    jsonShapeErr("object", subject, line, col),
+				Body:    jsonShapeErr(typeName, subject, line, col),
 				Line:    line,
 				Col:     col,
 			},

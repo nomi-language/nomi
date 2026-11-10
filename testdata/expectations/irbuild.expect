@@ -493,7 +493,25 @@ T FAIL <dir>/control_test.nomi :: traps
 T   todo reached at <dir>/control_test.nomi:11
 T test result: FAILED. 1 passed, 1 failed
 T
-C control_test.nomi@27ef3a0b892d4054
+C control_test.nomi@2969d061ad7b9b47
+E 1
+N 0
+H 2e037bd77fd32e71fc1ccaaa10c953b2055ac4bf1740051d899984bdc0098940
+S -- control_test.nomi 101 --
+S import std::testing
+S
+S test "a try over a check" {
+S   passed = testing.check(1 == 2)?
+S   assert passed
+S }
+S
+S
+T FAIL <dir>/control_test.nomi :: a try over a check
+T   line 4: check failed
+T     check 1 == 2
+T test result: FAILED. 0 passed, 1 failed
+T
+C control_test.nomi@29cac3631871bd31
 E 0
 N 0
 H 386e00694d85b5eb758d88454bcd41c0ad34f3bcf9001c926d2a9e78ab442899
@@ -521,30 +539,12 @@ S   assert a.age == Some(3)
 S   assert a.nick == None
 S   assert Ok(b) = decode("{\"name\": \"b\", \"nick\": \"bee\"}")
 S   assert b.nick == Some("bee")
-S   assert decode("{\"name\": \"c\", \"age\": \"old\"}") == Err("age: expected int, got string")
+S   assert decode("{\"name\": \"c\", \"age\": \"old\"}") == Err("age: expected Int, got string")
 S }
 S
 S
 T ok <dir>/control_test.nomi :: present, absent and mistyped optional fields
 T test result: ok. 1 passed, 0 failed
-T
-C control_test.nomi@2969d061ad7b9b47
-E 1
-N 0
-H 2e037bd77fd32e71fc1ccaaa10c953b2055ac4bf1740051d899984bdc0098940
-S -- control_test.nomi 101 --
-S import std::testing
-S
-S test "a try over a check" {
-S   passed = testing.check(1 == 2)?
-S   assert passed
-S }
-S
-S
-T FAIL <dir>/control_test.nomi :: a try over a check
-T   line 4: check failed
-T     check 1 == 2
-T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@3b8d48e0327c329c
 E 1

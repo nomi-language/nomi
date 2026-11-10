@@ -65,19 +65,19 @@ test "nested containers bind an inner type parameter at each level" {
 test "container decode failures report the offending path" {
     assert Ok(bad_list) = Json.decode("[1, \"two\", 3]")
     assert Err(list_error) = FromJson.from_json<List<Int>>(bad_list)
-    assert Display.to_string(list_error) == "[1]: expected int, got string"
+    assert Display.to_string(list_error) == "[1]: expected Int, got string"
 
     assert Ok(bad_map) = Json.decode("{\"a\": true}")
     assert Err(map_error) = FromJson.from_json<Map<String, Int>>(bad_map)
-    assert Display.to_string(map_error) == "a: expected int, got bool"
+    assert Display.to_string(map_error) == "a: expected Int, got bool"
 
     assert Ok(bad_nested) = Json.decode("[[1], [\"x\"]]")
     assert Err(nested_error) = FromJson.from_json<List<List<Int>>>(bad_nested)
-    assert Display.to_string(nested_error) == "[1].[0]: expected int, got string"
+    assert Display.to_string(nested_error) == "[1].[0]: expected Int, got string"
 
     assert Ok(not_an_array) = Json.decode("{}")
     assert Err(shape_error) = FromJson.from_json<List<Int>>(not_an_array)
-    assert Display.to_string(shape_error) == "expected array, got object"
+    assert Display.to_string(shape_error) == "expected List, got object"
 }
 
 test "a bound type parameter carries its concrete argument into the callee" {

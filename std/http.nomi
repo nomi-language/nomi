@@ -951,7 +951,7 @@ impl Request {
     //! assert answer(`{"title": 7}`).status == Status.bad_request
     //!
     //! assert Response.text(answer(`{"title": 7}`))
-    //!     == Ok("malformed body: title: expected string, got int\n")
+    //!     == Ok("malformed body: title: expected String, got int\n")
     //
     pub fn json_as<T>(request: Request) -> Result<T, Error> where T: FromJson {
         text = Request.text(request)?

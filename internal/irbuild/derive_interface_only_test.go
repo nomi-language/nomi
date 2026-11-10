@@ -21,7 +21,7 @@ func TestDeriveInterfaceOnly_RunsWithoutJsonInScope(t *testing.T) {
 		"Ok(Point{x: 7, y: 8})\n" +
 		"Ok(Tagged{name: \"n\", count: 3})\n" +
 		"Err(Json.ShapeError{path: [\"name\"], expected: \"String\", got: \"missing\"})\n" +
-		"Err(Json.ShapeError{path: [], expected: \"object\", got: \"int\"})\n" +
+		"Err(Json.ShapeError{path: [], expected: \"Point\", got: \"int\"})\n" +
 		"Ok(Meters(4))\n" +
 		"9\n"
 	got := vmReference(fixture("derive_interface_only/main.nomi"))

@@ -52,12 +52,14 @@ test "a derived enum's FromJson reads what its ToJson writes" {
 
 test "a derived enum's FromJson names what it could not read" {
     assert decoded("\"Square\"") == Err("expected Shape, got \"Square\"")
-    assert decoded("{\"Label\":3}") == Err("Label: expected string, got int")
-    assert decoded("{\"Pair\":[1]}") == Err("Pair: expected array of 2, got array")
-    assert decoded("{\"Pair\":[1,2]}") == Err("Pair.[1]: expected string, got int")
+    assert decoded("{\"Label\":3}") == Err("Label: expected String, got int")
+    assert decoded("{\"Pair\":[1]}") == Err("Pair: expected (Int, String), got array")
+    assert decoded("{\"Pair\":[1,2]}") == Err("Pair.[1]: expected String, got int")
     assert decoded("{\"Rect\":{\"widthPx\":3}}") == Err("Rect.heightPx: expected Int, got missing")
     assert decoded("{\"Hexagon\":1}") == Err("expected Shape, got object")
-    assert decoded("7") == Err("expected string or object, got int")
+    assert decoded("{\"Rect\":1}") == Err("Rect: expected Shape.Rect, got int")
+    assert decoded("{\"Circle\":[]}") == Err("Circle: expected Circle, got array")
+    assert decoded("7") == Err("expected Shape, got int")
 }
 
 test "vectors and sets cross as JSON arrays" {

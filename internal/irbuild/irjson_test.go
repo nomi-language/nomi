@@ -291,5 +291,5 @@ fn main() -> Result<Unit, Json.Error> {
 		"dbg line 24: Json.encode(ToJson.to_json(p)) = \"{\\\"a\\\":1,\\\"b\\\":2}\"\n"+
 		"dbg line 26: text = \"{\\\"a\\\":{\\\"Some\\\":\\\"x\\\"},\\\"b\\\":\\\"Nothing\\\"}\"\n"+
 		"dbg line 28: back = Pair{a: Some(\"x\"), b: Nothing}\n"+
-		"dbg line 30: o = Err(Json.ShapeError{path: [], expected: \"string or object\", got: \"array\"})\n")
+		"dbg line 30: o = Err(Json.ShapeError{path: [], expected: \"Opt\", got: \"array\"})\n")
 }
