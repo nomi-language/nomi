@@ -21,13 +21,6 @@ var matrixLoweringGaps = []loweringGap{
 			"test \"matrix\" {\n    assert make1() == 103\n}\n",
 	},
 	{
-		name:   "a derived Comparable's `<` in a program-std module",
-		fix:    "builder: `<` over an enum std/presence declares and derives Comparable for declines in the module's tests",
-		std:    "presence",
-		reason: "the comparison operator `<`",
-		src:    "enum Coin {\n    Penny\n    Dime\n}\n\nderive Equatable for Coin\nderive Comparable for Coin\n\ntest \"matrix\" {\n    assert Coin.Penny < Coin.Dime\n}\n",
-	},
-	{
 		name:   "a derived Equatable over a Range field",
 		fix:    "builder: the derived equal compares a Range<Int> field through Equatable.equal, which declines",
 		reason: "qualified call, Type.method: Equatable.equal", noSkip: true,

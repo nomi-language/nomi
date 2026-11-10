@@ -69,6 +69,17 @@ func TestStdModuleVectorAndSetLiterals(t *testing.T) {
 	}
 }
 
+// TestProgramStdModuleDerivesComparable runs an enum appended to
+// std/presence, which never names `Ordering`, deriving Comparable: the
+// derived compare answers std's Ordering, and `<` and `Comparable.compare`
+// over it run.
+func TestProgramStdModuleDerivesComparable(t *testing.T) {
+	t.Setenv("NOMI_DEBUG_LOWERING", "1")
+	const coin = "enum Coin {\n    Penny\n    Dime\n}\n\nderive Equatable for Coin\nderive Comparable for Coin\n\n"
+	checkStdCaseRuns(t, "presence", coin+"test \"matrix\" {\n    assert (Coin.Dime < Coin.Penny) == False\n}\n")
+	checkStdCaseRuns(t, "presence", coin+"test \"matrix\" {\n    o = Comparable.compare(Coin.Penny, Coin.Dime)\n    assert o == Ordering.Less\n}\n")
+}
+
 // checkStdCaseRuns appends cell, which declares a test named "matrix" whose
 // last `==` is its assertion's, to std/<module> and requires the test to
 // lower and pass, and to fail with that assertion negated.
