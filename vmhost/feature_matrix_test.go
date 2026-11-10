@@ -1498,12 +1498,6 @@ var mxCheckerRules = []mxCheckerRule{
 			"checks when the enum is declared in the same file (equality bounds, spec §5) and is rejected when it is " +
 			"declared in another; one of the two is wrong"},
 	{match: func(c mxCell) bool {
-		return c.place.std != "" && (mxHasWrap(c, "derived Debug and equality") || mxHasWrap(c, "derived JSON")) && c.f.tags.has(tagFn)
-	},
-		hole: true,
-		why: "in a std module the derive's field check admits a function field, which a program's file rejects " +
-			"(knownLoweringGaps \"derive Equatable over a function field in a std module\")"},
-	{match: func(c mxCell) bool {
 		return (mxHasWrap(c, "derived Debug and equality") || mxHasWrap(c, "derived JSON")) && c.f.tags.has(tagFn|tagIter)
 	},
 		want: "no impl of `Equatable`|does not require Equatable",

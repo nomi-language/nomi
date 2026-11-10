@@ -50,14 +50,6 @@ var matrixLoweringGaps = []loweringGap{
 			"test \"matrix\" {\n    assert FromJson.from_json<Jq>(ToJson.to_json(Jq{a: 2})) == Ok(Jq{a: 2})\n}\n",
 	},
 	{
-		name: "derive Equatable over a function field in a std module",
-		fix: "checker: in a std module the derive's field check admits a function field, which a program's file rejects " +
-			"(no impl of `Equatable` for `(Int) -> Int`); the derived body then declines",
-		std:    "presence",
-		reason: "qualified call, Type.method: Equatable.equal", alsoSkip: []string{"qualified call, Type.method: Hashable.hash"},
-		src: "struct Drv {\n    v: (Int) -> Int\n}\n\nderive Equatable for Drv\n\ntest \"matrix\" {\n    d = Drv{v: fn n: Int -> n + 1}\n    assert d == d\n}\n",
-	},
-	{
 		name:   "a derived Equatable over a Range field",
 		fix:    "builder: the derived equal compares a Range<Int> field through Equatable.equal, which declines",
 		reason: "qualified call, Type.method: Equatable.equal", noSkip: true,
