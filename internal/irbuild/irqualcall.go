@@ -1007,6 +1007,11 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 		// its receiver operand is.
 		if r := args.kinds; args.ok && len(r) > 0 && r[0].tag == tagNamed && r[0].def != nil && r[0].def.genericOf == tpl {
 			k = r[0]
+		} else if bl.instCall == t && bl.instKind.def != nil && bl.instKind.def.genericOf == tpl {
+			// `Field<String>.from_json(json)`, as `derive FromJson` writes
+			// a field's decode: the instance the type argument named,
+			// which stdKindQualCall carried beside the template's name.
+			k = bl.instKind
 		} else if inst, ok := bl.g.templateCallInstance(t, tpl, method); ok {
 			// `Span.new(1, 5)`: no operand is an instance, so the instance
 			// is the one the checker's solved signature names.

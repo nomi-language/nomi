@@ -150,6 +150,13 @@ type irScalarBuilder struct {
 	// than lowering them a second time.
 	stdInstPreCall *ast.Call
 	stdInstPreArgs irQualArgs
+	// instCall is a call stdKindQualCall spelled by a generic template's
+	// name for the instance instKind, which a type argument named
+	// (`Field<String>.from_json(json)`, or `T.from_json(json)` at
+	// `T = Field<String>`). qualImplPlan takes that instance when no
+	// operand is one, since an owner function takes no receiver.
+	instCall *ast.Call
+	instKind kind
 	// foldCallbacks are the callback lambdas of the `Iter.reduce`,
 	// `Iter.scan` and `Iter.map_reduce` calls being lowered. The value says
 	// whether the callback answers its accumulator, as a reduce's and a

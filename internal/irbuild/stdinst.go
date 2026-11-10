@@ -1160,6 +1160,14 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 		call.TypeArgs = nil
 		call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: owner, Line: fa.Line, Col: fa.Col},
 			Field: fa.Field, Line: fa.Line, Col: fa.Col}
+		if k.def != nil && k.def.genericOf != nil {
+			// The template's name does not say which instance an owner
+			// function's call is (`Field.from_json(json)` has no Field
+			// operand), so the instance travels beside the call.
+			prevCall, prevKind := bl.instCall, bl.instKind
+			bl.instCall, bl.instKind = &call, k
+			defer func() { bl.instCall, bl.instKind = prevCall, prevKind }()
+		}
 		v, rk, mobile, ok := bl.lower(&call)
 		return v, rk, mobile, ok, true
 	}

@@ -168,3 +168,82 @@ fn main() {
 		"dbg line 6: Json.encode(j) = \"\\\"x\\\"\"\n"+
 		"dbg line 7: Json.encode(Json.Arr([Json.Int(1 + 2), Json.Null])) = \"[3,null]\"\n")
 }
+
+// A derived FromJson and ToJson over fields whose types are instances of the
+// program's own generic types: an enum whose FromJson is an owner function
+// with a where clause, reached as `Field<String>.from_json(json)` with no
+// operand naming the instance, a generic struct, and both nested in a List
+// and in each other.
+func TestIRJSON_DerivedFieldsOfGenericInstances(t *testing.T) {
+	verifyLambdaProgram(t, `import std::json.{FromJson, Json, ToJson}
+
+enum Field<T> {
+  Missing
+  Null
+  Given T
+}
+
+impl FromJson for Field<T> where T: FromJson {
+  fn from_json(json: Json) -> Result<Field<T>, Json.ShapeError> {
+    case json {
+      .Null -> Ok(Field.Null)
+      _ -> T.from_json(json) |> Result.map(Field.Given)
+    }
+  }
+}
+
+impl ToJson for Field<T> where T: ToJson {
+  fn to_json(value: Field<T>) -> Json {
+    case value {
+      .Missing -> Json.Null
+      .Null -> Json.Null
+      .Given(v) -> ToJson.to_json(v)
+    }
+  }
+}
+
+derive Debug for Field
+
+struct Pair<T> {
+  left: T
+  right: T
+}
+
+impl FromJson for Pair<T> where T: FromJson {
+  fn from_json(json: Json) -> Result<Pair<T>, Json.ShapeError> {
+    case json {
+      .Arr([l, r]) -> Ok(Pair{left: T.from_json(l)?, right: T.from_json(r)?})
+      _ -> Err(Json.ShapeError{path: [], expected: "a pair", got: "other"})
+    }
+  }
+}
+
+impl ToJson for Pair<T> where T: ToJson {
+  fn to_json(value: Pair<T>) -> Json {
+    Json.Arr([ToJson.to_json(value.left), ToJson.to_json(value.right)])
+  }
+}
+
+derive Debug for Pair
+
+struct Profile {
+  bio: Field<String>
+  age: Field<Int>
+  tags: List<Field<String>>
+  span: Pair<Int>
+  names: Pair<Field<String>>
+}
+
+derive FromJson for Profile
+derive ToJson for Profile
+derive Debug for Profile
+
+fn main() -> Result<Unit, Json.Error> {
+  p: Profile = Json.decode_as("{\"bio\": null, \"age\": 4, \"tags\": [\"x\", null], \"span\": [1, 2], \"names\": [\"l\", null]}")?
+  dbg p
+  dbg Json.encode(ToJson.to_json(p))
+  Ok(Unit)
+}
+`, "dbg line 66: p = Profile{bio: Null, age: Given(4), tags: [Given(\"x\"), Null], span: Pair{left: 1, right: 2}, names: Pair{left: Given(\"l\"), right: Null}}\n"+
+		"dbg line 67: Json.encode(ToJson.to_json(p)) = \"{\\\"bio\\\":null,\\\"age\\\":4,\\\"tags\\\":[\\\"x\\\",null],\\\"span\\\":[1,2],\\\"names\\\":[\\\"l\\\",null]}\"\n")
+}
