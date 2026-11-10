@@ -1633,20 +1633,6 @@ var mxKnown = []struct {
 		}
 		return false
 	}},
-	// The checker leaves the nested fn untyped, and the builder declines
-	// some of what it holds for want of the types.
-	{"a fn nested in an impl function, a parameter default or another file's interface default", func(c mxCell) bool {
-		for i, w := range c.wraps[:max(len(c.wraps)-1, 0)] {
-			if w.name == "nested function" {
-				switch c.wraps[i+1].name {
-				case "owner generic function body", "interface default of another file", "interface default",
-					"parameter default of another file", "parameter default":
-					return true
-				}
-			}
-		}
-		return false
-	}},
 }
 
 func mxKnownFor(c mxCell) string {

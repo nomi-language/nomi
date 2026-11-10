@@ -1,7 +1,5 @@
 package vmhost
 
-import "regexp"
-
 // matrixLoweringGaps are the gaps the feature × context matrix found
 // (feature_matrix_test.go): programs the front end accepts and the builder
 // declines or panics on, each pinned by a minimal reproducer. They join
@@ -82,21 +80,6 @@ var matrixLoweringGaps = []loweringGap{
 	},
 }
 
-// matrixCheckerGaps are the expressions the matrix found the checker
-// leaving without a type. They join knownCheckerGaps.
-var matrixCheckerGaps = []checkerGap{
-	{
-		name: "a fn nested in an impl function, a parameter default or another file's interface default",
-		fix: "type the body and the call of a `fn` declared inside an impl block's function, a parameter's default " +
-			"or an interface default inherited in another file, as one nested in a top-level fn is",
-		match: regexp.MustCompile("`(j = 1|j \\+ 1|inner\\(\\))`"),
-		src: "import std::io\n\nfn far(k: Int, a: Int = {\n    fn inner() -> Int {\n        j = 1\n        j + 1\n    }\n    inner()\n}) -> Int {\n    _ = k\n    a\n}\n\n" +
-			"struct Mk {\n    v: Int\n}\n\nimpl Mk {\n    pub fn make(_o: Mk) -> Int {\n        fn inner() -> Int {\n            j = 1\n            j + 1\n        }\n        inner()\n    }\n}\n\n" +
-			"fn main() {\n    io.print(Debug.inspect(far(0) + Mk.make(Mk{v: 0})))\n}\n",
-	},
-}
-
 func init() {
 	knownLoweringGaps = append(knownLoweringGaps, matrixLoweringGaps...)
-	knownCheckerGaps = append(knownCheckerGaps, matrixCheckerGaps...)
 }
