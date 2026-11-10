@@ -117,10 +117,13 @@ with its own `nomi.toml`). The output declares each `pub` struct, enum,
 distinct type and `typealias` those files declare that crosses as JSON (it
 derives `ToJson` or `FromJson`, or implements `ToJson` by hand), and every
 type it reaches in any file, std types included, each once, in the order they
-are reached. It goes to stdout, or to the file `-o` names. Each file is
-checked as `nomi check` checks it, and an error stops the command with its
-diagnostics. A path whose files declare no such type is an error. The
-command writes types only: no client, fetch wrapper or validation.
+are reached. It goes to stdout, or to the file `-o` names. The files are
+checked as `nomi check` checks their project: in each of its programs that
+loads one of them, so a file that reads an application field is checked
+under the entry whose `fn boot` returns the application. An error stops
+the command with its diagnostics. A path whose files declare no such type
+is an error. The command writes types only: no client, fetch wrapper or
+validation.
 
 ```
 nomi types models.nomi api -o ../web/src/api-types.ts
