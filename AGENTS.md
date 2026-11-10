@@ -239,6 +239,9 @@ runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`.
 - The stdlib's state reads back as the build it was written from, field by
   field: `TestStdState_ReadsBackAsTheBuild`, `TestStdState_AProcessReadsIt`
   (`std/state_test.go`), `NOMI_STD_STATE=off`.
+- The checker hands irbuild every callee, type argument and expression
+  type closed (a census, not a gate): `TestElaborationCensus`,
+  `NOMI_ELAB_CENSUS=1`, `NOMI_ELAB_DIR` (`vmhost/elaboration_census_test.go`).
 - `nomi fmt` keeps meaning: `FuzzFormatKeepsMeaning`, `knownFormatGaps`
   (`vmhost/format_meaning_test.go`).
 - An incremental check matches a full one: `FuzzIncrementalMatchesFull`

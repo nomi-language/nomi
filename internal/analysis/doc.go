@@ -223,6 +223,33 @@
 // text. From a program checked whole, the first such run first encodes the
 // held lowering as objects.
 //
+// # Elaboration
+//
+// The IR builder lowers what the checker decided: each expression's type,
+// each call's callee and, for a generic callee, the type arguments it is
+// instantiated at. [VerifyElaboration] checks a checked file against that
+// invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
+// References with each reference's CallType and DispatchImpl,
+// OperatorImpls, the `?` markers), and returns each place a record is
+// missing or open, by construct (call, expression, implicit operation) and
+// category. Its doc comment defines "closed": no unsolved inference
+// variable at any depth and no type parameter but the enclosing
+// declaration's own. The language lets an unsolved variable stand where no
+// value of its type is made (undetermined.go), and the verifier reports
+// such a variable under categories of its own; derive-synthesized bodies,
+// which the checker records no types for, are reported apart. The verifier
+// is a measure, not a gate: nothing runs it during a build or a check.
+//
+// vmhost's TestElaborationCensus runs it over the corpus, the stdlib, the
+// tour, the spec and internal/irbuild's fixtures, or over one project
+// directory read in place, and prints counts by category and construct
+// with examples:
+//
+//	NOMI_ELAB_CENSUS=1 go test ./vmhost -run TestElaborationCensus -count=1 -v
+//	NOMI_ELAB_DIR=<project> go test ./vmhost -run TestElaborationCensus -count=1 -v
+//
+// NOMI_ELAB_OUT=<file> writes every violation, one per line.
+//
 // # References from a record
 //
 // A closed file is served from its stored references (stored_refs.go: each
