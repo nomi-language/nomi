@@ -127,9 +127,6 @@ const mxUnsolved = "not locally determined|is not determined"
 // part.
 const mxRows = "the type of the rows of `subtests` is not determined"
 
-// mxStdRows is the same rejection in a std module's test.
-const mxStdRows = "`subtests` runs its body once per element of what it is given, which must be something `Iter` accepts"
-
 type mxTags uint32
 
 const (
@@ -1708,12 +1705,6 @@ func checkCellAlone(dir string, c mxCell) mxOutcome {
 func checkStdCell(c mxCell) (out mxOutcome) {
 	src, from := c.stdSource()
 	wantReject, why, _ := mxExpectedRejection(c)
-	if wantReject != "" && strings.HasPrefix(c.shell.name, "subtests") {
-		// In a std module the checker reports rows with an open part as
-		// rows `Iter` does not accept (`got List<Maybe<_>>`), where a
-		// program's file says their type is not determined.
-		wantReject += "|" + mxStdRows
-	}
 	lo, k := checkStdLowers(c.place.std, src, from)
 	if o, done := mxCheckOutcome(lo, wantReject, why, c.place.std); done {
 		return o
