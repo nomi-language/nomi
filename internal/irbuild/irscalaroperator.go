@@ -122,8 +122,8 @@ func (bl *irScalarBuilder) existentialHashCall(t *ast.Call, args irQualArgs, own
 	return c.Dst(), true
 }
 
-// structuralEqualCall lowers `Equatable.equal(a, b)` over two tuples or two
-// records of one kind as `a == b` lowers them: a tuple or a record is
+// structuralEqualCall lowers `Equatable.equal(a, b)` over two tuples, two
+// records or two Ranges of one kind as `a == b` lowers them: each is
 // Equatable structurally and has no impl to select, so the call and the
 // operator are one comparison (valueEquality). owned is false for any other
 // call, which the caller lowers as before.
@@ -148,9 +148,11 @@ func (bl *irScalarBuilder) structuralEqualCall(t *ast.Call, args irQualArgs, own
 		return ir.NoTemp, false, false
 	}
 	at := &ast.Binary{Op: "==", Left: t.Args[0], Right: t.Args[1], Line: t.Line, Col: t.Col}
-	if bl.g.meetsByEquality("Equatable", k) {
+	_, isRange := rangeElem(k)
+	if isRange || bl.g.meetsByEquality("Equatable", k) {
 		// A declared type with no Equatable of its own meets the bound by
-		// its equality, so the call is `a == b` over it.
+		// its equality, and so does std's Range, which declares none; the
+		// call is `a == b` over it.
 		v, _, _, ok := bl.compareOperands(at, ir.OpEq, args.temps[0], k, args.temps[1], k, args.mobile[1])
 		return v, ok, true
 	}

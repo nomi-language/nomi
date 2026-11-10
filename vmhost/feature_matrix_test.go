@@ -1620,9 +1620,6 @@ var mxKnown = []struct {
 	gap   string
 	match func(c mxCell) bool
 }{
-	{"a derived Equatable over a Range field", func(c mxCell) bool {
-		return mxHasWrap(c, "derived Debug and equality") && strings.HasPrefix(c.f.typ, "Range<")
-	}},
 	{"Debug.inspect of an interface value holding a generic program type", func(c mxCell) bool {
 		return mxHasWrap(c, "derived Debug and equality") && c.f.name == "generic existential"
 	}},

@@ -21,13 +21,6 @@ var matrixLoweringGaps = []loweringGap{
 			"test \"matrix\" {\n    assert make1() == 103\n}\n",
 	},
 	{
-		name:   "a derived Equatable over a Range field",
-		fix:    "builder: the derived equal compares a Range<Int> field through Equatable.equal, which declines",
-		reason: "qualified call, Type.method: Equatable.equal", noSkip: true,
-		src: "import std::io\n\nstruct Drv {\n    v: Range<Int>\n}\n\nderive Equatable for Drv\n\n" +
-			"fn main() {\n    d = Drv{v: 1..4}\n    io.print(Debug.inspect(d == d))\n}\n",
-	},
-	{
 		name:   "a derived Debug over an interface-valued field",
 		fix:    "builder: the derived inspect of a field held as a program interface, here holding a List, declines",
 		reason: "qualified call, Type.method: Debug.inspect", noSkip: true,
