@@ -553,28 +553,24 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 		v.report(n, "call", "call: generic callee, "+cat, name+" ("+kind+") at "+why)
 		return
 	}
-	ctFT, _ := resolveTypeVar(ct).(*FuncType)
-	if declFT == nil || ctFT == nil {
+	if _, ok := resolveTypeVar(ct).(*FuncType); declFT == nil || !ok {
 		return
 	}
-	solved := map[*TypeParam_]Type{}
-	for i := range declFT.Params {
-		if i < len(ctFT.Params) {
-			elabMatch(declFT.Params[i], ctFT.Params[i], solved, 0)
-		}
-	}
-	elabMatch(declFT.Return, ctFT.Return, solved, 0)
-	// A parameter only a where bound's arguments name (`T` of `where I:
-	// Iter<T>`) is fixed by the impl the bound's solved subject has, not
-	// by the signature.
-	inSig := collectTypeParamsByName(&FuncType{Params: declFT.Params, Return: declFT.Return})
+	// Every type parameter of the callee has its argument in the record:
+	// read off the signature, or, for one only a where bound names (`T` of
+	// `where I: Iter<T>`), in the substitution the checker recorded.
+	args := CallTypeArgs(sym)
 	var missing []string
 	for _, p := range calleeParams {
-		if inSig[p.Name_] != p && !names[p.Name_] {
+		if p == nil || names[p.Name_] {
 			continue
 		}
-		if _, ok := solved[p]; !ok && !names[p.Name_] {
+		if t, ok := args[p.Name_]; !ok {
 			missing = append(missing, p.Name_)
+		} else if cat, why := v.openness(n, t); cat != "" {
+			cat = strings.Replace(cat, "open type", "type argument open", 1)
+			v.report(n, "call", "call: generic callee, "+cat, name+" ("+kind+") at "+p.Name_+" = "+why)
+			return
 		}
 	}
 	if len(missing) > 0 {

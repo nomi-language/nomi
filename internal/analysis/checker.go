@@ -8037,9 +8037,9 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 
 		retTy := Substitute(ft.Return, subs)
 
-		// A result parameter only a `where` bound names, from the subject's
-		// impl of it, as checkGenericCall solves it.
-		if ContainsTypeParam(retTy) && c.solveFromWhereImpls(ft, subs) {
+		// A parameter only a `where` bound names, from the subject's impl
+		// of it, as checkGenericCall solves it.
+		if c.solveFromWhereImpls(ft, subs) {
 			retTy = Substitute(ft.Return, subs)
 		}
 
@@ -8120,9 +8120,9 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			instFT := &FuncType{Params: instParams, Return: retTy}
 			// For pipes, the function node is either pipeCall.Func or n.Right.
 			if pipeCall != nil {
-				c.attachCallType(pipeCall.Func, instFT)
+				c.attachCallTypeArgs(pipeCall.Func, instFT, subs)
 			} else {
-				c.attachCallType(n.Right, instFT)
+				c.attachCallTypeArgs(n.Right, instFT, subs)
 			}
 		}
 
@@ -10975,8 +10975,12 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// Add<R, Out>`) is the one the solved subject's impl of the bound
 	// gives, as `lhs + rhs` itself is typed by that impl. Solved before the
 	// fallback below, which would otherwise read it off the enclosing
-	// function's return type wherever the call sits.
-	if ContainsTypeParam(retTy) && c.solveFromWhereImpls(ft, subs) {
+	// function's return type wherever the call sits. One the result does
+	// not name either (`T` of `fn saw_any<T, I>(it: I) -> Bool where I:
+	// Iter<T>`) is solved too: the call is instantiated at it, and the
+	// IR builder reads it from the substitution recorded below
+	// (Symbol.CallTypeArgs).
+	if c.solveFromWhereImpls(ft, subs) {
 		retTy = Substitute(ft.Return, subs)
 	}
 
@@ -11122,7 +11126,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			}
 		}
 		if fullyResolved {
-			c.attachCallType(n.Func, instFT)
+			c.attachCallTypeArgs(n.Func, instFT, subs)
 			attached = true
 		}
 	}
@@ -11145,7 +11149,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			}
 		}
 		if concrete {
-			c.attachCallType(n.Func, &FuncType{Params: instParams, Return: retTy})
+			c.attachCallTypeArgs(n.Func, &FuncType{Params: instParams, Return: retTy}, subs)
 			attached = true
 		}
 	}
@@ -11172,7 +11176,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// annotation. The call is recorded at the variables, which the IR
 		// builder reads once they are solved, as it reads a whole call's.
 		if !attached {
-			c.attachCallType(n.Func, whole)
+			c.attachCallTypeArgs(n.Func, whole, subs)
 		}
 		calleeDefaults := c.callDefParamHasDefault(n.Func)
 		params := make([]Type, len(openSlots))
@@ -12714,6 +12718,14 @@ func calleeIsVariantConstructor(c *checker, funcNode ast.Node) bool {
 
 // attachCallType sets CallType on the reference symbol for a call's function node.
 func (c *checker) attachCallType(funcNode ast.Node, ct Type) {
+	c.attachCallTypeArgs(funcNode, ct, nil)
+}
+
+// attachCallTypeArgs is attachCallType that also records subs, the
+// substitution the checker solved the callee's type parameters at, by
+// name (Symbol.CallTypeArgs): CallTypeArgs reads a type argument the
+// signature does not show from it.
+func (c *checker) attachCallTypeArgs(funcNode ast.Node, ct Type, subs map[*TypeParam_]Type) {
 	var pos Pos
 	switch fn := funcNode.(type) {
 	case *ast.Ident:
@@ -12736,6 +12748,15 @@ func (c *checker) attachCallType(funcNode ast.Node, ct Type) {
 		// share the same definition symbol.
 		ref := *sym
 		ref.CallType = ct
+		ref.CallTypeArgs = nil
+		if len(subs) > 0 {
+			ref.CallTypeArgs = make(map[string]Type, len(subs))
+			for p, t := range subs {
+				if p != nil && t != nil {
+					ref.CallTypeArgs[p.Name_] = t
+				}
+			}
+		}
 		if fa, ok := funcNode.(*ast.FieldAccess); ok {
 			if owner, ok := fa.Object.(*ast.TypeIdent); ok {
 				ref.CallReceiver = owner.Name
