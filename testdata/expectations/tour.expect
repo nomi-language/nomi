@@ -242,33 +242,26 @@ H f62a4e116d20a85d0facc6a4ca0eb339c7bf6026b105281ca9f0d979bd0036db
 T ok literals
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L186
+C cheat-sheet.md:L190
 E 0
 N 1
 H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L284
+C cheat-sheet.md:L298
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L338
+C cheat-sheet.md:L359
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
-T
-C cheat-sheet.md:L379
-E 0
-N 0
-H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
-T 9
-T 12
 T
 C cheat-sheet.md:L40
 E 0
@@ -277,7 +270,14 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L442
+C cheat-sheet.md:L400
+E 0
+N 0
+H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
+T 9
+T 12
+T
+C cheat-sheet.md:L463
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -286,7 +286,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L506
+C cheat-sheet.md:L527
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -1865,7 +1865,7 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L80
+C from-rust.md:L81
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
@@ -2226,7 +2226,7 @@ H 0bf4e9766d9ff4489c1114a5cc72fa4a89ac80121dc5bbc1485dab23d485d37c
 T dbg line 14: digits(2026) = 4
 T dbg line 15: sum_to(200_000, 0) = 20000100000
 T
-C json-and-dynamic.md:L149
+C json-and-dynamic.md:L153
 E 0
 N 0
 H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2
@@ -2240,7 +2240,7 @@ H 71fd30974ec2dbe550574e36c69e22bb55a2c7c6638fedb45b2217ecdb77eda7
 T dbg line 13: text = "{\"firstName\":\"Ada\",\"age\":36}"
 T dbg line 16: user = User{first_name: "Ada", age: 36}
 T
-C json-and-dynamic.md:L217
+C json-and-dynamic.md:L221
 E 0
 N 0
 H 250a0e4203ea0c9cf401af9d9ddea56df05e09cd85a76966f19c5d57f88cec7b
@@ -2248,14 +2248,14 @@ T dbg line 8: rows |> Iter.map(&csv.Row.get(&1, "age")) |> Iter.to_list() = [Som
 T dbg line 11: Element.child_text(doc, "title") = Some("News & notes")
 T dbg line 12: csv.decode("a,\"b") = Err(Syntax{message: "a quoted field is not closed, or has a quote in it that is not doubled", line: 1, column: 5})
 T
-C json-and-dynamic.md:L53
+C json-and-dynamic.md:L57
 E 0
 N 0
 H 43475185830cefa1b49991c1ff0f1a25f1d5349e2a3d2a3474b59b20097c91c1
 T dbg line 5: reply = "{\"error\":\"no todo 99\"}"
 T dbg line 8: todo = .{order: None, title: "milk"}
 T
-C json-and-dynamic.md:L95
+C json-and-dynamic.md:L99
 E 0
 N 0
 H 7ff51088a19028769917e4aa913fe1ff48d497a4a69242bbe66152d1fc2a0011

@@ -450,6 +450,16 @@
 // interface function's linkage name with them
 // (`shape.Shape.describe<Square>`).
 //
+// A std interface's default (`ToJson.to_json_field`, `FromJson.from_missing`)
+// is a template over `self` instantiated per receiver in its declaring
+// module (stdifacedefault.go). A call no written impl answers reaches it by
+// the checker's reference, by the qualifier (`Int.from_missing()`) or by
+// the bound type a derived body's `T.from_missing()` or
+// `List<Int>.from_missing()` names (`stdIfaceDefaultAtKind`). A program
+// block of a std interface inherits no item for such a default: its
+// dispatch entry, and a std type's, is a thunk that makes the direct call
+// (`stdProgThunk`, recorded by `irRecordImpls`).
+//
 // A call in another file that leaves out a parameter default of an
 // interface function (reaching a block's function, an erased receiver's
 // dispatch or a named-argument call) fills it as a sibling file's `fn`

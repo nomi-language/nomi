@@ -3638,10 +3638,17 @@ func toJsonStructExpr(fields []ast.StructField, opts deriveOptions, line, col in
 		key := jsonFieldName(f.Name, opts)
 		entries = append(entries, ast.MapEntry{
 			Key:   staticString(key, line, col),
-			Value: toJsonCall(fieldAccess(identExpr("value", line, col), f.Name, line, col), line, col),
+			Value: toJsonFieldCall(fieldAccess(identExpr("value", line, col), f.Name, line, col), line, col),
 		})
 	}
-	return jsonObj(entries, line, col)
+	return jsonFieldsObj(entries, line, col)
+}
+
+// jsonFieldsObj is the object of a struct's fields: entries map each key to
+// its field's `ToJson.to_json_field`, and std/json's object_of_fields
+// leaves out each key whose answer is None (an `Absent` field).
+func jsonFieldsObj(entries []ast.MapEntry, line, col int) ast.Node {
+	return jsonCall("object_of_fields", []ast.Node{&ast.MapLit{Entries: entries, Line: line, Col: col}}, line, col)
 }
 
 func toJsonEnumExpr(e *ast.EnumDef, opts deriveOptions, line, col int) ast.Node {
@@ -3682,10 +3689,10 @@ func toJsonVariantExpr(v ast.EnumVariant, opts deriveOptions, line, col int) ast
 		for _, f := range v.Fields {
 			entries = append(entries, ast.MapEntry{
 				Key:   staticString(jsonFieldName(f.Name, opts), line, col),
-				Value: toJsonCall(identExpr(fieldBindName(f.Name, "_v"), line, col), line, col),
+				Value: toJsonFieldCall(identExpr(fieldBindName(f.Name, "_v"), line, col), line, col),
 			})
 		}
-		return jsonObj([]ast.MapEntry{{Key: staticString(v.Name, line, col), Value: jsonObj(entries, line, col)}}, line, col)
+		return jsonObj([]ast.MapEntry{{Key: staticString(v.Name, line, col), Value: jsonFieldsObj(entries, line, col)}}, line, col)
 	case "embedded":
 		return jsonObj([]ast.MapEntry{{
 			Key:   staticString(v.Name, line, col),
@@ -4050,16 +4057,12 @@ func fromJsonStructFieldsExpr(fields []ast.StructField, build func([]ast.StructF
 		Line: line,
 		Col:  col,
 	}
-	var missing ast.Node
+	// A missing key asks the field's type (`F.from_missing()`): Some(v) is
+	// the field's value, as `Maybe`'s None and `Presence`'s Absent. When it
+	// answers None, a default fills the field, and without one the key is
+	// the error naming it.
+	var noValue ast.Node
 	switch {
-	case isMaybeType(field.TypeAnnotation):
-		missingDecoded := append(append([]ast.StructFieldVal{}, decoded...), ast.StructFieldVal{
-			Name:  field.Name,
-			Value: &ast.TypeIdent{Name: "None", Line: line, Col: col},
-			Line:  line,
-			Col:   col,
-		})
-		missing = fromJsonStructFieldsExpr(fields, build, opts, idx+1, missingDecoded, line, col)
 	case field.Default != nil:
 		// The literal leaves the field out and the struct literal's own
 		// default rule fills it. Placing field.Default here would share the
@@ -4067,9 +4070,9 @@ func fromJsonStructFieldsExpr(fields []ast.StructField, build func([]ast.StructF
 		// would restamp the declaration's positions into the synthesized
 		// band, and would refuse any default expression its walker does not
 		// list (`%[]`, a lambda).
-		missing = fromJsonStructFieldsExpr(fields, build, opts, idx+1, decoded, line, col)
+		noValue = fromJsonStructFieldsExpr(fields, build, opts, idx+1, decoded, line, col)
 	default:
-		missing = errCall(&ast.StructLit{
+		noValue = errCall(&ast.StructLit{
 			TypeName: jsonVariant("ShapeError", line, col),
 			Fields: []ast.StructFieldVal{
 				{Name: "path", Value: &ast.ListLit{Items: []ast.Node{staticString(key, line, col)}, Line: line, Col: col}, Line: line, Col: col},
@@ -4079,6 +4082,36 @@ func fromJsonStructFieldsExpr(fields []ast.StructField, build func([]ast.StructF
 			Line: line,
 			Col:  col,
 		}, line, col)
+	}
+	missing := noValue
+	if _, anon := field.TypeAnnotation.(*ast.AnonStructType); !anon {
+		// An anonymous struct's from_missing is always None.
+		missingName := "__missing_" + field.Name
+		missingDecoded := append(append([]ast.StructFieldVal{}, decoded...), ast.StructFieldVal{
+			Name:  field.Name,
+			Value: identExpr(missingName, line, col),
+			Line:  line,
+			Col:   col,
+		})
+		missing = &ast.Case{
+			Value: fromJsonHookForType(field.TypeAnnotation, "from_missing", nil, line, col),
+			Branches: []ast.CaseBranch{
+				{
+					Pattern: enumBindPattern("Some", missingName, line, col),
+					Body:    fromJsonStructFieldsExpr(fields, build, opts, idx+1, missingDecoded, line, col),
+					Line:    line,
+					Col:     col,
+				},
+				{
+					Pattern: &ast.EnumPattern{Variant: &ast.SimpleType{Name: "None", Line: line, Col: col}, Line: line, Col: col},
+					Body:    noValue,
+					Line:    line,
+					Col:     col,
+				},
+			},
+			Line: line,
+			Col:  col,
+		}
 	}
 	return &ast.Case{
 		Value: mapGetCall(identExpr("fields", line, col), staticString(key, line, col), line, col),
@@ -4170,31 +4203,37 @@ func lowerFirst(s string) string {
 	return strings.ToLower(s[:1]) + s[1:]
 }
 
-func isMaybeType(te ast.TypeExpr) bool {
-	return TypeExprBaseName(te) == "Maybe"
-}
-
 func toJsonCall(arg ast.Node, line, col int) ast.Node {
 	return qualifiedCall("ToJson", "to_json", []ast.Node{arg}, line, col)
 }
 
+func toJsonFieldCall(arg ast.Node, line, col int) ast.Node {
+	return qualifiedCall("ToJson", "to_json_field", []ast.Node{arg}, line, col)
+}
+
 func fromJsonCallForType(target ast.TypeExpr, arg ast.Node, line, col int) ast.Node {
+	return fromJsonHookForType(target, "from_json", []ast.Node{arg}, line, col)
+}
+
+// fromJsonHookForType is `Target.method(args)`, a call of FromJson's
+// method at the type target.
+func fromJsonHookForType(target ast.TypeExpr, method string, args []ast.Node, line, col int) ast.Node {
 	if typeExprHoldsAnonStruct(target) {
 		// An anonymous struct type is no expression to call through:
 		// `FromJson.from_json<.{x: Int}>(json)`.
 		if ta, ok := cloneTypeExpr(target, line, col); ok {
 			return &ast.Call{
-				Func:     fieldAccess(&ast.TypeIdent{Name: "FromJson", Line: line, Col: col}, "from_json", line, col),
+				Func:     fieldAccess(&ast.TypeIdent{Name: "FromJson", Line: line, Col: col}, method, line, col),
 				TypeArgs: []ast.TypeExpr{ta},
-				Args:     []ast.Node{arg},
+				Args:     args,
 				Line:     line,
 				Col:      col,
 			}
 		}
 	}
 	return &ast.Call{
-		Func: fieldAccess(cloneTypeExprNode(target, line, col), "from_json", line, col),
-		Args: []ast.Node{arg},
+		Func: fieldAccess(cloneTypeExprNode(target, line, col), method, line, col),
+		Args: args,
 		Line: line,
 		Col:  col,
 	}

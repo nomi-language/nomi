@@ -90,6 +90,7 @@ const referenceItems = [
 		'path',
 		'phrase',
 		'plural',
+		'presence',
 		'process',
 		'process_testing',
 		'productable',
