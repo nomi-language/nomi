@@ -1527,18 +1527,20 @@ func mxHasWrap(c mxCell, name string) bool {
 
 // mxJsonable reports whether the checker admits a field of type typ in a
 // struct deriving ToJson and FromJson: std's scalars and containers of
-// them, and an anonymous struct of them. It admits a tuple and a Map of any
-// key too, which the spec rejects (§12 *Bounds and dispatch in generic
-// code*: a tuple implements neither; std's ToJson is for Map<String, V>
-// alone); the
-// builder then declines (knownLoweringGaps "derive ToJson over a tuple
-// field", "derive ToJson over a Map with a non-String key").
+// them, a Map keyed by String, and an anonymous struct of them. A tuple
+// implements neither (spec §12 *Tuples, anonymous structs and functions*),
+// and std's impls are for Map<String, V> alone.
 func mxJsonable(typ string) bool {
-	if strings.Contains(typ, "->") {
+	if strings.Contains(typ, "->") || strings.Contains(typ, "(") {
 		return false
 	}
 	t := regexp.MustCompile(`\w+:`).ReplaceAllString(typ, "")
-	t = regexp.MustCompile(`Map<\w+, `).ReplaceAllString(t, "Map<")
+	for _, key := range regexp.MustCompile(`Map<(\w+)`).FindAllStringSubmatch(t, -1) {
+		if key[1] != "String" {
+			return false
+		}
+	}
+	t = strings.ReplaceAll(t, "Map<String, ", "Map<")
 	for _, id := range mxIdent.FindAllString(t, -1) {
 		switch id {
 		case "Int", "Float", "Decimal", "String", "Bool", "List", "Vector", "Set", "Map", "Maybe":
@@ -1631,12 +1633,6 @@ var mxKnown = []struct {
 	gap   string
 	match func(c mxCell) bool
 }{
-	{"derive ToJson over a tuple field", func(c mxCell) bool {
-		return mxHasWrap(c, "derived JSON") && strings.HasPrefix(c.f.typ, "(")
-	}},
-	{"derive ToJson over a Map with a non-String key", func(c mxCell) bool {
-		return mxHasWrap(c, "derived JSON") && strings.HasPrefix(c.f.typ, "Map<") && !strings.HasPrefix(c.f.typ, "Map<String,")
-	}},
 	{"a derived Equatable over a Range field", func(c mxCell) bool {
 		return mxHasWrap(c, "derived Debug and equality") && strings.HasPrefix(c.f.typ, "Range<")
 	}},

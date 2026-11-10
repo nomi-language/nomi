@@ -2107,6 +2107,16 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 			}.WithHint(fmt.Sprintf("a function value has no equality; write an `impl %s for %s` that leaves the field out", ifaceName, typeName)))
 			return
 		}
+		if ifaceName == "ToJson" || ifaceName == "FromJson" {
+			if bad, help := jsonFieldGap(fa, te, map[string]bool{}); bad != nil {
+				errs = append(errs, TypeError{
+					Line: fieldPos.Line, Col: fieldPos.Col, File: fieldPos.File,
+					Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
+						ifaceName, bad.TypeString(), ifaceName, typeName, fieldName),
+				}.WithHint(help))
+				return
+			}
+		}
 		if parts, ok := structuralDeriveParts(te, ifaceName); ok {
 			// A tuple or anonymous struct implements the interface when
 			// each part does (spec §12 *Tuples, anonymous structs and
@@ -2299,6 +2309,85 @@ func structuralDeriveParts(te ast.TypeExpr, ifaceName string) ([]ast.TypeExpr, b
 		}
 	}
 	return nil, false
+}
+
+// jsonFieldGap answers the part of te, a field type under a derived ToJson
+// or FromJson, that no impl of either covers, with the help for it, or nil:
+// a tuple, which implements neither (spec §12 *Tuples, anonymous structs
+// and functions*), and a Map whose key is not String, since std implements
+// both for Map<String, V> alone (a JSON object's keys are strings). It
+// looks through aliases, anonymous struct fields and std's containers,
+// whose impls need their elements to implement the interface. A function
+// is left to the other checks.
+func jsonFieldGap(fa *FileAnalysis, te ast.TypeExpr, seen map[string]bool) (ast.TypeExpr, string) {
+	switch t := te.(type) {
+	case nil:
+		return nil, ""
+	case *ast.FuncType:
+		if t.Return != nil {
+			return nil, ""
+		}
+		return te, "a tuple implements neither `ToJson` nor `FromJson`, since JSON has no tuple; use an anonymous struct, `.{a: Int, b: String}`, or a list"
+	case *ast.AnonStructType:
+		for _, f := range t.Fields {
+			if bad, help := jsonFieldGap(fa, f.TypeAnnotation, seen); bad != nil {
+				return bad, help
+			}
+		}
+		return nil, ""
+	case *ast.GenericType:
+		switch t.Name {
+		case "Map":
+			if len(t.Params) == 2 {
+				if key := jsonAliasTarget(fa, t.Params[0], seen); !isStringTypeExpr(key) {
+					return te, "std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a JSON object's keys are strings; key the map by String"
+				}
+				return jsonFieldGap(fa, t.Params[1], seen)
+			}
+		case "List", "Vector", "Set", "Maybe":
+			for _, p := range t.Params {
+				if bad, help := jsonFieldGap(fa, p, seen); bad != nil {
+					return bad, help
+				}
+			}
+		}
+		return nil, ""
+	case *ast.SimpleType:
+		if target := jsonAliasTarget(fa, te, seen); target != te {
+			return jsonFieldGap(fa, target, seen)
+		}
+	}
+	return nil, ""
+}
+
+// jsonAliasTarget answers the type a `typealias` named by te stands for,
+// through chains of aliases, or te itself.
+func jsonAliasTarget(fa *FileAnalysis, te ast.TypeExpr, seen map[string]bool) ast.TypeExpr {
+	for {
+		st, ok := te.(*ast.SimpleType)
+		if !ok || fa == nil || fa.ModuleScope == nil || seen[st.Name] {
+			return te
+		}
+		sym := fa.ModuleScope.Lookup(st.Name)
+		if sym == nil {
+			return te
+		}
+		if sym.Resolved != nil {
+			sym = sym.Resolved
+		}
+		alias, ok := sym.Node.(*ast.TypeAlias)
+		if !ok || alias.TargetTypeExpr == nil {
+			return te
+		}
+		seen[st.Name] = true
+		te = alias.TargetTypeExpr
+	}
+}
+
+// isStringTypeExpr reports whether te names std's String.
+func isStringTypeExpr(te ast.TypeExpr) bool {
+	st, ok := te.(*ast.SimpleType)
+	return ok && st.Name == "String"
 }
 
 // noEqualityIface is the derivable interfaces whose derived body compares

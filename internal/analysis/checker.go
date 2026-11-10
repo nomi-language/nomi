@@ -11294,12 +11294,66 @@ func isPlaceholderArg(arg ast.Node) bool {
 // the call dispatches to. It reports whether struct conformance errored.
 func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *InterfaceType, concrete Type) bool {
 	errored := c.enforceStructConformance(iface.Name, concrete, fa.Field.Name, n.Line, 1)
+	// A derived body's calls are the derive's: CheckDeriveBounds reports
+	// such a component at its field (jsonFieldGap).
+	if !IsSynthesizedLine(n.Line) && c.interfaceSelfUnmet(concrete, iface) {
+		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+			"%s does not implement %s (required by `%s.%s`)", concrete, iface.Name, iface.Name, fa.Field.Name)}.WithHint(
+			c.boundHelp(concrete, iface)))
+		return true
+	}
 	restoreSubjects := c.enterSelfDemandSubjects(n.Args)
 	c.recordBoundConformance(concrete, iface.Name, c.recPos(n.Line, n.Col), RecordingKindCallSite)
 	restoreSubjects()
 	c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 	c.attachDispatchImpl(fa, iface.Name, concrete)
 	return errored
+}
+
+// interfaceSelfUnmet reports whether an interface-qualified call's solved
+// self can have no impl of iface, which the conformance demand the call
+// records would not report: a tuple or function where only an anonymous
+// struct or a declared type can implement it (`ToJson.to_json((1, 2))`),
+// or a type whose impls of iface are all for other type arguments
+// (`ToJson.to_json(%{1 => 2})`, where std implements it for Map<String, V>
+// alone). A named type with no impl at all is left to the demand, which
+// DetectMissingImpls reports, and so is an impl whose bounds a type
+// argument misses: the bound's demand names that argument.
+func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
+	concrete = resolveTypeVar(concrete)
+	if concrete == nil || iface == nil || ContainsTypeParam(concrete) || containsTypeVar(concrete) {
+		return false
+	}
+	switch concrete.(type) {
+	case *InterfaceType, *TypeParam_, *TypeVar:
+		return false
+	}
+	if iface.Name == "Debug" || iface.Name == "Struct" || isStdDistinct(iface) {
+		return false
+	}
+	if implements, decided := structuralConformance(concrete, iface, func(Type) bool { return true }); decided {
+		return !implements
+	}
+	name := interfaceImplName(concrete)
+	if name == "" || !c.fa.HasImpl(name, iface.Name) {
+		return false
+	}
+	infos := lookupImplTypeArgSets(name, iface.Name, c.implTypeArgsContext())
+	if len(infos) == 0 {
+		return false
+	}
+	for _, info := range infos {
+		if info == nil || info.Receiver == nil {
+			return false
+		}
+		saved := saveTypeVars(concrete)
+		err := unifyFull(info.Receiver, concrete, map[*TypeParam_]Type{}, c.implsContext(), c.implTypeArgsContext())
+		saved.restore()
+		if err == nil {
+			return false
+		}
+	}
+	return true
 }
 
 // paramsMention reports whether p occurs in any of params.
