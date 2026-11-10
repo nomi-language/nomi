@@ -267,6 +267,11 @@ test result: ok. 1 passed, 0 failed
 - A postfix `?` returns an `Err` or `None` from the enclosing function, lambda
   or test. A postfix `!` traps on one. A program's `main` may return a
   `Result`.
+- A field that must tell a JSON key left out from one set to `null`, as in a
+  PATCH body, is std::presence's `Presence<Maybe<T>>`: `Absent`,
+  `Present(None)` or `Present(Some(v))`. A `Maybe<T>` field reads both as
+  `None`. `Presence.with_default(p, current)` merges it, and `?` and `!` do
+  not take a `Presence`.
 - Inside a lambda, `return` and `?` leave the lambda.
 - In a pipe, `text |> parse()?` passes up a failure of that stage, and
   `|> then? fn v -> ...` does the same for a lambda's result.
@@ -288,6 +293,9 @@ test result: ok. 1 passed, 0 failed
   (`sql.close_quietly(conn)`) first.
 
 ```nomi-run
+import std::json.Json
+import std::presence.Presence
+
 fn parse_age(text: String) -> Result<Int, String> {
     age = String.to_int(text) |> Maybe.to_result("not a number: ${text}")?
 
@@ -313,6 +321,10 @@ test "branching and errors" {
     assert (if 41 > 18 { "adult" }) == Some("adult")
     assert String.to_int("7")! == 7
     assert Some(1) is Some(_)
+
+    patch = Json.decode_as<.{due: Presence<Maybe<Int>>}>(`{"due": null}`)!
+    assert patch.due == Presence.Present(None)
+    assert Presence.with_default(patch.due, Some(5)) == None
 }
 ```
 <!-- expect

@@ -680,9 +680,9 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			}
 		}
 	}
-	if ti.Name == "ToJson" && method == "to_json" {
+	if ti.Name == "ToJson" && (method == "to_json" || method == "to_json_field") {
 		// Only std's ToJson admits a record (irrecordjson.go).
-		if v, rk, mobile, ok, handled := bl.recordToJsonCall(t); handled {
+		if v, rk, mobile, ok, handled := bl.recordToJsonCall(t, method); handled {
 			return v, rk, mobile, ok
 		}
 	}

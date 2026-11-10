@@ -74,6 +74,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "maybe"},
 	{module: "phrase"},
 	{module: "phrase_format"},
+	{module: "presence"},
 	{module: "money"},
 	{module: "money_format"},
 	{module: "multiply"},

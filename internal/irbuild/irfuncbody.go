@@ -157,6 +157,10 @@ type irScalarBuilder struct {
 	// operand is one, since an owner function takes no receiver.
 	instCall *ast.Call
 	instKind kind
+	// defaultRecv is the receiver of a std interface default with no
+	// `self` operand that stdIfaceDefaultAtKind is lowering
+	// (`T.from_missing()` at T's binding), else kindInvalid.
+	defaultRecv kind
 	// foldCallbacks are the callback lambdas of the `Iter.reduce`,
 	// `Iter.scan` and `Iter.map_reduce` calls being lowered. The value says
 	// whether the callback answers its accumulator, as a reduce's and a

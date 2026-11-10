@@ -5572,6 +5572,14 @@ A program handles one with `case`, a pattern `if`, a binding with `else` (§10
 `!`*). The functions over them are in [std::maybe](/reference/maybe/) and
 [std::results](/reference/results/).
 
+std::presence's `Presence<T>`, `Present(value)` or `Absent`, says whether an
+input gave a value at all, so `Presence<Maybe<T>>` tells a JSON key left out
+(`Absent`) from one set to `null` (`Present(None)`). It is not in the
+prelude, and its functions are in [std::presence](/reference/presence/).
+`Absent` is no failure, so `?` and `!` do not take a `Presence`: `p?` is the
+error `` `?` requires a Result or Maybe, got Presence<Int> ``, and where
+absence is a failure the program writes `Presence.to_maybe(p)?`.
+
 ### Propagating with `?`
 
 Taught in [Pattern Matching](/pattern-matching/#passing-failures-up).
@@ -6378,9 +6386,8 @@ an interface the program declares. What each implements of std's:
   back, when every field implements `Parse` and `Display`. It implements
   std::json's `ToJson` and `FromJson` when every field does, as a struct
   that derives them with no options: an object keyed by its field names as
-  written, a `None` field written as `null` and a missing `Maybe` field read
-  as `None`, keys it has no field for ignored, and a missing key of any
-  other field the error `title: expected String, got missing`. So
+  written, keys it has no field for ignored, and a missing key read as the
+  field type's `from_missing` (*Derive*). So
   `Response.json(.{error: "no todo 99"})` sends `{"error":"no todo 99"}`
   and `Json.decode_as<.{title: String, order: Maybe<Int>}>(text)` reads a
   request body. A tuple implements neither.
@@ -6821,8 +6828,8 @@ fn main() {
 | `Comparable` | Lexicographic in field declaration order. An earlier-declared variant is less than a later one, and ties compare the payloads. |
 | `Debug` | The literal shape: `Point{x: 3, y: 4}`, `Circle(5.0)` (the variant, with no enum prefix). |
 | `Display` | `Debug`'s shape with nested strings unquoted: `C{name: bob}` where `Debug` gives `C{name: "bob"}`. |
-| `ToJson` | Fields as object keys; a distinct type through its inner value; a bare variant as its name, a payload variant as an object keyed by its name. `ToJson.Options{rename_all: ...}` sets the key case. |
-| `FromJson` | The inverse of derived `ToJson`. A missing `Maybe<T>` field is `None` and a missing defaulted field takes its default. A mismatch names the variant and field. `FromJson.Options{rename_all: ...}` sets the key case. |
+| `ToJson` | Fields as object keys, each written as its type's `ToJson.to_json_field` answers: `Some(json)` writes the key, `None` leaves it out. The default is `Some(to_json(v))`, so a `None` field is `null`; `Presence<T>`'s leaves an `Absent` field out. A distinct type through its inner value; a bare variant as its name, a payload variant as an object keyed by its name. `ToJson.Options{rename_all: ...}` sets the key case. |
+| `FromJson` | The inverse of derived `ToJson`. A missing key reads as its field type's `FromJson.from_missing()`: `Some(v)` is the field's value, as `Maybe<T>`'s `None` and `Presence<T>`'s `Absent` are. The default answers `None`, and then a defaulted field takes its default and any other is the error `title: expected String, got missing`. A mismatch names the variant and field. `FromJson.Options{rename_all: ...}` sets the key case. |
 | `Variants` | Only for an enum without type parameters whose variants carry no data. `variants()` lists every variant in declaration order: `Coin.variants() == [Coin.Penny, Coin.Nickel]`. |
 
 - The `Hashable` mix collides easily: `Hashable.hash(Point{x: 0, y: 31}) ==

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 84
-declared-cases 981
+records 85
+declared-cases 990
 failing 0
 C actors
 E 0
@@ -783,25 +783,25 @@ T
 C json
 E 0
 N 18
-H f76e9a674be0208dd2bc4a7aaa2c8c3470d3735b8d877ab221e1edfdf540e1df
+H 1bfde00d45856309d9371c9a6a0b7521fd195e2c97ad6a1620488024559e5653
 T ok <root>/std/json.nomi :: impl / decode //! test lines 56-62
 T ok <root>/std/json.nomi :: impl / encode //! test lines 72-75
 T ok <root>/std/json.nomi :: impl / to_dynamic //! test lines 81-82
 T ok <root>/std/json.nomi :: impl / decode_as //! test lines 90-101
 T ok <root>/std/json.nomi :: impl / encode_as //! test lines 118-124
-T ok <root>/std/json.nomi :: ToJson //! test line 301
-T ok <root>/std/json.nomi :: FromJson //! test lines 313-317
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 361-362
-T ok <root>/std/json.nomi :: impl / to_json //! test lines 534-537
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 554-561
-T ok <root>/std/json.nomi :: impl / to_json //! test line 579
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 588-593
-T ok <root>/std/json.nomi :: impl / to_json //! test lines 610-611
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 620-625
-T ok <root>/std/json.nomi :: impl / to_json //! test line 642
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 651-656
-T ok <root>/std/json.nomi :: impl / to_json //! test line 673
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 684-696
+T ok <root>/std/json.nomi :: ToJson //! test lines 304-305
+T ok <root>/std/json.nomi :: FromJson //! test lines 326-333
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 399-400
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 577-580
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 597-604
+T ok <root>/std/json.nomi :: impl / to_json //! test line 622
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 631-636
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 653-654
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 663-668
+T ok <root>/std/json.nomi :: impl / to_json //! test line 685
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 694-699
+T ok <root>/std/json.nomi :: impl / to_json //! test line 716
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 727-739
 T test result: ok. 18 passed, 0 failed
 T
 C jwt
@@ -1071,6 +1071,21 @@ T ok <root>/std/plural.nomi :: impl / ordinal //! test lines 125-133
 T ok <root>/std/plural.nomi :: impl / cardinals //! test lines 141-142
 T ok <root>/std/plural.nomi :: impl / ordinals //! test lines 151-156
 T test result: ok. 5 passed, 0 failed
+T
+C presence
+E 0
+N 9
+H eccc102f230268f73cc0e7be15bc6fb09a13f13bd627cf8cec63f0624a2fc3d5
+T ok <root>/std/presence.nomi :: Presence //! test lines 28-39
+T ok <root>/std/presence.nomi :: impl / is_present //! test lines 48-50
+T ok <root>/std/presence.nomi :: impl / is_absent //! test lines 60-62
+T ok <root>/std/presence.nomi :: impl / map //! test lines 72-73
+T ok <root>/std/presence.nomi :: impl / with_default //! test lines 85-91
+T ok <root>/std/presence.nomi :: impl / otherwise //! test lines 102-108
+T ok <root>/std/presence.nomi :: impl / to_maybe //! test lines 120-122
+T ok <root>/std/presence.nomi :: impl / to_json //! test lines 139-143
+T ok <root>/std/presence.nomi :: impl / from_json //! test lines 163-168
+T test result: ok. 9 passed, 0 failed
 T
 C process
 E 0

@@ -48,7 +48,11 @@ and how enums and `Maybe` fields map to JSON.
 
 A shape used in one place needs no struct. An anonymous struct is JSON when
 each field is, as a struct deriving both with no options: its field names
-are the keys, and a missing `Maybe` field reads as `None`.
+are the keys, and a missing `Maybe` field reads as `None`. A PATCH body that
+must tell a key left out from one set to `null` types the field
+`Presence<Maybe<T>>` ([`std::presence`](/reference/presence/)): a missing key
+is `Absent`, `null` is `Present(None)`, and an `Absent` field is left out
+when written.
 
 ```nomi-run
 import std::json.Json
