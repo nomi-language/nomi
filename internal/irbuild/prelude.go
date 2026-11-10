@@ -623,20 +623,6 @@ func (g *gen) preludeInstanceOf(spec *preludeSpec, args []kind) kind {
 func (g *gen) preludeTypeOf(t *ast.GenericType) (kind, bool) {
 	a, _, isPrelude := g.preludeAt(t.Line, t.Col)
 	if !isPrelude {
-		// A node DERIVE SYNTHESIS wrote, which has no position to resolve by.
-		//
-		// Asked second for readability and NOT for correctness: asking the
-		// fallback FIRST changes no answer, because the two arms' domains are
-		// DISJOINT — `IsSynthesizedLine` is true
-		// exactly for a position in derive synthesis' reserved band, and
-		// `fa.References` never holds one (analysis/builder.go excludes it). So
-		// what keeps this off real source is the BAND GATE inside
-		// synthPreludeAnchor, not the order; attributing it to the order would
-		// leave a reordering merge looking dangerous when it is free, and would
-		// hide that deleting the gate is the real hazard. See synthderive.go.
-		a, isPrelude = g.synthPreludeAnchor(t)
-	}
-	if !isPrelude {
 		return kindInvalid, false
 	}
 	if len(t.Params) != len(a.spec.params) {

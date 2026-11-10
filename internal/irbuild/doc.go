@@ -349,9 +349,9 @@
 // variant construction is built at the instance the checker typed it as
 // (`literalTypeArgs`). An impl a receiver kind selects (`impl Display for
 // List<T>` at `List<Int>`) is the one instance of the block that receiver
-// is, read off its kind (`stdRecvTypeArgs`). A call in a derived body,
-// which the checker records nothing for, reaches an owner function of a
-// generic template through its receiver operand's instance.
+// is, read off its kind (`stdRecvTypeArgs`). A derived or expanded body is
+// no exception: the checker records its calls and expressions as it
+// records written ones (the analysis package doc, "Elaboration").
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec
@@ -465,9 +465,10 @@
 // A std interface's default (`ToJson.to_json_field`, `FromJson.from_missing`)
 // is a template over `self` instantiated per receiver in its declaring
 // module (stdifacedefault.go). A call no written impl answers reaches it by
-// the checker's reference, by the qualifier (`Int.from_missing()`) or by
-// the bound type a derived body's `T.from_missing()` or
-// `List<Int>.from_missing()` names (`stdIfaceDefaultAtKind`). A program
+// the checker's reference, by the qualifier (`Int.from_missing()`), by the
+// type argument (`FromJson.from_missing<List<Int>>()`, as a derived
+// FromJson writes it) or by the bound type of an instance's
+// `T.from_missing()` (`stdIfaceDefaultAtKind`). A program
 // block of a std interface inherits no item for such a default: its
 // dispatch entry, and a std type's, is a thunk that makes the direct call
 // (`stdProgThunk`, recorded by `irRecordImpls`).

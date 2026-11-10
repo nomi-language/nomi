@@ -221,10 +221,12 @@ func (bl *irScalarBuilder) stdIfaceDefaultCall(t *ast.Call, args irQualArgs, own
 		iface = owner
 	// kindInvalid: sentinel — kindInvalid marks defaultRecv and instKind as unbound; no operand is judged.
 	case bl.defaultRecv != kindInvalid || (bl.instCall == t && bl.instKind != kindInvalid):
-		// `List<Int>.from_missing()` in a derived body, where the checker
-		// recorded no reference: the one std interface with a default of
-		// the name, as a container's std template is found by its name
-		// (stdKindQualCall).
+		// A call the builder respelled with its owner at a kind
+		// (stdIfaceDefaultAtKind; stdKindQualCall for
+		// `FromJson.from_missing<List<Int>>()` or `T.from_missing()` with T
+		// a `List<Int>`), whose owner no reference names: the one std
+		// interface with a default of the name, as a container's std
+		// template is found by its name.
 		if iface = bl.g.stdInsts.stdIfaceDefaultOwner(method); iface == "" {
 			return no()
 		}

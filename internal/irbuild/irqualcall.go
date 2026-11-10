@@ -30,7 +30,6 @@ package irbuild
 import (
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -510,18 +509,6 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 			ti = &ast.TypeIdent{Name: canon, Line: ti.Line, Col: ti.Col}
 		}
 	}
-	if gt, applied := fa.Object.(*ast.GenericType); applied {
-		// `Maybe<Int>.from_json(j)`, as `derive FromJson` writes a field's
-		// decode: the instance the type names, as `T.from_json` reaches it
-		// when T is bound to that type.
-		// kindInvalid: lookup — a type the builder cannot name falls to no(), which declines the call.
-		if k := bl.g.typeOf(gt); k != kindInvalid {
-			if v, rk, mobile, ok, handled := bl.stdKindQualCall(t, k, method); handled {
-				return v, rk, mobile, ok
-			}
-		}
-		return no()
-	}
 	if !isIdent && !isType {
 		// Shape B: a 3-segment qualifier. A namespaced type name
 		// (`Json.DecodeError.to_string`, `shapes.Colour.of`) resolves as
@@ -823,8 +810,6 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		plan = bl.vectorCallPlan(t, args, method)
 	} else if ti.Name == "Set" {
 		plan = bl.setCallPlan(t, args, method)
-	} else if p := bl.synthStdFilePlan(t, args, ti, method); p != nil {
-		plan = p
 	} else {
 		plan = bl.qualImplPlan(t, args, ti.Name, method)
 	}
@@ -992,15 +977,11 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 			// receiver operand's.
 			k = inst
 		} else if bl.instCall == t && bl.instKind.def != nil && bl.instKind.def.genericOf == tpl {
-			// `Field<String>.from_json(json)`, as `derive FromJson` writes
-			// a field's decode: the instance the type argument named,
-			// which stdKindQualCall carried beside the template's name.
+			// `FromJson.from_json<Field<String>>(json)`, as a derived
+			// FromJson decodes a field, or `T.from_json(json)` with T bound
+			// to that type: the instance the type names, which
+			// stdKindQualCall carried beside the template's name.
 			k = bl.instKind
-		} else if r := args.kinds; analysis.IsSynthesizedLine(t.Line) && args.ok && len(r) > 0 && r[0].tag == tagNamed && r[0].def != nil && r[0].def.genericOf == tpl {
-			// A derived body's call, which the checker records no
-			// instantiation for: the instance its receiver operand is.
-			// Step 2c records one and deletes this.
-			k = r[0]
 		}
 	}
 	// kindInvalid: lookup — asks whether `owner` names a type at all, to choose between the local-impl path and falling through; a miss returns nil and the caller reports the qualified callee it could not resolve.
@@ -1566,16 +1547,6 @@ func irFrameHost(f *stdFunc) bool {
 	return row && f.rtFrame
 }
 
-// synthStdFilePlan plans `json.shape_error_prepend(...)` written by derive
-// synthesis with a type-spelled file qualifier, resolved against std's
-// free-function table.
-func (bl *irScalarBuilder) synthStdFilePlan(t *ast.Call, args irQualArgs, owner *ast.TypeIdent, method string) *irQualPlan {
-	if bl.g.std == nil || !analysis.IsSynthesizedLine(owner.Line) || owner.Name == "" || !unicode.IsLower([]rune(owner.Name)[0]) {
-		return nil
-	}
-	return bl.stdFuncPlan(t, args, bl.g.std.byFile[owner.Name+"."+method])
-}
-
 // qualSiblingPlan resolves a sibling file's top-level `fn` called with every
 // argument written positionally. A call that names an argument or omits a
 // defaulted one is siblingCall's, which bl.call routes it to first.
@@ -1956,7 +1927,7 @@ func (bl *irScalarBuilder) qualCalleeIsValue(fa *ast.FieldAccess) bool {
 	switch obj := fa.Object.(type) {
 	case *ast.Ident:
 		return irQualIsLocal(bl, obj.Name)
-	case *ast.TypeIdent, *ast.GenericType:
+	case *ast.TypeIdent:
 		return false
 	}
 	if _, sibling := bl.siblingOwnerSpelling(fa.Object, fa.Field.Name); sibling {

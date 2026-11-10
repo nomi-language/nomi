@@ -41,8 +41,7 @@ func (g *gen) calleeTypeArgs(ref ast.Node, names []string) ([]kind, bool) {
 		var k kind
 		if t, found := types[name]; found {
 			k = g.project(t)
-		} else if sym.CallType != nil || analysis.IsSynthesizedLine(line) {
-			// A derived body's call has no record to read the rule from.
+		} else if sym.CallType != nil {
 			return nil, false
 		} else if k, found = g.genericSubstKind(name); !found {
 			return nil, false

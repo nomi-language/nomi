@@ -158,8 +158,7 @@ func (bl *irScalarBuilder) localKindOf(name string) kind {
 	return kindInvalid
 }
 
-// neverResultKind is the checker's type for n, or kindInvalid where it
-// recorded none (a derived impl's body is not recorded).
+// neverResultKind is the checker's type for n.
 func (bl *irScalarBuilder) neverResultKind(n ast.Node) kind {
 	if bl.g.fa == nil {
 		return kindInvalid
