@@ -147,3 +147,16 @@ func TestFindMissingImports_SelfMergeCandidate(t *testing.T) {
 		t.Fatalf("want std/calendar.Time suggestion, got %+v", got)
 	}
 }
+
+// A typed literal's tag the file never imports is a type to import, at
+// the tag (the literal node itself sits at its quote).
+func TestFindMissingImports_TypedLiteralTag(t *testing.T) {
+	got := buildMissing(t, "fn main() {\n  dbg Regex`a+`\n}\n")
+	if len(got) != 1 {
+		t.Fatalf("want 1 missing import, got %d: %+v", len(got), got)
+	}
+	m := got[0]
+	if m.ImportSpec() != "std::regex.Regex" || m.Pos.Line != 2 || m.Pos.Col != 7 {
+		t.Errorf("got %s at %+v, want std::regex.Regex at {2 7}", m.ImportSpec(), m.Pos)
+	}
+}

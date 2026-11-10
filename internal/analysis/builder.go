@@ -5160,7 +5160,7 @@ func (b *builder) resolveTaggedStringTag(n *ast.TaggedString, scope *Scope) {
 			Line:    tagLine,
 			Col:     tagCol,
 			Message: fmt.Sprintf("tag '%s' is not in scope — a typed literal %s requires `%s` to be a type with an `impl Literal for %s` block", n.Tag, taggedStringShape(n), n.Tag, n.Tag),
-		})
+		}.WithHint(stdTypeImportHint(n.Tag)))
 		return
 	}
 	real := sym
