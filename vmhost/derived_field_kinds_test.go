@@ -29,6 +29,32 @@ fn main() {
 	}
 }
 
+// A derived ToJson and FromJson over a Map keyed by an alias of String: the
+// derive's check sees the alias's target, and the round trip runs.
+func TestRun_DerivedJsonOverAMapKeyedByAnAlias(t *testing.T) {
+	out := runOutput(t, `import std::io
+import std::json.{FromJson, ToJson}
+
+typealias Key String
+
+struct Bag {
+    m: Map<Key, Int>
+}
+
+derive Equatable for Bag
+derive ToJson for Bag
+derive FromJson for Bag
+
+fn main() {
+    b = Bag{m: %{"a" => 1}}
+    io.print(Debug.inspect(FromJson.from_json<Bag>(ToJson.to_json(b)) == Ok(b)))
+}
+`)
+	if want := "True\n"; out != want {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+}
+
 // An owner function's generic argument written as a struct literal whose
 // field is a value an enum embeds, where the call's result is expected as
 // the enum: the checker instantiates the function at the enum, and the

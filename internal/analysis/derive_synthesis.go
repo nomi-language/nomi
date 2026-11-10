@@ -2097,6 +2097,12 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 		if te == nil {
 			return
 		}
+		if target := deriveAliasTarget(fa, te, map[string]bool{}); target != te {
+			// `m: Map<Key, Int>` under `typealias Key String`: the field's
+			// type is the alias's target, whose impls the body reaches.
+			report(componentDesc, fieldName, fieldPos, target)
+			return
+		}
 		if fn := functionTypeIn(te); fn != nil && noEqualityIface[ifaceName] {
 			// A function value has no equality, so no hash or order: a
 			// derived body would compare it.
@@ -2339,7 +2345,7 @@ func jsonFieldGap(fa *FileAnalysis, te ast.TypeExpr, seen map[string]bool) (ast.
 		switch t.Name {
 		case "Map":
 			if len(t.Params) == 2 {
-				if key := jsonAliasTarget(fa, t.Params[0], seen); !isStringTypeExpr(key) {
+				if key := deriveAliasTarget(fa, t.Params[0], seen); !isStringTypeExpr(key) {
 					return te, "std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a JSON object's keys are strings; key the map by String"
 				}
 				return jsonFieldGap(fa, t.Params[1], seen)
@@ -2353,16 +2359,18 @@ func jsonFieldGap(fa *FileAnalysis, te ast.TypeExpr, seen map[string]bool) (ast.
 		}
 		return nil, ""
 	case *ast.SimpleType:
-		if target := jsonAliasTarget(fa, te, seen); target != te {
+		if target := deriveAliasTarget(fa, te, seen); target != te {
 			return jsonFieldGap(fa, target, seen)
 		}
 	}
 	return nil, ""
 }
 
-// jsonAliasTarget answers the type a `typealias` named by te stands for,
-// through chains of aliases, or te itself.
-func jsonAliasTarget(fa *FileAnalysis, te ast.TypeExpr, seen map[string]bool) ast.TypeExpr {
+// deriveAliasTarget answers the type a `typealias` named by te stands for,
+// through chains of aliases, or te itself: a derive's component type, or a
+// type argument of one, is what the alias names, whose impls the derived
+// body reaches.
+func deriveAliasTarget(fa *FileAnalysis, te ast.TypeExpr, seen map[string]bool) ast.TypeExpr {
 	for {
 		st, ok := te.(*ast.SimpleType)
 		if !ok || fa == nil || fa.ModuleScope == nil || seen[st.Name] {
@@ -2451,6 +2459,9 @@ func recordDeriveTypeArg(fa, into *FileAnalysis, impls *ProjectImplIndex, fileOf
 	if te == nil {
 		return nil
 	}
+	// A type argument naming an alias (`Map<Key, V>` under `typealias Key
+	// String`) is the alias's target.
+	te = deriveAliasTarget(fa, te, map[string]bool{})
 	baseName := TypeExprBaseName(te)
 	if baseName == "" {
 		return nil
