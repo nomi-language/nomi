@@ -13,14 +13,14 @@ nomi add github.com/nomi-language/nomi/lib/image
 ```nomi
 import image.{self, Image}
 
-fn thumbnail(upload: Bytes) -> Result<Bytes, image.Error> {
+fn thumbnail(upload: Bytes) -> Result<Bytes, image.Error>
     picture = image.decode(upload)?
 
     Ok(
         Image.fit(picture, 300, 200)
         |> Image.encode_jpeg()
     )
-}
+end
 ```
 
 A release `nomi` carries the module's Go code prebuilt, so a program that

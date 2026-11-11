@@ -142,7 +142,7 @@ WHERE email = @email;
 
 ```nomi
 /// The user with this email, if any.
-pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.Error> {
+pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.Error>
     statement = runtime.statement(
         ["SELECT id, email, name, created_at FROM users WHERE email = ", ""],
         [runtime.bind(email)],
@@ -154,7 +154,7 @@ pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.E
             name: runtime.text_null("user_by_email", row, 2)?,
             created_at: runtime.timestamptz("user_by_email", row, 3)?,
         }))
-}
+end
 ```
 
 The SQL is kept apart from `email`: the statement holds the SQL around each
@@ -391,20 +391,20 @@ A test group's `setup` can hand each test a fresh in-memory database with
 the schema, so no test sees another's rows:
 
 ```nomi
-group "the shop" {
-    setup {
+group "the shop"
+    setup begin
         db = sqlite.memory()?
         defer sql.close_quietly(db)
         sqlkit.migrate(db, schema.migrations)?
         db
-    }
+    end
 
-    test "a user reads back as its row", db {
+    test "a user reads back as its row", db
         id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
         assert Some(User{id: read_id, email:, name:}) = queries.user_by_email(db, "ada@example.com")?
         assert read_id == id
-    }
-}
+    end
+end
 ```
 
 A constraint the schema leaves unnamed gets the name Postgres would give
@@ -420,22 +420,22 @@ keeps the connection in an app field, so every function reads it as
 `App.db`:
 
 ```nomi
-pub struct App {
+pub struct App
     db: Conn
     context: Context
-}
+end
 
-pub fn boot(startup: Startup) -> Result<App, Error> {
+pub fn boot(startup: Startup) -> Result<App, Error>
     path = Map.get(startup.env, "SHOP_DATABASE") |> Maybe.with_default(":memory:")
     db = sqlite.open(path)?
     defer sql.close_quietly(db)
     sqlkit.migrate(db, schema.migrations)?
     Ok(App{db:, context: Context.root()})
-}
+end
 
-pub fn sign_up(email: String) -> Result<Int, Error> {
+pub fn sign_up(email: String) -> Result<Int, Error>
     queries.insert_user(App.db, email, None)
-}
+end
 ```
 
 Every request shares that one `Conn`. While one request's

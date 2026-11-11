@@ -43,20 +43,19 @@ it, such as `Map.get` or `List.head`.
 ```nomi-run
 import std::io
 
-fn main() {
+fn main()
     result =
         Range.naturals()
-        |> Iter.map(fn n -> {
+        |> Iter.map(fn n ->
             io.print("squaring ${n}")
             n * n
-        })
+        end)
         |> Iter.filter(&(&1 > 10))
         |> Iter.take(2)
         |> Iter.to_list()
 
     dbg result
-}
-
+end
 ```
 <!-- expect
 squaring 0
@@ -100,7 +99,7 @@ that it never ends through
 ## Lists
 
 ```nomi-run
-fn main() {
+fn main()
     xs = [1, 2, 3, 4, 5]
 
     xs
@@ -108,8 +107,7 @@ fn main() {
     |> Iter.map(fn n -> n * n)
     |> Iter.sum()
     |> dbg
-}
-
+end
 ```
 <!-- expect
 dbg line 8:
@@ -132,7 +130,7 @@ this.
 ## Vectors
 
 ```nomi-run
-fn main() {
+fn main()
     names =
         #["Ada", "Grace"]
         |> Vector.push("Katherine")
@@ -143,8 +141,7 @@ fn main() {
     dbg Vector.get(names, 5)
     dbg Vector.get(names, 1)!
     dbg names + #["Dorothy"]
-}
-
+end
 ```
 <!-- expect
 dbg line 6: names = #["Ada", "Grace", "Katherine"]
@@ -183,14 +180,13 @@ A `case` can take a vector apart from either end, as
 ## Maps
 
 ```nomi-run
-fn main() {
+fn main()
     config = %{"host" => "localhost", "port" => "8080"}
 
     dbg Map.size(config)
     dbg Map.get(config, "host")
     dbg Map.get(config, "user")
-}
-
+end
 ```
 <!-- expect
 dbg line 4: Map.size(config) = 2
@@ -229,7 +225,7 @@ Spec: [Hashing and keys](/spec/type-relations/#hashing-and-keys),
 ## Sets
 
 ```nomi-run
-fn main() {
+fn main()
     s = Iter.to_set([1, 2, 3, 2, 1])
 
     dbg Set.size(s)
@@ -237,8 +233,7 @@ fn main() {
     dbg not 9 in s
     dbg s + %[4, 5]
     dbg s - %[1]
-}
-
+end
 ```
 <!-- expect
 dbg line 4: Set.size(s) = 3
@@ -294,7 +289,7 @@ A `case` can ask whether a set holds certain values, as
 A spread, written `..`, builds a new collection from an existing one:
 
 ```nomi-run
-fn main() {
+fn main()
     xs = ["Bo"]
     v = #["Bo"]
     s = %["red"]
@@ -305,8 +300,7 @@ fn main() {
     dbg #["Ada", ..v]
     dbg %[..s, "blue"]
     dbg %{..m, "port" => "9090", "user" => "ada"}
-}
-
+end
 ```
 <!-- expect
 dbg line 7: ["Ada", ..xs] = ["Ada", "Bo"]
@@ -325,11 +319,10 @@ In a map you are updating, a `..` with nothing after it means the value
 already under that key:
 
 ```nomi-run
-fn main() {
+fn main()
     scores = %{"ada" => [3]}
     dbg %{..scores, "ada" => [5, ..], "bob" => [1, ..]}
-}
-
+end
 ```
 <!-- expect
 dbg line 3: %{..scores, "ada" => [5, ..], "bob" => [1, ..]} = %{"ada" => [5, 3], "bob" => [1]}
@@ -370,11 +363,10 @@ walked through one value at a time, like a list. A range of whole numbers can,
 because each number has a next one:
 
 ```nomi-run
-fn main() {
+fn main()
     dbg Iter.to_list(1..5)
     dbg Iter.to_list(1..=5)
-}
-
+end
 ```
 <!-- expect
 dbg line 2: Iter.to_list(1..5) = [1, 2, 3, 4]
@@ -385,13 +377,12 @@ So does a range of [`Codepoint`](/reference/code_points/) values, written
 with [codepoint literals](/scalars-and-strings/#text-model) such as `'a'`:
 
 ```nomi-run
-fn main() {
+fn main()
     'a'..='d'
     |> Iter.map(Codepoint.to_string)
     |> Iter.to_list()
     |> dbg
-}
-
+end
 ```
 <!-- expect
 dbg line 5:
@@ -406,11 +397,10 @@ single next value. There is no obvious string that comes right after `"a"`.
 You can still ask whether a value is inside it:
 
 ```nomi-run
-fn main() {
+fn main()
     dbg Range.contains("a".."m", "h")
     dbg Range.contains(0.0..=1.0, 1.0)
-}
-
+end
 ```
 <!-- expect
 dbg line 2: Range.contains("a".."m", "h") = True
@@ -423,13 +413,12 @@ steps of the size you give. It works on a range of any
 written with a `d` suffix. Like `Iter.map`, `Range.step_by` is lazy:
 
 ```nomi-run
-fn main() {
+fn main()
     1.0d..=1.3d
     |> Range.step_by(0.1d)
     |> Iter.to_list()
     |> dbg
-}
-
+end
 ```
 <!-- expect
 dbg line 5:
