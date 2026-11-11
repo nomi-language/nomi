@@ -307,9 +307,15 @@ func mirroredImpl(gens []*gen, iface string, mirror *typeDef) (*gen, *implDef) {
 // elsewhere, `ToJson.to_json(user)` for a derived `impl ToJson for User`.
 // Only a single exact fit is planned. A non-nil decl is the interface's
 // declaration, which an impl's header must name (implsInterface).
+//
+// A call with no arguments has no operand to select an impl by:
+// `FromJson.from_missing<Uuid>()`, as a derived FromJson decodes a missing
+// field, names its type only as a type argument. Any one impl whose method
+// fits would be a guess at a type the call does not name, so none is planned
+// and the caller selects by the type argument (kindImplCall).
 func (bl *irScalarBuilder) foreignIfacePlan(t *ast.Call, args irQualArgs, owner, method string, decl ast.Node) *irQualPlan {
 	byRecv, known := bl.g.implsByIface[owner]
-	if !known || owner == "" || !args.ok || bl.g.iterOwns(owner) {
+	if !known || owner == "" || !args.ok || len(args.kinds) == 0 || bl.g.iterOwns(owner) {
 		return nil
 	}
 	for _, k := range args.kinds {

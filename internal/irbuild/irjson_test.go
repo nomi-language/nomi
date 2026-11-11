@@ -293,3 +293,27 @@ fn main() -> Result<Unit, Json.Error> {
 		"dbg line 28: back = Pair{a: Some(\"x\"), b: Nothing}\n"+
 		"dbg line 30: o = Err(Json.ShapeError{path: [], expected: \"Opt\", got: \"array\"})\n")
 }
+
+// A derived FromJson decodes a missing field as
+// `FromJson.from_missing<uuid.Uuid>()`, a call with no arguments whose type
+// argument is a std type the file names only through its module. No operand
+// selects the impl, so the plan for a foreign interface's impl, which selects
+// by operands, must not be tried, and the interface's default answers.
+func TestIRJSON_DerivedMissingFieldOfAModuleQualifiedStdType(t *testing.T) {
+	verifyLambdaProgram(t, `import {
+  std::io
+  std::json.{FromJson, Json}
+  std::uuid
+}
+
+struct Ticket {
+  id: uuid.Uuid
+}
+
+derive FromJson for Ticket
+
+fn main() {
+  io.print(Debug.inspect(Result.is_err(FromJson.from_json<Ticket>(Json.Obj(%{})))))
+}
+`, "True\n")
+}
