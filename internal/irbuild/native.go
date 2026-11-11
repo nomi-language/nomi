@@ -667,6 +667,14 @@ type gen struct {
 	// of a written expression (coercionAt).
 	coercionsFA *analysis.FileAnalysis
 	coercionsAt map[irCoercionPos]*analysis.Coercion
+	// iterViewsAt indexes iterViewsFA's IterViews by position, for a copy
+	// of a written source (iterViewAt).
+	iterViewsFA *analysis.FileAnalysis
+	iterViewsAt map[irCoercionPos]*analysis.IterView
+	// holeFor maps a name the builder binds in place of a written
+	// expression it has lowered already (a pipe prefix's held value,
+	// pipeStageValues) to that expression, whose records it reads.
+	holeFor map[ast.Node]ast.Node
 	// stdProgCaller is, in a std instance gen, the program's gen whose call
 	// asked for the instance. A std interface held as a value in the
 	// instance's signature or body is that gen's def, and its dispatch

@@ -445,7 +445,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 				if d.recv.tag != tagNamed || d.recv.def == nil || bl.g.implsByIface["Iter"][d.recv] != d {
 					continue
 				}
-				if it, userElem := bl.userSource(d.recv); it != nil && userElem == elem {
+				if it, userElem := bl.userSource(d.recv, userIterImpl{owner: bl.g, d: d}); it != nil && userElem == elem {
 					attempt(d.recv)
 				}
 			}

@@ -322,6 +322,13 @@ type FileBodies struct {
 	// an `Iter<T>` position are not coercions. The IR builder makes each
 	// interface value from this record. Nil until the first record.
 	Coercions map[ast.Node]*Coercion
+	// IterViews maps each expression checked against an `Iter<T>` position
+	// whose type is not an interface to the view the callee receives over
+	// it (iter_views.go): the source's type, the element it pushes, which
+	// built-in walk it is, or the type's own `impl Iter`, or a type
+	// parameter each instance resolves. The IR builder builds each view
+	// from this record. Nil until the first record.
+	IterViews map[ast.Node]*IterView
 	// DefaultedRefs maps each declared function named as a value where a
 	// function of fewer parameters is expected (defaultFilledFuncValue)
 	// to the slots a call of that shorter value fills from the function's

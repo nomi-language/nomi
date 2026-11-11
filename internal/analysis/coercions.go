@@ -31,20 +31,32 @@ type Coercion struct {
 // open variables closed, each expression checked against an interface
 // type whose own type is concrete, or a type parameter bounded by the
 // interface, which each instance makes concrete (Coercions). Two such
-// expressions are no
-// coercion and are left out: the receiver of a call of an interface
-// function, which the call passes to the impl it reaches
+// expressions are no coercion and are left out: the receiver of a call of
+// an interface function, which the call passes to the impl it reaches
 // (coercionReceivers), and a source at an `Iter<T>` position, which the
 // callee receives as a view over the source rather than as an interface
-// value (isStdIterType).
+// value (isStdIterType). A source has a record of its view instead
+// (IterViews), the receiver of `Iter.each_while` and `Iter.known_count`
+// among them, and so have a `subtests` statement's rows.
 func (c *checker) recordCoercions(nodes []ast.Node) {
-	if c.fa == nil || len(c.fa.ExpectedTypes) == 0 {
+	if c.fa == nil {
+		return
+	}
+	c.recordSubtestsViews(nodes)
+	if len(c.fa.ExpectedTypes) == 0 {
 		return
 	}
 	receivers := coercionReceivers(c.fa, nodes)
 	for n, exp := range c.fa.ExpectedTypes {
 		it, ok := resolveTypeVar(exp).(*InterfaceType)
-		if !ok || isStdIterType(it) || receivers[n] {
+		if !ok {
+			continue
+		}
+		if isStdIterType(it) {
+			c.recordIterView(n, it, c.fa.ExprTypes[n])
+			continue
+		}
+		if receivers[n] {
 			continue
 		}
 		t := c.fa.ExprTypes[n]

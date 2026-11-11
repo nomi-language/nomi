@@ -101,11 +101,17 @@ type irScalarBuilder struct {
 	// and rebuildCaps the enclosing enum adapters it reaches as captures.
 	rebuildBody bool
 	rebuildCaps []irRebuildCap
-	g           *gen
-	sh          *irFuncShell
-	f           *ir.Func
-	b           *ir.Block
-	sides       []irScalarSide
+	// unwritten marks the body of an adapter the builder makes (a function
+	// widened, an element rebuilt, a function value forwarding its
+	// parameters, an inner source viewed): its operands are values the
+	// machine holds, with no expression the checker typed, so a source it
+	// views is read from its kind (viewSourceAt).
+	unwritten bool
+	g         *gen
+	sh        *irFuncShell
+	f         *ir.Func
+	b         *ir.Block
+	sides     []irScalarSide
 	// bound is the temporary each name this body BINDS already lives in, and
 	// boundK its kind. A read of a bound name is not a fresh `ir.Ref`: after
 	// `y := v` the value IS temporary tN, which is exactly what `irbind.go`'s

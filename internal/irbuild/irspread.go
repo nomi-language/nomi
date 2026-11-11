@@ -152,7 +152,7 @@ func (bl *irScalarBuilder) collectSpread(p spreadPart, join spreadJoin) (spreadP
 	line, col := nodePos(p.at)
 	call := &ast.Call{Line: line, Col: col, Args: []ast.Node{p.at}}
 	args := irQualArgs{temps: []ir.Temp{p.v}, kinds: []kind{p.k}, mobile: []bool{true}, ok: true}
-	v, k, _, ok := bl.iterCall(call, args, join.collect)
+	v, k, _, ok := bl.iterCall(call, args, join.collect, nil)
 	if !ok || !join.typed(k) {
 		bl.g.dc.note("a spread of kind " + p.k.nomi() + " that Iter." + join.collect + " does not make a collection")
 		return spreadPart{}, false

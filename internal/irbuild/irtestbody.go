@@ -906,11 +906,16 @@ func (bl *irScalarBuilder) pipeStageValues(prefixes []ast.Node) (ir.Temp, kind, 
 			line, col := nodePos(pipe.Left)
 			hole := &ast.Ident{Name: fmt.Sprintf("|stage %d", cur), Line: line, Col: col}
 			bl.bound[hole.Name], bl.boundK[hole.Name] = cur, k
+			if bl.g.holeFor == nil {
+				bl.g.holeFor = map[ast.Node]ast.Node{}
+			}
+			bl.g.holeFor[hole] = pipe.Left
 			spliced := *pipe
 			spliced.Left = hole
 			v, k, mobile, ok = bl.pipe(&spliced)
 			delete(bl.bound, hole.Name)
 			delete(bl.boundK, hole.Name)
+			delete(bl.g.holeFor, hole)
 		}
 		if !ok {
 			return ir.NoTemp, kindInvalid, nil, false

@@ -32,8 +32,8 @@ func (v ElabViolation) String() string {
 // fa analyzed, whose top-level declarations are nodes, and returns every
 // place it did not. It reads only what the checker recorded (ExprTypes,
 // ExpectedTypes, References and each reference's CallType and
-// DispatchImpl, Operators, CallDefaults, HoleDisplays, Coercions, the `?`
-// markers) and changes nothing.
+// DispatchImpl, Operators, CallDefaults, HoleDisplays, Coercions,
+// IterViews, the `?` markers) and changes nothing.
 // vmhost's TestElaborationGate fails on its call and expression categories,
 // in derived bodies too (the analysis package doc, "Elaboration").
 //
@@ -67,8 +67,8 @@ func (v ElabViolation) String() string {
 //     an interface type has the record of the interface value it becomes
 //     (Coercions), unless it is the receiver of a call of an interface
 //     function. A source checked against an `Iter<T>` position, which the
-//     callee receives as a view over the source, is not recorded as an
-//     operation, and is listed so a census counts it.
+//     callee receives as a view over the source, has the record of the
+//     view (IterViews).
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -333,7 +333,9 @@ func (v *elabVerifier) checkExpr(n ast.Node) {
 			what := fmt.Sprintf("%s: %s as %s", exprLabel(n), resolveTypeVar(t), it)
 			switch {
 			case isStdIterType(it):
-				v.report(n, "implicit", ElabIterViewUnrecorded, what)
+				if v.fa.IterViews[n] == nil {
+					v.report(n, "implicit", ElabIterViewUnrecorded, what)
+				}
 			case v.fa.Coercions[n] == nil:
 				v.report(n, "implicit", ElabBoxingUnrecorded, what)
 			}
@@ -347,8 +349,8 @@ func (v *elabVerifier) checkExpr(n ast.Node) {
 const ElabBoxingUnrecorded = "implicit: interface boxing not recorded"
 
 // ElabIterViewUnrecorded is the category of a source checked against an
-// `Iter<T>` position. The callee receives a view over the source, not an
-// interface value, and no record names the view.
+// `Iter<T>` position with no record of the view the callee receives over
+// it (FileAnalysis.IterViews).
 const ElabIterViewUnrecorded = "implicit: Iter view not recorded"
 
 // openness classifies t at n: "" when closed, else a category and the

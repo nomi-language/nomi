@@ -694,7 +694,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		return r.Dst(), kindString, false, true
 	}
 	if ti.Name == "Iter" {
-		return bl.iterCall(t, args, method)
+		return bl.iterCall(t, args, method, irIterSourceArg(t))
 	}
 	if _, local := bl.g.types[ti.Name]; !local && method == "each_while" && args.ok && len(args.kinds) == 2 &&
 		((ti.Name == "Bytes" && args.kinds[0] == irBytesKind()) || (ti.Name == "String" && args.kinds[0] == kindString)) {
@@ -702,7 +702,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		// host fn is the protocol the VM's byte and grapheme views already
 		// drive, so the type-qualified call is `Iter.each_while` over that
 		// view rather than a crossing no host table answers.
-		return bl.iterCall(t, args, "each_while")
+		return bl.iterCall(t, args, "each_while", nil)
 	}
 	if _, local := bl.g.types[ti.Name]; (!local || bl.g.stdModule != "") && ti.Name == "String" && method == "join" && args.ok && (len(args.kinds) == 1 || len(args.kinds) == 2) {
 		// `String.join(parts, separator)` drives any Iter<String> once,
@@ -720,7 +720,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 				ok:     true,
 			}
 		}
-		return bl.iterCall(t, args, "join")
+		return bl.iterCall(t, args, "join", irIterSourceArg(t))
 	}
 	if ti.Name == "Range" {
 		return bl.rangeCall(t, args, method)

@@ -310,16 +310,27 @@
 // (`Hashable.hash(1.5)`, a pipe's subject in that slot, the collection of
 // `x in c`), which the call passes to the impl it reaches, and a source at
 // an `Iter<T>` position, which the callee receives as a view over the
-// source (`ir.IterView`), not as an interface value; the census lists the
-// latter apart. The IR builder makes a written expression's interface
-// value from its record alone (internal/irbuild, irboxed.go).
+// source (`ir.IterView`), not as an interface value. The IR builder makes
+// a written expression's interface value from its record alone
+// (internal/irbuild, irboxed.go).
+//
+// A source at an `Iter<T>` position has a record of the view instead
+// (iter_views.go, IterViews), made in the same pass: the source's type,
+// the element it pushes, and which walk the view is: std's List, String,
+// Bytes, Range, Vector, Set, Map or Maybe, the type's own `impl Iter`,
+// whose block the record names (implCandidates, or the type's one impl
+// of Iter where a where clause bounds it inside a generic body), or a
+// type parameter bounded by Iter, which each instance resolves. A
+// receiver of `Iter.each_while` or `Iter.known_count` has one too. A value
+// of type `Iter<T>` is a sequence already and has none. The IR builder
+// builds each view from its record (internal/irbuild, iterview.go).
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
 // any call or expression without a closed record, derived bodies included,
 // and on each implicit operation the checker records (gatedImplicit: a
 // call leaving defaulted parameters out, an interpolation hole, an
-// operator, a value entering an interface).
+// operator, a value entering an interface, a source entering an `Iter<T>`).
 // TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
 // with examples, the implicit operations included, which nothing gates
