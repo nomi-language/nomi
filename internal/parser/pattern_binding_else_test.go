@@ -77,8 +77,8 @@ func TestPatternBindingElse_BlockStartingWithAPatternShape(t *testing.T) {
 // without else; the checker decides whether the pattern can fail.
 func TestPatternBindingElse_GeneralPatterns(t *testing.T) {
 	for src, pattern := range map[string]string{
-		"Ok((w, h)) = parse(text) else { (80, 24) }":       "*ast.EnumPattern",
-		"[first, ..rest] = xs else { return 0 }":           "*ast.ListPattern",
+		"Ok((w, h)) = parse(text) else { (80, 24) }":         "*ast.EnumPattern",
+		"[first, ..rest] = xs else { return 0 }":             "*ast.ListPattern",
 		".Valid{addr:, score:} = check(x) else { return 0 }": "*ast.StructPattern",
 		"Ok(Some(n)) = r":                     "*ast.EnumPattern",
 		"(Some(a), b) = p else { return 0 }":  "*ast.TuplePattern",
@@ -124,7 +124,7 @@ func TestPatternBindingElse_DestructuresWithoutElseUnchanged(t *testing.T) {
 	for src, want := range map[string]string{
 		"Some(x) = m":  "*ast.DistinctDestructure",
 		"(a, b) = p":   "*ast.TupleDestructure",
-		"{a:, b:} = p":  "*ast.StructDestructure",
+		"{a:, b:} = p": "*ast.StructDestructure",
 		"x = 5":        "*ast.Binding",
 		"io.print(x)":  "*ast.ExprStmt",
 		"[1, 2] |> f":  "*ast.ExprStmt",
