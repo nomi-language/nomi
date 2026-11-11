@@ -68,7 +68,7 @@ fn main() {
 }
 fn main() {
   _ = through(1, fn n -> n)
-}`, "port:"},
+}`, "port:)"},
 		{"lambda parameter", `fn main() {
   f = fn g: (String, Int) -> String -> g(port: 1, host: "h")
   _ = f(connect)
