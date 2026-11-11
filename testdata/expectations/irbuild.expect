@@ -3303,11 +3303,11 @@ T Supervisor.spawn context = value-inherited deadline-detached
 T joined inside scope = handler-override
 T after the scope = root
 T
-C internal/irbuild/testdata/arg_slots.nomi@736a9b7a3e70870a
+C internal/irbuild/testdata/arg_slots.nomi@42732a1f9680f2df
 E 0
 N 0
-H 07e9859c49821d6accf5ccdd5ecca5d0eded685220c2ad2e62fd472275c7b24e
-T pick = 15
+H 4d649ad9ad7e3dfb5b943c4807244abf6e6617bbef6161a1b3aecda88e49dc7d
+T pick = 52
 T pick full = 56
 T transform = 115
 T labelled = t:7
