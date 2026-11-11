@@ -498,17 +498,16 @@ func (bl *irScalarBuilder) coerceEmpty(at ast.Node, v ir.Temp, have, want kind) 
 		d, variant, _ := embedsVariant(want, have)
 		return bl.embedWiden(at, v, d, variant)
 	}
-	if bl.g.irBoxedErasure(want, have) {
-		// A value whose runtime type does not name its impl enters boxed
-		// with the type it has here (irboxed.go).
-		return bl.eraseBoxed(at, v, want, have), want, true
-	}
-	if bl.g.irErases(want, have) {
-		// A concrete value passed where its interface is expected: the VM's
-		// existential is the concrete value itself, as a struct literal's
-		// interface-typed field holds it (irstruct.go), so the operand is
-		// passed unchanged.
-		return v, want, true
+	if irExistentialKind(want) {
+		// A concrete value passed where its interface is expected: the
+		// expression's recorded coercion, or one inside a conversion the
+		// checker recorded as a whole (a function's result through an
+		// adapter, an element's), by the impl the record names. The VM's
+		// existential is the concrete value itself, boxed where its runtime
+		// type does not name its impl (irboxed.go).
+		if out, how := bl.intoExistential(at, v, want, have, bl.g.recordedImpl(at, want)); how != irNotCoerced {
+			return out, want, true
+		}
 	}
 	if bl.g.irErasesFields(want, have) {
 		// A record literal whose interface-typed fields hold concrete
@@ -554,10 +553,10 @@ func (bl *irScalarBuilder) coerceEmpty(at ast.Node, v ir.Temp, have, want kind) 
 
 // erasesUnboxed reports whether a value of kind have is, unchanged, a value
 // of the existential want: it erases into want (irErases) and enters it
-// without a box (irBoxedErasure), so a source of such values is viewed as
-// a source of want's.
+// without a box (irBoxPlanFor), so a source of such values is viewed as a
+// source of want's.
 func (bl *irScalarBuilder) erasesUnboxed(want, have kind) bool {
-	return irExistentialKind(want) && bl.g.irErases(want, have) && !bl.g.irBoxedErasure(want, have)
+	return irExistentialKind(want) && bl.g.irErases(want, have) && bl.g.irBoxPlanFor(want, have, nil) == nil
 }
 
 // emptyRetypes reports whether a value of kind have is a value of kind want

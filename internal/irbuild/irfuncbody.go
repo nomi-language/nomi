@@ -3214,23 +3214,23 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 		return v, k, ok
 	}
 	if existential {
-		// The VM's existential is the concrete value, so the binding holds
-		// it unchanged at the interface's kind, the checker's type for the
-		// name: a record or tuple built from it (`.{d: d}`) then has the
-		// kind the checker gives it.
+		// The binding holds the interface value the checker recorded the
+		// initializer as (irboxed.go): the concrete value itself at the
+		// interface's kind, the checker's type for the name, so a record or
+		// tuple built from it (`.{d: d}`) has the kind the checker gives
+		// it; boxed where its runtime type does not name its impl.
 		v, k, _, ok := bl.lowerTypedOperand(value, want)
-		if ok && k != want && bl.g.irBoxedErasure(want, k) {
-			// A value whose runtime type does not name its impl enters
-			// boxed with the type it has here (irboxed.go).
-			return bl.eraseBoxed(value, v, want, k), want, true
-		}
-		if ok && k != want && !bl.g.irErases(want, k) {
-			bl.g.dc.note("a value of kind " + k.nomi() + " held as the existential " + want.nomi())
-		}
-		if !ok || (k != want && !bl.g.irErases(want, k)) {
+		if !ok {
 			return ir.NoTemp, kindInvalid, false
 		}
-		return v, want, true
+		if k == want {
+			return v, want, true
+		}
+		if v, _, how := bl.coerceRecorded(value, v, k, want); how != irNotCoerced {
+			return v, want, true
+		}
+		bl.g.dc.note("a value of kind " + k.nomi() + " held as the existential " + want.nomi())
+		return ir.NoTemp, kindInvalid, false
 	}
 	v, k, _, ok := bl.lowerWant(value, want)
 	return v, k, ok
