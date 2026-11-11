@@ -372,9 +372,9 @@ func TestShapeSymbolLiterals(t *testing.T) {
 	wantKinds(t, "p = {}", "block")
 	wantKinds(t, "p = {..base, x: 1}", "struct-update")
 	wantKinds(t, "t = (1, 2)", "tuple")
-	// `{name:}` is a struct, and `{name}` a block whose value is `name`.
+	// `{name:}` is a struct, and `{name + 1}` a block.
 	wantKinds(t, "p = {name:}", "struct")
-	wantKinds(t, "p = {name}", "block")
+	wantKinds(t, "p = {name + 1}", "block")
 	wantKinds(t, "x = {\n    y = 1\n    y\n}", "block")
 	// A list keeps its brackets.
 	wantKinds(t, "l = Ids[1, 2]", "list Ids")

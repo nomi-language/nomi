@@ -11,7 +11,7 @@ func TestFormat_LambdaStageBeforeAnotherStageKeepsItsEnd(t *testing.T) {
 	cases := []struct{ src, want string }{
 		{"{(0)|>dbg fn -> 0}\n", "{ 0 |> (fn -> 0) |> dbg }\n"},
 		{"x |> dbg fn -> y\n", "x |> (fn -> y) |> dbg\n"},
-		{"x |> dbg fn -> { y }\n", "x |> (fn -> y) |> dbg\n"},
+		{"x |> dbg fn -> { y + 1 }\n", "x |> (fn -> y + 1) |> dbg\n"},
 		{"x |> dbg fn v -> v\n", "x |> (fn v -> v) |> dbg\n"},
 		{"x |> dbg fn v -> v |> f\n", "x |> (fn v -> v |> f) |> dbg\n"},
 		{"x |> dbg fn -> y == 1\n", "x |> (fn -> y == 1) |> dbg\n"},

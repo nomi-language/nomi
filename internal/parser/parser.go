@@ -3488,7 +3488,11 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 			p.advance() // consume LBRACE
 			return p.parseAnonStructLit(tok, p.collectLeadingTrivia())
 		}
-		return p.parseBlockExpr()
+		block, err := p.parseBlockExpr()
+		if err == nil {
+			p.nameOnlyBlock(block.(*ast.Block))
+		}
+		return block, err
 
 	case token.LPAREN:
 		return p.parseParenExpr()

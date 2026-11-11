@@ -138,7 +138,7 @@ pub type DisplayTag
 
 impl Literal for DisplayTag {
   fn from_fragments(fragments: List<Fragment<Display>>) -> String {
-    Iter.reduce(fragments, "", fn acc, _frag -> { acc })
+    Iter.reduce(fragments, "", fn acc, _frag -> acc)
   }
 }
 

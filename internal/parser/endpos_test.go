@@ -28,7 +28,7 @@ func TestLambdaSingleExprEndPos(t *testing.T) {
 }
 
 func TestLambdaBlockBodyEndPos(t *testing.T) {
-	src := "fn x -> { x }"
+	src := "fn x -> { x + 1 }"
 	expr := parseExpr(t, src)
 	lam, ok := expr.(*ast.Lambda)
 	if !ok {

@@ -171,6 +171,32 @@ func barePunError(field token.Token, head string) ParseError {
 		Fix:     Replace("Write `"+name+":`", field.Line, field.Col+len(name), field.Line, field.Col+len(name), ":")}
 }
 
+// nameOnlyBlock records a soft error at a block that begins an expression
+// and holds a bare name alone on one line, `{article}`: its value is the
+// name, so the block is never needed, and it is almost always a struct
+// written without its field's colon, `{article:}` (spec §3 *Braces*). A
+// body, the block after `fn`, `if` or `else`, is no expression and never
+// asks. A block over several lines is no pun: `nomi fmt` writes a lambda's
+// one-name body that way when the lambda's parameters carry a comment. The
+// fix writes the colon.
+func (p *Parser) nameOnlyBlock(b *ast.Block) {
+	if len(b.Stmts) != 1 || b.EndLine != b.Line {
+		return
+	}
+	stmt := b.Stmts[0]
+	if es, ok := stmt.(*ast.ExprStmt); ok {
+		stmt = es.Expr
+	}
+	id, ok := stmt.(*ast.Ident)
+	if !ok {
+		return
+	}
+	n := id.Name
+	p.softError(ParseError{Line: b.Line, Col: b.Col,
+		Message: "`{" + n + "}` is a block whose value is `" + n + "`; write `" + n + "`, or `{" + n + ":}` for a struct with the field `" + n + "`",
+		Fix:     Replace("Write `{"+n+":}`", id.Line, id.Col+len(n), id.Line, id.Col+len(n), ":")})
+}
+
 // fieldColon reads what follows a field name the cursor is just past, in a
 // struct literal or pattern. A `:` is left for the caller to consume, and
 // pun is false. A field written as its name alone, when a separator or the

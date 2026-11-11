@@ -610,8 +610,8 @@ block by what follows it, past line breaks and comments:
 - a name and a `:` open a struct, `{a: 1}` or `{a:}`, unless an `=` stands
   at the top level before the next `,` or `}`: then the name is an annotated
   binding and the brace opens a block, `{ total: Int = 0 ... }`;
-- anything else opens a block: `{}` is an empty block, and `{a}` a block
-  whose value is `a`.
+- anything else opens a block: `{}` is an empty block, and `{a + 1}` a
+  block whose value is `a + 1`.
 
 The top level leaves out what parentheses, brackets, braces and a string's
 interpolations hold, and a type's arguments, from a `<` written against a
@@ -620,9 +620,17 @@ type name (`Map<String, Int>`) to its `>`. Only a binding's `=` counts:
 `if`'s pattern condition, between the `if` and its body (`{f: if Some(n) =
 m { n } else { 0 }}` is a struct).
 
+A block that begins an expression and holds a name alone on one line,
+`{a}`, is the error
+`` `{a}` is a block whose value is `a`; write `a`, or `{a:}` for a struct with the field `a` ``.
+Its value is the name, so the block is never needed, and it is almost
+always a struct's field written without its colon. A body is no such
+block: `fn f() -> Int { a }` and `if ok { a } else { b }` stay legal, and
+so does a block over several lines.
+
 An anonymous struct has at least one field, so `{}` is never a struct, as
-a literal, a type or a pattern. A block `{name}` where a struct is
-expected is a type error whose help writes `{name:}`.
+a literal, a type or a pattern. A block holding a name over several lines
+where a struct is expected is a type error whose help writes `{name:}`.
 
 ### Spreads
 
