@@ -92,6 +92,55 @@ func TestBrace_OldFormsAreErrors(t *testing.T) {
 	}
 }
 
+// Every field written as its name alone is reported in one pass: the parse
+// reads each as the pun its fix writes and goes on, in a named or
+// anonymous literal, a pattern and a destructure, two on one line or
+// several in one statement. A `{x}` the parse only tried as a pattern
+// (`if True {x}`) reports nothing.
+func TestBrace_EveryBarePunInOnePass(t *testing.T) {
+	src := `fn one(x: Int, y: Int) -> P {
+    P{x, y}
+}
+
+fn two(x: Int, y: Int) -> P {
+    a = P{
+        x,
+        y,
+    }
+    case a {
+        P{x, y: _} -> P{x: 1, y}
+    }
+}
+
+fn three(x: Int) -> Int {
+    q = {x, y: 1}
+    {x, y} = q
+    if True {x} else {y}
+}
+`
+	_, errs := ParseAll(lexer.Lex(src))
+	type at struct {
+		line, col int
+		name      string
+	}
+	want := []at{{2, 7, "x"}, {2, 10, "y"}, {7, 9, "x"}, {8, 9, "y"}, {11, 11, "x"}, {11, 31, "y"}, {16, 10, "x"}, {17, 6, "x"}, {17, 9, "y"}}
+	if len(errs) != len(want) {
+		t.Fatalf("%d errors, want %d: %v", len(errs), len(want), errs)
+	}
+	for i, w := range want {
+		e := errs[i]
+		msg := "a field is written `" + w.name + ": value`, or `" + w.name + ":` for `" + w.name + ": " + w.name + "`"
+		if e.Line != w.line || e.Col != w.col || e.Message != msg {
+			t.Errorf("error %d: %d:%d %q, want %d:%d %q", i, e.Line, e.Col, e.Message, w.line, w.col, msg)
+		}
+	}
+	// A strict parse stops at the first.
+	_, err := Parse(lexer.Lex(src))
+	if pe, ok := err.(ParseError); !ok || pe.Line != 2 || pe.Col != 7 {
+		t.Fatalf("Parse: %v, want the error at 2:7", err)
+	}
+}
+
 // isIdent reports whether n is a name.
 func isIdent(n ast.Node) bool {
 	_, ok := n.(*ast.Ident)

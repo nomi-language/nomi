@@ -49,6 +49,9 @@ type Parser struct {
 	exprParses int
 	// softErrors is set once softError recorded an error.
 	softErrors bool
+	// soft holds every error softError was handed, including those of a
+	// parse later rewound, so ParseAll can tell a soft error in its list.
+	soft map[errorKey]bool
 	// lambdaHeads maps a lambda whose body is one expression, ending a
 	// line, to the token indexes of its `fn` and its `->`
 	// (continuedLambdaArg).
@@ -195,8 +198,10 @@ func ParseWithRecovery(tokens []token.Token) ([]ast.Node, []ParseError) {
 // and `nomi build` go through Parse, which refuses a file with a syntax
 // error before producing an AST at all. Recovery is for the editor.
 // ParseAll parses tokens as Parse does and, when they do not parse,
-// answers every syntax error it can tell apart: the first of each
-// declaration, as a strict parse finds them, and the first of each
+// answers every syntax error it can tell apart: each soft error (one the
+// parse reads past as its fix says, such as a field written `P{x}` for
+// `P{x:}`), the first of each declaration, as a strict parse finds them,
+// and the first of each
 // statement inside a body, as the resilient parse that the language server
 // runs recovers from them (ParseResilient). Each statement's error is its
 // own: recovery skips to the statement's end, so a damaged statement does
@@ -211,14 +216,10 @@ func ParseAll(tokens []token.Token) ([]ast.Node, []ParseError) {
 	p := &Parser{tokens: joinPaths(tokens), resilient: true}
 	_, resilient := p.parseWithRecovery()
 	var all []ParseError
-	type at struct {
-		line, col int
-		message   string
-	}
-	seen := map[at]bool{}
+	seen := map[errorKey]bool{}
 	for _, list := range [][]ParseError{errs, resilient, p.recovered} {
 		for _, e := range list {
-			key := at{e.Line, e.Col, e.Message}
+			key := errorKey{e.Line, e.Col, e.Message}
 			if !seen[key] {
 				seen[key] = true
 				all = append(all, e)
@@ -228,10 +229,13 @@ func ParseAll(tokens []token.Token) ([]ast.Node, []ParseError) {
 	sort.SliceStable(all, func(i, j int) bool {
 		return all[i].Line < all[j].Line || all[i].Line == all[j].Line && all[i].Col < all[j].Col
 	})
-	// Two errors on one line are one mistake read twice.
+	// Two errors on one line are one mistake read twice, unless both are
+	// soft: the parse went on past the first as its fix says, so the
+	// second is a mistake of its own (`P{x, y}` written for `P{x:, y:}`).
+	isSoft := func(e ParseError) bool { return strict.soft[errorKey{e.Line, e.Col, e.Message}] }
 	out := all[:0]
 	for _, e := range all {
-		if len(out) > 0 && out[len(out)-1].Line == e.Line {
+		if len(out) > 0 && out[len(out)-1].Line == e.Line && !(isSoft(out[len(out)-1]) && isSoft(e)) {
 			continue
 		}
 		out = append(out, e)
@@ -1555,6 +1559,9 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		p.listGap(&lc)
 
 		var fields []ast.StructPatternField
+		// bare holds the fields written as their names alone, reported
+		// (barePunError) once the statement is a destructure.
+		var bare []token.Token
 		valid := true
 		for valid {
 			if p.atEnd() || p.peek().Type != token.IDENT {
@@ -1566,12 +1573,17 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			p.advance()
 			spf := ast.StructPatternField{Name: fieldName, NameLine: fieldTok.Line, NameCol: fieldTok.Col, Binding: fieldName, BindingLine: fieldTok.Line, BindingCol: fieldTok.Col}
 
-			if p.atEnd() || p.peek().Type != token.COLON {
-				// A bare name: the struct literal's parse reports it.
+			switch {
+			case !p.atEnd() && p.peek().Type == token.COLON:
+			case p.bareFieldEnds():
+				bare = append(bare, fieldTok)
+			default:
 				valid = false
+			}
+			if !valid {
 				break
 			}
-			if !p.punColonEndsAt(0, token.RBRACE) {
+			if p.peek().Type == token.COLON && !p.punColonEndsAt(0, token.RBRACE) {
 				p.advance() // consume COLON
 				bindTok, inner, ok := p.parseDestructureName()
 				if !ok || bindTok.Type != token.IDENT {
@@ -1611,6 +1623,9 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			lc.close()
 			p.advance() // consume RBRACE
 			if !p.atEnd() && p.peek().Type == token.EQ {
+				for _, f := range bare {
+					p.softError(barePunError(f, ""))
+				}
 				p.advance() // consume EQ
 				val, err := p.parseExpr(1)
 				if err != nil {
@@ -4187,7 +4202,7 @@ func (p *Parser) parseIf() (ast.Node, error) {
 
 	// First try the refutable-match form. Commit only if a single pattern is
 	// followed by `=`; otherwise restore and parse the ordinary Bool condition.
-	savedPatternPos := p.pos
+	savedPattern := p.mark()
 	if !p.atEnd() && p.canStartPattern() {
 		if pat, patErr := p.parseSinglePattern(); patErr == nil && !p.atEnd() && p.peek().Type == token.EQ {
 			p.advance() // consume EQ
@@ -4201,7 +4216,7 @@ func (p *Parser) parseIf() (ast.Node, error) {
 			}
 			condPattern = pat
 		} else {
-			p.pos = savedPatternPos
+			p.rewind(savedPattern)
 		}
 	}
 
@@ -4877,9 +4892,9 @@ func (p *Parser) tryParseSubtests() (ast.Node, bool, error) {
 		// A binding, a field read or a subtraction of the name.
 		return nil, false, nil
 	}
-	saved, savedErrors, savedRecoveries, savedSoft := p.pos, len(p.errors), p.recoveries, p.softErrors
+	saved := p.mark()
 	restore := func() (ast.Node, bool, error) {
-		p.pos, p.errors, p.recoveries, p.softErrors = saved, p.errors[:savedErrors], savedRecoveries, savedSoft
+		p.rewind(saved)
 		return nil, false, nil
 	}
 	p.advance() // consume the contextual `subtests`
@@ -5027,7 +5042,7 @@ func (p *Parser) tryParseHeadPatternAssertion(assertTok token.Token) (ast.Node, 
 		return nil, false, nil
 	}
 
-	savedPos := p.pos
+	saved := p.mark()
 	pat, err := p.parseSinglePattern()
 	if err == nil && !p.atEnd() && p.peek().Type == token.EQ {
 		p.advance() // consume EQ
@@ -5045,7 +5060,7 @@ func (p *Parser) tryParseHeadPatternAssertion(assertTok token.Token) (ast.Node, 
 		}, true, nil
 	}
 
-	p.pos = savedPos
+	p.rewind(saved)
 	return nil, false, nil
 }
 
@@ -5296,8 +5311,8 @@ func (p *Parser) parsePatternBindingElse() (*ast.BindingElse, error) {
 // bindingElseHasArms reports whether the `{` at the cursor opens case arms:
 // its first item is a pattern followed by `->` or `when`. It always rewinds.
 func (p *Parser) bindingElseHasArms() bool {
-	savedPos, savedRecoveries := p.pos, p.recoveries
-	defer func() { p.pos, p.recoveries = savedPos, savedRecoveries }()
+	saved := p.mark()
+	defer p.rewind(saved)
 	p.advance() // step over LBRACE
 	for !p.atEnd() {
 		switch p.peek().Type {
@@ -6020,13 +6035,15 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 		p.advance()
 		// A field's name is followed by its `:`; `name:` alone is
 		// `name: name`.
-		if p.atEnd() || p.peek().Type != token.COLON {
-			return nil, p.fieldWithoutColon(fieldTok, "")
+		pun, err := p.fieldColon(fieldTok, "")
+		if err != nil {
+			return nil, err
 		}
-		p.advance() // consume COLON
+		if !pun {
+			p.advance() // consume COLON
+		}
 		var val ast.Node = &ast.Ident{Name: fieldName, Line: fieldTok.Line, Col: fieldTok.Col}
-		var err error
-		if !p.punColonEnds(token.RBRACE) {
+		if !pun && !p.punColonEnds(token.RBRACE) {
 			if val, err = p.parseExpr(1); err != nil {
 				return nil, err
 			}
@@ -8429,15 +8446,17 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 
 		// A field's name is followed by its `:`; `name:` alone is
 		// `name: name`.
-		if p.atEnd() || p.peek().Type != token.COLON {
-			return nil, p.fieldWithoutColon(fieldTok, typeHead(typeName))
+		pun, err := p.fieldColon(fieldTok, typeHead(typeName))
+		if err != nil {
+			return nil, err
 		}
-		p.advance() // consume COLON
+		if !pun {
+			p.advance() // consume COLON
+		}
 
 		// Parse value expression; `name:` alone is `name: name`.
 		var val ast.Node = &ast.Ident{Name: fieldName, Line: fieldTok.Line, Col: fieldTok.Col}
-		var err error
-		if !p.punColonEnds(token.RBRACE) {
+		if !pun && !p.punColonEnds(token.RBRACE) {
 			if val, err = p.parseExpr(1); err != nil {
 				return nil, err
 			}
@@ -9390,11 +9409,14 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 		fieldName := fieldTok.Lexeme
 		p.advance()
 		spf := ast.StructPatternField{Name: fieldName, NameLine: fieldTok.Line, NameCol: fieldTok.Col, Binding: fieldName, BindingLine: fieldTok.Line, BindingCol: fieldTok.Col}
-		if p.atEnd() || p.peek().Type != token.COLON {
-			return nil, p.fieldWithoutColon(fieldTok, typeHead(typeName))
+		pun, err := p.fieldColon(fieldTok, typeHead(typeName))
+		if err != nil {
+			return nil, err
 		}
-		p.advance() // consume COLON
-		if !p.punColonEnds(token.RBRACE) {
+		if !pun {
+			p.advance() // consume COLON
+		}
+		if !pun && !p.punColonEnds(token.RBRACE) {
 			if err := p.parseStructFieldValue(&spf); err != nil {
 				return nil, err
 			}

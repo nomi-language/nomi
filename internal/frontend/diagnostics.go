@@ -278,12 +278,21 @@ func located(path, src string, err error) error {
 }
 
 // allSyntaxErrors are the syntax errors of src, in source order, first
-// among them the error first a strict parse stopped at.
+// among them the error first a strict parse stopped at. When ParseAll
+// answers that error itself, its list is the answer, with any second error
+// it keeps on that line (two fields written `P{x, y}`); otherwise first
+// stands for its line.
 func allSyntaxErrors(src string, first parser.ParseError) []parser.ParseError {
 	_, all := parser.ParseAll(lexer.Lex(src))
+	answered := false
+	for _, e := range all {
+		if e.Line == first.Line && e.Col == first.Col && e.Message == first.Message {
+			answered = true
+		}
+	}
 	out := []parser.ParseError{first}
 	for _, e := range all {
-		if e.Line == first.Line {
+		if e.Line == first.Line && (!answered || e.Col == first.Col && e.Message == first.Message) {
 			continue
 		}
 		out = append(out, e)
