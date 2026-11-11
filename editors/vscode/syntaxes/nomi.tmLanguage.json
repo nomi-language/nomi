@@ -364,8 +364,8 @@
           }
         },
         {
-          "comment": "`group` is a keyword only where a top-level line starts with it and the group's name string, or its `{` with the name missing, follows.",
-          "match": "^(group)\\b(?=[ \\t]*[\"{])",
+          "comment": "`group` is a keyword only where a top-level line starts with it and the group's name string follows, or where it stands alone on its line, a group with the name missing.",
+          "match": "^(group)\\b(?=[ \\t]*(?:\"|$))",
           "captures": {
             "1": {
               "name": "keyword.declaration.nomi"
@@ -374,7 +374,7 @@
         },
         {
           "name": "keyword.control.nomi",
-          "match": "\\b(?:if|else|case|when|break|continue|return|concurrent|then|tap|assert|refute|dbg|todo|unreachable)\\b"
+          "match": "\\b(?:if|then|else|begin|end|case|when|break|continue|return|concurrent|tap|assert|refute|dbg|todo|unreachable)\\b"
         },
         {
           "comment": "A postfix `!`, written right after an operand (`Map.get(m, k)!`), can stop the program as `unreachable` does. `!=` stays an operator.",

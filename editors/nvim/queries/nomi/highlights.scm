@@ -65,6 +65,8 @@
 "as" @keyword.import
 "if" @keyword.conditional
 "else" @keyword.conditional
+"begin" @keyword
+"end" @keyword
 "case" @keyword.conditional
 "when" @keyword.conditional
 "break" @keyword.repeat
@@ -518,7 +520,7 @@
   (anon_struct_field ":" . (identifier) @comment .)
   (#match? @comment "^\\s*_($|[^_])"))
 ; A destructure's nested pattern (`((_a, b), c) = pair`,
-; `{x: Some(_n), y:} = q else { ... }`), spelled as an expression.
+; `{x: Some(_n), y:} = q else ...`), spelled as an expression.
 (destructuring_binding
   pattern: [
     (call_expression (identifier) @comment)
@@ -596,10 +598,6 @@
   (#match? @comment "^\\s*_($|[^_])"))
 (as_pattern
   name: (identifier) @comment
-  (#match? @comment "^\\s*_($|[^_])"))
-(as_pattern
-  pattern: (body
-    (identifier) @comment)
   (#match? @comment "^\\s*_($|[^_])"))
 ; A pattern spelled as the expression it looks like: the left side of a
 ; binding with `else` or a pattern assertion (`Some((_n, o)) = opt`,
@@ -756,9 +754,9 @@
 ; `%[`), a constructor call's parentheses, and every pattern's
 ; delimiters (tuple, list, vector, set, struct, map and variant-payload
 ; patterns, wherever they appear). Every other delimiter is program structure and keeps
-; the @punctuation.bracket catch-all at the top: blocks, declaration bodies,
-; function calls, grouping, parameter lists and types. A pattern spelled as
-; the expression it looks like (`Some((n, [a])) = found else {...}`,
+; the @punctuation.bracket catch-all at the top: function calls, grouping,
+; parameter lists and types; bodies close with the keyword `end`. A pattern spelled as
+; the expression it looks like (`Some((n, [a])) = found else ...`,
 ; `assert Err(_) = r`) parses as the literal and call nodes below, so it
 ; takes @type with no rule of its own.
 (anon_struct ["{" "}"] @type)

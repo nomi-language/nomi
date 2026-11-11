@@ -1,21 +1,17 @@
 ================================================================================
-A brace is a struct or a block by what follows it
+A brace always opens a struct, and begin opens a block
 ================================================================================
 
-fn main() {
+fn main()
     a = {x: 1, y:}
     b = {x:}
     c = {..a, x: 2}
-    d = {x: Int = 1
+    d = begin
+        x: Int = 1
         x
-    }
-    e = {m: Map<String, Int> = %{}
-        m
-    }
-    f = {x}
-    g = {}
-    h = {f: if Some(n) = m { n } else { 0 }, g: 0}
-}
+    end
+    h = {f: if Some(n) = m then n else 0, g: 0}
+end
 
 --------------------------------------------------------------------------------
 
@@ -47,30 +43,13 @@ fn main() {
             (integer))))
       (binding
         (identifier)
-        (body
-          (binding
-            (identifier)
-            (type_identifier)
-            (integer))
-          (identifier)))
-      (binding
-        (identifier)
-        (body
-          (binding
-            (identifier)
-            (generic_type
+        (begin_block
+          (body
+            (binding
+              (identifier)
               (type_identifier)
-              (type_identifier)
-              (type_identifier))
-            (map_construction))
-          (identifier)))
-      (binding
-        (identifier)
-        (body
-          (identifier)))
-      (binding
-        (identifier)
-        (body))
+              (integer))
+            (identifier))))
       (binding
         (identifier)
         (anon_struct
@@ -82,10 +61,8 @@ fn main() {
                   (type_identifier)
                   (identifier))
                 (identifier))
-              (body
-                (identifier))
-              (body
-                (integer))))
+              (identifier)
+              (integer)))
           (anon_struct_field
             (identifier)
             (integer)))))))
@@ -94,15 +71,15 @@ fn main() {
 A punned field, pattern field and named argument
 ================================================================================
 
-fn main() {
+fn main()
     p = Point{x:, y:}
     {x:, y: b} = p
-    r = case p {
+    r = case p
         Point{x:, y: 0} -> x
         {x:} -> x
-    }
+    end
     io.print(show(p, label:))
-}
+end
 
 --------------------------------------------------------------------------------
 

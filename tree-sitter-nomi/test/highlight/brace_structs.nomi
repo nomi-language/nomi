@@ -1,4 +1,4 @@
-fn take(p: {x: Int, y: Int}) -> Int {
+fn take(p: {x: Int, y: Int}) -> Int
     {y: b, x:} = p
     //  ^ variable.parameter
     //     ^ variable.parameter
@@ -8,16 +8,18 @@ fn take(p: {x: Int, y: Int}) -> Int {
     //             ^ variable
     r = {..q, x:}
 
-    case r {
+    case r
         {x: 0, y:} -> y
         // <- type
         //     ^ variable.other.member
         _ -> total
-    }
-}
+    end
+end
 
-fn block_value(a: Int) -> Int {
-    b = { a + 1 }
-    //  ^ punctuation.bracket
+fn block_value(a: Int) -> Int
+    b = begin
+        a + 1
+    end
+
     b
-}
+end
