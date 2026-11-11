@@ -315,6 +315,13 @@ type FileBodies struct {
 	// run-time types, or, over a type parameter, the bound each instance
 	// resolves. Nil until the first record.
 	Operators map[*ast.Binary]*OperatorUse
+	// Coercions maps each expression of a concrete type, or of a type
+	// parameter bounded by the interface, checked against an interface
+	// type to the interface value it becomes: the interface, the value's
+	// type and the impl (coercions.go). A call's receiver and a source at
+	// an `Iter<T>` position are not coercions. The IR builder makes each
+	// interface value from this record. Nil until the first record.
+	Coercions map[ast.Node]*Coercion
 	// DefaultedRefs maps each declared function named as a value where a
 	// function of fewer parameters is expected (defaultFilledFuncValue)
 	// to the slots a call of that shorter value fills from the function's

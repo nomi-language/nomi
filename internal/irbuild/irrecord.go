@@ -185,16 +185,14 @@ func (bl *irScalarBuilder) structMergeVals(k kind, base ir.Temp, lit *ast.Struct
 		if !ok {
 			return nil, nil, false
 		}
-		if vk != fk && bl.g.irBoxedErasure(fk, vk) {
-			// Boxed, as the literal boxes it; see structMakeOf.
-			names[i], vals[i] = f.Name, bl.eraseBoxed(f.Value, v, fk, vk)
-			continue
-		}
-		if vk != fk && bl.g.irErases(fk, vk) {
-			// A concrete implementer at an interface-typed field, admitted
-			// as the literal admits it; see structMakeOf.
-			names[i], vals[i] = f.Name, v
-			continue
+		if vk != fk && irExistentialKind(fk) {
+			// A concrete implementer at an interface-typed field, the
+			// interface value the checker recorded, as the literal makes
+			// it; see structMakeOf.
+			if cv, _, how := bl.coerceRecorded(f.Value, v, vk, fk); how != irNotCoerced {
+				names[i], vals[i] = f.Name, cv
+				continue
+			}
 		}
 		v, vk, ok = bl.coerceEmpty(f.Value, v, vk, fk)
 		if !ok || vk != fk {

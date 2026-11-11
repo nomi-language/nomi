@@ -25,7 +25,6 @@ package irbuild
 // declines the comparison. `!=` is `ir.Not` over the same answer.
 
 import (
-	"cmp"
 	"slices"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -720,84 +719,6 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 		}
 	}
 	return impls, len(impls) != 0 || boxed, true
-}
-
-// checkedErasures is, per interface of the program, the kinds of the values
-// the checker typed at a position expecting a value of that interface in
-// this unit's source (analysis.FileAnalysis.ExpectedTypes): what a body of
-// the unit may box into it. Read once per gen from the record, so the
-// answer does not depend on which bodies are lowered first. A value whose
-// type names a type parameter (in a generic body) is
-// left out; its instances are typed at their own call sites.
-//
-// The interfaces, and each one's kinds, are in source order of the value
-// that first entered it, not the record's map order: the answer orders a
-// Render's impls (existentialDebugImpls), which are encoded, so a map order
-// here would make a lowering's bytes differ from one process to the next.
-func (g *gen) checkedErasures() []checkedErasure {
-	if g.erasures != nil {
-		return g.erasures
-	}
-	g.erasures = []checkedErasure{}
-	fa := g.srcFA()
-	if fa == nil {
-		return g.erasures
-	}
-	type entry struct {
-		want, have         analysis.Type
-		line, col          int
-		node, haveT, wantT string
-	}
-	var entries []entry
-	for n, want := range fa.ExpectedTypes {
-		if _, isIface := irResolvedType(want).(*analysis.InterfaceType); !isIface {
-			continue
-		}
-		have := fa.ExprTypes[n]
-		if have == nil {
-			continue
-		}
-		if _, isIface := irResolvedType(have).(*analysis.InterfaceType); isIface || analysis.ContainsTypeParam(have) || analysis.ContainsTypeParam(want) {
-			continue
-		}
-		line, col := nodePos(n)
-		entries = append(entries, entry{want: want, have: have, line: line, col: col,
-			node: n.NodeType(), haveT: have.String(), wantT: want.String()})
-	}
-	slices.SortFunc(entries, func(a, b entry) int {
-		return cmp.Or(cmp.Compare(a.line, b.line), cmp.Compare(a.col, b.col),
-			cmp.Compare(a.node, b.node), cmp.Compare(a.wantT, b.wantT), cmp.Compare(a.haveT, b.haveT))
-	})
-	at := map[*ifaceDef]int{}
-	seen := map[*ifaceDef]map[kind]bool{}
-	for _, e := range entries {
-		wk := g.project(e.want)
-		if !irExistentialKind(wk) || wk.iface == nil {
-			continue
-		}
-		hk := g.project(e.have)
-		if hk.tag == tagInvalid || irExistentialKind(hk) {
-			continue
-		}
-		i, ok := at[wk.iface]
-		if !ok {
-			i = len(g.erasures)
-			at[wk.iface] = i
-			g.erasures = append(g.erasures, checkedErasure{iface: wk.iface})
-			seen[wk.iface] = map[kind]bool{}
-		}
-		if !seen[wk.iface][hk] {
-			seen[wk.iface][hk] = true
-			g.erasures[i].kinds = append(g.erasures[i].kinds, hk)
-		}
-	}
-	return g.erasures
-}
-
-// checkedErasure is the kinds checkedErasures found entering one interface.
-type checkedErasure struct {
-	iface *ifaceDef
-	kinds []kind
 }
 
 // recordedPreludeKind is the instance of a's prelude enum the checker

@@ -230,7 +230,7 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
 // References with each reference's CallType and DispatchImpl,
-// Operators, CallDefaults, HoleDisplays, the `?` markers), and returns each place a record is
+// Operators, CallDefaults, HoleDisplays, Coercions, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
@@ -300,12 +300,26 @@
 // each instance. A declared type whose impls the index cannot narrow to
 // one is left unrecorded, and the verifier reports it.
 //
+// An expression of a concrete type checked against an interface type
+// becomes an interface value, and has a record of it (coercions.go,
+// Coercions): the interface with its type arguments, the value's type and
+// the impl block the checker selects for the pair (implCandidates). The
+// records are made once the file's bodies are checked and its variables
+// closed, from the types the checker settled. Two such expressions are no
+// coercion and have none: the receiver of a call of an interface function
+// (`Hashable.hash(1.5)`, a pipe's subject in that slot, the collection of
+// `x in c`), which the call passes to the impl it reaches, and a source at
+// an `Iter<T>` position, which the callee receives as a view over the
+// source (`ir.IterView`), not as an interface value; the census lists the
+// latter apart. The IR builder makes a written expression's interface
+// value from its record alone (internal/irbuild, irboxed.go).
+//
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
 // any call or expression without a closed record, derived bodies included,
 // and on each implicit operation the checker records (gatedImplicit: a
 // call leaving defaulted parameters out, an interpolation hole, an
-// operator).
+// operator, a value entering an interface).
 // TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
 // with examples, the implicit operations included, which nothing gates

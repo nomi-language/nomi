@@ -663,6 +663,10 @@ type gen struct {
 	// erasures is checkedErasures' answer, read once from the checker's
 	// record of this unit's source.
 	erasures []checkedErasure
+	// coercionsAt indexes coercionsFA's Coercions by position, for a copy
+	// of a written expression (coercionAt).
+	coercionsFA *analysis.FileAnalysis
+	coercionsAt map[irCoercionPos]*analysis.Coercion
 	// stdProgCaller is, in a std instance gen, the program's gen whose call
 	// asked for the instance. A std interface held as a value in the
 	// instance's signature or body is that gen's def, and its dispatch

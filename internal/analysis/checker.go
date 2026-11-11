@@ -1636,6 +1636,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.settleCallDefaults()
 	c.recordHoleDisplays()
 	c.recordOperatorUses()
+	c.recordCoercions(nodes)
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
 

@@ -32,8 +32,8 @@ func (v ElabViolation) String() string {
 // fa analyzed, whose top-level declarations are nodes, and returns every
 // place it did not. It reads only what the checker recorded (ExprTypes,
 // ExpectedTypes, References and each reference's CallType and
-// DispatchImpl, Operators, CallDefaults, HoleDisplays, the `?` markers)
-// and changes nothing.
+// DispatchImpl, Operators, CallDefaults, HoleDisplays, Coercions, the `?`
+// markers) and changes nothing.
 // vmhost's TestElaborationGate fails on its call and expression categories,
 // in derived bodies too (the analysis package doc, "Elaboration").
 //
@@ -61,12 +61,14 @@ func (v ElabViolation) String() string {
 //     comparison by shape, a dispatch on two interface values, or a type
 //     parameter's bound), each `?` and `!` has its marker, and a call
 //     that leaves defaulted parameters out has the record of what fills
-//     them (CallDefaults; a pipe stage's subject fills a slot), and each
+//     them (CallDefaults; a pipe stage's subject fills a slot), each
 //     interpolation hole has the record of how its value renders
-//     (HoleDisplays). Interface boxing, where an expression of a concrete
-//     type is checked against an interface type, is not recorded as an
-//     operation (both ends are recorded, the conversion is not), and is
-//     listed so a census counts it.
+//     (HoleDisplays), and an expression of a concrete type checked against
+//     an interface type has the record of the interface value it becomes
+//     (Coercions), unless it is the receiver of a call of an interface
+//     function. A source checked against an `Iter<T>` position, which the
+//     callee receives as a view over the source, is not recorded as an
+//     operation, and is listed so a census counts it.
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -114,6 +116,7 @@ type ElabCounts struct {
 // value expressions, calls and generic calls it checked.
 func VerifyElaborationCounting(fa *FileAnalysis, nodes []ast.Node) ([]ElabViolation, ElabCounts) {
 	v := &elabVerifier{fa: fa, scopes: map[ast.Node]map[*TypeParam_]bool{}, names: map[ast.Node]map[string]bool{}, callees: map[ast.Node]bool{}, labels: map[ast.Node]string{}}
+	v.receivers = coercionReceivers(fa, nodes)
 	for _, top := range nodes {
 		v.assignScopes(top, nil, nil, "")
 	}
@@ -145,9 +148,13 @@ type elabVerifier struct {
 	labels map[ast.Node]string
 	// stage marks the pipe stages the walk found: a stage's subject fills
 	// the call's first slot.
-	stage  map[ast.Node]bool
-	out    []ElabViolation
-	counts ElabCounts
+	stage map[ast.Node]bool
+	// receivers are the arguments calls of interface functions pass as
+	// their receivers (coercionReceivers): checked against the interface,
+	// and no coercion.
+	receivers map[ast.Node]bool
+	out       []ElabViolation
+	counts    ElabCounts
 }
 
 // assignScopes records the type parameters in scope at n and below it.
@@ -321,13 +328,28 @@ func (v *elabVerifier) checkExpr(n ast.Node) {
 	if cat, why := v.openness(n, t); cat != "" {
 		v.report(n, "expr", "expr: "+cat, exprLabel(n)+": "+why)
 	}
-	if exp, ok := v.fa.ExpectedTypes[n]; ok && exp != nil {
-		if _, iface := resolveTypeVar(exp).(*InterfaceType); iface && concreteType(t) {
-			v.report(n, "implicit", "implicit: interface boxing not recorded",
-				fmt.Sprintf("%s: %s as %s", exprLabel(n), resolveTypeVar(t), resolveTypeVar(exp)))
+	if exp, ok := v.fa.ExpectedTypes[n]; ok && exp != nil && !v.receivers[n] {
+		if it, iface := resolveTypeVar(exp).(*InterfaceType); iface && concreteType(t) {
+			what := fmt.Sprintf("%s: %s as %s", exprLabel(n), resolveTypeVar(t), it)
+			switch {
+			case isStdIterType(it):
+				v.report(n, "implicit", ElabIterViewUnrecorded, what)
+			case v.fa.Coercions[n] == nil:
+				v.report(n, "implicit", ElabBoxingUnrecorded, what)
+			}
 		}
 	}
 }
+
+// ElabBoxingUnrecorded is the category of an expression of a concrete type
+// checked against an interface with no record of the coercion
+// (FileAnalysis.Coercions).
+const ElabBoxingUnrecorded = "implicit: interface boxing not recorded"
+
+// ElabIterViewUnrecorded is the category of a source checked against an
+// `Iter<T>` position. The callee receives a view over the source, not an
+// interface value, and no record names the view.
+const ElabIterViewUnrecorded = "implicit: Iter view not recorded"
 
 // openness classifies t at n: "" when closed, else a category and the
 // detail.
@@ -628,7 +650,7 @@ func (v *elabVerifier) checkInterfaceCall(n *ast.Call, name string, sym *Symbol)
 	// self type (a bare type parameter in its declaration). A method with
 	// none (`check(statics)` in CheckedLiteral's default) has its receiver
 	// in the type that qualifies it, or the enclosing default's own self.
-	recv := v.interfaceReceiverIndex(sym, n)
+	recv := interfaceSelfIndex(v.fa, sym)
 	if recv < 0 || recv >= len(n.Args) {
 		if sym.CallReceiver != "" && !v.names[n][sym.CallReceiver] {
 			v.report(n, "call", "call: interface method on a concrete type, no impl recorded", name)
@@ -641,43 +663,6 @@ func (v *elabVerifier) checkInterfaceCall(n *ast.Call, name string, sym *Symbol)
 	}
 	v.report(n, "call", "call: interface method on a concrete receiver, no impl recorded",
 		fmt.Sprintf("%s on %s", name, resolveTypeVar(at)))
-}
-
-// interfaceReceiverIndex is the index of the argument an interface
-// method call passes its self in: the method's first parameter of the
-// interface's self type. It is -1 when the method takes no self, and 0
-// when the interface cannot be found.
-func (v *elabVerifier) interfaceReceiverIndex(sym *Symbol, n *ast.Call) int {
-	base := sym
-	for base.Resolved != nil && base.Resolved != base {
-		base = base.Resolved
-	}
-	if base.OwningInterface == "" || v.fa.ModuleScope == nil {
-		return 0
-	}
-	isym := v.fa.ModuleScope.Lookup(base.OwningInterface)
-	for isym != nil && isym.Resolved != nil && isym.Resolved != isym {
-		isym = isym.Resolved
-	}
-	if isym == nil {
-		return 0
-	}
-	it, ok := isym.Type.(*InterfaceType)
-	if !ok || it.SelfParam == nil {
-		return 0
-	}
-	for _, m := range it.Methods {
-		if m.Name != base.Name {
-			continue
-		}
-		for i, p := range m.Params {
-			if p == Type(it.SelfParam) {
-				return i
-			}
-		}
-		return -1
-	}
-	return 0
 }
 
 // elabMatch binds each type parameter in param to the part of arg at the

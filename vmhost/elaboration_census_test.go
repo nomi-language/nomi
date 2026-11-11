@@ -119,13 +119,15 @@ func TestElaborationGate(t *testing.T) {
 }
 
 // gatedImplicit are the implicit operations the checker records, which
-// TestElaborationGate holds to zero.
+// TestElaborationGate holds to zero: a call leaving defaulted parameters
+// out (CallDefaults) and a value entering an interface (Coercions).
 var gatedImplicit = map[string]bool{
 	analysis.ElabDefaultsUnrecorded: true,
 	analysis.ElabDisplayUnrecorded:  true,
 	analysis.ElabOperatorNominal:    true,
 	analysis.ElabOperatorStructural: true,
 	analysis.ElabOperatorTypeParam:  true,
+	analysis.ElabBoxingUnrecorded:   true,
 }
 
 // elabRepositoryGroups is every group of programs this repository holds,
