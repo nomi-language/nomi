@@ -144,7 +144,8 @@
 // structurally, and a declared type or a std container calls its impl
 // (std's instance for a container, `qualImplPlan` for a declared type).
 // The route is the record's; the builder declines a record its lowered
-// kind does not fit. A hole of a type parameter, and a value no hole holds
+// kind does not fit. A hole of a type parameter or of an interface
+// default's `self`, and a value no hole holds
 // (`io.print(x)`, `Display.to_string` over a tuple, ParseFields' texts, the
 // error `main` returns), renders by `kindDisplay`, the checker's rule over
 // the lowered kind. The universal Debug of a block-local type is

@@ -102,6 +102,43 @@ fn main() {
 	}
 }
 
+// A hole of `self` in a bounded default renders by the implementor's impl,
+// alone, as a part of a tuple and of an anonymous struct: the checker
+// records `self` as the instance's rendering, not as an interface value.
+func TestDefaultSelfBound_HolesOfSelfRenderByTheImplementor(t *testing.T) {
+	got := runSiblingProgram(t, map[string]string{"main.nomi": `import std::io
+
+interface Scale {
+    fn unit(value: self) -> String
+
+    fn format(value: self) -> String where self: Display {
+        "${value} ${unit(value)} ${(value, 1)} ${{v: value}}"
+    }
+}
+
+type Grams Int
+
+impl Display for Grams {
+    fn to_string(Grams(n)) -> String {
+        "${n}"
+    }
+}
+
+impl Scale for Grams {
+    fn unit(_g: Grams) -> String {
+        "g"
+    }
+}
+
+fn main() {
+    io.print(Scale.format(Grams(250)))
+}
+`})
+	if want := "250 g (250, 1) {v: 250}\n"; got != want {
+		t.Fatalf("output %q, want %q", got, want)
+	}
+}
+
 // A default that uses only its own interface's functions and Debug needs no
 // bound, and a marker interface still bounds a generic function.
 func TestDefaultSelfBound_UnboundedDefaultsStayAdmitted(t *testing.T) {

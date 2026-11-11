@@ -235,28 +235,28 @@ T example.com/search tags=[go, nomi]
 T a+b%2Bc
 T Err(invalid URL escape "%zz")
 T
-C cheat-sheet.md:L116
+C cheat-sheet.md:L123
 E 0
 N 1
 H f62a4e116d20a85d0facc6a4ca0eb339c7bf6026b105281ca9f0d979bd0036db
 T ok literals
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L190
+C cheat-sheet.md:L197
 E 0
 N 1
 H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L305
+C cheat-sheet.md:L312
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L392
+C cheat-sheet.md:L399
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
@@ -270,14 +270,14 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L433
+C cheat-sheet.md:L440
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
 T 9
 T 12
 T
-C cheat-sheet.md:L496
+C cheat-sheet.md:L503
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -286,7 +286,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L560
+C cheat-sheet.md:L567
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -2045,10 +2045,10 @@ T
 C http.md:L65
 E 0
 N 0
-H 5d4204d005a988f9643643701830d880c5420bb564735b7dcde155982e962863
+H bb68a16b66938e8a0af649b7b75d72c15189a20f162ecda134bec34a4e603657
 T dbg line 14: Response.text(found) = Ok("user 7")
 T dbg line 15: Router.serve(router, http_testing.request(.Get, "/users/ann")).status = Status(404)
-T dbg line 16: "${Route.path_with(user, .{id: 8})}" = "/users/8"
+T dbg line 16: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
 C http.md:L722
 E 0
@@ -2073,10 +2073,10 @@ T
 C input-and-output.md:L20
 E 0
 N 0
-H cf0eb59aac4891a097be19ffb5774b8919478e97cdc2bea773e732c5decd9e5d
+H 59020021ab0f7aafd7072299bd3a69a05a5a5bfd5843f2b40e90bd9d8bb31cb1
 T hello
 T no newline, so this continues the line
-T .{langs: ["en", "fr"], name: "Ada"}
+T {langs: ["en", "fr"], name: "Ada"}
 T (1, x)
 T
 C input-and-output.md:L56
@@ -2251,9 +2251,9 @@ T
 C json-and-dynamic.md:L57
 E 0
 N 0
-H 43475185830cefa1b49991c1ff0f1a25f1d5349e2a3d2a3474b59b20097c91c1
+H 381e6f0ed85b05def937ede387ee096156e04175f61daf55aecdc452648de7e5
 T dbg line 5: reply = "{\"error\":\"no todo 99\"}"
-T dbg line 8: todo = .{order: None, title: "milk"}
+T dbg line 8: todo = {order: None, title: "milk"}
 T
 C json-and-dynamic.md:L99
 E 0
@@ -2455,11 +2455,11 @@ T
 C money.md:L17
 E 0
 N 0
-H f0fbaec564d06bfb5b40267713b5be6705eb68f94d660e1d2894e13483516f00
+H faab8761ee7c84d6a7c725077aa25377ef91d725ba367e03d36505c97f61a2e4
 T 19.99 USD
 T dbg line 10: price.amount = 19.99d
 T dbg line 11: price.currency = Currency`USD`
-T dbg line 15: Money{amount, currency: Currency`USD`} == price = True
+T dbg line 15: Money{amount:, currency: Currency`USD`} == price = True
 T
 C money.md:L173
 E 0
@@ -2812,23 +2812,23 @@ T
 C structs-enums-distinct.md:L114
 E 0
 N 0
-H 96c7fdc741cc52812e2b323c43bbca810352857e68f4d43a3b9cd7d4a1cc8f1e
-T dbg line 3: point = .{x: 10, y: 20}
+H 2181111a89a7011c81911202d1c2ed31bb5d4e0bf98ce6f5c2fbfa4bbdf0d8bc
+T dbg line 3: point = {x: 10, y: 20}
 T dbg line 4: point.x + point.y = 30
 T
 C structs-enums-distinct.md:L138
 E 0
 N 0
-H ea4754dd8e0ff410c781a49f2188c4ec5426ab5cfd0799ed5305849ab3c04ee9
+H 348203f0da7d36bed74be6f9022185d4c8db38c4c513e01d8db3672117c4c392
 T dbg line 9: older = User{name: "Alice", age: 31}
-T dbg line 12: .{..point, x: 9} = .{x: 9, y: 20}
-T dbg line 16: .{..alice, age} = User{name: "Alice", age: 32}
+T dbg line 12: {..point, x: 9} = {x: 9, y: 20}
+T dbg line 16: {..alice, age:} = User{name: "Alice", age: 32}
 T
 C structs-enums-distinct.md:L170
 E 0
 N 0
-H 085ea4d8524e716160eb65267783539e4dc94a730f9ecb772ff5ecb4ac4088fc
-T dbg line 13: .{..ada, address: .{.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+H 9699ddac9013cc68d4ef4c1fa5f7b9115d51c6d5fd4634138d92bc67115848dd
+T dbg line 13: {..ada, address: {.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
 T
 C structs-enums-distinct.md:L210
 E 0

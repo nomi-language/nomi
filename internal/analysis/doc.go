@@ -286,8 +286,10 @@
 // renders each part by its own record; a declared type or a std container
 // renders through its `impl Display`, which the record names with its
 // file; an interface value renders through the impl of the value it
-// holds. A hole of a type parameter records only that: the IR builder
-// renders it at each instance by the same rule over the instance's kind.
+// holds. A hole of a type parameter, or of the `self` of an interface
+// default (an InterfaceType marked DefaultSelf, which is the implementor
+// and not an interface value), records only that: the IR builder renders
+// it at each instance by the same rule over the instance's kind.
 //
 // Each binary operator over a value that is not a primitive has a record
 // of what it means (operator_uses.go, Operators), made once the file's

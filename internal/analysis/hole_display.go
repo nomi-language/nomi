@@ -29,8 +29,10 @@ const (
 	// of the value it holds, which the running program finds.
 	DisplayInterface
 	// DisplayTypeParam is a value of a type parameter of the enclosing
-	// declaration, which its `Display` bound renders. The rendering is
-	// its instance's: the IR builder resolves it at each instance.
+	// declaration, which its `Display` bound renders, or the `self` of an
+	// interface default, which its `where self: Display` bound renders.
+	// The rendering is its instance's: the IR builder resolves it at each
+	// instance.
 	DisplayTypeParam
 )
 
@@ -100,6 +102,13 @@ func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
 		r.Form = DisplayTypeParam
 		return r
 	case *InterfaceType:
+		if tt.DefaultSelf {
+			// The `self` of an interface default is the implementor, which
+			// the default is lowered for: its rendering is the instance's,
+			// as a type parameter's is.
+			r.Form = DisplayTypeParam
+			return r
+		}
 		r.Form = DisplayInterface
 		return r
 	case *TupleType:
