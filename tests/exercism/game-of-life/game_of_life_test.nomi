@@ -1,6 +1,6 @@
 import game_of_life.tick
 
-test "tick" {
+test "tick"
     [
         ("empty matrix", #[], #[]),
         (
@@ -57,7 +57,7 @@ test "tick" {
             ],
         ),
     ]
-    |> subtests (description, board, expected), description {
+    |> subtests (description, board, expected), description
         assert tick(board) == expected
-    }
-}
+    end
+end

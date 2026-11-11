@@ -724,11 +724,11 @@ func reservedNameRemedy(kind, name string) (article, remedy string) {
 	renamed := "My" + name
 	switch kind {
 	case "struct":
-		return "a", fmt.Sprintf("pick a different name (e.g. `struct %s { ... }`)", renamed)
+		return "a", fmt.Sprintf("pick a different name (e.g. `struct %s`)", renamed)
 	case "enum":
-		return "an", fmt.Sprintf("pick a different name (e.g. `enum %s { ... }`)", renamed)
+		return "an", fmt.Sprintf("pick a different name (e.g. `enum %s`)", renamed)
 	case "interface":
-		return "an", fmt.Sprintf("pick a different name (e.g. `interface %s { ... }`)", renamed)
+		return "an", fmt.Sprintf("pick a different name (e.g. `interface %s`)", renamed)
 	case "typealias":
 		return "a", fmt.Sprintf("pick a different name (e.g. `typealias %s ...`)", renamed)
 	}

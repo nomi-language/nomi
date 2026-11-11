@@ -52,10 +52,6 @@ type Parser struct {
 	// soft holds every error softError was handed, including those of a
 	// parse later rewound, so ParseAll can tell a soft error in its list.
 	soft map[errorKey]bool
-	// lambdaHeads maps a lambda whose body is one expression, ending a
-	// line, to the token indexes of its `fn` and its `->`
-	// (continuedLambdaArg).
-	lambdaHeads map[*ast.Lambda][2]int
 	// blockDepth counts the blocks whose statements are being parsed, so
 	// a top-level-only modifier (`pub`, `export`) inside one is refused.
 	blockDepth int
@@ -538,9 +534,9 @@ func (p *Parser) recoverStmtInBlock(from int, err error) *ast.ErrorNode {
 		pe = ParseError{Line: tok.Line, Col: tok.Col, Message: err.Error()}
 	}
 	p.recovered = append(p.recovered, pe)
-	// The brackets the damaged statement opened before the error and has
-	// not closed: in `x = case v { n -> n |> tap 1 }` the error is inside
-	// the case's `{`, so the `}` after it closes the case, not the block.
+	// The brackets and bodies the damaged statement opened before the
+	// error and has not closed: in `x = case v` with an arm below that
+	// fails, the `end` after it closes the case, not the enclosing body.
 	var open []token.TokenType
 	for i := from; i < p.pos && i < len(p.tokens); i++ {
 		switch t := p.tokens[i].Type; t {
@@ -549,6 +545,14 @@ func (p *Parser) recoverStmtInBlock(from int, err error) *ast.ErrorNode {
 		case token.RBRACE, token.RPAREN, token.RBRACKET:
 			if len(open) > 0 && open[len(open)-1] == openerOf(t) {
 				open = open[:len(open)-1]
+			}
+		case token.END:
+			if len(open) > 0 && isBodyOpener(open[len(open)-1]) {
+				open = open[:len(open)-1]
+			}
+		default:
+			if b, ok := p.bodyOpenerAt(i, open); ok {
+				open = append(open, b)
 			}
 		}
 	}
@@ -566,21 +570,35 @@ skip:
 		switch t := p.peek().Type; t {
 		case token.LBRACE, token.LPAREN, token.LBRACKET:
 			open = append(open, t)
-		case token.RBRACE, token.RPAREN, token.RBRACKET:
-			if len(open) == 0 || open[len(open)-1] != openerOf(t) {
+		case token.RBRACE, token.RPAREN, token.RBRACKET, token.END:
+			if t == token.END {
+				if len(open) == 0 || !isBodyOpener(open[len(open)-1]) {
+					// Closes an enclosing body, not anything the damaged
+					// statement opened. Leave it for the caller.
+					break skip
+				}
+			} else if len(open) == 0 || open[len(open)-1] != openerOf(t) {
 				// Closes an enclosing construct, not anything the
 				// damaged statement opened. Leave it for the caller.
 				break skip
 			}
 			open = open[:len(open)-1]
 			carried = min(carried, len(open))
+		case token.ELSE:
+			if len(open) == 0 {
+				// An enclosing `if`'s next branch.
+				break skip
+			}
+			if b, ok := p.bodyOpenerAt(p.pos, open); ok {
+				open = append(open, b)
+			}
 		case token.NEWLINE, token.SEMICOLON:
-			// A `(` or `[` opened before the error holds no statements, so
-			// it ends at the line's end: in `let = (` above more lines the
-			// `(` may never be closed, and counting it would take the rest
-			// of the block into the damaged run. A `{` the error is inside,
-			// a case's or a lambda's, holds lines and keeps them.
-			for carried > 0 && carried == len(open) && open[len(open)-1] != token.LBRACE {
+			// A `(` or `[` opened before the error holds no statements, so it
+			// ends at the line's end: in `let = (` above more lines the `(`
+			// may never be closed, and counting it would take the rest of
+			// the block into the damaged run. A body the error is inside, a
+			// case's or a lambda's, holds lines and keeps them.
+			for carried > 0 && carried == len(open) && !isBodyOpener(open[len(open)-1]) {
 				open = open[:len(open)-1]
 				carried--
 			}
@@ -594,9 +612,16 @@ skip:
 			token.EXPORT, token.ONCE, token.TEST:
 			if len(open) == 0 {
 				// A top-level keyword at block depth means the block's
-				// `}` is missing. Stop here so the block can close
+				// `end` is missing. Stop here so the block can close
 				// itself and the declaration that follows still parses.
 				break skip
+			}
+			if b, ok := p.bodyOpenerAt(p.pos, open); ok {
+				open = append(open, b)
+			}
+		default:
+			if b, ok := p.bodyOpenerAt(p.pos, open); ok {
+				open = append(open, b)
 			}
 		}
 		p.advance()
@@ -621,6 +646,61 @@ skip:
 		EndLine: span.EndLine,
 		EndCol:  span.EndCol,
 	}
+}
+
+// Recovery counts the bodies a damaged run opens, so the `end` that closes
+// one is not taken for the enclosing body's. These stand for them on its
+// stack of open brackets: an `if`'s block form, whose `else` opens nothing,
+// and any other body closed by `end`.
+const (
+	openThenBody = token.THEN
+	openEndBody  = token.END
+)
+
+func isBodyOpener(t token.TokenType) bool {
+	return t == openThenBody || t == openEndBody
+}
+
+// bodyOpenerAt reports whether the token at i opens a body closed by `end`,
+// by the tokens around it alone: `case`, `begin`, a `then`, a lambda's `->`
+// or a binding's `else` that ends its line, `concurrent` alone on its line,
+// and a declaration keyword starting a line. Resilient mode only.
+func (p *Parser) bodyOpenerAt(i int, open []token.TokenType) (token.TokenType, bool) {
+	t := p.tokens[i]
+	endsLine := i+1 >= len(p.tokens) || p.tokens[i+1].Type == token.NEWLINE ||
+		p.tokens[i+1].Type == token.COMMENT || p.tokens[i+1].Type == token.EOF || p.tokens[i+1].Line > t.Line
+	switch t.Type {
+	case token.CASE, token.BEGIN:
+		return openEndBody, true
+	case token.THEN:
+		if endsLine {
+			return openThenBody, true
+		}
+	case token.ELSE:
+		if endsLine && (len(open) == 0 || open[len(open)-1] != openThenBody) {
+			return openEndBody, true
+		}
+	case token.ARROW:
+		if !endsLine {
+			return 0, false
+		}
+		for j := i - 1; j >= 0 && p.tokens[j].Line == t.Line; j-- {
+			if p.tokens[j].Type == token.FN {
+				return openEndBody, true
+			}
+		}
+	case token.IDENT:
+		if t.Lexeme == "concurrent" && endsLine {
+			return openEndBody, true
+		}
+	case token.STRUCT, token.ENUM, token.INTERFACE, token.IMPL, token.TEST:
+		return openEndBody, true
+	case token.FN:
+		if i+2 < len(p.tokens) && p.tokens[i+1].Type == token.IDENT && (p.tokens[i+2].Type == token.LPAREN || p.tokens[i+2].Type == token.LT) {
+			return openEndBody, true
+		}
+	}
+	return 0, false
 }
 
 // openerOf is the opening bracket a closing one closes.
@@ -689,7 +769,7 @@ func (p *Parser) rejectDecorator() error {
 	case "derive":
 		return errorAt(name.Line, name.Col, "`@derive` is not supported; declare a derived conformance with `derive Iface for Type`")
 	case "impl":
-		return errorAt(name.Line, name.Col, "`@impl` is not supported; write implementation functions inside `impl Interface for Type { ... }` blocks")
+		return errorAt(name.Line, name.Col, "`@impl` is not supported; write implementation functions inside `impl Interface for Type` blocks")
 	}
 	if name.Line == at.Line && isWordLexeme(name.Lexeme) {
 		return errorAt(at.Line, at.Col, "`@%s` is not supported: Nomi has no decorators", name.Lexeme)
@@ -1532,7 +1612,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	// In a body `group` is an ordinary name, but a name followed on its
 	// line by a string starts no statement, so `group "name"` there is a
 	// misplaced group. It is read as one, as a nested `test` is.
-	if p.blockDepth > 0 && p.atGroupStart() && p.peekAt(1).Type != token.LBRACE {
+	if p.blockDepth > 0 && p.atGroupStart() && p.peekAt(1).Type != token.NEWLINE {
 		tok := p.peek()
 		p.softError(ParseError{Line: tok.Line, Col: tok.Col, Message: nestedGroupMessage})
 		return p.parseTestDecl()
@@ -1631,7 +1711,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				if err != nil {
 					return nil, err
 				}
-				return p.withBindingElse(savedPos, &ast.StructDestructure{Fields: fields, Value: val, Line: line, Col: col}, val, line, col)
+				return p.withBindingElse(savedPos, &ast.StructDestructure{Fields: fields, Value: val, Line: line, Col: col}, val, line, col, false)
 			}
 		}
 
@@ -1700,7 +1780,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			return p.withBindingElse(savedPos, &ast.TupleDestructure{Bindings: bindings, Discards: discards, Value: val, Line: line, Col: col}, val, line, col)
+			return p.withBindingElse(savedPos, &ast.TupleDestructure{Bindings: bindings, Discards: discards, Value: val, Line: line, Col: col}, val, line, col, false)
 		}
 
 		// Not a tuple destructure — restore position
@@ -1744,7 +1824,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 						Value:        value,
 						Line:         typeLine,
 						Col:          typeCol,
-					}, value, typeLine, typeCol)
+					}, value, typeLine, typeCol, true)
 				}
 			}
 			p.pos = savedPos
@@ -1786,7 +1866,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			Value:          value,
 			Line:           tok.Line,
 			Col:            tok.Col,
-		}, value, tok.Line, tok.Col)
+		}, value, tok.Line, tok.Col, false)
 	}
 
 	// Any other pattern followed by `=`: `Ok((w, h)) = parse(text) else { ... }`.
@@ -2657,47 +2737,18 @@ func (p *Parser) parsePipeIfStage(left ast.Node, pipeTok token.Token, leadingFor
 	p.advance() // consume IF
 
 	var condition ast.Node
-	if p.atEnd() || p.peek().Type != token.LBRACE {
+	if p.atEnd() || p.peek().Type != token.THEN {
 		var err error
 		condition, err = p.parseExpr(1)
 		if err != nil {
 			return nil, err
 		}
 	}
-
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' after if condition")
-	}
-	thenNode, err := p.parseBlock()
+	ifNode, err := p.parseIfBranches(tok, nil, nil, false)
 	if err != nil {
 		return nil, err
 	}
-
-	var elseNode ast.Node
-	savedPos := p.pos
-	for !p.atEnd() && p.peek().Type == token.NEWLINE {
-		p.advance()
-	}
-	if !p.atEnd() && p.peek().Type == token.ELSE {
-		p.advance()
-		if !p.atEnd() && p.peek().Type == token.IF {
-			elseNode, err = p.parseIf()
-			if err != nil {
-				return nil, err
-			}
-		} else if !p.atEnd() && p.peek().Type == token.LBRACE {
-			elseNode, err = p.parseBlock()
-			if err != nil {
-				return nil, err
-			}
-		} else {
-			return nil, errorAt(tok.Line, tok.Col, "expected '{' or 'if' after else")
-		}
-	} else {
-		p.pos = savedPos
-	}
-
-	ifNode := &ast.If{Cond: nil, Then: thenNode.(*ast.Block), Else: elseNode, StagePrefix: condition != nil, Line: tok.Line, Col: tok.Col}
+	ifNode.StagePrefix = condition != nil
 	p.recordSpan(ifNode, stageStart)
 	for _, tr := range leadingForRight {
 		ifNode.AddLeading(tr)
@@ -2715,49 +2766,17 @@ func (p *Parser) parsePipeCaseStage(left ast.Node, pipeTok token.Token, leadingF
 	p.advance() // consume CASE
 
 	var value ast.Node
-	if p.atEnd() || p.peek().Type != token.LBRACE {
+	if !p.atLineEnd() && !p.atEndWord() {
 		var err error
 		value, err = p.parseExpr(1)
 		if err != nil {
 			return nil, err
 		}
 	}
-
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' after case")
+	branches, endTrivia, err := p.parseCaseBody(tok, true, "case")
+	if err != nil {
+		return nil, err
 	}
-	p.advance()
-
-	var branches []ast.CaseBranch
-	var endTrivia []ast.Trivia
-	for {
-		leading := p.collectLeadingTrivia()
-		if p.atEnd() || p.peek().Type == token.RBRACE {
-			endTrivia = leading
-			break
-		}
-		if p.strayBodyMarker() {
-			continue
-		}
-		branch, err := p.parseCaseBranch(true, "case")
-		if err != nil {
-			return nil, err
-		}
-		var trailing []ast.Trivia
-		if branch.Body != nil {
-			trailing = p.collectTrailingComment(branch.Body.LineNum())
-		}
-		attachTrivia(&branch, leading, trailing)
-		branches = append(branches, branch)
-		for !p.atEnd() && p.peek().Type == token.COMMA {
-			p.advance()
-		}
-	}
-
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '}' to close case expression")
-	}
-	p.advance()
 
 	caseNode := &ast.Case{Value: nil, Branches: branches, StagePrefix: value != nil, Line: tok.Line, Col: tok.Col}
 	p.recordSpan(caseNode, stageStart)
@@ -3054,21 +3073,7 @@ func (p *Parser) parseArgList() (args []ast.Node, end []ast.Trivia, err error) {
 			return args, nil, nil
 		}
 		if p.peek().Type != token.COMMA {
-			continued, err := p.continuedLambdaArg(args[len(args)-1])
-			if err != nil {
-				return nil, nil, err
-			}
-			if continued {
-				p.listAfter(&lc)
-				if !p.atEnd() && p.peek().Type == token.RPAREN {
-					lc.close()
-					p.advance()
-					return args, nil, nil
-				}
-			}
-			if p.atEnd() || p.peek().Type != token.COMMA {
-				return nil, nil, errorAt(p.peek().Line, p.peek().Col, "expected ',' or ')' in argument list")
-			}
+			return nil, nil, errorAt(p.peek().Line, p.peek().Col, "expected ',' or ')' in argument list")
 		}
 		p.advance() // consume COMMA
 		p.listAfter(&lc)
@@ -3300,8 +3305,8 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return &ast.DotVariant{Name: nameTok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
 
 	case token.IDENT, token.PATH:
-		// Contextual keyword: `concurrent { ... }` is the structured-
-		// concurrency scope from spec §16. We can't reserve
+		// Contextual keyword: `concurrent` ending its line opens the
+		// structured-concurrency scope from spec §16, closed by `end`. We can't reserve
 		// `concurrent` as a hard keyword in the lexer because the stdlib
 		// `import std::tasks.{Task, spawn, await}` line — and any
 		// user `import std::tasks.{...}` — relies on `concurrent`
@@ -3309,7 +3314,8 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// lexer producing IDENT and check the lexeme + lookahead here,
 		// mirroring how `open` is contextual inside
 		// interface bodies (and `embeds` after a struct/enum head).
-		if tok.Type == token.IDENT && tok.Lexeme == "concurrent" && p.pos+1 < len(p.tokens) && p.tokens[p.pos+1].Type == token.LBRACE {
+		if tok.Type == token.IDENT && tok.Lexeme == "concurrent" && p.pos+1 < len(p.tokens) &&
+			(p.tokens[p.pos+1].Type == token.NEWLINE || p.tokens[p.pos+1].Type == token.COMMENT && p.tokens[p.pos+1].Line == tok.Line) {
 			return p.parseConcurrentBlock()
 		}
 		// Contextual keyword: `todo` before a reason on its line is the
@@ -3484,15 +3490,11 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return p.parsePercentLit()
 
 	case token.LBRACE:
-		if p.braceOpensStruct(0) {
-			p.advance() // consume LBRACE
-			return p.parseAnonStructLit(tok, p.collectLeadingTrivia())
-		}
-		block, err := p.parseBlockExpr()
-		if err == nil {
-			p.nameOnlyBlock(block.(*ast.Block))
-		}
-		return block, err
+		p.advance() // consume LBRACE
+		return p.parseAnonStructLit(tok, p.collectLeadingTrivia())
+
+	case token.BEGIN:
+		return p.parseBegin()
 
 	case token.LPAREN:
 		return p.parseParenExpr()
@@ -4199,81 +4201,143 @@ func (p *Parser) parseTaggedStringInterp() (ast.Node, error) {
 func (p *Parser) parseIf() (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume IF
+	cond, condPattern, err := p.parseIfCondition()
+	if err != nil {
+		return nil, err
+	}
+	return p.parseIfBranches(tok, cond, condPattern, false)
+}
 
-	var cond ast.Node
-	var condPattern ast.Node
-	var err error
-
-	// First try the refutable-match form. Commit only if a single pattern is
-	// followed by `=`; otherwise restore and parse the ordinary Bool condition.
+// parseIfCondition parses an `if`'s condition up to its `then`: a Bool, or
+// `Pattern = value`, the refutable-match form. The pattern form commits only
+// when a single pattern is followed by `=`.
+func (p *Parser) parseIfCondition() (cond, condPattern ast.Node, err error) {
 	savedPattern := p.mark()
 	if !p.atEnd() && p.canStartPattern() {
 		if pat, patErr := p.parseSinglePattern(); patErr == nil && !p.atEnd() && p.peek().Type == token.EQ {
 			p.advance() // consume EQ
-			// The value after `=` is the head too: in `if x = True {`,
-			// `True {` is the name and the body, not a literal.
-			leave := p.enterHead()
 			cond, err = p.parseExpr(1)
-			leave()
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
-			condPattern = pat
-		} else {
-			p.rewind(savedPattern)
+			return cond, pat, nil
 		}
+		p.rewind(savedPattern)
 	}
+	cond, err = p.parseExpr(1)
+	return cond, nil, err
+}
 
-	if cond == nil {
-		leave := p.enterHead()
-		cond, err = p.parseExpr(1)
-		leave()
-		if err != nil {
-			return nil, err
+// parseIfBranches parses an `if` from its `then`, its condition read. An
+// `if` whose `then` ends its line is the block form: each branch runs on
+// the lines below to the next `else` or to `end`, and an `else if c then`
+// chain shares the one `end`, which only the first `if` of the chain
+// (chained false) consumes. Anything after `then` on its line makes the
+// `if` one inline expression with no `end`, whose `else` stands on the same
+// line (spec §8 *`if`/`else`*).
+func (p *Parser) parseIfBranches(tok token.Token, cond, condPattern ast.Node, chained bool) (*ast.If, error) {
+	if p.atEnd() || p.peek().Type != token.THEN {
+		at := p.peek()
+		if p.atEnd() || at.Type == token.NEWLINE {
+			at = p.lastReal()
 		}
+		return nil, errorAt(at.Line, at.Col, "expected `then` after the `if` condition")
 	}
-
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' after if condition")
+	thenTok := p.peek()
+	p.advance() // consume THEN
+	if !p.atLineEnd() {
+		if chained {
+			next := p.peek()
+			return nil, errorAt(next.Line, next.Col, "an `else if` in an `if` written over several lines ends its line at `then`, with its branch below")
+		}
+		return p.parseInlineIf(tok, thenTok, cond, condPattern)
 	}
-	thenNode, err := p.parseBlock()
+	then, err := p.parseBody(tok, "an `if` branch", stopAtElse, false)
 	if err != nil {
 		return nil, err
 	}
-	then := thenNode.(*ast.Block)
-
-	var elseNode ast.Node
-	// Allow `else` to sit on a new line after the then-block's closing `}`.
-	// A blank line ends the if-expression — only consume plain NEWLINEs.
-	savedElsePos := p.pos
-	for !p.atEnd() && p.peek().Type == token.NEWLINE {
-		p.advance()
-	}
+	n := &ast.If{Cond: cond, CondPattern: condPattern, Then: then, Line: tok.Line, Col: tok.Col}
 	if !p.atEnd() && p.peek().Type == token.ELSE {
+		elseTok := p.peek()
 		p.advance() // consume ELSE
-		if !p.atEnd() && p.peek().Type == token.IF {
-			// else if chain
+		if !p.atEnd() && p.peek().Type == token.IF && p.peek().Line == elseTok.Line {
 			elseStart := p.pos
-			elseNode, err = p.parseIf()
-			if err == nil {
-				p.recordSpan(elseNode, elseStart)
-			}
+			ifTok := p.peek()
+			p.advance() // consume IF
+			c, cp, err := p.parseIfCondition()
 			if err != nil {
 				return nil, err
 			}
-		} else if !p.atEnd() && p.peek().Type == token.LBRACE {
-			elseNode, err = p.parseBlock()
+			inner, err := p.parseIfBranches(ifTok, c, cp, true)
 			if err != nil {
 				return nil, err
 			}
+			p.recordSpan(inner, elseStart)
+			n.Else = inner
 		} else {
-			return nil, errorAt(tok.Line, tok.Col, "expected '{' or 'if' after else")
+			if !p.atLineEnd() {
+				next := p.peek()
+				return nil, errorAt(next.Line, next.Col, "`else` ends its line in an `if` written over several lines, with its branch below; an inline `if c then a else b` stands on one line")
+			}
+			els, err := p.parseBody(tok, "an `else` branch", stopAtEnd, false)
+			if err != nil {
+				return nil, err
+			}
+			n.Else = els
 		}
-	} else {
-		p.pos = savedElsePos
 	}
+	if chained {
+		return n, nil
+	}
+	if _, err := p.expectEnd(tok, "the `if`"); err != nil {
+		return nil, err
+	}
+	return n, nil
+}
 
-	return &ast.If{Cond: cond, CondPattern: condPattern, Then: then, Else: elseNode, Line: tok.Line, Col: tok.Col}, nil
+// parseInlineIf parses the inline form after its `then`: the branch, and an
+// `else` on the same line whose branch extends as far right as an
+// expression does, or an inline `else if`.
+func (p *Parser) parseInlineIf(tok, thenTok token.Token, cond, condPattern ast.Node) (*ast.If, error) {
+	node, err := p.parseInlineBranch()
+	if err != nil {
+		return nil, err
+	}
+	n := &ast.If{Cond: cond, CondPattern: condPattern, Then: inlineBlock(thenTok, node), Inline: true, Line: tok.Line, Col: tok.Col}
+	line, _ := tokenEndPos(p.lastReal())
+	if p.atEnd() || p.peek().Type != token.ELSE || p.peek().Line != line {
+		return n, nil
+	}
+	elseTok := p.peek()
+	p.advance() // consume ELSE
+	if p.atLineEnd() {
+		return nil, errorAt(elseTok.Line, elseTok.Col, "an inline `if`'s `else` is followed by its value on the same line: `if c then a else b`")
+	}
+	if p.peek().Type == token.IF {
+		elseStart := p.pos
+		ifTok := p.peek()
+		p.advance() // consume IF
+		c, cp, err := p.parseIfCondition()
+		if err != nil {
+			return nil, err
+		}
+		inner, err := p.parseIfBranches(ifTok, c, cp, false)
+		if err != nil {
+			return nil, err
+		}
+		if !inner.Inline {
+			return nil, errorAt(ifTok.Line, ifTok.Col, "an inline `if`'s `else if` is inline too, with its value after `then` on the same line")
+		}
+		p.recordSpan(inner, elseStart)
+		n.Else = inner
+		return n, nil
+	}
+	els, err := p.parseInlineBranch()
+	if err != nil {
+		return nil, err
+	}
+	n.Else = inlineBlock(elseTok, els)
+	return n, nil
 }
 
 // parseWith parses the statement `with Type.field = value`. The override
@@ -4306,10 +4370,6 @@ func (p *Parser) parseWith() (ast.Node, error) {
 		switch next := p.peek(); next.Type {
 		case token.COMMA:
 			return nil, errorAt(next.Line, next.Col, "a `with` statement replaces one field; write one `with` line per field")
-		case token.LBRACE:
-			if next.Line == value.LineNum() || next.Line == tok.Line {
-				return nil, errorAt(next.Line, next.Col, "`with` is a statement and takes no block: the override lasts to the end of the enclosing block")
-			}
 		}
 	}
 	return &ast.With{Target: target, Value: value, Line: tok.Line, Col: tok.Col}, nil
@@ -4386,8 +4446,8 @@ func (p *Parser) parseDefer() (ast.Node, error) {
 // parseConcurrentBlock parses `concurrent { body }` — the structured
 // concurrency scope from spec §16. Called from the IDENT
 // branch of parsePrimary after the caller has confirmed the current
-// token's lexeme is `concurrent` and the next token is `{`; this
-// function consumes the contextual keyword and the body. Body parsing
+// token's lexeme is `concurrent` and that it ends its line; this
+// function consumes the contextual keyword and the body to its `end`. Body parsing
 // reuses the regular block machinery; semantics (last-expression-is-
 // value, lambda-scoped `return`/`?`, runtime task scoping) are
 // layered on by the analyzer (analysis/checker.go) and the IR builder
@@ -4396,15 +4456,10 @@ func (p *Parser) parseConcurrentBlock() (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume the contextual `concurrent` IDENT
 
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' after 'concurrent'")
-	}
-
-	bodyNode, err := p.parseBlock()
+	body, err := p.parseEndBody(tok, "a `concurrent` block")
 	if err != nil {
 		return nil, err
 	}
-	body := bodyNode.(*ast.Block)
 
 	return &ast.ConcurrentBlock{
 		Body: body,
@@ -4415,9 +4470,9 @@ func (p *Parser) parseConcurrentBlock() (ast.Node, error) {
 
 // parseTestDecl parses:
 //
-//	test "name" { ... }
-//	test "name", ctx { ... }
-//	group "name" { clock Clock.Virtual  boot server.boot(startup)  setup fixture()  test "child", ctx { ... } }
+//	test "name"            (body, then `end`)
+//	test "name", ctx       (body, then `end`)
+//	group "name"           (clock, boot and setup lines and tests, then `end`)
 func (p *Parser) parseTestDecl() (ast.Node, error) {
 	tok := p.peek()
 	group := tok.Type != token.TEST
@@ -4426,16 +4481,16 @@ func (p *Parser) parseTestDecl() (ast.Node, error) {
 	var nameTok token.Token
 	var name string
 	switch {
-	case group && !p.atEnd() && p.peek().Type == token.LBRACE:
-		// `group { ... }`: the name is missing. The body is still read
-		// as a group's, so its tests are checked and an editor offers
-		// inside it what it offers inside any group. The declaration has
-		// no name position, so the checker does not report the name again.
-		brace := p.peek()
+	case group && p.atLineEnd():
+		// `group` alone on its line: the name is missing. The body is
+		// still read as a group's, so its tests are checked and an editor
+		// offers inside it what it offers inside any group. The
+		// declaration has no name position, so the checker does not
+		// report the name again.
 		p.softError(ParseError{
-			Line:    brace.Line,
-			Col:     brace.Col,
-			Message: "a `group` needs a name; name the group for what its tests share, such as `group \"dates\" { ... }`",
+			Line:    tok.Line,
+			Col:     tok.Col,
+			Message: "a `group` needs a name; name the group for what its tests share, such as `group \"dates\"`",
 		})
 	case p.atEnd() || p.peek().Type != token.STRING_LITERAL:
 		if group {
@@ -4458,13 +4513,6 @@ func (p *Parser) parseTestDecl() (ast.Node, error) {
 		contextPattern = pat
 	}
 
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		if group {
-			return nil, errorAt(tok.Line, tok.Col, "expected '{' for group body")
-		}
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' for test body")
-	}
-
 	bodyRecoveries := p.recoveries
 	var boot ast.Node
 	var bootLine int
@@ -4480,7 +4528,7 @@ func (p *Parser) parseTestDecl() (ast.Node, error) {
 	var subtests *ast.GroupSubtests
 	var body *ast.Block
 	if group {
-		parsed, err := p.parseGroupBody()
+		parsed, err := p.parseGroupBody(tok)
 		if err != nil {
 			return nil, err
 		}
@@ -4498,11 +4546,11 @@ func (p *Parser) parseTestDecl() (ast.Node, error) {
 		clockTrailing = parsed.clockTrailing
 		subtests = parsed.subtests
 	} else {
-		bodyNode, err := p.parseBlock()
+		var err error
+		body, err = p.parseEndBody(tok, "a test's body")
 		if err != nil {
 			return nil, err
 		}
-		body = bodyNode.(*ast.Block)
 	}
 
 	testDecl := &ast.TestDecl{
@@ -4560,7 +4608,7 @@ func testDeclContainsAssertion(decl *ast.TestDecl) bool {
 	return false
 }
 
-// groupBody is what a `group "…" { }` block yields. A struct
+// groupBody is what a `group "…"` body yields. A struct
 // rather than a return list: the list had reached nine values before
 // `clock` was added, at which point every call site was positional
 // guesswork.
@@ -4585,26 +4633,26 @@ type groupBody struct {
 // block that holds them all. The lines run in a fixed order whatever their
 // position, so position means nothing; `nomi fmt` moves them to the top.
 // Groups do not nest.
-func (p *Parser) parseGroupBody() (groupBody, error) {
-	tok := p.peek()
-	p.advance() // consume LBRACE
-
-	var children []ast.Node
+func (p *Parser) parseGroupBody(open token.Token) (groupBody, error) {
 	var out groupBody
+	if err := p.headerEnds("a group's body"); err != nil {
+		return out, err
+	}
+	line, col := tokenEndPos(p.lastReal())
+	var children []ast.Node
 	endTrivia, err := p.parseGroupItems(&out, &children, nil)
 	if err != nil {
 		return out, err
 	}
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return out, errorAt(tok.Line, tok.Col, "expected '}' to close group body")
+	closeTok, err := p.expectEnd(open, "the group")
+	if err != nil {
+		return out, err
 	}
-	closeTok := p.peek()
-	p.advance() // consume RBRACE
 
 	block := &ast.Block{
 		Stmts:   children,
-		Line:    tok.Line,
-		Col:     tok.Col,
+		Line:    line,
+		Col:     col,
 		EndLine: closeTok.Line,
 		EndCol:  closeTok.Col,
 	}
@@ -4621,15 +4669,15 @@ func (p *Parser) parseGroupBody() (groupBody, error) {
 // place and once in another reads as one group and runs as two.
 const groupSubtestsAloneMsg = "a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row"
 
-// parseGroupItems parses a group body's items up to its closing brace,
-// which it leaves unconsumed, and answers the comments before the brace.
+// parseGroupItems parses a group body's items up to its `end`, which it
+// leaves unconsumed, and answers the comments before the `end`.
 // rows is the `subtests` block the items are inside, or nil for the
 // group's own body.
 func (p *Parser) parseGroupItems(out *groupBody, children *[]ast.Node, rows *ast.GroupSubtests) ([]ast.Trivia, error) {
 	items := 0
 	for {
 		leading := p.collectLeadingTrivia()
-		if p.atEnd() || p.peek().Type == token.RBRACE {
+		if p.atEnd() || p.peek().Type == token.END {
 			return leading, nil
 		}
 		if rows == nil && out.subtests != nil {
@@ -4776,8 +4824,8 @@ func (p *Parser) atGroupSubtests() bool {
 		next.Line == tok.Line && next.Col != tok.Col+len(tok.Lexeme) && canStartRangeOperand(next.Type)
 }
 
-// parseGroupSubtests parses a group's `subtests rows, pattern, name { ... }`
-// block, with the cursor at the keyword: its header into out.subtests and
+// parseGroupSubtests parses a group's `subtests rows, pattern, name` block,
+// its items below and its `end`, with the cursor at the keyword: its header into out.subtests and
 // its items into out and children. leading is the comments above it.
 func (p *Parser) parseGroupSubtests(out *groupBody, children *[]ast.Node, leading []ast.Trivia) error {
 	start := p.pos
@@ -4788,12 +4836,12 @@ func (p *Parser) parseGroupSubtests(out *groupBody, children *[]ast.Node, leadin
 		return err
 	}
 	if p.atEnd() || p.peek().Type != token.COMMA {
-		return errorAt(kw.Line, kw.Col, "expected a comma and a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store { ... }`")
+		return errorAt(kw.Line, kw.Col, "expected a comma and a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store`")
 	}
 	comma := p.peek()
 	p.advance() // consume COMMA
 	if p.atEnd() || p.peek().Line != comma.Line || !p.canStartPattern() {
-		return errorAt(kw.Line, kw.Col, "expected a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store { ... }`")
+		return errorAt(kw.Line, kw.Col, "expected a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store`")
 	}
 	pattern, err := p.parseSinglePattern()
 	if err != nil {
@@ -4803,10 +4851,9 @@ func (p *Parser) parseGroupSubtests(out *groupBody, children *[]ast.Node, leadin
 	if err != nil {
 		return err
 	}
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return errorAt(kw.Line, kw.Col, "expected '{' for the `subtests` block after its pattern")
+	if err := p.headerEnds("a `subtests` block"); err != nil {
+		return err
 	}
-	p.advance() // consume LBRACE
 	gs := &ast.GroupSubtests{Rows: rows, Pattern: pattern, Name: name, Line: kw.Line, Col: kw.Col}
 	attachTrivia(gs, leading, nil)
 	out.subtests = gs
@@ -4814,11 +4861,10 @@ func (p *Parser) parseGroupSubtests(out *groupBody, children *[]ast.Node, leadin
 	if err != nil {
 		return err
 	}
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return errorAt(kw.Line, kw.Col, "expected '}' to close the `subtests` block")
+	closeTok, err := p.expectEnd(kw, "the `subtests` block")
+	if err != nil {
+		return err
 	}
-	closeTok := p.peek()
-	p.advance() // consume RBRACE
 	gs.EndTrivia = endTrivia
 	gs.EndLine, gs.EndCol = closeTok.Line, closeTok.Col
 	p.recordSpan(gs, start)
@@ -4861,19 +4907,19 @@ func (p *Parser) atGroupStart() bool {
 
 // isGroupStart reports whether tok is the contextual keyword `group` that
 // opens a test group: the word followed on its line by the group's name
-// string, or by the `{` of a group whose name is missing (parseTestDecl
-// reports that). No other statement puts a string right after a name, and
-// a name followed by a block declares nothing, so anywhere else `group` is
-// an ordinary identifier (`group = 3`, `group(x)`, `group.name`).
+// string, or alone on its line, a group whose name is missing (parseTestDecl
+// reports that). No other statement puts a string right after a name, so
+// anywhere else `group` is an ordinary identifier (`group = 3`, `group(x)`,
+// `group.name`); in a body, a line that is `group` alone reads the name.
 func isGroupStart(tok, next token.Token) bool {
 	if tok.Type != token.IDENT || tok.Lexeme != "group" || next.Line != tok.Line {
 		return false
 	}
-	return next.Type == token.STRING_LITERAL || next.Type == token.STRING_START || next.Type == token.LBRACE
+	return next.Type == token.STRING_LITERAL || next.Type == token.STRING_START || next.Type == token.NEWLINE
 }
 
-// tryParseSubtests parses `subtests rows, pattern { body }` at the start of a
-// block statement. `subtests` is a contextual keyword: the statement is one
+// tryParseSubtests parses `subtests rows, pattern`, its body and `end`, at
+// the start of a block statement. `subtests` is a contextual keyword: the statement is one
 // only when, after a space, an expression starts on the word's line and a
 // comma follows it, which no other statement can start with. Anything else
 // (`subtests = 3`, `subtests(x)`, a bare `subtests`) is restored and parsed
@@ -4909,7 +4955,7 @@ func (p *Parser) tryParseSubtests() (ast.Node, bool, error) {
 	comma := p.peek()
 	p.advance() // consume COMMA
 	if p.atEnd() || p.peek().Line != comma.Line || !p.canStartPattern() {
-		return nil, true, errorAt(tok.Line, tok.Col, "expected a pattern after the rows in `subtests`, such as `subtests cases, (input, expected) { ... }`")
+		return nil, true, errorAt(tok.Line, tok.Col, "expected a pattern after the rows in `subtests`, such as `subtests cases, (input, expected)`")
 	}
 	st, err := p.parseSubtestsRest(tok, rows)
 	if err != nil {
@@ -4930,13 +4976,7 @@ func (p *Parser) parseSubtestsRest(tok token.Token, rows ast.Node) (*ast.Subtest
 	if err != nil {
 		return nil, err
 	}
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		if name != nil {
-			return nil, errorAt(tok.Line, tok.Col, "expected '{' for the `subtests` body after its name")
-		}
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' for the `subtests` body after its pattern")
-	}
-	bodyNode, err := p.parseBlock()
+	body, err := p.parseEndBody(tok, "a `subtests` body")
 	if err != nil {
 		return nil, err
 	}
@@ -4944,7 +4984,7 @@ func (p *Parser) parseSubtestsRest(tok token.Token, rows ast.Node) (*ast.Subtest
 		Rows:    rows,
 		Pattern: pattern,
 		Name:    name,
-		Body:    bodyNode.(*ast.Block),
+		Body:    body,
 		Line:    tok.Line,
 		Col:     tok.Col,
 	}, nil
@@ -4966,8 +5006,8 @@ func (p *Parser) atSubtestsStage() bool {
 		return false
 	}
 	if next.Type == token.LBRACE {
-		// A struct pattern, `{a:, b:}`, by braceOpensStruct's rule.
-		return p.braceOpensStruct(1)
+		// A struct pattern, `{a:, b:}`.
+		return true
 	}
 	if !canStartPatternAssertion(next.Type) {
 		return false
@@ -4990,7 +5030,7 @@ const (
 	subtestsStageLastMsg      = "`|> subtests` must be the last stage of its pipeline: it has no value to pass on"
 )
 
-// parseSubtestsStage parses `rows |> subtests pattern, name { body }`, the
+// parseSubtestsStage parses `rows |> subtests pattern, name`, its body and `end`, the
 // `subtests` statement with the pipe's source as its rows, with the cursor
 // at the `subtests` word. start is the token index the pipeline starts at:
 // the stage is accepted only on a pipeline that is the whole expression of
@@ -5022,17 +5062,16 @@ func (p *Parser) parseSubtestsStage(rows ast.Node, start int, leading []ast.Triv
 
 // parseSubtestsName parses the optional `, name` after a `subtests` pattern,
 // and answers nil when no comma follows the pattern. The name is an
-// expression that starts on its comma's line and ends where the body's `{`
-// begins. A plain `{` only opens a block, so a name that starts with one is
-// written in parentheses.
+// expression that starts on its comma's line and ends with the header's
+// line.
 func (p *Parser) parseSubtestsName(kw token.Token) (ast.Node, error) {
 	if p.atEnd() || p.peek().Type != token.COMMA {
 		return nil, nil
 	}
 	comma := p.peek()
 	p.advance() // consume COMMA
-	if p.atEnd() || p.peek().Line != comma.Line || p.peek().Type == token.LBRACE || !canStartRangeOperand(p.peek().Type) {
-		return nil, errorAt(kw.Line, kw.Col, "expected the row's name after the pattern in `subtests`, such as `subtests cases, (description, input), description { ... }`")
+	if p.atEnd() || p.peek().Line != comma.Line || !canStartRangeOperand(p.peek().Type) {
+		return nil, errorAt(kw.Line, kw.Col, "expected the row's name after the pattern in `subtests`, such as `subtests cases, (description, input), description`")
 	}
 	name, err := p.parseExpr(1)
 	if err != nil {
@@ -5066,73 +5105,6 @@ func (p *Parser) tryParseHeadPatternAssertion(assertTok token.Token) (ast.Node, 
 
 	p.rewind(saved)
 	return nil, false, nil
-}
-
-// parseBlock parses a block: { stmt; stmt; ... }
-func (p *Parser) parseBlock() (ast.Node, error) {
-	tok := p.peek()
-	p.advance() // consume LBRACE
-
-	var stmts []ast.Node
-	var endTrivia []ast.Trivia
-
-	for {
-		leading := p.collectLeadingTrivia()
-		if p.atEnd() || p.peek().Type == token.RBRACE ||
-			(p.resilient && p.blockClosedByColumnOneDecl()) {
-			// End-of-block trivia: comments or blank lines after the last
-			// statement but before the closing `}` belong to the Block
-			// itself, not to a following statement.
-			endTrivia = leading
-			break
-		}
-		if p.strayBodyMarker() {
-			continue
-		}
-		stmtStart := p.pos
-		node, attachedDoc, attachedLeading, err := p.parseBlockStmt()
-		if err != nil {
-			if !p.resilient {
-				return nil, err
-			}
-			stmts = append(stmts, p.recoverStmtInBlock(stmtStart, err))
-			continue
-		}
-		trailing := p.collectTrailingComment(node.LineNum())
-		attachTrivia(node.(ast.HasTrivia), append(leading, attachedLeading...), trailing)
-		attachDoc(node, attachedDoc)
-		stmts = append(stmts, node)
-		if err := p.statementEnds(); err != nil {
-			if !p.resilient {
-				return nil, err
-			}
-			stmts = append(stmts, p.recoverStmtInBlock(p.pos, err))
-		}
-	}
-
-	var endLine, endCol int
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		if !p.resilient {
-			return nil, errorAt(tok.Line, tok.Col, "expected '}' to close block")
-		}
-		endLine, endCol = p.resilientBlockEnd(tok)
-	} else {
-		closeTok := p.peek()
-		endLine, endCol = closeTok.Line, closeTok.Col
-		p.advance() // consume RBRACE
-	}
-
-	block := &ast.Block{
-		Stmts:   stmts,
-		Line:    tok.Line,
-		Col:     tok.Col,
-		EndLine: endLine,
-		EndCol:  endCol,
-	}
-	for _, t := range endTrivia {
-		block.AddTrailing(t)
-	}
-	return block, nil
 }
 
 // statementEnds reports an error when another statement starts right after
@@ -5196,37 +5168,19 @@ func (p *Parser) parseCase() (ast.Node, error) {
 
 	var value ast.Node
 	hasValue := false
-
-	// A `{` right after `case` opens ad-hoc conditionals (no match value).
-	// A map literal as the case value opens with `%{`.
-	if !p.atEnd() && p.peek().Type == token.LBRACE {
-		// ad-hoc: Case.Value = nil
-	} else {
-		// Parse match value expression, then expect LBRACE
+	// `case` alone on its line opens ad-hoc conditionals (no match value).
+	if !p.atLineEnd() && !p.atEndWord() {
 		var err error
-		leave := p.enterHead()
 		value, err = p.parseExpr(1)
-		leave()
 		if err != nil {
 			return nil, err
 		}
 		hasValue = true
 	}
-
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' after case")
-	}
-	p.advance() // consume LBRACE
-
-	branches, endTrivia, err := p.parseCaseArms(hasValue, "case")
+	branches, endTrivia, err := p.parseCaseBody(tok, hasValue, "case")
 	if err != nil {
 		return nil, err
 	}
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '}' to close case expression")
-	}
-	p.advance() // consume RBRACE
-
 	c := &ast.Case{Value: value, Branches: branches, Line: tok.Line, Col: tok.Col}
 	for _, t := range endTrivia {
 		c.AddTrailing(t)
@@ -5234,14 +5188,34 @@ func (p *Parser) parseCase() (ast.Node, error) {
 	return c, nil
 }
 
-// parseCaseArms parses case arms after an opening `{` up to, not including,
-// the closing `}`. The returned trivia is what follows the last arm, which
+// parseCaseBody parses the arms below a `case` header and the `end` that
+// closes them; `case e end` on one line has none.
+func (p *Parser) parseCaseBody(tok token.Token, hasValue bool, keyword string) ([]ast.CaseBranch, []ast.Trivia, error) {
+	if p.atEmptyBody() {
+		p.advance() // consume END
+		return nil, nil, nil
+	}
+	if err := p.headerEnds("a `case`'s arms"); err != nil {
+		return nil, nil, err
+	}
+	branches, endTrivia, err := p.parseCaseArms(hasValue, keyword)
+	if err != nil {
+		return nil, nil, err
+	}
+	if _, err := p.expectEnd(tok, "the `"+keyword+"`"); err != nil {
+		return nil, nil, err
+	}
+	return branches, endTrivia, nil
+}
+
+// parseCaseArms parses arms, one per line, up to, not including, the `end`
+// that closes them. The returned trivia is what follows the last arm, which
 // belongs to the node holding the arms (there is no next arm to attach to).
 func (p *Parser) parseCaseArms(hasValue bool, keyword string) ([]ast.CaseBranch, []ast.Trivia, error) {
 	var branches []ast.CaseBranch
 	for {
 		leading := p.collectLeadingTrivia()
-		if p.atEnd() || p.peek().Type == token.RBRACE {
+		if p.atEnd() || p.peek().Type == token.END {
 			return branches, leading, nil
 		}
 		if p.strayBodyMarker() {
@@ -5256,55 +5230,53 @@ func (p *Parser) parseCaseArms(hasValue bool, keyword string) ([]ast.CaseBranch,
 		// trivia that isn't semantically theirs.
 		var trailing []ast.Trivia
 		if branch.Body != nil {
-			trailing = p.collectTrailingComment(branch.Body.LineNum())
+			trailing = p.collectTrailingComment(p.lastReal().Line)
 		}
 		attachTrivia(&branch, leading, trailing)
 		branches = append(branches, branch)
-
-		// Skip separators (commas) between branches; trivia is handled
-		// at the top of the loop.
-		for !p.atEnd() && p.peek().Type == token.COMMA {
-			p.advance()
+		if !p.atLineEnd() && !p.atEndWord() {
+			next := p.peek()
+			return nil, nil, errorAt(next.Line, next.Col, "unexpected %s after a `%s` arm: each arm stands on its own line", tokenShown(next), keyword)
 		}
 	}
 }
 
-// parsePatternBindingElse parses `else { ... }` after a binding's value: a
-// plain block, or case arms over the value the pattern did not match. The
-// braces hold arms when their first item is `pattern ->` (or
-// `pattern when`), as a case's do.
+// parsePatternBindingElse parses the `else` after a binding's value: its
+// value on the same line (`else return 0`), or below it case arms over the
+// value the pattern did not match, or a body, to `end`. The lines below
+// hold arms when the first of them is `pattern ->` (or `pattern when`), as
+// a case's do.
 func (p *Parser) parsePatternBindingElse() (*ast.BindingElse, error) {
 	elseTok := p.peek()
 	p.advance() // consume ELSE
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(elseTok.Line, elseTok.Col, "expected '{' after else: a binding's else is a braced block")
-	}
-	if !p.bindingElseHasArms() {
-		blockNode, err := p.parseBlock()
+	if !p.atLineEnd() && !p.atEmptyBody() {
+		node, err := p.parseInlineBranch()
 		if err != nil {
 			return nil, err
 		}
-		return &ast.BindingElse{Block: blockNode.(*ast.Block), Line: elseTok.Line, Col: elseTok.Col}, nil
+		return &ast.BindingElse{Block: inlineBlock(elseTok, node), Line: elseTok.Line, Col: elseTok.Col}, nil
 	}
-	lbrace := p.peek()
-	p.advance() // consume LBRACE
+	if !p.bindingElseHasArms() {
+		block, err := p.parseEndBody(elseTok, "a binding's `else`")
+		if err != nil {
+			return nil, err
+		}
+		return &ast.BindingElse{Block: block, Line: elseTok.Line, Col: elseTok.Col}, nil
+	}
 	arms, endTrivia, err := p.parseCaseArms(true, "else")
 	if err != nil {
 		return nil, err
 	}
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return nil, errorAt(elseTok.Line, elseTok.Col, "expected '}' to close else")
+	closeTok, err := p.expectEnd(elseTok, "the `else`")
+	if err != nil {
+		return nil, err
 	}
-	closeTok := p.peek()
-	p.advance() // consume RBRACE
 	e := &ast.BindingElse{
-		Arms:       arms,
-		Line:       elseTok.Line,
-		Col:        elseTok.Col,
-		LBraceLine: lbrace.Line,
-		LBraceCol:  lbrace.Col,
-		EndLine:    closeTok.Line,
-		EndCol:     closeTok.Col,
+		Arms:    arms,
+		Line:    elseTok.Line,
+		Col:     elseTok.Col,
+		EndLine: closeTok.Line,
+		EndCol:  closeTok.Col,
 	}
 	for _, t := range endTrivia {
 		e.AddTrailing(t)
@@ -5312,12 +5284,12 @@ func (p *Parser) parsePatternBindingElse() (*ast.BindingElse, error) {
 	return e, nil
 }
 
-// bindingElseHasArms reports whether the `{` at the cursor opens case arms:
-// its first item is a pattern followed by `->` or `when`. It always rewinds.
+// bindingElseHasArms reports whether the lines below an `else` hold case
+// arms: the first item is a pattern followed by `->` or `when`. It always
+// rewinds.
 func (p *Parser) bindingElseHasArms() bool {
 	saved := p.mark()
 	defer p.rewind(saved)
-	p.advance() // step over LBRACE
 	for !p.atEnd() {
 		switch p.peek().Type {
 		case token.NEWLINE, token.COMMENT, token.BLANK_LINE:
@@ -5335,17 +5307,22 @@ func (p *Parser) bindingElseHasArms() bool {
 	return p.peek().Type == token.ARROW || p.peek().Type == token.WHEN
 }
 
-// atBindingElse reports whether an `else` follows a binding's value, on the
-// same line or after plain newlines (not a blank line), and steps to it.
-func (p *Parser) atBindingElse() bool {
-	saved := p.pos
-	for !p.atEnd() && p.peek().Type == token.NEWLINE {
-		p.advance()
-	}
-	if !p.atEnd() && p.peek().Type == token.ELSE {
+// atBindingElse reports whether an `else` follows a binding's value on its
+// line, or, with nextLine, starts the line after it (a plain line break, not
+// a blank line), and steps to it. A pattern that always matches takes no
+// `else`, so only its own line's is its: an `else` starting the next line
+// after `x = f()` is an enclosing `if`'s.
+func (p *Parser) atBindingElse(nextLine bool) bool {
+	if !p.atEnd() && p.peek().Type == token.ELSE && p.peek().Line == p.lastReal().Line {
 		return true
 	}
-	p.pos = saved
+	if !nextLine || p.atEnd() || p.peek().Type != token.NEWLINE {
+		return false
+	}
+	if next := p.peekAt(1); next.Type == token.ELSE {
+		p.advance() // consume NEWLINE
+		return true
+	}
 	return false
 }
 
@@ -5353,8 +5330,8 @@ func (p *Parser) atBindingElse() bool {
 // parsed. Without a following `else` the statement is node. With one, the
 // statement is a PatternBinding: its pattern is re-read from start, the
 // statement's first token, and the value already parsed is kept.
-func (p *Parser) withBindingElse(start int, node, value ast.Node, line, col int) (ast.Node, error) {
-	if !p.atBindingElse() {
+func (p *Parser) withBindingElse(start int, node, value ast.Node, line, col int, nextLine bool) (ast.Node, error) {
+	if !p.atBindingElse(nextLine) {
 		return node, nil
 	}
 	after := p.pos
@@ -5393,7 +5370,7 @@ func (p *Parser) tryParsePatternBinding() (ast.Node, bool, error) {
 		return nil, true, err
 	}
 	n := &ast.PatternBinding{Pattern: pattern, Value: value, Line: start.Line, Col: start.Col}
-	if p.atBindingElse() {
+	if p.atBindingElse(true) {
 		if n.Else, err = p.parsePatternBindingElse(); err != nil {
 			return nil, true, err
 		}
@@ -5401,13 +5378,14 @@ func (p *Parser) tryParsePatternBinding() (ast.Node, bool, error) {
 	return n, true, nil
 }
 
-// parseCaseBranch parses one branch of a case expression: pattern [when
-// guard] -> body. keyword names what holds the arms (`case`, `else`) in the
-// error for an arm whose body runs on below it.
+// parseCaseBranch parses one arm: pattern [when guard] -> body. A body on
+// the `->`'s line is one expression (or `break`, `continue`, `return`); an
+// `->` that ends its line takes the lines below, up to the next line that
+// starts an arm or the `end` that closes the arms (spec §8 *`case`*).
+// keyword names what holds the arms (`case`, `else`) in its errors.
 func (p *Parser) parseCaseBranch(hasValue bool, keyword string) (ast.CaseBranch, error) {
 	line := p.peek().Line
 	col := p.peek().Col
-	headStart := p.pos
 	pattern, guard, err := p.parseCaseArmHead(hasValue)
 	if err != nil {
 		return ast.CaseBranch{}, err
@@ -5417,35 +5395,31 @@ func (p *Parser) parseCaseBranch(hasValue bool, keyword string) (ast.CaseBranch,
 	if p.atEnd() || p.peek().Type != token.ARROW {
 		return ast.CaseBranch{}, errorAt(p.peek().Line, p.peek().Col, "expected '->' in case branch")
 	}
-	arrow := p.pos
+	arrow := p.peek()
 	p.advance() // consume ARROW
 
-	// Parse the arm body. A leading break/continue/return is a control-flow
-	// node — it unwinds to the enclosing loop/lambda just as in statement
-	// position; otherwise the body is an expression. The parser stays
-	// permissive; the checker (analysis/iter_sensitive.go) enforces that
-	// break/continue only appear inside an iteration callback.
+	// A leading break/continue/return is a control-flow node: it unwinds to
+	// the enclosing loop/lambda just as in statement position. The parser
+	// stays permissive; the checker (analysis/iter_sensitive.go) enforces
+	// that break/continue only appear inside an iteration callback.
 	var body ast.Node
-	switch p.peek().Type {
-	case token.BREAK:
-		body, err = p.parseBreak()
-	case token.CONTINUE:
-		body, err = p.parseContinue()
-	case token.RETURN:
-		body, err = p.parseReturn()
-	default:
-		body, err = p.parseExpr(1)
-	}
-	if err != nil {
-		return ast.CaseBranch{}, err
-	}
-	if _, braced := body.(*ast.Block); !braced {
-		if body, err = p.continuedArm(hasValue, keyword, headStart, arrow, body); err != nil {
+	if p.atLineEnd() {
+		block, err := p.parseBody(arrow, "a `"+keyword+"` arm's body", stopAtArm, hasValue)
+		if err != nil {
+			return ast.CaseBranch{}, err
+		}
+		if len(block.Stmts) == 0 {
+			return ast.CaseBranch{}, errorAt(arrow.Line, arrow.Col, "expected the arm's body after `->`, on its line or on the lines below")
+		}
+		body = singleBody(block)
+	} else {
+		body, err = p.parseInlineBranch()
+		if err != nil {
 			return ast.CaseBranch{}, err
 		}
 	}
 
-	endLine, endCol := tokenEnd(p.tokens[p.pos-1])
+	endLine, endCol := tokenEndPos(p.lastReal())
 	return ast.CaseBranch{Pattern: pattern, Guard: guard, Body: body, Line: line, Col: col, EndLine: endLine, EndCol: endCol}, nil
 }
 
@@ -5648,79 +5622,6 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 	return pattern, guard, nil
 }
 
-// parseBlockExpr parses a block expression, `{ stmts }`. A `{` in an
-// expression always opens one: a struct literal with no type name opens
-// with `{` (parseHashLit), a map literal with `%{` and a lambda with
-// `fn`.
-func (p *Parser) parseBlockExpr() (ast.Node, error) {
-	tok := p.peek()
-	p.advance() // consume LBRACE
-	leading := p.collectLeadingTrivia()
-
-	var stmts []ast.Node
-	var endTrivia []ast.Trivia
-	pendingLeading := leading
-
-	for {
-		leading := pendingLeading
-		pendingLeading = nil
-		if leading == nil {
-			leading = p.collectLeadingTrivia()
-		}
-		if p.atEnd() || p.peek().Type == token.RBRACE ||
-			(p.resilient && p.blockClosedByColumnOneDecl()) {
-			endTrivia = leading
-			break
-		}
-		if p.strayBodyMarker() {
-			continue
-		}
-		stmtStart := p.pos
-		node, attachedDoc, attachedLeading, err := p.parseBlockStmt()
-		if err != nil {
-			if !p.resilient {
-				return nil, err
-			}
-			stmts = append(stmts, p.recoverStmtInBlock(stmtStart, err))
-			continue
-		}
-		trailing := p.collectTrailingComment(node.LineNum())
-		attachTrivia(node.(ast.HasTrivia), append(leading, attachedLeading...), trailing)
-		attachDoc(node, attachedDoc)
-		stmts = append(stmts, node)
-		if err := p.statementEnds(); err != nil {
-			if !p.resilient {
-				return nil, err
-			}
-			stmts = append(stmts, p.recoverStmtInBlock(p.pos, err))
-		}
-	}
-
-	var endLine, endCol int
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		if !p.resilient {
-			return nil, errorAt(tok.Line, tok.Col, "expected '}' to close block")
-		}
-		endLine, endCol = p.resilientBlockEnd(tok)
-	} else {
-		closeTok := p.peek()
-		endLine, endCol = closeTok.Line, closeTok.Col
-		p.advance() // consume RBRACE
-	}
-
-	block := &ast.Block{
-		Stmts:   stmts,
-		Line:    tok.Line,
-		Col:     tok.Col,
-		EndLine: endLine,
-		EndCol:  endCol,
-	}
-	for _, t := range endTrivia {
-		block.AddTrailing(t)
-	}
-	return block, nil
-}
-
 // parseLambda parses a lambda: `fn params -> body`. Current token must be
 // the `fn`. The body is a single expression; use a block expression
 // (`{ ... }`) for multi-statement bodies.
@@ -5734,7 +5635,6 @@ func (p *Parser) parseLambda() (ast.Node, error) {
 // ends its body at the next `|>` of the enclosing pipeline.
 func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 	startTok := p.peek()
-	startPos := p.pos
 	p.advance() // consume FN
 
 	var params []ast.Param
@@ -5784,6 +5684,26 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 		}
 	}
 
+	// An `->` that ends its line takes the lines below, to `end`; `end` on
+	// its line is the empty body.
+	if p.atLineEnd() || p.atEmptyBody() {
+		body, err := p.parseEndBody(startTok, "a lambda's body")
+		if err != nil {
+			return nil, err
+		}
+		endLine, endCol := tokenEndPos(p.lastReal())
+		return &ast.Lambda{
+			Params:    params,
+			Body:      body,
+			Line:      startTok.Line,
+			Col:       startTok.Col,
+			EndLine:   endLine,
+			EndCol:    endCol,
+			ArrowLine: arrow.Line,
+			ArrowCol:  arrow.Col,
+		}, nil
+	}
+
 	// Body: a single expression, to the end of the enclosing expression, or
 	// for a `then` stage to the next `|>`.
 	bodyStart := p.pos
@@ -5815,15 +5735,11 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 	}
 
 	// Normalize body into a Block so Lambda.Body is uniformly *ast.Block.
-	var body *ast.Block
-	if b, ok := bodyExpr.(*ast.Block); ok {
-		body = b
-	} else {
-		body = &ast.Block{
-			Stmts: []ast.Node{&ast.ExprStmt{Expr: bodyExpr, Line: bodyExpr.LineNum()}},
-			Line:  bodyExpr.LineNum(),
-			Col:   startTok.Col,
-		}
+	// The one-line body's block has no EndLine.
+	body := &ast.Block{
+		Stmts: []ast.Node{&ast.ExprStmt{Expr: bodyExpr, Line: bodyExpr.LineNum()}},
+		Line:  bodyExpr.LineNum(),
+		Col:   startTok.Col,
 	}
 
 	endLine, endCol := tokenEnd(p.tokens[p.pos-1])
@@ -5836,12 +5752,6 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 		EndCol:    endCol,
 		ArrowLine: arrow.Line,
 		ArrowCol:  arrow.Col,
-	}
-	if body.EndLine == 0 && !p.atEnd() && p.peek().Type == token.NEWLINE {
-		if p.lambdaHeads == nil {
-			p.lambdaHeads = map[*ast.Lambda][2]int{}
-		}
-		p.lambdaHeads[lam] = [2]int{startPos, bodyStart - 1}
 	}
 	return lam, nil
 }
@@ -6130,9 +6040,10 @@ func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, e
 	if err != nil {
 		return nil, err
 	}
+	afterHeader := p.pos
 	p.skipSignatureSeparators()
 	if !p.atEnd() && p.peekIsContextual("go") {
-		if p.peekAt(1).Type != token.LBRACE {
+		{
 			foreignAlias, foreignName, aliasTok, goNameTok, err := p.parseGoSelectorBinding()
 			if err != nil {
 				return nil, err
@@ -6157,21 +6068,16 @@ func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, e
 				ForeignNameCol:           goNameTok.Col,
 			}, nil
 		}
-		return nil, errorAt(p.peek().Line, p.peek().Col, "a function has no `go { ... }` body; bind a Go function with `go alias.Symbol`, where a `gopkg` declaration introduces `alias`")
 	}
-	if !p.atEnd() && p.peekIsContextual("from") {
+	p.pos = afterHeader
+	if !p.atLineEnd() && p.peekIsContextual("from") {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "Go-backed functions use `go package.Symbol` bindings")
 	}
 
-	// Parse body block
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' for function body")
-	}
-	bodyNode, err := p.parseBlock()
+	body, err := p.parseEndBody(tok, "a function's body")
 	if err != nil {
 		return nil, err
 	}
-	body := bodyNode.(*ast.Block)
 
 	return &ast.FuncDef{
 		Name:                     name,
@@ -7026,9 +6932,11 @@ func (p *Parser) parseFuncTypeAnnotation() (_ ast.TypeExpr, grouped bool, _ erro
 	}
 	p.advance() // consume RPAREN
 
-	// If followed by ->, it's a function type
+	// If followed by -> and a result on its line, it's a function type. An
+	// `->` that ends its line is a lambda's, whose body follows below.
 	var retType ast.TypeExpr
-	if !noArrow && !p.atEnd() && p.peek().Type == token.ARROW {
+	if !noArrow && !p.atEnd() && p.peek().Type == token.ARROW && p.peekAt(1).Line == p.peek().Line &&
+		p.peekAt(1).Type != token.NEWLINE && p.peekAt(1).Type != token.COMMENT && p.peekAt(1).Type != token.END {
 		p.advance()
 		var err error
 		retType, err = p.parseTypeAnnotation()
@@ -7197,25 +7105,28 @@ func (p *Parser) parseAnonStructType() (ast.TypeExpr, error) {
 // indistinguishable from the parenthesized type expression `(Int)` —
 // which, per the no-1-tuples rule, collapses to `Int`.
 func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams []ast.TypeParam, whereClauses []ast.WhereConstraint, line, col int) (ast.Node, error) {
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, p.errorOnLine(line, "expected '{' after type name")
+	open := token.Token{Line: line, Col: col}
+	if p.atEmptyBody() {
+		return nil, p.errorOnLine(line, "enum `%s` must have at least one variant", name)
 	}
-	p.advance() // consume LBRACE
+	if err := p.headerEnds("an enum's variants"); err != nil {
+		return nil, err
+	}
 	// Plain separators only — preserve COMMENT / BLANK_LINE so the first
-	// variant can capture them as LeadingComments (or, if `}` follows,
+	// variant can capture them as LeadingComments (or, if `end` follows,
 	// the EnumDef captures them as EndTrivia).
 	p.skipSeparatorsOnly()
 	var variants []ast.EnumVariant
 	var items []ast.Node
 	var endTrivia []ast.Trivia
 
-	for !p.atEnd() && p.peek().Type != token.RBRACE {
-		// Trivia before the next item: `}` follows → EnumDef.EndTrivia;
+	for !p.atEnd() && p.peek().Type != token.END {
+		// Trivia before the next item: `end` follows → EnumDef.EndTrivia;
 		// another item follows → that item's leading slot.
 		var leading []ast.Trivia
 		if t := p.peek().Type; t == token.COMMENT || t == token.BLANK_LINE {
 			leading = p.collectEndOfBodyTrivia()
-			if !p.atEnd() && p.peek().Type == token.RBRACE {
+			if !p.atEnd() && p.peek().Type == token.END {
 				endTrivia = leading
 				break
 			}
@@ -7256,7 +7167,7 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 				if next.Line == v.Line && next.Type == token.EQ {
 					return nil, enumVariantDefaultError(next, &v)
 				}
-				if next.Line == v.Line && next.Type != token.RBRACE && next.Type != token.NEWLINE && next.Type != token.SEMICOLON && next.Type != token.COMMA {
+				if next.Line == v.Line && next.Type != token.END && next.Type != token.NEWLINE && next.Type != token.SEMICOLON && next.Type != token.COMMA {
 					return nil, errorAt(next.Line, next.Col, "enum variants are newline- or semicolon-separated")
 				}
 			}
@@ -7274,10 +7185,9 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 		p.skipEnumVariantTrailingSeparators()
 	}
 
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return nil, p.errorOnLine(line, "expected '}' to close enum definition")
+	if _, err := p.expectEnd(open, "the enum"); err != nil {
+		return nil, err
 	}
-	p.advance() // consume RBRACE
 
 	if len(variants) == 0 {
 		return nil, p.errorOnLine(line, "enum `%s` must have at least one variant", name)
@@ -7477,7 +7387,7 @@ func (p *Parser) skipEnumVariantTrailingSeparators() {
 //	import std::iter.{self, Iter}  → ModulePath=[Ident"std", Ident"iter"], Names=[TypeIdent"Iter"], IncludeParent=true
 //	import models.{A, B}              → ModulePath=[Ident"models"], Names=[TypeIdent"A", TypeIdent"B"]
 //	import models.{A as X, B}         → ModulePath=[Ident"models"], Names=[A, B], Aliases=[X, nil]
-//	import { math, models.User }      → ImportBlock with two ImportStmt entries
+//	import (math, models.User below, then end) → ImportBlock with two entries
 //	pub import models.{A, B}          → as above, with Pub set (a re-export)
 //
 // pubTok is the `pub` before `import`, nil when there is none.
@@ -7487,9 +7397,10 @@ func (p *Parser) parseImportStmt(pubTok *token.Token) (ast.Node, error) {
 
 	var node ast.Node
 	var err error
-	// Block form: `import { entry1, entry2, ... }` bundles multiple imports.
-	// Each entry is parsed with the same logic as a standalone import.
-	if !p.atEnd() && p.peek().Type == token.LBRACE {
+	// Block form: `import` alone on its line, one entry per line below,
+	// then `end`, bundles multiple imports. Each entry is parsed with the
+	// same logic as a standalone import.
+	if p.atLineEnd() {
 		node, err = p.parseImportBlock(tok)
 	} else {
 		node, err = p.parseImportEntry(tok)
@@ -7947,17 +7858,15 @@ func isImportPathSegment(t token.Token) bool {
 // the per-import selective list (`mod.{a, b}` — selecting names out of a
 // module), not to listing modules in a block.
 func (p *Parser) parseImportBlock(importTok token.Token) (ast.Node, error) {
-	p.advance() // consume {
-
 	var entries []*ast.ImportStmt
 	var endTrivia []ast.Trivia
 	for {
 		// Leading comments/blanks above the next entry (also consumes the
 		// newline separators the old skipNewlines handled).
 		leading := p.collectLeadingTrivia()
-		if p.atEnd() || p.peek().Type == token.RBRACE {
-			// Trivia sitting between the last entry and the closing brace has
-			// no entry to attach to — stash it on the block so it survives.
+		if p.atEnd() || p.peek().Type == token.END {
+			// Trivia sitting between the last entry and the `end` has no
+			// entry to attach to — stash it on the block so it survives.
 			endTrivia = leading
 			break
 		}
@@ -7986,10 +7895,9 @@ func (p *Parser) parseImportBlock(importTok token.Token) (ast.Node, error) {
 		}
 	}
 
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return nil, errorAt(importTok.Line, importTok.Col, "expected '}' to close import block")
+	if _, err := p.expectEnd(importTok, "the import block"); err != nil {
+		return nil, err
 	}
-	p.advance() // consume }
 
 	return &ast.ImportBlock{
 		Entries:   entries,
@@ -8033,7 +7941,7 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 	// the formatter joins them.
 	var innerTypeExpr ast.TypeExpr
 	if !p.atEnd() && p.peek().Type == token.LBRACE && p.peek().Line == p.tokens[p.pos-1].Line && p.braceOpensStruct(0) {
-		return nil, errorAt(p.peek().Line, p.peek().Col, "a type over an anonymous struct is a struct: write `struct %s { ... }` with one field per line", name)
+		return nil, errorAt(p.peek().Line, p.peek().Col, "a type over an anonymous struct is a struct: write `struct %s` with one field per line and `end`", name)
 	}
 	if !p.atEnd() && (p.peek().Type == token.TYPE_IDENT || p.peek().Type == token.IDENT || p.peek().Type == token.LPAREN || p.peek().Type == token.HASH) &&
 		p.peek().Line == p.tokens[p.pos-1].Line {
@@ -8110,9 +8018,9 @@ func (p *Parser) parseTypeDefOrForeignBinding(public bool, opaque bool) (ast.Nod
 	return p.parseTypeDef(public, opaque)
 }
 
-// parseStructDef parses: [pub ][opaque ]struct Name[<TypeParams>] {fields...}.
-// The STRUCT token has not been consumed yet; this function advances past
-// it and delegates the brace body to parseStructBody.
+// parseStructDef parses: [pub ][opaque ]struct Name[<TypeParams>], its fields
+// on the lines below and `end`. The STRUCT token has not been consumed yet;
+// this function advances past it and delegates the body to parseStructBody.
 func (p *Parser) parseStructDef(public bool, opaque bool) (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume STRUCT
@@ -8136,15 +8044,12 @@ func (p *Parser) parseStructDef(public bool, opaque bool) (ast.Node, error) {
 		return nil, err
 	}
 
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' after struct name")
-	}
 	return p.parseStructBody(public, opaque, name, typeParams, whereClauses, tok.Line, nameTok.Col)
 }
 
-// parseEnumDef parses: [pub ][opaque ]enum Name[<TypeParams>] { variant ... }.
-// The ENUM token has not been consumed yet; this function advances past it
-// and delegates the brace body to parseEnumBody.
+// parseEnumDef parses: [pub ][opaque ]enum Name[<TypeParams>], its variants
+// on the lines below and `end`. The ENUM token has not been consumed yet;
+// this function advances past it and delegates the body to parseEnumBody.
 func (p *Parser) parseEnumDef(public bool, opaque bool) (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume ENUM
@@ -8168,9 +8073,6 @@ func (p *Parser) parseEnumDef(public bool, opaque bool) (ast.Node, error) {
 		return nil, err
 	}
 
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' after enum name")
-	}
 	return p.parseEnumBody(public, opaque, name, typeParams, whereClauses, tok.Line, nameTok.Col)
 }
 
@@ -8185,10 +8087,14 @@ func (p *Parser) parseEnumDef(public bool, opaque bool) (ast.Node, error) {
 // opaque-on-struct at the declaration site (plan A.9). Enum variant-shaped
 // items are rejected — they belong in enums.
 func (p *Parser) parseStructBody(public bool, opaque bool, name string, typeParams []ast.TypeParam, whereClauses []ast.WhereConstraint, line, col int) (ast.Node, error) {
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, p.errorOnLine(line, "expected '{' after type name")
+	open := token.Token{Line: line, Col: col}
+	if p.atEmptyBody() {
+		p.advance() // consume END
+		return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Line: line, Col: col}, nil
 	}
-	p.advance() // consume LBRACE
+	if err := p.headerEnds("a struct's fields"); err != nil {
+		return nil, err
+	}
 	// Plain separators only — preserve COMMENT / BLANK_LINE so the first
 	// field can capture them as LeadingComments (or the StructDef as
 	// EndTrivia if the body is comment-only).
@@ -8197,16 +8103,16 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 	var fields []ast.StructField
 	var items []ast.Node
 	var endTrivia []ast.Trivia
-	for !p.atEnd() && p.peek().Type != token.RBRACE {
+	for !p.atEnd() && p.peek().Type != token.END {
 		// Collect any COMMENT / BLANK_LINE trivia sitting before the
-		// next member. If `}` follows, the trivia belongs to
+		// next member. If `end` follows, the trivia belongs to
 		// StructDef.EndTrivia (trailing in-body); otherwise it becomes
 		// the next member's LeadingComments (inter-field comment).
 		var leading []ast.Trivia
 		t := p.peek().Type
 		if t == token.COMMENT || t == token.BLANK_LINE {
 			leading = p.collectEndOfBodyTrivia()
-			if !p.atEnd() && p.peek().Type == token.RBRACE {
+			if !p.atEnd() && p.peek().Type == token.END {
 				endTrivia = leading
 				break
 			}
@@ -8292,10 +8198,10 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 		fields = append(fields, ast.StructField{SpanCarrier: ast.SpanCarrier{Span: fieldSpan}, Name: fieldName, TypeAnnotation: fieldTypeExpr, Default: defaultExpr, LeadingComments: leading, Trailing: trailing, Doc: doc, Line: fieldTok.Line, Col: fieldTok.Col})
 
 		// A struct body is a newline-separated list of fields (spec §4):
-		// anything but a separator or `}` after a field on its line is a
+		// anything but a separator or `end` after a field on its line is a
 		// second item on that line. A comma keeps its own error at the top
 		// of the next iteration.
-		if next := p.peek(); !p.atEnd() && next.Line == p.prevLine() && next.Type != token.RBRACE && next.Type != token.NEWLINE && next.Type != token.SEMICOLON && next.Type != token.COMMA {
+		if next := p.peek(); !p.atEnd() && next.Line == p.prevLine() && next.Type != token.END && next.Type != token.NEWLINE && next.Type != token.SEMICOLON && next.Type != token.COMMA {
 			return nil, errorAt(next.Line, next.Col, "struct fields are newline- or semicolon-separated")
 		}
 
@@ -8306,10 +8212,9 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 		p.skipEnumVariantTrailingSeparators()
 	}
 
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return nil, p.errorOnLine(line, "expected '}' to close struct definition")
+	if _, err := p.expectEnd(open, "the struct"); err != nil {
+		return nil, err
 	}
-	p.advance() // consume RBRACE
 
 	return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Fields: fields, Items: items, EndTrivia: endTrivia, Line: line, Col: col}, nil
 }
@@ -8506,7 +8411,7 @@ func (p *Parser) atOperandEnd() bool {
 		return true
 	}
 	switch p.peek().Type {
-	case token.NEWLINE, token.SEMICOLON, token.RBRACE, token.COMMENT, token.BLANK_LINE:
+	case token.NEWLINE, token.SEMICOLON, token.RBRACE, token.COMMENT, token.BLANK_LINE, token.END, token.ELSE:
 		return true
 	}
 	return false
@@ -9119,15 +9024,10 @@ func (p *Parser) parseMapLit(pct token.Token) (ast.Node, error) {
 // the bare variant. line and col are the name's. A struct, map, set, vector
 // or named tuple pattern starts with its shape's symbol (parseHashPattern,
 // parsePercentPattern), except a named struct's, `Point{x:, y:}`, which is the
-// name and a `{` on its line, outside the top of a condition head.
+// name and a `{` on its line.
 func (p *Parser) parseHeadedPattern(typeExpr ast.TypeExpr, line, col int) (ast.Node, error) {
 	if !p.atEnd() && p.peek().Type == token.LBRACE && p.peek().Line == p.tokens[p.pos-1].Line {
-		if !p.atHeadTop() {
-			return p.parseStructPatternBody(typeExpr, line, col)
-		}
-		if err := p.headLiteral(0, token.Token{Line: line, Col: col}, "struct pattern"); err != nil {
-			return nil, err
-		}
+		return p.parseStructPatternBody(typeExpr, line, col)
 	}
 	switch {
 	case !p.atEnd() && p.peek().Type == token.LPAREN:
@@ -9736,10 +9636,14 @@ func (p *Parser) parseInterfaceDef(public bool) (ast.Node, error) {
 		return nil, err
 	}
 
-	if p.atEnd() || p.peek().Type != token.LBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '{' after interface name")
+	if p.atEmptyBody() {
+		closeTok := p.peek()
+		p.advance() // consume END
+		return &ast.InterfaceDef{Name: name, Public: public, TypeParams: typeParams, WhereClauses: whereClauses, Line: tok.Line, Col: nameTok.Col, EndLine: closeTok.Line, EndCol: closeTok.Col}, nil
 	}
-	p.advance() // consume LBRACE
+	if err := p.headerEnds("an interface's functions"); err != nil {
+		return nil, err
+	}
 	// Use plain separator-skip (no COMMENT/BLANK_LINE consumption) so a
 	// trivia-only leading run gets a chance to land in EndTrivia at the
 	// top of the loop. The previous `skipNewlines()` here would silently
@@ -9755,15 +9659,15 @@ func (p *Parser) parseInterfaceDef(public bool) (ast.Node, error) {
 
 	var methods []ast.InterfaceMethod
 	var endTrivia []ast.Trivia
-	for !p.atEnd() && p.peek().Type != token.RBRACE {
-		// Collect trivia before the next member. `}` follows →
+	for !p.atEnd() && p.peek().Type != token.END {
+		// Collect trivia before the next member. `end` follows →
 		// EndTrivia on the InterfaceDef; another member follows → that
 		// method's leading trivia (its embedded TriviaCarrier).
 		var leading []ast.Trivia
 		t := p.peek().Type
 		if t == token.COMMENT || t == token.BLANK_LINE {
 			leading = p.collectEndOfBodyTrivia()
-			if !p.atEnd() && p.peek().Type == token.RBRACE {
+			if !p.atEnd() && p.peek().Type == token.END {
 				endTrivia = leading
 				break
 			}
@@ -9827,12 +9731,12 @@ func (p *Parser) parseInterfaceDef(public bool) (ast.Node, error) {
 		}
 		// An interface body is newline-separated, as every type body is: a
 		// second function on a member's last line is an error.
-		if next := p.peek(); !p.atEnd() && next.Line == p.prevLine() && next.Type != token.RBRACE && next.Type != token.NEWLINE && next.Type != token.SEMICOLON {
+		if next := p.peek(); !p.atEnd() && next.Line == p.prevLine() && next.Type != token.END && next.Type != token.NEWLINE && next.Type != token.SEMICOLON {
 			return nil, errorAt(next.Line, next.Col, "interface functions are newline- or semicolon-separated")
 		}
 		// Consume separators between members but preserve COMMENT /
 		// BLANK_LINE so they can be captured at the top of the next
-		// iteration (either as EndTrivia if `}` follows, or as the
+		// iteration (either as EndTrivia if `end` follows, or as the
 		// next member's LeadingComments if a member follows).
 		for !p.atEnd() {
 			t := p.peek().Type
@@ -9844,28 +9748,27 @@ func (p *Parser) parseInterfaceDef(public bool) (ast.Node, error) {
 		}
 	}
 
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return nil, errorAt(tok.Line, tok.Col, "expected '}' to close interface")
+	closeTok, err := p.expectEnd(tok, "the interface")
+	if err != nil {
+		return nil, err
 	}
-	closeTok := p.peek()
-	p.advance() // consume RBRACE
 
 	return &ast.InterfaceDef{Name: name, Public: public, TypeParams: typeParams, WhereClauses: whereClauses, Methods: methods, EndTrivia: endTrivia, Line: tok.Line, Col: nameTok.Col, EndLine: closeTok.Line, EndCol: closeTok.Col}, nil
 }
 
 // parseImplBlock parses a top-level `impl` block:
 //
-//	impl Display for Money { fn to_string(m: Money) -> String { ... } }
-//	impl Iter for Box<T> { fn next(b: Box<T>) -> Maybe<(T, Box<T>)> { ... } }
-//	impl Display for Conn
+//	impl Display for Money          (its functions below, then `end`)
+//	impl Iter for Box<T>            (its functions below, then `end`)
+//	impl Display for Conn end       (a marker or default-only interface)
 //
 // Interface implementations name the interface before `for` and the receiver
 // after `for`. An optional `<...>` receiver type contributes its generic
 // parameters; an optional `where` clause after the receiver narrows the
-// implementation. A bodyless interface impl is equivalent to an empty impl
-// body, useful for marker and default-only interfaces. Interface
-// implementation bodies hold `fn` / `host fn` items and inherit visibility
-// from the interface.
+// implementation. An impl with nothing to write is the one-line empty body,
+// `impl Marker for P end`, useful for marker and default-only interfaces.
+// Interface implementation bodies hold `fn` / `host fn` items and inherit
+// visibility from the interface.
 // The cursor is at the IMPL token on entry.
 func (p *Parser) parseImplBlock() (ast.Node, error) {
 	implTok := p.peek()
@@ -9894,19 +9797,6 @@ func (p *Parser) parseImplBlock() (ast.Node, error) {
 			return nil, err
 		}
 
-		if p.atEnd() || p.peek().Type != token.LBRACE {
-			if !p.atEnd() && !implBodylessBoundary(p.peek()) {
-				return nil, errorAt(implTok.Line, implTok.Col, "expected '{' to open the `impl ... for` block body, or a line break after a bodyless impl declaration")
-			}
-			return &ast.ImplBlock{
-				Interface:    head,
-				Receiver:     receiver,
-				Generics:     generics,
-				WhereClauses: whereClauses,
-				Line:         implTok.Line,
-				Col:          implTok.Col,
-			}, nil
-		}
 		items, endTrivia, closeTok, err := p.parseImplBlockBody("`impl Iface for Type` block", false)
 		if err != nil {
 			return nil, err
@@ -9926,32 +9816,23 @@ func (p *Parser) parseImplBlock() (ast.Node, error) {
 		}, nil
 	}
 
-	if !p.atEnd() && p.peek().Type == token.LBRACE {
-		items, endTrivia, closeTok, err := p.parseImplBlockBody("`impl Type` block", true)
-		if err != nil {
-			return nil, err
-		}
-		return &ast.ImplBlock{
-			Receiver:  head,
-			Generics:  generics,
-			Items:     items,
-			EndTrivia: endTrivia,
-			Line:      implTok.Line,
-			Col:       implTok.Col,
-			EndLine:   closeTok.Line,
-			EndCol:    closeTok.Col,
-		}, nil
+	if !p.atLineEnd() && !p.atEmptyBody() {
+		return nil, errorAt(implTok.Line, implTok.Col, "expected `for Type` in an interface impl declaration, or the end of the line for an inherent impl block")
 	}
-	return nil, errorAt(implTok.Line, implTok.Col, "expected `{` for an inherent impl block or `for Type` in interface impl declaration")
-}
-
-func implBodylessBoundary(tok token.Token) bool {
-	switch tok.Type {
-	case token.NEWLINE, token.SEMICOLON, token.BLANK_LINE, token.COMMENT, token.EOF:
-		return true
-	default:
-		return false
+	items, endTrivia, closeTok, err := p.parseImplBlockBody("`impl Type` block", true)
+	if err != nil {
+		return nil, err
 	}
+	return &ast.ImplBlock{
+		Receiver:  head,
+		Generics:  generics,
+		Items:     items,
+		EndTrivia: endTrivia,
+		Line:      implTok.Line,
+		Col:       implTok.Col,
+		EndLine:   closeTok.Line,
+		EndCol:    closeTok.Col,
+	}, nil
 }
 
 // parseImplBlockBody parses the `{ ... }` body of an impl block. The cursor is
@@ -9959,19 +9840,26 @@ func implBodylessBoundary(tok token.Token) bool {
 // closing RBRACE, which is returned for end-position tracking.
 func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node, []ast.Trivia, token.Token, error) {
 	var closeTok token.Token
-	openTok := p.peek()
-	p.advance() // consume LBRACE
+	openTok := p.lastReal()
+	if p.atEmptyBody() {
+		closeTok = p.peek()
+		p.advance() // consume END
+		return nil, nil, closeTok, nil
+	}
+	if err := p.headerEnds("an " + blockNoun + "'s body"); err != nil {
+		return nil, nil, closeTok, err
+	}
 	p.skipSeparatorsOnly()
 
 	var items []ast.Node
 	var endTrivia []ast.Trivia
-	for !p.atEnd() && p.peek().Type != token.RBRACE {
-		// Trivia before the next item: `}` follows → EndTrivia; another item
-		// follows → that item's leading slot.
+	for !p.atEnd() && p.peek().Type != token.END {
+		// Trivia before the next item: `end` follows → EndTrivia; another
+		// item follows → that item's leading slot.
 		var leading []ast.Trivia
 		if t := p.peek().Type; t == token.COMMENT || t == token.BLANK_LINE {
 			leading = p.collectEndOfBodyTrivia()
-			if !p.atEnd() && p.peek().Type == token.RBRACE {
+			if !p.atEnd() && p.peek().Type == token.END {
 				endTrivia = leading
 				break
 			}
@@ -10050,11 +9938,10 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 		p.skipEnumVariantTrailingSeparators()
 	}
 
-	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return nil, nil, closeTok, errorAt(openTok.Line, openTok.Col, "expected '}' to close the %s body", blockNoun)
+	closeTok, err := p.expectEnd(openTok, "the "+blockNoun)
+	if err != nil {
+		return nil, nil, closeTok, err
 	}
-	closeTok = p.peek()
-	p.advance() // consume RBRACE
 	return items, endTrivia, closeTok, nil
 }
 
@@ -10090,7 +9977,7 @@ func (p *Parser) parseTypeBodyItem() ([]ast.Node, error) {
 		return nil, errorAt(tk.Line, tk.Col, "interface conformance uses `impl`, not `implements`")
 	}
 	if tk.Type == token.IMPL {
-		return nil, errorAt(tk.Line, tk.Col, "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body")
+		return nil, errorAt(tk.Line, tk.Col, "interface implementations are written as `impl Iface for Type` blocks outside the type body")
 	}
 	if tk.Type == token.IDENT && tk.Lexeme == "derive" {
 		if p.peekAt(1).Type == token.IMPL {
@@ -10382,12 +10269,11 @@ func (p *Parser) parseInterfaceMethod() (m ast.InterfaceMethod, err error) {
 		returnTypeExpr = rt
 	}
 
-	// Optional default body, optionally preceded by a method-level `where`
-	// clause. Peek past NEWLINE / SEMICOLON to detect `: Int\n  { ... }` (or
-	// `: Int\n  where T: C { ... }`), but only commit to the skip when a
-	// `where` or LBRACE actually follows — otherwise we'd eat the trailing
-	// trivia (comments / blank-lines) that the surrounding interface body
-	// wants to capture as EndTrivia.
+	// Optional method-level `where` clause, then an optional default body.
+	// Peek past NEWLINE / SEMICOLON for the `where`, but only commit to the
+	// skip when one follows — otherwise we'd eat the trailing trivia
+	// (comments / blank-lines) that the surrounding interface body wants to
+	// capture as EndTrivia.
 	bodyStart := p.pos
 	for !p.atEnd() {
 		t := p.peek().Type
@@ -10405,18 +10291,19 @@ func (p *Parser) parseInterfaceMethod() (m ast.InterfaceMethod, err error) {
 	if err != nil {
 		return ast.InterfaceMethod{}, err
 	}
+	if whereClauses == nil {
+		// Rewind so any trailing trivia stays available for the body or
+		// for the caller (parseInterfaceDef collects it as EndTrivia when
+		// it precedes the `end`).
+		p.pos = bodyStart
+	}
 	var body ast.Node
-	if !p.atEnd() && p.peek().Type == token.LBRACE {
-		var err error
-		body, err = p.parseBlockExpr()
+	if !extern && p.interfaceBodyFollows() {
+		block, err := p.parseEndBody(token.Token{Line: line, Col: col}, "an interface function's default body")
 		if err != nil {
 			return ast.InterfaceMethod{}, err
 		}
-	} else if whereClauses == nil {
-		// No body — rewind so any trailing trivia stays available for the
-		// caller (parseInterfaceDef collects it as EndTrivia when it
-		// precedes the closing `}`).
-		p.pos = bodyStart
+		body = block
 	}
 
 	// A host-backed default (`host fn`) is supplied by the runtime, so it
@@ -10426,7 +10313,7 @@ func (p *Parser) parseInterfaceMethod() (m ast.InterfaceMethod, err error) {
 	}
 
 	// `open` names a method overridable, so it needs *some* default to
-	// override: a Nomi body (`open fn ... { }`) or a host one
+	// override: a Nomi body (`open fn ...` with its body and `end`) or a host one
 	// (`open host fn ...`). On a bare required method it's meaningless.
 	if open && body == nil && !extern {
 		return ast.InterfaceMethod{}, errorAt(openTok.Line, openTok.Col, "'open' modifier is only valid on interface default methods (those with a body or 'host'); '%s' has no default", name)

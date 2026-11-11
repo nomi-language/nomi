@@ -1,11 +1,11 @@
 import tree_building.{self, Node, Record}
 
 /// A node with no replies.
-fn leaf(id: Int) -> Node {
+fn leaf(id: Int) -> Node
     {id:}
-}
+end
 
-test "build tree" {
+test "build tree"
     cases: List<(String, List<Record>, Maybe<Node>)> = [
         ("empty list", [], None),
         ("single record", [{id: 0, parent: 0}], Some(leaf(0))),
@@ -64,12 +64,12 @@ test "build tree" {
         ),
     ]
 
-    subtests cases, (description, records, expected), description {
+    subtests cases, (description, records, expected), description
         assert tree_building.build_tree(records) == Ok(expected)
-    }
-}
+    end
+end
 
-test "invalid records" {
+test "invalid records"
     cases: List<(String, List<Record>, String)> = [
         (
             "one root node and has parent",
@@ -134,8 +134,8 @@ test "invalid records" {
         ),
     ]
 
-    subtests cases, (description, records, message), description {
+    subtests cases, (description, records, message), description
         assert Err(error) = tree_building.build_tree(records)
         assert "${error}" == message
-    }
-}
+    end
+end

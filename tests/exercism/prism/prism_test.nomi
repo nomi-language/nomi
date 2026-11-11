@@ -1,6 +1,6 @@
 import prism.{self, Laser, Prism}
 
-test "find sequence" {
+test "find sequence"
     cases: List<(String, Laser, List<Prism>, List<Int>)> = [
         (
             "zero prisms",
@@ -233,7 +233,7 @@ test "find sequence" {
         ),
     ]
 
-    subtests cases, (description, start, prisms, expected), description {
+    subtests cases, (description, start, prisms, expected), description
         assert prism.find_sequence(start, prisms) == expected
-    }
-}
+    end
+end

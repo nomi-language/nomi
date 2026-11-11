@@ -24,17 +24,17 @@ import std::io
 // address rather than structurally fails on the answer.
 type Kvs Map<String, Int>
 
-enum Colour {
+enum Colour
     Red
     Green
-}
+end
 
-enum JV {
+enum JV
     Num Int
     Obj Map<String, JV>
-}
+end
 
-fn main() {
+fn main()
     config = %{"host" => "localhost", "port" => "8080", "mode" => "debug"}
 
     // ONE KEY, and a value position that is a full pattern rather than a name:
@@ -73,10 +73,10 @@ fn main() {
     // Keys that are expressions over the surrounding scope.
     base = 1
 
-    computed = case %{2 => "computed"} {
+    computed = case %{2 => "computed"}
         %{base + 1 => v} -> v
         _ -> "?"
-    }
+    end
 
     io.print("computed key = ${computed}")
 
@@ -110,105 +110,105 @@ fn main() {
     io.print("distinct call = ${distinct_call(kv)}")
     io.print("distinct bare = ${distinct_bare(kv)}")
     io.print("distinct bare miss = ${distinct_bare(Kvs(%{"z" => 9}))}")
-}
+end
 
 // `single` is one entry whose value is a literal PATTERN. A tree that treated a
 // value position as a binding would match "release" too.
-fn single(m: Map<String, String>) -> String {
-    case m {
+fn single(m: Map<String, String>) -> String
+    case m
         %{"mode" => "debug"} -> "debug"
         _ -> "not debug"
-    }
-}
+    end
+end
 
-fn two_of(m: Map<String, String>) -> String {
-    case m {
+fn two_of(m: Map<String, String>) -> String
+    case m
         %{"host" => h, "mode" => md} -> "${h}/${md}"
         _ -> "incomplete"
-    }
-}
+    end
+end
 
 // Three arms testing three different single keys. The first two miss for a map
 // holding only "c", so the answer proves the fall-through rather than the order.
-fn first_of(m: Map<String, Int>) -> String {
-    case m {
+fn first_of(m: Map<String, Int>) -> String
+    case m
         %{"a" => n} -> "a=${n}"
         %{"b" => n} -> "b=${n}"
         _ -> "neither"
-    }
-}
+    end
+end
 
-fn noisy_pair(m: Map<Int, String>) -> String {
-    case m {
+fn noisy_pair(m: Map<Int, String>) -> String
+    case m
         %{noisy(1) => a, noisy(2) => b} -> "${a}${b}"
         _ -> "no pair"
-    }
-}
+    end
+end
 
-fn noisy(n: Int) -> Int {
+fn noisy(n: Int) -> Int
     io.print("evaluating key ${n}")
     n
-}
+end
 
-fn by_pair(m: Map<(Int, Int), String>) -> String {
-    case m {
+fn by_pair(m: Map<(Int, Int), String>) -> String
+    case m
         %{(3, 4) => v} -> v
         _ -> "?"
-    }
-}
+    end
+end
 
-fn by_colour(m: Map<Colour, String>) -> String {
-    case m {
+fn by_colour(m: Map<Colour, String>) -> String
+    case m
         %{Colour.Green => v} -> v
         _ -> "?"
-    }
-}
+    end
+end
 
 type Id Int
 
-fn by_id(m: Map<Id, String>) -> String {
-    case m {
+fn by_id(m: Map<Id, String>) -> String
+    case m
         %{Id(5) => v} -> v
         _ -> "?"
-    }
-}
+    end
+end
 
-fn nested(m: Map<String, Map<String, Int>>) -> String {
-    case m {
+fn nested(m: Map<String, Map<String, Int>>) -> String
+    case m
         %{"data" => %{"k" => n}} -> "k=${n}"
         _ -> "no k"
-    }
-}
+    end
+end
 
-fn variant(j: JV) -> String {
-    case j {
+fn variant(j: JV) -> String
+    case j
         %.Obj{"a" => %.Obj{"b" => .Num(n)}} -> "deep ${n}"
         %JV.Obj{"a" => .Num(n)} -> "flat ${n}"
         .Obj(_) -> "obj"
         .Num(n) -> "num ${n}"
-    }
-}
+    end
+end
 
-fn distinct_flat(kv: Kvs) -> String {
-    case kv {
+fn distinct_flat(kv: Kvs) -> String
+    case kv
         %Kvs{"a" => v} -> "a=${v}"
         _ -> "?"
-    }
-}
+    end
+end
 
-fn distinct_call(kv: Kvs) -> String {
-    case kv {
+fn distinct_call(kv: Kvs) -> String
+    case kv
         Kvs(%{"b" => v}) -> "b=${v}"
         _ -> "?"
-    }
-}
+    end
+end
 
 // No type prefix at all, against a map-distinct scrutinee. The `_` arm is what
 // would make a wrong unwrap SILENT: the arm above would simply never win, and
 // nothing would report it.
-fn distinct_bare(kv: Kvs) -> String {
-    case kv {
+fn distinct_bare(kv: Kvs) -> String
+    case kv
         %{"a" => v} -> "bare a=${v}"
         _ -> "bare miss"
-    }
-}
+    end
+end

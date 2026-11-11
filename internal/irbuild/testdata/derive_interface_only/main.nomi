@@ -1,10 +1,10 @@
-import {
+import
     std::io
     std::json.{FromJson, Json, ToJson}
     shapes.{Meters, Point, Shape, Tagged}
-}
+end
 
-fn main() {
+fn main()
     a = Point{x: 1, y: 2}
     b = Point{x: 1, y: 3}
     io.print(Bool.to_string(a == b))
@@ -42,4 +42,4 @@ fn main() {
         ToJson.to_json(Meters(9))
         |> Json.encode()
     )
-}
+end

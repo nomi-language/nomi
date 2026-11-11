@@ -112,7 +112,7 @@ once split_family = %{
     "Zara" => ["Mohammed"],
 }
 
-test "degree of separation" {
+test "degree of separation"
     [
         (
             "Direct parent-child relation",
@@ -146,7 +146,7 @@ test "degree of separation" {
             Some(12),
         ),
     ]
-    |> subtests (description, tree, from, to, expected), description {
+    |> subtests (description, tree, from, to, expected), description
         assert relative_distance.degree_of_separation(tree, from, to) == expected
-    }
-}
+    end
+end

@@ -1,6 +1,6 @@
 import sgf_parsing.{self, Error, Tree}
 
-test "parse" {
+test "parse"
     cases: List<(String, String, Result<Tree, Error>)> = [
         ("empty input", "", Err(.TreeMissing)),
         ("tree with no nodes", "()", Err(.TreeWithNoNodes)),
@@ -164,14 +164,14 @@ test "parse" {
         ),
     ]
 
-    subtests cases, (description, encoded, expected), description {
+    subtests cases, (description, encoded, expected), description
         assert sgf_parsing.parse(encoded) == expected
-    }
-}
+    end
+end
 
 // Not canonical cases: the canonical data has no case for text the grammar
 // leaves unfinished or follows with more.
-test "malformed trees" {
+test "malformed trees"
     [
         ("a tree with no closing parenthesis", "(;A[B]"),
         ("a value with no closing bracket", "(;A[B)"),
@@ -179,7 +179,7 @@ test "malformed trees" {
         ("text after the tree", "(;A[B])x"),
         ("a child tree with no closing parenthesis", "(;A[B](;B[C])"),
     ]
-    |> subtests (description, encoded), description {
+    |> subtests (description, encoded), description
         assert sgf_parsing.parse(encoded) == Err(.Malformed)
-    }
-}
+    end
+end

@@ -12,25 +12,25 @@ import std::io
 // purpose: a tuple has no representation in the builder yet, so the pattern is
 // refused for the type rather than for the pattern, and pinning that here would
 // pin somebody else's gap.
-struct Point {
+struct Point
     x: Int
     y: Int
-}
+end
 
-struct Segment {
+struct Segment
     from: Point
     to: Point
-}
+end
 
 type Meters Int
 
 // Exactly one variant, which is what makes the pattern irrefutable: with two,
 // `Wrapper.Only(n)` could fail to match and would need a `case`.
-enum Wrapper {
+enum Wrapper
     Only Int
-}
+end
 
-fn main() {
+fn main()
     // Punning: each field binds to its own name. Self-typed by the head, so no
     // annotation.
     norm = fn Point{x:, y:} -> x * x + y * y
@@ -59,4 +59,4 @@ fn main() {
     base = 100
     offset = fn Point{x:, y: _} -> x + base
     io.print("offset = ${offset(Point{x: 5, y: 0})}")
-}
+end

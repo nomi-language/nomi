@@ -40,15 +40,15 @@ import std::io
 //     `mapOps` over a tuple key reached through a new position.
 //   - the untyped `%[]`, which has no element type at the literal and gets one
 //     from the annotation — the third untyped literal's rule applied to a fourth.
-fn size_of(s: Set<Int>) -> Int {
+fn size_of(s: Set<Int>) -> Int
     Set.size(s)
-}
+end
 
-fn singleton(n: Int) -> Set<Int> {
+fn singleton(n: Int) -> Set<Int>
     Set.insert(%[], n)
-}
+end
 
-fn main() {
+fn main()
     s = %[3, 1, 2]
     io.print("order = ${Iter.to_list(s)}")
     io.print("size = ${Set.size(s)}")
@@ -95,4 +95,4 @@ fn main() {
     io.print("mapped = ${Iter.to_list(Iter.map(s, &(&1 * 10)))}")
     io.print("to_set = ${Iter.to_list(Iter.to_set(Iter.map(s, &(&1 % 2))))}")
     io.print("reduced = ${Iter.reduce(s, 0, fn acc, x -> acc + x)}")
-}
+end

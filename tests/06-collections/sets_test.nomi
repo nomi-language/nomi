@@ -1,4 +1,4 @@
-test "set literals deduplicate inserted values" {
+test "set literals deduplicate inserted values"
     one = 1
     two = 2
     s = %[one, two, 3, two, one]
@@ -6,18 +6,18 @@ test "set literals deduplicate inserted values" {
     assert Set.size(s) == 3
     assert Set.contains(s, 2)
     refute Set.contains(s, 9)
-}
+end
 
-test "singleton and empty set literals are sets" {
+test "singleton and empty set literals are sets"
     one = %[42]
     empty: Set<Int> = %[]
 
     assert Set.size(one) == 1
     assert Set.contains(one, 42)
     assert Set.size(empty) == 0
-}
+end
 
-test "sets support insertion and algebra operations" {
+test "sets support insertion and algebra operations"
     a = %[1, 2, 3]
     b = %[2, 3, 4]
 
@@ -43,16 +43,16 @@ test "sets support insertion and algebra operations" {
     assert union_size == 4
     assert intersection_size == 2
     assert difference_size == 1
-}
+end
 
-test "sets deduplicate structural values" {
+test "sets deduplicate structural values"
     p = (1, 2)
     ts = %[p, (3, 4), p]
 
     assert Set.size(ts) == 2
-}
+end
 
-test "sets are iterable in insertion order" {
+test "sets are iterable in insertion order"
     assert %[3, 1, 2]
         |> Iter.to_list()
         |> List.equal([3, 1, 2])
@@ -63,9 +63,9 @@ test "sets are iterable in insertion order" {
         |> Iter.count()
 
     assert size == 2
-}
+end
 
-test "set iter pipelines can materialize back into sets" {
+test "set iter pipelines can materialize back into sets"
     xs = %[1, 2, 3]
 
     assert xs
@@ -100,17 +100,17 @@ test "set iter pipelines can materialize back into sets" {
     assert Set.size(filtered) == 2
     assert Set.contains(filtered, 3)
     assert Set.contains(filtered, 4)
-}
+end
 
-test "sets can feed iter reductions" {
+test "sets can feed iter reductions"
     total =
         %[1, 2, 3, 4]
         |> Iter.reduce(0, fn acc, x -> acc + x)
 
     assert total == 10
-}
+end
 
-test "sets combine with + and -" {
+test "sets combine with + and -"
     a = %[1, 2, 3]
     b = %[2, 3, 4]
 
@@ -119,4 +119,4 @@ test "sets combine with + and -" {
     assert a + %[] == a
     assert a + %[9] == Set.insert(a, 9)
     assert a - %[2] == Set.remove(a, 2)
-}
+end

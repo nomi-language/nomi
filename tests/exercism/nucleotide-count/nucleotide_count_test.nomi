@@ -1,6 +1,6 @@
 import nucleotide_count.{self, Nucleotide}
 
-test "nucleotide counts" {
+test "nucleotide counts"
     [
         ("empty strand", "", Ok(%{Nucleotide.A => 0, .C => 0, .G => 0, .T => 0})),
         (
@@ -20,7 +20,7 @@ test "nucleotide counts" {
         ),
         ("strand with invalid nucleotides", "AGXXACT", Err("Invalid nucleotide in strand")),
     ]
-    |> subtests (description, strand, expected), description {
+    |> subtests (description, strand, expected), description
         assert nucleotide_count.counts(strand) == expected
-    }
-}
+    end
+end

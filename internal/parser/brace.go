@@ -5,113 +5,12 @@ import (
 	"github.com/nomi-language/nomi/internal/token"
 )
 
-// braceOpensStruct reports whether the `{` at offset from the cursor opens
-// an anonymous struct literal rather than a block, where an expression
-// starts and either could (spec §3 *Braces*). The body of an `if`, a `fn`,
-// a `case` and the other forms that always take a block never asks.
-//
-// Past the `{` and any line breaks and comments:
-//
-//   - `..` opens a struct update, `{..base, f: v}`;
-//   - a name and a `,` open a struct, `{a, b: 2}` (an error the struct
-//     literal's parser reports, since a field is written `a:`);
-//   - a name and a `:` open a struct, `{a: 1}`, `{a:}`, unless an `=` sits
-//     at the top level before the next `,` or `}`, which makes the name
-//     an annotated binding, the first statement of a block:
-//     `{ total: Int = 0 ... }`;
-//   - anything else, `{}` included, opens a block.
-//
-// The top level skips what parentheses, brackets, braces and a string's
-// interpolations hold, and a type's arguments, a `<` right after a type
-// name (`Map<String, Int>`) to its `>`. The `=` is the binding's alone:
-// `==`, `=>`, `<=`, `>=`, `!=` and `..=` are tokens of their own, and the
-// `=` of an `if`'s pattern condition, between the `if` and its body's `{`,
-// is the condition's (`{f: if Some(n) = m { n } else { 0 }}`).
-//
-// tree-sitter-nomi's scanner (scan_struct_brace) makes the same choice
-// over characters, and TestTreeSitterParsesWhatTheParserAccepts holds the
-// two together.
+// braceOpensStruct reports whether a `{` stands at offset from the cursor.
+// A `{` always opens data: an anonymous struct literal, type or pattern.
+// Bodies are written as a header line and `end`, never in braces.
 func (p *Parser) braceOpensStruct(offset int) bool {
 	i := p.pos + offset
-	if i >= len(p.tokens) || p.tokens[i].Type != token.LBRACE {
-		return false
-	}
-	i++
-	for i < len(p.tokens) {
-		switch p.tokens[i].Type {
-		case token.NEWLINE, token.COMMENT, token.BLANK_LINE:
-			i++
-			continue
-		}
-		break
-	}
-	if i >= len(p.tokens) {
-		return false
-	}
-	switch p.tokens[i].Type {
-	case token.DOTDOT:
-		return true
-	case token.IDENT:
-	default:
-		return false
-	}
-	if i+1 >= len(p.tokens) {
-		return false
-	}
-	switch p.tokens[i+1].Type {
-	case token.COMMA:
-		return true
-	case token.COLON:
-	default:
-		return false
-	}
-	depth, angles := 0, 0
-	ifHead := false // between a top-level `if` and its body's `{`
-	for j := i + 2; j < len(p.tokens); j++ {
-		t := p.tokens[j]
-		switch t.Type {
-		case token.IF:
-			if depth == 0 {
-				ifHead = true
-			}
-		case token.LBRACE:
-			if depth == 0 {
-				ifHead = false
-			}
-			depth++
-		case token.LPAREN, token.LBRACKET, token.STRING_START, token.TRIPLE_STRING_START:
-			depth++
-		case token.RPAREN, token.RBRACKET, token.STRING_END, token.TRIPLE_STRING_END:
-			depth--
-		case token.RBRACE:
-			if depth == 0 && angles == 0 {
-				return true
-			}
-			depth--
-		case token.LT:
-			if prev := p.tokens[j-1]; prev.Type == token.TYPE_IDENT && adjacent(prev, t) {
-				angles++
-			}
-		case token.GT:
-			if angles > 0 {
-				angles--
-			}
-		case token.COMMA:
-			if depth == 0 && angles == 0 {
-				return true
-			}
-		case token.EQ:
-			if depth == 0 && angles == 0 && !ifHead {
-				return false
-			}
-		case token.EOF:
-			return true
-		}
-		if depth < 0 {
-			return true
-		}
-	}
-	return true
+	return i < len(p.tokens) && p.tokens[i].Type == token.LBRACE
 }
 
 // punColonEnds reports whether the `:` just consumed after a field or
@@ -142,7 +41,7 @@ func (p *Parser) punColonEndsAt(offset int, close token.TokenType) bool {
 
 // canStartPattern reports whether the token at the cursor can begin a
 // pattern: one canStartPatternAssertion names, or a `{` that opens a struct
-// pattern, `{x:, y:}`, by braceOpensStruct's rule.
+// pattern, `{x:, y:}`.
 func (p *Parser) canStartPattern() bool {
 	if p.atEnd() {
 		return false
@@ -169,32 +68,6 @@ func barePunError(field token.Token, head string) ParseError {
 		Message: "a field is written `" + name + ": value`, or `" + name + ":` for `" + name + ": " + name + "`",
 		Hints:   []string{"write `" + head + "{" + name + ":}`"},
 		Fix:     Replace("Write `"+name+":`", field.Line, field.Col+len(name), field.Line, field.Col+len(name), ":")}
-}
-
-// nameOnlyBlock records a soft error at a block that begins an expression
-// and holds a bare name alone on one line, `{article}`: its value is the
-// name, so the block is never needed, and it is almost always a struct
-// written without its field's colon, `{article:}` (spec §3 *Braces*). A
-// body, the block after `fn`, `if` or `else`, is no expression and never
-// asks. A block over several lines is no pun: `nomi fmt` writes a lambda's
-// one-name body that way when the lambda's parameters carry a comment. The
-// fix writes the colon.
-func (p *Parser) nameOnlyBlock(b *ast.Block) {
-	if len(b.Stmts) != 1 || b.EndLine != b.Line {
-		return
-	}
-	stmt := b.Stmts[0]
-	if es, ok := stmt.(*ast.ExprStmt); ok {
-		stmt = es.Expr
-	}
-	id, ok := stmt.(*ast.Ident)
-	if !ok {
-		return
-	}
-	n := id.Name
-	p.softError(ParseError{Line: b.Line, Col: b.Col,
-		Message: "`{" + n + "}` is a block whose value is `" + n + "`; write `" + n + "`, or `{" + n + ":}` for a struct with the field `" + n + "`",
-		Fix:     Replace("Write `{"+n+":}`", id.Line, id.Col+len(n), id.Line, id.Col+len(n), ":")})
 }
 
 // fieldColon reads what follows a field name the cursor is just past, in a
@@ -237,7 +110,6 @@ func typeHead(t ast.TypeExpr) string {
 	return t.TypeString()
 }
 
-// emptyAnonStructMessage is the error at an anonymous struct type or
-// pattern with no field, `{}`: a `{}` where a value starts is an empty
-// block, so no literal could build one.
-const emptyAnonStructMessage = "an anonymous struct has at least one field; `{}` is an empty block"
+// emptyAnonStructMessage is the error at an anonymous struct literal, type
+// or pattern with no field, `{}`.
+const emptyAnonStructMessage = "an anonymous struct has at least one field"

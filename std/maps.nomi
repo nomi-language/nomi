@@ -1,4 +1,4 @@
-import {
+import
     add.Add
     bool.Bool
     contains.Contains
@@ -12,7 +12,7 @@ import {
     maybe.Maybe.{self, None, Some}
     strings.String
     summable.Summable
-}
+end
 
 //# Operations on the insertion-ordered `Map<K, V>` type. Map-specific ops
 //# (`Map.map_values`, `Map.map_keys`, `Map.keys`/`values`, `Map.size`, ...)
@@ -46,7 +46,7 @@ import {
 //
 pub host type Map<K, V>
 
-impl Map<K, V> {
+impl Map<K, V>
     /// Gets a value by key. Returns Some(value) if the key is present, None
     /// otherwise. When the program guarantees the key is there, as it does
     /// for a key it took from the map itself, `Map.get(m, key)!` returns the
@@ -86,14 +86,14 @@ impl Map<K, V> {
     //!
     //! assert Map.merge_with(%{"x" => [1]}, %{"x" => [2]}, fn a, b -> a + b) == %{"x" => [1, 2]}
     //
-    pub fn merge_with<K, V>(a: Map<K, V>, b: Map<K, V>, combine: (V, V) -> V) -> Map<K, V> {
-        Iter.reduce(b, a, fn merged, (key, value) -> {
-            case Map.get(a, key) {
+    pub fn merge_with<K, V>(a: Map<K, V>, b: Map<K, V>, combine: (V, V) -> V) -> Map<K, V>
+        Iter.reduce(b, a, fn merged, (key, value) ->
+            case Map.get(a, key)
                 Some(mine) -> Map.put(merged, key, combine(mine, value))
                 None -> Map.put(merged, key, value)
-            }
-        })
-    }
+            end
+        end)
+    end
 
     /// Changes the value under `key` to `f` of it. When `key` is missing,
     /// `f` is applied to `default`, and the key is added at the end. So
@@ -104,10 +104,10 @@ impl Map<K, V> {
     //! assert Map.update(%{"a" => 1}, "a", 0, &(&1 + 1)) == %{"a" => 2}
     //! assert Map.update(%{"a" => 1}, "b", 0, &(&1 + 1)) == %{"a" => 1, "b" => 1}
     //
-    pub fn update<K, V>(m: Map<K, V>, key: K, default: V, f: (V) -> V) -> Map<K, V> {
+    pub fn update<K, V>(m: Map<K, V>, key: K, default: V, f: (V) -> V) -> Map<K, V>
         before = Map.get(m, key) |> Maybe.with_default(default)
         Map.put(m, key, f(before))
-    }
+    end
 
     /// Returns the next key-value pair and remaining map, or None if empty.
     /// Drives the `Iter` implementation for `Map`.
@@ -126,34 +126,34 @@ impl Map<K, V> {
     /// Returns all keys as a list, in insertion order.
     //! assert Map.keys(%{"a" => 1, "b" => 2}) == ["a", "b"]
     //
-    pub fn keys<K, V>(m: Map<K, V>) -> List<K> {
+    pub fn keys<K, V>(m: Map<K, V>) -> List<K>
         Iter.map(m, fn (k, _) -> k) |> Iter.to_list()
-    }
+    end
 
     /// Returns all values as a list, in insertion order of the keys.
     //! assert Map.values(%{"a" => 1, "b" => 2}) == [1, 2]
     //
-    pub fn values<K, V>(m: Map<K, V>) -> List<V> {
+    pub fn values<K, V>(m: Map<K, V>) -> List<V>
         Iter.map(m, fn (_, v) -> v) |> Iter.to_list()
-    }
+    end
 
     /// Transforms each value by applying a function. Keys are unchanged.
     //! assert Map.map_values(%{"a" => 1, "b" => 2}, &(&1 * 10)) == %{"a" => 10, "b" => 20}
     //
-    pub fn map_values<K, V, U>(m: Map<K, V>, f: (V) -> U) -> Map<K, U> {
+    pub fn map_values<K, V, U>(m: Map<K, V>, f: (V) -> U) -> Map<K, U>
         Iter.map(m, fn (k, v) -> (k, f(v))) |> Iter.to_map()
-    }
+    end
 
     /// Transforms each key by applying a function. Collisions resolve
     /// last-write-wins in insertion order.
     //! assert Map.map_keys(%{"a" => 1, "b" => 2}, &(&1 + "!")) == %{"a!" => 1, "b!" => 2}
     //
-    pub fn map_keys<K, V, J>(m: Map<K, V>, f: (K) -> J) -> Map<J, V> {
+    pub fn map_keys<K, V, J>(m: Map<K, V>, f: (K) -> J) -> Map<J, V>
         Iter.map(m, fn (k, v) -> (f(k), v)) |> Iter.to_map()
-    }
-}
+    end
+end
 
-impl Contains for Map<K, V> {
+impl Contains for Map<K, V>
     /// True if `x` is a key of the map: a hash lookup. A value is not a key.
     //! assert Map.contains(%{"a" => 1}, "a")
     //! refute Map.contains(%{"a" => 1}, "z")
@@ -161,90 +161,90 @@ impl Contains for Map<K, V> {
     //! empty: Map<String, Int> = %{}
     //! refute Map.contains(empty, "a")
     //
-    fn contains(c: Map<K, V>, x: K) -> Bool {
+    fn contains(c: Map<K, V>, x: K) -> Bool
         Map.get(c, x) |> Maybe.is_some()
-    }
-}
+    end
+end
 
-impl Iter for Map<K, V> {
+impl Iter for Map<K, V>
     // Host-side: the push loop reads the insertion-ordered entries once, so a
     // full walk costs one sort instead of one O(log n) delete per element.
     host fn each_while(m: Map<K, V>, yield: ((K, V)) -> Bool) -> Bool
 
     // A Map stores its entry count, so report it directly (O(1)).
-    fn known_count(m: Map<K, V>) -> Maybe<Int> {
+    fn known_count(m: Map<K, V>) -> Maybe<Int>
         Some(size(m))
-    }
-}
+    end
+end
 
-impl Display for Map<K, V> where K: Display, V: Display {
-    fn to_string(value: Map<K, V>) -> String {
+impl Display for Map<K, V> where K: Display, V: Display
+    fn to_string(value: Map<K, V>) -> String
         // Render `%{k1 => v1, k2 => v2}`, or `%{}` when empty, as a map literal
         // is written. Entries follow the map's insertion order.
-        if Map.size(value) == 0 {
+        if Map.size(value) == 0 then
             "%{}"
-        } else {
+        else
             body =
                 value
                 |> Iter.map(fn (k, v) -> "${k} => ${v}")
                 |> String.join(", ")
 
             "%{" + body + "}"
-        }
-    }
-}
+        end
+    end
+end
 
-impl Debug for Map<K, V> {
-    fn inspect(value: Map<K, V>) -> String {
-        if Map.size(value) == 0 {
+impl Debug for Map<K, V>
+    fn inspect(value: Map<K, V>) -> String
+        if Map.size(value) == 0 then
             "%{}"
-        } else {
+        else
             body =
                 value
                 |> Iter.map(fn (k, v) -> Debug.inspect(k) + " => " + Debug.inspect(v))
                 |> String.join(", ")
 
             "%{" + body + "}"
-        }
-    }
-}
+        end
+    end
+end
 
-impl Equatable for Map<K, V> {
+impl Equatable for Map<K, V>
     // Structural equality via the built-in `==`, which compares map contents
     // order-insensitively. Lets a record with a Map field `derive Equatable`.
     // Map is Hashable but intentionally not Comparable: there is no natural
     // total order for maps.
-    fn equal(a: Map<K, V>, b: Map<K, V>) -> Bool {
+    fn equal(a: Map<K, V>, b: Map<K, V>) -> Bool
         a == b
-    }
-}
+    end
+end
 
-impl Hashable for Map<K, V> where K: Hashable, V: Hashable {
+impl Hashable for Map<K, V> where K: Hashable, V: Hashable
     // Order-insensitive hash: combine per-entry hashes with a commutative `+`, so
     // it agrees with `==` (which ignores insertion order). Requires Hashable keys
     // and values.
-    fn hash(m: Map<K, V>) -> Int {
-        Iter.reduce(m, 0, fn acc, (k, v) -> {
+    fn hash(m: Map<K, V>) -> Int
+        Iter.reduce(m, 0, fn acc, (k, v) ->
             Int.wrapping_add(
                 acc,
                 Int.wrapping_add(Int.wrapping_mul(Hashable.hash(k), 31), Hashable.hash(v)),
             )
-        })
-    }
-}
+        end)
+    end
+end
 
-impl Add<Map<K, V>, Map<K, V>> for Map<K, V> {
+impl Add<Map<K, V>, Map<K, V>> for Map<K, V>
     /// `a + b` is `Map.merge(a, b)`: the right-hand map wins on a shared key.
     //! assert %{"a" => 1} + %{"a" => 9, "b" => 2} == %{"a" => 9, "b" => 2}
     //! empty: Map<String, Int> = %{}
     //! assert empty + %{"a" => 1} == %{"a" => 1}
     //
-    fn add(a: Map<K, V>, rhs: Map<K, V>) -> Map<K, V> {
+    fn add(a: Map<K, V>, rhs: Map<K, V>) -> Map<K, V>
         Map.merge(a, rhs)
-    }
-}
+    end
+end
 
-impl Summable for Map<K, V> {
+impl Summable for Map<K, V>
     /// The sum of no Maps: the empty Map. Summing Maps merges them in order
     /// with `+`, so on a shared key the later map's value wins.
     //! empty: Map<String, Int> = Map.empty_sum()
@@ -252,7 +252,7 @@ impl Summable for Map<K, V> {
     //! assert %{"a" => 1} + Map.empty_sum() == %{"a" => 1}
     //! assert Iter.sum([%{"a" => 1}, %{"a" => 9, "b" => 2}]) == %{"a" => 9, "b" => 2}
     //
-    fn empty_sum() -> Map<K, V> {
+    fn empty_sum() -> Map<K, V>
         %{}
-    }
-}
+    end
+end

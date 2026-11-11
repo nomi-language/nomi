@@ -26,28 +26,28 @@
 //     that a single level would also satisfy.
 import std::io
 
-struct Address {
+struct Address
     city: String
     zip: String
-}
+end
 
-struct Person {
+struct Person
     name: String
     age: Int
     address: Address
-}
+end
 
-struct Wrapper {
+struct Wrapper
     label: String
     person: Person
-}
+end
 
 /// Prints on every evaluation, which is how the ONCE claim is observed: a
 /// merge built as `T{a: v, b: orig.b, …}` would evaluate its original once per
 /// SURVIVING field, so this line would appear three times where it appears
 /// once. `io.print` rather than a counter because Nomi has no mutable
 /// bindings, so the trace IS the count.
-fn bump() -> Person {
+fn bump() -> Person
     io.print("  (built)")
 
     Person{
@@ -55,13 +55,13 @@ fn bump() -> Person {
         age: 30,
         address: Address{city: "Boston", zip: "02101"},
     }
-}
+end
 
-fn show(p: Person) -> String {
+fn show(p: Person) -> String
     "${p.name}/${p.age}/${p.address.city}/${p.address.zip}"
-}
+end
 
-fn main() {
+fn main()
     original = bump()
     io.print("original ${show(original)}")
 
@@ -100,4 +100,4 @@ fn main() {
     // Several fields at once, including one that is itself a patch target above.
     both = Struct.update(original, {name: "Cara", age: 41})
     io.print("both ${show(both)}")
-}
+end

@@ -28,19 +28,19 @@
 //     value built with `Config{...}`, or it misses every impl silently:
 //     `==` degrades to a structural comparison that answers False on the
 //     mismatched name, and `Display` renders the anonymous form.
-struct Config {
+struct Config
     host: String
     port: Int = 8080
     retries: Int
-}
+end
 
 derive Display for Config
 
-fn defaults() -> {retries: Int, host: String} {
+fn defaults() -> {retries: Int, host: String}
     {retries: 3, host: "localhost"}
-}
+end
 
-test "the struct call form accepts a record value" {
+test "the struct call form accepts a record value"
     built = Config(defaults())
     attached = Config{host: "localhost", port: 8080, retries: 3}
 
@@ -49,4 +49,4 @@ test "the struct call form accepts a record value" {
     assert built.retries == 3
     assert built == attached
     assert Display.to_string(built) == "Config{host: localhost, port: 8080, retries: 3}"
-}
+end

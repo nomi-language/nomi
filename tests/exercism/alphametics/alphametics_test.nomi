@@ -1,6 +1,6 @@
 import alphametics
 
-test "solve" {
+test "solve"
     [
         ("puzzle with three letters", "I + BB == ILL", Some(%{"I" => 1, "B" => 9, "L" => 0})),
         ("solution must have unique value for each letter", "A == B", None),
@@ -67,7 +67,7 @@ test "solve" {
             ),
         ),
     ]
-    |> subtests (description, puzzle, expected), description {
+    |> subtests (description, puzzle, expected), description
         assert alphametics.solve(puzzle) == expected
-    }
-}
+    end
+end

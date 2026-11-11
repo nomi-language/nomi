@@ -2,7 +2,7 @@
 // them. The parts join in the order written; in a map a later key wins and
 // keeps the earlier key's place. A spread in a list, vector or set may be
 // any Iter of its elements; a map spread is a map.
-test "a list spread goes first, between elements, last, or several times" {
+test "a list spread goes first, between elements, last, or several times"
     xs = [2, 3]
     ys = [7, 8]
 
@@ -12,9 +12,9 @@ test "a list spread goes first, between elements, last, or several times" {
     assert [..xs, ..ys] == [2, 3, 7, 8]
     assert [0, ..xs, 5, ..ys, 9] == [0, 2, 3, 5, 7, 8, 9]
     assert [..[], 1, ..xs] == [1, 2, 3]
-}
+end
 
-test "a vector spread goes first, between elements, last, or several times" {
+test "a vector spread goes first, between elements, last, or several times"
     v = #[2, 3]
     w = #[7, 8]
 
@@ -23,9 +23,9 @@ test "a vector spread goes first, between elements, last, or several times" {
     assert #[1, ..v] == #[1, 2, 3]
     assert #[..v, ..w] == #[2, 3, 7, 8]
     assert #[0, ..v, 5, ..w, 9] == #[0, 2, 3, 5, 7, 8, 9]
-}
+end
 
-test "a set spread goes first, between elements, last, or several times" {
+test "a set spread goes first, between elements, last, or several times"
     s = %[2, 3]
     t = %[3, 7]
 
@@ -34,9 +34,9 @@ test "a set spread goes first, between elements, last, or several times" {
     assert Iter.to_list(%[1, ..s]) == [1, 2, 3]
     assert Iter.to_list(%[..s, ..t]) == [2, 3, 7]
     assert Iter.to_list(%[0, ..s, 5, ..t, 9]) == [0, 2, 3, 5, 7, 9]
-}
+end
 
-test "a map spread goes first, between entries, last, or several times" {
+test "a map spread goes first, between entries, last, or several times"
     m = %{"a" => 1, "b" => 2}
     n = %{"c" => 3}
 
@@ -44,9 +44,9 @@ test "a map spread goes first, between entries, last, or several times" {
     assert Iter.to_list(%{"x" => 0, ..m, "y" => 9}) == [("x", 0), ("a", 1), ("b", 2), ("y", 9)]
     assert Iter.to_list(%{"x" => 0, ..m}) == [("x", 0), ("a", 1), ("b", 2)]
     assert Iter.to_list(%{..m, ..n}) == [("a", 1), ("b", 2), ("c", 3)]
-}
+end
 
-test "a repeated map key takes the later value and keeps the first place" {
+test "a repeated map key takes the later value and keeps the first place"
     m = %{"a" => 1, "b" => 2}
     n = %{"b" => 20, "c" => 30}
 
@@ -54,14 +54,14 @@ test "a repeated map key takes the later value and keeps the first place" {
     assert Iter.to_list(%{"b" => 0, ..m}) == [("b", 2), ("a", 1)]
     assert Iter.to_list(%{..m, ..n}) == [("a", 1), ("b", 20), ("c", 30)]
     assert Iter.to_list(%{..n, ..m}) == [("b", 2), ("c", 30), ("a", 1)]
-}
+end
 
-struct Team {
+struct Team
     members: List<String>
     scores: Map<String, Map<String, Int>>
-}
+end
 
-test "a bare spread stands anywhere, and a map entry after spreads updates what they hold" {
+test "a bare spread stands anywhere, and a map entry after spreads updates what they hold"
     team = Team{
         members: ["Bo"],
         scores: %{"ada" => %{"q1" => 5}},
@@ -82,13 +82,13 @@ test "a bare spread stands anywhere, and a map entry after spreads updates what 
         ("ada", %{"q2" => 7, "q3" => 9}),
         ("cy", %{"q1" => 1}),
     ]
-}
+end
 
-fn evens(xs: List<Int>) -> Iter<Int> {
+fn evens(xs: List<Int>) -> Iter<Int>
     xs |> Iter.filter(fn x -> x % 2 == 0)
-}
+end
 
-test "a list spread takes any Iter of its elements: a Maybe, an Iter chain, a Set" {
+test "a list spread takes any Iter of its elements: a Maybe, an Iter chain, a Set"
     some_line: Maybe<String> = Some("b")
     no_line: Maybe<String> = None
     shouted = ["c", "d"] |> Iter.map(fn w -> w + "!")
@@ -99,9 +99,9 @@ test "a list spread takes any Iter of its elements: a Maybe, an Iter chain, a Se
     assert [0, ..evens([1, 2, 3, 4]), 5] == [0, 2, 4, 5]
     assert [0, ..%[3, 1], 7] == [0, 3, 1, 7]
     assert [..(1..4)] == [1, 2, 3]
-}
+end
 
-test "a vector spread takes any Iter of its elements" {
+test "a vector spread takes any Iter of its elements"
     some_n: Maybe<Int> = Some(1)
 
     assert #[0, ..some_n] == #[0, 1]
@@ -109,13 +109,13 @@ test "a vector spread takes any Iter of its elements" {
     assert #[..evens([2, 4])] == #[2, 4]
     assert #[..[5, 6], 7] == #[5, 6, 7]
     assert #[..%[8], ..#[9]] == #[8, 9]
-}
+end
 
-test "a set spread takes any Iter of its elements" {
+test "a set spread takes any Iter of its elements"
     some_n: Maybe<Int> = Some(4)
 
     assert Iter.to_list(%[0, ..some_n, ..evens([4, 6, 7])]) == [0, 4, 6]
     assert Iter.to_list(%[..[1, 2, 2], 3]) == [1, 2, 3]
     assert Iter.to_list(%[..some_n]) == [4]
     assert Iter.to_list(%[..%[1], ..[1, 5]]) == [1, 5]
-}
+end

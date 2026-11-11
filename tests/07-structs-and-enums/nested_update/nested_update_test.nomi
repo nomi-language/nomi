@@ -14,60 +14,60 @@
 // collection, or builds a struct from the fields written and the struct's
 // field defaults. Anywhere else a bare `..` has no value to update and is a
 // compile error.
-import {
+import
     std::assertions.AssertionFailure
     std::compiler.{self, Diagnostic, Project}
     std::testing
-}
+end
 
-struct Address {
+struct Address
     street: String
     city: String
     zip: String = "00000"
-}
+end
 
 derive Display for Address
 
-struct Person {
+struct Person
     name: String
     address: Address
     tags: List<String>
     seen: Set<Int>
     recent: Vector<Int>
     notes: Map<String, String>
-}
+end
 
-struct Geo {
+struct Geo
     lat: Int = 0
     city: String = "?"
-}
+end
 
 derive Display for Geo
 
-struct Floor {
+struct Floor
     geo: Geo = Geo{}
     rooms: Int = 1
-}
+end
 
 derive Display for Floor
 
-struct Building {
+struct Building
     name: String
     floor: Floor
-}
+end
 
 derive Display for Building
 
-struct Pair {
+struct Pair
     a: Int
     b: Int
-}
+end
 
-struct Wrap {
+struct Wrap
     p: Pair
-}
+end
 
-fn ada() -> Person {
+fn ada() -> Person
     Person{
         name: "Ada",
         address: Address{street: "1 Main", city: "Bath", zip: "BA1"},
@@ -76,33 +76,33 @@ fn ada() -> Person {
         recent: #[7, 8],
         notes: %{"lang" => "en"},
     }
-}
+end
 
 // whether a diagnostic at line:col reads exactly message, before any help
-fn at(diagnostics: List<Diagnostic>, line: Int, col: Int, message: String) -> Bool {
-    Iter.any_match(diagnostics, fn d -> {
+fn at(diagnostics: List<Diagnostic>, line: Int, col: Int, message: String) -> Bool
+    Iter.any_match(diagnostics, fn d ->
         d.line == line
             and d.col == col
             and (d.message == message or String.starts_with(d.message, message + "\nhelp: "))
-    })
-}
+    end)
+end
 
 // --- structs --------------------------------------------------------------
-test "a `..` literal at a struct field changes only the fields it writes" {
+test "a `..` literal at a struct field changes only the fields it writes"
     moved = {..ada(), address: {.., city: "NYC"}}
 
     assert Display.to_string(moved.address) == "Address{street: 1 Main, city: NYC, zip: BA1}"
     assert moved.name == "Ada"
-}
+end
 
-test "a brace without `..` replaces the field whole" {
+test "a brace without `..` replaces the field whole"
     replaced = {..ada(), address: {street: "2 Elm", city: "NYC"}}
 
     // `zip` takes its default: the brace is a new Address, not an update.
     assert Display.to_string(replaced.address) == "Address{street: 2 Elm, city: NYC, zip: 00000}"
-}
+end
 
-test "updates nest three deep" {
+test "updates nest three deep"
     b = Building{
         name: "HQ",
         floor: Floor{geo: Geo{lat: 5, city: "Oslo"}, rooms: 9},
@@ -115,44 +115,44 @@ test "updates nest three deep" {
 
     assert Display.to_string(moved)
         == "Building{name: HQ, floor: Floor{geo: Geo{lat: 5, city: Bergen}, rooms: 9}}"
-}
+end
 
 // --- collections at a field ---------------------------------------------
-test "a list field takes `[x, ..]`, the new element then the old list" {
+test "a list field takes `[x, ..]`, the new element then the old list"
     p = {..ada(), tags: ["logic", ..]}
 
     assert p.tags == ["logic", "math"]
-}
+end
 
-test "a set field takes `{.., x}`, the old set then the new element" {
+test "a set field takes `{.., x}`, the old set then the new element"
     p = {..ada(), seen: %[.., 3, 1]}
 
     assert Iter.to_list(p.seen) == [1, 2, 3]
-}
+end
 
-test "a vector field takes `..` at either end" {
+test "a vector field takes `..` at either end"
     p = {..ada(), recent: #[.., 9]}
     q = {..ada(), recent: #[6, ..]}
 
     assert p.recent == #[7, 8, 9]
     assert q.recent == #[6, 7, 8]
-}
+end
 
-test "a map field takes `%{.., k => v}`, merged over the old map" {
+test "a map field takes `%{.., k => v}`, merged over the old map"
     p = {..ada(), notes: %{.., "lang" => "fr", "tz" => "CET"}}
 
     assert p.notes == %{"lang" => "fr", "tz" => "CET"}
-}
+end
 
 // --- maps, and keys the base lacks ---------------------------------------
-test "a `..` literal at a present key updates the value there" {
+test "a `..` literal at a present key updates the value there"
     team = %{"home" => %{"city" => "Atlanta", "arena" => "State Farm"}}
     moved = %{..team, "home" => %{.., "city" => "Decatur"}}
 
     assert moved == %{"home" => %{"city" => "Decatur", "arena" => "State Farm"}}
-}
+end
 
-test "a missing key starts from an empty collection" {
+test "a missing key starts from an empty collection"
     team = %{"name" => %{"short" => "Hawks"}}
     t = %{..team, "address" => %{.., "city" => "Atlanta"}}
     scores = %{"ada" => [3]}
@@ -166,17 +166,17 @@ test "a missing key starts from an empty collection" {
     assert s == %{"ada" => [5, 3], "bob" => [1]}
     assert r == %{"a" => #[1], "b" => #[2]}
     assert u == %{"a" => %[1], "b" => %[4]}
-}
+end
 
-test "a missing key builds a struct from the fields written and the defaults" {
+test "a missing key builds a struct from the fields written and the defaults"
     geos = %{"oslo" => Geo{lat: 60, city: "Oslo"}}
     moved = %{..geos, "oslo" => {.., lat: 59}, "rome" => {.., city: "Rome"}}
 
     assert Display.to_string(moved)
         == "%{oslo => Geo{lat: 59, city: Oslo}, rome => Geo{lat: 0, city: Rome}}"
-}
+end
 
-test "a whole missing chain is built" {
+test "a whole missing chain is built"
     sites = %{
         "hq" => %{"f1" => Floor{}},
     }
@@ -193,40 +193,40 @@ test "a whole missing chain is built" {
     assert Display.to_string(
         grown
     ) == "%{hq => %{f1 => Floor{geo: Geo{lat: 0, city: ?}, rooms: 4}}, lab => %{f1 => Floor{geo: Geo{lat: 7, city: ?}, rooms: 1}}}"
-}
+end
 
-test "a set spread names its base too" {
+test "a set spread names its base too"
     s = %[1, 2]
 
     assert Iter.to_list(%[..s, 3, 1]) == [1, 2, 3]
-}
+end
 
 // --- Struct.update ---------------------------------------------------------
-test "Struct.update takes `..` at its patch's fields, in a pipeline" {
+test "Struct.update takes `..` at its patch's fields, in a pipeline"
     moved =
         ada()
         |> Struct.update({name: "Ada L", address: {.., zip: "BA2"}, tags: ["cs", ..]})
 
     assert moved == {..ada(), name: "Ada L", address: {.., zip: "BA2"}, tags: ["cs", ..]}
     assert Display.to_string(moved.address) == "Address{street: 1 Main, city: Bath, zip: BA2}"
-}
+end
 
-test "Struct.update with the patch named first" {
+test "Struct.update with the patch named first"
     moved = Struct.update(updates: {address: {.., city: "York"}, name: "A"}, original: ada())
 
     assert moved.address.city == "York"
     assert moved.address.street == "1 Main"
     assert moved.name == "A"
-}
+end
 
-test "an update in an assertion subject" {
+test "an update in an assertion subject"
     assert Struct.update(ada(), {address: {.., city: "NYC"}}).address.city == "NYC"
 
     assert {..ada(), address: {.., city: "NYC"}}
         == Struct.update(ada(), {address: {.., city: "NYC"}})
-}
+end
 
-test "a failing assertion shows the updated value" {
+test "a failing assertion shows the updated value"
     w = Wrap{p: Pair{a: 1, b: 2}}
     assert Err(failure) = testing.check(Struct.update(w, {p: {.., a: 5}}) == w)
 
@@ -244,42 +244,42 @@ test "a failing assertion shows the updated value" {
             w
               = Wrap{p: Pair{a: 1, b: 2}}
         """
-}
+end
 
 // --- errors ------------------------------------------------------------------
-test "a brace without `..` at an update must be whole" {
+test "a brace without `..` at an update must be whole"
     diagnostics = compiler.check(
         """
-        struct Address {
+        struct Address
           street: String
           city: String
-        }
+        end
 
-        struct Person {
+        struct Person
           address: Address
-        }
+        end
 
-        fn main() {
+        fn main()
           p = Person{address: Address{street: "1 Main", city: "Bath"}}
           dbg {..p, address: {city: "NYC"}}
           dbg Struct.update(p, {address: {city: "NYC"}})
-        }
+        end
         """
     )
 
     assert at(diagnostics, 12, 22, "missing field 'street' of Address")
     assert at(diagnostics, 13, 34, "missing field 'street' of Address")
     assert Iter.count(diagnostics) == 2
-}
+end
 
-test "a bare `..` outside a field or key of an update has no value" {
+test "a bare `..` outside a field or key of an update has no value"
     diagnostics = compiler.check(
         """
-        fn take(a: {x: Int}) -> Int {
+        fn take(a: {x: Int}) -> Int
           a.x
-        }
+        end
 
-        fn main() {
+        fn main()
           m = %{"a" => %{"x" => 1}}
           _a = {.., x: 1}
           _b = [{.., x: 1}]
@@ -288,7 +288,7 @@ test "a bare `..` outside a field or key of an update has no value" {
           _e = take({.., x: 1})
           _f = [1, ..]
           _g = #[.., 1]
-        }
+        end
         """
     )
 
@@ -301,21 +301,21 @@ test "a bare `..` outside a field or key of an update has no value" {
     assert at(diagnostics, 11, 14, no_value)
     assert at(diagnostics, 12, 12, no_value)
     assert at(diagnostics, 13, 10, no_value)
-}
+end
 
-test "a missing key needs a default for every field not written" {
+test "a missing key needs a default for every field not written"
     diagnostics = compiler.check(
         """
-        struct Address {
+        struct Address
           street: String
           city: String
           zip: String = ""
-        }
+        end
 
-        fn main() {
+        fn main()
           m = %{"a" => Address{street: "s", city: "c"}}
           _a = %{..m, "b" => {.., city: "x"}}
-        }
+        end
         """
     )
 
@@ -325,44 +325,44 @@ test "a missing key needs a default for every field not written" {
         23,
         "a missing key leaves `..` no Address to update, and field 'street' has no default",
     )
-}
+end
 
-test "a bare `..` cannot reach inside a Maybe" {
+test "a bare `..` cannot reach inside a Maybe"
     diagnostics = compiler.check(
         """
-        struct Address {
+        struct Address
           city: String
-        }
+        end
 
-        struct Person {
+        struct Person
           address: Maybe<Address>
-        }
+        end
 
-        fn main() {
+        fn main()
           p = Person{address: None}
           _a = {..p, address: {.., city: "x"}}
-        }
+        end
         """
     )
 
     assert at(diagnostics, 11, 24, "struct spread `..` requires a struct, got Maybe<Address>")
-}
+end
 
-test "a `..` at a position of another kind is refused" {
+test "a `..` at a position of another kind is refused"
     diagnostics = compiler.check(
         """
-        struct Person {
+        struct Person
           tags: List<String>
           n: Int
-        }
+        end
 
-        fn main() {
+        fn main()
           p = Person{tags: [], n: 1}
           _a = {..p, tags: %[.., "x"]}
           _b = {..p, n: [1, ..]}
           _c = {..p, tags: {..}}
           _d = {..p, tags: [..]}
-        }
+        end
         """
     )
 
@@ -376,35 +376,35 @@ test "a `..` at a position of another kind is refused" {
         21,
         "an update with nothing after `..` changes nothing; leave this field or key out",
     )
-}
+end
 
-test "an opaque struct's fields stay closed through a nested `..`" {
+test "an opaque struct's fields stay closed through a nested `..`"
     diagnostics = compiler.check_project(Project{
         entry_point: "main",
         files: %{
             "main" => """
                 import counter.{self, Counter}
 
-                struct Box {
+                struct Box
                   inner: Counter
                   label: String
-                }
+                end
 
-                fn main() {
+                fn main()
                   b = Box{inner: counter.new(), label: "x"}
                   _a = {..b, inner: {.., value: 9}}
                   _b = Struct.update(b, {inner: {.., value: 9}})
                   _c = {..b, label: "y", inner: counter.new()}
-                }
+                end
                 """,
             "counter" => """
-                pub opaque struct Counter {
+                pub opaque struct Counter
                   value: Int
-                }
+                end
 
-                pub fn new() -> Counter {
+                pub fn new() -> Counter
                   Counter{value: 0}
-                }
+                end
                 """,
         },
     })
@@ -414,26 +414,26 @@ test "an opaque struct's fields stay closed through a nested `..`" {
     assert at(diagnostics, 10, 26, closed)
     assert at(diagnostics, 11, 38, closed)
     assert Iter.count(diagnostics) == 2
-}
+end
 
-test "hover inside a `..` literal reads the field of the old value" {
+test "hover inside a `..` literal reads the field of the old value"
     hover = compiler.hover(
         """
-        struct Address {
+        struct Address
           street: String
           city: String
-        }
+        end
 
-        struct Person {
+        struct Person
           address: Address
-        }
+        end
 
-        fn main() {
+        fn main()
           p = Person{address: Address{street: "1 Main", city: "Bath"}}
           _a = {..p, address: {.., ciˇty: "NYC"}}
-        }
+        end
         """
     )
 
     assert Result.map(hover, .signature) == Ok("city: String")
-}
+end

@@ -3,8 +3,8 @@
 // qualifier `Status` is resolved for the first time by a pattern.
 import ticket.{self, Status}
 
-pub fn describe(n: Int) -> String {
-    case ticket.make(n) {
+pub fn describe(n: Int) -> String
+    case ticket.make(n)
         Status.Open -> "open"
         Status.Assigned("nobody") -> "assigned to nobody"
         Status.Assigned(name) -> "assigned to ${name}"
@@ -15,5 +15,5 @@ pub fn describe(n: Int) -> String {
         Status.Closed{reason: "duplicate"} -> "closed as a duplicate"
         Status.Closed{reason:, days: 0} -> "closed today: ${reason}"
         Status.Closed{reason:, days:} -> "closed ${days} days ago: ${reason}"
-    }
-}
+    end
+end

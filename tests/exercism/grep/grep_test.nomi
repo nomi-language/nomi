@@ -1,8 +1,8 @@
-import {
+import
     std::fs_testing.{self, Sandbox}
     std::io
     grep.{self, Flag}
-}
+end
 
 once all_files = ["iliad.txt", "midsummer-night.txt", "paradise-lost.txt"]
 
@@ -47,11 +47,11 @@ fn grep_in_sandbox(
     pattern: String,
     flags: Set<Flag>,
     files: List<String>,
-) -> Result<List<String>, io.Error> {
+) -> Result<List<String>, io.Error>
     fs_testing.run(sandbox, fn -> grep.grep(pattern, flags, files)).value
-}
+end
 
-test "Test grepping a single file" {
+test "Test grepping a single file"
     [
         (
             "One file, one match, no flags",
@@ -175,12 +175,12 @@ test "Test grepping a single file" {
             ],
         ),
     ]
-    |> subtests (description, pattern, flags, file, expected), description {
+    |> subtests (description, pattern, flags, file, expected), description
         assert grep_in_sandbox(pattern, flags, [file]) == Ok(expected)
-    }
-}
+    end
+end
 
-test "Test grepping multiples files at once" {
+test "Test grepping multiples files at once"
     [
         (
             "Multiple files, one match, no flags",
@@ -297,13 +297,13 @@ test "Test grepping multiples files at once" {
             ],
         ),
     ]
-    |> subtests (description, pattern, flags, expected), description {
+    |> subtests (description, pattern, flags, expected), description
         assert grep_in_sandbox(pattern, flags, all_files) == Ok(expected)
-    }
-}
+    end
+end
 
 // Not a canonical case: the exercise reads only files that exist.
-test "a missing file is the error reading it" {
+test "a missing file is the error reading it"
     assert grep_in_sandbox("Of", %[], ["odyssey.txt"])
         == Err(io.Error.NotFound{path: "odyssey.txt"})
-}
+end

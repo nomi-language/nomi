@@ -4,22 +4,22 @@ type Kvs Map<String, Int>
 
 type Ids List<Int>
 
-enum Json {
+enum Json
     Obj Map<String, Json>
     Arr List<Json>
     Num Int
-}
+end
 
-struct Settings {
+struct Settings
     depth: Int = 2
     label: String = "plain"
-}
+end
 
-fn depth_of(s: Settings) -> Int {
+fn depth_of(s: Settings) -> Int
     s.depth
-}
+end
 
-test "each collection literal builds its named type" {
+test "each collection literal builds its named type"
     v = #[1, 2]
     s = %[38, 89]
     m = %{"hello" => 7}
@@ -27,9 +27,9 @@ test "each collection literal builds its named type" {
     assert Vector.length(v) == 2
     assert Set.size(s) == 2
     assert Map.get(m, "hello") == Some(7)
-}
+end
 
-test "an empty literal takes its element type from the expected type" {
+test "an empty literal takes its element type from the expected type"
     v: Vector<Int> = #[]
     s: Set<String> = %[]
     m: Map<String, Int> = %{}
@@ -37,24 +37,24 @@ test "an empty literal takes its element type from the expected type" {
     assert Vector.length(v) == 0
     assert Set.size(s) == 0
     assert Map.size(m) == 0
-}
+end
 
-test "each collection renders as it is written" {
+test "each collection renders as it is written"
     assert Debug.inspect(#[1, 2]) == "#[1, 2]"
     assert Debug.inspect(%["a"]) == "%[\"a\"]"
     assert Debug.inspect(%{"a" => 1}) == "%{\"a\" => 1}"
     assert Debug.inspect({x: 1, y: "b"}) == "{x: 1, y: \"b\"}"
     assert "${#[1]} ${%[2]} ${%{3 => 4}}" == "#[1] %[2] %{3 => 4}"
-}
+end
 
-test "a punned field alone is a struct" {
+test "a punned field alone is a struct"
     name = "Ada"
     p = {name:}
 
     assert p.name == "Ada"
-}
+end
 
-test "a brace after a map-shaped name attaches a map, and an empty one is the empty map" {
+test "a brace after a map-shaped name attaches a map, and an empty one is the empty map"
     k = %Kvs{"a" => 4}
     empty = %Kvs{}
     obj: Json = %.Obj{}
@@ -65,14 +65,14 @@ test "a brace after a map-shaped name attaches a map, and an empty one is the em
     assert Debug.inspect(obj) == "Obj(%{})"
     assert Debug.inspect(named) == "Obj(%{\"n\" => Num(1)})"
     assert Debug.inspect(Ids[1, 2]) == "Ids([1, 2])"
-}
+end
 
-test "a struct with every field defaulted is built with no fields" {
+test "a struct with every field defaulted is built with no fields"
     assert depth_of(Settings{}) == 2
     assert Settings{} == {depth: 2, label: "plain"}
-}
+end
 
-test "the spreads take the new heads" {
+test "the spreads take the new heads"
     v = #[2]
     s = %[1]
     m = %{"a" => 1}
@@ -82,18 +82,18 @@ test "the spreads take the new heads" {
     assert %[..s, 2] == %[1, 2]
     assert %{..m, "b" => 2} == %{"a" => 1, "b" => 2}
     assert {..{x: 1, y: 2}, y: 3} == {x: 1, y: 3}
-}
+end
 
-test "map and struct patterns" {
+test "map and struct patterns"
     m = %{"k" => 5}
-    %{"k" => v} = m else { return }
+    %{"k" => v} = m else return
     {x:, y:} = {x: 1, y: 2}
 
     assert v == 5
     assert x + y == 3
 
-    assert case %Kvs{"a" => 4} {
+    assert case %Kvs{"a" => 4}
         %Kvs{"a" => n} -> n
         _ -> 0
-    } == 4
-}
+    end == 4
+end

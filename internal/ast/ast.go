@@ -888,8 +888,11 @@ type If struct {
 	// parser makes `f()` a stage of its own before this condition-less `if`,
 	// and the formatter writes the two back as the one stage they were.
 	StagePrefix bool
-	Line        int
-	Col         int
+	// Inline is set on the one-line form, `if c then a else b`: each
+	// branch is one expression on the `if`'s line, and no `end` closes it.
+	Inline bool
+	Line   int
+	Col    int
 }
 
 func (*If) NodeType() string { return "If" }
@@ -1775,24 +1778,23 @@ func (n *PatternBinding) ElseNodes() []Node {
 	return out
 }
 
-// BindingElse is the `else { ... }` of a PatternBinding. Exactly one of
-// Block and Arms is set: Block for a plain block, Arms when the braces hold
-// case arms matched against the value the pattern did not match.
+// BindingElse is the `else` of a PatternBinding. Exactly one of Block and
+// Arms is set: Block for a value on the `else`'s line or a body below it,
+// Arms when the lines below hold case arms matched against the value the
+// pattern did not match.
 //
-// Line/Col locate the `else` keyword. LBraceLine/LBraceCol and
-// EndLine/EndCol locate the arms form's braces; trivia after the last arm
-// is the BindingElse's own trailing trivia, as it is a Case's.
+// Line/Col locate the `else` keyword and EndLine/EndCol the arms form's
+// `end`; trivia after the last arm is the BindingElse's own trailing
+// trivia, as it is a Case's.
 type BindingElse struct {
 	TriviaCarrier
 	SpanCarrier
-	Block      *Block
-	Arms       []CaseBranch
-	Line       int
-	Col        int
-	LBraceLine int
-	LBraceCol  int
-	EndLine    int
-	EndCol     int
+	Block   *Block
+	Arms    []CaseBranch
+	Line    int
+	Col     int
+	EndLine int
+	EndCol  int
 }
 
 func (*BindingElse) NodeType() string { return "BindingElse" }
@@ -1882,7 +1884,7 @@ type InterfaceMethod struct {
 	ParamsEndTrivia []Trivia // the comments in a parameter list with no parameter, `f( // why` then `)`
 	ReturnTypeExpr  TypeExpr // structured return type annotation, nil if absent
 	Body            Node     // nil for abstract methods, *Block for default implementations
-	Open            bool     // `open fn name(...) { ... }` / `open host fn ...` — default may be overridden
+	Open            bool     // `open fn name(...)` with a body / `open host fn ...` — default may be overridden
 	// Extern marks a host-backed default: `host fn name(...) -> T` (no Nomi
 	// body — the host provides the implementation, shared by every
 	// implementor). A contract method like a Nomi default, but supplied by

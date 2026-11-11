@@ -44,17 +44,17 @@
 // Contrast `Project.manifest`, whose default is `None`: a zero `Maybe` has Tag 0,
 // which is neither Some nor None and matches no `case` arm, so THAT default is
 // load-bearing against a wrong answer and its fixture can see it.
-import {
+import
     std::compiler.{self, RunFile}
     std::io
-}
+end
 
-fn out(r: RunFile) -> String {
-    case compiler.run_file(r) {
+fn out(r: RunFile) -> String
+    case compiler.run_file(r)
         Ok(text) -> "[" + text + "]"
         Err(message) -> "ERR " + message
-    }
-}
+    end
+end
 
 /// Whether the Err message mentions `needle`, for the one rejection whose text
 /// is not pinnable.
@@ -65,14 +65,14 @@ fn out(r: RunFile) -> String {
 /// mentions the missing module, which still shows the run resolved the
 /// project root, so what is dropped here is only the
 /// absolute pin, and only for this row.
-fn err_mentions(r: RunFile, needle: String) -> String {
-    case compiler.run_file(r) {
+fn err_mentions(r: RunFile, needle: String) -> String
+    case compiler.run_file(r)
         Ok(_) -> "unexpectedly ok"
         Err(message) -> "${String.contains(message, needle)}"
-    }
-}
+    end
+end
 
-fn main() {
+fn main()
     // --- 1. THE FIELD DEFAULT PATH: `env` omitted entirely ------------------
     // The construction site the corpus writes. `probe=absent` shows the run
     // source saw no override for that key — which is also what an inherited real
@@ -120,4 +120,4 @@ fn main() {
     io.print(
         "missing = " + err_mentions(RunFile{entry_point: "no_such_module"}, "no_such_module.nomi")
     )
-}
+end

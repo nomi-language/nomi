@@ -52,7 +52,7 @@ func (c *checker) checkSubtests(n *ast.Subtests) Type {
 	case c.subtestsRow != nil:
 		c.report(TypeError{Line: n.Line, Col: n.Col,
 			Message: "`subtests` cannot be written inside another `subtests` body: each row of the outer statement is one case",
-			Hints:   []string{"combine the two row lists into one, as in `subtests pairs, (a, b) { ... }`, or write the inner rows as a test of their own"}})
+			Hints:   []string{"combine the two row lists into one, as in `subtests pairs, (a, b)`, or write the inner rows as a test of their own"}})
 	case c.setupBoundary != "" && c.tryBoundary == c.setupBoundary:
 		c.report(TypeError{Line: n.Line, Col: n.Col,
 			Message: "`subtests` cannot be used in a `setup`: a setup builds the value each test binds",
@@ -209,7 +209,7 @@ func (c *checker) rejectRowExit(kw string, line, col int) bool {
 		hint = "end the row with its last statement, or put what follows in an `if` or `case` arm"
 	case "break", "continue":
 		msg = fmt.Sprintf("`%s` cannot be used in a `subtests` body: every row runs, in order", kw)
-		hint = "choose the rows before the statement, as in `subtests rows |> Iter.filter(keep), row { ... }`"
+		hint = "choose the rows before the statement, as in `subtests rows |> Iter.filter(keep), row`"
 	case "?":
 		msg = "`?` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to"
 		hint = "assert the shape instead: `assert Ok(value) = expr` binds value or fails the row"

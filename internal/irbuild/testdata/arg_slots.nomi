@@ -15,23 +15,29 @@ import std::io
 // no type error, just a different number. Every other shape here is caught by
 // the type checker if the routing is wrong, so without this line the guard
 // would look tested and would not be.
-fn pick(a: Int = 1, b: Int = 2) -> Int {
+fn pick(a: Int = 1, b: Int = 2) -> Int
     a * 10 + b
-}
+end
 
-fn transform(x: Int, factor: Int = 3, f: (Int) -> Int) -> Int {
+fn transform(x: Int, factor: Int = 3, f: (Int) -> Int) -> Int
     f(x * factor)
-}
+end
 
-fn labelled(tag: String = "t", n: Int = 0, f: (Int) -> Int) -> String {
+fn labelled(tag: String = "t", n: Int = 0, f: (Int) -> Int) -> String
     "${tag}:${f(n)}"
-}
+end
 
-fn main() {
+fn main()
     // A block as the trailing argument stays in its slot, though the next one
     // is a defaulted slot of the SAME type. Positional filling answers 52;
     // routing would answer 15.
-    io.print("pick = ${pick({ 5 })}")
+    io.print(
+        "pick = ${pick(
+            begin
+                5
+            end
+        )}"
+    )
 
     // Full arity: the move is a no-op, so both readings agree. Here to pin that
     // the routing rule does NOT fire when nothing is omitted.
@@ -50,4 +56,4 @@ fn main() {
     // any scope), so including it would refuse the whole fixture for somebody
     // else's gap. argSlots implements that arm and TestArgSlots_BareNameRouting
     // covers it directly instead.
-}
+end

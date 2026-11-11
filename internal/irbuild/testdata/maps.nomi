@@ -13,7 +13,7 @@ import std::io
 // gap, so each get goes through a `case` that turns it into text. That keeps the
 // fixture's blocker set to Map and makes the Some/None distinction explicit
 // rather than hidden in a Display impl.
-fn main() {
+fn main()
     m = %{"a" => 1, "b" => 2}
     io.print("m = ${m}")
     io.print("size = ${Map.size(m)}")
@@ -99,42 +99,42 @@ fn main() {
 
     // Evaluation ORDER: entries left to right, key before value.
     io.print("order = ${%{note("k1") => note("v1"), note("k2") => note("v2")}}")
-}
+end
 
-fn note(s: String) -> String {
+fn note(s: String) -> String
     io.print("evaluating ${s}")
     s
-}
+end
 
-fn found(m: Map<String, Int>, key: String) -> String {
-    case Map.get(m, key) {
+fn found(m: Map<String, Int>, key: String) -> String
+    case Map.get(m, key)
         Some(v) -> "Some(${v})"
         None -> "None"
-    }
-}
+    end
+end
 
-fn found_by_list(m: Map<List<Int>, String>, key: List<Int>) -> String {
-    case Map.get(m, key) {
+fn found_by_list(m: Map<List<Int>, String>, key: List<Int>) -> String
+    case Map.get(m, key)
         Some(v) -> "Some(${v})"
         None -> "None"
-    }
-}
+    end
+end
 
-fn found_by_pair(m: Map<(Int, Int), String>, key: (Int, Int)) -> String {
-    case Map.get(m, key) {
+fn found_by_pair(m: Map<(Int, Int), String>, key: (Int, Int)) -> String
+    case Map.get(m, key)
         Some(v) -> "Some(${v})"
         None -> "None"
-    }
-}
+    end
+end
 
-fn total(m: Map<String, Int>) -> Int {
+fn total(m: Map<String, Int>) -> Int
     Map.size(m) * 10
-}
+end
 
-fn build() -> Map<String, Int> {
+fn build() -> Map<String, Int>
     Map.put(Map.put(%{"seed" => 0}, "one", 1), "two", 2)
-}
+end
 
-fn blank() -> Map<String, Int> {
+fn blank() -> Map<String, Int>
     %{}
-}
+end

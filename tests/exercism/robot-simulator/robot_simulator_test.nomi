@@ -1,20 +1,20 @@
 import robot_simulator.Robot
 
-group "Create robot" {
-    test "at origin facing north" {
+group "Create robot"
+    test "at origin facing north"
         robot = Robot{position: {x: 0, y: 0}, direction: .North}
         assert robot.position == {x: 0, y: 0}
         assert robot.direction == .North
-    }
+    end
 
-    test "at negative position facing south" {
+    test "at negative position facing south"
         robot = Robot{position: {x: -1, y: -1}, direction: .South}
         assert robot.position == {x: -1, y: -1}
         assert robot.direction == .South
-    }
-}
+    end
+end
 
-test "Rotating clockwise" {
+test "Rotating clockwise"
     cases: List<(String, Robot, String, Robot)> = [
         (
             "changes north to east",
@@ -42,12 +42,12 @@ test "Rotating clockwise" {
         ),
     ]
 
-    subtests cases, (description, robot, instructions, expected), description {
+    subtests cases, (description, robot, instructions, expected), description
         assert Robot.move(robot, instructions) == Ok(expected)
-    }
-}
+    end
+end
 
-test "Rotating counter-clockwise" {
+test "Rotating counter-clockwise"
     cases: List<(String, Robot, String, Robot)> = [
         (
             "changes north to west",
@@ -75,12 +75,12 @@ test "Rotating counter-clockwise" {
         ),
     ]
 
-    subtests cases, (description, robot, instructions, expected), description {
+    subtests cases, (description, robot, instructions, expected), description
         assert Robot.move(robot, instructions) == Ok(expected)
-    }
-}
+    end
+end
 
-test "Moving forward one" {
+test "Moving forward one"
     cases: List<(String, Robot, String, Robot)> = [
         (
             "facing north increments Y",
@@ -108,12 +108,12 @@ test "Moving forward one" {
         ),
     ]
 
-    subtests cases, (description, robot, instructions, expected), description {
+    subtests cases, (description, robot, instructions, expected), description
         assert Robot.move(robot, instructions) == Ok(expected)
-    }
-}
+    end
+end
 
-test "Follow series of instructions" {
+test "Follow series of instructions"
     cases: List<(String, Robot, String, Robot)> = [
         (
             "moving east and north from README",
@@ -141,7 +141,7 @@ test "Follow series of instructions" {
         ),
     ]
 
-    subtests cases, (description, robot, instructions, expected), description {
+    subtests cases, (description, robot, instructions, expected), description
         assert Robot.move(robot, instructions) == Ok(expected)
-    }
-}
+    end
+end

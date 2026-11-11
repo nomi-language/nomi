@@ -142,7 +142,7 @@ func (bl *irScalarBuilder) rangeStructLit(t *ast.StructLit) (ir.Temp, kind, bool
 		switch f.Name {
 		case "start":
 			start = f.Value
-		case "end":
+		case "stop":
 			if name, _, _, bare := preludeValueName(f.Value); !bare || name != "None" {
 				return no()
 			}

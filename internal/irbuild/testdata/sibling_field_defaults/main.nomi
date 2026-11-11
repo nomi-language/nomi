@@ -1,21 +1,21 @@
-import {
+import
     std::io
     lib.{Box, Loot, Shape}
-}
+end
 
 // The same name as lib's private once, with a different value: lib's
 // `hello` default must still read lib's.
 once greeting = "main"
 
-struct Local {
+struct Local
     x: Int
-}
+end
 
-fn inferred() -> Shape {
+fn inferred() -> Shape
     .Tagged{name: "inferred"}
-}
+end
 
-fn main() {
+fn main()
     l = Loot{name: "a"}
     io.inspect(l)
     io.inspect(Loot{name: "b", drops: Some(3), weight: 7})
@@ -26,4 +26,4 @@ fn main() {
     io.inspect(Shape.Tagged{name: "t"})
     io.inspect(inferred())
     io.print(greeting)
-}
+end

@@ -1,7 +1,7 @@
-import {
+import
     go_counting
     go_counting.{Territories, Territory}
-}
+end
 
 once board = [
     "  B  ",
@@ -11,7 +11,7 @@ once board = [
     "  W  ",
 ]
 
-test "territory" {
+test "territory"
     cases: List<(String, Int, Int, Result<Territory, String>)> = [
         (
             "Black corner territory on 5x5 board",
@@ -33,12 +33,12 @@ test "territory" {
         ("Invalid because Y is too high for 5x5 board", 1, 5, Err("Invalid coordinate")),
     ]
 
-    subtests cases, (description, x, y, expected), description {
+    subtests cases, (description, x, y, expected), description
         assert go_counting.territory(board, x, y) == expected
-    }
-}
+    end
+end
 
-test "territories" {
+test "territories"
     cases: List<(String, List<String>, Territories)> = [
         (
             "One territory is the whole board",
@@ -60,7 +60,7 @@ test "territories" {
         ),
     ]
 
-    subtests cases, (description, board, expected), description {
+    subtests cases, (description, board, expected), description
         assert go_counting.territories(board) == expected
-    }
-}
+    end
+end

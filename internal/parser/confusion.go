@@ -26,7 +26,7 @@ func (p *Parser) confusedStmt() error {
 			if n1.Type == token.IDENT && n1.Line == t.Line && n2.Type == token.LPAREN {
 				return ParseError{Line: t.Line, Col: t.Col,
 					Message: fmt.Sprintf("Nomi declares a function with `fn`, not `%s`", t.Lexeme),
-					Hints:   []string{fmt.Sprintf("write `fn %s(...) -> Type { ... }`", n1.Lexeme)},
+					Hints:   []string{fmt.Sprintf("write `fn %s(...) -> Type`", n1.Lexeme)},
 					Fix:     Replace("Write `fn`", t.Line, t.Col, t.Line, t.Col+len(t.Lexeme), "fn")}
 			}
 		}
@@ -111,7 +111,7 @@ func (p *Parser) confusedOperand() error {
 		case "match", "switch":
 			if n1.Line == t.Line && startsScrutinee(n1.Type) {
 				return ParseError{Line: t.Line, Col: t.Col,
-					Message: fmt.Sprintf("Nomi matches with `case`, not `%s`: write `case x { pattern -> value }`", t.Lexeme),
+					Message: fmt.Sprintf("Nomi matches with `case`, not `%s`: write `case x` with arms such as `pattern -> value`", t.Lexeme),
 					Hints:   []string{"each arm is `pattern -> value`, one per line"},
 					Fix:     Replace("Write `case`", t.Line, t.Col, t.Line, t.Col+len(t.Lexeme), "case")}
 			}

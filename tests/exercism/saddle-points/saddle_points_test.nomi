@@ -1,6 +1,6 @@
 import saddle_points.{Position, saddle_points}
 
-test "saddle_points" {
+test "saddle_points"
     cases: List<(String, Vector<Vector<Int>>, List<Position>)> = [
         (
             "Can identify single saddle point",
@@ -45,7 +45,7 @@ test "saddle_points" {
         ),
     ]
 
-    subtests cases, (description, matrix, expected), description {
+    subtests cases, (description, matrix, expected), description
         assert saddle_points(matrix) == expected
-    }
-}
+    end
+end

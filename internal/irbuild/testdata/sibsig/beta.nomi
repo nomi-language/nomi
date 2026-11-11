@@ -12,17 +12,17 @@
 // The Float is load-bearing twice over: it makes the two comparators textually
 // different, and Nomi's `==` on Float is REFLEXIVE ON NaN where IEEE's is not,
 // so `nan == nan` must be True through the mirror as well.
-pub struct Point {
+pub struct Point
     lat: Float
     lon: Float
-}
+end
 
-pub fn at(lat: Float, lon: Float) -> Point {
+pub fn at(lat: Float, lon: Float) -> Point
     Point{lat:, lon:}
-}
+end
 
 /// A sibling type inside a TUPLE, which is the third structural shape the
 /// boundary re-interns.
-pub fn pair(p: Point) -> (Point, Float) {
+pub fn pair(p: Point) -> (Point, Float)
     (p, p.lat)
-}
+end

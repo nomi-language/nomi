@@ -1,6 +1,6 @@
 import two_bucket.{self, Bucket, Error, Outcome}
 
-test "measure" {
+test "measure"
     cases: List<(String, (Int, Int), Int, Bucket, Result<Outcome, Error>)> = [
         (
             "Measure using bucket one of size 3 and bucket two of size 5 - start with bucket one",
@@ -69,7 +69,7 @@ test "measure" {
         ("Goal larger than both buckets is impossible", (5, 7), 8, .One, Err(.Impossible)),
     ]
 
-    subtests cases, (description, (one, two), goal, start, expected), description {
+    subtests cases, (description, (one, two), goal, start, expected), description
         assert two_bucket.measure(one, two, goal, start) == expected
-    }
-}
+    end
+end

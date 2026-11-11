@@ -1,6 +1,6 @@
 import knapsack.{self, Item}
 
-test "maximum value" {
+test "maximum value"
     cases: List<(String, Int, List<Item>, Int)> = [
         ("no items", 100, [], 0),
         ("one item, too heavy", 10, [{weight: 100, value: 1}], 0),
@@ -78,7 +78,7 @@ test "maximum value" {
         ),
     ]
 
-    subtests cases, (description, maximum_weight, items, expected), description {
+    subtests cases, (description, maximum_weight, items, expected), description
         assert knapsack.maximum_value(items, maximum_weight) == expected
-    }
-}
+    end
+end

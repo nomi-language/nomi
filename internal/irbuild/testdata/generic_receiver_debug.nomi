@@ -1,7 +1,7 @@
-import {
+import
     std::io
     std::tasks.{Failure, Outcome}
-}
+end
 
 // `Debug.inspect` over three receivers that each need their own rendering, and
 // an INTRA-FILE IDENTITY-COLLAPSE check that no corpus file can carry.
@@ -55,48 +55,48 @@ import {
 // rendered its elements the way the assertion row does fails HERE, and still
 // passes every fixture whose elements are scalars, since a scalar renders the
 // same way in both.
-struct Pt {
+struct Pt
     zz: Int
     a: Int
-}
+end
 
 derive Debug for Pt
 
 // A generic struct holding a FUNCTION, which is `std/random.Generator<T>`'s
 // shape with the seed replaced by an Int. Present at two instantiations for the
 // collapse pin.
-struct Gen<T> {
+struct Gen<T>
     run: (Int) -> (T, Int)
-}
+end
 
 // The MONOMORPHIC twin. A call through a function-valued field is the same
 // operation with genericity removed, so a fixture carrying only the generic
 // form would leave the general half unpinned.
-struct Mono {
+struct Mono
     run: (Int) -> (Int, Int)
-}
+end
 
-fn int_gen() -> Gen<Int> {
+fn int_gen() -> Gen<Int>
     Gen{run: fn s -> (s + 1, s)}
-}
+end
 
-fn text_gen() -> Gen<String> {
+fn text_gen() -> Gen<String>
     Gen{run: fn s -> ("v${s}", s)}
-}
+end
 
-fn mono() -> Mono {
+fn mono() -> Mono
     Mono{run: fn s -> (s * 2, s)}
-}
+end
 
-fn cancelled_int() -> Outcome<Int> {
+fn cancelled_int() -> Outcome<Int>
     Outcome.Cancelled
-}
+end
 
-fn cancelled_text() -> Outcome<String> {
+fn cancelled_text() -> Outcome<String>
     Outcome.Cancelled
-}
+end
 
-fn main() {
+fn main()
     // --- Vector, at two instantiations ------------------------------------
     io.print(Debug.inspect(#[1, 2, 3]))
     io.print(Debug.inspect(#["Ada", "Grace"]))
@@ -166,4 +166,4 @@ fn main() {
     pv = #[Pt{zz: 1, a: 2}]
     io.print(Debug.inspect(pv))
     io.print(Vector.inspect(pv))
-}
+end

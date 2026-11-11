@@ -105,7 +105,7 @@ func FormatAttachedTestBody(body string) (string, error) {
 			src.WriteString("//! " + line + "\n")
 		}
 	}
-	src.WriteString("fn reference() {}\n")
+	src.WriteString("fn reference() end\n")
 	nodes, _, err := parser.ParseFile(lexer.Lex(src.String()))
 	if err != nil {
 		return body, err

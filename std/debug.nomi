@@ -105,6 +105,6 @@ import strings.String
 /// `Unit` as `Unit` — internals are host-side, so there is nothing structural
 /// to render). Value kinds with no declaration render deterministic
 /// placeholders: `<function>`, `<Task>`, `<Channel>`, `<file M>`, `<context>`.
-pub interface Debug {
+pub interface Debug
     fn inspect(value: self) -> String
-}
+end

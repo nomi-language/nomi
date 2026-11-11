@@ -31,7 +31,7 @@ import std::io
 //     "missing" for a key that is present, and the destructuring form TRAPS
 //     on missing, so that bug shows up as an exit
 //     status rather than as a subtly wrong string.
-fn main() {
+fn main()
     m = %{"a" => 1, "b" => 2, "c" => 3}
     io.print("m = ${m}")
     io.print("keys = ${Map.keys(m)}")
@@ -76,7 +76,7 @@ fn main() {
     // --- map destructuring -----------------------------------------------------
     cfg = %{"host" => "localhost", "port" => "8080", "mode" => "debug"}
 
-    %{"host" => host, "port" => port} = cfg else { return }
+    %{"host" => host, "port" => port} = cfg else return
 
     io.print("host = ${host}")
     io.print("port = ${port}")
@@ -84,57 +84,57 @@ fn main() {
     // The bindings escape into THIS scope and survive a second destructuring of
     // the same map, which is what makes them ordinary locals rather than a
     // block-scoped match.
-    %{"mode" => mode} = cfg else { return }
+    %{"mode" => mode} = cfg else return
     io.print("mode = ${mode} host still = ${host}")
 
     // A key that is an arbitrary EXPRESSION, not a literal, and one bound name
     // reused as a key. Both are evaluated against the enclosing scope.
     prefix = "ho"
 
-    %{"${prefix}st" => interpolated} = cfg else { return }
+    %{"${prefix}st" => interpolated} = cfg else return
 
     io.print("interpolated = ${interpolated}")
 
     // A wildcard value pattern binds nothing and still requires the key.
-    %{"mode" => _} = cfg else { return }
+    %{"mode" => _} = cfg else return
     io.print("wildcard ok")
 
     // An Int-keyed map, so key coercion is not always String.
     grid = %{0 => "first", 1 => "second"}
 
-    %{1 => second, 0 => first} = grid else { return }
+    %{1 => second, 0 => first} = grid else return
 
     io.print("grid = ${first} ${second}")
 
     // A LIST key, compared structurally. The lookup uses a FRESH list, so an
     // address comparison traps instead of binding.
     by_list = %{[1, 2] => "x", [3] => "y"}
-    %{[1, 2] => from_list} = by_list else { return }
+    %{[1, 2] => from_list} = by_list else return
     io.print("list key = ${from_list}")
 
     // A TUPLE key.
     by_pair = %{(1, 2) => "p", (3, 4) => "q"}
 
-    %{(3, 4) => from_pair} = by_pair else { return }
+    %{(3, 4) => from_pair} = by_pair else return
 
     io.print("pair key = ${from_pair}")
 
     // Entries are read LEFT TO RIGHT, and each key expression is evaluated once.
-    %{note("host") => a, note("mode") => b} = cfg else { return }
+    %{note("host") => a, note("mode") => b} = cfg else return
 
     io.print("ordered = ${a} ${b}")
 
     // Destructuring inside a nested function, so the emitted form is not only
     // valid at the top of `main`.
     io.print("nested = ${pick(cfg)}")
-}
+end
 
-fn note(s: String) -> String {
+fn note(s: String) -> String
     io.print("evaluating ${s}")
     s
-}
+end
 
-fn pick(m: Map<String, String>) -> String {
-    %{"port" => p} = m else { return "" }
+fn pick(m: Map<String, String>) -> String
+    %{"port" => p} = m else return ""
     p
-}
+end

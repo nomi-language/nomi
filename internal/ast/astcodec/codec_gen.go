@@ -2387,8 +2387,6 @@ func (e *Encoder) structBindingElse(x *ast.BindingElse) {
 	}
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
-	e.int(int64(x.LBraceLine))
-	e.int(int64(x.LBraceCol))
 	e.int(int64(x.EndLine))
 	e.int(int64(x.EndCol))
 }
@@ -2421,8 +2419,6 @@ func (d *Decoder) structBindingElse(x *ast.BindingElse) {
 	}
 	x.Line = int(d.int())
 	x.Col = int(d.int())
-	x.LBraceLine = int(d.int())
-	x.LBraceCol = int(d.int())
 	x.EndLine = int(d.int())
 	x.EndCol = int(d.int())
 }
@@ -4468,6 +4464,7 @@ func (e *Encoder) structIf(x *ast.If) {
 	}
 	e.value(x.Else)
 	e.bool(x.StagePrefix)
+	e.bool(x.Inline)
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
 }
@@ -4493,6 +4490,7 @@ func (d *Decoder) structIf(x *ast.If) {
 		x.Else = v6.(ast.Node)
 	}
 	x.StagePrefix = bool(d.bool())
+	x.Inline = bool(d.bool())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 }
@@ -9003,4 +9001,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "a5de54dea5ba4667"
+const CodecDigest = "a86bef4ea7569187"

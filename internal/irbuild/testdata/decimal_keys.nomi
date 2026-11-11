@@ -52,7 +52,7 @@ import std::io
 // is a performance bug with no observable output, so no output row can
 // catch it. The `three scales one mantissa` row below therefore pins the thing
 // it CAN pin: that equality keeps them apart.
-fn main() {
+fn main()
     // BUCKET against MATCH. Stored at scale 2, read at scale 3.
     by_price = %{1.50d => "a", 2.25d => "b"}
     io.print("read at a third scale = ${found(by_price, 1.500d)}")
@@ -104,33 +104,33 @@ fn main() {
     // A SIGNATURE BOUNDARY, both directions.
     io.print("returned = ${prices()}")
     io.print("total = ${total_for(prices())}")
-}
+end
 
-fn found(m: Map<Decimal, String>, k: Decimal) -> String {
-    case Map.get(m, k) {
+fn found(m: Map<Decimal, String>, k: Decimal) -> String
+    case Map.get(m, k)
         Some(v) -> "Some(${v})"
         None -> "None"
-    }
-}
+    end
+end
 
-fn found_int(m: Map<(Decimal, String), Int>, k: (Decimal, String)) -> String {
-    case Map.get(m, k) {
+fn found_int(m: Map<(Decimal, String), Int>, k: (Decimal, String)) -> String
+    case Map.get(m, k)
         Some(v) -> "Some(${v})"
         None -> "None"
-    }
-}
+    end
+end
 
-fn found_list(m: Map<List<Decimal>, Int>, k: List<Decimal>) -> String {
-    case Map.get(m, k) {
+fn found_list(m: Map<List<Decimal>, Int>, k: List<Decimal>) -> String
+    case Map.get(m, k)
         Some(v) -> "Some(${v})"
         None -> "None"
-    }
-}
+    end
+end
 
-fn prices() -> Map<Decimal, Int> {
+fn prices() -> Map<Decimal, Int>
     %{0.99d => 1, 19.99d => 2}
-}
+end
 
-fn total_for(m: Map<Decimal, Int>) -> Int {
+fn total_for(m: Map<Decimal, Int>) -> Int
     Map.size(m)
-}
+end

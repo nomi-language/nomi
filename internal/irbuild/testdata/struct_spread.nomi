@@ -15,53 +15,53 @@
 //     is the instrument: an anonymous result would render `{x: …, y: …}`.
 import std::io
 
-struct Point {
+struct Point
     x: Int
     y: Int
-}
+end
 
 derive Display for Point
 
-interface Speaker {
+interface Speaker
     fn say(s: self) -> String
-}
+end
 
-struct Loud {
+struct Loud
     n: Int
-}
+end
 
-impl Speaker for Loud {
-    fn say(s: Loud) -> String {
+impl Speaker for Loud
+    fn say(s: Loud) -> String
         "LOUD${Int.to_string(s.n)}"
-    }
-}
+    end
+end
 
-struct Quiet {
+struct Quiet
     n: Int
-}
+end
 
-impl Speaker for Quiet {
-    fn say(s: Quiet) -> String {
+impl Speaker for Quiet
+    fn say(s: Quiet) -> String
         "quiet${Int.to_string(s.n)}"
-    }
-}
+    end
+end
 
-struct Stage {
+struct Stage
     who: Speaker
     seats: Int
-}
+end
 
-struct Box<T> {
+struct Box<T>
     item: T
     tag: String
-}
+end
 
-fn build() -> Point {
+fn build() -> Point
     io.print("  (built)")
     Point{x: 1, y: 2}
-}
+end
 
-fn main() {
+fn main()
     origin = Point{x: 1, y: 2}
 
     moved = {..origin, x: 9}
@@ -94,4 +94,4 @@ fn main() {
     }
 
     io.print("stacked ${Display.to_string(stacked)}")
-}
+end

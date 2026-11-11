@@ -1,6 +1,6 @@
 import piecing_it_together.{Clues, Jigsaw, jigsaw_data}
 
-test "jigsaw data" {
+test "jigsaw data"
     cases: List<(String, Clues, Jigsaw)> = [
         (
             "1000 pieces puzzle with 1.6 aspect ratio",
@@ -69,19 +69,19 @@ test "jigsaw data" {
         ),
     ]
 
-    subtests cases, (description, clues, expected), description {
+    subtests cases, (description, clues, expected), description
         assert jigsaw_data(clues) == Ok(expected)
-    }
-}
+    end
+end
 
-test "puzzle with insufficient data" {
+test "puzzle with insufficient data"
     clues = Clues{pieces: Some(1500), format: Some(.Landscape)}
 
     assert jigsaw_data(clues) == Err(.InsufficientData)
-}
+end
 
-test "puzzle with contradictory data" {
+test "puzzle with contradictory data"
     clues = Clues{rows: Some(100), columns: Some(1000), format: Some(.Square)}
 
     assert jigsaw_data(clues) == Err(.ContradictoryData)
-}
+end

@@ -1,9 +1,9 @@
-import {
+import
     dot_dsl
     dot_dsl.Graph
-}
+end
 
-test "parse" {
+test "parse"
     [
         (
             "empty graph",
@@ -132,12 +132,12 @@ test "parse" {
             },
         ),
     ]
-    |> subtests (description, text, expected), description {
+    |> subtests (description, text, expected), description
         assert dot_dsl.parse(text) == Ok(expected)
-    }
-}
+    end
+end
 
-test "parse errors" {
+test "parse errors"
     [
         (
             "malformed input",
@@ -221,8 +221,8 @@ test "parse errors" {
             "node name must be alphanumeric",
         ),
     ]
-    |> subtests (description, text, expected), description {
+    |> subtests (description, text, expected), description
         assert Err(error) = dot_dsl.parse(text)
         assert "${error}" == expected
-    }
-}
+    end
+end

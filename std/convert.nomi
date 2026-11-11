@@ -9,27 +9,27 @@
 /// converts:
 ///
 /// ```nomi
-/// enum ApiError {
+/// enum ApiError
 ///     Database sql.Error
 ///     NotFound String
-/// }
+/// end
 ///
-/// impl From<sql.Error> for ApiError {
-///     fn from(e: sql.Error) -> ApiError {
+/// impl From<sql.Error> for ApiError
+///     fn from(e: sql.Error) -> ApiError
 ///         ApiError.Database(e)
-///     }
-/// }
+///     end
+/// end
 ///
-/// fn count(conn: Conn) -> Result<Int, ApiError> {
+/// fn count(conn: Conn) -> Result<Int, ApiError>
 ///     n = db.count(conn)?
 ///     Ok(n)
-/// }
+/// end
 /// ```
 ///
 /// The impl sits on the target type. `E` is an input, so a module may
 /// write `impl From<MyError> for TheirError` as well as `impl
 /// From<TheirError> for MyError`. A `?` applies one impl, never a chain of
 /// them, and a type needs no impl to convert to itself.
-pub interface From<E> {
+pub interface From<E>
     fn from(e: E) -> self
-}
+end

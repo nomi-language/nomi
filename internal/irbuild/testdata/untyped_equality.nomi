@@ -44,15 +44,15 @@
 // builder's business.
 import std::io
 
-fn to_maybe(n: Int) -> Maybe<Int> {
-    if n > 0 { Some(n) } else { None }
-}
+fn to_maybe(n: Int) -> Maybe<Int>
+    if n > 0 then Some(n) else None
+end
 
-fn name_of(id: Int) -> Maybe<String> {
-    if id == 1 { Some("Ada") } else { None }
-}
+fn name_of(id: Int) -> Maybe<String>
+    if id == 1 then Some("Ada") else None
+end
 
-fn main() {
+fn main()
     present = to_maybe(3)
     absent = to_maybe(0)
     named = name_of(1)
@@ -85,4 +85,4 @@ fn main() {
     io.print("map-empty-eq ${empty_m == %{}} ${%{} == empty_m}")
     io.print("map-full-eq  ${filled_m == %{}} ${%{} == filled_m}")
     io.print("map-ne       ${filled_m != %{}} ${%{} != empty_m}")
-}
+end

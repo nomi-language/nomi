@@ -1,10 +1,10 @@
-import {
+import
     bool.Bool
     lists.List
     maps.Map
     ranges.Range
     sets.Set
-}
+end
 
 /// A collection that reports whether it holds a value: `contains(c, x)`.
 /// The std collections implement it:
@@ -37,6 +37,6 @@ import {
 //! assert List.contains([1, 2, 3], 2)
 //! assert Range.contains(1..5, 3)
 //
-pub interface Contains<T> {
+pub interface Contains<T>
     fn contains(c: self, x: T) -> Bool
-}
+end

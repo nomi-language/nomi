@@ -25,34 +25,34 @@
 // So `same` is the control and `foreign` is the question.
 import std::io
 
-struct Inner {
+struct Inner
     a: Int
     b: Int
-}
+end
 
-struct Outer {
+struct Outer
     inner: Inner
     k: Int
-}
+end
 
 derive Display for Inner
 
 derive Display for Outer
 
-struct L3 {
+struct L3
     v: Int
     w: Int
-}
+end
 
-struct L2 {
+struct L2
     l3: L3
     m: Int
-}
+end
 
-struct L1 {
+struct L1
     l2: L2
     n: Int
-}
+end
 
 derive Display for L3
 
@@ -60,17 +60,17 @@ derive Display for L2
 
 derive Display for L1
 
-struct Rec {
+struct Rec
     rec: {a: Int, b: Int}
     k: Int
-}
+end
 
-struct Box<T> {
+struct Box<T>
     item: T
     tag: String
-}
+end
 
-fn main() {
+fn main()
     o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
     p = Outer{inner: Inner{a: 100, b: 200}, k: 40}
 
@@ -138,4 +138,4 @@ fn main() {
     // THE BASE IS UNCHANGED by any of it. A Nomi struct is a value.
     io.print("origin ${Display.to_string(o)}")
     io.print("other ${Display.to_string(p)}")
-}
+end

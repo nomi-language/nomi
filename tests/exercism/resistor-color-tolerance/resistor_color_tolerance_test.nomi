@@ -1,6 +1,6 @@
 import resistor_color_tolerance.{self, Color, Label}
 
-test "label decoder" {
+test "label decoder"
     cases: List<(String, List<Color>, Label)> = [
         (
             "Orange, orange, black and red",
@@ -60,12 +60,12 @@ test "label decoder" {
         ),
     ]
 
-    subtests cases, (description, bands, expected), description {
+    subtests cases, (description, bands, expected), description
         assert resistor_color_tolerance.label(bands) == Some(expected)
-    }
-}
+    end
+end
 
-test "labels read as the description writes them" {
+test "labels read as the description writes them"
     [
         ([Color.Orange, .Orange, .Black, .Green], "33 ohms ±0.5%"),
         ([.Orange, .Orange, .Orange, .Grey], "33 kiloohms ±0.05%"),
@@ -73,13 +73,13 @@ test "labels read as the description writes them" {
         ([.Red, .Green, .Yellow, .Yellow, .Brown], "2.54 megaohms ±1%"),
         ([.Black], "0 ohms"),
     ]
-    |> subtests (bands, expected) {
+    |> subtests (bands, expected)
         assert Some(label) = resistor_color_tolerance.label(bands)
         assert "${label}" == expected
-    }
-}
+    end
+end
 
-test "bands that make no label" {
+test "bands that make no label"
     [
         ("no bands", []),
         ("one band that is not black", [Color.Brown]),
@@ -87,7 +87,7 @@ test "bands that make no label" {
         ("a tolerance color as a digit", [.Gold, .Black, .Red, .Red]),
         ("a digit color as a tolerance", [.Brown, .Black, .Red, .Orange]),
     ]
-    |> subtests (description, bands), description {
+    |> subtests (description, bands), description
         assert resistor_color_tolerance.label(bands) == None
-    }
-}
+    end
+end

@@ -6363,7 +6363,7 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 		// Common slip: the type has an inherent method of the same name. Point
 		// at it instead of reporting the method as absent.
 		if c.hasUntaggedMethod(recvName, m.Name) {
-			c.addError(n.Line, n.Col, fmt.Sprintf("`fn %s` on '%s' is a type function, not an implementation function; move it into `impl %s for %s { ... }` to satisfy the interface", m.Name, recvName, iface.Name, recvName))
+			c.addError(n.Line, n.Col, fmt.Sprintf("`fn %s` on '%s' is a type function, not an implementation function; move it into an `impl %s for %s` block to satisfy the interface", m.Name, recvName, iface.Name, recvName))
 			continue
 		}
 		e := implHeaderError(n, fmt.Sprintf("impl '%s' for '%s': missing function '%s' required by interface '%s'", iface.Name, recvName, m.Name, iface.Name))
@@ -13515,19 +13515,19 @@ func (c *checker) checkPatternDestructure(n *ast.PatternDestructure) Type {
 // to match a value of type t and that has no `else`.
 func refutableBindingMessage(t Type) string {
 	return fmt.Sprintf("this pattern can fail to match a value of type %s; "+
-		"add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr`", t)
+		"add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`", t)
 }
 
 // mapBindingHint is the help on a map pattern bound with no `else`: whether
 // a key is present is data, so the pattern can fail (spec §11, *Traps, `Maybe`
 // and `Result`).
 const mapBindingHint = "a map pattern does not match a map that lacks one of its keys. " +
-	"Handle a missing key with `else { ... }`, or read one key with `Map.get`, which returns a `Maybe`"
+	"Handle a missing key with `else`, or read one key with `Map.get`, which returns a `Maybe`"
 
 // setBindingHint is the help on a set pattern bound with no `else`: a set
 // pattern tests whether the set holds its elements, which is data.
 const setBindingHint = "a set pattern does not match a set that lacks one of its elements. " +
-	"Handle that with `else { ... }`, or test one element with `Set.contains`"
+	"Handle that with `else`, or test one element with `Set.contains`"
 
 // tryUnwrapHint is the help on a refutable binding `Ok(x) = r` or
 // `Some(x) = m`, whose author usually wants `?`: it unwraps the value and
@@ -21148,7 +21148,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 			c.errors = append(c.errors, TypeError{
 				Line:    n.Line,
 				Col:     tagCol,
-				Message: fmt.Sprintf("type '%s' has no typed-literal handler — write `impl Literal for %s { fn from_fragments(fragments: List<Fragment<I>>) -> R }`", n.Tag, n.Tag),
+				Message: fmt.Sprintf("type '%s' has no typed-literal handler — write `impl Literal for %s` with `fn from_fragments(fragments: List<Fragment<I>>) -> R`", n.Tag, n.Tag),
 			})
 			return nil
 		}
@@ -21433,7 +21433,7 @@ func (r fromFragmentsRivalInfo) describe(tag string) string {
 // remedy is the diagnostic's closing advice, which differs by spelling.
 func (r fromFragmentsRivalInfo) remedy(tag string) string {
 	if r.Interface == "" {
-		return fmt.Sprintf("move one of them out of `impl %s { ... }` or rename it", tag)
+		return fmt.Sprintf("move one of them out of `impl %s` or rename it", tag)
 	}
 	return fmt.Sprintf("rename one of them, or drop `impl %s for %s`", r.Interface, tag)
 }

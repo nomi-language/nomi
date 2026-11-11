@@ -25,12 +25,12 @@ type Triple (Int, Int, Int)
 type Items List<Int>
 type Kvs Map<String, Int>
 
-enum Shape {
+enum Shape
     Pos (Int, Int)
     Tagged Coord
-}
+end
 
-fn main() {
+fn main()
     // FLAT construction, and the explicit one-tuple spelling beside it. Nomi has
     // no 1-tuple, so the two arities can never collide.
     flat = Coord(3, 4)
@@ -58,9 +58,9 @@ fn main() {
     io.print("kvs=${Debug.inspect(kvs)}")
 
     // The `case` unwrap route.
-    n = case items {
+    n = case items
         Items(xs) -> Iter.count(xs)
-    }
+    end
 
     io.print("case-unwrap=${n}")
 
@@ -68,15 +68,15 @@ fn main() {
     Items(bound) = items
     io.print("bind-unwrap=${Iter.count(bound)}")
 
-    parts = case flat {
+    parts = case flat
         Coord(cx, cy) -> "${cx},${cy}"
-    }
+    end
 
     io.print("coord-parts=${parts}")
 
-    nested = case flat {
+    nested = case flat
         Coord((cx, cy)) -> "${cx}/${cy}"
-    }
+    end
 
     io.print("coord-nested=${nested}")
 
@@ -89,4 +89,4 @@ fn main() {
 
     io.print("keyed=${hit}")
     io.print("keyed-miss=${miss}")
-}
+end

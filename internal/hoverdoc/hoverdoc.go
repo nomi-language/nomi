@@ -1946,7 +1946,7 @@ func renderImplProse(info *analysis.ImplInfo) string {
 		return fmt.Sprintf("Implements %s in a top-level impl block.", names)
 	}
 	if info.Receiver != "" {
-		return fmt.Sprintf("Declares that `%s` implements %s. Manual interface implementations use `impl Iface for Type { ... }` blocks; visibility comes from the interface.", info.Receiver, names)
+		return fmt.Sprintf("Declares that `%s` implements %s. Manual interface implementations use `impl Iface for Type` blocks; visibility comes from the interface.", info.Receiver, names)
 	}
 	return fmt.Sprintf("Declares interface conformance for %s.", names)
 }

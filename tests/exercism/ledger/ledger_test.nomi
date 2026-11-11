@@ -1,10 +1,10 @@
-import {
+import
     std::calendar.Date
     std::currency.Currency
     ledger.{self, Entry, Style}
-}
+end
 
-test "ledger" {
+test "ledger"
     cases: List<(String, Currency, Style, List<Entry>, List<String>)> = [
         (
             "empty ledger",
@@ -163,7 +163,7 @@ test "ledger" {
         ),
     ]
 
-    subtests cases, (description, currency, style, entries, expected), description {
+    subtests cases, (description, currency, style, entries, expected), description
         assert ledger.format_entries(currency, style, entries) == expected
-    }
-}
+    end
+end

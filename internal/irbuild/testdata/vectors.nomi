@@ -68,37 +68,37 @@ import std::io
 //     fail to compose with an adapter.
 // The three `Maybe`-returning rows are read through these rather than
 // interpolated, for the reason stated at their call sites.
-fn at_or(v: Vector<Int>, i: Int) -> Int {
-    case Vector.get(v, i) {
+fn at_or(v: Vector<Int>, i: Int) -> Int
+    case Vector.get(v, i)
         Some(n) -> n
         None -> -1
-    }
-}
+    end
+end
 
-fn head_or(v: Vector<Int>) -> Int {
-    case Vector.next_item(v) {
+fn head_or(v: Vector<Int>) -> Int
+    case Vector.next_item(v)
         Some((n, _)) -> n
         None -> -1
-    }
-}
+    end
+end
 
-fn set_or(v: Vector<Int>, i: Int, n: Int) -> Vector<Int> {
-    if i >= 0 and i < Vector.length(v) {
+fn set_or(v: Vector<Int>, i: Int, n: Int) -> Vector<Int>
+    if i >= 0 and i < Vector.length(v) then
         Vector.set(v, i, n)
-    } else {
+    else
         #[]
-    }
-}
+    end
+end
 
-fn total(v: Vector<Int>) -> Int {
+fn total(v: Vector<Int>) -> Int
     Iter.reduce(v, 0, fn acc, n -> acc + n)
-}
+end
 
-fn pair_of(a: String, b: String) -> Vector<String> {
+fn pair_of(a: String, b: String) -> Vector<String>
     Vector.push(Vector.push(#[], a), b)
-}
+end
 
-fn main() {
+fn main()
     none_v: Vector<Int> = #[]
 
     // --- construction and the two indexed operations -------------------------
@@ -120,10 +120,10 @@ fn main() {
     io.print("next head ${head_or(v)}")
     io.print("next empty ${head_or(none_v)}")
 
-    tail = case Vector.next_item(v) {
+    tail = case Vector.next_item(v)
         Some((_, rest)) -> rest
         None -> #[]
-    }
+    end
 
     io.print("after_tail len ${Vector.length(tail)}")
     io.print("after_tail count ${Iter.count(tail)}")
@@ -257,4 +257,4 @@ fn main() {
     )
 
     io.print("iter sort ${Iter.sort(#[3, 1, 2]) |> Iter.to_list()}")
-}
+end

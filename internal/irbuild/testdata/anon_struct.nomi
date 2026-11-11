@@ -13,15 +13,15 @@ import std::io
 // The test corpus has no field-name pair where the two sorts disagree, so this
 // fixture is the only coverage for that case. Anyone changing either renderer
 // should check this file's recorded output.
-fn greet(p: {name: String, age: Int}) -> String {
+fn greet(p: {name: String, age: Int}) -> String
     "Hi " + p.name + ", you are " + Int.to_string(p.age)
-}
+end
 
-fn no(_v: {a: Int, a0: Int}) -> Bool {
+fn no(_v: {a: Int, a0: Int}) -> Bool
     False
-}
+end
 
-test "records are structural, ordered by nothing the programmer wrote" {
+test "records are structural, ordered by nothing the programmer wrote"
     point = {x: 10, y: 20}
     io.print(Int.to_string(point.x + point.y))
 
@@ -48,19 +48,19 @@ test "records are structural, ordered by nothing the programmer wrote" {
     // Matched inside a `case`, punned and renamed. The STATEMENT form
     // `{x, y} = point` is a different construct (`struct destructuring`, which
     // is unlowered for a nominal struct too) and is deliberately not here.
-    label = case point {
+    label = case point
         {x: 10, y:} -> "x is ten, y is ${y}"
         _ -> "other"
-    }
+    end
 
     io.print(label)
 
-    renamed = case point {
+    renamed = case point
         {x: a, y: b} -> a + b
-    }
+    end
 
     io.print(Int.to_string(renamed))
 
     // The failing assertion prints the `values:` row, which is the OTHER sort.
     assert no({a: 1, a0: 2})
-}
+end

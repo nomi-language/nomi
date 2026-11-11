@@ -12,22 +12,22 @@ type Pair (Int, String)
 // Equal when the Int parts match, whatever the labels.
 type Tag (Int, String)
 
-impl Equatable for Tag {
-    fn equal(a: Tag, b: Tag) -> Bool {
+impl Equatable for Tag
+    fn equal(a: Tag, b: Tag) -> Bool
         Tag(x, _) = a
         Tag(y, _) = b
         x == y
-    }
-}
+    end
+end
 
-impl Hashable for Tag {
-    fn hash(t: Tag) -> Int {
+impl Hashable for Tag
+    fn hash(t: Tag) -> Int
         Tag(x, _) = t
         x
-    }
-}
+    end
+end
 
-fn main() {
+fn main()
     pairs = [Pair((1, "a")), Pair(2, "b")]
 
     io.print("list-eq=${pairs == [Pair(1, "a"), Pair((2, "b"))]}")
@@ -65,4 +65,4 @@ fn main() {
         "tag-map-key=${Map.get(%{Tag(3, "x") => "three"}, Tag(3, "y"))
         |> Maybe.with_default("?")}"
     )
-}
+end
