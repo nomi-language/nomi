@@ -12,7 +12,7 @@
 //#
 //# The **terminals** are also type functions on `Iter` —
 //# `Iter.reduce(xs, f)` — over any `Iter<T>`. The `Iter` interface itself is
-//# just the `.{ each_while, known_count, is_infinite }` protocol. Terminals come in two kinds:
+//# just the `{ each_while:, known_count:, is_infinite: }` protocol. Terminals come in two kinds:
 //# - Streaming: `reduce`, `each`, `find`, `any_match`, `all_match`,
 //# `is_empty` produce a scalar; no concrete collection is ever built.
 //# - Materializing: `to_list`/`to_vector`/`to_set`/`sort`, plus `to_map`,
@@ -1299,7 +1299,7 @@ impl Iter<T> {
     /// `Iter.sum_by(xs, key)` is exactly `Iter.map(xs, key) |> Iter.sum()`.
     /// Consumes the whole iterator, so it traps on an infinite source.
     //
-    //! orders = [.{id: 1, total: 5}, .{id: 2, total: 7}]
+    //! orders = [{id: 1, total: 5}, {id: 2, total: 7}]
     //! assert Iter.sum_by(orders, .total) == 12
     //! assert Iter.sum_by(["ab", "c"], String.length) == 3
     //! assert Iter.sum_by([1.5, 2.5], &(&1 * 2.0)) == 8.0
@@ -1338,7 +1338,7 @@ impl Iter<T> {
     /// `Iter.map(xs, key) |> Iter.product()`. Consumes the whole iterator,
     /// so it traps on an infinite source.
     //
-    //! sides = [.{w: 2, h: 3}, .{w: 4, h: 1}]
+    //! sides = [{w: 2, h: 3}, {w: 4, h: 1}]
     //! assert Iter.product_by(sides, .w) == 8
     //! assert Iter.product_by(1..=3, &(&1 + 1)) == 24
     //! none: List<Int> = []

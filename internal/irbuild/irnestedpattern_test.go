@@ -51,7 +51,7 @@ fn classify(m: Maybe<Shape>) -> Int {
     Some(Shape.Square(4)) -> 100
     Some(Shape.Square(s)) -> s * s
     Some(.Named("x")) -> 7
-    Some(Shape.Box{w, h}) -> w * h
+    Some(Shape.Box{w:, h:}) -> w * h
     Some(Shape.Dot) -> 0
     Some(_) -> 1
     None -> -1
@@ -119,14 +119,14 @@ fn increment(counter: Counter, n: Int) -> Unit {
 }
 
 fn ask(counter: Counter, reply: Channel<Int>) -> Unit {
-  _ = Sender.send(counter.inbox.sender, Request.Get{reply})
+  _ = Sender.send(counter.inbox.sender, Request.Get{reply:})
   Unit
 }
 
 fn handle(counter: Counter, count: Int) -> Int {
   case Receiver.receive(counter.inbox.receiver) {
     Some(Request.Increment(n)) -> count + n
-    Some(Request.Get{reply}) -> {
+    Some(Request.Get{reply:}) -> {
       _ = Sender.send(reply.sender, count)
       count
     }
@@ -230,7 +230,7 @@ fn report(done: Channel<Int>, n: Int) -> Unit {
 pub fn boot() -> Result<App, String> {
   done = Channel.buffered<Int>(4)
   start(done)
-  Ok(App{context: Context.root(), done})
+  Ok(App{context: Context.root(), done:})
 }
 
 fn main() {}
@@ -342,7 +342,7 @@ enum Shape {
 
 fn pick(m: Maybe<Shape>) -> Int {
   case m {
-    Some(Shape.Box{w: 2.0, h}) -> h
+    Some(Shape.Box{w: 2.0, h:}) -> h
     Some(_) -> 0
     None -> -1
   }

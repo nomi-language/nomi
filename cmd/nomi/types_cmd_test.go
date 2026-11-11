@@ -128,7 +128,7 @@ pub struct Item {
 derive ToJson for Item
 
 pub fn show(id: Int) -> Item {
-    Item{id, source: App.db}
+    Item{id:, source: App.db}
 }
 `,
 	}

@@ -275,7 +275,7 @@ func TestNamedCallback_LocalOwnerSharingAStdNameWithDefaults(t *testing.T) {
 
 impl Date {
   fn new(year: Int, month: Int = 1, day: Int = 1) -> Date {
-    Date{year, month, day}
+    Date{year:, month:, day:}
   }
 
   fn is_same(a: Date, b: Date, strict: Bool = True) -> Bool {

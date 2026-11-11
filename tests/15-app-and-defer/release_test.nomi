@@ -24,7 +24,7 @@ impl Draft {
     fn open(name: String) -> Result<Draft, String> {
         if name == "" { return Err("no name") }
         io.print("open ${name}")
-        Ok(Draft{name})
+        Ok(Draft{name:})
     }
 
     fn discard(d: Draft) {
@@ -80,7 +80,7 @@ test "an open that fails acquires nothing" {
 // caller defers its release.
 fn scratch(name: String) -> Draft {
     io.print("open ${name}")
-    Draft{name}
+    Draft{name:}
 }
 
 test "a draft returned directly is released by the caller" {

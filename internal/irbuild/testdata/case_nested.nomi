@@ -20,9 +20,9 @@ enum Wrapped {
 // the outer tag test between arms gets wrong.
 fn describe(w: Wrapped) -> String {
     case w {
-        Wrapped.Pair(Outer{inner: Inner{v: 1}, tag}) -> "one/${tag}"
-        Wrapped.Pair(Outer{inner: Inner{v}, tag: 9}) -> "v${v}/nine"
-        Wrapped.Pair(Outer{inner: Inner{v}, tag}) -> "v${v}/t${tag}"
+        Wrapped.Pair(Outer{inner: Inner{v: 1}, tag:}) -> "one/${tag}"
+        Wrapped.Pair(Outer{inner: Inner{v:}, tag: 9}) -> "v${v}/nine"
+        Wrapped.Pair(Outer{inner: Inner{v:}, tag:}) -> "v${v}/t${tag}"
         Wrapped.Empty -> "empty"
     }
 }
@@ -31,7 +31,7 @@ fn describe(w: Wrapped) -> String {
 // depths.
 fn total(o: Outer) -> Int {
     case o {
-        Outer{inner: Inner{v}, tag} -> v + tag
+        Outer{inner: Inner{v:}, tag:} -> v + tag
     }
 }
 

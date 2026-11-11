@@ -75,7 +75,7 @@ test "private helpers are hidden from imported modules" {
                 }
 
                 pub fn make(name: String) -> Widget {
-                  Widget{name}
+                  Widget{name:}
                 }
                 """,
         },

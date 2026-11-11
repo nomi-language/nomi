@@ -24,6 +24,7 @@ import (
 func TestSigReason_NamesAReasonForExactlyWhatTypeOfRefuses(t *testing.T) {
 	src := `import std::io
 import std::literals.Literal
+import std::html.Html
 
 struct Point {
   x: Int
@@ -46,8 +47,8 @@ pub enum Owner.Nested {
 }
 
 // Handler is a LOWERED row: a module-level alias is transparent (typealias.go).
-// u: Literal<Int, Int> is a LOWERED row too, a boxed generic interface. w: .{}
-// supplies the refused half: a record with no fields has no representation.
+// u: Literal<Int, Int> is a LOWERED row too, a boxed generic interface. w: Html
+// supplies the refused half: a std type with no representation here.
 typealias Handler (String) -> String
 
 fn every(
@@ -68,11 +69,11 @@ fn every(
   _o: Ordering,
   _p: Decimal,
   _r: Handler,
-  _s: .{x: Int},
+  _s: {x: Int},
   _t: List<Ordering>,
   _u: Literal<Int, Int>,
   _v: Iter<Int>,
-  _w: .{}
+  _w: Html
 ) -> Int {
   0
 }

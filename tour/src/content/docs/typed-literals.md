@@ -123,7 +123,7 @@ impl Literal for Box {
             })
             |> String.join()
 
-        Box{contents}
+        Box{contents:}
     }
 }
 

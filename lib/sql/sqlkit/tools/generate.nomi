@@ -285,7 +285,7 @@ fn generate(db: Database) -> Result<List<Generated>, String> {
         made
         |> Iter.flat_map(fn (file, r) -> {
             case r {
-                Ok(text) -> [Generated{path: databases.out_file(db, stem(file.path)), text}]
+                Ok(text) -> [Generated{path: databases.out_file(db, stem(file.path)), text:}]
                 Err(_) -> []
             }
         })
@@ -343,7 +343,7 @@ fn sqlite_found(migrations: List<Input>, tokens: List<List<Token>>) -> Result<Fo
         |> Iter.map(fn (toks, s) -> columns(toks, s, table_names))
         |> Iter.to_list()
 
-    Ok(Found{tables, queries})
+    Ok(Found{tables:, queries:})
 }
 
 // What a scratch database on db's development Postgres server says of the
@@ -387,7 +387,7 @@ fn postgres_found(
         |> Iter.map(fn (name, s) -> postgres_columns(name, s))
         |> Iter.to_list()
 
-    Ok(Found{tables, queries})
+    Ok(Found{tables:, queries:})
 }
 
 // A migration's error at the line of the byte the database gave for it.
@@ -431,7 +431,7 @@ fn postgres_table(t: pg.Table, migrations: List<Input>) -> Table {
                 has_default: c.has_default,
                 values: c.values,
                 migration: c.migration,
-                line,
+                line:,
             }
         })
         |> Iter.to_list()
@@ -440,7 +440,7 @@ fn postgres_table(t: pg.Table, migrations: List<Input>) -> Table {
         name: t.name,
         migration: t.migration,
         line: line_of_word(migration_text, t.name, ""),
-        columns,
+        columns:,
     }
 }
 
@@ -597,7 +597,7 @@ fn table(t: describe.Table, migrations: List<Input>) -> Table {
         })
         |> Iter.to_list()
 
-    Table{name: t.name, migration: t.migration, line: table_line, columns}
+    Table{name: t.name, migration: t.migration, line: table_line, columns:}
 }
 
 fn text_of(migrations: List<Input>, path: String) -> String {

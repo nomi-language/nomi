@@ -55,7 +55,7 @@ fn main() {
         struct Q {
             i: Int
         }
-        Q{i: i}
+        Q{i:}
     }) |> Iter.to_list()
     io.inspect(xs)
     w = {

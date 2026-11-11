@@ -21,7 +21,7 @@ fn mark(label: String, s: String) -> String {
 
 fn main() {
     s = "abc"
-    dbg String.length(s: s)
+    dbg String.length(s:)
     dbg String.trim(s: "  a ")
     dbg List.head(list: [1, 2])
     config = %{"host" => "localhost"}
@@ -71,7 +71,7 @@ func TestNamedArgs_StdOwnerCallInAnAssertion(t *testing.T) {
 	p, err := vmhost.LoadSource(name, `test "named owner calls pass" {
     s = "abc"
     config = %{"host" => "localhost"}
-    assert String.length(s: s) == 3
+    assert String.length(s:) == 3
     assert Map.get(key: "host", m: config) == Some("localhost")
     assert String.join(separator: "-", parts: ["a", "b"]) == "a-b"
 }
@@ -83,7 +83,7 @@ test "a named owner call's rows" {
 
 test "a named host call with a default's rows" {
     parts = ["a", "b"]
-    assert String.join(parts: parts) == "a-b"
+    assert String.join(parts:) == "a-b"
 }
 `)
 	if err != nil {

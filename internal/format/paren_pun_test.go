@@ -11,27 +11,27 @@ func TestFormat_ParenthesisedPunFieldIsPunnedAtOnce(t *testing.T) {
 		{
 			name: "fuzzer input",
 			src:  "{A{t:(t)}} 0",
-			want: "{ A{t} }\n\n0\n",
+			want: "{ A{t:} }\n\n0\n",
 		},
 		{
 			name: "struct literal",
 			src:  "fn f(t: Int) {\n    A{t: (t), u: (t)}\n}\n",
-			want: "fn f(t: Int) {\n    A{t, u: t}\n}\n",
+			want: "fn f(t: Int) {\n    A{t:, u: t}\n}\n",
 		},
 		{
 			name: "nested parentheses",
 			src:  "fn f(t: Int) {\n    A{t: (((t)))}\n}\n",
-			want: "fn f(t: Int) {\n    A{t}\n}\n",
+			want: "fn f(t: Int) {\n    A{t:}\n}\n",
 		},
 		{
 			name: "anonymous struct",
-			src:  "fn f(t: Int) {\n    .{t: (t)}\n}\n",
-			want: "fn f(t: Int) {\n    .{t}\n}\n",
+			src:  "fn f(t: Int) {\n    {t: (t)}\n}\n",
+			want: "fn f(t: Int) {\n    {t:}\n}\n",
 		},
 		{
 			name: "struct update",
-			src:  "fn f(b: A, t: Int) {\n    .{..b, t: (t)}\n}\n",
-			want: "fn f(b: A, t: Int) {\n    .{..b, t}\n}\n",
+			src:  "fn f(b: A, t: Int) {\n    {..b, t: (t)}\n}\n",
+			want: "fn f(b: A, t: Int) {\n    {..b, t:}\n}\n",
 		},
 		{
 			name: "map entry keeps the key and value",
@@ -40,13 +40,13 @@ func TestFormat_ParenthesisedPunFieldIsPunnedAtOnce(t *testing.T) {
 		},
 		{
 			name: "struct pattern",
-			src:  "fn f(b: A) -> Int {\n    case b {\n        A{t: (t), u} -> t + u\n    }\n}\n",
-			want: "fn f(b: A) -> Int {\n    case b {\n        A{t, u} -> t + u\n    }\n}\n",
+			src:  "fn f(b: A) -> Int {\n    case b {\n        A{t: (t), u:} -> t + u\n    }\n}\n",
+			want: "fn f(b: A) -> Int {\n    case b {\n        A{t:, u:} -> t + u\n    }\n}\n",
 		},
 		{
 			name: "struct pattern, nested parentheses",
 			src:  "fn f(b: A) -> Int {\n    case b {\n        A{t: ((t))} -> t\n    }\n}\n",
-			want: "fn f(b: A) -> Int {\n    case b {\n        A{t} -> t\n    }\n}\n",
+			want: "fn f(b: A) -> Int {\n    case b {\n        A{t:} -> t\n    }\n}\n",
 		},
 		{
 			name: "a comment in the parentheses keeps them",

@@ -35,7 +35,7 @@ impl Matrix {
             |> Result.collect()?
             |> Iter.to_vector()
 
-        Ok(.{rows})
+        Ok({rows:})
     }
 
     /// The numbers of row `index`, counted from 1, or `None` past the last.

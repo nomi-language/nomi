@@ -649,12 +649,11 @@ func TestParseTypeDef_StrayBodyItemRejected(t *testing.T) {
 }
 
 // The anon-struct-RHS carve-out keeps its diagnostic: `type X {x: Int}` is
-// still rejected because `type` declarations do not carry bodies; use
-// `struct` for records.
+// a type over an anonymous struct, which is written as a `struct`.
 func TestParseTypeDef_BareFieldBodyStillRejected(t *testing.T) {
 	err := parseError(t, "type MyStruct {x: Int}\n")
-	if !strings.Contains(err.Error(), "distinct `type` declarations do not take bodies") {
-		t.Errorf("expected brace-body rejection, got %q", err.Error())
+	if !strings.Contains(err.Error(), "a type over an anonymous struct is a struct") {
+		t.Errorf("expected the anonymous-struct rejection, got %q", err.Error())
 	}
 }
 

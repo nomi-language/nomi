@@ -73,7 +73,7 @@ fn handle(req: Request) -> Result<Bytes, String> { Ok(req.body) }
 fn apply(f: (Request) -> Result<Bytes, String>, r: Request) -> Result<Bytes, String> { f(r) }
 fn main() {
  body = String.to_bytes("xyz")
- r = Request{path: "/", body, flag: first(body)}
+ r = Request{path: "/", body:, flag: first(body)}
  apply(handle, r) |> io.inspect()
  r |> io.inspect()
  (r == r) |> io.inspect()

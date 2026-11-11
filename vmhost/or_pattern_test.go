@@ -62,8 +62,8 @@ fn ev(e: Ev) -> String {
 
 fn shape(s: Shape) -> String {
     case s {
-        .Circle{r} or .Square{r} -> "round-ish ${r}"
-        .Rect(.{w: 0.0, h: x} or .{w: x, h: 0.0}) -> "flat ${x}"
+        .Circle{r:} or .Square{r:} -> "round-ish ${r}"
+        .Rect({w: 0.0, h: x} or {w: x, h: 0.0}) -> "flat ${x}"
         .Rect(_) or .Point -> "other"
     }
 }
@@ -101,7 +101,7 @@ fn pair(t: (Int, Int)) -> Int {
 
 fn field(p: P) -> String {
     case p {
-        P{kind: .Equilateral or .Isosceles, n} -> "eq ${n}"
+        P{kind: .Equilateral or .Isosceles, n:} -> "eq ${n}"
         P{n: 1 or 2} -> "small"
         _ -> "other"
     }

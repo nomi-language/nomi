@@ -53,8 +53,8 @@ fn areas(xs: List<Shape>) -> String {
 
 fn area(s: Shape) -> Int {
     case s {
-        Shape.Circle{radius} -> 3 * radius * radius
-        Shape.Rect{width, height} -> width * height
+        Shape.Circle{radius:} -> 3 * radius * radius
+        Shape.Rect{width:, height:} -> width * height
         Shape.Point -> 0
     }
 }

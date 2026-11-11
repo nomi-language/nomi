@@ -28,6 +28,6 @@ test "a Set of declared members nested in other values inspects" {
 
     assert Debug.inspect([colors]) == "[%[Blue]]"
     assert Debug.inspect(Some(colors)) == "Some(%[Blue])"
-    assert Debug.inspect(Palette{colors}) == "Palette{colors: %[Blue]}"
+    assert Debug.inspect(Palette{colors:}) == "Palette{colors: %[Blue]}"
     assert Debug.inspect(%[Some(Color.Red)]) == "%[Some(Red)]"
 }

@@ -39,7 +39,7 @@ fn boot(startup: Startup) -> Result<App, String> {
         storage.local("tmp/files", public_base: Some(Url`/files/`))
     }
 
-    Ok(App{store})
+    Ok(App{store:})
 }
 ```
 

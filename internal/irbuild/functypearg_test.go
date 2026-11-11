@@ -52,7 +52,7 @@ pub fn boot() -> Result<App, String> {
     workers = Supervisor.new(max_running: 4, restart: Restart.Transient)
     counter: Actor<(Int) -> Int> = Actor.start(workers, 0, fn s, f -> f(s))
     _ = Actor.cast(counter, fn n -> n + 1)
-    Ok(App{context: Context.root(), workers, counter})
+    Ok(App{context: Context.root(), workers:, counter:})
 }
 `
 
@@ -97,7 +97,7 @@ enum Msg {
 
 fn answer(m: Msg) -> Unit {
     case m {
-        .Back{reply} -> {
+        .Back{reply:} -> {
             _ = Sender.send(reply, fn n -> n * 100)
         }
 

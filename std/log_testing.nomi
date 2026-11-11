@@ -58,7 +58,7 @@ pub fn run<T>(min = Level.Debug, body: (Logger) -> T) -> Logged<T> {
         |> Iter.flat_map(fn line -> record(line))
         |> Iter.to_list()
 
-    Logged{value, records}
+    Logged{value:, records:}
 }
 
 /// The messages of `records`, for a test that checks only what was said.
@@ -72,7 +72,7 @@ fn record(line: String) -> Maybe<Record> {
             Some(Record{
                 at: Instant.from_nanos(nanos),
                 level: level_named(level),
-                message,
+                message:,
                 fields: fields |> Iter.flat_map(fn f -> field(f)) |> Iter.to_list(),
             })
 
@@ -93,19 +93,19 @@ fn level_named(name: String) -> Level {
 fn field(encoded: Json) -> Maybe<Field> {
     case encoded {
         .Arr([.String(key), .String("int"), .Int(n)]) ->
-            Some(Field{key, value: Value.Int(n)})
+            Some(Field{key:, value: Value.Int(n)})
 
         .Arr([.String(key), .String("float"), .Float(x)]) ->
-            Some(Field{key, value: Value.Float(x)})
+            Some(Field{key:, value: Value.Float(x)})
 
         .Arr([.String(key), .String("float"), .Int(n)]) ->
-            Some(Field{key, value: Value.Float(Int.to_float(n))})
+            Some(Field{key:, value: Value.Float(Int.to_float(n))})
 
         .Arr([.String(key), .String("bool"), .Bool(b)]) ->
-            Some(Field{key, value: Value.Bool(b)})
+            Some(Field{key:, value: Value.Bool(b)})
 
         .Arr([.String(key), .String(_), .String(s)]) ->
-            Some(Field{key, value: Value.Text(s)})
+            Some(Field{key:, value: Value.Text(s)})
 
         _ ->
             None

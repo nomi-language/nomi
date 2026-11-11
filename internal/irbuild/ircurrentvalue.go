@@ -115,7 +115,7 @@ func (bl *irScalarBuilder) emptyOf(at ast.Node, k kind) (ir.Temp, kind, bool, bo
 	return v, k, false, true
 }
 
-// updateBuild lowers the struct update `.{.., f: v}` at a position that holds
+// updateBuild lowers the struct update `{.., f: v}` at a position that holds
 // no value: the struct of kind k built from the fields written and, for a
 // declared struct, the defaults of the others. A field written as an update
 // literal holds no value either, and is built the same way.
@@ -269,7 +269,7 @@ func (bl *irScalarBuilder) setUpdate(t *ast.SetLit) (ir.Temp, kind, bool, bool) 
 }
 
 // structUpdateHoles lowers `Struct.update(base, patch)` whose patch updates a
-// field in place (`.{address: .{.., city: "NYC"}}`) when the patch is evaluated
+// field in place (`{address: {.., city: "NYC"}}`) when the patch is evaluated
 // before the base (it is named first) or recorded for an assertion's
 // `values:` row. An update literal reads its field from the base, so it is
 // lowered after the base; every other field keeps its place in the order the

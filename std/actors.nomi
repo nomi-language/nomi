@@ -23,7 +23,7 @@
 //#         .Add(n) ->
 //#             count + n
 //#
-//#         .Get{reply} -> {
+//#         .Get{reply:} -> {
 //#             Reply.send(reply, count)
 //#             count
 //#         }
@@ -32,7 +32,7 @@
 //#
 //# _ = Actor.cast(counter, .Add(2))
 //#
-//# n = Actor.call(counter, fn reply -> .Get{reply})?
+//# n = Actor.call(counter, fn reply -> .Get{reply:})?
 //# ```
 //#
 //# Messages are handled in the order they are sent. A handler that traps
@@ -105,7 +105,7 @@ impl Actor<M> {
         // drain need not wait out its grace period for an idle actor.
         Sender.close_on_drain(inbox.sender)
         _ = Supervisor.spawn(supervisor, fn -> serve(inbox.receiver, state, handle))
-        Actor{inbox}
+        Actor{inbox:}
     }
 
     /// Sends `message` and returns once it is queued; `Err(Stopped)` when

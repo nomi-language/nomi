@@ -126,7 +126,7 @@ impl PrivateKey {
     //
     pub fn generate_rsa(bits: Int = 2048) -> Result<PrivateKey, String> {
         der = signatures_host.generate_rsa(bits)?
-        Ok(PrivateKey{kind: .Rsa, der})
+        Ok(PrivateKey{kind: .Rsa, der:})
     }
 
     /// The first private key in PEM `text`: a `PRIVATE KEY` block (PKCS
@@ -171,7 +171,7 @@ impl PrivateKey {
     //
     pub fn from_ed25519_seed(seed: Bytes) -> Result<PrivateKey, String> {
         der = signatures_host.ed25519_from_seed(seed)?
-        Ok(PrivateKey{kind: .Ed25519, der})
+        Ok(PrivateKey{kind: .Ed25519, der:})
     }
 
     /// `key` as PEM: a PKCS #8 `PRIVATE KEY` block, which OpenSSL and
@@ -249,7 +249,7 @@ impl PublicKey {
     /// The Ed25519 public key whose 32-byte encoding is `data`.
     pub fn from_ed25519_bytes(data: Bytes) -> Result<PublicKey, String> {
         der = signatures_host.ed25519_public_from_bytes(data)?
-        Ok(PublicKey{kind: .Ed25519, der})
+        Ok(PublicKey{kind: .Ed25519, der:})
     }
 
     /// `key` as PEM: a PKIX `PUBLIC KEY` block.
@@ -416,9 +416,9 @@ fn kind_of(number: Int) -> KeyKind {
 }
 
 fn private(der: Bytes) -> Result<PrivateKey, String> {
-    Ok(PrivateKey{kind: kind_of(signatures_host.private_kind(der)), der})
+    Ok(PrivateKey{kind: kind_of(signatures_host.private_kind(der)), der:})
 }
 
 fn public(der: Bytes) -> Result<PublicKey, String> {
-    Ok(PublicKey{kind: kind_of(signatures_host.public_kind(der)), der})
+    Ok(PublicKey{kind: kind_of(signatures_host.public_kind(der)), der:})
 }

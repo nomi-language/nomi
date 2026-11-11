@@ -129,7 +129,7 @@ func (c *checker) iterViewOf(it *InterfaceType, t Type) *IterView {
 	}
 	if chosen == nil {
 		// A generic type whose impl is bounded by a where clause, viewed
-		// inside a generic body (`StepByRange{range: r, by}` in
+		// inside a generic body (`StepByRange{range: r, by:}` in
 		// `Range.step_by`): the type parameters' bounds are the body's,
 		// which implCandidates does not hold, and the type's one impl of
 		// Iter is the impl.

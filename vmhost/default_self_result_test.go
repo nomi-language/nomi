@@ -51,7 +51,7 @@ impl Sized for Pot {
     }
 
     fn make(n: Int) -> Pot {
-        Pot{ n: n }
+        Pot{ n: }
     }
 }
 
@@ -140,7 +140,7 @@ impl Grow for Pot {
     }
 
     fn make(n: Int) -> Pot {
-        Pot{ n: n }
+        Pot{ n: }
     }
 }
 

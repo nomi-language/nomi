@@ -9,7 +9,7 @@ import {
 // brace literal, beside the qualified spelling of the same value.
 fn restarts(b: Backoff) -> Int {
     case b {
-        Backoff.Exponential{max_restarts, max_elapsed: _} -> max_restarts
+        Backoff.Exponential{max_restarts:, max_elapsed: _} -> max_restarts
     }
 }
 

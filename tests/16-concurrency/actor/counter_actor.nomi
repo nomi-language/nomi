@@ -22,7 +22,7 @@ fn handle(count: Int, message: Counter) -> Int {
         .Add(n) ->
             count + n
 
-        .Get{reply} -> {
+        .Get{reply:} -> {
             Reply.send(reply, count)
             count
         }
@@ -38,7 +38,7 @@ pub fn boot() -> Result<App, String> {
 }
 
 pub fn get() -> Result<Int, CallError> {
-    Actor.call(App.counter, fn reply -> .Get{reply})
+    Actor.call(App.counter, fn reply -> .Get{reply:})
 }
 
 fn main() {

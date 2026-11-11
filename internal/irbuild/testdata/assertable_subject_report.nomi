@@ -54,7 +54,7 @@ impl Assertable for Equals {
 }
 
 fn equals(actual: Int, expected: Int) -> Equals {
-    Equals{actual, expected}
+    Equals{actual:, expected:}
 }
 
 test "an Assertable that holds keeps the whole file honest" {

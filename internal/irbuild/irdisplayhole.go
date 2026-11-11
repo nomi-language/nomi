@@ -152,7 +152,7 @@ func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind) (ir.Tem
 }
 
 // displayParts renders a tuple or anonymous record whose parts are not all
-// structural (`(1, None)`, `.{a: 1, b: Some(2)}`): each part by its own
+// structural (`(1, None)`, `{a: 1, b: Some(2)}`): each part by its own
 // record, and the same-shaped composite of those Strings structurally, so
 // rt's tuple and record layout is the one layout. A part with no rendering
 // declines the whole.

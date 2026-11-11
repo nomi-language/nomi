@@ -31,7 +31,7 @@ fn on_each<T>(body: (Conn) -> Result<T, Error>) -> List<(String, Result<T, Error
             }
 
             Err(error) ->
-                Err(Error.Database{error})
+                Err(Error.Database{error:})
         }
 
         (name, result)
@@ -45,7 +45,7 @@ fn both<T>(answer: Result<T, Error>) -> List<(String, Result<T, Error>)> {
 }
 
 fn db_error(error: sql.Error) -> Error {
-    Error.Database{error}
+    Error.Database{error:}
 }
 
 // The recorded versions, in order.
@@ -109,7 +109,7 @@ test "read lists a directory's migrations in name order, without down files or s
 
 test "read refuses a directory that does not exist" {
     refused = case migrate.read("no/such/migrations") {
-        Err(Error.Read{path, message: _}) -> path
+        Err(Error.Read{path:, message: _}) -> path
         Err(e) -> "${e}"
         Ok(_) -> "Ok"
     }
@@ -174,7 +174,7 @@ test "apply runs each migration once, in order, and records it with its checksum
 test "a migration whose text changed is refused before anything runs" {
     answers = on_each(fn db -> {
         _ = migrate.apply(db, [users, orders])?
-        edited = .{..users, sql: "CREATE TABLE users (id INTEGER PRIMARY KEY, mail TEXT)"}
+        edited = {..users, sql: "CREATE TABLE users (id INTEGER PRIMARY KEY, mail TEXT)"}
         refused = migrate.apply(db, [edited, orders, seed])
         Ok((refused, recorded(db)?, count(db, "users")?))
     })
@@ -191,11 +191,11 @@ test "a migration whose text changed is refused before anything runs" {
 }
 
 test "a failing migration keeps the ones before it and leaves itself and the rest out" {
-    broken = .{..orders, sql: "CREATE TABL orders (id INTEGER)"}
+    broken = {..orders, sql: "CREATE TABL orders (id INTEGER)"}
 
     answers = on_each(fn db -> {
         failed = case migrate.apply(db, [users, broken, seed]) {
-            Err(Error.Failed{path, error: _}) -> path
+            Err(Error.Failed{path:, error: _}) -> path
             Err(e) -> "${e}"
             Ok(ran) -> "ran ${ran}"
         }
@@ -210,7 +210,7 @@ test "a failing migration keeps the ones before it and leaves itself and the res
 }
 
 test "status sorts the migrations by where they stand, and creates nothing" {
-    edited = .{..orders, sql: "CREATE TABLE orders (id INTEGER PRIMARY KEY)"}
+    edited = {..orders, sql: "CREATE TABLE orders (id INTEGER PRIMARY KEY)"}
 
     answers = on_each(fn db -> {
         fresh = migrate.status(db, [users, orders])?
@@ -292,7 +292,7 @@ test "adopting golang-migrate's state records its migrations without running the
 // The message of an adoption refused, or what came back instead.
 fn adopt_refusal(db: Conn, migrations: List<Migration>) -> Result<String, Error> {
     case migrate.adopt_golang_migrate(db, migrations) {
-        Err(Error.Adopt{message}) -> Ok(message)
+        Err(Error.Adopt{message:}) -> Ok(message)
         Err(e) -> Err(e)
         Ok(versions) -> Ok("adopted ${versions}")
     }

@@ -94,10 +94,10 @@ impl Display for Error {
             .UnsupportedFormat ->
                 "not a JPEG, PNG or WebP image"
 
-            .Corrupt{message} ->
+            .Corrupt{message:} ->
                 "the image is corrupt: ${message}"
 
-            .TooLarge{width, height} ->
+            .TooLarge{width:, height:} ->
                 "the image is ${width} by ${height} pixels, more than allowed"
         }
     }
@@ -147,7 +147,7 @@ pub fn dimensions(data: Bytes) -> Result<Dimensions, Error> {
 pub fn decode(data: Bytes, max_pixels: Int = 50_000_000) -> Result<Image, Error> {
     (handle, failure) = decode_raw(data, max_pixels)
     if failure.kind != 0 { return Err(error_of(failure)) }
-    Ok(Image{handle, format: format_of(format_raw(handle))})
+    Ok(Image{handle:, format: format_of(format_raw(handle))})
 }
 
 /// A decoded image. Every operation returns a new `Image`; none changes

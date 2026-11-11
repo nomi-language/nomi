@@ -79,7 +79,7 @@ fn in_order(first: Int, last: Int, direction: Direction) -> Iter<Int> {
 /// The first of `candidates` with a pair of factors from `min` to `max`.
 fn first_product(candidates: Iter<Int>, min: Int, max: Int) -> Maybe<Product> {
     candidates
-    |> Iter.map(fn value -> Product{value, factors: factors(value, min, max)})
+    |> Iter.map(fn value -> Product{value:, factors: factors(value, min, max)})
     |> Iter.find(fn product -> product.factors != [])
 }
 

@@ -89,7 +89,7 @@ impl Memory {
     pub fn new() -> Memory {
         state: Channel<State> = Channel.buffered(1)
         _ = Sender.send(state.sender, State{sent: [], received: []})
-        Memory{state}
+        Memory{state:}
     }
 
     /// Every message sent, oldest first.
@@ -110,7 +110,7 @@ impl Mailer for Memory {
         received = Received{
             from: Address.email(message.from),
             recipients: mail.recipients(message),
-            data,
+            data:,
             tls: False,
             username: None,
         }
@@ -204,7 +204,7 @@ impl SmtpServer {
 //!
 //! credentials = Some(Credentials{username: "u", password: "p"})
 //!
-//! (sent, received) = with_smtp_server(starttls: True, credentials: credentials, fn server -> {
+//! (sent, received) = with_smtp_server(starttls: True, credentials:, fn server -> {
 //!     (Mailer.send(mail.smtp(SmtpServer.config(server)), message), SmtpServer.received(server))
 //! })
 //!
@@ -244,20 +244,20 @@ pub fn with_smtp_server<T>(
     _ = Sender.send(state.sender, State{sent: [], received: []})
 
     config = SmtpConfig{
-        host,
+        host:,
         port: String.to_int(port) |> Maybe.with_default(0),
         security: if starttls {
             Security.StartTls
         } else {
             Security.Off
         },
-        credentials,
+        credentials:,
         timeout: Duration.seconds(10),
         tls: client_tls,
     }
 
-    server = SmtpServer{config, state}
-    rules = Rules{tls: server_tls, credentials, state}
+    server = SmtpServer{config:, state:}
+    rules = Rules{tls: server_tls, credentials:, state:}
 
     concurrent {
         serving = Task.spawn(fn -> accept_each(listener, rules))
@@ -297,7 +297,7 @@ fn accept_each(listener: Listener, rules: Rules) {
 }
 
 fn serve(conn: Connection, rules: Rules) {
-    peer = Peer{conn, tls: False, username: None, from: None, recipients: []}
+    peer = Peer{conn:, tls: False, username: None, from: None, recipients: []}
 
     if reply(peer, "220 127.0.0.1 nomi test SMTP") { converse(peer, rules) }
 }
@@ -376,7 +376,7 @@ fn converse(peer: Peer, rules: Rules) {
 
                     case tls.server(peer.conn, config) {
                         Ok(conn) ->
-                            Some(Peer{conn, tls: True, username: None, from: None, recipients: []})
+                            Some(Peer{conn:, tls: True, username: None, from: None, recipients: []})
 
                         Err(_) ->
                             None
@@ -395,7 +395,7 @@ fn converse(peer: Peer, rules: Rules) {
                 answer(peer, "530 authentication required")
             } else {
                 from = path(argument, "FROM:")
-                answer(.{..peer, from: Some(from), recipients: []}, "250 sender ok")
+                answer({..peer, from: Some(from), recipients: []}, "250 sender ok")
             }
         }
 
@@ -407,10 +407,7 @@ fn converse(peer: Peer, rules: Rules) {
             } else if String.starts_with(to, "reject") {
                 answer(peer, "550 no such user ${to}")
             } else {
-                answer(
-                    .{..peer, recipients: List.concat(peer.recipients, [to])},
-                    "250 recipient ok",
-                )
+                answer({..peer, recipients: List.concat(peer.recipients, [to])}, "250 recipient ok")
             }
         }
 
@@ -422,16 +419,16 @@ fn converse(peer: Peer, rules: Rules) {
                     case read_data(peer, []) {
                         Some(data) -> {
                             received = Received{
-                                from,
+                                from:,
                                 recipients: peer.recipients,
-                                data,
+                                data:,
                                 tls: peer.tls,
                                 username: peer.username,
                             }
 
                             s = take(rules.state)
-                            put(rules.state, .{..s, received: List.concat(s.received, [received])})
-                            answer(.{..peer, from: None, recipients: []}, "250 queued")
+                            put(rules.state, {..s, received: List.concat(s.received, [received])})
+                            answer({..peer, from: None, recipients: []}, "250 queued")
                         }
 
                         None ->
@@ -445,7 +442,7 @@ fn converse(peer: Peer, rules: Rules) {
         }
 
         "RSET" ->
-            answer(.{..peer, from: None, recipients: []}, "250 reset")
+            answer({..peer, from: None, recipients: []}, "250 reset")
 
         "NOOP" ->
             answer(peer, "250 ok")
@@ -545,7 +542,7 @@ fn authenticate(peer: Peer, rules: Rules, argument: String) -> Maybe<Peer> {
     case (rules.credentials, pair) {
         (Some(expected), Some((user, password))) when expected.username == user
             and expected.password == password ->
-            answer(.{..peer, username: Some(user)}, "235 authenticated")
+            answer({..peer, username: Some(user)}, "235 authenticated")
 
         (None, _) ->
             answer(peer, "502 AUTH is not offered")
@@ -623,7 +620,7 @@ pub fn conformance(open: () -> Opened) -> List<Broken> {
     |> Iter.flat_map(fn (rule, check) -> {
         case check(open()) {
             Ok(_) -> []
-            Err(message) -> [Broken{rule, message}]
+            Err(message) -> [Broken{rule:, message:}]
         }
     })
     |> Iter.to_list()
@@ -691,7 +688,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
         (
             "a message reaches every recipient once",
             fn o -> {
-                send(o, .{
+                send(o, {
                     ..base(),
                     cc: [address("cc@example.com")],
                     bcc: [address("bcc@example.com"), address("to@example.com")],
@@ -708,7 +705,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
         (
             "bcc is in no header",
             fn o -> {
-                send(o, .{..base(), bcc: [address("hidden@example.com")]})?
+                send(o, {..base(), bcc: [address("hidden@example.com")]})?
                 r = one(o)?
 
                 expect(
@@ -727,16 +724,16 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
         ),
         (
             "a message with no recipient is refused",
-            fn o -> refused(o, .{..base(), to: []}, "a message with no recipient"),
+            fn o -> refused(o, {..base(), to: []}, "a message with no recipient"),
         ),
         (
             "a message with no body is refused",
-            fn o -> refused(o, .{..base(), text: None}, "a message with no body"),
+            fn o -> refused(o, {..base(), text: None}, "a message with no body"),
         ),
         (
             "a reserved header is refused",
             fn o -> {
-                refused(o, .{..base(), headers: [("Subject", "again")]}, "a second Subject header")
+                refused(o, {..base(), headers: [("Subject", "again")]}, "a second Subject header")
             },
         ),
         (
@@ -744,7 +741,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
             fn o -> {
                 refused(
                     o,
-                    .{..base(), headers: [("X-Note", "a\r\nBcc: evil@example.com")]},
+                    {..base(), headers: [("X-Note", "a\r\nBcc: evil@example.com")]},
                     "a header value with a line break",
                 )
             },
@@ -752,7 +749,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
         (
             "a subject with a line break adds no header",
             fn o -> {
-                send(o, .{..base(), subject: "hi\r\nBcc: evil@example.com"})?
+                send(o, {..base(), subject: "hi\r\nBcc: evil@example.com"})?
                 r = one(o)?
 
                 expect(
@@ -766,7 +763,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
         (
             "a non-ASCII message arrives as 7-bit CRLF text",
             fn o -> {
-                send(o, .{..base(), subject: "Grüße 🎉", text: Some("Grüße\naus Köln")})?
+                send(o, {..base(), subject: "Grüße 🎉", text: Some("Grüße\naus Köln")})?
                 r = one(o)?
                 bytes = String.to_bytes(r.data) |> Bytes.to_list()
 
@@ -794,7 +791,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
         (
             "a line that starts with a dot arrives intact",
             fn o -> {
-                send(o, .{..base(), text: Some("before\n.hidden\n..two\n.")})?
+                send(o, {..base(), text: Some("before\n.hidden\n..two\n.")})?
                 r = one(o)?
                 lines = String.split(r.data, "\r\n")
 
@@ -809,7 +806,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
         (
             "text and HTML arrive as multipart/alternative",
             fn o -> {
-                send(o, .{..base(), html: Some(Html"<p>Hello.</p>")})?
+                send(o, {..base(), html: Some(Html"<p>Hello.</p>")})?
                 r = one(o)?
 
                 expect(
@@ -823,7 +820,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
         (
             "extra headers arrive in order",
             fn o -> {
-                send(o, .{..base(), headers: [("X-First", "1"), ("X-Second", "2")]})?
+                send(o, {..base(), headers: [("X-First", "1"), ("X-Second", "2")]})?
                 head = head_of(one(o)?.data)
                 first = Iter.find_index(head, &(&1 == "X-First: 1"))
                 second = Iter.find_index(head, &(&1 == "X-Second: 2"))
@@ -839,9 +836,11 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)> {
             fn o -> {
                 data = String.to_bytes("one,two\n")
 
-                send(o, .{
+                send(o, {
                     ..base(),
-                    attachments: [Attachment{filename: "rows.csv", content_type: "text/csv", data}],
+                    attachments: [
+                        Attachment{filename: "rows.csv", content_type: "text/csv", data:},
+                    ],
                 })?
 
                 r = one(o)?

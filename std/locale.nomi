@@ -54,7 +54,7 @@
 //#         |> Maybe.flat_map(fn value -> Locale.from_posix(value) |> Result.to_maybe())
 //#         |> Maybe.with_default(Locale`en`)
 //#
-//#     Ok(App{locale})
+//#     Ok(App{locale:})
 //# }
 //# ```
 //#
@@ -131,10 +131,10 @@ impl Display for LoadError {
     //
     fn to_string(e: LoadError) -> String {
         case e {
-            LoadError.Unreachable{locale, reason} ->
+            LoadError.Unreachable{locale:, reason:} ->
                 "the locale file of ${locale} could not be fetched: ${reason}"
 
-            LoadError.Unreadable{locale, reason} ->
+            LoadError.Unreadable{locale:, reason:} ->
                 "the locale file of ${locale} cannot be read: ${reason}"
         }
     }
@@ -154,13 +154,13 @@ impl Display for Error {
             Error.Empty ->
                 "a locale tag cannot be empty"
 
-            Error.Underscore{suggestion} ->
+            Error.Underscore{suggestion:} ->
                 "a locale tag separates subtags with `-`, not `_`: write `${suggestion}` (Locale.from_posix reads a POSIX value)"
 
-            Error.Malformed{text} ->
+            Error.Malformed{text:} ->
                 "`${text}` is not a well-formed BCP 47 tag"
 
-            Error.UnknownSubtag{subtag} ->
+            Error.UnknownSubtag{subtag:} ->
                 "`${subtag}` is not a known language, script or region subtag"
         }
     }
@@ -171,10 +171,10 @@ impl Locale {
     /// (`EN-us` is `en-US`, `zh-hant-hk` is `zh-Hant-HK`), deprecated
     /// subtags are replaced (`iw` is `he`, `in` is `id`, `sh` is
     /// `sr-Latn`), and Unicode extensions are kept. A failure is an
-    /// `Error`: `Empty`; `Underscore {suggestion}` for a POSIX spelling such
+    /// `Error`: `Empty`; `Underscore {suggestion:}` for a POSIX spelling such
     /// as `pt_BR`, whose suggestion is `pt-BR` (use `Locale.from_posix` for
-    /// those); `Malformed {text}` for text that is not a well-formed tag;
-    /// `UnknownSubtag {subtag}` for a well-formed tag with an unregistered
+    /// those); `Malformed {text:}` for text that is not a well-formed tag;
+    /// `UnknownSubtag {subtag:}` for a well-formed tag with an unregistered
     /// subtag (`xx`).
     //! assert Locale.parse("zh-hant-hk") == Ok(Locale`zh-Hant-HK`)
     //! assert Locale.parse("in") == Ok(Locale`id`)
@@ -346,10 +346,10 @@ impl Locale {
 
         case String.split(locale_load_raw(tag), "\t") {
             ["unreachable", file, reason] ->
-                Err(LoadError.Unreachable{locale: Locale(file), reason})
+                Err(LoadError.Unreachable{locale: Locale(file), reason:})
 
             ["unreadable", file, reason] ->
-                Err(LoadError.Unreadable{locale: Locale(file), reason})
+                Err(LoadError.Unreadable{locale: Locale(file), reason:})
 
             _ ->
                 Ok(Unit)

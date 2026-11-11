@@ -72,7 +72,7 @@ fn signup(request: Request) -> Response {
 
     if not String.contains(email, "@") {
         page = layout("Sign up", signup_form(email, Some("That is not an email address.")))
-        return .{..Response.html(page), status: Status.unprocessable_entity}
+        return {..Response.html(page), status: Status.unprocessable_entity}
     }
 
     Response.redirect(request, "/welcome", Status.see_other)

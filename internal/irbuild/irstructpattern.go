@@ -7,7 +7,7 @@ import (
 
 // STRUCT AND DISTINCT PATTERNS IN A `case`.
 //
-// A struct pattern (`User{name: "Alice"}`, `Point{x, y}`) reads each named
+// A struct pattern (`User{name: "Alice"}`, `Point{x:, y:}`) reads each named
 // field in the pattern's order and binds or tests it; a distinct pattern
 // (`Id(x)`) reads the wrapped value and matches its payload pattern. The
 // subject's type is the pattern's (the checker requires it), so there is no
@@ -18,7 +18,7 @@ import (
 // patterns.
 func irNominalCaseKind(k kind) bool {
 	if irRetainedRecordKind(k) {
-		// An anonymous record's `.{x: 10, y}` pattern reads its fields the
+		// An anonymous record's `{x: 10, y:}` pattern reads its fields the
 		// same way; the checker types the pattern against the record.
 		return true
 	}
@@ -46,7 +46,7 @@ func (bl *irScalarBuilder) nominalCaseTest(pattern ast.Node, subj ir.Temp, k kin
 			return false
 		}
 		// A written type name names this struct, directly or through an
-		// alias (`Human{age} = person`): the checker rejects any other
+		// alias (`Human{age:} = person`): the checker rejects any other
 		// (structPatternNames), so the name selects nothing here.
 		for _, f := range p.Fields {
 			fd := k.def.field(f.Name)

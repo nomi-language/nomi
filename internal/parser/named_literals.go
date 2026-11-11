@@ -9,7 +9,7 @@ import (
 
 // A named struct is built and matched by its name, with no symbol in
 // front: `Point{x: 1}`, `geo.Point{x: 1}`, `Shape.Circle{radius: 1.0}`,
-// `.Circle{radius: 1.0}`, and the patterns `Point{x, y}`, `.Circle{radius}`.
+// `.Circle{radius: 1.0}`, and the patterns `Point{x:, y:}`, `.Circle{radius:}`.
 // A name with a `{` on its line opens the literal, except at the top of a
 // condition head (the expression between `if` or `case` and the `{` of its
 // body), where `Name {` is the name followed by the body. A literal there

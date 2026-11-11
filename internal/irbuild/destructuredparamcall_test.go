@@ -19,7 +19,7 @@ func TestDestructuredParamCalls_Run(t *testing.T) {
 }
 
 impl Point {
-    pub fn scale(Point{x, y}, by: Int = x, plus: Int = 0) -> Int {
+    pub fn scale(Point{x:, y:}, by: Int = x, plus: Int = 0) -> Int {
         x * by + y + plus
     }
 }
@@ -40,7 +40,7 @@ struct Pt<T> {
 }
 
 impl Pt<T> {
-    fn pick<T>(Pt{x, y}: Pt<T>, first: Bool = True, other: T = y) -> T {
+    fn pick<T>(Pt{x:, y:}: Pt<T>, first: Bool = True, other: T = y) -> T {
         if first { x } else { other }
     }
 }

@@ -2348,7 +2348,7 @@ func jsonFieldGap(fa *FileAnalysis, fileOf func(path string) *FileAnalysis, te a
 		if t.Return != nil {
 			return nil, ""
 		}
-		return te, "a tuple implements neither `ToJson` nor `FromJson`, since JSON has no tuple; use an anonymous struct, `.{a: Int, b: String}`, or a list"
+		return te, "a tuple implements neither `ToJson` nor `FromJson`, since JSON has no tuple; use an anonymous struct, `{a: Int, b: String}`, or a list"
 	case *ast.AnonStructType:
 		for _, f := range t.Fields {
 			if bad, help := jsonFieldGap(fa, fileOf, f.TypeAnnotation, seen); bad != nil {

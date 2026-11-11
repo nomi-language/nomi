@@ -294,7 +294,7 @@ fn demo() -> Int {
 
 // A dot-leading struct variant inside a constructor's argument takes the
 // enum from the call's expected type, as the call form `.Tagged(1)` does:
-// `Ok(.Square{side})` in a function returning `Result<Shape, String>`.
+// `Ok(.Square{side:})` in a function returning `Result<Shape, String>`.
 func TestExpectedTypeSeed_DotStructVariantInAConstructor(t *testing.T) {
 	src := `pub enum Shape {
   Circle {radius: Int}
@@ -304,7 +304,7 @@ pub enum Holder {
   Holds(Shape)
 }
 fn ok(side: Int) -> Result<Shape, String> {
-  Ok(.Square{side})
+  Ok(.Square{side:})
 }
 fn err() -> Result<Int, Shape> {
   Err(.Circle{radius: 1})

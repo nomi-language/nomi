@@ -42,14 +42,14 @@ enum Reading {
 
 fn signal(s: Signal) -> String {
     case s {
-        Signal.Go{n} -> "signal-go-${n}"
+        Signal.Go{n:} -> "signal-go-${n}"
         Signal.Halt -> "signal-halt"
     }
 }
 
 fn gear(g: Gear = .Drive{}) -> String {
     case g {
-        Gear.Drive{n} -> "gear-drive-${n}"
+        Gear.Drive{n:} -> "gear-drive-${n}"
         Gear.Park -> "gear-park"
     }
 }

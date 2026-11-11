@@ -235,7 +235,7 @@ pub fn write_text(
 //! assert ran.open == []
 //
 pub fn lines(path: String) -> Iter<Result<String, Error>> {
-    Lines{path}
+    Lines{path:}
 }
 
 /// The file at `path` in pieces of at most `size` bytes, as `fs.lines`
@@ -253,7 +253,7 @@ pub fn lines(path: String) -> Iter<Result<String, Error>> {
 //! assert ran.value == Ok([String.to_bytes("ab"), String.to_bytes("cd"), String.to_bytes("e")])
 //
 pub fn chunks(path: String, size: Int = 65536) -> Iter<Result<Bytes, Error>> {
-    Chunks{path, size}
+    Chunks{path:, size:}
 }
 
 struct Lines {
@@ -588,7 +588,7 @@ fn decoded(dir: String, coded: String) -> Result<Entry, Error> {
                 _ -> (Kind.Other, String.strip_prefix(coded, "o") |> Maybe.with_default(coded))
             }
 
-            Ok(Entry{path: joined(name), name, kind})
+            Ok(Entry{path: joined(name), name:, kind:})
         }
     }
 }
@@ -622,7 +622,7 @@ fn decoded(dir: String, coded: String) -> Result<Entry, Error> {
 //!     == Err(Error.NotFound{path: "none"})
 //
 pub fn walk(root: String) -> Iter<Result<Entry, Error>> {
-    Walk{root, depth: -1}
+    Walk{root:, depth: -1}
 }
 
 /// A walk that goes `depth` directories down at most, or every one when
@@ -700,7 +700,7 @@ fn walk_entries(
 //!     "src/.hidden.nomi" => "",
 //! }
 //!
-//! ran = fs_testing.run(Sandbox{files}, fn -> {
+//! ran = fs_testing.run(Sandbox{files:}, fn -> {
 //!     [glob("src/**/*.nomi"), glob("src/*.nomi"), glob("src/lib/a.txt"), glob("none/*")]
 //! })
 //!
@@ -738,7 +738,7 @@ pub fn glob(pattern: String) -> Result<List<String>, Error> {
 
             root = if base == "" { "." } else { base }
 
-            found = walk_matches(Walk{root, depth}, base, pattern)
+            found = walk_matches(Walk{root:, depth:}, base, pattern)
 
             case found {
                 Ok(paths) -> Ok(Iter.sort(paths))
@@ -952,10 +952,10 @@ pub fn link_metadata(path: String) -> Result<Metadata, Error> {
 fn metadata_of(path: String, fields: List<Int>) -> Result<Metadata, Error> {
     case fields {
         [kind, size, modified, mode] ->
-            Ok(Metadata{kind: kind_at(kind), size, modified: Instant.from_nanos(modified), mode})
+            Ok(Metadata{kind: kind_at(kind), size:, modified: Instant.from_nanos(modified), mode:})
 
         _ ->
-            Err(Error.Other{operation: "metadata", path, code: "EINVAL"})
+            Err(Error.Other{operation: "metadata", path:, code: "EINVAL"})
     }
 }
 

@@ -19,7 +19,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `xs.length`, `s.trim()`, `xs.map(f)` | `Iter.count(xs)`, `String.trim(s)`, `Iter.map(xs, f)`: there are no method calls. |
 | `x?: T`, `T \| undefined`, `null` | `Maybe<T>`: `Some(v)` or `None` |
 | `throw new Error(..)`, `try { .. }` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
-| `switch (s.kind) { case "circle": .. }` | `case s { .Circle{radius} -> .. }`, which must cover every variant |
+| `switch (s.kind) { case "circle": .. }` | `case s { .Circle{radius:} -> .. }`, which must cover every variant |
 | `[a, b]` as a pair, `pair[0]` | `(a, b)`, `pair.first` |
 | `x as Item` | Also `x as Item`, but checked: it states a type the value already fits (`[] as List<String>`) and converts nothing |
 | `number`, where `7 / 2` is `3.5` | `Int`, exact at any size, and `Float`, a 64-bit float. Neither converts to the other on its own. `/` on two `Int`s truncates toward zero, so `7 / 2` is `3`; convert an operand with `Int.to_float` for a `Float` result. |
@@ -33,14 +33,14 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
 | TypeScript | Nomi |
 |---|---|
-| `{ name: "Ada" }` | `User{name: "Ada"}` for a declared struct, `.{name: "Ada"}` for an anonymous one |
-| `{ ...user, age: 41 }` | `.{..user, age: 41}` |
+| `{ name: "Ada" }` | `User{name: "Ada"}` for a declared struct, `{name: "Ada"}` for an anonymous one |
+| `{ ...user, age: 41 }` | `{..user, age: 41}` |
 | `{ kind: "circle"; r: number } \| ..` | `enum Shape { Circle {radius: Float} .. }` |
 | `Record<string, number>` | `Map<String, Int>`, written `%{"a" => 1}` |
 | `xs.filter(f).map(g)` | `xs \|> Iter.filter(f) \|> Iter.map(g) \|> Iter.to_list()` |
 | `export function` | `pub fn` |
 | `describe` / `it` | `test "name" { assert .. }` beside the code |
-| Express's `app.get("/users/:id", ..)`, with `req.params.id` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: .{id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
+| Express's `app.get("/users/:id", ..)`, with `req.params.id` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
 
 A TypeScript frontend can share a Nomi backend's JSON shapes: `nomi types`
 writes a TypeScript declaration for each, and [Frontends](/frontends/#a-javascript-frontend)

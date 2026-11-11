@@ -67,7 +67,7 @@ derive ToJson for Child
     case s {
         Shape.Empty -> "empty"
         Shape.One(c) -> "one ${c.n}"
-        Shape.Pair{left, right} -> "pair ${left.n} ${right.n}"
+        Shape.Pair{left:, right:} -> "pair ${left.n} ${right.n}"
     }
 }
 

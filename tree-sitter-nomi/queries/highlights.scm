@@ -126,8 +126,16 @@
 (destructuring_binding
   binding: (identifier) @comment
   (#match? @comment "^\\s*_($|[^_])"))
+; A struct destructure's field binds its name when punned (`{_w:} = p`),
+; and otherwise the name after its `:` (`{w: _w} = p`).
+(destructuring_binding
+  (anon_struct_field . (identifier) @comment .)
+  (#match? @comment "^\\s*_($|[^_])"))
+(destructuring_binding
+  (anon_struct_field ":" . (identifier) @comment .)
+  (#match? @comment "^\\s*_($|[^_])"))
 ; A destructure's nested pattern (`((_a, b), c) = pair`,
-; `.{x: Some(_n), y} = q else { ... }`), spelled as an expression.
+; `{x: Some(_n), y:} = q else { ... }`), spelled as an expression.
 (destructuring_binding
   pattern: [
     (call_expression (identifier) @comment)
@@ -135,10 +143,24 @@
     (list (identifier) @comment)
     (vector (identifier) @comment)
     (struct_construction ":" . (identifier) @comment)
-    (struct_construction field_name: (identifier) @comment . ["," "}"])
+    (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
     (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
     (map_construction (map_entry (_) . (identifier) @comment))
   ]
+  (#match? @comment "^\\s*_($|[^_])"))
+(destructuring_binding
+  (anon_struct_field ":" . [
+    (call_expression (identifier) @comment)
+    (tuple_expression (identifier) @comment)
+    (list (identifier) @comment)
+    (vector (identifier) @comment)
+    (struct_construction ":" . (identifier) @comment)
+    (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
+    (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
+    (map_construction (map_entry (_) . (identifier) @comment))
+  ])
   (#match? @comment "^\\s*_($|[^_])"))
 ; A test's setup binding, an `if` pattern condition, `x as y`.
 (_
@@ -182,7 +204,7 @@
 (map_pattern
   "=>" . (identifier) @comment
   (#match? @comment "^\\s*_($|[^_])"))
-; A punned field binds its name (`.{_w}`); a labeled one binds its pattern.
+; A punned field binds its name (`{_w:}`); a labeled one binds its pattern.
 (pattern_field
   . name: (identifier) @comment .
   (#match? @comment "^\\s*_($|[^_])"))
@@ -218,8 +240,9 @@
     (list (identifier) @comment)
     (vector (identifier) @comment)
     (struct_construction ":" . (identifier) @comment)
-    (struct_construction field_name: (identifier) @comment . ["," "}"])
+    (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
     (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
     (map_construction (map_entry (_) . (identifier) @comment))
     (call_expression function: [(type_identifier) (type_field_access) (dot_variant)]
       [
@@ -227,8 +250,9 @@
         (tuple_expression (identifier) @comment)
         (list (identifier) @comment)
         (struct_construction ":" . (identifier) @comment)
-        (struct_construction field_name: (identifier) @comment . ["," "}"])
+        (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
         (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
         (map_construction (map_entry (_) . (identifier) @comment))
         (call_expression
           [
@@ -236,8 +260,9 @@
             (tuple_expression (identifier) @comment)
             (list (identifier) @comment)
             (struct_construction ":" . (identifier) @comment)
-            (struct_construction field_name: (identifier) @comment . ["," "}"])
+            (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
             (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
             (map_construction (map_entry (_) . (identifier) @comment))
           ])
         (tuple_expression
@@ -246,8 +271,9 @@
             (tuple_expression (identifier) @comment)
             (list (identifier) @comment)
             (struct_construction ":" . (identifier) @comment)
-            (struct_construction field_name: (identifier) @comment . ["," "}"])
+            (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
             (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
             (map_construction (map_entry (_) . (identifier) @comment))
           ])
         (list
@@ -256,8 +282,9 @@
             (tuple_expression (identifier) @comment)
             (list (identifier) @comment)
             (struct_construction ":" . (identifier) @comment)
-            (struct_construction field_name: (identifier) @comment . ["," "}"])
+            (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
             (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
             (map_construction (map_entry (_) . (identifier) @comment))
           ])
       ])
@@ -267,8 +294,9 @@
         (tuple_expression (identifier) @comment)
         (list (identifier) @comment)
         (struct_construction ":" . (identifier) @comment)
-        (struct_construction field_name: (identifier) @comment . ["," "}"])
+        (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
         (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
         (map_construction (map_entry (_) . (identifier) @comment))
         (call_expression
           [
@@ -276,8 +304,9 @@
             (tuple_expression (identifier) @comment)
             (list (identifier) @comment)
             (struct_construction ":" . (identifier) @comment)
-            (struct_construction field_name: (identifier) @comment . ["," "}"])
+            (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
             (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
             (map_construction (map_entry (_) . (identifier) @comment))
           ])
         (tuple_expression
@@ -286,8 +315,9 @@
             (tuple_expression (identifier) @comment)
             (list (identifier) @comment)
             (struct_construction ":" . (identifier) @comment)
-            (struct_construction field_name: (identifier) @comment . ["," "}"])
+            (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
             (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
             (map_construction (map_entry (_) . (identifier) @comment))
           ])
         (list
@@ -296,8 +326,9 @@
             (tuple_expression (identifier) @comment)
             (list (identifier) @comment)
             (struct_construction ":" . (identifier) @comment)
-            (struct_construction field_name: (identifier) @comment . ["," "}"])
+            (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
             (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
             (map_construction (map_entry (_) . (identifier) @comment))
           ])
       ])
@@ -307,8 +338,9 @@
         (tuple_expression (identifier) @comment)
         (list (identifier) @comment)
         (struct_construction ":" . (identifier) @comment)
-        (struct_construction field_name: (identifier) @comment . ["," "}"])
+        (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
         (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
         (map_construction (map_entry (_) . (identifier) @comment))
         (call_expression
           [
@@ -316,8 +348,9 @@
             (tuple_expression (identifier) @comment)
             (list (identifier) @comment)
             (struct_construction ":" . (identifier) @comment)
-            (struct_construction field_name: (identifier) @comment . ["," "}"])
+            (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
             (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
             (map_construction (map_entry (_) . (identifier) @comment))
           ])
         (tuple_expression
@@ -326,8 +359,9 @@
             (tuple_expression (identifier) @comment)
             (list (identifier) @comment)
             (struct_construction ":" . (identifier) @comment)
-            (struct_construction field_name: (identifier) @comment . ["," "}"])
+            (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
             (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
             (map_construction (map_entry (_) . (identifier) @comment))
           ])
         (list
@@ -336,8 +370,9 @@
             (tuple_expression (identifier) @comment)
             (list (identifier) @comment)
             (struct_construction ":" . (identifier) @comment)
-            (struct_construction field_name: (identifier) @comment . ["," "}"])
+            (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
             (anon_struct (anon_struct_field ":" . (identifier) @comment))
+    (anon_struct (anon_struct_field . (identifier) @comment . ":" .))
             (map_construction (map_entry (_) . (identifier) @comment))
           ])
       ])
@@ -398,11 +433,17 @@
 (lambda_parameter
   (identifier) @variable.parameter)
 
-; Destructuring bindings
+; Destructuring bindings. A struct destructure's punned field, `{x:} = p`,
+; binds its name; a labeled one, `{x: a} = p`, names the field and binds
+; the name after its `:`.
 (destructuring_binding
   binding: (identifier) @variable.parameter)
 (destructuring_binding
-  field: (identifier) @variable.other.member)
+  (anon_struct_field . (identifier) @variable.parameter .))
+(destructuring_binding
+  (anon_struct_field ":" . (identifier) @variable.parameter .))
+(destructuring_binding
+  (anon_struct_field . (identifier) @variable.other.member ":" . (_)))
 
 ; `P as name`: the name binds the whole value P matched.
 (as_pattern
@@ -550,13 +591,15 @@
 (field_definition
   name: (identifier) @variable.other.member)
 
-; Anonymous struct fields
+; Anonymous struct fields. A punned `{x:}` is left to the `(identifier)
+; @variable` catch-all, as a struct update's punned field is (below).
 (anon_struct_field
-  (identifier) @variable.other.member)
+  . (identifier) @variable.other.member
+  ":" . (_))
 
-; Struct update fields. The `:` in the pattern restricts this to the labeled
-; `.{..base, x: 9}`, where `x` is a field name and nothing else. A punned
-; `.{..base, x}` is deliberately left to the `(identifier) @variable` catch-all,
+; Struct update fields. The value after the `:` restricts this to the labeled
+; `{..base, x: 9}`, where `x` is a field name and nothing else. A punned
+; `{..base, x:}` is deliberately left to the `(identifier) @variable` catch-all,
 ; because that `x` is a variable read: it must be in scope or the program does
 ; not compile, and that is the part a reader can get wrong. It also keeps the
 ; captures agreeing with the analyzer's semantic tokens, which classify the
@@ -566,7 +609,7 @@
 ; it.
 (struct_update_field
   field_name: (identifier) @variable.other.member
-  ":")
+  ":" . (_))
 
 ; Field access — member is the last named child.
 (field_access
@@ -699,7 +742,7 @@
 ; Delimiters. The delimiters of data shape are @type, the colour of a struct
 ; name: a literal that builds a value (a struct's, map's or struct update's
 ; braces, a list's, vector's or set's brackets, a tuple's parentheses, each
-; with the `.`, `#` or `%` that starts it: `.{`, `Point{`, `%{`, `%Kvs{`, `#[`,
+; with the `#` or `%` that starts it: `{`, `Point{`, `%{`, `%Kvs{`, `#[`,
 ; `%[`), a constructor call's parentheses, and every pattern's
 ; delimiters (tuple, list, vector, set, struct, map and variant-payload
 ; patterns, wherever they appear). Every other delimiter is program structure and is
@@ -707,17 +750,17 @@
 ; parameter lists and types. A pattern spelled as the expression it looks like
 ; (`Some((n, [a])) = found else {...}`, `assert Err(_) = r`) parses as the
 ; literal and call nodes below, so it takes @type with no rule of its own.
-(anon_struct [".{" "}"] @type)
-(struct_update [".{" "}"] @type)
+(anon_struct ["{" "}"] @type)
+(struct_update ["{" "}"] @type)
 (struct_construction ["{" "}"] @type)
 (map_construction ["%{" "%" "{" "}"] @type)
 (list ["[" "]"] @type)
 (vector ["#[" "#" "[" "]"] @type)
 (set ["%[" "%" "[" "]"] @type)
 (tuple_expression ["(" ")"] @type)
-(struct_pattern [".{" "{" "}"] @type)
+(struct_pattern ["{" "}"] @type)
 (map_pattern ["%{" "%" "{" "}"] @type)
-(destructuring_binding ["(" ".{" "%{" "%" ")" "{" "}"] @type)
+(destructuring_binding ["(" "%{" "%" ")" "{" "}"] @type)
 (tuple_pattern ["(" ")"] @type)
 (list_pattern ["[" "]"] @type)
 (vector_pattern ["#[" "#" "[" "]"] @type)
@@ -735,7 +778,6 @@
   function: [(type_identifier) (type_field_access) (dot_variant)]
   ["(" ")"] @type)
 
-".{" @punctuation.bracket
 "#[" @punctuation.bracket
 "%{" @punctuation.bracket
 "%[" @punctuation.bracket

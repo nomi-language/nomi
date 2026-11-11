@@ -41,7 +41,7 @@ impl Iter<Int> for Chain {
     fn each_while(chain: Chain, yield: (Int) -> Bool) -> Bool {
         case chain {
             .End -> True
-            .Link{value, next} -> yield(value) and each_while(next, yield)
+            .Link{value:, next:} -> yield(value) and each_while(next, yield)
         }
     }
 
@@ -59,7 +59,7 @@ impl Iter<T> for Stack<T> {
     fn each_while(stack: Stack<T>, yield: (T) -> Bool) -> Bool {
         case stack {
             .Bottom -> True
-            .Push{top, rest} -> yield(top) and each_while(rest, yield)
+            .Push{top:, rest:} -> yield(top) and each_while(rest, yield)
         }
     }
 }

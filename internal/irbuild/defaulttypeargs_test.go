@@ -62,23 +62,23 @@ pub fn opened(h: Handle) -> String {
 }
 
 pub fn make(name: String) -> Box {
-    Box{item: Config{name: name}}
+    Box{item: Config{name:}}
 }
 
 pub fn full(name: String) -> Slot {
-    .Full(Config{name: name})
+    .Full(Config{name:})
 }
 
 pub fn tag(name: String) -> Tag {
-    Tag(Config{name: name})
+    Tag(Config{name:})
 }
 
 pub fn pair(n: Int, name: String) -> Pair<Int> {
-    Pair{a: n, b: Config{name: name}}
+    Pair{a: n, b: Config{name:}}
 }
 
 pub fn fixed(n: Int) -> Fixed {
-    Fixed{n: n}
+    Fixed{n:}
 }
 `
 

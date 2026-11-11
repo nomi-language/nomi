@@ -753,6 +753,9 @@ func emitNode(n ast.Node) Doc {
 		// NamedArg only legally appears inside a Call's Args. Emitting it
 		// directly as an expression preserves "name: value" shape; the Call
 		// emitter relies on this path.
+		if argValueIsPun(v) {
+			return Text(v.Name + ":")
+		}
 		return Concat(Text(v.Name), Text(": "), emit(v.Value))
 	case *ast.Call:
 		return emitCall(v)
@@ -978,7 +981,7 @@ func emitNode(n ast.Node) Doc {
 		}
 		return emitBindingValue(Concat(parts...), v.Value)
 	case *ast.StructDestructure:
-		// .{x, y} = expr  or  .{x: a, y: b} = expr — anonymous only.
+		// {x:, y:} = expr  or  {x: a, y: b} = expr — anonymous only.
 		// Reuse emitPattern by wrapping in a StructPattern with no TypeName.
 		pat := &ast.StructPattern{Fields: v.Fields}
 		return emitBindingValue(emitPattern(pat), v.Value)
@@ -2530,8 +2533,8 @@ func bracedList(open, close string, elems []Doc, lastComma bool) Doc {
 }
 
 // emitStructLit renders a struct literal, nominal (`User{...}`) or with no
-// type name (`.{...}`). Field punning — where the parser synthesizes
-// Value=Ident{Name:FieldName} — is re-emitted as just the field name.
+// type name (`{...}`). Field punning, where the parser synthesizes
+// Value=Ident{Name:FieldName}, is re-emitted as `name:`.
 //
 // Width-based, except that a literal whose source breaks the line after
 // its `{` stays broken even when it would fit flat (brokenAfterOpen).
@@ -2568,7 +2571,7 @@ func emitStructLit(v *ast.StructLit) Doc {
 
 // emitPositionalValue writes a struct literal's value with no field name. A
 // parenthesized name, `User{(age)}`, keeps one pair of parentheses:
-// emitGroupedExpr drops them around an identifier, and `User{age}` puns
+// emitGroupedExpr drops them around an identifier, and `User{age:}` puns
 // the field `age`, a different program.
 func emitPositionalValue(n ast.Node) Doc {
 	g, ok := n.(*ast.GroupedExpr)
@@ -2654,6 +2657,13 @@ func fieldValueIsPun(f ast.StructFieldVal) bool {
 	return ok && id.Name == f.Name
 }
 
+// argValueIsPun reports whether a named argument's value is exactly its own
+// name, `status: status`, which is written `status:`, as fieldValueIsPun
+// decides for a struct field.
+func argValueIsPun(a *ast.NamedArg) bool {
+	return fieldValueIsPun(ast.StructFieldVal{Name: a.Name, Value: a.Value})
+}
+
 // patternFieldIsPun reports whether a struct pattern field's pattern is a
 // name pattern for the field's own name with no comment, as `t: (t)` parses.
 func patternFieldIsPun(f ast.StructPatternField) bool {
@@ -2669,13 +2679,13 @@ func nodeHasDangling(n ast.Node) bool {
 }
 
 // emitStructFieldValWithLeading renders one struct-literal field with
-// its leading-comment block above. Punning is preserved: a value that is
-// the field's own name is written as the name alone.
+// its leading-comment block above. A value that is the field's own name is
+// written punned, `name:`.
 func emitStructFieldValWithLeading(f ast.StructFieldVal) Doc {
 	parts := []Doc{}
 	parts = append(parts, emitLeadingComments(withoutBlankTrivia(f.LeadingComments))...)
 	if fieldValueIsPun(f) {
-		parts = append(parts, Text(f.Name))
+		parts = append(parts, Text(f.Name+":"))
 		return Concat(parts...)
 	}
 	parts = append(parts, Text(f.Name), Text(": "), emit(f.Value))
@@ -3539,7 +3549,7 @@ func emitPatternNode(n ast.Node) Doc {
 				// `name: (name)`: the parser drops the parentheses and
 				// keeps the name as a pattern, which `name: name` would
 				// read back as a binding, so pun it now.
-				elems = append(elems, Text(f.Name))
+				elems = append(elems, Text(f.Name+":"))
 			case f.Pattern != nil:
 				// Value match: `name: <pattern>`.
 				elems = append(elems, Concat(Text(f.Name), Text(": "), emitGroupedPattern(f.Pattern)))
@@ -3547,8 +3557,8 @@ func emitPatternNode(n ast.Node) Doc {
 				// Rename: `name: binding`.
 				elems = append(elems, Concat(Text(f.Name), Text(": "), Text(f.Binding)))
 			default:
-				// Field punning: just the name.
-				elems = append(elems, Text(f.Name))
+				// Field punning: the name and its colon, `name:`.
+				elems = append(elems, Text(f.Name+":"))
 			}
 		}
 		first := 0
@@ -4358,14 +4368,14 @@ func emitFuncDefParam(p ast.Param) Doc {
 
 // emitTypeExpr renders a TypeExpr as a Doc. Each type-expression node has
 // its own case so nested anon structs participate in the width budget no
-// matter how deeply they sit (`List<.{...}>`, `(String, .{...})`,
-// `(Int, .{...}) -> R`, `mod.Foo<.{...}>`).
+// matter how deeply they sit (`List<{...}>`, `(String, {...})`,
+// `(Int, {...}) -> R`, `mod.Foo<{...}>`).
 //
 // Containers (GenericType, FuncType, QualifiedType) are intentionally
 // *not* wrapped in their own Group — they render as flat text glue with
 // recursive emitTypeExpr calls. This keeps the "outer container stays
 // inline, inner anon struct flows multi-line" shape — same approach
-// Prettier takes for `Promise<.{...}>` in TypeScript. Long containers of
+// Prettier takes for `Promise<{...}>` in TypeScript. Long containers of
 // only-simple types (`(VeryLongTypeA, VeryLongTypeB, ...)`) therefore
 // don't auto-break at the container; they spill, same as before this
 // change. The escape hatch when that bites is a `typealias` for the
@@ -4404,7 +4414,7 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 		return Concat(Text(n.Module), Text("."), emitTypeExpr(n.Member))
 	case *ast.DotVariantType:
 		// Dot-leading variant shorthand used in TypeName slots of
-		// literal-attach forms (`%.Obj{"k" => v}`, `.Arr[...]`, `.Rect{w, h}`)
+		// literal-attach forms (`%.Obj{"k" => v}`, `.Arr[...]`, `.Rect{w:, h:}`)
 		// and patterns. Same round-trip-as-written semantics as DotVariant.
 		return Concat(Text("."), Text(n.Name))
 	case *ast.GenericType:
@@ -4490,11 +4500,11 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 // shared brace-list helper since the layout is identical to a struct-
 // shaped enum variant payload.
 func emitAnonStructType(t *ast.AnonStructType) Doc {
-	return emitBracedStructFieldsWithEndTrivia(".{", t.Fields, t.EndTrivia)
+	return emitBracedStructFieldsWithEndTrivia("{", t.Fields, t.EndTrivia)
 }
 
 // emitBracedStructFieldsWithEndTrivia renders a braced list of struct
-// fields after open, `.{` for an anonymous struct type and `{` for a
+// fields after open, `{` for an anonymous struct type and `{` for a
 // struct-shaped enum variant. Width-based, with a preserve-user-multi-line escape:
 //
 //	flat:                .{a: Int, b: String}
@@ -4513,7 +4523,7 @@ func emitAnonStructType(t *ast.AnonStructType) Doc {
 // Trailing comma appears in any broken form (matches named struct
 // declarations). Empty body renders as `{}` for resilience.
 //
-// Used by both anonymous struct type expressions (`fn f(p: .{a: Int}) -> R`)
+// Used by both anonymous struct type expressions (`fn f(p: {a: Int}) -> R`)
 // and struct-shaped enum variant payloads (`HttpError {status: Int, ...}`)
 // so the brace-bounded-fields layout stays identical wherever it appears.
 //
@@ -6441,12 +6451,12 @@ func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, b
 
 // shapeOpen is the opening of a literal or pattern of a built-in shape: its
 // symbol, the name of the type built on the shape when there is one, and its
-// bracket. `.{`, `Point{`, `.Circle{`, `%Kvs{`, `#Path[`.
-// structOpen is a struct literal's or pattern's opening: `.{` for the
+// bracket. `{`, `Point{`, `.Circle{`, `%Kvs{`, `#Path[`.
+// structOpen is a struct literal's or pattern's opening: `{` for the
 // unnamed form, and the name alone for a named one, `Point{`.
 func structOpen(name ast.TypeExpr) string {
 	if name == nil {
-		return ".{"
+		return "{"
 	}
 	return name.TypeString() + "{"
 }

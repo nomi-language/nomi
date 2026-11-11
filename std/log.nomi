@@ -115,29 +115,29 @@ derive Equatable for Field
 //! assert string("user", "Ada") == Field{key: "user", value: .Text("Ada")}
 //
 pub fn string(key: String, value: String) -> Field {
-    Field{key, value: Value.Text(value)}
+    Field{key:, value: Value.Text(value)}
 }
 
 /// An integer field.
 pub fn int(key: String, value: Int) -> Field {
-    Field{key, value: Value.Int(value)}
+    Field{key:, value: Value.Int(value)}
 }
 
 /// A floating-point field.
 pub fn float(key: String, value: Float) -> Field {
-    Field{key, value: Value.Float(value)}
+    Field{key:, value: Value.Float(value)}
 }
 
 /// A boolean field.
 pub fn bool(key: String, value: Bool) -> Field {
-    Field{key, value: Value.Bool(value)}
+    Field{key:, value: Value.Bool(value)}
 }
 
 /// A field holding any `Display` value as its text.
 //! assert any("retries", 3) == string("retries", "3")
 //
 pub fn any(key: String, value: Display) -> Field {
-    Field{key, value: Value.Text("${value}")}
+    Field{key:, value: Value.Text("${value}")}
 }
 
 // Where a logger's records go. Records is log_testing's: one JSON array
@@ -170,7 +170,7 @@ impl Logger {
     //! assert String.ends_with(line, " level=INFO msg=hi n=2\n")
     //
     pub fn text(writer: Writer = io.stderr, min = Level.Info) -> Logger {
-        Logger{sink: Sink.Text(writer), min, fields: []}
+        Logger{sink: Sink.Text(writer), min:, fields: []}
     }
 
     /// A logger that writes each record as one JSON object on one line,
@@ -183,7 +183,7 @@ impl Logger {
     //! assert String.ends_with(line, "\"level\":\"WARN\",\"msg\":\"slow\",\"cached\":false}\n")
     //
     pub fn json(writer: Writer = io.stderr, min = Level.Info) -> Logger {
-        Logger{sink: Sink.Json(writer), min, fields: []}
+        Logger{sink: Sink.Json(writer), min:, fields: []}
     }
 
     /// A logger that writes nothing.
@@ -194,7 +194,7 @@ impl Logger {
     /// The logger for log_testing's recorder: one JSON array per record.
     /// Not for programs; `log_testing.run` builds it.
     pub fn records(writer: Writer, min: Level) -> Logger {
-        Logger{sink: Sink.Records(writer), min, fields: []}
+        Logger{sink: Sink.Records(writer), min:, fields: []}
     }
 
     /// The same logger, adding `fields` to every record it writes, after
@@ -206,7 +206,7 @@ impl Logger {
 
     /// The same logger with minimum level `min`.
     pub fn with_min(logger: Logger, min: Level) -> Logger {
-        Logger{sink: logger.sink, min, fields: logger.fields}
+        Logger{sink: logger.sink, min:, fields: logger.fields}
     }
 
     /// The logger's minimum level.

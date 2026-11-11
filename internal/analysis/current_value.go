@@ -9,7 +9,7 @@ import (
 )
 
 // A bare `..` (*ast.CurrentValue) is the spread of an update literal with no
-// head: `.{.., city: "NYC"}`, `%{.., "k" => v}`, `%[.., x]`, `[t, ..]`. It
+// head: `{.., city: "NYC"}`, `%{.., "k" => v}`, `%[.., x]`, `[t, ..]`. It
 // stands for the value already at the field or key the literal is written
 // at, so
 //
@@ -62,7 +62,7 @@ func (c *checker) checkCurrentValue(n *ast.CurrentValue) Type {
 	at, ok := c.currentValues[n]
 	if !ok {
 		c.report(errAt(n, "a bare `..` has no value to update here").
-			WithHint("a bare `..` stands for the value already at a field or key of an update, as in `.{..user, address: .{.., city: \"NYC\"}}`; anywhere else, name the base: `.{..base, field: value}`"))
+			WithHint("a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: \"NYC\"}}`; anywhere else, name the base: `{..base, field: value}`"))
 		return nil
 	}
 	return at.ty
@@ -145,15 +145,15 @@ func (c *checker) wholeValueHint(lit *ast.StructLit, ty Type) string {
 	cp := *lit
 	// The `..` stands where the literal opens, so the literal keeps the
 	// layout it was written in.
-	cp.Spread = &ast.CurrentValue{Line: lit.Line, Col: lit.Col + 2}
-	cp.SpreadLine, cp.SpreadCol = lit.Line, lit.Col+2
+	cp.Spread = &ast.CurrentValue{Line: lit.Line, Col: lit.Col + 1}
+	cp.SpreadLine, cp.SpreadCol = lit.Line, lit.Col+1
 	suggestion := format.RenderNode(&cp)
 	if strings.Contains(suggestion, "\n") || len(suggestion) > 60 {
 		names := make([]string, len(lit.Fields))
 		for i, f := range lit.Fields {
 			names[i] = f.Name + ": …"
 		}
-		suggestion = ".{.., " + strings.Join(names, ", ") + "}"
+		suggestion = "{.., " + strings.Join(names, ", ") + "}"
 	}
 	return fmt.Sprintf("a brace without `..` is a whole new %s; to change only the fields written, write `%s`", formatTypeForError(ty), suggestion)
 }
@@ -185,7 +185,7 @@ func (c *checker) markStructUpdatePatch(call *ast.Call) {
 		}
 	}
 	// The patch updates the original, so a nested spread naming the
-	// original's field is redundant there as in `.{..original, ...}`.
+	// original's field is redundant there as in `{..original, ...}`.
 	if patch != nil && original != nil && len(call.Args) == 2 {
 		c.recordUpdatePath(patch, original)
 	}

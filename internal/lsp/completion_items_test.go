@@ -99,7 +99,7 @@ func TestCompletion_TriggerCharacters(t *testing.T) {
 		{"struct literal, brace auto-paired", "}", "struct P {\n    x: Int\n}\n\nfn f() -> P {\n    P{" + cursorMark + "}\n}\n", true},
 		{"struct pattern, brace auto-paired", "}", "struct P {\n    x: Int\n}\n\nfn f(p: P) -> Int {\n    case p {\n        P{" + cursorMark + "} -> 0\n    }\n}\n", true},
 		{"struct literal's next field", ",", "struct P {\n    x: Int\n    y: Int\n}\n\nfn f() -> P {\n    P{x: 1," + cursorMark + "}\n}\n", true},
-		{"struct pattern's next field", ",", "struct P {\n    x: Int\n    y: Int\n}\n\nfn f(p: P) -> Int {\n    case p {\n        P{x," + cursorMark + "} -> 0\n    }\n}\n", true},
+		{"struct pattern's next field", ",", "struct P {\n    x: Int\n    y: Int\n}\n\nfn f(p: P) -> Int {\n    case p {\n        P{x:," + cursorMark + "} -> 0\n    }\n}\n", true},
 		{"comma in a call", ",", "fn g(a: Int, b: Int) -> Int {\n    a\n}\n\nfn f() -> Int {\n    g(1," + cursorMark + ")\n}\n", false},
 		{"comma in a list", ",", "fn f() -> List<Int> {\n    [1," + cursorMark + "]\n}\n", false},
 		{"closing a block", "}", "fn f() {\n    x = 1\n}" + cursorMark + "\n", false},

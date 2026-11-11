@@ -140,9 +140,9 @@ import std::url.Url
 
 fn kind(e: Error) -> String {
     case e {
-        .TooManyRedirects{count} -> "too many ${count}"
+        .TooManyRedirects{count:} -> "too many ${count}"
         .Timeout{during: _} -> "timeout ${Error.is_timeout(e)}"
-        .BodyTooLarge{limit} -> "too large ${limit}"
+        .BodyTooLarge{limit:} -> "too large ${limit}"
         .Connect{address: _, reason: _} -> "connect"
         other -> "other ${other}"
     }

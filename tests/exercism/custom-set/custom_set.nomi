@@ -34,19 +34,19 @@ impl CustomSet<T> {
 
     /// `set` with `element` in it.
     pub fn add(set: CustomSet<T>, element: T) -> CustomSet<T> where T: Comparable {
-        .{items: insert(set.items, element)}
+        {items: insert(set.items, element)}
     }
 
     /// The values in both `set` and `other`.
     pub fn intersection(set: CustomSet<T>, other: CustomSet<T>) -> CustomSet<T> where T: Equatable {
-        .{
+        {
             items: set.items |> Iter.filter(&CustomSet.contains(other, &1)) |> Iter.to_list(),
         }
     }
 
     /// The values in `set` that are not in `other`.
     pub fn difference(set: CustomSet<T>, other: CustomSet<T>) -> CustomSet<T> where T: Equatable {
-        .{
+        {
             items: set.items |> Iter.reject(&CustomSet.contains(other, &1)) |> Iter.to_list(),
         }
     }

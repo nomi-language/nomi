@@ -40,16 +40,16 @@ fn main() {
         ((mid, hi), "high", n + 1)
     }))
     // A named struct, and an anonymous pattern over it.
-    io.inspect(Iter.loop(Point{x: 0, y: 10}, fn Point{x, y} -> {
+    io.inspect(Iter.loop(Point{x: 0, y: 10}, fn Point{x:, y:} -> {
         if x >= y { break }
         Point{x: x + 3, y: y - 1}
     }))
-    io.inspect(Iter.loop(Point{x: 1, y: 1}, fn .{x, y}: Point -> {
-        if x > 30 { break Point{x, y: y + 100} }
-        Point{x: x * 2, y}
+    io.inspect(Iter.loop(Point{x: 1, y: 1}, fn {x:, y:}: Point -> {
+        if x > 30 { break Point{x:, y: y + 100} }
+        Point{x: x * 2, y:}
     }))
     // A struct nested in a struct, with an as-pattern.
-    io.inspect(Iter.loop(Walk{at: Point{x: 0, y: 0}, steps: 0}, fn Walk{at: Point{x, y} as here, steps} -> {
+    io.inspect(Iter.loop(Walk{at: Point{x: 0, y: 0}, steps: 0}, fn Walk{at: Point{x:, y:} as here, steps:} -> {
         case steps {
             3 -> break
             _ -> Walk{at: Point{x: here.x + 1, y: y + x}, steps: steps + 1}

@@ -23,7 +23,7 @@ pub enum Pair<A, B> {
 
 pub fn holder_int(h: Holder<Int>) -> Int {
     case h {
-        .Of{value} -> value
+        .Of{value:} -> value
         .Wrap(v) -> v
         .Empty -> 0
     }
@@ -37,13 +37,13 @@ func TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling(t *testing.T) {
 		{"a positional variant", "import shapes.Holder.{Wrap}",
 			"    h = Wrap(2)\n    _ = shapes.holder_int(h)\n"},
 		{"two type parameters", "import shapes.Pair.{Both}",
-			"    p: shapes.Pair<Int, String> = Both{left: 1, right: \"a\"}\n    q = Both{left: \"b\", right: 2}\n    _ = case q {\n        .Both{left, right} -> String.length(left) + right\n    }\n    _ = p\n"},
+			"    p: shapes.Pair<Int, String> = Both{left: 1, right: \"a\"}\n    q = Both{left: \"b\", right: 2}\n    _ = case q {\n        .Both{left:, right:} -> String.length(left) + right\n    }\n    _ = p\n"},
 		{"an aliased struct variant", "import shapes.Holder.{Of as O}",
 			"    h = O{value: 3}\n    _ = shapes.holder_int(h)\n"},
 		{"a struct variant in a pattern", "import shapes.Holder.{Of}",
-			"    h = Of{value: 4}\n    _ = case h {\n        Of{value} -> value + 1\n        _ -> 0\n    }\n"},
+			"    h = Of{value: 4}\n    _ = case h {\n        Of{value:} -> value + 1\n        _ -> 0\n    }\n"},
 		{"an aliased struct variant in a pattern", "import shapes.Holder.{Of as O}",
-			"    h = O{value: 4}\n    _ = case h {\n        O{value} -> value + 1\n        _ -> 0\n    }\n"},
+			"    h = O{value: 4}\n    _ = case h {\n        O{value:} -> value + 1\n        _ -> 0\n    }\n"},
 		{"the expected type of an argument", "import shapes.Holder.{Of}",
 			"    _ = shapes.holder_int(Of{value: 6})\n"},
 		{"the expected type of an annotation", "import shapes.Holder.{Of}",
@@ -80,7 +80,7 @@ func TestDrillThroughGenericVariant_AnnotationSeedsTheArguments(t *testing.T) {
 // A variant of this file's own enum written bare in a struct pattern stays
 // rejected; only a drill-through import binds the bare name.
 func TestDrillThroughGenericVariant_SameFileBareStructPatternIsRejected(t *testing.T) {
-	src := "enum Holder<T> {\n    Of {value: T}\n}\n\nfn main() {\n    h = Holder.Of{value: 1}\n    _ = case h {\n        Of{value} -> value\n    }\n}\n"
+	src := "enum Holder<T> {\n    Of {value: T}\n}\n\nfn main() {\n    h = Holder.Of{value: 1}\n    _ = case h {\n        Of{value:} -> value\n    }\n}\n"
 	_, errs := checkProjectWithFiles(t, src, nil)
 	want := "bare variant 'Of' in pattern position; use '.Of' (or 'Holder.Of')"
 	for _, e := range errs {

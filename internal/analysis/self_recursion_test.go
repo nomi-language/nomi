@@ -115,7 +115,7 @@ impl Display for Tree {
     fn to_string(tree: Tree) -> String {
         case tree {
             .Leaf -> "."
-            .Node{left, value, right} -> "(${left} ${value} ${right})"
+            .Node{left:, value:, right:} -> "(${left} ${value} ${right})"
         }
     }
 }
@@ -165,7 +165,7 @@ fn arms(x: Int) -> Int {
 
 fn branches(x: Int, s: String) -> Int {
     io.print(s)
-    if x > 0 { 1 + branches(x, s) } else { branches(s: s, x: x) - 1 }
+    if x > 0 { 1 + branches(x, s) } else { branches(s:, x:) - 1 }
 }
 
 fn piped(x: Int) -> Int {

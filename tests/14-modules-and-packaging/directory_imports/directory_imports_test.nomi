@@ -26,7 +26,7 @@ fn describe(kind: db::schema.Kind) -> String {
 
 fn title(post: db::schema.Post) -> String {
     case post {
-        db::schema.Post{id, title} -> "${id}: ${title}"
+        db::schema.Post{id:, title:} -> "${id}: ${title}"
     }
 }
 

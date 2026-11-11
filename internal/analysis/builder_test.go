@@ -936,7 +936,7 @@ func TestImport_SelectsModuleFunction(t *testing.T) {
   n: Int
 }
 
-pub fn make(n: Int) -> Widget { Widget{n} }
+pub fn make(n: Int) -> Widget { Widget{n:} }
 `
 	widgetTokens := lexer.Lex(widgetSrc)
 	widgetNodes, _ := parser.ParseWithRecovery(widgetTokens)

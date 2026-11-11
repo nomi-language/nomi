@@ -38,7 +38,7 @@ test "bytes of no supported format are UnsupportedFormat" {
 
 test "a truncated file is Corrupt, with the decoder's message" {
     case image.decode(fixture("truncated.jpg")) {
-        Err(.Corrupt{message}) -> assert message != ""
+        Err(.Corrupt{message:}) -> assert message != ""
         other -> assert other == Err(.Corrupt{message: "a Corrupt error"})
     }
 }

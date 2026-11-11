@@ -219,8 +219,6 @@ func patternText(n ast.Node) string {
 		var b strings.Builder
 		if p.TypeName != nil {
 			b.WriteString(p.TypeName.TypeString())
-		} else {
-			b.WriteString(".")
 		}
 		b.WriteString("{")
 		for i, f := range p.Fields {
@@ -233,7 +231,7 @@ func patternText(n ast.Node) string {
 			case f.Binding != "" && f.Binding != f.Name:
 				b.WriteString(f.Name + ": " + f.Binding)
 			default:
-				b.WriteString(f.Name)
+				b.WriteString(f.Name + ":")
 			}
 		}
 		b.WriteString("}")

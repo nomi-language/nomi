@@ -121,13 +121,13 @@ derive Debug for Error
 impl Display for Error {
     fn to_string(error: Error) -> String {
         case error {
-            .NotFound{key} -> "no object has the key ${key}"
-            .InvalidKey{key, reason} -> "invalid key \"${key}\": ${reason}"
-            .InvalidContentType{content_type} -> "invalid content type \"${content_type}\""
+            .NotFound{key:} -> "no object has the key ${key}"
+            .InvalidKey{key:, reason:} -> "invalid key \"${key}\": ${reason}"
+            .InvalidContentType{content_type:} -> "invalid content type \"${content_type}\""
             .NoPublicUrl -> "the store has no public URL"
-            .Denied{message} -> "denied: ${message}"
-            .Unavailable{message} -> "unavailable: ${message}"
-            .Backend{code, message} -> "${code}: ${message}"
+            .Denied{message:} -> "denied: ${message}"
+            .Unavailable{message:} -> "unavailable: ${message}"
+            .Backend{code:, message:} -> "${code}: ${message}"
         }
     }
 }
@@ -266,7 +266,7 @@ pub interface Store {
 //! assert check_key("") is Err(.InvalidKey{})
 //
 pub fn check_key(key: String) -> Result<Unit, Error> {
-    bad = fn reason: String -> Err(Error.InvalidKey{key, reason})
+    bad = fn reason: String -> Err(Error.InvalidKey{key:, reason:})
     if key == "" { return bad("it is empty") }
     size = byte_length(key)
     if size > 1024 { return bad("it is ${size} bytes, over 1024") }
@@ -301,7 +301,7 @@ pub fn check_key(key: String) -> Result<Unit, Error> {
 //! assert check_prefix("a\\b") is Err(.InvalidKey{})
 //
 pub fn check_prefix(prefix: String) -> Result<Unit, Error> {
-    bad = fn reason: String -> Err(Error.InvalidKey{key: prefix, reason})
+    bad = fn reason: String -> Err(Error.InvalidKey{key: prefix, reason:})
     size = byte_length(prefix)
     if size > 1024 { return bad("it is ${size} bytes, over 1024") }
 
@@ -320,7 +320,7 @@ pub fn check_prefix(prefix: String) -> Result<Unit, Error> {
 /// continuation is the last key or prefix of the page before, so a
 /// backend that holds its keys can list with this alone.
 //! at = Instant.from_seconds(0)
-//! entry = fn key: String -> Entry{key, size: 1, modified: at}
+//! entry = fn key: String -> Entry{key:, size: 1, modified: at}
 //! entries = [entry("p/b/2"), entry("p/a"), entry("p/b/1"), entry("q"), entry("p/c")]
 //!
 //! assert page(entries, ListOptions{prefix: "p/"}).objects
@@ -382,7 +382,7 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing {
         |> Iter.filter(fn (_, entry) -> entry == None)
         |> Iter.map(fn (text, _) -> text)
         |> Iter.to_list(),
-        next,
+        next:,
     }
 }
 
@@ -416,7 +416,7 @@ pub fn list_all(
     delimiter: String = "",
     page_size: Int = 1000,
 ) -> Result<Listing, Error> {
-    follow(store, ListOptions{prefix, delimiter, limit: page_size}, Listing{})
+    follow(store, ListOptions{prefix:, delimiter:, limit: page_size}, Listing{})
 }
 
 fn follow(store: Store, options: ListOptions, done: Listing) -> Result<Listing, Error> {
@@ -429,7 +429,7 @@ fn follow(store: Store, options: ListOptions, done: Listing) -> Result<Listing, 
 
     case listed.next {
         Some(token) when Some(token) != options.continuation ->
-            follow(store, .{..options, continuation: Some(token)}, all)
+            follow(store, {..options, continuation: Some(token)}, all)
 
         _ ->
             Ok(all)
@@ -474,7 +474,7 @@ pub fn check_content_type(content_type: String) -> Result<Unit, Error> {
     if length == 0
         or length > 255
         or Iter.any_match(content_type, fn c -> not String.contains(printable, c)) {
-        Err(Error.InvalidContentType{content_type})
+        Err(Error.InvalidContentType{content_type:})
     } else {
         Ok(Unit)
     }
@@ -533,7 +533,7 @@ pub fn check_content_type(content_type: String) -> Result<Unit, Error> {
 //! assert fs_testing.text(ran, "/work/files/.nomi-storage/types/a/b.txt") == Some("text/plain")
 //
 pub fn local(root: String, public_base: Maybe<Url> = None) -> Store {
-    Local{root, public_base}
+    Local{root:, public_base:}
 }
 
 struct Local {
@@ -586,14 +586,14 @@ impl Store for Local {
         check_key(key)?
         object = Local.object_path(local, key)
         meta = fs.metadata(object) |> Result.map_err(fn e -> missing(key, e))?
-        if meta.kind != Kind.File { return Err(Error.NotFound{key}) }
+        if meta.kind != Kind.File { return Err(Error.NotFound{key:}) }
         data = fs.read(object) |> Result.map_err(fn e -> missing(key, e))?
         content_type = Local.content_type(local, key, fn -> Ok(data))?
 
         Ok(
             Object{
-                data,
-                info: Info{size: Bytes.length(data), content_type, modified: meta.modified},
+                data:,
+                info: Info{size: Bytes.length(data), content_type:, modified: meta.modified},
             }
         )
     }
@@ -608,7 +608,7 @@ impl Store for Local {
                     fs.read(object) |> Result.map_err(fn e -> missing(key, e))
                 })?
 
-                Ok(Some(Info{size: meta.size, content_type, modified: meta.modified}))
+                Ok(Some(Info{size: meta.size, content_type:, modified: meta.modified}))
             }
 
             Ok(_) ->
@@ -679,7 +679,7 @@ impl Store for Local {
                     Ok(_) ->
                         Ok(None)
 
-                    Err(.NotFound{path}) when path == local.root ->
+                    Err(.NotFound{path:}) when path == local.root ->
                         Ok(None)
 
                     Err(e) ->
@@ -701,7 +701,7 @@ fn local_entry(base: String, file: String, prefix: String) -> Result<Maybe<Entry
     key = segments |> Iter.map(key_segment) |> String.join("/")
     if not String.starts_with(key, prefix) { return Ok(None) }
     meta = fs.metadata(file) |> Result.map_err(fn e -> from_io(key, e))?
-    Ok(Some(Entry{key, size: meta.size, modified: meta.modified}))
+    Ok(Some(Entry{key:, size: meta.size, modified: meta.modified}))
 }
 
 // A key's segment from its name on disk: each `%` and two hexadecimal
@@ -781,15 +781,15 @@ fn make_parent(key: String, file: String) -> Result<Unit, Error> {
 // directory where a file was asked for, means no object has the key.
 fn missing(key: String, error: io.Error) -> Error {
     case error {
-        .NotADirectory{} -> Error.NotFound{key}
-        .IsADirectory{} -> Error.NotFound{key}
+        .NotADirectory{} -> Error.NotFound{key:}
+        .IsADirectory{} -> Error.NotFound{key:}
         _ -> from_io(key, error)
     }
 }
 
 fn from_io(key: String, error: io.Error) -> Error {
     case error {
-        .NotFound{} -> Error.NotFound{key}
+        .NotFound{} -> Error.NotFound{key:}
         .PermissionDenied{} -> Error.Denied{message: "${error}"}
         _ -> Error.Backend{code: io_code(error), message: "${error}"}
     }
@@ -867,7 +867,7 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response {
                         )
 
                 if typed {
-                    .{
+                    {
                         ..response,
                         headers: Headers.set(
                             response.headers,

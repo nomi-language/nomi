@@ -19,8 +19,8 @@ fn fresh(table: String = "nomi_jobs") -> Result<(Conn, Queue, String), sql.Error
     url = postgres.scratch()?
     db = postgres.pool(url)
     defer on error sql.close_quietly(db)
-    pgjobs.install(db, table: table)?
-    Ok((db, pgjobs.queue(db, url, table: table)?, url))
+    pgjobs.install(db, table:)?
+    Ok((db, pgjobs.queue(db, url, table:)?, url))
 }
 
 fn count(db: Conn, statement: sql.Statement) -> Result<Int, sql.Error> {
@@ -33,7 +33,7 @@ once noop = Job.new("noop", fn _: Int -> Ok(Unit))
 test "the queue passes std/jobs_testing's conformance suite" {
     broken = jobs_testing.conformance(fn -> {
         (db, queue, _) = fresh()?
-        Ok(Opened{queue, conn: db})
+        Ok(Opened{queue:, conn: db})
     })
 
     assert broken == []

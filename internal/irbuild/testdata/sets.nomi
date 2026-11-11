@@ -30,7 +30,7 @@ import std::io
 //     and for nothing else.
 //   - `Display` against `Debug`. `to_string` renders elements with
 //     `Display.to_string` and `inspect` with `Debug.inspect`, so the String set
-//     is the discriminating one: `.{a, b}` versus `{"a", "b"}`. An empty or bare
+//     is the discriminating one: `{a, b}` versus `{"a", "b"}`. An empty or bare
 //     `TypeName` on a compiled Set misses every impl SILENTLY and renders the
 //     anonymous struct form instead of either.
 //   - a Set CROSSING A SIGNATURE BOUNDARY, in both directions. `size_of` takes

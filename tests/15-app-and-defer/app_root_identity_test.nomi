@@ -73,8 +73,8 @@ test "an anonymous application boots, and code that reads no field runs under it
           std::io
         }
 
-        fn boot() -> Result<.{tag: String, execution: Context}, String> {
-          Ok(.{tag: "anonymous", execution: Context.root()})
+        fn boot() -> Result<{tag: String, execution: Context}, String> {
+          Ok({tag: "anonymous", execution: Context.root()})
         }
 
         fn main() {
@@ -160,7 +160,7 @@ test "boot takes no Context parameter" {
         }
 
         fn boot(context: Context) -> Result<App, String> {
-          Ok(App{context})
+          Ok(App{context:})
         }
 
         fn main() {}

@@ -27,7 +27,7 @@ fn pick() -> Result<Generator<String>, random.Error> {
 
 fn main() {
     case read_id("6ba7b810") {
-        Err(uuid.Error.Length{length}) -> io.print("length ${length}")
+        Err(uuid.Error.Length{length:}) -> io.print("length ${length}")
         _ -> io.print("other")
     }
     case pick() {

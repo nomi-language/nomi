@@ -26,7 +26,7 @@ func TestStdCrossModuleGeneric_NonGenericBodyCallsAnotherModulesGeneric(t *testi
 		"    io.print(Regex.inspect(re))\n"+
 		"    _ = dbg re\n"+
 		"    io.inspect([re])\n"+
-		"    io.inspect(Rule{name: \"n\", re: re})\n"+
+		"    io.inspect(Rule{name: \"n\", re:})\n"+
 		"    io.inspect(Some(re))\n"+
 		"    tick = Regex.compile(\"a`b\")!\n"+
 		"    io.inspect(tick)\n"+

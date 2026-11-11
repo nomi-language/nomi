@@ -5,14 +5,10 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": false,
+      "required": true,
       "types": [
         {
           "type": "anon_struct_field",
-          "named": true
-        },
-        {
-          "type": "identifier",
           "named": true
         }
       ]
@@ -243,7 +239,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": false,
+      "required": true,
       "types": [
         {
           "type": "anon_struct_type_field",
@@ -5162,16 +5158,6 @@
           }
         ]
       },
-      "field": {
-        "multiple": true,
-        "required": false,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          }
-        ]
-      },
       "pattern": {
         "multiple": true,
         "required": false,
@@ -5497,6 +5483,10 @@
       "types": [
         {
           "type": "anon_struct",
+          "named": true
+        },
+        {
+          "type": "anon_struct_field",
           "named": true
         },
         {
@@ -19526,10 +19516,6 @@
   },
   {
     "type": "..=",
-    "named": false
-  },
-  {
-    "type": ".{",
     "named": false
   },
   {

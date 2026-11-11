@@ -47,7 +47,7 @@ test "enum struct variants expose fields and defaults" {
 
     result = case err {
         Error.HttpError{retryable: True} -> "retry"
-        Error.HttpError{message} -> message
+        Error.HttpError{message:} -> message
         Error.Timeout -> "timeout"
         Error.ConnectionRefused -> "refused"
     }

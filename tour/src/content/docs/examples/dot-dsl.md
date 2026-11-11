@@ -72,7 +72,7 @@ pub fn parse(text: String) -> Result<Graph, Error> {
 
     statements = body |> Iter.map(statement) |> Result.collect()?
 
-    empty: Graph = .{nodes: %{}, edges: %{}, attrs: %{}}
+    empty: Graph = {nodes: %{}, edges: %{}, attrs: %{}}
 
     Ok(Iter.reduce(statements, empty, add))
 }
@@ -110,11 +110,11 @@ fn statement(line: String) -> Result<Statement, Error> {
         [name] -> {
             if not is_alphanumeric(name) { return Err(.NodeNameNotAlphanumeric) }
 
-            Ok(.Node{name, attributes})
+            Ok(.Node{name:, attributes:})
         }
 
         words ->
-            Ok(.Edges{names: edge_names(words)?, attributes})
+            Ok(.Edges{names: edge_names(words)?, attributes:})
     }
 }
 
@@ -175,12 +175,12 @@ fn is_alphanumeric(name: String) -> Bool {
 fn add(graph: Graph, statement: Statement) -> Graph {
     case statement {
         .GraphAttributes(attributes) ->
-            .{..graph, attrs: Map.merge(graph.attrs, attributes)}
+            {..graph, attrs: Map.merge(graph.attrs, attributes)}
 
-        .Node{name, attributes} ->
-            .{..graph, nodes: with_attributes(graph.nodes, name, attributes)}
+        .Node{name:, attributes:} ->
+            {..graph, nodes: with_attributes(graph.nodes, name, attributes)}
 
-        .Edges{names, attributes} -> {
+        .Edges{names:, attributes:} -> {
             nodes = Iter.reduce(names, graph.nodes, &with_attributes(&1, &2, %{}))
 
             edges =
@@ -192,7 +192,7 @@ fn add(graph: Graph, statement: Statement) -> Graph {
                     with_attributes(edges, (a, b), attributes)
                 })
 
-            .{..graph, nodes, edges}
+            {..graph, nodes:, edges:}
         }
     }
 }
@@ -230,7 +230,7 @@ test "parse" {
                 a;
             }
             """,
-            .{
+            {
                 nodes: %{"a" => %{}},
                 edges: %{},
                 attrs: %{},
@@ -243,7 +243,7 @@ test "parse" {
                 a [color=green];
             }
             """,
-            .{
+            {
                 nodes: %{"a" => %{"color" => .Text("green")}},
                 edges: %{},
                 attrs: %{},
@@ -256,7 +256,7 @@ test "parse" {
                 a -- b;
             }
             """,
-            .{
+            {
                 nodes: %{"a" => %{}, "b" => %{}},
                 edges: %{("a", "b") => %{}},
                 attrs: %{},
@@ -269,7 +269,7 @@ test "parse" {
                 [foo=1];
             }
             """,
-            .{nodes: %{}, edges: %{}, attrs: %{"foo" => .Number(1)}},
+            {nodes: %{}, edges: %{}, attrs: %{"foo" => .Number(1)}},
         ),
         (
             "graph with comments",
@@ -280,7 +280,7 @@ test "parse" {
                 [foo=1];
             }
             """,
-            .{nodes: %{}, edges: %{}, attrs: %{"foo" => .Number(1)}},
+            {nodes: %{}, edges: %{}, attrs: %{"foo" => .Number(1)}},
         ),
         (
             "graph with nodes, edges, and attributes",
@@ -295,7 +295,7 @@ test "parse" {
                 [bar=true];
             }
             """,
-            .{
+            {
                 nodes: %{
                     "a" => %{"color" => .Text("green")},
                     "b" => %{"label" => .Text("Beta!")},
@@ -316,7 +316,7 @@ test "parse" {
                 a -- b -- c -- d [style=dotted];
             }
             """,
-            .{
+            {
                 nodes: %{"a" => %{}, "b" => %{}, "c" => %{}, "d" => %{}},
                 edges: %{
                     ("a", "b") => %{"style" => .Text("dotted")},
@@ -335,7 +335,7 @@ test "parse" {
                 b -- a [color=blue];
             }
             """,
-            .{
+            {
                 nodes: %{"a" => %{}, "b" => %{}},
                 edges: %{("a", "b") => %{"color" => .Text("blue")}},
                 attrs: %{},

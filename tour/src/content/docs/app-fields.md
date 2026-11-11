@@ -100,7 +100,7 @@ Each line sees the values set by the lines above it.
 
 `with` replaces whole fields of the app struct. To change one part of a
 field, build an updated copy of it:
-`with App.database = .{..App.database, host: "localhost"}`.
+`with App.database = {..App.database, host: "localhost"}`.
 
 ```nomi-run
 import {
@@ -277,7 +277,7 @@ pub fn open(path: String) -> Result<SqliteStore, sql.Error> {
     conn = sqlite.open(path)?
     defer on error sql.close_quietly(conn)
     _ = Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")?
-    Ok(SqliteStore{conn})
+    Ok(SqliteStore{conn:})
 }
 ```
 
@@ -344,7 +344,7 @@ fn boot(startup: Startup) -> Result<App, String> {
     io.print("opening the log")
     defer io.print("closing the log")
     database = setting(startup, "TOUR_DATABASE_PATH")?
-    Ok(App{database})
+    Ok(App{database:})
 }
 
 fn main() {
@@ -378,16 +378,16 @@ struct Config {
 }
 
 fn configure(deployment: String) -> Config {
-    base = Config{deployment}
+    base = Config{deployment:}
 
     case deployment {
         "prod" ->
-            Struct.update(base, .{max_connections: 20})
+            Struct.update(base, {max_connections: 20})
 
         "test" ->
             Struct.update(
                 base,
-                .{database_url: "postgres://localhost/myapp_test", max_connections: 2},
+                {database_url: "postgres://localhost/myapp_test", max_connections: 2},
             )
 
         _ ->
@@ -402,7 +402,7 @@ fn boot(startup: Startup) -> Result<Config, String> {
     database_url =
         Map.get(startup.env, "DATABASE_URL") |> Maybe.with_default(configured.database_url)
 
-    Ok(Struct.update(configured, .{database_url}))
+    Ok(Struct.update(configured, {database_url:}))
 }
 
 fn main() {
@@ -615,7 +615,7 @@ fn boot(startup: Startup) -> Result<App, String> {
         return Err("STORE=postgres needs DATABASE_URL")
     }
 
-    Ok(App{store})
+    Ok(App{store:})
 }
 
 fn main() {

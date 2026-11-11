@@ -487,7 +487,7 @@ derive ToJson for Money
 impl Money {
     /// Euros, from cents.
     pub fn of(cents: Int) -> Money {
-        Money{cents}
+        Money{cents:}
     }
 
     /// The sum of two amounts, in the first one's currency.
@@ -549,7 +549,7 @@ pub struct Page<T> {
 
 /// The whole of items as one page.
 pub fn page<T>(items: List<T>) -> Page<T> {
-    Page{items, total: Iter.count(items)}
+    Page{items:, total: Iter.count(items)}
 }
 
 /// The first item, or fallback when there is none.
@@ -597,16 +597,16 @@ pub fn sum_money(amounts: List<Money>) -> Money {
 
 /// A place on a page, held as a record.
 pub struct Spot {
-    at: .{x: Int, y: Int}
+    at: {x: Int, y: Int}
 }
 
 /// The spot at n.
 pub fn spot(n: Int) -> Spot {
-    Spot{at: .{x: n, y: n + 1}}
+    Spot{at: {x: n, y: n + 1}}
 }
 
 /// Where a spot is.
-pub fn place(s: Spot) -> .{x: Int, y: Int} {
+pub fn place(s: Spot) -> {x: Int, y: Int} {
     s.at
 }
 

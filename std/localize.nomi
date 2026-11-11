@@ -102,22 +102,22 @@ impl Display for NumberParseError {
             NumberParseError.Empty ->
                 "the text is empty"
 
-            NumberParseError.Unexpected{at, text: ""} ->
+            NumberParseError.Unexpected{at:, text: ""} ->
                 "the text ends at ${at} before the number does"
 
-            NumberParseError.Unexpected{at, text} ->
+            NumberParseError.Unexpected{at:, text:} ->
                 "unexpected `${text}` at ${at}"
 
-            NumberParseError.Grouping{at} ->
+            NumberParseError.Grouping{at:} ->
                 "a group separator at ${at} where the locale puts none"
 
             NumberParseError.OutOfRange ->
                 "the number is out of range"
 
-            NumberParseError.TooManyFractionDigits{max} ->
+            NumberParseError.TooManyFractionDigits{max:} ->
                 "the amount has more than ${max} digits after the decimal point"
 
-            NumberParseError.WrongCurrency{expected, found} ->
+            NumberParseError.WrongCurrency{expected:, found:} ->
                 "expected an amount in ${Currency.code(expected)}, found `${found}`"
         }
     }

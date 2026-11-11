@@ -155,8 +155,8 @@ pub fn run<T>(answers: List<Answer>, body: () -> T) -> Ran<T> {
             dir = process_host.fake_dir(fake, i)
 
             Call{
-                program,
-                args,
+                program:,
+                args:,
                 dir: if dir == "" { None } else { Some(dir) },
                 env: process_host.fake_env(fake, i),
                 input: process_host.fake_input(fake, i),
@@ -164,5 +164,5 @@ pub fn run<T>(answers: List<Answer>, body: () -> T) -> Ran<T> {
         })
         |> Iter.to_list()
 
-    Ran{value, calls}
+    Ran{value:, calls:}
 }

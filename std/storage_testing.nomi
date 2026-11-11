@@ -58,7 +58,7 @@ impl Memory {
     pub fn new(public_base: Url = Url`https://storage.test/`) -> Memory {
         state: Channel<State> = Channel.buffered(1)
         _ = Sender.send(state.sender, State{objects: %{}})
-        Memory{state, public_base}
+        Memory{state:, public_base:}
     }
 
     /// Every key held, sorted.
@@ -76,15 +76,15 @@ impl Store for Memory {
     fn put(memory: Memory, key: String, data: Bytes, content_type: String) -> Result<Unit, Error> {
         storage.check_key(key)?
         storage.check_content_type(content_type)?
-        info = Info{size: Bytes.length(data), content_type, modified: Instant.now()}
+        info = Info{size: Bytes.length(data), content_type:, modified: Instant.now()}
         state = take(memory)
-        put(memory, State{objects: Map.put(state.objects, key, Object{data, info})})
+        put(memory, State{objects: Map.put(state.objects, key, Object{data:, info:})})
         Ok(Unit)
     }
 
     fn get(memory: Memory, key: String) -> Result<Object, Error> {
         storage.check_key(key)?
-        Map.get(peek(memory).objects, key) |> Maybe.to_result(Error.NotFound{key})
+        Map.get(peek(memory).objects, key) |> Maybe.to_result(Error.NotFound{key:})
     }
 
     fn info(memory: Memory, key: String) -> Result<Maybe<Info>, Error> {
@@ -114,7 +114,7 @@ impl Store for Memory {
         entries =
             peek(memory).objects
             |> Iter.map(fn (key, object) -> Entry{
-                key,
+                key:,
                 size: object.info.size,
                 modified: object.info.modified,
             })
@@ -232,7 +232,7 @@ pub fn conformance(open: () -> Result<Store, Error>) -> List<Broken> {
 
         case outcome {
             Ok(_) -> []
-            Err(message) -> [Broken{rule, message}]
+            Err(message) -> [Broken{rule:, message:}]
         }
     })
     |> Iter.to_list()
@@ -383,7 +383,7 @@ fn paged(store: Store, options: ListOptions, left: Int) -> Result<List<List<Stri
 
     case listed.next {
         Some(token) -> {
-            rest = paged(store, .{..options, continuation: Some(token)}, left - 1)?
+            rest = paged(store, {..options, continuation: Some(token)}, left - 1)?
             Ok([here, ..rest])
         }
 

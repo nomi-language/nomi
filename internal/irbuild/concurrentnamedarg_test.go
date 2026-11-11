@@ -42,7 +42,7 @@ fn main() {
     io.print(Result.is_ok(sent))
     io.inspect(Receiver.receive(receiver: ch.receiver))
     c = Context.with_value(value: TraceId("t"), c: Context.root())
-    io.inspect(Context.value(value_type: TraceId, c: c))
+    io.inspect(Context.value(value_type: TraceId, c:))
     n = concurrent {
         t = Task.spawn(body: fn -> 3)
         Task.await(task: t)

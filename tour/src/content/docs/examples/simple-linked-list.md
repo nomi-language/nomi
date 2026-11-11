@@ -35,7 +35,7 @@ impl LinkedList<T> {
 
     /// `list` with `value` at its head.
     pub fn push(list: LinkedList<T>, value: T) -> LinkedList<T> {
-        .Node{value, next: list}
+        .Node{value:, next: list}
     }
 
     /// The value at the head of `list` and the list after it, or
@@ -43,7 +43,7 @@ impl LinkedList<T> {
     pub fn pop(list: LinkedList<T>) -> Result<(T, LinkedList<T>), Error> {
         case list {
             .Empty -> Err(.EmptyList)
-            .Node{value, next} -> Ok((value, next))
+            .Node{value:, next:} -> Ok((value, next))
         }
     }
 
@@ -51,7 +51,7 @@ impl LinkedList<T> {
     pub fn peek(list: LinkedList<T>) -> Result<T, Error> {
         case list {
             .Empty -> Err(.EmptyList)
-            .Node{value} -> Ok(value)
+            .Node{value:} -> Ok(value)
         }
     }
 
@@ -67,7 +67,7 @@ impl Iter<T> for LinkedList<T> {
     fn each_while(list: LinkedList<T>, yield: (T) -> Bool) -> Bool {
         case list {
             .Empty -> True
-            .Node{value, next} -> yield(value) and each_while(next, yield)
+            .Node{value:, next:} -> yield(value) and each_while(next, yield)
         }
     }
 }

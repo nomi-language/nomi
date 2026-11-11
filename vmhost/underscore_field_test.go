@@ -62,7 +62,7 @@ fn main() {
     io.inspect(Plain.Trim{_w: 1})
     e = E.Trim{_w: 3, __x: "x", y: 4}
     case e {
-        E.Trim{_w: n, __x: s, y} -> io.print("${n} ${s} ${y}")
+        E.Trim{_w: n, __x: s, y:} -> io.print("${n} ${s} ${y}")
         E.Pair((a, b)) -> io.print("${a}${b}")
         E.Other -> io.print("0")
     }

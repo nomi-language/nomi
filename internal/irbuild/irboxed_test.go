@@ -289,13 +289,13 @@ impl Display for Circle {
 impl Display for Shape {
   fn to_string(s: Shape) -> String {
     case s {
-      .Circle{r} -> "shape ${r}"
+      .Circle{r:} -> "shape ${r}"
       .Dot -> "dot"
     }
   }
 }
 fn shape(r: Int) -> Shape {
-  Circle{r}
+  Circle{r:}
 }
 fn show(d: Display) -> String {
   "${d}"
@@ -456,13 +456,13 @@ enum Shape {
 impl Display for Shape {
   fn to_string(s: Shape) -> String {
     case s {
-      .Circle{r} -> "shape ${r}"
+      .Circle{r:} -> "shape ${r}"
       .Dot -> "dot"
     }
   }
 }
 fn shape(r: Int) -> Shape {
-  Circle{r}
+  Circle{r:}
 }
 fn show(d: Display) -> String {
   "${d}"
@@ -499,7 +499,7 @@ enum Shape {
 impl Display for Shape {
   fn to_string(s: Shape) -> String {
     case s {
-      .Circle{r} -> "shape ${r}"
+      .Circle{r:} -> "shape ${r}"
       .Dot -> "dot"
     }
   }
@@ -561,14 +561,14 @@ impl Says for Shape {
 impl Debug for Shape {
     fn inspect(s: Shape) -> String {
         case s {
-            .Circle{r} -> "a shape of radius ${r}"
+            .Circle{r:} -> "a shape of radius ${r}"
             .Dot -> "a dot"
         }
     }
 }
 
 fn shape(r: Int) -> Shape {
-    Circle{r}
+    Circle{r:}
 }
 
 fn main() {

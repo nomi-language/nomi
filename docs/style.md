@@ -63,7 +63,7 @@ impl RetryPolicy {
     }
 
     pub fn with_attempts(policy: RetryPolicy, attempts: Int) -> RetryPolicy {
-        .{..policy, attempts}
+        {..policy, attempts:}
     }
 }
 
@@ -260,7 +260,7 @@ When a value is intentionally ignored, use a discard name (spec §2 *Discard
 names*): `_`, or `_name` when a label makes the ignored value clearer. The
 same holds inside a pattern: write
 `fn (_word, count) -> count`, `Some(_) -> True` or `[first, ..]`, and leave a struct
-pattern's unneeded fields out (`.Suspended{reason}`) rather than binding them.
+pattern's unneeded fields out (`.Suspended{reason:}`) rather than binding them.
 
 A parameter the body ignores is written as its type alone when the type
 says all a reader needs: `fn health(Request) -> Response`, not
@@ -510,7 +510,7 @@ labelled = Result.map_err(result, ParseError)
 
 Keep the lambda when it does more than wrap: a computation inside the
 constructor (`fn n -> Id(n + 1)`), a struct-shaped variant, which has no function
-value (`fn w -> Shape.Rect{w: w, h: w}`), or a positional variant over a tuple
+value (`fn w -> Shape.Rect{w:, h: w}`), or a positional variant over a tuple
 whose parts arrive as separate arguments.
 
 ### 12. `return` is for leaving early
@@ -677,18 +677,18 @@ someone reorders the enum.
 ### 16. Leave out a struct literal's type name where the context names it
 
 A variant leaves out its enum with a dot where the position names the enum:
-`Shape.Circle{radius}` is `.Circle{radius}`. A struct leaves out its name the
-same way: `Point{x: 0}` is `.{x: 0}`, which builds the struct its position
+`Shape.Circle{radius:}` is `.Circle{radius:}`. A struct leaves out its name the
+same way: `Point{x: 0}` is `{x: 0}`, which builds the struct its position
 expects (spec §4 *Target-typed construction*; tour:
 [Structs, Enums & Distinct Types](/structs-enums-distinct/#structs)). So where
 an annotation, a parameter, a field or a return type already names the
-struct, write `.{...}` rather than `Point{...}`:
+struct, write `{...}` rather than `Point{...}`:
 
 ```nomi
-ada = Person{name: "Ada", address: .{street: "1 Main", city: "Bath"}}
+ada = Person{name: "Ada", address: {street: "1 Main", city: "Bath"}}
 
 fn origin() -> Point {
-    .{x: 0, y: 0}
+    {x: 0, y: 0}
 }
 ```
 
@@ -697,7 +697,7 @@ the literal's own line: an argument to a function defined far away, an
 element deep inside a nested call, or a literal whose struct shares field
 names with another struct the reader might expect. `Address{...}` at the
 top of an expression also says what is being built before the fields do, so
-keep it on an unannotated binding (`home = Address{...}`), where `.{...}`
+keep it on an unannotated binding (`home = Address{...}`), where `{...}`
 would make an anonymous struct instead.
 
 The same holds for a variant. Where the expected type already names its enum
@@ -716,21 +716,21 @@ fn sign(style: Style) -> CurrencySign {
 
 A struct pattern works the same way. Where the value being matched already
 has the struct's type (a `case` subject, the right side of a binding, a
-typed parameter), write `.{...}`, not `Order{...}`:
+typed parameter), write `{...}`, not `Order{...}`:
 
 ```nomi
 fn describe(order: Order) -> String {
     case order {
-        .{status: .Paid, total} when total > 100 -> "big order"
-        .{status: .Paid} -> "paid"
-        .{status: .Refunded} -> "refunded"
+        {status: .Paid, total:} when total > 100 -> "big order"
+        {status: .Paid} -> "paid"
+        {status: .Refunded} -> "refunded"
     }
 }
 ```
 
 Keep the name where it chooses the type: arms that match different structs
 of an `embeds` enum or an interface value, or a parameter pattern with no
-annotation (`fn advance(Position{x, y}, ...)`), where the name is the
+annotation (`fn advance(Position{x:, y:}, ...)`), where the name is the
 parameter's type.
 
 ### 17. Use a tuple for a local pairing and a struct once it travels
@@ -738,7 +738,7 @@ parameter's type.
 Use a tuple, `(a, b)`, for a small, local pairing whose positions are
 obvious (spec §4 *Tuples*; tour:
 [Structs, Enums & Distinct Types](/structs-enums-distinct/#tuples)): a function returning two values, a map entry. Switch to an anonymous
-struct, `.{x: 1, y: 2}` (or a struct), once a slot is updated, or read by
+struct, `{x: 1, y: 2}` (or a struct), once a slot is updated, or read by
 position far from where the tuple was built. A named field reads better than
 `.second`, and an anonymous struct takes a spread update, which a tuple does
 not. Past four items, use a struct: `.fifth` makes the reader count, and a
@@ -749,15 +749,15 @@ fn divide(x: Int, y: Int) -> (Int, Int) {
     (x / y, x % y)
 }
 
-fn step(point: .{x: Int, y: Int}) -> .{x: Int, y: Int} {
-    .{..point, y: point.y + 1}
+fn step(point: {x: Int, y: Int}) -> {x: Int, y: Int} {
+    {..point, y: point.y + 1}
 }
 ```
 
 To change part of a nested value inside an update (spec §4 *Struct
 Updates*), write the bare `..`
-(`.{..user, address: .{.., city: "NYC"}}`; repeating the path as a base,
-`.{..user.address, city: "NYC"}`, is a compile error). Write a literal
+(`{..user, address: {.., city: "NYC"}}`; repeating the path as a base,
+`{..user.address, city: "NYC"}`, is a compile error). Write a literal
 without `..` only when the field gets a whole new value.
 
 ### 18. Read a distinct's value by destructuring
@@ -794,7 +794,7 @@ repeat: an anonymous struct, a function type, a long tuple.
 
 ```nomi
 typealias Rule (String) -> Maybe<String>
-typealias Span .{start: Int, end: Int, line: Int}
+typealias Span {start: Int, end: Int, line: Int}
 ```
 
 When the thing deserves a name, a domain concept that functions take and
@@ -933,7 +933,7 @@ fields and leave the whole unnamed:
 ```nomi
 case result {
     Ok(Transaction{kind: .Deposit} as t) -> record(t)
-    Ok(Transaction{amount}) -> amount
+    Ok(Transaction{amount:}) -> amount
     Err(msg) -> msg
 }
 ```
@@ -1804,7 +1804,7 @@ group "signup" {
 ```
 
 A test that needs a different startup builds it from the shared one:
-`.{..test_support.startup(), args: ["--dry-run"]}`. Groups do not nest; write
+`{..test_support.startup(), args: ["--dry-run"]}`. Groups do not nest; write
 sibling groups, and share setup between them through a function.
 
 Put a group's `setup` at its top, after `clock` and `boot`, where a reader

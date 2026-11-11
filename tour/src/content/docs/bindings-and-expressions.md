@@ -353,7 +353,7 @@ a type:
 - Give type arguments to a call: `Iter.to_map<String, Int>([])`. Use this
   when the value goes straight into a pipe or another call. `Iter.to_map`
   builds a map from pairs; [Collections](/collections/) covers it.
-- Write `as` after the value: `.{name: "Ada", tags: [] as List<String>}`.
+- Write `as` after the value: `{name: "Ada", tags: [] as List<String>}`.
   Use this where no annotation fits, such as a field of an anonymous
   struct. `as` only states the type; it never converts a value.
 

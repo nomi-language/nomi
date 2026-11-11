@@ -69,15 +69,22 @@ test result: ok. 1 passed, 0 failed
 - A tuple is its parentheses with a comma inside: `(a, b)`; `(x)` only
   groups. Passed as a call's one argument it keeps its own parentheses,
   `f((a, b))`, and a function type taking one tuple is `((A, B)) -> C`.
-- Every other literal but a list starts with its shape's symbol: `.` for a
-  struct with no name (`.{x: 1}`), `#` for a vector (`#[1, 2]`), `%` for a
-  map or a set. `.{x: 1}` drops the struct's name as `.Circle{radius: 1.0}`
-  drops the enum's: it builds the struct its position expects, or an
-  anonymous one. A plain `{` is always a block.
+- A struct with no name is its brace alone, `{x: 1}`: it builds the struct
+  its position expects, or an anonymous one, as `.Circle{radius: 1.0}`
+  drops the enum's name. A vector starts with `#` (`#[1, 2]`), a map or a
+  set with `%`.
+- Where a value starts, `{` opens a struct when `..`, `name,` or `name:`
+  follows it, and a block otherwise: `{}` is an empty block, `{a}` a block
+  whose value is `a`, and `{ total: Int = 0 ... }` a block whose first
+  statement is an annotated binding. After `if`, `fn`, `case` and the like,
+  `{` is the body.
+- A field or a named argument whose value is a binding of its own name is
+  punned with its colon: `Point{x:, y:}`, `{name:}`, `Response.json(body,
+  status:)`. The name alone is no field: `Point{x}` is an error.
 - Patterns use the same forms as literals.
 - Types are written without a symbol, except anonymous structs:
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
-  `.{x: Int}`.
+  `{x: Int}`.
 - Strings interpolate with `${...}`. A backtick string is raw: no escapes and
   no interpolation. A type name before a backtick string is a typed literal,
   checked at compile time: ``Regex`\d+` ``, ``Url`https://nomi-lang.org` ``.
@@ -106,7 +113,7 @@ test result: ok. 1 passed, 0 failed
 | list | `[1, 2]` | `Ids[1, 2]` |
 | vector | `#[1, 2]` | `#Path[1, 2]` |
 | tuple | `(1, "x")` | `Pair(1, "x")` |
-| struct | `Point{x: 1}`, `.{x: 1}` | `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` |
+| struct | `Point{x: 1}`, `{x: 1}` | `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` |
 | map | `%{"a" => 1}` | `%Kvs{"a" => 1}` |
 | set | `%[1, 2]` | `%Tags["a"]` |
 
@@ -118,7 +125,7 @@ struct Point {
 
 test "literals" {
     point = Point{x: 1}
-    moved = .{..point, y: 5}
+    moved = {..point, y: 5}
     (count, name) = (2, "Ada")
     pair = (2, "Ada")
 
@@ -195,8 +202,8 @@ enum Shape {
 impl Shape {
     fn area(shape: Shape) -> Float {
         case shape {
-            .Circle{radius} -> 3.0 * radius * radius
-            .Square{side} -> side * side
+            .Circle{radius:} -> 3.0 * radius * radius
+            .Square{side:} -> side * side
         }
     }
 }
@@ -355,7 +362,7 @@ test "branching and errors" {
     assert String.to_int("7")! == 7
     assert Some(1) is Some(_)
 
-    patch = Json.decode_as<.{due: Presence<Maybe<Int>>}>(`{"due": null}`)!
+    patch = Json.decode_as<{due: Presence<Maybe<Int>>}>(`{"due": null}`)!
     assert patch.due == Presence.Present(None)
     assert Presence.with_default(patch.due, Some(5)) == None
 }

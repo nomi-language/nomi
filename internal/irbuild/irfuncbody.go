@@ -1446,7 +1446,7 @@ func (g *gen) irMonoTemplate(sig *fnSig) *monoTemplate {
 	return sig.irMono
 }
 
-// structCallForm builds the struct call form `Foo(.{a: 1})` as the brace
+// structCallForm builds the struct call form `Foo({a: 1})` as the brace
 // literal `Foo{a: 1}`: the argument's fields in written order, then the
 // omitted fields' defaults. A record VALUE argument is read field by field
 // (structFromRecord). A generic struct's call form is built at the instance
@@ -3206,7 +3206,7 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 		// The binding holds the interface value the checker recorded the
 		// initializer as (irboxed.go): the concrete value itself at the
 		// interface's kind, the checker's type for the name, so a record or
-		// tuple built from it (`.{d: d}`) has the kind the checker gives
+		// tuple built from it (`{d:}`) has the kind the checker gives
 		// it; boxed where its runtime type does not name its impl.
 		v, k, _, ok := bl.lowerTypedOperand(value, want)
 		if !ok {

@@ -64,7 +64,7 @@ const (
     case p.t {
         Tree.Leaf(n) -> io.print("leaf ${n}")
         Tree.Node(ch) -> io.print("node ${ch.n}")
-        Tree.Both{left, size: _} -> io.print("both ${left.a} ${left.b.n}")
+        Tree.Both{left:, size: _} -> io.print("both ${left.a} ${left.b.n}")
     }
     case p.k {
         Kind.Plain -> io.print("plain")

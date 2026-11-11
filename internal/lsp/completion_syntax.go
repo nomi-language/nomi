@@ -292,12 +292,22 @@ func isWordByte(c byte) bool {
 // and returns what the position is. Each reparse is walked only at the
 // cursor's declarations (sentinelRoots).
 func classifyCompletion(content string, off int) completionContext {
-	return classifyCompletionWalking(content, off, true)
+	return classifyCompletionWalking(content, off, true, true)
+}
+
+// classifyAsBlock is classifyCompletion reading a field-start position that
+// a bare `{` opens as a block's first statement rather than as a struct's
+// first field.
+func classifyAsBlock(content string, off int) completionContext {
+	return classifyCompletionWalking(content, off, true, false)
 }
 
 // classifyCompletionWalking is classifyCompletion, walking each reparse
-// whole when atCursor is false.
-func classifyCompletionWalking(content string, off int, atCursor bool) completionContext {
+// whole when atCursor is false. With fields, a word where a struct's field
+// starts, after a `{` that may open a literal or after a `,`, is first read
+// as a punned field, `zq9cursor:`, which is what tells a struct's `{` from a
+// block's (braceOpensStruct).
+func classifyCompletionWalking(content string, off int, atCursor, fields bool) completionContext {
 	start, end := wordBounds(content, off)
 	ctx := completionContext{start: start, end: end, prefix: content[start:off]}
 	rest := strings.TrimLeft(content[end:], " \t")
@@ -317,9 +327,24 @@ func classifyCompletionWalking(content string, off int, atCursor bool) completio
 		line = strings.Count(content[:at], "\n") + 1
 	}
 	var lastTokens []token.Token
-	suffixes := sentinelSuffixes
-	if c := lineClosers(content, at); c != "" {
-		suffixes = append(suffixes[:len(suffixes):len(suffixes)], c)
+	closers := lineClosers(content, at)
+	suffixes := append([]string(nil), sentinelSuffixes...)
+	if fields && fieldStartMayOpenStruct(content, start) {
+		// A brace the cursor's line leaves open, with nothing after the
+		// cursor to close it, is closed first, as an auto-pair plugin would
+		// have.
+		// An unclosed struct pattern in a case arm also needs its brace
+		// and the arm's `->`, as sentinelSuffixes gives the other words.
+		first := []string{":", ":} -> 0", ":}) -> 0"}
+		if closers != "" && !strings.HasPrefix(strings.TrimLeft(content[end:], " \t"), closers[:1]) {
+			first = append([]string{":" + closers}, first...)
+		}
+		suffixes = append(first, suffixes...)
+	} else {
+		suffixes = append(suffixes, ":")
+	}
+	if closers != "" {
+		suffixes = append(suffixes, closers, ":"+closers)
 	}
 	for _, suffix := range suffixes {
 		for _, sentinel := range sentinels {
@@ -337,7 +362,7 @@ func classifyCompletionWalking(content string, off int, atCursor bool) completio
 				ctx.hit = &h
 				classifyHit(&ctx)
 				if ctx.kind == ctxStructField && !startsField(content, start) {
-					// `.{..p, address: {}‸}`: the reparse reads the word
+					// `{..p, address: {}‸}`: the reparse reads the word
 					// as a field, but no `,` or line break separates it
 					// from the value before.
 					ctx.kind = ctxNone
@@ -461,6 +486,41 @@ func percentStartsOperand(content string, pct int) bool {
 
 // startsField reports whether a word at start can begin a struct literal's
 // field: it follows the literal's `{`, a `,` or a line break.
+// fieldStartMayOpenStruct reports whether the word at start begins a
+// struct literal's or pattern's field: right after a `,`, or after a `{`
+// that may open a literal (braceMayOpenLiteral).
+func fieldStartMayOpenStruct(content string, start int) bool {
+	i := start
+	for i > 0 && (content[i-1] == ' ' || content[i-1] == '\t' || content[i-1] == '\n' || content[i-1] == '\r') {
+		i--
+	}
+	switch {
+	case i > 0 && content[i-1] == ',':
+		// The `,` is a struct's when the bracket it is inside is a `{`.
+		depth := 0
+		for j := i - 2; j >= 0; j-- {
+			switch content[j] {
+			case ')', ']', '}':
+				depth++
+			case '(', '[':
+				if depth == 0 {
+					return false
+				}
+				depth--
+			case '{':
+				if depth == 0 {
+					return braceMayOpenLiteral(content, j)
+				}
+				depth--
+			}
+		}
+		return false
+	case i > 0 && content[i-1] == '{':
+		return braceMayOpenLiteral(content, i-1)
+	}
+	return false
+}
+
 func startsField(content string, start int) bool {
 	i := start
 	for i > 0 && (content[i-1] == ' ' || content[i-1] == '\t') {
@@ -470,7 +530,7 @@ func startsField(content string, start int) bool {
 }
 
 // lineClosers closes, innermost first, the brackets the cursor's line opens
-// before the cursor and does not close: `Person{address: .{‸` gets `}}` and
+// before the cursor and does not close: `Person{address: {‸` gets `}}` and
 // `[{‸` gets `}]`, what an auto-pair plugin would have typed. It is the last
 // suffix tried, for a client typing with no such plugin. A string's
 // brackets do not count.

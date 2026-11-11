@@ -9,7 +9,7 @@ fn main() {
   Some(e) = m else { "none" }
   Ok((w, h)) = parse(text) else { (80, 24) }
   [first, ..rest] = xs else { return 0 }
-  .Valid(r) = c else { .{addr: "none", score: 0} }
+  .Valid(r) = c else { {addr: "none", score: 0} }
   %{"a" => a} = m else { return 0 }
 }
 
@@ -95,7 +95,7 @@ fn main() {
   Ok(user) = load(id) else {
     Err(.NotFound) -> return Err("no user")
     Err(e) when e == "x" -> 8080
-    .Invalid{reason} -> continue
+    .Invalid{reason:} -> continue
     _ -> break
   }
   label = if ok { "a" } else { "b" }
@@ -164,10 +164,10 @@ fn f(m: Map<String, Int>, p: Point, xs: List<Int>) -> Int {
         %{"fallback" => fallback} -> return fallback
         _ -> return 80
     }
-    .{x: 0, y} = p else {
+    {x: 0, y:} = p else {
         return 0
     }
-    .{done: True, n} = p else {
+    {done: True, n:} = p else {
         return 0
     }
     [first, ..rest] = xs else {
@@ -221,18 +221,22 @@ fn f(m: Map<String, Int>, p: Point, xs: List<Int>) -> Int {
               (integer)))))
       (else_binding
         (destructuring_binding
-          (identifier)
-          (integer)
-          (identifier)
+          (anon_struct_field
+            (identifier)
+            (integer))
+          (anon_struct_field
+            (identifier))
           (identifier))
         (body
           (return_statement
             (integer))))
       (else_binding
         (destructuring_binding
-          (identifier)
-          (type_identifier)
-          (identifier)
+          (anon_struct_field
+            (identifier)
+            (type_identifier))
+          (anon_struct_field
+            (identifier))
           (identifier))
         (body
           (return_statement
@@ -284,7 +288,7 @@ host fn now() -> Int
 fn address(host: String) -> Server {
     host = String.trim(host)
     %{"host" => h} = config() else {
-        return Server{host}
+        return Server{host:}
     }
     host
     Server{host: "${host}:${h}"}

@@ -49,7 +49,7 @@ Ok(2026-05-27)
   instead of `io`. Use this when a name clashes with one you already have.
 - `String`, `Iter`, `List`, `Map` and the other prelude types need no import.
 
-To import several items from one type or file, list them in `.{...}`:
+To import several items from one type or file, list them in `{...}`:
 
 ```nomi ignore
 import shape.Shape.{Circle, Rectangle}
@@ -63,7 +63,7 @@ import shape.Shape.{self, Circle, Rectangle}
 ```
 
 That imports `Shape`, `Circle` and `Rectangle`. `self` means whatever is
-before the `.{`. So `import std::calendar.{self, Date}` imports both the file
+before the `{`. So `import std::calendar.{self, Date}` imports both the file
 `calendar` and the type `Date`.
 
 <div class="tour-details">

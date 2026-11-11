@@ -2,7 +2,7 @@ import satellite.{self, Error, Tree}
 
 /// A node with no subtrees.
 fn leaf(value: String) -> Tree<String> {
-    .Node{left: .Leaf, value, right: .Leaf}
+    .Node{left: .Leaf, value:, right: .Leaf}
 }
 
 test "rebuilds the tree" {

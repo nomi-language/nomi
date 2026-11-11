@@ -23,7 +23,7 @@ enum Shape {
 fn total(it: Iter<Shape>) -> Int {
     it
         |> Iter.map(fn s -> case s {
-            Shape.Circle{r} -> r
+            Shape.Circle{r:} -> r
             Shape.Dot -> 100
         })
         |> Iter.reduce(0, fn acc, n -> acc + n)

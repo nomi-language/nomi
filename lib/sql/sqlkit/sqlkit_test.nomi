@@ -113,7 +113,7 @@ test "a problem prints as the compiler prints a diagnostic" {
     }
 
     assert "${p}" == "db/queries/q.sql:3:7: no such column: x\ndb/queries/q.sql:3:7: help: a hint"
-    assert "${.{..p, line: 0, hints: []}}" == "db/queries/q.sql: no such column: x"
+    assert "${{..p, line: 0, hints: []}}" == "db/queries/q.sql: no such column: x"
 }
 
 // --- parameters in SQL ---------------------------------------------------
@@ -148,12 +148,12 @@ test "each `@name` is sent as the next positional parameter" {
 // --- the generated functions ---------------------------------------------
 fn column(name: String, type_name: String, nullable: Bool, values: List<String>) -> TableColumn {
     TableColumn{
-        name,
-        type_name,
-        nullable,
+        name:,
+        type_name:,
+        nullable:,
         primary_key: name == "id",
         has_default: False,
-        values,
+        values:,
         migration: "db/migrations/1.sql",
         line: 2,
     }
@@ -298,7 +298,7 @@ test "a query with no result type answers anonymous rows, its enums and std type
 
     assert String.contains(
         source,
-        "pub fn q(conn: sql.Conn) -> Result<List<.{\n    id: Int,\n    status: UserStatus,\n    at: Maybe<Instant>,\n}>, sql.Error> {",
+        "pub fn q(conn: sql.Conn) -> Result<List<{\n    id: Int,\n    status: UserStatus,\n    at: Maybe<Instant>,\n}>, sql.Error> {",
     )
 
     assert "            id: runtime.int<Int>(\"q\", row, 0)?,\n" in source
@@ -467,7 +467,7 @@ test "a one-column query reads one of the schema's enums as the column, in every
     )
 
     // A nullable column reads as a `Maybe` of the enum.
-    maybe_status = .{..status_column(), nullable: True}
+    maybe_status = {..status_column(), nullable: True}
 
     assert "fn row -> runtime.text_null(\"q\", row, 0))\n" in source_of(
         "-- query: q() -> List<Maybe<UserStatus>>\nSELECT status FROM users;\n",
@@ -504,7 +504,7 @@ test "a one-column query reads one of the schema's enums as the column, in every
 }
 
 test "a one-column query's row type is a `Maybe` exactly when the column may be NULL" {
-    maybe_status = .{..status_column(), nullable: True}
+    maybe_status = {..status_column(), nullable: True}
     token = Column{name: "token", type_name: "UUID", table: "", column: "", nullable: True}
 
     refused = fn result: String, column: Column -> {
@@ -526,7 +526,7 @@ test "a one-column query's row type is a `Maybe` exactly when the column may be 
     assert refused("Rows<UserStatus>", maybe_status) == nullable("status", "UserStatus")
     assert refused("Maybe<String>", name_column()) == nullable("name", "String")
     assert refused("Maybe<Uuid>", token) == nullable("token", "Uuid")
-    assert refused("List<Int>", .{..id_column(), nullable: True}) == nullable("id", "Int")
+    assert refused("List<Int>", {..id_column(), nullable: True}) == nullable("id", "Int")
 
     assert refused("Maybe<Maybe<UserStatus>>", status_column()) == [
         "the column `status` of `q` is never NULL, so its row type cannot be `Maybe<UserStatus>`",
@@ -783,7 +783,7 @@ test "an import entry names its module and what it imports" {
 // --- the schema ----------------------------------------------------------
 fn many_tables() -> List<Table> {
     table = fn name: String, columns: List<TableColumn> -> {
-        Table{name, migration: "db/migrations/1.sql", line: 1, columns}
+        Table{name:, migration: "db/migrations/1.sql", line: 1, columns:}
     }
 
     [
@@ -794,7 +794,7 @@ fn many_tables() -> List<Table> {
 }
 
 fn named(tables: Map<String, String>) -> Database {
-    .{..databases.defaults("main"), tables}
+    {..databases.defaults("main"), tables:}
 }
 
 fn schema_source(db: Database) -> String {
@@ -875,7 +875,7 @@ test "the inputs are the `.sql` files of the two directories, in name order" {
         "db/queries/users.sql" => "Q",
     }
 
-    ran = fs_testing.run(Sandbox{files}, fn -> {
+    ran = fs_testing.run(Sandbox{files:}, fn -> {
         m = inputs.read("db/migrations")?
         q = inputs.read("db/queries")?
 
@@ -983,7 +983,7 @@ fn at_scale_2(values: List<Value>) -> List<String> {
 
         case runtime.numeric_scaled<Decimal>("sums", row, 0, 2) {
             Ok(d) -> "${d}"
-            Err(sql.Error.Database{code: "sqlkit", message}) -> message
+            Err(sql.Error.Database{code: "sqlkit", message:}) -> message
             Err(e) -> "${e}"
         }
     })
@@ -1082,7 +1082,7 @@ test "migrate runs only the migrations a database file has not run, and refuses 
     assert migrate_file(path, [users, orders]) == Ok(Unit)
     assert applied(path) == Ok(["1_users.sql", "2_orders.sql"])
 
-    renamed = .{..users, sql: "CREATE TABLE users (id INTEGER PRIMARY KEY, mail TEXT)"}
+    renamed = {..users, sql: "CREATE TABLE users (id INTEGER PRIMARY KEY, mail TEXT)"}
     later = Migration{path: "db/migrations/3_later.sql", sql: "CREATE TABLE later (n INTEGER)"}
 
     assert migrate_file(path, [renamed, orders, later]) == Err(

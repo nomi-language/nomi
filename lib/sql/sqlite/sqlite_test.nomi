@@ -123,7 +123,7 @@ fn amounts(db: Conn) -> Result<List<String>, sql.Error> {
 // The message of a SQLITE_MISMATCH error, or what the result was instead.
 fn mismatch<T>(result: Result<T, sql.Error>) -> String {
     case result {
-        Err(sql.Error.Database{code: "SQLITE_MISMATCH", message}) -> message
+        Err(sql.Error.Database{code: "SQLITE_MISMATCH", message:}) -> message
         Err(e) -> "another error: ${e}"
         Ok(_) -> "Ok"
     }

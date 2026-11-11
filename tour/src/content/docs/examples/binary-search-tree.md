@@ -32,13 +32,13 @@ impl Tree<T> {
     pub fn insert(tree: Tree<T>, value: T) -> Tree<T> where T: Comparable {
         case tree {
             .Leaf ->
-                .Node{left: .Leaf, value, right: .Leaf}
+                .Node{left: .Leaf, value:, right: .Leaf}
 
-            .Node{left, value: here, right} when value <= here ->
-                .Node{left: Tree.insert(left, value), value: here, right}
+            .Node{left:, value: here, right:} when value <= here ->
+                .Node{left: Tree.insert(left, value), value: here, right:}
 
-            .Node{left, value: here, right} ->
-                .Node{left, value: here, right: Tree.insert(right, value)}
+            .Node{left:, value: here, right:} ->
+                .Node{left:, value: here, right: Tree.insert(right, value)}
         }
     }
 
@@ -46,7 +46,7 @@ impl Tree<T> {
     pub fn sorted(tree: Tree<T>) -> List<T> {
         case tree {
             .Leaf -> []
-            .Node{left, value, right} -> [..Tree.sorted(left), value, ..Tree.sorted(right)]
+            .Node{left:, value:, right:} -> [..Tree.sorted(left), value, ..Tree.sorted(right)]
         }
     }
 }

@@ -22,7 +22,7 @@ pub struct App {
 
 fn hold(members: Map<Int, WebSocket>, message: Room) -> Map<Int, WebSocket> {
     case message {
-        .Join{ws, reply} -> {
+        .Join{ws:, reply:} -> {
             Reply.send(reply, Unit)
             Map.put(members, WebSocket.id(ws), ws)
         }
@@ -51,7 +51,7 @@ pub fn boot() -> Result<App, String> {
 /// says each text message to the room until the client leaves.
 pub fn join(request: Request) -> Response {
     websocket.accept(request, fn ws -> {
-        _ = Actor.call(App.room, fn reply -> Room.Join{ws, reply})
+        _ = Actor.call(App.room, fn reply -> Room.Join{ws:, reply:})
         _ = WebSocket.send_text(ws, "joined")
 
         _ = WebSocket.each(ws, fn message -> {

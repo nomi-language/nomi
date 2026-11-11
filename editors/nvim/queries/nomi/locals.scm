@@ -27,6 +27,12 @@
 (destructuring_binding
   binding: (identifier) @local.definition.var)
 
+(destructuring_binding
+  (anon_struct_field . (identifier) @local.definition.var .))
+
+(destructuring_binding
+  (anon_struct_field ":" . (identifier) @local.definition.var .))
+
 (function_definition
   name: (identifier) @local.definition.function)
 

@@ -111,7 +111,7 @@ test "a Hashable bound hashes equal values alike" {
 
 test "a derive over a field with equality and no impl" {
     p = Point{x: 1, y: 2}
-    assert Wrap{p} == Wrap{p}
-    refute Equatable.equal(Wrap{p}, Wrap{p: Point{x: 0, y: 0}})
-    assert Hashable.hash(Wrap{p}) == Hashable.hash(Wrap{p: Point{x: 1, y: 2}})
+    assert Wrap{p:} == Wrap{p:}
+    refute Equatable.equal(Wrap{p:}, Wrap{p: Point{x: 0, y: 0}})
+    assert Hashable.hash(Wrap{p:}) == Hashable.hash(Wrap{p: Point{x: 1, y: 2}})
 }

@@ -1408,7 +1408,7 @@ func isDigit(ch byte) bool {
 // for the C-family negation `&!f(&1)`.
 func startsCaptureBody(ch byte) bool {
 	switch {
-	case ch == '(', ch == '[', ch == '#', ch == '%', ch == '.', ch == '!', ch == '"', ch == '`':
+	case ch == '(', ch == '[', ch == '{', ch == '#', ch == '%', ch == '.', ch == '!', ch == '"', ch == '`':
 		return true
 	case ch >= 'a' && ch <= 'z', ch >= 'A' && ch <= 'Z':
 		return true

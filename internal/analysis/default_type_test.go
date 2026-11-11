@@ -45,7 +45,7 @@ fn label(s: Settings) -> String {
 
 fn radius(s: Shape) -> Float {
     case s {
-        .Circle{radius} -> radius
+        .Circle{radius:} -> radius
     }
 }
 

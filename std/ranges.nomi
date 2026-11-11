@@ -90,7 +90,7 @@ impl Range<T> {
     //! assert 5..=1 |> Iter.to_list() == []
     //
     pub fn step_by<T, S>(r: Range<T>, by: S) -> Iter<T> where T: Comparable and Steppable<S> {
-        StepByRange{range: r, by}
+        StepByRange{range: r, by:}
     }
 
     /// True iff the range has an upper bound. Useful as a guard before

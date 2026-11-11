@@ -94,16 +94,16 @@ impl Display for Error {
     //
     fn to_string(e: Error) -> String {
         case e {
-            Error.Malformed{text} ->
+            Error.Malformed{text:} ->
                 "`${text}` is not a currency code: a code is 1 to 12 of A-Z and 0-9, starting with a letter"
 
-            Error.IsoCode{code} ->
+            Error.IsoCode{code:} ->
                 "`${code}` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency`${code}`"
 
-            Error.NotIso{code} ->
+            Error.NotIso{code:} ->
                 "`${code}` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency`${code}:2`"
 
-            Error.Digits{digits} ->
+            Error.Digits{digits:} ->
                 "a currency has 0 to 18 minor digits, not ${digits}"
         }
     }
@@ -128,7 +128,7 @@ impl Currency {
             digits = currency_digits_of(text)
 
             if digits < 0 {
-                Err(Error.Malformed{text})
+                Err(Error.Malformed{text:})
             } else {
                 Currency.custom(code, digits)
             }
@@ -141,7 +141,7 @@ impl Currency {
         case currency_check(code, -1) {
             0 -> Ok(Currency(code))
             1 -> Err(Error.Malformed{text: code})
-            _ -> Err(Error.NotIso{code})
+            _ -> Err(Error.NotIso{code:})
         }
     }
 
@@ -161,7 +161,7 @@ impl Currency {
         case currency_check(code, minor_digits) {
             0 -> Ok(Currency("${code}:${minor_digits}"))
             1 -> Err(Error.Malformed{text: code})
-            2 -> Err(Error.IsoCode{code})
+            2 -> Err(Error.IsoCode{code:})
             _ -> Err(Error.Digits{digits: minor_digits})
         }
     }

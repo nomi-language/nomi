@@ -47,7 +47,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `tokio::spawn` | `Task.spawn` inside a `concurrent { .. }` block |
 | `#[test] fn t()` | `test "name" { assert .. }` |
 | `mod`, `use a::b` | A file is the unit of import: `import a.{b}`. A path is `::`-joined like Rust's (`import db::posts`), and the file is then used by its last part, `posts.find(1)`. Importing a directory, `import db`, is like `use crate::db`: `db::posts.find(1)` reaches the file. |
-| axum's `.route("/users/{id}", get(show))` with `Path(id): Path<u64>` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: .{id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
+| axum's `.route("/users/{id}", get(show))` with `Path(id): Path<u64>` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
 
 Statements end at a newline, with no semicolons.
 
@@ -89,8 +89,8 @@ enum Shape {
 impl Shape {
     fn area(shape: Shape) -> Int {
         case shape {
-            .Circle{radius} -> 3 * radius * radius
-            .Square{side} -> side * side
+            .Circle{radius:} -> 3 * radius * radius
+            .Square{side:} -> side * side
         }
     }
 }
@@ -105,7 +105,7 @@ fn parse_square(text: String) -> Result<Shape, String> {
         |> String.to_int()
         |> Maybe.to_result("not a number: ${text}")?
 
-    Ok(.Square{side})
+    Ok(.Square{side:})
 }
 
 // FILE: shapes_test.nomi

@@ -28,17 +28,17 @@ pub opaque struct LinkedList<T> {
 impl LinkedList<T> {
     /// A list with no values.
     pub fn new() -> LinkedList<T> {
-        .{front: [], back: []}
+        {front: [], back: []}
     }
 
     /// `list` with `value` after its last value.
     pub fn push(list: LinkedList<T>, value: T) -> LinkedList<T> {
-        .{..list, back: [value, ..list.back]}
+        {..list, back: [value, ..list.back]}
     }
 
     /// `list` with `value` before its first value.
     pub fn unshift(list: LinkedList<T>, value: T) -> LinkedList<T> {
-        .{..list, front: [value, ..list.front]}
+        {..list, front: [value, ..list.front]}
     }
 
     /// The last value of `list` and the list without it, or `None` when it is
@@ -46,11 +46,11 @@ impl LinkedList<T> {
     pub fn pop(list: LinkedList<T>) -> Maybe<(T, LinkedList<T>)> {
         case list.back {
             [last, ..back] ->
-                Some((last, .{..list, back}))
+                Some((last, {..list, back:}))
 
             [] -> {
                 case Iter.reverse(list.front) {
-                    [last, ..back] -> Some((last, .{front: [], back}))
+                    [last, ..back] -> Some((last, {front: [], back:}))
                     [] -> None
                 }
             }
@@ -62,11 +62,11 @@ impl LinkedList<T> {
     pub fn shift(list: LinkedList<T>) -> Maybe<(T, LinkedList<T>)> {
         case list.front {
             [first, ..front] ->
-                Some((first, .{..list, front}))
+                Some((first, {..list, front:}))
 
             [] -> {
                 case Iter.reverse(list.back) {
-                    [first, ..front] -> Some((first, .{front, back: []}))
+                    [first, ..front] -> Some((first, {front:, back: []}))
                     [] -> None
                 }
             }
@@ -76,7 +76,7 @@ impl LinkedList<T> {
     /// `list` without the first value equal to `value`; the same values when
     /// there is none.
     pub fn delete(list: LinkedList<T>, value: T) -> LinkedList<T> where T: Equatable {
-        .{front: list |> Iter.to_list() |> List.remove(value), back: []}
+        {front: list |> Iter.to_list() |> List.remove(value), back: []}
     }
 }
 

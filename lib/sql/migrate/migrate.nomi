@@ -62,19 +62,19 @@ impl Display for Error {
     //
     fn to_string(error: Error) -> String {
         case error {
-            .Read{path, message} ->
+            .Read{path:, message:} ->
                 "cannot read the migrations at `${path}`: ${message}"
 
-            .Changed{path} ->
+            .Changed{path:} ->
                 "the migration `${path}` changed after it was applied: its checksum is not the one `nomi_migrations` recorded; leave an applied migration as it is and write the change as a new one"
 
-            .Failed{path, error} ->
+            .Failed{path:, error:} ->
                 "the migration `${path}` failed, and was not applied: ${error}"
 
-            .Database{error} ->
+            .Database{error:} ->
                 "migrating: ${error}"
 
-            .Adopt{message} ->
+            .Adopt{message:} ->
                 message
         }
     }
@@ -124,8 +124,8 @@ pub fn read(dir: String) -> Result<List<Migration>, Error> {
     |> Iter.sort()
     |> Iter.map(fn path -> {
         fs.read_text(path)
-        |> Result.map(fn text -> Migration{path, sql: text})
-        |> Result.map_err(fn e -> Error.Read{path, message: "${e}"})
+        |> Result.map(fn text -> Migration{path:, sql: text})
+        |> Result.map_err(fn e -> Error.Read{path:, message: "${e}"})
     })
     |> Result.collect()
 }
@@ -152,8 +152,8 @@ pub fn read_from(files: Files, dir: String) -> Result<List<Migration>, Error> {
     |> Iter.sort()
     |> Iter.map(fn path -> {
         Files.read_text(files, path)
-        |> Result.map(fn text -> Migration{path, sql: text})
-        |> Result.map_err(fn e -> Error.Read{path, message: "${e}"})
+        |> Result.map(fn text -> Migration{path:, sql: text})
+        |> Result.map_err(fn e -> Error.Read{path:, message: "${e}"})
     })
     |> Result.collect()
 }
@@ -492,7 +492,7 @@ fn run(tx: Conn, pending: List<Migration>, ran: List<String>) -> (List<String>, 
 
             case done {
                 Ok(_) -> run(tx, rest, List.concat(ran, [version]))
-                Err(error) -> (ran, Some(Error.Failed{path: first.path, error}))
+                Err(error) -> (ran, Some(Error.Failed{path: first.path, error:}))
             }
         }
     }
@@ -504,5 +504,5 @@ fn version_of(migration: Migration) -> String {
 }
 
 fn database(error: sql.Error) -> Error {
-    Error.Database{error}
+    Error.Database{error:}
 }

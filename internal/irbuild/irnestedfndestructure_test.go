@@ -19,7 +19,7 @@ struct Point {
 
 fn main() {
     k = 10
-    fn norm(Point{x, y}) -> Int {
+    fn norm(Point{x:, y:}) -> Int {
         x * x + y * y + k
     }
     fn count((a, b): (Int, Int)) -> Int {

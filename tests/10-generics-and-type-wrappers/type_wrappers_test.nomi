@@ -96,7 +96,7 @@ typealias Count Maybe<Int>
 fn shape_size(s: Shape) -> Int {
     case s {
         S.Num(n) -> n
-        S.Rect{w, h} -> w * h
+        S.Rect{w:, h:} -> w * h
         S.Dot -> 0
     }
 }

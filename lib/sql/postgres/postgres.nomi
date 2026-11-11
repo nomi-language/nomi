@@ -156,8 +156,8 @@ pub fn pool(url: String) -> Conn {
 /// one connection.
 pub fn connect(url: String) -> Result<Conn, sql.Error> {
     case connect_raw(url) {
-        Ok(handle) -> Ok(PgConn{handle})
-        Err(message) -> Err(sql.Error.Connection{message})
+        Ok(handle) -> Ok(PgConn{handle:})
+        Err(message) -> Err(sql.Error.Connection{message:})
     }
 }
 
@@ -169,7 +169,7 @@ pub fn connect(url: String) -> Result<Conn, sql.Error> {
 /// it. A machine with no `initdb` or `postgres` on `PATH`, and Windows,
 /// return `Err(.Connection)` saying so.
 pub fn scratch() -> Result<String, sql.Error> {
-    scratch_raw() |> Result.map_err(fn message -> sql.Error.Connection{message})
+    scratch_raw() |> Result.map_err(fn message -> sql.Error.Connection{message:})
 }
 
 /// A connection of its own that listens on one channel, from `listen`.
@@ -192,8 +192,8 @@ derive Equatable for Notification
 /// the listener's next `wait`, in the order they were sent.
 pub fn listen(url: String, channel: String) -> Result<Listener, sql.Error> {
     case listen_raw(url, channel) {
-        Ok(handle) -> Ok(Listener{handle})
-        Err(message) -> Err(sql.Error.Connection{message})
+        Ok(handle) -> Ok(Listener{handle:})
+        Err(message) -> Err(sql.Error.Connection{message:})
     }
 }
 
@@ -329,7 +329,7 @@ impl Conn for PgConn {
     fn begin(conn: PgConn) -> Result<Conn, sql.Error> {
         (handle, failure) = begin_raw(conn.handle)
         failed(failure)?
-        Ok(PgConn{handle})
+        Ok(PgConn{handle:})
     }
 
     fn commit(tx: PgConn) -> Result<Unit, sql.Error> {
@@ -377,7 +377,7 @@ fn constraint_error(failure: Failure) -> sql.Error {
     }
 
     sql.Error.Constraint{
-        kind,
+        kind:,
         name: failure.name,
         table: present(failure.table),
         column: present(failure.column),
@@ -397,11 +397,11 @@ fn cells(statement: Statement) -> Result<List<Cell>, sql.Error> {
 }
 
 fn item(kind: Int) -> Item {
-    Item{kind, int: 0, float: 0.0, text: "", bytes: Bytes.from_list([])}
+    Item{kind:, int: 0, float: 0.0, text: "", bytes: Bytes.from_list([])}
 }
 
 fn text_item(kind: Int, text: String) -> Item {
-    .{..item(kind), text}
+    {..item(kind), text:}
 }
 
 /// The item a value that is not an array is written as. An `Int` past a
@@ -416,22 +416,22 @@ fn to_item(value: Value) -> Maybe<Item> {
             Some(text_item(5, "${n}"))
 
         .Int(n) ->
-            Some(.{..item(1), int: n})
+            Some({..item(1), int: n})
 
         .Float(x) ->
-            Some(.{..item(2), float: x})
+            Some({..item(2), float: x})
 
         .Text(s) ->
             Some(text_item(3, s))
 
         .Bytes(b) ->
-            Some(.{..item(4), bytes: b})
+            Some({..item(4), bytes: b})
 
         .Decimal(d) ->
             Some(text_item(5, "${d}"))
 
         .Bool(b) ->
-            Some(.{..item(6), int: if b { 1 } else { 0 }})
+            Some({..item(6), int: if b { 1 } else { 0 }})
 
         .Date(d) ->
             Some(text_item(7, "${d}"))
@@ -443,7 +443,7 @@ fn to_item(value: Value) -> Maybe<Item> {
             Some(text_item(9, "${t}"))
 
         .Timestamptz(i) ->
-            Some(.{..item(10), int: Instant.as_nanos(i)})
+            Some({..item(10), int: Instant.as_nanos(i)})
 
         .Uuid(id) ->
             Some(text_item(11, "${id}"))
@@ -471,7 +471,7 @@ fn to_cell(position: Int, value: Value) -> Result<Cell, sql.Error> {
                 |> Iter.map(fn v -> to_item(v) |> Maybe.to_result(nested))
                 |> Result.collect()?
 
-            Ok(Cell{kind: 13, int: 0, float: 0.0, text: "", bytes: Bytes.from_list([]), items})
+            Ok(Cell{kind: 13, int: 0, float: 0.0, text: "", bytes: Bytes.from_list([]), items:})
         }
 
         _ -> {

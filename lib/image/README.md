@@ -44,8 +44,8 @@ runs, with the `go` on `PATH` or the Go toolchain `nomi` downloads.
 | `Image.encode_png(image)` | A PNG file |
 
 A failure to read is an `image.Error`: `UnsupportedFormat` for bytes that
-are no JPEG, PNG or WebP, `Corrupt{message}` for one that starts as an
-image and does not decode, and `TooLarge{width, height}` for one whose
+are no JPEG, PNG or WebP, `Corrupt{message:}` for one that starts as an
+image and does not decode, and `TooLarge{width:, height:}` for one whose
 header declares more pixels than allowed. A box or rectangle that cannot
 be met (a zero width, a crop outside the image) or a quality outside 1 to
 100 is the caller's mistake, and traps.

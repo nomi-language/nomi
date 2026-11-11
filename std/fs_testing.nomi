@@ -174,7 +174,7 @@ pub fn run<T>(sandbox: Sandbox, body: () -> T) -> Ran<T> {
     value = fs_host.run_in(fake, body)
 
     Ran{
-        value,
+        value:,
         files: fs_host.sandbox_files(fake),
         log: fs_host.sandbox_log(fake),
         open: fs_host.sandbox_open(fake),
@@ -245,11 +245,11 @@ pub fn conformance(root: String) -> List<ConformanceFailure> {
 
         case fs.create_dir(dir) {
             Err(e) ->
-                [ConformanceFailure{rule, reason: "cannot make its directory: ${e}"}]
+                [ConformanceFailure{rule:, reason: "cannot make its directory: ${e}"}]
 
             Ok(_) ->
                 case check(dir) {
-                    Some(reason) -> [ConformanceFailure{rule, reason}]
+                    Some(reason) -> [ConformanceFailure{rule:, reason:}]
                     None -> []
                 }
         }
@@ -818,7 +818,7 @@ fn rule_link_loop(dir: String) -> Maybe<String> {
 
     code = fn -> {
         case fs.read_text(a) {
-            Err(Error.Other{operation: _, path: _, code}) -> code
+            Err(Error.Other{operation: _, path: _, code:}) -> code
             other -> "${Debug.inspect(other)}"
         }
     }

@@ -63,7 +63,7 @@ pub struct Schema {
 }
 
 fn problem_at(query: Query, line: Int, col: Int, message: String, hints: List<String>) -> Problem {
-    Problem{file: query.file, line, col, message, hints}
+    Problem{file: query.file, line:, col:, message:, hints:}
 }
 
 fn at_token(query: Query, token: Token, message: String, hints: List<String>) -> Problem {
@@ -222,7 +222,7 @@ pub fn schema(db: Database, tables: List<Table>, module: String) -> Result<Schem
     section = "[sqlkit.database.${db.name}.tables]"
 
     toml = fn message: String, hints: List<String> -> {
-        Problem{file: "nomi.toml", line: 0, col: 0, message, hints}
+        Problem{file: "nomi.toml", line: 0, col: 0, message:, hints:}
     }
 
     misnamed =
@@ -288,7 +288,7 @@ pub fn schema(db: Database, tables: List<Table>, module: String) -> Result<Schem
     problems = misnamed + unknown + clashes
 
     if Iter.is_empty(problems) {
-        Ok(Schema{db, tables, rows: Iter.to_map(names), module})
+        Ok(Schema{db:, tables:, rows: Iter.to_map(names), module:})
     } else {
         Err(problems)
     }
@@ -464,8 +464,8 @@ pub fn queries_file(
         |> Iter.to_map()
 
     resolver = Resolver{
-        imported,
-        modules,
+        imported:,
+        modules:,
         schema: schema_types(s),
         rows: s.rows,
         schema_module: s.module,
@@ -895,7 +895,7 @@ fn function(
         scalar,
     )
 
-    Ok(Made{text, imports: found_imports + field_imports + shape_imports})
+    Ok(Made{text:, imports: found_imports + field_imports + shape_imports})
 }
 
 /// The comment a function whose row type is an imported type that shadows
@@ -1356,7 +1356,7 @@ fn field_of(
         None -> written
     }
 
-    field = Field{name: column.name, position, reader, args, type_text, nullable}
+    field = Field{name: column.name, position:, reader:, args:, type_text:, nullable:}
 
     // Only an anonymous row names a column's type in the generated code.
     if not anonymous { return (field, [], None) }
@@ -1427,7 +1427,7 @@ fn field_type(field: Field) -> String {
 
 fn anonymous_type(fields: List<Field>) -> String {
     inner = fields |> Iter.map(fn f -> "${f.name}: ${field_type(f)}") |> String.join(", ")
-    ".{${inner}}"
+    "{${inner}}"
 }
 
 /// The generated function's text.
@@ -1497,7 +1497,7 @@ fn function_source(
                 None -> {
                     open = case row {
                         Some(t) -> "${t}{"
-                        None -> ".{"
+                        None -> "{"
                     }
 
                     lines =
@@ -1576,7 +1576,7 @@ fn signature_source(
     if fits(one) { return "${one}\n" }
 
     anonymous = row == None and not Iter.is_empty(fields)
-    opened = "-> ${result_open(shape)}.{"
+    opened = "-> ${result_open(shape)}{"
 
     if anonymous and fits("${head} ${opened}") {
         return "${head} ${opened}\n${broken_fields(fields)}}${result_close(shape)} {\n"
@@ -1596,7 +1596,7 @@ fn broken_fields(fields: List<Field>) -> String {
     fields |> Iter.map(fn f -> "    ${f.name}: ${field_type(f)},\n") |> String.join()
 }
 
-// The result type before and after an anonymous row's `.{...}`.
+// The result type before and after an anonymous row's `{...}`.
 fn result_open(shape: Shape) -> String {
     case shape {
         .One -> "Result<"
@@ -1874,7 +1874,7 @@ fn singular_pascal(table: String) -> String {
 /// or the table's name in the singular.
 //! db = databases.defaults("main")
 //! assert codegen.row_name(db, "users") == "User"
-//! assert codegen.row_name(.{..db, tables: %{"people" => "Person"}}, "people") == "Person"
+//! assert codegen.row_name({..db, tables: %{"people" => "Person"}}, "people") == "Person"
 //
 pub fn row_name(db: Database, table: String) -> String {
     Map.get(db.tables, table) |> Maybe.with_default(singular_pascal(table))

@@ -61,8 +61,8 @@ pub fn boot() -> Result<App, String> {
 
     Ok(App{
         context: Context.root(),
-        db,
-        queue,
+        db:,
+        queue:,
         worker: Worker.new(
             queue,
             max_running: 1,
@@ -115,7 +115,14 @@ pub once batch_job = Job.new("email_notification_batch", timeout: Duration.minut
 pub fn publish(post_id: Uuid) -> Result<Unit, sql.Error> {
     sql.transaction(App.db, fn tx -> {
         _ = Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")?
-        _ = jobs.enqueue(App.queue, tx, batch_job, BatchArgs{post_id, notification_type: .NewPost})?
+
+        _ = jobs.enqueue(
+            App.queue,
+            tx,
+            batch_job,
+            BatchArgs{post_id:, notification_type: .NewPost},
+        )?
+
         Ok(Unit)
     })
 }

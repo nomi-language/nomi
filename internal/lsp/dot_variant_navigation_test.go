@@ -67,7 +67,7 @@ fn paint(c: Color) -> Int {
 fn area(s: Shape) -> Float {
     case s {
         .Circle(r) -> r * r
-        .Rect{w, h} -> w * h
+        .Rect{w:, h:} -> w * h
     }
 }
 
@@ -286,7 +286,7 @@ func TestDotVariant_NavigatesLikeTheWrittenVariant(t *testing.T) {
 	}
 	redUses := []string{m("        .Red -> 1", "Red"), m("paint(.Red)", "Red"), m("paint(Color.Red)", "Red")}
 	circleUses := []string{m(".Circle(r) ->", "Circle"), m("area(.Circle(1.0))", "Circle"), m("Shape.Circle(1.0)", "Circle")}
-	rectUses := []string{m(".Rect{w, h}", "Rect"), m("area(.Rect{", "Rect")}
+	rectUses := []string{m(".Rect{w:, h:}", "Rect"), m("area(.Rect{", "Rect")}
 	twoUses := []string{m("pick(.Two)", "Two"), m("pick(Local.Two)", "Two")}
 	fullUses := []string{m("Slot.Full(n)", "Full"), m("fill(.Full(1))", "Full"), m("fill(Slot.Full(1))", "Full")}
 	sites := []site{
@@ -300,7 +300,7 @@ func TestDotVariant_NavigatesLikeTheWrittenVariant(t *testing.T) {
 			hover: "Shape.Circle(Float)", decl: m("    Circle(Float)", "Circle"), uses: circleUses},
 		{name: "struct expression", marker: "area(.Rect{", word: "Rect",
 			hover: "Shape.Rect { w: Float, h: Float }", decl: m("    Rect {", "Rect"), uses: rectUses},
-		{name: "struct pattern", marker: ".Rect{w, h}", word: "Rect",
+		{name: "struct pattern", marker: ".Rect{w:, h:}", word: "Rect",
 			hover: "Shape.Rect { w: Float, h: Float }", decl: m("    Rect {", "Rect"), uses: rectUses},
 		{name: "block-local enum", marker: "pick(.Two)", written: "pick(Local.Two)", word: "Two",
 			hover: "Local.Two", decl: m("        Two", "Two"), uses: twoUses},

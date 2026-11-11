@@ -7,17 +7,17 @@ import (
 	"github.com/nomi-language/nomi/internal/lexer"
 )
 
-// `.{` starts a struct with no name wherever a value, a type or a pattern
+// `{` starts a struct with no name wherever a value, a type or a pattern
 // starts, and an import's member list after a module path. The two
 // readings are told apart by position.
 func TestStructSigil_EachPositionParses(t *testing.T) {
 	for _, src := range []string{
 		"import std::io.{self, print}\n",
-		"fn f(.{w, h}: .{w: Int, h: Int}) -> Int {\n    w * h\n}\n",
-		"fn main() {\n    p = .{x: 1}\n    q = .{..p, x: 2}\n    .{x} = q\n}\n",
-		"fn main() {\n    r: Maybe<.{id: Int}> = Some(.{id: 1})\n    _ = case r {\n        Some(.{id: 1}) -> 1\n        _ -> 0\n    }\n}\n",
+		"fn f({w:, h:}: {w: Int, h: Int}) -> Int {\n    w * h\n}\n",
+		"fn main() {\n    p = {x: 1}\n    q = {..p, x: 2}\n    {x:} = q\n}\n",
+		"fn main() {\n    r: Maybe<{id: Int}> = Some({id: 1})\n    _ = case r {\n        Some({id: 1}) -> 1\n        _ -> 0\n    }\n}\n",
 		"fn main() {\n    r = 1..{ 3 }\n}\n",
-		"test \"rows\" {\n    [.{n: 1}] |> subtests .{n} {\n        assert n == 1\n    }\n}\n",
+		"test \"rows\" {\n    [{n: 1}] |> subtests {n:} {\n        assert n == 1\n    }\n}\n",
 	} {
 		if _, err := Parse(lexer.Lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)
@@ -25,10 +25,10 @@ func TestStructSigil_EachPositionParses(t *testing.T) {
 	}
 }
 
-// A line that starts with `.{` is a statement of its own, as one that
+// A line that starts with `{` is a statement of its own, as one that
 // starts with `.Variant` is.
 func TestStructSigil_ALineStartIsANewStatement(t *testing.T) {
-	nodes := parse(t, "fn main() {\n    x = a\n    .{y: 1}\n}\n")
+	nodes := parse(t, "fn main() {\n    x = a\n    {y: 1}\n}\n")
 	fn := nodes[0].(*ast.FuncDef)
 	if n := len(fn.Body.Stmts); n != 2 {
 		t.Fatalf("the body holds %d statements, want 2", n)

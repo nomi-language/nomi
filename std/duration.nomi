@@ -461,7 +461,7 @@ fn parts(
     Some(count) = number(text, at, digits - at) else { return Err(NumberParseError.OutOfRange) }
 
     if below > 0 and count >= below {
-        return Err(NumberParseError.Unexpected{at, text: String.slice(text, at, digits)})
+        return Err(NumberParseError.Unexpected{at:, text: String.slice(text, at, digits)})
     }
 
     if rank == 0 {
@@ -508,7 +508,7 @@ fn number(text: String, at: Int, count: Int) -> Maybe<Int> {
 
 // `parse_clock`'s error at `at`: the mark there, or the end of the text.
 fn unexpected(text: String, at: Int) -> NumberParseError {
-    NumberParseError.Unexpected{at, text: String.slice(text, at, at + 1)}
+    NumberParseError.Unexpected{at:, text: String.slice(text, at, at + 1)}
 }
 
 fn mark(text: String, at: Int, expected: String) -> Result<Unit, NumberParseError> {
@@ -537,7 +537,7 @@ fn sixty(text: String, at: Int) -> Result<Int, NumberParseError> {
                 Ok(value)
             } else {
                 text = String.slice(text, at, at + 2)
-                Err(NumberParseError.Unexpected{at, text})
+                Err(NumberParseError.Unexpected{at:, text:})
             }
         }
     }

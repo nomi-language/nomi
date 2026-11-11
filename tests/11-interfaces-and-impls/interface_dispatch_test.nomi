@@ -75,7 +75,7 @@ impl Measure for Shape {
     fn area(s: Shape) -> Float {
         case s {
             .Circle(r) -> 3.14159 * r * r
-            .Rectangle{width, height} -> width * height
+            .Rectangle{width:, height:} -> width * height
         }
     }
 }

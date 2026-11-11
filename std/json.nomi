@@ -122,7 +122,7 @@ impl Json {
     //! text = Json.encode_as(%{"a" => [1, 2]})
     //! assert Json.decode_as<Map<String, List<Int>>>(text) == Ok(%{"a" => [1, 2]})
     //!
-    //! assert Json.encode_as(.{error: "no todo 99"}) == `{"error":"no todo 99"}`
+    //! assert Json.encode_as({error: "no todo 99"}) == `{"error":"no todo 99"}`
     //
     pub fn encode_as(value: ToJson) -> String {
         Json.encode(ToJson.to_json(value))
@@ -275,7 +275,7 @@ pub struct Json.ShapeError {
 pub fn shape_error_root(expected: String, got: Json) -> Json.ShapeError {
     Json.ShapeError{
         path: [],
-        expected,
+        expected:,
         got: Json.kind(got),
     }
 }
@@ -308,7 +308,7 @@ impl Display for Json.ShapeError {
 /// with what its type's `to_json_field` answers, and leaves the key out when
 /// that is `None`: a `None` field is `null`, and an `Absent` field
 /// (`std::presence`) is left out.
-//! assert Json.encode_as(.{id: 7, tags: ["a"], due: None}) == `{"due":null,"id":7,"tags":["a"]}`
+//! assert Json.encode_as({id: 7, tags: ["a"], due: None}) == `{"due":null,"id":7,"tags":["a"]}`
 //! assert ToJson.to_json_field(3) == Some(Json.Int(3))
 //
 pub interface ToJson {
@@ -330,10 +330,10 @@ pub interface ToJson {
 /// for a `Maybe` field, `Absent` for a `Presence` field (`std::presence`).
 /// When `from_missing` answers `None`, as it does for most types, the
 /// missing key is the error `<key>: expected <type>, got missing`.
-//! todo = Json.decode_as<.{title: String, order: Maybe<Int>}>(`{"title": "milk", "id": 3}`)
-//! assert todo == Ok(.{title: "milk", order: None})
+//! todo = Json.decode_as<{title: String, order: Maybe<Int>}>(`{"title": "milk", "id": 3}`)
+//! assert todo == Ok({title: "milk", order: None})
 //!
-//! missing = Json.decode_as<.{title: String}>("{}") |> Result.map_err(&Display.to_string(&1))
+//! missing = Json.decode_as<{title: String}>("{}") |> Result.map_err(&Display.to_string(&1))
 //! assert missing == Err("title: expected String, got missing")
 //!
 //! assert Int.from_missing() == None
@@ -577,7 +577,7 @@ impl FromJson for Map<String, V> where V: FromJson {
 fn shape_error_text(expected: String, json: Json) -> Json.ShapeError {
     case json {
         Json.String(text) ->
-            Json.ShapeError{path: [], expected, got: "string ${Debug.inspect(text)}"}
+            Json.ShapeError{path: [], expected:, got: "string ${Debug.inspect(text)}"}
 
         _ ->
             shape_error_root(expected, json)

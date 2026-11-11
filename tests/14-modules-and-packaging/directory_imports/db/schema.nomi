@@ -9,7 +9,7 @@ pub enum Kind {
 }
 
 pub fn post(id: Int) -> Post {
-    Post{id, title: "post ${id}"}
+    Post{id:, title: "post ${id}"}
 }
 
 impl Post {

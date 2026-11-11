@@ -206,21 +206,21 @@ func TestHover_FuncNoReturnAnnotationUsesInferredType(t *testing.T) {
 }
 
 // A function with irrefutable destructuring params must render the source
-// patterns (`Dur(x)`, `Point{x, y}`, `(a, b)`) in hover — not the internal
+// patterns (`Dur(x)`, `Point{x:, y:}`, `(a, b)`) in hover — not the internal
 // `__destr_<line>_<col>` placeholder used as a binding slot.
 func TestHover_FuncDestructureParams(t *testing.T) {
 	src := "type Dur Int\n" +
 		"struct Point {\n\tx: Int\n\ty: Int\n}\n" +
 		"enum Wrapper {\n\tOnly Int\n}\n" +
 		"fn subtract(Dur(x), Dur(y)) -> Dur { Dur(x - y) }\n" +
-		"fn sum_point(Point{x, y}) -> Int { x + y }\n" +
-		"fn scale_point(.{x, y}: Point) -> Int { x * y }\n" +
+		"fn sum_point(Point{x:, y:}) -> Int { x + y }\n" +
+		"fn scale_point({x:, y:}: Point) -> Int { x * y }\n" +
 		"fn add_pair((a, b): (Int, Int)) -> Int { a + b }\n" +
 		"fn unwrap(Wrapper.Only(n)) -> Int { n }"
 	wants := map[string]string{
 		"subtract":    "```nomi\nfn subtract(Dur(x), Dur(y)) -> Dur\n```",
-		"sum_point":   "```nomi\nfn sum_point(Point{x, y}) -> Int\n```",
-		"scale_point": "```nomi\nfn scale_point(.{x, y}: Point) -> Int\n```",
+		"sum_point":   "```nomi\nfn sum_point(Point{x:, y:}) -> Int\n```",
+		"scale_point": "```nomi\nfn scale_point({x:, y:}: Point) -> Int\n```",
 		"add_pair":    "```nomi\nfn add_pair((a, b): (Int, Int)) -> Int\n```",
 		"unwrap":      "```nomi\nfn unwrap(Wrapper.Only(n)) -> Int\n```",
 	}
@@ -806,10 +806,10 @@ func TestHover_TestGroupSetupBindingInNestedTest(t *testing.T) {
 
 group "config" {
   setup {
-    .{cfg: Config{env: "test"}}
+    {cfg: Config{env: "test"}}
   }
 
-  test "uses cfg", .{cfg} {
+  test "uses cfg", {cfg:} {
     assert cfg.env == "test"
   }
 }
@@ -2565,7 +2565,7 @@ struct Point {
 }
 
 test "pattern assert" {
-  ▮assert Point{x, y} = Point{x: 3, y: 4}
+  ▮assert Point{x:, y:} = Point{x: 3, y: 4}
 }
 `)
 	file := checkedFile(input)
@@ -2717,10 +2717,10 @@ func TestHover_Test_ContextPattern(t *testing.T) {
 func TestHover_TestSetup_RecordContext(t *testing.T) {
 	src := "group \"child\" {\n" +
 		"  setup {\n" +
-		"    .{inherited: \"parent\", value: 2, child_only: \"ready\"}\n" +
+		"    {inherited: \"parent\", value: 2, child_only: \"ready\"}\n" +
 		"  }\n" +
 		"\n" +
-		"  test \"uses setup\", .{inherited, value, child_only} { assert child_only == \"ready\" }\n" +
+		"  test \"uses setup\", {inherited:, value:, child_only:} { assert child_only == \"ready\" }\n" +
 		"}"
 	file := checkedFile(src)
 
@@ -2730,7 +2730,7 @@ func TestHover_TestSetup_RecordContext(t *testing.T) {
 		t.Fatal("expected a symbol at the `setup` keyword position")
 	}
 	got := renderHover(sym)
-	expected := "```nomi\nsetup: Unit -> .{inherited: String, value: Int, child_only: String}\n```\n\nRuns before each test in `group \"child\"`, after the group's boot. A test binds the returned value with a pattern after its name."
+	expected := "```nomi\nsetup: Unit -> {inherited: String, value: Int, child_only: String}\n```\n\nRuns before each test in `group \"child\"`, after the group's boot. A test binds the returned value with a pattern after its name."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
 	}
@@ -2739,13 +2739,13 @@ func TestHover_TestSetup_RecordContext(t *testing.T) {
 func TestHover_MultilineTestContextDoesNotLeakIntoTestTitle(t *testing.T) {
 	src := "group \"child\" {\n" +
 		"  setup {\n" +
-		"    .{inherited: \"parent\", value: 2, child_only: \"ready\"}\n" +
+		"    {inherited: \"parent\", value: 2, child_only: \"ready\"}\n" +
 		"  }\n" +
 		"\n" +
-		"  test \"uses child setup\", .{\n" +
-		"    inherited,\n" +
-		"    value,\n" +
-		"    child_only,\n" +
+		"  test \"uses child setup\", {\n" +
+		"    inherited:,\n" +
+		"    value:,\n" +
+		"    child_only:,\n" +
 		"  } { assert child_only == \"ready\" }\n" +
 		"}"
 	file := checkedFile(src)
@@ -2788,7 +2788,7 @@ impl Measure for Shape {
   fn area(s: Shape) -> Float {
     case s {
       .Circle(r) -> 3.14 * r * r
-      .Rectangle{width, height} -> width * height
+      .Rectangle{width:, height:} -> width * height
     }
   }
 }
@@ -2807,7 +2807,7 @@ impl Measure for Shape {
 		want string
 	}{
 		"r":     {13, "r) ->", "```nomi\nr: Float\n```"},
-		"width": {14, "width,", "```nomi\nwidth: Float\n```"},
+		"width": {14, "width:,", "```nomi\nwidth: Float\n```"},
 	}
 	lines := strings.Split(src, "\n")
 	for name, w := range wants {

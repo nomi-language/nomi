@@ -72,11 +72,11 @@ impl Tagger for Cup {
 }
 
 fn as_box(n: Int) -> Tagger {
-    Box{n}
+    Box{n:}
 }
 
 fn as_cup(n: Int) -> Tagger {
-    Cup{n}
+    Cup{n:}
 }
 
 fn tag_erased(t: Tagger) -> String {

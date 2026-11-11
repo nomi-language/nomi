@@ -51,7 +51,7 @@ test "a fake answers each statement with the function it was given" {
     assert Conn.dialect(fake) == Dialect.Sqlite
     assert Ok([row]) = Conn.query(fake, Sql"SELECT name FROM users")
     assert Row.get<String>(row, "name") == Ok("Ada")
-    assert Err(sql.Error.Constraint{name}) = insert(fake, "Ada")
+    assert Err(sql.Error.Constraint{name:}) = insert(fake, "Ada")
     assert name == "users_name_key"
 
     // A statement the answer refused took no effect.
@@ -286,7 +286,7 @@ impl Conn for ForgetsRollback {
 test "the suite names each rule a broken driver breaks" {
     open = fn -> {
         inner: Conn = Fake.new(answer: sql_testing.conformance_answer)
-        Ok(ForgetsRollback{inner})
+        Ok(ForgetsRollback{inner:})
     }
 
     failures = sql_testing.conformance(open)
@@ -361,7 +361,7 @@ impl Conn for NeverCloses {
 test "the suite names the close rules a driver that never closes breaks" {
     open = fn -> {
         inner: Conn = Fake.new(answer: sql_testing.conformance_answer)
-        Ok(NeverCloses{inner})
+        Ok(NeverCloses{inner:})
     }
 
     failures = sql_testing.conformance(open)

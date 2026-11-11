@@ -179,7 +179,7 @@ impl Url {
     pub fn parse(text: String) -> Result<Url, UrlError> {
         url_host.parse_parts(text, False)
         |> Result.map(from_parts)
-        |> Result.map_err(fn reason -> UrlError{url: text, reason})
+        |> Result.map_err(fn reason -> UrlError{url: text, reason:})
     }
 
     /// `text` read as the target of an HTTP request: an absolute URL or an
@@ -192,7 +192,7 @@ impl Url {
     pub fn parse_request_uri(text: String) -> Result<Url, UrlError> {
         url_host.parse_parts(text, True)
         |> Result.map(from_parts)
-        |> Result.map_err(fn reason -> UrlError{url: text, reason})
+        |> Result.map_err(fn reason -> UrlError{url: text, reason:})
     }
 
     /// Whether the URL has a scheme.
@@ -288,7 +288,7 @@ impl Url {
     //! assert "${u}" == "https://example.com/s?q=tea+%26+cake&n=2"
     //
     pub fn with_query(url: Url, query: Query) -> Url {
-        .{..url, query: Some(Query.encode(query))}
+        {..url, query: Some(Query.encode(query))}
     }
 
     /// `reference` resolved against `base`, as RFC 3986 section 5.2 does:
@@ -364,7 +364,7 @@ impl Query {
     pub fn parse(text: String) -> Result<Query, UrlError> {
         case url_host.query_error(text) {
             "" -> Ok(query_from_text(text))
-            reason -> Err(UrlError{url: text, reason})
+            reason -> Err(UrlError{url: text, reason:})
         }
     }
 
@@ -768,7 +768,7 @@ fn from_parts(parts: List<String>) -> Url {
             omit_host,
         ] -> {
             Url{
-                scheme,
+                scheme:,
                 opaque_part: maybe_text(opaque_text),
                 user: if has_user == "" {
                     None
@@ -784,8 +784,8 @@ fn from_parts(parts: List<String>) -> Url {
                         }
                     )
                 },
-                host,
-                path,
+                host:,
+                path:,
                 raw_path: maybe_text(raw_path),
                 query: if force_query != "" or raw_query != "" {
                     Some(raw_query)

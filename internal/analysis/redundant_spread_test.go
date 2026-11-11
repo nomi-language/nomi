@@ -43,22 +43,22 @@ func TestRedundantSpread_RefusesTheFieldsOwnValue(t *testing.T) {
 	for _, tc := range []struct{ name, body, spread, path, field string }{
 		{
 			"one level",
-			`_a = .{..ada, address: .{..ada.address, city: "NYC"}}`,
+			`_a = {..ada, address: {..ada.address, city: "NYC"}}`,
 			"..ada.address", "ada.address", "address",
 		},
 		{
 			"through a bare `..`",
-			`_a = .{..ada, address: .{.., geo: .{..ada.address.geo, lat: 1}}}`,
+			`_a = {..ada, address: {.., geo: {..ada.address.geo, lat: 1}}}`,
 			"..ada.address.geo", "ada.address.geo", "geo",
 		},
 		{
 			"through a named path",
-			`_a = .{..ada.address, geo: .{..ada.address.geo, lat: 1}}`,
+			`_a = {..ada.address, geo: {..ada.address.geo, lat: 1}}`,
 			"..ada.address.geo", "ada.address.geo", "geo",
 		},
 		{
 			"in a Struct.update patch",
-			`_a = Struct.update(ada, .{address: .{..ada.address, city: "NYC"}})`,
+			`_a = Struct.update(ada, {address: {..ada.address, city: "NYC"}})`,
 			"..ada.address", "ada.address", "address",
 		},
 	} {
@@ -96,10 +96,10 @@ func TestRedundantSpread_RefusesTheFieldsOwnValue(t *testing.T) {
 // run `load()` again.
 func TestRedundantSpread_AcceptsOtherValues(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
-		{"another value", `_a = .{..ada, address: .{..bob.address, city: "NYC"}}`},
-		{"another value through a bare `..`", `_a = .{..ada, address: .{.., geo: .{..bob.address.geo, lat: 1}}}`},
-		{"a call base", `_a = .{..load(), address: .{..load().address, city: "NYC"}}`},
-		{"a bare `..` under a call base", `_a = .{..load(), address: .{.., geo: .{..load().address.geo, lat: 1}}}`},
+		{"another value", `_a = {..ada, address: {..bob.address, city: "NYC"}}`},
+		{"another value through a bare `..`", `_a = {..ada, address: {.., geo: {..bob.address.geo, lat: 1}}}`},
+		{"a call base", `_a = {..load(), address: {..load().address, city: "NYC"}}`},
+		{"a bare `..` under a call base", `_a = {..load(), address: {.., geo: {..load().address.geo, lat: 1}}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			bindings := ""

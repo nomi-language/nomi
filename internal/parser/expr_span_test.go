@@ -74,7 +74,7 @@ func TestExprSpans_CoverTheExpression(t *testing.T) {
   g = "hi ${p.x}!"
   r = xs |> List.length()
   case p {
-    Point{x: 0, y} -> y
+    Point{x: 0, y:} -> y
     _ -> 0
   }
 }

@@ -64,11 +64,11 @@ fn main() {
   _ = through(connect)
 }`, "port: 1"},
 		{"parameter named like the enclosing function's parameter", `fn through(port: Int, g: (Int) -> Int) -> Int {
-  g(port: port)
+  g(port:)
 }
 fn main() {
   _ = through(1, fn n -> n)
-}`, "port: port"},
+}`, "port:"},
 		{"lambda parameter", `fn main() {
   f = fn g: (String, Int) -> String -> g(port: 1, host: "h")
   _ = f(connect)

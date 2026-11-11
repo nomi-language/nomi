@@ -18,7 +18,7 @@ import (
 // std/http's `Route<P>` is the one checked literal whose type follows from its
 // text when nothing else gives it, as a Regex literal's captures do
 // (regex_literal.go): a route with no expected type has a `String` field per
-// wildcard, `Route<.{id: String}>`, and `Route<Unit>` with none.
+// wildcard, `Route<{id: String}>`, and `Route<Unit>` with none.
 
 // freshHandlerSignature is ft with each type parameter it mentions replaced
 // by a fresh type variable, so two literals of one generic handler are typed
@@ -175,7 +175,7 @@ func routeCalleeHint(callee ast.Node, want, have Type) string {
 // the call that another argument solves on its own. The literal is then
 // checked against the solved type, as an annotation would give it:
 // `Route.to_with("PATCH /todos/{id}", update)` takes P from update's
-// `.{id: Int}`, and the route is a `Route<.{id: Int}>` held to it, where
+// `{id: Int}`, and the route is a `Route<{id: Int}>` held to it, where
 // checked first it would have defaulted to a String field per wildcard and
 // refused the handler. An argument solves a parameter on its own when its
 // type does not hang on the slot it fills: a name of a value whose type has
@@ -286,7 +286,7 @@ func (c *checker) typedOnItsOwn(arg ast.Node) bool {
 // its own, and every type parameter of its result appears in its
 // parameters, so the arguments alone solve the result. This is a handler
 // a middleware returns, `Route.to_with("GET /b/{id}", auth(show))`: auth's
-// P comes from show, and the route takes show's `.{id: Int}`, through any
+// P comes from show, and the route takes show's `{id: Int}`, through any
 // number of layers.
 func (c *checker) callTypedOnItsOwn(call *ast.Call) bool {
 	ft := c.solvableCallee(call)
@@ -406,7 +406,7 @@ func (c *checker) monomorphicValueType(pos Pos) Type {
 // stage calling calleeTy, is expected to have when the stage's other
 // arguments solve its parameter's type parameters on their own: `"PATCH
 // /todos/{id}" |> Route.to_with(update)` checks the route as
-// `Route<.{id: Int}>`, as `Route.to_with("PATCH /todos/{id}", update)`
+// `Route<{id: Int}>`, as `Route.to_with("PATCH /todos/{id}", update)`
 // does (deferCheckedLiterals). The head is checked before the stage, so
 // only an argument whose type can be read without checking it counts (a
 // name of a value of known type, or a middleware's call on such names:

@@ -116,7 +116,7 @@ fn boot() -> Result<App, String> {
         if n >= k { break n }
         n + 3
     })
-    Ok(App{context: Context.root(), total: total, stepped: steps(10)})
+    Ok(App{context: Context.root(), total:, stepped: steps(10)})
 }
 
 fn main() {
@@ -185,7 +185,7 @@ pub fn boot() -> Result<App, String> {
         if i > 5 { break i * 10 }
         i + 1
     })
-    Ok(App{context: Context.root(), base: base})
+    Ok(App{context: Context.root(), base:})
 }
 
 fn main() {}
@@ -204,7 +204,7 @@ group "loops in boot and setup" {
             i + 1
         })
         io.print("setup ${n}")
-        Fix{n: n, f: fn k: Int -> Iter.loop(0, fn m -> {
+        Fix{n:, f: fn k: Int -> Iter.loop(0, fn m -> {
             if m == 4 { return 6 }
             if m >= k { break m }
             m + 4

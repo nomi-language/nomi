@@ -138,7 +138,7 @@ struct Store {
 }
 
 fn connect(name: String) -> Result<Conn, String> {
-  Ok(Conn{name})
+  Ok(Conn{name:})
 }
 
 fn migrate(conn: Conn, ok: Bool) -> Result<Unit, String> {
@@ -149,7 +149,7 @@ fn open(name: String, ok: Bool) -> Result<Store, String> {
   conn = connect(name)?
   defer on error close(conn)
   _ = migrate(conn, ok)?
-  Ok(Store{conn})
+  Ok(Store{conn:})
 }
 
 fn main() {
