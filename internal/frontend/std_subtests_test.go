@@ -16,7 +16,7 @@ func TestStdModuleSubtestsOpenRows(t *testing.T) {
 	if !ok {
 		t.Fatal("no std/hex")
 	}
-	edited := string(src) + "\ntest \"open rows\" {\n    subtests [[]], got {\n        assert got == got\n    }\n}\n"
+	edited := string(src) + "\ntest \"open rows\"\n    subtests [[]], got\n        assert got == got\n    end\nend\n"
 	_, _, err := New(Config{}).CheckStdlibSource("hex", edited, Mode{Tests: true})
 	const want = "the type of the rows of `subtests` is not determined: List<List<_>>"
 	if err == nil || !strings.Contains(err.Error(), want) {

@@ -11,17 +11,17 @@ import (
 // value has no Display (spec: Display and Debug). Each rejection names the
 // part that has no Display.
 func TestDisplayOfStructuralTypesRejectsAPartWithoutDisplay(t *testing.T) {
-	const decls = `struct Q {
+	const decls = `struct Q
   a: Int
-}
+end
 
-fn inc(x: Int) -> Int {
+fn inc(x: Int) -> Int
   x + 1
-}
+end
 
-fn show<T>(x: T) -> String where T: Display {
+fn show<T>(x: T) -> String where T: Display
   "${x}"
-}
+end
 `
 	cases := []struct {
 		name, body, want string
@@ -39,7 +39,7 @@ fn show<T>(x: T) -> String where T: Display {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "\nfn render() -> String {\n  " + tc.body + "\n}\n"
+			src := decls + "\nfn render() -> String\n  " + tc.body + "\n}\n"
 			fa := buildWithStdlibForDerive(src)
 			if !hasErrSubstring(fa.TypeErrors, tc.want) {
 				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",
@@ -53,9 +53,9 @@ fn show<T>(x: T) -> String where T: Display {
 // Display, at an interpolation and at a bound, including nested in a generic
 // std type whose impl requires its argument to be Display.
 func TestDisplayOfStructuralTypesAdmitsDisplayParts(t *testing.T) {
-	const decls = `fn show<T>(x: T) -> String where T: Display {
+	const decls = `fn show<T>(x: T) -> String where T: Display
   "${x}"
-}
+end
 `
 	for _, body := range []string{
 		`"${(1, Some(2))}"`,
@@ -66,7 +66,7 @@ func TestDisplayOfStructuralTypesAdmitsDisplayParts(t *testing.T) {
 		`show({a: Some((1, 2))})`,
 	} {
 		t.Run(body, func(t *testing.T) {
-			src := decls + "\nfn render() -> String {\n  " + body + "\n}\n"
+			src := decls + "\nfn render() -> String\n  " + body + "\n}\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
 				t.Fatalf("the checker rejects %s:\n%s", body, errorsText(fa.TypeErrors))

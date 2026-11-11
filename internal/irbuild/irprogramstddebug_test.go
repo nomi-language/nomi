@@ -19,11 +19,11 @@ import std::sql.Dialect
 import std::tls
 import std::toml.Toml
 
-fn show(d: Debug) -> String {
+fn show(d: Debug) -> String
     Debug.inspect(d)
-}
+end
 
-fn main() {
+fn main()
     u = Url` + "`https://e.com/a`" + `
     d: Debug = u
     io.print(Debug.inspect(d))

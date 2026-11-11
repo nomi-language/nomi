@@ -10,41 +10,41 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-const iterViewSrc = `struct Countdown {
+const iterViewSrc = `struct Countdown
     from: Int
-}
+end
 
-impl Iter for Countdown {
-    fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool {
+impl Iter for Countdown
+    fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
         c.from <= 0 or yield(c.from) and each_while(Countdown{from: c.from - 1}, yield)
-    }
-}
+    end
+end
 
-struct Stepped<T, S> {
+struct Stepped<T, S>
     start: T
     by: S
-}
+end
 
-impl Iter for Stepped<T, S> where T: Comparable {
-    fn each_while(s: Stepped<T, S>, yield: (T) -> Bool) -> Bool {
+impl Iter for Stepped<T, S> where T: Comparable
+    fn each_while(s: Stepped<T, S>, yield: (T) -> Bool) -> Bool
         yield(s.start)
-    }
-}
+    end
+end
 
-fn stepped<T, S>(start: T, by: S) -> Iter<T> where T: Comparable {
+fn stepped<T, S>(start: T, by: S) -> Iter<T> where T: Comparable
     Stepped{start:, by:}
-}
+end
 
-fn total<C>(c: C) -> Int where C: Iter<Int> {
+fn total<C>(c: C) -> Int where C: Iter<Int>
     Iter.count(c)
-}
+end
 
-fn run() -> Int {
+fn run() -> Int
     m = %{"a" => 1}
     s: Iter<Int> = [1, 2]
     Iter.count([1, 2]) + Iter.count("ab") + Iter.count(1..3) + Iter.count(m) +
         Iter.count(Countdown{from: 3}) + Iter.count(s) + Iter.count(Some(1)) + total(Countdown{from: 2})
-}
+end
 `
 
 // TestIterViews_RecordEachSource: each source at an `Iter<T>` position has

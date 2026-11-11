@@ -60,167 +60,164 @@ func TestParseFix_RepairsTheProgram(t *testing.T) {
 			"case arm, body on the next line", "Put the arm's body in braces",
 			`import std::io
 
-pub fn f(r: Result<Int, String>) -> Int {
-    case r {
+pub fn f(r: Result<Int, String>) -> Int
+    case r
         Ok(n) ->
             io.print("got ${n}")
             n
 
         Err(_) -> 0
-    }
-}
+    end
+end
 `,
 			`import std::io
 
-pub fn f(r: Result<Int, String>) -> Int {
-    case r {
-        Ok(n) -> {
+pub fn f(r: Result<Int, String>) -> Int
+    case r
+        Ok(n) ->
             io.print("got ${n}")
             n
-        }
 
         Err(_) -> 0
-    }
-}
+    end
+end
 `,
 		},
 		{
 			"case arm, body on the arrow's line", "Put the arm's body in braces",
 			`import std::io
 
-pub fn f(r: Result<Int, String>) -> Int {
-    case r {
+pub fn f(r: Result<Int, String>) -> Int
+    case r
         Ok(n) -> io.print("got ${n}")
               n
 
         Err(_) -> 0
-    }
-}
+    end
+end
 `,
 			`import std::io
 
-pub fn f(r: Result<Int, String>) -> Int {
-    case r {
-        Ok(n) -> {
+pub fn f(r: Result<Int, String>) -> Int
+    case r
+        Ok(n) ->
             io.print("got ${n}")
             n
-        }
 
         Err(_) -> 0
-    }
-}
+    end
+end
 `,
 		},
 		{
 			"else arm", "Put the arm's body in braces",
 			`import std::io
 
-pub fn f(r: Result<Int, String>) -> Int {
-    Ok(n) = r else {
+pub fn f(r: Result<Int, String>) -> Int
+    Ok(n) = r else
         Err(msg) ->
             io.print(msg)
             0
-    }
+    end
 
     n
-}
+end
 `,
 			`import std::io
 
-pub fn f(r: Result<Int, String>) -> Int {
-    Ok(n) = r else {
-        Err(msg) -> {
+pub fn f(r: Result<Int, String>) -> Int
+    Ok(n) = r else
+        Err(msg) ->
             io.print(msg)
             0
-        }
-    }
+    end
 
     n
-}
+end
 `,
 		},
 		{
 			"lambda argument", "Put the lambda's body in braces",
 			`import std::io
 
-pub fn f(xs: List<Int>) -> Int {
+pub fn f(xs: List<Int>) -> Int
     xs
     |> Iter.reduce(0, fn acc, x ->
         io.print("x")
         acc + x)
-}
+end
 `,
 			`import std::io
 
-pub fn f(xs: List<Int>) -> Int {
+pub fn f(xs: List<Int>) -> Int
     xs
-    |> Iter.reduce(0, fn acc, x -> {
+    |> Iter.reduce(0, fn acc, x ->
         io.print("x")
         acc + x
-    })
-}
+    end)
+end
 `,
 		},
 		{
 			"lambda argument closed below", "Put the lambda's body in braces",
 			`import std::io
 
-pub fn f(xs: List<Int>) {
+pub fn f(xs: List<Int>)
     xs
     |> Iter.each(fn x ->
         io.print("x")
         io.print("${x}")
     )
-}
+end
 `,
 			`import std::io
 
-pub fn f(xs: List<Int>) {
+pub fn f(xs: List<Int>)
     xs
-    |> Iter.each(fn x -> {
+    |> Iter.each(fn x ->
         io.print("x")
         io.print("${x}")
-    })
-}
+    end)
+end
 `,
 		},
 		{
 			"doc comment run", "Use `//` comments",
-			`pub fn f(text: String) -> Int {
+			`pub fn f(text: String) -> Int
     /// if text == "" { 0 }
     /// else
     String.length(text)
-}
+end
 `,
-			`pub fn f(text: String) -> Int {
+			`pub fn f(text: String) -> Int
     // if text == "" { 0 }
     // else
     String.length(text)
-}
+end
 `,
 		},
 		{
 			"prompt before a statement", "Use `//` comments",
-			`pub fn f(x: Int) -> Int {
+			`pub fn f(x: Int) -> Int
     //! assert f(1) == 1
     x
-}
+end
 `,
-			`pub fn f(x: Int) -> Int {
+			`pub fn f(x: Int) -> Int
     // assert f(1) == 1
     x
-}
+end
 `,
 		},
 		{
 			"another language's binding", "Remove `let`",
-			"pub fn f() -> Int {\n    let x = 1\n    x\n}\n",
-			"pub fn f() -> Int {\n    x = 1\n    x\n}\n",
+			"pub fn f() -> Int\n    let x = 1\n    x\nend\n",
+			"pub fn f() -> Int\n    x = 1\n    x\nend\n",
 		},
 		{
 			"a method call", "Call `Iter.count`",
-			"pub fn f(xs: List<Int>) -> Int {\n    xs.len()\n}\n",
-			"pub fn f(xs: List<Int>) -> Int {\n    Iter.count(xs)\n}\n",
+			"pub fn f(xs: List<Int>) -> Int\n    xs.len()\nend\n",
+			"pub fn f(xs: List<Int>) -> Int\n    Iter.count(xs)\nend\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -256,7 +253,7 @@ pub fn f(xs: List<Int>) {
 // A parse error with no fix gets none.
 func TestParseFix_NoneForOtherErrors(t *testing.T) {
 	s := NewServer()
-	src := "pub fn f() -> Int {\n    1 +\n}\n"
+	src := "pub fn f() -> Int\n    1 +\nend\n"
 	for _, title := range []string{"Put the arm's body in braces", "Put the lambda's body in braces", "Use `//` comments"} {
 		if got := parseFixActions(t, s, src, title); len(got) != 0 {
 			t.Errorf("offered %q for an unrelated error", title)

@@ -9,13 +9,13 @@ import (
 
 const irHoleDisplaySource = `import std::io
 
-fn main() {
+fn main()
   io.print(Maybe.to_string(None))
   io.print(Maybe.to_string(Some(4)))
   io.print(Display.to_string(Err("x")))
   c = Ok(3)
   io.print("${c}")
-}
+end
 `
 
 // A type argument inference leaves open under a bound Unit lacks is closed
@@ -59,10 +59,10 @@ func TestIRHoleCall_ASolvedTypeWithNoImplIsRejected(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `import std::io
 
-fn main() {
+fn main()
   x: Maybe<(Int) -> Int> = None
   io.print(Maybe.hash(x))
-}
+end
 `
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
 		t.Fatal(err)
@@ -85,11 +85,11 @@ fn main() {
 
 const irHoleCompareSource = `import std::io
 
-fn main() {
+fn main()
   io.inspect(Iter.min([]))
   io.inspect(Iter.max([]))
   io.inspect(Iter.min([3, 1, 2]))
-}
+end
 `
 
 // `Iter.min([])` leaves T unconstrained: the callee makes no value of T for
@@ -128,10 +128,10 @@ func TestIRHoleCall_ASolvedUnitIsNotComparable(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `import std::io
 
-fn main() {
+fn main()
   xs: List<Unit> = []
   io.inspect(Iter.min(xs))
-}
+end
 `
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
 		t.Fatal(err)

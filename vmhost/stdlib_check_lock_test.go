@@ -19,9 +19,9 @@ func TestStdlibCheck_RunsBesideALowering(t *testing.T) {
 	}
 	pinStdlibEnv(t)
 	programs := []string{
-		"import {\n    std::csv\n    std::io\n}\n\nfn main() {\n    io.print(csv.decode(\"a,b\\n1,2\\n\"))\n}\n",
-		"import {\n    std::io\n    std::xml\n}\n\nfn main() {\n    io.print(xml.xml_namespace())\n}\n",
-		"import {\n    std::io\n    std::url\n}\n\nfn main() {\n    io.print(url.escape_query(\"a b\"))\n}\n",
+		"import\n    std::csv\n    std::io\nend\n\nfn main()\n    io.print(csv.decode(\"a,b\\n1,2\\n\"))\nend\n",
+		"import\n    std::io\n    std::xml\nend\n\nfn main()\n    io.print(xml.xml_namespace())\nend\n",
+		"import\n    std::io\n    std::url\nend\n\nfn main()\n    io.print(url.escape_query(\"a b\"))\nend\n",
 	}
 	src, ok := std.ReadFile("regex")
 	if !ok {

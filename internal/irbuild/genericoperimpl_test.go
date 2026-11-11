@@ -10,41 +10,41 @@ import "testing"
 func TestIRGenericOperImpl_UserType(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-struct Box<T> {
+struct Box<T>
     items: List<T>
-}
+end
 
-impl Add<T, Box<T>> for Box<T> {
-    fn add(b: Box<T>, rhs: T) -> Box<T> {
+impl Add<T, Box<T>> for Box<T>
+    fn add(b: Box<T>, rhs: T) -> Box<T>
         Box{items: b.items + [rhs]}
-    }
-}
+    end
+end
 
-fn grow<T>(b: Box<T>, x: T) -> Box<T> {
+fn grow<T>(b: Box<T>, x: T) -> Box<T>
     b + x
-}
+end
 
-fn main() {
+fn main()
     io.print((Box{items: [1]} + 2).items)
     io.print((Box{items: ["a"]} + "b").items)
     io.print(grow(Box{items: [True]}, False).items)
-}
+end
 `, "[1, 2]\n[a, b]\n[True, False]\n")
 }
 
 func TestIRGenericOperImpl_StdSet(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-fn plus<T>(a: Set<T>, b: Set<T>) -> Set<T> where T: Hashable {
+fn plus<T>(a: Set<T>, b: Set<T>) -> Set<T> where T: Hashable
     a + b
-}
+end
 
-fn left() -> Set<Int> {
+fn left() -> Set<Int>
     io.print("left")
     %[1, 2]
-}
+end
 
-fn main() {
+fn main()
     io.print(%[1, 2] + %[2, 3])
     io.print(%[1, 2] + %[])
     io.print(%["a"] + %["b"])
@@ -54,7 +54,7 @@ fn main() {
     io.print(Subtract.subtract(%[1, 2], %[1]))
     io.print(plus(%["x"], %["y"]))
     io.print(left() + %[3] - %[1])
-}
+end
 `, "%[1, 2, 3]\n%[1, 2]\n%[a, b]\n%[1, 3]\n%[1, 2]\n%[1, 2]\n%[2]\n%[x, y]\nleft\n%[2, 3]\n")
 }
 
@@ -64,15 +64,15 @@ fn main() {
 func TestIRGenericOperImpl_StdBareHostSibling(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-struct Point {
+struct Point
     x: Int
-}
+end
 
-fn join<T>(a: Vector<T>, b: Vector<T>) -> Vector<T> {
+fn join<T>(a: Vector<T>, b: Vector<T>) -> Vector<T>
     a + b
-}
+end
 
-fn main() {
+fn main()
     a = #[1, 2]
     io.print(a + #[3])
     io.print(Add.add(a, #[3]))
@@ -80,7 +80,7 @@ fn main() {
     io.print(join(#[True], #[False]))
     io.print(Vector.length(#[Point{x: 1}] + #[Point{x: 2}]))
     io.print(Add.add([1], [2]))
-}
+end
 `, "#[1, 2, 3]\n#[1, 2, 3]\n#[x, y, z]\n#[True, False]\n2\n[1, 2]\n")
 }
 
@@ -89,17 +89,17 @@ fn main() {
 func TestIRGenericOperImpl_StdMap(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-struct Point {
+struct Point
     x: Int
-}
+end
 
 derive Hashable for Point
 
-fn merged<K, V>(a: Map<K, V>, b: Map<K, V>) -> Map<K, V> {
+fn merged<K, V>(a: Map<K, V>, b: Map<K, V>) -> Map<K, V>
     a + b
-}
+end
 
-fn main() {
+fn main()
     io.print(%{"a" => 1} + %{"a" => 9, "b" => 2})
     io.print(Add.add(%{"a" => 1}, %{"b" => 2}))
     io.print(merged(%{1 => "x"}, %{2 => "y", 1 => "z"}))
@@ -107,7 +107,7 @@ fn main() {
     io.print(%{"p" => Point{x: 1}} + %{"p" => Point{x: 2}} == %{"p" => Point{x: 2}})
     e: Map<String, Int> = %{}
     io.print(e + e)
-}
+end
 `, "%{a => 9, b => 2}\n%{a => 1, b => 2}\n%{1 => z, 2 => y}\n2\nTrue\n%{}\n")
 }
 
@@ -119,7 +119,7 @@ func TestIRGenericOperImpl_InstantSubtract(t *testing.T) {
 import std::instant.Instant
 import std::io
 
-fn main() {
+fn main()
     a = Instant.from_seconds(15)
     b = Instant.from_seconds(10)
     io.print(Duration.as_nanos(a - b))
@@ -129,6 +129,6 @@ fn main() {
     io.print(Instant.to_seconds(Subtract.subtract(a, Duration.seconds(1))))
     io.print(Instant.to_seconds(a + Duration.seconds(1)))
     io.print(b + (a - b) == a)
-}
+end
 `, "5000000000\n-5000000000\n10\n5000000000\n14\n16\nTrue\n")
 }

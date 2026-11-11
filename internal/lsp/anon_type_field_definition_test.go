@@ -20,45 +20,45 @@ import (
 // the type's field even where the body returns a literal labelling it too.
 const anonTypeRoutes = `pub typealias Row {id: Int, tag: String}
 
-pub struct Holder {
+pub struct Holder
     inner: {id: Int, note: String}
-}
+end
 
-pub struct Box<T> {
+pub struct Box<T>
     value: T
-}
+end
 
 pub once settings: {port: Int} = {port: 80}
 
-pub fn make(id: Int) -> {id: Int, label: String} {
+pub fn make(id: Int) -> {id: Int, label: String}
     {id:, label: "x"}
-}
+end
 
-pub fn take(p: {id: Int, size: Int}) -> Int {
+pub fn take(p: {id: Int, size: Int}) -> Int
     p.size
-}
+end
 
-pub fn row() -> Row {
+pub fn row() -> Row
     {id: 1, tag: "t"}
-}
+end
 
-pub fn holder() -> Holder {
+pub fn holder() -> Holder
     Holder{inner: {id: 1, note: "n"}}
-}
+end
 
-pub fn boxed() -> Box<{id: Int, code: Int}> {
+pub fn boxed() -> Box<{id: Int, code: Int}>
     Box{value: {id: 1, code: 2}}
-}
+end
 `
 
 const anonTypeMain = `import std::io
 import routes
 
-fn shown(r: routes.Row) -> String {
+fn shown(r: routes.Row) -> String
     r.tag
-}
+end
 
-fn main() {
+fn main()
     io.print(routes.make(1).label)
     io.print(routes.row().tag)
     io.print(routes.holder().inner.note)
@@ -69,7 +69,7 @@ fn main() {
     m = routes.make(2)
     io.print(m.label)
     io.print("${routes.row().id} ${routes.make(3).id}")
-}
+end
 `
 
 func anonTypeProject(t *testing.T, openRoutes bool) (s *Server, mainURI, routesURI string) {

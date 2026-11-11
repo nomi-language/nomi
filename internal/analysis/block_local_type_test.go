@@ -58,22 +58,24 @@ func TestBlockLocalType_SameNamedStructsResolveFieldsToTheDeclarationInScope(t *
 // and its inner blocks, and nowhere else.
 func TestBlockLocalType_IsKnownToAnnotationsInItsBlockOnly(t *testing.T) {
 	errs := checkWithStdlib(`
-fn main() {
-  inner = {
+fn main()
+  inner = begin
     type Meters Int
     m: Meters = Meters(3)
-    f = fn d: Meters = Meters(1) -> case d { Meters(n) -> n }
+    f = fn d: Meters = Meters(1) -> case d
+        Meters(n) -> n
+    end
     g: (Meters) -> Int = fn Meters(n) -> n
-    _ = {
+    _ = begin
       n: Meters = m
       n
-    }
+    end
     f(m) + g(m)
-  }
+  end
   _ = inner
   outside: Meters = 1
   _ = outside
-}
+end
 `)
 	var got []string
 	for _, e := range errs {

@@ -22,29 +22,29 @@ const loadCounter = `import std::io
 
 once greeting = make_greeting()
 
-fn make_greeting() -> String {
+fn make_greeting() -> String
     io.print("counter booted")
     "Hello"
-}
+end
 
-export fn add(a: Int, b: Int) -> Int {
+export fn add(a: Int, b: Int) -> Int
     a + b
-}
+end
 
-export fn greet(name: String) -> String {
+export fn greet(name: String) -> String
     "${greeting}, ${name}!"
-}
+end
 `
 
 const loadWords = `import std::io
 
-fn main() {
+fn main()
     io.print("words main ran")
-}
+end
 
-export fn shout(text: String) -> String {
+export fn shout(text: String) -> String
     String.uppercase(text)
-}
+end
 `
 
 // wasmMemoryMinimum is the initial size in bytes the module's memory
@@ -96,7 +96,7 @@ func TestBuildCommand_ReactorLoadsOneProgramPerInstance(t *testing.T) {
 	}
 	mustWrite(t, filepath.Join(dir, "counter.nomi"), loadCounter)
 	mustWrite(t, filepath.Join(dir, "words.nomi"), loadWords)
-	mustWrite(t, filepath.Join(dir, "lib.nomi"), "export fn twice(n: Int) -> Int {\n    n * 2\n}\n")
+	mustWrite(t, filepath.Join(dir, "lib.nomi"), "export fn twice(n: Int) -> Int\n    n * 2\nend\n")
 	nomi("build-vm", "--reactor", "--target", "wasip1/wasm", "-o", "reactor.wasm")
 	nomi("build-vm", "--reactor", "-o", "vm-reactor.wasm")
 	nomi("build-vm", "--reactor", "--no-network", "--target", "wasip1/wasm", "-o", "reactor-nonet.wasm")
@@ -223,42 +223,42 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const reactor = await WebAssembly.compile(await readFile(reactorPath));
 
-async function start(module) {
+async function start(module)
   const wasi = new WASI({ version: "preview1", args: [], env: {}, stdout: 2, returnOnExit: true });
   const instance = await WebAssembly.instantiate(module, wasi.getImportObject());
   wasi.initialize(instance);
   return instance.exports;
-}
+end
 
-function put(x, bytes) {
+function put(x, bytes)
   const ptr = x.nomi_alloc(bytes.length) >>> 0;
   new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
   return [ptr, bytes.length];
-}
+end
 
-function answer(x, packed) {
+function answer(x, packed)
   packed = BigInt.asUintN(64, packed);
   const ptr = Number(packed >> 32n), len = Number(packed & 0xffffffffn);
   const text = decoder.decode(new Uint8Array(x.memory.buffer, ptr, len).slice());
   x.nomi_free(ptr, len);
   return text;
-}
+end
 
-function load(x, bytes) {
+function load(x, bytes)
   const [ptr, len] = put(x, bytes);
   const result = answer(x, x.nomi_load(ptr, len));
   x.nomi_free(ptr, len);
   return result;
-}
+end
 
-function call(x, name, args) {
+function call(x, name, args)
   const [namePtr, nameLen] = put(x, encoder.encode(name));
   const [argsPtr, argsLen] = put(x, encoder.encode(JSON.stringify(args)));
   const result = answer(x, x.nomi_call(namePtr, nameLen, argsPtr, argsLen));
   x.nomi_free(namePtr, nameLen);
   x.nomi_free(argsPtr, argsLen);
   return result;
-}
+end
 
 const say = (label, text) => writeSync(1, label + ": " + text + "\n");
 const counter = await readFile(counterPath);

@@ -14,7 +14,7 @@ import (
 func TestOpenLiteralElems_MapsRun(t *testing.T) {
 	src := `import std::io
 
-fn main() {
+fn main()
     a = %{Some(1) => 1, None => 2}
     b: Map<Maybe<Int>, Int> = %{Some(1) => 1, None => 2}
     c = %{None => 1, Some(2) => 3}
@@ -29,7 +29,7 @@ fn main() {
     io.print(Debug.inspect((e, f, g)))
     io.print(Debug.inspect((h, i, l)))
     io.print("${Map.get(a, None)} ${Map.get(e, 1)}")
-}
+end
 `
 	want := strings.Join([]string{
 		"(%{Some(1) => 1, None => 2}, %{Some(1) => 1, None => 2}, %{None => 1, Some(2) => 3}, %{1 => None, 2 => Some(1)})",
@@ -53,21 +53,21 @@ fn main() {
 func TestOpenLiteralElems_SetsAndVectorsRun(t *testing.T) {
 	src := `import std::io
 
-struct Circle {
+struct Circle
   r: Int
-}
+end
 
-enum Shape {
+enum Shape
   embeds Circle
   Dot
-}
+end
 
 derive Equatable for Circle
 derive Hashable for Circle
 derive Equatable for Shape
 derive Hashable for Shape
 
-fn main() {
+fn main()
     a = %[[], [1]]
     b = #[[1], []]
     c: Set<List<Int>> = %[[], [1]]
@@ -93,7 +93,7 @@ fn main() {
     io.print(Debug.inspect((m, n, o)))
     io.print(Debug.inspect((p, q)))
     io.print("${Set.contains(a, [])} ${Set.contains(i, %[[1]])} ${Vector.get(b, 1)}")
-}
+end
 `
 	want := strings.Join([]string{
 		"(%[[], [1]], #[[1], []], %[[], [1]], #[[], [1]])",
@@ -121,15 +121,15 @@ fn main() {
 func TestOpenLiteralElems_NestedEmptyCollectionsRun(t *testing.T) {
 	src := `import std::io
 
-struct P {
+struct P
   a: List<Int>
-}
+end
 
-struct Box<T> {
+struct Box<T>
   v: T
-}
+end
 
-fn main() {
+fn main()
     a = #[(1, []), (2, [3])]
     b = [[], [[]], [[1]]]
     c = %{1 => (None, []), 2 => (Some(1), [2])}
@@ -150,11 +150,11 @@ fn main() {
     io.print(Debug.inspect((h, i, j, k)))
     io.print(Debug.inspect((l, m, n, o)))
     io.print("${a == #[(1, []), (2, [3])]} ${Set.contains(h, (1, []))} ${Map.get(m, (2, [3]))}")
-    case b {
+    case b
         [[], [[]], [[x]]] -> io.print("${x}")
         _ -> io.print("no")
-    }
-}
+    end
+end
 `
 	want := strings.Join([]string{
 		`(#[(1, []), (2, [3])], [[], [[]], [[1]]], %{1 => (None, []), 2 => (Some(1), [2])})`,

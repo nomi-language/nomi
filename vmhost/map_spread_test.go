@@ -14,16 +14,16 @@ import (
 func TestMapSpread_Runs(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-struct Settings {
+struct Settings
     name: String
     prefs: Map<String, String>
-}
+end
 
-fn with_entry<K, V>(m: Map<K, V>, k: K, v: V) -> Map<K, V> {
+fn with_entry<K, V>(m: Map<K, V>, k: K, v: V) -> Map<K, V>
     %{..m, k => v}
-}
+end
 
-fn main() {
+fn main()
     base = %{"a" => 1, "b" => 2}
     io.print(%{..base, "c" => 3})
     io.print(%{..base, "a" => 10})
@@ -46,7 +46,7 @@ fn main() {
     io.print(%{..%{}, "a" => 1})
     piped = base |> then fn m -> %{..m, "p" => 9}
     io.print(piped)
-}
+end
 `)
 	want := `%{a => 1, b => 2, c => 3}
 %{a => 10, b => 2}
@@ -70,16 +70,16 @@ fn main() {
 
 // In an assertion, both a passing and a failing one.
 func TestMapSpread_InAnAssertion(t *testing.T) {
-	p, err := vmhost.LoadSource("main_test.nomi", `test "spread equals merge" {
+	p, err := vmhost.LoadSource("main_test.nomi", `test "spread equals merge"
     m = %{"a" => 1, "b" => 2}
     assert %{..m, "b" => 5} == Map.merge(m, %{"b" => 5})
     assert %{..m, "c" => 3} == m + %{"c" => 3}
-}
+end
 
-test "spread replaces" {
+test "spread replaces"
     m = %{"a" => 1}
     assert %{..m, "a" => 2} == m
-}
+end
 `)
 	if err != nil {
 		t.Fatalf("the front end rejects the program: %v", err)

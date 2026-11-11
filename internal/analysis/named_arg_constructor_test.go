@@ -18,25 +18,25 @@ import (
 // "no parameter named" at the name.
 
 const namedCtorDecls = `
-enum Shape {
+enum Shape
   Sq Int
   Pair (Int, Int)
   Rect {w: Int, h: Int}
   embeds Id
-}
+end
 
-enum Box<T> {
+enum Box<T>
   Full T
   Empty
-}
+end
 
 type Id Int
 
 type Two (Int, String)
 
-struct Point {
+struct Point
   x: Int
-}
+end
 `
 
 const (
@@ -46,74 +46,74 @@ const (
 
 func TestNamedArgToConstructor_IsAnError(t *testing.T) {
 	for _, tc := range []struct{ name, src, at, hint string }{
-		{"Some with an expected type", `fn f() -> Maybe<Int> {
+		{"Some with an expected type", `fn f() -> Maybe<Int>
   Some(l: 1)
-}`, "l: 1", variantNameHint},
-		{"Some without an expected type", `fn f() {
+end`, "l: 1", variantNameHint},
+		{"Some without an expected type", `fn f()
   x = Some(l: 1)
   _ = x
-}`, "l: 1", variantNameHint},
-		{"Ok", `fn f() -> Result<Int, String> {
+end`, "l: 1", variantNameHint},
+		{"Ok", `fn f() -> Result<Int, String>
   Ok(v: 1)
-}`, "v: 1", variantNameHint},
-		{"Err", `fn f() -> Result<Int, String> {
+end`, "v: 1", variantNameHint},
+		{"Err", `fn f() -> Result<Int, String>
   Err(e: "x")
-}`, `e: "x"`, variantNameHint},
-		{"a user variant", `fn f() -> Shape {
+end`, `e: "x"`, variantNameHint},
+		{"a user variant", `fn f() -> Shape
   Shape.Sq(n: 1)
-}`, "n: 1", variantNameHint},
-		{"a dot variant", `fn f() -> Shape {
+end`, "n: 1", variantNameHint},
+		{"a dot variant", `fn f() -> Shape
   .Sq(n: 1)
-}`, "n: 1", variantNameHint},
-		{"a tuple-payload variant, flat", `fn f() -> Shape {
+end`, "n: 1", variantNameHint},
+		{"a tuple-payload variant, flat", `fn f() -> Shape
   Shape.Pair(a: 1, 2)
-}`, "a: 1", variantNameHint},
-		{"a tuple-payload variant, whole", `fn f() -> Shape {
+end`, "a: 1", variantNameHint},
+		{"a tuple-payload variant, whole", `fn f() -> Shape
   Shape.Pair(a: (1, 2))
-}`, "a: (1, 2)", variantNameHint},
-		{"a generic variant", `fn f() -> Box<Int> {
+end`, "a: (1, 2)", variantNameHint},
+		{"a generic variant", `fn f() -> Box<Int>
   Box.Full(v: 1)
-}`, "v: 1", variantNameHint},
-		{"a named placeholder", `fn f() -> (Int) -> Maybe<Int> {
+end`, "v: 1", variantNameHint},
+		{"a named placeholder", `fn f() -> (Int) -> Maybe<Int>
   &Some(l: &1)
-}`, "l: &1", variantNameHint},
-		{"a pipe", `fn f() -> Maybe<Int> {
+end`, "l: &1", variantNameHint},
+		{"a pipe", `fn f() -> Maybe<Int>
   1 |> then &Some(l: &1)
-}`, "l: &1", variantNameHint},
+end`, "l: &1", variantNameHint},
 		{"the fuzzer's Assertable impl", `import std::assertions.{Assertable, AssertionDetails}
-struct Same {
+struct Same
   a: Int
   b: Int
-}
-impl Assertable for Same {
-  fn failure(s: Same) -> Maybe<AssertionDetails> {
-    if s.a == s.b {
+end
+impl Assertable for Same
+  fn failure(s: Same) -> Maybe<AssertionDetails>
+    if s.a == s.b then
       None
-    } else {
+    else
       Some(l: AssertionDetails{
         reason: "values were not equal",
       })
-    }
-  }
-}`, "l: AssertionDetails", variantNameHint},
-		{"a distinct", `fn f() -> Id {
+    end
+  end
+end`, "l: AssertionDetails", variantNameHint},
+		{"a distinct", `fn f() -> Id
   Id(n: 5)
-}`, "n: 5", distinctNameHint},
-		{"a tuple distinct", `fn f() -> Two {
+end`, "n: 5", distinctNameHint},
+		{"a tuple distinct", `fn f() -> Two
   Two(t: (1, "x"))
-}`, `t: (1, "x")`, distinctNameHint},
-		{"an embedded distinct", `fn f() -> Shape {
+end`, `t: (1, "x")`, distinctNameHint},
+		{"an embedded distinct", `fn f() -> Shape
   Shape.Id(n: 3)
-}`, "n: 3", distinctNameHint},
-		{"a struct's call form", `fn f() -> Point {
+end`, "n: 3", distinctNameHint},
+		{"a struct's call form", `fn f() -> Point
   Point(p: {x: 1})
-}`, "p: {x: 1}", "a struct's call form takes one record with the fields in it; write Point({...}) or Point{...}"},
+end`, "p: {x: 1}", "a struct's call form takes one record with the fields in it; write Point({...}) or Point{...}"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := namedCtorDecls + tc.src + "\nfn main() {\n}\n"
+			src := namedCtorDecls + tc.src + "\nfn main() end\n"
 			if strings.HasPrefix(tc.src, "import ") {
 				imp, rest, _ := strings.Cut(tc.src, "\n")
-				src = imp + "\n" + namedCtorDecls + rest + "\nfn main() {\n}\n"
+				src = imp + "\n" + namedCtorDecls + rest + "\nfn main() end\n"
 			}
 			_, errs := checkSourceWithStdlib(src)
 			expectNamedArgError(t, src, errs, tc.at, tc.hint)
@@ -124,11 +124,10 @@ impl Assertable for Same {
 // A struct-shaped variant keeps its own message: it has no positional form,
 // named or not.
 func TestNamedArgToConstructor_StructVariantNamesItsForms(t *testing.T) {
-	src := namedCtorDecls + `fn f() -> Shape {
+	src := namedCtorDecls + `fn f() -> Shape
   Shape.Rect(w: 1, h: 2)
-}
-fn main() {
-}
+end
+fn main() end
 `
 	_, errs := checkSourceWithStdlib(src)
 	line, col := lineColOf(t, src, "Rect(w")
@@ -141,10 +140,10 @@ fn main() {
 	t.Fatalf("want %q at %d:%d, got:\n%s", want, line, col, errorList(errs))
 }
 
-const namedCtorShapes = `pub enum Shape {
+const namedCtorShapes = `pub enum Shape
   Sq Int
   Dot
-}
+end
 `
 
 // A variant imported by name, or under an alias, is the same constructor.
@@ -155,9 +154,9 @@ func TestNamedArgToConstructor_ImportedVariant(t *testing.T) {
 		{"file-qualified", "import shapes", "shapes.Shape.Sq(n: 1)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := tc.imp + "\nimport shapes.Shape\n\nfn f() -> Shape {\n  " + tc.call + "\n}\n\nfn main() {\n}\n"
+			src := tc.imp + "\nimport shapes.Shape\n\nfn f() -> Shape\n  " + tc.call + "\n}\n\nfn main()\nend\n"
 			if tc.imp == "import shapes" {
-				src = tc.imp + "\n\nfn f() -> shapes.Shape {\n  " + tc.call + "\n}\n\nfn main() {\n}\n"
+				src = tc.imp + "\n\nfn f() -> shapes.Shape\n  " + tc.call + "\n}\n\nfn main()\nend\n"
 			}
 			_, errs := checkProjectWithFiles(t, src, map[string]string{"shapes.nomi": namedCtorShapes})
 			expectNamedArgError(t, src, errs, "n: 1", variantNameHint)
@@ -167,7 +166,7 @@ func TestNamedArgToConstructor_ImportedVariant(t *testing.T) {
 
 // The positional forms still check, with no error and a typed result.
 func TestNamedArgToConstructor_PositionalStillChecks(t *testing.T) {
-	_, errs := checkSourceWithStdlib(namedCtorDecls + `fn main() {
+	_, errs := checkSourceWithStdlib(namedCtorDecls + `fn main()
   a: Maybe<Int> = Some(1)
   b: Result<Int, String> = Ok(1)
   c: Shape = .Sq(1)
@@ -180,7 +179,7 @@ func TestNamedArgToConstructor_PositionalStillChecks(t *testing.T) {
   j: Shape = Shape.Id(3)
   k: Point = Point({x: 1})
   _ = (a, b, c, d, e, f(1), g, h, i, j, k)
-}
+end
 `)
 	expectNoStdlibErrors(t, errs)
 }
@@ -215,18 +214,18 @@ func expectNamedArgError(t *testing.T, src string, errs []analysis.TypeError, at
 // and the IR builder declined them.
 func TestNamedArgToInterfaceFunction_ChecksTheName(t *testing.T) {
 	for _, tc := range []struct{ name, src, at string }{
-		{"Struct.update", `fn f(p: Point) -> Point {
+		{"Struct.update", `fn f(p: Point) -> Point
   Struct.update(p, patch: {x: 2})
-}`, "patch: {x: 2}"},
-		{"Display.to_string", `fn f() -> String {
+end`, "patch: {x: 2}"},
+		{"Display.to_string", `fn f() -> String
   Display.to_string(v: 1)
-}`, "v: 1"},
-		{"a bounded type parameter", `fn f<T>(x: T) -> String where T: Display {
+end`, "v: 1"},
+		{"a bounded type parameter", `fn f<T>(x: T) -> String where T: Display
   T.to_string(v: x)
-}`, "v: x"},
+end`, "v: x"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := namedCtorDecls + tc.src + "\nfn main() {\n}\n"
+			src := namedCtorDecls + tc.src + "\nfn main() end\n"
 			_, errs := checkSourceWithStdlib(src)
 			line, col := lineColOf(t, src, tc.at)
 			want := "no parameter named '" + tc.at[:strings.Index(tc.at, ":")] + "'"
@@ -239,16 +238,16 @@ func TestNamedArgToInterfaceFunction_ChecksTheName(t *testing.T) {
 				want, line, col, errorList(errs))
 		})
 	}
-	_, errs := checkSourceWithStdlib(namedCtorDecls + `fn show<T>(x: T) -> String where T: Display {
+	_, errs := checkSourceWithStdlib(namedCtorDecls + `fn show<T>(x: T) -> String where T: Display
   T.to_string(value: x)
-}
-fn main() {
+end
+fn main()
   p = Point{x: 1}
   a: Point = Struct.update(p, updates: {x: 2})
   b: Point = Struct.update(updates: {x: 3}, original: p)
   c: String = Display.to_string(value: 4)
   _ = (a, b, c, show(5))
-}
+end
 `)
 	expectNoStdlibErrors(t, errs)
 }

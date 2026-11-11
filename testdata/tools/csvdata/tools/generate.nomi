@@ -44,10 +44,10 @@ fn main() -> Result<Unit, String>
         ${header}
         import csvdata
 
-        test "generated tables are current" {
+        test "generated tables are current"
             assert csvdata.inputs_digest("data")
                 == Ok("${digest}")
-        }
+        end
         """
 
     changed = stale([("tables.nomi", tables_file), ("tables_test.nomi", test_file)])
@@ -124,12 +124,12 @@ fn table(path: String) -> Result<String, String>
     Ok(
         """
         /// The `${value_name}` of each `${key_name}` in ${path}.
-        pub fn ${name}(${key_name}: ${key_type}) -> Maybe<${value_type}> {
-            case ${key_name} {
+        pub fn ${name}(${key_name}: ${key_type}) -> Maybe<${value_type}>
+            case ${key_name}
         ${cases}
                 _ -> None
-            }
-        }
+            end
+        end
         """
     )
 end

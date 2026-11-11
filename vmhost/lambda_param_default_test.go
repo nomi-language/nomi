@@ -11,12 +11,12 @@ import "testing"
 func TestLambdaParamDefault_DestructuringPatternsRun(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-struct Point {
+struct Point
     x: Int
     y: Int
-}
+end
 
-fn main() {
+fn main()
     f = fn (a, b): (Int, Int) = (1, 2) -> a + b
     io.inspect(f())
     io.inspect(f((10, 20)))
@@ -39,24 +39,24 @@ fn main() {
     io.inspect(r)
     q = [1, 2, 3] |> Iter.reduce(Point{x: 0, y: 1}, fn Point{x:, y:}, v -> Point{x: x + v, y: y * (v + 1)})
     io.inspect(q)
-    w = [1, 2] |> Iter.reduce((0, (100, 0)), fn (s, (lo, hi)), v -> (s + v, (if v < lo { v } else { lo }, if v > hi { v } else { hi })))
+    w = [1, 2] |> Iter.reduce((0, (100, 0)), fn (s, (lo, hi)), v -> (s + v, (if v < lo then v else lo, if v > hi then v else hi)))
     io.inspect(w)
-    l = Iter.loop((5, 1), fn (n, acc): (Int, Int) -> {
-        if n == 0 { break (n, acc) }
+    l = Iter.loop((5, 1), fn (n, acc): (Int, Int) ->
+        if n == 0 then break (n, acc)
         (n - 1, acc * n)
-    })
+    end)
     io.inspect(l)
-    m = Iter.loop(Point{x: 0, y: 0}, fn Point{x:, y:} -> {
-        if x == 3 { break Point{x:, y:} }
+    m = Iter.loop(Point{x: 0, y: 0}, fn Point{x:, y:} ->
+        if x == 3 then break Point{x:, y:}
         Point{x: x + 1, y: y + x}
-    })
+    end)
     io.inspect(m)
-    o = Iter.loop((0, (0, 1)), fn (i, (a, b)) -> {
-        if i == 10 { break (i, (a, b)) }
+    o = Iter.loop((0, (0, 1)), fn (i, (a, b)) ->
+        if i == 10 then break (i, (a, b))
         (i + 1, (b, a + b))
-    })
+    end)
     io.inspect(o)
-}
+end
 `)
 	want := `3
 30

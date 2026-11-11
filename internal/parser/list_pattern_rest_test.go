@@ -23,7 +23,7 @@ func TestListPatternRest_MayBeBare(t *testing.T) {
 		if _, wild := lp.TailSpread.(*ast.WildcardPattern); rest == ".." && !wild {
 			t.Errorf("[ce, ..]: rest is %T, want the wildcard", lp.TailSpread)
 		}
-		parse(t, "fn f(xs: List<Int>) -> Int {\n    [ce, "+rest+"] = xs else { return 0 }\n    ce\n}\n")
+		parse(t, "fn f(xs: List<Int>) -> Int\n    [ce, "+rest+"] = xs else { return 0 }\n    ce\n}\n")
 	}
 }
 
@@ -56,7 +56,7 @@ func TestListPatternRest_BeforeTailsIsAName(t *testing.T) {
 		"[a, ..[b], c]":     "a list pattern's `..` takes a name or nothing when elements follow it",
 		"[a, .., b, .., c]": "a list pattern takes one `..`",
 	} {
-		src := "fn f(xs: List<List<Int>>) -> Int {\n    case xs {\n        " + arm + " -> 0\n        _ -> 0\n    }\n}\n"
+		src := "fn f(xs: List<List<Int>>) -> Int\n    case xs\n        " + arm + " -> 0\n        _ -> 0\n    }\n}\n"
 		if got := parseError(t, src).Error(); !strings.Contains(got, want) {
 			t.Errorf("%s: got %q, want %q", arm, got, want)
 		}
@@ -75,7 +75,7 @@ func TestListPatternRest_DiscardIsBare(t *testing.T) {
 		"#[.._, z]":     "write `..` to ignore the rest of a vector pattern, not `.._`",
 		"%[\"a\", .._]": "write `..` to ignore the rest of a set pattern, not `.._`",
 	} {
-		src := "fn f(xs: List<Int>) -> Int {\n    case xs {\n        " + arm + " -> 0\n        _ -> 0\n    }\n}\n"
+		src := "fn f(xs: List<Int>) -> Int\n    case xs\n        " + arm + " -> 0\n        _ -> 0\n    }\n}\n"
 		if got := parseError(t, src).Error(); !strings.Contains(got, want) {
 			t.Errorf("%s: got %q, want %q", arm, got, want)
 		}

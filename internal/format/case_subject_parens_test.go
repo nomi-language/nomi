@@ -35,8 +35,8 @@ func TestFormat_CaseSubjectEndingInATypeNameKeepsParens(t *testing.T) {
 		{"(Shape) + 1", "Shape + 1"},
 	} {
 		formatsKeepingMeaning(t,
-			"fn main() {\n    a = case "+c.src+arms,
-			"fn main() {\n    a = case "+c.want+arms)
+			"fn main()\n    a = case "+c.src+arms,
+			"fn main()\n    a = case "+c.want+arms)
 	}
 }
 
@@ -44,6 +44,6 @@ func TestFormat_CaseSubjectEndingInATypeNameKeepsParens(t *testing.T) {
 // before its `{` loses its parentheses.
 func TestFormat_IfConditionTypeNameLosesParens(t *testing.T) {
 	formatsKeepingMeaning(t,
-		"fn main() {\n    a = if (Flag) { 1 } else { 2 }\n}\n",
-		"fn main() {\n    a = if Flag { 1 } else { 2 }\n}\n")
+		"fn main()\n    a = if (Flag) then 1 else 2\nend\n",
+		"fn main()\n    a = if Flag then 1 else 2\nend\n")
 }

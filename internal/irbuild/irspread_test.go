@@ -3,12 +3,12 @@ package irbuild
 import "testing"
 
 func TestIRSpread_TourStructUpdates(t *testing.T) {
-	verifyLambdaProgram(t, `struct User {
+	verifyLambdaProgram(t, `struct User
   name: String
   age: Int
-}
+end
 
-fn main() {
+fn main()
   alice = User{name: "Alice", age: 30}
   older = {..alice, age: 31}
   dbg older
@@ -30,25 +30,25 @@ fn main() {
 // value.
 func TestIRSpread_OrderAndPersistence(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-struct P {
+struct P
   x: Int
   y: Int
   label: String
-}
-fn mark(label: String, n: Int) -> Int {
+end
+fn mark(label: String, n: Int) -> Int
   io.print(label)
   n
-}
-fn base() -> P {
+end
+fn base() -> P
   io.print("base")
   P{x: 1, y: 2, label: "p"}
-}
-fn main() {
+end
+fn main()
   q = {..base(), y: mark("y", 20), x: mark("x", 10)}
   io.print(q.x + q.y)
   r = {..q, label: "r"}
   io.print(r.label)
   io.print(q.label)
-}
+end
 `, "base\ny\nx\n30\nr\np\n")
 }

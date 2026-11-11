@@ -10,52 +10,52 @@ import (
 
 // tryFromErrors declares a chain of error types, each with a `From` impl
 // from the one below it: IoError -> DiskError -> ApiError.
-const tryFromErrors = `enum IoError {
+const tryFromErrors = `enum IoError
     Closed
-}
+end
 
-enum DiskError {
+enum DiskError
     Io IoError
     Full
-}
+end
 
-enum ApiError {
+enum ApiError
     Disk DiskError
-}
+end
 
-interface Problem {
+interface Problem
     fn describe(p: self) -> String
-}
+end
 
-impl Problem for DiskError {
-    fn describe(_p: DiskError) -> String {
+impl Problem for DiskError
+    fn describe(_p: DiskError) -> String
         "disk"
-    }
-}
+    end
+end
 
-impl From<IoError> for DiskError {
-    fn from(e: IoError) -> DiskError {
+impl From<IoError> for DiskError
+    fn from(e: IoError) -> DiskError
         DiskError.Io(e)
-    }
-}
+    end
+end
 
-impl From<DiskError> for ApiError {
-    fn from(e: DiskError) -> ApiError {
+impl From<DiskError> for ApiError
+    fn from(e: DiskError) -> ApiError
         ApiError.Disk(e)
-    }
-}
+    end
+end
 
-fn io() -> Result<Int, IoError> {
+fn io() -> Result<Int, IoError>
     Err(.Closed)
-}
+end
 
-fn disk(full: Bool) -> Result<Int, DiskError> {
-    if full {
+fn disk(full: Bool) -> Result<Int, DiskError>
+    if full then
         Err(.Full)
-    } else {
+    else
         Ok(1)
-    }
-}
+    end
+end
 
 `
 
@@ -85,7 +85,7 @@ func tryOpsMarked(t *testing.T, fa *analysis.FileAnalysis, src, mark string) []*
 // program is accepted, and the `?` records the impl it applies, in the `E?`
 // spelling and as a pipe stage, with the impl's `from` as its dispatch.
 func TestTryFrom_TheImplConverts(t *testing.T) {
-	src := tryFromErrors + "fn count() -> Result<Int, ApiError> {\n    n = disk(False)? // converts\n    m = True |> disk()? // converts\n    Ok(n + m)\n}\n"
+	src := tryFromErrors + "fn count() -> Result<Int, ApiError>\n    n = disk(False)? // converts\n    m = True |> disk()? // converts\n    Ok(n + m)\nend\n"
 	fa, errs := checkSourceWithStdlib(src)
 	if len(errs) > 0 {
 		t.Fatalf("the front end rejects a `?` the From impl converts: %v", errs)
@@ -111,8 +111,8 @@ func TestTryFrom_TheImplConverts(t *testing.T) {
 // A `?` whose types agree, or whose interface-typed boundary takes the
 // error as an implementor, converts nothing: assignability is asked first.
 func TestTryFrom_AssignabilityComesFirst(t *testing.T) {
-	src := tryFromErrors + "fn same() -> Result<Int, DiskError> {\n    n = disk(True)? // plain\n    Ok(n)\n}\n\n" +
-		"fn problem() -> Result<Int, Problem> {\n    n = disk(True)? // plain\n    Ok(n)\n}\n"
+	src := tryFromErrors + "fn same() -> Result<Int, DiskError>\n    n = disk(True)? // plain\n    Ok(n)\nend\n\n" +
+		"fn problem() -> Result<Int, Problem>\n    n = disk(True)? // plain\n    Ok(n)\nend\n"
 	fa, errs := checkSourceWithStdlib(src)
 	if len(errs) > 0 {
 		t.Fatalf("the front end rejects a `?` whose boundary takes its error: %v", errs)
@@ -132,19 +132,19 @@ func TestTryFrom_AssignabilityComesFirst(t *testing.T) {
 func TestTryFrom_NoImplIsTheMismatch(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"no impl",
-			"enum Other {\n    Failed\n}\n\nfn f() -> Result<Int, Other> {\n    n = disk(True)?\n    Ok(n)\n}\n",
+			"enum Other\n    Failed\nend\n\nfn f() -> Result<Int, Other>\n    n = disk(True)?\n    Ok(n)\nend\n",
 			"`?` error type mismatch: expected Other, got DiskError (the enclosing function returns Result<Int, Other>); write `impl From<DiskError> for Other` and the `?` converts the error, or convert it before the `?` with Result.map_err"},
 		{"no chain",
-			"fn f() -> Result<Int, ApiError> {\n    n = io()?\n    Ok(n)\n}\n",
+			"fn f() -> Result<Int, ApiError>\n    n = io()?\n    Ok(n)\nend\n",
 			"`?` error type mismatch: expected ApiError, got IoError (the enclosing function returns Result<Int, ApiError>); write `impl From<IoError> for ApiError` and the `?` converts the error, or convert it before the `?` with Result.map_err"},
 		{"a variant holding the error keeps its map_err help",
-			"enum Wrapped {\n    Disk DiskError\n    Other String\n}\n\nfn f() -> Result<Int, Wrapped> {\n    n = disk(True)?\n    Ok(n)\n}\n",
+			"enum Wrapped\n    Disk DiskError\n    Other String\nend\n\nfn f() -> Result<Int, Wrapped>\n    n = disk(True)?\n    Ok(n)\nend\n",
 			"`?` error type mismatch: expected Wrapped, got DiskError (the enclosing function returns Result<Int, Wrapped>); write `impl From<DiskError> for Wrapped` and the `?` converts the error, or convert it before the `?` with Result.map_err\nhelp: wrap the error in `Wrapped.Disk`: `|> Result.map_err(Wrapped.Disk)?`"},
 		{"two std types name no impl, which would be an orphan",
-			"fn code() -> Result<Int, Int> {\n    Err(1)\n}\n\nfn f() -> Result<Int, String> {\n    n = code()?\n    Ok(n)\n}\n",
+			"fn code() -> Result<Int, Int>\n    Err(1)\nend\n\nfn f() -> Result<Int, String>\n    n = code()?\n    Ok(n)\nend\n",
 			"`?` error type mismatch: expected String, got Int (the enclosing function returns Result<Int, String>); convert the error before the `?`, for example with Result.map_err\nhelp: write the error as a String that says what failed: `|> Result.map_err(&\"...: ${&1}\")?`"},
 		{"an inferred boundary does not convert",
-			"fn f() -> Result<Int, ApiError> {\n    g = fn -> {\n        n = disk(True)?\n        Ok(n)\n    }\n    r: Result<Int, ApiError> = g()\n    r\n}\n",
+			"fn f() -> Result<Int, ApiError>\n    g = fn ->\n        n = disk(True)?\n        Ok(n)\n    end\n    r: Result<Int, ApiError> = g()\n    r\nend\n",
 			"type mismatch: expected Result<Int, ApiError>, got Result<Int, DiskError>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -160,8 +160,8 @@ func TestTryFrom_NoImplIsTheMismatch(t *testing.T) {
 // `impl From<LocalErr> for String` is not an orphan: `From`'s `E` is an
 // input, so a module's own type there admits the impl for a foreign target.
 func TestTryFrom_ALocalSourceAdmitsAForeignTarget(t *testing.T) {
-	src := "enum LocalErr {\n    Bad\n}\n\nimpl From<LocalErr> for String {\n    fn from(_e: LocalErr) -> String {\n        \"bad\"\n    }\n}\n\n" +
-		"fn local() -> Result<Int, LocalErr> {\n    Err(.Bad)\n}\n\nfn f() -> Result<Int, String> {\n    n = local()? // converts\n    Ok(n)\n}\n"
+	src := "enum LocalErr\n    Bad\nend\n\nimpl From<LocalErr> for String\n    fn from(_e: LocalErr) -> String\n        \"bad\"\n    end\nend\n\n" +
+		"fn local() -> Result<Int, LocalErr>\n    Err(.Bad)\nend\n\nfn f() -> Result<Int, String>\n    n = local()? // converts\n    Ok(n)\nend\n"
 	fa, errs := checkSourceWithStdlib(src)
 	if len(errs) > 0 {
 		t.Fatalf("the front end rejects `impl From<LocalErr> for String`: %v", errs)

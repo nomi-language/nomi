@@ -15,57 +15,57 @@ import (
 // declined the call; the same argument to a parameter with no type parameter
 // in it was rejected.
 
-const genericSlotDecls = `struct Point {
+const genericSlotDecls = `struct Point
     x: Int
-}
+end
 
-struct Size {
+struct Size
     w: Int
-}
+end
 
-fn weight<T>(pair: (Float, T)) -> Float {
+fn weight<T>(pair: (Float, T)) -> Float
     pair.first
-}
+end
 
-fn nested<T>(pair: ((Float, T), Int)) -> Float {
+fn nested<T>(pair: ((Float, T), Int)) -> Float
     pair.first.first
-}
+end
 
-fn rest<T>(pairs: List<(Float, T)>) -> Int {
+fn rest<T>(pairs: List<(Float, T)>) -> Int
     _ = pairs
     0
-}
+end
 
-fn floats<T>(xs: List<Float>, tag: T) -> T {
+fn floats<T>(xs: List<Float>, tag: T) -> T
     _ = xs
     tag
-}
+end
 
-fn maybe<T>(m: Maybe<Float>, tag: T) -> T {
+fn maybe<T>(m: Maybe<Float>, tag: T) -> T
     _ = m
     tag
-}
+end
 
-fn result<T>(r: Result<Float, T>) -> Bool {
+fn result<T>(r: Result<Float, T>) -> Bool
     Result.is_ok(r)
-}
+end
 
-fn record<T>(r: {w: Float, t: T}) -> Float {
+fn record<T>(r: {w: Float, t: T}) -> Float
     r.w
-}
+end
 
-fn first<T>(pair: (Point, T)) -> Point {
+fn first<T>(pair: (Point, T)) -> Point
     pair.first
-}
+end
 
-fn label<T>(pair: (String, T)) -> String {
+fn label<T>(pair: (String, T)) -> String
     pair.first
-}
+end
 
-fn walk<T>(xs: List<T>) -> Int {
+fn walk<T>(xs: List<T>) -> Int
     Iter.each(xs, fn _x -> 5)
     Iter.count(xs)
-}
+end
 
 `
 
@@ -75,7 +75,7 @@ func genericSlotSource(stmt string) (src string, line int) {
 	if strings.Contains(stmt, "Generator.") {
 		imports = "import std::random.Generator\n\n"
 	}
-	head := imports + genericSlotDecls + "fn main() {\n"
+	head := imports + genericSlotDecls + "fn main()\n"
 	return head + "    " + stmt + "\n    _ = x\n}\n", strings.Count(head, "\n") + 1
 }
 

@@ -160,7 +160,7 @@ func parseFirstCasePattern(t *testing.T, src string) ast.Node {
 }
 
 func TestParsePatternListSpreadSingleHead(t *testing.T) {
-	pat := parseFirstCasePattern(t, "case xs { [h, ..t] -> 1 }")
+	pat := parseFirstCasePattern(t, "case xs\n    [h, ..t] -> 1\nend")
 	lp, ok := pat.(*ast.ListPattern)
 	if !ok {
 		t.Fatalf("expected *ast.ListPattern, got %T", pat)
@@ -178,7 +178,7 @@ func TestParsePatternListSpreadSingleHead(t *testing.T) {
 }
 
 func TestParsePatternListSpreadMultipleHeads(t *testing.T) {
-	pat := parseFirstCasePattern(t, "case xs { [a, b, ..rest] -> 1 }")
+	pat := parseFirstCasePattern(t, "case xs\n    [a, b, ..rest] -> 1\nend")
 	lp, ok := pat.(*ast.ListPattern)
 	if !ok {
 		t.Fatalf("expected *ast.ListPattern, got %T", pat)
@@ -193,7 +193,7 @@ func TestParsePatternListSpreadMultipleHeads(t *testing.T) {
 }
 
 func TestParsePatternListSpreadNoHeads(t *testing.T) {
-	pat := parseFirstCasePattern(t, "case xs { [..t] -> 1 }")
+	pat := parseFirstCasePattern(t, "case xs\n    [..t] -> 1\nend")
 	lp, ok := pat.(*ast.ListPattern)
 	if !ok {
 		t.Fatalf("expected *ast.ListPattern, got %T", pat)
@@ -208,7 +208,7 @@ func TestParsePatternListSpreadNoHeads(t *testing.T) {
 }
 
 func TestParsePatternListSpreadWildcardTail(t *testing.T) {
-	pat := parseFirstCasePattern(t, "case xs { [h, ..] -> 1 }")
+	pat := parseFirstCasePattern(t, "case xs\n    [h, ..] -> 1\nend")
 	lp, ok := pat.(*ast.ListPattern)
 	if !ok {
 		t.Fatalf("expected *ast.ListPattern, got %T", pat)
@@ -219,7 +219,7 @@ func TestParsePatternListSpreadWildcardTail(t *testing.T) {
 }
 
 func TestParsePatternListSpreadTakesTrailingElements(t *testing.T) {
-	pat := parseFirstCasePattern(t, "case xs { [a, ..rest, b] -> 1 }")
+	pat := parseFirstCasePattern(t, "case xs\n    [a, ..rest, b] -> 1\nend")
 	lp, ok := pat.(*ast.ListPattern)
 	if !ok || len(lp.Heads) != 1 || len(lp.Tails) != 1 {
 		t.Fatalf("expected one head and one tail, got %#v", pat)

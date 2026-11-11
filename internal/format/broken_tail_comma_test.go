@@ -10,10 +10,10 @@ import "testing"
 func TestFormat_LastItemFitsWithItsComma(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{
-			"fn main() {\n" +
+			"fn main()\n" +
 				"    d = Config{name: \"x\", timeout_rather_long_rather_long_rather_long_rather_long_rather_long_xxx: Duration.minutes(1)}\n" +
 				"}\n",
-			"fn main() {\n" +
+			"fn main()\n" +
 				"    d = Config{\n" +
 				"        name: \"x\",\n" +
 				"        timeout_rather_long_rather_long_rather_long_rather_long_rather_long_xxx: Duration.minutes(\n" +
@@ -24,10 +24,10 @@ func TestFormat_LastItemFitsWithItsComma(t *testing.T) {
 		},
 		// One column narrower it fits, comma and all.
 		{
-			"fn main() {\n" +
+			"fn main()\n" +
 				"    c = Config{name: \"x\", timeout_rather_long_rather_long_rather_long_rather_long_rather_long_xx: Duration.minutes(1)}\n" +
 				"}\n",
-			"fn main() {\n" +
+			"fn main()\n" +
 				"    c = Config{\n" +
 				"        name: \"x\",\n" +
 				"        timeout_rather_long_rather_long_rather_long_rather_long_rather_long_xx: Duration.minutes(1),\n" +
@@ -35,14 +35,14 @@ func TestFormat_LastItemFitsWithItsComma(t *testing.T) {
 				"}\n",
 		},
 		{
-			"fn failure(assertion: EqualsAssertion) -> Maybe<AssertionDetails> {\n" +
+			"fn failure(assertion: EqualsAssertion) -> Maybe<AssertionDetails>\n" +
 				"    Some(AssertionDetails{\n" +
 				"        reason: \"values were not equal\",\n" +
 				"        details_rather_long: [AssertionDetail{ label: \"expected\", value_rather_long_rather_long_rather_long_rather_: Debug.inspect(assertion.expected),\n" +
 				"        }],\n" +
 				"    })\n" +
 				"}\n",
-			"fn failure(assertion: EqualsAssertion) -> Maybe<AssertionDetails> {\n" +
+			"fn failure(assertion: EqualsAssertion) -> Maybe<AssertionDetails>\n" +
 				"    Some(AssertionDetails{\n" +
 				"        reason: \"values were not equal\",\n" +
 				"        details_rather_long: [\n" +

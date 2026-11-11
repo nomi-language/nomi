@@ -116,7 +116,9 @@ func TestMapLiteral_TypePrefixed_TupleKey(t *testing.T) {
 // case <composite-keyed map literal> { branches } — the case-scrutinee
 // detection site. The map literal is the case *value*, not ad-hoc conditionals.
 func TestMapLiteral_CaseScrutinee_TupleKey(t *testing.T) {
-	expr := parseExpr(t, `case %{(1, 2) => "v"} { _ -> 1 }`)
+	expr := parseExpr(t, `case %{(1, 2) => "v"}
+    _ -> 1
+end`)
 	c, ok := expr.(*ast.Case)
 	if !ok {
 		t.Fatalf("expected *ast.Case, got %T", expr)
@@ -196,7 +198,7 @@ func TestMapLiteral_Disambig_Empty(t *testing.T) {
 }
 
 func TestMapLiteral_Disambig_CaseAdHoc(t *testing.T) {
-	expr := parseExpr(t, "case { x > 0 -> \"pos\"\n _ -> \"neg\" }")
+	expr := parseExpr(t, "case\n    x > 0 -> \"pos\"\n _ -> \"neg\"\nend")
 	c, ok := expr.(*ast.Case)
 	if !ok {
 		t.Fatalf("expected *ast.Case, got %T", expr)

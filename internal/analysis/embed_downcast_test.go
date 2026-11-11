@@ -15,59 +15,59 @@ import (
 // Every position below once accepted the Shape, and the IR builder then
 // declined the program, so the front end accepted a program that could not
 // run.
-const embedDowncastDecls = `struct Circle {
+const embedDowncastDecls = `struct Circle
   radius: Float
-}
+end
 
 type Id Int
 
-enum Shape {
+enum Shape
   embeds Circle
   Point
-}
+end
 
-enum Who {
+enum Who
   embeds Id
   Nobody
-}
+end
 
-struct Holder {
+struct Holder
   c: Circle
-}
+end
 
-interface Area {
+interface Area
   fn area(a: self) -> Float
-}
+end
 
-impl Area for Circle {
-  fn area(c: Circle) -> Float {
+impl Area for Circle
+  fn area(c: Circle) -> Float
     c.radius
-  }
-}
+  end
+end
 
-fn take(c: Circle) -> Float {
+fn take(c: Circle) -> Float
   c.radius
-}
+end
 
-fn take_named(c: Circle, n: Int) -> Float {
+fn take_named(c: Circle, n: Int) -> Float
   c.radius + Int.to_float(n)
-}
+end
 
-fn take_id(i: Id) -> Id {
+fn take_id(i: Id) -> Id
   i
-}
+end
 
-fn takes(cs: List<Circle>) -> Int {
+fn takes(cs: List<Circle>) -> Int
   Iter.count(cs)
-}
+end
 
-fn wants(s: Shape) -> Bool {
+fn wants(s: Shape) -> Bool
   s == Shape.Point
-}
+end
 
-fn two<T>(a: T, b: T) -> T {
-  if a == b { a } else { b }
-}
+fn two<T>(a: T, b: T) -> T
+  if a == b then a else b
+end
 
 `
 
@@ -125,9 +125,9 @@ func TestEmbedDowncast_EveryPositionRefusesTheEnum(t *testing.T) {
 			"type mismatch: expected Circle, got Shape" + downcastHint},
 		{"a generic call's result as an argument", "", "  _ = take(two(Circle{radius: 1.0}, s))\n",
 			"argument 1: expected Circle, got Shape" + downcastHint},
-		{"an if join", "", "  x = if wants(s) { Circle{radius: 1.0} } else { s }\n  _ = take(x)\n",
+		{"an if join", "", "  x = if wants(s) then Circle{radius: 1.0} else s\n  _ = take(x)\n",
 			"argument 1: expected Circle, got Shape" + downcastHint},
-		{"a case join", "", "  x = case s {\n    .Point -> Circle{radius: 1.0}\n    _ -> s\n  }\n  _ = take(x)\n",
+		{"a case join", "", "  x = case s\n    .Point -> Circle{radius: 1.0}\n    _ -> s\n  end\n  _ = take(x)\n",
 			"argument 1: expected Circle, got Shape" + downcastHint},
 		{"a nested list join", "", "  xs = [(1, Circle{radius: 1.0}), (2, s)]\n  ys: List<(Int, Circle)> = xs\n  _ = ys\n",
 			"type mismatch: expected List<(Int, Circle)>, got List<(Int, Shape)>" + downcastHint},
@@ -135,23 +135,23 @@ func TestEmbedDowncast_EveryPositionRefusesTheEnum(t *testing.T) {
 			"type mismatch: expected List<List<Circle>>, got List<List<Shape>>" + downcastHint},
 		{"a map key join", "", "  m = %{Circle{radius: 1.0} => 1, s => 2}\n  n: Map<Circle, Int> = m\n  _ = n\n",
 			"type mismatch: expected Map<Circle, Int>, got Map<Shape, Int>" + downcastHint},
-		{"a nested if join", "", "  x = if wants(s) { (1, Circle{radius: 1.0}) } else { (2, s) }\n  _ = take(x.second)\n",
+		{"a nested if join", "", "  x = if wants(s) then (1, Circle{radius: 1.0}) else (2, s)\n  _ = take(x.second)\n",
 			"argument 1: expected Circle, got Shape" + downcastHint},
 		{"elements no side of which takes the other", "", "  _ = [(Circle{radius: 1.0}, s), (s, Circle{radius: 1.0})]\n",
 			"list element type mismatch: expected (Circle, Shape), got (Shape, Circle)" + downcastHint},
-		{"a binding's fallback", "", "  m: Maybe<Circle> = None\n  Some(c) = m else { s }\n  _ = c\n",
+		{"a binding's fallback", "", "  m: Maybe<Circle> = None\n  Some(c) = m else\n      s\n  end\n  _ = c\n",
 			"the fallback stands in for Some's payload of type Circle, got Shape" + downcastHint},
 		{"a Struct.update patch", "", "  h = Holder{c: Circle{radius: 1.0}}\n  _ = Struct.update(h, {c: s})\n",
 			"field 'c' of Holder: expected Circle, got Shape" + downcastHint},
 		{"an embedded distinct", "", "  w = Who.Nobody\n  _ = take_id(w)\n",
 			"argument 1: expected Id, got Who\nhelp: Who may hold a variant other than Id, and only a match narrows it: `case value { .Id(_) -> ... }`"},
-		{"a parameter default", "fn d(c: Circle = Shape.Point) -> Float {\n  c.radius\n}\n\n", "  _ = d()\n",
+		{"a parameter default", "fn d(c: Circle = Shape.Point) -> Float\n  c.radius\nend\n\n", "  _ = d()\n",
 			"default value for parameter 'c' is Shape, expected Circle"},
-		{"a field default", "struct H {\n  c: Circle = Shape.Point\n}\n\n", "  _ = H{}\n",
+		{"a field default", "struct H\n  c: Circle = Shape.Point\nend\n\n", "  _ = H{}\n",
 			"field 'c' of H: expected Circle, got Shape" + downcastHint},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + tc.decls + "fn main() {\n  s = Shape.Point\n" + tc.body + "}\n"
+			src := embedDowncastDecls + tc.decls + "fn main()\n  s = Shape.Point\n" + tc.body + "}\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectExactDiag(t, errs, tc.want)
 		})
@@ -164,19 +164,19 @@ func TestEmbedDowncast_DeclarationsRefuseTheEnum(t *testing.T) {
 	for _, tc := range []struct {
 		name, src, want string
 	}{
-		{"a function's tail", "fn get(s: Shape) -> Circle {\n  s\n}\n",
+		{"a function's tail", "fn get(s: Shape) -> Circle\n  s\nend\n",
 			"return type mismatch: expected Circle, got Shape" + downcastHint},
-		{"a return", "fn get(s: Shape) -> Circle {\n  if wants(s) {\n    return s\n  }\n  Circle{radius: 1.0}\n}\n",
+		{"a return", "fn get(s: Shape) -> Circle\n  if wants(s) then\n    return s\n  end\n  Circle{radius: 1.0}\nend\n",
 			"return type mismatch: expected Circle, got Shape" + downcastHint},
-		{"a result's payload", "fn get(s: Shape) -> Result<Circle, String> {\n  Ok(s)\n}\n",
+		{"a result's payload", "fn get(s: Shape) -> Result<Circle, String>\n  Ok(s)\nend\n",
 			"return type mismatch: expected Result<Circle, String>, got Result<Shape, _>" + downcastHint},
-		{"a try's error", "fn inner() -> Result<Int, Shape> {\n  Err(Shape.Point)\n}\n\nfn outer() -> Result<Int, Circle> {\n  n = inner()?\n  Ok(n)\n}\n",
+		{"a try's error", "fn inner() -> Result<Int, Shape>\n  Err(Shape.Point)\nend\n\nfn outer() -> Result<Int, Circle>\n  n = inner()?\n  Ok(n)\nend\n",
 			"`?` error type mismatch: expected Circle, got Shape (the enclosing function returns Result<Int, Circle>); convert the error before the `?`, for example with Result.map_err" + downcastHint},
-		{"an impl parameter", "interface Edge {\n  fn edge(a: self, other: Shape) -> Float\n}\n\nimpl Edge for Circle {\n  fn edge(c: Circle, other: Circle) -> Float {\n    c.radius + other.radius\n  }\n}\n",
+		{"an impl parameter", "interface Edge\n  fn edge(a: self, other: Shape) -> Float\nend\n\nimpl Edge for Circle\n  fn edge(c: Circle, other: Circle) -> Float\n    c.radius + other.radius\n  end\nend\n",
 			"impl function 'edge': parameter 2 has type Circle, but interface 'Edge' declares Shape, and Shape may hold a variant other than Circle\nhelp: interface 'Edge' requires `fn edge(a: Circle, other: Shape) -> Float`"},
-		{"an impl result", "interface Make {\n  fn make(a: self) -> Circle\n}\n\nimpl Make for Circle {\n  fn make(c: Circle) -> Shape {\n    c\n  }\n}\n",
+		{"an impl result", "interface Make\n  fn make(a: self) -> Circle\nend\n\nimpl Make for Circle\n  fn make(c: Circle) -> Shape\n    c\n  end\nend\n",
 			"impl function 'make': return type Shape does not match interface 'Make' return type Circle, and Shape may hold a variant other than Circle\nhelp: interface 'Make' requires `fn make(a: Circle) -> Circle`"},
-		{"an impl's self", "interface Size {\n  fn size(a: self) -> Float\n}\n\nimpl Size for Circle {\n  fn size(c: Shape) -> Float {\n    if wants(c) { 1.0 } else { 2.0 }\n  }\n}\n",
+		{"an impl's self", "interface Size\n  fn size(a: self) -> Float\nend\n\nimpl Size for Circle\n  fn size(c: Shape) -> Float\n    if wants(c) then 1.0 else 2.0\n  end\nend\n",
 			"impl function 'size': parameter 1 has type Shape, but it stands for `self`, which this block implements for Circle\nhelp: interface 'Size' requires `fn size(a: Circle) -> Float`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -196,24 +196,24 @@ func TestEmbedDowncast_WideningAndNarrowingAreAccepted(t *testing.T) {
 		{"a list element", "  xs: List<Shape> = [c, Shape.Point]\n  _ = xs\n"},
 		{"a list argument", "  _ = Iter.count([c, s])\n"},
 		{"a type argument", "  m: Maybe<Shape> = Some(c)\n  _ = m\n"},
-		{"an if join", "  x = if wants(s) { c } else { s }\n  _ = wants(x)\n"},
-		{"a case join", "  x = case s {\n    .Point -> c\n    _ -> s\n  }\n  _ = wants(x)\n"},
+		{"an if join", "  x = if wants(s) then c else s\n  _ = wants(x)\n"},
+		{"a case join", "  x = case s\n    .Point -> c\n    _ -> s\n  end\n  _ = wants(x)\n"},
 		{"a map join", "  m = %{1 => c, 2 => s}\n  ss: Map<Int, Shape> = m\n  _ = ss\n"},
 		{"a nested list join", "  xs = [(1, c), (2, s)]\n  ys: List<(Int, Shape)> = xs\n  _ = ys\n"},
 		{"a nested vector join", "  xs = #[[c], [s]]\n  ys: Vector<List<Shape>> = xs\n  _ = ys\n"},
 		{"a nested map join", "  m = %{1 => (1, s), 2 => (2, c)}\n  n: Map<Int, (Int, Shape)> = m\n  _ = n\n"},
 		{"a generic call", "  _ = wants(two(c, s))\n  _ = wants(two(s, c))\n"},
 		{"equality", "  _ = c == s\n  _ = s == c\n"},
-		{"a narrowed arm", "  _ = case s {\n    .Circle{radius: _} -> take(s)\n    .Point -> 0.0\n  }\n"},
-		{"a narrowed if", "  _ = if .Circle{radius: _} = s {\n    take(s)\n  } else {\n    0.0\n  }\n"},
+		{"a narrowed arm", "  _ = case s\n    .Circle{radius: _} -> take(s)\n    .Point -> 0.0\n  end\n"},
+		{"a narrowed if", "  _ = if .Circle{radius: _} = s then\n    take(s)\n  else\n    0.0\n  end\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + "fn main() {\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "}\n"
+			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "}\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectNoStdlibErrors(t, errs)
 		})
 	}
-	_, errs := checkSourceWithStdlib(embedDowncastDecls + "fn back(c: Circle) -> Shape {\n  c\n}\n\nfn back_return(c: Circle) -> Shape {\n  return c\n}\n")
+	_, errs := checkSourceWithStdlib(embedDowncastDecls + "fn back(c: Circle) -> Shape\n  c\nend\n\nfn back_return(c: Circle) -> Shape\n  return c\nend\n")
 	expectNoStdlibErrors(t, errs)
 }
 
@@ -244,7 +244,7 @@ func TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback(t *testi
 			"argument 2: `take_id` takes an Id, but `Iter.map` calls it with a Who, and a Who may hold a variant other than Id\nhelp: pass a function that takes a Who and matches it first: `fn value -> case value { .Id(_) -> take_id(value) ... }`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + "fn main() {\n  s = Shape.Point\n  ss: List<Shape> = [s]\n  _ = ss\n" + tc.body + "}\n"
+			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  ss: List<Shape> = [s]\n  _ = ss\n" + tc.body + "}\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectExactDiag(t, errs, tc.want)
 			if len(errs) != 1 {
@@ -257,7 +257,7 @@ func TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback(t *testi
 // The mirror: a function over the enum fits where a function over an
 // embedded type is expected, since every Circle is a Shape.
 func TestEmbedDowncast_AFunctionOverTheEnumIsAcceptedAsACallback(t *testing.T) {
-	src := embedDowncastDecls + "fn main() {\n  cs = [Circle{radius: 1.0}]\n  _ = Iter.map(cs, wants) |> Iter.to_list()\n  _ = cs |> Iter.map(wants) |> Iter.count()\n  _ = Maybe.map(Some(Circle{radius: 1.0}), wants)\n}\n"
+	src := embedDowncastDecls + "fn main()\n  cs = [Circle{radius: 1.0}]\n  _ = Iter.map(cs, wants) |> Iter.to_list()\n  _ = cs |> Iter.map(wants) |> Iter.count()\n  _ = Maybe.map(Some(Circle{radius: 1.0}), wants)\nend\n"
 	_, errs := checkSourceWithStdlib(src)
 	expectNoStdlibErrors(t, errs)
 }
@@ -283,7 +283,7 @@ func TestEmbedDowncast_AComparisonOperandKeepsTheWiderType(t *testing.T) {
 		{"a list of Maybe", "  _ = [Some(c)] == [Some(s), Some(Shape.Point)]\n", "List<Maybe<Shape>>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + "fn main() {\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "}\n"
+			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "}\n"
 			fa, errs := checkSourceWithStdlib(src)
 			expectNoStdlibErrors(t, errs)
 			for n, ty := range fa.ExprTypes {
@@ -307,7 +307,7 @@ func TestEmbedDowncast_AComparisonOperandOfAnotherTypeStillFails(t *testing.T) {
 			"list element type mismatch: expected Circle, got Shape" + downcastHint},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + "fn main() {\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "  _ = s\n}\n"
+			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "  _ = s\n}\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectExactDiag(t, errs, tc.want)
 		})

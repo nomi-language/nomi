@@ -15,20 +15,20 @@ func TestIRDisplayHeldRendersThroughDebug(t *testing.T) {
 	const src = `import std::io
 import std::calendar.Date
 
-fn parse(s: String) -> Result<Int, List<String>> {
-    if s == "" {
+fn parse(s: String) -> Result<Int, List<String>>
+    if s == "" then
         Err(["empty"])
-    } else {
+    else
         Ok(1)
-    }
-}
+    end
+end
 
-fn run(s: String) -> Result<Int, List<Display>> {
+fn run(s: String) -> Result<Int, List<Display>>
     n = parse(s)?
     Ok(n + 1)
-}
+end
 
-fn main() {
+fn main()
     io.inspect(run(""))
     io.inspect(run("x"))
     s: Display = "a"
@@ -40,7 +40,7 @@ fn main() {
     xs: List<Display> = ["a", 1, 2.5]
     io.inspect(xs)
     io.print(Debug.inspect(s))
-}
+end
 `
 	const want = "Err([\"empty\"])\n" +
 		"Ok(2)\n" +

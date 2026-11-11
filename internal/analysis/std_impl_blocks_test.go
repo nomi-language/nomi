@@ -13,7 +13,7 @@ import (
 // StdImplBlockErrors no build saw two std blocks together: a program
 // reaching the module was refused at lowering instead, with no error.
 func TestStdImplBlockErrors_TwoBlocksForOneTypeInOneFile(t *testing.T) {
-	const twice = "pub struct P {\n    x: Int\n}\n\nimpl P {\n    pub fn a(p: P) -> Int {\n        p.x\n    }\n}\n\nimpl P {\n    pub fn b(p: P) -> Int {\n        p.x\n    }\n}\n"
+	const twice = "pub struct P\n    x: Int\nend\n\nimpl P\n    pub fn a(p: P) -> Int\n        p.x\n    end\nend\n\nimpl P\n    pub fn b(p: P) -> Int\n        p.x\n    end\nend\n"
 	fa, nodes := checkNodes(t, twice)
 	fa.FilePath = "std/thing.nomi"
 	errs := StdImplBlockErrors(map[string]*FileAnalysis{"thing": fa}, map[string][]ast.Node{"thing": nodes})
@@ -21,7 +21,7 @@ func TestStdImplBlockErrors_TwoBlocksForOneTypeInOneFile(t *testing.T) {
 		t.Fatalf("errors = %v, want one duplicate type-owned impl error for std/thing", errs)
 	}
 
-	const once = "pub struct P {\n    x: Int\n}\n\nimpl P {\n    pub fn a(p: P) -> Int {\n        p.x\n    }\n}\n"
+	const once = "pub struct P\n    x: Int\nend\n\nimpl P\n    pub fn a(p: P) -> Int\n        p.x\n    end\nend\n"
 	fa, nodes = checkNodes(t, once)
 	fa.FilePath = "std/thing.nomi"
 	if errs := StdImplBlockErrors(map[string]*FileAnalysis{"thing": fa}, map[string][]ast.Node{"thing": nodes}); len(errs) != 0 {

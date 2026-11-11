@@ -33,16 +33,18 @@ func recordedAt(m map[ast.Node]analysis.Type, kind string, line, col int) (analy
 }
 
 func TestExprTypes_RecordValuesAndExpectations(t *testing.T) {
-	src := `enum Color {
+	src := `enum Color
   Red
   Green
-}
-fn paint(_c: Color, times: Int) -> Int { times }
-fn demo() -> Int {
+end
+fn paint(_c: Color, times: Int) -> Int
+    times
+end
+fn demo() -> Int
   xs = [1, 2]
   total = xs |> Iter.count()
   paint(.Red, total)
-}`
+end`
 	fa, errs := checkSourceWithStdlib(src)
 	expectNoErrorsT(t, errs)
 
@@ -64,7 +66,7 @@ fn demo() -> Int {
 }
 
 func TestImplementsInterface(t *testing.T) {
-	fa, errs := checkSourceWithStdlib("fn demo() -> Int { 1 }")
+	fa, errs := checkSourceWithStdlib("fn demo() -> Int\n    1\nend")
 	expectNoErrorsT(t, errs)
 	list := &analysis.ListType{Elem: analysis.TypeInt}
 	cases := []struct {

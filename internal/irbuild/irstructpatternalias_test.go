@@ -12,23 +12,23 @@ func TestIRStructPatternThroughAnAlias_Runs(t *testing.T) {
 	}
 	const src = `import std::io
 
-struct Person {
+struct Person
     name: String
     age: Int
-}
+end
 
 typealias Human Person
 
-fn main() {
+fn main()
     p = Person{name: "Lin", age: 3}
     Human{age:} = p
     io.print(age)
-    r = case p {
+    r = case p
         Human{name:, age: 3} -> name
         _ -> "other"
-    }
+    end
     io.print(r)
-}
+end
 `
 	irRunSource(t, src, "3\nLin\n")
 }

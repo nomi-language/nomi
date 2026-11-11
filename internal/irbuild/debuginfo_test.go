@@ -14,36 +14,36 @@ import (
 
 const debugInfoSrc = `import std::io
 
-fn describe(pair: (Int, Int), limit: Int) -> String {
+fn describe(pair: (Int, Int), limit: Int) -> String
   (a, b) = pair
   total = a + b
   total = total * 2
-  label = case total {
+  label = case total
     0 -> "zero"
-    n -> {
+    n ->
       doubled = n * 2
       "n=${doubled}"
-    }
-  }
-  if total > limit {
+  end
+  if total > limit then
     io.print("over")
-  }
+  end
   steps = Iter.loop(0, fn i ->
-    if i == limit {
+    if i == limit then
       break i
-    } else {
+    else
       i + 1
-    }
+    end
+  end
   )
   scaled = [1, 2]
     |> Iter.map(fn x -> x * total)
     |> Iter.to_list()
   "${label} ${steps} ${scaled}"
-}
+end
 
-fn main() {
+fn main()
   io.print(describe((1, 2), 3))
-}
+end
 `
 
 func debugInfoFuncs(t *testing.T) map[string][]*ir.Func {
@@ -152,20 +152,20 @@ func TestDebugInfo_AVariableIsDeclaredAtItsName(t *testing.T) {
 		t.Fatalf("declarations:\n%s\n\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 
-	src := `struct P {
+	src := `struct P
   x: Int
   y: Int
-}
+end
 
-fn main() {
+fn main()
   {x:, y: why} = P{x: 1, y: 2}
-  m = case Some(x) {
+  m = case Some(x)
     Some(n) as whole -> (n, whole)
     None -> (0, None)
-  }
+  end
   f = fn (a, b): (Int, Int) -> a + b
   _ = (why, m, f((1, 2)))
-}
+end
 `
 	p, err := AnalyzeSource("main", src)
 	if err != nil {
@@ -232,16 +232,16 @@ func TestDebugInfo_StatementsArmsIterationsAndStagesAreMarked(t *testing.T) {
 // parameter of that type: every spelling below is written back into the
 // fixture as a parameter type, and the front end accepts each.
 func TestDebugInfo_TypesSpellAsAnnotations(t *testing.T) {
-	src := `struct Box<T> {
+	src := `struct Box<T>
   item: T
-}
+end
 
-enum Tree<T> {
+enum Tree<T>
   Leaf
   Node {value: T}
-}
+end
 
-fn main() {
+fn main()
   bs = [Box{item: Box{item: "s"}}]
   tr: Tree<Int> = Tree.Node{value: 1}
   g = fn b: Box<Int> -> b.item
@@ -249,7 +249,7 @@ fn main() {
   m: Map<String, Box<Int>> = %{"a" => Box{item: 2}}
   pair = (Box{item: 1}, [Box{item: 2.5}])
   _ = (bs, tr, g, o, m, pair)
-}
+end
 `
 	p, err := AnalyzeSource("main", src)
 	if err != nil {

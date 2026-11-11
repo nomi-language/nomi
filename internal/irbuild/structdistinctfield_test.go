@@ -17,13 +17,13 @@ type Ns List<Int>
 
 type Kv Map<String, Int>
 
-struct H {
+struct H
     p: Pair
     ns: Ns
     kv: Kv
-}
+end
 
-fn main() {
+fn main()
     h = H{p: Pair(1, 2), ns: Ns([3]), kv: Kv(%{"a" => 4})}
     io.inspect(h)
     io.inspect(h.p)
@@ -34,16 +34,16 @@ fn main() {
     io.inspect(h == H{p: Pair(1, 3), ns: Ns([3]), kv: Kv(%{"a" => 4})})
     io.inspect(Struct.update(h, {p: Pair(5, 6)}))
     io.inspect(Map.get(%{h => 1}, h))
-    {
+    begin
         type Local (Int, Int)
-        {
-            struct Holder {
+        begin
+            struct Holder
                 v: Local
-            }
+            end
             io.inspect(Holder{v: Local(1, 2)})
-        }
-    }
-}
+        end
+    end
+end
 `
 	const want = "H{p: Pair(1, 2), ns: Ns([3]), kv: Kv(%{\"a\" => 4})}\n" +
 		"Pair(1, 2)\n" +

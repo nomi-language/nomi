@@ -8,9 +8,9 @@ import "testing"
 // below the arm, and after the last arm the next format read it as the
 // case's end comment, so a lambda whose body is the case gained braces.
 func TestFormat_PatternGroupCommentStaysInItsBrackets(t *testing.T) {
-	src := "fn f(fragments: List<Fragment<String>>) -> String {\n" +
+	src := "fn f(fragments: List<Fragment<String>>) -> String\n" +
 		"    Iter.reduce(fragments, \"\", fn acc, frag ->\n" +
-		"        case frag {\n" +
+		"        case frag\n" +
 		"            .Static(s) -> acc + s\n" +
 		"            .Dynamic((\n" +
 		"                // b5\n" +
@@ -19,9 +19,9 @@ func TestFormat_PatternGroupCommentStaysInItsBrackets(t *testing.T) {
 		"        }\n" +
 		"    )\n" +
 		"}\n"
-	want := "fn f(fragments: List<Fragment<String>>) -> String {\n" +
-		"    Iter.reduce(fragments, \"\", fn acc, frag -> {\n" +
-		"        case frag {\n" +
+	want := "fn f(fragments: List<Fragment<String>>) -> String\n" +
+		"    Iter.reduce(fragments, \"\", fn acc, frag ->\n" +
+		"        case frag\n" +
 		"            .Static(s) -> acc + s\n" +
 		"            .Dynamic(\n" +
 		"                // b5\n" +
@@ -37,13 +37,13 @@ func TestFormat_PatternGroupCommentStaysInItsBrackets(t *testing.T) {
 // pattern that is not an item: an arm's, an `as` pattern's inner pattern
 // and a field's, which keep the grouping parentheses around the comment.
 func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
-	src := "fn f(p: (Int, Int), xs: List<Int>, frag: Fragment<String>) -> Int {\n" +
-		"    a = case p {\n" +
+	src := "fn f(p: (Int, Int), xs: List<Int>, frag: Fragment<String>) -> Int\n" +
+		"    a = case p\n" +
 		"        (x, (y // c1\n" +
 		"        )) -> x // t1\n" +
 		"        (x, y) -> x + y\n" +
 		"    }\n" +
-		"    b = case xs {\n" +
+		"    b = case xs\n" +
 		"        [(\n" +
 		"            // c2\n" +
 		"            h), ..rest] -> h // t2\n" +
@@ -52,7 +52,7 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"        )] -> h // t5\n" +
 		"        _ -> 0\n" +
 		"    }\n" +
-		"    c = case frag {\n" +
+		"    c = case frag\n" +
 		"        .Dynamic((\n" +
 		"            // c6\n" +
 		"            v) as w) -> 1 // t6\n" +
@@ -60,14 +60,14 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"            // c7\n" +
 		"            px)}) -> px // t7\n" +
 		"    }\n" +
-		"    d = case p {\n" +
+		"    d = case p\n" +
 		"        ((x // c8\n" +
 		"        )) -> 0 // t8\n" +
 		"    }\n" +
 		"    0\n" +
 		"}\n"
-	want := "fn f(p: (Int, Int), xs: List<Int>, frag: Fragment<String>) -> Int {\n" +
-		"    a = case p {\n" +
+	want := "fn f(p: (Int, Int), xs: List<Int>, frag: Fragment<String>) -> Int\n" +
+		"    a = case p\n" +
 		"        (\n" +
 		"            x,\n" +
 		"            y\n" +
@@ -76,7 +76,7 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"        (x, y) -> x + y\n" +
 		"    }\n" +
 		"\n" +
-		"    b = case xs {\n" +
+		"    b = case xs\n" +
 		"        [\n" +
 		"            // c2\n" +
 		"            h,\n" +
@@ -91,7 +91,7 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"        _ -> 0\n" +
 		"    }\n" +
 		"\n" +
-		"    c = case frag {\n" +
+		"    c = case frag\n" +
 		"        .Dynamic((\n" +
 		"            // c6\n" +
 		"            v\n" +
@@ -102,7 +102,7 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"        )}) -> px // t7\n" +
 		"    }\n" +
 		"\n" +
-		"    d = case p {\n" +
+		"    d = case p\n" +
 		"        (\n" +
 		"            x\n" +
 		"            // c8\n" +

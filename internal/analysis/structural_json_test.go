@@ -7,28 +7,28 @@ import "testing"
 // parameter for each interface.
 const anonJsonDecls = `import std::json.{FromJson, Json, ToJson}
 
-struct X {
+struct X
   n: Int
-}
+end
 
-struct U {
+struct U
   name: String
-}
+end
 
 derive ToJson for U
 derive FromJson for U
 
-fn enc<T>(v: T) -> Json where T: ToJson {
+fn enc<T>(v: T) -> Json where T: ToJson
   ToJson.to_json(v)
-}
+end
 
-fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson {
+fn dec<T>(j: Json) -> Result<T, Json.ShapeError> where T: FromJson
   T.from_json(j)
-}
+end
 
-fn put(v: ToJson) -> Json {
+fn put(v: ToJson) -> Json
   ToJson.to_json(v)
-}
+end
 `
 
 // An anonymous struct is ToJson and FromJson when each field is (spec §12
@@ -52,7 +52,7 @@ func TestAnonStructJsonAdmitsWhatItsFieldsImplement(t *testing.T) {
 		`_ = FromJson.from_json<{a: Int}>(Json.Null)`,
 	} {
 		t.Run(stmt, func(t *testing.T) {
-			src := anonJsonDecls + "\nfn run() -> Unit {\n  " + stmt + "\n}\n"
+			src := anonJsonDecls + "\nfn run() -> Unit\n  " + stmt + "\n}\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
 				t.Fatalf("the checker rejects %s:\n%s", stmt, errorsText(fa.TypeErrors))
@@ -65,18 +65,18 @@ func TestAnonStructJsonAdmitsWhatItsFieldsImplement(t *testing.T) {
 // FromJson through it.
 func TestAnonStructJsonFieldOfADerivedStruct(t *testing.T) {
 	src := anonJsonDecls + `
-struct W {
+struct W
   at: {x: Int, y: Int}
   items: List<{id: Int}>
-}
+end
 
 derive ToJson for W
 derive FromJson for W
 
-fn run() -> Unit {
+fn run() -> Unit
   _ = Json.encode_as(W{at: {x: 1, y: 2}, items: []})
   _ = Json.decode_as<W>("{}")
-}
+end
 `
 	fa := buildWithStdlibForDerive(src)
 	if len(fa.TypeErrors) != 0 {
@@ -117,7 +117,7 @@ func TestAnonStructJsonRejectsAFieldWithoutTheImpl(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := anonJsonDecls + "\nfn run() -> Unit {\n  " + tc.stmt + "\n}\n"
+			src := anonJsonDecls + "\nfn run() -> Unit\n  " + tc.stmt + "\n}\n"
 			fa := buildWithStdlibForDerive(src)
 			if !hasErrSubstring(fa.TypeErrors, tc.want) {
 				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",
@@ -131,9 +131,9 @@ func TestAnonStructJsonRejectsAFieldWithoutTheImpl(t *testing.T) {
 // field to the interface, and names the field.
 func TestAnonStructJsonDeriveRejectsAFieldWithoutTheImpl(t *testing.T) {
 	src := anonJsonDecls + `
-struct W {
+struct W
   at: {x: X}
-}
+end
 
 derive ToJson for W
 `

@@ -11,19 +11,19 @@ import (
 // struct-variant literal do. The literal checked each element against the
 // declared `T` and reported "shapes.Bag.Items element type: expected T, got
 // Int" in every spelling.
-const attachedGenericShapes = `pub enum Bag<T> {
+const attachedGenericShapes = `pub enum Bag<T>
     Items List<T>
     Named Map<String, T>
     Nothing
-}
+end
 
-pub fn count(b: Bag<Int>) -> Int {
-    case b {
+pub fn count(b: Bag<Int>) -> Int
+    case b
         .Items(xs) -> Iter.count(xs)
         .Named(m) -> Iter.count(m)
         .Nothing -> 0
-    }
-}
+    end
+end
 `
 
 func TestAttachedGenericVariant_InfersInEverySpelling(t *testing.T) {
@@ -47,16 +47,16 @@ func TestAttachedGenericVariant_InfersInEverySpelling(t *testing.T) {
 		{"an empty literal as an argument", "import shapes.Bag.{Items}",
 			"    _ = shapes.count(Items[])\n"},
 		{"nested generics", "import shapes.Bag.{Items, Named}",
-			"    b = Items[[1], [2, 3]]\n    c = %Named{\"a\" => Items[\"x\"]}\n    _ = case b {\n        Items[xs, ..] -> Iter.count(xs)\n        _ -> 0\n    }\n    _ = c\n"},
+			"    b = Items[[1], [2, 3]]\n    c = %Named{\"a\" => Items[\"x\"]}\n    _ = case b\n        Items[xs, ..] -> Iter.count(xs)\n        _ -> 0\n    end\n    _ = c\n"},
 		{"bare list and map patterns", "import shapes.Bag.{Items, Named}",
-			"    b = Items[1, 2]\n    _ = case b {\n        Items[x, y] -> x + y\n        %Named{\"k\" => v} -> v\n        _ -> 0\n    }\n"},
+			"    b = Items[1, 2]\n    _ = case b\n        Items[x, y] -> x + y\n        %Named{\"k\" => v} -> v\n        _ -> 0\n    end\n"},
 		{"aliased list and map patterns", "import shapes.Bag.{Items as I, Named as N}",
-			"    b = %N{\"k\" => \"v\"}\n    _ = case b {\n        I[s] -> s\n        %N{\"k\" => v} -> v\n        _ -> \"\"\n    }\n"},
+			"    b = %N{\"k\" => \"v\"}\n    _ = case b\n        I[s] -> s\n        %N{\"k\" => v} -> v\n        _ -> \"\"\n    end\n"},
 		{"qualified patterns bind the scrutinee's arguments", "",
-			"    b = shapes.Bag.Items[1, 2]\n    _ = case b {\n        shapes.Bag.Items[x, y] -> x + y\n        %shapes.Bag.Named{\"k\" => v} -> v\n        _ -> 0\n    }\n"},
+			"    b = shapes.Bag.Items[1, 2]\n    _ = case b\n        shapes.Bag.Items[x, y] -> x + y\n        %shapes.Bag.Named{\"k\" => v} -> v\n        _ -> 0\n    end\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import shapes\n" + tc.imports + "\n\nfn main() {\n" + tc.body + "}\n"
+			src := "import shapes\n" + tc.imports + "\n\nfn main()\n" + tc.body + "}\n"
 			_, errs := checkProjectWithFiles(t, src, map[string]string{"shapes.nomi": attachedGenericShapes})
 			if len(errs) > 0 {
 				msgs := make([]string, len(errs))
@@ -73,22 +73,22 @@ func TestAttachedGenericVariant_InfersInEverySpelling(t *testing.T) {
 func TestAttachedGenericVariant_Rejections(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"mixed elements are checked against the first",
-			"import shapes\nimport shapes.Bag.{Items}\n\nfn main() {\n    b = Items[1, \"a\"]\n    _ = b\n}\n",
+			"import shapes\nimport shapes.Bag.{Items}\n\nfn main()\n    b = Items[1, \"a\"]\n    _ = b\nend\n",
 			"Items element type: expected Int, got String"},
 		{"an annotation seeds the arguments",
-			"import shapes\n\nfn main() {\n    b: shapes.Bag<String> = shapes.Bag.Items[1]\n    _ = b\n}\n",
+			"import shapes\n\nfn main()\n    b: shapes.Bag<String> = shapes.Bag.Items[1]\n    _ = b\nend\n",
 			"shapes.Bag.Items element type: expected String, got Int"},
 		{"an annotation seeds a map value",
-			"import shapes\nimport shapes.Bag.{Named}\n\nfn main() {\n    b: shapes.Bag<String> = %Named{\"a\" => 1}\n    _ = b\n}\n",
+			"import shapes\nimport shapes.Bag.{Named}\n\nfn main()\n    b: shapes.Bag<String> = %Named{\"a\" => 1}\n    _ = b\nend\n",
 			"Named value type: expected String, got Int"},
 		{"an empty literal with nothing to solve it",
-			"import shapes\nimport shapes.Bag.{Items}\n\nfn main() {\n    b = Items[]\n    _ = b\n}\n",
+			"import shapes\nimport shapes.Bag.{Items}\n\nfn main()\n    b = Items[]\n    _ = b\nend\n",
 			"binding 'b' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`b: T = …`) or a type argument (`f<T>(…)`)"},
 		{"a bare same-file list variant in a pattern",
-			"enum Bag<T> {\n    Items List<T>\n    Nothing\n}\n\nfn main() {\n    b = Bag.Items[1]\n    _ = case b {\n        Items[x] -> x\n        _ -> 0\n    }\n}\n",
+			"enum Bag<T>\n    Items List<T>\n    Nothing\nend\n\nfn main()\n    b = Bag.Items[1]\n    _ = case b\n        Items[x] -> x\n        _ -> 0\n    end\nend\n",
 			"bare variant 'Items' in pattern position; use '.Items' (or 'Bag.Items')"},
 		{"a bare same-file map variant in a pattern",
-			"enum Bag<T> {\n    Named Map<String, T>\n    Nothing\n}\n\nfn main() {\n    b = %Bag.Named{\"k\" => 1}\n    _ = case b {\n        %Named{\"k\" => v} -> v\n        _ -> 0\n    }\n}\n",
+			"enum Bag<T>\n    Named Map<String, T>\n    Nothing\nend\n\nfn main()\n    b = %Bag.Named{\"k\" => 1}\n    _ = case b\n        %Named{\"k\" => v} -> v\n        _ -> 0\n    end\nend\n",
 			"bare variant 'Named' in pattern position; use '.Named' (or 'Bag.Named')"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -107,8 +107,8 @@ func TestAttachedGenericVariant_Rejections(t *testing.T) {
 // as a list or map pattern's prefix, is a use of its import.
 func TestAttachedGenericVariant_LiteralIsAUseOfTheImport(t *testing.T) {
 	for _, src := range []string{
-		"import shapes\nimport shapes.Bag.{Items, Named}\n\nfn main() {\n    _ = shapes.count(Items[1])\n    _ = shapes.count(%Named{\"a\" => 1})\n}\n",
-		"import shapes\nimport shapes.Bag.{Items, Named}\n\nfn f(b: shapes.Bag<Int>) -> Int {\n    case b {\n        Items[x] -> x\n        %Named{\"k\" => v} -> v\n        _ -> 0\n    }\n}\n\nfn main() {\n    _ = f(shapes.Bag.Nothing)\n}\n",
+		"import shapes\nimport shapes.Bag.{Items, Named}\n\nfn main()\n    _ = shapes.count(Items[1])\n    _ = shapes.count(%Named{\"a\" => 1})\nend\n",
+		"import shapes\nimport shapes.Bag.{Items, Named}\n\nfn f(b: shapes.Bag<Int>) -> Int\n    case b\n        Items[x] -> x\n        %Named{\"k\" => v} -> v\n        _ -> 0\n    end\nend\n\nfn main()\n    _ = f(shapes.Bag.Nothing)\nend\n",
 	} {
 		_, errs := checkProjectWithFiles(t, src, map[string]string{"shapes.nomi": attachedGenericShapes})
 		for _, e := range errs {

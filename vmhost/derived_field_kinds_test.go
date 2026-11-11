@@ -9,20 +9,20 @@ import "testing"
 func TestRun_DerivedEqualityOverARangeField(t *testing.T) {
 	out := runOutput(t, `import std::io
 
-struct Drv {
+struct Drv
     v: Range<Int>
-}
+end
 
 derive Equatable for Drv
 derive Hashable for Drv
 
-fn main() {
+fn main()
     d = Drv{v: 1..4}
     io.print(Debug.inspect(d == d))
     io.print(Debug.inspect(d == Drv{v: 1..5}))
     io.print(Debug.inspect(Equatable.equal(1..4, 2..4)))
     io.print(Debug.inspect(Hashable.hash(d) == Hashable.hash(Drv{v: 1..4})))
-}
+end
 `)
 	if want := "True\nFalse\nFalse\nTrue\n"; out != want {
 		t.Fatalf("got %q, want %q", out, want)
@@ -37,18 +37,18 @@ import std::json.{FromJson, ToJson}
 
 typealias Key String
 
-struct Bag {
+struct Bag
     m: Map<Key, Int>
-}
+end
 
 derive Equatable for Bag
 derive ToJson for Bag
 derive FromJson for Bag
 
-fn main() {
+fn main()
     b = Bag{m: %{"a" => 1}}
     io.print(Debug.inspect(FromJson.from_json<Bag>(ToJson.to_json(b)) == Ok(b)))
-}
+end
 `)
 	if want := "True\n"; out != want {
 		t.Fatalf("got %q, want %q", out, want)
@@ -66,14 +66,14 @@ import std::json.{FromJson, Json, ToJson}
 typealias Key String
 typealias Counts Map<Key, Int>
 
-struct Tally {
+struct Tally
     counts: Counts
-}
+end
 
-enum Event {
+enum Event
     Counted(Counts)
     Cleared
-}
+end
 
 derive Equatable for Tally
 derive ToJson for Tally
@@ -82,14 +82,14 @@ derive Equatable for Event
 derive ToJson for Event
 derive FromJson for Event
 
-fn main() {
+fn main()
     t = Tally{counts: %{"a" => 1, "b" => 2}}
     io.print(Json.to_string(ToJson.to_json(t)))
     io.print(Debug.inspect(FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)))
     e = Event.Counted(%{"c" => 3})
     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(e)) == Ok(e)))
     io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj(%{})))))
-}
+end
 `)
 	if want := "{\"counts\":{\"a\":1,\"b\":2}}\nTrue\nTrue\nTrue\n"; out != want {
 		t.Fatalf("got %q, want %q", out, want)
@@ -107,23 +107,23 @@ func TestRun_DerivedJsonOverAFieldOfAnImportedMapAlias(t *testing.T) {
 
 pub typealias Counts Map<Key, Int>
 `,
-		"main.nomi": `import {
+		"main.nomi": `import
     std::io
     std::json.{FromJson, Json, ToJson}
     counts
     counts.{Counts}
-}
+end
 
-struct Tally {
+struct Tally
     picked: Counts
     whole: counts.Counts
-}
+end
 
-enum Event {
+enum Event
     Picked(Counts)
     Whole(counts.Counts)
     Cleared
-}
+end
 
 derive Equatable for Tally
 derive ToJson for Tally
@@ -132,7 +132,7 @@ derive Equatable for Event
 derive ToJson for Event
 derive FromJson for Event
 
-fn main() {
+fn main()
     t = Tally{picked: %{"a" => 1}, whole: %{"b" => 2}}
     io.print(Json.to_string(ToJson.to_json(t)))
     io.print(Debug.inspect(FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)))
@@ -141,7 +141,7 @@ fn main() {
     w = Event.Whole(%{"d" => 4})
     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(w)) == Ok(w)))
     io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj(%{"picked" => Json.Obj(%{})})))))
-}
+end
 `,
 	})
 	if want := "{\"picked\":{\"a\":1},\"whole\":{\"b\":2}}\nTrue\nTrue\nTrue\nTrue\n"; out != want {
@@ -156,34 +156,34 @@ fn main() {
 func TestRun_OwnerGenericFunctionResultWidenedIntoItsEnum(t *testing.T) {
 	out := runOutput(t, `import std::io
 
-struct Spot {
+struct Spot
     n: Int
-}
+end
 
-enum Shape {
+enum Shape
     embeds Spot
     Dot
-}
+end
 
-struct Own<A> {
+struct Own<A>
     v: A
-}
+end
 
-impl Own<A> {
-    pub fn get<A>(o: Own<A>) -> A {
+impl Own<A>
+    pub fn get<A>(o: Own<A>) -> A
         o.v
-    }
-}
+    end
+end
 
-fn take(a: Shape) -> Shape {
+fn take(a: Shape) -> Shape
     a
-}
+end
 
-fn main() {
+fn main()
     io.print(Debug.inspect(take(Own.get(Own{v: Spot{n: 3}}))))
     s: Shape = Own.get(Own{v: Spot{n: 4}})
     io.print(Debug.inspect(s is Shape.Dot))
-}
+end
 `)
 	if want := "Spot{n: 3}\nFalse\n"; out != want {
 		t.Fatalf("got %q, want %q", out, want)

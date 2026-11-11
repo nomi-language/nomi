@@ -61,7 +61,7 @@ func TestStructPatternField_MalformedValueIsRejected(t *testing.T) {
 		{"{err: sql.}", "expected field name in struct pattern"},
 		{"{err: sql.(x)}", "expected field name in struct pattern"},
 	} {
-		err := parseError(t, "fn main() {\n    x = case v {\n        "+tc.arm+" -> 0\n    }\n}\n")
+		err := parseError(t, "fn main()\n    x = case v\n        "+tc.arm+" -> 0\n    }\n}\n")
 		if !strings.Contains(err.Error(), tc.want) {
 			t.Fatalf("%q: got %q, want it to name %q", tc.arm, err, tc.want)
 		}

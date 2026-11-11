@@ -15,28 +15,28 @@ import (
 func TestEmbedsJoin_CollectionLiteralsWidenTheEmbeddedValues(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-struct Circle {
+struct Circle
   r: Int
-}
+end
 
-enum Shape {
+enum Shape
   embeds Circle
   Dot
-}
+end
 
 derive Equatable for Circle
 derive Hashable for Circle
 derive Equatable for Shape
 derive Hashable for Shape
 
-fn radius(s: Shape) -> Int {
-  case s {
+fn radius(s: Shape) -> Int
+  case s
     .Circle{r: r} -> r
     .Dot -> 0
-  }
-}
+  end
+end
 
-fn main() {
+fn main()
   c = Circle{r: 1}
   s: Shape = .Dot
   m = %{1 => c, 2 => s}
@@ -59,7 +59,7 @@ fn main() {
   na: List<List<Shape>> = [[c], [s]]
   io.inspect(na)
   io.inspect(Map.values(m) |> Iter.map(radius) |> Iter.to_list())
-}
+end
 `)
 	want := strings.Join([]string{
 		"%{1 => Circle{r: 1}, 2 => Dot}",

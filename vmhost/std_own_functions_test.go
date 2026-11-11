@@ -17,19 +17,19 @@ func TestSharedStdModuleTestsReachTheirOwnFunctions(t *testing.T) {
 	t.Setenv("NOMI_DEBUG_LOWERING", "1")
 	const add3 = "fn add3(a: Int, b: Int, c: Int = 100) -> Int {\n    a + b + c\n}\n\n"
 	cases := []struct{ name, src string }{
-		{"bare call in an assertion", "test \"matrix\" {\n    assert encode(String.to_bytes(\"f\")) == \"66\"\n}\n"},
-		{"named arguments and a default", add3 + "test \"matrix\" {\n    assert add3(1, b: 2) == 103\n}\n"},
-		{"named partial", add3 + "test \"matrix\" {\n    g = &add3(1, b: &1)\n    assert g(2) == 103\n}\n"},
-		{"function value", "fn twice(n: Int) -> Int {\n    n * 2\n}\n\ntest \"matrix\" {\n    f = twice\n    assert f(2) == 4\n}\n"},
-		{"qualified function value", "fn twice(n: Int) -> Int {\n    n * 2\n}\n\ntest \"matrix\" {\n    f = hex.twice\n    assert f(2) == 4\n}\n"},
-		{"callback", "test \"matrix\" {\n    got = [String.to_bytes(\"f\")] |> Iter.map(encode) |> Iter.to_list()\n    assert got == [\"66\"]\n}\n"},
-		{"iter-sensitive callback", "fn skip_two(n: Int) -> Int {\n    if n == 2 { continue }\n    n * 10\n}\n\n" +
-			"test \"matrix\" {\n    assert [1, 2, 3] |> Iter.map(skip_two) |> Iter.to_list() == [10, 30]\n}\n"},
-		{"Iter.loop step", "fn count_up(n: Int) -> Int {\n    if n == 1 { return 3 }\n    if n > 4 { break n * 10 }\n    n + 1\n}\n\n" +
-			"test \"matrix\" {\n    assert Iter.loop(0, count_up) == 50\n}\n"},
-		{"function value in a body", "fn twice(n: Int) -> Int {\n    n * 2\n}\n\nfn apply(n: Int) -> Int {\n    f = twice\n    f(n)\n}\n\n" +
-			"test \"matrix\" {\n    assert apply(2) == 4\n}\n"},
-		{"Unit once", "once once1: Unit = Unit\n\ntest \"matrix\" {\n    assert Debug.inspect(once1) == \"Unit\"\n}\n"},
+		{"bare call in an assertion", "test \"matrix\"\n    assert encode(String.to_bytes(\"f\")) == \"66\"\nend\n"},
+		{"named arguments and a default", add3 + "test \"matrix\"\n    assert add3(1, b: 2) == 103\nend\n"},
+		{"named partial", add3 + "test \"matrix\"\n    g = &add3(1, b: &1)\n    assert g(2) == 103\nend\n"},
+		{"function value", "fn twice(n: Int) -> Int\n    n * 2\nend\n\ntest \"matrix\"\n    f = twice\n    assert f(2) == 4\nend\n"},
+		{"qualified function value", "fn twice(n: Int) -> Int\n    n * 2\nend\n\ntest \"matrix\"\n    f = hex.twice\n    assert f(2) == 4\nend\n"},
+		{"callback", "test \"matrix\"\n    got = [String.to_bytes(\"f\")] |> Iter.map(encode) |> Iter.to_list()\n    assert got == [\"66\"]\nend\n"},
+		{"iter-sensitive callback", "fn skip_two(n: Int) -> Int\n    if n == 2 then continue\n    n * 10\nend\n\n" +
+			"test \"matrix\"\n    assert [1, 2, 3] |> Iter.map(skip_two) |> Iter.to_list() == [10, 30]\nend\n"},
+		{"Iter.loop step", "fn count_up(n: Int) -> Int\n    if n == 1 then return 3\n    if n > 4 then break n * 10\n    n + 1\nend\n\n" +
+			"test \"matrix\"\n    assert Iter.loop(0, count_up) == 50\nend\n"},
+		{"function value in a body", "fn twice(n: Int) -> Int\n    n * 2\nend\n\nfn apply(n: Int) -> Int\n    f = twice\n    f(n)\nend\n\n" +
+			"test \"matrix\"\n    assert apply(2) == 4\nend\n"},
+		{"Unit once", "once once1: Unit = Unit\n\ntest \"matrix\"\n    assert Debug.inspect(once1) == \"Unit\"\nend\n"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -44,8 +44,8 @@ func TestSharedStdModuleTestsReachTheirOwnFunctions(t *testing.T) {
 // the prelude's variants (synthPreludeVariant), and the round trip runs.
 func TestProgramStdModuleDerivesJson(t *testing.T) {
 	t.Setenv("NOMI_DEBUG_LOWERING", "1")
-	checkStdCaseRuns(t, "presence", "struct Jq {\n    a: Int\n}\n\nderive Equatable for Jq\nderive ToJson for Jq\nderive FromJson for Jq\n\n"+
-		"test \"matrix\" {\n    assert FromJson.from_json<Jq>(ToJson.to_json(Jq{a: 2})) == Ok(Jq{a: 2})\n}\n")
+	checkStdCaseRuns(t, "presence", "struct Jq\n    a: Int\nend\n\nderive Equatable for Jq\nderive ToJson for Jq\nderive FromJson for Jq\n\n"+
+		"test \"matrix\"\n    assert FromJson.from_json<Jq>(ToJson.to_json(Jq{a: 2})) == Ok(Jq{a: 2})\nend\n")
 }
 
 // TestStdModuleVectorAndSetLiterals runs, in std/presence (lowered with each
@@ -57,10 +57,10 @@ func TestProgramStdModuleDerivesJson(t *testing.T) {
 func TestStdModuleVectorAndSetLiterals(t *testing.T) {
 	t.Setenv("NOMI_DEBUG_LOWERING", "1")
 	cells := []string{
-		"test \"matrix\" {\n    subtests [#[1, 2]], got {\n        assert got == #[1, 2]\n    }\n}\n",
-		"test \"matrix\" {\n    subtests [%[1, 2]], got {\n        assert got == %[1, 2]\n    }\n}\n",
-		"fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T> {\n    C.contains(c, x)\n}\n\n" +
-			"test \"matrix\" {\n    assert has(#[1, 2], 2) == True\n}\n",
+		"test \"matrix\"\n    subtests [#[1, 2]], got\n        assert got == #[1, 2]\n    end\nend\n",
+		"test \"matrix\"\n    subtests [%[1, 2]], got\n        assert got == %[1, 2]\n    end\nend\n",
+		"fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T>\n    C.contains(c, x)\nend\n\n" +
+			"test \"matrix\"\n    assert has(#[1, 2], 2) == True\nend\n",
 	}
 	for _, module := range []string{"presence", "hex"} {
 		for _, cell := range cells {
@@ -75,9 +75,9 @@ func TestStdModuleVectorAndSetLiterals(t *testing.T) {
 // over it run.
 func TestProgramStdModuleDerivesComparable(t *testing.T) {
 	t.Setenv("NOMI_DEBUG_LOWERING", "1")
-	const coin = "enum Coin {\n    Penny\n    Dime\n}\n\nderive Equatable for Coin\nderive Comparable for Coin\n\n"
-	checkStdCaseRuns(t, "presence", coin+"test \"matrix\" {\n    assert (Coin.Dime < Coin.Penny) == False\n}\n")
-	checkStdCaseRuns(t, "presence", coin+"test \"matrix\" {\n    o = Comparable.compare(Coin.Penny, Coin.Dime)\n    assert o == Ordering.Less\n}\n")
+	const coin = "enum Coin\n    Penny\n    Dime\nend\n\nderive Equatable for Coin\nderive Comparable for Coin\n\n"
+	checkStdCaseRuns(t, "presence", coin+"test \"matrix\"\n    assert (Coin.Dime < Coin.Penny) == False\nend\n")
+	checkStdCaseRuns(t, "presence", coin+"test \"matrix\"\n    o = Comparable.compare(Coin.Penny, Coin.Dime)\n    assert o == Ordering.Less\nend\n")
 }
 
 // checkStdCaseRuns appends cell, which declares a test named "matrix" whose

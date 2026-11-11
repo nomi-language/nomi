@@ -7,27 +7,27 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-const elaboratedSrc = `struct Box<T> {
+const elaboratedSrc = `struct Box<T>
     item: T
-}
+end
 
-fn id<T>(x: T) -> T {
+fn id<T>(x: T) -> T
     x
-}
+end
 
-fn wrap<A>(x: A) -> Box<A> {
+fn wrap<A>(x: A) -> Box<A>
     Box{item: id(x)}
-}
+end
 
-fn twice(f: (Int) -> Int, n: Int) -> Int {
+fn twice(f: (Int) -> Int, n: Int) -> Int
     f(f(n))
-}
+end
 
-fn run() -> Int {
+fn run() -> Int
     b = wrap(3)
     n = id(b.item)
     twice(fn k -> k + n, 1)
-}
+end
 `
 
 // elabCalls is every call in nodes whose callee is written name.
@@ -122,13 +122,13 @@ func TestVerifyElaboration_ReportsAMissingCalleeAndType(t *testing.T) {
 // reads `?N` to a user. With the closing taken away, the element is open
 // again and reported.
 func TestVerifyElaboration_ANestedUnsolvedVariableIsClosed(t *testing.T) {
-	fa, nodes := checkNodes(t, `fn count<T>(_xs: List<T>) -> Int {
+	fa, nodes := checkNodes(t, `fn count<T>(_xs: List<T>) -> Int
     0
-}
+end
 
-fn run() -> Int {
+fn run() -> Int
     count([])
-}
+end
 `)
 	call := elabCalls(nodes, "count")[0]
 	if got := VerifyElaboration(fa, nodes); len(got) > 0 {

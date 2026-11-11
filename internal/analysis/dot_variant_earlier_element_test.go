@@ -11,11 +11,11 @@ import (
 // against the enum an earlier element of the same position fixes, as
 // Swift's `[Color.red, .green]` does (spec, "Variant resolution").
 
-const earlierElemDecls = "enum N {\n  A\n  C\n  G\n}\n\nenum M {\n  A\n  C\n  Z\n}\n\nderive Equatable for N\nderive Hashable for N\n\n"
+const earlierElemDecls = "enum N\n  A\n  C\n  G\nend\n\nenum M\n  A\n  C\n  Z\nend\n\nderive Equatable for N\nderive Hashable for N\n\n"
 
 func checkEarlierElem(t *testing.T, body string) []string {
 	t.Helper()
-	_, errs := checkSourceWithStdlib(earlierElemDecls + "fn main() {\n" + body + "\n}\n")
+	_, errs := checkSourceWithStdlib(earlierElemDecls + "fn main()\n" + body + "\n}\n")
 	var out []string
 	for _, e := range errs {
 		out = append(out, diagText(e))
@@ -58,7 +58,7 @@ func TestDotVariant_EarlierElementSetsTheEnum(t *testing.T) {
 // A `once` with an empty first row, as protein-translation's table was
 // written: the rows after `[]` take N from `[N.A]`.
 func TestDotVariant_EmptyFirstRowInAOnce(t *testing.T) {
-	_, errs := checkSourceWithStdlib(earlierElemDecls + "once rows = [[], [N.A], [.C]]\n\nfn main() {\n  _ = rows\n}\n")
+	_, errs := checkSourceWithStdlib(earlierElemDecls + "once rows = [[], [N.A], [.C]]\n\nfn main()\n  _ = rows\nend\n")
 	if len(errs) != 0 {
 		var out []string
 		for _, e := range errs {
@@ -72,13 +72,13 @@ func TestDotVariant_EmptyFirstRowInAOnce(t *testing.T) {
 // row's Ok takes its keys' enum from its first key.
 func TestDotVariant_EarlierElementSetsTheEnumInASubtestsTable(t *testing.T) {
 	src := earlierElemDecls +
-		"fn counts(s: String) -> Result<Map<N, Int>, String> {\n  _ = s\n  Ok(%{N.A => 0, .C => 0})\n}\n\n" +
-		"test \"counts\" {\n" +
+		"fn counts(s: String) -> Result<Map<N, Int>, String>\n  _ = s\n  Ok(%{N.A => 0, .C => 0})\nend\n\n" +
+		"test \"counts\"\n" +
 		"  cases = [\n" +
 		"    (\"empty\", \"\", Ok(%{N.A => 0, .C => 0})),\n" +
 		"    (\"bad\", \"X\", Err(\"bad\")),\n" +
 		"  ]\n" +
-		"  subtests cases, (name, strand, expected), name {\n" +
+		"  subtests cases, (name, strand, expected), name\n" +
 		"    assert counts(strand) == expected\n" +
 		"  }\n" +
 		"}\n"
@@ -151,11 +151,11 @@ func TestDotVariant_ExpectedTypeWinsOverTheFirstElement(t *testing.T) {
 	}
 }
 
-const tableDecls = "enum Size {\n  Small\n  Large\n}\n\nenum Color {\n  Red\n  Blue\n}\n\n"
+const tableDecls = "enum Size\n  Small\n  Large\nend\n\nenum Color\n  Red\n  Blue\nend\n\n"
 
 func checkTable(t *testing.T, body string) []string {
 	t.Helper()
-	_, errs := checkSourceWithStdlib(tableDecls + "fn main() {\n" + body + "\n}\n")
+	_, errs := checkSourceWithStdlib(tableDecls + "fn main()\n" + body + "\n}\n")
 	var out []string
 	for _, e := range errs {
 		out = append(out, diagText(e))
@@ -190,9 +190,9 @@ func TestDotVariant_AnUnresolvedFirstRowIsReportedOnce(t *testing.T) {
 
 // A `subtests` table's rows are not reported as undetermined on top of it.
 func TestDotVariant_AnUnresolvedFirstRowOfASubtestsTableIsReportedOnce(t *testing.T) {
-	src := tableDecls + "test \"sizes\" {\n" +
+	src := tableDecls + "test \"sizes\"\n" +
 		"  cases = [\n    (\"a\", .Small, [Color.Red]),\n    (\"b\", .Large, [.Blue]),\n    (\"c\", .Small, [.Red, .Blue]),\n  ]\n" +
-		"  subtests cases, (name, size, colors), name {\n    assert size == Size.Small or colors == [Color.Red]\n  }\n}\n"
+		"  subtests cases, (name, size, colors), name\n    assert size == Size.Small or colors == [Color.Red]\n  end\n}\n"
 	got := frontEndErrors(t, src, frontend.Mode{Tests: true})
 	want := ":13:11: .Small requires a determinable enum type at this position; annotate the binding or qualify the variant\n" +
 		":13:11: help: qualify `Size.Small` in the literal's first element, and the bare variants at its place in the later elements take its enum"
@@ -221,7 +221,7 @@ func TestDotVariant_AVariantAgainstANonEnumIsStillReported(t *testing.T) {
 // An anonymous struct literal after an element of a named struct builds that
 // struct, as it would under an annotation (spec, "Variant resolution").
 func TestStructLit_EarlierElementSetsTheStruct(t *testing.T) {
-	decls := "struct Key {\n  a: Int\n  b: Int\n}\n\n"
+	decls := "struct Key\n  a: Int\n  b: Int\nend\n\n"
 	cases := map[string]string{
 		"list":           "  xs = [Key{a: 1, b: 2}, {a: 3, b: 4}]\n  _ = xs",
 		"vector":         "  xs = #[Key{a: 1, b: 2}, {a: 3, b: 4}]\n  _ = xs",
@@ -231,7 +231,7 @@ func TestStructLit_EarlierElementSetsTheStruct(t *testing.T) {
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "fn main() {\n" + body + "\n}\n")
+			_, errs := checkSourceWithStdlib(decls + "fn main()\n" + body + "\n}\n")
 			for _, e := range errs {
 				t.Errorf("the checker rejects an anonymous struct literal after a named one: %s", diagText(e))
 			}
@@ -242,13 +242,13 @@ func TestStructLit_EarlierElementSetsTheStruct(t *testing.T) {
 // Left to right only, and the literal must still fit the struct: a field the
 // struct lacks is an error at the anonymous literal.
 func TestStructLit_EarlierElementStillChecksTheFields(t *testing.T) {
-	decls := "struct Key {\n  a: Int\n  b: Int\n}\n\n"
+	decls := "struct Key\n  a: Int\n  b: Int\nend\n\n"
 	for name, c := range map[string]struct{ body, want string }{
 		"anonymous first": {"  xs = [{a: 3, b: 4}, Key{a: 1, b: 2}]\n  _ = xs", "list element type mismatch"},
 		"unknown field":   {"  xs = [Key{a: 1, b: 2}, {a: 3, c: 4}]\n  _ = xs", "c"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "fn main() {\n" + c.body + "\n}\n")
+			_, errs := checkSourceWithStdlib(decls + "fn main()\n" + c.body + "\n}\n")
 			if len(errs) == 0 {
 				t.Fatalf("the checker admits %q", c.body)
 			}

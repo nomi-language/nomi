@@ -79,39 +79,39 @@ func TestDocumentSymbols_RangesContainSelectionAndChildren(t *testing.T) {
 // through its closing brace; its selection is the name.
 func TestDocumentSymbols_RangeIsDeclarationExtent(t *testing.T) {
 	input := `/// Adds.
-pub fn add(x: Int, y: Int) -> Int {
+pub fn add(x: Int, y: Int) -> Int
   x + y
-}
+end
 
-struct User {
+struct User
   name: String
   /// Years.
   age: Int = 0
-}
+end
 
-enum Shape {
+enum Shape
   Circle(Float)
   Point
-}
+end
 
-interface Named {
+interface Named
   fn name(value: self) -> String
   fn label(value: self) -> String
-}
+end
 
-impl Named for User {
-  fn label(value: User) -> String {
+impl Named for User
+  fn label(value: User) -> String
     value.name
-  }
-}
+  end
+end
 
 once limit = 10
 
-group "math" {
-  test "adds" {
+group "math"
+  test "adds"
     assert add(1, 2) == 3
-  }
-}
+  end
+end
 `
 	nodes, errs := parser.ParseWithRecovery(lexer.Lex(input))
 	if len(errs) > 0 {

@@ -8,52 +8,52 @@ import "testing"
 // Without the signature checkNestedFunc skipped the body, and expressions
 // in it, and a call of it, had no type.
 func TestDeclNestedFn_IsChecked(t *testing.T) {
-	src := `fn far(k: Int, a: Int = {
-    fn inner() -> Int {
+	src := `fn far(k: Int, a: Int = begin
+    fn inner() -> Int
         j = 1
         j + 1
-    }
+    end
     inner()
-}) -> Int {
+end) -> Int
     _ = k
     a
-}
+end
 
-struct Mk {
+struct Mk
     v: Int
-}
+end
 
-impl Mk {
-    pub fn make(_o: Mk) -> Int {
-        fn inner() -> Int {
+impl Mk
+    pub fn make(_o: Mk) -> Int
+        fn inner() -> Int
             j = 1
             j + 1
-        }
+        end
         inner()
-    }
-}
+    end
+end
 
-interface Make {
+interface Make
     fn tag(x: self) -> Int
 
-    fn make(_x: self) -> Int {
-        fn inner() -> Int {
+    fn make(_x: self) -> Int
+        fn inner() -> Int
             j = 1
             j + 1
-        }
+        end
         inner()
-    }
-}
+    end
+end
 
-impl Make for Mk {
-    fn tag(m: Mk) -> Int {
+impl Make for Mk
+    fn tag(m: Mk) -> Int
         m.v
-    }
-}
+    end
+end
 
-fn run() -> Int {
+fn run() -> Int
     far(0) + Mk.make(Mk{v: 0}) + Make.make(Mk{v: 0})
-}
+end
 `
 	fa, nodes := checkNodes(t, src)
 	for _, u := range UnresolvedExprs(fa, nodes) {
@@ -64,9 +64,9 @@ fn run() -> Int {
 // The nested fn's body is checked, so an error in it is reported.
 func TestDeclNestedFn_BodyErrorIsReported(t *testing.T) {
 	for _, src := range []string{
-		"struct Mk {\n    v: Int\n}\n\nimpl Mk {\n    pub fn make(_o: Mk) -> Int {\n        fn inner() -> Int {\n            \"nope\"\n        }\n        inner()\n    }\n}\n",
-		"fn far(a: Int = {\n    fn inner() -> Int {\n        \"nope\"\n    }\n    inner()\n}) -> Int {\n    a\n}\n",
-		"interface Make {\n    fn make(_x: self) -> Int {\n        fn inner() -> Int {\n            \"nope\"\n        }\n        inner()\n    }\n}\n",
+		"struct Mk\n    v: Int\nend\n\nimpl Mk\n    pub fn make(_o: Mk) -> Int\n        fn inner() -> Int\n            \"nope\"\n        end\n        inner()\n    end\nend\n",
+		"fn far(a: Int = begin\n    fn inner() -> Int\n        \"nope\"\n    end\n    inner()\nend) -> Int\n    a\nend\n",
+		"interface Make\n    fn make(_x: self) -> Int\n        fn inner() -> Int\n            \"nope\"\n        end\n        inner()\n    end\nend\n",
 	} {
 		_, errs := checkSource(src)
 		expectError(t, errs, "return type mismatch: expected Int, got String")

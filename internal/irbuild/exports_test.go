@@ -15,27 +15,26 @@ func TestExports_ListEachExportedFunctionWithItsBodyAndTypes(t *testing.T) {
 	path := filepath.Join(dir, "main.nomi")
 	src := `import std::json.{ToJson, FromJson}
 
-struct Game {
+struct Game
     word: String
-}
+end
 
 derive ToJson for Game
 derive FromJson for Game
 
-fn main() {
-}
+fn main() end
 
-export fn new_game(word: String) -> Game {
+export fn new_game(word: String) -> Game
     Game{word:}
-}
+end
 
-fn helper() -> Int {
+fn helper() -> Int
     1
-}
+end
 
-export fn tries(game: Game, limit: Int) -> Unit {
+export fn tries(game: Game, limit: Int) -> Unit
     _ = (game, limit)
-}
+end
 `
 	if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
 		t.Fatal(err)

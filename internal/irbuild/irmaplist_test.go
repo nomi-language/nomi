@@ -5,15 +5,15 @@ import "testing"
 func TestIRMapList_TourIndex(t *testing.T) {
 	verifyLambdaProgram(t, `typealias Index Map<String, List<Int>>
 
-fn record(index: Index, bucket: String, n: Int) -> Index {
-  existing: List<Int> = case Map.get(index, bucket) {
+fn record(index: Index, bucket: String, n: Int) -> Index
+  existing: List<Int> = case Map.get(index, bucket)
     Some(xs) -> xs
     None -> []
-  }
+  end
   Map.put(index, bucket, [n, ..existing])
-}
+end
 
-fn main() {
+fn main()
   start: Index = %{}
   result =
     start
@@ -22,13 +22,13 @@ fn main() {
     |> record("odds", 1)
 
   dbg result
-}
+end
 `, "dbg line 19: result = %{\"evens\" => [4, 2], \"odds\" => [1]}\n")
 }
 
 func TestIRMapList_DebugAndPersistence(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-fn main() {
+fn main()
   counts = %{"a\"q" => 1, "b" => 2}
   dbg counts
   lists = %{"x" => [1, 2], "y" => [3]}
@@ -39,7 +39,7 @@ fn main() {
   empty: Map<String, Int> = %{}
   dbg empty
   io.print("done")
-}
+end
 `, "dbg line 4: counts = %{\"a\\\"q\" => 1, \"b\" => 2}\n"+
 		"dbg line 7: lists = %{\"x\" => [1, 2], \"y\" => [3]}\n"+
 		"dbg line 8: more = %{\"x\" => [9], \"y\" => [3]}\n2\n"+

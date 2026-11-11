@@ -11,7 +11,7 @@ import (
 // strict parse's first among them: two fields written as their names alone
 // on the first error's line are two errors.
 func TestAllSyntaxErrors_KeepsASecondPunOnTheFirstLine(t *testing.T) {
-	src := "fn one(x: Int, y: Int) -> P {\n    P{x, y}\n}\n\nfn two(x: Int) -> P {\n    P{x, y: 1}\n}\n"
+	src := "fn one(x: Int, y: Int) -> P\n    P{x, y}\nend\n\nfn two(x: Int) -> P\n    P{x, y: 1}\nend\n"
 	_, err := parser.Parse(lexer.Lex(src))
 	first, ok := err.(parser.ParseError)
 	if !ok {

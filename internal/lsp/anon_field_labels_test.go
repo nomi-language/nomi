@@ -16,22 +16,22 @@ import (
 // a parameter type and a binding annotation.
 const anonLabelsSrc = `import std::io
 
-fn make(context: Context) -> {logger: String, context: Context} {
+fn make(context: Context) -> {logger: String, context: Context}
   {logger: "x", context:}
-}
+end
 
-fn show(p: {name: String, age: Int}) -> String {
+fn show(p: {name: String, age: Int}) -> String
   p.name
-}
+end
 
-fn main() {
+fn main()
   _ = make(Context.root())
   io.print(show({name: "a", age: 3}))
   pt: {x: Int, y: Int} = {x: 1, y: 2}
   io.print(pt.y)
   age = 4
   io.print(show({name: "b", age:}))
-}
+end
 `
 
 // at returns the 0-based position of the nth (1-based) `needle` on 0-based
@@ -204,11 +204,11 @@ func TestAnonLiteralLabels_HoverAndDefinition(t *testing.T) {
 func TestAnonLiteralLabels_UntypedLiteralDeclaresItsOwn(t *testing.T) {
 	src := `import std::io
 
-fn main() {
+fn main()
   a = {x: 1}
   b: {x: Int} = {x: 2}
   io.print(a.x + b.x)
-}
+end
 `
 	own := at(t, src, 3, "x", 1)
 	want := sorted(span(own, "x"), span(at(t, src, 5, "x", 1), "x"))

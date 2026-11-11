@@ -519,8 +519,8 @@ func corpusGoldenRoot(t *testing.T) string {
 
 // A golden key survives a layout change and moves with a change to the code.
 func TestGoldenTokenKey_IgnoresLayoutOnly(t *testing.T) {
-	base := "fn main() {\n    x = 1\n    case x {\n        1 -> io.print(\"one\")\n        _ -> io.print(\"other\")\n    }\n}\n"
-	relaid := "fn main() {\n  x = 1\n\n  case x {\n    1 ->\n      io.print(\"one\")\n\n    _ ->\n      io.print(\"other\")\n  }\n}\n"
+	base := "fn main()\n    x = 1\n    case x\n        1 -> io.print(\"one\")\n        _ -> io.print(\"other\")\n    end\nend\n"
+	relaid := "fn main()\n  x = 1\n\n  case x\n    1 ->\n      io.print(\"one\")\n\n    _ ->\n      io.print(\"other\")\n  end\nend\n"
 	changed := strings.Replace(base, "\"one\"", "\"uno\"", 1)
 	if goldenTokenKey(base) != goldenTokenKey(relaid) {
 		t.Errorf("a layout-only change moved the key")

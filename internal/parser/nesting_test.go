@@ -15,43 +15,43 @@ var nestedForms = []struct {
 	name string
 	src  func(depth int) string
 }{
-	{"unclosed braces", func(d int) string { return "fn main() {\n  x = " + strings.Repeat("{", d) + "\n  todo\n" }},
+	{"unclosed braces", func(d int) string { return "fn main()\n  x = " + strings.Repeat("{", d) + "\n  todo\n" }},
 	{"braces", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("{", d) + "1" + strings.Repeat("}", d) + "\n}\n"
+		return "fn main()\n  _x = " + strings.Repeat("{", d) + "1" + strings.Repeat("}", d) + "\n}\n"
 	}},
 	{"blocks over lines", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("{\n", d) + "1\n" + strings.Repeat("}\n", d) + "}\n"
+		return "fn main()\n  _x = " + strings.Repeat("{\n", d) + "1\n" + strings.Repeat("}\n", d) + "}\n"
 	}},
 	{"parentheses", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("(", d) + "1" + strings.Repeat(")", d) + "\n}\n"
+		return "fn main()\n  _x = " + strings.Repeat("(", d) + "1" + strings.Repeat(")", d) + "\n}\n"
 	}},
-	{"unclosed parentheses", func(d int) string { return "fn main() {\n  _x = " + strings.Repeat("(", d) + "\n  todo\n" }},
+	{"unclosed parentheses", func(d int) string { return "fn main()\n  _x = " + strings.Repeat("(", d) + "\n  todo\n" }},
 	{"lists", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("[", d) + "1" + strings.Repeat("]", d) + "\n}\n"
+		return "fn main()\n  _x = " + strings.Repeat("[", d) + "1" + strings.Repeat("]", d) + "\n}\n"
 	}},
-	{"unclosed lists", func(d int) string { return "fn main() {\n  _x = " + strings.Repeat("[", d) + "\n  todo\n" }},
-	{"lambdas", func(d int) string { return "fn main() {\n  _x = " + strings.Repeat("fn -> ", d) + "1\n}\n" }},
+	{"unclosed lists", func(d int) string { return "fn main()\n  _x = " + strings.Repeat("[", d) + "\n  todo\n" }},
+	{"lambdas", func(d int) string { return "fn main()\n  _x = " + strings.Repeat("fn -> ", d) + "1\n}\n" }},
 	{"ifs", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("if True { ", d) + "1" + strings.Repeat(" } else { 2 }", d) + "\n}\n"
+		return "fn main()\n  _x = " + strings.Repeat("if True then", d) + "1" + strings.Repeat(" } else { 2 }", d) + "\n}\n"
 	}},
-	{"negations", func(d int) string { return "fn main() {\n  _x = " + strings.Repeat("-", d) + "1\n}\n" }},
+	{"negations", func(d int) string { return "fn main()\n  _x = " + strings.Repeat("-", d) + "1\n}\n" }},
 	{"interpolations", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat(`"${`, d) + "1" + strings.Repeat(`}"`, d) + "\n}\n"
+		return "fn main()\n  _x = " + strings.Repeat(`"${`, d) + "1" + strings.Repeat(`}"`, d) + "\n}\n"
 	}},
 	{"anonymous structs", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("{a: ", d) + "1" + strings.Repeat("}", d) + "\n}\n"
+		return "fn main()\n  _x = " + strings.Repeat("{a: ", d) + "1" + strings.Repeat("}", d) + "\n}\n"
 	}},
 	{"maps", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("%{1 => ", d) + "1" + strings.Repeat("}", d) + "\n}\n"
+		return "fn main()\n  _x = " + strings.Repeat("%{1 => ", d) + "1" + strings.Repeat("}", d) + "\n}\n"
 	}},
 	{"map keys", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("%{", d) + "1" + strings.Repeat(" => 1}", d) + "\n}\n"
+		return "fn main()\n  _x = " + strings.Repeat("%{", d) + "1" + strings.Repeat(" => 1}", d) + "\n}\n"
 	}},
 	{"map patterns", func(d int) string {
-		return "fn main() {\n  " + strings.Repeat("%{1 => ", d) + "x" + strings.Repeat("}", d) + " = todo\n}\n"
+		return "fn main()\n  " + strings.Repeat("%{1 => ", d) + "x" + strings.Repeat("}", d) + " = todo\n}\n"
 	}},
 	{"tuple patterns", func(d int) string {
-		return "fn main() {\n  " + strings.Repeat("(", d) + "a, b" + strings.Repeat(", c)", d) + " = todo\n}\n"
+		return "fn main()\n  " + strings.Repeat("(", d) + "a, b" + strings.Repeat(", c)", d) + " = todo\n}\n"
 	}},
 	{"types", func(d int) string {
 		return "fn f(_x: " + strings.Repeat("List<", d) + "Int" + strings.Repeat(">", d) + ") {\n}\n"

@@ -12,10 +12,10 @@ import (
 // them are an error at the second, naming the first.
 func TestStructFields_NoCommaIsRejected(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
-		{"renamed pattern field", "x = case r {\n    {err: a b} -> 0\n}\n", "line 2, col 13: expected `,` or `}` after the field `err`"},
-		{"punned pattern fields", "x = case p {\n    Point{x y} -> 0\n}\n", "line 2, col 13: expected `,` or `}` after the field `x`"},
-		{"nested pattern field", "x = case p {\n    Point{x: (a, b) y} -> 0\n}\n", "line 2, col 21: expected `,` or `}` after the field `x`"},
-		{"pattern fields on two lines", "x = case p {\n    Point{\n        x: a\n        y: b\n    } -> 0\n}\n", "line 4, col 9: expected `,` or `}` after the field `x`"},
+		{"renamed pattern field", "x = case r\n    {err: a b} -> 0\nend\n", "line 2, col 13: expected `,` or `}` after the field `err`"},
+		{"punned pattern fields", "x = case p\n    Point{x y} -> 0\nend\n", "line 2, col 13: expected `,` or `}` after the field `x`"},
+		{"nested pattern field", "x = case p\n    Point{x: (a, b) y} -> 0\nend\n", "line 2, col 21: expected `,` or `}` after the field `x`"},
+		{"pattern fields on two lines", "x = case p\n    Point{\n        x: a\n        y: b\n    } -> 0\nend\n", "line 4, col 9: expected `,` or `}` after the field `x`"},
 		{"destructure", "{a: x b: y} = p\n", "line 1, col 7: expected `,` or `}` after the field `a`"},
 		{"renamed destructure field", "{x: c y} = p\n", "line 1, col 7: expected `,` or `}` after the field `x`"},
 		{"named literal", "q = Point{x: 1 y: 2}\n", "line 1, col 16: expected `,` or `}` after the field `x`"},
@@ -38,12 +38,12 @@ func TestStructFields_CommasAreAccepted(t *testing.T) {
 		name, src string
 		fields    int
 	}{
-		{"pattern", "x = case p {\n    Point{x:, y: b} -> 0\n}\n", 2},
-		{"pattern with a trailing comma", "x = case p {\n    Point{x:, y:,} -> 0\n}\n", 2},
-		{"anonymous pattern", "x = case r {\n    {err: a, b:} -> 0\n}\n", 2},
-		{"pattern one field per line", "x = case p {\n    Point{\n        x:,\n        y:,\n    } -> 0\n}\n", 2},
-		{"pattern with no comma before its brace", "x = case p {\n    Point{\n        x:,\n        y:\n    } -> 0\n}\n", 2},
-		{"pattern with a comment between fields", "x = case p {\n    Point{\n        x:, // first\n        // then\n        y:,\n    } -> 0\n}\n", 2},
+		{"pattern", "x = case p\n    Point{x:, y: b} -> 0\nend\n", 2},
+		{"pattern with a trailing comma", "x = case p\n    Point{x:, y:,} -> 0\nend\n", 2},
+		{"anonymous pattern", "x = case r\n    {err: a, b:} -> 0\nend\n", 2},
+		{"pattern one field per line", "x = case p\n    Point{\n        x:,\n        y:,\n    } -> 0\nend\n", 2},
+		{"pattern with no comma before its brace", "x = case p\n    Point{\n        x:,\n        y:\n    } -> 0\nend\n", 2},
+		{"pattern with a comment between fields", "x = case p\n    Point{\n        x:, // first\n        // then\n        y:,\n    } -> 0\nend\n", 2},
 		{"destructure", "{a:, b: c} = p\n", 2},
 		{"destructure one field per line", "{\n    a:,\n    b:,\n} = p\n", 2},
 		{"named literal", "q = Point{x: 1, y:}\n", 2},
@@ -99,7 +99,7 @@ func TestUpdates_NoCommaIsRejected(t *testing.T) {
 		{"stacked map update", "q = %{\n    ..m\n    \"b\" => 2,\n}\n", "line 3, col 5: expected `,` or `}` after `..m`"},
 		{"map literal", "q = %{\"a\" => 1 \"b\" => 2}\n", "line 1, col 16: expected `,` or `}` after the map entry"},
 		{"map literal on two lines", "q = %{\n    \"a\" => 1\n    \"b\" => 2\n}\n", "line 3, col 5: expected `,` or `}` after the map entry"},
-		{"map pattern", "x = case m {\n    %{\"a\" => a \"b\" => b} -> 0\n}\n", "line 2, col 16: expected `,` or `}` after the map entry"},
+		{"map pattern", "x = case m\n    %{\"a\" => a \"b\" => b} -> 0\nend\n", "line 2, col 16: expected `,` or `}` after the map entry"},
 	} {
 		err := parseError(t, tc.src)
 		if !strings.Contains(err.Error(), tc.want) {
@@ -120,7 +120,7 @@ func TestMapEntries_CommasAreAccepted(t *testing.T) {
 		{"map update stacked", "q = %{\n    ..m,\n    \"a\" => 1,\n    \"b\" => 2,\n}\n", 2},
 		{"map update with a comment after the spread", "q = %{\n    ..m, // base\n    \"a\" => 1,\n}\n", 1},
 		{"map literal stacked", "q = %{\n    \"a\" => 1,\n    \"b\" => 2\n}\n", 2},
-		{"map pattern", "x = case m {\n    %{\"a\" => a, \"b\" => b,} -> 0\n}\n", 2},
+		{"map pattern", "x = case m\n    %{\"a\" => a, \"b\" => b,} -> 0\nend\n", 2},
 	} {
 		nodes := parse(t, tc.src)
 		got := -1

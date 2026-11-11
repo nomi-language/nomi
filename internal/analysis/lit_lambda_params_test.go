@@ -9,12 +9,16 @@ import (
 )
 
 const litLambdaTypes = `
-struct Day { n: Int }
-struct Date { n: Int }
+struct Day
+    n: Int
+end
+struct Date
+    n: Int
+end
 
-fn name_of(d: Day) -> String {
+fn name_of(d: Day) -> String
   "${d.n}"
-}
+end
 `
 
 // paramTypeAt is the type the checker gave the parameter declared at
@@ -47,41 +51,41 @@ func litLambdaErrors(errs []analysis.TypeError) string {
 // type is what hover shows.
 func TestLitLambdaParams_AnElementTypesTheOthers(t *testing.T) {
 	src := litLambdaTypes + `
-fn tuples() -> List<(String, (Day) -> String)> {
+fn tuples() -> List<(String, (Day) -> String)>
   [
     ("a", fn d -> name_of(d)),
     ("b", fn d: Day -> "${d.n + 1}"),
     ("c", fn d -> name_of(d)),
   ]
-}
+end
 
-fn records() -> List<String> {
+fn records() -> List<String>
   rs = [{f: fn a, b: String -> "${a.n}${b}"}, {f: fn _a: Day, b -> b}]
   _ = rs
   []
-}
+end
 
-fn maps() -> Map<String, (Day) -> Int> {
+fn maps() -> Map<String, (Day) -> Int>
   %{"a" => fn d -> d.n, "b" => fn d: Day -> d.n + 1}
-}
+end
 
-fn vectors() -> Int {
+fn vectors() -> Int
   v = #[fn d -> d.n, fn _d: Day -> 0]
   _ = v
   0
-}
+end
 
-fn nested() -> Int {
+fn nested() -> Int
   ls = [[fn d: Day -> d.n], [fn d -> d.n * 2]]
   _ = ls
   0
-}
+end
 
-fn named_first() -> Int {
+fn named_first() -> Int
   ns = [("a", name_of), ("b", fn d -> "${d.n}")]
   _ = ns
   0
-}
+end
 `
 	fa, errs := checkSourceWithStdlib(src)
 	if len(errs) != 0 {
@@ -110,10 +114,10 @@ fn named_first() -> Int {
 // literal's element types differ, and the mismatch names both.
 func TestLitLambdaParams_DisagreeingAnnotations(t *testing.T) {
 	src := litLambdaTypes + `
-fn main() {
+fn main()
   xs = [("a", fn d: Day -> name_of(d)), ("b", fn d: Date -> "${d.n}"), ("c", fn d -> name_of(d))]
   _ = xs
-}
+end
 `
 	_, errs := checkSourceWithStdlib(src)
 	if len(errs) == 0 {
@@ -131,15 +135,15 @@ fn main() {
 // does not type it.
 func TestLitLambdaParams_NothingTypesIt(t *testing.T) {
 	src := litLambdaTypes + `
-fn none() {
+fn none()
   xs = [("a", fn d -> "${d}"), ("b", fn e -> "${e}")]
   _ = xs
-}
+end
 
-fn named_after() {
+fn named_after()
   ys = [("a", fn d -> "${d}"), ("b", name_of)]
   _ = ys
-}
+end
 `
 	_, errs := checkSourceWithStdlib(src)
 	if len(errs) == 0 {

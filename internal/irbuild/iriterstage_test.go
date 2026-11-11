@@ -13,7 +13,7 @@ import (
 
 const irIterStageSource = `import std::io
 
-fn main() {
+fn main()
   io.inspect(Iter.iterate(1, fn x -> x * 3) |> Iter.take(4) |> Iter.to_list())
   io.print(Iter.repeat("ab") |> Iter.take(2) |> String.join())
   io.inspect([1, 2, 3, 4] |> Iter.drop(2) |> Iter.to_list())
@@ -27,7 +27,7 @@ fn main() {
   io.inspect([1, 2, 3, 4, 5] |> Iter.chunks(2) |> Iter.to_list())
   io.inspect([1, 1, 2, 1] |> Iter.chunk_by(fn x -> x) |> Iter.to_list())
   io.inspect(Iter.is_empty([]))
-}
+end
 `
 
 // std/iter's remaining adapters, materializers and constructors are ir.Iter
@@ -40,19 +40,25 @@ func TestIRIterStage_AdaptersAndMaterializers(t *testing.T) {
 
 const irIterToVectorSource = `import std::io
 
-struct Countdown {
+struct Countdown
   from: Int
-}
+end
 
-impl Iter for Countdown {
-  fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool {
-    if c.from <= 0 { True } else { if yield(c.from) { each_while(Countdown{from: c.from - 1}, yield) } else { False } }
-  }
-}
+impl Iter for Countdown
+  fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
+    if c.from <= 0 then
+        True
+    else
+        if yield(c.from) then each_while(Countdown{from: c.from - 1}, yield) else False
+    end
+  end
+end
 
-fn collect<T>(source: Iter<T>) -> Vector<T> { Iter.to_vector(source) }
+fn collect<T>(source: Iter<T>) -> Vector<T>
+    Iter.to_vector(source)
+end
 
-fn main() {
+fn main()
   io.inspect([1, 2, 3] |> Iter.to_vector())
   io.inspect(#["a", "b"] |> Iter.to_vector())
   three = 3
@@ -68,7 +74,7 @@ fn main() {
   io.inspect(collect(1..3))
   io.inspect(collect(Countdown{from: 1}))
   io.inspect(collect(["p", "q"]))
-}
+end
 `
 
 // Iter.to_vector is one ir.Iter node, rt.SeqToVector, over every source
@@ -81,19 +87,25 @@ func TestIRIterToVector_EverySourceFamily(t *testing.T) {
 
 const irStringJoinSource = `import std::io
 
-struct Countdown {
+struct Countdown
   from: Int
-}
+end
 
-impl Iter for Countdown {
-  fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool {
-    if c.from <= 0 { True } else { if yield(c.from) { each_while(Countdown{from: c.from - 1}, yield) } else { False } }
-  }
-}
+impl Iter for Countdown
+  fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
+    if c.from <= 0 then
+        True
+    else
+        if yield(c.from) then each_while(Countdown{from: c.from - 1}, yield) else False
+    end
+  end
+end
 
-fn joined(parts: Iter<String>) -> String { String.join(parts, "/") }
+fn joined(parts: Iter<String>) -> String
+    String.join(parts, "/")
+end
 
-fn main() {
+fn main()
   io.print(String.join(["a", "b", "c"], ", "))
   io.print(String.join(["he", "llo"]))
   io.print("[" + String.join([], "-") + "]")
@@ -107,7 +119,7 @@ fn main() {
   io.print(%{"k" => 1} |> Iter.map(fn (k, v) -> k + "=" + Int.to_string(v)) |> String.join("&"))
   io.print(joined(["p", "q"]))
   io.print(joined(%["r"]))
-}
+end
 `
 
 // String.join is one ir.Iter node, rt.SeqJoin, over every source family
@@ -120,7 +132,7 @@ func TestIRStringJoin_EverySourceFamily(t *testing.T) {
 
 const irSetAlgebraSource = `import std::io
 
-fn main() {
+fn main()
   a = %[1, 2, 3]
   b = %[2, 3, 4]
   io.inspect(Set.union(a, b))
@@ -132,7 +144,7 @@ fn main() {
   io.inspect(List.compare([1, 2, 3], [1, 2, 4]))
   io.inspect(List.compare([1, 2], [1, 2]))
   io.inspect(Vector.compare(#[2], #[1, 9]))
-}
+end
 `
 
 // Set algebra and Iter.to_set are machine intrinsics keeping std's member
@@ -147,46 +159,48 @@ func TestIRSetAlgebra_AndContainerCompare(t *testing.T) {
 func TestIRVectorSetLiteral_BareNoneTakesTheItemsKind(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-fn main() {
+fn main()
   io.inspect(#[Some(1), None])
   io.inspect(#[None, Some("a")])
   one = Some(1)
   io.inspect(%[Some(1), None, one])
   io.inspect(Set.size(%[None, Some(2), Some(1 + 1)]))
-}
+end
 `, "#[Some(1), None]\n#[None, Some(\"a\")]\n%[Some(1), None]\n2\n")
 }
 
-const irLoopShapesSource = `test "a state tuple advances through an if tail" {
-  (_, steps) = Iter.loop((27, 0), fn state -> {
+const irLoopShapesSource = `test "a state tuple advances through an if tail"
+  (_, steps) = Iter.loop((27, 0), fn state ->
     (n, count) = state
-    if n == 1 { break state }
-    if n % 2 == 0 {
+    if n == 1 then break state
+    if n % 2 == 0 then
       (n / 2, count + 1)
-    } else {
+    else
       (n * 3 + 1, count + 1)
-    }
-  })
+    end
+  end)
 
   assert steps == 111
-}
+end
 
-test "return is the next state and an if-else tail guards" {
-  a = Iter.loop(1, fn n -> {
-    if n % 3 == 0 { break n }
+test "return is the next state and an if-else tail guards"
+  a = Iter.loop(1, fn n ->
+    if n % 3 == 0 then break n
     return n + 1
-  })
-  b = Iter.loop(5, fn n -> if n == 0 { break n } else { n - 1 })
+  end)
+  b = Iter.loop(5, fn n -> if n == 0 then break n else n - 1)
 
   assert a == 3
   assert b == 0
-}
+end
 
-test "a stateless loop answers Unit" {
-  answer = Iter.loop(fn -> { break })
+test "a stateless loop answers Unit"
+  answer = Iter.loop(fn ->
+      break
+  end)
 
   assert answer == Unit
-}
+end
 `
 
 // In a VM-only test body Iter.loop takes a `return v` tail as the next

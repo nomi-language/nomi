@@ -6,22 +6,22 @@ import (
 	"testing"
 )
 
-const repeatedKeysDecls = `enum Direction {
+const repeatedKeysDecls = `enum Direction
     North
     South
     Move(Int)
-}
+end
 
-enum Level {
+enum Level
     Low
     High
-}
+end
 
-impl Equatable for Level {
-    fn equal(_a: Level, _b: Level) -> Bool {
+impl Equatable for Level
+    fn equal(_a: Level, _b: Level) -> Bool
         False
-    }
-}
+    end
+end
 
 type Kvs Map<String, Int>
 
@@ -31,7 +31,7 @@ type Kvs Map<String, Int>
 var repeatedKeysBodyLine = strings.Count(repeatedKeysDecls, "\n") + 2
 
 func repeatedKeysErrors(body string) []string {
-	src := repeatedKeysDecls + "fn run() -> Int {\n" + body + "\n    0\n}\n"
+	src := repeatedKeysDecls + "fn run() -> Int\n" + body + "\n    0\n}\n"
 	_, errs := checkSourceWithStdlib(src)
 	var all []string
 	for _, e := range errs {
@@ -83,7 +83,7 @@ func TestRepeatedKeys_RejectedAtTheSecondKey(t *testing.T) {
 		{"map-distinct literal", "    _k = %Kvs{\"a\" => 1, \"a\" => 2}", 0, 25, lit(`"a"`)},
 		{"set", `    _s = %[1, 2, 1]`, 0, 18, set("1")},
 		{"set of variants", `    _s = %[Direction.North, Direction.North]`, 0, 29, set("Direction.North")},
-		{"case pattern", "    m = %{\"k\" => 1}\n    _ = case m {\n        %{\"k\" => 1, \"k\" => 2} -> 1\n        _ -> 2\n    }", 2, 21, pat(`"k"`)},
+		{"case pattern", "    m = %{\"k\" => 1}\n    _ = case m\n        %{\"k\" => 1, \"k\" => 2} -> 1\n        _ -> 2\n    end", 2, 21, pat(`"k"`)},
 		{"destructuring", "    %{\"k\" => _a, \"k\" => _b} = %{\"k\" => 1}", 0, 18, pat(`"k"`)},
 	}
 	for _, tc := range cases {
@@ -120,7 +120,7 @@ func TestRepeatedKeys_AcceptedWhenEqualityIsNotKnown(t *testing.T) {
 		"    n = 1\n    _m = %{Direction.Move(n) => 1, Direction.Move(n) => 2}",
 		"    _s = %[1, 2, 3]",
 		"    _m = %{True => 1, False => 2}",
-		"    m = %{\"k\" => 1}\n    _ = case m {\n        %{\"k\" => 1, \"j\" => 2} -> 1\n        _ -> 2\n    }",
+		"    m = %{\"k\" => 1}\n    _ = case m\n        %{\"k\" => 1, \"j\" => 2} -> 1\n        _ -> 2\n    end",
 	} {
 		if all := repeatedKeysErrors(body); len(all) > 0 {
 			t.Errorf("%s\nthe front end reported:\n  %s", body, strings.Join(all, "\n  "))

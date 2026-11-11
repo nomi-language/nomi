@@ -10,13 +10,13 @@ import (
 // `Map.merge(base, %{key => value})`. The result has the base's type, and
 // each entry's key and value must have its key and value types.
 
-const mapSpreadDecls = `struct P {
+const mapSpreadDecls = `struct P
   x: Int
-}
-struct Cfg {
+end
+struct Cfg
   name: String
   prefs: Map<String, String>
-}
+end
 `
 
 func TestCheck_MapSpread_Accepts(t *testing.T) {
@@ -32,7 +32,7 @@ func TestCheck_MapSpread_Accepts(t *testing.T) {
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(mapSpreadDecls + "fn main() {\n" + body + "}\n")
+			_, errs := checkSourceWithStdlib(mapSpreadDecls + "fn main()\n" + body + "}\n")
 			if len(errs) != 0 {
 				t.Fatalf("errors = %v, want none", errs)
 			}
@@ -41,13 +41,13 @@ func TestCheck_MapSpread_Accepts(t *testing.T) {
 }
 
 func TestCheck_MapSpread_AcceptsAGenericBase(t *testing.T) {
-	_, errs := checkSourceWithStdlib(`fn with_default<K, V>(m: Map<K, V>, k: K, v: V) -> Map<K, V> {
+	_, errs := checkSourceWithStdlib(`fn with_default<K, V>(m: Map<K, V>, k: K, v: V) -> Map<K, V>
   %{..m, k => v}
-}
+end
 
-fn main() {
+fn main()
   _a: Map<Int, String> = with_default(%{1 => "one"}, 2, "two")
-}
+end
 `)
 	if len(errs) != 0 {
 		t.Fatalf("errors = %v, want none", errs)
@@ -80,7 +80,7 @@ func TestCheck_MapSpread_Refuses(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(mapSpreadDecls + "fn main() {\n" + c.body + "}\n")
+			_, errs := checkSourceWithStdlib(mapSpreadDecls + "fn main()\n" + c.body + "}\n")
 			if len(errs) != 1 {
 				t.Fatalf("errors = %v, want exactly %q", errs, c.want)
 			}

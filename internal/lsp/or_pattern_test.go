@@ -12,18 +12,18 @@ import (
 
 // orPatternSource binds `r` in both alternatives of an `or` pattern: line
 // 9, columns 14 and 29 are the two sites, and column 35 the use.
-const orPatternSource = `enum Shape {
+const orPatternSource = `enum Shape
   Circle {r: Float}
   Square {r: Float}
   Point
-}
+end
 
-fn radius(s: Shape) -> Float {
-  case s {
+fn radius(s: Shape) -> Float
+  case s
     .Circle{r:} or .Square{r:} -> r
     .Point -> 0.0
-  }
-}
+  end
+end
 `
 
 var orSites = []analysis.Pos{{Line: 9, Col: 13}, {Line: 9, Col: 28}}

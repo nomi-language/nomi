@@ -246,21 +246,21 @@ func testCertificate(t *testing.T, dir string) (*tls.Config, string) {
 	return &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}}, path
 }
 
-const mailProgram = `import {
+const mailProgram = `import
     std::html.Html
     std::io
     std::mail.{self, Address, Attachment, Credentials, Mailer, Message, Security, SmtpConfig}
     std::tls.{ClientConfig, Roots}
-}
+end
 
-fn show(answer: Result<Unit, mail.Error>) -> String {
-    case answer {
+fn show(answer: Result<Unit, mail.Error>) -> String
+    case answer
         Ok(_) -> "ok"
         Err(e) -> "err ${e}"
-    }
-}
+    end
+end
 
-fn main() {
+fn main()
     trusted = ClientConfig{roots: Roots.Files(["CERT"])}
     credentials = Some(Credentials{username: "user", password: "secret"})
 
@@ -305,7 +305,7 @@ fn main() {
 
     required = {..off, security: Security.StartTls}
     io.print("required ${show(Mailer.send(mail.smtp(required), message))}")
-}
+end
 `
 
 // std/mail's SMTP backend end to end against a fake server written here

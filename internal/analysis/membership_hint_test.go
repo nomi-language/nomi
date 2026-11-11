@@ -22,7 +22,7 @@ func TestCheck_MembershipMemberNamesIn(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.want, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn main() {\n" + c.body + "}\n")
+			_, errs := checkSourceWithStdlib("fn main()\n" + c.body + "}\n")
 			if len(errs) != 1 {
 				t.Fatalf("errors = %v, want exactly %q", errs, c.want)
 			}
@@ -41,8 +41,8 @@ func TestCheck_MembershipMemberNamesIn(t *testing.T) {
 // membership test: neither gets the help.
 func TestCheck_MembershipHintIsOnlyForStdAndMembershipNames(t *testing.T) {
 	for _, src := range []string{
-		"struct Map {\n  n: Int\n}\nfn main() {\n  _b = Map.has_key(1)\n}\n",
-		"fn main() {\n  m = %{\"a\" => 1}\n  _ = Map.size_of(m)\n}\n",
+		"struct Map\n  n: Int\nend\nfn main()\n  _b = Map.has_key(1)\nend\n",
+		"fn main()\n  m = %{\"a\" => 1}\n  _ = Map.size_of(m)\nend\n",
 	} {
 		_, errs := checkSourceWithStdlib(src)
 		if len(errs) == 0 {

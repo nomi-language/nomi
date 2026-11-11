@@ -36,25 +36,25 @@ func TestOwnerFnOpenTypeArg_ABoundedOneInstantiates(t *testing.T) {
 	}
 	verifyLambdaProgram(t, `import std::io
 
-enum Box<T> {
+enum Box<T>
     Full(T)
     Empty
-}
+end
 
-impl Box<T> {
-    fn shown<T>(b: Box<Maybe<T>>) -> String where T: Display {
-        case b {
+impl Box<T>
+    fn shown<T>(b: Box<Maybe<T>>) -> String where T: Display
+        case b
             .Full(Some(v)) -> Display.to_string(v)
             .Full(None) -> "none"
             .Empty -> "empty"
-        }
-    }
-}
+        end
+    end
+end
 
-fn main() {
+fn main()
     io.print(Box.shown(Box.Full(None)))
     io.print(Box.shown(Box.Full(Some(3))))
-}
+end
 `, "none\n3\n")
 }
 
@@ -69,25 +69,25 @@ func TestOwnerFnBlockParam_InstantiatesAtTheCheckersBlock(t *testing.T) {
 	}
 	verifyLambdaProgram(t, `import std::io
 
-enum Box<T> {
+enum Box<T>
     Empty
     Full T
-}
+end
 
-impl Box<T> {
-    fn flat(b: Box<Maybe<T>>) -> Maybe<T> {
-        case b {
+impl Box<T>
+    fn flat(b: Box<Maybe<T>>) -> Maybe<T>
+        case b
             .Full(inner) -> inner
             .Empty -> Maybe.None
-        }
-    }
-}
+        end
+    end
+end
 
-fn main() {
+fn main()
     io.print("${Box.flat(Box.Full(Maybe.None)) == Maybe.None}")
     empty: Box<Maybe<String>> = Box.Empty
     io.print("${Box.flat(empty) == Maybe.None}")
     io.print("${Box.flat(Box.Full(Maybe.Some(2)))}")
-}
+end
 `, "True\nTrue\nSome(2)\n")
 }

@@ -16,65 +16,65 @@ import (
 // edit to errs checks its dependents rather than the whole program.
 func tryFromProject() incrementalProject {
 	return incrementalProject{name: "try from", entry: "main", texts: map[string]string{
-		"main": `import {
+		"main": `import
     std::io
     work
     convert
     greet
-}
+end
 
-fn main() {
+fn main()
     io.print(greet.hello())
     io.print(work.run())
     io.print(convert.describe())
-}
+end
 `,
-		"greet": `pub fn hello() -> String {
+		"greet": `pub fn hello() -> String
     "hello"
-}
+end
 `,
-		"errs": `pub struct DiskError {
+		"errs": `pub struct DiskError
     path: String
-}
+end
 
-pub struct AppError {
+pub struct AppError
     message: String
-}
+end
 `,
 		"convert": `import errs.{DiskError, AppError}
 
-pub fn describe() -> String {
+pub fn describe() -> String
     e = AppError{message: DiskError{path: "b.txt"}.path}
     e.message
-}
+end
 `,
 		"work": `import errs.{DiskError, AppError}
 
-fn read(path: String) -> Result<Int, DiskError> {
-    if path == "" { Err(DiskError{path:}) } else { Ok(String.length(path)) }
-}
+fn read(path: String) -> Result<Int, DiskError>
+    if path == "" then Err(DiskError{path:}) else Ok(String.length(path))
+end
 
-fn load(path: String) -> Result<Int, AppError> {
+fn load(path: String) -> Result<Int, AppError>
     n = read(path)?
     Ok(n + 1)
-}
+end
 
-pub fn run() -> String {
-    case load("a.txt") {
+pub fn run() -> String
+    case load("a.txt")
         Ok(n) -> "read ${n}"
         Err(e) -> e.message
-    }
-}
+    end
+end
 `,
 	}}
 }
 
 const tryFromImpl = `
-impl From<DiskError> for AppError {
-    fn from(e: DiskError) -> AppError {
+impl From<DiskError> for AppError
+    fn from(e: DiskError) -> AppError
         AppError{message: "disk: ${e.path}"}
-    }
-}
+    end
+end
 `
 
 // A second `?` in load's body, converting too.

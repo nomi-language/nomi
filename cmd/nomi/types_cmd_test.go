@@ -93,43 +93,43 @@ func TestTypesCommand_APathWithNoJSONTypesIsAnError(t *testing.T) {
 func TestTypesCommand_ANamedFileIsCheckedUnderItsProjectsBoot(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"main.nomi": `import {
+		"main.nomi": `import
     std::io
     std::json.ToJson
     api.{App, show}
-}
+end
 
-pub struct Status {
+pub struct Status
     up: Bool
-}
+end
 
 derive ToJson for Status
 
-fn boot() -> Result<App, String> {
+fn boot() -> Result<App, String>
     Ok(App{context: Context.root(), db: "shop.db"})
-}
+end
 
-fn main() {
+fn main()
     io.print(show(1).source)
-}
+end
 `,
 		"api.nomi": `import std::json.ToJson
 
-pub struct App {
+pub struct App
     context: Context
     db: String
-}
+end
 
-pub struct Item {
+pub struct Item
     id: Int
     source: String
-}
+end
 
 derive ToJson for Item
 
-pub fn show(id: Int) -> Item {
+pub fn show(id: Int) -> Item
     Item{id:, source: App.db}
-}
+end
 `,
 	}
 	for name, text := range files {
@@ -145,7 +145,7 @@ pub fn show(id: Int) -> Item {
 		"//\n" +
 		"// The JSON each type's ToJson writes. An Int is a number, exact up to 2^53;\n" +
 		"// send one that may be larger as a String.\n\n" +
-		"export interface Item {\n  id: number;\n  source: string;\n}\n"
+		"export interface Item\n  id: number;\n  source: string;\nend\n"
 	if stdout != want {
 		t.Errorf("nomi types api.nomi wrote:\n%s\nwant:\n%s", stdout, want)
 	}

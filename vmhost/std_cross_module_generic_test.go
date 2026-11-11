@@ -14,12 +14,12 @@ func TestStdCrossModuleGeneric_NonGenericBodyCallsAnotherModulesGeneric(t *testi
 	got := runSourceOutput(t, "import std::io\n"+
 		"import std::regex.Regex\n"+
 		"\n"+
-		"struct Rule {\n"+
+		"struct Rule\n"+
 		"    name: String\n"+
 		"    re: Regex<Unit>\n"+
 		"}\n"+
 		"\n"+
-		"fn main() {\n"+
+		"fn main()\n"+
 		"    re = Regex`\\d+`\n"+
 		"    io.inspect(re)\n"+
 		"    io.print(Debug.inspect(re))\n"+

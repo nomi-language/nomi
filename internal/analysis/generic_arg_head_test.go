@@ -12,21 +12,21 @@ import (
 // argument check let these through and the program could not run.
 func TestGenericArgHead_ADifferentConstructorIsAMismatch(t *testing.T) {
 	errs := checkWithStdlib(`
-fn first_or<T>(xs: List<T>, d: T) -> T {
+fn first_or<T>(xs: List<T>, d: T) -> T
   Maybe.with_default(List.head(xs), d)
-}
+end
 
-fn main() {
-  u = {}
+fn main()
+  u = begin end
   _ = Set.size(u)
-  _ = List.head({})
+  _ = List.head(begin end)
   _ = Map.size(1.5)
   _ = first_or(3, 1)
   _ = Maybe.is_some(4)
   _ = Set.size(%[1])
   _ = first_or([1], 2)
   _ = List.head(1..3 |> Iter.to_list())
-}
+end
 `)
 	var got []string
 	for _, e := range errs {
@@ -55,11 +55,11 @@ import std::tasks.Task
 
 type UserId Int
 
-fn first<T>(xs: Vector<T>) -> Maybe<T> {
+fn first<T>(xs: Vector<T>) -> Maybe<T>
   Vector.get(xs, 0)
-}
+end
 
-fn main() {
+fn main()
   _ = Vector.get("", 0)
   _ = Vector.get(1, 0)!
   _ = Task.await(1)
@@ -71,7 +71,7 @@ fn main() {
   _ = Vector.length(#[])
   _ = Vector.concat(#[1], #[])
   _ = first(#["a"])
-}
+end
 `)
 	var got []string
 	for _, e := range errs {

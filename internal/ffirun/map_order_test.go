@@ -44,10 +44,10 @@ func TestFFIRun_AGoMapCrossesInSortedKeyOrder(t *testing.T) {
 
 gopkg "crossing" as crossing
 
-struct Pt {
+struct Pt
   x: Int
   y: Int
-}
+end
 
 fn many() -> Map<Int, Int> go crossing.Many
 
@@ -55,19 +55,19 @@ fn grid() -> Map<Pt, Int> go crossing.Grid
 
 fn flags() -> Map<Bool, String> go crossing.Flags
 
-fn show() {
+fn show()
   io.inspect(many())
   io.inspect(grid())
   io.inspect(flags())
-}
+end
 
-fn main() {
+fn main()
   show()
   show()
   show()
   show()
   show()
-}
+end
 `)
 	got := runCrossingProject(t, entry)
 

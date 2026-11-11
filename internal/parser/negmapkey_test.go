@@ -42,12 +42,12 @@ func assertNegIntKey(t *testing.T, key ast.Node, mag int64) {
 }
 
 func TestCaseMapPatternNegativeIntKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{-2 => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{-2 => v} -> v\n _ -> \"no\"\nend")
 	assertNegIntKey(t, mp.Entries[0].Key, 2)
 }
 
 func TestCaseMapPatternNegativeFloatKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{-2.5 => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{-2.5 => v} -> v\n _ -> \"no\"\nend")
 	u, ok := mp.Entries[0].Key.(*ast.Unary)
 	if !ok || u.Op != "-" {
 		t.Fatalf("entry[0] key: expected Unary{-, ...}, got %T %v", mp.Entries[0].Key, mp.Entries[0].Key)
@@ -59,7 +59,7 @@ func TestCaseMapPatternNegativeFloatKey(t *testing.T) {
 }
 
 func TestCaseMapPatternNegativeDecimalKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{-2.5d => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{-2.5d => v} -> v\n _ -> \"no\"\nend")
 	u, ok := mp.Entries[0].Key.(*ast.Unary)
 	if !ok || u.Op != "-" {
 		t.Fatalf("entry[0] key: expected Unary{-, ...}, got %T %v", mp.Entries[0].Key, mp.Entries[0].Key)
@@ -72,7 +72,7 @@ func TestCaseMapPatternNegativeDecimalKey(t *testing.T) {
 
 // Mixed: a positive and a negative key in the same map pattern.
 func TestCaseMapPatternMixedSignKeys(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{-1 => a, 2 => b} -> a\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{-1 => a, 2 => b} -> a\n _ -> \"no\"\nend")
 	if len(mp.Entries) != 2 {
 		t.Fatalf("expected 2 entries, got %d", len(mp.Entries))
 	}
@@ -86,7 +86,7 @@ func TestCaseMapPatternMixedSignKeys(t *testing.T) {
 // Exercises the type-prefixed path — parseTypePrefixedBracePattern +
 // parseMapPatternEntries — via a distinct map type prefix.
 func TestCaseTypePrefixedMapPatternNegativeKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %Kvs{-2 => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %Kvs{-2 => v} -> v\n _ -> \"no\"\nend")
 	assertNegIntKey(t, mp.Entries[0].Key, 2)
 }
 
@@ -94,7 +94,7 @@ func TestCaseTypePrefixedMapPatternNegativeKey(t *testing.T) {
 // parseMapPatternEntries (distinct from parseCaseBranch's inline map parser
 // above) — via an enum payload.
 func TestEnumPayloadMapPatternNegativeKey(t *testing.T) {
-	expr := parseExpr(t, "case x {\n Some(%{-2 => v}) -> v\n _ -> \"no\"\n}")
+	expr := parseExpr(t, "case x\n Some(%{-2 => v}) -> v\n _ -> \"no\"\nend")
 	c := expr.(*ast.Case)
 	ep, ok := c.Branches[0].Pattern.(*ast.EnumPattern)
 	if !ok {
@@ -114,7 +114,7 @@ func TestEnumPayloadMapPatternNegativeKey(t *testing.T) {
 // TYPE_IDENT in a pattern-free expression context it yields an Ident/Type;
 // confirm whatever node it produces is *not* the restricted-key error).
 func TestCaseMapPatternVariantKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{True => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{True => v} -> v\n _ -> \"no\"\nend")
 	if len(mp.Entries) != 1 {
 		t.Fatalf("expected 1 entry, got %d", len(mp.Entries))
 	}
@@ -126,7 +126,7 @@ func TestCaseMapPatternVariantKey(t *testing.T) {
 
 // Dotted-variant key (`Color.Red`).
 func TestCaseMapPatternDottedVariantKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{Color.Red => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{Color.Red => v} -> v\n _ -> \"no\"\nend")
 	if mp.Entries[0].Key == nil {
 		t.Fatalf("entry[0] key is nil")
 	}
@@ -135,12 +135,12 @@ func TestCaseMapPatternDottedVariantKey(t *testing.T) {
 // Empty braces are no pattern: an anonymous struct has at least one field,
 // and a map pattern is `%{...}`.
 func TestEmptyBraceIsNoPattern(t *testing.T) {
-	wantParseError(t, "x = case m {\n {} -> \"empty\"\n _ -> \"no\"\n}", "an anonymous struct has at least one field")
+	wantParseError(t, "x = case m\n {} -> \"empty\"\n _ -> \"no\"\nend", "an anonymous struct has at least one field")
 }
 
 // Payload-variant key (`Some(2)`).
 func TestCaseMapPatternPayloadVariantKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{Some(2) => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{Some(2) => v} -> v\n _ -> \"no\"\nend")
 	if mp.Entries[0].Key == nil {
 		t.Fatalf("entry[0] key is nil")
 	}
@@ -151,7 +151,7 @@ func TestCaseMapPatternPayloadVariantKey(t *testing.T) {
 
 // Tuple key (`(1, 2)`).
 func TestCaseMapPatternTupleKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{(1, 2) => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{(1, 2) => v} -> v\n _ -> \"no\"\nend")
 	if _, ok := mp.Entries[0].Key.(*ast.TupleLit); !ok {
 		t.Fatalf("entry[0] key: expected TupleLit, got %T", mp.Entries[0].Key)
 	}
@@ -159,7 +159,7 @@ func TestCaseMapPatternTupleKey(t *testing.T) {
 
 // List key (`[1, 2]`).
 func TestCaseMapPatternListKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{[1, 2] => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{[1, 2] => v} -> v\n _ -> \"no\"\nend")
 	if _, ok := mp.Entries[0].Key.(*ast.ListLit); !ok {
 		t.Fatalf("entry[0] key: expected ListLit, got %T", mp.Entries[0].Key)
 	}
@@ -167,7 +167,7 @@ func TestCaseMapPatternListKey(t *testing.T) {
 
 // Named-struct key (`Point{x: 1}`).
 func TestCaseMapPatternNamedStructKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{Point{x: 1} => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{Point{x: 1} => v} -> v\n _ -> \"no\"\nend")
 	if mp.Entries[0].Key == nil {
 		t.Fatalf("entry[0] key is nil")
 	}
@@ -178,7 +178,7 @@ func TestCaseMapPatternNamedStructKey(t *testing.T) {
 
 // Distinct constructor key (`Id(5)`) parses as a call expression.
 func TestCaseMapPatternDistinctKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{Id(5) => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{Id(5) => v} -> v\n _ -> \"no\"\nend")
 	if _, ok := mp.Entries[0].Key.(*ast.Call); !ok {
 		t.Fatalf("entry[0] key: expected CallExpr for Id(5), got %T", mp.Entries[0].Key)
 	}
@@ -186,7 +186,7 @@ func TestCaseMapPatternDistinctKey(t *testing.T) {
 
 // Computed key — a bare identifier (`x`).
 func TestCaseMapPatternComputedIdentKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{x => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{x => v} -> v\n _ -> \"no\"\nend")
 	id, ok := mp.Entries[0].Key.(*ast.Ident)
 	if !ok || id.Name != "x" {
 		t.Fatalf("entry[0] key: expected Identifier{x}, got %T %v", mp.Entries[0].Key, mp.Entries[0].Key)
@@ -195,7 +195,7 @@ func TestCaseMapPatternComputedIdentKey(t *testing.T) {
 
 // Computed key — a function call (`f(a)`).
 func TestCaseMapPatternComputedCallKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{f(a) => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{f(a) => v} -> v\n _ -> \"no\"\nend")
 	if _, ok := mp.Entries[0].Key.(*ast.Call); !ok {
 		t.Fatalf("entry[0] key: expected CallExpr for f(a), got %T", mp.Entries[0].Key)
 	}
@@ -203,7 +203,7 @@ func TestCaseMapPatternComputedCallKey(t *testing.T) {
 
 // Computed key — an arithmetic expression (`base + 1`).
 func TestCaseMapPatternComputedArithKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %{base + 1 => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %{base + 1 => v} -> v\n _ -> \"no\"\nend")
 	if _, ok := mp.Entries[0].Key.(*ast.Binary); !ok {
 		t.Fatalf("entry[0] key: expected BinaryExpr for base + 1, got %T", mp.Entries[0].Key)
 	}
@@ -211,7 +211,7 @@ func TestCaseMapPatternComputedArithKey(t *testing.T) {
 
 // Bool key as a computed key (`True`) in the type-prefixed map path.
 func TestTypePrefixedMapPatternVariantKey(t *testing.T) {
-	mp := mapPatternBranch0(t, "case m {\n %Kvs{Some(2) => v} -> v\n _ -> \"no\"\n}")
+	mp := mapPatternBranch0(t, "case m\n %Kvs{Some(2) => v} -> v\n _ -> \"no\"\nend")
 	if _, ok := mp.Entries[0].Key.(*ast.Call); !ok {
 		t.Fatalf("entry[0] key: expected CallExpr for Some(2), got %T", mp.Entries[0].Key)
 	}
@@ -219,7 +219,7 @@ func TestTypePrefixedMapPatternVariantKey(t *testing.T) {
 
 // Nested path (enum payload): a tuple key inside `Some({...})`.
 func TestEnumPayloadMapPatternTupleKey(t *testing.T) {
-	expr := parseExpr(t, "case x {\n Some(%{(1, 2) => v}) -> v\n _ -> \"no\"\n}")
+	expr := parseExpr(t, "case x\n Some(%{(1, 2) => v}) -> v\n _ -> \"no\"\nend")
 	c := expr.(*ast.Case)
 	ep := c.Branches[0].Pattern.(*ast.EnumPattern)
 	mp, ok := ep.Payload.(*ast.MapPattern)
@@ -233,7 +233,7 @@ func TestEnumPayloadMapPatternTupleKey(t *testing.T) {
 
 // Disambiguation: `{x:}` (single field pun) stays a struct pattern.
 func TestCaseBraceStructPunStaysStruct(t *testing.T) {
-	expr := parseExpr(t, "case m {\n {x:} -> x\n _ -> \"no\"\n}")
+	expr := parseExpr(t, "case m\n {x:} -> x\n _ -> \"no\"\nend")
 	c := expr.(*ast.Case)
 	sp, ok := c.Branches[0].Pattern.(*ast.StructPattern)
 	if !ok {
@@ -247,7 +247,7 @@ func TestCaseBraceStructPunStaysStruct(t *testing.T) {
 // Disambiguation: `{x: 1}` (field with literal value pattern) stays a struct
 // pattern (the `:` separator, not `=>`).
 func TestCaseBraceStructFieldStaysStruct(t *testing.T) {
-	expr := parseExpr(t, "case m {\n {x: 1} -> x\n _ -> \"no\"\n}")
+	expr := parseExpr(t, "case m\n {x: 1} -> x\n _ -> \"no\"\nend")
 	c := expr.(*ast.Case)
 	sp, ok := c.Branches[0].Pattern.(*ast.StructPattern)
 	if !ok {
@@ -260,7 +260,7 @@ func TestCaseBraceStructFieldStaysStruct(t *testing.T) {
 
 // Disambiguation: multi-field struct pattern `{x:, y:}` stays a struct pattern.
 func TestCaseBraceMultiFieldStaysStruct(t *testing.T) {
-	expr := parseExpr(t, "case m {\n {x:, y:} -> x\n _ -> \"no\"\n}")
+	expr := parseExpr(t, "case m\n {x:, y:} -> x\n _ -> \"no\"\nend")
 	c := expr.(*ast.Case)
 	sp, ok := c.Branches[0].Pattern.(*ast.StructPattern)
 	if !ok {

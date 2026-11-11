@@ -111,9 +111,9 @@ end
 test "type-parameter-qualified dispatch requires the function on the bound"
     diagnostics = compiler.check(
         """
-          fn f<T>(x: T) -> String where T: Display {
+          fn f<T>(x: T) -> String where T: Display
             T.nope(x)
-          }
+          end
         """
     )
 
@@ -124,9 +124,9 @@ end
 test "type-parameter-qualified dispatch requires an interface bound"
     diagnostics = compiler.check(
         """
-          fn f<T>(x: T) -> String {
+          fn f<T>(x: T) -> String
             T.to_string(x)
-          }
+          end
         """
     )
 

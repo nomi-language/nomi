@@ -86,11 +86,11 @@ func TestFFIRun_DistinctTypesRoundTrip(t *testing.T) {
 		t.Skip("integration test invokes go run; skipped in -short mode")
 	}
 	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
-	entry := stageCrossingProject(t, distinctGo, `import {
+	entry := stageCrossingProject(t, distinctGo, `import
   std::io
   std::duration.Duration
   std::instant.Instant
-}
+end
 
 gopkg "crossing" as crossing
 
@@ -110,15 +110,15 @@ type Outer Inner
 
 type Timeout Duration
 
-struct Row {
+struct Row
   name: String
   n: Id
-}
+end
 
-struct Plain {
+struct Plain
   name: String
   n: Int
-}
+end
 
 type Wrapped Plain
 
@@ -160,7 +160,7 @@ fn inc_duration(d: Duration) -> Duration go crossing.Inc
 
 fn inc_instant(i: Instant) -> Instant go crossing.Inc
 
-fn main() {
+fn main()
   io.inspect(inc(Id(5)))
   io.inspect(inc32(Small(5)))
   io.inspect(shout(Name("a")))
@@ -181,7 +181,7 @@ fn main() {
   io.inspect(inc_timeout(Timeout(Duration.seconds(1))))
   io.inspect(inc_duration(Duration.seconds(1)))
   io.inspect(inc_instant(Instant.from_nanos(5)) |> Instant.as_nanos())
-}
+end
 `)
 	got := runCrossingProject(t, entry)
 	want := strings.Join([]string{
@@ -242,11 +242,11 @@ func TestFFIRun_DynamicRoundTrip(t *testing.T) {
 		t.Skip("integration test invokes go run; skipped in -short mode")
 	}
 	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
-	entry := stageCrossingProject(t, dynamicGo, `import {
+	entry := stageCrossingProject(t, dynamicGo, `import
   std::io
   std::json.Json
   std::dynamic.Dynamic
-}
+end
 
 gopkg "crossing" as crossing
 
@@ -272,10 +272,10 @@ fn apply(x: Dynamic, f: (Dynamic) -> Dynamic) -> Dynamic go crossing.Apply
 
 fn checked(x: Dynamic) -> Result<Dynamic, String> go crossing.Checked
 
-fn main() {
-  Ok(json) = Json.decode("{\"a\": [1, \"x\", null], \"n\": 2.5}") else {
+fn main()
+  Ok(json) = Json.decode("{\"a\": [1, \"x\", null], \"n\": 2.5}") else
     return
-  }
+  end
   d = Json.to_dynamic(json)
   io.print(describe(d))
   io.inspect(echo(d) |> Dynamic.path("a") |> Result.flat_map(fn l -> Dynamic.index(l, 1)) |> Result.flat_map(Dynamic.as_string))
@@ -288,7 +288,7 @@ fn main() {
   io.inspect(keyed(%{"a" => d}) |> Map.get("k") |> Maybe.map(Dynamic.as_int))
   io.inspect(apply(d, fn x -> Dynamic.field(x, "n") |> Result.with_default(x)) |> Dynamic.as_float())
   io.inspect(checked(seven()) |> Result.flat_map(fn x -> Dynamic.as_int(x) |> Result.map_err(fn _ -> "")))
-}
+end
 `)
 	got := runCrossingProject(t, entry)
 	want := strings.Join([]string{
@@ -357,9 +357,9 @@ fn new_handle(n: Int) -> Handle go crossing.New
 
 fn get(h: Handle) -> Int go crossing.Get
 
-fn main() {
+fn main()
   io.print(get(new_handle(41)) + 1)
-}
+end
 `)
 	if got := runCrossingProject(t, entry); got != "42" {
 		t.Fatalf("main printed %q, want 42", got)
@@ -368,9 +368,9 @@ fn main() {
 
 func TestPrepareRefusesDistinctsAndDynamicThatDoNotCross(t *testing.T) {
 	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
-	entry := stageCrossingProject(t, refusedGo, `import {
+	entry := stageCrossingProject(t, refusedGo, `import
   std::dynamic.Dynamic
-}
+end
 
 gopkg "crossing" as crossing
 
@@ -378,16 +378,16 @@ type Name String
 
 type Expired
 
-struct Thin {
+struct Thin
   name: String
-}
+end
 
 type Wrapped Thin
 
-struct Holder {
+struct Holder
   name: String
   n: Dynamic
-}
+end
 
 fn dyn_inc(x: Dynamic) -> Dynamic go crossing.Inc
 

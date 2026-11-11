@@ -30,49 +30,49 @@ import (
 // the pin that keeps them from drifting. It is the assertion that stands in
 // for a shared function.
 
-const spreadDeepDecls = `struct Inner {
+const spreadDeepDecls = `struct Inner
   a: Int
   b: Int
-}
-struct Outer {
+end
+struct Outer
   inner: Inner
   k: Int
-}
-struct AnonOuter {
+end
+struct AnonOuter
   rec: {a: Int, b: Int}
   k: Int
-}
-struct L3 {
+end
+struct L3
   v: Int
   w: Int
-}
-struct L2 {
+end
+struct L2
   l3: L3
   m: Int
-}
-struct L1 {
+end
+struct L1
   l2: L2
   n: Int
-}
-interface Speaker {
+end
+interface Speaker
   fn say(s: self) -> String
-}
-struct Loud {
+end
+struct Loud
   n: Int
-}
-impl Speaker for Loud {
-  fn say(_s: Loud) -> String {
+end
+impl Speaker for Loud
+  fn say(_s: Loud) -> String
     "loud"
-  }
-}
-struct Stage {
+  end
+end
+struct Stage
   who: Speaker
   seats: Int
-}
-struct Box<T> {
+end
+struct Box<T>
   item: T
   tag: String
-}
+end
 `
 
 // spreadDeepPatches are patch shapes written once and checked in BOTH
@@ -262,9 +262,9 @@ var spreadDeepPatches = []struct {
 func TestSpreadDeep_AgreesWithStructUpdate(t *testing.T) {
 	for _, tc := range spreadDeepPatches {
 		t.Run(tc.name, func(t *testing.T) {
-			spread := spreadDeepDecls + "fn main() {\n" + tc.decl +
+			spread := spreadDeepDecls + "fn main()\n" + tc.decl +
 				"  _a = {.." + tc.head + ", " + tc.patch + "}\n}\n"
-			update := spreadDeepDecls + "fn main() {\n" + tc.decl +
+			update := spreadDeepDecls + "fn main()\n" + tc.decl +
 				"  _a = Struct.update(" + tc.head + ", {" + tc.patch + "})\n}\n"
 
 			_, spreadErrs := checkSourceWithStdlib(spread)
@@ -293,10 +293,10 @@ func TestSpreadDeep_AgreesWithStructUpdate(t *testing.T) {
 // The text is asserted exactly, because "some diagnostic fired" is satisfied
 // by the old message too.
 func TestSpreadDeep_UnknownNestedFieldNamesTheNestedType(t *testing.T) {
-	const src = spreadDeepDecls + `fn main() {
+	const src = spreadDeepDecls + `fn main()
   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
   _a = {..o, inner: {.., z: 1}}
-}
+end
 `
 	_, errs := checkSourceWithStdlib(src)
 	expectExactlyOne(t, errs, "Inner has no field 'z'")
@@ -306,10 +306,10 @@ func TestSpreadDeep_UnknownNestedFieldNamesTheNestedType(t *testing.T) {
 // read `field 'inner' of Outer: expected Inner, got {a: String}`, which names
 // `Outer.inner` and not `Inner.a`.
 func TestSpreadDeep_WrongNestedValueNamesTheNestedField(t *testing.T) {
-	const src = spreadDeepDecls + `fn main() {
+	const src = spreadDeepDecls + `fn main()
   o = Outer{inner: Inner{a: 1, b: 2}, k: 3}
   _a = {..o, inner: {.., a: "s"}}
-}
+end
 `
 	_, errs := checkSourceWithStdlib(src)
 	expectExactlyOne(t, errs, "field 'a' of Inner: expected Int, got String")
@@ -318,10 +318,10 @@ func TestSpreadDeep_WrongNestedValueNamesTheNestedField(t *testing.T) {
 // Three levels down, so the message is not merely "one level better" — it
 // names the type at the depth the mistake is at.
 func TestSpreadDeep_DiagnosticsCarryToDepth(t *testing.T) {
-	const src = spreadDeepDecls + `fn main() {
+	const src = spreadDeepDecls + `fn main()
   o = L1{l2: L2{l3: L3{v: 1, w: 2}, m: 3}, n: 4}
   _a = {..o, l2: {.., l3: {.., v: "s"}}}
-}
+end
 `
 	_, errs := checkSourceWithStdlib(src)
 	expectExactlyOne(t, errs, "field 'v' of L3: expected Int, got String")
@@ -361,7 +361,7 @@ func TestSpreadDeep_OrdinaryConstructionIsNotAPatch(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(spreadDeepDecls + "fn main() {\n" + tc.body + "}\n")
+			_, errs := checkSourceWithStdlib(spreadDeepDecls + "fn main()\n" + tc.body + "}\n")
 			expectExactlyOne(t, errs, tc.want)
 		})
 	}
@@ -372,9 +372,9 @@ func TestSpreadDeep_OrdinaryConstructionIsNotAPatch(t *testing.T) {
 // above would pass for a build that had simply broken anonymous literals at
 // struct fields.
 func TestSpreadDeep_OrdinaryConstructionBuildsACompleteBrace(t *testing.T) {
-	const src = spreadDeepDecls + `fn main() {
+	const src = spreadDeepDecls + `fn main()
   _a = Outer{inner: {a: 9, b: 8}, k: 3}
-}
+end
 `
 	_, errs := checkSourceWithStdlib(src)
 	if len(errs) != 0 {
@@ -392,14 +392,14 @@ func TestSpreadDeep_OrdinaryConstructionBuildsACompleteBrace(t *testing.T) {
 func TestSpreadDeep_OpaqueFieldThroughASpreadIsRefused(t *testing.T) {
 	_, errs := opaqueProject(t, opaquePatchFiles(`import counter.{self, Counter}
 
-struct Box {
+struct Box
   inner: counter.Counter
   label: String
-}
+end
 
-fn wreck(b: Box) -> Box {
+fn wreck(b: Box) -> Box
   {..b, inner: {.., value: -999}}
-}
+end
 `))
 	expectOpaquePatchRefused(t, errs, "value")
 }
@@ -409,19 +409,19 @@ fn wreck(b: Box) -> Box {
 func TestSpreadDeep_OpaqueFieldTwoLevelsDownIsRefused(t *testing.T) {
 	_, errs := opaqueProject(t, opaquePatchFiles(`import counter.{self, Counter}
 
-struct Box {
+struct Box
   inner: counter.Counter
   label: String
-}
+end
 
-struct Crate {
+struct Crate
   box: Box
   n: Int
-}
+end
 
-fn wreck(c: Crate) -> Crate {
+fn wreck(c: Crate) -> Crate
   {..c, box: {.., inner: {.., value: -999}}}
-}
+end
 `))
 	expectOpaquePatchRefused(t, errs, "value")
 }
@@ -445,13 +445,13 @@ func TestSpreadDeep_OpaqueNeighbourAndWholesaleReplacementStillWork(t *testing.T
 			_, errs := opaqueProject(t, opaquePatchFiles(`import counter.{self, Counter}
 import open.{self, Open}
 
-struct Box {
+struct Box
   inner: counter.Counter
   open: open.Open
   label: String
-}
+end
 
-fn ok(b: Box) -> Box {
+fn ok(b: Box) -> Box
 `+body+`
 }
 `))
@@ -469,13 +469,13 @@ fn ok(b: Box) -> Box {
 // spreadDeepPatches; this is the other side of it, and it is what says the
 // depth follows the substitution rather than guessing.
 func TestSpreadDeep_UnsolvedTypeParameterFieldTakesAValue(t *testing.T) {
-	const src = spreadDeepDecls + `fn patch_it<T>(b: Box<T>) -> Box<T> {
+	const src = spreadDeepDecls + `fn patch_it<T>(b: Box<T>) -> Box<T>
   {..b, item: {.., a: 9}}
-}
+end
 
-fn main() {
+fn main()
   _a = patch_it(Box{item: Inner{a: 1, b: 2}, tag: "t"})
-}
+end
 `
 	_, errs := checkSourceWithStdlib(src)
 	if len(errs) == 0 {
@@ -487,13 +487,13 @@ fn main() {
 // must still work. Without this the test above would pass for a build that
 // had broken `Box<T>` entirely.
 func TestSpreadDeep_UnsolvedTypeParameterFieldStillTakesItsValue(t *testing.T) {
-	const src = spreadDeepDecls + `fn patch_it<T>(b: Box<T>, v: T) -> Box<T> {
+	const src = spreadDeepDecls + `fn patch_it<T>(b: Box<T>, v: T) -> Box<T>
   {..b, item: v}
-}
+end
 
-fn main() {
+fn main()
   _a = patch_it(Box{item: Inner{a: 1, b: 2}, tag: "t"}, Inner{a: 9, b: 8})
-}
+end
 `
 	if _, errs := checkSourceWithStdlib(src); len(errs) != 0 {
 		t.Fatalf("expected no diagnostics, got %v", errs)
@@ -527,7 +527,7 @@ fn main() {
 // rather than by counting columns. Verified to fail under both mutants.
 func TestSpreadDeep_NestedFieldLabelHoversTheNestedType(t *testing.T) {
 	const patchLine = `  _n = {..o, inner: {.., a: 9}}`
-	src := spreadDeepDecls + "fn main() {\n" +
+	src := spreadDeepDecls + "fn main()\n" +
 		"  o = Outer{inner: Inner{a: 1, b: 2}, k: 3}\n" +
 		patchLine + "\n}\n"
 

@@ -70,7 +70,7 @@ var sweepConstructs = []sweepConstruct{
 	{"binding and if", sweepAll, "v = if True { $A } else { $B }\n  assert v == $A"},
 	{"list map", sweepAll, "xs = [$A, $B]\n  ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()\n  assert ys == xs"},
 	{"list filter count", sweepAll, "n = [$A, $B, $A] |> Iter.filter(fn x -> x == $A) |> Iter.count()\n  assert n == 2"},
-	{"list pattern", sweepAll, "case [$A, $B] {\n    [h, ..] -> assert h == $A\n    [] -> assert False\n  }"},
+	{"list pattern", sweepAll, "case [$A, $B]\n    [h, ..] -> assert h == $A\n    [] -> assert False\n  end"},
 	{"list head", sweepAll, "assert List.head([$A, $B]) == Some($A)"},
 	{"maybe", sweepAll, "assert Maybe.with_default(Some($A), $B) == $A"},
 	{"result", sweepAll, "r: Result<$T, String> = Ok($A)\n  assert r == Ok($A)"},
@@ -78,18 +78,18 @@ var sweepConstructs = []sweepConstruct{
 	{"generic struct field", sweepAll, "box = Box{inner: $A}\n  assert box.inner == $A"},
 	{"generic fn", sweepAll, "assert same($A) == $A"},
 	{"generic list fn", sweepAll, "assert first_or([$B, $A], $A) == $B"},
-	{"nested fn recursion", sweepAll, "fn pick(n: Int) -> $T {\n    if n == 0 { $A } else { pick(n - 1) }\n  }\n  assert pick(3) == $A"},
+	{"nested fn recursion", sweepAll, "fn pick(n: Int) -> $T\n    if n == 0 { $A } else { pick(n - 1) }\n  end\n  assert pick(3) == $A"},
 	{"lambda capture", sweepAll, "f = fn -> $A\n  assert f() == $A"},
 	{"reduce", sweepAll, "n = Iter.reduce([$A, $B], 0, fn acc, _x -> acc + 1)\n  assert n == 2"},
 	{"debug", sweepAll, "s = Debug.inspect($A)\n  assert String.length(s) > 0"},
 	{"io inspect", sweepAll, "io.inspect($A)\n  assert True"},
 	{"once", sweepAll, "assert shared == $A"},
-	{"concurrent", sweepAll, "v = concurrent {\n    t = Task.spawn(fn -> $A)\n    Task.await(t)\n  }\n  assert v == $A"},
+	{"concurrent", sweepAll, "v = concurrent\n    t = Task.spawn(fn -> $A)\n    Task.await(t)\n  end\n  assert v == $A"},
 	{"map value", sweepAll, "m = %{\"k\" => $A}\n  assert Map.get(m, \"k\") == Some($A)"},
 	{"vector", sweepAll, "v = #[$A, $B]\n  assert Vector.get(v, 1) == Some($B)"},
 	{"struct holding", sweepAll, "h = Holder{item: $A}\n  assert h.item == $A"},
 	{"field default none", sweepAll, "o = Opt{}\n  assert o.v == None\n  assert Opt{v: Some($A)}.v == Some($A)"},
-	{"enum payload", sweepAll, "w = Wrap.One($A)\n  case w {\n    .One(x) -> assert x == $A\n    .Zero -> assert False\n  }"},
+	{"enum payload", sweepAll, "w = Wrap.One($A)\n  case w\n    .One(x) -> assert x == $A\n    .Zero -> assert False\n  end"},
 	{"fn roundtrip", sweepAll, "assert echo($A) == $A"},
 	{"fn case to maybe", sweepAll, "assert pick_first([$A, $B]) == Some($A)\n  assert pick_first([]) == None"},
 	{"fn result", sweepAll, "assert wrap_ok($A) == Ok($A)"},
@@ -115,9 +115,9 @@ var sweepConstructs = []sweepConstruct{
 const sweepPrelude = `import std::io
 import std::tasks.{Task}
 
-struct P {
+struct P
   a: Int
-}
+end
 
 derive Equatable for P
 
@@ -125,10 +125,10 @@ derive Hashable for P
 
 derive Comparable for P
 
-enum Color {
+enum Color
   Red
   Green
-}
+end
 
 derive Equatable for Color
 
@@ -136,86 +136,86 @@ derive Hashable for Color
 
 derive Comparable for Color
 
-struct H {
+struct H
   k: Int
   note: String
-}
+end
 
-impl Equatable for H {
-  fn equal(a: H, b: H) -> Bool {
+impl Equatable for H
+  fn equal(a: H, b: H) -> Bool
     a.k == b.k
-  }
-}
+  end
+end
 
-impl Hashable for H {
-  fn hash(h: H) -> Int {
+impl Hashable for H
+  fn hash(h: H) -> Int
     Hashable.hash(h.k)
-  }
-}
+  end
+end
 
-struct Keep {
+struct Keep
   h: H
-}
+end
 
 derive Equatable for Keep
 
 derive Hashable for Keep
 
-struct Box<X> {
+struct Box<X>
   inner: X
-}
+end
 
-fn same<X>(x: X) -> X {
+fn same<X>(x: X) -> X
   x
-}
+end
 
-fn first_or<X>(xs: List<X>, d: X) -> X {
-  case xs {
+fn first_or<X>(xs: List<X>, d: X) -> X
+  case xs
     [h, ..] -> h
     [] -> d
-  }
-}
+  end
+end
 
-struct Holder {
+struct Holder
   item: $T
-}
+end
 
-struct Opt {
+struct Opt
   v: Maybe<$T> = Maybe.None
-}
+end
 
-enum Wrap {
+enum Wrap
   One $T
   Zero
-}
+end
 
 once shared: $T = $A
 
-fn echo(x: $T) -> $T {
+fn echo(x: $T) -> $T
   x
-}
+end
 
-fn pick_first(xs: List<$T>) -> Maybe<$T> {
-  case xs {
+fn pick_first(xs: List<$T>) -> Maybe<$T>
+  case xs
     [h, ..] -> Some(h)
     [] -> None
-  }
-}
+  end
+end
 
-fn wrap_ok(x: $T) -> Result<$T, String> {
+fn wrap_ok(x: $T) -> Result<$T, String>
   Ok(x)
-}
+end
 
-fn count_eq(xs: List<$T>, y: $T) -> Int {
+fn count_eq(xs: List<$T>, y: $T) -> Int
   Iter.reduce(xs, 0, fn acc, x -> if x == y { acc + 1 } else { acc })
-}
+end
 
-fn tail_find(xs: List<$T>, y: $T, i: Int) -> Int {
-  case xs {
+fn tail_find(xs: List<$T>, y: $T, i: Int) -> Int
+  case xs
     [] -> -1
     [h, ..rest] -> if h == y { i } else { tail_find(rest, y, i + 1) }
-  }
-}
+  end
+end
 `
 
 // sweepProgram is one element type's test file.

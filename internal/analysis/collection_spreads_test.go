@@ -31,7 +31,7 @@ func TestCheck_CollectionSpreads_Accepts(t *testing.T) {
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn main() {\n" + body + "}\n")
+			_, errs := checkSourceWithStdlib("fn main()\n" + body + "}\n")
 			if len(errs) != 0 {
 				t.Fatalf("errors = %v, want none", errs)
 			}
@@ -67,7 +67,7 @@ func TestCheck_CollectionSpreads_Refuses(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn main() {\n" + c.body + "}\n")
+			_, errs := checkSourceWithStdlib("fn main()\n" + c.body + "}\n")
 			if len(errs) != 1 {
 				t.Fatalf("errors = %v, want exactly %q", errs, c.want)
 			}

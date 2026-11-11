@@ -8,29 +8,29 @@ import (
 // Construction through a struct-shaped or embedded variant: `Enum.V` takes
 // the construction forms of V's shape. See variant_construction.go.
 
-const variantCtorDecls = `struct Circle {
+const variantCtorDecls = `struct Circle
   radius: Float = 3.14
-}
+end
 
 type Id Int
 
 type Expired
 
-enum Shape {
+enum Shape
   embeds Circle
   embeds Id
   embeds Expired
   Rectangle {width: Float = 2.5, height: Float}
   Dot Float
-}
+end
 
-fn record() -> {height: Float} {
+fn record() -> {height: Float}
   {height: 7.0}
-}
+end
 
-fn round() -> {radius: Float} {
+fn round() -> {radius: Float}
   {radius: 4.0}
-}
+end
 
 `
 
@@ -58,7 +58,7 @@ func TestVariantCtor_AcceptedForms(t *testing.T) {
 		`Shape.Expired`,
 		`Shape.Dot(1.0)`,
 	} {
-		src := variantCtorDecls + "fn demo() -> Shape {\n  " + expr + "\n}\n"
+		src := variantCtorDecls + "fn demo() -> Shape\n  " + expr + "\n}\n"
 		_, errs := checkSource(src)
 		if len(errs) != 0 {
 			t.Errorf("%s: want no errors, got %v", expr, errs)
@@ -100,7 +100,7 @@ func TestVariantCtor_RejectedFormsNameTheWorkingOnes(t *testing.T) {
 		{`{height: "x"} |> Shape.Rectangle()`,
 			"field 'height' of Shape.Rectangle: expected Float, got String"},
 	} {
-		src := variantCtorDecls + "fn demo() -> Shape {\n  " + tc.expr + "\n}\n"
+		src := variantCtorDecls + "fn demo() -> Shape\n  " + tc.expr + "\n}\n"
 		_, errs := checkSource(src)
 		found := false
 		var got []string
@@ -125,20 +125,20 @@ func TestVariantCtor_RejectedFormsNameTheWorkingOnes(t *testing.T) {
 func TestVariantCtor_GenericEnumConstructionSolvesItsParameter(t *testing.T) {
 	decls := `type UserId Int
 
-struct Circle {
+struct Circle
   r: Int
-}
+end
 
-enum Shape<T> {
+enum Shape<T>
   embeds UserId
   embeds Circle
   Val(T)
   Rect {w: Int}
-}
+end
 
-fn first(s: Shape<Int>) -> Shape<Int> {
+fn first(s: Shape<Int>) -> Shape<Int>
   s
-}
+end
 
 `
 	for _, expr := range []string{
@@ -150,7 +150,7 @@ fn first(s: Shape<Int>) -> Shape<Int> {
 		`{w: 1} |> Shape.Rect()`,
 		`Shape.Val(1)`,
 	} {
-		src := decls + "fn demo() -> Shape<Int> {\n  first(" + expr + ")\n}\n"
+		src := decls + "fn demo() -> Shape<Int>\n  first(" + expr + ")\n}\n"
 		_, errs := checkSource(src)
 		if len(errs) != 0 {
 			t.Errorf("%s: want no errors, got %v", expr, errs)
@@ -158,7 +158,7 @@ fn first(s: Shape<Int>) -> Shape<Int> {
 	}
 	// The open parameter is solved once: a construction that fits a
 	// Shape<Int> does not also fit a Shape<String>.
-	src := decls + "fn demo() -> Shape<String> {\n  s = Shape.UserId(3)\n  _ = first(s)\n  s\n}\n"
+	src := decls + "fn demo() -> Shape<String>\n  s = Shape.UserId(3)\n  _ = first(s)\n  s\nend\n"
 	_, errs := checkSource(src)
 	var got []string
 	for _, e := range errs {

@@ -26,25 +26,26 @@ func TestSigReason_NamesAReasonForExactlyWhatTypeOfRefuses(t *testing.T) {
 import std::literals.Literal
 import std::html.Html
 
-struct Point {
+struct Point
   x: Int
   y: Int
-}
+end
 
-interface Speaker {
+interface Speaker
   fn speak(s: self) -> String
-}
+end
 
-impl Speaker for Point {
-  fn speak(s: Point) -> String { _ = s;
+impl Speaker for Point
+  fn speak(s: Point) -> String
+      _ = s
     "point"
-  }
-}
+  end
+end
 
-pub enum Owner.Nested {
+pub enum Owner.Nested
   A
   B Int
-}
+end
 
 // Handler is a LOWERED row: a module-level alias is transparent (typealias.go).
 // u: Literal<Int, Int> is a LOWERED row too, a boxed generic interface. w: Html
@@ -74,13 +75,13 @@ fn every(
   _u: Literal<Int, Int>,
   _v: Iter<Int>,
   _w: Html
-) -> Int {
+) -> Int
   0
-}
+end
 
-fn main() {
+fn main()
   io.print("x")
-}
+end
 `
 	p, err := AnalyzeSource("main", src)
 	if err != nil {

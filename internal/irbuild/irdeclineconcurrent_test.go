@@ -27,13 +27,13 @@ func TestIRDecline_ConcurrentLoweringsKeepTheirOwnCensus(t *testing.T) {
 	lowerOne := func(name string) (heard, map[string][]string, error) {
 		src := fmt.Sprintf(`fn planted_decline(n: Int) -> Int { n }
 
-fn %s(n: Int) -> Int {
+fn %s(n: Int) -> Int
   planted_decline(n) + 1
-}
+end
 
-fn main() {
+fn main()
   _ = %s(1)
-}
+end
 `, name, name)
 		p, err := AnalyzeSource(name+".nomi", src)
 		if err != nil {

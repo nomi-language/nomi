@@ -12,19 +12,19 @@ func TestIRUndeterminedTypeArgument_Runs(t *testing.T) {
 	}
 	const src = `import std::io
 
-fn ident<T>(x: T) -> T {
+fn ident<T>(x: T) -> T
     x
-}
+end
 
-fn count_all<T>(xs: List<T>) -> Int {
+fn count_all<T>(xs: List<T>) -> Int
     Iter.count(xs)
-}
+end
 
-fn first<T>(xs: List<T>) -> Maybe<T> {
+fn first<T>(xs: List<T>) -> Maybe<T>
     List.head(xs)
-}
+end
 
-fn main() {
+fn main()
     io.inspect(Result.is_ok(ident(Ok(1))))
     io.inspect(Maybe.is_some(ident(None)))
     io.inspect(ident(Err("e")) |> Result.is_ok())
@@ -33,7 +33,7 @@ fn main() {
     f: (Int) -> Int = fn x -> x + 1
     held = (1, Ok(f)).second
     io.inspect(held)
-}
+end
 `
 	const want = "True\n" +
 		"False\n" +
@@ -55,7 +55,7 @@ func TestIRUndeterminedTypeArgument_StdShapesRun(t *testing.T) {
 	}
 	const src = `import std::io
 
-fn main() {
+fn main()
     io.inspect(Some([]))
     io.inspect(Some(%[]))
     io.inspect(Ok([]))
@@ -81,11 +81,11 @@ fn main() {
     io.inspect(Iter.concat(%[], []) |> Iter.to_list())
     io.inspect(Iter.to_list(#[]))
     io.inspect(Iter.count(%{}))
-    fn apply<T, U>(x: T, f: (T) -> U) -> U {
+    fn apply<T, U>(x: T, f: (T) -> U) -> U
         f(x)
-    }
+    end
     io.inspect(apply(1, fn x -> Ok(x + 1)))
-}
+end
 `
 	const want = "Some([])\n" +
 		"Some(%[])\n" +
@@ -121,11 +121,11 @@ func TestIRUndeterminedTypeArgument_DbgOfAnOpenEmpty(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	const src = `fn main() {
+	const src = `fn main()
     dbg %{}
     dbg %[]
     dbg #[]
-}
+end
 `
 	if _, err := AnalyzeSource("entry.nomi", src); err != nil {
 		t.Fatalf("the front end rejects this, so nothing below is tested: %v", err)
@@ -147,23 +147,23 @@ func TestIRUndeterminedTypeArgument_MapShapesRun(t *testing.T) {
 	}
 	const src = `import std::io
 
-struct Countdown {
+struct Countdown
     from: Int
-}
+end
 
-impl Iter for Countdown {
-    fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool {
-        if c.from == 0 {
+impl Iter for Countdown
+    fn each_while(c: Countdown, yield: (Int) -> Bool) -> Bool
+        if c.from == 0 then
             True
-        } else if yield(c.from) {
+        else if yield(c.from) then
             each_while(Countdown{from: c.from - 1}, yield)
-        } else {
+        else
             False
-        }
-    }
-}
+        end
+    end
+end
 
-fn main() {
+fn main()
     io.inspect(Map.get(%{}, 1))
     io.inspect(Map.get(%{}, "k") == None)
     io.inspect(Iter.zip([], %{}) |> Iter.to_list())
@@ -173,7 +173,7 @@ fn main() {
     io.inspect(Iter.zip(["a", "b"], Countdown{from: 3}) |> Iter.to_list())
     io.inspect(Iter.concat([(1, 2)], %{3 => 4}) |> Iter.to_list())
     io.inspect(Iter.concat([9], Countdown{from: 2}) |> Iter.to_list())
-}
+end
 `
 	const want = "None\n" +
 		"True\n" +

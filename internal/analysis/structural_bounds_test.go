@@ -7,33 +7,33 @@ import "testing"
 // Comparable and Display only through its parts (spec: Bounds and dispatch
 // in generic code). Each rejection is at the call and says why.
 func TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement(t *testing.T) {
-	const decls = `interface Shape {
+	const decls = `interface Shape
   fn area(value: self) -> Int
-}
+end
 
-struct Q {
+struct Q
   a: Int
-}
+end
 
-struct F {
+struct F
   f: (Int) -> Int
-}
+end
 
-fn total<T>(x: T) -> Int where T: Shape {
+fn total<T>(x: T) -> Int where T: Shape
   Shape.area(x)
-}
+end
 
-fn h<T>(_x: T) -> Int where T: Hashable {
+fn h<T>(_x: T) -> Int where T: Hashable
   1
-}
+end
 
-fn e<T>(_x: T) -> Int where T: Equatable {
+fn e<T>(_x: T) -> Int where T: Equatable
   1
-}
+end
 
-fn inc(x: Int) -> Int {
+fn inc(x: Int) -> Int
   x + 1
-}
+end
 `
 	cases := []struct {
 		name, body, want string
@@ -65,7 +65,7 @@ fn inc(x: Int) -> Int {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "\nfn run() -> Int {\n  " + tc.body + "\n}\n"
+			src := decls + "\nfn run() -> Int\n  " + tc.body + "\n}\n"
 			fa := buildWithStdlibForDerive(src)
 			if !hasErrSubstring(fa.TypeErrors, tc.want) {
 				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",
@@ -79,28 +79,28 @@ fn inc(x: Int) -> Int {
 // it, at a bound and nested in a std type whose impl bounds its argument,
 // and so does an anonymous struct for Equatable, Hashable and Display.
 func TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement(t *testing.T) {
-	const decls = `struct P {
+	const decls = `struct P
   a: Int
-}
+end
 
 derive Equatable for P
 derive Hashable for P
 
-fn h<T>(_x: T) -> Int where T: Hashable {
+fn h<T>(_x: T) -> Int where T: Hashable
   1
-}
+end
 
-fn e<T>(_x: T) -> Int where T: Equatable {
+fn e<T>(_x: T) -> Int where T: Equatable
   1
-}
+end
 
-fn c<T>(_x: T) -> Int where T: Comparable {
+fn c<T>(_x: T) -> Int where T: Comparable
   1
-}
+end
 
-fn d<T>(_x: T) -> Int where T: Display {
+fn d<T>(_x: T) -> Int where T: Display
   1
-}
+end
 `
 	for _, body := range []string{
 		`h((1, "a"))`,
@@ -117,7 +117,7 @@ fn d<T>(_x: T) -> Int where T: Display {
 		`d({a: 1})`,
 	} {
 		t.Run(body, func(t *testing.T) {
-			src := decls + "\nfn run() -> Int {\n  " + body + "\n}\n"
+			src := decls + "\nfn run() -> Int\n  " + body + "\n}\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
 				t.Fatalf("the checker rejects %s:\n%s", body, errorsText(fa.TypeErrors))
@@ -130,29 +130,29 @@ fn d<T>(_x: T) -> Int where T: Display {
 // struct or a function by the rule a bound does, with the help a bound
 // gives when it refuses one.
 func TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement(t *testing.T) {
-	const decls = `interface Shape {
+	const decls = `interface Shape
   fn area(value: self) -> Int
-}
+end
 
-struct Q {
+struct Q
   a: Int
-}
+end
 
-fn hh(h: Hashable) -> Int {
+fn hh(h: Hashable) -> Int
   Hashable.hash(h)
-}
+end
 
-fn sh(s: Shape) -> Int {
+fn sh(s: Shape) -> Int
   Shape.area(s)
-}
+end
 
-fn show(d: Display) -> String {
+fn show(d: Display) -> String
   "${d}"
-}
+end
 
-fn inc(x: Int) -> Int {
+fn inc(x: Int) -> Int
   x + 1
-}
+end
 `
 	cases := []struct {
 		name, stmt, want string
@@ -175,7 +175,7 @@ fn inc(x: Int) -> Int {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "\nfn run() -> Unit {\n  " + tc.stmt + "\n}\n"
+			src := decls + "\nfn run() -> Unit\n  " + tc.stmt + "\n}\n"
 			fa := buildWithStdlibForDerive(src)
 			if !hasErrSubstring(fa.TypeErrors, tc.want) {
 				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",
@@ -189,24 +189,24 @@ fn inc(x: Int) -> Int {
 // interfaces is a value of that interface: an argument, a list element, a
 // map key, a binding.
 func TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement(t *testing.T) {
-	const decls = `struct P {
+	const decls = `struct P
   a: Int
-}
+end
 
 derive Equatable for P
 derive Hashable for P
 
-fn hh(h: Hashable) -> Int {
+fn hh(h: Hashable) -> Int
   Hashable.hash(h)
-}
+end
 
-fn eq(a: Equatable, b: Equatable) -> Bool {
+fn eq(a: Equatable, b: Equatable) -> Bool
   a == b
-}
+end
 
-fn show(d: Display) -> String {
+fn show(d: Display) -> String
   "${d}"
-}
+end
 `
 	for _, stmt := range []string{
 		`_ = hh((1, 2))`,
@@ -222,7 +222,7 @@ fn show(d: Display) -> String {
 		"e: Equatable = (P{a: 1}, [1])\n  _ = e",
 	} {
 		t.Run(stmt, func(t *testing.T) {
-			src := decls + "\nfn run() -> Unit {\n  " + stmt + "\n}\n"
+			src := decls + "\nfn run() -> Unit\n  " + stmt + "\n}\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
 				t.Fatalf("the checker rejects %s:\n%s", stmt, errorsText(fa.TypeErrors))

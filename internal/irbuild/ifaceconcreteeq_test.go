@@ -18,29 +18,29 @@ func TestInterfaceValueEqualsConcrete_Runs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	src := `interface Shape {
+	src := `interface Shape
     fn area(s: self) -> Int
-}
+end
 
-struct Point {
+struct Point
     x: Int
     y: Int
-}
+end
 
 derive Equatable for Point
 derive Hashable for Point
 
-impl Shape for Point {
-    fn area(p: Point) -> Int {
+impl Shape for Point
+    fn area(p: Point) -> Int
         p.x * p.y
-    }
-}
+    end
+end
 
-fn two() -> Int {
+fn two() -> Int
     2
-}
+end
 
-fn main() {
+fn main()
     t: Equatable = (1, "a")
     dbg t == (1, "a")
     dbg (1, "a") == t
@@ -73,7 +73,7 @@ fn main() {
     dbg sh == Point{x: two(), y: 2}
     d: Display = 4
     dbg d == 4
-}
+end
 `
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {

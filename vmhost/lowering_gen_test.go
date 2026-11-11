@@ -893,37 +893,37 @@ func (g *gen) sortedStd(u *gt, list string) string {
 
 // genGenericTypes are the generic types every generated program declares
 // at file level, where the helpers and the derives can name them.
-const genGenericTypes = `struct Box<T> {
+const genGenericTypes = `struct Box<T>
 v: T
-}
+end
 
-enum Opt<T> {
+enum Opt<T>
 Has T
 Nothing
-}
+end
 `
 
 // genLocalGenericTypes are declared in the body of a program whose types
 // are local, and built only there.
-const genLocalGenericTypes = `struct Cell<T> {
+const genLocalGenericTypes = `struct Cell<T>
 c: T
-}
+end
 
-enum Choice<T> {
+enum Choice<T>
 One T
 Zero
-}
+end
 `
 
 // genPlainTypes are declared at file level, or in the body when the
 // program's types are local.
 const genPlainTypes = `type Meters Int
 
-enum Shape {
+enum Shape
 Circle Int
 Square Int
 Dot
-}
+end
 `
 
 const genDerives = `derive Equatable for Box<T>
@@ -940,49 +940,49 @@ const genShapeDerive = `derive Equatable for Shape
 // genHelpers are the generic functions every generated program declares:
 // at file level, or, in a program whose types are local, in the body, each
 // one the body uses.
-const genHelpers = `fn ident<T>(x: T) -> T {
+const genHelpers = `fn ident<T>(x: T) -> T
 x
-}
+end
 
-fn pick<T>(c: Bool, a: T, b: T) -> T {
-if c { a } else { b }
-}
+fn pick<T>(c: Bool, a: T, b: T) -> T
+if c then a else b
+end
 
-fn wrap<T>(x: T) -> List<T> {
+fn wrap<T>(x: T) -> List<T>
 [x]
-}
+end
 
-fn first_or<T>(xs: List<T>, d: T) -> T {
+fn first_or<T>(xs: List<T>, d: T) -> T
 Maybe.with_default(List.head(xs), d)
-}
+end
 
-fn apply<T, U>(x: T, f: (T) -> U) -> U {
+fn apply<T, U>(x: T, f: (T) -> U) -> U
 f(x)
-}
+end
 
-fn show<T>(x: T) -> String where T: Display {
+fn show<T>(x: T) -> String where T: Display
 Display.to_string(x)
-}
+end
 
-fn tally<T>(xs: Iter<T>) -> Int {
+fn tally<T>(xs: Iter<T>) -> Int
 Iter.count(xs)
-}
+end
 
-fn same<T>(a: T, b: T) -> Bool where T: Equatable {
+fn same<T>(a: T, b: T) -> Bool where T: Equatable
 a == b
-}
+end
 
-fn box<T>(x: T) -> Box<T> {
+fn box<T>(x: T) -> Box<T>
 Box{v: x}
-}
+end
 
-fn unbox<T>(b: Box<T>) -> T {
+fn unbox<T>(b: Box<T>) -> T
 b.v
-}
+end
 
-fn ok<T>(x: T) -> Result<T, String> {
+fn ok<T>(x: T) -> Result<T, String>
 Ok(x)
-}
+end
 `
 
 // genRecursiveHelpers are generic functions that call themselves: not in
@@ -992,51 +992,51 @@ Ok(x)
 // file level, since nested functions cannot call each other mutually. They
 // name no other helper, so a program whose helpers are local can still call
 // them.
-const genRecursiveHelpers = `fn len_of<T>(xs: List<T>) -> Int {
-case xs {
+const genRecursiveHelpers = `fn len_of<T>(xs: List<T>) -> Int
+case xs
 [] -> 0
 [_, ..rest] -> 1 + len_of(rest)
-}
-}
+end
+end
 
-fn count_from<T>(xs: List<T>, acc: Int) -> Int {
-case xs {
+fn count_from<T>(xs: List<T>, acc: Int) -> Int
+case xs
 [] -> acc
 [_, ..rest] -> count_from(rest, acc + 1)
-}
-}
+end
+end
 
-fn evens<T>(xs: List<T>) -> List<T> {
-case xs {
+fn evens<T>(xs: List<T>) -> List<T>
+case xs
 [] -> []
 [x, ..rest] -> [x, ..odds(rest)]
-}
-}
+end
+end
 
-fn odds<T>(xs: List<T>) -> List<T> {
-case xs {
+fn odds<T>(xs: List<T>) -> List<T>
+case xs
 [] -> []
 [_, ..rest] -> evens(rest)
-}
-}
+end
+end
 
-fn last_or<T>(xs: List<T>, d: T) -> T {
-case xs {
+fn last_or<T>(xs: List<T>, d: T) -> T
+case xs
 [] -> d
 [x, ..rest] -> last_or(rest, x)
-}
-}
+end
+end
 
-fn drop_all<T>(xs: List<T>) -> Int {
-case xs {
+fn drop_all<T>(xs: List<T>) -> Int
+case xs
 [] -> 0
 [_, ..rest] -> Iter.map([rest], fn r -> 1 + drop_all(r)) |> Iter.reduce(0, fn a, b -> a + b)
-}
-}
+end
+end
 
-fn stack<T>(b: Box<T>, n: Int) -> List<Box<T>> {
+fn stack<T>(b: Box<T>, n: Int) -> List<Box<T>>
 1..=n |> Iter.reduce([b], fn acc, _ -> [b, ..acc])
-}
+end
 `
 
 // usedRecursiveHelpers is the genRecursiveHelpers body calls, each followed
@@ -1162,7 +1162,7 @@ func (g *gen) leafDistinctBlock() string {
 	if !strings.Contains(in.typ, "->") {
 		fmt.Fprintf(&out, "io.inspect(%s)\n", v(0))
 	}
-	fmt.Fprintf(&out, "io.inspect(case %s {\n%s(%s) -> %s\n})\n", v(0), name, v(2), show(v(2)))
+	fmt.Fprintf(&out, "io.inspect(case %s\n%s(%s) -> %s\nend)\n", v(0), name, v(2), show(v(2)))
 	fmt.Fprintf(&out, "%s = [%s, %s] |> Iter.map(%s) |> Iter.to_list()\n", v(3), a, b, name)
 	fmt.Fprintf(&out, "io.inspect(Iter.map(%s, fn %s(%s) -> %s) |> Iter.to_list())\n", v(3), name, v(4), show(v(4)))
 	out.WriteString("}\n")
@@ -1226,21 +1226,21 @@ func (g *gen) divergingBlock(sc []gvar) string {
 	var loopBody string
 	switch r.Intn(5) {
 	case 0:
-		loopBody = "case di {\n" + arms("di", limit, stop, next) + "}"
+		loopBody = "case di\n" + arms("di", limit, stop, next) + "}"
 	case 1:
 		// A `case` nested in the wildcard arm, whose arms all leave too.
 		nested := "case di < " + limit + " {\nTrue -> " + leave(next, "di") + "\nFalse -> " + leave("continue", "di") + "\n}"
-		loopBody = "case di {\n" + limit + " -> " + leave(stop, "di") + "\n-1 -> " + leave("continue", "di") +
-			"\n_ -> {\n" + nested + "\n}\n}"
+		loopBody = "case di\n" + limit + " -> " + leave(stop, "di") + "\n-1 -> " + leave("continue", "di") +
+			"\n_ ->\n" + nested + "\n}\n}"
 	case 2:
 		loopBody = "if di == " + limit + " {\n" + leave(stop, "di") + "\n} else {\n" + leave(next, "di") + "\n}"
 	case 3:
 		// A binding whose arms all leave: what follows it never runs.
-		loopBody = "dy = case di {\n" + arms("di", limit, stop, next) + "}\nio.inspect(di)\ndy"
+		loopBody = "dy = case di\n" + arms("di", limit, stop, next) + "}\nio.inspect(di)\ndy"
 	default:
 		loopBody = "case di > " + limit + " {\nTrue -> " + leave("break di", "di") + "\nFalse -> " + leave(next, "di") + "\n}"
 	}
-	loop := "Iter.loop(0, fn di -> {\n" + loopBody + "\n})"
+	loop := "Iter.loop(0, fn di ->\n" + loopBody + "\n})"
 	xs := "[1, 2, 3]"
 	switch r.Intn(10) {
 	case 8:
@@ -1260,23 +1260,23 @@ func (g *gen) divergingBlock(sc []gvar) string {
 		}
 		switch r.Intn(4) {
 		case 0:
-			declare("dacc: Int, dx: Int", "Int {\ncase dx {\n"+
+			declare("dacc: Int, dx: Int", "Int\ncase dx\n"+
 				arms("dx", "2", []string{"break", "break dacc + 7"}[r.Intn(2)], "return dacc + dx * 10")+"}")
 			call := []string{"Iter.reduce(" + xs + ", " + helper, xs + " |> Iter.reduce(" + helper, "Iter.reduce(" + xs + ", f: " + helper}[r.Intn(3)]
 			return "{\n" + name + " = " + call + ", from: " + src() + ")\nio.inspect(" + name + ")\n}\n"
 		case 1:
 			// The state counts up to the limit, where the helper stops the
 			// loop.
-			declare("di: Int", "Int {\ncase di {\n"+
+			declare("di: Int", "Int\ncase di\n"+
 				arms("di", limit, []string{"break", "break di + 7"}[r.Intn(2)], "return di + 1")+"}")
 			return "{\n" + name + " = Iter.loop(0, " + helper + ")\nio.inspect(" + name + ")\n}\n"
 		case 2:
-			declare("dx: Int", "Bool {\ncase dx {\n"+
+			declare("dx: Int", "Bool\ncase dx\n"+
 				arms("dx", "2", []string{"break", "break True", "break False"}[r.Intn(3)], "return dx == 1")+"}")
 			cb := []string{helper, "f: " + helper}[r.Intn(2)]
 			return "{\n" + name + " = Iter.find(" + xs + ", " + cb + ")\nio.inspect(" + name + ")\n}\n"
 		}
-		declare("dx: Int", "Int {\ncase dx {\n"+
+		declare("dx: Int", "Int\ncase dx\n"+
 			arms("dx", "2", []string{"break", "break dx + 7"}[r.Intn(2)], "return dx * 10")+"}")
 		if r.Intn(2) == 0 {
 			return "{\n" + name + " = " + xs + " |> Iter.map(" + helper + ") |> Iter.to_list()\nio.inspect(" + name + ")\n}\n"
@@ -1285,7 +1285,7 @@ func (g *gen) divergingBlock(sc []gvar) string {
 	case 7:
 		// The other callback positions: find, any_match, all_match, drop_while,
 		// flat_map and Map.map_values.
-		pred := "fn dx -> case dx {\n" + arms("dx", "2", []string{"break", "break True", "break False"}[r.Intn(3)], "return dx == 1") + "}"
+		pred := "fn dx -> case dx\n" + arms("dx", "2", []string{"break", "break True", "break False"}[r.Intn(3)], "return dx == 1") + "}"
 		switch r.Intn(6) {
 		case 0, 1, 2:
 			op := []string{"find", "any_match", "all_match"}[r.Intn(3)]
@@ -1293,10 +1293,10 @@ func (g *gen) divergingBlock(sc []gvar) string {
 		case 3:
 			return "{\n" + name + " = Iter.drop_while(" + xs + ", " + pred + ") |> Iter.to_list()\nio.inspect(" + name + ")\n}\n"
 		case 4:
-			cb := "fn dx -> case dx {\n" + arms("dx", "2", "break [dx, "+src()+"]", "return [dx, dx]") + "}"
+			cb := "fn dx -> case dx\n" + arms("dx", "2", "break [dx, "+src()+"]", "return [dx, dx]") + "}"
 			return "{\n" + name + " = Iter.flat_map(" + xs + ", " + cb + ") |> Iter.to_list()\nio.inspect(" + name + ")\n}\n"
 		}
-		cb := "fn dx -> case dx {\n" + arms("dx", "2", "break dx + "+src(), "return dx * 10") + "}"
+		cb := "fn dx -> case dx\n" + arms("dx", "2", "break dx + "+src(), "return dx * 10") + "}"
 		return "{\n" + name + " = Map.map_values(%{\"a\" => 1, \"b\" => 2, \"c\" => 3}, " + cb + ")\nio.inspect(" + name + ")\n}\n"
 	case 0, 1, 2:
 		return "{\n" + name + " = " + loop + "\nio.inspect(" + name + ")\n}\n"
@@ -1308,22 +1308,22 @@ func (g *gen) divergingBlock(sc []gvar) string {
 		var cb string
 		switch r.Intn(3) {
 		case 0:
-			cb = "fn dx -> case dx {\n" + arms("dx", "2", "break dx + "+src(), "return dx") + "}"
+			cb = "fn dx -> case dx\n" + arms("dx", "2", "break dx + "+src(), "return dx") + "}"
 		case 1:
-			cb = "fn dx -> if dx < 2 {\n" + leave("continue", "dx") + "\n} else {\n" + leave("break dx + "+src(), "dx") + "\n}"
+			cb = "fn dx -> if dx < 2\n" + leave("continue", "dx") + "\n} else {\n" + leave("break dx + "+src(), "dx") + "\n}"
 		default:
-			cb = "fn dx -> {\ndy = case dx {\n" + arms("dx", "2", "break dx", "return dx") + "}\nio.inspect(dx)\ndy\n}"
+			cb = "fn dx ->\ndy = case dx\n" + arms("dx", "2", "break dx", "return dx") + "}\nio.inspect(dx)\ndy\n}"
 		}
 		return "{\n" + name + " = Iter.map(" + xs + ", " + cb + ") |> Iter.to_list()\nio.inspect(" + name + ")\n}\n"
 	case 5:
-		cb := "fn dx -> case dx {\n" + arms("dx", "2", "break", "return dx == 1") + "}"
+		cb := "fn dx -> case dx\n" + arms("dx", "2", "break", "return dx == 1") + "}"
 		return "{\n" + name + " = Iter.filter(" + xs + ", " + cb + ") |> Iter.to_list()\nio.inspect(" + name + ")\n}\n"
 	case 6:
-		cb := "fn dx -> case dx {\n" + arms("dx", "2", "break", "continue") + "}"
+		cb := "fn dx -> case dx\n" + arms("dx", "2", "break", "continue") + "}"
 		return "{\nIter.each(" + xs + ", " + cb + ")\n}\n"
 	}
 	seed := src()
-	body := "case dx {\n" + arms("dx", "3", "break dacc + dx", "return dacc + dx") + "}"
+	body := "case dx\n" + arms("dx", "3", "break dacc + dx", "return dacc + dx") + "}"
 	if r.Intn(2) == 0 {
 		// The starting value given by name, beside a lambda without one.
 		return "{\n" + name + " = Iter.reduce(" + xs + ", " + seed + ", fn dacc, dx -> " + body + ")\nio.inspect(" + name + ")\n}\n"
@@ -1380,15 +1380,15 @@ func (g *gen) erasedBlock() string {
 		fmt.Fprintf(&out, "fn %s() -> Display {\n%s\n}\n", name("er"), val())
 		out.WriteString(show(name("er") + "()"))
 	case 1:
-		fmt.Fprintf(&out, "fn %s(c: Bool) -> Display {\nif c {\nreturn %s\n}\n%s\n}\n", name("er"), val(), val())
+		fmt.Fprintf(&out, "fn %s(c: Bool) -> Display\nif c then\nreturn %s\nend\n%s\nend\n", name("er"), val(), val())
 		out.WriteString(show(name("er") + "(" + g.boolLitFrom(r) + ")"))
 	case 2:
 		a, b := genDisplayValues[r.Intn(len(genDisplayValues))], r.Intn(10)
-		fmt.Fprintf(&out, "fn %s(c: Bool) -> Display {\nif c { %s } else { %s }\n}\n", name("er"), a(b), a(b+1))
+		fmt.Fprintf(&out, "fn %s(c: Bool) -> Display\nif c { %s } else { %s }\nend\n", name("er"), a(b), a(b+1))
 		out.WriteString(show(name("er") + "(" + g.boolLitFrom(r) + ")"))
 	case 3:
 		a := genDisplayValues[r.Intn(len(genDisplayValues))]
-		fmt.Fprintf(&out, "%s: Display = case %d {\n0 -> %s\n_ -> %s\n}\n", name("ev"), r.Intn(2), a(1), a(2))
+		fmt.Fprintf(&out, "%s: Display = case %d\n0 -> %s\n_ -> %s\nend\n", name("ev"), r.Intn(2), a(1), a(2))
 		out.WriteString(show(name("ev")))
 	case 4:
 		a := genDisplayValues[r.Intn(len(genDisplayValues))]
@@ -1443,20 +1443,20 @@ func (g *gen) fixedKindBlock() string {
 	}
 	switch r.Intn(12) {
 	case 0:
-		fmt.Fprintf(&out, "%s = fn x: Int -> {\nif x > 1 {\nreturn []\n}\nif x < 1 {\nreturn [x]\n}\n[x, x]\n}\n", name("fl"))
+		fmt.Fprintf(&out, "%s = fn x: Int ->\nif x > 1 then\nreturn []\nend\nif x < 1 then\nreturn [x]\nend\n[x, x]\nend\n", name("fl"))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("fl"), n)
 	case 1:
-		fmt.Fprintf(&out, "fn %s(x: Int) -> List<Int> {\nif x > 1 {\nreturn [x]\n}\n[]\n}\n", name("fe"))
+		fmt.Fprintf(&out, "fn %s(x: Int) -> List<Int>\nif x > 1 then\nreturn [x]\nend\n[]\nend\n", name("fe"))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("fe"), n)
 	case 2:
-		fmt.Fprintf(&out, "fn %s(x: Int) -> List<Int> {\nif x > 0 {\nio.inspect(%s(x - 1))\n}\n[]\n}\n", name("fr"), name("fr"))
+		fmt.Fprintf(&out, "fn %s(x: Int) -> List<Int>\nif x > 0 then\nio.inspect(%s(x - 1))\nend\n[]\nend\n", name("fr"), name("fr"))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("fr"), n)
 	case 3:
-		fmt.Fprintf(&out, "%s = [1, 2, 3]\n|> Iter.map(fn x -> {\nif x > %d {\nbreak []\n}\nif x > 1 {\nbreak [x]\n}\n[x, x]\n})\n|> Iter.to_list()\n", name("fm"), n)
+		fmt.Fprintf(&out, "%s = [1, 2, 3]\n|> Iter.map(fn x ->\nif x > %d then\nbreak []\nend\nif x > 1 then\nbreak [x]\nend\n[x, x]\nend)\n|> Iter.to_list()\n", name("fm"), n)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("fm"))
 	case 4:
 		exits := []string{"break []", "return []", "break acc"}
-		fmt.Fprintf(&out, "%s = Iter.loop([1], fn acc: List<Int> -> {\nif Iter.count(acc) > %d {\nbreak []\n}\nif Iter.count(acc) == 0 {\n%s\n}\n[1, ..acc]\n})\n", name("fo"), n, exits[r.Intn(len(exits))])
+		fmt.Fprintf(&out, "%s = Iter.loop([1], fn acc: List<Int> ->\nif Iter.count(acc) > %d then\nbreak []\nend\nif Iter.count(acc) == 0 then\n%s\nend\n[1, ..acc]\nend)\n", name("fo"), n, exits[r.Intn(len(exits))])
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("fo"))
 	case 5:
 		rhs := []string{"[]", fmt.Sprintf("[%d]", n)}[r.Intn(2)]
@@ -1506,46 +1506,46 @@ func (g *gen) fixedKindBlock() string {
 // read: a user Iter source that writes its own known_count, and a distinct
 // with its own Discrete impl, one that counts and one that leaves
 // steps_between to the default. Written only when a block names them.
-const genIterDecls = `struct ItPair {
+const genIterDecls = `struct ItPair
     a: Int
     b: Int
-}
+end
 
-impl Iter for ItPair {
-    fn each_while(p: ItPair, yield: (Int) -> Bool) -> Bool {
-        if yield(p.a) { yield(p.b) } else { False }
-    }
+impl Iter for ItPair
+    fn each_while(p: ItPair, yield: (Int) -> Bool) -> Bool
+        if yield(p.a) then yield(p.b) else False
+    end
 
-    fn known_count(_p: ItPair) -> Maybe<Int> {
+    fn known_count(_p: ItPair) -> Maybe<Int>
         Some(2)
-    }
-}
+    end
+end
 
 type ItId Int
 
 derive Equatable for ItId
 derive Comparable for ItId
 
-impl Discrete for ItId {
-    fn next(ItId(n)) -> Maybe<ItId> {
+impl Discrete for ItId
+    fn next(ItId(n)) -> Maybe<ItId>
         Some(ItId(n + 1))
-    }
+    end
 
-    fn steps_between(ItId(a), ItId(b)) -> Maybe<Int> {
+    fn steps_between(ItId(a), ItId(b)) -> Maybe<Int>
         Some(b - a)
-    }
-}
+    end
+end
 
 type ItLap Int
 
 derive Equatable for ItLap
 derive Comparable for ItLap
 
-impl Discrete for ItLap {
-    fn next(ItLap(n)) -> Maybe<ItLap> {
-        if n >= 9 { None } else { Some(ItLap(n + 1)) }
-    }
-}
+impl Discrete for ItLap
+    fn next(ItLap(n)) -> Maybe<ItLap>
+        if n >= 9 then None else Some(ItLap(n + 1))
+    end
+end
 `
 
 // iterBlock is a statement block over iteration and containers of function
@@ -1603,11 +1603,11 @@ func (g *gen) iterBlock() string {
 		}
 	case 1:
 		fmt.Fprintf(&out, "%s = %s\n", fs, lambdas)
-		fmt.Fprintf(&out, "case %s {\n[] -> io.inspect(0)\n[f, ..] -> io.inspect(f(%d))\n}\n", fs, k)
+		fmt.Fprintf(&out, "case %s\n[] -> io.inspect(0)\n[f, ..] -> io.inspect(f(%d))\nend\n", fs, k)
 		fmt.Fprintf(&out, "%s = #[fn x: Int -> x + %d, fn x: Int -> x * %d]\n", name("iv"), a, b)
-		fmt.Fprintf(&out, "case Vector.get(%s, 1) {\nSome(f) -> io.inspect(f(%d))\nNone -> io.inspect(0)\n}\n", name("iv"), k)
+		fmt.Fprintf(&out, "case Vector.get(%s, 1)\nSome(f) -> io.inspect(f(%d))\nNone -> io.inspect(0)\nend\n", name("iv"), k)
 		fmt.Fprintf(&out, "%s = %%{\"a\" => fn x: Int -> x + %d}\n", name("im"), a)
-		fmt.Fprintf(&out, "case Map.get(%s, \"a\") {\nSome(f) -> io.inspect(f(%d))\nNone -> io.inspect(0)\n}\n", name("im"), k)
+		fmt.Fprintf(&out, "case Map.get(%s, \"a\")\nSome(f) -> io.inspect(f(%d))\nNone -> io.inspect(0)\nend\n", name("im"), k)
 	case 2:
 		inner := []string{
 			`fn s -> s`,
@@ -1639,11 +1639,11 @@ func (g *gen) iterBlock() string {
 		fmt.Fprintf(&out, "io.inspect(Iter.to_set([%d..%d, %d..%d]))\n", a, b, a, b)
 		fmt.Fprintf(&out, "io.inspect(Range.contains(False..=True, %s))\n", g.boolLitFrom(r))
 	case 6:
-		fmt.Fprintf(&out, "%s = Iter.loop(fn x: Int -> x, fn g -> {\nif g(0) > %d { break g }\nfn x: Int -> g(x) + 1\n})\nio.inspect(%s(%d))\n", name("il"), k, name("il"), a)
+		fmt.Fprintf(&out, "%s = Iter.loop(fn x: Int -> x, fn g ->\nif g(0) > %d { break g }\nfn x: Int -> g(x) + 1\nend)\nio.inspect(%s(%d))\n", name("il"), k, name("il"), a)
 	case 7:
 		fmt.Fprintf(&out, "%s: Maybe<Int> = Some(%d)\n", name("io"), a)
-		fmt.Fprintf(&out, "io.inspect(Iter.loop(0, fn n -> {\nif n > %d { break n }\nif Some(v) = %s { n + v } else { n + 1 }\n}))\n", b+k, name("io"))
-		fmt.Fprintf(&out, "io.inspect(Iter.loop(0, fn n, step = %d -> {\nif n > %d { break n }\nn + step\n}))\n", a, b+k)
+		fmt.Fprintf(&out, "io.inspect(Iter.loop(0, fn n ->\nif n > %d { break n }\nif Some(v) = %s { n + v } else { n + 1 }\nend))\n", b+k, name("io"))
+		fmt.Fprintf(&out, "io.inspect(Iter.loop(0, fn n, step = %d ->\nif n > %d { break n }\nn + step\nend))\n", a, b+k)
 	case 8:
 		fmt.Fprintf(&out, "fn %s(xs: Iter<Int>) -> Int {\nIter.count(xs)\n}\n", name("tot"))
 		fmt.Fprintf(&out, "io.inspect(%s(%%[]))\nio.inspect(%s(#[]))\nio.inspect(%s(%%[%d, %d]))\n", name("tot"), name("tot"), name("tot"), a, a+10)
@@ -1686,13 +1686,13 @@ func (g *gen) patternBlock(inTest bool) string {
 	switch shape {
 	case 0:
 		fmt.Fprintf(&out, "%s = (%s(%d, %s), %d)\n", name("pv"), pair, a, str, b)
-		fmt.Fprintf(&out, "io.inspect(case %s {\n(%s(%d, \"a\"), _) -> 1\n(%s(n, _), %d) -> n\n_ -> 0\n})\n",
+		fmt.Fprintf(&out, "io.inspect(case %s\n(%s(%d, \"a\"), _) -> 1\n(%s(n, _), %d) -> n\n_ -> 0\nend)\n",
 			name("pv"), pair, r.Intn(4), pair, r.Intn(4))
 	case 1:
 		fmt.Fprintf(&out, "(%s(%s, _), %s) = (%s(%d, %s), %d)\n", pair, name("px"), name("py"), pair, a, str, b)
 		fmt.Fprintf(&out, "io.inspect(%s + %s)\n", name("px"), name("py"))
 	case 2:
-		fmt.Fprintf(&out, "fn %s(m: Maybe<(%s, Int)>) -> Int {\nSome((%s(x, _), %d)) = m else { return -1 }\nx\n}\n",
+		fmt.Fprintf(&out, "fn %s(m: Maybe<(%s, Int)>) -> Int\nSome((%s(x, _), %d)) = m else { return -1 }\nx\nend\n",
 			name("pf"), pair, pair, r.Intn(3))
 		fmt.Fprintf(&out, "io.inspect(%s(Some((%s(%d, %s), %d))))\nio.inspect(%s(None))\n",
 			name("pf"), pair, a, str, r.Intn(3), name("pf"))
@@ -1705,7 +1705,7 @@ func (g *gen) patternBlock(inTest bool) string {
 			fmt.Sprintf("%s.Tp((%s(%d, %s), %d))", en, pair, a, str, b),
 			en + ".Nope",
 		}
-		fmt.Fprintf(&out, "%s = %s\nio.inspect(case %s {\n.Rec{p: %s(n, \"a\")} -> n\n.Dist(%s(n, _) as _w) -> n + 10\n.Tp((%s(n, _), m)) -> n + m\n_ -> 0\n})\n",
+		fmt.Fprintf(&out, "%s = %s\nio.inspect(case %s\n.Rec{p: %s(n, \"a\")} -> n\n.Dist(%s(n, _) as _w) -> n + 10\n.Tp((%s(n, _), m)) -> n + m\n_ -> 0\nend)\n",
 			name("pe"), vals[r.Intn(len(vals))], name("pe"), pair, pair, pair)
 	case 4:
 		stack := name("Stk")
@@ -1714,8 +1714,8 @@ func (g *gen) patternBlock(inTest bool) string {
 		if r.Intn(2) == 0 {
 			head = stack + head
 		}
-		fmt.Fprintf(&out, "%s = {r: %d, q: %s([%d, %d])}\nio.inspect(case %s {\n{q: %s} -> h\n_ -> 0\n})\n", name("pr"), a, stack, b, a, name("pr"), head)
-		fmt.Fprintf(&out, "io.inspect(case %s([%d]) {\n%s -> h\n_ -> 0\n})\n", stack, b, head)
+		fmt.Fprintf(&out, "%s = {r: %d, q: %s([%d, %d])}\nio.inspect(case %s\n{q: %s} -> h\n_ -> 0\nend)\n", name("pr"), a, stack, b, a, name("pr"), head)
+		fmt.Fprintf(&out, "io.inspect(case %s([%d])\n%s -> h\n_ -> 0\nend)\n", stack, b, head)
 	case 6:
 		en, alias := name("Pa"), name("PaAlias")
 		fmt.Fprintf(&out, "enum %s {\nNum Int\nRec {w: Int, h: Int}\nDot\n}\ntypealias %s %s\n", en, alias, en)
@@ -1724,7 +1724,7 @@ func (g *gen) patternBlock(inTest bool) string {
 			fmt.Sprintf("%s.Rec{w: %d, h: %d}", alias, a, b),
 			alias + ".Dot",
 		}
-		fmt.Fprintf(&out, "%s: %s = %s\nio.inspect(case %s {\n%s.Num(n) -> n\n.Rec({w: %d, h}) -> h + 100\n%s.Rec{w, h} -> w * h\n%s.Dot -> -1\n})\n",
+		fmt.Fprintf(&out, "%s: %s = %s\nio.inspect(case %s\n%s.Num(n) -> n\n.Rec({w: %d, h}) -> h + 100\n%s.Rec{w, h} -> w * h\n%s.Dot -> -1\nend)\n",
 			name("pa"), en, vals[r.Intn(len(vals))], name("pa"), alias, r.Intn(4), alias, alias)
 	case 9:
 		en := name("Pop")
@@ -1743,7 +1743,7 @@ func (g *gen) patternBlock(inTest bool) string {
 		if inTest {
 			fmt.Fprintf(&out, "assert \"/p/\" + %s = %s\nio.inspect(%s)\n", name("ps"), subject, name("ps"))
 		} else {
-			fmt.Fprintf(&out, "io.inspect(case %s {\n\"/p/\" + %s -> %s\n_ -> \"\"\n})\n", subject, name("ps"), name("ps"))
+			fmt.Fprintf(&out, "io.inspect(case %s\n\"/p/\" + %s -> %s\n_ -> \"\"\nend)\n", subject, name("ps"), name("ps"))
 		}
 	default:
 		kvs := name("Kv")
@@ -1752,7 +1752,7 @@ func (g *gen) patternBlock(inTest bool) string {
 		if r.Intn(2) == 0 {
 			inner = "%" + kvs + `{"a" => v}`
 		}
-		fmt.Fprintf(&out, "%s = %%{\"k\" => %s(%%{%s => %d})}\nio.inspect(case %s {\n%%{\"k\" => %s} -> v\n_ -> 0\n})\n", name("pm"), kvs, str, a, name("pm"), inner)
+		fmt.Fprintf(&out, "%s = %%{\"k\" => %s(%%{%s => %d})}\nio.inspect(case %s\n%%{\"k\" => %s} -> v\n_ -> 0\nend)\n", name("pm"), kvs, str, a, name("pm"), inner)
 	}
 	out.WriteString("}\n")
 	return out.String()
@@ -1787,8 +1787,8 @@ func (g *gen) callBlock() string {
 		if g.local {
 			break
 		}
-		g.helpers = append(g.helpers, fmt.Sprintf("type %s\n\nimpl Literal for %s {\n"+
-			"fn from_fragments(fragments: List<Fragment<Int>>) -> (Int) -> Int {\nn = Iter.count(fragments)\nfn x -> x + n\n}\n}",
+		g.helpers = append(g.helpers, fmt.Sprintf("type %s\n\nimpl Literal for %s\n"+
+			"fn from_fragments(fragments: List<Fragment<Int>>) -> (Int) -> Int\nn = Iter.count(fragments)\nfn x -> x + n\nend\n}",
 			name("Adder"), name("Adder")))
 		fmt.Fprintf(&out, "%s = %s\"a${%d}\"\n", name("cl"), name("Adder"), n)
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("cl"), n)
@@ -1820,11 +1820,11 @@ func (g *gen) callBlock() string {
 		// A generic helper with a destructuring parameter and a default
 		// that reads its names, called with named arguments.
 		g.helpers = append(g.helpers, fmt.Sprintf("fn %s<A, B>((a, b): (A, B), keep: Bool = False, fallback: A = a) -> (B, A) {\n"+
-			"if keep {\n(b, fallback)\n} else {\n(b, a)\n}\n}", name("csw")))
+			"if keep then\n(b, fallback)\nelse\n(b, a)\nend\n}", name("csw")))
 		fmt.Fprintf(&out, "io.inspect(%s(keep: True, (%d, \"x\")))\n", name("csw"), n)
 		fmt.Fprintf(&out, "io.inspect(%s((%d, %s), fallback: 9, keep: %s))\n", name("csw"), n, g.boolLitFrom(r), g.boolLitFrom(r))
 	case 0:
-		fmt.Fprintf(&out, "%s = concurrent {\n%s = Task.spawn(body: fn -> %d)\nTask.await(task: %s)\n}\n", name("ct"), name("tk"), n, name("tk"))
+		fmt.Fprintf(&out, "%s = concurrent\n%s = Task.spawn(body: fn -> %d)\nTask.await(task: %s)\nend\n", name("ct"), name("tk"), n, name("tk"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 1:
 		fmt.Fprintf(&out, "%s = Channel.buffered<Int>(1)\n", name("ch"))
@@ -1839,13 +1839,13 @@ func (g *gen) callBlock() string {
 		fmt.Fprintf(&out, "io.inspect(Context.value(value_type: Int, c: %s))\n", name("cx"))
 	case 3:
 		fmt.Fprintf(&out, "fn %s() -> Int {\n%d\n}\n", name("cw"), n)
-		fmt.Fprintf(&out, "%s = concurrent {\nTask.await(Task.spawn(%s))\n}\n", name("ct"), name("cw"))
+		fmt.Fprintf(&out, "%s = concurrent\nTask.await(Task.spawn(%s))\nend\n", name("ct"), name("cw"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	default:
 		sources := []string{fmt.Sprintf("#[%d, 2]", n), fmt.Sprintf("%%[%d]", n), fmt.Sprintf("1..=%d", n+1),
 			fmt.Sprintf("[%d] |> Iter.map(fn x: Int -> x + 1)", n), fmt.Sprintf("[%d]", n)}
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Int {\nx * 2\n}\n", name("cd"))
-		fmt.Fprintf(&out, "%s = concurrent {\nTask.await_all(Task.spawn_all(%s, %s, max_running: %d))\n}\n",
+		fmt.Fprintf(&out, "%s = concurrent\nTask.await_all(Task.spawn_all(%s, %s, max_running: %d))\nend\n",
 			name("ct"), sources[r.Intn(len(sources))], name("cd"), n+1)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	}
@@ -1879,13 +1879,13 @@ func (g *gen) leaveBlock() string {
 		case 0:
 			return "{\nreturn " + ret + "\n}"
 		case 1:
-			return fmt.Sprintf("case x {\n%d -> return %s\n_ -> return %s\n}", n, ret, ret)
+			return fmt.Sprintf("case x\n%d -> return %s\n_ -> return %s\nend", n, ret, ret)
 		case 2:
 			return fmt.Sprintf("(if x > %d { return %s } else { return %s })", n, ret, ret)
 		case 3:
-			return fmt.Sprintf("not case x {\n%d -> return %s\n_ -> return %s\n}", n, ret, ret)
+			return fmt.Sprintf("not case x\n%d -> return %s\n_ -> return %s\nend", n, ret, ret)
 		}
-		return fmt.Sprintf("Debug.inspect(case x {\n%d -> return %s\n_ -> return %s\n}) == \"True\"", n, ret, ret)
+		return fmt.Sprintf("Debug.inspect(case x\n%d -> return %s\n_ -> return %s\nend) == \"True\"", n, ret, ret)
 	}
 	var out strings.Builder
 	out.WriteString("{\n")
@@ -1904,8 +1904,8 @@ func (g *gen) leaveBlock() string {
 		// A list pattern over the untyped `[]`, and one that is only a
 		// suffix.
 		heads := []string{"[_]", "[_, ..]", "[_, _]"}
-		fmt.Fprintf(&out, "io.inspect(case [] {\n%s -> %d\n_ -> %d\n})\n", heads[r.Intn(3)], n, n+1)
-		fmt.Fprintf(&out, "io.inspect(case [%d, %d] {\n[_, _, _] -> 0\n[..%s] -> Iter.count(%s)\n})\n", n, n+1, name("lr"), name("lr"))
+		fmt.Fprintf(&out, "io.inspect(case []\n%s -> %d\n_ -> %d\nend)\n", heads[r.Intn(3)], n, n+1)
+		fmt.Fprintf(&out, "io.inspect(case [%d, %d]\n[_, _, _] -> 0\n[..%s] -> Iter.count(%s)\nend)\n", n, n+1, name("lr"), name("lr"))
 	case 7:
 		// A Context value keyed by std's rt-backed Duration or Codepoint.
 		vals := [][2]string{{fmt.Sprintf("Duration.seconds(%d)", n), "Duration"}, {"'c'", "Codepoint"}}
@@ -1933,7 +1933,7 @@ func (g *gen) leaveBlock() string {
 		}
 	case 0:
 		res := []string{"Bool", "Int", "String"}[r.Intn(3)]
-		answer := map[string]string{"Bool": "b", "Int": "if b { 1 } else { 2 }", "String": `"${b}"`}[res]
+		answer := map[string]string{"Bool": "b", "Int": "if b then 1 else 2", "String": `"${b}"`}[res]
 		fmt.Fprintf(&out, "fn %s(x: Int) -> %s {\nb = x > %d %s %s\n%s\n}\n", name("lf"), res, n, op, leaving(res), answer)
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lf"), n+r.Intn(3)-1)
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lf"), r.Intn(7)-1)
@@ -1944,12 +1944,12 @@ func (g *gen) leaveBlock() string {
 		fmt.Fprintf(&out, "io.inspect(%s(%d, %s))\n", name("lc"), r.Intn(7)-1, g.boolLitFrom(r))
 	case 2:
 		// `continue` and `break` in an Iter.map callback.
-		fmt.Fprintf(&out, "%s = Iter.map([1, 2, 3, 4, 5, 6], fn x -> {\n_ = x != %d or {\ncontinue\n}\n_ = x < %d or {\nbreak\n}\nx * 10\n}) |> Iter.to_list()\n",
+		fmt.Fprintf(&out, "%s = Iter.map([1, 2, 3, 4, 5, 6], fn x ->\n_ = x != %d or\ncontinue\nend\n_ = x < %d or\nbreak\nend\nx * 10\nend) |> Iter.to_list()\n",
 			name("lm"), n+1, n+2+r.Intn(3))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("lm"))
 	case 3:
 		// A `?` that fails as the right operand.
-		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Int, String> {\nif x %% 2 == 0 { Ok(x) } else { Err(\"odd ${x}\") }\n}\n", name("lh"))
+		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Int, String>\nif x %% 2 == 0 { Ok(x) } else { Err(\"odd ${x}\") }\nend\n", name("lh"))
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Result<Bool, String> {\nOk(x > %d %s %s(x)? > 0)\n}\n", name("lt"), n, op, name("lh"))
 		fmt.Fprintf(&out, "io.inspect(%s(%d))\n", name("lt"), r.Intn(7)-1)
 	default:
@@ -2004,7 +2004,7 @@ func (g *gen) holdBlock() string {
 		fmt.Fprintf(&out, "%s = [(%s, %d)]\n", name("hk"), name("hv"), n)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("hk"))
 		fmt.Fprintf(&out, "io.inspect(%s == %s)\n", name("hv"), vals[r.Intn(len(vals))])
-		fmt.Fprintf(&out, "io.print(case %s {\n%s.Pinged(u) -> Debug.inspect(u)\n%s.Marked(m) -> Debug.inspect(m)\n_ -> \"other\"\n})\n",
+		fmt.Fprintf(&out, "io.print(case %s\n%s.Pinged(u) -> Debug.inspect(u)\n%s.Marked(m) -> Debug.inspect(m)\n_ -> \"other\"\nend)\n",
 			name("hv"), name("Kd"), name("Kd"))
 	case 1:
 		// A Range spelled without `..`, which mayLoop reads as a loop.
@@ -2050,26 +2050,26 @@ func (g *gen) deferBlock() string {
 	out.WriteString("{\n")
 	switch r.Intn(6) {
 	case 0:
-		fmt.Fprintf(&out, "%s = fn x: Int -> {\ndefer io.print(\"first %d\")\ndefer io.print(\"second\")\nif x > %d {\nreturn x * 2\n}\nx + 1\n}\n", name("dl"), n, n)
+		fmt.Fprintf(&out, "%s = fn x: Int ->\ndefer io.print(\"first %d\")\ndefer io.print(\"second\")\nif x > %d then\nreturn x * 2\nend\nx + 1\nend\n", name("dl"), n, n)
 		fmt.Fprintf(&out, "io.inspect(%s(%d) + %s(%d))\n", name("dl"), n, name("dl"), n+1+r.Intn(3))
 	case 1:
-		fmt.Fprintf(&out, "%s = Iter.loop(%d, fn n -> {\ndefer io.print(\"leave\")\nif n == %d {\nreturn n + 2\n}\nif n > %d {\ndefer io.print(\"guard\")\nbreak n * 10\n}\nn + 1\n})\n", name("dt"), n, n+1, n+2)
+		fmt.Fprintf(&out, "%s = Iter.loop(%d, fn n ->\ndefer io.print(\"leave\")\nif n == %d then\nreturn n + 2\nend\nif n > %d then\ndefer io.print(\"guard\")\nbreak n * 10\nend\nn + 1\nend)\n", name("dt"), n, n+1, n+2)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("dt"))
 	case 2:
-		fmt.Fprintf(&out, "%s = [%d, %d, %d, %d]\n|> Iter.filter(fn x -> {\ndefer io.print(\"seen\")\nif x == %d {\ncontinue\n}\nif x > %d {\nbreak\n}\nTrue\n})\n|> Iter.to_list()\n", name("df"), n, n+1, n+2, n+3, n+1, n+2)
+		fmt.Fprintf(&out, "%s = [%d, %d, %d, %d]\n|> Iter.filter(fn x ->\ndefer io.print(\"seen\")\nif x == %d then\ncontinue\nend\nif x > %d then\nbreak\nend\nTrue\nend)\n|> Iter.to_list()\n", name("df"), n, n+1, n+2, n+3, n+1, n+2)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("df"))
 	case 3:
-		fmt.Fprintf(&out, "%s = fn x: Int -> {\ndefer io.print(\"tried\")\nchecked: Result<Int, String> = if x > %d { Ok(x) } else { Err(\"low\") }\nv = checked?\nOk(v + 1)\n}\n", name("dr"), n)
+		fmt.Fprintf(&out, "%s = fn x: Int ->\ndefer io.print(\"tried\")\nchecked: Result<Int, String> = if x > %d { Ok(x) } else { Err(\"low\") }\nv = checked?\nOk(v + 1)\nend\n", name("dr"), n)
 		fmt.Fprintf(&out, "%s: Result<Int, String> = %s(%d)\n", name("dv"), name("dr"), n+r.Intn(3))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("dv"))
 	case 4:
-		fmt.Fprintf(&out, "_ = Iter.loop(0, fn n -> {\ndefer io.print(\"leave\")\ncase n {\n%d -> {\ndefer io.print(\"arm\")\nbreak n\n}\n_ -> {\ndefer io.print(\"next\")\nn + 1\n}\n}\n})\n", n)
+		fmt.Fprintf(&out, "_ = Iter.loop(0, fn n ->\ndefer io.print(\"leave\")\ncase n\n%d ->\ndefer io.print(\"arm\")\nbreak n\n_ ->\ndefer io.print(\"next\")\nn + 1\nend\nend)\n", n)
 	default:
 		if g.local {
 			break
 		}
 		g.helpers = append(g.helpers, fmt.Sprintf("enum %s {\nLeaf\nNode(%s, Int)\n}\n\n"+
-			"impl Equatable for %s {\nfn equal(a: %s, b: %s) -> Bool {\ncase (a, b) {\n(.Leaf, .Leaf) -> True\n(.Node(l, x), .Node(r, y)) -> x == y and l == r\n_ -> False\n}\n}\n}",
+			"impl Equatable for %s\nfn equal(a: %s, b: %s) -> Bool\ncase (a, b)\n(.Leaf, .Leaf) -> True\n(.Node(l, x), .Node(r, y)) -> x == y and l == r\n_ -> False\nend\nend\nend",
 			name("Tr"), name("Tr"), name("Tr"), name("Tr"), name("Tr")))
 		leaf := name("Tr") + ".Leaf"
 		node := func(k int) string { return fmt.Sprintf("%s.Node(%s.Node(%s, %d), 1)", name("Tr"), name("Tr"), leaf, k) }
@@ -2190,9 +2190,9 @@ func generatedProgramSized(i, bindings, depth int) loweringSeed {
 		src.WriteString(genPlainTypes + "\n" + genShapeDerive + "\n" + strings.Join(g.helpers, "\n\n") + "\n\n")
 	}
 	if asTest {
-		src.WriteString("test \"generated\" {\n")
+		src.WriteString("test \"generated\"\n")
 	} else {
-		src.WriteString("fn main() {\n")
+		src.WriteString("fn main()\n")
 	}
 	if g.local {
 		src.WriteString(genPlainTypes + "\n" + genLocalGenericTypes + "\n" + localHelpers + strings.Join(g.helpers, "\n\n") + "\n\n")

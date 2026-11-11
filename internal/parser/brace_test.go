@@ -21,7 +21,7 @@ func TestBrace_StructOrBlock(t *testing.T) {
 		{"q = {a: x == 1, b: y >= 2}", "struct"},
 		{"q = {a: [1, 2], b: 1..=3}", "struct"},
 		{"q = {a: \"x = ${y}\"}", "struct"},
-		{"q = {f: if Some(n) = m { n } else { 0 }, g: 0}", "struct variant-pattern Some block block"},
+		{"q = {f: if Some(n) = m then n else 0, g: 0}", "struct variant-pattern Some block block"},
 		{"q = {a: Int = 1\n    a + 1\n}", "block"},
 		{"q = {m: Map<String, Int> = %{}\n    m\n}", "block map"},
 		{"q = {a: (Int, Int) = (1, 2)\n    a\n}", "block tuple"},
@@ -36,7 +36,7 @@ func TestBrace_StructOrBlock(t *testing.T) {
 
 // Where a block is the only reading, a `{` is a block whatever follows it.
 func TestBrace_BodiesAreBlocks(t *testing.T) {
-	nodes := parse(t, "fn f(a: Int) -> Int {a}\n")
+	nodes := parse(t, "fn f(a: Int) -> Int\n    a\nend\n")
 	fn, ok := nodes[0].(*ast.FuncDef)
 	if !ok {
 		t.Fatalf("got %T, want a function", nodes[0])
@@ -57,7 +57,7 @@ func TestBrace_Puns(t *testing.T) {
 		"q = f({x:, y: 2})",
 		"q = Response.json(body, status:)",
 		"q = fn a -> {a:}",
-		"q = case p {\n    P{x:, y: 0} -> x\n    {x:} -> x\n}",
+		"q = case p\n    P{x:, y: 0} -> x\n    {x:} -> x\nend",
 		"{x:, y: b} = p",
 		"q = &{x: &1, y: 7}",
 	} {
@@ -77,10 +77,10 @@ func TestBrace_OldFormsAreErrors(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
 		{"q = .{a: 1}", "an anonymous struct is written with its brace alone"},
 		{"fn f(p: .{a: Int}) -> Int { p.a }", "an anonymous struct is written with its brace alone"},
-		{"q = case p {\n    .{a:} -> a\n}", "an anonymous struct is written with its brace alone"},
+		{"q = case p\n    .{a:} -> a\nend", "an anonymous struct is written with its brace alone"},
 		{"q = P{a}", "a field is written `a: value`, or `a:` for `a: a`"},
 		{"q = {a, b: 1}", "a field is written `a: value`, or `a:` for `a: a`"},
-		{"q = case p {\n    P{a} -> a\n}", "a field is written `a: value`, or `a:` for `a: a`"},
+		{"q = case p\n    P{a} -> a\nend", "a field is written `a: value`, or `a:` for `a: a`"},
 		{"fn f(p: {}) -> Int { 1 }", "an anonymous struct has at least one field"},
 	} {
 		wantParseError(t, tc.src, tc.want)
@@ -98,25 +98,25 @@ func TestBrace_OldFormsAreErrors(t *testing.T) {
 // several in one statement. A `{x}` the parse only tried as a pattern
 // (`if True {x}`) reports nothing.
 func TestBrace_EveryBarePunInOnePass(t *testing.T) {
-	src := `fn one(x: Int, y: Int) -> P {
+	src := `fn one(x: Int, y: Int) -> P
     P{x, y}
-}
+end
 
-fn two(x: Int, y: Int) -> P {
+fn two(x: Int, y: Int) -> P
     a = P{
         x,
         y,
     }
-    case a {
+    case a
         P{x, y: _} -> P{x: 1, y}
-    }
-}
+    end
+end
 
-fn three(x: Int) -> Int {
+fn three(x: Int) -> Int
     q = {x, y: 1}
     {x, y} = q
     if True {x} else {y}
-}
+end
 `
 	_, errs := ParseAll(lexer.Lex(src))
 	type at struct {
@@ -152,7 +152,7 @@ func TestBrace_NameOnlyBlockIsAnError(t *testing.T) {
 		"r = f(1, { article })",
 		"x = {article}",
 		"xs = [{article}]",
-		"y = case n {\n    _ -> {article}\n}",
+		"y = case n\n    _ -> {article}\nend",
 		"g = fn -> {article}",
 	} {
 		_, err := Parse(lexer.Lex(src))
@@ -166,12 +166,12 @@ func TestBrace_NameOnlyBlockIsAnError(t *testing.T) {
 		}
 	}
 	for _, src := range []string{
-		"fn f(article: Int) -> Int { article }",
-		"fn f(ok: Bool, a: Int, b: Int) -> Int {\n    if ok { a } else { b }\n}",
+		"fn f(article: Int) -> Int\n    article\nend",
+		"fn f(ok: Bool, a: Int, b: Int) -> Int\n    if ok then a else b\nend",
 		"x = {article:}",
 		"x = { article + 1 }",
 		"x = {\n    article\n}",
-		"g = fn a, // c\n    b -> {\n    a\n}",
+		"g = fn a, // c\n    b ->\n    a\nend",
 	} {
 		if _, err := Parse(lexer.Lex(src)); err != nil {
 			t.Errorf("%q: %v, want it to parse", src, err)

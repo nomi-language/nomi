@@ -15,43 +15,43 @@ import (
 // through analysis.Elaborate, and the recorded type itself still displays
 // the variable.
 func TestClosedVariables_IntUnlessABoundRefusesIt(t *testing.T) {
-	fa, errs := checkSourceWithStdlib(`fn present<T>(m: Maybe<T>) -> Bool {
-    case m {
+	fa, errs := checkSourceWithStdlib(`fn present<T>(m: Maybe<T>) -> Bool
+    case m
         Some(_) -> True
         None -> False
-    }
-}
+    end
+end
 
-fn shown<T>(m: Maybe<T>) -> String where T: Display {
-    case m {
+fn shown<T>(m: Maybe<T>) -> String where T: Display
+    case m
         Some(v) -> Display.to_string(v)
         None -> "none"
-    }
-}
+    end
+end
 
-interface Marker {
+interface Marker
     fn mark(m: self) -> String
-}
+end
 
-impl Marker for Unit {
-    fn mark(_m: Unit) -> String {
+impl Marker for Unit
+    fn mark(_m: Unit) -> String
         "unit"
-    }
-}
+    end
+end
 
-fn marked<T>(m: Maybe<T>) -> String where T: Marker {
-    case m {
+fn marked<T>(m: Maybe<T>) -> String where T: Marker
+    case m
         Some(v) -> Marker.mark(v)
         None -> "none"
-    }
-}
+    end
+end
 
-fn main() {
+fn main()
     _ = present(None)
     _ = shown(None)
     _ = marked(None)
     _ = Display.to_string(Err("x"))
-}
+end
 `)
 	if len(errs) > 0 {
 		t.Fatalf("the checker rejects the source: %v", errs)

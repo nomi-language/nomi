@@ -11,21 +11,21 @@ import (
 func TestParamNameMessages_NameAPatternParameterAsWritten(t *testing.T) {
 	const decls = `import std::uuid.Uuid
 
-fn post(request: Int, {id:}: {id: Uuid}) -> String {
+fn post(request: Int, {id:}: {id: Uuid}) -> String
   "${request} ${id}"
-}
+end
 
-fn typed(n: Int, Int) -> Int {
+fn typed(n: Int, Int) -> Int
   n
-}
+end
 
-fn defaulted({id:}: {id: Int} = "x") -> Int {
+fn defaulted({id:}: {id: Int} = "x") -> Int
   id
-}
+end
 
-fn show<T>((x, y): (T, Int)) -> String {
+fn show<T>((x, y): (T, Int)) -> String
   "${x} ${y}"
-}
+end
 `
 	for _, c := range []struct{ name, body, want string }{
 		{"missing pattern argument", "_ = 1 |> post()", "missing argument 2, `{id:}: {id: Uuid}`"},
@@ -34,7 +34,7 @@ fn show<T>((x, y): (T, Int)) -> String {
 		{"bound hint", "_ = show((1, 2))", "require it in the signature: `fn show<T>((x, y): (T, Int)) -> String where T: Display`"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "\nfn demo() {\n  " + c.body + "\n}\n")
+			_, errs := checkSourceWithStdlib(decls + "\nfn demo()\n  " + c.body + "\n}\n")
 			found := false
 			for _, e := range errs {
 				texts := append([]string{e.Message}, e.Hints...)

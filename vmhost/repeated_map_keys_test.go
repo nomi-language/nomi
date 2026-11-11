@@ -13,7 +13,7 @@ import (
 func TestRun_RepeatedRuntimeMapKeysLastWins(t *testing.T) {
 	out, err := runVM(t, `import std::io
 
-fn main() {
+fn main()
   x = 1
   y = 1
   m = %{x => "a", 2 => "c", y => "b"}
@@ -26,15 +26,15 @@ fn main() {
   io.print(%{t => 1, u => 2})
   k = "a"
   j = "a"
-  io.print(case %{"a" => 1} {
+  io.print(case %{"a" => 1}
     %{k => 1, j => v} -> v
     _ -> 0
-  })
-  io.print(case %{"a" => 1} {
+  end)
+  io.print(case %{"a" => 1}
     %{k => 1, j => 2} -> 1
     _ -> 0
-  })
-}
+  end)
+end
 `)
 	want := "%{1 => b, 2 => c}\n2\n%[1, 2]\n%{(1, k) => 2}\n1\n0\n"
 	if err != nil || out != want {

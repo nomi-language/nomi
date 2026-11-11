@@ -6,17 +6,17 @@ import "testing"
 // Struct.update with a `..` literal, and a `..` literal at a struct field,
 // over a struct-typed field.
 func TestIRNestedStruct_TourNestedPatch(t *testing.T) {
-	verifyLambdaProgram(t, `struct Address {
+	verifyLambdaProgram(t, `struct Address
   street: String
   city: String
-}
+end
 
-struct Person {
+struct Person
   name: String
   address: Address
-}
+end
 
-fn main() {
+fn main()
   ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
   bob = Person{name: "Bob", address: Address{street: "9 Elm", city: "Reno"}}
   // A nested spread of another person's address.
@@ -38,31 +38,31 @@ fn main() {
 func TestIRNestedStruct_ProjectionPatchAndDebug(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
-struct Address {
+struct Address
   street: String
   city: String
-}
+end
 
-struct Person {
+struct Person
   name: String
   age: Int
   address: Address
-}
+end
 
-fn relocate(p: Person, city: String) -> Person {
+fn relocate(p: Person, city: String) -> Person
   {..p, address: {.., city:}, age: p.age + 1}
-}
+end
 
-fn city_of(p: Person) -> String {
+fn city_of(p: Person) -> String
   p.address.city
-}
+end
 
-fn shout(s: String) -> String {
+fn shout(s: String) -> String
   io.print("shout " + s)
   s + "!"
-}
+end
 
-fn main() {
+fn main()
   ada = Person{name: "Ada", age: 36, address: Address{street: "1 Main", city: "Bath"}}
   moved = relocate(ada, "York")
   io.print(city_of(moved))
@@ -71,7 +71,7 @@ fn main() {
   dbg {..moved, address: {.., street: shout("2 Elm")}, name: shout("Grace")}
   dbg Struct.update(ada, {address: {street: shout("3 Oak"), city: shout("Leeds")}, age: 40})
   io.print(ada.address.city)
-}
+end
 `, "York\n1 Main\n"+
 		"dbg line 32: moved = Person{name: \"Ada\", age: 37, address: Address{street: \"1 Main\", city: \"York\"}}\n"+
 		"shout 2 Elm\nshout Grace\n"+
@@ -84,11 +84,11 @@ fn main() {
 
 // A `..` literal at a record field projects the field from the record base.
 func TestIRNestedStruct_RecordPatch(t *testing.T) {
-	verifyLambdaProgram(t, `fn main() {
+	verifyLambdaProgram(t, `fn main()
   record = {p: {x: 1, y: 2}, n: 0}
   updated = {..record, p: {.., x: 5}}
   dbg updated
   return
-}
+end
 `, "dbg line 4: updated = {n: 0, p: {x: 5, y: 2}}\n")
 }

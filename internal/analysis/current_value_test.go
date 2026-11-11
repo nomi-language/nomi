@@ -12,27 +12,27 @@ import (
 // reported and gives the diagnostic's whole text, help lines included. A
 // case fails when the source is admitted.
 
-const currentValueDecls = `struct Address {
+const currentValueDecls = `struct Address
   street: String
   city: String
   zip: String = ""
-}
+end
 
-struct Person {
+struct Person
   name: String
   address: Address
   nick: Maybe<Address>
   tags: List<String>
   recent: Vector<Int>
-}
+end
 
-fn take(_p: Partial<Person>) -> Int {
+fn take(_p: Partial<Person>) -> Int
   1
-}
+end
 
-fn ada() -> Person {
+fn ada() -> Person
   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: #[]}
-}
+end
 
 `
 
@@ -87,7 +87,7 @@ func TestCurrentValue_Diagnostics(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := currentValueDecls + "fn main() {\n" + tc.body + "\n}\n"
+			src := currentValueDecls + "fn main()\n" + tc.body + "\n}\n"
 			line, col := markerPos(t, src)
 			src = strings.Replace(src, "‸", "", 1)
 			_, errs := checkSourceWithStdlib(src)
@@ -125,7 +125,7 @@ func TestCurrentValue_Admitted(t *testing.T) {
 		"a vector spread of embedded values":  "  v: Vector<Maybe<Int>> = #[None]\n  _a = #[..v, Some(1), None]",
 	} {
 		t.Run(name, func(t *testing.T) {
-			src := currentValueDecls + "fn main() {\n" + body + "\n}\n"
+			src := currentValueDecls + "fn main()\n" + body + "\n}\n"
 			if _, errs := checkSourceWithStdlib(src); len(errs) != 0 {
 				t.Fatalf("the front end rejects this: %s", allText(errs))
 			}
@@ -136,10 +136,10 @@ func TestCurrentValue_Admitted(t *testing.T) {
 // A computed patch is checked by type, and its fields are whole values: a
 // nested partial is not an Address.
 func TestCurrentValue_ComputedPatchHoldsWholeValues(t *testing.T) {
-	src := currentValueDecls + `fn main() {
+	src := currentValueDecls + `fn main()
   patch = {address: {city: "NYC"}}
   _a = Struct.update(ada(), patch)
-}
+end
 `
 	_, errs := checkSourceWithStdlib(src)
 	if len(errs) != 1 || !strings.Contains(errs[0].Message, "expected Partial<Person>, got {address: {city: String}}") {

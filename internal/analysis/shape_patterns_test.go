@@ -9,7 +9,7 @@ import (
 // returns the error messages.
 func shapePatternErrors(t *testing.T, body string) []string {
 	t.Helper()
-	src := "type Path Vector<Int>\n\nfn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int {\n    _ = (s, v, p)\n" + body + "\n}\n"
+	src := "type Path Vector<Int>\n\nfn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int\n    _ = (s, v, p)\n" + body + "\n}\n"
 	_, errs := checkSourceWithStdlib(src)
 	var out []string
 	for _, e := range errs {
@@ -37,77 +37,77 @@ func wantNoShapePatternError(t *testing.T, body string) {
 }
 
 func TestVectorPatternsCheck(t *testing.T) {
-	wantNoShapePatternError(t, `    case v {
+	wantNoShapePatternError(t, `    case v
         #[] -> 0
         #[x, ..rest] -> x + Vector.length(rest)
-    }`)
-	wantNoShapePatternError(t, `    case v {
+    end`)
+	wantNoShapePatternError(t, `    case v
         #[] -> 0
         #[x] -> x
         #[first, .., last] -> first + last
-    }`)
+    end`)
 	wantNoShapePatternError(t, `    #[..all] = v
     Vector.length(all)`)
-	wantNoShapePatternError(t, `    case p {
+	wantNoShapePatternError(t, `    case p
         #Path[a, ..] -> a
         _ -> 0
-    }`)
-	wantShapePatternError(t, `    case v {
+    end`)
+	wantShapePatternError(t, `    case v
         #[] -> 0
         #[x] -> x
-    }`, "non-exhaustive case on Vector<Int>: missing #[_, _, ..]")
+    end`, "non-exhaustive case on Vector<Int>: missing #[_, _, ..]")
 	wantShapePatternError(t, `    #[x, ..] = v
     x`, "this pattern can fail to match a value of type Vector<Int>")
-	wantShapePatternError(t, `    case s {
+	wantShapePatternError(t, `    case s
         #[x, ..] -> 1
         _ -> 0
-    }`, "vector pattern requires a vector, got Set<String>")
-	wantShapePatternError(t, `    case v {
+    end`, "vector pattern requires a vector, got Set<String>")
+	wantShapePatternError(t, `    case v
         #["a", ..] -> 1
         _ -> 0
-    }`, `pattern "a" is a String, but the value is an Int`)
+    end`, `pattern "a" is a String, but the value is an Int`)
 	wantShapePatternError(t, `    f = fn #[x, ..]: Vector<Int> -> x
     f(v)`, "refutable pattern in parameter")
 }
 
 func TestSetPatternsCheck(t *testing.T) {
-	wantNoShapePatternError(t, `    case s {
+	wantNoShapePatternError(t, `    case s
         %["admin", ..rest] -> Set.size(rest)
         %["user", ..] -> 1
         %[] -> 0
         _ -> -1
-    }`)
+    end`)
 	wantNoShapePatternError(t, `    who = "user"
-    case s {
+    case s
         %[who, ..] -> 1
         _ -> 0
-    }`)
-	wantShapePatternError(t, `    case s {
+    end`)
+	wantShapePatternError(t, `    case s
         %["admin", ..] -> 1
         %[] -> 0
-    }`, "non-exhaustive case")
+    end`, "non-exhaustive case")
 	wantShapePatternError(t, `    %["admin", ..rest] = s
     Set.size(rest)`, "a set pattern does not match a set that lacks one of its elements")
-	wantShapePatternError(t, `    case s {
+	wantShapePatternError(t, `    case s
         %[_, ..] -> 1
         _ -> 0
-    }`, "an element of a set pattern is a value to look up, not a place to bind: `_` names no value; `..` matches the other elements")
-	wantShapePatternError(t, `    case s {
+    end`, "an element of a set pattern is a value to look up, not a place to bind: `_` names no value; `..` matches the other elements")
+	wantShapePatternError(t, `    case s
         %[role, ..] -> 1
         _ -> 0
-    }`, "an element of a set pattern is a value to look up, not a place to bind: `role` is not in scope, and `..role` binds the other elements")
-	wantShapePatternError(t, `    case s {
+    end`, "an element of a set pattern is a value to look up, not a place to bind: `role` is not in scope, and `..role` binds the other elements")
+	wantShapePatternError(t, `    case s
         %[1, ..] -> 1
         _ -> 0
-    }`, "set pattern element type mismatch: expected String, got Int")
-	wantShapePatternError(t, `    case s {
+    end`, "set pattern element type mismatch: expected String, got Int")
+	wantShapePatternError(t, `    case s
         %["a", "a", ..] -> 1
         _ -> 0
-    }`, "element `\"a\"` is given twice in this set pattern")
-	wantShapePatternError(t, `    case v {
+    end`, "element `\"a\"` is given twice in this set pattern")
+	wantShapePatternError(t, `    case v
         %[1, ..] -> 1
         _ -> 0
-    }`, "set pattern requires a set, got Vector<Int>")
+    end`, "set pattern requires a set, got Vector<Int>")
 }
 
 // The spellings the shape symbols replace that still parse are checker
@@ -116,7 +116,7 @@ func TestOldShapeSpellingsAreCheckerErrors(t *testing.T) {
 	const decls = "type Pair (Int, String)\n\n"
 	check := func(body, want string) {
 		t.Helper()
-		_, errs := checkSourceWithStdlib(decls + "fn run(p: Pair) -> Int {\n    _ = p\n" + body + "\n    0\n}\n")
+		_, errs := checkSourceWithStdlib(decls + "fn run(p: Pair) -> Int\n    _ = p\n" + body + "\n    0\n}\n")
 		for _, e := range errs {
 			if strings.Contains(e.Message, want) {
 				return

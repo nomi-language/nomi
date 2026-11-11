@@ -8,14 +8,14 @@ import "testing"
 // is rejected inside a `once`'s, a binding's or an argument's block that
 // expects a Shape, as it is in `fn f() -> Shape { b = .Circle(2); b }`.
 func TestBlockExpectedType_DoesNotReachABindingBeforeTheTail(t *testing.T) {
-	const decls = `enum Shape {
+	const decls = `enum Shape
     Circle Int
     Square Int
-}
+end
 
-fn take(s: Shape) -> Shape {
+fn take(s: Shape) -> Shape
     s
-}
+end
 
 `
 	cases := map[string]string{
@@ -24,35 +24,34 @@ fn take(s: Shape) -> Shape {
     b
 }
 `,
-		"annotated binding": `fn f() -> Int {
-    s: Shape = {
+		"annotated binding": `fn f() -> Int
+    s: Shape = begin
         b = .Circle(2)
         b
-    }
+    end
     1
-}
+end
 `,
-		"argument": `fn f() -> Shape {
-    take({
+		"argument": `fn f() -> Shape
+    take(begin
         b = .Circle(2)
         b
-    })
-}
+    end)
+end
 `,
-		"function body": `fn f() -> Shape {
+		"function body": `fn f() -> Shape
     b = .Circle(2)
     b
-}
+end
 `,
-		"case arm": `fn f(n: Int) -> Shape {
-    case n {
-        0 -> {
+		"case arm": `fn f(n: Int) -> Shape
+    case n
+        0 ->
             b = .Circle(2)
             b
-        }
         _ -> .Square(n)
-    }
-}
+    end
+end
 `,
 	}
 	for name, src := range cases {
@@ -66,20 +65,20 @@ fn take(s: Shape) -> Shape {
 // The tail still has the block's expected type, and an annotated binding
 // before it gives its own.
 func TestBlockExpectedType_ReachesTheTail(t *testing.T) {
-	src := `enum Shape {
+	src := `enum Shape
     Circle Int
     Square Int
-}
+end
 
-once o: Shape = {
+once o: Shape = begin
     n = 2
     .Circle(n)
-}
+end
 
-once p: Shape = {
+once p: Shape = begin
     b: Shape = .Square(1)
     b
-}
+end
 `
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)

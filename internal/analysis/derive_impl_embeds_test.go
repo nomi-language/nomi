@@ -46,10 +46,10 @@ func buildDeriveImplWithStdlib(src string) *analysis.FileAnalysis {
 func TestDeriveImplOnEmbedsEnumRecordsTransitiveDemand(t *testing.T) {
 	src := `struct NoImpl { x: Int, f: (Int) -> Int }
 
-enum E {
+enum E
   embeds NoImpl
 
-}
+end
 derive Equatable for E`
 
 	fa := buildDeriveImplWithStdlib(src)
@@ -63,16 +63,16 @@ derive Equatable for E`
 // impl error fires and the transitive demand is satisfied. Guards against the
 // fix over-reporting (e.g. recording a demand it then can't resolve).
 func TestDeriveImplOnEmbedsEnumWithImplSatisfied(t *testing.T) {
-	src := `struct HasImpl {
+	src := `struct HasImpl
   x: Int
 
-}
+end
 derive Equatable for HasImpl
 
-enum E {
+enum E
   embeds HasImpl
 
-}
+end
 derive Equatable for E`
 
 	fa := buildDeriveImplWithStdlib(src)

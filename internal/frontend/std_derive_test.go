@@ -16,7 +16,7 @@ func TestStdModuleDeriveChecksItsFields(t *testing.T) {
 	if !ok {
 		t.Fatal("no std/presence")
 	}
-	edited := string(src) + "\nstruct Drv {\n    v: (Int) -> Int\n}\n\nderive Equatable for Drv\n"
+	edited := string(src) + "\nstruct Drv\n    v: (Int) -> Int\nend\n\nderive Equatable for Drv\n"
 	_, _, err := New(Config{}).CheckStdlibSource("presence", edited, Mode{Tests: true})
 	const want = "no impl of `Equatable` for `(Int) -> Int` (required via `derive Equatable for Drv`, field `v`)"
 	if err == nil || !strings.Contains(err.Error(), want) {

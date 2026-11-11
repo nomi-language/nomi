@@ -18,23 +18,23 @@ import (
 func TestIREmptyCtor_GenericEmptyLiteralsRun(t *testing.T) {
 	src := `import std::io
 
-struct P {
+struct P
   x: Int
-}
+end
 
-fn vec<T>() -> Vector<T> {
+fn vec<T>() -> Vector<T>
   #[]
-}
+end
 
-fn set<T>() -> Set<T> {
+fn set<T>() -> Set<T>
   %[]
-}
+end
 
-fn map<K, V>() -> Map<K, V> {
+fn map<K, V>() -> Map<K, V>
   %{}
-}
+end
 
-fn main() {
+fn main()
   io.inspect(Iter.to_list(vec<Int>()))
   io.inspect(vec<String>())
   io.inspect(Iter.count(vec<P>()))
@@ -44,7 +44,7 @@ fn main() {
   io.inspect(Iter.to_list(map<String, Int>()))
   v: Vector<Int> = #[]
   io.inspect(Iter.to_list(v))
-}
+end
 `
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {

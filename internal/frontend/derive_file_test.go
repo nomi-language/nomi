@@ -16,23 +16,23 @@ import (
 func TestDeriveMissingImplInAnImportedFileNamesThatFile(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"main.nomi": `import {
+		"main.nomi": `import
     std::io
     child.Holder
-}
+end
 
-fn main() {
+fn main()
     io.inspect(Holder{n: 1, o: Opaque{f: fn x -> x}})
-}
+end
 `,
-		"child.nomi": `pub struct Opaque {
+		"child.nomi": `pub struct Opaque
     f: (Int) -> Int
-}
+end
 
-pub struct Holder {
+pub struct Holder
     n: Int
     o: Opaque
-}
+end
 
 derive Equatable for Holder
 `,
@@ -73,31 +73,31 @@ func checkOneFile(t *testing.T, src string) error {
 
 const genericFromJsonSrc = `import std::json.{FromJson, Json, ToJson}
 
-struct Plain {
+struct Plain
     n: Int
-}
+end
 
-struct Pair<T> {
+struct Pair<T>
     a: T
     b: T
-}
+end
 
 derive ToJson for Pair
 derive FromJson for Pair
 
-enum Opt<T> {
+enum Opt<T>
     Nothing
     Some T
-}
+end
 
 derive ToJson for Opt
 derive FromJson for Opt
 
-fn main() -> Result<Unit, Json.Error> {
+fn main() -> Result<Unit, Json.Error>
     _p: Pair<Int> = Json.decode_as("{\"a\": 1, \"b\": 2}")?
     _o: Opt<String> = Json.decode_as("{\"Some\": \"x\"}")?
     Ok(Unit)
-}
+end
 `
 
 // A derived FromJson on a generic struct and enum, named bare in the derive,

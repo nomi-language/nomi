@@ -12,17 +12,17 @@ import (
 func TestTravel_ReplayingForwardRestartsWhereTheRecordingDid(t *testing.T) {
 	s := travelProgram(t, `import std::io
 
-fn add(acc: Int, n: Int) -> Int {
+fn add(acc: Int, n: Int) -> Int
     io.print("adding ${acc} ${n}")
     s = acc + n
     s
-}
+end
 
-fn main() {
+fn main()
     a = add(0, 1)
     b = add(a, 2)
     io.print("${b}")
-}
+end
 `, "")
 	s.breakAt(5)
 	s.runPasses()
@@ -60,22 +60,21 @@ fn main() {
 func TestTravel_GoingBackCostsTheStatementsBeforeItsTarget(t *testing.T) {
 	s := travelProgram(t, `import std::io
 
-fn count(n: Int, acc: Int) -> Int {
-    case n {
+fn count(n: Int, acc: Int) -> Int
+    case n
         0 ->
             acc
 
-        _ -> {
+        _ ->
             io.write(".")
             count(n - 1, acc + 1)
-        }
-    }
-}
+    end
+end
 
-fn main() {
+fn main()
     total = count(1000, 0)
     io.print(" ${total}")
-}
+end
 `, "")
 	s.breakAt(17)
 	s.runPasses()

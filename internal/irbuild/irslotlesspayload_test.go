@@ -16,26 +16,26 @@ type Mark
 derive Equatable for Mark
 derive Hashable for Mark
 
-enum Kind {
+enum Kind
     Plain
     Marked(Mark)
     Tagged {m: Mark, n: Int}
     Pinged(Unit)
-}
+end
 
 derive Equatable for Kind
 derive Hashable for Kind
 
-fn describe(k: Kind) -> String {
-    case k {
+fn describe(k: Kind) -> String
+    case k
         Kind.Plain -> "plain"
         Kind.Marked(m) -> "marked ${Debug.inspect(m)}"
         Kind.Tagged{m:, n:} -> "tagged ${Debug.inspect(m)} ${n}"
         Kind.Pinged(u) -> "pinged ${Debug.inspect(u)}"
-    }
-}
+    end
+end
 
-fn main() {
+fn main()
     ks = [Kind.Plain, Kind.Marked(Mark), Kind.Tagged{m: Mark, n: 3}, Kind.Pinged(Unit)]
     io.inspect(ks)
     ks |> Iter.each(fn k -> io.print(describe(k)))
@@ -49,7 +49,7 @@ fn main() {
     io.inspect(f(Unit))
     k: Kind = .Marked(Mark)
     io.inspect(k)
-}
+end
 `
 	irRunSource(t, src, "[Plain, Marked(Mark), Tagged{m: Mark, n: 3}, Pinged(Unit)]\n"+
 		"plain\nmarked Mark\ntagged Mark 3\npinged Unit\n"+

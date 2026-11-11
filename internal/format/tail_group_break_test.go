@@ -22,11 +22,11 @@ func TestFormat_TailGroupThatBreaksCountsItsBrokenFirstLine(t *testing.T) {
 		{
 			// The same binding with the lambda's body written as a block
 			// below its parameters.
-			"{a00000000000000000000000000:(A00)->A00=fn A000000000000000000000000000000000000000000000000 -> {\n\"\"\n}}",
+			"begin\n    a00000000000000000000000000:(A00)->A00=fn A000000000000000000000000000000000000000000000000 ->\n\"\"\nend\nend",
 			"{\n" +
 				"    a00000000000000000000000000: (\n" +
 				"        A00\n" +
-				"    ) -> A00 = fn A000000000000000000000000000000000000000000000000 -> {\n" +
+				"    ) -> A00 = fn A000000000000000000000000000000000000000000000000 ->\n" +
 				"        \"\"\n" +
 				"    }\n" +
 				"}\n",
@@ -47,8 +47,8 @@ func TestFormat_TailGroupThatBreaksCountsItsBrokenFirstLine(t *testing.T) {
 		},
 		{
 			// A value that is not a lambda breaks itself.
-			"fn f(x: Int) {\n    a00000000000000000000000000: (A00) -> A00 = fn x -> fffffffffffffffffffffffffffffffffffffff(xxxxxxxxxxxxxxxxxxxxxxxxxxxxx)\n}\n",
-			"fn f(x: Int) {\n    a00000000000000000000000000: (A00) -> A00 = fn x -> {\n        fffffffffffffffffffffffffffffffffffffff(xxxxxxxxxxxxxxxxxxxxxxxxxxxxx)\n    }\n}\n",
+			"fn f(x: Int)\n    a00000000000000000000000000: (A00) -> A00 = fn x -> fffffffffffffffffffffffffffffffffffffff(xxxxxxxxxxxxxxxxxxxxxxxxxxxxx)\nend\n",
+			"fn f(x: Int)\n    a00000000000000000000000000: (A00) -> A00 = fn x ->\n        fffffffffffffffffffffffffffffffffffffff(xxxxxxxxxxxxxxxxxxxxxxxxxxxxx)\n    end\nend\n",
 		},
 	}
 	for _, c := range cases {

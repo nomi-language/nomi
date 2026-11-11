@@ -7,21 +7,21 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-const redundantSpreadDecls = `struct Geo {
+const redundantSpreadDecls = `struct Geo
   lat: Int
   lon: Int
-}
-struct Address {
+end
+struct Address
   city: String
   geo: Geo
-}
-struct Person {
+end
+struct Person
   name: String
   address: Address
-}
-fn load() -> Person {
+end
+fn load() -> Person
   Person{name: "Ada", address: Address{city: "Bath", geo: Geo{lat: 0, lon: 0}}}
-}
+end
 `
 
 // sourcePos is the 1-based line and byte column of the first needle in src.
@@ -63,7 +63,7 @@ func TestRedundantSpread_RefusesTheFieldsOwnValue(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := redundantSpreadDecls + "fn main() {\n  ada = load()\n  " + tc.body + "\n}\n"
+			src := redundantSpreadDecls + "fn main()\n  ada = load()\n  " + tc.body + "\n}\n"
 			_, errs := checkSourceWithStdlib(src)
 			if len(errs) != 1 {
 				t.Fatalf("want one error, got %d: %v", len(errs), errs)
@@ -106,7 +106,7 @@ func TestRedundantSpread_AcceptsOtherValues(t *testing.T) {
 			if strings.Contains(tc.body, "bob") {
 				bindings = "ada = load()\n  bob = load()\n  "
 			}
-			src := redundantSpreadDecls + "fn main() {\n  " + bindings + tc.body + "\n}\n"
+			src := redundantSpreadDecls + "fn main()\n  " + bindings + tc.body + "\n}\n"
 			_, errs := checkSourceWithStdlib(src)
 			if len(errs) != 0 {
 				t.Fatalf("the front end rejects this: %v", errs)

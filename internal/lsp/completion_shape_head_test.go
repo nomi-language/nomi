@@ -5,14 +5,14 @@ import (
 	"testing"
 )
 
-const shapeHeadDecls = `struct Point {
+const shapeHeadDecls = `struct Point
     x: Int
-}
+end
 
-enum Shape {
+enum Shape
     Circle {r: Float}
     Dot
-}
+end
 
 type Pair (Int, Int)
 type Path Vector<Int>
@@ -31,13 +31,13 @@ func TestCompletion_ShapeHeadOffersTheTypesOfItsShapes(t *testing.T) {
 		name, src, trigger string
 		want, not          []string
 	}{
-		{"hash typed", "fn f() -> Int {\n    _p = #‸\n    0\n}\n", "#",
+		{"hash typed", "fn f() -> Int\n    _p = #‸\n    0\nend\n", "#",
 			[]string{"Path"}, []string{"Pair", "Point", "Shape", "Tags", "Kvs", "Ids", "Meters", "f"}},
-		{"hash with a prefix", "fn f() -> Int {\n    _p = #P‸\n    0\n}\n", "",
+		{"hash with a prefix", "fn f() -> Int\n    _p = #P‸\n    0\nend\n", "",
 			[]string{"Path"}, []string{"Pair", "Point", "Tags", "Kvs"}},
-		{"percent typed", "fn f() -> Int {\n    _p = %‸\n    0\n}\n", "%",
+		{"percent typed", "fn f() -> Int\n    _p = %‸\n    0\nend\n", "%",
 			[]string{"Tags", "Kvs"}, []string{"Point", "Shape", "Pair", "Path", "Ids", "Meters", "f"}},
-		{"percent as an argument", "fn g(t: Tags) -> Tags {\n    t\n}\n\nfn f() -> Tags {\n    g(%‸)\n}\n", "%",
+		{"percent as an argument", "fn g(t: Tags) -> Tags\n    t\nend\n\nfn f() -> Tags\n    g(%‸)\nend\n", "%",
 			[]string{"Tags"}, []string{"Point"}},
 	}
 	for _, tt := range tests {
@@ -60,7 +60,7 @@ func TestCompletion_ShapeHeadOffersTheTypesOfItsShapes(t *testing.T) {
 // A `%` after an operand is the remainder operator, and its trigger opens
 // nothing.
 func TestCompletion_RemainderPercentOpensNothing(t *testing.T) {
-	src := shapeHeadDecls + "fn f(a: Int) -> Int {\n    a %‸\n}\n"
+	src := shapeHeadDecls + "fn f(a: Int) -> Int\n    a %‸\nend\n"
 	if items := completeTriggered(t, src, "%"); len(items) != 0 {
 		t.Fatalf("offered %v after a remainder `%%`", itemLabels(items))
 	}

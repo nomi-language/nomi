@@ -22,20 +22,20 @@ const anonFieldRoutes = `pub once public = {
     post_reaction_toggle: "/api/posts/{id}/reactions",
 }
 
-pub fn make(n: Int) -> {id: Int, label: String} {
+pub fn make(n: Int) -> {id: Int, label: String}
     {id: n, label: "x"}
-}
+end
 `
 
 const anonFieldMain = `import std::io
 import std::regex.Regex
 import routes
 
-fn show(p: {id: Int}) -> Int {
+fn show(p: {id: Int}) -> Int
     p.id
-}
+end
 
-fn main() {
+fn main()
     io.print(routes.public.post_reaction_toggle)
     io.print(routes.public.home)
     local = {count: 1, name: "n"}

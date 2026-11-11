@@ -24,108 +24,108 @@ func TestContinuedBody_IsAnError(t *testing.T) {
 	}{
 		{
 			name: "case arm, body on the next line",
-			src: `fn f(r: Result<Int, String>) -> Int {
-    case r {
+			src: `fn f(r: Result<Int, String>) -> Int
+    case r
         Ok(n) ->
             io.print("got ${n}")
             n
         Err(msg) -> 0
-    }
-}
+    end
+end
 `,
-			message: continuedCaseArm, hint: "put the arm's body in braces:\nOk(n) -> {\n    ...\n}",
+			message: continuedCaseArm, hint: "put the arm's body in braces:\nOk(n) ->\n    ...",
 			line: 5, col: 13, after: Pos{3, 17}, end: Pos{5, 14},
 		},
 		{
 			name: "case arm, body on the arrow's line",
-			src: `fn f(r: Result<Int, String>) -> Int {
-    case r {
+			src: `fn f(r: Result<Int, String>) -> Int
+    case r
         Ok(n) -> io.print("got ${n}")
             n
         Err(msg) -> 0
-    }
-}
+    end
+end
 `,
-			message: continuedCaseArm, hint: "put the arm's body in braces:\nOk(n) -> {\n    ...\n}",
+			message: continuedCaseArm, hint: "put the arm's body in braces:\nOk(n) ->\n    ...",
 			line: 4, col: 13, after: Pos{3, 17}, end: Pos{4, 14},
 		},
 		{
 			name: "guarded arm",
-			src: `fn f(x: Int) -> Int {
-    case x {
+			src: `fn f(x: Int) -> Int
+    case x
         n when n > 0 ->
             io.print("pos")
             1
         _ -> 0
-    }
-}
+    end
+end
 `,
-			message: continuedCaseArm, hint: "put the arm's body in braces:\nn when n > 0 -> {\n    ...\n}",
+			message: continuedCaseArm, hint: "put the arm's body in braces:\nn when n > 0 ->\n    ...",
 			line: 5, col: 13, after: Pos{3, 24}, end: Pos{5, 14},
 		},
 		{
 			name: "string pattern",
-			src: `fn f(s: String) -> Int {
-    case s {
+			src: `fn f(s: String) -> Int
+    case s
         "go" ->
             io.print(s)
             1
         _ -> 0
-    }
-}
+    end
+end
 `,
-			message: continuedCaseArm, hint: "put the arm's body in braces:\n\"go\" -> {\n    ...\n}",
+			message: continuedCaseArm, hint: "put the arm's body in braces:\n\"go\" ->\n    ...",
 			line: 5, col: 13, after: Pos{3, 16}, end: Pos{5, 14},
 		},
 		{
 			name: "conditions case",
-			src: `fn f(x: Int) -> Int {
-    case {
+			src: `fn f(x: Int) -> Int
+    case
         x > 0 ->
             io.print("pos")
             1
         _ -> 0
-    }
-}
+    end
+end
 `,
-			message: continuedCaseArm, hint: "put the arm's body in braces:\nx > 0 -> {\n    ...\n}",
+			message: continuedCaseArm, hint: "put the arm's body in braces:\nx > 0 ->\n    ...",
 			line: 5, col: 13, after: Pos{3, 17}, end: Pos{5, 14},
 		},
 		{
 			name: "binding else arm",
-			src: `fn f(r: Result<Int, String>) -> Int {
-    Ok(n) = r else {
+			src: `fn f(r: Result<Int, String>) -> Int
+    Ok(n) = r else
         Err(msg) ->
             io.print(msg)
             0
-    }
+    end
     n
-}
+end
 `,
-			message: continuedElseArm, hint: "put the arm's body in braces:\nErr(msg) -> {\n    ...\n}",
+			message: continuedElseArm, hint: "put the arm's body in braces:\nErr(msg) ->\n    ...",
 			line: 5, col: 13, after: Pos{3, 20}, end: Pos{5, 14},
 		},
 		{
 			name: "lambda argument",
-			src: `fn f(xs: List<Int>) -> Int {
+			src: `fn f(xs: List<Int>) -> Int
     xs |> Iter.reduce(0, fn acc, x ->
         io.print("x")
         acc + x)
-}
+end
 `,
-			message: continuedLambda, hint: "put the lambda's body in braces:\nfn acc, x -> {\n    ...\n}",
+			message: continuedLambda, hint: "put the lambda's body in braces:\nfn acc, x ->\n    ...\nend",
 			line: 4, col: 9, after: Pos{2, 38}, end: Pos{4, 16},
 		},
 		{
 			name: "lambda argument closed on its own line",
-			src: `fn f(xs: List<Int>) {
+			src: `fn f(xs: List<Int>)
     xs |> Iter.each(fn x ->
         io.print("x")
         io.print("y")
     )
-}
+end
 `,
-			message: continuedLambda, hint: "put the lambda's body in braces:\nfn x -> {\n    ...\n}",
+			message: continuedLambda, hint: "put the lambda's body in braces:\nfn x ->\n    ...\nend",
 			line: 4, col: 9, after: Pos{2, 28}, end: Pos{4, 22},
 		},
 	} {
@@ -162,52 +162,52 @@ func TestContinuedBody_IsAnError(t *testing.T) {
 // however indented, are what they were.
 func TestContinuedBody_ValidShapesUnaffected(t *testing.T) {
 	for _, src := range []string{
-		`fn f(r: Result<Int, String>) -> Int {
-    case r {
-        Ok(n) -> {
+		`fn f(r: Result<Int, String>) -> Int
+    case r
+        Ok(n) ->
             io.print("got ${n}")
             n
-        }
         Err(msg) -> 0
-    }
-}
+    end
+end
 `,
-		`fn f(r: Result<Int, String>) -> Int {
-    case r {
+		`fn f(r: Result<Int, String>) -> Int
+    case r
         Ok(n) ->
             n
         Err(msg) -> 0
-    }
-}
+    end
+end
 `,
-		`fn f(x: Int) -> Int {
-    case x {
+		`fn f(x: Int) -> Int
+    case x
         0 -> 1
             1 -> 2
         n when n > 5 -> 3
           _ -> 0
-    }
-}
+    end
+end
 `,
-		`fn f(r: Result<Int, String>) -> Int {
-    case r {
+		`fn f(r: Result<Int, String>) -> Int
+    case r
         Ok(n) -> n
             |> Int.abs()
         Err(msg) -> 0
-    }
-}
+    end
+end
 `,
-		`fn f(xs: List<Int>) -> Int {
+		`fn f(xs: List<Int>) -> Int
     xs |> Iter.reduce(0, fn acc, x ->
-        acc + x)
-}
+        acc + x
+    end)
+end
 `,
-		`fn f(xs: List<Int>) -> Int {
-    xs |> Iter.reduce(0, fn acc, x -> {
+		`fn f(xs: List<Int>) -> Int
+    xs |> Iter.reduce(0, fn acc, x ->
         io.print("x")
         acc + x
-    })
-}
+    end)
+end
 `,
 	} {
 		if _, err := Parse(lexer.Lex(src)); err != nil {
@@ -220,19 +220,19 @@ func TestContinuedBody_ValidShapesUnaffected(t *testing.T) {
 // unrelated error later in the same function and one in the next function
 // are each reported once.
 func TestContinuedBody_Recovers(t *testing.T) {
-	src := `fn f(r: Result<Int, String>) -> Int {
-    x = case r {
+	src := `fn f(r: Result<Int, String>) -> Int
+    x = case r
         Ok(n) ->
             io.print("got ${n}")
             n
         Err(msg) -> 0
-    }
+    end
     y = (x +
-}
+end
 
-fn g() -> Int {
+fn g() -> Int
     1 +
-}
+end
 `
 	_, errs := ParseWithRecovery(lexer.Lex(src))
 	if len(errs) != 3 {
@@ -276,22 +276,22 @@ func TestStrayBodyMarker_IsAnError(t *testing.T) {
 	}{
 		{
 			"doc comment run",
-			"fn f(text: String) -> Int {\n    /// if text == \"\" { 0 }\n    /// else\n    1\n}\n",
+			"fn f(text: String) -> Int\n    /// if text == \"\" { 0 }\n    /// else\n    1\nend\n",
 			strayBodyDoc, []Pos{{2, 5}, {3, 5}},
 		},
 		{
 			"doc comment before an arm",
-			"fn f(x: Int) -> Int {\n    case x {\n        /// one\n        1 -> 2\n        _ -> x\n    }\n}\n",
+			"fn f(x: Int) -> Int\n    case x\n        /// one\n        1 -> 2\n        _ -> x\n    end\nend\n",
 			strayBodyDoc, []Pos{{3, 9}},
 		},
 		{
 			"prompt before a statement",
-			"fn f(x: Int) -> Int {\n    //! assert f(1) == 1\n    x\n}\n",
+			"fn f(x: Int) -> Int\n    //! assert f(1) == 1\n    x\nend\n",
 			strayBodyPrompt, []Pos{{2, 5}},
 		},
 		{
 			"prompt at the end of a body",
-			"fn f(x: Int) -> Int {\n    x\n    //! assert f(1) == 1\n    //! assert f(2) == 2\n}\n",
+			"fn f(x: Int) -> Int\n    x\n    //! assert f(1) == 1\n    //! assert f(2) == 2\nend\n",
 			strayBodyPrompt, []Pos{{3, 5}, {4, 5}},
 		},
 	} {
@@ -326,8 +326,8 @@ func TestStrayBodyMarker_IsAnError(t *testing.T) {
 // were, a nested declaration's attached test included.
 func TestStrayBodyMarker_DeclarationsUnaffected(t *testing.T) {
 	for _, src := range []string{
-		"/// Doubles n.\n//! assert double(2) == 4\nfn double(n: Int) -> Int {\n    n * 2\n}\n",
-		"fn f(x: Int) -> Int {\n    //! assert g(1) == 2\n    fn g(y: Int) -> Int {\n        y * 2\n    }\n    g(x)\n}\n",
+		"/// Doubles n.\n//! assert double(2) == 4\nfn double(n: Int) -> Int\n    n * 2\nend\n",
+		"fn f(x: Int) -> Int\n    //! assert g(1) == 2\n    fn g(y: Int) -> Int\n        y * 2\n    end\n    g(x)\nend\n",
 	} {
 		if _, err := Parse(lexer.Lex(src)); err != nil {
 			t.Errorf("Parse rejected\n%s: %v", src, err)

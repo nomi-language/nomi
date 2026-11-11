@@ -31,8 +31,8 @@ var deriveFieldDefaults = []struct {
 	{"vector spread", "v: Vector<Int> = #[..#[1], 2]", "#[1, 2]"},
 	{"map", `v: Map<String, Int> = %{"a" => 1}`, `%{"a" => 1}`},
 	{"binary", "v: Int = 2 * 3 + 1", "7"},
-	{"if", "v: Int = if 1 > 2 { 1 } else { 2 }", "2"},
-	{"case", "v: Int = case 2 { 1 -> 10\n _ -> 20 }", "20"},
+	{"if", "v: Int = if 1 > 2 then 1 else 2", "2"},
+	{"case", "v: Int = case 2\n    1 -> 10\n _ -> 20\nend", "20"},
 	{"block", "v: Int = {\n        x = 4\n        x + 1\n    }", "5"},
 	{"pipe and lambda", "v: List<Int> = [1, 2] |> Iter.map(fn x -> x * 10) |> Iter.to_list()", "[10, 20]"},
 	{"range", "v: List<Int> = 1..=3 |> Iter.to_list()", "[1, 2, 3]"},
@@ -43,36 +43,36 @@ var deriveFieldDefaults = []struct {
 }
 
 func deriveFieldDefaultProgram(field string) string {
-	return `import {
+	return `import
     std::io
     std::json.{FromJson, ToJson}
     std::json.Json
-}
+end
 
-struct Inner {
+struct Inner
     a: Int
-}
+end
 
 derive ToJson for Inner
 derive FromJson for Inner
 
-enum Color {
+enum Color
     Red
     Blue
-}
+end
 
 derive ToJson for Color
 derive FromJson for Color
 
-struct S {
+struct S
     ` + field + `
 }
 
 derive ToJson for S
 derive FromJson for S
 
-enum E {
-    Rec {
+enum E
+    Rec
         ` + strings.ReplaceAll(field, "\n", "\n    ") + `
     }
 }
@@ -80,12 +80,12 @@ enum E {
 derive ToJson for E
 derive FromJson for E
 
-fn main() {
+fn main()
     io.print(Debug.inspect(S.from_json(Json.Obj(%{}))))
     io.print(Debug.inspect(E.from_json(%Json.Obj{"Rec" => Json.Obj(%{})})))
     s = S{}
     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
-}
+end
 `
 }
 
@@ -128,14 +128,14 @@ func TestDerivedJsonFillsEveryKindOfFieldDefault(t *testing.T) {
 func TestDerivedFromJsonReportsABadDefaultAtItsSource(t *testing.T) {
 	src := `import std::json.FromJson
 
-struct Game {
+struct Game
     word: String
     misses: Int = "x"
-}
+end
 
 derive FromJson for Game
 
-fn main() {}
+fn main() end
 `
 	o := checkLowers(t.TempDir(), src)
 	if o.accepted {

@@ -10,26 +10,26 @@ import "testing"
 func TestStructuralExistentials_HashCompareAndRenderAsTheValueItself(t *testing.T) {
 	got := runSourceOutput(t, `import std::io
 
-struct P {
+struct P
     a: Int
-}
+end
 
 derive Equatable for P
 derive Hashable for P
 
-fn hh(h: Hashable) -> Int {
+fn hh(h: Hashable) -> Int
     Hashable.hash(h)
-}
+end
 
-fn eq(a: Equatable, b: Equatable) -> Bool {
+fn eq(a: Equatable, b: Equatable) -> Bool
     a == b
-}
+end
 
-fn show(d: Display) -> String {
+fn show(d: Display) -> String
     "${d}"
-}
+end
 
-fn main() {
+fn main()
     io.print(hh((1, 2)) == Hashable.hash((1, 2)))
     io.print(hh((1, 2)))
     io.print(hh((P{a: 1}, "x")) == Hashable.hash((P{a: 1}, "x")))
@@ -47,7 +47,7 @@ fn main() {
     io.print(ds |> Iter.map(fn d -> "${d}") |> Iter.to_list())
     m: Map<Hashable, Int> = %{(1, 2) => 1, 3 => 4}
     io.print(Map.size(m))
-}
+end
 `)
 	want := `True
 33

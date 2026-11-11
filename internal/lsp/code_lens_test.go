@@ -15,34 +15,38 @@ import (
 )
 
 const codeLensSrc = `//! assert double(2) == 4
-fn double(n: Int) -> Int { n * 2 }
+fn double(n: Int) -> Int
+    n * 2
+end
 
-struct Box {
+struct Box
     n: Int
-}
+end
 
-impl Box {
+impl Box
     //! assert Box.get(Box{n: 1}) == 1
-    fn get(b: Box) -> Int { b.n }
-}
+    fn get(b: Box) -> Int
+        b.n
+    end
+end
 
-fn main() {
+fn main()
     _ = double(1)
-}
+end
 
-test "doubles" {
+test "doubles"
     assert double(3) == 6
-}
+end
 
-group "boxes" {
-    test "get" {
+group "boxes"
+    test "get"
         assert Box.get(Box{n: 2}) == 2
-    }
+    end
 
-    test "wrong" {
+    test "wrong"
         assert Box.get(Box{n: 2}) == 3
-    }
-}
+    end
+end
 `
 
 func TestCodeLens(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 )
 
 func TestRename_SameFile(t *testing.T) {
-	src := "fn double(n: Int) -> Int { n + n }\nfn main() { double(1) }"
+	src := "fn double(n: Int) -> Int\n    n + n\nend\nfn main()\n    double(1)\nend"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
@@ -49,8 +49,8 @@ func TestRename_CrossFile(t *testing.T) {
 	mathFile := filepath.Join(dir, "math.nomi")
 	mainFile := filepath.Join(dir, "main.nomi")
 
-	mathSrc := "pub fn double(n: Int) -> Int { n + n }"
-	mainSrc := "import math\nfn main() { math.double(21) }"
+	mathSrc := "pub fn double(n: Int) -> Int\n    n + n\nend"
+	mainSrc := "import math\nfn main()\n    math.double(21)\nend"
 	os.WriteFile(mathFile, []byte(mathSrc), 0644)
 	os.WriteFile(mainFile, []byte(mainSrc), 0644)
 
@@ -91,8 +91,8 @@ func TestRename_SelectiveImport(t *testing.T) {
 	modelsFile := filepath.Join(dir, "models.nomi")
 	mainFile := filepath.Join(dir, "main.nomi")
 
-	modelsSrc := "pub struct User { name: String }"
-	mainSrc := "import models.{User}\nfn main() { User{name: \"Alice\"} }"
+	modelsSrc := "pub struct User\n    name: String\nend"
+	mainSrc := "import models.{User}\nfn main()\n    User{name: \"Alice\"}\nend"
 	os.WriteFile(modelsFile, []byte(modelsSrc), 0644)
 	os.WriteFile(mainFile, []byte(mainSrc), 0644)
 
@@ -122,7 +122,7 @@ func TestRename_SelectiveImport(t *testing.T) {
 }
 
 func TestRename_NoSymbolAtPosition(t *testing.T) {
-	src := "fn double(n: Int) -> Int { n + n }"
+	src := "fn double(n: Int) -> Int\n    n + n\nend"
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)

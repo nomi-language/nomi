@@ -12,14 +12,16 @@ import (
 // written order, then the call made in parameter order, with a slot left
 // out before a supplied one taking its default.
 func TestNamedArgs_StdOwnerAndHostCalls(t *testing.T) {
-	out, err := runVM(t, `import { std::io std::calendar.Time }
+	out, err := runVM(t, `import
+    std::io std::calendar.Time
+end
 
-fn mark(label: String, s: String) -> String {
+fn mark(label: String, s: String) -> String
     io.print(label)
     s
-}
+end
 
-fn main() {
+fn main()
     s = "abc"
     dbg String.length(s:)
     dbg String.trim(s: "  a ")
@@ -35,7 +37,7 @@ fn main() {
     dbg Time.new(minute: 2, hour: 1)
     io.print(value: "printed")
     io.inspect(value: [1, 2])
-}
+end
 `)
 	if err != nil {
 		if b, blocked := vmhost.IsBlocked(err); blocked {
@@ -68,23 +70,23 @@ printed
 func TestNamedArgs_StdOwnerCallInAnAssertion(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "never")
 	const name = "named_test.nomi"
-	p, err := vmhost.LoadSource(name, `test "named owner calls pass" {
+	p, err := vmhost.LoadSource(name, `test "named owner calls pass"
     s = "abc"
     config = %{"host" => "localhost"}
     assert String.length(s:) == 3
     assert Map.get(key: "host", m: config) == Some("localhost")
     assert String.join(separator: "-", parts: ["a", "b"]) == "a-b"
-}
+end
 
-test "a named owner call's rows" {
+test "a named owner call's rows"
     config = %{"host" => "localhost"}
     assert Map.get(key: "port", m: config) == Some("80")
-}
+end
 
-test "a named host call with a default's rows" {
+test "a named host call with a default's rows"
     parts = ["a", "b"]
     assert String.join(parts:) == "a-b"
-}
+end
 `)
 	if err != nil {
 		t.Fatalf("the front end rejects the tests: %v", err)

@@ -733,7 +733,7 @@ func TestTourWasmReportsAFailedMain(t *testing.T) {
 		Name   string `json:"name"`
 		Source string `json:"source"`
 	}
-	src := "import std::io\n\nfn main() -> Result<Unit, String> {\n    io.print(\"before\")\n    Err(\"boom\")\n}\n"
+	src := "import std::io\n\nfn main() -> Result<Unit, String>\n    io.print(\"before\")\n    Err(\"boom\")\nend\n"
 	answers := runUnderNode(t, node, []probe{{Name: "failed main", Source: src}})
 	if len(answers) != 1 {
 		t.Fatalf("staged wasm answered %d of 1 blocks", len(answers))
@@ -1088,13 +1088,13 @@ const go = new Go();
 // concurrent marking a run under a busy machine grows its heap past the
 // 1 GiB cap (run-worker.js says why).
 go.env = { GODEBUG: "gcstoptheworld=1" };
-(async () => {
+(async () =>
   const wasm = zlib.gunzipSync(fs.readFileSync(path.join(dir, "nomi.wasm.gz")));
   const { instance } = await WebAssembly.instantiate(wasm, go.importObject);
   go.run(instance); // registers nomiRun etc., then parks on select{}
-  if (typeof globalThis.nomiRun !== "function") {
+  if (typeof globalThis.nomiRun !== "function") then
     throw new Error("nomi.wasm did not register nomiRun");
-  }
+  end
   // The page's worker lowers the standard library before its first run's
   // budget starts (nomiWarm); so does this harness, before it times a run.
   globalThis.nomiWarm();
@@ -1108,16 +1108,16 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   // own time is no more than either.
   let lastRunMs = 0;
   const run = globalThis.nomiRun;
-  globalThis.nomiRun = (source) => {
+  globalThis.nomiRun = (source) =>
     const wall = performance.now();
     const cpu = process.cpuUsage();
     const r = run(source);
     const used = process.cpuUsage(cpu);
     lastRunMs = Math.min(performance.now() - wall, (used.user + used.system) / 1000);
     return r;
-  };
-  for (const p of probes) {
-    if (!p.hover && !p.module && !globalThis.sqlite3 && JSON.parse(globalThis.nomiTourModules(p.source)).includes("sqlite")) {
+  end;
+  for (const p of probes)
+    if (!p.hover && !p.module && !globalThis.sqlite3 && JSON.parse(globalThis.nomiTourModules(p.source)).includes("sqlite")) then
       globalThis.sqlite3ApiConfig = {
         disable: { vfs: { opfs: true, "opfs-vfs": true, "opfs-wl": true, "opfs-sahpool": true } },
       };
@@ -1126,56 +1126,56 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       globalThis.sqlite3 = await globalThis.sqlite3InitModule({
         print() {},
         printErr() {},
-        instantiateWasm(imports, done) {
+        instantiateWasm(imports, done)
           WebAssembly.instantiate(bytes, imports).then((r) => done(r.instance, r.module));
           return {};
-        },
+        end,
       });
-    }
+    end
     answers.push(answer(p));
-  }
-  function answer(p) {
-    try {
-      if (p.hover) {
+  end
+  function answer(p)
+    try
+      if (p.hover) then
         // A hover probe, as run-worker.js asks for one in a multi-file tab.
         const md = globalThis.nomiHoverIn(p.source, p.hover.file, p.hover.line, p.hover.col);
         return { name: p.name, output: md, error: "" };
-      }
-      if (p.module) {
+      end
+      if (p.module) then
         // A stdlib reference editor, as run-worker.js runs one.
         const r = globalThis.nomiRunStdlibTest(p.module, p.source, p.context || "");
         return { name: p.name, output: r.output, error: r.error };
-      }
+      end
       // A block's tools run first, each on the source the one before
       // left, as run-worker.js runs them; what they print comes first.
       let source = p.source;
       let printed = "";
-      for (const t of p.tools || []) {
+      for (const t of p.tools || [])
         const r = globalThis.nomiTool(source, t.Module, t.Name);
         printed += r.output;
         if (r.error) return { name: p.name, output: printed, error: r.error };
         source = r.source;
-      }
+      end
       // Only the run is timed: the page starts its run budget when the
       // worker answers the semantic tokens, after any tools have run. A run
       // over retryOverMs runs again and the faster time counts, so one
       // stall does not fail the block.
       const r = globalThis.nomiRun(source);
       let ms = lastRunMs;
-      if (p.retryOverMs && ms > p.retryOverMs) {
+      if (p.retryOverMs && ms > p.retryOverMs) then
         globalThis.nomiRun(source);
         ms = Math.min(ms, lastRunMs);
-      }
+      end
       return { name: p.name, output: printed + r.output, error: r.error, ms };
     } catch (err) {
       return { name: p.name, output: "", error: "host threw: " + String(err) };
-    }
-  }
+    end
+  end
   // A write to a pipe is asynchronous, so exiting at once drops what has
   // not drained; exit once the whole answer is written.
   process.stdout.write(JSON.stringify(answers), () => process.exit(0));
 })().catch((err) => {
   process.stderr.write(String(err && err.stack ? err.stack : err));
   process.exit(1);
-});
+end);
 `

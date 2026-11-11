@@ -28,7 +28,7 @@ func TestLambdaSingleExprEndPos(t *testing.T) {
 }
 
 func TestLambdaBlockBodyEndPos(t *testing.T) {
-	src := "fn x -> { x + 1 }"
+	src := "fn x -> x + 1"
 	expr := parseExpr(t, src)
 	lam, ok := expr.(*ast.Lambda)
 	if !ok {
@@ -43,7 +43,7 @@ func TestLambdaBlockBodyEndPos(t *testing.T) {
 }
 
 func TestCaseBranchEndPos(t *testing.T) {
-	src := "case x {\n  1 -> 10\n}"
+	src := "case x\n  1 -> 10\nend"
 	expr := parseExpr(t, src)
 	c, ok := expr.(*ast.Case)
 	if !ok {
@@ -65,7 +65,7 @@ func TestCaseBranchEndPos(t *testing.T) {
 func TestImplBlockEndPos(t *testing.T) {
 	// End is the closing-brace column itself (exclusive), mirroring ast.Block's
 	// EndCol convention. The final `}` is the last char.
-	src := "impl Speech for Bar { fn speak(_b: self) -> String { \"x\" } }"
+	src := "impl Speech for Bar\n    fn speak(_b: self) -> String\n        \"x\"\n    end\nend"
 	nodes := parse(t, src)
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))
@@ -83,7 +83,7 @@ func TestImplBlockEndPos(t *testing.T) {
 }
 
 func TestInterfaceDefEndPos(t *testing.T) {
-	src := "interface Foo { fn bar() -> Int }"
+	src := "interface Foo\n    fn bar() -> Int\nend"
 	nodes := parse(t, src)
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))

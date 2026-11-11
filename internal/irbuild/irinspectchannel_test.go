@@ -20,20 +20,20 @@ func TestIRInspectChannel_Runs(t *testing.T) {
 import std::io
 import std::tasks.Task
 
-struct Counter {
+struct Counter
     inbox: Channel<Int>
-}
+end
 
-struct Config {
+struct Config
     counter: Counter
-}
+end
 
-enum Slot {
+enum Slot
     Empty
     Full Channel<Int>
-}
+end
 
-fn main() {
+fn main()
     c = Channel.buffered<Int>(1)
     io.print(Debug.inspect(c.sender))
     dbg c.receiver
@@ -50,12 +50,12 @@ fn main() {
     io.inspect(Slot.Full(c))
     io.inspect([Counter{inbox: c}])
     io.inspect([c.sender])
-    concurrent {
+    concurrent
         t = Task.spawn(fn -> 1)
         io.print(Debug.inspect(t))
         _ = Task.await(t)
-    }
-}
+    end
+end
 `
 	const ch = "Channel{sender: <channel>, receiver: <channel>}"
 	irRunSource(t, src, "<channel>\n"+

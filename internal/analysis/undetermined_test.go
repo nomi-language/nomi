@@ -70,7 +70,7 @@ func TestUndeterminedTypeArgs_Rejected(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "test \"t\" {\n  " + tc.body + "\n  assert True\n}\n"
+			src := "test \"t\"\n  " + tc.body + "\n  assert True\n}\n"
 			errs := checkWithStdlib(src)
 			got := undeterminedErrors(errs)
 			if len(got) != 1 {
@@ -136,7 +136,7 @@ func TestUndeterminedTypeArgs_Accepted(t *testing.T) {
 	}
 	for _, body := range bodies {
 		t.Run(body, func(t *testing.T) {
-			src := "fn main() {\n  " + body + "\n  Unit\n}\n"
+			src := "fn main()\n  " + body + "\n  Unit\n}\n"
 			expectNoErrorsT(t, checkWithStdlib(src))
 		})
 	}
@@ -145,23 +145,23 @@ func TestUndeterminedTypeArgs_Accepted(t *testing.T) {
 // A later statement may fix what a call left open, so the rule is applied
 // once every body is checked.
 func TestUndeterminedTypeArgs_FixedByALaterUse(t *testing.T) {
-	src := `fn main() {
+	src := `fn main()
   r = (Maybe.values([None]), 1)
   s: (List<Int>, Int) = r
   dbg s
   Unit
-}
+end
 `
 	expectNoErrorsT(t, checkWithStdlib(src))
 }
 
 // A binding that already says its type is not determined is the one error.
 func TestUndeterminedTypeArgs_BindingErrorIsNotRepeated(t *testing.T) {
-	src := `fn main() {
+	src := `fn main()
   xs = Maybe.values([])
   dbg xs
   Unit
-}
+end
 `
 	errs := checkWithStdlib(src)
 	expectErrorContaining(t, errs, "binding 'xs' type is not locally determined")
@@ -174,7 +174,7 @@ func TestUndeterminedTypeArgs_BindingErrorIsNotRepeated(t *testing.T) {
 // is the type argument itself makes one too, so an empty literal there needs
 // its element type even when the value is discarded or only printed.
 func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
-	const pick = "fn pick<T>(xs: List<T>) -> T { todo }\n\nfn f() -> Maybe<Int> {\n  "
+	const pick = "fn pick<T>(xs: List<T>) -> T { todo }\n\nfn f() -> Maybe<Int>\n  "
 	cases := []struct {
 		name, body, want string
 	}{

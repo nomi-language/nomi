@@ -952,12 +952,12 @@ func TestLSPSurvivesTypingPathologicalShapes(t *testing.T) {
 	runTyping(t, []typingSeed{
 		{
 			name:  "type cycle",
-			files: map[string]string{"main.nomi": "type E E\n\ntype A B\n\ntype B List<A>\n\ntypealias X Y\n\ntypealias Y X\n\nfn main() {\n}\n"},
+			files: map[string]string{"main.nomi": "type E E\n\ntype A B\n\ntype B List<A>\n\ntypealias X Y\n\ntypealias Y X\n\nfn main() end\n"},
 			open:  "main.nomi",
 		},
 		{
 			name:  "deep nesting",
-			files: map[string]string{"main.nomi": "fn main() {\n  x = " + strings.Repeat("{", 3000) + "\n  todo\n"},
+			files: map[string]string{"main.nomi": "fn main()\n  x = " + strings.Repeat("{", 3000) + "\n  todo\n"},
 			open:  "main.nomi",
 		},
 	}, quickPlan)
@@ -973,16 +973,16 @@ func TestLSPSurvivesTypingBraceStructs(t *testing.T) {
 			name: "brace structs",
 			files: map[string]string{"main.nomi": `import std::io
 
-struct P {
+struct P
     a: Int
     b: Int
-}
+end
 
-fn show(p: {a: Int, b: Int}, label: String) -> String {
+fn show(p: {a: Int, b: Int}, label: String) -> String
     "${label} ${p.a} ${p.b}"
-}
+end
 
-fn main() {
+fn main()
     total = {a: Int = 1
         a + 1
     }
@@ -994,12 +994,12 @@ fn main() {
     io.print("${x} ${b}")
     label = "q"
     io.print(show({..q, a: x}, label:))
-    io.print(case p {
+    io.print(case p
         P{a:, b: 2} -> "two ${a}"
         _ -> "other"
-    })
+    end)
     dbg {a}
-}
+end
 `},
 			open: "main.nomi",
 		},

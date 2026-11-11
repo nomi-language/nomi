@@ -7,27 +7,27 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-const bareBraceDecls = `struct Address {
+const bareBraceDecls = `struct Address
     street: String
     city: String
-}
+end
 
-struct Person {
+struct Person
     name: String = "x"
     address: Address
-}
+end
 
-struct Team {
+struct Team
     lead: Person
-}
+end
 
-fn greet(a: Address) -> String {
+fn greet(a: Address) -> String
     a.city
-}
+end
 
-fn show(d: Display) -> String {
+fn show(d: Display) -> String
     Display.to_string(d)
-}
+end
 
 `
 
@@ -81,17 +81,17 @@ func TestCompletion_BareBraceOffersTheExpectedStructsFields(t *testing.T) {
 		src  string
 		want []string // in order
 	}{
-		{"struct literal field", "fn f() -> Person {\n    Person{address: {‸}}\n}\n", []string{"street", "city"}},
-		{"named literal", "fn f() -> Address {\n    Address{‸}\n}\n", []string{"street", "city"}},
-		{"named variant literal", "fn f() -> Team {\n    Team{lead: Person{‸}}\n}\n", []string{"address", "name"}},
-		{"annotated binding", "fn f() -> Address {\n    a: Address = {‸}\n    a\n}\n", []string{"street", "city"}},
-		{"spread patch", "fn f(p: Person) -> Person {\n    {..p, address: {‸}}\n}\n", []string{"street", "city"}},
-		{"patch fields keep declaration order", "fn f(t: Team) -> Team {\n    {..t, lead: {‸}}\n}\n", []string{"name", "address"}},
-		{"function argument", "fn f() -> String {\n    greet({‸})\n}\n", []string{"street", "city"}},
-		{"block tail", "fn f() -> Address {\n    {‸}\n}\n", []string{"street", "city"}},
-		{"return", "fn f() -> Address {\n    return {‸}\n}\n", []string{"street", "city"}},
-		{"typed list item", "fn f() -> List<Person> {\n    people: List<Person> = [{‸}]\n    people\n}\n", []string{"address", "name"}},
-		{"case arm", "fn f(n: Int) -> Address {\n    case n {\n        0 -> {‸}\n        _ -> Address{street: \"a\", city: \"b\"}\n    }\n}\n", []string{"street", "city"}},
+		{"struct literal field", "fn f() -> Person\n    Person{address: {‸}}\nend\n", []string{"street", "city"}},
+		{"named literal", "fn f() -> Address\n    Address{‸}\nend\n", []string{"street", "city"}},
+		{"named variant literal", "fn f() -> Team\n    Team{lead: Person{‸}}\nend\n", []string{"address", "name"}},
+		{"annotated binding", "fn f() -> Address\n    a: Address = {‸}\n    a\nend\n", []string{"street", "city"}},
+		{"spread patch", "fn f(p: Person) -> Person\n    {..p, address: {‸}}\nend\n", []string{"street", "city"}},
+		{"patch fields keep declaration order", "fn f(t: Team) -> Team\n    {..t, lead: {‸}}\nend\n", []string{"name", "address"}},
+		{"function argument", "fn f() -> String\n    greet({‸})\nend\n", []string{"street", "city"}},
+		{"block tail", "fn f() -> Address\n    {‸}\nend\n", []string{"street", "city"}},
+		{"return", "fn f() -> Address\n    return {‸}\nend\n", []string{"street", "city"}},
+		{"typed list item", "fn f() -> List<Person>\n    people: List<Person> = [{‸}]\n    people\nend\n", []string{"address", "name"}},
+		{"case arm", "fn f(n: Int) -> Address\n    case n\n        0 -> {‸}\n        _ -> Address{street: \"a\", city: \"b\"}\n    end\nend\n", []string{"street", "city"}},
 	}
 	for _, tt := range tests {
 		for _, m := range bareBraceModes {
@@ -120,12 +120,12 @@ func TestCompletion_BareBraceAfterAField(t *testing.T) {
 		src  string
 		want []string
 	}{
-		{"typed prefix", "fn f() -> Address {\n    a: Address = {ci‸}\n    a\n}\n", []string{"city"}},
-		{"nested, one field written", "fn f() -> Person {\n    Person{address: {street: \"x\", ‸}}\n}\n", []string{"city"}},
-		{"patch, one field written", "fn f(p: Person) -> Person {\n    {..p, address: {city: \"x\", ‸}}\n}\n", []string{"street"}},
-		{"bare `..` update", "fn f(p: Person) -> Person {\n    {..p, address: {.., ‸}}\n}\n", []string{"street", "city"}},
-		{"bare `..` update in Struct.update", "fn f(p: Person) -> Person {\n    Struct.update(p, {address: {.., ‸}})\n}\n", []string{"street", "city"}},
-		{"bare `..` update, one field written", "fn f(p: Person) -> Person {\n    {..p, address: {.., city: \"x\", ‸}}\n}\n", []string{"street"}},
+		{"typed prefix", "fn f() -> Address\n    a: Address = {ci‸}\n    a\nend\n", []string{"city"}},
+		{"nested, one field written", "fn f() -> Person\n    Person{address: {street: \"x\", ‸}}\nend\n", []string{"city"}},
+		{"patch, one field written", "fn f(p: Person) -> Person\n    {..p, address: {city: \"x\", ‸}}\nend\n", []string{"street"}},
+		{"bare `..` update", "fn f(p: Person) -> Person\n    {..p, address: {.., ‸}}\nend\n", []string{"street", "city"}},
+		{"bare `..` update in Struct.update", "fn f(p: Person) -> Person\n    Struct.update(p, {address: {.., ‸}})\nend\n", []string{"street", "city"}},
+		{"bare `..` update, one field written", "fn f(p: Person) -> Person\n    {..p, address: {.., city: \"x\", ‸}}\nend\n", []string{"street"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -147,12 +147,12 @@ func TestCompletion_BareBraceWithoutAStructOffersNoFields(t *testing.T) {
 		src  string
 	}{
 		{"function body", "fn f() -> Address {‸}\n"},
-		{"if body", "fn f(c: Bool, a: Address) -> Address {\n    if c {‸} else {\n        a\n    }\n}\n"},
-		{"Int binding", "fn f() -> Int {\n    n: Int = {‸}\n    n\n}\n"},
-		{"map binding", "fn f() -> Int {\n    m: Map<String, Int> = {‸}\n    0\n}\n"},
-		{"unannotated binding", "fn f() -> Int {\n    a = {‸}\n    0\n}\n"},
-		{"interface argument", "fn f() -> String {\n    show({‸})\n}\n"},
-		{"a later line of a block", "fn f() -> Address {\n    a: Address = {\n        Address{street: \"a\", city: \"b\"}\n        st‸\n    }\n    a\n}\n"},
+		{"if body", "fn f(c: Bool, a: Address) -> Address\n    if c {‸} else then\n        a\n    end\nend\n"},
+		{"Int binding", "fn f() -> Int\n    n: Int = {‸}\n    n\nend\n"},
+		{"map binding", "fn f() -> Int\n    m: Map<String, Int> = {‸}\n    0\nend\n"},
+		{"unannotated binding", "fn f() -> Int\n    a = {‸}\n    0\nend\n"},
+		{"interface argument", "fn f() -> String\n    show({‸})\nend\n"},
+		{"a later line of a block", "fn f() -> Address\n    a: Address = {\n        Address{street: \"a\", city: \"b\"}\n        st‸\n    }\n    a\nend\n"},
 	}
 	for _, tt := range tests {
 		for _, m := range bareBraceModes {
@@ -182,12 +182,12 @@ func TestCompletion_BareBraceWithoutAStructOffersNoFields(t *testing.T) {
 // After the comma they are, on the same line or the next.
 func TestCompletion_NoFieldRightAfterAValue(t *testing.T) {
 	for _, src := range []string{
-		"fn f(p: Person) -> Person {\n    {..p, address: {}‸}\n}\n",
-		"fn f(a: Address) -> Person {\n    Person{address: a‸}\n}\n",
+		"fn f(p: Person) -> Person\n    {..p, address: {}‸}\nend\n",
+		"fn f(a: Address) -> Person\n    Person{address: a‸}\nend\n",
 	} {
 		labelsExclude(t, complete(t, bareBraceDecls+src), "name")
 	}
-	labelsInclude(t, complete(t, bareBraceDecls+"fn f(a: Address) -> Person {\n    Person{\n        address: a,\n        ‸\n    }\n}\n"), "name")
+	labelsInclude(t, complete(t, bareBraceDecls+"fn f(a: Address) -> Person\n    Person{\n        address: a,\n        ‸\n    }\nend\n"), "name")
 }
 
 func TestBraceMayOpenLiteral(t *testing.T) {
@@ -202,16 +202,16 @@ func TestBraceMayOpenLiteral(t *testing.T) {
 		{"[{", true},
 		{"%{", false},
 		{".Circle{", true},
-		{"0 -> {", true},
+		{"0 ->", true},
 		{"return {", true},
 		{"x\n    {", true},
-		{"xs |> then fn x -> {", true},
+		{"xs |> then fn x ->", true},
 		{"{", true},
-		{"fn f() {", false},
-		{"fn f() -> Address {", false},
-		{"if c {", false},
+		{"fn f()", false},
+		{"fn f() -> Address", false},
+		{"if c then", false},
 		{"} else {", false},
-		{"case n {", false},
+		{"case n", false},
 	}
 	for _, tt := range tests {
 		if got := braceMayOpenLiteral(tt.text, len(tt.text)-1); got != tt.want {

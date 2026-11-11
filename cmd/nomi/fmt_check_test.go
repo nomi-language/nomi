@@ -17,10 +17,10 @@ func TestFmtCheck_ExitsOneOnAnUnformattedFile(t *testing.T) {
 	dir := t.TempDir()
 	bad := filepath.Join(dir, "bad.nomi")
 	good := filepath.Join(dir, "good.nomi")
-	if err := os.WriteFile(bad, []byte("fn  f( )->Int{1}\n"), 0o644); err != nil {
+	if err := os.WriteFile(bad, []byte("fn  f( )->Int\n    1\nend\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(good, []byte("fn f() -> Int {\n    1\n}\n"), 0o644); err != nil {
+	if err := os.WriteFile(good, []byte("fn f() -> Int\n    1\nend\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	run := func(args ...string) (string, int) {

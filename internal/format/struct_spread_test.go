@@ -13,24 +13,24 @@ import "testing"
 // spread, when there is one, is the first element it is measured to.
 
 func TestFormat_StructSpreadInline(t *testing.T) {
-	roundTrip(t, `struct Point {
+	roundTrip(t, `struct Point
     x: Int
     y: Int
-}
+end
 
-fn main() {
+fn main()
     p = Point{x: 1, y: 2}
     a = {..p, x: 9}
     b = {..p}
     c = {..p, x: 1, y: 2}
     d = {..make(), x: 3}
     e = {..p.inner, x: 4}
-}
+end
 `)
 }
 
 func TestFormat_StructSpreadStacked(t *testing.T) {
-	roundTrip(t, `fn main() {
+	roundTrip(t, `fn main()
     p = Point{x: 1, y: 2}
 
     c = {
@@ -38,7 +38,7 @@ func TestFormat_StructSpreadStacked(t *testing.T) {
         x: 11,
         y: 12,
     }
-}
+end
 `)
 }
 
@@ -46,12 +46,12 @@ func TestFormat_StructSpreadStacked(t *testing.T) {
 // with a fields-only multi-line rule there is one field, so `len < 2` returned
 // false and the literal was flattened onto one line.
 func TestFormat_StructSpreadOneFieldStaysStacked(t *testing.T) {
-	roundTrip(t, `fn main() {
+	roundTrip(t, `fn main()
     c = {
         ..p,
         x: 11,
     }
-}
+end
 `)
 }
 
@@ -59,23 +59,23 @@ func TestFormat_StructSpreadOneFieldStaysStacked(t *testing.T) {
 // as a block, so the rule that forces `{name:}` for a lone anonymous
 // field does not reach here.
 func TestFormat_StructSpreadPunsASingleField(t *testing.T) {
-	migrates(t, `fn main() {
+	migrates(t, `fn main()
     c = {..p, name:}
-}
-`, `fn main() {
+end
+`, `fn main()
     c = {..p, name:}
-}
+end
 `)
 }
 
 // Without a spread, a single field puns too: `{name:}` is a struct, since a
 // block opens with a plain `{`.
 func TestFormat_SingleAnonFieldPuns(t *testing.T) {
-	formatsKeepingMeaning(t, `fn main() {
+	formatsKeepingMeaning(t, `fn main()
     c = {name:}
-}
-`, `fn main() {
+end
+`, `fn main()
     c = {name:}
-}
+end
 `)
 }

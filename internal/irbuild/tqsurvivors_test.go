@@ -38,28 +38,28 @@ func TestTypeQualMember_SurvivorPreconditionsStillHold(t *testing.T) {
 		{
 			name:   "two Equatable impls for one type",
 			mutant: "the rival refusal in siblingEqualCall",
-			src: "struct P {\n  x: Int\n}\n\n" +
-				"impl Equatable for P {\n  fn equal(a: P, b: P) -> Bool {\n    a.x == b.x\n  }\n}\n\n" +
-				"derive Equatable for P\n\nfn main() {\n  _ = 1\n}\n",
+			src: "struct P\n  x: Int\nend\n\n" +
+				"impl Equatable for P\n  fn equal(a: P, b: P) -> Bool\n    a.x == b.x\n  end\nend\n\n" +
+				"derive Equatable for P\n\nfn main()\n  _ = 1\nend\n",
 		},
 		{
 			name:   "an Equatable equal that does not return Bool",
 			mutant: "the result-is-Bool check in siblingEqualCall",
-			src: "struct P {\n  x: Int\n}\n\n" +
-				"impl Equatable for P {\n  fn equal(a: P, b: P) -> Int { _ = b;\n    a.x\n  }\n}\n\n" +
-				"fn main() {\n  _ = 1\n}\n",
+			src: "struct P\n  x: Int\nend\n\n" +
+				"impl Equatable for P\n  fn equal(a: P, b: P) -> Int\n      _ = b\n    a.x\n  end\nend\n\n" +
+				"fn main()\n  _ = 1\nend\n",
 		},
 		{
 			name:   "subtraction on two lists",
 			mutant: "the `+` gate in listConcat",
-			src: "fn f(xs: List<Int>, ys: List<Int>) -> List<Int> {\n  xs - ys\n}\n\n" +
-				"fn main() {\n  _ = f([], [])\n}\n",
+			src: "fn f(xs: List<Int>, ys: List<Int>) -> List<Int>\n  xs - ys\nend\n\n" +
+				"fn main()\n  _ = f([], [])\nend\n",
 		},
 		{
 			name:   "multiplication on two lists",
 			mutant: "the `+` gate in listConcat",
-			src: "fn f(xs: List<Int>, ys: List<Int>) -> List<Int> {\n  xs * ys\n}\n\n" +
-				"fn main() {\n  _ = f([], [])\n}\n",
+			src: "fn f(xs: List<Int>, ys: List<Int>) -> List<Int>\n  xs * ys\nend\n\n" +
+				"fn main()\n  _ = f([], [])\nend\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

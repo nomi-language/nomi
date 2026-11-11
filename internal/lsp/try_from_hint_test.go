@@ -9,34 +9,34 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-const tryFromHintSrc = `enum DiskError {
+const tryFromHintSrc = `enum DiskError
     Full
-}
+end
 
-enum ApiError {
+enum ApiError
     Disk DiskError
-}
+end
 
-impl From<DiskError> for ApiError {
-    fn from(e: DiskError) -> ApiError {
+impl From<DiskError> for ApiError
+    fn from(e: DiskError) -> ApiError
         ApiError.Disk(e)
-    }
-}
+    end
+end
 
-fn disk() -> Result<Int, DiskError> {
+fn disk() -> Result<Int, DiskError>
     Err(.Full)
-}
+end
 
-fn count() -> Result<Int, ApiError> {
+fn count() -> Result<Int, ApiError>
     n = disk()?
     m = disk()?
     Ok(n + m)
-}
+end
 
-fn same() -> Result<Int, DiskError> {
+fn same() -> Result<Int, DiskError>
     n = disk()?
     Ok(n)
-}
+end
 `
 
 // A `?` that converts its error through a `From` impl shows the impl as an

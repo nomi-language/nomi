@@ -91,11 +91,11 @@ func TestKeyWithoutEquality_AdmitsKeysWithEquality(t *testing.T) {
 // parameter, which is checked where it is instantiated, not where it is
 // declared.
 func keyWithoutEqualityProgram(body string) string {
-	return "fn main() {\n" +
+	return "fn main()\n" +
 		"  it: Iter<Int> = [1, 2]\n" +
 		"  _ = it\n" +
 		"  " + body + "\n" +
 		"}\n\n" +
-		"struct Feed {\n  items: Iter<Int>\n}\n\n" +
-		"fn single<T>(x: T) -> Set<T> {\n  %[x]\n}\n"
+		"struct Feed\n  items: Iter<Int>\nend\n\n" +
+		"fn single<T>(x: T) -> Set<T>\n  %[x]\nend\n"
 }

@@ -6,7 +6,7 @@ import "testing"
 // `?` marks: `&""!` does not parse, since a capture's `&` is written against
 // `(`, a call or a `#` literal.
 func TestFormat_CaptureBodyKeepsParensUnderPostfixMarks(t *testing.T) {
-	src := "fn main() {\n" +
+	src := "fn main()\n" +
 		"    a = &(\"\")!\n" +
 		"    b = &(x)?\n" +
 		"    c = &(\"\")!?\n" +

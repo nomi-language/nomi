@@ -16,7 +16,7 @@ func TestCheck_EmptyConstructorNamesTheLiteral(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.want, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn main() {\n" + c.body + "}\n")
+			_, errs := checkSourceWithStdlib("fn main()\n" + c.body + "}\n")
 			if len(errs) == 0 {
 				t.Fatalf("the checker accepts %q; the empty constructor must be an error", c.body)
 			}
@@ -37,7 +37,7 @@ func TestCheck_EmptyConstructorNamesTheLiteral(t *testing.T) {
 // A user type of the same name is not std's collection, so its missing
 // member gets no literal hint.
 func TestCheck_EmptyConstructorHintIsOnlyForStd(t *testing.T) {
-	_, errs := checkSourceWithStdlib("struct Bag {\n  n: Int\n}\nfn main() {\n  _b = Bag.empty()\n}\n")
+	_, errs := checkSourceWithStdlib("struct Bag\n  n: Int\nend\nfn main()\n  _b = Bag.empty()\nend\n")
 	if len(errs) != 1 || errs[0].Message != "type 'Bag' has no member 'empty'" {
 		t.Fatalf("errors = %v, want the no-member error", errs)
 	}

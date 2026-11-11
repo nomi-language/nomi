@@ -16,25 +16,25 @@ import (
 func TestReservedTypeNameIsReportedAlone(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"units.nomi": `pub enum Unit {
+		"units.nomi": `pub enum Unit
     Ohms
     Kiloohms
-}
+end
 
-impl Display for Unit {
-    fn to_string(unit: Unit) -> String {
-        case unit {
+impl Display for Unit
+    fn to_string(unit: Unit) -> String
+        case unit
             .Ohms -> "ohms"
             .Kiloohms -> "kiloohms"
-        }
-    }
-}
+        end
+    end
+end
 `,
 		"units_test.nomi": `import units.Unit
 
-test "unit" {
+test "unit"
     assert Display.to_string(Unit.Ohms) == "ohms"
-}
+end
 `,
 	}
 	for name, src := range files {

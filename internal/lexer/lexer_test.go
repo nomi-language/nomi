@@ -954,7 +954,7 @@ func TestUnderscore(t *testing.T) {
 }
 
 func TestFuncDeclaration(t *testing.T) {
-	assertTokens(t, "fn add(x) { x }", []token.Token{
+	assertTokens(t, "fn add(x)\n    x\nend", []token.Token{
 		tok(token.FN, "fn"),
 		tok(token.IDENT, "add"),
 		tok(token.LPAREN, "("),
@@ -1335,7 +1335,7 @@ func TestIsCompleteUnclosedParen(t *testing.T) {
 }
 
 func TestIsCompleteUnclosedBrace(t *testing.T) {
-	if IsComplete("if x > 0 {") {
+	if IsComplete("if x > 0 then") {
 		t.Error("expected incomplete for unclosed brace")
 	}
 }
@@ -1371,7 +1371,7 @@ func TestIsCompleteTrailingComma(t *testing.T) {
 }
 
 func TestIsCompleteBalancedBraces(t *testing.T) {
-	if !IsComplete("if x > 0 { 1 } else { 2 }") {
+	if !IsComplete("if x > 0 then 1 else 2") {
 		t.Error("expected complete for balanced braces")
 	}
 }

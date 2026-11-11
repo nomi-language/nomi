@@ -12,36 +12,42 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-const callUsersSrc = `pub struct User {
+const callUsersSrc = `pub struct User
     name: String
-}
+end
 
-pub fn make() -> User { User{name: normalize("a")} }
+pub fn make() -> User
+    User{name: normalize("a")}
+end
 
-fn normalize(s: String) -> String { String.trim(s) }
+fn normalize(s: String) -> String
+    String.trim(s)
+end
 
-impl User {
-    pub fn rename(u: User, name: String) -> User { User{name: normalize(name)} }
-}
+impl User
+    pub fn rename(u: User, name: String) -> User
+        User{name: normalize(name)}
+    end
+end
 `
 
 const callMainSrc = `import models::users
 import models::users.User
 import std::io
 
-fn main() {
+fn main()
     u = users.make()
     v = User.rename(u, "b")
     w = users.make() |> User.rename("c")
     f = users.make
     io.inspect((v, w, f(), seed))
-}
+end
 
 once seed = users.make()
 
-test "makes" {
+test "makes"
     assert users.make().name == "a"
-}
+end
 `
 
 func callHierarchyServer(t *testing.T) (*Server, string, string) {

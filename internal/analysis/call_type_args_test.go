@@ -4,33 +4,33 @@ import (
 	"testing"
 )
 
-const callTypeArgsSrc = `interface Source<T> {
+const callTypeArgsSrc = `interface Source<T>
     fn first(s: self) -> T
-}
+end
 
-struct Words {
+struct Words
     w: String
-}
+end
 
-impl Source<String> for Words {
-    fn first(s: Words) -> String {
+impl Source<String> for Words
+    fn first(s: Words) -> String
         s.w
-    }
-}
+    end
+end
 
-fn has_any<T, I>(it: I) -> Int where I: Source<T> {
+fn has_any<T, I>(it: I) -> Int where I: Source<T>
     _ = Source.first(it)
     1
-}
+end
 
-fn pick<A, B>(a: A, b: B) -> (B, A) {
+fn pick<A, B>(a: A, b: B) -> (B, A)
     (b, a)
-}
+end
 
-fn run() -> Int {
+fn run() -> Int
     (_, n) = pick(1, "x")
     n + has_any(Words{w: "a"})
-}
+end
 `
 
 // TestCallTypeArgs_ReadsEveryParameter: each callee type parameter has its

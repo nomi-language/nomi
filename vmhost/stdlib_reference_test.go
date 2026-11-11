@@ -60,12 +60,12 @@ func TestStdlibSource_RecheckedDurationIsTheSharedDuration(t *testing.T) {
 	if !ok {
 		t.Fatal("std/duration is not embedded")
 	}
-	text := strings.Replace(string(src), "import {\n",
-		"import {\n    calendar.{Date, NaiveDateTime, OffsetDateTime, Time}\n", 1)
+	text := strings.Replace(string(src), "import\n",
+		"import\n    calendar.{Date, NaiveDateTime, OffsetDateTime, Time}\n", 1)
 	if text == string(src) {
 		t.Fatal("std/duration.nomi no longer opens with an import block")
 	}
-	text += "\ntest \"shared calendar, fresh duration\" {\n" +
+	text += "\ntest \"shared calendar, fresh duration\"\n" +
 		"  earlier = Time.new(10, 0)?\n" +
 		"  later = Time.new(10, 1)?\n" +
 		"  assert Duration.as_seconds(Time.between(earlier, later)) == 60\n" +
@@ -95,7 +95,7 @@ func TestStdlibSource_RecheckedDurationIsTheSharedDuration(t *testing.T) {
 // this builder can see", and the case was blocked.
 func TestStdlibReference_ReadsTheModulesOwnOnceBare(t *testing.T) {
 	body := "w = stderr\n" +
-		"run = capture(\"\", fn -> {\n" +
+		"run = capture(\"\", fn ->\n" +
 		"    _ = Writer.print(stdout, \"out\")\n" +
 		"    _ = Writer.print(w, \"err\")\n" +
 		"})\n" +

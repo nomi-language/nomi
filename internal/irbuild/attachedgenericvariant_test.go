@@ -25,24 +25,24 @@ import shapes
 import shapes.Bag.{Items, Named}
 import shapes.Bag.{Items as I, Named as N}
 
-fn first(b: shapes.Bag<Int>) -> String {
-    case b {
+fn first(b: shapes.Bag<Int>) -> String
+    case b
         Items[x, y] -> "items ${x} ${y}"
         %Named{"k" => v} -> "named ${v}"
         I[x] -> "one ${x}"
         _ -> "other"
-    }
-}
+    end
+end
 
-fn label(b: shapes.Bag<String>) -> String {
-    case b {
+fn label(b: shapes.Bag<String>) -> String
+    case b
         shapes.Bag.Items[s, ..] -> s
         %N{"k" => v} -> v
         _ -> "-"
-    }
-}
+    end
+end
 
-fn main() {
+fn main()
     io.print(first(shapes.Bag.Items[1, 2]))
     io.print(first(%shapes.Bag.Named{"k" => 4}))
     io.print(first(Items[3, 4]))
@@ -59,36 +59,36 @@ fn main() {
     io.print(Debug.inspect(nested))
     io.print(Debug.inspect(%Named{"a" => Items["x"]}))
     io.print(shapes.local())
-}
+end
 `,
-		"shapes.nomi": `pub enum Bag<T> {
+		"shapes.nomi": `pub enum Bag<T>
     Items List<T>
     Named Map<String, T>
     Nothing
-}
+end
 
-pub fn count(b: Bag<Int>) -> Int {
-    case b {
+pub fn count(b: Bag<Int>) -> Int
+    case b
         .Items(xs) -> Iter.count(xs)
         .Named(m) -> Iter.count(m)
         .Nothing -> 0
-    }
-}
+    end
+end
 
-pub fn local() -> String {
+pub fn local() -> String
     a = Bag.Items[1, 2]
     b: Bag<String> = %Bag.Named{"k" => "v"}
     e: Bag<Int> = Bag.Items[]
-    x = case a {
+    x = case a
         Bag.Items[p, q] -> p + q
         _ -> 0
-    }
-    y = case b {
+    end
+    y = case b
         %Bag.Named{"k" => v} -> v
         _ -> ""
-    }
+    end
     "${x} ${y} ${count(e)}"
-}
+end
 `,
 	}
 	for name, src := range files {

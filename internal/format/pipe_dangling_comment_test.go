@@ -11,12 +11,12 @@ import "testing"
 func TestFormat_PipelineKeepsItsDanglingComments(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{
-			"fn main() {\n    A(// c\n    a) = x |> f\n}\n",
-			"fn main() {\n    A(a) = x |> f // c\n}\n",
+			"fn main()\n    A(// c\n    a) = x |> f\nend\n",
+			"fn main()\n    A(a) = x |> f // c\nend\n",
 		},
 		{
-			"fn main() {\n    A(// c\n    a) = x\n    |> f\n    |> g\n}\n",
-			"fn main() {\n    A(a) =\n        x\n        |> f\n        |> g // c\n}\n",
+			"fn main()\n    A(// c\n    a) = x\n    |> f\n    |> g\nend\n",
+			"fn main()\n    A(a) =\n        x\n        |> f\n        |> g // c\nend\n",
 		},
 		{
 			"{A((//0\na))=0|>\"\"}\n",
@@ -31,8 +31,8 @@ func TestFormat_PipelineKeepsItsDanglingComments(t *testing.T) {
 			"{\n    A(a) =\n        0\n        |> 0 //\n    //0\n}\n",
 		},
 		{
-			"fn main() {\n    g(fn x -> {\n        A(// c\n        a) = x\n            |> f // d\n    })\n}\n",
-			"fn main() {\n    g(fn x -> {\n        A(a) =\n            x\n            |> f // d\n        // c\n    })\n}\n",
+			"fn main()\n    g(fn x ->\n        A(// c\n        a) = x\n            |> f // d\n    end)\nend\n",
+			"fn main()\n    g(fn x ->\n        A(a) =\n            x\n            |> f // d\n        // c\n    end)\nend\n",
 		},
 	} {
 		formatsKeepingMeaning(t, c.src, c.want)

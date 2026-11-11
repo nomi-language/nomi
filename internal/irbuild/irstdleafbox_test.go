@@ -16,12 +16,12 @@ func TestIRStdLeafErasure_Runs(t *testing.T) {
 import std::duration.Duration
 import std::calendar.{Date, Time}
 
-fn show(d: Display) -> String {
+fn show(d: Display) -> String
     "<${d}>"
-}
+end
 
-fn pick(n: Int) -> Display {
-    case n {
+fn pick(n: Int) -> Display
+    case n
         0 -> 'x'
         1 -> Duration.minutes(90)
         2 -> Date` + "`2026-01-02`" + `
@@ -30,7 +30,7 @@ fn pick(n: Int) -> Display {
     }
 }
 
-fn main() {
+fn main()
     b: Byte = 0x41
     c: Display = 'c'
     io.print(Display.to_string(c))

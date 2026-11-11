@@ -67,7 +67,7 @@ func TestThen_NestedPrefixesEndAtThePipe(t *testing.T) {
 
 // Braces keep a pipe inside a `then` lambda.
 func TestThen_BracedBodyHoldsAPipe(t *testing.T) {
-	_, stages := pipeStages(t, parseExpr(t, "xs |> then fn v -> { v |> Iter.count() } |> dbg"))
+	_, stages := pipeStages(t, parseExpr(t, "xs |> then fn v ->\n    v |> Iter.count()\nend |> dbg"))
 	if len(stages) != 2 {
 		t.Fatalf("got %d stages, want 2", len(stages))
 	}

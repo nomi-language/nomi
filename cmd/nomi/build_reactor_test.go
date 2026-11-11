@@ -19,58 +19,58 @@ import (
 const reactorProgram = `import std::io
 import std::json.{ToJson, FromJson}
 
-struct Point {
+struct Point
     x: Int
     y: Int
-}
+end
 
 derive ToJson for Point
 derive FromJson for Point
 
-enum Shape {
+enum Shape
     Circle {radius: Int}
     Dot
-}
+end
 
 derive ToJson for Shape
 derive FromJson for Shape
 
-export fn moved(p: Point, dx: Int) -> Point {
+export fn moved(p: Point, dx: Int) -> Point
     {..p, x: p.x + dx}
-}
+end
 
-export fn grow(s: Shape) -> Shape {
-    case s {
+export fn grow(s: Shape) -> Shape
+    case s
         Shape.Circle{radius:} -> Shape.Circle{radius: radius * 2}
         Shape.Dot -> Shape.Dot
-    }
-}
+    end
+end
 
-export fn divide(a: Int, b: Int) -> Int {
+export fn divide(a: Int, b: Int) -> Int
     a / b
-}
+end
 
-export fn shout(text: String) {
+export fn shout(text: String)
     io.print(String.uppercase(text))
-}
+end
 `
 
 const reactorWithMain = `import std::io
 
-fn main() {
+fn main()
     io.print("main ran")
-}
+end
 
-export fn twice(n: Int) -> Int {
+export fn twice(n: Int) -> Int
     n * 2
-}
+end
 `
 
 const commandOnly = `import std::io
 
-fn main() {
+fn main()
     io.print("command")
-}
+end
 `
 
 // wasmExports lists the names a module's export section exports.
@@ -253,14 +253,14 @@ const x = instance.exports;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-function put(text) {
+function put(text)
   const bytes = encoder.encode(text);
   const ptr = x.nomi_alloc(bytes.length) >>> 0;
   new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
   return [ptr, bytes.length];
-}
+end
 
-function call(name, args) {
+function call(name, args)
   const [namePtr, nameLen] = put(name);
   const [argsPtr, argsLen] = put(args);
   const packed = BigInt.asUintN(64, x.nomi_call(namePtr, nameLen, argsPtr, argsLen));
@@ -271,14 +271,14 @@ function call(name, args) {
   const text = decoder.decode(new Uint8Array(x.memory.buffer, ptr, len).slice());
   x.nomi_free(ptr, len);
   return text;
-}
+end
 
-if (process.argv[3] === "main") {
+if (process.argv[3] === "main") then
   process.exitCode = x.nomi_main();
-} else {
-  for (const line of process.argv.slice(4)) {
+else
+  for (const line of process.argv.slice(4))
     const [name, args] = JSON.parse(line);
     writeSync(1, call(name, args) + "\n");
-  }
-}
+  end
+end
 `

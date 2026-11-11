@@ -34,24 +34,24 @@ func TestDeriveInterfaceOnly_RunsWithoutJsonInScope(t *testing.T) {
 // derived code means std's `Json` through its hidden import, and the file's
 // `Json` stays its own.
 func TestDeriveJson_BesideAFilesOwnJson(t *testing.T) {
-	verifyLambdaProgram(t, `import {
+	verifyLambdaProgram(t, `import
   std::io
   std::json
   std::json.{FromJson, ToJson}
-}
-struct Json {
+end
+struct Json
   text: String
-}
-struct Point {
+end
+struct Point
   x: Int
   y: Int
-}
+end
 derive ToJson for Point
 derive FromJson for Point
-fn main() {
+fn main()
   io.print(json.Json.encode(ToJson.to_json(Point{x: 1, y: 2})))
   io.print(Debug.inspect(json.Json.decode_as<Point>("{\"x\": 3, \"y\": 4}")))
   io.print(Debug.inspect(json.Json.decode_as<Point>("{\"x\": 3}")))
   io.print(Json{text: "mine"}.text)
-}`, "{\"x\":1,\"y\":2}\nOk(Point{x: 3, y: 4})\nErr(Shape(Json.ShapeError{path: [\"y\"], expected: \"Int\", got: \"missing\"}))\nmine\n")
+end`, "{\"x\":1,\"y\":2}\nOk(Point{x: 3, y: 4})\nErr(Shape(Json.ShapeError{path: [\"y\"], expected: \"Int\", got: \"missing\"}))\nmine\n")
 }

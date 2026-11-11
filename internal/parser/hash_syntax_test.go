@@ -72,15 +72,15 @@ func TestHashTuples(t *testing.T) {
 	wantShape(t, "x = (1, \"a\")", "tuple")
 	wantShape(t, "x = ((1, 2), [(3, 4)])", "tuple tuple tuple")
 	wantShape(t, "(a, b) = pair", "tuple-destructure")
-	wantShape(t, "fn f((a, b): (Int, Int)) -> Int { a + b }", "fn f tuple-pattern")
-	wantShape(t, "x = case p {\n    (0, y) -> y\n    _ -> 0\n}", "tuple-pattern")
+	wantShape(t, "fn f((a, b): (Int, Int)) -> Int\n    a + b\nend", "fn f tuple-pattern")
+	wantShape(t, "x = case p\n    (0, y) -> y\n    _ -> 0\nend", "tuple-pattern")
 	// Parentheses only group.
 	wantShape(t, "x = (1 + 2) * 3", "")
-	wantShape(t, "x = case n {\n    (1) -> 0\n    _ -> 1\n}", "")
+	wantShape(t, "x = case n\n    (1) -> 0\n    _ -> 1\nend", "")
 }
 
 func TestHashTupleType(t *testing.T) {
-	nodes := parse(t, "fn f() -> (Int, String) { (1, \"a\") }")
+	nodes := parse(t, "fn f() -> (Int, String)\n    (1, \"a\")\nend")
 	fd := nodes[0].(*ast.FuncDef)
 	ft, ok := fd.ReturnTypeExpr.(*ast.FuncType)
 	if !ok || ft.Return != nil || len(ft.Params) != 2 {
@@ -98,7 +98,7 @@ func TestHashTupleNamesTheParenthesizedForm(t *testing.T) {
 		"x = #(1, 2)",
 		"#(a, b) = pair",
 		"fn f() -> #(Int, String) { x }",
-		"x = case p {\n    #(a, _) -> a\n}",
+		"x = case p\n    #(a, _) -> a\nend",
 		"f = fn #(a, b) -> a",
 	} {
 		_, err := Parse(lexer.Lex(src))
@@ -122,7 +122,7 @@ func TestTupleNeedsTwoItems(t *testing.T) {
 	wantParseError(t, "x = (1,)", "tuple")
 	wantParseError(t, "x = ()", "tuple")
 	wantParseError(t, "x: (Int,) = y", "tuple")
-	wantParseError(t, "x = case y {\n    (a,) -> a\n}", "")
+	wantParseError(t, "x = case y\n    (a,) -> a\nend", "")
 }
 
 // One item in parentheses is that item, grouped: `(x)` is `x`.
@@ -142,8 +142,8 @@ func TestHashedMaps(t *testing.T) {
 	wantShape(t, "m = %{..base, \"a\" => 1}", "map-update")
 	wantShape(t, "m = %{..teams, \"hawks\" => %{.., \"city\" => \"Atlanta\"}}", "map-update map-update")
 	wantShape(t, "m = %Kvs{\"a\" => 1}", "typed-map")
-	wantShape(t, "x = case m {\n    %{\"k\" => v} -> v\n    _ -> 0\n}", "map-pattern")
-	wantShape(t, "%{\"k\" => v} = m else { return 0 }", "map-pattern")
+	wantShape(t, "x = case m\n    %{\"k\" => v} -> v\n    _ -> 0\nend", "map-pattern")
+	wantShape(t, "%{\"k\" => v} = m else\n    return 0\nend", "map-pattern")
 }
 
 // A plain brace never opens a map, and `%` with a space after it is the
@@ -169,7 +169,7 @@ func TestLambdaPositions(t *testing.T) {
 		"f = fn {x:, y:} -> x + y",
 		"f = fn #[x, ..] -> x",
 		"f = fn %{\"k\" => v} -> v",
-		"f = fn x -> {\n    x + 1\n}",
+		"f = fn x ->\n    x + 1\nend",
 		"_ = g(fn x -> x)",
 		"_ = g(1, fn x -> x, 2)",
 		"_ = g(by: fn x -> x)",
@@ -180,8 +180,8 @@ func TestLambdaPositions(t *testing.T) {
 		"_ = xs |> Iter.map(fn x -> x * 2)",
 		"_ = 1 |> then fn v -> v + 1",
 		"_ = 1 |> tap fn v -> io.print(v)",
-		"_ = case n {\n    0 -> fn x -> x\n    _ -> fn x -> x + 1\n}",
-		"_ = if c { fn x -> x } else { fn x -> 0 }",
+		"_ = case n\n    0 -> fn x -> x\n    _ -> fn x -> x + 1\nend",
+		"_ = if c then (fn x -> x) else fn x -> 0",
 	} {
 		if got := shapeOf(t, src); !strings.Contains(got, "lambda") {
 			t.Errorf("Parse(%q) = %q, want a lambda", src, got)
@@ -220,31 +220,31 @@ func TestLambdaBodyBoundaries(t *testing.T) {
 // `fn` followed by a name and `(` or `<` declares a function; anything else
 // after `fn` is a lambda.
 func TestDeclarationOrLambda(t *testing.T) {
-	wantShape(t, "fn f(x: Int) -> Int { x }", "fn f")
-	wantShape(t, "fn id<T>(x: T) -> T { x }", "fn id")
-	wantShape(t, "fn main() {\n    fn helper(n: Int) -> Int { n * 2 }\n    g = fn n -> helper(n)\n    _ = g(1)\n}",
+	wantShape(t, "fn f(x: Int) -> Int\n    x\nend", "fn f")
+	wantShape(t, "fn id<T>(x: T) -> T\n    x\nend", "fn id")
+	wantShape(t, "fn main()\n    fn helper(n: Int) -> Int\n        n * 2\n    end\n    g = fn n -> helper(n)\n    _ = g(1)\nend",
 		"fn main fn helper lambda")
-	wantShape(t, "fn main() {\n    fn x -> x\n}", "fn main lambda")
-	wantShape(t, "fn main() {\n    fn -> 1\n}", "fn main lambda")
+	wantShape(t, "fn main()\n    fn x -> x\nend", "fn main lambda")
+	wantShape(t, "fn main()\n    fn -> 1\nend", "fn main lambda")
 }
 
 func TestReturnArrow(t *testing.T) {
-	nodes := parse(t, "fn make() -> (Int) -> Int { fn x -> x }")
+	nodes := parse(t, "fn make() -> (Int) -> Int\n    fn x -> x\nend")
 	fd := nodes[0].(*ast.FuncDef)
 	if got := fd.ReturnTypeExpr.TypeString(); got != "(Int) -> Int" {
 		t.Errorf("return type = %q, want (Int) -> Int", got)
 	}
-	if got := shapeOf(t, "fn make() -> (Int) -> Int { fn x -> x }"); got != "fn make lambda" {
+	if got := shapeOf(t, "fn make() -> (Int) -> Int\n    fn x -> x\nend"); got != "fn make lambda" {
 		t.Errorf("body = %q", got)
 	}
 
-	nodes = parse(t, "fn shown<T>(x: T) -> String where T: Display { Display.to_string(x) }")
+	nodes = parse(t, "fn shown<T>(x: T) -> String where T: Display\n    Display.to_string(x)\nend")
 	fd = nodes[0].(*ast.FuncDef)
 	if fd.ReturnTypeExpr.TypeString() != "String" || len(fd.WhereClauses) != 1 {
 		t.Errorf("return %q, %d where clauses", fd.ReturnTypeExpr.TypeString(), len(fd.WhereClauses))
 	}
 
-	nodes = parse(t, "interface Named {\n    fn name(value: self) -> String\n}")
+	nodes = parse(t, "interface Named\n    fn name(value: self) -> String\nend")
 	id := nodes[0].(*ast.InterfaceDef)
 	if len(id.Methods) != 1 || id.Methods[0].ReturnTypeExpr.TypeString() != "String" {
 		t.Errorf("interface requirement = %+v", id.Methods)
@@ -252,14 +252,14 @@ func TestReturnArrow(t *testing.T) {
 
 	parse(t, "pub host fn now() -> Int")
 	parse(t, "fn up(s: String) -> String go strings.ToUpper")
-	parse(t, "export fn add(a: Int, b: Int) -> Int { a + b }")
+	parse(t, "export fn add(a: Int, b: Int) -> Int\n    a + b\nend")
 }
 
 // The spellings these replace are ordinary parse errors.
 func TestOldSpellingsAreErrors(t *testing.T) {
 	for _, src := range []string{
 		"fn f(x: Int): Int { x }",
-		"interface I {\n    fn name(value: self): String\n}",
+		"interface I\n    fn name(value: self): String\nend",
 		"f = |x| x + 1",
 		"m = {\"a\" => 1}",
 		"x = #(1, 2)",
@@ -403,7 +403,7 @@ func TestNamedShapeLiterals(t *testing.T) {
 	wantKinds(t, "b = %shapes.Bag.Named{\"a\" => 4}", "map shapes.Bag.Named")
 	wantKinds(t, "t = %Tags[\"a\", \"b\"]", "set Tags")
 	wantKinds(t, "p = Point{x: %{1 => 2}}", "struct Point map")
-	wantKinds(t, "p = Point{f: fn x -> case x {\n    1 -> 2\n    _ -> 3\n}}", "struct Point block")
+	wantKinds(t, "p = Point{f: fn x -> case x\n    1 -> 2\n    _ -> 3\nend}", "struct Point block")
 	wantParseError(t, "k = %Kvs{..m, \"a\" => 1}", "map spread `..` has no named form; write `%{..base, key => value}`")
 	wantParseError(t, "p = Point{..q, x: 1}", "struct spread `..` has no named form; write `{..base, field: value}`")
 	wantParseError(t, "v = #Path[..v, 1]", "vector spread `..` has no named form; write `#[..base, item]`")
@@ -416,30 +416,30 @@ func TestNamedShapeLiterals(t *testing.T) {
 // always opens the body, so a named struct literal at the top of a head is
 // written in parentheses; a map literal starts with `%` and needs none.
 func TestStructLiteralsInConditions(t *testing.T) {
-	wantKinds(t, "x = if p == (Point{x: 1}) { 1 } else { 2 }", "struct Point block block")
-	wantKinds(t, "x = case (Point{x: 1}) {\n    Point{x:} -> x\n}", "struct Point struct-pattern Point")
-	wantKinds(t, "x = if s == .Paid { 1 } else { 2 }", "block block")
-	wantKinds(t, "x = if c == %{1 => 2} { 1 } else { 2 }", "map block block")
-	wantKinds(t, "x = if c { 1 } else { 2 }", "block block")
-	wantKinds(t, "x = if True { 1 } else { 2 }", "block block")
+	wantKinds(t, "x = if p == (Point{x: 1}) then 1 else 2", "struct Point block block")
+	wantKinds(t, "x = case (Point{x: 1})\n    Point{x:} -> x\nend", "struct Point struct-pattern Point")
+	wantKinds(t, "x = if s == .Paid then 1 else 2", "block block")
+	wantKinds(t, "x = if c == %{1 => 2} then 1 else 2", "map block block")
+	wantKinds(t, "x = if c then 1 else 2", "block block")
+	wantKinds(t, "x = if True then 1 else 2", "block block")
 }
 
 func TestShapeSymbolPatternsAndTypes(t *testing.T) {
-	wantKinds(t, "x = case p {\n    {x:, y:} -> x\n    _ -> 0\n}", "struct-pattern")
-	wantKinds(t, "x = case p {\n    {x: 0, y:} -> y\n    _ -> 0\n}", "struct-pattern")
+	wantKinds(t, "x = case p\n    {x:, y:} -> x\n    _ -> 0\nend", "struct-pattern")
+	wantKinds(t, "x = case p\n    {x: 0, y:} -> y\n    _ -> 0\nend", "struct-pattern")
 	wantKinds(t, "{x:, y:} = p", "struct-destructure")
 	wantKinds(t, "Point{x:, y:} = p", "struct-pattern Point")
-	wantKinds(t, "fn f({x:, y:}: Point) -> Int { x }", "struct-pattern block")
-	wantKinds(t, "fn f(Point{x:, y:}) -> Int { x }", "struct-pattern Point block")
-	wantKinds(t, "fn f(p: {x: Int, y: List<{z: Int}>}) -> Int { p.x }", "struct-type struct-type block")
-	wantKinds(t, "x = case m {\n    %{\"k\" => v} -> v\n    _ -> 0\n}", "map-pattern")
-	wantKinds(t, "x = case m {\n    %Kvs{\"k\" => v} -> v\n    _ -> 0\n}", "map-pattern Kvs")
-	wantKinds(t, "x = case j {\n    %.Obj{\"k\" => v} -> v\n    _ -> 0\n}", "map-pattern .Obj")
-	wantKinds(t, "x = case p {\n    Point{x:} -> x\n    _ -> 0\n}", "struct-pattern Point")
-	wantKinds(t, "x = case s {\n    .Circle{radius:} -> radius\n    Shape.Square{side:} -> side\n}", "struct-pattern .Circle struct-pattern Shape.Square")
-	wantKinds(t, "x = case p {\n    Pair(a, b) -> a\n}", "variant-pattern Pair tuple-pattern")
+	wantKinds(t, "fn f({x:, y:}: Point) -> Int\n    x\nend", "struct-pattern block")
+	wantKinds(t, "fn f(Point{x:, y:}) -> Int\n    x\nend", "struct-pattern Point block")
+	wantKinds(t, "fn f(p: {x: Int, y: List<{z: Int}>}) -> Int\n    p.x\nend", "struct-type struct-type block")
+	wantKinds(t, "x = case m\n    %{\"k\" => v} -> v\n    _ -> 0\nend", "map-pattern")
+	wantKinds(t, "x = case m\n    %Kvs{\"k\" => v} -> v\n    _ -> 0\nend", "map-pattern Kvs")
+	wantKinds(t, "x = case j\n    %.Obj{\"k\" => v} -> v\n    _ -> 0\nend", "map-pattern .Obj")
+	wantKinds(t, "x = case p\n    Point{x:} -> x\n    _ -> 0\nend", "struct-pattern Point")
+	wantKinds(t, "x = case s\n    .Circle{radius:} -> radius\n    Shape.Square{side:} -> side\nend", "struct-pattern .Circle struct-pattern Shape.Square")
+	wantKinds(t, "x = case p\n    Pair(a, b) -> a\nend", "variant-pattern Pair tuple-pattern")
 	wantKinds(t, "Pair(a, b) = p", "variant-pattern Pair tuple-pattern")
-	wantKinds(t, "x = case p {\n    Pair((a, b)) -> a\n}", "variant-pattern Pair tuple-pattern")
+	wantKinds(t, "x = case p\n    Pair((a, b)) -> a\nend", "variant-pattern Pair tuple-pattern")
 }
 
 func TestVectorPatterns(t *testing.T) {
@@ -460,7 +460,7 @@ func TestVectorPatterns(t *testing.T) {
 		}
 		return found
 	}
-	arms := func(pat string) string { return "x = case v {\n    " + pat + " -> 0\n    _ -> 1\n}" }
+	arms := func(pat string) string { return "x = case v\n    " + pat + " -> 0\n    _ -> 1\n}" }
 	for _, c := range []struct {
 		pat          string
 		heads, tails int
@@ -492,8 +492,8 @@ func TestVectorPatterns(t *testing.T) {
 	wantKinds(t, arms("#[a] or #[a, _]"), "vector-pattern vector-pattern")
 	wantKinds(t, arms("#[a, ..] as whole"), "vector-pattern")
 	wantKinds(t, arms("#Path[a, ..]"), "vector-pattern Path")
-	wantKinds(t, "#[first, ..rest] = v else { return 0 }", "vector-pattern block")
-	wantKinds(t, "x = if #[a, ..] = v { a } else { 0 }", "vector-pattern block block")
+	wantKinds(t, "#[first, ..rest] = v else\n    return 0\nend", "vector-pattern block")
+	wantKinds(t, "x = if #[a, ..] = v then a else 0", "vector-pattern block block")
 	wantKinds(t, "f = fn #[a, ..] -> a", "vector-pattern block")
 	wantParseError(t, arms("#[a, .., b, ..]"), "a vector pattern takes one `..`")
 	wantParseError(t, arms("#[..Some(x)]"), "the rest of a vector pattern is a name or nothing")
@@ -516,7 +516,7 @@ func TestSetPatterns(t *testing.T) {
 		}
 		return found
 	}
-	arms := func(pat string) string { return "x = case s {\n    " + pat + " -> 0\n    _ -> 1\n}" }
+	arms := func(pat string) string { return "x = case s\n    " + pat + " -> 0\n    _ -> 1\n}" }
 	for _, c := range []struct {
 		pat    string
 		elems  int
@@ -544,7 +544,7 @@ func TestSetPatterns(t *testing.T) {
 		t.Errorf("a set pattern element is not parsed as an expression")
 	}
 	wantKinds(t, arms("%Tags[\"a\", ..]"), "set-pattern Tags")
-	wantKinds(t, "%[\"a\", ..rest] = s else { return 0 }", "set-pattern block")
+	wantKinds(t, "%[\"a\", ..rest] = s else\n    return 0\nend", "set-pattern block")
 	wantParseError(t, arms("%[..rest, 1]"), "set pattern `..` must be the last element")
 }
 
@@ -554,7 +554,7 @@ func TestOldCollectionSpellingsFail(t *testing.T) {
 	for _, src := range []string{
 		"m = Map{\"a\" => 1}",
 		"k = Kvs%{\"a\" => 1}",
-		"x = case m {\n    Map{\"k\" => v} -> v\n    _ -> 0\n}",
+		"x = case m\n    Map{\"k\" => v} -> v\n    _ -> 0\nend",
 	} {
 		if _, err := Parse(lexer.Lex(src)); err == nil {
 			t.Errorf("Parse(%q): the parser accepts it", src)

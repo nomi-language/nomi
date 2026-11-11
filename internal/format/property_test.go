@@ -115,12 +115,12 @@ func TestProperty_SemanticallyEquivalent(t *testing.T) {
 // output string would accept a future change that re-broke meaning while
 // happening to keep the same spelling; an AST comparison cannot.
 func TestProperty_SemanticallyEquivalentShapes(t *testing.T) {
-	const preamble = `struct Box {
+	const preamble = `struct Box
   n: Int
   label: String
-}
+end
 
-fn probe(box: Box, n: Int, label: String) -> Box {
+fn probe(box: Box, n: Int, label: String) -> Box
 `
 	for _, tc := range []struct {
 		name string

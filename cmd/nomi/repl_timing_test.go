@@ -55,7 +55,7 @@ func TestReplVM_AnInputsCostDoesNotGrowWithTheSession(t *testing.T) {
 	})
 	t.Run("inputs that use earlier ones", func(t *testing.T) {
 		s := newReplSession(io.Discard, io.Discard)
-		if _, errs := replInputCost(s, "struct P {\n  x: Int\n}\nfn base(p: P) -> Int {\n  p.x\n}\nv0 = P{x: 1}"); errs != "" {
+		if _, errs := replInputCost(s, "struct P\n  x: Int\nend\nfn base(p: P) -> Int\n  p.x\nend\nv0 = P{x: 1}"); errs != "" {
 			t.Fatal(errs)
 		}
 		var third, last vmhost.SessionCost

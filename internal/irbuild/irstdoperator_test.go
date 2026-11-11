@@ -28,14 +28,14 @@ func TestIRStdOperator_LinkedFunctionRunsOnTheVM(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src := fmt.Sprintf(`import { std::io std::duration.Duration }
 fn left(a: Duration) -> Duration { io.print("operand") a }
-fn exercise(a: Duration, b: %s) -> Duration {
+fn exercise(a: Duration, b: %s) -> Duration
   left(
     a
   ) %s b
-}
-fn main() {
+end
+fn main()
   exercise(Duration.nanoseconds(6), %s) |> Duration.as_nanos() |> io.print()
-}`, tc.rhsType, tc.op, tc.rhsSource)
+end`, tc.rhsType, tc.op, tc.rhsSource)
 			path := filepath.Join(t.TempDir(), "main.nomi")
 			if err := os.WriteFile(path, []byte(src), 0600); err != nil {
 				t.Fatal(err)

@@ -12,23 +12,23 @@ func TestIREmptyLiteralSolvedLater_Runs(t *testing.T) {
 	}
 	const src = `import std::io
 
-struct Hold {
+struct Hold
     v: Set<Int>
-}
+end
 
-fn make() -> Set<Int> {
-    case [%[]] {
+fn make() -> Set<Int>
+    case [%[]]
         [p] -> p
         _ -> todo
-    }
-}
+    end
+end
 
-fn main() {
+fn main()
     io.inspect(make())
     io.inspect(Hold{v: (1, %[]).second})
     r = {f: %[], g: 0}
     io.inspect(Hold{v: r.f})
-}
+end
 `
 	irRunSource(t, src, "%[]\nHold{v: %[]}\nHold{v: %[]}\n")
 }

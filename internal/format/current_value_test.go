@@ -7,34 +7,34 @@ import "testing"
 // one element per line when it does not or when it holds a comment.
 
 func TestFormat_CurrentValueInline(t *testing.T) {
-	roundTrip(t, `fn main() {
+	roundTrip(t, `fn main()
     a = {..user, address: {.., city: "NYC"}}
     b = %{..team, "home" => %{.., "city" => "Atlanta"}}
     c = {..account, log: [t, ..], seen: %[.., 3]}
     d = {..account, recent: #[.., 9], first: #[0, ..]}
     e = Struct.update(user, {address: {.., zip: "1"}})
     f = %[..s, 3, 4]
-}
+end
 `)
 }
 
 func TestFormat_CurrentValueSpacing(t *testing.T) {
-	migrates(t, `fn main() {
+	migrates(t, `fn main()
     a = {..user, address: { .. , city : "NYC" }}
     b = {..account, log: [t,..], seen: %[ ..,3], recent: #[ .. ,9]}
-}
-`, `fn main() {
+end
+`, `fn main()
     a = {..user, address: {.., city: "NYC"}}
     b = {..account, log: [t, ..], seen: %[.., 3], recent: #[.., 9]}
-}
+end
 `)
 }
 
 func TestFormat_CurrentValueBreaksByWidth(t *testing.T) {
-	migrates(t, `fn main() {
+	migrates(t, `fn main()
     a = {..user, address: {.., street: "a fairly long street name here", city: "a fairly long city name too, longer"}}
-}
-`, `fn main() {
+end
+`, `fn main()
     a = {
         ..user,
         address: {
@@ -43,12 +43,12 @@ func TestFormat_CurrentValueBreaksByWidth(t *testing.T) {
             city: "a fairly long city name too, longer",
         },
     }
-}
+end
 `)
 }
 
 func TestFormat_CurrentValueKeepsComments(t *testing.T) {
-	roundTrip(t, `fn main() {
+	roundTrip(t, `fn main()
     a = {
         ..user,
         address: {
@@ -63,6 +63,6 @@ func TestFormat_CurrentValueKeepsComments(t *testing.T) {
         ..,
         3,
     ]
-}
+end
 `)
 }

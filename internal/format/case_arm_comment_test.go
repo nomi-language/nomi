@@ -7,8 +7,8 @@ import "testing"
 // pipe in the body broke to make room for it, stacking its stages at the
 // arm's indent; the next format found the arm too wide and broke every arm.
 func TestFormat_CaseArmTrailingCommentDoesNotBreakItsBody(t *testing.T) {
-	src := "fn total(t: Tree) -> Int {\n" +
-		"    case t {\n" +
+	src := "fn total(t: Tree) -> Int\n" +
+		"    case t\n" +
 		"        Tree.Leaf(n) -> n\n" +
 		"        Tree.Branch(gs) -> gs |> Iter.map(grove_total) |> Iter.reduce(0, fn acc, x -> acc + x) // t10\n" +
 		"    }\n" +

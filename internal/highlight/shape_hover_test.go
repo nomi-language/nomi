@@ -16,20 +16,20 @@ import (
 func TestAnalyze_ShapeHovers(t *testing.T) {
 	const src = `import std::io
 
-enum Room {
+enum Room
   /// The cave.
   Cave
-}
+end
 
-fn main() {
+fn main()
   s = %["a"]
   r: Room = .Cave
   pair = (1, "a")
-  case s {
+  case s
     %["a", ..rest] -> io.inspect(rest)
     _ -> io.inspect((r, pair))
-  }
-}
+  end
+end
 `
 	lib := std.Load()
 	fa, nodes := highlight.AnalyzeNodes(src, lib)

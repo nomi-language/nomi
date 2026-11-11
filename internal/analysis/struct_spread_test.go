@@ -17,40 +17,40 @@ import "testing"
 // is unchanged by it, which is the point: they are the shapes a value-taking
 // position still owns.
 
-const structSpreadDecls = `struct Point {
+const structSpreadDecls = `struct Point
   x: Int
   y: Int
-}
-struct Weight {
+end
+struct Weight
   kg: Float
-}
-interface Speaker {
+end
+interface Speaker
   fn say(s: self) -> String
-}
-struct Loud {
+end
+struct Loud
   n: Int
-}
-impl Speaker for Loud {
-  fn say(_s: Loud) -> String {
+end
+impl Speaker for Loud
+  fn say(_s: Loud) -> String
     "loud"
-  }
-}
-struct Quiet {
+  end
+end
+struct Quiet
   n: Int
-}
-impl Speaker for Quiet {
-  fn say(_s: Quiet) -> String {
+end
+impl Speaker for Quiet
+  fn say(_s: Quiet) -> String
     "quiet"
-  }
-}
-struct Stage {
+  end
+end
+struct Stage
   who: Speaker
   seats: Int
-}
-struct Box<T> {
+end
+struct Box<T>
   item: T
   tag: String
-}
+end
 `
 
 func TestCheck_StructSpread_Refuses(t *testing.T) {
@@ -100,7 +100,7 @@ func TestCheck_StructSpread_Refuses(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSource(structSpreadDecls + "fn main() {\n" + tc.body + "}\n")
+			_, errs := checkSource(structSpreadDecls + "fn main()\n" + tc.body + "}\n")
 			expectError(t, errs, tc.want)
 		})
 	}
@@ -125,7 +125,7 @@ func TestCheck_StructSpread_Accepts(t *testing.T) {
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSource(structSpreadDecls + "fn main() {\n" + body + "}\n")
+			_, errs := checkSource(structSpreadDecls + "fn main()\n" + body + "}\n")
 			if len(errs) != 0 {
 				t.Fatalf("expected no diagnostics, got %v", errs)
 			}
@@ -136,20 +136,20 @@ func TestCheck_StructSpread_Accepts(t *testing.T) {
 // RULE 2: the result takes the HEAD's type. Read through a position that only
 // accepts the nominal type, so an anonymous result would be caught.
 func TestCheck_StructSpread_ResultTakesTheHeadsType(t *testing.T) {
-	const src = structSpreadDecls + `fn takes_point(p: Point) -> Int {
+	const src = structSpreadDecls + `fn takes_point(p: Point) -> Int
   p.x
-}
+end
 
-fn takes_record(r: {x: Int, y: Int}) -> Int {
+fn takes_record(r: {x: Int, y: Int}) -> Int
   r.x
-}
+end
 
-fn main() {
+fn main()
   p = Point{x: 1, y: 2}
   _a = takes_point({..p, x: 9})
   r = {x: 1, y: 2}
   _b = takes_record({..r, y: 7})
-}
+end
 `
 	if _, errs := checkSource(src); len(errs) != 0 {
 		t.Fatalf("expected no diagnostics, got %v", errs)
@@ -160,14 +160,14 @@ fn main() {
 // direction of rule 2 and the one a "just return the declared struct" bug
 // would pass.
 func TestCheck_StructSpread_AnonymousHeadStaysAnonymous(t *testing.T) {
-	const src = structSpreadDecls + `fn takes_point(p: Point) -> Int {
+	const src = structSpreadDecls + `fn takes_point(p: Point) -> Int
   p.x
-}
+end
 
-fn main() {
+fn main()
   r = {x: 1, y: 2}
   _a = takes_point({..r, y: 7})
-}
+end
 `
 	_, errs := checkSource(src)
 	if len(errs) == 0 {
@@ -186,7 +186,7 @@ func TestCheck_StructSpread_RejectsNoFields(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSource(structSpreadDecls + "fn main() {\n" + c.body + "}\n")
+			_, errs := checkSource(structSpreadDecls + "fn main()\n" + c.body + "}\n")
 			if len(errs) != 1 || errs[0].Message != c.want {
 				t.Fatalf("errors = %v, want exactly %q", errs, c.want)
 			}

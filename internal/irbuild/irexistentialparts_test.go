@@ -18,10 +18,9 @@ once shown: Display = 5
 
 once setup: Unit = io.print("initialized")
 
-fn u() {
-}
+fn u() end
 
-fn main() {
+fn main()
     xs: List<Display> = [1, "a"]
     io.print(Iter.with_index(xs) |> Iter.map(fn (i, d) -> "${Int.to_string(i)}=${Display.to_string(d)}") |> String.join(","))
     io.print(Iter.zip(xs, [7, 8]) |> Iter.map(fn (d, n) -> "${Display.to_string(d)}/${Int.to_string(n)}") |> String.join(","))
@@ -42,7 +41,7 @@ fn main() {
     setup
     setup
     io.print("done")
-}
+end
 `
 	const want = "0=1,1=a\n" +
 		"1/7,a/8\n" +

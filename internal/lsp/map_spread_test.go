@@ -9,11 +9,11 @@ import (
 // base is an ordinary expression, so it hovers because analysis/builder.go
 // walks `MapLit.Spread`.
 func TestHover_MapSpread(t *testing.T) {
-	const prog = `fn shift() -> Map<String, Int> {
+	const prog = `fn shift() -> Map<String, Int>
   scores = %{"a" => 1}
   bonus = 5
   MARK
-}
+end
 `
 	cases := []struct {
 		name string
@@ -61,7 +61,7 @@ func TestCompletion_MapSpread(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "fn shift() -> Map<String, Int> {\n  scores = %{\"a\" => 1}\n  bonus = 5\n" + tc.line + "\n}\n"
+			src := "fn shift() -> Map<String, Int>\n  scores = %{\"a\" => 1}\n  bonus = 5\n" + tc.line + "\n}\n"
 			char := strings.Index(tc.line, cursorMark)
 			src = strings.Replace(src, cursorMark, "", 1)
 			uri := "file:///map_spread_completion.nomi"

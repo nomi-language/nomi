@@ -19,11 +19,11 @@ import (
 func TestExistentialDebugImplsAreInSourceOrder(t *testing.T) {
 	const shapes = 8
 	var b strings.Builder
-	b.WriteString("import std::io\n\ninterface Shape {\n    fn area(s: self) -> Int\n}\n")
+	b.WriteString("import std::io\n\ninterface Shape\n    fn area(s: self) -> Int\nend\n")
 	for i := range shapes {
-		fmt.Fprintf(&b, "\nstruct S%d {\n    x: Int\n}\n\nimpl Shape for S%d {\n    fn area(s: S%d) -> Int {\n        s.x\n    }\n}\n", i, i, i)
+		fmt.Fprintf(&b, "\nstruct S%d\n    x: Int\nend\n\nimpl Shape for S%d\n    fn area(s: S%d) -> Int\n        s.x\n    end\nend\n", i, i, i)
 	}
-	b.WriteString("\nstruct Holder {\n    shape: Shape\n}\n\nfn main() {\n")
+	b.WriteString("\nstruct Holder\n    shape: Shape\nend\n\nfn main()\n")
 	for i := range shapes {
 		fmt.Fprintf(&b, "    io.print(Debug.inspect(Holder{shape: S%d{x: %d}}))\n", i, i)
 	}

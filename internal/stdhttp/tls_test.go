@@ -64,24 +64,24 @@ import std::url.Url
 import std::duration.Duration
 import std::instant.Instant
 
-struct App {
+struct App
     web: Supervisor
-}
+end
 
-fn boot(_startup: Startup) -> Result<App, String> {
+fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{web: Supervisor.new(max_running: 8)})
-}
+end
 
-fn hello(request: Request) -> Response {
+fn hello(request: Request) -> Response
     Response{body: Body.Text("secure ${request.url.path}")}
-}
+end
 
-fn echo(conn: Connection) -> Unit {
+fn echo(conn: Connection) -> Unit
     line = Reader.read_line(Connection.reader(conn))! |> Maybe.with_default("")
     _ = Writer.write_text(Connection.writer(conn), "echo ${line}\n")
-}
+end
 
-fn main() {
+fn main()
     certificate = Certificate.load("CERT", "KEY")!
     io.print("subject ${Certificate.info(certificate).subject} ${Certificate.info(certificate).dns_names}")
     trusted = ClientConfig{roots: Roots.Files(["CERT"])}
@@ -144,7 +144,7 @@ fn main() {
     io.print("refused ${refused |> Result.is_err()}")
     net.Listener.close(secure)
     io.print("plain state ${tls.state(conn) |> Maybe.is_some()} ${Version.Tls12}")
-}
+end
 `
 
 // HTTPS, TCP and TLS over TCP end to end on 127.0.0.1: a server with a

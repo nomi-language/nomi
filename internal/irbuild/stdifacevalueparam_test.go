@@ -22,15 +22,15 @@ func TestStdInterfaceValueParameter_Runs(t *testing.T) {
 	}
 	dir := t.TempDir()
 	files := map[string]string{
-		"main.nomi": `import {
+		"main.nomi": `import
     std::io
     std::json.Json
     std::matcher.Matcher
     std::plural.PluralCategory
     words
-}
+end
 
-fn main() {
+fn main()
     io.print(words.words("a b  c"))
     io.print(String.split("x,y", ","))
     comma: Matcher = ","
@@ -46,23 +46,23 @@ fn main() {
     io.print(encode([6]))
 }
 `,
-		"words.nomi": `import {
+		"words.nomi": `import
     std::json.Json
     std::matcher.Matcher
     std::regex.Regex
-}
+end
 
-pub fn words(text: String) -> List<String> {
+pub fn words(text: String) -> List<String>
     String.split(text, Regex` + "`\\s+`" + `)
 }
 
-pub fn parts(text: String, on: Matcher) -> List<String> {
+pub fn parts(text: String, on: Matcher) -> List<String>
     String.split(text, on)
-}
+end
 
-pub fn encoded(xs: List<Int>) -> String {
+pub fn encoded(xs: List<Int>) -> String
     Json.encode_as(xs)
-}
+end
 `,
 	}
 	for name, src := range files {

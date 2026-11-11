@@ -7,43 +7,43 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-const coercionSrc = `interface Show {
+const coercionSrc = `interface Show
     fn show(v: self) -> Int
-}
+end
 
-struct P {
+struct P
     x: Int
-}
+end
 
-impl Show for P {
-    fn show(v: P) -> Int {
+impl Show for P
+    fn show(v: P) -> Int
         v.x
-    }
-}
+    end
+end
 
-impl Show for List<Int> {
-    fn show(_v: List<Int>) -> Int {
+impl Show for List<Int>
+    fn show(_v: List<Int>) -> Int
         1
-    }
-}
+    end
+end
 
-struct Holder {
+struct Holder
     item: Show
-}
+end
 
-fn take(s: Show) -> Int {
+fn take(s: Show) -> Int
     Show.show(s)
-}
+end
 
-fn bounded<T>(v: T) -> Int where T: Show {
+fn bounded<T>(v: T) -> Int where T: Show
     take(v)
-}
+end
 
-fn run() -> Int {
+fn run() -> Int
     held: Show = P{x: 1}
     h = Holder{item: [2]}
     take(P{x: 3}) + take([4]) + Show.show(P{x: 5}) + bounded(P{x: 6}) + take(held) + take(h.item)
-}
+end
 `
 
 // TestCoercions_RecordWhatEntersAnInterface: an argument, an annotated
