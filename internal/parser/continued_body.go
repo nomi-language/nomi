@@ -6,19 +6,6 @@ import (
 	"github.com/nomi-language/nomi/internal/token"
 )
 
-// A case arm's body and a lambda's body are one expression unless braced.
-// Expanding one onto several lines without the braces,
-//
-//	Ok(n) ->
-//	    io.print("got ${n}")
-//	    n
-//
-// leaves lines below the body that the parser would otherwise read as the
-// next arm, or as junk in an argument list. Indentation never ends a body,
-// so those lines are an error, reported at the first of them with the
-// braced form as its hint. The parse then goes on as if the braces were
-// there, so what follows reports its own errors and nothing spurious.
-
 // tokensText is the source of tokens[from:to], which sit on one line, as
 // written. When a token's text cannot be recovered from its lexeme, it is
 // fallback.

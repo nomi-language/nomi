@@ -48,8 +48,6 @@ func (p *Parser) errorOnLine(line int, format string, args ...any) error {
 // to offer and for `nomi check --format json` to report. Each field is one
 // kind of edit; at most one is set.
 type Fix struct {
-	// Wrap puts braces around a body that runs on below its first line.
-	Wrap *BodyWrap
 	// Markers are comment markers (`///` or `//!`) that become `//`, each
 	// at the position of its first slash.
 	Markers []Pos
@@ -77,15 +75,6 @@ func Replace(title string, line, col, endLine, endCol int, text string) *Fix {
 // Pos is a 1-based line and byte column.
 type Pos struct {
 	Line, Col int
-}
-
-// BodyWrap is a body written without braces over several lines. The body
-// runs from just after After (the end of a case arm's `->` or a lambda's
-// closing `|`) to End (the end of its last token). The braces go around
-// it: `{` after After, `}` on a line of its own at the indentation of
-// After's line.
-type BodyWrap struct {
-	After, End Pos
 }
 
 // softError records e and lets the parse go on as if the source were

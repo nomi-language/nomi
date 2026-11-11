@@ -59,12 +59,15 @@
 //
 // Some layouts do not depend on width or on how the source was written:
 //
-//   - A `fn` body is always written across lines, as gofmt, Prettier and
-//     rustfmt write one: `fn add(x: Int, y: Int) -> Int` then `x + y` on
-//     its own line. An empty body stays `{}`. This holds for top-level
-//     functions, impl functions and interface defaults; an expression block
-//     such as `if c { x }` keeps its one-line form (see "One-line if and
-//     binding else").
+//   - A body is written below its header and closed by `end`
+//     (emitDocsBlockForceBroken): `fn add(x: Int, y: Int) -> Int`, then
+//     `x + y` on its own line, then `end`. An empty body is ` end` on the
+//     header's line: `fn noop() end`, `impl Marker for P end`. This holds
+//     for functions, declarations' members, `begin` blocks and every body
+//     a header opens; an `if` keeps its inline form when it fits (see
+//     "One-line if and binding else").
+//   - A blank line above a body's first statement goes, as none could
+//     follow a `{`; a `//!` prompt's body keeps its own.
 //   - A block of several statements puts each on its own line:
 //     `a = 1; b = 2` becomes two lines.
 //   - A tail `return value` becomes `value` (stripTailReturns).
@@ -82,12 +85,17 @@
 //
 // # One-line if and binding else
 //
+// The inline forms are `if c then a else b` and `Pattern = e else value`.
 // A one-line guard or binding `else` is limited only by the 100-column line,
 // its indentation and the rest of the line, so a run of guards reads as a
 // run of one-line statements. A plain two-branch `if`/`else` also has a
 // 50-column limit (singleLineValueIfMaxWidth), like rustfmt's
 // single_line_if_else_max_width. A form holding a forced break (a `case`,
-// a block of several statements, a stacked pipe) is never one line.
+// a block of several statements, a stacked pipe) is never one line, and
+// neither is an `else if` chain. An inline `if`'s `else` branch extends as
+// far right as it can, so an inline `if` that a binary operator or a pipe
+// stage follows goes in parentheses (emitIfParens), and an `if` stage that
+// another stage follows is written in block form.
 //
 // # Case arms
 //
@@ -96,8 +104,8 @@
 // is a block or a triple-quoted literal, the arms sit on consecutive lines.
 // When any arm needs more than one line (a block body, a triple-quoted
 // body, a body holding a forced break such as a stacked pipeline, a body too
-// wide), every arm moves its body below its `->`, a block keeping `-> {` on
-// the pattern's line, with a blank line between every two arms. A binding
+// wide), every arm moves its body below its `->`, with a blank line between
+// every two arms. A binding
 // `else` with arms uses the same layout. This is intentional: the arms of
 // one `case` always read as one table, so a reader never meets a short arm
 // laid out differently from its neighbours. Do not make arms break one at a
@@ -115,12 +123,12 @@
 // arguments, parameter lists, type argument lists, pipes) are laid out by
 // width.
 //
-// A lambda body in braces follows the same rule. The parser builds one tree
-// for `fn x -> { e }` and `fn x -> e` and records only the `{` line and the
-// first statement's line, so braces the formatter adds stay on later runs,
-// even after the body shrinks to fit. A body that does not fit goes below
-// the parameters as a braced block, as rustfmt writes a closure, wherever
-// the lambda stands.
+// A lambda body below its `->` follows the same rule: the parser gives a body
+// closed by `end` an EndLine, and a one-line body none, so a body the
+// formatter moves below the parameters stays there on later runs, even
+// after it shrinks to fit. A body that does not fit goes below the
+// parameters, closed by `end`, as rustfmt writes a closure in a block,
+// wherever the lambda stands.
 //
 // # Filled literal lists
 //
@@ -168,7 +176,7 @@
 // its layout.
 //
 // Most other comments are trivia on their construct: a statement's leading
-// and trailing comments, the comments before a closing `}`, a struct
+// and trailing comments, the comments before a closing `}` or `end`, a struct
 // field's leading comments. A comment with no slot of its own (after a
 // `with` statement's `=`, after a spread's `..`, inside a pattern's
 // parentheses) goes to the nearest node: inside the innermost node

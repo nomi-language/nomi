@@ -167,19 +167,19 @@ func TestPatternBindingElse_Errors(t *testing.T) {
         0
     end
     first
-end`, "19:34: " + elseNoPayloadMsg},
+end`, "20:9: " + elseNoPayloadMsg},
 		"nested refutable pattern falling back": {`fn f(r: Result<Maybe<Int>, String>) -> Int
     Ok(Some(n)) = r else
         0
     end
     n
-end`, "19:28: " + elseNoPayloadMsg},
+end`, "20:9: " + elseNoPayloadMsg},
 		"wrong fallback type": {`fn f(m: Maybe<String>) -> String
     Some(e) = m else
         5
     end
     e
-end`, "19:24: the fallback stands in for Some's payload of type String, got Int"},
+end`, "20:9: the fallback stands in for Some's payload of type String, got Int"},
 		"a path neither leaving nor falling back": {`fn f(m: Maybe<Int>) -> Int
     Some(n) = m else
         0
@@ -189,7 +189,7 @@ end`, "19:24: the fallback stands in for Some's payload of type String, got Int"
             _ = e
     end
     k
-end`, "21:19: the fallback stands in for Ok's payload of type Int, got Unit"},
+end`, "23:18: the fallback stands in for Ok's payload of type Int, got Unit"},
 		"non-exhaustive arms": {`fn f(r: Result<Int, String>) -> Int
     Ok(n) = r else
         Err("x") -> 0
@@ -241,7 +241,7 @@ fn f(p: (Maybe<Int>, Int)) -> Int
     a + b
 end
 `)
-	want := "19:36: undefined variable 'b'"
+	want := "20:16: undefined variable 'b'"
 	if len(errs) != 1 || errs[0] != want {
 		t.Errorf("want only %q, got:\n%s", want, strings.Join(errs, "\n"))
 	}
