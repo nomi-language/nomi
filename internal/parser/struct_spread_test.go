@@ -110,7 +110,7 @@ func TestParseStructSpreadLeavesOtherBracesAlone(t *testing.T) {
 		"anon struct": "x = {a: 1}",
 		"pun":         "x = {a:, b:}",
 		"map":         "x = %{\"a\" => 1}",
-		"block":       "x = {\n  y = 1\n  y\n}",
+		"block":       "x = begin\n  y = 1\n  y\nend",
 	}
 	for name, src := range cases {
 		t.Run(name, func(t *testing.T) {

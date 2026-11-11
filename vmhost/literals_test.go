@@ -31,7 +31,7 @@ func TestBacktickLiteral_IsItsHandlersOkValue(t *testing.T) {
 	const src = "import\n" +
 		"    std::io\n" +
 		"    std::regex.Regex\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"once letters = Regex`[A-Za-z]+`\n\n" +
 		"fn main()\n" +
 		"    digits: Regex<Unit> = Regex`\\d+`\n" +
@@ -45,7 +45,7 @@ func TestBacktickLiteral_IsItsHandlersOkValue(t *testing.T) {
 		"    io.print(Debug.inspect(plain))\n" +
 		"    io.print(Debug.inspect(spliced))\n" +
 		"    io.print(Result.with_default(Result.map(bad, Regex.pattern), \"invalid at run time\"))\n" +
-		"}\n"
+		"end\n"
 	var out strings.Builder
 	p, err := LoadSource("main", src)
 	if err != nil {
@@ -107,8 +107,8 @@ func TestBacktickLiteral_EffectfulHandlerIsACompileError(t *testing.T) {
 		"    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Loud, String>\n" +
 		"        io.print(\"building\")\n" +
 		"        Ok(Loud{n: Iter.count(fragments)})\n" +
-		"    }\n" +
-		"}\n\n"
+		"    end\n" +
+		"end\n\n"
 	ds := literalDiagnostics(t, decls+"fn main()\n    _ = Loud`x`\nend\n")
 	if len(ds) != 1 {
 		t.Fatalf("%d diagnostics, want 1: %v", len(ds), ds)
@@ -149,14 +149,14 @@ func TestBacktickLiteral_InALoopIsBuiltOnce(t *testing.T) {
 		"    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Slow, String>\n" +
 		"        n = Iter.reduce(1..=1000, 0, fn acc, i -> acc + i)\n" +
 		"        Ok(Slow{n: n + Iter.count(fragments)})\n" +
-		"    }\n" +
-		"}\n\n" +
+		"    end\n" +
+		"end\n\n" +
 		"fn raw() -> Int\n" +
 		"    Iter.reduce(1..=100, 0, fn acc, _i -> acc + Slow`x`.n)\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn quoted() -> Int\n" +
 		"    Iter.reduce(1..=100, 0, fn acc, _i -> acc + Result.with_default(Result.map(Slow\"x\", fn s -> s.n), 0))\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn main()\n    _ = raw() + quoted()\nend\n"
 	p, err := LoadSource("main", src)
 	if err != nil {

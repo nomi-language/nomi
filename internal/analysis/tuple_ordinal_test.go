@@ -45,7 +45,7 @@ func TestTupleOrdinal_PastTheLastItem(t *testing.T) {
 		{"  _ = apply((1, 2), .third)", "(Int, Int) has 2 items, so it has no `third`; its last is `second`"},
 		{"  _ = (1, 2).zeroth", "(Int, Int) has no field 'zeroth'"},
 	} {
-		_, errs := checkSource("type Pair (Int, String)\n\nfn apply<A, B>(x: A, f: (A) -> B) -> B\n  f(x)\nend\n\nfn main()\n" + tc.body + "\n}\n")
+		_, errs := checkSource("type Pair (Int, String)\n\nfn apply<A, B>(x: A, f: (A) -> B) -> B\n  f(x)\nend\n\nfn main()\n" + tc.body + "\nend\n")
 		expectError(t, errs, tc.want)
 	}
 }

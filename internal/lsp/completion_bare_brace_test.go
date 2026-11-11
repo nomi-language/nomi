@@ -137,22 +137,19 @@ func TestCompletion_BareBraceAfterAField(t *testing.T) {
 	}
 }
 
-// A `{` after a condition or a signature is a block, and a `{` where no
-// nominal struct is expected may be a block or an anonymous struct: neither
-// offers fields and a trigger opens nothing. An invoked request there offers
-// the names in scope, as a block's first statement can use.
+// A `{` where no nominal struct is expected opens an anonymous struct: it
+// offers no fields and a trigger opens nothing. An invoked request there
+// offers the names in scope, as a field's value can use.
 func TestCompletion_BareBraceWithoutAStructOffersNoFields(t *testing.T) {
 	tests := []struct {
 		name string
 		src  string
 	}{
-		{"function body", "fn f() -> Address {‸}\n"},
-		{"if body", "fn f(c: Bool, a: Address) -> Address\n    if c {‸} else then\n        a\n    end\nend\n"},
 		{"Int binding", "fn f() -> Int\n    n: Int = {‸}\n    n\nend\n"},
 		{"map binding", "fn f() -> Int\n    m: Map<String, Int> = {‸}\n    0\nend\n"},
 		{"unannotated binding", "fn f() -> Int\n    a = {‸}\n    0\nend\n"},
 		{"interface argument", "fn f() -> String\n    show({‸})\nend\n"},
-		{"a later line of a block", "fn f() -> Address\n    a: Address = {\n        Address{street: \"a\", city: \"b\"}\n        st‸\n    }\n    a\nend\n"},
+		{"a later line of a block", "fn f() -> Address\n    a: Address = begin\n        Address{street: \"a\", city: \"b\"}\n        st‸\n    end\n    a\nend\n"},
 	}
 	for _, tt := range tests {
 		for _, m := range bareBraceModes {
@@ -202,16 +199,16 @@ func TestBraceMayOpenLiteral(t *testing.T) {
 		{"[{", true},
 		{"%{", false},
 		{".Circle{", true},
-		{"0 ->", true},
+		{"0 -> {", true},
 		{"return {", true},
 		{"x\n    {", true},
-		{"xs |> then fn x ->", true},
+		{"xs |> then fn x -> {", true},
 		{"{", true},
-		{"fn f()", false},
-		{"fn f() -> Address", false},
-		{"if c then", false},
-		{"} else {", false},
-		{"case n", false},
+		{"fn f() {", false},
+		{"fn f() -> Address {", false},
+		{"if c {", false},
+		{"else {", false},
+		{"case n {", false},
 	}
 	for _, tt := range tests {
 		if got := braceMayOpenLiteral(tt.text, len(tt.text)-1); got != tt.want {

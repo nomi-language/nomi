@@ -33,6 +33,6 @@ fn main()
     io.print("${g(1)}")
     h = Adder`+"`raw`"+`
     io.print("${h(0)}")
-}
+end
 `, "4\n13\n3\n")
 }

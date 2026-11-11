@@ -52,7 +52,7 @@ fn main()
     .Failed(_) -> "broke"
   end
   dbg result
-}
+end
 
 struct Run
   context: Context
@@ -173,7 +173,7 @@ func TestIRContext_UnsupportedShapesPreserveEmission(t *testing.T) {
 		// A Context value whose type (a generic Maybe) has no single-name identity.
 		"_ = Context.with_value(Context.with_timeout(Run.context, Duration.seconds(1)), Some(1))\n 1",
 	} {
-		p, err := AnalyzeSource("main.nomi", "import std::duration.Duration\nfn run() -> Int\n"+body+"\n}\nfn main() { _ = run() }\n"+
+		p, err := AnalyzeSource("main.nomi", "import std::duration.Duration\nfn run() -> Int\n"+body+"\nend\nfn main()\n  _ = run()\nend\n"+
 			"struct Run\n context: Context\nend\nfn boot() -> Result<Run, String>\n    Ok(Run{context: Context.root()})\nend")
 		if err != nil {
 			t.Fatalf("the front end now rejects this, so the preservation below is untested: %v", err)

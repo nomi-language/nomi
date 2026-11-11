@@ -16,7 +16,7 @@ import (
 
 func htmlDiagnostics(t *testing.T, body string) frontend.Diagnostics {
 	t.Helper()
-	src := "import std::html.Html\n\nfn page(name: String, n: Int, h: Html) -> Html\n" + body + "\n}\n"
+	src := "import std::html.Html\n\nfn page(name: String, n: Int, h: Html) -> Html\n" + body + "\nend\n"
 	err := checkSource(t, src)
 	if err == nil {
 		return nil

@@ -19,10 +19,10 @@ func TestStrayPrompt_AfterCodeIsAnError(t *testing.T) {
 		line, col int
 	}{
 		"after a punned field":     {"A{a://!000000\n}\n", 1, 5},
-		"after a field and comma":  {"fn f() -> A\n  A{a: 1, //! note\n    b: 2}\n}\n", 2, 11},
+		"after a field and comma":  {"fn f() -> A\n  A{a: 1, //! note\n    b: 2}\nend\n", 2, 11},
 		"after a statement":        {"fn f() -> Int\n  x = 1 //! note\n  x\nend\n", 2, 9},
-		"after a block's brace":    {"fn f() -> Int //! note\n  1\nend\n", 1, 17},
-		"after a declaration":      {"fn f() -> Int\n  1\nend //! assert f() == 1\n", 3, 3},
+		"after a header":           {"fn f() -> Int //! note\n  1\nend\n", 1, 15},
+		"after a declaration":      {"fn f() -> Int\n  1\nend //! assert f() == 1\n", 3, 5},
 		"with nothing after it":    {"fn f() -> Int\n  1 //!\nend\n", 2, 5},
 		"inside a prompt's line":   {"//! assert f() == 1 //! more\nfn f() -> Int\n  1\nend\n", 1, 21},
 		"after a list's last item": {"fn f() -> List<Int>\n  [\n    1, //! note\n  ]\nend\n", 3, 8},

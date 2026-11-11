@@ -15,60 +15,60 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# between two nodes.
 
 /// A tree of labelled nodes. The labels are unique within a tree.
-pub struct Tree {
+pub struct Tree
     label: String
     children: List<Tree> = []
-}
+end
 
-impl Tree {
+impl Tree
     /// `tree` seen from the node labelled `from`: that node is the root, and
     /// each node on the way from it to the old root is a child of the node
     /// below it, keeping its other children. `None` when no node has the
     /// label.
-    pub fn from_pov(tree: Tree, from: String) -> Maybe<Tree> {
+    pub fn from_pov(tree: Tree, from: String) -> Maybe<Tree>
         reroot(tree, from, [])
-    }
+    end
 
     /// The labels on the way from the node labelled `from` to the node
     /// labelled `to`, both included. `None` when either label is missing.
-    pub fn path_to(tree: Tree, from: String, to: String) -> Maybe<List<String>> {
+    pub fn path_to(tree: Tree, from: String, to: String) -> Maybe<List<String>>
         tree
         |> Tree.from_pov(from)?
         |> labels_to(to)
-    }
-}
+    end
+end
 
 /// `tree`, whose old parent is `above` re-hung as a tree (none at the old
 /// root), rerooted at the node labelled `label`.
-fn reroot(tree: Tree, label: String, above: List<Tree>) -> Maybe<Tree> {
-    if tree.label == label { return Some({..tree, children: [..tree.children, ..above]}) }
+fn reroot(tree: Tree, label: String, above: List<Tree>) -> Maybe<Tree>
+    if tree.label == label then return Some({..tree, children: [..tree.children, ..above]})
 
-    Iter.find_map(tree.children, fn child -> {
+    Iter.find_map(tree.children, fn child ->
         siblings =
             tree.children
             |> Iter.filter(&(&1.label != child.label))
 
         reroot(child, label, [{..tree, children: [..siblings, ..above]}])
-    })
-}
+    end)
+end
 
 /// The labels from the root of `tree` down to the node labelled `label`,
 /// both included, or `None` when no node has the label.
-fn labels_to(tree: Tree, label: String) -> Maybe<List<String>> {
-    if tree.label == label { return Some([label]) }
+fn labels_to(tree: Tree, label: String) -> Maybe<List<String>>
+    if tree.label == label then return Some([label])
 
     below = Iter.find_map(tree.children, &labels_to(&1, label))?
     Some([tree.label, ..below])
-}
+end
 
 // FILE: pov_test.nomi
 import pov.Tree
 
 /// `tree` with every node's children in label order. The canonical data
 /// leaves the order of children open, so the tests compare trees this way.
-fn in_label_order(tree: Tree) -> Tree {
+fn in_label_order(tree: Tree) -> Tree
     {..tree, children: tree.children |> Iter.map(in_label_order) |> Iter.sort_by(.label)}
-}
+end
 
 once singleton = Tree{label: "x"}
 
@@ -110,7 +110,7 @@ once cousins = Tree{
     ],
 }
 
-test "Reroot a tree so that its root is the specified node." {
+test "Reroot a tree so that its root is the specified node."
     [
         (
             "Results in the same tree if the input tree is a singleton",
@@ -239,13 +239,13 @@ test "Reroot a tree so that its root is the specified node." {
         ("Errors if target does not exist in a singleton tree", singleton, "nonexistent", None),
         ("Errors if target does not exist in a large tree", parent_with_kids, "nonexistent", None),
     ]
-    |> subtests (description, tree, from, expected), description {
+    |> subtests (description, tree, from, expected), description
         rerooted = Tree.from_pov(tree, from) |> Maybe.map(in_label_order)
         assert rerooted == Maybe.map(expected, in_label_order)
-    }
-}
+    end
+end
 
-test "Given two nodes, find the path between them" {
+test "Given two nodes, find the path between them"
     [
         (
             "Can find path to parent",
@@ -290,10 +290,10 @@ test "Given two nodes, find the path between them" {
         ("Errors if destination does not exist", parent_with_kids, "x", "nonexistent", None),
         ("Errors if source does not exist", parent_with_kids, "nonexistent", "x", None),
     ]
-    |> subtests (description, tree, from, to, expected), description {
+    |> subtests (description, tree, from, to, expected), description
         assert Tree.path_to(tree, from, to) == expected
-    }
-}
+    end
+end
 ```
 <!-- expect
 ok Reroot a tree so that its root is the specified node. (8 cases)

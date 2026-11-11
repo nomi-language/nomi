@@ -25,7 +25,9 @@ func TestIRDecline_ConcurrentLoweringsKeepTheirOwnCensus(t *testing.T) {
 		at       []*Decline
 	}
 	lowerOne := func(name string) (heard, map[string][]string, error) {
-		src := fmt.Sprintf(`fn planted_decline(n: Int) -> Int { n }
+		src := fmt.Sprintf(`fn planted_decline(n: Int) -> Int
+  n
+end
 
 fn %s(n: Int) -> Int
   planted_decline(n) + 1

@@ -140,9 +140,9 @@ fn main()
     // ` + "`outcome`, not `await`" + ` — inheriting a cancellation you asked for
     // makes no sense.
     Task.outcome(conn)
-  }
+  end
   dbg outcome
-}
+end
 `, "dbg line 21: outcome = Cancelled\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })

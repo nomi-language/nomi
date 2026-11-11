@@ -288,10 +288,10 @@ end
 	for _, e := range all {
 		if strings.Contains(strings.ToLower(e.Message), "display") {
 			found = true
-			// The slot `${helper}` has `helper` starting on line 6 of
+			// The slot `${helper}` has `helper` starting on line 8 of
 			// mainSrc. Diagnostic should land at the slot.
-			if e.Line != 6 {
-				t.Errorf("expected slot-mismatch diagnostic on line 6, got line %d (msg: %s)", e.Line, e.Message)
+			if e.Line != 8 {
+				t.Errorf("expected slot-mismatch diagnostic on line 8, got line %d (msg: %s)", e.Line, e.Message)
 			}
 		}
 	}

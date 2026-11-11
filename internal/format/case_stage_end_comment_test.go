@@ -11,15 +11,15 @@ func TestFormat_CaseStageKeepsClosingComment(t *testing.T) {
 		"        Ok(id) -> id\n" +
 		"        Err(_) -> 0\n" +
 		"        // trailing\n" +
-		"    }\n" +
-		"}\n"
+		"    end\n" +
+		"end\n"
 	want := "fn f(input: String) -> Int\n" +
 		"    input\n" +
 		"    |> case parse_id()\n" +
 		"        Ok(id) -> id\n" +
 		"        Err(_) -> 0\n" +
 		"        // trailing\n" +
-		"    }\n" +
-		"}\n"
+		"    end\n" +
+		"end\n"
 	formatsKeepingMeaning(t, src, want)
 }

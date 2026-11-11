@@ -16,9 +16,10 @@ func TestFormat_PatternGroupCommentStaysInItsBrackets(t *testing.T) {
 		"                // b5\n" +
 		"                v)\n" +
 		"            ) -> acc + v // t6\n" +
-		"        }\n" +
+		"        end\n" +
+		"    end\n" +
 		"    )\n" +
-		"}\n"
+		"end\n"
 	want := "fn f(fragments: List<Fragment<String>>) -> String\n" +
 		"    Iter.reduce(fragments, \"\", fn acc, frag ->\n" +
 		"        case frag\n" +
@@ -27,9 +28,9 @@ func TestFormat_PatternGroupCommentStaysInItsBrackets(t *testing.T) {
 		"                // b5\n" +
 		"                v\n" +
 		"            ) -> acc + v // t6\n" +
-		"        }\n" +
-		"    })\n" +
-		"}\n"
+		"        end\n" +
+		"    end)\n" +
+		"end\n"
 	formatsKeepingMeaning(t, src, want)
 }
 
@@ -42,7 +43,7 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"        (x, (y // c1\n" +
 		"        )) -> x // t1\n" +
 		"        (x, y) -> x + y\n" +
-		"    }\n" +
+		"    end\n" +
 		"    b = case xs\n" +
 		"        [(\n" +
 		"            // c2\n" +
@@ -51,7 +52,7 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"        ), ..(rest // c4\n" +
 		"        )] -> h // t5\n" +
 		"        _ -> 0\n" +
-		"    }\n" +
+		"    end\n" +
 		"    c = case frag\n" +
 		"        .Dynamic((\n" +
 		"            // c6\n" +
@@ -59,13 +60,13 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"        .Other(Point{x: (\n" +
 		"            // c7\n" +
 		"            px)}) -> px // t7\n" +
-		"    }\n" +
+		"    end\n" +
 		"    d = case p\n" +
 		"        ((x // c8\n" +
 		"        )) -> 0 // t8\n" +
-		"    }\n" +
+		"    end\n" +
 		"    0\n" +
-		"}\n"
+		"end\n"
 	want := "fn f(p: (Int, Int), xs: List<Int>, frag: Fragment<String>) -> Int\n" +
 		"    a = case p\n" +
 		"        (\n" +
@@ -74,7 +75,7 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"            // c1\n" +
 		"        ) -> x // t1\n" +
 		"        (x, y) -> x + y\n" +
-		"    }\n" +
+		"    end\n" +
 		"\n" +
 		"    b = case xs\n" +
 		"        [\n" +
@@ -89,7 +90,7 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"            // c4\n" +
 		"        ] -> h // t5\n" +
 		"        _ -> 0\n" +
-		"    }\n" +
+		"    end\n" +
 		"\n" +
 		"    c = case frag\n" +
 		"        .Dynamic((\n" +
@@ -100,16 +101,16 @@ func TestFormat_PatternGroupCommentsStayInParentheses(t *testing.T) {
 		"            // c7\n" +
 		"            px\n" +
 		"        )}) -> px // t7\n" +
-		"    }\n" +
+		"    end\n" +
 		"\n" +
 		"    d = case p\n" +
 		"        (\n" +
 		"            x\n" +
 		"            // c8\n" +
 		"        ) -> 0 // t8\n" +
-		"    }\n" +
+		"    end\n" +
 		"\n" +
 		"    0\n" +
-		"}\n"
+		"end\n"
 	formatsKeepingMeaning(t, src, want)
 }

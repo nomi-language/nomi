@@ -58,7 +58,7 @@ end
 // annotationHelpSource is a program of decls and a function run whose
 // parameters are params and whose body is body.
 func annotationHelpSource(decls, params, body string) string {
-	return decls + "\nfn run(" + params + ") -> Unit {\n  " + body + "\n}\n\nfn main() {}\n"
+	return decls + "\nfn run(" + params + ") -> Unit\n  " + body + "\nend\n\nfn main() end\n"
 }
 
 // annotationHelpErrors are the errors of src other than an unused binding.

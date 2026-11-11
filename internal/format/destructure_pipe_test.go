@@ -21,8 +21,15 @@ func TestFormat_DestructurePipeBindingBreaksLikeAPlainBinding(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			in := "fn f(words: List<String>) -> Int\n    " + c.target + " = " + pipe + "\n    1\n}\n"
-			want := "fn f(words: List<String>) -> Int\n    " + c.target + " =\n" + broken + "\n    1\n}\n"
+			in := "fn f(words: List<String>) -> Int\n" +
+				"    " + c.target + " = " + pipe + "\n" +
+				"    1\n" +
+				"end\n"
+			want := "fn f(words: List<String>) -> Int\n" +
+				"    " + c.target + " =\n" +
+				broken + "\n" +
+				"    1\n" +
+				"end\n"
 			got, err := Format(in)
 			if err != nil {
 				t.Fatal(err)

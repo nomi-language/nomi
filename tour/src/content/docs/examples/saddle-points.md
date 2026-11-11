@@ -15,45 +15,45 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# row and shortest in their column.
 
 /// A tree's place in the grid, counting rows and columns from 1.
-pub struct Position {
+pub struct Position
     row: Int
     column: Int
-}
+end
 
 /// The trees that are the tallest in their row and the shortest in their
 /// column, row by row and left to right.
-pub fn saddle_points(matrix: Vector<Vector<Int>>) -> List<Position> {
+pub fn saddle_points(matrix: Vector<Vector<Int>>) -> List<Position>
     minima = column_minima(matrix)
 
     matrix
     |> Iter.with_index()
-    |> Iter.flat_map(fn (row, heights) -> {
+    |> Iter.flat_map(fn (row, heights) ->
         tallest = Iter.max(heights)
 
         heights
         |> Iter.with_index()
-        |> Iter.filter(fn (column, height) -> {
+        |> Iter.filter(fn (column, height) ->
             Some(height) == tallest and Vector.get(minima, column)! == height
-        })
+        end)
         |> Iter.map(fn (column, _height) -> Position{row: row + 1, column: column + 1})
-    })
+    end)
     |> Iter.to_list()
-}
+end
 
 /// The shortest height in each column. No column is empty, so every
 /// `Iter.min` is `Some`.
-fn column_minima(matrix: Vector<Vector<Int>>) -> Vector<Int> {
+fn column_minima(matrix: Vector<Vector<Int>>) -> Vector<Int>
     matrix
     |> Iter.transpose()
     |> Iter.map(Iter.min)
     |> Maybe.values()
     |> Iter.to_vector()
-}
+end
 
 // FILE: saddle_points_test.nomi
 import saddle_points.{Position, saddle_points}
 
-test "saddle_points" {
+test "saddle_points"
     cases: List<(String, Vector<Vector<Int>>, List<Position>)> = [
         (
             "Can identify single saddle point",
@@ -98,10 +98,10 @@ test "saddle_points" {
         ),
     ]
 
-    subtests cases, (description, matrix, expected), description {
+    subtests cases, (description, matrix, expected), description
         assert saddle_points(matrix) == expected
-    }
-}
+    end
+end
 ```
 <!-- expect
 ok saddle_points (9 cases)

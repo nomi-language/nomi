@@ -43,7 +43,7 @@ func TestCheckProjectDiagnosticsArePinned(t *testing.T) {
 			"3:4 entry callback in main but file is not declared in nomi.toml entry_points; " +
 				"add \"main\" to entry_points, or move the entry callback to an entry file or to a tool under tools/",
 			"1:1 other is declared in nomi.toml entry_points but has no entry callback; " +
-				"add `fn main() { ... }`, or remove \"other\" from entry_points",
+				"add `fn main()`, or remove \"other\" from entry_points",
 		},
 	}, {
 		name:  "without a manifest the same project is clean",
@@ -71,7 +71,7 @@ func TestCheckProjectDiagnosticsArePinned(t *testing.T) {
 			"main": "import api\n\nfn main()\n  Unit\nend\n",
 			"api":  "pub fn broken() -> Int\n",
 		},
-		want: []string{"1:24 expected '}' to close block"},
+		want: []string{"1:5 expected `end` to close a function's body"},
 	}, {
 		name:  "file names may carry .nomi and are normalized",
 		entry: "main.nomi",

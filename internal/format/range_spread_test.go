@@ -11,12 +11,12 @@ func TestFormat_RangeSpreadIsParenthesized(t *testing.T) {
 		"    b = #[..1..=3]\n" +
 		"    c = %[..0..2, 5]\n" +
 		"    d = [..(1..4)]\n" +
-		"}\n"
+		"end\n"
 	want := "fn main()\n" +
 		"    a = [0, ..(1..4), ..xs]\n" +
 		"    b = #[..(1..=3)]\n" +
 		"    c = %[..(0..2), 5]\n" +
 		"    d = [..(1..4)]\n" +
-		"}\n"
+		"end\n"
 	formatsKeepingMeaning(t, src, want)
 }

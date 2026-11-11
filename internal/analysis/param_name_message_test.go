@@ -34,7 +34,7 @@ end
 		{"bound hint", "_ = show((1, 2))", "require it in the signature: `fn show<T>((x, y): (T, Int)) -> String where T: Display`"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "\nfn demo()\n  " + c.body + "\n}\n")
+			_, errs := checkSourceWithStdlib(decls + "\nfn demo()\n  " + c.body + "\nend\n")
 			found := false
 			for _, e := range errs {
 				texts := append([]string{e.Message}, e.Hints...)

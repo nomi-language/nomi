@@ -12,7 +12,7 @@ import (
 // bindingValue parses `fn main() { x = <expr> }` and answers the value.
 func bindingValue(t *testing.T, expr string) ast.Node {
 	t.Helper()
-	nodes, errs := parser.ParseWithRecovery(lexer.Lex("fn main()\n    x = " + expr + "\n}\n"))
+	nodes, errs := parser.ParseWithRecovery(lexer.Lex("fn main()\n    x = " + expr + "\nend\n"))
 	if len(errs) > 0 {
 		t.Fatalf("parse %q: %v", expr, errs)
 	}

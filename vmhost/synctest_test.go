@@ -237,7 +237,7 @@ end
 
 fn boot() -> Result<Config, String>
   Ok(Config{context: Context.root(), notify: Supervisor.new(` + groupArgs + `)})
-}
+end
 ` + rest
 }
 

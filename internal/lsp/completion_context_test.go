@@ -41,9 +41,9 @@ func TestClassifyCompletion(t *testing.T) {
 		{"dot variant typed", "fn f()\n  x: Color = .Re‸\nend\n", ctxDotVariant},
 		{"type annotation", "fn f(x: ‸) {}\n", ctxType},
 		{"type annotation typed", "fn f(x: Str‸) {}\n", ctxType},
-		{"return type", "fn f() -> ‸ {}\n", ctxType},
+		{"return type", "fn f() -> ‸ end\n", ctxType},
 		{"struct literal field", "fn f()\n  p = Point{x: 1, ‸}\nend\n", ctxStructField},
-		{"struct literal field, unclosed", "fn f()\n  p = Point{x: 1, ‸\n}\n", ctxStructField},
+		{"struct literal field, unclosed", "fn f()\n  p = Point{x: 1, ‸\nend\n", ctxStructField},
 		{"struct update field", "fn f()\n  p = {..base, ‸}\nend\n", ctxStructField},
 		{"literal head after #", "fn f()\n  p = #Po‸\nend\n", ctxShapeHead},
 		{"literal head after %", "fn f()\n  p = %Ta‸\nend\n", ctxShapeHead},
@@ -119,7 +119,7 @@ func TestCompletion_KeywordsByPosition(t *testing.T) {
 }
 
 func TestCompletion_TypePositionOffersTypes(t *testing.T) {
-	src := "struct Point\n  x: Int\nend\n\nfn helper() -> Int { 1 }\n\nfn f(p: ‸) {}\n"
+	src := "struct Point\n  x: Int\nend\n\nfn helper() -> Int\n  1\nend\n\nfn f(p: ‸) end\n"
 	items := complete(t, src)
 	labelsInclude(t, items, "Int", "String", "Point", "Maybe", "List")
 	labelsExclude(t, items, "helper", "if", "Some")
@@ -159,6 +159,6 @@ func TestCompletion_PatternPositionOffersVariants(t *testing.T) {
 }
 
 func TestCompletion_PredicateNamePrefix(t *testing.T) {
-	src := "fn is_empty(s: String) -> Bool { s == \"\" }\n\nfn f()\n  is_empty‸\nend\n"
+	src := "fn is_empty(s: String) -> Bool\n  s == \"\"\nend\n\nfn f()\n  is_empty‸\nend\n"
 	labelsInclude(t, complete(t, src), "is_empty")
 }

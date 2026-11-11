@@ -1082,13 +1082,13 @@ end`
 
 	var callSym *Symbol
 	for pos, sym := range fa.References {
-		if sym.Name == "identity" && pos.Line == 2 {
+		if sym.Name == "identity" && pos.Line == 5 {
 			callSym = sym
 			break
 		}
 	}
 	if callSym == nil {
-		t.Fatal("expected reference to identity on line 2")
+		t.Fatal("expected reference to identity on line 5")
 	}
 	if callSym.CallType == nil {
 		t.Fatal("expected CallType to be set on generic call site")
@@ -1117,13 +1117,13 @@ end`
 
 	var callSym *Symbol
 	for pos, sym := range fa.References {
-		if sym.Name == "pair" && pos.Line == 2 {
+		if sym.Name == "pair" && pos.Line == 5 {
 			callSym = sym
 			break
 		}
 	}
 	if callSym == nil {
-		t.Fatal("expected reference to pair on line 2")
+		t.Fatal("expected reference to pair on line 5")
 	}
 	if callSym.CallType == nil {
 		t.Fatal("expected CallType on Pair call site")
@@ -1155,13 +1155,13 @@ end`
 
 	var callSym *Symbol
 	for pos, sym := range fa.References {
-		if sym.Name == "add" && pos.Line == 2 {
+		if sym.Name == "add" && pos.Line == 5 {
 			callSym = sym
 			break
 		}
 	}
 	if callSym == nil {
-		t.Fatal("expected reference to add on line 2")
+		t.Fatal("expected reference to add on line 5")
 	}
 	if callSym.CallType != nil {
 		t.Errorf("non-generic call should not have CallType, got %v", callSym.CallType)
@@ -1180,13 +1180,13 @@ end`
 
 	var callSym *Symbol
 	for pos, sym := range fa.References {
-		if sym.Name == "identity" && pos.Line == 3 {
+		if sym.Name == "identity" && pos.Line == 5 {
 			callSym = sym
 			break
 		}
 	}
 	if callSym == nil {
-		t.Fatal("expected reference to identity on line 3")
+		t.Fatal("expected reference to identity on line 5")
 	}
 	if callSym.CallType == nil {
 		t.Fatal("expected CallType on pipe call site")
@@ -1213,7 +1213,7 @@ end`
 
 func TestPipeThenStageRejectsWrongArity(t *testing.T) {
 	for _, stage := range []string{"then fn -> 42", "then fn a, b -> a + b"} {
-		src := "fn demo() -> Int\n\t21 |> " + stage + "\n}"
+		src := "fn demo() -> Int\n\t21 |> " + stage + "\nend"
 		_, errs := checkSource(src)
 		if len(errs) == 0 {
 			t.Fatalf("%s: expected a then arity diagnostic", stage)
@@ -1236,13 +1236,13 @@ end`
 
 	var callSym *Symbol
 	for pos, sym := range fa.References {
-		if sym.Name == "filter" && pos.Line == 3 {
+		if sym.Name == "filter" && pos.Line == 5 {
 			callSym = sym
 			break
 		}
 	}
 	if callSym == nil {
-		t.Fatal("expected reference to filter on line 3")
+		t.Fatal("expected reference to filter on line 5")
 	}
 	if callSym.CallType == nil {
 		t.Fatal("expected CallType on pipe call site with callback")
@@ -2364,7 +2364,7 @@ end`
 		t.Fatalf("the front end admits a map pattern bound with no else; errors: %v", errs)
 	}
 	const want = "this pattern can fail to match a value of type Map<String, String>; " +
-		"add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"
+		"add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"
 	if found.Message != want {
 		t.Errorf("message = %q, want %q", found.Message, want)
 	}
@@ -2979,10 +2979,18 @@ end`
 // `take_status` see a `(Int) -> Command` constructor instead of a `Status`
 // value.
 func TestCheckEnumQualifiedDisambiguatesSharedVariantName(t *testing.T) {
-	src := `enum Status { Open; Closed; Done }
-enum Command { Help | Done {id: Int} | Quit }
-fn take_status(s: Status) -> Status { s }
-fn use_it() -> Status { take_status(Status.Done) }`
+	src := `enum Status
+  Open; Closed; Done
+end
+enum Command
+  Help | Done {id: Int} | Quit
+end
+fn take_status(s: Status) -> Status
+  s
+end
+fn use_it() -> Status
+  take_status(Status.Done)
+end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
 }
@@ -3010,7 +3018,7 @@ func TestCheckCaseConditionsAndGuardsAreBool(t *testing.T) {
 		{"else arm guard not Bool", "Some(n) = Some(x) else\n    _ when x -> return \"b\"\n    _ -> return \"c\"\n  end\n  \"a\"", "`when` guard must be Bool, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "fn demo() -> String\n  x = 5\n  " + tc.body + "\n}"
+			src := "fn demo() -> String\n  x = 5\n  " + tc.body + "\nend"
 			_, errs := checkSource(src)
 			expectError(t, errs, tc.want)
 		})
@@ -4687,7 +4695,7 @@ func TestArity_FileQualifiedUserFunctionIsAtTheCall(t *testing.T) {
 		{"other.g(1, 2)", "expected 1 arguments, got 2", "4:18-4:19"},
 		{"other.g()", "expected 1 arguments, got 0", "4:7-4:16"},
 	} {
-		src := "import other\n\nfn main()\n  _ = " + tc.call + "\n}\n"
+		src := "import other\n\nfn main()\n  _ = " + tc.call + "\nend\n"
 		_, errs := checkSourceWithModules(t, src, map[string]string{
 			"other": "pub fn g(a: Int) -> Int\n  a\nend\n",
 		})
@@ -5881,7 +5889,7 @@ func TestCheckFileQualifierIsNotAValue(t *testing.T) {
 		"  y = helper\n  _ = y",
 		"  _ = [helper]",
 	} {
-		_, errs := checkSourceWithModules(t, "import helper\n\nfn main()\n"+body+"\n}\n", helper)
+		_, errs := checkSourceWithModules(t, "import helper\n\nfn main()\n"+body+"\nend\n", helper)
 		expectError(t, errs, "`helper` is a file, not a value")
 	}
 	_, errs := checkSourceWithModules(t, "import helper\n\nfn main()\n  _ = helper.four()\n  f = helper.four\n  _ = f()\nend\n", helper)
@@ -5902,7 +5910,7 @@ func TestCheckFileIsNotAValueEvenWhenEmpty(t *testing.T) {
 			{"  _ = f(ffi)", "`ffi` is a file, not a value"},
 			{"  _ = (ffi, 1)", "`ffi` is a file, not a value"},
 		} {
-			src := "import ffi\n\nfn f(x: Int) -> Bool\n  x > 0\nend\n\nfn main()\n" + tc.body + "\n}\n"
+			src := "import ffi\n\nfn f(x: Int) -> Bool\n  x > 0\nend\n\nfn main()\n" + tc.body + "\nend\n"
 			_, errs := checkSourceWithModules(t, src, modules)
 			expectError(t, errs, tc.want)
 		}
@@ -5920,7 +5928,7 @@ func TestCheckGenericStructLitFieldTakesAnnotation(t *testing.T) {
 		{`Box{v: "s"}`, "type mismatch: expected Box<(Int) -> Int>, got Box<String>"},
 		{`Box{v: fn _x: String -> 1}`, "type mismatch: expected Box<(Int) -> Int>, got Box<(String) -> Int>"},
 	} {
-		_, errs := checkSource(decl + "fn main()\n  f: Box<(Int) -> Int> = " + tc.value + "\n  _ = f\n}\n")
+		_, errs := checkSource(decl + "fn main()\n  f: Box<(Int) -> Int> = " + tc.value + "\n  _ = f\nend\n")
 		expectError(t, errs, tc.want)
 	}
 }

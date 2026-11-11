@@ -70,7 +70,7 @@ func TestUndeterminedTypeArgs_Rejected(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "test \"t\"\n  " + tc.body + "\n  assert True\n}\n"
+			src := "test \"t\"\n  " + tc.body + "\n  assert True\nend\n"
 			errs := checkWithStdlib(src)
 			got := undeterminedErrors(errs)
 			if len(got) != 1 {
@@ -136,7 +136,7 @@ func TestUndeterminedTypeArgs_Accepted(t *testing.T) {
 	}
 	for _, body := range bodies {
 		t.Run(body, func(t *testing.T) {
-			src := "fn main()\n  " + body + "\n  Unit\n}\n"
+			src := "fn main()\n  " + body + "\n  Unit\nend\n"
 			expectNoErrorsT(t, checkWithStdlib(src))
 		})
 	}
@@ -174,7 +174,7 @@ end
 // is the type argument itself makes one too, so an empty literal there needs
 // its element type even when the value is discarded or only printed.
 func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
-	const pick = "fn pick<T>(xs: List<T>) -> T { todo }\n\nfn f() -> Maybe<Int>\n  "
+	const pick = "fn pick<T>(xs: List<T>) -> T\n  todo\nend\n\nfn f() -> Maybe<Int>\n  "
 	cases := []struct {
 		name, body, want string
 	}{
@@ -189,7 +189,7 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			errs := checkWithStdlib(pick + tc.body + "\n  None\n}\n")
+			errs := checkWithStdlib(pick + tc.body + "\n  None\nend\n")
 			got := undeterminedErrors(errs)
 			if len(got) != 1 || len(errs) != 1 {
 				t.Fatalf("want one undetermined error and no other, got:\n  %s", describeErrors(errs))
@@ -222,7 +222,7 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 	}
 	for _, body := range accepted {
 		t.Run(body, func(t *testing.T) {
-			expectNoErrorsT(t, checkWithStdlib(pick+body+"\n  None\n}\n"))
+			expectNoErrorsT(t, checkWithStdlib(pick+body+"\n  None\nend\n"))
 		})
 	}
 }

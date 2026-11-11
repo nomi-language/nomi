@@ -32,7 +32,7 @@ end
 
 pub fn digits() -> List<String>
     String.find_all("a1", `+literal+`)
-}
+end
 `)
 	return write("main.nomi", `import
     helper

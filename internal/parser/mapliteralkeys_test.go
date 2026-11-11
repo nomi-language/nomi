@@ -138,17 +138,17 @@ end`)
 	}
 }
 
-// --- Disambiguation regressions: these {…} forms must NOT become map literals ---
+// --- A block is `begin ... end`, and a `{` is a struct, never a map literal ---
 
 func TestMapLiteral_Disambig_Block_Call(t *testing.T) {
-	expr := parseExpr(t, `{ io.print(1) }`)
+	expr := parseExpr(t, "begin\n    io.print(1)\nend")
 	if _, ok := expr.(*ast.Block); !ok {
 		t.Fatalf("expected *ast.Block, got %T", expr)
 	}
 }
 
 func TestMapLiteral_Disambig_Block_Binding(t *testing.T) {
-	expr := parseExpr(t, "{ x = 5\n x }")
+	expr := parseExpr(t, "begin\n    x = 5\n    x\nend")
 	if _, ok := expr.(*ast.Block); !ok {
 		t.Fatalf("expected *ast.Block, got %T", expr)
 	}
@@ -165,11 +165,9 @@ func TestMapLiteral_Disambig_AnonStruct(t *testing.T) {
 	}
 }
 
-// `{ x + 1 }` is a block (an ident-led expression), not a map / struct —
-// the ident-led ambiguity called out in the design's open items. `{ x }`
-// alone is an error (TestBrace_NameOnlyBlockIsAnError).
+// `begin` holding an ident-led expression is a block.
 func TestMapLiteral_Disambig_Block_BareIdent(t *testing.T) {
-	expr := parseExpr(t, `{ x + 1 }`)
+	expr := parseExpr(t, "begin\n    x + 1\nend")
 	if _, ok := expr.(*ast.Block); !ok {
 		t.Fatalf("expected *ast.Block, got %T", expr)
 	}
@@ -191,9 +189,9 @@ func TestMapLiteral_Disambig_AnonStruct_Punning(t *testing.T) {
 }
 
 func TestMapLiteral_Disambig_Empty(t *testing.T) {
-	expr := parseExpr(t, `{}`)
-	if _, ok := expr.(*ast.Block); !ok {
-		t.Fatalf("expected *ast.Block for empty braces, got %T", expr)
+	expr := parseExpr(t, `begin end`)
+	if b, ok := expr.(*ast.Block); !ok || len(b.Stmts) != 0 {
+		t.Fatalf("expected an empty *ast.Block for `begin end`, got %#v", expr)
 	}
 }
 

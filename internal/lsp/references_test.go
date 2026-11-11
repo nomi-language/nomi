@@ -53,8 +53,8 @@ func TestFindReferences_SameFile(t *testing.T) {
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 
-	// "double" at line 2, col 17 is a reference to the function
-	sym := fa.SymbolAt(analysis.Pos{Line: 2, Col: 17})
+	// "double" at line 5, col 5 is a reference to the function
+	sym := fa.SymbolAt(analysis.Pos{Line: 5, Col: 5})
 	if sym == nil {
 		t.Fatal("expected symbol at reference site")
 	}
@@ -97,7 +97,7 @@ func TestFindReferences_CrossFile(t *testing.T) {
 	doc := dm.Open(mainURI, "import math\nfn main()\n    math.double(21)\nend")
 
 	// Find "double" reference in main.nomi.
-	sym := doc.Analysis.SymbolAt(analysis.Pos{Line: 2, Col: 18})
+	sym := doc.Analysis.SymbolAt(analysis.Pos{Line: 3, Col: 10})
 	if sym == nil {
 		t.Fatal("expected double symbol")
 	}
@@ -256,23 +256,23 @@ func TestFindReferences_InterfaceMethodIncludesImplDeclarations(t *testing.T) {
 	mainFile := filepath.Join(dir, "main.nomi")
 	src := "interface Stepper\n" +
 		"  fn next(value: self) -> Int\n" +
-		"  open fn steps_between(start: self, end: self) -> Int\n" +
+		"  open fn steps_between(start: self, stop: self) -> Int\n" +
 		"    0\n" +
-		"  }\n" +
-		"}\n" +
+		"  end\n" +
+		"end\n" +
 		"\n" +
-		"struct counter { n: Int }\n" +
+		"struct counter\n    n: Int\nend\n" +
 		"struct Code\n    n: Int\nend\n" +
 		"\n" +
 		"impl Stepper for counter\n" +
 		"  fn next(value: self) -> Int\n      value.n + 1\n  end\n" +
 		"  fn steps_between(start: self, stop: self) -> Int\n      stop.n - start.n\n  end\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"impl Stepper for Code\n" +
 		"  fn next(value: self) -> Int\n      value.n + 1\n  end\n" +
 		"  fn steps_between(start: self, stop: self) -> Int\n      stop.n - start.n\n  end\n" +
-		"}\n"
+		"end\n"
 	if err := os.WriteFile(mainFile, []byte(src), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -296,8 +296,8 @@ func TestFindReferences_InterfaceMethodIncludesImplDeclarations(t *testing.T) {
 	}
 	wantLines := map[uint32]bool{
 		2:  false, // interface declaration
-		12: false, // counter impl
-		17: false, // Code impl
+		18: false, // counter impl
+		27: false, // Code impl
 	}
 	for _, loc := range locs {
 		if _, ok := wantLines[loc.Range.Start.Line]; ok {

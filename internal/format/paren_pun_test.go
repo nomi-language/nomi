@@ -10,8 +10,8 @@ func TestFormat_ParenthesisedPunFieldIsPunnedAtOnce(t *testing.T) {
 	cases := []struct{ name, src, want string }{
 		{
 			name: "fuzzer input",
-			src:  "{A{t:(t)}} 0",
-			want: "{ A{t:} }\n\n0\n",
+			src:  "begin\nA{t:(t)}\nend\n0",
+			want: "begin\n    A{t:}\nend\n\n0\n",
 		},
 		{
 			name: "struct literal",

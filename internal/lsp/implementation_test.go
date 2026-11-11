@@ -14,7 +14,7 @@ func TestImplementation_InterfaceName(t *testing.T) {
 	input := "interface Speech\n" +
 		"  fn speak(value: self) -> String\n" +
 		"  fn name(value: self) -> String\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"struct Dog\n    sound: String\nend\n" +
 		"struct Cat\n    sound: String\nend\n" +
@@ -22,11 +22,11 @@ func TestImplementation_InterfaceName(t *testing.T) {
 		"impl Speech for Dog\n" +
 		"  fn speak(value: self) -> String\n      value.sound\n  end\n" +
 		"  fn name(_value: self) -> String\n      \"Rex\"\n  end\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"impl Speech for Cat\n" +
 		"  fn speak(value: self) -> String\n      value.sound\n  end\n" +
-		"}\n"
+		"end\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
@@ -60,7 +60,7 @@ func TestImplementation_InterfaceMethod(t *testing.T) {
 	input := "interface Speech\n" +
 		"  fn speak(value: self) -> String\n" +
 		"  fn name(value: self) -> String\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"struct Dog\n    sound: String\nend\n" +
 		"struct Cat\n    sound: String\nend\n" +
@@ -68,11 +68,11 @@ func TestImplementation_InterfaceMethod(t *testing.T) {
 		"impl Speech for Dog\n" +
 		"  fn speak(value: self) -> String\n      value.sound\n  end\n" +
 		"  fn name(_value: self) -> String\n      \"Rex\"\n  end\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"impl Speech for Cat\n" +
 		"  fn speak(value: self) -> String\n      value.sound\n  end\n" +
-		"}\n"
+		"end\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
@@ -108,7 +108,7 @@ func TestImplementation_InterfaceMethod(t *testing.T) {
 func TestImplementation_DerivedConformanceRemapsToConformanceEntry(t *testing.T) {
 	input := "struct Point\n" + // 0
 		"  x: Int\n" + // 1
-		"}\n" + // 2
+		"end\n" + // 2
 		"\n" + // 3
 		"derive Hashable for Point\n" // 4  Hashable at char 7
 	uri := "file:///test.nomi"
@@ -141,7 +141,7 @@ func TestImplementation_DerivedConformanceRemapsToConformanceEntry(t *testing.T)
 func TestImplementation_DerivedConformanceAmongMultipleDerivesRemapsToEntry(t *testing.T) {
 	input := "struct Point\n" + // 0
 		"  x: Int\n" + // 1
-		"}\n" + // 2
+		"end\n" + // 2
 		"\n" + // 3
 		"derive Equatable for Point\n" + // 4
 		"derive Hashable for Point\n" // 5  Hashable at char 7

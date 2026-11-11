@@ -51,7 +51,7 @@ func TestImplHeader_UnknownInterfaceTypeArgument(t *testing.T) {
 		{"argument arity", "Add<Map<Int>, Day>", "Days", "Map expects 2 type arguments, got 1", "", 10},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := dayDecls + "impl " + tc.header + " for Day\n    fn add(lhs: Day, rhs: " + tc.rhs + ") -> Day\n        Day(day_number(lhs) + days_number(rhs))\n    end\n}\n\nfn main()\n    day = Day(10) + Days(4)\n    dbg day_number(day)\nend\n"
+			src := dayDecls + "impl " + tc.header + " for Day\n    fn add(lhs: Day, rhs: " + tc.rhs + ") -> Day\n        Day(day_number(lhs) + days_number(rhs))\n    end\nend\n\nfn main()\n    day = Day(10) + Days(4)\n    dbg day_number(day)\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			e := findError(t, errs, tc.msg)
 			if e.Line != 15 || e.Col != tc.col {

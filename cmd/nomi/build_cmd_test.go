@@ -129,8 +129,8 @@ end
 end
 
 fn main()
-  io.print(Debug.inspect(compiler.run("import std::io\n\nfn main() {\n  io.print(\"nested\")\n}\n")))
-  io.print(Debug.inspect(compiler.check("fn main() {\n  missing\n}\n")))
+  io.print(Debug.inspect(compiler.run("import std::io\n\nfn main()\n  io.print(\"nested\")\nend\n")))
+  io.print(Debug.inspect(compiler.check("fn main()\n  missing\nend\n")))
 end
 `,
 		"stdin.nomi": `import std::io

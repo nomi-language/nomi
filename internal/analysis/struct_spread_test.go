@@ -100,7 +100,7 @@ func TestCheck_StructSpread_Refuses(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSource(structSpreadDecls + "fn main()\n" + tc.body + "}\n")
+			_, errs := checkSource(structSpreadDecls + "fn main()\n" + tc.body + "end\n")
 			expectError(t, errs, tc.want)
 		})
 	}
@@ -125,7 +125,7 @@ func TestCheck_StructSpread_Accepts(t *testing.T) {
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSource(structSpreadDecls + "fn main()\n" + body + "}\n")
+			_, errs := checkSource(structSpreadDecls + "fn main()\n" + body + "end\n")
 			if len(errs) != 0 {
 				t.Fatalf("expected no diagnostics, got %v", errs)
 			}
@@ -186,7 +186,7 @@ func TestCheck_StructSpread_RejectsNoFields(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSource(structSpreadDecls + "fn main()\n" + c.body + "}\n")
+			_, errs := checkSource(structSpreadDecls + "fn main()\n" + c.body + "end\n")
 			if len(errs) != 1 || errs[0].Message != c.want {
 				t.Fatalf("errors = %v, want exactly %q", errs, c.want)
 			}

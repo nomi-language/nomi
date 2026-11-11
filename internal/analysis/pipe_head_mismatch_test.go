@@ -126,7 +126,7 @@ func TestPipeHeadMismatch_IsReportedAtTheStage(t *testing.T) {
 			"first", "Iter.map(fn x -> x + 1)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := pipeHeadDecls + "fn main()\n" + tc.body + "}\n"
+			src := pipeHeadDecls + "fn main()\n" + tc.body + "end\n"
 			_, errs := checkSourceWithStdlib(src)
 			if len(errs) == 0 {
 				t.Fatalf("the front end accepts this program, which pipes a value its stage does not take")

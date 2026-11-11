@@ -116,9 +116,9 @@ func TestDecimalLiteralMisplacedSeparator(t *testing.T) {
 	for _, lit := range []string{"1__0.5d", "1.5__0d", "1_d", "1_.5d", "1.5_d"} {
 		for _, src := range []string{
 			"x = " + lit,
-			"x = case y\n    " + lit + " -> 1\n    _ -> 2\n}",
-			"x = case y\n    -" + lit + " -> 1\n    _ -> 2\n}",
-			"x = case y\n    [" + lit + ", _] -> 1\n    _ -> 2\n}",
+			"x = case y\n    " + lit + " -> 1\n    _ -> 2\nend",
+			"x = case y\n    -" + lit + " -> 1\n    _ -> 2\nend",
+			"x = case y\n    [" + lit + ", _] -> 1\n    _ -> 2\nend",
 		} {
 			err := parseError(t, src)
 			if want := "invalid decimal \"" + lit + "\""; !strings.Contains(err.Error(), want) {
@@ -1828,8 +1828,8 @@ func TestLambdaMapDestructureParam(t *testing.T) {
 }
 
 func TestBlockStillWorks(t *testing.T) {
-	// { 1 + 2 } should still parse as a Block, not a Lambda
-	expr := parseExpr(t, "{ 1 + 2 }")
+	// `begin ... end` is a block expression.
+	expr := parseExpr(t, "begin\n    1 + 2\nend")
 	block, ok := expr.(*ast.Block)
 	if !ok {
 		t.Fatalf("expected *ast.Block, got %T", expr)
@@ -1840,7 +1840,7 @@ func TestBlockStillWorks(t *testing.T) {
 }
 
 func TestBlockExpression(t *testing.T) {
-	expr := parseExpr(t, "{ x = 5; x + 1 }")
+	expr := parseExpr(t, "begin\n    x = 5; x + 1\nend")
 	block, ok := expr.(*ast.Block)
 	if !ok {
 		t.Fatalf("expected *ast.Block, got %T", expr)
@@ -1869,7 +1869,7 @@ func TestBlockExpression(t *testing.T) {
 }
 
 func TestBlockExpressionWithAnnotatedBinding(t *testing.T) {
-	expr := parseExpr(t, "{ value: Maybe<Int> = None; value }")
+	expr := parseExpr(t, "begin\n    value: Maybe<Int> = None\n    value\nend")
 	block, ok := expr.(*ast.Block)
 	if !ok {
 		t.Fatalf("expected *ast.Block, got %T", expr)
@@ -2505,24 +2505,6 @@ func TestParseTupleThreeElements(t *testing.T) {
 	}
 	if len(tuple.Items) != 3 {
 		t.Errorf("expected 3 items, got %d", len(tuple.Items))
-	}
-}
-
-func TestParseBraceIsAlwaysBlock(t *testing.T) {
-	// Without trailing-lambda sugar and without `it` shorthand, { ... } is
-	// always a block expression (or struct/map literal when shaped as one),
-	// never a lambda.
-	tokens := lexer.Lex(`{ 1 + 2 }`)
-	nodes, err := Parse(tokens)
-	if err != nil {
-		t.Fatalf("parse error: %v", err)
-	}
-	stmt := nodes[0].(*ast.ExprStmt)
-	if _, ok := stmt.Expr.(*ast.Lambda); ok {
-		t.Error("expected Block, got Lambda — `{ ... }` is never a lambda anymore")
-	}
-	if _, ok := stmt.Expr.(*ast.Block); !ok {
-		t.Errorf("expected Block, got %T", stmt.Expr)
 	}
 }
 
@@ -5000,10 +4982,10 @@ func TestFuncDefWithDocComment(t *testing.T) {
 // to the AST. Critical for nomi-fenced code examples whose readability
 // depends on indented case arms, lambda bodies, etc.
 func TestFuncDefDocCommentPreservesIndent(t *testing.T) {
-	source := "/// case x {\n" +
+	source := "/// case x\n" +
 		"///   Some(v) -> v\n" +
 		"///   None -> 0\n" +
-		"/// }\n" +
+		"/// end\n" +
 		"fn Probe() -> Int\n    0\nend"
 	nodes := parse(t, source)
 	fd, ok := nodes[0].(*ast.FuncDef)
@@ -6034,31 +6016,31 @@ end
 func TestParseGroupRejects(t *testing.T) {
 	for name, tc := range map[string]struct{ src, want string }{
 		"nested group": {
-			"group \"outer\"\n  group \"inner\"\n    test \"t\" { assert true }\n  end\nend\n",
+			"group \"outer\"\n  group \"inner\"\n    test \"t\"\n      assert true\n    end\n  end\nend\n",
 			"write a sibling group instead",
 		},
 		"fn boot": {
-			"group \"g\"\n  fn boot(startup: Startup) -> Result<App, String> { Ok(App{}) }\n  test \"t\" { assert true }\nend\n",
+			"group \"g\"\n  fn boot(startup: Startup) -> Result<App, String> { Ok(App{}) }\n  test \"t\"\n      assert true\n    end\nend\n",
 			"a `group` does not define `fn boot`",
 		},
 		"duplicate clock": {
-			"group \"g\"\n  clock Clock.Virtual\n  clock Clock.System\n  test \"t\" { assert true }\nend\n",
+			"group \"g\"\n  clock Clock.Virtual\n  clock Clock.System\n  test \"t\"\n      assert true\n    end\nend\n",
 			"a `group` has at most one `clock` line",
 		},
 		"duplicate boot": {
-			"group \"g\"\n  boot server.boot(s)\n  boot server.boot(s)\n  test \"t\" { assert true }\nend\n",
+			"group \"g\"\n  boot server.boot(s)\n  boot server.boot(s)\n  test \"t\"\n      assert true\n    end\nend\n",
 			"a `group` has at most one `boot` line",
 		},
 		"duplicate setup": {
-			"group \"g\"\n  setup 1\n  setup 2\n  test \"t\" { assert true }\nend\n",
+			"group \"g\"\n  setup 1\n  setup 2\n  test \"t\"\n      assert true\n    end\nend\n",
 			"a `group` has at most one `setup` line",
 		},
 		"duplicate setup separated by a test": {
-			"group \"g\"\n  setup 1\n  test \"t\" { assert true }\n  setup 2\nend\n",
+			"group \"g\"\n  setup 1\n  test \"t\"\n      assert true\n    end\n  setup 2\nend\n",
 			"a `group` has at most one `setup` line",
 		},
 		"duplicate clock after boot and setup": {
-			"group \"g\"\n  clock Clock.Virtual\n  boot server.boot(s)\n  setup 1\n  clock Clock.Virtual\n  test \"t\" { assert true }\nend\n",
+			"group \"g\"\n  clock Clock.Virtual\n  boot server.boot(s)\n  setup 1\n  clock Clock.Virtual\n  test \"t\"\n      assert true\n    end\nend\n",
 			"a `group` has at most one `clock` line",
 		},
 	} {
@@ -6126,8 +6108,8 @@ func TestParseGroupSubtestsBlock(t *testing.T) {
 	if name, ok := st.Name.(*ast.Ident); !ok || name.Name != "s" {
 		t.Errorf("name %#v, want the column s", st.Name)
 	}
-	if st.Line != 2 || st.Col != 3 || st.EndLine != 7 {
-		t.Errorf("block at %d:%d to line %d, want 2:3 to line 7", st.Line, st.Col, st.EndLine)
+	if st.Line != 2 || st.Col != 3 || st.EndLine != 11 {
+		t.Errorf("block at %d:%d to line %d, want 2:3 to line 11", st.Line, st.Col, st.EndLine)
 	}
 	if decl.Boot == nil || decl.Setup == nil || len(decl.Body.Stmts) != 2 {
 		t.Fatalf("boot %v, setup %v, %d tests; want the block's items on the group", decl.Boot, decl.Setup, len(decl.Body.Stmts))
@@ -6146,7 +6128,7 @@ func TestGroupRowLabels(t *testing.T) {
 		{`subtests [("a", 1), ("b\"c", 2)], (s, n)`, `("a", 1)|("b\"c", 2)`},
 		{`subtests [(1, "one"), (2, "two")], (n, word), word`, "one|two"},
 	} {
-		src := "group \"g\"\n  " + c.header + "\n    test \"t\" { assert True }\n  end\n}\n"
+		src := "group \"g\"\n  " + c.header + "\n    test \"t\"\n      assert True\n    end\n  end\nend\n"
 		nodes, err := Parse(lexer.Lex(src))
 		if err != nil {
 			t.Fatalf("%s: %v", c.header, err)
@@ -6162,16 +6144,16 @@ func TestGroupRowLabels(t *testing.T) {
 func TestParseGroupSubtestsRefusals(t *testing.T) {
 	const alone = "a `group` with a `subtests` block holds nothing else: its clock, boot, setup and tests go inside the block, which runs them once per row"
 	for _, c := range []struct{ name, body, want string }{
-		{"a test before it", "test \"a\" { assert True }\n  subtests [1], n\n    test \"t\" { assert n > 0 }\n  end", alone},
-		{"a setup after it", "subtests [1], n\n    test \"t\" { assert n > 0 }\n  end\n  setup 1", alone},
-		{"a second block", "subtests [1], n\n    test \"t\" { assert n > 0 }\n  end\n  subtests [2], m\n    test \"u\" { assert m > 0 }\n  end", alone},
-		{"a block inside it", "subtests [1], n\n    subtests [2], m\n      test \"t\" { assert m > n }\n    end\n  end",
+		{"a test before it", "test \"a\"\n      assert True\n    end\n  subtests [1], n\n    test \"t\"\n      assert n > 0\n    end\n  end", alone},
+		{"a setup after it", "subtests [1], n\n    test \"t\"\n      assert n > 0\n    end\n  end\n  setup 1", alone},
+		{"a second block", "subtests [1], n\n    test \"t\"\n      assert n > 0\n    end\n  end\n  subtests [2], m\n    test \"u\"\n      assert m > 0\n    end\n  end", alone},
+		{"a block inside it", "subtests [1], n\n    subtests [2], m\n      test \"t\"\n      assert m > n\n    end\n    end\n  end",
 			"`subtests` in a group cannot hold another `subtests`: each row of the outer one boots the group once"},
-		{"no pattern", "subtests [1]\n    test \"t\"\n        assert True\n    end\n  stop",
-			"expected a comma and a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store { ... }`"},
+		{"no pattern", "subtests [1]\n    test \"t\"\n        assert True\n    end\n  end",
+			"expected a comma and a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store`"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := Parse(lexer.Lex("group \"g\"\n  " + c.body + "\n}\n"))
+			_, err := Parse(lexer.Lex("group \"g\"\n  " + c.body + "\nend\n"))
 			if err == nil {
 				t.Fatal("the parser accepts it")
 			}
@@ -6635,7 +6617,7 @@ func TestParseDeriveOnExternTypeRejected(t *testing.T) {
 
 // ---------------------------------------------------------------------------
 // Interface-header surface form: `derive Iface` synthesized conformances and
-// `impl Iface for Type { ... }` blocks. The old `impl` / `derive impl` /
+// `impl Iface for Type` blocks. The old `impl` / `derive impl` /
 // `derives` type-body spellings are rejected.
 // ---------------------------------------------------------------------------
 
@@ -6957,11 +6939,11 @@ end`
 
 func TestParseImplBlock_PubMethodRejected(t *testing.T) {
 	cases := []string{
-		`impl Display for Money end
+		`impl Display for Money
   pub fn to_string(m: self) -> String
       "$"
   end
-stop`,
+end`,
 		`impl iter for List<T>
   pub host fn known_count(list: self) -> Maybe<Int>
 end`,
@@ -7036,7 +7018,7 @@ end`
 	if err == nil {
 		t.Fatal("expected parse error for a missing `for`, got nil")
 	}
-	if !strings.Contains(err.Error(), "expected `{` for an inherent impl block or `for Type`") {
+	if !strings.Contains(err.Error(), "expected `for Type` in an interface impl declaration") {
 		t.Errorf("expected an invalid-header rejection, got %q", err.Error())
 	}
 }
@@ -7099,7 +7081,7 @@ end`
 	if err == nil {
 		t.Fatal("expected parse error for `impl iter<T>` conformance line, got nil")
 	}
-	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Errorf("expected type-body impl rejection, got %q", err.Error())
 	}
 }
@@ -7193,7 +7175,7 @@ end`
 	if err == nil {
 		t.Fatal("expected parse error for qualified plain fn, got nil")
 	}
-	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Errorf("expected type-body impl rejection, got %q", err.Error())
 	}
 }
@@ -7279,13 +7261,17 @@ end`
 	}
 }
 
-// `impl Display for Money` with no `{}` is a bodyless interface impl,
-// equivalent to an empty implementation body.
-func TestParseImplBlock_BodylessInterfaceImplAccepted(t *testing.T) {
-	src := `impl Display for Money`
+// `impl Display for Money end` is an empty interface impl, for a marker or
+// default-only interface. Without the `end` the impl is not closed.
+func TestParseImplBlock_EmptyInterfaceImplAccepted(t *testing.T) {
+	if _, err := Parse(lexer.Lex(`impl Display for Money`)); err == nil ||
+		!strings.Contains(err.Error(), "expected `end` to close the `impl Iface for Type` block") {
+		t.Fatalf("an impl with no `end`: %v, want the missing `end`", err)
+	}
+	src := `impl Display for Money end`
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
-		t.Fatalf("unexpected parse error for bodyless impl: %v", err)
+		t.Fatalf("unexpected parse error for an empty impl: %v", err)
 	}
 	if len(nodes) != 1 {
 		t.Fatalf("expected one node, got %d", len(nodes))
@@ -7299,8 +7285,8 @@ func TestParseImplBlock_BodylessInterfaceImplAccepted(t *testing.T) {
 	}
 }
 
-func TestParseImplBlock_BodylessInterfaceImplWhereAccepted(t *testing.T) {
-	src := `impl Marker for Box<T> where T: Hashable`
+func TestParseImplBlock_EmptyInterfaceImplWhereAccepted(t *testing.T) {
+	src := `impl Marker for Box<T> where T: Hashable end`
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("unexpected parse error for bodyless impl with where: %v", err)
@@ -7320,15 +7306,15 @@ func TestParseImplBlock_BodylessInterfaceImplWhereAccepted(t *testing.T) {
 	}
 }
 
-// Bodyless inherent impl has no meaning.
-func TestParseImplBlock_BodylessInherentImplRejected(t *testing.T) {
+// An inherent impl closes with `end` as any body does.
+func TestParseImplBlock_UnclosedInherentImplRejected(t *testing.T) {
 	src := `impl Money`
 	_, err := Parse(lexer.Lex(src))
 	if err == nil {
-		t.Fatal("expected parse error for bodyless inherent impl, got nil")
+		t.Fatal("expected parse error for an unclosed inherent impl, got nil")
 	}
-	if !strings.Contains(err.Error(), "expected `{` for an inherent impl block or `for Type`") {
-		t.Errorf("expected a missing-`{` inherent impl rejection, got %q", err.Error())
+	if !strings.Contains(err.Error(), "expected `end` to close the `impl Type` block") {
+		t.Errorf("expected the missing `end`, got %q", err.Error())
 	}
 }
 
@@ -7344,7 +7330,7 @@ func TestParseBareControlFollowedByComment(t *testing.T) {
 		{"continue", func(n ast.Node) bool { c, ok := n.(*ast.Continue); return ok && c.Value == nil }},
 	} {
 		t.Run(tc.kw, func(t *testing.T) {
-			nodes := parse(t, "fn f()\n    "+tc.kw+" // done\n}")
+			nodes := parse(t, "fn f()\n    "+tc.kw+" // done\nend")
 			fd := nodes[0].(*ast.FuncDef)
 			if len(fd.Body.Stmts) != 1 || !tc.bare(fd.Body.Stmts[0]) {
 				t.Fatalf("body = %#v, want one bare %s", fd.Body.Stmts, tc.kw)

@@ -17,11 +17,11 @@ func TestShebangFile_PositionsAreUnshifted(t *testing.T) {
 		"\n" +
 		"fn double(n: Int) -> Int\n" +
 		"    n + n\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"fn main()\n" +
 		"    io.print(double(\"x\"))\n" +
-		"}\n"
+		"end\n"
 	s := NewServer()
 	s.docs.Open(uri, src)
 	snap := s.docs.Snapshot(uri)

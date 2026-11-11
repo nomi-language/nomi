@@ -107,7 +107,7 @@ func TestDeclarationOrder_EmbedsADistinctTypeFromAnotherFile(t *testing.T) {
 		files := map[string]string{
 			"shape.nomi":  "import " + ids + ".UserId\n\npub enum Shape\n    embeds UserId\n    Dot\nend\n",
 			ids + ".nomi": "pub type UserId Int\n",
-			"main.nomi":   "import\n    shape.Shape\n    " + ids + ".UserId\n}\n\n" + embedsDistinctUse,
+			"main.nomi":   "import\n    shape.Shape\n    " + ids + ".UserId\nend\n\n" + embedsDistinctUse,
 		}
 		for file, errs := range checkOnceProject(t, files, []string{"", "shape", ids}) {
 			if len(errs) > 0 {
@@ -124,7 +124,7 @@ func TestDeclarationOrder_EmbedsADistinctTypeAcrossAnImportCycle(t *testing.T) {
 			"shape.nomi": "import " + ids + ".UserId\n\npub enum Shape\n    embeds UserId\n    Dot\nend\n",
 			ids + ".nomi": "import shape.Shape\n\npub type UserId Int\n\n" +
 				"pub fn bump(s: Shape) -> Int\n    case s\n        Shape.UserId(k) -> k + 1\n        Shape.Dot -> 0\n    end\nend\n",
-			"main.nomi": "import\n    shape.Shape\n    " + ids + ".{UserId, bump}\n}\n\n" +
+			"main.nomi": "import\n    shape.Shape\n    " + ids + ".{UserId, bump}\nend\n\n" +
 				"fn main()\n    dbg bump(UserId(5))\n    dbg Shape.UserId(8)\nend\n",
 		}
 		for file, errs := range checkOnceProject(t, files, []string{"", "shape", ids}) {

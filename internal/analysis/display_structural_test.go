@@ -39,7 +39,7 @@ end
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "\nfn render() -> String\n  " + tc.body + "\n}\n"
+			src := decls + "\nfn render() -> String\n  " + tc.body + "\nend\n"
 			fa := buildWithStdlibForDerive(src)
 			if !hasErrSubstring(fa.TypeErrors, tc.want) {
 				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",
@@ -66,7 +66,7 @@ end
 		`show({a: Some((1, 2))})`,
 	} {
 		t.Run(body, func(t *testing.T) {
-			src := decls + "\nfn render() -> String\n  " + body + "\n}\n"
+			src := decls + "\nfn render() -> String\n  " + body + "\nend\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
 				t.Fatalf("the checker rejects %s:\n%s", body, errorsText(fa.TypeErrors))

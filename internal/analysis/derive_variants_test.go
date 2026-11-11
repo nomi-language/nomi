@@ -58,7 +58,7 @@ end
 
 derive Variants for Shape
 `
-	want := "`derive Variants for Shape`: variant `Shape.Circle` carries data, and `Variants` lists only variants that carry none; remove its data, or write `impl Variants for Shape { ... }` by hand"
+	want := "`derive Variants for Shape`: variant `Shape.Circle` carries data, and `Variants` lists only variants that carry none; remove its data, or write `impl Variants for Shape` by hand"
 	errs := variantsDeriveErrors(t, src)
 	if len(errs) == 0 {
 		t.Fatal("the front end admits `derive Variants` on an enum with a variant that carries data")
@@ -77,12 +77,12 @@ func TestDeriveVariants_RejectsAType(t *testing.T) {
 		{
 			"a struct",
 			"struct Point\n    x: Int\nend\n\nderive Variants for Point\n",
-			"`derive Variants for Point`: `Variants` lists an enum's variants, and `Point` is a struct, not an enum; write `impl Variants for Point { ... }` to list its values by hand",
+			"`derive Variants for Point`: `Variants` lists an enum's variants, and `Point` is a struct, not an enum; write `impl Variants for Point` to list its values by hand",
 		},
 		{
 			"a distinct type",
 			"type Meters Int\n\nderive Variants for Meters\n",
-			"`derive Variants for Meters`: `Variants` lists an enum's variants, and `Meters` is a distinct type, not an enum; write `impl Variants for Meters { ... }` to list its values by hand",
+			"`derive Variants for Meters`: `Variants` lists an enum's variants, and `Meters` is a distinct type, not an enum; write `impl Variants for Meters` to list its values by hand",
 		},
 		{
 			"a generic enum",

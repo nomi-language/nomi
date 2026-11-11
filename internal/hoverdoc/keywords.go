@@ -257,7 +257,7 @@ var keywordDocs = []keywordDoc{
 	{word: "embed", form: "embed name `pattern ...`",
 		text: "Names files the program carries inside itself, which the compiler finds when it compiles the program. `name` is a `Files` value, read like a `once`.",
 		link: "/building-and-shipping/#executables"},
-	{word: "embeds", form: "enum Name {\n    embeds Type\n}",
+	{word: "embeds", form: "enum Name\n    embeds Type\nend",
 		text: "Makes a struct or distinct type, declared on its own, a variant of this enum. A value of the embedded type is accepted wherever the enum is expected.",
 		link: "/structs-enums-distinct/#embedding-existing-types"},
 	{word: "go", form: "fn name(params) -> Result go alias.Symbol",

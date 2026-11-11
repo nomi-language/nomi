@@ -88,7 +88,7 @@ end
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "fn main()\n    _ = " + tc.call + "\n}\n"
+			src := decls + "fn main()\n    _ = " + tc.call + "\nend\n"
 			line := strings.Count(decls, "\n") + 2
 			errs := checkWithStdlib(src)
 			for _, e := range errs {

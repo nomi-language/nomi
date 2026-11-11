@@ -271,7 +271,7 @@ derive Equatable for Point`
 	if perr == nil {
 		t.Fatal("expected parse error")
 	}
-	if !strings.Contains(perr.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(perr.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Fatalf("unexpected parse error: %v", perr)
 	}
 }

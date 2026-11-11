@@ -1211,7 +1211,7 @@ func renderStructDef(n *ast.StructDef) string {
 	b.WriteString(n.Name)
 	b.WriteString(renderTypeParams(n.TypeParams))
 	b.WriteString(renderWhereClauses(n.WhereClauses))
-	b.WriteString(" {\n")
+	b.WriteString("\n")
 	for _, f := range n.Fields {
 		b.WriteString("    ")
 		b.WriteString(f.Name)
@@ -1222,7 +1222,7 @@ func renderStructDef(n *ast.StructDef) string {
 		b.WriteString(renderDefault(f.Default))
 		b.WriteString("\n")
 	}
-	b.WriteString("}")
+	b.WriteString("end")
 	return b.String()
 }
 
@@ -1237,7 +1237,7 @@ func renderEnumDef(n *ast.EnumDef) string {
 	b.WriteString(n.Name)
 	b.WriteString(renderTypeParams(n.TypeParams))
 	b.WriteString(renderWhereClauses(n.WhereClauses))
-	b.WriteString(" {\n")
+	b.WriteString("\n")
 	for _, v := range n.Variants {
 		b.WriteString("    ")
 		switch v.Kind {
@@ -1275,7 +1275,7 @@ func renderEnumDef(n *ast.EnumDef) string {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("}")
+	b.WriteString("end")
 	return b.String()
 }
 
@@ -2091,7 +2091,7 @@ func renderStructFromType(st *analysis.StructType) string {
 	var b strings.Builder
 	b.WriteString("struct ")
 	b.WriteString(st.String())
-	b.WriteString(" {\n")
+	b.WriteString("\n")
 	for _, f := range st.Fields {
 		b.WriteString("    ")
 		b.WriteString(f.Name)
@@ -2101,7 +2101,7 @@ func renderStructFromType(st *analysis.StructType) string {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("}")
+	b.WriteString("end")
 	return b.String()
 }
 
@@ -2126,7 +2126,7 @@ func renderInterfaceDef(n *ast.InterfaceDef) string {
 	b.WriteString(n.Name)
 	b.WriteString(renderTypeParams(n.TypeParams))
 	b.WriteString(renderWhereClauses(n.WhereClauses))
-	b.WriteString(" {\n")
+	b.WriteString("\n")
 	for _, m := range n.Methods {
 		b.WriteString("    fn ")
 		b.WriteString(m.Name)
@@ -2148,7 +2148,7 @@ func renderInterfaceDef(n *ast.InterfaceDef) string {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("}")
+	b.WriteString("end")
 	return b.String()
 }
 

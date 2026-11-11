@@ -16,7 +16,7 @@ func TestCheck_EmptyConstructorNamesTheLiteral(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.want, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn main()\n" + c.body + "}\n")
+			_, errs := checkSourceWithStdlib("fn main()\n" + c.body + "end\n")
 			if len(errs) == 0 {
 				t.Fatalf("the checker accepts %q; the empty constructor must be an error", c.body)
 			}

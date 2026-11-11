@@ -154,9 +154,9 @@ func TestNamedArgToConstructor_ImportedVariant(t *testing.T) {
 		{"file-qualified", "import shapes", "shapes.Shape.Sq(n: 1)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := tc.imp + "\nimport shapes.Shape\n\nfn f() -> Shape\n  " + tc.call + "\n}\n\nfn main()\nend\n"
+			src := tc.imp + "\nimport shapes.Shape\n\nfn f() -> Shape\n  " + tc.call + "\nend\n\nfn main()\nend\n"
 			if tc.imp == "import shapes" {
-				src = tc.imp + "\n\nfn f() -> shapes.Shape\n  " + tc.call + "\n}\n\nfn main()\nend\n"
+				src = tc.imp + "\n\nfn f() -> shapes.Shape\n  " + tc.call + "\nend\n\nfn main()\nend\n"
 			}
 			_, errs := checkProjectWithFiles(t, src, map[string]string{"shapes.nomi": namedCtorShapes})
 			expectNamedArgError(t, src, errs, "n: 1", variantNameHint)

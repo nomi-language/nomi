@@ -250,7 +250,7 @@ func TestInterfaceValueParam_MismatchHelp(t *testing.T) {
 		src := "import std::matcher.Matcher\n\ninterface Named\n    fn name(value: self) -> String\nend\n\nstruct Point\n    x: Int\nend\n\n" +
 			"fn has(text: String, m: Matcher) -> Bool\n    Matcher.is_contained_in(m, text)\nend\n\n" +
 			"fn label(value: Named) -> String\n    Named.name(value)\nend\n\n" +
-			"fn main()\n    _ = " + c.call + "\n}\n"
+			"fn main()\n    _ = " + c.call + "\nend\n"
 		errs, _ := checkHints(t, src)
 		if len(errs) != 1 || errs[0].Message != c.msg {
 			t.Errorf("%s: want %q, got %v", c.call, c.msg, errs)

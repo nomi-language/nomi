@@ -27,7 +27,7 @@ struct Config
   audit: Supervisor
   // Where the audit tasks put what they wrote, so ` + "`main`" + ` can look.
   written: Channel<Int>
-}
+end
 
 fn boot() -> Result<Config, String>
   Ok(Config{context: Context.root(),

@@ -30,7 +30,7 @@ var blockForms = []struct {
 func blockScopeProgram(form, body string) (string, int) {
 	head := "fn main()\nflag = True\ntotal = 1\n"
 	before, after, _ := strings.Cut(form, "BODY")
-	src := head + before + body + after + "\n_ = total\n_ = flag\n}\n"
+	src := head + before + body + after + "\n_ = total\n_ = flag\nend\n"
 	return src, strings.Count(head+before, "\n") + 1
 }
 

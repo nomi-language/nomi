@@ -17,7 +17,7 @@ func TestStdCrossModuleGeneric_NonGenericBodyCallsAnotherModulesGeneric(t *testi
 		"struct Rule\n"+
 		"    name: String\n"+
 		"    re: Regex<Unit>\n"+
-		"}\n"+
+		"end\n"+
 		"\n"+
 		"fn main()\n"+
 		"    re = Regex`\\d+`\n"+
@@ -33,7 +33,7 @@ func TestStdCrossModuleGeneric_NonGenericBodyCallsAnotherModulesGeneric(t *testi
 		"    io.inspect(String.strip_prefix(\"hello world\", \"hello \"))\n"+
 		"    io.inspect(String.strip_suffix(\"hello.txt\", \".txt\"))\n"+
 		"    io.inspect(String.strip_prefix(\"hello\", \"xyz\"))\n"+
-		"}\n")
+		"end\n")
 	want := "Regex`\\d+`\n" +
 		"Regex`\\d+`\n" +
 		"Regex`\\d+`\n" +

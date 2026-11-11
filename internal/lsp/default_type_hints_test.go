@@ -56,7 +56,7 @@ func TestHoverDefaultTypeArguments(t *testing.T) {
 	if got := hoverAtMark(t, src); got != want {
 		t.Errorf("hover = %q, want %q", got, want)
 	}
-	decl := "struct ▮Tagged<T, Tag = String> {\n    value: T\n    tag: Tag\n}\n"
+	decl := "struct ▮Tagged<T, Tag = String>\n    value: T\n    tag: Tag\nend\n"
 	if got := hoverAtMark(t, decl); !strings.Contains(got, "struct Tagged<T, Tag = String>") {
 		t.Errorf("declaration hover = %q, want it to show the default", got)
 	}

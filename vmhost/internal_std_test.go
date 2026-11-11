@@ -25,7 +25,7 @@ func TestInternalStd_AProgramCannotNameIt(t *testing.T) {
 		fn := call[:strings.IndexByte(call, '(')]
 		cases = append(cases, rejected{
 			name: "phrase." + fn,
-			src:  "import std::phrase\n\nfn main()\n    _ = phrase." + call + "\n}\n",
+			src:  "import std::phrase\n\nfn main()\n    _ = phrase." + call + "\nend\n",
 			want: "`phrase." + fn + "` is internal to std::phrase",
 		})
 	}

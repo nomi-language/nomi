@@ -95,7 +95,7 @@ func keyWithoutEqualityProgram(body string) string {
 		"  it: Iter<Int> = [1, 2]\n" +
 		"  _ = it\n" +
 		"  " + body + "\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"struct Feed\n  items: Iter<Int>\nend\n\n" +
 		"fn single<T>(x: T) -> Set<T>\n  %[x]\nend\n"
 }

@@ -67,7 +67,7 @@ end`, "this lambda takes no parameters, but a (Int) -> Int takes 1 parameter", o
 
 fn main()
   dbg Route.to(Route` + "`GET /c`" + `, fn -> Response{body: Body.Text("c")})
-}`, "this lambda takes no parameters, but a (Request) -> ToResponse takes 1 parameter", one, 4, 31},
+end`, "this lambda takes no parameters, but a (Request) -> ToResponse takes 1 parameter", one, 4, 31},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -113,6 +113,6 @@ end
 fn main()
   dbg apply(fn _, _ -> 7)
   dbg Route.to(Route`+"`GET /c`"+`, fn _ -> Response{body: Body.Text("c")})
-  Iter.loop(fn -> { break })
-}`))
+  Iter.loop(fn -> break)
+end`))
 }

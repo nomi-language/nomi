@@ -55,7 +55,7 @@ func TestChecker_PatternsResolveABoundTypeVariable(t *testing.T) {
   end`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := patternTypeVarPrelude + "\nfn f() -> Int\n  " + tc.arms + "\n}\n"
+			src := patternTypeVarPrelude + "\nfn f() -> Int\n  " + tc.arms + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectNoErrorsT(t, errs)
 		})
@@ -91,7 +91,7 @@ func TestChecker_PatternMismatchThroughATypeVariableIsRejected(t *testing.T) {
   end`, "tuple pattern has 3 elements but expected 2"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := patternTypeVarPrelude + "\nfn f() -> Int\n  " + tc.arms + "\n}\n"
+			src := patternTypeVarPrelude + "\nfn f() -> Int\n  " + tc.arms + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectErrorT(t, errs, tc.want)
 		})

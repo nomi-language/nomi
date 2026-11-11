@@ -145,8 +145,8 @@ end
 impl Renderer for Point
   fn render(p: Point) -> String
     "` + tag + `(${p.x},${p.y})"
-  }
-}
+  end
+end
 
 pub fn show(p: Point) -> String
   Renderer.render(p)

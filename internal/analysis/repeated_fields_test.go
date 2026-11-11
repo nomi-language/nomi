@@ -60,7 +60,7 @@ func TestRepeatedFields_RejectedAtTheSecondName(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := repeatedFieldsDecls + "fn run() -> Int\n" + tc.body + "\n}\n"
+			src := repeatedFieldsDecls + "fn run() -> Int\n" + tc.body + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			line := repeatedFieldsBodyLine + tc.line
 			var all []string
@@ -183,10 +183,10 @@ func TestRepeatedDeclaredNames_RejectedAtTheSecondName(t *testing.T) {
 // variant's field twice, at the enum's name).
 func TestRepeatedDeclaredNames_OneErrorForADerivedType(t *testing.T) {
 	src := `enum Shape
-    Rect
+    Rect {
         w: Int
         w: Int
-    end
+    }
     Dot
     Dot
 end

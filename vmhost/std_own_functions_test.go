@@ -15,7 +15,7 @@ import (
 // and a wrong assertion must fail.
 func TestSharedStdModuleTestsReachTheirOwnFunctions(t *testing.T) {
 	t.Setenv("NOMI_DEBUG_LOWERING", "1")
-	const add3 = "fn add3(a: Int, b: Int, c: Int = 100) -> Int {\n    a + b + c\n}\n\n"
+	const add3 = "fn add3(a: Int, b: Int, c: Int = 100) -> Int\n    a + b + c\nend\n\n"
 	cases := []struct{ name, src string }{
 		{"bare call in an assertion", "test \"matrix\"\n    assert encode(String.to_bytes(\"f\")) == \"66\"\nend\n"},
 		{"named arguments and a default", add3 + "test \"matrix\"\n    assert add3(1, b: 2) == 103\nend\n"},

@@ -1033,23 +1033,23 @@ func TestTestCommand_StdlibRegex(t *testing.T) {
 	testPath := filepath.Join(dir, "main_test.nomi")
 	mustWrite(t, testPath, "import\n"+
 		"  std::regex.Regex\n"+
-		"}\n\n"+
+		"end\n\n"+
 		"test \"regex literals compile and match\"\n"+
 		"  digits = Regex`\\d+`\n"+
 		"  assert Regex.pattern(digits) == `\\d+`\n"+
 		"  assert String.contains(\"room 42\", digits)\n"+
 		"  refute String.contains(\"room\", digits)\n"+
-		"}\n\n"+
+		"end\n\n"+
 		"test \"regex search helpers return Nomi shapes\"\n"+
 		"  digits = Regex`\\d+`\n"+
 		"  assert String.find(\"a12b34\", digits) == Some(\"12\")\n"+
 		"  assert String.find(\"abc\", digits) == None\n"+
 		"  assert String.find_all(\"a12b34\", digits) == [\"12\", \"34\"]\n"+
 		"  assert String.replace(\"a12b34\", digits, \"#\") == \"a#b#\"\n"+
-		"}\n\n"+
+		"end\n\n"+
 		"test \"invalid double-quoted regex literals return Err\"\n"+
 		"  assert Err(_msg) = Regex\"[\"\n"+
-		"}\n")
+		"end\n")
 	out, err := runNomi(t, cacheRoot, "test", testPath)
 	if err != nil {
 		t.Fatalf("nomi test stdlib regex: %v\nstdout/stderr:\n%s", err, out)
@@ -1069,12 +1069,12 @@ func TestTestCommand_StdlibRegex(t *testing.T) {
 	mustWrite(t, mainPath, "import\n"+
 		"  std::io\n"+
 		"  std::regex.Regex\n"+
-		"}\n\n"+
+		"end\n\n"+
 		"fn main() -> Result<Unit, String>\n"+
 		"  digits = Regex`\\d+`\n"+
 		"  io.inspect(digits)\n"+
 		"  Ok(Unit)\n"+
-		"}\n")
+		"end\n")
 	out, err = runNomi(t, cacheRoot, "run", mainPath)
 	if err != nil {
 		t.Fatalf("nomi run stdlib regex inspect: %v\nstdout/stderr:\n%s", err, out)
@@ -1089,7 +1089,7 @@ func TestTestCommand_StdlibRegex(t *testing.T) {
 	mustWrite(t, badPath, "import std::regex.Regex\n\n"+
 		"test \"an invalid backtick literal does not compile\"\n"+
 		"  assert String.contains(\"[\", Regex`[`)\n"+
-		"}\n")
+		"end\n")
 	for _, cmd := range []string{"check", "test"} {
 		out, err = runNomi(t, cacheRoot, cmd, badPath)
 		if err == nil {
@@ -1427,28 +1427,28 @@ end
 	want := `    io.replay: the transcript (-) and what main printed (+) differ
 
            + │ (empty line)
-        32   │ What is the starting balance?
-        33   │     > 500
-        34   │ Your starting balance is 500
-        35   │
-        36   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
-        37 - │ (empty line)
-        38   │     > deposit 25
-        39   │ 25 deposited, new balance is 525
-        40   │
+        31   │ What is the starting balance?
+        32   │     > 500
+        33   │ Your starting balance is 500
+        34   │
+        35   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+        36 - │ (empty line)
+        37   │     > deposit 25
+        38   │ 25 deposited, new balance is 525
+        39   │
              │   ... 3 lines match ...
-        44   │
-        45   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
-        46   │     > deposit nope
-        47 - │ nope is not a number
-        48 - │ (empty line)
-        49 - │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+        43   │
+        44   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+        45   │     > deposit nope
+        46 - │ nope is not a number
+        47 - │ (empty line)
+        48 - │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
 test result: FAILED. 0 passed, 1 failed
 `
 	// The echo writes the script as the lines the diff numbers rather than
 	// repeating it above the diff.
-	echo := "  line 30: the transcript differs from the script\n" +
-		"    assert io.replay(\"\"\" lines 32-49 \"\"\", main)\n" +
+	echo := "  line 29: the transcript differs from the script\n" +
+		"    assert io.replay(\"\"\" lines 31-48 \"\"\", main)\n" +
 		"    io.replay: the transcript"
 	if !strings.HasSuffix(out, want) || !strings.Contains(out, echo) {
 		t.Fatalf("got:\n%s\nwant it to end with:\n%s", out, want)

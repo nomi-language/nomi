@@ -171,7 +171,7 @@ func TestCallHierarchy_ConvertsThroughALineIndex(t *testing.T) {
 	b.WriteString("fn callee(n: Int) -> Int\n    n\nend\n")
 	var calls []string
 	for i := range 300 {
-		fmt.Fprintf(&b, "\nfn c%d() -> Int {\n    callee(%d)\n}\n", i, i)
+		fmt.Fprintf(&b, "\nfn c%d() -> Int\n    callee(%d)\nend\n", i, i)
 		calls = append(calls, fmt.Sprintf("c%d()", i))
 	}
 	fmt.Fprintf(&b, "\nfn all() -> Int\n    %s\nend\n", strings.Join(calls, " + "))

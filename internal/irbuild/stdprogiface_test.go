@@ -297,7 +297,7 @@ fn main()
     h: Hashable = [1, 2]
     same: Hashable = [1, 2]
     io.print(Bool.to_string(Hashable.hash(h) == Hashable.hash(same)))
-}
+end
 `, "True\nFalse\n3\nTrue\nn,a\nb|x|y\nTrue\n")
 }
 
@@ -327,7 +327,7 @@ fn main()
     io.print(Bool.to_string(x in b))
     js: List<ToJson> = [P{n: 1}, 5, "x", [True]]
     io.print(String.join(js |> Iter.map(fn j -> "${ToJson.to_json(j)}") |> Iter.to_list(), " "))
-}
+end
 `, "1,3\nTrue\n{\"n\":1} 5 \"x\" [true]\n")
 }
 
@@ -349,7 +349,7 @@ fn main()
     io.print(Bool.to_string(holds(1..3, 7)))
     m: Matcher = Regex` + "`o+`" + `
     io.print(first_match(m, "foo"))
-}
+end
 `,
 		"shapes.nomi": `import std::matcher.Matcher
 
@@ -386,7 +386,7 @@ fn main()
     n: matcher.Matcher = "o"
     io.print(Bool.to_string(matcher.Matcher.is_contained_in(n, "foo")))
     io.print(Matcher{s: "x"}.s)
-}
+end
 `, "oo\nTrue\nx\n")
 }
 

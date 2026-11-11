@@ -136,7 +136,7 @@ fn probe(box: Box, n: Int, label: String) -> Box
 		{"one field anonymous not punned", "  Struct.update(box, {n: 1})\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := preamble + tc.body + "}\n"
+			src := preamble + tc.body + "end\n"
 			if _, err := parser.Parse(lexer.Lex(src)); err != nil {
 				t.Fatalf("source did not parse (fix the fixture, not the formatter): %v", err)
 			}

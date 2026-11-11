@@ -144,13 +144,13 @@ missing: nomi-no-such-program: not found
 // against the fake, and both print what the helper does.
 func TestOSAndFakeAgree(t *testing.T) {
 	helper := helperPath(t)
-	osSrc := conformanceImports + "}\n" + fmt.Sprintf(`
+	osSrc := conformanceImports + "end\n" + fmt.Sprintf(`
 fn main() -> Result<Unit, Error>
     body(%q)
 end
 `, helper) + strings.Replace(conformanceBody, "fn body(helper: String)", "fn body(helper: String) -> Result<Unit, Error>", 1)
 
-	fakeSrc := conformanceImports + "    std::process_testing.{self, Answer}\n}\n" + fmt.Sprintf(`
+	fakeSrc := conformanceImports + "    std::process_testing.{self, Answer}\nend\n" + fmt.Sprintf(`
 fn main() -> Result<Unit, Error>
     helper = %q
     a = fn args: List<String>, stdout: String -> Answer{program: helper, args: Some(["nomi-process-helper", ..args]), stdout:}

@@ -164,7 +164,7 @@ end
 	if err == nil {
 		t.Fatal("expected parse error")
 	}
-	if got := err.Error(); got != "line 2, col 3: interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body" {
+	if got := err.Error(); got != "line 2, col 3: interface implementations are written as `impl Iface for Type` blocks outside the type body" {
 		t.Fatalf("unexpected error: %s", got)
 	}
 }
@@ -173,7 +173,9 @@ func TestLowerDerives_StructFnItemsAreParseErrors(t *testing.T) {
 	_, err := parser.Parse(lexer.Lex(`struct Dog
   name: String
 
-  fn rename(d: Dog, n: String) -> Dog { Dog{name: n} }
+  fn rename(d: Dog, n: String) -> Dog
+    Dog{name: n}
+  end
 end
 `))
 	if err == nil {
@@ -291,7 +293,7 @@ end
 }
 
 func TestLowerDerives_ExternTypeBodyIsParseError(t *testing.T) {
-	_, err := parser.Parse(lexer.Lex(`pub host type List<T>
+	_, err := parser.Parse(lexer.Lex(`pub host type List<T> {
   pub fn first(xs: List<T>) -> T
     panic("x")
   end

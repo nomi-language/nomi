@@ -10,19 +10,19 @@ func TestFormat_PipeStageKeepsItsParentheses(t *testing.T) {
 	for name, src := range map[string]string{
 		"one line": "fn main()\n" +
 			"    xs = [1, 2] |> (Iter.to_list())\n" +
-			"}\n",
+			"end\n",
 		"across lines": "fn main()\n" +
 			"    xs =\n" +
 			"        [1, 2]\n" +
 			"        |> (Iter.to_list())\n" +
 			"        |> Iter.count()\n" +
-			"}\n",
+			"end\n",
 		"under try": "fn main()\n" +
 			"    xs = \" 4 \" |> (String.to_int())?\n" +
-			"}\n",
+			"end\n",
 		"under unwrap": "fn main()\n" +
 			"    xs = \" 4 \" |> (String.to_int())!\n" +
-			"}\n",
+			"end\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, err := Format(src)

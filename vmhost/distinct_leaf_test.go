@@ -211,10 +211,10 @@ fn main()
     io.inspect([a, b] |> Iter.map(fn W(z) -> z) |> Iter.to_list())
     io.inspect(Holder.W(` + c.v1 + `))
     io.inspect(
-        case Holder.W(` + c.v2 + `) {
+        case Holder.W(` + c.v2 + `)
             Holder.W(h) -> h
             Holder.Other -> ` + c.v1 + `
-        }
+        end
     )
     io.inspect(S{w: a})
 `)
@@ -239,7 +239,7 @@ fn main()
 			if has("Display") {
 				src.WriteString("    io.print(\"${m}\")\n")
 			}
-			src.WriteString("}\n")
+			src.WriteString("end\n")
 			if got := runDistinctLeaf(t, src.String()); got != c.want {
 				t.Fatalf("output\n%s\nwant\n%s\nprogram:\n%s", got, c.want, src.String())
 			}

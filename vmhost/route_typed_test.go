@@ -44,7 +44,7 @@ fn main()
     io.print(Route.path_with(page, {name: "ann b/c?", n: 2}))
     io.print(Route.path_with(Route` + "`GET /files/{rest...}`" + `, {rest: "a b/c"}))
     io.print(Route.path(Route` + "`GET example.com/about/{$}`" + `))
-}
+end
 `
 	var out strings.Builder
 	p, err := LoadSource("main", src)
@@ -211,7 +211,7 @@ func TestRouteLiteral_ParametersMatchTheWildcards(t *testing.T) {
 		{`    r: Route<Unit> = "GET /users/{id}"`, "`Route` literal \"GET /users/{id}\" is invalid: the pattern has `{id}`, and a `Route` has no parameters; a route with them goes to `Route.path_with` or `Route.to_with`", 34},
 		{`    r: Route<{id: Bool}> = "GET /flags/{id}"`, "a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`", 29},
 	} {
-		src := "import\n    std::http.Route\n    std::io\n    std::uuid.Uuid\nend\n\nfn main()\n    _ = Uuid.nil()\n" + c.line + "\n    io.print(r)\n}\n"
+		src := "import\n    std::http.Route\n    std::io\n    std::uuid.Uuid\nend\n\nfn main()\n    _ = Uuid.nil()\n" + c.line + "\n    io.print(r)\nend\n"
 		ds := literalDiagnostics(t, src)
 		if len(ds) != 1 {
 			t.Fatalf("%s: %d diagnostics, want 1: %v", c.line, len(ds), ds)
@@ -233,7 +233,7 @@ func TestRouteLiteral_WrongPickNamesTheOtherFunction(t *testing.T) {
 		{`    _ = Route.to(r, fn _ -> Response{})`, "this route has parameters, `{id: String}`; use `Route.to_with(route, fn request, params -> ...)` to hand them to the handler"},
 		{`    _ = Route.to_with(Route` + "`GET /a`" + `, fn _ -> Response{})` + "\n    _ = Route.path_with(r, {id: \"7\"})", "this route has no parameters; use `Route.to(route, fn request -> ...)`, whose handler takes only the request"},
 	} {
-		src := "import std::http.{Response, Route}\n\nfn main()\n    r = Route`GET /users/{id}`\n    _ = Response{}\n" + c.line + "\n}\n"
+		src := "import std::http.{Response, Route}\n\nfn main()\n    r = Route`GET /users/{id}`\n    _ = Response{}\n" + c.line + "\nend\n"
 		ds := literalDiagnostics(t, src)
 		if len(ds) != 1 {
 			t.Fatalf("%s: %d diagnostics, want 1: %v", c.line, len(ds), ds)
@@ -329,7 +329,7 @@ fn main()
     io.print(serve(Method.Get, "/todos/x").status)
     io.print(Response.text(serve(Method.Get, "/names/x")))
     io.print(Response.text(serve(Method.Get, "/n/21")))
-}
+end
 `
 	var out strings.Builder
 	p, err := LoadSource("main", src)
@@ -358,7 +358,7 @@ func TestRouteLiteral_ArgumentRefusesAHandlerOfOtherFields(t *testing.T) {
 	} {
 		src := "import std::http.{Body, Request, Response, Route}\n\n" +
 			"fn update(_: Request, item: {id: Int}) -> Response\n    Response{body: Body.Text(\"${item.id}\")}\nend\n\n" +
-			"fn main()\n    _ = Route.to_with(" + c.arg + ", update)\n}\n"
+			"fn main()\n    _ = Route.to_with(" + c.arg + ", update)\nend\n"
 		ds := literalDiagnostics(t, src)
 		if len(ds) != 1 {
 			t.Fatalf("%s: %d diagnostics, want 1: %v", c.arg, len(ds), ds)

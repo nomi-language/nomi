@@ -355,10 +355,26 @@ func TestFormat_StatementSpacingMeasuresFromTheBlockIndent(t *testing.T) {
 	if len(call) != 91 {
 		t.Fatalf("the call is %d columns, want 91", len(call))
 	}
-	shallow := "fn f() -> Int\n    a = 1\n    " + call + "\n    total\n}\n"
+	shallow := "fn f() -> Int\n" +
+		"    a = 1\n" +
+		"    " + call + "\n" +
+		"    total\n" +
+		"end\n"
 	formatsTo(t, shallow, shallow)
 
-	deep := "fn f(x: Int) -> Int\n    if x > 0 then\n        if x > 1 then\n            a = 1\n            " + call + "\n            total\n        } else {\n            0\n        }\n    } else {\n        0\n    }\n}\n"
+	deep := "fn f(x: Int) -> Int\n" +
+		"    if x > 0 then\n" +
+		"        if x > 1 then\n" +
+		"            a = 1\n" +
+		"            " + call + "\n" +
+		"            total\n" +
+		"        else\n" +
+		"            0\n" +
+		"        end\n" +
+		"    else\n" +
+		"        0\n" +
+		"    end\n" +
+		"end\n"
 	broken := strings.Join([]string{
 		"            total = Int.max(",
 		"                first_value_with_a_long_name,",
@@ -366,7 +382,21 @@ func TestFormat_StatementSpacingMeasuresFromTheBlockIndent(t *testing.T) {
 		"                third_value_n,",
 		"            )",
 	}, "\n")
-	want := "fn f(x: Int) -> Int\n    if x > 0 then\n        if x > 1 then\n            a = 1\n\n" + broken + "\n\n            total\n        } else {\n            0\n        }\n    } else {\n        0\n    }\n}\n"
+	want := "fn f(x: Int) -> Int\n" +
+		"    if x > 0 then\n" +
+		"        if x > 1 then\n" +
+		"            a = 1\n" +
+		"\n" +
+		broken + "\n" +
+		"\n" +
+		"            total\n" +
+		"        else\n" +
+		"            0\n" +
+		"        end\n" +
+		"    else\n" +
+		"        0\n" +
+		"    end\n" +
+		"end\n"
 	formatsTo(t, deep, want)
 }
 

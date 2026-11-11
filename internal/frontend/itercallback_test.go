@@ -57,7 +57,7 @@ func TestIterCallback_AFoldTakesItsStartingValueAsAnArgument(t *testing.T) {
 end
 
 fn step(n: Int) -> Int
-  if n > 3 { break n }
+  if n > 3 then break n
   n + 1
 end
 
@@ -79,7 +79,7 @@ fn main()
     break
 end)`, "a stateless `Iter.loop` takes no starting state"},
 	} {
-		err := checkSource(t, prelude+c.src+"\n}\n")
+		err := checkSource(t, prelude+c.src+"\nend\n")
 		if err == nil {
 			t.Errorf("%s: admitted", c.src)
 			continue
@@ -103,7 +103,7 @@ end)`, "a stateless `Iter.loop` takes no starting state"},
 		"_ = Iter.loop(0, fn n ->\n    if n > 3 then break n\n    n + 1\n  end)",
 		"Iter.loop(fn ->\n    break\nend)",
 	} {
-		if err := checkSource(t, prelude+good+"\n}\n"); err != nil {
+		if err := checkSource(t, prelude+good+"\nend\n"); err != nil {
 			t.Errorf("%s: the front end rejects it: %v", good, err)
 		}
 	}

@@ -106,8 +106,8 @@ func TestFullPath_TypesLiteralsPatterns(t *testing.T) {
 		"    case p\n" +
 		"        db::schema.Kind.Active -> 1\n" +
 		"        _ -> 2\n" +
-		"    }\n" +
-		"}\n"
+		"    end\n" +
+		"end\n"
 	nodes := parse(t, src)
 	var quals []*ast.QualifiedType
 	ast.Inspect(nodes[0], func(n ast.Node) bool {

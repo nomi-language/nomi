@@ -151,11 +151,11 @@ func TestSyntaxErrorStillRefusedByRunAndCheck(t *testing.T) {
 	const halfTyped = "fn compute(n: Int) -> Int\n" +
 		"  total = n * 2\n" +
 		"  f = fn x -> n + \n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"fn main()\n" +
 		"  io.print(\"hi\")\n" +
-		"}\n"
+		"end\n"
 	_, parseErr := parser.Parse(lexer.Lex(halfTyped))
 	if parseErr == nil {
 		t.Fatal("the fixture is supposed to have a syntax error; it parsed cleanly")
@@ -184,11 +184,11 @@ func TestSyntaxErrorStillRefusedByRunAndCheck(t *testing.T) {
 		"fn compute(n: Int) -> Int\n" +
 		"  f = fn x: Int -> n + x\n" +
 		"  f(2)\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"fn main()\n" +
 		"  io.print(\"hi\")\n" +
-		"}\n"
+		"end\n"
 	if err := loadEntry(t, control); err != nil {
 		t.Fatalf("the control fixture must load: %v", err)
 	}
@@ -237,9 +237,9 @@ func TestUserImplForAPrimitiveIsADuplicateOfStdlibs(t *testing.T) {
 			if c.iface == "Hashable" {
 				params = "a: " + c.recv
 			}
-			src := "impl " + c.iface + " for " + c.recv + " {\n" +
-				"  fn " + c.method + "(" + params + ") -> " + c.ret + " { " + c.body + " }\n" +
-				"}\n\nfn main()\n  Unit\nend\n"
+			src := "impl " + c.iface + " for " + c.recv + "\n" +
+				"  fn " + c.method + "(" + params + ") -> " + c.ret + "\n    " + c.body + "\n  end\n" +
+				"end\n\nfn main()\n  Unit\nend\n"
 			err := checkEntry(t, src)
 			if err == nil {
 				t.Fatalf("impl %s for %s was ACCEPTED; it silently takes %s's dispatch slot, so "+
@@ -291,13 +291,13 @@ func TestExternStdImplsCannotBeReplaced(t *testing.T) {
 			name: "Hashable for String, whose std impl is a host fn",
 			src: "impl Hashable for String\n" +
 				"  fn hash(_s: String) -> Int\n      0\n  end\n" +
-				"}\n\nfn main()\n  Unit\nend\n",
+				"end\n\nfn main()\n  Unit\nend\n",
 		},
 		{
 			name: "Display for Int, same shape and a silent override",
 			src: "impl Display for Int\n" +
 				"  fn to_string(_n: Int) -> String\n      \"SHADOWED\"\n  end\n" +
-				"}\n\nfn main()\n  Unit\nend\n",
+				"end\n\nfn main()\n  Unit\nend\n",
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -321,9 +321,9 @@ func TestImplCollisionAnchorsAtAPositionTheUserCanOpen(t *testing.T) {
 	for _, recv := range []string{"Int", "Bool", "Float"} {
 		t.Run(recv, func(t *testing.T) {
 			src := "import\n  std::io\nend\n\n" +
-				"impl Equatable for " + recv + " {\n" +
-				"  fn equal(a: " + recv + ", b: " + recv + ") -> Bool { False }\n" +
-				"}\n" +
+				"impl Equatable for " + recv + "\n" +
+				"  fn equal(a: " + recv + ", b: " + recv + ") -> Bool\n    False\n  end\n" +
+				"end\n" +
 				"fn main()\n  io.print(\"x\")\nend\n"
 			err := checkEntry(t, src)
 			if err == nil {

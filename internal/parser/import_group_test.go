@@ -35,7 +35,7 @@ func TestGroupedImportPath_IsAnErrorAtTheBrace(t *testing.T) {
 		}
 		e := errs[0]
 		hint := "to import several files, list each in an import block:\nimport\n    " +
-			strings.Join(tc.block, "\n    ") + "\n}"
+			strings.Join(tc.block, "\n    ") + "\nend"
 		if e.Line != tc.line || e.Col != tc.col || e.Message != msg || len(e.Hints) != 1 || e.Hints[0] != hint {
 			t.Errorf("%q: got %d:%d %q hints %q\nwant %d:%d %q hint %q", tc.src, e.Line, e.Col, e.Message, e.Hints, tc.line, tc.col, msg, hint)
 		}
@@ -65,7 +65,7 @@ func TestNestedImportList_IsAnErrorAtTheInnerBrace(t *testing.T) {
 		}
 		e := errs[0]
 		hint := "give each entry its own line in an import block:\nimport\n    " +
-			strings.Join(tc.block, "\n    ") + "\n}"
+			strings.Join(tc.block, "\n    ") + "\nend"
 		if e.Line != tc.line || e.Col != tc.col || e.Message != msg || len(e.Hints) != 1 || e.Hints[0] != hint {
 			t.Errorf("%q: got %d:%d %q hints %q\nwant %d:%d %q hint %q", tc.src, e.Line, e.Col, e.Message, e.Hints, tc.line, tc.col, msg, hint)
 		}

@@ -15,14 +15,14 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// The shape of a puzzle of square pieces: taller than wide, square, or
 /// wider than tall.
-pub enum Format {
+pub enum Format
     Portrait
     Square
     Landscape
-}
+end
 
 /// Everything about a jigsaw puzzle.
-pub struct Jigsaw {
+pub struct Jigsaw
     pieces: Int
     border: Int
     inside: Int
@@ -30,10 +30,10 @@ pub struct Jigsaw {
     columns: Int
     aspect_ratio: Float
     format: Format
-}
+end
 
 /// What is known about a puzzle: any of its parts, each `None` when unknown.
-pub struct Clues {
+pub struct Clues
     pieces: Maybe<Int> = None
     border: Maybe<Int> = None
     inside: Maybe<Int> = None
@@ -41,58 +41,58 @@ pub struct Clues {
     columns: Maybe<Int> = None
     aspect_ratio: Maybe<Float> = None
     format: Maybe<Format> = None
-}
+end
 
 /// Why the clues do not describe exactly one puzzle.
-pub enum Error {
+pub enum Error
     InsufficientData
     ContradictoryData
-}
+end
 
 /// The one puzzle `clues` describe: `InsufficientData` when more than one
 /// fits them, and `ContradictoryData` when none does.
 //! assert jigsaw_data({pieces: Some(6), rows: Some(3)}) |> Result.map(.columns) == Ok(2)
 //
-pub fn jigsaw_data(clues: Clues) -> Result<Jigsaw, Error> {
-    Some(rows) = row_candidates(clues) else { return Err(.InsufficientData) }
+pub fn jigsaw_data(clues: Clues) -> Result<Jigsaw, Error>
+    Some(rows) = row_candidates(clues) else return Err(.InsufficientData)
 
-    Some(columns_for) = column_rule(clues) else { return Err(.InsufficientData) }
+    Some(columns_for) = column_rule(clues) else return Err(.InsufficientData)
 
     fitting =
         rows
-        |> Iter.flat_map(fn rows -> {
+        |> Iter.flat_map(fn rows ->
             columns_for(rows)
             |> Iter.filter(&(&1 >= 1))
             |> Iter.map(&puzzle(rows, &1))
-        })
+        end)
         |> Iter.filter(&fits(clues, &1))
         |> Iter.take(2)
         |> Iter.to_list()
 
-    case fitting {
+    case fitting
         [] -> Err(.ContradictoryData)
         [jigsaw] -> Ok(jigsaw)
         _ -> Err(.InsufficientData)
-    }
-}
+    end
+end
 
 /// The puzzle of `rows` rows and `columns` columns.
-fn puzzle(rows: Int, columns: Int) -> Jigsaw {
+fn puzzle(rows: Int, columns: Int) -> Jigsaw
     pieces = rows * columns
     inside = Int.max(rows - 2, 0) * Int.max(columns - 2, 0)
     aspect_ratio = Int.to_float(columns) / Int.to_float(rows)
 
-    format = case Int.compare(columns, rows) {
+    format = case Int.compare(columns, rows)
         .Less -> Format.Portrait
         .Equal -> .Square
         .Greater -> .Landscape
-    }
+    end
 
     {pieces:, border: pieces - inside, inside:, rows:, columns:, aspect_ratio:, format:}
-}
+end
 
 /// Whether `jigsaw` agrees with every part `clues` knows.
-fn fits(clues: Clues, jigsaw: Jigsaw) -> Bool {
+fn fits(clues: Clues, jigsaw: Jigsaw) -> Bool
     counts_agree =
         [
             (clues.pieces, jigsaw.pieces),
@@ -109,18 +109,18 @@ fn fits(clues: Clues, jigsaw: Jigsaw) -> Bool {
     )
 
     counts_agree and ratio_agrees and agrees(clues.format, jigsaw.format)
-}
+end
 
 /// Whether `actual` is the `known` value, when there is one.
-fn agrees<T>(known: Maybe<T>, actual: T) -> Bool where T: Equatable {
+fn agrees<T>(known: Maybe<T>, actual: T) -> Bool where T: Equatable
     Iter.all_match(known, &(&1 == actual))
-}
+end
 
 /// The row counts worth trying: the known one, or every count up to a bound
 /// that a known part sets. `None` when nothing bounds the rows, so that
 /// endlessly many puzzles fit.
-fn row_candidates(clues: Clues) -> Maybe<List<Int>> {
-    case clues {
+fn row_candidates(clues: Clues) -> Maybe<List<Int>>
+    case clues
         {rows: Some(rows)} ->
             Some([rows])
 
@@ -141,28 +141,24 @@ fn row_candidates(clues: Clues) -> Maybe<List<Int>> {
 
         _ ->
             None
-    }
-}
+    end
+end
 
-fn up_to(bound: Int) -> List<Int> {
+fn up_to(bound: Int) -> List<Int>
     Iter.to_list(1..=bound)
-}
+end
 
 /// How the first known part that settles the columns gives them for a
 /// puzzle of so many rows, or `None` when no known part settles them.
-fn column_rule(clues: Clues) -> Maybe<(Int) -> List<Int>> {
-    case clues {
+fn column_rule(clues: Clues) -> Maybe<(Int) -> List<Int>>
+    case clues
         {columns: Some(columns)} ->
             Some(fn _rows -> [columns])
 
         {pieces: Some(pieces)} ->
-            Some(fn rows -> {
-                if pieces % rows == 0 {
-                    [pieces / rows]
-                } else {
-                    []
-                }
-            })
+            Some(fn rows ->
+                if pieces % rows == 0 then [pieces / rows] else []
+            end)
 
         {aspect_ratio: Some(ratio)} ->
             Some(fn rows -> Iter.to_list(nearest(Int.to_float(rows) * ratio)))
@@ -171,37 +167,37 @@ fn column_rule(clues: Clues) -> Maybe<(Int) -> List<Int>> {
             Some(fn rows -> [rows])
 
         {border: Some(border)} ->
-            Some(fn rows -> {
-                if rows == 1 {
+            Some(fn rows ->
+                if rows == 1 then
                     [border]
-                } else {
+                else
                     [(border + 4) / 2 - rows]
-                }
-            })
+                end
+            end)
 
         {inside: Some(inside)} ->
-            Some(fn rows -> {
-                if rows > 2 and inside % (rows - 2) == 0 {
+            Some(fn rows ->
+                if rows > 2 and inside % (rows - 2) == 0 then
                     [inside / (rows - 2) + 2]
-                } else {
+                else
                     []
-                }
-            })
+                end
+            end)
 
         _ ->
             None
-    }
-}
+    end
+end
 
 /// The whole number nearest `x`.
-fn nearest(x: Float) -> Maybe<Int> {
+fn nearest(x: Float) -> Maybe<Int>
     x |> Float.round() |> Float.to_int()
-}
+end
 
 // FILE: piecing_it_together_test.nomi
 import piecing_it_together.{Clues, Jigsaw, jigsaw_data}
 
-test "jigsaw data" {
+test "jigsaw data"
     cases: List<(String, Clues, Jigsaw)> = [
         (
             "1000 pieces puzzle with 1.6 aspect ratio",
@@ -270,22 +266,22 @@ test "jigsaw data" {
         ),
     ]
 
-    subtests cases, (description, clues, expected), description {
+    subtests cases, (description, clues, expected), description
         assert jigsaw_data(clues) == Ok(expected)
-    }
-}
+    end
+end
 
-test "puzzle with insufficient data" {
+test "puzzle with insufficient data"
     clues = Clues{pieces: Some(1500), format: Some(.Landscape)}
 
     assert jigsaw_data(clues) == Err(.InsufficientData)
-}
+end
 
-test "puzzle with contradictory data" {
+test "puzzle with contradictory data"
     clues = Clues{rows: Some(100), columns: Some(1000), format: Some(.Square)}
 
     assert jigsaw_data(clues) == Err(.ContradictoryData)
-}
+end
 ```
 <!-- expect
 ok jigsaw data (5 cases)

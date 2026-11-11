@@ -19,8 +19,8 @@ func TestTypedLiteral_BacktickLiteralHasTheHandlersOkType(t *testing.T) {
 		"  case (b, c)\n" +
 		"    (Ok(x), Ok(_)) -> [a, x]\n" +
 		"    _ -> [a]\n" +
-		"  }\n" +
-		"}\n"
+		"  end\n" +
+		"end\n"
 	if errs := checkTypedLiteralSource(src); len(errs) != 0 {
 		t.Fatalf("the literals' types are rejected: %v", errs)
 	}
@@ -28,7 +28,7 @@ func TestTypedLiteral_BacktickLiteralHasTheHandlersOkType(t *testing.T) {
 		"  a: Result<Regex<Unit>, String> = Regex`\\d+`\n",
 		"  a: Regex<Unit> = Regex\"\\\\d+\"\n",
 	} {
-		src := "import std::regex.Regex\n\nfn f() -> Unit\n" + mistyped + "  _ = a\n}\n"
+		src := "import std::regex.Regex\n\nfn f() -> Unit\n" + mistyped + "  _ = a\nend\n"
 		if errs := checkTypedLiteralSource(src); len(errs) == 0 {
 			t.Errorf("%q is admitted", strings.TrimSpace(mistyped))
 		}
@@ -42,7 +42,7 @@ func TestTypedLiteral_TryOnBacktickLiteralIsRejectedWithHint(t *testing.T) {
 	for _, line := range []string{
 		"  digits = Regex`\\d+`?\n",
 	} {
-		src := "import std::regex.Regex\n\nfn f() -> Result<Regex<Unit>, String>\n" + line + "  Ok(digits)\n}\n"
+		src := "import std::regex.Regex\n\nfn f() -> Result<Regex<Unit>, String>\n" + line + "  Ok(digits)\nend\n"
 		errs := checkTypedLiteralSource(src)
 		var found *analysis.TypeError
 		for i := range errs {

@@ -15,36 +15,36 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// One post as it is stored: its id and its parent's id. The root's parent
 /// is itself.
-pub struct Record {
+pub struct Record
     id: Int
     parent: Int
-}
+end
 
 /// A post and its replies, ordered by id.
-pub struct Node {
+pub struct Node
     id: Int
     children: List<Node> = []
-}
+end
 
 /// Why the records do not make a tree.
-pub enum Error {
+pub enum Error
     RootHasParent
     InvalidRecord
-}
+end
 
-impl Display for Error {
-    fn to_string(error: Error) -> String {
-        case error {
+impl Display for Error
+    fn to_string(error: Error) -> String
+        case error
             .RootHasParent -> "node parent_id should be smaller than its record_id"
             .InvalidRecord -> "record id is invalid or out of order"
-        }
-    }
-}
+        end
+    end
+end
 
 /// The tree of `records`, in any order, or `None` for no records. The ids
 /// must be 0 to one less than the number of records, each once; the root,
 /// 0, is its own parent, and every other record's parent has a lower id.
-pub fn build_tree(records: List<Record>) -> Result<Maybe<Node>, Error> {
+pub fn build_tree(records: List<Record>) -> Result<Maybe<Node>, Error>
     sorted = Iter.sort_by(records, .id)
 
     ids_in_order =
@@ -52,9 +52,9 @@ pub fn build_tree(records: List<Record>) -> Result<Maybe<Node>, Error> {
         |> Iter.with_index()
         |> Iter.all_match(fn (index, record) -> record.id == index)
 
-    if not ids_in_order { return Err(.InvalidRecord) }
+    if not ids_in_order then return Err(.InvalidRecord)
 
-    case sorted {
+    case sorted
         [] ->
             Ok(None)
 
@@ -66,26 +66,26 @@ pub fn build_tree(records: List<Record>) -> Result<Maybe<Node>, Error> {
 
         [_root, ..rest] ->
             Ok(Some(node(0, Iter.group_by(rest, .parent))))
-    }
-}
+    end
+end
 
 /// The node `id` with its replies, from each parent's child records in id
 /// order.
-fn node(id: Int, children: Map<Int, List<Record>>) -> Node {
+fn node(id: Int, children: Map<Int, List<Record>>) -> Node
     replies = Map.get(children, id) |> Maybe.with_default([])
 
     {id:, children: replies |> Iter.map(&node(&1.id, children)) |> Iter.to_list()}
-}
+end
 
 // FILE: tree_building_test.nomi
 import tree_building.{self, Node, Record}
 
 /// A node with no replies.
-fn leaf(id: Int) -> Node {
+fn leaf(id: Int) -> Node
     {id:}
-}
+end
 
-test "build tree" {
+test "build tree"
     cases: List<(String, List<Record>, Maybe<Node>)> = [
         ("empty list", [], None),
         ("single record", [{id: 0, parent: 0}], Some(leaf(0))),
@@ -144,12 +144,12 @@ test "build tree" {
         ),
     ]
 
-    subtests cases, (description, records, expected), description {
+    subtests cases, (description, records, expected), description
         assert tree_building.build_tree(records) == Ok(expected)
-    }
-}
+    end
+end
 
-test "invalid records" {
+test "invalid records"
     cases: List<(String, List<Record>, String)> = [
         (
             "one root node and has parent",
@@ -214,11 +214,11 @@ test "invalid records" {
         ),
     ]
 
-    subtests cases, (description, records, message), description {
+    subtests cases, (description, records, message), description
         assert Err(error) = tree_building.build_tree(records)
         assert "${error}" == message
-    }
-}
+    end
+end
 ```
 <!-- expect
 ok build tree (7 cases)

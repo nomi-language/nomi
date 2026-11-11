@@ -116,7 +116,7 @@ func TestParseCapture_Errors(t *testing.T) {
 		{"f = & \"id ${&1}\"", "a capture's `&` is written against its body, with no space"},
 		{"f = &'a'", "a capture is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)` or `&(&1 > 2)`"},
 		{"f = &-1", "a capture is `&` and a call, a parenthesized expression or a literal"},
-		{"f = &{ &1 }", "a capture is `&` and a call, a parenthesized expression or a literal"},
+		{"f = &begin\n    &1\nend", "a capture is `&` and a call, a parenthesized expression or a literal"},
 		{"f = &True", "a capture is `&` and a call, a parenthesized expression or a literal"},
 		{"f = &\"a\".length", "a capture is `&` and a call, a parenthesized expression or a literal"},
 	} {

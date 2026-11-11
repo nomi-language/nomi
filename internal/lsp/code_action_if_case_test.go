@@ -1,6 +1,7 @@
 package lsp
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -48,7 +49,7 @@ func ifCaseRoundTrip(t *testing.T, src, there, back string) {
 	if there == toIfElse {
 		kw = "if"
 	}
-	at += strings.Index(mid[at:], kw+" ")
+	at += regexp.MustCompile(`\b` + kw + `[ \n]`).FindStringIndex(mid[at:])[0]
 	again := checkRefactor(t, mid[:at]+"‸"+mid[at:], back, protocol.CodeActionKindRefactorRewrite)
 	if again != clean {
 		t.Errorf("round trip:\n%s\nvia:\n%s\nback:\n%s", clean, mid, again)
@@ -58,7 +59,7 @@ func ifCaseRoundTrip(t *testing.T, src, there, back string) {
 func TestIfCase_ChainToSubjectlessCase(t *testing.T) {
 	src := fnMain(`x = 3
 
-label = ‸if x > 10
+label = ‸if x > 10 then
     "big"
 else if x > 0 then
     "positive"
@@ -105,7 +106,7 @@ func TestIfCase_RoundTrips(t *testing.T) {
 	cases := map[string]struct{ src, there, back string }{
 		"chain": {fnMain(`x = 3
 
-‸if x > 10
+‸if x > 10 then
     io.print("big")
 else if x > 0 then
     io.print("positive")
@@ -126,16 +127,17 @@ label = ‸case
         y = x * 2
         "big ${y}"
 
-    _ -> "small"
+    _ ->
+        "small"
 end
 
 io.print(label)`), toIfElse, toCase},
 		"unit no else": {fnMain(`x = 3
 
-‸if x > 10 { io.print("big") }`), toCase, toIfElse},
+‸if x > 10 then io.print("big")`), toCase, toIfElse},
 		"pattern if": {fnMain(`m = Some(3)
 
-n = ‸if Some(v) = m { v } else { 0 }
+n = ‸if Some(v) = m then v else 0
 
 io.print(n)`), toCase, toIfElse},
 		"pattern case": {fnMain(`m = Some(3)
@@ -148,11 +150,11 @@ end
 io.print(n)`), toIfElse, toCase},
 		"pattern if unit": {fnMain(`m = Some(3)
 
-‸if Some(v) = m { io.print(v) }`), toCase, toIfElse},
+‸if Some(v) = m then io.print(v)`), toCase, toIfElse},
 		"pattern if else if": {fnMain(`m = Some(3)
 x = 2
 
-n = ‸if Some(v) = m
+n = ‸if Some(v) = m then
     v
 else if x > 1 then
     x
@@ -172,7 +174,7 @@ end
 io.print(label)`), toIfElse, "Convert to case on 'n'"},
 		"literal string field": {fnMainAfter("struct P\n    name: String\nend\n\n", `p = P{name: "a"}
 
-‸if p.name == "a"
+‸if p.name == "a" then
     io.print(1)
 else if p.name == "b" then
     io.print(2)
@@ -182,14 +184,14 @@ end`), "Convert to case on 'p.name'", toIfElse},
 Iter.each(xs, fn x ->
     y = x + 1
 
-    ‸if y > 1 { io.print(x) } else { io.print(0) }
+    ‸if y > 1 then io.print(x) else io.print(0)
 end)`), toCase, toIfElse},
 		"control flow arms": {fnMain(`xs = [1, 2, 3]
 
 Iter.each(xs, fn x ->
     y = x + 1
 
-    ‸if y == 2 { continue } else { io.print(x) }
+    ‸if y == 2 then continue else io.print(x)
 end)`), toCase, toIfElse},
 	}
 	for name, c := range cases {
@@ -200,7 +202,7 @@ end)`), toCase, toIfElse},
 func TestIfCase_LiteralChainToCase(t *testing.T) {
 	src := fnMain(`n = 2
 
-label = ‸if n == 1
+label = ‸if n == 1 then
     "one"
 else if n == -2 then
     "minus two"
@@ -251,7 +253,7 @@ func TestIfCase_NestedInArm(t *testing.T) {
 m = Some(1)
 
 label = case m
-    Some(v) -> ‸if v > x { "more" } else { "less" }
+    Some(v) -> ‸if v > x then "more" else "less"
     None -> "none"
 end
 
@@ -266,7 +268,8 @@ label = case m
             _ -> "less"
         end
 
-    None -> "none"
+    None ->
+        "none"
 end
 
 io.print(label)`))
@@ -277,7 +280,7 @@ func TestIfCase_ElseIfRungHeaderConvertsWholeChain(t *testing.T) {
 
 label = if x > 10 then
     "big"
-} el‸se if x > 0 {
+el‸se if x > 0 then
     "positive"
 else
     "other"
@@ -298,7 +301,7 @@ io.print(label)`))
 func TestIfCase_CommentsKept(t *testing.T) {
 	src := fnMain(`x = 3
 
-label = ‸if x > 10
+label = ‸if x > 10 then
     // large
     "big"
 else
@@ -390,7 +393,7 @@ io.print(label)`),
 		"pattern rung later": fnMain(`x = 3
 m = Some(1)
 
-label = ‸if x > 1
+label = ‸if x > 1 then
     "a"
 else if Some(v) = m then
     "${v}"
@@ -422,7 +425,7 @@ func TestIfCase_LiteralCaseNeedsOneSubject(t *testing.T) {
 	actions, _ := refactorActions(t, s, fnMain(`a = 1
 b = 2
 
-label = ‸if a == 1
+label = ‸if a == 1 then
     "x"
 else if b == 2 then
     "y"
@@ -467,7 +470,7 @@ end
 io.print(label)`)
 	assertFormatted(t, src)
 	got := checkRefactor(t, src, toIfElse, protocol.CodeActionKindRefactorRewrite)
-	if !strings.Contains(got, "if p == (P{x: 1}) then") {
+	if !strings.Contains(got, "if p == P{x: 1} then") {
 		t.Fatalf("the condition did not keep its literal:\n%s", got)
 	}
 }

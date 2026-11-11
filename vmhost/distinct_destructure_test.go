@@ -60,7 +60,7 @@ func TestDistinctDestructuring_TheInnerTypesNameDoesNotUnwrap(t *testing.T) {
 		{"Int(balance)", "to get the Int inside, destructure the Balance: `Balance(n) = balance`"},
 		{"balance |> Int()", "to get the Int inside, destructure the Balance: `Balance(n) = balance`"},
 	} {
-		src := "type Balance Int\n\nfn main()\n    balance = Balance(42)\n    _ = " + tc.expr + "\n}\n"
+		src := "type Balance Int\n\nfn main()\n    balance = Balance(42)\n    _ = " + tc.expr + "\nend\n"
 		_, err := vmhost.LoadSource("main.nomi", src)
 		if err == nil {
 			t.Fatalf("%s: the front end accepts it", tc.expr)

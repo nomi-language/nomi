@@ -55,7 +55,7 @@ func TestParse_EnumVariant_TrailingComment(t *testing.T) {
 		{"paren payload", "enum Op\n    Add(Int) // a\n    Sub(Int)\nend\n", []string{"// a", ""}},
 		{"generic and function payloads", "enum Op<T>\n    A Maybe<T> // a\n    B (T) -> T // b\nend\n", []string{"// a", "// b"}},
 		{"struct payload", "enum Shape\n    Rect {w: Int, h: Int} // r\n    Circle {r: Int} // c\nend\n", []string{"// r", "// c"}},
-		{"multi-line struct payload", "enum Shape\n    Rect\n        w: Int\n    end // r\n    Dot\nend\n", []string{"// r", ""}},
+		{"multi-line struct payload", "enum Shape\n    Rect {\n        w: Int\n    } // r\n    Dot\nend\n", []string{"// r", ""}},
 		{"embeds", "enum E\n    A // a\n    embeds P // p\nend\n", []string{"// a", "// p"}},
 		{"semicolon", "enum Op\n    A\n    B // b\nend\n", []string{"", "// b"}},
 		{"doc comment", "enum Op\n    /// doc\n    A // a\n    B\nend\n", []string{"// a", ""}},
@@ -81,7 +81,7 @@ func TestParse_EnumVariant_TrailingComment(t *testing.T) {
 }
 
 // A comment on its own line after a trailing one still belongs to the next
-// variant (or to the enum's EndTrivia before `}`).
+// variant (or to the enum's EndTrivia before `end`).
 func TestParse_EnumVariant_TrailingThenOwnLineComment(t *testing.T) {
 	src := "enum Op\n    A // a\n\n    // above B\n    B\n    // tail\nend\n"
 	ed := parseOne(t, src).(*ast.EnumDef)
@@ -97,8 +97,8 @@ func TestParse_EnumVariant_TrailingThenOwnLineComment(t *testing.T) {
 
 func TestParse_StructVariantField_TrailingComment(t *testing.T) {
 	for _, src := range []string{
-		"enum Shape\n    Rect\n        w: Int, // w\n        h: Int, // h\n        // end\n    end\nend\n",
-		"enum Shape\n    Rect\n        w: Int // w\n        h: Int // h\n        // end\n    end\nend\n",
+		"enum Shape\n    Rect {\n        w: Int, // w\n        h: Int, // h\n        // end\n    }\nend\n",
+		"enum Shape\n    Rect {\n        w: Int // w\n        h: Int // h\n        // end\n    }\nend\n",
 	} {
 		ed := parseOne(t, src).(*ast.EnumDef)
 		rect := ed.Variants[0]

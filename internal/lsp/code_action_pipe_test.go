@@ -113,7 +113,7 @@ func TestFromPipe_Stages(t *testing.T) {
 		},
 		{
 			"if stage",
-			"fn f() -> Int\n    [1]\n    |> if Iter.is_em‸pty() { 0 } else { 1 }\nend\n",
+			"fn f() -> Int\n    [1]\n    |> if Iter.is_em‸pty() then 0 else 1\nend\n",
 			"fn f() -> Int\n    if Iter.is_empty([1]) then 0 else 1\nend\n",
 		},
 		{
@@ -148,7 +148,7 @@ func TestFromPipe_RefusesThenStage(t *testing.T) {
 
 // A pipe nested in a lambda inside a pipe: the cursor picks the inner one.
 func TestFromPipe_InnermostPipeline(t *testing.T) {
-	src := fnMain("n =\n    [[1, 2]]\n    |> Iter.map(fn xs -> { xs |> Iter.cou‸nt() })\n    |> Iter.to_list()\n\nio.inspect(n)\n")
+	src := fnMain("n =\n    [[1, 2]]\n    |> Iter.map(fn xs -> xs |> Iter.cou‸nt())\n    |> Iter.to_list()\n\nio.inspect(n)\n")
 	got := checkRefactor(t, src, "Convert from pipe", rewrite)
 	// `nomi fmt` drops the braces a one-expression body no longer needs.
 	want := fnMain("n =\n    [[1, 2]]\n    |> Iter.map(fn xs -> Iter.count(xs))\n    |> Iter.to_list()\n\nio.inspect(n)\n")

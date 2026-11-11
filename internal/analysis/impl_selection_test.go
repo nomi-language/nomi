@@ -145,7 +145,7 @@ func TestImplSelection_AnUndeterminedArgumentIsAnError(t *testing.T) {
 fn main()
     b = Box{n: 1, s: "a"}
     _x = `+call+`
-}
+end
 `, nil)
 			expectRejected(t, errs, "`Holds.holds` for `Box` has impls at `Int`, `String` and `Color`; the argument's type does not choose one: annotate it")
 		})

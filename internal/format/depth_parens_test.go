@@ -29,7 +29,7 @@ func TestFormat_ParenthesizedLiteralsBreakByWidth(t *testing.T) {
 		"        items_rather_long: [(Point{x_rather_long_rather_long_rather_long_rather_long: 1}), (Point{x_rather_long_rather_long_rather_long_rather_long: 2})],\n" +
 		"        label: \"left\",\n" +
 		"    }\n" +
-		"}\n"
+		"end\n"
 	want := "fn main()\n" +
 		"    b = Bag{\n" +
 		"        items_rather_long: [\n" +
@@ -38,6 +38,6 @@ func TestFormat_ParenthesizedLiteralsBreakByWidth(t *testing.T) {
 		"        ],\n" +
 		"        label: \"left\",\n" +
 		"    }\n" +
-		"}\n"
+		"end\n"
 	formatsKeepingMeaning(t, src, want)
 }

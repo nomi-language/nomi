@@ -12,7 +12,7 @@ func TestFormat_LastItemFitsWithItsComma(t *testing.T) {
 		{
 			"fn main()\n" +
 				"    d = Config{name: \"x\", timeout_rather_long_rather_long_rather_long_rather_long_rather_long_xxx: Duration.minutes(1)}\n" +
-				"}\n",
+				"end\n",
 			"fn main()\n" +
 				"    d = Config{\n" +
 				"        name: \"x\",\n" +
@@ -20,19 +20,19 @@ func TestFormat_LastItemFitsWithItsComma(t *testing.T) {
 				"            1\n" +
 				"        ),\n" +
 				"    }\n" +
-				"}\n",
+				"end\n",
 		},
 		// One column narrower it fits, comma and all.
 		{
 			"fn main()\n" +
 				"    c = Config{name: \"x\", timeout_rather_long_rather_long_rather_long_rather_long_rather_long_xx: Duration.minutes(1)}\n" +
-				"}\n",
+				"end\n",
 			"fn main()\n" +
 				"    c = Config{\n" +
 				"        name: \"x\",\n" +
 				"        timeout_rather_long_rather_long_rather_long_rather_long_rather_long_xx: Duration.minutes(1),\n" +
 				"    }\n" +
-				"}\n",
+				"end\n",
 		},
 		{
 			"fn failure(assertion: EqualsAssertion) -> Maybe<AssertionDetails>\n" +
@@ -41,7 +41,7 @@ func TestFormat_LastItemFitsWithItsComma(t *testing.T) {
 				"        details_rather_long: [AssertionDetail{ label: \"expected\", value_rather_long_rather_long_rather_long_rather_: Debug.inspect(assertion.expected),\n" +
 				"        }],\n" +
 				"    })\n" +
-				"}\n",
+				"end\n",
 			"fn failure(assertion: EqualsAssertion) -> Maybe<AssertionDetails>\n" +
 				"    Some(AssertionDetails{\n" +
 				"        reason: \"values were not equal\",\n" +
@@ -54,7 +54,7 @@ func TestFormat_LastItemFitsWithItsComma(t *testing.T) {
 				"            },\n" +
 				"        ],\n" +
 				"    })\n" +
-				"}\n",
+				"end\n",
 		},
 	} {
 		formatsKeepingMeaning(t, c.src, c.want)

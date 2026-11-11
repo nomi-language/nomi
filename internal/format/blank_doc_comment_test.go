@@ -11,7 +11,7 @@ import (
 // accepts both.
 func TestFormat_BlankDocCommentIsLayout(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
-		{"///\n{}\n", "{}\n"},
+		{"///\nbegin end\n", "begin end\n"},
 		{"///\nfn f() end\n", "fn f() end\n"},
 		{"///\n///\nstruct P\n    ///\n    x: Int\nend\n", "//\n//\nstruct P\n    x: Int\nend\n"},
 		{"/// Adds.\n///\nfn add() end\n", "/// Adds.\n//\nfn add() end\n"},

@@ -94,7 +94,6 @@ func TestParseWithRejects(t *testing.T) {
 		"fn main()\n  with\nend":                          "expected an application field override after `with`",
 		"fn main()\n  with 1 = 2\nend":                    "application field such as `MyApp.logger`",
 		"fn main()\n  with MyApp.x = 1, MyApp.y = 2\nend": "write one `with` line per field",
-		"fn main()\n  with MyApp.x = 1 { run() }\nend":    "takes no block",
 	} {
 		_, err := Parse(lexer.Lex(src))
 		if err == nil || !strings.Contains(err.Error(), want) {

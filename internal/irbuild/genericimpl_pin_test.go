@@ -98,7 +98,7 @@ func TestOwnerFunctionsAreBuiltWithoutAnInstance(t *testing.T) {
 		"  fn get(b: Box<T>) -> T\n    b.v\n  end\n\n" +
 		"  fn seven() -> Int\n    7\n  end\n\n" +
 		"  fn twice<T>(x: T) -> (T, T)\n    (x, x)\n  end\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn f() -> Int\n  Box.seven() + Box.twice(1).first\nend\n"
 	g := lowerableGen(t, src)
 	if n := len(g.genericInstOrder); n != 0 {
@@ -132,7 +132,7 @@ func TestExpansiveImplMemberIsWithheldFromEachInstance(t *testing.T) {
 		"impl Box<T>\n" +
 		"  fn gather(_boxes: List<Box<T>>) -> Box<List<T>>\n    Box.Empty\n  end\n\n" +
 		"  fn is_full(b: Box<T>) -> Bool\n    case b\n      .Full(_) -> True\n      .Empty -> False\n    end\n  end\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn f(b: Box<Int>) -> Bool\n  Box.is_full(b)\nend\n"
 	g := lowerableGen(t, src)
 	if n := len(g.genericInstOrder); n != 1 {

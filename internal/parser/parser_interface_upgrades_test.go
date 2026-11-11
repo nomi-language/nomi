@@ -10,7 +10,7 @@ import (
 // Interface upgrades v1: parser-side coverage for
 //   - `field` items, which an interface body refuses
 //   - `open fn ...` modifier on default methods
-//   - `impl Iface for Type { … }` blocks (the sole interface-impl form;
+//   - `impl Iface for Type` blocks (the sole interface-impl form;
 //     kept brief here)
 
 // An interface declares functions only. A `field` item is refused with a

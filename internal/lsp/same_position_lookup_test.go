@@ -20,16 +20,16 @@ func TestImplementation_MethodOwnerIsExactAcrossSamePositionedInterfaces(t *test
 		"\n" +
 		"impl Foo for Int\n" +
 		"  fn go(value: self) -> Int\n      value\n  end\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"impl Bar for String\n" +
 		"  fn go(value: self) -> Int\n      String.length(value)\n  end\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"fn main()\n" +
 		"  _ = Foo.go(1)\n" +
 		"  _ = Bar.go(\"x\")\n" +
-		"}\n"
+		"end\n"
 	s, uri := openProject(t, map[string]string{
 		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
 		"a.nomi":    "pub interface Foo\n  fn go(value: self) -> Int\nend\n",
@@ -37,7 +37,7 @@ func TestImplementation_MethodOwnerIsExactAcrossSamePositionedInterfaces(t *test
 		"main.nomi": main,
 	}, "main.nomi")
 	at := offsetPosition(main, strings.Index(main, "Bar.go")+len("Bar."))
-	barImplLine := uint32(8)
+	barImplLine := uint32(10)
 	for i := 0; i < 50; i++ {
 		result, err := s.textDocumentImplementation(nil, &protocol.ImplementationParams{
 			TextDocumentPositionParams: protocol.TextDocumentPositionParams{
@@ -97,7 +97,7 @@ func TestDefinition_StdSymbolLandsInItsOwnFileBesideASamePositionedTwin(t *testi
 		"\n" +
 		"impl ToJson for Point\n" +
 		"  fn to_json(_value: self) -> Json\n      Json.Null\n  end\n" +
-		"}\n"
+		"end\n"
 	s, uri := openProject(t, map[string]string{"main.nomi": main}, "main.nomi")
 	real := s.std.Modules["json"].LookupLocal("ToJson")
 	if real == nil {
@@ -126,7 +126,7 @@ func TestDefinition_ImplMethodGoesToTheInterfaceItsHeaderNames(t *testing.T) {
 		"\n" +
 		"impl json.ToJson for Point\n" +
 		"  fn to_json(_value: self) -> json.Json\n      json.Json.Null\n  end\n" +
-		"}\n"
+		"end\n"
 	s, uri := openProject(t, map[string]string{"main.nomi": main}, "main.nomi")
 	want := s.std.Modules["json"].LookupLocal("ToJson").Members["to_json"]
 	twin := analysis.NewScope(nil)

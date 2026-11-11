@@ -39,7 +39,7 @@ func TestCompletion_AttachedTestBindings(t *testing.T) {
 		},
 		{
 			"a group's binding does not leak into the declaration",
-			"//! first = 1\n//! assert double(first) == 2\npub fn double(n: Int) -> Int\n    n * " + cursorMark + "\n}\n",
+			"//! first = 1\n//! assert double(first) == 2\npub fn double(n: Int) -> Int\n    n * " + cursorMark + "\nend\n",
 			[]string{"n"},
 			[]string{"first"},
 		},

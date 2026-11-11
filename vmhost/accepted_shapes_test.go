@@ -4,7 +4,7 @@ import "testing"
 
 // `None` in a lambda passed to a generic takes fresh inference variables
 // for its type parameters, which the other branch or the other argument
-// then solves. The checker rejected `if c { None } else { Some(2.5) }` there
+// then solves. The checker rejected `if c then None else Some(2.5)` there
 // as a branch mismatch (`Maybe<T>` against `Maybe<Float>`), and recorded
 // `pick(False, None, Some(x))` with `T` unsolved, so the builder declined it.
 // With None in the first branch, the builder takes None's type from what

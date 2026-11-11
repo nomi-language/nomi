@@ -15,7 +15,7 @@ const earlierElemDecls = "enum N\n  A\n  C\n  G\nend\n\nenum M\n  A\n  C\n  Z\ne
 
 func checkEarlierElem(t *testing.T, body string) []string {
 	t.Helper()
-	_, errs := checkSourceWithStdlib(earlierElemDecls + "fn main()\n" + body + "\n}\n")
+	_, errs := checkSourceWithStdlib(earlierElemDecls + "fn main()\n" + body + "\nend\n")
 	var out []string
 	for _, e := range errs {
 		out = append(out, diagText(e))
@@ -80,8 +80,8 @@ func TestDotVariant_EarlierElementSetsTheEnumInASubtestsTable(t *testing.T) {
 		"  ]\n" +
 		"  subtests cases, (name, strand, expected), name\n" +
 		"    assert counts(strand) == expected\n" +
-		"  }\n" +
-		"}\n"
+		"  end\n" +
+		"end\n"
 	_, errs := checkSourceWithStdlib(src)
 	if len(errs) != 0 {
 		t.Fatalf("the checker rejects the table: %v", errs)
@@ -155,7 +155,7 @@ const tableDecls = "enum Size\n  Small\n  Large\nend\n\nenum Color\n  Red\n  Blu
 
 func checkTable(t *testing.T, body string) []string {
 	t.Helper()
-	_, errs := checkSourceWithStdlib(tableDecls + "fn main()\n" + body + "\n}\n")
+	_, errs := checkSourceWithStdlib(tableDecls + "fn main()\n" + body + "\nend\n")
 	var out []string
 	for _, e := range errs {
 		out = append(out, diagText(e))
@@ -192,7 +192,7 @@ func TestDotVariant_AnUnresolvedFirstRowIsReportedOnce(t *testing.T) {
 func TestDotVariant_AnUnresolvedFirstRowOfASubtestsTableIsReportedOnce(t *testing.T) {
 	src := tableDecls + "test \"sizes\"\n" +
 		"  cases = [\n    (\"a\", .Small, [Color.Red]),\n    (\"b\", .Large, [.Blue]),\n    (\"c\", .Small, [.Red, .Blue]),\n  ]\n" +
-		"  subtests cases, (name, size, colors), name\n    assert size == Size.Small or colors == [Color.Red]\n  end\n}\n"
+		"  subtests cases, (name, size, colors), name\n    assert size == Size.Small or colors == [Color.Red]\n  end\nend\n"
 	got := frontEndErrors(t, src, frontend.Mode{Tests: true})
 	want := ":13:11: .Small requires a determinable enum type at this position; annotate the binding or qualify the variant\n" +
 		":13:11: help: qualify `Size.Small` in the literal's first element, and the bare variants at its place in the later elements take its enum"
@@ -231,7 +231,7 @@ func TestStructLit_EarlierElementSetsTheStruct(t *testing.T) {
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "fn main()\n" + body + "\n}\n")
+			_, errs := checkSourceWithStdlib(decls + "fn main()\n" + body + "\nend\n")
 			for _, e := range errs {
 				t.Errorf("the checker rejects an anonymous struct literal after a named one: %s", diagText(e))
 			}
@@ -248,7 +248,7 @@ func TestStructLit_EarlierElementStillChecksTheFields(t *testing.T) {
 		"unknown field":   {"  xs = [Key{a: 1, b: 2}, {a: 3, c: 4}]\n  _ = xs", "c"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "fn main()\n" + c.body + "\n}\n")
+			_, errs := checkSourceWithStdlib(decls + "fn main()\n" + c.body + "\nend\n")
 			if len(errs) == 0 {
 				t.Fatalf("the checker admits %q", c.body)
 			}

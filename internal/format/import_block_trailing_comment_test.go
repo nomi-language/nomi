@@ -2,9 +2,9 @@ package format
 
 import "testing"
 
-// A comment after an import block's `}` survives when the block combines
+// A comment after an import block's `end` survives when the block combines
 // with other imports: it ends the block's last entry's line, or, when that
-// line has its own comment, goes on its own line before the combined `}`.
+// line has its own comment, goes on its own line before the combined `end`.
 func TestFormat_CombinedImportBlockKeepsItsTrailingComment(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{
@@ -24,7 +24,7 @@ func TestFormat_CombinedImportBlockKeepsItsTrailingComment(t *testing.T) {
 			"import B\npub import a.X // c\n",
 		},
 		{
-			"//00000000000\nimport{A000000000000000000000000}//0\nimport A\n",
+			"//00000000000\nimport\nA000000000000000000000000\nend //0\nimport A\n",
 			"//00000000000\nimport\n    A\n    A000000000000000000000000 //0\nend\n",
 		},
 	} {

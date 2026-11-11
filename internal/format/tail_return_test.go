@@ -45,12 +45,12 @@ func TestFormat_StripsTailReturn(t *testing.T) {
 		{
 			"one-statement lambda",
 			"fn g(xs: List<Int>) -> List<Int>\n    xs |> Iter.map(fn n ->\n        return n + 1\n    end) |> Iter.to_list()\nend\n",
-			"fn g(xs: List<Int>) -> List<Int>\n    xs |> Iter.map(fn n -> n + 1) |> Iter.to_list()\nend\n",
+			"fn g(xs: List<Int>) -> List<Int>\n    xs\n    |> Iter.map(fn n ->\n        n + 1\n    end)\n    |> Iter.to_list()\nend\n",
 		},
 		{
-			"then lambda keeps its braces",
+			"then lambda keeps its block",
 			"fn h(n: Int) -> Int\n    n\n    |> then fn v ->\n        return v * 2\n    end\nend\n",
-			"fn h(n: Int) -> Int\n    n\n    |> then fn v -> v * 2\nend\n",
+			"fn h(n: Int) -> Int\n    n\n    |> then fn v ->\n        v * 2\n    end\nend\n",
 		},
 		{
 			"returned lambda",
@@ -65,7 +65,7 @@ func TestFormat_StripsTailReturn(t *testing.T) {
 		{
 			"bare return after a Unit statement goes, recursively",
 			"fn j(x: Int)\n    if x > 0 then\n        io.print(\"pos\")\n        return\n    else\n        io.print(\"neg\")\n    end\n    return\nend\n",
-			"fn j(x: Int)\n    if x > 0 then\n        io.print(\"pos\")\n    else\n        io.print(\"neg\")\n    end\nend\n",
+			"fn j(x: Int)\n    if x > 0 then io.print(\"pos\") else io.print(\"neg\")\nend\n",
 		},
 		{
 			"bare return in an if with no else",
@@ -79,13 +79,13 @@ func TestFormat_StripsTailReturn(t *testing.T) {
 		},
 		{
 			"struct update after a binding",
-			"fn i2(p: P) -> P {\n    q = p\n    return {..q, x: q.x + 1}\n}\n",
-			"fn i2(p: P) -> P {\n    q = p\n    {..q, x: q.x + 1}\n}\n",
+			"fn i2(p: P) -> P\n    q = p\n    return {..q, x: q.x + 1}\nend\n",
+			"fn i2(p: P) -> P\n    q = p\n    {..q, x: q.x + 1}\nend\n",
 		},
 		{
 			"brace values in case arms and if branches",
 			"fn j(x: Int) -> {n: Int}\n    case x\n        0 -> return {n: 0}\n        _ ->\n            if x > 0 then\n                return {n: x}\n            else\n                return {n: 1}\n            end\n    end\nend\n",
-			"fn j(x: Int) -> {n: Int}\n    case x\n        0 ->\n            {n: 0}\n\n        _ ->\n            if x > 0 then {n: x} else {n: 1}\n    end\nend\n",
+			"fn j(x: Int) -> {n: Int}\n    case x\n        0 -> {n: 0}\n        _ -> if x > 0 then {n: x} else {n: 1}\n    end\nend\n",
 		},
 		{
 			"test body",
@@ -128,7 +128,7 @@ func TestFormat_KeepsTailReturnItCannotStrip(t *testing.T) {
 		{"value return in a test body's tail if", "test \"t\"\n    assert 1 == 1\n    if 1 > 0 then return 1 else return \"a\"\nend\n"},
 		{"value return in a test body's tail case arm", "test \"t\"\n    assert 1 == 1\n\n    case 1\n        0 -> return 1\n        _ -> return \"a\"\n    end\nend\n"},
 		{"group setup", "group \"g\"\n    setup begin\n        x = 1\n        return x\n    end\n\n    test \"t\", x\n        assert x == 1\n    end\nend\n"},
-		{"binding else", "fn l(x: Maybe<Int>) -> Int\n    n = x else\n        return 0\n    end\n    n\nend\n"},
+		{"binding else", "fn l(x: Maybe<Int>) -> Int\n    n = x else return 0\n    n\nend\n"},
 		{"not the last statement of a tail if's block", "fn m(x: Int) -> Int\n    if x > 0 then return 1\n    x\nend\n"},
 		// An `if` with no final `else` is a Maybe of its branches' value, so
 		// `return None` there is not `None`.

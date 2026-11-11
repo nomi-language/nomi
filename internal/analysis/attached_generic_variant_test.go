@@ -56,7 +56,7 @@ func TestAttachedGenericVariant_InfersInEverySpelling(t *testing.T) {
 			"    b = shapes.Bag.Items[1, 2]\n    _ = case b\n        shapes.Bag.Items[x, y] -> x + y\n        %shapes.Bag.Named{\"k\" => v} -> v\n        _ -> 0\n    end\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import shapes\n" + tc.imports + "\n\nfn main()\n" + tc.body + "}\n"
+			src := "import shapes\n" + tc.imports + "\n\nfn main()\n" + tc.body + "end\n"
 			_, errs := checkProjectWithFiles(t, src, map[string]string{"shapes.nomi": attachedGenericShapes})
 			if len(errs) > 0 {
 				msgs := make([]string, len(errs))

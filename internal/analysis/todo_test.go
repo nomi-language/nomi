@@ -44,14 +44,14 @@ fn pick<T>(xs: List<T>, d: T) -> T
     case List.head(xs)
         Some(x) -> x
         None -> todo ` + "`raw reason`" + `
-    }
-}
+    end
+end
 
 fn make() -> Header
     Header{name: "x", size: todo """
         a multi-line reason
         """}
-}
+end
 
 fn twice(n: Int) -> Int
     n * 2

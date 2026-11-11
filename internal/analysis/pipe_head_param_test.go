@@ -191,7 +191,7 @@ end
 	} {
 		for form, expr := range map[string]string{"direct": tc.direct, "pipe": tc.pipe} {
 			t.Run(tc.name+"/"+form, func(t *testing.T) {
-				_, errs := checkSourceWithStdlib(decls + "fn f()\n    _ = " + expr + "\n}\n")
+				_, errs := checkSourceWithStdlib(decls + "fn f()\n    _ = " + expr + "\nend\n")
 				if tc.ok {
 					expectNoErrorsT(t, errs)
 				} else if len(errs) == 0 {

@@ -94,7 +94,7 @@ fn main()
     io.print("before")
     x = `+tc.expr+`
     io.print(Debug.inspect(x))
-}
+end
 `)
 			if out != "before\n" {
 				t.Errorf("output %q, want only what ran before the todo", out)
@@ -134,7 +134,7 @@ end
 fn main()
     io.print("before")
     `+tc.stmt+`
-}
+end
 `)
 			if out != "before\n" {
 				t.Errorf("output %q, want only what ran before the call", out)

@@ -100,8 +100,8 @@ fn escapes(s: String) -> String
     "a\tb" + r -> "tab ${r}"
     `+"`c\\d`"+` + r -> "raw ${r}"
     _ -> "escape miss"
-  }
-}
+  end
+end
 
 fn main()
   io.print(route("/users/42"))

@@ -41,7 +41,7 @@ func TestPartialOfPartial_TypesAsAFunctionOfTheOpenSlots(t *testing.T) {
   x: Unit = &la(a: "a", b: &1)`, "expected Unit, got (Int) -> String"},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(partialOfPartialDecls + "\nfn main()\n" + tc.src + "\n  _ = x\n}\n")
+			_, errs := checkSourceWithStdlib(partialOfPartialDecls + "\nfn main()\n" + tc.src + "\n  _ = x\nend\n")
 			expectStdlibError(t, errs, tc.want)
 		})
 	}
@@ -77,7 +77,7 @@ func TestPartialOfPartial_RejectsAWrongCall(t *testing.T) {
   x = e("p")`, "argument 1: expected Int, got String"},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(partialOfPartialDecls + "\nfn main()\n  c = &connect(&1, port: &2)\n" + tc.src + "\n  _ = x\n}\n")
+			_, errs := checkSourceWithStdlib(partialOfPartialDecls + "\nfn main()\n  c = &connect(&1, port: &2)\n" + tc.src + "\n  _ = x\nend\n")
 			expectStdlibError(t, errs, tc.want)
 		})
 	}

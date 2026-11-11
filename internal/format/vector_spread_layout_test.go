@@ -8,7 +8,7 @@ import "testing"
 // comments keep their place.
 func TestFormat_VectorNamedSpreadLayout(t *testing.T) {
 	const head = "fn f(names: Vector<String>) -> Vector<String>\n"
-	const tail = "}\n"
+	const tail = "end\n"
 	for _, c := range []struct{ name, src, want string }{
 		{
 			"first, flat",

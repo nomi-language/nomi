@@ -241,6 +241,18 @@ func singleBody(b *ast.Block) ast.Node {
 	}
 	switch n := b.Stmts[0].(type) {
 	case *ast.ExprStmt:
+		if _, ok := n.Expr.(*ast.Block); ok {
+			// A `begin` block below the `->` is the body's one statement;
+			// unwrapped, it would read as the body itself.
+			return b
+		}
+		for _, t := range append(append([]ast.Trivia(nil), n.Leading...), n.Trailing...) {
+			if t.Kind == ast.TriviaComment {
+				// The comments are the statement's; the expression alone
+				// would lose them.
+				return b
+			}
+		}
 		return n.Expr
 	case *ast.Binding, *ast.TupleDestructure, *ast.StructDestructure, *ast.PatternDestructure,
 		*ast.PatternBinding, *ast.DistinctDestructure, *ast.With, *ast.Defer, *ast.Assertion,
@@ -269,8 +281,16 @@ func (p *Parser) interfaceBodyFollows() bool {
 		switch t.Type {
 		case token.NEWLINE, token.SEMICOLON, token.COMMENT, token.BLANK_LINE:
 			continue
-		case token.END, token.FN, token.PUB, token.DOC_COMMENT, token.TEST_PROMPT, token.EOF, token.HOST:
+		case token.END, token.PUB, token.DOC_COMMENT, token.TEST_PROMPT, token.EOF, token.HOST:
 			return false
+		case token.FN:
+			// `fn name(` or `fn name<` starts the next member; any other
+			// `fn` is a lambda, the body's first statement.
+			if i+2 < len(p.tokens) && (p.tokens[i+1].Type == token.IDENT || p.tokens[i+1].Type == token.TYPE_IDENT) &&
+				(p.tokens[i+2].Type == token.LPAREN || p.tokens[i+2].Type == token.LT) {
+				return false
+			}
+			return true
 		case token.IDENT:
 			switch t.Lexeme {
 			case "open", "field", "host":

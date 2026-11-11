@@ -164,14 +164,14 @@ func TestCodeAction_Block_BraceItemInChild(t *testing.T) {
 	src := "import\n" +
 		"  std::comparable.{Comparable, Ordering}\n" +
 		"  std::io\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn f<T>(x: T) -> T where T: Comparable\n    x\nend\n\n" +
 		"fn main()\n    io.print(\"hi\")\nend\n"
 	got := runFix(t, src)
 	want := "import\n" +
 		"  std::comparable.Comparable\n" +
 		"  std::io\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn f<T>(x: T) -> T where T: Comparable\n    x\nend\n\n" +
 		"fn main()\n    io.print(\"hi\")\nend\n"
 	if got != want {
@@ -186,12 +186,12 @@ func TestCodeAction_Block_WholeChildRemoval(t *testing.T) {
 	src := "import\n" +
 		"  std::comparable.Comparable\n" +
 		"  std::io\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn f<T>(x: T) -> T where T: Comparable\n    x\nend\n"
 	got := runFix(t, src)
 	want := "import\n" +
 		"  std::comparable.Comparable\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn f<T>(x: T) -> T where T: Comparable\n    x\nend\n"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
@@ -209,11 +209,11 @@ func TestCodeAction_Block_WholeChildRemoval(t *testing.T) {
 func TestCodeAction_Block_SoleChildLeavesEmptyBlock(t *testing.T) {
 	src := "import\n" +
 		"  std::io\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn main()\n    Unit\nend\n"
 	got := runFix(t, src)
 	want := "import\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn main()\n    Unit\nend\n"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)

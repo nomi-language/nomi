@@ -238,16 +238,16 @@ func TestHover_LambdaParamTypedByAListSibling(t *testing.T) {
 		"fn main()\n" +
 		"  xs = [(\"a\", fn d: Day -> d.n), (\"b\", fn d -> d.n + 1)]\n" +
 		"  _ = xs\n" +
-		"}\n"
-	col := strings.LastIndex(strings.Split(src, "\n")[3], "fn d") + 3
-	got, _ := hoverAt(t, src, protocol.Position{Line: 3, Character: uint32(col)})
+		"end\n"
+	col := strings.LastIndex(strings.Split(src, "\n")[5], "fn d") + 3
+	got, _ := hoverAt(t, src, protocol.Position{Line: 5, Character: uint32(col)})
 	if !strings.Contains(got, "d: Day") {
 		t.Errorf("hover on the unannotated d = %q, want it to show `d: Day`", got)
 	}
 	hints := getInlayHints(t, src)
 	found := false
 	for _, h := range filterByKind(hints, InlayHintKindType) {
-		if h.Position.Line == 3 && h.Position.Character == uint32(col+1) && h.Label == ": Day" {
+		if h.Position.Line == 5 && h.Position.Character == uint32(col+1) && h.Label == ": Day" {
 			found = true
 		}
 	}

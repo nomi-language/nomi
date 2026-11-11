@@ -74,7 +74,7 @@ func TestNamedArgRouting_Rejected(t *testing.T) {
 		{`g(1, yy: 2)`, "no parameter named 'yy'\nhelp: did you mean 'y'?", 12},
 	} {
 		t.Run(tc.call, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(namedArgDecls + "\nfn main()\n  _ = " + tc.call + "\n}\n")
+			_, errs := checkSourceWithStdlib(namedArgDecls + "\nfn main()\n  _ = " + tc.call + "\nend\n")
 			// The call is on line 12, after `  _ = `; the error sits on the
 			// argument's value, or on the name of an unknown one.
 			expectOneErrorAt(t, errs, tc.want, 12, tc.col)

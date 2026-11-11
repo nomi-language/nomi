@@ -1,7 +1,6 @@
 package parser
 
 import (
-
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/token"
 )

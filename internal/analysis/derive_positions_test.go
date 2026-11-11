@@ -17,7 +17,7 @@ import (
 // String".
 func TestUniversalDebug_FunctionTypedPositionalPayloadChecks(t *testing.T) {
 	for _, payload := range []string{"((Int) -> Int)", "(Int) -> Int", "((Int, Int) -> Bool)", "(() -> Int)"} {
-		errs := checkUniversalDebugProject(t, "enum Handler\n  Num "+payload+"\n  Other\n}\n\nfn main()\n  _ = Handler.Other\nend\n")
+		errs := checkUniversalDebugProject(t, "enum Handler\n  Num "+payload+"\n  Other\nend\n\nfn main()\n  _ = Handler.Other\nend\n")
 		expectNoErrs(t, errs)
 	}
 }

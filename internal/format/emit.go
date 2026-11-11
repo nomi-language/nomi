@@ -2125,12 +2125,25 @@ func emitBlockForceBroken(b *ast.Block) Doc {
 }
 
 func emitStatementDocs(stmts []ast.Node) []Doc {
+	return emitStatementDocsTop(stmts, true)
+}
+
+// emitStatementDocsTop is emitStatementDocs; dropTop drops the blank lines
+// the source wrote above the first statement, among its comments too. A
+// blank line below a header is no blank line between statements: a body has
+// none at its top, as it had none after its `{`. The lines of a `//!` prompt
+// keep theirs, which stand for blank prompt lines.
+func emitStatementDocsTop(stmts []ast.Node, dropTop bool) []Doc {
 	if len(stmts) == 0 {
 		return nil
 	}
 	items := make([]statementItem, len(stmts))
 	for i, s := range stmts {
 		items[i] = newStatementItem(s, emit(s))
+	}
+	if ht, ok := stmts[0].(ast.HasTrivia); ok && dropTop && hasBlankTrivia(ht.GetLeading()) {
+		items[0].full = emitWithTriviaParts(items[0].doc, withoutBlankTrivia(ht.GetLeading()), outerTrailing(stmts[0], ht))
+		items[0].authorBlank = false
 	}
 	return []Doc{emitStatementSequence(items)}
 }
@@ -6144,6 +6157,11 @@ func emitPrefixedPipeParts(prefix Doc, source ast.Node, steps []ast.Node, forceS
 	parts = append(parts, prefix)
 	for i := 0; i < len(steps); i++ {
 		step := steps[i]
+		if ifn, ok := step.(*ast.If); ok && i+1 < len(steps) && !isQuestionStage(steps[i+1]) {
+			// An `if` stage that a stage follows is written in block form.
+			parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTriviaDoc(ifn, emitIfForceBroken(ifn)))))
+			continue
+		}
 		if isQuestionStage(step) {
 			// A `?` stage is written against the stage before it.
 			parts = append(parts, Text("?"))
@@ -6267,34 +6285,40 @@ func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, b
 		return nil, false
 	}
 	if isKeywordStage(stage) {
-		// A keyword stage is no condition or subject: `|> if { a } else
-		// { b }` then `|> case {`, or `|> dbg` then a `?` stage, stay two
-		// stages, as written.
+		// A keyword stage is no condition or subject: `|> if then a else b`
+		// then `|> case`, or `|> dbg` then a `?` stage, stay two stages, as
+		// written.
 		return nil, false
 	}
 	switch kw := keyword.(type) {
 	case *ast.If:
-		// `|> f() |> if {` and `|> if f() {` are the same stages; each
-		// stays as it was written (StagePrefix).
+		// `|> f() |> if then` and `|> if f() then` are the same stages;
+		// each stays as it was written (StagePrefix). With a stage after
+		// it, the `if` is written in block form: inline, its `else` branch
+		// would take that stage in.
 		if !kw.StagePrefix || kw.Cond != nil {
 			return nil, false
 		}
-		return emitIf(&ast.If{
+		joined := &ast.If{
 			Cond:        stage,
 			Then:        kw.Then,
 			Else:        kw.Else,
 			StagePrefix: true,
 			Line:        kw.Line,
 			Col:         kw.Col,
-		}), true
+		}
+		if more {
+			return emitIfForceBroken(joined), true
+		}
+		return emitIf(joined), true
 	case *ast.Case:
-		// `|> f() |> case {` and `|> case f() {` are the same stages; each
+		// `|> f() |> case` and `|> case f()` are the same stages; each
 		// stays as it was written (StagePrefix).
 		if !kw.StagePrefix || kw.Value != nil {
 			return nil, false
 		}
-		// The case's Trailing are the comments before its `}`, which
-		// emitCase writes inside the braces.
+		// The case's Trailing are the comments before its `end`, which
+		// emitCase writes above it.
 		return emitCase(&ast.Case{
 			TriviaCarrier: ast.TriviaCarrier{Trailing: kw.GetTrailing()},
 			Value:         stage,
@@ -6427,4 +6451,14 @@ func emitSetPattern(v *ast.SetPattern) Doc {
 func taggedOnOneLine(v *ast.TaggedString) bool {
 	sp := v.GetSpan()
 	return !v.Raw && !sp.IsZero() && sp.StartLine == sp.EndLine
+}
+
+// hasBlankTrivia reports whether trivia holds a blank line.
+func hasBlankTrivia(trivia []ast.Trivia) bool {
+	for _, t := range trivia {
+		if t.Kind == ast.TriviaBlankLine {
+			return true
+		}
+	}
+	return false
 }

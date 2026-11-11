@@ -52,10 +52,14 @@ func TestFormat_CommentOnlyLambdaBodyKeepsItsComments(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			src := "fn main()\n" + c.src + "}\n"
+			src := "fn main()\n" +
+				c.src +
+				"end\n"
 			want := src
 			if c.want != "" {
-				want = "fn main()\n" + c.want + "}\n"
+				want = "fn main()\n" +
+					c.want +
+					"end\n"
 			}
 			got, err := Format(src)
 			if err != nil {
@@ -90,7 +94,9 @@ func TestFormat_CommentsAroundACallsLambdaArgument(t *testing.T) {
 		"    r = f(a, fn x -> case x\n        1 -> 2 // c\n        _ -> 3\n    end)\n",
 	}
 	for _, body := range cases {
-		src := "fn main()\n" + body + "}\n"
+		src := "fn main()\n" +
+			body +
+			"end\n"
 		got, err := Format(src)
 		if err != nil {
 			t.Fatal(err)

@@ -90,7 +90,7 @@ func TestCheckCommand_JSONFixesApply(t *testing.T) {
 func TestCheckCommand_ReportsEverySyntaxError(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "main.nomi")
-	mustWrite(t, path, "fn main() {\n    let a = 1\n    b := 2\n    dbg a\n}\n\nfn other() -> Int {\n    x = 1 +\n}\n")
+	mustWrite(t, path, "fn main()\n    let a = 1\n    b := 2\n    dbg a\nend\n\nfn other() -> Int\n    x = 1 +\nend\n")
 	out, err := runNomi(t, t.TempDir(), "check", "--format", "short", path)
 	if err == nil {
 		t.Fatalf("nomi check passed:\n%s", out)

@@ -369,13 +369,12 @@ func TestShapeSymbolLiterals(t *testing.T) {
 	wantKinds(t, "m = %{\"hello\" => 7}", "map")
 	wantKinds(t, "m = %{}", "map")
 	wantKinds(t, "p = {x: 1, y: 2}", "struct")
-	wantKinds(t, "p = {}", "block")
+	wantParseError(t, "p = {}", "an anonymous struct has at least one field")
 	wantKinds(t, "p = {..base, x: 1}", "struct-update")
 	wantKinds(t, "t = (1, 2)", "tuple")
-	// `{name:}` is a struct, and `{name + 1}` a block.
+	// `{name:}` is a struct; a block is `begin ... end`.
 	wantKinds(t, "p = {name:}", "struct")
-	wantKinds(t, "p = {name + 1}", "block")
-	wantKinds(t, "x = {\n    y = 1\n    y\n}", "block")
+	wantKinds(t, "x = begin\n    y = 1\n    y\nend", "block")
 	// A list keeps its brackets.
 	wantKinds(t, "l = Ids[1, 2]", "list Ids")
 	wantKinds(t, "l = .Items[1, 2]", "list .Items")
@@ -460,7 +459,7 @@ func TestVectorPatterns(t *testing.T) {
 		}
 		return found
 	}
-	arms := func(pat string) string { return "x = case v\n    " + pat + " -> 0\n    _ -> 1\n}" }
+	arms := func(pat string) string { return "x = case v\n    " + pat + " -> 0\n    _ -> 1\nend" }
 	for _, c := range []struct {
 		pat          string
 		heads, tails int
@@ -516,7 +515,7 @@ func TestSetPatterns(t *testing.T) {
 		}
 		return found
 	}
-	arms := func(pat string) string { return "x = case s\n    " + pat + " -> 0\n    _ -> 1\n}" }
+	arms := func(pat string) string { return "x = case s\n    " + pat + " -> 0\n    _ -> 1\nend" }
 	for _, c := range []struct {
 		pat    string
 		elems  int
@@ -568,7 +567,7 @@ func TestOldCollectionSpellingsFail(t *testing.T) {
 
 // A type over an anonymous struct is written as a struct.
 func TestShapeSymbolRefusals(t *testing.T) {
-	wantParseError(t, "type Wrap {x: Int}", "a type over an anonymous struct is a struct: write `struct Wrap { ... }`")
-	wantParseError(t, "s = {1, 2}", "a plain `{` opens a block")
+	wantParseError(t, "type Wrap {x: Int}", "a type over an anonymous struct is a struct: write `struct Wrap` with one field per line and `end`")
+	wantParseError(t, "s = {1, 2}", "a `{` opens a struct")
 	wantParseError(t, "s = % [1, 2]", "unexpected `%`: a map or set literal writes `%` right before its `{` or `[`")
 }

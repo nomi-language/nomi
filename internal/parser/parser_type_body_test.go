@@ -221,7 +221,7 @@ impl Speech for Dog end
 
 func TestParseStructBody_InlineImplementsEntry(t *testing.T) {
 	err := parseError(t, "struct Dog\n  impl Speech\nend\n")
-	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Fatalf("expected type-body impl rejection, got %q", err.Error())
 	}
 }
@@ -330,18 +330,18 @@ end
 
 func TestParseConformanceBlock_Rejected(t *testing.T) {
 	err := parseError(t, "struct Dog\n  impl { }\nend\n")
-	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Errorf("expected grouped-block rejection, got %q", err.Error())
 	}
 }
 
 func TestParseTypeBody_ImplBlockPubFnRejected(t *testing.T) {
 	cases := []string{
-		`impl Speech for Dog end
+		`impl Speech for Dog
   pub fn speak(d: self) -> String
       "woof"
   end
-stop`,
+end`,
 		`impl Speech for Dog
   pub host fn speak(d: self) -> String
 end`,
@@ -356,7 +356,7 @@ end`,
 
 func TestParseTypeBody_NestedImplBlock(t *testing.T) {
 	err := parseError(t, "struct Dog\n  impl Speech\n    fn speak(d: self) -> String { \"woof\" }\n  end\nend\n")
-	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Fatalf("expected nested impl rejection, got %q", err.Error())
 	}
 }
@@ -374,11 +374,11 @@ func TestParseConformanceLine_DeriveBodyRejected(t *testing.T) {
 // type-argument parsing.
 func TestParseConformanceLine_ImplementsForAndTypeArgRejected(t *testing.T) {
 	err := parseError(t, "struct Dog\n  impl Speech for Dog\nend\n")
-	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Errorf("expected impl `for` rejection, got %q", err.Error())
 	}
 	err = parseError(t, "struct Box\n  impl iter<T>\nend\n")
-	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Errorf("expected impl type-arg rejection, got %q", err.Error())
 	}
 }
@@ -504,7 +504,7 @@ end
 
 func TestParseConformanceLine_ForClauseRejected(t *testing.T) {
 	err := parseError(t, "struct Dog\n  impl Speech for Dog\nend\n")
-	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Errorf("expected type-body impl rejection, got %q", err.Error())
 	}
 }
@@ -534,24 +534,6 @@ impl iter for Box<T> where T: Display end
 }
 
 // --- host type bodies ---------------------------------------------------
-
-func TestParseExternType_WithBodyRejected(t *testing.T) {
-	src := `pub host type List<T>
-  fn first(xs: self) -> T
-    panic("x")
-  end
-end
-
-impl iter for List<T>
-  host fn next(list: self) -> Maybe<(T, self)>
-end
-
-`
-	err := parseError(t, src)
-	if !strings.Contains(err.Error(), "host type declarations do not take bodies") {
-		t.Fatalf("expected host type body rejection, got %q", err.Error())
-	}
-}
 
 func TestParseExternType_BodilessUnchanged(t *testing.T) {
 	nodes := parse(t, "pub host type Handle\n")

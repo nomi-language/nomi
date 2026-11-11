@@ -50,7 +50,7 @@ func TestFormat_SeparateImports_LeadingCommentStaysOnTop(t *testing.T) {
 		"\n" +
 		"fn main()\n" +
 		"    io.print(Int.to_string(42))\n" +
-		"}\n"
+		"end\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatal(err)
@@ -184,9 +184,9 @@ func TestFormat_Binding_WithGenericTypeAnnotation(t *testing.T) {
 	}
 }
 
-func TestFormat_Block_SingleExprFitsOnOneLine(t *testing.T) {
-	// A block whose single expression is short enough stays on one line.
-	src := "{ 1 }\n"
+func TestFormat_Block_EmptyIsOneLine(t *testing.T) {
+	// An empty block expression is `begin end` on one line.
+	src := "x = begin end\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q, want %q", got, src)
@@ -194,9 +194,13 @@ func TestFormat_Block_SingleExprFitsOnOneLine(t *testing.T) {
 }
 
 func TestFormat_Block_MultiStmtBreaks(t *testing.T) {
-	// A block with multiple statements formats with one stmt per line,
-	// { and } on their own lines, body indented by 2.
-	src := "{\n    x = 1\n    x\n}\n"
+	// A block expression puts each statement on its own line between
+	// `begin` and `end`, indented by 4, even a single one.
+	src := "x = begin\n    y = 1\n    y\nend\n"
+	if got, _ := Format(src); got != src {
+		t.Errorf("got %q\nwant %q", got, src)
+	}
+	src = "x = begin\n    1\nend\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q\nwant %q", got, src)
@@ -694,7 +698,7 @@ func TestFormat_Binding_NonPipeMultilineRHS_NoBreakAfterEquals(t *testing.T) {
 
 func TestFormat_IfPatternCondition(t *testing.T) {
 	src := "result = if Some(name)=maybe_name then name else \"none\"\n"
-	want := "result = if Some(name) = maybe_name then\n    name\nelse\n    \"none\"\nend\n"
+	want := "result = if Some(name) = maybe_name then name else \"none\"\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatal(err)
@@ -705,34 +709,23 @@ func TestFormat_IfPatternCondition(t *testing.T) {
 }
 
 func TestFormat_Lambda_Simple(t *testing.T) {
-	got, _ := Format("f = { x -> x + 1 }\n")
-	if got != "f = { x -> x + 1 }\n" {
+	got, _ := Format("f = fn x -> x + 1\n")
+	if got != "f = fn x -> x + 1\n" {
 		t.Errorf("got %q", got)
 	}
 }
 
 func TestFormat_Lambda_TwoParams(t *testing.T) {
-	got, _ := Format("f = { x, y -> x + y }\n")
-	if got != "f = { x, y -> x + y }\n" {
-		t.Errorf("got %q", got)
-	}
-}
-
-func TestFormat_Lambda_ImplicitIt(t *testing.T) {
-	// Implicit `it` param — no `->` prefix. The parser recognizes this form
-	// only when the block body actually references `it`; the formatter must
-	// preserve that shape (it synthesizes a Param{Name:"it"} whose source
-	// position matches the lambda's own opening brace).
-	got, _ := Format("f = { it + 1 }\n")
-	if got != "f = { it + 1 }\n" {
+	got, _ := Format("f = fn x, y -> x + y\n")
+	if got != "f = fn x, y -> x + y\n" {
 		t.Errorf("got %q", got)
 	}
 }
 
 func TestFormat_Lambda_ParamWithDefault(t *testing.T) {
 	// Default-value param (used in Iter.reduce).
-	got, _ := Format("f = { acc = 0, x -> acc + x }\n")
-	if got != "f = { acc = 0, x -> acc + x }\n" {
+	got, _ := Format("f = fn acc = 0, x -> acc + x\n")
+	if got != "f = fn acc = 0, x -> acc + x\n" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -741,15 +734,15 @@ func TestFormat_Lambda_TypedParam(t *testing.T) {
 	// Type annotations on lambda params must survive round-trip — dropping
 	// them changes semantics now that the checker rejects unannotated
 	// local-lambda bindings.
-	got, _ := Format("f = { x: Int -> x + 1 }\n")
-	if got != "f = { x: Int -> x + 1 }\n" {
+	got, _ := Format("f = fn x: Int -> x + 1\n")
+	if got != "f = fn x: Int -> x + 1\n" {
 		t.Errorf("got %q", got)
 	}
 }
 
 func TestFormat_Lambda_TypedParamWithDefault(t *testing.T) {
-	got, _ := Format("f = { x: Int = 5 -> x + 1 }\n")
-	if got != "f = { x: Int = 5 -> x + 1 }\n" {
+	got, _ := Format("f = fn x: Int = 5 -> x + 1\n")
+	if got != "f = fn x: Int = 5 -> x + 1\n" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -816,21 +809,21 @@ func TestFormat_Call_SingleBrokenArg_NoTrailingComma(t *testing.T) {
 	src := "fn main()\n" +
 		"    result = compiler.run(\n" +
 		"        \"\"\"\n" +
-		"            fn main()\n" +
+		"            fn main() {\n" +
 		"                Unit\n" +
 		"            }\n" +
 		"            \"\"\",\n" +
 		"    )\n" +
-		"}\n"
+		"end\n"
 	want := "fn main()\n" +
 		"    result = compiler.run(\n" +
 		"        \"\"\"\n" +
-		"        fn main()\n" +
+		"        fn main() {\n" +
 		"            Unit\n" +
 		"        }\n" +
 		"        \"\"\"\n" +
 		"    )\n" +
-		"}\n"
+		"end\n"
 	got := formatOnce(t, src)
 	if got != want {
 		t.Errorf("single broken call arg should not get a trailing comma:\nwant:\n%s\ngot:\n%s", want, got)
@@ -1160,10 +1153,10 @@ end
 // itself gains the `variant` keyword).
 func TestFormat_EnumDef_StructVariantPayload_PreservesUserMultiLine(t *testing.T) {
 	src := `enum Error
-    HttpError
+    HttpError {
         status: Int,
         message: String,
-    end
+    }
     Timeout
 end
 `
@@ -2109,7 +2102,13 @@ end
 // A comment does keep them.
 func TestFormat_TestSetupBlankLineDoesNotKeepBraces(t *testing.T) {
 	bare := func(expr string) string {
-		return "group \"g\"\n    setup " + expr + "\n\n    test \"t\"\n        assert\n    end\n}\n"
+		return "group \"g\"\n" +
+			"    setup " + expr + "\n" +
+			"\n" +
+			"    test \"t\"\n" +
+			"        assert\n" +
+			"    end\n" +
+			"end\n"
 	}
 	for _, c := range []struct{ setup, want string }{
 		{"(\"\")\n\n", bare(`""`)},
@@ -2117,10 +2116,15 @@ func TestFormat_TestSetupBlankLineDoesNotKeepBraces(t *testing.T) {
 		{"\n\n\"\"", bare(`""`)},
 		{"(f(1))\n\n", bare("f(1)")},
 		{"(1, 2)\n\n", bare("(1, 2)")},
-		{"{ \"\" }\n\n", bare(`""`)},
+		{"begin\n\"\"\nend\n\n", bare(`""`)},
 		{"\"\"\n\n// c\n", "group \"g\"\n    setup begin\n        \"\"\n\n        // c\n    end\n\n    test \"t\"\n        assert\n    end\nend\n"},
 	} {
-		src := "group \"g\"\n    setup" + c.setup + "}\n    test \"t\"\n        assert\n    end\n}\n"
+		src := "group \"g\"\n" +
+			"    setup begin\n" + c.setup + "\nend\n" +
+			"    test \"t\"\n" +
+			"        assert\n" +
+			"    end\n" +
+			"end\n"
 		formatWithTwice(t, src, c.want)
 	}
 }
@@ -2272,7 +2276,7 @@ func TestFormat_If_LongBodyBreaks(t *testing.T) {
 	// A one-line form well past the 50-column cap force-breaks — and breaks
 	// all-or-nothing: BOTH branches go vertical, no partial layout where one
 	// stays flat.
-	src := `x = if condition_is_really_long then very_long_function_call(arg1, arg2) else another_long_function(arg3, arg4)` + "\n"
+	src := "x = if condition_is_really_long then very_long_function_call(arg1, arg2) else another_long_function(arg3, arg4)\n"
 	got, _ := Format(src)
 	if !strings.Contains(got, "if condition_is_really_long then\n") {
 		t.Errorf("expected then-branch to break, got:\n%s", got)
@@ -2280,7 +2284,7 @@ func TestFormat_If_LongBodyBreaks(t *testing.T) {
 	if !strings.Contains(got, "\n    very_long_function_call(arg1, arg2)\n") {
 		t.Errorf("expected indented then body, got:\n%s", got)
 	}
-	if !strings.Contains(got, "} else {\n") {
+	if !strings.Contains(got, "\nelse\n") {
 		t.Errorf("expected else-branch to break, got:\n%s", got)
 	}
 	if !strings.Contains(got, "\n    another_long_function(arg3, arg4)\n") {
@@ -2303,7 +2307,7 @@ func TestFormat_IfElseChain_AlwaysBreaks(t *testing.T) {
 func TestFormat_IfElseChain_Multiline(t *testing.T) {
 	// else-if chains break uniformly — no partial-flat layouts where some
 	// rungs stay inline and only the final block breaks.
-	src := `x = if aaaaaa then first_branch_result_val else if bbbbbb then second_branch_result_val else third_branch_result_val` + "\n"
+	src := "x = if aaaaaa then first_branch_result_val else if bbbbbb then second_branch_result_val else third_branch_result_val\n"
 	want := "x = if aaaaaa then\n    first_branch_result_val\nelse if bbbbbb then\n    second_branch_result_val\nelse\n    third_branch_result_val\nend\n"
 	got, _ := Format(src)
 	if got != want {
@@ -2393,18 +2397,19 @@ func TestFormat_If_MultilineCallBody_Collapses(t *testing.T) {
 }
 
 func TestFormat_If_WidthBoundary_50Inline_51Broken(t *testing.T) {
-	// Flat if/else width = 18 (fixed structure) + len(cond)+len(then)+len(else).
-	// With cond="c", else="e", a 30-char then body hits exactly 50 → inline;
-	// 31 → 51 → broken. Locks the singleLineValueIfMaxWidth = 50 cap.
-	at50 := "x = if c then" + strings.Repeat("a", 30) + " } else { e }\n"
+	// Flat if/else width = 15 (fixed structure, `if ` then ` then ` and
+	// ` else `) + len(cond)+len(then)+len(else). With cond="c", else="e", a
+	// 33-char then body hits exactly 50 → inline; 34 → 51 → broken. Locks
+	// the singleLineValueIfMaxWidth = 50 cap.
+	at50 := "x = if c then " + strings.Repeat("a", 33) + " else e\n"
 	got, _ := Format(at50)
 	if got != at50 {
 		t.Errorf("expected inline at 50 cols, got:\n%s", got)
 	}
 
-	at51 := "x = if c then" + strings.Repeat("a", 31) + " } else { e }\n"
+	at51 := "x = if c then " + strings.Repeat("a", 34) + " else e\n"
 	got, _ = Format(at51)
-	if !strings.Contains(got, "} else {\n") {
+	if !strings.Contains(got, "\nelse\n") {
 		t.Errorf("expected broken at 51 cols, got:\n%s", got)
 	}
 }
@@ -2421,26 +2426,30 @@ func TestFormat_If_ValueIfElseOver50Breaks(t *testing.T) {
 
 func TestFormat_If_GuardWidthBoundary_LineWidth(t *testing.T) {
 	// A guard, an if with no else, goes on one line when the whole line fits
-	// the 100-column width, indentation included. `if c { ` is 7 columns and
-	// ` }` is 2, so a 91-character body makes 100.
-	at100 := "if c then" + strings.Repeat("a", 91) + " }\n"
+	// the 100-column width, indentation included. `if c then ` is 10
+	// columns, so a 90-character body makes 100.
+	at100 := "if c then " + strings.Repeat("a", 90) + "\n"
 	got, _ := Format(at100)
 	if got != at100 {
 		t.Errorf("expected inline at 100 cols, got:\n%s", got)
 	}
-	at101 := "if c then" + strings.Repeat("a", 92) + " }\n"
+	at101 := "if c then " + strings.Repeat("a", 91) + "\n"
 	got, _ = Format(at101)
 	if got == at101 {
 		t.Errorf("expected broken at 101 cols, got:\n%s", got)
 	}
 
 	// One level in, the same guard has four columns fewer.
-	indented := "fn f(c: Bool)\n    if c then" + strings.Repeat("a", 87) + " }\n}\n"
+	indented := "fn f(c: Bool)\n" +
+		"    if c then " + strings.Repeat("a", 86) + "\n" +
+		"end\n"
 	got, _ = Format(indented)
 	if got != indented {
 		t.Errorf("expected inline at 100 cols with the indent, got:\n%s", got)
 	}
-	over := "fn f(c: Bool)\n    if c then" + strings.Repeat("a", 88) + " }\n}\n"
+	over := "fn f(c: Bool)\n" +
+		"    if c then " + strings.Repeat("a", 87) + "\n" +
+		"end\n"
 	got, _ = Format(over)
 	if got == over {
 		t.Errorf("expected broken at 101 cols with the indent, got:\n%s", got)
@@ -2452,7 +2461,7 @@ func TestFormat_If_GuardStaysOnOneLine(t *testing.T) {
 		"    if n < 0 then return Err(\"the count must not be negative, and this one is\")\n" +
 		"    if n > 99 then return Err(\"the count must be below a hundred\")\n" +
 		"    Ok(n)\n" +
-		"}\n"
+		"end\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got:\n%s\nwant:\n%s", got, src)
@@ -2674,13 +2683,13 @@ func TestFormat_EnumDef_StructVariant_LongPayload_Breaks(t *testing.T) {
 end
 `
 	want := `pub enum Error
-    HttpError
+    HttpError {
         status: Int,
         message: String,
         retryable: Bool = False,
         some_very_long_field_name: String,
         attempt: Int,
-    end
+    }
     Timeout
     ConnectionRefused
 end
@@ -3372,8 +3381,14 @@ func TestFormat_TripleStringBodyLineEndingInCRKeepsIt(t *testing.T) {
 // framed, its body on its own line; a framed one stays framed.
 func TestFormat_TripleStringOneLineTooWideIsFramed(t *testing.T) {
 	long := strings.Repeat("x", 120)
-	once := formatOnce(t, "fn main()\n    q = \"\"\""+long+"\"\"\"\n}\n")
-	want := "fn main()\n    q = \"\"\"\n        " + long + "\n        \"\"\"\n}\n"
+	once := formatOnce(t, "fn main()\n"+
+		"    q = \"\"\""+long+"\"\"\"\n"+
+		"end\n")
+	want := "fn main()\n" +
+		"    q = \"\"\"\n" +
+		"        " + long + "\n" +
+		"        \"\"\"\n" +
+		"end\n"
 	if once != want {
 		t.Fatalf("got %q, want %q", once, want)
 	}
@@ -3389,7 +3404,9 @@ func TestFormat_OneLineTypedLiteralsStayOnOneLine(t *testing.T) {
 		`    _ = Html"""<i data-kind="${kind}"></i>"""`,
 		`    _ = Html"<i data-kind='${kind}' class='` + strings.Repeat("a", 120) + `'></i>"`,
 	} {
-		src := "fn f(kind: String)\n" + line + "\n}\n"
+		src := "fn f(kind: String)\n" +
+			line + "\n" +
+			"end\n"
 		if got := formatOnce(t, src); got != src {
 			t.Errorf("got %q, want it unchanged", got)
 		}
@@ -3399,8 +3416,8 @@ func TestFormat_OneLineTypedLiteralsStayOnOneLine(t *testing.T) {
 // A slot whose expression spans lines is laid out from the column of its
 // `${`.
 func TestFormat_AMultiLineSlotStartsAtItsDollar(t *testing.T) {
-	src := "fn f(on: Bool) -> Html\n    Html\"\"\"\n        <p>${if on then\n            Html\"<b>on</b>\"\n        else\n            Html\"<i>off</i>\"\n        end}</p>\n        \"\"\"\nend\n"
-	want := "fn f(on: Bool) -> Html\n    Html\"\"\"\n    <p>${if on then\n           Html\"<b>on</b>\"\n       else\n           Html\"<i>off</i>\"\n       end}</p>\n    \"\"\"\nend\n"
+	src := "fn f(on: Bool) -> Html\n    Html\"\"\"\n        <p>${if on then\n            Html\"<b>switched on</b>\"\n        else\n            Html\"<i>off</i>\"\n        end}</p>\n        \"\"\"\nend\n"
+	want := "fn f(on: Bool) -> Html\n    Html\"\"\"\n    <p>${if on then\n           Html\"<b>switched on</b>\"\n       else\n           Html\"<i>off</i>\"\n       end}</p>\n    \"\"\"\nend\n"
 	once := formatOnce(t, src)
 	if once != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", once, want)
@@ -3861,10 +3878,10 @@ end
 				"          ${raw}\n" +
 				"        </p>\n" +
 				"        `\n" +
-				"    }\n" +
+				"    end\n" +
 				"\n" +
 				"    \"\"\n" +
-				"}\n",
+				"end\n",
 			want: "fn f(on: Bool) -> String\n" +
 				"    if on then\n" +
 				"        return `\n" +
@@ -3872,10 +3889,10 @@ end
 				"              ${raw}\n" +
 				"            </p>\n" +
 				"            `\n" +
-				"    }\n" +
+				"    end\n" +
 				"\n" +
 				"    \"\"\n" +
-				"}\n",
+				"end\n",
 		},
 	}
 	for _, c := range cases {
@@ -3899,7 +3916,7 @@ func TestFormat_TripleStringCallArg_ContentAtOpening(t *testing.T) {
 		"            hello\n" +
 		"            \"\"\",\n" +
 		"    )\n" +
-		"}\n"
+		"end\n"
 	want := "fn main()\n" +
 		"    show(\n" +
 		"        \"label\",\n" +
@@ -3907,7 +3924,7 @@ func TestFormat_TripleStringCallArg_ContentAtOpening(t *testing.T) {
 		"        hello\n" +
 		"        \"\"\",\n" +
 		"    )\n" +
-		"}\n"
+		"end\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3925,7 +3942,7 @@ func TestFormat_TripleStringBinding_Canonical(t *testing.T) {
 		"    greeting = \"\"\"\n" +
 		"        hello\n" +
 		"        \"\"\"\n" +
-		"}\n"
+		"end\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3946,7 +3963,7 @@ func TestFormat_TripleStringCallArg_Interp(t *testing.T) {
 		"            Hello, ${name}!\n" +
 		"            \"\"\",\n" +
 		"    )\n" +
-		"}\n"
+		"end\n"
 	want := "fn main()\n" +
 		"    name = \"Ada\"\n" +
 		"\n" +
@@ -3955,7 +3972,7 @@ func TestFormat_TripleStringCallArg_Interp(t *testing.T) {
 		"        Hello, ${name}!\n" +
 		"        \"\"\"\n" +
 		"    )\n" +
-		"}\n"
+		"end\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -3976,7 +3993,7 @@ func TestFormat_TripleStringSingleArgWrapperInStructField(t *testing.T) {
 		"                \"\"\",\n" +
 		"        ),\n" +
 		"    }\n" +
-		"}\n"
+		"end\n"
 	want := "fn main()\n" +
 		"    p = Project{\n" +
 		"        manifest: Some(\n" +
@@ -3986,7 +4003,7 @@ func TestFormat_TripleStringSingleArgWrapperInStructField(t *testing.T) {
 		"            \"\"\"\n" +
 		"        ),\n" +
 		"    }\n" +
-		"}\n"
+		"end\n"
 	once := formatOnce(t, src)
 	twice := formatOnce(t, once)
 	if once != twice {
@@ -4075,7 +4092,7 @@ func TestFormat_Continue(t *testing.T) {
 func TestFormat_Range_StructLit(t *testing.T) {
 	// Range struct literal round-trip (still buildable manually; the
 	// preferred form is the literal `0..10`).
-	src := "x = Range{start: 0, end: Some(10), inclusive: False}\n"
+	src := "x = Range{start: 0, stop: Some(10), inclusive: False}\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -4432,7 +4449,7 @@ func TestFormat_Lambda_MultiStmtBody_BreaksAfterArrow(t *testing.T) {
 
 func TestFormat_Lambda_SingleStmtBody_StillFlat(t *testing.T) {
 	// Single-stmt body: existing flat-or-broken logic stays unchanged.
-	src := "f = { x -> x + 1 }\n"
+	src := "f = fn x -> x + 1\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -4620,7 +4637,7 @@ end
 	if err != nil {
 		t.Fatalf("expected parse to succeed, got: %v", err)
 	}
-	if !strings.Contains(got, "import std::lists.List\n") || strings.Contains(got, "import") {
+	if !strings.Contains(got, "import std::lists.List\n") || strings.Contains(got, "import\n") {
 		t.Errorf("expected bare single import, got:\n%s", got)
 	}
 }
@@ -4674,7 +4691,7 @@ end
 	if err != nil {
 		t.Fatalf("expected parse to succeed, got: %v", err)
 	}
-	if strings.Contains(got, "import") {
+	if !strings.Contains(got, "import\n    std::io\n    std::lists.List\nend\n") {
 		t.Errorf("block must not collapse to a single line, got:\n%s", got)
 	}
 }
@@ -4693,7 +4710,7 @@ end
 	if err != nil {
 		t.Fatalf("expected parse to succeed, got: %v", err)
 	}
-	if !strings.Contains(got, "import std::lists.List\n") || strings.Contains(got, "import") {
+	if !strings.Contains(got, "import std::lists.List\n") || strings.Contains(got, "import\n") {
 		t.Errorf("expected single-entry block to collapse to bare, got:\n%s", got)
 	}
 }
@@ -4953,11 +4970,11 @@ func TestFormat_PubImportSectionSplitsFromImports(t *testing.T) {
 	want := "import\n" +
 		"    std::io.Error\n" +
 		"    std::lists.List\n" +
-		"}\n" +
+		"end\n" +
 		"pub import\n" +
 		"    std::io.print\n" +
 		"    std::maps.Map\n" +
-		"}\n"
+		"end\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("Format: %v", err)
@@ -5611,7 +5628,7 @@ func TestFormat_EnumBody_TrailingComment_Preserved(t *testing.T) {
 // body. Pre-fix: parser rejected with "expected field name in struct
 // variant".
 func TestFormat_StructShapedVariant_TrailingComment_Preserved(t *testing.T) {
-	src := "pub enum Shape\n    Circle Float\n    Rect\n        width: Float,\n        height: Float,\n        // trailing comment\n    end\nend\n"
+	src := "pub enum Shape\n    Circle Float\n    Rect {\n        width: Float,\n        height: Float,\n        // trailing comment\n    }\nend\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("format failed: %v", err)
@@ -5927,7 +5944,7 @@ func TestFormat_AnonStructLit_InterFieldComment_Preserved(t *testing.T) {
 // Uses StructField.LeadingComments inside parseEnumVariant's struct
 // payload arm.
 func TestFormat_StructShapedVariant_InterFieldComment_Preserved(t *testing.T) {
-	src := "pub enum Shape\n    Rect\n        width: Float,\n        // a comment between fields\n        height: Float,\n    end\nend\n"
+	src := "pub enum Shape\n    Rect {\n        width: Float,\n        // a comment between fields\n        height: Float,\n    }\nend\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("format failed: %v", err)
@@ -5996,7 +6013,7 @@ func strconvI(i int) string {
 // A struct literal's values with no field names are an error the checker
 // reports; the formatter, which runs without it, keeps them.
 func TestFormat_PositionalStructLitKeepsItsValues(t *testing.T) {
-	src := "fn A() {\n    s = Student{name:, &1.second, f(x) + 1}\n}\n"
+	src := "fn A()\n    s = Student{name:, &1.second, f(x) + 1}\nend\n"
 	got, err := Format(src)
 	if err != nil || got != src {
 		t.Fatalf("Format = %q, %v; want it unchanged", got, err)
@@ -6013,18 +6030,18 @@ func TestFormat_PositionalStructLitKeepsItsValues(t *testing.T) {
 func TestFormat_BooleanChainEndingInABrokenLiteralIsIdempotent(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
 		{
-			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccccccccccccccccccccc: 1}\n}\n",
-			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{\n        cccccccccccccccccccccccccccccccccccccccc: 1,\n    }\n}\n",
+			"fn A()\n    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccccccccccccccccccccc: 1}\nend\n",
+			"fn A()\n    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{\n        cccccccccccccccccccccccccccccccccccccccc: 1,\n    }\nend\n",
 		},
 		{
-			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa is .Point and not aaaaaaaaaaaaaaaaaaaa is .Square{side_rather_long_rather_long_rather_long_rather_long: _}\n}\n",
-			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa is .Point and not aaaaaaaaaaaaaaaaaaaa is .Square{\n        side_rather_long_rather_long_rather_long_rather_long: _,\n    }\n}\n",
+			"fn A()\n    assert aaaaaaaaaaaaaaaaaaaa is .Point and not aaaaaaaaaaaaaaaaaaaa is .Square{side_rather_long_rather_long_rather_long_rather_long: _}\nend\n",
+			"fn A()\n    assert aaaaaaaaaaaaaaaaaaaa is .Point and not aaaaaaaaaaaaaaaaaaaa is .Square{\n        side_rather_long_rather_long_rather_long_rather_long: _,\n    }\nend\n",
 		},
 		// The literal fits on a line of its own: the chain breaks before
 		// `and`, and the literal stays flat.
 		{
-			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccc: 1}\n}\n",
-			"fn A() {\n    assert aaaaaaaaaaaaaaaaaaaa\n        and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccc: 1}\n}\n",
+			"fn A()\n    assert aaaaaaaaaaaaaaaaaaaa and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccc: 1}\nend\n",
+			"fn A()\n    assert aaaaaaaaaaaaaaaaaaaa\n        and bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb == Enqueued{cccccccccccccccccccccc: 1}\nend\n",
 		},
 	} {
 		got, err := Format(tc.src)
@@ -6042,10 +6059,10 @@ func TestFormat_BooleanChainEndingInABrokenLiteralIsIdempotent(t *testing.T) {
 // pair of parentheses around it.
 func TestFormat_PositionalStructLitKeepsParensAroundAName(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
-		{"fn A() {\n    u = User{name:, (age)}\n}\n", "fn A() {\n    u = User{name:, (age)}\n}\n"},
-		{"fn A() {\n    u = User{((age))}\n}\n", "fn A() {\n    u = User{(age)}\n}\n"},
+		{"fn A()\n    u = User{name:, (age)}\nend\n", "fn A()\n    u = User{name:, (age)}\nend\n"},
+		{"fn A()\n    u = User{((age))}\nend\n", "fn A()\n    u = User{(age)}\nend\n"},
 		// A value over several lines has no Source; joined, it has one.
-		{"fn A() {\n    u = User{(\n        age)}\n}\n", "fn A() {\n    u = User{(age)}\n}\n"},
+		{"fn A()\n    u = User{(\n        age)}\nend\n", "fn A()\n    u = User{(age)}\nend\n"},
 	} {
 		got, err := Format(tc.src)
 		if err != nil || got != tc.want {

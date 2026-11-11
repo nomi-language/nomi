@@ -29,7 +29,7 @@ func TestCheckMainParams_RejectsParameters(t *testing.T) {
 		{"discard", "_: Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn main(" + tc.params + ") {\n    Unit\n}\n")
+			_, errs := checkSourceWithStdlib("fn main(" + tc.params + ")\n    Unit\nend\n")
 			got := mainParamsErrors(errs)
 			if len(got) != 1 {
 				t.Fatalf("got %d main parameter errors, want 1, among %v", len(got), errs)

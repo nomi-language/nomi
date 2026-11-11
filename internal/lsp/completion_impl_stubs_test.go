@@ -16,7 +16,7 @@ func insertOf(t *testing.T, items []protocol.CompletionItem, label string) strin
 }
 
 func TestCompletion_ImplStubDisplayOnAStruct(t *testing.T) {
-	src := "struct Item\n    name: String\nend\n\nimpl Display for Item\n    " + cursorMark + "\n}\n"
+	src := "struct Item\n    name: String\nend\n\nimpl Display for Item\n    " + cursorMark + "\nend\n"
 	items := completeWith(t, true, src)
 	if got := strings.Join(itemLabels(items), ","); got != "to_string" {
 		t.Fatalf("items = %s, want to_string alone", got)
@@ -43,7 +43,7 @@ func TestCompletion_ImplStubDisplayOnAStruct(t *testing.T) {
 func TestCompletion_ImplStubAtColumnOne(t *testing.T) {
 	// The cursor at column 1 inside the block, with `f` typed on the way
 	// to `fn`: the item indents itself and matches `fn to_string`.
-	src := "struct Item\n    name: String\nend\n\nimpl Display for Item\nf" + cursorMark + "\n}\n"
+	src := "struct Item\n    name: String\nend\n\nimpl Display for Item\nf" + cursorMark + "\nend\n"
 	items := completeWith(t, true, src)
 	it := mustItem(t, items, "to_string")
 	if got := textEditOf(t, it).NewText; got != "    fn to_string(item: Item) -> String\n        $0\n    end" {
@@ -55,7 +55,7 @@ func TestCompletion_ImplStubAtColumnOne(t *testing.T) {
 }
 
 func TestCompletion_ImplStubDisplayOnAnEnum(t *testing.T) {
-	src := "enum TrafficLight\n    Red\n    Green\nend\n\nimpl Display for TrafficLight\n    to" + cursorMark + "\n}\n"
+	src := "enum TrafficLight\n    Red\n    Green\nend\n\nimpl Display for TrafficLight\n    to" + cursorMark + "\nend\n"
 	items := completeWith(t, true, src)
 	want := "fn to_string(traffic_light: TrafficLight) -> String\n    $0\nend"
 	if got := insertOf(t, items, "to_string"); got != want {
@@ -87,7 +87,7 @@ end
 `
 
 func TestCompletion_ImplStubUserInterface(t *testing.T) {
-	src := shapeIface + "\nimpl Shape for Square\n    " + cursorMark + "\n}\n"
+	src := shapeIface + "\nimpl Shape for Square\n    " + cursorMark + "\nend\n"
 	items := completeWith(t, true, src)
 	// The all-at-once item first, the required functions in declaration
 	// order, then the open default. The final default is never offered:
@@ -123,7 +123,7 @@ func TestCompletion_ImplStubUserInterface(t *testing.T) {
 }
 
 func TestCompletion_ImplStubSkipsDefinedFunctions(t *testing.T) {
-	src := shapeIface + "\nimpl Shape for Square\n    fn area(square: Square) -> Float\n        square.side * square.side\n    end\n\n    " + cursorMark + "\n}\n"
+	src := shapeIface + "\nimpl Shape for Square\n    fn area(square: Square) -> Float\n        square.side * square.side\n    end\n\n    " + cursorMark + "\nend\n"
 	items := completeWith(t, true, src)
 	if got := strings.Join(itemLabels(items), ","); got != "scale,describe" {
 		t.Fatalf("items = %s, want scale then describe", got)
@@ -131,7 +131,7 @@ func TestCompletion_ImplStubSkipsDefinedFunctions(t *testing.T) {
 }
 
 func TestCompletion_ImplStubAfterFn(t *testing.T) {
-	src := shapeIface + "\nimpl Shape for Square\n    fn sc" + cursorMark + "\n}\n"
+	src := shapeIface + "\nimpl Shape for Square\n    fn sc" + cursorMark + "\nend\n"
 	items := completeWith(t, true, src)
 	it := mustItem(t, items, "scale")
 	te := textEditOf(t, it)
@@ -157,9 +157,9 @@ func TestCompletion_ImplStubUnclosedBlock(t *testing.T) {
 
 func TestCompletion_ImplStubNotInBodiesOrInherentBlocks(t *testing.T) {
 	cases := map[string]string{
-		"function body":  shapeIface + "\nimpl Shape for Square\n    fn area(square: Square) -> Float\n        " + cursorMark + "\n    }\n}\n",
-		"inherent block": shapeIface + "\nimpl Square\n    " + cursorMark + "\n}\n",
-		"parameter list": shapeIface + "\nimpl Shape for Square\n    fn area(\n        " + cursorMark + "\n    ) -> Float {\n        1.0\n    }\n}\n",
+		"function body":  shapeIface + "\nimpl Shape for Square\n    fn area(square: Square) -> Float\n        " + cursorMark + "\n    end\nend\n",
+		"inherent block": shapeIface + "\nimpl Square\n    " + cursorMark + "\nend\n",
+		"parameter list": shapeIface + "\nimpl Shape for Square\n    fn area(\n        " + cursorMark + "\n    ) -> Float\n        1.0\n    end\nend\n",
 		"top level":      shapeIface + "\n" + cursorMark + "\n",
 	}
 	for name, src := range cases {
@@ -174,7 +174,7 @@ func TestCompletion_ImplStubNotInBodiesOrInherentBlocks(t *testing.T) {
 func TestCompletion_ImplStubGenericImpl(t *testing.T) {
 	// Iter<T>'s element type is not in the header, so it is a linked
 	// placeholder; the open defaults follow.
-	src := "struct Box<T>\n    value: T\nend\n\nimpl Iter for Box<T>\n    " + cursorMark + "\n}\n"
+	src := "struct Box<T>\n    value: T\nend\n\nimpl Iter for Box<T>\n    " + cursorMark + "\nend\n"
 	items := completeWith(t, true, src)
 	if got := strings.Join(itemLabels(items), ","); got != "each_while,known_count,is_infinite" {
 		t.Fatalf("items = %s", got)
@@ -193,25 +193,25 @@ func TestCompletion_ImplStubGenericImpl(t *testing.T) {
 func TestCompletion_ImplStubGenericInterfaceArguments(t *testing.T) {
 	iface := "interface Store<K, V>\n    fn get(store: self, key: K) -> Maybe<V>\n    fn put(store: self, key: K, value: V) -> self\nend\n\nstruct Cache<T>\n    items: List<T>\nend\n\n"
 	t.Run("from the header", func(t *testing.T) {
-		items := completeWith(t, true, iface+"impl Store<String, T> for Cache<T>\n    "+cursorMark+"\n}\n")
+		items := completeWith(t, true, iface+"impl Store<String, T> for Cache<T>\n    "+cursorMark+"\nend\n")
 		if got := insertOf(t, items, "put"); got != "fn put(cache: Cache<T>, key: String, value: T) -> Cache<T>\n    $0\nend" {
 			t.Fatalf("put = %q", got)
 		}
 	})
 	t.Run("pinned by a written function", func(t *testing.T) {
-		src := iface + "impl Store for Cache<T>\n    fn get(cache: Cache<T>, key: Int) -> Maybe<T>\n        if key > 0 { List.head(cache.items) } else { None }\n    end\n\n    " + cursorMark + "\n}\n"
+		src := iface + "impl Store for Cache<T>\n    fn get(cache: Cache<T>, key: Int) -> Maybe<T>\n        if key > 0 then List.head(cache.items) else None\n    end\n\n    " + cursorMark + "\nend\n"
 		items := completeWith(t, true, src)
 		if got := insertOf(t, items, "put"); got != "fn put(cache: Cache<T>, key: Int, value: T) -> Cache<T>\n    $0\nend" {
 			t.Fatalf("put = %q", got)
 		}
 	})
 	t.Run("unpinned", func(t *testing.T) {
-		items := completeWith(t, true, iface+"impl Store for Cache<T>\n    "+cursorMark+"\n}\n")
+		items := completeWith(t, true, iface+"impl Store for Cache<T>\n    "+cursorMark+"\nend\n")
 		want := "fn get(cache: Cache<T>, key: ${1:K}) -> Maybe<${2:V}>\n    ${3}\nend\n\nfn put(cache: Cache<T>, key: ${1:K}, value: ${2:V}) -> Cache<T>\n    ${4}\nend"
 		if got := insertOf(t, items, "all missing functions"); got != want {
 			t.Fatalf("all =\n%s\nwant\n%s", got, want)
 		}
-		plain := completeWith(t, false, iface+"impl Store for Cache<T>\n    "+cursorMark+"\n}\n")
+		plain := completeWith(t, false, iface+"impl Store for Cache<T>\n    "+cursorMark+"\nend\n")
 		if got := insertOf(t, plain, "get"); got != "fn get(cache: Cache<T>, key: K) -> Maybe<V> end" {
 			t.Fatalf("plain get = %q", got)
 		}
@@ -219,7 +219,7 @@ func TestCompletion_ImplStubGenericInterfaceArguments(t *testing.T) {
 }
 
 func TestCompletion_ImplStubTwoSelfParametersKeepTheirNames(t *testing.T) {
-	src := "struct Money\n    cents: Int\nend\n\nimpl Equatable for Money\n    " + cursorMark + "\n}\n"
+	src := "struct Money\n    cents: Int\nend\n\nimpl Equatable for Money\n    " + cursorMark + "\nend\n"
 	if got := insertOf(t, completeWith(t, true, src), "equal"); got != "fn equal(a: Money, b: Money) -> Bool\n    $0\nend" {
 		t.Fatalf("equal = %q", got)
 	}
@@ -229,7 +229,7 @@ func TestCompletion_ImplStubImportedInterface(t *testing.T) {
 	dir := writeProject(t, map[string]string{
 		"engine.nomi": "pub interface Powered\n    fn label(e: self) -> String\n\n    open fn describe(e: self, _loud: Bool = False) -> String\n        Powered.label(e)\n    end\nend\n",
 	})
-	src := "import engine.{Powered}\n\nstruct Motor\n    name: String\nend\n\nimpl Powered for Motor\n    " + cursorMark + "\n}\n"
+	src := "import engine.{Powered}\n\nstruct Motor\n    name: String\nend\n\nimpl Powered for Motor\n    " + cursorMark + "\nend\n"
 	s := NewServer()
 	s.snippetSupport = true
 	items := completeIn(t, s, fileuri.FromPath(filepath.Join(dir, "main.nomi")), src).Items
@@ -240,7 +240,7 @@ func TestCompletion_ImplStubImportedInterface(t *testing.T) {
 		t.Fatalf("describe = %q", got)
 	}
 
-	qualified := "import engine\n\nstruct Motor\n    name: String\nend\n\nimpl engine.Powered for Motor\n    " + cursorMark + "\n}\n"
+	qualified := "import engine\n\nstruct Motor\n    name: String\nend\n\nimpl engine.Powered for Motor\n    " + cursorMark + "\nend\n"
 	items = completeIn(t, s, fileuri.FromPath(filepath.Join(dir, "main.nomi")), qualified).Items
 	labelsInclude(t, items, "label", "describe")
 }

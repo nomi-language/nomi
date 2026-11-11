@@ -15,7 +15,7 @@ func TestVectorSpread_HoverAndCompletion(t *testing.T) {
 		{"last", `    _a = #["Iris", ..▮names]`},
 	} {
 		t.Run("hover "+tc.name, func(t *testing.T) {
-			src := decls + "fn f(names: Vector<String>)\n" + tc.body + "\n}\n"
+			src := decls + "fn f(names: Vector<String>)\n" + tc.body + "\nend\n"
 			got := hoverText(t, "vector_spread_"+strings.ReplaceAll(tc.name, " ", "_"), src)
 			if !strings.Contains(got, "names: Vector<String>") {
 				t.Fatalf("hover = %q, want the spread's type", got)
@@ -29,7 +29,7 @@ func TestVectorSpread_HoverAndCompletion(t *testing.T) {
 		{"a field, last", `    _a = #["Iris", ..t.‸]`, "names"},
 	} {
 		t.Run("completion "+tc.name, func(t *testing.T) {
-			src := decls + "fn f(names: Vector<String>, t: Team)\n" + tc.body + "\n}\n"
+			src := decls + "fn f(names: Vector<String>, t: Team)\n" + tc.body + "\nend\n"
 			items := completeTriggered(t, src, "")
 			if !hasLabel(items, tc.want) {
 				labels := make([]string, len(items))

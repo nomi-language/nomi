@@ -307,10 +307,10 @@ func TestImplCollision_CrossModuleRejected(t *testing.T) {
 func TestImplCollision_SameFileRejected(t *testing.T) {
 	entry := "impl Display for Int\n" +
 		"  fn to_string(_n: self) -> String\n      \"first\"\n  end\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"impl Display for Int\n" +
 		"  fn to_string(_n: self) -> String\n      \"second\"\n  end\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn main() end\n"
 	errs := buildProjectExpectingErrors(t, entry, nil)
 	assertErrorContains(t, errs, "duplicate impl")

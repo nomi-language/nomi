@@ -23,7 +23,7 @@ fn main()
   age = 28
   carol = User{name, age}
   dbg carol
-}
+end
 `, "dbg line 8: alice.name = \"Alice\"\ndbg line 9: alice.age = 30\ndbg line 13: bob.age = 0\n"+
 		"dbg line 20: carol = User{name: \"Carol\", age: 28}\n")
 }

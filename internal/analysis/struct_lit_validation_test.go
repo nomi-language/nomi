@@ -86,7 +86,7 @@ end
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSource(decls + "fn main()\n  _a = " + tc.expr + "\n}\n")
+			_, errs := checkSource(decls + "fn main()\n  _a = " + tc.expr + "\nend\n")
 			for _, w := range tc.want {
 				expectError(t, errs, w)
 			}

@@ -39,7 +39,7 @@ func TestIterBranchJoin_AnUnwrittenIterIsTheMismatch(t *testing.T) {
 			"case branch type mismatch: expected Range<Int>, got List<Int>" + hint, "[3, 2, 1]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "fn main()\n  up = True\n" + tc.body + "\n}\n"
+			src := "fn main()\n  up = True\n" + tc.body + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectDiagAt(t, src, errs, tc.want, tc.at)
 		})
@@ -194,7 +194,7 @@ end
 			"if/else branch type mismatch: then is Circle, else is Square", "Square{s: 2.0}"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := tc.decls + "\nfn main()\n  up = True\n" + tc.body + "\n}\n"
+			src := tc.decls + "\nfn main()\n  up = True\n" + tc.body + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectDiagAt(t, src, errs, tc.want, tc.at)
 		})

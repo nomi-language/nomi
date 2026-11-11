@@ -241,12 +241,12 @@ func TestAddAndUpdate_KeepTheLibModulesOnOneCommit(t *testing.T) {
 		p.publish(t, sqlite, v, map[string]string{
 			"go.mod":      "module " + sqlite + "\n\ngo 1.22\n",
 			"nomi.toml":   "[module]\nname = \"sqlite\"\n",
-			"sqlite.nomi": "pub fn version() -> String\n    \"" + v + "\"\n}\n",
+			"sqlite.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
 		})
 		p.publish(t, sqlkit, v, map[string]string{
 			"go.mod":      "module " + sqlkit + "\n\ngo 1.22\n\nrequire " + sqlite + " " + older + "\n",
 			"nomi.toml":   "[module]\nname = \"sqlkit\"\n",
-			"sqlkit.nomi": "pub fn version() -> String\n    \"" + v + "\"\n}\n",
+			"sqlkit.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
 		})
 	}
 	app, _ := setup(t, p)
@@ -295,12 +295,12 @@ func TestAddAndUpdate_KeepTheLibModulesAtTheReleasesCommit(t *testing.T) {
 		p.publish(t, sqlite, v, map[string]string{
 			"go.mod":      "module " + sqlite + "\n\ngo 1.22\n",
 			"nomi.toml":   "[module]\nname = \"sqlite\"\n",
-			"sqlite.nomi": "pub fn version() -> String\n    \"" + v + "\"\n}\n",
+			"sqlite.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
 		})
 		p.publish(t, sqlkit, v, map[string]string{
 			"go.mod":      "module " + sqlkit + "\n\ngo 1.22\n\nrequire " + sqlite + " " + older + "\n",
 			"nomi.toml":   "[module]\nname = \"sqlkit\"\n",
-			"sqlkit.nomi": "pub fn version() -> String\n    \"" + v + "\"\n}\n",
+			"sqlkit.nomi": "pub fn version() -> String\n    \"" + v + "\"\nend\n",
 		})
 	}
 	for _, path := range []string{sqlite, sqlkit} {

@@ -290,9 +290,9 @@ func triggerMayOpen(trigger, content string, off int) bool {
 // can open a struct literal: against a type or variant name (`Point{`,
 // `geo.Point{`, `.Circle{`), or with no name where a value starts (`= {`,
 // `({`, `[{`, `, {`, `: {`, an arm's or a lambda's `-> {`, `return {`, a
-// line's first `{`), which a struct with no name opens as a block does. A
-// `{` after a condition, a signature or any other word opens a block, and
-// after `#` or `%` a map, so it costs nothing.
+// line's first `{`), where a struct with no name stands. A `{` after a
+// condition, a signature or any other word opens no literal, and after `#`
+// or `%` a map, so it costs nothing.
 func braceMayOpenLiteral(content string, brace int) bool {
 	i := brace
 	for i > 0 && (isWordByte(content[i-1]) || content[i-1] == '.') {

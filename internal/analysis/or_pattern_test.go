@@ -189,7 +189,7 @@ end`, "28:6: refutable pattern in parameter; bind the parameter and use a `case`
 		"a refutable or in a binding": {`fn f(c: Color) -> Int
     .Red or .Green = c
     1
-end`, "29:5: this pattern can fail to match a value of type Color; add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"},
+end`, "29:5: this pattern can fail to match a value of type Color; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"},
 		"an irrefutable or with else": {`fn f(t: Two) -> Int
     .A(k) or .B(k) = t else
         return 0

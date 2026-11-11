@@ -18,17 +18,17 @@ import std::regex.Regex
 /// How many times each word occurs in `sentence`, lower-cased. A word is a
 /// run of letters and digits, and may hold an apostrophe between two of them,
 /// as in "can't"; quotes around a word are not part of it.
-pub fn count_words(sentence: String) -> Map<String, Int> {
+pub fn count_words(sentence: String) -> Map<String, Int>
     sentence
     |> String.lowercase()
     |> String.find_all(Regex`[a-z0-9]+('[a-z0-9]+)*`)
     |> Iter.frequencies()
-}
+end
 
 // FILE: word_count_test.nomi
 import word_count.count_words
 
-test "counts words" {
+test "counts words"
     [
         ("count one word", "word", %{"word" => 1}),
         ("count one of each word", "one of each", %{"one" => 1, "of" => 1, "each" => 1}),
@@ -95,10 +95,10 @@ test "counts words" {
             %{"can" => 1, "can't" => 2},
         ),
     ]
-    |> subtests (description, sentence, expected), description {
+    |> subtests (description, sentence, expected), description
         assert count_words(sentence) == expected
-    }
-}
+    end
+end
 ```
 <!-- expect
 ok counts words (14 cases)

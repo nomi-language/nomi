@@ -28,16 +28,16 @@ func TestCompletion_StructLiteralOffersUnwrittenFields(t *testing.T) {
 		src  string
 		want []string // in order
 	}{
-		{"named literal", "fn f() -> Config\n    Config{name: \"a\", " + cursorMark + "}\n}\n", []string{"host", "port"}},
-		{"unclosed literal", "fn f() -> Config\n    Config{name: \"a\", " + cursorMark + "\n}\n", []string{"host", "port"}},
-		{"empty literal: required fields first", "fn f() -> Config\n    Config{" + cursorMark + "}\n}\n", []string{"name", "host", "port"}},
-		{"struct update", "fn f(base: Config) -> Config\n    {..base, host: \"h\", " + cursorMark + "}\n}\n", []string{"name", "port"}},
-		{"struct variant shorthand", "fn f() -> Shape\n    .Rect{" + cursorMark + "}\n}\n", []string{"w", "h"}},
-		{"anonymous literal against an expected type", "fn take(c: Config) -> Int\n    c.port\nend\n\nfn f() -> Int\n    take({name: \"a\", " + cursorMark + "})\n}\n", []string{"host", "port"}},
-		{"target-typed literal at an annotated binding", "fn f() -> Int\n    c: Config = {name: \"a\", " + cursorMark + "}\n    c.port\n}\n", []string{"host", "port"}},
-		{"target-typed literal at a struct field", "struct Server\n    config: Config\nend\n\nfn f() -> Server\n    Server{config: {name: \"a\", " + cursorMark + "}}\n}\n", []string{"host", "port"}},
-		{"target-typed literal at a return", "fn f() -> Config\n    {host: \"h\", " + cursorMark + "}\n}\n", []string{"name", "port"}},
-		{"target-typed literal in a typed list", "fn f() -> List<Config>\n    [{name: \"a\", " + cursorMark + "}]\n}\n", []string{"host", "port"}},
+		{"named literal", "fn f() -> Config\n    Config{name: \"a\", " + cursorMark + "end\nend\n", []string{"host", "port"}},
+		{"unclosed literal", "fn f() -> Config\n    Config{name: \"a\", " + cursorMark + "\nend\n", []string{"host", "port"}},
+		{"empty literal: required fields first", "fn f() -> Config\n    Config{" + cursorMark + "end\nend\n", []string{"name", "host", "port"}},
+		{"struct update", "fn f(base: Config) -> Config\n    {..base, host: \"h\", " + cursorMark + "end\nend\n", []string{"name", "port"}},
+		{"struct variant shorthand", "fn f() -> Shape\n    .Rect{" + cursorMark + "end\nend\n", []string{"w", "h"}},
+		{"anonymous literal against an expected type", "fn take(c: Config) -> Int\n    c.port\nend\n\nfn f() -> Int\n    take({name: \"a\", " + cursorMark + "})\nend\n", []string{"host", "port"}},
+		{"target-typed literal at an annotated binding", "fn f() -> Int\n    c: Config = {name: \"a\", " + cursorMark + "end\n    c.port\nend\n", []string{"host", "port"}},
+		{"target-typed literal at a struct field", "struct Server\n    config: Config\nend\n\nfn f() -> Server\n    Server{config: {name: \"a\", " + cursorMark + "}}\nend\n", []string{"host", "port"}},
+		{"target-typed literal at a return", "fn f() -> Config\n    {host: \"h\", " + cursorMark + "end\nend\n", []string{"name", "port"}},
+		{"target-typed literal in a typed list", "fn f() -> List<Config>\n    [{name: \"a\", " + cursorMark + "}]\nend\n", []string{"host", "port"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -47,7 +47,7 @@ func TestCompletion_StructLiteralOffersUnwrittenFields(t *testing.T) {
 			}
 		})
 	}
-	it := mustItem(t, complete(t, shapeDecls+"fn f() -> Config\n    Config{name: \"a\", "+cursorMark+"}\n}\n"), "port")
+	it := mustItem(t, complete(t, shapeDecls+"fn f() -> Config\n    Config{name: \"a\", "+cursorMark+"}\nend\n"), "port")
 	if it.Detail == nil || *it.Detail != "port: Int" {
 		t.Fatalf("detail = %v, want port: Int", it.Detail)
 	}
@@ -57,7 +57,7 @@ func TestCompletion_StructLiteralOffersUnwrittenFields(t *testing.T) {
 }
 
 func TestCompletion_CaseFillsMissingArms(t *testing.T) {
-	src := shapeDecls + "fn area(s: Shape) -> Float\n    case s\n        .Dot -> 0.0\n        " + cursorMark + "\n    }\n}\n"
+	src := shapeDecls + "fn area(s: Shape) -> Float\n    case s\n        .Dot -> 0.0\n        " + cursorMark + "\n    end\nend\n"
 
 	items := completeWith(t, true, src)
 	fill := mustItem(t, items, "all missing arms")
@@ -82,14 +82,14 @@ func TestCompletion_CaseFillsMissingArms(t *testing.T) {
 
 // An `or` arm covers each of its alternatives' variants.
 func TestCompletion_CaseOrArmCoversEachAlternative(t *testing.T) {
-	src := shapeDecls + "fn area(s: Shape) -> Float\n    case s\n        .Dot or .Circle(_) -> 0.0\n        " + cursorMark + "\n    }\n}\n"
+	src := shapeDecls + "fn area(s: Shape) -> Float\n    case s\n        .Dot or .Circle(_) -> 0.0\n        " + cursorMark + "\n    end\nend\n"
 	items := complete(t, src)
 	labelsInclude(t, items, ".Rect")
 	labelsExclude(t, items, ".Dot", ".Circle", "all missing arms")
 }
 
 func TestCompletion_CaseWithCatchAllHasNothingMissing(t *testing.T) {
-	src := shapeDecls + "fn area(s: Shape) -> Float\n    case s\n        .Dot -> 0.0\n        _ -> 1.0\n        " + cursorMark + "\n    }\n}\n"
+	src := shapeDecls + "fn area(s: Shape) -> Float\n    case s\n        .Dot -> 0.0\n        _ -> 1.0\n        " + cursorMark + "\n    end\nend\n"
 	if items := complete(t, src); len(items) != 0 {
 		t.Fatalf("a case with a catch-all arm offers %v", itemLabels(items))
 	}
@@ -103,7 +103,7 @@ func TestCompletion_TestGroupBootOffersEntryBoots(t *testing.T) {
 	s := NewServer()
 	s.snippetSupport = true
 	uri := fileuri.FromPath(filepath.Join(dir, "server_test.nomi"))
-	items := completeIn(t, s, uri, "import server\n\ngroup \"g\"\n    boot "+cursorMark+"\n}\n").Items
+	items := completeIn(t, s, uri, "import server\n\ngroup \"g\"\n    boot "+cursorMark+"\nend\n").Items
 	if len(items) == 0 || items[0].Label != "server.boot" {
 		t.Fatalf("want server.boot first, got %v", itemLabels(items))
 	}
@@ -113,7 +113,7 @@ func TestCompletion_TestGroupBootOffersEntryBoots(t *testing.T) {
 }
 
 func TestCompletion_TestGroupLineSnippets(t *testing.T) {
-	src := "group \"g\"\n    boot server.boot(s)\n    " + cursorMark + "\n}\n"
+	src := "group \"g\"\n    boot server.boot(s)\n    " + cursorMark + "\nend\n"
 	items := completeWith(t, true, src)
 	if got := strings.Join(itemLabels(items), ","); got != "clock,setup,test" {
 		t.Fatalf("group lines = %s", got)
@@ -121,7 +121,7 @@ func TestCompletion_TestGroupLineSnippets(t *testing.T) {
 	if te := textEditOf(t, mustItem(t, items, "test")); te.NewText != "test \"${1:name}\"\n    assert $0\nend" {
 		t.Fatalf("test snippet = %q", te.NewText)
 	}
-	if te := textEditOf(t, mustItem(t, items, "setup")); te.NewText != "setup {\n    $0\n}" {
+	if te := textEditOf(t, mustItem(t, items, "setup")); te.NewText != "setup begin\n    $0\nend" {
 		t.Fatalf("setup snippet = %q", te.NewText)
 	}
 }
@@ -130,7 +130,7 @@ func TestCompletion_TestGroupLineSnippets(t *testing.T) {
 // line inserts a placeholder name, as the snippet does, since an empty test
 // name is a checker error.
 func TestCompletion_TestGroupLinePlainNamesTheTest(t *testing.T) {
-	src := "group \"g\"\n    boot server.boot(s)\n    " + cursorMark + "\n}\n"
+	src := "group \"g\"\n    boot server.boot(s)\n    " + cursorMark + "\nend\n"
 	items := completeWith(t, false, src)
 	if te := textEditOf(t, mustItem(t, items, "test")); te.NewText != "test \"name\"\n        \n    end" {
 		t.Fatalf("test line = %q", te.NewText)

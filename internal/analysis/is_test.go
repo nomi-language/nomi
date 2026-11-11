@@ -30,13 +30,13 @@ func TestIs_Errors(t *testing.T) {
 	for name, tc := range map[string]struct{ body, want string }{
 		"a name": {`fn f(m: Maybe<Int>) -> Bool
     m is Some(n)
-end`, "an `is` test binds nothing, so its pattern cannot name `n` | to use `n`, match with `if Some(n) = m { ... }` | to test only, write `_` where `n` is"},
+end`, "an `is` test binds nothing, so its pattern cannot name `n` | to use `n`, match with `if Some(n) = m then` | to test only, write `_` where `n` is"},
 		"a bare name": {`fn f(a: Int, b: Int) -> Bool
     a is b
 end`, "an `is` test binds nothing, so its pattern cannot name `b` | to compare the value with `b`, write `a == b`"},
 		"an as name": {`fn f(m: Maybe<Int>) -> Bool
     m is Some(1) as whole
-end`, "an `is` test binds nothing, so its pattern cannot name `whole` | to use `whole`, match with `if Some(1) as whole = m { ... }` | to test only, remove `as whole`"},
+end`, "an `is` test binds nothing, so its pattern cannot name `whole` | to use `whole`, match with `if Some(1) as whole = m then` | to test only, remove `as whole`"},
 		"a punned field": {`struct P
     x: Int
 end

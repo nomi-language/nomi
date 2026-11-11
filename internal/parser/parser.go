@@ -577,6 +577,12 @@ skip:
 					// statement opened. Leave it for the caller.
 					break skip
 				}
+			} else if len(open) > 0 && isBodyOpener(open[len(open)-1]) {
+				// A stray closing bracket inside a body the damaged
+				// statement opened is part of the damage; the body's
+				// `end` closes it.
+				p.advance()
+				continue
 			} else if len(open) == 0 || open[len(open)-1] != openerOf(t) {
 				// Closes an enclosing construct, not anything the
 				// damaged statement opened. Leave it for the caller.
@@ -3280,9 +3286,8 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// Dot-leading variant shorthand: `.X`, `.X(args)`, `.X[...]`. Must
 		// be followed by an uppercase variant identifier (TYPE_IDENT).
 		// Resolution against an expected enum type happens in the
-		// analyzer. A struct- or map-payload variant's literal starts
-		// with its shape's symbol, `.X{...}` or `%.X{...}`, so a `{`
-		// here opens a block.
+		// analyzer. A struct-payload variant's literal is `.X{...}` and a
+		// map-payload one's `%.X{...}`.
 		if next := p.peekAt(1); next.Type == token.IDENT || isTupleIndexToken(next) {
 			return p.parseFieldAccessor()
 		}
@@ -3400,9 +3405,8 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.TYPE_IDENT:
 		p.advance()
-		// A name followed by `{` never starts a literal: a struct, map or
-		// set literal starts with its shape's symbol (`Point{...}`,
-		// `%Kvs{...}`), so the `{` opens a block.
+		// A struct literal is the name and a `{` on its line
+		// (tryNamedStructLit); a map literal starts with `%`.
 		//
 		// Type-prefixed list literal: `Items[1, 2, 3]` or `Arr[1, 2, 3]`,
 		// the literal-attach construction form for list-payload variants
@@ -4017,7 +4021,7 @@ func canStartRangeOperand(tt token.TokenType) bool {
 		token.EQEQ, token.BANGEQ, token.LT, token.GT, token.LTEQ, token.GTEQ,
 		token.BIT_AND, token.BIT_OR, token.BIT_XOR, token.SHL,
 		token.DOTDOT, token.DOTDOTEQ,
-		token.COMMENT, token.BLANK_LINE:
+		token.COMMENT, token.BLANK_LINE, token.END, token.ELSE, token.THEN:
 		return false
 	}
 	return true
@@ -5978,6 +5982,9 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 			endTrivia = append(opening, endTrivia...)
 		}
 	}
+	if len(fields) == 0 && spread == nil {
+		return nil, errorAt(openTok.Line, openTok.Col, "%s", emptyAnonStructMessage)
+	}
 	return &ast.StructLit{
 		TypeName:   nil,
 		Fields:     fields,
@@ -5990,7 +5997,8 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 	}, nil
 }
 
-// parseFuncDef parses a function definition: fn name(params) [: ReturnType] { body }
+// parseFuncDef parses a function definition: fn name(params) [-> ReturnType],
+// its body on the lines below and `end`.
 func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume FN
@@ -6043,6 +6051,9 @@ func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, e
 	afterHeader := p.pos
 	p.skipSignatureSeparators()
 	if !p.atEnd() && p.peekIsContextual("go") {
+		if next := p.peekAt(1); next.Type != token.IDENT || next.Line != p.peek().Line {
+			return nil, errorAt(p.peek().Line, p.peek().Col, "a function has no `go { ... }` body; bind a Go function with `go alias.Symbol`, where a `gopkg` declaration introduces `alias`")
+		}
 		{
 			foreignAlias, foreignName, aliasTok, goNameTok, err := p.parseGoSelectorBinding()
 			if err != nil {
@@ -6546,7 +6557,7 @@ func isTurbofishCallable(left ast.Node) bool {
 // bracket a `!` is the prefix `!` parsePrefix rejects.
 func postfixBangAllowed(prev token.Token) bool {
 	switch prev.Type {
-	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.BANG, token.QUESTION,
+	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.END, token.BANG, token.QUESTION,
 		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
 		token.STRING, token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,

@@ -107,7 +107,7 @@ func TestOperatorEndingALineAndPipeStartingOneParse(t *testing.T) {
 func TestUnexpectedTokensAreShownAsWritten(t *testing.T) {
 	cases := []struct{ src, want string }{
 		{"fn f() -> Bool\n    x = == 2\nend", "`==` needs an operand before it"},
-		{"fn f()\n\n    == 2\nend", "`==` needs an operand before it"},
+		{"fn f()\n\n    == 2\nend", "`==` cannot start a line: the line break ended the expression before it"},
 		{"fn f() -> Int\n    x = )\nend", "unexpected `)`"},
 		{"fn f(n: Int) -> Int\n    case n\n        => 1\n    end\nend", "unexpected `=>` in case pattern"},
 		{"struct S\n    ,\nend", "expected field name in struct `S` body, got `,`"},

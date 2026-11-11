@@ -71,7 +71,7 @@ func TestStdlibSource_RecheckedDurationIsTheSharedDuration(t *testing.T) {
 		"  assert Duration.as_seconds(Time.between(earlier, later)) == 60\n" +
 		"  day = Date.new(2024, 1, 2)?\n" +
 		"  assert Result.is_ok(OffsetDateTime.with_offset(NaiveDateTime.at_midnight(day), Duration.hours(1)))\n" +
-		"}\n"
+		"end\n"
 	p, err := vmhost.LoadStdlibSource("duration", text)
 	if err != nil {
 		t.Fatalf("the re-checked std/duration does not check against the shared std/calendar: %v", err)

@@ -28,7 +28,7 @@ func TestModuleNameIsNotAUserFileMember(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import shapes\n\nfn main()\n" + tc.body + "\n  x\n}\n"
+			src := "import shapes\n\nfn main()\n" + tc.body + "\n  x\nend\n"
 			_, errs := checkSourceWithModules(t, src, modules)
 			var got []string
 			for _, e := range errs {

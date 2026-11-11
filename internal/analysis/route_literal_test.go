@@ -10,7 +10,7 @@ func TestTargetLiteral_RouteParameters(t *testing.T) {
 		{"    r = Route`GET /`\n    n: Int = r\n    n\n", "type mismatch: expected Int, got Route"},
 		{"    r: Route<{id: Bool}> = \"GET /flags/{id}\"\n    _ = r\n    1\n", "a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`"},
 	} {
-		src := "import std::http.Route\n\nfn f() -> Int\n" + c.body + "}\n"
+		src := "import std::http.Route\n\nfn f() -> Int\n" + c.body + "end\n"
 		found := false
 		var got []string
 		for _, e := range checkTypedLiteralProject(t, src, nil) {
@@ -38,15 +38,15 @@ func TestTargetLiteral_RouteArgumentTypedByTheHandler(t *testing.T) {
 		"fn f() -> List<Entry>\n    "
 	// The middleware follows f, so the lines above keep their numbers.
 	const tail = "\nfn show(_: Request, item: {id: Int}, n: Int) -> Response\n    Response{body: Body.Text(\"${item.id + n}\")}\nend\n\n" +
-		"fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response {\n    Response{body: Body.Text(\"${item.id + n + m}\")}\n}\n\n" +
-		"fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response {\n    Response{body: Body.Text(\"flag\")}\n}\n\n" +
+		"fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response\n    Response{body: Body.Text(\"${item.id + n + m}\")}\nend\n\n" +
+		"fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response\n    Response{body: Body.Text(\"flag\")}\nend\n\n" +
 		"fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response\n    fn request, params -> ToResponse.to_response(handler(request, params, 1))\nend\n\n" +
 		"fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response\n    fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))\nend\n\n" +
 		"fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response\n    fn request, params -> handler(request, params, 100)\nend\n"
 	// What the project gives with no route at all (the test loader's
 	// prelude) is not the route's.
 	baseline := map[string]bool{}
-	for _, e := range checkTypedLiteralProject(t, head+"[]\n}\n"+tail, nil) {
+	for _, e := range checkTypedLiteralProject(t, head+"[]\nend\n"+tail, nil) {
 		baseline[e.Message] = true
 	}
 	for _, c := range []struct {
@@ -71,7 +71,7 @@ func TestTargetLiteral_RouteArgumentTypedByTheHandler(t *testing.T) {
 	} {
 		var got []string
 		found := false
-		for _, e := range checkTypedLiteralProject(t, head+c.entry+"\n}\n"+tail, nil) {
+		for _, e := range checkTypedLiteralProject(t, head+c.entry+"\nend\n"+tail, nil) {
 			if baseline[e.Message] {
 				continue
 			}

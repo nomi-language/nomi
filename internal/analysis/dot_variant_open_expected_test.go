@@ -15,7 +15,7 @@ func TestDotVariant_OpenExpectedTypeAsksForTheQualifiedVariant(t *testing.T) {
 	const decls = "enum Error\n  SyntaxError\n  UnknownOperation\nend\n\n"
 	src := decls + "fn parse(first: String) -> Result<Int, Error>\n" +
 		"  total = String.to_int(first) |> Maybe.to_result(.SyntaxError)?\n" +
-		"  Ok(total)\n}\n"
+		"  Ok(total)\nend\n"
 	_, errs := checkSourceWithStdlib(src)
 	if len(errs) == 0 {
 		t.Fatal("the checker admits `.SyntaxError` where nothing determines its enum")

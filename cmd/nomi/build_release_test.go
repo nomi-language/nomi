@@ -281,7 +281,7 @@ func TestBuildFromRelease_StdCompilerNeedsGoToBuildItsRunner(t *testing.T) {
 end
 
 fn main()
-  io.print(Debug.inspect(compiler.check("fn main() {\n  missing\n}\n")))
+  io.print(Debug.inspect(compiler.check("fn main()\n  missing\nend\n")))
 end
 `)
 	out := exe(filepath.Join(t.TempDir(), "nested"))

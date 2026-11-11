@@ -50,137 +50,9 @@ func applyAllEdits(content string, action protocol.CodeAction) string {
 }
 
 // Each fix gives the program the user meant: it checks with no
-// diagnostics, and `nomi fmt` leaves it as it is. (A case holding a braced
-// arm is one `nomi fmt` writes with every arm broken and a blank line
-// between arms, so the sibling arms here are written that way already; the
-// fix itself only touches the arm it braces.)
+// diagnostics, and `nomi fmt` leaves it as it is.
 func TestParseFix_RepairsTheProgram(t *testing.T) {
 	for _, tc := range []struct{ name, title, src, want string }{
-		{
-			"case arm, body on the next line", "Put the arm's body in braces",
-			`import std::io
-
-pub fn f(r: Result<Int, String>) -> Int
-    case r
-        Ok(n) ->
-            io.print("got ${n}")
-            n
-
-        Err(_) -> 0
-    end
-end
-`,
-			`import std::io
-
-pub fn f(r: Result<Int, String>) -> Int
-    case r
-        Ok(n) ->
-            io.print("got ${n}")
-            n
-
-        Err(_) -> 0
-    end
-end
-`,
-		},
-		{
-			"case arm, body on the arrow's line", "Put the arm's body in braces",
-			`import std::io
-
-pub fn f(r: Result<Int, String>) -> Int
-    case r
-        Ok(n) -> io.print("got ${n}")
-              n
-
-        Err(_) -> 0
-    end
-end
-`,
-			`import std::io
-
-pub fn f(r: Result<Int, String>) -> Int
-    case r
-        Ok(n) ->
-            io.print("got ${n}")
-            n
-
-        Err(_) -> 0
-    end
-end
-`,
-		},
-		{
-			"else arm", "Put the arm's body in braces",
-			`import std::io
-
-pub fn f(r: Result<Int, String>) -> Int
-    Ok(n) = r else
-        Err(msg) ->
-            io.print(msg)
-            0
-    end
-
-    n
-end
-`,
-			`import std::io
-
-pub fn f(r: Result<Int, String>) -> Int
-    Ok(n) = r else
-        Err(msg) ->
-            io.print(msg)
-            0
-    end
-
-    n
-end
-`,
-		},
-		{
-			"lambda argument", "Put the lambda's body in braces",
-			`import std::io
-
-pub fn f(xs: List<Int>) -> Int
-    xs
-    |> Iter.reduce(0, fn acc, x ->
-        io.print("x")
-        acc + x)
-end
-`,
-			`import std::io
-
-pub fn f(xs: List<Int>) -> Int
-    xs
-    |> Iter.reduce(0, fn acc, x ->
-        io.print("x")
-        acc + x
-    end)
-end
-`,
-		},
-		{
-			"lambda argument closed below", "Put the lambda's body in braces",
-			`import std::io
-
-pub fn f(xs: List<Int>)
-    xs
-    |> Iter.each(fn x ->
-        io.print("x")
-        io.print("${x}")
-    )
-end
-`,
-			`import std::io
-
-pub fn f(xs: List<Int>)
-    xs
-    |> Iter.each(fn x ->
-        io.print("x")
-        io.print("${x}")
-    end)
-end
-`,
-		},
 		{
 			"doc comment run", "Use `//` comments",
 			`pub fn f(text: String) -> Int
@@ -254,7 +126,7 @@ end
 func TestParseFix_NoneForOtherErrors(t *testing.T) {
 	s := NewServer()
 	src := "pub fn f() -> Int\n    1 +\nend\n"
-	for _, title := range []string{"Put the arm's body in braces", "Put the lambda's body in braces", "Use `//` comments"} {
+	for _, title := range []string{"Use `//` comments", "Remove `let`"} {
 		if got := parseFixActions(t, s, src, title); len(got) != 0 {
 			t.Errorf("offered %q for an unrelated error", title)
 		}

@@ -104,7 +104,10 @@ func errMsgs(errs []analysis.TypeError) string {
 // — the richer message names the interface, the receiver type, and
 // the offending field via DeriveCtx provenance.
 func TestDeriveEquatableOnFieldWithoutImplErrors(t *testing.T) {
-	src := `struct User { id: Int, f: (Int) -> Int }
+	src := `struct User
+  id: Int
+  f: (Int) -> Int
+end
 
 struct Wrapper
   id: User
@@ -142,7 +145,7 @@ end
 `
 	for _, iface := range []string{"Equatable", "Hashable"} {
 		for _, field := range []string{"User", "Kind", "Id", "List<User>", "Box<User>", "Maybe<Kind>", "(Int, User)"} {
-			src := decls + "\nstruct W\n  f: " + field + "\n}\nderive " + iface + " for W\n"
+			src := decls + "\nstruct W\n  f: " + field + "\nend\nderive " + iface + " for W\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
 				t.Errorf("derive %s over %s: the front end rejects this:\n  %s", iface, field, errMsgs(fa.TypeErrors))
@@ -181,7 +184,7 @@ func TestDeriveChecksEachPartOfATupleOrAnonymousStructField(t *testing.T) {
 			p, keys = holdsFn, ""
 			help = "`P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl " + tc.iface + " for P` block that leaves it out"
 		}
-		src := p + "struct W\n    f: " + tc.field + "\n}\n\nderive " + tc.iface + " for W\n" + keys
+		src := p + "struct W\n    f: " + tc.field + "\nend\n\nderive " + tc.iface + " for W\n" + keys
 		fa := buildWithStdlibForDerive(src)
 		if tc.ok {
 			if len(fa.TypeErrors) != 0 {
@@ -191,7 +194,7 @@ func TestDeriveChecksEachPartOfATupleOrAnonymousStructField(t *testing.T) {
 		}
 		if byEquality {
 			// The same derive over a P with equality is accepted.
-			if accepted := buildWithStdlibForDerive(plain + "struct W\n    f: " + tc.field + "\n}\n\nderive " + tc.iface + " for W\n"); len(accepted.TypeErrors) != 0 {
+			if accepted := buildWithStdlibForDerive(plain + "struct W\n    f: " + tc.field + "\nend\n\nderive " + tc.iface + " for W\n"); len(accepted.TypeErrors) != 0 {
 				t.Errorf("derive %s over %s of a P with equality: unexpected errors:\n  %s", tc.iface, tc.field, errMsgs(accepted.TypeErrors))
 			}
 		}
@@ -215,7 +218,10 @@ func TestDeriveChecksEachPartOfATupleOrAnonymousStructField(t *testing.T) {
 // the variant payload's type. The DeriveCtx FieldName carries the
 // variant name so the user knows which variant to fix.
 func TestDeriveOnEnumPayloadWithoutImplErrors(t *testing.T) {
-	src := `struct NoImpl { x: Int, f: (Int) -> Int }
+	src := `struct NoImpl
+  x: Int
+  f: (Int) -> Int
+end
 
 enum E
   V NoImpl
@@ -239,7 +245,10 @@ derive Equatable for E`
 // Equatable impl errors at the derive declaration, naming the inner type
 // via DeriveCtx provenance on the missing-impl diagnostic.
 func TestDeriveOnDistinctInnerWithoutImplErrors(t *testing.T) {
-	src := `struct NoImpl { x: Int, f: (Int) -> Int }
+	src := `struct NoImpl
+  x: Int
+  f: (Int) -> Int
+end
 
 type W NoImpl
 derive Equatable for W`

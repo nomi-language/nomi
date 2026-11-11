@@ -12,8 +12,8 @@ func TestFormat_CodepointLiteralsKeepTheirSpelling(t *testing.T) {
 		"    'a' -> 1\n" +
 		"    '\\'' -> 2\n" +
 		"    _ -> 3\n" +
-		"  }\n" +
-		"}\n"
+		"  end\n" +
+		"end\n"
 	want := "fn f(cp: Codepoint) -> Int\n" +
 		"    r = 'a'..='z'\n" +
 		"    q = ['\\'', '\\\\', '\\n', '\\t', '\\u{7F}', '\\u{d}', '\"', ' ']\n" +
@@ -22,8 +22,8 @@ func TestFormat_CodepointLiteralsKeepTheirSpelling(t *testing.T) {
 		"        'a' -> 1\n" +
 		"        '\\'' -> 2\n" +
 		"        _ -> 3\n" +
-		"    }\n" +
-		"}\n"
+		"    end\n" +
+		"end\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatal(err)

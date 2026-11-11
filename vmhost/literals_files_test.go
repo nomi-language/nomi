@@ -10,14 +10,14 @@ import (
 // is refused, as one that prints is.
 func TestBacktickLiteral_PathIsPureAndFilesAreEffects(t *testing.T) {
 	handler := func(module, body string) string {
-		return "import\n    " + module + "\n    std::literals.{Fragment, Literal}\n}\n\n" +
+		return "import\n    " + module + "\n    std::literals.{Fragment, Literal}\nend\n\n" +
 			"struct Where\n    p: String\nend\n\n" +
 			"impl Literal for Where\n" +
 			"    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Where, String>\n" +
 			"        n = Iter.count(fragments)\n" +
 			body +
-			"    }\n" +
-			"}\n\n" +
+			"    end\n" +
+			"end\n\n" +
 			"fn main()\n    _ = Where`x`\nend\n"
 	}
 	pure := handler("std::path", "        Ok(Where{p: path.clean(\"a/./b/../c${n}\")})\n")

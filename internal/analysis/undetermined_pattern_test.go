@@ -28,7 +28,7 @@ func TestUndeterminedPatternBinding_Rejected(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "fn main()\n  " + tc.body + "\n  Unit\n}\n"
+			src := "fn main()\n  " + tc.body + "\n  Unit\nend\n"
 			errs := checkWithStdlib(src)
 			got := undeterminedErrors(errs)
 			if len(got) != 1 {
@@ -70,7 +70,7 @@ func TestUndeterminedPatternBinding_Accepted(t *testing.T) {
 	}
 	for _, body := range bodies {
 		t.Run(body, func(t *testing.T) {
-			src := "fn main()\n  " + body + "\n  Unit\n}\n"
+			src := "fn main()\n  " + body + "\n  Unit\nend\n"
 			expectNoErrorsT(t, checkWithStdlib(src))
 		})
 	}
@@ -127,7 +127,7 @@ fn show<T>(handler: (Box<T>) -> String) -> String
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + tc.body + "\n}\n"
+			src := decls + tc.body + "\nend\n"
 			errs := checkWithStdlib(src)
 			var got []analysis.TypeError
 			for _, e := range errs {

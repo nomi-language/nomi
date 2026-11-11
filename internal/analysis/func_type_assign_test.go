@@ -128,7 +128,7 @@ func TestFuncTypeAssign_UnsoundIsRejected(t *testing.T) {
 			"list element type mismatch: expected (Display) -> String, got (Float) -> String"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := funcAssignDecls + tc.decls + "fn main()\n" + tc.body + "}\n"
+			src := funcAssignDecls + tc.decls + "fn main()\n" + tc.body + "end\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectStdlibError(t, errs, tc.want)
 		})
@@ -152,7 +152,7 @@ func TestFuncTypeAssign_SoundIsAccepted(t *testing.T) {
 		"  c = pick(True, shown, shown)\n  _ = c(1)\n",
 		"  c = pick(True, float_str, fn x -> shown(x))\n  _ = c(1.5)\n",
 	} {
-		src := funcAssignDecls + "fn main()\n" + body + "}\n"
+		src := funcAssignDecls + "fn main()\n" + body + "end\n"
 		_, errs := checkSourceWithStdlib(src)
 		expectNoStdlibErrors(t, errs)
 	}

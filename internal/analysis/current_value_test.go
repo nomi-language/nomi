@@ -87,7 +87,7 @@ func TestCurrentValue_Diagnostics(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := currentValueDecls + "fn main()\n" + tc.body + "\n}\n"
+			src := currentValueDecls + "fn main()\n" + tc.body + "\nend\n"
 			line, col := markerPos(t, src)
 			src = strings.Replace(src, "‸", "", 1)
 			_, errs := checkSourceWithStdlib(src)
@@ -125,7 +125,7 @@ func TestCurrentValue_Admitted(t *testing.T) {
 		"a vector spread of embedded values":  "  v: Vector<Maybe<Int>> = #[None]\n  _a = #[..v, Some(1), None]",
 	} {
 		t.Run(name, func(t *testing.T) {
-			src := currentValueDecls + "fn main()\n" + body + "\n}\n"
+			src := currentValueDecls + "fn main()\n" + body + "\nend\n"
 			if _, errs := checkSourceWithStdlib(src); len(errs) != 0 {
 				t.Fatalf("the front end rejects this: %s", allText(errs))
 			}

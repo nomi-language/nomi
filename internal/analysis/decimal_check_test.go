@@ -45,7 +45,7 @@ func TestDecimalMixedDivisionRejected(t *testing.T) {
 		{"1d / 3", "binary / type mismatch: Decimal vs Int"},
 		{"1 / 3d", "binary / type mismatch: Int vs Decimal"},
 	} {
-		_, errs := checkSourceWithStdlib("fn f() -> Decimal\n  " + tc.expr + "\n}\n")
+		_, errs := checkSourceWithStdlib("fn f() -> Decimal\n  " + tc.expr + "\nend\n")
 		found := false
 		for _, e := range errs {
 			if e.Message == tc.want {

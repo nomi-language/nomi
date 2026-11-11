@@ -10,8 +10,8 @@ func TestFormat_StringPrefixPattern(t *testing.T) {
 		"    case path\n" +
 		"        \"/users/\" + id -> id\n" +
 		"        _ -> \"\"\n" +
-		"    }\n" +
-		"}\n"
+		"    end\n" +
+		"end\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatal(err)

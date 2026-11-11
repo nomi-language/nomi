@@ -14,13 +14,13 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# A small `grep`: searches files for lines that match a string, with the
 //# canonical flags.
 
-import {
+import
     std::fs
     std::io
-}
+end
 
 /// The canonical flags.
-pub enum Flag {
+pub enum Flag
     /// `-n`: put each line's number, from 1, before it.
     LineNumbers
     /// `-l`: answer the names of the files with a match, not the lines.
@@ -31,7 +31,7 @@ pub enum Flag {
     Invert
     /// `-x`: match only a line that is the whole pattern.
     WholeLine
-}
+end
 
 /// The lines of `files` that contain `pattern`, in file order, as `flags`
 /// say. With more than one file each line starts with its file's name.
@@ -40,7 +40,7 @@ pub fn grep(
     pattern: String,
     flags: Set<Flag>,
     files: List<String>,
-) -> Result<List<String>, io.Error> {
+) -> Result<List<String>, io.Error>
     named = Iter.count(files) > 1
 
     files
@@ -48,7 +48,7 @@ pub fn grep(
     |> Result.collect()?
     |> Iter.flatten()
     |> Ok()
-}
+end
 
 /// What `grep` answers for one file.
 fn search(
@@ -56,7 +56,7 @@ fn search(
     pattern: String,
     flags: Set<Flag>,
     named: Bool,
-) -> Result<List<String>, io.Error> {
+) -> Result<List<String>, io.Error>
     text = fs.read_text(file)?
 
     found =
@@ -65,48 +65,48 @@ fn search(
         |> Iter.filter(fn (_index, line) -> matches(line, pattern, flags))
         |> Iter.to_list()
 
-    if .FileNames in flags {
-        Ok(if Iter.is_empty(found) { [] } else { [file] })
-    } else {
+    if .FileNames in flags then
+        Ok(if Iter.is_empty(found) then [] else [file])
+    else
         found
-        |> Iter.map(fn (index, line) -> {
-            file_part = if named { "${file}:" } else { "" }
+        |> Iter.map(fn (index, line) ->
+            file_part = if named then "${file}:" else ""
 
-            number_part = if .LineNumbers in flags {
+            number_part = if .LineNumbers in flags then
                 "${index + 1}:"
-            } else {
+            else
                 ""
-            }
+            end
 
             file_part + number_part + line
-        })
+        end)
         |> Iter.to_list()
         |> Ok()
-    }
-}
+    end
+end
 
-fn matches(line: String, pattern: String, flags: Set<Flag>) -> Bool {
-    (line, pattern) = if .IgnoreCase in flags {
+fn matches(line: String, pattern: String, flags: Set<Flag>) -> Bool
+    (line, pattern) = if .IgnoreCase in flags then
         (String.fold_case(line), String.fold_case(pattern))
-    } else {
+    else
         (line, pattern)
-    }
+    end
 
-    found = if .WholeLine in flags {
+    found = if .WholeLine in flags then
         line == pattern
-    } else {
+    else
         pattern in line
-    }
+    end
 
     found != (.Invert in flags)
-}
+end
 
 // FILE: grep_test.nomi
-import {
+import
     std::fs_testing.{self, Sandbox}
     std::io
     grep.{self, Flag}
-}
+end
 
 once all_files = ["iliad.txt", "midsummer-night.txt", "paradise-lost.txt"]
 
@@ -151,11 +151,11 @@ fn grep_in_sandbox(
     pattern: String,
     flags: Set<Flag>,
     files: List<String>,
-) -> Result<List<String>, io.Error> {
+) -> Result<List<String>, io.Error>
     fs_testing.run(sandbox, fn -> grep.grep(pattern, flags, files)).value
-}
+end
 
-test "Test grepping a single file" {
+test "Test grepping a single file"
     [
         (
             "One file, one match, no flags",
@@ -279,12 +279,12 @@ test "Test grepping a single file" {
             ],
         ),
     ]
-    |> subtests (description, pattern, flags, file, expected), description {
+    |> subtests (description, pattern, flags, file, expected), description
         assert grep_in_sandbox(pattern, flags, [file]) == Ok(expected)
-    }
-}
+    end
+end
 
-test "Test grepping multiples files at once" {
+test "Test grepping multiples files at once"
     [
         (
             "Multiple files, one match, no flags",
@@ -401,16 +401,16 @@ test "Test grepping multiples files at once" {
             ],
         ),
     ]
-    |> subtests (description, pattern, flags, expected), description {
+    |> subtests (description, pattern, flags, expected), description
         assert grep_in_sandbox(pattern, flags, all_files) == Ok(expected)
-    }
-}
+    end
+end
 
 // Not a canonical case: the exercise reads only files that exist.
-test "a missing file is the error reading it" {
+test "a missing file is the error reading it"
     assert grep_in_sandbox("Of", %[], ["odyssey.txt"])
         == Err(io.Error.NotFound{path: "odyssey.txt"})
-}
+end
 ```
 <!-- expect
 ok Test grepping a single file (14 cases)

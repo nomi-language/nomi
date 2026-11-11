@@ -71,7 +71,7 @@ end
 
 `
 
-const downcastHint = "\nhelp: Shape may hold a variant other than Circle, and only a match narrows it: `case value { .Circle{} -> ... }`"
+const downcastHint = "\nhelp: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{} -> ...`"
 
 // expectExactDiag fails unless one error reads exactly want, message and
 // hints.
@@ -144,14 +144,14 @@ func TestEmbedDowncast_EveryPositionRefusesTheEnum(t *testing.T) {
 		{"a Struct.update patch", "", "  h = Holder{c: Circle{radius: 1.0}}\n  _ = Struct.update(h, {c: s})\n",
 			"field 'c' of Holder: expected Circle, got Shape" + downcastHint},
 		{"an embedded distinct", "", "  w = Who.Nobody\n  _ = take_id(w)\n",
-			"argument 1: expected Id, got Who\nhelp: Who may hold a variant other than Id, and only a match narrows it: `case value { .Id(_) -> ... }`"},
+			"argument 1: expected Id, got Who\nhelp: Who may hold a variant other than Id, and only a match narrows it: `case value` with the arm `.Id(_) -> ...`"},
 		{"a parameter default", "fn d(c: Circle = Shape.Point) -> Float\n  c.radius\nend\n\n", "  _ = d()\n",
 			"default value for parameter 'c' is Shape, expected Circle"},
 		{"a field default", "struct H\n  c: Circle = Shape.Point\nend\n\n", "  _ = H{}\n",
 			"field 'c' of H: expected Circle, got Shape" + downcastHint},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + tc.decls + "fn main()\n  s = Shape.Point\n" + tc.body + "}\n"
+			src := embedDowncastDecls + tc.decls + "fn main()\n  s = Shape.Point\n" + tc.body + "end\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectExactDiag(t, errs, tc.want)
 		})
@@ -208,7 +208,7 @@ func TestEmbedDowncast_WideningAndNarrowingAreAccepted(t *testing.T) {
 		{"a narrowed if", "  _ = if .Circle{radius: _} = s then\n    take(s)\n  else\n    0.0\n  end\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "}\n"
+			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "end\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectNoStdlibErrors(t, errs)
 		})
@@ -224,7 +224,7 @@ func TestEmbedDowncast_WideningAndNarrowingAreAccepted(t *testing.T) {
 // was reported, and the error the program got was "the type argument U of
 // `Iter.map` is not determined".
 func TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback(t *testing.T) {
-	takeHint := "\nhelp: pass a function that takes a Shape and matches it first: `fn value -> case value { .Circle{} -> take(value) ... }`"
+	takeHint := "\nhelp: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{} -> take(value) ...`"
 	for _, tc := range []struct {
 		name, body, want string
 	}{
@@ -237,14 +237,14 @@ func TestEmbedDowncast_AFunctionOverTheEmbeddedTypeIsRefusedAsACallback(t *testi
 		{"Maybe.map", "  _ = Maybe.map(Some(s), take)\n",
 			"argument 2: `take` takes a Circle, but `Maybe.map` calls it with a Shape, and a Shape may hold a variant other than Circle" + takeHint},
 		{"a lambda", "  _ = Iter.map(ss, fn c: Circle -> c.radius) |> Iter.count()\n",
-			"argument 2: the lambda takes a Circle, but `Iter.map` calls it with a Shape, and a Shape may hold a variant other than Circle\nhelp: pass a function that takes a Shape and matches it first: `fn value -> case value { .Circle{} -> ... }`"},
+			"argument 2: the lambda takes a Circle, but `Iter.map` calls it with a Shape, and a Shape may hold a variant other than Circle\nhelp: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{} -> ...`"},
 		{"a nested parameter", "  nested: List<List<Shape>> = [[s]]\n  _ = Iter.map(nested, takes) |> Iter.count()\n",
 			"argument 2: `takes` takes a List<Circle>, but `Iter.map` calls it with a List<Shape>, and a Shape may hold a variant other than Circle" + downcastHint},
 		{"an embedded distinct", "  _ = Iter.map([Who.Nobody], take_id) |> Iter.count()\n",
-			"argument 2: `take_id` takes an Id, but `Iter.map` calls it with a Who, and a Who may hold a variant other than Id\nhelp: pass a function that takes a Who and matches it first: `fn value -> case value { .Id(_) -> take_id(value) ... }`"},
+			"argument 2: `take_id` takes an Id, but `Iter.map` calls it with a Who, and a Who may hold a variant other than Id\nhelp: pass a function that takes a Who and matches it first, with `case value` and the arm `.Id(_) -> take_id(value) ...`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  ss: List<Shape> = [s]\n  _ = ss\n" + tc.body + "}\n"
+			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  ss: List<Shape> = [s]\n  _ = ss\n" + tc.body + "end\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectExactDiag(t, errs, tc.want)
 			if len(errs) != 1 {
@@ -283,7 +283,7 @@ func TestEmbedDowncast_AComparisonOperandKeepsTheWiderType(t *testing.T) {
 		{"a list of Maybe", "  _ = [Some(c)] == [Some(s), Some(Shape.Point)]\n", "List<Maybe<Shape>>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "}\n"
+			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "end\n"
 			fa, errs := checkSourceWithStdlib(src)
 			expectNoStdlibErrors(t, errs)
 			for n, ty := range fa.ExprTypes {
@@ -307,7 +307,7 @@ func TestEmbedDowncast_AComparisonOperandOfAnotherTypeStillFails(t *testing.T) {
 			"list element type mismatch: expected Circle, got Shape" + downcastHint},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "  _ = s\n}\n"
+			src := embedDowncastDecls + "fn main()\n  s = Shape.Point\n  c = Circle{radius: 1.0}\n" + tc.body + "  _ = s\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectExactDiag(t, errs, tc.want)
 		})

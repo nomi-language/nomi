@@ -24,7 +24,7 @@ end
 // here, never a Result.
 func TestCheckedLiteral_IsBuildsResult(t *testing.T) {
 	for _, lit := range []string{"Shout\"a ${n} b\"", "Shout`plain`", "Shout\"plain\""} {
-		ok := checkedTag + "\nfn f(n: Int) -> String\n    s: String = " + lit + "\n    s\n}\n"
+		ok := checkedTag + "\nfn f(n: Int) -> String\n    s: String = " + lit + "\n    s\nend\n"
 		// The project harness also reports std's own import noise, so only
 		// a literal or a type error counts, as in checker_typed_literal_test.
 		for _, e := range checkTypedLiteralProject(t, ok, nil) {
@@ -32,7 +32,7 @@ func TestCheckedLiteral_IsBuildsResult(t *testing.T) {
 				t.Fatalf("%s: the front end rejects a checked literal as a String: %s", lit, e.Error())
 			}
 		}
-		bad := checkedTag + "\nfn f(n: Int) -> Int\n    i: Int = " + lit + "\n    i\n}\n"
+		bad := checkedTag + "\nfn f(n: Int) -> Int\n    i: Int = " + lit + "\n    i\nend\n"
 		errs := checkTypedLiteralProject(t, bad, nil)
 		found := false
 		for _, e := range errs {

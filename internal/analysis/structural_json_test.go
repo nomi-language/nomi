@@ -52,7 +52,7 @@ func TestAnonStructJsonAdmitsWhatItsFieldsImplement(t *testing.T) {
 		`_ = FromJson.from_json<{a: Int}>(Json.Null)`,
 	} {
 		t.Run(stmt, func(t *testing.T) {
-			src := anonJsonDecls + "\nfn run() -> Unit\n  " + stmt + "\n}\n"
+			src := anonJsonDecls + "\nfn run() -> Unit\n  " + stmt + "\nend\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
 				t.Fatalf("the checker rejects %s:\n%s", stmt, errorsText(fa.TypeErrors))
@@ -117,7 +117,7 @@ func TestAnonStructJsonRejectsAFieldWithoutTheImpl(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := anonJsonDecls + "\nfn run() -> Unit\n  " + tc.stmt + "\n}\n"
+			src := anonJsonDecls + "\nfn run() -> Unit\n  " + tc.stmt + "\nend\n"
 			fa := buildWithStdlibForDerive(src)
 			if !hasErrSubstring(fa.TypeErrors, tc.want) {
 				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",

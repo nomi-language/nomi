@@ -233,7 +233,7 @@ end
 	for _, want := range []struct {
 		line int
 		name string
-	}{{8, "SafeUrl"}, {8, "url"}, {8, "email"}, {8, "name"}, {9, "color"}, {9, "name"}, {9, "ok"}} {
+	}{{10, "SafeUrl"}, {10, "url"}, {10, "email"}, {10, "name"}, {11, "color"}, {11, "name"}, {11, "ok"}} {
 		found := false
 		for _, after := range []string{"(", ")", "}"} {
 			if col := strings.Index(lines[want.line], want.name+after); col >= 0 && spelled[[2]int{want.line, col}] == want.name {

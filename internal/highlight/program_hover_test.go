@@ -58,8 +58,8 @@ fn main()
     |> Iter.each(fn n ->
         badge = cart.cart_count(n)
         io.print(Phrase.format(badge, Locale` + "`en`" + `))
-    })
-}
+    end)
+end
 
 // FILE: cart.nomi
 /// The cart badge, such as "3 items in your cart".
@@ -70,7 +70,9 @@ pub phrase cart_count(count: Int) ` + "`" + `
     * {{{$count} items in your cart}}
     ` + "`" + `
 
-pub fn total(n: Int) -> Int { n * 2 }
+pub fn total(n: Int) -> Int
+    n * 2
+end
 
 // FILE: locales/pl/cart.toml
 [cart_count]

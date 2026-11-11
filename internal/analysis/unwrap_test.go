@@ -85,7 +85,7 @@ func TestUnwrap_RejectsOtherTypes(t *testing.T) {
 		{"    _ = [1] |> Iter.count()!", "`!` unwraps a Result or a Maybe, and `[1] |> Iter.count()` is Int", "remove the `!`", 28},
 	}
 	for _, tc := range cases {
-		_, errs := checkSourceWithStdlib(unwrapDecls + "\nfn main()\n" + tc.body + "\n}\n")
+		_, errs := checkSourceWithStdlib(unwrapDecls + "\nfn main()\n" + tc.body + "\nend\n")
 		var hit bool
 		for _, e := range errs {
 			if e.Message == tc.msg {

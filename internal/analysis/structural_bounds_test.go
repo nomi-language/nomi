@@ -65,7 +65,7 @@ end
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "\nfn run() -> Int\n  " + tc.body + "\n}\n"
+			src := decls + "\nfn run() -> Int\n  " + tc.body + "\nend\n"
 			fa := buildWithStdlibForDerive(src)
 			if !hasErrSubstring(fa.TypeErrors, tc.want) {
 				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",
@@ -117,7 +117,7 @@ end
 		`d({a: 1})`,
 	} {
 		t.Run(body, func(t *testing.T) {
-			src := decls + "\nfn run() -> Int\n  " + body + "\n}\n"
+			src := decls + "\nfn run() -> Int\n  " + body + "\nend\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
 				t.Fatalf("the checker rejects %s:\n%s", body, errorsText(fa.TypeErrors))
@@ -175,7 +175,7 @@ end
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "\nfn run() -> Unit\n  " + tc.stmt + "\n}\n"
+			src := decls + "\nfn run() -> Unit\n  " + tc.stmt + "\nend\n"
 			fa := buildWithStdlibForDerive(src)
 			if !hasErrSubstring(fa.TypeErrors, tc.want) {
 				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",
@@ -222,7 +222,7 @@ end
 		"e: Equatable = (P{a: 1}, [1])\n  _ = e",
 	} {
 		t.Run(stmt, func(t *testing.T) {
-			src := decls + "\nfn run() -> Unit\n  " + stmt + "\n}\n"
+			src := decls + "\nfn run() -> Unit\n  " + stmt + "\nend\n"
 			fa := buildWithStdlibForDerive(src)
 			if len(fa.TypeErrors) != 0 {
 				t.Fatalf("the checker rejects %s:\n%s", stmt, errorsText(fa.TypeErrors))

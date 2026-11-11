@@ -47,7 +47,7 @@ fn uses(flag: Bool) -> Int
         unreachable "flag is False"
     end
     twice(unreachable "never an argument") + f(n) + m
-}
+end
 `
 	_, errs := checkSourceWithStdlib(src)
 	if len(errs) > 0 {
@@ -81,7 +81,7 @@ func TestUnreachable_AStatementAfterItIsUnreachableCode(t *testing.T) {
 		{"    case 1\n        1 -> unreachable \"one\"\n        _ -> unreachable \"other\"\n    end\n    io.print(\"after\")\n",
 			"unreachable code: the `case` above traps in every arm"},
 	} {
-		_, errs := checkSourceWithStdlib("import std::io\n\nfn main()\n" + tc.body + "}\n")
+		_, errs := checkSourceWithStdlib("import std::io\n\nfn main()\n" + tc.body + "end\n")
 		found := false
 		for _, e := range errs {
 			if strings.HasPrefix(diagText(e), tc.want) {

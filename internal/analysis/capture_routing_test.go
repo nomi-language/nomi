@@ -41,7 +41,7 @@ end
 		{"sort_by operator", `Iter.sort_by([3, 1], &(0 - &1)) |> Iter.count()`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "\nfn demo() -> Int\n  " + tc.body + "\n}\n")
+			_, errs := checkSourceWithStdlib(decls + "\nfn demo() -> Int\n  " + tc.body + "\nend\n")
 			for _, e := range errs {
 				t.Errorf("%s: %s", tc.body, e.Message)
 			}

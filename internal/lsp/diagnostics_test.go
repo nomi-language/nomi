@@ -22,7 +22,7 @@ func TestLoweringErrorsSurfaceAsDiagnostics(t *testing.T) {
 	dm := analysis.NewDocumentManager()
 	src := "struct Dog\n" +
 		"  name: String\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"derive Equatable for Dog\n" +
 		"derive Equatable for Dog\n"
@@ -188,7 +188,7 @@ func TestBuildPublishedDiagnosticsSuppressesExpectedFixtureErrors(t *testing.T) 
 		"fn main()",
 		"  bad = Nope // expect type-error: undefined name 'Nope'",
 		"  also_bad = other // expect type-error: undefined name 'other'",
-		"}",
+		"end",
 	}, "\n")
 	errs := []analysis.TypeError{
 		{Line: 2, Col: 9, Message: "undefined name 'Nope'"},
@@ -204,7 +204,7 @@ func TestBuildPublishedDiagnosticsReportsFixtureDrift(t *testing.T) {
 	content := strings.Join([]string{
 		"fn main()",
 		"  bad = Nope // expect type-error: undefined name 'Nope'",
-		"}",
+		"end",
 	}, "\n")
 	errs := []analysis.TypeError{
 		{Line: 2, Col: 9, Message: "undefined name 'Surprise'"},
@@ -314,7 +314,7 @@ func TestBuildPublishedDiagnosticsReportsDbgWarning(t *testing.T) {
 	content := strings.Join([]string{
 		"fn main()",
 		"  dbg 42",
-		"}",
+		"end",
 	}, "\n")
 	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
 	if len(parseErrs) != 0 {
@@ -355,7 +355,7 @@ func TestOperatorDiagnosticsStartAtTheOperator(t *testing.T) {
 		"fn main()",
 		"    _ = Instant.from_seconds(15) - 5",
 		`    _ = "é" == 1`,
-		"}",
+		"end",
 	}, "\n")
 	uri := "file:///operator_position.nomi"
 	s := NewServer()

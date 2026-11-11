@@ -44,7 +44,7 @@ fn main()
     io.print(PluralCategory.cardinal(1.5d, Locale` + "`fr`" + `) == PluralCategory.One)
     encode = Json.encode_as
     io.print(encode([6]))
-}
+end
 `,
 		"words.nomi": `import
     std::json.Json
@@ -54,7 +54,7 @@ end
 
 pub fn words(text: String) -> List<String>
     String.split(text, Regex` + "`\\s+`" + `)
-}
+end
 
 pub fn parts(text: String, on: Matcher) -> List<String>
     String.split(text, on)

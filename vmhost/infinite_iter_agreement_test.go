@@ -131,12 +131,12 @@ var infiniteIterCases = []infiniteIterCase{
 	{"Maybe.values", []string{"Maybe.values"}, pipe("Iter.repeat(Maybe.Some(1))", " |> Maybe.values()"), true},
 	{"Result.partition", []string{"Result.partition"}, pipe("Iter.repeat(ok)", " |> Result.partition()"), true},
 	{"Task.spawn_all", []string{"Task.spawn_all"}, func(src func(string) string) string {
-		return "concurrent\n        " + src("Iter.repeat(1)") + " |> Task.spawn_all(&(&1 * 2), max_running: 2) |> Task.await_all()\n    }"
+		return "concurrent\n        " + src("Iter.repeat(1)") + " |> Task.spawn_all(&(&1 * 2), max_running: 2) |> Task.await_all()\n    end"
 	}, true},
 	// Terminals that may stop early.
 	{"find", []string{"Iter.find"}, pipe("Iter.from(0)", " |> Iter.find(&(&1 > 3))"), false},
-	{"try_reduce", []string{"Iter.try_reduce"}, pipe("Iter.from(0)", " |> Iter.try_reduce(0, fn total, x -> if x > 4 { Err(total) } else { Ok(total + x) })"), false},
-	{"find_map", []string{"Iter.find_map"}, pipe("Iter.from(0)", " |> Iter.find_map(fn x -> if x > 3 { Some(x) } else { None })"), false},
+	{"try_reduce", []string{"Iter.try_reduce"}, pipe("Iter.from(0)", " |> Iter.try_reduce(0, fn total, x -> if x > 4 then Err(total) else Ok(total + x))"), false},
+	{"find_map", []string{"Iter.find_map"}, pipe("Iter.from(0)", " |> Iter.find_map(fn x -> if x > 3 then Some(x) else None)"), false},
 	{"find_index", []string{"Iter.find_index"}, pipe("Iter.from(0)", " |> Iter.find_index(&(&1 > 3))"), false},
 	{"first", []string{"Iter.first"}, pipe("Iter.repeat(1)", " |> Iter.first()"), false},
 	{"get", []string{"Iter.get"}, pipe("Iter.from(0)", " |> Iter.get(4)"), false},

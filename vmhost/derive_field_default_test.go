@@ -66,16 +66,16 @@ derive FromJson for Color
 
 struct S
     ` + field + `
-}
+end
 
 derive ToJson for S
 derive FromJson for S
 
 enum E
-    Rec
+    Rec {
         ` + strings.ReplaceAll(field, "\n", "\n    ") + `
     }
-}
+end
 
 derive ToJson for E
 derive FromJson for E

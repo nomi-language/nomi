@@ -115,7 +115,7 @@ func TestReplVM_ARejectedRedefinitionChangesNothing(t *testing.T) {
 // in a file: rebinding the name later reaches later inputs only.
 func TestReplVM_AFunctionKeepsTheBindingItWasWrittenAgainst(t *testing.T) {
 	replExpect(t, "x = 5\nfn add(a: Int) -> Int\n  a + x\nend\nadd(1)\nx = 100\nadd(1)\nx\n"+
-		"fn add2(a: Int) -> Int {\n  a + x\n}\nadd2(1)\nadd(1)\n",
+		"fn add2(a: Int) -> Int\n  a + x\nend\nadd2(1)\nadd(1)\n",
 		"6\n6\n100\n101\n6\n")
 }
 

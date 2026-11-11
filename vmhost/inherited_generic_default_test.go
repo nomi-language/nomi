@@ -46,7 +46,7 @@ end
 	t.Run("another file", func(t *testing.T) {
 		main := "import\n    std::io\n    leaf\n    leaf.{Box, Pairs}\nend\n\n" +
 			"fn main()\n    b = Box{ value: 1 }\n    io.inspect(Pairs.second(b, 0))\n" +
-			"    io.inspect(Box.second(b, \"y\"))\n    io.inspect(leaf.Box.second(b, 3))\n}\n"
+			"    io.inspect(Box.second(b, \"y\"))\n    io.inspect(leaf.Box.second(b, 3))\nend\n"
 		got := runSiblingProgram(t, map[string]string{"leaf.nomi": siblingGenericLeaf, "main.nomi": main})
 		if want := "0\n\"y\"\n3\n"; got != want {
 			t.Fatalf("output %q, want %q", got, want)

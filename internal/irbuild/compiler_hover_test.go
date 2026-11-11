@@ -62,7 +62,7 @@ func TestHoverResultProjectsThroughTheHoverSpec(t *testing.T) {
 func TestHoverMarkerIsStrictlyOne(t *testing.T) {
 	for _, tc := range []struct{ name, src, wantErr string }{
 		{"none", "fn main() end\n", "found none"},
-		{"two", "fn maˇin() {\nˇ}\n", "found multiple"},
+		{"two", "fn maˇin()\nˇend\n", "found multiple"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, _, err := stdcompiler.StripSingleHoverMarker(tc.src)

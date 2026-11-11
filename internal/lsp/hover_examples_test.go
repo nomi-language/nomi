@@ -152,7 +152,7 @@ end
 			"**Examples**\n\n```nomi\nassert Display.to_string(Point{x: 2}) == \"P2\"\n```"},
 		{"interface impl function declaration", "fn to_string(p: Point)", "fn ▮to_string(p: Point)",
 			"**Examples**\n\n```nomi\nassert Display.to_string(Point{x: 2}) == \"P2\"\n```"},
-		{"struct", "struct Point", "struct ▮Point {",
+		{"struct", "struct Point", "struct ▮Point",
 			"A point.\n\n**Examples**\n\n```nomi\nassert Point{x: 1}.x == 1\n```"},
 	}
 	for _, c := range cases {

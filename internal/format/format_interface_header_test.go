@@ -46,15 +46,15 @@ func TestFormat_TightConformanceBlock(t *testing.T) {
 
 derive Equatable for List
 
-impl Display for List<T>
+impl Display for List<T> end
 
-impl Debug for List<T>
+impl Debug for List<T> end
 
-impl Hashable for List<T>
+impl Hashable for List<T> end
 
-impl Comparable for List<T>
+impl Comparable for List<T> end
 
-impl iter for List<T>
+impl iter for List<T> end
 
 `
 	roundTrip(t, src)
@@ -324,8 +324,8 @@ end
 	roundTrip(t, src)
 }
 
-func TestFormat_BodylessImplBlockWhereClause(t *testing.T) {
-	src := `impl Marker for Box<T> where T: Hashable
+func TestFormat_EmptyImplBlockWhereClause(t *testing.T) {
+	src := `impl Marker for Box<T> where T: Hashable end
 `
 	roundTrip(t, src)
 }
@@ -399,10 +399,15 @@ end
 	roundTrip(t, src)
 }
 
-// Empty braces on an `impl ... for` declaration are removed by the formatter
-// (`impl Iface for Type`).
+// An empty `impl ... for` body is one line, `impl Iface for Type end`.
 func TestFormat_EmptyImplBlock(t *testing.T) {
-	src := `impl Display for Point
+	src := `impl Display for Point end
+`
+	roundTrip(t, src)
+	migrates(t, "impl Display for Point\nend\n", src)
+	src = `impl Display for Point
+    // later
+end
 `
 	roundTrip(t, src)
 }
@@ -454,14 +459,16 @@ end
 func TestFormat_GroupedConformanceBlockRejected(t *testing.T) {
 	src := `struct Point
   x: Int
-  impl { derive Equatable }
+  impl
+    derive Equatable
+  end
 end
 `
 	got, err := Format(src)
 	if err == nil {
 		t.Fatal("expected parse error for grouped conformance block, got nil")
 	}
-	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type { ... }` blocks outside the type body") {
+	if !strings.Contains(err.Error(), "interface implementations are written as `impl Iface for Type` blocks outside the type body") {
 		t.Errorf("expected grouped-block rejection, got %q", err.Error())
 	}
 	if got != src {

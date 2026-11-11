@@ -53,7 +53,7 @@ fn main()
     io.print("${Locale.loaded()}")
     report(Locale` + "`de`" + `)
     report(Locale` + "`pt-BR`" + `)
-}
+end
 `,
 }
 

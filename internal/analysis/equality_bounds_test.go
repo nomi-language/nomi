@@ -70,7 +70,7 @@ func TestEqualityBoundAcceptsATypeWithEquality(t *testing.T) {
 		"a Maybe of one":         "same(Some(Point{x: 1, y: 2}), None)",
 		"an enum with no impls":  "same(Ordering.Less, Ordering.Less)",
 	} {
-		src := equalityBoundDecls + "fn f() -> Bool\n    " + body + "\n}\n"
+		src := equalityBoundDecls + "fn f() -> Bool\n    " + body + "\nend\n"
 		if got := equalityBoundErrors(src); len(got) != 0 {
 			t.Errorf("%s: the front end rejects `%s`:\n%s", name, body, strings.Join(got, "\n"))
 		}
@@ -88,7 +88,7 @@ func TestEqualityBoundRefusesATypeWithoutEquality(t *testing.T) {
 		"a list's in": {"Op{f: fn x -> x} in [Op{f: fn x -> x}]",
 			"no impl of `Equatable` for `Op` (required via membership test `in`) | `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for Op` block that leaves it out"},
 	} {
-		src := equalityBoundDecls + "fn f() -> Bool\n    " + tc.body + "\n}\n"
+		src := equalityBoundDecls + "fn f() -> Bool\n    " + tc.body + "\nend\n"
 		got := equalityBoundErrors(src)
 		if len(got) == 0 {
 			t.Errorf("%s: the front end accepts `%s`; want %q", name, tc.body, tc.want)

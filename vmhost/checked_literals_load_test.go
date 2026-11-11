@@ -18,21 +18,21 @@ const shoutTag = "import\n    std::io\n    std::literals.{CheckedLiteral, Fragme
 	"            Some((i, s)) ->\n" +
 	"                before = String.split(s, \"!\") |> Iter.first() |> Maybe.with_default(\"\")\n\n" +
 	"                Err(LiteralError{fragment: i, offset: String.length(before), message: \"no `!` in a shout\"})\n" +
-	"            }\n\n" +
+	"            end\n\n" +
 	"            None -> Ok(Unit)\n" +
-	"        }\n" +
-	"    }\n\n" +
+	"        end\n" +
+	"    end\n\n" +
 	"    fn build(fragments: List<Fragment<Int>>) -> String\n" +
 	"        fragments\n" +
 	"        |> Iter.map(fn f ->\n" +
 	"            case f\n" +
 	"                .Static(s) -> String.uppercase(s)\n" +
 	"                .Dynamic(n) -> \"${n}\"\n" +
-	"            }\n" +
+	"            end\n" +
 	"        })\n" +
 	"        |> String.join()\n" +
-	"    }\n" +
-	"}\n\n"
+	"    end\n" +
+	"end\n\n"
 
 // A checked literal is its build's result in every quote style, never a
 // Result, and builds its slots when the program runs.
@@ -48,7 +48,7 @@ func TestCheckedLiteral_IsBuildsResultInEveryQuoteStyle(t *testing.T) {
 		"    io.print(a)\n" +
 		"    io.print(b)\n" +
 		"    io.print(c)\n" +
-		"}\n"
+		"end\n"
 	p, err := LoadSource("main", src)
 	if err != nil {
 		t.Fatalf("the front end rejects a checked literal: %v", err)
@@ -73,7 +73,7 @@ func TestCheckedLiteral_RefusedTextIsACompileErrorAtItsPlace(t *testing.T) {
 		{"    _ = Shout`wow!`", "typed literal Shout`wow!` is invalid: no `!` in a shout", 18},
 		{"    _ = Shout\"!${n}\"", "typed literal Shout\"!${n}\" is invalid: no `!` in a shout", 9},
 	} {
-		src := shoutTag + "fn main()\n    n = 3\n    io.print(n)\n" + c.line + "\n}\n"
+		src := shoutTag + "fn main()\n    n = 3\n    io.print(n)\n" + c.line + "\nend\n"
 		ds := literalDiagnostics(t, src)
 		if len(ds) != 1 {
 			t.Fatalf("%s: %d diagnostics, want 1: %v", c.line, len(ds), ds)
@@ -98,21 +98,21 @@ func TestCheckedLiteral_EffectfulCheckIsOneErrorAtTheCheck(t *testing.T) {
 	src := "import\n" +
 		"    std::io\n" +
 		"    std::literals.{CheckedLiteral, Fragment, LiteralError}\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"type Loud\n\n" +
 		"impl CheckedLiteral<String, String> for Loud\n" +
 		"    fn check(statics: List<String>) -> Result<Unit, LiteralError>\n" +
 		"        io.print(\"checking ${Iter.count(statics)}\")\n" +
 		"        Ok(Unit)\n" +
-		"    }\n\n" +
+		"    end\n\n" +
 		"    fn build(fragments: List<Fragment<String>>) -> String\n" +
 		"        \"${Iter.count(fragments)}\"\n" +
-		"    }\n" +
-		"}\n\n" +
+		"    end\n" +
+		"end\n\n" +
 		"fn main()\n" +
 		"    _ = Loud\"a\"\n" +
 		"    _ = Loud\"b\"\n" +
-		"}\n"
+		"end\n"
 	ds := literalDiagnostics(t, src)
 	if len(ds) != 1 {
 		t.Fatalf("%d diagnostics, want 1: %v", len(ds), ds)
@@ -133,19 +133,19 @@ func TestCheckedLiteral_BothInterfacesIsAnError(t *testing.T) {
 		"impl Literal<String, String> for Twice\n" +
 		"    fn from_fragments(fragments: List<Fragment<String>>) -> String\n" +
 		"        \"\"\n" +
-		"    }\n" +
-		"}\n\n" +
+		"    end\n" +
+		"end\n\n" +
 		"impl CheckedLiteral<String, String> for Twice\n" +
 		"    fn check(statics: List<String>) -> Result<Unit, LiteralError>\n" +
 		"        Ok(Unit)\n" +
-		"    }\n\n" +
+		"    end\n\n" +
 		"    fn build(fragments: List<Fragment<String>>) -> String\n" +
 		"        \"\"\n" +
-		"    }\n" +
-		"}\n\n" +
+		"    end\n" +
+		"end\n\n" +
 		"fn main()\n" +
 		"    _ = Twice\"a\"\n" +
-		"}\n"
+		"end\n"
 	_, err := LoadSource("main", src)
 	if err == nil {
 		t.Fatal("the front end admits a type that implements both Literal and CheckedLiteral")

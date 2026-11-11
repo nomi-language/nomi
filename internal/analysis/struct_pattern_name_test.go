@@ -21,7 +21,7 @@ func TestStructPatternName_ANameThatIsNotTheValuesStructIsRejected(t *testing.T)
 		{"another struct", `Pet{name:} = Person{name: "Lin", age: 3}`, "struct pattern names Pet, but the value is a Person"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "fn main()\n  " + tc.body + "\n  _ = name\n}\n"
+			src := decls + "fn main()\n  " + tc.body + "\n  _ = name\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectStdlibError(t, errs, tc.want)
 		})
@@ -43,7 +43,7 @@ func TestStructPatternName_TheValuesStructIsAccepted(t *testing.T) {
 		"  {name: n2} = {name: \"Ada\"}\n" +
 		"  r = case p\n    Human{name: n3} -> n3\n  end\n" +
 		"  _ = (name, age, v, n2, r)\n" +
-		"}\n"
+		"end\n"
 	_, errs := checkSourceWithStdlib(src)
 	expectNoStdlibErrors(t, errs)
 }

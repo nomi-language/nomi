@@ -76,7 +76,7 @@ func TestCheckedLiteral_CheckTypeSeesTheTypeArguments(t *testing.T) {
 		{"    a: Pat<String> = \"bad\"", "`Pat` literal \"bad\" is invalid: bad pattern"},
 		{"    a: Pat<Int> = Pat`nope`", "typed literal Pat`nope` is invalid: got [Int]"},
 	} {
-		src := patTag + "fn main()\n" + c.line + "\n    io.print(text_of(a))\n}\n"
+		src := patTag + "fn main()\n" + c.line + "\n    io.print(text_of(a))\nend\n"
 		ds := literalDiagnostics(t, src)
 		if len(ds) != 1 || ds[0].Message != c.message {
 			t.Errorf("%s: %v, want one error %q", c.line, ds, c.message)

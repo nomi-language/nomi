@@ -101,13 +101,13 @@ func TestCompletion_FieldAccessorOffersTheStructFields(t *testing.T) {
 		src  string
 		want []string
 	}{
-		{"generic argument pinned by an earlier one", "fn f(users: List<User>) -> Int\n    Iter.map(users, ." + cursorMark + ")\n    1\n}\n", []string{"name", "age", "address"}},
-		{"generic argument, typed and recorded", "fn f(users: List<User>) -> List<String>\n    Iter.map(users, .na" + cursorMark + ") |> Iter.to_list()\n}\n", []string{"name"}},
-		{"pipe stage argument", "fn f(users: List<User>) -> Int\n    users |> Iter.map(." + cursorMark + ")\n    1\n}\n", []string{"name", "age", "address"}},
-		{"trailing argument past a default", "fn f(users: List<User>) -> Int\n    Iter.sort_by(users, ." + cursorMark + ")\n    1\n}\n", []string{"name", "age", "address"}},
-		{"annotated binding", "fn f() -> Int\n    get: (User) -> Int = ." + cursorMark + "\n    1\n}\n", []string{"name", "age", "address"}},
-		{"chain", "fn f(users: List<User>) -> Int\n    users |> Iter.map(.address." + cursorMark + ")\n    1\n}\n", []string{"city"}},
-		{"generic struct", "fn f(boxes: List<Box<Address>>) -> Int\n    boxes |> Iter.map(.value." + cursorMark + ")\n    1\n}\n", []string{"city"}},
+		{"generic argument pinned by an earlier one", "fn f(users: List<User>) -> Int\n    Iter.map(users, ." + cursorMark + ")\n    1\nend\n", []string{"name", "age", "address"}},
+		{"generic argument, typed and recorded", "fn f(users: List<User>) -> List<String>\n    Iter.map(users, .na" + cursorMark + ") |> Iter.to_list()\nend\n", []string{"name"}},
+		{"pipe stage argument", "fn f(users: List<User>) -> Int\n    users |> Iter.map(." + cursorMark + ")\n    1\nend\n", []string{"name", "age", "address"}},
+		{"trailing argument past a default", "fn f(users: List<User>) -> Int\n    Iter.sort_by(users, ." + cursorMark + ")\n    1\nend\n", []string{"name", "age", "address"}},
+		{"annotated binding", "fn f() -> Int\n    get: (User) -> Int = ." + cursorMark + "\n    1\nend\n", []string{"name", "age", "address"}},
+		{"chain", "fn f(users: List<User>) -> Int\n    users |> Iter.map(.address." + cursorMark + ")\n    1\nend\n", []string{"city"}},
+		{"generic struct", "fn f(boxes: List<Box<Address>>) -> Int\n    boxes |> Iter.map(.value." + cursorMark + ")\n    1\nend\n", []string{"city"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -119,6 +119,6 @@ func TestCompletion_FieldAccessorOffersTheStructFields(t *testing.T) {
 }
 
 func TestCompletion_DotAtAnEnumPositionStillOffersVariants(t *testing.T) {
-	items := complete(t, colorDecls+"fn f() -> Int\n    paint(.r"+cursorMark+")\n}\n")
+	items := complete(t, colorDecls+"fn f() -> Int\n    paint(.r"+cursorMark+")\nend\n")
 	labelsInclude(t, items, "Red")
 }

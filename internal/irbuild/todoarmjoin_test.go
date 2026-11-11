@@ -53,7 +53,7 @@ func TestIRAnnotatedTodoBinding_Traps(t *testing.T) {
 		{"bare last", "todo", "", "\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import std::io\n\nfn main()\n    io.print(\"before\")\n    _n: Int = " + tc.value + "\n" + tc.after + "}\n"
+			src := "import std::io\n\nfn main()\n    io.print(\"before\")\n    _n: Int = " + tc.value + "\n" + tc.after + "end\n"
 			if _, err := AnalyzeSource("entry.nomi", src); err != nil {
 				t.Fatalf("the front end rejects this, so nothing below is tested: %v", err)
 			}

@@ -30,11 +30,11 @@ func TestFormat_EnumVariant_TrailingComment_Migrates(t *testing.T) {
 // In a comma-separated field list the comment follows the comma, and a
 // trailing comment forces the broken layout.
 func TestFormat_BracedFields_TrailingComment(t *testing.T) {
-	roundTrip(t, "enum Shape\n    Rect\n        w: Int, // w\n        h: Int, // h\n        // end\n    end // r\nend\n")
+	roundTrip(t, "enum Shape\n    Rect {\n        w: Int, // w\n        h: Int, // h\n        // end\n    } // r\nend\n")
 	roundTrip(t, "fn f(p: {\n    x: Int, // x\n    y: Int, // y\n}) -> Int\n    1\nend\n")
 	migrates(t,
-		"enum Shape\n    Rect\n        w: Int // w\n        h: Int // h\n    end\nend\n",
-		"enum Shape\n    Rect\n        w: Int, // w\n        h: Int, // h\n    end\nend\n")
+		"enum Shape\n    Rect {\n        w: Int // w\n        h: Int // h\n    }\nend\n",
+		"enum Shape\n    Rect {\n        w: Int, // w\n        h: Int, // h\n    }\nend\n")
 }
 
 func TestFormat_StructField_TrailingComment(t *testing.T) {

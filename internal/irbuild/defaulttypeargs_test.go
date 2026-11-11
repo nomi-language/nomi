@@ -146,10 +146,10 @@ func TestDefaultTypeArgs_ResolveInTheDeclaringFile(t *testing.T) {
 	cases := []struct {
 		name, main string
 	}{
-		{"the using file does not import the default", defaultArgImports + "}\n\n" + defaultArgUses},
-		{"the using file imports its module only", defaultArgImports + "    config\n}\n\n" +
+		{"the using file does not import the default", defaultArgImports + "end\n\n" + defaultArgUses},
+		{"the using file imports its module only", defaultArgImports + "    config\nend\n\n" +
 			strings.Replace(defaultArgUses, `defaults.make("handle").item`, `config.Config{name: "handle"}`, 1)},
-		{"the using file declares its own Config", defaultArgImports + "}\n\nstruct Config\n    id: Int\nend\n\n" + defaultArgUses},
+		{"the using file declares its own Config", defaultArgImports + "end\n\nstruct Config\n    id: Int\nend\n\n" + defaultArgUses},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

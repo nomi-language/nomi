@@ -70,9 +70,11 @@ end`
 }
 
 func TestFullPipeline_WithErrors(t *testing.T) {
-	input := `fn broken( {
+	input := `fn broken(
 
-fn valid(x: Int) -> Int { x + 1 }`
+fn valid(x: Int) -> Int
+    x + 1
+end`
 
 	tokens := lexer.Lex(input)
 	nodes, errs := parser.ParseWithRecovery(tokens)

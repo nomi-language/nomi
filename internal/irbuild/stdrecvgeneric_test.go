@@ -354,9 +354,9 @@ func parseStdTypeExprImporting(t *testing.T, item, src string) ast.TypeExpr {
 	t.Helper()
 	prog := ""
 	if item != "" {
-		prog = "import\n  " + item + "\n}\n\n"
+		prog = "import\n  " + item + "\nend\n\n"
 	}
-	prog += "fn f<T, K>(_x: " + src + ", _t: T, _k: K) -> Unit {\n}\n"
+	prog += "fn f<T, K>(_x: " + src + ", _t: T, _k: K) -> Unit end\n"
 	p, err := AnalyzeSource("main", prog)
 	if err != nil {
 		t.Fatalf("front end refused `x: %s` (import %q): %v", src, item, err)
@@ -392,7 +392,7 @@ func parseStdTypeExprImporting(t *testing.T, item, src string) ast.TypeExpr {
 // arm switches on those shapes.
 func parseStdTypeExprUnchecked(t *testing.T, src string) ast.TypeExpr {
 	t.Helper()
-	nodes, err := parser.Parse(lexer.Lex("fn f<T, K>(_x: " + src + ") -> Unit {\n}\n"))
+	nodes, err := parser.Parse(lexer.Lex("fn f<T, K>(_x: " + src + ") -> Unit end\n"))
 	if err != nil {
 		t.Fatalf("`x: %s` does not PARSE, so there is no node to test the arm with: %v", src, err)
 	}

@@ -167,13 +167,13 @@ func TestScopeAt_TypeBodyFunctionBody(t *testing.T) {
 	// Type-body functions build a scope in BOTH the signature pass and the
 	// bodies pass. Only the bodies-pass scope is span-set; ScopeAt must pick it
 	// so the parameter `g` is visible in the function body. The body `g.v` sits
-	// at col 24 on line 4.
-	input := "struct P\n  v: Int\n\n  fn get(g: P) -> Int { g.v }\nend"
+	// at col 5 on line 5.
+	input := "struct P\n  v: Int\n\n  fn get(g: P) -> Int\n    g.v\n  end\nend"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := BuildFile(nodes)
 
-	names := visibleNames(file.ScopeAt(Pos{Line: 4, Col: 24}))
+	names := visibleNames(file.ScopeAt(Pos{Line: 5, Col: 5}))
 	if !names["g"] {
 		t.Errorf("expected param visible in impl function body, got %v", names)
 	}

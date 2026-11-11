@@ -204,7 +204,7 @@ func TestOperImpl_TheFourNamesAreReserved(t *testing.T) {
 	for _, s := range operIfaceSpecs {
 		t.Run(s.nomi, func(t *testing.T) {
 			src := "pub interface " + s.nomi + "<Rhs, Out> {\n  fn " + s.method +
-				"(lhs: self, rhs: Rhs): Out\n}\n"
+				"(lhs: self, rhs: Rhs): Out\nend\n"
 			if _, err := AnalyzeSource("operimpl_reserved", src); err == nil {
 				t.Errorf("the analyzer accepted `pub interface %s`. operIfaceByName is "+
 					"name-keyed, so a declarable spec name is a reachable wrong answer "+
@@ -234,21 +234,21 @@ end
 `
 	for _, row := range []struct{ name, impl string }{{
 		"the rhs disagrees with the header",
-		"impl Add<Score, Score> for Score\n  fn add(lhs: Score, rhs: Other) -> Score { _ = rhs;\n" +
-			"    Score(score_value(lhs))\n  }\n}\n",
+		"impl Add<Score, Score> for Score\n  fn add(lhs: Score, rhs: Other) -> Score\n    _ = rhs\n" +
+			"    Score(score_value(lhs))\n  end\nend\n",
 	}, {
 		"the result disagrees with the header",
-		"impl Add<Score, Score> for Score\n  fn add(lhs: Score, rhs: Score) -> Other { _ = rhs;\n" +
-			"    Other(score_value(lhs))\n  }\n}\n",
+		"impl Add<Score, Score> for Score\n  fn add(lhs: Score, rhs: Score) -> Other\n    _ = rhs\n" +
+			"    Other(score_value(lhs))\n  end\nend\n",
 	}, {
 		"a second function in the block",
 		"impl Add<Score, Score> for Score\n" +
 			"  fn add(lhs: Score, rhs: Score) -> Score\n      _ = rhs\n    Score(score_value(lhs))\n  end\n" +
-			"  fn extra(lhs: Score) -> Score\n    lhs\n  end\n}\n",
+			"  fn extra(lhs: Score) -> Score\n    lhs\n  end\nend\n",
 	}, {
 		"the wrong method name",
-		"impl Add<Score, Score> for Score\n  fn plus(lhs: Score, rhs: Score) -> Score { _ = rhs;\n" +
-			"    Score(score_value(lhs))\n  }\n}\n",
+		"impl Add<Score, Score> for Score\n  fn plus(lhs: Score, rhs: Score) -> Score\n    _ = rhs\n" +
+			"    Score(score_value(lhs))\n  end\nend\n",
 	}} {
 		t.Run(row.name, func(t *testing.T) {
 			if _, err := AnalyzeSource("operimpl_fence", decls+row.impl); err == nil {

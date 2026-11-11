@@ -62,8 +62,8 @@ func TestFormat_EnumPayloadComment(t *testing.T) {
 		},
 		{
 			"a struct-shaped variant",
-			"enum E\n  S\n    // s\n    x: Int // x\n  end\nend\n",
-			"enum E\n    S\n        // s\n        x: Int, // x\n    end\nend\n",
+			"enum E\n  S {\n    // s\n    x: Int // x\n  }\nend\n",
+			"enum E\n    S {\n        // s\n        x: Int, // x\n    }\nend\n",
 		},
 		{
 			"an embeds line",

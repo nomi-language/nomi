@@ -581,7 +581,7 @@ func ReferenceTestSource(src, body, context string) (string, int) {
 	line := strings.Count(prefix, "\n") + 1
 	var b strings.Builder
 	b.WriteString(prefix)
-	b.WriteString("test \"reference\" {\n")
+	b.WriteString("test \"reference\"\n")
 	if context = strings.TrimSpace(context); context != "" {
 		b.WriteString(indentLines(context, "  "))
 		b.WriteByte('\n')
@@ -590,7 +590,7 @@ func ReferenceTestSource(src, body, context string) (string, int) {
 	if body != "" && !strings.HasSuffix(body, "\n") {
 		b.WriteByte('\n')
 	}
-	b.WriteString("}\n")
+	b.WriteString("end\n")
 	return b.String(), line
 }
 
@@ -639,7 +639,7 @@ func loadStdlib(module string, nodes []ast.Node, fa *analysis.FileAnalysis,
 // longer under wasm — so a long-lived host (the tour's worker) pays it at
 // startup, before its first run is timed.
 func Warm() {
-	_, _ = LoadSource("warm", "fn main() {\n}\n")
+	_, _ = LoadSource("warm", "fn main() end\n")
 }
 
 // newProgram opens a lowered program. Every host function a machine calls is a generated adapter, std/compiler's table

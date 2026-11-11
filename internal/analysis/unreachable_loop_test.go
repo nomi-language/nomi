@@ -142,7 +142,7 @@ end
 		{"Iter.loop(fn ->\n case 1\n  1 -> break\n  _ -> Unit\n end\nend)", false},
 		{"Iter.map([1], fn x -> x)", false},
 	} {
-		nodes, err := parser.Parse(lexer.Lex("fn f()\n" + c.src + "\n}\n"))
+		nodes, err := parser.Parse(lexer.Lex("fn f()\n" + c.src + "\nend\n"))
 		if err != nil || len(nodes) != 1 {
 			t.Fatalf("%s: %v", c.src, err)
 		}

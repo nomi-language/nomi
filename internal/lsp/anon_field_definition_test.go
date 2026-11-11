@@ -50,7 +50,7 @@ fn main()
     io.print(updated.count)
     date = String.captures("2024-05", Regex` + "`(?P<year>\\d{4})-(?P<month>\\d\\d)`" + `)!
     io.print(date.year)
-}
+end
 `
 
 // anonFieldProject writes the routes and main files as a project and opens

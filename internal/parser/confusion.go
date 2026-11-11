@@ -131,7 +131,8 @@ func (p *Parser) confusedOperand() error {
 			}
 		}
 	case token.LBRACE:
-		if p.braceOpensStruct(0) {
+		if n1.Type == token.DOTDOT || n1.Type == token.IDENT && n2.Type == token.COLON {
+			// `{a: 1}`, `{a:}`, `{..p}`: a struct, Nomi's own.
 			break
 		}
 		if (n1.Type == token.STRING_LITERAL || n1.Type == token.STRING) && n2.Type == token.COLON {
@@ -145,7 +146,7 @@ func (p *Parser) confusedOperand() error {
 		}
 		if p.commaListOnLine(0) {
 			return ParseError{Line: t.Line, Col: t.Col,
-				Message: "a plain `{` opens a block: a tuple is `(a, b)`, and a set is `%[a, b]`",
+				Message: "a `{` opens a struct, whose fields are `name: value`: a tuple is `(a, b)`, and a set is `%[a, b]`",
 				Hints:   []string{"a list is `[a, b]`, a vector `#[a, b]`"}}
 		}
 	case token.PERCENT:

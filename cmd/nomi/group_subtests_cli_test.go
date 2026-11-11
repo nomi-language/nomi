@@ -136,7 +136,7 @@ func TestCheckCommand_GroupSubtestsRefusals(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			path := filepath.Join(dir, strings.ReplaceAll(c.name, " ", "_")+"_test.nomi")
 			src := "fn rows() -> List<Int>\n  [1]\nend\n\nfn parse(s: String) -> Result<Int, String>\n  Int.parse(s) |> Result.map_err(fn _ -> s)\nend\n\n" +
-				"group \"g\"\n  " + c.body + "\n}\n"
+				"group \"g\"\n  " + c.body + "\nend\n"
 			mustWrite(t, path, src)
 			out, err := runNomi(t, cacheRoot, "check", path)
 			if err == nil {

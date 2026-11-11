@@ -22,7 +22,7 @@ func TestCheck_MembershipMemberNamesIn(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.want, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn main()\n" + c.body + "}\n")
+			_, errs := checkSourceWithStdlib("fn main()\n" + c.body + "end\n")
 			if len(errs) != 1 {
 				t.Fatalf("errors = %v, want exactly %q", errs, c.want)
 			}

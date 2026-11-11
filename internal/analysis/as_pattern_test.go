@@ -136,7 +136,7 @@ func TestAsPattern_RefutabilityIsThePatterns(t *testing.T) {
 		"binding without else": {`fn f(m: Maybe<Int>) -> Int
     Some(n) as whole = m
     n + Maybe.with_default(whole, 0)
-end`, "this pattern can fail to match a value of type Maybe<Int>; add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"},
+end`, "this pattern can fail to match a value of type Maybe<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"},
 		"parameter": {`fn f(Some(n) as whole: Maybe<Int>) -> Int
     n + Maybe.with_default(whole, 0)
 end`, "refutable pattern in parameter; bind the parameter and use a `case` in the body"},

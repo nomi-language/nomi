@@ -27,10 +27,10 @@ derive ToJson for Parent
 pub enum Shape
     Empty
     One Child
-    Pair
+    Pair {
         left: Child
         right: Child
-    end
+    }
 end
 
 derive Equatable for Shape
@@ -208,7 +208,7 @@ func TestTypeCycle_ARefusalReachesTheWholeCycle(t *testing.T) {
 		"main.nomi": "import\n    std::io\n    a.{A, Fine}\nend\n\n" +
 			"fn main()\n    io.print(Fine{n: 2}.n)\n    x = A{n: 1, bs: []}\n    io.print(x.n)\nend\n",
 		"a.nomi": "import b.B\n\npub struct A\n    n: Int\n    bs: List<B>\nend\n\npub struct Fine\n    n: Int\nend\n",
-		"b.nomi": "import a.A\n\npub enum Big\n" + variants.String() + "}\n\n" +
+		"b.nomi": "import a.A\n\npub enum Big\n" + variants.String() + "end\n\n" +
 			"pub struct B\n    big: Maybe<Big>\n    owner: Maybe<A>\nend\n",
 	})
 	if _, err := Analyze(entry); err != nil {

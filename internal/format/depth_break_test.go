@@ -65,7 +65,7 @@ func TestFormat_DepthBreakLeavesElementsToThemselves(t *testing.T) {
 // closing bracket.
 func TestFormat_DepthBreakKeepsComments(t *testing.T) {
 	src := "fn main()\n    x = Some([[{a: [1, 2] // end\n    }]])\nend\n"
-	want := "fn main()\n    x = Some([\n        [\n\n                a: [1, 2], // end\n            end,\n        ],\n    ])\nend\n"
+	want := "fn main()\n    x = Some([\n        [\n            {\n                a: [1, 2], // end\n            },\n        ],\n    ])\nend\n"
 	formatsKeepingMeaning(t, src, want)
 }
 
@@ -78,7 +78,7 @@ func TestFormat_DepthBreakLeafCallBreaksByWidth(t *testing.T) {
 		"        actual_rather_long_rather_long_rather_long: Some(Debug.inspect(e_rather_long_rather_long_rather_long_rather_long.actual)),\n" +
 		"        details: [AssertionDetail{label: \"actual\", value: Debug.inspect(e_rather_long_rather_long_rather_long_rather_long.actual)}],\n" +
 		"    })\n" +
-		"}\n"
+		"end\n"
 	got := formatTwice(t, src)
 	if err := SameMeaning(src, got); err != nil {
 		t.Fatal(err)

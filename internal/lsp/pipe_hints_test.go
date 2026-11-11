@@ -157,7 +157,7 @@ end
 	wantPipeHints(t, src,
 		"5:35 Iter<Int>",
 		"6:24 Int",
-		"7:7 Iter<Int>",
+		"7:9 Iter<Int>",
 	)
 }
 
@@ -490,11 +490,11 @@ fn main()
 end
 `
 	wantPipeHints(t, src,
-		"15:31 Iter<Int>",
-		"17:22 List<Int>",
-		"18:16 List<Int>",
-		"21:31 Iter<Int>",
-		"23:22 List<Int>",
+		"23:31 Iter<Int>",
+		"25:22 List<Int>",
+		"26:16 List<Int>",
+		"29:31 Iter<Int>",
+		"31:22 List<Int>",
 	)
 }
 

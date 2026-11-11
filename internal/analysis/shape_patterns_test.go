@@ -9,7 +9,7 @@ import (
 // returns the error messages.
 func shapePatternErrors(t *testing.T, body string) []string {
 	t.Helper()
-	src := "type Path Vector<Int>\n\nfn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int\n    _ = (s, v, p)\n" + body + "\n}\n"
+	src := "type Path Vector<Int>\n\nfn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int\n    _ = (s, v, p)\n" + body + "\nend\n"
 	_, errs := checkSourceWithStdlib(src)
 	var out []string
 	for _, e := range errs {
@@ -116,7 +116,7 @@ func TestOldShapeSpellingsAreCheckerErrors(t *testing.T) {
 	const decls = "type Pair (Int, String)\n\n"
 	check := func(body, want string) {
 		t.Helper()
-		_, errs := checkSourceWithStdlib(decls + "fn run(p: Pair) -> Int\n    _ = p\n" + body + "\n    0\n}\n")
+		_, errs := checkSourceWithStdlib(decls + "fn run(p: Pair) -> Int\n    _ = p\n" + body + "\n    0\nend\n")
 		for _, e := range errs {
 			if strings.Contains(e.Message, want) {
 				return

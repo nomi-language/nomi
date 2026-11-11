@@ -861,7 +861,7 @@ end
 // function bodies, which changes what the entry may do with them, and
 // change a body keeping its keywords.
 var signalEdits = []editStep{
-	replace("a body gains continue, another file calls it [dependents]", "lib", "    n + 1\n}\n\npub fn step", "    if n > 9 { continue }\n    n + 1\n}\n\npub fn step"),
+	replace("a body gains continue, another file calls it [dependents]", "lib", "    n + 1\nend\n\npub fn step", "    if n > 9 then continue\n    n + 1\nend\n\npub fn step"),
 	restore("continue removed [dependents]", "lib"),
 	replace("a loop step's body gains break, the loop now ends [dependents]", "lib", "    if n < 0 then continue\n    n + 1", "    if n < 0 then continue\n    if n > 3 then break n\n    n + 1"),
 	restore("break removed [dependents]", "lib"),

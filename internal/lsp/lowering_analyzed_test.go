@@ -45,7 +45,7 @@ test "lowering capture probe"
   run = io.capture("", fn -> io.print("x"))
   assert run.output == "x\n"
   _ = Regex` + "`[`" + `
-}
+end
 `
 
 // loweringVariants are the texts of a corpus file the equivalence test

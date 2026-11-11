@@ -33,10 +33,10 @@ end
 
 	for _, name := range []string{"_msg", "_", "message_"} {
 		src := senderDecls + `impl Sender for Null
-    fn send(_null: Null, ` + name + `: String) -> Int {
+    fn send(_null: Null, ` + name + `: String) -> Int
         0
-    }
-}
+    end
+end
 `
 		got := implErrors(src)
 		want := "impl function 'send': parameter name '" + name + "' does not match interface declaration 'message'"

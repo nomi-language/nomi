@@ -118,13 +118,20 @@ end`)
 
 func TestBoundaryReturn_ContextualInterface(t *testing.T) {
 	for _, tail := range []string{"return Right{}", "Right{}"} {
-		_, errs := checkSourceWithStdlib(`interface Value {}
-struct Left {}
-struct Right {}
-impl Value for Left {}
-impl Value for Right {}
-fn use(f: (Bool) -> Value) -> Value { f(True) }
-fn main() { _ = use(fn b -> { if b { return Left{} } ` + tail + ` }) }`)
+		_, errs := checkSourceWithStdlib(`interface Value end
+struct Left end
+struct Right end
+impl Value for Left end
+impl Value for Right end
+fn use(f: (Bool) -> Value) -> Value
+  f(True)
+end
+fn main()
+  _ = use(fn b ->
+    if b then return Left{}
+    ` + tail + `
+  end)
+end`)
 		expectClean(t, errs)
 	}
 }

@@ -226,11 +226,11 @@ end
 `},
 	{"anonymous struct pattern", `fn main()
     y = case xs
-
+        {
             a:, // the first
             b: c,
             // the end
-        end -> a
+        } -> a
     end
 end
 `},
@@ -251,11 +251,11 @@ end
         Int,
         Int // the second
     )
-    Rec
+    Rec {
         // the first
         a: Int,
         b: Int, // the second
-    end
+    }
 end
 `},
 	{"partial application", `fn main()
@@ -292,11 +292,11 @@ end
 end
 `},
 	{"struct destructure", `fn main()
-
+    {
         // the first
         a:,
         b: c, // the second
-    end = s
+    } = s
 end
 `},
 	{"map destructure", `fn main()
@@ -523,14 +523,14 @@ func TestListComment_KeepsMeaningOnFoundLayouts(t *testing.T) {
 		{
 			// A comment the last statement could not end goes below it as
 			// the file's last line, which ends with a line break.
-			"Ok(z) = f() else\n    return\nend // x\n\n(Some(n) // a2\n) = (None) else\n    0\nend // y\n",
-			"Ok(z) = f() else\n    return\nend // x\n\nSome(n) = None else\n    0\nend // y\n// a2\n",
+			"Ok(z) = f() else return // x\n\n(Some(n) // a2\n) = (None) else 0 // y\n",
+			"Ok(z) = f() else return // x\n\nSome(n) = None else 0 // y\n// a2\n",
 		},
 		{
 			// A comment in parentheses around a variant's payload stays
 			// in the variant's parentheses.
-			"Ok(z) = f() else\n    return\nend // x\n\nSome(( // a2\n\tn)) = (None) else\n\t    0\n\tend // y\n",
-			"Ok(z) = f() else\n    return\nend // x\n\nSome(\n    // a2\n    n\n) = None else\n    0\nend // y\n",
+			"Ok(z) = f() else return // x\n\nSome(( // a2\n\tn)) = (None) else 0 // y\n",
+			"Ok(z) = f() else return // x\n\nSome(\n    // a2\n    n\n) = None else 0 // y\n",
 		},
 		{
 			// A struct spread's comments, two comments after one item,

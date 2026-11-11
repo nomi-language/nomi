@@ -11,41 +11,41 @@ import (
 // and a generic instance, and passing an Iter. Each source is appended to
 // std/hex and its "matrix" case runs as `nomi test std/hex.nomi` runs it.
 func TestStdModuleBodiesCallTheirSiblingsShort(t *testing.T) {
-	const add3 = "fn add3(a: Int, b: Int, c: Int = 100) -> Int {\n    a + b + c\n}\n\n"
+	const add3 = "fn add3(a: Int, b: Int, c: Int = 100) -> Int\n    a + b + c\nend\n\n"
 	cases := []struct{ name, src string }{
 		{"a function body", add3 +
-			"fn make1() -> Int {\n    add3(1, 2)\n}\n\n" +
+			"fn make1() -> Int\n    add3(1, 2)\nend\n\n" +
 			"test \"matrix\"\n    assert make1() == 103\nend\n"},
 		{"a capture", add3 +
-			"fn make1() -> Int {\n    f = &add3(1, &1)\n    f(2)\n}\n\n" +
+			"fn make1() -> Int\n    f = &add3(1, &1)\n    f(2)\nend\n\n" +
 			"test \"matrix\"\n    assert make1() == 103\nend\n"},
 		{"a once initializer", add3 +
 			"once made = add3(1, 2)\n\n" +
-			"fn make1() -> Int {\n    made\n}\n\n" +
+			"fn make1() -> Int\n    made\nend\n\n" +
 			"test \"matrix\"\n    assert make1() == 103\nend\n"},
 		{"a parameter default", add3 +
-			"fn make1(n: Int = add3(1, 2)) -> Int {\n    n\n}\n\n" +
-			"fn make2() -> Int {\n    make1()\n}\n\n" +
+			"fn make1(n: Int = add3(1, 2)) -> Int\n    n\nend\n\n" +
+			"fn make2() -> Int\n    make1()\nend\n\n" +
 			"test \"matrix\"\n    assert make2() == 103\nend\n"},
 		{"a generic instance", add3 +
-			"fn make1<T>(_x: T) -> Int {\n    add3(1, 2)\n}\n\n" +
-			"fn make2() -> Int {\n    make1(\"x\")\n}\n\n" +
+			"fn make1<T>(_x: T) -> Int\n    add3(1, 2)\nend\n\n" +
+			"fn make2() -> Int\n    make1(\"x\")\nend\n\n" +
 			"test \"matrix\"\n    assert make2() == 103\nend\n"},
 		{"an Iter argument",
 			"fn total(xs: Iter<Int>) -> Int\n    xs |> Iter.sum()\nend\n\n" +
-				"fn make1() -> Int {\n    total([1, 2, 100])\n}\n\n" +
+				"fn make1() -> Int\n    total([1, 2, 100])\nend\n\n" +
 				"test \"matrix\"\n    assert make1() == 103\nend\n"},
 		{"an Iter argument piped",
 			"fn total(xs: Iter<Int>) -> Int\n    xs |> Iter.sum()\nend\n\n" +
-				"fn make1() -> Int {\n    [1, 2, 100] |> Iter.map(&(&1)) |> total()\n}\n\n" +
+				"fn make1() -> Int\n    [1, 2, 100] |> Iter.map(&(&1)) |> total()\nend\n\n" +
 				"test \"matrix\"\n    assert make1() == 103\nend\n"},
 		{"an Iter and a default",
 			"fn total(xs: Iter<Int>, plus: Int = 100) -> Int\n    (xs |> Iter.sum()) + plus\nend\n\n" +
-				"fn make1() -> Int {\n    total([1, 2])\n}\n\n" +
+				"fn make1() -> Int\n    total([1, 2])\nend\n\n" +
 				"test \"matrix\"\n    assert make1() == 103\nend\n"},
 		{"a generic Iter",
 			"fn total<T>(xs: Iter<T>) -> Int\n    (xs |> Iter.count()) + 100\nend\n\n" +
-				"fn make1() -> Int {\n    total([1, 2, 3])\n}\n\n" +
+				"fn make1() -> Int\n    total([1, 2, 3])\nend\n\n" +
 				"test \"matrix\"\n    assert make1() == 103\nend\n"},
 	}
 	for _, tc := range cases {

@@ -242,7 +242,7 @@ func TestDiagnostics_GroupedImportPath(t *testing.T) {
 		"          import\n" +
 		"              std::io\n" +
 		"              std::regex.Regex\n" +
-		"          }\n"
+		"          end\n"
 	for _, cmd := range []string{"run", "check"} {
 		o := runProcess(t, env, dir, "", nomiBin, cmd, "main.nomi")
 		if o.exit != 1 || o.stdout != "" || o.stderr != want {
@@ -414,9 +414,9 @@ end
 	wantShort := "child.nomi:8:8: duplicate impl: `Display` is implemented for `bool.Bool` by modules child, std/bool (function `to_string`); a type implements an interface once at each set of type arguments\n" +
 		"child.nomi:40:8: duplicate impl: `Shout` is implemented for `child.Box` by modules child, other (function `shout`); a type implements an interface once at each set of type arguments\n" +
 		"child.nomi:14:12: duplicate type-owned function: `Box.a` is defined 2 times — a type may define each function at most once\n" +
-		"child.nomi:13:1: duplicate type-owned impl: `impl Box { ... }` appears 2 times in file \"child\" — merge its functions into one block\n" +
+		"child.nomi:13:1: duplicate type-owned impl: `impl Box` appears 2 times in file \"child\" — merge its functions into one block\n" +
 		"child.nomi:8:8: orphan impl: `Display` (declared in module \"std\") for `Bool` (declared in module \"std\") cannot be implemented in module \"shop\" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing module\n" +
-		"child.nomi:29:1: orphan impl: inherent `impl Thing { ... }` in file \"child\" cannot extend `Thing` — inherent impls must be declared in the same file as their receiver type\n"
+		"child.nomi:29:1: orphan impl: inherent `impl Thing` in file \"child\" cannot extend `Thing` — inherent impls must be declared in the same file as their receiver type\n"
 	if o := runProcess(t, env, dir, "", nomiBin, "check", "--format", "short", "main.nomi"); o.exit != 1 || o.stderr != wantShort {
 		t.Errorf("nomi check --format short: exit %d\nstderr:\n%s\nwant stderr:\n%s", o.exit, o.stderr, wantShort)
 	}

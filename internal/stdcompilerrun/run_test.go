@@ -57,20 +57,20 @@ func TestRunIsTheVMsPipeline(t *testing.T) {
 		// String.trim is declared nowhere in the source, so this fails for a
 		// pipeline that parsed and evaluated without loading std.
 		ok(t, "import std::io\n\nfn main()\n"+
-			"  io.print(String.trim(\"  x  \"))\n}\n", "x\n")
+			"  io.print(String.trim(\"  x  \"))\nend\n", "x\n")
 	})
 	t.Run("derives are synthesized", func(t *testing.T) {
 		// Debug.inspect on a struct with no hand-written impl needs the
 		// synthesis passes, not just the VM.
 		ok(t, "import std::io\n\nstruct P\n  x: Int\nend\n\nfn main()\n"+
-			"  io.print(Debug.inspect(P{x: 1}))\n}\n", "P{x: 1}\n")
+			"  io.print(Debug.inspect(P{x: 1}))\nend\n", "P{x: 1}\n")
 	})
 	t.Run("no main runs the top level and stops", func(t *testing.T) {
 		ok(t, "fn unused() -> Int\n  1\nend\n", "")
 	})
 
 	t.Run("a parse error is an error", func(t *testing.T) {
-		errContains(t, "fn main()\n", "expected '}'")
+		errContains(t, "fn main()\n", "expected `end`")
 	})
 	t.Run("an analysis error is an error", func(t *testing.T) {
 		errContains(t, "fn main()\n  _ = missing\nend\n", "undefined variable 'missing'")
@@ -78,13 +78,13 @@ func TestRunIsTheVMsPipeline(t *testing.T) {
 	t.Run("a runtime trap is an error", func(t *testing.T) {
 		// Type-correct, and it faults when it RUNS. The arm no analyzer reaches.
 		errContains(t, "import std::io\n\nfn main()\n"+
-			"  zero = 0\n  io.print(Debug.inspect(1 / zero))\n}\n", "division by zero")
+			"  zero = 0\n  io.print(Debug.inspect(1 / zero))\nend\n", "division by zero")
 	})
 	t.Run("partial output is DISCARDED on a fault", func(t *testing.T) {
 		// The program prints before it traps, and the answer is an error rather
 		// than the prefix — so the error is not merely "the text so far".
 		got, err := run("import std::io\n\nfn main()\n  io.print(\"before\")\n" +
-			"  io.print(Debug.inspect(1 / 0))\n}\n")
+			"  io.print(Debug.inspect(1 / 0))\nend\n")
 		if err == nil {
 			t.Fatalf("want an error, got output %q", got)
 		}
@@ -104,7 +104,7 @@ func TestRunIsTheVMsPipeline(t *testing.T) {
 			"struct Run\n  context: Context\nend\n\n" +
 			"fn boot() -> Result<Run, String>\n  Ok(Run{context: Context.root()})\nend\n\n" +
 			"fn main()\n  with Run.context = Context.with_timeout(Run.context, Duration.milliseconds(20))\n" +
-			"  io.print(\"entered\")\n  timer.sleep(Duration.seconds(5))\n  io.print(\"outlasted\")\n}\n"
+			"  io.print(\"entered\")\n  timer.sleep(Duration.seconds(5))\n  io.print(\"outlasted\")\nend\n"
 		got, err := run(src)
 		want := "line 18: " + rt.MainDeadlineFault
 		if err == nil || err.Error() != want {
@@ -121,8 +121,8 @@ func TestRunIsTheVMsPipeline(t *testing.T) {
 	})
 	t.Run("the pipeline is re-entrant", func(t *testing.T) {
 		ok(t, "import std::compiler\nimport std::io\n\nfn main()\n"+
-			"  case compiler.run(\"import std::io\\n\\nfn main() {\\n  io.print(\\\"deep\\\")\\n}\\n\")\n"+
-			"    Ok(t) -> io.print(\"got \" + t)\n    Err(_) -> io.print(\"err\")\n  }\n}\n",
+			"  case compiler.run(\"import std::io\\n\\nfn main()\\n  io.print(\\\"deep\\\")\\nend\\n\")\n"+
+			"    Ok(t) -> io.print(\"got \" + t)\n    Err(_) -> io.print(\"err\")\n  end\nend\n",
 			"got deep\n\n")
 	})
 }

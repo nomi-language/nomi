@@ -101,7 +101,7 @@ end
 end
 `, "`Coin`, discarded: matches any `Coin`", false},
 		{"an if pattern", coin + `fn main()
-  n = if Some(▮_) = Some(1.5) { 1 } else { 0 }
+  n = if Some(▮_) = Some(1.5) then 1 else 0
   io.inspect(n)
 end
 `, "`Float`, discarded: matches any `Float`", false},

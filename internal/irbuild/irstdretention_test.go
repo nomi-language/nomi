@@ -198,7 +198,7 @@ end
 import std::compiler.Project
 
 fn project() -> Project
-  Project{entry_point: "main", files: %{"main" => "fn main() {}"}}
+  Project{entry_point: "main", files: %{"main" => "fn main() end"}}
 end
 
 fn configured(p: Project) -> Project

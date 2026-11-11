@@ -70,7 +70,7 @@ func TestFlatVariantCall_InfersAsTheTupledForm(t *testing.T) {
 			"    s: shapes.Seg = .Pair(1, \"a\")\n    _ = s\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import shapes\n" + tc.imports + "\n\nfn main()\n" + tc.body + "}\n"
+			src := "import shapes\n" + tc.imports + "\n\nfn main()\n" + tc.body + "end\n"
 			_, errs := checkProjectWithFiles(t, src, map[string]string{"shapes.nomi": flatVariantShapes})
 			if len(errs) > 0 {
 				msgs := make([]string, len(errs))
@@ -95,7 +95,7 @@ func TestFlatVariantCall_ReportsTheWrongElement(t *testing.T) {
 		{"non-generic", "    t = shapes.Seg.Pair(1, 2)", "argument 2: expected String, got Int", 28},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import shapes\n\nfn main()\n" + tc.line + "\n    _ = t\n}\n"
+			src := "import shapes\n\nfn main()\n" + tc.line + "\n    _ = t\nend\n"
 			_, errs := checkProjectWithFiles(t, src, map[string]string{"shapes.nomi": flatVariantShapes})
 			if len(errs) != 1 || errs[0].Message != tc.msg || errs[0].Line != 4 || errs[0].Col != tc.col {
 				t.Fatalf("want one error %q at 4:%d, got %v", tc.msg, tc.col, errs)

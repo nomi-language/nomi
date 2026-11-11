@@ -12,6 +12,6 @@ func TestFormat_CaptureBodyKeepsParensUnderPostfixMarks(t *testing.T) {
 		"    c = &(\"\")!?\n" +
 		"    d = &f(&1)!\n" +
 		"    e = &(not x)\n" +
-		"}\n"
+		"end\n"
 	formatsKeepingMeaning(t, src, src)
 }

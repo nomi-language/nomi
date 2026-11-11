@@ -135,7 +135,7 @@ func TestLiteralDiagnostics_RegexHoverShowsItsCaptureType(t *testing.T) {
 		{"Regex`(?P<year>\\d{4})`", "Regex<{year: String}>"},
 		{"Regex\"(a)\"", "Result<Regex<String>, String>"},
 	} {
-		src := "import std::regex.Regex\n\nfn main()\n    _ = " + tc.lit + "\n}\n"
+		src := "import std::regex.Regex\n\nfn main()\n    _ = " + tc.lit + "\nend\n"
 		s, snap := openLiteralDoc(t, src)
 		res, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(snap.URI)},
@@ -170,7 +170,7 @@ func userLiteral(body string) string {
 		"fn spin(n: Int) -> Result<Probe, String>\n    if n < 0 then\n        Err(\"negative\")\n    else\n        spin(n + 1)\n    end\nend\n\n" +
 		"impl Literal for Probe\n    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Probe, String>\n" +
 		body +
-		"    }\n}\n\n" +
+		"    end\nend\n\n" +
 		"fn main()\n    _ = Probe\"x\"\n    io.print(\"\")\nend\n"
 }
 
@@ -224,7 +224,7 @@ func fiftyLiterals() string {
 		}
 		fmt.Fprintf(&b, "    _ = Date\"2026-%02d-%02d\"\n", month, 1+i%28)
 	}
-	b.WriteString("}\n")
+	b.WriteString("end\n")
 	return b.String()
 }
 

@@ -11,8 +11,8 @@ import (
 // top of `fn main`'s block and at file level. The body starts on line 3 in
 // both, so a diagnostic in it has the same position either way.
 func blockAndFileImport(imp, body string) (block, file string) {
-	block = "fn main()\n  import " + imp + "\n" + body + "\n  Unit\n}\n"
-	file = "import " + imp + "\nfn main()\n" + body + "\n  Unit\n}\n"
+	block = "fn main()\n  import " + imp + "\n" + body + "\n  Unit\nend\n"
+	file = "import " + imp + "\nfn main()\n" + body + "\n  Unit\nend\n"
 	return block, file
 }
 

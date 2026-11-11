@@ -84,10 +84,10 @@ func TestDotVariant_GenericSlotSolvedByItsSiblings(t *testing.T) {
 
 enum Tree<T>
     Leaf
-    Node
+    Node {
         left: Tree<T>
         value: T
-    end
+    }
 end
 
 enum Pos<T>

@@ -25,7 +25,7 @@ func TestRangeAndMapAreNotLists(t *testing.T) {
 			"`first` takes a List<T> as its first argument, but the pipe passes a Map<String, Int>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "fn main()\n" + tc.body + "}\n"
+			src := decls + "fn main()\n" + tc.body + "end\n"
 			_, errs := checkSourceWithStdlib(src)
 			if len(errs) == 0 {
 				t.Fatalf("the front end accepts this program, which passes a non-List where a List is expected")

@@ -27,7 +27,7 @@ const carriedToml = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[i18
 // as a literal.
 func localeLiteral(tag string) string {
 	return "import\n    std::io\nend\n\nfn main()\n" +
-		"    io.print(String.join_list([\"a\", \"b\"], Locale`" + tag + "`))\n}\n"
+		"    io.print(String.join_list([\"a\", \"b\"], Locale`" + tag + "`))\nend\n"
 }
 
 // A Locale literal naming a locale whose chain reaches none of the listed
@@ -110,7 +110,7 @@ fn main()
     io.print(Locale.negotiate([fr], Locale.available(), Locale` + "`de`" + `))
     io.print(Locale.negotiate([Locale` + "`de-AT`" + `], Locale.available(), Locale` + "`en`" + `))
     io.print(Locale.fallbacks(fr))
-}
+end
 `
 	for _, c := range []struct{ name, toml, want string }{
 		{"source en", carriedToml,

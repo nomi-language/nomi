@@ -83,7 +83,7 @@ func TestIRDecimal_DivisionFaults(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "main.nomi")
-			src := "fn divide() -> Decimal\n  n = 1d\n  " + tc.call + "\n}\nfn main() { _ = divide() }\n"
+			src := "fn divide() -> Decimal\n  n = 1d\n  " + tc.call + "\nend\nfn main()\n  _ = divide()\nend\n"
 			if err := os.WriteFile(path, []byte(src), 0600); err != nil {
 				t.Fatal(err)
 			}

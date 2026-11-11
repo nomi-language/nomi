@@ -16,65 +16,65 @@ func TestFormat_PipedCaseStaysAsWritten(t *testing.T) {
 			"    x |> g() |> case\n" +
 			"        6 -> 1\n" +
 			"        _ -> 2\n" +
-			"    }\n" +
-			"}\n",
+			"    end\n" +
+			"end\n",
 		"bare case": "fn f(x: Int) -> Int\n" +
 			"    x |> case\n" +
 			"        6 -> 1\n" +
 			"        _ -> 2\n" +
-			"    }\n" +
-			"}\n",
+			"    end\n" +
+			"end\n",
 		"case with a subject stage": "fn f(x: Int) -> Int\n" +
 			"    x |> case g()\n" +
 			"        6 -> 1\n" +
 			"        _ -> 2\n" +
-			"    }\n" +
-			"}\n",
+			"    end\n" +
+			"end\n",
 		"parenthesized subject stage": "fn f(x: Int) -> Int\n" +
 			"    x |> case (x)\n" +
 			"        6 -> 1\n" +
 			"        _ -> 2\n" +
-			"    }\n" +
-			"}\n",
+			"    end\n" +
+			"end\n",
 		"bound": "fn f(x: Int) -> Int\n" +
 			"    y = x |> g() |> case\n" +
 			"        6 -> 1\n" +
 			"        _ -> 2\n" +
-			"    }\n" +
+			"    end\n" +
 			"\n" +
 			"    y\n" +
-			"}\n",
+			"end\n",
 		"bound with a subject stage": "fn f(x: Int) -> Int\n" +
 			"    y = x |> case g()\n" +
 			"        6 -> 1\n" +
 			"        _ -> 2\n" +
-			"    }\n" +
+			"    end\n" +
 			"\n" +
 			"    y\n" +
-			"}\n",
+			"end\n",
 		"stage after it": "fn f(x: Int) -> Int\n" +
 			"    x |> case\n" +
 			"        6 -> 1\n" +
 			"        _ -> 2\n" +
-			"    } |> g()\n" +
-			"}\n",
+			"    end |> g()\n" +
+			"end\n",
 		"stacked": "fn f(x: Int) -> Int\n" +
 			"    x\n" +
 			"    |> g()\n" +
 			"    |> case\n" +
 			"        6 -> 1\n" +
 			"        _ -> 2\n" +
-			"    }\n" +
+			"    end\n" +
 			"    |> g()\n" +
-			"}\n",
+			"end\n",
 		"stacked with a subject stage": "fn f(x: Int) -> Int\n" +
 			"    x\n" +
 			"    |> case g()\n" +
 			"        6 -> 1\n" +
 			"        _ -> 2\n" +
-			"    }\n" +
+			"    end\n" +
 			"    |> g()\n" +
-			"}\n",
+			"end\n",
 		"stacked and bound": "fn f(x: Int) -> Int\n" +
 			"    y =\n" +
 			"        x\n" +
@@ -82,26 +82,26 @@ func TestFormat_PipedCaseStaysAsWritten(t *testing.T) {
 			"        |> case\n" +
 			"            6 -> 1\n" +
 			"            _ -> 2\n" +
-			"        }\n" +
+			"        end\n" +
 			"\n" +
 			"    y\n" +
-			"}\n",
+			"end\n",
 		"under assert": "fn main()\n" +
 			"    assert 5\n" +
 			"        |> case\n" +
 			"            5 -> True\n" +
 			"            _ -> False\n" +
-			"        }\n" +
-			"}\n",
+			"        end\n" +
+			"end\n",
 		"case in an arm": "fn f(x: Int) -> Int\n" +
 			"    x |> case\n" +
 			"        6 -> x |> g() |> case\n" +
 			"            7 -> 1\n" +
 			"            _ -> 2\n" +
-			"        }\n" +
+			"        end\n" +
 			"        _ -> 3\n" +
-			"    }\n" +
-			"}\n",
+			"    end\n" +
+			"end\n",
 		"comments": "fn f(x: Int) -> Int\n" +
 			"    x\n" +
 			"    // before the subject stage\n" +
@@ -112,8 +112,8 @@ func TestFormat_PipedCaseStaysAsWritten(t *testing.T) {
 			"        6 -> 1 // one\n" +
 			"        _ -> 2\n" +
 			"        // after the arms\n" +
-			"    }\n" +
-			"}\n",
+			"    end\n" +
+			"end\n",
 		"comments with a subject stage": "fn f(x: Int) -> Int\n" +
 			"    x\n" +
 			"    // before the case\n" +
@@ -121,8 +121,8 @@ func TestFormat_PipedCaseStaysAsWritten(t *testing.T) {
 			"        6 -> 1 // one\n" +
 			"        _ -> 2\n" +
 			"        // after the arms\n" +
-			"    }\n" +
-			"}\n",
+			"    end\n" +
+			"end\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			formatsKeepingMeaning(t, src, src)
@@ -136,23 +136,23 @@ func TestFormat_PipedCaseArmsIndentOneLevel(t *testing.T) {
 		"    y = x |> case g()\n" +
 		"                6 -> 1\n" +
 		"                _ -> 2\n" +
-		"            }\n" +
+		"            end\n" +
 		"    x |> case\n" +
 		"            6 -> 1\n" +
 		"            _ -> 2\n" +
-		"        }\n" +
-		"}\n"
+		"        end\n" +
+		"end\n"
 	want := "fn f(x: Int) -> Int\n" +
 		"    y = x |> case g()\n" +
 		"        6 -> 1\n" +
 		"        _ -> 2\n" +
-		"    }\n" +
+		"    end\n" +
 		"\n" +
 		"    x |> case\n" +
 		"        6 -> 1\n" +
 		"        _ -> 2\n" +
-		"    }\n" +
-		"}\n"
+		"    end\n" +
+		"end\n"
 	formatsKeepingMeaning(t, src, want)
 }
 
@@ -170,11 +170,11 @@ func TestFormat_PipedCaseInABrokenPipeline(t *testing.T) {
 				head += " |> Int.add(" + long + ")"
 			}
 			src := "fn f(x: Int) -> Int\n" +
-				"    x |> " + head + " |> " + c.stage + " {\n" +
+				"    x |> " + head + " |> " + c.stage + "\n" +
 				"        6 -> 1\n" +
 				"        _ -> 2\n" +
-				"    }\n" +
-				"}\n"
+				"    end\n" +
+				"end\n"
 			want := "fn f(x: Int) -> Int\n" +
 				"    x\n" +
 				"    |> Int.add(" + long + ")\n" +
@@ -182,11 +182,11 @@ func TestFormat_PipedCaseInABrokenPipeline(t *testing.T) {
 			if c.stage == "case" {
 				want += "    |> Int.add(" + long + ")\n"
 			}
-			want += "    |> " + c.stage + " {\n" +
+			want += "    |> " + c.stage + "\n" +
 				"        6 -> 1\n" +
 				"        _ -> 2\n" +
-				"    }\n" +
-				"}\n"
+				"    end\n" +
+				"end\n"
 			formatsKeepingMeaning(t, src, want)
 		})
 	}
@@ -198,31 +198,31 @@ func TestFormat_PipedIfStaysAsWritten(t *testing.T) {
 	for name, src := range map[string]string{
 		"bare if after a stage": "fn f(x: Int) -> Int\n" +
 			"    x |> g() |> if then 1 else 2\n" +
-			"}\n",
+			"end\n",
 		"if with a condition stage": "fn f(x: Int) -> Int\n" +
 			"    x |> if g() then 1 else 2\n" +
-			"}\n",
+			"end\n",
 		"parenthesized condition stage": "fn f(x: Int) -> Int\n" +
 			"    x |> if (g()) then 1 else 2\n" +
-			"}\n",
+			"end\n",
 		"broken branches": "fn main() -> String\n" +
 			"    \"Ada\"\n" +
 			"    |> if String.contains(\"A\") then\n" +
 			"        \"initialed\"\n" +
-			"    } else {\n" +
+			"    else\n" +
 			"        \"plain\"\n" +
-			"    }\n" +
+			"    end\n" +
 			"    |> dbg\n" +
-			"}\n",
+			"end\n",
 		"broken branches after a stage": "fn main() -> String\n" +
 			"    \"Ada\"\n" +
 			"    |> String.contains(\"A\")\n" +
-			"    |> if\n" +
+			"    |> if then\n" +
 			"        \"the name has an initial\"\n" +
-			"    } else {\n" +
+			"    else\n" +
 			"        \"the name is plain\"\n" +
-			"    }\n" +
-			"}\n",
+			"    end\n" +
+			"end\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			formatsKeepingMeaning(t, src, src)

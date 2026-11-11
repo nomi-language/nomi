@@ -267,7 +267,7 @@ func TestDotVariant_ListSpreadAgainstAnExpectedList_Rejected(t *testing.T) {
 		{"a tail", "  a: List<Color> = [.Red, ..[1]]\n  _ = a", "list element type mismatch: expected Color, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "enum Color { Red; Blue }\nfn f(rest: List<Color>)\n  _ = rest\n" + tc.body + "\n}"
+			src := "enum Color\n  Red; Blue\nend\nfn f(rest: List<Color>)\n  _ = rest\n" + tc.body + "\nend"
 			_, errs := checkSource(src)
 			for _, e := range errs {
 				if e.Message == tc.want {

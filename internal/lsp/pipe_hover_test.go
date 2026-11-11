@@ -196,11 +196,11 @@ end
 end
 `, "`Int` → `dbg` → `Int`\n\nPrints the value with its source line and passes it on unchanged."},
 		{"a bare if", `fn main()
-  io.inspect(3 |> is_ready() ▮|> if { 1 } else { 2 })
+  io.inspect(3 |> is_ready() ▮|> if then 1 else 2)
 end
 `, "`Bool` → `if` → `Int`\n\nBranches on the piped `Bool`."},
 		{"if prefixing its condition", `fn main()
-  io.inspect(3 ▮|> if is_ready() { "y" } else { "n" })
+  io.inspect(3 ▮|> if is_ready() then "y" else "n")
 end
 `, "`Int` → `is_ready(n)` → `Bool` → `if` → `String`\n\n```nomi\nfn is_ready(n: Int) -> Bool\n```\n\nThe piped value fills `n`.\n\nBranches on the piped `Bool`."},
 		{"case prefixing its subject", `fn main()

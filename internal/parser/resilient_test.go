@@ -18,7 +18,7 @@ import (
 const halfTypedBody = "fn compute(n: Int) -> Int\n" +
 	"  total = n * 2\n" +
 	"  f = fn x -> n + \n" +
-	"}\n"
+	"end\n"
 
 // findErrorNodes walks every exported field of every node reachable from
 // the given roots and returns the *ast.ErrorNode it finds. Reflection
@@ -153,7 +153,7 @@ func TestParseResilient_KeepsFunctionWithHalfTypedBody(t *testing.T) {
 	if len(found) != 1 {
 		t.Fatalf("want exactly 1 *ast.ErrorNode in the recovered tree, got %d", len(found))
 	}
-	if !strings.Contains(found[0].Message, "unexpected `}`") {
+	if !strings.Contains(found[0].Message, "unexpected `end`") {
 		t.Errorf("error node should carry the failing production's message, got %q", found[0].Message)
 	}
 }
@@ -167,8 +167,8 @@ func TestParseWithRecovery_ProducesNoErrorNodes(t *testing.T) {
 		halfTypedBody,
 		"fn f() -> Int\n  a = 1\n  ] junk\n  a\nend\n",
 		"fn f() -> Int\n  a = 1\n  g(a\n  a\nend\n",
-		"fn f() -> Int\n  a = 1\n\nfn g() -> Int { 1 }\n",
-		"fn f() -> Int\n  if True then\n    b = 1\n    ] junk\n    b\n  } else { 0 }\nend\n",
+		"fn f() -> Int\n  a = 1\n\nfn g() -> Int\n  1\nend\n",
+		"fn f() -> Int\n  if True then\n    b = 1\n    ] junk\n    b\n  else\n    0\n  end\nend\n",
 		"test \"t\"\n  assert 1 ==\nend\n",
 	}
 	errorNodesUnderResilient := 0
@@ -205,7 +205,7 @@ func TestParseWithRecovery_ProducesNoErrorNodes(t *testing.T) {
 // commonest mid-edit state: the `{` is open and the `}` has not been
 // typed yet. The declarations below must not be swallowed as nested ones.
 func TestParseResilient_ClosesUnclosedBodyAndKeepsFollowingDecl(t *testing.T) {
-	src := "fn compute(n: Int) -> Int\n  total = n * 2\n\nfn other() -> Int { 1 }\n"
+	src := "fn compute(n: Int) -> Int\n  total = n * 2\n\nfn other() -> Int\n  1\nend\n"
 	nodes, _, damaged := ParseResilient(lexer.Lex(src))
 	if len(nodes) != 2 {
 		t.Fatalf("want 2 top-level nodes (the unclosed function and the one after it), got %d", len(nodes))

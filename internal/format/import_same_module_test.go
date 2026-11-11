@@ -11,7 +11,7 @@ import "testing"
 // rejected the changed syntax tree.
 func TestFormat_SameModuleImportEntries(t *testing.T) {
 	for _, c := range []struct{ name, src, want string }{
-		{"fuzz input", "import{d.{A,A0}d.{A0,A0}}", "import\n    d.{A, A0}\n    d.{A0, A0}\nend\n"},
+		{"fuzz input", "import\nd.{A,A0}d.{A0,A0}\nend", "import\n    d.{A, A0}\n    d.{A0, A0}\nend\n"},
 		{"block of two lists", "import\n    d.{A, B}\n    d.{C, D}\nend\n", "import\n    d.{A, B}\n    d.{C, D}\nend\n"},
 		{"block of single names", "import\n    d.{A}\n    d.{B}\nend\n", "import\n    d.A\n    d.B\nend\n"},
 		{"flat statements", "import d.{A}\nimport d.{B}\n", "import d.{A, B}\n"},

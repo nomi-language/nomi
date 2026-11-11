@@ -17,8 +17,8 @@ func TestRename_SameFile(t *testing.T) {
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
 
-	// Find "double" at the call site (line 2, col 17)
-	sym := fa.SymbolAt(analysis.Pos{Line: 2, Col: 17})
+	// Find "double" at the call site (line 5, col 5)
+	sym := fa.SymbolAt(analysis.Pos{Line: 5, Col: 5})
 	if sym == nil {
 		t.Fatal("expected symbol at call site")
 	}
@@ -59,7 +59,7 @@ func TestRename_CrossFile(t *testing.T) {
 	dm.Open(mainURI, mainSrc)
 
 	// Rename at the call site "double" in main.nomi.
-	workspaceEdit := collectWorkspaceRename(context.Background(), dm, mainURI, analysis.Pos{Line: 2, Col: 18}, "triple")
+	workspaceEdit := collectWorkspaceRename(context.Background(), dm, mainURI, analysis.Pos{Line: 3, Col: 10}, "triple")
 	if workspaceEdit == nil {
 		t.Fatal("expected workspace edit, got nil")
 	}
@@ -100,8 +100,8 @@ func TestRename_SelectiveImport(t *testing.T) {
 	mainURI := fileuri.FromPath(mainFile)
 	dm.Open(mainURI, mainSrc)
 
-	// Trigger rename at the User use site in main.nomi, line 2 col 14
-	workspaceEdit := collectWorkspaceRename(context.Background(), dm, mainURI, analysis.Pos{Line: 2, Col: 14}, "Person")
+	// Trigger rename at the User use site in main.nomi, line 3 col 5
+	workspaceEdit := collectWorkspaceRename(context.Background(), dm, mainURI, analysis.Pos{Line: 3, Col: 5}, "Person")
 	if workspaceEdit == nil {
 		t.Fatal("expected workspace edit, got nil")
 	}

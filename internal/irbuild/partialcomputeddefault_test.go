@@ -155,5 +155,5 @@ fn main()
     io.print(by_width(width: ListWidth.Short))
     both = &strings.String.join_list(&1, Locale`+"`en`"+`, style: &2)
     io.print(both(["x", "y"]))
-}`, "Ann, Bo, and Cy\nAnn, Bo, or Cy\nAnn, Bo, and Cy\nAnn, Bo, and Cy\nAnn, Bo, & Cy\nx and y\n")
+end`, "Ann, Bo, and Cy\nAnn, Bo, or Cy\nAnn, Bo, and Cy\nAnn, Bo, and Cy\nAnn, Bo, & Cy\nx and y\n")
 }

@@ -85,12 +85,12 @@ enum E<A, B>
 end
 
 enum Either2<A, B>
-    L
+    L {
         a: A
-    end
-    R
+    }
+    R {
         b: B
-    end
+    }
 end
 
 struct Tag<T>

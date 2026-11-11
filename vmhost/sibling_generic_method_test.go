@@ -151,7 +151,7 @@ func TestSiblingGenericImplFunction_Runs(t *testing.T) {
 			main := "import\n    std::io\n    leaf\n    leaf.{Box, Wrap, Pairs}\nend\n\n" +
 				"fn uses<P>(x: P) -> P where P: Pairs\n    x\nend\n\n" +
 				"fn both<T>(x: T) -> (T, T)\n    leaf.Box.twice(x)\nend\n\n" +
-				"fn main()\n    _ = uses(Box{ value: 0 })\n    _ = both(Wrap{ v: 0 })\n" + tc.body + "}\n"
+				"fn main()\n    _ = uses(Box{ value: 0 })\n    _ = both(Wrap{ v: 0 })\n" + tc.body + "end\n"
 			got := runSiblingProgram(t, map[string]string{"leaf.nomi": siblingGenericLeaf, "main.nomi": main})
 			if got != tc.want {
 				t.Fatalf("output %q, want %q", got, tc.want)

@@ -80,7 +80,7 @@ func TestPatternBindingElse_GeneralPatterns(t *testing.T) {
 		"Ok((w, h)) = parse(text) else\n    (80, 24)\nend":         "*ast.EnumPattern",
 		"[first, ..rest] = xs else\n    return 0\nend":             "*ast.ListPattern",
 		".Valid{addr:, score:} = check(x) else\n    return 0\nend": "*ast.StructPattern",
-		"Ok(Some(n)) = r":                     "*ast.EnumPattern",
+		"Ok(Some(n)) = r":                           "*ast.EnumPattern",
 		"(Some(a), b) = p else\n    return 0\nend":  "*ast.TuplePattern",
 		"%{\"k\" => v} = m else\n    return 0\nend": "*ast.MapPattern",
 		"x = 5 else\n    return 0\nend":             "*ast.IdentPattern",
@@ -122,16 +122,16 @@ func TestPatternBindingElse_ElseOnNextLine(t *testing.T) {
 // Without else, the destructure statements keep their own nodes.
 func TestPatternBindingElse_DestructuresWithoutElseUnchanged(t *testing.T) {
 	for src, want := range map[string]string{
-		"Some(x) = m":  "*ast.DistinctDestructure",
-		"(a, b) = p":   "*ast.TupleDestructure",
-		"{a:, b:} = p": "*ast.StructDestructure",
-		"x = 5":        "*ast.Binding",
-		"io.print(x)":  "*ast.ExprStmt",
-		"[1, 2] |> f":  "*ast.ExprStmt",
+		"Some(x) = m":           "*ast.DistinctDestructure",
+		"(a, b) = p":            "*ast.TupleDestructure",
+		"{a:, b:} = p":          "*ast.StructDestructure",
+		"x = 5":                 "*ast.Binding",
+		"io.print(x)":           "*ast.ExprStmt",
+		"[1, 2] |> f":           "*ast.ExprStmt",
 		"begin\n    x + 1\nend": "*ast.ExprStmt",
-		"Foo{a: 1}":    "*ast.ExprStmt",
-		"a == b":       "*ast.ExprStmt",
-		"\"s\" |> f()": "*ast.ExprStmt",
+		"Foo{a: 1}":             "*ast.ExprStmt",
+		"a == b":                "*ast.ExprStmt",
+		"\"s\" |> f()":          "*ast.ExprStmt",
 	} {
 		nodes := parse(t, src)
 		if len(nodes) != 1 {
@@ -160,8 +160,8 @@ func TestPatternBindingElse_DestructuresWithoutElseUnchanged(t *testing.T) {
 
 func TestPatternBindingElse_ParseErrors(t *testing.T) {
 	for src, want := range map[string]string{
-		"x: Int = 5 else return 0":             "this pattern always matches; remove the else",
-		"Some(x) = m else\n    return 0\n":     "expected `end` to close a binding's `else`",
+		"x: Int = 5 else return 0":            "this pattern always matches; remove the else",
+		"Some(x) = m else\n    return 0\n":    "expected `end` to close a binding's `else`",
 		"Some(x) = m else\n    Err(e) -> 1\n": "expected `end` to close the `else`",
 	} {
 		_, err := Parse(lexer.Lex(src))
@@ -175,8 +175,8 @@ func TestPatternBindingElse_ParseErrors(t *testing.T) {
 // is a case arm's, with or without a name for the rest, and the else is kept.
 func TestPatternBindingElse_VectorPatternWithTails(t *testing.T) {
 	for src, rest := range map[string]bool{
-		"#[1, .., 3] = v else\n    return False\nend":      false,
-		"#[a, ..mid, z] = v else\n    return False\nend":   true,
+		"#[1, .., 3] = v else\n    return False\nend":            false,
+		"#[a, ..mid, z] = v else\n    return False\nend":         true,
 		"#[Some(a), .., (b, _)] = v else\n    return False\nend": false,
 	} {
 		pb := parsePatternBinding(t, src)
@@ -196,7 +196,7 @@ func TestPatternBindingElse_ListPatternWithTails(t *testing.T) {
 	for src, rest := range map[string]bool{
 		"[first, .., last] = xs else\n    return 0\nend":               false,
 		"[\"graph {\", ..body, \"}\"] = lines else\n    return 0\nend": true,
-		"[Some(a), .., (b, _)] = xs else\n    return 0\nend":                 false,
+		"[Some(a), .., (b, _)] = xs else\n    return 0\nend":           false,
 	} {
 		pb := parsePatternBinding(t, src)
 		lp, ok := pb.Pattern.(*ast.ListPattern)

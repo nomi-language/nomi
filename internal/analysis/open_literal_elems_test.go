@@ -29,7 +29,7 @@ func TestOpenLiteralElems_TakeTheOtherElementsType(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "fn run() -> Int\n    m = " + tc.expr + "\n    _ = m\n    0\n}\n"
+			src := "fn run() -> Int\n    m = " + tc.expr + "\n    _ = m\n    0\nend\n"
 			if got := asNameTypes(t, src)["m"]; got != tc.want {
 				t.Errorf("m is a %s, want %s", got, tc.want)
 			}
@@ -46,7 +46,7 @@ func TestOpenLiteralElems_FitTheExpectedType(t *testing.T) {
 		`m: Map<Result<Int, String>, Int> = %{Ok(1) => 1, Err("e") => 2}`,
 	} {
 		t.Run(binding, func(t *testing.T) {
-			src := "fn run() -> Int\n    " + binding + "\n    _ = m\n    0\n}\n"
+			src := "fn run() -> Int\n    " + binding + "\n    _ = m\n    0\nend\n"
 			want := strings.TrimSpace(strings.SplitN(strings.SplitN(binding, ":", 2)[1], "=", 2)[0])
 			if got := asNameTypes(t, src)["m"]; got != want {
 				t.Errorf("m is a %s, want %s", got, want)
@@ -64,7 +64,7 @@ func TestOpenLiteralElems_MismatchStillReported(t *testing.T) {
 		{`_m: Map<Int, Maybe<Int>> = %{1 => None, 2 => Some("a")}`, "map value type mismatch: expected Maybe<Int>, got Maybe<String>"},
 	} {
 		t.Run(tc.binding, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn run() -> Int\n    " + tc.binding + "\n    0\n}\n")
+			_, errs := checkSourceWithStdlib("fn run() -> Int\n    " + tc.binding + "\n    0\nend\n")
 			found := false
 			var all []string
 			for _, e := range errs {

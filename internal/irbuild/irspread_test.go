@@ -19,7 +19,7 @@ fn main()
   // Punning works after a spread: `+"`age`"+` means `+"`age: age`"+`.
   age = 32
   dbg {..alice, age}
-}
+end
 `, "dbg line 9: older = User{name: \"Alice\", age: 31}\n"+
 		"dbg line 12: {..point, x: 9} = {x: 9, y: 20}\n"+
 		"dbg line 16: {..alice, age} = User{name: \"Alice\", age: 32}\n")

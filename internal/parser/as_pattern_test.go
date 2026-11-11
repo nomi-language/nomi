@@ -11,7 +11,7 @@ import (
 // caseArmPattern parses `case v { <arm> -> 0 }` and returns the arm's pattern.
 func caseArmPattern(t *testing.T, arm string) ast.Node {
 	t.Helper()
-	c, ok := parseExpr(t, "case v\n    "+arm+" -> 0\n}").(*ast.Case)
+	c, ok := parseExpr(t, "case v\n    "+arm+" -> 0\nend").(*ast.Case)
 	if !ok || len(c.Branches) != 1 {
 		t.Fatalf("%q: want one case arm", arm)
 	}

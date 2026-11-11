@@ -28,7 +28,7 @@ func TestPartialApplication_ArgumentCountIsChecked(t *testing.T) {
 			src := `import std::io
 
 fn pick<T>(c: Bool, a: T, b: T) -> T
-    if c { a } else { b }
+    if c then a else b
 end
 
 fn add(a: Int, b: Int) -> Int
@@ -50,7 +50,7 @@ fn main()
     io.inspect(middle(1, c: 2))
     p = ` + tc.call + `
     io.inspect(p(5))
-}
+end
 `
 			o := checkLowers(t.TempDir(), src)
 			if o.accepted {

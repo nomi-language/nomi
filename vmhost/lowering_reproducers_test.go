@@ -908,7 +908,7 @@ fn main()
     d = Date` + "`2024-03-05`" + `
     io.print(Int.to_string(calendar.DateParts.year(d)))
     io.print(Int.to_string(DateParts{x: 1}.x))
-}
+end
 `,
 	},
 	{
@@ -1057,10 +1057,10 @@ end
 		src: `import std::io
 
 enum Shape
-    Rec
+    Rec {
         w: Int,
         h: Int,
-    end
+    }
     Dot
 end
 
@@ -1083,10 +1083,10 @@ end
 		src: `import std::io
 
 enum Shape
-    Rec
+    Rec {
         w: Int,
         h: Int,
-    end
+    }
     Dot
 end
 

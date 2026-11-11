@@ -13,8 +13,8 @@ import (
 func TestRecoveryStepsOverAKeywordRefusedAsABindingName(t *testing.T) {
 	for _, src := range []string{
 		"fn=",
-		"fn=main() {}",
-		"type = 1\nfn main() {}",
+		"fn=main() end",
+		"type = 1\nfn main() end",
 		"test = 1",
 		"import = 1",
 		"pub = 1",
@@ -41,7 +41,7 @@ func TestKeywordAsNameSaysItIsAKeyword(t *testing.T) {
 		"struct S\n    when: Int\nend":                           "line 2, col 5: `when` is a keyword (an arm's guard), so it can't name a field; name it something else, such as `condition`",
 		"enum E\n    A{in: Int}\nend":                            "line 2, col 7: `in` is a keyword (tests membership, `x in collection`), so it can't name a field; name it something else, such as `input`",
 		"fn main()\n    s = S{test: 1}\nend":                     "line 2, col 11: `test` is a keyword (declares a test), so it can't name a field; name it something else, such as `check`",
-		"fn unreachable() {}":                                    "line 1, col 4: `unreachable` is a keyword (marks code that cannot run), so it can't name a function; name it something else, such as `never`",
+		"fn unreachable() end":                                   "line 1, col 4: `unreachable` is a keyword (marks code that cannot run), so it can't name a function; name it something else, such as `never`",
 	} {
 		if err := parseError(t, src); err.Error() != want {
 			t.Errorf("%q:\n got  %s\n want %s", src, err, want)

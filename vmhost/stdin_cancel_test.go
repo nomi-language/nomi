@@ -64,9 +64,9 @@ fn main()
         })
         Task.cancel(reader)
         Task.outcome(reader)
-    }
+    end
     io.inspect(outcome)
-}
+end
 `
 			if got := runOnPipe(t, src, nil); got != "Cancelled\n" {
 				t.Fatalf("output %q, want the task's cancellation", got)

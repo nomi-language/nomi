@@ -40,7 +40,7 @@ var catalogProject = map[string]string{
 		"    Iter.each(rejected, fn r -> io.print(\"${r.key}: ${r.reason}\"))\n" +
 		"    io.print(text.items(3) |> Phrase.format(Locale`pl`, catalogs: [catalog]))\n" +
 		"    io.print(text.status(text.Status.Closed) |> Phrase.format(Locale`pl`, catalogs: [catalog]))\n" +
-		"}\n",
+		"end\n",
 }
 
 // A catalog loaded at run time is checked against the signatures the

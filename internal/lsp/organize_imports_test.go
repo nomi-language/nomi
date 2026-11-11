@@ -63,7 +63,7 @@ func TestOrganize_BlockPrunesAndCollapses(t *testing.T) {
 	src := "import\n" +
 		"  std::calendar.{Date, Time}\n" +
 		"  std::io\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn f(d: Date) -> Date\n    d\nend\n"
 	got, ok := runOrganize(t, src)
 	if !ok {

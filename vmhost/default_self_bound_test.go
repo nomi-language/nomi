@@ -260,13 +260,13 @@ func TestDefaultSelfBound_UnboundedUseIsAnError(t *testing.T) {
 		{"hash", "Hashable.hash(scale)", "Int", "main.nomi:3:23: `scale` is a `self`", "Hashable"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "interface Scale\n    fn format(scale: self) -> " + tc.ret + " {\n        " + tc.body +
-				"\n    }\n}\n\nfn main()\n    Unit\nend\n"
+			src := "interface Scale\n    fn format(scale: self) -> " + tc.ret + "\n        " + tc.body +
+				"\n    end\nend\n\nfn main()\n    Unit\nend\n"
 			rejects(t, src, tc.want,
 				", and Scale does not require "+tc.iface+" of its implementors",
 				"`fn format(scale: self) -> "+tc.ret+" where self: "+tc.iface+"`")
-			bounded := "interface Scale\n    fn format(scale: self) -> " + tc.ret + " where self: " + tc.iface + " {\n        " + tc.body +
-				"\n    }\n}\n\nfn main()\n    Unit\nend\n"
+			bounded := "interface Scale\n    fn format(scale: self) -> " + tc.ret + " where self: " + tc.iface + "\n        " + tc.body +
+				"\n    end\nend\n\nfn main()\n    Unit\nend\n"
 			admits(t, bounded)
 		})
 	}

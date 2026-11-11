@@ -70,7 +70,7 @@ func TestMonoBound_TheDictionaryStillWinsWhenItCan(t *testing.T) {
 		"impl Showable for User\n  fn show(v: User) -> String\n    v.name\n  end\nend\n\n" +
 		"fn announce<T>(x: T) -> String where T: Showable\n  Showable.show(x)\nend\n\n" +
 		"fn pair<T, U>(a: T, b: U) -> String where T: Showable, U: Showable\n" +
-		"  Showable.show(a) + Showable.show(b)\n}\n\n" +
+		"  Showable.show(a) + Showable.show(b)\nend\n\n" +
 		"fn main() -> Unit\n  if True then \n  end\nend\n"
 	p, err := AnalyzeSource("monobound_order", src)
 	if err != nil {

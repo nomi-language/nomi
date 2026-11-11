@@ -29,7 +29,7 @@ func TestContinueValue_IsRejectedWithTheWorkingForm(t *testing.T) {
   end)
   _ = r`,
 	} {
-		_, errs := checkSourceWithStdlib("fn main()\n  " + body + "\n}\n")
+		_, errs := checkSourceWithStdlib("fn main()\n  " + body + "\nend\n")
 		found := false
 		var got []string
 		for _, e := range errs {
@@ -64,7 +64,7 @@ func TestContinueValue_BareContinueIsAccepted(t *testing.T) {
   end)
   _ = r`,
 	} {
-		_, errs := checkSourceWithStdlib("fn main()\n  " + body + "\n}\n")
+		_, errs := checkSourceWithStdlib("fn main()\n  " + body + "\nend\n")
 		for _, e := range errs {
 			if strings.Contains(e.Message, "continue takes no value") {
 				t.Errorf("a bare continue was rejected: %v\n%s", e.Message, body)

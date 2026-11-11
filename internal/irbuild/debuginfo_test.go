@@ -280,7 +280,7 @@ end
 		_, typ, _ := strings.Cut(v, ": ")
 		params = append(params, fmt.Sprintf("p%d: %s", i, typ))
 	}
-	probe := src + "\nfn probe(" + strings.Join(params, ", ") + ") {\n  _ = (p0, p1, p2, p3, p4, p5)\n}\n"
+	probe := src + "\nfn probe(" + strings.Join(params, ", ") + ")\n  _ = (p0, p1, p2, p3, p4, p5)\nend\n"
 	if _, err := AnalyzeSource("main", probe); err != nil {
 		t.Fatalf("a spelling does not check as a parameter type: %v\n%s", err, probe)
 	}

@@ -14,8 +14,8 @@ func TestFormat_CommentDoesNotEndABindingsEqualsLine(t *testing.T) {
 			"fn main()\n    A(0) =\n        0 // c\n        |> f\nend\n",
 		},
 		{
-			"{A((//0\n0))=0\n|>0/00}\n",
-			"{\n    A(0) =\n        0 //0\n        |> 0 / 00\n}\n",
+			"begin\nA((//0\n0))=0\n|>0/00\nend\n",
+			"begin\n    A(0) =\n        0 //0\n        |> 0 / 00\nend\n",
 		},
 	} {
 		formatsKeepingMeaning(t, c.src, c.want)

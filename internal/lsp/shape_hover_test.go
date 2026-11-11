@@ -74,7 +74,7 @@ const pointCard = "struct Point\n    x: Int\n    y: Int\nend"
 // A struct literal's head, its name and its brackets answer with the
 // struct and its doc.
 func TestHover_StructLiteralHeadAndClose(t *testing.T) {
-	use := "\n  io.inspect(p)\n}\n"
+	use := "\n  io.inspect(p)\nend\n"
 	runShapeHoverCases(t, shapeHoverDecls, []shapeHoverCase{
 		{"the #", "fn main()\n  p = ▮Point{x: 1, y: 2}" + use, []string{pointCard, "A point on the plane."}, nil},
 		{"the name", "fn main()\n  p = Po▮int{x: 1, y: 2}" + use, []string{pointCard, "A point on the plane."}, nil},
@@ -102,7 +102,7 @@ func TestHover_UnnamedStructLiteral(t *testing.T) {
 
 // A struct-variant literal's head answers with the variant and its enum.
 func TestHover_VariantStructLiteral(t *testing.T) {
-	use := "\n  io.inspect(s)\n}\n"
+	use := "\n  io.inspect(s)\nend\n"
 	circle := "Shape.Circle { radius: Float }"
 	runShapeHoverCases(t, shapeHoverDecls, []shapeHoverCase{
 		{"the # of the qualified form", "fn main()\n  s = ▮Shape.Circle{radius: 1.0}" + use, []string{circle, "A round one."}, []string{"from the expected type"}},
@@ -127,7 +127,7 @@ func TestHover_CollectionLiteral(t *testing.T) {
 		{"(", "fn main()\n  p = ▮(1, \"a\")\n  io.inspect(p)\nend\n", []string{"```nomi\ntuple (Int, String)\n```"}, nil},
 		{"the ) of (", "fn main()\n  p = (1, \"a\"▮)\n  io.inspect(p)\nend\n", []string{"```nomi\ntuple (Int, String)\n```"}, nil},
 		{"a binding of a tuple keeps its form", "fn main()\n  ▮p = (1, \"a\")\n  io.inspect(p)\nend\n", []string{"p: (Int, String)"}, []string{"tuple"}},
-		{"a multi-line map's closing brace", "fn main()\n  m = %{\n    \"a\" => 1,\n    \"b\" => 2,\n  ▮}\n  io.inspect(m)\n}\n", []string{"```nomi\nMap<String, Int>\n```"}, nil},
+		{"a multi-line map's closing brace", "fn main()\n  m = %{\n    \"a\" => 1,\n    \"b\" => 2,\n  ▮}\n  io.inspect(m)\nend\n", []string{"```nomi\nMap<String, Int>\n```"}, nil},
 		{"a list", "fn main()\n  xs = ▮[1, 2]\n  io.inspect(xs)\nend\n", []string{"```nomi\nList<Int>\n```"}, nil},
 		{"an element is unchanged", "fn main()\n  m = %{\"a\" => ▮1}\n  io.inspect(m)\nend\n", nil, nil},
 		{"=> shows nothing", "fn main()\n  m = %{\"a\" =▮> 1}\n  io.inspect(m)\nend\n", nil, nil},
@@ -171,7 +171,7 @@ func TestHover_ShapePatterns(t *testing.T) {
 		{"an exact vector pattern", at(vec, "▮#[a, b]"), []string{"vector pattern: matches a `Vector<Int>` of exactly 2 elements; `a` is `Int`, `b` is `Int`"}, nil},
 		{"a map pattern", "fn f(m: Map<String, Int>) -> Int\n  case m\n    ▮%{\"a\" => v} -> v\n    _ -> 0\n  end\nend\n", []string{"map pattern: matches a `Map<String, Int>` with the key `\"a\"`; `v` is `Int`"}, nil},
 		{"a struct pattern", "fn f(p: Point) -> Int\n  case p\n    ▮Point{x:, y:} -> x + y\n  end\nend\n", []string{"struct pattern: matches a `Point`; `x` is `Int`, `y` is `Int`"}, nil},
-		{"a struct pattern's closing brace on its own line", "fn f(p: Point) -> Int\n  case p\n    Point{\n      x:,\n      y:,\n    ▮} -> x + y\n  }\nend\n", []string{"struct pattern: matches a `Point`"}, nil},
+		{"a struct pattern's closing brace on its own line", "fn f(p: Point) -> Int\n  case p\n    Point{\n      x:,\n      y:,\n    ▮} -> x + y\n  end\nend\n", []string{"struct pattern: matches a `Point`"}, nil},
 		{"a variant struct pattern", "fn f(s: Shape) -> Float\n  case s\n    .Circle▮{radius:} -> radius\n    _ -> 0.0\n  end\nend\n", []string{"struct pattern: matches `Shape.Circle`; `radius` is `Float`"}, nil},
 		{"a tuple pattern", "fn f(p: (Int, String)) -> Int\n  case p\n    ▮(n, _) -> n\n  end\nend\n", []string{"tuple pattern: matches a `(Int, String)`; `n` is `Int`"}, nil},
 		{"a named set pattern", "fn f(t: Tags) -> Int\n  case t\n    ▮%Tags[\"a\", ..] -> 1\n    _ -> 0\n  end\nend\n", []string{"set pattern: matches a `Tags` containing `\"a\"`"}, nil},

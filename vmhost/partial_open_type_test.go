@@ -72,7 +72,7 @@ fn adder(n: Int) -> (Int) -> Int
 end
 
 fn main()
-` + tc.body + "}\n"
+` + tc.body + "end\n"
 			got := runSiblingProgram(t, map[string]string{"main.nomi": main})
 			if got != tc.want {
 				t.Fatalf("output %q, want %q", got, tc.want)

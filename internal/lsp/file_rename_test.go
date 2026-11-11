@@ -105,7 +105,7 @@ func TestWillRenameFiles_File(t *testing.T) {
 	wantEdits(t, got, []string{
 		"audit.nomi: 0:7-0:20 models::people",
 		"audit.nomi: 1:7-1:20 models::people",
-		"audit.nomi: 3:24-3:29 people",
+		"audit.nomi: 4:4-4:9 people",
 		"main.nomi: 0:7-0:20 models::people",
 		"main.nomi: 4:8-4:13 people",
 		"main.nomi: 5:8-5:13 people",

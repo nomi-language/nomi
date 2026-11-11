@@ -10,7 +10,7 @@ func TestFormat_OrPatternRoundTrips(t *testing.T) {
 		"fn f(m: Maybe<Tri>) -> Int\n    case m\n        Some(.Equilateral or .Isosceles) -> 1\n        Some(.Scalene) or None -> 0\n    end\nend\n",
 		"fn f(cs: List<Codepoint>) -> Int\n    case cs\n        [')' or ']' or '}' as closer, ..rest] -> 1\n        _ -> 0\n    end\nend\n",
 		"fn f(e: Ev) -> Int\n    case e\n        .A(n) or .B(n) as whole -> n\n        (.C(n) as c) or (.D(n) as c) -> n\n    end\nend\n",
-		"fn f(.L(n) or .R(n): Two) -> Int\n    .L(m) or .R(m) = Two.L(n)\n    .A(k) or .B(k) = load() else\n        return 0\n    end\n    if 1 or 2 = k then m else 0\nend\n",
+		"fn f(.L(n) or .R(n): Two) -> Int\n    .L(m) or .R(m) = Two.L(n)\n    .A(k) or .B(k) = load() else return 0\n    if 1 or 2 = k then m else 0\nend\n",
 		"test \"t\"\n    assert 1 or 2 = one()\nend\n",
 	} {
 		if got := formatTwice(t, src); got != src {

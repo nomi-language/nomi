@@ -19,7 +19,7 @@ func TestUnwrappedOneShort_NamesThePattern(t *testing.T) {
 		{"a plain binding", "  input = Some(\"a\")\n  _ = String.words(input)\n", msg},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "fn main()\n" + tc.body + "}\n")
+			_, errs := checkSourceWithStdlib(decls + "fn main()\n" + tc.body + "end\n")
 			expectExactDiag(t, errs, tc.want)
 		})
 	}

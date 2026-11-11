@@ -15,14 +15,14 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# limit.
 
 /// Something that could go in the knapsack.
-pub struct Item {
+pub struct Item
     weight: Int
     value: Int
-}
+end
 
 /// The greatest total value of `items`, each taken at most once, whose
 /// weights add up to no more than `maximum_weight`.
-pub fn maximum_value(items: List<Item>, maximum_weight: Int) -> Int {
+pub fn maximum_value(items: List<Item>, maximum_weight: Int) -> Int
     nothing =
         Iter.repeat(0)
         |> Iter.take(maximum_weight + 1)
@@ -31,27 +31,27 @@ pub fn maximum_value(items: List<Item>, maximum_weight: Int) -> Int {
     items
     |> Iter.reduce(nothing, consider)
     |> Vector.get(maximum_weight)!
-}
+end
 
 /// The best value for each capacity from 0 to the maximum once `item` may be
 /// taken, given `best`, the best value for each capacity without it.
-fn consider(best: Vector<Int>, item: Item) -> Vector<Int> {
+fn consider(best: Vector<Int>, item: Item) -> Vector<Int>
     best
     |> Iter.with_index()
-    |> Iter.map(fn (capacity, without) -> {
-        if capacity < item.weight {
+    |> Iter.map(fn (capacity, without) ->
+        if capacity < item.weight then
             without
-        } else {
+        else
             Int.max(without, Vector.get(best, capacity - item.weight)! + item.value)
-        }
-    })
+        end
+    end)
     |> Iter.to_vector()
-}
+end
 
 // FILE: knapsack_test.nomi
 import knapsack.{self, Item}
 
-test "maximum value" {
+test "maximum value"
     cases: List<(String, Int, List<Item>, Int)> = [
         ("no items", 100, [], 0),
         ("one item, too heavy", 10, [{weight: 100, value: 1}], 0),
@@ -129,10 +129,10 @@ test "maximum value" {
         ),
     ]
 
-    subtests cases, (description, maximum_weight, items, expected), description {
+    subtests cases, (description, maximum_weight, items, expected), description
         assert knapsack.maximum_value(items, maximum_weight) == expected
-    }
-}
+    end
+end
 ```
 <!-- expect
 ok maximum value (7 cases)

@@ -46,10 +46,10 @@ end
 
 enum Shape
     Circle(Float)
-    Rect
+    Rect {
         w: Float
         h: Float
-    end
+    }
 end
 
 enum Slot<T>

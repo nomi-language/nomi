@@ -12,7 +12,7 @@ import (
 // it has no equality to meet the bound with.
 func TestMissingImpl_AFailedBoundReportsOnce(t *testing.T) {
 	src := "struct Point\n    x: Int\n    f: (Int) -> Int\nend\n\nfn main()\n" +
-		"    dbg List.contains([Point{x: 1, f: fn v -> v}], Point{x: 1, f: fn v -> v})\n}\n"
+		"    dbg List.contains([Point{x: 1, f: fn v -> v}], Point{x: 1, f: fn v -> v})\nend\n"
 	rejects(t, src,
 		"main.nomi:7:9: Point does not implement Equatable (required by `where T: Equatable`)",
 		"`Point` holds `(Int) -> Int`, and a function value has no equality")

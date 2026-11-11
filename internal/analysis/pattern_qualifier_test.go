@@ -83,7 +83,7 @@ func TestPatternQualifier_UnknownOrForeignIsRejected(t *testing.T) {
 			"pattern `Color.Dot` is qualified by enum Color, but the value matched is a Shape"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := patternQualifierDecls + "fn main()\n" + tc.body + "}\n"
+			src := patternQualifierDecls + "fn main()\n" + tc.body + "end\n"
 			_, errs := checkSourceWithStdlib(src)
 			for _, e := range errs {
 				if strings.Contains(diagText(e), tc.want) {
@@ -105,7 +105,7 @@ func TestPatternQualifier_TheEnumItselfIsAccepted(t *testing.T) {
 		"  m = Some(1)\n  _ = case m\n    Maybe.Some(n) -> n\n    Maybe.None -> 0\n  end\n",
 		"  c = Color.Red\n  _ = case c\n    Tint.Blue -> 1\n    Tint.Red -> 0\n  end\n",
 	} {
-		src := patternQualifierDecls + "fn main()\n" + body + "}\n"
+		src := patternQualifierDecls + "fn main()\n" + body + "end\n"
 		_, errs := checkSourceWithStdlib(src)
 		expectNoStdlibErrors(t, errs)
 	}
@@ -118,7 +118,7 @@ func TestPatternQualifier_ImportedSpellings(t *testing.T) {
 	accepted := map[string]string{
 		"shapes.nomi": shapes,
 		"main.nomi": "import shapes\nimport shapes.{Shape as Sh}\n\nfn main()\n  s = shapes.Shape.Dot(1)\n" +
-			"  _ = case s\n    shapes.Shape.Dot(n) -> n\n    Sh.Ring(n) -> n\n  end\n}\n",
+			"  _ = case s\n    shapes.Shape.Dot(n) -> n\n    Sh.Ring(n) -> n\n  end\nend\n",
 	}
 	if _, errs := opaqueProject(t, accepted); len(errs) != 0 {
 		t.Fatalf("want accepted, got %v", errs)
@@ -126,7 +126,7 @@ func TestPatternQualifier_ImportedSpellings(t *testing.T) {
 	rejected := map[string]string{
 		"shapes.nomi": shapes,
 		"main.nomi": "import shapes\n\nfn main()\n  s = shapes.Shape.Dot(1)\n" +
-			"  _ = case s\n    shapes.Shap.Dot(n) -> n\n    _ -> 0\n  end\n}\n",
+			"  _ = case s\n    shapes.Shap.Dot(n) -> n\n    _ -> 0\n  end\nend\n",
 	}
 	_, errs := opaqueProject(t, rejected)
 	for _, e := range errs {
@@ -195,7 +195,7 @@ func TestPatternQualifier_ANameThatIsNotATypeIsRejected(t *testing.T) {
 			"Some(4)", "(T) -> Maybe<T> has no field 'Some'"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := variantQualifierDecls + "fn main()\n" + tc.body + "}\n"
+			src := variantQualifierDecls + "fn main()\n" + tc.body + "end\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectErrorAt(t, src, errs, tc.at, tc.want)
 		})
@@ -235,7 +235,7 @@ func TestPatternQualifier_TheEnumNameOverAVariantNameIsAccepted(t *testing.T) {
 		"  h = Holder.Of{value: 1}\n  _ = case h\n    Holder.Of{value:} -> value\n  end\n",
 		"  m = Some(1)\n  _ = case m\n    Maybe.Some(n) -> n\n    Maybe.None -> 0\n  end\n",
 	} {
-		src := variantQualifierDecls + "fn main()\n" + body + "}\n"
+		src := variantQualifierDecls + "fn main()\n" + body + "end\n"
 		_, errs := checkSourceWithStdlib(src)
 		expectNoStdlibErrors(t, errs)
 	}
@@ -256,7 +256,7 @@ func TestPatternQualifier_ImportedNamesThatAreNotTypesAreRejected(t *testing.T) 
 		t.Run(tc.arm, func(t *testing.T) {
 			main := "import shapes\nimport shapes.Holder.{Of}\nimport shapes.Shape.{Ring}\n\nfn main()\n" +
 				"  s = shapes.Shape.Dot(1)\n" +
-				"  _ = case s\n    " + tc.arm + "\n    _ -> 0\n  }\n}\n"
+				"  _ = case s\n    " + tc.arm + "\n    _ -> 0\n  end\nend\n"
 			_, errs := opaqueProject(t, map[string]string{"shapes.nomi": shapes, "main.nomi": main})
 			expectErrorAt(t, main, errs, tc.arm, tc.want)
 		})

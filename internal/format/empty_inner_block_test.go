@@ -3,16 +3,15 @@ package format
 import "testing"
 
 // A body whose one statement is a block flattenBodyBlocks leaves alone (an
-// empty one, or one holding a `defer`) keeps the body's braces around it.
-// Written bare after `setup` or a lambda's parameters, the inner block's
-// braces read back as the body's, and the inner block is gone. Each case
+// empty one, or one holding a `defer`) keeps it as a `begin ... end` inside
+// the body. Written as the body itself, the inner block would be gone. Each case
 // formats to its want, a second format leaves it unchanged, and the program
 // means the same. The other block-bodied forms never wrote the inner block
 // bare; their cases pin that.
 func TestFormat_BodyThatIsOneBlockKeepsItsBraces(t *testing.T) {
 	cases := map[string]struct{ src, want string }{
 		"setup, empty block": {
-			"group \"0\"\n    setupbegin\n        begin end\n    endtest \"\"\n            assert\n        end\nend\n",
+			"group \"0\"\n    setup begin\n        begin end\n    end\n    test \"\"\n            assert\n        end\nend\n",
 			"group \"0\"\n    setup begin\n        begin end\n    end\n\n    test \"\"\n        assert\n    end\nend\n",
 		},
 		"setup, nested empty blocks": {

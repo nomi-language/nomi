@@ -43,7 +43,7 @@ fn pick(k: Kind) -> Int
 		{"brace literal reversed", "    p = Point{x: 1, y: 2}\n    if {x: 1, y: 2} != p then 1 else 0\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + tc.body + "}\n")
+			_, errs := checkSourceWithStdlib(decls + tc.body + "end\n")
 			expectNoStdlibErrors(t, errs)
 		})
 	}

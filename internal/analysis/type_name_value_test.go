@@ -47,7 +47,7 @@ func TestTypeName_CalledAsAFunctionIsRejected(t *testing.T) {
 		{`Maybe(3)`, "`Maybe` is a type, not a function"},
 		{`Named(3)`, "`Named` is an interface, not a function"},
 	} {
-		src := typeNameDecls + "fn main()\n  _ = " + tc.expr + "\n}\n"
+		src := typeNameDecls + "fn main()\n  _ = " + tc.expr + "\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		found := false
 		for _, e := range errs {
@@ -86,7 +86,7 @@ func TestTypeName_AsAValueIsRejected(t *testing.T) {
 		{`x = Iter.map([1], Ok) |> Iter.to_list()`, "cannot infer type parameter E of generic constructor 'Ok' used as a value"},
 		{`x = Maybe.Some`, "cannot infer type parameter T of generic constructor 'Maybe.Some' used as a value"},
 	} {
-		src := typeNameDecls + "fn main()\n  " + tc.stmt + "\n  _ = x\n}\n"
+		src := typeNameDecls + "fn main()\n  " + tc.stmt + "\n  _ = x\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		found := false
 		for _, e := range errs {
@@ -104,7 +104,7 @@ func TestTypeName_AsAValueIsRejected(t *testing.T) {
 // return type rejects a type name there; the type-name rule does.
 func TestTypeName_AsATestBodysLastStatementIsRejected(t *testing.T) {
 	for _, name := range []string{"Map", "Point"} {
-		src := typeNameDecls + "test \"x\"\n  assert True\n  " + name + "\n}\n"
+		src := typeNameDecls + "test \"x\"\n  assert True\n  " + name + "\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		expectStdlibError(t, errs, "`"+name+"` is a type, not a value")
 	}
@@ -126,7 +126,7 @@ func TestTypeName_CalledOnADistinctIsRejected(t *testing.T) {
 		// A binding named like the suggested one is not reused.
 		{"n = Id(4)\n  x = Int(n)", "`Int` is a type, not a function\nhelp: to get the Int inside, destructure the Id: `Id(inner) = n`"},
 	} {
-		src := typeNameDecls + "fn main()\n  " + tc.stmt + "\n  _ = x\n}\n"
+		src := typeNameDecls + "fn main()\n  " + tc.stmt + "\n  _ = x\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		found := false
 		for _, e := range errs {
@@ -151,7 +151,7 @@ func TestTypeName_DistinctDestructuringIsAccepted(t *testing.T) {
 		"f = fn Id(n) -> n\n  x = f(Id(4))",
 		"Label(x) = Label(\"a\")",
 	} {
-		src := typeNameDecls + "fn main()\n  " + stmt + "\n  _ = x\n}\n"
+		src := typeNameDecls + "fn main()\n  " + stmt + "\n  _ = x\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		if len(errs) > 0 {
 			t.Errorf("%s: want no error, got %v", stmt, errs)
@@ -195,7 +195,7 @@ func TestTypeName_ConstructionAndValuesAreAccepted(t *testing.T) {
 		"f: (Int) -> Maybe<Int> = Some\n  x = f(3)",
 		"f: (String) -> Result<Int, String> = Err\n  x = f(\"e\")",
 	} {
-		src := typeNameDecls + "fn main()\n  " + stmt + "\n  _ = x\n}\n"
+		src := typeNameDecls + "fn main()\n  " + stmt + "\n  _ = x\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		expectNoStdlibErrors(t, errs)
 	}
@@ -211,7 +211,7 @@ func TestConstructorValue_TupleTakesTheTuple(t *testing.T) {
 		`x = Iter.map([(1, 2)], Shape.Seg) |> Iter.to_list()`,
 		"f: ((Int, String)) -> Pair = Pair\n  x = f((1, \"a\"))",
 	} {
-		src := decls + "fn main()\n  " + stmt + "\n  _ = x\n}\n"
+		src := decls + "fn main()\n  " + stmt + "\n  _ = x\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		expectNoStdlibErrors(t, errs)
 	}
@@ -231,7 +231,7 @@ func TestConstructorValue_RejectedForms(t *testing.T) {
 		{`x = Iter.map([{w: 1}], Shape.Rect) |> Iter.to_list()`, "Shape.Rect is a struct-shaped variant and is not a function value"},
 		{`x: (Float) -> Shape = .Circle`, ".Circle resolves only to enum variants, but the expected type at this position is (Float) -> Shape\nhelp: a constructor as a function value is written qualified, `Shape.Circle`"},
 	} {
-		src := decls + "fn main()\n  " + tc.stmt + "\n  _ = x\n}\n"
+		src := decls + "fn main()\n  " + tc.stmt + "\n  _ = x\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		found := false
 		for _, e := range errs {
@@ -277,7 +277,7 @@ func TestTypeName_PipedIntoAStructIsTheCallForm(t *testing.T) {
 		{"", `{y: 1} |> Point()`, "Point has no field 'y'"},
 		{"import std::instant.Instant\n\n", `1 |> Instant()`, "constructor of opaque type 'Instant' is private to its defining module"},
 	} {
-		src := tc.imports + typeNameDecls + "fn main()\n  _ = " + tc.expr + "\n}\n"
+		src := tc.imports + typeNameDecls + "fn main()\n  _ = " + tc.expr + "\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		found := false
 		for _, e := range errs {
@@ -293,7 +293,7 @@ func TestTypeName_PipedIntoAStructIsTheCallForm(t *testing.T) {
 		`x = {x: 1} |> Point()`,
 		"r = {x: 1}\n  x = r |> Point()",
 	} {
-		src := typeNameDecls + "fn main()\n  " + stmt + "\n  _ = x.x\n}\n"
+		src := typeNameDecls + "fn main()\n  " + stmt + "\n  _ = x.x\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		expectNoStdlibErrors(t, errs)
 	}

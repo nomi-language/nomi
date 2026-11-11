@@ -39,43 +39,43 @@ func TestCompletion_OwnerQualified(t *testing.T) {
 	}{
 		{
 			"stdlib owner",
-			"fn f(s: String) -> String\n    String." + cursorMark + "\n}\n",
+			"fn f(s: String) -> String\n    String." + cursorMark + "\nend\n",
 			[]string{"trim", "uppercase", "length", "contains", "to_string"},
 			[]string{"x", "if"},
 		},
 		{
 			"same-file owner: inherent and interface functions",
-			pointDecls + "fn f() -> Point\n    Point." + cursorMark + "\n}\n",
+			pointDecls + "fn f() -> Point\n    Point." + cursorMark + "\nend\n",
 			[]string{"origin", "to_string"},
 			[]string{"x", "y"},
 		},
 		{
 			"enum owner offers its variants",
-			pointDecls + "fn f() -> Color\n    Color." + cursorMark + "\n}\n",
+			pointDecls + "fn f() -> Color\n    Color." + cursorMark + "\nend\n",
 			[]string{"Red", "Green"},
 			nil,
 		},
 		{
 			"interface owner",
-			"fn f(n: Int) -> String\n    Display." + cursorMark + "\n}\n",
+			"fn f(n: Int) -> String\n    Display." + cursorMark + "\nend\n",
 			[]string{"to_string"},
 			[]string{"trim"},
 		},
 		{
 			"interface with owner functions",
-			"fn f(xs: List<Int>) -> Int\n    Iter." + cursorMark + "\n}\n",
+			"fn f(xs: List<Int>) -> Int\n    Iter." + cursorMark + "\nend\n",
 			[]string{"map", "filter", "count", "each_while"},
 			nil,
 		},
 		{
 			"bounded type parameter",
-			"fn show<T>(x: T) -> String where T: Display\n    T." + cursorMark + "\n}\n",
+			"fn show<T>(x: T) -> String where T: Display\n    T." + cursorMark + "\nend\n",
 			[]string{"to_string"},
 			nil,
 		},
 		{
 			"typed prefix",
-			"fn f(s: String) -> String\n    String.tr" + cursorMark + "\n}\n",
+			"fn f(s: String) -> String\n    String.tr" + cursorMark + "\nend\n",
 			[]string{"trim"},
 			[]string{"length"},
 		},
@@ -90,7 +90,7 @@ func TestCompletion_OwnerQualified(t *testing.T) {
 }
 
 func TestCompletion_OwnerFunctionsAreMethods(t *testing.T) {
-	items := complete(t, "fn f(s: String) -> String\n    String.tri"+cursorMark+"\n}\n")
+	items := complete(t, "fn f(s: String) -> String\n    String.tri"+cursorMark+"\nend\n")
 	it := findItem(items, "trim")
 	if it == nil || it.Kind == nil || *it.Kind != protocol.CompletionItemKindMethod {
 		t.Fatalf("String.trim item = %+v, want a Method", it)
@@ -105,31 +105,31 @@ func TestCompletion_ValueMembersAreFieldsOnly(t *testing.T) {
 	}{
 		{
 			"struct value",
-			pointDecls + "fn f(p: Point) -> Int\n    n = p.x\n    p." + cursorMark + "\n}\n",
+			pointDecls + "fn f(p: Point) -> Int\n    n = p.x\n    p." + cursorMark + "\nend\n",
 			[]string{"x", "y"},
 			[]string{"origin", "to_string", "inspect"},
 		},
 		{
 			"struct value in a statement that does not parse",
-			pointDecls + "fn f(p: Point) -> Int\n    p." + cursorMark + "\n}\n",
+			pointDecls + "fn f(p: Point) -> Int\n    p." + cursorMark + "\nend\n",
 			[]string{"x", "y"},
 			[]string{"origin"},
 		},
 		{
 			"anonymous struct",
-			"fn f() -> Int\n    cfg = {name: \"a\", port: 1}\n    cfg." + cursorMark + "\n}\n",
+			"fn f() -> Int\n    cfg = {name: \"a\", port: 1}\n    cfg." + cursorMark + "\nend\n",
 			[]string{"name", "port"},
 			nil,
 		},
 		{
 			"field chain",
-			pointDecls + "struct Line\n    from: Point\n    to: Point\nend\n\nfn f(l: Line) -> Int\n    l.from." + cursorMark + "\n}\n",
+			pointDecls + "struct Line\n    from: Point\n    to: Point\nend\n\nfn f(l: Line) -> Int\n    l.from." + cursorMark + "\nend\n",
 			[]string{"x", "y"},
 			[]string{"from", "to"},
 		},
 		{
 			"String value has no members",
-			"fn f(s: String) -> Int\n    s." + cursorMark + "\n}\n",
+			"fn f(s: String) -> Int\n    s." + cursorMark + "\nend\n",
 			nil,
 			[]string{"trim", "length"},
 		},
@@ -152,7 +152,7 @@ func TestCompletion_UserFileMembersAndImports(t *testing.T) {
 	s := NewServer()
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 
-	items := completeIn(t, s, uri, "import server\n\nfn main()\n    server."+cursorMark+"\n}\n").Items
+	items := completeIn(t, s, uri, "import server\n\nfn main()\n    server."+cursorMark+"\nend\n").Items
 	labelsInclude(t, items, "start", "Config")
 	labelsExclude(t, items, "hidden")
 
@@ -168,14 +168,14 @@ func TestCompletion_UserFileMembersAndImports(t *testing.T) {
 	labelsInclude(t, items, "text")
 
 	// After a path below a directory import, the file's public names.
-	items = completeIn(t, s, uri, "import lib\n\nfn main()\n    lib::text."+cursorMark+"\n}\n").Items
+	items = completeIn(t, s, uri, "import lib\n\nfn main()\n    lib::text."+cursorMark+"\nend\n").Items
 	labelsInclude(t, items, "shout")
 
-	items = completeIn(t, s, uri, "import server.{start, "+cursorMark+"}\n\nfn main()\nend\n").Items
+	items = completeIn(t, s, uri, "import server.{start, "+cursorMark+"end\n\nfn main()\nend\n").Items
 	labelsInclude(t, items, "Config", "self")
 	labelsExclude(t, items, "start", "hidden")
 
-	items = completeIn(t, s, uri, "import std::io.{"+cursorMark+"}\n\nfn main()\nend\n").Items
+	items = completeIn(t, s, uri, "import std::io.{"+cursorMark+"end\n\nfn main()\nend\n").Items
 	labelsInclude(t, items, "print", "self")
 }
 
@@ -196,16 +196,16 @@ end
 `
 
 func TestCompletion_ApplicationFields(t *testing.T) {
-	items := complete(t, appDecls+"fn main()\n    n = App."+cursorMark+"\n}\n")
+	items := complete(t, appDecls+"fn main()\n    n = App."+cursorMark+"\nend\n")
 	labelsInclude(t, items, "port", "context", "describe")
 
-	items = complete(t, appDecls+"fn main()\n    with App."+cursorMark+"\n}\n")
+	items = complete(t, appDecls+"fn main()\n    with App."+cursorMark+"\nend\n")
 	labelsInclude(t, items, "port", "context")
 	labelsExclude(t, items, "describe")
 }
 
 func TestCompletion_DotVariantOffersVariantNames(t *testing.T) {
-	items := complete(t, pointDecls+"fn f() -> Color\n    ."+cursorMark+"\n}\n")
+	items := complete(t, pointDecls+"fn f() -> Color\n    ."+cursorMark+"\nend\n")
 	labelsInclude(t, items, "Red", "Green")
 	labelsExclude(t, items, "Color", "f", "origin")
 }

@@ -263,9 +263,9 @@ func TestSpreadDeep_AgreesWithStructUpdate(t *testing.T) {
 	for _, tc := range spreadDeepPatches {
 		t.Run(tc.name, func(t *testing.T) {
 			spread := spreadDeepDecls + "fn main()\n" + tc.decl +
-				"  _a = {.." + tc.head + ", " + tc.patch + "}\n}\n"
+				"  _a = {.." + tc.head + ", " + tc.patch + "}\nend\n"
 			update := spreadDeepDecls + "fn main()\n" + tc.decl +
-				"  _a = Struct.update(" + tc.head + ", {" + tc.patch + "})\n}\n"
+				"  _a = Struct.update(" + tc.head + ", {" + tc.patch + "})\nend\n"
 
 			_, spreadErrs := checkSourceWithStdlib(spread)
 			_, updateErrs := checkSourceWithStdlib(update)
@@ -361,7 +361,7 @@ func TestSpreadDeep_OrdinaryConstructionIsNotAPatch(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(spreadDeepDecls + "fn main()\n" + tc.body + "}\n")
+			_, errs := checkSourceWithStdlib(spreadDeepDecls + "fn main()\n" + tc.body + "end\n")
 			expectExactlyOne(t, errs, tc.want)
 		})
 	}
@@ -453,7 +453,7 @@ end
 
 fn ok(b: Box) -> Box
 `+body+`
-}
+end
 `))
 			if len(errs) != 0 {
 				t.Fatalf("expected no diagnostics, got %v", errs)
@@ -529,7 +529,7 @@ func TestSpreadDeep_NestedFieldLabelHoversTheNestedType(t *testing.T) {
 	const patchLine = `  _n = {..o, inner: {.., a: 9}}`
 	src := spreadDeepDecls + "fn main()\n" +
 		"  o = Outer{inner: Inner{a: 1, b: 2}, k: 3}\n" +
-		patchLine + "\n}\n"
+		patchLine + "\nend\n"
 
 	fa, errs := checkSourceWithStdlib(src)
 	if len(errs) != 0 {

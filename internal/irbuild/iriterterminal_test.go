@@ -38,7 +38,7 @@ fn main()
  end)
  io.print("created")
  io.print(Iter.`+op+`(xs))
-}
+end
 `, "line 5: division by zero", "created\n0\n")
 		})
 	}

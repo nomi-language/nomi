@@ -29,7 +29,7 @@ fn main()
     io.print(Int.format(1234567, Result.with_default(Locale.parse("fr"), Locale` + "`de`" + `)))
     io.print(String.join_list(["a", "b", "c"], Locale` + "`pl`" + `))
     io.print("${Locale.available()}")
-}
+end
 `
 
 // loadWithLocales loads src with a nomi.toml that lists locales under
@@ -134,7 +134,7 @@ func TestLocaleImage_CarriesOnlyTheReachedParts(t *testing.T) {
 		{"fallbacks", `io.print("${Result.map(Locale.parse("es-MX"), Locale.fallbacks)}")`,
 			[]string{"parent\tes-MX\tes-419"}, []string{"locale\t", "cardinal\t", "symbols\t"}},
 	} {
-		src := "import\n    std::io\n    std::plural.PluralCategory\nend\n\nfn main()\n    " + c.body + "\n}\n"
+		src := "import\n    std::io\n    std::plural.PluralCategory\nend\n\nfn main()\n    " + c.body + "\nend\n"
 		if !strings.Contains(c.body, "Plural") {
 			src = strings.Replace(src, "    std::plural.PluralCategory\n", "", 1)
 		}
@@ -232,7 +232,7 @@ fn handle() -> Unit
     io.print(written(at, DateTimeFields` + "`yMMMMd`" + `))
     io.print(written(at, DateTimeFields` + "`hmm`" + `))
     io.print("${Locale.available()}")
-}
+end
 
 fn main()
     _ = Supervisor.spawn(App.web, fn -> handle())

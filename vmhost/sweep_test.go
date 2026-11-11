@@ -67,7 +67,7 @@ func sweepAll(sweepType) bool { return true }
 
 var sweepConstructs = []sweepConstruct{
 	{"equality", sweepAll, "assert $A == $A\n  refute $A == $B"},
-	{"binding and if", sweepAll, "v = if True { $A } else { $B }\n  assert v == $A"},
+	{"binding and if", sweepAll, "v = if True then $A else $B\n  assert v == $A"},
 	{"list map", sweepAll, "xs = [$A, $B]\n  ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()\n  assert ys == xs"},
 	{"list filter count", sweepAll, "n = [$A, $B, $A] |> Iter.filter(fn x -> x == $A) |> Iter.count()\n  assert n == 2"},
 	{"list pattern", sweepAll, "case [$A, $B]\n    [h, ..] -> assert h == $A\n    [] -> assert False\n  end"},
@@ -78,7 +78,7 @@ var sweepConstructs = []sweepConstruct{
 	{"generic struct field", sweepAll, "box = Box{inner: $A}\n  assert box.inner == $A"},
 	{"generic fn", sweepAll, "assert same($A) == $A"},
 	{"generic list fn", sweepAll, "assert first_or([$B, $A], $A) == $B"},
-	{"nested fn recursion", sweepAll, "fn pick(n: Int) -> $T\n    if n == 0 { $A } else { pick(n - 1) }\n  end\n  assert pick(3) == $A"},
+	{"nested fn recursion", sweepAll, "fn pick(n: Int) -> $T\n    if n == 0 then $A else pick(n - 1)\n  end\n  assert pick(3) == $A"},
 	{"lambda capture", sweepAll, "f = fn -> $A\n  assert f() == $A"},
 	{"reduce", sweepAll, "n = Iter.reduce([$A, $B], 0, fn acc, _x -> acc + 1)\n  assert n == 2"},
 	{"debug", sweepAll, "s = Debug.inspect($A)\n  assert String.length(s) > 0"},
@@ -207,13 +207,13 @@ fn wrap_ok(x: $T) -> Result<$T, String>
 end
 
 fn count_eq(xs: List<$T>, y: $T) -> Int
-  Iter.reduce(xs, 0, fn acc, x -> if x == y { acc + 1 } else { acc })
+  Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
 end
 
 fn tail_find(xs: List<$T>, y: $T, i: Int) -> Int
   case xs
     [] -> -1
-    [h, ..rest] -> if h == y { i } else { tail_find(rest, y, i + 1) }
+    [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
   end
 end
 `

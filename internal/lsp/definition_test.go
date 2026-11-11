@@ -898,7 +898,7 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToConcreteImpl(t *testing.
 		"\n" +
 		"fn main()\n" +
 		"  io.print(Display.to_string(42))\n" +
-		"}\n"
+		"end\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
@@ -940,7 +940,7 @@ func TestFindDefinition_InterfaceQualifiedCall_ExternImpl_ResolvesToConcreteImpl
 		"\n" +
 		"fn main()\n" +
 		"  io.print(Display.to_string(3.14))\n" +
-		"}\n"
+		"end\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
@@ -982,7 +982,7 @@ func TestFindDefinition_InterfaceQualifiedCall_DerivedImpl_FallsBackToInterface(
 		"\n" +
 		"fn main()\n" +
 		"  io.print(Display.to_string(Ordering.Less))\n" +
-		"}\n"
+		"end\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
@@ -1020,23 +1020,23 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToUserImpl(t *testing.T) {
 		"\n" +
 		"impl Display for Greeter\n" +
 		"  fn to_string(g: self) -> String\n      \"hi ${g.name}\"\n  end\n" +
-		"}\n" +
+		"end\n" +
 		"\n" +
 		"fn main()\n" +
 		"  greeter = Greeter{name: \"Alice\"}\n" +
 		"  io.print(Display.to_string(greeter))\n" +
-		"}\n"
+		"end\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
 	s.docs.Open(uri, input)
 
-	// `to_string` in `Display.to_string(greeter)` — line 11 (1-based),
-	// LSP 0-based line 10, char 22 (within the `to_string` token).
+	// `to_string` in `Display.to_string(greeter)` — LSP 0-based line 14,
+	// char 22 (within the `to_string` token).
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: uri},
-			Position:     protocol.Position{Line: 10, Character: 22},
+			Position:     protocol.Position{Line: 14, Character: 22},
 		},
 	}
 	result, err := s.textDocumentDefinition(nil, params)
@@ -1050,11 +1050,11 @@ func TestFindDefinition_InterfaceQualifiedCallResolvesToUserImpl(t *testing.T) {
 	if loc.URI != protocol.DocumentUri(uri) {
 		t.Errorf("expected go-to-def to stay in the entry file (%q), got %q", uri, loc.URI)
 	}
-	// The `fn to_string(g: self)` impl method is on line 6 (1-based) →
-	// 0-based line 5; indented 2 spaces, so `to_string` starts at 0-based
-	// char 5 (`  fn ` = chars 0–4, name begins at char 5).
-	if loc.Range.Start.Line != 5 || loc.Range.Start.Character != 5 {
-		t.Errorf("expected the user impl at line 5 char 5 (0-based), got line %d char %d", loc.Range.Start.Line, loc.Range.Start.Character)
+	// The `fn to_string(g: self)` impl method is on 0-based line 7;
+	// indented 2 spaces, so `to_string` starts at 0-based char 5 (`  fn ` =
+	// chars 0–4, name begins at char 5).
+	if loc.Range.Start.Line != 7 || loc.Range.Start.Character != 5 {
+		t.Errorf("expected the user impl at line 7 char 5 (0-based), got line %d char %d", loc.Range.Start.Line, loc.Range.Start.Character)
 	}
 }
 
@@ -1067,21 +1067,21 @@ func TestFindDefinition_InterfaceQualifiedCallGenericFallsBackToInterface(t *tes
 		"struct User\n    name: String\nend\n" +
 		"impl Showable for User\n" +
 		"  fn show(value: self) -> String\n      value.name\n  end\n" +
-		"}\n" +
+		"end\n" +
 		"fn render<T>(value: T) -> String where T: Showable\n" +
 		"  Showable.show(value)\n" +
-		"}\n"
+		"end\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
 	s.docs.Open(uri, input)
 
-	// `show` in `Showable.show(value)` — line 7 (1-based) → LSP 0-based
-	// line 6, char 13 (within the `show` token).
+	// `show` in `Showable.show(value)` — LSP 0-based line 12, char 13
+	// (within the `show` token).
 	params := &protocol.DefinitionParams{
 		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
 			TextDocument: protocol.TextDocumentIdentifier{URI: uri},
-			Position:     protocol.Position{Line: 6, Character: 13},
+			Position:     protocol.Position{Line: 12, Character: 13},
 		},
 	}
 	result, err := s.textDocumentDefinition(nil, params)
@@ -1095,11 +1095,11 @@ func TestFindDefinition_InterfaceQualifiedCallGenericFallsBackToInterface(t *tes
 	if loc.URI != protocol.DocumentUri(uri) {
 		t.Errorf("expected fallback to stay in the same file (%q), got %q", uri, loc.URI)
 	}
-	// The interface method `show` is on line 1 (0-based line 0). The User
-	// impl method is now on line 4 (0-based line 3) — landing there would
-	// mean we wrongly resolved a concrete impl for a generic receiver.
-	if loc.Range.Start.Line != 0 {
-		t.Errorf("expected fallback to the interface method (0-based line 0), got line %d (line 5 = the User impl)", loc.Range.Start.Line)
+	// The interface method `show` is on 0-based line 1. The User impl
+	// method is on 0-based line 7 — landing there would mean we wrongly
+	// resolved a concrete impl for a generic receiver.
+	if loc.Range.Start.Line != 1 {
+		t.Errorf("expected fallback to the interface method (0-based line 1), got line %d (line 7 = the User impl)", loc.Range.Start.Line)
 	}
 }
 

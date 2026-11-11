@@ -11,7 +11,7 @@ import "testing"
 // struct's `..` already kept their place.
 func TestFormat_BareSpreadLayout(t *testing.T) {
 	const head = "fn f(p: P, t: Int) -> P\n"
-	const tail = "}\n"
+	const tail = "end\n"
 	for _, c := range []struct{ name, src, want string }{
 		{
 			"a vector's last `..` after a comment",

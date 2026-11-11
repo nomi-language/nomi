@@ -48,7 +48,7 @@ derive Equatable for Box
     io.inspect(Announcer.item(b))
     io.print(Labeled.label(b))
     io.inspect(b == Box{value: 7})
-}
+end
 `
 }
 

@@ -112,7 +112,7 @@ func TestLoad_OrderingOverAnAnonymousStructIsACompileError(t *testing.T) {
 		{"[(1, Unit)] < [(1, Unit)]", "no impl of `Comparable` for `Unit`"},
 		{"Iter.sort([(1, Unit)])", "is Comparable when each element is, and `Unit` is not"},
 	} {
-		_, err := vmhost.Load(writeProgram(t, "import std::io\n\nfn main()\n  io.inspect("+c.expr+")\n}\n"))
+		_, err := vmhost.Load(writeProgram(t, "import std::io\n\nfn main()\n  io.inspect("+c.expr+")\nend\n"))
 		if err == nil {
 			t.Fatalf("%s: the front end now ACCEPTS this", c.expr)
 		}

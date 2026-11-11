@@ -65,6 +65,6 @@ func TestSubtestsName_HoverDefinitionReferencesAndRename(t *testing.T) {
 
 // Completion inside the name offers the pattern's bindings.
 func TestSubtestsName_CompletionOffersThePatternsBindings(t *testing.T) {
-	items := complete(t, "test \"t\"\n  cases = [(\"a\", 1)]\n  subtests cases, (description, n), desc"+cursorMark+" {\n    assert n > 0\n  }\n}\n")
+	items := complete(t, "test \"t\"\n  cases = [(\"a\", 1)]\n  subtests cases, (description, n), desc"+cursorMark+"\n    assert n > 0\n  end\nend\n")
 	labelsInclude(t, items, "description")
 }

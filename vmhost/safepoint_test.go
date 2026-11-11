@@ -50,9 +50,9 @@ fn main()
         _ = Receiver.receive(started.receiver)
         Task.cancel(t)
         Task.outcome(t)
-    }
+    end
     dbg outcome
-}
+end
 `
 }
 

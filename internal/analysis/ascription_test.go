@@ -63,7 +63,7 @@ func TestAscription_MismatchesAreRefused(t *testing.T) {
 		{"_ = \"a\" as Bool", "type mismatch: expected Bool, got String", ""},
 	}
 	for _, c := range cases {
-		src := "fn main()\n    " + c.body + "\n}\n"
+		src := "fn main()\n    " + c.body + "\nend\n"
 		got := checkOnceProject(t, map[string]string{"main.nomi": src}, []string{""})
 		errs := got["main.nomi"]
 		if len(errs) != 1 || errs[0].Message != c.msg {

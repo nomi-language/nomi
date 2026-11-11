@@ -27,7 +27,7 @@ func TestExistentialDebugImplsAreInSourceOrder(t *testing.T) {
 	for i := range shapes {
 		fmt.Fprintf(&b, "    io.print(Debug.inspect(Holder{shape: S%d{x: %d}}))\n", i, i)
 	}
-	b.WriteString("}\n")
+	b.WriteString("end\n")
 	src := b.String()
 
 	encode := func() []byte {

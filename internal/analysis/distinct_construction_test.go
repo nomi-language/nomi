@@ -43,7 +43,7 @@ func TestDistinctCtor_AcceptedForms(t *testing.T) {
 		`a: Shape = 5 |> Shape.Id()`,
 		`a: Shape = Shape.Expired`,
 	} {
-		src := distinctCtorDecls + "fn main()\n  " + stmt + "\n  _ = a\n}\n"
+		src := distinctCtorDecls + "fn main()\n  " + stmt + "\n  _ = a\nend\n"
 		if _, errs := checkSource(src); len(errs) != 0 {
 			t.Errorf("%s: want no errors, got %v", stmt, errs)
 		}
@@ -68,7 +68,7 @@ func TestDistinctCtor_RejectionsNameTheMistakeAndTheForm(t *testing.T) {
 		{`1 |> Pair()`, "Pair wraps (Int, String), so Pair(...) takes a (Int, String); got Int"},
 		{`1 |> Pair("x")`, "Pair takes the piped value as its only argument, got 1 more"},
 	} {
-		src := distinctCtorDecls + "fn main()\n  _ = " + tc.expr + "\n}\n"
+		src := distinctCtorDecls + "fn main()\n  _ = " + tc.expr + "\nend\n"
 		_, errs := checkSource(src)
 		var got []string
 		found := false
@@ -123,7 +123,7 @@ end
 		{`f = Shape.Circle`, "Shape.Circle is a struct-shaped variant and is not a function value"},
 		{`f = build(Shape.Rect)`, "Shape.Rect is a struct-shaped variant and is not a function value"},
 	} {
-		src := decls + "fn main()\n  " + tc.stmt + "\n  _ = f\n}\n"
+		src := decls + "fn main()\n  " + tc.stmt + "\n  _ = f\nend\n"
 		_, errs := checkSource(src)
 		var got []string
 		found := false
@@ -145,7 +145,7 @@ end
 		`s = Shape.Circle({radius: 1.0})`,
 		`s = apply_id(Shape.Id)`,
 	} {
-		src := decls + "fn main()\n  " + stmt + "\n  _ = s\n}\n"
+		src := decls + "fn main()\n  " + stmt + "\n  _ = s\nend\n"
 		if _, errs := checkSource(src); len(errs) != 0 {
 			t.Errorf("%s: want no errors, got %v", stmt, errs)
 		}

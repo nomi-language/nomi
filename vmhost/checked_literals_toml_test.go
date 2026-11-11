@@ -22,7 +22,7 @@ func TestCheckedLiteral_TomlRefusesMisplacedSlotsAndBadText(t *testing.T) {
 		{`    _ = Toml"a = = 1"`, "typed literal Toml\"a = = 1\" is invalid: expected value but found '=' instead", 18},
 		{`    _ = Toml"a = 1\na = ${v}"`, "typed literal Toml\"a = 1\\na = ${v}\" is invalid: Key 'a' has already been defined.", 21},
 	} {
-		src := "import\n    std::io\n    std::toml.Toml\nend\n\nfn main()\n    v = \"x\"\n    io.print(v)\n" + c.line + "\n}\n"
+		src := "import\n    std::io\n    std::toml.Toml\nend\n\nfn main()\n    v = \"x\"\n    io.print(v)\n" + c.line + "\nend\n"
 		ds := literalDiagnostics(t, src)
 		if len(ds) != 1 {
 			t.Fatalf("%s: %d diagnostics, want 1: %v", c.line, len(ds), ds)

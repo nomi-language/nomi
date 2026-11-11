@@ -289,9 +289,9 @@ func testGroupLine(kw, indent string) (snippet, plain string) {
 	case "boot":
 		return "boot ${1:entry}.boot(${2:startup})", "boot "
 	case "setup":
-		return "setup {\n" + inner + "$0\n" + indent + "}", "setup {\n" + inner + "\n" + indent + "}"
+		return "setup begin\n" + inner + "$0\n" + indent + "end", "setup begin\n" + inner + "\n" + indent + "end"
 	case "test":
-		return "test \"${1:name}\" {\n" + inner + "assert $0\n" + indent + "}", "test \"name\" {\n" + inner + "\n" + indent + "}"
+		return "test \"${1:name}\"\n" + inner + "assert $0\n" + indent + "end", "test \"name\"\n" + inner + "\n" + indent + "end"
 	}
 	return kw, kw
 }

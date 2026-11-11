@@ -47,7 +47,7 @@ func TestFuncValueDefaults_FillWhereFewerParametersAreExpected(t *testing.T) {
 		`_ = Result.map(Ok(["a"]), String.join)`,
 	} {
 		t.Run(stmt, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + "\nfn main()\n  " + stmt + "\n}\n")
+			_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + "\nfn main()\n  " + stmt + "\nend\n")
 			expectNoStdlibErrors(t, errs)
 		})
 	}
@@ -66,11 +66,11 @@ func TestFuncValueDefaults_RejectedWhereADefaultCannotFill(t *testing.T) {
 		{"_ = two |> apply(\"1\")", "`apply` takes (String) -> Maybe<Int> as its first argument, but the pipe passes (String, Int) -> Int"},
 	} {
 		t.Run(tc.stmt, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + "\nfn main()\n  " + tc.stmt + "\n}\n")
+			_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + "\nfn main()\n  " + tc.stmt + "\nend\n")
 			expectStdlibError(t, errs, tc.want)
 		})
 	}
-	_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + "\nfn main()\n  " + copied + "\n}\n")
+	_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + "\nfn main()\n  " + copied + "\nend\n")
 	found := false
 	for _, e := range errs {
 		if strings.Contains(diagText(e), "help: a function value takes its defaults only where its shorter type is expected, so pass a capture that calls it: &g(&1)") {
@@ -132,7 +132,7 @@ end
 
 fn main()
   ` + tc.body + `
-}
+end
 `)
 			expectStdlibError(t, errs, tc.want)
 		})

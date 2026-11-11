@@ -16,10 +16,11 @@ func TestFormat_ImportBlockComments(t *testing.T) {
 		"  std::io\n" +
 		"  std::iter // for loops\n" +
 		"  // trailing note\n" +
-		"}\n\n" +
+		"end\n" +
+		"\n" +
 		"fn main()\n" +
 		"  io.inspect(Iter.count([1]))\n" +
-		"}\n"
+		"end\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("Format: %v", err)
@@ -46,7 +47,7 @@ func TestFormat_BlankBeforeCommentInPubImportBlock(t *testing.T) {
 		"\n" +
 		"    // a comment\n" +
 		"    std::unit.Unit\n" +
-		"}\n"
+		"end\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("Format: %v", err)

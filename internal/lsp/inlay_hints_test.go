@@ -120,12 +120,12 @@ end`
 	typeHints := filterByKind(hints, InlayHintKindType)
 	foundLambda := false
 	for _, h := range typeHints {
-		if h.Label == ": Int" && h.Position.Line == 1 {
+		if h.Label == ": Int" && h.Position.Line == 4 {
 			foundLambda = true
 		}
 	}
 	if !foundLambda {
-		t.Errorf("expected lambda param type hint ': Int' on line 2, got: %+v", typeHints)
+		t.Errorf("expected lambda param type hint ': Int' on line 5, got: %+v", typeHints)
 	}
 }
 

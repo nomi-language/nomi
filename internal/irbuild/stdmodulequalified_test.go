@@ -142,7 +142,7 @@ fn main()
   r: Result<DateParts, Json.ShapeError> = json.FromJson.from_json(Json.Int(9))
   io.print(Int.to_string(Result.with_default(r, DateParts{x: 0}).x))
   io.print(Int.to_string(ToJson{x: 6}.x + FromJson{x: 4}.x))
-}`, "2024\n7\n1999\n2024\n8\n5\n2024\n{\"y\":3}\n4\n9\n10\n", map[string]string{
+end`, "2024\n7\n1999\n2024\n8\n5\n2024\n{\"y\":3}\n4\n9\n10\n", map[string]string{
 		"stamp.nomi": `import
   std::calendar
   std::json.ToJson

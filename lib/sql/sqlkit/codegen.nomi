@@ -430,7 +430,7 @@ pub fn test_file(db: Database, digest: String) -> String
         digest,
     ) + "import sqlkit::inputs\n\n" + "// Fails when a migration or a query changed after the last\n" + "// `nomi tool sqlkit generate`: run it again. The paths are under the\n" + "// module root, where `nomi test` resolves a test's relative paths.\n" + "test \"generated sql is current\"\n" + "    assert inputs.current(${quote(
         db.migrations
-    )}, ${quote(db.queries)})\n" + "        == Ok(${quote(digest)})\n" + "}\n"
+    )}, ${quote(db.queries)})\n" + "        == Ok(${quote(digest)})\n" + "end\n"
 end
 
 // --- the queries files -----------------------------------------------

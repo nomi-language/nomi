@@ -63,7 +63,7 @@ func TestRedundantSpread_RefusesTheFieldsOwnValue(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := redundantSpreadDecls + "fn main()\n  ada = load()\n  " + tc.body + "\n}\n"
+			src := redundantSpreadDecls + "fn main()\n  ada = load()\n  " + tc.body + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			if len(errs) != 1 {
 				t.Fatalf("want one error, got %d: %v", len(errs), errs)
@@ -106,7 +106,7 @@ func TestRedundantSpread_AcceptsOtherValues(t *testing.T) {
 			if strings.Contains(tc.body, "bob") {
 				bindings = "ada = load()\n  bob = load()\n  "
 			}
-			src := redundantSpreadDecls + "fn main()\n  " + bindings + tc.body + "\n}\n"
+			src := redundantSpreadDecls + "fn main()\n  " + bindings + tc.body + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			if len(errs) != 0 {
 				t.Fatalf("the front end rejects this: %v", errs)

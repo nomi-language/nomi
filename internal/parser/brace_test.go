@@ -7,9 +7,10 @@ import (
 	"github.com/nomi-language/nomi/internal/lexer"
 )
 
-// A `{` where an expression starts opens a struct or a block by what
-// follows it (braceOpensStruct, spec §3 *Braces*).
-func TestBrace_StructOrBlock(t *testing.T) {
+// A `{` where an expression starts always opens data: an anonymous struct
+// or a struct update. Bodies are written below a header and closed by
+// `end`, so no brace is a block.
+func TestBrace_AlwaysData(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
 		{"q = {a: 1}", "struct"},
 		{"q = {a:}", "struct"},
@@ -22,15 +23,16 @@ func TestBrace_StructOrBlock(t *testing.T) {
 		{"q = {a: [1, 2], b: 1..=3}", "struct"},
 		{"q = {a: \"x = ${y}\"}", "struct"},
 		{"q = {f: if Some(n) = m then n else 0, g: 0}", "struct variant-pattern Some block block"},
-		{"q = {a: Int = 1\n    a + 1\n}", "block"},
-		{"q = {m: Map<String, Int> = %{}\n    m\n}", "block map"},
-		{"q = {a: (Int, Int) = (1, 2)\n    a\n}", "block tuple"},
-		{"q = {-a}", "block"},
-		{"q = {}", "block"},
-		{"q = {f(a)}", "block"},
-		{"q = {\n    a = 1\n    a\n}", "block"},
 	} {
 		wantKinds(t, tc.src, tc.want)
+	}
+	for _, tc := range []struct{ src, want string }{
+		{"q = {}", "an anonymous struct has at least one field"},
+		{"q = {-a}", "expected field name in struct literal"},
+		{"q = {f(a)}", "expected `,` or `}` after the field `f`"},
+		{"q = {a: Int = 1\n    a + 1\n}", "expected field name in struct literal"},
+	} {
+		wantParseError(t, tc.src, tc.want)
 	}
 }
 
@@ -95,8 +97,7 @@ func TestBrace_OldFormsAreErrors(t *testing.T) {
 // Every field written as its name alone is reported in one pass: the parse
 // reads each as the pun its fix writes and goes on, in a named or
 // anonymous literal, a pattern and a destructure, two on one line or
-// several in one statement. A `{x}` the parse only tried as a pattern
-// (`if True {x}`) reports nothing.
+// several in one statement.
 func TestBrace_EveryBarePunInOnePass(t *testing.T) {
 	src := `fn one(x: Int, y: Int) -> P
     P{x, y}
@@ -115,7 +116,7 @@ end
 fn three(x: Int) -> Int
     q = {x, y: 1}
     {x, y} = q
-    if True {x} else {y}
+    x
 end
 `
 	_, errs := ParseAll(lexer.Lex(src))
@@ -141,12 +142,10 @@ end
 	}
 }
 
-// A block that begins an expression and holds a name alone on one line is
-// an error (spec §3 *Braces*): its value is the name, and it is almost
-// always a struct whose field lost its colon. A body and a block over
-// several lines stay legal.
-func TestBrace_NameOnlyBlockIsAnError(t *testing.T) {
-	const want = "`{article}` is a block whose value is `article`; write `article`, or `{article:}` for a struct with the field `article`"
+// A name alone in braces is a struct field written without its colon,
+// wherever it stands, and its fix writes the `:`.
+func TestBrace_NameAloneIsABarePun(t *testing.T) {
+	const want = "a field is written `article: value`, or `article:` for `article: article`"
 	for _, src := range []string{
 		"r = Response.json({article})",
 		"r = f(1, { article })",
@@ -169,8 +168,7 @@ func TestBrace_NameOnlyBlockIsAnError(t *testing.T) {
 		"fn f(article: Int) -> Int\n    article\nend",
 		"fn f(ok: Bool, a: Int, b: Int) -> Int\n    if ok then a else b\nend",
 		"x = {article:}",
-		"x = { article + 1 }",
-		"x = {\n    article\n}",
+		"x = begin\n    article\nend",
 		"g = fn a, // c\n    b ->\n    a\nend",
 	} {
 		if _, err := Parse(lexer.Lex(src)); err != nil {

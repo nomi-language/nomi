@@ -138,7 +138,7 @@ func TestEmbed_PatternsAreFromTheModuleRoot(t *testing.T) {
 		}
 		files := map[string]string{
 			"nomi.toml":     embedManifest,
-			"main.nomi":     "import\n    std::embed.Files\n    " + module + "\n}\n\nfn main()\n    _ = Files.paths(pages.site)\nend\n",
+			"main.nomi":     "import\n    std::embed.Files\n    " + module + "\nend\n\nfn main()\n    _ = Files.paths(pages.site)\nend\n",
 			"assets/x.css":  "body {}\n",
 			"static/a.html": "a\n",
 		}

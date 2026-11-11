@@ -135,6 +135,6 @@ func TestLiteralPatternsOfTheValuesTypeCheck(t *testing.T) {
 		"  e = case d\n    1.5d -> 1\n    _ -> 2\n  end\n" +
 		"  g = case p\n    (1, \"a\") -> 1\n    _ -> 2\n  end\n" +
 		"  h = case m\n    Some(\"a\") -> 1\n    _ -> 2\n  end\n" +
-		"  a + b + c + e + g + h\n}\n")
+		"  a + b + c + e + g + h\nend\n")
 	expectNoStdlibErrors(t, errs)
 }

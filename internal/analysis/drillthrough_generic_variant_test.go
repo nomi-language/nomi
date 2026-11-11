@@ -50,7 +50,7 @@ func TestDrillThroughGenericVariant_InfersAsTheQualifiedSpelling(t *testing.T) {
 			"    h: shapes.Holder<Int> = Of{value: 7}\n    _ = shapes.holder_int(h)\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import shapes\n" + tc.imports + "\n\nfn main()\n" + tc.body + "}\n"
+			src := "import shapes\n" + tc.imports + "\n\nfn main()\n" + tc.body + "end\n"
 			_, errs := checkProjectWithFiles(t, src, map[string]string{"shapes.nomi": drillGenericShapes})
 			if len(errs) > 0 {
 				msgs := make([]string, len(errs))

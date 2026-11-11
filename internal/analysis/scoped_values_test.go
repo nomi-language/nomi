@@ -529,8 +529,8 @@ end`,
 		{"b", "read", "this test boots `B`, but code it runs reads `A.n` (helpers.nomi:5)"},
 		{"a", "both", "code this test runs reads `A.n` (helpers.nomi:6) and `B.n` (helpers.nomi:6); one boot publishes one application type"},
 	} {
-		files["app_test.nomi"] = "import\n " + c.entry + "\n helpers\n}\n" +
-			"group \"g\"\n boot " + c.entry + ".boot()\n test \"reads\" { assert helpers." + c.call + "() > 0 }\n}\n"
+		files["app_test.nomi"] = "import\n " + c.entry + "\n helpers\nend\n" +
+			"group \"g\"\n boot " + c.entry + ".boot()\n test \"reads\"\n  assert helpers." + c.call + "() > 0\n end\nend\n"
 		root := appScopeProject(t, files)
 		_, errs := appScopeAnalyze(t, root, "app_test.nomi", nil)
 		if c.want == "" {

@@ -113,7 +113,7 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"a shadowed binding", "xs = [1, 2]\n    xs = Iter.cycle(xs)\n    xs = Iter.cycle([1])\n    _ = Iter.to_list(xs)", "Iter.to_list", "Iter.cycle"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "fn main()\n    " + tc.body + "\n}\n"
+			src := "fn main()\n    " + tc.body + "\nend\n"
 			got := infiniteIterErrors(t, src)
 			want := infiniteMessage(tc.terminal, tc.source)
 			if len(got) != 1 || got[0] != want {

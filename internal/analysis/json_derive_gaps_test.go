@@ -42,7 +42,7 @@ func TestJsonRejectsTuplesAndMapsWithOtherKeys(t *testing.T) {
 	}
 	for _, tc := range calls {
 		t.Run(tc.stmt, func(t *testing.T) {
-			fa := buildWithStdlibForDerive(anonJsonDecls + "\nfn run() -> Unit\n  " + tc.stmt + "\n}\n")
+			fa := buildWithStdlibForDerive(anonJsonDecls + "\nfn run() -> Unit\n  " + tc.stmt + "\nend\n")
 			if !hasErrSubstring(fa.TypeErrors, tc.want) {
 				t.Fatalf("the checker admits %s, or rejects it with another message; want %q, got:\n%s",
 					tc.stmt, tc.want, errorsText(fa.TypeErrors))

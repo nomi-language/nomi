@@ -42,7 +42,7 @@ func allocsPerActivation(t *testing.T, src string) float64 {
 const oneComparison = `import std::io
 
 fn down(n: Int) -> Int
-  if n < 1 { 0 } else { down(n - 1) + 1 }
+  if n < 1 then 0 else down(n - 1) + 1
 end
 
 fn main()
@@ -55,7 +55,7 @@ end
 const fourComparisons = `import std::io
 
 fn down(n: Int) -> Int
-  if n < 1 { 0 } else if n < 250 and n < 251 and n < 252 { down(n - 1) + 1 } else { 0 }
+  if n < 1 then 0 else if n < 250 and n < 251 and n < 252 then down(n - 1) + 1 else 0
 end
 
 fn main()
@@ -92,7 +92,7 @@ func TestVMCallAllocations(t *testing.T) {
 const crossingLoop = `import std::io
 
 fn spin(n: Int, v: Vector<Int>, acc: Int) -> Int
-  if n < 1 { acc } else { spin(n - 1, v, Vector.length(v)) }
+  if n < 1 then acc else spin(n - 1, v, Vector.length(v))
 end
 
 fn main()
@@ -104,7 +104,7 @@ end
 const plainLoop = `import std::io
 
 fn spin(n: Int, v: Vector<Int>, acc: Int) -> Int
-  if n < 1 { Vector.length(v) + acc } else { spin(n - 1, v, acc) }
+  if n < 1 then Vector.length(v) + acc else spin(n - 1, v, acc)
 end
 
 fn main()

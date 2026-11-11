@@ -175,6 +175,8 @@ var astSkipFields = map[string]bool{
 	// An empty `{}` body on an ExternType or TypeDef is no body; the
 	// formatter drops the braces. A body with items compares by its Items.
 	"HasBody": true,
+	// An `if` written inline or across lines with `end`: the same branches.
+	"Inline": true,
 }
 
 func astSkipField(name string) bool {

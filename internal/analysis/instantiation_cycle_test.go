@@ -43,7 +43,7 @@ end`,
   if n == 0 then 0 else count(x, n - 1)
 end`,
 		"concrete argument": `fn once<T>(x: T, n: Int) -> Int
-  if n == 0 { 0 } else { once(1, n - 1) }
+  if n == 0 then 0 else once(1, n - 1)
 end`,
 		"swapped parameters": `fn swap<T, U>(a: T, b: U, n: Int) -> Int
   if n == 0 then 0 else swap(b, a, n - 1)

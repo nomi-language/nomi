@@ -127,10 +127,10 @@ func TestThen_FunctionByNameIsACall(t *testing.T) {
 
 func TestThen_Errors(t *testing.T) {
 	for src, want := range map[string]string{
-		"x = then fn v -> v":            "`then` is a pipe stage: write `value |> then fn v -> ...`",
-		"x = 5 |> then f":               "`then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)`",
-		"x = 5 |> then":                 "`then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)`",
-		"x = 5 |> if then fn v -> v {}": "`then` is a pipe stage",
+		"x = then fn v -> v": "`then` is a pipe stage: write `value |> then fn v -> ...`",
+		"x = 5 |> then f":    "`then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)`",
+		"x = 5 |> then":      "`then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)`",
+		"x = if then 1":      "`then` is a pipe stage",
 	} {
 		if err := parseError(t, src); !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: error %q, want it to contain %q", src, err, want)

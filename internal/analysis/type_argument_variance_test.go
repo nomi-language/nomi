@@ -77,13 +77,17 @@ struct Gallery
   items: List<Named>
 end
 
-fn take(xs: List<Display>) -> Int { Iter.count(xs) }
+fn take(xs: List<Display>) -> Int
+  Iter.count(xs)
+end
 
-fn widen(xs: List<Int>) -> List<Display> { xs }
+fn widen(xs: List<Int>) -> List<Display>
+  xs
+end
 
 fn main()
   ` + body + `
-}
+end
 `
 			expectNoErrorsT(t, checkWithStdlib(src))
 		})
@@ -103,7 +107,7 @@ func TestTypeArgumentVariance_PerElementWorkIsRefused(t *testing.T) {
 			"type mismatch: expected List<(Maybe<Int>) -> String>, got List<(Display) -> String>\nhelp: List<(Display) -> String> does not convert to List<(Maybe<Int>) -> String>: each (Display) -> String would need a wrapper to become (Maybe<Int>) -> String, one per element; wrap them where that is meant: `Iter.map(fs, fn f -> fn x -> f(x)) |> Iter.to_list()`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := varianceDecls + "\nfn main()\n  " + tc.body + "\n}\n"
+			src := varianceDecls + "\nfn main()\n  " + tc.body + "\nend\n"
 			expectErrorContaining(t, checkWithStdlib(src), tc.want)
 		})
 	}
@@ -131,7 +135,7 @@ func TestTypeArgumentVariance_DeclaredTypesAreInvariant(t *testing.T) {
 		"in a List": {`bs = [Box{v: 1}]; cs: List<Box<Display>> = bs; dbg Iter.count(cs)`, "expected List<Box<Display>>, got List<Box<Int>>"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			src := varianceDecls + "\nfn main()\n  " + tc.body + "\n}\n"
+			src := varianceDecls + "\nfn main()\n  " + tc.body + "\nend\n"
 			expectErrorContaining(t, checkWithStdlib(src), tc.want)
 		})
 	}
@@ -210,7 +214,7 @@ func TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand(t *testing.T) {
 		"interface element": {`ds: List<Display> = ["a"]; r = [1, 2] + ds`, "List<Display>"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			expectBindingType(t, literalOperandDecls+"\nfn main()\n  "+tc.body+"\n  dbg r\n}\n", "r", tc.want)
+			expectBindingType(t, literalOperandDecls+"\nfn main()\n  "+tc.body+"\n  dbg r\nend\n", "r", tc.want)
 		})
 	}
 }
@@ -232,7 +236,7 @@ func TestTypeArgumentVariance_LiteralOperandMismatchIsRefused(t *testing.T) {
 			"list spread element type mismatch: (String, (Int) -> Page) vs (String, (Int) -> Reply)"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			src := literalOperandDecls + "\nfn main()\n  " + tc.body + "\n  dbg r\n}\n"
+			src := literalOperandDecls + "\nfn main()\n  " + tc.body + "\n  dbg r\nend\n"
 			expectErrorContaining(t, checkWithStdlib(src), tc.want)
 		})
 	}

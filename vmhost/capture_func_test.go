@@ -405,7 +405,7 @@ end
 fn main()
     _ = (ok(), err())
     io.inspect(` + c.expr + `)
-}
+end
 `
 			p, err := vmhost.LoadSource("main.nomi", src)
 			if err != nil {

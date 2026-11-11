@@ -31,7 +31,7 @@ func TestIterSensitiveValue_IsRejectedOutsideACallbackSlot(t *testing.T) {
 		"_ = [1] |> Iter.map(stop) |> Iter.to_list()\n    _ = apply(stop, 1)",
 		"_ = [1] |> Iter.map(stop) |> Iter.to_list()\n    fs = [stop]\n    _ = fs",
 	} {
-		src := iterSensitiveStop + "\nfn main()\n    " + body + "\n}\n"
+		src := iterSensitiveStop + "\nfn main()\n    " + body + "\nend\n"
 		_, errs := checkSourceWithStdlib(src)
 		var got []string
 		found := false

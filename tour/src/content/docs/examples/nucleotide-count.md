@@ -14,31 +14,31 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# Counts each nucleotide in a DNA strand.
 
 /// One of the four nucleotides in a DNA strand.
-pub enum Nucleotide {
+pub enum Nucleotide
     A
     C
     G
     T
-}
+end
 
-impl Nucleotide {
+impl Nucleotide
     /// The nucleotide a one-letter code names.
-    pub fn parse(letter: String) -> Result<Nucleotide, String> {
-        case letter {
+    pub fn parse(letter: String) -> Result<Nucleotide, String>
+        case letter
             "A" -> Ok(.A)
             "C" -> Ok(.C)
             "G" -> Ok(.G)
             "T" -> Ok(.T)
             _ -> Err("Invalid nucleotide in strand")
-        }
-    }
-}
+        end
+    end
+end
 
 derive Variants for Nucleotide
 
 /// How many times each nucleotide occurs in `strand`, with every nucleotide
 /// present, or an error when the strand holds anything else.
-pub fn counts(strand: String) -> Result<Map<Nucleotide, Int>, String> {
+pub fn counts(strand: String) -> Result<Map<Nucleotide, Int>, String>
     nucleotides =
         strand
         |> Iter.map(Nucleotide.parse)
@@ -50,12 +50,12 @@ pub fn counts(strand: String) -> Result<Map<Nucleotide, Int>, String> {
         |> Iter.to_map()
 
     Ok(%{..none, ..Iter.frequencies(nucleotides)})
-}
+end
 
 // FILE: nucleotide_count_test.nomi
 import nucleotide_count.{self, Nucleotide}
 
-test "nucleotide counts" {
+test "nucleotide counts"
     [
         ("empty strand", "", Ok(%{Nucleotide.A => 0, .C => 0, .G => 0, .T => 0})),
         (
@@ -75,10 +75,10 @@ test "nucleotide counts" {
         ),
         ("strand with invalid nucleotides", "AGXXACT", Err("Invalid nucleotide in strand")),
     ]
-    |> subtests (description, strand, expected), description {
+    |> subtests (description, strand, expected), description
         assert nucleotide_count.counts(strand) == expected
-    }
-}
+    end
+end
 ```
 <!-- expect
 ok nucleotide counts (5 cases)

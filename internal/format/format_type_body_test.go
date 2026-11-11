@@ -93,9 +93,9 @@ end
 }
 
 func TestFormat_ImplOnceRoundTrips(t *testing.T) {
-	src := `struct cache {
+	src := `struct cache
     seed: Int
-}
+end
 
 pub once Default: Int = 1
 

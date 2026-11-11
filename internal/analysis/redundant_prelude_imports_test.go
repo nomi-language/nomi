@@ -138,7 +138,7 @@ func TestRedundantPreludeImport_LoadBearingImportsExempt(t *testing.T) {
 			"  fn from_fragments(fragments: List<Fragment<String>>) -> Tag\n" +
 			"    Tag{body: Iter.reduce(fragments, \"\", fn acc, f ->\n" +
 			"      case f\n        .Static(s) -> acc + s\n        .Dynamic(v) -> acc + v\n      end\n    )}\n" +
-			"  }\n}\n",
+			"  end\nend\n",
 	}}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

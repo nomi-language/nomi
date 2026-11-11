@@ -53,12 +53,12 @@ func TestHover_GenericCallsShowTheirInstantiation(t *testing.T) {
 		},
 		{
 			"seeded reduce inside map",
-			"fn f() -> List<Int>\n  ▮sums = [[1, 2], [3]]\n    |> Iter.map(fn xs -> { xs |> Iter.reduce(0, fn a, b -> a + b) })\n    |> Iter.to_list()\n  sums\nend\n",
+			"fn f() -> List<Int>\n  ▮sums = [[1, 2], [3]]\n    |> Iter.map(fn xs -> xs |> Iter.reduce(0, fn a, b -> a + b))\n    |> Iter.to_list()\n  sums\nend\n",
 			"```nomi\nsums: List<Int>\n```",
 		},
 		{
 			"seeded reduce accumulator",
-			"fn f() -> List<Int>\n  [[1, 2], [3]]\n    |> Iter.map(fn xs -> { xs |> Iter.reduce(fn ▮a = 0, b -> a + b) })\n    |> Iter.to_list()\nend\n",
+			"fn f() -> List<Int>\n  [[1, 2], [3]]\n    |> Iter.map(fn xs -> xs |> Iter.reduce(fn ▮a = 0, b -> a + b))\n    |> Iter.to_list()\nend\n",
 			"```nomi\na: Int\n```",
 		},
 	}

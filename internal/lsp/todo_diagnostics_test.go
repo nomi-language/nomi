@@ -17,11 +17,11 @@ func TestBuildPublishedDiagnosticsReportsTodoWarnings(t *testing.T) {
 	content := strings.Join([]string{
 		"fn parse(text: String) -> Int",
 		"    todo \"parse the header\"",
-		"}",
+		"end",
 		"",
 		"fn main()",
 		"    _ = parse(\"x\") + todo",
-		"}",
+		"end",
 	}, "\n")
 	nodes, parseErrs := parser.ParseWithRecovery(lexer.Lex(content))
 	if len(parseErrs) != 0 {

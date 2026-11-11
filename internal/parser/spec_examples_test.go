@@ -138,7 +138,7 @@ func parsesAsTypeLines(code string) bool {
 
 // parsesAsEnumBody reports whether the block is a list of bare enum variants.
 func parsesAsEnumBody(code string) bool {
-	return parses("enum _E {\n" + code + "\n}")
+	return parses("enum _E\n" + code + "\nend")
 }
 
 type specBlock struct {

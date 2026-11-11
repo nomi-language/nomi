@@ -34,7 +34,7 @@ func TestFromMarkedSourceKeepsAProjectOfModulesAsItsFiles(t *testing.T) {
 	}
 	// With no `fn main`, the entry is the first root file the block marks,
 	// the tab it opens on, not the first by name.
-	tests, err := FromMarkedSource("// FILE: shop_test.nomi\ntest \"x\" {}\n\n// FILE: queries.nomi\n\n// FILE: go.mod\nmodule shop\n")
+	tests, err := FromMarkedSource("// FILE: shop_test.nomi\ntest \"x\" end\n\n// FILE: queries.nomi\n\n// FILE: go.mod\nmodule shop\n")
 	if err != nil || tests.EntryName != "shop_test.nomi" {
 		t.Errorf("a block of tests enters at %q (%v)", tests.EntryName, err)
 	}

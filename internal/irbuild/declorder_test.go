@@ -34,10 +34,10 @@ derive Equatable for Child`,
 	`pub enum Tree<T>
     Leaf T
     Node Child
-    Both
+    Both {
         left: Pair<T, Child>
         size: Meters
-    end
+    }
 end
 
 derive Equatable for Tree<T> where T: Equatable`,
@@ -176,7 +176,7 @@ func declOrderFiles(order []int, nfiles int) map[string]string {
 		}
 		head := ""
 		if len(imports) > 0 {
-			head = "import\n    " + strings.Join(imports, "\n    ") + "\n}\n\n"
+			head = "import\n    " + strings.Join(imports, "\n    ") + "\nend\n\n"
 		}
 		out[name] = head + text
 	}

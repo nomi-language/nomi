@@ -24,8 +24,8 @@ func TestRedundantSpreadFix_WritesTheBareSpread(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := decls + "fn main()\n" + ada + tc.line + "}\n"
-			want := decls + "fn main()\n" + ada + tc.want + "}\n"
+			src := decls + "fn main()\n" + ada + tc.line + "end\n"
+			want := decls + "fn main()\n" + ada + tc.want + "end\n"
 			s := NewServer()
 			actions := releaseActions(t, s, src, "Write `..`")
 			if len(actions) != 1 {

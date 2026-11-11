@@ -28,7 +28,7 @@ func TestFormat_BracedEndTrivia_DropsBlankLines(t *testing.T) {
 		},
 		"struct variant": {
 			"enum Shape\n    Rect {w: Int\n\n    // c\n    }\nend\n",
-			"enum Shape\n    Rect\n        w: Int,\n        // c\n    end\nend\n",
+			"enum Shape\n    Rect {\n        w: Int,\n        // c\n    }\nend\n",
 		},
 	} {
 		t.Run(name, func(t *testing.T) { migrates(t, c.src, c.want) })

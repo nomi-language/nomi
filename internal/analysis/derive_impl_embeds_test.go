@@ -44,7 +44,10 @@ func buildDeriveImplWithStdlib(src string) *analysis.FileAnalysis {
 // `NoImpl`" diagnostic. Before the fix the demand was never recorded, so the
 // build was silent here and the gap only surfaced as a runtime dispatch miss.
 func TestDeriveImplOnEmbedsEnumRecordsTransitiveDemand(t *testing.T) {
-	src := `struct NoImpl { x: Int, f: (Int) -> Int }
+	src := `struct NoImpl
+  x: Int
+  f: (Int) -> Int
+end
 
 enum E
   embeds NoImpl

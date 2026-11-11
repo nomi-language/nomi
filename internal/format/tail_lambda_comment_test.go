@@ -10,8 +10,8 @@ func TestFormat_TailLambdaKeepsItsBodyComment(t *testing.T) {
 		"    r = Iter.loop(0, fn n ->\n" +
 		"        // count up\n" +
 		"        n + 1\n" +
-		"    })\n" +
-		"}\n"
+		"    end)\n" +
+		"end\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatal(err)

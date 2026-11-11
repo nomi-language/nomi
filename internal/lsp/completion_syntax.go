@@ -30,10 +30,10 @@ const completionSentinelUpper = "Zq9cursor"
 // sentinelSuffixes are tried in order after the sentinel until the reparse
 // keeps it. Most positions need nothing; the others complete the construct
 // the cursor sits in, so its shape survives the parse: a case arm needs its
-// `-> body`, a `with` needs its `= value`, an `if` condition its block, a
+// `-> body`, a `with` needs its `= value`, an `if` condition its `then`, a
 // pipe stage or an unclosed call its parentheses, and an unclosed struct
 // pattern in a case arm its brace (and a variant payload's parenthesis).
-var sentinelSuffixes = []string{"", "()", ")", " {}", " -> 0", " = 0", "} -> 0", "}) -> 0"}
+var sentinelSuffixes = []string{"", "()", ")", " then 0", " -> 0", " = 0", "} -> 0", "}) -> 0"}
 
 // ctxKind classifies the cursor position.
 type ctxKind int
@@ -813,38 +813,27 @@ func nameNode(t token.Token) ast.Node {
 }
 
 // enclosingTestGroup reports whether token i sits directly in the body of a
-// `group "name" { ... }`, and which of the group's keyword lines
-// (clock, boot, setup, test) come before it.
+// `group "name"`, and which of the group's keyword lines (clock, boot,
+// setup, test) come before its `end`.
 func enclosingTestGroup(tokens []token.Token, i int) (map[string]bool, bool) {
 	// The sentinel must start its line: `boot |` is the boot call, not a
 	// new line of the group.
 	if prevToken(tokens, i) >= 0 {
 		return nil, false
 	}
-	depth := 0
-	open := -1
-	for j := i - 1; j >= 0; j-- {
-		switch tokens[j].Type {
-		case token.RBRACE:
-			depth++
-		case token.LBRACE:
-			if depth == 0 {
-				open = j
-			} else {
-				depth--
-			}
-		}
-		if open >= 0 {
-			break
-		}
-	}
-	if open < 2 || tokens[open-2].Type != token.IDENT || tokens[open-2].Lexeme != "group" || tokens[open-1].Type != token.STRING_LITERAL {
+	spans := bodySpans(tokens)
+	open := innermostBody(spans, i)
+	if open < 0 || open+1 >= len(tokens) || tokens[open].Type != token.IDENT || tokens[open].Lexeme != "group" || tokens[open+1].Type != token.STRING_LITERAL {
 		return nil, false
 	}
+	end := spans[open]
+	if end < 0 {
+		end = len(tokens)
+	}
 	has := map[string]bool{}
-	depth = 0
+	depth := 0
 	lineStart := true
-	for j := open + 1; j < len(tokens); j++ {
+	for j := open + 2; j < end; j++ {
 		if j == i {
 			lineStart = false
 			continue
@@ -855,19 +844,14 @@ func enclosingTestGroup(tokens []token.Token, i int) (map[string]bool, bool) {
 			lineStart = depth == 0
 			continue
 		case token.LBRACE, token.LPAREN, token.LBRACKET:
-			if depth == 0 && lineStart {
-				lineStart = false
-			}
+			lineStart = false
 			depth++
 			continue
 		case token.RBRACE, token.RPAREN, token.RBRACKET:
-			if depth == 0 {
-				return has, true
-			}
 			depth--
 			continue
 		}
-		if depth == 0 && lineStart {
+		if depth == 0 && lineStart && innermostBody(spans, j) == open {
 			switch {
 			case t.Type == token.TEST:
 				has["test"] = true
@@ -879,3 +863,4 @@ func enclosingTestGroup(tokens []token.Token, i int) (map[string]bool, bool) {
 	}
 	return has, true
 }
+

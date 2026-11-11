@@ -853,13 +853,13 @@ func TestHover_DestructureParamCallSiteInstantiated(t *testing.T) {
 
 	var callSym *analysis.Symbol
 	for pos, sym := range file.References {
-		if sym.Name == "fst" && pos.Line == 2 {
+		if sym.Name == "fst" && pos.Line == 5 {
 			callSym = sym
 			break
 		}
 	}
 	if callSym == nil {
-		t.Fatal("expected reference to fst on line 2")
+		t.Fatal("expected reference to fst on line 5")
 	}
 	result := renderHover(callSym)
 	expected := "```nomi\nfn fst((a, b): (Int, Int)) -> Int\n```"
@@ -881,16 +881,16 @@ end`
 	analysis.BuildTypes(file, nodes)
 	analysis.CheckTypes(file, nodes)
 
-	// Find the reference symbol for "identity" on line 2
+	// Find the reference symbol for "identity" on line 5
 	var callSym *analysis.Symbol
 	for pos, sym := range file.References {
-		if sym.Name == "identity" && pos.Line == 2 {
+		if sym.Name == "identity" && pos.Line == 5 {
 			callSym = sym
 			break
 		}
 	}
 	if callSym == nil {
-		t.Fatal("expected reference to identity on line 2")
+		t.Fatal("expected reference to identity on line 5")
 	}
 
 	result := renderHover(callSym)
@@ -1096,16 +1096,16 @@ end`
 	analysis.BuildTypes(fa, nodes)
 	analysis.CheckTypes(fa, nodes)
 
-	// Find the reference for `show` on the call line (line 7).
+	// Find the reference for `show` on the call line (line 13).
 	var methodRef *analysis.Symbol
 	for pos, sym := range fa.References {
-		if pos.Line == 7 && sym.Name == "show" {
+		if pos.Line == 13 && sym.Name == "show" {
 			methodRef = sym
 			break
 		}
 	}
 	if methodRef == nil {
-		t.Fatal("expected reference to `show` on line 7")
+		t.Fatal("expected reference to `show` on line 13")
 	}
 	got := renderHover(methodRef)
 	if strings.Contains(got, "value: User") {
@@ -1148,13 +1148,13 @@ end`
 
 	var methodRef *analysis.Symbol
 	for pos, sym := range fa.References {
-		if pos.Line == 11 && sym.Name == "show" {
+		if pos.Line == 17 && sym.Name == "show" {
 			methodRef = sym
 			break
 		}
 	}
 	if methodRef == nil {
-		t.Fatal("expected reference to `show` on line 15")
+		t.Fatal("expected reference to `show` on line 17")
 	}
 	got := renderHover(methodRef)
 	if strings.Contains(got, "value: A") || strings.Contains(got, "value: B") {
@@ -1176,7 +1176,7 @@ func TestHover_InterfaceQualifiedCallRendersConcreteImpl(t *testing.T) {
 		"\n" +
 		"fn main()\n" +
 		"  io.print(Display.to_string(42))\n" +
-		"}\n"
+		"end\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
@@ -1214,7 +1214,7 @@ func TestHover_InterfaceQualifiedCall_ExternImpl_RendersConcreteImpl(t *testing.
 		"\n" +
 		"fn main()\n" +
 		"  io.print(Display.to_string(3.14))\n" +
-		"}\n"
+		"end\n"
 	uri := "file:///test.nomi"
 
 	s := NewServer()
@@ -1640,11 +1640,11 @@ typealias ShowAndTag Showable and Tagged`
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
-	// Find references on line 3 (the typealias RHS) for both names.
+	// Find references on line 7 (the typealias RHS) for both names.
 	foundShowable := false
 	foundTagged := false
 	for pos, sym := range fa.References {
-		if pos.Line != 3 {
+		if pos.Line != 7 {
 			continue
 		}
 		if sym != nil && sym.Name == "Showable" && sym.Kind == analysis.SymbolInterface {
@@ -1722,10 +1722,10 @@ end`
 	fa := buildFile(nodes)
 	analysis.BuildTypes(fa, nodes)
 
-	// Find the reference to ShowAndTag in the bound clause (line 4).
+	// Find the reference to ShowAndTag in the bound clause (line 8).
 	var ref *analysis.Symbol
 	for pos, sym := range fa.References {
-		if pos.Line == 4 && sym.Name == "ShowAndTag" {
+		if pos.Line == 8 && sym.Name == "ShowAndTag" {
 			ref = sym
 			break
 		}
@@ -1796,9 +1796,11 @@ end`
 }
 
 func TestHover_TypeParamExplainsBounds(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `interface Comparable {}
-	interface Steppable<S> {}
-fn step_by<▮T, S>(value: T, step: S) -> T where T: Comparable and Steppable<S> { value }`)
+	input, pos := hoverMarkerPosition(t, `interface Comparable end
+	interface Steppable<S> end
+fn step_by<▮T, S>(value: T, step: S) -> T where T: Comparable and Steppable<S>
+    value
+end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
@@ -1827,9 +1829,11 @@ fn step_by<▮T, S>(value: T, step: S) -> T where T: Comparable and Steppable<S>
 }
 
 func TestHover_TypeParamExplainsUseInPeerBound(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `interface Comparable {}
-interface Steppable<S> {}
-fn step_by<T, ▮S>(value: T, step: S) -> T where T: Comparable and Steppable<S> { value }`)
+	input, pos := hoverMarkerPosition(t, `interface Comparable end
+interface Steppable<S> end
+fn step_by<T, ▮S>(value: T, step: S) -> T where T: Comparable and Steppable<S>
+    value
+end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
@@ -1855,9 +1859,11 @@ fn step_by<T, ▮S>(value: T, step: S) -> T where T: Comparable and Steppable<S>
 }
 
 func TestHover_TypeParamInsidePeerBound(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `interface Comparable {}
-interface Steppable<S> {}
-fn step_by<T, S>(value: T, step: S) -> T where T: Comparable and Steppable<▮S> { value }`)
+	input, pos := hoverMarkerPosition(t, `interface Comparable end
+interface Steppable<S> end
+fn step_by<T, S>(value: T, step: S) -> T where T: Comparable and Steppable<▮S>
+    value
+end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
@@ -1881,8 +1887,10 @@ fn step_by<T, S>(value: T, step: S) -> T where T: Comparable and Steppable<▮S>
 }
 
 func TestHover_TypeParamWhereBound(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `interface Steppable<S> {}
-fn step_by<T, S>(value: T, step: S) -> T where ▮T: Steppable<S> { value }`)
+	input, pos := hoverMarkerPosition(t, `interface Steppable<S> end
+fn step_by<T, S>(value: T, step: S) -> T where ▮T: Steppable<S>
+    value
+end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
@@ -1905,8 +1913,10 @@ fn step_by<T, S>(value: T, step: S) -> T where ▮T: Steppable<S> { value }`)
 }
 
 func TestHover_TypeParamUsedInsideWhereBound(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `interface Steppable<S> {}
-fn step_by<T, ▮S>(value: T, step: S) -> T where T: Steppable<S> { value }`)
+	input, pos := hoverMarkerPosition(t, `interface Steppable<S> end
+fn step_by<T, ▮S>(value: T, step: S) -> T where T: Steppable<S>
+    value
+end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
@@ -1929,8 +1939,10 @@ fn step_by<T, ▮S>(value: T, step: S) -> T where T: Steppable<S> { value }`)
 }
 
 func TestHover_TypeParamInsideWhereBound(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `interface Steppable<S> {}
-fn step_by<T, S>(value: T, step: S) -> T where T: Steppable<▮S> { value }`)
+	input, pos := hoverMarkerPosition(t, `interface Steppable<S> end
+fn step_by<T, S>(value: T, step: S) -> T where T: Steppable<▮S>
+    value
+end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
@@ -1953,7 +1965,9 @@ fn step_by<T, S>(value: T, step: S) -> T where T: Steppable<▮S> { value }`)
 }
 
 func TestHover_UnboundedTypeParamExplainsAbsenceOfBounds(t *testing.T) {
-	input, pos := hoverMarkerPosition(t, `fn identity<▮T>(value: T) -> T { value }`)
+	input, pos := hoverMarkerPosition(t, `fn identity<▮T>(value: T) -> T
+    value
+end`)
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	fa := buildFile(nodes)
@@ -2000,11 +2014,11 @@ end`
 	analysis.BuildTypes(fa, nodes)
 	analysis.CheckTypes(fa, nodes)
 
-	// Find the `Ok` pattern reference. `Some(Ok(n))` lives on line 5,
+	// Find the `Ok` pattern reference. `Some(Ok(n))` lives on line 11,
 	// column 10 (`    Some(Ok(...))` — 4 spaces + "Some(" puts Ok at 10).
 	var okSym *analysis.Symbol
 	for pos, sym := range fa.References {
-		if pos.Line == 5 && pos.Col == 10 {
+		if pos.Line == 11 && pos.Col == 10 {
 			okSym = sym
 			break
 		}
@@ -2016,7 +2030,7 @@ end`
 				lines = append(lines, fmt.Sprintf("  L%dC%d -> %s (kind=%v callType=%v)", pos.Line, pos.Col, sym.Name, sym.Kind, sym.CallType))
 			}
 		}
-		t.Fatalf("could not find Ok reference at line 5 col 10. References:\n%s", strings.Join(lines, "\n"))
+		t.Fatalf("could not find Ok reference at line 11 col 10. References:\n%s", strings.Join(lines, "\n"))
 	}
 	got := renderHover(okSym)
 	if !strings.Contains(got, "Result.Ok(Int) -> Result<Int, String>") {
@@ -2226,7 +2240,7 @@ func TestHover_TryOp_Result(t *testing.T) {
 		"fn calc(r: Result<Int, String>) -> Int\n"+
 		"  v = r▮?\n"+
 		"  v + 1\n"+
-		"}")
+		"end")
 	expected := "```nomi\n?: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `fn calc`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
@@ -2240,7 +2254,7 @@ func TestHover_TryOp_Maybe(t *testing.T) {
 		"fn lookup(m: Maybe<Int>) -> Int\n"+
 		"  v = m▮?\n"+
 		"  v + 1\n"+
-		"}")
+		"end")
 	expected := "```nomi\n?: Maybe<Int> -> Int\n```\n\nOn `None`, unwinds to `fn lookup`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
@@ -2254,7 +2268,7 @@ func TestHover_TryOp_InPipe(t *testing.T) {
 		"fn run(s: String) -> Result<Int, String>\n"+
 		"  n = s |> parse()▮?\n"+
 		"  Result.Ok(n + 1)\n"+
-		"}")
+		"end")
 	expected := "```nomi\n?: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `fn run`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
@@ -2269,8 +2283,8 @@ func TestHover_TryOp_InLambda(t *testing.T) {
 		"  fn r ->\n"+
 		"    v = r▮?\n"+
 		"    Result.Ok(v + 1)\n"+
-		"  }\n"+
-		"}")
+		"  end\n"+
+		"end")
 	expected := "```nomi\n?: Result<Int, String> -> Int\n```\n\nOn `Err: String`, unwinds to `lambda`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
@@ -2284,7 +2298,7 @@ func TestHover_TryOp_InTest(t *testing.T) {
 		"test \"finds\"\n"+
 		"  v = find()▮?\n"+
 		"  assert v == 1\n"+
-		"}")
+		"end")
 	expected := "```nomi\n?: Maybe<Int> -> Int\n```\n\nOn `None`, unwinds to `test \"finds\"`."
 	if got != expected {
 		t.Errorf("got:\n%s\n\nexpected:\n%s", got, expected)
@@ -2299,14 +2313,14 @@ func TestHover_Bang(t *testing.T) {
 			"enum Maybe<T>\n    Some T\n    None\nend\n" +
 				"fn first(m: Maybe<Int>) -> Int\n" +
 				"  m▮!\n" +
-				"}",
+				"end",
 			"```nomi\n!: Maybe<Int> -> Int\n```\n\nOn `None`, traps.",
 		},
 		"result in a lambda": {
 			"enum Result<T, E>\n    Ok T\n    Err E\nend\n" +
 				"fn outer() -> (Result<Int, String>) -> Int\n" +
 				"  fn r -> r▮! + 1\n" +
-				"}",
+				"end",
 			"```nomi\n!: Result<Int, String> -> Int\n```\n\nOn `Err: String`, traps.",
 		},
 		"a pipe stage": {
@@ -2314,7 +2328,7 @@ func TestHover_Bang(t *testing.T) {
 				"fn parse(_s: String) -> Result<Int, String>\n    Result.Ok(0)\nend\n" +
 				"fn run(s: String) -> Int\n" +
 				"  s |> parse()▮!\n" +
-				"}",
+				"end",
 			"```nomi\n!: Result<Int, String> -> Int\n```\n\nOn `Err: String`, traps.",
 		},
 	} {
@@ -2468,7 +2482,7 @@ interface Iter
   fn count(value: self) -> Int
 end
 
-struct Range<T> where T: Comparable {}
+struct Range<T> where T: Comparable end
 
 ▮impl Iter for Range<T> where T: Discrete
   fn count(r: Range<T>) -> Int
@@ -2493,10 +2507,10 @@ func TestHover_Assertion_Bool(t *testing.T) {
 		"fn validate() -> Result<Bool, AssertionFailure>\n" +
 		"  v = assert 1 == 1\n" +
 		"  Result.Ok(v)\n" +
-		"}"
+		"end"
 	file := checkedFile(src)
 
-	pos := analysis.Pos{Line: 4, Col: 7}
+	pos := analysis.Pos{Line: 7, Col: 7}
 	sym := file.SymbolAt(pos)
 	if sym == nil {
 		t.Fatal("expected a symbol at the `assert` keyword position")
@@ -2514,10 +2528,10 @@ func TestHover_Refute_Result(t *testing.T) {
 		"fn validate(r: Result<Int, String>) -> Result<Result<Int, String>, AssertionFailure>\n" +
 		"  e = refute r\n" +
 		"  Result.Ok(e)\n" +
-		"}"
+		"end"
 	file := checkedFile(src)
 
-	pos := analysis.Pos{Line: 4, Col: 7}
+	pos := analysis.Pos{Line: 7, Col: 7}
 	sym := file.SymbolAt(pos)
 	if sym == nil {
 		t.Fatal("expected a symbol at the `refute` keyword position")
@@ -2536,10 +2550,10 @@ func TestHover_Check_Maybe(t *testing.T) {
 		"host fn check<T>(subject: T) -> Result<T, AssertionFailure>\n" +
 		"fn validate(m: Maybe<Int>)\n" +
 		"  checked = check(m)\n" +
-		"}"
+		"end"
 	file := checkedFile(src)
 
-	pos := analysis.Pos{Line: 6, Col: 15}
+	pos := analysis.Pos{Line: 12, Col: 15}
 	sym := file.SymbolAt(pos)
 	if sym == nil {
 		t.Fatal("expected a symbol at the `check` position")
@@ -2556,10 +2570,10 @@ func TestHover_Assertion_TestBoundary(t *testing.T) {
 		"host type AssertionFailure\n" +
 		"test \"math works\"\n" +
 		"  assert 1 == 1\n" +
-		"}"
+		"end"
 	file := checkedFile(src)
 
-	pos := analysis.Pos{Line: 4, Col: 3}
+	pos := analysis.Pos{Line: 7, Col: 3}
 	sym := file.SymbolAt(pos)
 	if sym == nil {
 		t.Fatal("expected a symbol at the `assert` keyword position")
@@ -2575,10 +2589,10 @@ func TestHover_Assertion_TestBoundary(t *testing.T) {
 // type; an assertion in its body unwinds to the row.
 func TestHover_Subtests(t *testing.T) {
 	src := "test \"rows\"\n" +
-		"  subtests [(1, \"a\")], (n, s) {\n" +
+		"  subtests [(1, \"a\")], (n, s)\n" +
 		"    assert n > 0\n" +
-		"  }\n" +
-		"}"
+		"  end\n" +
+		"end"
 	file := checkedFile(src)
 	sym := file.SymbolAt(analysis.Pos{Line: 2, Col: 3})
 	if sym == nil {
@@ -2655,7 +2669,7 @@ end
 
 func TestHover_IfKeyword(t *testing.T) {
 	input, pos := hoverMarkerPosition(t, `fn label(flag: Bool) -> String
-  ▮if flag { "yes" } else { "no" }
+  ▮if flag then "yes" else "no"
 end
 `)
 	file := checkedFile(input)
@@ -2678,7 +2692,7 @@ func TestHover_IfPatternKeyword(t *testing.T) {
 end
 
 fn label(maybe_name: Box<String>) -> String
-  ▮if Box.Some(name) = maybe_name { name } else { "unknown" }
+  ▮if Box.Some(name) = maybe_name then name else "unknown"
 end
 `)
 	file := checkedFile(input)
@@ -2722,12 +2736,12 @@ end
 
 func TestHover_TestSetup_RootContext(t *testing.T) {
 	src := "group \"numbers\"\n" +
-		"  setup {\n" +
+		"  setup begin\n" +
 		"    42\n" +
-		"  }\n" +
+		"  end\n" +
 		"\n" +
 		"  test \"uses setup\", value\n      assert value == 42\n  end\n" +
-		"}"
+		"end"
 	file := checkedFile(src)
 
 	pos := analysis.Pos{Line: 2, Col: 3}
@@ -2744,12 +2758,12 @@ func TestHover_TestSetup_RootContext(t *testing.T) {
 
 func TestHover_GroupContext(t *testing.T) {
 	src := "group \"numbers\"\n" +
-		"  setup {\n" +
+		"  setup begin\n" +
 		"    42\n" +
-		"  }\n" +
+		"  end\n" +
 		"\n" +
 		"  test \"uses setup\", value\n      assert value == 42\n  end\n" +
-		"}"
+		"end"
 	file := checkedFile(src)
 
 	pos := analysis.Pos{Line: 1, Col: 1}
@@ -2766,12 +2780,12 @@ func TestHover_GroupContext(t *testing.T) {
 
 func TestHover_Test_ContextPattern(t *testing.T) {
 	src := "group \"numbers\"\n" +
-		"  setup {\n" +
+		"  setup begin\n" +
 		"    42\n" +
-		"  }\n" +
+		"  end\n" +
 		"\n" +
 		"  test \"uses setup\", value\n      assert value == 42\n  end\n" +
-		"}"
+		"end"
 	file := checkedFile(src)
 
 	pos := analysis.Pos{Line: 6, Col: 3}
@@ -2788,12 +2802,12 @@ func TestHover_Test_ContextPattern(t *testing.T) {
 
 func TestHover_TestSetup_RecordContext(t *testing.T) {
 	src := "group \"child\"\n" +
-		"  setup {\n" +
+		"  setup begin\n" +
 		"    {inherited: \"parent\", value: 2, child_only: \"ready\"}\n" +
-		"  }\n" +
+		"  end\n" +
 		"\n" +
 		"  test \"uses setup\", {inherited:, value:, child_only:}\n      assert child_only == \"ready\"\n  end\n" +
-		"}"
+		"end"
 	file := checkedFile(src)
 
 	pos := analysis.Pos{Line: 2, Col: 3}
@@ -2810,16 +2824,18 @@ func TestHover_TestSetup_RecordContext(t *testing.T) {
 
 func TestHover_MultilineTestContextDoesNotLeakIntoTestTitle(t *testing.T) {
 	src := "group \"child\"\n" +
-		"  setup {\n" +
+		"  setup begin\n" +
 		"    {inherited: \"parent\", value: 2, child_only: \"ready\"}\n" +
-		"  }\n" +
+		"  end\n" +
 		"\n" +
 		"  test \"uses child setup\", {\n" +
 		"    inherited:,\n" +
 		"    value:,\n" +
 		"    child_only:,\n" +
-		"  } { assert child_only == \"ready\" }\n" +
-		"}"
+		"  }\n" +
+		"    assert child_only == \"ready\"\n" +
+		"  end\n" +
+		"end"
 	file := checkedFile(src)
 
 	titlePos := analysis.Pos{Line: 6, Col: 10}

@@ -18,7 +18,7 @@ func TestCheckedLiteral_UrlRefusesUnescapableSlots(t *testing.T) {
 		{`    _ = Url"${v}://example.com/"`, "typed literal Url\"${v}://example.com/\" is invalid: a slot in the scheme, user or host cannot be escaped", 13},
 		{`    _ = Url"https://example.com${v}/a"`, "typed literal Url\"https://example.com${v}/a\" is invalid: a slot in the scheme, user or host cannot be escaped", 32},
 	} {
-		src := "import\n    std::io\n    std::url.Url\nend\n\nfn main()\n    v = \"evil.org\"\n    io.print(v)\n" + c.line + "\n}\n"
+		src := "import\n    std::io\n    std::url.Url\nend\n\nfn main()\n    v = \"evil.org\"\n    io.print(v)\n" + c.line + "\nend\n"
 		ds := literalDiagnostics(t, src)
 		if len(ds) != 1 {
 			t.Fatalf("%s: %d diagnostics, want 1: %v", c.line, len(ds), ds)
@@ -36,7 +36,7 @@ func TestCheckedLiteral_UrlRefusesUnescapableSlots(t *testing.T) {
 		{"an Int", "", "8080"},
 		{"a user type", "struct Host\n    name: String\nend\n\nimpl Display for Host\n    fn to_string(h: Host) -> String\n        h.name\n    end\nend\n\n", `Host{name: "evil.org"}`},
 	} {
-		src := "import\n    std::io\n    std::url.Url\nend\n\n" + c.decl + "fn main()\n    v = " + c.value + "\n    io.print(\"${v}\")\n    _ = Url\"https://${v}/greet\"\n}\n"
+		src := "import\n    std::io\n    std::url.Url\nend\n\n" + c.decl + "fn main()\n    v = " + c.value + "\n    io.print(\"${v}\")\n    _ = Url\"https://${v}/greet\"\nend\n"
 		ds := literalDiagnostics(t, src)
 		want := "typed literal Url\"https://${v}/greet\" is invalid: a slot in the scheme, user or host cannot be escaped"
 		if len(ds) != 1 || ds[0].Message != want {

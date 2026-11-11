@@ -383,7 +383,7 @@ func TestParse_EnumBody_TrailingComment_Preserved(t *testing.T) {
 // comments on EnumVariant.EndTrivia (previously rejected with
 // "expected field name in struct variant").
 func TestParse_StructShapedVariant_TrailingComment_Preserved(t *testing.T) {
-	src := "pub enum Shape\n  Circle Float\n  Rect\n    width: Float,\n    height: Float,\n    // trailing comment\n  end\nend\n"
+	src := "pub enum Shape\n  Circle Float\n  Rect {\n    width: Float,\n    height: Float,\n    // trailing comment\n  }\nend\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -871,7 +871,7 @@ func TestParse_StructLit_InterFieldComment_Preserved(t *testing.T) {
 // comments on StructField.LeadingComments — previously rejected with
 // "expected field name in struct variant".
 func TestParse_StructShapedVariant_InterFieldComment_Preserved(t *testing.T) {
-	src := "pub enum Shape\n  Rect\n    width: Float,\n    // a comment between fields\n    height: Float,\n  end\nend\n"
+	src := "pub enum Shape\n  Rect {\n    width: Float,\n    // a comment between fields\n    height: Float,\n  }\nend\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)

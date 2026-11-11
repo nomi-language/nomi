@@ -45,7 +45,7 @@ fn id<T>(a: T) -> T
 end
 
 `
-	// Each call is on the line after `fn main() {`, at column 7.
+	// Each call is on the line after `fn main()`, at column 7.
 	for _, tc := range []struct {
 		name, call, message, span string
 	}{
@@ -97,9 +97,9 @@ end
 			"no parameter named 'c'", "+1:14-+1:15"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import std::io\n\n" + decls + "fn main()\n  _ = " + tc.call + "\n}\n"
+			src := "import std::io\n\n" + decls + "fn main()\n  _ = " + tc.call + "\nend\n"
 			if strings.HasPrefix(tc.call, "io.") {
-				src = "import std::io\n\n" + decls + "fn main()\n  " + strings.Repeat(" ", 4) + tc.call + "\n}\n"
+				src = "import std::io\n\n" + decls + "fn main()\n  " + strings.Repeat(" ", 4) + tc.call + "\nend\n"
 			}
 			callLine := strings.Count(src[:strings.Index(src, "fn main()")], "\n") + 2
 			_, errs := checkSourceWithStdlib(src)

@@ -14,7 +14,7 @@ import (
 // variant's own collapse, which nomi fmt wrote as `Completed (T)`.
 func TestParse_GroupedTypeIsTheType(t *testing.T) {
 	for _, src := range []string{"(Int)", "((Int))", "(((Int)))"} {
-		nodes := parse(t, "fn f(x: "+src+") -> "+src+" {\n    x\n}\n")
+		nodes := parse(t, "fn f(x: "+src+") -> "+src+"\n    x\nend\n")
 		fn := nodes[0].(*ast.FuncDef)
 		for what, te := range map[string]ast.TypeExpr{"parameter": fn.Params[0].TypeAnnotation, "return": fn.ReturnTypeExpr} {
 			st, ok := te.(*ast.SimpleType)
@@ -29,7 +29,7 @@ func TestParse_GroupedTypeIsTheType(t *testing.T) {
 	}
 
 	for _, src := range []string{"Completed(T)", "Completed((T))", "Completed(((T)))", "Completed ((T))", "Completed T"} {
-		def := parse(t, "enum S<T>\n    "+src+"\n}\n")[0].(*ast.EnumDef)
+		def := parse(t, "enum S<T>\n    "+src+"\nend\n")[0].(*ast.EnumDef)
 		if st, ok := def.Variants[0].DataTypeExpr.(*ast.SimpleType); !ok || st.Name != "T" {
 			t.Fatalf("%s: payload is %#v, want SimpleType T", src, def.Variants[0].DataTypeExpr)
 		}

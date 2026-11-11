@@ -46,7 +46,7 @@ func TestPositionalStructLit_Errors(t *testing.T) {
 			"its fields are `name` and `score`", ""},
 		{"  s = Nope{1}", "a struct literal names its fields; write each value as `field: value` in `Nope{...}`", "", ""},
 	} {
-		src := positionalDecls + "fn main()\n" + tc.body + "\n  _ = s\n}\n"
+		src := positionalDecls + "fn main()\n" + tc.body + "\n  _ = s\nend\n"
 		_, errs := checkSource(src)
 		var found *TypeError
 		for i := range errs {

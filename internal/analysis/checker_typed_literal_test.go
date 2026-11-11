@@ -384,9 +384,9 @@ end`
 // type-check and fault at run time.
 func pickDecls(inherentFirst bool) string {
 	iface := "impl Literal for Pick\n" +
-		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    7\n  end\n}\n"
+		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    7\n  end\nend\n"
 	inherent := "impl Pick\n" +
-		"  pub fn from_fragments(fragments: List<Fragment<String>>) -> String\n    \"inherent\"\n  end\n}\n"
+		"  pub fn from_fragments(fragments: List<Fragment<String>>) -> String\n    \"inherent\"\n  end\nend\n"
 	if inherentFirst {
 		return "pub type Pick\n\n" + inherent + "\n" + iface
 	}
@@ -446,9 +446,9 @@ func TestTypedLiteral_AmbiguousHandlerIsRejected(t *testing.T) {
 func rivalIfaceDecls(rivalFirst bool) string {
 	decl := "interface Other\n  fn from_fragments(fragments: List<Fragment<String>>) -> Int\nend\n"
 	iface := "impl Literal for Pick\n" +
-		"  fn from_fragments(fragments: List<Fragment<String>>) -> String\n    \"literal\"\n  end\n}\n"
+		"  fn from_fragments(fragments: List<Fragment<String>>) -> String\n    \"literal\"\n  end\nend\n"
 	rival := "impl Other for Pick\n" +
-		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    7\n  end\n}\n"
+		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    7\n  end\nend\n"
 	if rivalFirst {
 		return "pub type Pick\n\n" + decl + "\n" + rival + "\n" + iface
 	}
@@ -510,10 +510,10 @@ func TestTypedLiteral_ASecondInterfaceNotDeclaringFromFragmentsIsNotARival(t *te
 	entry := "import std::literals.{Fragment, Literal}\n\npub type Pick\n\n" +
 		"interface Quiet\n  fn hush(p: Pick) -> String\nend\n\n" +
 		"impl Literal for Pick\n" +
-		"  fn from_fragments(fragments: List<Fragment<String>>) -> String\n    \"literal\"\n  end\n}\n\n" +
+		"  fn from_fragments(fragments: List<Fragment<String>>) -> String\n    \"literal\"\n  end\nend\n\n" +
 		"impl Quiet for Pick\n" +
 		"  fn hush(_p: Pick) -> String\n    \"hush\"\n  end\n\n" +
-		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    7\n  end\n}\n\n" +
+		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    7\n  end\nend\n\n" +
 		"fn main()\n  q = Pick\"x\"\nend\n"
 	expectTypedLiteralError(t, checkTypedLiteralProject(t, entry, nil), "is not part of the interface")
 }

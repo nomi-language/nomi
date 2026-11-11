@@ -229,7 +229,7 @@ fn main()
     io.print("before")
     `+form+`
     _ = x
-}
+end
 `)
 			want := "before\n"
 			if strings.Contains(form, "loud") {

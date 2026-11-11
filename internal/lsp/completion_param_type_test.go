@@ -34,12 +34,12 @@ func TestCompletion_ParamTypeFromName(t *testing.T) {
 		{"module function, unclosed", "fn slay(game" + cursorMark, "game: Game", "game: Game"},
 		{"second parameter, unclosed", "fn slay(game: Game, command" + cursorMark + "\n", "command: Command", "command: Command"},
 		{"after a typed parameter", "fn slay(x: Map<Int, String>, game" + cursorMark + "\n", "game: Game", "game: Game"},
-		{"multiword name", "fn find(user_id" + cursorMark + ") {}\n", "user_id: UserId", "user_id: UserId"},
+		{"multiword name", "fn find(user_id" + cursorMark + ") end\n", "user_id: UserId", "user_id: UserId"},
 		{"generic function", "fn run<T>(game" + cursorMark + "\n", "game: Game", "game: Game"},
-		{"inherent impl", "impl Game\n    fn next(game" + cursorMark + "\n}\n", "game: Game", "game: Game"},
-		{"interface impl", "impl Describe for Command\n    fn describe(command" + cursorMark + ") -> String {\n        \"\"\n    }\n}\n", "command: Command", "command: Command"},
-		{"interface declaration", "interface Play\n    fn play(self, game" + cursorMark + ") -> Int\n}\n", "game: Game", "game: Game"},
-		{"interface declaration, unclosed", "interface Play\n    fn play(game" + cursorMark + "\n}\n", "game: Game", "game: Game"},
+		{"inherent impl", "impl Game\n    fn next(game" + cursorMark + "\nend\n", "game: Game", "game: Game"},
+		{"interface impl", "impl Describe for Command\n    fn describe(command" + cursorMark + ") -> String\n        \"\"\n    end\nend\n", "command: Command", "command: Command"},
+		{"interface declaration", "interface Play\n    fn play(self, game" + cursorMark + ") -> Int\nend\n", "game: Game", "game: Game"},
+		{"interface declaration, unclosed", "interface Play\n    fn play(game" + cursorMark + "\nend\n", "game: Game", "game: Game"},
 		{"prelude type", "fn total(string" + cursorMark + ") {}\n", "string: String", "string: String"},
 		{"parameter on its own line", "fn slay(\n    game: Game,\n    command" + cursorMark + "\n", "command: Command", "command: Command"},
 	}
@@ -65,7 +65,7 @@ func TestCompletion_ParamTypeFromAPrefix(t *testing.T) {
 		want      []string // in order, at the front of the list
 	}{
 		{"first letter", "fn slay(g" + cursorMark + ") {}\n", []string{"game: Game", "game_state: GameState"}},
-		{"part of a word", "impl Game\n    fn next(gam" + cursorMark + "\n}\n", []string{"game: Game", "game_state: GameState"}},
+		{"part of a word", "impl Game\n    fn next(gam" + cursorMark + "\nend\n", []string{"game: Game", "game_state: GameState"}},
 		{"the whole name ranks its type first", "fn slay(game" + cursorMark + ") {}\n", []string{"game: Game"}},
 		{"a later word", "fn find(user_i" + cursorMark + ") {}\n", []string{"user_id: UserId"}},
 	}
@@ -160,7 +160,7 @@ func TestCompletion_ParamTypeAfterColon(t *testing.T) {
 		{"colon alone", "fn slay(game:" + cursorMark + ") {}\n", " Game"},
 		{"colon alone, unclosed", "fn slay(game:" + cursorMark, " Game"},
 		{"typed prefix", "fn slay(game: G" + cursorMark + ") {}\n", "Game"},
-		{"interface declaration", "interface Play\n    fn play(user_id: " + cursorMark + ") -> Int\n}\n", "UserId"},
+		{"interface declaration", "interface Play\n    fn play(user_id: " + cursorMark + ") -> Int\nend\n", "UserId"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -194,9 +194,9 @@ func TestCompletion_ParamTypeNothing(t *testing.T) {
 		{"type already written", "fn slay(game" + cursorMark + ": Game) {}\n", true},
 		{"cursor inside the name", "fn slay(ga" + cursorMark + "me) {}\n", true},
 		{"no name yet", "fn slay(" + cursorMark + ") {}\n", true},
-		{"lambda", "fn f() -> Int\n    g = fn game" + cursorMark + " -> 1\n    1\n}\n", false},
-		{"lambda, unclosed", "fn f() -> Int\n    g = |game" + cursorMark + "\n}\n", false},
-		{"lambda argument", "fn f(xs: List<Game>) -> Int\n    xs |> Iter.map(|game" + cursorMark + "| 1)\n    1\n}\n", false},
+		{"lambda", "fn f() -> Int\n    g = fn game" + cursorMark + " -> 1\n    1\nend\n", false},
+		{"lambda, unclosed", "fn f() -> Int\n    g = |game" + cursorMark + "\nend\n", false},
+		{"lambda argument", "fn f(xs: List<Game>) -> Int\n    xs |> Iter.map(|game" + cursorMark + "| 1)\n    1\nend\n", false},
 		{"destructuring parameter", "fn f((game" + cursorMark + ", b)) {}\n", false},
 		{"function type", "fn f(g: fn(game" + cursorMark + "\n", false},
 	}
@@ -218,13 +218,13 @@ func TestCompletion_ParamTypeNothing(t *testing.T) {
 // A pattern and a struct field keep their own completion: the name's type is
 // not offered there.
 func TestCompletion_ParamTypeNotInPatternsOrFields(t *testing.T) {
-	items := complete(t, paramTypeDecls+"fn f(c: Command) -> Int\n    case c\n        command"+cursorMark+" -> 1\n    }\n}\n")
+	items := complete(t, paramTypeDecls+"fn f(c: Command) -> Int\n    case c\n        command"+cursorMark+" -> 1\n    end\nend\n")
 	labelsExclude(t, items, "command: Command")
-	items = complete(t, paramTypeDecls+"struct Turn\n    game: "+cursorMark+"\n}\n")
+	items = complete(t, paramTypeDecls+"struct Turn\n    game: "+cursorMark+"\nend\n")
 	if len(items) > 0 && items[0].Label == "Game" {
 		t.Fatalf("a struct field's type ranks the name's type first: %v", itemLabels(items))
 	}
-	items = complete(t, paramTypeDecls+"fn f() -> Int\n    g = fn game: "+cursorMark+" -> 1\n    1\n}\n")
+	items = complete(t, paramTypeDecls+"fn f() -> Int\n    g = fn game: "+cursorMark+" -> 1\n    1\nend\n")
 	if len(items) > 0 && items[0].Label == "Game" {
 		t.Fatalf("a lambda parameter's type ranks the name's type first: %v", itemLabels(items))
 	}

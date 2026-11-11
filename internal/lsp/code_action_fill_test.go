@@ -107,10 +107,9 @@ func TestFillFunctions_OneMissing(t *testing.T) {
 func TestFillFunctions_AllMissing(t *testing.T) {
 	want := fillShapeDecls + "impl Shape for Square\n    fn area(square: Square) -> Float\n        todo\n    end\n\n    fn name(square: Square) -> String\n        todo\n    end\nend\n"
 	for name, block := range map[string]string{
-		"open block":   "impl Shape for Square end\n",
-		"empty braces": "impl Shape for Square end\n",
+		"open block": "impl Shape for Square\nend\n",
 		// How `nomi fmt` writes an empty block.
-		"bodyless": "impl Shape for Square\n",
+		"one line": "impl Shape for Square end\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := checkFill(t, NewServer(), fillURI, fillShapeDecls+block, "Implement missing functions")
@@ -132,9 +131,9 @@ func TestFillFunctions_GenericImpl(t *testing.T) {
 	store := "interface Store<K, V>\n    fn get(store: self, key: K) -> Maybe<V>\n    fn put(store: self, key: K, value: V) -> self\nend\n\nstruct Cache<T>\n    items: List<T>\nend\n\n"
 	// The interface's type arguments are pinned by the function the block
 	// already defines.
-	get := "    fn get(cache: Cache<T>, key: Int) -> Maybe<T>\n        if key > 0 then\n            List.head(cache.items)\n        else\n            None\n        end\n    end\n"
-	got = checkFill(t, NewServer(), fillURI, store+"impl Store for Cache<T>\n"+get+"}\n", "Implement missing function 'put'")
-	if want := store + "impl Store for Cache<T>\n" + get + "\n    fn put(cache: Cache<T>, key: Int, value: T) -> Cache<T>\n        todo\n    end\n}\n"; got != want {
+	get := "    fn get(cache: Cache<T>, key: Int) -> Maybe<T>\n        if key > 0 then List.head(cache.items) else None\n    end\n"
+	got = checkFill(t, NewServer(), fillURI, store+"impl Store for Cache<T>\n"+get+"end\n", "Implement missing function 'put'")
+	if want := store + "impl Store for Cache<T>\n" + get + "\n    fn put(cache: Cache<T>, key: Int, value: T) -> Cache<T>\n        todo\n    end\nend\n"; got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 }
@@ -181,7 +180,7 @@ const fillPointDecls = "struct Point\n    x: Int\n    y: Int\n    z: Int\n    la
 
 func TestFillFields_OneLine(t *testing.T) {
 	body := func(lit string) string {
-		return fillPointDecls + "fn main()\n    p = " + lit + "\n    _sum = p.x + p.y + p.z\n}\n"
+		return fillPointDecls + "fn main()\n    p = " + lit + "\n    _sum = p.x + p.y + p.z\nend\n"
 	}
 	got := checkFill(t, NewServer(), fillURI, body("Point{x: 1, y: 2}"), "Add missing field 'z'")
 	if want := body("Point{x: 1, y: 2, z: todo}"); got != want {
@@ -199,7 +198,7 @@ func TestFillFields_OneLine(t *testing.T) {
 
 func TestFillFields_MultiLine(t *testing.T) {
 	body := func(lit string) string {
-		return fillPointDecls + "fn main()\n    p = " + lit + "\n\n    _sum = p.x + p.y + p.z\n}\n"
+		return fillPointDecls + "fn main()\n    p = " + lit + "\n\n    _sum = p.x + p.y + p.z\nend\n"
 	}
 	got := checkFill(t, NewServer(), fillURI, body("Point{\n        x: 1,\n        label: \"a\",\n    }"), "Add missing fields")
 	if want := body("Point{\n        x: 1,\n        label: \"a\",\n        y: todo,\n        z: todo,\n    }"); got != want {
@@ -236,7 +235,7 @@ const fillColorDecls = "enum Color\n    Red\n    Green\n    Rgb Int\n    Named {
 
 func TestFillArms_Missing(t *testing.T) {
 	body := func(arms string) string {
-		return fillColorDecls + "fn f(c: Color) -> Int\n    case c\n" + arms + "    }\n}\n"
+		return fillColorDecls + "fn f(c: Color) -> Int\n    case c\n" + arms + "    end\nend\n"
 	}
 	got := checkFill(t, NewServer(), fillURI, body("        .Red -> 1\n        .Green -> 2\n        .Rgb(n) -> n\n"), "Add missing arm .Named{name:,")
 	if want := body("        .Red -> 1\n        .Green -> 2\n        .Rgb(n) -> n\n        .Named{name:, code:} -> todo\n"); got != want {
@@ -263,7 +262,7 @@ func TestFillArms_NotOfferedWhenExhaustive(t *testing.T) {
 		"catch-all":     "        .Red -> 1\n        _ -> 0\n",
 	} {
 		t.Run(name, func(t *testing.T) {
-			src := fillColorDecls + "fn f(c: Color) -> Int\n    case c\n" + arms + "    }\n}\n"
+			src := fillColorDecls + "fn f(c: Color) -> Int\n    case c\n" + arms + "    end\nend\n"
 			if got := fillActions(t, NewServer(), fillURI, src); len(got) != 0 {
 				t.Fatalf("offered %d fixes for an exhaustive case", len(got))
 			}
@@ -311,7 +310,7 @@ func TestFill_UnformattedDocumentKeepsItsLayout(t *testing.T) {
 // the binding's scope, and in a stub whose parameters bind `todo`.
 func TestFill_WritesAReasonWhereTodoNamesABinding(t *testing.T) {
 	body := func(lit string) string {
-		return fillPointDecls + "fn make(todo: Int) -> Point\n    _ = todo\n    " + lit + "\n}\n"
+		return fillPointDecls + "fn make(todo: Int) -> Point\n    _ = todo\n    " + lit + "\nend\n"
 	}
 	got := checkFill(t, NewServer(), fillURI, body("Point{x: 1, y: 2}"), "Add missing field 'z'")
 	if want := body(`Point{x: 1, y: 2, z: todo "fill in"}`); got != want {

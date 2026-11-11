@@ -163,7 +163,7 @@ func TestFormat_BoardWrittenOneRowPerLineStaysSo(t *testing.T) {
 		"        \"12*322\",\n" +
 		"        \" 123*2\",\n" +
 		"    ]\n" +
-		"}\n"
+		"end\n"
 	formatsKeepingMeaning(t, src, src)
 }
 
@@ -203,8 +203,8 @@ func TestFormat_OrPatternAroundAKeptBrokenPatternStaysBroken(t *testing.T) {
 		"    case shape\n" +
 		"        .Circle{r_rather_long:} or .Square{side_rather_long_rather_long_rather_long_rather_long_rather_long: r_rather_long} when r_rather_long > 10.0 -> \"big\"\n" +
 		"        _ -> \"small\"\n" +
-		"    }\n" +
-		"}\n"
+		"    end\n" +
+		"end\n"
 	got := formatTwice(t, src)
 	if err := SameMeaning(src, got); err != nil {
 		t.Fatal(err)

@@ -76,7 +76,7 @@ func genericSlotSource(stmt string) (src string, line int) {
 		imports = "import std::random.Generator\n\n"
 	}
 	head := imports + genericSlotDecls + "fn main()\n"
-	return head + "    " + stmt + "\n    _ = x\n}\n", strings.Count(head, "\n") + 1
+	return head + "    " + stmt + "\n    _ = x\nend\n", strings.Count(head, "\n") + 1
 }
 
 func TestGenericSlotConflict_MismatchIsRejectedAtTheArgument(t *testing.T) {

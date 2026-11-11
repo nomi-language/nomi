@@ -44,7 +44,7 @@ func TestUnknownNames_SuggestTheClosestName(t *testing.T) {
 				imports += "import helper.{greett}\n"
 			}
 			src := imports + "\nstruct Point\n  x: Int\n  y: Int\nend\n\nenum Color\n  Red\n  Green\nend\n\n" +
-				"fn count_items(n: Int) -> Int\n  n\nend\n\nfn main()\n" + tc.body + "\n}\n"
+				"fn count_items(n: Int) -> Int\n  n\nend\n\nfn main()\n" + tc.body + "\nend\n"
 			for name, text := range map[string]string{"main.nomi": src, "helper.nomi": helper} {
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
 					t.Fatal(err)

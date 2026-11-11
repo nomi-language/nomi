@@ -31,7 +31,7 @@ type Kvs Map<String, Int>
 var repeatedKeysBodyLine = strings.Count(repeatedKeysDecls, "\n") + 2
 
 func repeatedKeysErrors(body string) []string {
-	src := repeatedKeysDecls + "fn run() -> Int\n" + body + "\n    0\n}\n"
+	src := repeatedKeysDecls + "fn run() -> Int\n" + body + "\n    0\nend\n"
 	_, errs := checkSourceWithStdlib(src)
 	var all []string
 	for _, e := range errs {

@@ -963,10 +963,9 @@ func TestLSPSurvivesTypingPathologicalShapes(t *testing.T) {
 	}, quickPlan)
 }
 
-// TestLSPSurvivesTypingBraceStructs types a `{` that is a struct or a block
-// by what follows it (spec §3 *Braces*): `{a: ` reads as a struct until the
-// `= 1` of `{a: Int = 1` makes it a block, and a punned field or argument,
-// `a:`, is a struct's or a call's until its `,` or close.
+// TestLSPSurvivesTypingBraceStructs types anonymous struct literals and
+// patterns, and punned fields and arguments: `a:` is a struct's or a call's
+// field until its `,` or close.
 func TestLSPSurvivesTypingBraceStructs(t *testing.T) {
 	runTyping(t, []typingSeed{
 		{
@@ -983,9 +982,10 @@ fn show(p: {a: Int, b: Int}, label: String) -> String
 end
 
 fn main()
-    total = {a: Int = 1
+    total = begin
+        a: Int = 1
         a + 1
-    }
+    end
     a = total
     b = 2
     p = P{a:, b:}
@@ -998,7 +998,67 @@ fn main()
         P{a:, b: 2} -> "two ${a}"
         _ -> "other"
     end)
-    dbg {a}
+    dbg {a:}
+end
+`},
+			open: "main.nomi",
+		},
+	}, quickPlan)
+}
+
+// TestLSPSurvivesTypingHeaderBodies types bodies a header line opens and
+// `end` closes, so every state between is one the server sees: a function
+// header and the enter after it, `if c then` before its branch, an `else
+// if` chain, a `case` arm mid-edit and an arm whose body runs below its
+// `->`, a lambda's `fn x ->` before its body, a binding's `else`, and a
+// `begin` with no `end` yet.
+func TestLSPSurvivesTypingHeaderBodies(t *testing.T) {
+	runTyping(t, []typingSeed{
+		{
+			name: "header bodies",
+			files: map[string]string{"main.nomi": `import std::io
+
+enum Shape
+    Circle Float
+    Square Float
+end
+
+fn area(s: Shape) -> Float
+    case s
+        .Circle(r) ->
+            d = r * 2.0
+            d * r
+
+        .Square(w) -> w * w
+    end
+end
+
+fn sign(n: Int) -> String
+    if n < 0 then
+        "minus"
+    else if n == 0 then
+        "zero"
+    else
+        "plus"
+    end
+end
+
+fn main()
+    xs = [1, -2, 3]
+    total = begin
+        n = Iter.count(xs)
+        n * 2
+    end
+    labels =
+        xs
+        |> Iter.map(fn x ->
+            s = sign(x)
+            "${s} ${x}"
+        end)
+        |> Iter.to_list()
+    Some(first) = List.head(labels) else return
+    io.print(if total > 2 then first else "none")
+    io.print("${area(.Circle(1.0))}")
 end
 `},
 			open: "main.nomi",

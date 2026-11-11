@@ -224,7 +224,7 @@ fn main() -> Result<Unit, io.Error>
     m = fs.metadata("` + filepath.ToSlash(filepath.Join(dir, "out.txt")) + `")?
     io.print(m.size)
     Ok(Unit)
-}
+end
 `
 	logged := &loggedFiles{inner: vmhost.DiskFiles()}
 	p, err := vmhost.LoadSource("main", src, vmhost.WithFileSystem(logged))

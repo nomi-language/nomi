@@ -15,13 +15,13 @@ import (
 const halfTypedDoc = "fn compute(n: Int) -> Int\n" +
 	"  total = n * 2\n" +
 	"  f = fn x -> n + \n" +
-	"}\n"
+	"end\n"
 
 const completedDoc = "fn compute(n: Int) -> Int\n" +
 	"  total = n * 2\n" +
 	"  f = fn x -> n + x\n" +
 	"  total\n" +
-	"}\n"
+	"end\n"
 
 func completionLabels(t *testing.T, s *Server, uri string, line, char int) map[string]bool {
 	t.Helper()
@@ -97,7 +97,7 @@ func TestCompletion_InsideHalfTypedTestBody(t *testing.T) {
 	src := "test \"arithmetic\"\n" +
 		"  subject = 2\n" +
 		"  assert subject == \n" +
-		"}\n"
+		"end\n"
 	uri := "file:///resilient_test_body.nomi"
 	s := NewServer()
 	s.docs.Open(uri, src)
@@ -128,7 +128,7 @@ func TestDiagnostics_HalfTypedBodyReportsOnlyTheSyntaxError(t *testing.T) {
 	if len(doc.Damaged) != 1 {
 		t.Fatalf("want exactly the first declaration marked damaged, got %+v", doc.Damaged)
 	}
-	if len(doc.Errors) != 1 || !strings.Contains(doc.Errors[0].Message, "unexpected `}`") {
+	if len(doc.Errors) != 1 || !strings.Contains(doc.Errors[0].Message, "unexpected `end`") {
 		t.Fatalf("the syntax error must still be reported, got %+v", doc.Errors)
 	}
 

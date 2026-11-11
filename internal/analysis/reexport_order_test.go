@@ -116,7 +116,7 @@ pub enum Mood
 end
 
 pub fn mood(r: Reaction) -> Mood
-    if first() > 0 and r == .Heart { .Glad } else { .Calm }
+    if first() > 0 and r == .Heart then .Glad else .Calm
 end
 `,
 				"main": `import

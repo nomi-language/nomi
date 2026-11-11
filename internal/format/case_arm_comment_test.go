@@ -11,7 +11,7 @@ func TestFormat_CaseArmTrailingCommentDoesNotBreakItsBody(t *testing.T) {
 		"    case t\n" +
 		"        Tree.Leaf(n) -> n\n" +
 		"        Tree.Branch(gs) -> gs |> Iter.map(grove_total) |> Iter.reduce(0, fn acc, x -> acc + x) // t10\n" +
-		"    }\n" +
-		"}\n"
+		"    end\n" +
+		"end\n"
 	formatsKeepingMeaning(t, src, src)
 }

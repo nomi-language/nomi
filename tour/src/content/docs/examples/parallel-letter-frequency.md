@@ -174,33 +174,33 @@ once workers = 4
 /// keyed by the letter in lower case. Each text is counted by its own task,
 /// at most `workers` at once, and the counts are added up when all have
 /// finished.
-pub fn frequency(texts: List<String>) -> Map<String, Int> {
-    counts = concurrent {
+pub fn frequency(texts: List<String>) -> Map<String, Int>
+    counts = concurrent
         texts
         |> Task.spawn_all(letter_counts, max_running: workers)
         |> Task.await_all()
-    }
+    end
 
     Iter.reduce(counts, %{}, &Map.merge_with(&1, &2, Int.add))
-}
+end
 
 /// How often each letter appears in `text`, ignoring case.
-fn letter_counts(text: String) -> Map<String, Int> {
+fn letter_counts(text: String) -> Map<String, Int>
     text
     |> String.lowercase()
     |> String.to_codepoints()
     |> Iter.filter(Codepoint.is_letter)
     |> Iter.map(Codepoint.to_string)
     |> Iter.frequencies()
-}
+end
 
 // FILE: parallel_letter_frequency_test.nomi
-import {
+import
     novel
     parallel_letter_frequency
-}
+end
 
-test "letter frequency" {
+test "letter frequency"
     [
         ("no texts", [], %{}),
         ("one text with one letter", ["a"], %{"a" => 1}),
@@ -249,15 +249,15 @@ test "letter frequency" {
             %{"a" => 50, "b" => 100, "c" => 150},
         ),
     ]
-    |> subtests (description, texts, expected), description {
+    |> subtests (description, texts, expected), description
         assert parallel_letter_frequency.frequency(texts) == expected
-    }
-}
+    end
+end
 
 // Not the canonical case: the canonical "combination of lower- and
 // uppercase letters, punctuation and white space" counts a published
 // passage that is not reproduced here. This text mixes the same things.
-test "combination of lower- and uppercase letters, punctuation and white space" {
+test "combination of lower- and uppercase letters, punctuation and white space"
     text = "The Quick, brown fox -- JUMPS over the lazy dog!\n\tTwice: The quick fox."
 
     assert parallel_letter_frequency.frequency([text]) == %{
@@ -288,7 +288,7 @@ test "combination of lower- and uppercase letters, punctuation and white space" 
         "y" => 1,
         "z" => 1,
     }
-}
+end
 ```
 <!-- expect
 ok letter frequency (12 cases)

@@ -32,7 +32,7 @@ func TestCheck_MapSpread_Accepts(t *testing.T) {
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(mapSpreadDecls + "fn main()\n" + body + "}\n")
+			_, errs := checkSourceWithStdlib(mapSpreadDecls + "fn main()\n" + body + "end\n")
 			if len(errs) != 0 {
 				t.Fatalf("errors = %v, want none", errs)
 			}
@@ -80,7 +80,7 @@ func TestCheck_MapSpread_Refuses(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(mapSpreadDecls + "fn main()\n" + c.body + "}\n")
+			_, errs := checkSourceWithStdlib(mapSpreadDecls + "fn main()\n" + c.body + "end\n")
 			if len(errs) != 1 {
 				t.Fatalf("errors = %v, want exactly %q", errs, c.want)
 			}

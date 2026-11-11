@@ -175,7 +175,7 @@ func TestClosedFilesAreReadOnlyWhenTheirStatChanges(t *testing.T) {
 
 	t.Run("a new file is noticed", func(t *testing.T) {
 		d := openDiskProject(t, old)
-		d.main = strings.Replace(d.main, "    palette\n}", "    palette\n    extra\n}", 1)
+		d.main = strings.Replace(d.main, "    palette\nend", "    palette\n    extra\nend", 1)
 		d.main = strings.Replace(d.main, "${palette.name()}", "${palette.name()} ${extra.more()}", 1)
 		if _, diags := d.edit(); !strings.Contains(diags, "extra") {
 			t.Fatalf("the import of the missing extra is not reported:\n%s", diags)

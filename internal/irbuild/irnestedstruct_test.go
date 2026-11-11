@@ -27,7 +27,7 @@ fn main()
 
   // A `+"`.{.., ...}`"+` at a struct field is that update, written as a spread.
   dbg {..ada, address: {.., city: "NYC"}}
-}
+end
 `, "dbg line 15: {..ada, address: {..bob.address, city: \"NYC\"}} = Person{name: \"Ada\", address: Address{street: \"9 Elm\", city: \"NYC\"}}\n"+
 		"dbg line 18: Struct.update(ada, {address: {.., city: \"NYC\"}}) = Person{name: \"Ada\", address: Address{street: \"1 Main\", city: \"NYC\"}}\n"+
 		"dbg line 21: {..ada, address: {.., city: \"NYC\"}} = Person{name: \"Ada\", address: Address{street: \"1 Main\", city: \"NYC\"}}\n")

@@ -25,12 +25,12 @@ import (
 // and one of them passing proves nothing about the other.
 func TestLiteralSibling_TwoProvidersOfOneHandlerAreRejectedByTheFrontEnd(t *testing.T) {
 	const handler = "impl Literal for Pick\n" +
-		"  fn from_fragments(fragments: List<Fragment<String>>) -> String { _ = fragments;\n    \"iface\"\n  }\n}\n\n"
+		"  fn from_fragments(fragments: List<Fragment<String>>) -> String\n    _ = fragments\n    \"iface\"\n  end\nend\n\n"
 	const inherentRival = "impl Pick\n" +
-		"  pub fn from_fragments(_fragments: List<Fragment<String>>) -> String\n    \"inherent\"\n  end\n}\n"
+		"  pub fn from_fragments(_fragments: List<Fragment<String>>) -> String\n    \"inherent\"\n  end\nend\n"
 	const ifaceRival = "interface Other\n  fn from_fragments(fragments: List<Fragment<String>>) -> Int\nend\n\n" +
 		"impl Other for Pick\n" +
-		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int { _ = fragments;\n    7\n  }\n}\n"
+		"  fn from_fragments(fragments: List<Fragment<String>>) -> Int\n    _ = fragments\n    7\n  end\nend\n"
 	for _, spelling := range []struct {
 		name  string
 		decls string

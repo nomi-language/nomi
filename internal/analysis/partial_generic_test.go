@@ -61,7 +61,7 @@ func TestPartialGeneric_RejectsAMismatchedPartial(t *testing.T) {
 		{`  p: (String) -> (Int, Int) = &pair(1, &1)`, "expected (String) -> (Int, Int), got (Int) -> (Int, Int)"},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(partialGenericDecls + "\nfn main()\n" + tc.src + "\n  _ = 0\n}\n")
+			_, errs := checkSourceWithStdlib(partialGenericDecls + "\nfn main()\n" + tc.src + "\n  _ = 0\nend\n")
 			expectStdlibError(t, errs, tc.want)
 		})
 	}
@@ -104,7 +104,7 @@ func TestPartialGeneric_AFunctionValueThatDoesNotFitNamesTheCapture(t *testing.T
 			"type mismatch: expected (List<List<Int>>) -> Int, got (List<Iter<T>>) -> Int" + hint, "total"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := total + "fn main()\n" + tc.body + "\n}\n"
+			src := total + "fn main()\n" + tc.body + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			expectDiagAt(t, src, errs, tc.want, tc.at)
 		})

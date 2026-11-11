@@ -209,7 +209,7 @@ end
 
 fn main()
     ` + body + `
-}
+end
 `
 }
 

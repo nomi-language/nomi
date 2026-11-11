@@ -36,7 +36,7 @@ func TestReturnOnlySelf_SeededFromTheExpectedTypeIsRecorded(t *testing.T) {
 	}
 	for name, body := range bodies {
 		t.Run(name, func(t *testing.T) {
-			src := "import std::json.{FromJson, Json}\n\nfn read(json: Json) -> Result<Maybe<Int>, Json.ShapeError>\n" + body + "\n}\n"
+			src := "import std::json.{FromJson, Json}\n\nfn read(json: Json) -> Result<Maybe<Int>, Json.ShapeError>\n" + body + "\nend\n"
 			fa, errs := checkSourceWithStdlib(src)
 			expectClean(t, errs)
 			pos, found := analysis.Pos{}, false

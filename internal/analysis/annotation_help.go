@@ -398,7 +398,7 @@ func (c *checker) annotationFor(a, b Type, wrap func(string) string, passes func
 // the function being checked resolves it, or nil when it does not parse or
 // names a type the file cannot.
 func (c *checker) resolveHelpType(s string) Type {
-	nodes, err := parser.Parse(lexer.Lex("fn annotation_help(x: " + s + ") -> Unit {}\n"))
+	nodes, err := parser.Parse(lexer.Lex("fn annotation_help(x: " + s + ") -> Unit end\n"))
 	if err != nil || len(nodes) != 1 {
 		return nil
 	}

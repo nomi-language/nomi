@@ -16,7 +16,7 @@ import (
 func TestBareCall_ABareNameThatIsNotARequirementIsUnaffected(t *testing.T) {
 	const src = "interface Formatted\n" +
 		"  fn label(value: self) -> String\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"struct U\n  name: String\nend\n\n" +
 		"impl Formatted for U\n  fn label(u: U) -> String\n    missing(u)\n  end\nend\n\n" +
 		"fn main()\n  _ = Formatted.label(U{name: \"a\"})\nend\n"

@@ -74,7 +74,7 @@ func TestFixAll_RemoveLikeOrganizeWhenNothingMissing(t *testing.T) {
 	src := "import\n" +
 		"  std::lists.List\n" +
 		"  std::io\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn main()\n    io.print(\"x\")\nend\n"
 	got, ok := runFixAll(t, src)
 	if !ok {
@@ -104,7 +104,7 @@ func TestFixAll_KeepsImportUsedByFileFunction(t *testing.T) {
 		"pub host type Thing\n\n" +
 		"fn one_second(value: Thing) -> Duration\n" +
 		"  Duration.seconds(1)\n" +
-		"}\n"
+		"end\n"
 	if _, ok := runFixAll(t, src); ok {
 		t.Fatal("expected no fixAll action when every import is used")
 	}
@@ -134,11 +134,11 @@ func TestFixAll_RoundTrip(t *testing.T) {
 func TestFixAll_SelfMergeInBlock(t *testing.T) {
 	src := "import\n" +
 		"  std::calendar.Date\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn f(t: Time, d: Date) -> Bool\n" +
 		"  Iter.count([1])\n" +
 		"  True\n" +
-		"}\n"
+		"end\n"
 	got, ok := runFixAll(t, src)
 	if !ok {
 		t.Fatal("expected a fixAll action")
@@ -147,7 +147,7 @@ func TestFixAll_SelfMergeInBlock(t *testing.T) {
 		"fn f(t: Time, d: Date) -> Bool\n" +
 		"  Iter.count([1])\n" +
 		"  True\n" +
-		"}\n"
+		"end\n"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -159,11 +159,11 @@ func TestFixAll_SelfMergeInBlock(t *testing.T) {
 func TestFixAll_AddJoinsExistingBlock(t *testing.T) {
 	src := "import\n" +
 		"    std::duration.Duration\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn main()\n" +
 		"    d = Duration.seconds(1)\n" +
 		"    io.inspect(Duration.as_seconds(d))\n" +
-		"}\n"
+		"end\n"
 	got, ok := runFixAll(t, src)
 	if !ok {
 		t.Fatal("expected a fixAll action")
@@ -171,11 +171,11 @@ func TestFixAll_AddJoinsExistingBlock(t *testing.T) {
 	want := "import\n" +
 		"    std::duration.Duration\n" +
 		"    std::io\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn main()\n" +
 		"    d = Duration.seconds(1)\n" +
 		"    io.inspect(Duration.as_seconds(d))\n" +
-		"}\n"
+		"end\n"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -276,7 +276,7 @@ func TestFixAll_NeverAddsToAReExport(t *testing.T) {
 	src = "pub import\n" +
 		"    std::calendar.Date\n" +
 		"    std::duration.Duration\n" +
-		"}\n\n" +
+		"end\n\n" +
 		"fn main()\n  io.inspect(42)\nend\n"
 	got, ok = runFixAll(t, src)
 	if !ok {

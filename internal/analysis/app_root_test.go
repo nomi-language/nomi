@@ -95,7 +95,7 @@ func TestScopedValuesAcceptBootSignatures(t *testing.T) {
 // argument for a boot with no parameter or a defaulted one, one Startup for a
 // boot that takes one.
 func TestScopedValuesBootLineChecksTheBootsSignature(t *testing.T) {
-	const group = "\ngroup \"g\"\n  boot boot(%s)\n  test \"reads\" { assert MyApp.port >= 0 }\nend"
+	const group = "\ngroup \"g\"\n  boot boot(%s)\n  test \"reads\"\n    assert MyApp.port >= 0\n  end\nend"
 	for _, tc := range []struct{ boot, arg, want string }{
 		{"fn boot() -> Result<MyApp, String>\n    Ok(MyApp{port: 3})\nend", "", ""},
 		{"fn boot(startup: Startup = Startup{}) -> Result<MyApp, String>\n    Ok(MyApp{port: Iter.count(startup.args)})\nend", "", ""},

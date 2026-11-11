@@ -928,7 +928,7 @@ fn far() -> Instant go results.Far
 
 fn main()
   io.print(`+c.call+`)
-}
+end
 `)
 		res, err := Prepare(entryPath)
 		if err != nil {

@@ -173,7 +173,7 @@ func TestTargetTypedStruct_ErrorsNameTheNominalType(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(targetTypedDecls + "fn main()\n" + tc.body + "\n}\n")
+			_, errs := checkSourceWithStdlib(targetTypedDecls + "fn main()\n" + tc.body + "\nend\n")
 			if len(errs) == 0 {
 				t.Fatalf("the front end accepts a wrong target-typed literal; want %q", tc.want)
 			}

@@ -41,7 +41,7 @@ end
 // mapperImpl is an `impl Mapper<T> for Bag<T>` block with the given three
 // functions.
 func mapperImpl(apply, both, pick string) string {
-	return rigidMapperDecls + "impl Mapper<T> for Bag<T>\n" + apply + "\n" + both + "\n" + pick + "}\n"
+	return rigidMapperDecls + "impl Mapper<T> for Bag<T>\n" + apply + "\n" + both + "\n" + pick + "end\n"
 }
 
 const (

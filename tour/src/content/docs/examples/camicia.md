@@ -17,38 +17,38 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// How a game ended: one player holds every card, or the game would go on
 /// for ever.
-pub enum Status {
+pub enum Status
     Finished
     Loop
-}
+end
 
 /// The end of a game: how it ended, how many cards were played and how many
 /// times a player collected the pile.
-pub struct Game {
+pub struct Game
     status: Status
     cards: Int
     tricks: Int
-}
+end
 
 /// The two players. A starts.
-enum Side {
+enum Side
     A
     B
-}
+end
 
 /// Both players' cards, each from the top of the deck down.
-struct Hands {
+struct Hands
     a: List<String>
     b: List<String>
-}
+end
 
 /// Plays a game from the decks `player_a` and `player_b`, each from the top
 /// down. Cards are `"2"` to `"10"`, `"J"`, `"Q"`, `"K"` and `"A"`.
-pub fn simulate_game(player_a: List<String>, player_b: List<String>) -> Game {
+pub fn simulate_game(player_a: List<String>, player_b: List<String>) -> Game
     hands: Hands = {a: player_a, b: player_b}
 
     rounds(hands, leader: .A, seen: %[shape(hands)], cards: 0, tricks: 0)
-}
+end
 
 /// Plays tricks from `hands`, `leader` playing first, until a player holds
 /// every card or the hands take a shape already in `seen`.
@@ -58,19 +58,19 @@ fn rounds(
     seen: Set<(List<String>, List<String>)>,
     cards: Int,
     tricks: Int,
-) -> Game {
+) -> Game
     (collector, pile, hands) = play(hands, turn: leader, pile: [], owed: 0, collector: leader)
     hands = with_hand(hands, collector, [..hand(hands, collector), ..Iter.reverse(pile)])
     cards = cards + Iter.count(pile)
     tricks = tricks + 1
     now = shape(hands)
 
-    case {
+    case
         Iter.is_empty(hand(hands, other(collector))) -> {status: .Finished, cards:, tricks:}
         now in seen -> {status: .Loop, cards:, tricks:}
         _ -> rounds(hands, collector, Set.insert(seen, now), cards, tricks)
-    }
-}
+    end
+end
 
 /// Plays one trick from `turn` on, onto `pile` (newest card first), and
 /// returns who collects the pile, the pile and the hands left. `owed` is
@@ -82,83 +82,82 @@ fn play(
     pile: List<String>,
     owed: Int,
     collector: Side,
-) -> (Side, List<String>, Hands) {
-    case hand(hands, turn) {
+) -> (Side, List<String>, Hands)
+    case hand(hands, turn)
         [] ->
             (other(turn), pile, hands)
 
-        [card, ..rest] -> {
+        [card, ..rest] ->
             hands = with_hand(hands, turn, rest)
             pile = [card, ..pile]
 
-            case {
+            case
                 penalty(card) > 0 -> play(hands, other(turn), pile, penalty(card), turn)
                 owed == 1 -> (collector, pile, hands)
                 owed > 1 -> play(hands, turn, pile, owed - 1, collector)
                 _ -> play(hands, other(turn), pile, 0, collector)
-            }
-        }
-    }
-}
+            end
+    end
+end
 
 /// The cards a payment card makes the other player pay, or 0 for a number
 /// card.
-fn penalty(card: String) -> Int {
-    case card {
+fn penalty(card: String) -> Int
+    case card
         "J" -> 1
         "Q" -> 2
         "K" -> 3
         "A" -> 4
         _ -> 0
-    }
-}
+    end
+end
 
 /// The hands with every number card alike, which is all that decides how
 /// the game goes on.
-fn shape(hands: Hands) -> (List<String>, List<String>) {
+fn shape(hands: Hands) -> (List<String>, List<String>)
     (alike(hands.a), alike(hands.b))
-}
+end
 
 /// `cards` with each number card written `-`.
-fn alike(cards: List<String>) -> List<String> {
+fn alike(cards: List<String>) -> List<String>
     cards
-    |> Iter.map(fn card -> if penalty(card) > 0 { card } else { "-" })
+    |> Iter.map(fn card -> if penalty(card) > 0 then card else "-")
     |> Iter.to_list()
-}
+end
 
-fn other(side: Side) -> Side {
-    case side {
+fn other(side: Side) -> Side
+    case side
         .A -> .B
         .B -> .A
-    }
-}
+    end
+end
 
-fn hand(hands: Hands, side: Side) -> List<String> {
-    case side {
+fn hand(hands: Hands, side: Side) -> List<String>
+    case side
         .A -> hands.a
         .B -> hands.b
-    }
-}
+    end
+end
 
-fn with_hand(hands: Hands, side: Side, cards: List<String>) -> Hands {
-    case side {
+fn with_hand(hands: Hands, side: Side, cards: List<String>) -> Hands
+    case side
         .A -> {..hands, a: cards}
         .B -> {..hands, b: cards}
-    }
-}
+    end
+end
 
 // FILE: camicia_test.nomi
-import {
+import
     camicia
     camicia.Game
-}
+end
 
 /// The cards written in `cards`, top first, separated by spaces or lines.
-fn deck(cards: String) -> List<String> {
+fn deck(cards: String) -> List<String>
     String.words(cards)
-}
+end
 
-test "simulate game" {
+test "simulate game"
     [
         (
             "two cards, one trick",
@@ -337,10 +336,10 @@ test "simulate game" {
             {status: .Loop, cards: 474, tricks: 66},
         ),
     ]
-    |> subtests (description, player_a, player_b, expected), description {
+    |> subtests (description, player_a, player_b, expected), description
         assert camicia.simulate_game(player_a, player_b) == expected
-    }
-}
+    end
+end
 ```
 <!-- expect
 ok simulate game (28 cases)

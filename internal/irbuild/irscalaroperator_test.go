@@ -58,7 +58,7 @@ func TestIRScalarOperator_CheckedFaults(t *testing.T) {
 		{"Divide.divide(1, 0)", "division by zero"},
 	} {
 		t.Run(tc.expression, func(t *testing.T) {
-			verifyIterFault(t, "import std::io\nfn main()\n io.print("+tc.expression+")\n}\n", "line 3: "+tc.fault, "")
+			verifyIterFault(t, "import std::io\nfn main()\n io.print("+tc.expression+")\nend\n", "line 3: "+tc.fault, "")
 		})
 	}
 }

@@ -88,7 +88,9 @@ pub enum %[1]s
   Run (Int) -> Int
 end
 
-fn mk(s: String) -> Result<Int, %[1]s> { Err(%[1]s.Bad(s)) }
+fn mk(s: String) -> Result<Int, %[1]s>
+  Err(%[1]s.Bad(s))
+end
 
 fn main()
   io.print("equal: ${Equatable.equal(mk("a"), mk("b"))}")

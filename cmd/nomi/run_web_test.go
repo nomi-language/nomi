@@ -237,10 +237,10 @@ func TestRunWeb(t *testing.T) {
 	src := t.TempDir()
 	entry := filepath.Join(src, "hello.nomi")
 	program := func(text string) string {
-		return "import\n  std::io\n  words\nend\n\nfn main()\n  io.print(\"" + text + "\")\n  io.print(words.word())\n}\n"
+		return "import\n  std::io\n  words\nend\n\nfn main()\n  io.print(\"" + text + "\")\n  io.print(words.word())\nend\n"
 	}
 	helper := filepath.Join(src, "words.nomi")
-	word := func(text string) string { return "pub fn word() -> String\n  \"" + text + "\"\n}\n" }
+	word := func(text string) string { return "pub fn word() -> String\n  \"" + text + "\"\nend\n" }
 	mustWrite(t, helper, word("a"))
 	mustWrite(t, entry, program("one"))
 
@@ -435,7 +435,7 @@ func TestRunWeb_Static(t *testing.T) {
 	src := t.TempDir()
 	entry := filepath.Join(src, "page.nomi")
 	program := func(text string) string {
-		return "import std::io\n\nfn main()\n  io.print(\"" + text + "\")\n}\n"
+		return "import std::io\n\nfn main()\n  io.print(\"" + text + "\")\nend\n"
 	}
 	mustWrite(t, entry, program("one"))
 	web := filepath.Join(src, "web")

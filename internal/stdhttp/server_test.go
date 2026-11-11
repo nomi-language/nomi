@@ -165,11 +165,11 @@ import std::http_testing
 import std::io.{self, Reader}
 
 fn posted(body: Reader) -> Request
-
+    {
         ..http_testing.request(Method.Post, "/"),
         headers: Headers[("Content-Type", "application/x-www-form-urlencoded")],
         body: Body.Stream(body),
-    end
+    }
 end
 
 fn form(size: Int) -> Request

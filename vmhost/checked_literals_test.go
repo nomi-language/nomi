@@ -18,7 +18,7 @@ func TestCheckedLiteralPosMapsOffsetsToSource(t *testing.T) {
 		"        first ${n}\n" +
 		"        second!\n" +
 		"        \"\"\"\n" +
-		"}\n"
+		"end\n"
 	cases := []struct {
 		name             string
 		site             irbuild.LiteralSite

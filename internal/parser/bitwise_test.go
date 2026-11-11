@@ -78,7 +78,7 @@ func TestNestedTypeArgumentsCloseWithAdjacentAngles(t *testing.T) {
 		"struct Holder",
 		"    m: Map<String, List<List<Int>>>",
 		"    n: List<List<Int>>",
-		"}",
+		"end",
 		"",
 		"fn f(x: Map<String, List<List<Int>>>) -> List<List<List<Int>>>",
 		"    y: List<List<List<Int>>> = Iter.to_list<List<List<Int>>>(x)",
@@ -86,7 +86,7 @@ func TestNestedTypeArgumentsCloseWithAdjacentAngles(t *testing.T) {
 		"    w: Map<String, List<Int>> = Iter.to_map<String, List<Int>>(z)",
 		"    v = w |> Iter.to_list<List<List<Int>>>()",
 		"    v >>> 1",
-		"}",
+		"end",
 		"",
 	}, "\n")
 	if _, err := Parse(lexer.Lex(src)); err != nil {

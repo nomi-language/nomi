@@ -231,7 +231,7 @@ func TestModules_UpdateWithinAMajorVersion(t *testing.T) {
 		return map[string]string{
 			"go.mod":     "module example.com/greet\n\ngo 1.22\n",
 			"nomi.toml":  "[module]\nname = \"greet\"\n",
-			"greet.nomi": "pub fn hello() -> String\n    \"" + v + "\"\n}\n",
+			"greet.nomi": "pub fn hello() -> String\n    \"" + v + "\"\nend\n",
 		}
 	}
 	publishFiles(t, c.proxy, "example.com/greet", "v1.0.0", greet("v1.0.0"))

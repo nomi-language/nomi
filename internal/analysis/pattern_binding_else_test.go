@@ -211,11 +211,11 @@ end`, "19:16: this pattern always matches; remove the else"},
 		"refutable pattern without else": {`fn f(r: Result<(Int, Int), String>) -> Int
     Ok((w, h)) = r
     w * h
-end`, "19:5: this pattern can fail to match a value of type Result<(Int, Int), String>; add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"},
+end`, "19:5: this pattern can fail to match a value of type Result<(Int, Int), String>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"},
 		"variant destructure without else": {`fn f(m: Maybe<Int>) -> Int
     Some(n) = m
     n
-end`, "19:5: this pattern can fail to match a value of type Maybe<Int>; add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"},
+end`, "19:5: this pattern can fail to match a value of type Maybe<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"},
 	} {
 		errs := elseErrors(t, elseDecls+"\n"+tc.body+"\n")
 		found := false
@@ -282,7 +282,7 @@ end
 func TestPatternBinding_RefutableVariantWithoutElse(t *testing.T) {
 	refutable := func(ty string) string {
 		return "this pattern can fail to match a value of type " + ty +
-			"; add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"
+			"; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`"
 	}
 	for name, tc := range map[string]struct {
 		body, at, msg, hint string
