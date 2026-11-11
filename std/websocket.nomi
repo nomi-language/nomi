@@ -103,13 +103,13 @@ impl Display for Error {
     //
     fn to_string(error: Error) -> String {
         case error {
-            .Handshake{status, reason} -> "websocket handshake refused (${status}): ${reason}"
-            .Protocol{code, reason} -> "websocket closed with ${code}: ${reason}"
-            .Closed{code, reason} -> "websocket closed with ${code}: ${reason}"
+            .Handshake{status:, reason:} -> "websocket handshake refused (${status}): ${reason}"
+            .Protocol{code:, reason:} -> "websocket closed with ${code}: ${reason}"
+            .Closed{code:, reason:} -> "websocket closed with ${code}: ${reason}"
             .Timeout -> "websocket idle timeout"
-            .Invalid{reason} -> "websocket: ${reason}"
-            .Network{error} -> "websocket: ${error}"
-            .InvalidUrl{url, reason} -> "websocket url ${url}: ${reason}"
+            .Invalid{reason:} -> "websocket: ${reason}"
+            .Network{error:} -> "websocket: ${error}"
+            .InvalidUrl{url:, reason:} -> "websocket url ${url}: ${reason}"
         }
     }
 }
@@ -168,7 +168,7 @@ impl WebSocket {
                 if Bytes.get(data, 0) |> Maybe.map(Byte.to_int) == Some(1) {
                     text =
                         Bytes.to_string(payload)
-                        |> Result.map_err(fn reason -> Error.Invalid{reason})?
+                        |> Result.map_err(fn reason -> Error.Invalid{reason:})?
 
                     Ok(Some(Message.Text(text)))
                 } else {
@@ -280,7 +280,7 @@ impl WebSocket {
         max_message_size: Int = 1_048_576,
     ) -> WebSocket {
         handle = http_host.ws_open(Connection.handle_of(conn), client, max_message_size, 0, 0)
-        WebSocket{handle, protocol}
+        WebSocket{handle:, protocol:}
     }
 }
 
@@ -352,7 +352,7 @@ pub fn accept(
                     net.nanos(options.idle_timeout),
                 )
 
-                ws = WebSocket{handle, protocol}
+                ws = WebSocket{handle:, protocol:}
                 on_open(ws)
                 _ = WebSocket.close(ws)
             })
@@ -368,7 +368,7 @@ pub fn accept(
 //!
 //! r = http_testing.request(Method.Get, "/")
 //! refute websocket.is_upgrade(r)
-//! assert websocket.is_upgrade(.{..r, headers: Headers[("Upgrade", "WebSocket")]})
+//! assert websocket.is_upgrade({..r, headers: Headers[("Upgrade", "WebSocket")]})
 //
 pub fn is_upgrade(request: Request) -> Bool {
     tokens(request.headers, "Upgrade") |> Iter.any_match(fn t -> String.lowercase(t) == "websocket")
@@ -405,7 +405,7 @@ pub fn is_upgrade(request: Request) -> Bool {
 //!     websocket.connect(Url.parse("ws://${server.url.host}/")!) |> Result.map(fn _ -> Unit)
 //! })
 //!
-//! assert Err(Error.Handshake{status, reason: _}) = refused
+//! assert Err(Error.Handshake{status:, reason: _}) = refused
 //! assert status == Status.not_found
 //! assert websocket.connect(Url`https://example.com`) is Err(Error.InvalidUrl{url: _, reason: _})
 pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<WebSocket, Error> {
@@ -423,14 +423,14 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
     address = net.join_host_port(host, port)
 
     conn = if secure {
-        named = .{
+        named = {
             ..options.tls,
             server_name: Some(Maybe.with_default(options.tls.server_name, host)),
         }
 
-        tls.dial(address, named, options.dial) |> Result.map_err(fn error -> Error.Network{error})?
+        tls.dial(address, named, options.dial) |> Result.map_err(fn error -> Error.Network{error:})?
     } else {
-        net.dial(address, options.dial) |> Result.map_err(fn error -> Error.Network{error})?
+        net.dial(address, options.dial) |> Result.map_err(fn error -> Error.Network{error:})?
     }
 
     Headers(pairs) = options.headers
@@ -454,7 +454,7 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
         chosen -> Some(chosen)
     }
 
-    Ok(WebSocket{handle, protocol})
+    Ok(WebSocket{handle:, protocol:})
 }
 
 /// The key and chosen subprotocol of a handshake `accept` takes, or the
@@ -544,12 +544,12 @@ fn tokens(headers: Headers, name: String) -> List<String> {
 
 fn error_of(parts: List<String>) -> Error {
     case parts {
-        ["Handshake", status, reason] -> Error.Handshake{status: Status(number(status)), reason}
-        ["Protocol", code, reason] -> Error.Protocol{code: number(code), reason}
-        ["Closed", code, reason] -> Error.Closed{code: number(code), reason}
+        ["Handshake", status, reason] -> Error.Handshake{status: Status(number(status)), reason:}
+        ["Protocol", code, reason] -> Error.Protocol{code: number(code), reason:}
+        ["Closed", code, reason] -> Error.Closed{code: number(code), reason:}
         ["Timeout"] -> Error.Timeout
         ["Network", ..rest] -> Error.Network{error: net.Error.from_parts(rest)}
-        ["Invalid", reason] -> Error.Invalid{reason}
+        ["Invalid", reason] -> Error.Invalid{reason:}
         _ -> Error.Invalid{reason: String.join(parts, " ")}
     }
 }

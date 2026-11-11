@@ -21,6 +21,6 @@ fn area(shape: Shape) -> Area {
 }
 
 pub fn describe(size: Int) -> String {
-    Area(a) = area(Shape{kind: .Square, size})
+    Area(a) = area(Shape{kind: .Square, size:})
     "square of area ${a}"
 }

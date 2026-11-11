@@ -160,7 +160,7 @@ impl Literal for Sql {
             }
         })
 
-        Statement{parts, params}
+        Statement{parts:, params:}
     }
 }
 
@@ -215,7 +215,7 @@ impl Statement {
     /// row of a multi-row `INSERT` or any other tuple. No statements is
     /// `()`, which is not SQL, so leave the list out when there is nothing
     /// to list.
-    //! users = [.{email: "ada@example.com", name: "Ada"}, .{email: "bob@example.com", name: "Bob"}]
+    //! users = [{email: "ada@example.com", name: "Ada"}, {email: "bob@example.com", name: "Bob"}]
     //!
     //! rows =
     //!     users
@@ -682,7 +682,7 @@ impl Row {
     /// order.
     pub fn new(query: String, cells: List<(String, Value)>) -> Row {
         Row{
-            query,
+            query:,
             columns: cells |> Iter.map(fn (name, _) -> name) |> Iter.to_list(),
             values: cells |> Iter.map(fn (_, value) -> value) |> Iter.to_list(),
         }
@@ -714,7 +714,7 @@ impl Row {
 
         case found {
             Some((_, value)) -> Ok(value)
-            None -> Err(Error.MissingColumn{query: row.query, column})
+            None -> Err(Error.MissingColumn{query: row.query, column:})
         }
     }
 
@@ -735,7 +735,7 @@ impl Row {
                 Err(
                     Error.ColumnPosition{
                         query: row.query,
-                        position,
+                        position:,
                         count: Iter.count(row.columns),
                     }
                 )
@@ -781,8 +781,8 @@ impl Row {
 // returned expected.
 fn decode_error(row: Row, column: String, value: Value, expected: String) -> Error {
     case value {
-        .Null -> Error.UnexpectedNull{query: row.query, column}
-        _ -> Error.Decode{query: row.query, column, expected, found: Value.kind(value)}
+        .Null -> Error.UnexpectedNull{query: row.query, column:}
+        _ -> Error.Decode{query: row.query, column:, expected:, found: Value.kind(value)}
     }
 }
 
@@ -894,31 +894,31 @@ impl Display for Error {
     //
     fn to_string(e: Error) -> String {
         case e {
-            Error.Connection{message} ->
+            Error.Connection{message:} ->
                 "cannot reach the database: ${message}"
 
-            Error.Constraint{kind, name, table, column} ->
+            Error.Constraint{kind:, name:, table:, column:} ->
                 "${kind} constraint `${name}`${place(table, column)} failed"
 
-            Error.Serialization{message} ->
+            Error.Serialization{message:} ->
                 "the transaction conflicted with another and was rolled back: ${message}"
 
-            Error.Database{code, message} ->
+            Error.Database{code:, message:} ->
                 "database error ${code}: ${message}"
 
-            Error.RowCount{query, expected, found} ->
+            Error.RowCount{query:, expected:, found:} ->
                 "expected ${expected} rows, found ${found}, from `${query}`"
 
-            Error.UnexpectedNull{query, column} ->
+            Error.UnexpectedNull{query:, column:} ->
                 "column `${column}` is NULL, from `${query}`"
 
-            Error.Decode{query, column, expected, found} ->
+            Error.Decode{query:, column:, expected:, found:} ->
                 "column `${column}` holds a ${found} value, not a ${expected}, from `${query}`"
 
-            Error.MissingColumn{query, column} ->
+            Error.MissingColumn{query:, column:} ->
                 "no column named `${column}` in the row from `${query}`"
 
-            Error.ColumnPosition{query, position, count} ->
+            Error.ColumnPosition{query:, position:, count:} ->
                 "no column at position ${position} in a row of ${count} columns from `${query}`"
 
             Error.Finished ->

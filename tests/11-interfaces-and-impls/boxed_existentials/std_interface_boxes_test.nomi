@@ -6,7 +6,7 @@
 import protocols.{Circle, Shape}
 
 fn circle_shape(r: Int) -> Shape {
-    Circle{r}
+    Circle{r:}
 }
 
 fn shown(d: Display) -> String {

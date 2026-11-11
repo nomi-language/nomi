@@ -31,7 +31,7 @@ func TestBootOnly_WorkerNewInAnotherModulesHandlerIsRejectedAtTheCall(t *testing
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String> {
     queue: Queue = Inline.new()
-    Ok(App{context: Context.root(), queue, worker: Worker.new(queue, 1)})
+    Ok(App{context: Context.root(), queue:, worker: Worker.new(queue, 1)})
 }
 
 fn main() {
@@ -62,7 +62,7 @@ func TestBootOnly_AFunctionReachingWorkerNewIsRejectedWhereMainCallsIt(t *testin
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String> {
     queue: Queue = Inline.new()
-    Ok(App{context: Context.root(), queue, worker: Worker.new(queue, 1)})
+    Ok(App{context: Context.root(), queue:, worker: Worker.new(queue, 1)})
 }
 
 fn main() {
@@ -90,7 +90,7 @@ func TestBootOnly_WorkerNewInBootIsAccepted(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("workers") + `fn boot() -> Result<App, String> {
     queue: Queue = Inline.new()
-    Ok(App{context: Context.root(), queue, worker: workers.make(queue)})
+    Ok(App{context: Context.root(), queue:, worker: workers.make(queue)})
 }
 
 fn main() {

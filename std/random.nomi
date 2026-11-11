@@ -53,9 +53,9 @@ derive Equatable for Error
 impl Display for Error {
     fn to_string(e: Error) -> String {
         case e {
-            Error.InvalidWeight{weight} -> "invalid random weight: ${weight}"
+            Error.InvalidWeight{weight:} -> "invalid random weight: ${weight}"
             Error.ZeroWeightTotal -> "random weights must include at least one positive weight"
-            Error.OsEntropy{reason} -> "OS entropy unavailable: ${reason}"
+            Error.OsEntropy{reason:} -> "OS entropy unavailable: ${reason}"
         }
     }
 }
@@ -84,7 +84,7 @@ impl Seed {
     pub fn from_os() -> Result<Seed, Error> {
         case os_state() {
             Ok(state) -> Ok(Seed(state))
-            Err(reason) -> Err(Error.OsEntropy{reason})
+            Err(reason) -> Err(Error.OsEntropy{reason:})
         }
     }
 }

@@ -154,7 +154,7 @@ impl SigningKey {
             .Key(private) -> Checker.Key(PrivateKey.public_key(private))
         }
 
-        VerifyingKey{algorithm: key.algorithm, checker}
+        VerifyingKey{algorithm: key.algorithm, checker:}
     }
 }
 
@@ -342,7 +342,7 @@ pub fn sign_as(claims: ToJson, key: SigningKey) -> String {
 //!
 //! after = Validation{now: Some(Instant.from_seconds(1_300_819_500))}
 //! assert jwt.verify(token, key, after) == Err(JwtError.Expired)
-//! assert jwt.verify(token, key, .{..before, issuer: Some("ann")}) == Err(JwtError.WrongIssuer)
+//! assert jwt.verify(token, key, {..before, issuer: Some("ann")}) == Err(JwtError.WrongIssuer)
 //
 pub fn verify(
     token: String,
@@ -379,7 +379,7 @@ pub fn verify(
 //! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!
 //! token = jwt.sign_as(%{"uid" => 7, "exp" => 2_000_000_000}, key)
 //! now = Some(Instant.from_seconds(1_900_000_000))
-//! claims: Map<String, Int> = jwt.verify_as(token, SigningKey.verifying_key(key), Validation{now})!
+//! claims: Map<String, Int> = jwt.verify_as(token, SigningKey.verifying_key(key), Validation{now:})!
 //! assert Map.get(claims, "uid") == Some(7)
 //
 pub fn verify_as<T>(
@@ -432,12 +432,12 @@ fn kind_check(algorithm: Algorithm, have: KeyKind) -> Result<Unit, String> {
 
 fn keyed(algorithm: Algorithm, key: PrivateKey) -> Result<SigningKey, String> {
     kind_check(algorithm, PrivateKey.kind(key))?
-    Ok(SigningKey{algorithm, signer: Signer.Key(key)})
+    Ok(SigningKey{algorithm:, signer: Signer.Key(key)})
 }
 
 fn public_keyed(algorithm: Algorithm, key: PublicKey) -> Result<VerifyingKey, String> {
     kind_check(algorithm, PublicKey.kind(key))?
-    Ok(VerifyingKey{algorithm, checker: Checker.Key(key)})
+    Ok(VerifyingKey{algorithm:, checker: Checker.Key(key)})
 }
 
 /// A JSON value as a token part: its compact JSON in unpadded base64url.

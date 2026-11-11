@@ -218,7 +218,7 @@ each `@name` is written as `?1`, `?2`, ... in order, the form std/sql's
 | `-> Maybe<T>` | `Result<Maybe<T>, sql.Error>` | `Ok(None)` | `Err(.RowCount)` |
 | `-> List<T>` | `Result<List<T>, sql.Error>` | `Ok([])` | all |
 | `-> Rows<T>` | `Rows<T>`, read with `Rows.fold` | | streamed |
-| none | `Result<List<.{...}>, sql.Error>`, anonymous rows of the columns | `Ok([])` | all |
+| none | `Result<List<{...}>, sql.Error>`, anonymous rows of the columns | `Ok([])` | all |
 | `-> Changed`, the SQL returns no rows | `Result<sqlkit.Changed, sql.Error>`, the number of rows changed | | |
 | `-> Unit`, the SQL returns no rows | `Result<Unit, sql.Error>`, the count ignored | | |
 
@@ -401,7 +401,7 @@ group "the shop" {
 
     test "a user reads back as its row", db {
         id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
-        assert Some(User{id: read_id, email, name}) = queries.user_by_email(db, "ada@example.com")?
+        assert Some(User{id: read_id, email:, name:}) = queries.user_by_email(db, "ada@example.com")?
         assert read_id == id
     }
 }
@@ -430,7 +430,7 @@ pub fn boot(startup: Startup) -> Result<App, Error> {
     db = sqlite.open(path)?
     defer sql.close_quietly(db)
     sqlkit.migrate(db, schema.migrations)?
-    Ok(App{db, context: Context.root()})
+    Ok(App{db:, context: Context.root()})
 }
 
 pub fn sign_up(email: String) -> Result<Int, Error> {

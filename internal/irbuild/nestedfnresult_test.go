@@ -29,7 +29,7 @@ fn main() {
 
     fn pick(n: Int) -> Shape {
         if n > 0 {
-            return Spot{n: n}
+            return Spot{n:}
         }
         Shape.Dot
     }

@@ -49,7 +49,7 @@ derive FromJson for Purse
 
 fn wallet(cents: Int) -> Wallet {
     Wallet{
-        money: Money{cents},
+        money: Money{cents:},
         coin: Coin.Dime,
         cents: Cents(3),
         tally: Tally{n: 4},

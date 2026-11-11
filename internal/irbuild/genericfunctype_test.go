@@ -79,7 +79,7 @@ fn main() {
     Iter.each(fs, fn f -> io.inspect(f(100)))
     io.inspect(first_or([], inc)(7))
     io.inspect(first_or(fs, inc)(7))
-    io.inspect(Iter.map(Ops{fs: fs}.fs, fn f -> f(5)) |> Iter.to_list())
+    io.inspect(Iter.map(Ops{fs:}.fs, fn f -> f(5)) |> Iter.to_list())
     case Holder.Many(fs) {
         .Many(gs) -> io.inspect(Iter.map(gs, fn f -> f(7)) |> Iter.to_list())
     }

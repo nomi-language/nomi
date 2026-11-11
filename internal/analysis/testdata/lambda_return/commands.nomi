@@ -6,8 +6,8 @@ pub enum Command {
 
 pub fn parse(words: List<String>) -> Command {
     case words {
-        ["done", id] -> with_id(id, fn id -> Command.Done{id})
-        ["start", id] -> with_id(id, fn id -> Command.Start{id})
+        ["done", id] -> with_id(id, fn id -> Command.Done{id:})
+        ["start", id] -> with_id(id, fn id -> Command.Start{id:})
         _ -> Command.Unknown{reason: "unknown command"}
     }
 }

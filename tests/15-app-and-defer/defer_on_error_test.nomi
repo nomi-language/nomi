@@ -20,7 +20,7 @@ test "defer on error runs only when the function fails" {
         }
 
         fn connect(name: String) -> Result<Conn, String> {
-          Ok(Conn{name})
+          Ok(Conn{name:})
         }
 
         struct Store {
@@ -35,7 +35,7 @@ test "defer on error runs only when the function fails" {
           conn = connect(name)?
           defer on error close(conn)
           _ = migrate(conn, ok)?
-          Ok(Store{conn})
+          Ok(Store{conn:})
         }
 
         fn guarded(fail: Bool) -> Result<Int, String> {
@@ -95,7 +95,7 @@ test "a question mark before the hand-on leaks the resource" {
         }
 
         fn connect(name: String) -> Result<Conn, String> {
-          Ok(Conn{name})
+          Ok(Conn{name:})
         }
 
         fn ready(conn: Conn) -> Result<Unit, String> {

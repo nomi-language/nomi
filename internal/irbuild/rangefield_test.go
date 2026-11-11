@@ -49,7 +49,7 @@ fn main() {
     sp = Spans{f: 1.0..2.0, s: "a"..="c"}
     io.inspect(%[sp] |> Set.size())
     io.print(case E.A(sp) {
-        E.A(Spans{f, s}) -> "${Debug.inspect(f)} ${Debug.inspect(s)}"
+        E.A(Spans{f:, s:}) -> "${Debug.inspect(f)} ${Debug.inspect(s)}"
         E.B -> "b"
     })
 }

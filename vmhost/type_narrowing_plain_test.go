@@ -69,7 +69,7 @@ fn shape_text(s: Shape) -> String {
     case s {
         .Dot -> "dot"
         .Round(r) -> "round ${r}"
-        .Rect{w} -> "rect ${w}"
+        .Rect{w:} -> "rect ${w}"
         .Wrapped(c) -> "wrapped ${c.radius}"
     }
 }

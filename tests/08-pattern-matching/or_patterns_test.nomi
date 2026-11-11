@@ -25,10 +25,10 @@ struct Reading {
 
 fn size(s: Shape) -> String {
     case s {
-        .Circle{r} or .Square{r} when r > 10.0 -> "big"
-        .Circle{r} or .Square{r} -> "radius ${r}"
+        .Circle{r:} or .Square{r:} when r > 10.0 -> "big"
+        .Circle{r:} or .Square{r:} -> "radius ${r}"
         .Rect{w: 0.0} or .Rect{h: 0.0} or .Point -> "flat"
-        .Rect{w, h} -> "${w} by ${h}"
+        .Rect{w:, h:} -> "${w} by ${h}"
     }
 }
 
@@ -78,7 +78,7 @@ fn off_axis(p: (Int, Int)) -> Int {
 
 fn reading(r: Reading) -> String {
     case r {
-        Reading{kind: .Equilateral or .Isosceles, n} -> "equal sides ${n}"
+        Reading{kind: .Equilateral or .Isosceles, n:} -> "equal sides ${n}"
         Reading{n: 1 or 2} -> "small"
         _ -> "other"
     }
@@ -140,7 +140,7 @@ test "alternatives in each binding position" {
     .L(n) or .R(n) = Side.R(4)
     assert n == 4
 
-    .Circle{r} or .Square{r} = Shape.Square{r: 1.5} else { return }
+    .Circle{r:} or .Square{r:} = Shape.Square{r: 1.5} else { return }
 
     assert r == 1.5
 

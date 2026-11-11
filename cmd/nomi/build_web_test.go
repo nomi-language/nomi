@@ -53,12 +53,12 @@ fn main() {
 }
 
 export fn new_game(word: String) -> Game {
-  Game{word, guesses: []}
+  Game{word:, guesses: []}
 }
 
 export fn guess(game: Game, letter: String) -> Game {
   io.print("guessed ${letter}")
-  .{..game, guesses: [letter, ..game.guesses]}
+  {..game, guesses: [letter, ..game.guesses]}
 }
 
 export fn outcome(game: Game) -> Outcome {
@@ -68,7 +68,7 @@ export fn outcome(game: Game) -> Outcome {
 export fn describe(o: Outcome) -> String {
   case o {
     Outcome.Won -> "won"
-    Outcome.Playing{left} -> "${left} left"
+    Outcome.Playing{left:} -> "${left} left"
   }
 }
 

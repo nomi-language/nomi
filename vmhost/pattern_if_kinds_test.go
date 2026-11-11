@@ -94,7 +94,7 @@ fn string_lit(s: String) -> String {
 }
 
 fn struct_field(p: Point) -> String {
-  if Point{x: 0, y} = p {
+  if Point{x: 0, y:} = p {
     "on axis at ${y}"
   } else {
     "off axis"

@@ -36,7 +36,7 @@ fn positional(s: Shape) -> Int {
 
 fn struct_form(s: Shape) -> Int {
     case s {
-        Shape.Circle{r} -> r
+        Shape.Circle{r:} -> r
         Shape.Line -> 0
     }
 }

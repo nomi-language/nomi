@@ -141,7 +141,7 @@ fn kind(k: db::schema.Kind) -> Int {
   case k {
     db::schema.Kind.Active -> 1
     db::schema.Shape.Circle(r) -> 2
-    db::schema.Post{id, title: t} -> 3
+    db::schema.Post{id:, title: t} -> 3
     _ -> 4
   }
 }

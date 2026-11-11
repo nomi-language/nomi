@@ -144,7 +144,7 @@ enum Wrapped {
 
 fn sum(w: Wrapped) -> Int {
     case w {
-        Wrapped.Pair(Point{x, y}) -> x + y
+        Wrapped.Pair(Point{x:, y:}) -> x + y
         Wrapped.Empty -> 0
     }
 }
@@ -160,7 +160,7 @@ struct Outer {
 
 fn unwrap(o: Outer) -> Int {
     case o {
-        Outer{inner: Inner{v}, tag} -> v + tag
+        Outer{inner: Inner{v:}, tag:} -> v + tag
     }
 }
 
@@ -168,7 +168,7 @@ test "nested struct patterns work inside variants tuples and fields" {
     pair = (Point{x: 5, y: 6}, 10)
 
     pair_sum = case pair {
-        (Point{x, y}, n) -> x + y + n
+        (Point{x:, y:}, n) -> x + y + n
     }
 
     assert sum(Wrapped.Pair(Point{x: 3, y: 4})) == 7

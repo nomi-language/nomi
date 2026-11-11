@@ -59,7 +59,7 @@ pub fn parse(text: String) -> Result<Graph, Error> {
 
     statements = body |> Iter.map(statement) |> Result.collect()?
 
-    empty: Graph = .{nodes: %{}, edges: %{}, attrs: %{}}
+    empty: Graph = {nodes: %{}, edges: %{}, attrs: %{}}
 
     Ok(Iter.reduce(statements, empty, add))
 }
@@ -97,11 +97,11 @@ fn statement(line: String) -> Result<Statement, Error> {
         [name] -> {
             if not is_alphanumeric(name) { return Err(.NodeNameNotAlphanumeric) }
 
-            Ok(.Node{name, attributes})
+            Ok(.Node{name:, attributes:})
         }
 
         words ->
-            Ok(.Edges{names: edge_names(words)?, attributes})
+            Ok(.Edges{names: edge_names(words)?, attributes:})
     }
 }
 
@@ -162,12 +162,12 @@ fn is_alphanumeric(name: String) -> Bool {
 fn add(graph: Graph, statement: Statement) -> Graph {
     case statement {
         .GraphAttributes(attributes) ->
-            .{..graph, attrs: Map.merge(graph.attrs, attributes)}
+            {..graph, attrs: Map.merge(graph.attrs, attributes)}
 
-        .Node{name, attributes} ->
-            .{..graph, nodes: with_attributes(graph.nodes, name, attributes)}
+        .Node{name:, attributes:} ->
+            {..graph, nodes: with_attributes(graph.nodes, name, attributes)}
 
-        .Edges{names, attributes} -> {
+        .Edges{names:, attributes:} -> {
             nodes = Iter.reduce(names, graph.nodes, &with_attributes(&1, &2, %{}))
 
             edges =
@@ -179,7 +179,7 @@ fn add(graph: Graph, statement: Statement) -> Graph {
                     with_attributes(edges, (a, b), attributes)
                 })
 
-            .{..graph, nodes, edges}
+            {..graph, nodes:, edges:}
         }
     }
 }

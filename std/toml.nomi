@@ -306,7 +306,7 @@ impl CheckedLiteral<ToToml, Toml> for Toml {
         if fragment < 0 {
             Ok(Unit)
         } else {
-            Err(LiteralError{fragment, offset, message})
+            Err(LiteralError{fragment:, offset:, message:})
         }
     }
 

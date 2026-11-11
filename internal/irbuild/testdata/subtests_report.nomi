@@ -28,7 +28,7 @@ test "a row ends at its first failed assertion" {
 }
 
 fn all_ordered(points: List<Point>) -> Result<Unit, AssertionFailure> {
-    subtests points, Point{x, y} {
+    subtests points, Point{x:, y:} {
         assert x < y
     }
 

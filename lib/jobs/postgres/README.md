@@ -49,13 +49,13 @@ pub fn boot() -> Result<App, String> {
     db = postgres.pool(url)
     pgjobs.install(db) |> Result.map_err(fn e -> "${e}")?
     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
-    Ok(App{context: Context.root(), db, queue, worker: Worker.new(queue, max_running: 4)})
+    Ok(App{context: Context.root(), db:, queue:, worker: Worker.new(queue, max_running: 4)})
 }
 
 fn publish(post_id: Int) -> Result<Unit, sql.Error> {
     sql.transaction(App.db, fn tx -> {
         _ = Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")?
-        _ = jobs.enqueue(App.queue, tx, notify_job, NotifyArgs{post_id})?
+        _ = jobs.enqueue(App.queue, tx, notify_job, NotifyArgs{post_id:})?
         Ok(Unit)
     })
 }

@@ -491,7 +491,11 @@ group "the shop" {
     test "a user reads back as its row", db {
         id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
 
-        assert Some(User{id: read_id, email, name}) = queries.user_by_email(db, "ada@example.com")?
+        assert Some(User{id: read_id, email:, name:}) = queries.user_by_email(
+            db,
+            "ada@example.com",
+        )?
+
         assert read_id == id
         assert email == "ada@example.com"
         assert name == Some("Ada")
@@ -625,7 +629,7 @@ pub fn set_status(
 
 /// Every user with the number of orders they placed, including those who
 /// placed none.
-pub fn order_counts(conn: sql.Conn) -> Result<List<.{
+pub fn order_counts(conn: sql.Conn) -> Result<List<{
     email: String,
     last_order: Maybe<Int>,
     orders: Int,
@@ -637,7 +641,7 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<.{
         [],
     )
 
-    runtime.list(conn, "order_counts", statement, fn row -> Ok(.{
+    runtime.list(conn, "order_counts", statement, fn row -> Ok({
             email: runtime.text<String>("order_counts", row, 0)?,
             last_order: runtime.value_null<Int>("order_counts", row, 1)?,
             orders: runtime.value<Int>("order_counts", row, 2)?,
@@ -798,7 +802,7 @@ fn boot(Startup) -> Result<App, Error> {
     db = sqlite.open("shop.db")?
     defer sql.close_quietly(db)
     sqlkit.migrate(db, schema.migrations)?
-    Ok(App{db})
+    Ok(App{db:})
 }
 ```
 

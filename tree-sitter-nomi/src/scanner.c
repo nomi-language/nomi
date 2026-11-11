@@ -47,6 +47,9 @@
 //                                pipe stage `|> subtests pattern { ... }`.
 //   TODO_KEYWORD               — the contextual keyword `todo` before its
 //                                reason, `todo "reason"`.
+//   STRUCT_BRACE               — zero-width mark before a `{` that opens an
+//                                anonymous struct, its update or its pattern
+//                                rather than a block (struct_brace_ahead).
 //
 // Each string scanner emits at least one character; if the first character
 // is already a boundary, the scanner returns false and lets the main
@@ -84,6 +87,9 @@ enum TokenType {
     // The contextual keyword `todo` with its reason, emitted only when a
     // string follows it on its line (scan_todo_keyword).
     TODO_KEYWORD,
+    // Zero-width, before a `{` that opens an anonymous struct rather than a
+    // block (struct_brace_ahead).
+    STRUCT_BRACE,
 };
 
 typedef struct {
@@ -96,6 +102,9 @@ typedef struct {
     // the line starts further right.
     bool line_break_before_prompt;
     uint32_t prompt_end_column;
+    // The last external token was the STATEMENT_END before a struct's `{`
+    // that starts its line, so that `{` opens the next statement.
+    bool struct_starts_line;
 } Scanner;
 
 void *tree_sitter_nomi_external_scanner_create(void) {
@@ -113,7 +122,8 @@ unsigned tree_sitter_nomi_external_scanner_serialize(void *payload, char *buffer
     buffer[1] = scanner != NULL && scanner->line_break_before_prompt ? 1 : 0;
     uint32_t column = scanner != NULL ? scanner->prompt_end_column : 0;
     memcpy(&buffer[2], &column, sizeof column);
-    return 2 + sizeof column;
+    buffer[2 + sizeof column] = scanner != NULL && scanner->struct_starts_line ? 1 : 0;
+    return 3 + sizeof column;
 }
 
 void tree_sitter_nomi_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
@@ -125,6 +135,8 @@ void tree_sitter_nomi_external_scanner_deserialize(void *payload, const char *bu
     if (length >= 2 + sizeof scanner->prompt_end_column) {
         memcpy(&scanner->prompt_end_column, &buffer[2], sizeof scanner->prompt_end_column);
     }
+    scanner->struct_starts_line = length >= 3 + sizeof scanner->prompt_end_column &&
+        buffer[2 + sizeof scanner->prompt_end_column] == 1;
 }
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -385,6 +397,245 @@ static bool starts_operand(TSLexer *lexer) {
     return true;
 }
 
+static void skip_brace_expression(TSLexer *lexer);
+static bool struct_brace_ahead(TSLexer *lexer);
+static void skip_quoted(TSLexer *lexer);
+
+// Skip a string whose opening quote is the lookahead, `"..."`, `"""..."""`
+// or a backtick raw string, its interpolations included, so nothing inside
+// it reads as a top-level `,`, `}` or `=` (struct_brace_ahead).
+static void skip_string_literal(TSLexer *lexer) {
+    if (lexer->lookahead == '`') {
+        advance(lexer);
+        bool triple = false;
+        if (lexer->lookahead == '`') {
+            advance(lexer);
+            if (lexer->lookahead != '`') return; // the empty raw string
+            advance(lexer);
+            triple = true;
+        }
+        while (lexer->lookahead != 0) {
+            if (lexer->lookahead == '`') {
+                advance(lexer);
+                if (!triple) return;
+                if (lexer->lookahead == '`') {
+                    advance(lexer);
+                    if (lexer->lookahead == '`') {
+                        advance(lexer);
+                        return;
+                    }
+                }
+                continue;
+            }
+            advance(lexer);
+        }
+        return;
+    }
+    advance(lexer); // the opening `"`
+    bool triple = false;
+    if (lexer->lookahead == '"') {
+        advance(lexer);
+        if (lexer->lookahead != '"') return; // the empty string
+        advance(lexer);
+        triple = true;
+    }
+    while (lexer->lookahead != 0) {
+        int32_t c = lexer->lookahead;
+        if (c == '\\') {
+            advance(lexer);
+            if (lexer->lookahead != 0) advance(lexer);
+            continue;
+        }
+        if (c == '\n' && !triple) return;
+        if (c == '$') {
+            advance(lexer);
+            if (lexer->lookahead == '{') {
+                advance(lexer);
+                skip_brace_expression(lexer);
+            }
+            continue;
+        }
+        if (c == '"') {
+            advance(lexer);
+            if (!triple) return;
+            if (lexer->lookahead == '"') {
+                advance(lexer);
+                if (lexer->lookahead == '"') {
+                    advance(lexer);
+                    return;
+                }
+            }
+            continue;
+        }
+        advance(lexer);
+    }
+}
+
+// Skip to just past the `}` that closes an interpolation, `${...}`, whose
+// `{` the lexer is past.
+static void skip_brace_expression(TSLexer *lexer) {
+    int depth = 0;
+    while (lexer->lookahead != 0) {
+        int32_t c = lexer->lookahead;
+        if (c == '"' || c == '`') {
+            skip_string_literal(lexer);
+            continue;
+        }
+        if (c == '{') depth++;
+        if (c == '}') {
+            if (depth == 0) {
+                advance(lexer);
+                return;
+            }
+            depth--;
+        }
+        advance(lexer);
+    }
+}
+
+// Skip spaces, line breaks and `//` comments. A `//!` prompt is the start
+// of an attached test's line, so only the prompt is skipped.
+static void skip_ws_and_comments(TSLexer *lexer) {
+    for (;;) {
+        while (is_ws(lexer->lookahead)) advance(lexer);
+        if (lexer->lookahead != '/') return;
+        advance(lexer);
+        if (lexer->lookahead != '/') return;
+        advance(lexer);
+        if (lexer->lookahead == '!') {
+            advance(lexer);
+            continue;
+        }
+        while (lexer->lookahead != 0 && lexer->lookahead != '\n') advance(lexer);
+    }
+}
+
+// A `{` at the lookahead where an expression or a pattern starts: an
+// anonymous struct, its update or its pattern when what follows it is `..`,
+// a name and a `,`, or a name and a `:` with no `=` at the top level before
+// the next `,` or `}`; otherwise a block. The top level skips what
+// parentheses, brackets, braces and strings hold, and a type's arguments, a
+// `<` right after a capitalized name to its `>`. The `=` is a binding's
+// alone: `==`, `=>`, `<=`, `>=`, `!=` and `..=` are operators, and so is
+// the `=` of an `if`'s pattern condition. This is the Go parser's
+// braceOpensStruct over characters. It only looks ahead: the
+// caller has marked the end of its token, before the `{`.
+static bool struct_brace_ahead(TSLexer *lexer) {
+    advance(lexer); // the `{`
+    skip_ws_and_comments(lexer);
+    if (lexer->lookahead == '.') {
+        advance(lexer);
+        if (lexer->lookahead != '.') return false;
+        return true;
+    }
+    int32_t first = lexer->lookahead;
+    if (!(first == '_' || (first >= 'a' && first <= 'z'))) return false;
+    unsigned length = 0;
+    while (is_ident_char(lexer->lookahead)) {
+        advance(lexer);
+        length++;
+    }
+    if (first == '_' && length == 1) return false; // `_` is no name
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') advance(lexer);
+    if (lexer->lookahead == ',') return true;
+    if (lexer->lookahead != ':') return false;
+    advance(lexer);
+    if (lexer->lookahead == ':') return false; // `::`, a path
+    int depth = 0, angles = 0;
+    int32_t prev = ':';
+    bool after_type_name = false;
+    // Between a top-level `if` and its body's `{`, an `=` is the pattern
+    // condition's, `{f: if Some(n) = m { n } else { 0 }}`.
+    bool if_head = false;
+    for (;;) {
+        int32_t c = lexer->lookahead;
+        if (c == 0) break;
+        if (c == '"' || c == '`') {
+            skip_string_literal(lexer);
+            prev = '"';
+            after_type_name = false;
+            continue;
+        }
+        if (c == '\'') {
+            skip_quoted(lexer);
+            prev = '\'';
+            after_type_name = false;
+            continue;
+        }
+        if (c == '/') {
+            advance(lexer);
+            if (lexer->lookahead == '/') {
+                advance(lexer);
+                if (lexer->lookahead == '!') {
+                    advance(lexer);
+                } else {
+                    while (lexer->lookahead != 0 && lexer->lookahead != '\n') advance(lexer);
+                }
+            }
+            prev = '/';
+            after_type_name = false;
+            continue;
+        }
+        if (is_ident_char(c)) {
+            bool upper = c >= 'A' && c <= 'Z';
+            bool word_start = !is_ident_char(prev);
+            unsigned length = 0;
+            bool is_if = c == 'i';
+            while (is_ident_char(lexer->lookahead)) {
+                if (length == 1 && lexer->lookahead != 'f') is_if = false;
+                advance(lexer);
+                length++;
+            }
+            if (word_start && is_if && length == 2 && depth == 0) if_head = true;
+            after_type_name = word_start && upper;
+            prev = 'a';
+            continue;
+        }
+        bool type_name = after_type_name;
+        after_type_name = false;
+        advance(lexer);
+        switch (c) {
+        case '{':
+            if (depth == 0) if_head = false;
+            depth++;
+            break;
+        case '(':
+        case '[':
+            depth++;
+            break;
+        case ')':
+        case ']':
+            depth--;
+            break;
+        case '}':
+            if (depth == 0 && angles == 0) return true;
+            depth--;
+            break;
+        case '<':
+            if (type_name) angles++;
+            break;
+        case '>':
+            if (angles > 0 && prev != '-' && prev != '=') angles--;
+            break;
+        case ',':
+            if (depth == 0 && angles == 0) return true;
+            break;
+        case '=':
+            if (prev == '<' || prev == '>' || prev == '!' || prev == '=' || prev == '.') break;
+            if (lexer->lookahead == '=' || lexer->lookahead == '>') {
+                advance(lexer);
+                c = 'x';
+                break;
+            }
+            if (depth == 0 && angles == 0 && !if_head) return false;
+            break;
+        }
+        if (depth < 0) break;
+        prev = c;
+    }
+    return true;
+}
+
 // Skip a `"..."` or `'.'` literal whose opening quote is the lookahead, so a
 // comma inside it is not read as the comma that ends the rows of `subtests`.
 static void skip_quoted(TSLexer *lexer) {
@@ -469,10 +720,9 @@ static bool scan_subtests_stage_keyword(TSLexer *lexer) {
     int32_t c = lexer->lookahead;
     bool pattern = is_ident_char(c) || c == '[' || c == '(' || c == '#' ||
         c == '%' || c == '"' || c == '\'' || c == '`';
-    if (c == '.') {
-        // A struct pattern, `.{a, b}`.
-        advance(lexer);
-        pattern = lexer->lookahead == '{';
+    if (c == '{') {
+        // A struct pattern, `{a:, b:}`, by struct_brace_ahead's rule.
+        pattern = struct_brace_ahead(lexer);
     }
     if (!pattern) return false;
     lexer->result_symbol = SUBTESTS_STAGE_KEYWORD;
@@ -598,6 +848,8 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
     bool line_break = scanner != NULL && scanner->line_break_before_prompt &&
         lexer->get_column(lexer) == scanner->prompt_end_column;
     if (scanner != NULL) scanner->line_break_before_prompt = false;
+    bool struct_starts_line = scanner != NULL && scanner->struct_starts_line;
+    if (scanner != NULL) scanner->struct_starts_line = false;
     unsigned newlines = 0;
     while (is_ws(lexer->lookahead)) {
         if (lexer->lookahead == '\n' || lexer->lookahead == '\r') newlines++;
@@ -636,6 +888,21 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
         return true;
     }
 
+    // A `{` that starts its line and opens an anonymous struct, as in a
+    // destructure `{x:, y:} = p`, starts a statement of its own: the line
+    // break before it ends the statement in progress.
+    if (valid_symbols[STATEMENT_END] && line_break && lexer->lookahead == '{') {
+        lexer->mark_end(lexer);
+        if (struct_brace_ahead(lexer)) {
+            lexer->result_symbol = STATEMENT_END;
+            if (scanner != NULL) scanner->struct_starts_line = true;
+            return true;
+        }
+        if (!valid_symbols[NEWLINE_BRACE]) return false;
+        lexer->result_symbol = NEWLINE_BRACE;
+        return true;
+    }
+
     // A `{` that starts its line, after a statement that may end there: a
     // block statement, or, after a declaration's signature, its body. Only
     // here may a block follow a statement without a separator, so a name
@@ -643,7 +910,8 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
     // block.
     if (valid_symbols[NEWLINE_BRACE] && line_break && lexer->lookahead == '{') {
         lexer->mark_end(lexer);
-        lexer->result_symbol = NEWLINE_BRACE;
+        lexer->result_symbol =
+            valid_symbols[STRUCT_BRACE] && struct_brace_ahead(lexer) ? STRUCT_BRACE : NEWLINE_BRACE;
         return true;
     }
 
@@ -674,6 +942,17 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
         lexer->mark_end(lexer);
         if (!starts_operand(lexer)) return false;
         lexer->result_symbol = SAME_LINE;
+        return true;
+    }
+
+    // A struct opens where a value starts. Where a statement or an arm may
+    // end, one starts only on a line of its own: a `{` on the line, as in
+    // `_ -> Command.Unknown{reason: "x"}`, goes on the expression before it.
+    if (valid_symbols[STRUCT_BRACE] && lexer->lookahead == '{' &&
+        !(valid_symbols[STATEMENT_END] && !line_break && !struct_starts_line)) {
+        lexer->mark_end(lexer);
+        if (!struct_brace_ahead(lexer)) return false;
+        lexer->result_symbol = STRUCT_BRACE;
         return true;
     }
     return false;

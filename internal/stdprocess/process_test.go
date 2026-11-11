@@ -153,7 +153,7 @@ fn main() -> Result<Unit, Error> {
 	fakeSrc := conformanceImports + "    std::process_testing.{self, Answer}\n}\n" + fmt.Sprintf(`
 fn main() -> Result<Unit, Error> {
     helper = %q
-    a = fn args: List<String>, stdout: String -> Answer{program: helper, args: Some(["nomi-process-helper", ..args]), stdout}
+    a = fn args: List<String>, stdout: String -> Answer{program: helper, args: Some(["nomi-process-helper", ..args]), stdout:}
 
     answers = [
         a(["echo", "a b", "*"], "a b\n*\n"),

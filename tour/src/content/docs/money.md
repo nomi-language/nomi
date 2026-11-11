@@ -29,7 +29,7 @@ fn main() {
 
     cents = 1999
     amount = Int.to_decimal(cents) / 100d
-    dbg Money{amount, currency: Currency`USD`} == price
+    dbg Money{amount:, currency: Currency`USD`} == price
 }
 
 ```
@@ -37,7 +37,7 @@ fn main() {
 19.99 USD
 dbg line 10: price.amount = 19.99d
 dbg line 11: price.currency = Currency`USD`
-dbg line 15: Money{amount, currency: Currency`USD`} == price = True
+dbg line 15: Money{amount:, currency: Currency`USD`} == price = True
 -->
 
 The compiler checks a `Money` literal, so a missing currency, an unknown
@@ -139,7 +139,7 @@ import {
 
 fn main() {
     total = Money`10.00 USD`
-    third = .{..total, amount: total.amount |> Decimal.divide(3d, 6, .HalfEven)}
+    third = {..total, amount: total.amount |> Decimal.divide(3d, 6, .HalfEven)}
     io.print(third)
     io.print(Money.round(third))
 

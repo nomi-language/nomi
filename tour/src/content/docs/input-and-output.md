@@ -24,14 +24,14 @@ fn main() {
     io.print("hello")
     io.write("no newline, ")
     io.write("so this continues the line\n")
-    io.inspect(.{name: "Ada", langs: ["en", "fr"]})
+    io.inspect({name: "Ada", langs: ["en", "fr"]})
     io.print((1, "x"))
 }
 ```
 <!-- expect
 hello
 no newline, so this continues the line
-.{langs: ["en", "fr"], name: "Ada"}
+{langs: ["en", "fr"], name: "Ada"}
 (1, x)
 -->
 

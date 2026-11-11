@@ -8,7 +8,7 @@ import {
 }
 
 fn circle_shape(r: Int) -> Shape {
-    Circle{r}
+    Circle{r:}
 }
 
 test "two values of one struct type compare by its fields" {
@@ -64,7 +64,7 @@ test "an embeds enum's value is unequal to its embedded struct's" {
 }
 
 fn circle_glyph(r: Int) -> Glyph {
-    Circle{r}
+    Circle{r:}
 }
 
 test "an embeds enum's hand-written Equatable decides for its values" {

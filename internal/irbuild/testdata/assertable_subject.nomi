@@ -94,7 +94,7 @@ impl Assertable for Silent {
 }
 
 fn equals(actual: Int, expected: Int) -> Equals {
-    Equals{actual, expected}
+    Equals{actual:, expected:}
 }
 
 // `assert` and `refute` over an Assertable, reached as VALUES so the failure can

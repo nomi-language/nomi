@@ -14,7 +14,7 @@ something gives you a new collection, and the original stays as it was.
 Collections that work this way are called persistent.
 
 A collection literal starts with a symbol that says its shape. `#` marks a
-vector, `#[1, 2]`, as `.` marks a struct with no name, `.{x: 1}` ([Structs,
+vector, `#[1, 2]`, as `.` marks a struct with no name, `{x: 1}` ([Structs,
 Enums and Distinct Types](/structs-enums-distinct/)). `%` marks the shapes that
 find a value by hashing it: a map `%{"a" => 1}` and a set `%[1, 2]`. A list,
 the commonest collection, has no symbol: `[1, 2]`, and a tuple is its

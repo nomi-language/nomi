@@ -49,7 +49,7 @@ fn name(s: Shape) -> String {
 
 fn plain(value: Shape) -> String {
     case value {
-        .Circle{radius} -> "${take(value)} r=${radius}"
+        .Circle{radius:} -> "${take(value)} r=${radius}"
         .Tag(_) -> tag_text(value)
         .Point -> name(value)
     }

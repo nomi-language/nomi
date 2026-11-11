@@ -76,7 +76,7 @@ fn map_value(m: Map<String, String>) -> String {
 
 fn field(r: Req) -> String {
   case r {
-    Req{path: "/v1/" + rest, n} -> "v1 ${rest} ${n}"
+    Req{path: "/v1/" + rest, n:} -> "v1 ${rest} ${n}"
     _ -> "field miss"
   }
 }

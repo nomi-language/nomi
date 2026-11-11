@@ -670,7 +670,7 @@ func displayValueTypeWithReceiver(t analysis.Type, receiver string) string {
 		for i, f := range v.Fields {
 			parts[i] = f.Name + ": " + displayValueTypeWithReceiver(f.Type, receiver)
 		}
-		return ".{" + strings.Join(parts, ", ") + "}"
+		return "{" + strings.Join(parts, ", ") + "}"
 	default:
 		return t.String()
 	}
@@ -1088,7 +1088,7 @@ func renderTypeExprSubstitutingSelf(te ast.TypeExpr, receiver string) string {
 }
 
 // ParamDisplayName renders a parameter's surface name for a signature: the
-// destructuring pattern (`Dur(x)`, `Point{x, y}`) when the param destructures,
+// destructuring pattern (`Dur(x)`, `Point{x:, y:}`) when the param destructures,
 // otherwise the plain name. Destructure params carry a synthetic `__destr_*`
 // Name (a binding slot) that must never reach hover.
 func ParamDisplayName(p ast.Param) string {
@@ -1153,8 +1153,6 @@ func renderParamPattern(n ast.Node) string {
 		var b strings.Builder
 		if p.TypeName != nil {
 			b.WriteString(p.TypeName.TypeString())
-		} else {
-			b.WriteString(".")
 		}
 		b.WriteString("{")
 		for i, f := range p.Fields {
@@ -1167,7 +1165,7 @@ func renderParamPattern(n ast.Node) string {
 			case f.Binding != "" && f.Binding != f.Name:
 				b.WriteString(f.Name + ": " + f.Binding)
 			default:
-				b.WriteString(f.Name)
+				b.WriteString(f.Name + ":")
 			}
 		}
 		b.WriteString("}")

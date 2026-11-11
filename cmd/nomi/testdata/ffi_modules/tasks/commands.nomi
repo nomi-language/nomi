@@ -88,22 +88,22 @@ pub fn run(
         Command.Help ->
             Ok((tasks, help))
 
-        Command.Add{title} -> {
-            task = Task{id: next_id(tasks), title, created: Clock.now(clock)}
+        Command.Add{title:} -> {
+            task = Task{id: next_id(tasks), title:, created: Clock.now(clock)}
             Store.save(store, task)?
             Ok((Map.put(tasks, task.id, task), ["added ${Task.render(task)}"]))
         }
 
-        Command.List{status} ->
+        Command.List{status:} ->
             Ok((tasks, list(tasks, status)))
 
-        Command.Mark{id, status} -> {
-            task = .{..find(tasks, id)?, status}
+        Command.Mark{id:, status:} -> {
+            task = {..find(tasks, id)?, status:}
             Store.save(store, task)?
             Ok((Map.put(tasks, id, task), [Task.render(task)]))
         }
 
-        Command.Delete{id} -> {
+        Command.Delete{id:} -> {
             task = find(tasks, id)?
             Store.delete(store, id)?
             Ok((Map.remove(tasks, id), ["deleted ${Task.render(task)}"]))

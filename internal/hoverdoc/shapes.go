@@ -19,7 +19,7 @@ import (
 // punctuation no symbol covers. SyntaxAt answers there: every position of a
 // literal's head (the symbol, the name and the opening bracket) and its
 // closing bracket, the `..` of a pattern's `..rest` and of a literal's
-// spread (`.{..alice, age: 31}`, `[..xs, 1]`), the `.` and `(` of a
+// spread (`{..alice, age: 31}`, `[..xs, 1]`), the `.` and `(` of a
 // variant, and both characters of a pipe's `|>`. An element, key, field or
 // value inside, and a spread's head, answers as it always did, since none
 // of those positions is one SyntaxAt claims.
@@ -136,7 +136,7 @@ func spanSize(sp ast.Span) int {
 func (s *shapeSearch) visit(n ast.Node) {
 	switch n := n.(type) {
 	case *ast.StructLit:
-		s.shape(n, n.Line, n.Col, n.TypeName, false, func() string { return s.structLit(n) })
+		s.shape(n, n.Line, n.Col, n.TypeName, n.TypeName == nil, func() string { return s.structLit(n) })
 		s.structSpread(n)
 	case *ast.ListLit:
 		s.shape(n, n.Line, n.Col, n.TypeName, true, func() string { return s.collectionLit(n, n.TypeName) })
@@ -172,7 +172,7 @@ func (s *shapeSearch) visit(n ast.Node) {
 	case *ast.MapPattern:
 		s.shape(n, n.Line, n.Col, n.TypeName, false, func() string { return s.pattern(n) })
 	case *ast.StructPattern:
-		s.shape(n, n.Line, n.Col, n.TypeName, false, func() string { return s.pattern(n) })
+		s.shape(n, n.Line, n.Col, n.TypeName, n.TypeName == nil, func() string { return s.pattern(n) })
 	case *ast.TuplePattern:
 		if !n.Flat {
 			s.shape(n, n.Line, n.Col, nil, true, func() string { return s.pattern(n) })
@@ -224,8 +224,9 @@ func (s *shapeSearch) visit(n ast.Node) {
 
 // shape claims a literal's or pattern's head and closing bracket. The head
 // runs from the symbol at (line, col) through the opening bracket: right
-// after the type name when there is one, at col for a list (whose bracket is
-// its first character), and after the one-character symbol otherwise.
+// after the type name when there is one, at col for a list or an anonymous
+// struct (whose bracket is its first character), and after the
+// one-character symbol otherwise.
 func (s *shapeSearch) shape(n ast.Node, line, col int, name ast.TypeExpr, bracketFirst bool, render func() string) {
 	sp := spanOf(n)
 	if sp.IsZero() {
@@ -372,7 +373,7 @@ func shapeWord(t string) string {
 	switch {
 	case isTupleType(t):
 		return "tuple " + t
-	case strings.HasPrefix(t, ".{"):
+	case strings.HasPrefix(t, "{"):
 		return "anonymous struct " + t
 	}
 	return t
@@ -442,7 +443,7 @@ func (s *shapeSearch) structLit(n *ast.StructLit) string {
 	return fence(shapeWord(displayValueType(ty)))
 }
 
-// targetStruct is the hover of a `.{` that builds the struct st because the
+// targetStruct is the hover of a `{` that builds the struct st because the
 // position expected it: the struct, said to come from the expected type,
 // and its doc. A generic struct leads with its instantiation.
 func targetStruct(fa *analysis.FileAnalysis, st *analysis.StructType, pos analysis.Pos) string {

@@ -26,7 +26,7 @@ impl Rational {
     /// reduction divides by it.
     pub fn new(numerator: Int, denominator: Int) -> Rational {
         common = Int.gcd(numerator, denominator) * Int.sign(denominator)
-        .{numerator: numerator / common, denominator: denominator / common}
+        {numerator: numerator / common, denominator: denominator / common}
     }
 
     pub fn numerator(r: Rational) -> Int {
@@ -38,7 +38,7 @@ impl Rational {
     }
 
     pub fn abs(r: Rational) -> Rational {
-        .{..r, numerator: Int.abs(r.numerator)}
+        {..r, numerator: Int.abs(r.numerator)}
     }
 
     /// `r` to the power `exponent`. A negative exponent raises the

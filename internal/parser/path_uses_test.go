@@ -20,7 +20,7 @@ func TestNotePathUses(t *testing.T) {
 
 fn show(u: admin::users.Row) -> String {
     case u {
-        admin::users.Row{name} -> "${admin::reports::daily.show()}${name}"
+        admin::users.Row{name:} -> "${admin::reports::daily.show()}${name}"
     }
 }
 

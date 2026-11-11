@@ -21,7 +21,7 @@ struct Config {
 fn boot(startup: Startup) -> Result<Config, String> {
   store = Map.get(startup.env, "STORE") |> Maybe.with_default("none")
   io.print("booting ${store}")
-  Ok(Config{store: store})
+  Ok(Config{store:})
 }
 
 fn main() {}

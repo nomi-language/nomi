@@ -962,3 +962,46 @@ func TestLSPSurvivesTypingPathologicalShapes(t *testing.T) {
 		},
 	}, quickPlan)
 }
+
+// TestLSPSurvivesTypingBraceStructs types a `{` that is a struct or a block
+// by what follows it (spec §3 *Braces*): `{a: ` reads as a struct until the
+// `= 1` of `{a: Int = 1` makes it a block, and a punned field or argument,
+// `a:`, is a struct's or a call's until its `,` or close.
+func TestLSPSurvivesTypingBraceStructs(t *testing.T) {
+	runTyping(t, []typingSeed{
+		{
+			name: "brace structs",
+			files: map[string]string{"main.nomi": `import std::io
+
+struct P {
+    a: Int
+    b: Int
+}
+
+fn show(p: {a: Int, b: Int}, label: String) -> String {
+    "${label} ${p.a} ${p.b}"
+}
+
+fn main() {
+    total = {a: Int = 1
+        a + 1
+    }
+    a = total
+    b = 2
+    p = P{a:, b:}
+    q = {a:, b: 3}
+    {a: x, b:} = q
+    io.print("${x} ${b}")
+    label = "q"
+    io.print(show({..q, a: x}, label:))
+    io.print(case p {
+        P{a:, b: 2} -> "two ${a}"
+        _ -> "other"
+    })
+    dbg {a}
+}
+`},
+			open: "main.nomi",
+		},
+	}, quickPlan)
+}

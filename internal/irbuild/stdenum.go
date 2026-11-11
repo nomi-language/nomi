@@ -1483,7 +1483,7 @@ func (g *gen) stdEnumOwns(owner string, d *typeDef) bool {
 	if j, anchored := g.stdEnumByName[owner]; anchored {
 		return i == j
 	}
-	// `random.Error.OsEntropy{reason}`: the enum named through its module's
+	// `random.Error.OsEntropy{reason:}`: the enum named through its module's
 	// qualifier, which binds no bare name here.
 	return strings.Contains(owner, ".") && g.qualifiedStdDef(owner) == d
 }

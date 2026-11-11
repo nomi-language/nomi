@@ -37,7 +37,7 @@ fn main() {
     .Nothing -> io.print("none")
   }
   case pick(True, Opt.Nothing, Opt.Has(Pt{x: 3, y: 4})) {
-    .Has(Pt{x, y}) -> io.print("struct ${x} ${y}")
+    .Has(Pt{x:, y:}) -> io.print("struct ${x} ${y}")
     .Nothing -> io.print("none")
   }
   case pick(True, Opt.Nothing, Opt.Has([1, 2, 3])) {
@@ -46,7 +46,7 @@ fn main() {
     .Nothing -> io.print("none")
   }
   case pick(True, Opt.Nothing, Opt.Has(Shape.Rect{w: 5, h: 6})) {
-    .Has(.Rect{w, h}) -> io.print("struct variant ${w} ${h}")
+    .Has(.Rect{w:, h:}) -> io.print("struct variant ${w} ${h}")
     .Has(.Circle(r)) -> io.print("circle ${r}")
     .Nothing -> io.print("none")
   }

@@ -107,7 +107,7 @@ const (
 	// unboundedly many Go types. See collections.go.
 	tagList
 	tagTuple
-	// tagAnonStruct is `.{x: Int, y: String}` — a RECORD, structural like the
+	// tagAnonStruct is `{x: Int, y: String}` — a RECORD, structural like the
 	// tuple beside it and canonicalized by field name rather than by position.
 	// Its identity is the interned *compKind, which additionally carries the
 	// field NAMES: a tuple's components are addressed by index and a record's

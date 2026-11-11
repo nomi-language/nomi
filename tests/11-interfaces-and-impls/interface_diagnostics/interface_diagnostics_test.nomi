@@ -83,7 +83,7 @@ test "duplicate type-owned functions report coherence diagnostics" {
 
                 impl Cookie {
                   pub fn new(flavor: String) -> Cookie {
-                    Cookie{flavor: flavor}
+                    Cookie{flavor:}
                   }
 
                   pub fn new(other: String) -> Cookie {

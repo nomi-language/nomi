@@ -70,7 +70,7 @@ fn scan(text: String, chars: Vector<String>, i: Int, acc: List<Token>) -> List<T
 
         Some(c) -> {
             (kind, end) = token_at(chars, i, c)
-            token = Token{kind, text: String.slice(text, i, end), start: i, end}
+            token = Token{kind:, text: String.slice(text, i, end), start: i, end:}
             scan(text, chars, end, [token, ..acc])
         }
     }
@@ -171,7 +171,7 @@ pub struct Override {
 //!     ("n", Some(False), Some("Int"))
 //! )
 //!
-//! assert sqltext.override(.{..t, text: "\"n\""}) == None
+//! assert sqltext.override({..t, text: "\"n\""}) == None
 //
 pub fn override(token: Token) -> Maybe<Override> {
     if token.kind != Kind.Quoted { return None }
@@ -193,7 +193,7 @@ pub fn override(token: Token) -> Maybe<Override> {
     if nullable == None and type_text == None {
         None
     } else {
-        Some(Override{column, nullable, type_text, token})
+        Some(Override{column:, nullable:, type_text:, token:})
     }
 }
 

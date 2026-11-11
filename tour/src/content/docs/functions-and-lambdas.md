@@ -100,7 +100,7 @@ dbg line 12: xs |> Iter.map(&"id ${&1}") |> Iter.to_list() = ["id 1", "id 2", "i
 A capture writes a small function in place: `&`, then the function's body.
 `&1` is its first parameter, `&2` its second. `&(&1 > 1)` is `fn x -> x >
 1`, `&(&1 * 2 + 1)` is `fn x -> x * 2 + 1`, `&Point{x: &1, y: 0}` is
-`fn x -> Point{x: x, y: 0}`, and `&"id ${&1}"` is `fn x -> "id ${x}"`.
+`fn x -> Point{x:, y: 0}`, and `&"id ${&1}"` is `fn x -> "id ${x}"`.
 
 `Iter.filter` and `Iter.map` work on any collection, and `Iter.to_list`
 collects the result into a list. [Collections](/collections/) covers them.
@@ -293,7 +293,7 @@ fn subtract(Dur(a), Dur(b)) -> Dur {
     Dur(a - b)
 }
 
-fn sum_point(Point{x, y}) -> Int {
+fn sum_point(Point{x:, y:}) -> Int {
     x + y
 }
 
@@ -323,7 +323,7 @@ The pattern must match every possible value of its type. Patterns like that
 are called irrefutable. Tuples, structs, distinct types such as `Dur`, and
 enums with one variant all qualify.
 
-When the pattern names a type, as `Dur(a)` and `Point{x, y}` do, you don't
+When the pattern names a type, as `Dur(a)` and `Point{x:, y:}` do, you don't
 write the type again. A tuple or an anonymous struct pattern names no type,
 so it needs one, as in `(a, b): (Int, Int)`.
 

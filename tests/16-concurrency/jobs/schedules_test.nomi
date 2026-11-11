@@ -42,7 +42,7 @@ fn stepped(schedule: Schedule, from: Instant, every: Duration, steps: Int) -> Li
 }
 
 fn hourly(missed: Missed = Missed.RunLatest) -> Schedule {
-    Schedule.every("hourly", Duration.hours(1), tick_job, 0, missed: missed)
+    Schedule.every("hourly", Duration.hours(1), tick_job, 0, missed:)
 }
 
 fn new_york(cron: Cron) -> Schedule {

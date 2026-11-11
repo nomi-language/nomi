@@ -9,11 +9,11 @@ pub struct Admin {
 }
 
 pub fn user(name: String) -> User {
-    User{name}
+    User{name:}
 }
 
 pub fn admin(name: String) -> Admin {
-    Admin{name}
+    Admin{name:}
 }
 
 impl Debug for User {

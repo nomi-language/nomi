@@ -32,7 +32,7 @@ impl Iter for Stepped<T, S> where T: Comparable {
 }
 
 fn stepped<T, S>(start: T, by: S) -> Iter<T> where T: Comparable {
-    Stepped{start, by}
+    Stepped{start:, by:}
 }
 
 fn total<C>(c: C) -> Int where C: Iter<Int> {

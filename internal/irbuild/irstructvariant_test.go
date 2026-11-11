@@ -37,7 +37,7 @@ func TestIRStructVariant_TourDotArea(t *testing.T) {
 fn area(s: Shape) -> Float {
   case s {
     .Circle(r) -> r * r * 3.14159
-    .Rectangle{width, height} -> width * height
+    .Rectangle{width:, height:} -> width * height
   }
 }
 
@@ -65,14 +65,14 @@ enum Event {
 }
 fn describe(e: Event) -> String {
   case e {
-    Event.Move{tag, dx: horizontal} -> "${tag}:${horizontal}"
-    .Say{text} -> text
+    Event.Move{tag:, dx: horizontal} -> "${tag}:${horizontal}"
+    .Say{text:} -> text
     _ -> "idle"
   }
 }
 fn total(e: Event) -> Int {
   case e {
-    .Move{dy, dx} -> dx + dy
+    .Move{dy:, dx:} -> dx + dy
     _ -> 0
   }
 }

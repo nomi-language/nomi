@@ -92,21 +92,21 @@ impl Display for Error {
     //
     fn to_string(e: Error) -> String {
         case e {
-            Error.Malformed{text} ->
+            Error.Malformed{text:} ->
                 "`${text}` is not an amount and a currency: write the amount, one space and the currency, as Money`12.50 EUR`"
 
-            Error.Amount{text} ->
+            Error.Amount{text:} ->
                 "`${text}` is not an amount: write digits with an optional sign and decimal point, as Money`-12.50 EUR`"
 
-            Error.NoCurrency{amount} ->
+            Error.NoCurrency{amount:} ->
                 "`${amount}` has no currency: write the amount, one space and the currency, as Money`${amount} EUR`"
 
-            Error.NotACurrency{amount, error} ->
+            Error.NotACurrency{amount:, error:} ->
                 case error {
-                    currency.Error.IsoCode{code} ->
+                    currency.Error.IsoCode{code:} ->
                         "`${code}` is an ISO 4217 currency, whose minor digits CLDR gives: write Money`${amount} ${code}`"
 
-                    currency.Error.NotIso{code} ->
+                    currency.Error.NotIso{code:} ->
                         "`${code}` is not an ISO 4217 currency: a custom currency names its minor digits, as Money`${amount} ${code}:2`"
 
                     other ->
@@ -315,7 +315,7 @@ impl Money {
         lenient: Bool = False,
     ) -> Result<Money, NumberParseError> {
         amount = money_format.parse(text, locale, currency, lenient)?
-        Ok(Money{amount, currency})
+        Ok(Money{amount:, currency:})
     }
 
     /// The amount split into `n` parts that sum to it exactly and differ by
@@ -382,7 +382,7 @@ impl Money {
     // Each amount of `amounts` in `currency`.
     fn all_in(amounts: List<Decimal>, currency: Currency) -> List<Money> {
         amounts
-        |> Iter.map(fn amount -> Money{amount, currency})
+        |> Iter.map(fn amount -> Money{amount:, currency:})
         |> Iter.to_list()
     }
 
@@ -502,7 +502,7 @@ impl Literal for Money {
             [text] ->
                 case String.to_decimal(text) {
                     Some(_) -> Err(Error.NoCurrency{amount: text})
-                    None -> Err(Error.Malformed{text})
+                    None -> Err(Error.Malformed{text:})
                 }
 
             [amount_text, code] when amount_text != "" and code != "" -> {
@@ -512,8 +512,8 @@ impl Literal for Money {
                 }
 
                 case Currency.parse(code) {
-                    Ok(currency) -> Ok(Money{amount, currency})
-                    Err(error) -> Err(Error.NotACurrency{amount: amount_text, error})
+                    Ok(currency) -> Ok(Money{amount:, currency:})
+                    Err(error) -> Err(Error.NotACurrency{amount: amount_text, error:})
                 }
             }
 

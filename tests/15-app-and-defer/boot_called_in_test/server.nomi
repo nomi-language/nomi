@@ -32,7 +32,7 @@ pub fn boot(startup: Startup) -> Result<App, String> {
     defer close(store)
     work = Supervisor.new(max_running: 2)
     if "HEARTBEAT" in startup.env { _ = Supervisor.spawn(work, heartbeat) }
-    Ok(App{context: Context.root(), store, work})
+    Ok(App{context: Context.root(), store:, work:})
 }
 
 fn main() {

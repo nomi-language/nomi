@@ -98,7 +98,7 @@ impl Fake {
         }
 
         _ = Sender.send(state.sender, first)
-        Fake{state, id: 0, dialect, answer}
+        Fake{state:, id: 0, dialect:, answer:}
     }
 
     /// Everything sent, in order: each statement as `Statement`'s `Display`
@@ -192,14 +192,14 @@ impl Conn for Fake {
 
                 level = Level{id: state.next_id, effects: []}
 
-                put(conn, .{
+                put(conn, {
                     ..state,
                     log: state.log + [line],
                     levels: state.levels + [level],
                     next_id: state.next_id + 1,
                 })
 
-                Ok(.{..conn, id: level.id})
+                Ok({..conn, id: level.id})
             }
         }
     }
@@ -229,7 +229,7 @@ impl Conn for Fake {
                     effects: inner |> Iter.flat_map(.effects) |> Iter.to_list(),
                 }
 
-                put(tx, .{..state, log: state.log + [line], levels: outer + [merged]})
+                put(tx, {..state, log: state.log + [line], levels: outer + [merged]})
                 Ok(Unit)
             }
 
@@ -257,7 +257,7 @@ impl Conn for Fake {
                 }
 
                 levels = Iter.take(state.levels, index) |> Iter.to_list()
-                put(tx, .{..state, log: state.log + [line], levels})
+                put(tx, {..state, log: state.log + [line], levels:})
             }
 
             _ ->
@@ -287,7 +287,7 @@ impl Conn for Fake {
         if state.closed {
             put(conn, state)
         } else {
-            put(conn, .{
+            put(conn, {
                 ..state,
                 log: state.log + ["CLOSE"],
                 levels: Iter.take(state.levels, 1) |> Iter.to_list(),
@@ -353,13 +353,13 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error> {
         return Err(sql.Error.Finished)
     }
 
-    sent = .{..state, log: state.log + ["${statement}"], statements: state.statements + [statement]}
+    sent = {..state, log: state.log + ["${statement}"], statements: state.statements + [statement]}
     visible = state.levels |> Iter.flat_map(.effects) |> Iter.to_list()
     answer = fake.answer
     result = answer(statement, visible)
 
     case result {
-        Ok(_) -> put(fake, .{..sent, levels: with_effect(state.levels, statement)})
+        Ok(_) -> put(fake, {..sent, levels: with_effect(state.levels, statement)})
         Err(_) -> put(fake, sent)
     }
 
@@ -373,7 +373,7 @@ fn with_effect(levels: List<Level>, statement: Statement) -> List<Level> {
     |> Iter.with_index()
     |> Iter.map(fn (index, level) -> {
         if index == last {
-            .{..level, effects: level.effects + [statement]}
+            {..level, effects: level.effects + [statement]}
         } else {
             level
         }
@@ -448,7 +448,7 @@ pub fn conformance<C>(open: () -> Result<C, sql.Error>) -> List<Failure> where C
     |> Iter.flat_map(fn (rule, check) -> {
         case check_with(open, check) {
             Ok(_) -> []
-            Err(message) -> [Failure{rule, message}]
+            Err(message) -> [Failure{rule:, message:}]
         }
     })
     |> Iter.to_list()
@@ -574,7 +574,7 @@ fn violation(
     table: String,
     column: Maybe<String>,
 ) -> sql.Error {
-    sql.Error.Constraint{kind, name, table: Some(table), column}
+    sql.Error.Constraint{kind:, name:, table: Some(table), column:}
 }
 
 // The constraint of the suite's parents table that statement, an insert

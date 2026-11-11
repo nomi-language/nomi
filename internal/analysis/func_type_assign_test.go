@@ -146,7 +146,7 @@ func TestFuncTypeAssign_SoundIsAccepted(t *testing.T) {
 		"  f: (List<Int>) -> Int = cnt\n  _ = f([1])\n",
 		"  fs: List<(List<Int>) -> Int> = [cnt, sum_list]\n  _ = Iter.count(fs)\n",
 		"  m: (Int) -> Iter<Int> = fn n: Int -> [n]\n  _ = m(1)\n",
-		"  s: (Circle) -> Int = fn sh: Shape -> case sh {\n    .Circle{r} -> r\n    .Dot -> 0\n  }\n  _ = s(Circle{r: 1})\n",
+		"  s: (Circle) -> Int = fn sh: Shape -> case sh {\n    .Circle{r:} -> r\n    .Dot -> 0\n  }\n  _ = s(Circle{r: 1})\n",
 		"  _ = Iter.map([1, 2], shown) |> Iter.to_list()\n",
 		"  _ = Map.map_values(%{\"a\" => [1]}, cnt)\n",
 		"  c = pick(True, shown, shown)\n  _ = c(1)\n",

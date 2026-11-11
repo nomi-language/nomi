@@ -164,34 +164,34 @@ derive Equatable for Error
 impl Display for Error {
     fn to_string(e: Error) -> String {
         case e {
-            Error.NotFound{path} ->
+            Error.NotFound{path:} ->
                 "${path}: not found"
 
-            Error.AlreadyExists{path} ->
+            Error.AlreadyExists{path:} ->
                 "${path}: already exists"
 
-            Error.PermissionDenied{path} ->
+            Error.PermissionDenied{path:} ->
                 "${path}: permission denied"
 
-            Error.NotADirectory{path} ->
+            Error.NotADirectory{path:} ->
                 "${path}: not a directory"
 
-            Error.IsADirectory{path} ->
+            Error.IsADirectory{path:} ->
                 "${path}: is a directory"
 
-            Error.DirectoryNotEmpty{path} ->
+            Error.DirectoryNotEmpty{path:} ->
                 "${path}: directory not empty"
 
-            Error.InvalidPath{path, reason} ->
+            Error.InvalidPath{path:, reason:} ->
                 "invalid path \"${path}\": ${reason}"
 
-            Error.InvalidText{path, offset} ->
+            Error.InvalidText{path:, offset:} ->
                 "${path}: not UTF-8 text at byte ${offset}"
 
-            Error.NoSpace{path} ->
+            Error.NoSpace{path:} ->
                 "${path}: no space left on the device"
 
-            Error.ReadOnly{path} ->
+            Error.ReadOnly{path:} ->
                 "${path}: read-only file system"
 
             Error.TooManyOpen ->
@@ -206,10 +206,10 @@ impl Display for Error {
             Error.TimedOut ->
                 "timed out"
 
-            Error.Unsupported{operation, target} ->
+            Error.Unsupported{operation:, target:} ->
                 "${operation} is not supported on ${target}"
 
-            Error.Other{operation, path, code} ->
+            Error.Other{operation:, path:, code:} ->
                 "${operation} ${path}: ${code_text(code)} (${code})"
         }
     }
@@ -309,7 +309,7 @@ pub host fn ewrite<T>(value: T) -> Unit where T: Display
 /// Reads the next line of standard input, without its `\n` and a `\r`
 /// before it. Returns `Ok(None)` at the end of the input, and `Err` when the
 /// read fails. A line that is not UTF-8 is
-/// `Err(io.Error.InvalidText{path: "<stdin>", offset})`, `offset` being
+/// `Err(io.Error.InvalidText{path: "<stdin>", offset:})`, `offset` being
 /// the byte offset of its first bad sequence within the line; the lines
 /// after it read as usual. A last line with
 /// no newline is still a line. Inside `io.capture` it reads the capture's
@@ -1126,10 +1126,10 @@ pub struct Captured<T> {
 //
 pub fn capture<T>(input: String, run: () -> T) -> Captured<T> {
     run_captured(input, run, fn value, output, errors, transcript -> Captured{
-        value,
-        output,
-        errors,
-        transcript,
+        value:,
+        output:,
+        errors:,
+        transcript:,
     })
 }
 
@@ -1357,10 +1357,10 @@ fn replay_reason(replayed: Replayed) -> String {
 //
 pub fn replay<T>(script: String, run: () -> T) -> Replayed {
     run_replayed(script, run, fn _, output, transcript, expected, unread -> Replayed{
-        output,
-        transcript,
-        expected,
-        unread,
+        output:,
+        transcript:,
+        expected:,
+        unread:,
     })
 }
 

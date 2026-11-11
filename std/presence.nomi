@@ -31,13 +31,13 @@ import {
 //! assert "${absent}" == "Absent"
 //!
 //! // A PATCH body that clears `due` and leaves `title` alone.
-//! patch = Json.decode_as<.{title: Presence<String>, due: Presence<Maybe<Int>>}>(`{"due": null}`)
+//! patch = Json.decode_as<{title: Presence<String>, due: Presence<Maybe<Int>>}>(`{"due": null}`)
 //! title: Presence<String> = Presence.Absent
 //! due: Presence<Maybe<Int>> = Presence.Present(Maybe.None)
-//! assert patch == Result.Ok(.{title, due})
+//! assert patch == Result.Ok({title:, due:})
 //!
 //! // Written back, the Absent field leaves its key out.
-//! assert Json.encode_as(.{title, due}) == `{"due":null}`
+//! assert Json.encode_as({title:, due:}) == `{"due":null}`
 //
 pub enum Presence<T> {
     Absent

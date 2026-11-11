@@ -30,7 +30,7 @@ fn describe(k: Kind) -> String {
     case k {
         Kind.Plain -> "plain"
         Kind.Marked(m) -> "marked ${Debug.inspect(m)}"
-        Kind.Tagged{m, n} -> "tagged ${Debug.inspect(m)} ${n}"
+        Kind.Tagged{m:, n:} -> "tagged ${Debug.inspect(m)} ${n}"
         Kind.Pinged(u) -> "pinged ${Debug.inspect(u)}"
     }
 }

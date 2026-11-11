@@ -53,7 +53,7 @@ cancelled task stops it.
 A handler is a plain function from a `Request` to a `Response`. A
 [`Router`](/reference/http/#struct-router) picks the handler for each
 request by a `Route`, a method and a path pattern. A route's type says
-what its wildcards hold: `Route<.{id: Uuid}>` for `GET /posts/{id}`, and
+what its wildcards hold: `Route<{id: Uuid}>` for `GET /posts/{id}`, and
 a plain `Route` (`Route<Unit>`) for a route with none. `Route.to_with`
 hands the handler the parameters, each wildcard parsed into its field's
 type, and `Route.to` takes a route with none. A request whose wildcard does not parse gets a
@@ -68,32 +68,32 @@ import {
     std::http_testing
 }
 
-fn show(Request, user: .{id: Int}) -> Response {
+fn show(Request, user: {id: Int}) -> Response {
     Response{body: .Text("user ${user.id}")}
 }
 
 fn main() {
-    user: Route<.{id: Int}> = "GET /users/{id}"
+    user: Route<{id: Int}> = "GET /users/{id}"
     router = Router.new([Route.to_with(user, show)])!
     found = Router.serve(router, http_testing.request(.Get, "/users/7"))
     dbg Response.text(found)
     dbg Router.serve(router, http_testing.request(.Get, "/users/ann")).status
-    dbg "${Route.path_with(user, .{id: 8})}"
+    dbg "${Route.path_with(user, {id: 8})}"
 }
 ```
 <!-- expect
 dbg line 14: Response.text(found) = Ok("user 7")
 dbg line 15: Router.serve(router, http_testing.request(.Get, "/users/ann")).status = Status(404)
-dbg line 16: "${Route.path_with(user, .{id: 8})}" = "/users/8"
+dbg line 16: "${Route.path_with(user, {id: 8})}" = "/users/8"
 -->
 
 A route literal written as an argument takes its parameters from the
 handler beside it: with the `show` above, `Route.to_with("GET
-/users/{id}", show)` is a `Route<.{id: Int}>`, and so is `"GET
+/users/{id}", show)` is a `Route<{id: Int}>`, and so is `"GET
 /users/{id}" |> Route.to_with(show)`. With nothing to say what its
 parameters are, such as a lambda handler that states no types, a route
 literal has a `String` field per wildcard: ``Route`GET /users/{id}` `` is
-a `Route<.{id: String}>`.
+a `Route<{id: String}>`.
 `Request.path_value` reads a wildcard's text from the request too. A
 query parameter is not part of the route:
 `Url.query_values(request.url) |> Query.get("page")` returns the first
@@ -117,12 +117,12 @@ segment, such as `/token}`:
 import std::http.Route
 
 fn main() {
-    post: Route<.{post_id: Int}> = "GET /posts/{id}"
+    post: Route<{post_id: Int}> = "GET /posts/{id}"
     dbg post
 }
 ```
 <!-- expect
-main.nomi:4:48: `Route` literal "GET /posts/{id}" is invalid: the pattern has `{id}`, but `.{post_id: Int}` has no field `id`
+main.nomi:4:47: `Route` literal "GET /posts/{id}" is invalid: the pattern has `{id}`, but `{post_id: Int}` has no field `id`
 -->
 
 `Router.new` still returns an `Err` for two routes that match the same
@@ -211,10 +211,10 @@ impl ToResponse for AppError {
             .NotFound ->
                 Response.not_found()
 
-            .BadInput{reason} ->
+            .BadInput{reason:} ->
                 Response.error(Status.bad_request, reason)
 
-            .Internal{reason} -> {
+            .Internal{reason:} -> {
                 log.error(logger, reason)
                 Response.error(Status.internal_server_error, "something went wrong")
             }
@@ -230,12 +230,12 @@ fn find_user(id: Int) -> Result<String, AppError> {
     }
 }
 
-fn show(Request, user: .{id: Int}) -> Result<Html, AppError> {
+fn show(Request, user: {id: Int}) -> Result<Html, AppError> {
     name = find_user(user.id)?
     Ok(Html"<h1>${name}</h1>")
 }
 
-fn rename(request: Request, user: .{id: Int}) -> Result<Html, AppError> {
+fn rename(request: Request, user: {id: Int}) -> Result<Html, AppError> {
     name = find_user(user.id)?
 
     renamed =
@@ -292,7 +292,7 @@ fn boot(Startup) -> Result<App, String> {
     Ok(App{web: Supervisor.new(max_running: 256)})
 }
 
-fn show(Request, user: .{id: String}) -> Response {
+fn show(Request, user: {id: String}) -> Response {
     Response{body: .Text("user ${user.id}")}
 }
 
@@ -356,7 +356,7 @@ fn create_todo(request: Request) -> Result<Response, http.Error> {
 }
 
 test "a todo is created from its JSON" {
-    post = fn text: String -> .{..http_testing.request(.Post, "/todos"), body: .Text(text)}
+    post = fn text: String -> {..http_testing.request(.Post, "/todos"), body: .Text(text)}
 
     created = ToResponse.to_response(create_todo(post(`{"title": "milk"}`)))
     assert created.status == Status.created
@@ -452,7 +452,7 @@ fn main() {
 
     get = fn token: String, path: String -> {
         request = http_testing.request(.Get, path)
-        app(.{..request, headers: Headers[("Authorization", "Bearer ${token}")]})
+        app({..request, headers: Headers[("Authorization", "Bearer ${token}")]})
     }
 
     dbg Response.text(get("bob", "/dashboard"))
@@ -510,7 +510,7 @@ fn sign_in(request: Request, session: Session<Visit>) -> Response {
     user = Request.form_value(request, "user") |> Maybe.with_default("")
 
     Response.redirect(request, "/dashboard", Status.see_other)
-    |> sessions.write(Session.set(session, Visit{user}))
+    |> sessions.write(Session.set(session, Visit{user:}))
 }
 
 fn sign_out(request: Request, session: Session<Visit>) -> Response {
@@ -553,7 +553,7 @@ fn main() {
     dbg Response.text(app(Request.add_cookie(http_testing.request(.Get, "/dashboard"), cookie)))
     dbg app(http_testing.request(.Get, "/dashboard")).status
 
-    forged = .{
+    forged = {
         ..http_testing.form_request(.Post, "/sign-out", []),
         headers: Headers[("Sec-Fetch-Site", "cross-site")],
     }
@@ -691,7 +691,7 @@ fn boot(Startup) -> Result<App, String> {
         }
     })
 
-    Ok(App{web, room})
+    Ok(App{web:, room:})
 }
 
 fn chat(request: Request) -> Response {

@@ -27,7 +27,7 @@ test "rows from a range" {
 test "rows of structs bound by a struct pattern" {
     points = [Point{x: 1, y: 2}, Point{x: 3, y: 5}]
 
-    subtests points, Point{x, y} {
+    subtests points, Point{x:, y:} {
         assert x < y
     }
 }
@@ -57,7 +57,7 @@ test "a row may bind and assert several times" {
 }
 
 fn all_ordered(points: List<Point>) -> Result<Unit, AssertionFailure> {
-    subtests points, Point{x, y} {
+    subtests points, Point{x:, y:} {
         assert x < y
     }
 
@@ -135,7 +135,7 @@ test "a row may be named by a column it carries" {
 }
 
 fn named_ordered(points: List<Point>) -> Result<Unit, AssertionFailure> {
-    subtests points, Point{x, y}, "${x} before ${y}" {
+    subtests points, Point{x:, y:}, "${x} before ${y}" {
         assert x < y
     }
 

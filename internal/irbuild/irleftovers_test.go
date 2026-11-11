@@ -94,10 +94,10 @@ enum Drawing {
 
 fn describe(s: Maybe<Shape>) -> String {
   case s {
-    Some(Shape.Box{w: 2, h}) -> "narrow box of height ${h}"
-    Some(Shape.Box{w, h: 0}) -> "flat box of width ${w}"
+    Some(Shape.Box{w: 2, h:}) -> "narrow box of height ${h}"
+    Some(Shape.Box{w:, h: 0}) -> "flat box of width ${w}"
     Some(Shape.Named{name: "tri", sides: n}) -> "triangle-ish ${n}"
-    Some(Shape.Named{name, sides: _}) -> "named ${name}"
+    Some(Shape.Named{name:, sides: _}) -> "named ${name}"
     Some(_) -> "other"
     None -> "nothing"
   }
@@ -106,16 +106,16 @@ fn describe(s: Maybe<Shape>) -> String {
 fn top(s: Shape) -> Int {
   case s {
     Shape.Box{w: 1, h: 1} -> 1
-    Shape.Box{w, h} -> w * h
+    Shape.Box{w:, h:} -> w * h
     _ -> 0
   }
 }
 
 fn drawn(d: Drawing) -> String {
   case d {
-    Drawing.Circle{r: 0, tag} -> "point ${tag}"
-    Drawing.Circle{r, tag: "big"} -> "big ${r}"
-    Drawing.Circle{r, tag: _} -> "circle ${r}"
+    Drawing.Circle{r: 0, tag:} -> "point ${tag}"
+    Drawing.Circle{r:, tag: "big"} -> "big ${r}"
+    Drawing.Circle{r:, tag: _} -> "circle ${r}"
     .Blank -> "blank"
   }
 }
@@ -160,7 +160,7 @@ fn get_id(m: Maybe<Req>) -> Int {
 }
 
 fn put_key(m: Maybe<Req>) -> String {
-  if Some(Req.Put{key, value: 0}) = m {
+  if Some(Req.Put{key:, value: 0}) = m {
     "zero " + key
   } else {
     "no"

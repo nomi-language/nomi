@@ -40,16 +40,16 @@ pub fn boot() -> Result<App, String> {
 
     Ok(App{
         context: Context.root(),
-        queue,
+        queue:,
         worker: Worker.new(queue, max_running: 2, poll: Duration.milliseconds(50)),
-        rated_queue,
+        rated_queue:,
         rated: Worker.new(
             rated_queue,
             max_running: 4,
             poll: Duration.milliseconds(50),
             rate: Some(Rate{count: 2, per: Duration.seconds(1)}),
         ),
-        shared,
+        shared:,
         first: Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
         second: Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
         done: Channel.buffered(16),

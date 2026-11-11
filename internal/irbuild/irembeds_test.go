@@ -51,12 +51,12 @@ enum Event {
 }
 
 fn click_at(x: Int) -> Event {
-  Click{x: x, y: x + 1}
+  Click{x:, y: x + 1}
 }
 
 fn describe(e: Event) -> String {
   case e {
-    Event.Click{x, y} -> "click ${x},${y}"
+    Event.Click{x:, y:} -> "click ${x},${y}"
     Event.KeyDown(k) -> "key ${k.key}"
     Event.FocusLost -> "focus lost"
   }

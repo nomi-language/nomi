@@ -159,7 +159,7 @@ test "a constructor boot calls may create its own group" {
         fn start() -> Counter {
           inbox = Channel.buffered<Int>(4)
           _ = Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 1)
-          Counter{inbox}
+          Counter{inbox:}
         }
 
         pub struct BootApp {
@@ -200,7 +200,7 @@ test "calling that constructor outside boot is rejected" {
         fn start() -> Counter {
           inbox = Channel.buffered<Int>(4)
           _ = Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 1)
-          Counter{inbox}
+          Counter{inbox:}
         }
 
         pub struct BootApp {

@@ -20,7 +20,7 @@ fn give(flag: Bool) -> Show {
 }
 
 fn circle_shape(r: Int) -> Shape {
-    Circle{r}
+    Circle{r:}
 }
 
 test "each container held as the interface dispatches to its instance's impl" {

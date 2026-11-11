@@ -137,8 +137,8 @@ impl Address {
     //
     pub fn new(email: String, name: String = "") -> Result<Address, Error> {
         case email_problem(email) {
-            Ok(_) -> Ok(Address{email, name})
-            Err(reason) -> Err(Error.InvalidAddress{address: email, reason})
+            Ok(_) -> Ok(Address{email:, name:})
+            Err(reason) -> Err(Error.InvalidAddress{address: email, reason:})
         }
     }
 
@@ -352,7 +352,7 @@ impl Error {
     pub fn is_temporary(error: Error) -> Bool {
         case error {
             .Network{reason: _} -> True
-            .Rejected{command: _, code, reply: _} -> code >= 400 and code < 500
+            .Rejected{command: _, code:, reply: _} -> code >= 400 and code < 500
             _ -> False
         }
     }
@@ -364,19 +364,19 @@ impl Display for Error {
     //
     fn to_string(error: Error) -> String {
         case error {
-            .InvalidAddress{address, reason} ->
+            .InvalidAddress{address:, reason:} ->
                 "invalid email address ${String.to_literal(address)}: ${reason}"
 
-            .InvalidMessage{reason} ->
+            .InvalidMessage{reason:} ->
                 "invalid message: ${reason}"
 
-            .Network{reason} ->
+            .Network{reason:} ->
                 "sending mail: ${reason}"
 
-            .Rejected{command, code, reply} ->
+            .Rejected{command:, code:, reply:} ->
                 "the mail server rejected ${command}: ${code} ${reply}"
 
-            .Protocol{reason} ->
+            .Protocol{reason:} ->
                 "mail server: ${reason}"
         }
     }
@@ -441,7 +441,7 @@ pub opaque struct Smtp {
 //!     text: Some("hi"),
 //! }
 //!
-//! rejected = .{..message, to: [Address.new("reject-me@example.com")?]}
+//! rejected = {..message, to: [Address.new("reject-me@example.com")?]}
 //! credentials = Credentials{username: "u", password: "p"}
 //!
 //! answers = with_smtp_server(fn server -> {
@@ -450,9 +450,9 @@ pub opaque struct Smtp {
 //!     [
 //!         Mailer.send(smtp(config), message),
 //!         Mailer.send(smtp(config), rejected),
-//!         Mailer.send(smtp(.{..config, security: Security.StartTls}), message),
-//!         Mailer.send(smtp(.{..config, security: Security.StartTlsIfOffered}), message),
-//!         Mailer.send(smtp(.{..config, credentials: Some(credentials)}), message),
+//!         Mailer.send(smtp({..config, security: Security.StartTls}), message),
+//!         Mailer.send(smtp({..config, security: Security.StartTlsIfOffered}), message),
+//!         Mailer.send(smtp({..config, credentials: Some(credentials)}), message),
 //!     ]
 //! })
 //!
@@ -466,7 +466,7 @@ pub opaque struct Smtp {
 //!
 //! wrong = with_smtp_server(starttls: True, credentials: Some(credentials), fn server -> {
 //!     config = SmtpServer.config(server)
-//!     Mailer.send(smtp(.{..config, credentials: Some(.{..credentials, password: "x"})}), message)
+//!     Mailer.send(smtp({..config, credentials: Some({..credentials, password: "x"})}), message)
 //! })
 //!
 //! assert Err(Error.Rejected{command: "AUTH PLAIN", code: 535, reply: _}) = wrong
@@ -480,7 +480,7 @@ pub opaque struct Smtp {
 //! assert Err(Error.Protocol{reason: _}) = Mailer.send(smtp(remote), message)
 //
 pub fn smtp(config: SmtpConfig) -> Smtp {
-    Smtp{config}
+    Smtp{config:}
 }
 
 impl Mailer for Smtp {
@@ -515,14 +515,14 @@ pub fn deliver(
 
     conn = dialed |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
     defer Connection.close(conn)
-    session = Session{conn, timeout: config.timeout, encrypted: config.security == Security.Tls}
+    session = Session{conn:, timeout: config.timeout, encrypted: config.security == Security.Tls}
     converse(config, session, from, recipients, data)
 }
 
 fn tls_config(config: SmtpConfig) -> ClientConfig {
     case config.tls.server_name {
         Some(_) -> config.tls
-        None -> .{..config.tls, server_name: Some(config.host)}
+        None -> {..config.tls, server_name: Some(config.host)}
     }
 }
 
@@ -620,7 +620,7 @@ fn secure(
             tls.client(session.conn, tls_config(config))
             |> Result.map_err(fn e -> Error.Network{reason: "${e}"})?
 
-        upgraded = Session{conn, timeout: session.timeout, encrypted: True}
+        upgraded = Session{conn:, timeout: session.timeout, encrypted: True}
         Ok((upgraded, hello(upgraded, config)?))
     } else if config.security == Security.StartTls {
         Err(Error.Protocol{
@@ -740,7 +740,7 @@ fn read_lines(session: Session, lines: List<String>) -> Result<Reply, Error> {
     if String.slice(line, 3, 4) == "-" {
         read_lines(session, more)
     } else {
-        Ok(Reply{code, lines: more})
+        Ok(Reply{code:, lines: more})
     }
 }
 
@@ -762,7 +762,7 @@ fn reserved_headers() -> List<String> {
 }
 
 fn invalid(reason: String) -> Result<Unit, Error> {
-    Err(Error.InvalidMessage{reason})
+    Err(Error.InvalidMessage{reason:})
 }
 
 fn check_message(message: Message) -> Result<Unit, Error> {

@@ -10,7 +10,7 @@ import {
 
 pub fn build(context: Context) -> EffectsApp {
     EffectsApp{
-        context,
+        context:,
         deployment: "prod",
         port: 8080,
         database_url: "postgres://prod-host/myapp",

@@ -61,11 +61,11 @@ fn render(d: Display) -> String {
 // accepted the widening — and unboxed by nobody: it stays erased across the
 // call boundary and is dispatched at the caller.
 fn a_tag(name: String) -> Display {
-    Tag{name}
+    Tag{name:}
 }
 
 fn a_count(n: Int) -> Display {
-    Count{n}
+    Count{n:}
 }
 
 fn pick(flag: Bool) -> Display {

@@ -34,7 +34,7 @@ pub fn read(dir: String) -> Result<List<Input>, String> {
     |> Iter.sort()
     |> Iter.map(fn path -> {
         fs.read_text(path)
-        |> Result.map(fn text -> Input{path, text})
+        |> Result.map(fn text -> Input{path:, text:})
         |> Result.map_err(fn e -> "${path}: ${e}")
     })
     |> Result.collect()

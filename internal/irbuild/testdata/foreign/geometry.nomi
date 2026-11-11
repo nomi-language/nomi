@@ -37,7 +37,7 @@ pub fn describe(r: Reading) -> String {
     case r {
         Reading.Empty -> "empty"
         Reading.Whole(n) -> "whole ${n}"
-        Reading.Labelled{name, at} -> "labelled ${name} at ${at.x}"
+        Reading.Labelled{name:, at:} -> "labelled ${name} at ${at.x}"
     }
 }
 

@@ -39,8 +39,8 @@ struct Holder<T> {
 
 fn describe(s: Shape) -> String {
   case s {
-    Shape.Circle{r} -> "circle ${r}"
-    Shape.Wrapped(.{r}) -> "wrapped ${r}"
+    Shape.Circle{r:} -> "circle ${r}"
+    Shape.Wrapped({r:}) -> "wrapped ${r}"
     Shape.Dot -> "dot"
   }
 }
@@ -48,7 +48,7 @@ fn describe(s: Shape) -> String {
 fn take(b: Box<Shape>) -> String {
   case b {
     Box.Full(s) -> "full ${describe(s)}"
-    Box.Named{value} -> "named ${describe(value)}"
+    Box.Named{value:} -> "named ${describe(value)}"
     Box.Empty -> "empty"
   }
 }

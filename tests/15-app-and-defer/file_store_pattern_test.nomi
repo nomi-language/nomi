@@ -174,11 +174,11 @@ fn deserialize_one(line: String) -> Result<TodoTask, String> {
                 parse_priority(pri_str),
             ) {
                 (Some(id), Some(secs), Some(status), Some(priority)) -> Ok(TodoTask{
-                    id,
-                    title,
+                    id:,
+                    title:,
                     created: Instant.from_seconds(secs),
-                    status,
-                    priority,
+                    status:,
+                    priority:,
                 })
                 _ -> Err("malformed task line: '${line}'")
             }

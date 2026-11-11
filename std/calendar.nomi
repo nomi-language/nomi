@@ -794,7 +794,7 @@ impl Time {
         } else if nanosecond < 0 or nanosecond > 999_999_999 {
             Err(Error.InvalidValue("nanosecond out of range: " + Int.to_string(nanosecond)))
         } else {
-            Ok(Time{hour, minute, second, nanosecond})
+            Ok(Time{hour:, minute:, second:, nanosecond:})
         }
     }
 

@@ -16,7 +16,7 @@ import {
 
 test "an omitted field takes its declared default across a file boundary" {
     case (Backoff.Exponential{max_restarts: 3}) {
-        Backoff.Exponential{max_restarts, max_elapsed} -> {
+        Backoff.Exponential{max_restarts:, max_elapsed:} -> {
             assert max_restarts == 3
             // Not named at the construction site, so it comes from the
             // declaration in policy.nomi.
@@ -30,7 +30,7 @@ test "an omitted field takes its declared default across a file boundary" {
 
 test "naming no fields at all takes every default" {
     case (Backoff.Exponential{}) {
-        Backoff.Exponential{max_restarts, max_elapsed} -> {
+        Backoff.Exponential{max_restarts:, max_elapsed:} -> {
             assert max_restarts == 10
             assert max_elapsed == 900
         }
@@ -42,7 +42,7 @@ test "naming no fields at all takes every default" {
 
 test "a variant declared in a sibling file keeps its defaults too" {
     case (Timeout.After{label: "explicit"}) {
-        Timeout.After{seconds, label} -> {
+        Timeout.After{seconds:, label:} -> {
             assert seconds == 30
             assert label == "explicit"
         }
@@ -64,7 +64,7 @@ test "a dot-shorthand param default is a variant" {
 
 fn describe(b: Backoff = .Exponential{max_restarts: 7}) -> String {
     case b {
-        Backoff.Exponential{max_restarts, max_elapsed} ->
+        Backoff.Exponential{max_restarts:, max_elapsed:} ->
             Display.to_string(max_restarts) + "/" + Display.to_string(max_elapsed)
 
         Backoff.Off ->
@@ -97,7 +97,7 @@ test "a field with no default is still required" {
 
 test "a defaulted field is kept when it is named" {
     case (Retry.Bounded{limit: 5, note: "kept"}) {
-        Retry.Bounded{limit, note} -> {
+        Retry.Bounded{limit:, note:} -> {
             assert limit == 5
             assert note == "kept"
         }

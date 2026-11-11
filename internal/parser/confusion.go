@@ -97,7 +97,7 @@ func compoundOperator(tt token.TokenType) bool {
 }
 
 // confusedOperand is the error for an operand written as another language
-// writes it: `match x { ... }`, `{x: 1}`, `{"k": v}`,
+// writes it: `match x { ... }`, `{"k": v}`,
 // `%User{name: "a"}`, `%{x: 1}`, `vec![1, 2]`. nil when the operand starts
 // as Nomi's do.
 func (p *Parser) confusedOperand() error {
@@ -131,11 +131,8 @@ func (p *Parser) confusedOperand() error {
 			}
 		}
 	case token.LBRACE:
-		if p.structFieldAt(1) {
-			return ParseError{Line: t.Line, Col: t.Col,
-				Message: "a struct literal starts with its name, or with `.` where the position gives it: write `.{x: 1}`",
-				Hints:   []string{"a plain `{` opens a block"},
-				Fix:     Replace("Write `.{`", t.Line, t.Col, t.Line, t.Col, ".")}
+		if p.braceOpensStruct(0) {
+			break
 		}
 		if (n1.Type == token.STRING_LITERAL || n1.Type == token.STRING) && n2.Type == token.COLON {
 			fix := &Fix{Title: "Write a map literal", Edits: []Edit{{Start: Pos{t.Line, t.Col}, End: Pos{t.Line, t.Col}, Text: "%"}}}
@@ -163,8 +160,8 @@ func (p *Parser) confusedOperand() error {
 					Fix:     Replace("Write `"+n1.Lexeme+"{`", t.Line, t.Col, t.Line, t.Col+1, "")}
 			}
 			return ParseError{Line: t.Line, Col: t.Col,
-				Message: "a map's entries are `key => value`: write `%{\"x\" => 1}`, or `.{x: 1}` for a struct with field `x`",
-				Fix:     Replace("Write a struct literal `.{`", t.Line, t.Col, t.Line, t.Col+1, ".")}
+				Message: "a map's entries are `key => value`: write `%{\"x\" => 1}`, or `{x: 1}` for a struct with field `x`",
+				Fix:     Replace("Write a struct literal `{`", t.Line, t.Col, t.Line, t.Col+1, "")}
 		}
 	}
 	return nil

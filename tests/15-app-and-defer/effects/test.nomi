@@ -9,7 +9,7 @@ import {
 
 pub fn build(context: Context) -> EffectsApp {
     EffectsApp{
-        context,
+        context:,
         deployment: "test",
         database_url: "postgres://localhost/myapp_test",
         max_connections: 2,

@@ -30,7 +30,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | Kotlin | Nomi |
 |---|---|
 | `data class Account(val owner: String)` | `struct Account { owner: String }`, one field per line. `==` compares the fields, as a data class's `equals` does. |
-| `account.copy(balance = 5)` | `.{..account, balance: 5}` |
+| `account.copy(balance = 5)` | `{..account, balance: 5}` |
 | `sealed class Event` with subclasses | `enum Event`, one variant per line: `Deposit Int` |
 | `when (e) { is Deposit -> .. }` | `case e { .Deposit(amount) -> .. }`, which must cover every variant |
 | `Pair(a, b)`, `a to b` | `(a, b)`, read as `.first` and `.second` as a `Pair` is |
@@ -39,7 +39,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `TODO("parse")` | `todo "parse"` |
 | `coroutineScope { launch { .. } }` | `concurrent { Task.spawn(fn -> ..) }` |
 | `@Test fun t()` | `test "name" { assert .. }` |
-| Ktor's `get("/users/{id}") { call.parameters["id"] }`, Spring's `@GetMapping("/users/{id}")` with `@PathVariable id: Long` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: .{id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
+| Ktor's `get("/users/{id}") { call.parameters["id"] }`, Spring's `@GetMapping("/users/{id}")` with `@PathVariable id: Long` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
 
 Named arguments and defaults work as in Kotlin: `area(5, height: 4)`.
 
@@ -90,7 +90,7 @@ fn apply(account: Account, event: Event) -> Result<Account, String> {
     if balance < 0 {
         Err("short by ${-balance}")
     } else {
-        Ok(.{..account, balance})
+        Ok({..account, balance:})
     }
 }
 
@@ -119,5 +119,5 @@ test result: ok. 1 passed, 0 failed
 -->
 
 `Iter.try_reduce` is the fold that stops at the first `Err`, which Kotlin
-spells with `mapCatching`. `.{..account, balance}` is `copy`: a new value
+spells with `mapCatching`. `{..account, balance:}` is `copy`: a new value
 with one field replaced.

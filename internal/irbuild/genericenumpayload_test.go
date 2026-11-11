@@ -51,7 +51,7 @@ fn main() {
     io.inspect(Opt.Has(Opt.Has(Some(2))))
     io.inspect(Holder.Of{value: Some(Some(1))})
     case (Holder.Of{value: (Shape.Circle(4), [Some("a")])}) {
-        .Of{value} -> io.inspect(value)
+        .Of{value:} -> io.inspect(value)
         .Empty -> io.inspect(0)
     }
     io.inspect(Plain.Deep(Some(None)))

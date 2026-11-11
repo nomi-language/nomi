@@ -16,7 +16,7 @@ impl Box<A> {
         handler: (A) -> Int,
     ) -> Box<A> {
         _ = kind
-        Box{size, wait, handler}
+        Box{size:, wait:, handler:}
     }
 
     pub fn wait_seconds(box: Box<A>) -> Int {

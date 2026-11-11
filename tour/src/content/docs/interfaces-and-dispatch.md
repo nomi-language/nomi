@@ -807,7 +807,7 @@ Spec: [Several instantiations for one type](/spec/interfaces-implementations-and
 
 ## Why not structural field matching?
 
-A parameter of type `.{x: Int, y: Int}` accepts only values with exactly those
+A parameter of type `{x: Int, y: Int}` accepts only values with exactly those
 fields, never a `Point` or a wider struct that happens to have them. Two
 fields with the same name often mean different things, such as the `id` of a
 `User` and of an `Order`, so a function that took both by accident would hide

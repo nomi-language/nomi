@@ -180,7 +180,7 @@ test "an injected failure's operation is a value" {
 test "walk and glob find the files under a directory" {
     files = %{"src/main.nomi" => "", "src/lib/a.nomi" => "", "src/lib/notes.txt" => ""}
 
-    ran = fs_testing.run(Sandbox{files, links: %{"src/back" => ".."}}, fn -> {
+    ran = fs_testing.run(Sandbox{files:, links: %{"src/back" => ".."}}, fn -> {
         walked =
             fs.walk("src")
             |> Iter.map(fn e -> Result.map(e, fn e -> e.path))

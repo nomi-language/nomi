@@ -21,7 +21,7 @@
 //# fn publish(post_id: Int) -> Result<Unit, sql.Error> {
 //#     sql.transaction(App.db, fn tx -> {
 //#         _ = Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")?
-//#         _ = jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id})?
+//#         _ = jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id:})?
 //#         Ok(Unit)
 //#     })
 //# }
@@ -46,7 +46,7 @@
 //# ```nomi
 //# fn boot() -> Result<App, String> {
 //#     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
-//#     Ok(App{..., queue, worker: Worker.new(queue, max_running: 4)})
+//#     Ok(App{..., queue:, worker: Worker.new(queue, max_running: 4)})
 //# }
 //#
 //# fn main() {
@@ -76,7 +76,7 @@
 //# ```nomi
 //# unique = Unique{key: "post:${post_id}", period: Some(Duration.minutes(10))}
 //#
-//# enqueued = jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id}, unique: Some(unique))?
+//# enqueued = jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id:}, unique: Some(unique))?
 //# ```
 //#
 //# A worker claims the due job of the highest `priority` first, then the
@@ -201,7 +201,7 @@ impl Job<A> {
         priority: Int = 0,
         handler: (A) -> Result<Unit, Failure>,
     ) -> Job<A> {
-        Job{kind, queue, max_attempts, timeout, priority, handler}
+        Job{kind:, queue:, max_attempts:, timeout:, priority:, handler:}
     }
 
     /// The same job under a kind it was stored under before a rename. Start
@@ -245,7 +245,7 @@ impl Display for Failure {
     fn to_string(failure: Failure) -> String {
         case failure {
             .Retry(message) -> "retry: ${message}"
-            .Snooze{message, after} -> "snooze ${after}: ${message}"
+            .Snooze{message:, after:} -> "snooze ${after}: ${message}"
             .Discard(message) -> "discard: ${message}"
         }
     }
@@ -292,7 +292,7 @@ pub fn enqueue<A>(
         queue: job.queue,
         kind: job.kind,
         args: ToJson.to_json(args),
-        run_at,
+        run_at:,
         max_attempts: job.max_attempts,
         priority: Maybe.with_default(priority, job.priority),
         unique_key: Maybe.map(unique, fn u -> Unique.key_for(u, job.kind, Instant.now())),
@@ -409,7 +409,7 @@ impl Schedule {
         missed: Missed = Missed.RunLatest,
     ) -> Schedule where A: ToJson {
         every = positive(interval)!
-        Schedule{name, timing: Timing.Every(every), job: template(job, args), missed}
+        Schedule{name:, timing: Timing.Every(every), job: template(job, args), missed:}
     }
 
     /// A schedule that enqueues `job` for `args` at the times `cron`
@@ -434,7 +434,7 @@ impl Schedule {
         missed: Missed = Missed.RunLatest,
     ) -> Schedule where A: ToJson {
         _ = DateTime.from_instant_in(Instant.from_seconds(0), zone)!
-        Schedule{name, timing: Timing.Cron{cron, zone}, job: template(job, args), missed}
+        Schedule{name:, timing: Timing.Cron{cron:, zone:}, job: template(job, args), missed:}
     }
 
     /// The name the schedule's ticks are recorded under.
@@ -450,7 +450,7 @@ impl Schedule {
                 Instant.from_nanos((Int.floor_div(Instant.as_nanos(at), n) + 1) * n)
             }
 
-            .Cron{cron, zone} ->
+            .Cron{cron:, zone:} ->
                 cron_next(cron, zone, at)
         }
     }
@@ -596,14 +596,14 @@ impl Cron {
                 }
 
                 Ok(Cron{
-                    text,
-                    minutes,
-                    hours,
-                    days,
-                    months,
-                    weekdays,
-                    any_day,
-                    any_weekday,
+                    text:,
+                    minutes:,
+                    hours:,
+                    days:,
+                    months:,
+                    weekdays:,
+                    any_day:,
+                    any_weekday:,
                 })
             }
 
@@ -624,7 +624,7 @@ impl Cron {
     //! zone = "America/New_York"
     //! at = Anchored.to_instant(DateTime`2026-11-01T00:30:00-04:00[America/New_York]`)
     //! first = Anchored.to_instant(DateTime`2026-11-01T01:30:00-04:00[America/New_York]`)
-    //! assert Cron.next_after(Cron`30 1 * * *`, at, zone: zone) == Ok(first)
+    //! assert Cron.next_after(Cron`30 1 * * *`, at, zone:) == Ok(first)
     //! assert Result.is_err(Cron.next_after(Cron`30 1 * * *`, at, zone: "Mars/Base"))
     //
     pub fn next_after(
@@ -827,7 +827,9 @@ fn value(text: String, offset: Int, f: Field) -> Result<Int, CronError> {
     case digits(text) {
         Some(n) -> {
             if n < f.low or n > f.high {
-                Err(CronError{offset, message: "${f.name} ${n} is out of range ${f.low}-${f.high}"})
+                Err(
+                    CronError{offset:, message: "${f.name} ${n} is out of range ${f.low}-${f.high}"}
+                )
             } else {
                 Ok(n)
             }
@@ -838,7 +840,7 @@ fn value(text: String, offset: Int, f: Field) -> Result<Int, CronError> {
 
             case Iter.find_index(f.names, fn name -> name == upper) {
                 Some(i) -> Ok(f.first_name + i)
-                None -> Err(CronError{offset, message: "${text} is not a ${f.name}"})
+                None -> Err(CronError{offset:, message: "${text} is not a ${f.name}"})
             }
         }
     }
@@ -928,7 +930,7 @@ fn next_day(w: Wall) -> Wall {
     if w.day >= days_in(w.year, w.month) {
         next_month(w)
     } else {
-        .{..w, day: w.day + 1, hour: 0, minute: 0}
+        {..w, day: w.day + 1, hour: 0, minute: 0}
     }
 }
 
@@ -936,7 +938,7 @@ fn next_hour(w: Wall) -> Wall {
     if w.hour == 23 {
         next_day(w)
     } else {
-        .{..w, hour: w.hour + 1, minute: 0}
+        {..w, hour: w.hour + 1, minute: 0}
     }
 }
 
@@ -944,7 +946,7 @@ fn next_minute(w: Wall) -> Wall {
     if w.minute == 59 {
         next_hour(w)
     } else {
-        .{..w, minute: w.minute + 1}
+        {..w, minute: w.minute + 1}
     }
 }
 
@@ -1117,22 +1119,22 @@ impl Worker {
         }
 
         Worker{
-            queue,
-            id,
-            queues,
-            rate,
-            poll,
-            lease,
+            queue:,
+            id:,
+            queues:,
+            rate:,
+            poll:,
+            lease:,
             grace: shutdown_timeout,
-            logger,
+            logger:,
             loops: Supervisor.new(
                 max_running: 4,
                 shutdown_timeout: shutdown_timeout + Duration.seconds(2),
                 restart: .Transient,
             ),
-            runs: Supervisor.new(max_running: max_running, shutdown_timeout: shutdown_timeout),
+            runs: Supervisor.new(max_running:, shutdown_timeout:),
             wake: Channel.buffered(1),
-            slots,
+            slots:,
         }
     }
 
@@ -1377,7 +1379,7 @@ pub fn backoff(attempt: Int) -> Duration {
 //! now = Instant.from_seconds(0)
 //! assert settle_for(claimed, Ok(Unit), now) == Settle.Completed
 //! assert settle_for(claimed, Err(.Retry("x")), now) == Settle.Retry{at: now + backoff(2), error: "x"}
-//! assert settle_for(.{..claimed, attempt: 3}, Err(.Retry("x")), now) == Settle.Discarded("x")
+//! assert settle_for({..claimed, attempt: 3}, Err(.Retry("x")), now) == Settle.Discarded("x")
 //! assert settle_for(claimed, Err(.Discard("bad")), now) == Settle.Discarded("bad")
 //! snooze = Failure.Snooze{message: "busy", after: Duration.seconds(60)}
 //!
@@ -1394,7 +1396,7 @@ pub fn settle_for(claimed: Claimed, answer: Result<Unit, Failure>, now: Instant)
         Err(.Discard(message)) ->
             Settle.Discarded(message)
 
-        Err(.Snooze{message, after}) ->
+        Err(.Snooze{message:, after:}) ->
             Settle.Snoozed{at: now + after, error: message}
 
         Err(.Retry(message)) ->
@@ -1484,7 +1486,7 @@ pub fn enqueue_due(
 
 // The job for `schedule`'s tick at `tick`.
 fn tick_job(schedule: Schedule, tick: Instant) -> NewJob {
-    .{
+    {
         ..schedule.job,
         run_at: Some(tick),
         unique_key: Some(key_of([schedule.job.kind, "schedule:${schedule.name}", rfc3339(tick)])),
@@ -1850,14 +1852,14 @@ fn report(worker: Worker, claimed: Claimed, how: Settle, took: Duration) {
                 fields(claimed) + [log.int("ms", Duration.as_millis(took))],
             )
 
-        .Retry{at, error} ->
+        .Retry{at:, error:} ->
             log.warn(
                 worker.logger,
                 "jobs: retry",
                 fields(claimed) + [log.string("run_at", rfc3339(at)), log.string("error", error)],
             )
 
-        .Snoozed{at, error} ->
+        .Snoozed{at:, error:} ->
             log.info(
                 worker.logger,
                 "jobs: snoozed",

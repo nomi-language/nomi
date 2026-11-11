@@ -14,13 +14,13 @@ func TestRedundantSpreadFix_WritesTheBareSpread(t *testing.T) {
 	for _, tc := range []struct{ name, line, want string }{
 		{
 			"one level",
-			"    dbg .{..ada, address: .{..ada.address, city: \"NYC\"}}\n",
-			"    dbg .{..ada, address: .{.., city: \"NYC\"}}\n",
+			"    dbg {..ada, address: {..ada.address, city: \"NYC\"}}\n",
+			"    dbg {..ada, address: {.., city: \"NYC\"}}\n",
 		},
 		{
 			"through a bare `..`",
-			"    dbg .{..ada, address: .{.., geo: .{..ada.address.geo, lat: 1}}}\n",
-			"    dbg .{..ada, address: .{.., geo: .{.., lat: 1}}}\n",
+			"    dbg {..ada, address: {.., geo: {..ada.address.geo, lat: 1}}}\n",
+			"    dbg {..ada, address: {.., geo: {.., lat: 1}}}\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -49,7 +49,7 @@ const highlightSrc = `struct Point {
 fn shift(p: Point, by: Int) -> Point {
     x = p.x + by
     y = p.y + by
-    Point{x, y: y}
+    Point{x:, y:}
 }
 
 fn main() {

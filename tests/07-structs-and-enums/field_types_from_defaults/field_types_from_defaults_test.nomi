@@ -33,15 +33,15 @@ test "a field takes its default's type" {
     assert game.misses == 0
     assert game.hint == "none"
     assert game.guessed == %[]
-    more = .{..game, misses: game.misses + 1}
+    more = {..game, misses: game.misses + 1}
     assert more.misses == 1
     assert more != game
 }
 
 test "a record variant's field takes its default's type" {
     radius = case (Shape.Circle{}) {
-        .Circle{radius} -> radius
-        .Square{side} -> side
+        .Circle{radius:} -> radius
+        .Square{side:} -> side
     }
 
     assert radius == 1.0

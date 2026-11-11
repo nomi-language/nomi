@@ -50,7 +50,7 @@ func TestJsonRejectsTuplesAndMapsWithOtherKeys(t *testing.T) {
 		})
 	}
 	// A Map keyed by String holding anonymous structs is JSON.
-	fa := buildWithStdlibForDerive(anonJsonDecls + "\nstruct W {\n  m: Map<String, List<.{x: Int}>>\n}\n\n" +
+	fa := buildWithStdlibForDerive(anonJsonDecls + "\nstruct W {\n  m: Map<String, List<{x: Int}>>\n}\n\n" +
 		"derive ToJson for W\nderive FromJson for W\n\nfn run() -> Unit {\n  _ = ToJson.to_json(%{\"a\" => 1})\n}\n")
 	if len(fa.TypeErrors) != 0 {
 		t.Fatalf("the checker rejects a Map keyed by String:\n%s", errorsText(fa.TypeErrors))

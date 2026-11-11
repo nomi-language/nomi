@@ -168,7 +168,7 @@ test "a stream is read a token at a time" {
         xml.tokens(r)
         |> Iter.flat_map(fn token -> {
             case token {
-                Ok(.Start{name, attributes}) when name.local == "item" ->
+                Ok(.Start{name:, attributes:}) when name.local == "item" ->
                     attributes |> Iter.map(fn a -> a.value) |> Iter.to_list()
 
                 _ ->

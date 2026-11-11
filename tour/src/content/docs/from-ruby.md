@@ -34,16 +34,16 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | Ruby | Nomi |
 |---|---|
 | `xs.select { \|x\| x.paid? }.map(&:total)` | `xs \|> Iter.filter(fn x -> x.paid) \|> Iter.map(.total)` |
-| `{a: 1}`, `{"k" => v}` | `.{a: 1}`, `%{"k" => v}` |
+| `{a: 1}`, `{"k" => v}` | `{a: 1}`, `%{"k" => v}` |
 | `"#{name} has #{n}"` | `"${name} has ${n}"` |
 | `Order = Data.define(:customer, :total)` | `struct Order` with `customer: String` and `total: Int`, one field per line |
-| `case x in {status: :paid, total:}` | `case x { .{status: .Paid, total} -> .. }` |
+| `case x in {status: :paid, total:}` | `case x { {status: .Paid, total:} -> .. }` |
 | `do .. end` | Braces: `fn x -> { .. }`, `if c { .. }` |
 | `empty?`, `key?` | `is_empty`, `has_key` |
 | `fetch`, `save!` that raise | A postfix `!` on a `Maybe` or `Result`, which traps on `None` or `Err` |
 | `BigDecimal("1.50")` | `1.50d`, a `Decimal` literal. `+`, `-` and `*` are exact. `/` returns an exact quotient when it ends and otherwise rounds to 34 significant digits, half-even. `Decimal.divide(a, b, 2, RoundingMode.HalfEven)` rounds to a scale you name. See [Money](/money/). |
 | RSpec, Minitest | `test "name" { assert .. }` beside the code |
-| `get "/users/:id", to: "users#show"` in Rails, with `params[:id]` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: .{id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
+| `get "/users/:id", to: "users#show"` in Rails, with `params[:id]` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
 
 Parentheses are required on calls, and statements end at a newline.
 
@@ -94,9 +94,9 @@ fn revenue_by_customer(orders: List<Order>) -> Map<String, Int> {
 
 fn describe(order: Order) -> String {
     case order {
-        .{status: .Paid, total} when total > 100 -> "big order"
-        .{status: .Paid} -> "paid"
-        .{status: .Refunded} -> "refunded"
+        {status: .Paid, total:} when total > 100 -> "big order"
+        {status: .Paid} -> "paid"
+        {status: .Refunded} -> "refunded"
     }
 }
 

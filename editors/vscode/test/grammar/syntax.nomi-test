@@ -52,12 +52,12 @@ greeting = "hi ${name}!\n \u{1F600} \${ \q"
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~--- string.quoted.double.nomi constant.character.escape.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-- string.quoted.double.nomi invalid.illegal.escape.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- string.quoted.double.nomi punctuation.definition.string.end.nomi
-m = "${Map.get(ages, .{"a": 1})}"
+m = "${Map.get(ages, (("a", 1)))}"
 // <~~~~~~~--- meta.embedded.line.nomi entity.name.type.nomi
 // <~~~~~~~~~~~--- meta.embedded.line.nomi entity.name.function.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~--- meta.embedded.line.nomi string.quoted.double.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~- meta.embedded.line.nomi constant.numeric.integer.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- meta.interpolation.nomi punctuation.section.interpolation.end.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- meta.interpolation.nomi punctuation.section.interpolation.end.nomi
 day = Date"2026-05-04"
 // <~~~~~~---- string.quoted.double.nomi entity.name.type.literal.nomi
 // <~~~~~~~~~~~---------- string.quoted.double.nomi
@@ -115,8 +115,8 @@ pair = (1, 2)
 // <~~~~~~~- punctuation.section.bracket.nomi
 ages = %{"ada" => 36}
 // <~~~~~~~- punctuation.section.nomi
-point = .{x: 1}
-// <~~~~~~~~- punctuation.section.nomi
+point = {x: 1}
+// <~~~~~~~~- punctuation.section.bracket.nomi
 digits = #[1, 2]
 // <~~~~~~~~~- punctuation.section.nomi
 tags = %["a"]

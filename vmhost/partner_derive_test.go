@@ -25,7 +25,7 @@ struct TodoJson {
 derive ToJson for TodoJson
 
 pub fn encoded(title: String) -> String {
-    Json.encode_as(TodoJson{title, tag: Tag{name: "home"}})
+    Json.encode_as(TodoJson{title:, tag: Tag{name: "home"}})
 }
 `
 

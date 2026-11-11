@@ -30,7 +30,7 @@ import shapes.Shape.{Sq}
 
 fn show(h: shapes.Holder<Int>) -> String {
     case h {
-        O{value} -> "of ${value}"
+        O{value:} -> "of ${value}"
         W(v) -> "wrap ${v}"
         Empty -> "empty"
     }
@@ -55,7 +55,7 @@ fn main() {
 pub fn make() -> Int {
     h = Of{value: 8}
     case h {
-        Of{value} -> value
+        Of{value:} -> value
         _ -> 0
     }
 }

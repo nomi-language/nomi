@@ -457,9 +457,9 @@ value through a pattern after its name.
 
 ```nomi-run
 group "user labels" {
-    setup .{name: "Ada", role: "admin"}
+    setup {name: "Ada", role: "admin"}
 
-    test "setup value is explicit", .{name, role} {
+    test "setup value is explicit", {name:, role:} {
         assert name == "Ada"
         assert role == "admin"
     }
@@ -478,7 +478,7 @@ test result: ok. 2 passed, 0 failed
 A test sees only the value `setup` returns. Names bound inside the `setup`
 block don't reach the tests.
 
-The value can be anything. A test can bind a record with `.{name, role}`, a
+The value can be anything. A test can bind a record with `{name:, role:}`, a
 tuple with `(left, right)`, or the whole value with a name, as in
 `test "loads rows", db { ... }`. The pattern has to match every value setup
 can produce, so a pattern such as `Some(n)` is an error. Bind a name instead,

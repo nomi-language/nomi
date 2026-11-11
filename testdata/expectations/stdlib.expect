@@ -491,7 +491,7 @@ T
 C http
 E 0
 N 76
-H e2268f8822ea9f5a10124605631da57f599c36d92281c4926e14d919a491dd43
+H c2c3f52883d449dd922ed72a90a1b1f500ee6f8ea65cb92d14e278a629b27457
 T ok <root>/std/http.nomi :: impl / text //! test lines 99-102
 T ok <root>/std/http.nomi :: impl / parse //! test lines 120-123
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 219-222
@@ -566,8 +566,8 @@ T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5215-5218
 T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5228-5233
 T ok <root>/std/http.nomi :: impl / cookies //! test lines 5351-5360
 T ok <root>/std/http.nomi :: impl / to_string //! test lines 5390-5392
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 5852-5856
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 5898-5909
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 5854-5858
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 5900-5911
 T test result: ok. 76 passed, 0 failed
 T
 C http_testing
@@ -751,7 +751,7 @@ T
 C jobs
 E 0
 N 15
-H ef1956beefa21fa98ae6fd26264e243d8f561b271afdd9f0bbbaaf978b456756
+H 5c6a8eb87b852b4336b5aa8abdcc032bf4448191f790232d1a4981853352209c
 T ok <root>/std/jobs.nomi :: impl / new //! test lines 189-194
 T ok <root>/std/jobs.nomi :: impl / renamed_from //! test lines 209-212
 T ok <root>/std/jobs.nomi :: Failure //! test line 227
@@ -762,22 +762,22 @@ T ok <root>/std/jobs.nomi :: impl / cron //! test lines 418-426
 T ok <root>/std/jobs.nomi :: Cron //! test lines 494-495
 T ok <root>/std/jobs.nomi :: impl / parse //! test lines 541-554
 T ok <root>/std/jobs.nomi :: impl / next_after //! test lines 624-628
-T ok <root>/std/jobs.nomi :: run_one //! test lines 1323-1325
-T ok <root>/std/jobs.nomi :: backoff //! test lines 1357-1358
-T ok <root>/std/jobs.nomi :: settle_for //! test lines 1368-1387
-T ok <root>/std/jobs.nomi :: handlers_by_kind //! test lines 1413-1416
-T ok <root>/std/jobs.nomi :: enqueue_due //! test lines 1443-1453
+T ok <root>/std/jobs.nomi :: run_one //! test lines 1325-1327
+T ok <root>/std/jobs.nomi :: backoff //! test lines 1359-1360
+T ok <root>/std/jobs.nomi :: settle_for //! test lines 1370-1389
+T ok <root>/std/jobs.nomi :: handlers_by_kind //! test lines 1415-1418
+T ok <root>/std/jobs.nomi :: enqueue_due //! test lines 1445-1455
 T test result: ok. 15 passed, 0 failed
 T
 C jobs_testing
 E 0
 N 5
-H fb967b6432e44aae6672865f4451e8f95cac5ea548de0bb38ddda011e6016926
+H b8a285b2c1864d803cf053d90048b66fb8bc9a87950919146d3a275e2edd730a
 T ok <root>/std/jobs_testing.nomi :: Inline //! test lines 94-97
-T ok <root>/std/jobs_testing.nomi :: run_queued //! test lines 409-431
-T ok <root>/std/jobs_testing.nomi :: decodes //! test lines 473-475
-T ok <root>/std/jobs_testing.nomi :: conformance //! test lines 521-523
-T ok <root>/std/jobs_testing.nomi :: rules //! test line 547
+T ok <root>/std/jobs_testing.nomi :: run_queued //! test lines 415-437
+T ok <root>/std/jobs_testing.nomi :: decodes //! test lines 479-481
+T ok <root>/std/jobs_testing.nomi :: conformance //! test lines 527-529
+T ok <root>/std/jobs_testing.nomi :: rules //! test line 553
 T test result: ok. 5 passed, 0 failed
 T
 C json
@@ -914,12 +914,12 @@ T
 C mail_testing
 E 0
 N 5
-H 6e2e68261021a8cc36f78ccd13588d35b98e46bbc301067e1d3a43f6201929a7
+H 569707b3ab0cc7321feaa72f00051f7b726fe7485ad6a78b92e39d8eec4f1cf7
 T ok <root>/std/mail_testing.nomi :: Memory //! test lines 69-81
 T ok <root>/std/mail_testing.nomi :: Failing //! test lines 149-159
 T ok <root>/std/mail_testing.nomi :: with_smtp_server //! test lines 197-221
-T ok <root>/std/mail_testing.nomi :: conformance //! test lines 597-619
-T ok <root>/std/mail_testing.nomi :: rules //! test line 634
+T ok <root>/std/mail_testing.nomi :: conformance //! test lines 594-616
+T ok <root>/std/mail_testing.nomi :: rules //! test line 631
 T test result: ok. 5 passed, 0 failed
 T
 C maps

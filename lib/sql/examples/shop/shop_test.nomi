@@ -25,7 +25,7 @@ group "the shop" {
             None -> return Err(sql.Error.Database{code: "", message: "no user"})
         }
 
-        assert User{id: read_id, email, name} = user
+        assert User{id: read_id, email:, name:} = user
         assert read_id == id
         assert email == "ada@example.com"
         assert name == Some("Ada")
@@ -49,7 +49,7 @@ group "the shop" {
         user = queries.insert_user(db, "ada@example.com", None)?
         id = shop.place_paid_order(db, user, 12.50d)?
         order = queries.order(db, id)?
-        assert Order{status, total, shipped_on} = order
+        assert Order{status:, total:, shipped_on:} = order
         assert status == OrderStatus.Paid
         // `==` on Decimal ignores the scale; the text shows it.
         assert "${total}" == "12.50"
@@ -144,7 +144,7 @@ group "the shop" {
         // 2^53 + 1 cents does not fit a 64-bit float, which is how SQLite
         // keeps a DECIMAL: the driver refuses it rather than round it.
         refused = case queries.insert_order(db, user, 90_071_992_547_409.93d) {
-            Err(sql.Error.Database{code, message: _}) -> code
+            Err(sql.Error.Database{code:, message: _}) -> code
             _ -> "not refused"
         }
 

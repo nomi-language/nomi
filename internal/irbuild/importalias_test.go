@@ -23,13 +23,13 @@ struct Holder {
 }
 fn describe(p: Problem) -> String {
   case p {
-    .Bad{error} -> "bad: ${error}"
-    .Local{error} -> "local: ${error}"
+    .Bad{error:} -> "bad: ${error}"
+    .Local{error:} -> "local: ${error}"
   }
 }
 fn code(e: CurrencyError) -> String {
   case e {
-    CurrencyError.NotIso{code} -> "not iso ${code}"
+    CurrencyError.NotIso{code:} -> "not iso ${code}"
     _ -> "other"
   }
 }
@@ -69,8 +69,8 @@ enum Wrap {
 }
 fn show(w: Wrap) -> String {
   case w {
-    .Timed{span} -> "timed ${span}"
-    .Bagged{bag} -> "bagged ${Bag.size(bag)}"
+    .Timed{span:} -> "timed ${span}"
+    .Bagged{bag:} -> "bagged ${Bag.size(bag)}"
   }
 }
 fn flip(o: Order) -> Order {
@@ -106,12 +106,12 @@ struct Holder {
 }
 fn describe(p: Problem) -> String {
   case p {
-    .At{spot} -> "at ${spot.x},${spot.y}"
-    .Toned{tone} -> case tone {
+    .At{spot:} -> "at ${spot.x},${spot.y}"
+    .Toned{tone:} -> case tone {
       .Light -> "light"
-      .Dark{depth} -> "dark ${depth}"
+      .Dark{depth:} -> "dark ${depth}"
     }
-    .Boxed{held} -> "boxed ${held.item}"
+    .Boxed{held:} -> "boxed ${held.item}"
   }
 }
 fn main() {

@@ -51,7 +51,7 @@ pub fn describe() -> String {
 		"work": `import errs.{DiskError, AppError}
 
 fn read(path: String) -> Result<Int, DiskError> {
-    if path == "" { Err(DiskError{path}) } else { Ok(String.length(path)) }
+    if path == "" { Err(DiskError{path:}) } else { Ok(String.length(path)) }
 }
 
 fn load(path: String) -> Result<Int, AppError> {

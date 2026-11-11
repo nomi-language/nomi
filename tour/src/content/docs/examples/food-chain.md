@@ -25,16 +25,16 @@ struct Animal {
 /// its verse goes straight to the closing line.
 once animals = [
     Animal{name: "fly"},
-    .{
+    {
         name: "spider",
         reaction: Some("It wriggled and jiggled and tickled inside her."),
         detail: " that wriggled and jiggled and tickled inside her",
     },
-    .{name: "bird", reaction: Some("How absurd to swallow a bird!")},
-    .{name: "cat", reaction: Some("Imagine that, to swallow a cat!")},
-    .{name: "dog", reaction: Some("What a hog, to swallow a dog!")},
-    .{name: "goat", reaction: Some("Just opened her throat and swallowed a goat!")},
-    .{name: "cow", reaction: Some("I don't know how she swallowed a cow!")},
+    {name: "bird", reaction: Some("How absurd to swallow a bird!")},
+    {name: "cat", reaction: Some("Imagine that, to swallow a cat!")},
+    {name: "dog", reaction: Some("What a hog, to swallow a dog!")},
+    {name: "goat", reaction: Some("Just opened her throat and swallowed a goat!")},
+    {name: "cow", reaction: Some("I don't know how she swallowed a cow!")},
 ]
 
 /// The last verse, after the cow: she swallows a horse and dies, so nothing

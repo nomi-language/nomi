@@ -153,8 +153,13 @@ func (c *checker) elselessIfAt(expr ast.Node) (*ast.If, Type) {
 // `else`, a Maybe where want is expected: when want is the Maybe's payload
 // the `if` lacks its `else`, and when want is Unit the `if` was meant as a
 // statement. Otherwise it is empty. purpose says what the `else` would let
-// the value do (`return`, `pass`).
+// the value do (`return`, `pass`). A block holding one name where a struct
+// is expected gets blockStructHint's help instead, since the same mismatch
+// sites report both.
 func (c *checker) elselessIfHint(want Type, expr ast.Node, purpose string) string {
+	if h := blockStructHint(want, expr); h != "" {
+		return h
+	}
 	n, ty := c.elselessIfAt(expr)
 	if n == nil || want == nil {
 		return ""

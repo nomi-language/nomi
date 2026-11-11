@@ -26,7 +26,7 @@ struct Grove {
 fn width(s: Shape) -> Int {
     case s {
         Shape.Poly(ps) -> ps |> Iter.map(fn p: Point -> p.x) |> Iter.reduce(0, fn acc, x -> acc + x)
-        Shape.Path{points, name} -> Iter.count(points) + String.length(name)
+        Shape.Path{points:, name:} -> Iter.count(points) + String.length(name)
         Shape.Empty -> 0
     }
 }

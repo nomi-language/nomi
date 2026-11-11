@@ -39,7 +39,7 @@ import (
 // direct `ToJson.to_json(r)` (typeQualCall), a bounded `T.from_json(json)`
 // or `T.to_json(r)` with T bound to the record (stdKindQualCall), and the
 // dispatch entry of a record boxed as a `ToJson` value (buildStdProgThunk),
-// which `Json.encode_as(.{...})` and `Response.json(.{...})` reach. Each
+// which `Json.encode_as({...})` and `Response.json({...})` reach. Each
 // field's call is lowered as the call a derive writes, `ToJson.to_json(f)`
 // or `F.from_json(j)`, over a name no program can spell bound to the
 // field, so a field of any type reaches whatever that call reaches; a field
@@ -211,7 +211,7 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, js
 			jv, jk, ok = bl.recordToJsonOf(t, field, part, jsonK, path+"."+strconv.Itoa(i))
 		// kindInvalid: sentinel — no Json kind is known yet; the field's own ToJson call below names it.
 		case irUnitMaybe(part) && jsonK != kindInvalid:
-			// `.{detail: None}`: a None nothing typed, read as a Maybe of
+			// `{detail: None}`: a None nothing typed, read as a Maybe of
 			// Unit, which no ToJson impl answers. It is always None.
 			jv, jk, ok = bl.jsonNull(t, jsonK)
 		case part.tag == tagNamed && !irMaybeKind(part):
@@ -732,7 +732,7 @@ func (bl *irScalarBuilder) mapPutAt(t *ast.Call, m ir.Temp, mk kind, key, value 
 	return v, true
 }
 
-// shapeErrorAt builds `Json.ShapeError{path, expected, got}`, path the
+// shapeErrorAt builds `Json.ShapeError{path:, expected:, got:}`, path the
 // List<String> of the segments.
 func (bl *irScalarBuilder) shapeErrorAt(t *ast.Call, shapeK kind, path []ir.Temp, expected, got ir.Temp) (ir.Temp, bool) {
 	d := shapeK.def

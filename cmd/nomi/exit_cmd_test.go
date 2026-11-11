@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// A `main` or an entry boot that returns `Err(Exit{code, message})` with
+// A `main` or an entry boot that returns `Err(Exit{code:, message:})` with
 // std/process's Exit exits with the code and prints the message alone, with
 // no `error: `, after the shutdown every run ends with.
 

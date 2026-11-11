@@ -206,9 +206,9 @@ impl CertificateInfo {
         case parts {
             [subject, issuer, serial, before, after, ..dns_names] ->
                 CertificateInfo{
-                    subject,
-                    issuer,
-                    serial,
+                    subject:,
+                    issuer:,
+                    serial:,
                     not_before: Instant.from_nanos(
                         String.to_int(before)
                         |> Maybe.with_default(0)
@@ -217,7 +217,7 @@ impl CertificateInfo {
                         String.to_int(after)
                         |> Maybe.with_default(0)
                     ),
-                    dns_names,
+                    dns_names:,
                 }
 
             _ ->
@@ -244,7 +244,7 @@ impl Certificate {
     /// `X509KeyPair`.
     pub fn from_pem(cert: String, key: String) -> Result<Certificate, Error> {
         handle = http_host.certificate_from_pem(cert, key) |> Result.map_err(Error.from_parts)?
-        Ok(Certificate{handle})
+        Ok(Certificate{handle:})
     }
 
     /// A certificate from PEM files. Go's `LoadX509KeyPair`.
@@ -252,7 +252,7 @@ impl Certificate {
         handle =
             http_host.certificate_load(cert_path, key_path) |> Result.map_err(Error.from_parts)?
 
-        Ok(Certificate{handle})
+        Ok(Certificate{handle:})
     }
 
     /// What the chain's first certificate says.
@@ -298,7 +298,7 @@ impl CipherSuite {
             [id, name, insecure, ..versions] ->
                 CipherSuite{
                     id: String.to_int(id) |> Maybe.with_default(0),
-                    name,
+                    name:,
                     insecure: insecure == "true",
                     versions: versions
                     |> Iter.flat_map(fn v -> {
@@ -393,12 +393,12 @@ impl ClientHello {
 
         ClientHello{
             server_name: name,
-            protocols,
+            protocols:,
             versions: versions
             |> Iter.flat_map(fn v -> String.to_int(v) |> Maybe.flat_map(Version.of_number))
             |> Iter.to_list(),
             cipher_suites: suites |> Iter.flat_map(String.to_int) |> Iter.to_list(),
-            handle,
+            handle:,
         }
     }
 
@@ -603,11 +603,11 @@ impl ConnectionState {
             cipher_suite: [..CipherSuite.secure(), ..CipherSuite.insecure()]
             |> Iter.find(fn s -> s.id == id)
             |> Maybe.with_default(
-                CipherSuite{id, name: CipherSuite.name_of(id), versions: [], insecure: False}
+                CipherSuite{id:, name: CipherSuite.name_of(id), versions: [], insecure: False}
             ),
             curve: Curve.of_name(curve),
             protocol: if protocol == "" { None } else { Some(protocol) },
-            server_name,
+            server_name:,
             local_certificate: if local == [] {
                 None
             } else {
@@ -642,21 +642,21 @@ impl Error {
     pub fn from_parts(parts: List<String>) -> Error {
         case parts {
             ["Alert", code, reason] ->
-                Error.Alert{code: String.to_int(code) |> Maybe.with_default(0), reason}
+                Error.Alert{code: String.to_int(code) |> Maybe.with_default(0), reason:}
 
             ["Verification", reason, ..certificates] ->
                 Error.Verification{
-                    reason,
+                    reason:,
                     certificates: certificates
                     |> Iter.map(fn c -> CertificateInfo.of_parts(String.split(c, "\n")))
                     |> Iter.to_list(),
                 }
 
             ["NotTls", reason] ->
-                Error.NotTls{reason}
+                Error.NotTls{reason:}
 
             ["Certificate", reason] ->
-                Error.Certificate{reason}
+                Error.Certificate{reason:}
 
             _ ->
                 Error.Handshake{
@@ -676,11 +676,11 @@ impl Display for Error {
     //
     fn to_string(error: Error) -> String {
         case error {
-            .Alert{code: _, reason} -> "TLS alert: ${reason}"
-            .Verification{reason, certificates: _} -> "the certificate did not verify: ${reason}"
-            .NotTls{reason} -> "the peer does not speak TLS: ${reason}"
-            .Certificate{reason} -> "certificate: ${reason}"
-            .Handshake{reason} -> "TLS handshake: ${reason}"
+            .Alert{code: _, reason:} -> "TLS alert: ${reason}"
+            .Verification{reason:, certificates: _} -> "the certificate did not verify: ${reason}"
+            .NotTls{reason:} -> "the peer does not speak TLS: ${reason}"
+            .Certificate{reason:} -> "certificate: ${reason}"
+            .Handshake{reason:} -> "TLS handshake: ${reason}"
         }
     }
 }
@@ -758,6 +758,6 @@ pub fn wrap_listener(
 pub fn verify_hostname(conn: Connection, host: String) -> Result<Unit, Error> {
     case http_host.tls_verify_hostname(Connection.handle_of(conn), host) {
         "" -> Ok(Unit)
-        reason -> Err(Error.Verification{reason, certificates: []})
+        reason -> Err(Error.Verification{reason:, certificates: []})
     }
 }

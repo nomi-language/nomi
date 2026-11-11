@@ -110,7 +110,7 @@ impl Show for Circle {
 impl Show for Shape {
     fn show(s: Shape) -> String {
         case s {
-            .Circle{r} -> "shape circle ${r}"
+            .Circle{r:} -> "shape circle ${r}"
             .Dot -> "shape dot"
         }
     }
@@ -125,7 +125,7 @@ pub enum Glyph {
 impl Show for Glyph {
     fn show(g: Glyph) -> String {
         case g {
-            .Circle{r} -> "glyph circle ${r}"
+            .Circle{r:} -> "glyph circle ${r}"
             .Blank -> "glyph blank"
         }
     }

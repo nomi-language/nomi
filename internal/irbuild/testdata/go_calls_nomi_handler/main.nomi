@@ -45,7 +45,7 @@ fn handle(req: Request) -> Result<Response, String> {
 
 fn text(status: Int, body: String) -> Response {
     Response{
-        status,
+        status:,
         headers: %{"content-type" => "text/plain"},
         body: String.to_bytes(body),
     }

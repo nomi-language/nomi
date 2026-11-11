@@ -249,7 +249,7 @@ pub struct Widget {
 }
 
 pub fn make(name: String) -> Widget {
-  Widget{name}
+  Widget{name:}
 }
 
 fn secret(w: Widget) -> String {

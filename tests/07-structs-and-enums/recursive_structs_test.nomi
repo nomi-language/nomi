@@ -44,7 +44,7 @@ fn length(link: Link) -> Int {
 }
 
 fn leaf(head: Int) -> Stream {
-    Stream{head, rest: Iter.repeat(head) |> Iter.take(0) |> Iter.map(&leaf(&1))}
+    Stream{head:, rest: Iter.repeat(head) |> Iter.take(0) |> Iter.map(&leaf(&1))}
 }
 
 test "a struct holds itself through a List" {

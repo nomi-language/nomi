@@ -89,7 +89,7 @@ fn main() {
   io.inspect(run(0) == Err(widened))
   case run(0) {
     Err(.Timeout) -> io.print("timeout")
-    Err(.Missing{key}) -> io.print("missing ${key}")
+    Err(.Missing{key:}) -> io.print("missing ${key}")
     Ok(_) -> io.print("ok")
   }
 }

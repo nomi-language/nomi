@@ -50,7 +50,7 @@ pub opaque struct Game {
 impl Game {
     /// A new game whose secret is `word`, with no letters revealed.
     pub fn new(word: String) -> Game {
-        .{
+        {
             word: String.to_codepoints(word),
             revealed: %[],
             remaining_failures: allowed_failures,
@@ -66,8 +66,8 @@ impl Game {
             .Win -> Err(.AlreadyWon)
             .Lose -> Err(.AlreadyLost)
             .Ongoing when is_hidden(game, letter) -> Ok(reveal(game, letter))
-            .Ongoing when game.remaining_failures == 0 -> Ok(.{..game, state: .Lose})
-            .Ongoing -> Ok(.{..game, remaining_failures: game.remaining_failures - 1})
+            .Ongoing when game.remaining_failures == 0 -> Ok({..game, state: .Lose})
+            .Ongoing -> Ok({..game, remaining_failures: game.remaining_failures - 1})
         }
     }
 
@@ -102,7 +102,7 @@ fn reveal(game: Game, letter: Codepoint) -> Game {
     revealed = Set.insert(game.revealed, letter)
     won = Iter.all_match(game.word, &(&1 in revealed))
 
-    .{..game, revealed, state: if won { .Win } else { .Ongoing }}
+    {..game, revealed:, state: if won { .Win } else { .Ongoing }}
 }
 
 // FILE: save_the_cow_test.nomi

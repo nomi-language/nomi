@@ -1366,7 +1366,7 @@ func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]
 // in written order (irQualLowerArgs), at the parameter slots a direct call
 // gives them (argSlotPlan): positionally, except that a trailing callback
 // goes to the last slot past defaulted parameters, as in
-// `Actor.call(actor, fn reply -> .Get{reply})` skipping `timeout`. A slot no
+// `Actor.call(actor, fn reply -> .Get{reply:})` skipping `timeout`. A slot no
 // operand fills is ir.NoTemp, for callDefaults; omitted lists those slots.
 // ok is false when an operand's kind is not its slot's.
 func slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param) (temps []ir.Temp, omitted []int, mobile []bool, ok bool) {

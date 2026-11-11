@@ -11,7 +11,7 @@ import {
 
 pub fn build(context: Context) -> EffectsApp {
     EffectsApp{
-        context,
+        context:,
         logger: ProdLogger,
         clock: FakeClock{at: 0},
         console: StdConsole,

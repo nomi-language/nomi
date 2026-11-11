@@ -61,5 +61,5 @@ pub fn build_tree(records: List<Record>) -> Result<Maybe<Node>, Error> {
 fn node(id: Int, children: Map<Int, List<Record>>) -> Node {
     replies = Map.get(children, id) |> Maybe.with_default([])
 
-    .{id, children: replies |> Iter.map(&node(&1.id, children)) |> Iter.to_list()}
+    {id:, children: replies |> Iter.map(&node(&1.id, children)) |> Iter.to_list()}
 }

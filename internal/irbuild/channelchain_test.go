@@ -29,13 +29,13 @@ type Inbox Sender<Request>
 fn ask(inbox: Inbox, n: Int) -> Unit {
     Inbox(sender) = inbox
     reply = Channel.buffered<Result<Int, String>>(1)
-    _ = Sender.send(sender, Request.Ask{n, reply})
+    _ = Sender.send(sender, Request.Ask{n:, reply:})
     Unit
 }
 
 fn answer(box: Box) -> Int {
     case Receiver.receive(box.inbox.receiver) {
-        Some(Request.Ask{n, reply}) -> {
+        Some(Request.Ask{n:, reply:}) -> {
             _ = Sender.send(reply.sender, Ok(n * 2))
             n
         }
@@ -110,7 +110,7 @@ fn main() {
     _ = Sender.send(p.ch.sender, (7, ["x"]))
     io.print("pair ${Receiver.receive(p.ch.receiver) == Some((7, ["x"]))}")
     rows = Channel.buffered<List<Int>>(1)
-    case (Msg.Put{rows}) {
+    case (Msg.Put{rows:}) {
         Msg.Put{rows: r} -> {
             _ = Sender.send(r.sender, [4])
             io.print("msg ${Receiver.receive(rows.receiver) == Some([4])}")

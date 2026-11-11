@@ -55,6 +55,6 @@ fn tell(r: Reading) -> String {
     case r {
         Reading.Empty -> "e"
         Reading.Whole(n) -> "w${n}"
-        Reading.Labelled{name, at} -> "l${name}${at.tag}"
+        Reading.Labelled{name:, at:} -> "l${name}${at.tag}"
     }
 }

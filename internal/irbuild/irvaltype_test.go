@@ -30,7 +30,7 @@ fn area(s: Shape) -> Float {
   case s {
     .Dot -> 0.0
     .Circle(r) -> r * r
-    .Rect{w, h} -> w * h
+    .Rect{w:, h:} -> w * h
   }
 }
 

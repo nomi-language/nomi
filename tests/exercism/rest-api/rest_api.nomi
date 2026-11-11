@@ -67,7 +67,7 @@ impl RestApi {
     pub fn new(database: String) -> Result<RestApi, Error> {
         database: Users = Json.decode_as(database) |> Result.map_err(Error.InvalidJson)?
 
-        Ok(.{users: database.users |> Iter.map(&(&1.name, &1)) |> Iter.to_map()})
+        Ok({users: database.users |> Iter.map(&(&1.name, &1)) |> Iter.to_map()})
     }
 
     /// Returns a `GET` of `url`: `/users` lists every user, or the users
@@ -115,7 +115,7 @@ impl RestApi {
                     api.users |> Map.put(lender.name, lender) |> Map.put(borrower.name, borrower)
 
                 answer = Users{users: Iter.sort_by([lender, borrower], .name)}
-                Ok((Json.encode_as(answer), RestApi{users}))
+                Ok((Json.encode_as(answer), RestApi{users:}))
             }
 
             _ ->
@@ -155,5 +155,5 @@ fn with_net(user: User, other: String, net: Float) -> User {
 
     owed = owed_by |> Map.values() |> Iter.sum()
     owing = owes |> Map.values() |> Iter.sum()
-    .{..user, owes, owed_by, balance: owed - owing}
+    {..user, owes:, owed_by:, balance: owed - owing}
 }

@@ -27,7 +27,7 @@ fn main() {
     io.inspect(Box.total([Box{n: 4}]))
     io.inspect(Box.total([]))
     io.inspect(Box.total(#[Box{n: 5}]))
-    io.inspect([3, 4] |> Iter.map(fn n -> Box{n}) |> Box.total())
+    io.inspect([3, 4] |> Iter.map(fn n -> Box{n:}) |> Box.total())
 }
 `
 	irRunSource(t, src, "3\n4\n0\n5\n7\n")
@@ -57,7 +57,7 @@ test "a list into another file's Iter parameter" {
     boxes = [Box{n: 1}, Box{n: 2}]
     assert Box.total(boxes) == 3
     assert Box.total(%[Box{n: 4}]) == 4
-    assert [5] |> Iter.map(fn n -> Box{n}) |> Box.total() == 5
+    assert [5] |> Iter.map(fn n -> Box{n:}) |> Box.total() == 5
 }
 
 test "a list into another file's generic Iter parameter" {

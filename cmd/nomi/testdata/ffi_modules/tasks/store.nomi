@@ -94,7 +94,7 @@ fn parse_row(row: List<String>) -> Result<Task, String> {
     case row {
         [id, title, created, status] -> Ok(Task{
             id: id |> String.to_int() |> Maybe.to_result(malformed)?,
-            title,
+            title:,
             created: created
             |> String.to_int()
             |> Maybe.map(Instant.from_seconds)

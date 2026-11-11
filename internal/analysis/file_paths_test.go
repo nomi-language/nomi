@@ -17,7 +17,7 @@ import (
 var directoryImportFiles = map[string]string{
 	"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	"db/schema.nomi": "pub struct Post {\n    id: Int\n}\n\npub enum Kind {\n    Draft\n    Shown(Int)\n}\n\n" +
-		"pub fn post(id: Int) -> Post {\n    Post{id: id}\n}\n\nimpl Post {\n    pub fn blank() -> Post {\n        Post{id: 0}\n    }\n}\n",
+		"pub fn post(id: Int) -> Post {\n    Post{id:}\n}\n\nimpl Post {\n    pub fn blank() -> Post {\n        Post{id: 0}\n    }\n}\n",
 	"db/notifications.nomi":           "pub fn count() -> Int {\n    1\n}\n",
 	"jobs/notifications.nomi":         "pub struct EmailArgs {\n    to: String\n}\n\npub fn count() -> Int {\n    2\n}\n",
 	"views/admin/users.nomi":          "pub struct UserDetail {\n    name: String\n}\n\npub fn render(u: UserDetail) -> String {\n    u.name\n}\n",
@@ -101,7 +101,7 @@ fn kind(k: db::schema.Kind) -> Int {
 
 fn id(p: db::schema.Post) -> Int {
     case p {
-        db::schema.Post{id} -> id
+        db::schema.Post{id:} -> id
     }
 }
 

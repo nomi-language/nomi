@@ -111,9 +111,9 @@ derive Debug for Error
 impl Display for Error {
     fn to_string(error: Error) -> String {
         case error {
-            .Syntax{message, line, column} -> "line ${line}, column ${column}: ${message}"
-            .Io{error} -> "${error}"
-            .InvalidOptions{message} -> message
+            .Syntax{message:, line:, column:} -> "line ${line}, column ${column}: ${message}"
+            .Io{error:} -> "${error}"
+            .InvalidOptions{message:} -> message
         }
     }
 }
@@ -272,7 +272,7 @@ fn open(reader: Reader, options: Options) -> csv_host.Records {
 // Why reading stopped, or None at the end of the input.
 fn stopped(records: csv_host.Records) -> Maybe<Error> {
     case csv_host.stopped(records) {
-        [1, line, column] -> Some(Error.Syntax{message: csv_host.message(records), line, column})
+        [1, line, column] -> Some(Error.Syntax{message: csv_host.message(records), line:, column:})
         [2, ..] -> Some(Error.Io{error: csv_host.failure(records)})
         [3, ..] -> Some(Error.InvalidOptions{message: csv_host.message(records)})
         _ -> None
@@ -338,7 +338,7 @@ fn each_row(
             }
 
         fields ->
-            if yield(Ok(Row{header, fields, line: csv_host.line(records)})) {
+            if yield(Ok(Row{header:, fields:, line: csv_host.line(records)})) {
                 each_row(records, header, yield)
             } else {
                 False

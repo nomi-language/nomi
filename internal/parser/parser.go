@@ -1546,11 +1546,10 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	}
 
 	// Struct destructuring: .{ident, ident} = expr  or  .{ident: ident, ...} = expr
-	if p.atStructOpen(0) {
+	if p.braceOpensStruct(0) {
 		savedPos := p.pos
 		line := p.peek().Line
 		col := p.peek().Col
-		p.advance() // consume DOT
 		p.advance() // consume LBRACE
 		var lc listComments
 		p.listGap(&lc)
@@ -1567,7 +1566,12 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			p.advance()
 			spf := ast.StructPatternField{Name: fieldName, NameLine: fieldTok.Line, NameCol: fieldTok.Col, Binding: fieldName, BindingLine: fieldTok.Line, BindingCol: fieldTok.Col}
 
-			if !p.atEnd() && p.peek().Type == token.COLON {
+			if p.atEnd() || p.peek().Type != token.COLON {
+				// A bare name: the struct literal's parse reports it.
+				valid = false
+				break
+			}
+			if !p.punColonEndsAt(0, token.RBRACE) {
 				p.advance() // consume COLON
 				bindTok, inner, ok := p.parseDestructureName()
 				if !ok || bindTok.Type != token.IDENT {
@@ -1578,6 +1582,9 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				spf.Binding = bindTok.Lexeme
 				spf.BindingLine = bindTok.Line
 				spf.BindingCol = bindTok.Col
+			}
+			if !p.atEnd() && p.peek().Type == token.COLON {
+				p.advance() // consume the COLON of a punned `name:`
 			}
 			fields = append(fields, spf)
 			lc.item(fieldComments(&fields[len(fields)-1].Comments))
@@ -1768,7 +1775,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	}
 
 	// Any other pattern followed by `=`: `Ok((w, h)) = parse(text) else { ... }`.
-	if canStartPatternAssertion(p.peek().Type) {
+	if p.canStartPattern() {
 		if node, ok, err := p.tryParsePatternBinding(); ok || err != nil {
 			return node, err
 		}
@@ -1802,7 +1809,7 @@ func (p *Parser) startsFuncDecl() bool {
 
 // startsLambda reports whether the `fn` at the cursor can only start a
 // lambda: `->` follows it, or a pattern no function name begins (`(a, b)`,
-// `.{`, `#[`, `%{`, `[`, `_`, `.Variant`), or a name followed by what follows a
+// `{`, `#[`, `%{`, `[`, `_`, `.Variant`), or a name followed by what follows a
 // lambda parameter (`,`, `:`, `=`, `->`, `as`). A capitalized name, or a
 // `(` holding a parameter with its type (`fn (x: Int)`), stays a
 // declaration's here, so `fn Add(x: Int)` at the top level reports its name
@@ -1810,7 +1817,7 @@ func (p *Parser) startsFuncDecl() bool {
 func (p *Parser) startsLambda() bool {
 	next := p.peekAt(1)
 	switch next.Type {
-	case token.ARROW, token.HASH, token.PERCENT, token.LBRACKET, token.UNDERSCORE, token.DOT:
+	case token.ARROW, token.HASH, token.PERCENT, token.LBRACKET, token.LBRACE, token.UNDERSCORE, token.DOT:
 		return true
 	case token.LPAREN:
 		return p.peekAt(2).Type != token.IDENT || p.peekAt(3).Type != token.COLON
@@ -2032,7 +2039,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				break
 			}
 			if field.Type == token.LBRACE && adjacent(tok, field) {
-				return nil, errorAt(tok.Line, tok.Col, "a field name follows `.` after a value; `.{` starts a struct literal of its own, written where a value starts")
+				return nil, errorAt(tok.Line, tok.Col, "a field name follows `.` after a value; `{` starts a struct literal of its own, written where a value starts")
 			}
 			if field.Type != token.IDENT && field.Type != token.TYPE_IDENT {
 				return nil, errorAt(tok.Line, tok.Col, "expected field name after '.'")
@@ -2258,7 +2265,7 @@ func (p *Parser) parseIsPattern(isTok token.Token) (ast.Node, error) {
 			Message: "`is not` is not an operator",
 			Hints:   []string{"to test that a value does not match, write `not x is P`"}}
 	}
-	if p.atEnd() || !canStartPatternAssertion(p.peek().Type) {
+	if p.atEnd() || !p.canStartPattern() {
 		return nil, errorAt(isTok.Line, isTok.Col, "expected a pattern after `is`, as a `case` arm writes one: `x is Some(_)`")
 	}
 	if err := p.enterNested(); err != nil {
@@ -2982,9 +2989,12 @@ func (p *Parser) parseArgList() (args []ast.Node, end []ast.Trivia, err error) {
 			col := p.peek().Col
 			p.advance() // consume IDENT
 			p.advance() // consume COLON
-			val, err := p.parseExpr(1)
-			if err != nil {
-				return nil, nil, err
+			// `name:` alone, before a `,` or the `)`, is `name: name`.
+			var val ast.Node = &ast.Ident{Name: name, Line: line, Col: col}
+			if !p.punColonEnds(token.RPAREN) {
+				if val, err = p.parseExpr(1); err != nil {
+					return nil, nil, err
+				}
 			}
 			named := &ast.NamedArg{Name: name, Value: val, Line: line, Col: col}
 			lc.item(nodeComments(named))
@@ -3245,7 +3255,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.DOT:
 		if p.atStructOpen(0) {
-			return p.parseStructSigilLit()
+			return nil, dotBraceError(tok)
 		}
 		// Dot-leading variant shorthand: `.X`, `.X(args)`, `.X[...]`. Must
 		// be followed by an uppercase variant identifier (TYPE_IDENT).
@@ -3459,6 +3469,10 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return p.parsePercentLit()
 
 	case token.LBRACE:
+		if p.braceOpensStruct(0) {
+			p.advance() // consume LBRACE
+			return p.parseAnonStructLit(tok, p.collectLeadingTrivia())
+		}
 		return p.parseBlockExpr()
 
 	case token.LPAREN:
@@ -3611,7 +3625,7 @@ func (p *Parser) percentOpensLiteral(offset int) bool {
 	case token.LBRACE, token.LBRACKET, token.TYPE_IDENT:
 		return true
 	case token.DOT:
-		// `%.Obj{`, a variant's map; `%.{` is the remainder of a struct.
+		// `%.Obj{`, a variant's map; `%{` is the remainder of a struct.
 		return p.peekAt(offset+2).Type == token.TYPE_IDENT
 	case token.IDENT:
 		// A module-qualified name, `%geo.Tags[...]`.
@@ -3683,15 +3697,15 @@ func (p *Parser) literalNameSegments(first token.Token) ast.TypeExpr {
 
 // parseHashLit parses a literal that starts with `#`: a vector `#[...]`,
 // or a vector naming its type, `#Path[...]`, `#.Items[...]`. A tuple has no
-// `#` (hashTupleError), and a struct with no name starts with `.{`
+// `#` (hashTupleError), and a struct with no name starts with `{`
 // (parseStructSigilLit).
 func (p *Parser) parseHashLit() (ast.Node, error) {
 	tok := p.peek()
 	switch p.peekAt(1).Type {
 	case token.LBRACE:
 		return nil, ParseError{Line: tok.Line, Col: tok.Col,
-			Message: "`#` starts a vector, `#[...]`; a struct whose name the position gives is `.{...}`",
-			Fix:     Replace("Write `.{`", tok.Line, tok.Col, tok.Line, tok.Col+1, ".")}
+			Message: "`#` starts a vector, `#[...]`; a struct whose name the position gives is `{...}`",
+			Fix:     Replace("Drop the `#`", tok.Line, tok.Col, tok.Line, tok.Col+1, "")}
 	case token.LPAREN:
 		return nil, hashTupleError(tok)
 	case token.LBRACKET:
@@ -3743,22 +3757,13 @@ func (p *Parser) parsePercentLit() (ast.Node, error) {
 }
 
 // atStructOpen reports whether the tokens at offset from the cursor are
-// `.{` with nothing between the dot and the brace: the start of a struct
-// whose name the position gives, as a literal or update `.{x: 1}`, a type
-// `.{name: String}` or a pattern `.{id}`. A struct elides its name with a
-// dot as an enum's variant elides its owner (`.Circle{radius}`).
+// `{` with nothing between the dot and the brace: the start of a struct
+// whose name the position gives, as a literal or update `{x: 1}`, a type
+// `{name: String}` or a pattern `{id:}`. A struct elides its name with a
+// dot as an enum's variant elides its owner (`.Circle{radius:}`).
 func (p *Parser) atStructOpen(offset int) bool {
 	dot, brace := p.peekAt(offset), p.peekAt(offset+1)
 	return dot.Type == token.DOT && brace.Type == token.LBRACE && adjacent(dot, brace)
-}
-
-// parseStructSigilLit parses a literal that starts with `.{`: a struct its
-// position expects, an anonymous struct, or an update `.{..base, x: 1}`.
-func (p *Parser) parseStructSigilLit() (ast.Node, error) {
-	tok := p.peek()
-	p.advance() // consume DOT
-	p.advance() // consume LBRACE
-	return p.parseAnonStructLit(tok, p.collectLeadingTrivia())
 }
 
 // tupleArityMessage is the error for a tuple written with fewer than two
@@ -4183,7 +4188,7 @@ func (p *Parser) parseIf() (ast.Node, error) {
 	// First try the refutable-match form. Commit only if a single pattern is
 	// followed by `=`; otherwise restore and parse the ordinary Bool condition.
 	savedPatternPos := p.pos
-	if !p.atEnd() && canStartPatternAssertion(p.peek().Type) {
+	if !p.atEnd() && p.canStartPattern() {
 		if pat, patErr := p.parseSinglePattern(); patErr == nil && !p.atEnd() && p.peek().Type == token.EQ {
 			p.advance() // consume EQ
 			// The value after `=` is the head too: in `if x = True {`,
@@ -4768,7 +4773,7 @@ func (p *Parser) parseGroupSubtests(out *groupBody, children *[]ast.Node, leadin
 	}
 	comma := p.peek()
 	p.advance() // consume COMMA
-	if p.atEnd() || p.peek().Line != comma.Line || !canStartPatternAssertion(p.peek().Type) {
+	if p.atEnd() || p.peek().Line != comma.Line || !p.canStartPattern() {
 		return errorAt(kw.Line, kw.Col, "expected a pattern after the rows in `subtests`, such as `subtests [\"memory\", \"sqlite\"], store { ... }`")
 	}
 	pattern, err := p.parseSinglePattern()
@@ -4884,7 +4889,7 @@ func (p *Parser) tryParseSubtests() (ast.Node, bool, error) {
 	}
 	comma := p.peek()
 	p.advance() // consume COMMA
-	if p.atEnd() || p.peek().Line != comma.Line || !canStartPatternAssertion(p.peek().Type) {
+	if p.atEnd() || p.peek().Line != comma.Line || !p.canStartPattern() {
 		return nil, true, errorAt(tok.Line, tok.Col, "expected a pattern after the rows in `subtests`, such as `subtests cases, (input, expected) { ... }`")
 	}
 	st, err := p.parseSubtestsRest(tok, rows)
@@ -4938,7 +4943,14 @@ func (p *Parser) atSubtestsStage() bool {
 	if tok.Type != token.IDENT || tok.Lexeme != "subtests" {
 		return false
 	}
-	if next.Line != tok.Line || next.Col == tok.Col+len(tok.Lexeme) || !canStartPatternAssertion(next.Type) {
+	if next.Line != tok.Line || next.Col == tok.Col+len(tok.Lexeme) {
+		return false
+	}
+	if next.Type == token.LBRACE {
+		// A struct pattern, `{a:, b:}`, by braceOpensStruct's rule.
+		return p.braceOpensStruct(1)
+	}
+	if !canStartPatternAssertion(next.Type) {
 		return false
 	}
 	if next.Type == token.PERCENT {
@@ -4947,10 +4959,6 @@ func (p *Parser) atSubtestsStage() bool {
 		after := p.peekAt(2)
 		return after.Line == next.Line && after.Col == next.Col+1 &&
 			(after.Type == token.LBRACE || after.Type == token.LBRACKET || after.Type == token.TYPE_IDENT)
-	}
-	if next.Type == token.DOT {
-		// A struct pattern, `.{a, b}`; a lone `.` is no pattern's start.
-		return p.atStructOpen(1)
 	}
 	return next.Type != token.MINUS
 }
@@ -5015,7 +5023,7 @@ func (p *Parser) parseSubtestsName(kw token.Token) (ast.Node, error) {
 }
 
 func (p *Parser) tryParseHeadPatternAssertion(assertTok token.Token) (ast.Node, bool, error) {
-	if p.atEnd() || p.peek().Line != assertTok.Line || !canStartPatternAssertion(p.peek().Type) {
+	if p.atEnd() || p.peek().Line != assertTok.Line || !p.canStartPattern() {
 		return nil, false, nil
 	}
 
@@ -5110,7 +5118,7 @@ func (p *Parser) parseBlock() (ast.Node, error) {
 
 // statementEnds reports an error when another statement starts right after
 // the one just parsed, with nothing between them: a name followed by a
-// brace, `Point{x}` or `%Kvs{}`, would otherwise read as a name and then a
+// brace, `Point{x:}` or `%Kvs{}`, would otherwise read as a name and then a
 // block, and `Kvs%{...}` as a name and then a map. Statements on one line
 // separated by a space or a `;` are unchanged.
 func (p *Parser) statementEnds() error {
@@ -5299,7 +5307,7 @@ func (p *Parser) bindingElseHasArms() bool {
 		}
 		break
 	}
-	if p.atEnd() || !canStartPatternAssertion(p.peek().Type) {
+	if p.atEnd() || !p.canStartPattern() {
 		return false
 	}
 	if _, err := p.parseSinglePattern(); err != nil || p.atEnd() {
@@ -5529,9 +5537,9 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 				p.advance()
 				pattern = &ast.IdentPattern{Name: tok.Lexeme, Line: tok.Line, Col: tok.Col}
 			}
-		case token.LPAREN, token.HASH, token.PERCENT, token.LBRACKET:
+		case token.LPAREN, token.HASH, token.PERCENT, token.LBRACKET, token.LBRACE:
 			// A parenthesized pattern, a pattern starting with its shape's
-			// symbol (`.{...}`, `Point{...}`, `#[...]`,
+			// symbol (`{...}`, `Point{...}`, `#[...]`,
 			// `%{...}`, `%[...]`) or a list `[...]`: parsed as they are
 			// nested in another pattern.
 			if pattern, err = p.parseSinglePatternInner(); err != nil {
@@ -5545,10 +5553,7 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 			pattern = pat
 		case token.DOT:
 			if p.atStructOpen(0) {
-				if pattern, err = p.parseSinglePatternInner(); err != nil {
-					return nil, nil, err
-				}
-				break
+				return nil, nil, dotBraceError(tok)
 			}
 			// Dot-leading variant pattern: `.X`, `.X(args)`, `.X[...]`.
 			// The TypeExpr carrier is a
@@ -5626,7 +5631,7 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 
 // parseBlockExpr parses a block expression, `{ stmts }`. A `{` in an
 // expression always opens one: a struct literal with no type name opens
-// with `.{` (parseHashLit), a map literal with `%{` and a lambda with
+// with `{` (parseHashLit), a map literal with `%{` and a lambda with
 // `fn`.
 func (p *Parser) parseBlockExpr() (ast.Node, error) {
 	tok := p.peek()
@@ -5823,7 +5828,7 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 }
 
 // parseUpdateSpread parses the spread that opens an update literal,
-// `.{..base, ...}` or `%{..base, ...}`, from its `..` through the separators
+// `{..base, ...}` or `%{..base, ...}`, from its `..` through the separators
 // after it. opening is the trivia after the literal's `{`; the comments in
 // it go above the spread, and the opening trivia answered is what is left
 // to lead the first field or entry.
@@ -5839,9 +5844,9 @@ func (p *Parser) parseUpdateSpread(opening []ast.Trivia) (updateSpread, []ast.Tr
 	afterDots := append(sameAfterDots, ownAfterDots...)
 	var head ast.Node
 	if p.bareSpreadEnds(token.RBRACE) || p.fieldAhead() {
-		// `.{.., city: "NYC"}`: no head. The value already at the
+		// `{.., city: "NYC"}`: no head. The value already at the
 		// field or key this literal is written at is the base. A field
-		// right after the `..` (`.{.. city: "NYC"}`) is a bare spread
+		// right after the `..` (`{.. city: "NYC"}`) is a bare spread
 		// missing its comma, which the caller reports, since no head
 		// is followed by a `:`.
 		head = &ast.CurrentValue{Line: spreadTok.Line, Col: spreadTok.Col}
@@ -5945,7 +5950,7 @@ func (p *Parser) spreadLabel(from, to int) string {
 }
 
 // parseAnonStructLit parses a struct literal with no type name,
-// `.{field: value, ...}`, after its `.{`; openTok is the `#`. opening is
+// `{field: value, ...}`, after its `{`; openTok is the `#`. opening is
 // the trivia after the `{`, which the caller has consumed; it leads the
 // first field, or is the literal's EndTrivia when it has none.
 func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (ast.Node, error) {
@@ -5953,7 +5958,7 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 	var endTrivia []ast.Trivia
 	var spread ast.Node
 	spreadLine, spreadCol := 0, 0
-	// Struct update by spread: `.{..base, field: value}`. This mirrors the
+	// Struct update by spread: `{..base, field: value}`. This mirrors the
 	// list literal's spread (parseListLit, above): a bare `..` at element
 	// position is unambiguous against the infix range operator, because
 	// the infix form requires a left operand that would already have been
@@ -5986,8 +5991,8 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 				break
 			}
 		}
-		// A `..` reached HERE is either a second spread (`.{..a, ..b}`) or
-		// a spread after a field (`.{a: 1, ..b}`). One message for both,
+		// A `..` reached HERE is either a second spread (`{..a, ..b}`) or
+		// a spread after a field (`{a: 1, ..b}`). One message for both,
 		// the way parseListLit gives one message for `[1, ..xs, 2]` and
 		// `[1, ..xs, ..ys]`.
 		if p.peek().Type == token.DOTDOT {
@@ -6013,26 +6018,18 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 		fieldTok := p.peek()
 		fieldName := fieldTok.Lexeme
 		p.advance()
-		// Check for field punning: Name without `:` means Name: Name
+		// A field's name is followed by its `:`; `name:` alone is
+		// `name: name`.
 		if p.atEnd() || p.peek().Type != token.COLON {
-			// Field punning — use field name as variable reference
-			fields = append(fields, ast.StructFieldVal{
-				Name:            fieldName,
-				Value:           &ast.Ident{Name: fieldName, Line: fieldTok.Line, Col: fieldTok.Col},
-				LeadingComments: leading,
-				Line:            fieldTok.Line,
-				Col:             fieldTok.Col,
-			})
-			var err error
-			if separated, err = p.structLitFieldEnd(&fields[len(fields)-1]); err != nil {
-				return nil, err
-			}
-			continue
+			return nil, p.fieldWithoutColon(fieldTok, "")
 		}
 		p.advance() // consume COLON
-		val, err := p.parseExpr(1)
-		if err != nil {
-			return nil, err
+		var val ast.Node = &ast.Ident{Name: fieldName, Line: fieldTok.Line, Col: fieldTok.Col}
+		var err error
+		if !p.punColonEnds(token.RBRACE) {
+			if val, err = p.parseExpr(1); err != nil {
+				return nil, err
+			}
 		}
 		fields = append(fields, ast.StructFieldVal{Name: fieldName, Value: val, LeadingComments: leading, Line: fieldTok.Line, Col: fieldTok.Col})
 		if separated, err = p.structLitFieldEnd(&fields[len(fields)-1]); err != nil {
@@ -6838,6 +6835,9 @@ func (p *Parser) parseTypeAnnotation() (te ast.TypeExpr, err error) {
 		}
 	}()
 	if p.atStructOpen(0) {
+		return nil, dotBraceError(p.peek())
+	}
+	if !p.atEnd() && p.peek().Type == token.LBRACE {
 		return p.parseAnonStructType()
 	}
 	if !p.atEnd() && p.peek().Type == token.HASH {
@@ -6847,8 +6847,8 @@ func (p *Parser) parseTypeAnnotation() (te ast.TypeExpr, err error) {
 		case token.LBRACE:
 			tok := p.peek()
 			return nil, ParseError{Line: tok.Line, Col: tok.Col,
-				Message: "`#` starts a vector; an anonymous struct type is `.{name: Type}`",
-				Fix:     Replace("Write `.{`", tok.Line, tok.Col, tok.Line, tok.Col+1, ".")}
+				Message: "`#` starts a vector; an anonymous struct type is `{name: Type}`",
+				Fix:     Replace("Drop the `#`", tok.Line, tok.Col, tok.Line, tok.Col+1, "")}
 		}
 	}
 	return p.parseTypeAnnotationInner()
@@ -7031,11 +7031,11 @@ func (p *Parser) parseFuncTypeAnnotation() (_ ast.TypeExpr, grouped bool, _ erro
 }
 
 // parseAnonStructType parses an anonymous struct type expression like
-// `.{name: String, age: Int}`. The cursor is on the `#`.
+// `{name: String, age: Int}`. The cursor is on the `#`.
 // Field names are snake_case identifiers; types are full type expressions.
 // Defaults (`=`) are not allowed — a default would be runtime data, not a
 // type. Adjacent fields must be separated by a comma or a newline (or
-// both); run-on fields like `.{a: Int b: Int}` are rejected. Trailing
+// both); run-on fields like `{a: Int b: Int}` are rejected. Trailing
 // commas are permitted. Empty `%[]` is permitted.
 //
 // Spec §4: "Anonymous structs are structurally typed — the type is its
@@ -7044,7 +7044,6 @@ func (p *Parser) parseFuncTypeAnnotation() (_ ast.TypeExpr, grouped bool, _ erro
 // *analysis.AnonStructType).
 func (p *Parser) parseAnonStructType() (ast.TypeExpr, error) {
 	tok := p.peek()
-	p.advance() // consume DOT
 	p.advance() // consume LBRACE
 	// Skip plain NEWLINE / SEMICOLON only — COMMENT / BLANK_LINE is
 	// captured below so a trailing comment before `}` can land in
@@ -7141,6 +7140,9 @@ func (p *Parser) parseAnonStructType() (ast.TypeExpr, error) {
 		return nil, errorAt(tok.Line, tok.Col, "expected '}' to close anonymous struct type")
 	}
 	p.advance() // consume RBRACE
+	if len(fields) == 0 {
+		return nil, errorAt(tok.Line, tok.Col, "%s", emptyAnonStructMessage)
+	}
 
 	return &ast.AnonStructType{
 		Fields:    fields,
@@ -7982,7 +7984,7 @@ func (p *Parser) parseImportBlock(importTok token.Token) (ast.Node, error) {
 //	type Foo (A, B)  → tuple-distinct
 //	type Foo         → zero-sized
 //
-// Struct (`.{ name: T, ... }`) and enum (`{ A | B }`) shapes have their own
+// Struct (`{ name: T, ... }`) and enum (`{ A | B }`) shapes have their own
 // top-level keywords (`struct`, `enum`) and entry points; encountering a
 // brace body here is a parse error with a hint pointing at those keywords.
 //
@@ -8009,7 +8011,7 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 	// name may be on a line after `type` (`type` then `Meters Int`), and
 	// the formatter joins them.
 	var innerTypeExpr ast.TypeExpr
-	if p.atStructOpen(0) && p.peek().Line == p.tokens[p.pos-1].Line {
+	if !p.atEnd() && p.peek().Type == token.LBRACE && p.peek().Line == p.tokens[p.pos-1].Line && p.braceOpensStruct(0) {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "a type over an anonymous struct is a struct: write `struct %s { ... }` with one field per line", name)
 	}
 	if !p.atEnd() && (p.peek().Type == token.TYPE_IDENT || p.peek().Type == token.IDENT || p.peek().Type == token.LPAREN || p.peek().Type == token.HASH) &&
@@ -8384,7 +8386,7 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		// what the compiler knows. Say that rather than "expected field
 		// name", which is what a bare `..` used to get here.
 		if p.peek().Type == token.DOTDOT {
-			return nil, errorAt(p.peek().Line, p.peek().Col, "struct spread `..` has no named form; write `.{..base, field: value}` — the spread head carries the type")
+			return nil, errorAt(p.peek().Line, p.peek().Col, "struct spread `..` has no named form; write `{..base, field: value}` — the spread head carries the type")
 		}
 		positionalNext := p.positionalStructElement()
 		if !separated && (p.peek().Type == token.IDENT || positionalNext) {
@@ -8425,28 +8427,20 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		fieldName := fieldTok.Lexeme
 		p.advance() // consume IDENT
 
-		// Check for field punning: Name without `:` means Name: Name
+		// A field's name is followed by its `:`; `name:` alone is
+		// `name: name`.
 		if p.atEnd() || p.peek().Type != token.COLON {
-			// Field punning — use field name as variable reference
-			fields = append(fields, ast.StructFieldVal{
-				Name:            fieldName,
-				Value:           &ast.Ident{Name: fieldName, Line: fieldTok.Line, Col: fieldTok.Col},
-				LeadingComments: leading,
-				Line:            fieldTok.Line,
-				Col:             fieldTok.Col,
-			})
-			var err error
-			if separated, err = p.structLitFieldEnd(&fields[len(fields)-1]); err != nil {
-				return nil, err
-			}
-			continue
+			return nil, p.fieldWithoutColon(fieldTok, typeHead(typeName))
 		}
 		p.advance() // consume COLON
 
-		// Parse value expression
-		val, err := p.parseExpr(1)
-		if err != nil {
-			return nil, err
+		// Parse value expression; `name:` alone is `name: name`.
+		var val ast.Node = &ast.Ident{Name: fieldName, Line: fieldTok.Line, Col: fieldTok.Col}
+		var err error
+		if !p.punColonEnds(token.RBRACE) {
+			if val, err = p.parseExpr(1); err != nil {
+				return nil, err
+			}
 		}
 
 		fields = append(fields, ast.StructFieldVal{Name: fieldName, Value: val, LeadingComments: leading, Line: fieldTok.Line, Col: fieldTok.Col})
@@ -8719,7 +8713,7 @@ func (p *Parser) parseSinglePattern() (node ast.Node, err error) {
 }
 
 // parsePatternOr gathers first, whose tokens began at start, and each `or`
-// alternative after it into an OrPattern: `.Circle{r} or .Square{r}`. `or`
+// alternative after it into an OrPattern: `.Circle{r:} or .Square{r:}`. `or`
 // binds looser than every pattern construct but `as`. An alternative that is
 // itself a parenthesized `or` is spliced in, so `(A or B) or C` is the
 // pattern `A or B or C`. Comments after an `or` are the next alternative's
@@ -8747,7 +8741,7 @@ func (p *Parser) parsePatternOr(first ast.Node, start int) (ast.Node, error) {
 			comments = append(comments, ast.Trivia{Kind: ast.TriviaComment, Text: c.Lexeme, Line: c.Line, Col: c.Col})
 			p.advance()
 		}
-		if p.atEnd() || !canStartPatternAssertion(p.peek().Type) {
+		if p.atEnd() || !p.canStartPattern() {
 			return nil, errorAt(orTok.Line, orTok.Col, "expected a pattern after `or`; `A or B` matches a value either pattern matches")
 		}
 		if err := p.enterNested(); err != nil {
@@ -8833,7 +8827,7 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		}
 		return &ast.TuplePattern{Patterns: patterns, Line: tok.Line, Col: tok.Col}, nil
 	case token.HASH:
-		// A struct `.{x, y}` or vector `#[a, ..rest]` pattern, or a
+		// A struct `{x:, y:}` or vector `#[a, ..rest]` pattern, or a
 		// vector naming its type, `#Path[a, ..]`.
 		return p.parseHashPattern()
 	case token.PERCENT:
@@ -8909,11 +8903,12 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		}
 		p.advance()
 		return &ast.IdentPattern{Name: tok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
+	case token.LBRACE:
+		// A struct pattern whose name the position gives, `{x:, y:}`.
+		return p.parseStructPatternBody(nil, tok.Line, tok.Col)
 	case token.DOT:
 		if p.atStructOpen(0) {
-			// A struct pattern whose name the position gives, `.{x, y}`.
-			p.advance() // consume DOT
-			return p.parseStructPatternBody(nil, tok.Line, tok.Col)
+			return nil, dotBraceError(tok)
 		}
 		// Dot-leading variant pattern in nested position (e.g. `Ok(%.Obj{...})`).
 		if p.peekAt(1).Type != token.TYPE_IDENT {
@@ -9100,7 +9095,7 @@ func (p *Parser) parseMapLit(pct token.Token) (ast.Node, error) {
 // already consumed: a payload `(p)`, a list `[...]`, or nothing, which is
 // the bare variant. line and col are the name's. A struct, map, set, vector
 // or named tuple pattern starts with its shape's symbol (parseHashPattern,
-// parsePercentPattern), except a named struct's, `Point{x, y}`, which is the
+// parsePercentPattern), except a named struct's, `Point{x:, y:}`, which is the
 // name and a `{` on its line, outside the top of a condition head.
 func (p *Parser) parseHeadedPattern(typeExpr ast.TypeExpr, line, col int) (ast.Node, error) {
 	if !p.atEnd() && p.peek().Type == token.LBRACE && p.peek().Line == p.tokens[p.pos-1].Line {
@@ -9121,7 +9116,7 @@ func (p *Parser) parseHeadedPattern(typeExpr ast.TypeExpr, line, col int) (ast.N
 }
 
 // parseHashPattern parses a pattern that starts with `#` (the cursor is on
-// it): a struct `.{x, y}`, a vector `#[first, ..rest]`, or a vector naming
+// it): a struct `{x:, y:}`, a vector `#[first, ..rest]`, or a vector naming
 // its type, `#Path[a, ..]`. A tuple pattern has no `#` (hashTupleError).
 func (p *Parser) parseHashPattern() (ast.Node, error) {
 	tok := p.peek()
@@ -9129,8 +9124,8 @@ func (p *Parser) parseHashPattern() (ast.Node, error) {
 	switch p.peekAt(1).Type {
 	case token.LBRACE:
 		return nil, ParseError{Line: tok.Line, Col: tok.Col,
-			Message: "`#` starts a vector pattern, `#[...]`; a struct pattern whose name the position gives is `.{...}`",
-			Fix:     Replace("Write `.{`", tok.Line, tok.Col, tok.Line, tok.Col+1, ".")}
+			Message: "`#` starts a vector pattern, `#[...]`; a struct pattern whose name the position gives is `{...}`",
+			Fix:     Replace("Drop the `#`", tok.Line, tok.Col, tok.Line, tok.Col+1, "")}
 	case token.LPAREN, token.LBRACKET:
 		p.advance() // consume HASH
 	default:
@@ -9395,8 +9390,11 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 		fieldName := fieldTok.Lexeme
 		p.advance()
 		spf := ast.StructPatternField{Name: fieldName, NameLine: fieldTok.Line, NameCol: fieldTok.Col, Binding: fieldName, BindingLine: fieldTok.Line, BindingCol: fieldTok.Col}
-		if !p.atEnd() && p.peek().Type == token.COLON {
-			p.advance() // consume COLON
+		if p.atEnd() || p.peek().Type != token.COLON {
+			return nil, p.fieldWithoutColon(fieldTok, typeHead(typeName))
+		}
+		p.advance() // consume COLON
+		if !p.punColonEnds(token.RBRACE) {
 			if err := p.parseStructFieldValue(&spf); err != nil {
 				return nil, err
 			}
@@ -9411,6 +9409,9 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 	}
 	if p.atEnd() || p.peek().Type != token.RBRACE {
 		return nil, p.errorOnLine(lbraceLine, "expected '}' in struct pattern")
+	}
+	if typeName == nil && len(fields) == 0 {
+		return nil, errorAt(line, col, "%s", emptyAnonStructMessage)
 	}
 	lc.close()
 	p.advance() // consume RBRACE
@@ -9451,11 +9452,11 @@ func (p *Parser) parseTypePrefixedListPattern(typeName ast.TypeExpr, line, col i
 
 // parseStructFieldValue parses a struct-pattern field's value (the part after
 // `field:`) and stores it on spf. A bare identifier is a rename binding
-// (`.{x: y}` binds field x to local y); anything else is a full nested pattern
+// (`{x: y}` binds field x to local y); anything else is a full nested pattern
 // parsed via parseSinglePattern, so struct / enum / tuple / literal / wildcard
-// patterns nest arbitrarily in field position (`.{inner: Inner{v: vv}}`). An
+// patterns nest arbitrarily in field position (`{inner: Inner{v: vv}}`). An
 // identifier followed by `or` starts an or-pattern, and one followed by `.`
-// names a file, as in the variant `.{err: sql.Error.Closed}`. The
+// names a file, as in the variant `{err: sql.Error.Closed}`. The
 // COLON has already been consumed. Shared by the typed-struct pattern parser
 // (parseTypePrefixedBracePattern) and the case-branch anonymous-struct parser.
 func (p *Parser) parseStructFieldValue(spf *ast.StructPatternField) error {

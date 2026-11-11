@@ -65,13 +65,13 @@ derive Equatable for Error
 impl Display for Error {
     fn to_string(e: Error) -> String {
         case e {
-            Error.Length{length} ->
+            Error.Length{length:} ->
                 "a UUID is 36 characters or 16 bytes, not ${length}"
 
-            Error.Separator{index, found} ->
+            Error.Separator{index:, found:} ->
                 "expected `-` at index ${index} of a UUID, found `${found}`"
 
-            Error.Digit{index, found} ->
+            Error.Digit{index:, found:} ->
                 "expected a hexadecimal digit at index ${index} of a UUID, found `${found}`"
         }
     }
@@ -114,7 +114,7 @@ impl Uuid {
 
     /// A version 4 UUID: 122 random bits from the operating system's
     /// entropy source, with the version and the variant set. It is
-    /// `Err(.OsEntropy{reason})` when the entropy source is unavailable, as
+    /// `Err(.OsEntropy{reason:})` when the entropy source is unavailable, as
     /// `Seed.from_os` is.
     //! id = Uuid.v4()?
     //! assert Uuid.version(id) == 4
@@ -131,7 +131,7 @@ impl Uuid {
     /// milliseconds compare greater, so v7 keys keep a database index in
     /// insertion order; two made in the same millisecond are in random
     /// order. Under a test group's virtual clock the time is the virtual
-    /// one. It is `Err(.OsEntropy{reason})` when the entropy source is
+    /// one. It is `Err(.OsEntropy{reason:})` when the entropy source is
     /// unavailable, as `Seed.from_os` is.
     //! id = Uuid.v7()?
     //! assert Uuid.version(id) == 7
@@ -176,7 +176,7 @@ impl Parse<Error> for Uuid {
 
         case failure {
             Some(e) -> Err(e)
-            None -> Ok(Uuid{high, low})
+            None -> Ok(Uuid{high:, low:})
         }
     }
 }
@@ -242,7 +242,7 @@ impl FromJson for Uuid {
                 Uuid.parse(text)
                 |> Result.map_err(fn _ -> Json.ShapeError{
                     path: [],
-                    expected,
+                    expected:,
                     got: "string ${Debug.inspect(text)}",
                 })
 
@@ -293,12 +293,12 @@ fn read_char(high: Int, low: Int, index: Int, cp: Codepoint) -> (Int, Int, Int, 
     if index == 8 or index == 13 or index == 18 or index == 23 {
         if found == "-" { return (next, high, low, None) }
 
-        return (next, high, low, Some(Error.Separator{index, found}))
+        return (next, high, low, Some(Error.Separator{index:, found:}))
     }
 
     case hex_value(Codepoint.to_int(cp)) {
         None ->
-            (next, high, low, Some(Error.Digit{index, found}))
+            (next, high, low, Some(Error.Digit{index:, found:}))
 
         Some(digit) ->
             if index < 19 {

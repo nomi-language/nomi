@@ -178,7 +178,7 @@ fn unlock(lock: Lock) {
 }
 
 fn take(name: String) -> Result<Lock, String> {
-    Ok(Lock{name})
+    Ok(Lock{name:})
 }
 
 fn held() -> Result<Unit, String> {
@@ -348,13 +348,13 @@ func TestReleaseStreamedResponse(t *testing.T) {
 import std::url.Url
 
 fn first(url: Url) -> Result<Maybe<String>, http.Error> {
-    response = http.stream(Request{url})?
+    response = http.stream(Request{url:})?
     defer StreamedResponse.close(response)
     Reader.read_line(response.body) |> Result.map_err(fn e -> http.Error.Body{error: e})
 }
 
 fn forgotten(url: Url) -> Result<Maybe<String>, http.Error> {
-    response = http.stream(Request{url})?
+    response = http.stream(Request{url:})?
     Reader.read_line(response.body) |> Result.map_err(fn e -> http.Error.Body{error: e})
 }
 
@@ -461,7 +461,7 @@ fn unlock(lock: Lock) {
 }
 
 fn lock(name: String) -> Lock {
-    Lock{name}
+    Lock{name:}
 }
 
 struct Holder {
@@ -534,7 +534,7 @@ struct App {
 
 fn open_store(path: String) -> Result<Store, Error> {
     r = fs.open(path)?
-    Ok(Store{reader: r, path})
+    Ok(Store{reader: r, path:})
 }
 
 fn app(kind: String, path: String) -> Result<App, Error> {
@@ -546,7 +546,7 @@ fn app(kind: String, path: String) -> Result<App, Error> {
         }
         _ -> open_store("/dev/null")?
     }
-    Ok(App{store})
+    Ok(App{store:})
 }
 `, at(19, 13, escapeMsg("db.reader", "`db`", "db", "leaves the block as its value")))
 }
@@ -617,7 +617,7 @@ func TestReleaseDeferredValueUsedInItsBlockIsAccepted(t *testing.T) {
 
 fn open_store(path: String) -> Result<Store, Error> {
     r = fs.open(path)?
-    Ok(Store{reader: r, path})
+    Ok(Store{reader: r, path:})
 }
 
 fn first(path: String) -> Result<String, Error> {
@@ -676,7 +676,7 @@ fn boot() -> Result<App, Error> {
         defer Reader.close_quietly(r)
         r
     }
-    Ok(App{reader})
+    Ok(App{reader:})
 }
 
 fn main() {

@@ -30,7 +30,7 @@ enum Wrapper {
 }
 
 // Punning: self-typed by the head, so no annotation is needed.
-fn norm(Point{x, y}) -> Int {
+fn norm(Point{x:, y:}) -> Int {
     x * x + y * y
 }
 
@@ -41,7 +41,7 @@ fn flip(Point{x: a, y: b}) -> String {
 }
 
 // Nested, with a wildcard beside it. Nothing may be bound for `to`.
-fn startx(Segment{from: Point{x, y: _}, to: _}) -> Int {
+fn startx(Segment{from: Point{x:, y: _}, to: _}) -> Int {
     x
 }
 
@@ -57,7 +57,7 @@ fn twice(Wrapper.Only(n)) -> Int {
 
 // A destructuring parameter beside ordinary ones, in a non-leading position:
 // the anonymous parameter has to land in the right slot.
-fn weighted(scale: Int, Point{x, y}, bias: Int) -> Int {
+fn weighted(scale: Int, Point{x:, y:}, bias: Int) -> Int {
     scale * (x + y) + bias
 }
 

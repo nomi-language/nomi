@@ -27,12 +27,12 @@ fn main() {
     h = H{p: Pair(1, 2), ns: Ns([3]), kv: Kv(%{"a" => 4})}
     io.inspect(h)
     io.inspect(h.p)
-    H{p: Pair(a, b), ns, kv: _} = h
+    H{p: Pair(a, b), ns:, kv: _} = h
     io.inspect(a + b)
     io.inspect(ns)
     io.inspect(h == H{p: Pair(1, 2), ns: Ns([3]), kv: Kv(%{"a" => 4})})
     io.inspect(h == H{p: Pair(1, 3), ns: Ns([3]), kv: Kv(%{"a" => 4})})
-    io.inspect(Struct.update(h, .{p: Pair(5, 6)}))
+    io.inspect(Struct.update(h, {p: Pair(5, 6)}))
     io.inspect(Map.get(%{h => 1}, h))
     {
         type Local (Int, Int)

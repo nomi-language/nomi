@@ -72,7 +72,7 @@ enum Shape {
 fn area(s: Shape) -> Float {
     case s {
         .Circle(r) -> r * r * 3.14159
-        .Rectangle{width, height} -> width * height
+        .Rectangle{width:, height:} -> width * height
     }
 }
 
@@ -87,10 +87,10 @@ dbg line 15: area(.Rectangle{width: 4.0, height: 5.0}) = 20.0
 -->
 
 `.Circle(r)` matches a circle and names its radius `r`.
-`.Rectangle{width, height}` matches a rectangle and names both fields.
+`.Rectangle{width:, height:}` matches a rectangle and names both fields.
 
 Tuples and structs work the same way: `(a, b) -> ...` and
-`Point{x, y} -> ...`. A pattern is written the way the value is built.
+`Point{x:, y:} -> ...`. A pattern is written the way the value is built.
 
 ### Lists, vectors and sets
 
@@ -196,13 +196,13 @@ enum Shape {
 fn area(s: Shape) -> Float {
     case s {
         .Circle(r) -> r * r * 3.0
-        .Rectangle{width, height} -> width * height
+        .Rectangle{width:, height:} -> width * height
     }
 }
 
 fn describe(s: Shape) -> String {
     case s {
-        .Rectangle{width, height} as sq when width == height -> "a square of area ${area(sq)}"
+        .Rectangle{width:, height:} as sq when width == height -> "a square of area ${area(sq)}"
         other -> "a shape of area ${area(other)}"
     }
 }
@@ -221,7 +221,7 @@ The first arm reads `width` and `height`, and passes the whole rectangle to
 `area` as `sq`. Without `as`, it would have to build the rectangle again.
 
 `as` names the whole pattern to its left. `Ok(x) as r` names the whole `Result`.
-`Ok(Point{x, y} as p)` names only the `Point` inside. The name has the type of
+`Ok(Point{x:, y:} as p)` names only the `Point` inside. The name has the type of
 the value it names, so `sq` is a `Shape`.
 
 `as` works anywhere a pattern does, including `if`, bindings, parameters and
@@ -261,7 +261,7 @@ fn size(s: Shape) -> String {
     case s {
         .Circle(r) or .Square(r) when r > 10.0 -> "big, ${r} across"
         .Circle(r) or .Square(r) -> "${r} across"
-        .Rectangle{width, height} -> "${width} by ${height}"
+        .Rectangle{width:, height:} -> "${width} by ${height}"
     }
 }
 

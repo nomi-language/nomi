@@ -137,7 +137,7 @@ impl Status {
     //
     pub fn code(status: Status) -> Maybe<Int> {
         case status {
-            Status.Exited{code} -> Some(code)
+            Status.Exited{code:} -> Some(code)
             Status.Signaled{} -> None
         }
     }
@@ -149,8 +149,8 @@ impl Display for Status {
     //
     fn to_string(status: Status) -> String {
         case status {
-            Status.Exited{code} -> "exited with code ${code}"
-            Status.Signaled{signal} -> "ended by signal ${signal}"
+            Status.Exited{code:} -> "exited with code ${code}"
+            Status.Signaled{signal:} -> "ended by signal ${signal}"
         }
     }
 }
@@ -189,7 +189,7 @@ pub fn output(command: Command) -> Result<Output, Error> {
     status = Child.wait(child)?
 
     Ok(Output{
-        status,
+        status:,
         stdout: process_host.captured(child.handle, 1),
         stderr: process_host.captured(child.handle, 2),
     })
@@ -283,8 +283,8 @@ impl Child {
         parts = process_host.wait(child.handle)?
 
         case parts {
-            [1, signal] -> Ok(Status.Signaled{signal})
-            [_, code] -> Ok(Status.Exited{code})
+            [1, signal] -> Ok(Status.Signaled{signal:})
+            [_, code] -> Ok(Status.Exited{code:})
             _ -> unreachable "process_host.wait answers a kind and a number"
         }
     }
@@ -318,7 +318,7 @@ fn start(command: Command, stdout: Int, stderr: Int, piped: Bool) -> Result<Chil
         stderr,
     )?
 
-    Ok(Child{handle})
+    Ok(Child{handle:})
 }
 
 fn stdin_of(stdin: Stdin) -> (Int, Reader) {

@@ -202,7 +202,7 @@ test "a style is a value a program passes along" {
 
     lengths =
         [DateStyle.Short, DateStyle.Long]
-        |> Iter.map(fn style -> Date.format(d, Locale`en`, style: style))
+        |> Iter.map(fn style -> Date.format(d, Locale`en`, style:))
         |> Iter.to_list()
 
     assert lengths == ["10/20/26", "October 20, 2026"]

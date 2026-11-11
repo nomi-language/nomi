@@ -25,7 +25,7 @@ interface Greeter {
 }
 
 fn build_person(name: String) -> Person {
-    Person{name}
+    Person{name:}
 }
 
 struct GeometryPoint {

@@ -65,7 +65,7 @@ struct Acc {
 }
 
 fn main() {
-  acc = Iter.reduce([1, 2, 3], Acc{total: 0, items: []}, fn Acc{total, items}, x -> {
+  acc = Iter.reduce([1, 2, 3], Acc{total: 0, items: []}, fn Acc{total:, items:}, x -> {
     if x == 2 { continue }
     Acc{total: total + x, items: items + [x]}
   })

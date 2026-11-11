@@ -39,7 +39,7 @@ test "Unit in tuples, struct fields and Maybe" {
     job = Job{name: "a", done: Unit}
 
     assert case job {
-        Job{name, done: Unit} -> name
+        Job{name:, done: Unit} -> name
     } == "a"
 
     assert Some(Unit) is Some(Unit)

@@ -58,10 +58,10 @@ when written.
 import std::json.Json
 
 fn main() -> Result<Unit, Json.Error> {
-    reply = Json.encode_as(.{error: "no todo 99"})
+    reply = Json.encode_as({error: "no todo 99"})
     dbg reply
 
-    todo = Json.decode_as<.{title: String, order: Maybe<Int>}>(`{"title": "milk"}`)?
+    todo = Json.decode_as<{title: String, order: Maybe<Int>}>(`{"title": "milk"}`)?
     dbg todo
 
     Ok(Unit)
@@ -70,7 +70,7 @@ fn main() -> Result<Unit, Json.Error> {
 ```
 <!-- expect
 dbg line 5: reply = "{\"error\":\"no todo 99\"}"
-dbg line 8: todo = .{order: None, title: "milk"}
+dbg line 8: todo = {order: None, title: "milk"}
 -->
 
 A frontend written in TypeScript can share these shapes. `nomi types` writes
@@ -168,7 +168,7 @@ struct User {
 fn user(d: Dynamic) -> Result<User, dynamic.Error> {
     name = Dynamic.at_field(d, "name", Dynamic.as_string)?
     age = Dynamic.at_field(d, "age", Dynamic.as_int)?
-    Ok(User{name, age})
+    Ok(User{name:, age:})
 }
 
 // Print each user, or why it could not be read.

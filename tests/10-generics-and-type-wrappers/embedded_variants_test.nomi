@@ -52,8 +52,8 @@ fn circle_area(c: Circle) -> Float {
 fn area(s: Shape) -> Float {
     case s {
         Shape.Point -> 0.0
-        Shape.Rectangle{width, height} -> width * height
-        Shape.Circle{radius} -> 3.14 * radius * radius
+        Shape.Rectangle{width:, height:} -> width * height
+        Shape.Circle{radius:} -> 3.14 * radius * radius
     }
 }
 
@@ -75,7 +75,7 @@ fn id_value(NumericIdentifier.NumericUserId(n)) -> Int {
     n
 }
 
-fn int_area(IntShape.IntCircle{r}) -> Int {
+fn int_area(IntShape.IntCircle{r:}) -> Int {
     r * r
 }
 
