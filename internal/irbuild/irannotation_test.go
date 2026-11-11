@@ -29,7 +29,7 @@ fn main() {
  xs: List<Int> = if True { [] } else { [1] }
  ys: List<Int> = case 0 { 0 -> []; _ -> [2] }
  zs: List<Int> = { amount: Int = 3 [amount] }
- empty: List<Int> = { xs }
+ empty: List<Int> = { [..xs] }
  dbg xs
  dbg ys
  dbg zs

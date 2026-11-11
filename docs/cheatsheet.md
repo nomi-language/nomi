@@ -74,10 +74,11 @@ test result: ok. 1 passed, 0 failed
   drops the enum's name. A vector starts with `#` (`#[1, 2]`), a map or a
   set with `%`.
 - Where a value starts, `{` opens a struct when `..`, `name,` or `name:`
-  follows it, and a block otherwise: `{}` is an empty block, `{a}` a block
-  whose value is `a`, and `{ total: Int = 0 ... }` a block whose first
-  statement is an annotated binding. After `if`, `fn`, `case` and the like,
-  `{` is the body.
+  follows it, and a block otherwise: `{}` is an empty block, `{a + 1}` a
+  block whose value is `a + 1`, and `{ total: Int = 0 ... }` a block whose
+  first statement is an annotated binding. A block holding a name alone,
+  `{a}`, is an error: write `a`, or `{a:}` for the struct. After `if`,
+  `fn`, `case` and the like, `{` is the body.
 - A field or a named argument whose value is a binding of its own name is
   punned with its colon: `Point{x:, y:}`, `{name:}`, `Response.json(body,
   status:)`. The name alone is no field: `Point{x}` is an error.

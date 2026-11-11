@@ -9937,15 +9937,14 @@ func ungroupedArg(n ast.Node) ast.Node {
 	}
 }
 
-// isLambdaArg reports whether a call-site arg is a lambda (or block, used
-// as an implicit-`it` lambda in some forms). A field accessor `.name` and a
-// capture (`&(&1 * 2)`, `&String.length(&1)`) are functions written in
-// place, and route as a lambda does (`Iter.sort_by(users, .name)`).
+// isLambdaArg reports whether a call-site arg is a lambda. A field accessor
+// `.name` and a capture (`&(&1 * 2)`, `&String.length(&1)`) are functions
+// written in place, and route as a lambda does (`Iter.sort_by(users,
+// .name)`). A block is no function: it is a value like any expression, so
+// `f({ x })` fills the slot it is written in.
 func isLambdaArg(n ast.Node) bool {
 	switch ungroupedArg(n).(type) {
 	case *ast.Lambda, *ast.FieldAccessor, *ast.Capture:
-		return true
-	case *ast.Block:
 		return true
 	}
 	return false

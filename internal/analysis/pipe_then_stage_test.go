@@ -54,7 +54,7 @@ func TestPipeThenStage_OtherNamesKeepTheUndefinedError(t *testing.T) {
 		},
 		{
 			"after a block-bodied stage",
-			"fn f() -> Int {\n    [1, 2, 3]\n    |> then fn xs -> { xs }\n    |> Iter.filter(fn x -> x > Iter.count(xs))\n    |> Iter.count()\n}\n",
+			"fn f() -> Int {\n    [1, 2, 3]\n    |> then fn xs -> { [..xs] }\n    |> Iter.filter(fn x -> x > Iter.count(xs))\n    |> Iter.count()\n}\n",
 			4, 43, "undefined variable 'xs'\nhelp: did you mean 'x'?",
 		},
 	} {

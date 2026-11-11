@@ -9,7 +9,8 @@ import (
 // blockStructHint is the help on a mismatch whose value is a block holding
 // one name, `{name}`, where a struct is expected: the brace opened a block
 // whose value is the name (spec §3 *Braces*), and the struct with the field
-// `name` is written `{name:}`. Otherwise it is empty.
+// `name` is written `{name:}`. Otherwise it is empty. Only a block over
+// several lines reaches here: the parser reports `{name}` on one line.
 func blockStructHint(want Type, expr ast.Node) string {
 	b, ok := expr.(*ast.Block)
 	if !ok || len(b.Stmts) != 1 {

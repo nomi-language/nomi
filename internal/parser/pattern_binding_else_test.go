@@ -128,7 +128,7 @@ func TestPatternBindingElse_DestructuresWithoutElseUnchanged(t *testing.T) {
 		"x = 5":        "*ast.Binding",
 		"io.print(x)":  "*ast.ExprStmt",
 		"[1, 2] |> f":  "*ast.ExprStmt",
-		"{ x }":        "*ast.ExprStmt",
+		"{ x + 1 }":    "*ast.ExprStmt",
 		"Foo{a: 1}":    "*ast.ExprStmt",
 		"a == b":       "*ast.ExprStmt",
 		"\"s\" |> f()": "*ast.ExprStmt",

@@ -25,7 +25,7 @@ func TestBrace_StructOrBlock(t *testing.T) {
 		{"q = {a: Int = 1\n    a + 1\n}", "block"},
 		{"q = {m: Map<String, Int> = %{}\n    m\n}", "block map"},
 		{"q = {a: (Int, Int) = (1, 2)\n    a\n}", "block tuple"},
-		{"q = {a}", "block"},
+		{"q = {-a}", "block"},
 		{"q = {}", "block"},
 		{"q = {f(a)}", "block"},
 		{"q = {\n    a = 1\n    a\n}", "block"},
@@ -89,6 +89,93 @@ func TestBrace_OldFormsAreErrors(t *testing.T) {
 	pe, ok := err.(ParseError)
 	if !ok || len(pe.Hints) != 1 || pe.Hints[0] != "write `P{a:}`" || pe.Fix == nil {
 		t.Fatalf("P{a}: %#v, want the help `write P{a:}` and a fix", err)
+	}
+}
+
+// Every field written as its name alone is reported in one pass: the parse
+// reads each as the pun its fix writes and goes on, in a named or
+// anonymous literal, a pattern and a destructure, two on one line or
+// several in one statement. A `{x}` the parse only tried as a pattern
+// (`if True {x}`) reports nothing.
+func TestBrace_EveryBarePunInOnePass(t *testing.T) {
+	src := `fn one(x: Int, y: Int) -> P {
+    P{x, y}
+}
+
+fn two(x: Int, y: Int) -> P {
+    a = P{
+        x,
+        y,
+    }
+    case a {
+        P{x, y: _} -> P{x: 1, y}
+    }
+}
+
+fn three(x: Int) -> Int {
+    q = {x, y: 1}
+    {x, y} = q
+    if True {x} else {y}
+}
+`
+	_, errs := ParseAll(lexer.Lex(src))
+	type at struct {
+		line, col int
+		name      string
+	}
+	want := []at{{2, 7, "x"}, {2, 10, "y"}, {7, 9, "x"}, {8, 9, "y"}, {11, 11, "x"}, {11, 31, "y"}, {16, 10, "x"}, {17, 6, "x"}, {17, 9, "y"}}
+	if len(errs) != len(want) {
+		t.Fatalf("%d errors, want %d: %v", len(errs), len(want), errs)
+	}
+	for i, w := range want {
+		e := errs[i]
+		msg := "a field is written `" + w.name + ": value`, or `" + w.name + ":` for `" + w.name + ": " + w.name + "`"
+		if e.Line != w.line || e.Col != w.col || e.Message != msg {
+			t.Errorf("error %d: %d:%d %q, want %d:%d %q", i, e.Line, e.Col, e.Message, w.line, w.col, msg)
+		}
+	}
+	// A strict parse stops at the first.
+	_, err := Parse(lexer.Lex(src))
+	if pe, ok := err.(ParseError); !ok || pe.Line != 2 || pe.Col != 7 {
+		t.Fatalf("Parse: %v, want the error at 2:7", err)
+	}
+}
+
+// A block that begins an expression and holds a name alone on one line is
+// an error (spec §3 *Braces*): its value is the name, and it is almost
+// always a struct whose field lost its colon. A body and a block over
+// several lines stay legal.
+func TestBrace_NameOnlyBlockIsAnError(t *testing.T) {
+	const want = "`{article}` is a block whose value is `article`; write `article`, or `{article:}` for a struct with the field `article`"
+	for _, src := range []string{
+		"r = Response.json({article})",
+		"r = f(1, { article })",
+		"x = {article}",
+		"xs = [{article}]",
+		"y = case n {\n    _ -> {article}\n}",
+		"g = fn -> {article}",
+	} {
+		_, err := Parse(lexer.Lex(src))
+		pe, ok := err.(ParseError)
+		if !ok || pe.Message != want {
+			t.Errorf("%q: %v, want %q", src, err, want)
+			continue
+		}
+		if pe.Fix == nil || len(pe.Fix.Edits) != 1 || pe.Fix.Edits[0].Text != ":" {
+			t.Errorf("%q: fix %#v, want one that writes the `:`", src, pe.Fix)
+		}
+	}
+	for _, src := range []string{
+		"fn f(article: Int) -> Int { article }",
+		"fn f(ok: Bool, a: Int, b: Int) -> Int {\n    if ok { a } else { b }\n}",
+		"x = {article:}",
+		"x = { article + 1 }",
+		"x = {\n    article\n}",
+		"g = fn a, // c\n    b -> {\n    a\n}",
+	} {
+		if _, err := Parse(lexer.Lex(src)); err != nil {
+			t.Errorf("%q: %v, want it to parse", src, err)
+		}
 	}
 }
 

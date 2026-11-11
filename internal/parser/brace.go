@@ -163,7 +163,7 @@ func dotBraceError(dot token.Token) error {
 // barePunError is the error at a field written as its name alone, `P{a}`:
 // a punned field is `a:`, which is `a: a`. head is the literal's or
 // pattern's name, empty for an anonymous one. The fix writes the `:`.
-func barePunError(field token.Token, head string) error {
+func barePunError(field token.Token, head string) ParseError {
 	name := field.Lexeme
 	return ParseError{Line: field.Line, Col: field.Col,
 		Message: "a field is written `" + name + ": value`, or `" + name + ":` for `" + name + ": " + name + "`",
@@ -171,16 +171,61 @@ func barePunError(field token.Token, head string) error {
 		Fix:     Replace("Write `"+name+":`", field.Line, field.Col+len(name), field.Line, field.Col+len(name), ":")}
 }
 
-// fieldWithoutColon is the error at a field name the cursor is just past
-// with no `:` after it: a field written as its name alone (barePunError)
-// when a separator or the close follows, and otherwise a missing separator,
-// as in `Point{x = 1}`.
-func (p *Parser) fieldWithoutColon(field token.Token, head string) error {
+// nameOnlyBlock records a soft error at a block that begins an expression
+// and holds a bare name alone on one line, `{article}`: its value is the
+// name, so the block is never needed, and it is almost always a struct
+// written without its field's colon, `{article:}` (spec §3 *Braces*). A
+// body, the block after `fn`, `if` or `else`, is no expression and never
+// asks. A block over several lines is no pun: `nomi fmt` writes a lambda's
+// one-name body that way when the lambda's parameters carry a comment. The
+// fix writes the colon.
+func (p *Parser) nameOnlyBlock(b *ast.Block) {
+	if len(b.Stmts) != 1 || b.EndLine != b.Line {
+		return
+	}
+	stmt := b.Stmts[0]
+	if es, ok := stmt.(*ast.ExprStmt); ok {
+		stmt = es.Expr
+	}
+	id, ok := stmt.(*ast.Ident)
+	if !ok {
+		return
+	}
+	n := id.Name
+	p.softError(ParseError{Line: b.Line, Col: b.Col,
+		Message: "`{" + n + "}` is a block whose value is `" + n + "`; write `" + n + "`, or `{" + n + ":}` for a struct with the field `" + n + "`",
+		Fix:     Replace("Write `{"+n+":}`", id.Line, id.Col+len(n), id.Line, id.Col+len(n), ":")})
+}
+
+// fieldColon reads what follows a field name the cursor is just past, in a
+// struct literal or pattern. A `:` is left for the caller to consume, and
+// pun is false. A field written as its name alone, when a separator or the
+// close follows, is barePunError, recorded as a soft error: the parse goes
+// on as though the `:` were written, pun is true, and every bare field of a
+// file is reported in one pass. Anything else is a missing separator, as
+// in `Point{x = 1}`, returned as err.
+func (p *Parser) fieldColon(field token.Token, head string) (pun bool, err error) {
+	if !p.atEnd() && p.peek().Type == token.COLON {
+		return false, nil
+	}
+	if p.bareFieldEnds() {
+		p.softError(barePunError(field, head))
+		return true, nil
+	}
+	return false, missingFieldComma(p.peek(), field.Lexeme)
+}
+
+// bareFieldEnds reports whether the token at the cursor ends a field
+// written as its name alone: a separator or the close.
+func (p *Parser) bareFieldEnds() bool {
+	if p.atEnd() {
+		return true
+	}
 	switch p.peek().Type {
 	case token.COMMA, token.RBRACE, token.NEWLINE, token.SEMICOLON, token.COMMENT, token.BLANK_LINE, token.EOF:
-		return barePunError(field, head)
+		return true
 	}
-	return missingFieldComma(p.peek(), field.Lexeme)
+	return false
 }
 
 // typeHead is how a struct literal's or pattern's name is written, empty

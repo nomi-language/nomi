@@ -163,10 +163,11 @@ func TestMapLiteral_Disambig_AnonStruct(t *testing.T) {
 	}
 }
 
-// `{ x }` is a block (single bare-ident expression), not a map / struct —
-// the ident-led ambiguity called out in the design's open items.
+// `{ x + 1 }` is a block (an ident-led expression), not a map / struct —
+// the ident-led ambiguity called out in the design's open items. `{ x }`
+// alone is an error (TestBrace_NameOnlyBlockIsAnError).
 func TestMapLiteral_Disambig_Block_BareIdent(t *testing.T) {
-	expr := parseExpr(t, `{ x }`)
+	expr := parseExpr(t, `{ x + 1 }`)
 	if _, ok := expr.(*ast.Block); !ok {
 		t.Fatalf("expected *ast.Block, got %T", expr)
 	}
