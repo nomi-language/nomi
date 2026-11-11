@@ -96,7 +96,7 @@ func (s Span) Contains(line, col int) bool {
 func Parse(tokens []token.Token) ([]ast.Node, error) {
 	p := &Parser{tokens: joinPaths(tokens)}
 	stmts, err := p.parse()
-	if err = withStrayPrompt(tokens, p.firstError(err)); err != nil {
+	if err = withBraceBody(p.tokens, withStrayPrompt(tokens, p.firstError(err))); err != nil {
 		return nil, err
 	}
 	NotePathUses(stmts)
@@ -112,7 +112,7 @@ func Parse(tokens []token.Token) ([]ast.Node, error) {
 func ParseFile(tokens []token.Token) ([]ast.Node, []ast.Trivia, error) {
 	p := &Parser{tokens: joinPaths(tokens)}
 	stmts, err := p.parse()
-	if err = withStrayPrompt(tokens, p.firstError(err)); err != nil {
+	if err = withBraceBody(p.tokens, withStrayPrompt(tokens, p.firstError(err))); err != nil {
 		return nil, nil, err
 	}
 	attachDangling(stmts, p.fileEndTrivia, tokens)
@@ -236,6 +236,7 @@ func ParseAll(tokens []token.Token) ([]ast.Node, []ParseError) {
 		}
 		out = append(out, e)
 	}
+	out = withBraceBodies(strict.tokens, out)
 	if len(out) > MaxParseErrors {
 		out = out[:MaxParseErrors]
 	}
@@ -304,7 +305,7 @@ func (p *Parser) parseWithRecovery() ([]ast.Node, []ParseError) {
 		})
 	}
 	NotePathUses(stmts)
-	return stmts, withStrayPrompts(p.tokens, p.errors)
+	return stmts, withBraceBodies(p.tokens, withStrayPrompts(p.tokens, p.errors))
 }
 
 // spanOfTokens returns the source span covered by tokens[from:to).

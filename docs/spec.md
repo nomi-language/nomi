@@ -321,6 +321,12 @@ end
   the header on its line is the error
   `` unexpected ...: a function's body starts on the line after its header and ends at `end` ``,
   which names the construct.
+- A `{` that ends a header line, where a brace-bodied body would open
+  (`fn f() -> Int {`, `if c {`, `case x {`, `struct P {`, `import {`), is
+  `` a body is written on the lines after its header and closed by `end`, not in braces ``,
+  whose fix removes the `{`. When a file does not parse, this error at its
+  first such `{` comes before any other, since the brace is what the
+  later errors stem from.
 - An empty body is one line: `fn noop() end`, `struct Empty end`,
   `impl Marker for P end`.
 - `begin` and `end` around statements are a block expression
