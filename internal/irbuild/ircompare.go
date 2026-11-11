@@ -374,7 +374,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	if _, isVector := vectorElem(lk); op.Ordering() && isVector {
 		return bl.comparableRankedCompare(t, op, lhs, rhs, lk, rmobile)
 	}
-	structural := bl.g.irStructEqualityKind(lk)
+	structural := bl.structEqualityAt(t, lk)
 	// std's Byte and Bytes are rt leaves rt.Equal compares by content,
 	// which is also the body of std's own `impl Equatable` for each
 	// (`a == b`); the VM compares them as it does a container.
@@ -453,6 +453,24 @@ func (g *gen) irPreludeEqualityKind(k kind) bool {
 // impl route and outside this producer.
 func (g *gen) irStructEqualityKind(k kind) bool {
 	if k.tag != tagNamed || irParamShape(k) != ir.ValStruct || k.def.foreign != "" || !g.noEquatableImpl(k) {
+		return false
+	}
+	for _, f := range k.def.fields {
+		if !irScalarLeafKind(f.k) || f.k.def != nil {
+			return false
+		}
+	}
+	return true
+}
+
+// structEqualityAt is irStructEqualityKind for the operator t: a struct
+// with scalar fields that `==` compares by shape, as the checker recorded
+// (equatableVerdict).
+func (bl *irScalarBuilder) structEqualityAt(t *ast.Binary, k kind) bool {
+	if k.tag != tagNamed || irParamShape(k) != ir.ValStruct || k.def.foreign != "" {
+		return false
+	}
+	if _, _, has, known := bl.equatableVerdict(t, k); has || !known {
 		return false
 	}
 	for _, f := range k.def.fields {
@@ -657,7 +675,7 @@ func (bl *irScalarBuilder) stdRankedCompare(t *ast.Binary, op ir.CompareOp, lhs,
 // `impl Equatable`: a call to its retained `equal` body or approved host.
 // `!=` does not take this route.
 func (bl *irScalarBuilder) stdEquality(t *ast.Binary, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
-	if k.tag != tagNamed || k.def == nil || bl.g.implsByIface["Equatable"][k] != nil || bl.g.irStructEqualityKind(k) {
+	if k.tag != tagNamed || k.def == nil || bl.g.implsByIface["Equatable"][k] != nil || bl.structEqualityAt(t, k) {
 		return ir.NoTemp, false
 	}
 	f := bl.g.stdlibImplOf("Equatable.equal", k, k, k)

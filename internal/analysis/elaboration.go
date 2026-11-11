@@ -32,7 +32,8 @@ func (v ElabViolation) String() string {
 // fa analyzed, whose top-level declarations are nodes, and returns every
 // place it did not. It reads only what the checker recorded (ExprTypes,
 // ExpectedTypes, References and each reference's CallType and
-// DispatchImpl, OperatorImpls, the `?` markers) and changes nothing.
+// DispatchImpl, Operators, CallDefaults, HoleDisplays, the `?` markers)
+// and changes nothing.
 // vmhost's TestElaborationGate fails on its call and expression categories,
 // in derived bodies too (the analysis package doc, "Elaboration").
 //
@@ -55,17 +56,17 @@ func (v ElabViolation) String() string {
 //     held to this: its type is its declaration's, and the call's record
 //     is its instance.
 //   - The implicit operations the builder performs on the checker's
-//     decision are recorded: an operator over a nominal type names its
-//     impl (OperatorImpls), each `?` and `!` has its marker, and a call
+//     decision are recorded: an operator over a value that is not a
+//     primitive has the record of what it means (Operators: an impl, a
+//     comparison by shape, a dispatch on two interface values, or a type
+//     parameter's bound), each `?` and `!` has its marker, and a call
 //     that leaves defaulted parameters out has the record of what fills
 //     them (CallDefaults; a pipe stage's subject fills a slot), and each
 //     interpolation hole has the record of how its value renders
 //     (HoleDisplays). Interface boxing, where an expression of a concrete
 //     type is checked against an interface type, is not recorded as an
 //     operation (both ends are recorded, the conversion is not), and is
-//     listed so a census counts it. An operator over a tuple, an anonymous
-//     struct, a collection or a type parameter has no impl to name, and is
-//     listed apart.
+//     listed so a census counts it.
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -791,6 +792,15 @@ var elabOperatorOps = map[string]bool{
 	"==": true, "!=": true, "<": true, "<=": true, ">": true, ">=": true,
 }
 
+// The categories of an operator over a value that is not a primitive with
+// no record of what it means (FileAnalysis.Operators), by the left
+// operand's type.
+const (
+	ElabOperatorNominal    = "implicit: operator impl not recorded (nominal type)"
+	ElabOperatorStructural = "implicit: operator over a structural type, no record"
+	ElabOperatorTypeParam  = "implicit: operator over a type parameter, no record"
+)
+
 func (v *elabVerifier) checkOperator(n *ast.Binary) {
 	if !elabOperatorOps[n.Op] {
 		return
@@ -802,18 +812,15 @@ func (v *elabVerifier) checkOperator(n *ast.Binary) {
 	if _, prim := resolveTypeVar(lt).(*PrimitiveType); prim {
 		return
 	}
-	if _, ok := v.fa.OperatorImpls[n]; ok {
+	if v.fa.Operators[n] != nil {
 		return
 	}
-	// A structural type (a tuple, an anonymous struct, a collection) has
-	// no impl to name: the builder compares it by its shape. A nominal one
-	// has an impl, written or derived, that no record names.
-	cat := "implicit: operator impl not recorded (nominal type)"
+	cat := ElabOperatorNominal
 	switch resolveTypeVar(lt).(type) {
 	case *TupleType, *AnonStructType, *ListType, *MapType, *FuncType:
-		cat = "implicit: operator over a structural type, no record"
+		cat = ElabOperatorStructural
 	case *TypeParam_:
-		cat = "implicit: operator over a type parameter, no record"
+		cat = ElabOperatorTypeParam
 	}
 	v.report(n, "implicit", cat, fmt.Sprintf("%s on %s", n.Op, resolveTypeVar(lt)))
 }

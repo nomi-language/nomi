@@ -17,6 +17,9 @@ type checker struct {
 	// rendering recordHoleDisplays records once the file's variables are
 	// closed.
 	displayHoles []ast.Node
+	// operatorUses is each binary operator checked so far, whose meaning
+	// recordOperatorUses records once the file's variables are closed.
+	operatorUses []*ast.Binary
 	// helpForValue is set while boundHelp explains a value entering a
 	// position of interface type, whose parts need impls of their own
 	// (partMeetsInterfaceValue), rather than a bound.
@@ -1632,6 +1635,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.closeOpenVariables()
 	c.settleCallDefaults()
 	c.recordHoleDisplays()
+	c.recordOperatorUses()
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
 
@@ -6924,6 +6928,9 @@ func (c *checker) rejectAssertionOperand(a *ast.Assertion, op string) {
 }
 
 func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
+	if _, _, operator := operatorIface(n.Op); operator {
+		c.operatorUses = append(c.operatorUses, n)
+	}
 	if n.Op == "in" {
 		return c.checkIn(n)
 	}

@@ -230,7 +230,7 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
 // References with each reference's CallType and DispatchImpl,
-// OperatorImpls, CallDefaults, HoleDisplays, the `?` markers), and returns each place a record is
+// Operators, CallDefaults, HoleDisplays, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
@@ -289,11 +289,23 @@
 // holds. A hole of a type parameter records only that: the IR builder
 // renders it at each instance by the same rule over the instance's kind.
 //
+// Each binary operator over a value that is not a primitive has a record
+// of what it means (operator_uses.go, Operators), made once the file's
+// variables are closed: the impl it calls (its OperatorImpls record, or for
+// a derive-synthesized body the same record made for it there), a
+// comparison by shape (a tuple, anonymous struct or collection, or a
+// declared type no file writes or derives an Equatable for), a comparison
+// of two interface values by their run-time types, or, over a type
+// parameter, the interface of its bound, which the IR builder resolves at
+// each instance. A declared type whose impls the index cannot narrow to
+// one is left unrecorded, and the verifier reports it.
+//
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
 // any call or expression without a closed record, derived bodies included,
 // and on each implicit operation the checker records (gatedImplicit: a
-// call leaving defaulted parameters out, an interpolation hole).
+// call leaving defaulted parameters out, an interpolation hole, an
+// operator).
 // TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
 // with examples, the implicit operations included, which nothing gates

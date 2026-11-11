@@ -390,6 +390,11 @@ func holdsFrom(fa *FileAnalysis, keys, paths map[string]bool, impls map[ast.Node
 			return true
 		}
 	}
+	for _, use := range fa.Operators {
+		if use.Impl != nil && impls[use.Impl.Method] {
+			return true
+		}
+	}
 	for _, rec := range fa.HoleDisplays {
 		if rec.displaysThrough(impls) {
 			return true

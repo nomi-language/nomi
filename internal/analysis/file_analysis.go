@@ -309,6 +309,12 @@ type FileBodies struct {
 	// value holds, or a type parameter's instance. The IR builder renders
 	// a hole from this record. Nil until the first record.
 	HoleDisplays map[ast.Node]*DisplayRender
+	// Operators maps each binary operator over a value that is not a
+	// primitive to what it means (operator_uses.go): an impl's call, a
+	// comparison by shape, a comparison of two interface values by their
+	// run-time types, or, over a type parameter, the bound each instance
+	// resolves. Nil until the first record.
+	Operators map[*ast.Binary]*OperatorUse
 	// DefaultedRefs maps each declared function named as a value where a
 	// function of fewer parameters is expected (defaultFilledFuncValue)
 	// to the slots a call of that shorter value fills from the function's

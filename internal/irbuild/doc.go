@@ -458,6 +458,15 @@
 // (`deriveComponentHasEquality`), since types are not resolved when derives
 // are checked.
 //
+// `==` over a declared type reads the checker's record of the operator
+// (analysis.FileAnalysis.Operators) through `equatableVerdict`
+// (irequality.go): the impl it calls, which the builder finds by the
+// operand's kind and holds to the record (a derived impl of an enum or a
+// distinct compares by shape, its body), or a comparison by shape. An
+// operator over a type parameter has only its bound recorded, and
+// `instanceEquatable` resolves it at the instance's kind by the lookups
+// below.
+//
 // In the builder, `meetsByEquality` establishes that no file and nothing in
 // std writes or derives the impl (`noImplOf`, `declaresImpl`);
 // `Equatable.equal` then lowers as `==` (`compareOperands`) and
