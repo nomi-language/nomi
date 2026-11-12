@@ -65,15 +65,29 @@ var stdEngineHandleTypes = []StdHostType{
 	{"std/supervisors", "Supervisor"},
 }
 
-// StdHostUndecided is the std host type that is neither a handle nor a
-// value with equality yet: std/dynamic's Dynamic. It is a data value (a
-// JSON-like tree), not a handle to running state, so StdHandleTypes leaves
-// it out by name; whether it has equality is an open language decision.
-var StdHostUndecided = StdHostType{"std/dynamic", "Dynamic"}
+// stdDataValueTypes are std's host types that are values held as their
+// own rt type rather than through hostTypeNames: std/dynamic's Dynamic, a
+// JSON-like tree compared and hashed by its contents (DynamicEqual).
+var stdDataValueTypes = []StdHostType{
+	{"std/dynamic", "Dynamic"},
+}
+
+// StdHostValueTypes are std's host types that are values, with equality:
+// those of hostTypeNames in stdHostValueTypes, and stdDataValueTypes.
+// Every other std host type is one of StdHandleTypes.
+func StdHostValueTypes() []StdHostType {
+	out := append([]StdHostType(nil), stdDataValueTypes...)
+	for _, t := range hostTypeNames {
+		if stdHostValueTypes[t] {
+			out = append(out, t)
+		}
+	}
+	return out
+}
 
 // StdHandleTypes are std's handles to running state or to a resource
-// outside the program: every std host type that is not a value, and not
-// StdHostUndecided (Dynamic, a data value whose equality is undecided). None has
+// outside the program: every std host type that is not a value
+// (StdHostValueTypes). None has
 // equality (spec §5 *Equality*): rt answers none for one, so the checker
 // rejects `==` over one, a Set element or Map key of one, and an Equatable
 // or Hashable bound it would meet, as for a function. The checker reads

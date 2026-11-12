@@ -644,13 +644,13 @@ func irLeafStructKind(d *typeDef) bool {
 }
 
 // irRetainedFieldKind is a struct field's domain: a leaf, a channel or task
-// handle (irHandleFieldKind), a type witness (`trace: Type<TraceId>`), or a
-// declared struct that is itself retained. An unboxed struct field cannot
+// handle (irHandleFieldKind), a type witness (`trace: Type<TraceId>`), a
+// Dynamic, or a declared struct that is itself retained. An unboxed struct field cannot
 // contain its own declaration, so the recursion ends at the leaves;
 // irHandleFieldKind bounds the one path through a handle's element, and a
 // witness holds no value of its type.
 func irRetainedFieldKind(k kind) bool {
-	if k == kindUnit || irRetainedLeafKind(k) || irHandleFieldKind(k) || irTypeWitnessKind(k) {
+	if k == kindUnit || irRetainedLeafKind(k) || irHandleFieldKind(k) || irTypeWitnessKind(k) || irDynamicKind(k) {
 		return true
 	}
 	return k.tag == tagNamed && k.def != nil && !k.def.isEnum && irRetainedStructKind(k.def)

@@ -196,12 +196,15 @@ func (k *Keys) Equal(a, b any) bool {
 	case HostHandle:
 		bv, ok := b.(HostHandle)
 		return ok && hostHandlesEqual(av, bv)
+	case Dynamic:
+		bv, ok := b.(Dynamic)
+		return ok && DynamicEqual(av, bv)
 	}
 	return false
 }
 
-// recordsEqual has no identity shortcut: a record holding a Dynamic or an
-// opaque value is unequal to itself, because those are unequal to themselves.
+// recordsEqual has no identity shortcut: a record holding an
+// opaque value is unequal to itself, because an opaque value is unequal to itself.
 func (k *Keys) recordsEqual(a, b *Record) bool {
 	af, bf := a.Desc.Kind.family(), b.Desc.Kind.family()
 	if af != bf {
@@ -398,6 +401,8 @@ func (k *Keys) Hash(v any) uint64 {
 		return HashVector(x, k.HashFunc())
 	case Map[any, any]:
 		return MapHash(x, k.HashFunc(), k.HashFunc())
+	case Dynamic:
+		return DynamicHash(x)
 	case HostHandle:
 		if hk, ok := x.Value.(HostKeyed); ok {
 			return HashMix(HashString(ShortTypeName(x.TypeName)), HashString(hk.HostKey()))

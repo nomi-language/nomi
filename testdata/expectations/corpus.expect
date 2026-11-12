@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 729
-declared-cases 4081
+declared-cases 4082
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -4207,12 +4207,13 @@ T test result: ok. 4 passed, 0 failed
 T
 C 18-ffi-and-dynamic/json_test.nomi
 E 0
-N 3
-H 57ffc3195a16e04bec63b002f01f5700758f4ea42ee50bbf1309450bc667cfe4
+N 4
+H 1fa66aa7540a9390f3e88137e701341729fb101764d697d832b0907e9f51a65e
 T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Json decode supports nested pattern matching and encode round trip
 T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Json values can be constructed and encoded by hand
 T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Json to_dynamic interops with Dynamic extractors
-T test result: ok. 3 passed, 0 failed
+T ok <root>/tests/18-ffi-and-dynamic/json_test.nomi :: Dynamic values compare and hash by their contents
+T test result: ok. 4 passed, 0 failed
 T
 C 18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi
 E 1

@@ -2175,6 +2175,7 @@
 18-ffi-and-dynamic/json_enum_derive_test.nomi:decoded	ran
 18-ffi-and-dynamic/json_enum_derive_test.nomi:json_enum_derive_test.Circle.to_json_field	ran
 18-ffi-and-dynamic/json_enum_derive_test.nomi:json_enum_derive_test.Shape.to_json_field	ran
+18-ffi-and-dynamic/json_test.nomi:`!` failure Json.DecodeError	ran
 18-ffi-and-dynamic/json_test.nomi:describe_root	ran
 18-ffi-and-dynamic/json_test.nomi:extract_first_tag	ran
 18-ffi-and-dynamic/json_test.nomi:sample_json	ran

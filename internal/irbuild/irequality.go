@@ -166,10 +166,10 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 		// rt.Equal compares a Byte or Bytes by content, which is the body
 		// of std's own `impl Equatable` for each; binary's bytes route.
 		return bl.equalityCompare(t, ir.OpEq, ir.ValContainer, lhs, rhs), true
-	case irEqualityContainerKind(k) || irScalarRangeKind(k) || irStdHandleKind(k):
-		// A Range over a scalar is a container rt.Equal compares, and a
-		// Regex a handle it compares by pattern, as compareOperands' routes
-		// say.
+	case irEqualityContainerKind(k) || irScalarRangeKind(k) || irStdHandleKind(k) || irDynamicKind(k):
+		// A Range over a scalar is a container rt.Equal compares, a Regex
+		// a handle it compares by pattern, and a Dynamic a tree it compares
+		// by contents, as compareOperands' routes say.
 		return bl.equalityCompare(t, ir.OpEq, ir.ValContainer, lhs, rhs), true
 	case k.tag == tagNamed && irRetainedMarker(k.def):
 		// A marker has one value, so a marker slot is equal unless a

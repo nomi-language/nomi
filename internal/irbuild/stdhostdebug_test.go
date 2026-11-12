@@ -17,10 +17,9 @@ func TestStdHandleTypesCoverTheHostSpecs(t *testing.T) {
 	for _, h := range rt.StdHandleTypes() {
 		handles[h] = true
 	}
-	values := map[rt.StdHostType]bool{
-		{Origin: "std/regex", Name: "Regex"}: true,
-		{Origin: "std/bool", Name: "True"}:   true,
-		{Origin: "std/bool", Name: "False"}:  true,
+	values := map[rt.StdHostType]bool{}
+	for _, v := range rt.StdHostValueTypes() {
+		values[v] = true
 	}
 	for _, spec := range stdHostSpecs {
 		if spec.origin == "" {
@@ -28,13 +27,6 @@ func TestStdHandleTypesCoverTheHostSpecs(t *testing.T) {
 			continue
 		}
 		key := rt.StdHostType{Origin: spec.origin, Name: spec.nomi}
-		if key == rt.StdHostUndecided {
-			// Dynamic: a data value whose equality is not decided yet.
-			if handles[key] {
-				t.Errorf("%s.%s is undecided, yet rt.StdHandleTypes denies it equality", spec.origin, spec.nomi)
-			}
-			continue
-		}
 		if handles[key] == values[key] {
 			t.Errorf("%s.%s: is it a handle (rt.StdHandleTypes) or a value? It is in %s",
 				spec.origin, spec.nomi, map[bool]string{true: "both lists", false: "neither list"}[handles[key]])

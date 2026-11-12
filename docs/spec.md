@@ -2571,6 +2571,9 @@ end
 Two `Regex` values are equal when their patterns are, and hash alike, at
 the top or inside a collection, a tuple or a payload.
 
+Two `Dynamic` values are equal when their contents are, as JSON values (an
+object's keys in any order, an Int never equal to a Float), and hash alike.
+
 These have no equality: a function, an `Iter`, and a handle to running state
 or to a resource outside the program. The handles are std's `Task`, `Sender`,
 `Receiver`, `Arm`, `Context` and `Supervisor`; std::io's `Reader`, `Writer`

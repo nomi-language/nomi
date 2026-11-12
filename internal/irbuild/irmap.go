@@ -20,14 +20,15 @@ func irRetainedMapKind(k kind) bool {
 // Hashable (recorded by irRecordKeyImpls), everything else structurally
 // (vm/keys.go). So a key may be a scalar leaf, Unit (one value, rt.HashUnit),
 // a Decimal (scale-insensitive: rt.EqDecimal and rt.HashDecimal), a tuple, a
-// list, or a retained struct or enum (a prelude Maybe among them).
+// list, a retained struct or enum (a prelude Maybe among them), or a
+// Dynamic (by its contents: rt.DynamicEqual and rt.DynamicHash).
 func irMapKeyKind(k kind) bool {
 	if irExistentialKind(k) {
 		// An interface value: hashed and compared by its run-time type,
 		// as `==` on two of them is (ir.ValIface).
 		return true
 	}
-	if k == kindUnit || isDecimalKind(k) || irScalarLeafKind(k) || irRetainedTupleKind(k) || irRetainedListKind(k) || irRetainedLeafKind(k) || irByteValueKind(k) || irStdHandleKind(k) {
+	if k == kindUnit || isDecimalKind(k) || irScalarLeafKind(k) || irRetainedTupleKind(k) || irRetainedListKind(k) || irRetainedLeafKind(k) || irByteValueKind(k) || irStdHandleKind(k) || irDynamicKind(k) {
 		return true
 	}
 	if elem, vector := vectorElem(k); vector && k != kindEmptyVector {
