@@ -27,7 +27,7 @@ func irMapKeyKind(k kind) bool {
 		// as `==` on two of them is (ir.ValIface).
 		return true
 	}
-	if k == kindUnit || isDecimalKind(k) || irScalarLeafKind(k) || irRetainedTupleKind(k) || irRetainedListKind(k) || irRetainedLeafKind(k) || irByteValueKind(k) {
+	if k == kindUnit || isDecimalKind(k) || irScalarLeafKind(k) || irRetainedTupleKind(k) || irRetainedListKind(k) || irRetainedLeafKind(k) || irByteValueKind(k) || irStdHandleKind(k) {
 		return true
 	}
 	if elem, vector := vectorElem(k); vector && k != kindEmptyVector {

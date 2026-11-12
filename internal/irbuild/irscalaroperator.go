@@ -183,8 +183,8 @@ func (g *gen) meetsByEquality(iface string, k kind) bool {
 }
 
 // structuralHashCall lowers `Hashable.hash(x)` over a declared type that
-// meets Hashable by its equality, or over std's Range, which declares no
-// Hashable, to the irHashValueHost call: the hash a Map key of the type
+// meets Hashable by its equality, or over std's Range or Regex, which
+// declare no Hashable, to the irHashValueHost call: the hash a Map key of the type
 // takes, so it agrees with `==`. owned is false for any other call.
 func (bl *irScalarBuilder) structuralHashCall(t *ast.Call, args irQualArgs, owner, method string) (ir.Temp, bool) {
 	if owner != "Hashable" || method != "hash" || len(t.Args) != 1 || !args.ok || len(args.kinds) != 1 {
@@ -194,7 +194,7 @@ func (bl *irScalarBuilder) structuralHashCall(t *ast.Call, args irQualArgs, owne
 		// A program's own Hashable.
 		return ir.NoTemp, false
 	}
-	if !irScalarRangeKind(args.kinds[0]) && !bl.g.meetsByEquality("Hashable", args.kinds[0]) {
+	if !irScalarRangeKind(args.kinds[0]) && !irStdHandleKind(args.kinds[0]) && !bl.g.meetsByEquality("Hashable", args.kinds[0]) {
 		return ir.NoTemp, false
 	}
 	pos := bl.g.irNodePos(t)

@@ -202,6 +202,8 @@ var toTypes = []toType{
 	{name: "user interface value", decls: toNamed, typ: "Named", expr: "(Pt{x: 1} as Named)", obs: "Named.name($v)", want: "pt1"},
 	{name: "receiver", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)\n_ = Sender.send(ch0.sender, 4)", typ: "Receiver<Int>", expr: "ch0.receiver",
 		obs: "Debug.inspect(Receiver.receive($v))", want: "Some(4)", noEq: true},
+	{name: "reader", imports: []string{"std::io.Reader"}, typ: "Reader", expr: `Reader.from_text("x")`,
+		obs: "Debug.inspect(Reader.read_all_text($v))", want: `Ok("x")`, noEq: true},
 }
 
 const (
@@ -350,7 +352,11 @@ func toImports(main string, items []string) string {
 		names := byMod[mod]
 		switch {
 		case mod == "std::io":
+			// The module itself (io.print), and any type it declares.
 			lines = append(lines, mod)
+			for _, n := range names {
+				lines = append(lines, mod+"."+n)
+			}
 		case len(names) == 1:
 			lines = append(lines, mod+"."+names[0])
 		case len(names) > 1:

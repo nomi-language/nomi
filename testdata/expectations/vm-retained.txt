@@ -15,7 +15,9 @@
 01-foundations/comment_positions_test.nomi:add	ran
 01-foundations/comment_positions_test.nomi:greet	ran
 01-foundations/destructure_rebind_test.nomi:Name.inspect	ran
+01-foundations/if_else/if_else_test.nomi:in_range	ran
 01-foundations/if_else/if_else_test.nomi:parse_id	ran
+01-foundations/if_else/if_else_test.nomi:shown	ran
 01-foundations/if_else/test_helpers.nomi:has_diagnostic	ran
 01-foundations/if_else/test_helpers.nomi:hover_signature	ran
 01-foundations/inline_annotations/inline_annotations_test.nomi:Direction.inspect	ran
@@ -316,6 +318,10 @@
 05-calendar-and-time/times_test.nomi:literal Time`23:30:00` at 24:12 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time`23:30:00` at 28:23 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time`23:45:12.5` at 17:12 failure	ran
+06-collections/any_value_in_a_container_test.nomi:Handler.inspect	ran
+06-collections/any_value_in_a_container_test.nomi:OnUnit.inspect	ran
+06-collections/any_value_in_a_container_test.nomi:Pt.inspect	ran
+06-collections/any_value_in_a_container_test.nomi:Slot.inspect	ran
 06-collections/contains_test.nomi:Tag.equal	ran
 06-collections/contains_test.nomi:Tag.inspect	ran
 06-collections/contains_test.nomi:all_present	ran
@@ -487,6 +493,8 @@
 08-pattern-matching/binding_else_test.nomi:reason	ran
 08-pattern-matching/binding_else_test.nomi:shown	ran
 08-pattern-matching/binding_else_test.nomi:sizes	ran
+08-pattern-matching/case_over_any_value_test.nomi:Mk.inspect	ran
+08-pattern-matching/case_over_any_value_test.nomi:describe	ran
 08-pattern-matching/case_patterns_test.nomi:Inner.inspect	ran
 08-pattern-matching/case_patterns_test.nomi:Outer.inspect	ran
 08-pattern-matching/case_patterns_test.nomi:Point.inspect	ran
@@ -543,6 +551,8 @@
 08-pattern-matching/map_patterns_test.nomi:lookup_mixed	ran
 08-pattern-matching/map_patterns_test.nomi:lookup_negative_int	ran
 08-pattern-matching/map_patterns_test.nomi:lookup_nested	ran
+08-pattern-matching/marker_patterns_test.nomi:Quiet.inspect	ran
+08-pattern-matching/marker_patterns_test.nomi:quiet	ran
 08-pattern-matching/maybe_result_test.nomi:double	ran
 08-pattern-matching/or_patterns_test.nomi:Reading.inspect	ran
 08-pattern-matching/or_patterns_test.nomi:Shape.inspect	ran
@@ -1536,6 +1546,9 @@
 12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi:debug_show	ran
 12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi:debug_show	ran
 12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi:describe_named	ran
+12-derives-and-standard-interfaces/value_equality_test.nomi:Done.inspect	ran
+12-derives-and-standard-interfaces/value_equality_test.nomi:Never.equal	ran
+12-derives-and-standard-interfaces/value_equality_test.nomi:Never.inspect	ran
 12-derives-and-standard-interfaces/variants/coins.nomi:Coin.compare	ran
 12-derives-and-standard-interfaces/variants/coins.nomi:Coin.inspect	ran
 12-derives-and-standard-interfaces/variants/coins.nomi:Coin.variants	ran
@@ -1608,6 +1621,16 @@
 13-iterators-and-pipes/sort_keys_test.nomi:Row.inspect	ran
 13-iterators-and-pipes/sort_keys_test.nomi:names	ran
 13-iterators-and-pipes/sort_keys_test.nomi:row	ran
+14-modules-and-packaging/block_import_alias_test.nomi:hexed	ran
+14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi:right_box	ran
+14-modules-and-packaging/block_import_alias_types/left.nomi:Box.inspect	ran
+14-modules-and-packaging/block_import_alias_types/left.nomi:Kind.inspect	ran
+14-modules-and-packaging/block_import_alias_types/left.nomi:Kind.to_string	ran
+14-modules-and-packaging/block_import_alias_types/right.nomi:Box.inspect	ran
+14-modules-and-packaging/block_import_alias_types/right.nomi:Kind.inspect	ran
+14-modules-and-packaging/block_import_alias_types/right.nomi:Kind.to_string	ran
+14-modules-and-packaging/block_imports_test.nomi:announce	ran
+14-modules-and-packaging/block_imports_test.nomi:print	ran
 14-modules-and-packaging/cross_file_modules/api.nomi:Token.inspect	ran
 14-modules-and-packaging/cross_file_modules/api.nomi:Widget.inspect	ran
 14-modules-and-packaging/cross_file_modules/api.nomi:label	ran

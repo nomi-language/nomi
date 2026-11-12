@@ -2568,6 +2568,9 @@ end
 `==` only. `==` compares every bit otherwise, and
 `Float.equal_within(a, b, tolerance)` compares within a tolerance.
 
+Two `Regex` values are equal when their patterns are, and hash alike, at
+the top or inside a collection, a tuple or a payload.
+
 These have no equality: a function, an `Iter`, and a handle to running state
 (std's `Task`, `Sender`, `Receiver`, `Context` and `Supervisor`). A function's
 only identity is its closure, an `Iter` is a function over its source, and a

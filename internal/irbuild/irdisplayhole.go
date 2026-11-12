@@ -100,6 +100,12 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 		}
 		return render(ir.NewRenderDisplay(bl.g.irNodePos(at), bl.f.NewTemp(), src))
 	case analysis.DisplayInterface:
+		if !irExistentialKind(k) {
+			// `(7 as Display)`: a value std's Display holds unboxed lowers
+			// as itself (irErases), so the value it holds is the operand,
+			// and it renders as that value's own type does.
+			return bl.renderDisplay(at, src, k, kindDisplay(k))
+		}
 		if !irStdDisplayExistential(k) {
 			return ir.NoTemp, false
 		}

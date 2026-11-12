@@ -11426,6 +11426,19 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 	if iface.Name == "Debug" || iface.Name == "Struct" || isStdDistinct(iface) {
 		return false
 	}
+	if isStdInterfaceNamed(iface, "Equatable") || isStdInterfaceNamed(iface, "Hashable") {
+		// Std's Equatable and Hashable need equality, which a value
+		// holding a function, an Iter or a handle to running state lacks,
+		// as `==` says (noEqualityPartWith): `Hashable.hash([inc])` meets
+		// List's impl by its receiver, and only its `T: Hashable` bound,
+		// which the demand below does not carry to a function, rules it
+		// out. A declared type's fields are not searched: the demand
+		// reaches that type and reports its missing impl by name.
+		declared := func(Type) bool { return true }
+		if _, none := noEqualityPartWith(concrete, declared, map[Type]bool{}); none {
+			return true
+		}
+	}
 	if implements, decided := structuralConformance(concrete, iface, func(Type) bool { return true }); decided {
 		return !implements
 	}

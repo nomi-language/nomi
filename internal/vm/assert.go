@@ -605,8 +605,8 @@ func (m *Machine) compareInstr(fr *frame, n *ir.Compare) (err error) {
 	}
 	switch n.Shape() {
 	case ir.ValContainer:
-		// A List, Vector, Map, Set or Range: rt's structural equality for
-		// each, with an element of a declared type compared (and a Map key or
+		// A List, Vector, Map, Set, Range or Regex: rt's structural
+		// equality for each, with an element of a declared type compared (and a Map key or
 		// a Set element hashed) through its own impls (keys.go).
 		if !isContainer(lhs) || !isContainer(rhs) {
 			return compareOperandError(fr, n, lhs, rhs)
@@ -796,11 +796,15 @@ func isStructLike(v any) bool {
 
 // isContainer reports whether v is a collection a ValContainer comparison
 // reads: a List, a Vector, a Map, or std's Set or Range record. std's Byte
-// and Bytes leaves are compared the same way, by rt.Equal.
+// and Bytes leaves are compared the same way, by rt.Equal, and so is a
+// host handle that is a value (rt.HostKeyed: a Regex, by its pattern).
 func isContainer(v any) bool {
 	switch x := v.(type) {
 	case *list, rt.Vector[any], vmap, rt.Byte, rt.Bytes:
 		return true
+	case rt.HostHandle:
+		_, keyed := x.Value.(rt.HostKeyed)
+		return keyed
 	case *rt.Record:
 		return x != nil && (x.Desc.Name == "sets.Set" || x.Desc.Name == "ranges.Range")
 	}
