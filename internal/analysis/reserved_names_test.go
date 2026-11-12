@@ -106,7 +106,7 @@ func TestCheckReservedTypeName_BroadenedSetFromPrelude(t *testing.T) {
 				// agnostic, so struct alone is sufficient — testing every
 				// (kind, name) combination would multiply the test count
 				// without adding signal.
-				src := "pub struct " + name + " { x: Int }\n\nfn main()\n    Unit\nend\n"
+				src := "pub struct " + name + "\n    x: Int\nend\n\nfn main()\n    Unit\nend\n"
 				if errs := buildAndCollectErrs(t, src); !containsErrAbout(errs, name) {
 					t.Errorf("expected reserved-name diagnostic for `struct %s`, got: %v", name, errs)
 				}
@@ -130,7 +130,7 @@ func TestCheckReservedTypeName_NonPreludeNamesAllowed(t *testing.T) {
 	for _, name := range []string{"Date", "Duration", "App", "Error", "io.Error", "MyType", "Static", "Dynamic", "Less", "Greater", "Equal", "Control", "Break", "BreakWith", "Continue", "Return", "ReturnWith", "Task"} {
 		name := name
 		t.Run(name, func(t *testing.T) {
-			src := "pub struct " + name + " { x: Int }\n\nfn main()\n    Unit\nend\n"
+			src := "pub struct " + name + "\n    x: Int\nend\n\nfn main()\n    Unit\nend\n"
 			errs := buildAndCollectErrs(t, src)
 			for _, e := range errs {
 				if strings.Contains(e, "reserved") && strings.Contains(e, name) {

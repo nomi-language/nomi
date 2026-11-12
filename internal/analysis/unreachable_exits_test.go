@@ -63,9 +63,9 @@ end
 	}{
 		{9, 3, "unreachable code: the `if` above returns in every branch"},
 		{20, 3, "unreachable code: the `if` above returns in every branch"},
-		{30, 3, "unreachable code: the `case` above returns in every arm"},
-		{37, 3, "unreachable code: the block above always returns"},
-		{47, 5, "unreachable code: the `if` above exits in every branch"},
+		{29, 3, "unreachable code: the `case` above returns in every arm"},
+		{36, 3, "unreachable code: the block above always returns"},
+		{46, 5, "unreachable code: the `if` above exits in every branch"},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %d unreachable-code errors, want %d: %v", len(got), len(want), got)

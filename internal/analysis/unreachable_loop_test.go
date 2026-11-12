@@ -71,9 +71,9 @@ end
 	}{
 		{6, 3, "unreachable code after a loop that never breaks", loopHint},
 		{15, 3, "unreachable code after a loop that never breaks", loopHint},
-		{24, 3, "unreachable code: the `if` above loops forever in every branch", loopHint},
-		{32, 3, "unreachable code: the `case` above exits in every arm", "remove it"},
-		{39, 3, "unreachable code: the block above always loops forever", loopHint},
+		{28, 3, "unreachable code: the `if` above loops forever in every branch", loopHint},
+		{38, 3, "unreachable code: the `case` above exits in every arm", "remove it"},
+		{47, 3, "unreachable code: the block above always loops forever", loopHint},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %d unreachable-code errors, want %d: %v", len(got), len(want), got)

@@ -352,7 +352,7 @@ end
 	fa := buildFile(nodes)
 
 	// Locate the binding positions for `x` and `y` on line 3.
-	xPos := analysis.Pos{Line: 3, Col: 5}
+	xPos := analysis.Pos{Line: 3, Col: 4}
 	yPos := analysis.Pos{Line: 3, Col: 8}
 
 	xDef, hasXDef := fa.Definitions[xPos]

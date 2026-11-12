@@ -38,13 +38,13 @@ type Meters Int
 		{"Comparable", "", []string{"P", "Shape", "Meters"}},
 		{"Debug", "", []string{"P", "Shape", "Meters"}},
 		{"Display", "", []string{"P", "Shape", "Meters"}},
-		{"ToJson", "; std::json.ToJson", []string{"P", "Shape", "Meters"}},
-		{"FromJson", "; std::json.FromJson", []string{"P", "Shape", "Meters"}},
+		{"ToJson", "\n    std::json.ToJson", []string{"P", "Shape", "Meters"}},
+		{"FromJson", "\n    std::json.FromJson", []string{"P", "Shape", "Meters"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.iface, func(t *testing.T) {
 			var src strings.Builder
-			src.WriteString("import { std::io" + tc.imports + " }\n")
+			src.WriteString("import\n    std::io" + tc.imports + "\nend\n")
 			src.WriteString(types)
 			for _, target := range tc.targets {
 				src.WriteString("\nderive " + tc.iface + " for " + target + "\n")

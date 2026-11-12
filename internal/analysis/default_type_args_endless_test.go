@@ -64,7 +64,7 @@ func TestDefaultTypeArgs_EndlessDefaultsAcrossFiles(t *testing.T) {
 			}
 		}
 		module := map[string]string{"Box": "boxes", "Other": "other"}[first]
-		entry := "import " + module + "." + first + "\n\nfn f(b: " + first + ") -> " + first + " begin\n    b\nend\n\nfn main()\n    _ = f\nend\n"
+		entry := "import " + module + "." + first + "\n\nfn f(b: " + first + ") -> " + first + "\n    b\nend\n\nfn main()\n    _ = f\nend\n"
 		entryNodes, _ := parser.ParseWithRecovery(lexer.Lex(entry))
 		loader := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 			data, err := os.ReadFile(filepath.Join(projectRoot, filepath.Join(modulePath...)) + ".nomi")

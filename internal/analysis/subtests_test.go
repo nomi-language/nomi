@@ -38,12 +38,12 @@ end`,
 		},
 		{
 			name: "once",
-			src: `once n = {
-    subtests [1], x {
+			src: `once n = begin
+    subtests [1], x
         assert x > 0
-    }
+    end
     1
-}`,
+end`,
 			line: 2, col: 5,
 			msg:  "`subtests` cannot be used in the initializer of `once n`: a `once` has no function to return from",
 			hint: "move the `subtests` into a function that returns a Result",
@@ -250,7 +250,7 @@ end`,
         assert n > 0
     end
 end`,
-			line: 2, col: 36,
+			line: 2, col: 39,
 			msg: "`return` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs",
 		},
 		{

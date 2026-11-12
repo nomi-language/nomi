@@ -88,7 +88,7 @@ func TestVariantCtor_RejectedFormsNameTheWorkingOnes(t *testing.T) {
 		{`Shape.Circle(5)`,
 			"Shape.Circle expects an anonymous struct literal {...} matching its fields, got Int"},
 		{`Shape.Rectangle({})`,
-			"Shape.Rectangle expects an anonymous struct literal {...} matching its fields, got Unit"},
+			"Shape.Rectangle expects an anonymous struct literal {...} matching its fields, got Map<_, _>"},
 		{`Shape.Rectangle({height: "x"})`,
 			"field 'height' type mismatch: expected Float, got String"},
 		{`Shape.Circle({radius: "x"})`,

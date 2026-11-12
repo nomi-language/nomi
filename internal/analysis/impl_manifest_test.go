@@ -682,8 +682,8 @@ end
 
 pub struct Box
   n: Int
-
 end
+
 derive Display for Box
 
 fn main()
@@ -718,10 +718,10 @@ end`
 	if derivedRec.Derive.FieldName != "n" {
 		t.Errorf("DeriveCtx.FieldName: got %q, want %q", derivedRec.Derive.FieldName, "n")
 	}
-	// `derive Display` is on line 7 in the source. DerivePos.Line should
+	// `derive Display` is on line 9 in the source. DerivePos.Line should
 	// match the conformance line the synthetic @derive decorator was stamped from.
-	if derivedRec.Derive.DerivePos.Line != 7 {
-		t.Errorf("DeriveCtx.DerivePos.Line: got %d, want 7 (the `derive` line)", derivedRec.Derive.DerivePos.Line)
+	if derivedRec.Derive.DerivePos.Line != 9 {
+		t.Errorf("DeriveCtx.DerivePos.Line: got %d, want 9 (the `derive` line)", derivedRec.Derive.DerivePos.Line)
 	}
 }
 

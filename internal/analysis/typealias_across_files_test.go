@@ -138,7 +138,7 @@ end
 
 impl Judge for Judge1
     fn judge(value: Judge1, kind: Kind) -> Kind
-        if value.n > 0 { kind } else { .Pray }
+        if value.n > 0 then kind else .Pray
     end
 end
 `,

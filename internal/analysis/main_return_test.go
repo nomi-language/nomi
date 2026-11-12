@@ -30,7 +30,7 @@ func TestCheckMainReturn_RejectsAValue(t *testing.T) {
 		{"Int", "Int", "1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn main() -> " + tc.ret + " {\n    " + tc.body + "\n}\n")
+			_, errs := checkSourceWithStdlib("fn main() -> " + tc.ret + "\n    " + tc.body + "\nend\n")
 			got := mainReturnErrors(errs)
 			if len(got) != 1 {
 				t.Fatalf("got %d main return errors, want 1, among %v", len(got), errs)

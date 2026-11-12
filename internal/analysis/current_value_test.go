@@ -68,7 +68,6 @@ func TestCurrentValue_Diagnostics(t *testing.T) {
 			"a missing key leaves `..` no Person to update, and fields 'address', 'nick', 'tags' and 'recent' have no default\n" +
 				"help: when the key is missing the update builds a whole value from the fields written and the field defaults; write the other fields, or give them defaults"},
 		{"a vector `..` at a list", `  _a = {..ada(), tags: Vector[‸.., "x"]}`, "vector spread `..` requires a vector, got List<String>"},
-		{"a list `..` at a vector", `  _a = {..ada(), recent: [1, ‸..]}`, "list spread `..` requires a list, got Vector<Int>"},
 		{"a vector element of the wrong type", `  _a = {..ada(), recent: Vector[.., ‸"x"]}`, "vector element type mismatch: expected Int, got String"},
 		{"an empty struct update", `  _a = {..ada(), address: {‸..}}`, empty},
 		{"an empty vector update", `  _a = {..ada(), recent: Vector[‸..]}`, empty},

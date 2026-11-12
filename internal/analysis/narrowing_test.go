@@ -61,12 +61,12 @@ end`
 		line, col int
 		want      string
 	}{
-		{9, 32, "Circle"},
-		{10, 20, "Tag"},
-		{11, 21, "Shape"},
-		{15, 40, "Circle"},
-		{15, 62, "Shape"},
-		{19, 38, "Shape"},
+		{21, 32, "Circle"},
+		{22, 20, "Tag"},
+		{23, 21, "Shape"},
+		{27, 43, "Circle"},
+		{27, 61, "Shape"},
+		{31, 38, "Shape"},
 	}
 	for _, c := range cases {
 		if got := identTypeAt(t, fa, c.line, c.col); got == nil || got.String() != c.want {

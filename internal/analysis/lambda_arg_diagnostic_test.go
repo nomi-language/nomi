@@ -37,7 +37,7 @@ func TestLambdaArgDiagnostic_ReportedOnce(t *testing.T) {
 		{
 			"interface call inside a pipe stage",
 			"fn f() -> Int\n    limit = 2\n    [1, 2, 3]\n    |> then fn xs -> xs |> Iter.filter(fn x -> x > Iter.count(xs) - limit)\n    |> Iter.count()\nend\n",
-			4, 63, "'xs' is the parameter of the `then` stage on line 4, whose body ends at the next `|>`\nhelp: write `then fn xs -> { ... }` to keep the pipe inside it",
+			4, 63, "'xs' is the parameter of the `then` stage on line 4, whose body ends at the next `|>`\nhelp: write the body below `then fn xs ->`, closed by `end`, to keep the pipe inside it",
 		},
 		{
 			"plain generic call",

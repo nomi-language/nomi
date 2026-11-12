@@ -39,7 +39,7 @@ impl Box
 end`)
 	found := false
 	for pos, sym := range fa.References {
-		if pos.Line == 11 && sym.Name == "read" {
+		if pos.Line == 10 && sym.Name == "read" {
 			found = true
 			if sym.Kind != SymbolBinding {
 				t.Fatalf("local value resolved to %v", sym.Kind)

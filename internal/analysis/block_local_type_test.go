@@ -82,7 +82,7 @@ end
 		got = append(got, fmt.Sprintf("%d:%d %s", e.Line, e.Col, e.Message))
 	}
 	want := []string{
-		`15:12 unknown type "Meters"`,
+		`17:12 unknown type "Meters"`,
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("errors:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

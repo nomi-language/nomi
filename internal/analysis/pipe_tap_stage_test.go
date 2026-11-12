@@ -73,7 +73,7 @@ func TestPipeTapStage_ArityAndBoundary(t *testing.T) {
 			"parameter after the body",
 			"import std::io\n\nfn f() -> Int\n    1\n    |> tap fn n -> io.print(Int.to_string(n))\n    |> then fn m -> m + n\nend\n",
 			6, 25,
-			"'n' is the parameter of the `tap` stage on line 5, whose body ends at the next `|>`\nhelp: write `tap fn n -> { ... }` to keep the pipe inside it",
+			"'n' is the parameter of the `tap` stage on line 5, whose body ends at the next `|>`\nhelp: write the body below `tap fn n ->`, closed by `end`, to keep the pipe inside it",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

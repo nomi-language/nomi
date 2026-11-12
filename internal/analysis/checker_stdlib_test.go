@@ -64,7 +64,7 @@ end`
 		}
 	}
 	if !foundLD {
-		t.Fatalf("control: expected a 'not locally determined' error for unannotated `m = %%{}`, got: %v", ctrlErrs)
+		t.Fatalf("control: expected a 'not locally determined' error for unannotated `m = {}`, got: %v", ctrlErrs)
 	}
 
 	// (2) Positive: annotation present → m.Type is Map<String, Int>.
@@ -87,14 +87,15 @@ end`
 	}
 
 	// (3) Witnesses unify: mismatched annotation must produce the unify-
-	// authored "expected X, got Y" error. The RHS Iter.to_map([("a","b")])
+	// authored "expected X, got Y" error. The RHS Iter.to_map(pairs)
 	// resolves to Map<String, String>; declared is Map<String, Int>. The
-	// only producer of this specific error message is the unify call in
-	// checkBinding, so this assertion fails if unify is replaced with a
-	// no-op.
-	mismatch := `import std::maps: Map
-fn main()
-  m: Map<String, Int> = Iter.to_map([("a", "b")])
+	// pairs are bound first, so the annotation cannot reach the literal and
+	// report its element instead. The only producer of this specific error
+	// message is the unify call in checkBinding, so this assertion fails if
+	// unify is replaced with a no-op.
+	mismatch := `fn main()
+  pairs = [("a", "b")]
+  m: Map<String, Int> = Iter.to_map(pairs)
 end`
 	_, mismatchErrs := checkSourceWithStdlib(mismatch)
 	if len(mismatchErrs) == 0 {

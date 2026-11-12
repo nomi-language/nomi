@@ -45,7 +45,7 @@ func TestUndeterminedTypeArgs_Rejected(t *testing.T) {
 		{"flatten over an empty list", "dbg Iter.flatten([])",
 			"the element type of `[]` is not determined", 20},
 		{"an empty vector literal", "dbg Maybe.values(Vector[])",
-			"the element type of `#[]` is not determined: annotate it, as in `xs: Vector<Maybe<T>> = #[]`", 20},
+			"the element type of `Vector[]` is not determined: annotate it, as in `xs: Vector<Maybe<T>> = Vector[]`", 20},
 		{"a lambda over an empty list's element", "dbg Iter.map([], fn x -> x)",
 			"the element type of `[]` is not determined: annotate it, as in `xs: List<T> = []` with T filled in", 16},
 		{"None where T is free", "dbg Maybe.values([None])",
@@ -64,7 +64,7 @@ func TestUndeterminedTypeArgs_Rejected(t *testing.T) {
 		{"sum over an empty list", "dbg Iter.sum([]) == Iter.sum([])",
 			"the element type of `[]` is not determined: annotate it, as in `xs: List<T> = []` with T filled in", 16},
 		{"sum over an empty set literal", "dbg Iter.sum(Set[])",
-			"the element type of `%[]` is not determined: annotate it, as in `xs: Set<T> = %[]`", 16},
+			"the element type of `Set[]` is not determined: annotate it, as in `xs: Set<T> = Set[]`", 16},
 		{"sum over a call's empty set", "dbg Iter.sum(Set.union(Set[], Set[]))",
 			"the type argument T of `Iter.sum` is not determined: annotate the value passed in, or give the call its type arguments, as in `Iter.sum<T>(…)`", 16},
 	}
@@ -178,12 +178,12 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 	cases := []struct {
 		name, body, want string
 	}{
-		{"`!` over Vector.get of an empty vector, discarded", "_a = Vector.get(Vector[], 0)!", "the element type of `#[]` is not determined"},
-		{"`!` bound to `_`", "_ = Vector.get(Vector[], 0)!", "the element type of `#[]` is not determined"},
+		{"`!` over Vector.get of an empty vector, discarded", "_a = Vector.get(Vector[], 0)!", "the element type of `Vector[]` is not determined"},
+		{"`!` bound to `_`", "_ = Vector.get(Vector[], 0)!", "the element type of `Vector[]` is not determined"},
 		{"`!` over List.head of an empty list", "dbg List.head([])!", "the element type of `[]` is not determined"},
-		{"`!` over Map.get of an empty map", "_a = Map.get({}, 1)!", "the element type of `%{}` is not determined: annotate it, as in `xs: Map<Int, V> = %{}`"},
-		{"`!` on a pipe stage", "_a = Vector[] |> Vector.get(0)!", "the element type of `#[]` is not determined"},
-		{"`?` over Vector.get of an empty vector", "_a = Vector.get(Vector[], 0)?", "the element type of `#[]` is not determined"},
+		{"`!` over Map.get of an empty map", "_a = Map.get({}, 1)!", "the element type of `{}` is not determined: annotate it, as in `xs: Map<Int, V> = {}`"},
+		{"`!` on a pipe stage", "_a = Vector[] |> Vector.get(0)!", "the element type of `Vector[]` is not determined"},
+		{"`?` over Vector.get of an empty vector", "_a = Vector.get(Vector[], 0)?", "the element type of `Vector[]` is not determined"},
 		{"a callee returning T", "_a = pick([])", "the element type of `[]` is not determined"},
 		{"`!` over None", "dbg None!", "the type this `!` unwraps to is not determined"},
 	}
@@ -197,8 +197,8 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 			if !strings.Contains(got[0].Message, tc.want) {
 				t.Fatalf("message = %q, want it to contain %q", got[0].Message, tc.want)
 			}
-			if got[0].Line != 4 {
-				t.Fatalf("at %d:%d, want line 4", got[0].Line, got[0].Col)
+			if got[0].Line != 6 {
+				t.Fatalf("at %d:%d, want line 6", got[0].Line, got[0].Col)
 			}
 		})
 	}

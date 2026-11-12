@@ -38,7 +38,7 @@ end
 fn uses(flag: Bool) -> Int
     n: Int = unreachable "never bound"
     _ = unreachable "never discarded"
-    f = fn x: Int -> if x > 1 { unreachable "x is small" } else { x }
+    f = fn x: Int -> if x > 1 then unreachable "x is small" else x
     g: (Int) -> String = fn _ -> unreachable "never called"
     m: Int = 3 |> unreachable "never piped"
     h = Header{name: "x", size: unreachable ` + "`raw reason`" + `}

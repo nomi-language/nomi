@@ -43,19 +43,19 @@ func TestRepeatedFields_RejectedAtTheSecondName(t *testing.T) {
 		msg  string
 	}{
 		{"named literal", "    _p = Point{x: 1, y: 1, y: 3}", 0, 28, "field 'y' is given twice in this Point literal"},
-		{"call-form literal", "    _p = Point({x: 1, y: 1, y: 3})", 0, 30, "field 'y' is given twice in this struct literal"},
-		{"target-typed literal", "    _p: Point = {x: 1, y: 1, y: 3}", 0, 31, "field 'y' is given twice in this struct literal"},
-		{"anonymous literal", "    _p = {x: 1, x: 2}", 0, 18, "field 'x' is given twice in this struct literal"},
+		{"call-form literal", "    _p = Point({x: 1, y: 1, y: 3})", 0, 29, "field 'y' is given twice in this struct literal"},
+		{"target-typed literal", "    _p: Point = {x: 1, y: 1, y: 3}", 0, 30, "field 'y' is given twice in this struct literal"},
+		{"anonymous literal", "    _p = {x: 1, x: 2}", 0, 17, "field 'x' is given twice in this struct literal"},
 		{"dot variant literal", "    _s: Shape = .Rect{w: 1, w: 2, h: 3}", 0, 29, "field 'w' is given twice in this Rect literal"},
 		{"qualified variant literal", "    _s = Shape.Rect{w: 1, w: 2, h: 3}", 0, 27, "field 'w' is given twice in this Shape.Rect literal"},
-		{"spread update", "    p = Point{x: 1, y: 1}\n    _q = {..p, y: 1, y: 2}", 1, 23, "field 'y' is given twice in this struct literal"},
-		{"nested patch under a spread", "    p = {a: {x: 1, y: 1}}\n    _q = {..p, a: {y: 1, y: 2}}", 1, 28, "field 'y' is given twice in this struct literal"},
-		{"Struct.update patch", "    p = Point{x: 1, y: 1}\n    _q = Struct.update(p, {y: 1, y: 2})", 1, 35, "field 'y' is given twice in this struct literal"},
+		{"spread update", "    p = Point{x: 1, y: 1}\n    _q = {..p, y: 1, y: 2}", 1, 22, "field 'y' is given twice in this struct literal"},
+		{"nested patch under a spread", "    p = {a: {x: 1, y: 1}}\n    _q = {..p, a: {y: 1, y: 2}}", 1, 26, "field 'y' is given twice in this struct literal"},
+		{"Struct.update patch", "    p = Point{x: 1, y: 1}\n    _q = Struct.update(p, {y: 1, y: 2})", 1, 34, "field 'y' is given twice in this struct literal"},
 		{"named pattern", "    p = Point{x: 1, y: 1}\n    case p\n        Point{x: 1, x: 2} -> 1\n        _ -> 2\n    end", 2, 21, "field 'x' is given twice in this Point pattern"},
 		{"named pattern with bindings", "    p = Point{x: 1, y: 1}\n    case p\n        Point{x: a, x: _b} -> a\n    end", 2, 21, "field 'x' is given twice in this Point pattern"},
 		{"variant pattern", "    s: Shape = .Rect{w: 1, h: 3}\n    case s\n        .Rect{w: 1, w: 2, h:} -> h\n        _ -> 2\n    end", 2, 21, "field 'w' is given twice in this Rect pattern"},
-		{"anonymous pattern", "    p = Point{x: 1, y: 1}\n    case p\n        {x: 1, x: 2} -> 1\n        _ -> 2\n    end", 2, 17, "field 'x' is given twice in this struct pattern"},
-		{"destructuring binding", "    {x: a, x: _b} = Point{x: 1, y: 2}\n    a", 0, 13, "field 'x' is given twice in this struct pattern"},
+		{"anonymous pattern", "    p = Point{x: 1, y: 1}\n    case p\n        {x: 1, x: 2} -> 1\n        _ -> 2\n    end", 2, 16, "field 'x' is given twice in this struct pattern"},
+		{"destructuring binding", "    {x: a, x: _b} = Point{x: 1, y: 2}\n    a", 0, 12, "field 'x' is given twice in this struct pattern"},
 		{"named argument", "    f(a: 1, a: 2, b: 3)", 0, 13, "parameter 'a' already has a value"},
 	}
 	for _, tc := range cases {
@@ -135,7 +135,7 @@ func TestRepeatedDeclaredNames_RejectedAtTheSecondName(t *testing.T) {
 			3, 5, "field 'x' is declared twice in struct `Point`; the first is at line 2"},
 		{"block-local struct field", "test \"local\"\n    struct Point\n        x: Int\n        x: Int\n        y: Int\n    end\n\n    p = Point{x: 3, y: 4}\n    assert p.x + p.y == 7\nend\n",
 			4, 9, "field 'x' is declared twice in struct `Point`; the first is at line 3"},
-		{"enum variant field", "enum Shape\n    Rect\n        w: Int\n        w: Int\n    end\n    Dot\nend\n\nfn run() -> Shape\n    Shape.Dot\nend\n",
+		{"enum variant field", "enum Shape\n    Rect {\n        w: Int\n        w: Int\n    }\n    Dot\nend\n\nfn run() -> Shape\n    Shape.Dot\nend\n",
 			4, 9, "field 'w' is declared twice in variant `Shape.Rect`; the first is at line 3"},
 		{"enum variant field on one line", "enum Shape\n    Rect { w: Int, w: Int }\n    Dot\nend\n\nfn run() -> Shape\n    Shape.Dot\nend\n",
 			2, 20, "field 'w' is declared twice in variant `Shape.Rect`; the first is at line 2"},
@@ -152,7 +152,7 @@ func TestRepeatedDeclaredNames_RejectedAtTheSecondName(t *testing.T) {
 		{"lambda parameter", "fn run() -> Int\n    f = fn a: Int, a: Int -> a\n    f(1, 2)\nend\n",
 			2, 20, "parameter 'a' is declared twice in this lambda; the first is at line 2"},
 		{"anonymous record type", "fn f(_r: {a: Int, a: String}) -> Int\n    1\nend\n",
-			1, 20, "duplicate field 'a' in anon struct type"},
+			1, 19, "duplicate field 'a' in anon struct type"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

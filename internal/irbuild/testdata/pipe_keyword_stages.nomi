@@ -6,13 +6,13 @@ import std::io
 // than a feature. parsePipeIfStage and parsePipeCaseStage
 // (parser/parser.go:1628, :1687) already desugar the keyword-prefixed spellings:
 //
-//	x |> if C { A } else { B }   ->   (x |> C) |> ast.If{Cond: nil, …}
-//	x |> case V { arms }         ->   (x |> V) |> ast.Case{Value: nil, …}
+//	x |> if C then A else B     ->   (x |> C) |> ast.If{Cond: nil, …}
+//	x |> case V arms end         ->   (x |> V) |> ast.Case{Value: nil, …}
 //
 // so the builder only ever meets a BARE keyword node whose missing Cond/Value
 // IS the piped operand. The lowering is therefore the splice gen.pipeCall
-// already performs, one field over — and the bare spellings `x |> if { … }` and
-// `x |> case { … }` are the SAME node with no inner pipe in front of it.
+// already performs, one field over — and the bare spellings `x |> if then …` and
+// `x |> case … end` are the SAME node with no inner pipe in front of it.
 //
 // BOTH SPELLINGS OF BOTH KEYWORDS ARE HERE ON PURPOSE. The keyword-prefixed
 // form produces a two-node chain and the bare form a one-node chain, so a
@@ -128,7 +128,7 @@ end
 //
 // The condition is a CALL rather than `n > 10`, and that is a language rule
 // rather than taste: the keyword form desugars the condition into a pipe stage
-// of its own, so `x |> if n > 10 { … }` becomes `x |> (n > 10)` and evalPipe
+// of its own, so `x |> if n > 10 then …` becomes `x |> (n > 10)` and evalPipe
 // rejects it at run time with "right side of |> must be a function call or
 // function reference". Measured on this fixture.
 fn is_big(n: Int) -> Bool
@@ -141,10 +141,10 @@ fn mixed(n: Int) -> String
         Some("large")
     else
         None
-        |> case
-            Some(word) -> "yes:${word}"
-            None -> "no"
-        end
+    end
+    |> case
+        Some(word) -> "yes:${word}"
+        None -> "no"
     end
 end
 

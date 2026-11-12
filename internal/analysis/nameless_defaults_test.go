@@ -78,16 +78,18 @@ fn main()
   _ = "a" |> oc()
   _ = (c)("b")
   b = True
-  _ = (if b { c } else { r })("c")
+  _ = (if b then c else r)("c")
   _ = case b
     True -> c
     False -> r
   end("d")
-  _ = { c }("e")
+  _ = begin
+    c
+  end("e")
   _ = oc("f")
   _ = ol("g")
   _ = "a" |> r(1)
-  _ = (if b { c } else { r })("c", 1)
+  _ = (if b then c else r)("c", 1)
   _ = oc("f", 1)
   _ = ol("g", 2)
   _ = "a" |> c()
@@ -107,8 +109,8 @@ end
 		"22:7 expected 2 arguments, got 1 " + hint,
 		"23:7 expected 2 arguments, got 1 " + hint,
 		"27:7 expected 2 arguments, got 1 " + hint,
-		"28:7 expected 2 arguments, got 1 " + hint,
-		"29:7 expected 2 arguments, got 1 " + hint,
+		"30:7 expected 2 arguments, got 1 " + hint,
+		"31:7 expected 2 arguments, got 1 " + hint,
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("errors:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

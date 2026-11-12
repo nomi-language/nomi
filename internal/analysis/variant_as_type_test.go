@@ -27,7 +27,7 @@ end
 		{"Some", `unknown type "Some"`, "`Some` is a variant of `Maybe`, not a type: take a `Maybe`"},
 	} {
 		t.Run(tc.typ, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + "\nfn f(_: " + tc.typ + ") -> Int {\n  1\n}\n")
+			_, errs := checkSourceWithStdlib(decls + "\nfn f(_: " + tc.typ + ") -> Int\n  1\nend\n")
 			for _, e := range errs {
 				if e.Message != tc.msg {
 					continue

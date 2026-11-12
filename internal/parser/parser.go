@@ -8284,13 +8284,16 @@ func (p *Parser) positionalStructElement() bool {
 
 // atOperandEnd reports whether a `return`, `break` or `continue` has no
 // operand: the next token ends the statement. A same-line comment ends it as
-// a newline does, so `return // done` is a bare return.
+// a newline does, so `return // done` is a bare return, and so does the
+// bracket or comma that closes an inline branch, as in
+// `f((if done then break), x)`.
 func (p *Parser) atOperandEnd() bool {
 	if p.atEnd() {
 		return true
 	}
 	switch p.peek().Type {
-	case token.NEWLINE, token.SEMICOLON, token.RBRACE, token.COMMENT, token.BLANK_LINE, token.END, token.ELSE:
+	case token.NEWLINE, token.SEMICOLON, token.RBRACE, token.COMMENT, token.BLANK_LINE, token.END, token.ELSE,
+		token.RPAREN, token.RBRACKET, token.COMMA:
 		return true
 	}
 	return false
@@ -8336,7 +8339,7 @@ func (p *Parser) parseBreak() (ast.Node, error) {
 func (p *Parser) parseContinue() (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume CONTINUE
-	if p.atOperandEnd() || p.peek().Type == token.RPAREN || p.peek().Type == token.RBRACKET || p.peek().Type == token.COMMA {
+	if p.atOperandEnd() {
 		return &ast.Continue{Line: tok.Line, Col: tok.Col}, nil
 	}
 	val, err := p.parseExpr(1)

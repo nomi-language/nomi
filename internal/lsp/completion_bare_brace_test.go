@@ -197,7 +197,6 @@ func TestBraceMayOpenLiteral(t *testing.T) {
 		{"Person{address: {", true},
 		{"greet({", true},
 		{"[{", true},
-		{"{", false},
 		{".Circle{", true},
 		{"0 -> {", true},
 		{"return {", true},

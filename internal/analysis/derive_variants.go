@@ -21,7 +21,7 @@ func variantsDeriveError(decl ast.Node) string {
 	}
 	for _, v := range e.Variants {
 		if v.Kind != "bare" {
-			return fmt.Sprintf("`derive Variants for %s`: variant `%s.%s` carries data, and `Variants` lists only variants that carry none; remove its data, or write `impl Variants for %s { ... }` by hand", name, name, v.Name, name)
+			return fmt.Sprintf("`derive Variants for %s`: variant `%s.%s` carries data, and `Variants` lists only variants that carry none; remove its data, or write `impl Variants for %s` by hand", name, name, v.Name, name)
 		}
 	}
 	return ""

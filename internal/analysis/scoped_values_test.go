@@ -24,7 +24,7 @@ func TestAppFieldsReadAndReplaced(t *testing.T) {
 	expectNoErrorsT(t, buildProjectForDefaultConfig(`
  struct Services
      execution: Context
- port: Int
+     port: Int
  end
  fn boot() -> Result<Services, String>
      Ok(Services{execution: Context.root(), port: 3})
@@ -74,7 +74,7 @@ func TestAppFieldsWithoutBoot(t *testing.T) {
 	prefix := `
  struct App
      context: Context
- n: Int
+     n: Int
  end
  fn boot() -> Result<App, String>
      Ok(App{context: Context.root(), n: 1})
@@ -90,21 +90,21 @@ func TestAppFieldsWithoutBoot(t *testing.T) {
 	expectErrorT(t, buildProjectForDefaultConfig(prefix+` test "default"
      assert App.n == 1
  end`),
-		"this test has no boot, but code it runs reads `App.n` (line 6)")
+		"this test has no boot, but code it runs reads `App.n` (line 13)")
 	expectErrorT(t, buildProjectForDefaultConfig(prefix+startupFn+` group "g"
   setup 1
   test "default"
       assert App.n == 1
   end
  end`),
-		"this test has no boot, but code it runs reads `App.n` (line 10)")
+		"this test has no boot, but code it runs reads `App.n` (line 19)")
 
 	// A program in an entry file without a boot does not run another
 	// entry's boot.
 	root := appScopeProject(t, map[string]string{
 		"server.nomi": `pub struct App
     context: Context
-n: Int
+    n: Int
 end
 pub fn boot() -> Result<App, String>
     Ok(App{context: Context.root(), n: 1})
@@ -118,7 +118,7 @@ fn main()
 end`,
 	})
 	_, errs := appScopeAnalyze(t, root, "main.nomi", nil)
-	expectErrorT(t, errs, "this program has no boot, but code it runs reads `App.n` (main.nomi:2)")
+	expectErrorT(t, errs, "this program has no boot, but code it runs reads `App.n` (main.nomi:3)")
 }
 
 // A struct no entry boot returns is not an application type, whatever its
@@ -128,7 +128,7 @@ func TestAppFieldsUnbootedStructIsNotAnApplicationType(t *testing.T) {
 	errs := buildProjectForDefaultConfig(`
  struct Services
      context: Context
- port: Int
+     port: Int
  end
  fn main()
      _ = Services.port
@@ -147,7 +147,7 @@ func TestAppFieldsUnbootedStructIsNotAnApplicationType(t *testing.T) {
 	expectNoErrorsT(t, buildProjectForDefaultConfig(`
  struct Services
      context: Context
- port: Int
+     port: Int
  end
  fn boot() -> Result<Services, String>
      Ok(Services{context: Context.root(), port: 1})
@@ -165,10 +165,11 @@ func TestAppFieldsBootValidation(t *testing.T) {
 		`(Context, Int)`:           "boot must return `Result<App, E>`",
 	} {
 		expectErrorT(t, buildProjectForDefaultConfig(`
- fn boot(startup: Startup) -> `+schema+` begin
+ fn boot(startup: Startup) -> `+schema+`
      3
  end
- fn main() end
+ fn main()
+ end
  `), want)
 	}
 	expectErrorT(t, buildProjectForDefaultConfig(`
@@ -179,7 +180,8 @@ func TestAppFieldsBootValidation(t *testing.T) {
  fn boot() -> Result<App, String>
      Ok(App{a: Context.root(), b: Context.root()})
  end
- fn main() end
+ fn main()
+ end
  `), "an application struct may have at most one Context-typed field")
 	// The (Startup, Context) signature is gone.
 	expectErrorT(t, buildProjectForDefaultConfig(`
@@ -189,7 +191,8 @@ func TestAppFieldsBootValidation(t *testing.T) {
  fn boot(_startup: Startup, context: Context) -> Result<App, String>
      Ok(App{context:})
  end
- fn main() end
+ fn main()
+ end
  `), bootSignatureMsg)
 	expectErrorT(t, buildProjectForDefaultConfig(` struct Ctx
      n: Int
@@ -197,7 +200,8 @@ func TestAppFieldsBootValidation(t *testing.T) {
  fn boot(_startup: Ctx) -> Result<{execution: Context}, String>
      Ok({execution: Context.root()})
  end
- fn main() end
+ fn main()
+ end
  `), bootSignatureMsg)
 }
 
@@ -218,7 +222,8 @@ func TestAppFieldsBootOutsideAnEntryFile(t *testing.T) {
  fn boot() -> Result<App, String>
      Ok(App{context: Context.root()})
  end
- fn main() end
+ fn main()
+ end
  `))
 }
 
@@ -228,7 +233,7 @@ func TestAppFieldsPublication(t *testing.T) {
 	prefix := `
  struct Services
      execution: Context
- port: Int
+     port: Int
  end
  fn read() -> Int
      Services.port
@@ -240,16 +245,24 @@ func TestAppFieldsPublication(t *testing.T) {
 	for _, c := range []struct{ source, read string }{
 		{`fn boot() -> Result<Services, String>
     Ok(Services{execution: Context.root(), port: Services.port})
-end fn main() end`, "`Services.port` (line 6)"},
+end
+fn main()
+end`, "`Services.port` (line 13)"},
 		{`fn boot() -> Result<Services, String>
     Ok(Services{execution: Context.root(), port: read()})
-end fn main() end`, "`Services.port` (line 4)"},
+end
+fn main()
+end`, "`Services.port` (line 7)"},
 		{`fn boot() -> Result<Services, String>
     Ok(Services{execution: Services.execution, port: 1})
-end fn main() end`, "`Services.execution` (line 6)"},
+end
+fn main()
+end`, "`Services.execution` (line 13)"},
 		{`fn boot() -> Result<Services, String>
     Ok(Services{execution: Context.root(), port: call(fn -> Services.port)})
-end fn main() end`, "`Services.port` (line 6)"},
+end
+fn main()
+end`, "`Services.port` (line 13)"},
 	} {
 		expectErrorT(t, buildProjectForDefaultConfig(prefix+c.source),
 			"boot runs before any application field is published, but code it runs reads "+c.read)
@@ -259,7 +272,7 @@ end fn main() end`, "`Services.port` (line 6)"},
  struct Services
      context: Context
  read: () -> Int
- port: Int
+     port: Int
  end
  fn boot() -> Result<Services, String>
      Ok(Services{context:Context.root(),read:fn -> Services.port,port:3})
@@ -287,12 +300,13 @@ func TestAppFieldsEntryBootCalledOnlyOnABootLineOrInATest(t *testing.T) {
 	prefix := `
  struct App
      context: Context
- n: Int
+     n: Int
  end
  fn boot() -> Result<App, String>
      Ok(App{context: Context.root(), n: 1})
  end
- fn main() end
+ fn main()
+ end
  `
 	expectNoErrorsT(t, buildProjectForDefaultConfig(prefix+` group "g"
   boot boot()
@@ -338,7 +352,8 @@ func TestBootOnly_ATestMayCallABootThatCreatesASupervisor(t *testing.T) {
  fn boot() -> Result<App, String>
      Ok(App{context: Context.root(), work: Supervisor.new(max_running: 1)})
  end
- fn main() end
+ fn main()
+ end
  `
 	expectNoErrorsT(t, buildProjectForDefaultConfig(prefix+` test "boots"
      assert boot() is Ok(_)
@@ -360,12 +375,13 @@ func TestAppFieldsBootLineArgumentReadsNoField(t *testing.T) {
 	expectErrorT(t, buildProjectForDefaultConfig(`
  struct App
      context: Context
- n: Int
+     n: Int
  end
  fn boot(_startup: Startup) -> Result<App, String>
      Ok(App{context: Context.root(), n: 1})
  end
- fn main() end
+ fn main()
+ end
  fn st() -> Startup
      Startup{args: ["${App.n}"]}
  end
@@ -374,7 +390,7 @@ func TestAppFieldsBootLineArgumentReadsNoField(t *testing.T) {
   test "reads"
       assert App.n == 1
   end
- end`), "boot runs before any application field is published, but code it runs reads `App.n` (line 6)")
+ end`), "boot runs before any application field is published, but code it runs reads `App.n` (line 12)")
 }
 
 // A group's `boot` line names an entry boot and nothing else.
@@ -382,12 +398,13 @@ func TestAppFieldsGroupBootMustNameAnEntryBoot(t *testing.T) {
 	expectErrorT(t, buildProjectForDefaultConfig(`
  struct Life
      life: Context
- n: Int
+     n: Int
  end
  fn make(_startup: Startup) -> Life
      Life{life: Context.root(), n: 1}
  end
- fn main() end
+ fn main()
+ end
  `+startupFn+`
  group "custom"
   boot make(st())
@@ -400,7 +417,7 @@ func TestAppFieldsGroupBootMustNameAnEntryBoot(t *testing.T) {
 	root := appScopeProject(t, map[string]string{
 		"lib.nomi": `pub struct Life
     life: Context
-n: Int
+    n: Int
 end
 pub fn boot() -> Result<Life, String>
     Ok(Life{life: Context.root(), n: 1})
@@ -422,7 +439,7 @@ func TestAppFieldsEachGroupBootsItsOwnApplication(t *testing.T) {
 	files := map[string]string{
 		"services.nomi": `pub struct Services
     execution: Context
-port: Int
+    port: Int
 end
 pub fn boot() -> Result<Services, String>
     Ok(Services{execution: Context.root(), port: 3})
@@ -435,7 +452,7 @@ fn main()
 end`,
 		"other.nomi": `pub struct Other
     life: Context
-text: String
+    text: String
 end
 pub fn boot() -> Result<Other, String>
     Ok(Other{life: Context.root(), text: "yes"})
@@ -478,7 +495,7 @@ end
 `
 	root = appScopeProject(t, files)
 	_, errs = appScopeAnalyze(t, root, "app_test.nomi", nil)
-	expectErrorT(t, errs, "this test boots `Other`, but code it runs reads `Services.port` (services.nomi:4)")
+	expectErrorT(t, errs, "this test boots `Other`, but code it runs reads `Services.port` (services.nomi:9)")
 
 	files["app_test.nomi"] = head + `group "other"
  boot other.boot()
@@ -490,7 +507,7 @@ end
 `
 	root = appScopeProject(t, files)
 	_, errs = appScopeAnalyze(t, root, "app_test.nomi", nil)
-	expectErrorT(t, errs, "this group's setup boots `Other`, but code it runs reads `Services.port` (services.nomi:4)")
+	expectErrorT(t, errs, "this group's setup boots `Other`, but code it runs reads `Services.port` (services.nomi:9)")
 }
 
 // A helper's read names one type, so the boot of every test that runs it must
@@ -499,20 +516,22 @@ func TestAppFieldsHelpersNameTheirType(t *testing.T) {
 	files := map[string]string{
 		"a.nomi": `pub struct A
     context: Context
-n: Int
+    n: Int
 end
 pub fn boot() -> Result<A, String>
     Ok(A{context: Context.root(), n: 1})
 end
-fn main() end`,
+fn main()
+end`,
 		"b.nomi": `pub struct B
     context: Context
-n: Int
+    n: Int
 end
 pub fn boot() -> Result<B, String>
     Ok(B{context: Context.root(), n: 2})
 end
-fn main() end`,
+fn main()
+end`,
 		"helpers.nomi": `import
  a.A
  b.B
@@ -526,8 +545,8 @@ end`,
 	}
 	for _, c := range []struct{ entry, call, want string }{
 		{"a", "read", ""},
-		{"b", "read", "this test boots `B`, but code it runs reads `A.n` (helpers.nomi:5)"},
-		{"a", "both", "code this test runs reads `A.n` (helpers.nomi:6) and `B.n` (helpers.nomi:6); one boot publishes one application type"},
+		{"b", "read", "this test boots `B`, but code it runs reads `A.n` (helpers.nomi:6)"},
+		{"a", "both", "code this test runs reads `A.n` (helpers.nomi:9) and `B.n` (helpers.nomi:9); one boot publishes one application type"},
 	} {
 		files["app_test.nomi"] = "import\n " + c.entry + "\n helpers\nend\n" +
 			"group \"g\"\n boot " + c.entry + ".boot()\n test \"reads\"\n  assert helpers." + c.call + "() > 0\n end\nend\n"
@@ -678,7 +697,7 @@ end
  end`,
 	})
 	expectErrorT(t, appScopeCheckSibling(t, root, "main.nomi", "reader"),
-		"this test has no boot, but code it runs reads `Settings.port` (reader.nomi:5)")
+		"this test has no boot, but code it runs reads `Settings.port` (reader.nomi:6)")
 }
 
 // appScopeCheckSibling builds the project from entry and checks the file the
@@ -727,7 +746,7 @@ func TestAppFieldsUnreadByMainWithCustomTests(t *testing.T) {
 	expectNoErrorsT(t, buildProjectForDefaultConfig(`
  struct Life
      life: Context
- n: Int
+     n: Int
  end
  fn read() -> Int
      1
@@ -827,7 +846,7 @@ func TestAppFieldsWithTargetsAnApplicationField(t *testing.T) {
 	prefix := `
  struct App
      context: Context
- n: Int
+     n: Int
  end
  struct Point
      x: Int
@@ -855,7 +874,7 @@ func TestAppFieldsTypeMayNotShadowAField(t *testing.T) {
 	expectErrorT(t, buildProjectForDefaultConfig(`
  struct App
      context: Context
- port: Int
+     port: Int
  end
  impl App
      fn port() -> Int
@@ -891,7 +910,7 @@ func TestAppFieldsMetadata(t *testing.T) {
 	root := appScopeProject(t, map[string]string{"main.nomi": `
  struct App
      execution: Context
- n: Int
+     n: Int
  end
  fn boot() -> Result<App, String>
      Ok(App{execution:Context.root(),n:3})

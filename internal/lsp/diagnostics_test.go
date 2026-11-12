@@ -529,7 +529,7 @@ func TestGroupedImportPathPublishesAtTheBrace(t *testing.T) {
 	}
 }
 
-// A group written without a name publishes the missing name at the `{`,
+// A group written without a name publishes the missing name at `group`,
 // and nothing about a file-level expression. Its body is still read as a
 // group's, so a type error in one of its tests is published too.
 func TestGroupWithoutANamePublishesTheMissingName(t *testing.T) {
@@ -540,7 +540,7 @@ func TestGroupWithoutANamePublishesTheMissingName(t *testing.T) {
 	for _, d := range buildPublishedDiagnostics(doc.URI, doc.Content, doc.Nodes, doc.Analysis, doc.Errors, doc.Analysis.TypeErrors) {
 		got = append(got, fmt.Sprintf("%d:%d: %s", d.Range.Start.Line+1, d.Range.Start.Character+1, d.Message))
 	}
-	const missing = "1:7: a `group` needs a name; name the group for what its tests share, such as `group \"dates\" { ... }`"
+	const missing = "1:1: a `group` needs a name; name the group for what its tests share, such as `group \"dates\"`"
 	if len(got) == 0 || got[0] != missing {
 		t.Fatalf("publishes:\n%s\nwant first:\n%s", strings.Join(got, "\n"), missing)
 	}
@@ -564,13 +564,13 @@ func TestGroupWithoutANamePublishesTheMissingName(t *testing.T) {
 func TestNestedTestDeclarationsPublishTheRefusal(t *testing.T) {
 	cases := []struct{ name, src, want, inner string }{
 		{"test in a test",
-			"test \"outer\"\n    test \"inner\" { assert 1 == \"one\" }\n    assert 1 == 1\nend\n",
-			"2:5: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body", "2:"},
+			"test \"outer\"\n    test \"inner\"\n        assert 1 == \"one\"\n    end\n    assert 1 == 1\nend\n",
+			"2:5: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body", "3:"},
 		{"group in a function",
-			"fn main()\n    group \"g\"\n        test \"a\" { assert 1 == \"one\" }\n    end\nend\n",
-			"2:5: a `group` is declared at the top level of a file; it cannot be nested inside a body", "3:"},
+			"fn main()\n    group \"g\"\n        test \"a\"\n            assert 1 == \"one\"\n        end\n    end\nend\n",
+			"2:5: a `group` is declared at the top level of a file; it cannot be nested inside a body", "4:"},
 		{"test in an attached prompt",
-			"//! test \"x\" { assert 1 == 1 }\n//! assert answer() == 42\n//\nfn answer() -> Int\n    42\nend\n",
+			"//! test \"x\"\n//!     assert 1 == 1\n//! end\n//! assert answer() == 42\n//\nfn answer() -> Int\n    42\nend\n",
 			"1:5: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body", ""},
 	}
 	for _, c := range cases {

@@ -113,6 +113,8 @@ end
 fn main()
   dbg apply(fn _, _ -> 7)
   dbg Route.to(Route`+"`GET /c`"+`, fn _ -> Response{body: Body.Text("c")})
-  Iter.loop(fn -> break)
+  Iter.loop(fn ->
+    break
+  end)
 end`))
 }

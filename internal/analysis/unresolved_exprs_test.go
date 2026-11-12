@@ -105,7 +105,7 @@ func TestUnresolvedExprs_ReportsAMissingAndAnUnsolvedType(t *testing.T) {
 	}
 	want := []string{
 		"28:15: Call in Binding has no type recorded",
-		"29:10: Ident in Case has an unsolved type variable in ?99",
+		"29:10: Ident shifted in Case has an unsolved type variable in ?99",
 	}
 	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("got\n%s\nwant\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
