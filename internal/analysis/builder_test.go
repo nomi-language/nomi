@@ -161,7 +161,7 @@ func TestBuildScopes_InterfaceMethodMembers(t *testing.T) {
 	input := "interface Display\n" +
 		"  /// Renders the value for a human.\n" +
 		"  fn to_string(value: self) -> String\n" +
-		"}"
+		"end"
 	tokens := lexer.Lex(input)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	file := BuildFile(nodes)

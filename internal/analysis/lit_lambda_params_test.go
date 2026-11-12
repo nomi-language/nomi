@@ -95,14 +95,14 @@ end
 		line, col int
 		want      string
 	}{
-		{11, 14, "Day"},    // tuples, before the annotated element
-		{13, 14, "Day"},    // tuples, after it
-		{18, 17, "Day"},    // records: a, from the second element
-		{18, 65, "String"}, // records: b, from the first
-		{24, 15, "Day"},    // map values
-		{28, 12, "Day"},    // vector
-		{34, 33, "Day"},    // nested list
-		{40, 34, "Day"},    // after a named function
+		{15, 14, "Day"},    // tuples, before the annotated element
+		{17, 14, "Day"},    // tuples, after it
+		{22, 16, "Day"},    // records: a, from the second element
+		{22, 63, "String"}, // records: b, from the first
+		{28, 14, "Day"},    // map values
+		{32, 17, "Day"},    // vector
+		{38, 33, "Day"},    // nested list
+		{44, 34, "Day"},    // after a named function
 	} {
 		if got := paramTypeAt(t, fa, tc.line, tc.col); got != tc.want {
 			t.Errorf("parameter at %d:%d: got %s, want %s", tc.line, tc.col, got, tc.want)
@@ -123,7 +123,7 @@ end
 	if len(errs) == 0 {
 		t.Fatal("the checker admits lambdas annotated `d: Day` and `d: Date` at the same place")
 	}
-	want := "10:41 list element type mismatch: expected (String, (Day) -> String), got (String, (Date) -> String)"
+	want := "14:41 list element type mismatch: expected (String, (Day) -> String), got (String, (Date) -> String)"
 	if got := litLambdaErrors(errs); !strings.HasPrefix(got, want) || len(errs) != 1 {
 		t.Fatalf("errors:\n%s\nwant only:\n%s", got, want)
 	}
@@ -154,9 +154,9 @@ end
 			"help: annotate the parameter with its type, as in `fn " + name + ": T -> ...`, in this element or another one: the parameter at the same place in every element takes it"
 	}
 	want := strings.Join([]string{
-		"10:18 " + hint("d"),
-		"10:41 " + hint("e"),
-		"15:18 " + hint("d"),
+		"14:18 " + hint("d"),
+		"14:41 " + hint("e"),
+		"19:18 " + hint("d"),
 	}, "\n")
 	if got := litLambdaErrors(errs); got != want {
 		t.Fatalf("errors:\n%s\nwant:\n%s", got, want)

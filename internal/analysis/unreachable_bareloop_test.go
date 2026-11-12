@@ -40,7 +40,7 @@ end
 		msg       string
 	}{
 		{7, 3, "unreachable code after a loop that never breaks"},
-		{15, 3, "unreachable code: the block above always loops forever"},
+		{17, 3, "unreachable code: the block above always loops forever"},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %d unreachable-code errors, want %d: %v", len(got), len(want), got)

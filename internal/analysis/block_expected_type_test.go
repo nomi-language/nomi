@@ -6,7 +6,8 @@ import "testing"
 // before it. A binding there must be locally determined (§5 *Locally-determined bindings and turbofish*), as it must be
 // in a function body: `b = .Circle(2)` names no enum on its own line, so it
 // is rejected inside a `once`'s, a binding's or an argument's block that
-// expects a Shape, as it is in `fn f() -> Shape { b = .Circle(2); b }`.
+// expects a Shape, as it is in a
+// function body that returns a Shape.
 func TestBlockExpectedType_DoesNotReachABindingBeforeTheTail(t *testing.T) {
 	const decls = `enum Shape
     Circle Int
@@ -19,10 +20,10 @@ end
 
 `
 	cases := map[string]string{
-		"once": `once o: Shape = {
+		"once": `once o: Shape = begin
     b = .Circle(2)
     b
-}
+end
 `,
 		"annotated binding": `fn f() -> Int
     s: Shape = begin

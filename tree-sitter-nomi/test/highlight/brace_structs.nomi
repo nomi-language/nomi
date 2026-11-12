@@ -3,6 +3,7 @@ fn take(p: {x: Int, y: Int}) -> Int
     //  ^ variable.parameter
     //     ^ variable.parameter
     total = x + b
+    y = b
     q = {x: total, y:}
     //   ^ variable.other.member
     //             ^ variable

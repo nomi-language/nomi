@@ -708,7 +708,7 @@ end
     r = fs.open(path)?
     if want then Ok(Some(r)) else Ok(None)
 end
-`, at(3, 36, leakMsg("r", "Reader.close_quietly")))
+`, at(3, 35, leakMsg("r", "Reader.close_quietly")))
 	expectReleaseErrors(t, `fn by_mode(path: String, mode: Int, no: Error) -> Result<Maybe<Reader>, Error>
     r = fs.open(path)?
     defer on error Reader.close_quietly(r)
@@ -803,7 +803,7 @@ end
     r = fs.open(path)?
     if want then Ok(Some(r)) else Ok(None)
 end
-`, at(3, 36, leakMsg("r", "Reader.close_quietly")))
+`, at(3, 35, leakMsg("r", "Reader.close_quietly")))
 	if errs[0].Fix != nil {
 		t.Errorf("want no fix, got %+v", errs[0].Fix)
 	}

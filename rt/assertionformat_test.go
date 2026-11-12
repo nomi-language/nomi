@@ -150,7 +150,7 @@ func TestFormatAssertionFailureIsPinned(t *testing.T) {
 			"      1 -> True\n" +
 			"\n" +
 			"      _ -> False\n" +
-			"  }",
+			"  end",
 	}, {
 		// Direct operand rows. Order is the order they were recorded, never
 		// sorted: a comparison's left operand is shown before its right.

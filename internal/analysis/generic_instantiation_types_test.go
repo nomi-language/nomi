@@ -184,10 +184,10 @@ fn demo() -> Int
 end`
 	fa, errs := checkSourceWithStdlib(src)
 	expectNoErrorsT(t, errs)
-	wantRecorded(t, fa, "Call", 6, "List<String>", "String")
-	wantRecorded(t, fa, "Call", 7, "List<Int>", "List<Int>")
-	wantRecorded(t, fa, "Call", 8, "Int", "Int", "List<Int>", "List<Int>")
-	wantNoTypeParamsBetween(t, fa, 6, 9)
+	wantRecorded(t, fa, "Call", 14, "List<String>", "String")
+	wantRecorded(t, fa, "Call", 15, "List<Int>", "List<Int>")
+	wantRecorded(t, fa, "Call", 16, "Int", "Int", "List<Int>", "List<Int>")
+	wantNoTypeParamsBetween(t, fa, 14, 17)
 }
 
 // Owner-qualified generic calls, direct and piped, and a partial

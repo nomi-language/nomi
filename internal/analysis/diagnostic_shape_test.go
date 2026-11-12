@@ -45,7 +45,7 @@ func TestDiagnosticShape(t *testing.T) {
 			name:    "argument mismatch spans the argument",
 			src:     "fn g(n: Int) -> Int\n    n\nend\n\nfn f() -> Int\n  g(\"s\")\nend\n",
 			message: "argument 1: expected Int, got String",
-			span:    "4:5-4:8",
+			span:    "6:5-6:8",
 		},
 		{
 			name:    "return mismatch spans the tail and points at the return type",
@@ -123,7 +123,7 @@ func TestDiagnosticShape(t *testing.T) {
 			src:     "fn f() -> Int\n  [1, 2]\n  |> then fn xs -> xs |> Iter.filter(fn x -> x > Iter.count(xs))\n  |> Iter.count()\nend\n",
 			message: "'xs' is the parameter of the `then` stage on line 3, whose body ends at the next `|>`",
 			span:    "3:61-3:63",
-			hints:   []string{"write `then fn xs -> { ... }` to keep the pipe inside it"},
+			hints:   []string{"write the body below `then fn xs ->`, closed by `end`, to keep the pipe inside it"},
 		},
 		{
 			name:    "self render",

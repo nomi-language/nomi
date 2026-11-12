@@ -19,7 +19,7 @@ func onlyAppFieldError(t *testing.T, errs []analysis.TypeError, want string) {
 const appFieldsRecursionPrefix = `
 struct App
     context: Context
-n: Int
+    n: Int
 end
 fn boot() -> Result<App, String>
     Ok(App{context: Context.root(), n: 1})
@@ -53,7 +53,7 @@ end
 test "default"
     assert later(1)(0) == 1
 end
-`), "this test has no boot, but code it runs reads `App.n` (line 7)")
+`), "this test has no boot, but code it runs reads `App.n` (line 13)")
 }
 
 // The spec's shape (§7 *Tail-call optimization*, tail position does not cross a lambda): the
@@ -66,7 +66,7 @@ end
 test "default"
     assert total([1]) == 1
 end
-`), "this test has no boot, but code it runs reads `App.n` (line 7)")
+`), "this test has no boot, but code it runs reads `App.n` (line 13)")
 }
 
 // Mutual recursion through lambdas: ping's lambda calls pong, whose lambda
@@ -81,7 +81,7 @@ end
 test "default"
     assert ping(1)(0) == 1
 end
-`), "this test has no boot, but code it runs reads `App.n` (line 10)")
+`), "this test has no boot, but code it runs reads `App.n` (line 16)")
 }
 
 // A stdlib function's body is walked against the stdlib file that declares
@@ -104,5 +104,5 @@ end
 test "default"
     assert Iter.count(Bag{items: [1]}) == 1
 end
-`), "this test has no boot, but code it runs reads `App.n` (line 9)")
+`), "this test has no boot, but code it runs reads `App.n` (line 20)")
 }

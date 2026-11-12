@@ -48,18 +48,18 @@ end`
 	fa, errs := checkSourceWithStdlib(src)
 	expectNoErrorsT(t, errs)
 
-	// `xs` on the pipe's left, line 8 column 11.
-	ty, ok := recordedAt(fa.ExprTypes, "Ident", 8, 11)
+	// `xs` on the pipe's left, line 10 column 11.
+	ty, ok := recordedAt(fa.ExprTypes, "Ident", 10, 11)
 	if !ok || analysis.ResolveTypeVar(ty).String() != "List<Int>" {
 		t.Fatalf("type of `xs` in the pipe = %v (recorded %v), want List<Int>", ty, ok)
 	}
 	// `.Red` is checked against paint's first parameter.
-	exp, ok := recordedAt(fa.ExpectedTypes, "DotVariant", 9, 9)
+	exp, ok := recordedAt(fa.ExpectedTypes, "DotVariant", 11, 9)
 	if !ok || exp.String() != "Color" {
 		t.Fatalf("expected type at `.Red` = %v (recorded %v), want Color", exp, ok)
 	}
 	// `total` is checked against the second.
-	exp, ok = recordedAt(fa.ExpectedTypes, "Ident", 9, 15)
+	exp, ok = recordedAt(fa.ExpectedTypes, "Ident", 11, 15)
 	if !ok || exp.String() != "Int" {
 		t.Fatalf("expected type at `total` = %v (recorded %v), want Int", exp, ok)
 	}

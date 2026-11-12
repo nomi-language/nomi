@@ -60,7 +60,7 @@ end
 fn uses(flag: Bool) -> Int
     n: Int = todo
     _ = todo
-    f = fn x: Int -> if x > 1 { todo } else { x }
+    f = fn x: Int -> if x > 1 then todo else x
     g: (Int) -> String = fn _ -> todo
     m: Int = 3 |> todo
     _ = g
@@ -152,7 +152,7 @@ func TestTodos_ListsEveryTodoInSourceOrder(t *testing.T) {
 	for _, td := range analysis.Todos(nodes, analysis.BuildFile(nodes)) {
 		got = append(got, todoSite(td))
 	}
-	want := []string{`2:5 "one"`, `6:12 ""`, `6:50 "two"`}
+	want := []string{`2:5 "one"`, `6:15 ""`, `6:49 "two"`}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("Todos = %q, want %q", got, want)
 	}

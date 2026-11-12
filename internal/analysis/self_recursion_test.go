@@ -331,7 +331,7 @@ end
 		{10, 71, "`P.equal(b, a)`" + eq},
 		{16, 12, "`a < b`" + cmp},
 		{16, 21, "`b >= a`" + cmp},
-		{16, 53, "`Comparable.compare(a, b)`" + cmp},
+		{16, 52, "`Comparable.compare(a, b)`" + cmp},
 		{22, 9, "`Hashable.hash(p)`" + hash},
 		{22, 28, "`P.hash(p)`" + hash},
 	})

@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// Two `impl T { ... }` blocks for one type in one std file are an error
+// Two `impl T` blocks for one type in one std file are an error
 // std.Load records, as a program's build reports them in its own files. A
 // build over the stdlib's base folds only the program's files, so before
 // StdImplBlockErrors no build saw two std blocks together: a program
@@ -17,7 +17,7 @@ func TestStdImplBlockErrors_TwoBlocksForOneTypeInOneFile(t *testing.T) {
 	fa, nodes := checkNodes(t, twice)
 	fa.FilePath = "std/thing.nomi"
 	errs := StdImplBlockErrors(map[string]*FileAnalysis{"thing": fa}, map[string][]ast.Node{"thing": nodes})
-	if len(errs["thing"]) != 1 || !strings.Contains(errs["thing"][0].Message, "duplicate type-owned impl: `impl P { ... }` appears 2 times") {
+	if len(errs["thing"]) != 1 || !strings.Contains(errs["thing"][0].Message, "duplicate type-owned impl: `impl P` appears 2 times") {
 		t.Fatalf("errors = %v, want one duplicate type-owned impl error for std/thing", errs)
 	}
 

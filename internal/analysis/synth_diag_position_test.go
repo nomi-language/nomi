@@ -182,8 +182,8 @@ end
 			continue
 		}
 		found = true
-		if e.Line != 6 {
-			t.Errorf("hand-written impl diagnostic moved: got line %d, want 6: %v", e.Line, e)
+		if e.Line != 11 {
+			t.Errorf("hand-written impl diagnostic moved: got line %d, want 11: %v", e.Line, e)
 		}
 	}
 	if !found {

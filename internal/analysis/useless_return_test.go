@@ -48,7 +48,7 @@ func TestUselessReturn_Rejected(t *testing.T) {
 		{
 			"bare return alone in a tail branch",
 			"import std::io\n\nfn f(x: Int)\n    if x > 0 then return else io.print(\"x\")\nend\n",
-			4, 16, 22,
+			4, 19, 25,
 			"this `return` does nothing: it is the last statement of `f`",
 			"remove it",
 		},

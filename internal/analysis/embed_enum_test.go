@@ -46,8 +46,8 @@ end`
 		}
 		expectError(t, errs, want)
 	}
-	if found.Line != 3 || found.Col != 12 || found.EndLine != 3 || found.EndCol != 17 {
-		t.Errorf("error at %d:%d-%d:%d, want 3:12-3:17 (the name after `embeds`)", found.Line, found.Col, found.EndLine, found.EndCol)
+	if found.Line != 6 || found.Col != 12 || found.EndLine != 6 || found.EndCol != 17 {
+		t.Errorf("error at %d:%d-%d:%d, want 6:12-6:17 (the name after `embeds`)", found.Line, found.Col, found.EndLine, found.EndCol)
 	}
 	wantHint := "to hold a `Shape` in `Drawable`, declare a variant whose payload is the enum: `Shape Shape`"
 	if len(found.Hints) != 1 || found.Hints[0] != wantHint {

@@ -17,11 +17,11 @@ var blockForms = []struct {
 	{"else arm", "if flag then\nUnit\nelse\nBODY\nend"},
 	{"else if arm", "if flag then\nUnit\nelse if total > 0 then\nBODY\nelse\nUnit\nend"},
 	{"case arm", "case flag\nTrue ->\nBODY\nFalse -> Unit\nend"},
-	{"bare block", "{\nBODY\n}"},
-	{"nested block", "{\n{\nBODY\n}\n}"},
+	{"bare block", "begin\nBODY\nend"},
+	{"nested block", "begin\nbegin\nBODY\nend\nend"},
 	{"concurrent", "concurrent\nBODY\nend"},
 	{"lambda body", "f = fn ->\nBODY\nend\nf()"},
-	{"block value", "v = {\nBODY\n}\n_ = v"},
+	{"block value", "v = begin\nBODY\nend\n_ = v"},
 }
 
 // blockScopeProgram puts form, with body in it, between an outer `total`
@@ -167,6 +167,6 @@ fn main()
   end
   _ = total
 end
-`), "total", 8)
+`), "total", 12)
 	})
 }

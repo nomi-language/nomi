@@ -46,7 +46,7 @@ once n = Some(3)?`,
     x = if True then Some(3)? else 4
     x + 1
 end`,
-			line: 2, col: 26,
+			line: 2, col: 29,
 			msg: "`?` cannot be used in the initializer of `once n`",
 		},
 		{
@@ -85,10 +85,10 @@ end`,
 		},
 		{
 			name: "assert in a once",
-			src: `once n = {
+			src: `once n = begin
     assert 1 == 1
     4
-}`,
+end`,
 			line: 2, col: 5,
 			msg:  "`assert` cannot be used in the initializer of `once n`",
 			hint: "move the `assert` into a function that returns a Result",

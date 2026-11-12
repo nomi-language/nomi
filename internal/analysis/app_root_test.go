@@ -21,7 +21,7 @@ func TestScopedValuesRejectInvalidBootSignatures(t *testing.T) {
 		"<T>() -> MyApp":                                bootSignatureMsg,
 		"(startup: Startup) -> (Context, MyApp)":        "boot must return `Result<App, E>`",
 	} {
-		expectErrorT(t, buildProjectForDefaultConfig("\nstruct MyApp { port: Int }\nfn boot"+signature+" begin\n     MyApp{port: 3}\n end\nfn main() end"), want)
+		expectErrorT(t, buildProjectForDefaultConfig("\nstruct MyApp\n    port: Int\nend\nfn boot"+signature+"\n    MyApp{port: 3}\nend\nfn main()\nend"), want)
 	}
 }
 
@@ -35,8 +35,8 @@ func TestBootReturningTheStructBareIsAnErrorAtItsAnnotation(t *testing.T) {
 		t.Fatalf("want one error, got %d: %v", len(errs), errs)
 	}
 	e := errs[0]
-	if e.Message != analysis.BootResultMsg || e.Line != 2 || e.Col != 14 {
-		t.Fatalf("got %v at %d:%d, want %q at 2:14", e.Message, e.Line, e.Col, analysis.BootResultMsg)
+	if e.Message != analysis.BootResultMsg || e.Line != 4 || e.Col != 14 {
+		t.Fatalf("got %v at %d:%d, want %q at 4:14", e.Message, e.Line, e.Col, analysis.BootResultMsg)
 	}
 	if len(e.Hints) != 1 || !strings.Contains(e.Hints[0], "`-> Result<MyApp, String>`") || !strings.Contains(e.Hints[0], "`Ok(...)`") {
 		t.Fatalf("help %q does not name the Result and the Ok", e.Hints)

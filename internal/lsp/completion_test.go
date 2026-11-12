@@ -74,7 +74,7 @@ func TestGetPrefix(t *testing.T) {
 	}
 
 	// cursor after "x" in body
-	prefix = getPrefix(content, 0, 25)
+	prefix = getPrefix(content, 1, 5)
 	if prefix != "x" {
 		t.Errorf("expected 'x', got '%s'", prefix)
 	}

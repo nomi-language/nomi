@@ -361,8 +361,10 @@ func TestUndefinedTypeOwnerReadsNoOtherFile(t *testing.T) {
 	p := mustCorpusProject("12-derives-and-standard-interfaces/cross_file_debug")
 	src := p.texts[p.entry]
 	texts := map[string]string{p.entry: src}
-	steps := fuzzSteps("shapes", src, int64(hashText(src)))
-	texts["shapes"], _ = steps[1].change(src, src)
+	// shapes becomes the entry without its import: it names Box, which
+	// nothing there declares or imports.
+	_, rest, _ := strings.Cut(src, "\n")
+	texts["shapes"] = rest
 	want, got := interfaceDumps(p, texts)
 	if want != got {
 		t.Fatalf("checked against interfaces differs from a full check:\n%s", dumpDiff(want, got))

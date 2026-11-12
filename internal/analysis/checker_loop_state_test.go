@@ -83,7 +83,7 @@ func TestLoopState_StatelessBreakValueRejected(t *testing.T) {
   Iter.loop(fn ->
       break 42
   end)
-end`), "a stateless `Iter.loop` returns Unit, so `break` cannot give it Int", 2, 27)
+end`), "a stateless `Iter.loop` returns Unit, so `break` cannot give it Int", 3, 13)
 	expectOneLoopError(t, checkLoopSource(t, `import std::io
 
 fn main()
@@ -96,7 +96,7 @@ fn main()
       None -> continue
     end
   end)
-end`), "a stateless `Iter.loop` returns Unit, so `break` cannot give it Int", 7, 24)
+end`), "a stateless `Iter.loop` returns Unit, so `break` cannot give it Int", 9, 24)
 }
 
 // A stateless loop's callback result is its next state, Unit, so a body
@@ -111,7 +111,7 @@ fn main()
     if pick() then break
     1 + 2
   end)
-end`), "a stateless `Iter.loop` has state Unit, so its callback cannot end in Int", 6, 5)
+end`), "a stateless `Iter.loop` has state Unit, so its callback cannot end in Int", 8, 5)
 }
 
 // A bare `break`, `break Unit`, `continue` and a Unit tail are a stateless

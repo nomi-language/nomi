@@ -48,7 +48,7 @@ func TestUselessReturnFix_RemovesTheReturn(t *testing.T) {
 		{
 			"own line",
 			"fn reset()\n    return\nend\n",
-			"fn reset() end\n",
+			"fn reset()\nend\n",
 		},
 		{
 			"comment kept",
@@ -63,7 +63,7 @@ func TestUselessReturnFix_RemovesTheReturn(t *testing.T) {
 		{
 			"one-line branch",
 			"import std::io\n\nfn f(x: Int)\n    if x > 0 then return else io.print(\"x\")\nend\n",
-			"import std::io\n\nfn f(x: Int)\n    if x > 0 then \n    else\n        io.print(\"x\")\n    end\nend\n",
+			"import std::io\n\nfn f(x: Int)\n    if x > 0 then Unit else io.print(\"x\")\nend\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

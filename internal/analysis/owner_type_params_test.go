@@ -160,7 +160,7 @@ end
 	}
 	want := []string{
 		"11:6 `Box` expects 1 type argument, got 0 | an impl block of a generic type names its type parameters: write `impl Box<T>`",
-		"15:18 `Pair` expects 2 type arguments, got 0 | an impl block of a generic type names its type parameters: write `impl Display for Pair<A, B>`",
+		"17:18 `Pair` expects 2 type arguments, got 0 | an impl block of a generic type names its type parameters: write `impl Display for Pair<A, B>`",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("errors:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

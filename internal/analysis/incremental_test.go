@@ -808,7 +808,7 @@ var anonTypeFieldsEdits = []editStep{
 	replace("body only, a literal under a return type", "routes", "{id:, label: \"x\"}", "{id:, label: \"y\"}"),
 	replace("body only, main", "main", "r.tag", "r.tag + \"!\""),
 	replace("a declaration line above the types", "routes", "pub typealias Row", "pub fn extra() -> Int\n    2\nend\n\npub typealias Row"),
-	replace("a return type's field moves", "routes", "-> {id: Int, label: String}", "->\n    id: Int,\n    label: String,"),
+	replace("a return type's field moves", "routes", "-> {id: Int, label: String}", "-> {\n    id: Int,\n    label: String,\n}"),
 	replace("a typealias's field moves", "routes", "{id: Int, tag: String}", "{tag: String, id: Int}"),
 	restore("routes back", "routes"),
 	replace("a struct field's type renamed", "routes", "note: String}", "remark: String}"),
