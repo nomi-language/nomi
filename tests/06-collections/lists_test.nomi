@@ -15,15 +15,7 @@ test "list cons syntax prepends heads onto tails"
     assert [1, ..[2, 3]] == [1, 2, 3]
     assert [1, ..[]] == [1]
     assert [1, 2, ..[3, 4]] == [1, 2, 3, 4]
-
-    assert [
-        1,
-        ..[
-            2,
-            ..[3, ..[]]
-        ]
-    ] == [1, 2, 3]
-
+    assert [1, ..[2, ..[3, ..[]]]] == [1, 2, 3]
     assert [3, ..tail] == [3, 4, 5]
 end
 

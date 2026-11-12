@@ -2356,6 +2356,14 @@ func compoundDepth(n ast.Node) int {
 		}
 		return 1 + d
 	case *ast.ListLit:
+		if len(v.Spreads) > 0 && v.TypeName == nil {
+			// `[head, ..tail]` is cons-shaped and conventionally short, so it
+			// is no compound level and passes no depth through: a struct
+			// holding one stays on one line when it fits. It still breaks
+			// for width, and stays broken when its author broke it after
+			// `[`.
+			return 0
+		}
 		d := 0
 		for _, it := range v.Operands() {
 			if c := compoundDepth(it); c > d {

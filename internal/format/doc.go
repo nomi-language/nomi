@@ -118,10 +118,10 @@
 // deleting one line break. The parser records the opening bracket's line on
 // each literal, and the formatter compares it with its first element's
 // line, so the rule needs no flag. The broken form puts the first element
-// below the bracket, so the next format finds the same break. A list with a
-// spread, a pattern with `..`, and every other bracketed form (call
-// arguments, parameter lists, type argument lists, pipes) are laid out by
-// width.
+// below the bracket, so the next format finds the same break. Every bracket
+// and brace literal follows it, a list with a spread among them. A pattern
+// with `..` and every other bracketed form (call arguments, parameter
+// lists, type argument lists, pipes) are laid out by width.
 //
 // A lambda body below its `->` follows the same rule: the parser gives a body
 // closed by `end` an EndLine, and a one-line body none, so a body the
@@ -157,7 +157,10 @@
 // # Compound depth
 //
 // Each list, vector, set, map or struct literal or pattern adds a level
-// (compoundDepth). A call, an enum pattern's payload, a tuple, an `as` or
+// (compoundDepth), except an unnamed list literal with a spread
+// (`[head, ..tail]`): cons-shaped and conventionally short, it adds none and
+// passes none through, so `Zipper{focus: f, path: [.Up{v:}, ..path]}` stays
+// on one line when it fits. A call, an enum pattern's payload, a tuple, an `as` or
 // `or` pattern and parentheses add none but pass their contents' depth
 // through. Only the literal or pattern that reaches maxCompoundDepth (three)
 // levels breaks for it; its elements are laid out on their own merits, so a

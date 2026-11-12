@@ -59,3 +59,32 @@ func TestFormat_BareSpreadLayout(t *testing.T) {
 		})
 	}
 }
+
+// An unnamed list with a spread adds no compound level, so three literals
+// around one stay on one line when they fit; broken after its `[` by its
+// author, it stays broken.
+func TestFormat_SpreadListDepthAndAuthorBreak(t *testing.T) {
+	const head = "fn f(z: Z) -> Maybe<Z>\n"
+	const tail = "end\n"
+	for _, c := range []struct{ name, src, want string }{
+		{
+			"a struct around a spread list around a struct stays flat",
+			head + "    Some(Zipper{focus: z.left, path: [.Up{value: z.value}, ..z.path]})\n" + tail,
+			head + "    Some(Zipper{focus: z.left, path: [.Up{value: z.value}, ..z.path]})\n" + tail,
+		},
+		{
+			"nested cons lists stay flat",
+			"fn f() -> List<Int>\n    [1, ..[2, ..[3, ..[]]]]\n" + tail,
+			"fn f() -> List<Int>\n    [1, ..[2, ..[3, ..[]]]]\n" + tail,
+		},
+		{
+			"a spread list broken after its `[` stays broken",
+			head + "    path = [\n        .Up{value: z.value}, ..z.path]\n    Some(Zipper{focus: z.left, path:})\n" + tail,
+			head + "    path = [\n        .Up{value: z.value},\n        ..z.path\n    ]\n\n    Some(Zipper{focus: z.left, path:})\n" + tail,
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			formatsKeepingMeaning(t, c.src, c.want)
+		})
+	}
+}
