@@ -333,7 +333,7 @@ func (g *gen) irTestBodyAttempt(c testCaseDecl, name string, group ir.TestGroup,
 		inTest: true, testApp: group.Boot != nil, testWalked: walked,
 		root: c.body,
 		// A block lowered as a value (an arm of an `if` or `case` used as a
-		// value, `x = { ... }`) opens its own defer scope, as it does in a
+		// value, `x = begin ... end`) opens its own defer scope, as it does in a
 		// function body; the body's own statements register in
 		// testDeferScope.
 		deferOK: true,

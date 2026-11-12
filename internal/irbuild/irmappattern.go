@@ -28,7 +28,7 @@ import (
 // about the rest, so `{}` matches every map.
 //
 // A missing key or a failed value test selects the next arm, or the `else`
-// of a binding (`{"k" => v} = m else { ... }`): a map pattern is refutable.
+// of a binding (`{"k" => v} = m else ... end`): a map pattern is refutable.
 
 // mapEntryGet lowers one entry's key and looks it up in subj: the Maybe the
 // lookup answers, its kind and its Some variant.
