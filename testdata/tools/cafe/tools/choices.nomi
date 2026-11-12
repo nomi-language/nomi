@@ -44,9 +44,9 @@ fn enum_of(number: Int, line: String) -> Result<String, String>
     Ok(
         """
         /// The choices of `${name}` in enums.choices.
-        pub enum ${name} {
+        pub enum ${name}
         ${variants}
-        }
+        end
         """
     )
 end

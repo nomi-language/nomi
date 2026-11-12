@@ -253,7 +253,7 @@ func TestDiagnostics_GroupedImportPath(t *testing.T) {
 	// The short form keeps one line per diagnostic and per hint: the
 	// block collapses inline.
 	wantShort := "main.nomi:1:13: braces select names from one file, as in `std::regex.{Regex, Match}`\n" +
-		"main.nomi:1:13: help: to import several files, list each in an import block: import { std::io; std::regex.Regex }\n"
+		"main.nomi:1:13: help: to import several files, list each in an import block: import; std::io; std::regex.Regex; end\n"
 	shortEnv := append(append([]string(nil), env...), "NOMI_DIAGNOSTICS=short")
 	for _, run := range []struct {
 		env  []string
@@ -297,7 +297,7 @@ func TestCommands_ReportAnUnusablePathPlainly(t *testing.T) {
 		{[]string{"test", "empty"}, 0, "no test files found in empty\n"},
 		{[]string{"fmt", "missing.nomi"}, 1, "nomi fmt: missing.nomi: no such file or directory\n"},
 		// A file fmt cannot parse is reported once, as a diagnostic.
-		{[]string{"fmt", "bad.nomi"}, 1, "bad.nomi:1:7: unexpected `{` in pattern\n"},
+		{[]string{"fmt", "bad.nomi"}, 1, "bad.nomi:1:1: expected '}' in struct pattern\n"},
 	} {
 		o := runProcess(t, env, dir, "", nomiBin, tc.args...)
 		if got := o.stdout + o.stderr; o.exit != tc.exit || got != tc.out {
@@ -319,7 +319,7 @@ func TestDiagnostics_ASyntaxErrorInAnImportedFileNamesIt(t *testing.T) {
 		"import std::io\nimport other\n\nfn main()\n  io.print(other.f())\nend\n")
 	mustWrite(t, filepath.Join(dir, "other.nomi"), "pub fn f() -> String ->\n  \"x\"\n")
 
-	want := "other.nomi:1:5: expected '{' for function body\n"
+	want := "other.nomi:1:22: unexpected `->`: a function's body starts on the line after its header and ends at `end`\n"
 	for _, cmd := range []string{"run", "check"} {
 		o := runProcess(t, env, dir, "", nomiBin, cmd, "main.nomi")
 		if o.exit != 1 || o.stderr != want {

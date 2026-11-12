@@ -253,14 +253,14 @@ const x = instance.exports;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-function put(text)
+function put(text) {
   const bytes = encoder.encode(text);
   const ptr = x.nomi_alloc(bytes.length) >>> 0;
   new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
   return [ptr, bytes.length];
-end
+}
 
-function call(name, args)
+function call(name, args) {
   const [namePtr, nameLen] = put(name);
   const [argsPtr, argsLen] = put(args);
   const packed = BigInt.asUintN(64, x.nomi_call(namePtr, nameLen, argsPtr, argsLen));
@@ -271,14 +271,14 @@ function call(name, args)
   const text = decoder.decode(new Uint8Array(x.memory.buffer, ptr, len).slice());
   x.nomi_free(ptr, len);
   return text;
-end
+}
 
-if (process.argv[3] === "main") then
+if (process.argv[3] === "main") {
   process.exitCode = x.nomi_main();
-else
-  for (const line of process.argv.slice(4))
+} else {
+  for (const line of process.argv.slice(4)) {
     const [name, args] = JSON.parse(line);
     writeSync(1, call(name, args) + "\n");
-  end
-end
+  }
+}
 `

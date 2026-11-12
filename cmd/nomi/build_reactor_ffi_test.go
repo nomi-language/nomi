@@ -73,11 +73,11 @@ const own = await app.load();
 console.log("exports: " + JSON.stringify(own.exports));
 console.log("shout: " + JSON.stringify(await own.call("shout", "hi")));
 console.log("digest: " + JSON.stringify(await own.call("digest", "nomi")));
-try
+try {
   await own.call("nope");
 } catch (e) {
   console.log("unknown rejects");
-end
+}
 console.log("shout again: " + JSON.stringify(await own.call("shout", "again")));
 own.close();
 const { status, stdout } = await app.run();

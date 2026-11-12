@@ -145,7 +145,7 @@ end
 		"//\n" +
 		"// The JSON each type's ToJson writes. An Int is a number, exact up to 2^53;\n" +
 		"// send one that may be larger as a String.\n\n" +
-		"export interface Item\n  id: number;\n  source: string;\nend\n"
+		"export interface Item {\n  id: number;\n  source: string;\n}\n"
 	if stdout != want {
 		t.Errorf("nomi types api.nomi wrote:\n%s\nwant:\n%s", stdout, want)
 	}

@@ -223,42 +223,42 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const reactor = await WebAssembly.compile(await readFile(reactorPath));
 
-async function start(module)
+async function start(module) {
   const wasi = new WASI({ version: "preview1", args: [], env: {}, stdout: 2, returnOnExit: true });
   const instance = await WebAssembly.instantiate(module, wasi.getImportObject());
   wasi.initialize(instance);
   return instance.exports;
-end
+}
 
-function put(x, bytes)
+function put(x, bytes) {
   const ptr = x.nomi_alloc(bytes.length) >>> 0;
   new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
   return [ptr, bytes.length];
-end
+}
 
-function answer(x, packed)
+function answer(x, packed) {
   packed = BigInt.asUintN(64, packed);
   const ptr = Number(packed >> 32n), len = Number(packed & 0xffffffffn);
   const text = decoder.decode(new Uint8Array(x.memory.buffer, ptr, len).slice());
   x.nomi_free(ptr, len);
   return text;
-end
+}
 
-function load(x, bytes)
+function load(x, bytes) {
   const [ptr, len] = put(x, bytes);
   const result = answer(x, x.nomi_load(ptr, len));
   x.nomi_free(ptr, len);
   return result;
-end
+}
 
-function call(x, name, args)
+function call(x, name, args) {
   const [namePtr, nameLen] = put(x, encoder.encode(name));
   const [argsPtr, argsLen] = put(x, encoder.encode(JSON.stringify(args)));
   const result = answer(x, x.nomi_call(namePtr, nameLen, argsPtr, argsLen));
   x.nomi_free(namePtr, nameLen);
   x.nomi_free(argsPtr, argsLen);
   return result;
-end
+}
 
 const say = (label, text) => writeSync(1, label + ": " + text + "\n");
 const counter = await readFile(counterPath);

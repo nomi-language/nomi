@@ -72,7 +72,7 @@ end
 		{what: "a helper's body", rel: "shape.nomi", text: strings.Replace(shape, `"area ${n}"`, `"size ${n}"`, 1)},
 		{what: "a helper's other body", rel: "shape.nomi", text: strings.Replace(shape, "n > 10", "n > 20", 1)},
 		{what: "a default's body", rel: "shape.nomi", text: strings.Replace(shape, "label(area(s))", "label(area(s) + 1)", 1)},
-		{what: "a generic default's body", rel: "shape.nomi", text: strings.Replace(shape, "{ a } else { b }", "{ b } else { a }", 1)},
+		{what: "a generic default's body", rel: "shape.nomi", text: strings.Replace(shape, "then a else b", "then b else a", 1)},
 		{what: "the original back", rel: "shape.nomi", text: shape},
 	}
 	_, _, byEdit := runCacheEditsBy(t, p, edits)

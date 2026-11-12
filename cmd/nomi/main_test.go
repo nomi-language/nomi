@@ -519,7 +519,7 @@ fn main()
 end
 `)
 	// The diagnostic names the file, line and column, as compilers do.
-	wantDiag := "error: unexpected `}`\n --> " + entry + ":6:1\n"
+	wantDiag := "error: unexpected `end`\n --> " + entry + ":6:1\n"
 
 	out, err := runNomi(t, t.TempDir(), "run", entry)
 	if err == nil {
@@ -1214,8 +1214,7 @@ test "nomi test defaults NOMI_ENV"
     end
 
     struct Env
-  context: Context
-
+      context: Context
       name: String
     end
 
@@ -1226,7 +1225,7 @@ test "nomi test defaults NOMI_ENV"
           None -> "missing"
         end
 
-      Ok(Env{context: Context.root(), name})
+      Ok(Env{context: Context.root(), name:})
     end
 
     fn main()
