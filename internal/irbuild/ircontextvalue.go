@@ -207,8 +207,13 @@ func (bl *irScalarBuilder) contextValueCall(t *ast.Call, method string) (ir.Temp
 		arg := t.Args[1]
 		var w ir.Temp
 		var wk, x kind
-		if id, isIdent := arg.(*ast.Ident); isIdent && bl.isBoundName(id.Name) {
-			// A `Type<T>` parameter or binding is already a witness.
+		typeName := false
+		if id, isIdent := arg.(*ast.Ident); !isIdent || !bl.isBoundName(id.Name) {
+			x, typeName = bl.witnessTypeKind(arg)
+		}
+		if !typeName {
+			// A `Type<T>` value is already a witness: a parameter or
+			// binding, a field (`keys.trace`), a call's result.
 			v, k, _, ok := bl.lower(arg)
 			if !ok || !irTypeWitnessKind(k) {
 				return no()
@@ -216,11 +221,6 @@ func (bl *irScalarBuilder) contextValueCall(t *ast.Call, method string) (ir.Temp
 			w, wk = v, k
 			x, _ = typeWitnessArg(k)
 		} else {
-			var typeName bool
-			if x, typeName = bl.witnessTypeKind(arg); !typeName {
-				bl.g.dc.note("a Context.value witness that is not a type name")
-				return no()
-			}
 			// kindInvalid: lookup — a name that is not a type declines.
 			if x == kindInvalid || !irWitnessableKind(x) {
 				bl.g.dc.note("a Context.value witness whose type has no single-name identity")

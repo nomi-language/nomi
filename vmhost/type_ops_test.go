@@ -70,7 +70,7 @@ import (
 // Plain `go test` checks every core type (toType.core) under every core
 // operation (toOp.core), and one in toSample of the other cells: about
 // 3500 cells in 8 seconds. NOMI_TYPE_OPS=full checks every cell, about
-// 11,700 in 30 seconds; run it before committing a change to the value
+// 11,800 in 30 seconds; run it before committing a change to the value
 // domain or a retained predicate. NOMI_TYPE_OPS_ONLY=<text> checks only the cells whose
 // name holds text, in either size. Cells run on every CPU at once and are
 // reported in order.
@@ -239,6 +239,8 @@ var toTypes = []toType{
 	{name: "tuple with display", inspect: "(1, 2)", typ: "(Display, Int)", expr: "((1 as Display), 2)", obs: "Display.to_string($v.first)", want: "1", shown: "(1, 2)"},
 	{name: "record with display", inspect: "{a: 1}", typ: "{a: Display}", expr: "{a: (1 as Display)}", obs: "Display.to_string($v.a)", want: "1", shown: "{a: 1}"},
 	{name: "map display value", inspect: `{"a" => 1}`, typ: "Map<String, Display>", expr: `{"a" => (1 as Display)}`, obs: `Display.to_string(Map.get($v, "a")!)`, want: "1", shown: "{a => 1}"},
+	{name: "type witness", inspect: "<type witness>", decls: "type Tid String\n\nfn witness() -> Type<Tid>\n    Tid\nend", typ: "Type<Tid>", expr: "witness()",
+		obs: "Debug.inspect(Context.value(Context.with_value(Context.root(), Tid(\"a\")), $v))", want: `Some(Tid("a"))`},
 	{name: "context", inspect: "<context>", typ: "Context", expr: "Context.root()", obs: "Debug.inspect(Context.deadline($v))", want: "None", noEq: true},
 	{name: "list context", inspect: "[<context>]", typ: "List<Context>", expr: "[Context.root()]", obs: "Debug.inspect(Iter.count($v))", want: "1", noEq: true},
 	{name: "derived struct", decls: "struct Dp\n    x: Int\nend\n\nderive Equatable for Dp\n\nderive Hashable for Dp", typ: "Dp", expr: "Dp{x: 1}", want: "Dp{x: 1}"},

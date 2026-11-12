@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 729
-declared-cases 4080
+declared-cases 4081
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3492,11 +3492,12 @@ T nomi run: <root>/tests/15-app-and-defer/context_module_values/other.nomi decla
 T
 C 15-app-and-defer/context_values_test.nomi
 E 0
-N 2
-H a100728ba01fd4490dfe6be585dfc40ae5a03a857d39eb5e207ff59549cc037d
+N 3
+H 64353523c340b3d7ec5208c03a903be834cfa297976b28a3076b7b79cc0a4268
 T ok <root>/tests/15-app-and-defer/context_values_test.nomi :: context values are keyed by their Nomi type
 T ok <root>/tests/15-app-and-defer/context_values_test.nomi :: type witnesses do not replace zero-sized values
-T test result: ok. 2 passed, 0 failed
+T ok <root>/tests/15-app-and-defer/context_values_test.nomi :: a witness is a value: a field, an element, a call's result
+T test result: ok. 3 passed, 0 failed
 T
 C 15-app-and-defer/deadline_floor/deadline_floor_test.nomi
 E 0

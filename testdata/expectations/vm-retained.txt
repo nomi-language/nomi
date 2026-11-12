@@ -1794,6 +1794,7 @@
 15-app-and-defer/context_values_test.nomi:TraceId.inspect	ran
 15-app-and-defer/context_values_test.nomi:accepts_marker	ran
 15-app-and-defer/context_values_test.nomi:lookup_marker	ran
+15-app-and-defer/context_values_test.nomi:trace_key	ran
 15-app-and-defer/deadline_floor/deadline_floor_test.nomi:escape_program	ran
 15-app-and-defer/deadline_floor/supervisor_app.nomi:Config.inspect	ran
 15-app-and-defer/deadline_floor/supervisor_app.nomi:background	ran

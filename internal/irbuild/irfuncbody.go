@@ -453,6 +453,16 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// because a constant reads no temporary and runs nothing.
 			return c.Dst(), kindUnit, true, true
 		default:
+			if wk := bl.g.project(bl.g.checkedExprType(t)); irTypeWitnessKind(wk) {
+				// A type name the checker typed `Type<X>`, wherever it
+				// stands (`Keys{trace: TraceId}`, `[TraceId]`): the
+				// witness, as lowerWant builds one where a `Type<X>` is
+				// expected.
+				x, _ := typeWitnessArg(wk)
+				if v, ok := bl.typeWitnessValue(t, x, wk); ok {
+					return v, wk, true, true
+				}
+			}
 			if dst, k, mobile, ok := bl.markerValue(t, t.Name); ok {
 				return dst, k, mobile, true
 			}

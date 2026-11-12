@@ -34,7 +34,34 @@ const toRegexLit = "Regex`a+b`"
 
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
-var knownTypeOpGaps = []typeOpGap{}
+var knownTypeOpGaps = []typeOpGap{
+	{
+		name: "witness equality",
+		kind: "declines",
+		fix: "a language decision: whether `Type<T>` has equality and a hash. The checker gives it both " +
+			"(it is not one of rt.StdHandleTypes), and irbuild has no `==` or hash over a witness",
+		cells:  regexp.MustCompile(`^type witness × (set|named set|map key|equality|equality in tuple|hash|generic equatable|Iter\.to_set|map key iterated|set iterated|Iter\.zip with a map|Iter\.contains|Iter\.frequencies)$`),
+		detail: regexp.MustCompile("comparison operator `==`|Hashable\\.hash|Iter\\.to_set|Set<Type<|a MapLit|a ListLit|Iter\\.frequencies"),
+		src:    "import\n    std::io\nend\n\ntype Tid String\n\nfn main()\n    a: Type<Tid> = Tid\n    b: Type<Tid> = Tid\n    io.print(\"${a == b}\")\nend\n",
+	},
+	{
+		name: "witness equality inside a container",
+		kind: "wrong output",
+		fix: "as witness equality: `[a] == [b]` over two witnesses of one type is False at run time, " +
+			"since rt.Equal compares the witness values by identity",
+		cells:  regexp.MustCompile(`^type witness × equality in (list|maybe)$`),
+		detail: regexp.MustCompile(`assertion failed`),
+		src:    "import\n    std::assertions.AssertionFailure\nend\n\ntype Tid String\n\nfn main() -> Result<Unit, AssertionFailure>\n    a: Type<Tid> = Tid\n    b: Type<Tid> = Tid\n    assert [a] == [b]\n    Ok(Unit)\nend\n",
+	},
+	{
+		name:   "witness Debug",
+		kind:   "declines",
+		fix:    "a language decision: how Debug renders a `Type<T>` (no code reads one, spec §4 *Type witnesses*); then irbuild's Debug plan for a witness",
+		cells:  regexp.MustCompile(`^type witness × (inspect|inspect in tuple|inspect bound in tuple|inspect in record)$`),
+		detail: regexp.MustCompile(`Debug\.inspect`),
+		src:    "import\n    std::io\nend\n\ntype Tid String\n\nfn main()\n    a: Type<Tid> = Tid\n    io.print(Debug.inspect(a))\nend\n",
+	},
+}
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.
 func knownTypeOpGapFor(c toCell, o mxOutcome) *typeOpGap {
