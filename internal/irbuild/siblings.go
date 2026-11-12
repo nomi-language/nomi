@@ -748,22 +748,23 @@ func moduleScopeOf(fa *analysis.FileAnalysis, name string) *analysis.Scope {
 	return symbolModuleScope(fa.ModuleScope.Lookup(name))
 }
 
-// moduleScope is moduleScopeOf for this gen's file, extended to a qualifier
-// an `import` at the top of a block binds (testImport admits one): a type
-// named through it (`json.Json.Null`, `json.Json` in an annotation) reaches
-// the imported file's scope by name, as a module-level import's does. The
-// innermost visible block's import of the name answers first (the blocks
-// being lowered, visibleBlockModule); elsewhere a name two blocks bind to
-// different files resolves to nothing, so its uses decline rather than
-// pick one.
+// moduleScope is the file a qualifier names where this gen is lowering: the
+// innermost visible block's `import` of it first (the blocks being lowered,
+// visibleBlockModule), which shadows the file's binding for the rest of its
+// block as it does for the checker (`import std::xml as fmt` over the
+// file's `import std::csv as fmt`), then the module scope's (moduleScopeOf).
+// A type named through it (`json.Json.Null`, `json.Json` in an annotation)
+// reaches that file's scope by name. Outside the blocks being lowered, a
+// name only blocks bind, and two of them to different files, resolves to
+// nothing, so its uses decline rather than pick one.
 func (g *gen) moduleScope(name string) *analysis.Scope {
-	if g.blockRebindsQualifier(name) {
+	if g.fa == nil || g.fa.ModuleScope == nil {
 		return nil
 	}
-	if scope := moduleScopeOf(g.fa, name); scope != nil || g.fa == nil || g.fa.ModuleScope == nil {
+	if scope := g.visibleBlockModule(name); scope != nil {
 		return scope
 	}
-	if scope := g.visibleBlockModule(name); scope != nil {
+	if scope := moduleScopeOf(g.fa, name); scope != nil {
 		return scope
 	}
 	if g.blockImports == nil {
@@ -783,23 +784,6 @@ func (g *gen) moduleScope(name string) *analysis.Scope {
 		}
 	}
 	return g.blockImports[name]
-}
-
-// blockRebindsQualifier reports whether a visible block's `import` binds
-// qualifier to another file than the module scope does (`import std::xml
-// as fmt` in a body of a file that imports std::csv as fmt). A call or a
-// value through it resolves by the checker's reference at the qualifier
-// (qualifierScope). A type named through it declines (moduleScope,
-// namedType): the checker resolves a qualified type in an annotation or a
-// struct literal through the file's binding and one in an expression
-// through the block's, so no one answer agrees with both.
-func (g *gen) blockRebindsQualifier(qualifier string) bool {
-	if g.fa == nil || len(g.typeScopes) == 0 {
-		return false
-	}
-	block := g.visibleBlockModule(qualifier)
-	file := moduleScopeOf(g.fa, qualifier)
-	return block != nil && file != nil && block != file
 }
 
 // visibleBlockModule is the file the innermost visible block's `import`

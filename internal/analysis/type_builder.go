@@ -2672,7 +2672,7 @@ func registerQualifiedTypesFromScope(reg *TypeRegistry, prefix string, scope *Sc
 		if tReal.Type != nil {
 			switch tReal.Kind {
 			case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
-				if reg.Lookup(name) == nil {
+				if !reg.holds(name) {
 					reg.Register(name, tReal.Type)
 				}
 				registerQualifiedTypeMembers(reg, name, tReal)
@@ -2752,7 +2752,7 @@ func registerQualifiedTypeMembers(reg *TypeRegistry, prefix string, sym *Symbol)
 		name := prefix + "." + memberName
 		switch real.Kind {
 		case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
-			if reg.Lookup(name) == nil {
+			if !reg.holds(name) {
 				reg.Register(name, real.Type)
 			}
 			registerQualifiedTypeMembers(reg, name, real)

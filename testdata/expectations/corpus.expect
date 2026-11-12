@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 721
-declared-cases 4052
+records 724
+declared-cases 4057
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2871,6 +2871,31 @@ H 5db7ad87da2b2f1a7c0ed86cb63f89fda18ab6f225845365f96f20a6284f5e3c
 T ok <root>/tests/14-modules-and-packaging/block_import_alias_test.nomi :: a block import rebinds the file's module alias
 T ok <root>/tests/14-modules-and-packaging/block_import_alias_test.nomi :: the file's alias holds outside those blocks
 T test result: ok. 2 passed, 0 failed
+T
+C 14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi
+E 0
+N 5
+H 004725924c0c6313b8cf09da253c621f83b752de1359854105b38e68585d7821
+T ok <root>/tests/14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi :: a variant through a rebound alias uses the block module's Display
+T ok <root>/tests/14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi :: a struct literal and an annotation through a rebound alias
+T ok <root>/tests/14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi :: the file's alias outside those blocks
+T ok <root>/tests/14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi :: a std type through a rebound alias
+T ok <root>/tests/14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi :: the file's std alias
+T test result: ok. 5 passed, 0 failed
+T
+C 14-modules-and-packaging/block_import_alias_types/left.nomi
+E 1
+N 0
+H 28fc6ed8c02cb5a67bacb0281e4bf6238dcd5ed8ac457df6de52cee722f3da11
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/block_import_alias_types/left.nomi declares no `fn main`, so there is no program to run
+T
+C 14-modules-and-packaging/block_import_alias_types/right.nomi
+E 1
+N 0
+H 30f9308ce06eb8b12f6fa2f3c6a1a3c53df60bb7371d568207a27df01d2bbb55
+T --- stderr ---
+T nomi run: <root>/tests/14-modules-and-packaging/block_import_alias_types/right.nomi declares no `fn main`, so there is no program to run
 T
 C 14-modules-and-packaging/block_imports_test.nomi
 E 0

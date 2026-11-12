@@ -339,8 +339,8 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //   - a file, whatever file the module scope binds the name to (`import
 //     std::hex as codec` beside the file's `import std::base64 as codec`). A
 //     call or value through the qualifier resolves by the checker's
-//     reference at it (qualifierScope); a type named through it declines
-//     (blockRebindsQualifier).
+//     reference at it (qualifierScope), and a type named through it by the
+//     visible block's import (moduleScope, blockModuleSymbol).
 //
 // Any other import that rebinds a name the module scope binds to something
 // else is declined: a name-keyed lookup would answer the module scope's

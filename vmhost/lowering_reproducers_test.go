@@ -1516,6 +1516,18 @@ test "block alias"
 end
 `,
 	},
+	{
+		name: "gapBlockAliasQualifiedType",
+		src: `import std::csv as fmt
+
+test "block alias type"
+    import std::xml as fmt
+
+    o = fmt.WriteOptions{}
+    assert o == o
+end
+`,
+	},
 }
 
 // TestDeclineReproducersLower holds each of declineReproducers to the rule

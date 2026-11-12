@@ -1,8 +1,6 @@
 package irbuild
 
 import (
-	"strings"
-
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -482,11 +480,6 @@ func (g *gen) siblingOwner(origin, name string) *typeOwner {
 // `Point` is a front-end error, and if it ever stops being one the local
 // declaration is the one the checker resolves.
 func (g *gen) namedType(name string) (*typeDef, bool) {
-	// `fmt.WriteOptions` where a block's `import` rebinds `fmt`: see
-	// blockRebindsQualifier.
-	if dot := strings.IndexByte(name, '.'); dot > 0 && g.blockRebindsQualifier(name[:dot]) {
-		return nil, false
-	}
 	// A `typealias` names its target's declaration (`typealias S Shape`).
 	// See typealias.go.
 	if d, isAlias := g.aliasNamedDef(name); isAlias {
@@ -507,6 +500,15 @@ func (g *gen) namedType(name string) (*typeDef, bool) {
 	// the checker. See bindBlockImports.
 	if d, isImported := g.blockImportedNamed(name); isImported {
 		return d, true
+	}
+	// `fmt.WriteOptions` where a visible block's `import std::xml as fmt`
+	// shadows the file's `import std::csv as fmt`: the block's file answers,
+	// never the dotted names g.types caches for the file's binding nor the
+	// std arms below, which read the file's. A qualifier only blocks bind
+	// reaches those arms, as before.
+	if sym, shadows := g.blockModuleSymbol(name); shadows {
+		d := g.importedTypeDef(sym)
+		return d, d != nil
 	}
 	if d, local := g.types[name]; local {
 		return d, true
