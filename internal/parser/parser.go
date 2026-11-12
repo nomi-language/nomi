@@ -7279,7 +7279,9 @@ func (p *Parser) parseImportStmt(pubTok *token.Token) (ast.Node, error) {
 	// Block form: `import` alone on its line, one entry per line below,
 	// then `end`, bundles multiple imports. Each entry is parsed with the
 	// same logic as a standalone import.
-	if p.atLineEnd() {
+	if p.atLineEnd() || (!p.atEnd() && p.peek().Type == token.END) {
+		// `import end` is the block with no entries, written on one line as
+		// every empty body is.
 		node, err = p.parseImportBlock(tok)
 	} else {
 		node, err = p.parseImportEntry(tok)

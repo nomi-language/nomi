@@ -31,3 +31,18 @@ func TestEmptyNamedBraceIsAStructLiteralWhateverItHolds(t *testing.T) {
 		}
 	}
 }
+
+// `import end` is the empty import block, as `import` above `end` is, so the
+// formatter's one-line empty body keeps its meaning (FuzzFormatKeepsMeaning's
+// 32f52de0a0dadac3).
+func TestEmptyImportBlockOnOneLineIsABlock(t *testing.T) {
+	for _, src := range []string{"import\nend\n", "import end\n"} {
+		nodes, err := ParseAll(lexer.Lex(src))
+		if err != nil {
+			t.Fatalf("%q: %v", src, err)
+		}
+		if _, ok := nodes[0].(*ast.ImportBlock); !ok {
+			t.Errorf("%q: got %T, want *ast.ImportBlock", src, nodes[0])
+		}
+	}
+}
