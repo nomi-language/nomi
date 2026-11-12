@@ -11209,13 +11209,25 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		for i, p := range ft.Params {
 			whole.Params[i] = Substitute(p, subs)
 		}
-		whole = instantiateUnboundCalleeParams(whole, c.fnTypeParams, c).(*FuncType)
+		whole = c.openCalleeParams(whole, opened).(*FuncType)
 		// The partial is a function of its open slots, so a later use solves
 		// those variables: `f = Box.pad(_, 7)` then `f("a")`, or a binding's
 		// annotation. The call is recorded at the variables, which the IR
 		// builder reads once they are solved, as it reads a whole call's.
+		// The substitution recorded holds each opened parameter at its
+		// variable too: a callee whose declared signature the reference
+		// does not carry (an inherited interface default named through the
+		// type, `&Box.second(b, &1)`) has its type arguments read from the
+		// substitution alone (CallTypeArgs).
 		if !attached {
-			c.attachCallTypeArgs(n.Func, whole, subs)
+			withOpened := make(map[*TypeParam_]Type, len(subs)+len(opened))
+			for p, t := range opened {
+				withOpened[p] = t
+			}
+			for p, t := range subs {
+				withOpened[p] = t
+			}
+			c.attachCallTypeArgs(n.Func, whole, withOpened)
 		}
 		calleeDefaults := c.callDefParamHasDefault(n.Func)
 		params := make([]Type, len(openSlots))
