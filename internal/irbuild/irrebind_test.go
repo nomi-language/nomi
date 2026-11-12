@@ -47,14 +47,14 @@ end
 // rebound after a read is a fresh binding too.
 func TestIRRebind_CapturesKeepTheValueAtCreation(t *testing.T) {
 	for _, tc := range []struct{ body, want string }{
-		{"x = 1 f = fn -> x x = 2 _ = x io.print(f())", "1\n"},
-		{"x = 1 f = fn -> x x = 2 io.print(f() * 10 + x)", "12\n"},
-		{"x = 1 x = x + 1 f = fn -> x io.print(f())", "2\n"},
-		{"x = 1 f = (if True then (fn -> x) else fn -> 0) x = 2 _ = x io.print(f())", "1\n"},
-		{"f = one _ = f f = two io.print(f())", "2\n"},
+		{"x = 1\n  f = fn -> x\n  x = 2\n  _ = x\n  io.print(f())", "1\n"},
+		{"x = 1\n  f = fn -> x\n  x = 2\n  io.print(f() * 10 + x)", "12\n"},
+		{"x = 1\n  x = x + 1\n  f = fn -> x\n  io.print(f())", "2\n"},
+		{"x = 1\n  f = (if True then (fn -> x) else fn -> 0)\n  x = 2\n  _ = x\n  io.print(f())", "1\n"},
+		{"f = one\n  _ = f\n  f = two\n  io.print(f())", "2\n"},
 	} {
 		t.Run(tc.body, func(t *testing.T) {
-			verifyLambdaProgram(t, "import std::io\nfn one() -> Int { 1 }\nfn two() -> Int { 2 }\nfn main()"+tc.body+" }", tc.want)
+			verifyLambdaProgram(t, "import std::io\nfn one() -> Int\n  1\nend\nfn two() -> Int\n  2\nend\nfn main()\n  "+tc.body+"\nend\n", tc.want)
 		})
 	}
 }

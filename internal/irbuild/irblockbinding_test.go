@@ -37,7 +37,7 @@ fn main()
      answer + 1
  end
 	io.print(calculate(3))
-end`, "dbg line 4: total = 30\n3\n4\n14\n100\n17\n")
+end`, "dbg line 8: total = 30\n3\n4\n14\n100\n17\n")
 }
 
 func TestIRBlockBinding_EscapingCallable(t *testing.T) {

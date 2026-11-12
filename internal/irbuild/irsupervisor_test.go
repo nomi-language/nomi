@@ -410,5 +410,5 @@ fn main()
   _ = Supervisor.flush(App.s)
   Unit
 end
-`, "dbg line 15: Task.outcome(t) = Completed(Unit)\ndbg line 16: ok() = Ok(Unit)\ndbg line 17: Unit = Unit\n")
+`, "dbg line 17: Task.outcome(t) = Completed(Unit)\ndbg line 18: ok() = Ok(Unit)\ndbg line 19: Unit = Unit\n")
 }

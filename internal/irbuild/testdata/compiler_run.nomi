@@ -95,7 +95,7 @@ fn main()
     // shows the pipeline is re-entrant.
     io.print(
         "nested = " + out(
-            "import std::compiler\nimport std::io\n\nfn main()\n  case compiler.run(\"import std::io\\n\\nfn main() {\\n  io.print(\\\"deep\\\")\\n}\\n\")\n    Ok(t) -> io.print(\"got \" + t)\n    Err(_) -> io.print(\"err\")\n  end\nend\n"
+            "import std::compiler\nimport std::io\n\nfn main()\n  case compiler.run(\"import std::io\\n\\nfn main()\\n  io.print(\\\"deep\\\")\\nend\\n\")\n    Ok(t) -> io.print(\"got \" + t)\n    Err(_) -> io.print(\"err\")\n  end\nend\n"
         )
     )
 end

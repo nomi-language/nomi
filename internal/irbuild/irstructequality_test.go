@@ -33,7 +33,7 @@ fn main()
   m = {Reading{label: "a", value: 1.0} => 1, Reading{label: "b", value: 2.0} => 2, Reading{label: "a", value: 1.0} => 3}
   _ = dbg m
 end
-`, "True\nFalse\nTrue\ndbg line 13: m = {Reading{label: \"a\", value: 1.0} => 3, Reading{label: \"b\", value: 2.0} => 2}\n")
+`, "True\nFalse\nTrue\ndbg line 15: m = {Reading{label: \"a\", value: 1.0} => 3, Reading{label: \"b\", value: 2.0} => 2}\n")
 }
 
 // `==` on a struct with a hand-written Equatable calls the impl rather than

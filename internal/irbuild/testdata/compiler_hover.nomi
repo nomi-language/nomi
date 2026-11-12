@@ -6,10 +6,10 @@
 // Thirty-five corpus files were sole-blocked on `compiler.hover` and every one
 // of them reaches it through the identical fourteen-line helper:
 //
-//     case compiler.hover(source) {
+//     case compiler.hover(source)
 //       Ok(hover) -> hover.signature
 //       Err(message) -> message
-//     }
+//     end
 //
 // So the corpus exercises exactly TWO of the pipeline's answers — one successful
 // signature, and whichever failure that fixture happens to provoke — and reads
@@ -138,7 +138,7 @@ fn main()
     // panic would fail on the exit code rather than print the `Err` text on
     // stdout.
     io.print("no_marker = " + signature_of("fn main()\n  _ = 1\nend\n"))
-    io.print("two_markers = " + signature_of("fn maˇin() {\n  _ = ˇ1\n}\n"))
+    io.print("two_markers = " + signature_of("fn maˇin()\n  _ = ˇ1\nend\n"))
     io.print("parse_error = " + signature_of("fn maˇin( {\n"))
 
     io.print(

@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -203,9 +204,14 @@ end
 func TestOperImpl_TheFourNamesAreReserved(t *testing.T) {
 	for _, s := range operIfaceSpecs {
 		t.Run(s.nomi, func(t *testing.T) {
-			src := "pub interface " + s.nomi + "<Rhs, Out> {\n  fn " + s.method +
-				"(lhs: self, rhs: Rhs): Out\nend\n"
-			if _, err := AnalyzeSource("operimpl_reserved", src); err == nil {
+			src := "pub interface " + s.nomi + "<Rhs, Out>\n  fn " + s.method +
+				"(lhs: self, rhs: Rhs) -> Out\nend\n"
+			_, err := AnalyzeSource("operimpl_reserved", src)
+			if err != nil && !strings.Contains(err.Error(), "is reserved") {
+				t.Errorf("the analyzer rejects `pub interface %s` for another reason, so the "+
+					"reservation is untested: %v", s.nomi, err)
+			}
+			if err == nil {
 				t.Errorf("the analyzer accepted `pub interface %s`. operIfaceByName is "+
 					"name-keyed, so a declarable spec name is a reachable wrong answer "+
 					"rather than a coverage gap — and the import check in "+

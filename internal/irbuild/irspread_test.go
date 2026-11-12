@@ -16,13 +16,13 @@ fn main()
   point = {x: 10, y: 20}
   dbg {..point, x: 9}
 
-  // Punning works after a spread: `+"`age`"+` means `+"`age: age`"+`.
+  // Punning works after a spread: `+"`age:`"+` means `+"`age: age`"+`.
   age = 32
-  dbg {..alice, age}
+  dbg {..alice, age:}
 end
 `, "dbg line 9: older = User{name: \"Alice\", age: 31}\n"+
 		"dbg line 12: {..point, x: 9} = {x: 9, y: 20}\n"+
-		"dbg line 16: {..alice, age} = User{name: \"Alice\", age: 32}\n")
+		"dbg line 16: {..alice, age:} = User{name: \"Alice\", age: 32}\n")
 }
 
 // The base evaluates first, then each value in source order; the original is

@@ -101,7 +101,7 @@ end
 fn main()
     io.inspect(pick(1) + pick(2))
 end
-`, "line 21: division by zero", "10\nelse\n20\nif branch\n")
+`, "line 20: division by zero", "10\nelse\n20\nif branch\n")
 	verifyEndlessTrap(t, pick+`
 fn main()
     io.inspect(pick(1) + begin
@@ -112,7 +112,7 @@ fn main()
         end)
     end)
 end
-`, "line 34: division by zero", "10\nelse\noperand\n")
+`, "line 33: division by zero", "10\nelse\noperand\n")
 
 	// A lambda's body, a loop body and a concurrent body, each ending in a
 	// block that never finishes.

@@ -35,7 +35,7 @@ end
 fn main()
   box = Box{value: 42}
   dbg box.value
-end`, "dbg line 4: box.value = 42\n"},
+end`, "dbg line 6: box.value = 42\n"},
 		{"distinct instances", `import std::io
 struct Box<T>
     value: T

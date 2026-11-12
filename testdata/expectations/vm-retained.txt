@@ -220,7 +220,7 @@
 05-calendar-and-time/dates_test.nomi:literal Date`2026-06-04` at 97:40 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date`2026-06-05` at 60:29 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date`2026-12-30` at 55:13 failure	ran
-05-calendar-and-time/dates_test.nomi:literal Date`2026-12-31` at 37:11 failure	ran
+05-calendar-and-time/dates_test.nomi:literal Date`2026-12-31` at 37:12 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date`2027-01-04` at 61:31 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date`2028-02-29` at 83:32 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime`2026-06-15T10:00:00-04:00[America/New_York]` at 81:29 failure	ran
@@ -266,7 +266,7 @@
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime`2026-05-04T09:30:00` at 78:30 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime`2026-05-04T09:30:00` at 83:9 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime`2026-05-04T10:00:00` at 85:9 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime`2026-05-04T11:30:00` at 94:11 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime`2026-05-04T11:30:00` at 94:12 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime`2026-05-04T13:45:00` at 79:32 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime`2026-05-04T14:30:00.5` at 76:45 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime`2026-05-04T14:30:00` at 10:10 failure	ran
@@ -316,13 +316,8 @@
 05-calendar-and-time/times_test.nomi:literal Time`23:30:00` at 24:12 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time`23:30:00` at 28:23 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time`23:45:12.5` at 17:12 failure	ran
-06-collections/contains_test.nomi:List<Int>.contains	ran
-06-collections/contains_test.nomi:Map<String, Int>.contains	ran
-06-collections/contains_test.nomi:Range<Int>.contains	ran
-06-collections/contains_test.nomi:Set<Int>.contains	ran
 06-collections/contains_test.nomi:Tag.equal	ran
 06-collections/contains_test.nomi:Tag.inspect	ran
-06-collections/contains_test.nomi:Vector<Int>.contains	ran
 06-collections/contains_test.nomi:all_present	ran
 06-collections/contains_test.nomi:all_present	ran
 06-collections/contains_test.nomi:all_present	ran
@@ -787,6 +782,7 @@
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi:Box.gather	ran
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi:Box.grow	ran
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi:Box.grow	ran
+10-generics-and-type-wrappers/expansive_impl_member_test.nomi:Box.inspect	ran
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi:Box.inspect	ran
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi:Box.inspect	ran
 10-generics-and-type-wrappers/expansive_impl_member_test.nomi:Box.inspect	ran
@@ -1498,7 +1494,7 @@
 12-derives-and-standard-interfaces/generic_debug/generic_debug_test.nomi:Tree.inspect	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:Box.inspect	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:Box.inspect	ran
-12-derives-and-standard-interfaces/generic_debug/main.nomi:Box.to_string	ran
+12-derives-and-standard-interfaces/generic_debug/main.nomi:Display.to_string	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:Display.to_string	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:Tree.inspect	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:main	ran
@@ -1778,6 +1774,7 @@
 15-app-and-defer/deadline_floor/supervisor_app.nomi:main	ran
 15-app-and-defer/effects/app.nomi:EffectsApp.database_url default	ran
 15-app-and-defer/effects/app.nomi:EffectsApp.deployment default	ran
+15-app-and-defer/effects/app.nomi:EffectsApp.inspect	ran
 15-app-and-defer/effects/app.nomi:EffectsApp.max_connections default	ran
 15-app-and-defer/effects/app.nomi:EffectsApp.port default	ran
 15-app-and-defer/effects/app.nomi:load	ran
@@ -2067,24 +2064,10 @@
 18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:make_box	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:make_box_raw	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/inline_go_block_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{detail: maybe.Maybe<Unit>, error: String}.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{detail: maybe.Maybe<Unit>, error: String}.to_json_field	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{error: String}.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{error: String}.to_json_field	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{extra: maybe.Maybe<.{k: String}>, items: List<.{done: Bool, id: Int}>, name: String}.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{extra: maybe.Maybe<.{k: String}>, items: List<.{done: Bool, id: Int}>, name: String}.to_json_field	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{order: maybe.Maybe<Int>, title: String}.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{order: maybe.Maybe<Int>, title: String}.to_json_field	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{order: maybe.Maybe<Int>}.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{order: maybe.Maybe<Int>}.to_json_field	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{p: .{x: Int, y: Int}}.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{p: .{x: Int, y: Int}}.to_json_field	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{user: json_anon_struct_test.User}.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:.{user: json_anon_struct_test.User}.to_json_field	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:List<.{x: Int}>.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:List<.{x: Int}>.to_json_field	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:Map<String, .{x: Int}>.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:Map<String, .{x: Int}>.to_json_field	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:List<{x: Int}>.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:List<{x: Int}>.to_json_field	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:Map<String, {x: Int}>.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:Map<String, {x: Int}>.to_json_field	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:Pinned.equal	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:Pinned.from_json	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:Pinned.inspect	ran
@@ -2097,12 +2080,26 @@
 18-ffi-and-dynamic/json_anon_struct_test.nomi:encoded	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:json_anon_struct_test.Pinned.to_json_field	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:json_anon_struct_test.User.to_json_field	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:maybe.Maybe<.{x: Int}>.to_json	ran
-18-ffi-and-dynamic/json_anon_struct_test.nomi:maybe.Maybe<.{x: Int}>.to_json_field	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:maybe.Maybe<{x: Int}>.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:maybe.Maybe<{x: Int}>.to_json_field	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:shape_error	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:shape_error	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:shape_error	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:shape_error	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{detail: maybe.Maybe<Int>, error: String}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{detail: maybe.Maybe<Int>, error: String}.to_json_field	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{error: String}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{error: String}.to_json_field	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{extra: maybe.Maybe<{k: String}>, items: List<{done: Bool, id: Int}>, name: String}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{extra: maybe.Maybe<{k: String}>, items: List<{done: Bool, id: Int}>, name: String}.to_json_field	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{order: maybe.Maybe<Int>, title: String}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{order: maybe.Maybe<Int>, title: String}.to_json_field	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{order: maybe.Maybe<Int>}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{order: maybe.Maybe<Int>}.to_json_field	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{p: {x: Int, y: Int}}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{p: {x: Int, y: Int}}.to_json_field	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{user: json_anon_struct_test.User}.to_json	ran
+18-ffi-and-dynamic/json_anon_struct_test.nomi:{user: json_anon_struct_test.User}.to_json_field	ran
 18-ffi-and-dynamic/json_container_decode_test.nomi:decode	ran
 18-ffi-and-dynamic/json_container_decode_test.nomi:decode	ran
 18-ffi-and-dynamic/json_decode_error_text_test.nomi:decode_error	ran
@@ -2388,7 +2385,7 @@
 19-locales/locale_test.nomi:literal Locale`en` at 67:69 failure	ran
 19-locales/locale_test.nomi:literal Locale`en` at 68:54 failure	ran
 19-locales/locale_test.nomi:literal Locale`en` at 68:69 failure	ran
-19-locales/locale_test.nomi:literal Locale`en` at 73:39 failure	ran
+19-locales/locale_test.nomi:literal Locale`en` at 73:38 failure	ran
 19-locales/locale_test.nomi:literal Locale`es-419` at 45:63 failure	ran
 19-locales/locale_test.nomi:literal Locale`es-419` at 46:29 failure	ran
 19-locales/locale_test.nomi:literal Locale`es-419` at 46:49 failure	ran
@@ -2409,7 +2406,7 @@
 19-locales/locale_test.nomi:literal Locale`pl` at 65:72 failure	ran
 19-locales/locale_test.nomi:literal Locale`pl` at 69:44 failure	ran
 19-locales/locale_test.nomi:literal Locale`pl` at 69:59 failure	ran
-19-locales/locale_test.nomi:literal Locale`pl` at 73:15 failure	ran
+19-locales/locale_test.nomi:literal Locale`pl` at 73:14 failure	ran
 19-locales/locale_test.nomi:literal Locale`pt-AO` at 48:29 failure	ran
 19-locales/locale_test.nomi:literal Locale`pt-AO` at 48:48 failure	ran
 19-locales/locale_test.nomi:literal Locale`pt-BR` at 29:26 failure	ran
@@ -2781,10 +2778,9 @@
 20-data-access/storage_test.nomi:check Route literal at 186:40 failure	ran
 20-data-access/storage_test.nomi:check Url literal at 184:37 failure	ran
 20-data-access/storage_test.nomi:check Url literal at 20:57 failure	ran
-20-data-access/storage_test.nomi:check Url literal at 58:35 failure	ran
 20-data-access/storage_test.nomi:fresh_local	ran
 20-data-access/storage_test.nomi:serve	ran
-20-data-access/transactions_test.nomi:ForgetsRollback.begin	ran
+20-data-access/transactions_test.nomi:ForgetsRollback.begin_transaction	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.close	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.commit	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.dialect	ran
@@ -2794,7 +2790,7 @@
 20-data-access/transactions_test.nomi:ForgetsRollback.ping	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.query	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.rollback	ran
-20-data-access/transactions_test.nomi:NeverCloses.begin	ran
+20-data-access/transactions_test.nomi:NeverCloses.begin_transaction	ran
 20-data-access/transactions_test.nomi:NeverCloses.close	ran
 20-data-access/transactions_test.nomi:NeverCloses.commit	ran
 20-data-access/transactions_test.nomi:NeverCloses.dialect	ran
@@ -3181,22 +3177,22 @@ exercism/ledger/ledger_test.nomi:literal Currency`USD` at 32:13 failure	ran
 exercism/ledger/ledger_test.nomi:literal Currency`USD` at 46:13 failure	ran
 exercism/ledger/ledger_test.nomi:literal Currency`USD` at 60:13 failure	ran
 exercism/ledger/ledger_test.nomi:literal Currency`USD` at 76:13 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 155:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 156:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 23:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 36:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 50:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 63:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 64:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 65:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 155:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 156:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 23:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 36:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 50:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 63:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 64:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 65:24 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 80:27 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 95:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-02` at 35:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-01-02` at 49:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 107:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 119:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 131:25 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 143:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 95:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-02` at 35:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-02` at 49:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 107:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 119:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 131:24 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 143:24 failure	ran
 exercism/lens-person/lens_person.nomi:Address.inspect	ran
 exercism/lens-person/lens_person.nomi:Born.inspect	ran
 exercism/lens-person/lens_person.nomi:Name.inspect	ran
@@ -3206,7 +3202,7 @@ exercism/lens-person/lens_person.nomi:rename_streets	ran
 exercism/lens-person/lens_person.nomi:set_birth_month	ran
 exercism/lens-person/lens_person.nomi:set_current_street	ran
 exercism/lens-person/lens_person_test.nomi:literal Date`1970-03-02` at 15:13 failure	ran
-exercism/lens-person/lens_person_test.nomi:literal Date`1970-03-31` at 58:50 failure	ran
+exercism/lens-person/lens_person_test.nomi:literal Date`1970-03-31` at 58:48 failure	ran
 exercism/lens-person/lens_person_test.nomi:literal Date`1970-09-02` at 39:30 failure	ran
 exercism/line-up/line_up.nomi:format	ran
 exercism/line-up/line_up.nomi:suffix	ran
@@ -4247,7 +4243,6 @@ std/http.nomi:ClientOptions.redirects default	NETWORK: declared in std/http, std
 std/http.nomi:ClientOptions.round_trip default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.tls default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:ClientOptions.transport default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Compress.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ConnState.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ConnState.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4670,6 +4665,10 @@ std/jobs.nomi:Job.kind	ran
 std/jobs.nomi:Job.kind	ran
 std/jobs.nomi:Job.new	ran
 std/jobs.nomi:Job.new	ran
+std/jobs.nomi:Job.new default 2	ran
+std/jobs.nomi:Job.new default 3	ran
+std/jobs.nomi:Job.new default 4	ran
+std/jobs.nomi:Job.new default 5	ran
 std/jobs.nomi:Job.renamed_from	ran
 std/jobs.nomi:Job.renamed_from	ran
 std/jobs.nomi:Job.run	ran
@@ -4690,7 +4689,10 @@ std/jobs.nomi:Rate.burst default	ran
 std/jobs.nomi:Rate.equal	ran
 std/jobs.nomi:Rate.inspect	ran
 std/jobs.nomi:Schedule.cron	ran
+std/jobs.nomi:Schedule.cron default 5	ran
+std/jobs.nomi:Schedule.cron default 6	ran
 std/jobs.nomi:Schedule.every	ran
+std/jobs.nomi:Schedule.every default 5	ran
 std/jobs.nomi:Schedule.inspect	ran
 std/jobs.nomi:Schedule.name	ran
 std/jobs.nomi:Schedule.next_after	ran
@@ -5364,7 +5366,7 @@ std/sql.nomi:where_of	ran
 std/sql_testing.nomi:Failure.equal	ran
 std/sql_testing.nomi:Failure.inspect	ran
 std/sql_testing.nomi:Failure.to_string	ran
-std/sql_testing.nomi:Fake.begin	ran
+std/sql_testing.nomi:Fake.begin_transaction	ran
 std/sql_testing.nomi:Fake.close	ran
 std/sql_testing.nomi:Fake.commit	ran
 std/sql_testing.nomi:Fake.committed	ran
@@ -5385,7 +5387,7 @@ std/sql_testing.nomi:Level.inspect	ran
 std/sql_testing.nomi:State.inspect	ran
 std/sql_testing.nomi:add	ran
 std/sql_testing.nomi:answer_nothing	ran
-std/sql_testing.nomi:begin	ran
+std/sql_testing.nomi:begin_transaction	ran
 std/sql_testing.nomi:check_with	ran
 std/sql_testing.nomi:check_with	ran
 std/sql_testing.nomi:check_with	ran

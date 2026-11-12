@@ -17,11 +17,11 @@ fn main()
   bob = User{name: "Bob"}
   dbg bob.age
 
-  // Field-name punning: `+"`User{name, age}`"+` is shorthand for
+  // Field-name punning: `+"`User{name:, age:}`"+` is shorthand for
   // `+"`User{name: name, age: age}`"+` when bindings of those names are in scope.
   name = "Carol"
   age = 28
-  carol = User{name, age}
+  carol = User{name:, age:}
   dbg carol
 end
 `, "dbg line 8: alice.name = \"Alice\"\ndbg line 9: alice.age = 30\ndbg line 13: bob.age = 0\n"+

@@ -81,7 +81,7 @@ fn main()
   Int.compare(a / 0, b)
  end))
 end
-`, "line 6: division by zero", "2\n1\ncompare\n")
+`, "line 9: division by zero", "2\n1\ncompare\n")
 }
 
 // Decimal's `compare` is a `host fn`: the sort's comparator is a function

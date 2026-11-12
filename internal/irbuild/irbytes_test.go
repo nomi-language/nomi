@@ -55,7 +55,7 @@ fn main()
     dbg Packet{data: String.to_bytes("a")}
     return
 end
-`, "dbg line 2: Packet{data: String.to_bytes(\"a\")} = Packet{data: <<97>>}\n")
+`, "dbg line 5: Packet{data: String.to_bytes(\"a\")} = Packet{data: <<97>>}\n")
 }
 
 // A user struct with a Bytes or Byte field is retained, as a std struct's is.

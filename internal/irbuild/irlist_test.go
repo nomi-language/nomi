@@ -18,7 +18,7 @@ fn main()
  dbg choose(0)
  dbg choose(2)
  Unit
-end`, "dbg line 4: nested() = [[], [1]]\ndbg line 5: choose(0) = []\ndbg line 6: choose(2) = [2]\n"},
+end`, "dbg line 11: nested() = [[], [1]]\ndbg line 12: choose(0) = []\ndbg line 13: choose(2) = [2]\n"},
 		{"empty-only spread", `import std::io
 fn main()
  empty = fn ->
@@ -27,7 +27,7 @@ fn main()
  end
  dbg [..empty()]
  Unit
-end`, "empty\ndbg line 4: [..empty()] = []\n"},
+end`, "empty\ndbg line 7: [..empty()] = []\n"},
 		{"empty argument order", `import std::io
 fn pair(xs: List<Int>, n: Int) -> List<Int>
     [n, ..xs]
@@ -44,7 +44,7 @@ fn main()
  dbg pair(empty(), mark())
  dbg pair(n: mark(), xs: empty())
  Unit
-end`, "empty\nmark\ndbg line 6: pair(empty(), mark()) = [2]\nmark\nempty\ndbg line 7: pair(n: mark(), xs: empty()) = [2]\n"},
+end`, "empty\nmark\ndbg line 14: pair(empty(), mark()) = [2]\nmark\nempty\ndbg line 15: pair(n: mark(), xs: empty()) = [2]\n"},
 		{"empty values and contexts", `fn empty() -> List<Int>
     []
 end
@@ -65,7 +65,7 @@ fn main()
  dbg [[2], empty()]
  dbg choose(0)
  Unit
-end`, "dbg line 6: xs = []\ndbg line 7: empty() = []\ndbg line 8: accept() = []\ndbg line 9: accept(xs) = []\ndbg line 10: [1, ..[]] = [1]\ndbg line 11: [empty(), [1]] = [[], [1]]\ndbg line 12: [[2], empty()] = [[2], []]\ndbg line 13: choose(0) = []\n"},
+end`, "dbg line 12: xs = []\ndbg line 13: empty() = []\ndbg line 14: accept() = []\ndbg line 15: accept(xs) = []\ndbg line 16: [1, ..[]] = [1]\ndbg line 17: [empty(), [1]] = [[], [1]]\ndbg line 18: [[2], empty()] = [[2], []]\ndbg line 19: choose(0) = []\n"},
 		{"empty lambda effects", `import std::io
 fn accept(xs: List<Int>) -> List<Int>
     xs
@@ -82,7 +82,7 @@ fn main()
  dbg [1, ..empty()]
  dbg [empty(), [2]]
  Unit
-end`, "empty\ndbg line 5: accept(empty()) = []\ndbg line 7: defaulted() = []\ndbg line 8: defaulted([]) = []\nempty\ndbg line 9: [1, ..empty()] = [1]\nempty\ndbg line 10: [empty(), [2]] = [[], [2]]\n"},
+end`, "empty\ndbg line 10: accept(empty()) = []\ndbg line 12: defaulted() = []\ndbg line 13: defaulted([]) = []\nempty\ndbg line 14: [1, ..empty()] = [1]\nempty\ndbg line 15: [empty(), [2]] = [[], [2]]\n"},
 		{"returned lists and spreads", `fn values() -> List<Int>
     [1, 2]
 end
@@ -93,7 +93,7 @@ fn main()
  dbg whole
  dbg xs
  Unit
-end`, "dbg line 4: xs = [1, 2]\ndbg line 6: whole = [0, 1, 2]\ndbg line 7: xs = [1, 2]\n"},
+end`, "dbg line 6: xs = [1, 2]\ndbg line 8: whole = [0, 1, 2]\ndbg line 9: xs = [1, 2]\n"},
 		{"operand order", `import std::io
 fn mark(n: Int) -> Int
     io.print(n)
@@ -109,7 +109,7 @@ fn main()
  ys = [mark(5), mark(6)]
  dbg ys
  Unit
-end`, "3\n1\n2\ndbg line 6: xs = [1, 2, 3, 4]\n5\n6\ndbg line 8: ys = [5, 6]\n"},
+end`, "3\n1\n2\ndbg line 12: xs = [1, 2, 3, 4]\n5\n6\ndbg line 14: ys = [5, 6]\n"},
 		{"nested lists and captured tails", `fn main()
  base = [1, 2]
  prepend = fn x: Int -> [x, ..base]
@@ -133,7 +133,7 @@ fn main()
  dbg selected
  dbg choose(0)
  Unit
-end`, "dbg line 4: defaulted() = [3, 4]\ndbg line 5: defaulted([5]) = [5]\ndbg line 7: selected = [6]\ndbg line 8: choose(0) = [1]\n"},
+end`, "dbg line 9: defaulted() = [3, 4]\ndbg line 10: defaulted([5]) = [5]\ndbg line 12: selected = [6]\ndbg line 13: choose(0) = [1]\n"},
 		{"string Debug escapes", `fn main()
  xs = ["a\nb\t\"\\z"]
  dbg xs
@@ -151,7 +151,7 @@ fn main()
  ]
  dbg xs
  Unit
-end`, "1\n2\ndbg line 8: xs = [1, 2]\n"},
+end`, "1\n2\ndbg line 11: xs = [1, 2]\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}

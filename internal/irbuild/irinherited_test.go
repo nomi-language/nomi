@@ -179,5 +179,5 @@ impl Trace for Point end
 fn main()
     Trace.trace(Point{x: 1})
 end
-`, "dbg line 2: value = Point{x: 1}\n")
+`, "dbg line 4: value = Point{x: 1}\n")
 }

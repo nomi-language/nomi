@@ -53,8 +53,8 @@ end
 		result string
 		line   int
 	}{
-		{"new_game", []string{"word: String"}, "Game", 13},
-		{"tries", []string{"game: Game", "limit: Int"}, "Unit", 21},
+		{"new_game", []string{"word: String"}, "Game", 12},
+		{"tries", []string{"game: Game", "limit: Int"}, "Unit", 20},
 	}
 	if len(res.Exports) != len(want) {
 		t.Fatalf("got %d exports, want %d: %+v", len(res.Exports), len(want), res.Exports)

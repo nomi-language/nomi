@@ -184,7 +184,7 @@ end
 fn main()
  f = fn a: Int, b: Int -> a - b
  io.print(f(mark(7), mark(2)))
-end`, "dbg line 2: x = 7\ndbg line 2: x = 2\n5\n"},
+end`, "dbg line 3: x = 7\ndbg line 3: x = 2\n5\n"},
 		{"capture parameter", `import std::io
 fn apply(n: Int) -> Int
  f = fn x: Int -> x + n + n

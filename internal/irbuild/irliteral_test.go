@@ -28,7 +28,7 @@ fn main()
   dbg Box"hello"
   dbg Box{contents: "world"}
 end
-`, "dbg line 22: Box\"hello\" = Box{contents: \"hello\"}\ndbg line 23: Box{contents: \"world\"} = Box{contents: \"world\"}\n")
+`, "dbg line 23: Box\"hello\" = Box{contents: \"hello\"}\ndbg line 24: Box{contents: \"world\"} = Box{contents: \"world\"}\n")
 }
 
 func TestIRTypedLiteral_TourDistinctHandler(t *testing.T) {
@@ -93,5 +93,5 @@ fn main()
   dbg Sum"${mark(4)}"
   dbg Sum"plain"
 end
-`, "1\n2\n3\ndbg line 28: Sum\"a ${mark(1)} b ${mark(2)} c ${mark(3)}\" = Sum{total: 6, text: \"a # b # c #\"}\n4\ndbg line 29: Sum\"${mark(4)}\" = Sum{total: 4, text: \"#\"}\ndbg line 30: Sum\"plain\" = Sum{total: 0, text: \"plain\"}\n")
+`, "1\n2\n3\ndbg line 29: Sum\"a ${mark(1)} b ${mark(2)} c ${mark(3)}\" = Sum{total: 6, text: \"a # b # c #\"}\n4\ndbg line 30: Sum\"${mark(4)}\" = Sum{total: 4, text: \"#\"}\ndbg line 31: Sum\"plain\" = Sum{total: 0, text: \"plain\"}\n")
 }

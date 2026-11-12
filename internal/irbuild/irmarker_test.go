@@ -35,7 +35,7 @@ fn main()
  get = fn -> echo(ready)
  dbg get()
 end
-`, "make\ninspect\ndbg line 11: get() = ready!\n")
+`, "make\ninspect\ndbg line 20: get() = ready!\n")
 }
 
 func TestIRMarker_ImportedDeclaration(t *testing.T) {
@@ -85,5 +85,5 @@ end
 fn main()
  dbg read(Box{ready: Ready})
 end
-`, "dbg line 5: read(Box{ready: Ready}) = Ready\n")
+`, "dbg line 9: read(Box{ready: Ready}) = Ready\n")
 }

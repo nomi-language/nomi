@@ -36,7 +36,7 @@ end`, "30\n5\n"},
 end
 fn main()
     10 |> then &divide(100, &1) |> dbg
-end`, "dbg line 2: 10 |> then &divide(100, &1) = 10\n"},
+end`, "dbg line 5: 10 |> then &divide(100, &1) = 10\n"},
 		{"repeated effectful value", `import std::io
 fn mark(n: Int) -> Int
     io.print(n)

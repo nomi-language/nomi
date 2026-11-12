@@ -99,10 +99,10 @@ func TestDebugInfo_EveryNamedValueIsAVariable(t *testing.T) {
 		"pair: (Int, Int) @3-28", "limit: Int @3-28",
 		"a: Int @4-28", "b: Int @4-28",
 		"total: Int @5-28", "total: Int @6-28",
-		"n: Int @9-13", "doubled: Int @10-12",
+		"n: Int @9-12", "doubled: Int @10-11",
 		"label: String @7-28",
-		"i: Int @17-22",
-		"steps: Int @17-28",
+		"i: Int @16-22",
+		"steps: Int @16-28",
 		"scaled: List<Int> @24-28",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -142,8 +142,8 @@ func TestDebugInfo_AVariableIsDeclaredAtItsName(t *testing.T) {
 		"total 5:3-8", "total 6:3-8",
 		"n 9:5-6", "doubled 10:7-14",
 		"label 7:3-8",
-		"i 17:27-28",
-		"steps 17:3-8",
+		"i 16:27-28",
+		"steps 16:3-8",
 		"scaled 24:3-9",
 		// The lambda's parameter, and its capture of the second `total`.
 		"x 25:20-21", "total 6:3-8",
@@ -193,7 +193,7 @@ end
 			}
 		}
 	}
-	want = []string{"x 7:5-6", "why 7:11-14", "n 9:10-11", "whole 9:16-21", "m 8:3-4", "f 12:3-4", "a 12:11-12", "b 12:14-15"}
+	want = []string{"x 7:4-5", "why 7:11-14", "n 9:10-11", "whole 9:16-21", "m 8:3-4", "f 12:3-4", "a 12:11-12", "b 12:14-15"}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("declarations:\n%s\n\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
@@ -210,8 +210,8 @@ func TestDebugInfo_StatementsArmsIterationsAndStagesAreMarked(t *testing.T) {
 	for _, want := range []string{
 		"4 statement", "5 statement", "6 statement", "7 statement",
 		"8 arm", "10 statement", "11 statement",
-		"14 statement", "15 statement",
-		"17 iteration", "18 statement", "19 statement", "21 statement",
+		"13 statement", "14 statement",
+		"16 iteration", "17 statement", "18 statement", "20 statement",
 		"24 statement", "25 stage", "26 stage", "27 statement",
 	} {
 		found := false

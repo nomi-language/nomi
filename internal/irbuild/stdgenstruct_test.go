@@ -289,11 +289,11 @@ func specNamed(t *testing.T, nomi string) *stdGenStructSpec {
 // The FIELDS are std's verbatim, which matters: a case that also perturbed a
 // field would fail for the field's reason and prove nothing about the gate.
 func rangeDecl(params string) string {
-	return "pub opaque struct Range" + params + " {\n" +
+	return "pub opaque struct Range" + params + "\n" +
 		"  start: T\n" +
-		"  end: Maybe<T>\n" +
+		"  stop: Maybe<T>\n" +
 		"  inclusive: Bool\n" +
-		"}\n"
+		"end\n"
 }
 
 // structDeclIn parses one source and answers the named struct's declaration.

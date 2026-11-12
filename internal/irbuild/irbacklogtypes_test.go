@@ -194,7 +194,7 @@ end
 		want.WriteString("ok <path> :: " + name + "\n")
 	}
 	want.WriteString(`FAIL <path> :: failing reports
-  line 144: assertion failed
+  line 145: assertion failed
     assert Result.is_err(Ok(1))
     values:
       Ok(1)

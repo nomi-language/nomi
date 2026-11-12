@@ -30,7 +30,7 @@ end
 fn main()
  dbg make()
 end
-`, "make\ninspect\ndbg line 8: make() = custom\n")
+`, "make\ninspect\ndbg line 15: make() = custom\n")
 }
 
 func TestIRDistinctDebug_ScalarLeavesAndTransparency(t *testing.T) {
@@ -58,5 +58,5 @@ end
 fn main()
     dbg Secret(7)
 end
-`, "dbg line 5: Secret(7) = redacted\n")
+`, "dbg line 9: Secret(7) = redacted\n")
 }

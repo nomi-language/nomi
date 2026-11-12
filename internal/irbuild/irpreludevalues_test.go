@@ -40,7 +40,7 @@ func TestIRPreludeValues_DeclaringIdentity(t *testing.T) {
 }
 
 func TestIRPreludeValues_MissingCheckedSignatureKeepsNativeFallback(t *testing.T) {
-	// No expected type reaches line 2's constructor: an unannotated
+	// No expected type reaches line 3's constructor: an unannotated
 	// binding. An expected instance of the same enum would type it, which is
 	// not metadata the checker lost.
 	p, err := AnalyzeSource("main.nomi", "import std::io\nfn make() -> Int\n    x = Some(42)\n read(x)\nend\nfn read(v: Maybe<Int>) -> Int\n    case v\n        Some(n) -> n\n        None -> 0\n    end\nend\nfn main()\n    io.print(make())\nend")
@@ -49,7 +49,7 @@ func TestIRPreludeValues_MissingCheckedSignatureKeepsNativeFallback(t *testing.T
 	}
 	cleared := 0
 	for pos, sym := range p.Entry().FA.References {
-		if pos.Line == 2 && sym.Name == "Some" && sym.CallType != nil {
+		if pos.Line == 3 && sym.Name == "Some" && sym.CallType != nil {
 			sym.CallType = nil
 			cleared++
 		}

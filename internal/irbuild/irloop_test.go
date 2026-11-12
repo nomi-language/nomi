@@ -80,7 +80,7 @@ fn main()
     if s == "xxx" then break s
     "${s}x"
   end)}")
-end`, "f\nk\nk\nk\nk\ndbg line 13: total = 10\nf\ndbg line 14:\n  Iter.loop(f(), fn k ->\n      if k > 5 then break k\n      k + 2\n  end)\n  = 7\nf\n4 xxx\n"},
+end`, "f\nk\nk\nk\nk\ndbg line 15: total = 10\nf\ndbg line 16:\n  Iter.loop(f(), fn k ->\n      if k > 5 then break k\n      k + 2\n  end)\n  = 7\nf\n4 xxx\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}

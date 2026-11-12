@@ -69,7 +69,7 @@ fn main()
  end))
  io.print("after")
 end
-`, "line 6: division by zero", "callback\n")
+`, "line 8: division by zero", "callback\n")
 }
 
 func TestIRScalarText_ConcreteCalls(t *testing.T) {

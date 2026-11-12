@@ -205,8 +205,8 @@ fn main()
  say(1)
  say(-1)
 end`, "dbg line 3: \"neg\" = \"neg\"\ndbg line 6: \"zero\" = \"zero\"\ndbg line 9: \"pos\" = \"pos\"\n" +
-			"dbg line 16: \"case zero\" = \"case zero\"\ndbg line 20: \"case other\" = \"case other\"\n" +
-			"dbg line 28: \"h pos\" = \"h pos\"\ndbg line 31: \"h other\" = \"h other\"\n"},
+			"dbg line 16: \"case zero\" = \"case zero\"\ndbg line 19: \"case other\" = \"case other\"\n" +
+			"dbg line 26: \"h pos\" = \"h pos\"\ndbg line 29: \"h other\" = \"h other\"\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}

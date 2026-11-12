@@ -188,7 +188,7 @@ end
 fn nested()
     _ = Iter.loop(0, fn i ->
         io.print("outer ${i}")
-        if i < 1 { return i + 1 }
+        if i < 1 then return i + 1
         Iter.loop(i, fn j ->
             io.print("inner ${j}")
             io.print(10 / (3 - j))

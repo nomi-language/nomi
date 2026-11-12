@@ -45,7 +45,7 @@ end`, "dbg line 2: \"done\" = \"done\"\n"},
       return
   end
   done()
-end`, "dbg line 2: \"done\" = \"done\"\n"},
+end`, "dbg line 3: \"done\" = \"done\"\n"},
 		{"lambda valued return and guard", `import std::io
 fn use(read: (Bool) -> Int)
   read(True) |> io.print()

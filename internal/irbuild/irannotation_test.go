@@ -27,7 +27,7 @@ fn main()
  dbg xs
  dbg ys
  Unit
-end`, "empty\nempty\ndbg line 7: xs = []\ndbg line 8: ys = [[], [1]]\n"},
+end`, "empty\nempty\ndbg line 10: xs = []\ndbg line 11: ys = [[], [1]]\n"},
 		{"branches and lexical blocks", `fn main()
  xs: List<Int> = if True then [] else [1]
  ys: List<Int> = case 0
@@ -46,7 +46,7 @@ end`, "empty\nempty\ndbg line 7: xs = []\ndbg line 8: ys = [[], [1]]\n"},
  dbg zs
  dbg empty
  Unit
-end`, "dbg line 6: xs = []\ndbg line 7: ys = []\ndbg line 8: zs = [3]\ndbg line 9: empty = []\n"},
+end`, "dbg line 14: xs = []\ndbg line 15: ys = []\ndbg line 16: zs = [3]\ndbg line 17: empty = []\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}

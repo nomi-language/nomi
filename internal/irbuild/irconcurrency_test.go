@@ -70,7 +70,7 @@ fn main()
 
   dbg total
 end
-`, "dbg line 40: total = 60\n"},
+`, "dbg line 41: total = 60\n"},
 		{"concurrency.md:L159", `import
   std::tasks.Task
   std::duration.Duration
@@ -301,7 +301,7 @@ fn main()
   dbg find()
   Unit
 end
-`, "dbg line 32: pick(5) = 70\ndbg line 33: classify(0) = \"long\"\ndbg line 34: find() = 5\n"},
+`, "dbg line 33: pick(5) = 70\ndbg line 34: classify(0) = \"long\"\ndbg line 35: find() = 5\n"},
 		{"scalar Display calls", `import std::io
 
 fn show(n: Int, x: Float, b: Bool, s: String) -> String

@@ -169,13 +169,13 @@ func mustReadFixture(t *testing.T, name string) string {
 func structFieldOrder(src, name string) []string {
 	lines := strings.Split(src, "\n")
 	for i, ln := range lines {
-		if strings.TrimSpace(ln) != "struct "+name+" {" {
+		if strings.TrimSpace(ln) != "struct "+name {
 			continue
 		}
 		var out []string
 		for _, f := range lines[i+1:] {
 			f = strings.TrimSpace(f)
-			if f == "}" {
+			if f == "end" {
 				return out
 			}
 			if fld, _, ok := strings.Cut(f, ":"); ok && fld != "" {
