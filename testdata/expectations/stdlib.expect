@@ -491,7 +491,7 @@ T
 C http
 E 0
 N 76
-H fbf0ec67963ec62277be9419d9521ad65e97aa498432def60d6c8a1b89a72e19
+H 5a4c2449e4f6e93e98b1e0fc6cb4ecb961d1e8db00a01542d82aec7bfcb46ea6
 T ok <root>/std/http.nomi :: impl / text //! test lines 99-102
 T ok <root>/std/http.nomi :: impl / parse //! test lines 120-123
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 219-222
@@ -564,10 +564,10 @@ T ok <root>/std/http.nomi :: detect_content_type //! test line 5109
 T ok <root>/std/http.nomi :: format_time //! test lines 5117-5119
 T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5182-5185
 T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5195-5200
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 5317-5326
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 5356-5358
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 5812-5816
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 5858-5869
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 5326-5335
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 5365-5367
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 5821-5825
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 5867-5878
 T test result: ok. 76 passed, 0 failed
 T
 C http_testing

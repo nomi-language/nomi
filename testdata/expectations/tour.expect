@@ -179,13 +179,13 @@ T   Iter.to_map<String, Int>([])
 T   |> Map.size()
 T   = 0
 T
-C bindings-and-expressions.md:L374
+C bindings-and-expressions.md:L375
 E 0
 N 0
 H 43b613d8570e1fd94b76c24cf0c81073887de870e640dc2f2a0eaff21897d114
 T dbg line 8: total = 30
 T
-C bindings-and-expressions.md:L415
+C bindings-and-expressions.md:L416
 E 0
 N 0
 H f3443d8a6076b8cbdaee47df7e54478e1ee5f705d73a1494a47f308b1a9a4b83
@@ -193,7 +193,7 @@ T dbg line 5: size = "small"
 T dbg line 13: label = "many"
 T dbg line 22: range = "medium"
 T
-C bindings-and-expressions.md:L464
+C bindings-and-expressions.md:L465
 E 0
 N 0
 H 2c5d5933a76b066781c055af8e23078df59868d2d4fe8e12893d5bcdbf35e2f7
@@ -235,35 +235,35 @@ T example.com/search tags=[go, nomi]
 T a+b%2Bc
 T Err(invalid URL escape "%zz")
 T
-C cheat-sheet.md:L129
+C cheat-sheet.md:L136
 E 0
 N 1
 H f62a4e116d20a85d0facc6a4ca0eb339c7bf6026b105281ca9f0d979bd0036db
 T ok literals
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L203
+C cheat-sheet.md:L215
 E 0
 N 1
 H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L325
+C cheat-sheet.md:L337
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L412
+C cheat-sheet.md:L424
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L454
+C cheat-sheet.md:L466
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -277,7 +277,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L518
+C cheat-sheet.md:L530
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -286,14 +286,14 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L582
+C cheat-sheet.md:L594
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
 T ok dates
 T test result: ok. 1 passed, 0 failed
 T
-C collections.md:L101
+C collections.md:L102
 E 0
 N 0
 H 713800f9ab33b487bc5bb05b569caee15829c376bd8940e6860186da900c6876
@@ -304,18 +304,18 @@ T   |> Iter.map(fn n -> n * n)
 T   |> Iter.sum()
 T   = 50
 T
-C collections.md:L132
+C collections.md:L133
 E 0
 N 0
-H 3072abc1927cc8b30a3fa6456b846574a8a82cb7ead65734ad5379abc79575a7
-T dbg line 6: names = #["Ada", "Grace", "Katherine"]
+H b822631a1986055a1c5b50d7704b0df9966a5b83db4c3693424b481f701764dc
+T dbg line 6: names = Vector["Ada", "Grace", "Katherine"]
 T dbg line 7: Vector.length(names) = 3
 T dbg line 8: Vector.get(names, 1) = Some("Grace")
 T dbg line 9: Vector.get(names, 5) = None
 T dbg line 10: Vector.get(names, 1)! = "Grace"
-T dbg line 11: names + #["Dorothy"] = #["Ada", "Grace", "Katherine", "Dorothy"]
+T dbg line 11: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 T
-C collections.md:L182
+C collections.md:L185
 E 0
 N 0
 H 7d90e5de8b76c61050edf03e6d430c195aac01f1562239e64b40859a8699b5c4
@@ -323,40 +323,40 @@ T dbg line 4: Map.size(config) = 2
 T dbg line 5: Map.get(config, "host") = Some("localhost")
 T dbg line 6: Map.get(config, "user") = None
 T
-C collections.md:L227
+C collections.md:L230
 E 0
 N 0
-H ab5502eb0898144269969fbc14641b84b7da50aa5c49842f8914ada0979f8128
+H c0723da601934b73cf45644b18a377e3806849df2e6e3759ffe557ada862c4d4
 T dbg line 4: Set.size(s) = 3
 T dbg line 5: 2 in s = True
 T dbg line 6: not 9 in s = True
-T dbg line 7: s + %[4, 5] = %[1, 2, 3, 4, 5]
-T dbg line 8: s - %[1] = %[2, 3]
+T dbg line 7: s + [4, 5] = Set[1, 2, 3, 4, 5]
+T dbg line 8: s - [1] = Set[2, 3]
 T
-C collections.md:L291
+C collections.md:L296
 E 0
 N 0
-H eb5e9b422119bf2d0d274002720b28f0f985744a4cabf64f64249f2075019a8f
+H a1be7f941cd64b875d7a473604080e0793afffa3ab21f2aa5828241a24d94609
 T dbg line 7: ["Ada", ..xs] = ["Ada", "Bo"]
-T dbg line 8: #[..v, "Cy"] = #["Bo", "Cy"]
-T dbg line 9: #["Ada", ..v] = #["Ada", "Bo"]
-T dbg line 10: %[..s, "blue"] = %["red", "blue"]
-T dbg line 11: %{..m, "port" => "9090", "user" => "ada"} = %{"host" => "localhost", "port" => "9090", "user" => "ada"}
+T dbg line 8: [..v, "Cy"] = Vector["Bo", "Cy"]
+T dbg line 9: ["Ada", ..v] = Vector["Ada", "Bo"]
+T dbg line 10: [..s, "blue"] = Set["red", "blue"]
+T dbg line 11: {..m, "port" => "9090", "user" => "ada"} = {"host" => "localhost", "port" => "9090", "user" => "ada"}
 T
-C collections.md:L321
+C collections.md:L328
 E 0
 N 0
-H 46ee35cebe85a2ae86b0e4be8527e68be4a4d7ae69efcda2b2d439b20d679282
-T dbg line 3: %{..scores, "ada" => [5, ..], "bob" => [1, ..]} = %{"ada" => [5, 3], "bob" => [1]}
+H b82743e0315237f416683a7f78267848de5a16f962872141c741e4dfeefa89c5
+T dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3], "bob" => [1]}
 T
-C collections.md:L365
+C collections.md:L372
 E 0
 N 0
 H c8f5ef79c794b5fbe24b98617b4b8789477d23925944b939527b2267f97fc26f
 T dbg line 2: Iter.to_list(1..5) = [1, 2, 3, 4]
 T dbg line 3: Iter.to_list(1..=5) = [1, 2, 3, 4, 5]
 T
-C collections.md:L379
+C collections.md:L386
 E 0
 N 0
 H bbbf1aebc5d22a08b3e3cf28439beb79c4a286b179f64c381b2f3049483e95ee
@@ -366,14 +366,14 @@ T   |> Iter.map(Codepoint.to_string)
 T   |> Iter.to_list()
 T   = ["a", "b", "c", "d"]
 T
-C collections.md:L399
+C collections.md:L406
 E 0
 N 0
 H a38009fe2b3a466329c1eb82003fc43f40e3edd7fa2c08340f6f2c0214485fae
 T dbg line 2: Range.contains("a".."m", "h") = True
 T dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
 T
-C collections.md:L415
+C collections.md:L422
 E 0
 N 0
 H 4f0bc3c39691320e70722484e57aa754e382d71d460b84477ce557632ad7943e
@@ -383,7 +383,7 @@ T   |> Range.step_by(0.1d)
 T   |> Iter.to_list()
 T   = [1.0d, 1.1d, 1.2d, 1.3d]
 T
-C collections.md:L43
+C collections.md:L44
 E 0
 N 0
 H 38c3f88650f97e2369dfd2016660ba3cf833db80121ff20c7d7175241a6b4f26
@@ -2146,10 +2146,10 @@ T
 C interfaces-and-dispatch.md:L598
 E 0
 N 0
-H 34c5c9d41923611f88ff0f6b4007e863d1fbfa1310b14c310e20dcbb46817ff7
+H 21a4d30d1a44789ef5c7ae1f3a29aa4c38146ec8530dfcd9c9d9e1ca5f3ae4d0
 T dbg line 7: Point{x: 1, y: 2} == Point{x: 1, y: 2} = True
 T dbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False
-T dbg line 9: %{Point{x: 1, y: 2} => "home"} = %{Point{x: 1, y: 2} => "home"}
+T dbg line 9: {Point{x: 1, y: 2} => "home"} = {Point{x: 1, y: 2} => "home"}
 T
 C interfaces-and-dispatch.md:L629
 E 0
@@ -2511,14 +2511,14 @@ T 37.50 USD
 T 17.20 USD
 T 0 XXX
 T
-C pattern-matching.md:L104
+C pattern-matching.md:L105
 E 0
 N 0
-H 3fdf80cc6c2b736f536195ba52d9f84a2b34f893863cbc54af58d7882986a093
+H f486f1dc34018948e4052b12d866a69fd6e02adba063a20817925106755c0983
 T dbg line 25: first_two(["hello", "big", "world"]) = "hello big"
-T dbg line 26: last(#[1, 2, 3]) = Some(3)
-T dbg line 27: access(%["viewer", "editor"]) = "write and read"
-T dbg line 28: access(%["viewer"]) = "read only"
+T dbg line 26: last([1, 2, 3]) = Some(3)
+T dbg line 27: access(["viewer", "editor"]) = "write and read"
+T dbg line 28: access(["viewer"]) = "read only"
 T
 C pattern-matching.md:L18
 E 0
@@ -2528,21 +2528,21 @@ T dbg line 10: label("") = "empty"
 T dbg line 11: label("hello") = "5 characters"
 T dbg line 12: label("hello there, world") = "long, 18 characters"
 T
-C pattern-matching.md:L193
+C pattern-matching.md:L196
 E 0
 N 0
 H 44a9510e5ef0572e304139764ce93dc7f304c9fa99c7366737984cba56d87116
 T dbg line 21: describe(.Rectangle{width: 2.0, height: 2.0}) = "a square of area 4.0"
 T dbg line 22: describe(.Circle(1.0)) = "a shape of area 3.0"
 T
-C pattern-matching.md:L256
+C pattern-matching.md:L259
 E 0
 N 0
 H b79c738eb34d5d69e85332cbac1b8444506f4ae0cc000d6e9df729cad92fb1e1
 T dbg line 16: size(.Square(12.0)) = "big, 12.0 across"
 T dbg line 17: size(.Circle(2.0)) = "2.0 across"
 T
-C pattern-matching.md:L298
+C pattern-matching.md:L301
 E 0
 N 0
 H 983bceb9092f12c84758183993358d633f7300acb8ba19ba032d6e58bdf64749
@@ -2550,28 +2550,28 @@ T dbg line 12: blocks |> Iter.count_by(&(&1 is .Item(_))) = 2
 T dbg line 13: closes(']') = True
 T dbg line 14: not Some(3) is None = True
 T
-C pattern-matching.md:L337
+C pattern-matching.md:L340
 E 0
 N 0
 H 2f9fad64f9bcd06c7589a49c63a2fdd88b0a7c4670b943c88235d67ca3663969
 T dbg line 17: name_for(1) = "Alice"
 T dbg line 18: name_for(99) = "unknown"
 T
-C pattern-matching.md:L366
+C pattern-matching.md:L369
 E 0
 N 0
 H 99f6dad58a710c81eb9be6bbcbaa0e2ae21b6ab0fdd9e004db51dbc67ec0f135
 T dbg line 17: label_for(1) = "Alice"
 T dbg line 18: label_for(9) = "unknown"
 T
-C pattern-matching.md:L394
+C pattern-matching.md:L397
 E 0
 N 0
 H c8e150cb38d3c0e98e433fa5c8e6554ebf00e60501db521bec86bb1b9d125dc5
 T dbg line 12: calculate(100, 5) = Ok(11)
 T dbg line 13: calculate(100, 0) = Err("div by zero")
 T
-C pattern-matching.md:L467
+C pattern-matching.md:L470
 E 0
 N 0
 H 35a4d26152aed80ad7b59a8f1e545eed47b29dcdd5ccff1fd9efe798f92b7613
@@ -2580,7 +2580,7 @@ T dbg line 13: total(["1", "x", "y"]) = Err("not a number: x")
 T dbg line 20: numbers = [1]
 T dbg line 21: errors = ["not a number: x", "not a number: y"]
 T
-C pattern-matching.md:L573
+C pattern-matching.md:L576
 E 0
 N 0
 H 87f15012b05f474b22bd8ccc5958e61583cea0877d1f17dd03d1abe82a09d6c2
@@ -2869,21 +2869,22 @@ T
 C structs-enums-distinct.md:L325
 E 0
 N 0
-H d457944bc4ae6c9a094fa848dbee252962d2a53f9d843194449424cb5f23d67c
+H edeec9f36fce93e30a2ad06fa601f08464717debea17fd1d2e629e4e8c58d74c
 T dbg line 8: p = Pair(1, "one")
 T dbg line 9: n = 1
 T dbg line 10: word = "one"
-T dbg line 12: #Path[3, 1, 4] = Path(#[3, 1, 4])
-T dbg line 13: %Scores{"ada" => 3} = Scores(%{"ada" => 3})
+T dbg line 12: Path[3, 1, 4] = Path(Vector[3, 1, 4])
+T dbg line 13: Scores{"ada" => 3} = Scores({"ada" => 3})
+T dbg line 16: home = Path(Vector[0, 0])
 T
-C structs-enums-distinct.md:L388
+C structs-enums-distinct.md:L395
 E 0
 N 0
 H caa2c7537f180822fbe1354f21b84575c40aa9aa16d97536f082e01cd1abf304
 T dbg line 7: state = Expired
 T dbg line 8: Online = Online
 T
-C structs-enums-distinct.md:L424
+C structs-enums-distinct.md:L431
 E 0
 N 0
 H dc5d10561384c90bcfd162c700b3d04eea6cc2ac5744299c64bb221a7d67fb62
@@ -2891,27 +2892,27 @@ T dbg line 14: Direction.North = North
 T dbg line 17: c = Circle(3.0)
 T dbg line 20: r = Rectangle{width: 4.0, height: 5.0}
 T
-C structs-enums-distinct.md:L459
+C structs-enums-distinct.md:L466
 E 0
 N 0
 H 38c6069ff4a4e3f28c2d1c5d6802955c4e74334b35bc0dd40c90dec518aca38e
 T dbg line 21: describe(.North) = "up"
 T dbg line 22: describe(.West) = "left"
 T
-C structs-enums-distinct.md:L525
+C structs-enums-distinct.md:L532
 E 0
 N 0
 H 2173ea1bbc0759a94c9aa3b8ed9eec733df5655d591eb881c020f7cd4a8cc0e5
 T dbg line 18: User.full_name(alice) = "Ada Lovelace"
 T dbg line 21: User.full_name(renamed) = "Augusta Lovelace"
 T
-C structs-enums-distinct.md:L565
+C structs-enums-distinct.md:L572
 E 0
 N 0
 H c2c34c1d0c53993b4411a413b1e27710756f1df5b9d9a071651a1687086dcf10
 T dbg line 22: events = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
 T
-C structs-enums-distinct.md:L632
+C structs-enums-distinct.md:L639
 E 0
 N 0
 H c8932939bd73e5e38067353020fbad97d8f74a71182f19275da8da3952966258

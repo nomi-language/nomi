@@ -1396,7 +1396,7 @@ T
 C tests_operands.nomi
 E 1
 N 21
-H 4542d91d7cd54f85ae048a385249ada3fb311fe55811aa38853ed4d637c0d261
+H c78652923dd87851ba8949f6a5a54fba64297ed887a2ace69a0d79d6e91d44e7
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a list of Int
 T   line 103: assertion failed
 T     assert no_list(xs)
@@ -1432,13 +1432,13 @@ T   line 128: assertion failed
 T     assert no_map(m)
 T     values:
 T       m
-T         = %{"a" => 1, "b" => 2}
+T         = {"a" => 1, "b" => 2}
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: an empty map
 T   line 133: assertion failed
 T     assert no_map(m)
 T     values:
 T       m
-T         = %{}
+T         = {}
 T FAIL <root>/internal/irbuild/testdata/tests_operands.nomi :: a struct renders every field
 T   line 148: assertion failed
 T     assert no_point(p)
