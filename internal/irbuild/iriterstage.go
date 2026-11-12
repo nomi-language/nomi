@@ -260,10 +260,7 @@ func (bl *irScalarBuilder) sourceViewFunc(at ast.Node, sk, elem kind) (ir.Temp, 
 		return ir.NoTemp, false
 	}
 	child.b.SetTerm(ir.NewReturn(pos, v))
-	if err := bl.g.irLint(f); err != nil {
-		bl.g.dc.note("a source view function that does not lint: " + err.Error())
-		return ir.NoTemp, false
-	}
+	bl.g.irRequireLint(f, "a source view function")
 	n := ir.NewFuncValue(pos, bl.f.NewTemp(), f)
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: funcKindIn(bl.g, []kind{sk}, seqKindIn(bl.g, elem))})

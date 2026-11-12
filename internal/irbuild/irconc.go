@@ -104,10 +104,7 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 	if _, agree := child.inferReturn.settle(k); !agree || !child.settleConcurrentTries(tries, k) {
 		return no()
 	}
-	if err := bl.g.irLint(f); err != nil {
-		bl.g.dc.note("a `concurrent` body graph that does not lint: " + err.Error())
-		return no()
-	}
+	bl.g.irRequireLint(f, "a `concurrent` body graph")
 	fv := ir.NewFuncValue(at, bl.f.NewTemp(), f, child.captures...)
 	bl.b.Append(fv)
 	bl.side(fv.Dst(), irScalarSide{k: funcKindIn(bl.g, nil, k)})

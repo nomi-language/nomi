@@ -171,9 +171,7 @@ func (g *gen) irStdArityRetain(f *stdFunc, fd *ast.FuncDef, arity int) {
 	bl.b.Append(cp)
 	bl.side(sh.result, irScalarSide{k: f.result})
 	bl.b.SetTerm(ir.NewReturn(at, sh.result))
-	if g.irLint(sh.fn) != nil {
-		return
-	}
+	g.irRequireLint(sh.fn, "a std arity wrapper")
 	g.irModule().AddFunc(sh.fn)
 	if err := g.irLintAdded(); err != nil {
 		panic("irbuild: std arity wrapper: " + err.Error())
@@ -598,9 +596,7 @@ func (g *gen) irStdSlotRetain(f *stdFunc, fd *ast.FuncDef, slot int) {
 	bl.b.Append(cp)
 	bl.side(sh.result, irScalarSide{k: f.params[slot]})
 	bl.b.SetTerm(ir.NewReturn(at, sh.result))
-	if g.irLint(sh.fn) != nil {
-		return
-	}
+	g.irRequireLint(sh.fn, "a std slot accessor")
 	g.irModule().AddFunc(sh.fn)
 	if err := g.irLintAdded(); err != nil {
 		panic("irbuild: std slot accessor: " + err.Error())

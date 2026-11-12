@@ -55,10 +55,7 @@ func (bl *irScalarBuilder) fieldAccessor(t *ast.FieldAccessor) (ir.Temp, kind, b
 		return no()
 	}
 	child.b.SetTerm(ir.NewReturn(bl.g.irNodePos(t), cur))
-	if err := bl.g.irLint(f); err != nil {
-		bl.g.dc.note("a field accessor graph that does not lint: " + err.Error())
-		return no()
-	}
+	bl.g.irRequireLint(f, "a field accessor graph")
 	n := ir.NewFuncValue(at, bl.f.NewTemp(), f)
 	bl.b.Append(n)
 	fk := funcKindIn(bl.g, []kind{pk}, k)
