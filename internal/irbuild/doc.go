@@ -380,7 +380,10 @@
 // variant construction is built at the instance the checker typed it as
 // (`literalTypeArgs`). An impl a receiver kind selects (`impl Display for
 // List<T>` at `List<Int>`) is the one instance of the block that receiver
-// is, read off its kind (`stdRecvTypeArgs`). A derived or expanded body is
+// is, read off its kind (`stdRecvTypeArgs`). The instance of a generic
+// interface an impl block implements is its header's written arguments,
+// else the ones the type builder solved from the block's items and
+// recorded on it (`ifaceInstArgs`, analysis.ImplBlockTypeArgs). A derived or expanded body is
 // no exception: the checker records its calls and expressions as it
 // records written ones (the analysis package doc, "Elaboration").
 //

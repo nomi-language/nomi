@@ -230,7 +230,7 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
 // References with each reference's CallType and DispatchImpl,
-// Operators, CallDefaults, HoleDisplays, Coercions, the `?` markers), and returns each place a record is
+// Operators, CallDefaults, HoleDisplays, Coercions, IterViews, ImplTypeArgSets, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
@@ -250,6 +250,13 @@
 // never in the band, and each reader that walks a whole map (references,
 // rename, highlights, the completion index, a served file's stored
 // references) skips the band.
+//
+// An impl block whose header writes no type arguments for a generic
+// interface (`impl Gets for Box`) has a record of the ones it implements
+// (ImplTypeArgs, read through [ImplBlockTypeArgs]), solved by the type
+// builder from the items' signatures against the interface's, with each
+// parameter no item names marked Open. The IR builder instantiates the
+// block's interface from it, in the frame of the receiver's instance.
 //
 // The language lets an inference variable stay unsolved where no value of
 // its type is made (undetermined.go: `[]`'s element, `Ok(1)`'s error
@@ -332,7 +339,9 @@
 // any call or expression without a closed record, derived bodies included,
 // and on each implicit operation the checker records (gatedImplicit: a
 // call leaving defaulted parameters out, an interpolation hole, an
-// operator, a value entering an interface, a source entering an `Iter<T>`).
+// operator, a value entering an interface, a source entering an `Iter<T>`,
+// an impl block of a generic interface whose header writes no type
+// arguments).
 // TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
 // with examples, the implicit operations included, which nothing gates
