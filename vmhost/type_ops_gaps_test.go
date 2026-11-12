@@ -34,26 +34,7 @@ const toRegexLit = "Regex`a+b`"
 
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
-var knownTypeOpGaps = []typeOpGap{
-	{
-		name: "== on a std stream or connection handle", kind: "should reject",
-		fix: "checker, after a language decision: the checker says Reader is not Equatable (`Equatable.equal(r, r)` and `Hashable.hash(r)` are rejected) " +
-			"yet `==` and a Set element or Map key accept one, since noEqualityPart's handles to running state are Task, Sender, Receiver, " +
-			"Context and Supervisor alone; rt answers no equality for one, so `[r] == [r]` is False (spec §5 *Equality*)",
-		cells:  regexp.MustCompile(`^reader × (equality|equality in tuple|equality in list|equality in maybe|set|named set|map key|Iter.to_set)$`),
-		detail: regexp.MustCompile("the comparison operator `==`|the matrix expects a rejection|a ListLit|a MapLit|retained value domain: Set<Reader>|Type.method: Iter.to_set"),
-		src: `import
-    std::io
-    std::io.Reader
-end
-
-fn main()
-    r = Reader.from_text("x")
-    io.print("${[r] == [r]}")
-end
-`,
-	},
-}
+var knownTypeOpGaps = []typeOpGap{}
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.
 func knownTypeOpGapFor(c toCell, o mxOutcome) *typeOpGap {
