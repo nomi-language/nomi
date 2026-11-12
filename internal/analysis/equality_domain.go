@@ -3,6 +3,8 @@ package analysis
 import (
 	"fmt"
 
+	"github.com/nomi-language/nomi/rt"
+
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
@@ -18,11 +20,12 @@ import (
 // A declared struct or enum with its own `impl Equatable` is exempt: its
 // equality is whatever that impl answers. Its type arguments are not.
 //
-// A handle to running state has no equality either: std's `Task<T>`,
-// `Sender<T>`, `Receiver<T>`, `Context` and `Supervisor`. Each is a reference
-// to something the runtime runs, with no value to compare, and the runtime
-// answers no equality for one (rt.Opaque). So `==` over one, or over a value
-// holding one, is rejected as it is for a function.
+// A handle has no equality either: every std host type that is not a value
+// (rt.StdHandleTypes), `Task<T>`, `Sender<T>`, `Context`, a `Reader`, a
+// `File`, a `Child` and a `Conn` among them. Each is a reference to
+// something the runtime runs or holds outside the program, with no value to
+// compare, and the runtime answers no equality for one. So `==` over one,
+// or over a value holding one, is rejected as it is for a function.
 
 // noEqualityMessage is the diagnostic for `op` over operand type t, or "" when
 // every part of t has equality.
@@ -158,14 +161,16 @@ func noEqualityWhat(part Type) string {
 	return "a function value"
 }
 
-// stdHandleTypes are std's handles to running state, by declaring module.
-var stdHandleTypes = map[[2]string]bool{
-	{"std/tasks", "Task"}:             true,
-	{"std/channels", "Sender"}:        true,
-	{"std/channels", "Receiver"}:      true,
-	{"std/context", "Context"}:        true,
-	{"std/supervisors", "Supervisor"}: true,
-}
+// stdHandleTypes are std's handles, by declaring module: every std host
+// type that is not a value (rt.StdHandleTypes), a task, a channel half, a
+// stream, a file, a process, a connection and the like.
+var stdHandleTypes = func() map[[2]string]bool {
+	m := map[[2]string]bool{}
+	for _, t := range rt.StdHandleTypes() {
+		m[[2]string{t.Origin, t.Name}] = true
+	}
+	return m
+}()
 
 // isStdHandleType reports whether t is one of stdHandleTypes.
 func isStdHandleType(t Type) bool {
