@@ -58,7 +58,7 @@ func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopB
 		nomatch.Append(ir.NewNoMatch(pos))
 		nomatch.SetTerm(ir.NewJump(pos, cont.ID()))
 		if !bl.patternValueTest(t.Pattern, subj, sk, cont, nomatch) {
-			bl.g.dc.atPattern(t.Pattern, "a pattern binding outside the retained case tests: "+sk.nomi())
+			bl.g.dc.patternFailed(t.Pattern)
 			return false
 		}
 		bl.b = cont
@@ -71,7 +71,7 @@ func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopB
 	outer := bl.saveScope()
 	bl.cloneScope()
 	if !bl.patternValueTest(t.Pattern, subj, sk, cont, failed) {
-		bl.g.dc.atPattern(t.Pattern, "a pattern binding outside the retained case tests: "+sk.nomi())
+		bl.g.dc.patternFailed(t.Pattern)
 		return false
 	}
 	matched := bl.saveScope()
@@ -314,7 +314,7 @@ func (bl *irScalarBuilder) fallbackBinding(t *ast.PatternBinding, subj ir.Temp, 
 		nomatch.Append(ir.NewNoMatch(pos))
 		nomatch.SetTerm(ir.NewJump(pos, cont.ID()))
 		if !bl.patternValueTest(fb.inner, slot, pk, cont, nomatch) {
-			bl.g.dc.atPattern(fb.inner, "a binding else payload pattern outside the retained case tests: "+pk.nomi())
+			bl.g.dc.patternFailed(fb.inner)
 			return false
 		}
 	}

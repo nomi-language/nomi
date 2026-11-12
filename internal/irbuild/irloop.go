@@ -348,7 +348,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			nomatch.Append(ir.NewNoMatch(at))
 			nomatch.SetTerm(ir.NewJump(at, cont.ID()))
 			if !bl.patternValueTest(extra.Destructure, v, k, cont, nomatch) {
-				return no("an Iter.loop parameter pattern outside the retained pattern tests: " + k.nomi())
+				return ir.NoTemp, kindInvalid, false, false
 			}
 			bl.b = cont
 			continue

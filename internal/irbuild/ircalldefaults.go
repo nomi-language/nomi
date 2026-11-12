@@ -70,8 +70,10 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
 			bl.bound[p.Name], bl.boundK[p.Name] = args[i], sig.params[i]
 		}
-		if p.Destructure != nil && slices.Contains(args[i+1:n], ir.NoTemp) && !bl.bindParamPattern(p.Destructure, args[i], sig.params[i]) {
-			return false
+		if p.Destructure != nil && slices.Contains(args[i+1:n], ir.NoTemp) {
+			if !bl.bindParamPattern(p.Destructure, args[i], sig.params[i]) {
+				return false
+			}
 		}
 	}
 	return true
@@ -95,7 +97,7 @@ func (bl *irScalarBuilder) bindParamPattern(pat ast.Node, arg ir.Temp, k kind) b
 	nomatch.Append(ir.NewNoMatch(pos))
 	nomatch.SetTerm(ir.NewJump(pos, cont.ID()))
 	if !bl.patternValueTest(pat, arg, k, cont, nomatch) {
-		bl.g.dc.atPattern(pat, "a destructuring parameter before a defaulted one, outside the retained case tests: "+k.nomi())
+		bl.g.dc.patternFailed(pat)
 		return false
 	}
 	bl.b = cont
