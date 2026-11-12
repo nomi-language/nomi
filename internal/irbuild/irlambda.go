@@ -454,10 +454,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		}
 	}
 	plan := &irScalarPlan{fn: f, result: k}
-	if err := bl.g.irLint(f); err != nil {
-		bl.g.dc.note("a lambda graph that does not lint: " + err.Error())
-		return no()
-	}
+	bl.g.irRequireLint(f, "a lambda graph")
 	var n *ir.FuncValue
 	if self {
 		n = ir.NewRecursiveFuncValue(at, bl.f.NewTemp(), f, child.captures...)

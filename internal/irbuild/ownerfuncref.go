@@ -179,10 +179,7 @@ func (bl *irScalarBuilder) callFuncValueOf(ref ast.Node, name string, params []k
 		dst = u.Dst()
 	}
 	child.b.SetTerm(ir.NewReturn(at, dst))
-	if err := bl.g.irLint(f); err != nil {
-		bl.g.dc.note("an owner function value that does not lint: " + err.Error())
-		return no()
-	}
+	bl.g.irRequireLint(f, "an owner function value")
 	n := ir.NewFuncValue(at, bl.f.NewTemp(), f)
 	bl.b.Append(n)
 	fk := funcKindIn(g, params, result)
