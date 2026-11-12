@@ -1175,6 +1175,32 @@ Prefer a binding `else` to a `case` whose failure arm only leaves: the
 `else` whose arm returns the same error unchanged
 (`Err(e) -> return Err(e)`).
 
+That reason holds only when work follows the binding. When the only line
+after an `else` whose arms `return` is the function's last expression, write
+a `case`: the success path is one arm, nothing is nested, and no arm needs
+`return`.
+
+```nomi
+// not: a binding used once, and a return in every arm
+fn find_post(id: Int) -> Result<Post, NotFound>
+    Ok(Some(post)) = posts.by_id(id) else
+        Ok(None) -> return Err(NotFound{id:})
+        Err(_) -> return Err(NotFound{id:})
+    end
+
+    Ok(post)
+end
+
+// but
+fn find_post(id: Int) -> Result<Post, NotFound>
+    case posts.by_id(id)
+        Ok(Some(post)) -> Ok(post)
+        Ok(None) -> Err(NotFound{id:})
+        Err(_) -> Err(NotFound{id:})
+    end
+end
+```
+
 **State an invariant with `unreachable`.** When a `Maybe` or a `case` arm can
 only miss because of an invariant the reader cannot see from the call, write a
 binding `else` with `unreachable` and the invariant as its reason. A made-up
