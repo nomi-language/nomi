@@ -134,13 +134,16 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			return bl.rangeKnownCount(t, src, elem)
 		}
 	case analysis.IterViewMap:
-		// A Map pushes `(K, V)` pairs.
+		// A Map pushes `(K, V)` pairs. sk is a lowered value, in the domain
+		// (inValueDomain), and a Map there is a retained one: its key has
+		// equality (the checker's key check) and irMapValueKind holds any
+		// value.
 		if !irRetainedMapKind(sk) || !irRetainedTupleKind(elem) {
-			return no()
+			panic("iterCall: a Map source in the value domain that is not a retained map: " + sk.nomi())
 		}
 	case analysis.IterViewSet:
 		if !irRetainedSetKind(sk) {
-			return no()
+			panic("iterCall: a Set source in the value domain that is not a retained set: " + sk.nomi())
 		}
 	}
 	result := listKindIn(bl.g, elem)
@@ -364,9 +367,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		return bl.iterGroupBy(t, src, elem, args.temps[1], args.kinds[1])
 	case "with_index":
 		pair := bl.g.tupleKind([]kind{kindInt, elem})
-		if !irRetainedTupleKind(pair) {
-			return no()
-		}
+		irMustHold(irRetainedTupleKind(pair), "with_index", pair)
 		k := seqKindIn(bl.g, pair)
 		return bl.iterPaired(t, ir.IterWithIndex, k, src), k, false, true
 	case "zip":
@@ -375,9 +376,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			return no()
 		}
 		pair := bl.g.tupleKind([]kind{elem, relem})
-		if !irRetainedTupleKind(pair) {
-			return no()
-		}
+		irMustHold(irRetainedTupleKind(pair), "zip", pair)
 		k := seqKindIn(bl.g, pair)
 		return bl.iterPaired(t, ir.IterZip, k, src, right), k, false, true
 	case "concat":
@@ -1090,4 +1089,15 @@ func sortOperands(direction ir.Temp, ops ...ir.Temp) []ir.Temp {
 		ops = append(ops, direction)
 	}
 	return ops
+}
+
+// irMustHold asserts what the value domain promises a stage that builds a
+// composite from the elements it moves (a pair, a chunk, a flattened list):
+// every element is a lowered value's, in the domain, and a retained tuple
+// or List holds any such value. A failure is a builder bug, not a program
+// the builder declines.
+func irMustHold(held bool, stage string, k kind) {
+	if !held {
+		panic("iterCall: " + stage + " builds " + k.nomi() + ", which the domain does not hold")
+	}
 }

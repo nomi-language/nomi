@@ -174,7 +174,9 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 	case "outcome":
 		result = bl.g.preludeInstanceOf(preludeSpecNamed("Outcome"), []kind{payload})
 		if !irRetainedValueKind(result) {
-			return no()
+			// payload is a task handle's, in irConcHandleKind's domain, and
+			// Outcome's payloads take every such value (irRetainedPreludePayload).
+			panic("taskCall: Task.outcome over " + payload.nomi() + " answers " + result.nomi() + ", outside the retained domain")
 		}
 	}
 	return bl.concHostEmit(t, "Task."+method, result, args.temps[0])

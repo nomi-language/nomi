@@ -1,6 +1,8 @@
 package irbuild
 
 import (
+	"strconv"
+
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -99,7 +101,10 @@ func (bl *irScalarBuilder) tupleItem(at ast.Node, subj ir.Temp, k kind, index in
 		k = k.def.inner
 	}
 	if !irRetainedTupleKind(k) || index < 0 || index >= len(k.comp.parts) {
-		return ir.NoTemp, kindInvalid, false
+		// Every caller reads an ordinal the checker typed as a tuple's
+		// item, off a lowered value: a tuple in the domain is a retained
+		// one, and the checker rejects an ordinal past its arity.
+		panic("tupleItem: item " + strconv.Itoa(index) + " of " + k.nomi() + ", which is no retained tuple of that arity")
 	}
 	part := k.comp.parts[index]
 	return bl.tupleProjection(at, subj, index, part), part, true

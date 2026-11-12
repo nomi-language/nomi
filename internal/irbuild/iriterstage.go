@@ -178,10 +178,11 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 			// A source of Strings, Ranges, Sets or Vectors: each element
 			// viewed as the Iter it is, then materialized.
 			view, ok := bl.sourceViewFunc(t, elem, inner)
-			k := listKindIn(bl.g, inner)
-			if !ok || !irHeldListKind(k) {
+			if !ok {
 				return no()
 			}
+			k := listKindIn(bl.g, inner)
+			irMustHold(irHeldListKind(k), "flatten", k)
 			flat := bl.iterAppend(t, ir.IterFlatMap, ir.IterOverSeq, seqKindIn(bl.g, inner), src, view)
 			return bl.iterAppend(t, ir.IterToList, ir.IterOverSeq, k, flat), k, true, true
 		}
@@ -190,9 +191,7 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		}
 		inner := elem.comp.parts[0]
 		k := listKindIn(bl.g, inner)
-		if !irHeldListKind(k) {
-			return no()
-		}
+		irMustHold(irHeldListKind(k), "flatten", k)
 		switch {
 		case elem.tag == tagList:
 			return bl.iterAppend(t, ir.IterFlattenList, ir.IterOverSeq, k, src), k, true, true
@@ -202,9 +201,7 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		return no()
 	case "chunks", "chunk_by":
 		chunk := listKindIn(bl.g, elem)
-		if !irHeldListKind(chunk) {
-			return no()
-		}
+		irMustHold(irHeldListKind(chunk), method, chunk)
 		k := seqKindIn(bl.g, chunk)
 		if method == "chunks" {
 			if args.kinds[1] != kindInt {

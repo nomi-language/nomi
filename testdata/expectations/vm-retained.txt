@@ -322,6 +322,7 @@
 06-collections/any_value_in_a_container_test.nomi:OnUnit.inspect	ran
 06-collections/any_value_in_a_container_test.nomi:Pt.inspect	ran
 06-collections/any_value_in_a_container_test.nomi:Slot.inspect	ran
+06-collections/any_value_in_a_container_test.nomi:shown	ran
 06-collections/contains_test.nomi:Tag.equal	ran
 06-collections/contains_test.nomi:Tag.inspect	ran
 06-collections/contains_test.nomi:all_present	ran

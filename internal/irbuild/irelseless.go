@@ -43,8 +43,6 @@ const (
 	// the Maybe enters, `ToHtml` in an `Html` literal's slot), so t is
 	// lowered as a Maybe value and that value enters the result.
 	elselessValue
-	// elselessDeclined: the Maybe has no kind here.
-	elselessDeclined
 )
 
 // enterElseless is how ifRegion lowers t under sig, and for elselessArms
@@ -68,8 +66,10 @@ func (bl *irScalarBuilder) enterElseless(t *ast.If, sig irFuncSig) (irFuncSig, i
 		return sig, elselessValue
 	}
 	if !irMaybeKind(maybe) || len(maybe.def.preludeArgs) != 1 {
-		bl.g.dc.note("an `if` without `else` whose value is not a Maybe here: " + maybe.nomi())
-		return sig, elselessDeclined
+		// The checker types an `if` without `else` that is no statement as
+		// a Maybe (elselessType), and closes it; a declared result that is
+		// not a Maybe took the elselessValue route above.
+		panic("enterElseless: the checker's Maybe for an `if` without `else` projects to " + maybe.nomi())
 	}
 	// The prelude's Maybe, whose None the missing `else` writes.
 	es := &irElseless{head: t, maybe: maybe, none: maybe.def.variant("None"), links: map[*ast.If]bool{}}
@@ -94,9 +94,13 @@ func (bl *irScalarBuilder) elselessAsValue(t *ast.If, sig irFuncSig) (kind, bool
 		return kindInvalid, false
 	}
 	have := k
-	if val, k, ok = bl.coerceEmpty(t, val, k, sig.result); !ok || k != sig.result {
-		bl.g.dc.note("an `if` without `else` whose " + have.nomi() + " does not enter " + sig.result.nomi())
+	if val, k, ok = bl.coerceEmpty(t, val, k, sig.result); !ok {
 		return kindInvalid, false
+	}
+	if k != sig.result {
+		// The checker accepted the Maybe entering the result, an interface
+		// it implements; coerceEmpty boxes it as that interface's value.
+		panic("elselessAsValue: an `if` without `else` of " + have.nomi() + " entered " + sig.result.nomi() + " as " + k.nomi())
 	}
 	bl.resultCopy(t, val)
 	return k, true

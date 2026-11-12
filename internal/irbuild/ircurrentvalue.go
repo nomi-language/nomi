@@ -109,7 +109,9 @@ func (bl *irScalarBuilder) captureCurrent(t *ast.CurrentValue) (ir.Temp, kind, b
 		return u.Dst(), kindUnit, true, true
 	}
 	if !irCallableValueKind(k) {
-		return ir.NoTemp, kindInvalid, false, false
+		// The enclosing builder's `..` is a field's current value, of a
+		// field kind a lowerable struct holds, Unit handled above.
+		panic("captureCurrent: a current value of kind " + k.nomi() + ", outside the callable domain")
 	}
 	dst := bl.g.irAddParam(bl.f, bl.sh.localSym(".."+strconv.Itoa(t.Line)+":"+strconv.Itoa(t.Col)), k)
 	bl.captures = append(bl.captures, src)

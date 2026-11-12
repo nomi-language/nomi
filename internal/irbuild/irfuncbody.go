@@ -2417,10 +2417,7 @@ func (bl *irScalarBuilder) exitReturn(n ast.Node) {
 // ifRegion leaves its join open for the caller's return or enclosing jump.
 func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	sig, mode := bl.enterElseless(t, sig)
-	switch mode {
-	case elselessDeclined:
-		return kindInvalid, false
-	case elselessValue:
+	if mode == elselessValue {
 		return bl.elselessAsValue(t, sig)
 	}
 	sig = unitElselessSig(t, sig)
