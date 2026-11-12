@@ -650,27 +650,27 @@ b	irScalarBuilder.stdModuleIfaceCall | false | decl == nil ¦¦ decl.Kind != ana
 d	irScalarBuilder.stdModuleIfaceCall | false | !args.ok ¦¦ len(args.kinds) == 0#1	irqualcall.go:1901	-	args.ok is false only when an operand declines on its own; every function of a std interface a file may shadow (DateParts, TimeParts, Anchored, ToJson, FromJson, Assertable) takes a parameter; not found
 d	irScalarBuilder.stdModuleIfaceCall | false | plan == nil#1	irqualcall.go:1920	-	the gap it held (a std interface's impl beside a local interface of its name) lowers (TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName); std and program receivers, a function value and a local struct of the name all find a plan; a generic or existential receiver beside a local interface of the name is refused by the checker first, which resolves `calendar.DateParts` in a type to the local interface
 a	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:2020	irbuild	
-b	irScalarBuilder.rangeMake | false | t.Start == nil ¦¦ t.End == nil#1	irrange.go:22	-	parser/checker: `3..` gets a Unit end and is rejected ("range endpoints must have the same type"); no open-start syntax
-a	irScalarBuilder.rangeMake | false | !ok ¦¦ ek != elem#1	irrange.go:30	irbuild	checker requires both endpoints of one type
-d	irScalarBuilder.rangeMake | false | !irRetainedRangeKind(k)#1	irrange.go:34	-	domain guard the value domain's entry does not imply (irbuild package doc, "Declines"): it tests a kind the checker's types project to (project, typeOf), which no entry holds, a kind built from operands (a pair, a chunk, a map), or a predicate narrower than irValueDomainKind. No program found that reaches this one
-a	irScalarBuilder.rangeCall | false | !args.ok ¦¦ len(args.kinds) == 0 ¦¦ !irRetainedRangeKind(args.kinds[0])#1	irrange.go:53	irbuild	
-b	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#1	irrange.go:59	-	checker types Range.bounded?(r) with one argument
-b	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#2	irrange.go:71	-	std's Range Debug and Display functions take one argument; another count is the checker's arity error
-b	irScalarBuilder.rangeCall | false | len(args.kinds) != 2 ¦¦ args.kinds[1] != elem#1	irrange.go:81	-	checker types Range.contains?(r, n: T)
-d	irScalarBuilder.rangeCall | false | unguarded#1	irrange.go:96	-	gapCRangeToString's reproducer (reason: qualified call, Type.method: Range.to_string) lowers now without reaching it; no other program reaching it found
-b	irScalarBuilder.rangeFrom | false | !args.ok ¦¦ len(args.kinds) != want ¦¦ (want == 1 && args.kinds[0] != kindInt)#1	irrange.go:110	-	checker types Range.from(n: Int) and Range.naturals()
-b	irScalarBuilder.rangeFrom | false | !irRetainedRangeKind(k)#1	irrange.go:114	-	Range<Int> is always a retained range kind
-b	irScalarBuilder.rangeStructLit | false | len(t.Fields) != 3#1	irrange.go:139	-	std-only fence: Range is an opaque struct, its literal lowers only in std/ranges, whose two bodies have three fields
-b	irScalarBuilder.rangeStructLit | false | !bare ¦¦ name != "None"#1	irrange.go:148	-	std-only fence: std/ranges' Range.from/naturals write `end: None`
-b	irScalarBuilder.rangeStructLit | false | !bare ¦¦ name != "False"#1	irrange.go:152	-	std-only fence: std/ranges' bodies write `inclusive: False`
-b	irScalarBuilder.rangeStructLit | false | unguarded#1	irrange.go:155	-	std-only fence: std/ranges' bodies name only start/end/inclusive
-b	irScalarBuilder.rangeStructLit | false | start == nil#1	irrange.go:159	-	std-only fence: std/ranges' bodies set start
-b	irScalarBuilder.rangeStructLit | false | !ok ¦¦ k != kindInt#1	irrange.go:163	-	std-only fence: std/ranges' start is an Int (n or 0)
-b	irScalarBuilder.rangeStructLit | false | !irRetainedRangeKind(rk)#1	irrange.go:167	-	std-only fence: Range<Int> is always retained
-b	irScalarBuilder.rangeStepBy | false | len(args.kinds) != 2 ¦¦ !irRetainedValueKind(args.kinds[1])#1	irrange.go:182	-	checker requires T: Steppable<S>; std impls step Int/Decimal/Codepoint by retained kinds, Float is rejected
-b	irScalarBuilder.elemStepper | false | !shared#1	irrange.go:229	-	a program Steppable impl takes the impl branch first (user struct Range.step_by lowers); std Steppable elements Int, Decimal, Codepoint have a shared Maybe
-b	irScalarBuilder.elemStepper | false | step == nil ¦¦ step.irBody == nil#1	irrange.go:233	-	std's Steppable.step_by bodies exist for Int, Decimal and Codepoint
-d	irScalarBuilder.discreteRef | false | f == nil ¦¦ f.irBody == nil#1	irrange.go:288	-	std's Discrete function at the element kind; nil only when std's instance did not lower (its own declines)
+b	irScalarBuilder.rangeMake | false | t.Start == nil ¦¦ t.End == nil#1	irrange.go:27	-	parser/checker: `3..` gets a Unit end and is rejected ("range endpoints must have the same type"); no open-start syntax
+a	irScalarBuilder.rangeMake | false | !ok ¦¦ ek != elem#1	irrange.go:35	irbuild	checker requires both endpoints of one type
+d	irScalarBuilder.rangeMake | false | !irRetainedRangeKind(k)#1	irrange.go:39	-	reached by `(1, 2)..(3, 4)`, `[1]..[2]` and `Vector[1]..Vector[2]` until a Range over a tuple, List or Vector lowered (tests/04-scalars-and-text/ranges_test.nomi); every Comparable endpoint tried now lowers (scalars, Decimal, Codepoint, nested tuples, List, Vector). Decided by proving each kind the checker gives Comparable projects into irRetainedRangeKind
+a	irScalarBuilder.rangeCall | false | !args.ok ¦¦ len(args.kinds) == 0 ¦¦ !irRetainedRangeKind(args.kinds[0])#1	irrange.go:65	irbuild	
+b	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#1	irrange.go:71	-	checker types Range.bounded?(r) with one argument
+b	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#2	irrange.go:83	-	std's Range Debug and Display functions take one argument; another count is the checker's arity error
+b	irScalarBuilder.rangeCall | false | len(args.kinds) != 2 ¦¦ args.kinds[1] != elem#1	irrange.go:93	-	checker types Range.contains?(r, n: T)
+d	irScalarBuilder.rangeCall | false | unguarded#1	irrange.go:108	-	gapCRangeToString's reproducer (reason: qualified call, Type.method: Range.to_string) lowers now without reaching it; no other program reaching it found
+b	irScalarBuilder.rangeFrom | false | !args.ok ¦¦ len(args.kinds) != want ¦¦ (want == 1 && args.kinds[0] != kindInt)#1	irrange.go:122	-	checker types Range.from(n: Int) and Range.naturals()
+b	irScalarBuilder.rangeFrom | false | !irRetainedRangeKind(k)#1	irrange.go:126	-	Range<Int> is always a retained range kind
+b	irScalarBuilder.rangeStructLit | false | len(t.Fields) != 3#1	irrange.go:151	-	std-only fence: Range is an opaque struct, its literal lowers only in std/ranges, whose two bodies have three fields
+b	irScalarBuilder.rangeStructLit | false | !bare ¦¦ name != "None"#1	irrange.go:160	-	std-only fence: std/ranges' Range.from/naturals write `end: None`
+b	irScalarBuilder.rangeStructLit | false | !bare ¦¦ name != "False"#1	irrange.go:164	-	std-only fence: std/ranges' bodies write `inclusive: False`
+b	irScalarBuilder.rangeStructLit | false | unguarded#1	irrange.go:167	-	std-only fence: std/ranges' bodies name only start/end/inclusive
+b	irScalarBuilder.rangeStructLit | false | start == nil#1	irrange.go:171	-	std-only fence: std/ranges' bodies set start
+b	irScalarBuilder.rangeStructLit | false | !ok ¦¦ k != kindInt#1	irrange.go:175	-	std-only fence: std/ranges' start is an Int (n or 0)
+b	irScalarBuilder.rangeStructLit | false | !irRetainedRangeKind(rk)#1	irrange.go:179	-	std-only fence: Range<Int> is always retained
+b	irScalarBuilder.rangeStepBy | false | len(args.kinds) != 2 ¦¦ !irRetainedValueKind(args.kinds[1])#1	irrange.go:194	-	checker requires T: Steppable<S>; std impls step Int/Decimal/Codepoint by retained kinds, Float is rejected
+b	irScalarBuilder.elemStepper | false | !shared#1	irrange.go:241	-	a program Steppable impl takes the impl branch first (user struct Range.step_by lowers); std Steppable elements Int, Decimal, Codepoint have a shared Maybe
+b	irScalarBuilder.elemStepper | false | step == nil ¦¦ step.irBody == nil#1	irrange.go:245	-	std's Steppable.step_by bodies exist for Int, Decimal and Codepoint
+d	irScalarBuilder.discreteRef | false | f == nil ¦¦ f.irBody == nil#1	irrange.go:300	-	std's Discrete function at the element kind; nil only when std's instance did not lower (its own declines)
 d	irScalarBuilder.readerFromChunks | false | bl.rowsUnrecorded(t) ¦¦ namedArgNode(t.Args) != nil ¦¦ len(t.Args) != 1#1	irreader.go:17	-	Reader.from_chunks takes one argument (another count is the checker's arity error); a named argument or an unrecorded assertion row is the remaining case, not found
 a	irScalarBuilder.readerFromChunks | false | !args.ok#1	irreader.go:21	irbuild	propagation: the argument's own decline
 b	irScalarBuilder.readerFromChunks | false | elem != want#1	irreader.go:32	-	the checker types from_chunks' argument as an Iter of String or Bytes, the reader's element

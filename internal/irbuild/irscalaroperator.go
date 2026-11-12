@@ -204,11 +204,29 @@ func (bl *irScalarBuilder) structuralHashCall(t *ast.Call, args irQualArgs, owne
 	return c.Dst(), true
 }
 
-// irScalarRangeKind reports a Range over an Int, a Float or a String: its
-// fields are scalars and a Maybe of one, so the VM compares and hashes it as
-// a container by content (compareOperands), which is what std's Range,
-// declaring no Equatable or Hashable impl, means by either.
+// irScalarRangeKind reports a Range over an Int, a Float or a String, or a
+// tuple or List of them: its fields are such values and a Maybe of one, so
+// the VM compares and hashes it as a container by content
+// (compareOperands), which is what std's Range, declaring no Equatable or
+// Hashable impl, means by either.
 func irScalarRangeKind(k kind) bool {
 	elem, isRange := rangeElem(k)
-	return isRange && irRetainedRangeKind(k) && (elem == kindInt || elem == kindFloat || elem == kindString)
+	return isRange && irRetainedRangeKind(k) && irScalarRangeElem(elem)
+}
+
+// irScalarRangeElem is an Int, a Float or a String, or a tuple or non-empty
+// List built of them.
+func irScalarRangeElem(elem kind) bool {
+	switch {
+	case elem == kindInt || elem == kindFloat || elem == kindString:
+		return true
+	case (elem.tag == tagTuple || elem.tag == tagList) && elem.comp != nil && len(elem.comp.parts) > 0:
+		for _, p := range elem.comp.parts {
+			if !irScalarRangeElem(p) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }

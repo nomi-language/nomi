@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 729
-declared-cases 4082
+declared-cases 4083
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -816,8 +816,8 @@ T test result: ok. 6 passed, 0 failed
 T
 C 04-scalars-and-text/ranges_test.nomi
 E 0
-N 9
-H 4eb0a75f5e13c3f789176834b12ea7e4536400e7a909566ae0667c1b7c97f26c
+N 10
+H 4ed1118dd2c8923915e2d2637252e56a0354dc878b0527f4593b753516bb44b4
 T ok <root>/tests/04-scalars-and-text/ranges_test.nomi :: integer range literals materialize their bounds
 T ok <root>/tests/04-scalars-and-text/ranges_test.nomi :: unbounded integer ranges are bounded by iterator adapters
 T ok <root>/tests/04-scalars-and-text/ranges_test.nomi :: reversed bounded ranges are empty
@@ -827,7 +827,8 @@ T ok <root>/tests/04-scalars-and-text/ranges_test.nomi :: range containment resp
 T ok <root>/tests/04-scalars-and-text/ranges_test.nomi :: string and float ranges can be queried for containment
 T ok <root>/tests/04-scalars-and-text/ranges_test.nomi :: bounded range predicate distinguishes bounded and unbounded ranges
 T ok <root>/tests/04-scalars-and-text/ranges_test.nomi :: ranges compose with iterator pipelines
-T test result: ok. 9 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/ranges_test.nomi :: a range over tuples, lists or vectors bounds them lexicographically
+T test result: ok. 10 passed, 0 failed
 T
 C 04-scalars-and-text/strings_test.nomi
 E 0

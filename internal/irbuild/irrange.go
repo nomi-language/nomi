@@ -5,9 +5,14 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
+// irRetainedRangeKind is a Range over any element the checker can make one
+// of (a `Comparable` type, spec §3): a scalar, a Decimal, a distinct, a
+// declared struct or enum, or a tuple, List or Vector of comparable parts.
 func irRetainedRangeKind(k kind) bool {
 	elem, ok := rangeElem(k)
-	return ok && (elem == kindInt || elem == kindFloat || elem == kindString || elem == kindBool || isDecimalKind(elem) || irRangeDistinctElem(elem) || irNominalElemKind(elem))
+	return ok && (elem == kindInt || elem == kindFloat || elem == kindString || elem == kindBool || isDecimalKind(elem) || irRangeDistinctElem(elem) || irNominalElemKind(elem) ||
+		irRetainedTupleKind(elem) || (elem.tag == tagList && elem != kindEmptyList && irRetainedListKind(elem)) ||
+		(elem != kindEmptyVector && irRetainedVectorKind(elem)))
 }
 
 // irRangeDistinctElem is a wrapping distinct element, such as Codepoint, whose
@@ -33,7 +38,14 @@ func (bl *irScalarBuilder) rangeMake(t *ast.RangeLit) (ir.Temp, kind, bool, bool
 	if !irRetainedRangeKind(k) {
 		return no()
 	}
-	if elem != kindFloat {
+	if _, vector := vectorElem(elem); elem.tag == tagTuple || vector {
+		// A tuple orders lexicographically (irtuplecompare.go) and a
+		// Vector by std's instance, the comparator Range.contains builds
+		// (sortComparator).
+		if _, _, _, ok := bl.sortComparator(elem); !ok {
+			return no()
+		}
+	} else if elem != kindFloat {
 		if ok := bl.g.rangeOrders(elem, t); !ok {
 			return no()
 		}
