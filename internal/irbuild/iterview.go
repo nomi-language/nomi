@@ -292,21 +292,29 @@ func (bl *irScalarBuilder) viewAs(at ast.Node, src ir.Temp, sk kind, vs viewSour
 		if v, ok := converted(); ok {
 			return v, true
 		}
+		// sk is a lowered value, so its element is in the domain and a
+		// Vector holds it.
 		erased := irExistentialKind(elem) && bl.g.irErases(elem, vs.elem)
-		if (vs.elem != elem && !erased) || !(irRetainedVectorKind(sk) || irCallableValueKind(vs.elem)) {
+		if vs.elem != elem && !erased {
 			return ir.NoTemp, false
 		}
 		return view(ir.IterOverVector, src), true
 	case analysis.IterViewMap:
-		if vs.elem != elem || !irRetainedMapKind(sk) || !irRetainedTupleKind(vs.elem) {
-			return ir.NoTemp, false
+		if vs.elem == elem {
+			return bl.mapView(at, src, sk, vs.elem), true
 		}
-		return bl.mapView(at, src, sk, vs.elem), true
+		if bl.erasesUnboxed(elem, vs.elem) {
+			// `count({1 => 2})` into an `Iter<Display>`: each `(K, V)`
+			// pair is already the interface's value, as a list's element
+			// is.
+			return view(ir.IterOverMap, src), true
+		}
+		return converted()
 	case analysis.IterViewSet:
 		if v, ok := converted(); ok {
 			return v, true
 		}
-		if !irRetainedSetKind(sk) || vs.elem != elem {
+		if vs.elem != elem {
 			return ir.NoTemp, false
 		}
 		return view(ir.IterOverSet, src), true

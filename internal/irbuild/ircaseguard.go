@@ -28,7 +28,7 @@ func (bl *irScalarBuilder) caseArmTest(t ast.Node, br *ast.CaseBranch, adHoc boo
 	_, wildcard := br.Pattern.(*ast.WildcardPattern)
 	wildcard = wildcard || (!adHoc && irSingletonPattern(br.Pattern, sk))
 	ident, _ := br.Pattern.(*ast.IdentPattern)
-	if adHoc || !irRetainedValueKind(sk) {
+	if adHoc {
 		ident = nil
 	}
 	tupleFallback := !adHoc && tupleCaseIrrefutable(br.Pattern, sk)

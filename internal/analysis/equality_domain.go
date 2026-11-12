@@ -121,6 +121,11 @@ func noEqualityPartWith(t Type, hasImpl func(Type) bool, seen map[Type]bool) (Ty
 			}
 		}
 	case *DistinctType:
+		// A type argument first, as for a struct: std's `Vector<T>` has
+		// its own `impl Equatable`, which compares its elements.
+		if part, ok := among(ty.TypeArgs); ok {
+			return part, true
+		}
 		if hasImpl(ty) {
 			return nil, false
 		}
@@ -214,13 +219,23 @@ func (c *checker) rejectKeyWithoutEquality(node ast.Node, ty Type) Type {
 		return ty
 	}
 	report := keyWithoutEqualityReport{body: c.currentFnDecl, coll: coll.String()}
-	if c.keyWithoutEqualityReported[report] {
+	if i, seen := c.keyWithoutEqualityReported[report]; seen && i < len(c.errors) && c.errors[i].Message == c.keyWithoutEqualityMessage(coll, key, part) {
+		// Reported, and still among the errors: a speculative check that
+		// reported it and then dropped its errors reports it again.
 		return ty
 	}
 	if c.keyWithoutEqualityReported == nil {
-		c.keyWithoutEqualityReported = map[keyWithoutEqualityReport]bool{}
+		c.keyWithoutEqualityReported = map[keyWithoutEqualityReport]int{}
 	}
-	c.keyWithoutEqualityReported[report] = true
+	c.keyWithoutEqualityReported[report] = len(c.errors)
+	line, col := nodeLineCol(node)
+	c.addError(line, col, c.keyWithoutEqualityMessage(coll, key, part))
+	return ty
+}
+
+// keyWithoutEqualityMessage is the diagnostic for a Set or Map coll whose
+// element or key, key, holds part, a value with no equality.
+func (c *checker) keyWithoutEqualityMessage(coll, key, part Type) string {
 	role := "a Map key"
 	if isStdSetType(coll) {
 		role = "a Set element"
@@ -234,9 +249,7 @@ func (c *checker) rejectKeyWithoutEquality(node ast.Node, ty Type) Type {
 	if part != key {
 		msg = fmt.Sprintf("`%s` cannot be %s: it holds `%s`, and %s has no equality or hashing%s", key, role, part, what, fix)
 	}
-	line, col := nodeLineCol(node)
-	c.addError(line, col, msg)
-	return ty
+	return msg
 }
 
 // keyWithoutEquality answers the first Set or Map within t whose element or
@@ -263,6 +276,8 @@ func (c *checker) keyWithoutEquality(t Type, seen map[Type]bool) (coll, key, par
 		}
 		inner = ty.TypeArgs
 	case *EnumType:
+		inner = ty.TypeArgs
+	case *DistinctType:
 		inner = ty.TypeArgs
 	case *ListType:
 		inner = []Type{ty.Elem}

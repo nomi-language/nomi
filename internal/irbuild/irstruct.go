@@ -421,15 +421,15 @@ func irFuncFieldKind(k kind, outer []*typeDef) bool {
 			}
 			return true
 		}
-		return irCallableValueKind(p)
+		// Unit among them: `(Unit) -> Unit` takes the one value.
+		return irCallOperandKind(p)
 	}
 	for _, p := range funcParams(k) {
 		if !ok(p) {
 			return false
 		}
 	}
-	r := funcResult(k)
-	return r == kindUnit || ok(r)
+	return ok(funcResult(k))
 }
 
 // irUserStructFieldKind widens a user struct's field domain past
@@ -614,10 +614,10 @@ func irRetainedValueKind(k kind) bool {
 	// values of every kind, and each operation over one checks the element
 	// kinds it reads itself.
 	if k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1 {
-		return irCallableValueKind(k.comp.parts[0])
+		return k.comp.parts[0] == kindUnit || irCallableValueKind(k.comp.parts[0])
 	}
 	if elem, vector := vectorElem(k); vector {
-		return irCallableValueKind(elem)
+		return elem == kindUnit || irCallableValueKind(elem)
 	}
 	return k.tag == tagNamed && (irRetainedStructKind(k.def) || irRetainedEnumKind(k.def) || irCompositeDistinct(k.def))
 }

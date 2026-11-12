@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 725
-declared-cases 4061
+records 727
+declared-cases 4073
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -990,6 +990,21 @@ T ok <root>/tests/05-calendar-and-time/times_test.nomi :: times sort chronologic
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time construction rejects invalid components
 T test result: ok. 6 passed, 0 failed
 T
+C 06-collections/any_value_in_a_container_test.nomi
+E 0
+N 9
+H dd3b1859214732b91f647811c0826c30f3ef1e876a095c2c0051a6ca282c7bfa
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: Unit in a Vector, an Iter and a zip
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a list pattern over lists of any element
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: map values of any kind
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: channel halves in containers
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a Map entering an Iter of interface values
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a Context in a Maybe and a task's outcome
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a field of a function over Unit
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: Debug of a tuple holding a List of functions
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: interface values in tasks and channels
+T test result: ok. 9 passed, 0 failed
+T
 C 06-collections/contains_test.nomi
 E 0
 N 11
@@ -1406,6 +1421,15 @@ T ok <root>/tests/08-pattern-matching/binding_else_test.nomi :: continue in a ca
 T ok <root>/tests/08-pattern-matching/binding_else_test.nomi :: an else in a test body
 T ok <root>/tests/08-pattern-matching/binding_else_test.nomi :: an else arm's return ends the case
 T test result: ok. 10 passed, 0 failed
+T
+C 08-pattern-matching/case_over_any_value_test.nomi
+E 0
+N 3
+H c4952889e5e74c9b7922e932dca715d944d94c18064f9018554e507116cbf5e1
+T ok <root>/tests/08-pattern-matching/case_over_any_value_test.nomi :: a name matches a function
+T ok <root>/tests/08-pattern-matching/case_over_any_value_test.nomi :: a guard over an Iter
+T ok <root>/tests/08-pattern-matching/case_over_any_value_test.nomi :: an interface value and a marker
+T test result: ok. 3 passed, 0 failed
 T
 C 08-pattern-matching/case_patterns_test.nomi
 E 0

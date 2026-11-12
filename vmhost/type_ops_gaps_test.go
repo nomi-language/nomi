@@ -36,50 +36,6 @@ const toRegexLit = "Regex`a+b`"
 // same change.
 var knownTypeOpGaps = []typeOpGap{
 	{
-		name: "a Set or Map key of Regex values declines", kind: "declines",
-		fix:    "irbuild: a Regex as a Set element and a Map key (irMapKeyKind), and a list literal of Regex values; rt already compares and hashes one by its pattern",
-		cells:  regexp.MustCompile(`^regex × (set|named set|map key|Iter.to_set)$`),
-		detail: regexp.MustCompile("retained value domain: Set<Regex>|a ListLit|a MapLit|Type.method: Iter.to_set"),
-		src:    "import\n    std::io\n    std::regex.Regex\nend\n\nfn main()\n    m = {" + toRegexLit + " => 1}\n    io.inspect(m)\nend\n",
-	},
-	{
-		name: "Vector<Unit> declines", kind: "declines",
-		fix:    "irbuild: Vector<Unit> in the value domain, as List<Unit> is",
-		cells:  regexp.MustCompile(`^unit × (vector|Iter.to_list of vector)$`),
-		detail: regexp.MustCompile(`outside the (retained )?value domain: Vector<Unit>`),
-		src: `import std::io
-
-fn main()
-    xs: Vector<Unit> = [Unit]
-    io.inspect(xs)
-end
-`,
-	},
-	{
-		name: "a Vector of a host type's values declines", kind: "declines",
-		fix:    "irbuild: a Vector literal of Sender, Receiver or Regex values",
-		cells:  regexp.MustCompile(`^(sender|receiver|regex) × (vector|Iter.to_list of vector)$`),
-		detail: regexp.MustCompile(`a ListLit`),
-		src:    "import\n    std::io\n    std::regex.Regex\nend\n\nfn main()\n    xs = Vector[" + toRegexLit + "]\n    io.inspect(xs)\nend\n",
-	},
-	{
-		name: "a Sender or Receiver in a std container or an enum payload", kind: "declines",
-		fix:    "irbuild: a channel half as a type argument (Maybe, Result, List, Map, Channel, a user enum's payload)",
-		cells:  regexp.MustCompile(`^(sender|receiver) × `),
-		detail: regexp.MustCompile(`(Sender|Receiver)<Int>|a type name in value position: (Some|Ok)|a ListLit|a MapLit|Type.method: (Receiver.receive|Wrap.Has|Iter.find)|retained value domain: Wrap`),
-		src: `import
-    std::io
-    std::channels.Channel
-end
-
-fn main()
-    ch = Channel.buffered<Int>(1)
-    m = Some(ch.sender)
-    io.print("${m is Some(_)}")
-end
-`,
-	},
-	{
 		name: "== on a std stream or connection handle", kind: "should reject",
 		fix: "checker, after a language decision: the checker says Reader is not Equatable (`Equatable.equal(r, r)` and `Hashable.hash(r)` are rejected) " +
 			"yet `==` and a Set element or Map key accept one, since noEqualityPart's handles to running state are Task, Sender, Receiver, " +
@@ -94,58 +50,6 @@ end
 fn main()
     r = Reader.from_text("x")
     io.print("${[r] == [r]}")
-end
-`,
-	},
-	{
-		name: "a Vector or Map value of Readers declines", kind: "declines",
-		fix:    "irbuild: a std stream handle in a Vector or as a Map value, as in a List",
-		cells:  regexp.MustCompile(`^reader × (vector|map value|Iter.to_list of vector|Map.put)$`),
-		detail: regexp.MustCompile(`a ListLit|a MapLit|retained value domain: Map<String, Reader>`),
-		src: `import
-    std::io
-    std::io.Reader
-end
-
-fn main()
-    m = {"k" => Reader.from_text("x")}
-    io.print("${Map.size(m)}")
-end
-`,
-	},
-	{
-		name: "a channel of interface values", kind: "declines",
-		fix:    "irbuild: an interface value as a channel's element (irConcHandleKind's payload, as Task<Display> needs); channelCall then boxes what is sent",
-		cells:  regexp.MustCompile(`^(display value|user interface value) × (channel|channel across tasks)$`),
-		detail: regexp.MustCompile(`Type.method: Channel.buffered`),
-		src: `import
-    std::io
-    std::channels.{Channel, Receiver, Sender}
-end
-
-fn main()
-    ch = Channel.buffered<Display>(1)
-    _ = Sender.send(ch.sender, 7)
-    io.print(Display.to_string(Receiver.receive(ch.receiver)!))
-end
-`,
-	},
-	{
-		name: "a task whose result is an interface value", kind: "declines",
-		fix:    "irbuild: Task<Display> in the value domain",
-		cells:  regexp.MustCompile(`^(display value|user interface value) × task result$`),
-		detail: regexp.MustCompile(`outside the value domain: Task<(Display|Named)>`),
-		src: `import
-    std::io
-    std::tasks.Task
-end
-
-fn main()
-    d = concurrent
-        t = Task.spawn(fn -> (7 as Display))
-        Task.await(t)
-    end
-    io.print(Display.to_string(d))
 end
 `,
 	},

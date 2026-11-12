@@ -242,7 +242,7 @@ func (bl *irScalarBuilder) patternValueTestNode(pat ast.Node, value ir.Temp, k k
 				}
 				return bl.enumCaseTest(p, value, k, arm, next)
 			}
-			if !irRetainedListKind(k) && !irListTransportKind(k) {
+			if !irCaseListKind(k) {
 				return false
 			}
 			return bl.listCaseTest(p, value, k, arm, next)

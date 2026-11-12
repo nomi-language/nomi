@@ -47,6 +47,7 @@
 05-calendar-and-time/naive_datetime_test.nomi
 05-calendar-and-time/offset_datetime_test.nomi
 05-calendar-and-time/times_test.nomi
+06-collections/any_value_in_a_container_test.nomi
 06-collections/contains_test.nomi
 06-collections/in_test.nomi
 06-collections/lists_test.nomi
@@ -65,6 +66,7 @@
 07-structs-and-enums/vector_trees_test.nomi
 08-pattern-matching/as_patterns_test.nomi
 08-pattern-matching/binding_else_test.nomi
+08-pattern-matching/case_over_any_value_test.nomi
 08-pattern-matching/case_patterns_test.nomi
 08-pattern-matching/compound_patterns_test.nomi
 08-pattern-matching/distinct_sub_patterns_test.nomi

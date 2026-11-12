@@ -205,10 +205,15 @@
 // predicate narrower than the domain (irRetainedTupleKind,
 // irListTransportKind, irRetainedSetKind). A marker, std's own
 // (`ChannelClosed`) among them, is a retained leaf (irRetainedMarker), so
-// it passes each of those as any leaf does. A stage that builds a List
-// from the elements it moves (a chunk, a flattened list) asks
-// irHeldListKind, which holds a List of any value the callable domain
-// holds, an Iter among them.
+// it passes each of those as any leaf does. A container that only carries
+// its elements holds any value of the domain, Unit included: a List or
+// Vector element (irRetainedValueKind), a Map value (irMapValueKind), an
+// `Iter<Unit>` (irSeqKindOf), a channel or a task's payload
+// (irConcHandleKind), a Maybe's or Result's payload
+// (irRetainedPreludePayload), a list pattern's subject (irCaseListKind) and
+// a Vector literal's items. What reads an element (equality, hashing,
+// Debug) keeps its own check. A stage that builds a List from the elements
+// it moves (a chunk, a flattened list) asks irHeldListKind.
 //
 // A test about how a blocked program is reported blocks on a planted
 // decline, a call to `planted_decline` that [PlantDeclineForTest] makes the

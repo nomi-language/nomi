@@ -2417,10 +2417,7 @@ func (bl *irScalarBuilder) exitReturn(n ast.Node) {
 // ifRegion leaves its join open for the caller's return or enclosing jump.
 func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	sig, mode := bl.enterElseless(t, sig)
-	switch mode {
-	case elselessDeclined:
-		return kindInvalid, false
-	case elselessValue:
+	if mode == elselessValue {
 		return bl.elselessAsValue(t, sig)
 	}
 	sig = unitElselessSig(t, sig)
@@ -2822,12 +2819,12 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 	var sk kind
 	if !adHoc {
 		var ok bool
+		// The scrutinee is a lowered value, of any kind in the domain: a
+		// name or `_` matches it whatever it is (a function, an Iter, an
+		// interface value, a marker), and a refutable pattern declines in
+		// casePatternTest when its test does not lower.
 		subj, sk, _, ok = bl.lower(t.Value)
-		if !ok || (sk != kindInt && sk != kindString && sk != kindBool && sk != kindUnit && !irLiteralCaseKind(sk, bl) &&
-			(!irRetainedTupleKind(sk) && !irCaseListKind(sk) && !irVectorCaseKind(sk) && !irSetCaseKind(sk) && !(sk.tag == tagNamed && irRetainedEnumKind(sk.def)) && !(sk.tag == tagMap && irRetainedMapKind(sk)) && !irNominalCaseKind(sk))) {
-			if ok {
-				bl.g.dc.note("a tail `case` scrutinee outside retained literal-pattern kinds: " + sk.nomi())
-			}
+		if !ok {
 			return kindInvalid, false
 		}
 		if !irHeldValue(bl.f, subj, bl.sides) {
@@ -3284,7 +3281,7 @@ func irCaseListKind(k kind) bool {
 	if irRetainedListKind(k) || irListTransportKind(k) {
 		return true
 	}
-	return k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1 && irCallableValueKind(k.comp.parts[0])
+	return k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1 && irCallOperandKind(k.comp.parts[0])
 }
 
 func irLiteralCaseKind(k kind, bl *irScalarBuilder) bool {
