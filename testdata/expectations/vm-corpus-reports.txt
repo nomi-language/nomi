@@ -49,6 +49,7 @@
 05-calendar-and-time/times_test.nomi
 06-collections/any_value_in_a_container_test.nomi
 06-collections/contains_test.nomi
+06-collections/empty_literal_ordering_test.nomi
 06-collections/in_test.nomi
 06-collections/lists_test.nomi
 06-collections/maps_test.nomi

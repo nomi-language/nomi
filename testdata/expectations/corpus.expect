@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 729
-declared-cases 4082
+records 730
+declared-cases 4086
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1021,6 +1021,16 @@ T ok <root>/tests/06-collections/contains_test.nomi :: Iter.contains scans any i
 T ok <root>/tests/06-collections/contains_test.nomi :: Contains is the one interface the collections share
 T ok <root>/tests/06-collections/contains_test.nomi :: a bound takes any collection that implements Contains
 T test result: ok. 11 passed, 0 failed
+T
+C 06-collections/empty_literal_ordering_test.nomi
+E 0
+N 4
+H b80be204a75487141f66d8377fb79c1ec2bf779c1ee9a0f6649bb2013da135e1
+T ok <root>/tests/06-collections/empty_literal_ordering_test.nomi :: an empty list orders before a non-empty one
+T ok <root>/tests/06-collections/empty_literal_ordering_test.nomi :: an empty list inside a tuple orders by its position
+T ok <root>/tests/06-collections/empty_literal_ordering_test.nomi :: an empty list inside a list
+T ok <root>/tests/06-collections/empty_literal_ordering_test.nomi :: the operators agree with Comparable.compare
+T test result: ok. 4 passed, 0 failed
 T
 C 06-collections/in_test.nomi
 E 0

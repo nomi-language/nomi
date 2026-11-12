@@ -1,0 +1,27 @@
+// An ordering operator settles an empty collection literal against the other
+// operand, at the top or inside a tuple or a list, as `==` does.
+test "an empty list orders before a non-empty one"
+    assert [] < [2]
+    assert [] <= [2]
+    assert [2] > []
+    assert [2] >= []
+    refute [2] < []
+    refute [] > [2]
+end
+
+test "an empty list inside a tuple orders by its position"
+    assert (1, []) < (1, [2])
+    assert (1, [2]) >= (1, [])
+    assert (0, [9]) < (1, [])
+    refute (1, []) == (1, [2])
+end
+
+test "an empty list inside a list"
+    assert [[]] < [[1]]
+    assert [[1], []] > [[1]]
+end
+
+test "the operators agree with Comparable.compare"
+    assert Comparable.compare((1, []), (1, [2])) == .Less
+    assert Comparable.compare([2], []) == .Greater
+end
