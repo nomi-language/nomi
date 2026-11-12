@@ -1053,28 +1053,26 @@ A plain `if`/`else` of two branches stays an `if`, and so does a chain
 whose branches run statements for their effects rather than produce a
 value.
 
-An `if` without `else` whose branch is a `Maybe` is that `Maybe`, `None`
-when the condition fails (spec §8 *`if`/`else`*). Write one where a `Maybe`
-is what the position takes, as an `Html` literal's slot does, which shows
-the branch or nothing, in element content and inside a quoted attribute
-value alike:
+An `Html` literal's slot takes a `Maybe` and shows its value or nothing,
+in element content and inside a quoted attribute value alike. To show a
+part only when a condition holds, give the slot an `if` whose `else` is
+`None` (spec §8 *`if`/`else`*):
 
 ```nomi
-Html"<p class='inbox ${if unread > 0 then Some("unread")}'>Inbox${if unread > 0 then Some(Html" <b>${unread}</b>")}</p>"
+count = if unread > 0 then
+    Some(Html" <b>${unread}</b>")
+else
+    None
+end
+
+Html"<p class='inbox ${if unread > 0 then Some("unread") else None}'>Inbox${count}</p>"
 ```
 
 not `${if unread > 0 then ... else Html.empty()}` or `else ""`. To
 leave a whole attribute out, give it an unquoted value:
-`class=${if active then Some("active")}`. Where the value is used
-as itself, keep the `else`: `if c then x else y`, not an `if` without
-`else` followed by `Maybe.with_default(y)`. Where the `else` would be
-`None`, leave it out:
-
-```nomi
-discount = if total > 100 then Some(total / 10)
-```
-
-not `if total > 100 then Some(total / 10) else None`.
+`class=${if active then Some("active") else None}`. Where the value is
+used as itself, write the `else` with that value: `if c then x else y`,
+not `if c then Some(x) else None` followed by `Maybe.with_default(y)`.
 
 ### 28. Negate with `!=`, `refute` and `Iter.reject` before `not`
 

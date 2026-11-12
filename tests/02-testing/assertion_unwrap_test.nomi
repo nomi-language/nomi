@@ -1,7 +1,7 @@
 import std::testing
 
 fn find_name(id: Int) -> Maybe<String>
-    if id == 1 then Some("Ada")
+    if id == 1 then Some("Ada") else None
 end
 
 fn parse_id(s: String) -> Result<Int, String>

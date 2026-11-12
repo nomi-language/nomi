@@ -362,7 +362,7 @@ fn converse(peer: Peer, rules: Rules)
                     )
                 end)
 
-            if ok then Some(peer)
+            if ok then Some(peer) else None
 
         "HELO" ->
             answer(peer, "250 127.0.0.1")
@@ -454,7 +454,7 @@ fn converse(peer: Peer, rules: Rules)
 end
 
 fn answer(peer: Peer, line: String) -> Maybe<Peer>
-    if reply(peer, line) then Some(peer)
+    if reply(peer, line) then Some(peer) else None
 end
 
 // The address in `FROM:<a@b>` or `TO:<a@b>`, without parameters after it.

@@ -647,11 +647,15 @@ fn problems(name: String, rules: List<Rule>) -> List<String>
 end
 
 fn too_short(name: String) -> Maybe<String>
-    if String.length(name) < 3 then Some("too short")
+    if String.length(name) < 3 then
+        Some("too short")
+    else
+        None
+    end
 end
 
 fn has_space(name: String) -> Maybe<String>
-    if " " in name then Some("has a space")
+    if " " in name then Some("has a space") else None
 end
 
 fn main()
@@ -663,9 +667,9 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 20: problems("al", rules) = ["too short"]
-dbg line 21: problems("ada lovelace", rules) = ["has a space"]
-dbg line 22: problems("ada", rules) = []
+dbg line 24: problems("al", rules) = ["too short"]
+dbg line 25: problems("ada lovelace", rules) = ["has a space"]
+dbg line 26: problems("ada", rules) = []
 -->
 
 A `typealias` is another name for an existing type. `Rule` and

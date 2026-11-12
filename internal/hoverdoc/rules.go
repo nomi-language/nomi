@@ -135,7 +135,7 @@ func leaves(fa *analysis.FileAnalysis, n ast.Node) (how string, ok bool) {
 }
 
 // ifRule is the hover of the `if` of an `if` with no final `else`: the
-// `if` and its type, and what it gives. ok is false for an `if` with an
+// `if` and what it does. ok is false for an `if` with an
 // `else`, which keeps its typed hover.
 func (k *keywordSite) ifRule() (context string, ok bool) {
 	var at *ast.If
@@ -172,19 +172,6 @@ func (k *keywordSite) ifRule() (context string, ok bool) {
 	branch := sourceOf(k.content, blockResult(at.Then))
 	if branch == "" {
 		branch = "…"
-	}
-	if ty := k.fa.ElselessIfs[head]; ty != nil {
-		k.form = "if … then " + branch + ": " + displayValueType(ty)
-		if len(links) > 1 {
-			k.text = "An `if` chain without a final `else` whose branches are a `Maybe` is that `Maybe`: the value of the branch that runs, `None` when no condition holds."
-			return "maybe", true
-		}
-		value := "the branch's value"
-		if branch != "…" {
-			value = "`" + branch + "`"
-		}
-		k.text = "An `if` without `else` whose branch is a `Maybe` is that `Maybe`: " + value + " when " + cond + ", `None` when it doesn't."
-		return "maybe", true
 	}
 	k.form = "if … then " + branch
 	how, left := leaves(k.fa, blockResult(at.Then))

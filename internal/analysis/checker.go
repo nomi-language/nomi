@@ -54,6 +54,9 @@ type checker struct {
 	// `else` while the chain's head checks them: each answers its branches'
 	// own type, and the head decides the chain's (elseless_if.go).
 	elselessLinks map[*ast.If]bool
+	// elselessDropped is set while elselessLinks' chain is one whose value
+	// a statement drops (elseless_if.go).
+	elselessDropped bool
 	// statementIf is the `if` a statement before a block's tail is, while
 	// checkStmtUnexpected checks it: its value is dropped (elseless_if.go).
 	statementIf *ast.If
@@ -13913,8 +13916,6 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		elseTy = c.checkNodeExpecting(n.Else, elseWant)
 	}
 
-	c.noteRedundantElseNone(n, thenTy)
-
 	// If one branch diverges (Infallible), use the other branch's type.
 	if thenTy == TypeInfallible {
 		c.settleTodo(n.Then, elseTy)
@@ -13934,8 +13935,11 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		if err := c.unify(thenTy, elseTy, nil); err != nil {
 			if joined := c.interfaceBranchJoin(expected, thenTy, elseTy); joined != nil {
 				thenTy = joined
-			} else if maybe, ok := c.elselessMixedChain(n, thenTy, elseTy); ok {
-				thenTy = maybe
+			} else if c.elselessLinks[n] {
+				// Two branches of a chain with no final `else` that do not
+				// join: at least one has a value the chain cannot have.
+				c.reportElselessValue(ifChainLinks(n), nil, c.elselessDropped)
+				thenTy = nil
 			} else if !TypesEqual(thenTy, elseTy) {
 				e := errAt(valueExpr(n.Else), c.typef(
 					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy)).WithHint(c.branchJoinHint(thenTy, elseTy))

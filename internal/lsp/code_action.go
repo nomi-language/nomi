@@ -32,8 +32,6 @@ import (
 //     this stage" for a Display value piped into a stage that takes a String.
 //   - "Remove the `return`" for a bare return that ends a body
 //     (code_action_useless_return.go).
-//   - "Leave out `else None`" for an `else` that an `if` without it means
-//     (else_none.go).
 //   - "Limit with `Iter.take`" for a pipe stage that drains an infinite
 //     iterator (code_action_infinite.go).
 //   - the fix a parse error carries: braces around a body written over
@@ -79,7 +77,6 @@ func (s *Server) textDocumentCodeAction(_ *glsp.Context, params *protocol.CodeAc
 		actions = append(actions, buildLambdaPipeStageActions(snap.Content, uri, params.Context.Diagnostics)...)
 		actions = append(actions, buildPipeToStringActions(snap.Content, uri, params.Context.Diagnostics)...)
 		actions = append(actions, buildUselessReturnActions(snap.Content, uri, params.Context.Diagnostics)...)
-		actions = append(actions, buildElseNoneActions(snap.Content, snap.Nodes, snap.Analysis, uri, params.Context.Diagnostics)...)
 		actions = append(actions, buildLimitInfiniteActions(snap.Content, uri, params.Context.Diagnostics)...)
 		actions = append(actions, buildParseFixActions(snap.Content, uri, append(append([]parser.ParseError(nil), snap.Errors...), typeErrorFixes(snap.Analysis.TypeErrors)...), params.Context.Diagnostics)...)
 		actions = append(actions, buildParseFixActions(snap.Content, uri, typeErrorFixes(snapInterfaceValueHints(snap, nil)), params.Context.Diagnostics)...)
@@ -96,7 +93,7 @@ func (s *Server) textDocumentCodeAction(_ *glsp.Context, params *protocol.CodeAc
 		}
 	}
 	if kindAllowed(only, codeActionKindSourceFixAll) {
-		if a := buildFixAllAction(snap.Content, snap.Nodes, snap.Analysis, uri); a != nil {
+		if a := buildFixAllImportsAction(snap.Content, snap.Nodes, snap.Analysis, uri); a != nil {
 			actions = append(actions, *a)
 		}
 	}

@@ -439,49 +439,31 @@
 //
 // # If without else
 //
-// An `if` with no `else`, or an `else if` chain with no final `else`, is
-// Unit when its branches are Unit, leave, or end in a statement whose value
-// a block drops (an `assert`, `refute` or `dbg`, which a link answers as
-// Unit), and the branches' `Maybe<T>` when they are one; nothing wraps a
-// branch. The checker (elseless_if.go) checks the branches as an `if` with
-// an `else` does, each link returning its branches' own type, against the
-// expected type when it is a Maybe and against Unit otherwise, as
-// statements are. A joined Maybe is recorded on the head, not its links,
-// in FileAnalysis.ElselessIfs. Any other joined type is an error at the
-// first branch whose value is neither Unit nor a Maybe, and so is the bare
-// branch of a chain that mixes one with a Maybe (elselessMixedChain). The
-// error names the type and carries a parser.Fix, the language server's
-// quick fix: where the `if`'s value is used it wraps the value in
-// `Some(...)`; where a statement drops it (checker.statementIf, or a Unit
-// position) it writes `_ = ` before the value, in block form when the `if`
-// is one line.
+// An `if` with no `else`, or an `else if` chain with no final `else`, is a
+// statement, of type Unit: its branches are Unit, leave, or end in a
+// statement whose value a block drops (an `assert`, `refute` or `dbg`,
+// which a link answers as Unit). The checker (elseless_if.go) checks the
+// branches as an `if` with an `else` does, each link returning its
+// branches' own type, against the expected type when it is a Maybe and
+// against Unit otherwise, as statements are. Any other joined type is an
+// error at the first branch whose value is not Unit, and so is a chain
+// whose branches do not join. The error names the type and carries a
+// parser.Fix, the language server's quick fix: where a statement drops the
+// value (checker.statementIf, or a Unit position) it writes `_ = ` before
+// the value, in block form when the `if` is one line; otherwise, for a
+// Maybe branch, it adds `else None`, after the last branch of a one-line
+// `if` and as an `else` branch before a block's `end`. Any other branch
+// gets help to add an `else` and no fix.
 //
-// The IR builder reads the record (internal/irbuild, irelseless.go).
-// ifRegion lowers a recorded head's arms with irFuncSig.elseless set: each
-// arm writes its Maybe to the result, the missing `else` writes `None`,
-// and an `else if` link continues the region. A nested `if` or `case` in
-// an arm is lowered as the arm's Maybe value. Where the region's result is
-// not a Maybe (an `Html` slot's `ToHtml`), the `if` is lowered as a Maybe
-// value that then enters the result. A pipe's `if` stage is lowered from a
-// copy of its node, which gen.splicedIfs maps back to the recorded one. A
-// test body's statement `if` discards its value, so its arms stay test
-// statements. Any other `if` without `else` is Unit, and its arms are
-// lowered against Unit (unitElselessSig): an arm ending in an `assert` or
-// a `dbg` runs it and writes Unit.
-//
-// The other way round, an `if` (or the last link of a chain) whose `else`
-// branch is the prelude's `None` alone, and whose `then` branch is a Maybe
-// before the branches unify, is recorded in FileAnalysis.RedundantElseNones
-// (noteRedundantElseNone): without the `else` it has the same type and
-// value. `None` counts by its resolved reference and type, bare, `.None`
-// or `Maybe.None`, so a user enum's `None` never does. The language server
-// shows a hint whose fix leaves the `else None` out (internal/lsp,
-// else_none.go); `nomi check` reports nothing.
+// The IR builder lowers every `if` without `else` as Unit (internal/irbuild,
+// irelseless.go, unitElselessSig): its arms are lowered against Unit, the
+// missing `else` writes Unit, and an arm ending in an `assert` or a `dbg`
+// runs it and writes Unit. A test body's statement `if` discards its value,
+// so its arms stay test statements.
 //
 // `nomi fmt` strips a tail `return value` only where the value is the
 // body's: a branch of an `if` with no final `else` keeps its value returns,
-// since without them the `if` has a value only when the branches are a
-// Maybe.
+// since that `if` has no value.
 //
 // # Releasing resources
 //
