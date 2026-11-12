@@ -757,6 +757,9 @@ func moduleScopeOf(fa *analysis.FileAnalysis, name string) *analysis.Scope {
 // different files resolves to nothing, so its uses decline rather than
 // pick one.
 func (g *gen) moduleScope(name string) *analysis.Scope {
+	if g.blockRebindsQualifier(name) {
+		return nil
+	}
 	if scope := moduleScopeOf(g.fa, name); scope != nil || g.fa == nil || g.fa.ModuleScope == nil {
 		return scope
 	}
@@ -780,6 +783,23 @@ func (g *gen) moduleScope(name string) *analysis.Scope {
 		}
 	}
 	return g.blockImports[name]
+}
+
+// blockRebindsQualifier reports whether a visible block's `import` binds
+// qualifier to another file than the module scope does (`import std::xml
+// as fmt` in a body of a file that imports std::csv as fmt). A call or a
+// value through it resolves by the checker's reference at the qualifier
+// (qualifierScope). A type named through it declines (moduleScope,
+// namedType): the checker resolves a qualified type in an annotation or a
+// struct literal through the file's binding and one in an expression
+// through the block's, so no one answer agrees with both.
+func (g *gen) blockRebindsQualifier(qualifier string) bool {
+	if g.fa == nil || len(g.typeScopes) == 0 {
+		return false
+	}
+	block := g.visibleBlockModule(qualifier)
+	file := moduleScopeOf(g.fa, qualifier)
+	return block != nil && file != nil && block != file
 }
 
 // visibleBlockModule is the file the innermost visible block's `import`
@@ -826,15 +846,21 @@ func symbolModuleScope(sym *analysis.Symbol) *analysis.Scope {
 	return sym.ModuleScope
 }
 
-// qualifierScope is moduleScopeOf for the qualifier written at id. A name the
-// module scope does not bind may still name a file: `import std::io` at the
-// top of a block binds `io` in that block only (testImport admits it), and
-// the checker's reference at id is that import's symbol.
+// qualifierScope is the file the qualifier written at id names: the
+// checker's reference at id when it is a file import, else moduleScopeOf.
+// The reference answers first because a block `import` binds its name for
+// the rest of its block only (testImport admits it): `import std::io` where
+// the module scope binds no `io`, or `import std::hex as codec` over the
+// file's `import std::base64 as codec`, whose qualifier the module scope
+// would answer with base64.
 func qualifierScope(fa *analysis.FileAnalysis, id *ast.Ident) *analysis.Scope {
-	if scope := moduleScopeOf(fa, id.Name); scope != nil || fa == nil {
+	if fa == nil {
+		return nil
+	}
+	if scope := symbolModuleScope(fa.References[analysis.Pos{Line: id.Line, Col: id.Col}]); scope != nil {
 		return scope
 	}
-	return symbolModuleScope(fa.References[analysis.Pos{Line: id.Line, Col: id.Col}])
+	return moduleScopeOf(fa, id.Name)
 }
 
 // lookupQualifier resolves a file qualifier to a unit index, using the

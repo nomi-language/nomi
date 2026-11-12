@@ -203,9 +203,12 @@
 // a kind the checker's types project to (project, typeOf), which no entry
 // holds; a kind built from operands (a pair, a chunk, a map); or a
 // predicate narrower than the domain (irRetainedTupleKind,
-// irListTransportKind, irRetainedSetKind). A std marker and an Iter are in
-// the domain and fail several of those, and those declines are reachable
-// gaps (vmhost's knownLoweringGaps).
+// irListTransportKind, irRetainedSetKind). A marker, std's own
+// (`ChannelClosed`) among them, is a retained leaf (irRetainedMarker), so
+// it passes each of those as any leaf does. A stage that builds a List
+// from the elements it moves (a chunk, a flattened list) asks
+// irHeldListKind, which holds a List of any value the callable domain
+// holds, an Iter among them.
 //
 // A test about how a blocked program is reported blocks on a planted
 // decline, a call to `planted_decline` that [PlantDeclineForTest] makes the

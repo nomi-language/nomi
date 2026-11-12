@@ -32,6 +32,15 @@ func irListTransportKind(k kind) bool {
 		(irRetainedLeafKind(k.comp.parts[0]) || irListTransportKind(k.comp.parts[0]) || irRetainedVectorKind(k.comp.parts[0]) || irRetainedSetKind(k.comp.parts[0]) || irRetainedRecordKind(k.comp.parts[0]) || isDecimalKind(k.comp.parts[0]) || irNominalElemKind(k.comp.parts[0]) || irPreludeElemKind(k.comp.parts[0]) || irLeafTupleKind(k.comp.parts[0]) || irRetainedTupleKind(k.comp.parts[0]) || irListMapElemKind(k.comp.parts[0]) || irDynamicKind(k.comp.parts[0]) || irByteValueKind(k.comp.parts[0]) || irStreamKind(k.comp.parts[0]) || irExistentialKind(k.comp.parts[0]) || irConcHandleKind(k.comp.parts[0]) || k.comp.parts[0] == kindUnit || (k.comp.parts[0].tag == tagFunc && irCallableValueKind(k.comp.parts[0])))
 }
 
+// irHeldListKind is a List the VM holds, whatever its element: a retained
+// or transport list, or a List of any value the callable domain holds
+// (irRetainedValueKind's List arm), such as a `List<Iter<Int>>`. A stage
+// that builds a list from elements it only moves (a chunk, a flattened
+// list) asks this; Debug, equality and patterns keep their own checks.
+func irHeldListKind(k kind) bool {
+	return k.tag == tagList && irRetainedValueKind(k)
+}
+
 // irByteElemKind is std's Byte as a list element (`Bytes.to_list`, a list
 // literal of bytes): a word-bank leaf, compared structurally in a list as
 // rt.Equal compares it.

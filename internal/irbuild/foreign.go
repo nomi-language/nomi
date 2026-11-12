@@ -1,6 +1,8 @@
 package irbuild
 
 import (
+	"strings"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -480,6 +482,11 @@ func (g *gen) siblingOwner(origin, name string) *typeOwner {
 // `Point` is a front-end error, and if it ever stops being one the local
 // declaration is the one the checker resolves.
 func (g *gen) namedType(name string) (*typeDef, bool) {
+	// `fmt.WriteOptions` where a block's `import` rebinds `fmt`: see
+	// blockRebindsQualifier.
+	if dot := strings.IndexByte(name, '.'); dot > 0 && g.blockRebindsQualifier(name[:dot]) {
+		return nil, false
+	}
 	// A `typealias` names its target's declaration (`typealias S Shape`).
 	// See typealias.go.
 	if d, isAlias := g.aliasNamedDef(name); isAlias {

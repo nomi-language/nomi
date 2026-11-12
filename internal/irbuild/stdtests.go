@@ -336,6 +336,11 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //     std::io.print` beside a local `fn print` or `once print`). A call or value
 //     of the name resolves by the checker's reference at it (blockImported),
 //     never by g.funcs.
+//   - a file, whatever file the module scope binds the name to (`import
+//     std::hex as codec` beside the file's `import std::base64 as codec`). A
+//     call or value through the qualifier resolves by the checker's
+//     reference at it (qualifierScope); a type named through it declines
+//     (blockRebindsQualifier).
 //
 // Any other import that rebinds a name the module scope binds to something
 // else is declined: a name-keyed lookup would answer the module scope's
@@ -367,7 +372,7 @@ func (bl *irScalarBuilder) testImport(n *ast.ImportStmt) bool {
 		if scope := symbolModuleScope(real); scope != nil && scope == symbolModuleScope(outer) {
 			continue
 		}
-		if outer != real && !g.stdTypeRebind(real) && !g.twinOf(real, outer) && !functionRebind(real, outer) {
+		if outer != real && !g.stdTypeRebind(real) && !g.twinOf(real, outer) && !functionRebind(real, outer) && !moduleRebind(real) {
 			return no()
 		}
 	}
@@ -404,6 +409,12 @@ func (g *gen) blockImported(id *ast.Ident) bool {
 // which blockImported resolves.
 func functionRebind(real, _ *analysis.Symbol) bool {
 	return real.Kind == analysis.SymbolFunction
+}
+
+// moduleRebind reports whether a block import binds a file over a name the
+// module scope binds to another file, which qualifierScope resolves.
+func moduleRebind(real *analysis.Symbol) bool {
+	return real.Kind == analysis.SymbolModule
 }
 
 // importPathString is an import's module path as written, `std/compiler`.
