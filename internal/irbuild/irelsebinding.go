@@ -461,14 +461,18 @@ func (bl *irScalarBuilder) loopElsePath(arm, exit *ir.Block, body ast.Node, sig 
 			bl.b.SetTerm(ir.NewJump(bl.g.irNodePos(tail), bl.b.ID()))
 			return true
 		}
-		if sig.result == kindUnit {
+		// The region wrote the fallback, Unit for a Unit payload
+		// (`Ok(v) = r else Unit` over a `Result<Unit, E>`). An else that
+		// is not a fallback leaves on every path, which the checker
+		// requires.
+		if sig.leaves {
 			bl.g.dc.note("an Iter.loop binding else path that neither leaves nor falls back")
 			return false
 		}
 		bl.closeWithScope(ws, tail)
 		target = exit
 	default:
-		if sig.result == kindUnit || sig.testArms {
+		if sig.leaves {
 			bl.g.dc.note("an Iter.loop binding else path that neither leaves nor falls back")
 			return false
 		}
