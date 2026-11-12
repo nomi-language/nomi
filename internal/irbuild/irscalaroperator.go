@@ -148,10 +148,10 @@ func (bl *irScalarBuilder) structuralEqualCall(t *ast.Call, args irQualArgs, own
 		return ir.NoTemp, false, false
 	}
 	at := &ast.Binary{Op: "==", Left: t.Args[0], Right: t.Args[1], Line: t.Line, Col: t.Col}
-	if irScalarRangeKind(k) || bl.g.meetsByEquality("Equatable", k) {
+	if irScalarRangeKind(k) || irTypeWitnessKind(k) || bl.g.meetsByEquality("Equatable", k) {
 		// A declared type with no Equatable of its own meets the bound by
-		// its equality, and so does std's Range, which declares none; the
-		// call is `a == b` over it.
+		// its equality, and so do std's Range and `Type<T>`, which declare
+		// none; the call is `a == b` over it.
 		v, _, _, ok := bl.compareOperands(at, ir.OpEq, args.temps[0], k, args.temps[1], k, args.mobile[1])
 		return v, ok, true
 	}
@@ -183,8 +183,8 @@ func (g *gen) meetsByEquality(iface string, k kind) bool {
 }
 
 // structuralHashCall lowers `Hashable.hash(x)` over a declared type that
-// meets Hashable by its equality, or over std's Range or Regex, which
-// declare no Hashable, to the irHashValueHost call: the hash a Map key of the type
+// meets Hashable by its equality, or over std's Range, Regex or `Type<T>`,
+// which declare no Hashable, to the irHashValueHost call: the hash a Map key of the type
 // takes, so it agrees with `==`. owned is false for any other call.
 func (bl *irScalarBuilder) structuralHashCall(t *ast.Call, args irQualArgs, owner, method string) (ir.Temp, bool) {
 	if owner != "Hashable" || method != "hash" || len(t.Args) != 1 || !args.ok || len(args.kinds) != 1 {
@@ -194,7 +194,7 @@ func (bl *irScalarBuilder) structuralHashCall(t *ast.Call, args irQualArgs, owne
 		// A program's own Hashable.
 		return ir.NoTemp, false
 	}
-	if !irScalarRangeKind(args.kinds[0]) && !irStdHandleKind(args.kinds[0]) && !bl.g.meetsByEquality("Hashable", args.kinds[0]) {
+	if !irScalarRangeKind(args.kinds[0]) && !irStdHandleKind(args.kinds[0]) && !irTypeWitnessKind(args.kinds[0]) && !bl.g.meetsByEquality("Hashable", args.kinds[0]) {
 		return ir.NoTemp, false
 	}
 	pos := bl.g.irNodePos(t)

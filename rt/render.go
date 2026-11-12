@@ -98,8 +98,8 @@ func DisplayText(v any) string {
 	case Unit:
 		return InspectUnit(x)
 	case Type[any]:
-		// A `Type<T>` witness renders as its Debug does: the bare name.
-		return "Type"
+		// A `Type<T>` witness renders as its Debug does, `Type<TraceId>`.
+		return TypeWitnessInspect(x)
 	case Dynamic:
 		return InspectDynamic(x)
 	case *List[any]:
@@ -278,9 +278,8 @@ func DebugText(v any, hook DebugHook) (string, error) {
 		// the synthesized universal Debug prints the bare name.
 		return "Unit", nil
 	case Type[any]:
-		// std/type.nomi declares `host type Type<T>` with no explicit Debug:
-		// the same bare-name default, whatever T is.
-		return "Type", nil
+		// A witness renders as the type it names, `Type<TraceId>`.
+		return TypeWitnessInspect(t), nil
 	case Byte:
 		return InspectByte(t), nil
 	case Bytes:

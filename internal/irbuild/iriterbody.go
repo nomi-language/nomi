@@ -778,10 +778,11 @@ func (bl *irScalarBuilder) iterGroupBy(t *ast.Call, src ir.Temp, elem kind, fn i
 	if !irMapKeyKind(key) {
 		return no()
 	}
+	// A retained map: its key was just held to irMapKeyKind, and its value,
+	// `List<elem>`, is a List of the element of an Iter in the value domain
+	// (irRetainedSeqKind: callable or Unit), which irRetainedValueKind's
+	// List arm, and so irHeldValueKind and irMapValueKind, admit.
 	result := bl.g.mapKind(key, listKindIn(bl.g, elem))
-	if result.tag != tagMap || !irRetainedMapKind(result) {
-		return no()
-	}
 	ok := bl.g.irMapKeyOK(key)
 	if !ok {
 		return no()

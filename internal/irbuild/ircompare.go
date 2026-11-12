@@ -395,10 +395,12 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	// (`a == b`); the VM compares them as it does a container.
 	bytes := !op.Ordering() && irByteValueKind(lk)
 	list = list || bytes
-	if !op.Ordering() && (irStdHandleKind(lk) || irDynamicKind(lk)) {
+	if !op.Ordering() && (irStdHandleKind(lk) || irDynamicKind(lk) || irTypeWitnessKind(lk)) {
 		// A Regex compares by its pattern, which rt.Equal reads from the
-		// handle (rt.HostKeyed), and a Dynamic by its contents
-		// (rt.DynamicEqual), the body of std's `impl Equatable` for it.
+		// handle (rt.HostKeyed), a Dynamic by its contents
+		// (rt.DynamicEqual), the body of std's `impl Equatable` for it,
+		// and a `Type<T>` witness by the type it names
+		// (rt.TypeWitnessEqual).
 		list = true
 	}
 	if !op.Ordering() && irScalarRangeKind(lk) {

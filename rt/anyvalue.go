@@ -199,6 +199,9 @@ func (k *Keys) Equal(a, b any) bool {
 	case Dynamic:
 		bv, ok := b.(Dynamic)
 		return ok && DynamicEqual(av, bv)
+	case Type[any]:
+		bv, ok := b.(Type[any])
+		return ok && TypeWitnessEqual(av, bv)
 	}
 	return false
 }
@@ -403,6 +406,8 @@ func (k *Keys) Hash(v any) uint64 {
 		return MapHash(x, k.HashFunc(), k.HashFunc())
 	case Dynamic:
 		return DynamicHash(x)
+	case Type[any]:
+		return TypeWitnessHash(x)
 	case HostHandle:
 		if hk, ok := x.Value.(HostKeyed); ok {
 			return HashMix(HashString(ShortTypeName(x.TypeName)), HashString(hk.HostKey()))

@@ -2133,7 +2133,9 @@ end
 
 Anywhere else a type name is a value only in the forms §4 *Distinct Types*
 lists, and otherwise `` `Int` is a type, not a value ``. No code builds or
-reads a `Type<T>` value. `Context.value(c, TraceId)` (§15) takes one.
+reads a `Type<T>` value. `Context.value(c, TraceId)` (§15) takes one. Two
+witnesses are equal when they name the same type (§5 *Equality*), and one
+inspects as `Type<TraceId>`.
 
 ## 5. Type relations
 
@@ -2573,6 +2575,9 @@ the top or inside a collection, a tuple or a payload.
 
 Two `Dynamic` values are equal when their contents are, as JSON values (an
 object's keys in any order, an Int never equal to a Float), and hash alike.
+
+Two `Type<T>` witnesses are equal when they name the same type, and hash by
+that type, so a witness can be a `Set` element or a `Map` key.
 
 These have no equality: a function, an `Iter`, and a handle to running state
 or to a resource outside the program. The handles are std's `Task`, `Sender`,
@@ -6986,6 +6991,7 @@ Debug`, then `derive Debug`, then the synthesized impl.
 | function or builtin value | none | `<function>` |
 | `Task`, `Sender`, `Receiver`, `Arm` | none | `<task>`, `<channel>`, `<arm>` |
 | `Context` | none | `<context>` |
+| `Type<T>` witness | none | `Type<T>` with the type as its declaration names it, `Type<TraceId>` |
 | lazy `Iter` (an adapter or constructor result, before materializing) | none | `<iter>` |
 
 - **Opaque types** get the name-only default, so the floor never shows hidden
