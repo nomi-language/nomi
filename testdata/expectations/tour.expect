@@ -2915,10 +2915,10 @@ T
 C structs-enums-distinct.md:L640
 E 0
 N 0
-H c8932939bd73e5e38067353020fbad97d8f74a71182f19275da8da3952966258
-T dbg line 24: problems("al", rules) = ["too short"]
-T dbg line 25: problems("ada lovelace", rules) = ["has a space"]
-T dbg line 26: problems("ada", rules) = []
+H 67857149ce7a4ea92b2435d6539f600b18dc3f3780f5700d1f53dee3d192a301
+T dbg line 20: problems("al", rules) = ["too short"]
+T dbg line 21: problems("ada lovelace", rules) = ["has a space"]
+T dbg line 22: problems("ada", rules) = []
 T
 C structs-enums-distinct.md:L65
 E 0

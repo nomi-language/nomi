@@ -399,7 +399,7 @@ impl Iter<T>
     //!
     //! first_square_over_50 =
     //!     Iter.from(1)
-    //!     |> Iter.find_map(fn n -> if n * n > 50 then Some(n * n) else None)
+    //!     |> Iter.find_map(fn n -> if n * n > 50 then Some(n * n))
     //!
     //! assert first_square_over_50 == Some(64)
     //

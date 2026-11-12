@@ -1845,13 +1845,9 @@ impl Display for Protocols
     //
     fn to_string(protocols: Protocols) -> String
         names = [
-            if protocols.http1 then Some("HTTP1") else None,
-            if protocols.http2 then Some("HTTP2") else None,
-            if protocols.unencrypted_http2 then
-                Some("UnencryptedHTTP2")
-            else
-                None
-            end,
+            if protocols.http1 then Some("HTTP1"),
+            if protocols.http2 then Some("HTTP2"),
+            if protocols.unencrypted_http2 then Some("UnencryptedHTTP2"),
         ]
 
         "{${names |> Iter.flat_map(fn n -> n) |> String.join(",")}}"
@@ -2368,7 +2364,7 @@ fn redirected(request: Request, response: Response) -> Result<Maybe<Request>, Er
             url: target,
             headers:,
             body: if keeps_body then .. else Body.Empty,
-            content_length: if keeps_body then .. else None,
+            content_length: if keeps_body then ..,
             host: None,
         }))
 end
@@ -4114,11 +4110,7 @@ pub fn security_headers(handler: Handler, options: SecurityHeaders = SecurityHea
     Request
 ) -> Response
     named = [
-        if options.nosniff then
-            Some(("X-Content-Type-Options", "nosniff"))
-        else
-            None
-        end,
+        if options.nosniff then Some(("X-Content-Type-Options", "nosniff")),
         options.referrer_policy |> Maybe.map(fn v -> ("Referrer-Policy", v)),
         options.frame_options |> Maybe.map(fn v -> ("X-Frame-Options", v)),
         options.strict_transport_security |> Maybe.map(fn v -> ("Strict-Transport-Security", v)),
@@ -4174,8 +4166,6 @@ pub fn request_id(
         incoming = if trust_incoming then
             Headers.get(request.headers, header)
             |> Maybe.filter(is_request_id)
-        else
-            None
         end
 
         id = case incoming

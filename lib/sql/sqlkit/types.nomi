@@ -173,8 +173,6 @@ fn by_affinity(name: String) -> Maybe<Family>
         Some(family("text", "SqlText", "String", None))
     else if "REAL" in name or "FLOA" in name or "DOUB" in name then
         Some(family("float", "SqlFloat", "Float", None))
-    else
-        None
     end
 end
 

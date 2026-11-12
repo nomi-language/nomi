@@ -841,11 +841,7 @@ end
 fn digits(text: String) -> Maybe<Int>
     points = String.to_codepoints(text)
 
-    if points != [] and Iter.all_match(points, &Codepoint.is_digit(&1)) then
-        String.to_int(text)
-    else
-        None
-    end
+    if points != [] and Iter.all_match(points, &Codepoint.is_digit(&1)) then String.to_int(text)
 end
 
 // Whether some day of `days` falls in some month of `months`, in a leap
@@ -1463,8 +1459,6 @@ pub fn enqueue_due(
 
                     job = if on_time or schedule.missed == Missed.RunLatest then
                         Some(tick_job(schedule, tick))
-                    else
-                        None
                     end
 
                     Queue.record_tick(queue, schedule.name, tick, job)

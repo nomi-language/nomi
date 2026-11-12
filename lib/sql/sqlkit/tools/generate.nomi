@@ -713,8 +713,6 @@ fn columns(
             // declares it, which is how a sum keeps its DECIMAL scale.
             cast = if aligned and c.declared == "" and not from_table then
                 Vector.get(items, i) |> Maybe.flat_map(sqltext.cast_type)
-            else
-                None
             end
 
             Column{

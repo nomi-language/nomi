@@ -247,6 +247,12 @@ type FileBodies struct {
 	// `None` (spec §8 *`if`/`else`*). The IR builder lowers the missing
 	// `else` as `None`. Nil until the first record.
 	ElselessIfs map[*ast.If]Type
+	// RedundantElseNones holds each `if`, or last link of an `else if`
+	// chain, whose `else` branch is the prelude's `None` alone and whose
+	// `then` branch is a Maybe (noteRedundantElseNone): leaving out the
+	// `else` gives the same type and value. The editor shows a hint whose
+	// fix deletes it. Nil until the first record.
+	RedundantElseNones map[*ast.If]bool
 	// ExprTypes maps every node the checker checked to the type it gave the
 	// node, and ExpectedTypes maps every node checked against an expected
 	// type to that expected type: the declared parameter type at an argument,

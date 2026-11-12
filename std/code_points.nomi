@@ -64,7 +64,7 @@ impl Codepoint
     //! assert Codepoint.to_digit('x') == None
     //
     pub fn to_digit(Codepoint(n)) -> Maybe<Int>
-        if n >= 48 and n <= 57 then Some(n - 48) else None
+        if n >= 48 and n <= 57 then Some(n - 48)
     end
 
     /// Reports whether `cp` has the Unicode White_Space property, as Go's

@@ -316,8 +316,6 @@ fn hex_value(code: Int) -> Maybe<Int>
         Some(code - 87)
     else if code >= 65 and code <= 70 then
         Some(code - 55)
-    else
-        None
     end
 end
 

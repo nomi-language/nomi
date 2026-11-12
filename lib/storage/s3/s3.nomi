@@ -394,8 +394,6 @@ fn listing_of(body: String) -> Result<Listing, storage.Error>
             Element.child_text(doc, "NextContinuationToken")
             |> Maybe.to_result(bad("a truncated listing has no NextContinuationToken"))?
         )
-    else
-        None
     end
 
     Ok(Listing{objects:, prefixes:, next:})
