@@ -80,24 +80,6 @@ end
 `,
 	},
 	{
-		name: "== on a std stream or connection handle", kind: "should reject",
-		fix: "checker, after a language decision: the checker says Reader is not Equatable (`Equatable.equal(r, r)` and `Hashable.hash(r)` are rejected) " +
-			"yet `==` and a Set element or Map key accept one, since noEqualityPart's handles to running state are Task, Sender, Receiver, " +
-			"Context and Supervisor alone; rt answers no equality for one, so `[r] == [r]` is False (spec §5 *Equality*)",
-		cells:  regexp.MustCompile(`^reader × (equality|equality in tuple|equality in list|equality in maybe|set|named set|map key|Iter.to_set)$`),
-		detail: regexp.MustCompile("the comparison operator `==`|the matrix expects a rejection|a ListLit|a MapLit|retained value domain: Set<Reader>|Type.method: Iter.to_set"),
-		src: `import
-    std::io
-    std::io.Reader
-end
-
-fn main()
-    r = Reader.from_text("x")
-    io.print("${[r] == [r]}")
-end
-`,
-	},
-	{
 		name: "a Vector or Map value of Readers declines", kind: "declines",
 		fix:    "irbuild: a std stream handle in a Vector or as a Map value, as in a List",
 		cells:  regexp.MustCompile(`^reader × (vector|map value|Iter.to_list of vector|Map.put)$`),
