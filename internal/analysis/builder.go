@@ -717,7 +717,7 @@ func ReservedNameRefusals(errs []TypeError) []TypeError {
 
 // reservedNameRemedy picks the article and the advice for a reserved-name
 // diagnostic: a new name, shown in the declaration the author wrote
-// (`enum MyUnit { ... }`). A declaration named after a built-in declares a
+// (`enum MyUnit`). A declaration named after a built-in declares a
 // new type, so the advice never wraps the built-in in a distinct type
 // (`type MyUnit Unit`), which would not be the enum or struct written.
 func reservedNameRemedy(kind, name string) (article, remedy string) {

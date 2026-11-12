@@ -140,7 +140,7 @@ fn main()
 end
 `)
 	want := "None\n[1, 2, 3]\n[]\nello\nNone\nNone\n"
-	if out != want || err == nil || err.Error() != "line 12: `Vector.get(#[1, 2], big)` found nothing" {
+	if out != want || err == nil || err.Error() != "line 12: `Vector.get(Vector[1, 2], big)` found nothing" {
 		t.Fatalf("output %q, error %v; want %q and the index fault", out, err, want)
 	}
 }
