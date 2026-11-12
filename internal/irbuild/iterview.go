@@ -337,7 +337,9 @@ func (bl *irScalarBuilder) viewAs(at ast.Node, src ir.Temp, sk kind, vs viewSour
 		}
 		return view(ir.IterOverMaybe, src), true
 	case analysis.IterViewImpl:
-		if vs.elem == elem {
+		// The view's operands are the impl's functions, whatever the
+		// element: one already the interface's value is viewed as it is.
+		if vs.elem == elem || bl.erasesUnboxed(elem, vs.elem) {
 			return bl.userView(at, src, sk, vs.user, elem), true
 		}
 		return converted()
