@@ -868,11 +868,7 @@ pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
                 if typed then
                     {
                         ..response,
-                        headers: Headers.set(
-                            response.headers,
-                            "Content-Type",
-                            object.info.content_type,
-                        ),
+                        headers: Headers.set(.., "Content-Type", object.info.content_type),
                     }
                 else
                     response
