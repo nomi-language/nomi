@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 719
-declared-cases 4047
+records 720
+declared-cases 4050
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2705,6 +2705,15 @@ H 649da4a9287480d98ef1d0d49c111d270de149ade57d8a58456971c3fdfda36e
 T ok <root>/tests/13-iterators-and-pipes/iterator_inference_test.nomi :: generic iterator adapters infer element types from concrete sources
 T ok <root>/tests/13-iterators-and-pipes/iterator_inference_test.nomi :: custom iterable-backed adapters infer inline lambda parameter types
 T test result: ok. 2 passed, 0 failed
+T
+C 13-iterators-and-pipes/iters_in_lists_test.nomi
+E 0
+N 3
+H 048c4a2be569d52f2b01bf36d2a898f0cd6c1a76e0d738b6b2682d7ddc2a6b31
+T ok <root>/tests/13-iterators-and-pipes/iters_in_lists_test.nomi :: chunks of iters
+T ok <root>/tests/13-iterators-and-pipes/iters_in_lists_test.nomi :: flatten a list of lists of iters
+T ok <root>/tests/13-iterators-and-pipes/iters_in_lists_test.nomi :: flat_map to lists of iters
+T test result: ok. 3 passed, 0 failed
 T
 C 13-iterators-and-pipes/keyword_pipe_stages_test.nomi
 E 0

@@ -24,34 +24,6 @@ test "block alias"
 end
 `,
 	},
-	{
-		// irScalarBuilder.iterStage `chunks`: a chunk is a List of the
-		// source's element, and an Iter element is in the value domain but
-		// not in irRetainedListKind or irListTransportKind.
-		name:   "gapChunksOfIters",
-		fix:    "builder",
-		reason: "qualified call, Type.method: Iter.chunks",
-		noSkip: true,
-		src: `test "chunks"
-    seqs = [Iter.map([1, 2], fn n -> n), Iter.map([3], fn n -> n)]
-    assert Iter.chunks(seqs, 1) |> Iter.count() == 2
-end
-`,
-	},
-	{
-		// irScalarBuilder.iterStage `flatten` over a source of Lists: the
-		// result is a List of the inner element, which an Iter element is
-		// not in irRetainedListKind or irListTransportKind.
-		name:   "gapFlattenListsOfIters",
-		fix:    "builder",
-		reason: "qualified call, Type.method: Iter.flatten",
-		noSkip: true,
-		src: `test "flatten"
-    seqs = [Iter.map([1, 2], fn n -> n), Iter.map([3], fn n -> n)]
-    assert Iter.flatten([seqs]) |> Iter.count() == 2
-end
-`,
-	},
 }
 
 func init() {

@@ -1490,6 +1490,22 @@ test "marker payload"
 end
 `,
 	},
+	{
+		name: "gapChunksOfIters",
+		src: `test "chunks"
+    seqs = [Iter.map([1, 2], fn n -> n), Iter.map([3], fn n -> n)]
+    assert Iter.chunks(seqs, 1) |> Iter.count() == 2
+end
+`,
+	},
+	{
+		name: "gapFlattenListsOfIters",
+		src: `test "flatten"
+    seqs = [Iter.map([1, 2], fn n -> n), Iter.map([3], fn n -> n)]
+    assert Iter.flatten([seqs]) |> Iter.count() == 2
+end
+`,
+	},
 }
 
 // TestDeclineReproducersLower holds each of declineReproducers to the rule

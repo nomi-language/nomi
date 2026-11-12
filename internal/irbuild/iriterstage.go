@@ -168,7 +168,7 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		inner := r.comp.parts[0]
 		k := seqKindIn(bl.g, inner)
 		switch {
-		case r.tag == tagList && (irRetainedListKind(r) || irListTransportKind(r)):
+		case irHeldListKind(r):
 			return bl.iterAppendSignalling(t, ir.IterFlatMapList, signalling, k, src, args.temps[1]), k, true, true
 		case irRetainedSeqKind(r):
 			return bl.iterAppendSignalling(t, ir.IterFlatMap, signalling, k, src, args.temps[1]), k, true, true
@@ -180,7 +180,7 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 			// viewed as the Iter it is, then materialized.
 			view, ok := bl.sourceViewFunc(t, elem, inner)
 			k := listKindIn(bl.g, inner)
-			if !ok || (!irRetainedListKind(k) && !irListTransportKind(k)) {
+			if !ok || !irHeldListKind(k) {
 				return no()
 			}
 			flat := bl.iterAppend(t, ir.IterFlatMap, ir.IterOverSeq, seqKindIn(bl.g, inner), src, view)
@@ -191,7 +191,7 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		}
 		inner := elem.comp.parts[0]
 		k := listKindIn(bl.g, inner)
-		if !irRetainedListKind(k) && !irListTransportKind(k) {
+		if !irHeldListKind(k) {
 			return no()
 		}
 		switch {
@@ -203,7 +203,7 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		return no()
 	case "chunks", "chunk_by":
 		chunk := listKindIn(bl.g, elem)
-		if !irRetainedListKind(chunk) && !irListTransportKind(chunk) {
+		if !irHeldListKind(chunk) {
 			return no()
 		}
 		k := seqKindIn(bl.g, chunk)
