@@ -91,16 +91,22 @@ func (g *gen) witnessSym(x kind) *ir.Symbol {
 // witnessToken interns a primitive's witness symbol once per module.
 type witnessToken struct{ name string }
 
-// typeWitnessValue lowers the type name at as the `Type<x>` witness want, or
-// declines when at is not a type name naming x.
+// typeWitnessValue lowers the type name at as the `Type<x>` witness want.
+// ok is false when at is not a type name naming x, and the caller lowers
+// at another way.
 func (bl *irScalarBuilder) typeWitnessValue(at ast.Node, x, want kind) (ir.Temp, bool) {
 	if !irWitnessableKind(x) || !bl.namesType(at, x) {
 		return ir.NoTemp, false
 	}
+	return bl.witnessRef(at, x, want), true
+}
+
+// witnessRef builds the `Type<x>` witness want at at.
+func (bl *irScalarBuilder) witnessRef(at ast.Node, x, want kind) ir.Temp {
 	r := ir.NewRefTypeWitness(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.witnessSym(x))
 	bl.b.Append(r)
 	bl.side(r.Dst(), irScalarSide{k: want})
-	return r.Dst(), true
+	return r.Dst()
 }
 
 // namesType reports whether at is a type name, not a binding, that resolves to
@@ -229,9 +235,8 @@ func (bl *irScalarBuilder) contextValueCall(t *ast.Call, method string) (ir.Temp
 			if wk, ok = bl.g.genHostOfType("std/type", "Type", []kind{x}); !ok {
 				return no()
 			}
-			if w, ok = bl.typeWitnessValue(arg, x, wk); !ok {
-				return no()
-			}
+			// witnessTypeKind named arg a type name spelling x.
+			w = bl.witnessRef(arg, x, wk)
 		}
 		a.temps[1], a.kinds[1], a.mobile[1] = w, wk, true
 		operands = append(operands, w)

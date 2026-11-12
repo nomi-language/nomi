@@ -228,20 +228,15 @@ b	irScalarBuilder.containerCompare | false | local == nil#1	ircontainercompare.g
 b	irScalarBuilder.containerCompare | false | elem != kindInt && elem != kindFloat && elem != kindString && elem != kindBool#1	ircontainercompare.go:104	-	probe: containerCompareAny falls back to ifaceContainerCall on false (hit by a lowering program, `[[1]] < [[2]]` in g5/b_ord.nomi)
 a	irScalarBuilder.containerCompare | false | cmp == nil ¦¦ cmp.irBody == nil#1	ircontainercompare.go:108	irbuild	probe: containerCompareAny falls back to ifaceContainerCall on false
 d	irScalarBuilder.seqContainsPlan | note | "a " + owner + ".contains sequence outside the retained domain: " + seq.nomi()#1	ircontains.go:39	-	domain guard the value domain's entry does not imply (irbuild package doc, "Declines"): it tests a kind the checker's types project to (project, typeOf), which no entry holds, a kind built from operands (a pair, a chunk, a map), or a predicate narrower than irValueDomainKind. No program found that reaches this one
-a	irScalarBuilder.typeWitnessValue | false | !irWitnessableKind(x) ¦¦ !bl.namesType(at, x)#1	ircontextvalue.go:98	expect,irbuild	pinned as gapTypeParamQualifiedWitness (reason: an ident bound nowhere this builder can see)
-a	irScalarBuilder.namesType | computed | return ok && k == x#1	ircontextvalue.go:110	expect,irbuild,vmhost	
-a	irScalarBuilder.witnessTypeKind | false | bl.isBoundName(t.Name)#1	ircontextvalue.go:124	expect,irbuild	
-d	irScalarBuilder.witnessTypeKind | false | !isIdent ¦¦ bl.isBoundName(id.Name)#1	ircontextvalue.go:133	-	probe: a witness that is not a type name answers false and contextValueCall reads it as a `Type<T>` value instead
-d	irScalarBuilder.witnessTypeKind | false | unguarded#1	ircontextvalue.go:144	-	probe: as the !isIdent arm, the caller tries the value route next
-b	irScalarBuilder.contextValueCall | false | len(t.Args) != 2#1	ircontextvalue.go:174	-	Context.value takes two arguments; any other count is the checker's arity error
-a	irScalarBuilder.contextValueCall | false | !ok ¦¦ !irContextKind(ck)#1	ircontextvalue.go:184	irbuild	propagation: the checker types the first operand Context; ok is false only when that operand declined itself
-a	irScalarBuilder.contextValueCall | note | "a Context.with_value whose value's type has no single-name identity"#1	ircontextvalue.go:193	irbuild	
-b	irScalarBuilder.contextValueCall | false | !ok#1	ircontextvalue.go:198	-	defensive fence: std/type's Type always instantiates at a witnessable kind
-b	irScalarBuilder.contextValueCall | false | !ok ¦¦ !irTypeWitnessKind(k)#1	ircontextvalue.go:219	-	a bound name passed as Context.value's witness is a `Type<T>` value; the checker refuses any other value there as an argument type error
-d	irScalarBuilder.contextValueCall | note | "a Context.value witness whose type has no single-name identity"#1	ircontextvalue.go:226	-	a witness names a declared type, whose kind is witnessable unless the registry refused it (domain guard)
-b	irScalarBuilder.contextValueCall | false | !ok#2	ircontextvalue.go:230	-	defensive fence: std/type's Type always instantiates at a witnessable kind
-b	irScalarBuilder.contextValueCall | false | result == kindInvalid ¦¦ !irRetainedValueKind(result)#1	ircontextvalue.go:241	-	defensive fence: Maybe<X> of a witnessable X (scalar, retained struct/enum, distinct) is retained
-b	irScalarBuilder.contextValueCall | false | unguarded#1	ircontextvalue.go:244	-	defensive fence: the caller passes only "with_value" or "value"
+b	irScalarBuilder.contextValueCall | false | len(t.Args) != 2#1	ircontextvalue.go:180	-	Context.value takes two arguments; any other count is the checker's arity error
+a	irScalarBuilder.contextValueCall | false | !ok ¦¦ !irContextKind(ck)#1	ircontextvalue.go:190	irbuild	propagation: the checker types the first operand Context; ok is false only when that operand declined itself
+a	irScalarBuilder.contextValueCall | note | "a Context.with_value whose value's type has no single-name identity"#1	ircontextvalue.go:199	irbuild	
+b	irScalarBuilder.contextValueCall | false | !ok#1	ircontextvalue.go:204	-	defensive fence: std/type's Type always instantiates at a witnessable kind
+b	irScalarBuilder.contextValueCall | false | !ok ¦¦ !irTypeWitnessKind(k)#1	ircontextvalue.go:225	-	a bound name passed as Context.value's witness is a `Type<T>` value; the checker refuses any other value there as an argument type error
+d	irScalarBuilder.contextValueCall | note | "a Context.value witness whose type has no single-name identity"#1	ircontextvalue.go:232	-	a witness names a declared type, whose kind is witnessable unless the registry refused it (domain guard)
+b	irScalarBuilder.contextValueCall | false | !ok#2	ircontextvalue.go:236	-	defensive fence: std/type's Type always instantiates at a witnessable kind
+b	irScalarBuilder.contextValueCall | false | result == kindInvalid ¦¦ !irRetainedValueKind(result)#1	ircontextvalue.go:246	-	defensive fence: Maybe<X> of a witnessable X (scalar, retained struct/enum, distinct) is retained
+b	irScalarBuilder.contextValueCall | false | unguarded#1	ircontextvalue.go:249	-	defensive fence: the caller passes only "with_value" or "value"
 b	irScalarBuilder.currentValue | note | "a bare `..` with no current value recorded"#1	ircurrentvalue.go:85	-	checker rejects a bare `..` with no current value: "a bare `..` has no value to update here"
 b	irScalarBuilder.emptyOf | note | "a bare `..` at a missing key of kind " + k.nomi()#1	ircurrentvalue.go:156	-	missing-key `..` literals are only struct (updateBuild) or list/map/set/vector forms; checker rejects the others ("struct spread `..` requires a struct, got Maybe<...>")
 b	irScalarBuilder.updateBuild | false | !found#1	ircurrentvalue.go:175	-	field names in an update literal are checked by the checker ("X has no field")
