@@ -111,7 +111,7 @@ end
 once all_files = ["iliad.txt", "midsummer-night.txt", "paradise-lost.txt"]
 
 once sandbox = Sandbox{
-    files: %{
+    files: {
         "iliad.txt" => """
             Achilles sing, O Goddess! Peleus' son;
             His wrath pernicious, who ten thousand woes
@@ -160,49 +160,49 @@ test "Test grepping a single file"
         (
             "One file, one match, no flags",
             "Agamemnon",
-            %[],
+            Set[],
             "iliad.txt",
             ["Of Atreus, Agamemnon, King of men."],
         ),
         (
             "One file, one match, print line numbers flag",
             "Forbidden",
-            %[Flag.LineNumbers],
+            Set[Flag.LineNumbers],
             "paradise-lost.txt",
             ["2:Of that Forbidden Tree, whose mortal tast"],
         ),
         (
             "One file, one match, case-insensitive flag",
             "FORBIDDEN",
-            %[.IgnoreCase],
+            [.IgnoreCase],
             "paradise-lost.txt",
             ["Of that Forbidden Tree, whose mortal tast"],
         ),
         (
             "One file, one match, print file names flag",
             "Forbidden",
-            %[.FileNames],
+            [.FileNames],
             "paradise-lost.txt",
             ["paradise-lost.txt"],
         ),
         (
             "One file, one match, match entire lines flag",
             "With loss of Eden, till one greater Man",
-            %[.WholeLine],
+            [.WholeLine],
             "paradise-lost.txt",
             ["With loss of Eden, till one greater Man"],
         ),
         (
             "One file, one match, multiple flags",
             "OF ATREUS, Agamemnon, KIng of MEN.",
-            %[.LineNumbers, .IgnoreCase, .WholeLine],
+            [.LineNumbers, .IgnoreCase, .WholeLine],
             "iliad.txt",
             ["9:Of Atreus, Agamemnon, King of men."],
         ),
         (
             "One file, several matches, no flags",
             "may",
-            %[],
+            [],
             "midsummer-night.txt",
             [
                 "Nor how it may concern my modesty,",
@@ -213,7 +213,7 @@ test "Test grepping a single file"
         (
             "One file, several matches, print line numbers flag",
             "may",
-            %[.LineNumbers],
+            [.LineNumbers],
             "midsummer-night.txt",
             [
                 "3:Nor how it may concern my modesty,",
@@ -224,21 +224,21 @@ test "Test grepping a single file"
         (
             "One file, several matches, match entire lines flag",
             "may",
-            %[.WholeLine],
+            [.WholeLine],
             "midsummer-night.txt",
             [],
         ),
         (
             "One file, several matches, case-insensitive flag",
             "ACHILLES",
-            %[.IgnoreCase],
+            [.IgnoreCase],
             "iliad.txt",
             ["Achilles sing, O Goddess! Peleus' son;", "The noble Chief Achilles from the son"],
         ),
         (
             "One file, several matches, inverted flag",
             "Of",
-            %[.Invert],
+            [.Invert],
             "paradise-lost.txt",
             [
                 "Brought Death into the World, and all our woe,",
@@ -251,21 +251,21 @@ test "Test grepping a single file"
         (
             "One file, no matches, various flags",
             "Gandalf",
-            %[.LineNumbers, .FileNames, .WholeLine, .IgnoreCase],
+            [.LineNumbers, .FileNames, .WholeLine, .IgnoreCase],
             "iliad.txt",
             [],
         ),
         (
             "One file, one match, file flag takes precedence over line flag",
             "ten",
-            %[.LineNumbers, .FileNames],
+            [.LineNumbers, .FileNames],
             "iliad.txt",
             ["iliad.txt"],
         ),
         (
             "One file, several matches, inverted and match entire lines flags",
             "Illustrious into Ades premature,",
-            %[.WholeLine, .Invert],
+            [.WholeLine, .Invert],
             "iliad.txt",
             [
                 "Achilles sing, O Goddess! Peleus' son;",
@@ -289,13 +289,13 @@ test "Test grepping multiples files at once"
         (
             "Multiple files, one match, no flags",
             "Agamemnon",
-            %[],
+            Set[],
             ["iliad.txt:Of Atreus, Agamemnon, King of men."],
         ),
         (
             "Multiple files, several matches, no flags",
             "may",
-            %[],
+            Set[],
             [
                 "midsummer-night.txt:Nor how it may concern my modesty,",
                 "midsummer-night.txt:But I beseech your grace that I may know",
@@ -305,7 +305,7 @@ test "Test grepping multiples files at once"
         (
             "Multiple files, several matches, print line numbers flag",
             "that",
-            %[Flag.LineNumbers],
+            Set[Flag.LineNumbers],
             [
                 "midsummer-night.txt:5:But I beseech your grace that I may know",
                 "midsummer-night.txt:6:The worst that may befall me in this case,",
@@ -316,13 +316,13 @@ test "Test grepping multiples files at once"
         (
             "Multiple files, one match, print file names flag",
             "who",
-            %[.FileNames],
+            [.FileNames],
             ["iliad.txt", "paradise-lost.txt"],
         ),
         (
             "Multiple files, several matches, case-insensitive flag",
             "TO",
-            %[.IgnoreCase],
+            [.IgnoreCase],
             [
                 "iliad.txt:Caused to Achaia's host, sent many a soul",
                 "iliad.txt:Illustrious into Ades premature,",
@@ -339,7 +339,7 @@ test "Test grepping multiples files at once"
         (
             "Multiple files, several matches, inverted flag",
             "a",
-            %[.Invert],
+            [.Invert],
             [
                 "iliad.txt:Achilles sing, O Goddess! Peleus' son;",
                 "iliad.txt:The noble Chief Achilles from the son",
@@ -349,31 +349,31 @@ test "Test grepping multiples files at once"
         (
             "Multiple files, one match, match entire lines flag",
             "But I beseech your grace that I may know",
-            %[.WholeLine],
+            [.WholeLine],
             ["midsummer-night.txt:But I beseech your grace that I may know"],
         ),
         (
             "Multiple files, one match, multiple flags",
             "WITH LOSS OF EDEN, TILL ONE GREATER MAN",
-            %[.LineNumbers, .IgnoreCase, .WholeLine],
+            [.LineNumbers, .IgnoreCase, .WholeLine],
             ["paradise-lost.txt:4:With loss of Eden, till one greater Man"],
         ),
         (
             "Multiple files, no matches, various flags",
             "Frodo",
-            %[.LineNumbers, .FileNames, .WholeLine, .IgnoreCase],
+            [.LineNumbers, .FileNames, .WholeLine, .IgnoreCase],
             [],
         ),
         (
             "Multiple files, several matches, file flag takes precedence over line number flag",
             "who",
-            %[.LineNumbers, .FileNames],
+            [.LineNumbers, .FileNames],
             ["iliad.txt", "paradise-lost.txt"],
         ),
         (
             "Multiple files, several matches, inverted and match entire lines flags",
             "Illustrious into Ades premature,",
-            %[.WholeLine, .Invert],
+            [.WholeLine, .Invert],
             [
                 "iliad.txt:Achilles sing, O Goddess! Peleus' son;",
                 "iliad.txt:His wrath pernicious, who ten thousand woes",
@@ -408,8 +408,7 @@ end
 
 // Not a canonical case: the exercise reads only files that exist.
 test "a missing file is the error reading it"
-    assert grep_in_sandbox("Of", %[], ["odyssey.txt"])
-        == Err(io.Error.NotFound{path: "odyssey.txt"})
+    assert grep_in_sandbox("Of", [], ["odyssey.txt"]) == Err(io.Error.NotFound{path: "odyssey.txt"})
 end
 ```
 <!-- expect
@@ -422,7 +421,7 @@ test result: ok. 26 passed, 0 failed
 ## How it's written
 
 - The files are read with std/fs's `fs.read_text` and split with `String.lines`. The tests never touch the disk: `grep_in_sandbox` runs each search inside `fs_testing.run` over a `Sandbox` holding the three canonical files, so std/fs reads them from an in-memory file system rooted at `/work`, and a relative name such as `iliad.txt` resolves there.
-- The flags are a `Set<Flag>` of a `Flag` enum, so a case writes the flags it sets, as grep's command line does: `%[.LineNumbers, .IgnoreCase]`. The order the canonical data lists flags in never matters, which a set says and a list of flag strings would not. An `Options` struct of five `Bool` fields defaulting to `False` was the other form; the set is shorter in the tables, and the first row that names a flag writes `Flag.LineNumbers`, so neither table needs a type annotation. The solution asks `.IgnoreCase in flags` where the struct read `options.ignore_case`.
+- The flags are a `Set<Flag>` of a `Flag` enum, so a case writes the flags it sets, as grep's command line does: `Set[.LineNumbers, .IgnoreCase]`. The order the canonical data lists flags in never matters, which a set says and a list of flag strings would not. An `Options` struct of five `Bool` fields defaulting to `False` was the other form; the set is shorter in the tables, and the first row that names a flag writes `Flag.LineNumbers`, so neither table needs a type annotation. The solution asks `.IgnoreCase in flags` where the struct read `options.ignore_case`.
 - `grep` answers `Result<List<String>, io.Error>`. A file that cannot be read is the error `fs.read_text` gave, passed up with `?`; one file's error stops the search, through `Result.collect()?`. The canonical data has no such case; the test file adds one, marked not canonical, for a missing file.
 - `matches` folds the case of both sides with `String.fold_case` for `-i`, compares the whole line or looks for the pattern in it for `-x`, and turns the answer over for `-v` with `found != (.Invert in flags)`.
 - `-l` answers the file's name once if any line matched and takes precedence over `-n`, as two canonical cases ask. With more than one file each line starts with its file's name.

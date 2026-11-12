@@ -34,7 +34,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | Ruby | Nomi |
 |---|---|
 | `xs.select { \|x\| x.paid? }.map(&:total)` | `xs \|> Iter.filter(fn x -> x.paid) \|> Iter.map(.total)` |
-| `{a: 1}`, `{"k" => v}` | `{a: 1}`, `%{"k" => v}` |
+| `{a: 1}`, `{"k" => v}` | `{a: 1}`, `{"k" => v}` |
 | `"#{name} has #{n}"` | `"${name} has ${n}"` |
 | `Order = Data.define(:customer, :total)` | `struct Order` with `customer: String` and `total: Int`, one field per line |
 | `case x in {status: :paid, total:}` | `case x`, an arm `{status: .Paid, total:} -> ..`, `end` |
@@ -114,7 +114,7 @@ test "the same program"
         Order{customer: "ada", total: 30, status: .Paid},
     ]
 
-    assert revenue_by_customer(orders) == %{"ada" => 180}
+    assert revenue_by_customer(orders) == {"ada" => 180}
     assert orders |> Iter.map(describe) |> Iter.to_list() == ["big order", "refunded", "paid"]
     assert find_order(orders, "cy") == None
 end

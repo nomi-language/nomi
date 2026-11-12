@@ -75,29 +75,29 @@ import spiral_matrix.spiral_matrix
 
 test "spiral_matrix"
     [
-        ("empty spiral", 0, #[]),
-        ("trivial spiral", 1, #[#[1]]),
-        ("spiral of size 2", 2, #[#[1, 2], #[4, 3]]),
-        ("spiral of size 3", 3, #[#[1, 2, 3], #[8, 9, 4], #[7, 6, 5]]),
+        ("empty spiral", 0, Vector[]),
+        ("trivial spiral", 1, Vector[Vector[1]]),
+        ("spiral of size 2", 2, Vector[Vector[1, 2], Vector[4, 3]]),
+        ("spiral of size 3", 3, Vector[Vector[1, 2, 3], Vector[8, 9, 4], Vector[7, 6, 5]]),
         (
             "spiral of size 4",
             4,
-            #[
-                #[1, 2, 3, 4],
-                #[12, 13, 14, 5],
-                #[11, 16, 15, 6],
-                #[10, 9, 8, 7],
+            Vector[
+                Vector[1, 2, 3, 4],
+                Vector[12, 13, 14, 5],
+                Vector[11, 16, 15, 6],
+                Vector[10, 9, 8, 7],
             ],
         ),
         (
             "spiral of size 5",
             5,
-            #[
-                #[1, 2, 3, 4, 5],
-                #[16, 17, 18, 19, 6],
-                #[15, 24, 25, 20, 7],
-                #[14, 23, 22, 21, 8],
-                #[13, 12, 11, 10, 9],
+            Vector[
+                Vector[1, 2, 3, 4, 5],
+                Vector[16, 17, 18, 19, 6],
+                Vector[15, 24, 25, 20, 7],
+                Vector[14, 23, 22, 21, 8],
+                Vector[13, 12, 11, 10, 9],
             ],
         ),
     ]
@@ -118,4 +118,4 @@ test result: ok. 6 passed, 0 failed
 - `0` marks an unwritten square, so "free" is `cell_at(grid, position) == Some(0)`, which is `False` both off the grid and on a written square. One comparison does both checks.
 - The walk is a tail-recursive `fn fill` with the position and heading as tuples; turning clockwise is `(dr, dc) -> (dc, -dr)`. It stops after writing `size * size`, so size 0 needs no special case.
 - `set_cell` returns the new grid. It reads the row with `Vector.get(...)!` and writes with `Vector.set`, both of which trap on an index outside the vector; `fill` only steps onto a square `is_empty` accepted, so the position is always on the grid.
-- The cases are one `subtests` table of `(description, size, expected)` rows. The 4x4 and 5x5 grids are written one grid row per line, which `nomi fmt` keeps because each breaks after its `#[`.
+- The cases are one `subtests` table of `(description, size, expected)` rows. The 4x4 and 5x5 grids are written one grid row per line, which `nomi fmt` keeps because each breaks after its `Vector[`.

@@ -315,7 +315,7 @@ type is. The usual case is an empty collection:
 ```nomi-run
 fn main()
     // The annotation says what the map holds.
-    scores: Map<String, Int> = %{}
+    scores: Map<String, Int> = {}
     Map.size(scores) |> dbg
 
     // A call can take the types instead.
@@ -332,12 +332,13 @@ dbg line 9:
   = 0
 -->
 
-`%{}` alone could be a map of any key and value types, so you say which.
-The empty literals `[]`, `#[]`, `%[]` and `%{}` are each collection's empty
-value, and each needs its type from somewhere. There are three ways to give
+`{}` alone could be a map of any key and value types, so you say which.
+The empty literals `[]` and `{}` are each collection's empty value, and each
+needs its type from somewhere: `[]` is a list, a vector or a set by the type
+it is given, as `[1, 2]` is. There are three ways to give
 a type:
 
-- Annotate the binding: `scores: Map<String, Int> = %{}`. Use this when you
+- Annotate the binding: `scores: Map<String, Int> = {}`. Use this when you
   name the value.
 - Give type arguments to a call: `Iter.to_map<String, Int>([])`. Use this
   when the value goes straight into a pipe or another call. `Iter.to_map`
@@ -517,7 +518,7 @@ Inside a function body, Nomi works out types from how values are used:
   type, or another `case` arm.
 - In `f: (Int) -> Int = fn x -> x + 1`, the lambda's `x` gets its type from the
   annotation, so you don't write `fn x: Int ->`.
-- In `m: Map<String, Int> = %{}`, the annotation tells `%{}` which map it
+- In `m: Map<String, Int> = {}`, the annotation tells `{}` which map it
   is.
 
 Inference stops at two boundaries.
@@ -539,7 +540,7 @@ what is expected of it there. Later lines don't count:
 
 ```nomi-run error
 fn main()
-    m = %{} // error: nothing here says what the map holds
+    m = {} // error: nothing here says what the map holds
     m = Map.put(m, "alice", 90)
     dbg m
 end

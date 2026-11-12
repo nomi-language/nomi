@@ -13,7 +13,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 // FILE: twelve_days.nomi
 //# The lyrics of "The Twelve Days of Christmas".
 
-once ordinals = #[
+once ordinals = Vector[
     "first",
     "second",
     "third",

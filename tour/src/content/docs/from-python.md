@@ -36,7 +36,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 |---|---|
 | `def area(w, h=1):` | `fn area(width: Int, height = 1) -> Int`, the body below and `end`: a parameter without a default writes its type |
 | `[f(x) for x in xs if p(x)]` | `xs \|> Iter.filter(p) \|> Iter.map(f) \|> Iter.to_list()` |
-| `{"a": 1}`, `{1, 2}` | `%{"a" => 1}`, `%[1, 2]` |
+| `{"a": 1}`, `{1, 2}` | `{"a" => 1}`, `Set[1, 2]` |
 | `(a, b)`, `a, b = pair` | `(a, b)`, `(a, b) = pair` |
 | `f"{name} has {n}"` | `"${name} has ${n}"` |
 | `Decimal("1.50")` | `1.50d`, a `Decimal` literal. `+`, `-` and `*` are exact. `/` returns an exact quotient when it ends and otherwise rounds to 34 significant digits, half-even, where Python's default context keeps 28. `Decimal.divide(a, b, 2, RoundingMode.HalfEven)` rounds to a scale you name. See [Money](/money/). |
@@ -80,7 +80,7 @@ end
 import stats.{average, word_lengths}
 
 test "the same program"
-    assert word_lengths("The cat sat on a Mat") == %{"the" => 3, "cat" => 3, "sat" => 3, "mat" => 3}
+    assert word_lengths("The cat sat on a Mat") == {"the" => 3, "cat" => 3, "sat" => 3, "mat" => 3}
     assert average([1, 2, 3, 4]) == Some(2.5)
     assert average([]) == None
 end

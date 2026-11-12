@@ -533,7 +533,7 @@ end
 
 group "storage"
     subtests ["memory", "sqlite"], store
-        boot boot(Startup{env: %{"STORE" => store}})
+        boot boot(Startup{env: {"STORE" => store}})
 
         test "describes the booted store"
             assert describe() == "a ${store} store"

@@ -181,7 +181,7 @@ pub fn frequency(texts: List<String>) -> Map<String, Int>
         |> Task.await_all()
     end
 
-    Iter.reduce(counts, %{}, &Map.merge_with(&1, &2, Int.add))
+    Iter.reduce(counts, {}, &Map.merge_with(&1, &2, Int.add))
 end
 
 /// How often each letter appears in `text`, ignoring case.
@@ -202,20 +202,20 @@ end
 
 test "letter frequency"
     [
-        ("no texts", [], %{}),
-        ("one text with one letter", ["a"], %{"a" => 1}),
-        ("one text with multiple letters", ["bbcccd"], %{"b" => 2, "c" => 3, "d" => 1}),
-        ("two texts with one letter", ["e", "f"], %{"e" => 1, "f" => 1}),
-        ("two texts with multiple letters", ["ggh", "hhi"], %{"g" => 2, "h" => 3, "i" => 1}),
-        ("ignore letter casing", ["m", "M"], %{"m" => 2}),
-        ("ignore whitespace", ["   ", "\t", "\r\n"], %{}),
-        ("ignore punctuation", ["!", "?", ";", ",", "."], %{}),
-        ("ignore numbers", ["1", "2", "3", "4", "5", "6", "7", "8", "9"], %{}),
-        ("Unicode letters", ["本", "φ", "ほ", "ø"], %{"本" => 1, "φ" => 1, "ほ" => 1, "ø" => 1}),
+        ("no texts", [], {}),
+        ("one text with one letter", ["a"], {"a" => 1}),
+        ("one text with multiple letters", ["bbcccd"], {"b" => 2, "c" => 3, "d" => 1}),
+        ("two texts with one letter", ["e", "f"], {"e" => 1, "f" => 1}),
+        ("two texts with multiple letters", ["ggh", "hhi"], {"g" => 2, "h" => 3, "i" => 1}),
+        ("ignore letter casing", ["m", "M"], {"m" => 2}),
+        ("ignore whitespace", ["   ", "\t", "\r\n"], {}),
+        ("ignore punctuation", ["!", "?", ";", ",", "."], {}),
+        ("ignore numbers", ["1", "2", "3", "4", "5", "6", "7", "8", "9"], {}),
+        ("Unicode letters", ["本", "φ", "ほ", "ø"], {"本" => 1, "φ" => 1, "ほ" => 1, "ø" => 1}),
         (
             "large texts",
             novel.texts,
-            %{
+            {
                 "a" => 845,
                 "b" => 155,
                 "c" => 278,
@@ -246,7 +246,7 @@ test "letter frequency"
         (
             "many small texts",
             Iter.repeat("abbccc") |> Iter.take(50) |> Iter.to_list(),
-            %{"a" => 50, "b" => 100, "c" => 150},
+            {"a" => 50, "b" => 100, "c" => 150},
         ),
     ]
     |> subtests (description, texts, expected), description
@@ -260,7 +260,7 @@ end
 test "combination of lower- and uppercase letters, punctuation and white space"
     text = "The Quick, brown fox -- JUMPS over the lazy dog!\n\tTwice: The quick fox."
 
-    assert parallel_letter_frequency.frequency([text]) == %{
+    assert parallel_letter_frequency.frequency([text]) == {
         "a" => 1,
         "b" => 1,
         "c" => 3,

@@ -38,7 +38,7 @@ end
 
 /// The words every program starts with, each the steps it runs. A program's
 /// own definitions are added to these, and may replace them.
-once builtins: Map<String, List<Op>> = %{
+once builtins: Map<String, List<Op>> = {
     "+" => [.Add],
     "-" => [.Subtract],
     "*" => [.Multiply],

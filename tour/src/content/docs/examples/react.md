@@ -45,7 +45,7 @@ end
 impl Reactor
     /// A reactor with no cells.
     pub fn new() -> Reactor
-        {values: %{}, inputs: %[], computed: [], callbacks: %{}}
+        {values: {}, inputs: [], computed: [], callbacks: {}}
     end
 
     /// `reactor` with an input cell `name` holding `value`.
@@ -221,7 +221,7 @@ test "react"
         (
             "an input cell's value can be set",
             [.Input("input", 4)],
-            [.Set("input", 20, %{}), .Value("input", 20)],
+            [.Set("input", 20, {}), .Value("input", 20)],
         ),
         (
             "compute cells calculate initial value",
@@ -248,7 +248,7 @@ test "react"
                 .Input("input", 1),
                 .Compute("output", ["input"], fn v -> Vector.get(v, 0)! + 1),
             ],
-            [.Set("input", 3, %{}), .Value("output", 4)],
+            [.Set("input", 3, {}), .Value("output", 4)],
         ),
         (
             "compute cells can depend on other compute cells",
@@ -260,7 +260,7 @@ test "react"
                     Vector.get(v, 0)! + Vector.get(v, 1)!
                 end),
             ],
-            [.Value("output", 32), .Set("input", 3, %{}), .Value("output", 96)],
+            [.Value("output", 32), .Set("input", 3, {}), .Value("output", 96)],
         ),
         (
             "compute cells fire callbacks",
@@ -268,7 +268,7 @@ test "react"
                 .Input("input", 1),
                 .Compute("output", ["input"], fn v -> Vector.get(v, 0)! + 1),
             ],
-            [.AddCallback("output", "callback1"), .Set("input", 3, %{"callback1" => 4})],
+            [.AddCallback("output", "callback1"), .Set("input", 3, {"callback1" => 4})],
         ),
         (
             "callback cells only fire on change",
@@ -280,8 +280,8 @@ test "react"
             ],
             [
                 .AddCallback("output", "callback1"),
-                .Set("input", 2, %{}),
-                .Set("input", 4, %{"callback1" => 222}),
+                .Set("input", 2, {}),
+                .Set("input", 4, {"callback1" => 222}),
             ],
         ),
         (
@@ -292,8 +292,8 @@ test "react"
             ],
             [
                 .AddCallback("output", "callback1"),
-                .Set("input", 2, %{"callback1" => 3}),
-                .Set("input", 3, %{"callback1" => 4}),
+                .Set("input", 2, {"callback1" => 3}),
+                .Set("input", 3, {"callback1" => 4}),
             ],
         ),
         (
@@ -306,7 +306,7 @@ test "react"
             [
                 .AddCallback("plus_one", "callback1"),
                 .AddCallback("minus_one", "callback2"),
-                .Set("input", 10, %{"callback1" => 11, "callback2" => 9}),
+                .Set("input", 10, {"callback1" => 11, "callback2" => 9}),
             ],
         ),
         (
@@ -318,10 +318,10 @@ test "react"
             [
                 .AddCallback("output", "callback1"),
                 .AddCallback("output", "callback2"),
-                .Set("input", 31, %{"callback1" => 32, "callback2" => 32}),
+                .Set("input", 31, {"callback1" => 32, "callback2" => 32}),
                 .RemoveCallback("output", "callback1"),
                 .AddCallback("output", "callback3"),
-                .Set("input", 41, %{"callback2" => 42, "callback3" => 42}),
+                .Set("input", 41, {"callback2" => 42, "callback3" => 42}),
             ],
         ),
         (
@@ -336,7 +336,7 @@ test "react"
                 .RemoveCallback("output", "callback1"),
                 .RemoveCallback("output", "callback1"),
                 .RemoveCallback("output", "callback1"),
-                .Set("input", 2, %{"callback2" => 3}),
+                .Set("input", 2, {"callback2" => 3}),
             ],
         ),
         (
@@ -350,7 +350,7 @@ test "react"
                     Vector.get(v, 0)! * Vector.get(v, 1)!
                 end),
             ],
-            [.AddCallback("output", "callback1"), .Set("input", 4, %{"callback1" => 10})],
+            [.AddCallback("output", "callback1"), .Set("input", 4, {"callback1" => 10})],
         ),
         (
             "callbacks should not be called if dependencies change but output value doesn't change",
@@ -364,10 +364,10 @@ test "react"
             ],
             [
                 .AddCallback("always_two", "callback1"),
-                .Set("input", 2, %{}),
-                .Set("input", 3, %{}),
-                .Set("input", 4, %{}),
-                .Set("input", 5, %{}),
+                .Set("input", 2, {}),
+                .Set("input", 3, {}),
+                .Set("input", 4, {}),
+                .Set("input", 5, {}),
             ],
         ),
     ]

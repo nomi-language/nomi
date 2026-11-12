@@ -672,7 +672,7 @@ end
 fn boot(Startup) -> Result<App, String>
     web = Supervisor.new(max_running: 256)
 
-    room = Actor.start(web, %{}, fn members: Map<Int, WebSocket>, message: Room ->
+    room = Actor.start(web, {}, fn members: Map<Int, WebSocket>, message: Room ->
         case message
             .Join(ws) ->
                 Map.put(members, WebSocket.id(ws), ws)

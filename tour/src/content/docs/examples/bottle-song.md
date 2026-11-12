@@ -14,7 +14,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //# The counting song "Ten Green Bottles".
 
 /// The words for zero to ten bottles, as the song sings them.
-once numbers = #[
+once numbers = Vector[
     "no",
     "one",
     "two",

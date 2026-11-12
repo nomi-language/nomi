@@ -37,7 +37,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `extension Coffee: Priced { .. }` | `impl Priced for Coffee` with `fn price(coffee: Coffee) -> Int` and its body below, then `end` |
 | `func total(_ items: [any Priced])` | `fn total(items: List<Priced>)`: a `List<Coffee>` passes as it is |
 | `func larger<T: Comparable>(_ a: T, _ b: T) -> T` | `fn larger<T>(a: T, b: T) -> T where T: Comparable`: a type parameter when the type comes back |
-| `[1, 2]`, `["a": 1]`, `Set([1])` | `[1, 2]`, `%{"a" => 1}`, `%[1]` |
+| `[1, 2]`, `["a": 1]`, `Set([1])` | `[1, 2]`, `{"a" => 1}`, `Set[1]`; as in Swift, `[1]` is the array, vector or set its type says, so `s: Set<Int> = [1]` |
 | `defer { file.close() }` | `defer Reader.close_quietly(r)`: one call, run when the block ends. The checker requires it for a resource, and `defer on error` runs only when the function fails. |
 | `async let`, `TaskGroup` | `Task.spawn` and `Task.await` inside `concurrent` ... `end` |
 | `#expect(a == b)`, `XCTAssertEqual(a, b)` | `assert a == b` in a `test "name"` .. `end` |

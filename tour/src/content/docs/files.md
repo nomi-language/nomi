@@ -418,7 +418,7 @@ fn sort_file(input: String, output: String) -> Result<Int, io.Error>
 end
 
 test "sorts the lines into the output file"
-    ran = fs_testing.run(Sandbox{files: %{"in.txt" => "pear\napple\n"}}, fn ->
+    ran = fs_testing.run(Sandbox{files: {"in.txt" => "pear\napple\n"}}, fn ->
         sort_file("in.txt", "out.txt")
     end)
 
@@ -429,7 +429,7 @@ end
 
 test "a full disk leaves the old output in place"
     sandbox = Sandbox{
-        files: %{"in.txt" => "b\na\n", "out.txt" => "old\n"},
+        files: {"in.txt" => "b\na\n", "out.txt" => "old\n"},
         failures: [
             Failure{path: "out.txt", operation: .Write, error: io.Error.NoSpace{path: "out.txt"}},
         ],

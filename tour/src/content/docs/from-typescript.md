@@ -36,7 +36,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `{ name: "Ada" }` | `User{name: "Ada"}` for a declared struct, `{name: "Ada"}` for an anonymous one |
 | `{ ...user, age: 41 }` | `{..user, age: 41}` |
 | `{ kind: "circle"; r: number } \| ..` | `enum Shape` with a variant per line, such as `Circle {radius: Float}`, then `end` |
-| `Record<string, number>` | `Map<String, Int>`, written `%{"a" => 1}` |
+| `Record<string, number>` | `Map<String, Int>`, written `{"a" => 1}` |
 | `xs.filter(f).map(g)` | `xs \|> Iter.filter(f) \|> Iter.map(g) \|> Iter.to_list()` |
 | `export function` | `pub fn` |
 | `describe` / `it` | `test "name"` ... `end` beside the code |

@@ -97,9 +97,10 @@ Tuples and structs work the same way: `(a, b) -> ...` and
 
 ### Lists, vectors and sets
 
-A list or vector pattern names items from the front, `..` stands for the
-rest, and items after the `..` are named from the end. A vector pattern is
-`#[...]`. A set pattern, `%[...]`, checks which values the set holds:
+A bracket pattern takes apart the list, vector or set it matches. Over a
+list or a vector it names items from the front, `..` stands for the rest,
+and items after the `..` are named from the end. Over a set it checks which
+values the set holds:
 
 ```nomi-run
 fn first_two(words: List<String>) -> String
@@ -112,44 +113,45 @@ end
 
 fn last(v: Vector<Int>) -> Maybe<Int>
     case v
-        #[] -> None
-        #[.., z] -> Some(z)
+        [] -> None
+        [.., z] -> Some(z)
     end
 end
 
 fn access(roles: Set<String>) -> String
     case roles
-        %["admin", ..] -> "everything"
-        %["editor", "viewer", ..] -> "write and read"
+        ["admin", ..] -> "everything"
+        ["editor", "viewer", ..] -> "write and read"
         _ -> "read only"
     end
 end
 
 fn main()
     dbg first_two(["hello", "big", "world"])
-    dbg last(#[1, 2, 3])
-    dbg access(%["viewer", "editor"])
-    dbg access(%["viewer"])
+    dbg last([1, 2, 3])
+    dbg access(["viewer", "editor"])
+    dbg access(["viewer"])
 end
 ```
 <!-- expect
 dbg line 25: first_two(["hello", "big", "world"]) = "hello big"
-dbg line 26: last(#[1, 2, 3]) = Some(3)
-dbg line 27: access(%["viewer", "editor"]) = "write and read"
-dbg line 28: access(%["viewer"]) = "read only"
+dbg line 26: last([1, 2, 3]) = Some(3)
+dbg line 27: access(["viewer", "editor"]) = "write and read"
+dbg line 28: access(["viewer"]) = "read only"
 -->
 
 `[a, b, ..]` matches a list of two or more items and ignores the rest;
-`..rest` would name it. `#[.., z]` matches a vector of at least one item and
+`..rest` would name it. `[.., z]` matches a vector of at least one item and
 names the last, and `["graph {", ..body, "}"]` names the lines between two
 others. Reaching a list's last items walks the list once. The compiler checks
 list and vector arms by length, so `first_two` and `last` need no `_` arm.
 
-A set pattern matches when the set holds every value it lists, in any order.
-`..others` names the values it did not list, and without a `..` the set must
-hold exactly the values written. The values are expressions, looked up rather
-than bound, so a set pattern can never cover every set, and `access` needs its
-`_` arm.
+Over a set, the pattern matches when the set holds every value it lists, in
+any order. `..others` names the values it did not list, and without a `..`
+the set must hold exactly the values written. The values are constants,
+looked up rather than bound, so a set pattern can never cover every set, and
+`access` needs its `_` arm. The arguments need no `Vector` or `Set`: each
+parameter's type says which collection `[...]` is.
 
 A string pattern can match a prefix: the arm `"/users/" + id -> ...` matches
 a string that starts with `/users/` and names the rest `id`.
@@ -157,11 +159,12 @@ a string that starts with `/users/` and names the rest `id`.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A map pattern, `%{"port" => p}`, matches a map that holds every key it
+- A map pattern, `{"port" => p}`, matches a map that holds every key it
   names; other keys are ignored. A missing key just fails to match. Like a
   set pattern, it needs a `_` arm.
 - Map keys and set elements are values to look up, never names to bind:
-  `%[_, ..]` is an error.
+  `[_, ..]` over a set is an error. A set's elements are constants, and a
+  guard tests a value in scope: `[..] when Set.contains(roles, role)`.
 - In a string prefix pattern the left side is a plain string literal and
   the right side a name. The rest may be empty, and the pattern can nest:
   `Some("/users/" + id)`.
@@ -538,7 +541,7 @@ fn half(n: Int) -> Result<Int, String>
 end
 
 fn main()
-    ages = %{"Ada" => 36, "Grace" => 45}
+    ages = {"Ada" => 36, "Grace" => 45}
     dbg Map.get(ages, "Ada")!
     dbg half(10)!
     dbg "8" |> String.to_int()!

@@ -72,7 +72,7 @@ pub fn parse(text: String) -> Result<Graph, Error>
 
     statements = body |> Iter.map(statement) |> Result.collect()?
 
-    empty: Graph = {nodes: %{}, edges: %{}, attrs: %{}}
+    empty: Graph = {nodes: {}, edges: {}, attrs: {}}
 
     Ok(Iter.reduce(statements, empty, add))
 end
@@ -89,7 +89,7 @@ fn statement(line: String) -> Result<Statement, Error>
 
     (subject, attributes) = case String.split(line, "[")
         [subject] ->
-            (subject, %{})
+            (subject, {})
 
         [subject, list] ->
             Some(inner) = list |> String.trim() |> String.strip_suffix("]") else
@@ -179,7 +179,7 @@ fn add(graph: Graph, statement: Statement) -> Graph
             {..graph, nodes: with_attributes(graph.nodes, name, attributes)}
 
         .Edges{names:, attributes:} ->
-            nodes = Iter.reduce(names, graph.nodes, &with_attributes(&1, &2, %{}))
+            nodes = Iter.reduce(names, graph.nodes, &with_attributes(&1, &2, {}))
 
             edges =
                 names
@@ -201,7 +201,7 @@ fn with_attributes<K>(
     key: K,
     attributes: Map<String, Value>,
 ) -> Map<K, Map<String, Value>>
-    Map.update(entries, key, %{}, &Map.merge(&1, attributes))
+    Map.update(entries, key, {}, &Map.merge(&1, attributes))
 end
 
 // FILE: dot_dsl_test.nomi
@@ -218,7 +218,7 @@ test "parse"
             graph {
             }
             """,
-            Graph{nodes: %{}, edges: %{}, attrs: %{}},
+            Graph{nodes: {}, edges: {}, attrs: {}},
         ),
         (
             "graph with one node",
@@ -228,9 +228,9 @@ test "parse"
             }
             """,
             {
-                nodes: %{"a" => %{}},
-                edges: %{},
-                attrs: %{},
+                nodes: {"a" => {}},
+                edges: {},
+                attrs: {},
             },
         ),
         (
@@ -241,9 +241,9 @@ test "parse"
             }
             """,
             {
-                nodes: %{"a" => %{"color" => .Text("green")}},
-                edges: %{},
-                attrs: %{},
+                nodes: {"a" => {"color" => .Text("green")}},
+                edges: {},
+                attrs: {},
             },
         ),
         (
@@ -254,9 +254,9 @@ test "parse"
             }
             """,
             {
-                nodes: %{"a" => %{}, "b" => %{}},
-                edges: %{("a", "b") => %{}},
-                attrs: %{},
+                nodes: {"a" => {}, "b" => {}},
+                edges: {("a", "b") => {}},
+                attrs: {},
             },
         ),
         (
@@ -266,7 +266,7 @@ test "parse"
                 [foo=1];
             }
             """,
-            {nodes: %{}, edges: %{}, attrs: %{"foo" => .Number(1)}},
+            {nodes: {}, edges: {}, attrs: {"foo" => .Number(1)}},
         ),
         (
             "graph with comments",
@@ -277,7 +277,7 @@ test "parse"
                 [foo=1];
             }
             """,
-            {nodes: %{}, edges: %{}, attrs: %{"foo" => .Number(1)}},
+            {nodes: {}, edges: {}, attrs: {"foo" => .Number(1)}},
         ),
         (
             "graph with nodes, edges, and attributes",
@@ -293,13 +293,13 @@ test "parse"
             }
             """,
             {
-                nodes: %{
-                    "a" => %{"color" => .Text("green")},
-                    "b" => %{"label" => .Text("Beta!")},
-                    "c" => %{},
+                nodes: {
+                    "a" => {"color" => .Text("green")},
+                    "b" => {"label" => .Text("Beta!")},
+                    "c" => {},
                 },
-                edges: %{("a", "b") => %{"color" => .Text("blue")}, ("b", "c") => %{}},
-                attrs: %{
+                edges: {("a", "b") => {"color" => .Text("blue")}, ("b", "c") => {}},
+                attrs: {
                     "foo" => .Number(1),
                     "title" => .Text("Testing Attrs"),
                     "bar" => .Flag(True),
@@ -314,13 +314,13 @@ test "parse"
             }
             """,
             {
-                nodes: %{"a" => %{}, "b" => %{}, "c" => %{}, "d" => %{}},
-                edges: %{
-                    ("a", "b") => %{"style" => .Text("dotted")},
-                    ("b", "c") => %{"style" => .Text("dotted")},
-                    ("c", "d") => %{"style" => .Text("dotted")},
+                nodes: {"a" => {}, "b" => {}, "c" => {}, "d" => {}},
+                edges: {
+                    ("a", "b") => {"style" => .Text("dotted")},
+                    ("b", "c") => {"style" => .Text("dotted")},
+                    ("c", "d") => {"style" => .Text("dotted")},
                 },
-                attrs: %{},
+                attrs: {},
             },
         ),
         (
@@ -333,9 +333,9 @@ test "parse"
             }
             """,
             {
-                nodes: %{"a" => %{}, "b" => %{}},
-                edges: %{("a", "b") => %{"color" => .Text("blue")}},
-                attrs: %{},
+                nodes: {"a" => {}, "b" => {}},
+                edges: {("a", "b") => {"color" => .Text("blue")}},
+                attrs: {},
             },
         ),
     ]

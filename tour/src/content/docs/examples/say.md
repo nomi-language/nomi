@@ -22,7 +22,7 @@ end
 once largest = 999_999_999_999
 
 /// The words for 0 to 19.
-once small = #[
+once small = Vector[
     "zero",
     "one",
     "two",
@@ -46,7 +46,18 @@ once small = #[
 ]
 
 /// The words for each multiple of ten, by its tens digit; 0 and 1 have none.
-once tens = #["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+once tens = Vector[
+    "",
+    "",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+]
 
 /// Each scale word with the number it counts, largest first.
 once scales = [

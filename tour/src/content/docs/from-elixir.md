@@ -33,7 +33,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
 | Elixir | Nomi |
 |---|---|
-| `%User{name: "Ada"}` | `User{name: "Ada"}`; `%` starts a map or set |
+| `%User{name: "Ada"}`, `%{"a" => 1}` | `User{name: "Ada"}`, `{"a" => 1}`: no `%` |
 | `"#{x}"` | `"${x}"` |
 | `when` guards | `when` guards, the same |
 | `defp` | A declaration without `pub` |

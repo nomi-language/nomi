@@ -320,7 +320,7 @@ parameter, as in `raw`.
 pattern to write instead.
 
 A distinct type over a tuple or a collection is built the way its literal is,
-with the type's name right after the symbol:
+with the type's name in front:
 
 ```nomi-run
 type Pair (Int, String)
@@ -334,17 +334,24 @@ fn main()
     dbg n
     dbg word
 
-    dbg #Path[3, 1, 4]
-    dbg %Scores{"ada" => 3}
+    dbg Path[3, 1, 4]
+    dbg Scores{"ada" => 3}
+
+    home: Path = [0, 0]
+    dbg home
 end
 ```
 <!-- expect
 dbg line 8: p = Pair(1, "one")
 dbg line 9: n = 1
 dbg line 10: word = "one"
-dbg line 12: #Path[3, 1, 4] = Path(#[3, 1, 4])
-dbg line 13: %Scores{"ada" => 3} = Scores(%{"ada" => 3})
+dbg line 12: Path[3, 1, 4] = Path(Vector[3, 1, 4])
+dbg line 13: Scores{"ada" => 3} = Scores({"ada" => 3})
+dbg line 16: home = Path(Vector[0, 0])
 -->
+
+Where a `Path` is expected, as on the annotated `home`, the bare `[0, 0]`
+builds one, as `{x: 1}` builds the struct its place expects.
 
 `Pair(1, "one")` builds a `Pair` from its two values, and the pattern
 `Pair(n, word)` takes it apart again. With one argument, `Pair` takes the

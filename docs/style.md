@@ -215,14 +215,14 @@ once offsets = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 
 total = Iter.reduce(1..=upto, 0, fn sum, n -> sum + n)
 
-lengths = Iter.reduce(words, %{}, fn acc, word -> Map.put(acc, word, String.length(word)))
+lengths = Iter.reduce(words, {}, fn acc, word -> Map.put(acc, word, String.length(word)))
 ```
 
 Write the type when nothing else pins the value down, such as an empty
-literal (`[]`, `#[]`, `%[]`, `%{}`) or a `None` that no later use fixes: the
+literal (`[]`, `Vector[]`, `Set[]`, `{}`) or a `None` that no later use fixes: the
 checker rejects it with "type is not locally determined" until it has an
-annotation (`once routes: Map<String, Handler> = %{}`,
-`seen: Set<String> = %[]`).
+annotation (`once routes: Map<String, Handler> = {}`,
+`seen: Set<String> = []`).
 
 A struct field or a parameter with a default follows the same rule (spec §4
 *Field types from defaults*, §7 *Parameter types from defaults*): `misses =
@@ -653,7 +653,7 @@ fn no_counts() -> Map<Nucleotide, Int>
 end
 ```
 
-not `%{Nucleotide.A => 0, .C => 0, .G => 0, .T => 0}`, which a fifth variant
+not `{Nucleotide.A => 0, .C => 0, .G => 0, .T => 0}`, which a fifth variant
 would leave behind.
 
 Don't compute a variant's value from its position in that list. A value the
@@ -673,7 +673,7 @@ not `Color.variants() |> Iter.find_index(&(&1 == color))`, a search whose
 `None` the reader has to prove cannot happen, and whose results change when
 someone reorders the enum.
 
-### 16. Leave out a struct literal's type name where the context names it
+### 16. Leave out a literal's type name where the context names it
 
 A variant leaves out its enum with a dot where the position names the enum:
 `Shape.Circle{radius:}` is `.Circle{radius:}`. A struct leaves out its name the
@@ -731,6 +731,32 @@ Keep the name where it chooses the type: arms that match different structs
 of an `embeds` enum or an interface value, or a parameter pattern with no
 annotation (`fn advance(Position{x:, y:}, ...)`), where the name is the
 parameter's type.
+
+A collection literal works the same way (spec §3 *Literal forms*). `[...]`
+is the list, vector or set its position expects, so where an annotation, a
+parameter, a field or a return type names the collection, write the bare
+brackets; write `Vector[...]` or `Set[...]` only where nothing names it, as
+on an unannotated binding:
+
+```nomi
+struct Grid
+    cells: Vector<Int>
+    seen: Set<Int>
+end
+
+fn empty_grid() -> Grid
+    {cells: [0, 0, 0], seen: []}
+end
+
+fn main()
+    pending = Set[1, 2]
+    dbg Set.size(pending)
+end
+```
+
+A list and a map need no name anywhere: `[1, 2]` and `{"k" => 1}` are a
+`List` and a `Map` where nothing expects another collection. Never write
+`List[...]` or `Map{...}`.
 
 ### 17. Use a tuple for a local pairing and a struct once it travels
 
@@ -966,17 +992,17 @@ compiler checks that it handles them all:
 ```nomi
 fn describe(v: Vector<Int>) -> String
     case v
-        #[] -> "empty"
-        #[only] -> "just ${only}"
-        #[first, .., last] -> "${first} to ${last}"
+        [] -> "empty"
+        [only] -> "just ${only}"
+        [first, .., last] -> "${first} to ${last}"
     end
 end
 ```
 
 Keep `Vector.get` for an index that comes from arithmetic, such as a grid's
-row and column. A set pattern tests membership, so reach for one when an arm
-needs several elements present at once (`%["admin", "owner", ..]`) or binds
-the rest; to test one element, `in` is shorter (§31).
+row and column. Over a set, a bracket pattern tests membership, so reach for
+one when an arm needs several elements present at once (`["admin", "owner",
+..]`) or binds the rest; to test one element, `in` is shorter (§31).
 
 ### 27. Write a `case` of conditions with no subject
 
@@ -1322,7 +1348,7 @@ total = Iter.reduce(orders, 0, add_order)
 
 not `Iter.reduce(orders, 0, fn total, o -> add_order(total, o))`, a lambda
 that only passes its parameters on. A capture is passed the same way:
-`Iter.reduce(counts, %{}, &Map.merge_with(&1, &2, Int.add))`.
+`Iter.reduce(counts, {}, &Map.merge_with(&1, &2, Int.add))`.
 `Iter.loop` takes a named step the same way, `Iter.loop(start, step)`.
 
 ### 34. Number elements with `Iter.with_index`, not a counter in the state
@@ -1763,7 +1789,7 @@ to empty:
 import server.Mailer
 
 pub fn startup() -> Startup
-    Startup{env: %{"SENDER" => "test@example.com"}}
+    Startup{env: {"SENDER" => "test@example.com"}}
 end
 
 pub type FakeMailer
@@ -1928,8 +1954,8 @@ fails. The stdlib does this throughout (`std/sets.nomi`, `std/iter.nomi`):
 ```nomi
 impl Set<T>
     /// Returns a new set with `elem` added (no-op if already present).
-    //! assert Set.insert(%[1, 2], 3) == %[1, 2, 3]
-    //! assert Set.insert(%[1, 2], 2) == %[1, 2]
+    //! assert Set.insert([1, 2], 3) == [1, 2, 3]
+    //! assert Set.insert([1, 2], 2) == [1, 2]
     //
     pub fn insert<T>(s: Set<T>, elem: T) -> Set<T>
         Set{items: Map.put(s.items, elem, True)}
@@ -1953,7 +1979,7 @@ the front and prompt each continuation line:
 When a compact example needs setup, write the setup as ordinary prompted lines:
 
 ```nomi
-//! v: Vector<Int> = #[]
+//! v: Vector<Int> = []
 //! assert Vector.length(v) == 0
 ```
 

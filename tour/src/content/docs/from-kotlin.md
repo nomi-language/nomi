@@ -34,7 +34,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `sealed class Event` with subclasses | `enum Event`, one variant per line: `Deposit Int` |
 | `when (e) { is Deposit -> .. }` | `case e` with arms such as `.Deposit(amount) -> ..`, then `end`; it must cover every variant |
 | `Pair(a, b)`, `a to b` | `(a, b)`, read as `.first` and `.second` as a `Pair` is |
-| `listOf(1, 2)`, `mapOf("a" to 1)` | `[1, 2]`, `%{"a" => 1}` |
+| `listOf(1, 2)`, `mapOf("a" to 1)` | `[1, 2]`, `{"a" => 1}` |
 | `interface` with default methods | `interface`, where a default an impl may replace is an `open fn`; each implementation goes in `impl Interface for Type` |
 | `TODO("parse")` | `todo "parse"` |
 | `coroutineScope { launch { .. } }` | `Task.spawn(fn -> ..)` inside `concurrent` .. `end` |

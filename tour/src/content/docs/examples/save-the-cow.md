@@ -52,7 +52,7 @@ impl Game
     pub fn new(word: String) -> Game
         {
             word: String.to_codepoints(word),
-            revealed: %[],
+            revealed: [],
             remaining_failures: allowed_failures,
             state: .Ongoing,
         }

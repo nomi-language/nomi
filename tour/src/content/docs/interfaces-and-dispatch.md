@@ -604,13 +604,13 @@ end
 fn main()
     dbg Point{x: 1, y: 2} == Point{x: 1, y: 2}
     dbg Point{x: 1, y: 2} == Point{x: 1, y: 3}
-    dbg %{Point{x: 1, y: 2} => "home"}
+    dbg {Point{x: 1, y: 2} => "home"}
 end
 ```
 <!-- expect
 dbg line 7: Point{x: 1, y: 2} == Point{x: 1, y: 2} = True
 dbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False
-dbg line 9: %{Point{x: 1, y: 2} => "home"} = %{Point{x: 1, y: 2} => "home"}
+dbg line 9: {Point{x: 1, y: 2} => "home"} = {Point{x: 1, y: 2} => "home"}
 -->
 
 You write an `impl Equatable` only for custom equality. An `impl Equatable

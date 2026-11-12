@@ -48,7 +48,7 @@ end
 impl Factory
     /// A factory that draws names from `seed`.
     pub fn new(seed: Seed) -> Factory
-        {seed:, given: %[]}
+        {seed:, given: []}
     end
 
     /// A new robot with a name no robot of this factory has had, or

@@ -49,14 +49,14 @@ pub fn territory(board: List<String>, x: Int, y: Int) -> Result<Territory, Strin
     case Map.get(points, (x, y))
         None -> Err("Invalid coordinate")
         Some(" ") -> Ok(fill(points, (x, y)))
-        Some(_) -> Ok({owner: .Neither, points: %[]})
+        Some(_) -> Ok({owner: .Neither, points: []})
     end
 end
 
 /// Every territory of the board, gathered by owner.
 pub fn territories(board: List<String>) -> Territories
     points = read(board)
-    empty: Territories = {black: %[], white: %[], neither: %[]}
+    empty: Territories = {black: [], white: [], neither: []}
 
     points
     |> Iter.filter(fn (_point, stone) -> stone == " ")
@@ -82,7 +82,7 @@ end
 /// The territory of the empty point `start`: every empty point connected
 /// to it, owned by the one colour of stone they touch, if there is one.
 fn fill(points: Map<Point, String>, start: Point) -> Territory
-    (area, borders) = spread(points, [start], %[start], %[])
+    (area, borders) = spread(points, [start], [start], [])
 
     owner = case Iter.to_list(borders)
         ["B"] -> Owner.Black
@@ -160,16 +160,16 @@ test "territory"
             "Black corner territory on 5x5 board",
             0,
             1,
-            Ok({owner: .Black, points: %[(0, 0), (0, 1), (1, 0)]}),
+            Ok({owner: .Black, points: [(0, 0), (0, 1), (1, 0)]}),
         ),
-        ("White center territory on 5x5 board", 2, 3, Ok({owner: .White, points: %[(2, 3)]})),
+        ("White center territory on 5x5 board", 2, 3, Ok({owner: .White, points: [(2, 3)]})),
         (
             "Open corner territory on 5x5 board",
             1,
             4,
-            Ok({owner: .Neither, points: %[(0, 3), (0, 4), (1, 4)]}),
+            Ok({owner: .Neither, points: [(0, 3), (0, 4), (1, 4)]}),
         ),
-        ("A stone and not a territory on 5x5 board", 1, 1, Ok({owner: .Neither, points: %[]})),
+        ("A stone and not a territory on 5x5 board", 1, 1, Ok({owner: .Neither, points: []})),
         ("Invalid because X is too low for 5x5 board", -1, 1, Err("Invalid coordinate")),
         ("Invalid because X is too high for 5x5 board", 5, 1, Err("Invalid coordinate")),
         ("Invalid because Y is too low for 5x5 board", 1, -1, Err("Invalid coordinate")),
@@ -186,7 +186,7 @@ test "territories"
         (
             "One territory is the whole board",
             [" "],
-            {black: %[], white: %[], neither: %[(0, 0)]},
+            {black: [], white: [], neither: [(0, 0)]},
         ),
         (
             "Two territory rectangular board",
@@ -194,12 +194,12 @@ test "territories"
                 " BW ",
                 " BW ",
             ],
-            {black: %[(0, 0), (0, 1)], white: %[(3, 0), (3, 1)], neither: %[]},
+            {black: [(0, 0), (0, 1)], white: [(3, 0), (3, 1)], neither: []},
         ),
         (
             "Two region rectangular board",
             [" B "],
-            {black: %[(0, 0), (2, 0)], white: %[], neither: %[]},
+            {black: [(0, 0), (2, 0)], white: [], neither: []},
         ),
     ]
 

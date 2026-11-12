@@ -227,7 +227,7 @@ even inside `fn f(derive: Int)`.
 
 | Token | Use |
 |---|---|
-| `+` `-` `*` `/` `%` | arithmetic (§8); `%` also starts a map or set literal |
+| `+` `-` `*` `/` `%` | arithmetic (§8) |
 | `==` `!=` `<` `<=` `>` `>=` | comparison (§8) |
 | `and` `or` `not` | logic (§8) |
 | `is` `in` | pattern test and membership (§8) |
@@ -240,7 +240,7 @@ even inside `fn f(derive: Int)`.
 | `..` `..=` | ranges (§3); `..` is also a spread and a rest pattern |
 | `.` | field access, `.Variant`, field accessor |
 | `::` | joins the segments of a file's path, with no space around it (§14) |
-| `#` | starts a vector literal (§3) |
+
 | `&` | a capture, and `&1`, `&2`, ... its parameters (§7) |
 | `,` `:` `;` | separators |
 | `(` `)` `[` `]` `{` `}` | brackets |
@@ -290,8 +290,8 @@ The operator goes at the end of the line above.
 `database.save(db, page)?; count + 1`.
 
 A statement that starts right after the end of another, with no space,
-newline or `;` between them, is an error at its first token: `Kvs%{}` is a
-name followed by a map, `` unexpected `%` right after the end of a statement ``.
+newline or `;` between them, is an error at its first token: `[1][2]` is a
+literal followed by a literal, `` unexpected `[` right after the end of a statement ``.
 
 ### Bodies
 
@@ -577,25 +577,53 @@ A named struct is built by its name, with the `{` against it: `Point{x: 1}`,
 as a variant (`Some(1)`) or a distinct type (`UserId(5)`) is built by its
 name. A named tuple, a distinct type over a tuple, is built by its name
 with the elements as arguments: `Pair(1, "x")`. A tuple is its parentheses
-with a comma inside, `(1, "x")` (§4 *Tuples*). A struct with no name is
-its brace alone, `{x: 1}`: the struct the position expects, or an anonymous
-struct where none is expected. A `{` always begins data (§2 *Bodies*). An
-anonymous struct has at least one field, so `{}` is never one, as a literal,
-a type or a pattern: it is `an anonymous struct has at least one field`. A
-vector starts with `#` and the
-hashed shapes (map, set) with `%`. A type built on a vector or a hashed
-shape writes its name right after the symbol. The shape comes from the
-tokens, never from what the name declares: a name with a `{` on its line
-opens a struct literal, `%Name{` a map literal.
+with a comma inside, `(1, "x")` (§4 *Tuples*). A `{` always begins data
+(§2 *Bodies*).
+
+Collection literals have no symbol. Brackets, `[...]`, are a list, a vector
+or a set; braces, `{...}`, are a map or a struct. A type built on a
+collection writes its name in front of the bracket or brace, and so may the
+std collections themselves: `Vector[1, 2]`, `Set["a"]`.
 
 | Shape | Unnamed | Named | Pattern |
 |---|---|---|---|
 | struct | `{x: 1}`, `{x:}` | `Point{x: 1}`, `geo.Point{x: 1}`, `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` | `{x:, y:}`, `Point{x:, y:}`, `.Circle{radius:}` |
 | tuple | `(a, b)` | `Pair(1, "x")` | `(a, b)`, `Pair(a, b)` |
-| vector | `#[1, 2]`, `#[]` | `#Path[1, 2]`, `#.Items[1, 2]` | `#[first, ..rest]`, `#[.., last]`, `#Path[a, ..]` |
 | list | `[1, 2]`, `[]` | `Ids[1, 2]`, `.Items[1, 2]` | `[first, ..rest]`, `[a, b]` |
-| map | `%{"k" => v}`, `%{}` | `%Kvs{"k" => 1}`, `%Json.Obj{"k" => v}`, `%.Obj{"k" => v}` | `%{"k" => v}`, `%Kvs{"k" => v}` |
-| set | `%[1, 2]`, `%[]` | `%Tags["a"]`, `%.Tagged["a"]` | `%["admin", ..rest]`, `%[1, 2]` |
+| vector | `[1, 2]`, `[]` where one is expected | `Vector[1, 2]`, `Path[1, 2]`, `.Steps[1, 2]` | `[first, ..rest]`, `[.., last]`, `Path[a, ..]` |
+| set | `[1, 2]`, `[]` where one is expected | `Set[1, 2]`, `Tags["a"]`, `.Tagged["a"]` | `["admin", ..rest]`, `[1, 2]` |
+| map | `{"k" => v}`, `{}` | `Kvs{"k" => 1}`, `Json.Obj{"k" => v}`, `.Obj{"k" => v}` | `{"k" => v}`, `{}`, `Kvs{"k" => v}` |
+
+Which collection an unnamed bracket literal is comes from its position, as
+the struct a brace literal with no name builds does:
+
+- Where the expected type is a `Vector<T>` or a `Set<T>`, `[...]` is that
+  collection, its elements checked against `T`. Where it is a distinct type
+  over a list, vector or set (`type Path Vector<Int>`), `[...]` builds that
+  type, its elements checked against the collection it wraps; an opaque
+  distinct type is built so only in its own file. Anywhere else, a `List<T>`
+  or an `Iter<T>` expected or no type at all, it is a list.
+- With no collection expected, a literal with spreads is the collection its
+  first spread with a type of its own is, when that is a vector or a set:
+  with `v: Vector<Int>`, `[..v, 4]` is a `Vector<Int>`. A spread that is
+  any other `Iter` leaves it a list.
+- An expected type reaches a literal wherever one reaches a dot-leading
+  variant (§4 *Variant Resolution*): an annotated binding, an argument (a
+  generic one included: `Vector.length([1, 2])` takes a vector), a field, a
+  return value, an element of an enclosing literal, and the other operand
+  of `==`, `!=`, `+` and `-`.
+- `Vector[...]` and `Set[...]` name the collection where no position fixes
+  it. `List[...]` and `Map{...}` are allowed and never needed (`[...]` and
+  `{...}` are those already).
+
+The first entry of a brace literal says which it is: `name:` opens a struct,
+`key =>` a map, and the entries that follow must agree. `{}` is the empty
+map, or the empty value of the map type expected; an anonymous struct has at
+least one field, so `{}` is never one. A struct update's spread comes first
+and its fields after (`{..base, x: 1}`); a brace holding one spread and
+nothing else is a struct update, and one holding two or more spreads a map.
+`Name{}` is what the name declares: `Point{}` a struct built from its field
+defaults, `Kvs{}` the empty map of a type over one.
 
 - A struct literal names every value it gives. A value with no name is an
   error, never a field by position, so reordering a struct's fields cannot
@@ -605,26 +633,31 @@ opens a struct literal, `%Name{` a map literal.
   fit the fields, the error counts them and names the fields instead.
 - A named literal always builds the type it names, never the underlying
   shape: `Ids[1, 2]` is an `Ids` even where a `List<Int>` is expected, where
-  it is a type mismatch. A name that names no type is an error.
-- The std collections have only the unnamed forms. `Vector[1]` and `Set[1]`
-  are list literals naming a type that is not a list type, and so errors.
+  it is a type mismatch. A name that names no type is an error, and so is a
+  name of a type over no list, vector or set before a bracket:
+  `` Point is not a type over a list, vector or set; `Point[...]` requires `type Point List<T>`, `Vector<T>` or `Set<T>` ``.
+- A capitalized name is always a type or a variant (§2 *Naming
+  Conventions*), so `Name[` always opens a literal; Nomi has no indexing
+  syntax.
 - A field is written `name: value`. A field whose value is a binding of its
   own name is punned, `name:`, which is `name: name`; the name alone is no
   field. `P{a}` is `` a field is written `a: value`, or `a:` for `a: a` ``,
   with the help `` write `P{a:}` ``.
-- `%{` and `%Name{` always open a map literal, and `Name{` a struct
-  literal, so `%Kvs{}` is always the empty map and `Point{}` always a
-  struct built from its field defaults. Where an operand begins, `%{`, `%[`
-  and `%Name` start a literal, with no space after the `%`; after an operand,
-  `%` is the remainder operator.
-- A name followed by a `{` on its line opens a struct literal or pattern,
-  in an `if` or `case` head as anywhere else: `case Point{x: 1}`,
-  `if p == Point{x: 1} then`. `Map{"a" => 1}` is a parse error that names
-  the map literal `%{...}`.
+- A name followed by a `{` on its line opens a struct or map literal or
+  pattern, in an `if` or `case` head as anywhere else: `case Point{x: 1}`,
+  `if p == Point{x: 1} then`.
 - A payload variant and a distinct type over a scalar are calls, not
   literals: `Some(1)`, `.Circle(2.0)`, `UserId(5)`.
-- Map keys are expressions: `%{key => 1}` reads the binding `key`, and a
+- Map keys are expressions: `{key => 1}` reads the binding `key`, and a
   string key is quoted.
+- `#` and `%` write no literal. `#[1, 2]` is
+  `` a vector is written without `#`: `[1, 2]` where a Vector is expected, else `Vector[1, 2]` ``,
+  `%[1, 2]` the same for a set, `%{"k" => 1}` is
+  `` a map is written without `%`: `{key => value}` ``, and `#Path[1]` or
+  `%Kvs{...}` is
+  `` a literal or pattern naming its type is written without `#`: `Name[...]`, `Name{...}` ``
+  (or `%`); each fix drops the symbol, or writes `Vector` or `Set` for it.
+  After an operand, `%` is the remainder operator.
 - Types are written without a symbol, except a tuple's and an anonymous
   struct's: `Vector<T>`, `Set<T>`, `Map<K, V>`, `(Int, Int)`, `{x: Int}`. A
   `{` where a type is expected always opens an anonymous struct type.
@@ -645,17 +678,18 @@ its elements, and is its parts joined in the order written:
 
 - A list's and a vector's parts are concatenated, and a set's are unioned.
 - A map's parts apply left to right: a later key replaces an earlier key's
-  value and keeps the earlier key's position. So `%{"a" => 0, ..m}` is `m`
-  with a default for `"a"`, and `%{..m, "a" => 0}` is `m` with `"a"`
+  value and keeps the earlier key's position. So `{"a" => 0, ..m}` is `m`
+  with a default for `"a"`, and `{..m, "a" => 0}` is `m` with `"a"`
   replaced.
 
 ```nomi
 fn main()
     xs = [2, 3]
     dbg [1, ..xs, 4] // [1, 2, 3, 4]
-    dbg %[..%[1, 2], 3] // %[1, 2, 3]
-    defaults = %{"theme" => "light", "font" => "mono"}
-    dbg %{..defaults, "theme" => "dark"} // %{"theme" => "dark", "font" => "mono"}
+    s: Set<Int> = [1, 2]
+    dbg [..s, 3] // Set[1, 2, 3]
+    defaults = {"theme" => "light", "font" => "mono"}
+    dbg {..defaults, "theme" => "dark"} // {"theme" => "dark", "font" => "mono"}
 end
 ```
 
@@ -667,12 +701,15 @@ it hands them out. A spread that is no `Iter` is
 `vector`, `set`), and one of other elements is
 `list spread element type mismatch: Int vs String`.
 
-A list literal with no expected type takes its element type from its first
-spread whose value has a type of its own (not a literal, and not a form that
-takes its type from its position), and its elements are built as that type,
-as they are under an annotation (§5 *Type argument conversion*): with
-`routes: List<(Route, Handler)>`, ``[(Route`GET /`, home), ..routes]`` is a
-`List<(Route, Handler)>` though `home` is a `(Request) -> Response`.
+A bracket literal with no expected type is the collection its first spread
+with a type of its own is, when that is a vector or a set (§3 *Literal
+forms*). A list literal with no expected type takes its element type from
+its first spread whose value has a type of its own (not a literal, and not
+a form that takes its type from its position), and its elements are built
+as that type, as they are under an annotation (§5 *Type argument
+conversion*): with `routes: List<(Route, Handler)>`,
+``[(Route`GET /`, home), ..routes]`` is a `List<(Route, Handler)>` though
+`home` is a `(Request) -> Response`.
 
 A map spread is a map. Each spread must be a `Map<K, V>`
 (``map spread `..` requires a map, got Point``), all of one type
@@ -680,23 +717,26 @@ A map spread is a map. Each spread must be a `Map<K, V>`
 and the first spread's type is the literal's. Each entry's key must be a `K`
 and its value a `V`, with the coercions any map literal's entries get from
 an expected type: `map spread key type mismatch: expected String, got Int`
-(or `value`). A base whose types are still open, such as `%{}`, takes them
+(or `value`). A base whose types are still open, such as `{}`, takes them
 from the entries. An entry may repeat a key of a spread; two equal constant
 keys among the literal's own entries are the error of *Repeated keys*.
 
 A vector, set or map literal of one spread of its own type and nothing else
-is that spread: `%[..s]` is
+is that spread: `[..s]` with `s` a set is
 `` a set spread with no elements is its base value; write `s` `` (or
 `vector`, `map ... with no entries`). A lone spread of another `Iter`,
-`%[..maybe]` or `#[..iter]`, builds the collection from it.
+`Set[..maybe]` or `Vector[..iter]`, builds the collection from it.
 
 The spreads are evaluated first, from left to right, then the elements from
 left to right. Each expression runs once.
 
 A spread has no named form, since the base already carries the type:
-`%Kvs{..base, "a" => 1}` is
-`` map spread `..` has no named form; write `%{..base, key => value}` — the spread head carries the type ``,
-and so for the other shapes.
+`Kvs{..base, "a" => 1}` is
+`` map spread `..` has no named form; write `{..base, key => value}` — the spread head carries the type ``,
+and `Path[..base, 1]` is
+`` spread `..` has no named form; write `[..base, item]` — the spread head carries the type ``.
+The std collections' own names are the exception, since a spread of
+another `Iter` fixes no collection: `Vector[..iter, 1]`, `Set[..maybe]`.
 
 A struct literal takes one spread, first: that is a struct update (§4
 *Struct Updates*). At a field or key of an update a spread may be a bare
@@ -712,7 +752,7 @@ the key keeps the earlier entry's position.
 fn main()
     x = 1
     y = 1
-    dbg %{x => "a", 2 => "c", y => "b"} // %{1 => "b", 2 => "c"}
+    dbg {x => "a", 2 => "c", y => "b"} // {1 => "b", 2 => "c"}
 end
 ```
 
@@ -734,7 +774,7 @@ compile time:
 
 Any other key, a variable, a call, a struct or a value of a type with its own
 `impl Equatable`, is never compared at compile time. The same rule holds for
-a set literal (`%[1, 2, 1]` is
+a set literal (`Set[1, 2, 1]`, or `[1, 2, 1]` where a set is expected, is
 `` element `1` is given twice in this set literal; a set holds it once ``)
 and for a map pattern
 (`` key `"k"` is given twice in this map pattern; match its value once ``).
@@ -744,7 +784,7 @@ Set elements equal only at run time make one element:
 fn main()
     x = 1
     y = 1
-    dbg %[x, y] // %[1]
+    dbg Set[x, y] // Set[1]
 end
 ```
 
@@ -1031,8 +1071,7 @@ function that takes one tuple is `((A, B)) -> C`: a `->` after the `)` makes
 the parentheses a parameter list. `() -> C` takes no parameters; there is no
 empty tuple.
 
-A tuple has no `#`, which a vector `#[...]` starts with: `#(1, 2)`, as a
-value, a pattern or a type, is
+A tuple has no `#`: `#(1, 2)`, as a value, a pattern or a type, is
 `` a tuple is written without `#`: `(a, b)` ``, whose fix drops the `#`.
 
 #### Anonymous Structs
@@ -1066,23 +1105,27 @@ front of `xs`. A list pattern takes a list apart from the front (§10).
 
 #### Vector
 
-`Vector<T>` is a random-access sequence, literal `#[1, 2, 3]`, indexed from
-0. A vector pattern takes a vector apart from either end (§10).
+`Vector<T>` is a random-access sequence, indexed from 0. Its literal is
+`[1, 2, 3]` where a vector is expected and `Vector[1, 2, 3]` anywhere (§3
+*Literal forms*). A bracket pattern takes a vector apart from either end
+(§10).
 
 #### Map
 
-`Map<K, V>` maps keys to values, literal `%{key => value}`. Any value with
+`Map<K, V>` maps keys to values, literal `{key => value}`. Any value with
 equality can be a key (§5 *Equality and Ordering Semantics*). A map iterates
 in insertion order: putting a new key appends it, and putting an existing
 key keeps its position. Maps combine with `+` (§8 *Arithmetic operators*).
 
 #### Set
 
-`Set<T>` is a collection of unique values, literal `%[1, 2, 3]`. Any value
-with equality can be an element, unique under `==`. A set iterates in
+`Set<T>` is a collection of unique values. Its literal is `[1, 2, 3]` where
+a set is expected and `Set[1, 2, 3]` anywhere (§3 *Literal forms*). Any
+value with equality can be an element, unique under `==`. A set iterates in
 first-insertion order, and sets combine with `+` and `-` (§8 *Arithmetic
-operators*). A set implements `Equatable` and `Hashable`, not `Comparable`. A set pattern
-tests membership and never covers every set (§10).
+operators*). A set implements `Equatable` and `Hashable`, not `Comparable`.
+A bracket pattern over a set tests membership and never covers every set
+(§10).
 
 ### Structs
 
@@ -1135,7 +1178,7 @@ is a `String`, even where the field is meant to hold a checked literal.
 struct Game
     word: String
     misses = 0
-    guessed: Set<String> = %[]
+    guessed: Set<String> = []
 end
 
 fn main()
@@ -1144,11 +1187,11 @@ fn main()
 end
 ```
 
-A default whose type only an expected type tells (`[]`, `%[]`, `%{}`, `#[]`,
+A default whose type only an expected type tells (`[]`, `Set[]`, `{}`, `Vector[]`,
 `None`, a `.Variant`, or a generic call nothing fixes the type arguments of)
 is an error at the field, with help that writes the annotation:
-`` can't tell this field's type from `%[]` ``, with
-``write `guessed: Set<_> = %[]`, with the type for each `_` ``. A default
+`` can't tell this field's type from `Set[]` ``, with
+``write `guessed: Set<_> = Set[]`, with the type for each `_` ``. A default
 that reads its own field's type, directly or through other such fields, is
 `` can't tell this field's type from `Bad{}.loop`: it depends on a type that comes from this default ``.
 
@@ -1349,20 +1392,21 @@ has no such path, since a `..` would not run the call again.
 | At a field or key holding | Write | Means |
 |---|---|---|
 | a struct | `{.., f: v}` | the struct with `f` replaced |
-| a map | `%{.., k => v}` | `Map.merge(old, %{k => v})` |
+| a map | `{.., k => v}` | `Map.merge(old, {k => v})` |
 | a list | `[x, ..]` or `[.., x]` | `[x, ..old]` or `[..old, x]` |
-| a set | `%[.., x]` | `Set.union(old, %[x])` |
-| a vector | `#[.., x]` or `#[x, ..]` | `old` with `x` after, or before |
+| a set | `[.., x]` | `Set.union(old, Set[x])` |
+| a vector | `[.., x]` or `[x, ..]` | `old` with `x` after, or before |
 
-A bare `..` may stand anywhere a spread may, beside other spreads, and a
-literal takes one: a second is ``list literal takes one bare `..` `` (or
-`vector`, `set`, `map`). A literal whose `..` is followed by nothing
+The literal is the collection the field or key holds, as any bracket
+literal is the one its position expects. A bare `..` may stand anywhere a
+spread may, beside other spreads, and a literal takes one: a second is
+``list literal takes one bare `..` `` (or `map`). A literal whose `..` is followed by nothing
 (`[..]`) is
 `` an update with nothing after `..` changes nothing; leave this field or key out ``.
 
 A bare `..` is legal only as the spread of a literal written at a field or
 key of a literal that is itself an update: one with a named spread
-(`{..base, ...}`, `%{..base, ...}`), one with a bare `..`, or the literal
+(`{..base, ...}`, `{..base, ...}`), one with a bare `..`, or the literal
 patch of a `Struct.update` call. Anywhere else, at the top of a plain
 literal, in a list element, in an operand of `+` or `Map.merge`, in a call
 argument (`Some({.., ...})` included) or in a patch passed to another
@@ -1386,13 +1430,13 @@ field has no default is a compile error, never a trap:
 
 ```nomi
 fn main()
-    team = %{"home" => %{"city" => "Atlanta"}}
-    moved = %{..team, "home" => %{.., "arena" => "State Farm"}, "away" => %{.., "city" => "Leeds"}}
-    dbg moved // %{"home" => %{"city" => "Atlanta", "arena" => "State Farm"}, "away" => %{"city" => "Leeds"}}
+    team = {"home" => {"city" => "Atlanta"}}
+    moved = {..team, "home" => {.., "arena" => "State Farm"}, "away" => {.., "city" => "Leeds"}}
+    dbg moved // {"home" => {"city" => "Atlanta", "arena" => "State Farm"}, "away" => {"city" => "Leeds"}}
 end
 ```
 
-`m + %{k => v}` and `Map.merge` stay shallow: a bare `..` in their operands
+`m + {k => v}` and `Map.merge` stay shallow: a bare `..` in their operands
 has no value to update.
 
 Every struct satisfies `Struct` by its shape, and no other type does.
@@ -1486,7 +1530,7 @@ A struct variant's paren pattern matches the anonymous struct of its fields,
 so `.Rectangle(r)` binds that record.
 
 A list-, map-, vector- or set-payload variant written as a literal
-(`Bag.Items[1, 2]`, `%Named{"a" => 4}`) infers a generic enum's type
+(`Bag.Items[1, 2]`, `Named{"a" => 4}`) infers a generic enum's type
 arguments from its elements, as an empty one takes them from the expected
 type. A variant lifted into bare scope by an owner selector infers them as
 the qualified spelling does: after `import shapes.Holder.{Items, Of}`,
@@ -1502,14 +1546,15 @@ bare spelling means that other name. The variant stays reachable as
 
 Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#dot-leading-shorthand).
 
-A `.Variant` expression, in any spelling (`.V`, `.V(x)`, `.V{...}`,
-`.V[...]`, `#.V[...]`, `%.V{...}`, `%.V[...]`), resolves to variant `V` of enum `E` when
+A `.Variant` expression, in any spelling (`.V`, `.V(x)`, `.V{...}` for a
+struct-shaped variant or a map payload, `.V[...]` for a list, vector or set
+payload), resolves to variant `V` of enum `E` when
 the expected type at its position is `E`. The expected type is the one the
 checker's outside-in walk finds, from the position up to the enclosing
 declaration. The walk passes through:
 
 - `case` and `if` arm results, block tails and `return` values;
-- list, tuple and map literal elements, including the heads before a list
+- bracket, tuple and map literal elements, including the heads before a
   spread;
 - an argument of a generic function or constructor whose type parameter the
   call's return type pins against an outer expected type, the head of a pipe
@@ -1523,7 +1568,7 @@ declaration. The walk passes through:
   parameter;
 - a pattern, whose expected type is the scrutinee's (§10).
 
-A list, vector or set literal checked against `Iter<T>` checks each item
+A bracket literal checked against `Iter<T>` checks each item
 against `T`. The expected type may name the enclosing function's own type
 parameters: in `fn write<T>(b: Buffer<T>, item: T) -> Result<Buffer<T>, Error>`,
 `Err(.Full)` takes `E` as `Error`, and in `fn pop<T>(...) -> Maybe<(T, Stack<T>)>`,
@@ -1535,12 +1580,15 @@ The walk does not look at later uses, at unannotated bindings, or at a bare
 `.Variant` written as a pipe stage, which would need the type of the stage
 after it. A comparison's own expected type is never its operands'.
 
-With no expected type, a list, vector, set or map literal checks its elements
+With no expected type, a bracket or map literal checks its elements
 left to right, and each element after the first is checked against the type
-the earlier ones give, when that type holds an enum or a named struct. A
-map's keys and values are two positions. So `[Color.Red, .Green]` is a
-`List<Color>`, `%{Nucleotide.A => 0, .C => 0}` a `Map<Nucleotide, Int>`, and
-`[Point{x: 0, y: 0}, {x: 1, y: 2}]` a `List<Point>`. The earlier element's
+the earlier ones give, when that type holds an enum, a named struct, or a
+vector, a set or a distinct type over a collection that an unnamed literal
+in the element takes (§3 *Literal forms*). A map's keys and values are two
+positions. So `[Color.Red, .Green]` is a `List<Color>`,
+`{Nucleotide.A => 0, .C => 0}` a `Map<Nucleotide, Int>`,
+`[Point{x: 0, y: 0}, {x: 1, y: 2}]` a `List<Point>`, and
+`[Set[1], [2]]` a `List<Set<Int>>`. The earlier element's
 whole type is what a later one is checked against, so the rule reaches into
 nested literals: `[Some(Color.Red), Some(.Green)]` resolves. An element whose
 type is still open sets nothing and blocks nothing. A tuple's items are separate
@@ -1814,11 +1862,15 @@ none.
 | `type Id Int` | none | `Id(42)` |
 | `type Pair (Int, String)` | `Pair(1, "x")` | `Pair((1, "x"))` |
 | `type Ids List<Int>` | `Ids[1, 2]` | `Ids(xs)` |
-| `type Path Vector<Int>` | `#Path[1, 2]` | `Path(v)` |
-| `type Tags Set<String>` | `%Tags["a", "b"]` | `Tags(s)` |
-| `type Kvs Map<String, Int>` | `%Kvs{"a" => 1}` | `Kvs(m)` |
+| `type Path Vector<Int>` | `Path[1, 2]` | `Path(v)` |
+| `type Tags Set<String>` | `Tags["a", "b"]` | `Tags(s)` |
+| `type Kvs Map<String, Int>` | `Kvs{"a" => 1}` | `Kvs(m)` |
 | `struct User` | `User{name: "Ada"}` | `User({name: "Ada"})` |
 | `type Expired` | `Expired` | `Expired` |
+
+Where a distinct type over a list, vector, set or map is expected, the
+unnamed literal builds it as the named one does: `p: Path = [1, 2]` and
+`k: Kvs = {"a" => 1}` (§3 *Literal forms*). `Kvs{}` is the empty `Kvs`.
 
 The named literal checks each element: `Pair("x", 1)` is
 `element 1 of Pair: expected Int, got String`, and `Pair(1)` is
@@ -2229,14 +2281,14 @@ a body, types are inferred. An annotation is optional on a binding
 always has one. A destructuring pattern takes none.
 
 An annotation on a binding drives inference into the value and is checked
-against it: `m: Map<String, Int> = %{}` gives the empty literal its types,
+against it: `m: Map<String, Int> = {}` gives the empty literal its types,
 `f: (Int) -> Int = fn x -> x + 1` gives the lambda its parameter type, and a
 value that cannot have the annotated type is an error. A function type is
 written `(Args) -> Result`.
 
 ```nomi
 fn main()
-    m: Map<String, Int> = %{}
+    m: Map<String, Int> = {}
     f: (Int) -> Int = fn x -> x + 1
     dbg Map.size(m) // 0
     dbg f(1) // 2
@@ -2255,7 +2307,7 @@ no concrete type because its only type parameters are unsolved, is an error:
 ```nomi
 xs = [] // error: List<?>
 
-m = %{} // error: Map<?, ?>
+m = {} // error: Map<?, ?>
 
 x = None // error: Maybe<?>
 
@@ -2337,12 +2389,12 @@ dbg Maybe.values([None]) // error: the type argument T of `Maybe.values` is not 
 
 dbg Iter.sum([]) // error: the element type of `[]` is not determined
 
-_ = Vector.get(#[], 0)! // error: the element type of `#[]` is not determined
+_ = Vector.get([], 0)! // error: the element type of `[]` is not determined
 ```
 
 An unsolved type argument that no value has is not an error: the element of
 an empty collection (`dbg []`, `Iter.to_list([])`, `List.head([])`,
-`dbg #[]`, and `Iter.sum([[]])`, whose `T` is a `List` and whose sum is
+`dbg Vector[]`, and `Iter.sum([[]])`, whose `T` is a `List` and whose sum is
 `[]`) or the variant a value is not (`Ok(1)`'s error type). The fix is an annotation on the empty value or
 explicit type arguments (`Result.collect<Int, String>([])`).
 
@@ -2527,7 +2579,7 @@ A hand-written `impl Equatable` replaces the structural comparison for its
 type. It holds wherever the value sits: `==` on a container, a tuple, or a
 struct or enum without its own `Equatable` compares each nested value of
 that type through its impl, so `[a] == [b]`, `Some(a) == Some(b)` and
-`Map.get(%{a => 1}, b)` agree with `a == b`. Primitives compare directly.
+`Map.get({a => 1}, b)` agree with `a == b`. Primitives compare directly.
 
 #### Hashing and keys
 
@@ -2548,7 +2600,7 @@ bucket. Every other value hashes structurally, as a derived `Hashable` does
 order, so `{b: 2, a: 1}` hashes as `(1, 2)` does. Map equality and hashing
 ignore order. An `impl Hashable` must give equal values equal hashes.
 
-A key or element needs equality, not an impl: `%{p => 1}`, `%[p]`,
+A key or element needs equality, not an impl: `{p => 1}`, `Set[p]`,
 `Iter.to_set` and `Iter.group_by` take a struct `P` with no `Equatable` or
 `Hashable` of its own, as `p == p` does. A `where T: Hashable` bound accepts
 what a key accepts: a type with an `impl Hashable` hashes through it, and any
@@ -2982,8 +3034,8 @@ end
 
 The pattern must match every value of the parameter's type. A refutable one
 is ``refutable pattern in parameter; bind the parameter and use a `case` in the body``:
-a literal, a variant of an enum with more than one, a map, list, vector or
-set pattern (a vector pattern even when it matches every vector), and any
+a literal, a variant of an enum with more than one, a map or bracket
+pattern (even one that matches every vector), and any
 pattern holding one. A single-variant enum's variant is irrefutable.
 `Duration(x)` and `Some(x)` look alike; only the parameter's type tells the
 distinct from the variant.
@@ -3706,8 +3758,8 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   List<T>` and `Vector<T> + Vector<T>` concatenate. `Set<T> + Set<T>` is the
   union and `Set<T> - Set<T>` the difference. `Map<K, V> + Map<K, V>` is
   `Map.merge`: on a shared key the right-hand value wins. `Map` has no `-`.
-  There is no collection-plus-element form: write `s + %[x]`, `list + [x]` or
-  `m + %{k => v}`.
+  There is no collection-plus-element form: write `s + Set[x]`, `list + [x]` or
+  `m + {k => v}`.
 - A collection literal operand beside an operand of the same collection is
   built as that operand's type, on either side, as a literal is under an
   annotation (§5 *Type argument conversion*): with `routes: List<(Route,
@@ -3858,8 +3910,8 @@ end
   Out>`.
 - An operator impl may be generic over the receiver's type parameters. Its
   interface arguments are read at the left operand's type, so `impl Add<Set<T>,
-  Set<T>> for Set<T>` makes `%[1, 2] + %[2, 3]` a `Set<Int>`. A right operand
-  no impl takes is an error: `%[1] + 2` is `binary + right operand mismatch: Add
+  Set<T>> for Set<T>` makes `Set[1, 2] + Set[2, 3]` a `Set<Int>`. A right operand
+  no impl takes is an error: `Set[1] + 2` is `binary + right operand mismatch: Add
   expects Set<Int>, got Int`.
 - An operand type with no impl is an error at the operator that names the
   interface: ``no impl of `BitwiseAnd` for `Float` (required via bitwise and
@@ -4055,7 +4107,7 @@ end
 - **An `or` pattern goes in parentheses:** `kind is (.Circle or .Square)`. A
   bare `or` after the pattern is the Boolean `or`, so `x is .A or y > 0` is `(x
   is .A) or (y > 0)`. When the right side can only be a pattern (`_`, a
-  `.Variant`, `.B{...}` or `%.B{...}`), it is the parse error `` this `or`
+  `.Variant`, `.B{...}` or `.B{...}`), it is the parse error `` this `or`
   joins two Bool values, and a pattern cannot be its right operand: `is` takes
   one pattern ``. When the right side is read as a Bool and is not one, the
   `'or' operands must be Bool` error's help names the parenthesized form.
@@ -4086,7 +4138,7 @@ costs.
 ```nomi
 fn main()
     dbg 2 in [1, 2, 3] // True
-    dbg "a" in %{"a" => 1} // True: a map holds its keys
+    dbg "a" in {"a" => 1} // True: a map holds its keys
     dbg 10 in 1..10 // False: the end is excluded
     dbg '-' in "a-b" // True
     dbg not 7 in [1, 2] // True
@@ -4109,12 +4161,12 @@ end
 - A collection with no impl is an error that names the operand: `` the
   collection `in` looks in: Bag does not implement Contains ``. A value the
   impl does not take is `` the value `in` looks for: expected Int, got String
-  `` for `"a" in [1, 2]`, and `1 in %{"a" => 1}` is `` the value `in` looks
+  `` for `"a" in [1, 2]`, and `1 in {"a" => 1}` is `` the value `in` looks
   for: expected String, got Int ``.
 - `List` and `Vector` implement `Contains` where their element is
   `Equatable`, which every type with equality is (§5 *Equality bounds*):
-  `p in [p]` and `p in #[p]` take a struct `P` with no impl of its own, as
-  `p in %[p]` and `p in %{p => 1}` do. An element type with no equality is
+  `p in [p]` and `p in Vector[p]` take a struct `P` with no impl of its own, as
+  `p in Set[p]` and `p in {p => 1}` do. An element type with no equality is
   one error, the element's, at the collection: `o in [o]` for a struct `Op`
   holding a function is ``no impl of `Equatable` for `Op` (required via
   membership test `in`)``. A program's impl with a bound on its element is
@@ -5120,7 +5172,7 @@ end
 - A qualifier must name the scrutinee's enum, or a module-qualified or imported
   spelling of it. An unknown name is an error (`C6lor.Blue` is `unknown type
   "C6lor"`), and so is another enum, even one with a variant of that name.
-- A bare variant name (`Circle`, `Circle{r:}`, `Items[x, y]`, `%Named{"k" =>
+- A bare variant name (`Circle`, `Circle{r:}`, `Items[x, y]`, `Named{"k" =>
   v}`) is accepted only for a prelude variant (`Ok`, `Err`, `Some`, `None`,
   `True`, `False`) or one an owner selector imports (`import
   shape.Shape.{Circle}`). Otherwise it is the error `bare variant 'Blue' in
@@ -5177,8 +5229,8 @@ pattern.
 
 A distinct type's value is matched in the form it is built: `Id(n)` for a
 distinct over a scalar, and for one over a tuple, map, vector or set either the
-named literal pattern (`Pair(a, b)`, `%Kvs{...}`, `#Path[...]`, `%Tags[...]`)
-or the call form (`Pair((a, b))`, `Kvs(%{...})`).
+named literal pattern (`Pair(a, b)`, `Kvs{...}`, `Path[...]`, `Tags[...]`)
+or the call form (`Pair((a, b))`, `Kvs({...})`).
 
 ```nomi
 type Pair (Int, String)
@@ -5208,6 +5260,11 @@ with it.
 
 Taught in [Pattern Matching](/pattern-matching/#lists-vectors-and-sets).
 
+A bracket pattern takes apart the collection its subject is: a list or a
+vector by position (this section and *Vector Destructuring*), a set by
+membership (*Set Destructuring*). The pattern has no symbol of its own, as
+a bracket literal has none (§3 *Literal forms*).
+
 `[p1, p2]` matches a list of exactly that many elements. `..` among the
 elements matches any number of elements between those before it and those
 after it.
@@ -5235,8 +5292,8 @@ end
   nothing (`[first, ..mid, last]`, `[1, .., 9]`); anything else is the parse
   error ``a list pattern's `..` takes a name or nothing when elements follow it``.
 - A bare `..` ignores the rest. `.._` is the parse error ``write `..` to ignore
-  the rest of a list pattern, not `.._` ``. A labeled discard (`.._rest`) is
-  allowed.
+  the rest of a list pattern, not `.._` ``, over a list, a vector or a set. A
+  labeled discard (`.._rest`) is allowed.
 - **Cost.** A rest at the end shares the list's cells, so `[x, ..rest]` takes
   no copy and a recursive walk over it is linear. Elements after the `..` take
   one walk to the list's end, and a name for the middle (`..mid`) is a copy of
@@ -5244,126 +5301,130 @@ end
 - A list pattern is refutable. Coverage is by length (*Exhaustiveness
   checking*): `[1, .., 3]` can fail, so as a binding it takes an `else`, and
   alone in a `case` it is ``non-exhaustive case on List<Int>: missing []``.
+- Over a value that is no list, vector or set it is the error `list pattern
+  requires a list, vector or set, got Int`.
 - `+` patterns are for strings only (*String Prefix Patterns*).
 
 ### Vector Destructuring
 
-`#[...]` matches a vector as a list pattern matches a list, from either end.
+Over a vector, `[...]` matches as it matches a list, from either end.
 
 ```nomi
 fn ends(v: Vector<Int>) -> Int
     case v
-        #[] -> 0
-        #[only] -> only
-        #[first, .., last] -> first + last
+        [] -> 0
+        [only] -> only
+        [first, .., last] -> first + last
     end
 end
 
 fn main()
-    dbg ends(#[1, 2, 3]) // 4
+    dbg ends([1, 2, 3]) // 4
 end
 ```
 
 - **One `..`, anywhere among the elements,** followed by a name, which binds
-  the elements between as a `Vector`, or by nothing. A second `..` is the parse
-  error ``a vector pattern takes one `..` ``, `.._` is ``write `..` to ignore
-  the rest of a vector pattern, not `.._` ``, and anything else after it is
-  ``the rest of a vector pattern is a name or nothing: `..rest` or `..` ``.
-- Without a `..`, the pattern matches only vectors of its length: `#[a, b]`
-  matches a two-element vector and `#[]` the empty one.
+  the elements between as a `Vector`, or by nothing. Anything else after it
+  is ``the rest of a vector pattern is a name or nothing: `..rest` or `..` ``.
+- Without a `..`, the pattern matches only vectors of its length: `[a, b]`
+  matches a two-element vector and `[]` the empty one.
 - The rest shares the vector's storage, so binding it takes no copy.
 - A vector pattern is refutable, so as a parameter pattern it is the error
   `refutable pattern in parameter`. Coverage is by length, as a list's is:
-  `#[]` with `#[x]` is ``non-exhaustive case on Vector<Int>: missing #[_, _,
-  ..]``, and `#[1, .., 3]` alone is ``non-exhaustive case on Vector<Int>:
-  missing #[]``.
-- A type built on a vector names itself after the `#`, as its literal does:
-  `#Path[a, .., z]` for a `type Path Vector<Int>`, and `#.Items[x, ..]` for a
-  vector-payload variant.
-- Over a value that is not a vector it is the error `vector pattern requires a
-  vector, got Set<String>`.
+  `[]` with `[x]` is ``non-exhaustive case on Vector<Int>: missing [_, _,
+  ..]``, and `[1, .., 3]` alone is ``non-exhaustive case on Vector<Int>:
+  missing []``.
+- A type built on a vector names itself before the bracket, as its literal
+  does: `Path[a, .., z]` for a `type Path Vector<Int>`, and `.Items[x, ..]`
+  for a vector-payload variant. Over the type itself, `[a, .., z]` takes it
+  apart too.
 
 ### Map Destructuring
 
-`%{key => pattern, ...}` matches a map that holds every key, each value
-matching its pattern. Other keys are ignored.
+`{key => pattern, ...}` matches a map that holds every key, each value
+matching its pattern. Other keys are ignored. `{}` holds no key and matches
+every map.
 
 ```nomi
 fn port(config: Map<String, Int>) -> String
     case config
-        %{"debug" => 1, "port" => p} -> "debug on ${p}"
-        %{"port" => p} -> "port ${p}"
+        {"debug" => 1, "port" => p} -> "debug on ${p}"
+        {"port" => p} -> "port ${p}"
         _ -> "no port"
     end
 end
 
 fn main()
-    dbg port(%{"port" => 8080}) // "port 8080"
+    dbg port({"port" => 8080}) // "port 8080"
 end
 ```
 
 - A key is an expression, evaluated in the scope before the pattern, as a map
   literal's key is. Any keyable value works (variants, tuples, structs), and a
-  key may be computed: `%{target => v}` matches the entry whose key equals
+  key may be computed: `{target => v}` matches the entry whose key equals
   `target`'s value. A key never sees a name the pattern itself binds: after `a =
-  "host"`, `%{"mode" => a, a => b}` looks up `"host"` for `b` and binds the
+  "host"`, `{"mode" => a, a => b}` looks up `"host"` for `b` and binds the
   mode's value to `a`.
+- The first entry's `=>` makes the braces a map pattern, as `name:` makes
+  them a struct pattern (§3 *Literal forms*).
 - A missing key is a pattern that does not match, never a trap, since whether
   a key is present is data the program does not control (§11 *Traps, `Maybe`
   and `Result`*).
-- A map pattern never covers every map. A `case` over a map needs a `_` arm
+- A map pattern never covers every map for the coverage check, `{}` included,
+  though `{}` matches every map. A `case` over a map needs a `_` arm
   (``non-exhaustive case: add a `_` arm``).
 - A binding with a map pattern takes an `else`, every path of which leaves
-  (*Bindings with `else`*). Without one, `%{"port" => port} = config` is the
+  (*Bindings with `else`*). Without one, `{"port" => port} = config` is the
   error `` this pattern can fail to match a value of type Map<String, Int>; add
   `else` ... ``, whose help is `` a map pattern does not match a map
   that lacks one of its keys. Handle a missing key with `else`, or read
   one key with `Map.get`, which returns a `Maybe` ``. In a test, `assert
-  %{"port" => port} = config` fails when a key is missing.
-- The same constant key twice (`%{"k" => a, "k" => b}`) is a compile error at
+  {"port" => port} = config` fails when a key is missing.
+- The same constant key twice (`{"k" => a, "k" => b}`) is a compile error at
   the second, `` key `"k"` is given twice in this map pattern; match its value
   once `` (§3 *Repeated keys*). Keys equal only at run time both look up the one
   entry, and both patterns must match its value.
 
 ### Set Destructuring
 
-`%[e1, e2, ...]` matches a set that holds exactly those elements. With a `..`
-at the end, the set may hold others too, and a name after the `..` binds them.
+Over a set, `[e1, e2, ...]` matches a set that holds exactly those
+elements. With a `..` at the end, the set may hold others too, and a name
+after the `..` binds them.
 
 ```nomi
 fn role(s: Set<String>) -> String
     case s
-        %["admin", ..rest] -> "admin and ${Set.size(rest)} more"
-        %["user", ..] -> "user"
-        %[] -> "nobody"
+        ["admin", ..rest] -> "admin and ${Set.size(rest)} more"
+        ["user", ..] -> "user"
+        [] -> "nobody"
         _ -> "other"
     end
 end
 
 fn main()
-    dbg role(%["admin", "dev"]) // "admin and 1 more"
+    dbg role(["admin", "dev"]) // "admin and 1 more"
 end
 ```
 
-- **An element is a value to look up, never a place to bind.** It is an
-  expression evaluated in the scope before the pattern. `%[_, ..]` is the error
-  ``an element of a set pattern is a value to look up, not a place to bind: `_`
-  names no value; `..` matches the other elements``, and `%[role, ..]` with no
-  `role` in scope is ``an element of a set pattern is a value to look up, not a
-  place to bind: `role` is not in scope, and `..role` binds the other
-  elements``.
-- The `..` comes last: `%[..rest, 1]` is the parse error ``set pattern `..` must
+- **An element is a constant to look up, never a place to bind:** a number,
+  string or codepoint literal, the value the set must contain. `[_, ..]` is
+  the error ``an element of a set pattern is a constant the set contains, not
+  a place to bind: `_` names no value; `..` matches the other elements``, and
+  `[role, ..]` is the same error, which says `role` would bind a name and
+  that a guard tests a value in scope: `[..] when Set.contains(s, role)`.
+  Another pattern there, a variant or a tuple, is the same error, which says
+  to write a number, string or codepoint.
+- The `..` comes last: `[..rest, 1]` over a set is ``set pattern `..` must
   be the last element``.
-- A constant element is named once: `%["a", "a", ..]` is ``element `"a"` is
+- A constant element is named once: `["a", "a", ..]` is ``element `"a"` is
   given twice in this set pattern; test it once``.
 - Each element is checked against the element type (`set pattern element type
-  mismatch: expected String, got Int`), and the value must be a set (`set
-  pattern requires a set, got Vector<Int>`).
+  mismatch: expected String, got Int`).
 - A set pattern never covers every set. A `case` needs a `_` arm, and a binding
   takes an `else`, every path of which leaves. Without one, the binding's help
   is `` a set pattern does not match a set that lacks one of its elements.
   Handle that with `else`, or test one element with `Set.contains` ``.
-- A type built on a set names itself after the `%`: `%Tags["a", ..others]`.
+- A type built on a set names itself before the bracket: `Tags["a", ..others]`.
 
 ### String Prefix Patterns
 
@@ -5523,8 +5584,8 @@ component by component:
 - A list or vector is covered by length. `[]` and `[head, ..tail]` cover every
   list; `[]` and `[x]` miss lists of two or more. Elements after the `..` are
   tested against the last elements, so `[]`, `[_]` and `[_, .., _]` cover every
-  list, and `[1, .., 3]` covers nothing on its own. `#[..all]` covers every
-  vector.
+  list, and `[1, .., 3]` covers nothing on its own. `[..all]` covers every
+  list or vector.
 - A literal, a string prefix, a map pattern and a set pattern never cover their
   type: the compiler does not enumerate `Int`, `Float`, `Decimal`, `String`,
   `Byte`, `Codepoint`, `Map` or `Set`. Where one of those decides the match,
@@ -5536,7 +5597,7 @@ component by component:
 When the compiler can name a missing value it does: `non-exhaustive case on
 Shape: missing Rect`, `non-exhaustive case on (Maybe<Int>, Maybe<Int>):
 missing (None, None)`, `non-exhaustive case on List<Int>: missing [_, _,
-..]`, `non-exhaustive case on Vector<Int>: missing #[_, _, ..]`. When only a
+..]`, `non-exhaustive case on Vector<Int>: missing [_, _, ..]`. When only a
 value no list of literals can cover is missing, as in `case (n, n) { (0, 0)
 -> "zero" }`, the error is ``non-exhaustive case: add a `_` arm``.
 
@@ -5645,7 +5706,7 @@ end
   it would from a match: `Ok((w, h)) = r else (80, 24)` binds `w` to 80.
   A fallback of another type is `the fallback stands in for Some's payload of
   type String, got Int`.
-- A pattern with no single payload (a list, vector, map or set pattern, a
+- A pattern with no single payload (a bracket or map pattern, a
   nested refutable pattern such as `Ok(Some(x))`, a literal, a tuple with a
   refutable part) requires every path to leave. A path that produces a value is
   the error ``this pattern has no single payload a fallback could stand in for;
@@ -5870,7 +5931,7 @@ fn half(n: Int) -> Result<Int, String>
 end
 
 fn main()
-    ages = %{"Ada" => 36}
+    ages = {"Ada" => 36}
     dbg Map.get(ages, "Ada")! // 36
     dbg half(10)! // 5
     dbg "42" |> String.to_int()! // 42
@@ -7015,7 +7076,7 @@ end
   struct-payload variant as `V{f: D(v), ...}`; an `embeds` variant as the
   embedded value's rendering; a distinct primitive as `T(D(inner))`; a distinct
   tuple as `T(D(a), D(b))`; a distinct map, vector or set in the call form
-  (`Kvs(%{"a" => 1})`, `Path(#[1, 2])`, `Tags(%["a"])`); a zero-sized distinct
+  (`Kvs({"a" => 1})`, `Path(Vector[1, 2])`, `Tags(Set["a"])`); a zero-sized distinct
   as its name.
 - `Variants` on anything else is an error at the derive that names the reason:
   `` `derive Variants for Shape`: variant `Shape.Circle` carries data, and
@@ -7686,7 +7747,7 @@ end
 - **A tuple** and a named tuple read their items by ordinal name: `pair.first`, `pair.second`. Reads chain left to right, so `nested.second.first` is `(nested.second).first`. An ordinal past the last item is an error that names the last (§4 *Tuples*), and `pair.0` is the error that writes `pair.first`.
 - **A value of interface type** has no fields, since an interface declares functions only: `interface 'Struct' has no field 'x'`. A required value is read through a function requirement (§12 *Requiring a Value*), qualified by the interface: `n.name` is `interface 'HasName' has no field 'name'` even when `HasName` declares `fn name`.
 - **A value of type-parameter type** has no fields, bounded or not: ``type parameter `T` has no field 'name'``. Call the bound's function, `T.name(x)`.
-- **A type qualifier** must name a real member: an inherent or interface function, a `once`, or a variant. `List.empty()` is `type 'List' has no member 'empty'`, and `Maybe.Bogus` is `type 'Maybe' has no member 'Bogus'`. `empty` or `new` on `Map`, `Set` or `Vector` adds a hint naming the empty literal (`write the empty map as %{}`). Members of imported types are checked the same way.
+- **A type qualifier** must name a real member: an inherent or interface function, a `once`, or a variant. `List.empty()` is `type 'List' has no member 'empty'`, and `Maybe.Bogus` is `type 'Maybe' has no member 'Bogus'`. `empty` or `new` on `Map`, `Set` or `Vector` adds a hint naming the empty literal (`write the empty map as {}`). Members of imported types are checked the same way.
 
 How `X.Y` resolves:
 
@@ -7748,7 +7809,7 @@ An application type has at most one field of type `Context`, under any name. Boo
 
 ```nomi
 pub struct Startup
-    env: Map<String, String> = %{}
+    env: Map<String, String> = {}
     args: List<String> = []
 end
 ```
@@ -8233,7 +8294,7 @@ import
 end
 
 group "configured sender"
-    boot server.boot(Startup{env: %{"SENDER" => "ada"}})
+    boot server.boot(Startup{env: {"SENDER" => "ada"}})
 
     test "reads the booted sender"
         assert App.sender == "ada"
@@ -8247,7 +8308,7 @@ end
 import server
 
 test "postgres needs a database URL"
-    startup = Startup{env: %{"STORE" => "postgres"}}
+    startup = Startup{env: {"STORE" => "postgres"}}
     assert server.boot(startup) is Err("STORE=postgres needs DATABASE_URL")
 end
 ```
@@ -8439,7 +8500,7 @@ end
 
 group "todo api"
     subtests ["memory", "sqlite"], store
-        boot server.boot(Startup{env: %{"STORE" => store}})
+        boot server.boot(Startup{env: {"STORE" => store}})
 
         test "boots the row's store"
             assert App.store == store

@@ -83,14 +83,21 @@ test result: ok. 1 passed, 0 failed
   `f((a, b))`, and a function type taking one tuple is `((A, B)) -> C`.
 - A struct with no name is its brace alone, `{x: 1}`: it builds the struct
   its position expects, or an anonymous one, as `.Circle{radius: 1.0}`
-  drops the enum's name. A vector starts with `#` (`#[1, 2]`), a map or a
-  set with `%`.
-- A `{` always opens data, never code. `{}` is an error, since an anonymous
-  struct has at least one field.
+  drops the enum's name.
+- Collection literals have no symbol. `[1, 2]` is the List, Vector or Set
+  its position expects, and a List where nothing fixes it: with `v:
+  Vector<Int>`, `v = [1, 2]` is a vector. `Vector[1, 2]` and `Set[1, 2]`
+  name the collection where nothing expects one. Write a list and a map
+  bare, never `List[...]` or `Map{...}`.
+- A `{` always opens data, never code. Its first entry decides: `name:` is
+  a struct, `key =>` a map. `{}` is the empty map, since an anonymous struct
+  has at least one field.
 - A field or a named argument whose value is a binding of its own name is
   punned with its colon: `Point{x:, y:}`, `{name:}`, `Response.json(body,
   status:)`. The name alone is no field: `Point{x}` is an error.
-- Patterns use the same forms as literals.
+- Patterns use the same forms as literals. `[first, ..rest]` takes apart the
+  list, vector or set its subject is; over a set its elements are constants
+  the set must hold: `["admin", ..rest]`.
 - Types are written without a symbol, except anonymous structs:
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
   `{x: Int}`.
@@ -120,11 +127,11 @@ test result: ok. 1 passed, 0 failed
 | Shape | Literal | Named form |
 |---|---|---|
 | list | `[1, 2]` | `Ids[1, 2]` |
-| vector | `#[1, 2]` | `#Path[1, 2]` |
+| vector | `[1, 2]` where expected, `Vector[1, 2]` | `Path[1, 2]` |
 | tuple | `(1, "x")` | `Pair(1, "x")` |
 | struct | `Point{x: 1}`, `{x: 1}` | `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` |
-| map | `%{"a" => 1}` | `%Kvs{"a" => 1}` |
-| set | `%[1, 2]` | `%Tags["a"]` |
+| map | `{"a" => 1}` | `Kvs{"a" => 1}` |
+| set | `[1, 2]` where expected, `Set[1, 2]` | `Tags["a"]` |
 
 ```nomi-run
 struct Point
@@ -139,7 +146,7 @@ test "literals"
     pair = (2, "Ada")
 
     assert moved == Point{x: 1, y: 5}
-    assert %{"a" => 1, "b" => 2} == %{"b" => 2, "a" => 1}
+    assert {"a" => 1, "b" => 2} == {"b" => 2, "a" => 1}
     assert "${name} has ${count}" == "Ada has 2"
     assert pair.second == name
     assert Int.to_decimal(1999) / 100d == 19.99d
@@ -147,6 +154,11 @@ test "literals"
     assert `a\n` == "a\\n"
     assert [first, ..rest] = [1, 2, 3]
     assert first == 1 and rest == [2, 3]
+
+    tags: Set<String> = ["a", "b"]
+    assert tags == Set["b", "a"]
+    assert ["a", ..others] = tags
+    assert others == Set["b"]
 end
 ```
 <!-- expect
@@ -162,7 +174,7 @@ test result: ok. 1 passed, 0 failed
   `fn name(value: self) -> String`.
 - A field with a default may leave out its type when the default alone
   tells it: `misses = 0` is an `Int` field. An empty collection, `None` or a
-  `.Variant` needs the type written: `guessed: Set<String> = %[]`.
+  `.Variant` needs the type written: `guessed: Set<String> = []`.
 - `value as Type` checks the value with the type expected, as
   `x: Type = value` does, where no annotation can stand: `[] as
   List<String>` inside an anonymous struct literal. It converts nothing:
@@ -538,7 +550,7 @@ fn main()
 end
 
 group "greetings"
-    boot boot(Startup{env: %{"GREETING" => "hi"}})
+    boot boot(Startup{env: {"GREETING" => "hi"}})
 
     test "app fields"
         assert greet("Ada") == "hi, Ada"

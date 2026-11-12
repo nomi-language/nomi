@@ -19,8 +19,8 @@ import std::json.{FromJson, Json, ToJson}
 /// difference, what they are owed less what they owe.
 pub struct User
     name: String
-    owes: Map<String, Float> = %{}
-    owed_by: Map<String, Float> = %{}
+    owes: Map<String, Float> = {}
+    owed_by: Map<String, Float> = {}
     balance: Float = 0.0
 end
 
@@ -192,7 +192,7 @@ group "user management"
         (answer, _api) = RestApi.post(api, "/add", `{"user":"Adam"}`)?
         user: User = Json.decode_as(answer)?
 
-        assert user == {name: "Adam", owes: %{}, owed_by: %{}, balance: 0.0}
+        assert user == {name: "Adam", owes: {}, owed_by: {}, balance: 0.0}
     end
 
     test "get single user"

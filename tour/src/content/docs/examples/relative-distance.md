@@ -21,7 +21,7 @@ pub fn degree_of_separation(
     from: String,
     to: String,
 ) -> Maybe<Int>
-    search(%[from], %[from], 0, relatives(family), to)
+    search([from], [from], 0, relatives(family), to)
 end
 
 /// A breadth-first search: `frontier` is every person `distance` steps
@@ -37,7 +37,7 @@ fn search(
 
     next =
         frontier
-        |> Iter.flat_map(&(Map.get(relatives, &1) |> Maybe.with_default(%[])))
+        |> Iter.flat_map(&(Map.get(relatives, &1) |> Maybe.with_default([])))
         |> Iter.reject(&(&1 in seen))
         |> Iter.to_set()
 
@@ -66,7 +66,7 @@ end
 import relative_distance
 
 /// The family the canonical data's first two complex cases share.
-once family = %{
+once family = {
     "Aiko" => ["Bao", "Carlos"],
     "Bao" => ["Dalia", "Elias"],
     "Carlos" => ["Fatima", "Gustavo"],
@@ -123,7 +123,7 @@ once family = %{
 
 /// The family of the last complex case: `family` with Elias left out, so
 /// Javier's line is a tree of its own.
-once split_family = %{
+once split_family = {
     "Aiko" => ["Bao", "Carlos"],
     "Bao" => ["Dalia"],
     "Carlos" => ["Fatima", "Gustavo"],
@@ -181,22 +181,22 @@ test "degree of separation"
     [
         (
             "Direct parent-child relation",
-            %{"Vera" => ["Tomoko"], "Tomoko" => ["Aditi"]},
+            {"Vera" => ["Tomoko"], "Tomoko" => ["Aditi"]},
             "Vera",
             "Tomoko",
             Some(1),
         ),
-        ("Sibling relationship", %{"Dalia" => ["Olga", "Yassin"]}, "Olga", "Yassin", Some(1)),
+        ("Sibling relationship", {"Dalia" => ["Olga", "Yassin"]}, "Olga", "Yassin", Some(1)),
         (
             "Two degrees of separation, grandchild",
-            %{"Khadija" => ["Mateo"], "Mateo" => ["Rami"]},
+            {"Khadija" => ["Mateo"], "Mateo" => ["Rami"]},
             "Khadija",
             "Rami",
             Some(2),
         ),
         (
             "Unrelated individuals",
-            %{"Priya" => ["Rami"], "Kaito" => ["Elif"]},
+            {"Priya" => ["Rami"], "Kaito" => ["Elif"]},
             "Priya",
             "Kaito",
             None,

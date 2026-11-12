@@ -103,27 +103,27 @@ test "search"
             "Should accept an initial game grid and a target search word",
             ["jefblpepre"],
             ["clojure"],
-            %{"clojure" => None},
+            {"clojure" => None},
         ),
-        ("Should locate one word written left to right", ["clojurermt"], ["clojure"], %{
+        ("Should locate one word written left to right", ["clojurermt"], ["clojure"], {
             "clojure" => Some({start: {column: 1, row: 1}, stop: {column: 7, row: 1}}),
         }),
         (
             "Should locate the same word written left to right in a different position",
             ["mtclojurer"],
             ["clojure"],
-            %{
+            {
                 "clojure" => Some({start: {column: 3, row: 1}, stop: {column: 9, row: 1}}),
             },
         ),
-        ("Should locate a different left to right word", ["coffeelplx"], ["coffee"], %{
+        ("Should locate a different left to right word", ["coffeelplx"], ["coffee"], {
             "coffee" => Some({start: {column: 1, row: 1}, stop: {column: 6, row: 1}}),
         }),
         (
             "Should locate that different left to right word in a different position",
             ["xcoffeezlp"],
             ["coffee"],
-            %{
+            {
                 "coffee" => Some({start: {column: 2, row: 1}, stop: {column: 7, row: 1}}),
             },
         ),
@@ -131,7 +131,7 @@ test "search"
             "Should locate a left to right word in two line grid",
             ["jefblpepre", "tclojurerm"],
             ["clojure"],
-            %{
+            {
                 "clojure" => Some({start: {column: 2, row: 2}, stop: {column: 8, row: 2}}),
             },
         ),
@@ -139,11 +139,11 @@ test "search"
             "Should locate a left to right word in three line grid",
             ["camdcimgtc", "jefblpepre", "clojurermt"],
             ["clojure"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 3}, stop: {column: 7, row: 3}}),
             },
         ),
-        ("Should locate a left to right word in ten line grid", puzzle, ["clojure"], %{
+        ("Should locate a left to right word in ten line grid", puzzle, ["clojure"], {
             "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
         }),
         (
@@ -161,7 +161,7 @@ test "search"
                 "jalaycalmp",
             ],
             ["clojure"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 9}, stop: {column: 7, row: 9}}),
             },
         ),
@@ -180,7 +180,7 @@ test "search"
                 "jalaycalmp",
             ],
             ["fortran"],
-            %{
+            {
                 "fortran" => Some({start: {column: 1, row: 7}, stop: {column: 7, row: 7}}),
             },
         ),
@@ -199,19 +199,19 @@ test "search"
                 "clojurermt",
             ],
             ["fortran", "clojure"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
                 "fortran" => Some({start: {column: 1, row: 7}, stop: {column: 7, row: 7}}),
             },
         ),
-        ("Should locate a single word written right to left", ["rixilelhrs"], ["elixir"], %{
+        ("Should locate a single word written right to left", ["rixilelhrs"], ["elixir"], {
             "elixir" => Some({start: {column: 6, row: 1}, stop: {column: 1, row: 1}}),
         }),
         (
             "Should locate multiple words written in different horizontal directions",
             puzzle,
             ["elixir", "clojure"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
                 "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
             },
@@ -220,7 +220,7 @@ test "search"
             "Should locate words written top to bottom",
             puzzle,
             ["clojure", "elixir", "ecmascript"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
                 "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
@@ -230,7 +230,7 @@ test "search"
             "Should locate words written bottom to top",
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
                 "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
@@ -241,7 +241,7 @@ test "search"
             "Should locate words written top left to bottom right",
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
                 "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
@@ -253,7 +253,7 @@ test "search"
             "Should locate words written bottom right to top left",
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java", "lua"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
                 "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
@@ -266,7 +266,7 @@ test "search"
             "Should locate words written bottom left to top right",
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java", "lua", "lisp"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
                 "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
@@ -280,7 +280,7 @@ test "search"
             "Should locate words written top right to bottom left",
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java", "lua", "lisp", "ruby"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
                 "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
@@ -295,7 +295,7 @@ test "search"
             "Should fail to locate a word that is not in the puzzle",
             puzzle,
             ["clojure", "elixir", "ecmascript", "rust", "java", "lua", "lisp", "ruby", "haskell"],
-            %{
+            {
                 "clojure" => Some({start: {column: 1, row: 10}, stop: {column: 7, row: 10}}),
                 "elixir" => Some({start: {column: 6, row: 5}, stop: {column: 1, row: 5}}),
                 "ecmascript" => Some({start: {column: 10, row: 1}, stop: {column: 10, row: 10}}),
@@ -311,25 +311,25 @@ test "search"
             "Should fail to locate words that are not on horizontal, vertical, or diagonal lines",
             ["abc", "def"],
             ["aef", "ced", "abf", "cbd"],
-            %{"aef" => None, "ced" => None, "abf" => None, "cbd" => None},
+            {"aef" => None, "ced" => None, "abf" => None, "cbd" => None},
         ),
         (
             "Should not concatenate different lines to find a horizontal word",
             ["abceli", "xirdfg"],
             ["elixir"],
-            %{"elixir" => None},
+            {"elixir" => None},
         ),
         (
             "Should not wrap around horizontally to find a word",
             ["silabcdefp"],
             ["lisp"],
-            %{"lisp" => None},
+            {"lisp" => None},
         ),
         (
             "Should not wrap around vertically to find a word",
             ["s", "u", "r", "a", "b", "c", "t"],
             ["rust"],
-            %{"rust" => None},
+            {"rust" => None},
         ),
     ]
 

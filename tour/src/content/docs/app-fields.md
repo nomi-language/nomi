@@ -465,7 +465,7 @@ fn main()
 end
 
 group "app-backed behavior"
-    boot boot(Startup{env: %{"APP_ENV" => "test"}})
+    boot boot(Startup{env: {"APP_ENV" => "test"}})
 
     test "reads the booted field"
         assert Config.env == "test"
@@ -623,7 +623,7 @@ fn main()
 end
 
 test "postgres without a URL stops the program"
-    startup = Startup{env: %{"STORE" => "postgres"}}
+    startup = Startup{env: {"STORE" => "postgres"}}
     assert boot(startup) is Err("STORE=postgres needs DATABASE_URL")
 end
 ```

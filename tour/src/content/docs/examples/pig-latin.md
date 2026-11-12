@@ -13,7 +13,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 // FILE: pig_latin.nomi
 //# Translates English words to Pig Latin.
 
-once vowels = %["a", "e", "i", "o", "u", "y"]
+once vowels = Set["a", "e", "i", "o", "u", "y"]
 
 /// `phrase` in Pig Latin, word by word: a word's leading consonants move to
 /// its end, and every word ends in `ay`.

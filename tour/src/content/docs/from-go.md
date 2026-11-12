@@ -32,7 +32,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
 | Go | Nomi |
 |---|---|
-| `[]int{1, 2}`, `map[string]int{"a": 1}` | `[1, 2]`, `%{"a" => 1}` |
+| `[]int{1, 2}`, `map[string]int{"a": 1}` | `[1, 2]`, `{"a" => 1}` |
 | `Point{X: 1}` | `Point{x: 1}` |
 | An exported name starts with a capital | `pub` |
 | A `[]Dog` is no `[]Speaker`; copy it in a loop | A `List<Dog>` passes where a `List<Speaker>` is expected, with nothing copied |
@@ -92,7 +92,7 @@ end
 import words.{count_words, parse_port}
 
 test "the same program"
-    assert count_words("the The cat") == %{"the" => 2, "cat" => 1}
+    assert count_words("the The cat") == {"the" => 2, "cat" => 1}
     assert parse_port("8080") == Ok(8080)
     assert parse_port("x") == Err("not a number: x")
     assert parse_port("0") == Err("out of range: 0")
