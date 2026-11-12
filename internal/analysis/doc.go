@@ -440,15 +440,21 @@
 // # If without else
 //
 // An `if` with no `else`, or an `else if` chain with no final `else`, is
-// Unit when its branches are Unit or leave, and the branches' `Maybe<T>`
-// when they are one; nothing wraps a branch. The checker (elseless_if.go)
-// checks the branches as an `if` with an `else` does, each link returning
-// its branches' own type, against the expected type when it is a Maybe and
-// against Unit otherwise, as statements are. A joined Maybe is recorded on
-// the head, not its links, in FileAnalysis.ElselessIfs. Any other joined
-// type is an error at the first branch whose value is neither Unit nor a
-// Maybe, which names the type and carries a parser.Fix wrapping the value
-// in `Some(...)`, the language server's quick fix.
+// Unit when its branches are Unit, leave, or end in a statement whose value
+// a block drops (an `assert`, `refute` or `dbg`, which a link answers as
+// Unit), and the branches' `Maybe<T>` when they are one; nothing wraps a
+// branch. The checker (elseless_if.go) checks the branches as an `if` with
+// an `else` does, each link returning its branches' own type, against the
+// expected type when it is a Maybe and against Unit otherwise, as
+// statements are. A joined Maybe is recorded on the head, not its links,
+// in FileAnalysis.ElselessIfs. Any other joined type is an error at the
+// first branch whose value is neither Unit nor a Maybe, and so is the bare
+// branch of a chain that mixes one with a Maybe (elselessMixedChain). The
+// error names the type and carries a parser.Fix, the language server's
+// quick fix: where the `if`'s value is used it wraps the value in
+// `Some(...)`; where a statement drops it (checker.statementIf, or a Unit
+// position) it writes `_ = ` before the value, in block form when the `if`
+// is one line.
 //
 // The IR builder reads the record (internal/irbuild, irelseless.go).
 // ifRegion lowers a recorded head's arms with irFuncSig.elseless set: each
@@ -459,7 +465,9 @@
 // value that then enters the result. A pipe's `if` stage is lowered from a
 // copy of its node, which gen.splicedIfs maps back to the recorded one. A
 // test body's statement `if` discards its value, so its arms stay test
-// statements.
+// statements. Any other `if` without `else` is Unit, and its arms are
+// lowered against Unit (unitElselessSig): an arm ending in an `assert` or
+// a `dbg` runs it and writes Unit.
 //
 // `nomi fmt` strips a tail `return value` only where the value is the
 // body's: a branch of an `if` with no final `else` keeps its value returns,

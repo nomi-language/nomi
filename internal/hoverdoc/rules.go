@@ -192,6 +192,16 @@ func (k *keywordSite) ifRule() (context string, ok bool) {
 		k.text = "An `if` without `else` whose branch leaves (" + how + ") is a statement with no value: the code after it runs only when " + notCond + "."
 		return "statement", true
 	}
+	switch e := blockResult(at.Then).(type) {
+	case *ast.Assertion:
+		if !e.Check {
+			k.text = "An `if` without `else` whose branch ends in `" + assertionWord(e) + "` is a statement: it runs the branch when " + cond + " and has no value."
+			return "statement", true
+		}
+	case *ast.Dbg:
+		k.text = "An `if` without `else` whose branch ends in `dbg` is a statement: it runs the branch when " + cond + " and has no value."
+		return "statement", true
+	}
 	k.text = "An `if` without `else` whose branch is `Unit` is a statement: it runs the branch when " + cond + " and has no value."
 	return "statement", true
 }

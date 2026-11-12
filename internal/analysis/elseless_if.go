@@ -10,11 +10,13 @@ import (
 )
 
 // An `if` with no `else`, and an `else if` chain with no final `else`, is
-// a Unit statement when its branches are Unit or leave (`return`, `break`,
-// a `?` that propagates, a call that never returns), and the branches'
-// `Maybe<T>` when they are one: `None` when no branch runs (spec §8
-// *`if`/`else`*). Nothing wraps a branch's value. Any other branch type is
-// an error whose fix wraps the branch in `Some(...)`.
+// a Unit statement when its branches are Unit, leave (`return`, `break`,
+// a `?` that propagates, a call that never returns) or end in a statement
+// whose value a block drops (`assert`, `dbg`), and the branches' `Maybe<T>`
+// when they are one: `None` when no branch runs (spec §8 *`if`/`else`*).
+// Nothing wraps a branch's value. Any other branch type is an error, whose
+// fix wraps the branch in `Some(...)` where the `if`'s value is used and
+// drops the value with `_ = ...` where a statement drops it.
 
 // ifChainLacksElse reports whether n, followed through its `else if`
 // links, ends with no `else`.
@@ -81,7 +83,7 @@ func (c *checker) checkElselessIf(n *ast.If, condTy, expected Type, patternInput
 		}
 		c.fa.ElselessIfs[n] = joined
 	default:
-		c.reportElselessValue(links, joined)
+		c.reportElselessValue(links, joined, c.statementIf == n || isUnitLike(expected))
 		ty = nil
 		if maybePayload(expected) != nil {
 			ty = expected
@@ -93,44 +95,132 @@ func (c *checker) checkElselessIf(n *ast.If, condTy, expected Type, patternInput
 	return ty
 }
 
+// endsInStatement reports whether block ends in a statement whose value a
+// block drops: an `assert` or `refute`, or a `dbg`.
+func endsInStatement(block *ast.Block) bool {
+	return isIgnorableStatementExpr(tailExpr(block))
+}
+
+// isBareValue reports whether t, a branch's type, is neither Unit, nor a
+// leave, nor a Maybe: the branch types an `if` without `else` refuses.
+func isBareValue(t Type) bool {
+	return t != nil && !isUnitLike(t) && !isInfallibleLike(t) && maybePayload(t) == nil
+}
+
+// elselessMixedChain is the Maybe of n, a link of a chain with no final
+// `else` whose branch types then and els do not unify, when one is a
+// Maybe and the other a bare value: the bare branch is reported as one an
+// `if` without `else` refuses, and the chain keeps the Maybe. ok is false
+// for any other mismatch, which the caller reports.
+func (c *checker) elselessMixedChain(n *ast.If, then, els Type) (Type, bool) {
+	if !c.elselessLinks[n] {
+		return nil, false
+	}
+	maybe := then
+	switch {
+	case maybePayload(then) != nil && isBareValue(els):
+	case maybePayload(els) != nil && isBareValue(then):
+		maybe = els
+	default:
+		return nil, false
+	}
+	c.reportElselessValue(ifChainLinks(n), nil, false)
+	return maybe, true
+}
+
 // reportElselessValue reports the first branch of links, a chain with no
 // final `else`, whose value is neither Unit nor a Maybe, or the head's when
-// no branch's own type says (joined is the branches' type). Its fix wraps
-// the branch's value in `Some(...)`.
-func (c *checker) reportElselessValue(links []*ast.If, joined Type) {
-	at, ty := tailExpr(links[0].Then), joined
+// no branch's own type says (joined is the branches' type). Where the
+// `if`'s value is used, its fix wraps the branch's value in `Some(...)`;
+// where a statement drops it (dropped), the fix writes `_ = ` before it.
+func (c *checker) reportElselessValue(links []*ast.If, joined Type, dropped bool) {
+	at, ty, link := tailExpr(links[0].Then), joined, links[0]
 	for _, l := range links {
 		tail := tailExpr(l.Then)
-		bt := c.fa.ExprTypes[tail]
-		if tail != nil && bt != nil && !isUnitLike(bt) && !isInfallibleLike(bt) && maybePayload(bt) == nil {
-			at, ty = tail, bt
+		if bt := c.fa.ExprTypes[tail]; tail != nil && isBareValue(bt) && !endsInStatement(l.Then) {
+			at, ty, link = tail, bt, l
 			break
 		}
 	}
-	if at == nil {
-		at = links[0]
+	if at == nil || ty == nil {
+		return
 	}
 	name := c.typef("%s", ty)
 	article := "a"
 	if name != "" && strings.ContainsRune("AEIOU", rune(name[0])) {
 		article = "an"
 	}
+	text := format.RenderNode(at)
+	short := text != "" && !strings.Contains(text, "\n") && len(text) <= 32
+	if dropped {
+		write := "Write `_ = ...` before it in the branch"
+		if short {
+			write = "Write `_ = " + text + "` in the branch"
+		}
+		e := TypeError{Message: fmt.Sprintf(
+			"an `if` without `else` is `Unit` or a `Maybe`; this branch is %s `%s`, which this statement drops. %s, or add an `else`",
+			article, name, write)}
+		e = c.placeElselessError(e, at)
+		e.Fix = c.dropValueFix(links, link, at)
+		c.report(e.WithHint("`_ = ...` runs the branch for its effect and drops its value"))
+		return
+	}
 	write := "Write `Some(...)` around it"
-	if text := format.RenderNode(at); text != "" && !strings.Contains(text, "\n") && len(text) <= 32 {
+	if short {
 		write = "Write `Some(" + text + ")`"
 	}
 	e := TypeError{Message: fmt.Sprintf(
 		"an `if` without `else` is `Unit` or a `Maybe`; this branch is %s `%s`. %s, or add an `else`",
 		article, name, write)}
-	e.Line, e.Col = exprStartLineCol(at)
+	e = c.placeElselessError(e, at)
 	if sp, ok := spanOf(at); ok {
-		e.Line, e.Col, e.EndLine, e.EndCol = sp.StartLine, sp.StartCol, sp.EndLine, sp.EndCol
 		e.Fix = &parser.Fix{Title: "Wrap in `Some(...)`", Edits: []parser.Edit{
 			{Start: parser.Pos{Line: sp.StartLine, Col: sp.StartCol}, End: parser.Pos{Line: sp.StartLine, Col: sp.StartCol}, Text: "Some("},
 			{Start: parser.Pos{Line: sp.EndLine, Col: sp.EndCol}, End: parser.Pos{Line: sp.EndLine, Col: sp.EndCol}, Text: ")"},
 		}}
 	}
 	c.report(e.WithHint("`Some(...)` makes the branch's value the `if`'s, which is `None` when no branch runs"))
+}
+
+// placeElselessError is e at the extent of at, a branch's value.
+func (c *checker) placeElselessError(e TypeError, at ast.Node) TypeError {
+	e.Line, e.Col = exprStartLineCol(at)
+	if sp, ok := spanOf(at); ok {
+		e.Line, e.Col, e.EndLine, e.EndCol = sp.StartLine, sp.StartCol, sp.EndLine, sp.EndCol
+	}
+	return e
+}
+
+// dropValueFix writes `_ = ` before at, the value of link's branch, in a
+// chain (links) a statement drops. A binding cannot stand inline, so a
+// one-line `if` of one link is written in block form, its value on the
+// line below the condition; a one-line chain gets no fix.
+func (c *checker) dropValueFix(links []*ast.If, link *ast.If, at ast.Node) *parser.Fix {
+	sp, ok := spanOf(at)
+	if !ok {
+		return nil
+	}
+	const title = "Drop the value with `_ = ...`"
+	if !link.Inline {
+		at := parser.Pos{Line: sp.StartLine, Col: sp.StartCol}
+		return &parser.Fix{Title: title, Edits: []parser.Edit{{Start: at, End: at, Text: "_ = "}}}
+	}
+	head := links[0]
+	ifSp, ok := spanOf(head)
+	if len(links) > 1 || !ok || ifSp.StartLine != sp.StartLine || head.Cond == nil {
+		return nil
+	}
+	cond := format.RenderNode(head.Cond)
+	if head.CondPattern != nil {
+		cond = format.RenderNode(head.CondPattern) + " = " + cond
+	}
+	indent := strings.Repeat(" ", ifSp.StartCol-1)
+	text := "if " + cond + " then\n" + indent + "    _ = " + format.RenderNode(at) + "\n" + indent + "end"
+	return &parser.Fix{Title: title, Edits: []parser.Edit{{
+		Start: parser.Pos{Line: ifSp.StartLine, Col: ifSp.StartCol},
+		End:   parser.Pos{Line: sp.EndLine, Col: sp.EndCol},
+		Text:  text,
+	}}}
 }
 
 // maybePayload is T when t is `Maybe<T>`, or nil.

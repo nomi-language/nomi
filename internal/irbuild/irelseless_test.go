@@ -11,7 +11,8 @@ import (
 // a lookup's Maybe and a nested `if` (nothing wraps either), a branch whose
 // dot-variant takes the expected Maybe's payload, a pattern `if`, a generic
 // body, a pipe's `if` stage, a binding, an annotation, a lambda, an
-// argument, and an `Html` literal's content and optional-attribute slots.
+// argument, an `Html` literal's content and optional-attribute slots, and
+// Unit `if`s whose arms end in `assert`, `refute` and `dbg`.
 func TestVM_ElselessIf(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -46,6 +47,9 @@ func TestVM_ElselessIf(t *testing.T) {
 		"<p>4</p>",
 		"<p></p>",
 		`<p class="on">x</p>`,
+		"Ok(4)",
+		"True",
+		"dbg line 129: n = 1",
 		"",
 	}, "\n")
 	if got := vmReference(fixture("elseless_if.nomi")); got.stdout != want || got.exit != 0 {

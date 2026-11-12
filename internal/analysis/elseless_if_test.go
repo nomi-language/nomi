@@ -8,44 +8,82 @@ import (
 )
 
 // An `if` with no `else` whose branch is neither Unit nor a Maybe is an
-// error at the branch's value, which names its type and says to write
-// `Some(...)`, with a fix that wraps the value. Each case fails if the front
-// end starts admitting its source.
+// error at the branch's value, which names its type. Where the `if`'s value
+// is used, it says to write `Some(...)` and its fix wraps the value; where a
+// statement drops the value, it says to write `_ = ...` and its fix does,
+// in block form when the `if` is one line. In a chain that mixes a Maybe
+// with a bare value, the bare branch is the error. Each case fails if the
+// front end starts admitting its source, and its fixed source checks.
 func TestElselessIfValueIsRejected(t *testing.T) {
-	const help = "`Some(...)` makes the branch's value the `if`'s, which is `None` when no branch runs"
+	const someHelp = "`Some(...)` makes the branch's value the `if`'s, which is `None` when no branch runs"
+	const dropHelp = "`_ = ...` runs the branch for its effect and drops its value"
 	for _, tc := range []struct {
-		name, src, message string
-		line, col          int
+		name, src, message, help, fixed string
+		line, col                       int
 	}{
 		{
 			"function result",
 			"fn label(n: Int) -> Maybe<Int>\n    if n > 0 then 5\nend\n",
 			"an `if` without `else` is `Unit` or a `Maybe`; this branch is an `Int`. Write `Some(5)`, or add an `else`",
-			2, 19,
-		},
-		{
-			"forgotten else",
-			"fn label(n: Int) -> String\n    if n > 0 then \"positive\"\nend\n",
-			"an `if` without `else` is `Unit` or a `Maybe`; this branch is a `String`. Write `Some(\"positive\")`, or add an `else`",
+			someHelp,
+			"fn label(n: Int) -> Maybe<Int>\n    if n > 0 then Some(5)\nend\n",
 			2, 19,
 		},
 		{
 			"an else-if chain",
 			"fn label(n: Int) -> Maybe<String>\n    if n > 0 then \"a\" else if n < 0 then \"b\"\nend\n",
 			"an `if` without `else` is `Unit` or a `Maybe`; this branch is a `String`. Write `Some(\"a\")`, or add an `else`",
+			someHelp,
+			"",
 			2, 19,
 		},
 		{
-			"statement",
-			"fn label(n: Int) -> Int\n    if n > 0 then n + 1\n    n\nend\n",
-			"an `if` without `else` is `Unit` or a `Maybe`; this branch is an `Int`. Write `Some(n + 1)`, or add an `else`",
-			2, 19,
+			"a chain whose last branch is bare",
+			"fn label(n: Int) -> Maybe<String>\n    if n > 0 then Some(\"a\") else if n < 0 then \"b\"\nend\n",
+			"an `if` without `else` is `Unit` or a `Maybe`; this branch is a `String`. Write `Some(\"b\")`, or add an `else`",
+			someHelp,
+			"fn label(n: Int) -> Maybe<String>\n    if n > 0 then Some(\"a\") else if n < 0 then Some(\"b\")\nend\n",
+			2, 48,
+		},
+		{
+			"a chain whose first branch is bare",
+			"fn label(n: Int) -> Maybe<String>\n    if n > 0 then\n        \"a\"\n    else if n < 0 then\n        Some(\"b\")\n    end\nend\n",
+			"an `if` without `else` is `Unit` or a `Maybe`; this branch is a `String`. Write `Some(\"a\")`, or add an `else`",
+			someHelp,
+			"fn label(n: Int) -> Maybe<String>\n    if n > 0 then\n        Some(\"a\")\n    else if n < 0 then\n        Some(\"b\")\n    end\nend\n",
+			3, 9,
 		},
 		{
 			"binding",
 			"fn label(n: Int) -> Maybe<Int>\n    x = if n > 0 then n\n    x\nend\n",
 			"an `if` without `else` is `Unit` or a `Maybe`; this branch is an `Int`. Write `Some(n)`, or add an `else`",
+			someHelp,
+			"fn label(n: Int) -> Maybe<Int>\n    x = if n > 0 then Some(n)\n    x\nend\n",
 			2, 23,
+		},
+		{
+			"statement",
+			"fn label(n: Int) -> Int\n    if n > 0 then n + 1\n    n\nend\n",
+			"an `if` without `else` is `Unit` or a `Maybe`; this branch is an `Int`, which this statement drops. Write `_ = n + 1` in the branch, or add an `else`",
+			dropHelp,
+			"fn label(n: Int) -> Int\n    if n > 0 then\n        _ = n + 1\n    end\n    n\nend\n",
+			2, 19,
+		},
+		{
+			"statement in block form",
+			"fn label(n: Int) -> Int\n    if n > 0 then\n        n + 1\n    end\n    n\nend\n",
+			"an `if` without `else` is `Unit` or a `Maybe`; this branch is an `Int`, which this statement drops. Write `_ = n + 1` in the branch, or add an `else`",
+			dropHelp,
+			"fn label(n: Int) -> Int\n    if n > 0 then\n        _ = n + 1\n    end\n    n\nend\n",
+			3, 9,
+		},
+		{
+			"a Unit function's end",
+			"fn label(n: Int)\n    if n > 0 then n + 1\nend\n",
+			"an `if` without `else` is `Unit` or a `Maybe`; this branch is an `Int`, which this statement drops. Write `_ = n + 1` in the branch, or add an `else`",
+			dropHelp,
+			"fn label(n: Int)\n    if n > 0 then\n        _ = n + 1\n    end\nend\n",
+			2, 19,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -59,17 +97,25 @@ func TestElselessIfValueIsRejected(t *testing.T) {
 				}
 				found := false
 				for _, h := range e.Hints {
-					found = found || h == help
+					found = found || h == tc.help
 				}
 				if !found {
-					t.Fatalf("hints %q, want %q among them", e.Hints, help)
-				}
-				if e.Fix == nil || len(e.Fix.Edits) != 2 || e.Fix.Edits[0].Text != "Some(" || e.Fix.Edits[1].Text != ")" ||
-					e.Fix.Edits[0].Start.Line != tc.line || e.Fix.Edits[0].Start.Col != tc.col {
-					t.Fatalf("fix %+v, want `Some(` at %d:%d and `)` after the value", e.Fix, tc.line, tc.col)
+					t.Fatalf("hints %q, want %q among them", e.Hints, tc.help)
 				}
 				if len(errs) != 1 {
 					t.Fatalf("errors %v, want this one alone", errs)
+				}
+				if tc.fixed == "" {
+					return
+				}
+				if e.Fix == nil {
+					t.Fatalf("no fix, want one writing\n%s", tc.fixed)
+				}
+				if got := applyFix(t, tc.src, e.Fix); got != tc.fixed {
+					t.Fatalf("the fix writes\n%s\nwant\n%s", got, tc.fixed)
+				}
+				if errs := checkWithStdlib(tc.fixed); len(errs) > 0 {
+					t.Fatalf("the fixed source has errors: %v", errs)
 				}
 				return
 			}
@@ -95,6 +141,8 @@ func TestElselessIfTypes(t *testing.T) {
 		{"unannotated binding", "fn f(c: Bool) -> Maybe<Int>\n    x = if c then Some(5)\n    x\nend\n", "Maybe<Int>"},
 		{"pattern if", "fn f(m: Maybe<Int>) -> Maybe<Int>\n    if Some(n) = m then Some(n + 1)\nend\n", "Maybe<Int>"},
 		{"returning branch", "fn f(n: Int) -> Result<Int, String>\n    if n < 0 then return Err(\"neg\")\n    Ok(n)\nend\n", "Unit"},
+		{"a branch that ends in assert", "import std::assertions.AssertionFailure\n\nfn f(n: Int) -> Result<Int, AssertionFailure>\n    if n > 0 then assert n < 10\n    Ok(n)\nend\n", "Unit"},
+		{"a branch that ends in dbg", "fn f(n: Int)\n    if n > 0 then dbg n\nend\n", "Unit"},
 		{"Unit branch", "fn g() end\n\nfn f(c: Bool)\n    if c then g()\nend\n", "Unit"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

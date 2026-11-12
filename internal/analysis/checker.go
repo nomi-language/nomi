@@ -54,6 +54,9 @@ type checker struct {
 	// `else` while the chain's head checks them: each answers its branches'
 	// own type, and the head decides the chain's (elseless_if.go).
 	elselessLinks map[*ast.If]bool
+	// statementIf is the `if` a statement before a block's tail is, while
+	// checkStmtUnexpected checks it: its value is dropped (elseless_if.go).
+	statementIf *ast.If
 	// callHoles holds the open arguments (`&1`) of the partial captures
 	// checked so far (markCallHoles).
 	callHoles map[*ast.Placeholder]bool
@@ -3320,9 +3323,13 @@ func (c *checker) checkBlockStmts(block *ast.Block) Type {
 // locally determined (§5 *Locally-determined bindings and turbofish*) whatever the block's position expects, as it is in
 // a function body.
 func (c *checker) checkStmtUnexpected(stmt ast.Node) Type {
-	prevAt, prevEnum := c.expectedAt, c.expectedEnum
+	prevAt, prevEnum, prevIf := c.expectedAt, c.expectedEnum, c.statementIf
 	c.expectedAt, c.expectedEnum = nil, nil
-	defer func() { c.expectedAt, c.expectedEnum = prevAt, prevEnum }()
+	c.statementIf = nil
+	if es, ok := stmt.(*ast.ExprStmt); ok {
+		c.statementIf, _ = ungroupExpr(es.Expr).(*ast.If)
+	}
+	defer func() { c.expectedAt, c.expectedEnum, c.statementIf = prevAt, prevEnum, prevIf }()
 	return c.checkNode(stmt)
 }
 
@@ -13859,6 +13866,11 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	}
 	checkThen := func(want Type) (ty Type) {
 		c.withNarrowing(narrowSym, narrowTy, func() { ty = c.checkBlockExpecting(n.Then, want) })
+		if c.elselessLinks[n] && endsInStatement(n.Then) {
+			// A branch of an `if` with no `else` that ends in an `assert`
+			// or a `dbg` is a statement, as a Unit branch is.
+			ty = TypeUnit
+		}
 		return ty
 	}
 	if n.Else == nil {
@@ -13906,6 +13918,8 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		if err := c.unify(thenTy, elseTy, nil); err != nil {
 			if joined := c.interfaceBranchJoin(expected, thenTy, elseTy); joined != nil {
 				thenTy = joined
+			} else if maybe, ok := c.elselessMixedChain(n, thenTy, elseTy); ok {
+				thenTy = maybe
 			} else if !TypesEqual(thenTy, elseTy) {
 				e := errAt(valueExpr(n.Else), c.typef(
 					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy)).WithHint(c.branchJoinHint(thenTy, elseTy))

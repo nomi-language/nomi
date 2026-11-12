@@ -1,4 +1,5 @@
 import
+    std::assertions.AssertionFailure
     std::compiler
     test_helpers
 end
@@ -50,9 +51,8 @@ end
 test "if without else whose branch is neither Unit nor a Maybe is an error"
     diagnostics = compiler.check(
         """
-          fn main()
+          fn one() -> Maybe<Int>
             if True then 1
-            Unit
           end
         """
     )
@@ -160,4 +160,48 @@ fn parse_id(input: String) -> Result<Int, String>
     if String.length(input) == 0 then return Err("empty")
 
     Ok(42)
+end
+
+test "a branch that ends in assert or dbg keeps the if a statement"
+    n = 3
+
+    if n > 0 then
+        assert n == 3
+    end
+
+    if n > 5 then
+        assert n == 9
+    end
+
+    assert in_range(4) == Ok(4)
+    assert Result.is_err(in_range(40))
+    shown(2)
+end
+
+test "an if without else whose value a statement drops says to write _ ="
+    diagnostics = compiler.check(
+        """
+          fn label(n: Int) -> Int
+            if n > 0 then n + 1
+            n
+          end
+        """
+    )
+
+    assert test_helpers.has_diagnostic(
+        diagnostics,
+        "this branch is an `Int`, which this statement drops. Write `_ = n + 1` in the branch, or add an `else`",
+    )
+end
+
+fn in_range(n: Int) -> Result<Int, AssertionFailure>
+    if n > 0 then
+        assert n < 10
+    end
+
+    Ok(n)
+end
+
+fn shown(n: Int)
+    if n > 0 then dbg n
 end

@@ -1504,7 +1504,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
   - put `|> Iter.take(todo)` before a terminal stage over an infinite iterator;
   - write a tuple read by number by its ordinal, `t.0` as `t.first`;
   - name a struct literal's values written without field names, in declaration order;
-  - wrap the branch of an `if` without `else` in `Some(...)` when the branch is neither `Unit` nor a `Maybe`;
+  - wrap the branch of an `if` without `else` in `Some(...)` when the branch is neither `Unit` nor a `Maybe`, or write `_ = ` before it where a statement drops the `if`'s value;
   - write missing functions, fields and `case` arms, each filled with `todo`, so the result checks.
   - write a type parameter used once as a parameter's type, under one bound, as an interface value (`fn label<T>(value: T) where T: Named` becomes `fn label(value: Named)`), which the server reports as a hint.
 

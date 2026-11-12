@@ -42,6 +42,10 @@ func TestHover_IfWithoutElseStatesItsRule(t *testing.T) {
 			"```nomi\nif … then io.print(\"x\")\n```\n\n" +
 				"An `if` without `else` whose branch is `Unit` is a statement: it runs the branch when `debug` holds and has no value.\n\n" +
 				"More in the [spec](https://nomi-lang.org/spec/expressions/#ifelse)."},
+		{"a branch that ends in assert", "test \"t\"\n  n = 1\n  ▮if n > 0 then assert n == 1\nend\n",
+			"```nomi\nif … then assert n == 1\n```\n\n" +
+				"An `if` without `else` whose branch ends in `assert` is a statement: it runs the branch when `n > 0` holds and has no value.\n\n" +
+				"More in the [spec](https://nomi-lang.org/spec/expressions/#ifelse)."},
 		{"a statement that leaves", "fn check(n: Int) -> Result<Int, String>\n  ▮if n < 0 then return Err(\"negative\")\n  Ok(n)\nend\n",
 			"```nomi\nif … then return Err(\"negative\")\n```\n\n" +
 				"An `if` without `else` whose branch leaves (`return`) is a statement with no value: the code after it runs only when `n < 0` doesn't hold.\n\n" +

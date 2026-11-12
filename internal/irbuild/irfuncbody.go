@@ -2375,6 +2375,7 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	case elselessValue:
 		return bl.elselessAsValue(t, sig)
 	}
+	sig = unitElselessSig(t, sig)
 	if t.CondPattern != nil {
 		return bl.patternIfRegion(t, sig)
 	}
@@ -2698,7 +2699,16 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		return kindDiverged, true
 	}
 	var val ir.Temp
-	if sig.inferResult {
+	if sig.elselessUnit && droppedStatement(body) {
+		// An arm of a Unit `if` without `else` that ends in an `assert`
+		// or a `dbg` runs it and drops its value, as a statement does.
+		if _, _, _, ok = bl.lower(body); !ok {
+			return kindInvalid, false
+		}
+		u := ir.NewUnit(bl.g.irNodePos(body), bl.f.NewTemp())
+		bl.b.Append(u)
+		val, k = u.Dst(), kindUnit
+	} else if sig.inferResult {
 		val, k, _, ok = bl.lower(body)
 	} else {
 		val, k, _, ok = bl.lowerWant(body, sig.result)

@@ -1,4 +1,5 @@
 import
+    std::assertions.AssertionFailure
     std::html.Html
     std::io
 end
@@ -101,4 +102,29 @@ fn main()
     io.print(Html.to_string(Html"<p>${if True then Some(4)}</p>"))
     io.print(Html.to_string(Html"<p>${if False then Some("hidden")}</p>"))
     io.print(Html.to_string(Html"<p class=${if True then Some("on")}>x</p>"))
+
+    io.inspect(in_range(4))
+    io.inspect(Result.is_err(in_range(40)))
+    noted(-1)
+    noted(1)
+end
+
+/// A branch that ends in an `assert` or a `dbg` is a statement: the `if`
+/// is Unit and the arm drops the value.
+fn in_range(n: Int) -> Result<Int, AssertionFailure>
+    if n > 0 then
+        assert n < 10
+    end
+
+    if n > 5 then
+        refute n == 7
+    else if n < 0 then
+        assert n > -10
+    end
+
+    Ok(n)
+end
+
+fn noted(n: Int)
+    if n > 0 then dbg n
 end

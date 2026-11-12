@@ -60,6 +60,10 @@ type irFuncSig struct {
 	decl     *ast.FuncDef
 	name     string
 	origin   irFuncOrigin
+	// elselessUnit is set on the arms of a Unit `if` without `else`
+	// (unitElselessSig), where an arm ending in an `assert` or a `dbg`
+	// drops its value.
+	elselessUnit bool
 }
 
 // irFuncOrigin is which producer built a retained function, and therefore

@@ -4524,10 +4524,12 @@ fn main()
 end
 ```
 
-- An `if` without `else` is `Unit` when its branch is `Unit`, or when the
+- An `if` without `else` is `Unit` when its branch is `Unit`, when the
   branch leaves (`return`, `break`, a `?` that propagates, a call that never
-  returns), so `if debug then log.debug("x")` and `if n < 0 then return Err(e)`
-  are statements.
+  returns), or when it ends in an `assert`, `refute` or `dbg`, whose value a
+  block drops. So `if debug then log.debug("x")`,
+  `if n < 0 then return Err(e)` and `if on then assert n > 0` are
+  statements.
 - An `if` without `else` whose branch is a `Maybe<T>` is that `Maybe<T>`
   when the condition holds, and `None` when it does not. Nothing wraps the
   branch: `if c then Some(x)` is a `Maybe` of `x`'s type, and
@@ -4538,7 +4540,12 @@ end
   `fn label(n: Int) -> String` whose body is `if n > 0 then "positive"` is
   ``an `if` without `else` is `Unit` or a `Maybe`; this branch is a
   `String`. Write `Some("positive")`, or add an `else` ``, and an editor's
-  quick fix wraps the branch in `Some(...)`.
+  quick fix wraps the branch in `Some(...)`. Where a statement drops the
+  `if`'s value, before a block's end or at the end of a `Unit` function,
+  the error says ``... this branch is an `Int`, which this statement drops.
+  Write `_ = n + 1` in the branch, or add an `else` ``, and the quick fix
+  writes the `_ = `. In a chain that mixes a `Maybe` branch with a bare
+  value, the bare branch is the error.
 - The position's expected type reaches the branch: where a `Maybe<Shape>` is
   expected, `if round then Some(.Circle(1.0))` resolves `.Circle`.
 

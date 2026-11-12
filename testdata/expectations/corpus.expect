@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 716
-declared-cases 4038
+declared-cases 4040
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -47,8 +47,8 @@ T test result: ok. 2 passed, 0 failed
 T
 C 01-foundations/if_else/if_else_test.nomi
 E 0
-N 14
-H 5b0451cfc5b543285931a70ccd643ff2caf9c1558699fc8a28688e2d93edfa9a
+N 16
+H 5d8a015bd59fef848d2b50cd10b3740df73c8d7b9bf75061b23e6cd336743792
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if else is an expression
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else returns Unit either way
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else is its branch's Maybe
@@ -63,7 +63,10 @@ T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if can match and b
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern mismatch evaluates else
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern bindings are scoped to the then branch
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: else if chains select the first matching branch
-T test result: ok. 14 passed, 0 failed
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a branch that ends in assert or dbg keeps the if a statement
+T   dbg line 206: n = 2
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an if without else whose value a statement drops says to write _ =
+T test result: ok. 16 passed, 0 failed
 T
 C 01-foundations/if_else/test_helpers.nomi
 E 1
