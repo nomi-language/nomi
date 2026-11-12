@@ -3,7 +3,7 @@ Typed binding first in a block
 ================================================================================
 
 fn main()
-    t: Map<String, Int> = %{}
+    t: Map<String, Int> = {}
 end
 
 --------------------------------------------------------------------------------
@@ -60,16 +60,16 @@ fn main()
     t: Map<
         String,
         Int
-    > = %{}
+    > = {}
     u: Map<
         String, // keys
         Int
-    > = %{}
+    > = {}
     v: Map<
         // keys
         String,
         Int
-    > = %{}
+    > = {}
 end
 
 --------------------------------------------------------------------------------
@@ -413,14 +413,14 @@ fn main()
         t: Map<
             String, // k
             Int
-        > = %{}
+        > = {}
         Map.get(t, k)
     end
     x = case f("a")
         Some(v) ->
-            m: Map<String, Int> = %{}
+            m: Map<String, Int> = {}
             m
-        None -> %{}
+        None -> {}
     end
     g = fn p -> {x: p, y: p}
 end

@@ -501,9 +501,9 @@ A headless brace is classified by its contents
 
 fn f()
     a = {x: 1}
-    m = %{"k" => 1}
+    m = {"k" => 1}
     g = fn ->
-        t: Map<String, Int> = %{}
+        t: Map<String, Int> = {}
         t
     end
 end

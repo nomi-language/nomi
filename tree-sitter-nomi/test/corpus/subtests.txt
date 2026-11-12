@@ -263,7 +263,7 @@ Subtests in a group, with a boot line, a setup and a named row
 
 group "todo api"
   subtests [("memory", 1), ("sqlite", 2)], (store, workers), store
-    boot server.boot(Startup{env: %{"STORE" => store}})
+    boot server.boot(Startup{env: {"STORE" => store}})
     setup workers
 
     test "creates a todo", n

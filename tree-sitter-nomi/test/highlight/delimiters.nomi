@@ -105,16 +105,16 @@ fn record_binding() -> Int
 end
 
 fn map_literal() -> Map<String, Int>
-    %{"k" => 1, "j" => 2}
+    {"k" => 1, "j" => 2}
     // <- type
-    //                  ^ type
+    //                 ^ type
 end
 
 fn map_construction() -> Kvs
-    %Kvs{"k" => 1}
+    Kvs{"k" => 1}
     // <- type
-    //  ^ type
-    //           ^ type
+    // ^ type
+    //          ^ type
 end
 
 fn struct_update(user: User) -> User
@@ -134,9 +134,9 @@ fn bare_update(user: User) -> User
 end
 
 fn map_update(m: Map<String, Int>) -> Map<String, Int>
-    %{..m, "k" => 3}
+    {..m, "k" => 3}
     // <- type
-    //             ^ type
+    //            ^ type
 end
 
 fn list_literal(xs: List<Int>) -> List<Int>
@@ -152,15 +152,15 @@ fn typed_list() -> Items
 end
 
 fn vector_literal() -> Vector<Int>
-    #[1, 2]
+    [1, 2]
     // <- type
-    //    ^ type
+    //   ^ type
 end
 
 fn set_literal(s: Set<Int>) -> Set<Int>
-    %[..s, 3]
+    [..s, 3]
     // <- type
-    //      ^ type
+    //     ^ type
 end
 
 type Path Vector<Int>
@@ -170,14 +170,14 @@ type Tags Set<String>
 type Pair (Int, Int)
 
 fn named_literals() -> (Path, Tags, Int)
-    path = #Path[1, 2]
+    path = Path[1, 2]
     //     ^ type
-    //          ^ type
-    //               ^ type
-    tags = %Tags["a"]
-    //     ^ type
-    //          ^ type
+    //         ^ type
     //              ^ type
+    tags = Tags["a"]
+    //     ^ type
+    //         ^ type
+    //             ^ type
     pair = Pair(1, 2)
     //         ^ type
     //              ^ type
@@ -189,16 +189,16 @@ end
 
 fn shape_arms(v: Vector<Int>, s: Set<String>) -> Int
     from_v = case v
-        #[a, ..] -> a
+        [a, ..] -> a
         // <- type
-        //     ^ type
+        //    ^ type
         _ -> 0
     end
 
     from_s = case s
-        %["a", ..] -> 1
+        ["a", ..] -> 1
         // <- type
-        //       ^ type
+        //      ^ type
         _ -> 0
     end
 
@@ -281,8 +281,8 @@ fn bindings(pair: (Int, Int), user: User, m: Map<String, Int>) -> Int
     {name:, geo:} = user
     // <- type
     //          ^ type
-    %{"k" => v} = m else return 0
-    //        ^ type
+    {"k" => v} = m else return 0
+    //       ^ type
     a + b + v + String.length(name) + String.length(geo.city)
 end
 
@@ -334,9 +334,9 @@ fn case_arms(r: Result<(Int, Point), String>, v: List<Int>, m: Map<String, Int>)
     end
 
     from_m = case m
-        %{"k" => k} -> k
+        {"k" => k} -> k
         // <- type
-        //        ^ type
+        //       ^ type
         _ -> 0
     end
 

@@ -106,9 +106,9 @@ fn wildcard_binding(pair: (Int, Int)) -> Int
 end
 
 fn map_binding(m: Map<String, Int>, key: String) -> Int
-    %{"a" => _a, key => b} = m else return 0
-    //       ^ comment
-    //           ^ variable
+    {"a" => _a, key => b} = m else return 0
+    //      ^ comment
+    //          ^ variable
     b
 end
 
@@ -213,10 +213,10 @@ end
 
 fn maps(m: Map<String, (Int, Int)>, key: String) -> Int
     case m
-        %{"a" => _l, key => (_p, q)} -> q
-        //       ^ comment
-        //           ^ variable
-        //                   ^ comment
+        {"a" => _l, key => (_p, q)} -> q
+        //      ^ comment
+        //          ^ variable
+        //                  ^ comment
         _other -> 0
         // <- comment
     end
@@ -239,8 +239,8 @@ fn shapes(shape: Shape) -> Int
         //       ^ comment
         Shape.Ring(Point{x: _px, y:}) -> y
         //                  ^ comment
-        %Shape.Tags{"a" => _tag} -> 0
-        //                 ^ comment
+        Shape.Tags{"a" => _tag} -> 0
+        //                ^ comment
         .Items[_first, .._more] -> 0
         //     ^ comment
         //               ^ comment
@@ -301,9 +301,9 @@ end
 
 fn vector_arms(v: Vector<Int>, s: Set<Int>) -> Int
     case v
-        #[n, _first, .._more] -> n
-        //   ^ comment
-        //             ^ comment
+        [n, _first, .._more] -> n
+        //  ^ comment
+        //            ^ comment
         _ -> Set.size(s)
     end
 end

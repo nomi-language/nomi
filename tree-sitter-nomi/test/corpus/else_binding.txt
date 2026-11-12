@@ -18,7 +18,7 @@ fn main()
   .Valid(r) = c else
       {addr: "none", score: 0}
   end
-  %{"a" => a} = m else
+  {"a" => a} = m else
       return 0
   end
 end
@@ -168,8 +168,8 @@ Map, struct, list and or patterns in a binding with else
 ================================================================================
 
 fn f(m: Map<String, Int>, p: Point, xs: List<Int>) -> Int
-    %{"port" => port} = m else
-        %{"fallback" => fallback} -> return fallback
+    {"port" => port} = m else
+        {"fallback" => fallback} -> return fallback
         _ -> return 80
     end
     {x: 0, y:} = p else
@@ -181,7 +181,7 @@ fn f(m: Map<String, Int>, p: Point, xs: List<Int>) -> Int
     [first, ..rest] = xs else
         return 0
     end
-    %{"a" => v} or %{"b" => v} = m else
+    {"a" => v} or {"b" => v} = m else
         return 0
     end
     port + y + n + first + v
@@ -295,7 +295,7 @@ host fn now() -> Int
 
 fn address(host: String) -> Server
     host = String.trim(host)
-    %{"host" => h} = config() else
+    {"host" => h} = config() else
         return Server{host:}
     end
     host

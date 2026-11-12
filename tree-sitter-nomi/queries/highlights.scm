@@ -141,7 +141,6 @@
     (call_expression (identifier) @comment)
     (tuple_expression (identifier) @comment)
     (list (identifier) @comment)
-    (vector (identifier) @comment)
     (struct_construction ":" . (identifier) @comment)
     (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
     (anon_struct (anon_struct_field ":" . (identifier) @comment))
@@ -154,7 +153,6 @@
     (call_expression (identifier) @comment)
     (tuple_expression (identifier) @comment)
     (list (identifier) @comment)
-    (vector (identifier) @comment)
     (struct_construction ":" . (identifier) @comment)
     (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
     (anon_struct (anon_struct_field ":" . (identifier) @comment))
@@ -183,16 +181,6 @@
   (#match? @comment "^\\s*_($|[^_])"))
 (list_pattern
   (identifier) @comment
-  (#match? @comment "^\\s*_($|[^_])"))
-(vector_pattern
-  (identifier) @comment
-  (#match? @comment "^\\s*_($|[^_])"))
-; The rest of a vector or set pattern (`#[x, .._rest]`, `%["a", .._rest]`).
-(pattern_spread
-  (identifier) @comment
-  (#match? @comment "^\\s*_($|[^_])"))
-(set_pattern
-  ".." . (identifier) @comment
   (#match? @comment "^\\s*_($|[^_])"))
 (enum_pattern
   (identifier) @comment
@@ -224,7 +212,7 @@
 ; constructor head, since a guard arm may start with an ordinary call
 ; (`ready(_x) ->`); inside a pattern every call is a variant. A query has no
 ; descendant operator, so the alternation spells out each depth: a discard
-; directly in a call, tuple, list, vector, struct construction, anonymous
+; directly in a call, tuple, list, struct construction, anonymous
 ; struct or map value, under at most two calls, tuples or lists
 ; (`Ok(Some((_a, b)))`).
 ; A deeper one keeps its colour. Each depth costs query compile time (the
@@ -234,7 +222,6 @@
     (call_expression function: [(type_identifier) (type_field_access) (dot_variant)] (identifier) @comment)
     (tuple_expression (identifier) @comment)
     (list (identifier) @comment)
-    (vector (identifier) @comment)
     (struct_construction ":" . (identifier) @comment)
     (struct_construction field_name: (identifier) @comment . ":" . ["," "}"])
     (anon_struct (anon_struct_field ":" . (identifier) @comment))
@@ -504,7 +491,7 @@
 (enum_pattern
   (type_identifier) @constructor)
 
-; Dot-leading variant shorthand (`.Red`, `.Circle(1.0)`, `%.Obj{"k" => v}`)
+; Dot-leading variant shorthand (`.Red`, `.Circle(1.0)`, `.Obj{"k" => v}`)
 ; — variant identifier is highlighted as a constructor; the leading dot
 ; is a punctuation token (no separate tag needed).
 (dot_variant
@@ -516,7 +503,7 @@
 
 ; The type name a literal or pattern writes before its brace or after its
 ; shape's symbol (`Point{..}`, `geo.Point{..}`, `Shape.Circle{..}`,
-; `%Kvs{..}`, `#Path[..]`): a module name, then types. A `.Circle` head is
+; `Kvs{..}`, `Path[..]`): a module name, then types. A `.Circle` head is
 ; a dot_variant, a constructor.
 (_
   type: (identifier) @module)
@@ -739,10 +726,9 @@
 
 ; Delimiters. The delimiters of data shape are @type, the colour of a struct
 ; name: a literal that builds a value (a struct's, map's or struct update's
-; braces, a list's, vector's or set's brackets, a tuple's parentheses, each
-; with the `#` or `%` that starts it: `{`, `Point{`, `%{`, `%Kvs{`, `#[`,
-; `%[`), a constructor call's parentheses, and every pattern's
-; delimiters (tuple, list, vector, set, struct, map and variant-payload
+; braces, a bracket literal's brackets, a tuple's parentheses: `{`,
+; `Point{`, `Kvs{`, `[`, `Path[`), a constructor call's parentheses, and
+; every pattern's delimiters (tuple, bracket, struct, map and variant-payload
 ; patterns, wherever they appear). Every other delimiter is program structure and is
 ; @punctuation.bracket: function calls, grouping, parameter lists and types;
 ; bodies are closed by the keyword `end`. A pattern spelled as the expression
@@ -751,18 +737,14 @@
 (anon_struct ["{" "}"] @type)
 (struct_update ["{" "}"] @type)
 (struct_construction ["{" "}"] @type)
-(map_construction ["%{" "%" "{" "}"] @type)
+(map_construction ["{" "}"] @type)
 (list ["[" "]"] @type)
-(vector ["#[" "#" "[" "]"] @type)
-(set ["%[" "%" "[" "]"] @type)
 (tuple_expression ["(" ")"] @type)
 (struct_pattern ["{" "}"] @type)
-(map_pattern ["%{" "%" "{" "}"] @type)
-(destructuring_binding ["(" "%{" "%" ")" "{" "}"] @type)
+(map_pattern ["{" "}"] @type)
+(destructuring_binding ["(" ")" "{" "}"] @type)
 (tuple_pattern ["(" ")"] @type)
 (list_pattern ["[" "]"] @type)
-(vector_pattern ["#[" "#" "[" "]"] @type)
-(set_pattern ["%[" "%" "[" "]"] @type)
 (enum_pattern ["(" ")"] @type)
 
 ; A constructor call: a call whose head is a PascalCase name, a variant
@@ -776,10 +758,6 @@
   function: [(type_identifier) (type_field_access) (dot_variant)]
   ["(" ")"] @type)
 
-"#[" @punctuation.bracket
-"%{" @punctuation.bracket
-"%[" @punctuation.bracket
-"#" @punctuation.bracket
 ":" @punctuation.delimiter
 "::" @punctuation.delimiter
 "," @punctuation.delimiter

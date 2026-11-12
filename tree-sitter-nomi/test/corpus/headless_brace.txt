@@ -22,7 +22,7 @@ once z = {a: Map.put(x)}
 Map literal as a case scrutinee
 ================================================================================
 
-once r = case %{1 => 2}
+once r = case {1 => 2}
   _ -> 0
 end
 

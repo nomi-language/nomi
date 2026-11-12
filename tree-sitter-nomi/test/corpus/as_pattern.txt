@@ -193,7 +193,7 @@ fn bindings(q: P, pair: ((Int, Int), Int), xs: List<Int>, m: Map<String, Int>) -
     Some((a, b) as inner) as n = opt else
         return 0
     end
-    %{"a" => (a, b) as v} as all = m else
+    {"a" => (a, b) as v} as all = m else
         return 0
     end
     0
@@ -206,7 +206,7 @@ fn nested_destructures(q: P, pair: ((Int, Int), Int)) -> Int
     {x: Some(a), y:} = q else
         return 0
     end
-    %{"a" => (a, b)} = m else
+    {"a" => (a, b)} = m else
         return 0
     end
     0

@@ -72,7 +72,7 @@ fn main()
   s = db::schema.Post{id: 1}
   o = db::schema.Post.new(1)
   k = db::schema.Kind.Active
-  m = %db::schema.Kvs{"a" => 1}
+  m = db::schema.Kvs{"a" => 1}
   with db::schema.Post.id = 2
 end
 

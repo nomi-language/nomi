@@ -189,11 +189,7 @@ contexts:
       scope: constant.language.nomi
 
   operators:
-    # A map or set literal starts with `%` written right before its bracket
-    # or its type name: `%{`, `%[`, `%Kvs{`, `%.Obj{`, `%geo.Tags[`,
-    # `%db::geo.Tags[`. A `%` with a space after it is the remainder operator.
-    - match: '%(?=[\{\[.A-Z]|{{ident}}(?:::{{ident}})*\.[A-Z])'
-      scope: punctuation.section.nomi
+
     # The bitwise operators, three characters each: `&&&`, `|||`, `^^^`,
     # `~~~`, `<<<`, `>>>`.
     - match: '&&&|\|\|\||\^\^\^|~~~|<<<|>>>'
@@ -204,7 +200,7 @@ contexts:
       scope: keyword.operator.nomi
 
   identifiers:
-    # Dot-leading variant shorthand: `.Red`, `.Circle(1.0)`, `#.Circle{...}`.
+    # Dot-leading variant shorthand: `.Red`, `.Circle(1.0)`, `.Circle{...}`.
     # Listed first (first-wins per the syntect priority order) so the
     # leading dot + identifier pair is scoped together, with the
     # identifier itself reading as a type/constructor consistent with
@@ -221,7 +217,7 @@ contexts:
     # `&"id ${&1}"`.
     - match: '&[1-9][0-9]*'
       scope: variable.parameter.nomi
-    - match: '&(?=[(\[#%.!A-Za-z"`])'
+    - match: '&(?=[(\[{.!A-Za-z"`])'
       scope: keyword.other.capture.nomi
     - match: '\b_(?!_)[a-zA-Z0-9_]*\b'
       scope: comment.discard.nomi
@@ -231,11 +227,8 @@ contexts:
       scope: variable.other.nomi
 
   punctuation:
-    # `#` starts a vector literal: `#[`, or a named vector with its type
-    # right after it, `#Path[`, `#.Items[`. A tuple, `(1, "x")`, and a named
-    # struct or tuple have no symbol: `Point{x: 1}`, `Pair(1, "x")`.
-    - match: '#(?=[\[.A-Z]|{{ident}}(?:::{{ident}})*\.[A-Z])'
-      scope: punctuation.section.nomi
+    # A literal has no symbol: `[1, 2]`, `{"k" => 1}`, `Point{x: 1}`,
+    # `Path[1, 2]`, `Pair(1, "x")`.
     - match: '[,.:;]'
       scope: punctuation.separator.nomi
     - match: '[(){}\[\]]'

@@ -37,9 +37,9 @@ A map pattern in an if condition
 ================================================================================
 
 fn host_or(config: Map<String, String>, fallback: String) -> String
-    if %{"host" => host} = config then
+    if {"host" => host} = config then
         host
-    else if %{"mode" => "debug", "port" => port} = config then
+    else if {"mode" => "debug", "port" => port} = config then
         port
     else
         fallback
@@ -151,7 +151,7 @@ fn f(xs: List<Int>, m: Map<String, Int>) -> Int
         first
     else if [a] or [a, _] = xs then
         a
-    else if %{"a" => v} or %{"b" => v} = m then
+    else if {"a" => v} or {"b" => v} = m then
         v
     else
         0

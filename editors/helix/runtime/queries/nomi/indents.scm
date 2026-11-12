@@ -31,8 +31,6 @@
   (parameters)
   (paren_expression)
   (pipe_if_expression)
-  (set)
-  (set_pattern)
   (struct_construction)
   (struct_definition)
   (struct_pattern)
@@ -44,8 +42,6 @@
   (tuple_type)
   (type_parameters)
   (typed_list)
-  (vector)
-  (vector_pattern)
   (where_clause)
 ] @indent
 
