@@ -1630,6 +1630,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkUndeterminedTypeArgs()
 	c.closeOpenVariables()
 	c.settleCallDefaults()
+	c.recordCallInterfaces(nodes)
 	c.recordHoleDisplays()
 	c.recordOperatorUses()
 	c.recordCoercions(nodes)
@@ -8502,6 +8503,9 @@ func (c *checker) checkTypeParamQualifiedCall(n *ast.Call) (Type, bool) {
 			if existing := c.fa.References[pos]; existing != nil {
 				ref := *existing
 				ref.CallType = ft
+				// The bound is the interface instance the call goes
+				// through (call_interfaces.go).
+				ref.CallInterface = providers[0]
 				c.fa.References[pos] = &ref
 			}
 		}

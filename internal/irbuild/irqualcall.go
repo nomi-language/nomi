@@ -966,7 +966,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 				if d != defs[0] {
 					continue
 				}
-				_, item := bl.pickInstImpl(t, defs, method, args)
+				_, item := bl.pickInstImpl(t, defs, method)
 				if item == nil {
 					if defs[0].items[method] != nil {
 						return nil
@@ -1235,7 +1235,7 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		// registered per instance, not at the template's written sites.
 		return bl.siblingInstanceImplPlan(t, args, d, method, iface)
 	}
-	pick := bl.siblingInstPick(t, args)
+	pick := bl.siblingInstPick(t)
 	if site := g.siblingImplSiteBy(d, method, iface, pick); site != nil && site.withheld != nil {
 		// `leaf.Box.ident(6)`: a generic member, instantiated by its file.
 		if site.fn.why != "generic impl function" {

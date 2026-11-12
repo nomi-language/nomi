@@ -230,7 +230,7 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
 // References with each reference's CallType and DispatchImpl,
-// Operators, CallDefaults, HoleDisplays, Coercions, IterViews, ImplTypeArgSets, the `?` markers), and returns each place a record is
+// Operators, CallDefaults, HoleDisplays, Coercions, IterViews, ImplTypeArgSets, each reference's CallInterface, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
@@ -257,6 +257,17 @@
 // builder from the items' signatures against the interface's, with each
 // parameter no item names marked Open. The IR builder instantiates the
 // block's interface from it, in the frame of the receiver's instance.
+//
+// A call of an interface function the checker selected no impl for (no
+// DispatchImpl: a receiver of a type parameter or an interface value, or
+// an inherited default reached through a type) is dispatched where it
+// runs, and its reference records the interface instance it goes through
+// (call_interfaces.go, Symbol.CallInterface): the bound for `C.holds(c,
+// x)` under `C: Holds<T>`, recorded as the call is typed, and otherwise
+// the interface at the type arguments its signature is instantiated at,
+// recorded once the file's bodies are checked. Where a type implements a
+// generic interface at several type arguments, the IR builder takes the
+// block at that instance's arguments (internal/irbuild, instimpl.go).
 //
 // The language lets an inference variable stay unsolved where no value of
 // its type is made (undetermined.go: `[]`'s element, `Ok(1)`'s error
@@ -341,7 +352,7 @@
 // call leaving defaulted parameters out, an interpolation hole, an
 // operator, a value entering an interface, a source entering an `Iter<T>`,
 // an impl block of a generic interface whose header writes no type
-// arguments).
+// arguments, a call of an interface function dispatched where it runs).
 // TestElaborationCensus runs it over the same programs, or over one project
 // directory read in place, and prints counts by category and construct
 // with examples, the implicit operations included, which nothing gates

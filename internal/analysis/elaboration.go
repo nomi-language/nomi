@@ -70,7 +70,10 @@ func (v ElabViolation) String() string {
 //     callee receives as a view over the source, has the record of the
 //     view (IterViews). An impl block of a generic interface whose
 //     header writes no type arguments has the record of the ones it
-//     implements (ImplTypeArgSets, ImplBlockTypeArgs).
+//     implements (ImplTypeArgSets, ImplBlockTypeArgs). A call of an
+//     interface function the checker selected no impl for, with a
+//     recorded signature, has the record of the interface instance it
+//     goes through (Symbol.CallInterface).
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -645,6 +648,11 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 	}
 }
 
+// ElabCallInterfaceUnrecorded is the category of a call of an interface
+// function the checker selected no impl for, with no closed record of the
+// interface instance it goes through (Symbol.CallInterface).
+const ElabCallInterfaceUnrecorded = "implicit: interface instance of a dispatched call not recorded"
+
 // ElabDefaultsUnrecorded is the category of a call that leaves a defaulted
 // parameter out with no record of what fills it (FileAnalysis.CallDefaults).
 const ElabDefaultsUnrecorded = "implicit: defaulted arguments filled, not recorded"
@@ -669,6 +677,19 @@ func (v *elabVerifier) checkInterfaceCall(n *ast.Call, name string, sym *Symbol)
 			cat = strings.Replace(cat, "open type", "type argument open", 1)
 			v.report(n, "call", "call: interface method, "+cat, name+" at "+why)
 			return
+		}
+	}
+	if sym.DispatchImpl == nil && sym.CallType != nil {
+		// Dispatched where it runs: the record names the interface
+		// instance the call goes through (call_interfaces.go).
+		switch it := sym.CallInterface; {
+		case it == nil:
+			v.report(n, "implicit", ElabCallInterfaceUnrecorded, name)
+		default:
+			// Held to what the call's own signature is held to above.
+			if cat, _ := v.openness(n, it); cat != "" {
+				v.report(n, "implicit", ElabCallInterfaceUnrecorded, name+" through "+it.String())
+			}
 		}
 	}
 	if sym.DispatchImpl != nil || sym.CallType != nil {

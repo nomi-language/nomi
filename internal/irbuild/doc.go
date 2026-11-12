@@ -383,7 +383,13 @@
 // is, read off its kind (`stdRecvTypeArgs`). The instance of a generic
 // interface an impl block implements is its header's written arguments,
 // else the ones the type builder solved from the block's items and
-// recorded on it (`ifaceInstArgs`, analysis.ImplBlockTypeArgs). A derived or expanded body is
+// recorded on it (`ifaceInstArgs`, analysis.ImplBlockTypeArgs). Among a
+// type's impls of one generic interface at several type arguments, a call
+// takes the one the checker selected (DispatchImpl), else the block at the
+// arguments of the interface instance the call goes through
+// (`callInterfaceArgs`, analysis Symbol.CallInterface), in `pickInstImpl`,
+// `siblingInstPick` and `stdRecvPick`; nothing chooses by operand kinds or
+// by the result. A derived or expanded body is
 // no exception: the checker records its calls and expressions as it
 // records written ones (the analysis package doc, "Elaboration").
 //

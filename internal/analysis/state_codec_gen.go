@@ -7403,6 +7403,7 @@ func (e *stateEncoder) stSymbol(x *Symbol) {
 	e.stType(x.AppFieldOf)
 	e.stType(x.CallType)
 	e.stMAstring_Type(x.CallTypeArgs)
+	e.stPInterfaceType(x.CallInterface)
 	e.str(string(x.CallReceiver))
 	e.stPScope(x.ModuleScope)
 	e.w.Int(int64(x.Span))
@@ -7448,6 +7449,7 @@ func (d *stateDecoder) stSymbol(x *Symbol) {
 	x.AppFieldOf = d.stType()
 	x.CallType = d.stType()
 	x.CallTypeArgs = d.stMAstring_Type()
+	x.CallInterface = d.stPInterfaceType()
 	x.CallReceiver = string(d.str())
 	x.ModuleScope = d.stPScope()
 	x.Span = int(d.w.Int())
@@ -8398,4 +8400,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "a7d4376716a7cbf3"
+const stateCodecDigest = "ce56433bfd6399e7"
