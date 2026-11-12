@@ -17,6 +17,10 @@ func irOnceKind(k kind) bool {
 
 func (bl *irScalarBuilder) onceValue(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	d := bl.g.onces[t.Name]
+	if bl.g.blockImported(t) {
+		// A block `import` shadows the file's `once` of the name.
+		return ir.NoTemp, kindInvalid, false, false
+	}
 	if _, bound := bl.g.lookup(t.Name); bound {
 		return ir.NoTemp, kindInvalid, false, false
 	}

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 716
-declared-cases 4038
+records 717
+declared-cases 4040
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2843,6 +2843,18 @@ T ok <root>/tests/13-iterators-and-pipes/take_drop_test.nomi :: take drop and ta
 T ok <root>/tests/13-iterators-and-pipes/take_drop_test.nomi :: take_while callbacks can continue or break with keep decisions
 T ok <root>/tests/13-iterators-and-pipes/take_drop_test.nomi :: filter break values decide whether to keep the current element
 T test result: ok. 3 passed, 0 failed
+T
+C 14-modules-and-packaging/block_imports_test.nomi
+E 0
+N 2
+H cfce9a080898bb5d13f25d7342ef415a9889ebb4c1a4d069e896dd39125fd56e
+T ok <root>/tests/14-modules-and-packaging/block_imports_test.nomi :: a test body's import shadows the file's function
+T   hi
+T   a
+T   b
+T ok <root>/tests/14-modules-and-packaging/block_imports_test.nomi :: a function body's import shadows it there alone
+T   announce: ready
+T test result: ok. 2 passed, 0 failed
 T
 C 14-modules-and-packaging/cross_file_modules/api.nomi
 E 1

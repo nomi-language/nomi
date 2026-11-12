@@ -9,20 +9,18 @@ package vmhost
 // shapes, so it needs no avoidance for them.
 var inventoryLoweringGaps = []loweringGap{
 	{
-		// irScalarBuilder.testImport/no: a block `import` of a std function
-		// whose name the file declares too. The builder's name-keyed lookups
-		// would answer the file's function, so it declines the block.
-		name:   "gapBlockImportRebindsModuleFn",
+		// irScalarBuilder.testImport/no: a block `import` that binds a module
+		// alias the file's own imports bind to another module. A qualified
+		// call resolves its qualifier by name, which would answer the file's
+		// alias, so the builder declines the block.
+		name:   "gapBlockImportRebindsModuleAlias",
 		fix:    "builder",
 		reason: "an `import` in a block that rebinds a name the module scope binds differently",
-		src: `fn print(s: String) -> Int
-    String.length(s)
-end
+		src: `import std::strings as text
 
-test "block import"
-    import std::io.print
-    print("hi")
-    assert True
+test "block alias"
+    import std::io as text
+    assert text.print("hi") == Unit
 end
 `,
 	},

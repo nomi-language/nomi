@@ -1186,7 +1186,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if l, bound := bl.g.lookup(id.Name); bound && (l.k.tag == tagFunc || irCallableDistinct(l.k)) {
 			return bl.indirectCall(t)
 		}
-		if _, bound := bl.g.lookup(id.Name); !bound && !hasNamed {
+		if _, bound := bl.g.lookup(id.Name); !bound && !hasNamed && !bl.g.blockImported(id) {
 			// `add_op(1)` over `once add_op: (Int) -> Int`: a call through
 			// the function value the cell holds. A local of the name was
 			// tried above, so this is the file's `once`.
@@ -1267,12 +1267,16 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// `import std::calendar.Date.parse` puts a stdlib type's method in this
 	// file's scope; the bare call reaches the same route the qualified
 	// spelling reaches.
-	if _, local := bl.g.funcs[callee.Name]; !local && !hasNamed {
+	sig := bl.g.funcs[callee.Name]
+	if sig != nil && bl.g.blockImported(callee) {
+		// A block `import` shadows the module's function of the name.
+		sig = nil
+	}
+	if sig == nil && !hasNamed {
 		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t, callee); handled {
 			return v, k, mobile, ok
 		}
 	}
-	sig := bl.g.funcs[callee.Name]
 	if sig == nil && !hasNamed {
 		if key, output := stdBareOutputKey(bl.g.srcFA(), callee); output || bl.inStdIO() && bl.ownOutputKey(callee, &key) {
 			// `import std::io.print` then `print(x)`: io.print itself.

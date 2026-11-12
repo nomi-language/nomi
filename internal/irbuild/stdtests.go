@@ -332,6 +332,10 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //     `struct Duration`). The block's overlay answers the name in a type
 //     position (bindBlockImports), and an owner qualifier naming it is
 //     lowered through its module (stdOwnerByDecl).
+//   - a function, whatever the module scope binds the name to (`import
+//     std::io.print` beside a local `fn print` or `once print`). A call or value
+//     of the name resolves by the checker's reference at it (blockImported),
+//     never by g.funcs.
 //
 // Any other import that rebinds a name the module scope binds to something
 // else is declined: a name-keyed lookup would answer the module scope's
@@ -363,7 +367,7 @@ func (bl *irScalarBuilder) testImport(n *ast.ImportStmt) bool {
 		if scope := symbolModuleScope(real); scope != nil && scope == symbolModuleScope(outer) {
 			continue
 		}
-		if outer != real && !g.stdTypeRebind(real) && !g.twinOf(real, outer) {
+		if outer != real && !g.stdTypeRebind(real) && !g.twinOf(real, outer) && !functionRebind(real, outer) {
 			return no()
 		}
 	}
@@ -371,6 +375,35 @@ func (bl *irScalarBuilder) testImport(n *ast.ImportStmt) bool {
 		return no()
 	}
 	return true
+}
+
+// blockImported reports whether the bare name id resolves, by the checker's
+// reference at it, through a block `import`. Such a name shadows a module
+// declaration of the same spelling for the rest of its block (`import
+// std::io.print` in a test body of a file that declares `fn print`), so a
+// call or value of it skips the module's functions (g.funcs) and resolves
+// as the import does.
+func (g *gen) blockImported(id *ast.Ident) bool {
+	if g.fa == nil || id == nil {
+		return false
+	}
+	fa := g.srcFA()
+	if len(fa.BlockImportScopes) == 0 {
+		return false
+	}
+	for s := fa.References[analysis.Pos{Line: id.Line, Col: id.Col}]; s != nil; s = s.Resolved {
+		if imp, ok := s.Node.(*ast.ImportStmt); ok && fa.BlockImportScopes[imp] != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// functionRebind reports whether a block import binds a function over a
+// name the module scope binds to something else (a function or a `once`),
+// which blockImported resolves.
+func functionRebind(real, _ *analysis.Symbol) bool {
+	return real.Kind == analysis.SymbolFunction
 }
 
 // importPathString is an import's module path as written, `std/compiler`.
