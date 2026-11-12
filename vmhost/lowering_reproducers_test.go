@@ -1506,6 +1506,16 @@ end
 end
 `,
 	},
+	{
+		name: "gapBlockImportRebindsModuleAlias",
+		src: `import std::strings as text
+
+test "block alias"
+    import std::io as text
+    assert text.print("hi") == Unit
+end
+`,
+	},
 }
 
 // TestDeclineReproducersLower holds each of declineReproducers to the rule

@@ -9,18 +9,24 @@ package vmhost
 // shapes, so it needs no avoidance for them.
 var inventoryLoweringGaps = []loweringGap{
 	{
-		// irScalarBuilder.testImport/no: a block `import` that binds a module
-		// alias the file's own imports bind to another module. A qualified
-		// call resolves its qualifier by name, which would answer the file's
-		// alias, so the builder declines the block.
-		name:   "gapBlockImportRebindsModuleAlias",
-		fix:    "builder",
-		reason: "an `import` in a block that rebinds a name the module scope binds differently",
-		src: `import std::strings as text
+		// A type named through a qualifier a block `import` rebinds (`import
+		// std::xml as fmt` over the file's `import std::csv as fmt`). The
+		// checker resolves `fmt.WriteOptions` in a struct literal or an
+		// annotation through the file's binding (csv) and in an expression
+		// such as a variant through the block's, so the builder declines
+		// every type named through such a qualifier (blockRebindsQualifier).
+		// A call or a value through it lowers.
+		name:   "gapBlockAliasQualifiedType",
+		fix:    "checker",
+		reason: "a struct literal",
+		noSkip: true,
+		src: `import std::csv as fmt
 
-test "block alias"
-    import std::io as text
-    assert text.print("hi") == Unit
+test "block alias type"
+    import std::xml as fmt
+
+    o = fmt.WriteOptions{}
+    assert o == o
 end
 `,
 	},
