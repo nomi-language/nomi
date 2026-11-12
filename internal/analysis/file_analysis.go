@@ -262,6 +262,12 @@ type FileBodies struct {
 	// type without it (ascription.go), which the editor marks as
 	// unnecessary. Nil until the first record.
 	RedundantAscriptions map[*ast.Ascription]bool
+	// RestatedPaths holds each operand in the new value of a field of an
+	// update that reads the field's current value by its path,
+	// `street: rename(ada.address.street)`, with the field's name
+	// (noteRestatedPaths). The editor shows a hint that `..` writes it.
+	// Nil until the first record.
+	RestatedPaths map[*ast.FieldAccess]string
 	// CheckedLiterals holds each typed literal whose tag implements
 	// CheckedLiteral (spec §18 *Checked literals*): its type is build's
 	// result in every quote style, and its check runs when the program is

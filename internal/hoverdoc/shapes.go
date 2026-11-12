@@ -83,6 +83,9 @@ type shapeSearch struct {
 	// bareRests are the `_`s the parser stands at a bare `..` of a bracket
 	// pattern (`[a, ..]`), which ignore the rest and have no hover.
 	bareRests map[*ast.WildcardPattern]bool
+	// positions names the field or key each `..` belongs to, built on
+	// the first hover of a `..` operand (currentPositions).
+	positions map[*ast.CurrentValue]string
 }
 
 // claim offers the text at (line, col) of length n for the node n of extent
@@ -155,6 +158,8 @@ func (s *shapeSearch) visit(n ast.Node) {
 		s.collectionSpreads(n, "map", n.Spreads)
 	case *ast.TupleLit:
 		s.shape(n, n.Line, n.Col, nil, true, func() string { return s.collectionLit(n, nil) })
+	case *ast.CurrentValue:
+		s.currentValue(n)
 	case *ast.ListPattern:
 		s.shape(n, n.Line, n.Col, n.TypeName, true, func() string { return s.pattern(n) })
 		if rest, ok := n.TailSpread.(*ast.IdentPattern); ok {
