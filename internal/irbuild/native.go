@@ -1536,6 +1536,7 @@ func (g *gen) signature(fd *ast.FuncDef) *fnSig {
 // is the signature's own refusal, reported by name in funcDecl.
 func (sig *fnSig) inValueDomain() bool {
 	for _, k := range append([]kind{sig.result}, sig.params...) {
+		// kindInvalid: cascade — funcDecl rejects a kindless parameter or result by name; this check would echo it.
 		if k != kindInvalid && !irSigDomainKind(sig, k) {
 			return false
 		}
@@ -1733,6 +1734,7 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 		g.rejectTypeAnnotation(fd.ReturnTypeExpr, "", fd)
 		ok = false
 	}
+	// kindInvalid: cascade — the arm above rejected a kindless result by name; this check would echo it.
 	if sig.result != kindInvalid && !irSigDomainKind(sig, sig.result) {
 		g.reject("result kind outside the value domain", sig.result.nomi(), fd)
 		ok = false

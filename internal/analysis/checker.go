@@ -7188,7 +7188,10 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		return TypeBool
 
 	case "<", ">", "<=", ">=":
-		if left != nil && right != nil && !TypesEqual(left, right) {
+		// Operands must be the same type. As for `==`, unify first so an
+		// open part of either side binds to the other's (`[] < [2]`,
+		// `(1, []) < (1, [2])`); TypesEqual also accepts embed-subtyping.
+		if left != nil && right != nil && c.unify(left, right, nil) != nil && !TypesEqual(left, right) {
 			c.addError(n.Line, n.Col, c.typef(
 				"comparison type mismatch: %s vs %s", left, right))
 		} else if kind, unorderable := orderingUnsupportedKind(left); unorderable {
