@@ -472,9 +472,8 @@ func (bl *irScalarBuilder) loopElsePath(arm, exit *ir.Block, body ast.Node, sig 
 			bl.g.dc.note("an Iter.loop binding else path that neither leaves nor falls back")
 			return false
 		}
-		val, k, _, ok := bl.lowerWant(tail, sig.result)
-		if !ok || k != sig.result {
-			bl.g.dc.note("an Iter.loop binding else fallback outside a straight value of the payload kind")
+		val, _, _, ok := bl.lowerWant(tail, sig.result)
+		if !ok {
 			return false
 		}
 		bl.resultCopy(tail, val)

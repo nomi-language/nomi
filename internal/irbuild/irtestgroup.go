@@ -182,9 +182,8 @@ func (g *gen) irStartupFunc(token any, fd *ast.FuncDef, arg ast.Node, row *testR
 			return nil, false
 		}
 	}
-	val, got, _, ok := bl.lowerWant(arg, k)
-	if !ok || got != k {
-		g.dc.note("a test boot's Startup argument outside the retained shape")
+	val, _, _, ok := bl.lowerWant(arg, k)
+	if !ok {
 		return nil, false
 	}
 	bl.resultCopy(arg, val)

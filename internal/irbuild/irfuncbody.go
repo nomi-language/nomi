@@ -2378,14 +2378,7 @@ func (bl *irScalarBuilder) tail(body ast.Node, sig irFuncSig) (ir.Temp, kind, bo
 		return ir.NoTemp, sig.result, ok
 	}
 	val, k, _, ok := bl.lowerWant(body, sig.result)
-	if !ok || k != sig.result {
-		// The declared result must be what the body produces. `gen.assign`
-		// otherwise emits `_ = <expr>` and the caller reports a return-type
-		// mismatch, which is a refusal path and not this shape.
-		if ok {
-			bl.g.dc.note("the tail's kind is not the declared result: " +
-				k.nomi() + " vs " + sig.result.nomi())
-		}
+	if !ok {
 		return ir.NoTemp, kindInvalid, false
 	}
 	return val, k, true
@@ -2672,9 +2665,9 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		// Unit. The arm's region need not be Unit: the else of
 		// `Some(d) = m else { return }` is a region of the payload's kind, and
 		// the arm reaches no exit, so its kind is the other arms'.
-		// explicitReturn checks Unit against the lambda's other returns.
+		// The checker holds Unit to the lambda's other returns
+		// (settleReturn).
 		if _, ok := bl.explicitReturn(ret); !ok {
-			bl.g.dc.note("a bare `return` in a lambda whose other returns answer a value")
 			return kindInvalid, false
 		}
 		if sig.inferResult || sig.result == kindUnit {

@@ -155,8 +155,8 @@ func (bl *irScalarBuilder) lowerSameKindItems(at ast.Node, of tag, items []ast.N
 			return nil, kindInvalid, false
 		}
 		for i, item := range items {
-			v, k, _, ok := bl.lowerWant(item, want)
-			if !ok || k != want {
+			v, _, _, ok := bl.lowerWant(item, want)
+			if !ok {
 				return nil, kindInvalid, false
 			}
 			values[i] = v
