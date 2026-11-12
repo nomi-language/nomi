@@ -1559,7 +1559,7 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 	for _, i := range slots.order {
 		a, slot := argExpr(t.Args[i]), slots.slots[i]
 		src, k, held, ok := bl.lowerTypedOperand(a, params[slot])
-		if !ok || !irCallOperandKind(k) {
+		if !ok {
 			return no()
 		}
 		// Only the final operand may stay unforced; inside an assertion
