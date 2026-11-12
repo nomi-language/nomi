@@ -142,7 +142,38 @@ func TestDeclineSitesAreListed(t *testing.T) {
 			"then classify each new site (see the file's header).\nnot listed:\n  %s\ngone:\n  %s",
 			len(added), len(removed), strings.Join(added, "\n  "), strings.Join(removed, "\n  "))
 	}
+	counts := map[string]int{}
+	var unclassified []string
+	for k, e := range entries {
+		counts[e.class]++
+		if e.class == "?" || e.class == "-" {
+			unclassified = append(unclassified, k)
+		}
+	}
+	sort.Strings(unclassified)
+	if len(unclassified) > maxUnclassifiedSites {
+		t.Errorf("%d decline sites are unclassified (class ? or -), and at most %d may be: give each new site a class and a note "+
+			"(the file's header says which), or write the program that reaches it.\n  %s",
+			len(unclassified), maxUnclassifiedSites, strings.Join(unclassified, "\n  "))
+	}
+	if counts["d"] > maxUndecidedSites {
+		t.Errorf("%d decline sites are undecided (class d), and at most %d may be: decide the new ones "+
+			"(a checker error, an assertion, a fix, or a reproducer pinned as a gap) instead of adding to d", counts["d"], maxUndecidedSites)
+	}
+	if counts["d"] < maxUndecidedSites || len(unclassified) < maxUnclassifiedSites {
+		t.Logf("the ratchet can go down: set maxUndecidedSites to %d and maxUnclassifiedSites to %d", counts["d"], len(unclassified))
+	}
 }
+
+// The ratchet on undecided sites. An unclassified or undecided site is a
+// place irbuild may decline that nobody has shown unreachable, so their
+// count only goes down: lower these when sites are decided, and never raise
+// them. The aim is none of either, with every limit a checker error and
+// every impossible state an assertion.
+const (
+	maxUnclassifiedSites = 2
+	maxUndecidedSites    = 387
+)
 
 func regenerate(t *testing.T, sites []Site, old map[string]entry, coverage bool, profilesDir string) {
 	var reached map[string][]string
