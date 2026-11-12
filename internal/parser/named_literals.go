@@ -62,6 +62,23 @@ func (p *Parser) parseLiteralName() ast.TypeExpr {
 	return p.literalNameSegments(first)
 }
 
+// braceIsEmpty reports whether the `{` at offset holds nothing but line
+// breaks, comments and `;` before its `}`. An empty named literal is a struct
+// literal whatever trivia it holds, so `A{}` and `A{ // note }` parse alike
+// and formatting one into the other keeps its meaning.
+func (p *Parser) braceIsEmpty(offset int) bool {
+	for i := p.pos + offset + 1; i < len(p.tokens); i++ {
+		switch p.tokens[i].Type {
+		case token.NEWLINE, token.BLANK_LINE, token.COMMENT, token.DOC_COMMENT, token.SEMICOLON:
+			continue
+		case token.RBRACE:
+			return true
+		}
+		return false
+	}
+	return false
+}
+
 // tryNamedStructLit parses a named struct literal when one starts at the
 // cursor. ok is false, with nothing consumed, when none does.
 func (p *Parser) tryNamedStructLit() (ast.Node, bool, error) {
@@ -70,7 +87,7 @@ func (p *Parser) tryNamedStructLit() (ast.Node, bool, error) {
 	}
 	n, _ := p.namedBraceAhead(0)
 	first := p.peek()
-	isMap := p.braceOpensMap(n) && p.peekAt(n+1).Type != token.RBRACE
+	isMap := p.braceOpensMap(n) && !p.braceIsEmpty(n)
 	typeName := p.parseLiteralName()
 	if isMap {
 		lit, err := p.parseTypePrefixedMapLit(typeName, first.Line, first.Col)
