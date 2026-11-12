@@ -32,20 +32,21 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// enumEquality answers `==`/`!=` on an enum. owned is false for a kind that
-// is not a retained enum.
-func (bl *irScalarBuilder) enumEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind) (v ir.Temp, owned, ok bool) {
+// enumEquality answers `==`/`!=` on an enum. handled is false for a kind
+// that is not a retained enum, and for one std's own Equatable compares:
+// the caller tries its next route.
+func (bl *irScalarBuilder) enumEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind) (v ir.Temp, ok, handled bool) {
 	if k.tag != tagNamed || k.def == nil || !k.def.isEnum || !irRetainedEnumKind(k.def) || irParamShape(k) != ir.ValVariant {
 		return ir.NoTemp, false, false
 	}
 	if og, d, hand, known := bl.handWrittenEquatable(t, k); !known {
-		return ir.NoTemp, true, false
+		return ir.NoTemp, false, true
 	} else if hand && d == nil {
 		// std's own impl: stdEquality's business.
 		return ir.NoTemp, false, false
 	} else if hand {
 		v, ok := bl.equatableImplCall(t, op, lhs, rhs, k, og, d)
-		return v, true, ok
+		return v, ok, true
 	}
 	// An `embeds` variant is an enum record whose one field is the payload;
 	// rt.Equal unwraps it, so the variant-shaped
@@ -54,17 +55,13 @@ func (bl *irScalarBuilder) enumEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs
 }
 
 // valueEquality answers `==`/`!=` on a distinct, a struct, a record or a
-// tuple. owned is false for any other kind.
-func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind) (v ir.Temp, owned, ok bool) {
+// tuple. handled is false for any other kind, and the caller tries its
+// next route.
+func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind) (v ir.Temp, ok, handled bool) {
 	switch {
-	case irRetainedRecordKind(k):
-		return bl.equalityCompare(t, op, ir.ValStruct, lhs, rhs), true, true
-	case irRetainedTupleKind(k):
-		eq, ok := bl.structuralEqual(t, lhs, rhs, k)
-		if !ok {
-			return ir.NoTemp, true, false
-		}
-		return bl.equalityNegate(t, op, eq), true, true
+	case irRetainedRecordKind(k) || irRetainedTupleKind(k):
+		v, ok := bl.tupleRecordEquality(t, op, lhs, rhs, k)
+		return v, ok, true
 	case k.tag != tagNamed || k.def == nil || isDecimalKind(k):
 		return ir.NoTemp, false, false
 	}
@@ -76,10 +73,10 @@ func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rh
 		og, impl, hand, known := bl.handWrittenEquatable(t, k)
 		switch {
 		case !known:
-			return ir.NoTemp, true, false
+			return ir.NoTemp, false, true
 		case hand:
 			v, ok := bl.equatableImplCall(t, op, lhs, rhs, k, og, impl)
-			return v, true, ok
+			return v, ok, true
 		}
 		c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op != ir.OpNe)
 		bl.b.Append(c)
@@ -93,14 +90,14 @@ func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rh
 		og, impl, hand, known := bl.handWrittenEquatable(t, k)
 		switch {
 		case !known:
-			return ir.NoTemp, true, false
+			return ir.NoTemp, false, true
 		case hand:
 			v, ok := bl.equatableImplCall(t, op, lhs, rhs, k, og, impl)
-			return v, true, ok
+			return v, ok, true
 		}
 		eq, ok := bl.structuralEqual(t, lhs, rhs, k)
 		if !ok {
-			return ir.NoTemp, true, false
+			return ir.NoTemp, false, true
 		}
 		return bl.equalityNegate(t, op, eq), true, true
 	}
@@ -111,7 +108,7 @@ func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rh
 	}
 	og, impl, has, known := bl.equatableVerdict(t, k)
 	if !known {
-		return ir.NoTemp, true, false
+		return ir.NoTemp, false, true
 	}
 	if !has {
 		return bl.equalityCompare(t, op, ir.ValStruct, lhs, rhs), true, true
@@ -122,7 +119,20 @@ func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rh
 		return ir.NoTemp, false, false
 	}
 	v, ok = bl.equatableImplCall(t, op, lhs, rhs, k, og, impl)
-	return v, true, ok
+	return v, ok, true
+}
+
+// tupleRecordEquality answers `==`/`!=` on a retained record or tuple, k:
+// a record is one structural comparison, and a tuple compares part by part.
+func (bl *irScalarBuilder) tupleRecordEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind) (ir.Temp, bool) {
+	if irRetainedRecordKind(k) {
+		return bl.equalityCompare(t, op, ir.ValStruct, lhs, rhs), true
+	}
+	eq, ok := bl.structuralEqual(t, lhs, rhs, k)
+	if !ok {
+		return ir.NoTemp, false
+	}
+	return bl.equalityNegate(t, op, eq), true
 }
 
 // equalityCompare appends one structural comparison of the given shape.

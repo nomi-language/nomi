@@ -125,8 +125,8 @@ func (bl *irScalarBuilder) existentialHashCall(t *ast.Call, args irQualArgs, own
 // structuralEqualCall lowers `Equatable.equal(a, b)` over two tuples, two
 // records or two Ranges of one kind as `a == b` lowers them: each is
 // Equatable structurally and has no impl to select, so the call and the
-// operator are one comparison (valueEquality). owned is false for any other
-// call, which the caller lowers as before.
+// operator are one comparison (tupleRecordEquality). handled is false for
+// any other call, which the caller lowers as before.
 func (bl *irScalarBuilder) structuralEqualCall(t *ast.Call, args irQualArgs, owner, method string) (ir.Temp, bool, bool) {
 	if owner != "Equatable" || method != "equal" || len(t.Args) != 2 || !args.ok || len(args.kinds) != 2 {
 		return ir.NoTemp, false, false
@@ -158,7 +158,7 @@ func (bl *irScalarBuilder) structuralEqualCall(t *ast.Call, args irQualArgs, own
 	if !irRetainedTupleKind(k) && !irRetainedRecordKind(k) {
 		return ir.NoTemp, false, false
 	}
-	v, _, ok := bl.valueEquality(at, ir.OpEq, args.temps[0], args.temps[1], k)
+	v, ok := bl.tupleRecordEquality(at, ir.OpEq, args.temps[0], args.temps[1], k)
 	return v, ok, true
 }
 

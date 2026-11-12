@@ -70,10 +70,11 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 		if len(args.kinds) != 1 {
 			return no()
 		}
-		if v, k, mobile, ok := bl.synthDebugRender(t, args, "Debug", "inspect"); ok {
-			return v, k, mobile, true
+		v, ok := bl.debugOver(t.Args[0], args.temps[0], args.kinds[0])
+		if !ok {
+			return no()
 		}
-		return no()
+		return v, kindString, false, true
 	case "contains":
 		elem, _ := rangeElem(args.kinds[0])
 		if len(args.kinds) != 2 || args.kinds[1] != elem {

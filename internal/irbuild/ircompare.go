@@ -364,7 +364,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 		// See irequality.go: an enum first, since std's derived enum impls
 		// compare structurally, then std's own impls, then the
 		// remaining nominal and structural kinds.
-		if v, owned, ok := bl.enumEquality(t, op, lhs, rhs, lk); owned {
+		if v, ok, handled := bl.enumEquality(t, op, lhs, rhs, lk); handled {
 			if !ok {
 				return no()
 			}
@@ -373,7 +373,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 		if v, ok := bl.stdEquality(t, lhs, rhs, lk, rmobile); ok {
 			return bl.equalityNegate(t, op, v), kindBool, false, true
 		}
-		if v, owned, ok := bl.valueEquality(t, op, lhs, rhs, lk); owned {
+		if v, ok, handled := bl.valueEquality(t, op, lhs, rhs, lk); handled {
 			if !ok {
 				return no()
 			}

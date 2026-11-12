@@ -664,10 +664,10 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if v, k, mobile, ok := bl.scalarOperatorCall(t, args, ti.Name, method); ok {
 		return v, k, mobile, true
 	}
-	if v, k, mobile, ok, owned := bl.scalarEqualCall(t, args, ti.Name, method); owned {
+	if v, k, mobile, ok, handled := bl.scalarEqualCall(t, args, ti.Name, method); handled {
 		return v, k, mobile, ok
 	}
-	if v, ok, owned := bl.structuralEqualCall(t, args, ti.Name, method); owned {
+	if v, ok, handled := bl.structuralEqualCall(t, args, ti.Name, method); handled {
 		return v, kindBool, false, ok
 	}
 	if v, owned := bl.existentialHashCall(t, args, ti.Name, method); owned {
