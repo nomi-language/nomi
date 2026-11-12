@@ -788,11 +788,13 @@ func (g *gen) importKind(k kind) (kind, bool) {
 			}
 			parts = append(parts, ip)
 		}
+		// anonStructKind is the only constructor of a record kind, so k has
+		// one name per part and at least one part, and every imported part
+		// is a kind: the record interns.
 		rk := g.anonStructKind(k.comp.names, parts)
-		// kindInvalid: reports — sets importWhy, which the caller rejects under.
+		// kindInvalid: sentinel — the invariant above, which no checked program breaks.
 		if rk == kindInvalid {
-			g.importWhy = "unlowered type"
-			return kindInvalid, false
+			panic("irbuild: importKind could not intern the record " + k.nomi() + " from its imported parts")
 		}
 		return rk, true
 	case tagIface:
