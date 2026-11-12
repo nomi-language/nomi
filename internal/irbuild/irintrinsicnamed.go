@@ -46,6 +46,18 @@ func (bl *irScalarBuilder) namedIntrinsic(t *ast.Call, fa *ast.FieldAccess) bool
 	return found && irContextKind(named(d))
 }
 
+// mustBePlacedIntrinsic panics unless t, a call of the intrinsic what with
+// arity parameters and no defaults, is positional, has one argument per
+// parameter, and is recorded where an assertion subject records rows: call
+// sends a call with a named argument here (namedIntrinsicCall) and wraps one
+// in an assertion subject in recordedQualCall, and the checker refuses any
+// other count of arguments.
+func (bl *irScalarBuilder) mustBePlacedIntrinsic(t *ast.Call, arity int, what string) {
+	if bl.rowsUnrecorded(t) || namedArgNode(t.Args) != nil || len(t.Args) != arity {
+		panic("irbuild: " + what + " reached with named, unrecorded or missing arguments")
+	}
+}
+
 // namedIntrinsicCall lowers t, a namedIntrinsic call, as its positional form.
 func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }

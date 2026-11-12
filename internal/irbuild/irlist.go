@@ -203,8 +203,8 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 		elem = bl.g.elementCandidate(typed)
 	}
 	for _, i := range deferred {
-		v, k, _, ok := bl.lowerTypedOperand(items[i], elem)
-		if !ok || k != elem {
+		v, k, _, ok := bl.lowerWant(items[i], elem)
+		if !ok {
 			return no()
 		}
 		values[i], kinds[i] = v, k

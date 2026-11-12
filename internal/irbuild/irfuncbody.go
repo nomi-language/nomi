@@ -1160,10 +1160,19 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
 					return bl.taskCall(t, fa.Field.Name)
 				})
-			case owner == "Supervisor" && fa.Field.Name == "spawn":
-				return bl.supervisorSpawn(t)
-			case owner == "Supervisor" && fa.Field.Name == "spawn_all":
-				return bl.supervisorSpawnAll(t)
+			case owner == "Supervisor" && (fa.Field.Name == "spawn" || fa.Field.Name == "spawn_all"):
+				spawn := func() (ir.Temp, kind, bool, bool) {
+					if fa.Field.Name == "spawn" {
+						return bl.supervisorSpawn(t)
+					}
+					return bl.supervisorSpawnAll(t)
+				}
+				if bl.recording > 0 {
+					// Inside a grouped case's assertion subject, recorded
+					// after the call as any other qualified call is.
+					return bl.recordedQualCall(t, spawn)
+				}
+				return spawn()
 			case owner == "Reader" && (fa.Field.Name == "from_chunks" || fa.Field.Name == "from_text_chunks"):
 				if bl.recording > 0 {
 					return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
