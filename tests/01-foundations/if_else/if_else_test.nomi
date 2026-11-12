@@ -18,20 +18,22 @@ test "if without else returns Unit either way"
     assert when_false == Unit
 end
 
-test "if without else is its branch's Maybe"
-    when_true = if True then Some(1)
-    when_false = if False then Some(1)
+test "else None makes an if a Maybe"
+    when_true = if True then Some(1) else None
+    when_false = if False then Some(1) else None
 
     assert when_true == Some(1)
     assert when_false == None
 end
 
-test "an else if chain without a final else is its branches' Maybe"
+test "an else if chain ending in else None is its branches' Maybe"
     pick = fn n: Int ->
         if n > 0 then
             Some("positive")
         else if n < 0 then
             Some("negative")
+        else
+            None
         end
     end
 
@@ -40,26 +42,18 @@ test "an else if chain without a final else is its branches' Maybe"
     assert pick(0) == None
 end
 
-test "if without else does not wrap a Maybe branch"
-    scores = {"ada" => 3}
-    lookup = fn on: Bool -> if on then Map.get(scores, "ada")
-
-    assert lookup(True) == Some(3)
-    assert lookup(False) == None
-end
-
-test "if without else whose branch is neither Unit nor a Maybe is an error"
+test "if without else whose branch is a Maybe is an error"
     diagnostics = compiler.check(
         """
           fn one() -> Maybe<Int>
-            if True then 1
+            if True then Some(1)
           end
         """
     )
 
     assert test_helpers.has_diagnostic(
         diagnostics,
-        "an `if` without `else` is `Unit` or a `Maybe`; this branch is an `Int`. Write `Some(1)`, or add an `else`",
+        "an `if` without `else` is a statement, so its branch must be `Unit`; this branch is a `Maybe<Int>`. Add `else None` to make the `if` a `Maybe<Int>`",
     )
 end
 
@@ -74,7 +68,7 @@ test "a forgotten else names the branch's type"
 
     assert test_helpers.has_diagnostic(
         diagnostics,
-        "an `if` without `else` is `Unit` or a `Maybe`; this branch is a `String`. Write `Some(\"positive\")`, or add an `else`",
+        "an `if` without `else` is a statement, so its branch must be `Unit`; this branch is a `String`. Add an `else` to give the `if` a value",
     )
 end
 

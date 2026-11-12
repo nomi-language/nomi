@@ -2426,10 +2426,6 @@ func (bl *irScalarBuilder) exitReturn(n ast.Node) {
 
 // ifRegion leaves its join open for the caller's return or enclosing jump.
 func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
-	sig, mode := bl.enterElseless(t, sig)
-	if mode == elselessValue {
-		return bl.elselessAsValue(t, sig)
-	}
 	sig = unitElselessSig(t, sig)
 	if t.CondPattern != nil {
 		return bl.patternIfRegion(t, sig)
@@ -2437,7 +2433,7 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	// An `if` with no `else` is Unit whichever way it goes, so a
 	// Unit-valued region may omit it: the else edge writes Unit.
 	unitElse := t.Else == nil && !sig.testArms && (sig.inferResult || sig.result == kindUnit)
-	if isNilNode(t.Cond) || (t.Else == nil && !sig.testArms && !unitElse && sig.elseless == nil) {
+	if isNilNode(t.Cond) || (t.Else == nil && !sig.testArms && !unitElse) {
 		bl.g.dc.note("a tail `if` without a condition or `else`")
 		return kindInvalid, false
 	}
@@ -2529,9 +2525,6 @@ func irJoinArms(a, b kind, sig irFuncSig) (kind, bool) {
 // testElse lowers an `if`'s else arm. A test-body statement `if` may have
 // none, and its else edge then joins the exit directly.
 func (bl *irScalarBuilder) testElse(els, exit *ir.Block, t *ast.If, then kind, sig irFuncSig) (kind, bool) {
-	if t.Else == nil && sig.elseless != nil {
-		return bl.elselessNone(els, exit, t, sig.elseless), true
-	}
 	if t.Else == nil && sig.testArms {
 		els.SetTerm(ir.NewJump(bl.g.irNodePos(t), exit.ID()))
 		return then, true
@@ -2717,15 +2710,11 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	var ok, region bool
 	switch nested := body.(type) {
 	case *ast.If:
-		if sig.elseless == nil || elselessArmRegion(nested, sig.elseless) {
-			k, ok = bl.ifRegion(nested, sig)
-			region = true
-		}
+		k, ok = bl.ifRegion(nested, sig)
+		region = true
 	case *ast.Case:
-		if sig.elseless == nil {
-			k, ok = bl.caseRegion(nested, sig)
-			region = true
-		}
+		k, ok = bl.caseRegion(nested, sig)
+		region = true
 	}
 	if region {
 		if !ok {

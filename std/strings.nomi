@@ -706,6 +706,8 @@ impl String
             new_start = length(prefix)
 
             slice(s, new_start, length(s)) |> Some()
+        else
+            None
         end
     end
 
@@ -719,6 +721,8 @@ impl String
             new_end = length(s) - length(suffix)
 
             slice(s, 0, new_end) |> Some()
+        else
+            None
         end
     end
 
@@ -813,7 +817,11 @@ impl Matcher for String
 
     /// `needle` itself when it occurs in `text`.
     fn find_in(needle: String, text: String) -> Maybe<String>
-        if String.is_contained_in(needle, text) then Some(needle)
+        if String.is_contained_in(needle, text) then
+            Some(needle)
+        else
+            None
+        end
     end
 end
 

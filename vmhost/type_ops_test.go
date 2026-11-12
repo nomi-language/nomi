@@ -332,7 +332,7 @@ var toOps = []toOp{
 	{name: "case name", body: "out = case $E\n    x -> x\nend", core: true},
 	{name: "case guard", body: "out = case $E\n    x when Iter.count([1]) == 1 -> x\n    _ -> $E\nend"},
 	{name: "list else", body: "[out, ..] = [$E] else return Ok(Unit)"},
-	{name: "elseless if", body: "m = if Iter.count([1]) == 1 then Some($E)\nout = m!"},
+	{name: "if else None", body: "m = if Iter.count([1]) == 1 then Some($E) else None\nout = m!"},
 	{name: "vector pattern", body: "xs: Vector<$T> = [$E]\nout = case xs\n    [x] -> x\n    _ -> $E\nend"},
 	{name: "maybe of maybe", body: "assert Some(Some(out)) = Some(Some($E))"},
 	{name: "result of tuple", body: "r: Result<($T, Int), String> = Ok(($E, 1))\nassert Ok((out, 1)) = r"},

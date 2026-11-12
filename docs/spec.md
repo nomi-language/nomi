@@ -1952,7 +1952,7 @@ unreachable outside it for construction, matching and payload access alike.
 pub opaque type PositiveInt Int
 
 pub fn positive(n: Int) -> Maybe<PositiveInt>
-    if n > 0 then Some(PositiveInt(n))
+    if n > 0 then Some(PositiveInt(n)) else None
 end
 
 pub fn to_int(PositiveInt(n)) -> Int
@@ -4541,30 +4541,25 @@ fn main()
 end
 ```
 
-- An `if` without `else` is `Unit` when its branch is `Unit`, when the
-  branch leaves (`return`, `break`, a `?` that propagates, a call that never
-  returns), or when it ends in an `assert`, `refute` or `dbg`, whose value a
-  block drops. So `if debug then log.debug("x")`,
-  `if n < 0 then return Err(e)` and `if on then assert n > 0` are
-  statements.
-- An `if` without `else` whose branch is a `Maybe<T>` is that `Maybe<T>`
-  when the condition holds, and `None` when it does not. Nothing wraps the
-  branch: `if c then Some(x)` is a `Maybe` of `x`'s type, and
-  `if on then Map.get(m, k)` is a `Maybe<V>`, not a `Maybe<Maybe<V>>`. An
-  `else if` chain with no final `else` is the same: every branch is a
-  `Maybe<T>` with the one `T`, and the chain is `None` when no branch runs.
-- Any other branch type is an error at the branch's value. A
-  `fn label(n: Int) -> String` whose body is `if n > 0 then "positive"` is
-  ``an `if` without `else` is `Unit` or a `Maybe`; this branch is a
-  `String`. Write `Some("positive")`, or add an `else` ``, and an editor's
-  quick fix wraps the branch in `Some(...)`. Where a statement drops the
-  `if`'s value, before a block's end or at the end of a `Unit` function,
-  the error says ``... this branch is an `Int`, which this statement drops.
-  Write `_ = n + 1` in the branch, or add an `else` ``, and the quick fix
-  writes the `_ = `. In a chain that mixes a `Maybe` branch with a bare
-  value, the bare branch is the error.
-- The position's expected type reaches the branch: where a `Maybe<Shape>` is
-  expected, `if round then Some(.Circle(1.0))` resolves `.Circle`.
+- An `if` without `else`, and an `else if` chain with no final `else`, is
+  a statement, of type `Unit`. Its branch is `Unit`, leaves (`return`,
+  `break`, a `?` that propagates, a call that never returns), or ends in an
+  `assert`, `refute` or `dbg`, whose value a block drops. So
+  `if debug then log.debug("x")`, `if n < 0 then return Err(e)` and
+  `if on then assert n > 0` are statements.
+- A branch of any other type is an error at the branch's value, a `Maybe`
+  included. A value that may be absent is written with its `else`:
+  `if c then Some(x) else None`. A `fn first_even(n: Int) -> Maybe<Int>`
+  whose body is `if n % 2 == 0 then Some(n)` is ``an `if` without `else` is
+  a statement, so its branch must be `Unit`; this branch is a `Maybe<Int>`.
+  Add `else None` to make the `if` a `Maybe<Int>` ``, and an editor's quick
+  fix adds the `else None`. Any other branch says to add an `else`:
+  `if n > 0 then "positive"` is ``... this branch is a `String`. Add an
+  `else` to give the `if` a value``. Where a statement drops the branch's
+  value, before a block's end or at the end of a `Unit` function, the error
+  says ``... this branch is an `Int`, which this statement drops. Write
+  `_ = n + 1` in the branch, or add an `else` ``, and the quick fix writes
+  the `_ = `.
 
 ```nomi
 fn sign(n: Int) -> Maybe<String>
@@ -4572,6 +4567,8 @@ fn sign(n: Int) -> Maybe<String>
         Some("positive")
     else if n < 0 then
         Some("negative")
+    else
+        None
     end
 end
 
@@ -4620,9 +4617,8 @@ end
 
 **Pattern `if`.** `if Pattern = value then ... else ...` runs the first
 branch when the value matches the pattern, with the pattern's names bound
-there only, and the `else` branch otherwise. Without `else` it is `Unit` or
-its branch's `Maybe`, as an `if` without `else` is:
-`if Some(n) = m then Some(n + 1)` is a `Maybe<Int>`.
+there only, and the `else` branch otherwise. Without `else` it is a
+statement, as an `if` without `else` is: `if Some(n) = m then io.inspect(n)`.
 
 ```nomi
 fn label(maybe_name: Maybe<String>) -> String
@@ -8875,7 +8871,7 @@ A value of the wrong type is an error at the slot that says what the slot takes:
 
 In element content, a type that implements `ToHtml` renders itself, even when it is also `Display`. Std's `Maybe`, `Result`, collections and tuples are `Display`, but their text is not the value's, `Some(x)` or `[a, b]`, so element content refuses one that is not `ToHtml`: `<p>${names}</p>` with a `List<String>` is ``element content does not show a `List<String>` ``, with help to render the elements with `Html.each`. A value of a type parameter is taken as a `ToHtml`.
 
-A slot shows a part of the page only when a condition holds by holding a `Maybe`: `${if active then Some("active")}` is `None` when `active` is false (§8 *`if`/`else`*). A fragment over several lines is wrapped by a `|> Some()` on the line after its closing `"""`. In a whole unquoted value a `Maybe` writes the attribute or leaves it out. In every other context it writes its value as that context writes one, or nothing for `None`, so a `Maybe`'s text, `Some(...)`, is never written:
+A slot shows a part of the page only when a condition holds by holding a `Maybe`: `${if active then Some("active") else None}` is `None` when `active` is false (§8 *`if`/`else`*). A fragment over several lines is wrapped by a `|> Some()` on the line after its closing `"""`, with `else None` below it. In a whole unquoted value a `Maybe` writes the attribute or leaves it out. In every other context it writes its value as that context writes one, or nothing for `None`, so a `Maybe`'s text, `Some(...)`, is never written:
 
 ```nomi
 import
@@ -8884,11 +8880,17 @@ import
 end
 
 fn inbox(unread: Int, active: Bool) -> Html
-    Html"<a class=${if active then Some("active")}>Inbox${if unread > 0 then Some(Html" <b>${unread}</b>")}</a>"
+    count = if unread > 0 then
+        Some(Html" <b>${unread}</b>")
+    else
+        None
+    end
+
+    Html"<a class=${if active then Some("active") else None}>Inbox${count}</a>"
 end
 
 fn badge(label: String, urgent: Bool, count: Maybe<Int>) -> Html
-    Html"<span class='badge ${if urgent then Some("urgent")}' data-count='${count}'>${label}</span>"
+    Html"<span class='badge ${if urgent then Some("urgent") else None}' data-count='${count}'>${label}</span>"
 end
 
 fn main()

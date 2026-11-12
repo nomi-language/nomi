@@ -77,7 +77,7 @@ test "lambda defaults drive parameter inference"
         |> Iter.reduce(None, fn acc, x ->
             case acc
                 Some(v) -> Some(v)
-                None -> if x == 3 then Some(x)
+                None -> if x == 3 then Some(x) else None
             end
         end)
 

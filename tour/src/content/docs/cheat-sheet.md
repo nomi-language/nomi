@@ -294,16 +294,15 @@ test result: ok. 1 passed, 0 failed
   types that implement one interface join as it only where the value's type
   is written as that interface, by an annotation, a parameter or a declared
   result: `shape: Shape = if round then Circle{r: 1.0} else Square{side: 2.0}`.
-- An `if` without `else` is `Unit` or a `Maybe`. A branch that is `Unit`,
-  leaves (`return`, `?`) or ends in `assert` or `dbg` makes it a statement. A branch that is a `Maybe`
-  makes it that `Maybe`, `None` when no branch runs, and nothing wraps it:
-  write `if n > 0 then Some("positive")`, and `if on then Map.get(m, k)` is
-  a `Maybe<V>`. An `else if` chain with no final `else` is the same. Any
-  other branch is an error: `if n > 0 then "positive"` asks for `Some(...)`
-  or an `else`, and as a statement, for `_ = ...` in the branch. In an `Html` literal,
-  `${if c then Some(Html"...")}` shows the part or nothing, and so does
-  `class='badge ${if c then Some("on")}'` inside a quoted value; an unquoted
-  `class=${if c then Some("on")}` writes the attribute or leaves it out.
+- An `if` without `else` is a statement, as in Rust: its branch is `Unit`,
+  leaves (`return`, `?`) or ends in `assert` or `dbg`. An `else if` chain
+  with no final `else` is the same. Any other branch is an error, a `Maybe`
+  included: a value that may be absent is `if n > 0 then Some("positive") else None`.
+  The error's fix adds the `else None`, and where a statement drops the
+  value it writes `_ = ...` in the branch. In an `Html` literal,
+  `${if c then Some(Html"...") else None}` shows the part or nothing, and so does
+  `class='badge ${if c then Some("on") else None}'` inside a quoted value; an unquoted
+  `class=${if c then Some("on") else None}` writes the attribute or leaves it out.
 - There are no exceptions. A function that can fail returns `Maybe<T>`
   (`Some(v)` or `None`) or `Result<T, E>` (`Ok(v)` or `Err(e)`).
 - A postfix `?` returns an `Err` or `None` from the enclosing function, lambda
@@ -393,7 +392,7 @@ test "branching and errors"
     assert parse_age("x") == Err("not a number: x")
     assert handler() == Err(ApiError.Database(.Closed))
     assert describe(Some(12)) == "minor"
-    assert (if 12 > 18 then Some("adult")) == None
+    assert (if 12 > 18 then Some("adult") else None) == None
     assert String.to_int("7")! == 7
     assert Some(1) is Some(_)
 

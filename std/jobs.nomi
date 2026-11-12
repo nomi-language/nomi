@@ -841,7 +841,11 @@ end
 fn digits(text: String) -> Maybe<Int>
     points = String.to_codepoints(text)
 
-    if points != [] and Iter.all_match(points, &Codepoint.is_digit(&1)) then String.to_int(text)
+    if points != [] and Iter.all_match(points, &Codepoint.is_digit(&1)) then
+        String.to_int(text)
+    else
+        None
+    end
 end
 
 // Whether some day of `days` falls in some month of `months`, in a leap
@@ -1459,6 +1463,8 @@ pub fn enqueue_due(
 
                     job = if on_time or schedule.missed == Missed.RunLatest then
                         Some(tick_job(schedule, tick))
+                    else
+                        None
                     end
 
                     Queue.record_tick(queue, schedule.name, tick, job)
@@ -1494,7 +1500,12 @@ fn latest_tick(schedule: Schedule, after: Instant, now: Instant) -> Maybe<Instan
         .Every(interval) ->
             n = Duration.as_nanos(interval)
             tick = Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n)
-            if Instant.is_before(after, tick) then Some(tick)
+
+            if Instant.is_before(after, tick) then
+                Some(tick)
+            else
+                None
+            end
 
         .Cron{} ->
             latest_within(schedule, after, now, Duration.minutes(1))

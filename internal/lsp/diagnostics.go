@@ -327,7 +327,6 @@ func (s *Server) publishViewed(notify glsp.NotifyFunc, snap *analysis.DocSnapsho
 	}
 	hints := redundantAscriptionDiagnostics(snap.Analysis, snap.Nodes)
 	hints = append(hints, restatedPathDiagnostics(snap.Analysis, snap.Nodes)...)
-	hints = append(hints, elseNoneDiagnostics(snap.Content, snap.Analysis, snap.Nodes)...)
 	hints = append(hints, interfaceValueDiagnostics(snap.URI, snapInterfaceValueHints(snap, tokens))...)
 	if len(hints) > 0 {
 		lines := newLineIndex(snap.Content)

@@ -148,7 +148,7 @@ end
 test "Maybe.collect stops an infinite source at the first miss"
     stopped =
         Range.naturals()
-        |> Iter.map(fn n -> if n < 3 then Maybe.Some(n))
+        |> Iter.map(fn n -> if n < 3 then Maybe.Some(n) else Maybe.None)
         |> Maybe.collect()
 
     assert stopped == None

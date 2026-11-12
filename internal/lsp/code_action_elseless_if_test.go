@@ -6,27 +6,32 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// "Wrap in `Some(...)`" wraps the value of an `if` without `else` whose
-// branch is neither Unit nor a Maybe, inline and over several lines, and the
-// fixed program checks.
-func TestElselessIfFix_WrapsTheBranchInSome(t *testing.T) {
+// "Add `else None`" adds an `else None` to an `if` without `else` whose
+// branch is a Maybe, after a one-line `if` and as an `else` branch before a
+// block's `end`, and the fixed program checks.
+func TestElselessIfFix_AddsElseNone(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{
 			"inline",
-			"fn label(n: Int) -> Maybe<String>\n    if n > 0 then \"positive\"\nend\n",
 			"fn label(n: Int) -> Maybe<String>\n    if n > 0 then Some(\"positive\")\nend\n",
+			"fn label(n: Int) -> Maybe<String>\n    if n > 0 then Some(\"positive\") else None\nend\n",
 		},
 		{
-			"a block's last line",
-			"fn label(n: Int) -> Maybe<Int>\n    if n > 0 then\n        m = n * 2\n        m + 1\n    end\nend\n",
+			"block form",
 			"fn label(n: Int) -> Maybe<Int>\n    if n > 0 then\n        m = n * 2\n        Some(m + 1)\n    end\nend\n",
+			"fn label(n: Int) -> Maybe<Int>\n    if n > 0 then\n        m = n * 2\n        Some(m + 1)\n    else\n        None\n    end\nend\n",
+		},
+		{
+			"a template slot",
+			"import std::html.Html\n\nfn badge(on: Bool) -> Html\n    Html\"<b class=${if on then Some(\"on\")}></b>\"\nend\n",
+			"import std::html.Html\n\nfn badge(on: Bool) -> Html\n    Html\"<b class=${if on then Some(\"on\") else None}></b>\"\nend\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := NewServer()
-			actions := releaseActions(t, s, tc.src, "Wrap in `Some(...)`")
+			actions := releaseActions(t, s, tc.src, "Add `else None`")
 			if len(actions) != 1 {
-				t.Fatalf("got %d fixes titled Wrap in `Some(...)`, want 1", len(actions))
+				t.Fatalf("got %d fixes titled Add `else None`, want 1", len(actions))
 			}
 			got := applyTextEditsLastFirst(tc.src, actions[0].Edit.Changes[protocol.DocumentUri(releaseURI)])
 			if got != tc.want {

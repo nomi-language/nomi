@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 729
-declared-cases 4083
+declared-cases 4082
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -47,14 +47,13 @@ T test result: ok. 2 passed, 0 failed
 T
 C 01-foundations/if_else/if_else_test.nomi
 E 0
-N 16
-H 5d8a015bd59fef848d2b50cd10b3740df73c8d7b9bf75061b23e6cd336743792
+N 15
+H fe79a34d499abb31bfe31dc593037dbf76a659e90a3ef402e5e87e5388b5bb6a
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if else is an expression
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else returns Unit either way
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else is its branch's Maybe
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an else if chain without a final else is its branches' Maybe
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else does not wrap a Maybe branch
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else whose branch is neither Unit nor a Maybe is an error
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: else None makes an if a Maybe
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an else if chain ending in else None is its branches' Maybe
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else whose branch is a Maybe is an error
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a forgotten else names the branch's type
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else allows Unit side effects
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else allows early return branches
@@ -64,9 +63,9 @@ T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern mismatc
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern bindings are scoped to the then branch
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: else if chains select the first matching branch
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a branch that ends in assert or dbg keeps the if a statement
-T   dbg line 206: n = 2
+T   dbg line 200: n = 2
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an if without else whose value a statement drops says to write _ =
-T test result: ok. 16 passed, 0 failed
+T test result: ok. 15 passed, 0 failed
 T
 C 01-foundations/if_else/test_helpers.nomi
 E 1
