@@ -342,6 +342,11 @@ func DebugText(v any, hook DebugHook) (string, error) {
 		// (std/regex's renders the typed literal). With none, the universal
 		// default is the bare type name, as the front end synthesizes it.
 		return ShortTypeName(t.TypeName), nil
+	case Dynamic:
+		// std/dynamic's `impl Debug for Dynamic` is this host function; a
+		// Dynamic inside a tuple, record or container renders through it
+		// as a top-level one does.
+		return DynamicInspect(t), nil
 	case Context:
 		// A Context's Debug is the deterministic placeholder the universal
 		// Debug gives every non-structural value kind.

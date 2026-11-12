@@ -36,14 +36,6 @@ const toRegexLit = "Regex`a+b`"
 // same change.
 var knownTypeOpGaps = []typeOpGap{
 	{
-		name:   "Dynamic Debug inside a composite",
-		kind:   "declines",
-		fix:    "irbuild's Debug plan for a tuple or record holding a Dynamic: name std's host `impl Debug for Dynamic` for the renderer, as a nested declared type's impl is",
-		cells:  regexp.MustCompile(`^dynamic × (inspect in tuple|inspect bound in tuple|inspect in record)$`),
-		detail: regexp.MustCompile(`Debug\.inspect`),
-		src:    "import\n    std::io\n    std::json.Json\nend\n\nfn main()\n    d = Json.to_dynamic(Json.decode(\"1\")!)\n    io.print(Debug.inspect((d, 1)))\nend\n",
-	},
-	{
 		name: "witness equality",
 		kind: "declines",
 		fix: "a language decision: whether `Type<T>` has equality and a hash. The checker gives it both " +

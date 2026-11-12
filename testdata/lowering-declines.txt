@@ -254,8 +254,8 @@ a	irScalarBuilder.debugImplSym | computed | return site.synth#1	irdbg.go:352	exp
 d	irScalarBuilder.debugImplSym | false | d == nil ¦¦ !d.lowerable#1	irdbg.go:355	-	probe: no hand-written Debug impl answers false and the caller renders structurally; an unlowerable impl block is the registry's refusal (domain guard)
 d	irScalarBuilder.debugImplSym | false | it == nil ¦¦ !it.lowerable ¦¦ irImplSource(it) == nil ¦¦ len(it.params) != 1 ¦¦ it.params[…#1	irdbg.go:359	-	probe, as the d == nil arm: the impl's `inspect` signature is the checker's `(Self) -> String`, so only an unlowerable item fails it
 a	irScalarBuilder.debugImplSym | computed | return d.synth#1	irdbg.go:361	expect,irbuild,vmhost,grid	
-a	irScalarBuilder.nestedDebugImpls/walk | computed | return structural ¦¦ irStdMarkerKind(k)#1	irdbg.go:508	grid	
-a	irScalarBuilder.nestedDebugImpls/walk | computed | return irDebugValueKind(k)#1	irdbg.go:551	expect,irbuild,vmhost,grid	
+a	irScalarBuilder.nestedDebugImpls/walk | computed | return structural ¦¦ irStdMarkerKind(k)#1	irdbg.go:511	grid	
+a	irScalarBuilder.nestedDebugImpls/walk | computed | return irDebugValueKind(k)#1	irdbg.go:554	expect,irbuild,vmhost,grid	
 b	irScalarBuilder.decimalLiteral | false | err != nil#1	irdecimal.go:12	-	the checker rejects what reached it (gapDecimalDoubledUnderscore's reproducer): invalid decimal "1__0.5d"
 a	irScalarBuilder.lowerExact | false | bl.g.dc.abandoned()#1	irdecline.go:343	expect,irbuild,projectgen,vmhost,grid	
 a	irScalarBuilder.lowerExact | computed | return ok#1	irdecline.go:389	expect,irbuild,projectgen,vmhost,grid	

@@ -435,9 +435,12 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			}
 			return true
 		}
-		if k.tag == tagFunc {
+		if k.tag == tagFunc || irDynamicKind(k) {
 			// A function renders as rt.FunctionInspectText wherever it
-			// sits: a tuple's part, a list's element, a map's value.
+			// sits: a tuple's part, a list's element, a map's value. A
+			// Dynamic renders through rt.DynamicInspect, the host function
+			// std's `impl Debug for Dynamic` declares, which rt.DebugText
+			// calls for one in any part.
 			return true
 		}
 		if k.tag == tagSeq && k.comp != nil && len(k.comp.parts) == 1 {
