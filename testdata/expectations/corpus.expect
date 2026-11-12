@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 724
-declared-cases 4057
+records 725
+declared-cases 4061
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2550,6 +2550,16 @@ H 8e0b4cda33bad8c75a6f672390fe5d7e38ab53e4ed0e62f42ea96c84424c2e8b
 T ok <root>/tests/12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi :: universal Debug renders declared types structurally
 T ok <root>/tests/12-derives-and-standard-interfaces/universal_debug/universal_debug_test.nomi :: universal Debug works for opaque values generics and existentials
 T test result: ok. 2 passed, 0 failed
+T
+C 12-derives-and-standard-interfaces/value_equality_test.nomi
+E 0
+N 4
+H d59e464edd6ae7d01be38917db2547e9714c90b5277bf2f8a6d2922dcc73ef6e
+T ok <root>/tests/12-derives-and-standard-interfaces/value_equality_test.nomi :: a tuple holding a marker compares by its other parts
+T ok <root>/tests/12-derives-and-standard-interfaces/value_equality_test.nomi :: a tuple holding a Range compares the Range by its bounds
+T ok <root>/tests/12-derives-and-standard-interfaces/value_equality_test.nomi :: two regexes are equal when their patterns are
+T ok <root>/tests/12-derives-and-standard-interfaces/value_equality_test.nomi :: an interface value interpolates and defaults as the value it holds
+T test result: ok. 4 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/variants/coins.nomi
 E 1

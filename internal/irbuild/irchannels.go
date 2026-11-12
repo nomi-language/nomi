@@ -170,7 +170,15 @@ func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Te
 		return no()
 	}
 	for i, k := range args.kinds {
-		if bl.g.project(sig.Params[i]) != k {
+		want := bl.g.project(sig.Params[i])
+		if want == k {
+			continue
+		}
+		// `Sender.send(ch.sender, 7)` on a `Channel<Display>`: the value
+		// enters the element type as it enters any position of it, boxed
+		// as the interface value or widened into its enum.
+		var ok bool
+		if args.temps[i], args.kinds[i], ok = bl.coerceEmpty(t.Args[i], args.temps[i], k, want); !ok || args.kinds[i] != want {
 			return no()
 		}
 	}

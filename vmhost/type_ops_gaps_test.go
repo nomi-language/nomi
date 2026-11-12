@@ -36,49 +36,11 @@ const toRegexLit = "Regex`a+b`"
 // same change.
 var knownTypeOpGaps = []typeOpGap{
 	{
-		name: "== on a tuple holding a marker value", kind: "declines",
-		fix:    "irbuild: compare a marker type's value inside a tuple",
-		cells:  regexp.MustCompile(`^(std marker|std marker TimedOut|user marker) × equality in tuple$`),
-		detail: regexp.MustCompile("the comparison operator `==`"),
-		src: `import std::channels.ChannelClosed
-
-fn main()
-    if (ChannelClosed, 1) == (ChannelClosed, 1) then
-        Unit
-    else
-        todo
-    end
-end
-`,
-	},
-	{
-		name: "== on a tuple holding a Range", kind: "declines",
-		fix:    "irbuild: compare a Range inside a tuple",
-		cells:  regexp.MustCompile(`^range × equality in tuple$`),
-		detail: regexp.MustCompile("the comparison operator `==`"),
-		src: `fn main()
-    if (1..4, 1) == (1..4, 1) then
-        Unit
-    else
-        todo
-    end
-end
-`,
-	},
-	{
-		name: "Regex equality and hashing decline", kind: "declines",
-		fix:    "irbuild and rt: equality and a hash for a Regex, which has equality (spec §5 *Equality*)",
-		cells:  regexp.MustCompile(`^regex × (equality|equality in tuple|generic equatable|hash|set|named set|map key|Iter.to_set)$`),
-		detail: regexp.MustCompile("the comparison operator `==`|Type.method: (Hashable.hash|Iter.to_set)|retained value domain: Set<Regex>|a ListLit|a MapLit"),
-		src:    "import std::regex.Regex\n\nfn main()\n    if " + toRegexLit + " == " + toRegexLit + " then\n        Unit\n    else\n        todo\n    end\nend\n",
-	},
-	{
-		name: "[r] == [r] is False for a Regex", kind: "wrong output",
-		fix:    "rt: a Regex inside a container compares by value",
-		cells:  regexp.MustCompile(`^regex × equality in (list|maybe)$`),
-		detail: regexp.MustCompile("assertion failed"),
-		src: "import\n    std::assertions.AssertionFailure\n    std::regex.Regex\nend\n\nfn main() -> Result<Unit, AssertionFailure>\n" +
-			"    assert [" + toRegexLit + "] == [" + toRegexLit + "]\n    Ok(Unit)\nend\n",
+		name: "a Set or Map key of Regex values declines", kind: "declines",
+		fix:    "irbuild: a Regex as a Set element and a Map key (irMapKeyKind), and a list literal of Regex values; rt already compares and hashes one by its pattern",
+		cells:  regexp.MustCompile(`^regex × (set|named set|map key|Iter.to_set)$`),
+		detail: regexp.MustCompile("retained value domain: Set<Regex>|a ListLit|a MapLit|Type.method: Iter.to_set"),
+		src:    "import\n    std::io\n    std::regex.Regex\nend\n\nfn main()\n    m = {" + toRegexLit + " => 1}\n    io.inspect(m)\nend\n",
 	},
 	{
 		name: "Vector<Unit> declines", kind: "declines",
@@ -118,8 +80,42 @@ end
 `,
 	},
 	{
+		name: "== on a std stream or connection handle", kind: "should reject",
+		fix: "checker, after a language decision: the checker says Reader is not Equatable (`Equatable.equal(r, r)` and `Hashable.hash(r)` are rejected) " +
+			"yet `==` and a Set element or Map key accept one, since noEqualityPart's handles to running state are Task, Sender, Receiver, " +
+			"Context and Supervisor alone; rt answers no equality for one, so `[r] == [r]` is False (spec §5 *Equality*)",
+		cells:  regexp.MustCompile(`^reader × (equality|equality in tuple|equality in list|equality in maybe|set|named set|map key|Iter.to_set)$`),
+		detail: regexp.MustCompile("the comparison operator `==`|the matrix expects a rejection|a ListLit|a MapLit|retained value domain: Set<Reader>|Type.method: Iter.to_set"),
+		src: `import
+    std::io
+    std::io.Reader
+end
+
+fn main()
+    r = Reader.from_text("x")
+    io.print("${[r] == [r]}")
+end
+`,
+	},
+	{
+		name: "a Vector or Map value of Readers declines", kind: "declines",
+		fix:    "irbuild: a std stream handle in a Vector or as a Map value, as in a List",
+		cells:  regexp.MustCompile(`^reader × (vector|map value|Iter.to_list of vector|Map.put)$`),
+		detail: regexp.MustCompile(`a ListLit|a MapLit|retained value domain: Map<String, Reader>`),
+		src: `import
+    std::io
+    std::io.Reader
+end
+
+fn main()
+    m = {"k" => Reader.from_text("x")}
+    io.print("${Map.size(m)}")
+end
+`,
+	},
+	{
 		name: "a channel of interface values", kind: "declines",
-		fix:    "irbuild: Channel.buffered at an interface type",
+		fix:    "irbuild: an interface value as a channel's element (irConcHandleKind's payload, as Task<Display> needs); channelCall then boxes what is sent",
 		cells:  regexp.MustCompile(`^(display value|user interface value) × (channel|channel across tasks)$`),
 		detail: regexp.MustCompile(`Type.method: Channel.buffered`),
 		src: `import
@@ -150,45 +146,6 @@ fn main()
         Task.await(t)
     end
     io.print(Display.to_string(d))
-end
-`,
-	},
-	{
-		name: "Maybe.with_default at an interface type", kind: "declines",
-		fix:    "irbuild: a std generic function instantiated at an interface type",
-		cells:  regexp.MustCompile(`^(display value|user interface value) × Iter.find$`),
-		detail: regexp.MustCompile(`Type.method: Maybe.with_default`),
-		src: `import std::io
-
-fn main()
-    d = Some((7 as Display)) |> Maybe.with_default((8 as Display))
-    io.print(Display.to_string(d))
-end
-`,
-	},
-	{
-		name: "interpolating an `as Display` value", kind: "declines",
-		fix:    "irbuild: interpolate an interface value through its Display",
-		cells:  regexp.MustCompile(`^display value × interpolation$`),
-		detail: regexp.MustCompile(`an interpolation of .*which no Display rendering reaches`),
-		src: `import std::io
-
-fn main()
-    io.print("<${(7 as Display)}>")
-end
-`,
-	},
-	{
-		name: "Hashable.hash of a value holding a function", kind: "should reject",
-		fix:    "checker: Hashable.hash's bound needs equality, which a Maybe, List or tuple holding a function lacks (spec §5 *Hashing and keys*)",
-		cells:  regexp.MustCompile(`^(maybe closure|list fn|tuple with fn) × hash$`),
-		detail: regexp.MustCompile(`Type.method: Hashable.hash`),
-		src: `fn inc(n: Int) -> Int
-    n + 1
-end
-
-fn main()
-    _ = Hashable.hash([inc])
 end
 `,
 	},

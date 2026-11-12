@@ -166,8 +166,23 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 		// rt.Equal compares a Byte or Bytes by content, which is the body
 		// of std's own `impl Equatable` for each; binary's bytes route.
 		return bl.equalityCompare(t, ir.OpEq, ir.ValContainer, lhs, rhs), true
-	case irEqualityContainerKind(k):
+	case irEqualityContainerKind(k) || irScalarRangeKind(k) || irStdHandleKind(k):
+		// A Range over a scalar is a container rt.Equal compares, and a
+		// Regex a handle it compares by pattern, as compareOperands' routes
+		// say.
 		return bl.equalityCompare(t, ir.OpEq, ir.ValContainer, lhs, rhs), true
+	case k.tag == tagNamed && irRetainedMarker(k.def):
+		// A marker has one value, so a marker slot is equal unless a
+		// written Equatable impl says otherwise, as valueEquality decides.
+		// An impl not yet known (one another unit declares) has no block
+		// here, which equatableImplCall declines.
+		if og, impl, hand, known := bl.g.handWrittenEquatableImpl(k); hand || !known {
+			return bl.equatableImplCall(t, ir.OpEq, lhs, rhs, k, og, impl)
+		}
+		c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), true)
+		bl.b.Append(c)
+		bl.side(c.Dst(), irScalarSide{k: kindBool})
+		return c.Dst(), true
 	case irRetainedRecordKind(k):
 		return bl.equalityCompare(t, ir.OpEq, ir.ValStruct, lhs, rhs), true
 	case k.tag == tagNamed && irRetainedStructKind(k.def) && irParamShape(k) == ir.ValStruct:
