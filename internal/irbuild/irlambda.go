@@ -280,8 +280,10 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			child.bound[r.name], child.boundK[r.name] = temp, r.k
 		}
 	}
-	if len(patterned) != 0 && !child.patternParams(patterned) {
-		return no()
+	if len(patterned) != 0 {
+		if !child.patternParams(patterned) {
+			return no()
+		}
 	}
 	sig := irFuncSig{inferResult: true}
 	// A reduction callback returns its accumulator type. Keep that context

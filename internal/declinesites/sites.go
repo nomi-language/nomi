@@ -32,7 +32,8 @@
 // or when a guarded return or a note passes its failure on (`if !ok {
 // return ..., false }`). The callee must be a lowering function: one that
 // reaches `lowerExact`, a note or the census's `close` through the package's
-// own calls. A guard on anything else (a lookup, a kind predicate, a map
+// own calls; the census's `patternFailed`, which places a callee's decline
+// at the pattern it could not test, marks one too. A guard on anything else (a lookup, a kind predicate, a map
 // read) is itself the site, with the guard as its description.
 //
 // The analysis is syntactic: calls resolve by name within the package (a
@@ -130,8 +131,9 @@ func isBodyWhy(x ast.Expr) bool {
 // markers are the calls that make a function a lowering function, besides
 // the notes.
 var markers = map[string]bool{
-	"irScalarBuilder.lowerExact": true,
-	censusRecv + ".close":        true,
+	"irScalarBuilder.lowerExact":  true,
+	censusRecv + ".close":         true,
+	censusRecv + ".patternFailed": true,
 }
 
 // seeds are the decline positions every other one is reached from.

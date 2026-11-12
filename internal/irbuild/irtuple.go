@@ -19,6 +19,18 @@ func irRetainedTupleKind(k kind) bool {
 	return true
 }
 
+// irLoweredTupleRetained panics unless k, a tuple the caller holds, is
+// retained. A tuple in the callable domain always is: irCallableValueKind
+// admits a tuple only through irRetainedValueKind, and of that predicate's
+// disjuncts only irRetainedTupleKind admits tagTuple, so a lowered tuple, a
+// held List's or Vector's tuple element (whose element is callable or Unit)
+// and a retained tuple's tuple part (irCompositePartKind) all are.
+func irLoweredTupleRetained(k kind, where string) {
+	if !irRetainedTupleKind(k) {
+		panic("irbuild: " + where + " over the tuple " + k.nomi() + ", which a lowered value, a held element or a retained tuple's part cannot be")
+	}
+}
+
 // irCompositePartKind is a part a tuple or an anonymous record holds: a
 // retained value, or a function value the callable domain holds. The VM
 // carries a function in the composite like any other operand. `==` over a
