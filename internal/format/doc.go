@@ -104,8 +104,10 @@
 // is a block or a triple-quoted literal, the arms sit on consecutive lines.
 // When any arm needs more than one line (a block body, a triple-quoted
 // body, a body holding a forced break such as a stacked pipeline, a body too
-// wide), every arm moves its body below its `->`, with a blank line between
-// every two arms. A binding
+// wide, a jump carrying its own comment), every arm moves its body below its
+// `->`, with a blank line between every two arms. A comment between the last
+// arm and the `end` then sits at the bodies' indent, since the parser reads
+// the lines below an `->` up to the `end` as that arm's body. A binding
 // `else` with arms uses the same layout. This is intentional: the arms of
 // one `case` always read as one table, so a reader never meets a short arm
 // laid out differently from its neighbours. Do not make arms break one at a

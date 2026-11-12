@@ -61,7 +61,7 @@ fn main()
         reader = Task.spawn(fn ->
             _ = ` + read + `
             1
-        })
+        end)
         Task.cancel(reader)
         Task.outcome(reader)
     end

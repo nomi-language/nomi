@@ -46,7 +46,7 @@ fn main()
             n = ` + body + `
             io.print("finished")
             n
-        })
+        end)
         _ = Receiver.receive(started.receiver)
         Task.cancel(t)
         Task.outcome(t)

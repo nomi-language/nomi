@@ -92,7 +92,7 @@ func (bl *irScalarBuilder) compare(t *ast.Binary, op ir.CompareOp) (ir.Temp, kin
 	if widenL {
 		lhs, lk, mobile, ok = bl.lowerWant(t.Left, wantL)
 	} else {
-		lhs, lk, mobile, ok = bl.lower(t.Left)
+		lhs, lk, mobile, ok = bl.lowerComparisonOperand(t.Left)
 	}
 	if !ok {
 		return no()
@@ -130,12 +130,27 @@ func (bl *irScalarBuilder) compare(t *ast.Binary, op ir.CompareOp) (ir.Temp, kin
 			rhs, rk, rmobile, ok = bl.lower(t.Right)
 		}
 	} else {
-		rhs, rk, rmobile, ok = bl.lower(t.Right)
+		rhs, rk, rmobile, ok = bl.lowerComparisonOperand(t.Right)
 	}
 	if !ok {
 		return no()
 	}
 	return bl.compareOperands(t, op, lhs, lk, rhs, rk, rmobile)
+}
+
+// lowerComparisonOperand lowers a comparison operand. An unnamed bracket
+// literal is the collection its position expects, and the checker types it
+// against the other operand (analysis.checkComparisonOperands): in
+// `[s, Shape.Dot] == [c, c]`, with `c: Circle` and `s: Shape`, the right
+// literal is a List<Shape>. It is lowered at that type, so its items widen
+// where they sit, as they do under an annotation.
+func (bl *irScalarBuilder) lowerComparisonOperand(n ast.Node) (ir.Temp, kind, bool, bool) {
+	if lit, isList := n.(*ast.ListLit); isList && lit.TypeName == nil {
+		if k := bl.g.checkedKind(n); k.tag != tagInvalid {
+			return bl.lowerWant(n, k)
+		}
+	}
+	return bl.lower(n)
 }
 
 // embedsWidenedOperand says which operand of an equality is lowered at the

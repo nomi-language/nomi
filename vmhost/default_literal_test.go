@@ -30,7 +30,7 @@ end
 
 impl Box
     pub fn new(base: Url = Url` + "`https://a.test/`" + `) -> Box
-        Box{base}
+        Box{base:}
     end
 end
 

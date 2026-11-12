@@ -73,7 +73,7 @@ end
 			t.Fatalf("case %q: err %v, want failing=%v", c.Name, c.Err, fails)
 		}
 	}
-	if !strings.Contains(cases[3].Err.Error(), "line 38: check failed") {
+	if !strings.Contains(cases[3].Err.Error(), "line 37: check failed") {
 		t.Fatalf("the failing check reports %q", cases[3].Err)
 	}
 	if out.Len() != 0 {

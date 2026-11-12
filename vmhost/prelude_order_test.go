@@ -25,7 +25,7 @@ end
     dbg Map.get(m, "a")
     return
 end
-`, "dbg line 1: Map.get(m, \"a\") = Some([1, 2])\n"},
+`, "dbg line 3: Map.get(m, \"a\") = Some([1, 2])\n"},
 	{"Vector.get", `fn main()
     v = Vector[1, 2, 3]
     dbg Vector.get(v, 1)

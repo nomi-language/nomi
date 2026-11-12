@@ -119,10 +119,10 @@ fn main()
         Route.to(Route´GET /c´, fallible),
         Route.to(Route´GET /d´, std_error),
         Route.to(Route´GET /e´, std_error),
-        Route.to(Route´GET /f´, fn request -> if request.url.path == "/f" { Err(Oops{message: "lambda err"}) } else { Ok(Response{body: Body.Text("no")}) }),
-        Route.to(Route´GET /g´, fn request -> if request.url.path == "/g" { Ok(Response{body: Body.Text("lambda ok")}) } else { Err(Response.error(Status.not_found, "no")) }),
+        Route.to(Route´GET /f´, fn request -> if request.url.path == "/f" then Err(Oops{message: "lambda err"}) else Ok(Response{body: Body.Text("no")})),
+        Route.to(Route´GET /g´, fn request -> if request.url.path == "/g" then Ok(Response{body: Body.Text("lambda ok")}) else Err(Response.error(Status.not_found, "no"))),
         Route.to_with(post, show),
-        Route.to_with(item, fn _, p -> if p.n > 0 { Ok(Response{body: Body.Text("item ${p.n}")}) } else { Err(Oops{message: "bad item"}) }),
+        Route.to_with(item, fn _, p -> if p.n > 0 then Ok(Response{body: Body.Text("item ${p.n}")}) else Err(Oops{message: "bad item"})),
     ])!
     line = fn target: String ->
         response = Router.serve(router, http_testing.request(Method.Get, target))
@@ -204,12 +204,12 @@ func TestRouteLiteral_ParametersMatchTheWildcards(t *testing.T) {
 		line, message string
 		col           int
 	}{
-		{`    r: Route<{post_id: Uuid}> = "GET /posts/{id}"`, "`Route` literal \"GET /posts/{id}\" is invalid: the pattern has `{id}`, but `{post_id: Uuid}` has no field `id`", 46},
-		{`    r: Route<{id: Uuid, slug: String}> = "GET /posts/{id}"`, "`Route` literal \"GET /posts/{id}\" is invalid: `{id: Uuid, slug: String}` has a field `slug`, but the pattern has no `{slug}`", 43},
-		{`    r: Route<{rest: Int}> = "GET /files/{rest...}"`, "`Route` literal \"GET /files/{rest...}\" is invalid: `{rest...}` matches the rest of the path, so its field is a `String`, not `Int`", 42},
+		{`    r: Route<{post_id: Uuid}> = "GET /posts/{id}"`, "`Route` literal \"GET /posts/{id}\" is invalid: the pattern has `{id}`, but `{post_id: Uuid}` has no field `id`", 45},
+		{`    r: Route<{id: Uuid, slug: String}> = "GET /posts/{id}"`, "`Route` literal \"GET /posts/{id}\" is invalid: `{id: Uuid, slug: String}` has a field `slug`, but the pattern has no `{slug}`", 42},
+		{`    r: Route<{rest: Int}> = "GET /files/{rest...}"`, "`Route` literal \"GET /files/{rest...}\" is invalid: `{rest...}` matches the rest of the path, so its field is a `String`, not `Int`", 41},
 		{`    r: Route<Int> = "GET /x"`, "`Route` literal \"GET /x\" is invalid: a route's parameters are `Unit` or an anonymous struct with a field per wildcard, not `Int`", 21},
 		{`    r: Route<Unit> = "GET /users/{id}"`, "`Route` literal \"GET /users/{id}\" is invalid: the pattern has `{id}`, and a `Route` has no parameters; a route with them goes to `Route.path_with` or `Route.to_with`", 34},
-		{`    r: Route<{id: Bool}> = "GET /flags/{id}"`, "a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`", 29},
+		{`    r: Route<{id: Bool}> = "GET /flags/{id}"`, "a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`", 28},
 	} {
 		src := "import\n    std::http.Route\n    std::io\n    std::uuid.Uuid\nend\n\nfn main()\n    _ = Uuid.nil()\n" + c.line + "\n    io.print(r)\nend\n"
 		ds := literalDiagnostics(t, src)

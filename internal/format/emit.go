@@ -2700,7 +2700,8 @@ func emitCase(v *ast.Case) Doc {
 }
 
 // emitCaseArms lays out case arms, each on its own line after a HardLine,
-// followed by endTrivia, the comments between the last arm and the `end`.
+// followed by endTrivia, the comments between the last arm and the `end`,
+// at the last arm's body's indent when that body is below its `->`.
 // When every arm fits on its line and none has a block or triple-quoted body,
 // the arms sit on consecutive lines; otherwise each arm breaks and a blank
 // line separates them.
@@ -2711,7 +2712,7 @@ func emitCaseArms(branches []ast.CaseBranch, endTrivia []ast.Trivia) Doc {
 			b := &branches[i]
 			// A block or triple-quoted body spans lines, as a block does:
 			// every arm breaks, and blank lines separate them.
-			if _, isBlock := b.Body.(*ast.Block); isBlock || isTripleLiteral(b.Body) {
+			if _, isBlock := b.Body.(*ast.Block); isBlock || isTripleLiteral(b.Body) || armBodyHasComments(b.Body) {
 				flat = false
 				break
 			}
@@ -2731,7 +2732,14 @@ func emitCaseArms(branches []ast.CaseBranch, endTrivia []ast.Trivia) Doc {
 			body = append(body, HardLine(), emitCaseArmTrivia(b, caseArmLine(b, !flat)))
 		}
 		if len(endTrivia) > 0 {
-			body = append(body, emitEndTrivia(endTrivia))
+			if n := len(branches); n > 0 && !flat && !isTripleLiteral(branches[n-1].Body) {
+				// The last arm's body is on the lines below its `->`, and
+				// the parser reads the lines up to `end` as that body's: a
+				// comment there is the body's last line, at its indent.
+				body = append(body, Nest(defaultIndent, emitEndTrivia(endTrivia)))
+			} else {
+				body = append(body, emitEndTrivia(endTrivia))
+			}
 		}
 		return Concat(body...)
 	})
@@ -2765,10 +2773,27 @@ func caseArmLine(b *ast.CaseBranch, broken bool) Doc {
 		// indent in.
 		return Concat(prefix, Text(" ->"), emitBodyLines(block))
 	}
+	if armBodyHasComments(b.Body) {
+		// The body below the `->` carries its own comments (a jump the
+		// parser took as the arm's body, parser.singleBody), which stay
+		// on its lines.
+		return Concat(prefix, Text(" ->"), Nest(defaultIndent, Concat(HardLine(), emitWithTriviaNoLeadingBlank(b.Body))))
+	}
 	if broken && !isTripleLiteral(b.Body) {
 		return Concat(prefix, Text(" ->"), Nest(defaultIndent, Concat(HardLine(), emitLambdaSingleExprBody(b.Body))))
 	}
 	return Concat(prefix, Text(" -> "), emit(b.Body))
+}
+
+// armBodyHasComments reports whether an arm's body, other than a block,
+// holds comments of its own: `-> continue // why` written below the `->`,
+// which the parser makes the body itself with the comment on it.
+func armBodyHasComments(body ast.Node) bool {
+	if _, isBlock := body.(*ast.Block); isBlock {
+		return false
+	}
+	ht, ok := body.(ast.HasTrivia)
+	return ok && (trailingHasComment(ht.GetLeading()) || trailingHasComment(ht.GetTrailing()))
 }
 
 // emitCaseArmTrivia surrounds an arm with its own comments: leading comments
