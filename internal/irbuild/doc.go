@@ -181,6 +181,21 @@
 // built, [frontend.StdlibErrors] reports every check error the shared
 // analysis recorded, so a case fails with the error rather than blocking.
 //
+// A decline is for a program the builder does not lower yet. A state no
+// checked program reaches panics instead, naming what was missing, and the
+// host reports it as an internal error: a checker record the elaboration
+// gate guarantees (a callee's reference, a call's CallDefaults, a hole's
+// HoleDisplays; analysis package doc, "Elaboration"), and a graph that
+// does not lint (irRequireLint, irScalarLower's rule).
+//
+// The builder does not hold every kind to the value domain where it
+// enters: a signature refuses only a parameter or result of no kind
+// (kindInvalid), and an erased generic's shell takes parameters of a type
+// parameter's kind. So the domain guards downstream (irCallableValueKind
+// and its narrower relatives over an operand's kind) stay declines. Over
+// the corpus and the stdlib's cases no lowered value has a kind outside
+// irCallOperandKind.
+//
 // A test about how a blocked program is reported blocks on a planted
 // decline, a call to `planted_decline` that [PlantDeclineForTest] makes the
 // builder decline, never on a real gap.

@@ -206,10 +206,7 @@ func (g *gen) irOnceCellLower(decl *ast.OnceBinding, k kind, sym *ir.Symbol, nam
 		bl.b.SetTerm(ir.NewReturn(g.irNodePos(body), sh.result))
 	}
 	p := &irScalarPlan{fn: f, result: got}
-	if err := g.irLint(f); err != nil {
-		g.dc.note("a `once` initializer graph that does not lint: " + err.Error())
-		return kindInvalid, false
-	}
+	g.irRequireLint(f, "a `once` initializer graph")
 	g.irModule().DeclareLazyCell(sym, g.irTypeOf(k), f)
 	return p.result, true
 }
