@@ -2698,9 +2698,7 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		return kindDiverged, true
 	}
 	var val ir.Temp
-	if sig.elseless != nil {
-		val, k, ok = bl.elselessSome(body, sig.elseless)
-	} else if sig.inferResult {
+	if sig.inferResult {
 		val, k, _, ok = bl.lower(body)
 	} else {
 		val, k, _, ok = bl.lowerWant(body, sig.result)

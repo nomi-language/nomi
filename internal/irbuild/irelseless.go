@@ -8,13 +8,11 @@ import (
 
 // irElseless is the region of an `if` with no `else`, or an `else if`
 // chain with no final `else`, that the checker typed `Maybe<T>`
-// (analysis.FileAnalysis.ElselessIfs): each arm's value is wrapped in
-// `Some`, and the missing `else` writes `None`.
+// (analysis.FileAnalysis.ElselessIfs): each arm's value is the Maybe
+// itself, and the missing `else` writes `None`.
 type irElseless struct {
 	head  *ast.If
 	maybe kind
-	inner kind
-	some  *variantDef
 	none  *variantDef
 	// links are the chain's `if`s, head included: the else arm that is one
 	// continues the region, and any other nested `if` is a value of its own.
@@ -22,7 +20,7 @@ type irElseless struct {
 }
 
 // elselessType is the Maybe type the checker gave t, an `if` with no
-// `else` whose branches have a value, or nil. A pipe's `if` stage is
+// `else` whose branches are a Maybe, or nil. A pipe's `if` stage is
 // lowered from a copy of its node (irpipe.go), which splicedIfs maps back.
 func (g *gen) elselessType(t *ast.If) analysis.Type {
 	if orig, ok := g.splicedIfs[t]; ok {
@@ -39,7 +37,7 @@ func (g *gen) elselessType(t *ast.If) analysis.Type {
 const (
 	// elselessNo: t is no elseless region's head, or sig already lowers it.
 	elselessNo = iota
-	// elselessArms: each arm wraps its value, with the signature answered.
+	// elselessArms: each arm writes its Maybe, with the signature answered.
 	elselessArms
 	// elselessValue: the region's result is not a Maybe (an interface
 	// the Maybe enters, `ToHtml` in an `Html` literal's slot), so t is
@@ -73,9 +71,8 @@ func (bl *irScalarBuilder) enterElseless(t *ast.If, sig irFuncSig) (irFuncSig, i
 		bl.g.dc.note("an `if` without `else` whose value is not a Maybe here: " + maybe.nomi())
 		return sig, elselessDeclined
 	}
-	// The prelude's Maybe: Some with one payload, and None.
-	some, none := maybe.def.variant("Some"), maybe.def.variant("None")
-	es := &irElseless{head: t, maybe: maybe, inner: maybe.def.preludeArgs[0], some: some, none: none, links: map[*ast.If]bool{}}
+	// The prelude's Maybe, whose None the missing `else` writes.
+	es := &irElseless{head: t, maybe: maybe, none: maybe.def.variant("None"), links: map[*ast.If]bool{}}
 	for l := t; l != nil; {
 		es.links[l] = true
 		next, isIf := l.Else.(*ast.If)
@@ -119,26 +116,8 @@ func (bl *irScalarBuilder) elselessNone(els, exit *ir.Block, t *ast.If, es *irEl
 
 // elselessArmRegion reports whether an elseless region's arm that is the
 // region nested lowers into the region's result directly, as a link of its
-// chain does. Any other `if` or `case` is a value the arm wraps whole.
+// chain does. Any other `if` or `case` is lowered as the arm's Maybe value.
 func elselessArmRegion(nested ast.Node, es *irElseless) bool {
 	t, isIf := nested.(*ast.If)
 	return isIf && es.links[t]
-}
-
-// elselessSome lowers body, an arm of an elseless region, as the Maybe's
-// payload and wraps it in `Some`.
-func (bl *irScalarBuilder) elselessSome(body ast.Node, es *irElseless) (ir.Temp, kind, bool) {
-	val, k, _, ok := bl.lowerWant(body, es.inner)
-	if !ok {
-		return ir.NoTemp, kindInvalid, false
-	}
-	if val, k, ok = bl.coerceEmpty(body, val, k, es.inner); !ok || k != es.inner {
-		if ok {
-			bl.g.dc.note("an arm of an `if` without `else` whose kind is not the Maybe's payload: " +
-				k.nomi() + " vs " + es.inner.nomi())
-		}
-		return ir.NoTemp, kindInvalid, false
-	}
-	v, mk, _, _ := bl.variantValue(body, es.maybe.def, es.some, []ir.Temp{val}, false)
-	return v, mk, true
 }

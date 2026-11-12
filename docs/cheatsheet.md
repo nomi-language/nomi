@@ -291,14 +291,16 @@ test result: ok. 1 passed, 0 failed
   types that implement one interface join as it only where the value's type
   is written as that interface, by an annotation, a parameter or a declared
   result: `shape: Shape = if round then Circle{r: 1.0} else Square{side: 2.0}`.
-- An `if` without `else` whose branch has a value is a `Maybe`:
-  `if n > 0 then "positive"` is `Some("positive")` or `None`, and so is an
-  `else if` chain with no final `else`. A branch that is `Unit` or leaves
-  (`return`, `?`) keeps the `if` a `Unit` statement. A forgotten `else`
-  shows as `expected String, got Maybe<String>`. In an `Html` literal,
-  `${if c then Html"..."}` shows the part or nothing, and so does
-  `class='badge ${if c then "on"}'` inside a quoted value; an unquoted
-  `class=${if c then "on"}` writes the attribute or leaves it out.
+- An `if` without `else` is `Unit` or a `Maybe`. A branch that is `Unit`
+  or leaves (`return`, `?`) makes it a statement. A branch that is a `Maybe`
+  makes it that `Maybe`, `None` when no branch runs, and nothing wraps it:
+  write `if n > 0 then Some("positive")`, and `if on then Map.get(m, k)` is
+  a `Maybe<V>`. An `else if` chain with no final `else` is the same. Any
+  other branch is an error: `if n > 0 then "positive"` asks for `Some(...)`
+  or an `else`. In an `Html` literal,
+  `${if c then Some(Html"...")}` shows the part or nothing, and so does
+  `class='badge ${if c then Some("on")}'` inside a quoted value; an unquoted
+  `class=${if c then Some("on")}` writes the attribute or leaves it out.
 - There are no exceptions. A function that can fail returns `Maybe<T>`
   (`Some(v)` or `None`) or `Result<T, E>` (`Ok(v)` or `Err(e)`).
 - A postfix `?` returns an `Err` or `None` from the enclosing function, lambda
@@ -388,7 +390,7 @@ test "branching and errors"
     assert parse_age("x") == Err("not a number: x")
     assert handler() == Err(ApiError.Database(.Closed))
     assert describe(Some(12)) == "minor"
-    assert (if 41 > 18 then "adult") == Some("adult")
+    assert (if 12 > 18 then Some("adult")) == None
     assert String.to_int("7")! == 7
     assert Some(1) is Some(_)
 

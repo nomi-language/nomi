@@ -1053,18 +1053,19 @@ A plain `if`/`else` of two branches stays an `if`, and so does a chain
 whose branches run statements for their effects rather than produce a
 value.
 
-An `if` without `else` whose branch has a value is a `Maybe` of it (spec §8
-*`if`/`else`*). Write one where a `Maybe` is what the position takes, as an
-`Html` literal's slot does, which shows the branch or nothing, in element
-content and inside a quoted attribute value alike:
+An `if` without `else` whose branch is a `Maybe` is that `Maybe`, `None`
+when the condition fails (spec §8 *`if`/`else`*). Write one where a `Maybe`
+is what the position takes, as an `Html` literal's slot does, which shows
+the branch or nothing, in element content and inside a quoted attribute
+value alike:
 
 ```nomi
-Html"<p class='inbox ${if unread > 0 then "unread"}'>Inbox${if unread > 0 then Html" <b>${unread}</b>"}</p>"
+Html"<p class='inbox ${if unread > 0 then Some("unread")}'>Inbox${if unread > 0 then Some(Html" <b>${unread}</b>")}</p>"
 ```
 
 not `${if unread > 0 then ... else Html.empty()}` or `else ""`. To
 leave a whole attribute out, give it an unquoted value:
-`class=${if active then "active"}`. Where the value is used
+`class=${if active then Some("active")}`. Where the value is used
 as itself, keep the `else`: `if c then x else y`, not an `if` without
 `else` followed by `Maybe.with_default(y)`.
 

@@ -5,10 +5,10 @@ import (
 	"testing"
 )
 
-// TestVM_ElselessIf runs `if`s with no `else` whose branches have a value,
-// which are Maybes: a single branch, an `else if` chain whose first branch
-// returns, a branch that returns keeping the `if` a statement, a branch
-// that is already a Maybe and a nested `if` (no flattening), a branch whose
+// TestVM_ElselessIf runs `if`s with no `else` whose branches are Maybes,
+// which are that Maybe or `None`: a single branch, an `else if` chain whose
+// first branch returns, a branch that returns keeping the `if` a statement,
+// a lookup's Maybe and a nested `if` (nothing wraps either), a branch whose
 // dot-variant takes the expected Maybe's payload, a pattern `if`, a generic
 // body, a pipe's `if` stage, a binding, an annotation, a lambda, an
 // argument, and an `Html` literal's content and optional-attribute slots.
@@ -25,11 +25,11 @@ func TestVM_ElselessIf(t *testing.T) {
 		"None",
 		`Err("negative")`,
 		"Ok(1)",
-		"Some(Some(1))",
-		"Some(None)",
+		"Some(1)",
 		"None",
-		"Some(Some(1))",
-		"Some(None)",
+		"None",
+		"Some(1)",
+		"None",
 		"None",
 		"Some(Circle(1.0))",
 		"None",

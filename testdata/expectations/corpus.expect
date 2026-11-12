@@ -48,14 +48,14 @@ T
 C 01-foundations/if_else/if_else_test.nomi
 E 0
 N 14
-H 52f257bc0fca89d221258cf1717f42a09da8086d5b4606bda3a3f45e0ecae810
+H 5b0451cfc5b543285931a70ccd643ff2caf9c1558699fc8a28688e2d93edfa9a
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if else is an expression
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else returns Unit either way
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else is a Maybe when its branch has a value
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an else if chain without a final else is a Maybe
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else does not flatten a Maybe branch
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a Maybe if is not a statement
-T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a forgotten else is a Maybe where a value is expected
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else is its branch's Maybe
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an else if chain without a final else is its branches' Maybe
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else does not wrap a Maybe branch
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else whose branch is neither Unit nor a Maybe is an error
+T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a forgotten else names the branch's type
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else allows Unit side effects
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else allows early return branches
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: nested if expressions return branch values

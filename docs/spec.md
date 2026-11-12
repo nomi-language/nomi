@@ -4524,36 +4524,30 @@ fn main()
 end
 ```
 
-- An `if` without `else` whose branch has a value of a type `T` other than
-  `Unit` is a `Maybe<T>`: `Some` of the branch's value when the condition
-  holds, `None` when it does not. An `else if` chain with no final `else` is
-  the same: `if a then "a" else if b then "b"` is a `Maybe<String>`, `None`
-  when no branch runs, and its branches have one type as any `if`'s do.
 - An `if` without `else` is `Unit` when its branch is `Unit`, or when the
   branch leaves (`return`, `break`, a `?` that propagates, a call that never
   returns), so `if debug then log.debug("x")` and `if n < 0 then return Err(e)`
   are statements.
-- Nothing flattens: a branch that is a `Maybe<U>` makes the `if` a
-  `Maybe<Maybe<U>>`, as `if c then Map.get(m, k)` and
-  `if a then (if b then x)` are.
-- The position's expected type reaches the branch: where a `Maybe<T>` is
-  expected, the branch is checked against `T`, so
-  `shape: Maybe<Shape> = if round then .Circle(1.0)` resolves `.Circle`.
-- A forgotten `else` shows as a Maybe where the value is used. A
+- An `if` without `else` whose branch is a `Maybe<T>` is that `Maybe<T>`
+  when the condition holds, and `None` when it does not. Nothing wraps the
+  branch: `if c then Some(x)` is a `Maybe` of `x`'s type, and
+  `if on then Map.get(m, k)` is a `Maybe<V>`, not a `Maybe<Maybe<V>>`. An
+  `else if` chain with no final `else` is the same: every branch is a
+  `Maybe<T>` with the one `T`, and the chain is `None` when no branch runs.
+- Any other branch type is an error at the branch's value. A
   `fn label(n: Int) -> String` whose body is `if n > 0 then "positive"` is
-  the error `return type
-  mismatch: expected String, got Maybe<String>`, with the help ``an `if`
-  without `else` is a `Maybe`, `None` when no branch runs; add an `else` to
-  return a String``. Before a block's end, `if c then 5` is the error
-  `non-final expression has type Maybe<Int>, but only Unit results can be
-  ignored`, whose help says so too.
+  ``an `if` without `else` is `Unit` or a `Maybe`; this branch is a
+  `String`. Write `Some("positive")`, or add an `else` ``, and an editor's
+  quick fix wraps the branch in `Some(...)`.
+- The position's expected type reaches the branch: where a `Maybe<Shape>` is
+  expected, `if round then Some(.Circle(1.0))` resolves `.Circle`.
 
 ```nomi
 fn sign(n: Int) -> Maybe<String>
     if n > 0 then
-        "positive"
+        Some("positive")
     else if n < 0 then
-        "negative"
+        Some("negative")
     end
 end
 
@@ -4602,9 +4596,9 @@ end
 
 **Pattern `if`.** `if Pattern = value then ... else ...` runs the first
 branch when the value matches the pattern, with the pattern's names bound
-there only, and the `else` branch otherwise. Without `else` it is a `Maybe` of
-the branch's value, or `Unit`, as an `if` without `else` is:
-`if Some(n) = m then n + 1` is a `Maybe<Int>`.
+there only, and the `else` branch otherwise. Without `else` it is `Unit` or
+its branch's `Maybe`, as an `if` without `else` is:
+`if Some(n) = m then Some(n + 1)` is a `Maybe<Int>`.
 
 ```nomi
 fn label(maybe_name: Maybe<String>) -> String
@@ -8856,7 +8850,7 @@ A value of the wrong type is an error at the slot that says what the slot takes:
 
 In element content, a type that implements `ToHtml` renders itself, even when it is also `Display`. Std's `Maybe`, `Result`, collections and tuples are `Display`, but their text is not the value's, `Some(x)` or `[a, b]`, so element content refuses one that is not `ToHtml`: `<p>${names}</p>` with a `List<String>` is ``element content does not show a `List<String>` ``, with help to render the elements with `Html.each`. A value of a type parameter is taken as a `ToHtml`.
 
-An `if` without `else` is a `Maybe` (§8 *`if`/`else`*), so a slot shows a part of the page only when a condition holds. In a whole unquoted value a `Maybe` writes the attribute or leaves it out. In every other context it writes its value as that context writes one, or nothing for `None`, so a `Maybe`'s text, `Some(...)`, is never written:
+A slot shows a part of the page only when a condition holds by holding a `Maybe`: `${if active then Some("active")}` is `None` when `active` is false (§8 *`if`/`else`*). A fragment over several lines is wrapped by a `|> Some()` on the line after its closing `"""`. In a whole unquoted value a `Maybe` writes the attribute or leaves it out. In every other context it writes its value as that context writes one, or nothing for `None`, so a `Maybe`'s text, `Some(...)`, is never written:
 
 ```nomi
 import
@@ -8865,11 +8859,11 @@ import
 end
 
 fn inbox(unread: Int, active: Bool) -> Html
-    Html"<a class=${if active then "active"}>Inbox${if unread > 0 then Html" <b>${unread}</b>"}</a>"
+    Html"<a class=${if active then Some("active")}>Inbox${if unread > 0 then Some(Html" <b>${unread}</b>")}</a>"
 end
 
 fn badge(label: String, urgent: Bool, count: Maybe<Int>) -> Html
-    Html"<span class='badge ${if urgent then "urgent"}' data-count='${count}'>${label}</span>"
+    Html"<span class='badge ${if urgent then Some("urgent")}' data-count='${count}'>${label}</span>"
 end
 
 fn main()

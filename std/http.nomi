@@ -4173,7 +4173,7 @@ pub fn request_id(
     fn request ->
         incoming = if trust_incoming then
             Headers.get(request.headers, header)
-            |> Maybe.flat_map(fn t -> if is_request_id(t) then t)
+            |> Maybe.filter(is_request_id)
         else
             None
         end

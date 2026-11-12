@@ -5,15 +5,16 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // An `if` with no `else`, and an `else if` chain with no final `else`, is
-// `Maybe<T>` when its branches have a value of a type T other than Unit:
-// `Some` of the value of the branch that runs, or `None` when none does
-// (spec §8 *`if`/`else`*). A branch that is Unit, or that leaves (`return`,
-// `break`, a `?` that propagates, a call that never returns), keeps the
-// `if` a Unit statement. Nothing flattens: a branch that is already a
-// `Maybe<U>` makes the `if` a `Maybe<Maybe<U>>`.
+// a Unit statement when its branches are Unit or leave (`return`, `break`,
+// a `?` that propagates, a call that never returns), and the branches'
+// `Maybe<T>` when they are one: `None` when no branch runs (spec §8
+// *`if`/`else`*). Nothing wraps a branch's value. Any other branch type is
+// an error whose fix wraps the branch in `Some(...)`.
 
 // ifChainLacksElse reports whether n, followed through its `else if`
 // links, ends with no `else`.
@@ -48,13 +49,13 @@ func ifChainLinks(n *ast.If) []*ast.If {
 
 // checkElselessIf checks n, the head of a chain with no final `else`. The
 // chain's branches are checked as the branches of an `if` with an `else`
-// are, against the Maybe's payload when the position expects a Maybe and
-// against Unit otherwise, as a statement's are; their joined type T makes
-// the chain `Maybe<T>`, unless it is Unit or the branches all leave.
+// are, against the expected type when it is a Maybe and against Unit
+// otherwise, as a statement's are. Their joined type is the chain's when
+// it is a Maybe, and the chain is Unit when they are Unit or all leave.
 func (c *checker) checkElselessIf(n *ast.If, condTy, expected Type, patternInput bool, narrowSym *Symbol, narrowTy Type) Type {
 	want := Type(TypeUnit)
-	if inner := maybePayload(expected); inner != nil {
-		want = inner
+	if maybePayload(expected) != nil {
+		want = expected
 	}
 	links := ifChainLinks(n)
 	if c.elselessLinks == nil {
@@ -63,24 +64,73 @@ func (c *checker) checkElselessIf(n *ast.If, condTy, expected Type, patternInput
 	for _, l := range links {
 		c.elselessLinks[l] = true
 	}
-	bare := c.checkIfBranches(n, condTy, want, patternInput, narrowSym, narrowTy)
+	joined := c.checkIfBranches(n, condTy, want, patternInput, narrowSym, narrowTy)
 	for _, l := range links {
 		delete(c.elselessLinks, l)
 	}
-	ty := Type(TypeUnit)
-	if bare != nil && !isUnitLike(bare) && !isInfallibleLike(bare) {
-		if maybe := c.maybeOf(bare); maybe != nil {
-			ty = maybe
-			if c.fa.ElselessIfs == nil {
-				c.fa.ElselessIfs = map[*ast.If]Type{}
-			}
-			c.fa.ElselessIfs[n] = maybe
+	var ty Type = TypeUnit
+	switch {
+	case joined == nil:
+		// A branch was an error, reported already.
+		ty = nil
+	case isUnitLike(joined) || isInfallibleLike(joined):
+	case maybePayload(joined) != nil:
+		ty = joined
+		if c.fa.ElselessIfs == nil {
+			c.fa.ElselessIfs = map[*ast.If]Type{}
+		}
+		c.fa.ElselessIfs[n] = joined
+	default:
+		c.reportElselessValue(links, joined)
+		ty = nil
+		if maybePayload(expected) != nil {
+			ty = expected
 		}
 	}
 	for _, l := range links {
 		c.registerControlFlowHover(l.Line, l.Col, "if", condTy, ty, true, patternInput && l == n)
 	}
 	return ty
+}
+
+// reportElselessValue reports the first branch of links, a chain with no
+// final `else`, whose value is neither Unit nor a Maybe, or the head's when
+// no branch's own type says (joined is the branches' type). Its fix wraps
+// the branch's value in `Some(...)`.
+func (c *checker) reportElselessValue(links []*ast.If, joined Type) {
+	at, ty := tailExpr(links[0].Then), joined
+	for _, l := range links {
+		tail := tailExpr(l.Then)
+		bt := c.fa.ExprTypes[tail]
+		if tail != nil && bt != nil && !isUnitLike(bt) && !isInfallibleLike(bt) && maybePayload(bt) == nil {
+			at, ty = tail, bt
+			break
+		}
+	}
+	if at == nil {
+		at = links[0]
+	}
+	name := c.typef("%s", ty)
+	article := "a"
+	if name != "" && strings.ContainsRune("AEIOU", rune(name[0])) {
+		article = "an"
+	}
+	write := "Write `Some(...)` around it"
+	if text := format.RenderNode(at); text != "" && !strings.Contains(text, "\n") && len(text) <= 32 {
+		write = "Write `Some(" + text + ")`"
+	}
+	e := TypeError{Message: fmt.Sprintf(
+		"an `if` without `else` is `Unit` or a `Maybe`; this branch is %s `%s`. %s, or add an `else`",
+		article, name, write)}
+	e.Line, e.Col = exprStartLineCol(at)
+	if sp, ok := spanOf(at); ok {
+		e.Line, e.Col, e.EndLine, e.EndCol = sp.StartLine, sp.StartCol, sp.EndLine, sp.EndCol
+		e.Fix = &parser.Fix{Title: "Wrap in `Some(...)`", Edits: []parser.Edit{
+			{Start: parser.Pos{Line: sp.StartLine, Col: sp.StartCol}, End: parser.Pos{Line: sp.StartLine, Col: sp.StartCol}, Text: "Some("},
+			{Start: parser.Pos{Line: sp.EndLine, Col: sp.EndCol}, End: parser.Pos{Line: sp.EndLine, Col: sp.EndCol}, Text: ")"},
+		}}
+	}
+	c.report(e.WithHint("`Some(...)` makes the branch's value the `if`'s, which is `None` when no branch runs"))
 }
 
 // maybePayload is T when t is `Maybe<T>`, or nil.
@@ -103,87 +153,4 @@ func isMaybeEnum(et *EnumType) bool {
 		some, none = none, some
 	}
 	return some.Name == "Some" && some.DataType != nil && none.Name == "None" && none.DataType == nil
-}
-
-// maybeOf is `Maybe<inner>` for std's Maybe, or nil when the file reaches
-// none: std's own module scope holds it, and a file of std itself sees it
-// through its own scope.
-func (c *checker) maybeOf(inner Type) Type {
-	var et *EnumType
-	if scope := c.fa.Program().StdlibModuleScopes["maybe"]; scope != nil {
-		if sym := scope.LookupLocal("Maybe"); sym != nil {
-			et, _ = sym.Type.(*EnumType)
-		}
-	}
-	if et == nil {
-		if sym := c.lookupEnumSymByName("Maybe"); sym != nil {
-			et, _ = sym.Type.(*EnumType)
-		}
-	}
-	if et == nil || len(et.TypeParamDefs) != 1 || !isMaybeEnum(et) {
-		return nil
-	}
-	return instantiateVariantEnum(et, map[*TypeParam_]Type{et.TypeParamDefs[0]: inner})
-}
-
-// elselessIfAt is the `if` with no `else` that expr's value comes from,
-// through parentheses and a block's tail, with its Maybe type, or nil.
-func (c *checker) elselessIfAt(expr ast.Node) (*ast.If, Type) {
-	for expr != nil {
-		switch e := expr.(type) {
-		case *ast.GroupedExpr:
-			expr = e.Expr
-		case *ast.ExprStmt:
-			expr = e.Expr
-		case *ast.Block:
-			expr = tailExpr(e)
-		case *ast.If:
-			if ty, ok := c.fa.ElselessIfs[e]; ok {
-				return e, ty
-			}
-			return nil, nil
-		default:
-			return nil, nil
-		}
-	}
-	return nil, nil
-}
-
-// elselessIfHint is the help on a mismatch whose value is an `if` with no
-// `else`, a Maybe where want is expected: when want is the Maybe's payload
-// the `if` lacks its `else`, and when want is Unit the `if` was meant as a
-// statement. Otherwise it is empty. purpose says what the `else` would let
-// the value do (`return`, `pass`).
-func (c *checker) elselessIfHint(want Type, expr ast.Node, purpose string) string {
-	n, ty := c.elselessIfAt(expr)
-	if n == nil || want == nil {
-		return ""
-	}
-	inner := maybePayload(ty)
-	switch {
-	case isUnitLike(want):
-		return elselessStatementHint
-	case inner != nil && TypesEqual(resolveTypeVar(want), resolveTypeVar(inner)):
-		name := c.typef("%s", want)
-		article := "a"
-		if name != "" && strings.ContainsRune("AEIOU", rune(name[0])) {
-			article = "an"
-		}
-		return fmt.Sprintf("an `if` without `else` is a `Maybe`, `None` when no branch runs; add an `else` to %s %s %s", purpose, article, name)
-	}
-	return ""
-}
-
-// elselessStatementHint is the help on an `if` with no `else` whose branch
-// has a value where only Unit is accepted.
-const elselessStatementHint = "an `if` without `else` whose branch has a value is a `Maybe`; " +
-	"to run the branch only for its effect, bind its value to `_` inside the branch"
-
-// elselessNonFinalHint is the help on a non-final statement that is an `if`
-// with no `else` whose branch has a value, or "".
-func (c *checker) elselessNonFinalHint(expr ast.Node) string {
-	if n, _ := c.elselessIfAt(expr); n == nil {
-		return ""
-	}
-	return elselessStatementHint + ", or add an `else` and use the `if`'s value"
 }

@@ -101,7 +101,8 @@
 //
 // An `if` with no final `else` and a binding's `else` answer with the rule
 // the text does not show (hoverdoc rules.go): the `if`'s type and that it
-// is a Maybe (`Some(digits)` when `total == 0` holds) or a statement, read
+// is its branch's Maybe (`Some(digits)` when `total == 0` holds) or a
+// statement, read
 // from analysis.FileAnalysis.ElselessIfs; when the `else` runs, and whether
 // it leaves or gives a fallback for the pattern's payload, read from the
 // types the checker recorded on its paths. Each quotes the condition, value

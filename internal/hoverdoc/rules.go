@@ -176,14 +176,14 @@ func (k *keywordSite) ifRule() (context string, ok bool) {
 	if ty := k.fa.ElselessIfs[head]; ty != nil {
 		k.form = "if … then " + branch + ": " + displayValueType(ty)
 		if len(links) > 1 {
-			k.text = "An `if` chain without a final `else` is a `Maybe`: `Some` of the value of the branch that runs, `None` when no condition holds."
+			k.text = "An `if` chain without a final `else` whose branches are a `Maybe` is that `Maybe`: the value of the branch that runs, `None` when no condition holds."
 			return "maybe", true
 		}
-		some := "`Some` of the branch's value"
+		value := "the branch's value"
 		if branch != "…" {
-			some = "`Some(" + branch + ")`"
+			value = "`" + branch + "`"
 		}
-		k.text = "An `if` without `else` is a `Maybe`: " + some + " when " + cond + ", `None` when it doesn't."
+		k.text = "An `if` without `else` whose branch is a `Maybe` is that `Maybe`: " + value + " when " + cond + ", `None` when it doesn't."
 		return "maybe", true
 	}
 	k.form = "if … then " + branch

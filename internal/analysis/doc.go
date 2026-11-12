@@ -439,32 +439,32 @@
 //
 // # If without else
 //
-// An `if` with no `else`, or an `else if` chain with no final `else`, whose
-// branches have a value of a type T other than Unit is `Maybe<T>`. The
-// checker (elseless_if.go) checks the branches as an `if` with an `else`
-// does, each link returning its branches' own type, against the expected
-// Maybe's payload or, with no Maybe expected, against Unit as statements
-// are. The joined type makes the head `Maybe<T>` unless T is Unit or
-// Infallible (every branch leaves). The head, not its links, is recorded in
-// FileAnalysis.ElselessIfs with its Maybe type. A mismatch whose value is
-// such an `if` gets a help naming it (elselessIfHint) at a function's
-// result, a `return`, an annotation, an argument and a non-final statement.
+// An `if` with no `else`, or an `else if` chain with no final `else`, is
+// Unit when its branches are Unit or leave, and the branches' `Maybe<T>`
+// when they are one; nothing wraps a branch. The checker (elseless_if.go)
+// checks the branches as an `if` with an `else` does, each link returning
+// its branches' own type, against the expected type when it is a Maybe and
+// against Unit otherwise, as statements are. A joined Maybe is recorded on
+// the head, not its links, in FileAnalysis.ElselessIfs. Any other joined
+// type is an error at the first branch whose value is neither Unit nor a
+// Maybe, which names the type and carries a parser.Fix wrapping the value
+// in `Some(...)`, the language server's quick fix.
 //
 // The IR builder reads the record (internal/irbuild, irelseless.go).
 // ifRegion lowers a recorded head's arms with irFuncSig.elseless set: each
-// arm lowers its value at the payload's kind and wraps it in `Some`, the
-// missing `else` writes `None`, and an `else if` link continues the region.
-// A nested `if` or `case` in an arm is lowered as its own value and wrapped
-// whole, so a nested `if` without `else` gives `Some(None)`, not `None`.
-// Where the region's result is not a Maybe (an `Html` slot's `ToHtml`), the
-// `if` is lowered as a Maybe value that then enters the result. A pipe's
-// `if` stage is lowered from a copy of its node, which gen.splicedIfs maps
-// back to the recorded one. A test body's statement `if` discards its
-// value, so its arms stay test statements.
+// arm writes its Maybe to the result, the missing `else` writes `None`,
+// and an `else if` link continues the region. A nested `if` or `case` in
+// an arm is lowered as the arm's Maybe value. Where the region's result is
+// not a Maybe (an `Html` slot's `ToHtml`), the `if` is lowered as a Maybe
+// value that then enters the result. A pipe's `if` stage is lowered from a
+// copy of its node, which gen.splicedIfs maps back to the recorded one. A
+// test body's statement `if` discards its value, so its arms stay test
+// statements.
 //
 // `nomi fmt` strips a tail `return value` only where the value is the
 // body's: a branch of an `if` with no final `else` keeps its value returns,
-// since its value is wrapped.
+// since without them the `if` has a value only when the branches are a
+// Maybe.
 //
 // # Releasing resources
 //

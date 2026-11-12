@@ -53,8 +53,8 @@ type irFuncSig struct {
 	// `todo` or an `unreachable` traps there and reaches no exit.
 	leaves bool
 	// elseless is the `if` without `else` whose arms this region's arms
-	// are (irelseless.go): each arm's value is wrapped in `Some`, and the
-	// missing `else` writes `None`. nil for every other region.
+	// are (irelseless.go): each arm writes its Maybe, and the missing
+	// `else` writes `None`. nil for every other region.
 	elseless *irElseless
 	result   kind
 	decl     *ast.FuncDef

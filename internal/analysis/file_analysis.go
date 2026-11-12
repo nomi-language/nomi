@@ -242,10 +242,9 @@ type FileBodies struct {
 	// matches. Nil until the first record.
 	CoveringOrPatterns map[*ast.OrPattern]bool
 	// ElselessIfs maps each `if` with no `else`, or the head of an `else if`
-	// chain with no final `else`, whose branches have a value of a type T
-	// other than Unit, to its type `Maybe<T>`: a branch that runs gives
-	// `Some` of its value, and none running gives `None` (spec §8 *`if`/`else`*).
-	// The IR builder wraps each branch's value and lowers the missing
+	// chain with no final `else`, whose branches are a `Maybe<T>`, to that
+	// type: a branch that runs gives its Maybe, and none running gives
+	// `None` (spec §8 *`if`/`else`*). The IR builder lowers the missing
 	// `else` as `None`. Nil until the first record.
 	ElselessIfs map[*ast.If]Type
 	// ExprTypes maps every node the checker checked to the type it gave the

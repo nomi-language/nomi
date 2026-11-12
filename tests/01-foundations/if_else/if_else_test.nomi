@@ -17,20 +17,20 @@ test "if without else returns Unit either way"
     assert when_false == Unit
 end
 
-test "if without else is a Maybe when its branch has a value"
-    when_true = if True then 1
-    when_false = if False then 1
+test "if without else is its branch's Maybe"
+    when_true = if True then Some(1)
+    when_false = if False then Some(1)
 
     assert when_true == Some(1)
     assert when_false == None
 end
 
-test "an else if chain without a final else is a Maybe"
+test "an else if chain without a final else is its branches' Maybe"
     pick = fn n: Int ->
         if n > 0 then
-            "positive"
+            Some("positive")
         else if n < 0 then
-            "negative"
+            Some("negative")
         end
     end
 
@@ -39,15 +39,15 @@ test "an else if chain without a final else is a Maybe"
     assert pick(0) == None
 end
 
-test "if without else does not flatten a Maybe branch"
-    nested = if True then
-        if False then 1
-    end
+test "if without else does not wrap a Maybe branch"
+    scores = {"ada" => 3}
+    lookup = fn on: Bool -> if on then Map.get(scores, "ada")
 
-    assert nested == Some(None)
+    assert lookup(True) == Some(3)
+    assert lookup(False) == None
 end
 
-test "a Maybe if is not a statement"
+test "if without else whose branch is neither Unit nor a Maybe is an error"
     diagnostics = compiler.check(
         """
           fn main()
@@ -57,10 +57,13 @@ test "a Maybe if is not a statement"
         """
     )
 
-    assert test_helpers.has_diagnostic(diagnostics, "non-final expression has type Maybe<Int>")
+    assert test_helpers.has_diagnostic(
+        diagnostics,
+        "an `if` without `else` is `Unit` or a `Maybe`; this branch is an `Int`. Write `Some(1)`, or add an `else`",
+    )
 end
 
-test "a forgotten else is a Maybe where a value is expected"
+test "a forgotten else names the branch's type"
     diagnostics = compiler.check(
         """
           fn label(n: Int) -> String
@@ -71,7 +74,7 @@ test "a forgotten else is a Maybe where a value is expected"
 
     assert test_helpers.has_diagnostic(
         diagnostics,
-        "return type mismatch: expected String, got Maybe<String>",
+        "an `if` without `else` is `Unit` or a `Maybe`; this branch is a `String`. Write `Some(\"positive\")`, or add an `else`",
     )
 end
 
