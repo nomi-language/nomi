@@ -70,7 +70,7 @@ import (
 // Plain `go test` checks every core type (toType.core) under every core
 // operation (toOp.core), and one in toSample of the other cells: about
 // 3500 cells in 8 seconds. NOMI_TYPE_OPS=full checks every cell, about
-// 9600 in 25 seconds; run it before committing a change to the value
+// 11,700 in 30 seconds; run it before committing a change to the value
 // domain or a retained predicate. NOMI_TYPE_OPS_ONLY=<text> checks only the cells whose
 // name holds text, in either size. Cells run on every CPU at once and are
 // reported in order.
@@ -251,6 +251,8 @@ var toTypes = []toType{
 const (
 	toHolder = "struct Holder$P\n    f: $T\n    n: Int\nend"
 	toWrap   = "enum Wrap$P\n    Has $T\n    Empty\nend"
+	toRec    = "enum Rec$P\n    Has {f: $T, n: Int}\n    Empty\nend"
+	toDuo    = "enum Duo$P\n    Both ($T, Int)\n    Neither\nend"
 )
 
 var toOps = []toOp{
@@ -327,7 +329,32 @@ var toOps = []toOp{
 	{name: "result of tuple", body: "r: Result<($T, Int), String> = Ok(($E, 1))\nassert Ok((out, 1)) = r"},
 	{name: "lambda tuple parameter", body: "f = fn (a, _): ($T, Int) -> a\nout = f(($E, 1))"},
 	{name: "destructuring parameter", decls: "fn first_of_pair<A>((a, _): (A, Int)) -> A\n    a\nend", body: "out = first_of_pair(($E, 1))"},
-	{name: "concurrent tail", imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    t = Task.spawn(fn -> 1)\n    _ = Task.await(t)\n    $E\nend"},
+	// Patterns that compare or nest around the value, at each place a
+	// pattern stands.
+	{name: "struct variant pattern", decls: toRec, body: "r: Rec$P = .Has{f: $E, n: 1}\nout = case r\n    .Has{f:, n: 1} -> f\n    .Has{f:, n: _} -> f\n    .Empty -> $E\nend"},
+	{name: "struct variant else pattern", decls: toRec, body: "r: Rec$P = .Has{f: $E, n: 1}\nRec.Has{f: out, n: 1} = r else return Ok(Unit)"},
+	{name: "positional payload literal pattern", decls: toDuo, body: "d: Duo$P = .Both($E, 1)\nout = case d\n    .Both(x, 1) -> x\n    .Both(x, _) -> x\n    .Neither -> $E\nend"},
+	{name: "nested payload pattern", decls: toWrap, body: "w: Wrap$P = .Has($E)\nout = case Some(w)\n    Some(.Has(x)) -> x\n    _ -> $E\nend"},
+	{name: "tuple literal pattern", body: "out = case ($E, 1)\n    (x, 1) -> x\n    (x, _) -> x\nend"},
+	{name: "nested tuple pattern", body: "out = case (($E, 1), \"s\")\n    ((x, 1), \"s\") -> x\n    ((x, _), _) -> x\nend"},
+	{name: "assert tuple pattern", body: "assert (out, 1) = ($E, 1)"},
+	{name: "assert or pattern", body: "assert (out, 1) or (out, 2) = ($E, 2)"},
+	{name: "else tuple payload pattern", body: "Some((out, 1)) = Some(($E, 1)) else return Ok(Unit)"},
+	{name: "else struct pattern", decls: toHolder, body: "Holder{f: out, n: 1} = Holder{f: $E, n: 1} else return Ok(Unit)"},
+	{name: "else list pattern", body: "[_, out] = [$E, $E] else return Ok(Unit)"},
+	{name: "map pattern", body: "out = case {\"k\" => $E}\n    {\"k\" => x} -> x\n    _ -> $E\nend"},
+	{name: "map tuple value pattern", body: "{\"k\" => (out, 1)} = {\"k\" => ($E, 1)} else return Ok(Unit)"},
+	{name: "list rest pattern", body: "out = case [$E, $E, $E]\n    [x, .._rest] -> x\n    [] -> $E\nend"},
+	{name: "list middle pattern", body: "out = case [$E, $E, $E]\n    [_, ..mid, _] -> List.head(mid)!\n    _ -> $E\nend"},
+	{name: "list of tuples pattern", body: "out = case [($E, 1)]\n    [(x, 1)] -> x\n    _ -> $E\nend"},
+	{name: "vector rest pattern", body: "xs: Vector<$T> = [$E, $E]\nout = case xs\n    [x, ..] -> x\n    _ -> $E\nend"},
+	{name: "pattern if", body: "out = if Some(x) = Some($E) then x else $E"},
+	{name: "is pattern", body: "m = Some(($E, 1))\nassert m is Some((_, 1))\nout = $E"},
+	{name: "as pattern", body: "out = case Some($E)\n    Some(_) as m -> m!\n    None -> $E\nend"},
+	{name: "lambda nested pattern", body: "f = fn ((a, _), _): (($T, Int), Int) -> a\nout = f((($E, 1), 2))"},
+	{name: "destructuring parameter before default pattern", decls: "fn pick_first$P((a, _): ($T, Int), n: Int = 1) -> $T\n    if n > 0 then a else a\nend", body: "out = pick_first(($E, 1))"},
+	{name: "Iter.loop nested pattern", body: "((out, _), _) = Iter.loop((($E, 1), 0), fn ((w, k), i) -> if i > 2 then break ((w, k), i) else ((w, k), i + 1))"},
+	{name: "concurrent tail",imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    t = Task.spawn(fn -> 1)\n    _ = Task.await(t)\n    $E\nend"},
 	{name: "nested list", body: "ll = [[$E], [$E, $E]]\nout = List.head(List.head(ll)!)!"},
 	{name: "list of maybe", body: "out = List.head([Some($E), None])!!"},
 	{name: "capture", body: "f: ($T) -> ($T, Int) = &(&1, 1)\n(out, _) = f($E)"},

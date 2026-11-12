@@ -1994,6 +1994,8 @@
 16-concurrency/select_test.nomi:seconds_since	ran
 16-concurrency/select_test.nomi:send_later	ran
 16-concurrency/select_test.nomi:take_rotating	ran
+16-concurrency/self_channel_test.nomi:Msg.inspect	ran
+16-concurrency/self_channel_test.nomi:Req.inspect	ran
 16-concurrency/supervisors/app.nomi:Config.inspect	ran
 16-concurrency/supervisors/app.nomi:boot	ran
 16-concurrency/supervisors/app.nomi:boot failure	ran

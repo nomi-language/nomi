@@ -43,7 +43,9 @@ func irConcHandleKind(k kind) bool {
 // the element must end (irHandleElemEnds): Unit, a leaf, a structural
 // composite whose parts end, or a named declaration whose own handles end
 // and none of which leads back (irReachesNominalChannel). The element's
-// check then ends where those handles do.
+// check then ends where those handles do. A handle whose element does lead
+// back to a type the walk is deciding is decided before this rule, with
+// the walk's stack (irHandleOnWalk).
 func irHandleFieldKind(k kind) bool {
 	elem, owner, isChannel := channelElem(k)
 	if isChannel && owner == "" {
@@ -94,7 +96,8 @@ func irReachesNominalChannel(d *typeDef, depth int) bool {
 	if depth > 8 {
 		return true
 	}
-	visit := func(k kind) bool {
+	var visit func(k kind) bool
+	visit = func(k kind) bool {
 		elem, _, isHandle := channelElem(k)
 		if !isHandle {
 			elem, isHandle = taskElem(k)
@@ -109,6 +112,12 @@ func irReachesNominalChannel(d *typeDef, depth int) bool {
 		}
 		if k.tag == tagNamed && k.def != nil && k.def != d {
 			return irReachesNominalChannel(k.def, depth+1)
+		}
+		// A structural composite's parts: `Both (Channel<E>, Int)`.
+		for _, p := range kindParts(k) {
+			if visit(p) {
+				return true
+			}
 		}
 		return false
 	}

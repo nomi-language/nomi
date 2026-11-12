@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 728
-declared-cases 4076
+records 729
+declared-cases 4079
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3904,6 +3904,15 @@ T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a task waiting in a select is cancelled with its block
 T ok <root>/tests/16-concurrency/select_test.nomi :: rotating the arms serves both channels
 T test result: ok. 13 passed, 0 failed
+T
+C 16-concurrency/self_channel_test.nomi
+E 0
+N 3
+H 3d3410ee2bf9cc8e18f6d50d6f965d4ca59398850e19dcbad2174ac45fcd5aa8
+T ok <root>/tests/16-concurrency/self_channel_test.nomi :: a variant carries a channel of its own enum
+T ok <root>/tests/16-concurrency/self_channel_test.nomi :: a struct field holds a channel of its own struct
+T ok <root>/tests/16-concurrency/self_channel_test.nomi :: a message brings its reply channel to a task
+T test result: ok. 3 passed, 0 failed
 T
 C 16-concurrency/supervisors/app.nomi
 E 0
