@@ -4115,10 +4115,8 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 			Col:  col,
 		}
 	case "struct":
-		build := func(decoded []ast.StructFieldVal) ast.Node {
-			return &ast.StructLit{TypeName: qualifiedTypeExpr(e.Name, v.Name, line, col), Fields: decoded, Line: line, Col: col}
-		}
-		return fromJsonObjectExpr(payload(), e.Name+"."+v.Name, v.Fields, build, opts, line, col)
+		litType := func() ast.TypeExpr { return qualifiedTypeExpr(e.Name, v.Name, line, col) }
+		return fromJsonObjectExpr(payload(), e.Name+"."+v.Name, v.Fields, litType, len(e.Variants) > 1, opts, line, col)
 	case "embedded":
 		return decodeThen(v.EmbeddedTypeExpr, payload(), "__a0", "", okCall(identExpr("__a0", line, col), line, col))
 	}
@@ -4126,17 +4124,16 @@ func fromJsonVariantPayloadExpr(e *ast.EnumDef, v ast.EnumVariant, opts deriveOp
 }
 
 func fromJsonStructExpr(t *ast.StructDef, opts deriveOptions, line, col int) ast.Node {
-	build := func(decoded []ast.StructFieldVal) ast.Node {
-		return &ast.StructLit{TypeName: &ast.SimpleType{Name: t.Name, Line: line, Col: col}, Fields: decoded, Line: line, Col: col}
-	}
-	return fromJsonObjectExpr(identExpr("json", line, col), t.Name, t.Fields, build, opts, line, col)
+	litType := func() ast.TypeExpr { return &ast.SimpleType{Name: t.Name, Line: line, Col: col} }
+	return fromJsonObjectExpr(identExpr("json", line, col), t.Name, t.Fields, litType, false, opts, line, col)
 }
 
 // fromJsonObjectExpr decodes subject, a Json, as an object holding fields
-// and answers `Ok(build(decoded))`, or an Err naming the field that failed.
+// and answers `Ok(litType{...})`, or an Err naming the field that failed.
 // A derived struct decodes its whole JSON this way, and an enum's struct
-// variant its payload.
-func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructField, build func([]ast.StructFieldVal) ast.Node, opts deriveOptions, line, col int) ast.Node {
+// variant its payload (partial: the enum has other variants, so a pattern
+// of this variant needs a wildcard beside it).
+func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructField, litType func() ast.TypeExpr, partial bool, opts deriveOptions, line, col int) ast.Node {
 	objPattern := &ast.EnumPattern{
 		Variant: jsonVariant("Obj", line, col),
 		Payload: &ast.IdentPattern{Name: "fields", Line: line, Col: col},
@@ -4148,7 +4145,7 @@ func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructFi
 		Branches: []ast.CaseBranch{
 			{
 				Pattern: objPattern,
-				Body:    fromJsonStructFieldsExpr(fields, build, opts, 0, nil, line, col),
+				Body:    fromJsonStructFieldsExpr(subject, typeName, fields, litType, partial, opts, line, col),
 				Line:    line,
 				Col:     col,
 			},
@@ -4164,121 +4161,135 @@ func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructFi
 	}
 }
 
-func fromJsonStructFieldsExpr(fields []ast.StructField, build func([]ast.StructFieldVal) ast.Node, opts deriveOptions, idx int, decoded []ast.StructFieldVal, line, col int) ast.Node {
-	if idx >= len(fields) {
-		return okCall(build(decoded), line, col)
-	}
-	field := fields[idx]
-	if field.TypeAnnotation == nil {
-		// A field whose type comes from its default is refused at the
-		// field (untypedFieldDerive); the body leaves it to its default
-		// rather than name a type it does not have.
-		return fromJsonStructFieldsExpr(fields, build, opts, idx+1, decoded, line, col)
-	}
-	key := jsonFieldName(field.Name, opts)
-	jvName := "__json_" + field.Name
-	valueName := "__value_" + field.Name
-	nextDecoded := append(append([]ast.StructFieldVal{}, decoded...), ast.StructFieldVal{
-		Name:  field.Name,
-		Value: identExpr(valueName, line, col),
-		Line:  line,
-		Col:   col,
-	})
-	rest := fromJsonStructFieldsExpr(fields, build, opts, idx+1, nextDecoded, line, col)
-	decodePresent := &ast.Case{
-		Value: fromJsonCallForType(field.TypeAnnotation, identExpr(jvName, line, col), line, col),
-		Branches: []ast.CaseBranch{
-			{
-				Pattern: enumBindPattern("Ok", valueName, line, col),
-				Body:    rest,
-				Line:    line,
-				Col:     col,
-			},
-			{
-				Pattern: enumBindPattern("Err", "__err", line, col),
-				Body:    errCall(jsonShapePrepend(identExpr("__err", line, col), key, line, col), line, col),
-				Line:    line,
-				Col:     col,
-			},
-		},
-		Line: line,
-		Col:  col,
-	}
-	// A missing key asks the field's type (`F.from_missing()`): Some(v) is
-	// the field's value, as `Maybe`'s None and `Presence`'s Absent. When it
-	// answers None, a default fills the field, and without one the key is
-	// the error naming it.
-	var noValue ast.Node
-	switch {
-	case field.Default != nil:
-		// The literal leaves the field out and the struct literal's own
-		// default rule fills it. Placing field.Default here would share the
-		// declaration's node with the synthesized body: uniquifyPositions
-		// would restamp the declaration's positions into the synthesized
-		// band, and would refuse any default expression its walker does not
-		// list (`[]`, a lambda).
-		noValue = fromJsonStructFieldsExpr(fields, build, opts, idx+1, decoded, line, col)
-	default:
-		noValue = errCall(&ast.StructLit{
-			TypeName: jsonVariant("ShapeError", line, col),
-			Fields: []ast.StructFieldVal{
-				{Name: "path", Value: &ast.ListLit{Items: []ast.Node{staticString(key, line, col)}, Line: line, Col: col}, Line: line, Col: col},
-				{Name: "expected", Value: staticString(field.TypeAnnotation.TypeString(), line, col), Line: line, Col: col},
-				{Name: "got", Value: staticString("missing", line, col), Line: line, Col: col},
+// fromJsonStructFieldsExpr decodes `fields`, the object's entries, one field
+// at a time and builds the value once at the end, so the body grows by one
+// step per field:
+//
+//	case json$.decode_field<A>(fields, "a", "A")
+//	    Ok(__value_a) ->
+//	        case json$.decode_defaulted_field<B>(fields, "b")
+//	            Ok(__value_b) ->
+//	                case T{a: __value_a}
+//	                    T{b: __default_b} -> Ok(T{a: __value_a, b: case __value_b { Some(v) -> v; None -> __default_b }})
+//	                end
+//	            Err(__err) -> Err(__err)
+//	        end
+//	    Err(__err) -> Err(__err)
+//	end
+//
+// A field with no default reads its key, else `from_missing`, else the error
+// naming the key (std/json's decode_field). A defaulted field reads
+// Some(value) the same way, and None where its default fills it
+// (decode_defaulted_field). The defaults come from a literal of the
+// required fields alone, which the struct literal's own default rule
+// completes. Placing field.Default in the body would share the
+// declaration's node with the synthesized body: uniquifyPositions would
+// restamp the declaration's positions into the synthesized band, and would
+// refuse any default expression its walker does not list (`[]`, a lambda).
+func fromJsonStructFieldsExpr(subject ast.Node, typeName string, fields []ast.StructField, litType func() ast.TypeExpr, partial bool, opts deriveOptions, line, col int) ast.Node {
+	value := func(name string) ast.Node { return identExpr("__value_"+name, line, col) }
+	var requiredNames []string
+	var defaulted []ast.StructFieldVal
+	var defaults []ast.StructPatternField
+	var decoded []ast.StructField
+	for _, field := range fields {
+		if field.TypeAnnotation == nil {
+			// A field whose type comes from its default is refused at the
+			// field (untypedFieldDerive); the body leaves it to its default
+			// rather than name a type it does not have.
+			continue
+		}
+		decoded = append(decoded, field)
+		if field.Default == nil {
+			requiredNames = append(requiredNames, field.Name)
+			continue
+		}
+		defaultName := "__default_" + field.Name
+		defaults = append(defaults, ast.StructPatternField{Name: field.Name, Binding: defaultName})
+		defaulted = append(defaulted, ast.StructFieldVal{
+			Name: field.Name,
+			Value: &ast.Case{
+				Value: value(field.Name),
+				Branches: []ast.CaseBranch{
+					{Pattern: enumBindPattern("Some", "__v", line, col), Body: identExpr("__v", line, col), Line: line, Col: col},
+					{Pattern: &ast.EnumPattern{Variant: &ast.SimpleType{Name: "None", Line: line, Col: col}, Line: line, Col: col}, Body: identExpr(defaultName, line, col), Line: line, Col: col},
+				},
+				Line: line,
+				Col:  col,
 			},
 			Line: line,
 			Col:  col,
-		}, line, col)
-	}
-	missing := noValue
-	if _, anon := field.TypeAnnotation.(*ast.AnonStructType); !anon {
-		// An anonymous struct's from_missing is always None.
-		missingName := "__missing_" + field.Name
-		missingDecoded := append(append([]ast.StructFieldVal{}, decoded...), ast.StructFieldVal{
-			Name:  field.Name,
-			Value: identExpr(missingName, line, col),
-			Line:  line,
-			Col:   col,
 		})
-		missing = &ast.Case{
-			Value: fromJsonHookForType(field.TypeAnnotation, "from_missing", nil, line, col),
+	}
+	requiredFields := func() []ast.StructFieldVal {
+		out := make([]ast.StructFieldVal, len(requiredNames))
+		for i, name := range requiredNames {
+			out[i] = ast.StructFieldVal{Name: name, Value: value(name), Line: line, Col: col}
+		}
+		return out
+	}
+	var body ast.Node
+	if len(defaults) == 0 {
+		body = okCall(&ast.StructLit{TypeName: litType(), Fields: requiredFields(), Line: line, Col: col}, line, col)
+	} else {
+		branches := []ast.CaseBranch{{
+			Pattern: &ast.StructPattern{TypeName: litType(), Fields: defaults, Line: line, Col: col},
+			Body: okCall(&ast.StructLit{
+				TypeName: litType(),
+				Fields:   append(requiredFields(), defaulted...),
+				Line:     line,
+				Col:      col,
+			}, line, col),
+			Line: line,
+			Col:  col,
+		}}
+		if partial {
+			// Never taken: the subject is the variant the pattern names.
+			branches = append(branches, ast.CaseBranch{
+				Pattern: &ast.WildcardPattern{Line: line, Col: col},
+				Body:    jsonShapeErr(typeName, subject, line, col),
+				Line:    line,
+				Col:     col,
+			})
+		}
+		body = &ast.Case{
+			Value:    &ast.StructLit{TypeName: litType(), Fields: requiredFields(), Line: line, Col: col},
+			Branches: branches,
+			Line:     line,
+			Col:      col,
+		}
+	}
+	for i := len(decoded) - 1; i >= 0; i-- {
+		field := decoded[i]
+		key := jsonFieldName(field.Name, opts)
+		ta, ok := cloneTypeExpr(field.TypeAnnotation, line, col)
+		if !ok {
+			ta = &ast.SimpleType{Name: field.TypeAnnotation.TypeString(), Line: line, Col: col}
+		}
+		args := []ast.Node{identExpr("fields", line, col), staticString(key, line, col)}
+		method := "decode_defaulted_field"
+		if field.Default == nil {
+			method = "decode_field"
+			args = append(args, staticString(field.TypeAnnotation.TypeString(), line, col))
+		}
+		decode := &ast.Call{
+			Func:     fieldAccess(identExpr(jsonModuleAlias, line, col), method, line, col),
+			TypeArgs: []ast.TypeExpr{ta},
+			Args:     args,
+			Line:     line,
+			Col:      col,
+		}
+		body = &ast.Case{
+			Value: decode,
 			Branches: []ast.CaseBranch{
-				{
-					Pattern: enumBindPattern("Some", missingName, line, col),
-					Body:    fromJsonStructFieldsExpr(fields, build, opts, idx+1, missingDecoded, line, col),
-					Line:    line,
-					Col:     col,
-				},
-				{
-					Pattern: &ast.EnumPattern{Variant: &ast.SimpleType{Name: "None", Line: line, Col: col}, Line: line, Col: col},
-					Body:    noValue,
-					Line:    line,
-					Col:     col,
-				},
+				{Pattern: enumBindPattern("Ok", "__value_"+field.Name, line, col), Body: body, Line: line, Col: col},
+				{Pattern: enumBindPattern("Err", "__err", line, col), Body: errCall(identExpr("__err", line, col), line, col), Line: line, Col: col},
 			},
 			Line: line,
 			Col:  col,
 		}
 	}
-	return &ast.Case{
-		Value: mapGetCall(identExpr("fields", line, col), staticString(key, line, col), line, col),
-		Branches: []ast.CaseBranch{
-			{
-				Pattern: enumBindPattern("Some", jvName, line, col),
-				Body:    decodePresent,
-				Line:    line,
-				Col:     col,
-			},
-			{
-				Pattern: &ast.EnumPattern{Variant: &ast.SimpleType{Name: "None", Line: line, Col: col}, Line: line, Col: col},
-				Body:    missing,
-				Line:    line,
-				Col:     col,
-			},
-		},
-		Line: line,
-		Col:  col,
-	}
+	return body
 }
 
 func fromJsonDistinctStmts(t *ast.TypeDef, opts deriveOptions, line, col int) []ast.Node {

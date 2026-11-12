@@ -231,8 +231,9 @@ end
 	irTestBodyVM(t, src, 1)
 }
 
-// `derive FromJson` decodes a `Maybe<T>` field with `Maybe<T>.from_json`,
-// a call qualified by an applied generic type.
+// `derive FromJson` decodes a `Maybe<T>` field with std/json's
+// `decode_field<Maybe<T>>`, a call whose type argument is an applied
+// generic type.
 func TestNamedCallback_DeriveFromJsonMaybeField(t *testing.T) {
 	const src = `import std::json.{Json, FromJson}
 

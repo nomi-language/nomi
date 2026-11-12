@@ -506,10 +506,10 @@
 // is a template over `self` instantiated per receiver in its declaring
 // module (stdifacedefault.go). A call no written impl answers reaches it by
 // the checker's reference, by the qualifier (`Int.from_missing()`), by the
-// type argument (`FromJson.from_missing<List<Int>>()`, as a derived
-// FromJson writes it) or by the bound type of an instance's
-// `T.from_missing()` (`stdIfaceDefaultAtKind`). A program
-// block of a std interface inherits no item for such a default: its
+// type argument (`FromJson.from_missing<List<Int>>()`) or by the bound type
+// of an instance's `T.from_missing()` (`stdIfaceDefaultAtKind`), as in
+// std/json's `decode_field<T>`, which a derived FromJson calls per field.
+// A program block of a std interface inherits no item for such a default: its
 // dispatch entry, and a std type's, is a thunk that makes the direct call
 // (`stdProgThunk`, recorded by `irRecordImpls`).
 //

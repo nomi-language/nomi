@@ -288,6 +288,52 @@ pub fn shape_error_prepend(e: Json.ShapeError, segment: String) -> Json.ShapeErr
     }
 end
 
+// A derived FromJson decodes each field of a struct, or of an enum's struct
+// variant, with one call of decode_field or decode_defaulted_field, so its
+// body grows by one step per field.
+//
+// decode_field reads a field with no default: the value under key, else what
+// T reads for a missing key (`from_missing`), else the error naming key.
+// expected is the field's type as its declaration writes it.
+pub fn decode_field<T>(
+    fields: Map<String, Json>,
+    key: String,
+    expected: String,
+) -> Result<T, Json.ShapeError> where T: FromJson
+    case Map.get(fields, key)
+        Some(json) ->
+            case T.from_json(json)
+                Ok(value) -> Ok(value)
+                Err(e) -> Err(shape_error_prepend(e, key))
+            end
+
+        None ->
+            case T.from_missing()
+                Some(value) -> Ok(value)
+                None -> Err(Json.ShapeError{path: [key], expected:, got: "missing"})
+            end
+    end
+end
+
+// decode_defaulted_field reads a field with a default: Some(value) for the
+// value under key, else what T reads for a missing key, and None when the
+// default fills the field.
+pub fn decode_defaulted_field<T>(
+    fields: Map<String, Json>,
+    key: String,
+) -> Result<Maybe<T>, Json.ShapeError> where T: FromJson
+    case Map.get(fields, key)
+        Some(json) ->
+            case T.from_json(json)
+                Ok(value) -> Ok(Some(value))
+                Err(e) -> Err(shape_error_prepend(e, key))
+            end
+
+        None ->
+            Ok(T.from_missing())
+    end
+end
+
 impl Display for Json.ShapeError
     fn to_string(e: Json.ShapeError) -> String
         message = "expected ${e.expected}, got ${e.got}"

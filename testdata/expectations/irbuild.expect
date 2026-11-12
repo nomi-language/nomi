@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 381
+records 382
 declared-cases 0
 failing 86
 C assert_subject_test.nomi@dadb44e4a8cd5872
@@ -1885,6 +1885,41 @@ T     values:
 T       u.text
 T         = "ABC"
 T test result: FAILED. 0 passed, 6 failed
+T
+C control_test.nomi@f4d6c9180c86da02
+E 0
+N 0
+H 386e00694d85b5eb758d88454bcd41c0ad34f3bcf9001c926d2a9e78ab442899
+S -- control_test.nomi 683 --
+S import std::json.{Json, FromJson}
+S
+S struct User
+S   name: String
+S   age: Maybe<Int>
+S   nick: Maybe<String>
+S end
+S
+S derive FromJson for User
+S
+S fn decode(src: String) -> Result<User, String>
+S   case Json.decode(src)
+S     Ok(j) -> Result.map_err(User.from_json(j), fn e -> Json.ShapeError.to_string(e))
+S     Err(_) -> Err("bad json")
+S   end
+S end
+S
+S test "present, absent and mistyped optional fields"
+S   assert Ok(a) = decode("{\"name\": \"a\", \"age\": 3}")
+S   assert a.age == Some(3)
+S   assert a.nick == None
+S   assert Ok(b) = decode("{\"name\": \"b\", \"nick\": \"bee\"}")
+S   assert b.nick == Some("bee")
+S   assert decode("{\"name\": \"c\", \"age\": \"old\"}") == Err("age: expected Int, got string")
+S end
+S
+S
+T ok <dir>/control_test.nomi :: present, absent and mistyped optional fields
+T test result: ok. 1 passed, 0 failed
 T
 C control_test.nomi@f5d6099dd830e022
 E 1
