@@ -120,6 +120,9 @@ func DisplayText(v any) string {
 	case Opaque:
 		return x.OpaqueText()
 	}
+	if name, ok := HostTypeName(v); ok {
+		return "<" + name + ">"
+	}
 	return fmt.Sprintf("<%T>", v)
 }
 
@@ -358,6 +361,10 @@ func DebugText(v any, hook DebugHook) (string, error) {
 		// channel half (`<channel>`), a Supervisor. Its placeholder is the
 		// one its values: row prints.
 		return t.OpaqueText(), nil
+	}
+	if name, ok := HostTypeName(v); ok {
+		// A std host type's value with no `impl Debug`: the bare name.
+		return name, nil
 	}
 	return "", fmt.Errorf("Debug on an unrepresented receiver (%T)", v)
 }

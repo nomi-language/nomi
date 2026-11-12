@@ -99,6 +99,9 @@ type toType struct {
 	noEq bool
 	// shown is the type's Display text; empty means it is not Display.
 	shown string
+	// inspect is the type's Debug.inspect text; empty means want, which
+	// is Debug.inspect's when obs is empty.
+	inspect string
 	// generic runs the cell's body in `fn run<T>(seed: T)` at T = Int.
 	generic bool
 	// core puts every cell of the type in the default sample.
@@ -158,38 +161,38 @@ var toTypes = []toType{
 	{name: "anonymous struct", typ: "{a: Int, b: String}", expr: `{a: 1, b: "x"}`, want: `{a: 1, b: "x"}`, core: true, shown: "{a: 1, b: x}"},
 	{name: "tuple2", typ: "(Int, String)", expr: `(1, "a")`, want: `(1, "a")`, shown: "(1, a)", core: true},
 	{name: "tuple3", typ: "(Int, String, Bool)", expr: `(1, "a", True)`, want: `(1, "a", True)`, shown: "(1, a, True)"},
-	{name: "function", decls: toInc, typ: "(Int) -> Int", expr: "inc", obs: "Debug.inspect($v(1))", want: "2", noEq: true, core: true},
-	{name: "closure", pre: "k = 10", typ: "(Int) -> Int", expr: "(fn n: Int -> n + k)", obs: "Debug.inspect($v(1))", want: "11", noEq: true, core: true},
-	{name: "iter", typ: "Iter<Int>", expr: "[1, 2] |> Iter.map(&(&1 * 10))", obs: "Debug.inspect(Iter.to_list($v))", want: "[10, 20]", noEq: true, core: true},
+	{name: "function", inspect: "<function>", decls: toInc, typ: "(Int) -> Int", expr: "inc", obs: "Debug.inspect($v(1))", want: "2", noEq: true, core: true},
+	{name: "closure", inspect: "<function>", pre: "k = 10", typ: "(Int) -> Int", expr: "(fn n: Int -> n + k)", obs: "Debug.inspect($v(1))", want: "11", noEq: true, core: true},
+	{name: "iter", inspect: "<iter>", typ: "Iter<Int>", expr: "[1, 2] |> Iter.map(&(&1 * 10))", obs: "Debug.inspect(Iter.to_list($v))", want: "[10, 20]", noEq: true, core: true},
 	{name: "range", typ: "Range<Int>", expr: "1..4", want: "1..4", shown: "1..4"},
 	{name: "maybe int", typ: "Maybe<Int>", expr: "Some(3)", want: "Some(3)", shown: "Some(3)"},
 	{name: "maybe struct", decls: toPoint, typ: "Maybe<Point>", expr: "Some(Point{x: 1, y: 2})", want: "Some(Point{x: 1, y: 2})"},
-	{name: "maybe closure", pre: "k = 10", typ: "Maybe<(Int) -> Int>", expr: "Some((fn n: Int -> n + k))", obs: "Debug.inspect(Maybe.map($v, fn f -> f(1)))", want: "Some(11)", noEq: true},
+	{name: "maybe closure", inspect: "Some(<function>)", pre: "k = 10", typ: "Maybe<(Int) -> Int>", expr: "Some((fn n: Int -> n + k))", obs: "Debug.inspect(Maybe.map($v, fn f -> f(1)))", want: "Some(11)", noEq: true},
 	{name: "result int", typ: "Result<Int, String>", expr: "Ok(3)", want: "Ok(3)", core: true, shown: "Ok(3)"},
 	{name: "result err enum", decls: toPoint + "\n\n" + toColor, typ: "Result<Point, Color>", expr: "Err(Color.Red)", want: "Err(Red)"},
 	{name: "result unit marker", typ: "Result<Unit, ChannelClosed>", expr: "Err(ChannelClosed)", want: "Err(ChannelClosed)",
 		imports: []string{"std::channels.ChannelClosed"}},
 	{name: "list int", typ: "List<Int>", expr: "[1, 2]", want: "[1, 2]", shown: "[1, 2]", core: true},
 	{name: "list maybe", typ: "List<Maybe<Int>>", expr: "[Some(1), None]", want: "[Some(1), None]", shown: "[Some(1), None]"},
-	{name: "list fn", decls: toInc, typ: "List<(Int) -> Int>", expr: "[inc, inc]", obs: "Debug.inspect(Iter.map($v, fn f -> f(1)) |> Iter.to_list())", want: "[2, 2]", noEq: true},
-	{name: "list iter", typ: "List<Iter<Int>>", expr: "[[1, 2] |> Iter.map(&(&1 + 1))]", obs: "Debug.inspect(Iter.flatten($v))", want: "[2, 3]", noEq: true},
+	{name: "list fn", inspect: "[<function>, <function>]", decls: toInc, typ: "List<(Int) -> Int>", expr: "[inc, inc]", obs: "Debug.inspect(Iter.map($v, fn f -> f(1)) |> Iter.to_list())", want: "[2, 2]", noEq: true},
+	{name: "list iter", inspect: "[<iter>]", typ: "List<Iter<Int>>", expr: "[[1, 2] |> Iter.map(&(&1 + 1))]", obs: "Debug.inspect(Iter.flatten($v))", want: "[2, 3]", noEq: true},
 	{name: "vector string", typ: "Vector<String>", expr: `Vector["a", "b"]`, want: `Vector["a", "b"]`, shown: "Vector[a, b]"},
-	{name: "set int", typ: "Set<Int>", expr: "Set[1, 2]", obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]"},
+	{name: "set int", inspect: "Set[1, 2]", typ: "Set<Int>", expr: "Set[1, 2]", obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]"},
 	{name: "map string int", typ: "Map<String, Int>", expr: `{"a" => 1}`, want: `{"a" => 1}`, core: true, shown: "{a => 1}"},
 	{name: "map tuple key", typ: "Map<(Int, Int), String>", expr: `{(1, 2) => "x"}`, want: `{(1, 2) => "x"}`, shown: "{(1, 2) => x}"},
 	{name: "map struct value", decls: toPoint, typ: "Map<Int, Point>", expr: "{1 => Point{x: 1, y: 2}}", want: "{1 => Point{x: 1, y: 2}}"},
-	{name: "display value", typ: "Display", expr: "(7 as Display)", obs: "Display.to_string($v)", want: "7", shown: "7", core: true},
+	{name: "display value", inspect: "7", typ: "Display", expr: "(7 as Display)", obs: "Display.to_string($v)", want: "7", shown: "7", core: true},
 	{name: "type parameter", typ: "T", expr: "seed", want: "42", shown: "42", generic: true, core: true},
 	{name: "distinct", decls: "type Meters Int", typ: "Meters", expr: "Meters(3)", want: "Meters(3)", core: true},
-	{name: "channel", decls: toProbe, imports: strings.Fields(toChans), typ: "Channel<Int>", expr: "Channel.buffered<Int>(2)",
+	{name: "channel", inspect: "Channel{sender: <channel>, receiver: <channel>}", decls: toProbe, imports: strings.Fields(toChans), typ: "Channel<Int>", expr: "Channel.buffered<Int>(2)",
 		obs: "probe($v)", want: "Some(5)", noEq: true, core: true},
-	{name: "sender", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)", typ: "Sender<Int>", expr: "ch0.sender",
+	{name: "sender", inspect: "<channel>", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)", typ: "Sender<Int>", expr: "ch0.sender",
 		obs: "Debug.inspect(Sender.send($v, 6))", want: "Ok(Unit)", noEq: true},
-	{name: "instant", imports: []string{"std::instant.Instant"}, typ: "Instant", expr: "Instant.from_seconds(5)",
+	{name: "instant", inspect: "<opaque Instant>", imports: []string{"std::instant.Instant"}, typ: "Instant", expr: "Instant.from_seconds(5)",
 		obs: "Debug.inspect(Instant.to_seconds($v))", want: "5"},
 	{name: "date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date`2026-01-05`", want: "2026-01-05", shown: "2026-01-05"},
 	{name: "duration", imports: []string{"std::duration.Duration"}, typ: "Duration", expr: "Duration.seconds(2)", want: "2s", shown: "2s"},
-	{name: "struct with fn", decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend", typ: "Op", expr: "Op{f: inc}",
+	{name: "struct with fn", inspect: "Op{f: <function>}", decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend", typ: "Op", expr: "Op{f: inc}",
 		obs: "Debug.inspect($v.f(1))", want: "2", noEq: true},
 	{name: "byte", typ: "Byte", expr: "(7 as Byte)", want: "7", shown: "7"},
 	{name: "json", imports: []string{"std::json.Json"}, typ: "Json", expr: "Json.decode(\"[1]\")!", want: "[1]", shown: "[1]"},
@@ -198,11 +201,11 @@ var toTypes = []toType{
 	{name: "nested anonymous struct", typ: "{p: {q: Int}}", expr: "{p: {q: 1}}", want: "{p: {q: 1}}", shown: "{p: {q: 1}}"},
 	{name: "maybe maybe", typ: "Maybe<Maybe<Int>>", expr: "Some(Some(1))", want: "Some(Some(1))", shown: "Some(Some(1))"},
 	{name: "list unit", typ: "List<Unit>", expr: "[Unit, Unit]", want: "[Unit, Unit]"},
-	{name: "tuple with fn", decls: toInc, typ: "(Int, (Int) -> Int)", expr: "(1, inc)", obs: "Debug.inspect($v.second(1))", want: "2", noEq: true},
-	{name: "user interface value", decls: toNamed, typ: "Named", expr: "(Pt{x: 1} as Named)", obs: "Named.name($v)", want: "pt1"},
-	{name: "receiver", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)\n_ = Sender.send(ch0.sender, 4)", typ: "Receiver<Int>", expr: "ch0.receiver",
+	{name: "tuple with fn", inspect: "(1, <function>)", decls: toInc, typ: "(Int, (Int) -> Int)", expr: "(1, inc)", obs: "Debug.inspect($v.second(1))", want: "2", noEq: true},
+	{name: "user interface value", inspect: "Pt{x: 1}", decls: toNamed, typ: "Named", expr: "(Pt{x: 1} as Named)", obs: "Named.name($v)", want: "pt1"},
+	{name: "receiver", inspect: "<channel>", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)\n_ = Sender.send(ch0.sender, 4)", typ: "Receiver<Int>", expr: "ch0.receiver",
 		obs: "Debug.inspect(Receiver.receive($v))", want: "Some(4)", noEq: true},
-	{name: "reader", imports: []string{"std::io.Reader"}, typ: "Reader", expr: `Reader.from_text("x")`,
+	{name: "reader", inspect: "Reader", imports: []string{"std::io.Reader"}, typ: "Reader", expr: `Reader.from_text("x")`,
 		obs: "Debug.inspect(Reader.read_all_text($v))", want: `Ok("x")`, noEq: true},
 }
 
@@ -239,6 +242,7 @@ var toOps = []toOp{
 	{name: "equality in maybe", body: "assert Some($E) == Some($E)\nout = $E", needs: needEq},
 	{name: "hash", body: "assert Hashable.hash($E) == Hashable.hash($E)\nout = $E", needs: needEq},
 	{name: "interpolation", body: "s = \"<${$E}>\"\nassert s == \"<$S>\"\nout = $E", needs: needDisplay, core: true},
+	{name: "inspect", body: "assert Debug.inspect($E) == \"$I\"\nassert Debug.inspect([$E]) == \"[$I]\"\nout = $E", core: true},
 	{name: "display to_string", body: "assert Display.to_string($E) == \"$S\"\nout = $E", needs: needDisplay},
 	{name: "generic identity", decls: "fn ident<A>(x: A) -> A\n    x\nend", body: "out = ident($E)", core: true},
 	{name: "generic list", decls: "fn first_of<A>(xs: List<A>) -> A\n    List.head(xs)!\nend", body: "out = first_of([$E])"},
@@ -290,7 +294,13 @@ func toFill(s string, t *toType) string {
 	if t.generic {
 		p = "<T>"
 	}
-	return strings.NewReplacer("$E", t.expr, "$T", t.typ, "$P", p, "$S", t.shown).Replace(s)
+	inspect := t.inspect
+	if inspect == "" {
+		inspect = t.want
+	}
+	// $I is the inspect text as the body of a String literal.
+	lit := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(inspect)
+	return strings.NewReplacer("$E", t.expr, "$T", t.typ, "$P", p, "$S", t.shown, "$I", lit).Replace(s)
 }
 
 func toIndent(s, by string) string {
