@@ -1790,6 +1790,7 @@
 15-app-and-defer/context_module_values/other.nomi:Token.inspect	ran
 15-app-and-defer/context_module_values/other.nomi:make	ran
 15-app-and-defer/context_module_values/other.nomi:stored	ran
+15-app-and-defer/context_values_test.nomi:Keys.inspect	ran
 15-app-and-defer/context_values_test.nomi:Marker.inspect	ran
 15-app-and-defer/context_values_test.nomi:TraceId.inspect	ran
 15-app-and-defer/context_values_test.nomi:accepts_marker	ran

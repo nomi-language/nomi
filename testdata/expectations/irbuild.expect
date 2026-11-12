@@ -9249,13 +9249,14 @@ T ok <dir>/pipes_test.nomi :: pipes into dispatch functions preserve interface d
 T ok <dir>/pipes_test.nomi :: tap stages run a function by name and pass the value on
 T test result: ok. 5 passed, 0 failed
 T
-C tests/15-app-and-defer/context_values_test.nomi@6fb3ca3b00e2c179
+C tests/15-app-and-defer/context_values_test.nomi@587f0316ae8323ef
 E 0
 N 0
-H 7b38c494521c8679b3aafa81fc0e6aafe69c42d8b938152cc38824615455ef82
+H 26327c0eeae26f152d41c62c3cfb2484bdd241dcfa1fe5ab48d0d06372a4458c
 T ok <dir>/context_values_test.nomi :: context values are keyed by their Nomi type
 T ok <dir>/context_values_test.nomi :: type witnesses do not replace zero-sized values
-T test result: ok. 2 passed, 0 failed
+T ok <dir>/context_values_test.nomi :: a witness is a value: a field, an element, a call's result
+T test result: ok. 3 passed, 0 failed
 T
 C tests/15-app-and-defer/defer_cleanup_test.nomi@b7a647625554f336
 E 0
