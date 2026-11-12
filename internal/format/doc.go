@@ -92,7 +92,10 @@
 // `if` or a `case` is the exception: it is always in block form, so
 // `else`, `return`, `if` and `then` never share a line. A plain two-branch `if`/`else` also has a
 // 50-column limit (singleLineValueIfMaxWidth), like rustfmt's
-// single_line_if_else_max_width. A form holding a forced break (a `case`,
+// single_line_if_else_max_width, unless its `else` branch is one atom (a
+// name, a number, `""`, a variant with no payload, an empty collection):
+// `if c then Some(x) else None` is limited by the line alone, since a
+// trivial `else` only closes it. A form holding a forced break (a `case`,
 // a block of several statements, a stacked pipe) is never one line, and
 // neither is an `else if` chain. An inline `if`'s `else` branch extends as
 // far right as it can, so an inline `if` that a binary operator or a pipe

@@ -1059,11 +1059,7 @@ part only when a condition holds, give the slot an `if` whose `else` is
 `None` (spec §8 *`if`/`else`*):
 
 ```nomi
-count = if unread > 0 then
-    Some(Html" <b>${unread}</b>")
-else
-    None
-end
+count = if unread > 0 then Some(Html" <b>${unread}</b>") else None
 
 Html"<p class='inbox ${if unread > 0 then Some("unread") else None}'>Inbox${count}</p>"
 ```

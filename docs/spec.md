@@ -4607,11 +4607,7 @@ end
   `Equatable`, and two candidate interfaces give no help.
 ```nomi
 fn in_order(values: Range<Int>, descending: Bool) -> Iter<Int>
-    if descending then
-        Iter.reverse(values)
-    else
-        values
-    end
+    if descending then Iter.reverse(values) else values
 end
 ```
 
@@ -8880,11 +8876,7 @@ import
 end
 
 fn inbox(unread: Int, active: Bool) -> Html
-    count = if unread > 0 then
-        Some(Html" <b>${unread}</b>")
-    else
-        None
-    end
+    count = if unread > 0 then Some(Html" <b>${unread}</b>") else None
 
     Html"<a class=${if active then Some("active") else None}>Inbox${count}</a>"
 end

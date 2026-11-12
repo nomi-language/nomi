@@ -367,11 +367,7 @@ fn with_effect(levels: List<Level>, statement: Statement) -> List<Level>
     levels
     |> Iter.with_index()
     |> Iter.map(fn (index, level) ->
-        if index == last then
-            {..level, effects: .. + [statement]}
-        else
-            level
-        end
+        if index == last then {..level, effects: .. + [statement]} else level
     end)
     |> Iter.to_list()
 end

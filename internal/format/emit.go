@@ -1429,7 +1429,8 @@ func escapeInterpolationOpeners(s string) string {
 //     and fits; otherwise it breaks. A guard, an if with no else
 //     (`if n < 0 then return 0`), fits when it fits the line at its column.
 //     An if/else with two branches must also be at most
-//     singleLineValueIfMaxWidth (50) columns flat.
+//     singleLineValueIfMaxWidth (50) columns flat, unless its `else` branch
+//     is one atom (trivialElse), which the line alone limits.
 //     This is width-based and canonical — branch *content* doesn't matter (a
 //     call or binary op inlines when short), and how the source was typed is
 //     ignored (a short multi-line if/else collapses to one line). Inherently
@@ -1466,10 +1467,50 @@ func emitIfParens(v *ast.If, parens bool) Doc {
 // singleLineValueIfMaxWidth for an if/else with two branches. The Group
 // that renders it still checks the line, from the if's column.
 func oneLineIfMaxWidth(v *ast.If) int {
-	if v.Else == nil {
+	if v.Else == nil || trivialElse(v.Else) {
 		return defaultWidth
 	}
 	return singleLineValueIfMaxWidth
+}
+
+// trivialElse reports whether an `else` branch is one atom: a name (`None`,
+// `default`, `True`), a qualified name (`Maybe.None`), a number (`0`,
+// `-1`), the empty string, a variant with no payload (`.Empty`) or an empty
+// collection (`[]`, `{}`). Such a branch only closes the line, so the
+// 50-column limit for two branches side by side does not apply to it:
+// `if c then Some(x) else None` is limited by the line alone.
+func trivialElse(n ast.Node) bool {
+	b, ok := n.(*ast.Block)
+	if !ok || len(b.Stmts) != 1 {
+		return false
+	}
+	return trivialAtom(b.Stmts[0])
+}
+
+func trivialAtom(n ast.Node) bool {
+	switch v := n.(type) {
+	case *ast.ExprStmt:
+		return trivialAtom(v.Expr)
+	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.DotVariant:
+		return true
+	case *ast.StringLit:
+		// Only the empty string: a worded string is a second value the
+		// reader weighs against the first.
+		return v.Value == ""
+	case *ast.FieldAccess:
+		switch v.Object.(type) {
+		case *ast.Ident, *ast.TypeIdent:
+			return true
+		}
+		return false
+	case *ast.Unary:
+		return v.Op == "-" && trivialAtom(v.Right)
+	case *ast.ListLit:
+		return len(v.Items) == 0 && len(v.Spreads) == 0
+	case *ast.MapLit:
+		return len(v.Entries) == 0 && len(v.Spreads) == 0
+	}
+	return false
 }
 
 // emitWith renders the statement `with Type.field = value`. A struct

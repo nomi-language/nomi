@@ -1847,11 +1847,7 @@ impl Display for Protocols
         names = [
             if protocols.http1 then Some("HTTP1") else None,
             if protocols.http2 then Some("HTTP2") else None,
-            if protocols.unencrypted_http2 then
-                Some("UnencryptedHTTP2")
-            else
-                None
-            end,
+            if protocols.unencrypted_http2 then Some("UnencryptedHTTP2") else None,
         ]
 
         "{${names |> Iter.flat_map(fn n -> n) |> String.join(",")}}"
@@ -2323,20 +2319,12 @@ fn redirected(request: Request, response: Response) -> Result<Maybe<Request>, Er
 
     (next_method, keeps_body) = if code == 301 or code == 302 then
         (
-            if method == Method.Post then
-                Method.Get
-            else
-                method
-            end,
+            if method == Method.Post then Method.Get else method,
             False,
         )
     else if code == 303 then
         (
-            if method == Method.Get or method == Method.Head then
-                method
-            else
-                Method.Get
-            end,
+            if method == Method.Get or method == Method.Head then method else Method.Get,
             False,
         )
     else if code == 307 or code == 308 then
@@ -3629,11 +3617,7 @@ impl Origin
                     and u.fragment == None
                     and u.opaque_part == None
 
-                if bare then
-                    Ok(Origin(String.lowercase("${u.scheme}://${u.host}")))
-                else
-                    refused
-                end
+                if bare then Ok(Origin(String.lowercase("${u.scheme}://${u.host}"))) else refused
 
             Err(_) ->
                 refused
@@ -4114,11 +4098,7 @@ pub fn security_headers(handler: Handler, options: SecurityHeaders = SecurityHea
     Request
 ) -> Response
     named = [
-        if options.nosniff then
-            Some(("X-Content-Type-Options", "nosniff"))
-        else
-            None
-        end,
+        if options.nosniff then Some(("X-Content-Type-Options", "nosniff")) else None,
         options.referrer_policy |> Maybe.map(fn v -> ("Referrer-Policy", v)),
         options.frame_options |> Maybe.map(fn v -> ("X-Frame-Options", v)),
         options.strict_transport_security |> Maybe.map(fn v -> ("Strict-Transport-Security", v)),
@@ -4353,11 +4333,7 @@ fn gzip_response(response: Response, headers: Headers, body: Body) -> Response
     weak =
         Headers.values(headers, "ETag")
         |> Iter.map(fn tag ->
-            if String.starts_with(tag, "\"") then
-                "W/${tag}"
-            else
-                tag
-            end
+            if String.starts_with(tag, "\"") then "W/${tag}" else tag
         end)
         |> Iter.to_list()
 

@@ -246,11 +246,7 @@ pub fn with_smtp_server<T>(
     config = SmtpConfig{
         host:,
         port: String.to_int(port) |> Maybe.with_default(0),
-        security: if starttls then
-            Security.StartTls
-        else
-            Security.Off
-        end,
+        security: if starttls then Security.StartTls else Security.Off,
         credentials:,
         timeout: Duration.seconds(10),
         tls: client_tls,
@@ -331,16 +327,8 @@ fn converse(peer: Peer, rules: Rules)
         "EHLO" ->
             offers =
                 [
-                    if rules.tls is Some(_) and not peer.tls then
-                        ["STARTTLS"]
-                    else
-                        []
-                    end,
-                    if rules.credentials is Some(_) then
-                        ["AUTH PLAIN LOGIN"]
-                    else
-                        []
-                    end,
+                    if rules.tls is Some(_) and not peer.tls then ["STARTTLS"] else [],
+                    if rules.credentials is Some(_) then ["AUTH PLAIN LOGIN"] else [],
                     ["8BITMIME"],
                 ]
                 |> Iter.flatten()
@@ -473,11 +461,7 @@ fn read_data(peer: Peer, lines: List<String>) -> Maybe<String>
             Some(String.join(Iter.map(lines, fn l -> "${l}\r\n")))
 
         Some(line) ->
-            unstuffed = if String.starts_with(line, ".") then
-                String.drop(line, 1)
-            else
-                line
-            end
+            unstuffed = if String.starts_with(line, ".") then String.drop(line, 1) else line
 
             read_data(peer, List.concat(lines, [unstuffed]))
     end

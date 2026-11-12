@@ -747,11 +747,7 @@ fn file_name(segment: String) -> String
             or i == last and (c == '.' or c == ' ')
             or i == 0 and device
 
-        if escaped then
-            "%${String.uppercase(hex.encode(String.to_bytes(text)))}"
-        else
-            text
-        end
+        if escaped then "%${String.uppercase(hex.encode(String.to_bytes(text)))}" else text
     end)
     |> String.join("")
 end
