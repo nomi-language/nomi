@@ -700,9 +700,9 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 // whose own inputs (Unit among them) and output are representable, including
 // scalar-leaf lists, and with existentials: the VM holds an existential as the
 // concrete value, so it crosses a call, a lambda and a result as that value
-// does, and with std's payload-free markers (`ChannelClosed`).
+// does.
 func irCallableValueKind(k kind) bool {
-	if irRetainedValueKind(k) || irRetainedSeqKind(k) || irExistentialKind(k) || irStdMarkerKind(k) {
+	if irRetainedValueKind(k) || irRetainedSeqKind(k) || irExistentialKind(k) {
 		return true
 	}
 	if k.tag != tagFunc || k.comp == nil || len(k.comp.parts) == 0 {

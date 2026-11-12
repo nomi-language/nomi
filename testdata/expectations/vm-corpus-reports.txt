@@ -70,6 +70,7 @@
 08-pattern-matching/distinct_sub_patterns_test.nomi
 08-pattern-matching/map_binding_else_test.nomi
 08-pattern-matching/map_patterns_test.nomi
+08-pattern-matching/marker_patterns_test.nomi
 08-pattern-matching/maybe_result_test.nomi
 08-pattern-matching/or_patterns_test.nomi
 08-pattern-matching/try_error_conversion_test.nomi
@@ -162,6 +163,7 @@
 15-app-and-defer/release_test.nomi
 15-app-and-defer/with_overrides/with_overrides_test.nomi
 16-concurrency/actor/actor_test.nomi
+16-concurrency/channel_markers_test.nomi
 16-concurrency/jobs/jobs_test.nomi
 16-concurrency/jobs/schedules_test.nomi
 16-concurrency/message_loop/message_loop_test.nomi

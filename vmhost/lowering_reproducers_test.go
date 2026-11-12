@@ -1428,6 +1428,68 @@ fn main()
 end
 `,
 	},
+	{
+		name: "gapTupleOfMarker",
+		src: `import std::channels.ChannelClosed
+
+test "tuple"
+    t = (ChannelClosed, 1)
+    assert t.second == 1
+end
+`,
+	},
+	{
+		name: "gapRecordOfMarker",
+		src: `import std::channels.ChannelClosed
+
+test "record"
+    r = {e: ChannelClosed, n: 1}
+    assert r.n == 1
+end
+`,
+	},
+	{
+		name: "gapWithIndexOfMarkers",
+		src: `import std::channels.ChannelClosed
+
+test "with_index"
+    assert Iter.with_index([ChannelClosed]) |> Iter.count() == 1
+end
+`,
+	},
+	{
+		name: "gapZipOfMarkers",
+		src: `import std::channels.ChannelClosed
+
+test "zip"
+    assert Iter.zip([ChannelClosed], [1]) |> Iter.count() == 1
+end
+`,
+	},
+	{
+		name: "gapToSetOfMarkers",
+		src: `import std::channels.ChannelClosed
+
+test "to_set"
+    assert Iter.to_set([ChannelClosed]) |> Iter.count() == 1
+end
+`,
+	},
+	{
+		name: "gapMarkerPayloadPattern",
+		src: `import std::channels.{Channel, ChannelClosed, Sender}
+
+test "marker payload"
+    ch = Channel.buffered<Int>(1)
+    Sender.close(ch.sender)
+    n = case Sender.send(ch.sender, 1)
+        Err(ChannelClosed) -> 1
+        Ok(_) -> 0
+    end
+    assert n == 1
+end
+`,
+	},
 }
 
 // TestDeclineReproducersLower holds each of declineReproducers to the rule

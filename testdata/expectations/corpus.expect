@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 717
-declared-cases 4042
+records 719
+declared-cases 4047
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1474,6 +1474,14 @@ T ok <root>/tests/08-pattern-matching/map_patterns_test.nomi :: map patterns mat
 T ok <root>/tests/08-pattern-matching/map_patterns_test.nomi :: an asserted map pattern binds composite expression keys
 T ok <root>/tests/08-pattern-matching/map_patterns_test.nomi :: negative numeric literals can be map pattern keys
 T test result: ok. 5 passed, 0 failed
+T
+C 08-pattern-matching/marker_patterns_test.nomi
+E 0
+N 2
+H 18e4d445cac06edad3f40f4918f7e3db8b934049d79b842138ca5dd857f3db68
+T ok <root>/tests/08-pattern-matching/marker_patterns_test.nomi :: a marker payload pattern
+T ok <root>/tests/08-pattern-matching/marker_patterns_test.nomi :: a marker in a record pattern
+T test result: ok. 2 passed, 0 failed
 T
 C 08-pattern-matching/maybe_result_test.nomi
 E 0
@@ -3694,6 +3702,15 @@ E 0
 N 0
 H 0c2509cd2e409c34a39df0e469abbbd27c728dc267791bbd372ed7934b35bbf6
 T count: Ok(2)
+T
+C 16-concurrency/channel_markers_test.nomi
+E 0
+N 3
+H f913e2dbf2326ab803ca174d5ec5c0cb475173dd3b2ce9f79cfeb46452fe8d1d
+T ok <root>/tests/16-concurrency/channel_markers_test.nomi :: a marker is a tuple part and a record field
+T ok <root>/tests/16-concurrency/channel_markers_test.nomi :: markers are elements of pairs and sets
+T ok <root>/tests/16-concurrency/channel_markers_test.nomi :: a pattern names a marker payload
+T test result: ok. 3 passed, 0 failed
 T
 C 16-concurrency/concurrent_diagnostics/concurrent_diagnostics_test.nomi
 E 0
