@@ -42,7 +42,7 @@ end
 			t.Fatal(err)
 		}
 	}
-	const want = "type name 'Unit' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyUnit { ... }`)"
+	const want = "type name 'Unit' is reserved by the language and cannot be redeclared as an enum; pick a different name (e.g. `enum MyUnit`)"
 	for _, entry := range []string{"units.nomi", "units_test.nomi"} {
 		t.Run(entry, func(t *testing.T) {
 			path := filepath.Join(dir, entry)
