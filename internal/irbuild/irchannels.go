@@ -164,7 +164,10 @@ func irStdMarkerKind(k kind) bool {
 func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if bl.rowsUnrecorded(t) || namedArgNode(t.Args) != nil {
-		return no()
+		// call sends a call with a named argument to namedIntrinsicCall,
+		// which comes back with the positional form, and wraps one in an
+		// assertion subject in recordedQualCall.
+		panic("irbuild: channelCall reached with a named argument or unrecorded rows: " + owner + "." + method)
 	}
 	fn, known := channelFuncs[owner+"."+method]
 	if !known {

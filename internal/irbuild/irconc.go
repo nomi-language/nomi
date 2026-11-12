@@ -123,7 +123,11 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 		return bl.taskSpawnAll(t)
 	}
 	if namedArgNode(t.Args) != nil || len(t.Args) != 1 {
-		return no()
+		// call sends a call with a named argument to namedIntrinsicCall,
+		// which comes back with the positional form, and every std/tasks
+		// function but spawn_all takes one parameter, which the checker
+		// holds a call to.
+		panic("irbuild: taskCall reached with a named argument or another arity: Task." + method)
 	}
 	if method == "spawn" {
 		// A lambda literal or any other zero-parameter function value.

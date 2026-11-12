@@ -170,16 +170,15 @@ d	irScalarBuilder.casePatternTest | note | "a `case` enum pattern outside retain
 b	irScalarBuilder.casePatternTest | note | "a `case` literal pattern's kind: " + lk.nomi()#1	ircaseguard.go:157	-	literal-type rule: the checker rejects a literal whose type is not the subject's
 b	irScalarBuilder.casePatternTest | note | "a `case` pattern outside the retained tests"#1	ircaseguard.go:159	-	subjects outside list/nominal/map/enum/tuple kinds (Unit, Set, Range, functions) are refused earlier by the case scrutinee check, and a literal over them is a checker error
 b	irScalarBuilder.casePatternTest | false | !lok ¦¦ lk != sk#1	ircaseguard.go:161	-	guard of the two notes above: literal-type rule, or a subject kind refused earlier
-d	irScalarBuilder.channelCall | false | bl.rowsUnrecorded(t) ¦¦ namedArgNode(t.Args) != nil#1	irchannels.go:167	-	gapChannelNamedArg's reproducer (reason: a named argument) lowers now without reaching it; no other program reaching it found
-b	irScalarBuilder.channelCall | false | !known#1	irchannels.go:171	-	defensive fence: channelFuncs lists all five std/channels functions (buffered, unbuffered, send, close, receive) and the owner already resolved to std's declaration
-a	irScalarBuilder.channelCall | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:179	irbuild	
-a	irScalarBuilder.channelCall | false | result != kindUnit && !irCallableValueKind(result)#1	irchannels.go:195	irbuild	
-b	irScalarBuilder.channelCall | false | !isChannel ¦¦ got != "Channel"#1	irchannels.go:200	-	defensive fence: an explicitTypeArg constructor (buffered/unbuffered) always answers Channel<T> from std's signature
-d	irScalarBuilder.channelCtorFromTarget | false | fn.owner != "Channel" ¦¦ !wanted ¦¦ !irCallableValueKind(want)#1	irchannels.go:212	-	domain guard the value domain's entry does not imply (irbuild package doc, "Declines"): it tests a kind the checker's types project to (project, typeOf), which no entry holds, a kind built from operands (a pair, a chunk, a map), or a predicate narrower than irValueDomainKind. No program found that reaches this one
-b	irScalarBuilder.channelCtorFromTarget | false | !isChannel ¦¦ got != "Channel"#1	irchannels.go:216	-	defensive fence: channelWantedInstance answers a Channel instance for a Channel constructor
-b	irScalarBuilder.channelCtorFromTarget | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:220	-	checker enforces constructor arity
-b	irScalarBuilder.channelCtorFromTarget | false | k != kindInt#1	irchannels.go:224	-	checker types the capacity as Int (std declares capacity: Int)
-b	irScalarBuilder.channelHalf | false | f == nil ¦¦ f.boxed ¦¦ !irConcHandleKind(f.k)#1	irchannels.go:234	-	defensive fence: std Channel always has unboxed sender/receiver handle fields; the checker rejects other field names
+b	irScalarBuilder.channelCall | false | !known#1	irchannels.go:174	-	defensive fence: channelFuncs lists all five std/channels functions (buffered, unbuffered, send, close, receive) and the owner already resolved to std's declaration
+a	irScalarBuilder.channelCall | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:182	irbuild	
+a	irScalarBuilder.channelCall | false | result != kindUnit && !irCallableValueKind(result)#1	irchannels.go:198	irbuild	
+b	irScalarBuilder.channelCall | false | !isChannel ¦¦ got != "Channel"#1	irchannels.go:203	-	defensive fence: an explicitTypeArg constructor (buffered/unbuffered) always answers Channel<T> from std's signature
+d	irScalarBuilder.channelCtorFromTarget | false | fn.owner != "Channel" ¦¦ !wanted ¦¦ !irCallableValueKind(want)#1	irchannels.go:215	-	domain guard the value domain's entry does not imply (irbuild package doc, "Declines"): it tests a kind the checker's types project to (project, typeOf), which no entry holds, a kind built from operands (a pair, a chunk, a map), or a predicate narrower than irValueDomainKind. No program found that reaches this one
+b	irScalarBuilder.channelCtorFromTarget | false | !isChannel ¦¦ got != "Channel"#1	irchannels.go:219	-	defensive fence: channelWantedInstance answers a Channel instance for a Channel constructor
+b	irScalarBuilder.channelCtorFromTarget | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:223	-	checker enforces constructor arity
+b	irScalarBuilder.channelCtorFromTarget | false | k != kindInt#1	irchannels.go:227	-	checker types the capacity as Int (std declares capacity: Int)
+b	irScalarBuilder.channelHalf | false | f == nil ¦¦ f.boxed ¦¦ !irConcHandleKind(f.k)#1	irchannels.go:237	-	defensive fence: std Channel always has unboxed sender/receiver handle fields; the checker rejects other field names
 b	gen.declareCheckSite | note | "a checked literal with no check"#1	irchecked.go:83	-	the checker marks a literal checked (CheckedLiterals) only when it resolves its `check` function, which checkedLiteralCheck reads back
 b	gen.declareCheckSite | note | "a checked literal whose check does not resolve"#1	irchecked.go:88	-	a checked literal's handler resolves as the literal's own does (literalImplFor); two rival handlers are the checker's ambiguity error
 d	gen.declareCheckSite | note | "a checked literal's check: " + why#1	irchecked.go:94	-	literalCallee's why names a handler body that did not lower; its own declines are the sites
@@ -206,21 +205,20 @@ b	irScalarBuilder.concurrent | false | t.Body == nil#1	irconc.go:29	-	defensive 
 d	irScalarBuilder.concurrent | false | body == nil#1	irconc.go:34	-	an empty `concurrent { }` lowers; could not find a body irScalarBlock answers no tail for
 d	irScalarBuilder.concurrent | false | !ok ¦¦ (!irCallableValueKind(k) && k != kindUnit)#1	irconc.go:102	-	domain guard the value domain's entry does not imply (irbuild package doc, "Declines"): it tests a kind the checker's types project to (project, typeOf), which no entry holds, a kind built from operands (a pair, a chunk, a map), or a predicate narrower than irValueDomainKind. No program found that reaches this one
 d	irScalarBuilder.concurrent | false | !agree ¦¦ !child.settleConcurrentTries(tries, k)#1	irconc.go:105	-	could not find a concurrent body whose `try`/`return` kinds disagree after checking
-d	irScalarBuilder.taskCall | false | namedArgNode(t.Args) != nil ¦¦ len(t.Args) != 1#1	irconc.go:126	-	gapTaskAwaitNamedArg's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
-a	irScalarBuilder.taskCall | false | !args.ok ¦¦ fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0#1	irconc.go:133	irbuild	
-d	irScalarBuilder.taskCall | false | !built#1	irconc.go:139	-	could not find a spawn payload kind whose task handle does not build (Int, tuple, function payloads all lowered)
-b	irScalarBuilder.taskCall | false | !known ¦¦ fn.spawn#1	irconc.go:145	-	defensive fence: taskFuncs lists every std/tasks function, and spawn/spawn_all are dispatched before this point
-b	irScalarBuilder.taskCall | false | !args.ok#1	irconc.go:149	-	propagation: an argument that fails to lower records its own decline; the checker types every operand
-b	irScalarBuilder.taskCall | false | handle.tag != tagList ¦¦ handle.comp == nil#1	irconc.go:154	-	checker types await_all's argument as List<Task<U>>
-b	irScalarBuilder.taskCall | false | !isTask#1	irconc.go:160	-	checker types the operand as Task<T>
-b	irScalarBuilder.taskCall | false | result == kindInvalid#1	irconc.go:168	-	defensive fence: listKind of a payload that already has a task handle is always interned
-b	irScalarBuilder.taskSpawnAll | false | !planned ¦¦ len(t.Args) != 3#1	irconc.go:192	-	checker rejects unknown named arguments and missing ones (spawn_all has no defaults), so the placement always plans 3 args
-b	irScalarBuilder.taskSpawnAll | false | !contiguous#1	irconc.go:195	-	defensive fence: all three spawn_all parameters are required, so the slots are always contiguous (reordered named args lowered)
-d	irScalarBuilder.taskSpawnAll | false | src.tag != tagSeq ¦¦ src.comp == nil ¦¦ kinds[2] != kindInt#1	irconc.go:218	-	gapTaskSpawnAllVector's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
-b	irScalarBuilder.taskSpawnAll | false | fn.tag != tagFunc ¦¦ fn.comp == nil ¦¦ len(funcParams(fn)) != 1#1	irconc.go:222	-	Task.spawn_all's callback is `(T) -> R`; a callback of another arity is the checker's argument type error
-d	irScalarBuilder.taskSpawnAll | false | p != elem && !(irExistentialKind(p) && bl.g.irErases(p, elem))#1	irconc.go:227	-	the checker unifies the callback's parameter with the source's element; an interface parameter takes the element by erasure, and irErases fails only for a type with no lowered impl (domain guard)
-d	irScalarBuilder.taskSpawnAll | false | !built#1	irconc.go:232	-	could not find a spawn_all result kind whose task handle does not build
-b	irScalarBuilder.taskSpawnAll | false | result == kindInvalid#1	irconc.go:237	-	defensive fence: listKind of a built task handle is always interned
+a	irScalarBuilder.taskCall | false | !args.ok ¦¦ fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0#1	irconc.go:137	irbuild	
+d	irScalarBuilder.taskCall | false | !built#1	irconc.go:143	-	could not find a spawn payload kind whose task handle does not build (Int, tuple, function payloads all lowered)
+b	irScalarBuilder.taskCall | false | !known ¦¦ fn.spawn#1	irconc.go:149	-	defensive fence: taskFuncs lists every std/tasks function, and spawn/spawn_all are dispatched before this point
+b	irScalarBuilder.taskCall | false | !args.ok#1	irconc.go:153	-	propagation: an argument that fails to lower records its own decline; the checker types every operand
+b	irScalarBuilder.taskCall | false | handle.tag != tagList ¦¦ handle.comp == nil#1	irconc.go:158	-	checker types await_all's argument as List<Task<U>>
+b	irScalarBuilder.taskCall | false | !isTask#1	irconc.go:164	-	checker types the operand as Task<T>
+b	irScalarBuilder.taskCall | false | result == kindInvalid#1	irconc.go:172	-	defensive fence: listKind of a payload that already has a task handle is always interned
+b	irScalarBuilder.taskSpawnAll | false | !planned ¦¦ len(t.Args) != 3#1	irconc.go:196	-	checker rejects unknown named arguments and missing ones (spawn_all has no defaults), so the placement always plans 3 args
+b	irScalarBuilder.taskSpawnAll | false | !contiguous#1	irconc.go:199	-	defensive fence: all three spawn_all parameters are required, so the slots are always contiguous (reordered named args lowered)
+d	irScalarBuilder.taskSpawnAll | false | src.tag != tagSeq ¦¦ src.comp == nil ¦¦ kinds[2] != kindInt#1	irconc.go:222	-	gapTaskSpawnAllVector's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
+b	irScalarBuilder.taskSpawnAll | false | fn.tag != tagFunc ¦¦ fn.comp == nil ¦¦ len(funcParams(fn)) != 1#1	irconc.go:226	-	Task.spawn_all's callback is `(T) -> R`; a callback of another arity is the checker's argument type error
+d	irScalarBuilder.taskSpawnAll | false | p != elem && !(irExistentialKind(p) && bl.g.irErases(p, elem))#1	irconc.go:231	-	the checker unifies the callback's parameter with the source's element; an interface parameter takes the element by erasure, and irErases fails only for a type with no lowered impl (domain guard)
+d	irScalarBuilder.taskSpawnAll | false | !built#1	irconc.go:236	-	could not find a spawn_all result kind whose task handle does not build
+b	irScalarBuilder.taskSpawnAll | false | result == kindInvalid#1	irconc.go:241	-	defensive fence: listKind of a built task handle is always interned
 b	irScalarBuilder.containerCompare | false | !args.ok ¦¦ len(args.kinds) != 2#1	ircontainercompare.go:68	-	probe: containerCompareAny falls back to ifaceContainerCall on false
 b	irScalarBuilder.containerCompare | false | owner == "List" && !bl.untypedListPair(t, args)#1	ircontainercompare.go:71	-	probe: containerCompareAny falls back to ifaceContainerCall on false
 b	irScalarBuilder.containerCompare | false | !isVector ¦¦ !(irRetainedVectorKind(k) ¦¦ bl.g.irVectorValueKind(k))#1	ircontainercompare.go:82	-	probe: containerCompareAny falls back to ifaceContainerCall on false
@@ -236,7 +234,6 @@ a	irScalarBuilder.witnessTypeKind | false | bl.isBoundName(t.Name)#1	ircontextva
 d	irScalarBuilder.witnessTypeKind | false | !isIdent ¦¦ bl.isBoundName(id.Name)#1	ircontextvalue.go:133	-	probe: a witness that is not a type name answers false and contextValueCall reads it as a `Type<T>` value instead
 d	irScalarBuilder.witnessTypeKind | false | unguarded#1	ircontextvalue.go:144	-	probe: as the !isIdent arm, the caller tries the value route next
 b	irScalarBuilder.contextValueCall | false | len(t.Args) != 2#1	ircontextvalue.go:174	-	Context.value takes two arguments; any other count is the checker's arity error
-d	irScalarBuilder.contextValueCall | false | named#1	ircontextvalue.go:178	-	gapContextValueNamedArg's reproducer (reason: a type name in value position: TraceId) lowers now without reaching it; no other program reaching it found
 a	irScalarBuilder.contextValueCall | false | !ok ¦¦ !irContextKind(ck)#1	ircontextvalue.go:184	irbuild	propagation: the checker types the first operand Context; ok is false only when that operand declined itself
 a	irScalarBuilder.contextValueCall | note | "a Context.with_value whose value's type has no single-name identity"#1	ircontextvalue.go:193	irbuild	
 b	irScalarBuilder.contextValueCall | false | !ok#1	ircontextvalue.go:198	-	defensive fence: std/type's Type always instantiates at a witnessable kind
@@ -442,9 +439,7 @@ d	irScalarBuilder.inferredRegionValue | note | "an `if` or `case` whose value ha
 b	irScalarBuilder.namedIntrinsicCall | false | bl.g.fa == nil#1	irintrinsicnamed.go:53	-	defensive fence: the builder lowers only checked programs, which carry their analysis
 b	irScalarBuilder.namedIntrinsicCall | false | sym == nil#1	irintrinsicnamed.go:57	-	the checker records a reference for every callee (analysis package doc, "Elaboration"; TestElaborationGate)
 b	irScalarBuilder.namedIntrinsicCall | false | unguarded#1	irintrinsicnamed.go:66	-	defensive fence: a named intrinsic's declaration is a host fn or fn declaration
-d	irScalarBuilder.namedIntrinsicCall | false | p.Destructure != nil#1	irintrinsicnamed.go:71	-	no std intrinsic declares a destructuring parameter; a call with named arguments to one would need it
-b	irScalarBuilder.namedIntrinsicCall | false | !planned ¦¦ len(t.Args) != len(names)#1	irintrinsicnamed.go:77	-	argSlotPlan fails only for an unknown name, a duplicate or a missing argument, each a checker error; an intrinsic has no defaults, so every slot is written
-d	irScalarBuilder.namedIntrinsicCall | false | !contiguous#1	irintrinsicnamed.go:80	-	named arguments out of order to an intrinsic leave the slots non-contiguous only if the plan reorders evaluation; no std intrinsic call found that does
+b	irScalarBuilder.namedIntrinsicCall | false | !planned ¦¦ len(t.Args) != len(names)#1	irintrinsicnamed.go:80	-	argSlotPlan fails only for an unknown name, a duplicate or a missing argument, each a checker error; an intrinsic has no defaults, so every slot is written
 a	irScalarBuilder.iterCall | false | !args.ok ¦¦ !bl.g.iterOwns("Iter")#1	iriterbody.go:39	irbuild,vmhost	
 b	irScalarBuilder.iterCall | false | len(args.temps) != 1 ¦¦ args.kinds[0] != kindInt#1	iriterbody.go:44	-	checker types Iter.from(start: Int): one Int argument always
 a	irScalarBuilder.iterCall | false | !own#1	iriterbody.go:57	irbuild	every Iter method outside irIterOwnArity is answered earlier by stdGenericQualCall (Iter.frequencies, Iter.min, Iter.max_by lower)

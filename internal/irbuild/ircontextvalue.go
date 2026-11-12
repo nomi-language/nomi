@@ -173,10 +173,10 @@ func (bl *irScalarBuilder) contextValueCall(t *ast.Call, method string) (ir.Temp
 	if len(t.Args) != 2 {
 		return no()
 	}
-	for _, a := range t.Args {
-		if _, named := a.(*ast.NamedArg); named {
-			return no()
-		}
+	if namedArgNode(t.Args) != nil {
+		// call sends a call with a named argument to namedIntrinsicCall,
+		// which comes back with the positional form.
+		panic("irbuild: contextValueCall reached with a named argument: Context." + method)
 	}
 	a := irQualArgs{temps: make([]ir.Temp, 2), kinds: make([]kind, 2), mobile: make([]bool, 2), ok: true}
 	c, ck, _, ok := bl.lower(t.Args[0])

@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 729
-declared-cases 4079
+declared-cases 4080
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3888,8 +3888,8 @@ T nomi: background task errored (attempt 1): line 103: division by zero — retr
 T
 C 16-concurrency/select_test.nomi
 E 0
-N 13
-H 2fb63220a510e7379831b85997882e9e52111eff9f8782a65338acec653c75d3
+N 14
+H fefe4c627c5cad9891890fe029b66d87deed7d2c747c62fac98a5ed0f93c6388
 T ok <root>/tests/16-concurrency/select_test.nomi :: the first listed ready arm wins
 T ok <root>/tests/16-concurrency/select_test.nomi :: arms over channels of different element types share one result
 T ok <root>/tests/16-concurrency/select_test.nomi :: a closed channel is ready with None, a send on one with ChannelClosed
@@ -3903,7 +3903,8 @@ T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / receive_within waits out its duration
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a task waiting in a select is cancelled with its block
 T ok <root>/tests/16-concurrency/select_test.nomi :: rotating the arms serves both channels
-T test result: ok. 13 passed, 0 failed
+T ok <root>/tests/16-concurrency/select_test.nomi :: an arm takes named arguments, in any order
+T test result: ok. 14 passed, 0 failed
 T
 C 16-concurrency/self_channel_test.nomi
 E 0

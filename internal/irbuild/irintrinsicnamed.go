@@ -29,7 +29,7 @@ func (bl *irScalarBuilder) namedIntrinsic(t *ast.Call, fa *ast.FieldAccess) bool
 	case "Task":
 		// Task.spawn_all places its own arguments (taskSpawnAll).
 		return fa.Field.Name != "spawn_all"
-	case "Channel", "Sender", "Receiver":
+	case "Channel", "Sender", "Receiver", "Arm":
 		return true
 	case "Supervisor":
 		// `Supervisor.new` and `flush` are Nomi-bodied with defaults, and
@@ -68,7 +68,10 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 	names := make([]string, len(params))
 	for i, p := range params {
 		if p.Destructure != nil {
-			return no()
+			// namedIntrinsic answers only std's Task, Channel, Sender,
+			// Receiver, Arm, Supervisor, Reader and Context functions, none
+			// of which takes a destructuring parameter.
+			panic("irbuild: a named intrinsic with a destructuring parameter: " + fa.Field.Name)
 		}
 		names[i] = p.Name
 	}
@@ -77,7 +80,9 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 		return no()
 	}
 	if _, contiguous := contiguousSlots(plan); !contiguous {
-		return no()
+		// argSlotPlan gives each argument its own slot below len(names),
+		// so as many arguments as names claim every slot.
+		panic("irbuild: a full argument plan that leaves a slot unclaimed")
 	}
 	recording := bl.recording
 	bl.recording = 0
