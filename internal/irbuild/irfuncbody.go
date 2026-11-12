@@ -2628,8 +2628,7 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 			}
 			return kindDiverged, true
 		case *ast.Return:
-			if !bl.loopValue(t.Value, lp.state, lp.k) {
-				bl.g.dc.note("an Iter.loop arm's `return` without a value of the state type")
+			if !bl.loopValue(t, t.Value, lp.state, lp.k) {
 				return kindInvalid, false
 			}
 			bl.loopJump(bl.b, t, lp, lp.head)

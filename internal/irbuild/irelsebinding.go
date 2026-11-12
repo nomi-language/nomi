@@ -424,7 +424,7 @@ func (bl *irScalarBuilder) loopElsePath(arm, exit *ir.Block, body ast.Node, sig 
 		}
 		target, lp.broke = lp.exit, true
 	case *ast.Return:
-		if !bl.loopValue(s.Value, lp.state, lp.k) {
+		if !bl.loopValue(s, s.Value, lp.state, lp.k) {
 			return false
 		}
 		target = lp.head
