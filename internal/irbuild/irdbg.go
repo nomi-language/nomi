@@ -418,6 +418,23 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 		impls = impls[:n]
 	}
 	walk = func(k kind) bool {
+		if irExistentialKind(k) {
+			// An interface value inside a tuple, record or list renders as
+			// the value it holds, through every implementer's Debug, as a
+			// top-level one does (existentialDebugImpls).
+			got, ok := bl.existentialDebugImpls(k)
+			if !ok {
+				return false
+			}
+			for _, im := range got {
+				key := implKey{im.Type, im.Inst}
+				if !seen[key] {
+					seen[key] = true
+					impls = append(impls, im)
+				}
+			}
+			return true
+		}
 		if k.tag == tagFunc {
 			// A function renders as rt.FunctionInspectText wherever it
 			// sits: a tuple's part, a list's element, a map's value.
@@ -486,7 +503,9 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			// named for the renderer.
 			plan, structural := bl.distinctDebugPlan(k)
 			if plan == nil {
-				return structural
+				// std's own markers (`ChannelClosed`) have no impl here and
+				// render as their name, structurally.
+				return structural || irStdMarkerKind(k)
 			}
 			sym := plan.sym
 			if sym == nil {

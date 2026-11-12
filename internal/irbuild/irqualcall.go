@@ -1564,7 +1564,7 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 		}
 		// Only the final operand may stay unforced; inside an assertion
 		// subject it is named twice, in its row and in the call.
-		if src, k, ok = bl.coerceEmpty(a, src, k, params[slot]); !ok || k != params[slot] {
+		if src, k, ok = bl.coerceEmpty(a, src, k, params[slot]); !ok {
 			return no()
 		}
 		temps[slot], mobile[slot] = src, held

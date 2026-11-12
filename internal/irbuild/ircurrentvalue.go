@@ -156,8 +156,8 @@ func (bl *irScalarBuilder) emptyOf(at ast.Node, k kind) (ir.Temp, kind, bool, bo
 		bl.g.dc.note("a bare `..` at a missing key of kind " + k.nomi())
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	v, got, ok := bl.coerceEmpty(at, v, have, k)
-	if !ok || got != k {
+	v, _, ok := bl.coerceEmpty(at, v, have, k)
+	if !ok {
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	return v, k, false, true
@@ -245,7 +245,7 @@ func (bl *irScalarBuilder) updateEntry(value ast.Node, key, base ir.Temp, bk kin
 		if !ok {
 			return false
 		}
-		if v, k, ok = bl.coerceEmpty(value, v, k, vk); !ok || k != vk {
+		if v, k, ok = bl.coerceEmpty(value, v, k, vk); !ok {
 			return false
 		}
 		bl.b.Append(ir.NewCopy(pos, slot, v))
@@ -423,7 +423,7 @@ func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bo
 			return no()
 		}
 	}
-	if lit, lk, ok = bl.coerceEmpty(t, lit, lk, bk); !ok || lk != bk {
+	if lit, lk, ok = bl.coerceEmpty(t, lit, lk, bk); !ok {
 		return no()
 	}
 	first, second := base, lit

@@ -22,7 +22,7 @@ func (bl *irScalarBuilder) preludeWithDefaultPlan(t *ast.Call, args irQualArgs, 
 		return nil
 	}
 	payload := d.preludeArgs[0]
-	if args.kinds[1] != payload && (payload.tag == tagSeq || irExistentialKind(payload)) {
+	if args.kinds[1] != payload && (payload.tag == tagSeq || irHoldsExistential(payload)) {
 		// `Result.with_default(Err("no"), [False])` where the checker typed
 		// the payload `Iter<Bool>` from the position the call sits in: the
 		// list default is viewed as the sequence, as any source entering a

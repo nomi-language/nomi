@@ -278,6 +278,16 @@ func (bl *irScalarBuilder) iterConstructor(t *ast.Call, args irQualArgs, method 
 		return no()
 	}
 	elem := args.kinds[0]
+	if fk := args.kinds[1]; fk.tag == tagFunc && len(funcParams(fk)) == 1 && funcParams(fk)[0] != elem {
+		// `Iter.iterate((7 as Display), fn x -> x)`: the seed enters the
+		// step's parameter, an interface it implements, as an argument
+		// enters a parameter.
+		v, k, ok := bl.coerceEmpty(t.Args[0], args.temps[0], elem, funcParams(fk)[0])
+		if !ok {
+			return no()
+		}
+		args.temps[0], args.kinds[0], elem = v, k, k
+	}
 	r, signalling, ok := bl.iterSignalledCallback(args, 1, elem)
 	if !ok || r != elem {
 		return no()

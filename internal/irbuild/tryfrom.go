@@ -75,8 +75,8 @@ func irTryWidens(boundary kind, d *typeDef, carried []kind) bool {
 // (irTryWidens), the operand, a Result of kind k, already in src.
 func (bl *irScalarBuilder) wideningTry(t *ast.TryOp, operand, whole ast.Node, src ir.Temp, k kind, pure bool) (ir.Temp, kind, bool, bool) {
 	return bl.errEdgeTry(t, operand, whole, src, k, pure, func(e ir.Temp, ek, fk kind) (ir.Temp, bool) {
-		v, vk, ok := bl.coerceEmpty(t, e, ek, fk)
-		if !ok || vk != fk {
+		v, _, ok := bl.coerceEmpty(t, e, ek, fk)
+		if !ok {
 			bl.g.dc.note("a `?` whose error does not widen to the boundary's: " + ek.nomi() + " as " + fk.nomi())
 			return ir.NoTemp, false
 		}

@@ -69,8 +69,9 @@ import (
 //
 // Plain `go test` checks every core type (toType.core) under every core
 // operation (toOp.core), and one in toSample of the other cells: about
-// 1400 cells in 5 seconds. NOMI_TYPE_OPS=full checks every cell, about
-// 3400 in 10 seconds. NOMI_TYPE_OPS_ONLY=<text> checks only the cells whose
+// 3500 cells in 8 seconds. NOMI_TYPE_OPS=full checks every cell, about
+// 9600 in 25 seconds; run it before committing a change to the value
+// domain or a retained predicate. NOMI_TYPE_OPS_ONLY=<text> checks only the cells whose
 // name holds text, in either size. Cells run on every CPU at once and are
 // reported in order.
 //
@@ -227,19 +228,22 @@ var toTypes = []toType{
 		obs: "Debug.inspect(case $v\n        .Has(it) -> it |> Iter.take(1) |> Iter.to_list()\n        .Nothing -> []\n    end)", want: "[1]", noEq: true},
 	{name: "box of fn", inspect: "Bx{v: <function>}", decls: toInc + "\n\nstruct Bx<A>\n    v: A\nend", typ: "Bx<(Int) -> Int>", expr: "Bx{v: inc}", obs: "Debug.inspect($v.v(1))", want: "2", noEq: true},
 	{name: "string distinct", decls: "type Name String", typ: "Name", expr: `Name("a")`, want: `Name("a")`},
-	{name: "list distinct", decls: "type Ids List<Int>", typ: "Ids", expr: "Ids[1]", want: "Ids[1]"},
+	{name: "list distinct", decls: "type Ids List<Int>", typ: "Ids", expr: "Ids[1]", want: "Ids([1])"},
 	{name: "fn distinct", inspect: "Handler(<function>)", decls: "type Handler (Int) -> Int", typ: "Handler", expr: "Handler(fn n: Int -> n + 1)",
 		obs: "Debug.inspect(case $v\n        Handler(f) -> f(1)\n    end)", want: "2", noEq: true},
 	{name: "unit fn", inspect: "<function>", typ: "(Unit) -> Unit", expr: "(fn _: Unit -> Unit)", obs: "Debug.inspect($v(Unit))", want: "Unit", noEq: true},
 	{name: "fn of fn", inspect: "<function>", typ: "(Int) -> (Int) -> Int", expr: "(fn n: Int -> fn m: Int -> n + m)", obs: "Debug.inspect($v(1)(2))", want: "3", noEq: true},
 	{name: "fn to iter", inspect: "<function>", typ: "(Int) -> Iter<Int>", expr: "(fn n: Int -> Iter.from(n))", obs: "Debug.inspect($v(1) |> Iter.take(2) |> Iter.to_list())", want: "[1, 2]", noEq: true},
 	{name: "fn to display", inspect: "<function>", typ: "(Int) -> Display", expr: "(fn n: Int -> (n as Display))", obs: "Display.to_string($v(4))", want: "4", noEq: true},
-	{name: "list display", inspect: "[1, 2]", typ: "List<Display>", expr: "[(1 as Display), (2 as Display)]", obs: "Debug.inspect(Iter.map($v, fn d -> Display.to_string(d)) |> Iter.to_list())", want: `["1", "2"]`},
-	{name: "tuple with display", inspect: "(1, 2)", typ: "(Display, Int)", expr: "((1 as Display), 2)", obs: "Display.to_string($v.first)", want: "1"},
-	{name: "record with display", inspect: "{a: 1}", typ: "{a: Display}", expr: "{a: (1 as Display)}", obs: "Display.to_string($v.a)", want: "1"},
-	{name: "map display value", inspect: `{"a" => 1}`, typ: "Map<String, Display>", expr: `{"a" => (1 as Display)}`, obs: `Display.to_string(Map.get($v, "a")!)`, want: "1"},
+	{name: "list display", inspect: "[1, 2]", typ: "List<Display>", expr: "[(1 as Display), (2 as Display)]", obs: "Debug.inspect(Iter.map($v, fn d -> Display.to_string(d)) |> Iter.to_list())", want: `["1", "2"]`, shown: "[1, 2]"},
+	{name: "tuple with display", inspect: "(1, 2)", typ: "(Display, Int)", expr: "((1 as Display), 2)", obs: "Display.to_string($v.first)", want: "1", shown: "(1, 2)"},
+	{name: "record with display", inspect: "{a: 1}", typ: "{a: Display}", expr: "{a: (1 as Display)}", obs: "Display.to_string($v.a)", want: "1", shown: "{a: 1}"},
+	{name: "map display value", inspect: `{"a" => 1}`, typ: "Map<String, Display>", expr: `{"a" => (1 as Display)}`, obs: `Display.to_string(Map.get($v, "a")!)`, want: "1", shown: "{a => 1}"},
 	{name: "context", inspect: "<context>", typ: "Context", expr: "Context.root()", obs: "Debug.inspect(Context.deadline($v))", want: "None", noEq: true},
 	{name: "list context", inspect: "[<context>]", typ: "List<Context>", expr: "[Context.root()]", obs: "Debug.inspect(Iter.count($v))", want: "1", noEq: true},
+	{name: "derived struct", decls: "struct Dp\n    x: Int\nend\n\nderive Equatable for Dp\n\nderive Hashable for Dp", typ: "Dp", expr: "Dp{x: 1}", want: "Dp{x: 1}"},
+	{name: "hand-written equality", decls: "struct Loose\n    id: Int\n    note: String\nend\n\nimpl Equatable for Loose\n    fn equal(a: Loose, b: Loose) -> Bool\n        a.id == b.id\n    end\nend",
+		typ: "Loose", expr: `Loose{id: 1, note: "a"}`, want: `Loose{id: 1, note: "a"}`},
 	{name: "result unit", typ: "Result<Unit, String>", expr: "Ok(Unit)", want: "Ok(Unit)"},
 	{name: "result marker pair", decls: "type Mk", typ: "Result<Mk, ChannelClosed>", expr: "Ok(Mk)", want: "Ok(Mk)", imports: []string{"std::channels.ChannelClosed"}},
 }
@@ -326,7 +330,7 @@ var toOps = []toOp{
 	{name: "concurrent tail", imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    t = Task.spawn(fn -> 1)\n    _ = Task.await(t)\n    $E\nend"},
 	{name: "nested list", body: "ll = [[$E], [$E, $E]]\nout = List.head(List.head(ll)!)!"},
 	{name: "list of maybe", body: "out = List.head([Some($E), None])!!"},
-	{name: "capture", body: "f = &(&1, 1)\n(out, _) = f($E)"},
+	{name: "capture", body: "f: ($T) -> ($T, Int) = &(&1, 1)\n(out, _) = f($E)"},
 	{name: "accessor", body: "out = [($E, 1)] |> Iter.map(.first) |> Iter.to_list() |> List.head()!"},
 	// Iter stages and terminals carrying the value.
 	{name: "Iter.concat", body: "ys = Iter.concat([$E], [$E]) |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = List.head(ys)!", core: true},
@@ -358,6 +362,7 @@ var toOps = []toOp{
 	{name: "Iter.contains", body: "assert Iter.contains([$E], $E)\nout = $E", needs: needEq},
 	{name: "Iter.frequencies", body: "f = Iter.frequencies([$E, $E])\nassert Iter.count(f) == 1\nout = $E", needs: needEq},
 	{name: "inspect in tuple", body: "assert Debug.inspect(($E, 1)) == \"($I, 1)\"\nout = $E", core: true},
+	{name: "inspect bound in tuple", body: "v: $T = $E\nassert Debug.inspect((v, 1)) == \"($I, 1)\"\nout = v"},
 	{name: "inspect in record", body: "assert Debug.inspect({a: $E}) == \"{a: $I}\"\nout = $E"},
 	{name: "spawn_all", imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    ts = Task.spawn_all([1], fn _ -> $E, 1)\n    List.head(Task.await_all(ts))!\nend"},
 }
@@ -478,7 +483,7 @@ var toRules = []toRule{
 	{
 		match: func(c toCell) bool {
 			partial := strings.HasPrefix(c.t.expr, "Ok(") || strings.HasPrefix(c.t.expr, "Err(")
-			return partial && (c.op.name == "generic equatable" || c.op.name == "generic display")
+			return partial && (c.op.name == "generic equatable" || c.op.name == "generic display" || c.op.name == "Iter.contains")
 		},
 		reject: "nothing names the type its `_` stands for",
 		why:    "a bound on a type argument needs the whole type, and `Ok(3)` leaves its error type open",

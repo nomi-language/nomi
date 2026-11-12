@@ -439,8 +439,8 @@ func (bl *irScalarBuilder) literalItemsCoerced(at ast.Node, of tag, j int, items
 	want := parts[j]
 	coerced := make([]ir.Temp, len(values))
 	for i := range values {
-		v, k, ok := bl.coerceEmpty(items[i], values[i], kinds[i], want)
-		if !ok || k != want {
+		v, _, ok := bl.coerceEmpty(items[i], values[i], kinds[i], want)
+		if !ok {
 			return kindInvalid, false
 		}
 		coerced[i] = v
@@ -496,6 +496,8 @@ func (bl *irScalarBuilder) widenEmbedded(items []ast.Node, values []ir.Temp, kin
 // coerceEmpty preserves an empty collection's VM value while Go discharges
 // its element types through the native coercion routine. A value of an
 // embedded type widens into its retained `embeds` variant, as coerce does.
+//
+// When it answers ok, the kind it answers is want: a caller tests ok alone.
 func (bl *irScalarBuilder) coerceEmpty(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, kind, bool) {
 	if have == want {
 		return v, have, true

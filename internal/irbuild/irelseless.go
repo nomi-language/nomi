@@ -93,14 +93,8 @@ func (bl *irScalarBuilder) elselessAsValue(t *ast.If, sig irFuncSig) (kind, bool
 	if !ok {
 		return kindInvalid, false
 	}
-	have := k
 	if val, k, ok = bl.coerceEmpty(t, val, k, sig.result); !ok {
 		return kindInvalid, false
-	}
-	if k != sig.result {
-		// The checker accepted the Maybe entering the result, an interface
-		// it implements; coerceEmpty boxes it as that interface's value.
-		panic("elselessAsValue: an `if` without `else` of " + have.nomi() + " entered " + sig.result.nomi() + " as " + k.nomi())
 	}
 	bl.resultCopy(t, val)
 	return k, true

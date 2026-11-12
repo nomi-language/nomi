@@ -3256,8 +3256,14 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 		if v, _, how := bl.coerceRecorded(value, v, k, want); how != irNotCoerced {
 			return v, want, true
 		}
-		bl.g.dc.note("a value of kind " + k.nomi() + " held as the existential " + want.nomi())
-		return ir.NoTemp, kindInvalid, false
+		// `v: Display = (7 as Display)`: the checker recorded the
+		// coercion at the `as` operand, so the value enters the interface
+		// here as any value entering a position of it does.
+		v, _, ok = bl.coerceEmpty(value, v, k, want)
+		if !ok {
+			return ir.NoTemp, kindInvalid, false
+		}
+		return v, want, true
 	}
 	v, k, _, ok := bl.lowerWant(value, want)
 	return v, k, ok

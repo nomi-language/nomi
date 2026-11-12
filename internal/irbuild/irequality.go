@@ -239,7 +239,7 @@ func (bl *irScalarBuilder) equatableImplCall(t *ast.Binary, op ir.CompareOp, lhs
 			return ir.NoTemp, false
 		}
 	}
-	if u := irGenUnit(bl.g, og); og != bl.g && u < 0 {
+	if u := irGenUnit(bl.g, og); og != bl.g && u < 0 && !irStdProgramGen(bl.g, og) {
 		return ir.NoTemp, false
 	}
 	// Inside the impl's own `equal` this is a recursive call: on fields
@@ -251,6 +251,21 @@ func (bl *irScalarBuilder) equatableImplCall(t *ast.Binary, op ir.CompareOp, lhs
 	bl.b.Append(call)
 	bl.side(call.Dst(), irScalarSide{k: kindBool})
 	return bl.equalityNegate(t, op, call.Dst()), true
+}
+
+// irStdProgramGen reports whether og is one of the program's gens a std
+// instance g is lowered for: its symbols link by name, as a std instance's
+// calls to a program's Debug impls do.
+func irStdProgramGen(g, og *gen) bool {
+	if g.stdModule == "" || g.stdInsts == nil {
+		return false
+	}
+	for _, p := range g.stdInsts.program {
+		if p == og {
+			return true
+		}
+	}
+	return false
 }
 
 // irGenUnit is the file unit og builds, or -1.
@@ -271,6 +286,23 @@ func irGenUnit(g, og *gen) int {
 func (g *gen) equatableImplOf(k kind) (*gen, *implDef) {
 	if d := g.implsByIface["Equatable"][k]; d != nil {
 		return g, d
+	}
+	if k.def != nil && k.def.decl != nil && g.stdModule != "" && g.stdInsts != nil {
+		// A std instance at a program's type (`Iter.contains<Point>`): the
+		// impl is the program's, in one of its gens.
+		for _, og := range g.stdInsts.program {
+			if og == nil {
+				continue
+			}
+			if d := og.implsByIface["Equatable"][k]; d != nil {
+				return og, d
+			}
+			for _, d := range og.implOrder {
+				if d.ifaceName == "Equatable" && d.recv.tag == tagNamed && d.recv.def != nil && d.recv.def.decl == k.def.decl {
+					return og, d
+				}
+			}
+		}
 	}
 	if g.reg == nil || k.def == nil || k.def.decl == nil {
 		return nil, nil

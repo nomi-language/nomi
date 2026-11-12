@@ -1027,7 +1027,7 @@ func (bl *irScalarBuilder) variantFields(at ast.Node, t *ast.StructLit, d *typeD
 			src = cp.Dst()
 		}
 		src, k, ok = bl.coerceEmpty(f.Value, src, k, target.k)
-		if !ok || k != target.k {
+		if !ok {
 			return no()
 		}
 		vals[f.Name] = src

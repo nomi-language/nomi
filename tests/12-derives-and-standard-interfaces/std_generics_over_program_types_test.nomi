@@ -1,0 +1,46 @@
+// std's generic functions over a program's types and interface values: the
+// program's Equatable decides `Iter.contains`, and Debug renders an
+// interface value or a std marker wherever it sits.
+import std::channels.ChannelClosed
+
+struct Loose
+    id: Int
+    note: String
+end
+
+impl Equatable for Loose
+    fn equal(a: Loose, b: Loose) -> Bool
+        a.id == b.id
+    end
+end
+
+struct Pt
+    x: Int
+end
+
+derive Equatable for Pt
+
+type Mk
+
+test "Iter.contains compares with the program's Equatable"
+    assert Iter.contains([Loose{id: 1, note: "a"}], Loose{id: 1, note: "b"})
+    refute Iter.contains([Loose{id: 1, note: "a"}], Loose{id: 2, note: "a"})
+    assert Iter.contains([Pt{x: 1}], Pt{x: 1})
+end
+
+test "Debug of a tuple holding an interface value or a marker"
+    d: Display = (7 as Display)
+    assert Debug.inspect((d, 1)) == "(7, 1)"
+    assert Debug.inspect({a: d}) == "{a: 7}"
+    r: Result<Mk, ChannelClosed> = Err(ChannelClosed)
+    assert Debug.inspect((r, 1)) == "(Err(ChannelClosed), 1)"
+end
+
+test "an interface value inside a tuple entering a Map or a default"
+    t = ((1 as Display), 2)
+    m: Map<String, (Display, Int)> = {}
+    assert Display.to_string(Map.get(Map.put(m, "k", t), "k")!.first) == "1"
+    assert Display.to_string(Maybe.with_default(None, t).first) == "1"
+    seeds = Iter.iterate((7 as Display), fn x -> x) |> Iter.take(1) |> Iter.to_list()
+    assert Display.to_string(List.head(seeds)!) == "7"
+end

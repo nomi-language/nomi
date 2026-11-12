@@ -430,15 +430,23 @@ func (bl *irScalarBuilder) mapCallPlan(t *ast.Call, args irQualArgs, method stri
 		// A key entering an interface-valued key position (`Map.get(m, p)`
 		// for a `Map<Show, Int>`): erased or boxed as an argument is.
 		v, got, ok := bl.coerceEmpty(t.Args[1], args.temps[1], args.kinds[1], key)
-		if !ok || got != key {
+		if !ok {
 			return nil
 		}
 		args.temps[1], args.kinds[1] = v, got
 	}
 	if method == "put" && args.kinds[2] != val && !(irExistentialKind(val) && bl.g.irErases(val, args.kinds[2])) {
 		// A value entering an interface's existential value is the value
-		// itself (`Map.put(m, "b", True)` for a `Map<String, Display>`).
-		return nil
+		// itself (`Map.put(m, "b", True)` for a `Map<String, Display>`);
+		// one holding it (`(Display, Int)`) enters as an argument does.
+		if !irHoldsExistential(val) {
+			return nil
+		}
+		v, got, ok := bl.coerceEmpty(t.Args[2], args.temps[2], args.kinds[2], val)
+		if !ok {
+			return nil
+		}
+		args.temps[2], args.kinds[2] = v, got
 	}
 	if method == "get" {
 		if _, anchored := bl.g.preludeNamed("Maybe"); !anchored {

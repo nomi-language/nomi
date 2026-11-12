@@ -899,7 +899,7 @@ func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool
 		}
 	}
 	v, k, ok = bl.coerceEmpty(deflt, v, k, want)
-	if !ok || k != want {
+	if !ok {
 		return ir.NoTemp, false
 	}
 	return v, true

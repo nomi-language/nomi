@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 727
-declared-cases 4073
+records 728
+declared-cases 4076
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2533,6 +2533,15 @@ H e3cfc2c7a53b39a65946c8b06a111f7c2c1da4f9d64849e8c43ee558843185b1
 T ok <root>/tests/12-derives-and-standard-interfaces/set_debug_test.nomi :: a Set of enum values inspects each member through its Debug
 T ok <root>/tests/12-derives-and-standard-interfaces/set_debug_test.nomi :: a Set of structs inspects each member through its Debug
 T ok <root>/tests/12-derives-and-standard-interfaces/set_debug_test.nomi :: a Set of declared members nested in other values inspects
+T test result: ok. 3 passed, 0 failed
+T
+C 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi
+E 0
+N 3
+H ee040c011d38454a0c71a001c76e61d5ec3db32cb9f8fee08aa16506cc4f1735
+T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: Iter.contains compares with the program's Equatable
+T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: Debug of a tuple holding an interface value or a marker
+T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: an interface value inside a tuple entering a Map or a default
 T test result: ok. 3 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/summable_test.nomi

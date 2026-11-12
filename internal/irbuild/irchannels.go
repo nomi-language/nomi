@@ -178,9 +178,6 @@ func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Te
 			if !ok {
 				return no()
 			}
-			if got != want {
-				panic("channelCall: the checker typed " + owner + "." + method + "'s argument at its solved parameter " + want.nomi() + ", and it entered it as " + got.nomi())
-			}
 			args.temps[i], args.kinds[i] = v, got
 		}
 	}
