@@ -147,8 +147,9 @@ type checker struct {
 	modules     []string
 	aliasesDone bool
 	// keyWithoutEqualityReported holds the Set and Map types
-	// rejectKeyWithoutEquality has reported, per body (equality_domain.go).
-	keyWithoutEqualityReported map[keyWithoutEqualityReport]bool
+	// rejectKeyWithoutEquality has reported, per body, with the error's
+	// index in errors (equality_domain.go).
+	keyWithoutEqualityReported map[keyWithoutEqualityReport]int
 	// ownTypeOnces is this file's owner-level `once` bindings, private ones
 	// included, by receiver base name then binding name. Built on first use
 	// by fileTypeOnceSymbol. An owner symbol's Members holds only the public

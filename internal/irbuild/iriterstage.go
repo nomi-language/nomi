@@ -132,10 +132,9 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		}
 		return bl.iterAppend(t, ir.IterToSet, ir.IterOverSeq, k, src), k, true, true
 	case "to_vector":
+		// elem is a lowered value's, in the domain, which a Vector holds
+		// whatever it is (irRetainedValueKind's Vector arm).
 		k := bl.g.vectorKindOf(elem)
-		if !irRetainedValueKind(k) && !bl.g.irVectorValueKind(k) {
-			return no()
-		}
 		return bl.iterAppend(t, ir.IterToVector, ir.IterOverSeq, k, src), k, true, true
 	case "to_map":
 		if elem.tag != tagTuple || elem.comp == nil || len(elem.comp.parts) != 2 {
@@ -215,7 +214,7 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 		}
 		// The machine compares keys as `==` does, so an interface-valued key
 		// compares by its run-time type.
-		if key, ok := bl.iterPlainCallback(args, 1, elem); !ok || !irRetainedValueKind(key) && !irExistentialKind(key) {
+		if _, ok := bl.iterPlainCallback(args, 1, elem); !ok {
 			return no()
 		}
 		return bl.iterAppend(t, ir.IterChunkBy, ir.IterOverSeq, k, src, args.temps[1]), k, true, true

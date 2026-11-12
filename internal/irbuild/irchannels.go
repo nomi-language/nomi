@@ -21,7 +21,7 @@ import (
 // the rt channel carries whatever value it is sent.
 func irConcHandleKind(k kind) bool {
 	payload := func(p kind) bool {
-		return p == kindUnit || irRetainedValueKind(p) || (p.tag == tagFunc && irCallableValueKind(p))
+		return p == kindUnit || irCallableValueKind(p)
 	}
 	if elem, owner, isChannel := channelElem(k); isChannel {
 		return owner != "" && payload(elem)
@@ -170,8 +170,18 @@ func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Te
 		return no()
 	}
 	for i, k := range args.kinds {
-		if bl.g.project(sig.Params[i]) != k {
-			return no()
+		if want := bl.g.project(sig.Params[i]); want != k {
+			// A value entering the solved parameter: an empty literal takes
+			// its type, a concrete value its interface (`Sender.send(tx, 7
+			// as Display)` over a `Sender<Display>`).
+			v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], k, want)
+			if !ok {
+				return no()
+			}
+			if got != want {
+				panic("channelCall: the checker typed " + owner + "." + method + "'s argument at its solved parameter " + want.nomi() + ", and it entered it as " + got.nomi())
+			}
+			args.temps[i], args.kinds[i] = v, got
 		}
 	}
 	result := bl.g.project(sig.Return)

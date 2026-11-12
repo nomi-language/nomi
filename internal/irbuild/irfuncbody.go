@@ -3284,7 +3284,7 @@ func irCaseListKind(k kind) bool {
 	if irRetainedListKind(k) || irListTransportKind(k) {
 		return true
 	}
-	return k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1 && irCallableValueKind(k.comp.parts[0])
+	return k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1 && irCallOperandKind(k.comp.parts[0])
 }
 
 func irLiteralCaseKind(k kind, bl *irScalarBuilder) bool {

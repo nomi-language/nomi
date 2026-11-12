@@ -133,10 +133,6 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			// walk the view.
 			return bl.rangeKnownCount(t, src, elem)
 		}
-	case analysis.IterViewVector:
-		if !irRetainedVectorKind(sk) && !irCallableValueKind(elem) {
-			return no()
-		}
 	case analysis.IterViewMap:
 		// A Map pushes `(K, V)` pairs.
 		if !irRetainedMapKind(sk) || !irRetainedTupleKind(elem) {
@@ -144,10 +140,6 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		}
 	case analysis.IterViewSet:
 		if !irRetainedSetKind(sk) {
-			return no()
-		}
-	case analysis.IterViewList, viewSeq:
-		if !(irCallableValueKind(elem) || elem == kindUnit || irRetainedSeqKind(elem) || irExistentialKind(elem)) {
 			return no()
 		}
 	}
@@ -629,7 +621,7 @@ func (g *gen) irSeqKindOf(t analysis.Type) (kind, bool) {
 		return kindInvalid, false
 	}
 	elem := g.project(it.TypeArgs[0])
-	if !irCallableValueKind(elem) {
+	if elem != kindUnit && !irCallableValueKind(elem) {
 		return kindInvalid, false
 	}
 	return seqKindIn(g, elem), true
@@ -1048,13 +1040,11 @@ func (bl *irScalarBuilder) iterPlainView(at ast.Node, src ir.Temp, sk kind) (ir.
 	}
 	switch vs.dom {
 	case analysis.IterViewVector:
-		if irRetainedValueKind(sk) {
-			return view(ir.IterOverVector)
-		}
+		// sk is a lowered value, in the domain (inValueDomain), whatever
+		// its element: Unit, a function, an Iter.
+		return view(ir.IterOverVector)
 	case analysis.IterViewSet:
-		if irRetainedSetKind(sk) {
-			return view(ir.IterOverSet)
-		}
+		return view(ir.IterOverSet)
 	case analysis.IterViewMaybe:
 		return view(ir.IterOverMaybe)
 	case analysis.IterViewMap, analysis.IterViewRange, analysis.IterViewImpl:
@@ -1069,13 +1059,9 @@ func (bl *irScalarBuilder) iterPlainView(at ast.Node, src ir.Temp, sk kind) (ir.
 	case analysis.IterViewBytes:
 		return view(ir.IterOverBytes)
 	case viewSeq:
-		if irCallableValueKind(vs.elem) {
-			return src, vs.elem, true
-		}
+		return src, vs.elem, true
 	case analysis.IterViewList:
-		if irCallableValueKind(vs.elem) {
-			return view(ir.IterOverList)
-		}
+		return view(ir.IterOverList)
 	}
 	return ir.NoTemp, kindInvalid, false
 }

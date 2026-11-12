@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 724
-declared-cases 4057
+records 725
+declared-cases 4062
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -989,6 +989,17 @@ T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time equality uses tim
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: times sort chronologically
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time construction rejects invalid components
 T test result: ok. 6 passed, 0 failed
+T
+C 06-collections/any_value_in_a_container_test.nomi
+E 0
+N 5
+H b3b5cb43aa8b6751c068a83be8936452a31cf6bee58595b2e68cc16d32ebeae1
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: Unit in a Vector, an Iter and a zip
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: a list pattern over lists of any element
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: map values of any kind
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: channel halves in containers
+T ok <root>/tests/06-collections/any_value_in_a_container_test.nomi :: interface values in tasks and channels
+T test result: ok. 5 passed, 0 failed
 T
 C 06-collections/contains_test.nomi
 E 0

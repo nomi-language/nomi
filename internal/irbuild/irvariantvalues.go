@@ -131,7 +131,7 @@ func irRetainedEnumKindIn(d *typeDef, outer []*typeDef) bool {
 			if d.preludeOf == nil && irAcyclicValuePayload(payload, append(outer, d)) {
 				continue
 			}
-			if !userEnum && !irRetainedLeafKind(payload) && !isDecimalKind(payload) &&
+			if !userEnum && !irRetainedLeafKind(payload) && !isDecimalKind(payload) && !irHandleFieldKind(payload) &&
 				!(payload != kindEmptyVector && irRetainedVectorKind(payload)) && !(payload != kindEmptySet && irRetainedSetKind(payload)) &&
 				!(d.preludeOf != nil && irRetainedPreludePayload(payload)) && !irSelfContainerPayload(d, payload) && !irSelfTuplePayload(d, payload) && !irEnumContainerPayload(d, payload) && !(d.preludeOf == nil && (irLeafTupleKind(payload) || irStructPayload(payload) || irFlatPayload(payload))) {
 				return false
@@ -514,7 +514,7 @@ func (bl *irScalarBuilder) effectFree(t ir.Temp) bool {
 // Prelude wrappers can carry one represented user enum. Its own payloads are
 // scalar leaves, so this does not recursively admit nominal layouts.
 func irRetainedPreludePayload(k kind) bool {
-	if k == kindUnit || irRetainedRangeKind(k) || irByteValueKind(k) || isDecimalKind(k) || irHostHandleKind(k) || irStreamKind(k) || irDynamicKind(k) || irRetainedLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) || irLeafTupleKind(k) {
+	if k == kindUnit || irRetainedRangeKind(k) || irByteValueKind(k) || isDecimalKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irStreamKind(k) || irDynamicKind(k) || irRetainedLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) || irLeafTupleKind(k) {
 		return true
 	}
 	if irRetainedTupleKind(k) {
@@ -535,8 +535,8 @@ func irRetainedPreludePayload(k kind) bool {
 		// equality over the payload keep their own checks.
 		return true
 	}
-	if elem, vector := vectorElem(k); vector && k != kindEmptyVector && irCallableValueKind(elem) ||
-		k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1 && irCallableValueKind(k.comp.parts[0]) {
+	if elem, vector := vectorElem(k); vector && k != kindEmptyVector && irCallOperandKind(elem) ||
+		k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1 && irCallOperandKind(k.comp.parts[0]) {
 		// A List or Vector of any value the callable domain holds
 		// (`Maybe<Vector<Int>>`, what `Vector.get` answers over a
 		// grid; `Ok([f, g])`), as irRetainedValueKind admits one: the VM's

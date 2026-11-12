@@ -172,7 +172,7 @@ func TestDeclineSitesAreListed(t *testing.T) {
 // every impossible state an assertion.
 const (
 	maxUnclassifiedSites = 2
-	maxUndecidedSites    = 387
+	maxUndecidedSites    = 382
 )
 
 func regenerate(t *testing.T, sites []Site, old map[string]entry, coverage bool, profilesDir string) {

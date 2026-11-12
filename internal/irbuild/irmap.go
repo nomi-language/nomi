@@ -141,7 +141,11 @@ func irMapValueKind(k kind) bool {
 		irExistentialKind(k) ||
 		// Any value a key may be, a nested map among them.
 		(k != kindEmptyMap && k != kindEmptyList && irMapKeyKind(k)) ||
-		irHeldValueKind(k)
+		irHeldValueKind(k) ||
+		// Any other value the callable domain holds: a function-wrapping
+		// distinct, a record holding an Iter (`Map<String, {a: Iter<Int>}>`).
+		// A map only carries its values; what reads one checks its kind.
+		(!irEmptyCollectionKind(k) && k != kindEmptyList && irCallableValueKind(k))
 }
 
 // irHeldValueKind is a function value, an Iter, a map of such values, or a
