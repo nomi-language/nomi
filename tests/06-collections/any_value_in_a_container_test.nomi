@@ -62,6 +62,21 @@ test "channel halves in containers"
     assert Iter.count(Vector[ch.receiver]) == 1
 end
 
+struct OnUnit
+    run: (Unit) -> Unit
+end
+
+test "a field of a function over Unit"
+    h = OnUnit{run: fn _: Unit -> Unit}
+    assert h.run(Unit) == Unit
+end
+
+test "Debug of a tuple holding a List of functions"
+    f = fn n: Int -> n + 1
+    assert Debug.inspect(([f], 1)) == "([<function>], 1)"
+    assert Debug.inspect(({1 => f}, 1)) == "({1 => <function>}, 1)"
+end
+
 test "interface values in tasks and channels"
     d = concurrent
         t = Task.spawn(fn -> (7 as Display))

@@ -66,6 +66,7 @@
 07-structs-and-enums/vector_trees_test.nomi
 08-pattern-matching/as_patterns_test.nomi
 08-pattern-matching/binding_else_test.nomi
+08-pattern-matching/case_over_any_value_test.nomi
 08-pattern-matching/case_patterns_test.nomi
 08-pattern-matching/compound_patterns_test.nomi
 08-pattern-matching/distinct_sub_patterns_test.nomi

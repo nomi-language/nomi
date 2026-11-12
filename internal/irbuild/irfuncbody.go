@@ -2822,12 +2822,12 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 	var sk kind
 	if !adHoc {
 		var ok bool
+		// The scrutinee is a lowered value, of any kind in the domain: a
+		// name or `_` matches it whatever it is (a function, an Iter, an
+		// interface value, a marker), and a refutable pattern declines in
+		// casePatternTest when its test does not lower.
 		subj, sk, _, ok = bl.lower(t.Value)
-		if !ok || (sk != kindInt && sk != kindString && sk != kindBool && sk != kindUnit && !irLiteralCaseKind(sk, bl) &&
-			(!irRetainedTupleKind(sk) && !irCaseListKind(sk) && !irVectorCaseKind(sk) && !irSetCaseKind(sk) && !(sk.tag == tagNamed && irRetainedEnumKind(sk.def)) && !(sk.tag == tagMap && irRetainedMapKind(sk)) && !irNominalCaseKind(sk))) {
-			if ok {
-				bl.g.dc.note("a tail `case` scrutinee outside retained literal-pattern kinds: " + sk.nomi())
-			}
+		if !ok {
 			return kindInvalid, false
 		}
 		if !irHeldValue(bl.f, subj, bl.sides) {

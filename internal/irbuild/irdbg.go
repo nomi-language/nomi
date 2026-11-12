@@ -396,10 +396,6 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 		seen[implKey{name, inst}] = true
 		impls = append(impls, ir.DebugImpl{Type: name, Inst: inst, Fn: fn})
 	}
-	sawSeq := false
-	// sawStructural: a distinct or marker leaf renders structurally, so
-	// an empty impl list still names a whole rendering.
-	sawStructural := false
 	register := func(k kind) (bool, bool) {
 		sym, synth, ok := bl.debugImplSym(k)
 		if !ok {
@@ -422,6 +418,11 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 		impls = impls[:n]
 	}
 	walk = func(k kind) bool {
+		if k.tag == tagFunc {
+			// A function renders as rt.FunctionInspectText wherever it
+			// sits: a tuple's part, a list's element, a map's value.
+			return true
+		}
 		if k.tag == tagSeq && k.comp != nil && len(k.comp.parts) == 1 {
 			// An `Iter<T>` renders as `<iter>` when it is a pipeline and as
 			// its source when it views one (rt.Seq's Src): a collection of T
@@ -429,7 +430,6 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			// whose own type implements Iter over T. Each such source whose
 			// Debug can be named is named; one that cannot is left to the
 			// renderer's refusal, since the position may never hold it.
-			sawSeq = true
 			elem := seqElem(k)
 			attempt(elem)
 			// A Range renders through std's generic `impl Debug for
@@ -486,7 +486,6 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			// named for the renderer.
 			plan, structural := bl.distinctDebugPlan(k)
 			if plan == nil {
-				sawStructural = sawStructural || structural
 				return structural
 			}
 			sym := plan.sym
@@ -524,8 +523,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			return walk(k.comp.parts[0]) && walk(k.comp.parts[1])
 		case irRetainedTupleKind(k) || irRetainedRecordKind(k):
 			for _, part := range k.comp.parts {
-				// A function part renders as rt.FunctionInspectText.
-				if part.tag != tagFunc && !walk(part) {
+				if !walk(part) {
 					return false
 				}
 			}
@@ -533,9 +531,11 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 		}
 		return irDebugValueKind(k)
 	}
-	if !walk(k) || (len(impls) == 0 && !sawSeq && !sawStructural) {
+	if !walk(k) {
 		return nil, false
 	}
+	// Every part renders: through the impls named, or structurally (a
+	// function, a marker, a leaf), with none to name.
 	return impls, true
 }
 

@@ -21013,6 +21013,10 @@ func orderingUnsupportedKind(t Type) (string, bool) {
 	switch resolveTypeVar(t).(type) {
 	case *AnonStructType:
 		return "anonymous struct", true
+	case *FuncType:
+		// A function has no order, and no declaration either: a tuple
+		// holding one (`(f, 1) < (g, 2)`) demands it of the function.
+		return "function", true
 	}
 	return "", false
 }
