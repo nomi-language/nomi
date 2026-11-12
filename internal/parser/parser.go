@@ -4794,7 +4794,10 @@ func isGroupStart(tok, next token.Token) bool {
 	if tok.Type != token.IDENT || tok.Lexeme != "group" || next.Line != tok.Line {
 		return false
 	}
-	return next.Type == token.STRING_LITERAL || next.Type == token.STRING_START || next.Type == token.NEWLINE
+	// The end of the input ends the line as a newline does, so `group` as a
+	// file's last word means what it means with a line break after it.
+	return next.Type == token.STRING_LITERAL || next.Type == token.STRING_START ||
+		next.Type == token.NEWLINE || next.Type == token.EOF
 }
 
 // tryParseSubtests parses `subtests rows, pattern`, its body and `end`, at
