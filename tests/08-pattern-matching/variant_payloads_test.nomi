@@ -73,7 +73,7 @@ test "variant payloads support every payload shape"
     r: Token = Rect{width: 4.0, height: 5.0}
     e: Token = Expired
 
-    bag_payload = %{"a" => 1}
+    bag_payload = {"a" => 1}
 
     assert Token.Eof
         |> Debug.inspect()
@@ -114,13 +114,13 @@ test "variant payloads support every payload shape"
     assert bag_payload
         |> Token.Bag()
         |> Debug.inspect()
-        |> String.equal("Bag(%{\"a\" => 1})")
+        |> String.equal("Bag({\"a\" => 1})")
 
-    assert %{"b" => 2}
+    assert {"b" => 2}
         |> Kvs()
         |> Token.Counts()
         |> Debug.inspect()
-        |> String.equal("Counts(Kvs(%{\"b\" => 2}))")
+        |> String.equal("Counts(Kvs({\"b\" => 2}))")
 
     assert [1, 2, 3]
         |> Token.Sequence()
@@ -206,12 +206,12 @@ test "variant payloads can be pattern matched by shape"
     assert describe(Token.Position((10, 20))) == "pos=(10, 20)"
     assert describe(Token.Coord(Pair(3, 4))) == "coord=(3, 4)"
 
-    bag_payload = %{"a" => 1}
+    bag_payload = {"a" => 1}
 
     bag = Token.Bag(bag_payload)
 
     assert describe(bag) == "bag-size=1"
-    assert describe(Token.Counts(%Kvs{"x" => 1})) == "counts-size=1"
+    assert describe(Token.Counts(Kvs{"x" => 1})) == "counts-size=1"
     assert describe(Token.Sequence([1, 2, 3])) == "seq-len=3"
     assert describe(Token.Many(Items([4, 5]))) == "many-len=2"
     assert describe(Token.Tagged(Circle{radius: 3.0})) == "tagged-r=3.0"

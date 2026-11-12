@@ -138,7 +138,7 @@ end
 
 fn main()
   io.print("start")
-  io.print(Set.size(%[Bad{n: 1}, Bad{n: 4}]))
+  io.print(Set.size(Set[Bad{n: 1}, Bad{n: 4}]))
 end
 `)
 	if b, blocked := vmhost.IsBlocked(err); blocked {

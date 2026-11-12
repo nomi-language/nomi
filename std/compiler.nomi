@@ -46,7 +46,7 @@ pub struct RunFile
 
     /// Process environment overrides included in `startup.env` when `boot`
     /// builds the app value. Missing keys inherit the current test process env.
-    env: Map<String, String> = %{}
+    env: Map<String, String> = {}
 end
 
 /// Checks `source` as a standalone Nomi entry file and returns every
@@ -138,7 +138,7 @@ pub host fn hover(source: String) -> Result<Hover, String>
 //!         entry_points = ["main"]
 //!         """
 //!     ),
-//!     files: %{
+//!     files: {
 //!         "main" => """
 //!             import api.{Widget, make}
 //!

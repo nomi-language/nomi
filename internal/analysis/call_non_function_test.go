@@ -28,7 +28,7 @@ fn main()
   _ = f(1)
   h = Handler(fn x -> x)
   _ = h(2)
-  _ = Wrap.One(#[1])
+  _ = Wrap.One(Vector[1])
 end
 
 enum Wrap

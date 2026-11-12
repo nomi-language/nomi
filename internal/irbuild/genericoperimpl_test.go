@@ -41,21 +41,21 @@ end
 
 fn left() -> Set<Int>
     io.print("left")
-    %[1, 2]
+    Set[1, 2]
 end
 
 fn main()
-    io.print(%[1, 2] + %[2, 3])
-    io.print(%[1, 2] + %[])
-    io.print(%["a"] + %["b"])
-    io.print(%[1, 2, 3] - %[2])
-    io.print(%[1, 2] - %[9])
-    io.print(Add.add(%[1], %[2]))
-    io.print(Subtract.subtract(%[1, 2], %[1]))
-    io.print(plus(%["x"], %["y"]))
-    io.print(left() + %[3] - %[1])
+    io.print(Set[1, 2] + Set[2, 3])
+    io.print(Set[1, 2] + Set[])
+    io.print(Set["a"] + Set["b"])
+    io.print(Set[1, 2, 3] - Set[2])
+    io.print(Set[1, 2] - Set[9])
+    io.print(Add.add(Set[1], Set[2]))
+    io.print(Subtract.subtract(Set[1, 2], Set[1]))
+    io.print(plus(Set["x"], Set["y"]))
+    io.print(left() + Set[3] - Set[1])
 end
-`, "%[1, 2, 3]\n%[1, 2]\n%[a, b]\n%[1, 3]\n%[1, 2]\n%[1, 2]\n%[2]\n%[x, y]\nleft\n%[2, 3]\n")
+`, "Set[1, 2, 3]\nSet[1, 2]\nSet[a, b]\nSet[1, 3]\nSet[1, 2]\nSet[1, 2]\nSet[2]\nSet[x, y]\nleft\nSet[2, 3]\n")
 }
 
 // A std operator body that calls a bare host member of its receiver's inherent
@@ -73,15 +73,15 @@ fn join<T>(a: Vector<T>, b: Vector<T>) -> Vector<T>
 end
 
 fn main()
-    a = #[1, 2]
-    io.print(a + #[3])
-    io.print(Add.add(a, #[3]))
-    io.print(#["x"] + #["y", "z"])
-    io.print(join(#[True], #[False]))
-    io.print(Vector.length(#[Point{x: 1}] + #[Point{x: 2}]))
+    a = Vector[1, 2]
+    io.print(a + Vector[3])
+    io.print(Add.add(a, Vector[3]))
+    io.print(Vector["x"] + Vector["y", "z"])
+    io.print(join(Vector[True], Vector[False]))
+    io.print(Vector.length(Vector[Point{x: 1}] + Vector[Point{x: 2}]))
     io.print(Add.add([1], [2]))
 end
-`, "#[1, 2, 3]\n#[1, 2, 3]\n#[x, y, z]\n#[True, False]\n2\n[1, 2]\n")
+`, "Vector[1, 2, 3]\nVector[1, 2, 3]\nVector[x, y, z]\nVector[True, False]\n2\n[1, 2]\n")
 }
 
 // `Map + Map` lowers through std/maps' generic `Add` instance, whose body is
@@ -100,15 +100,15 @@ fn merged<K, V>(a: Map<K, V>, b: Map<K, V>) -> Map<K, V>
 end
 
 fn main()
-    io.print(%{"a" => 1} + %{"a" => 9, "b" => 2})
-    io.print(Add.add(%{"a" => 1}, %{"b" => 2}))
-    io.print(merged(%{1 => "x"}, %{2 => "y", 1 => "z"}))
-    io.print(Map.size(%{Point{x: 1} => True} + %{Point{x: 2} => False}))
-    io.print(%{"p" => Point{x: 1}} + %{"p" => Point{x: 2}} == %{"p" => Point{x: 2}})
-    e: Map<String, Int> = %{}
+    io.print({"a" => 1} + {"a" => 9, "b" => 2})
+    io.print(Add.add({"a" => 1}, {"b" => 2}))
+    io.print(merged({1 => "x"}, {2 => "y", 1 => "z"}))
+    io.print(Map.size({Point{x: 1} => True} + {Point{x: 2} => False}))
+    io.print({"p" => Point{x: 1}} + {"p" => Point{x: 2}} == {"p" => Point{x: 2}})
+    e: Map<String, Int> = {}
     io.print(e + e)
 end
-`, "%{a => 9, b => 2}\n%{a => 1, b => 2}\n%{1 => z, 2 => y}\n2\nTrue\n%{}\n")
+`, "{a => 9, b => 2}\n{a => 1, b => 2}\n{1 => z, 2 => y}\n2\nTrue\n{}\n")
 }
 
 // Instant has two `Subtract` impls, told apart by the right operand: `Instant -

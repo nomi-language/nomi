@@ -125,14 +125,14 @@ func TestFormat_NumberListFills(t *testing.T) {
 		{
 			"vector and set",
 			"fn main()\n" +
-				"    v = #[" + sevens + "]\n" +
-				"    s = %[" + sevens + "]\n" +
+				"    v = Vector[" + sevens + "]\n" +
+				"    s = Set[" + sevens + "]\n" +
 				"end\n",
 			"fn main()\n" +
-				"    v = #[\n" +
+				"    v = Vector[\n" +
 				sevensAt[8] + "    ]\n" +
 				"\n" +
-				"    s = %[\n" +
+				"    s = Set[\n" +
 				sevensAt[8] + "    ]\n" +
 				"end\n",
 		},
@@ -208,8 +208,8 @@ func TestFormat_NumberListFills(t *testing.T) {
 		},
 		{
 			"vector and set written broken after the bracket",
-			"fn main()\n    v = #[\n1, 2]\n    s = %[\n1, 2]\nend\n",
-			"fn main()\n    v = #[\n        1, 2,\n    ]\n\n    s = %[\n        1, 2,\n    ]\nend\n",
+			"fn main()\n    v = Vector[\n1, 2]\n    s = Set[\n1, 2]\nend\n",
+			"fn main()\n    v = Vector[\n        1, 2,\n    ]\n\n    s = Set[\n        1, 2,\n    ]\nend\n",
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) { formatsKeepingMeaning(t, c.src, c.want) })
@@ -300,8 +300,8 @@ func TestFormat_ListFillNeedsNumberLiteralsAndNoComments(t *testing.T) {
 		{"trailing comment", "[" + sevens + ", // c\n    5]", "[\n" + strings.TrimSuffix(onePerLine, ",\n") + ", // c\n        5,\n    ]"},
 		{"leading comment", "[\n        // lead\n        " + sevens + "]", "[\n        // lead\n" + onePerLine + "    ]"},
 		{"end comment", "[" + sevens + "\n    // end\n    ]", "[\n" + onePerLine + "        // end\n    ]"},
-		{"vector spread", "#[..ys, " + sevens + "]", "#[\n        ..ys,\n" + onePerLine + "    ]"},
-		{"set spread", "%[..ys, " + sevens + "]", "%[\n        ..ys,\n" + onePerLine + "    ]"},
+		{"vector spread", "Vector[..ys, " + sevens + "]", "Vector[\n        ..ys,\n" + onePerLine + "    ]"},
+		{"set spread", "Set[..ys, " + sevens + "]", "Set[\n        ..ys,\n" + onePerLine + "    ]"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			formatsKeepingMeaning(t, "fn main()\n"+
@@ -319,10 +319,10 @@ func TestFormat_ListFillNeedsNumberLiteralsAndNoComments(t *testing.T) {
 	}
 	formatsKeepingMeaning(t,
 		"fn main()\n"+
-			"    m = %{"+strings.Join(entries, ", ")+"}\n"+
+			"    m = {"+strings.Join(entries, ", ")+"}\n"+
 			"end\n",
 		"fn main()\n"+
-			"    m = %{\n"+
+			"    m = {\n"+
 			strings.Join(broken, "")+"    }\n"+
 			"end\n")
 }

@@ -116,7 +116,7 @@ func TestIRJSON_DecodedValueAndDebug(t *testing.T) {
 end
 
 fn wrap(j: Json) -> Json
-  %Json.Obj{"items" => j}
+  Json.Obj{"items" => j}
 end
 
 fn main()
@@ -313,7 +313,7 @@ end
 derive FromJson for Ticket
 
 fn main()
-  io.print(Debug.inspect(Result.is_err(FromJson.from_json<Ticket>(Json.Obj(%{})))))
+  io.print(Debug.inspect(Result.is_err(FromJson.from_json<Ticket>(Json.Obj({})))))
 end
 `, "True\n")
 }

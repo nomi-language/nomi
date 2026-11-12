@@ -77,30 +77,33 @@ func patternBinders(p ast.Node) []string {
 		return out
 
 	case *ast.ListPattern:
-		var out []string
-		for _, sub := range t.Heads {
-			out = append(out, patternBinders(sub)...)
-		}
-		out = append(out, patternBinders(t.TailSpread)...)
-		for _, sub := range t.Tails {
-			out = append(out, patternBinders(sub)...)
-		}
-		return out
+		switch t.Kind {
+		case ast.SeqVector:
+			var out []string
+			for _, sub := range t.Heads {
+				out = append(out, patternBinders(sub)...)
+			}
+			out = append(out, patternBinders(t.Rest())...)
+			for _, sub := range t.Tails {
+				out = append(out, patternBinders(sub)...)
+			}
+			return out
 
-	case *ast.VectorPattern:
-		var out []string
-		for _, sub := range t.Heads {
-			out = append(out, patternBinders(sub)...)
-		}
-		out = append(out, patternBinders(t.Rest)...)
-		for _, sub := range t.Tails {
-			out = append(out, patternBinders(sub)...)
-		}
-		return out
+		case ast.SeqSet:
+			return patternBinders(t.Rest())
 
-	case *ast.SetPattern:
-		return patternBinders(t.Rest)
+		default:
+			var out []string
+			for _, sub := range t.Heads {
+				out = append(out, patternBinders(sub)...)
+			}
+			out = append(out, patternBinders(t.TailSpread)...)
+			for _, sub := range t.Tails {
+				out = append(out, patternBinders(sub)...)
+			}
+			return out
 
+		}
 	case *ast.MapPattern:
 		var out []string
 		for _, e := range t.Entries {

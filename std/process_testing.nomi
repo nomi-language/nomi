@@ -86,7 +86,7 @@ pub struct Call
     /// The directory the command asked for.
     dir: Maybe<String> = None
     /// The variables the command added to the environment.
-    env: Map<String, String> = %{}
+    env: Map<String, String> = {}
     /// Everything the program was given on its standard input.
     input: Bytes = Bytes.from_list([])
 end

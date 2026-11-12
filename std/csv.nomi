@@ -151,11 +151,11 @@ impl Row
     /// The fields by column name. When the header names a column twice,
     /// the first one's field is kept.
     //! row = Row{header: ["a", "b", "a"], fields: ["1", "2", "3"], line: 1}
-    //! assert Row.to_map(row) == %{"a" => "1", "b" => "2"}
+    //! assert Row.to_map(row) == {"a" => "1", "b" => "2"}
     //
     pub fn to_map(row: Row) -> Map<String, String>
         Iter.zip(row.header, row.fields)
-        |> Iter.reduce(%{}, fn fields, (name, value) ->
+        |> Iter.reduce({}, fn fields, (name, value) ->
             case Map.get(fields, name)
                 Some(_) -> fields
                 None -> Map.put(fields, name, value)

@@ -10,9 +10,9 @@ func TestCheck_EmptyConstructorNamesTheLiteral(t *testing.T) {
 		body, want, hint string
 		col              int
 	}{
-		{"  _m: Map<String, Int> = Map.empty()\n", "type 'Map' has no member 'empty'", "write the empty map as %{}", 30},
-		{"  _s: Set<Int> = Set.new()\n", "type 'Set' has no member 'new'", "write the empty set as %[]", 22},
-		{"  _v: Vector<Int> = Vector.empty()\n", "type 'Vector' has no member 'empty'", "write the empty vector as #[]", 28},
+		{"  _m: Map<String, Int> = Map.empty()\n", "type 'Map' has no member 'empty'", "write the empty map as {}", 30},
+		{"  _s: Set<Int> = Set.new()\n", "type 'Set' has no member 'new'", "write the empty set as Set[]", 22},
+		{"  _v: Vector<Int> = Vector.empty()\n", "type 'Vector' has no member 'empty'", "write the empty vector as Vector[]", 28},
 	}
 	for _, c := range cases {
 		t.Run(c.want, func(t *testing.T) {

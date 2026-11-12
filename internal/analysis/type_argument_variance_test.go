@@ -49,10 +49,10 @@ end
 func TestTypeArgumentVariance_CovariantConverts(t *testing.T) {
 	for name, body := range map[string]string{
 		"List":              `xs: List<Int> = [1]; ys: List<Display> = xs; dbg Iter.count(ys)`,
-		"Vector":            `xs: Vector<Int> = #[1]; ys: Vector<Display> = xs; dbg Iter.count(ys)`,
-		"Set":               `xs: Set<Int> = %[1]; ys: Set<Hashable> = xs; dbg Iter.count(ys)`,
-		"Map values":        `m = %{"a" => Pt{x: 1}}; n: Map<String, Named> = m; dbg Map.size(n)`,
-		"Map keys":          `m = %{1 => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)`,
+		"Vector":            `xs: Vector<Int> = Vector[1]; ys: Vector<Display> = xs; dbg Iter.count(ys)`,
+		"Set":               `xs: Set<Int> = Set[1]; ys: Set<Hashable> = xs; dbg Iter.count(ys)`,
+		"Map values":        `m = {"a" => Pt{x: 1}}; n: Map<String, Named> = m; dbg Map.size(n)`,
+		"Map keys":          `m = {1 => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)`,
 		"Maybe":             `x: Maybe<Int> = Some(1); y: Maybe<Display> = x; dbg Maybe.is_some(y)`,
 		"Result":            `x: Result<Int, String> = Ok(1); y: Result<Display, String> = x; dbg Result.is_ok(y)`,
 		"nested":            `xs = [[1]]; ys: List<List<Display>> = xs; dbg Iter.count(ys)`,
@@ -189,11 +189,11 @@ fn routes() -> List<(String, Handler)>
 end
 
 fn vroutes() -> Vector<(String, Handler)>
-    #[("a", page)]
+    Vector[("a", page)]
 end
 
 fn mroutes() -> Map<String, Handler>
-    %{"a" => page}
+    {"a" => page}
 end
 `
 
@@ -209,8 +209,8 @@ func TestTypeArgumentVariance_LiteralBuiltAsTheOtherOperand(t *testing.T) {
 		"list + literal":    {`r = routes() + [("b", page)]`, "List<(String, (Int) -> Reply)>"},
 		"element, spread":   {`r = [("b", page), ..routes()]`, "List<(String, (Int) -> Reply)>"},
 		"spread, element":   {`r = [..routes(), ("b", page)]`, "List<(String, (Int) -> Reply)>"},
-		"vector + literal":  {`r = #[("b", page)] + vroutes()`, "Vector<(String, (Int) -> Reply)>"},
-		"map + literal":     {`r = %{"b" => page} + mroutes()`, "Map<String, (Int) -> Reply>"},
+		"vector + literal":  {`r = Vector[("b", page)] + vroutes()`, "Vector<(String, (Int) -> Reply)>"},
+		"map + literal":     {`r = {"b" => page} + mroutes()`, "Map<String, (Int) -> Reply>"},
 		"interface element": {`ds: List<Display> = ["a"]; r = [1, 2] + ds`, "List<Display>"},
 	} {
 		t.Run(name, func(t *testing.T) {

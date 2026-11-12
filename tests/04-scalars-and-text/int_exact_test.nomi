@@ -39,8 +39,8 @@ test "a big value that comes back into range is an ordinary Int again"
     big = Int.pow(2, 64) + 5
     small = big - Int.pow(2, 64)
     assert small == 5
-    assert %{5 => "five"} |> Map.get(small) == Some("five")
-    assert %[small] == %[5]
+    assert {5 => "five"} |> Map.get(small) == Some("five")
+    assert Set[small] == [5]
     assert Hashable.hash(small) == Hashable.hash(5)
     assert Int.to_string(small) == "5"
 end
@@ -52,7 +52,7 @@ test "big values compare, hash and key maps by value"
     assert a < a + 1
     assert -a < a
     assert Hashable.hash(a) == Hashable.hash(b)
-    totals = %{a => "first"}
+    totals = {a => "first"}
     assert Map.get(totals, b) == Some("first")
     assert Iter.sort([a + 1, -a, 3, a]) == [-a, 3, a, a + 1]
 end

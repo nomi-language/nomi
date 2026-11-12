@@ -275,7 +275,7 @@ pub fn write<T>(response: Response, session: Session<T>) -> Response where T: To
         return replace_cookie(response, removal(store))
     end
 
-    fields = %{
+    fields = {
         "c" => Json.Int(state.created),
         "s" => Json.Int(at),
         "f" => Json.Arr(

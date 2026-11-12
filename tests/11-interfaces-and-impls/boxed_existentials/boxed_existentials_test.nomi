@@ -26,9 +26,9 @@ end
 test "each container held as the interface dispatches to its instance's impl"
     a: Show = [1, 2]
     assert Show.show(a) == "[i1 i2]"
-    assert of(#[3]) == "#[i3]!"
-    assert of(%["x", "y"]) == "set of 2!"
-    assert of(%{"k" => 4}) == "k=i4!"
+    assert of(Vector[3]) == "Vector[i3]!"
+    assert of(Set["x", "y"]) == "set of 2!"
+    assert of({"k" => 4}) == "k=i4!"
     assert of(Some("s")) == "some 's'!"
     r: Result<Int, String> = Ok(5)
     assert of(r) == "ok i5!"
@@ -49,14 +49,14 @@ test "a parameter, a result, a list element, a field and a payload"
     assert (xs |> Iter.map(&Show.show(&1)) |> String.join(",")) == "[i1],['s'],[[i2]],i7"
     h = Holder{s: [8, 9]}
     assert Show.show(h.s) == "[i8 i9]"
-    m: Maybe<Show> = Some(#["v"])
+    m: Maybe<Show> = Some(Vector["v"])
 
     shown = case m
         Some(s) -> Show.show(s)
         None -> "none"
     end
 
-    assert shown == "#['v']"
+    assert shown == "Vector['v']"
 end
 
 test "a generic interface's instance held by a container"

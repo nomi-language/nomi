@@ -246,7 +246,7 @@ fn main()
   tr: Tree<Int> = Tree.Node{value: 1}
   g = fn b: Box<Int> -> b.item
   o: Maybe<Box<Int>> = None
-  m: Map<String, Box<Int>> = %{"a" => Box{item: 2}}
+  m: Map<String, Box<Int>> = {"a" => Box{item: 2}}
   pair = (Box{item: 1}, [Box{item: 2.5}])
   _ = (bs, tr, g, o, m, pair)
 end

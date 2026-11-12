@@ -125,7 +125,7 @@ impl Display for Two
 end
 
 fn look(a: Scale, b: Scale) -> String
-    "${Debug.inspect(a)} ${Scale.factor(a)} ${b |> Scale.factor()} ${a == b} ${Set.size(%[a, b])}"
+    "${Debug.inspect(a)} ${Scale.factor(a)} ${b |> Scale.factor()} ${a == b} ${Set.size(Set[a, b])}"
 end
 
 fn told<T>(other: T) -> String where T: Scale and Display
@@ -243,7 +243,7 @@ fn main()
     lower: Scale = Word{text: "ann"}
     io.print("${kinds([pair, two, word, lower])} ${hashes_alike(word, lower)}")
     io.print("${scales |> Iter.chunk_by(fn s -> s) |> Iter.count()}")
-    m = %{Keyed{scale: word, n: 1} => "found"}
+    m = {Keyed{scale: word, n: 1} => "found"}
     io.print(Map.get(m, Keyed{scale: lower, n: 1}))
     io.print(Map.get(m, Keyed{scale: two, n: 1}))
 end

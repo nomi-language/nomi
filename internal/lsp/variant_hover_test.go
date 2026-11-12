@@ -38,8 +38,8 @@ func TestHover_VariantEverywhere(t *testing.T) {
 	// Hall has no doc of its own; the enum's stands in.
 	hall := []string{"```nomi\nRoom.Hall\n```", "Where the game is."}
 	hallDot := append([]string{"*`Room` from the expected type*"}, hall...)
-	game := "fn main()\n  g = Game{\n    at: %s,\n    monsters: %{.Hall => .Goblin},\n  }\n  io.inspect(g)\nend\n"
-	keyed := "fn main()\n  g = Game{\n    at: .Cave,\n    monsters: %{%s => .Goblin},\n  }\n  io.inspect(g)\nend\n"
+	game := "fn main()\n  g = Game{\n    at: %s,\n    monsters: {.Hall => .Goblin},\n  }\n  io.inspect(g)\nend\n"
+	keyed := "fn main()\n  g = Game{\n    at: .Cave,\n    monsters: {%s => .Goblin},\n  }\n  io.inspect(g)\nend\n"
 	value := "fn main()\n  r: Room = %s\n  io.inspect(r)\nend\n"
 	arg := "fn main()\n  io.inspect(enter(%s))\nend\n"
 	pattern := "fn f(r: Room) -> Int\n  case r\n    %s -> 1\n    _ -> 0\n  end\nend\n"

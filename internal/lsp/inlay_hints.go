@@ -343,17 +343,7 @@ func (c *hintCollector) walkNode(node ast.Node) {
 		c.walkNode(n.Object)
 
 	case *ast.ListLit:
-		for _, item := range n.Items {
-			c.walkNode(item)
-		}
-
-	case *ast.VectorLit:
 		for _, item := range n.Operands() {
-			c.walkNode(item)
-		}
-
-	case *ast.SetLit:
-		for _, item := range n.Items {
 			c.walkNode(item)
 		}
 
@@ -552,10 +542,6 @@ func nodePosition(node ast.Node) (int, int) {
 	case *ast.Lambda:
 		return n.Line, n.Col
 	case *ast.ListLit:
-		return n.Line, n.Col
-	case *ast.VectorLit:
-		return n.Line, n.Col
-	case *ast.SetLit:
 		return n.Line, n.Col
 	case *ast.TupleLit:
 		return n.Line, n.Col

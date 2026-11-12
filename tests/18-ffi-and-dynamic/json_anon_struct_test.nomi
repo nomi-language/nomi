@@ -87,14 +87,14 @@ test "anonymous structs nest in each other, in containers and in a named struct"
     assert Json.encode_as({p: {x: 1, y: 2}}) == `{"p":{"x":1,"y":2}}`
     assert Json.encode_as([{x: 1}, {x: 2}]) == `[{"x":1},{"x":2}]`
     assert Json.encode_as(Some({x: 1})) == `{"x":1}`
-    assert Json.encode_as(%{"k" => {x: 1}}) == `{"k":{"x":1}}`
+    assert Json.encode_as({"k" => {x: 1}}) == `{"k":{"x":1}}`
     assert Json.encode_as(Pinned{at: {x: 1, y: 2}, note: "n"}) == `{"at":{"x":1,"y":2},"note":"n"}`
 
     assert Json.decode_as<{p: {x: Int, y: Int}}>(`{"p": {"x": 1, "y": 2}}`) == Ok({p: {x: 1, y: 2}})
 
     assert Json.decode_as<List<{x: Int}>>(`[{"x": 1}, {"x": 2}]`) == Ok([{x: 1}, {x: 2}])
     assert Json.decode_as<Maybe<{x: Int}>>(`{"x": 1}`) == Ok(Some({x: 1}))
-    assert Json.decode_as<Map<String, {x: Int}>>(`{"k": {"x": 1}}`) == Ok(%{"k" => {x: 1}})
+    assert Json.decode_as<Map<String, {x: Int}>>(`{"k": {"x": 1}}`) == Ok({"k" => {x: 1}})
 
     assert Json.decode_as<Pinned>(`{"at": {"x": 1, "y": 2}, "note": "n"}`)
         == Ok(Pinned{at: {x: 1, y: 2}, note: "n"})

@@ -121,7 +121,7 @@ fn main()
   _ = Result.map(found, Iter.flatten)
   f: (List<List<Int>>) -> List<Int> = Iter.flatten
   g: (List<Vector<Int>>) -> List<Int> = Iter.flatten
-  _ = (f([[1]]), g([#[1]]))
+  _ = (f([[1]]), g([Vector[1]]))
 end
 `)
 	expectNoStdlibErrors(t, errs)

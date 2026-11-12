@@ -175,7 +175,7 @@ fn main()
   io.inspect(bump(Row{name: "a", n: Id(1)}))
   io.inspect(bump_wrapped(Wrapped(Plain{name: "w", n: 1})))
   io.inspect(rows([Wrapped(Plain{name: "n", n: 0})]))
-  io.inspect(inc_all(%{"a" => Id(1)}))
+  io.inspect(inc_all({"a" => Id(1)}))
   io.inspect(inc_outer(Outer(Inner(5))))
   io.inspect(double(Timeout(Duration.seconds(1))))
   io.inspect(inc_timeout(Timeout(Duration.seconds(1))))
@@ -199,7 +199,7 @@ end
 		`Row{name: "a", n: Id(2)}`,
 		`Wrapped(Plain{name: "w", n: 2})`,
 		`[Wrapped(Plain{name: "n", n: 0}), Wrapped(Plain{name: "go", n: 7})]`,
-		`%{"a" => Id(1), "b" => Id(2)}`,
+		`{"a" => Id(1), "b" => Id(2)}`,
 		`Outer(Inner(6))`,
 		`Timeout(2s)`,
 		`Timeout(1s1ns)`,
@@ -285,7 +285,7 @@ fn main()
   io.inspect(echo_rt(d) |> Dynamic.field("n") |> Result.flat_map(Dynamic.as_float))
   io.inspect(built() |> Dynamic.path("k") |> Result.flat_map(fn l -> Dynamic.index(l, 1)) |> Result.flat_map(Dynamic.as_string))
   io.inspect(tail([seven()]) |> Iter.map(Dynamic.as_string) |> Iter.to_list())
-  io.inspect(keyed(%{"a" => d}) |> Map.get("k") |> Maybe.map(Dynamic.as_int))
+  io.inspect(keyed({"a" => d}) |> Map.get("k") |> Maybe.map(Dynamic.as_int))
   io.inspect(apply(d, fn x -> Dynamic.field(x, "n") |> Result.with_default(x)) |> Dynamic.as_float())
   io.inspect(checked(seven()) |> Result.flat_map(fn x -> Dynamic.as_int(x) |> Result.map_err(fn _ -> "")))
 end

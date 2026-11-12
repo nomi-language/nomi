@@ -22,7 +22,7 @@ fn main() end
 group "todo api"
   // one row per store
   subtests ["memory", "sqlite"], store
-    boot boot(Startup{env: %{"STORE" => store}})
+    boot boot(Startup{env: {"STORE" => store}})
 
     test "boots the row's store"
       assert Config.store == "memory"

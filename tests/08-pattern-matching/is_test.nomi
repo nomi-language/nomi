@@ -58,13 +58,13 @@ test "collection patterns"
     assert [1, 2, 3] is [_, _, ..]
     refute [1] is [_, _, ..]
     assert [1, 2, 3] is [1, ..]
-    assert #[1, 2] is #[1, _]
-    assert %{"a" => 1} is %{"a" => 1}
+    assert Vector[1, 2] is [1, _]
+    assert {"a" => 1} is {"a" => 1}
     key = "a"
-    assert %{"a" => 1} is %{key => _}
-    refute %{"b" => 1} is %{key => _}
-    assert %[1, 2] is %[1, ..]
-    refute %[2] is %[1, ..]
+    assert {"a" => 1} is {key => _}
+    refute {"b" => 1} is {key => _}
+    assert Set[1, 2] is [1, ..]
+    refute Set[2] is [1, ..]
 end
 
 test "is binds like =="

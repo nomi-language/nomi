@@ -743,7 +743,7 @@ end
 
 // The values a field's text names.
 fn field(piece: Piece, f: Field) -> Result<Set<Int>, CronError>
-    Iter.reduce(pieces(piece.text, ",", piece.offset), Ok(%[]), fn acc, item ->
+    Iter.reduce(pieces(piece.text, ",", piece.offset), Ok([]), fn acc, item ->
         found = acc?
         Ok(Set.union(found, item_values(item, f)?))
     end)
@@ -1408,7 +1408,7 @@ end
 //! assert handlers_by_kind([a, b, a]) == Err("two handlers for job kind a")
 //
 pub fn handlers_by_kind(handlers: List<Handler>) -> Result<Map<String, Handler>, String>
-    Iter.reduce(handlers, Ok(%{}), fn acc, handler ->
+    Iter.reduce(handlers, Ok({}), fn acc, handler ->
         by_kind = acc?
         kind = Handler.kind(handler)
 
@@ -1544,7 +1544,7 @@ end
 
 // An `Err` naming a schedule name two schedules share.
 fn schedules_by_name(schedules: List<Schedule>) -> Result<Set<String>, String>
-    Iter.reduce(schedules, Ok(%[]), fn acc, schedule ->
+    Iter.reduce(schedules, Ok([]), fn acc, schedule ->
         names = acc?
 
         if Set.contains(names, schedule.name) then

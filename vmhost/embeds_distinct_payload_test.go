@@ -123,7 +123,7 @@ end
 
 fn map(s: Shape) -> String
   case s
-    Shape.Kvs(%{"k" => v}) -> "kvs ${v}"
+    Shape.Kvs({"k" => v}) -> "kvs ${v}"
     _ -> "kvs miss"
   end
 end
@@ -178,8 +178,8 @@ fn main()
   io.print(tuple(Shape.Pair((2, 9))))
   io.print(list(Shape.Ids([4, 5])))
   io.print(list(Shape.Ids([])))
-  io.print(map(Shape.Kvs(%{"k" => 3})))
-  io.print(map(Shape.Kvs(%{"j" => 3})))
+  io.print(map(Shape.Kvs({"k" => 3})))
+  io.print(map(Shape.Kvs({"j" => 3})))
   io.print(distinct(Shape.Twice(Meters(8))))
   io.print(distinct(Shape.Dot))
   io.print(again(Shape.Again(Wrapped(Circle{r: 6}))))
@@ -378,7 +378,7 @@ fn main()
   io.print(maybe(h.shape))
   shapes: List<Shape> = [Wrapped(Circle{r: 8}), Shape.Dot]
   io.print(maybe(List.head(shapes)))
-  m: Map<String, Shape> = %{"a" => Shape.Dot}
+  m: Map<String, Shape> = {"a" => Shape.Dot}
   io.print(maybe(Map.get(m, "a")))
   io.print(maybe(Map.get(m, "b")))
   nested: Maybe<Maybe<Shape>> = Some(Some(Shape.Dot))

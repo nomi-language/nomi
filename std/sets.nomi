@@ -16,23 +16,23 @@ import
 end
 
 /// Immutable collection of unique `T` values. `a + b` is the union and `a - b`
-/// the difference; a single element is `s + %[x]`.
+/// the difference; a single element is `s + [x]`.
 pub opaque struct Set<T>
     items: Map<T, Bool>
 end
 
 impl Set<T>
     /// Returns a new set with `elem` added (no-op if already present).
-    //! assert Set.insert(%[1, 2], 3) == %[1, 2, 3]
-    //! assert Set.insert(%[1, 2], 2) == %[1, 2]
+    //! assert Set.insert([1, 2], 3) == [1, 2, 3]
+    //! assert Set.insert([1, 2], 2) == [1, 2]
     //
     pub fn insert<T>(s: Set<T>, elem: T) -> Set<T>
         Set{items: Map.put(s.items, elem, True)}
     end
 
     /// Returns a new set with `elem` removed (no-op if absent).
-    //! assert Set.remove(%[1, 2, 3], 2) == %[1, 3]
-    //! assert Set.remove(%[1, 2], 9) == %[1, 2]
+    //! assert Set.remove([1, 2, 3], 2) == [1, 3]
+    //! assert Set.remove([1, 2], 9) == [1, 2]
     //
     pub fn remove<T>(s: Set<T>, elem: T) -> Set<T>
         Set{items: Map.remove(s.items, elem)}
@@ -40,36 +40,36 @@ impl Set<T>
 
     /// The number of elements. O(1) — the set's own count; the generic count is
     /// `Iter.count`.
-    //! assert Set.size(%[1, 2, 3]) == 3
+    //! assert Set.size([1, 2, 3]) == 3
     //
     pub fn size<T>(s: Set<T>) -> Int
         Map.size(s.items)
     end
 
     /// All elements in either set. `a + b` is the same call.
-    //! assert Set.union(%[1, 2], %[2, 3]) == %[1, 2, 3]
+    //! assert Set.union([1, 2], [2, 3]) == [1, 2, 3]
     //
     pub fn union<T>(a: Set<T>, b: Set<T>) -> Set<T>
         Set{items: Map.merge(a.items, b.items)}
     end
 
     /// Elements in both sets.
-    //! assert Set.intersection(%[1, 2], %[2, 3]) == %[2]
+    //! assert Set.intersection([1, 2], [2, 3]) == [2]
     //
     pub fn intersection<T>(a: Set<T>, b: Set<T>) -> Set<T>
         Iter.filter(a, &Set.contains(b, &1)) |> Iter.to_set()
     end
 
     /// Elements in `a` but not `b`. `a - b` is the same call.
-    //! assert Set.difference(%[1, 2, 3], %[2]) == %[1, 3]
+    //! assert Set.difference([1, 2, 3], [2]) == [1, 3]
     //
     pub fn difference<T>(a: Set<T>, b: Set<T>) -> Set<T>
         Iter.reject(a, &Set.contains(b, &1)) |> Iter.to_set()
     end
 
     /// True if every element of `a` is also in `b`.
-    //! assert Set.is_subset_of(%[1, 2], %[1, 2, 3])
-    //! refute Set.is_subset_of(%[1, 4], %[1, 2, 3])
+    //! assert Set.is_subset_of([1, 2], [1, 2, 3])
+    //! refute Set.is_subset_of([1, 4], [1, 2, 3])
     //
     pub fn is_subset_of<T>(a: Set<T>, b: Set<T>) -> Bool
         Iter.to_list(a) |> Iter.all_match(&Set.contains(b, &1))
@@ -78,9 +78,9 @@ end
 
 impl Contains for Set<T>
     /// True if `x` is a member of the set: a hash lookup.
-    //! assert Set.contains(%[1, 2], 1)
-    //! refute Set.contains(%[1, 2], 9)
-    //! empty: Set<Int> = %[]
+    //! assert Set.contains(Set[1, 2], 1)
+    //! refute Set.contains(Set[1, 2], 9)
+    //! empty: Set<Int> = []
     //! refute Set.contains(empty, 1)
     //
     fn contains(c: Set<T>, x: T) -> Bool
@@ -111,7 +111,7 @@ impl Display for Set<T> where T: Display
             Iter.map(s, fn e -> "${e}")
             |> String.join(", ")
 
-        "%[" + inner + "]"
+        "Set[" + inner + "]"
     end
 end
 
@@ -121,7 +121,7 @@ impl Debug for Set<T>
             Iter.map(s, &Debug.inspect(&1))
             |> String.join(", ")
 
-        "%[" + inner + "]"
+        "Set[" + inner + "]"
     end
 end
 
@@ -143,8 +143,8 @@ end
 
 impl Add<Set<T>, Set<T>> for Set<T>
     /// `a + b` is `Set.union(a, b)`.
-    //! assert %[1, 2] + %[2, 3] == %[1, 2, 3]
-    //! assert %[1] + %[2] == %[1, 2]
+    //! assert Set[1, 2] + Set[2, 3] == [1, 2, 3]
+    //! assert Set[1] + Set[2] == [1, 2]
     //
     fn add(a: Set<T>, rhs: Set<T>) -> Set<T>
         Set.union(a, rhs)
@@ -155,18 +155,18 @@ impl Summable for Set<T>
     /// The sum of no Sets: the empty Set. Summing Sets is their union.
     //! empty: Set<Int> = Set.empty_sum()
     //! assert Set.size(empty) == 0
-    //! assert %[1, 2] + Set.empty_sum() == %[1, 2]
-    //! assert Iter.sum([%[1, 2], %[2, 3]]) == %[1, 2, 3]
+    //! assert Set[1, 2] + Set.empty_sum() == [1, 2]
+    //! assert Iter.sum([Set[1, 2], Set[2, 3]]) == [1, 2, 3]
     //
     fn empty_sum() -> Set<T>
-        %[]
+        []
     end
 end
 
 impl Subtract<Set<T>, Set<T>> for Set<T>
     /// `a - b` is `Set.difference(a, b)`.
-    //! assert %[1, 2, 3] - %[2] == %[1, 3]
-    //! assert %[1, 2] - %[9] == %[1, 2]
+    //! assert Set[1, 2, 3] - Set[2] == [1, 3]
+    //! assert Set[1, 2] - Set[9] == [1, 2]
     //
     fn subtract(a: Set<T>, rhs: Set<T>) -> Set<T>
         Set.difference(a, rhs)

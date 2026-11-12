@@ -249,7 +249,7 @@ func (g *gen) destructure(pat ast.Node, src expr, at ast.Node) bool {
 		// checker rejects both in a parameter with "refutable pattern in
 		// parameter; bind the parameter and use a `case` in the body", and this
 		// arm has no source that reaches it: `|[a, b]: List<Int>|` and
-		// `|%{"a" => v}: Map<String, Int>|` are both front-end errors.
+		// `|{"a" => v}: Map<String, Int>|` are both front-end errors.
 		//
 		// It refuses rather than being omitted, because the alternative for a switch
 		// default is falling through to `return true` and binding nothing,

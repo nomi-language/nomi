@@ -520,7 +520,7 @@ func (g *gen) checkedNodeType(n ast.Node) analysis.Type {
 
 // checkedExprType is the type the checker gave n: checkedNodeType's answer,
 // or else the one it recorded for the node (FileAnalysis.ExprTypes), which
-// covers a call with no instantiated signature (`%{}`).
+// covers a call with no instantiated signature (`{}`).
 func (g *gen) checkedExprType(n ast.Node) analysis.Type {
 	if t := g.checkedNodeType(n); t != nil {
 		return t

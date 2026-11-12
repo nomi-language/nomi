@@ -44,8 +44,8 @@ func TestChecker_PatternsResolveABoundTypeVariable(t *testing.T) {
     .Has(.Nothing) -> 0
     .Nothing -> 0
   end`},
-		{"map", `case pick(True, Opt.Nothing, Opt.Has(%{"k" => 8}))
-    .Has(%{"k" => v}) -> v
+		{"map", `case pick(True, Opt.Nothing, Opt.Has({"k" => 8}))
+    .Has({"k" => v}) -> v
     .Has(_) -> 0
     .Nothing -> 0
   end`},
@@ -78,7 +78,7 @@ func TestChecker_PatternMismatchThroughATypeVariableIsRejected(t *testing.T) {
     .Has([a, ..rest]) -> a + Iter.count(rest)
     .Has(_) -> 0
     .Nothing -> 0
-  end`, "list pattern requires a list type, got Int"},
+  end`, "list pattern requires a list, vector or set, got Int"},
 		{"variant", `case pick(True, Opt.Nothing, Opt.Has(5))
     .Has(.Has(n)) -> n
     .Has(_) -> 0

@@ -127,7 +127,7 @@ fn main()
     mf: Maybe<(Int) -> Int> = Some(fn n -> n + 7)
     rf: Result<(Int) -> Int, String> = Ok(fn n -> n + 8)
     lf: List<(Int) -> Int> = [fn n -> n + 1, fn n -> n * 2]
-    mp: Map<String, (Int) -> Int> = %{"inc" => fn n: Int -> n + 1}
+    mp: Map<String, (Int) -> Int> = {"inc" => fn n: Int -> n + 1}
     io.print("${mf |> Maybe.map(fn f -> f(1))}")
     io.print("${rf |> Result.map(fn f -> f(1))}")
     io.print("${lf |> Iter.map(fn f -> f(5)) |> Iter.to_list()}")

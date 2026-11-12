@@ -948,7 +948,7 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
         Err(message) -> String.length(message)
     end`, i, c, prev)
 	case 5:
-		body = fmt.Sprintf(`    table = %%{"a" => n, "b" => n + %[2]d, "c" => %[3]s}
+		body = fmt.Sprintf(`    table = {"a" => n, "b" => n + %[2]d, "c" => %[3]s}
     Map.get(table, "b")
     |> Maybe.with_default(0)`, i, c, prev)
 	case 6:

@@ -62,7 +62,7 @@ test "a pipe stage can start with not"
     assert -1 |> not positive()
     assert 3 |> not not positive()
     assert 12 |> not small()!
-    seen = %[1, 2]
+    seen = Set[1, 2]
     fresh = [1, 2, 3, 4] |> Iter.filter(fn n -> seen |> not Set.contains(n)) |> Iter.to_list()
     assert fresh == [3, 4]
 end

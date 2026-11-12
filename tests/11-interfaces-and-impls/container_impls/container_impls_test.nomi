@@ -40,9 +40,9 @@ end
 
 test "an interface-qualified call reaches each container's impl"
     assert Show.show([1, 2]) == "[i1 i2]"
-    assert Show.show(#[3]) == "#[i3]"
-    assert Show.show(%["a", "b"]) == "set of 2"
-    assert Show.show(%{"k" => 4}) == "k=i4"
+    assert Show.show(Vector[3]) == "Vector[i3]"
+    assert Show.show(Set["a", "b"]) == "set of 2"
+    assert Show.show({"k" => 4}) == "k=i4"
     assert Show.show(Some("s")) == "some 's'"
     r: Result<Int, String> = Err("no")
     assert Show.show(r) == "err 'no'"
@@ -51,15 +51,15 @@ end
 test "a generic interface implemented for a container at several type arguments"
     assert Holds.holds([1, 2], 2)
     assert Holds.holds(Some(4), "4")
-    assert Holds.holds(#[5, 6], 6)
-    assert Holds.holds(#[5, 6], "5")
-    refute Vector.holds(#[5], "6")
-    assert has(#[7], 7)
+    assert Holds.holds(Vector[5, 6], 6)
+    assert Holds.holds(Vector[5, 6], "5")
+    refute Vector.holds(Vector[5], "6")
+    assert has(Vector[7], 7)
 end
 
 test "a type-qualified call"
     assert List.show(["x"]) == "['x']"
-    assert Vector.show(#[5, 6]) == "#[i5 i6]"
+    assert Vector.show([5, 6]) == "Vector[i5 i6]"
     assert Maybe.show(Some(7)) == "some i7"
     assert List.size([1, 2, 3]) == 3
     assert Maybe.size(Some("four")) == 4
@@ -68,7 +68,7 @@ end
 test "nested instances"
     assert Show.show([[1], [2, 3]]) == "[[i1] [i2 i3]]"
     assert Show.show(Some([Some(8)])) == "some [some i8]"
-    assert Show.show(%{"a" => [9]}) == "a=[i9]"
+    assert Show.show({"a" => [9]}) == "a=[i9]"
 end
 
 test "an interface default the impl does not override"
@@ -78,7 +78,7 @@ end
 
 test "a call through a bound"
     assert shown([10, 11]) == "[i10 i11]!"
-    assert shown(Some(#[12])) == "some #[i12]!"
+    assert shown(Some(Vector[12])) == "some Vector[i12]!"
     assert has([1, 2], 2)
     refute has(["a"], "b")
     assert has(Some(4), "4")

@@ -20,9 +20,9 @@ fn main()
   a: Iter<Int> = if up then 1..4 else [3, 2, 1]
   b: Iter<Int> = case up
     True -> 1..=3
-    False -> %[9, 8]
+    False -> Set[9, 8]
   end
-  _ = (Iter.count(a), Iter.count(b), total(if up then #[1, 2] else [1]), in_order(1..3, up))
+  _ = (Iter.count(a), Iter.count(b), total(if up then Vector[1, 2] else [1]), in_order(1..3, up))
 end
 `)
 	expectNoStdlibErrors(t, errs)

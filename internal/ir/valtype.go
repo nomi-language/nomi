@@ -34,7 +34,7 @@ type ValKind uint8
 
 const (
 	// KindAny is an erased position: a bound-free type parameter, or the
-	// element of an untyped literal (`[]`, `%[]`, `None`) whose type argument
+	// element of an untyped literal (`[]`, `[]`, `None`) whose type argument
 	// Nomi has not fixed at that point. Its value describes itself at run
 	// time.
 	KindAny ValKind = iota + 1

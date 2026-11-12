@@ -45,7 +45,7 @@ fn main()
     io.print(xs |> Iter.map(fn x -> Hashable.hash(x)) |> Iter.to_list())
     ds: List<Display> = [(1, "x"), {b: 2.5}, 3]
     io.print(ds |> Iter.map(fn d -> "${d}") |> Iter.to_list())
-    m: Map<Hashable, Int> = %{(1, 2) => 1, 3 => 4}
+    m: Map<Hashable, Int> = {(1, 2) => 1, 3 => 4}
     io.print(Map.size(m))
 end
 `)

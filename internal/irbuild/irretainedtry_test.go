@@ -13,7 +13,7 @@ struct Point
 end
 struct Outer
   p: List<Point>
-  hooks: Map<String, (Int) -> Int> = %{}
+  hooks: Map<String, (Int) -> Int> = {}
 end
 fn get() -> Result<Int, String>
     Ok(42)
@@ -26,7 +26,7 @@ end
 fn main()
     io.inspect(work())
 end
-`, "Outer{p: [Point{x: 42}], hooks: %{}}\nOk(42)\n")
+`, "Outer{p: [Point{x: 42}], hooks: {}}\nOk(42)\n")
 }
 
 func TestIRRetainedTry_CompletePrograms(t *testing.T) {

@@ -1,6 +1,6 @@
 //# The lyrics of "The Twelve Days of Christmas".
 
-once ordinals = #[
+once ordinals = Vector[
     "first",
     "second",
     "third",

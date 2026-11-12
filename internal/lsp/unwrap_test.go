@@ -24,7 +24,7 @@ end
 fn main()
   count = 4
   io.inspect(half(count)!)
-  io.inspect(Map.get(%{"a" => 1}, "a")!)
+  io.inspect(Map.get({"a" => 1}, "a")!)
 end
 `
 

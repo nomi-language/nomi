@@ -51,16 +51,16 @@ func TestProgramStdModuleDerivesJson(t *testing.T) {
 // TestStdModuleVectorAndSetLiterals runs, in std/presence (lowered with each
 // program) and std/hex (lowered once), neither of which imports `Vector` or
 // `Set`, a `subtests` table whose rows are a Vector and a Set and a bounded
-// generic function called at a Vector: the checker types a `#[...]` or
-// `%[...]` literal as std's declaration whatever the file binds, so each
+// generic function called at a Vector: the checker types a `[...]` or
+// `[...]` literal as std's declaration whatever the file binds, so each
 // has a kind.
 func TestStdModuleVectorAndSetLiterals(t *testing.T) {
 	t.Setenv("NOMI_DEBUG_LOWERING", "1")
 	cells := []string{
-		"test \"matrix\"\n    subtests [#[1, 2]], got\n        assert got == #[1, 2]\n    end\nend\n",
-		"test \"matrix\"\n    subtests [%[1, 2]], got\n        assert got == %[1, 2]\n    end\nend\n",
+		"test \"matrix\"\n    subtests [Vector[1, 2]], got\n        assert got == Vector[1, 2]\n    end\nend\n",
+		"test \"matrix\"\n    subtests [Set[1, 2]], got\n        assert got == Set[1, 2]\n    end\nend\n",
 		"fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T>\n    C.contains(c, x)\nend\n\n" +
-			"test \"matrix\"\n    assert has(#[1, 2], 2) == True\nend\n",
+			"test \"matrix\"\n    assert has(Vector[1, 2], 2) == True\nend\n",
 	}
 	for _, module := range []string{"presence", "hex"} {
 		for _, cell := range cells {

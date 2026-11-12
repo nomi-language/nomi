@@ -13,13 +13,13 @@ struct Point
 end
 struct Outer
   p: List<Point>
-  hooks: Map<String, (Int) -> Int> = %{}
+  hooks: Map<String, (Int) -> Int> = {}
 end
 fn main()
     s = String.trim(" x ")
     io.inspect(Outer{p: [Point{x: s}]})
 end
-`, "Outer{p: [Point{x: \"x\"}], hooks: %{}}\n")
+`, "Outer{p: [Point{x: \"x\"}], hooks: {}}\n")
 }
 
 func TestIRStringHost_PipelineConstructors(t *testing.T) {

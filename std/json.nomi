@@ -54,7 +54,7 @@ impl Json
     /// have no fractional part or exponent; otherwise as `Float`. See the
     /// `Json` doc-comment for the rationale.
     //! assert Json.decode("{\"ok\":true,\"n\":42}")
-    //!     == Result.Ok(%Json.Obj{"ok" => Json.Bool(True), "n" => Json.Int(42)})
+    //!     == Result.Ok(Json.Obj{"ok" => Json.Bool(True), "n" => Json.Int(42)})
     //!
     //! assert Json.decode("123456789012345678901234567890")
     //!     == Result.Ok(Json.Int(123_456_789_012_345_678_901_234_567_890))
@@ -71,7 +71,7 @@ impl Json
     /// not necessarily survive a text round-trip.
     //! assert Json.encode(Json.Int(Int.pow(2, 70))) == "1180591620717411303424"
     //!
-    //! assert Json.encode(%Json.Obj{"ok" => Json.Bool(True), "n" => Json.Int(42)})
+    //! assert Json.encode(Json.Obj{"ok" => Json.Bool(True), "n" => Json.Int(42)})
     //!     == "{\"ok\":true,\"n\":42}"
     //
     pub host fn encode(jv: Json) -> String
@@ -90,7 +90,7 @@ impl Json
     //! assert Json.decode_as<List<Int>>("[1, 2, 3]") == Ok([1, 2, 3])
     //!
     //! names: Result<Map<String, Int>, Json.Error> = Json.decode_as(`{"a": 1}`)
-    //! assert names == Ok(%{"a" => 1})
+    //! assert names == Ok({"a" => 1})
     //!
     //! shape = Json.decode_as<List<Int>>("[1, true]") |> Result.map_err(&Display.to_string(&1))
     //! assert shape == Err("[1]: expected Int, got bool")
@@ -117,10 +117,10 @@ impl Json
     /// `Json.encode`. It is the other direction of `Json.decode_as`, and
     /// `Json.decode_as` reads its text back as the same value.
     //! assert Json.encode_as([1, 2, 3]) == "[1,2,3]"
-    //! assert Json.encode_as(%{"a" => Some(1), "b" => None}) == `{"a":1,"b":null}`
+    //! assert Json.encode_as({"a" => Some(1), "b" => None}) == `{"a":1,"b":null}`
     //!
-    //! text = Json.encode_as(%{"a" => [1, 2]})
-    //! assert Json.decode_as<Map<String, List<Int>>>(text) == Ok(%{"a" => [1, 2]})
+    //! text = Json.encode_as({"a" => [1, 2]})
+    //! assert Json.decode_as<Map<String, List<Int>>>(text) == Ok({"a" => [1, 2]})
     //!
     //! assert Json.encode_as({error: "no todo 99"}) == `{"error":"no todo 99"}`
     //
@@ -356,7 +356,7 @@ end
 /// `derive ToJson` writes a struct, and a struct variant's payload, with it.
 pub fn object_of_fields(fields: Map<String, Maybe<Json>>) -> Json
     Json.Obj(
-        Iter.reduce(fields, %{}, fn acc, (key, field) ->
+        Iter.reduce(fields, {}, fn acc, (key, field) ->
             case field
                 Some(json) -> Map.put(acc, key, json)
                 None -> acc
@@ -552,7 +552,7 @@ impl FromJson for Map<String, V> where V: FromJson
     fn from_json(json: Json) -> Result<Map<String, V>, Json.ShapeError>
         case json
             Json.Obj(items) ->
-                Iter.reduce(items, Ok(%{}), fn state, (key, value) ->
+                Iter.reduce(items, Ok({}), fn state, (key, value) ->
                     case state
                         Err(e) ->
                             break Err(e)

@@ -91,7 +91,7 @@ end
 
 fn in_map(n: Int) -> Map<String, Int>
   twice = fn x -> x * 2
-  %{"a" => twice(n)}
+  {"a" => twice(n)}
 end
 
 fn in_argument(n: Int) -> Maybe<Int>

@@ -210,7 +210,7 @@ test "two spreads are rejected"
           fn main()
             origin = Point{x: 1, y: 2}
             other = Point{x: 3, y: 4}
-            dbg {..origin, ..other}
+            dbg {..origin, x: 5, ..other}
           end
         """
     )

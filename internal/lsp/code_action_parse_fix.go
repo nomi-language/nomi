@@ -1,7 +1,6 @@
 package lsp
 
 import (
-
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/parser"
 

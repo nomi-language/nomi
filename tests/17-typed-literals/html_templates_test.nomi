@@ -160,7 +160,7 @@ test "a Maybe in a quoted attribute writes its value, or nothing for None"
     assert render(badge(True)) == "<span class='badge on'>x</span>"
     assert render(badge(False)) == "<span class='badge '>x</span>"
 
-    tips = %{"save" => "Save \"draft\" <now>"}
+    tips = {"save" => "Save \"draft\" <now>"}
 
     assert render(Html"<b title='${Map.get(tips, "save")}'></b>")
         == "<b title='Save &#34;draft&#34; &lt;now&gt;'></b>"

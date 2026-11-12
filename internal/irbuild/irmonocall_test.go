@@ -13,7 +13,7 @@ struct Point
 end
 struct Outer
   p: List<Point>
-  hooks: Map<String, (Int) -> Int> = %{}
+  hooks: Map<String, (Int) -> Int> = {}
 end
 fn pair<T, U>(a: T, b: U) -> (T, U)
     (a, b)
@@ -22,7 +22,7 @@ fn main()
   io.inspect(pair(1, "a"))
   io.inspect(Outer{p: [Point{x: 2}]})
 end
-`, "(1, \"a\")\nOuter{p: [Point{x: 2}], hooks: %{}}\n")
+`, "(1, \"a\")\nOuter{p: [Point{x: 2}], hooks: {}}\n")
 }
 
 func TestIRMonoCall_MissingCheckedSignatureKeepsNativeFallback(t *testing.T) {

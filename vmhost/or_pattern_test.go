@@ -109,7 +109,7 @@ end
 
 fn entry(m: Map<String, Int>) -> String
     case m
-        %{"k" => 1 or 2 as v} -> "low ${v}"
+        {"k" => 1 or 2 as v} -> "low ${v}"
         _ -> "other"
     end
 end
@@ -197,8 +197,8 @@ fn main()
     io.print(field(P{kind: Tri.Isosceles, n: 5}))
     io.print(field(P{kind: Tri.Scalene, n: 2}))
     io.print(field(P{kind: Tri.Scalene, n: 9}))
-    io.print(entry(%{"k" => 2}))
-    io.print(entry(%{"k" => 3}))
+    io.print(entry({"k" => 2}))
+    io.print(entry({"k" => 3}))
     io.print(nested(Some(Ev.B(6))))
     io.print(nested(None))
     io.print(whole(Ev.B(1)))

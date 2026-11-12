@@ -16,7 +16,7 @@ struct Point
 end
 struct Outer
   p: List<Point>
-  hooks: Map<String, (Int) -> Int> = %{}
+  hooks: Map<String, (Int) -> Int> = {}
 end
 interface Named
     fn name(value: self) -> String
@@ -31,7 +31,7 @@ fn main()
     io.print(Named.name(Token))
     io.inspect(Outer{p: [Point{x: 1}]})
 end
-`, "token\nOuter{p: [Point{x: 1}], hooks: %{}}\n")
+`, "token\nOuter{p: [Point{x: 1}], hooks: {}}\n")
 }
 
 // An interface-typed parameter is an existential: the call through it is a

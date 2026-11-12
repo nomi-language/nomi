@@ -800,13 +800,7 @@ func (c *checker) handsOnAt(m ast.Node, sym *Symbol) bool {
 	case *ast.Call:
 		return isConstructorCall(v) && c.callTakes(v, sym)
 	case *ast.ListLit:
-		return c.anyRefers(v.Items, sym)
-	case *ast.VectorLit:
-		return c.anyRefers(v.Items, sym)
-	case *ast.SetLit:
-		return c.anyRefers(v.Items, sym)
-	case *ast.ListSpreadLit:
-		return c.anyRefers(v.Items, sym)
+		return c.anyRefers(v.Operands(), sym)
 	case *ast.TupleLit:
 		return c.anyRefers(v.Items, sym)
 	case *ast.MapLit:

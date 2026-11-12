@@ -26,7 +26,7 @@ fn main()
     io.inspect(Box.total(boxes))
     io.inspect(Box.total([Box{n: 4}]))
     io.inspect(Box.total([]))
-    io.inspect(Box.total(#[Box{n: 5}]))
+    io.inspect(Box.total(Vector[Box{n: 5}]))
     io.inspect([3, 4] |> Iter.map(fn n -> Box{n:}) |> Box.total())
 end
 `
@@ -56,13 +56,13 @@ end
 test "a list into another file's Iter parameter"
     boxes = [Box{n: 1}, Box{n: 2}]
     assert Box.total(boxes) == 3
-    assert Box.total(%[Box{n: 4}]) == 4
+    assert Box.total(Set[Box{n: 4}]) == 4
     assert [5] |> Iter.map(fn n -> Box{n:}) |> Box.total() == 5
 end
 
 test "a list into another file's generic Iter parameter"
     assert Box.count_of([1, 2, 3]) == 3
-    assert Box.count_of(%["a"]) == 1
+    assert Box.count_of(Set["a"]) == 1
     assert [1, 2, 3, 4] |> Iter.filter(fn n -> n > 2) |> Box.count_of() == 2
 end
 `,

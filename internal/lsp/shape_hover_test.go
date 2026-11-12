@@ -81,7 +81,7 @@ func TestHover_StructLiteralHeadAndClose(t *testing.T) {
 		{"the opening brace", "fn main()\n  p = Point▮{x: 1, y: 2}" + use, []string{pointCard, "A point on the plane."}, nil},
 		{"the closing brace", "fn main()\n  p = Point{x: 1, y: 2▮}" + use, []string{pointCard, "A point on the plane."}, nil},
 		{"the closing brace on its own line", "fn main()\n  p = Point{\n    x: 1,\n    y: 2,\n  ▮}" + use, []string{pointCard, "A point on the plane."}, nil},
-		{"a file-qualified name", "import std::startup\n\nfn main()\n  p = ▮startup.Startup{env: %{}, args: []}" + use, []string{"struct Startup"}, nil},
+		{"a file-qualified name", "import std::startup\n\nfn main()\n  p = ▮startup.Startup{env: {}, args: []}" + use, []string{"struct Startup"}, nil},
 		{"a field is unchanged", "fn main()\n  p = Point{▮x: 1, y: 2}" + use, []string{"x: Int"}, []string{"struct Point"}},
 		{"a value is unchanged", "fn main()\n  p = Point{x: 1, y: ▮2}" + use, nil, nil},
 		{"a comma shows nothing", "fn main()\n  p = Point{x: 1▮, y: 2}" + use, nil, nil},
@@ -119,18 +119,18 @@ func TestHover_VariantStructLiteral(t *testing.T) {
 // the head and on the closing bracket; an element answers as it did.
 func TestHover_CollectionLiteral(t *testing.T) {
 	runShapeHoverCases(t, shapeHoverDecls, []shapeHoverCase{
-		{"the % of %[", "fn main()\n  s = ▮%[\"a\"]\n  io.inspect(s)\nend\n", []string{"```nomi\nSet<String>\n```"}, nil},
-		{"the [ of %[", "fn main()\n  s = %▮[\"a\"]\n  io.inspect(s)\nend\n", []string{"```nomi\nSet<String>\n```"}, nil},
-		{"the ] of %[", "fn main()\n  s = %[\"a\"▮]\n  io.inspect(s)\nend\n", []string{"```nomi\nSet<String>\n```"}, nil},
-		{"#[", "fn main()\n  v = #▮[1, 2]\n  io.inspect(v)\nend\n", []string{"```nomi\nVector<Int>\n```"}, nil},
-		{"%{", "fn main()\n  m = ▮%{\"a\" => 1}\n  io.inspect(m)\nend\n", []string{"```nomi\nMap<String, Int>\n```"}, nil},
+		{"the name of Set[", "fn main()\n  s = ▮Set[\"a\"]\n  io.inspect(s)\nend\n", []string{"```nomi\nSet<String>\n```"}, nil},
+		{"the [ of Set[", "fn main()\n  s = Set▮[\"a\"]\n  io.inspect(s)\nend\n", []string{"```nomi\nSet<String>\n```"}, nil},
+		{"the ] of Set[", "fn main()\n  s = Set[\"a\"▮]\n  io.inspect(s)\nend\n", []string{"```nomi\nSet<String>\n```"}, nil},
+		{"the [ of Vector[", "fn main()\n  v = Vector▮[1, 2]\n  io.inspect(v)\nend\n", []string{"```nomi\nVector<Int>\n```"}, nil},
+		{"{", "fn main()\n  m = ▮{\"a\" => 1}\n  io.inspect(m)\nend\n", []string{"```nomi\nMap<String, Int>\n```"}, nil},
 		{"(", "fn main()\n  p = ▮(1, \"a\")\n  io.inspect(p)\nend\n", []string{"```nomi\ntuple (Int, String)\n```"}, nil},
 		{"the ) of (", "fn main()\n  p = (1, \"a\"▮)\n  io.inspect(p)\nend\n", []string{"```nomi\ntuple (Int, String)\n```"}, nil},
 		{"a binding of a tuple keeps its form", "fn main()\n  ▮p = (1, \"a\")\n  io.inspect(p)\nend\n", []string{"p: (Int, String)"}, []string{"tuple"}},
-		{"a multi-line map's closing brace", "fn main()\n  m = %{\n    \"a\" => 1,\n    \"b\" => 2,\n  ▮}\n  io.inspect(m)\nend\n", []string{"```nomi\nMap<String, Int>\n```"}, nil},
+		{"a multi-line map's closing brace", "fn main()\n  m = {\n    \"a\" => 1,\n    \"b\" => 2,\n  ▮}\n  io.inspect(m)\nend\n", []string{"```nomi\nMap<String, Int>\n```"}, nil},
 		{"a list", "fn main()\n  xs = ▮[1, 2]\n  io.inspect(xs)\nend\n", []string{"```nomi\nList<Int>\n```"}, nil},
-		{"an element is unchanged", "fn main()\n  m = %{\"a\" => ▮1}\n  io.inspect(m)\nend\n", nil, nil},
-		{"=> shows nothing", "fn main()\n  m = %{\"a\" =▮> 1}\n  io.inspect(m)\nend\n", nil, nil},
+		{"an element is unchanged", "fn main()\n  m = {\"a\" => ▮1}\n  io.inspect(m)\nend\n", nil, nil},
+		{"=> shows nothing", "fn main()\n  m = {\"a\" =▮> 1}\n  io.inspect(m)\nend\n", nil, nil},
 	})
 }
 
@@ -138,11 +138,11 @@ func TestHover_CollectionLiteral(t *testing.T) {
 // shape that type is built on, and its doc.
 func TestHover_NamedCollectionLiteral(t *testing.T) {
 	runShapeHoverCases(t, shapeHoverDecls, []shapeHoverCase{
-		{"%Tags[", "fn main()\n  t = ▮%Tags[\"a\"]\n  io.inspect(t)\nend\n", []string{"```nomi\nTags\n```", "a `Set<String>`", "Tags of a post."}, nil},
-		{"the name of %Tags[", "fn main()\n  t = %Ta▮gs[\"a\"]\n  io.inspect(t)\nend\n", []string{"```nomi\nTags\n```", "a `Set<String>`"}, nil},
-		{"the ] of %Tags[", "fn main()\n  t = %Tags[\"a\"▮]\n  io.inspect(t)\nend\n", []string{"```nomi\nTags\n```", "a `Set<String>`"}, nil},
-		{"#Path[", "fn main()\n  p = #Path▮[1, 2]\n  io.inspect(p)\nend\n", []string{"```nomi\nPath\n```", "a `Vector<Int>`", "A walk."}, nil},
-		{"%Kvs{", "fn main()\n  k = ▮%Kvs{\"a\" => 1}\n  io.inspect(k)\nend\n", []string{"```nomi\nKvs\n```", "a `Map<String, Int>`", "Settings by name."}, nil},
+		{"Tags[", "fn main()\n  t = ▮Tags[\"a\"]\n  io.inspect(t)\nend\n", []string{"```nomi\nTags\n```", "a `Set<String>`", "Tags of a post."}, nil},
+		{"the name of Tags[", "fn main()\n  t = Ta▮gs[\"a\"]\n  io.inspect(t)\nend\n", []string{"```nomi\nTags\n```", "a `Set<String>`"}, nil},
+		{"the ] of Tags[", "fn main()\n  t = Tags[\"a\"▮]\n  io.inspect(t)\nend\n", []string{"```nomi\nTags\n```", "a `Set<String>`"}, nil},
+		{"the [ of Path[", "fn main()\n  p = Path▮[1, 2]\n  io.inspect(p)\nend\n", []string{"```nomi\nPath\n```", "a `Vector<Int>`", "A walk."}, nil},
+		{"Kvs{", "fn main()\n  k = ▮Kvs{\"a\" => 1}\n  io.inspect(k)\nend\n", []string{"```nomi\nKvs\n```", "a `Map<String, Int>`", "Settings by name."}, nil},
 		{"Pair(", "fn main()\n  p = ▮Pair(1, 2)\n  io.inspect(p)\nend\n", []string{"```nomi\ntype Pair (Int, Int)\n```", "Two of a kind."}, nil},
 	})
 }
@@ -157,24 +157,23 @@ func TestHover_ShapePatterns(t *testing.T) {
 	vec := "fn f(v: Vector<Int>) -> Int\n  case v\n    %s -> 1\n    _ -> 0\n  end\nend\n"
 	vecWant := "vector pattern: matches a `Vector<Int>` of at least 1 element; `first` is `Int`, `rest` is `Vector<Int>`"
 	runShapeHoverCases(t, shapeHoverDecls, []shapeHoverCase{
-		{"the % of a set pattern", at(set, "▮%[\"admin\", ..rest]"), []string{setWant}, nil},
-		{"the [ of a set pattern", at(set, "%▮[\"admin\", ..rest]"), []string{setWant}, nil},
-		{"the ] of a set pattern", at(set, "%[\"admin\", ..rest▮]"), []string{setWant}, nil},
-		{"the .. of ..rest", at(set, "%[\"admin\", ▮..rest]"), []string{"```nomi\nrest: Set<String>\n```"}, []string{"items"}},
-		{"rest itself", at(set, "%[\"admin\", ..▮rest]"), []string{"```nomi\nrest: Set<String>\n```"}, []string{"items"}},
-		{"a bare .. shows nothing", at(set, "%[\"admin\", ▮..]"), nil, nil},
-		{"an element is unchanged", at(set, "%[▮\"admin\", ..rest]"), nil, []string{"set pattern"}},
-		{"a set pattern without a spread", at(set, "▮%[\"a\", \"b\"]"), []string{"set pattern: matches a `Set<String>` holding exactly `\"a\"`, `\"b\"`"}, nil},
-		{"the # of a vector pattern", at(vec, "▮#[first, ..rest]"), []string{vecWant}, nil},
-		{"the ] of a vector pattern", at(vec, "#[first, ..rest▮]"), []string{vecWant}, nil},
-		{"the .. of a vector rest", at(vec, "#[first, ▮..rest]"), []string{"```nomi\nrest: Vector<Int>\n```"}, nil},
-		{"an exact vector pattern", at(vec, "▮#[a, b]"), []string{"vector pattern: matches a `Vector<Int>` of exactly 2 elements; `a` is `Int`, `b` is `Int`"}, nil},
-		{"a map pattern", "fn f(m: Map<String, Int>) -> Int\n  case m\n    ▮%{\"a\" => v} -> v\n    _ -> 0\n  end\nend\n", []string{"map pattern: matches a `Map<String, Int>` with the key `\"a\"`; `v` is `Int`"}, nil},
+		{"the [ of a set pattern", at(set, "▮[\"admin\", ..rest]"), []string{setWant}, nil},
+		{"the ] of a set pattern", at(set, "[\"admin\", ..rest▮]"), []string{setWant}, nil},
+		{"the .. of ..rest", at(set, "[\"admin\", ▮..rest]"), []string{"```nomi\nrest: Set<String>\n```"}, []string{"items"}},
+		{"rest itself", at(set, "[\"admin\", ..▮rest]"), []string{"```nomi\nrest: Set<String>\n```"}, []string{"items"}},
+		{"a bare .. shows nothing", at(set, "[\"admin\", ▮..]"), nil, nil},
+		{"an element is unchanged", at(set, "[▮\"admin\", ..rest]"), nil, []string{"set pattern"}},
+		{"a set pattern without a spread", at(set, "▮[\"a\", \"b\"]"), []string{"set pattern: matches a `Set<String>` holding exactly `\"a\"`, `\"b\"`"}, nil},
+		{"the [ of a vector pattern", at(vec, "▮[first, ..rest]"), []string{vecWant}, nil},
+		{"the ] of a vector pattern", at(vec, "[first, ..rest▮]"), []string{vecWant}, nil},
+		{"the .. of a vector rest", at(vec, "[first, ▮..rest]"), []string{"```nomi\nrest: Vector<Int>\n```"}, nil},
+		{"an exact vector pattern", at(vec, "▮[a, b]"), []string{"vector pattern: matches a `Vector<Int>` of exactly 2 elements; `a` is `Int`, `b` is `Int`"}, nil},
+		{"a map pattern", "fn f(m: Map<String, Int>) -> Int\n  case m\n    ▮{\"a\" => v} -> v\n    _ -> 0\n  end\nend\n", []string{"map pattern: matches a `Map<String, Int>` with the key `\"a\"`; `v` is `Int`"}, nil},
 		{"a struct pattern", "fn f(p: Point) -> Int\n  case p\n    ▮Point{x:, y:} -> x + y\n  end\nend\n", []string{"struct pattern: matches a `Point`; `x` is `Int`, `y` is `Int`"}, nil},
 		{"a struct pattern's closing brace on its own line", "fn f(p: Point) -> Int\n  case p\n    Point{\n      x:,\n      y:,\n    ▮} -> x + y\n  end\nend\n", []string{"struct pattern: matches a `Point`"}, nil},
 		{"a variant struct pattern", "fn f(s: Shape) -> Float\n  case s\n    .Circle▮{radius:} -> radius\n    _ -> 0.0\n  end\nend\n", []string{"struct pattern: matches `Shape.Circle`; `radius` is `Float`"}, nil},
 		{"a tuple pattern", "fn f(p: (Int, String)) -> Int\n  case p\n    ▮(n, _) -> n\n  end\nend\n", []string{"tuple pattern: matches a `(Int, String)`; `n` is `Int`"}, nil},
-		{"a named set pattern", "fn f(t: Tags) -> Int\n  case t\n    ▮%Tags[\"a\", ..] -> 1\n    _ -> 0\n  end\nend\n", []string{"set pattern: matches a `Tags` containing `\"a\"`"}, nil},
+		{"a named set pattern", "fn f(t: Tags) -> Int\n  case t\n    ▮Tags[\"a\", ..] -> 1\n    _ -> 0\n  end\nend\n", []string{"set pattern: matches a `Tags` containing `\"a\"`"}, nil},
 	})
 }
 
@@ -197,11 +196,11 @@ func TestHover_LiteralSpreads(t *testing.T) {
 			"struct update: `..` copies every field of the value this literal updates, a `User`, into the new `User`; the field written after it (`age`) replaces that one"},
 		{"a list spread", "fn main()\n  xs = [1, 2]\n  older = [▮..xs, 1]\n  io.inspect(older)\nend\n",
 			"list spread: `..xs` puts every element of `xs`, a `List<Int>`, here, in order"},
-		{"a vector spread", "fn main()\n  v = #[1, 2]\n  older = #[.▮.v, 3]\n  io.inspect(older)\nend\n",
+		{"a vector spread", "fn main()\n  v = Vector[1, 2]\n  older = Vector[.▮.v, 3]\n  io.inspect(older)\nend\n",
 			"vector spread: `..v` puts every element of `v`, a `Vector<Int>`, here, in order"},
-		{"a set spread", "fn main()\n  s = %[\"a\"]\n  older = %[▮..s, \"b\"]\n  io.inspect(older)\nend\n",
+		{"a set spread", "fn main()\n  s = Set[\"a\"]\n  older = Set[▮..s, \"b\"]\n  io.inspect(older)\nend\n",
 			"set spread: `..s` puts every member of `s`, a `Set<String>`, here"},
-		{"a map spread", "fn main()\n  m = %{\"a\" => 1}\n  older = %{▮..m, \"b\" => 2}\n  io.inspect(older)\nend\n",
+		{"a map spread", "fn main()\n  m = {\"a\" => 1}\n  older = {▮..m, \"b\" => 2}\n  io.inspect(older)\nend\n",
 			"map spread: `..m` puts every entry of `m`, a `Map<String, Int>`, here; a later key replaces an earlier one"},
 		{"a spread of a call", "fn main()\n  older = [▮..0..3, 9]\n  io.inspect(older)\nend\n",
 			"list spread: `..` puts every element of the value after it, a `Range<Int>`, here, in order"},

@@ -74,7 +74,7 @@ fn main()
     io.inspect(bucket(50))
     io.inspect(checked(-1))
     io.inspect(checked(1))
-    m = %{"a" => 1}
+    m = {"a" => 1}
     io.inspect(lookup(m, "a", True))
     io.inspect(lookup(m, "b", True))
     io.inspect(lookup(m, "a", False))
@@ -90,7 +90,7 @@ fn main()
     io.inspect(doubled(4))
     io.inspect(doubled(-4))
 
-    bound = if m == %{} then 1
+    bound = if m == {} then 1
     io.inspect(bound)
     annotated: Maybe<Int> = if True then 2
     io.inspect(annotated)

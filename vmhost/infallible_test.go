@@ -29,9 +29,9 @@ fn main()
     io.print(Debug.inspect(r))
     io.print(Debug.inspect(r == Ok(3)))
     io.print(Debug.inspect(r == Ok(4)))
-    s = %[r]
+    s = Set[r]
     io.print(Debug.inspect(Set.contains(s, Ok(3))))
-    m = %{r => "three"}
+    m = {r => "three"}
     io.print(Debug.inspect(Map.get(m, Ok(3))))
     n = case r
         Ok(v) -> v
@@ -67,7 +67,7 @@ end
 fn main()
     io.print(Debug.inspect(none()))
     io.print(Debug.inspect(nothing()))
-    s: Set<Infallible> = %[]
+    s: Set<Infallible> = Set[]
     io.print(Debug.inspect(Set.size(s)))
 end
 `)
@@ -199,7 +199,7 @@ fn main()
     s = Shape.Circle(2)
     io.print(Debug.inspect(s))
     io.print(Debug.inspect(s == Shape.Circle(2)))
-    m = %{s => 1}
+    m = {s => 1}
     io.print(Debug.inspect(Map.get(m, Shape.Circle(2))))
 end
 `)
@@ -263,8 +263,8 @@ fn main()
     failed: Result<Infallible, String> = Err("bad")
     io.print(Display.to_string(failed))
     io.print("${failed}")
-    io.print(Debug.inspect(Map.get(%{failed => 1}, Err("bad"))))
-    io.print(Debug.inspect(Set.contains(%[failed], Err("bad"))))
+    io.print(Debug.inspect(Map.get({failed => 1}, Err("bad"))))
+    io.print(Debug.inspect(Set.contains(Set[failed], Err("bad"))))
 end
 `)
 	if err != nil {
@@ -325,13 +325,13 @@ func TestInfallible_ALiteralBesideAnOpenOkTakesItsType(t *testing.T) {
 
 fn main()
     q: Result<Int, Infallible> = Ok(3)
-    io.print(Debug.inspect(Set.size(%[q, Ok(4)])))
-    io.print(Debug.inspect(Set.size(%[Ok(4), q, Ok(3)])))
+    io.print(Debug.inspect(Set.size(Set[q, Ok(4)])))
+    io.print(Debug.inspect(Set.size(Set[Ok(4), q, Ok(3)])))
     io.print(Debug.inspect([q, Ok(4)]))
     io.print(Debug.inspect([Ok(4), q]))
-    io.print(Debug.inspect(Map.get(%{q => 1, Ok(4) => 2}, Ok(4))))
-    io.print(Debug.inspect(Map.get(%{1 => q, 2 => Ok(4)}, 2)))
-    io.print(Debug.inspect(Vector.length(#[q, Ok(5)])))
+    io.print(Debug.inspect(Map.get({q => 1, Ok(4) => 2}, Ok(4))))
+    io.print(Debug.inspect(Map.get({1 => q, 2 => Ok(4)}, 2)))
+    io.print(Debug.inspect(Vector.length(Vector[q, Ok(5)])))
     io.print("${[q, Ok(4)]}")
 end
 `)

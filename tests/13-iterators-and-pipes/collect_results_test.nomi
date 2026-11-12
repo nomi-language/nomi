@@ -51,7 +51,7 @@ end
 
 test "Result.collect accepts a list, a vector and an empty input"
     assert Result.collect([Ok(1), Err("a")]) == Err("a")
-    assert Result.collect(#[Ok(1), Ok(2)]) == Ok([1, 2])
+    assert Result.collect(Vector[Ok(1), Ok(2)]) == Ok([1, 2])
 
     none: List<Result<Int, String>> = []
     assert Result.collect(none) == Ok([])
@@ -80,7 +80,7 @@ test "Result.partition keeps input order on both sides"
     assert numbers == [1, 2, 3]
     assert errors == [ParseError.NotANumber("x"), ParseError.Blank]
 
-    (oks, messages) = #["4", "z"] |> Iter.map(&parse_message(&1)) |> Result.partition()
+    (oks, messages) = Vector["4", "z"] |> Iter.map(&parse_message(&1)) |> Result.partition()
 
     assert oks == [4]
     assert messages == ["bad: z"]
@@ -106,7 +106,7 @@ test "Maybe.collect stops pulling at the first None"
 end
 
 test "Maybe.values drops every None"
-    xs = #[0, -1, 2, -3] |> Iter.map(&point_at(&1)) |> Maybe.values()
+    xs = Vector[0, -1, 2, -3] |> Iter.map(&point_at(&1)) |> Maybe.values()
 
     assert xs == [Point{x: 0, y: 0}, Point{x: 2, y: 4}]
 end

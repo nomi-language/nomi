@@ -81,7 +81,7 @@ end
 
 test "Japanese has only other"
     assert cardinals_of([0, 1, 2, 100], Locale`ja`) == [Other, Other, Other, Other]
-    assert PluralCategory.cardinals(Locale`ja`) == %[Other]
+    assert PluralCategory.cardinals(Locale`ja`) == [Other]
 end
 
 test "regional locales use their language's rules, or their own"
@@ -102,10 +102,10 @@ test "English ordinals: 1st 2nd 3rd 4th 11th 21st"
 end
 
 test "the categories a locale uses"
-    assert PluralCategory.cardinals(Locale`pl`) == %[One, Few, Many, Other]
-    assert PluralCategory.cardinals(Locale`en`) == %[One, Other]
-    assert PluralCategory.ordinals(Locale`en`) == %[One, Two, Few, Other]
-    assert PluralCategory.ordinals(Locale`pl`) == %[Other]
+    assert PluralCategory.cardinals(Locale`pl`) == [One, Few, Many, Other]
+    assert PluralCategory.cardinals(Locale`en`) == [One, Other]
+    assert PluralCategory.ordinals(Locale`en`) == [One, Two, Few, Other]
+    assert PluralCategory.ordinals(Locale`pl`) == [Other]
 end
 
 test "categories display as CLDR's keywords"

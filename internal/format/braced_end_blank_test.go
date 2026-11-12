@@ -19,8 +19,8 @@ func TestFormat_BracedEndTrivia_DropsBlankLines(t *testing.T) {
 			"fn main()\n    x = P{\n        a: 0,\n        // c\n        // d\n    }\nend\n",
 		},
 		"map literal": {
-			"fn main()\n    m = %{1 => 2\n\n    // c\n    }\nend\n",
-			"fn main()\n    m = %{\n        1 => 2,\n        // c\n    }\nend\n",
+			"fn main()\n    m = {1 => 2\n\n    // c\n    }\nend\n",
+			"fn main()\n    m = {\n        1 => 2,\n        // c\n    }\nend\n",
 		},
 		"anon struct type": {
 			"fn f(p: {x: Int\n\n// c\n}) -> Int\n    1\nend\n",

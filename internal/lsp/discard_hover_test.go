@@ -61,8 +61,8 @@ end
 end
 `, "`Int`, discarded: matches any `Int`", false},
 		{"a vector element in a case arm", coin + `fn main()
-  n = case #[1, 2]
-    #[▮_, ..] -> 1
+  n = case Vector[1, 2]
+    [▮_, ..] -> 1
     _ -> 0
   end
   io.inspect(n)

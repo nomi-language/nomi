@@ -33,7 +33,7 @@ test "rows of structs bound by a struct pattern"
 end
 
 test "rows from a map are its entries"
-    lengths = %{"a" => 1, "bb" => 2}
+    lengths = {"a" => 1, "bb" => 2}
 
     subtests lengths, (word, length)
         assert String.length(word) == length

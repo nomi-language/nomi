@@ -6,7 +6,7 @@ end
 test "compiler can check diagnostics across an in-memory project"
     diagnostics = compiler.check_project(Project{
         entry_point: "main",
-        files: %{
+        files: {
             "main" => """
                 import api.{make, secret}
 
@@ -49,7 +49,7 @@ test "compiler project checks manifest entry points"
             entry_points = ["other"]
             """
         ),
-        files: %{
+        files: {
             "main" => """
                 import other
 

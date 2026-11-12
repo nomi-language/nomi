@@ -179,13 +179,13 @@ func TestFormat_WidthBrokenElseBlockStaysBroken(t *testing.T) {
 func TestFormat_WidthBrokenMapPatternStaysBroken(t *testing.T) {
 	src := "fn main()\n" +
 		"    by_struct = case struct_keyed\n" +
-		"        %{Point{x_rather_long_rather_long_rather_long_rather_long_rather_long: 1, y_rather_long_rather_long_rather_long: 2} => v} -> v\n" +
+		"        {Point{x_rather_long_rather_long_rather_long_rather_long_rather_long: 1, y_rather_long_rather_long_rather_long: 2} => v} -> v\n" +
 		"        _ -> \"?\"\n" +
 		"    end\n" +
 		"end\n"
 	want := "fn main()\n" +
 		"    by_struct = case struct_keyed\n" +
-		"        %{\n" +
+		"        {\n" +
 		"            Point{\n" +
 		"                x_rather_long_rather_long_rather_long_rather_long_rather_long: 1,\n" +
 		"                y_rather_long_rather_long_rather_long: 2,\n" +

@@ -17,7 +17,7 @@ once new_years_days =
 /// Whether two of `birthdates` fall on the same day of the year, whatever
 /// the years.
 pub fn has_shared_birthday(birthdates: List<Date>) -> Bool
-    repeats(birthdates, %[])
+    repeats(birthdates, [])
 end
 
 /// `group_size` birthdates, each a uniformly random day of a random year

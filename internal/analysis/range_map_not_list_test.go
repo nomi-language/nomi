@@ -18,10 +18,10 @@ func TestRangeAndMapAreNotLists(t *testing.T) {
 			"  _ = first(0..3)\n",
 			"argument 1: expected List<T>, got Range<Int>"},
 		{"a Map argument to List.equal",
-			"  _ = List.equal(%{\"a\" => 1}, [])\n",
+			"  _ = List.equal({\"a\" => 1}, [])\n",
 			"argument 1: expected List<T>, got Map<String, Int>"},
 		{"a piped Map into a generic List parameter",
-			"  _ = %{\"a\" => 1} |> first()\n",
+			"  _ = {\"a\" => 1} |> first()\n",
 			"`first` takes a List<T> as its first argument, but the pipe passes a Map<String, Int>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -34,7 +34,7 @@ func TestRangeAndMapAreNotLists(t *testing.T) {
 		})
 	}
 
-	src := "fn main()\n  _ = 0..3 |> Iter.to_list() |> List.equal([0, 1, 2])\n  _ = %{\"a\" => 1} |> Iter.to_list() |> List.equal([(\"a\", 1)])\nend\n"
+	src := "fn main()\n  _ = 0..3 |> Iter.to_list() |> List.equal([0, 1, 2])\n  _ = {\"a\" => 1} |> Iter.to_list() |> List.equal([(\"a\", 1)])\nend\n"
 	if _, errs := checkSourceWithStdlib(src); len(errs) != 0 {
 		t.Fatalf("materializing a Range or a Map with Iter.to_list should check: %v", errs)
 	}

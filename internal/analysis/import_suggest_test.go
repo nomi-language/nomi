@@ -85,7 +85,7 @@ func TestFindMissingImports_InsideStructLiteral(t *testing.T) {
 }
 
 func TestFindMissingImports_InsideMapLiteral(t *testing.T) {
-	got := buildMissing(t, "fn main()\n  m = %{1 => io.inspect(42)}\n  m\nend\n")
+	got := buildMissing(t, "fn main()\n  m = {1 => io.inspect(42)}\n  m\nend\n")
 	if len(got) != 1 || got[0].ModulePath != "std/io" {
 		t.Fatalf("want std/io suggestion inside map literal, got %+v", got)
 	}

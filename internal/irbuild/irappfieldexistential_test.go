@@ -36,7 +36,7 @@ end
 	irRunSource(t, src, "1\nx\n2,y\n")
 }
 
-// A `with` sets a Map application field from `%{}`, whose element
+// A `with` sets a Map application field from `{}`, whose element
 // types are the field's.
 func TestIRAppFieldEmptyMapWrite_Runs(t *testing.T) {
 	if testing.Short() {
@@ -49,7 +49,7 @@ struct App
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{cache: %{"a" => 1}})
+    Ok(App{cache: {"a" => 1}})
 end
 
 fn size() -> Int
@@ -58,7 +58,7 @@ end
 
 fn main()
     io.print(size())
-    with App.cache = %{}
+    with App.cache = {}
     io.print(size())
 end
 `

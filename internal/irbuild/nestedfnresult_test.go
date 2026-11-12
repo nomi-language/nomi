@@ -42,15 +42,15 @@ fn main()
     end
 
     fn none() -> Set<Int>
-        %[]
+        Set[]
     end
 
     fn empty_vector() -> Vector<Int>
-        #[]
+        Vector[]
     end
 
     fn empty_map() -> Map<String, Int>
-        %{}
+        {}
     end
 
     fn shown() -> List<Display>
@@ -67,5 +67,5 @@ fn main()
     io.print(shown() |> Iter.map(fn d -> Display.to_string(d)) |> String.join(","))
 end
 `
-	irRunSource(t, src, "Spot{n: 3}\nSpot{n: 2}\nDot\nSpot{n: 0}\n%[]\n#[]\n%{}\n1,a\n")
+	irRunSource(t, src, "Spot{n: 3}\nSpot{n: 2}\nDot\nSpot{n: 0}\nSet[]\nVector[]\n{}\n1,a\n")
 }

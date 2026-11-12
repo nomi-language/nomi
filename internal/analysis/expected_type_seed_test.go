@@ -77,7 +77,7 @@ end`
 
 func TestExpectedTypeSeed_MapValue(t *testing.T) {
 	src := seedEnums + `fn demo() -> Map<String, Map<Direction, Place>>
-  %{"hall" => Iter.to_map([(.North, .Cave)])}
+  {"hall" => Iter.to_map([(.North, .Cave)])}
 end`
 	expectNoErrorsT(t, checkWithStdlib(src))
 }
@@ -213,10 +213,10 @@ end`
 
 func TestExpectedTypeSeed_IterParam_VectorAndSetLiterals(t *testing.T) {
 	src := seedEnums + `fn v() -> Vector<(Direction, Place)>
-  Iter.to_vector(#[(.North, .Cave)])
+  Iter.to_vector(Vector[(.North, .Cave)])
 end
 fn s() -> Set<Direction>
-  %[.North, .East] |> Iter.to_set()
+  Set[.North, .East] |> Iter.to_set()
 end
 fn l() -> List<Direction>
   Iter.to_list([.North])
@@ -250,20 +250,20 @@ end`)
 // literal, as it does in a list literal, in either order.
 func TestCollectionLiteral_BareNoneTakesTheItemsType(t *testing.T) {
 	src := `fn v() -> Vector<Maybe<Int>>
-  x = #[Some(1), None]
+  x = Vector[Some(1), None]
   x
 end
 fn w() -> Vector<Maybe<String>>
-  y = #[None, Some("a")]
+  y = Vector[None, Some("a")]
   y
 end
 fn s() -> Set<Maybe<Int>>
-  z = %[None, Some(2)]
+  z = Set[None, Some(2)]
   z
 end`
 	expectNoErrorsT(t, checkWithStdlib(src))
 	expectErrorContaining(t, checkWithStdlib(`fn main()
-  _ = #[Some(1), Some("a")]
+  _ = Vector[Some(1), Some("a")]
 end`), "vector element type mismatch: expected Maybe<Int>, got Maybe<String>")
 }
 

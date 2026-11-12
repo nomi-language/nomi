@@ -116,7 +116,7 @@ test "RFC 8037 A.4: an EdDSA token signs as the RFC's"
         == "hgyY0il_MGCjP0JzlnLWG1PPOt7-09PGcvMg3AIbQR6dWbhijcNR4ki4iylGjg5BhVsPt9g7sVvpAr_MuM0KAg"
 
     signing = SigningKey.eddsa(key)!
-    token = jwt.sign(%{"sub" => Json.String("ada")}, signing)
+    token = jwt.sign({"sub" => Json.String("ada")}, signing)
 
     claims = jwt.verify(
         token,
@@ -128,7 +128,7 @@ test "RFC 8037 A.4: an EdDSA token signs as the RFC's"
 end
 
 test "each algorithm round trips with a fresh key"
-    claims = %{"sub" => Json.String("ada"), "exp" => Json.Int(4_000_000_000)}
+    claims = {"sub" => Json.String("ada"), "exp" => Json.Int(4_000_000_000)}
 
     keys = [
         SigningKey.hs256(secret())!,
@@ -161,14 +161,14 @@ test "claims as a typed struct"
     login: Login = jwt.verify_as(token, SigningKey.verifying_key(key))!
     assert login == Login{sub: "ada", exp: 4_000_000_000, admin: True}
 
-    other = jwt.sign(%{"exp" => Json.Int(4_000_000_000)}, key)
+    other = jwt.sign({"exp" => Json.Int(4_000_000_000)}, key)
     refused: Result<Login, JwtError> = jwt.verify_as(other, SigningKey.verifying_key(key))
     assert refused is Err(JwtError.Claims(_))
 end
 
 test "a tampered token does not verify"
     key = SigningKey.hs256(secret())!
-    token = jwt.sign(%{"sub" => Json.String("ada"), "exp" => Json.Int(4_000_000_000)}, key)
+    token = jwt.sign({"sub" => Json.String("ada"), "exp" => Json.Int(4_000_000_000)}, key)
     assert [header, _, signature] = String.split(token, ".")
     forged = base64.encode_url(String.to_bytes(`{"sub":"root","exp":4000000000}`), padded: False)
 
@@ -195,7 +195,7 @@ test "an unsigned token, and one signed with another algorithm, are refused"
     // RSA public key, sent to a server that checks RS256. The key decides
     // the algorithm, so the token's header cannot.
     forger = SigningKey.hs256(String.to_bytes(rsa_public_pem()))!
-    forged = jwt.sign(%{"sub" => Json.String("root")}, forger)
+    forged = jwt.sign({"sub" => Json.String("root")}, forger)
     rsa = VerifyingKey.rs256(PrivateKey.public_key(rsa_private()))!
 
     assert jwt.verify(forged, rsa)
@@ -210,7 +210,7 @@ test "issuer, audience and a missing expiry"
     verifier = SigningKey.verifying_key(key)
 
     token = jwt.sign(
-        %{
+        {
             "iss" => Json.String("auth"),
             "aud" => Json.Arr([Json.String("api"), Json.String("web")]),
         },
@@ -240,7 +240,7 @@ group "expiry"
         key = SigningKey.hs256(secret())!
         verifier = SigningKey.verifying_key(key)
         now = Instant.to_seconds(Instant.now())
-        token = jwt.sign(%{"nbf" => Json.Int(now + 600), "exp" => Json.Int(now + 3600)}, key)
+        token = jwt.sign({"nbf" => Json.Int(now + 600), "exp" => Json.Int(now + 3600)}, key)
 
         assert jwt.verify(token, verifier) == Err(JwtError.NotYetValid)
         timer.sleep(Duration.minutes(9))

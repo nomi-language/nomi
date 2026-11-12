@@ -710,6 +710,9 @@ func emitNode(n ast.Node) Doc {
 	case *ast.StructLit:
 		return emitStructLit(v)
 	case *ast.ListLit:
+		if len(v.Spreads) > 0 {
+			return emitListSpreadLit(v)
+		}
 		open := "["
 		if v.TypeName != nil {
 			open = v.TypeName.TypeString() + "["
@@ -735,66 +738,8 @@ func emitNode(n ast.Node) Doc {
 			return forceBrokenItems(open, "]", elems, v.Items, v.EndTrivia)
 		}
 		return emitBracedList(open, "]", elems)
-	case *ast.VectorLit:
-		// A broken vector ending in a `..` spread has no trailing comma,
-		// as a list's `..tail` has none.
-		lastComma := !endsInSpread(len(v.Items), v.Spreads)
-		hasEndTrivia := trailingHasComment(v.EndTrivia)
-		items := v.Operands()
-		elems := spreadOperandDocs(v.Items, v.Spreads, emit)
-		authored := brokenAfterOpen(v.Line, firstOperandLine(v.Items, v.Spreads))
-		texts, fills := fillTexts(items)
-		fills = fills && len(v.Spreads) == 0
-		if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Items)) || authored && !fills {
-			cs, _ := nodesComments(items)
-			return commentedList(shapeOpen("#", v.TypeName, "["), "]", elems, cs, v.EndTrivia, lastComma)
-		}
-		if fills {
-			return filledList(shapeOpen("#", v.TypeName, "["), "]", texts, authored)
-		}
-		return bracedList(shapeOpen("#", v.TypeName, "["), "]", elems, lastComma)
-	case *ast.SetLit:
-		open := shapeOpen("%", v.TypeName, "[")
-		lastComma := !endsInSpread(len(v.Items), v.Spreads)
-		hasEndTrivia := trailingHasComment(v.EndTrivia)
-		items := v.Operands()
-		elems := spreadOperandDocs(v.Items, v.Spreads, emit)
-		if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Items)) {
-			cs, _ := nodesComments(items)
-			return commentedList(open, "]", elems, cs, v.EndTrivia, lastComma)
-		}
-		authored := brokenAfterOpen(v.Line, firstOperandLine(v.Items, v.Spreads))
-		if texts, ok := fillTexts(items); ok && len(v.Spreads) == 0 {
-			return filledList(open, "]", texts, authored)
-		}
-		if authored {
-			cs, _ := nodesComments(items)
-			return commentedList(open, "]", elems, cs, v.EndTrivia, lastComma)
-		}
-		return bracedList(open, "]", elems, lastComma)
-	case *ast.ListSpreadLit:
-		// `[head, ..tail]`, `[..xs, y, ..ys]`: emitted flat. Spread
-		// literals are conventionally short, and breaking around a `..`
-		// reads poorly. A comment is the exception, which no flat form can
-		// hold.
-		items := v.Operands()
-		elems := spreadOperandDocs(v.Items, v.Spreads, emit)
-		if nodesHaveComments(items) {
-			cs, _ := nodesComments(items)
-			return commentedList("[", "]", elems, cs, nil, !endsInSpread(len(v.Items), v.Spreads))
-		}
-		parts := make([]Doc, 0, len(elems)*2+1)
-		parts = append(parts, Text("["))
-		for i, e := range elems {
-			if i > 0 {
-				parts = append(parts, Text(", "))
-			}
-			parts = append(parts, e)
-		}
-		parts = append(parts, Text("]"))
-		return Concat(parts...)
 	case *ast.MapLit:
-		open := shapeOpen("%", v.TypeName, "{")
+		open := shapeOpen("", v.TypeName, "{")
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		items, elems := mapLitParts(v, emit)
 		lastComma := !endsInSpread(len(v.Entries), v.Spreads)
@@ -2412,22 +2357,6 @@ func compoundDepth(n ast.Node) int {
 		return 1 + d
 	case *ast.ListLit:
 		d := 0
-		for _, it := range v.Items {
-			if c := compoundDepth(it); c > d {
-				d = c
-			}
-		}
-		return 1 + d
-	case *ast.VectorLit:
-		d := 0
-		for _, it := range v.Operands() {
-			if c := compoundDepth(it); c > d {
-				d = c
-			}
-		}
-		return 1 + d
-	case *ast.SetLit:
-		d := 0
 		for _, it := range v.Operands() {
 			if c := compoundDepth(it); c > d {
 				d = c
@@ -2474,7 +2403,7 @@ func compoundDepth(n ast.Node) int {
 		// `Some(x)`, `Ok(...)`, `String(s)`, generic calls — the call
 		// itself doesn't count as compound, but the inner payload's
 		// compound depth still drives the wrapping caller's decision
-		// (e.g. `Ok(%Obj{%Obj{%Obj{v}}})` should break the Obj chain).
+		// (e.g. `Ok(Obj{Obj{Obj{v}}})` should break the Obj chain).
 		d := 0
 		for _, a := range v.Args {
 			if c := compoundDepth(a); c > d {
@@ -2483,13 +2412,13 @@ func compoundDepth(n ast.Node) int {
 		}
 		return d
 	case *ast.EnumPattern:
-		// `Some(x)` / `Ok(%Obj{...})` etc. — payload pattern is one node.
+		// `Some(x)` / `Ok(Obj{...})` etc. — payload pattern is one node.
 		return compoundDepth(v.Payload)
 	case *ast.AsPattern:
-		// `%Obj{...} as o` — the name adds no level.
+		// `Obj{...} as o` — the name adds no level.
 		return compoundDepth(v.Pattern)
 	case *ast.OrPattern:
-		// `%Obj{...} or %Obj{...}` — the deepest alternative's level.
+		// `Obj{...} or Obj{...}` — the deepest alternative's level.
 		d := 0
 		for _, alt := range v.Alternatives {
 			if c := compoundDepth(alt); c > d {
@@ -3640,12 +3569,8 @@ func emitPatternNode(n ast.Node) Doc {
 			return emitCommentedList(open, "]", elems, cs, v.EndTrivia)
 		}
 		return emitBracedList(open, "]", elems)
-	case *ast.VectorPattern:
-		return emitVectorPattern(v)
-	case *ast.SetPattern:
-		return emitSetPattern(v)
 	case *ast.MapPattern:
-		open := shapeOpen("%", v.TypeName, "{")
+		open := shapeOpen("", v.TypeName, "{")
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		elems := make([]Doc, 0, len(v.Entries))
 		for _, e := range v.Entries {
@@ -3863,7 +3788,7 @@ func endsInBrokenLiteral(n ast.Node) bool {
 			n = v.Right
 		case *ast.Is:
 			n = v.Pattern
-		case *ast.StructLit, *ast.ListLit, *ast.VectorLit, *ast.SetLit, *ast.MapLit, *ast.StructPattern:
+		case *ast.StructLit, *ast.ListLit, *ast.MapLit, *ast.StructPattern:
 			return true
 		default:
 			return false
@@ -3990,11 +3915,11 @@ func hasDangling(n ast.Node) bool {
 }
 
 // opensBracket reports whether n is a literal written in brackets or braces
-// (a list, vector, set, map, tuple or struct literal), which breaks inside
+// (a bracket, map, tuple or struct literal), which breaks inside
 // them when it is too long.
 func opensBracket(n ast.Node) bool {
 	switch n.(type) {
-	case *ast.ListLit, *ast.ListSpreadLit, *ast.VectorLit, *ast.SetLit, *ast.MapLit, *ast.TupleLit, *ast.StructLit:
+	case *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.StructLit:
 		return true
 	}
 	return false
@@ -4344,7 +4269,7 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 		return Concat(Text(n.Module), Text("."), emitTypeExpr(n.Member))
 	case *ast.DotVariantType:
 		// Dot-leading variant shorthand used in TypeName slots of
-		// literal-attach forms (`%.Obj{"k" => v}`, `.Arr[...]`, `.Rect{w:, h:}`)
+		// literal-attach forms (`.Obj{"k" => v}`, `.Arr[...]`, `.Rect{w:, h:}`)
 		// and patterns. Same round-trip-as-written semantics as DotVariant.
 		return Concat(Text("."), Text(n.Name))
 	case *ast.GenericType:
@@ -6334,7 +6259,7 @@ func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, b
 
 // shapeOpen is the opening of a literal or pattern of a built-in shape: its
 // symbol, the name of the type built on the shape when there is one, and its
-// bracket. `{`, `Point{`, `.Circle{`, `%Kvs{`, `#Path[`.
+// bracket. `{`, `Point{`, `.Circle{`, `Kvs{`, `Path[`.
 // structOpen is a struct literal's or pattern's opening: `{` for the
 // unnamed form, and the name alone for a named one, `Point{`.
 func structOpen(name ast.TypeExpr) string {
@@ -6360,10 +6285,22 @@ func spreadRestDoc(rest ast.Node) Doc {
 	return Concat(Text(".."), emitPattern(rest))
 }
 
-// emitVectorPattern writes `#[heads, ..rest, tails]`. As a list pattern with
-// a spread, one with a `..` stays on one line unless a comment breaks it.
-func emitVectorPattern(v *ast.VectorPattern) Doc {
-	return emitSeqPattern(v, shapeOpen("#", v.TypeName, "["), v.Heads, v.Spread, v.Rest, v.Tails, v.EndTrivia)
+// emitListSpreadLit writes a bracket literal with spreads, `[head, ..tail]`,
+// `[..xs, y, ..ys]`: on one line when it fits and was written so, else one
+// operand per line. A broken literal ending in a `..` spread has no
+// trailing comma.
+func emitListSpreadLit(v *ast.ListLit) Doc {
+	open := shapeOpen("", v.TypeName, "[")
+	lastComma := !endsInSpread(len(v.Items), v.Spreads)
+	hasEndTrivia := trailingHasComment(v.EndTrivia)
+	items := v.Operands()
+	elems := spreadOperandDocs(v.Items, v.Spreads, emit)
+	authored := brokenAfterOpen(v.Line, firstOperandLine(v.Items, v.Spreads))
+	if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Items)) || authored {
+		cs, _ := nodesComments(items)
+		return commentedList(open, "]", elems, cs, v.EndTrivia, lastComma)
+	}
+	return bracedList(open, "]", elems, lastComma)
 }
 
 // emitSeqPattern writes a vector pattern, or a list pattern with elements
@@ -6406,42 +6343,6 @@ func emitSeqPattern(v ast.Node, open string, heads []ast.Node, spread bool, rest
 	}
 	if trailingHasComment(endTrivia) || commented || tooDeep(v, len(heads)) || itemsBrokenAfterOpen(v.LineNum(), heads) {
 		return emitCommentedList(open, "]", elems, cs, endTrivia)
-	}
-	return emitBracedList(open, "]", elems)
-}
-
-// emitSetPattern writes `%[elems, ..rest]`. Its elements are expressions.
-func emitSetPattern(v *ast.SetPattern) Doc {
-	open := shapeOpen("%", v.TypeName, "[")
-	elems := make([]Doc, 0, len(v.Elems)+1)
-	for _, e := range v.Elems {
-		elems = append(elems, emit(e))
-	}
-	items := append([]ast.Node{}, v.Elems...)
-	if v.Spread {
-		elems = append(elems, spreadRestDoc(v.Rest))
-		if v.Rest != nil {
-			items = append(items, v.Rest)
-		}
-	}
-	if trailingHasComment(v.EndTrivia) || nodesHaveComments(items) || itemsBrokenAfterOpen(v.Line, v.Elems) {
-		cs, _ := nodesComments(items)
-		if v.Spread && v.Rest == nil && cs != nil {
-			cs = append(cs, nil)
-		}
-		return emitCommentedList(open, "]", elems, cs, v.EndTrivia)
-	}
-	if v.Spread {
-		parts := make([]Doc, 0, len(elems)*2+2)
-		parts = append(parts, Text(open))
-		for i, e := range elems {
-			if i > 0 {
-				parts = append(parts, Text(", "))
-			}
-			parts = append(parts, e)
-		}
-		parts = append(parts, Text("]"))
-		return Concat(parts...)
 	}
 	return emitBracedList(open, "]", elems)
 }

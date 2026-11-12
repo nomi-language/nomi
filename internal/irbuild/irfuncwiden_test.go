@@ -55,9 +55,9 @@ fn pair(n: Int) -> List<Int>
 end
 
 fn main()
-    io.print(Map.map_values(%{"a" => 1, "b" => 22}, Int.to_string))
-    io.print(Map.map_values(%{"a" => "x", "b" => "yz"}, String.length))
-    m = %{"a" => [1, 2], "b" => [3]}
+    io.print(Map.map_values({"a" => 1, "b" => 22}, Int.to_string))
+    io.print(Map.map_values({"a" => "x", "b" => "yz"}, String.length))
+    m = {"a" => [1, 2], "b" => [3]}
     io.print(Map.map_values(m, cnt_list))
     io.print(Map.map_values(m, cnt))
     io.print(Map.map_values(m, cnt_int))
@@ -89,13 +89,13 @@ fn main()
     io.print(apply(adders, Iter.count))
 end
 `
-	const want = "%{a => 1, b => 22}\n" +
-		"%{a => 1, b => 2}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => Some(1), b => Some(3)}\n" +
+	const want = "{a => 1, b => 22}\n" +
+		"{a => 1, b => 2}\n" +
+		"{a => 2, b => 1}\n" +
+		"{a => 2, b => 1}\n" +
+		"{a => 2, b => 1}\n" +
+		"{a => 2, b => 1}\n" +
+		"{a => Some(1), b => Some(3)}\n" +
 		"[2, 1]\n" +
 		"[2, 1]\n" +
 		"[3, 1]\n" +
@@ -105,9 +105,9 @@ end
 		"2\n" +
 		"[1, 2]\n" +
 		"[1, 2]\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
+		"{a => 2, b => 1}\n" +
+		"{a => 2, b => 1}\n" +
+		"{a => 2, b => 1}\n" +
 		"1\n" +
 		"2\n" +
 		"[3, 6]\n" +
@@ -273,7 +273,7 @@ fn main()
   found: Result<List<List<String>>, String> = Ok([["a", "b"], ["c"]])
   io.inspect(Result.map(found, Iter.flatten))
   g: (List<Vector<Int>>) -> List<Int> = Iter.flatten
-  io.inspect(g([#[1, 2], #[3]]))
+  io.inspect(g([Vector[1, 2], Vector[3]]))
   io.inspect(Iter.map([[[1, 2], [3, 4]]], Iter.transpose) |> Iter.to_list())
   io.print(apply(shown, [[1, 2], [3]]))
 end`, "Ok([\"a\", \"b\", \"c\"])\n[1, 2, 3]\n[[[1, 3], [2, 4]]]\n1,2;3\n")

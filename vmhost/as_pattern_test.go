@@ -54,7 +54,7 @@ end
 
 fn entry(m: Map<String, Int>) -> String
     case m
-        %{"k" => 1 as one} as all -> "one ${one} of ${Map.size(all)}"
+        {"k" => 1 as one} as all -> "one ${one} of ${Map.size(all)}"
         _ -> "other"
     end
 end
@@ -109,8 +109,8 @@ fn main()
     io.print(describe(Err("boom")))
     io.print(head([Some(4), None, Some(6)]))
     io.print(head([None]))
-    io.print(entry(%{"k" => 1, "j" => 2}))
-    io.print(entry(%{"k" => 2}))
+    io.print(entry({"k" => 1, "j" => 2}))
+    io.print(entry({"k" => 2}))
     io.print(start_of(Line{from: Tx{kind: .Withdrawal, start: 7, stop: 8}, to: Tx{kind: .Deposit, start: 0, stop: 0}}))
     io.print(tuple_arm((Some(3), "three")))
     io.print(tuple_arm((None, "nothing")))

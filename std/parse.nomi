@@ -93,10 +93,10 @@ end
 
 /// The `P` whose fields are read from `texts` by name, or `None` when a
 /// field's text is missing or does not parse.
-//! texts = %{"id" => "7", "name" => "ann"}
+//! texts = {"id" => "7", "name" => "ann"}
 //! assert read_fields(texts) == Some({id: 7, name: "ann"})
-//! assert read_fields<{id: Int}>(%{"id" => "x"}) == None
-//! assert read_fields<{id: Int}>(%{"name" => "x"}) == None
+//! assert read_fields<{id: Int}>({"id" => "x"}) == None
+//! assert read_fields<{id: Int}>({"name" => "x"}) == None
 //
 pub fn read_fields<P>(texts: Map<String, String>) -> Maybe<P> where P: ParseFields
     P.field_names()

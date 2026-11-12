@@ -118,7 +118,7 @@ fn load_map(path: String) -> Result<Map<Int, TodoTask>, String>
 
         Err(e) ->
             case e
-                io.Error.NotFound{path: _} -> Ok(%{})
+                io.Error.NotFound{path: _} -> Ok({})
                 other -> Err(Display.to_string(other))
             end
     end
@@ -154,10 +154,10 @@ fn deserialize(content: String) -> Result<Map<Int, TodoTask>, String>
     trimmed = String.trim(content)
 
     if String.length(trimmed) == 0 then
-        Ok(%{})
+        Ok({})
     else
         String.split(trimmed, "\n")
-        |> Iter.try_reduce(%{}, fn tasks, line ->
+        |> Iter.try_reduce({}, fn tasks, line ->
             t = deserialize_one(line)?
             Ok(Map.put(tasks, t.id, t))
         end)

@@ -322,8 +322,7 @@ func nodePos(n ast.Node) (int, int) {
 func isValueExpr(n ast.Node) bool {
 	switch n.(type) {
 	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.StringLit,
-		*ast.StringInterp, *ast.TaggedString, *ast.ListLit, *ast.VectorLit, *ast.SetLit,
-		*ast.ListSpreadLit, *ast.MapLit, *ast.TupleLit, *ast.Ident, *ast.TypeIdent, *ast.Unary, *ast.Is,
+		*ast.StringInterp, *ast.TaggedString, *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.Ident, *ast.TypeIdent, *ast.Unary, *ast.Is,
 		*ast.Binary, *ast.GroupedExpr, *ast.If, *ast.Call, *ast.DotVariant,
 		*ast.FieldAccess, *ast.StructLit, *ast.RangeLit, *ast.Lambda, *ast.TryOp, *ast.Then, *ast.Tap,
 		*ast.Case, *ast.ConcurrentBlock, *ast.Dbg, *ast.Unwrap, *ast.Return, *ast.Break, *ast.Continue,

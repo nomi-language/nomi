@@ -1,12 +1,12 @@
 fn address(config: Map<String, String>) -> String
-    %{"host" => host, "port" => port} = config else return "no address"
+    {"host" => host, "port" => port} = config else return "no address"
 
     "${host}:${port}"
 end
 
 fn port_or_default(config: Map<String, Int>) -> Int
-    %{"port" => port} = config else
-        %{"fallback" => fallback} -> return fallback
+    {"port" => port} = config else
+        {"fallback" => fallback} -> return fallback
         _ -> return 80
     end
 
@@ -15,14 +15,14 @@ end
 
 fn mode(config: Map<String, String>) -> String
     case config
-        %{"mode" => "debug"} -> "debugging"
-        %{"mode" => other} -> other
+        {"mode" => "debug"} -> "debugging"
+        {"mode" => other} -> other
         _ -> "no mode"
     end
 end
 
 fn host_or(config: Map<String, String>, fallback: String) -> String
-    if %{"host" => host} = config then
+    if {"host" => host} = config then
         host
     else
         fallback
@@ -30,35 +30,35 @@ fn host_or(config: Map<String, String>, fallback: String) -> String
 end
 
 test "a map binding with else binds every key it names"
-    assert address(%{"host" => "localhost", "port" => "8080"}) == "localhost:8080"
+    assert address({"host" => "localhost", "port" => "8080"}) == "localhost:8080"
 end
 
 test "a map binding runs its else when a key is missing"
-    assert address(%{"host" => "localhost"}) == "no address"
-    assert address(%{"port" => "8080"}) == "no address"
+    assert address({"host" => "localhost"}) == "no address"
+    assert address({"port" => "8080"}) == "no address"
 end
 
 test "a map binding's else arms match the map that missed"
-    assert port_or_default(%{"port" => 8080}) == 8080
-    assert port_or_default(%{"fallback" => 9090}) == 9090
-    assert port_or_default(%{"other" => 1}) == 80
+    assert port_or_default({"port" => 8080}) == 8080
+    assert port_or_default({"fallback" => 9090}) == 9090
+    assert port_or_default({"other" => 1}) == 80
 end
 
 test "a map pattern in a case arm falls through to the next arm"
-    assert mode(%{"mode" => "debug"}) == "debugging"
-    assert mode(%{"mode" => "release"}) == "release"
-    assert mode(%{"host" => "localhost"}) == "no mode"
+    assert mode({"mode" => "debug"}) == "debugging"
+    assert mode({"mode" => "release"}) == "release"
+    assert mode({"host" => "localhost"}) == "no mode"
 end
 
 test "a map pattern in an if binds when every key is present"
-    assert host_or(%{"host" => "example.org"}, "localhost") == "example.org"
-    assert host_or(%{"port" => "8080"}, "localhost") == "localhost"
+    assert host_or({"host" => "example.org"}, "localhost") == "example.org"
+    assert host_or({"port" => "8080"}, "localhost") == "localhost"
 end
 
 test "a map pattern in an if inside a test body"
-    config = %{"mode" => "debug", "level" => "2"}
+    config = {"mode" => "debug", "level" => "2"}
 
-    found = if %{"mode" => mode, "level" => level} = config then
+    found = if {"mode" => mode, "level" => level} = config then
         "${mode}/${level}"
     else
         "none"
@@ -66,7 +66,7 @@ test "a map pattern in an if inside a test body"
 
     assert found == "debug/2"
 
-    missing = if %{"missing" => value} = config then
+    missing = if {"missing" => value} = config then
         value
     else
         "none"

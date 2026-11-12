@@ -37,7 +37,7 @@ func TestJsonRejectsTuplesAndMapsWithOtherKeys(t *testing.T) {
 	}{
 		{`_ = ToJson.to_json((1, 2))`, "(Int, Int) does not implement ToJson (required by `ToJson.to_json`)\n" +
 			"help: no impl can be written for a tuple"},
-		{`_ = ToJson.to_json_field(%{1 => 2})`, "Map<Int, Int> does not implement ToJson (required by `ToJson.to_json_field`)"},
+		{`_ = ToJson.to_json_field({1 => 2})`, "Map<Int, Int> does not implement ToJson (required by `ToJson.to_json_field`)"},
 		{`_ = FromJson.from_json<Map<Int, Int>>(Json.Null)`, "Map<Int, Int> does not implement FromJson (required by `FromJson.from_json`)"},
 	}
 	for _, tc := range calls {
@@ -51,7 +51,7 @@ func TestJsonRejectsTuplesAndMapsWithOtherKeys(t *testing.T) {
 	}
 	// A Map keyed by String holding anonymous structs is JSON.
 	fa := buildWithStdlibForDerive(anonJsonDecls + "\nstruct W\n  m: Map<String, List<{x: Int}>>\nend\n\n" +
-		"derive ToJson for W\nderive FromJson for W\n\nfn run() -> Unit\n  _ = ToJson.to_json(%{\"a\" => 1})\nend\n")
+		"derive ToJson for W\nderive FromJson for W\n\nfn run() -> Unit\n  _ = ToJson.to_json({\"a\" => 1})\nend\n")
 	if len(fa.TypeErrors) != 0 {
 		t.Fatalf("the checker rejects a Map keyed by String:\n%s", errorsText(fa.TypeErrors))
 	}

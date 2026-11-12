@@ -122,7 +122,7 @@ fn show(r: Response) -> String
 end
 
 fn main()
-    files = %{"site/a.txt" => "hello", "site/docs/index.html" => "<p>docs</p>", "site/pics/x.png" => "png", "site/pics/y z.txt" => "y"}
+    files = {"site/a.txt" => "hello", "site/docs/index.html" => "<p>docs</p>", "site/pics/x.png" => "png", "site/pics/y z.txt" => "y"}
     ran = fs_testing.run(Sandbox{files:}, fn ->
         serve = http.file_server("site")
         get = fn target: String -> show(serve(http_testing.request(Method.Get, target)))

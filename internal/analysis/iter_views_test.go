@@ -40,7 +40,7 @@ fn total<C>(c: C) -> Int where C: Iter<Int>
 end
 
 fn run() -> Int
-    m = %{"a" => 1}
+    m = {"a" => 1}
     s: Iter<Int> = [1, 2]
     Iter.count([1, 2]) + Iter.count("ab") + Iter.count(1..3) + Iter.count(m) +
         Iter.count(Countdown{from: 3}) + Iter.count(s) + Iter.count(Some(1)) + total(Countdown{from: 2})

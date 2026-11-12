@@ -738,7 +738,7 @@ func (bl *irScalarBuilder) appFieldStore(w *ast.With) bool {
 		return false
 	}
 	if vk != k {
-		// `with App.cache = %{}`: an empty collection takes the
+		// `with App.cache = {}`: an empty collection takes the
 		// field's type, an embedded value widens and a concrete value
 		// enters its interface, as an argument enters its parameter.
 		have := vk

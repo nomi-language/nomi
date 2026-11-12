@@ -188,7 +188,7 @@ fn pair(xs: List<Int>) -> Int
 end
 
 fn vec(xs: Vector<Int>) -> Int
-    #[a, b, ..] = xs else
+    [a, b, ..] = xs else
         todo
     end
 
@@ -237,7 +237,7 @@ end
 
 fn main()
     io.inspect(pair([3, 4, 5]))
-    io.inspect(vec(#[1, 2]))
+    io.inspect(vec(Vector[1, 2]))
     io.inspect(arms(Ok((9, 2))))
     io.inspect(arms(Err("skip")))
     io.inspect(looped([[1, 2], [3, 4]]))
@@ -283,7 +283,7 @@ func TestBindingElse_ATrapEndsALeavingElseInATest(t *testing.T) {
 end
 
 test "traps"
-    #[a, b] = #[1] else
+    [a, b] = Vector[1] else
         todo
     end
 

@@ -5,11 +5,13 @@ import (
 	"github.com/nomi-language/nomi/internal/token"
 )
 
-// A named struct is built and matched by its name, with no symbol in
-// front: `Point{x: 1}`, `geo.Point{x: 1}`, `Shape.Circle{radius: 1.0}`,
-// `.Circle{radius: 1.0}`, and the patterns `Point{x:, y:}`, `.Circle{radius:}`.
-// A name with a `{` on its line opens the literal, wherever an expression
-// or a pattern stands.
+// A named struct or map is built and matched by its name: `Point{x: 1}`,
+// `geo.Point{x: 1}`, `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}`,
+// `Kvs{"a" => 1}`, `.Obj{"k" => v}`, and the patterns `Point{x:, y:}`,
+// `.Circle{radius:}`, `Kvs{"a" => v}`. A name with a `{` on its line opens
+// the literal, wherever an expression or a pattern stands; its first entry,
+// `name:` or `key =>`, says whether it is a struct or a map, and `Name{}`
+// is the one the name declares (the checker decides).
 
 // namedBraceAhead reports whether the tokens at offset start a literal
 // name followed by a `{` on the name's line: `Point{`, `geo.Point{`,
@@ -63,12 +65,17 @@ func (p *Parser) parseLiteralName() ast.TypeExpr {
 // tryNamedStructLit parses a named struct literal when one starts at the
 // cursor. ok is false, with nothing consumed, when none does.
 func (p *Parser) tryNamedStructLit() (ast.Node, bool, error) {
-	_, ok := p.namedBraceAhead(0)
-	if !ok {
+	if _, ok := p.namedBraceAhead(0); !ok {
 		return nil, false, nil
 	}
+	n, _ := p.namedBraceAhead(0)
 	first := p.peek()
+	isMap := p.braceOpensMap(n) && p.peekAt(n+1).Type != token.RBRACE
 	typeName := p.parseLiteralName()
+	if isMap {
+		lit, err := p.parseTypePrefixedMapLit(typeName, first.Line, first.Col)
+		return lit, true, err
+	}
 	lit, err := p.parseStructLit(typeName, first.Line, first.Col)
 	return lit, true, err
 }

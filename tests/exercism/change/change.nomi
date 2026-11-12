@@ -13,7 +13,7 @@ pub fn find_fewest_coins(coins: List<Int>, target: Int) -> Result<List<Int>, Err
 
     fewest =
         1..=target
-        |> Iter.reduce(#[Some([])], fn table, amount ->
+        |> Iter.reduce(Vector[Some([])], fn table, amount ->
             Vector.push(table, best(table, coins, amount))
         end)
 

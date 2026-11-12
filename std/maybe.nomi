@@ -93,7 +93,7 @@ impl Maybe<T>
     //! nothing: Maybe<Int> = Maybe.None
     //! assert Maybe.otherwise(nothing, Maybe.None) == Maybe.None
     //!
-    //! flags = %{"port" => "8080"}
+    //! flags = {"port" => "8080"}
     //! port = Map.get(flags, "listen") |> Maybe.otherwise(Map.get(flags, "port"))
     //! assert port == Maybe.Some("8080")
     //

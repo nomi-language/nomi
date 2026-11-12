@@ -80,7 +80,7 @@ fn main()
         if n > 0 then Some(n) else None
     end
     f = local
-    m = %{"a" => 1}
+    m = {"a" => 1}
     _ = (f(1), m, helper.twice(1))
     io.print("%BODY%")
 end

@@ -23,7 +23,7 @@ fn main()
     dbg (n, w)
     dbg (b, n)
     dbg Some(m)
-    dbg %{"k" => w}
+    dbg {"k" => w}
     n |> dbg
 
     same = dbg n

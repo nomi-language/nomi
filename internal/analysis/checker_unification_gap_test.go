@@ -57,7 +57,7 @@ end`
 func TestUnificationGap_MapGetWrongKey_Direct(t *testing.T) {
 	src := `import std::maps: Map
 fn main() -> Unit
-  m = %{1 => "one"}
+  m = {1 => "one"}
   v = Map.get(m, "wrong")
 end`
 	expectErrorContaining(t, checkWithStdlib(src), "expected Int, got String")
@@ -66,7 +66,7 @@ end`
 func TestUnificationGap_MapGetWrongKey_Pipe(t *testing.T) {
 	src := `import std::maps: Map
 fn main() -> Unit
-  m = %{1 => "one"}
+  m = {1 => "one"}
   v = m |> Map.get("wrong")
 end`
 	expectErrorContaining(t, checkWithStdlib(src), "expected Int, got String")

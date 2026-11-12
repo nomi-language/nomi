@@ -109,7 +109,7 @@ fn main()
     _ = Iter.loop(0, step)
     _ = Iter.reduce([1, 2], (0, []), add)
     _ = Iter.reduce([1, 2], Acc{total: 0, items: []}, add_acc)
-    _ = Map.map_values(%{"a" => 1}, skip)
+    _ = Map.map_values({"a" => 1}, skip)
 end
 `
 	if got := iterSensitivityErrors(src); len(got) != 0 {

@@ -155,7 +155,7 @@ func TestProgramStd_ASharedModulesEditorImportsAListedModule(t *testing.T) {
 	for _, c := range []struct{ module, body, want string }{
 		{"io", "import std::path\nprint(path.join(\"data\", \"log.txt\"))\nassert path.join(\"a/\", \"/b\") == \"a/b\"\n", "data/log.txt\n"},
 		{"io", "import std::fs\nimport std::fs_testing.{self, Sandbox}\n" +
-			"ran = fs_testing.run(Sandbox{files: %{\"a.txt\" => \"x\"}}, fn -> fs.read_text(\"a.txt\"))\n" +
+			"ran = fs_testing.run(Sandbox{files: {\"a.txt\" => \"x\"}}, fn -> fs.read_text(\"a.txt\"))\n" +
 			"assert ran.value == Result.Ok(\"x\")\n" +
 			"print(fs_testing.text(ran, \"/work/a.txt\"))\n", "Some(x)\n"},
 		{"strings", "import std::io\nimport std::uuid.Uuid\nio.print(Uuid.nil())\nassert Uuid.version(Uuid.nil()) == 0\n", "00000000-0000-0000-0000-000000000000\n"},
@@ -262,7 +262,7 @@ fn main()
     io.print(conn.names(conns))
     io.print(conn.names(conns, " | "))
     io.print(conn.shown([1, 2, 3]))
-    io.print(conn.shown(%["x"], "/"))
+    io.print(conn.shown(Set["x"], "/"))
 end
 `
 	p, err := LoadSource("main", src)

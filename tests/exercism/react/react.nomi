@@ -32,7 +32,7 @@ end
 impl Reactor
     /// A reactor with no cells.
     pub fn new() -> Reactor
-        {values: %{}, inputs: %[], computed: [], callbacks: %{}}
+        {values: {}, inputs: [], computed: [], callbacks: {}}
     end
 
     /// `reactor` with an input cell `name` holding `value`.

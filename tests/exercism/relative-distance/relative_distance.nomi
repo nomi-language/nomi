@@ -8,7 +8,7 @@ pub fn degree_of_separation(
     from: String,
     to: String,
 ) -> Maybe<Int>
-    search(%[from], %[from], 0, relatives(family), to)
+    search([from], [from], 0, relatives(family), to)
 end
 
 /// A breadth-first search: `frontier` is every person `distance` steps
@@ -24,7 +24,7 @@ fn search(
 
     next =
         frontier
-        |> Iter.flat_map(&(Map.get(relatives, &1) |> Maybe.with_default(%[])))
+        |> Iter.flat_map(&(Map.get(relatives, &1) |> Maybe.with_default([])))
         |> Iter.reject(&(&1 in seen))
         |> Iter.to_set()
 

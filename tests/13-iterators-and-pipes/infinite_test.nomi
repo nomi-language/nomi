@@ -34,9 +34,9 @@ end
 test "finite sources do not"
     refute Iter.is_infinite([1, 2])
     refute Iter.is_infinite("abc")
-    refute Iter.is_infinite(%{"a" => 1})
-    refute Iter.is_infinite(%[1])
-    refute Iter.is_infinite(#[1])
+    refute Iter.is_infinite({"a" => 1})
+    refute Iter.is_infinite(Set[1])
+    refute Iter.is_infinite(Vector[1])
     refute Iter.is_infinite(1..10)
     refute Iter.is_infinite(Iter.cycle([]))
     assert Iter.is_infinite(Range.from(9_223_372_036_854_775_805))

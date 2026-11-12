@@ -315,14 +315,14 @@ fn json_value(value: Value) -> Json
 end
 
 fn json_line(at: Instant, level: Level, message: String, fields: List<Field>) -> String
-    head = %{
+    head = {
         "time" => Json.String(timestamp(at)),
         "level" => Json.String("${level}"),
         "msg" => Json.String(message),
     }
 
     entries = Iter.reduce(fields, head, fn m: Map<String, Json>, f ->
-        %{..m, f.key => json_value(f.value)}
+        {..m, f.key => json_value(f.value)}
     end)
 
     Json.encode(Json.Obj(entries))

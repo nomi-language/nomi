@@ -18,16 +18,16 @@ fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
 end
 
 test "a set holds its members"
-    empty: Set<Int> = %[]
+    empty: Set<Int> = []
 
-    assert Set.contains(%[1, 2], 2)
-    refute Set.contains(%[1, 2], 3)
+    assert Set.contains(Set[1, 2], 2)
+    refute Set.contains(Set[1, 2], 3)
     refute Set.contains(empty, 1)
 end
 
 test "a map holds its keys and not its values"
-    empty: Map<String, Int> = %{}
-    m = %{"a" => "b"}
+    empty: Map<String, Int> = {}
+    m = {"a" => "b"}
 
     assert Map.contains(m, "a")
     refute Map.contains(m, "b")
@@ -49,16 +49,16 @@ end
 
 test "a list and a vector hold elements equal to the value"
     no_ints: List<Int> = []
-    no_vector: Vector<Int> = #[]
+    no_vector: Vector<Int> = []
 
     assert List.contains([1, 2, 3], 3)
     refute List.contains([1, 2, 3], 4)
     refute List.contains(no_ints, 1)
-    assert Vector.contains(#["a", "b"], "a")
-    refute Vector.contains(#["a", "b"], "c")
+    assert Vector.contains(Vector["a", "b"], "a")
+    refute Vector.contains(Vector["a", "b"], "c")
     refute Vector.contains(no_vector, 1)
     assert List.contains([[1], [2, 3]], [2, 3])
-    assert Vector.contains(#[Some(1), None], None)
+    assert Vector.contains(Vector[Some(1), None], None)
 end
 
 test "a list compares a struct by its own equal"
@@ -73,7 +73,7 @@ test "Float membership is reflexive for NaN and joins the zeros"
     nan = Float.nan()
 
     assert List.contains([1.0, nan], nan)
-    assert Vector.contains(#[nan], nan)
+    assert Vector.contains(Vector[nan], nan)
     assert Iter.contains([nan], nan)
     assert List.contains([0.0], -0.0)
     refute List.contains([1.0], nan)
@@ -117,21 +117,21 @@ test "Iter.contains scans any iterable and stops at the first match"
 end
 
 test "Contains is the one interface the collections share"
-    assert Contains.contains(%[1, 2], 1)
-    assert Contains.contains(%{"k" => 0}, "k")
+    assert Contains.contains(Set[1, 2], 1)
+    assert Contains.contains({"k" => 0}, "k")
     assert Contains.contains(1..=3, 3)
     assert Contains.contains([1, 2], 2)
-    assert Contains.contains(#[1, 2], 2)
+    assert Contains.contains(Vector[1, 2], 2)
     refute Contains.contains([1, 2], 9)
 end
 
 test "a bound takes any collection that implements Contains"
-    assert all_present(%["a", "b", "c"], ["a", "c"])
-    refute all_present(%["a", "b"], ["a", "z"])
-    assert all_present(%{1 => "one", 2 => "two"}, [1, 2])
+    assert all_present(Set["a", "b", "c"], ["a", "c"])
+    refute all_present(Set["a", "b"], ["a", "z"])
+    assert all_present({1 => "one", 2 => "two"}, [1, 2])
     assert all_present(1..10, [1, 9])
     refute all_present(1..10, [10])
     assert all_present([3, 1, 2], [1, 2, 3])
-    assert all_present(#["x"], ["x"])
-    assert all_present(%[1], [])
+    assert all_present(Vector["x"], ["x"])
+    assert all_present(Set[1], [])
 end

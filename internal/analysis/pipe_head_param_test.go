@@ -36,34 +36,34 @@ end
 
 `
 	for name, body := range map[string]string{
-		"direct":                       `fn f() -> String
+		"direct": `fn f() -> String
     show([number, word])
 end`,
-		"pipe":                         `fn f() -> String
+		"pipe": `fn f() -> String
     [number, word] |> show()
 end`,
-		"pipe with more arguments":     `fn f() -> String
+		"pipe with more arguments": `fn f() -> String
     [number, word] |> show_with(";")
 end`,
-		"pipe with a named argument":   `fn f() -> String
+		"pipe with a named argument": `fn f() -> String
     [number, word] |> show_with(sep: ";")
 end`,
-		"then capture":                 `fn f() -> String
+		"then capture": `fn f() -> String
     [number, word] |> then &show(&1)
 end`,
 		"then capture at a later slot": `fn f() -> String
     ";" |> then &show_with([number, word], &1)
 end`,
-		"lambda head":                  `fn f() -> Int
+		"lambda head": `fn f() -> Int
     (fn x -> x + 1) |> apply(2)
 end`,
-		"capture head":                 `fn f() -> Int
+		"capture head": `fn f() -> Int
     &(&1 * 3) |> apply(2)
 end`,
-		"empty list head":              `fn f() -> Int
+		"empty list head": `fn f() -> Int
     [] |> total()
 end`,
-		"byte literal head":            `fn f() -> Int
+		"byte literal head": `fn f() -> Int
     7 |> low()
 end`,
 	} {

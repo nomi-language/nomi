@@ -26,7 +26,7 @@ pub fn solve(puzzle: String) -> Maybe<Map<String, Int>>
         |> Iter.map(fn (name, uses) -> letter(name, uses))
         |> Iter.sort_by(.Descending, fn letter -> Int.abs(letter.weight))
 
-    assign(letters, %[], 0, %{})
+    assign(letters, [], 0, {})
 end
 
 /// Each letter of `word` with its place value times `sign`, and whether it

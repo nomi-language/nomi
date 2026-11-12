@@ -53,7 +53,7 @@ end
 /// How a write treats what is already at its path.
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"log.txt" => "a\n"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"log.txt" => "a\n"}}, fn ->
 //!     _ = write_text("log.txt", "b\n", mode: WriteMode.Append)
 //!     write_text("log.txt", "c\n", mode: WriteMode.New)
 //! end)
@@ -131,7 +131,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{binary: %{"b.bin" => String.to_bytes("ab")}}, fn -> read("b.bin"))
+//! ran = fs_testing.run(Sandbox{binary: {"b.bin" => String.to_bytes("ab")}}, fn -> read("b.bin"))
 //! assert ran.value == Ok(String.to_bytes("ab"))
 //
 pub fn read(path: String) -> Result<Bytes, Error>
@@ -152,7 +152,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"notes.txt" => "milk"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"notes.txt" => "milk"}}, fn ->
 //!     [read_text("notes.txt"), read_text("todo.txt")]
 //! end)
 //!
@@ -177,7 +177,7 @@ end
 //! end)
 //!
 //! assert ran.value == [Ok(Unit), Err(Error.NotFound{path: "missing"})]
-//! assert ran.files == %{"/work/a.bin" => String.to_bytes("a")}
+//! assert ran.files == {"/work/a.bin" => String.to_bytes("a")}
 //
 pub fn write(path: String, data: Bytes, mode: WriteMode = WriteMode.Replace) -> Result<Unit, Error>
     fs_host.write(path, data, mode_code(mode))
@@ -190,7 +190,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"out.txt" => "old"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"out.txt" => "old"}}, fn ->
 //!     write_text("out.txt", "new", mode: WriteMode.ReplaceAtomically)
 //! end)
 //!
@@ -217,7 +217,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"in.txt" => "pear\r\napple"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"in.txt" => "pear\r\napple"}}, fn ->
 //!     each = lines("in.txt")
 //!     (Result.collect(each), Iter.first(each), Result.collect(lines("none.txt")))
 //! end)
@@ -242,7 +242,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"a.txt" => "abcde"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"a.txt" => "abcde"}}, fn ->
 //!     chunks("a.txt", size: 2) |> Result.collect()
 //! end)
 //!
@@ -303,7 +303,7 @@ end
 //!     Reader.read_line(r)
 //! end
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"a.txt" => "one\ntwo\n"}}, fn -> first_line("a.txt"))
+//! ran = fs_testing.run(Sandbox{files: {"a.txt" => "one\ntwo\n"}}, fn -> first_line("a.txt"))
 //!
 //! assert ran.value == Ok(Some("one"))
 //! assert ran.open == []
@@ -343,14 +343,14 @@ end
 //!     Ok(Unit)
 //! end
 //!
-//! saved = fs_testing.run(Sandbox{files: %{"out.txt" => "old\n"}}, fn ->
+//! saved = fs_testing.run(Sandbox{files: {"out.txt" => "old\n"}}, fn ->
 //!     save("out.txt", ["new"], False)
 //! end)
 //!
 //! assert saved.value == Ok(Unit)
 //! assert fs_testing.text(saved, "/work/out.txt") == Some("new\n")
 //!
-//! failed = fs_testing.run(Sandbox{files: %{"out.txt" => "old\n"}}, fn ->
+//! failed = fs_testing.run(Sandbox{files: {"out.txt" => "old\n"}}, fn ->
 //!     save("out.txt", ["new"], True)
 //! end)
 //!
@@ -358,7 +358,7 @@ end
 //! assert fs_testing.text(failed, "/work/out.txt") == Some("old\n")
 //! assert failed.open == []
 //!
-//! appended = fs_testing.run(Sandbox{files: %{"log.txt" => "a\n"}}, fn ->
+//! appended = fs_testing.run(Sandbox{files: {"log.txt" => "a\n"}}, fn ->
 //!     w = create("log.txt", mode: WriteMode.Append)?
 //!     defer Writer.discard(w)
 //!     _ = Writer.write_text(w, "b\n")
@@ -413,7 +413,7 @@ derive Equatable for Access
 //!
 //! assert ran.value == [Err(Error.NotFound{path: "none.bin"}), Err(Error.IsADirectory{path: "."})]
 //!
-//! edited = fs_testing.run(Sandbox{files: %{"a.txt" => "abcdef"}}, fn ->
+//! edited = fs_testing.run(Sandbox{files: {"a.txt" => "abcdef"}}, fn ->
 //!     f = open_file("a.txt", access: Access.ReadWrite)?
 //!     defer File.close_quietly(f)
 //!     head = File.read(f, max: 2)?
@@ -441,7 +441,7 @@ derive Equatable for Access
 //! assert fs_testing.text(edited, "/work/a.txt") == Some("abX")
 //! assert edited.open == []
 //!
-//! read_only = fs_testing.run(Sandbox{files: %{"a.txt" => "a"}}, fn ->
+//! read_only = fs_testing.run(Sandbox{files: {"a.txt" => "a"}}, fn ->
 //!     f = open_file("a.txt")?
 //!     defer File.close_quietly(f)
 //!     File.write(f, String.to_bytes("b"))
@@ -450,7 +450,7 @@ derive Equatable for Access
 //! assert read_only.value == Err(Error.PermissionDenied{path: "a.txt"})
 //! assert read_only.open == []
 //!
-//! patched = fs_testing.run(Sandbox{files: %{"db" => "v1-data"}}, fn ->
+//! patched = fs_testing.run(Sandbox{files: {"db" => "v1-data"}}, fn ->
 //!     f = open_file("db", access: Access.ReadWrite)?
 //!     defer File.close_quietly(f)
 //!     File.write_at(f, 0, String.to_bytes("v2"))?
@@ -500,7 +500,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"secret.txt" => "s", "site/index.html" => "<p>"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"secret.txt" => "s", "site/index.html" => "<p>"}}, fn ->
 //!     within("site", fn -> Ok([read_text("index.html"), read_text("../secret.txt")]))
 //! end)
 //!
@@ -530,7 +530,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"d/b.txt" => "", "d/a.txt" => ""}, dirs: ["d/sub"]}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"d/b.txt" => "", "d/a.txt" => ""}, dirs: ["d/sub"]}, fn ->
 //!     list("d")
 //! end)
 //!
@@ -603,8 +603,8 @@ end
 //! import std::fs_testing.{self, Sandbox}
 //!
 //! ran = fs_testing.run(Sandbox{
-//!     files: %{"d/b.txt" => "", "d/a/x.txt" => ""},
-//!     links: %{"d/c" => "a"},
+//!     files: {"d/b.txt" => "", "d/a/x.txt" => ""},
+//!     links: {"d/c" => "a"},
 //! }, fn ->
 //!     walk("d") |> Iter.map(fn e -> Result.map(e, fn e -> e.path)) |> Iter.to_list()
 //! end)
@@ -686,7 +686,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! files = %{
+//! files = {
 //!     "src/main.nomi" => "",
 //!     "src/lib/a.nomi" => "",
 //!     "src/lib/a.txt" => "",
@@ -815,7 +815,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"d/x" => ""}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"d/x" => ""}}, fn ->
 //!     [remove("d"), remove("d/x"), remove("d"), remove("d")]
 //! end)
 //!
@@ -838,12 +838,12 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"build/a/b.o" => "", "keep.txt" => ""}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"build/a/b.o" => "", "keep.txt" => ""}}, fn ->
 //!     [remove_all("build"), remove_all("build")]
 //! end)
 //!
 //! assert ran.value == [Ok(Unit), Ok(Unit)]
-//! assert ran.files == %{"/work/keep.txt" => String.to_bytes("")}
+//! assert ran.files == {"/work/keep.txt" => String.to_bytes("")}
 //
 pub fn remove_all(path: String) -> Result<Unit, Error>
     fs_host.remove_all(path)
@@ -857,9 +857,9 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"build/a.o" => ""}}, fn -> remove_all_quietly("build"))
+//! ran = fs_testing.run(Sandbox{files: {"build/a.o" => ""}}, fn -> remove_all_quietly("build"))
 //!
-//! assert ran.files == %{}
+//! assert ran.files == {}
 //
 pub fn remove_all_quietly(path: String) -> Unit
     _ = fs_host.remove_all(path)
@@ -873,12 +873,12 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"a.txt" => "a", "b.txt" => "b"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"a.txt" => "a", "b.txt" => "b"}}, fn ->
 //!     rename("a.txt", "b.txt")
 //! end)
 //!
 //! assert ran.value == Ok(Unit)
-//! assert ran.files == %{"/work/b.txt" => String.to_bytes("a")}
+//! assert ran.files == {"/work/b.txt" => String.to_bytes("a")}
 //
 pub fn rename(from: String, to: String) -> Result<Unit, Error>
     fs_host.rename(from, to)
@@ -892,7 +892,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"a.txt" => "a"}}, fn -> copy("a.txt", "b.txt"))
+//! ran = fs_testing.run(Sandbox{files: {"a.txt" => "a"}}, fn -> copy("a.txt", "b.txt"))
 //! assert ran.value == Ok(Unit)
 //! assert fs_testing.text(ran, "/work/b.txt") == Some("a")
 //
@@ -907,7 +907,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"a.txt" => "four"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"a.txt" => "four"}}, fn ->
 //!     m = metadata("a.txt")?
 //!     Ok((m.kind, m.size))
 //! end)
@@ -928,7 +928,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"a.txt" => "four"}, links: %{"b" => "a.txt"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"a.txt" => "four"}, links: {"b" => "a.txt"}}, fn ->
 //!     followed = metadata("b")?
 //!     link = link_metadata("b")?
 //!     Ok((followed.kind, followed.size, link.kind, link.size))
@@ -961,7 +961,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"releases/v2/app" => "v2"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"releases/v2/app" => "v2"}}, fn ->
 //!     create_symlink("current", target: "releases/v2")?
 //!     Ok((read_text("current/app"), create_symlink("current", target: "x")))
 //! end)
@@ -980,7 +980,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"a.txt" => ""}, links: %{"b" => "a.txt"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"a.txt" => ""}, links: {"b" => "a.txt"}}, fn ->
 //!     [read_link("b"), read_link("a.txt")]
 //! end)
 //!
@@ -1004,7 +1004,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"run.sh" => ""}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"run.sh" => ""}}, fn ->
 //!     set_mode("run.sh", 0o755)?
 //!     Ok((metadata("run.sh")?).mode)
 //! end)
@@ -1032,7 +1032,7 @@ end
 /// ```
 //! import std::fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"a.txt" => ""}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"a.txt" => ""}}, fn ->
 //!     [exists("a.txt"), exists("b.txt"), exists(".")]
 //! end)
 //!
@@ -1090,7 +1090,7 @@ end
 //! ran = fs_testing.run(Sandbox{}, scratch)
 //!
 //! assert ran.value == Ok("x")
-//! assert ran.files == %{}
+//! assert ran.files == {}
 //
 pub fn make_temp_dir() -> Result<String, Error>
     fs_host.make_temp_dir()

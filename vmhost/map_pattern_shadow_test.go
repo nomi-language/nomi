@@ -10,7 +10,7 @@ import (
 
 // A map binding whose pattern binds a name already in scope runs, and a
 // map pattern's key sees the names in scope before the pattern, never one the
-// pattern binds, as the checker resolves it. In `%{"mode" => a, a => b}` the
+// pattern binds, as the checker resolves it. In `{"mode" => a, a => b}` the
 // second key is the `a` bound before the pattern ("host"), so b is the host's
 // value, in a binding with `else`, a `case` arm and a pattern `if`. A key that names the shadowed parameter is evaluated once.
 func TestRun_MapPatternKeySeesTheScopeBeforeThePattern(t *testing.T) {
@@ -24,7 +24,7 @@ end
 fn constant_key(cfg: Map<String, String>)
   a = "outer"
   io.print(a)
-  %{"host" => a} = cfg else
+  {"host" => a} = cfg else
       return
   end
   io.print("constant: ${a}")
@@ -33,7 +33,7 @@ end
 fn computed_key(cfg: Map<String, String>)
   a = "outer"
   io.print(a)
-  %{note("host") => a} = cfg else
+  {note("host") => a} = cfg else
       return
   end
   io.print("computed: ${a}")
@@ -41,7 +41,7 @@ end
 
 fn self_key(m: Map<String, String>)
   a = "host"
-  %{a => a} = m else
+  {a => a} = m else
       return
   end
   io.print("self key: ${a}")
@@ -49,14 +49,14 @@ end
 
 fn later_key(m: Map<String, String>)
   a = "host"
-  %{"mode" => a, a => b} = m else
+  {"mode" => a, a => b} = m else
       return
   end
   io.print("later key: ${a} ${b}")
 end
 
 fn param(a: String, m: Map<String, String>)
-  %{note(a) => a, a => b} = m else
+  {note(a) => a, a => b} = m else
       return
   end
   io.print("param: ${a} ${b}")
@@ -65,14 +65,14 @@ end
 fn in_case(m: Map<String, String>) -> String
   a = "host"
   case m
-    %{"mode" => a, a => b} -> "case: ${a} ${b}"
+    {"mode" => a, a => b} -> "case: ${a} ${b}"
     _ -> "case: no match"
   end
 end
 
 fn in_if(m: Map<String, String>) -> String
   a = "host"
-  if Some(%{"mode" => a, a => b}) = Some(m) then
+  if Some({"mode" => a, a => b}) = Some(m) then
     "if: ${a} ${b}"
   else
     "if: no match"
@@ -81,14 +81,14 @@ end
 
 fn in_else(m: Map<String, String>) -> String
   a = "host"
-  %{"mode" => a, a => b} = m else
+  {"mode" => a, a => b} = m else
     return "else: no match"
   end
   "else: ${a} ${b}"
 end
 
 fn main()
-  cfg = %{"host" => "h1", "mode" => "debug", "debug" => "D"}
+  cfg = {"host" => "h1", "mode" => "debug", "debug" => "D"}
   constant_key(cfg)
   computed_key(cfg)
   self_key(cfg)
@@ -118,10 +118,10 @@ fn note(s: String) -> String
 end
 
 fn main()
-  cfg = %{"host" => "h1"}
+  cfg = {"host" => "h1"}
   a = "outer"
   io.print(a)
-  %{note("host") => a, note("port") => b} = cfg else
+  {note("host") => a, note("port") => b} = cfg else
     io.print("missing: ${a}")
     return
   end
@@ -140,10 +140,10 @@ func TestRun_MapDestructureRebindInATestBody(t *testing.T) {
 	p, err := vmhost.LoadSource(name, `import std::io
 
 test "map rebind"
-  m = %{"host" => "h1", "mode" => "debug", "debug" => "D"}
+  m = {"host" => "h1", "mode" => "debug", "debug" => "D"}
   a = "host"
   io.print(a)
-  assert %{"mode" => a, a => b} = m
+  assert {"mode" => a, a => b} = m
   io.print("${a} ${b}")
   assert b == "h1"
 end

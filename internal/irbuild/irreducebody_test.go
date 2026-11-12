@@ -82,7 +82,7 @@ end
 func TestIRReduceBody_NestedMapSourceRuns(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
-    io.print(Iter.reduce(%{1 => %{2 => 3}}, 10, fn acc, p -> acc + p.first))
+    io.print(Iter.reduce({1 => {2 => 3}}, 10, fn acc, p -> acc + p.first))
 end
 `, "11\n")
 }

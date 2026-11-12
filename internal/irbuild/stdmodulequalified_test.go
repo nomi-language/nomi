@@ -36,7 +36,7 @@ func TestStdModuleQualified_TypesResolveByDeclaration(t *testing.T) {
 // A literal whose prefix names a std type through its module builds as the
 // same literal under the bare name does: a struct literal of a dotted
 // struct (`json.Json.ShapeError{...}`), and a map or list literal attached
-// to an enum's variant (`%json.Json.Obj{...}`, `json.Json.Arr[...]`).
+// to an enum's variant (`json.Json.Obj{...}`, `json.Json.Arr[...]`).
 func TestStdModuleQualified_LiteralPrefixes(t *testing.T) {
 	verifyLambdaProgram(t, `import
   std::io
@@ -45,7 +45,7 @@ end
 fn main()
   e = json.Json.ShapeError{path: ["a"], expected: "Int", got: "missing"}
   io.print(e.expected)
-  j = %json.Json.Obj{"n" => json.Json.Int(1), "l" => json.Json.Arr[json.Json.Null]}
+  j = json.Json.Obj{"n" => json.Json.Int(1), "l" => json.Json.Arr[json.Json.Null]}
   io.print(json.Json.encode(j))
 end`, "Int\n{\"n\":1,\"l\":[null]}\n")
 }

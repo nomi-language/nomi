@@ -27,14 +27,14 @@ end
 /// The positions of the eight lines that win, in a board read row by row:
 /// three rows, three columns and two diagonals.
 once lines = [
-    #[0, 1, 2],
-    #[3, 4, 5],
-    #[6, 7, 8],
-    #[0, 3, 6],
-    #[1, 4, 7],
-    #[2, 5, 8],
-    #[0, 4, 8],
-    #[2, 4, 6],
+    Vector[0, 1, 2],
+    Vector[3, 4, 5],
+    Vector[6, 7, 8],
+    Vector[0, 3, 6],
+    Vector[1, 4, 7],
+    Vector[2, 5, 8],
+    Vector[0, 4, 8],
+    Vector[2, 4, 6],
 ]
 
 /// The state of the game on `board`, three rows of three cells, each `X`,

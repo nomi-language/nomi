@@ -43,10 +43,10 @@ func TestStructSigil_ALineStartIsANewStatement(t *testing.T) {
 }
 
 func TestStructSigil_Refusals(t *testing.T) {
-	// `#` is only a vector's symbol.
-	wantParseError(t, "fn main()\n    p = #{x: 1}\nend\n", "`#` starts a vector")
-	wantParseError(t, "fn f(p: #{x: Int}) -> Int\n    p.x\nend\n", "`#` starts a vector")
-	wantParseError(t, "fn main()\n    _ = case p\n        #{x} -> x\n    end\nend\n", "`#` starts a vector pattern")
+	// A struct has no `#`.
+	wantParseError(t, "fn main()\n    p = #{x: 1}\nend\n", "a struct is written without `#`")
+	wantParseError(t, "fn f(p: #{x: Int}) -> Int\n    p.x\nend\n", "an anonymous struct type is written without `#`")
+	wantParseError(t, "fn main()\n    _ = case p\n        #{x} -> x\n    end\nend\n", "a struct is written without `#`")
 	// After a value, `.` takes a field name.
 	wantParseError(t, "fn main()\n    b = a.{x}\nend\n", "a field name follows `.` after a value")
 	// The dot and the brace are written together.

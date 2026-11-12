@@ -58,7 +58,7 @@ func TestEqualityBoundAcceptsATypeWithEquality(t *testing.T) {
 	for name, body := range map[string]string{
 		"a user generic":         "same(Point{x: 1, y: 2}, Point{x: 1, y: 2})",
 		"a list's in":            "Point{x: 1, y: 2} in [Point{x: 1, y: 2}]",
-		"a vector's in":          "Point{x: 1, y: 2} in #[Point{x: 1, y: 2}]",
+		"a vector's in":          "Point{x: 1, y: 2} in Vector[Point{x: 1, y: 2}]",
 		"List.contains":          "List.contains([Point{x: 1, y: 2}], Point{x: 1, y: 2})",
 		"Iter.contains":          "Iter.contains([Point{x: 1, y: 2}], Point{x: 1, y: 2})",
 		"List.starts_with":       "List.starts_with([Point{x: 1, y: 2}], [Point{x: 1, y: 2}])",

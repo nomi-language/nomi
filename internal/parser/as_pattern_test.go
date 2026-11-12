@@ -66,7 +66,7 @@ func TestAsPattern_EveryNestedPosition(t *testing.T) {
 		t.Fatal("want a list pattern")
 	}
 	asPatternOf(t, lp.Heads[0], "first")
-	mp, ok := caseArmPattern(t, `%{"k" => Ok(v) as found}`).(*ast.MapPattern)
+	mp, ok := caseArmPattern(t, `{"k" => Ok(v) as found}`).(*ast.MapPattern)
 	if !ok {
 		t.Fatal("want a map pattern")
 	}

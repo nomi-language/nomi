@@ -138,8 +138,8 @@ impl PluralCategory
 
     /// The cardinal categories `locale`'s rules can select, `Other` always
     /// among them.
-    //! assert PluralCategory.cardinals(Locale`ja`) == %[PluralCategory.Other]
-    //! assert PluralCategory.cardinals(Locale`en`) == %[PluralCategory.One, PluralCategory.Other]
+    //! assert PluralCategory.cardinals(Locale`ja`) == [PluralCategory.Other]
+    //! assert PluralCategory.cardinals(Locale`en`) == [PluralCategory.One, PluralCategory.Other]
     //
     pub fn cardinals(locale: Locale) -> Set<PluralCategory>
         plural_cardinal_tags(locale)
@@ -148,7 +148,7 @@ impl PluralCategory
     end
 
     /// The ordinal categories `locale`'s rules can select.
-    //! assert PluralCategory.ordinals(Locale`en`) == %[
+    //! assert PluralCategory.ordinals(Locale`en`) == [
     //!     PluralCategory.One,
     //!     PluralCategory.Two,
     //!     PluralCategory.Few,

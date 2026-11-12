@@ -32,7 +32,7 @@ end
 /// sequence reads the `)` that closes the sequence's tree.
 fn node(text: List<Codepoint>) -> Result<(Tree, List<Codepoint>), Error>
     [';', ..rest] = text else return Err(.TreeWithNoNodes)
-    (properties, rest) = read_properties(rest, %{})?
+    (properties, rest) = read_properties(rest, {})?
 
     (children, rest) = case rest
         [';', ..] ->

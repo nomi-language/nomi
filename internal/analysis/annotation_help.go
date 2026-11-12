@@ -530,7 +530,7 @@ func (c *checker) operandAnnotationHelpWith(e TypeError, ns []ast.Node, ts []Typ
 // annotates the bindings its spreads read as one list type. Every spread
 // must have been checked, and each element must check against the
 // suggested element type.
-func (c *checker) spreadAnnotationHelp(e TypeError, n *ast.ListSpreadLit, a, b Type) TypeError {
+func (c *checker) spreadAnnotationHelp(e TypeError, n *ast.ListLit, a, b Type) TypeError {
 	if c.annotationTrial || c.fa == nil {
 		return e
 	}

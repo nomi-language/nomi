@@ -14,7 +14,7 @@ end
 impl School
     /// A school with no students.
     pub fn new() -> School
-        {grades: %{}}
+        {grades: {}}
     end
 
     /// `school` with `name` enrolled in `grade`, or `AlreadyEnrolled` when

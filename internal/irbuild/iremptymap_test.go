@@ -8,10 +8,10 @@ import (
 func TestIREmptyMap_ASetValueRuns(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
-  m: Map<String, Set<Int>> = %{}
+  m: Map<String, Set<Int>> = {}
   io.print(Map.size(m))
-  n = Map.put(m, "k", %[1, 2])
-  io.print(Map.get(n, "k") == Some(%[2, 1]))
+  n = Map.put(m, "k", Set[1, 2])
+  io.print(Map.get(n, "k") == Some(Set[2, 1]))
 end
 `, "0\nTrue\n")
 }
@@ -19,14 +19,14 @@ end
 func TestIREmptyMap_AnnotationsAndReturnTypes(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn empty() -> Map<String, Int>
-    %{}
+    {}
 end
 fn main()
-  scores: Map<String, Int> = %{}
+  scores: Map<String, Int> = {}
   io.print(Map.size(scores))
   empty() |> Map.size() |> io.print()
   io.print(Map.size(empty()))
-  one = Map.put(%{}, "a", 1)
+  one = Map.put({}, "a", 1)
   io.inspect(Map.get(one, "a"))
 end
 `, "0\n0\n0\nSome(1)\n")
@@ -47,7 +47,7 @@ end
 fn main()
   empty = fn ->
       io.print("empty")
-      %{}
+      {}
   end
   io.print(size(empty()))
   io.print(take(empty(), mark()))
@@ -63,23 +63,23 @@ func TestIREmptyMap_EffectsAndContext(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn empty() -> Map<String, Int>
     io.print("empty")
-    %{}
+    {}
 end
-fn size(m: Map<String, Int> = %{}) -> Int
+fn size(m: Map<String, Int> = {}) -> Int
     Map.size(m)
 end
 fn choose(b: Bool) -> Map<String, Int>
-  if b then %{} else %{"a" => 1}
+  if b then {} else {"a" => 1}
 end
 fn main()
   m: Map<String, Int> = empty()
   io.print(Map.size(m))
   io.print(size())
-  io.print(size(%{}))
+  io.print(size({}))
   io.print(Map.size(choose(True)))
   io.print(Map.size(choose(False)))
   get = fn m: Map<String, Int> -> Map.get(m, "a")
-  io.inspect(get(%{}))
+  io.inspect(get({}))
 end
 `, "empty\n0\n0\n0\n0\n1\nNone\n")
 }

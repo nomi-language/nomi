@@ -65,7 +65,7 @@ func TestCaseListNegative(t *testing.T) {
 }
 
 func TestCaseMapValueNegative(t *testing.T) {
-	expr := parseExpr(t, "case m\n %{\"k\" => -2} -> \"found\"\n _ -> \"other\"\nend")
+	expr := parseExpr(t, "case m\n {\"k\" => -2} -> \"found\"\n _ -> \"other\"\nend")
 	c := expr.(*ast.Case)
 	mp, ok := c.Branches[0].Pattern.(*ast.MapPattern)
 	if !ok {

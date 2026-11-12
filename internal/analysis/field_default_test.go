@@ -473,7 +473,7 @@ end
 			// the field.
 			name: "constructor with type arguments solved from the field",
 			src: `struct Cfg
-  tasks: Map<Int, String> = %{}
+  tasks: Map<Int, String> = {}
 end
 fn main()
     _ = Cfg{}

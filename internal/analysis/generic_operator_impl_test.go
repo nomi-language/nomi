@@ -29,17 +29,17 @@ func TestGenericOperatorImpl_Accepted(t *testing.T) {
 		src  string
 	}{
 		{"set union", `fn main()
-    s: Set<Int> = %[1, 2] + %[3]
+    s: Set<Int> = Set[1, 2] + Set[3]
     _ = s
 end
 `},
 		{"set difference", `fn main()
-    s: Set<String> = %["a", "b"] - %["a"]
+    s: Set<String> = Set["a", "b"] - Set["a"]
     _ = s
 end
 `},
 		{"interface-qualified", `fn main()
-    s: Set<Int> = Add.add(%[1], %[2])
+    s: Set<Int> = Add.add(Set[1], Set[2])
     _ = s
 end
 `},
@@ -48,11 +48,11 @@ end
 end
 
 fn main()
-    _ = f(%[1], %[2])
+    _ = f(Set[1], Set[2])
 end
 `},
 		{"map merge", `fn main()
-    m: Map<String, Int> = %{"a" => 1} + %{"b" => 2}
+    m: Map<String, Int> = {"a" => 1} + {"b" => 2}
     _ = m
 end
 `},
@@ -61,7 +61,7 @@ end
 end
 
 fn main()
-    _ = f(%{1 => "x"}, %{2 => "y"})
+    _ = f({1 => "x"}, {2 => "y"})
 end
 `},
 		{"user generic type", genericOperatorBox + `
@@ -96,27 +96,27 @@ func TestGenericOperatorImpl_RightOperandMismatch(t *testing.T) {
 		want string
 	}{
 		{"set plus element", `fn main()
-    _ = %[1] + 2
+    _ = Set[1] + 2
 end
 `, "binary + right operand mismatch: Add expects Set<Int>, got Int"},
 		{"set minus element", `fn main()
-    _ = %["a"] - 1
+    _ = Set["a"] - 1
 end
 `, "binary - right operand mismatch: Subtract expects Set<String>, got Int"},
 		{"set plus other element type", `fn main()
-    _ = %[1] + %["x"]
+    _ = Set[1] + Set["x"]
 end
 `, "binary + right operand mismatch: Add expects Set<Int>, got Set<String>"},
 		{"map plus key", `fn main()
-    _ = %{"a" => 1} + "b"
+    _ = {"a" => 1} + "b"
 end
 `, "binary + right operand mismatch: Add expects Map<String, Int>, got String"},
 		{"map plus other value type", `fn main()
-    _ = %{"a" => 1} + %{"a" => "x"}
+    _ = {"a" => 1} + {"a" => "x"}
 end
 `, "binary + right operand mismatch: Add expects Map<String, Int>, got Map<String, String>"},
 		{"interface-qualified", `fn main()
-    _ = Add.add(%[1], 2)
+    _ = Add.add(Set[1], 2)
 end
 `, "argument 2: expected Set<Int>, got Int"},
 		{"user generic type", genericOperatorBox + `
@@ -178,7 +178,7 @@ end
 // (by key, or by entry), so `-` on two maps is the missing-impl error.
 func TestGenericOperatorImpl_NoMapSubtract(t *testing.T) {
 	src := `fn main()
-    _ = %{"a" => 1} - %{"a" => 1}
+    _ = {"a" => 1} - {"a" => 1}
 end
 `
 	errs := diagnosticsFor(t, src)

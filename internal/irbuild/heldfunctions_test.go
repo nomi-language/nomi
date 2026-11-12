@@ -43,7 +43,7 @@ fn main()
         Some(f) -> io.inspect(f(7))
         None -> io.inspect(0)
     end
-    ops = %{"inc" => fn x: Int -> x + 1}
+    ops = {"inc" => fn x: Int -> x + 1}
     case Map.get(ops, "inc")
         Some(f) -> io.inspect(f(1))
         None -> io.inspect(0)
@@ -52,7 +52,7 @@ fn main()
     io.inspect(Map.keys(g))
     io.inspect(Iter.repeat(fn x: Int -> x + 1) |> Iter.take(3) |> Iter.map(fn f -> f(1)) |> Iter.to_list())
     io.inspect(Iter.iterate(fn x: Int -> x, fn f -> fn x: Int -> f(x) + 1) |> Iter.take(3) |> Iter.map(fn f -> f(0)) |> Iter.to_list())
-    vv = #[fn x: Int -> x + 1, fn x: Int -> x * 2]
+    vv = Vector[fn x: Int -> x + 1, fn x: Int -> x * 2]
     io.inspect(vv |> Iter.map(fn f -> f(4)) |> Iter.to_list())
 end
 `
@@ -63,10 +63,10 @@ end
 		"[1, 1]\n" +
 		"[4, 6, 4, 6]\n" +
 		"[11, 12]\n" +
-		"#[<function>, <function>]\n" +
+		"Vector[<function>, <function>]\n" +
 		"2\n" +
 		"14\n" +
-		"%{1 => <function>, 2 => <function>}\n" +
+		"{1 => <function>, 2 => <function>}\n" +
 		"21\n" +
 		"2\n" +
 		"[3, 4]\n" +

@@ -56,7 +56,7 @@ func TestReplVM_LaterInputsRunUnderAnEarlierBoot(t *testing.T) {
 func TestReplVM_ALaterInputDerivesForAnEarlierType(t *testing.T) {
 	replExpect(t, "struct Pt\n  x: Int\nend\nderive Comparable for Pt\n"+
 		"[Pt{x: 2}, Pt{x: 1}] |> Iter.sort() |> Iter.to_list()\n"+
-		"derive Hashable for Pt\nm = %{Pt{x: 1} => \"one\"}\nMap.get(m, Pt{x: 1})\n",
+		"derive Hashable for Pt\nm = {Pt{x: 1} => \"one\"}\nMap.get(m, Pt{x: 1})\n",
 		"[Pt{x: 1}, Pt{x: 2}]\nSome(\"one\")\n")
 }
 
@@ -90,7 +90,7 @@ func TestReplVM_ALaterDeriveReplacesTheTypesImpl(t *testing.T) {
 		"fn same(a: R, b: R) -> Bool\n  a == b\nend\nsame(R{x: 1}, R{x: 2})\n"+
 		"derive Equatable for R\nsame(R{x: 1}, R{x: 2})\n"+
 		"derive Comparable for R\nR{x: 1} < R{x: 2}\nderive Comparable for R\nR{x: 3} < R{x: 2}\n"+
-		"derive Hashable for R\nMap.get(%{R{x: 1} => 1}, R{x: 1})\nderive Hashable for R\nMap.get(%{R{x: 2} => 2}, R{x: 2})\n"+
+		"derive Hashable for R\nMap.get({R{x: 1} => 1}, R{x: 1})\nderive Hashable for R\nMap.get({R{x: 2} => 2}, R{x: 2})\n"+
 		"derive ToJson for R\nJson.encode_as(R{x: 1})\nderive ToJson for R\nJson.encode_as(R{x: 2})\n"+
 		"derive FromJson for R\nJson.decode_as<R>(\"{\\\"x\\\": 3}\")\n"+
 		"enum Coin\n  Penny\n  Nickel\nend\nderive Variants for Coin\nCoin.variants()\n",

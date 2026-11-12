@@ -664,7 +664,7 @@ func TestBinding_WithTypeAnnotation(t *testing.T) {
 }
 
 func TestBinding_WithGenericTypeAnnotation(t *testing.T) {
-	src := `m: Map<String, Int> = %{}`
+	src := `m: Map<String, Int> = {}`
 	tokens := lexer.Lex(src)
 	nodes, errs := ParseWithRecovery(tokens)
 	if len(errs) != 0 {
@@ -1810,7 +1810,7 @@ func TestLambdaStructDestructureRenameParam(t *testing.T) {
 }
 
 func TestLambdaMapDestructureParam(t *testing.T) {
-	expr := parseExpr(t, `fn %{"name" => n} -> n`)
+	expr := parseExpr(t, `fn {"name" => n} -> n`)
 	lam, ok := expr.(*ast.Lambda)
 	if !ok {
 		t.Fatalf("expected *ast.Lambda, got %T", expr)
@@ -2169,10 +2169,10 @@ func TestParseMultilineList(t *testing.T) {
 }
 
 func TestParseVectorLiteral(t *testing.T) {
-	expr := parseExpr(t, "#[1, 2, 3]")
-	vector, ok := expr.(*ast.VectorLit)
+	expr := parseExpr(t, "Vector[1, 2, 3]")
+	vector, ok := expr.(*ast.ListLit)
 	if !ok {
-		t.Fatalf("expected *ast.VectorLit, got %T", expr)
+		t.Fatalf("expected got %T", expr)
 	}
 	if len(vector.Items) != 3 {
 		t.Fatalf("expected 3 items, got %d", len(vector.Items))
@@ -2180,10 +2180,10 @@ func TestParseVectorLiteral(t *testing.T) {
 }
 
 func TestParseEmptyVectorLiteral(t *testing.T) {
-	expr := parseExpr(t, "#[]")
-	vector, ok := expr.(*ast.VectorLit)
+	expr := parseExpr(t, "Vector[]")
+	vector, ok := expr.(*ast.ListLit)
 	if !ok {
-		t.Fatalf("expected *ast.VectorLit, got %T", expr)
+		t.Fatalf("expected got %T", expr)
 	}
 	if len(vector.Items) != 0 {
 		t.Fatalf("expected 0 items, got %d", len(vector.Items))
@@ -2191,10 +2191,10 @@ func TestParseEmptyVectorLiteral(t *testing.T) {
 }
 
 func TestParseSetLiteral(t *testing.T) {
-	expr := parseExpr(t, "%[1, 2, 3]")
-	set, ok := expr.(*ast.SetLit)
+	expr := parseExpr(t, "Set[1, 2, 3]")
+	set, ok := expr.(*ast.ListLit)
 	if !ok {
-		t.Fatalf("expected *ast.SetLit, got %T", expr)
+		t.Fatalf("expected got %T", expr)
 	}
 	if len(set.Items) != 3 {
 		t.Fatalf("expected 3 items, got %d", len(set.Items))
@@ -2202,10 +2202,10 @@ func TestParseSetLiteral(t *testing.T) {
 }
 
 func TestParseEmptySetLiteral(t *testing.T) {
-	expr := parseExpr(t, "%[]")
-	set, ok := expr.(*ast.SetLit)
+	expr := parseExpr(t, "Set[]")
+	set, ok := expr.(*ast.ListLit)
 	if !ok {
-		t.Fatalf("expected *ast.SetLit, got %T", expr)
+		t.Fatalf("expected got %T", expr)
 	}
 	if len(set.Items) != 0 {
 		t.Fatalf("expected 0 items, got %d", len(set.Items))
@@ -3166,13 +3166,13 @@ end`)
 	}
 }
 
-// Map-distinct call-form pattern: `Kvs(%{"a" => v})` parses as an
+// Map-distinct call-form pattern: `Kvs({"a" => v})` parses as an
 // EnumPattern wrapping an anonymous MapPattern (TypeName=nil). Mirrors
 // `Pair((a, b))` for tuple-distinct patterns. The literal-attach form
-// `%Kvs{"a" => v}` (a MapPattern with TypeName=Kvs) is unaffected.
+// `Kvs{"a" => v}` (a MapPattern with TypeName=Kvs) is unaffected.
 func TestParser_MapPattern_CallForm(t *testing.T) {
 	expr := parseExpr(t, `case kv
-	Kvs(%{"a" => v}) -> v
+	Kvs({"a" => v}) -> v
 end`)
 	ce, ok := expr.(*ast.Case)
 	if !ok {
@@ -3212,7 +3212,7 @@ end`)
 }
 
 func TestMapLiteral(t *testing.T) {
-	expr := parseExpr(t, `%{"alice" => 30, "bob" => 25}`)
+	expr := parseExpr(t, `{"alice" => 30, "bob" => 25}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected MapLit, got %T", expr)
@@ -3230,7 +3230,7 @@ func TestMapLiteral(t *testing.T) {
 }
 
 func TestMapLiteralSingleEntry(t *testing.T) {
-	expr := parseExpr(t, `%{1 => "one"}`)
+	expr := parseExpr(t, `{1 => "one"}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected MapLit, got %T", expr)
@@ -3241,7 +3241,7 @@ func TestMapLiteralSingleEntry(t *testing.T) {
 }
 
 func TestMapLiteralWithVariableKeys(t *testing.T) {
-	expr := parseExpr(t, `%{x => 1, y => 2}`)
+	expr := parseExpr(t, `{x => 1, y => 2}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected MapLit, got %T", expr)
@@ -3256,7 +3256,7 @@ func TestMapLiteralWithVariableKeys(t *testing.T) {
 // key disambiguates: brace literals with `=>` separators are map literals,
 // brace literals with `:` are struct literals.
 func TestParser_MapLit_TypePrefixed(t *testing.T) {
-	expr := parseExpr(t, `%Kvs{"a" => 1, "b" => 2}`)
+	expr := parseExpr(t, `Kvs{"a" => 1, "b" => 2}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected MapLit, got %T", expr)
@@ -6399,7 +6399,7 @@ func TestParseDotVariant_StructLit(t *testing.T) {
 }
 
 func TestParseDotVariant_MapLit(t *testing.T) {
-	expr := parseExpr(t, `%.Obj{"k" => 1}`)
+	expr := parseExpr(t, `.Obj{"k" => 1}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected *ast.MapLit, got %T", expr)
@@ -6507,9 +6507,9 @@ end`
 }
 
 func TestParseDotVariant_MapPatternInPattern(t *testing.T) {
-	// case x { %.Obj{"k" => v} -> v }
+	// case x { .Obj{"k" => v} -> v }
 	src := `case x
-    %.Obj{"k" => v} -> v
+    .Obj{"k" => v} -> v
 end`
 	expr := parseExpr(t, src)
 	cs, ok := expr.(*ast.Case)

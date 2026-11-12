@@ -4,33 +4,33 @@ test "an unwrapped Vector.get traps on an index past the end"
     result =
         """
         fn main()
-          _ = Vector.get(#[1, 2, 3, 4, 5], 7)!
+          _ = Vector.get(Vector[1, 2, 3, 4, 5], 7)!
         end
         """
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains(message, "line 2: `Vector.get(#[1, 2, 3, 4, 5], 7)` found nothing")
+    assert String.contains(message, "line 2: `Vector.get(Vector[1, 2, 3, 4, 5], 7)` found nothing")
 end
 
 test "an unwrapped Vector.get traps on a negative index"
     result =
         """
         fn main()
-          _ = Vector.get(#[1, 2], -1)!
+          _ = Vector.get(Vector[1, 2], -1)!
         end
         """
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains(message, "line 2: `Vector.get(#[1, 2], -1)` found nothing")
+    assert String.contains(message, "line 2: `Vector.get(Vector[1, 2], -1)` found nothing")
 end
 
 test "vector set traps on an index outside the vector"
     result =
         """
         fn main()
-          _ = Vector.set(#["a"], 1, "b")
+          _ = Vector.set(Vector["a"], 1, "b")
         end
         """
         |> compiler.run()
@@ -57,7 +57,7 @@ test "an index trap inside a std call is reported at the program's call"
     result =
         """
         fn main()
-          rows = [#[1, 2], #[3]]
+          rows = [Vector[1, 2], Vector[3]]
           _ = rows |> Iter.map(&Vector.set(&1, 1, 0)) |> Iter.to_list()
         end
         """
@@ -68,7 +68,7 @@ test "an index trap inside a std call is reported at the program's call"
 end
 
 test "get answers None where its unwrapping traps"
-    assert Vector.get(#[1, 2, 3, 4, 5], 7) == None
+    assert Vector.get([1, 2, 3, 4, 5], 7) == None
     assert Bytes.get(String.to_bytes("hi"), 2) == None
 end
 
@@ -89,11 +89,11 @@ test "an unwrapped Map.get traps on a missing key and names the call"
     result =
         """
         fn main()
-          _ = Map.get(%{"a" => 1}, "z")!
+          _ = Map.get({"a" => 1}, "z")!
         end
         """
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains(message, "line 2: `Map.get(%{\"a\" => 1}, \"z\")` found nothing")
+    assert String.contains(message, "line 2: `Map.get({\"a\" => 1}, \"z\")` found nothing")
 end

@@ -38,7 +38,7 @@ fn main()
   Iter.known_count([1, 2, 3]) |> io.inspect()
   Iter.known_count("abc") |> io.inspect()
   Iter.known_count([1, 2] |> Iter.map(fn x -> x)) |> io.inspect()
-  Iter.known_count(#[4, 5]) |> io.inspect()
+  Iter.known_count(Vector[4, 5]) |> io.inspect()
   Iter.known_count(String.to_bytes("ab")) |> io.inspect()
   Iter.known_count(Iter.from(1)) |> io.inspect()
 end
@@ -61,14 +61,14 @@ end
 		{"map and set sources", `import std::io
 
 fn main()
-  ages = %{"ann" => 31, "bo" => 22, "cy" => 40}
+  ages = {"ann" => 31, "bo" => 22, "cy" => 40}
   ages |> Iter.map(fn p -> "${p.first}=${p.second}") |> Iter.to_list() |> io.inspect()
   Iter.count(ages) |> io.print()
   Iter.known_count(ages) |> io.inspect()
   ages |> Iter.filter(fn p -> p.second > 30) |> Iter.count() |> io.print()
   Iter.any_match(ages, fn p -> p.first == "bo") |> io.print()
   five = 5
-  s = %[five, 3, five, 9]
+  s = Set[five, 3, five, 9]
   s |> Iter.to_list() |> io.inspect()
   Iter.count(s) |> io.print()
   Iter.known_count(s) |> io.inspect()

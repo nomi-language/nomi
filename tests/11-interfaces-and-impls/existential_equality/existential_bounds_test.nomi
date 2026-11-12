@@ -76,8 +76,8 @@ test "a derived Equatable and Hashable compare an interface-typed field by its v
     assert c != d
     assert Equatable.equal(a, b)
     assert Hashable.hash(a) == Hashable.hash(b)
-    m = %{a => "ada", c => "point"}
+    m = {a => "ada", c => "point"}
     assert Map.get(m, b) == Some("ada")
     assert Map.get(m, d) == None
-    assert Set.size(%[a, b, c, d]) == 3
+    assert Set.size([a, b, c, d]) == 3
 end

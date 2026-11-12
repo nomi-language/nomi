@@ -19,7 +19,7 @@
 //# end
 //#
 //# test "sorts the lines into the output file"
-//#     ran = fs_testing.run(Sandbox{files: %{"in.txt" => "pear\napple\n"}}, fn ->
+//#     ran = fs_testing.run(Sandbox{files: {"in.txt" => "pear\napple\n"}}, fn ->
 //#         sort_lines.sort_file("in.txt", "out.txt")
 //#     end)
 //#
@@ -53,14 +53,14 @@ end
 pub struct Sandbox
     /// Text files by path. A relative path is under `cwd`, and the
     /// directories above each file exist.
-    files: Map<String, String> = %{}
+    files: Map<String, String> = {}
     /// Files of bytes by path, as `files` holds text.
-    binary: Map<String, Bytes> = %{}
+    binary: Map<String, Bytes> = {}
     /// Directories that exist, empty unless a file is in them.
     dirs: List<String> = []
     /// Symlinks by path, each to its target as written. The directories
     /// above each link exist; the target need not.
-    links: Map<String, String> = %{}
+    links: Map<String, String> = {}
     /// Operations that fail with a given error, matched in order.
     failures: List<Failure> = []
     /// What relative paths resolve against, and what `fs.current_dir`
@@ -73,7 +73,7 @@ end
 /// atomic write whose `Write` fails leaves the old file in the sandbox.
 //! full = Failure{path: "out.txt", operation: Operation.Write, error: Error.NoSpace{path: "out.txt"}}
 //!
-//! ran = run(Sandbox{files: %{"out.txt" => "old"}, failures: [full]}, fn ->
+//! ran = run(Sandbox{files: {"out.txt" => "old"}, failures: [full]}, fn ->
 //!     fs.write_text("out.txt", "new", mode: WriteMode.ReplaceAtomically)
 //! end)
 //!
@@ -141,7 +141,7 @@ end
 /// Runs `body` with an in-memory file system built from `sandbox`, and
 /// returns what it returned with the files afterwards. Nothing touches the
 /// disk. If `body` traps, the trap propagates.
-//! ran = run(Sandbox{files: %{"in.txt" => "b\na\n"}}, fn ->
+//! ran = run(Sandbox{files: {"in.txt" => "b\na\n"}}, fn ->
 //!     names = Result.collect(fs.lines("in.txt"))?
 //!     fs.write_text("out.txt", String.join(Iter.sort(names), ","))
 //! end)

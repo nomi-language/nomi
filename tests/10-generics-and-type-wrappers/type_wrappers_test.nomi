@@ -36,24 +36,24 @@ test "type aliases can name function shapes"
 end
 
 test "map distinct wrappers support literal attach and destructuring"
-    kv = %Kvs{"a" => 1, "b" => 2}
+    kv = Kvs{"a" => 1, "b" => 2}
 
     kv2 =
-        %{"c" => 3}
+        {"c" => 3}
         |> Kvs()
 
     flat = case kv
-        %Kvs{"a" => v} -> "got a=${v}"
+        Kvs{"a" => v} -> "got a=${v}"
         _ -> "no a"
     end
 
     nested = case kv
-        Kvs(%{"b" => v}) -> "got b=${v}"
+        Kvs({"b" => v}) -> "got b=${v}"
         _ -> "no b"
     end
 
-    assert Debug.inspect(kv) == "Kvs(%{\"a\" => 1, \"b\" => 2})"
-    assert Debug.inspect(kv2) == "Kvs(%{\"c\" => 3})"
+    assert Debug.inspect(kv) == "Kvs({\"a\" => 1, \"b\" => 2})"
+    assert Debug.inspect(kv2) == "Kvs({\"c\" => 3})"
     assert flat == "got a=1"
     assert nested == "got b=2"
 end

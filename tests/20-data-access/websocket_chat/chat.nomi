@@ -42,7 +42,7 @@ end
 
 pub fn boot() -> Result<App, String>
     rooms = Supervisor.new(max_running: 4)
-    Ok(App{room: Actor.start(rooms, %{}, hold)})
+    Ok(App{room: Actor.start(rooms, {}, hold)})
 end
 
 /// Joins the room, says `joined` once the room holds the connection, and

@@ -33,7 +33,7 @@ func (fa *FileAnalysis) recordPatternType(node ast.Node, t Type) {
 		return
 	}
 	switch node.(type) {
-	case *ast.ListPattern, *ast.VectorPattern, *ast.SetPattern, *ast.MapPattern, *ast.StructPattern, *ast.TuplePattern, *ast.WildcardPattern:
+	case *ast.ListPattern, *ast.MapPattern, *ast.StructPattern, *ast.TuplePattern, *ast.WildcardPattern:
 	default:
 		return
 	}

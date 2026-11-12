@@ -17,7 +17,7 @@ fn make() -> Shape
 end
 fn main()
     io.inspect(make())
-    io.inspect(Shape.Polygon{sides: %{"n" => fn x: Int -> x}})
+    io.inspect(Shape.Polygon{sides: {"n" => fn x: Int -> x}})
 end
-`, "Circle(1.0)\nPolygon{sides: %{\"n\" => <function>}}\n")
+`, "Circle(1.0)\nPolygon{sides: {\"n\" => <function>}}\n")
 }

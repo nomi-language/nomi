@@ -44,11 +44,11 @@ fn put(grid: Vector<Vector<Int>>, row: Int, column: Int, value: Int) -> Maybe<Ve
 end
 
 fn sets() -> Result<Vector<Set<Int>>, String>
-    Ok(#[%[1, 2]])
+    Ok(Vector[Set[1, 2]])
 end
 
 fn lists() -> Result<Int, Vector<List<Int>>>
-    Err(#[[1], [2, 3]])
+    Err(Vector[[1], [2, 3]])
 end
 
 fn width(maps: Maybe<Vector<Map<String, Int>>>) -> Int
@@ -59,21 +59,21 @@ fn width(maps: Maybe<Vector<Map<String, Int>>>) -> Int
 end
 
 fn main()
-    grid = #[#[0, 0], #[0, 0]]
+    grid = Vector[Vector[0, 0], Vector[0, 0]]
     io.inspect(put(grid, 1, 0, 7))
     io.inspect(put(grid, 2, 0, 7))
-    written = Vector.set(grid, 0, #[5])
+    written = Vector.set(grid, 0, Vector[5])
     io.inspect(written)
     io.inspect(Maybe.map(Vector.get(grid, 0), fn cells -> Vector.set(grid, 1, cells)))
     io.inspect(Board{rows: put(grid, 0, 1, 3)})
     io.inspect(sets())
     io.inspect(lists())
-    io.inspect(width(Some(#[%{"a" => 1}, %{"b" => 2}])))
-    io.inspect(Map.get(%{"k" => grid}, "k"))
-    io.inspect(Some([#[#[1]]]) == Some([#[#[1]]]))
+    io.inspect(width(Some(Vector[{"a" => 1}, {"b" => 2}])))
+    io.inspect(Map.get({"k" => grid}, "k"))
+    io.inspect(Some([Vector[Vector[1]]]) == Some([Vector[Vector[1]]]))
 end
 `
-	irRunSource(t, src, "Some(#[#[0, 0], #[7, 0]])\nNone\n#[#[5], #[0, 0]]\nSome(#[#[0, 0], #[0, 0]])\n"+
-		"Board{rows: Some(#[#[0, 3], #[0, 0]])}\nOk(#[%[1, 2]])\nErr(#[[1], [2, 3]])\n2\n"+
-		"Some(#[#[0, 0], #[0, 0]])\nTrue\n")
+	irRunSource(t, src, "Some(Vector[Vector[0, 0], Vector[7, 0]])\nNone\nVector[Vector[5], Vector[0, 0]]\nSome(Vector[Vector[0, 0], Vector[0, 0]])\n"+
+		"Board{rows: Some(Vector[Vector[0, 3], Vector[0, 0]])}\nOk(Vector[Set[1, 2]])\nErr(Vector[[1], [2, 3]])\n2\n"+
+		"Some(Vector[Vector[0, 0], Vector[0, 0]])\nTrue\n")
 }

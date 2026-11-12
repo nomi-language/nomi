@@ -53,15 +53,15 @@ end
 
 fn main()
     io.print(Debug.inspect(Drv{v: [1, 2]}))
-    io.print(Debug.inspect(Drv{v: %[3]}))
-    xs: List<Show> = [[1], %[2]]
+    io.print(Debug.inspect(Drv{v: Set[3]}))
+    xs: List<Show> = [[1], Set[2]]
     io.print(Debug.inspect(xs))
     io.print(look([4]))
     l: Labeled = Bx{v: 3}
     io.print(Debug.inspect(l))
 end
 `)
-	want := "Drv{v: [1, 2]}\nDrv{v: %[3]}\n[[1], %[2]]\n[4]\nBx{v: 3}\n"
+	want := "Drv{v: [1, 2]}\nDrv{v: Set[3]}\n[[1], Set[2]]\n[4]\nBx{v: 3}\n"
 	if out != want {
 		t.Fatalf("got %q, want %q", out, want)
 	}

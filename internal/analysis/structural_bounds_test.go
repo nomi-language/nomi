@@ -218,7 +218,7 @@ end
 		`_ = show({a: 1})`,
 		"xs: List<Hashable> = [(1, 2), 3]\n  _ = xs",
 		"ds: List<Display> = [(1, \"x\"), {b: 2.5}]\n  _ = ds",
-		"m: Map<Hashable, Int> = %{(1, 2) => 1, 3 => 4}\n  _ = m",
+		"m: Map<Hashable, Int> = {(1, 2) => 1, 3 => 4}\n  _ = m",
 		"e: Equatable = (P{a: 1}, [1])\n  _ = e",
 	} {
 		t.Run(stmt, func(t *testing.T) {

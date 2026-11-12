@@ -636,6 +636,9 @@ func irRetainedValueKind(k kind) bool {
 // `Json.ShapeError` shares the simple name's construction; struct-shaped
 // variants and leading-dot shorthand go through variantStructLit.
 func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
+	if t.EmptyMap {
+		return bl.emptyNamedMap(t)
+	}
 	if t.TypeName == nil {
 		if st := bl.g.targetStruct(t); st != nil {
 			// A target-typed brace literal (`a: Address = {...}`) builds the
@@ -942,6 +945,20 @@ func (bl *irScalarBuilder) stdGenStructMake(t *ast.StructLit, a *stdGenStructAnc
 // targetStruct is the nominal struct the checker gave a brace literal with no
 // type name because its position expected one (analysis.FileAnalysis
 // .TargetStructs), or nil for an anonymous struct literal.
+// emptyNamedMap builds `Name{}` where Name is a type over a map
+// (ast.StructLit.EmptyMap): std's empty `Map{}`, a distinct type over the
+// empty map, or a variant whose payload is the empty map.
+func (bl *irScalarBuilder) emptyNamedMap(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
+	empty := &ast.MapLit{Line: t.Line, Col: t.Col}
+	if st, ok := t.TypeName.(*ast.SimpleType); ok && st.Name == "Map" && bl.g.literalDistinct(t) == nil && bl.g.checkedKind(t).tag == tagMap {
+		return bl.emptyMapLit(t, nil)
+	}
+	if d := bl.g.literalDistinct(t); d != nil {
+		return bl.compositeDistinctMake(&ast.Call{Args: []ast.Node{empty}, Line: t.Line, Col: t.Col}, d)
+	}
+	return bl.attachedVariant(t, t.TypeName, empty)
+}
+
 func (g *gen) targetStruct(t *ast.StructLit) *analysis.StructType {
 	if g.fa == nil || t.Spread != nil {
 		return nil

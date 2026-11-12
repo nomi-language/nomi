@@ -108,14 +108,14 @@ fn main()
   io.inspect(l == [s, Circle{r: 3}])
   io.inspect([s, Shape.Dot] == l)
   io.inspect(l != [s, Shape.Dot])
-  st = %[c]
+  st = Set[c]
   sw: Set<Shape> = st
   io.inspect(Set.contains(sw, s))
-  mp = %{c => Circle{r: 5}}
+  mp = {c => Circle{r: 5}}
   mw: Map<Shape, Shape> = mp
   io.inspect(Map.get(mw, s))
-  io.inspect(mp == %{s => Shape.Dot})
-  io.inspect(%{s => Circle{r: 5}} == mp)
+  io.inspect(mp == {s => Shape.Dot})
+  io.inspect({s => Circle{r: 5}} == mp)
   b = Box.Full(c)
   bw: Box<Shape> = b
   io.print(boxed(bw))
@@ -240,10 +240,10 @@ fn main()
   io.inspect(t == Chain.Link{head: Shape.Dot, tail: Chain.End})
   io.inspect(t == w)
   c = Circle{r: 1}
-  v = #[c]
+  v = Vector[c]
   vw: Vector<Shape> = v
   io.inspect(vw)
-  io.inspect(v == #[Shape.Dot])
+  io.inspect(v == Vector[Shape.Dot])
   r = {a: c, n: 1}
   rw: {a: Shape, n: Int} = r
   io.inspect(rw)
@@ -258,7 +258,7 @@ circle 1 -> circle 2 -> end
 circle 1 -> circle 2 -> end | end
 False
 True
-#[Circle{r: 1}]
+Vector[Circle{r: 1}]
 False
 {a: Circle{r: 1}, n: 1}
 False
@@ -297,8 +297,8 @@ fn main()
   m = Some(c)
   io.inspect(m == Some(Plain.Spot))
   io.inspect(Some(Plain.Spot) != m)
-  io.inspect(%{c => c} == %{s => Plain.Spot})
-  io.inspect(%{s => Plain.Circle{r: 1}} == %{c => c})
+  io.inspect({c => c} == {s => Plain.Spot})
+  io.inspect({s => Plain.Circle{r: 1}} == {c => c})
   io.inspect([Some(c)] == [Some(s), Some(Plain.Spot)])
 end
 `)

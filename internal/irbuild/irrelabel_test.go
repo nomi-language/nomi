@@ -69,7 +69,7 @@ fn main()
     dbg Iter.count(pts([Pt{x: 1}]))
     dbg Iter.count(funcs([fn n -> n]))
     dbg Iter.count(nested([[1]]))
-    dbg Map.size(values(%{"a" => 1}))
+    dbg Map.size(values({"a" => 1}))
 end
 `
 	path := filepath.Join(t.TempDir(), "main.nomi")

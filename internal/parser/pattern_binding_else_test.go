@@ -80,11 +80,11 @@ func TestPatternBindingElse_GeneralPatterns(t *testing.T) {
 		"Ok((w, h)) = parse(text) else\n    (80, 24)\nend":         "*ast.EnumPattern",
 		"[first, ..rest] = xs else\n    return 0\nend":             "*ast.ListPattern",
 		".Valid{addr:, score:} = check(x) else\n    return 0\nend": "*ast.StructPattern",
-		"Ok(Some(n)) = r":                           "*ast.EnumPattern",
-		"(Some(a), b) = p else\n    return 0\nend":  "*ast.TuplePattern",
-		"%{\"k\" => v} = m else\n    return 0\nend": "*ast.MapPattern",
-		"x = 5 else\n    return 0\nend":             "*ast.IdentPattern",
-		"(a, b) = p else\n    return 0\nend":        "*ast.TuplePattern",
+		"Ok(Some(n)) = r":                          "*ast.EnumPattern",
+		"(Some(a), b) = p else\n    return 0\nend": "*ast.TuplePattern",
+		"{\"k\" => v} = m else\n    return 0\nend": "*ast.MapPattern",
+		"x = 5 else\n    return 0\nend":            "*ast.IdentPattern",
+		"(a, b) = p else\n    return 0\nend":       "*ast.TuplePattern",
 	} {
 		pb := parsePatternBinding(t, src)
 		if got := typeName(pb.Pattern); got != pattern {
@@ -175,13 +175,13 @@ func TestPatternBindingElse_ParseErrors(t *testing.T) {
 // is a case arm's, with or without a name for the rest, and the else is kept.
 func TestPatternBindingElse_VectorPatternWithTails(t *testing.T) {
 	for src, rest := range map[string]bool{
-		"#[1, .., 3] = v else\n    return False\nend":            false,
-		"#[a, ..mid, z] = v else\n    return False\nend":         true,
-		"#[Some(a), .., (b, _)] = v else\n    return False\nend": false,
+		"[1, .., 3] = v else\n    return False\nend":            false,
+		"[a, ..mid, z] = v else\n    return False\nend":         true,
+		"[Some(a), .., (b, _)] = v else\n    return False\nend": false,
 	} {
 		pb := parsePatternBinding(t, src)
-		vp, ok := pb.Pattern.(*ast.VectorPattern)
-		if !ok || !vp.Spread || len(vp.Heads) != 1 || len(vp.Tails) != 1 || (vp.Rest != nil) != rest {
+		vp, ok := pb.Pattern.(*ast.ListPattern)
+		if !ok || vp.TailSpread == nil || len(vp.Heads) != 1 || len(vp.Tails) != 1 || (vp.Rest() != nil) != rest {
 			t.Errorf("%q: pattern %#v", src, pb.Pattern)
 		}
 		if pb.Else == nil || pb.Else.Block == nil {

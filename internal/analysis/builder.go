@@ -5000,24 +5000,6 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		if n.TypeName != nil {
 			b.walkTypeExpr(n.TypeName, scope)
 		}
-		for _, item := range n.Items {
-			b.walkNode(item, scope)
-		}
-
-	case *ast.VectorLit:
-		// A literal that names a type built on a vector (`#Path[1, 2]`,
-		// `#.Items[1]`) resolves the name as a list literal's prefix.
-		if n.TypeName != nil {
-			b.walkTypeExpr(n.TypeName, scope)
-		}
-		for _, item := range n.Operands() {
-			b.walkNode(item, scope)
-		}
-
-	case *ast.SetLit:
-		if n.TypeName != nil {
-			b.walkTypeExpr(n.TypeName, scope)
-		}
 		for _, item := range n.Operands() {
 			b.walkNode(item, scope)
 		}
@@ -5036,7 +5018,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		}
 
 	case *ast.MapLit:
-		// A map literal that names a type built on a map (`%Kvs{"a" => 1}`)
+		// A map literal that names a type built on a map (`Kvs{"a" => 1}`)
 		// resolves the name like StructLit does, so hover and goto-definition
 		// work on it.
 		if n.TypeName != nil {
@@ -5084,11 +5066,6 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 			}
 		}
 
-	case *ast.ListSpreadLit:
-		for _, item := range n.Operands() {
-			b.walkNode(item, scope)
-		}
-
 	case *ast.ImportStmt:
 		// Nested import (inside a function body): nested=true to avoid
 		// re-keying b.modules globally. The alias is only visible via the
@@ -5109,8 +5086,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.StringLit, *ast.Placeholder, *ast.PlaceholderParam,
 		*ast.WildcardPattern,
 		*ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.EnumPattern, *ast.StructPattern,
-		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern, *ast.VectorPattern, *ast.SetPattern,
-		*ast.ExternPackage:
+		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern, *ast.ExternPackage:
 		// nothing to walk
 	}
 }
@@ -5794,33 +5770,6 @@ func (b *builder) definePatternOwned(node ast.Node, scope *Scope, owner ast.Node
 			b.definePatternOwned(p, scope, owner)
 		}
 
-	case *ast.VectorPattern:
-		if n.TypeName != nil {
-			b.walkTypeExpr(n.TypeName, scope)
-		}
-		for _, h := range n.Heads {
-			b.definePatternOwned(h, scope, owner)
-		}
-		if n.Rest != nil {
-			b.definePatternOwned(n.Rest, scope, owner)
-		}
-		for _, t := range n.Tails {
-			b.definePatternOwned(t, scope, owner)
-		}
-
-	case *ast.SetPattern:
-		// An element is a value to look up, resolved in the scope before
-		// the pattern as a map pattern's keys are; only the rest binds.
-		if n.TypeName != nil {
-			b.walkTypeExpr(n.TypeName, scope)
-		}
-		for _, e := range n.Elems {
-			b.walkNode(e, scope)
-		}
-		if n.Rest != nil {
-			b.definePatternOwned(n.Rest, scope, owner)
-		}
-
 	case *ast.ListPattern:
 		// A type-prefixed list pattern (`Items[a, b]`) resolves its prefix
 		// as MapPattern does.
@@ -5838,7 +5787,7 @@ func (b *builder) definePatternOwned(node ast.Node, scope *Scope, owner ast.Node
 		}
 
 	case *ast.MapPattern:
-		// A map pattern that names its type (`%Kvs{"a" => v}`) resolves
+		// A map pattern that names its type (`Kvs{"a" => v}`) resolves
 		// the name like StructPattern does — supports hover/goto on it.
 		if n.TypeName != nil {
 			b.walkTypeExpr(n.TypeName, scope)

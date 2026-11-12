@@ -27,9 +27,9 @@ import strings.String
 //# | Type | Display | Debug |
 //# |---|---|---|
 //# | `List<T>` | `[Display(v1), Display(v2), ...]`, `[]` for empty | `[Debug(...), ...]` |
-//# | `Vector<T>` | `#[Display(v1), ...]`, `#[]` for empty | `#[Debug(...), ...]` |
-//# | `Set<T>` | `%[Display(v1), ...]`, `%[]` for empty | `%[Debug(...), ...]` |
-//# | `Map<K, V>` | `%{Display(k) => Display(v), ...}`, `%{}` for empty | `%{Debug(...) => Debug(...), ...}` |
+//# | `Vector<T>` | `Vector[Display(v1), ...]`, `Vector[]` for empty | `Vector[Debug(...), ...]` |
+//# | `Set<T>` | `Set[Display(v1), ...]`, `Set[]` for empty | `Set[Debug(...), ...]` |
+//# | `Map<K, V>` | `{Display(k) => Display(v), ...}`, `{}` for empty | `{Debug(...) => Debug(...), ...}` |
 //# | `Maybe<T>` | `Some(Display(v))`, `None` | `Some(Debug(v))`, `None` |
 //# | `Result<T, E>` | `Ok(Display(v))`, `Err(Display(e))` | `Ok(Debug(v))`, `Err(Debug(e))` |
 //# | `Range<T>` | `Debug(start)..Debug(end)`, `Debug(start)..=Debug(end)`, `Debug(start)..` for unbounded integer ranges | identical |

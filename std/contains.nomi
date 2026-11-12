@@ -32,8 +32,8 @@ end
 /// Elements compare as `==` does: a struct with a hand-written `Equatable` is
 /// compared by it, and Float equality is reflexive, so a `NaN` element is
 /// found by `NaN` and `0.0` by `-0.0`.
-//! assert Set.contains(%[1, 2], 1)
-//! assert Map.contains(%{"a" => 1}, "a")
+//! assert Set.contains(Set[1, 2], 1)
+//! assert Map.contains({"a" => 1}, "a")
 //! assert List.contains([1, 2, 3], 2)
 //! assert Range.contains(1..5, 3)
 //

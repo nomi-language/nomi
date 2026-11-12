@@ -128,7 +128,7 @@ end`
 
 func TestParamDestructure_Reject_MapPattern(t *testing.T) {
 	src := `type Kvs Map<String, Int>
-fn f(%{"k" => v}: Kvs) -> Int
+fn f({"k" => v}: Kvs) -> Int
     v
 end`
 	_, errs := checkSource(src)
@@ -249,7 +249,7 @@ func TestParamDestructure_Lambda_Reject_MapPattern(t *testing.T) {
 	// refutable and rejected.
 	src := `type Kvs Map<String, Int>
 fn run() -> Int
-  f = fn %{"k" => v}: Kvs -> v
+  f = fn {"k" => v}: Kvs -> v
   f(g())
 end
 fn g() -> Kvs

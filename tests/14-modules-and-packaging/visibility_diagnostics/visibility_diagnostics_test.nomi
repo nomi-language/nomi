@@ -6,7 +6,7 @@ end
 test "private functions cannot be imported"
     diagnostics = compiler.check_project(Project{
         entry_point: "main",
-        files: %{
+        files: {
             "main" => """
                 import api.ping
 
@@ -29,7 +29,7 @@ end
 test "private types cannot be imported through public modules"
     diagnostics = compiler.check_project(Project{
         entry_point: "main",
-        files: %{
+        files: {
             "main" => """
                 import api.Hidden
 
@@ -52,7 +52,7 @@ end
 test "private helpers are hidden from imported modules"
     diagnostics = compiler.check_project(Project{
         entry_point: "main",
-        files: %{
+        files: {
             "main" => """
                 import api.{self, Widget}
 

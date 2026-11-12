@@ -112,7 +112,7 @@ impl Inline
     /// An empty queue that keeps finished jobs for `retention`.
     pub fn new(retention: Duration = Duration.hours(24 * 7)) -> Inline
         state: Channel<State> = Channel.buffered(1)
-        _ = Sender.send(state.sender, State{next_id: 1, jobs: [], watchers: [], ticks: %{}})
+        _ = Sender.send(state.sender, State{next_id: 1, jobs: [], watchers: [], ticks: {}})
         Inline{state:, retention:}
     end
 
@@ -1118,7 +1118,7 @@ end
 fn take(inline: Inline) -> State
     case Receiver.receive(inline.state.receiver)
         Some(state) -> state
-        None -> State{next_id: 0, jobs: [], watchers: [], ticks: %{}}
+        None -> State{next_id: 0, jobs: [], watchers: [], ticks: {}}
     end
 end
 

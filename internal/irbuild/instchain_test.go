@@ -406,19 +406,18 @@ func isIdentByte(b byte) bool {
 // larger instance of the CALLER's own type parameter unless `f` is itself
 // growing, which this scan catches at `f`'s own declaration.
 func kindOfConstruction(n ast.Node) string {
-	switch n.(type) {
+	switch v := n.(type) {
 	case *ast.StructLit:
 		return "a struct literal"
 	case *ast.ListLit:
-		return "a list literal"
-	case *ast.ListSpreadLit:
-		return "a list spread literal"
+		if len(v.Spreads) > 0 {
+			return "a " + v.Kind.String() + " spread literal"
+		}
+		return "a " + v.Kind.String() + " literal"
 	case *ast.TupleLit:
 		return "a tuple literal"
 	case *ast.MapLit:
 		return "a map literal"
-	case *ast.SetLit:
-		return "a set literal"
 	}
 	return ""
 }

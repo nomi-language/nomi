@@ -20,14 +20,14 @@ func TestBrace_AlwaysData(t *testing.T) {
 		{"q = {..p, a: 1}", "struct-update"},
 		{"q = {a: f(x: 1), b: 2}", "struct"},
 		{"q = {a: x == 1, b: y >= 2}", "struct"},
-		{"q = {a: [1, 2], b: 1..=3}", "struct"},
+		{"q = {a: [1, 2], b: 1..=3}", "struct bracket"},
+		{"q = {}", "map"},
 		{"q = {a: \"x = ${y}\"}", "struct"},
 		{"q = {f: if Some(n) = m then n else 0, g: 0}", "struct variant-pattern Some block block"},
 	} {
 		wantKinds(t, tc.src, tc.want)
 	}
 	for _, tc := range []struct{ src, want string }{
-		{"q = {}", "an anonymous struct has at least one field"},
 		{"q = {-a}", "expected field name in struct literal"},
 		{"q = {f(a)}", "expected `,` or `}` after the field `f`"},
 		{"q = {a: Int = 1\n    a + 1\n}", "expected field name in struct literal"},

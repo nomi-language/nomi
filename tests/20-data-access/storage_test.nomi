@@ -50,7 +50,7 @@ test "the local store keeps a content type beside each object"
 end
 
 test "a file copied in by hand is typed from its bytes"
-    ran = fs_testing.run(Sandbox{files: %{"files/page.html" => "<!DOCTYPE html><p>hi"}}, fn ->
+    ran = fs_testing.run(Sandbox{files: {"files/page.html" => "<!DOCTYPE html><p>hi"}}, fn ->
         Store.get(storage.local("files"), "page.html")
     end)
 
@@ -68,7 +68,7 @@ test "a delete removes the object and its type, and leaves directories"
     end)
 
     assert ran.value == Ok(Unit)
-    assert ran.files == %{}
+    assert ran.files == {}
 end
 
 test "keys a and a/b cannot both exist on the local store"
@@ -91,7 +91,7 @@ test "a key cannot climb out of the root"
             reason: "segment .. starts with a dot",
         })
 
-    assert ran.files == %{}
+    assert ran.files == {}
 end
 
 test "a store with no public base has no URLs"

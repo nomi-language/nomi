@@ -101,7 +101,7 @@ fn body(helper: String)
     upper = process.output(Command{program: helper, args: ["nomi-process-helper", "upper", "1"], stdin: Stdin.Text("hi")})?
     io.print("upper: ${Bytes.to_string(upper.stdout)!}")
 
-    env = process.output(Command{program: helper, args: ["nomi-process-helper", "env", "NOMI_X"], env: %{"NOMI_X" => "set"}})?
+    env = process.output(Command{program: helper, args: ["nomi-process-helper", "env", "NOMI_X"], env: {"NOMI_X" => "set"}})?
     io.print("env: ${Bytes.to_string(env.stdout)!}")
 
     child = process.spawn(Command{program: helper, args: ["nomi-process-helper", "upper", "2"]})?

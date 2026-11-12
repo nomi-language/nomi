@@ -42,10 +42,6 @@ func paramShapeName(pattern ast.Node) string {
 		return "map"
 	case *ast.ListPattern:
 		return "list"
-	case *ast.VectorPattern:
-		return "vector"
-	case *ast.SetPattern:
-		return "set"
 	}
 	return "destructuring"
 }
@@ -248,10 +244,6 @@ func patternColOf(n ast.Node) int {
 		return p.Col
 	case *ast.ListPattern:
 		return p.Col
-	case *ast.VectorPattern:
-		return p.Col
-	case *ast.SetPattern:
-		return p.Col
 	case *ast.AsPattern:
 		return p.Col
 	case *ast.OrPattern:
@@ -286,11 +278,6 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 
 	case *ast.ListPattern:
 		addError(p.Line, p.Col, refutableParamMsg)
-
-	case *ast.VectorPattern, *ast.SetPattern:
-		// Refutable as a list pattern is: a vector's length and a set's
-		// elements are not in their types.
-		addError(p.LineNum(), patternColOf(p), refutableParamMsg)
 
 	case *ast.EnumPattern:
 		if _, isSelf := p.Variant.(*ast.SelfType); isSelf {

@@ -89,7 +89,7 @@ end
 //! v = Toml.Value.Array([Toml.Value.Int(1), Toml.Value.String("a\"b")])
 //! assert Toml.Value.text(v) == "[1, \"a\\\"b\"]"
 //!
-//! t = Toml.Value.Table(%{"x y" => Toml.Value.Int(1)})
+//! t = Toml.Value.Table({"x y" => Toml.Value.Int(1)})
 //! assert Toml.Value.text(t) == "{\"x y\" = 1}"
 //
 pub enum Toml.Value
@@ -177,7 +177,7 @@ end
 //!
 //! assert ToToml.to_toml("a\"b") == Toml.Value.String("a\"b")
 //! assert ToToml.to_toml([1, 2]) == Toml.Value.Array([Toml.Value.Int(1), Toml.Value.Int(2)])
-//! assert ToToml.to_toml(%{"n" => 2.0}) == Toml.Value.Table(%{"n" => Toml.Value.Float(2.0)})
+//! assert ToToml.to_toml({"n" => 2.0}) == Toml.Value.Table({"n" => Toml.Value.Float(2.0)})
 //
 pub interface ToToml
     fn to_toml(value: self) -> Toml.Value

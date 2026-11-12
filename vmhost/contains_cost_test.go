@@ -22,7 +22,7 @@ fn words() -> List<String>
 end
 
 fn vector_words() -> Vector<String>
-    #[` + strings.Repeat(`"a", `, 3_000) + `]
+    Vector[` + strings.Repeat(`"a", `, 3_000) + `]
 end
 `
 	run := func(t *testing.T, body string) []string {

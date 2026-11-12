@@ -107,7 +107,7 @@ test "rows look up fields by column name"
     rows = csv.decode_rows("name,email\nAda,ada@example.com\n")!
     assert [row] = rows
     assert Row.get(row, "email") == Some("ada@example.com")
-    assert Row.to_map(row) == %{"name" => "Ada", "email" => "ada@example.com"}
+    assert Row.to_map(row) == {"name" => "Ada", "email" => "ada@example.com"}
 end
 
 test "writing streams records to a writer"

@@ -63,19 +63,19 @@ test "a derived enum's FromJson names what it could not read"
 end
 
 test "vectors and sets cross as JSON arrays"
-    v = #[1, 2, 3]
+    v = Vector[1, 2, 3]
     assert Json.encode_as(v) == "[1,2,3]"
     back: Result<Vector<Int>, Json.ShapeError> = FromJson.from_json(ToJson.to_json(v))
     assert back == Ok(v)
 
-    s = %["a"]
+    s = Set["a"]
     assert Json.encode_as(s) == "[\"a\"]"
 
     twice: Result<Set<Int>, Json.ShapeError> = FromJson.from_json(
         Json.Arr([Json.Int(2), Json.Int(2)])
     )
 
-    assert twice == Ok(%[2])
+    assert twice == Ok([2])
 end
 
 test "a whole JSON number reads as a Float"

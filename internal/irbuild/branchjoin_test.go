@@ -28,11 +28,11 @@ fn main()
     pick = 2
     b: Iter<Int> = case pick
         1 -> 1..=3
-        2 -> %[9]
+        2 -> Set[9]
         _ -> [7, 7] |> Iter.map(fn x -> x + 1)
     end
     io.inspect(Iter.to_list(b))
-    io.inspect(total(if pick == 2 then #[1, 2] else [1]))
+    io.inspect(total(if pick == 2 then Vector[1, 2] else [1]))
     io.inspect((if pick == 2 then 1..4 else [7]) |> Iter.count())
     io.inspect(case pick
         2 -> [5, 6]

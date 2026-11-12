@@ -43,7 +43,7 @@ end
 
 group "todo api"
   subtests ["memory", "sqlite"], store
-    boot boot(Startup{env: %{"STORE" => store}})
+    boot boot(Startup{env: {"STORE" => store}})
 
     test "creates"
       assert Config.store == store

@@ -67,7 +67,7 @@ end
 end
 `},
 	{"set", `fn main()
-    x = %[
+    x = Set[
         // the first
         1,
         2, // the second
@@ -76,7 +76,7 @@ end
 end
 `},
 	{"vector", `fn main()
-    x = #[
+    x = Vector[
         // the first
         1,
         2, // the second
@@ -85,7 +85,7 @@ end
 end
 `},
 	{"map", `fn main()
-    x = %{
+    x = {
         // the first
         "a" => 1,
         "b" => 2, // the second
@@ -205,7 +205,7 @@ end
 `},
 	{"map pattern", `fn main()
     y = case xs
-        %{
+        {
             // the first
             "a" => a,
             "b" => b, // the second
@@ -300,7 +300,7 @@ end
 end
 `},
 	{"map destructure", `fn main()
-    %{
+    {
         "a" => a, // the first
         // the second
         "b" => b,
@@ -332,7 +332,7 @@ end
 end
 `},
 	{"type-prefixed literals", `fn main()
-    x = %Kvs{
+    x = Kvs{
         "a" => 1, // the first
     }
 
@@ -441,8 +441,8 @@ func TestListComment_AtTheBrackets(t *testing.T) {
 		},
 		{
 			"inside a map pattern",
-			"fn f(m: Map<String, Int>) -> Int\n    case m\n        %{ // the key\n            \"a\" => n,\n        } -> n\n        _ -> 0\n    end\nend\n",
-			"fn f(m: Map<String, Int>) -> Int\n    case m\n        %{\n            // the key\n            \"a\" => n,\n        } -> n\n        _ -> 0\n    end\nend\n",
+			"fn f(m: Map<String, Int>) -> Int\n    case m\n        { // the key\n            \"a\" => n,\n        } -> n\n        _ -> 0\n    end\nend\n",
+			"fn f(m: Map<String, Int>) -> Int\n    case m\n        {\n            // the key\n            \"a\" => n,\n        } -> n\n        _ -> 0\n    end\nend\n",
 		},
 		{
 			"closing a spread list",
@@ -461,8 +461,8 @@ func TestListComment_AtTheBrackets(t *testing.T) {
 		},
 		{
 			"a map pattern in a variant pattern",
-			"fn f(j: Maybe<Map<String, Int>>) -> Int\n    case j\n        Some(%{ // t10\n            \"a_rather_long_key_rather_long_key_rather_long_key\" => a,\n            \"b_rather_long_key_rather_long_key_rather_long_key\" => b,\n        }) -> a + b\n        _ -> 0\n    end\nend\n",
-			"fn f(j: Maybe<Map<String, Int>>) -> Int\n    case j\n        Some(%{\n            // t10\n            \"a_rather_long_key_rather_long_key_rather_long_key\" => a,\n            \"b_rather_long_key_rather_long_key_rather_long_key\" => b,\n        }) -> a + b\n        _ -> 0\n    end\nend\n",
+			"fn f(j: Maybe<Map<String, Int>>) -> Int\n    case j\n        Some({ // t10\n            \"a_rather_long_key_rather_long_key_rather_long_key\" => a,\n            \"b_rather_long_key_rather_long_key_rather_long_key\" => b,\n        }) -> a + b\n        _ -> 0\n    end\nend\n",
+			"fn f(j: Maybe<Map<String, Int>>) -> Int\n    case j\n        Some({\n            // t10\n            \"a_rather_long_key_rather_long_key_rather_long_key\" => a,\n            \"b_rather_long_key_rather_long_key_rather_long_key\" => b,\n        }) -> a + b\n        _ -> 0\n    end\nend\n",
 		},
 		{
 			// The parentheses stay for the comment, which they hold.
@@ -517,8 +517,8 @@ func TestListComment_KeepsMeaningOnFoundLayouts(t *testing.T) {
 			// A comment after a map destructure's `{` used to move below
 			// the statement, leaving the file without its last newline
 			// (vmhost's gapMapPatternOpeningCommentEndsFileWithoutNewline).
-			"x = 1\n\n%{ // t4\n \"a\" => y} = m // end\n",
-			"x = 1\n\n%{\n    // t4\n    \"a\" => y,\n} = m // end\n",
+			"x = 1\n\n{ // t4\n \"a\" => y} = m // end\n",
+			"x = 1\n\n{\n    // t4\n    \"a\" => y,\n} = m // end\n",
 		},
 		{
 			// A comment the last statement could not end goes below it as

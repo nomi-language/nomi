@@ -70,8 +70,8 @@ end
 
 test "a tuple holding a collection renders its elements by Display"
     assert "${(1, [2, 3])}" == "(1, [2, 3])"
-    assert "${(1, %{"a" => 2})}" == "(1, %{a => 2})"
-    assert "${(1, %[2])}" == "(1, %[2])"
+    assert "${(1, {"a" => 2})}" == "(1, {a => 2})"
+    assert "${(1, Set[2])}" == "(1, Set[2])"
     maybes: (List<Maybe<Int>>, String) = ([Some(1), None], "x")
     assert "${maybes}" == "([Some(1), None], x)"
 end

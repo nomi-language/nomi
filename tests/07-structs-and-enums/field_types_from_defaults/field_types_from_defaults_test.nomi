@@ -1,6 +1,6 @@
 // A field with a default may leave out its type when the default's type
 // is known from the expression alone (spec §4 *Structs*): `misses = 0` is
-// an Int field. A default whose type only an expected type tells (`%[]`,
+// an Int field. A default whose type only an expected type tells (`Set[]`,
 // `[]`, `None`, a `.Variant`) is an error at the field, with help that
 // writes the annotation.
 import
@@ -16,7 +16,7 @@ end
 struct Game
     word: String
     misses = 0
-    guessed: Set<String> = %[]
+    guessed: Set<String> = []
     hint = "none"
 end
 
@@ -32,7 +32,7 @@ test "a field takes its default's type"
     game = Game{word: "nomi"}
     assert game.misses == 0
     assert game.hint == "none"
-    assert game.guessed == %[]
+    assert game.guessed == []
     more = {..game, misses: game.misses + 1}
     assert more.misses == 1
     assert more != game
@@ -62,12 +62,12 @@ test "a default whose type needs an expected type is refused"
     diagnostics = compiler.check(
         """
         struct Bad
-            guessed = %[]
+            guessed = Set[]
             later = None
         end
         """
     )
 
-    assert has_diagnostic(diagnostics, "can't tell this field's type from `%[]`")
+    assert has_diagnostic(diagnostics, "can't tell this field's type from `Set[]`")
     assert has_diagnostic(diagnostics, "can't tell this field's type from `None`")
 end

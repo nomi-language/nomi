@@ -59,7 +59,7 @@ pub fn parse(text: String) -> Result<Graph, Error>
 
     statements = body |> Iter.map(statement) |> Result.collect()?
 
-    empty: Graph = {nodes: %{}, edges: %{}, attrs: %{}}
+    empty: Graph = {nodes: {}, edges: {}, attrs: {}}
 
     Ok(Iter.reduce(statements, empty, add))
 end
@@ -76,7 +76,7 @@ fn statement(line: String) -> Result<Statement, Error>
 
     (subject, attributes) = case String.split(line, "[")
         [subject] ->
-            (subject, %{})
+            (subject, {})
 
         [subject, list] ->
             Some(inner) = list |> String.trim() |> String.strip_suffix("]") else
@@ -166,7 +166,7 @@ fn add(graph: Graph, statement: Statement) -> Graph
             {..graph, nodes: with_attributes(graph.nodes, name, attributes)}
 
         .Edges{names:, attributes:} ->
-            nodes = Iter.reduce(names, graph.nodes, &with_attributes(&1, &2, %{}))
+            nodes = Iter.reduce(names, graph.nodes, &with_attributes(&1, &2, {}))
 
             edges =
                 names
@@ -188,5 +188,5 @@ fn with_attributes<K>(
     key: K,
     attributes: Map<String, Value>,
 ) -> Map<K, Map<String, Value>>
-    Map.update(entries, key, %{}, &Map.merge(&1, attributes))
+    Map.update(entries, key, {}, &Map.merge(&1, attributes))
 end

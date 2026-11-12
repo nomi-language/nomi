@@ -76,7 +76,7 @@ end
 /// A program to start and how: an immutable value, so one command can be
 /// run any number of times.
 //! command = Command{program: "git", args: ["log", "-1"], dir: Some("repo")}
-//! assert command.env == %{}
+//! assert command.env == {}
 //! assert not command.clear_env
 //
 pub struct Command
@@ -86,7 +86,7 @@ pub struct Command
     /// The arguments, each passed as it is.
     args: List<String> = []
     /// Variables added to the environment, replacing any of the same name.
-    env: Map<String, String> = %{}
+    env: Map<String, String> = {}
     /// Start from an empty environment, so the program sees `env` alone.
     clear_env: Bool = False
     /// The directory the program runs in, relative to the working

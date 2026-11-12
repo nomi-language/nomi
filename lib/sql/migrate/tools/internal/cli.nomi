@@ -18,11 +18,11 @@ pub fn usage(tool: String) -> String
 end
 
 /// The options from `args`, with `env` for the URL's default.
-//! assert cli.options("up", ["--dir", "migrations"], %{"DATABASE_URL" => "postgres://db"})
+//! assert cli.options("up", ["--dir", "migrations"], {"DATABASE_URL" => "postgres://db"})
 //!     == Ok(Options{dir: "migrations", url: "postgres://db"})
 //!
-//! assert Result.is_err(cli.options("up", ["--force"], %{}))
-//! assert Result.is_err(cli.options("up", [], %{}))
+//! assert Result.is_err(cli.options("up", ["--force"], {}))
+//! assert Result.is_err(cli.options("up", [], {}))
 //
 pub fn options(
     tool: String,

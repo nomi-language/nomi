@@ -203,7 +203,7 @@ func (bl *irScalarBuilder) qualTypeEmptyArgs(t *ast.Call, a *irQualArgs) {
 		want := bl.g.project(ft.Params[i])
 		// kindInvalid: lookup — a parameter with no kind tries the operand's checked type next.
 		if want == kindInvalid {
-			// `Iter.count(%{})`: a parameter typed by an interface or a
+			// `Iter.count({})`: a parameter typed by an interface or a
 			// bound (`Iter<T>`, `I` where `I: Iter<T>`) names no
 			// collection, and the operand's own checked type is the one.
 			want = bl.g.checkedKind(t.Args[i])
@@ -219,7 +219,7 @@ func (bl *irScalarBuilder) qualTypeEmptyArgs(t *ast.Call, a *irQualArgs) {
 }
 
 // typeOpenEmpty gives an empty collection literal that no position types
-// (`io.inspect(%{})`, `dbg %[]`) the collection the checker typed it as,
+// (`io.inspect({})`, `dbg []`) the collection the checker typed it as,
 // its element the type the checker closed it as (analysis.TypeVar.Closed);
 // nothing reads an element, so the value shows as the literal does. Any
 // other value is answered unchanged.

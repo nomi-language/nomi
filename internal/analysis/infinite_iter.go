@@ -379,10 +379,6 @@ func nonEmptyCountedLiteral(n ast.Node) bool {
 	case *ast.GroupedExpr:
 		return nonEmptyCountedLiteral(node.Expr)
 	case *ast.ListLit:
-		return node.TypeName == nil && len(node.Items) > 0
-	case *ast.VectorLit:
-		return node.TypeName == nil && len(node.Spreads) == 0 && len(node.Items) > 0
-	case *ast.SetLit:
 		return node.TypeName == nil && len(node.Spreads) == 0 && len(node.Items) > 0
 	case *ast.MapLit:
 		return node.TypeName == nil && len(node.Spreads) == 0 && len(node.Entries) > 0

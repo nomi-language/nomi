@@ -66,11 +66,11 @@ fn records() -> List<String>
 end
 
 fn maps() -> Map<String, (Day) -> Int>
-  %{"a" => fn d -> d.n, "b" => fn d: Day -> d.n + 1}
+  {"a" => fn d -> d.n, "b" => fn d: Day -> d.n + 1}
 end
 
 fn vectors() -> Int
-  v = #[fn d -> d.n, fn _d: Day -> 0]
+  v = Vector[fn d -> d.n, fn _d: Day -> 0]
   _ = v
   0
 end

@@ -133,7 +133,7 @@ fn total(xs: Iter<Int>) -> Int
 end
 
 fn main()
-    io.inspect(total(%[]))
+    io.inspect(total(Set[]))
 end
 `,
 	},
@@ -747,7 +747,7 @@ end
 		src: `import std::io
 
 fn main()
-    ops = %{"inc" => fn x: Int -> x + 1}
+    ops = {"inc" => fn x: Int -> x + 1}
 
     case Map.get(ops, "inc")
         Some(f) -> io.inspect(f(1))
@@ -764,13 +764,13 @@ type Kvs Map<String, Int>
 
 fn f(m: Map<String, Kvs>) -> Int
     case m
-        %{"k" => %Kvs{"a" => v}} -> v
+        {"k" => Kvs{"a" => v}} -> v
         _ -> 0
     end
 end
 
 fn main()
-    io.inspect(f(%{"k" => %Kvs{"a" => 1}}))
+    io.inspect(f({"k" => Kvs{"a" => 1}}))
 end
 `,
 	},
@@ -1385,7 +1385,7 @@ end
 
 fn main()
     c = Circle{r: 1}
-    v: Vector<Captured<Shape>> = #[Captured{value: c, output: "", errors: "", transcript: ""}]
+    v: Vector<Captured<Shape>> = Vector[Captured{value: c, output: "", errors: "", transcript: ""}]
     io.inspect(Vector.length(v))
 end
 `,
@@ -1409,7 +1409,7 @@ end
 fn main()
     a = Captured{value: Circle{r: 1}, output: "", errors: "", transcript: ""}
     b = Captured{value: Shape.Dot, output: "", errors: "", transcript: ""}
-    v = #[a, b]
+    v = Vector[a, b]
     io.inspect(Vector.length(v))
 end
 `,
@@ -1419,7 +1419,7 @@ end
 		src: `import std::io
 
 fn main()
-    fs = #[fn x: Int -> x + 1, fn x: Int -> x * 2]
+    fs = Vector[fn x: Int -> x + 1, fn x: Int -> x * 2]
 
     case Vector.get(fs, 1)
         Some(f) -> io.inspect(f(5))

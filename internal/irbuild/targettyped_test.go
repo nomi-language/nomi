@@ -51,7 +51,7 @@ fn main()
   io.print(city({street: "5 Arg", city: "Ely"}))
   io.inspect(pick(0))
   io.inspect(pick(1))
-  by_name: Map<String, Address> = %{"x" => {street: "6 Map", city: "Wells"}}
+  by_name: Map<String, Address> = {"x" => {street: "6 Map", city: "Wells"}}
   io.inspect(by_name)
   some: Maybe<Address> = Some({street: "7 Some", city: "Ripon"})
   io.inspect(some)
@@ -65,7 +65,7 @@ Address{street: "2 Once", city: "Leeds", zip: "00000"}
 Ely
 Address{street: "a", city: "Zero", zip: "00000"}
 Address{street: "b", city: "Many", zip: "00000"}
-%{"x" => Address{street: "6 Map", city: "Wells", zip: "00000"}}
+{"x" => Address{street: "6 Map", city: "Wells", zip: "00000"}}
 Some(Address{street: "7 Some", city: "Ripon", zip: "00000"})
 `)
 }
@@ -86,7 +86,7 @@ fn main()
   io.print(a == b)
   io.print(a)
   io.print(b)
-  points: Set<Point> = %[{x: 1, y: 2}, Point{x: 1, y: 2}]
+  points: Set<Point> = Set[{x: 1, y: 2}, Point{x: 1, y: 2}]
   io.print(Set.size(points))
 end
 `, "True\nPoint{x: 1, y: 2}\nPoint{x: 1, y: 2}\n1\n")

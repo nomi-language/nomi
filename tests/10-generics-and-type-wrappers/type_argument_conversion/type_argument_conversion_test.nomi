@@ -159,11 +159,11 @@ test "tuples, records and fields"
 end
 
 test "Map and Set"
-    by_name = %{"a" => Pt{x: 1}}
+    by_name = {"a" => Pt{x: 1}}
     wide: Map<String, Named> = by_name
-    keyed = %{Pt{x: 2} => 1}
+    keyed = {Pt{x: 2} => 1}
     wide_keys: Map<Hashable, Int> = keyed
-    set = %[1, 2]
+    set = Set[1, 2]
     wide_set: Set<Hashable> = set
 
     assert Iter.map(Map.values(wide), Named.name) |> Iter.to_list() == ["pt1"]

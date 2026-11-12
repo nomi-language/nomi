@@ -2,6 +2,7 @@ package analysis_test
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/std"
@@ -25,13 +26,13 @@ end`
 }
 
 // Inline binding annotation drives polymorphic inference. Without the
-// annotation, `%{}` would yield `Map<?α, ?β>`. With the declared
+// annotation, `{}` would yield `Map<?α, ?β>`. With the declared
 // type, the binding resolves to a concrete `Map<String, Int>` so hover
 // (and downstream uses) see the user's written shape.
 //
 // Three independent assertions witness the production behavior:
 //
-//  1. Control: WITHOUT an annotation, `%{}`'s RHS leaves the
+//  1. Control: WITHOUT an annotation, `{}`'s RHS leaves the
 //     polymorphic Map<K, V> as `Map<?α, ?β>` — the symbol's Type is a
 //     *MapType whose Key/Val are unresolved *TypeVars. This pins down the
 //     baseline (no bidirectional driver) so the contrast with case (2) is
@@ -49,11 +50,11 @@ end`
 //     makes this case silently pass type-checking, failing this assertion.
 //     This is the tight witness that unify actually fires on the RHS.
 func TestCheckBinding_AnnotationDrivesInference(t *testing.T) {
-	// (1) Control: no annotation on a wholly-unresolved RHS (%{} →
+	// (1) Control: no annotation on a wholly-unresolved RHS ({} →
 	// Map<?, ?>) is now rejected by the locally-determined-binding rule —
 	// which is exactly what makes the annotation in (2) necessary.
 	control := `fn main()
-  m = %{}
+  m = {}
 end`
 	_, ctrlErrs := checkSourceWithStdlib(control)
 	foundLD := false
@@ -68,7 +69,7 @@ end`
 
 	// (2) Positive: annotation present → m.Type is Map<String, Int>.
 	positive := `fn main()
-  m: Map<String, Int> = %{}
+  m: Map<String, Int> = {}
 end`
 	faPos, errs := checkSourceWithStdlib(positive)
 	expectNoStdlibErrors(t, errs)
@@ -155,7 +156,7 @@ end`
 // Without walking the annotation, none of those positions resolve.
 func TestCheckBinding_AnnotationGenericArgsAreReferenced(t *testing.T) {
 	src := `fn main()
-  m: Map<String, Int> = %{}
+  m: Map<String, Int> = {}
 end`
 	fa, errs := checkSourceWithStdlib(src)
 	expectNoStdlibErrors(t, errs)
@@ -193,12 +194,12 @@ func findBindingSymbol(t *testing.T, fa *analysis.FileAnalysis, name string) *an
 	return nil
 }
 
-// Empty Map default via `%{}` should similarly type-check without
+// Empty Map default via `{}` should similarly type-check without
 // an annotation. The body's `Map.put(...)` references constrain K and V
 // once unification has a real placeholder to bind.
 func TestCheckMapAccumulatorNoAnnotation(t *testing.T) {
 	src := `fn f(pairs: List<(String, Int)>) -> Map<String, Int>
-  Iter.reduce(pairs, %{}, fn acc, (k, v) -> Map.put(acc, k, v))
+  Iter.reduce(pairs, {}, fn acc, (k, v) -> Map.put(acc, k, v))
 end`
 	_, errs := checkSourceWithStdlib(src)
 	expectNoStdlibErrors(t, errs)
@@ -300,6 +301,13 @@ end`
 }
 
 func checkSourceWithStdlib(src string) (*analysis.FileAnalysis, []analysis.TypeError) {
+	fa, _, errs := checkSourceNodesWithStdlib(src)
+	return fa, errs
+}
+
+// checkSourceNodesWithStdlib is checkSourceWithStdlib, with the nodes it
+// checked.
+func checkSourceNodesWithStdlib(src string) (*analysis.FileAnalysis, []ast.Node, []analysis.TypeError) {
 	src = withStdlibTestImports(src)
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
@@ -331,7 +339,7 @@ func checkSourceWithStdlib(src string) (*analysis.FileAnalysis, []analysis.TypeE
 	all = append(all, analysis.BuildTypes(fa, nodes)...)
 	all = append(all, analysis.CheckTypes(fa, nodes)...)
 	all = append(all, analysis.AnalyzeIterSensitivity(fa, nodes)...)
-	return fa, all
+	return fa, nodes, all
 }
 
 func withStdlibTestImports(src string) string {
@@ -772,7 +780,7 @@ func TestCheckerRejectsOwnerCollectionConversions(t *testing.T) {
 	cases := []struct {
 		name, src, want string
 	}{
-		{"Vector.to_list", "fn f() -> List<Int>\n    Vector.to_list(#[1])\nend\n", "type 'Vector' has no member 'to_list'"},
+		{"Vector.to_list", "fn f() -> List<Int>\n    Vector.to_list(Vector[1])\nend\n", "type 'Vector' has no member 'to_list'"},
 		{"Vector.from_list", "fn f() -> Vector<Int>\n    Vector.from_list([1])\nend\n", "type 'Vector' has no member 'from_list'"},
 		{"Set.from_list", "fn f() -> Set<Int>\n    Set.from_list([1])\nend\n", "type 'Set' has no member 'from_list'"},
 		{"Map.from_list", "fn f() -> Map<String, Int>\n    Map.from_list([(\"a\", 1)])\nend\n", "type 'Map' has no member 'from_list'"},
@@ -810,8 +818,8 @@ fn f() -> List<String>
     [
         String.join(["a", "b", "c"], ", "),
         String.join(["a", "b"]),
-        %["a"] |> String.join("-"),
-        #["a", "b"] |> String.join(),
+        Set["a"] |> String.join("-"),
+        Vector["a", "b"] |> String.join(),
         "héllo" |> Iter.map(String.uppercase) |> String.join(),
         1..=3 |> Iter.map(Int.to_string) |> String.join("-"),
     ]

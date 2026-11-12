@@ -73,7 +73,7 @@ test "comments are accepted around declarations and expressions"
     }
 
     // Map literal trailing comments attach to the map literal.
-    m = %{
+    m = {
         "first" => 1,
         "second" => 2,
         // Trailing comment inside map literal body.
@@ -89,7 +89,7 @@ test "comments are accepted around declarations and expressions"
 
     // Map and list patterns exercise the same comment paths on destructuring.
     first = case m
-        %{
+        {
             "first" => v,
             // Trailing comment inside map pattern body.
         } -> v

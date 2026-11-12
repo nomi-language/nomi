@@ -36,14 +36,14 @@ pub fn territory(board: List<String>, x: Int, y: Int) -> Result<Territory, Strin
     case Map.get(points, (x, y))
         None -> Err("Invalid coordinate")
         Some(" ") -> Ok(fill(points, (x, y)))
-        Some(_) -> Ok({owner: .Neither, points: %[]})
+        Some(_) -> Ok({owner: .Neither, points: []})
     end
 end
 
 /// Every territory of the board, gathered by owner.
 pub fn territories(board: List<String>) -> Territories
     points = read(board)
-    empty: Territories = {black: %[], white: %[], neither: %[]}
+    empty: Territories = {black: [], white: [], neither: []}
 
     points
     |> Iter.filter(fn (_point, stone) -> stone == " ")
@@ -69,7 +69,7 @@ end
 /// The territory of the empty point `start`: every empty point connected
 /// to it, owned by the one colour of stone they touch, if there is one.
 fn fill(points: Map<Point, String>, start: Point) -> Territory
-    (area, borders) = spread(points, [start], %[start], %[])
+    (area, borders) = spread(points, [start], [start], [])
 
     owner = case Iter.to_list(borders)
         ["B"] -> Owner.Black

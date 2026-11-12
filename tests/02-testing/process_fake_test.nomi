@@ -73,7 +73,7 @@ test "the call records the directory, the environment and the input"
     command = Command{
         program: "wc",
         args: ["-l"],
-        env: %{"LC_ALL" => "C"},
+        env: {"LC_ALL" => "C"},
         dir: Some("logs"),
         stdin: Stdin.Bytes(String.to_bytes("a\nb\n")),
     }
@@ -89,7 +89,7 @@ test "the call records the directory, the environment and the input"
             program: "wc",
             args: ["-l"],
             dir: Some("logs"),
-            env: %{"LC_ALL" => "C"},
+            env: {"LC_ALL" => "C"},
             input: String.to_bytes("a\nb\n"),
         },
     ]

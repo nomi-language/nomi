@@ -237,7 +237,7 @@ type checker struct {
 	// Nested functions and boundaries isolate their exits from this accumulator.
 	returnUnwinds *[]boundaryReturn
 	// expectedAt / expectedEnum track the in-flight expected type for
-	// dot-leading variant resolution (`.Red`, `%.Obj{...}`). Set by
+	// dot-leading variant resolution (`.Red`, `.Obj{...}`). Set by
 	// checkNodeExpecting whenever a non-nil expected is pushed in; defer-
 	// restored to nest naturally. expectedAt is the raw expected type;
 	// expectedEnum is a cached *EnumType view (nil when expectedAt isn't
@@ -520,7 +520,7 @@ func (c *checker) lookupEnumSymByName(name string) *Symbol {
 }
 
 // resolveVariantPrefix takes a TypeExpr written at a literal-attach prefix
-// position (e.g. the `Obj` in `%Obj{"k" => v}`, the `Arr` in `Arr[1, 2, 3]`)
+// position (e.g. the `Obj` in `Obj{"k" => v}`, the `Arr` in `Arr[1, 2, 3]`)
 // and decides whether it names an enum variant. Returns the variant's
 // enclosing EnumType, the variant's payload type (after substitution of any
 // enum type-args attached to the prefix), and the variant's bare name.
@@ -658,7 +658,7 @@ func (c *checker) resolveVariantPrefixOrDot(typeExpr ast.TypeExpr, et *EnumType)
 
 // resolveVariantPrefixInValuePos is the value-position counterpart to
 // resolveVariantPrefix. Used by checkListLit / checkMapLit when the
-// literal-attach prefix appears at a CONSTRUCTION site (`obj = %Obj{...}`,
+// literal-attach prefix appears at a CONSTRUCTION site (`obj = Obj{...}`,
 // `xs = Arr[...]`), rather than a pattern position.
 //
 // The rule mirrors checkTypeIdent's existing call-form rule (which
@@ -726,7 +726,7 @@ func (c *checker) resolveVariantPrefixInValuePos(typeExpr ast.TypeExpr, line, co
 		et, payload, vname := c.resolveVariantPrefix(typeExpr)
 		return et, payload, vname, true
 	case *ast.DotVariantType:
-		// Dot-leading literal-attach form (`%.Obj{"k" => v}`, `.Arr[1,2,3]`,
+		// Dot-leading literal-attach form (`.Obj{"k" => v}`, `.Arr[1,2,3]`,
 		// `.Rect{w: 4.0, h: 3.0}`). Resolves against c.expectedEnum staged
 		// by checkNodeExpecting. Diagnostics mirror checkDotVariant's so the
 		// user sees the same message whether they wrote a bare `.Variant`
@@ -1158,7 +1158,7 @@ func (c *checker) checkDotVariant(n *ast.DotVariant) Type {
 // emitBareVariantValuePosError records the standard "bare variant
 // must be qualified" diagnostic for value-position literal-attach
 // sites. Mirrors checkTypeIdent's wording so the error reads the
-// same whether the user wrote `%Obj{...}` (flat) or `Pos(1, 2)`
+// same whether the user wrote `Obj{...}` (flat) or `Pos(1, 2)`
 // (call-form).
 func (c *checker) emitBareVariantValuePosError(variant, enumName string, line, col int) {
 	hint := c.qualifyVariantHint(variant, "", enumName)
@@ -1373,10 +1373,6 @@ func nodeLineCol(n ast.Node) (int, int) {
 	case *ast.StructLit:
 		return v.Line, v.Col
 	case *ast.ListLit:
-		return v.Line, v.Col
-	case *ast.VectorLit:
-		return v.Line, v.Col
-	case *ast.SetLit:
 		return v.Line, v.Col
 	case *ast.MapLit:
 		return v.Line, v.Col
@@ -3280,8 +3276,8 @@ func (c *checker) checkOnce(n *ast.OnceBinding) {
 	}
 	if declared != nil {
 		if err := c.unifyInto(declared, valTy, map[*TypeParam_]Type{}); err != nil {
-			c.report(shapeLiteralConfusion(errAt(n.Value, c.typef(
-				"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.elselessIfHint(declared, n.Value, "make it")).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(c.mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)), declared, n.Value))
+			c.report(errAt(n.Value, c.typef(
+				"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.elselessIfHint(declared, n.Value, "make it")).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(c.mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)))
 		}
 		return
 	}
@@ -4610,61 +4606,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		// f's declared signature.
 		return c.checkNodeExpecting(n.Value, expected)
 	case *ast.ListLit:
-		// Heterogeneous list literals need the expected element type pushed
-		// down so `embeds` subtype coercion works at element granularity:
-		// `[circle, rectangle, Shape.Point]: List<Shape>` should accept each
-		// element where Shape is the unifying enum, rather than locking the
-		// element type to whichever item appears first.
-		if lt, ok := expected.(*ListType); ok {
-			return c.checkListLitExpecting(n, lt.Elem)
-		}
-		// A collection literal is an `Iter` of its element type, so an
-		// expected `Iter<T>` pushes T into the items as `List<T>` would:
-		// `Iter.to_map([(.North, .Cave)])` expected to be
-		// `Map<Direction, Place>` checks each tuple against
-		// `(Direction, Place)`.
-		if elemTy, ok := iterElemType(expected); ok {
-			return c.checkListLitExpecting(n, elemTy)
-		}
-		return c.checkNode(n)
-	case *ast.ListSpreadLit:
-		// The heads of `[h, ..rest]` are elements and the tail a list of
-		// them, so an expected list pushes its element type into each head
-		// (`[.Red, ..rest]` against `List<Color>`) and the whole into the
-		// tail, as a plain list literal does.
-		if lt, ok := expected.(*ListType); ok {
-			return c.checkListSpreadLitExpecting(n, lt.Elem)
-		}
-		if elemTy, ok := iterElemType(expected); ok {
-			return c.checkListSpreadLitExpecting(n, elemTy)
-		}
-		return c.checkNode(n)
-	case *ast.VectorLit:
-		if n.TypeName != nil {
-			// `#Path[...]` builds the type it names, whatever is expected.
-			return c.checkNode(n)
-		}
-		if elemTy, ok := vectorElemType(expected); ok {
-			return c.checkVectorLitExpecting(n, elemTy)
-		}
-		if elemTy, ok := iterElemType(expected); ok {
-			return c.checkVectorLitExpecting(n, elemTy)
-		}
-		return c.checkNode(n)
-	case *ast.SetLit:
-		if n.TypeName != nil {
-			return c.checkNode(n)
-		}
-		if len(n.Spreads) > 0 {
-			return c.checkSetUpdateLit(n, expected)
-		}
-		if elemTy, ok := setElemType(expected); ok {
-			return c.checkSetLitExpecting(n, elemTy)
-		}
-		if elemTy, ok := iterElemType(expected); ok {
-			return c.checkSetLitExpecting(n, elemTy)
-		}
-		return c.checkNode(n)
+		return c.checkBracketLit(n, expected)
 	case *ast.TupleLit:
 		// A tuple literal against a tuple type of its arity pushes each element
 		// type into its item, so `(.North, .Cave)` checked against
@@ -4698,19 +4640,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		}
 		return ty
 	case *ast.MapLit:
-		// Annotated map literal — push expected K/V down to each entry so
-		// dot-leading variant resolution sees the right expected enum at
-		// value positions (`themes: Map<String, Color> = %{"a" => .Red}`).
-		// Skip the literal-attach path (n.TypeName != nil); that's the
-		// variant/distinct construction site and routes through checkMapLit
-		// independently.
-		if len(n.Spreads) > 0 {
-			return c.checkMapUpdateLit(n, expected)
-		}
-		if mt, ok := expected.(*MapType); ok && n.TypeName == nil {
-			return c.checkMapLitExpecting(n, mt.Key, mt.Val)
-		}
-		return c.checkNode(n)
+		return c.checkMapLitAt(n, expected)
 	default:
 		return c.checkNode(n)
 	}
@@ -4849,6 +4779,37 @@ func typeWitnessNameFromFieldAccess(n *ast.FieldAccess) string {
 // key type and value against the expected value type (litOpenElemFits).
 // Mirror of checkListLitExpecting for maps; same fallback to checkMapLit
 // when the expected types are unresolved (TypeParam or TypeVar).
+// checkMapLitAt types a map literal where expected is the type its
+// position expects, nil for none. `Map{...}` is the unnamed literal, and
+// an unnamed one where a distinct type over a map is expected builds that
+// type.
+func (c *checker) checkMapLitAt(n *ast.MapLit, expected Type) Type {
+	if n.TypeName != nil && c.stdShapeHead(n.TypeName) && n.TypeName.TypeString() == "Map" {
+		n.ShapeHead = true
+	}
+	if n.TypeName != nil && !n.ShapeHead {
+		return c.checkMapLit(n)
+	}
+	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && n.TypeName == nil && c.buildsDistinct(dt) {
+		if mt, ok := resolveTypeVar(distinctInnerOf(dt)).(*MapType); ok {
+			if ty := c.checkMapLitAt(n, mt); ty == nil {
+				return nil
+			}
+			return dt
+		}
+	}
+	// Annotated map literal — push expected K/V down to each entry so
+	// dot-leading variant resolution sees the right expected enum at
+	// value positions (`themes: Map<String, Color> = {"a" => .Red}`).
+	if len(n.Spreads) > 0 {
+		return c.checkMapUpdateLit(n, expected)
+	}
+	if mt, ok := expected.(*MapType); ok {
+		return c.checkMapLitExpecting(n, mt.Key, mt.Val)
+	}
+	return c.checkMapLit(n)
+}
+
 func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 	if keyTy == nil || valTy == nil || ContainsTypeParam(keyTy) || ContainsTypeParam(valTy) || containsTypeVar(keyTy) || containsTypeVar(valTy) {
 		return c.checkMapLit(n)
@@ -4866,14 +4827,14 @@ func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 	return &MapType{Key: keyTy, Val: valTy}
 }
 
-// checkMapUpdateLit checks a map literal with spreads, `%{..base, key =>
-// value}` or `%{"a" => 1, ..m, ..n}`: the spread maps and the entries
+// checkMapUpdateLit checks a map literal with spreads, `{..base, key =>
+// value}` or `{"a" => 1, ..m, ..n}`: the spread maps and the entries
 // applied left to right, a later key replacing an earlier one's value. The
 // first spread must be a `Map<K, V>`, every other spread one too, and each
 // entry's key a K and its value a V, with the coercions a map literal's
 // entries get under an expected type (`None` for a `Maybe`, `[]` for a
 // list). The result has the first spread's type; an open one, such as
-// `%{}`, takes its K and V from the rest. expected, when non-nil, is the
+// `{}`, takes its K and V from the rest. expected, when non-nil, is the
 // type the position expects, pushed into each spread.
 func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
 	head, _, ok := c.checkSpreadHeads(n.Spreads, expected, mapSpreads)
@@ -5278,28 +5239,13 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return c.checkReturn(n)
 
 	case *ast.ListLit:
-		return c.checkListLit(n)
-
-	case *ast.VectorLit:
-		if n.TypeName != nil {
-			return c.checkNamedVectorLit(n)
-		}
-		return c.checkVectorLit(n)
-
-	case *ast.SetLit:
-		if n.TypeName != nil {
-			return c.checkNamedSetLit(n)
-		}
-		return c.checkSetLit(n)
-
-	case *ast.ListSpreadLit:
-		return c.checkListSpreadLit(n)
+		return c.checkBracketLit(n, nil)
 
 	case *ast.TupleLit:
 		return c.checkTupleLit(n)
 
 	case *ast.MapLit:
-		return c.checkMapLit(n)
+		return c.checkMapLitAt(n, nil)
 
 	case *ast.Case:
 		return c.checkCase(n, nil)
@@ -5694,7 +5640,7 @@ func (c *checker) specializeInterfaceMethod(fn ast.Node, ft *FuncType, firstArg 
 	// `Iter.to_map([(.North, .Cave)])` would be reported against the call's
 	// `Map<Direction, Place>`.
 	switch firstArg.(type) {
-	case *ast.ListLit, *ast.VectorLit, *ast.SetLit, *ast.ListSpreadLit, *ast.MapLit, *ast.TupleLit:
+	case *ast.ListLit, *ast.MapLit, *ast.TupleLit:
 		return ft
 	}
 	// This check only reads the argument's type. checkCall checks every
@@ -7257,7 +7203,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			// Recursing (recordBoundConformanceRecording, not
 			// recordConformanceRecording): a container's `impl
 			// Comparable` body dispatches Comparable on its ELEMENTS,
-			// so `#["a"] < #["b"]` needs (Comparable, String) as well
+			// so `["a"] < ["b"]` needs (Comparable, String) as well
 			// as (Comparable, Vector). Without the recursion it
 			// recorded only the container and faulted at dispatch —
 			// the same shape as the type-qualified call site in
@@ -8978,7 +8924,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			c.checkNode(arg)
 		}
 		// A variant constructor's callee can carry its enum's type (an
-		// embedded host-type payload, `Wrap.One(#[1])`); it is a function.
+		// embedded host-type payload, `Wrap.One([1])`); it is a function.
 		if notFn := notCallable(fnTy); notFn != nil && !calleeIsVariantConstructor(c, n.Func) {
 			c.report(errAt(n.Func, c.typef("`%s` is not a function", notFn)))
 		}
@@ -10571,11 +10517,13 @@ func needsExpectedType(node ast.Node) bool {
 		}
 		return callArgsNeedExpectedType(v.Args)
 	case *ast.ListLit:
-		return v.TypeName == nil && (len(v.Items) == 0 || callArgsNeedExpectedType(v.Items))
-	case *ast.VectorLit:
-		return v.TypeName == nil && (len(v.Items) == 0 || callArgsNeedExpectedType(v.Items))
-	case *ast.SetLit:
-		return v.TypeName == nil && (len(v.Items) == 0 || callArgsNeedExpectedType(v.Items))
+		// An unnamed bracket literal is the List, Vector or Set its
+		// position expects, so it always needs that type. One naming a
+		// std collection needs it for its elements only.
+		if v.TypeName == nil {
+			return true
+		}
+		return stdShapeHeadName(v.TypeName) && (len(v.Items) == 0 || callArgsNeedExpectedType(v.Items))
 	case *ast.TupleLit:
 		return callArgsNeedExpectedType(v.Items)
 	case *ast.StructLit:
@@ -10588,16 +10536,6 @@ func needsExpectedType(node ast.Node) bool {
 			return true
 		}
 		return v.TypeName == nil && v.Spread == nil
-	case *ast.ListSpreadLit:
-		if callArgsNeedExpectedType(v.Items) {
-			return true
-		}
-		for _, sp := range v.Spreads {
-			if needsExpectedType(sp.Head) {
-				return true
-			}
-		}
-		return false
 	case *ast.If:
 		// An `if` or a `case` is its branches' value, so a branch's result
 		// that needs the expected type needs it through the conditional
@@ -10674,13 +10612,9 @@ func (c *checker) argTakesExpectedType(node ast.Node) bool {
 	case *ast.FieldAccess:
 		return v.Field != nil && c.namesFunction(Pos{Line: v.Field.Line, Col: v.Field.Col})
 	case *ast.ListLit:
-		return v.TypeName == nil && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
-	case *ast.VectorLit:
-		return v.TypeName == nil && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
-	case *ast.SetLit:
-		return v.TypeName == nil && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
+		return (v.TypeName == nil || stdShapeHeadName(v.TypeName)) && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
 	case *ast.MapLit:
-		// `Some(%{[1] => 7, 1 => 8})` under a Maybe<Map<Show, Int>>: each
+		// `Some({[1] => 7, 1 => 8})` under a Maybe<Map<Show, Int>>: each
 		// key and value widens to the expected one, as a list's items do.
 		return v.TypeName == nil && len(v.Spreads) == 0 && len(v.Entries) > 1
 	case *ast.TupleLit:
@@ -11040,10 +10974,10 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 
 	retTy := Substitute(ft.Return, subs)
 
-	// Nullary calls to a generic function (e.g. `%{}`) have no args
+	// Nullary calls to a generic function (e.g. `{}`) have no args
 	// to drive type-param solving. Instantiate any callee TypeParam_s left
 	// in retTy as fresh inference vars so downstream uses can resolve them
-	// — `%{}` ends up as `Map<?α, ?β>` instead of `Map<K, V>`.
+	// — `{}` ends up as `Map<?α, ?β>` instead of `Map<K, V>`.
 	// Caller-scope TypeParam_s (c.fnTypeParams) are preserved.
 	//
 	// Run this BEFORE the c.returnTy fallback below: that fallback would
@@ -11452,7 +11386,7 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 // records would not report: a tuple or function where only an anonymous
 // struct or a declared type can implement it (`ToJson.to_json((1, 2))`),
 // or a type whose impls of iface are all for other type arguments
-// (`ToJson.to_json(%{1 => 2})`, where std implements it for Map<String, V>
+// (`ToJson.to_json({1 => 2})`, where std implements it for Map<String, V>
 // alone). A named type with no impl at all is left to the demand, which
 // DetectMissingImpls reports, and so is an impl whose bounds a type
 // argument misses: the bound's demand names that argument.
@@ -12667,10 +12601,16 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 		if line == 0 {
 			line, col = n.Line, n.Col
 		}
+		if mapBase && len(n.Fields) == 0 && len(n.Positional) == 0 {
+			// `{..m}` with a map: a brace of one spread reads as a struct
+			// update, and as a map it is its base value.
+			c.reportEmptySpread(ast.Spread{Head: n.Spread, Line: line, Col: col}, "a map spread with no entries")
+			return head
+		}
 		err := TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 			"struct spread `..` requires a struct, got %s", formatTypeForError(head))}
 		if mapBase {
-			err = err.WithHint("a map update is written `%{..base, key => value}`")
+			err = err.WithHint("a map update is written `{..base, key => value}`")
 		}
 		if et, isEnum := head.(*EnumType); isEnum && et.Name == "Maybe" && bare {
 			err = err.WithHint("a bare `..` cannot reach inside a Maybe, which may hold no value; write a whole value")
@@ -12884,7 +12824,7 @@ func (c *checker) attachCallTypeArgs(funcNode ast.Node, ct Type, subs map[*TypeP
 // from its own line. It rejects a binding whose type carries *no* concrete
 // information — a "wholly unresolved" type: a bare inference var, or a
 // generic whose every direct type argument is an unbound var (e.g.
-// `ch = Channel.buffered(4)` → Channel<?>, `m = %{}` →
+// `ch = Channel.buffered(4)` → Channel<?>, `m = {}` →
 // Map<?, ?>, `xs = []` → List<?>, `x = None` → Maybe<?>). The fix is an LHS
 // annotation or an RHS turbofish.
 //
@@ -12966,20 +12906,6 @@ func patternSites(pattern ast.Node) []patternSite {
 			}
 			for _, t := range n.Tails {
 				walk(t)
-			}
-		case *ast.VectorPattern:
-			for _, h := range n.Heads {
-				walk(h)
-			}
-			if n.Rest != nil {
-				walk(n.Rest)
-			}
-			for _, t := range n.Tails {
-				walk(t)
-			}
-		case *ast.SetPattern:
-			if n.Rest != nil {
-				walk(n.Rest)
 			}
 		case *ast.MapPattern:
 			for _, e := range n.Entries {
@@ -13147,7 +13073,7 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 	var valTy Type
 	if declared != nil {
 		// Push the declared type into the RHS so polymorphic returns
-		// (e.g. `%{} -> Map<K, V>`) can resolve to a concrete type
+		// (e.g. `{} -> Map<K, V>`) can resolve to a concrete type
 		// instead of leaving fresh TypeVars unbound.
 		valTy = c.checkNodeExpecting(n.Value, declared)
 		// Validate: the RHS type must unify with the declared type. The
@@ -13159,8 +13085,8 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 		if valTy != nil {
 			subs := map[*TypeParam_]Type{}
 			if err := c.unifyInto(declared, valTy, subs); err != nil {
-				c.report(shapeLiteralConfusion(errAt(n.Value, c.typef(
-					"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.elselessIfHint(declared, n.Value, "make it")).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(c.mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)), declared, n.Value))
+				c.report(errAt(n.Value, c.typef(
+					"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.elselessIfHint(declared, n.Value, "make it")).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(c.mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)))
 			} else if len(subs) > 0 {
 				valTy = Substitute(valTy, subs)
 			}
@@ -13443,10 +13369,10 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 // an unknown-identifier bug and stayed invisible for the checker's whole life.
 //
 // MEASURED, as a paired positive/negative rather than an absence:
-// `%{Int.to_string(1, 2, 3) => "x"}` — a map LITERAL — is a front-end error
+// `{Int.to_string(1, 2, 3) => "x"}` — a map LITERAL — is a front-end error
 // ("expected 1 arguments, got 3"), because checkMapLit calls
 // checkNodeExpecting on its keys. The SAME expression as a map PATTERN key,
-// `case m { %{Int.to_string(1, 2, 3) => v} -> v }`, was ACCEPTED. One expression,
+// `case m { {Int.to_string(1, 2, 3) => v} -> v }`, was ACCEPTED. One expression,
 // two answers, and the literal path is the one that is right. So this is a
 // known-present check that was simply not wired to a second position, not a
 // check nobody had written.
@@ -13456,7 +13382,7 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 // The obvious spelling is checkNodeExpecting(entry.Key, mt.Key), matching the
 // literal path exactly. It is WRONG here, and 08-pattern-matching/
 // map_patterns_test.nomi:108-121 is the counterexample: it writes
-// `%{Color.Blue => v}` against a `Map<Bool, String>` and asserts the arm does
+// `{Color.Blue => v}` against a `Map<Bool, String>` and asserts the arm does
 // NOT match, falling through to `_` with the value "fallthrough". A map
 // pattern's key is an EXPRESSION evaluated against the map and then looked up,
 // so a key of an unrelated type is not a type error — it is a guaranteed miss,
@@ -13472,7 +13398,7 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 //
 // # The consequence that motivated finding it
 //
-// A prelude constructor in key position — `%{Some(2) => v}` — records no
+// A prelude constructor in key position — `{Some(2) => v}` — records no
 // instantiated signature when nothing checks it, so `Symbol.CallType` is nil
 // and internal/irbuild's preludeArgs refuses it under `generic enum over a type
 // parameter | Maybe.Some at Maybe<T>`. That reads as a missing SOURCE of type
@@ -13596,8 +13522,10 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 			switch ast.WithoutAs(n.Pattern).(type) {
 			case *ast.MapPattern:
 				e.Hints = []string{mapBindingHint}
-			case *ast.SetPattern:
-				e.Hints = []string{setBindingHint}
+			case *ast.ListPattern:
+				if p := ast.WithoutAs(n.Pattern).(*ast.ListPattern); p.Kind == ast.SeqSet {
+					e.Hints = []string{setBindingHint}
+				}
 			}
 			c.report(e)
 		}
@@ -15412,8 +15340,9 @@ func (c *checker) checkBreak(n *ast.Break) Type {
 func (c *checker) checkListLit(n *ast.ListLit) Type {
 	// Type-prefixed list literals (`Arr[1, 2, 3]`) are the literal-attach
 	// construction form for list-payload enum variants and list-distinct
-	// types. Route based on what TypeName resolves to.
-	if n.TypeName != nil {
+	// types. Route based on what TypeName resolves to. `List[...]` is the
+	// unnamed literal (n.ShapeHead).
+	if n.TypeName != nil && !n.ShapeHead {
 		typeName := n.TypeName.TypeString()
 		// Variant literal-attach (value position). Enforces qualification
 		// for bare same-file / imported-enum variants — only drill-through-
@@ -15457,14 +15386,9 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 		}
 		dt, ok := named.(*DistinctType)
 		if !ok || dt.Inner == nil {
-			e := TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-				"%s is not a list-distinct type; type-prefixed list literal requires `type %s List<T>`",
-				typeName, typeName)}
-			if sigil, ok := map[string]string{"Vector": "#", "Set": "%"}[typeName]; ok && !isListDistinct(named) {
-				e = e.WithHint(fmt.Sprintf("the std collections have only the unnamed literal forms: `%s[...]`", sigil)).
-					withFix(sigilFix(sigil, n.Line, n.Col, len(typeName)))
-			}
-			c.report(e)
+			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+				"%s is not a type over a list, vector or set; `%s[...]` requires `type %s List<T>`, `Vector<T>` or `Set<T>`",
+				typeName, typeName, typeName)})
 			for _, item := range n.Items {
 				c.checkNode(item)
 			}
@@ -15567,7 +15491,7 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	// A type-prefixed literal (`Arr[1, 2]`, `.Arr[1, 2]`) constructs the
 	// variant or list-distinct type it names, whatever list is expected.
 	// Typing it as a plain list here left an unknown prefix unreported.
-	if n.TypeName != nil || elemTy == nil {
+	if n.TypeName != nil && !n.ShapeHead || elemTy == nil {
 		return c.checkListLit(n)
 	}
 	if c.openElemType(elemTy) {
@@ -15742,7 +15666,7 @@ func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 		return have, false
 	}
 	// TypesEqual lets Infallible stand for any type, a type variable
-	// included, so `%[r, Ok(4)]` with r a `Result<Int, Infallible>` is
+	// included, so `[r, Ok(4)]` with r a `Result<Int, Infallible>` is
 	// equal and solves nothing. Unifying binds the variable (Ok(4)'s error
 	// type to Infallible), or the item is left open.
 	if open {
@@ -15757,7 +15681,7 @@ func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 // When have has an enum in it (enumInType), item is checked against have as
 // against an expected type, so a bare variant in it resolves against the
 // enum the earlier elements fixed: `[Color.Red, .Green]`,
-// `%{N.A => 0, .C => 1}`, `[%{N.A => 0}, %{.C => 1}]`. When have has a named
+// `{N.A => 0, .C => 1}`, `[{N.A => 0}, {.C => 1}]`. When have has a named
 // struct in it and item holds an anonymous struct literal
 // (holdsAnonStructLit), the literal takes the struct they fixed, as it would
 // under an annotation: `[Key{a: 1}, {a: 2}]`, `[(Key{a: 1}, "x"),
@@ -15783,7 +15707,7 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 	before := c.unresolvedVariants
 	defer func() { pos.unresolved = pos.unresolved || c.unresolvedVariants > before }()
 	if have != nil && (enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(item)) ||
-		(byteInType(have, 0) && holdsIntLiteral(item))) {
+		(byteInType(have, 0) && holdsIntLiteral(item)) || (seqInType(have, 0) && holdsUnnamedCollectionLit(item))) {
 		return c.checkNodeExpecting(item, have)
 	}
 	if dv := bareVariantOf(item); dv != nil && have == nil {
@@ -15812,10 +15736,81 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 	if expected != nil || have == nil || isInfallibleLike(have) {
 		return expected
 	}
-	if enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(valueExpr(body))) {
+	if enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(valueExpr(body))) ||
+		(seqInType(have, 0) && holdsUnnamedCollectionLit(valueExpr(body))) {
 		return have
 	}
 	return nil
+}
+
+// seqInType reports whether ty holds a collection an unnamed literal takes
+// only from its expected type: a vector, a set, or a distinct type over a
+// collection, at any depth of a list, map, tuple or type argument.
+func seqInType(ty Type, depth int) bool {
+	if depth > 8 {
+		return false
+	}
+	t := resolveTypeVar(ty)
+	if isVectorType(t) || isSetType(t) {
+		return true
+	}
+	switch t := t.(type) {
+	case *ListType:
+		return seqInType(t.Elem, depth+1)
+	case *MapType:
+		return seqInType(t.Key, depth+1) || seqInType(t.Val, depth+1)
+	case *TupleType:
+		for _, e := range t.Elems {
+			if seqInType(e, depth+1) {
+				return true
+			}
+		}
+	case *EnumType:
+		for _, a := range t.TypeArgs {
+			if seqInType(a, depth+1) {
+				return true
+			}
+		}
+	case *StructType:
+		for _, a := range t.TypeArgs {
+			if seqInType(a, depth+1) {
+				return true
+			}
+		}
+	case *DistinctType:
+		if in := resolveTypeVar(distinctInnerOf(t)); isListType(in) || isMapType(in) || isVectorType(in) || isSetType(in) {
+			return true
+		}
+	}
+	return false
+}
+
+// holdsUnnamedCollectionLit reports whether item holds a bracket or brace
+// literal with no name outside a lambda, which takes its collection from
+// the type its position expects.
+func holdsUnnamedCollectionLit(item ast.Node) bool {
+	found := false
+	ast.Inspect(item, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+		switch v := n.(type) {
+		case *ast.Lambda:
+			return false
+		case *ast.ListLit:
+			if v.TypeName == nil {
+				found = true
+				return false
+			}
+		case *ast.MapLit:
+			if v.TypeName == nil {
+				found = true
+				return false
+			}
+		}
+		return true
+	})
+	return found
 }
 
 // litPosition is what checkLitElem keeps about one position of a collection
@@ -15953,7 +15948,7 @@ func (c *checker) litOpenElemFits(want, ty Type) bool {
 	return TypeAssignable(want, ty) || (containsTypeVar(ty) && c.unifyInto(want, ty, nil) == nil)
 }
 
-func (c *checker) checkVectorLit(n *ast.VectorLit) Type {
+func (c *checker) checkVectorLit(n *ast.ListLit) Type {
 	if len(n.Spreads) > 0 {
 		return c.checkVectorUpdateLit(n, nil)
 	}
@@ -15989,7 +15984,7 @@ func (c *checker) checkVectorLit(n *ast.VectorLit) Type {
 	return makeVectorType(elemTy, c.reg)
 }
 
-func (c *checker) checkVectorLitExpecting(n *ast.VectorLit, elemTy Type) Type {
+func (c *checker) checkVectorLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	if len(n.Spreads) > 0 {
 		return c.checkVectorUpdateLit(n, elemTy)
 	}
@@ -16005,7 +16000,7 @@ func (c *checker) checkVectorLitExpecting(n *ast.VectorLit, elemTy Type) Type {
 	return makeVectorType(elemTy, c.reg)
 }
 
-func (c *checker) checkSetLit(n *ast.SetLit) Type {
+func (c *checker) checkSetLit(n *ast.ListLit) Type {
 	if len(n.Spreads) > 0 {
 		return c.checkSetUpdateLit(n, nil)
 	}
@@ -16041,7 +16036,7 @@ func (c *checker) checkSetLit(n *ast.SetLit) Type {
 	return makeSetType(elemTy, c.reg)
 }
 
-func (c *checker) checkSetLitExpecting(n *ast.SetLit, elemTy Type) Type {
+func (c *checker) checkSetLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	if elemTy == nil || ContainsTypeParam(elemTy) || containsTypeVar(elemTy) {
 		return c.checkSetLit(n)
 	}
@@ -16061,7 +16056,7 @@ func (c *checker) checkSetLitExpecting(n *ast.SetLit, elemTy Type) Type {
 // and the literal is that list. A bare `..` or an element type with open
 // parts (openElemType) keeps the unexpected path, which reports what it
 // finds.
-func (c *checker) checkListSpreadLitExpecting(n *ast.ListSpreadLit, elemTy Type) Type {
+func (c *checker) checkListSpreadLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	if ast.UpdateHole(n) != nil || elemTy == nil || c.openElemType(elemTy) {
 		return c.checkListSpreadLit(n)
 	}
@@ -16157,7 +16152,7 @@ func spreadNotIterMessage(kind string, got Type) string {
 // built as its elements, as a literal operand of `+` is built as the other
 // operand (checkTypedListSpreads): `[(r, home), ..routes]` is `[(r,
 // home)] + routes`.
-func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
+func (c *checker) checkListSpreadLit(n *ast.ListLit) Type {
 	pre, built := c.checkTypedListSpreads(n)
 	var elemTy Type
 	var pos litPosition
@@ -16202,7 +16197,7 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 //
 // pre holds the types of the spreads checkTypedListSpreads checked
 // already, by head.
-func (c *checker) checkListSpread(n *ast.ListSpreadLit, sp ast.Spread, elemTy Type, pre map[ast.Node]Type) (Type, bool) {
+func (c *checker) checkListSpread(n *ast.ListLit, sp ast.Spread, elemTy Type, pre map[ast.Node]Type) (Type, bool) {
 	tailTy, checked := pre[sp.Head]
 	if !checked {
 		tailTy = c.checkNode(sp.Head)
@@ -16278,14 +16273,15 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 	if len(n.Spreads) > 0 {
 		return c.checkMapUpdateLit(n, nil)
 	}
-	// Type-prefixed map literals (`%Kvs{"a" => 1}`) are the literal-attach
+	// Type-prefixed map literals (`Kvs{"a" => 1}`) are the literal-attach
 	// construction form for map-distinct types. The named type must be a
 	// DistinctType wrapping a MapType — check entries against the inner
 	// K/V and return the named distinct type. Anything else (struct,
-	// non-map distinct, etc.) is a type error.
-	if n.TypeName != nil {
+	// non-map distinct, etc.) is a type error. `Map{...}` is the unnamed
+	// literal (n.ShapeHead).
+	if n.TypeName != nil && !n.ShapeHead {
 		typeName := n.TypeName.TypeString()
-		// Variant literal-attach (value position): `%Obj{"k" => v}` where
+		// Variant literal-attach (value position): `Obj{"k" => v}` where
 		// `Obj` is an enum variant with a Map payload. Enforces
 		// qualification for bare same-file / imported-enum variants —
 		// only drill-through-imported and qualified `EnumName.Variant`
@@ -16705,7 +16701,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				variantPos = Pos{Line: sm.Line, Col: sm.Col}
 			}
 		case *ast.DotVariantType:
-			// Dot-leading variant pattern (`case x { %.Obj{...} -> ... }`).
+			// Dot-leading variant pattern (`case x { .Obj{...} -> ... }`).
 			// The scrutinee's type IS the type-determined context here, so
 			// the lookup proceeds without c.expectedEnum — the expectedTy
 			// parameter already carries the scrutinee's enum. Record a
@@ -17052,13 +17048,17 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			}
 		}
 
-	case *ast.VectorPattern:
-		c.checkVectorPattern(n, expectedTy)
-
-	case *ast.SetPattern:
-		c.checkSetPattern(n, expectedTy)
-
 	case *ast.ListPattern:
+		// A bracket pattern takes apart the collection its subject is.
+		n.Kind = c.listPatternKind(n, expectedTy)
+		switch n.Kind {
+		case ast.SeqVector:
+			c.checkVectorPattern(n, expectedTy)
+			return
+		case ast.SeqSet:
+			c.checkSetPattern(n, expectedTy)
+			return
+		}
 		// Variant literal-attach destructure: `Arr[a, b, ..rest]` against
 		// an EnumType. Resolve the prefix to the matching variant and
 		// destructure the variant's List payload.
@@ -17153,7 +17153,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		lt, ok := actualTy.(*ListType)
 		if !ok {
-			c.addError(n.Line, n.Col, c.typef("list pattern requires a list type, got %s", expectedTy))
+			c.addError(n.Line, n.Col, c.typef("list pattern requires a list, vector or set, got %s", expectedTy))
 			for _, head := range n.Heads {
 				c.checkPattern(head, nil)
 			}
@@ -17178,10 +17178,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	case *ast.MapPattern:
 		// Unwrap a map-distinct DistinctType to its inner MapType so the
 		// pattern can match the underlying map. Type-prefixed map patterns
-		// (`%Kvs{"a" => v}`) additionally verify the prefix name agrees
+		// (`Kvs{"a" => v}`) additionally verify the prefix name agrees
 		// with the scrutinee's distinct type.
 		actualTy := expectedTy
-		// Variant literal-attach destructure: `%Obj{"k" => v}` against an
+		// Variant literal-attach destructure: `Obj{"k" => v}` against an
 		// EnumType. Resolve the prefix to the matching variant and
 		// destructure the variant's Map payload — the variant must agree
 		// with the scrutinee's enum.
@@ -17194,7 +17194,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				c.checkMapPatternEntries(n.Entries, nil)
 				return
 			}
-			// Bare-prefix map-variant pattern (`%Obj{"k" => v}` against an
+			// Bare-prefix map-variant pattern (`Obj{"k" => v}` against an
 			// enum): the same rule as the other pattern-position paths.
 			if st, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
 				c.addError(st.Line, st.Col, bareVariantPatternMessage(st.Name, et.Name))
@@ -17614,21 +17614,6 @@ func (c *checker) variantPatternPayload(p ast.Node, variant string) (ast.Node, b
 		entries := *v
 		entries.TypeName = nil
 		return &entries, true
-	case *ast.VectorPattern:
-		// `#.Items[h, ..t]` matches a vector-payload variant's vector.
-		if v.TypeName == nil || variantNameOf(v.TypeName) != variant {
-			return nil, false
-		}
-		vec := *v
-		vec.TypeName = nil
-		return &vec, true
-	case *ast.SetPattern:
-		if v.TypeName == nil || variantNameOf(v.TypeName) != variant {
-			return nil, false
-		}
-		set := *v
-		set.TypeName = nil
-		return &set, true
 	}
 	return nil, false
 }
@@ -18826,6 +18811,9 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 }
 
 func (c *checker) checkStructLit(n *ast.StructLit) Type {
+	if ty, ok := c.checkEmptyNamedMap(n); ok {
+		return ty
+	}
 	if len(n.Positional) > 0 {
 		// A literal whose type names no struct reaches neither
 		// checkStructLitAgainstStruct nor checkStructVariantLit, and its
@@ -19328,7 +19316,7 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 
 // seedVariantTypeArgs is the start of a variant construction's inference,
 // for the struct-variant literal and the list- and map-payload
-// literal-attach forms (`Bag.Items[1, 2]`, `%Named{"a" => 4}`). It seeds
+// literal-attach forms (`Bag.Items[1, 2]`, `Named{"a" => 4}`). It seeds
 // the substitution from arguments the site already supplies: the resolved
 // enum's own TypeArgs first, then an expected type naming THIS enum. The
 // name guard is what keeps `s: Maybe<Int> = Shape.Wrap{inner: 3}` from
@@ -19997,8 +19985,8 @@ func (c *checker) recordInterfaceConformanceFromParam(argTy, paramTy Type, recPo
 // The *DistinctType arm covers a generic `host type` / `opaque type`,
 // which is how `Vector<T>` and `Set<T>` are declared. It was missing,
 // and the omission was NOT specific to any one recording site: with it
-// absent, `#["a"] < #["b"]` (the ordering-operator recorder) and
-// `Iter.sort([#["a"], #["b"]])` (the declared-`<T: Comparable>`-bound
+// absent, `["a"] < ["b"]` (the ordering-operator recorder) and
+// `Iter.sort([["a"], ["b"]])` (the declared-`<T: Comparable>`-bound
 // recorder) BOTH recorded (Comparable, Vector) and stopped, so both
 // faulted at dispatch on the element type. Only TypeArgs are walked,
 // not Inner: a newtype's impl delegating to its representation is a
@@ -20012,7 +20000,7 @@ func (c *checker) recordBoundConformance(t Type, ifaceName string, recPos Pos, r
 // caller-built Recording, for the operator sites that attach extra
 // provenance (Recording.Op, so the missing-impl diagnostic can name the
 // operator token). Splitting it out is what lets the ORDERING operator
-// recurse without losing its `Op`: `#["a"] < #["b"]` desugars to
+// recurse without losing its `Op`: `["a"] < ["b"]` desugars to
 // Comparable.compare on Vector<String>, whose std impl body raises the
 // Comparable demand at the bare element `T`, so the element pair is as
 // necessary here as at any other Comparable site.

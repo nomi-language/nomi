@@ -86,7 +86,7 @@ func TestCaseExhaustive_CompoundScrutineesRejected(t *testing.T) {
 			"non-exhaustive case on Wrapped: missing Wrapped(None)",
 		},
 		"map naming a key": {
-			"fn f(m: Map<String, Int>) -> Int\n  case m\n    %{\"a\" => v} -> v\n  end\nend",
+			"fn f(m: Map<String, Int>) -> Int\n  case m\n    {\"a\" => v} -> v\n  end\nend",
 			"non-exhaustive case: add a `_` arm",
 		},
 		"guarded tuple arm": {
@@ -122,7 +122,7 @@ func TestCaseExhaustive_CompoundScrutineesAccepted(t *testing.T) {
 		"struct with enum field":       "fn f(s: Slot) -> Int\n  case s\n    {name:, value: Some(v)} -> v\n    {name:, value: None} -> 0\n  end\nend",
 		"struct literal field and _":   "fn f(p: Point) -> Int\n  case p\n    {x: 0, y:} -> y\n    _ -> 0\n  end\nend",
 		"distinct over an enum":        "fn f(w: Wrapped) -> Int\n  case w\n    Wrapped(Some(v)) -> v\n    Wrapped(None) -> 0\n  end\nend",
-		"map naming a key and _":       "fn f(m: Map<String, Int>) -> Int\n  case m\n    %{\"a\" => v} -> v\n    _ -> 0\n  end\nend",
+		"map naming a key and _":       "fn f(m: Map<String, Int>) -> Int\n  case m\n    {\"a\" => v} -> v\n    _ -> 0\n  end\nend",
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(compoundDecls + body)

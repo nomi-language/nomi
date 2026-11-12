@@ -261,7 +261,10 @@ fn finish(path: String, s: State) -> State
             base = {..s, current: None, in_doc: False, lines: []}
 
             case statement(path, q, text)
-                Ok(sql) -> {..base, done: [{..q, sql:}, ..s.done]}
+                Ok(sql) -> {
+                    ..base,
+                    done: [{..q, sql:}, ..s.done],
+                }
                 Err(p) -> {..base, problems: [p, ..s.problems]}
             end
     end

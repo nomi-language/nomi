@@ -18,7 +18,7 @@ end
 /// to the 19th.
 pub fn meetup(year: Int, month: Int, week: Week, weekday: Weekday) -> Date
     days = days_on(year, month, weekday)
-    #[first, second, third, fourth, ..] = days else
+    [first, second, third, fourth, ..] = days else
         unreachable "a weekday falls at least four times in every month"
     end
     last = Iter.last(days)!

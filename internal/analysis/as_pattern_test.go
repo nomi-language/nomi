@@ -66,7 +66,7 @@ fn nested(xs: List<(Maybe<Int>, String)>, m: Map<String, Kind>, l: Line) -> Int
         _ -> 0
     end
     b = case m
-        %{"k" => .Deposit as kind} -> case kind
+        {"k" => .Deposit as kind} -> case kind
             .Deposit -> 1
             .Withdrawal -> 2
         end

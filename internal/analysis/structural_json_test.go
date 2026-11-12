@@ -42,7 +42,7 @@ func TestAnonStructJsonAdmitsWhatItsFieldsImplement(t *testing.T) {
 		`_ = enc({u: U{name: "a"}, tags: ["t"], at: Some(2)})`,
 		`_ = enc({p: {x: 1, y: 2}})`,
 		`_ = enc([{x: 1}])`,
-		`_ = enc(%{"k" => {x: 1}})`,
+		`_ = enc({"k" => {x: 1}})`,
 		`_ = put({error: "no"})`,
 		`_ = Json.encode_as({error: "no", n: Some(1)})`,
 		`r: Result<{title: String, order: Maybe<Int>}, Json.ShapeError> = dec(Json.Null)

@@ -43,8 +43,8 @@ end
 // A std method call's result builds a struct whose field holds a Map of
 // function values.
 func TestIRStdMethodCall_BesideAFunctionMapFieldRuns(t *testing.T) {
-	verifyLambdaProgram(t, "import\n    std::io std::duration.Duration\nend\nstruct Point\n    x: Int\nend\nstruct Outer\n    p: List<Point>\n hooks: Map<String, (Int) -> Int> = %{}\nend\nfn main()\n    n = Duration.as_hours(Duration.hours(2))\n    io.inspect(Outer{p: [Point{x: n}]})\nend\n",
-		"Outer{p: [Point{x: 2}], hooks: %{}}\n")
+	verifyLambdaProgram(t, "import\n    std::io std::duration.Duration\nend\nstruct Point\n    x: Int\nend\nstruct Outer\n    p: List<Point>\n hooks: Map<String, (Int) -> Int> = {}\nend\nfn main()\n    n = Duration.as_hours(Duration.hours(2))\n    io.inspect(Outer{p: [Point{x: n}]})\nend\n",
+		"Outer{p: [Point{x: 2}], hooks: {}}\n")
 }
 
 func TestIRStdMethodCall_HostBodiesStayOutsideRetainedCalls(t *testing.T) {

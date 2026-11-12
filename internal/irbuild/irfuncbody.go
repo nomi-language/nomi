@@ -537,21 +537,6 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.currentValue(t)
 	case *ast.MapLit:
 		return bl.mapMake(t)
-	case *ast.VectorLit:
-		if t.TypeName != nil {
-			// `#Path[1, 2]`, `#.Items[1]`: the type it names over the vector.
-			anon := *t
-			anon.TypeName = nil
-			return bl.attachedVariant(t, t.TypeName, &anon)
-		}
-		return bl.vectorMake(t)
-	case *ast.SetLit:
-		if t.TypeName != nil {
-			anon := *t
-			anon.TypeName = nil
-			return bl.attachedVariant(t, t.TypeName, &anon)
-		}
-		return bl.setMake(t)
 	case *ast.RangeLit:
 		return bl.rangeMake(t)
 	case *ast.TaggedString:
@@ -562,18 +547,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		return bl.taggedLiteral(t)
 	case *ast.ListLit:
-		if t.TypeName != nil {
-			anon := *t
-			anon.TypeName = nil
-			return bl.attachedVariant(t, t.TypeName, &anon)
-		}
-		return bl.listMake(t, t.Items, nil)
-	case *ast.ListSpreadLit:
-		if len(t.Spreads) == 1 && t.Spreads[0].At == len(t.Items) {
-			// `[x, ..xs]`: the elements consed onto the spread.
-			return bl.listMake(t, t.Items, t.Spreads[0].Head)
-		}
-		return bl.listSpreadLit(t)
+		return bl.bracketLit(t)
 	case *ast.TupleLit:
 		return bl.tupleMake(t)
 

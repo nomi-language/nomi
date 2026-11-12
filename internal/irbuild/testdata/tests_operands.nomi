@@ -124,12 +124,12 @@ test "a tuple"
 end
 
 test "a map"
-    m = %{"a" => 1, "b" => 2}
+    m = {"a" => 1, "b" => 2}
     assert no_map(m)
 end
 
 test "an empty map"
-    m: Map<String, Int> = %{}
+    m: Map<String, Int> = {}
     assert no_map(m)
 end
 

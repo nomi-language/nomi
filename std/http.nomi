@@ -550,7 +550,7 @@ end
 /// A multipart form: Go's `multipart.Form`.
 pub struct MultipartForm
     values: Query = Query[]
-    files: Map<String, List<FormFile>> = %{}
+    files: Map<String, List<FormFile>> = {}
 end
 
 fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm
@@ -730,7 +730,7 @@ pub struct Request
     remote_address: String = ""
     request_uri: String = ""
     pattern: Maybe<String> = None
-    path_values: Map<String, String> = %{}
+    path_values: Map<String, String> = {}
     context: Context = Context.root()
     /// The server address the request came in on.
     local_address: String = ""
@@ -928,7 +928,7 @@ impl Request
     //! posted = fn text: String -> {..http_testing.request(Method.Post, "/todos"), body: Body.Text(text)}
     //!
     //! read: Result<Map<String, String>, Error> = Request.json_as(posted(`{"title": "milk"}`))
-    //! assert read == Ok(%{"title" => "milk"})
+    //! assert read == Ok({"title" => "milk"})
     //!
     //! assert Request.json_as<List<Int>>(posted("[1,")) |> Result.is_err()
     //!
@@ -1318,12 +1318,12 @@ impl Response
     /// fields.
     //! import std::http.{Response, Status}
     //!
-    //! r = Response.json(%{"id" => 7, "done" => 0})
+    //! r = Response.json({"id" => 7, "done" => 0})
     //! assert r.status == Status.ok
     //! assert Headers.get(r.headers, "Content-Type") == Some("application/json")
-    //! assert Response.json_as<Map<String, Int>>(r) == Ok(%{"id" => 7, "done" => 0})
+    //! assert Response.json_as<Map<String, Int>>(r) == Ok({"id" => 7, "done" => 0})
     //!
-    //! created = Response.json(%Json.Obj{"id" => Json.Int(8)}, status: Status.created)
+    //! created = Response.json(Json.Obj{"id" => Json.Int(8)}, status: Status.created)
     //! assert created.status == Status.created
     //! assert Response.text(created) == Ok(`{"id":8}`)
     //!
@@ -1496,8 +1496,8 @@ impl Response
     //! import std::http.{Body, Response}
     //!
     //! r = Response{body: Body.Text(`{"id": 7}`)}
-    //! assert Response.json_as<Map<String, Int>>(r) == Ok(%{"id" => 7})
-    //! assert Response.json_as<Json>(r) == Ok(%Json.Obj{"id" => Json.Int(7)})
+    //! assert Response.json_as<Map<String, Int>>(r) == Ok({"id" => 7})
+    //! assert Response.json_as<Json>(r) == Ok(Json.Obj{"id" => Json.Int(7)})
     //! assert Response.json_as<List<Int>>(r) |> Result.is_err()
     //
     pub fn json_as<T>(response: Response) -> Result<T, Error> where T: FromJson
@@ -4586,7 +4586,7 @@ end
 //!
 //! get = fn target: String, file: String -> serve_file(http_testing.request(Method.Get, target), file)
 //!
-//! site = %{"site/about.html" => "<p>about</p>", "site/blog/index.html" => "<p>blog</p>"}
+//! site = {"site/about.html" => "<p>about</p>", "site/blog/index.html" => "<p>blog</p>"}
 //!
 //! ran = fs_testing.run(Sandbox{files: site}, fn ->
 //!     (
@@ -4705,7 +4705,7 @@ end
 //! page = http_testing.request(Method.Get, "/settings")
 //! page = {..page, headers: Headers.set(page.headers, "Accept", "text/html")}
 //!
-//! ran = fs_testing.run(Sandbox{files: %{"site/index.html" => "<div id=root></div>"}}, fn ->
+//! ran = fs_testing.run(Sandbox{files: {"site/index.html" => "<div id=root></div>"}}, fn ->
 //!     (site(page), site(http_testing.request(Method.Get, "/app.js")))
 //! end)
 //!
@@ -5236,15 +5236,24 @@ impl Cookie
             .None -> "none"
         end
 
-        [cookie.name, cookie.value, "${cookie.quoted}", text(cookie.path), text(
-            cookie.domain
-        ), cookie.expires
-        |> Maybe.map(fn at -> "${Instant.as_nanos(at)}")
-        |> Maybe.with_default(""), text(
-            cookie.raw_expires
-        ), max_age, "${cookie.secure}", "${cookie.http_only}", same_site, "${cookie.partitioned}", text(
-            cookie.raw
-        ), ..cookie.unparsed]
+        [
+            cookie.name,
+            cookie.value,
+            "${cookie.quoted}",
+            text(cookie.path),
+            text(cookie.domain),
+            cookie.expires
+            |> Maybe.map(fn at -> "${Instant.as_nanos(at)}")
+            |> Maybe.with_default(""),
+            text(cookie.raw_expires),
+            max_age,
+            "${cookie.secure}",
+            "${cookie.http_only}",
+            same_site,
+            "${cookie.partitioned}",
+            text(cookie.raw),
+            ..cookie.unparsed
+        ]
     end
 
     fn of_parts(parts: List<String>) -> Cookie

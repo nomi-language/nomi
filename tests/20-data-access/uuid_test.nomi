@@ -59,7 +59,7 @@ fn is_shaped(id: Uuid, version: Int) -> Bool
 
     Uuid.version(id) == version
         and String.slice(text, 14, 15) == "${version}"
-        and String.slice(text, 19, 20) in %["8", "9", "a", "b"]
+        and String.slice(text, 19, 20) in Set["8", "9", "a", "b"]
 end
 
 fn generated(count: Int, make: () -> Result<Uuid, random.Error>) -> List<Uuid>
@@ -136,7 +136,7 @@ test "equal UUIDs are one key"
     assert Hashable.hash(a) == Hashable.hash(b)
     refute a == Uuid.nil()
 
-    names = %{a => "dns"}
+    names = {a => "dns"}
     assert Map.get(names, b) == Some("dns")
-    assert Set.size(%[a, b, Uuid.nil()]) == 2
+    assert Set.size([a, b, Uuid.nil()]) == 2
 end

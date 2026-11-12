@@ -39,7 +39,7 @@ func TestPositionalStructLit_ParseErrors(t *testing.T) {
 		"Point{x = 1}":   "expected `,` or `}` after the field `x`",
 		"Point{=}":       "expected field name in struct literal",
 		"Point{a.b c.d}": "expected `,` or `}` after the value",
-		"{1, 2}":         "a `{` opens a struct, whose fields are `name: value`: a tuple is `(a, b)`, and a set is `%[a, b]`",
+		"{1, 2}":         "a `{` opens a struct, whose fields are `name: value`, or a map, whose entries are `key => value`: a tuple is `(a, b)`, and a set is `[a, b]` where one is expected, else `Set[a, b]`",
 	} {
 		_, err := Parse(lexer.Lex(src))
 		if err == nil || !containsMessage(err, want) {

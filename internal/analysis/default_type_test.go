@@ -95,7 +95,7 @@ func TestDefaultType_UndeterminedFieldIsRejected(t *testing.T) {
 end
 
 struct Bad
-    guessed = %[]
+    guessed = Set[]
     items = []
     later = None
     restart = .Temporary
@@ -107,7 +107,7 @@ fn main() end
 	got := checkOnceProject(t, map[string]string{"main.nomi": src}, []string{""})
 	errs := got["main.nomi"]
 	want := []struct{ msg, hint string }{
-		{"can't tell this field's type from `%[]`", "write `guessed: Set<_> = %[]`, with the type for each `_`"},
+		{"can't tell this field's type from `Set[]`", "write `guessed: Set<_> = Set[]`, with the type for each `_`"},
 		{"can't tell this field's type from `[]`", "write `items: List<_> = []`, with the type for each `_`"},
 		{"can't tell this field's type from `None`", "write `later: Maybe<_> = None`, with the type for each `_`"},
 		{"can't tell this field's type from `.Temporary`", "write `restart: T = .Temporary`, with its type for `T`"},

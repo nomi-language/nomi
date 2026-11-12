@@ -57,7 +57,7 @@ impl Memory
     /// An empty store whose URLs start with `public_base`.
     pub fn new(public_base: Url = Url`https://storage.test/`) -> Memory
         state: Channel<State> = Channel.buffered(1)
-        _ = Sender.send(state.sender, State{objects: %{}})
+        _ = Sender.send(state.sender, State{objects: {}})
         Memory{state:, public_base:}
     end
 
@@ -127,7 +127,7 @@ end
 fn take(memory: Memory) -> State
     case Receiver.receive(memory.state.receiver)
         Some(state) -> state
-        None -> State{objects: %{}}
+        None -> State{objects: {}}
     end
 end
 
@@ -275,7 +275,7 @@ pub fn odd_keys() -> List<String>
         "a b/c  d.txt",
         "!'*()-_.~.txt",
         "&$@=;:+,.txt",
-        "?#[]{}^`|<>\".txt",
+        "?Vector[]{}^`|<>\".txt",
         "50%25 off%.txt",
         "café/日本語/émoji 🙂.txt",
         "é.txt",

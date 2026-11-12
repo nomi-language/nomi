@@ -178,9 +178,9 @@ func TestUnusedBinding_MapPatternKeyReadsBinding(t *testing.T) {
 	errs := buildErrsWithStdlib(t, `
 fn demo() -> String
   base = 1
-  numbers = %{2 => "computed"}
+  numbers = {2 => "computed"}
   case numbers
-    %{base + 1 => value} -> value
+    {base + 1 => value} -> value
     _ -> "?"
   end
 end

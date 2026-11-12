@@ -567,21 +567,21 @@ end`
 // Map literal type consistency
 func TestCheckMapLitHomogeneous(t *testing.T) {
 	_, errs := checkSource(`fn f() -> Map<String, Int>
-    %{"a" => 1, "b" => 2}
+    {"a" => 1, "b" => 2}
 end`)
 	expectNoErrors(t, errs)
 }
 
 func TestCheckMapLitMixedValues(t *testing.T) {
 	_, errs := checkSource(`fn f()
-    %{"a" => 1, "b" => "two"}
+    {"a" => 1, "b" => "two"}
 end`)
 	expectError(t, errs, "map value type mismatch")
 }
 
 func TestCheckMapLitMixedKeys(t *testing.T) {
 	_, errs := checkSource(`fn f()
-    %{1 => "a", "two" => "b"}
+    {1 => "a", "two" => "b"}
 end`)
 	expectError(t, errs, "map key type mismatch")
 }
@@ -617,7 +617,7 @@ end`)
 
 func TestCheckVectorConcatValid(t *testing.T) {
 	_, errs := checkSource(`fn f()
-  _ = #[1, 2] + #[3]
+  _ = Vector[1, 2] + Vector[3]
 end`)
 	expectNoErrors(t, errs)
 }
@@ -2056,7 +2056,7 @@ func TestCheckPatternListNotListType(t *testing.T) {
 	if len(c.errors) != 1 {
 		t.Fatalf("expected 1 error, got %d: %v", len(c.errors), c.errors)
 	}
-	if !strings.Contains(c.errors[0].Message, "list pattern requires a list type") {
+	if !strings.Contains(c.errors[0].Message, "list pattern requires a list, vector or set") {
 		t.Errorf("unexpected error: %s", c.errors[0].Message)
 	}
 }
@@ -2312,8 +2312,8 @@ end`
 
 func TestCheckMapDestructureValid(t *testing.T) {
 	src := `fn main()
-  m = %{"name" => "Alice", "age" => "30"}
-  %{"name" => name} = m else
+  m = {"name" => "Alice", "age" => "30"}
+  {"name" => name} = m else
       return
   end
 end`
@@ -2336,7 +2336,7 @@ end`
 
 func TestCheckMapDestructureNotMap(t *testing.T) {
 	src := `fn main()
-  %{"key" => v} = 42 else
+  {"key" => v} = 42 else
       return
   end
 end`
@@ -2349,8 +2349,8 @@ end`
 // test fails if the binding starts being admitted.
 func TestCheckMapBindingWithoutElseIsRefutable(t *testing.T) {
 	src := `fn main()
-  config = %{"host" => "localhost"}
-  %{"host" => host} = config
+  config = {"host" => "localhost"}
+  {"host" => host} = config
   _ = host
 end`
 	_, errs := checkSource(src)
@@ -2376,7 +2376,7 @@ end`
 // The same binding with an `else` that leaves is accepted.
 func TestCheckMapBindingWithElseIsAccepted(t *testing.T) {
 	src := `fn host(config: Map<String, String>) -> String
-  %{"host" => host} = config else
+  {"host" => host} = config else
       return "none"
   end
   host
@@ -2560,7 +2560,7 @@ end`
 func TestCheck_MapDistinct_LiteralAttach_OK(t *testing.T) {
 	src := `type Kvs Map<String, Int>
 fn main()
-  kv = %Kvs{"a" => 1, "b" => 2}
+  kv = Kvs{"a" => 1, "b" => 2}
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
@@ -2569,7 +2569,7 @@ end`
 func TestCheck_MapDistinct_LiteralAttach_WrongKeyType(t *testing.T) {
 	src := `type Kvs Map<String, Int>
 fn main()
-  kv = %Kvs{1 => 2}
+  kv = Kvs{1 => 2}
 end`
 	_, errs := checkSource(src)
 	if len(errs) == 0 {
@@ -2582,7 +2582,7 @@ end`
 func TestCheck_MapDistinct_LiteralAttach_WrongValueType(t *testing.T) {
 	src := `type Kvs Map<String, Int>
 fn main()
-  kv = %Kvs{"a" => "not-int"}
+  kv = Kvs{"a" => "not-int"}
 end`
 	_, errs := checkSource(src)
 	if len(errs) == 0 {
@@ -2596,7 +2596,7 @@ end`
 func TestCheck_MapDistinct_CallForm_StillOK(t *testing.T) {
 	src := `type Kvs Map<String, Int>
 fn main()
-  kv = Kvs(%{"a" => 1})
+  kv = Kvs({"a" => 1})
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
@@ -2607,7 +2607,7 @@ end`
 func TestCheck_MapDistinct_TypePrefixOnNonMap_Errors(t *testing.T) {
 	src := `type Id Int
 fn main()
-  x = %Id{"a" => 1}
+  x = Id{"a" => 1}
 end`
 	_, errs := checkSource(src)
 	if len(errs) == 0 {
@@ -2620,9 +2620,9 @@ end`
 func TestCheck_MapDistinct_PatternOK(t *testing.T) {
 	src := `type Kvs Map<String, Int>
 fn demo() -> Int
-  kv = %Kvs{"a" => 1}
+  kv = Kvs{"a" => 1}
   case kv
-    %Kvs{"a" => v} -> v
+    Kvs{"a" => v} -> v
     _ -> 0
   end
 end`
@@ -2630,15 +2630,15 @@ end`
 	expectNoErrors(t, errs)
 }
 
-// Call-form pattern: `Kvs(%{"a" => v})` parallels `Pair((a, b))` for
+// Call-form pattern: `Kvs({"a" => v})` parallels `Pair((a, b))` for
 // tuple-distinct. The EnumPattern unwraps the DistinctVal and the inner
 // MapPattern matches the underlying map without complaint.
 func TestCheck_MapDistinct_NestedPattern_OK(t *testing.T) {
 	src := `type Kvs Map<String, Int>
 fn demo() -> Int
-  kv = %Kvs{"a" => 1}
+  kv = Kvs{"a" => 1}
   case kv
-    Kvs(%{"a" => v}) -> v
+    Kvs({"a" => v}) -> v
     _ -> 0
   end
 end`
@@ -2652,9 +2652,9 @@ end`
 func TestCheck_MapDistinct_NestedPattern_TypeMismatch(t *testing.T) {
 	src := `type Kvs Map<String, Int>
 fn demo() -> Int
-  kv = %Kvs{"a" => 1}
+  kv = Kvs{"a" => 1}
   case kv
-    Kvs(%{"a" => v}) -> v + "x"
+    Kvs({"a" => v}) -> v + "x"
   end
 end`
 	_, errs := checkSource(src)
@@ -5001,7 +5001,7 @@ func TestVariant_BareValuePos_FlatMap_Error(t *testing.T) {
     Obj Map<String, Int>
 end
 fn main()
-  bad = %Obj{"k" => 1}
+  bad = Obj{"k" => 1}
 end`
 	_, errs := checkSource(src)
 	expectError(t, errs, "variant 'Obj' must be qualified through its enum")
@@ -5041,7 +5041,7 @@ func TestVariant_QualifiedValuePos_FlatMap_OK(t *testing.T) {
     Obj Map<String, Int>
 end
 fn main()
-  good = %E.Obj{"k" => 1}
+  good = E.Obj{"k" => 1}
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
@@ -5126,13 +5126,13 @@ end`
 }
 
 func TestDotVariant_MapLitInAnnotatedBinding_OK(t *testing.T) {
-	// v: V = %.Obj{"k" => 1}
+	// v: V = .Obj{"k" => 1}
 	src := `enum V
     Obj Map<String, Int>
     Nil
 end
 fn main()
-  v: V = %.Obj{"k" => 1}
+  v: V = .Obj{"k" => 1}
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
@@ -5196,14 +5196,14 @@ end`
 }
 
 func TestDotVariant_MapValueFromAnnotation_OK(t *testing.T) {
-	// themes: Map<String, Color> = %{"a" => .Red}
+	// themes: Map<String, Color> = {"a" => .Red}
 	src := `enum Color
     Red
     Green
     Blue
 end
 fn main()
-  themes: Map<String, Color> = %{"a" => .Red}
+  themes: Map<String, Color> = {"a" => .Red}
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)

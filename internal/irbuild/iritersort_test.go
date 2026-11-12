@@ -89,7 +89,7 @@ end
 func TestIRIterSort_DecimalsSortByTheirHostCompare(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
- io.inspect(Iter.sort(%[2.5d, 1.5d]))
+ io.inspect(Iter.sort(Set[2.5d, 1.5d]))
  io.inspect(Iter.sort([2.50d, 10d, 1.5d]))
 end
 `, "[1.5d, 2.5d]\n[1.5d, 2.50d, 10d]\n")

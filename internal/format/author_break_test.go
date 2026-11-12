@@ -26,38 +26,38 @@ func TestFormat_AuthorBreakAfterBracketKeepsALiteralBroken(t *testing.T) {
 		},
 		{
 			"vector",
-			"fn main()\n    v = #[\n        \"a\", \"b\"]\nend\n",
-			"fn main()\n    v = #[\n        \"a\",\n        \"b\",\n    ]\nend\n",
+			"fn main()\n    v = Vector[\n        \"a\", \"b\"]\nend\n",
+			"fn main()\n    v = Vector[\n        \"a\",\n        \"b\",\n    ]\nend\n",
 		},
 		{
 			"vector without the break",
-			"fn main()\n    v = #[\"a\",\n        \"b\"]\nend\n",
-			"fn main()\n    v = #[\"a\", \"b\"]\nend\n",
+			"fn main()\n    v = Vector[\"a\",\n        \"b\"]\nend\n",
+			"fn main()\n    v = Vector[\"a\", \"b\"]\nend\n",
 		},
 		{
 			"vector with a spread first",
-			"fn main()\n    v = #[\n        ..w, \"b\"]\nend\n",
-			"fn main()\n    v = #[\n        ..w,\n        \"b\",\n    ]\nend\n",
+			"fn main()\n    v = Vector[\n        ..w, \"b\"]\nend\n",
+			"fn main()\n    v = Vector[\n        ..w,\n        \"b\",\n    ]\nend\n",
 		},
 		{
 			"set",
-			"fn main()\n    s = %[\n        \"a\", \"b\"]\nend\n",
-			"fn main()\n    s = %[\n        \"a\",\n        \"b\",\n    ]\nend\n",
+			"fn main()\n    s = Set[\n        \"a\", \"b\"]\nend\n",
+			"fn main()\n    s = Set[\n        \"a\",\n        \"b\",\n    ]\nend\n",
 		},
 		{
 			"set without the break",
-			"fn main()\n    s = %[\"a\",\n        \"b\"]\nend\n",
-			"fn main()\n    s = %[\"a\", \"b\"]\nend\n",
+			"fn main()\n    s = Set[\"a\",\n        \"b\"]\nend\n",
+			"fn main()\n    s = Set[\"a\", \"b\"]\nend\n",
 		},
 		{
 			"map",
-			"fn main()\n    m = %{\n        \"a\" => 1, \"b\" => 2}\nend\n",
-			"fn main()\n    m = %{\n        \"a\" => 1,\n        \"b\" => 2,\n    }\nend\n",
+			"fn main()\n    m = {\n        \"a\" => 1, \"b\" => 2}\nend\n",
+			"fn main()\n    m = {\n        \"a\" => 1,\n        \"b\" => 2,\n    }\nend\n",
 		},
 		{
 			"map without the break",
-			"fn main()\n    m = %{\"a\" => 1,\n        \"b\" => 2}\nend\n",
-			"fn main()\n    m = %{\"a\" => 1, \"b\" => 2}\nend\n",
+			"fn main()\n    m = {\"a\" => 1,\n        \"b\" => 2}\nend\n",
+			"fn main()\n    m = {\"a\" => 1, \"b\" => 2}\nend\n",
 		},
 		{
 			"tuple",
@@ -98,8 +98,8 @@ func TestFormat_AuthorBreakAfterBracketKeepsALiteralBroken(t *testing.T) {
 		},
 		{
 			"map pattern",
-			"fn f(m: Map<String, Int>) -> Int\n    case m\n        %{\n            \"a\" => a} -> a\n        _ -> 0\n    end\nend\n",
-			"fn f(m: Map<String, Int>) -> Int\n    case m\n        %{\n            \"a\" => a,\n        } -> a\n        _ -> 0\n    end\nend\n",
+			"fn f(m: Map<String, Int>) -> Int\n    case m\n        {\n            \"a\" => a} -> a\n        _ -> 0\n    end\nend\n",
+			"fn f(m: Map<String, Int>) -> Int\n    case m\n        {\n            \"a\" => a,\n        } -> a\n        _ -> 0\n    end\nend\n",
 		},
 		{
 			"struct pattern",
@@ -184,8 +184,8 @@ func TestFormat_AuthorBreakInArgumentsIsIgnored(t *testing.T) {
 		},
 		{
 			"type arguments",
-			"fn main()\n    xs: Map<\n        String, Int> = %{}\nend\n",
-			"fn main()\n    xs: Map<String, Int> = %{}\nend\n",
+			"fn main()\n    xs: Map<\n        String, Int> = {}\nend\n",
+			"fn main()\n    xs: Map<String, Int> = {}\nend\n",
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {

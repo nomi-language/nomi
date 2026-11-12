@@ -44,7 +44,7 @@ const (
 	DOTDOT     // .. (half-open range)
 	DOTDOTEQ   // ..= (inclusive range)
 	AT         // @ (decorator marker)
-	HASH       // # (collection literal sigil)
+	HASH       // # (no meaning of its own: `#!` starts a script's first line; any other `#` is an error)
 	CARET      // ^ (reserved; not an expression prefix)
 	BIT_AND    // &&& (bitwise and)
 	BIT_OR     // ||| (bitwise or)

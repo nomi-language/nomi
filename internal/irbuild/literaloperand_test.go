@@ -50,10 +50,10 @@ fn main()
     io.inspect(served(routes() + [("b", page)]))
     io.inspect(served([("b", page), ..routes()]))
     io.inspect(served([..routes(), ("b", page)]))
-    vs: Vector<(String, Handler)> = #[("a", wrap(page))]
-    io.inspect(served(#[("b", page)] + vs))
-    ms: Map<String, Handler> = %{"a" => wrap(page)}
-    joined = %{"b" => page} + ms
+    vs: Vector<(String, Handler)> = Vector[("a", wrap(page))]
+    io.inspect(served(Vector[("b", page)] + vs))
+    ms: Map<String, Handler> = {"a" => wrap(page)}
+    joined = {"b" => page} + ms
     io.inspect(served(joined))
     ds: List<Display> = ["x"]
     io.inspect([1, 2] + ds |> Iter.map(Display.to_string) |> Iter.to_list())

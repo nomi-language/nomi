@@ -21,7 +21,7 @@ group "user management"
         (answer, _api) = RestApi.post(api, "/add", `{"user":"Adam"}`)?
         user: User = Json.decode_as(answer)?
 
-        assert user == {name: "Adam", owes: %{}, owed_by: %{}, balance: 0.0}
+        assert user == {name: "Adam", owes: {}, owed_by: {}, balance: 0.0}
     end
 
     test "get single user"

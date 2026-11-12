@@ -9,7 +9,7 @@ end
 
 impl Show for Vector<T> where T: Show
     fn show(v: Vector<T>) -> String
-        "#[" + (v |> Iter.map(&T.show(&1)) |> String.join(" ")) + "]"
+        "Vector[" + (v |> Iter.map(&T.show(&1)) |> String.join(" ")) + "]"
     end
 end
 

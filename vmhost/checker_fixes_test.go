@@ -31,8 +31,8 @@ fn heads<T>(a: Vector<T>, b: Vector<T>) -> Int
 end
 
 fn main()
-    io.inspect(heads(#[1], #[2]))
-    io.inspect(Comparable.compare(#[1, 2], #[1, 3]))
+    io.inspect(heads(Vector[1], Vector[2]))
+    io.inspect(Comparable.compare(Vector[1, 2], Vector[1, 3]))
 end
 `,
 		want: "2\nLess\n",

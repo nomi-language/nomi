@@ -551,7 +551,7 @@ func TestParse_AnonStructLit_TrailingComment_Preserved(t *testing.T) {
 // the last entry and the closing `}` ("expected `}` to close map
 // literal"). Now captured on MapLit.EndTrivia.
 func TestParse_MapLit_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main()\n  m = %{\n    \"a\" => 1,\n    // trailing comment\n  }\n  m\nend\n"
+	src := "fn main()\n  m = {\n    \"a\" => 1,\n    // trailing comment\n  }\n  m\nend\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -621,7 +621,7 @@ func TestParse_ListLit_TrailingComment_Preserved(t *testing.T) {
 // inside a case-branch map pattern body. Now captured on
 // MapPattern.EndTrivia.
 func TestParse_MapPattern_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main()\n  m = %{\"a\" => 1}\n  case m\n    %{\n      \"a\" => x,\n      // trailing comment\n    } -> x\n    _ -> 0\n  end\nend\n"
+	src := "fn main()\n  m = {\"a\" => 1}\n  case m\n    {\n      \"a\" => x,\n      // trailing comment\n    } -> x\n    _ -> 0\n  end\nend\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)

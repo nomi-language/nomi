@@ -134,7 +134,7 @@ fn unit_arms(r: Result<Int, String>)
 end
 
 fn lookup(m: Map<String, Int>) -> Int
-    %{"a" => a} = m else return 0
+    {"a" => a} = m else return 0
     a
 end
 
@@ -203,8 +203,8 @@ fn main()
     unit_leave(None)
     unit_arms(Ok(2))
     unit_arms(Err("e"))
-    io.print(lookup(%{"a" => 5}))
-    io.print(lookup(%{"b" => 5}))
+    io.print(lookup({"a" => 5}))
+    io.print(lookup({"b" => 5}))
     io.print(pair((Some(1), 2)))
     io.print(pair((None, 2)))
     io.print(via_try(Ok(1), Ok(5)))

@@ -46,7 +46,7 @@ derive ToJson for Bag
 derive FromJson for Bag
 
 fn main()
-    b = Bag{m: %{"a" => 1}}
+    b = Bag{m: {"a" => 1}}
     io.print(Debug.inspect(FromJson.from_json<Bag>(ToJson.to_json(b)) == Ok(b)))
 end
 `)
@@ -83,12 +83,12 @@ derive ToJson for Event
 derive FromJson for Event
 
 fn main()
-    t = Tally{counts: %{"a" => 1, "b" => 2}}
+    t = Tally{counts: {"a" => 1, "b" => 2}}
     io.print(Json.to_string(ToJson.to_json(t)))
     io.print(Debug.inspect(FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)))
-    e = Event.Counted(%{"c" => 3})
+    e = Event.Counted({"c" => 3})
     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(e)) == Ok(e)))
-    io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj(%{})))))
+    io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj({})))))
 end
 `)
 	if want := "{\"counts\":{\"a\":1,\"b\":2}}\nTrue\nTrue\nTrue\n"; out != want {
@@ -133,14 +133,14 @@ derive ToJson for Event
 derive FromJson for Event
 
 fn main()
-    t = Tally{picked: %{"a" => 1}, whole: %{"b" => 2}}
+    t = Tally{picked: {"a" => 1}, whole: {"b" => 2}}
     io.print(Json.to_string(ToJson.to_json(t)))
     io.print(Debug.inspect(FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)))
-    p = Event.Picked(%{"c" => 3})
+    p = Event.Picked({"c" => 3})
     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(p)) == Ok(p)))
-    w = Event.Whole(%{"d" => 4})
+    w = Event.Whole({"d" => 4})
     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(w)) == Ok(w)))
-    io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj(%{"picked" => Json.Obj(%{})})))))
+    io.print(Debug.inspect(Result.is_err(FromJson.from_json<Tally>(Json.Obj({"picked" => Json.Obj({})})))))
 end
 `,
 	})

@@ -60,7 +60,7 @@ fn main()
     io.inspect([1, 2] |> Iter.filter(&(&1 == 2)) |> Iter.count())
     io.inspect(["a", "b"] |> Iter.map(&(&1 + "!")) |> String.join(","))
     io.inspect([[1], [2]] |> Iter.map(&(&1 + [0])) |> Iter.to_list())
-    io.inspect([%[1]] |> Iter.map(&(&1 + %[9])) |> Iter.to_list())
+    io.inspect([Set[1]] |> Iter.map(&(&1 + Set[9])) |> Iter.to_list())
     upto: (Int) -> Range<Int> = &(0..&1)
     io.inspect(upto(3) |> Iter.to_list())
     io.inspect([2, 3] |> Iter.map(&(1..=&1)) |> Iter.map(Iter.count) |> Iter.to_list())
@@ -103,7 +103,7 @@ end
 1
 "a!,b!"
 [[1, 0], [2, 0]]
-[%[1, 9]]
+[Set[1, 9]]
 [0, 1, 2]
 [2, 3]
 [-1, 2]

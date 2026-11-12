@@ -13,13 +13,13 @@ struct Point
 end
 struct Outer
     p: List<Point>
- hooks: Map<String, (Int) -> Int> = %{}
+ hooks: Map<String, (Int) -> Int> = {}
 end
 fn main()
     record = {outer: Outer{p: [Point{x: 1}]}}
     io.inspect(record)
 end
-`, "{outer: Outer{p: [Point{x: 1}], hooks: %{}}}\n")
+`, "{outer: Outer{p: [Point{x: 1}], hooks: {}}}\n")
 	verifyLambdaProgram(t, `import std::io
 struct Point
     x: Int
@@ -27,7 +27,7 @@ end
 struct Outer
     ps: List<Point>
  n: Int
- hooks: Map<String, (Int) -> Int> = %{}
+ hooks: Map<String, (Int) -> Int> = {}
 end
 fn main()
     o = Outer{ps: [Point{x: 1}], n: 1}
@@ -36,7 +36,7 @@ fn main()
     io.inspect({..record, o: {.., n: 3}})
     io.inspect(updated)
 end
-`, "{o: Outer{ps: [Point{x: 1}], n: 3, hooks: %{}}}\nOuter{ps: [Point{x: 1}], n: 2, hooks: %{}}\n")
+`, "{o: Outer{ps: [Point{x: 1}], n: 3, hooks: {}}}\nOuter{ps: [Point{x: 1}], n: 2, hooks: {}}\n")
 }
 
 func TestIRRecord_CompletePrograms(t *testing.T) {

@@ -1401,7 +1401,7 @@ end`,
 // chain walk it correctly fires.
 func TestBuilder_ReExport_MultiHopChain(t *testing.T) {
 	loader := reExportLoader(t, map[string]string{
-		"leaf":   `pub fn deep() -> Int
+		"leaf": `pub fn deep() -> Int
     42
 end`,
 		"middle": `pub import leaf.{deep}`,

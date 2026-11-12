@@ -42,7 +42,7 @@ fn main()
     io.inspect(Kind.Marked(Mark) == Kind.Marked(Mark))
     io.inspect(Kind.Tagged{m: Mark, n: 3} == Kind.Tagged{m: Mark, n: 4})
     io.inspect(Hashable.hash(Kind.Pinged(Unit)) == Hashable.hash(Kind.Pinged(Unit)))
-    io.inspect(Set.size(%[Kind.Marked(Mark), Kind.Marked(Mark), Kind.Pinged(Unit)]))
+    io.inspect(Set.size(Set[Kind.Marked(Mark), Kind.Marked(Mark), Kind.Pinged(Unit)]))
     pairs = [(Kind.Pinged(Unit), "a"), (Kind.Plain, "b")]
     io.inspect(pairs)
     f = Kind.Pinged

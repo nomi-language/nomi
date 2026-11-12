@@ -76,7 +76,7 @@ func TestToPipe_Refused(t *testing.T) {
 		// A lone call is never a pipe (style.md §1).
 		"lone call": "n = Iter.count‸([1, 2])\nio.inspect(n)\n",
 		// A call in a later argument is a value, not the subject.
-		"later argument": "m = Map.put(%{\"a\" => 1}, \"k\", Iter.count‸([1]))\nio.inspect(m)\n",
+		"later argument": "m = Map.put({\"a\" => 1}, \"k\", Iter.count‸([1]))\nio.inspect(m)\n",
 		// A partial capture's call is the capture's body, not a stage.
 		"capture": "f = &Iter.map‸(Iter.filter([1], fn x -> x > 0), &1)\nio.inspect(f(fn x -> x + 1))\n",
 	} {

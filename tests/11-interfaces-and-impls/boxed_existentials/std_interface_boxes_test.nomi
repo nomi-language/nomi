@@ -21,7 +21,7 @@ test "empty lists of different element types held as Display are unequal"
     again: Display = ints
     assert a != b
     assert a == again
-    s: Set<Display> = %[a, b, again]
+    s: Set<Display> = [a, b, again]
     assert Set.size(s) == 2
 end
 
@@ -31,8 +31,8 @@ test "a container held as Display renders and compares by its value"
     c: Display = Iter.to_vector([1, 2])
     assert a == b
     assert a != c
-    assert "${a} ${c}" == "[1, 2] #[1, 2]"
-    assert shown(%{"k" => 1}) == "%{k => 1}"
+    assert "${a} ${c}" == "[1, 2] Vector[1, 2]"
+    assert shown({"k" => 1}) == "{k => 1}"
     xs: List<Display> = [[1], Iter.to_vector([1]), 1, "x"]
     assert Set.size(Iter.to_set(xs)) == 4
 end

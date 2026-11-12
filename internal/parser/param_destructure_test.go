@@ -228,7 +228,7 @@ func TestLambdaParam_TypedStruct(t *testing.T) {
 
 func TestLambdaParam_Map_StillParses(t *testing.T) {
 	// The parser still accepts map patterns; the checker is the gatekeeper.
-	p := lambdaParam(t, `fn %{"name" => n} -> n`, 0)
+	p := lambdaParam(t, `fn {"name" => n} -> n`, 0)
 	if _, ok := p.Destructure.(*ast.MapPattern); !ok {
 		t.Fatalf("expected *ast.MapPattern, got %T", p.Destructure)
 	}

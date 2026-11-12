@@ -32,7 +32,7 @@ end
 
 impl Show for Vector<T> where T: Show
     fn show(xs: Vector<T>) -> String
-        "#[" + (xs |> Iter.map(&T.show(&1)) |> String.join(" ")) + "]"
+        "Vector[" + (xs |> Iter.map(&T.show(&1)) |> String.join(" ")) + "]"
     end
 end
 

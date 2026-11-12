@@ -5,7 +5,7 @@
 //# ```nomi
 //# key = SigningKey.hs256(secret)?
 //#
-//# token = jwt.sign(%{"sub" => Json.String("ada"), "exp" => Json.Int(expires)}, key)
+//# token = jwt.sign({"sub" => Json.String("ada"), "exp" => Json.Int(expires)}, key)
 //#
 //# claims = jwt.verify(token, SigningKey.verifying_key(key))?
 //# ```
@@ -279,14 +279,14 @@ end
 //! import std::jwt.{self, SigningKey}
 //!
 //! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!
-//! token = jwt.sign(%{"sub" => Json.String("ada"), "admin" => Json.Bool(True)}, key)
+//! token = jwt.sign({"sub" => Json.String("ada"), "admin" => Json.Bool(True)}, key)
 //! assert String.starts_with(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
 //!
 //! claims = jwt.verify(token, SigningKey.verifying_key(key), jwt.Validation{require_expiry: False})!
 //! assert Map.get(claims, "sub") == Some(Json.String("ada"))
 //
 pub fn sign(claims: Map<String, Json>, key: SigningKey) -> String
-    header = %{"alg" => Json.String(Display.to_string(key.algorithm)), "typ" => Json.String("JWT")}
+    header = {"alg" => Json.String(Display.to_string(key.algorithm)), "typ" => Json.String("JWT")}
     input = "${part(Json.Obj(header))}.${part(Json.Obj(claims))}"
 
     signature = case key.signer
@@ -376,7 +376,7 @@ end
 //! import std::jwt.{self, SigningKey, Validation}
 //!
 //! key = SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))!
-//! token = jwt.sign_as(%{"uid" => 7, "exp" => 2_000_000_000}, key)
+//! token = jwt.sign_as({"uid" => 7, "exp" => 2_000_000_000}, key)
 //! now = Some(Instant.from_seconds(1_900_000_000))
 //! claims: Map<String, Int> = jwt.verify_as(token, SigningKey.verifying_key(key), Validation{now:})!
 //! assert Map.get(claims, "uid") == Some(7)

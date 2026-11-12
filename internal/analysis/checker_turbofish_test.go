@@ -17,7 +17,7 @@ fn ident<T>(x: T) -> T
 end
 
 fn main()
-  _ = Map.size(Map.put<String, Nope>(%{}, "a", 1))
+  _ = Map.size(Map.put<String, Nope>({}, "a", 1))
   _ = ident<Nope>(1)
   type Meters Int
   _ = ident<Meters>(Meters(2))

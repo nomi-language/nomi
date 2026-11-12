@@ -44,7 +44,7 @@ fn main()
     io.print(total(it))
     xs = [c, c]
     io.print(total(xs))
-    io.print(total(#[c]))
+    io.print(total(Vector[c]))
     P(pi, pn) = P([c], 1)
     io.print(total(pi) + pn)
     h = H{}

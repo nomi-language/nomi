@@ -58,9 +58,9 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"Range.step_by down from a negative start", "_ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()", "Iter.to_list", "Range.step_by"},
 		{"Range.step_by up from a negative start", "_ = Range.from(-5) |> Range.step_by(2) |> Iter.to_list()", "Iter.to_list", "Range.step_by"},
 		{"cycle of a list literal", "_ = [1, 2] |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.cycle"},
-		{"cycle of a vector literal", "_ = #[1] |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.cycle"},
-		{"cycle of a set literal", "_ = %[1] |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.cycle"},
-		{"cycle of a map literal", "_ = %{1 => 2} |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.cycle"},
+		{"cycle of a vector literal", "_ = Vector[1] |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.cycle"},
+		{"cycle of a set literal", "_ = Set[1] |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.cycle"},
+		{"cycle of a map literal", "_ = {1 => 2} |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.cycle"},
 		{"cycle of an infinite source", "_ = Iter.from(0) |> Iter.cycle() |> Iter.to_list()", "Iter.to_list", "Iter.from"},
 		// Each keeping adapter.
 		{"map", "_ = Iter.from(0) |> Iter.map(&(&1 * 2)) |> Iter.to_list()", "Iter.to_list", "Iter.from"},

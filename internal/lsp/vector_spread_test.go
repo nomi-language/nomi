@@ -11,8 +11,8 @@ import (
 func TestVectorSpread_HoverAndCompletion(t *testing.T) {
 	const decls = "struct Team\n    names: Vector<String>\nend\n\n"
 	for _, tc := range []struct{ name, body string }{
-		{"first", `    _a = #[..▮names, "Iris"]`},
-		{"last", `    _a = #["Iris", ..▮names]`},
+		{"first", `    _a = Vector[..▮names, "Iris"]`},
+		{"last", `    _a = Vector["Iris", ..▮names]`},
 	} {
 		t.Run("hover "+tc.name, func(t *testing.T) {
 			src := decls + "fn f(names: Vector<String>)\n" + tc.body + "\nend\n"
@@ -23,10 +23,10 @@ func TestVectorSpread_HoverAndCompletion(t *testing.T) {
 		})
 	}
 	for _, tc := range []struct{ name, body, want string }{
-		{"a name, first", `    _a = #[..nam‸, "Iris"]`, "names"},
-		{"a name, last", `    _a = #["Iris", ..nam‸]`, "names"},
-		{"a field, first", `    _a = #[..t.‸, "Iris"]`, "names"},
-		{"a field, last", `    _a = #["Iris", ..t.‸]`, "names"},
+		{"a name, first", `    _a = Vector[..nam‸, "Iris"]`, "names"},
+		{"a name, last", `    _a = Vector["Iris", ..nam‸]`, "names"},
+		{"a field, first", `    _a = Vector[..t.‸, "Iris"]`, "names"},
+		{"a field, last", `    _a = Vector["Iris", ..t.‸]`, "names"},
 	} {
 		t.Run("completion "+tc.name, func(t *testing.T) {
 			src := decls + "fn f(names: Vector<String>, t: Team)\n" + tc.body + "\nend\n"

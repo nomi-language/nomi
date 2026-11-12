@@ -63,7 +63,7 @@ test "to_set of a cycle"
         [1, 2]
         |> Iter.cycle()
     )
-    |> Iter.to_set() == %[]
+    |> Iter.to_set() == Set[]
 end
 
 test "to_list of an unbounded range"
@@ -116,7 +116,7 @@ test "min_by"
 end
 
 test "frequencies"
-    assert hide(Iter.from(0)) |> Iter.frequencies() == %{}
+    assert hide(Iter.from(0)) |> Iter.frequencies() == {}
 end
 
 test "sort"
@@ -128,11 +128,11 @@ test "sort_by"
 end
 
 test "to_vector"
-    assert hide(Iter.from(0)) |> Iter.to_vector() == #[]
+    assert hide(Iter.from(0)) |> Iter.to_vector() == Vector[]
 end
 
 test "to_map"
-    assert hide(Iter.from(0)) |> Iter.map(fn x -> (x, x)) |> Iter.to_map() == %{}
+    assert hide(Iter.from(0)) |> Iter.map(fn x -> (x, x)) |> Iter.to_map() == {}
 end
 
 test "partition"
@@ -140,7 +140,7 @@ test "partition"
 end
 
 test "group_by"
-    assert hide(Iter.from(0)) |> Iter.group_by(fn x -> x % 2) == %{}
+    assert hide(Iter.from(0)) |> Iter.group_by(fn x -> x % 2) == {}
 end
 
 test "reverse"

@@ -55,8 +55,8 @@ fn main()
     .Has(.Nothing) -> io.print("inner none")
     .Nothing -> io.print("none")
   end
-  case pick(True, Opt.Nothing, Opt.Has(%{"k" => 8}))
-    .Has(%{"k" => v}) -> io.print("map ${v}")
+  case pick(True, Opt.Nothing, Opt.Has({"k" => 8}))
+    .Has({"k" => v}) -> io.print("map ${v}")
     .Has(_) -> io.print("no k")
     .Nothing -> io.print("none")
   end
@@ -64,8 +64,8 @@ fn main()
     .Has(Id(i)) -> io.print("distinct ${i}")
     .Nothing -> io.print("none")
   end
-  case pick(True, Opt.Nothing, Opt.Has(%Kvs{"a" => 10}))
-    .Has(%Kvs{"a" => v}) -> io.print("map distinct ${v}")
+  case pick(True, Opt.Nothing, Opt.Has(Kvs{"a" => 10}))
+    .Has(Kvs{"a" => v}) -> io.print("map distinct ${v}")
     .Has(_) -> io.print("no a")
     .Nothing -> io.print("none")
   end

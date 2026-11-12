@@ -81,10 +81,10 @@ fn flip(o: Order) -> Order
   end
 end
 fn main()
-  h = Holder{span: Span.seconds(2), bag: %[1, 2], order: .Less}
+  h = Holder{span: Span.seconds(2), bag: Set[1, 2], order: .Less}
   io.print("${h.span} ${Bag.size(h.bag)} ${flip(h.order)}")
   io.print(show(.Timed{span: Span.seconds(3)}))
-  io.print(show(.Bagged{bag: %[1, 2, 3]}))
+  io.print(show(.Bagged{bag: Set[1, 2, 3]}))
 end
 `, "2s 2 Greater\ntimed 3s\nbagged 3\n")
 }

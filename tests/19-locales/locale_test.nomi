@@ -70,7 +70,7 @@ test "negotiation picks the best available locale"
 end
 
 test "locales are map keys"
-    names = %{Locale`pl` => "polski", Locale`en` => "English"}
+    names = {Locale`pl` => "polski", Locale`en` => "English"}
     assert Map.get(names, Locale`PL`) == Some("polski")
 end
 

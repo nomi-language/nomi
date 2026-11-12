@@ -11,9 +11,9 @@ end
 fn main()
   dbg Point{x: 1, y: 2} == Point{x: 1, y: 2}
   dbg Point{x: 1, y: 2} == Point{x: 1, y: 3}
-  dbg %{Point{x: 1, y: 2} => "home"}
+  dbg {Point{x: 1, y: 2} => "home"}
 end
-`, "dbg line 7: Point{x: 1, y: 2} == Point{x: 1, y: 2} = True\ndbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False\ndbg line 9: %{Point{x: 1, y: 2} => \"home\"} = %{Point{x: 1, y: 2} => \"home\"}\n")
+`, "dbg line 7: Point{x: 1, y: 2} == Point{x: 1, y: 2} = True\ndbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False\ndbg line 9: {Point{x: 1, y: 2} => \"home\"} = {Point{x: 1, y: 2} => \"home\"}\n")
 }
 
 func TestIRStructEquality_FloatFieldsAndInequality(t *testing.T) {
@@ -30,10 +30,10 @@ fn main()
   io.print(same(Reading{label: "a", value: nan}, Reading{label: "a", value: nan}))
   io.print(Reading{label: "a", value: 0.0} != Reading{label: "a", value: -0.0})
   io.print(Reading{label: "a", value: 1.0} != Reading{label: "b", value: 1.0})
-  m = %{Reading{label: "a", value: 1.0} => 1, Reading{label: "b", value: 2.0} => 2, Reading{label: "a", value: 1.0} => 3}
+  m = {Reading{label: "a", value: 1.0} => 1, Reading{label: "b", value: 2.0} => 2, Reading{label: "a", value: 1.0} => 3}
   _ = dbg m
 end
-`, "True\nFalse\nTrue\ndbg line 13: m = %{Reading{label: \"a\", value: 1.0} => 3, Reading{label: \"b\", value: 2.0} => 2}\n")
+`, "True\nFalse\nTrue\ndbg line 13: m = {Reading{label: \"a\", value: 1.0} => 3, Reading{label: \"b\", value: 2.0} => 2}\n")
 }
 
 // `==` on a struct with a hand-written Equatable calls the impl rather than

@@ -117,12 +117,12 @@ test "a lambda parameter is an Iter"
 end
 
 test "every source enters an Iter parameter"
-    v: Vector<Int> = #[1, 2]
+    v: Vector<Int> = [1, 2]
 
     assert total([1, 2]) == 3
     assert total([]) == 0
     assert total(1..4) == 6
-    assert total(%[5, 6]) == 11
+    assert total(Set[5, 6]) == 11
     assert total(v) == 3
     assert total(Countdown{from: 3}) == 6
 end
@@ -140,7 +140,7 @@ test "an Iter over a source keeps the source's count"
 
     assert known([1, 2, 3]) == Some(3)
     assert known(1..4) == Some(3)
-    assert known(%[1, 2]) == Some(2)
+    assert known(Set[1, 2]) == Some(2)
     assert known(Countdown{from: 2}) == None
     assert known(mapped) == None
 end

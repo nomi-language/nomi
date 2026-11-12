@@ -90,7 +90,7 @@ end
 `, `pattern "q" is a String, but the value is an Int`},
 		{"map value", `fn f(m: Map<String, Int>) -> Int
   case m
-    %{ "k" => "v" } -> 1
+    { "k" => "v" } -> 1
     _ -> 2
   end
 end

@@ -7,7 +7,7 @@ import (
 )
 
 // Only `${` is special in a string: it opens an interpolation, and `\${`
-// writes it as text. `#`, `#{`, `##`, `$` and `$$` are ordinary text.
+// writes it as text. `#`, `{`, `##`, `$` and `$$` are ordinary text.
 func TestInterpolationOpenerIsTheOnlySpecialPair(t *testing.T) {
 	body := `# ## #{x} $ $$ \${old} $logger`
 	want := `# ## #{x} $ $$ ${old} $logger`

@@ -522,9 +522,6 @@ func (g *stubGen) renderType(te ast.TypeExpr, local map[string]bool, snippet boo
 			parts[i] = g.renderType(p, local, snippet)
 		}
 		out := "(" + strings.Join(parts, ", ") + ")"
-		if t.Return == nil {
-			out = "#" + out
-		}
 		if t.Return != nil {
 			out += " -> " + g.renderType(t.Return, local, snippet)
 		}

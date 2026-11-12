@@ -179,7 +179,7 @@ end
 fn users_schema() -> Schema
     case schema_with(databases.defaults("main"), [users_table()])
         Ok(s) -> s
-        Err(_) -> Schema{db: databases.defaults("main"), tables: [], rows: %{}, module: "schema"}
+        Err(_) -> Schema{db: databases.defaults("main"), tables: [], rows: {}, module: "schema"}
     end
 end
 
@@ -823,7 +823,7 @@ test "a table's row struct is its name in the singular, and its enums take that 
 end
 
 test "nomi.toml names a table's row struct, and its enums follow"
-    source = schema_source(named(%{"people" => "Person"}))
+    source = schema_source(named({"people" => "Person"}))
     assert "pub struct Person" in source
     assert "pub enum PersonStatus" in source
     refute "People" in source
@@ -837,15 +837,15 @@ test "row names in nomi.toml that are not type names, name no table or clash are
         end
     end
 
-    assert problems(%{"people" => "person"}) == [
+    assert problems({"people" => "person"}) == [
         "`[sqlkit.database.main.tables]` names the row of `people` `person`, which is not a type's name",
     ]
 
-    assert problems(%{"people" => "Category"}) == [
+    assert problems({"people" => "Category"}) == [
         "the tables `categories` and `people` both have the row struct `Category`",
     ]
 
-    assert problems(%{"peple" => "Person"}) == [
+    assert problems({"peple" => "Person"}) == [
         "`[sqlkit.database.main.tables]` names the table `peple`, which the migrations do not create",
     ]
 end
@@ -868,7 +868,7 @@ test "the digest of the inputs is SHA-256 over each path and text"
 end
 
 test "the inputs are the `.sql` files of the two directories, in name order"
-    files = %{
+    files = {
         "db/migrations/2_b.sql" => "B",
         "db/migrations/1_a.sql" => "A",
         "db/migrations/notes.txt" => "not SQL",

@@ -44,7 +44,7 @@ fn main()
     a = half(4)!
     b = found(1)!
     c = 8 |> half()!
-    d = Map.get(%{"k" => 1.5}, "k")!
+    d = Map.get({"k" => 1.5}, "k")!
     e = "3" |> String.to_int()! |> Int.abs()
     f = u.nickname!
     g = maybe!

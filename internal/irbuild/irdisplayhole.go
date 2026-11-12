@@ -115,8 +115,8 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 	return ir.NoTemp, false
 }
 
-// irEmptyDisplayKind is an empty collection literal's kind, `[]`, `%{}`,
-// `%[]` or `#[]`: no element is rendered, so its text is structural.
+// irEmptyDisplayKind is an empty collection literal's kind, `[]`, `{}`,
+// `[]` or `[]`: no element is rendered, so its text is structural.
 func irEmptyDisplayKind(k kind) bool {
 	return k == kindEmptyList || k == kindEmptyMap || k == kindEmptySet || k == kindEmptyVector
 }

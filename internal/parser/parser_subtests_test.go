@@ -234,7 +234,7 @@ func TestParseSubtestsStageIsAContextualKeyword(t *testing.T) {
 
 // A map or set pattern after the word makes it the stage's keyword.
 func TestParseSubtestsStageTakesAMapOrSetPattern(t *testing.T) {
-	src := "test \"t\"\n  xs |> subtests %{\"a\" => n}\n    assert n > 0\n  end\n  xs |> subtests %[n]\n    assert n > 0\n  end\nend"
+	src := "test \"t\"\n  xs |> subtests {\"a\" => n}\n    assert n > 0\n  end\n  xs |> subtests [n]\n    assert n > 0\n  end\nend"
 	for i, s := range parse(t, src)[0].(*ast.TestDecl).Body.Stmts {
 		if st, ok := s.(*ast.Subtests); !ok || !st.Piped {
 			t.Errorf("statement %d: %#v, want a piped *ast.Subtests", i, s)

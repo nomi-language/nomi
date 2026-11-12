@@ -34,7 +34,7 @@ end
 pub fn simulate_game(player_a: List<String>, player_b: List<String>) -> Game
     hands: Hands = {a: player_a, b: player_b}
 
-    rounds(hands, leader: .A, seen: %[shape(hands)], cards: 0, tricks: 0)
+    rounds(hands, leader: .A, seen: [shape(hands)], cards: 0, tricks: 0)
 end
 
 /// Plays tricks from `hands`, `leader` playing first, until a player holds

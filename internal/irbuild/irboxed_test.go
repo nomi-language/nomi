@@ -225,7 +225,7 @@ fn boxed() -> List<Display>
     s: Shape = Circle{r: 1}
     ints: List<Int> = []
     strings: List<String> = []
-    [ints, strings, s, %{"a" => 1}]
+    [ints, strings, s, {"a" => 1}]
 end
 
 fn boxed_debug() -> List<Debug>
@@ -307,13 +307,13 @@ fn main()
   io.print("${[shape(1), Shape.Dot]}")
   n: Display = [[shape(2)], []]
   io.print(Display.to_string(n))
-  v: Display = #[shape(3)]
+  v: Display = Vector[shape(3)]
   io.print(Display.to_string(v))
-  m: Display = %{shape(4) => [shape(5)]}
+  m: Display = {shape(4) => [shape(5)]}
   io.print(Display.to_string(m))
   xs: List<Display> = [[shape(6)], [7]]
   io.print("${xs}")
-end`, "[shape 1, dot]\n[shape 1, dot]\n[shape 1, dot]\n[[shape 2], []]\n#[shape 3]\n%{shape 4 => [shape 5]}\n[[shape 6], [7]]\n")
+end`, "[shape 1, dot]\n[shape 1, dot]\n[shape 1, dot]\n[[shape 2], []]\nVector[shape 3]\n{shape 4 => [shape 5]}\n[[shape 6], [7]]\n")
 }
 
 // `==` and `!=` on two interface values are one comparison each of the
@@ -468,7 +468,7 @@ fn show(d: Display) -> String
   "${d}"
 end
 fn main()
-  s: Display = %[1, 2]
+  s: Display = Set[1, 2]
   io.print(Display.to_string(s))
   m: Display = Some(shape(1))
   io.print(show(m))
@@ -480,7 +480,7 @@ fn main()
   n: Display = Some(1)
   o: Display = Some(1)
   io.print(Bool.to_string(n == o))
-end`, "%[1, 2]\nSome(shape 1)\nErr(bad)\n[Some(1), Some([shape 2])]\nTrue\n")
+end`, "Set[1, 2]\nSome(shape 1)\nErr(bad)\n[Some(1), Some([shape 2])]\nTrue\n")
 }
 
 // A source of an `embeds` enum's values entering a declared
@@ -513,7 +513,7 @@ end
 fn main()
   shapes: List<Shape> = [one(), Shape.Dot]
   io.print(show(shapes))
-  io.print(show(%[one()]))
+  io.print(show(Set[one()]))
   io.print(show(Iter.map(shapes, fn s -> s)))
 end`, "shape 1,dot\nshape 1\nshape 1,dot\n")
 }

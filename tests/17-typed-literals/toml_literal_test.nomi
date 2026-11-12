@@ -84,10 +84,10 @@ test "a List slot is an array of its items' TOML"
 end
 
 test "a Map slot is an inline table with quoted keys"
-    limits = %{"cpu" => 2, "a.b" => 3}
+    limits = {"cpu" => 2, "a.b" => 3}
 
-    nested = %{
-        "x" => [%{"y" => "z"}],
+    nested = {
+        "x" => [{"y" => "z"}],
     }
 
     assert Toml.text(Toml"limits = ${limits}") == "limits = {\"cpu\" = 2, \"a.b\" = 3}"

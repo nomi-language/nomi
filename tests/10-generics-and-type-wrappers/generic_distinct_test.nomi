@@ -45,11 +45,11 @@ end
 
 test "a generic distinct over a list, a map and a function"
     Ids(xs) = Ids[1, 2, 3]
-    kv = %Kvs{"a" => True}
+    kv = Kvs{"a" => True}
     double = Handler(fn x -> x * 2)
 
     assert xs == [1, 2, 3]
-    assert Debug.inspect(kv) == "Kvs(%{\"a\" => True})"
+    assert Debug.inspect(kv) == "Kvs({\"a\" => True})"
     assert double(21) == 42
 end
 
@@ -59,7 +59,7 @@ test "a generic distinct derives, implements and is a function value"
     assert w == Wrap(5)
     assert w != Wrap(6)
     assert "${w}" == "<5>"
-    assert Map.get(%{Wrap("k") => 1}, Wrap("k")) == Some(1)
+    assert Map.get({Wrap("k") => 1}, Wrap("k")) == Some(1)
     assert Iter.map([1, 2], Wrap) |> Iter.to_list() == [Wrap(1), Wrap(2)]
     assert Iter.map([Wrap("a")], fn Wrap(x) -> x) |> Iter.to_list() == ["a"]
     assert first([Wrap(4)]) == Wrap(4)

@@ -74,9 +74,9 @@ var infiniteIterCases = []infiniteIterCase{
 	{"windows of zero", []string{"Iter.windows"}, pipe("Iter.from(0)", " |> Iter.windows(0) |> Iter.to_list()"), false},
 	{"cycle of an infinite source", []string{"Iter.cycle"}, pipe("Iter.from(0)", " |> Iter.cycle() |> Iter.to_list()"), true},
 	{"cycle of a list", []string{"Iter.cycle"}, pipe("[1, 2] |> Iter.cycle()", " |> Iter.to_list()"), true},
-	{"cycle of a vector", []string{"Iter.cycle"}, pipe("#[1] |> Iter.cycle()", " |> Iter.to_list()"), true},
-	{"cycle of a set", []string{"Iter.cycle"}, pipe("%[1] |> Iter.cycle()", " |> Iter.to_list()"), true},
-	{"cycle of a map", []string{"Iter.cycle"}, pipe("%{1 => 2} |> Iter.cycle()", " |> Iter.to_list()"), true},
+	{"cycle of a vector", []string{"Iter.cycle"}, pipe("Vector[1] |> Iter.cycle()", " |> Iter.to_list()"), true},
+	{"cycle of a set", []string{"Iter.cycle"}, pipe("Set[1] |> Iter.cycle()", " |> Iter.to_list()"), true},
+	{"cycle of a map", []string{"Iter.cycle"}, pipe("{1 => 2} |> Iter.cycle()", " |> Iter.to_list()"), true},
 	{"cycle of an empty list", []string{"Iter.cycle"}, pipe("Iter.take([1], 0) |> Iter.to_list() |> Iter.cycle()", " |> Iter.to_list()"), false},
 	{"concat", []string{"Iter.concat"}, func(src func(string) string) string {
 		return "Iter.concat([1], " + src("Iter.from(0)") + ") |> Iter.to_list()"

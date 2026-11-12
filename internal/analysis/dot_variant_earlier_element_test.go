@@ -26,25 +26,25 @@ func checkEarlierElem(t *testing.T, body string) []string {
 func TestDotVariant_EarlierElementSetsTheEnum(t *testing.T) {
 	cases := map[string]string{
 		"list":           "  xs = [N.A, .C, .G]\n  _ = xs",
-		"vector":         "  xs = #[N.A, .C]\n  _ = xs",
-		"set":            "  xs = %[N.A, .C]\n  _ = xs",
-		"map keys":       "  m = %{N.A => 0, .C => 1}\n  _ = m",
-		"map values":     "  m = %{\"a\" => N.A, \"c\" => .C}\n  _ = m",
-		"list of maps":   "  ms = [%{N.A => 0}, %{.C => 1, .G => 2}]\n  _ = ms",
+		"vector":         "  xs = Vector[N.A, .C]\n  _ = xs",
+		"set":            "  xs = Set[N.A, .C]\n  _ = xs",
+		"map keys":       "  m = {N.A => 0, .C => 1}\n  _ = m",
+		"map values":     "  m = {\"a\" => N.A, \"c\" => .C}\n  _ = m",
+		"list of maps":   "  ms = [{N.A => 0}, {.C => 1, .G => 2}]\n  _ = ms",
 		"list of tuples": "  ts = [(N.A, 1), (.C, 2)]\n  _ = ts",
 		"payload":        "  ms = [Some(N.A), Some(.C)]\n  _ = ms",
 		"spread heads":   "  xs = [N.A, .C]\n  ys = [N.G, .A, ..xs]\n  _ = ys",
 		"nested list":    "  xs = [[N.A], [.C, .G]]\n  _ = xs",
 		// `[]` leaves its element type open until `[N.A]` solves it to N.
 		"empty first list":      "  xs = [[], [N.A], [.C]]\n  _ = xs",
-		"empty first map value": "  m = %{\"a\" => [], \"b\" => [N.A], \"c\" => [.C]}\n  _ = m",
+		"empty first map value": "  m = {\"a\" => [], \"b\" => [N.A], \"c\" => [.C]}\n  _ = m",
 		"None first":            "  ms = [None, Some(N.A), Some(.C)]\n  _ = ms",
 		// An Ok's error type, and an Err's value type, stays open until a
 		// later element solves it; the enum in the other one still carries.
 		"Ok payload":      "  rs = [Ok(N.A), Ok(.C), Err(\"x\")]\n  _ = rs",
 		"Ok list payload": "  rs = [Ok([N.A]), Ok([.C, .G]), Err(\"x\")]\n  _ = rs",
 		"Err payload":     "  rs = [Err(N.A), Err(.C), Ok(1)]\n  _ = rs",
-		"Ok map values":   "  m = %{\"a\" => Ok(N.A), \"c\" => Ok(.C)}\n  _ = m",
+		"Ok map values":   "  m = {\"a\" => Ok(N.A), \"c\" => Ok(.C)}\n  _ = m",
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -72,10 +72,10 @@ func TestDotVariant_EmptyFirstRowInAOnce(t *testing.T) {
 // row's Ok takes its keys' enum from its first key.
 func TestDotVariant_EarlierElementSetsTheEnumInASubtestsTable(t *testing.T) {
 	src := earlierElemDecls +
-		"fn counts(s: String) -> Result<Map<N, Int>, String>\n  _ = s\n  Ok(%{N.A => 0, .C => 0})\nend\n\n" +
+		"fn counts(s: String) -> Result<Map<N, Int>, String>\n  _ = s\n  Ok({N.A => 0, .C => 0})\nend\n\n" +
 		"test \"counts\"\n" +
 		"  cases = [\n" +
-		"    (\"empty\", \"\", Ok(%{N.A => 0, .C => 0})),\n" +
+		"    (\"empty\", \"\", Ok({N.A => 0, .C => 0})),\n" +
 		"    (\"bad\", \"X\", Err(\"bad\")),\n" +
 		"  ]\n" +
 		"  subtests cases, (name, strand, expected), name\n" +
@@ -224,8 +224,8 @@ func TestStructLit_EarlierElementSetsTheStruct(t *testing.T) {
 	decls := "struct Key\n  a: Int\n  b: Int\nend\n\n"
 	cases := map[string]string{
 		"list":           "  xs = [Key{a: 1, b: 2}, {a: 3, b: 4}]\n  _ = xs",
-		"vector":         "  xs = #[Key{a: 1, b: 2}, {a: 3, b: 4}]\n  _ = xs",
-		"map values":     "  m = %{\"k\" => Key{a: 1, b: 2}, \"j\" => {a: 3, b: 4}}\n  _ = m",
+		"vector":         "  xs = Vector[Key{a: 1, b: 2}, {a: 3, b: 4}]\n  _ = xs",
+		"map values":     "  m = {\"k\" => Key{a: 1, b: 2}, \"j\" => {a: 3, b: 4}}\n  _ = m",
 		"list of tuples": "  ts = [(Key{a: 1, b: 2}, \"x\"), ({a: 3, b: 4}, \"y\")]\n  _ = ts",
 		"payload":        "  ms = [Some(Key{a: 1, b: 2}), Some({a: 3, b: 4})]\n  _ = ms",
 	}

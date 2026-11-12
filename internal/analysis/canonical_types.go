@@ -20,7 +20,7 @@ var (
 // stdSetDecl and stdVectorDecl are std's `Set` and `Vector` declarations,
 // which makeSetType and makeVectorType instantiate for a literal in a file
 // that does not bind the name: a std module (which has no prelude) writing
-// `%[1, 2]` or `#[1, 2]` without importing the type. Installed with the
+// `[1, 2]` or `[1, 2]` without importing the type. Installed with the
 // others below.
 var (
 	stdSetDecl    *StructType

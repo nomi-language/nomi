@@ -101,7 +101,7 @@ func TestOrPattern_Nested(t *testing.T) {
 	}
 	orPatternOf(t, sp.Fields[0].Pattern, 2)
 
-	mp, ok := caseArmPattern(t, `%{"k" => 1 or 2}`).(*ast.MapPattern)
+	mp, ok := caseArmPattern(t, `{"k" => 1 or 2}`).(*ast.MapPattern)
 	if !ok {
 		t.Fatal("want a map pattern")
 	}

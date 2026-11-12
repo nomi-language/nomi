@@ -40,9 +40,9 @@ fn main()
     io.print(Debug.inspect(c))
     io.inspect(Config{counter: Counter{inbox: c}})
     io.print(Debug.inspect([c]))
-    io.print(Debug.inspect(#[c]))
+    io.print(Debug.inspect(Vector[c]))
     io.print(Debug.inspect((c, 1)))
-    io.print(Debug.inspect(%{"a" => c}))
+    io.print(Debug.inspect({"a" => c}))
     m: Maybe<Channel<Int>> = Some(c)
     io.print(Debug.inspect(m))
     r: Result<Channel<Int>, String> = Ok(c)
@@ -63,9 +63,9 @@ end
 		ch+"\n"+
 		"Config{counter: Counter{inbox: "+ch+"}}\n"+
 		"["+ch+"]\n"+
-		"#["+ch+"]\n"+
+		"Vector["+ch+"]\n"+
 		"("+ch+", 1)\n"+
-		"%{\"a\" => "+ch+"}\n"+
+		"{\"a\" => "+ch+"}\n"+
 		"Some("+ch+")\n"+
 		"dbg line 31: r = Ok("+ch+")\n"+
 		"Full("+ch+")\n"+

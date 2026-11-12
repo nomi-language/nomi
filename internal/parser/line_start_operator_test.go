@@ -22,7 +22,7 @@ func TestBinaryOperatorStartingALine(t *testing.T) {
 	}{
 		{"assert", "fn f()\n    assert 1 + 1\n        %s 2\nend", 3, 9},
 		{"binding", "fn f() -> Bool\n    x = g(1)\n    %s 2\nend", 3, 5},
-		{"after a comment", "fn f() -> Bool\n    x = #[1, 2] // pair\n        %s 2\nend", 3, 9},
+		{"after a comment", "fn f() -> Bool\n    x = Vector[1, 2] // pair\n        %s 2\nend", 3, 9},
 		{"parentheses", "fn f() -> Bool\n    (1 + 1\n        %s 2)\nend", 3, 9},
 	}
 	for _, shape := range shapes {

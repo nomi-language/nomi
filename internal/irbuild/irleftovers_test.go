@@ -72,7 +72,7 @@ fn main()
   io.inspect(Iter.group_by(1..=6, fn x -> x > 3))
   io.inspect([1, 2, 3] |> Iter.map(fn x -> x * 10) |> Iter.group_by(fn x -> x < 15))
 end
-`, "%{1 => [5, 3, 1], 0 => [2, 4, 6]}\nSome([5, 3, 1])\n2\n%{}\n%{\"2\" => [\"ab\", \"de\"], \"1\" => [\"c\"], \"3\" => [\"fgh\"]}\n%{False => [1, 2, 3], True => [4, 5, 6]}\n%{True => [10], False => [20, 30]}\n",
+`, "{1 => [5, 3, 1], 0 => [2, 4, 6]}\nSome([5, 3, 1])\n2\n{}\n{\"2\" => [\"ab\", \"de\"], \"1\" => [\"c\"], \"3\" => [\"fgh\"]}\n{False => [1, 2, 3], True => [4, 5, 6]}\n{True => [10], False => [20, 30]}\n",
 			[]string{"by_parity", "by_initial", "main"}},
 		{"field sub-patterns inside a variant pattern", `import std::io
 

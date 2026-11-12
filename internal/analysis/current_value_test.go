@@ -31,7 +31,7 @@ fn take(_p: Partial<Person>) -> Int
 end
 
 fn ada() -> Person
-  Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: #[]}
+  Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
 end
 
 `
@@ -52,38 +52,38 @@ func TestCurrentValue_Diagnostics(t *testing.T) {
 				"help: a brace without `..` is a whole new {a: Int, b: Int}; to change only the fields written, write `{.., a: 9}`"},
 		{"a plain literal", `  _a = {‸.., name: "x"}`, noValue},
 		{"a list element", `  _a = [{‸.., name: "x"}]`, noValue},
-		{"a map + operand", "  m = %{\"a\" => [1]}\n  _a = m + %{‸.., \"a\" => [2]}", noValue},
+		{"a map + operand", "  m = {\"a\" => [1]}\n  _a = m + {‸.., \"a\" => [2]}", noValue},
 		{"a call argument", `  _a = Some({‸.., name: "x"})`, noValue},
 		{"a plain list", `  _a = [1, ‸..]`, noValue},
-		{"a plain vector", `  _a = #[‸.., 1]`, noValue},
-		{"a plain set", `  _a = %[‸.., 1]`, noValue},
+		{"a plain vector", `  _a = Vector[‸.., 1]`, noValue},
+		{"a plain set", `  _a = Set[‸.., 1]`, noValue},
 		{"a patch passed to another function's Partial<T>", `  _a = take({address: {‸.., city: "x"}})`, noValue},
 		{"inside a Maybe", `  _a = {..ada(), nick: {‸.., city: "x"}}`,
 			"struct spread `..` requires a struct, got Maybe<Address>\n" +
 				"help: a bare `..` cannot reach inside a Maybe, which may hold no value; write a whole value"},
-		{"a missing key with a field that has no default", "  m = %{\"a\" => ada().address}\n  _a = %{..m, \"b\" => {‸.., city: \"x\"}}",
+		{"a missing key with a field that has no default", "  m = {\"a\" => ada().address}\n  _a = {..m, \"b\" => {‸.., city: \"x\"}}",
 			"a missing key leaves `..` no Address to update, and field 'street' has no default\n" +
 				"help: when the key is missing the update builds a whole value from the fields written and the field defaults; write the other fields, or give them defaults"},
-		{"a missing key two levels down", "  m = %{\"a\" => %{\"b\" => ada()}}\n  _a = %{..m, \"a\" => %{.., \"b\" => {‸.., name: \"x\"}}}",
+		{"a missing key two levels down", "  m = {\"a\" => {\"b\" => ada()}}\n  _a = {..m, \"a\" => {.., \"b\" => {‸.., name: \"x\"}}}",
 			"a missing key leaves `..` no Person to update, and fields 'address', 'nick', 'tags' and 'recent' have no default\n" +
 				"help: when the key is missing the update builds a whole value from the fields written and the field defaults; write the other fields, or give them defaults"},
-		{"a vector `..` at a list", `  _a = {..ada(), tags: #[‸.., "x"]}`, "vector spread `..` requires a vector, got List<String>"},
+		{"a vector `..` at a list", `  _a = {..ada(), tags: Vector[‸.., "x"]}`, "vector spread `..` requires a vector, got List<String>"},
 		{"a list `..` at a vector", `  _a = {..ada(), recent: [1, ‸..]}`, "list spread `..` requires a list, got Vector<Int>"},
-		{"a vector element of the wrong type", `  _a = {..ada(), recent: #[.., ‸"x"]}`, "vector element type mismatch: expected Int, got String"},
+		{"a vector element of the wrong type", `  _a = {..ada(), recent: Vector[.., ‸"x"]}`, "vector element type mismatch: expected Int, got String"},
 		{"an empty struct update", `  _a = {..ada(), address: {‸..}}`, empty},
-		{"an empty vector update", `  _a = {..ada(), recent: #[‸..]}`, empty},
+		{"an empty vector update", `  _a = {..ada(), recent: Vector[‸..]}`, empty},
 		{"an empty list update", `  _a = {..ada(), tags: [‸..]}`, empty},
-		{"an empty map update", "  m = %{\"a\" => %{\"b\" => 1}}\n  _a = %{..m, \"a\" => %{‸..}}", empty},
-		{"a set spread over an Int", `  _a = %[‸..1, "x"]`, "set spread `..` requires an Iter of the set's elements, got Int"},
-		{"a named set spread with no elements", "  s = %[1]\n  _a = %[‸..s]", "a set spread with no elements is its base value; write `s`"},
-		{"a set element of the wrong type", "  s = %[1]\n  _a = %[..s, ‸\"x\"]", "set spread element type mismatch: expected Int, got String"},
-		{"a vector spread over a list of another element", `  _a = #[..#[1], ‸..ada().tags]`, "vector spread element type mismatch: expected Int, got String"},
-		{"a last vector spread over an Int", "  n = 1\n  _a = #[2, ‸..n]", "vector spread `..` requires an Iter of the vector's elements, got Int"},
-		{"a named vector spread with no elements", "  v = #[1]\n  _a = #[‸..v]", "a vector spread with no elements is its base value; write `v`"},
-		{"a computed vector spread with no elements", `  _a = #[‸..ada().recent]`, "a vector spread with no elements is its base value; write the value itself"},
-		{"a vector element after a spread of the wrong type", "  v = #[1]\n  _a = #[..v, ‸\"x\"]", "vector element type mismatch: expected Int, got String"},
-		{"a vector element before a spread of the wrong type", "  v = #[1]\n  _a = #[‸\"x\", ..v]", "vector element type mismatch: expected Int, got String"},
-		{"an empty vector spread against an annotation", "  _a: Vector<Int> = #[..#[], ‸\"x\"]", "vector element type mismatch: expected Int, got String"},
+		{"an empty map update", "  m = {\"a\" => {\"b\" => 1}}\n  _a = {..m, \"a\" => {‸..}}", empty},
+		{"a set spread over an Int", `  _a = Set[‸..1, "x"]`, "set spread `..` requires an Iter of the set's elements, got Int"},
+		{"a named set spread with no elements", "  s = Set[1]\n  _a = Set[‸..s]", "a set spread with no elements is its base value; write `s`"},
+		{"a set element of the wrong type", "  s = Set[1]\n  _a = Set[..s, ‸\"x\"]", "set spread element type mismatch: expected Int, got String"},
+		{"a vector spread over a list of another element", `  _a = Vector[..Vector[1], ‸..ada().tags]`, "vector spread element type mismatch: expected Int, got String"},
+		{"a last vector spread over an Int", "  n = 1\n  _a = Vector[2, ‸..n]", "vector spread `..` requires an Iter of the vector's elements, got Int"},
+		{"a named vector spread with no elements", "  v = Vector[1]\n  _a = Vector[‸..v]", "a vector spread with no elements is its base value; write `v`"},
+		{"a computed vector spread with no elements", `  _a = Vector[‸..ada().recent]`, "a vector spread with no elements is its base value; write the value itself"},
+		{"a vector element after a spread of the wrong type", "  v = Vector[1]\n  _a = Vector[..v, ‸\"x\"]", "vector element type mismatch: expected Int, got String"},
+		{"a vector element before a spread of the wrong type", "  v = Vector[1]\n  _a = Vector[‸\"x\", ..v]", "vector element type mismatch: expected Int, got String"},
+		{"an empty vector spread against an annotation", "  _a: Vector<Int> = Vector[..Vector[], ‸\"x\"]", "vector element type mismatch: expected Int, got String"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -114,15 +114,15 @@ func TestCurrentValue_Admitted(t *testing.T) {
 		"Struct.update":                       `  _a = Struct.update(ada(), {address: {.., city: "NYC"}})`,
 		"Struct.update in a pipeline":         `  _a = ada() |> Struct.update({address: {.., city: "NYC"}})`,
 		"Struct.update with named fields":     `  _a = Struct.update(updates: {address: {.., city: "NYC"}}, original: ada())`,
-		"list, vector":                        `  _a = {..ada(), tags: ["x", ..], recent: #[.., 1]}`,
-		"a missing key of a defaulted struct": "  m = %{\"a\" => ada().address}\n  _a = %{..m, \"b\" => {.., street: \"s\", city: \"x\"}}",
-		"three deep":                          "  m = %{\"a\" => %{\"b\" => ada().address}}\n  _a = %{..m, \"a\" => %{.., \"b\" => {.., street: \"s\", city: \"x\"}}}",
+		"list, vector":                        `  _a = {..ada(), tags: ["x", ..], recent: Vector[.., 1]}`,
+		"a missing key of a defaulted struct": "  m = {\"a\" => ada().address}\n  _a = {..m, \"b\" => {.., street: \"s\", city: \"x\"}}",
+		"three deep":                          "  m = {\"a\" => {\"b\" => ada().address}}\n  _a = {..m, \"a\" => {.., \"b\" => {.., street: \"s\", city: \"x\"}}}",
 		"a whole value":                       `  _a = {..ada(), address: {street: "s", city: "c"}}`,
-		"a named vector spread first":         "  v = #[1]\n  _a = #[..v, 2]",
-		"a named vector spread last":          "  v = #[1]\n  _a = #[2, ..v]",
-		"a computed vector spread":            `  _a = #[..ada().recent, 2]`,
-		"an empty vector spread":              "  _a = #[..#[], 1]\n  _b: Vector<Maybe<Int>> = #[..#[], None]",
-		"a vector spread of embedded values":  "  v: Vector<Maybe<Int>> = #[None]\n  _a = #[..v, Some(1), None]",
+		"a named vector spread first":         "  v = Vector[1]\n  _a = Vector[..v, 2]",
+		"a named vector spread last":          "  v = Vector[1]\n  _a = Vector[2, ..v]",
+		"a computed vector spread":            `  _a = Vector[..ada().recent, 2]`,
+		"an empty vector spread":              "  _a = Vector[..Vector[], 1]\n  _b: Vector<Maybe<Int>> = Vector[..Vector[], None]",
+		"a vector spread of embedded values":  "  v: Vector<Maybe<Int>> = Vector[None]\n  _a = Vector[..v, Some(1), None]",
 	} {
 		t.Run(name, func(t *testing.T) {
 			src := currentValueDecls + "fn main()\n" + body + "\nend\n"

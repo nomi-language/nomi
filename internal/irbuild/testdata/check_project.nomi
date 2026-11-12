@@ -19,7 +19,7 @@ end
 fn main()
     private_import = compiler.check_project(Project{
         entry_point: "main",
-        files: %{
+        files: {
             "main" => """
                 import api.ping
 
@@ -45,7 +45,7 @@ fn main()
 
     entry_points_ok = compiler.check_project(Project{
         entry_point: "main",
-        files: %{
+        files: {
             "main" => """
                 import other
 
@@ -73,7 +73,7 @@ fn main()
             entry_points = ["other"]
             """
         ),
-        files: %{
+        files: {
             "main" => """
                 import other
 

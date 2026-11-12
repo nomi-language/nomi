@@ -104,11 +104,11 @@ end
 end
 `},
 		{"set element", `fn main()
-  _s: Set<Address> = %[{street: "1 Main", city: "Bath"}]
+  _s: Set<Address> = Set[{street: "1 Main", city: "Bath"}]
 end
 `},
 		{"map value", `fn main()
-  _m: Map<String, Address> = %{"home" => {street: "1 Main", city: "Bath"}}
+  _m: Map<String, Address> = {"home" => {street: "1 Main", city: "Bath"}}
 end
 `},
 		{"case arm", `fn pick(n: Int) -> Address

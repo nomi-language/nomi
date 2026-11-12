@@ -50,7 +50,7 @@ pub fn start() -> Result<Minio, String>
     command = Command{
         program: "minio",
         args: ["server", data, "--address", address, "--quiet"],
-        env: %{"MINIO_ROOT_USER" => "nomi-test", "MINIO_ROOT_PASSWORD" => "nomi-test-secret"},
+        env: {"MINIO_ROOT_USER" => "nomi-test", "MINIO_ROOT_PASSWORD" => "nomi-test-secret"},
     }
 
     child = case process.spawn(command)

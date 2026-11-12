@@ -130,31 +130,31 @@ const (
 	// EMITTED function values rather than anything the tag carries, because a
 	// Nomi map key is compared structurally and not by any user impl.
 	tagMap
-	// tagEmptyMap is `%{}` before its type arguments are known — the
+	// tagEmptyMap is `{}` before its type arguments are known — the
 	// third untyped literal, alongside tagEmptyList and tagBareNone, and it
 	// exists for the same reason: the checker solves the type from context and
 	// coerce discharges it at the one place that context is known.
 	tagEmptyMap
-	// tagEmptySet is the untyped `%[]` — the FOURTH untyped literal, alongside
+	// tagEmptySet is the untyped `[]` — the FOURTH untyped literal, alongside
 	// tagEmptyList, tagBareNone and tagEmptyMap, and it exists for exactly
 	// their reason: a set literal with no elements has no element type, the
 	// checker solves it from context, and coerce discharges it at the one place
 	// that context is known.
 	//
 	// It is NOT `Set<Unit>`: `Set<Int>` is a NAMED kind (a generic std struct
-	// instance, tagNamed), so an untyped `%[]` cannot be an instance of it with
+	// instance, tagNamed), so an untyped `[]` cannot be an instance of it with
 	// a placeholder argument the way `[]` cannot be a `List<Unit>`. See
 	// stdgenstruct.go and sets.go.
 	tagEmptySet
-	// tagEmptyVector is the untyped `#[]` — the FIFTH untyped literal, alongside
+	// tagEmptyVector is the untyped `[]` — the FIFTH untyped literal, alongside
 	// tagEmptyList, tagBareNone, tagEmptyMap and tagEmptySet, and it exists for
 	// exactly their reason: a vector literal with no elements has no element
 	// type, the checker solves it from context, and coerce discharges it at the
 	// one place that context is known. `06-collections/vectors_test.nomi` writes
-	// `empty: Vector<Int> = #[]`, so the annotation IS that context.
+	// `empty: Vector<Int> = []`, so the annotation IS that context.
 	//
 	// It is NOT `Vector<Unit>`: `Vector<Int>` is a NAMED kind (a generic std HOST
-	// type instance, tagNamed), so an untyped `#[]` cannot be an instance of it
+	// type instance, tagNamed), so an untyped `[]` cannot be an instance of it
 	// with a placeholder argument the way `[]` cannot be a `List<Unit>`. See
 	// stdgenhost.go and vectors.go.
 	tagEmptyVector
@@ -199,14 +199,14 @@ var (
 	// kindBareNone is the prelude `None` before its type argument is known.
 	// See prelude.go: it exists only to be discharged by coerce.
 	kindBareNone = kind{tag: tagBareNone}
-	// kindEmptyMap is `%{}` before its type arguments are known. Its
+	// kindEmptyMap is `{}` before its type arguments are known. Its
 	// Go type is the only one an entry-less map can be given, and it is never
 	// wrong because there is no entry to observe. See maps.go.
 	kindEmptyMap = kind{tag: tagEmptyMap}
-	// kindEmptySet is `%[]` before its element type is known — the sentinel
+	// kindEmptySet is `[]` before its element type is known — the sentinel
 	// kindEmptyMap is one level up. See sets.go.
 	kindEmptySet = kind{tag: tagEmptySet}
-	// kindEmptyVector is `#[]` before its element type is known. See vectors.go.
+	// kindEmptyVector is `[]` before its element type is known. See vectors.go.
 	kindEmptyVector = kind{tag: tagEmptyVector}
 )
 

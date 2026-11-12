@@ -182,11 +182,6 @@ func (s *Server) textDocumentCompletion(_ *glsp.Context, params *protocol.Comple
 		r.scope = doc.Analysis.ModuleScope
 	}
 	r.ctx = classifyCompletion(doc.Content, off)
-	if (trigger == "#" || trigger == "%") && r.ctx.kind != ctxShapeHead {
-		// Only a name right after the symbol of a literal; a `%` after an
-		// operand is the remainder operator.
-		return nil, nil
-	}
 	r.demoteMapSpreadField()
 
 	if (trigger == "{" || trigger == ",") && r.ctx.kind != ctxStructField && r.ctx.kind != ctxPatternField {
@@ -219,11 +214,20 @@ func (r *completionRequest) bareBraceOpensBlock() bool {
 }
 
 // demoteMapSpreadField makes the slot after `{..base, ` an expression
-// when base is a map: the next element is an entry's key, `key => value`,
-// not a field label.
+// when base is a map, and the first slot of a `{` where no struct is
+// expected: the next element is an entry's key, `key => value`, not a field
+// label.
 func (r *completionRequest) demoteMapSpreadField() {
 	lit := r.ctx.structLit
-	if r.ctx.kind != ctxStructField || lit == nil || lit.Spread == nil {
+	if r.ctx.kind != ctxStructField || lit == nil {
+		return
+	}
+	if lit.Spread == nil {
+		// `{co‸}` where no struct is expected is a map's first key as
+		// much as a field: with no fields to offer, offer values.
+		if lit.TypeName == nil && len(fieldsOf(r.structLitType(r.ctx.hit, 1, lit))) == 0 {
+			r.ctx.kind = ctxExpr
+		}
 		return
 	}
 	if _, isMap := analysis.ResolveTypeVar(r.exprType(lit.Spread)).(*analysis.MapType); isMap {
@@ -438,30 +442,10 @@ func (r *completionRequest) candidates() []candidate {
 		return r.importNameCandidates()
 	case ctxImplItem:
 		return r.implStubCandidates()
-	case ctxShapeHead:
-		return r.shapeHeadCandidates()
 	case ctxPathSegment:
 		return r.pathSegmentCandidates()
 	}
 	return nil
-}
-
-// shapeHeadCandidates offers the names a literal's `#` or `%` can head:
-// after `#`, structs, enums and distinct types over a vector;
-// after `%`, distinct types over a map or set. Unqualified, the modules
-// that qualify such a name are offered too.
-func (r *completionRequest) shapeHeadCandidates() []candidate {
-	sigil := r.ctx.shapeSigil
-	keep := func(sym *analysis.Symbol) bool {
-		return typeSymbol(sym) && analysis.LiteralSigil(realSymbol(sym).Type) == sigil
-	}
-	if r.ctx.typeQualifier != "" {
-		return r.moduleMemberCandidates(r.ctx.typeQualifier, keep)
-	}
-	out := r.scopeCandidates(func(sym *analysis.Symbol) bool {
-		return keep(sym) || typeQualifierModule(sym)
-	})
-	return out
 }
 
 // items filters the candidates against the typed prefix, ranks them and

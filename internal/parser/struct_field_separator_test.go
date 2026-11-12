@@ -94,12 +94,12 @@ func TestUpdates_NoCommaIsRejected(t *testing.T) {
 		{"between fields after a bare spread", "q = {a: {.., city: \"NYC\" zip: \"1\"}}\n", "line 1, col 26: expected `,` or `}` after the field `city`"},
 		{"in a Struct.update patch", "q = Struct.update(u, {address: {.., city: \"NYC\" zip: \"1\"}})\n", "line 1, col 49: expected `,` or `}` after the field `city`"},
 		{"stacked bare spread", "q = {a: {\n    ..\n    city: \"NYC\",\n}}\n", "line 3, col 5: expected `,` or `}` after `..`"},
-		{"after a map spread", "q = %{..m \"b\" => 2}\n", "line 1, col 11: expected `,` or `}` after `..m`"},
-		{"between entries after a map spread", "q = %{..m, \"a\" => 1 \"b\" => 2}\n", "line 1, col 21: expected `,` or `}` after the map entry"},
-		{"stacked map update", "q = %{\n    ..m\n    \"b\" => 2,\n}\n", "line 3, col 5: expected `,` or `}` after `..m`"},
-		{"map literal", "q = %{\"a\" => 1 \"b\" => 2}\n", "line 1, col 16: expected `,` or `}` after the map entry"},
-		{"map literal on two lines", "q = %{\n    \"a\" => 1\n    \"b\" => 2\n}\n", "line 3, col 5: expected `,` or `}` after the map entry"},
-		{"map pattern", "x = case m\n    %{\"a\" => a \"b\" => b} -> 0\nend\n", "line 2, col 16: expected `,` or `}` after the map entry"},
+		{"after a map spread", "q = {..m \"b\" => 2}\n", "line 1, col 10: expected `,` or `}` after `..m`"},
+		{"between entries after a map spread", "q = {..m, \"a\" => 1 \"b\" => 2}\n", "line 1, col 20: expected `,` or `}` after the map entry"},
+		{"stacked map update", "q = {\n    ..m\n    \"b\" => 2,\n}\n", "line 3, col 5: expected `,` or `}` after `..m`"},
+		{"map literal", "q = {\"a\" => 1 \"b\" => 2}\n", "line 1, col 15: expected `,` or `}` after the map entry"},
+		{"map literal on two lines", "q = {\n    \"a\" => 1\n    \"b\" => 2\n}\n", "line 3, col 5: expected `,` or `}` after the map entry"},
+		{"map pattern", "x = case m\n    {\"a\" => a \"b\" => b} -> 0\nend\n", "line 2, col 15: expected `,` or `}` after the map entry"},
 	} {
 		err := parseError(t, tc.src)
 		if !strings.Contains(err.Error(), tc.want) {
@@ -115,12 +115,12 @@ func TestMapEntries_CommasAreAccepted(t *testing.T) {
 		name, src string
 		entries   int
 	}{
-		{"map update", "q = %{..m, \"a\" => 1, \"b\" => 2}\n", 2},
-		{"map update with a trailing comma", "q = %{..m, \"a\" => 1,}\n", 1},
-		{"map update stacked", "q = %{\n    ..m,\n    \"a\" => 1,\n    \"b\" => 2,\n}\n", 2},
-		{"map update with a comment after the spread", "q = %{\n    ..m, // base\n    \"a\" => 1,\n}\n", 1},
-		{"map literal stacked", "q = %{\n    \"a\" => 1,\n    \"b\" => 2\n}\n", 2},
-		{"map pattern", "x = case m\n    %{\"a\" => a, \"b\" => b,} -> 0\nend\n", 2},
+		{"map update", "q = {..m, \"a\" => 1, \"b\" => 2}\n", 2},
+		{"map update with a trailing comma", "q = {..m, \"a\" => 1,}\n", 1},
+		{"map update stacked", "q = {\n    ..m,\n    \"a\" => 1,\n    \"b\" => 2,\n}\n", 2},
+		{"map update with a comment after the spread", "q = {\n    ..m, // base\n    \"a\" => 1,\n}\n", 1},
+		{"map literal stacked", "q = {\n    \"a\" => 1,\n    \"b\" => 2\n}\n", 2},
+		{"map pattern", "x = case m\n    {\"a\" => a, \"b\" => b,} -> 0\nend\n", 2},
 	} {
 		nodes := parse(t, tc.src)
 		got := -1

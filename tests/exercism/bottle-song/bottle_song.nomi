@@ -1,7 +1,7 @@
 //# The counting song "Ten Green Bottles".
 
 /// The words for zero to ten bottles, as the song sings them.
-once numbers = #[
+once numbers = Vector[
     "no",
     "one",
     "two",

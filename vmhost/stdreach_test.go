@@ -36,7 +36,7 @@ fn main()
   a = String.to_bytes("ab")
   io.print(Hashable.hash(a) == Hashable.hash(String.to_bytes("ab")))
   io.print(Hashable.hash(a) == Hashable.hash(String.to_bytes("ba")))
-  io.print(Set.size(%[a, String.to_bytes("ab")]))
+  io.print(Set.size(Set[a, String.to_bytes("ab")]))
 end
 `, "True\nFalse\n1\n"},
 		{"OffsetDateTime keys by instant", `import std::io
@@ -46,15 +46,15 @@ fn main()
   a = OffsetDateTime"2024-01-01T12:00:00+00:00"
   b = OffsetDateTime"2024-01-01T13:00:00+01:00"
   io.print(a == b)
-  io.print(Set.size(%[a, b]))
-  io.print(Map.get(%{a => 1}, b))
+  io.print(Set.size(Set[a, b]))
+  io.print(Map.get({a => 1}, b))
 end
 `, "True\n1\nSome(1)\n"},
 		{"Decimal sorts and fills a Vector", `import std::io
 
 fn main()
   io.inspect(Iter.sort([2.50d, 1.5d, 10d]))
-  io.inspect(Vector.get(#[1.5d, 2.5d], 1))
+  io.inspect(Vector.get(Vector[1.5d, 2.5d], 1))
 end
 `, "[1.5d, 2.50d, 10d]\nSome(2.5d)\n"},
 		{"Hashable.hash on a tuple is the derive mix", `import std::io
@@ -133,9 +133,9 @@ impl Equatable for Loose
 end
 
 fn main()
-  s = %[Loose{name: "x", note: "1"}, Loose{name: "x", note: "2"}, Loose{name: "y", note: "3"}]
+  s = Set[Loose{name: "x", note: "1"}, Loose{name: "x", note: "2"}, Loose{name: "y", note: "3"}]
   io.print(Set.size(s))
-  io.print(Map.get(%{Loose{name: "y", note: "a"} => 7}, Loose{name: "y", note: "b"}))
+  io.print(Map.get({Loose{name: "y", note: "a"} => 7}, Loose{name: "y", note: "b"}))
 end
 `, "2\nSome(7)\n"},
 	}

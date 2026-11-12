@@ -210,7 +210,7 @@ pub fn status(conn: Conn, migrations: List<Migration>) -> Result<Status, Error>
     recorded = if table_exists(conn, "nomi_migrations")? then
         records(conn)?
     else
-        %{}
+        {}
     end
 
     paths = fn keep: (Migration) -> Bool ->

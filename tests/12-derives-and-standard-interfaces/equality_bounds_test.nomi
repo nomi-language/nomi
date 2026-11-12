@@ -71,7 +71,7 @@ test "std functions bounded by Equatable take it"
     q = Point{x: 0, y: 0}
     assert p in [Point{x: 1, y: 2}]
     refute q in [p]
-    assert p in #[p, q]
+    assert p in Vector[p, q]
     assert List.contains([q, p], p)
     assert Iter.contains(Iter.map([p], fn v -> v), p)
     assert List.starts_with([p, q], [p])
@@ -105,7 +105,7 @@ test "a Hashable bound hashes equal values alike"
     assert digest(Shape.Circle(1)) == digest(Shape.Circle(1))
     assert digest([p]) == digest([p])
     assert digest(Some(p)) == digest(Some(Point{x: 1, y: 2}))
-    assert digest(%[p]) == digest(%[p])
+    assert digest(Set[p]) == digest(Set[p])
     assert digest((1, p)) == digest((1, p))
 end
 

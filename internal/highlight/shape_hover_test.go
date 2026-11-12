@@ -22,11 +22,11 @@ enum Room
 end
 
 fn main()
-  s = %["a"]
+  s = Set["a"]
   r: Room = .Cave
   pair = (1, "a")
   case s
-    %["a", ..rest] -> io.inspect(rest)
+    ["a", ..rest] -> io.inspect(rest)
     _ -> io.inspect((r, pair))
   end
 end

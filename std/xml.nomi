@@ -574,7 +574,7 @@ end
 //! assert encode(Element.new("a b")) == Err(Error.Invalid{message: "\"a b\" is not an XML name"})
 //
 pub fn encode(root: Element, options: WriteOptions = WriteOptions{}) -> Result<String, Error>
-    body = element_text(root, %{"xml" => xml_namespace()}, options, 0, False)?
+    body = element_text(root, {"xml" => xml_namespace()}, options, 0, False)?
 
     if options.declaration then
         Ok("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n${body}")

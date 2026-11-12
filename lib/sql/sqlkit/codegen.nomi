@@ -124,12 +124,12 @@ fn migrations_source(db: Database) -> String
 end
 
 /// The import block of a file.
-//! imports = %{"sqlkit" => %["self"], "std::sql" => %["self"], "schema" => %["User", "Order"]}
+//! imports = {"sqlkit" => Set["self"], "std::sql" => Set["self"], "schema" => Set["User", "Order"]}
 //!
 //! assert codegen.import_block(imports)
 //!     == "import\n    std::sql\n    schema.{Order, User}\n    sqlkit\nend\n"
 //!
-//! assert codegen.import_block(%{"sqlkit::inputs" => %["self"]}) == "import sqlkit::inputs\n"
+//! assert codegen.import_block({"sqlkit::inputs" => Set["self"]}) == "import sqlkit::inputs\n"
 //
 /// The imports a generated file needs are each module path with the
 /// names it imports from it, `self` for the module itself.
@@ -147,7 +147,7 @@ pub fn import_block(imports: Map<String, Set<String>>) -> String
             end
         end)
         |> Iter.map(fn path ->
-            names = Map.get(map, path) |> Maybe.with_default(%[])
+            names = Map.get(map, path) |> Maybe.with_default(Set[])
             others = names |> Iter.filter(fn n -> n != "self") |> Iter.sort()
 
             listed = if Iter.contains(names, "self") then
@@ -171,8 +171,8 @@ pub fn import_block(imports: Map<String, Set<String>>) -> String
 end
 
 fn imports_of(entries: List<(String, String)>) -> Map<String, Set<String>>
-    Iter.reduce(entries, %{}, fn acc: Map<String, Set<String>>, (path, name) ->
-        names = Map.get(acc, path) |> Maybe.with_default(%[])
+    Iter.reduce(entries, {}, fn acc: Map<String, Set<String>>, (path, name) ->
+        names = Map.get(acc, path) |> Maybe.with_default(Set[])
         Map.put(acc, path, Set.insert(names, name))
     end)
 end
@@ -580,7 +580,7 @@ once prelude: List<String> = [
 ]
 
 // std's types a query may name, and the module each is in.
-once std_types: Map<String, String> = %{
+once std_types: Map<String, String> = {
     "Date" => "std::calendar",
     "Duration" => "std::duration",
     "Instant" => "std::instant",
@@ -1857,7 +1857,7 @@ end
 /// or the table's name in the singular.
 //! db = databases.defaults("main")
 //! assert codegen.row_name(db, "users") == "User"
-//! assert codegen.row_name({..db, tables: %{"people" => "Person"}}, "people") == "Person"
+//! assert codegen.row_name({..db, tables: {"people" => "Person"}}, "people") == "Person"
 //
 pub fn row_name(db: Database, table: String) -> String
     Map.get(db.tables, table) |> Maybe.with_default(singular_pascal(table))

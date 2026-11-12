@@ -158,7 +158,7 @@ end
 // Hashable and Display only when each part does (and Comparable, for a
 // tuple), so a derive checks each part, as it checks a field of type P or
 // List<P>. A Map key or Set element needs no impl (spec §5 *Hashing and
-// keys*), so `%{p => 1}` beside the derive is no error. For Equatable and
+// keys*), so `{p => 1}` beside the derive is no error. For Equatable and
 // Hashable a part of a declared type meets the interface by its equality
 // (spec §5 *Equality bounds*), so only a P holding a function is refused.
 func TestDeriveChecksEachPartOfATupleOrAnonymousStructField(t *testing.T) {
@@ -177,7 +177,7 @@ func TestDeriveChecksEachPartOfATupleOrAnonymousStructField(t *testing.T) {
 		{"Hashable", "(Int, String)", true},
 		{"Equatable", "{a: Int, b: (String, Int)}", true},
 	} {
-		p, keys := plain, "\nfn keys(p: P) -> Map<P, Int>\n    %{p => 1}\nend\n"
+		p, keys := plain, "\nfn keys(p: P) -> Map<P, Int>\n    {p => 1}\nend\n"
 		help := "add `derive " + tc.iface + "` to `P` or write an `impl " + tc.iface + " for P` block"
 		byEquality := tc.iface == "Equatable" || tc.iface == "Hashable"
 		if byEquality && !tc.ok {

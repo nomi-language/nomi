@@ -116,7 +116,7 @@ end
 func TestIRIterBody_NestedMapSourceRuns(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
-    io.inspect(Iter.to_list(Iter.map(%{1 => %{2 => 3}}, fn p -> p.first + 1)))
+    io.inspect(Iter.to_list(Iter.map({1 => {2 => 3}}, fn p -> p.first + 1)))
 end
 `, "[2]\n")
 }

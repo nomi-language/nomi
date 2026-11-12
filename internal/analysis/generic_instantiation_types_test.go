@@ -196,7 +196,7 @@ end`
 func TestExprTypes_GenericOwnerCallsAndPartialApplication(t *testing.T) {
 	src := `fn demo() -> Int
   xs = List.concat([1], [2])
-  m = Map.put(%{}, "k", 1)
+  m = Map.put({}, "k", 1)
   ys = [3] |> List.concat(xs)
   f = &Iter.map(xs, &1)
   zs = f(fn x -> Int.to_string(x)) |> Iter.to_list()

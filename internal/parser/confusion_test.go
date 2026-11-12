@@ -30,9 +30,9 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 		{"switch", "fn main()\n    x = 1\n    switch x\n        _ -> dbg 2\n    end\nend\n", "not `switch`", "fn main()\n    x = 1\n    case x\n        _ -> dbg 2\n    end\nend\n"},
 		{"%Point{", "fn main()\n    p = %Point{x: 1}\nend\n", "write `Point{...}`", "fn main()\n    p = Point{x: 1}\nend\n"},
 		{".{x: 1}", "fn main()\n    p = .{x: 1}\nend\n", "with its brace alone", "fn main()\n    p = {x: 1}\nend\n"},
-		{"%{x: 1}", "fn main()\n    p = %{x: 1}\nend\n", "`key => value`", "fn main()\n    p = {x: 1}\nend\n"},
-		{`{"k": 1}`, "fn main()\n    m = {\"a\": 1, \"b\": [2]}\nend\n", "a map literal is", "fn main()\n    m = %{\"a\" => 1, \"b\" => [2]}\nend\n"},
-		{"Map{", "fn main()\n    m = Map{\"a\" => 1}\nend\n", "a map literal is", "fn main()\n    m = %{\"a\" => 1}\nend\n"},
+		{"%{x: 1}", "fn main()\n    p = %{x: 1}\nend\n", "`{x: 1}` for a struct", "fn main()\n    p = {x: 1}\nend\n"},
+		{`{"k": 1}`, "fn main()\n    m = {\"a\": 1, \"b\": [2]}\nend\n", "a map literal is", "fn main()\n    m = {\"a\" => 1, \"b\" => [2]}\nend\n"},
+
 		{"#(a, b)", "fn main()\n    t = #(1, 2)\nend\n", "a tuple is written without `#`", "fn main()\n    t = (1, 2)\nend\n"},
 		{"#(a, b) =", "fn main()\n    #(a, b) = (1, 2)\nend\n", "a tuple is written without `#`", "fn main()\n    (a, b) = (1, 2)\nend\n"},
 		{"#(a, b) ->", "fn main()\n    x = case (1, 2)\n        #(a, _) -> a\n    end\nend\n", "a tuple is written without `#`", "fn main()\n    x = case (1, 2)\n        (a, _) -> a\n    end\nend\n"},
@@ -82,7 +82,7 @@ func TestConfusion_BraceListNamesTupleAndSet(t *testing.T) {
 	if err == nil || !errors.As(err, &pe) {
 		t.Fatalf("Parse: %v, want a ParseError", err)
 	}
-	if !strings.Contains(pe.Message, "`(a, b)`") || !strings.Contains(pe.Message, "`%[a, b]`") || pe.Fix != nil {
+	if !strings.Contains(pe.Message, "`(a, b)`") || !strings.Contains(pe.Message, "`Set[a, b]`") || pe.Fix != nil {
 		t.Fatalf("error = %q, fix %+v; want both spellings and no fix", pe.Message, pe.Fix)
 	}
 }
@@ -96,7 +96,7 @@ func TestConfusion_NomisOwnFormsStillParse(t *testing.T) {
 		"fn main()\n    x: Int = 1\n    dbg x\nend\n",
 		"fn main()\n    p = geo.Point{x: 1}\nend\n",
 		"fn main()\n    b = begin\n        x: Int = 1\n        x\n    end\nend\n",
-		"fn main()\n    m = %{\"a\" => 1}\n    t = (1, 2)\n    g = (1)\nend\n",
+		"fn main()\n    m = {\"a\" => 1}\n    t = (1, 2)\n    g = (1)\nend\n",
 		"fn f(g: (Int, String) -> Int) -> Int\n    1\nend\n",
 	} {
 		if _, err := Parse(lexer.Lex(src)); err != nil {

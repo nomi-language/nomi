@@ -35,8 +35,8 @@ func TestFormat_ParenthesisedPunFieldIsPunnedAtOnce(t *testing.T) {
 		},
 		{
 			name: "map entry keeps the key and value",
-			src:  "fn f(t: Int)\n    %{t => (t)}\nend\n",
-			want: "fn f(t: Int)\n    %{t => t}\nend\n",
+			src:  "fn f(t: Int)\n    {t => (t)}\nend\n",
+			want: "fn f(t: Int)\n    {t => t}\nend\n",
 		},
 		{
 			name: "struct pattern",

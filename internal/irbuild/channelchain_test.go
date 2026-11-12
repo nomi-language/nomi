@@ -90,16 +90,16 @@ end
 
 fn size(m: M) -> Int
     Channel.select([
-        Arm.receive(m.state.receiver, fn s -> Maybe.with_default(s, %{}) |> Map.size()),
+        Arm.receive(m.state.receiver, fn s -> Maybe.with_default(s, {}) |> Map.size()),
     ])
 end
 
 fn main()
     m = M{state: Channel.buffered(1)}
-    _ = Sender.send(m.state.sender, %{"a" => 1})
+    _ = Sender.send(m.state.sender, {"a" => 1})
     got = Receiver.receive(m.state.receiver)
-    io.print("received ${got == Some(%{"a" => 1})}")
-    _ = Sender.send(m.state.sender, %{"b" => 2, "c" => 3})
+    io.print("received ${got == Some({"a" => 1})}")
+    _ = Sender.send(m.state.sender, {"b" => 2, "c" => 3})
     io.print("selected ${size(m)}")
     ch = Channel.buffered<List<Int>>(1)
     h = Halves{out: ch.sender, inbound: ch.receiver}

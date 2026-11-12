@@ -310,14 +310,6 @@ func (s *concurrentScope) walkBody(owner *Symbol, n ast.Node, inConcurrent int) 
 	case *ast.Break:
 		s.walkBody(owner, node.Value, inConcurrent)
 	case *ast.ListLit:
-		for _, item := range node.Items {
-			s.walkBody(owner, item, inConcurrent)
-		}
-	case *ast.VectorLit:
-		for _, item := range node.Operands() {
-			s.walkBody(owner, item, inConcurrent)
-		}
-	case *ast.SetLit:
 		for _, item := range node.Operands() {
 			s.walkBody(owner, item, inConcurrent)
 		}
@@ -624,14 +616,6 @@ func (s *concurrentScope) classifyOwners(nodes []ast.Node) map[*Symbol]bool {
 		case *ast.Break:
 			walk(node.Value, enclosing, inConcurrent)
 		case *ast.ListLit:
-			for _, item := range node.Items {
-				walk(item, enclosing, inConcurrent)
-			}
-		case *ast.VectorLit:
-			for _, item := range node.Operands() {
-				walk(item, enclosing, inConcurrent)
-			}
-		case *ast.SetLit:
 			for _, item := range node.Operands() {
 				walk(item, enclosing, inConcurrent)
 			}

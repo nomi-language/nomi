@@ -61,12 +61,12 @@ end
 func TestIRListEquality_VectorsAndMapsCompareStructurally(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 fn main()
- io.print(#[1, 2] == #[1, 2])
- io.print(#[1, 2] != #[2, 1])
- io.print(Vector.equal(#[0.0 / 0.0], #[0.0 / 0.0]))
- io.print(%{"a" => 1, "b" => 2} == %{"b" => 2, "a" => 1})
- io.print(%{"a" => 1} != %{"a" => 2})
- io.print(Map.equal(%{1 => "x"}, %{1 => "x"}))
+ io.print(Vector[1, 2] == Vector[1, 2])
+ io.print(Vector[1, 2] != Vector[2, 1])
+ io.print(Vector.equal(Vector[0.0 / 0.0], Vector[0.0 / 0.0]))
+ io.print({"a" => 1, "b" => 2} == {"b" => 2, "a" => 1})
+ io.print({"a" => 1} != {"a" => 2})
+ io.print(Map.equal({1 => "x"}, {1 => "x"}))
 end
 `, "True\nTrue\nTrue\nTrue\nTrue\nTrue\n")
 }

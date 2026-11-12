@@ -28,12 +28,6 @@ func TestConfusion_CheckerNamesNomisSpelling(t *testing.T) {
 			"Nomi has no null", "fn f() -> Maybe<Int>\n  x: Maybe<Int> = None\n  x\nend\n"},
 		{"true", "fn f() -> Bool\n  x: Bool = true\n  x\nend\n",
 			"the Bool literal is 'True'", "fn f() -> Bool\n  x: Bool = True\n  x\nend\n"},
-		{"list for a vector", "fn f() -> Vector<Int>\n  v: Vector<Int> = [1, 2]\n  v\nend\n",
-			"a vector literal is `#[...]`", "fn f() -> Vector<Int>\n  v: Vector<Int> = #[1, 2]\n  v\nend\n"},
-		{"list for a set", "fn f() -> Set<Int>\n  s: Set<Int> = [1, 2]\n  s\nend\n",
-			"a set literal is `%[...]`", "fn f() -> Set<Int>\n  s: Set<Int> = %[1, 2]\n  s\nend\n"},
-		{"Vector[", "fn f() -> Vector<Int>\n  v = Vector[1, 2]\n  v\nend\n",
-			"`#[...]`", "fn f() -> Vector<Int>\n  v = #[1, 2]\n  v\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(tc.src)

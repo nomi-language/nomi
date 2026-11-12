@@ -313,13 +313,13 @@ end`},
     subtests 1..3, n
         assert n > 0
     end
-    subtests %[1, 2], n
+    subtests Set[1, 2], n
         assert n > 0
     end
-    subtests #[1, 2], n
+    subtests Vector[1, 2], n
         assert n > 0
     end
-    subtests %{"a" => 1}, (k, v)
+    subtests {"a" => 1}, (k, v)
         assert k == "a" and v == 1
     end
     subtests [1, 2] |> Iter.map(fn n -> n * 2), n

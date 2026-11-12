@@ -7,8 +7,8 @@ import (
 // A generic struct's field read runs beside a struct whose field holds a
 // Map of function values.
 func TestIRGenericStruct_BesideAFunctionMapFieldRuns(t *testing.T) {
-	verifyLambdaProgram(t, "import std::io\nstruct Box<T>\n    value: T\nend\nstruct Point\n    x: Int\nend\nstruct Outer\n    p: List<Point>\n f: Map<String, (Int) -> Int>\nend\nfn main()\n    box = Box{value: 42}\n    io.print(box.value)\n    io.inspect(Outer{p: [Point{x: 2}], f: %{}})\nend\n",
-		"42\nOuter{p: [Point{x: 2}], f: %{}}\n")
+	verifyLambdaProgram(t, "import std::io\nstruct Box<T>\n    value: T\nend\nstruct Point\n    x: Int\nend\nstruct Outer\n    p: List<Point>\n f: Map<String, (Int) -> Int>\nend\nfn main()\n    box = Box{value: 42}\n    io.print(box.value)\n    io.inspect(Outer{p: [Point{x: 2}], f: {}})\nend\n",
+		"42\nOuter{p: [Point{x: 2}], f: {}}\n")
 }
 
 func TestIRGenericStruct_CompletePrograms(t *testing.T) {

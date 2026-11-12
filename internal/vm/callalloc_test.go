@@ -96,7 +96,7 @@ fn spin(n: Int, v: Vector<Int>, acc: Int) -> Int
 end
 
 fn main()
-  spin(%d, #[1, 2, 3], 0) |> io.print()
+  spin(%d, Vector[1, 2, 3], 0) |> io.print()
 end
 `
 
@@ -108,7 +108,7 @@ fn spin(n: Int, v: Vector<Int>, acc: Int) -> Int
 end
 
 fn main()
-  spin(%d, #[1, 2, 3], 0) |> io.print()
+  spin(%d, Vector[1, 2, 3], 0) |> io.print()
 end
 `
 

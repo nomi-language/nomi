@@ -65,7 +65,7 @@ end
 
 fn kvs(m: Map<String, Kvs>) -> Int
     case m
-        %{"k" => %Kvs{"a" => v}} -> v
+        {"k" => Kvs{"a" => v}} -> v
         _ -> 0
     end
 end
@@ -104,8 +104,8 @@ end
 test "list and map distinct sub-patterns"
     assert top(Stack([4, 5])) == 4
     assert top(Stack([])) == -1
-    assert kvs(%{"k" => Kvs(%{"a" => 6})}) == 6
-    assert kvs(%{"k" => Kvs(%{"b" => 6})}) == 0
+    assert kvs({"k" => Kvs({"a" => 6})}) == 6
+    assert kvs({"k" => Kvs({"b" => 6})}) == 0
     assert record_stack({r: 1, q: Stack([8])}) == 8
     assert record_stack({r: 1, q: Stack([])}) == 0
 end

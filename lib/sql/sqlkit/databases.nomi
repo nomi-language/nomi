@@ -77,7 +77,7 @@ derive Equatable for Database
 //!         queries: "sql",
 //!         out: ".",
 //!         schema: "schema",
-//!         tables: %{"people" => "Person"},
+//!         tables: {"people" => "Person"},
 //!     },
 //! ]
 //!
@@ -86,7 +86,7 @@ derive Equatable for Database
 pub fn read(config: Json) -> List<Database>
     tables = case field(config, "database")
         Some(Json.Obj(tables)) -> tables
-        _ -> %{}
+        _ -> {}
     end
 
     if Map.size(tables) == 0 then return [defaults("main")]
@@ -139,7 +139,7 @@ end
 pub fn problems(config: Json) -> List<String>
     tables = case field(config, "database")
         Some(Json.Obj(tables)) -> tables
-        _ -> %{}
+        _ -> {}
     end
 
     tables
@@ -173,7 +173,7 @@ pub fn defaults(name: String) -> Database
         queries: "db/queries",
         out: ".",
         schema: "schema",
-        tables: %{},
+        tables: {},
     }
 end
 
@@ -228,6 +228,6 @@ fn text_map(json: Json, key: String) -> Map<String, String>
             |> Iter.to_map()
 
         _ ->
-            %{}
+            {}
     end
 end

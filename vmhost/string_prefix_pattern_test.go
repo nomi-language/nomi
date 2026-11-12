@@ -69,7 +69,7 @@ end
 
 fn map_value(m: Map<String, String>) -> String
   case m
-    %{"auth" => "Bearer " + token} -> "token ${token}"
+    {"auth" => "Bearer " + token} -> "token ${token}"
     _ -> "map miss"
   end
 end
@@ -120,8 +120,8 @@ fn main()
   io.print(payload(None))
   io.print(tuple(("k:id", 3)))
   io.print(tuple(("id", 3)))
-  io.print(map_value(%{"auth" => "Bearer abc"}))
-  io.print(map_value(%{"auth" => "Basic abc"}))
+  io.print(map_value({"auth" => "Bearer abc"}))
+  io.print(map_value({"auth" => "Basic abc"}))
   io.print(field(Req{path: "/v1/items", n: 2}))
   io.print(field(Req{path: "/v2/items", n: 2}))
   io.print(list_head(["-v", "a", "b"]))
