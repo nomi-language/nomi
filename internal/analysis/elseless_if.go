@@ -223,6 +223,75 @@ func (c *checker) dropValueFix(links []*ast.If, link *ast.If, at ast.Node) *pars
 	}}}
 }
 
+// noteRedundantElseNone records n, an `if` with an `else` whose `then`
+// branch has type thenTy, when its `else` branch is the prelude's `None`
+// alone and thenTy is a Maybe: an `if` without that `else` is the same
+// Maybe, `None` when its branch does not run (FileAnalysis.RedundantElseNones).
+// thenTy is read before the branches unify, so a `then` branch that leaves,
+// or whose type only the `None` makes a Maybe, is not recorded: there the
+// `else None` gives the `if` its type.
+func (c *checker) noteRedundantElseNone(n *ast.If, thenTy Type) {
+	els, ok := n.Else.(*ast.Block)
+	if !ok || len(els.Stmts) != 1 || maybePayload(thenTy) == nil || !c.isPreludeNone(els.Stmts[0]) {
+		return
+	}
+	if c.fa.RedundantElseNones == nil {
+		c.fa.RedundantElseNones = map[*ast.If]bool{}
+	}
+	c.fa.RedundantElseNones[n] = true
+}
+
+// isPreludeNone reports whether n is the prelude's `None` and nothing
+// else: written bare, as `.None` or as `Maybe.None`, its name resolved to a
+// variant named None and its value the prelude's Maybe. A user enum's own
+// `None` variant has that enum's type.
+func (c *checker) isPreludeNone(n ast.Node) bool {
+	if es, ok := n.(*ast.ExprStmt); ok {
+		n = es.Expr
+	}
+	var at Pos
+	switch e := n.(type) {
+	case *ast.TypeIdent:
+		if e.Name != "None" {
+			return false
+		}
+		at = Pos{Line: e.Line, Col: e.Col}
+	case *ast.Ident:
+		if e.Name != "None" {
+			return false
+		}
+		at = Pos{Line: e.Line, Col: e.Col}
+	case *ast.DotVariant:
+		if e.Name != "None" {
+			return false
+		}
+		at = Pos{Line: e.Line, Col: e.Col + 1}
+	case *ast.FieldAccess:
+		if e.Field == nil || e.Field.Name != "None" || !isBareName(e.Object, "Maybe") {
+			return false
+		}
+		at = Pos{Line: e.Field.Line, Col: e.Field.Col}
+	default:
+		return false
+	}
+	if sym := c.fa.References[at]; sym == nil || sym.Name != "None" {
+		return false
+	}
+	et, ok := resolveTypeVar(c.fa.ExprTypes[n]).(*EnumType)
+	return ok && et.Name == "Maybe" && (et.Origin == "std/maybe" || et.Origin == "") && isMaybeEnum(et)
+}
+
+// isBareName reports whether n is name written bare, as a value or a type.
+func isBareName(n ast.Node, name string) bool {
+	switch n := n.(type) {
+	case *ast.TypeIdent:
+		return n.Name == name
+	case *ast.Ident:
+		return n.Name == name
+	}
+	return false
+}
+
 // maybePayload is T when t is `Maybe<T>`, or nil.
 func maybePayload(t Type) Type {
 	et, ok := resolveTypeVar(t).(*EnumType)

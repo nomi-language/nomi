@@ -12,7 +12,7 @@ import (
 func runFixAll(t *testing.T, src string) (string, bool) {
 	t.Helper()
 	content, nodes, fa, _ := codeActionFixture(t, src)
-	a := buildFixAllImportsAction(content, nodes, fa, "file:///t.nomi")
+	a := buildFixAllAction(content, nodes, fa, "file:///t.nomi")
 	if a == nil {
 		return content, false
 	}

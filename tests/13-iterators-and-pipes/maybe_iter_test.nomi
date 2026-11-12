@@ -4,7 +4,7 @@ struct Part
 end
 
 fn half(n: Int) -> Maybe<Int>
-    if n % 2 == 0 then Some(n / 2) else None
+    if n % 2 == 0 then Some(n / 2)
 end
 
 fn total(xs: Iter<Int>) -> Int

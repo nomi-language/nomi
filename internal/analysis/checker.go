@@ -13899,6 +13899,8 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		elseTy = c.checkNodeExpecting(n.Else, elseWant)
 	}
 
+	c.noteRedundantElseNone(n, thenTy)
+
 	// If one branch diverges (Infallible), use the other branch's type.
 	if thenTy == TypeInfallible {
 		c.settleTodo(n.Then, elseTy)

@@ -469,6 +469,15 @@
 // lowered against Unit (unitElselessSig): an arm ending in an `assert` or
 // a `dbg` runs it and writes Unit.
 //
+// The other way round, an `if` (or the last link of a chain) whose `else`
+// branch is the prelude's `None` alone, and whose `then` branch is a Maybe
+// before the branches unify, is recorded in FileAnalysis.RedundantElseNones
+// (noteRedundantElseNone): without the `else` it has the same type and
+// value. `None` counts by its resolved reference and type, bare, `.None`
+// or `Maybe.None`, so a user enum's `None` never does. The language server
+// shows a hint whose fix leaves the `else None` out (internal/lsp,
+// else_none.go); `nomi check` reports nothing.
+//
 // `nomi fmt` strips a tail `return value` only where the value is the
 // body's: a branch of an `if` with no final `else` keeps its value returns,
 // since without them the `if` has a value only when the branches are a

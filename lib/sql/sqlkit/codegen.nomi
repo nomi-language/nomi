@@ -1096,8 +1096,6 @@ fn nullability_problem(q: Query, shape: Shape, row: String, field: Field) -> May
                 ],
             )
         )
-    else
-        None
     end
 end
 
@@ -1253,11 +1251,7 @@ fn fields_of(
         (fields, imports, problems, seen) = acc
 
         at = fn message: String, hints: List<String> ->
-            item = if one_item_per_column then
-                Vector.get(items, position)
-            else
-                None
-            end
+            item = if one_item_per_column then Vector.get(items, position)
 
             case item |> Maybe.flat_map(Iter.first)
                 Some(t) -> at_token(q, t, message, hints)
@@ -1382,11 +1376,7 @@ fn enum_of(s: Schema, column: Column) -> Maybe<String>
 
     described.column(s.tables, column.table, column.column)
     |> Maybe.flat_map(fn c ->
-        if is_enum_column(c) then
-            Some(enum_name(row_of(s, column.table), column.column))
-        else
-            None
-        end
+        if is_enum_column(c) then Some(enum_name(row_of(s, column.table), column.column))
     end)
 end
 

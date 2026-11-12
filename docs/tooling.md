@@ -1508,6 +1508,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
   - name a struct literal's values written without field names, in declaration order;
   - wrap the branch of an `if` without `else` in `Some(...)` when the branch is neither `Unit` nor a `Maybe`, or write `_ = ` before it where a statement drops the `if`'s value;
   - write missing functions, fields and `case` arms, each filled with `todo`, so the result checks.
+  - leave out an `else None` whose `if` is a `Maybe` without it, which the server reports as a hint: an `if` without `else` is `None` when no branch runs. Fix-all leaves out every one.
   - write a type parameter used once as a parameter's type, under one bound, as an interface value (`fn label<T>(value: T) where T: Named` becomes `fn label(value: Named)`), which the server reports as a hint.
 
   Its refactors include "Remove type annotation" on a field or parameter whose default already has the written type (`limit: Int = 10` becomes `limit = 10`), and "Add type annotation", which writes the type a default gives (`limit = 10` becomes `limit: Int = 10`). Neither is offered as a fix or run by fix-all.

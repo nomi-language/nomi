@@ -121,7 +121,7 @@ impl Int
     //! assert Int.to_positive(-3) == None
     //
     pub fn to_positive(n: Int) -> Maybe<PositiveInt>
-        if n > 0 then Some(PositiveInt(n)) else None
+        if n > 0 then Some(PositiveInt(n))
     end
 
     /// Converts an Int to the nearest Float, ties to even. Total. Precision

@@ -1952,7 +1952,7 @@ unreachable outside it for construction, matching and payload access alike.
 pub opaque type PositiveInt Int
 
 pub fn positive(n: Int) -> Maybe<PositiveInt>
-    if n > 0 then Some(PositiveInt(n)) else None
+    if n > 0 then Some(PositiveInt(n))
 end
 
 pub fn to_int(PositiveInt(n)) -> Int

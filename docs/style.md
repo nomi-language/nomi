@@ -1067,7 +1067,14 @@ not `${if unread > 0 then ... else Html.empty()}` or `else ""`. To
 leave a whole attribute out, give it an unquoted value:
 `class=${if active then Some("active")}`. Where the value is used
 as itself, keep the `else`: `if c then x else y`, not an `if` without
-`else` followed by `Maybe.with_default(y)`.
+`else` followed by `Maybe.with_default(y)`. Where the `else` would be
+`None`, leave it out:
+
+```nomi
+discount = if total > 100 then Some(total / 10)
+```
+
+not `if total > 100 then Some(total / 10) else None`.
 
 ### 28. Negate with `!=`, `refute` and `Iter.reject` before `not`
 

@@ -202,7 +202,7 @@ impl Maybe<T>
     //! // An infinite source ends: collect stops pulling at the first None.
     //! stopped =
     //!     Range.naturals()
-    //!     |> Iter.map(fn n -> if n < 3 then Maybe.Some(n) else Maybe.None)
+    //!     |> Iter.map(fn n -> if n < 3 then Maybe.Some(n))
     //!     |> Maybe.collect()
     //!
     //! assert stopped == Maybe.None

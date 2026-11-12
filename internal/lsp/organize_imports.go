@@ -46,7 +46,7 @@ func buildOrganizeImportsAction(content string, nodes []ast.Node, fa *analysis.F
 	return importRewriteAction("Organize imports", protocol.CodeActionKindSourceOrganizeImports, uri, edit)
 }
 
-// buildFixAllImportsAction returns a `source.fixAll` code action that removes
+// buildFixAllAction returns a `source.fixAll` code action that removes
 // unused imports AND adds every missing qualified import (`io.inspect` with no
 // `std/io`) in one pass, then canonicalizes — the symmetric, goimports-style
 // companion to organize. It is the action to wire to run on save: because both
@@ -62,14 +62,22 @@ func buildOrganizeImportsAction(content string, nodes []ast.Node, fa *analysis.F
 //
 // It also rewrites every path at a use that an import binds under another
 // name (analysis.PathAtUseCode): `db::posts.find` after `import db::posts`
-// becomes `posts.find`. Those edits are in bodies, below the import region.
-func buildFixAllImportsAction(content string, nodes []ast.Node, fa *analysis.FileAnalysis, uri string) *protocol.CodeAction {
+// becomes `posts.find`, and leaves out every redundant `else None`
+// (else_none.go). Those edits are in bodies, below the import region. All
+// are one action, so a client applies them to the text they were computed
+// from.
+func buildFixAllAction(content string, nodes []ast.Node, fa *analysis.FileAnalysis, uri string) *protocol.CodeAction {
 	paths := pathAtUseEdits(content, fa)
 	edit, ok := importFixEdit(content, nodes, fa, true)
+	taken := paths
+	if ok {
+		taken = append([]protocol.TextEdit{edit}, paths...)
+	}
+	paths = append(paths, elseNoneEdits(content, nodes, fa, taken)...)
 	if !ok && len(paths) == 0 {
 		return nil
 	}
-	a := importRewriteAction("Fix all imports (remove unused, add missing)", codeActionKindSourceFixAll, uri, edit)
+	a := importRewriteAction("Fix all (imports, paths, `else None`)", codeActionKindSourceFixAll, uri, edit)
 	edits := paths
 	if ok {
 		edits = append([]protocol.TextEdit{edit}, paths...)

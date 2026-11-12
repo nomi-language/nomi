@@ -302,7 +302,7 @@ end
 
 impl OptionalAttribute for Bool
     fn attribute(value: Bool) -> Maybe<String>
-        if value then Some("") else None
+        if value then Some("")
     end
 end
 
