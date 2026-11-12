@@ -111,7 +111,9 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 	case analysis.DisplayImpl:
 		return bl.displayImpl(at, src, k)
 	}
-	return ir.NoTemp, false
+	// holeDisplay and displayParts resolve DisplayTypeParam to the
+	// instance's rendering before it reaches here.
+	panic("irbuild: a hole rendering of an unresolved form")
 }
 
 // irEmptyDisplayKind is an empty collection literal's kind, `[]`, `{}`,
