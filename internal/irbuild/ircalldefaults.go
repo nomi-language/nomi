@@ -60,7 +60,9 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 			} else {
 				src, k, _, ok = bl.lowerWant(p.Default, sig.params[i])
 			}
-			if !ok || k != sig.params[i] || !irCallOperandKind(k) {
+			// k is a lowered value's kind (lowerExact holds it to the value
+			// domain) equal to a parameter's, which no untyped literal is.
+			if !ok || k != sig.params[i] {
 				return false
 			}
 			args[i] = src

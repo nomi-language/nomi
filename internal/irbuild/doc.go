@@ -188,13 +188,24 @@
 // HoleDisplays; analysis package doc, "Elaboration"), and a graph that
 // does not lint (irRequireLint, irScalarLower's rule).
 //
-// The builder does not hold every kind to the value domain where it
-// enters: a signature refuses only a parameter or result of no kind
-// (kindInvalid), and an erased generic's shell takes parameters of a type
-// parameter's kind. So the domain guards downstream (irCallableValueKind
-// and its narrower relatives over an operand's kind) stay declines. Over
-// the corpus and the stdlib's cases no lowered value has a kind outside
-// irCallOperandKind.
+// The value domain (irValueDomainKind) is the kinds a lowered value may
+// have: a call operand (irCallOperandKind), a bare `None` before coerce
+// discharges it, or the diverged marker of a region every arm of which
+// leaves. The builder holds kinds to it where they enter a body: a
+// declared function's or an instance's signature (signature,
+// resolveMonoInstance) is unlowerable with a parameter or result outside
+// it, funcDecl refuses one by name, irFuncShellAt builds no shell for one,
+// and lowerExact declines a lowered value outside it (inValueDomain). The
+// one exception is a kind that mentions a bound-free type parameter, which
+// only that generic declaration's own signature and shell hold. A guard
+// downstream that asks only this of an operand, or of a parameter or result
+// of a held signature, is gone. The domain guards that remain ask more:
+// a kind the checker's types project to (project, typeOf), which no entry
+// holds; a kind built from operands (a pair, a chunk, a map); or a
+// predicate narrower than the domain (irRetainedTupleKind,
+// irListTransportKind, irRetainedSetKind). A std marker and an Iter are in
+// the domain and fail several of those, and those declines are reachable
+// gaps (vmhost's knownLoweringGaps).
 //
 // A test about how a blocked program is reported blocks on a planted
 // decline, a call to `planted_decline` that [PlantDeclineForTest] makes the

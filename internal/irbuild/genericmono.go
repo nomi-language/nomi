@@ -367,6 +367,11 @@ func (g *gen) resolveMonoInstance(tpl *monoTemplate, args []kind, name string) (
 		}
 	}
 	g.popMonoSubst()
+	// The value domain's entry for an instance's signature, as signature
+	// holds a declared one.
+	if !bad && !sig.inValueDomain() {
+		bad = true
+	}
 
 	if bad {
 		// The instantiation is not representable. Refused at the CALL, because

@@ -352,6 +352,9 @@ func (bl *irScalarBuilder) lowerExact(n ast.Node) (ir.Temp, kind, bool, bool) {
 			t, k, m, ok = bl.lowerNode(n)
 		}
 	}
+	if ok && !bl.inValueDomain(k) {
+		ok = false
+	}
 	if ok && bl.g.dc.failures != bl.g.dc.frames[len(bl.g.dc.frames)-1] {
 		// Something inside n declined, and n answered anyway by another
 		// route: the declined operand's IR is still in n's blocks.

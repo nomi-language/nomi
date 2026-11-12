@@ -732,7 +732,7 @@ func irRetainedSeqKind(k kind) bool {
 // symbol is shared with direct calls and bodies.
 func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if bl.g.onces[t.Name] != nil {
+	if bl.g.onces[t.Name] != nil && !bl.g.blockImported(t) {
 		return no()
 	}
 	if v, k, mobile, ok, handled := bl.stdOwnFuncRef(t, true); handled {
@@ -743,6 +743,10 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 		return bl.callFuncValue(t, t.Name)
 	}
 	sig := bl.g.funcs[t.Name]
+	if sig != nil && bl.g.blockImported(t) {
+		// A block `import` shadows the module's function of the name.
+		sig = nil
+	}
 	if sig == nil && bl.g.files != nil {
 		// `ident` after `import span.{ident}`.
 		if site, ok := bl.g.files.lookupBare(bl.g.srcFA(), t); ok && site.fn != nil && site.unit != bl.g.fileUnit {

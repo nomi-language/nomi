@@ -925,6 +925,52 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 // operand (`apply(f, unit_value())`) is a value with no storage.
 func irCallOperandKind(k kind) bool { return k == kindUnit || irCallableValueKind(k) }
 
+// irValueDomainKind is the kind a lowered value may have: a call operand
+// (irCallOperandKind, which admits the empty literals `[]` and `{}` and
+// Infallible), a bare `None` before coerce discharges it, or the diverged
+// marker of a region every arm of which leaves. The builder holds every
+// kind to it where the kind enters a body (irbuild package doc,
+// "Declines"). The one exception is a kind that mentions a bound-free type
+// parameter, which only that generic declaration's own signature and shell
+// hold (irMentionsTypeParam).
+func irValueDomainKind(k kind) bool {
+	return irCallOperandKind(k) || k.tag == tagBareNone || k == kindDiverged
+}
+
+// inValueDomain is the value domain's entry for lowered values: every
+// operand a construct reads was lowered by lowerExact, which declines a value
+// whose kind is outside irValueDomainKind here, before any construct sees it.
+func (bl *irScalarBuilder) inValueDomain(k kind) bool {
+	if irValueDomainKind(k) || irMentionsTypeParam(k) {
+		return true
+	}
+	bl.g.dc.note("a value of a kind outside the value domain: " + k.nomi())
+	return false
+}
+
+// irMentionsTypeParam reports whether k is, or holds at any depth, a
+// bound-free type parameter's kind (tagTypeParam).
+func irMentionsTypeParam(k kind) bool {
+	if k.tag == tagTypeParam {
+		return true
+	}
+	if k.comp != nil {
+		for _, p := range k.comp.parts {
+			if irMentionsTypeParam(p) {
+				return true
+			}
+		}
+	}
+	if k.tag == tagNamed && k.def != nil {
+		for _, a := range k.def.preludeArgs {
+			if irMentionsTypeParam(a) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // stdIntrinsicOwner names the stdlib type whose calls an intrinsic arm of
 // call lowers (`Task`, `Channel`, `Sender`, `Receiver`, `Supervisor`) when
 // the callee's owner resolves to that type's std declaration: bare, as an
@@ -1186,7 +1232,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if l, bound := bl.g.lookup(id.Name); bound && (l.k.tag == tagFunc || irCallableDistinct(l.k)) {
 			return bl.indirectCall(t)
 		}
-		if _, bound := bl.g.lookup(id.Name); !bound && !hasNamed {
+		if _, bound := bl.g.lookup(id.Name); !bound && !hasNamed && !bl.g.blockImported(id) {
 			// `add_op(1)` over `once add_op: (Int) -> Int`: a call through
 			// the function value the cell holds. A local of the name was
 			// tried above, so this is the file's `once`.
@@ -1267,12 +1313,16 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// `import std::calendar.Date.parse` puts a stdlib type's method in this
 	// file's scope; the bare call reaches the same route the qualified
 	// spelling reaches.
-	if _, local := bl.g.funcs[callee.Name]; !local && !hasNamed {
+	sig := bl.g.funcs[callee.Name]
+	if sig != nil && bl.g.blockImported(callee) {
+		// A block `import` shadows the module's function of the name.
+		sig = nil
+	}
+	if sig == nil && !hasNamed {
 		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t, callee); handled {
 			return v, k, mobile, ok
 		}
 	}
-	sig := bl.g.funcs[callee.Name]
 	if sig == nil && !hasNamed {
 		if key, output := stdBareOutputKey(bl.g.srcFA(), callee); output || bl.inStdIO() && bl.ownOutputKey(callee, &key) {
 			// `import std::io.print` then `print(x)`: io.print itself.
@@ -1341,10 +1391,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// assertion on its result, which this producer does not build.
 		return no()
 	}
-	if !irCallableValueKind(sig.result) && sig.result != kindUnit {
-		// The result domain is the operand domain. See irCallOperandKind.
-		return no()
-	}
+	// A lowerable signature's result is in the value domain (signature,
+	// resolveMonoInstance), so it is an operand.
 	signalling, ok := bl.iterSensitiveCall(t, sig.decl, callee.Name)
 	if !ok {
 		return no()

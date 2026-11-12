@@ -261,11 +261,12 @@ func TestIRNestedPattern_SpawnOverACalledSupervisor(t *testing.T) {
 }
 
 // Shapes left native: an enum whose channel field carries the enum itself,
-// directly or inside a composite, which the channel-field rule declines
-// rather than recursing into. It keeps the walk's Sources.
+// directly or inside a composite. Its channel's kind is outside the value
+// domain, so a function taking one is refused at its signature (the value
+// domain's entry, irValueDomainKind) and never retained.
 func TestIRNestedPattern_BoundariesPreserveFallback(t *testing.T) {
 	for _, tc := range []struct{ name, fn, why, src string }{
-		{"self-carrying channel", "pick", "an ident kind outside the domain: Channel<Request>", `import std::channels.{Channel, Receiver}
+		{"self-carrying channel", "pick", "parameter kind outside the value domain", `import std::channels.{Channel, Receiver}
 
 enum Request
   Ask {reply: Channel<Request>}
@@ -284,7 +285,7 @@ fn main()
     _ = pick(Channel.buffered<Request>(1))
 end
 `},
-		{"self-carrying channel of a composite", "pick", "an ident kind outside the domain: Channel<Request>", `import std::channels.{Channel, Receiver}
+		{"self-carrying channel of a composite", "pick", "parameter kind outside the value domain", `import std::channels.{Channel, Receiver}
 
 enum Request
   Ask {reply: Channel<List<Request>>}
@@ -315,12 +316,13 @@ end
 					why = append(why, reason)
 				}
 			}
-			got, _, err := GenerateIR(p)
+			got, refusal, err := GenerateIR(p)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(why) == 0 || why[0] != tc.why {
-				t.Errorf("%s declined for %q; want %q", tc.fn, why, tc.why)
+			refused := refusal != nil && strings.Contains(refusal.Error(), tc.why)
+			if !refused && (len(why) == 0 || why[0] != tc.why) {
+				t.Errorf("%s declined for %q (refusal %v); want %q", tc.fn, why, refusal, tc.why)
 			}
 			for _, mod := range got.IR {
 				for _, f := range mod.Funcs() {
