@@ -369,6 +369,11 @@ type fnSig struct {
 	// instance identifies the concrete function produced from a mono template.
 	// Its source declaration is shared by every specialization.
 	instance *monoInst
+	// ifaceFrame binds, for a call filling an interface function's
+	// parameter defaults, the interface's and the function's type
+	// parameters at the type arguments the checker instantiated the call
+	// at (ifaceDefaultFrameAt); nil when the call fills none.
+	ifaceFrame map[string]kind
 }
 
 // local is a Nomi name bound to a Go local.

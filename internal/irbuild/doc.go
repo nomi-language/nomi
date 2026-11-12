@@ -527,10 +527,10 @@
 // and linked by the function's linkage name with them and the slot. A
 // generic interface's parameter default may name its type parameters (`x:
 // List<T> = pick()`), so it is lowered in a frame binding the interface's
-// and the function's type parameters, solved by matching the declared
-// parameter types against the call's kinds (`ifaceDefaultFrame`). One the
-// parameters leave unsolved while an enclosing generic binds its name is
-// declined rather than read as the enclosing function's type.
+// and the function's type parameters at the type arguments the checker
+// instantiated the call at (`ifaceDefaultFrameAt`, through
+// `calleeTypeArgs`), which the call's signature carries to the accessor
+// (`fnSig.ifaceFrame`). A call whose record lacks one declines.
 //
 // # Std interface defaults
 //

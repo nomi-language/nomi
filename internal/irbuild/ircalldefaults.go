@@ -48,7 +48,7 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 				// An interface function's default, in a frame binding its
 				// type parameters; another file's has that file's names
 				// (ifaceslotdefault.go).
-				frame, bound := bl.g.ifaceDefaultFrame(o, sig.params)
+				frame, bound := sig.ifaceFrame, len(sig.ifaceFrame) > 0 || !ifaceDefaultGeneric(o)
 				switch {
 				case !bound:
 					return false

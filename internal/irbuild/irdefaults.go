@@ -114,6 +114,11 @@ func (bl *irScalarBuilder) fillCallDefaults(t *ast.Call, kinds []kind, temps []i
 	}
 	params := defaultParams(rec, home, omitted)
 	sig := &fnSig{decl: &ast.FuncDef{Params: params}, params: kinds, instance: home.inst}
+	if o, iface := g.ifaceParamDefault(params[omitted[0]].Default); iface && ifaceDefaultGeneric(o) {
+		// A record lacking one leaves the frame nil, which callDefaults
+		// declines at the default.
+		sig.ifaceFrame, _ = g.ifaceDefaultFrameAt(t, o)
+	}
 	owner := home.owner
 	if owner == nil || owner == g {
 		return bl.callDefaults(sig, temps)

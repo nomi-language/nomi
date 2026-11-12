@@ -119,7 +119,6 @@ d	gen.funcTypeKinds | false | result != kindUnit && !irCallableValueKind(result)
 ?	gen.literalTypeArgs | false | k != kindUnit && !irRetainedLeafKind(k) && !irCallableValueKind(k)#1	generictype.go:689	?	
 d	gen.hostFnReject | note | reason#1	hostpkg.go:548	-	gapGoFnDefaultedParam's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 ?	gen.irImplForwardDefault | note | why#1	ifacedefault.go:77	?	
-?	gen.ifaceDefaultFrame | false | outer#1	ifaceslotdefault.go:131	?	
 b	irScalarBuilder.membership | note | "an `in` test with no analysis"#1	in.go:21	-	defensive fence: the builder lowers only checked programs, which carry their analysis
 b	irScalarBuilder.membership | note | "an `in` test the checker did not check"#1	in.go:25	-	the checker records the call of every `in` test it checks (FileAnalysis.Memberships); the one it does not, with no `Contains` in scope in a std file, is its error
 b	gen.importIfaceInstKind | false | len(src.instArgs) != len(tpl.TypeParams)#1	instimpl.go:354	-	defensive fence: an instance's instArgs are its template's arguments in parameter order (ifaceTemplateArgs)
@@ -140,6 +139,7 @@ b	irScalarBuilder.attachedVariant | false | unguarded#1	irattach.go:67	-	parser 
 d	irScalarBuilder.blockBinding | note | "a block's value is not the binding's kind: " + k.nomi() + " vs " + want.nomi()#1	irblockbinding.go:93	-	Display (Int, String and branching tails, TestIRBlockBinding_AnInterfaceTypedValue), user-interface and empty-list typed block bindings all lower
 -	irScalarBuilder.callDefaultsThrough | false | len(sig.decl.Params) != len(args) ¦¦ n > len(args)#1	ircalldefaults.go:22	-	
 -	irScalarBuilder.callDefaultsThrough | false | p.Default == nil#1	ircalldefaults.go:42	-	
+?	irScalarBuilder.callDefaultsThrough | false | !bound#1	ircalldefaults.go:54	?	
 -	irScalarBuilder.callDefaultsThrough | false | !ok ¦¦ k != sig.params[i] ¦¦ !irCallOperandKind(k)#1	ircalldefaults.go:64	-	
 -	irScalarBuilder.callDefaultsThrough | false | p.Destructure != nil && slices.Contains(args[i+1:n], ir.NoTemp) && !bl.bindParamPattern(p.…#1	ircalldefaults.go:72	-	
 -	irScalarBuilder.bindParamPattern | note | "a destructuring parameter before a defaulted one, outside the retained case tests: " + k.…#1	ircalldefaults.go:96	-	
@@ -258,21 +258,21 @@ d	irScalarBuilder.contextValueCall | note | "a Context.value witness that is not
 b	irScalarBuilder.contextValueCall | false | !ok#2	ircontextvalue.go:230	-	defensive fence: std/type's Type always instantiates at a witnessable kind
 b	irScalarBuilder.contextValueCall | false | result == kindInvalid ¦¦ !irRetainedValueKind(result)#1	ircontextvalue.go:241	-	defensive fence: Maybe<X> of a witnessable X (scalar, retained struct/enum, distinct) is retained
 b	irScalarBuilder.contextValueCall | false | unguarded#1	ircontextvalue.go:244	-	defensive fence: the caller passes only "with_value" or "value"
-b	irScalarBuilder.currentValue | note | "a bare `..` with no current value recorded"#1	ircurrentvalue.go:79	-	checker rejects a bare `..` with no current value: "a bare `..` has no value to update here"
-d	irScalarBuilder.captureCurrent | false | !irCallableValueKind(k)#1	ircurrentvalue.go:106	-	the same guard as capture's: the `..` a lambda captures is a field or key value the enclosing update already lowered, so its kind is a lowered value's; no field kind outside the callable domain found
-b	irScalarBuilder.emptyOf | note | "a bare `..` at a missing key of kind " + k.nomi()#1	ircurrentvalue.go:148	-	missing-key `..` literals are only struct (updateBuild) or list/map/set/vector forms; checker rejects the others ("struct spread `..` requires a struct, got Maybe<...>")
-b	irScalarBuilder.emptyOf | false | !ok ¦¦ got != k#1	ircurrentvalue.go:153	-	coerceEmpty of an empty collection to its own collection kind always succeeds (fence)
-b	irScalarBuilder.updateBuild | false | !found#1	ircurrentvalue.go:167	-	field names in an update literal are checked by the checker ("X has no field")
-b	irScalarBuilder.updateBuild | false | unguarded#1	ircurrentvalue.go:179	-	`.{.., f: v}` at a missing key requires a struct or record, which the two arms cover
-b	irScalarBuilder.updateEntry | note | "a bare `..` at a key of a map whose kind is open"#1	ircurrentvalue.go:201	-	checker rejects an open nested map base: "map spread `..` requires a map, got ?2"
-b	irScalarBuilder.updateEntry | false | !ok ¦¦ mk.def == nil#1	ircurrentvalue.go:207	-	maybeOf of a retained value kind always answers (fence)
-b	irScalarBuilder.updateEntry | false | some == nil ¦¦ len(some.payloads) != 1 ¦¦ ty == nil#1	ircurrentvalue.go:212	-	Maybe's Some always has one payload and vk is a retained kind (fence)
-b	irScalarBuilder.updateEntry/edge | false | !ok ¦¦ k != vk#1	ircurrentvalue.go:241	-	lowerWant at vk answers vk or an empty literal coerceEmpty widens (fence; tried map of sets, vectors, records, structs, nested maps)
-b	irScalarBuilder.setUpdate | false | bk != lk ¦¦ !irRetainedSetKind(lk)#1	ircurrentvalue.go:302	-	set elements are checked against the base's element type by the checker
-b	irScalarBuilder.structUpdateHoles | false | !ok ¦¦ !irRetainedUpdateKind(k)#1	ircurrentvalue.go:341	-	Struct.update's base is a struct per the checker ("Int does not implement Struct"); tried generic, patch-first and recorded forms, all lower
-b	irScalarBuilder.structUpdateHoles | false | !irRetainedRecordKind(rk)#1	ircurrentvalue.go:359	-	a record of retained field kinds is a retained record kind (fence)
-b	irScalarBuilder.vectorUpdate | false | bk != kindEmptyVector#1	ircurrentvalue.go:405	-	checker requires a vector base for a vector spread
-b	irScalarBuilder.vectorUpdate | false | !ok ¦¦ lk != bk#1	ircurrentvalue.go:419	-	vector elements are checked against the base's element type by the checker
+b	irScalarBuilder.currentValue | note | "a bare `..` with no current value recorded"#1	ircurrentvalue.go:85	-	checker rejects a bare `..` with no current value: "a bare `..` has no value to update here"
+d	irScalarBuilder.captureCurrent | false | !irCallableValueKind(k)#1	ircurrentvalue.go:112	-	the same guard as capture's: the `..` a lambda captures is a field or key value the enclosing update already lowered, so its kind is a lowered value's; no field kind outside the callable domain found
+b	irScalarBuilder.emptyOf | note | "a bare `..` at a missing key of kind " + k.nomi()#1	ircurrentvalue.go:154	-	missing-key `..` literals are only struct (updateBuild) or list/map/set/vector forms; checker rejects the others ("struct spread `..` requires a struct, got Maybe<...>")
+b	irScalarBuilder.emptyOf | false | !ok ¦¦ got != k#1	ircurrentvalue.go:159	-	coerceEmpty of an empty collection to its own collection kind always succeeds (fence)
+b	irScalarBuilder.updateBuild | false | !found#1	ircurrentvalue.go:173	-	field names in an update literal are checked by the checker ("X has no field")
+b	irScalarBuilder.updateBuild | false | unguarded#1	ircurrentvalue.go:185	-	`.{.., f: v}` at a missing key requires a struct or record, which the two arms cover
+b	irScalarBuilder.updateEntry | note | "a bare `..` at a key of a map whose kind is open"#1	ircurrentvalue.go:207	-	checker rejects an open nested map base: "map spread `..` requires a map, got ?2"
+b	irScalarBuilder.updateEntry | false | !ok ¦¦ mk.def == nil#1	ircurrentvalue.go:213	-	maybeOf of a retained value kind always answers (fence)
+b	irScalarBuilder.updateEntry | false | some == nil ¦¦ len(some.payloads) != 1 ¦¦ ty == nil#1	ircurrentvalue.go:218	-	Maybe's Some always has one payload and vk is a retained kind (fence)
+b	irScalarBuilder.updateEntry/edge | false | !ok ¦¦ k != vk#1	ircurrentvalue.go:247	-	lowerWant at vk answers vk or an empty literal coerceEmpty widens (fence; tried map of sets, vectors, records, structs, nested maps)
+b	irScalarBuilder.setUpdate | false | bk != lk ¦¦ !irRetainedSetKind(lk)#1	ircurrentvalue.go:308	-	set elements are checked against the base's element type by the checker
+b	irScalarBuilder.structUpdateHoles | false | !ok ¦¦ !irRetainedUpdateKind(k)#1	ircurrentvalue.go:347	-	Struct.update's base is a struct per the checker ("Int does not implement Struct"); tried generic, patch-first and recorded forms, all lower
+b	irScalarBuilder.structUpdateHoles | false | !irRetainedRecordKind(rk)#1	ircurrentvalue.go:365	-	a record of retained field kinds is a retained record kind (fence)
+b	irScalarBuilder.vectorUpdate | false | bk != kindEmptyVector#1	ircurrentvalue.go:411	-	checker requires a vector base for a vector spread
+b	irScalarBuilder.vectorUpdate | false | !ok ¦¦ lk != bk#1	ircurrentvalue.go:425	-	vector elements are checked against the base's element type by the checker
 b	irScalarBuilder.dbgOf | false | isNilNode(operand)#1	irdbg.go:194	-	fence: `dbg` always has an operand from the parser, and the pipe form passes t.Left
 a	irScalarBuilder.debugImplSym | false | site == nil ¦¦ len(params) != 1 ¦¦ params[0] != k ¦¦ result != kindString#1	irdbg.go:350	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.debugImplSym | computed | return site.synth#1	irdbg.go:352	expect,irbuild,projectgen,vmhost	
@@ -287,8 +287,8 @@ a	irScalarBuilder.lowerExact | false | bl.g.dc.abandoned()#1	irdecline.go:343	ex
 a	irScalarBuilder.lowerExact | computed | return ok#1	irdecline.go:386	expect,irbuild,projectgen,vmhost	
 ?	irScalarBuilder.fillCallDefaults | note | "a call leaving out a parameter the checker recorded no default for"#1	irdefaults.go:106	?	
 ?	irScalarBuilder.fillCallDefaults | note | "a call leaving out a parameter the checker recorded no default for"#2	irdefaults.go:111	?	
-?	irScalarBuilder.fillCallDefaults | note | "a default naming what only its declaring file can, with no accessor for it"#1	irdefaults.go:130	?	
-?	irScalarBuilder.fillFromAccessors | false | sym == nil ¦¦ !irCallOperandKind(params[slot])#1	irdefaults.go:212	?	
+?	irScalarBuilder.fillCallDefaults | note | "a default naming what only its declaring file can, with no accessor for it"#1	irdefaults.go:135	?	
+?	irScalarBuilder.fillFromAccessors | false | sym == nil ¦¦ !irCallOperandKind(params[slot])#1	irdefaults.go:217	?	
 -	irScalarBuilder.deferCall | note | "a defer outside the own statements of a body, a block or a loop callback"#1	irdefer.go:66	-	
 b	irScalarBuilder.deferCall | note | "a defer of something other than a call"#1	irdefer.go:69	-	checker rejects: "`defer` requires a function call"
 b	irScalarBuilder.deferCall | note | "a defer inside a loop"#1	irdefer.go:72	-	defensive fence: g.ctrl is never set non-nil in the VM builder (only saved and reset to nil in native.go, once.go, stdonce.go)
