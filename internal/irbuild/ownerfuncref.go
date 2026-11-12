@@ -203,7 +203,9 @@ func (g *gen) checkedValueKinds(ref ast.Node) ([]kind, kind, bool) {
 	line, col := calleeRefPos(ref)
 	sym := g.srcFA().References[analysis.Pos{Line: line, Col: col}]
 	if sym == nil {
-		return nil, kindInvalid, false
+		// The checker records a reference for every name used as a value
+		// (analysis package doc, "Elaboration").
+		panic("irbuild: a function value with no reference record")
 	}
 	ft, _ := sym.CallType.(*analysis.FuncType)
 	if ft == nil {

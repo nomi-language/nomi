@@ -628,9 +628,12 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 		// A local copy of a declared function (`g = parse`) keeps its
 		// defaults: the call goes through the function's shorter value,
 		// whose body calls it by name with the arguments written here.
+		// The checker records the function the copy was made from: a
+		// function value with no declaration behind it has no defaults,
+		// and leaving out its arguments is a checker error.
 		rec := bl.g.callDefaultsOf(t)
 		if rec == nil || rec.Ref == nil {
-			return no()
+			panic("irbuild: a short call of a local function value with no CallDefaults record naming its function")
 		}
 		short, sk, _, ok := bl.callFuncValueOf(rec.Ref, funcRefName(rec.Ref), params[:len(t.Args)], funcResult(fk), rec)
 		if !ok {

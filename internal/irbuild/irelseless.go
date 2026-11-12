@@ -63,10 +63,8 @@ func (bl *irScalarBuilder) enterElseless(t *ast.If, sig irFuncSig) (irFuncSig, i
 	}
 	maybe := sig.result
 	if sig.inferResult {
-		if analysis.ResolveClosed(ty) == nil {
-			bl.g.dc.note("an `if` without `else` whose Maybe the checker left open")
-			return sig, elselessDeclined
-		}
+		// The checker closes every type it records (analysis package doc,
+		// "Elaboration"), so the Maybe is closed here.
 		maybe = bl.g.project(ty)
 	} else if !irMaybeKind(maybe) {
 		return sig, elselessValue
@@ -75,11 +73,8 @@ func (bl *irScalarBuilder) enterElseless(t *ast.If, sig irFuncSig) (irFuncSig, i
 		bl.g.dc.note("an `if` without `else` whose value is not a Maybe here: " + maybe.nomi())
 		return sig, elselessDeclined
 	}
+	// The prelude's Maybe: Some with one payload, and None.
 	some, none := maybe.def.variant("Some"), maybe.def.variant("None")
-	if some == nil || none == nil || len(some.payloads) != 1 {
-		bl.g.dc.note("an `if` without `else` whose Maybe has no Some and None: " + maybe.nomi())
-		return sig, elselessDeclined
-	}
 	es := &irElseless{head: t, maybe: maybe, inner: maybe.def.preludeArgs[0], some: some, none: none, links: map[*ast.If]bool{}}
 	for l := t; l != nil; {
 		es.links[l] = true
