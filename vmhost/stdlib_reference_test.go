@@ -98,7 +98,7 @@ func TestStdlibReference_ReadsTheModulesOwnOnceBare(t *testing.T) {
 		"run = capture(\"\", fn ->\n" +
 		"    _ = Writer.print(stdout, \"out\")\n" +
 		"    _ = Writer.print(w, \"err\")\n" +
-		"})\n" +
+		"end)\n" +
 		"assert run.output == \"out\\n\"\n" +
 		"assert run.errors == \"err\\n\"\n"
 	cases, err := vmhost.StdlibReference("io", body, "", io.Discard)

@@ -227,7 +227,7 @@ func sweepProgram(ty sweepType) string {
 		if !c.needs(ty) {
 			continue
 		}
-		fmt.Fprintf(&sb, "\ntest %q {\n  %s\n}\n", c.name, sub.Replace(c.body))
+		fmt.Fprintf(&sb, "\ntest %q\n  %s\nend\n", c.name, sub.Replace(c.body))
 	}
 	return sb.String()
 }

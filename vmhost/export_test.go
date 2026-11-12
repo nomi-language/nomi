@@ -266,7 +266,7 @@ end
 	got := p.WebDeclarations()
 	for _, want := range []string{
 		"for main.nomi",
-		"export interface Point\n  xPos: number | bigint;\n  label: string | null;\nend",
+		"export interface Point {\n  xPos: number | bigint;\n  label: string | null;\n}",
 		"export type Shape =\n  | \"Dot\"\n  | { Circle: { radius: number } }\n  | { Pair: [number | bigint, string] }\n  | { Tagged: Point };",
 		"export type Opaque = unknown;",
 		`  call(name: "shapes", points: Point[], scale: number): Promise<Shape[]>;`,

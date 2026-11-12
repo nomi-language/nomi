@@ -48,7 +48,7 @@ fn pattern_if_statement(path: String)
 end
 
 fn else_binding(path: String) -> String
-  "é" + rest = path else { return "else miss" }
+  "é" + rest = path else return "else miss"
   "else [${rest}]"
 end
 
@@ -131,7 +131,7 @@ fn main()
   io.print(escapes("a\tbZ"))
   io.print(escapes("c\\dQ"))
   io.print(escapes("ab"))
-  strip = fn s: String -> if "e" + r = s { "[${r}]" } else { "none" }
+  strip = fn s: String -> if "e" + r = s then "[${r}]" else "none"
   io.print(strip("e\u{301}"))
   io.print(strip("f"))
 end

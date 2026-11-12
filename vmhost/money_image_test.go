@@ -97,7 +97,7 @@ func TestLocaleImage_CarriesTheCurrencyDataItCanFormat(t *testing.T) {
 		{"parsed currency", moneyProgram(
 			"fn main()\n    case Currency.parse(\"EUR\")\n" +
 				"        Ok(c) ->\n            io.print(Money.format(Money{amount: 12.5d, currency: c}, Locale`pl`))\n" +
-				"            io.print(Money.format(Money{amount: 12.5d, currency: c}, Locale`de`))\n        end\n" +
+				"            io.print(Money.format(Money{amount: 12.5d, currency: c}, Locale`de`))\n\n" +
 				"        Err(_) -> io.print(\"no\")\n    end\nend\n"),
 			"12,50 €\n12,50 €\n", false, 0},
 		// A custom currency has no CLDR symbol: the literal names none.

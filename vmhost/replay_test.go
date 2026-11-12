@@ -260,7 +260,7 @@ end
 // (`-`) against the transcript (`+`), each line right of the `│` as written,
 // input lines at their indentation, and an input line no read reached is
 // named in the reason. The echo of the assertion writes the script as the
-// source lines the diff numbers, `""" lines 36-44 """`, rather than
+// source lines the diff numbers, `""" lines 34-42 """`, rather than
 // repeating it.
 func TestReplay_FailureIsALineDiff(t *testing.T) {
 	out := runReplayTests(t, bankProgram+`
@@ -300,21 +300,21 @@ test "input left over"
 end
 `)
 	want := `FAIL bank_test.nomi :: deposit money
-  line 35: the transcript differs from the script
-    assert io.replay(""" lines 36-44 """, main)
+  line 33: the transcript differs from the script
+    assert io.replay(""" lines 34-42 """, main)
     io.replay: the transcript (-) and what main printed (+) differ
 
-        36   │ What is the starting balance?
-        37   │     > 500
-        38 - │ Your starting balance is 500
+        34   │ What is the starting balance?
+        35   │     > 500
+        36 - │ Your starting balance is 500
            + │ Your starting balance: 500
-        39   │
-        40   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
-        41   │ amount:
+        37   │
+        38   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+        39   │ amount:
              │   ... 3 lines match ...
 FAIL bank_test.nomi :: input left over
-  line 49: 2 input lines of the script were never read
-    assert io.replay(""" lines 50-57 """, fn ->
+  line 47: 2 input lines of the script were never read
+    assert io.replay(""" lines 48-55 """, fn ->
 `
 	if !strings.HasPrefix(out, want) {
 		t.Fatalf("got:\n%s\nwant it to start with:\n%s", out, want)
@@ -322,11 +322,11 @@ FAIL bank_test.nomi :: input left over
 	tail := `    io.replay: the transcript (-) and what the function printed (+) differ
 
              │   ... 3 lines match ...
-        53   │
-        54   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
-        55   │ amount: bye
-        56 - │     > 7
-        57 - │     > 8
+        51   │
+        52   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+        53   │ amount: bye
+        54 - │     > 7
+        55 - │     > 8
 test result: FAILED. 0 passed, 2 failed
 `
 	if !strings.HasSuffix(out, tail) {
@@ -367,27 +367,27 @@ test "compared"
 end
 `)
 	want := `FAIL bank_test.nomi :: bank / replayed
-  line 40: the transcript differs from the script
-    assert io.replay(""" lines 42-44 """, main)
+  line 38: the transcript differs from the script
+    assert io.replay(""" lines 40-42 """, main)
     io.replay: the transcript (-) and what main printed (+) differ
 
-        42   │ What is the starting balance?
-        43   │     > 500
-        44 - │ Your starting balance is 500
+        40   │ What is the starting balance?
+        41   │     > 500
+        42 - │ Your starting balance is 500
            + │ Your starting balance: 500
            + │ (empty line)
            + │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
            + │ amount: bye
 FAIL bank_test.nomi :: compared
-  line 54: assertion failed
-    assert io.capture("500\n", g).output == """ lines 55-56 """
+  line 52: assertion failed
+    assert io.capture("500\n", g).output == """ lines 53-54 """
     values:
       g
         = <func: main>
     expected """ ... """ (-) and actual io.capture("500\n", g).output (+) differ
 
-        55   │ What is the starting balance?
-        56 - │ Your starting balance is 500
+        53   │ What is the starting balance?
+        54 - │ Your starting balance is 500
              │ \ no newline at end
            + │ Your starting balance: 500
            + │ (empty line)
@@ -494,24 +494,24 @@ test "run first"
 end
 `)
 	want := `FAIL bank_test.nomi :: script first
-  line 35: the transcript differs from the script
-    assert io.replay(script: """ lines 36-38 """, run: main)
+  line 33: the transcript differs from the script
+    assert io.replay(script: """ lines 34-36 """, run: main)
     io.replay: the transcript (-) and what main printed (+) differ
 
-        36   │ What is the starting balance?
-        37   │     > 500
-        38 - │ Your starting balance is 500
+        34   │ What is the starting balance?
+        35   │     > 500
+        36 - │ Your starting balance is 500
            + │ Your starting balance: 500
 `
 	if !strings.HasPrefix(out, want) {
 		t.Fatalf("got:\n%s\nwant it to start with:\n%s", out, want)
 	}
 	tail := `FAIL bank_test.nomi :: run first
-  line 43: the transcript differs from the script
-    assert io.replay(run: fn -> io.print("hullo"), script: """ line 44 """)
+  line 41: the transcript differs from the script
+    assert io.replay(run: fn -> io.print("hullo"), script: """ line 42 """)
     io.replay: the transcript (-) and what the function printed (+) differ
 
-        44 - │ hello
+        42 - │ hello
            + │ hullo
 `
 	if !strings.Contains(out, tail) {

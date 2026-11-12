@@ -45,18 +45,18 @@ end
 		}
 		t.Fatal(err)
 	}
-	want := `dbg line 10: String.length(s: s) = 3
-dbg line 11: String.trim(s: "  a ") = "a"
-dbg line 12: List.head(list: [1, 2]) = Some(1)
-dbg line 14: Map.get(m: config, key: "host") = Some("localhost")
+	want := `dbg line 12: String.length(s:) = 3
+dbg line 13: String.trim(s: "  a ") = "a"
+dbg line 14: List.head(list: [1, 2]) = Some(1)
+dbg line 16: Map.get(m: config, key: "host") = Some("localhost")
 key first
 map second
-dbg line 15: Map.get(key: mark("key first", "host"), m: {mark("map second", "host") => "x"}) = Some("x")
-dbg line 17: String.join(parts: xs) = "ab"
-dbg line 18: String.join(separator: "-", parts: xs) = "a-b"
-dbg line 19: String.join(xs, separator: "+") = "a+b"
-dbg line 20: Time.new(hour: 1, minute: 2, nanosecond: 5) = Ok(01:02:00.000000005)
-dbg line 21: Time.new(minute: 2, hour: 1) = Ok(01:02:00)
+dbg line 17: Map.get(key: mark("key first", "host"), m: {mark("map second", "host") => "x"}) = Some("x")
+dbg line 19: String.join(parts: xs) = "ab"
+dbg line 20: String.join(separator: "-", parts: xs) = "a-b"
+dbg line 21: String.join(xs, separator: "+") = "a+b"
+dbg line 22: Time.new(hour: 1, minute: 2, nanosecond: 5) = Ok(01:02:00.000000005)
+dbg line 23: Time.new(minute: 2, hour: 1) = Ok(01:02:00)
 printed
 [1, 2]
 `
@@ -106,11 +106,11 @@ FAIL named_test.nomi :: a named owner call's rows
         = None
 FAIL named_test.nomi :: a named host call with a default's rows
   line 16: assertion failed
-    assert String.join(parts: parts) == "a-b"
+    assert String.join(parts:) == "a-b"
     values:
       parts
         = ["a", "b"]
-      String.join(parts: parts)
+      String.join(parts:)
         = "ab"
 test result: FAILED. 1 passed, 2 failed
 `

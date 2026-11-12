@@ -17,8 +17,7 @@ const shoutTag = "import\n    std::io\n    std::literals.{CheckedLiteral, Fragme
 	"        case bad\n" +
 	"            Some((i, s)) ->\n" +
 	"                before = String.split(s, \"!\") |> Iter.first() |> Maybe.with_default(\"\")\n\n" +
-	"                Err(LiteralError{fragment: i, offset: String.length(before), message: \"no `!` in a shout\"})\n" +
-	"            end\n\n" +
+	"                Err(LiteralError{fragment: i, offset: String.length(before), message: \"no `!` in a shout\"})\n\n" +
 	"            None -> Ok(Unit)\n" +
 	"        end\n" +
 	"    end\n\n" +
@@ -29,7 +28,7 @@ const shoutTag = "import\n    std::io\n    std::literals.{CheckedLiteral, Fragme
 	"                .Static(s) -> String.uppercase(s)\n" +
 	"                .Dynamic(n) -> \"${n}\"\n" +
 	"            end\n" +
-	"        })\n" +
+	"        end)\n" +
 	"        |> String.join()\n" +
 	"    end\n" +
 	"end\n\n"
