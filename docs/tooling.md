@@ -917,7 +917,9 @@ indent; an empty one is `end` on the header's line.
 **`if`, binding `else` and lambda bodies.** See
 [one-line `if` and binding `else`](../internal/format/doc.go)
 for when a guard or a two-branch `if` is written inline on one line; an
-`else if` chain is always in block form. An inline `if` too wide for its
+`else if` chain is always in block form. A binding `else` whose statement
+holds an `if` or a `case` is always in block form too, so `else`, `return`,
+`if` and `then` never share a line. An inline `if` too wide for its
 line is written in block form. An inline `if` that something follows on its
 line, a binary operator's left operand or a pipe's head, goes in
 parentheses, and an `if` stage that another stage follows is written in

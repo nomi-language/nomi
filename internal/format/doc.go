@@ -88,7 +88,9 @@
 // The inline forms are `if c then a else b` and `Pattern = e else value`.
 // A one-line guard or binding `else` is limited only by the 100-column line,
 // its indentation and the rest of the line, so a run of guards reads as a
-// run of one-line statements. A plain two-branch `if`/`else` also has a
+// run of one-line statements. A binding `else` whose statement holds an
+// `if` or a `case` is the exception: it is always in block form, so
+// `else`, `return`, `if` and `then` never share a line. A plain two-branch `if`/`else` also has a
 // 50-column limit (singleLineValueIfMaxWidth), like rustfmt's
 // single_line_if_else_max_width. A form holding a forced break (a `case`,
 // a block of several statements, a stacked pipe) is never one line, and

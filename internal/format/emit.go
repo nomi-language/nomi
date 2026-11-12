@@ -931,7 +931,8 @@ func pipeAfterEquals(chain Doc) Doc {
 // whole statement fits the line at its indent (`Some(e) = email else { "none" }`,
 // `Ok(x) = parse(s) else { continue }`), so a run of guards stays a run of
 // one-line statements; otherwise the block breaks, its statements on the
-// lines below. Else arms
+// lines below. A statement holding an `if` or a `case` always breaks
+// (holdsConditional). Else arms
 // always break, laid out as a case's arms are.
 //
 // A pipe value that breaks after `=` puts the `else` on its own line at the
@@ -947,7 +948,7 @@ func emitPatternBinding(v *ast.PatternBinding) Doc {
 	head := patternBindingHead(v, target)
 	if block := v.Else.Block; block != nil {
 		broken := Concat(head, emitBlockForceBroken(block))
-		if !isInlineableBlockBody(block) || !isInlineBranch(block.Stmts[0]) {
+		if !isInlineableBlockBody(block) || !isInlineBranch(block.Stmts[0]) || holdsConditional(block.Stmts[0]) {
 			return broken
 		}
 		flat := Concat(head, emitWithTrivia(block.Stmts[0]))
@@ -963,6 +964,29 @@ func emitPatternBinding(v *ast.PatternBinding) Doc {
 		HardLine(),
 		Text("end"),
 	)
+}
+
+// holdsConditional reports whether stmt holds an `if` or a `case` outside
+// any lambda. A binding `else` whose one statement does stays in block form,
+// so `else`, `return`, `if` and `then` never share a line:
+// `[x, ..rest] = xs else return if n == 0 then Some(d)` is written with the
+// `return` on the line below.
+func holdsConditional(stmt ast.Node) bool {
+	found := false
+	ast.Inspect(stmt, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+		switch n.(type) {
+		case *ast.If, *ast.Case:
+			found = true
+			return false
+		case *ast.Lambda:
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 // patternBindingHead renders a binding with an else up to its `else`.
