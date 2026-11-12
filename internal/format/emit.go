@@ -7,7 +7,9 @@ import (
 	"unicode"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/strlit"
+	"github.com/nomi-language/nomi/internal/token"
 )
 
 // emitFile walks top-level AST nodes and renders them to a string.
@@ -5893,17 +5895,38 @@ func emitImportBlock(v *ast.ImportBlock) Doc {
 		return Text(blockHead + " end")
 	}
 	parts := []Doc{Text(blockHead)}
-	for _, e := range v.Entries {
+	for i, e := range v.Entries {
+		body := emitImportBody(e)
 		// emitWithTriviaDoc renders the entry's leading comments (each on its own
 		// line above it) and trailing same-line comment around the keyword-less
 		// body. emit(e) is NOT usable here — it would prepend `import `.
-		parts = append(parts, Nest(defaultIndent, Concat(HardLine(), emitWithTriviaDoc(e, emitImportBody(e)))))
+		entry := emitWithTriviaDoc(e, body)
+		if i > 0 && hasBlankTrivia(e.Leading) && !importEntryEndsLine(v.Entries[i-1]) {
+			// The entry above ends in a word after which the lexer reads a
+			// line break as a continuation (a path may end in `opaque` or
+			// `struct`), so a blank line here would not read back. Drop it
+			// as the next format would.
+			entry = emitWithTriviaParts(body, commentTrivia(e.Leading), outerTrailing(e, e))
+		}
+		parts = append(parts, Nest(defaultIndent, Concat(HardLine(), entry)))
 	}
 	if len(v.EndTrivia) > 0 {
 		parts = append(parts, Nest(defaultIndent, emitEndTrivia(v.EndTrivia)))
 	}
 	parts = append(parts, HardLine(), Text("end"))
 	return Concat(parts...)
+}
+
+// importEntryEndsLine reports whether the lexer ends a statement after e's
+// line, so that a blank line written after it reads back as one. It does not
+// after a keyword, which an import path may end in.
+func importEntryEndsLine(e *ast.ImportStmt) bool {
+	for _, t := range lexer.Lex(Render(emitImportBody(e), 1<<20) + "\n\nx") {
+		if t.Type == token.BLANK_LINE {
+			return true
+		}
+	}
+	return false
 }
 
 // emitPipeChain collects a left-associative chain of `|>` operations and emits
