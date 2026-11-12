@@ -70,7 +70,7 @@ import (
 // Plain `go test` checks every core type (toType.core) under every core
 // operation (toOp.core), and one in toSample of the other cells: about
 // 3500 cells in 8 seconds. NOMI_TYPE_OPS=full checks every cell, about
-// 11,800 in 30 seconds; run it before committing a change to the value
+// 12,600 in 30 seconds; run it before committing a change to the value
 // domain or a retained predicate. NOMI_TYPE_OPS_ONLY=<text> checks only the cells whose
 // name holds text, in either size. Cells run on every CPU at once and are
 // reported in order.
@@ -229,6 +229,10 @@ var toTypes = []toType{
 	{name: "box of fn", inspect: "Bx{v: <function>}", decls: toInc + "\n\nstruct Bx<A>\n    v: A\nend", typ: "Bx<(Int) -> Int>", expr: "Bx{v: inc}", obs: "Debug.inspect($v.v(1))", want: "2", noEq: true},
 	{name: "string distinct", decls: "type Name String", typ: "Name", expr: `Name("a")`, want: `Name("a")`},
 	{name: "list distinct", decls: "type Ids List<Int>", typ: "Ids", expr: "Ids[1]", want: "Ids([1])"},
+	{name: "tuple distinct", decls: "type Pair (Int, String)", typ: "Pair", expr: "Pair(1, \"a\")", want: "Pair(1, \"a\")"},
+	{name: "map distinct", decls: "type Kvs Map<String, Int>", typ: "Kvs", expr: "Kvs{\"a\" => 1}", want: "Kvs({\"a\" => 1})"},
+	{name: "set distinct", decls: "type Tags Set<String>", typ: "Tags", expr: "Tags[\"a\"]", want: "Tags(Set[\"a\"])"},
+	{name: "vector distinct", decls: "type Path Vector<Int>", typ: "Path", expr: "Path[1, 2]", want: "Path(Vector[1, 2])"},
 	{name: "fn distinct", inspect: "Handler(<function>)", decls: "type Handler (Int) -> Int", typ: "Handler", expr: "Handler(fn n: Int -> n + 1)",
 		obs: "Debug.inspect(case $v\n        Handler(f) -> f(1)\n    end)", want: "2", noEq: true},
 	{name: "unit fn", inspect: "<function>", typ: "(Unit) -> Unit", expr: "(fn _: Unit -> Unit)", obs: "Debug.inspect($v(Unit))", want: "Unit", noEq: true},
@@ -239,6 +243,8 @@ var toTypes = []toType{
 	{name: "tuple with display", inspect: "(1, 2)", typ: "(Display, Int)", expr: "((1 as Display), 2)", obs: "Display.to_string($v.first)", want: "1", shown: "(1, 2)"},
 	{name: "record with display", inspect: "{a: 1}", typ: "{a: Display}", expr: "{a: (1 as Display)}", obs: "Display.to_string($v.a)", want: "1", shown: "{a: 1}"},
 	{name: "map display value", inspect: `{"a" => 1}`, typ: "Map<String, Display>", expr: `{"a" => (1 as Display)}`, obs: `Display.to_string(Map.get($v, "a")!)`, want: "1", shown: "{a => 1}"},
+	{name: "codepoint", typ: "Codepoint", expr: "'a'", want: "Codepoint(97)", shown: "a"},
+	{name: "ordering", typ: "Ordering", expr: "Ordering.Less", want: "Less", shown: "Less"},
 	{name: "type witness", inspect: "<type witness>", decls: "type Tid String\n\nfn witness() -> Type<Tid>\n    Tid\nend", typ: "Type<Tid>", expr: "witness()",
 		obs: "Debug.inspect(Context.value(Context.with_value(Context.root(), Tid(\"a\")), $v))", want: `Some(Tid("a"))`},
 	{name: "context", inspect: "<context>", typ: "Context", expr: "Context.root()", obs: "Debug.inspect(Context.deadline($v))", want: "None", noEq: true},
