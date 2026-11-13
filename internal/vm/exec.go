@@ -252,6 +252,10 @@ type frame struct {
 	// activation, so the next one at this level reuses it when it would
 	// be the same.
 	hostView, hostViewOf *Machine
+	// hargs is the scratch slice opHost passes a host its operands in,
+	// grown to the most any crossing from this record has taken and
+	// cleared after each call. It outlives the activation, as hostView does.
+	hargs []any
 	// level is this record's index in its stack's frames.
 	level int
 	// depth is how many activations this goroutine has in progress,
@@ -499,6 +503,24 @@ func (fr *frame) fill(rec *rt.Record, f *rt.FieldDesc, t ir.Temp) error {
 		rec.R[f.Slot] = v
 	}
 	return nil
+}
+
+// hostArgs is fr's scratch slice of n operands for one opHost crossing. Its
+// capacity is n, so a host that appends to it copies.
+func (fr *frame) hostArgs(n int) []any {
+	if cap(fr.hargs) < n {
+		fr.hargs = make([]any, n)
+	}
+	return fr.hargs[:n:n]
+}
+
+// fillOver is fill into a field of a cloned record: an Int written over a
+// big Int drops the big value the clone copied beside the word first.
+func (fr *frame) fillOver(rec *rt.Record, f *rt.FieldDesc, t ir.Temp) error {
+	if f.Type == rt.SlotInt {
+		rec.SetBigSlot(f.Slot, nil)
+	}
+	return fr.fill(rec, f, t)
 }
 
 // projHit is an opProjF instruction's cached field: the descriptor it last
@@ -1233,6 +1255,41 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			r[d] = rec
 			pc += 4 + 2*n
+		case opUpdate:
+			// A struct update over the fields the instruction's cache
+			// resolved for the base's descriptor: one clone, each new value
+			// written into its slot, a scalar straight from its register.
+			n := int(code[pc+4])
+			ops := code[pc+5 : pc+5+3*n]
+			done := false
+			if rec, ok := r[code[pc+1]].(*rt.Record); ok && rec != nil && (rec.Desc.Kind == rt.KindStruct || rec.Desc.Kind == rt.KindAnon) {
+				cache := &c.ucache[code[pc+3]]
+				hit := cache.Load()
+				if hit == nil || hit.desc != rec.Desc {
+					hit = resolveUpdate(rec.Desc, ops, c.ks)
+					cache.Store(hit)
+				}
+				if hit.fields != nil {
+					out := rec.Clone()
+					for i, f := range hit.fields {
+						if err = fr.fillOver(out, f, ir.Temp(ops[3*i+1])); err != nil {
+							goto failed
+						}
+					}
+					r[d] = out
+					done = true
+				}
+			}
+			if !done {
+				err = m.irInstr(fr, c.irs[code[pc+2]])
+				if err == nil && fr.bad != nil {
+					err = fr.bad
+				}
+				if err != nil {
+					goto failed
+				}
+			}
+			pc += 5 + 3*n
 
 		case opCall, opTail:
 			if m.fuel != nil {
@@ -1448,7 +1505,16 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 
 		case opHost:
 			h := &c.hostCalls[d]
-			args := make([]any, len(h.args))
+			// The operands go in the activation record's scratch slice: a
+			// host reads its operands during the call and keeps none of the
+			// slice. A debug machine records them (debugtravel.go), so it
+			// takes a fresh slice.
+			var args []any
+			if m.dbg != nil {
+				args = make([]any, len(h.args))
+			} else {
+				args = fr.hostArgs(len(h.args))
+			}
 			for i, t := range h.args {
 				if args[i], err = fr.read(t); err != nil {
 					goto failed
@@ -1456,11 +1522,15 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			var v any
 			var herr error
-			if m.dbg != nil {
-				v, herr = m.debugCallAdapter(fr, h, args)
-			} else {
+			switch {
+			case m.dbg != nil:
+				v, herr = m.debugCallHost(fr, h, args)
+			case h.intr != nil:
+				v, herr = h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
+			default:
 				v, herr = callAdapter(h.fn, fr.runtime, args)
 			}
+			clear(args)
 			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
 			if herr != nil {
 				err = herr

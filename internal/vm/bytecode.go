@@ -35,14 +35,15 @@ package vm
 //
 // The scalar core — constants, moves, Int and Float arithmetic, comparisons,
 // negation, concatenation, literal and variant tests, payload and field
-// reads, variant construction, direct calls and tail calls, and every
+// reads, construction of structs, records, tuples and variants, struct
+// updates, direct calls and tail calls, crossings into Go, and every
 // terminator — has typed opcodes. Every other instruction compiles to
 // `opIR`, which runs the instruction's handler (`Machine.irInstr`) over
 // operands boxed from their banks into rt values and unboxed back into
 // the destination's bank. Those handlers are the machine's implementations of
-// iteration, assertions, construction of structs, records, tuples and
-// collections, projections off them, `?`, defers, once cells, app fields,
-// Context, Debug and Display rendering, dispatched, indirect and host calls.
+// iteration, assertions, construction of collections and ranges,
+// projections, `?`, defers, once cells, app fields, Context, Debug and
+// Display rendering, and dispatched and indirect calls.
 // The boxing seam is here so an instruction kind can move from `opIR` to a
 // typed opcode one kind at a time.
 
@@ -102,6 +103,7 @@ const (
 	opProjP         // dstT | subj(ref) | idx
 	opProjF         // dstT | subj(ref) | ks(field) | idx | cache
 	opMake          // dst(ref) | desc | tag | n | (field, srcT)...
+	opUpdate        // dst(ref) | base(ref) | idx | cache | n | (ks(field), srcT, slot)...
 	opCall          // dstT | callee | n | args...
 	opTail          // dstT | callee | n | args...
 	opJmp           // _ | pc
@@ -172,9 +174,10 @@ type code struct {
 	ks []string
 	kr []any
 	// descs are the descriptors opMake builds with; pcache is one field
-	// cache per opProjF instruction.
+	// cache per opProjF instruction, and ucache one resolution per opUpdate.
 	descs  []*rt.TypeDesc
 	pcache []atomic.Pointer[projHit]
+	ucache []atomic.Pointer[updateHit]
 	// callees are the direct callees, resolved at compile time and compiled
 	// on first call.
 	callees []*fnSlot
@@ -978,32 +981,37 @@ func (cp *compiler) call(n *ir.Call) bool {
 	return true
 }
 
-// hostCall is one opHost site: the call, its bound adapter, the operands it
-// reads and the register its result goes to.
+// hostCall is one opHost site: the call, what it lands on (an intrinsic,
+// else a bound adapter), the crossing's name, the operands it reads and the
+// register its result goes to.
 type hostCall struct {
 	call *ir.Call
+	intr hostFn
 	fn   hostadapt.Func
+	name string
 	args []ir.Temp
 	dst  ir.Temp
 }
 
-// hostCall compiles a crossing whose name a bound adapter answers into
-// opHost, which calls the adapter with no lookup. An intrinsic, or a name no
-// adapter answers, runs through the handler, which looks it up by name.
+// hostCall compiles a crossing into opHost, which calls what the crossing
+// lands on with no lookup: the intrinsic of its name, else the bound adapter
+// that answers it. A name neither answers runs through the handler, which
+// reports it.
 func (cp *compiler) hostCall(n *ir.Call) bool {
 	name := n.Callee().Name()
-	if cp.m.hosts[name] != nil {
-		return false
+	h := hostCall{call: n, name: name, dst: n.Dst()}
+	if h.intr = cp.m.hosts[name]; h.intr == nil {
+		fn, err := cp.m.adapter(name)
+		if err != nil || fn == nil {
+			return false
+		}
+		h.fn = fn
 	}
-	fn, err := cp.m.adapter(name)
-	if err != nil || fn == nil {
-		return false
+	h.args = make([]ir.Temp, n.NumArgs())
+	for i := range h.args {
+		h.args[i] = n.Arg(i)
 	}
-	args := make([]ir.Temp, n.NumArgs())
-	for i := range args {
-		args[i] = n.Arg(i)
-	}
-	cp.c.hostCalls = append(cp.c.hostCalls, hostCall{call: n, fn: fn, args: args, dst: n.Dst()})
+	cp.c.hostCalls = append(cp.c.hostCalls, h)
 	cp.emit(cp.op(opHost, uint32(len(cp.c.hostCalls)-1)))
 	return true
 }
@@ -1084,7 +1092,7 @@ func (cp *compiler) forwardedHostCall(n *ir.Call, callee *ir.Func) bool {
 		}
 		args[i] = arg
 	}
-	cp.c.hostCalls = append(cp.c.hostCalls, hostCall{call: inner, fn: fn, args: args, dst: n.Dst()})
+	cp.c.hostCalls = append(cp.c.hostCalls, hostCall{call: inner, fn: fn, name: name, args: args, dst: n.Dst()})
 	cp.emit(cp.op(opHost, uint32(len(cp.c.hostCalls)-1)))
 	return true
 }
@@ -1172,7 +1180,7 @@ var opNames = [...]string{
 	opAndI: "andi", opOrI: "ori", opXorI: "xori", opNotI: "noti", opShlI: "shli", opShrI: "shri",
 	opAddF: "addf", opSubF: "subf", opMulF: "mulf", opDivF: "divf", opNegF: "negf", opRemF: "remf",
 	opCmpI: "cmpi", opCmpF: "cmpf", opEqS: "eqs", opEqW: "eqw", opNot: "not", opConcat: "concat",
-	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make",
+	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make", opUpdate: "update",
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",

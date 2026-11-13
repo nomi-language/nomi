@@ -87,6 +87,42 @@
 //
 // bigint_test.go moves big values through every path that carries a word.
 //
+// # Constructions and crossings off the boxed path
+//
+// An instruction the bytecode compiler has no typed opcode for runs its
+// handler over operands boxed out of their registers (`opIR`,
+// Machine.irInstr). The kinds that programs run in their inner loops have
+// typed opcodes instead, each resolving at compile time what the handler
+// looked up per run:
+//
+//   - A struct, record, tuple or variant construction is `opMake` over the
+//     descriptor its plan named (records.go), writing each operand into its
+//     slot from its register.
+//   - A struct update `{..b, f: v}` is `opUpdate`: per new value, the
+//     field's name, the operand and the slot type the operand's stored type
+//     gives it. Its cache holds the base descriptor's fields, resolved at
+//     compile time when the base's stored type names a descriptor and on
+//     the first run otherwise, so a run is one pointer compare, one clone
+//     and a write per field, a scalar straight from its register. An update
+//     the cache cannot resolve (a field the base's layout holds as a scalar
+//     the operand does not fill) runs the handler, which rebuilds the record
+//     over a layout that fits.
+//   - A crossing into Go is `opHost`, bound at compile time to the
+//     intrinsic of its name, else the adapter that answers it (hostcall.go),
+//     so a call does no map lookup. Its operands go in a scratch slice the
+//     activation record keeps (frame.hostArgs) and clears after the call:
+//     a host reads its operands during the call and keeps none of the slice
+//     (a host that keeps a value keeps the value, not the slice). A debug
+//     machine records a crossing's operands, so it takes a fresh slice.
+//
+// TestOpCosts_* (opcosts_test.go) count each path's allocations.
+//
+// The construction handler (makeValue) runs a cons, a list or vector
+// literal, a range, and a Map or Set literal. Only the last hashes, through
+// key kernels that report a bad key by panicking (keys.go), so only it runs
+// under `defer recoverKey`; a cons pays no deferred call
+// (TestMakeValue_OnlyAKeyedLiteralDefers).
+//
 // # Interface dispatch and boxes
 //
 // A dispatched call selects an impl body by the runtime type name of its

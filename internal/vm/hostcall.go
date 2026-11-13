@@ -20,6 +20,11 @@ package vm
 //
 // An intrinsic wins a name both answer; none does today.
 //
+// The lookup happens when the calling function is compiled: the crossing
+// becomes `opHost` bound to what its name lands on, so a run does no lookup
+// (package doc, "Constructions and crossings off the boxed path"). Either
+// kind gets its operands in a slice it may read only during the call.
+//
 // The adapters are BOUND lazily, once per machine, on the first crossing a
 // compile or a call looks up. Binding resolves each descriptor an adapter
 // builds with through this machine's descriptor interning (so a `Date` an

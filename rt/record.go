@@ -332,6 +332,10 @@ type (
 		Record
 		w [4]uint64
 	}
+	recordW8 struct {
+		Record
+		w [8]uint64
+	}
 )
 
 func allocRecord(d *TypeDesc, tag int32, l *Layout) *Record {
@@ -349,6 +353,13 @@ func allocRecord(d *TypeDesc, tag int32, l *Layout) *Record {
 		r = &x.Record
 	case l.NW <= 4:
 		x := &recordW4{Record: Record{Desc: d, Tag: tag}}
+		x.W = x.w[:l.NW:l.NW]
+		r = &x.Record
+	case l.NW <= 8:
+		// Up to eight words in one allocation: a struct of seven Floats
+		// (n-body's Body) is 160 bytes either way, and one allocation is
+		// half the work of an update's clone.
+		x := &recordW8{Record: Record{Desc: d, Tag: tag}}
 		x.W = x.w[:l.NW:l.NW]
 		r = &x.Record
 	default:
