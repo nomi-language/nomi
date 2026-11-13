@@ -109,6 +109,23 @@
 // `Equatable.equal` and `Hashable.hash` on interface values agree with `==`
 // and hashing.
 //
+// # Iteration
+//
+// An `ir.Iter` builds or drives an rt.Seq (iter.go). The drivers run in Go
+// and call the program's callbacks through an iterCaller, which counts
+// each callback's depth from the instruction's frame, so building a stage
+// costs no view of the Machine.
+//
+// A `Range<Int>` view (ir.IterOverIntRange) walks in Go with std's Int
+// `compare`, `next` and `steps_between` built in (rt.IntRangeSeq); a Range
+// of any other element calls its linked impls per element.
+//
+// Lent tuples (lend.go). `with_index`, `zip` and a Map's entries build a
+// tuple per element. A consumer that is done with its element when its
+// callback returns, and whose callback reads that element only through
+// tuple projections (`fn sum, (j, uj) -> ...`), takes the stage's Reusing
+// form, which rewrites one tuple per run.
+//
 // # The fault edge
 //
 // The fault edge is part of the representation (`internal/ir/fault.go`):
