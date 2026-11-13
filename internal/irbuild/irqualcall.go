@@ -1533,9 +1533,11 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 	} else if f.lowerable() {
 		params, result, ok = bl.g.siblingSignature(f)
 	}
-	if !ok || len(params) != len(f.decl.Params) || (!irCallableValueKind(result) && result != kindUnit) {
+	if !ok || len(params) != len(f.decl.Params) {
 		return no()
 	}
+	// The sibling's signature, held where it was declared.
+	irHeldOperand(result, "a sibling function's result")
 	if site.host && !irHostFnHasVMBody(params, result) {
 		// irHostFnRetain builds no VM body for a Go-bound declaration that
 		// takes or returns a function, so the call would name a declaration

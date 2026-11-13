@@ -771,7 +771,7 @@ func (g *gen) importKind(k kind) (kind, bool) {
 		g.importWhy = "unlowered type"
 		return kindInvalid, false
 	case tagUnit, tagInt, tagFloat, tagString, tagBool, tagNever,
-		tagEmptyList, tagBareNone, tagEmptyMap, tagEmptySet, tagEmptyVector:
+		tagEmptyList, tagEmptyMap, tagEmptySet, tagEmptyVector:
 		return k, true
 	case tagSeq:
 		elem, ok := g.importKind(k.comp.parts[0])

@@ -107,7 +107,9 @@ func (bl *irScalarBuilder) nominalCaseTest(pattern ast.Node, subj ir.Temp, k kin
 			// `Items[a, b]` over a distinct of a list, or the bare `[a, b]`
 			// that matches against the inner list: the inner list's pattern.
 			if !irCompositeDistinct(k.def) || k.def.inner.tag != tagList || (p.TypeName != nil && typeText(p.TypeName) != k.def.nomi) {
-				return false
+				// The checker admits a list pattern over a named type only
+				// for a distinct of a list, named bare by its own name.
+				panic("irbuild: a list pattern over " + k.def.nomi + ", which is no distinct of a list")
 			}
 			inner := bl.distinctProjection(p, subj, k, true, "irstructpattern.go nominalCaseTest")
 			anon := *p

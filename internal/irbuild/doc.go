@@ -205,41 +205,54 @@
 //
 // The value domain (irValueDomainKind) is the kinds a lowered value may
 // have: a call operand (irCallOperandKind), or the diverged marker of a
-// region every arm of which leaves. No lowering answers a bare `None`'s
-// own tagBareNone: the checker types every `None` it accepts. The builder
-// holds kinds to it where they enter a body: a declared function's or an
-// instance's signature (signature, resolveMonoInstance) is unlowerable
-// with a parameter or result outside it, funcDecl refuses one by name,
-// irFuncShellAt builds no shell for one, and lowerExact declines a lowered
+// region every arm of which leaves; a bare `None` is lowered at the type
+// the checker gave it. The builder holds kinds to it where they enter a
+// body: a declared function's or an instance's signature (signature,
+// resolveMonoInstance) is unlowerable with a parameter or result outside
+// it, funcDecl refuses one by name, irFuncShellAt builds no shell for one
+// (a default's accessor among them), and lowerExact declines a lowered
 // value outside it (inValueDomain). The one exception is a kind that
 // mentions a bound-free type parameter, which only that generic
 // declaration's own signature and shell hold.
 //
 // What the entry held is asserted, not asked again: irHeldOperand panics
-// on a kind outside the call operands, and irLoweredTupleRetained and
-// irLoweredRecordRetained on a tuple or record the callable domain holds
-// that is not retained (none is). A lowered value's kind, a lowered body's
-// result once the diverged marker is replaced by the kind its returns
-// settled (a lambda, a `concurrent` body, an `if` or `case` used for its
-// value), and a name a pattern binds from a held value (a destructured
-// parameter, a test pattern) are held. So is the checker's type of a value
-// the program holds, projected (project, typeOf): a capture's or a function
+// on a kind outside the call operands, irLoweredTupleRetained,
+// irLoweredRecordRetained and irHeldUpdateBase on a tuple, record or update
+// base the callable domain holds that is not retained (none is), and a
+// construct's own panic on a kind built from held parts that its predicate
+// refuses (a Set or Maybe over a held element, a List of a spread's held
+// elements, a map update's entries). Held are a lowered value's kind; a
+// lowered body's result once the diverged marker is replaced by the kind
+// its returns settled (a lambda, a `concurrent` body, an `if` or `case`
+// used for its value); a name a pattern binds from a held value; a held
+// signature's parameters and result (a sibling's, a std body's, a callee's
+// defaulted parameter); and the checker's type of a value the program
+// holds, projected (project, typeOf): a capture's or a function
 // reference's parameters, a field accessor's subject, a `once`, a setup's
 // value, the error type a failure renders, a recursive nested fn's
-// signature. Every type a checked program declares projects into the
-// domain; TestTypeOperationGrid holds each value type to each operation,
-// and a type the builder refuses is planted (PlantTypeDeclineForTest),
-// whose declarations' signatures are refused before a body reads them.
-// The projection is not asked this where a caller probes a reference's
-// type for another route: checkedValueKinds declines a generic owner's
-// function whose type parameters no frame binds.
+// signature, a typed position's target, a variant literal's enum. Every
+// type a checked program declares projects into the domain;
+// TestTypeOperationGrid holds each value type to each operation, and a type
+// the builder refuses is planted (PlantTypeDeclineForTest), whose
+// declarations' signatures are refused before a body reads them. The
+// projection is not asked this where a caller probes a reference's type for
+// another route: checkedValueKinds declines a generic owner's function
+// whose type parameters no frame binds.
 //
-// The domain guards that remain ask more than the entry held: a kind built
-// from operands (a pair, a chunk, a map), or a predicate narrower than the
-// domain (irListTransportKind, irRetainedSetKind, a pattern's narrower
-// test). A marker, std's own
-// (`ChannelClosed`) among them, is a retained leaf (irRetainedMarker), so
-// it passes each of those as any leaf does. A container that only carries
+// A pattern is held the same way: the checker types each pattern against
+// its subject's type, so a pattern test asserts that the pattern is one its
+// test builds over the subject's held kind (a variant's head names the
+// subject's enum, a payload or field sub-pattern is one irFieldSubPattern
+// tests, a tuple pattern's components are ones tupleCaseComponents tests, a
+// list pattern over a named type is over a distinct of a list).
+//
+// The domain guards that remain ask what the entry did not hold: a kind
+// joined from operands that differ (a map literal's entries), an instance
+// that may fail to form (genStructInstance, listResultKind), a probe that
+// takes another route, and the gen-level destructure's own refusals. A
+// marker, std's own (`ChannelClosed`) among them, is a retained leaf
+// (irRetainedMarker), so it passes each narrower predicate as any leaf
+// does. A container that only carries
 // its elements holds any value of the domain, Unit included: a List or
 // Vector element (irRetainedValueKind), a Map value (irMapValueKind), an
 // `Iter<Unit>` (irSeqKindOf), a channel or a task's payload

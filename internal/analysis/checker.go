@@ -4647,6 +4647,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		if lit := anonStructLitOf(n); lit != nil {
 			if anon, ok := resolveTypeVar(expected).(*AnonStructType); ok {
 				c.recordAnonLitFieldLabels(lit, anon)
+				c.recordAnonLitIterFields(lit, anon)
 			}
 		}
 		return ty
@@ -19894,6 +19895,29 @@ func (c *checker) literalFieldDef(f ast.StructFieldVal, ty Type) FieldDef {
 
 // anonStructLitOf returns node as a plain anonymous struct literal (no type
 // name, no spread), looking through parentheses, or nil.
+// recordAnonLitIterFields records, for each field of the anonymous literal
+// n whose field in expected is an `Iter<T>`, that the field's value was
+// checked against it: the source enters the field as a view
+// (recordCoercions records its IterView), as a struct field's value does.
+// A nested anonymous literal is walked against its field's record type.
+func (c *checker) recordAnonLitIterFields(n *ast.StructLit, expected *AnonStructType) {
+	for _, f := range n.Fields {
+		for i := range expected.Fields {
+			if expected.Fields[i].Name != f.Name {
+				continue
+			}
+			ft := resolveTypeVar(expected.Fields[i].Type)
+			if it, ok := ft.(*InterfaceType); ok && isStdIterType(it) {
+				c.fa.recordExpectedType(f.Value, ft)
+			} else if inner, ok := ft.(*AnonStructType); ok {
+				if lit := anonStructLitOf(f.Value); lit != nil {
+					c.recordAnonLitIterFields(lit, inner)
+				}
+			}
+		}
+	}
+}
+
 func anonStructLitOf(node ast.Node) *ast.StructLit {
 	for {
 		g, ok := node.(*ast.GroupedExpr)
