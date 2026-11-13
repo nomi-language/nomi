@@ -22,7 +22,7 @@
 //# store = if production then
 //#     s3.store(config)?
 //# else
-//#     storage.local("tmp/files", public_base: Some(Url`/files/`))
+//#     storage.local("tmp/files", public_base: Some(Url"/files/"))
 //# end
 //# ```
 //#
@@ -449,7 +449,7 @@ end
 /// `base` with the segments of `key` joined to its path, each escaped, so
 /// that a `%`, `?` or `#` in a key stays part of the path. A backend's
 /// `url` returns it for its public base. `key` is not checked.
-//! u = join_key(Url`https://cdn.example.com/files/`, "a b/50%(1)#2.jpg")
+//! u = join_key(Url"https://cdn.example.com/files/", "a b/50%(1)#2.jpg")
 //! assert u.path == "/files/a b/50%(1)#2.jpg"
 //! assert "${u}" == "https://cdn.example.com/files/a%20b/50%25%281%29%232.jpg"
 //
@@ -523,7 +523,7 @@ end
 //! import std::fs::testing
 //!
 //! ran = testing.run(testing.Sandbox{}, fn ->
-//!     store = local("files", public_base: Some(Url`/files/`))
+//!     store = local("files", public_base: Some(Url"/files/"))
 //!     Store.put(store, "a/b.txt", String.to_bytes("hi"), "text/plain")?
 //!     Ok((Store.get(store, "a/b.txt")?.info.content_type, "${Store.url(store, "a/b.txt")?}"))
 //! end)

@@ -479,9 +479,9 @@ T
 C dates-and-times.md:L195
 E 0
 N 0
-H 07bb37977e6a936d4d6e884bc57afd62283600c41cb8659990b2a3509f9c48d2
-T dbg line 5: Date.format(ships, Locale`en-US`, style: .Long) = "October 20, 2026"
-T dbg line 6: Date.format(ships, Locale`de`, style: .Long) = "20. Oktober 2026"
+H 559f22bc589acff68e8287339c3fe15d39eb8e197f9d7bea3e2bb55b3724f0a6
+T dbg line 5: Date.format(ships, Locale"en-US", style: .Long) = "October 20, 2026"
+T dbg line 6: Date.format(ships, Locale"de", style: .Long) = "20. Oktober 2026"
 T
 C dates-and-times.md:L218
 E 0
@@ -2287,26 +2287,26 @@ T
 C locales-and-formatting.md:L229
 E 0
 N 0
-H 0109e622ec28d160aeee232d5bfe5da0b9f41b4e50903bbbcd5aaf085462e35a
+H 62cc104952e97b0a886e8f46fe17df5791d08ff0f7b3885fe2f80c35a0f71580
 T en-US: Anna, Ben, and Chloé
 T en-GB: Anna, Ben and Chloé
 T pl: Anna, Ben i Chloé
-T dbg line 11: String.join_list(["Anna", "Ben"], Locale`en-US`) = "Anna and Ben"
-T dbg line 12: String.join_list(["S", "M", "L"], Locale`en-US`, style: .Or) = "S, M, or L"
-T dbg line 13: String.join_list(["S", "M", "L"], Locale`pl`, style: .Or) = "S, M lub L"
-T dbg line 14: String.join_list(["2 lb", "3 oz"], Locale`en-US`, style: .Unit) = "2 lb, 3 oz"
+T dbg line 11: String.join_list(["Anna", "Ben"], Locale"en-US") = "Anna and Ben"
+T dbg line 12: String.join_list(["S", "M", "L"], Locale"en-US", style: .Or) = "S, M, or L"
+T dbg line 13: String.join_list(["S", "M", "L"], Locale"pl", style: .Or) = "S, M lub L"
+T dbg line 14: String.join_list(["2 lb", "3 oz"], Locale"en-US", style: .Unit) = "2 lb, 3 oz"
 T
 C locales-and-formatting.md:L271
 E 0
 N 0
-H 066347e5c60b0a1cfcd76c08ab189106e33f249c8b2c145e90f60f611800285d
-T dbg line 4: Int.parse_in("1,200", Locale`en-US`) = Ok(1200)
-T dbg line 5: Int.parse_in("1.200", Locale`de`) = Ok(1200)
-T dbg line 6: Int.parse_in("1200", Locale`de`) = Ok(1200)
-T dbg line 7: Int.parse_in("1.200", Locale`en-US`) = Err(Unexpected{at: 1, text: "."})
-T dbg line 8: Decimal.parse_in("49,90", Locale`de`) = Ok(49.90d)
-T dbg line 9: Int.parse_in(" 3 ", Locale`en-US`) = Err(Unexpected{at: 0, text: " "})
-T dbg line 10: Int.parse_in(" 3 ", Locale`en-US`, lenient: True) = Ok(3)
+H 7de8d0cc94ae8ce3f3f84bf9e4cd5f47bb4f4611fe2bc6e894209a60c7c994b9
+T dbg line 4: Int.parse_in("1,200", Locale"en-US") = Ok(1200)
+T dbg line 5: Int.parse_in("1.200", Locale"de") = Ok(1200)
+T dbg line 6: Int.parse_in("1200", Locale"de") = Ok(1200)
+T dbg line 7: Int.parse_in("1.200", Locale"en-US") = Err(Unexpected{at: 1, text: "."})
+T dbg line 8: Decimal.parse_in("49,90", Locale"de") = Ok(49.90d)
+T dbg line 9: Int.parse_in(" 3 ", Locale"en-US") = Err(Unexpected{at: 0, text: " "})
+T dbg line 10: Int.parse_in(" 3 ", Locale"en-US", lenient: True) = Ok(3)
 T not a quantity: unexpected `.` at 1
 T
 C locales-and-formatting.md:L315
@@ -2333,20 +2333,20 @@ T
 C locales-and-formatting.md:L353
 E 0
 N 0
-H 54c81d4d7f7566752ba13ef00c1c95aaa8a4f353d08dc893a170c4daa6e31fb0
+H 0cf38b4ed6235a902f2fd6026dc7f9470433e20353ae27c619b1980514d5972c
 T dbg line 2: Locale.parse("EN-us") = Ok(Locale`en-US`)
 T dbg line 3: Locale.parse("pt_BR") = Err(Underscore{suggestion: "pt-BR"})
 T dbg line 4: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
-T dbg line 5: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
+T dbg line 5: Locale.fallbacks(Locale"es-MX") = [Locale`es-MX`, Locale`es-419`, Locale`es`]
 T
 C locales-and-formatting.md:L392
 E 0
 N 0
-H a6cbe4e6018f1bca9328e26d9d17f28800e5e85372d53a77cc05cf9750962dbb
-T dbg line 8: page_locale([Locale`pt-BR`, Locale`en-US`]) = Locale`pt`
-T dbg line 9: page_locale([Locale`de-AT`]) = Locale`de`
-T dbg line 10: page_locale([Locale`ja`, Locale`pl`]) = Locale`pl`
-T dbg line 11: page_locale([Locale`ja`]) = Locale`en`
+H 67365a5d73335ab6024c346b476092435cec6f8f09b483a4c31007dc0d438afa
+T dbg line 8: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale`pt`
+T dbg line 9: page_locale([Locale"de-AT"]) = Locale`de`
+T dbg line 10: page_locale([Locale"ja", Locale"pl"]) = Locale`pl`
+T dbg line 11: page_locale([Locale"ja"]) = Locale`en`
 T
 C locales-and-formatting.md:L428
 E 0
@@ -2367,10 +2367,10 @@ T
 C locales-and-formatting.md:L532
 E 0
 N 0
-H 56c2c79015ee992ebb8476c1ffa5120979bfc6bdc558406b3425cd9c51b574de
+H daf82ff8e13f61bbc508a2101ee77dc4cd429cb8b5e2ad86d3e31d30421861d5
 T dbg line 2: String.uppercase("istanbul") = "ISTANBUL"
-T dbg line 3: String.uppercase_in("istanbul", Locale`tr`) = "İSTANBUL"
-T dbg line 4: String.lowercase_in("KIRMIZI", Locale`tr`) = "kırmızı"
+T dbg line 3: String.uppercase_in("istanbul", Locale"tr") = "İSTANBUL"
+T dbg line 4: String.lowercase_in("KIRMIZI", Locale"tr") = "kırmızı"
 T dbg line 5: String.fold_case("Straße") == String.fold_case("STRASSE") = True
 T
 C locales-and-formatting.md:L558
@@ -2462,11 +2462,11 @@ T
 C money.md:L17
 E 0
 N 0
-H faab8761ee7c84d6a7c725077aa25377ef91d725ba367e03d36505c97f61a2e4
+H 9a4fe6bff4084fac6f6004f1103da8b6bda90ca32bbd45c823c7d75c9848f019
 T 19.99 USD
 T dbg line 10: price.amount = 19.99d
 T dbg line 11: price.currency = Currency`USD`
-T dbg line 15: Money{amount:, currency: Currency`USD`} == price = True
+T dbg line 15: Money{amount:, currency: Currency"USD"} == price = True
 T
 C money.md:L201
 E 0
@@ -2479,27 +2479,27 @@ T
 C money.md:L270
 E 0
 N 0
-H 0dcdb19a617fb4d3fa21711111077b0c002988f93b777607a5e7fc63420c6684
+H 04e6e5291e5baefe1c2223ebc2374aaa47988a30e1ee0581c436d5ba7b8e8e2c
 T en-US: $1,299.50
 T de: 1.299,50 $
 T fr: 1 299,50 $US
 T dbg line 12: "${price}" = "1299.5 USD"
-T dbg line 13: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
+T dbg line 13: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
 T
 C money.md:L310
 E 0
 N 0
-H 650ef88f33a15987de577ce22b2fc04977127ffb04628ae8443a139334e55937
-T dbg line 5: Money.format(usd, Locale`en-US`, display: .Code) = "USD\u{a0}5.00"
-T dbg line 6: Money.format(usd, Locale`en-CA`) = "US$5.00"
+H 1014539db57d5749b31ffd1adda98f780f670a3c4d6d89b4d4ae2be0e0b78825
+T dbg line 5: Money.format(usd, Locale"en-US", display: .Code) = "USD\u{a0}5.00"
+T dbg line 6: Money.format(usd, Locale"en-CA") = "US$5.00"
 T
 C money.md:L339
 E 0
 N 0
-H 5fffd830661484e4a14d4bac211cf470e828c87363f3ac3f5b690a8a9071dc38
-T dbg line 8: Money.parse_in("$1,299.50", Locale`en-US`, usd) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
-T dbg line 9: Money.parse_in("1299.50", Locale`en-US`, usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
-T dbg line 10: Money.parse_in("€12.50", Locale`en-US`, usd) = Err(WrongCurrency{expected: Currency`USD`, found: "€"})
+H 701718bf08bc64e0f66036427664bfb80643bd94f38b2d986c49d1447da01781
+T dbg line 8: Money.parse_in("$1,299.50", Locale"en-US", usd) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
+T dbg line 9: Money.parse_in("1299.50", Locale"en-US", usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
+T dbg line 10: Money.parse_in("€12.50", Locale"en-US", usd) = Err(WrongCurrency{expected: Currency`USD`, found: "€"})
 T
 C money.md:L67
 E 0

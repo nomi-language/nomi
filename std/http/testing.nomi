@@ -63,7 +63,7 @@ end
 //! ran = testing.run(fn request ->
 //!     Ok(Response{status: Status.created, body: Body.Text("${request.url}")})
 //! end, fn ->
-//!     http.get(Url`https://example.com/a`)
+//!     http.get(Url"https://example.com/a")
 //! end)
 //!
 //! response = ran.value!
@@ -112,7 +112,7 @@ end
 //! assert secure == tested_secure
 //
 pub fn request(method: Method, target: String) -> Request
-    url = Url.resolve_text(Url`http://example.com/`, target)!
+    url = Url.resolve_text(Url"http://example.com/", target)!
     Request{method:, url:, host: Some(url.host), remote_address: "192.0.2.1:1234"}
 end
 

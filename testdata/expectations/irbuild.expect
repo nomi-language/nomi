@@ -1150,6 +1150,34 @@ T         = 1000
 T ok <dir>/control_test.nomi :: the module-level name outside the block
 T test result: FAILED. 1 passed, 1 failed
 T
+C control_test.nomi@8f19f31e65a8ef5c
+E 1
+N 0
+H 740c9a93490da7fda97051de938c756fb0732928be7fb8b592dbd2ce3e37ee9e
+S -- control_test.nomi 319 --
+S import
+S     std::strings.ListWidth
+S end
+S
+S test "a named argument past an omitted default"
+S   assert String.join_list(["a", "b"], Locale"en", width: .Short) == "a & b"
+S end
+S
+S test "a failing one still reports the call's value"
+S   w = ListWidth.Short
+S   assert String.join_list(["a", "b"], Locale"en", width: w) == "a and b"
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a named argument past an omitted default
+T FAIL <dir>/control_test.nomi :: a failing one still reports the call's value
+T   line 11: assertion failed
+T     assert String.join_list(["a", "b"], Locale"en", width: w) == "a and b"
+T     values:
+T       String.join_list(["a", "b"], Locale"en", width: w)
+T         = "a & b"
+T test result: FAILED. 1 passed, 1 failed
+T
 C control_test.nomi@9784eeafa4dc3912
 E 1
 N 0
@@ -1355,34 +1383,6 @@ T   left with no
 T ok <dir>/control_test.nomi :: a subject's operand that leaves
 T   operand left
 T test result: FAILED. 3 passed, 1 failed
-T
-C control_test.nomi@b5a74277ad89b671
-E 1
-N 0
-H 4c8f5b26a0c17cb299d908fa81108491b836cb8acf2daa941165daf4ed5a47c7
-S -- control_test.nomi 319 --
-S import
-S     std::strings.ListWidth
-S end
-S
-S test "a named argument past an omitted default"
-S   assert String.join_list(["a", "b"], Locale`en`, width: .Short) == "a & b"
-S end
-S
-S test "a failing one still reports the call's value"
-S   w = ListWidth.Short
-S   assert String.join_list(["a", "b"], Locale`en`, width: w) == "a and b"
-S end
-S
-S
-T ok <dir>/control_test.nomi :: a named argument past an omitted default
-T FAIL <dir>/control_test.nomi :: a failing one still reports the call's value
-T   line 11: assertion failed
-T     assert String.join_list(["a", "b"], Locale`en`, width: w) == "a and b"
-T     values:
-T       String.join_list(["a", "b"], Locale`en`, width: w)
-T         = "a & b"
-T test result: FAILED. 1 passed, 1 failed
 T
 C control_test.nomi@c58310b9073b637c
 E 1
@@ -9090,7 +9090,7 @@ H 87e33a9a852ce0988ab214be2ae4be8516c91906447ed1feee4f44af456bd563
 T ok <dir>/formatting_test.nomi :: formatter showcase declarations remain executable
 T test result: ok. 1 passed, 0 failed
 T
-C tests/05-calendar-and-time/dates_test.nomi@fef9e928f34cf24b
+C tests/05-calendar-and-time/dates_test.nomi@2490f3682c964448
 E 0
 N 0
 H 1c44d06032c61527381311bb18cf92dc7b829b60e47713d4d60274ecca99662b
@@ -9106,7 +9106,7 @@ T ok <dir>/dates_test.nomi :: date year shifts clamp leap days when needed
 T ok <dir>/dates_test.nomi :: date adds calendar units with plus
 T test result: ok. 10 passed, 0 failed
 T
-C tests/05-calendar-and-time/naive_datetime_test.nomi@a00658323b800877
+C tests/05-calendar-and-time/naive_datetime_test.nomi@1b5aa3e4afedf209
 E 0
 N 0
 H cb08e1d67f70b7fa59f6682f4b65eaaebd5ed5df7d51a316f99f53adf0015d30
@@ -9305,7 +9305,7 @@ T ok <dir>/supervisors_test.nomi :: named task groups / a cancelled task reports
 T ok <dir>/supervisors_test.nomi :: named task groups / a spawn in an assertion's subject
 T test result: ok. 7 passed, 0 failed
 T
-C tests/17-typed-literals/toml_literal_test.nomi@cbea2a860b6bc2d7
+C tests/17-typed-literals/toml_literal_test.nomi@42c0bcda299b5991
 E 0
 N 0
 H 6e23940da7bc16159934fc5937c470e9bd6ebe9827114ade3a25f415581d3327

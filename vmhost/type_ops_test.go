@@ -200,7 +200,7 @@ var toTypes = []toType{
 	{name: "byte", typ: "Byte", expr: "(7 as Byte)", want: "7", shown: "7"},
 	{name: "dynamic", imports: []string{"std::json.Json", "std::dynamic.Dynamic"}, typ: "Dynamic", expr: "Json.to_dynamic(Json.decode(\"{\\\"a\\\": [1, 2.5]}\")!)", want: `{"a": [1, 2.5]}`},
 	{name: "json", imports: []string{"std::json.Json"}, typ: "Json", expr: "Json.decode(\"[1]\")!", want: "[1]", shown: "[1]"},
-	{name: "regex", imports: []string{"std::regex.Regex"}, typ: "Regex<Unit>", expr: "Regex`a+b`", want: "Regex`a+b`", shown: "a+b"},
+	{name: "regex", imports: []string{"std::regex.Regex"}, typ: "Regex<Unit>", expr: "Regex\"a+b\"", want: "Regex`a+b`", shown: "a+b"},
 	{name: "generic struct", decls: "struct Bx<A>\n    v: A\nend", typ: "Bx<Int>", expr: "Bx{v: 1}", want: "Bx{v: 1}"},
 	{name: "nested anonymous struct", typ: "{p: {q: Int}}", expr: "{p: {q: 1}}", want: "{p: {q: 1}}", shown: "{p: {q: 1}}"},
 	{name: "maybe maybe", typ: "Maybe<Maybe<Int>>", expr: "Some(Some(1))", want: "Some(Some(1))", shown: "Some(Some(1))"},

@@ -404,7 +404,7 @@ end
 //!
 //! assert Err(Error.Handshake{status:, reason: _}) = refused
 //! assert status == Status.not_found
-//! assert websocket.connect(Url`https://example.com`) is Err(Error.InvalidUrl{url: _, reason: _})
+//! assert websocket.connect(Url"https://example.com") is Err(Error.InvalidUrl{url: _, reason: _})
 pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<WebSocket, Error>
     if url.scheme != "ws" and url.scheme != "wss" then
         return Err(Error.InvalidUrl{url: "${url}", reason: "a WebSocket URL is ws:// or wss://"})

@@ -26,7 +26,7 @@ end
 fn block(line: String) -> Block
     if Some(text) = String.strip_prefix(line, "* ") then return .Item(text)
 
-    case String.captures(line, Regex`^(#{1,6}) (.*)$`)
+    case String.captures(line, Regex"^(#{1,6}) (.*)$")
         Some((marks, text)) -> .Heading{level: String.length(marks), text:}
         _ -> .Paragraph(line)
     end
@@ -55,6 +55,6 @@ end
 /// so its double underscores are not read as two italic marks.
 fn emphasize(text: String) -> String
     text
-    |> String.replace(Regex`__(.+?)__`, "<strong>$1</strong>")
-    |> String.replace(Regex`_(.+?)_`, "<em>$1</em>")
+    |> String.replace(Regex"__(.+?)__", "<strong>$1</strong>")
+    |> String.replace(Regex"_(.+?)_", "<em>$1</em>")
 end

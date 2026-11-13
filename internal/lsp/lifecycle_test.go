@@ -345,7 +345,7 @@ func TestRPC_HoverWaitsForTheEditsAnalysis(t *testing.T) {
 	c.open(uri, text)
 	c.waitDiagnostics(uri)
 
-	edited := strings.Replace(text, "d = Date`2026-05-04`", "renamed = Date`2026-05-04`", 1)
+	edited := strings.Replace(text, "d = Date\"2026-05-04\"", "renamed = Date\"2026-05-04\"", 1)
 	c.change(uri, 2, edited)
 	start := time.Now()
 	var hover protocol.Hover

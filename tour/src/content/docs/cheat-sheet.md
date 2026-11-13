@@ -602,13 +602,13 @@ test result: ok. 2 passed, 0 failed
 import std::calendar.{DateTime, DateTimeFields, DateTimePattern}
 
 test "dates"
-    at = DateTime`2026-01-05T15:04:00-05:00[America/New_York]`
-    en = Locale`en-US`
+    at = DateTime"2026-01-05T15:04:00-05:00[America/New_York]"
+    en = Locale"en-US"
 
-    assert DateTime.format_fields(at, en, DateTimeFields`yMMMd`) == "Jan 5, 2026"
-    assert DateTime.format_fields(at, en, DateTimeFields`yMMMdjmm`) == "Jan 5, 2026, 3:04\u{202f}PM"
+    assert DateTime.format_fields(at, en, DateTimeFields"yMMMd") == "Jan 5, 2026"
+    assert DateTime.format_fields(at, en, DateTimeFields"yMMMdjmm") == "Jan 5, 2026, 3:04\u{202f}PM"
     assert DateTime.format(at, en, date: .Long, time: .Short) == "January 5, 2026, 3:04\u{202f}PM"
-    assert DateTime.to_string_with(at, DateTimePattern`yyyy-MM-dd HH:mm`) == "2026-01-05 15:04"
+    assert DateTime.to_string_with(at, DateTimePattern"yyyy-MM-dd HH:mm") == "2026-01-05 15:04"
 end
 ```
 <!-- expect

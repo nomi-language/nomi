@@ -41,7 +41,7 @@
 //#   ``Regex`(?P<year>\d{4})-(?P<month>\d\d)?` `` is a
 //#   `Regex<{year: String, month: Maybe<String>}>`.
 //# - Otherwise several groups are a tuple in order (``Regex`(\d+)-(\w+)?` ``
-//#   is a `Regex<(String, Maybe<String>)>`, and ``Regex`(a)|(b)` `` a
+//#   is a `Regex<(String, Maybe<String>)>`, and `Regex"(a)|(b)"` a
 //#   `Regex<(Maybe<String>, Maybe<String>)>`), one group is its type alone,
 //#   since Nomi has no one-element tuple (``Regex`v(\d+)` `` is a
 //#   `Regex<String>`), and a pattern with no group is a `Regex<Unit>`, whose
@@ -105,8 +105,8 @@ end
 //! assert year + month == "202405"
 //!
 //! assert String.captures_all("a=1 b=2", Regex`(\w)=(\d)`) == [("a", "1"), ("b", "2")]
-//! assert String.captures("aa", Regex`(a*)`) == Maybe.Some("aa")
-//! assert String.captures("x", Regex`x`) == Maybe.Some(Unit)
+//! assert String.captures("aa", Regex"(a*)") == Maybe.Some("aa")
+//! assert String.captures("x", Regex"x") == Maybe.Some(Unit)
 //! digits: Regex<Unit> = Regex`\d+`
 //! assert String.contains("a1", digits)
 //

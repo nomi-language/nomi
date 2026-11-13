@@ -55,7 +55,7 @@ end
 
 impl Memory
     /// An empty store whose URLs start with `public_base`.
-    pub fn new(public_base: Url = Url`https://storage.test/`) -> Memory
+    pub fn new(public_base: Url = Url"https://storage.test/") -> Memory
         state: Channel<State> = Channel.buffered(1)
         _ = Sender.send(state.sender, State{objects: {}})
         Memory{state:, public_base:}

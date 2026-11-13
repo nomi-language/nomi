@@ -28,7 +28,7 @@ fn preflight(origin: String) -> Request
     }
 end
 
-once app_origin = Origin`https://app.example.com`
+once app_origin = Origin"https://app.example.com"
 
 test "a preflight from an allowed origin is answered without the handler"
     app =

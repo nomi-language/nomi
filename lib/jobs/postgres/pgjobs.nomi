@@ -611,7 +611,7 @@ fn in_table(table: String, statement: Statement) -> Statement
 end
 
 fn valid_table(table: String) -> Result<String, String>
-    if Matcher.is_contained_in(Regex`^[a-z_][a-z0-9_]*$`, table) then
+    if Matcher.is_contained_in(Regex"^[a-z_][a-z0-9_]*$", table) then
         Ok(table)
     else
         Err("table name ${table} is not lowercase letters, digits and _")

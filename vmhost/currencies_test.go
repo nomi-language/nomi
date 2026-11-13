@@ -43,7 +43,7 @@ func oneDiagnostic(t *testing.T, err error) Diagnostic {
 
 // A listed custom currency, and any ISO one, may be written in a literal.
 func TestCurrencyLiteral_ListedIsAccepted(t *testing.T) {
-	src := currencyProgram("Currency`PTS:0`", "Money`1200 PTS:0`.currency", "Money`0.5 BTC:8`.currency", "Currency`EUR`")
+	src := currencyProgram("Currency\"PTS:0\"", "Money\"1200 PTS:0\".currency", "Money\"0.5 BTC:8\".currency", "Currency\"EUR\"")
 	p, err := loadManifest(t, src, pointsToml)
 	if err != nil {
 		t.Fatal(err)
@@ -61,14 +61,14 @@ func TestCurrencyLiteral_ListedIsAccepted(t *testing.T) {
 // list's table and file, with a close listed one as a hint.
 func TestCurrencyLiteral_UnlistedIsACompileError(t *testing.T) {
 	for _, c := range []struct{ lit, want, hint string }{
-		{"Currency`PST:0`",
-			"typed literal Currency`PST:0`: `PST:0` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml",
+		{"Currency\"PST:0\"",
+			"typed literal Currency\"PST:0\": `PST:0` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml",
 			"did you mean `PTS:0`? nomi.toml lists it"},
-		{"Money`5 PTS:2`.currency",
-			"typed literal Money`5 PTS:2`: `PTS:2` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml",
+		{"Money\"5 PTS:2\".currency",
+			"typed literal Money\"5 PTS:2\": `PTS:2` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml",
 			"did you mean `PTS:0`? nomi.toml lists it"},
-		{"Currency`GEMS:0`",
-			"typed literal Currency`GEMS:0`: `GEMS:0` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml",
+		{"Currency\"GEMS:0\"",
+			"typed literal Currency\"GEMS:0\": `GEMS:0` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml",
 			""},
 	} {
 		_, err := loadManifest(t, currencyProgram(c.lit), pointsToml)
@@ -93,7 +93,7 @@ func TestCurrencyLiteral_UnlistedIsACompileError(t *testing.T) {
 // A module with no [money] table, or an empty list, allows no custom
 // currency literal; a program with no module allows any.
 func TestCurrencyLiteral_NoListAndNoModule(t *testing.T) {
-	src := currencyProgram("Currency`PTS:0`")
+	src := currencyProgram("Currency\"PTS:0\"")
 	for _, toml := range []string{
 		"[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
 		"[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[money]\ncustom_currencies = []\n",
@@ -213,7 +213,7 @@ import
 end
 
 fn main()
-    io.print(Debug.inspect(Currency` + "`PTS:0`" + `))
+    io.print(Debug.inspect(Currency"PTS:0"))
     io.print(Debug.inspect(shop.gems))
 end
 // FILE: app/nomi.toml
@@ -234,7 +234,7 @@ replace gems => ../gems
 // FILE: gems/shop.nomi
 import std::currency.Currency
 
-pub once gems = Currency` + "`GEMS:2`" + `
+pub once gems = Currency"GEMS:2"
 // FILE: gems/nomi.toml
 [module]
 name = "gems"
@@ -269,7 +269,7 @@ func TestCurrencyLiteral_TheListIsPerModule(t *testing.T) {
 
 	// The library writing the application's currency is an error in the
 	// library, naming the library's nomi.toml.
-	swapped := strings.Replace(currencyModules, "pub once gems = Currency`GEMS:2`", "pub once gems = Currency`PTS:0`", 1)
+	swapped := strings.Replace(currencyModules, "pub once gems = Currency\"GEMS:2\"", "pub once gems = Currency\"PTS:0\"", 1)
 	entry, err = writeInput(t.TempDir(), swapped)
 	if err != nil {
 		t.Fatal(err)

@@ -679,7 +679,7 @@ end
 
 impl ToJson for Date
     /// Writes `YYYY-MM-DD`.
-    //! assert ToJson.to_json(Date`2026-05-04`) == Json.String("2026-05-04")
+    //! assert ToJson.to_json(Date"2026-05-04") == Json.String("2026-05-04")
     //
     fn to_json(value: Date) -> Json
         Json.String(Display.to_string(value))
@@ -688,7 +688,7 @@ end
 
 impl FromJson for Date
     /// Reads `YYYY-MM-DD`.
-    //! d = Date`2026-05-04`
+    //! d = Date"2026-05-04"
     //! assert Date.from_json(ToJson.to_json(d)) == Ok(d)
     //!
     //! assert Date.from_json(Json.String("2026-13-01")) |> Result.map_err(&Display.to_string(&1)) == Err(
@@ -711,7 +711,7 @@ end
 impl ToJson for NaiveDateTime
     /// Writes `YYYY-MM-DDTHH:MM:SS`, with a fraction of a second only when
     /// there is one.
-    //! dt = NaiveDateTime`2026-05-04T12:30:05.123`
+    //! dt = NaiveDateTime"2026-05-04T12:30:05.123"
     //! assert ToJson.to_json(dt) == Json.String("2026-05-04T12:30:05.123")
     //
     fn to_json(value: NaiveDateTime) -> Json
@@ -721,7 +721,7 @@ end
 
 impl FromJson for NaiveDateTime
     /// Reads `YYYY-MM-DDTHH:MM:SS[.fff]`.
-    //! dt = NaiveDateTime`2026-05-04T12:30:05`
+    //! dt = NaiveDateTime"2026-05-04T12:30:05"
     //! assert NaiveDateTime.from_json(ToJson.to_json(dt)) == Ok(dt)
     //!
     //! assert NaiveDateTime.from_json(Json.Int(0)) |> Result.map_err(&Display.to_string(&1)) == Err(
@@ -744,7 +744,7 @@ end
 
 impl ToJson for Time
     /// Writes `HH:MM:SS`, with a fraction of a second only when there is one.
-    //! assert ToJson.to_json(Time`12:30:05.5`) == Json.String("12:30:05.5")
+    //! assert ToJson.to_json(Time"12:30:05.5") == Json.String("12:30:05.5")
     //
     fn to_json(value: Time) -> Json
         Json.String(Display.to_string(value))
@@ -753,7 +753,7 @@ end
 
 impl FromJson for Time
     /// Reads `HH:MM:SS[.fff]`.
-    //! t = Time`12:30:05`
+    //! t = Time"12:30:05"
     //! assert Time.from_json(ToJson.to_json(t)) == Ok(t)
     //!
     //! assert Time.from_json(Json.String("12:30")) |> Result.map_err(&Display.to_string(&1)) == Err(

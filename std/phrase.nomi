@@ -137,9 +137,9 @@
 //# of the phrase's text: its entry there, or the nearest listed ancestor's,
 //# else its source form.
 //#
-//# Two pseudo-locales need no catalog: ``Locale`en-XA` `` writes the source
+//# Two pseudo-locales need no catalog: `Locale"en-XA"` writes the source
 //# text accented, bracketed and about a third longer (`[3 îţéɱš îñ ýöûŕ çåŕţ
-//# one two]`), and ``Locale`ar-XB` `` writes it mirrored right to left, so
+//# one two]`), and `Locale"ar-XB"` writes it mirrored right to left, so
 //# text that was not declared as a phrase stands out and layouts are tried
 //# at another length and direction.
 
@@ -417,13 +417,13 @@ impl Catalog
     ///
     /// ```nomi
     /// fn refresh(text: String) -> Catalog
-    ///     (catalog, rejected) = Catalog.load(text, Locale`pl`)
+    ///     (catalog, rejected) = Catalog.load(text, Locale"pl")
     ///     Iter.each(rejected, fn r -> io.print("${r.locale} ${r.key}: ${r.reason}"))
     ///     catalog
     /// end
     ///
     /// fn badge(catalog: Catalog) -> String
-    ///     cart.cart_items(3) |> Phrase.format(Locale`pl`, catalogs: [catalog])
+    ///     cart.cart_items(3) |> Phrase.format(Locale"pl", catalogs: [catalog])
     /// end
     /// ```
     pub fn load(text: String, locale: Locale) -> (Catalog, List<Rejected>)

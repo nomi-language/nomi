@@ -217,8 +217,8 @@ func TestLoweringDiagnostics_InvalidLiteralWithoutSlots(t *testing.T) {
 		src, want string
 		end       uint32
 	}{
-		{"import std::regex.Regex\n\nfn main()\n    _ = Regex`[`\nend\n",
-			"typed literal Regex`[` is invalid: error parsing regexp: missing closing ]: `[`", 16},
+		{"import std::regex.Regex\n\nfn main()\n    _ = Regex\"[\"\nend\n",
+			"typed literal Regex\"[\" is invalid: error parsing regexp: missing closing ]: `[`", 16},
 		{"import std::calendar.Date\n\nfn main()\n    _ = Date\"2026-13-04\"\nend\n",
 			`typed literal Date"2026-13-04" is invalid: invalid value: month out of range: 13`, 24},
 	} {

@@ -489,7 +489,7 @@ Spec: [Raw strings](/spec/literals/#raw-strings),
 
 [`std::regex`](/reference/regex/) has `Regex`. Write a pattern in backticks,
 as ``Regex`\d+` ``, so its backslashes stay as written. The compiler checks
-the pattern, so ``Regex`[` `` is an error before the program runs
+the pattern, so `Regex"["` is an error before the program runs
 ([Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-at-compile-time) explains how).
 
 `String.split`, `String.contains`, `String.starts_with`,
