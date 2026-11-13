@@ -198,8 +198,12 @@
 // costs no view of the Machine.
 //
 // A `Range<Int>` view (ir.IterOverIntRange) walks in Go with std's Int
-// `compare`, `next` and `steps_between` built in (rt.IntRangeSeq); a Range
-// of any other element calls its linked impls per element.
+// `compare`, `next` and `steps_between` built in (rt.IntRangeSeq), and a
+// `Range<Codepoint>` view (ir.IterOverCodepointRange), std's only other
+// Discrete scalar, walks with Codepoint's built in, stepping over the
+// surrogate block (rt.CodepointRangeSeq): each element costs its Codepoint
+// record and no call. A Range of any other element calls its linked impls
+// per element.
 //
 // `Iter.zip` pulls its right side one element per left element. When the
 // right side is the view of a List, a Vector or a `Range<Int>` (its Src),
