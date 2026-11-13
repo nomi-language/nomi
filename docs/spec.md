@@ -1827,7 +1827,8 @@ type, its representation included. What follows the name decides its kind:
 - nothing: a zero-sized type (`type Expired`).
 
 A `type` declaration has no body. `type Wrap (Int)` is `type Wrap Int`,
-since parentheses only group.
+since parentheses only group. No `=` comes between the name and the
+inner type: `type Id = Int` is ``a type has no `=`: write `type X T` ``.
 
 A distinct type may take type parameters after its name, which its inner
 type names: `type Tagged<T> (String, T)`, `type Ids<T> List<T>`. Its call
@@ -1989,7 +1990,8 @@ caller outside can reach it (§14).
 Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#type-aliases).
 
 `typealias Name Target` makes `Name` another spelling of `Target` in type
-positions. The two are one type.
+positions. The two are one type. No `=` comes between them:
+`typealias Name = Target` is ``a typealias has no `=`: write `typealias X T` ``.
 
 ```nomi
 typealias Point {x: Int, y: Int}
