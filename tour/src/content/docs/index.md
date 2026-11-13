@@ -82,8 +82,8 @@ ways to ship a program.
 
 ### The Nomi VM
 
-Nomi compiles your program to bytecode and runs it on its own virtual
-machine (VM), the way Lua, Python and Erlang do:
+Nomi compiles your program and runs it on its own virtual machine (VM), as
+Lua and Python do. Each function becomes bytecode the first time it runs:
 
 - `nomi run`, `nomi test` and the REPL run your program on it.
 - `nomi build` puts it in the executable beside your program.
