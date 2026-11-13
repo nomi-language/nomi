@@ -291,7 +291,7 @@ iteration, most of it the call through a closure).
 ## Bugs found while porting
 
 Each was reported to the compiler's maintainers with a reproducer. The
-first two are fixed on `next`, and the ports no longer work around them.
+three are fixed on `next`, and the ports no longer work around them.
 
 - **A bare self-call in a generic impl is refused** (fixed). Inside `impl Tree<K>`,
   a function with a `where` bound that calls itself as `has(left, key)` is
@@ -302,10 +302,10 @@ first two are fixed on `next`, and the ports no longer work around them.
   `rt.StringSlice` splits the whole string into grapheme clusters on
   every call, so reading 20,000 characters one `slice` at a time took
   6 s.
-- **A parameter written as its type alone does not parse when the type has
-  type arguments.** `fn f(Request)` works; `fn f(Vector<Int>, i: Int)`,
-  `fn f(List<Int>)` and `fn f(Map<Int, Int>)` are "expected ')' after
-  parameters". A discard name (`_m: Map<Int, Int>`) works meanwhile.
+- **A parameter written as its type alone did not parse when the type had
+  type arguments** (fixed). `fn f(Request)` worked; `fn f(Vector<Int>, i:
+  Int)`, `fn f(List<Int>)` and `fn f(Map<Int, Int>)` were "expected ')'
+  after parameters".
 - **Smaller.** `0..<n` reports "range requires a right-hand operand;
   open-ended ranges have been removed", which does not say that `0..n` is
   the exclusive range. `typealias X = T` reports "expected type name, got
