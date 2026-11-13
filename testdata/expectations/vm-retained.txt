@@ -569,6 +569,11 @@
 08-pattern-matching/or_patterns_test.nomi:side	ran
 08-pattern-matching/or_patterns_test.nomi:size	ran
 08-pattern-matching/or_patterns_test.nomi:value	ran
+08-pattern-matching/qualified_distinct_patterns/kinds.nomi:Items.inspect	ran
+08-pattern-matching/qualified_distinct_patterns/kinds.nomi:Kvs.inspect	ran
+08-pattern-matching/qualified_distinct_patterns/kinds.nomi:Path.inspect	ran
+08-pattern-matching/qualified_distinct_patterns/kinds.nomi:Pt.inspect	ran
+08-pattern-matching/qualified_distinct_patterns/kinds.nomi:Tags.inspect	ran
 08-pattern-matching/try_error_conversion_test.nomi:ParseError.inspect	ran
 08-pattern-matching/try_error_conversion_test.nomi:describe	ran
 08-pattern-matching/try_error_conversion_test.nomi:describe_twice	ran
