@@ -68,7 +68,8 @@ end
 derive Equatable for Money
 derive Hashable for Money
 
-/// Why the text of a ``Money`…` `` literal is not an amount in a currency.
+/// Why the text of a ``Money`…` `` literal, or `Money.parse`'s, is not an
+/// amount in a currency.
 pub enum Error
     /// `text` is not an amount, one space and a currency.
     Malformed {text: String}
@@ -289,6 +290,47 @@ impl Money
         if a.amount >= b.amount then a else b
     end
 
+    /// The money `text` writes: the amount, one space and the currency, as
+    /// `Display` writes them and a ``Money`…` `` literal reads its text.
+    /// The amount is what `String.to_decimal` reads and keeps every digit
+    /// written, and the currency is what `Currency.parse` reads, so a custom
+    /// one names its minor digits. Otherwise the `Error` says what is wrong,
+    /// as a compile error at a literal of the text does. Use it for text the
+    /// program reads while it runs; a literal is checked when the program is
+    /// checked.
+    //! assert Money.parse("12.50 EUR") == Ok(Money`12.50 EUR`)
+    //! assert Money.parse("1200 PTS:0") == Ok(Money`1200 PTS:0`)
+    //! assert Money.parse("12.50") == Err(Error.NoCurrency{amount: "12.50"})
+    //! assert Money.parse("12,50 EUR") == Err(Error.Amount{text: "12,50"})
+    //! assert Money.parse("12.50  EUR") == Err(Error.Malformed{text: "12.50  EUR"})
+    //!
+    //! assert Err(error) = Money.parse("5 BTC")
+    //! assert "${error}" == "`BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Money`5 BTC:2`"
+    //
+    pub fn parse(text: String) -> Result<Money, Error>
+        case String.split(text, " ")
+            [amount] ->
+                case String.to_decimal(amount)
+                    Some(_) -> Err(Error.NoCurrency{amount:})
+                    None -> Err(Error.Malformed{text:})
+                end
+
+            [amount_text, code] when amount_text != "" and code != "" ->
+                amount = case String.to_decimal(amount_text)
+                    Some(d) -> d
+                    None -> return Err(Error.Amount{text: amount_text})
+                end
+
+                case Currency.parse(code)
+                    Ok(currency) -> Ok(Money{amount:, currency:})
+                    Err(error) -> Err(Error.NotACurrency{amount: amount_text, error:})
+                end
+
+            _ ->
+                Err(Error.Malformed{text:})
+        end
+    end
+
     /// Read an amount in `currency` that a reader of `locale` wrote, strictly
     /// unless `lenient: True`. Strict reads what `Money.format` writes, with
     /// the currency's symbol, narrow symbol or code where the locale puts
@@ -479,7 +521,6 @@ impl Literal for Money
     //! assert Money`-5.00 USD`.amount == -5.00d
     //! assert Money`1200 PTS:0`.currency == Currency`PTS:0`
     //! assert Decimal.scale(Money`12.5 EUR`.amount) == 1
-    //! assert Money.from_fragments([Fragment.Static("12.50")]) == Err(Error.NoCurrency{amount: "12.50"})
     //
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Money, Error>
         interpolated = Iter.any_match(fragments, fn frag ->
@@ -498,27 +539,7 @@ impl Literal for Money
             end
         end)
 
-        case String.split(body, " ")
-            [text] ->
-                case String.to_decimal(text)
-                    Some(_) -> Err(Error.NoCurrency{amount: text})
-                    None -> Err(Error.Malformed{text:})
-                end
-
-            [amount_text, code] when amount_text != "" and code != "" ->
-                amount = case String.to_decimal(amount_text)
-                    Some(d) -> d
-                    None -> return Err(Error.Amount{text: amount_text})
-                end
-
-                case Currency.parse(code)
-                    Ok(currency) -> Ok(Money{amount:, currency:})
-                    Err(error) -> Err(Error.NotACurrency{amount: amount_text, error:})
-                end
-
-            _ ->
-                Err(Error.Malformed{text: body})
-        end
+        Money.parse(body)
     end
 end
 

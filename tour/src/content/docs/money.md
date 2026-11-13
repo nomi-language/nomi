@@ -54,6 +54,9 @@ end
 main.nomi:4:13: typed literal Money`19.99` is invalid: `19.99` has no currency: write the amount, one space and the currency, as Money`19.99 EUR`
 -->
 
+`Money.parse("19.99 EUR")` reads the same text while the program runs, and
+returns that error as a value.
+
 The amount keeps every digit you write, as a `Decimal` does.
 `` Money`12.5 USD` `` and `` Money`12.50 USD` `` are equal, but only the
 second has two digits after the point.
