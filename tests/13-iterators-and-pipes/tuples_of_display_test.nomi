@@ -19,3 +19,9 @@ test "an Iter of tuples holding a Display value is an Iter<Display>"
     ys: Iter<Display> = xs
     assert (Iter.map(ys, Display.to_string) |> Iter.to_list()) == ["(1, 2)"]
 end
+
+test "a filtered list of such tuples where an Iter<Display> is expected"
+    d: Display = 1
+    ys: Iter<Display> = [(d, 2)] |> Iter.filter(fn _ -> True)
+    assert (Iter.map(ys, Display.to_string) |> Iter.to_list()) == ["(1, 2)"]
+end

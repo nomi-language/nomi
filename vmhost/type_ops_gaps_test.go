@@ -31,8 +31,7 @@ type typeOpGap struct {
 
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
-var knownTypeOpGaps = []typeOpGap{
-}
+var knownTypeOpGaps = []typeOpGap{}
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.
 func knownTypeOpGapFor(c toCell, o mxOutcome) *typeOpGap {
