@@ -98,9 +98,10 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 		// those returns settled.
 		k = child.returnKind
 	}
-	if !ok || (!irCallableValueKind(k) && k != kindUnit) {
+	if !ok {
 		return no()
 	}
+	irHeldOperand(k, "a `concurrent` body's result")
 	if _, agree := child.inferReturn.settle(k); !agree || !child.settleConcurrentTries(tries, k) {
 		return no()
 	}
