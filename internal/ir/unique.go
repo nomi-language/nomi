@@ -26,9 +26,11 @@ package ir
 //     run code that does (a call, a host crossing, `dbg`, a construction
 //     that stores it, a capture, a send, a deferred call's operand, a
 //     comparison or rendering through an impl, an assertion): the whole
-//     class is refused, wherever the read is. A Return hands the value to
-//     the caller after the last instruction of this activation, so it is
-//     an ordinary read: it only keeps the value live.
+//     class is refused, wherever the read is. So is a class one of whose
+//     bindings a RefLocal reads by its symbol, a read no operand shows. A
+//     Return hands the value to the caller after the last instruction of
+//     this activation, so it is an ordinary read: it only keeps the value
+//     live.
 //   - Last use: no member but the update's own destination is live after
 //     the update, on any path, a fault edge's included.
 //
@@ -98,6 +100,25 @@ func InPlaceUpdates(f *Func) map[*Make]bool {
 	}
 	for _, p := range f.Params() {
 		refuse(p.Temp)
+	}
+	// A RefLocal naming a binding reads it by symbol, a read no operand
+	// shows: the bound value's class is refused.
+	bound := map[*Symbol][]Temp{}
+	for _, b := range f.Blocks() {
+		for _, in := range b.Instrs() {
+			if bd, isBind := in.(*Bind); isBind {
+				bound[bd.Sym()] = append(bound[bd.Sym()], bd.Dst())
+			}
+		}
+	}
+	for _, b := range f.Blocks() {
+		for _, in := range b.Instrs() {
+			if r, isRef := in.(*Ref); isRef && r.Kind() == RefLocal {
+				for _, t := range bound[r.Sym()] {
+					refuse(t)
+				}
+			}
+		}
 	}
 	var buf []Temp
 	for _, b := range f.Blocks() {

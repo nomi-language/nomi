@@ -90,6 +90,20 @@
 // it remains the right shape wherever a name plus an identity is all an
 // operand has, which includes a pattern's own bindings (destructure.go).
 //
+// # Updates written in place
+//
+// A Nomi update makes a new value, so a consumer may write an update into
+// its base only when nothing can read the base again. [InPlaceUpdates]
+// answers that from the graph, as [TailTransfers] answers which tail calls
+// transfer: the base's alias class (the temporaries Copy and Bind join) was
+// written only by struct and record literals and updates, no member is a
+// parameter, every read of a member is a move within the class, an update's
+// base, a field read or a Return, and no member but the update's own
+// destination is live after it, a fault edge counting as live throughout
+// its block. unique.go's file comment has the rule. The VM is the consumer
+// (internal/vm package doc, "Updates written in place"). The fact is not
+// stored, so it cannot go stale and no image carries it.
+//
 // # Objects
 //
 // A symbol another module can name carries a linkage name (Symbol.Link),

@@ -1307,10 +1307,12 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			r[d] = rec
 			pc += 4 + 2*n
-		case opUpdate:
+		case opUpdate, opUpdateIn:
 			// A struct update over the fields the instruction's cache
 			// resolved for the base's descriptor: one clone, each new value
 			// written into its slot, a scalar straight from its register.
+			// opUpdateIn writes into the base itself, which nothing reads
+			// again (inplace.go).
 			n := int(code[pc+4])
 			ops := code[pc+5 : pc+5+3*n]
 			done := false
@@ -1322,7 +1324,10 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 					cache.Store(hit)
 				}
 				if hit.fields != nil {
-					out := rec.Clone()
+					out := rec
+					if opcode(ins&0xff) != opUpdateIn || !ownsStorage(rec) {
+						out = rec.Clone()
+					}
 					for i, f := range hit.fields {
 						if err = fr.fillOver(out, f, ir.Temp(ops[3*i+1])); err != nil {
 							goto failed

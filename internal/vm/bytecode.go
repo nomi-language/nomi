@@ -126,6 +126,9 @@ const (
 	// dispatch (branchCompare).
 	opBrCmpI // cond | a | b | tpc | fpc
 	opBrCmpF // cond | a | b | tpc | fpc
+	// A struct update that writes into its base, which nothing reads again
+	// (inplace.go).
+	opUpdateIn // as opUpdate
 	// The opcodes below are emitted only for a machine with a debugger
 	// (debug.go). A machine without one compiles none of them, and its
 	// bytecode is what it would be if they did not exist.
@@ -316,6 +319,8 @@ type compiler struct {
 	uses, writes []int
 	// hoisted are the constants loaded at entry (consthoist.go).
 	hoisted map[ir.Instr]bool
+	// inPlace are the updates that write into their base (inplace.go).
+	inPlace map[*ir.Make]bool
 }
 
 // compile turns f into bytecode. It cannot fail: an instruction the typed
@@ -335,6 +340,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 	cp.assignRegisters()
 	cp.fuseMaybes()
 	cp.splitTuples()
+	cp.inPlace = m.inPlaceUpdates(f)
 	c.tails = ir.TailTransfers(f)
 	blocks := f.Blocks()
 	if len(blocks) == 0 {
@@ -1286,7 +1292,7 @@ var opNames = [...]string{
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
 	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs",
-	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf",
+	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
 }
 
