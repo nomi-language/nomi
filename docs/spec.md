@@ -6700,8 +6700,10 @@ Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#interface-bounded-
 For `Equatable` and `Hashable` that means having equality: a declared type
 with no impl of its own meets either bound when `==` accepts it (§5
 *Equality bounds*). Several
-bounds join with `and`: `where T: Showable and Tagged`. There is no `or`. A
-generic header introduces names only; constraints go in the `where` clause,
+bounds join with `and`: `where T: Showable and Tagged`. There is no `or`: a
+`T` bounded by one interface or another could call neither's functions, so
+`where T: Priced or Costed` is ``` `where` bounds combine with `and`: a type parameter bounded by one interface or another could call neither's functions; declare an interface both implement, or bound on one ```
+at the `or`. A generic header introduces names only; constraints go in the `where` clause,
 after a function's result or after a type declaration's parameter list. Every
 type parameter is in scope in the whole header and the `where` clause.
 

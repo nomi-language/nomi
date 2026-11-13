@@ -10126,6 +10126,13 @@ func (p *Parser) parseWhereClause() ([]ast.WhereConstraint, error) {
 				return nil, err
 			}
 			bounds = append(bounds, b)
+			if !p.atEnd() && p.peek().Type == token.OR {
+				// A bound of one interface or another lets the body call
+				// neither's functions, so there is no such bound.
+				orTok := p.peek()
+				return nil, errorAt(orTok.Line, orTok.Col,
+					"`where` bounds combine with `and`: a type parameter bounded by one interface or another could call neither's functions; declare an interface both implement, or bound on one")
+			}
 			if p.atEnd() || p.peek().Type != token.AND {
 				break
 			}

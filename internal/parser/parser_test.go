@@ -7342,3 +7342,18 @@ func TestParseBareControlFollowedByComment(t *testing.T) {
 		})
 	}
 }
+
+// A `where` bound joined with `or` is refused at the `or` with the reason,
+// rather than read as the start of the function's body.
+func TestWhereClause_OrBoundIsRefused(t *testing.T) {
+	err := parseError(t, `fn total<T>(items: List<T>) -> Int where T: Priced or Costed
+	0
+end`)
+	if err == nil {
+		t.Fatal("the parser accepts `where T: Priced or Costed`")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "line 1, col 52") || !strings.Contains(msg, "`where` bounds combine with `and`") || !strings.Contains(msg, "declare an interface both implement") {
+		t.Errorf("error = %q, want the `or` bound error at line 1, col 52", msg)
+	}
+}
