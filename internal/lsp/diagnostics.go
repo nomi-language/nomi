@@ -315,13 +315,6 @@ func (s *Server) publishViewed(notify glsp.NotifyFunc, snap *analysis.DocSnapsho
 		s.publishInputs(notify, snap.URI, typeErrs)
 		return
 	}
-	if lits := s.literalDiagnostics(snap, false); len(lits) > 0 {
-		lines := newLineIndex(snap.Content)
-		for _, d := range lits {
-			d.Range = lines.utf16Range(d.Range)
-			diags = append(diags, d)
-		}
-	}
 	if snap.Open {
 		diags = append(diags, s.lowering.diagnostics(snap.URI)...)
 	}

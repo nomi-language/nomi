@@ -3112,7 +3112,7 @@ T first_empty_set = Set[] Set[4]
 T describe = [99c] 0
 T bag = [] [8] b
 T
-C internal/irbuild/testdata/calendar_civil_rungs.nomi@c11b6ac2d461c493
+C internal/irbuild/testdata/calendar_civil_rungs.nomi@eeee755a29e6b83c
 E 0
 N 0
 H 95ac960200741c53a9d8b04703f4415c39478c26489fce33d7f25c9f19718a64
@@ -3150,7 +3150,7 @@ T zoned_micros = 2026-03-07T12:00:00.0015-05:00[America/New_York]
 T zoned_nanos = 2026-03-07T12:00:00.0000015-05:00[America/New_York]
 T zoned_sub = 2026-03-07T10:30:00-05:00[America/New_York]
 T
-C internal/irbuild/testdata/calendar_date_time.nomi@cc2e942f5c5a14a0
+C internal/irbuild/testdata/calendar_date_time.nomi@9917a7ea1051f412
 E 0
 N 0
 H 1bbbe2ef1977f614ef394ea76c581555fae4f6e80fd707f5dbc44865e2ad2b29
@@ -3210,7 +3210,7 @@ T built_full = 08:30:15.25
 T rejected = invalid value: hour out of range: 25
 T between = 3m
 T
-C internal/irbuild/testdata/calendar_datetime.nomi@07b9b255a2a51141
+C internal/irbuild/testdata/calendar_datetime.nomi@1e0d7dafe039c9ad
 E 0
 N 0
 H faeaf5486b8013c074aaf2c15d53a41f0a622a7e7298b2fa2faba0e2ce51d474
@@ -3236,13 +3236,13 @@ T inspect = 2026-06-16T01:00:00+09:00[Asia/Tokyo]
 T earlier_ne = True
 T tokyo_ne = False
 T
-C internal/irbuild/testdata/calendar_default_arity.nomi@1ab94e720dc77f19
+C internal/irbuild/testdata/calendar_default_arity.nomi@8f582421035e6717
 E 0
 N 0
 H 8c3f3074bfc3288ce4aa7ab1f995b6306a8e4e58eb90e6a21b9f7eb5c219bcf8
 T defaulted = 2026-11-01T01:30:00-04:00[America/New_York]
 T
-C internal/irbuild/testdata/calendar_fold.nomi@8ab33fd1697244b3
+C internal/irbuild/testdata/calendar_fold.nomi@46f2ba53f3ac60fb
 E 0
 N 0
 H 45f368d1a5e73df2209dea908c13ab88745f0a1b842f251251f2139b4fb57e16
@@ -3264,7 +3264,7 @@ T tokyo = 2026-11-01T15:30:00+09:00[Asia/Tokyo]
 T tokyo_equals_later = True
 T tokyo_equals_earlier = False
 T
-C internal/irbuild/testdata/calendar_naive_new.nomi@5d4e49be5c2730fa
+C internal/irbuild/testdata/calendar_naive_new.nomi@c484bd92238fd0fe
 E 0
 N 0
 H 4a097e10102485ce9bc4626778a7bd92f9f8e9523662841ed221475bdc36d3e2
@@ -3278,7 +3278,7 @@ T arity6_rejects = second out of range: 99
 T nanos_reject = nanosecond out of range: 1000000000
 T arity5_rejects = day 30 not valid for 2026-02
 T
-C internal/irbuild/testdata/calendar_offset_datetime.nomi@3ae4dc3407186a09
+C internal/irbuild/testdata/calendar_offset_datetime.nomi@bf2e12e8b449f23d
 E 0
 N 0
 H db05fbe831c289085a35f8628bc311bbc1f19f0a2d809415505abd648c40de0a
@@ -5558,7 +5558,7 @@ T static/c
 T dynamic/7
 T |static/a|dynamic/b|static/z
 T
-C internal/irbuild/testdata/literal_sibling_impl/main.nomi@3c3055275cf4e881
+C internal/irbuild/testdata/literal_sibling_impl/main.nomi@f41355c426710b51
 E 0
 N 0
 H 00614806df1427eb8d57357fea2abc13b892f808b61d01df1c56f0b13874e563
@@ -6954,7 +6954,7 @@ T items:2
 T named:1
 T empty
 T
-C internal/irbuild/testdata/stdkey_overloads.nomi@493e63d2f87642f5
+C internal/irbuild/testdata/stdkey_overloads.nomi@c00bc65bdcd8555e
 E 0
 N 0
 H 57b62b41730cc01c3a84ed271038223d23e7fae579b65f50741732aa6d7a4f09
@@ -9090,7 +9090,7 @@ H 87e33a9a852ce0988ab214be2ae4be8516c91906447ed1feee4f44af456bd563
 T ok <dir>/formatting_test.nomi :: formatter showcase declarations remain executable
 T test result: ok. 1 passed, 0 failed
 T
-C tests/05-calendar-and-time/dates_test.nomi@e1eaa64fe794d2ad
+C tests/05-calendar-and-time/dates_test.nomi@fef9e928f34cf24b
 E 0
 N 0
 H 1c44d06032c61527381311bb18cf92dc7b829b60e47713d4d60274ecca99662b

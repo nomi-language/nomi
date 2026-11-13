@@ -375,8 +375,8 @@ When Nomi has no rules for a locale, it uses the nearest one that it has.
 `Locale.fallbacks` shows the order it tries. Mexican Spanish (`es-MX`) falls
 back to Latin American Spanish (`es-419`), then to Spanish (`es`).
 
-The compiler checks a backtick literal, as
-[Typed Literals](/typed-literals/#backtick-literals-are-checked-at-compile-time)
+The compiler checks a literal without slots, as
+[Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-at-compile-time)
 explains. ``Locale`pt_BR` `` gives this error:
 
 ```console

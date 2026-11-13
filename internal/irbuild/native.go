@@ -541,8 +541,8 @@ type gen struct {
 	// bareSiblingOnceRef.
 	onces       map[string]*onceDef
 	oncesByDecl map[ast.Node]*onceDef
-	// literalCells holds the lazy cell of each backtick typed literal this
-	// unit lowered whose handler can fail, by the literal's node, and
+	// literalCells holds the lazy cell of each typed literal without slots this
+	// unit lowered, by the literal's node, and
 	// literalSites lists them in the order they were declared. See
 	// irliteralcell.go.
 	literalCells map[*ast.TaggedString]*ir.Symbol

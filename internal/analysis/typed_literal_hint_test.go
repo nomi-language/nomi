@@ -43,7 +43,10 @@ end
 			"argument 1: expected String, got Html\nhelp: a typed literal is its prefix's type (`Html`), not a String; `Html.to_string` gives its text"},
 		{"a raw Date literal, which is a Date", "    s: String = Date`2026-05-04`\n    _ = s",
 			"type mismatch: expected String, got Date\nhelp: a typed literal is its prefix's type (`Date`), not a String; `Display.to_string` gives its text"},
-		{"a Date literal, which is a Result", `    s: String = Date"2026-05-04"
+		{"a quoted Date literal without slots, which is a Date", "    s: String = Date\"2026-05-04\"\n    _ = s",
+			"type mismatch: expected String, got Date\nhelp: a typed literal is its prefix's type (`Date`), not a String; `Display.to_string` gives its text"},
+		{"a Date literal with a slot, which is a Result", `    month = "05"
+    s: String = Date"2026-${month}-04"
     _ = s`,
 			"type mismatch: expected String, got Result<Date, Error>\nhelp: a typed literal is what `Date`'s `Literal` impl builds (`Result<Date, Error>`), not a String"},
 		{"a program's literal with no text function", `    _ = show(Box"hi")`,

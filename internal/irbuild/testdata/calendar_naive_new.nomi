@@ -66,7 +66,7 @@ fn run() -> Result<Unit, Error>
     // The defaulted call and the typed literal are two independently written
     // constructors for one value, so this row is a contradiction between them
     // rather than a restatement of the line above.
-    io.print("matches_literal = " + Bool.to_string(arity5 == NaiveDateTime"2026-05-04T14:30:00"?))
+    io.print("matches_literal = " + Bool.to_string(arity5 == NaiveDateTime"2026-05-04T14:30:00"))
 
     // And the six-argument call is NOT the five-argument one, which is what makes
     // `second` observable at all.

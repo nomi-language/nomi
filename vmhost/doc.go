@@ -79,8 +79,8 @@
 // # Literals checked at compile time
 //
 // Every load, `nomi check`'s included, runs on the VM, before the program,
-// the handler of each backtick typed literal whose handler returns a
-// `Result` (literals.go) and the `check` of each checked literal, one whose
+// the handler of each typed literal without `${...}` slots, in any quotes
+// (literals.go), and the `check` of each checked literal, one whose
 // tag implements `CheckedLiteral` (checked_literals.go). An `Err` is a
 // compile error at the literal; a `LiteralError` names a static and an
 // offset, which this package maps back to the source. A handler or check
@@ -90,7 +90,7 @@
 // The checker types a checked literal as its `build`'s result and records
 // it in analysis.FileAnalysis.CheckedLiterals. irbuild lowers it as a
 // `build` call plus a check site, a lazy cell over `check` and the statics,
-// in the irbuild.LiteralSite list backtick literals use (irchecked.go).
+// in the irbuild.LiteralSite list literals without slots use (irchecked.go).
 //
 //   - An untagged string literal whose expected type has a `CheckedLiteral`
 //     impl is checked as a twin `TaggedString` (analysis/target_literal.go):

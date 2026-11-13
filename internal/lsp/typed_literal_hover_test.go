@@ -64,7 +64,10 @@ fn main()
 		{"a Date literal", `    day = Date"2026-▮05-04"
     io.print(day)
     io.print(name)`,
-			"*typed literal*: a `Result<Date, Error>`, not a `String`, built by `Date`'s `Literal` impl from its text"},
+			"*typed literal*: a `Date`, not a `String`, built by `Date`'s `Literal` impl from its text"},
+		{"a Date literal with a slot", `    day = Date"2026-▮${name}-04"
+    io.print(day)`,
+			"*typed literal*: a `Result<Date, Error>`, not a `String`, built by `Date`'s `Literal` impl from 2 text parts and 1 slot; each `${}` takes a `String`"},
 		{"a slot of an Html literal", `    page = Html"<p>${na▮me}</p>"
     io.print(Html.to_string(page))`,
 			"a slot of the `Html` literal: takes a `ToHtml`"},

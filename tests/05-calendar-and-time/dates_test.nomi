@@ -26,10 +26,10 @@ test "date parser is shared by literals and explicit parse"
 end
 
 test "date parse failures preserve error shape"
-    assert Err(Error.InvalidFormat(_)) = Date"not-a-date"
-    assert Err(Error.InvalidFormat(_)) = Date"garbage"
-    assert Err(Error.InvalidValue(_)) = Date"2026-13-04"
-    assert Err(Error.InvalidValue(_)) = Date"2026-02-29"
+    assert Err(Error.InvalidFormat(_)) = Date.parse("not-a-date")
+    assert Err(Error.InvalidFormat(_)) = Date.parse("garbage")
+    assert Err(Error.InvalidValue(_)) = Date.parse("2026-13-04")
+    assert Err(Error.InvalidValue(_)) = Date.parse("2026-02-29")
 end
 
 test "date day counts are signed"

@@ -88,7 +88,7 @@ type irScalarBuilder struct {
 	// retained for the VM with synthesized positions and never read back
 	// into Go.
 	synthesized bool
-	// literalCell is the backtick typed literal whose lazy cell
+	// literalCell is the typed literal without slots whose lazy cell
 	// initializer this builder lowers: there the literal is its handler's
 	// call itself (irliteralcell.go).
 	literalCell *ast.TaggedString

@@ -63,11 +63,12 @@
 //# DateTime`YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM[Zone/Name]`
 //# ```
 //#
-//# A backtick literal (`` Date`2026-05-04` ``) is parsed when the program
-//# compiles: it is a `Date`, and a malformed one is a compile error. A
-//# double-quoted literal (`Date"2026-${month}-04"`) is parsed at run time,
-//# and its parse failure returns `Err(calendar.Error)`; unwrap it with `?`
-//# at the call site. The spec's
+//# A literal without slots (`Date"2026-05-04"`, or `` Date`2026-05-04` ``)
+//# is parsed when the program compiles: it is a `Date`, and a malformed one
+//# is a compile error. A literal with a slot (`Date"2026-${month}-04"`) is
+//# parsed at run time, and its parse failure returns `Err(calendar.Error)`;
+//# unwrap it with `?` at the call site. `Date.parse` reads text the program
+//# gets while it runs. The spec's
 //# [typed literals](/spec/typed-literals-and-keyword-declarations/) give the
 //# mechanism.
 //#
@@ -2392,8 +2393,8 @@ end
 /// `M` the month (`M` its number, `MMM` its short name, `MMMM` its name),
 /// `d` the day, `E` the weekday (`EEEE` its name) and `G` the era. The
 /// locale decides the order, the punctuation and the words
-/// (`Date.format_fields`). A backtick literal is checked when the program
-/// is checked, and its patterns are worked out when the program is built.
+/// (`Date.format_fields`). A literal without slots is checked when the
+/// program is checked, and its patterns are worked out when the program is built.
 //! assert DateFields.parse("yMMMd") == Ok(DateFields`yMMMd`)
 //! assert Err(Error.InvalidFormat(_why)) = DateFields.parse("yMMMdHH")
 //

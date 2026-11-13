@@ -103,8 +103,11 @@ test result: ok. 1 passed, 0 failed
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
   `{x: Int}`.
 - Strings interpolate with `${...}`. A backtick string is raw: no escapes and
-  no interpolation. A type name before a backtick string is a typed literal,
-  checked at compile time: ``Regex`\d+` ``, ``Url`https://nomi-lang.org` ``.
+  no interpolation. A type name before a string is a typed literal. One with
+  no `${...}` slot is checked at compile time in any quotes, so it is the
+  value, with no `?`: `Date"2026-05-04"` is a `Date`, ``Regex`\d+` `` a
+  `Regex`. Use backticks only for text with backslashes. One with a slot is
+  built at run time: `Date"2026-${m}-04"` is a `Result`.
   A type that implements `CheckedLiteral`, such as `Url`, is checked in
   every quote style, slots included: `Url"https://x.org/${id}"` is a `Url`,
   never a `Result`. A `Url` slot takes any `Display` value and escapes its

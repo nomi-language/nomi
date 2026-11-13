@@ -587,6 +587,19 @@ type TaggedString struct {
 func (*TaggedString) NodeType() string { return "TaggedString" }
 func (n *TaggedString) LineNum() int   { return n.Line }
 
+// Fixed reports whether n has no `${...}` slot, so its handler's input is
+// the same text every time: a backtick body always, and a quoted one without
+// slots. Such a literal is checked at compile time (spec §18 *A literal
+// without slots is checked at compile time*).
+func (n *TaggedString) Fixed() bool {
+	for _, p := range n.Parts {
+		if _, ok := p.(StringExpr); ok {
+			return false
+		}
+	}
+	return true
+}
+
 // SetTemplate marks n as an `Html` template and gives it the expression it
 // expands into, nil when its template has errors.
 func (n *TaggedString) SetTemplate(expansion Node) { n.template, n.expansion = true, expansion }

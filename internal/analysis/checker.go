@@ -15189,8 +15189,8 @@ func isTryOperandName(name string) bool {
 // (`x |> f(a)?`). Reports a diagnostic on `at` if ty is not
 // Result/Maybe.
 //
-// operand is the expression `?` applies to, for the hint on a backtick
-// typed literal, whose type is already the handler's success type.
+// operand is the expression `?` applies to, for the hint on a typed literal
+// without slots, whose type is already the handler's success type.
 func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	if ty == nil {
 		return nil
@@ -15201,8 +15201,8 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 		e := TypeError{Line: line, Col: col, Message: c.typef("`?` requires a Result or Maybe, got %s", ty)}
 		if lit, isLit := ungroupExpr(operand).(*ast.TaggedString); isLit && c.fa.CheckedLiterals[lit] {
 			e.Hints = []string{fmt.Sprintf("a `%s` literal is checked when the program is checked, so this one is already a %s: remove the `?`", lit.Tag, ty)}
-		} else if isLit && lit.Raw {
-			e.Hints = []string{fmt.Sprintf("a backtick typed literal is checked at compile time, so this one is already a %s: remove the `?`", ty)}
+		} else if isLit && lit.Fixed() {
+			e.Hints = []string{fmt.Sprintf("a typed literal without slots is checked at compile time, so this one is already a %s: remove the `?`", ty)}
 		}
 		c.report(e)
 		return nil
@@ -21414,21 +21414,21 @@ func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, ch
 		// (regex_literal.go).
 		ret = typed
 	}
-	if ok, _ := RawLiteralType(n.Raw, ret); ok != nil {
+	if ok, _ := FixedLiteralType(n.Fixed(), ret); ok != nil {
 		return ok
 	}
 	return ret
 }
 
-// RawLiteralType is the type of a typed literal whose handler returns ret,
-// when the literal is checked at compile time: a backtick (raw) literal whose
-// handler can fail, returning `Result<T, E>`. Its body never interpolates, so
-// the handler's input is fixed text; the compiler runs the handler (vmhost's
-// checkLiterals), an Err is a compile error at the literal, and the literal's
-// type is T. ok is T and err is E; both are nil for every other literal,
-// whose type is ret itself.
-func RawLiteralType(raw bool, ret Type) (ok, err Type) {
-	if !raw {
+// FixedLiteralType is the type of a typed literal whose handler returns ret,
+// when the literal is checked at compile time: a literal without slots
+// (fixed, ast.TaggedString.Fixed), in any quote style, whose handler can
+// fail, returning `Result<T, E>`. The handler's input is fixed text; the
+// compiler runs the handler (vmhost's checkLiterals), an Err is a compile
+// error at the literal, and the literal's type is T. ok is T and err is E;
+// both are nil for every other literal, whose type is ret itself.
+func FixedLiteralType(fixed bool, ret Type) (ok, err Type) {
+	if !fixed {
 		return nil, nil
 	}
 	et, isEnum := resolveTypeVar(ret).(*EnumType)

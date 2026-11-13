@@ -56,10 +56,15 @@ func (bl *irScalarBuilder) taggedLiteral(t *ast.TaggedString) (ir.Temp, kind, bo
 		why = "a Fragment without Static and Dynamic"
 		return no()
 	}
-	if t.Raw && bl.literalCell != t && irCheckedLiteralKind(h.result) {
-		// A backtick literal whose handler can fail was checked at compile
-		// time; its value is the Ok payload of its cell.
-		return bl.checkedLiteral(t, h.result)
+	if t.Fixed() && bl.literalCell != t && !bl.g.srcFA().CheckedLiterals[t] {
+		// A literal without slots was checked at compile time; its value is
+		// its cell's, the Ok payload when the handler can fail.
+		if irCheckedLiteralKind(h.result) {
+			return bl.checkedLiteral(t, h.result)
+		}
+		if bl.g.irTypeOf(h.result) != nil {
+			return bl.plainLiteral(t, h.result)
+		}
 	}
 	parts := fragmentParts(t.Parts)
 	last := lastDynamicPart(parts)

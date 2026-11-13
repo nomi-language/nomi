@@ -490,7 +490,7 @@ Spec: [Raw strings](/spec/literals/#raw-strings),
 [`std::regex`](/reference/regex/) has `Regex`. Write a pattern in backticks,
 as ``Regex`\d+` ``, so its backslashes stay as written. The compiler checks
 the pattern, so ``Regex`[` `` is an error before the program runs
-([Typed Literals](/typed-literals/#backtick-literals-are-checked-at-compile-time) explains how).
+([Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-at-compile-time) explains how).
 
 `String.split`, `String.contains`, `String.starts_with`,
 `String.ends_with`, `String.replace`, `String.find` and `String.find_all`
@@ -533,9 +533,10 @@ dbg line 15: String.find_all(text, Regex`(?i)order \d+`) = ["Order 1042", "order
 -->
 
 `(?i)` at the start of a pattern ignores case. A pattern in double quotes,
-as `Regex"\\d+"`, is compiled when the program runs, so it is a `Result`
-that you unwrap with `?` or `case`. Inside double quotes a backslash starts
-an escape, so the pattern's `\d` is written `\\d`.
+as `Regex"\\d+"`, is checked the same way, but inside double quotes a
+backslash starts an escape, so the pattern's `\d` is written `\\d`. A
+pattern with a `${...}` slot is compiled when the program runs, so it is a
+`Result` that you unwrap with `?` or `case`.
 
 ## See it in action
 

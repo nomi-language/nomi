@@ -187,6 +187,7 @@
 17-typed-literals/html_templates_test.nomi
 17-typed-literals/toml_literal_test.nomi
 17-typed-literals/url_slots_test.nomi
+17-typed-literals/without_slots_test.nomi
 18-ffi-and-dynamic/dynamic_decoder_test.nomi
 18-ffi-and-dynamic/json_anon_struct_test.nomi
 18-ffi-and-dynamic/json_container_decode_test.nomi

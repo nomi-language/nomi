@@ -193,6 +193,7 @@ var toTypes = []toType{
 	{name: "instant", inspect: "<opaque Instant>", imports: []string{"std::instant.Instant"}, typ: "Instant", expr: "Instant.from_seconds(5)",
 		obs: "Debug.inspect(Instant.to_seconds($v))", want: "5"},
 	{name: "date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date`2026-01-05`", want: "2026-01-05", shown: "2026-01-05"},
+	{name: "quoted date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date\"2026-01-05\"", want: "2026-01-05", shown: "2026-01-05"},
 	{name: "duration", imports: []string{"std::duration.Duration"}, typ: "Duration", expr: "Duration.seconds(2)", want: "2s", shown: "2s"},
 	{name: "struct with fn", inspect: "Op{f: <function>}", decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend", typ: "Op", expr: "Op{f: inc}",
 		obs: "Debug.inspect($v.f(1))", want: "2", noEq: true},

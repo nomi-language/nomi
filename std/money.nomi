@@ -472,14 +472,14 @@ impl Literal for Money
     /// `12.50` has no currency: write the amount, one space and the currency,
     /// as Money`12.50 EUR` ``. The amount is what `String.to_decimal` reads:
     /// an optional sign, digits, `_` separators and an optional fraction.
-    /// The literal does not interpolate: a double-quoted `Money"${amount}
-    /// USD"` is `Err(Interpolated)`, whose message says to build
+    /// The literal does not interpolate: `Money"${amount} USD"` is
+    /// `Err(Interpolated)` when it runs, whose message says to build
     /// `Money{...}` from the fields.
     //! assert Money`1299.50 USD` == Money{amount: 1299.50d, currency: Currency`USD`}
     //! assert Money`-5.00 USD`.amount == -5.00d
     //! assert Money`1200 PTS:0`.currency == Currency`PTS:0`
     //! assert Decimal.scale(Money`12.5 EUR`.amount) == 1
-    //! assert Money"12.50" == Err(Error.NoCurrency{amount: "12.50"})
+    //! assert Money.from_fragments([Fragment.Static("12.50")]) == Err(Error.NoCurrency{amount: "12.50"})
     //
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Money, Error>
         interpolated = Iter.any_match(fragments, fn frag ->

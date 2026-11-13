@@ -838,9 +838,12 @@ A string literal with a type name written against its opening delimiter is a
 typed literal: `Date"2026-05-04"`, `Sql"""..."""`, `` Regex`\d+` ``. The
 name is PascalCase, with no space before the delimiter. A lowercase name
 against a string is a name followed by a string, which is an error. What a
-typed literal means, and when its handler runs, is §18. A backtick typed
-literal's body is fixed text, so a handler that can fail runs at compile
-time, and a failure is a compile error at the literal.
+typed literal means, and when its handler runs, is §18. The delimiters
+differ only in escapes and interpolation, as for an untyped string: a
+quoted body reads escapes and `${...}` slots, a triple-quoted one reads
+slots and no escapes, and a backtick body is raw text with no slots. A
+literal without slots is checked at compile time in any of the three, and a
+failure is a compile error at the literal.
 
 ```nomi
 Date"2026-05-04" // quoted, interpolated
@@ -8851,22 +8854,24 @@ Joiner.from_fragments(
 
 A triple-quoted typed literal strips its leading newline, common indentation and trailing newline as a triple-quoted string does, and the `${...}` and `\${` rules of strings apply inside a non-raw body (§3 *String Literals*). A raw (backtick) body has no slots: it is one `Static` holding the text as written.
 
-The type of a double-quoted typed literal is `R`, interpolated or not: `Date"2026-05-04"` is a `Result<Date, Error>`, built when the program runs. A checked literal is an exception: its type is its `build`'s result in every quote style (§18 *Checked literals*), and an `Html` literal is always an `Html`. A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is `Result<Regex<String>, String>`, while `Regex"room ${n}"` is `Result<Regex<List<Maybe<String>>>, String>` ([std::regex](/reference/regex/#capture-types)).
+The type of a typed literal with a `${...}` slot is `R`: `Date"2026-${month}-04"` is a `Result<Date, Error>`, built when the program runs. A literal without slots is checked at compile time, and when its handler returns `Result<T, E>` its type is `T` (below): `Date"2026-05-04"` is a `Date`. A checked literal's type is its `build`'s result with or without slots (§18 *Checked literals*), and an `Html` literal is always an `Html`. A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is a `Regex<String>`, while `Regex"room ${n}"` is `Result<Regex<List<Maybe<String>>>, String>` ([std::regex](/reference/regex/#capture-types)).
 
-#### Raw literals are checked at compile time
+#### A literal without slots is checked at compile time
 
-Taught in [Typed Literals](/typed-literals/#backtick-literals-are-checked-at-compile-time).
+Taught in [Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-at-compile-time).
 
-A raw body never interpolates, so the handler's input is fixed. When the handler returns `Result<T, E>`, the compiler runs it while it checks the program, and the literal's type is `T`:
+A typed literal with no `${...}` slot, written with double quotes, triple quotes or backticks, gives its handler fixed text. The compiler runs the handler while it checks the program. When the handler returns `Result<T, E>`, the literal's type is `T`:
 
-- `Ok(v)`: the literal is that `T`. ``Regex`\d+` `` is a `Regex<Unit>` and needs no `?`, and ``once letters = Regex`[A-Za-z]+` `` works at the top level of a file.
+- `Ok(v)`: the literal is that `T`. `Date"2026-05-04"` is a `Date` and ``Regex`\d+` `` is a `Regex<Unit>`; neither needs a `?`, and ``once letters = Regex`[A-Za-z]+` `` works at the top level of a file.
 - `Err(e)`: the literal is a compile error carrying the handler's message (`e`'s `Display`, or its `Debug` when it has none): ``typed literal Regex`[` is invalid: error parsing regexp: missing closing ]: `[` ``.
-- A handler that reaches an effect (output, files, the clock, tasks, an application field), or does not finish within the compiler's step limit, cannot run at compile time, and the literal is an error that says so: ``typed literal Loud`x` cannot be checked at compile time: its handler has effects (Loud.from_fragments calls io.print)``. Write such a literal with double quotes and handle its `Result`.
 
-A `?` on such a literal is the ordinary error `` `?` requires a Result or Maybe, got Regex<Unit> ``, whose hint says to remove the `?`. A handler that returns `T` itself gives the type `T` in both quote styles.
+A handler that returns `T` itself gives the type `T`, and it runs at compile time too. Any handler that reaches an effect (output, files, the clock, tasks, an application field), traps, or does not finish within the compiler's step limit cannot be run at compile time, and the literal is an error that says so: ``typed literal Loud"x" cannot be checked at compile time: its handler has effects (Loud.from_fragments calls io.print)``, with the help ``a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Loud`'s functions instead, such as its `parse`, and handle its result``. A text known only when the program runs goes through such a function, `Date.parse(text)`, or into a slot.
+
+A `?` on a literal without slots is the ordinary error `` `?` requires a Result or Maybe, got Regex<Unit> ``, whose hint says to remove the `?`.
 
 ```nomi
 import
+    std::calendar.Date
     std::io
     std::regex.Regex
 end
@@ -8877,10 +8882,11 @@ fn main()
     digits: Regex<Unit> = Regex`\d+`
     io.print(String.find_all("order 66, aisle 7", digits)) // [66, 7]
     io.print(String.find_all("ab 12 cd", letters)) // [ab, cd]
+    io.print(Date.year(Date"2026-05-04")) // 2026
 end
 ```
 
-When the program runs, a raw literal still calls its handler, once per literal site: the first evaluation builds the value and later ones reuse it. The handler is pure and its input fixed, so the run gets the value the compiler got.
+When the program runs, a literal without slots still calls its handler, once per literal site: the first evaluation builds the value and later ones reuse it. The handler is pure and its input fixed, so the run gets the value the compiler got.
 
 #### Checked literals
 
@@ -8900,7 +8906,7 @@ end
 
 Its literals are checked literals. A checked literal's type is `T` in every quote style, with or without slots; it is never a `Result`:
 
-- `check` runs while the program is checked, once per literal, on the literal's static text: the `n + 1` pieces around its `n` slots, in order, empty ones included. It follows the rules of a raw literal's handler: a `check` that reaches an effect is one error at the check, ``Url.check has effects (...); a checked literal's check runs when the program is checked``, and one that does not finish within the step limit is an error at the literal.
+- `check` runs while the program is checked, once per literal, on the literal's static text: the `n + 1` pieces around its `n` slots, in order, empty ones included. It follows the rules of a handler run at compile time: a `check` that reaches an effect is one error at the check, ``Url.check has effects (...); a checked literal's check runs when the program is checked``, and one that does not finish within the step limit is an error at the literal.
 - What the compiler runs is `check_type`, whose default is `check`. It gets the statics and a description of the literal's type: each of its type arguments as Nomi spells it, in order, after the expected type solved them (§18 *Literals typed by their position*). A `Route<{id: Uuid}>` literal gets `["{id: Uuid}"]`, a `Url` literal `[]`. The description is text, not the types; nothing in it is a value of the type. A type whose text must agree with its type arguments, as a route's wildcards agree with its parameters, writes `check_type`; it follows `check`'s rules, and an effect in it is reported as `Route.check_type has effects (...)`.
 - A generic type's impl, `impl CheckedLiteral<String, Route<P>> for Route<P>`, gives each literal fresh type arguments, which the expected type solves as it solves a generic call's.
 - std::http's `Route<P>` is the one checked literal whose type follows from its text when nothing else gives it, as a `Regex` literal's captures do: with no expected type, or one that leaves `P` open once the arguments that solve it on their own are checked (§18 *Literals typed by their position*), ``Route`GET /users/{id}` `` is a `Route<{id: String}>`, a `String` field per wildcard (`{rest...}` included), and a route with none is a `Route<Unit>`. Its `check_type` holds the wildcards to `P`'s fields, ``the pattern has `{id}`, but `{post_id: Uuid}` has no field `id` `` at the wildcard, and the checker holds each field's type to `Parse` and `Display`: ``a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse` ``.

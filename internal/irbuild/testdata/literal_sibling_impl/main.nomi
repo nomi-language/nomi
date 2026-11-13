@@ -58,10 +58,7 @@ fn main()
     )
 
     // NEGATIVE CONTROL: a stdlib handler, reached through the anchor.
-    case Date"2026-01-01"
-        Ok(d) -> io.print(Date.to_string(d))
-        Err(_) -> io.print("unparsed")
-    end
+    io.print(Date.to_string(Date"2026-01-01"))
 
     // THE ROUTE: a sibling handler at `Fragment<Int>`, where a swapped payload
     // cannot pass for the right one, because the two payload types differ.

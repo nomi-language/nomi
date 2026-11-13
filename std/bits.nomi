@@ -17,7 +17,7 @@
 //# ```
 //#
 //# A pattern has any width, since an Int has any size. `Bits` takes an
-//# `Int`; a `Byte` is `Byte.to_int(b)` first. The backtick literal is
+//# `Int`; a `Byte` is `Byte.to_int(b)` first. The literal is
 //# checked when the program is checked, so a malformed one is a compile
 //# error at the literal, whose text is the `Error`'s: ``typed literal
 //# Bits`10x2` is invalid: `2` at index 3 is not a bit: ...``.

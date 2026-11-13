@@ -391,7 +391,7 @@ func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 	return p, nil
 }
 
-// checked is p once its backtick typed literals pass their compile-time
+// checked is p once its typed literals pass their compile-time
 // check (checkLiterals), which every load makes once the program's sources
 // are known, so a diagnostic quotes the text that was loaded.
 func checked(p *Program, err error) (*Program, error) {

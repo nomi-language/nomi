@@ -1,9 +1,9 @@
 //# Regular expressions in RE2 syntax, matched in time linear in the input.
-//# Use raw typed literals for readable patterns, such as ``Regex`\d+``. A raw
-//# literal's pattern is compiled when the program is checked, so an invalid
-//# one is a compile error and the literal is a `Regex`; a double-quoted
-//# literal (``Regex"room ${word}"``) is compiled when it runs and is a
-//# `Result` of one.
+//# Use raw typed literals for readable patterns, such as ``Regex`\d+``. A
+//# literal without slots has its pattern compiled when the program is
+//# checked, so an invalid one is a compile error and the literal is a
+//# `Regex`; a literal with a slot (``Regex"room ${word}"``) is compiled when
+//# it runs and is a `Result` of one.
 //# A `Regex<C>` names its capture groups: `C` is what `String.captures`
 //# gives for a match. A literal's `C` comes from its pattern, a tuple of
 //# `String` and `Maybe<String>` groups (``Regex`(\d+)-(\w+)?` `` is a
@@ -25,8 +25,8 @@
 //# `String.captures` returns for a match, inside a `Maybe`, and what
 //# `String.captures_all` lists. The groups are the pattern's from group 1,
 //# in the order the pattern opens them; the whole match is `String.find`'s
-//# result, not a group. A `Regex` literal whose pattern is fixed text (a
-//# backtick literal, or a double-quoted one with no `${...}`) has `C`
+//# result, not a group. A `Regex` literal whose pattern is fixed text (one
+//# with no `${...}`, in any quotes) has `C`
 //# computed from the pattern by the compiler, as Swift types
 //# `/(\d+)-(\w+)?/`:
 //#

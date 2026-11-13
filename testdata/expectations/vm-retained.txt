@@ -1188,6 +1188,26 @@
 11-interfaces-and-impls/impl_blocks_test.nomi:is_active	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:loud_name	ran
 11-interfaces-and-impls/impl_blocks_test.nomi:rename	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Coffee.cost	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Coffee.equal	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Coffee.hash	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Coffee.inspect	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Coffee.price	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Coffee.to_string	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:List<Int>.cost	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:List<Int>.price	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Shelf.inspect	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Tea.cost	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Tea.equal	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Tea.hash	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Tea.inspect	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Tea.price	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:Tea.to_string	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:label	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:margin	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:pick	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:price_of	ran
+11-interfaces-and-impls/interface_conjunctions_test.nomi:without_display	ran
 11-interfaces-and-impls/interface_defaults/engine.nomi:Engine.describe	ran
 11-interfaces-and-impls/interface_defaults/engine.nomi:Engine.inspect	ran
 11-interfaces-and-impls/interface_defaults/engine.nomi:Engine.label	ran
@@ -2111,6 +2131,12 @@
 17-typed-literals/url_slots_test.nomi:check Url literal at 85:13 failure	ran
 17-typed-literals/url_slots_test.nomi:check Url literal at 94:9 failure	ran
 17-typed-literals/url_slots_test.nomi:climbs	ran
+17-typed-literals/without_slots_test.nomi:Word.from_fragments	ran
+17-typed-literals/without_slots_test.nomi:Word.inspect	ran
+17-typed-literals/without_slots_test.nomi:literal Date"""…""" at 34:11 failure	ran
+17-typed-literals/without_slots_test.nomi:literal Date"2026-05-04" at 28:17 failure	ran
+17-typed-literals/without_slots_test.nomi:literal Date"2026-05-04" at 30:12 failure	ran
+17-typed-literals/without_slots_test.nomi:literal Date`2026-05-04` at 30:32 failure	ran
 18-ffi-and-dynamic/callback_ffi_app/ffi.nomi:apply_twice	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/callback_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/context_ffi_app/ffi.nomi:has_deadline	UNLINKED: a project Go binding this process does not link

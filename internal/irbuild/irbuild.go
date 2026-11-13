@@ -289,7 +289,7 @@ type Result struct {
 	// cross under: bindings only a host that linked the project's Go
 	// packages can supply. See irhostfn.go.
 	irHostKeys map[string]bool
-	// Literals are the backtick typed literals checked at compile time
+	// Literals are the typed literals checked at compile time
 	// that the user units lowered, in unit order (irliteralcell.go).
 	Literals []LiteralSite
 	// Exports are the program's `export fn` declarations, in unit order

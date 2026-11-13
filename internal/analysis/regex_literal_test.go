@@ -37,15 +37,14 @@ func TestRegexLiteral_TypeNamesItsCaptureGroups(t *testing.T) {
 		// A name a field cannot have, or a keyword, makes a tuple.
 		{"Regex`(?P<Key>\\w+)=(?P<value>\\w+)`", "Regex<(String, String)>"},
 		{"Regex`(?P<fn>\\w+)=(?P<value>\\w+)`", "Regex<(String, String)>"},
-		// A double-quoted literal with no interpolation is computed too,
-		// inside its Result.
-		{"Regex\"(\\\\d+)-(x)?\"", "Result<Regex<(String, Maybe<String>)>, String>"},
+		// A double-quoted literal with no interpolation is computed too.
+		{"Regex\"(\\\\d+)-(x)?\"", "Regex<(String, Maybe<String>)>"},
 		// An interpolated literal's groups are known only when it runs.
 		{"Regex\"(${w})\"", "Result<Regex<List<Maybe<String>>>, String>"},
 		{"Regex.compile(\"(a)\")", "Result<Regex<List<Maybe<String>>>, String>"},
-		// An invalid pattern keeps the handler's type; a double-quoted one
-		// fails when it runs.
-		{"Regex\"(\"", "Result<Regex<List<Maybe<String>>>, String>"},
+		// An invalid pattern keeps the handler's Ok type; the literal is a
+		// compile error when the program lowers.
+		{"Regex\"(\"", "Regex<List<Maybe<String>>>"},
 	} {
 		if got := literalTypeOf(t, tc.expr); got != tc.want {
 			t.Errorf("%s is a %s, want %s", tc.expr, got, tc.want)

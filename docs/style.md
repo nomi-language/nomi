@@ -856,27 +856,26 @@ Keep text in strings, a one-character one included: `String.starts_with(s,
 literal at all. Converting back and forth (`Codepoint.to_string('a')`) is a
 sign the value wanted to be a string.
 
-### 21. Write a typed literal of fixed text with backticks
+### 21. Write a typed literal with backticks only when its text has backslashes
 
-A typed literal whose text is fixed uses backticks (spec §18 *Raw literals are
-checked at compile time*; tour:
-[Typed Literals](/typed-literals/#backtick-literals-are-checked-at-compile-time)).
-The compiler runs its handler when it checks the program, so a bad literal is a compile error at the
-literal, and a good one is the value itself, with no `?`.
+A typed literal without `${...}` slots is checked when the program compiles
+in any quote style (spec §18 *A literal without slots is checked at compile
+time*; tour:
+[Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-at-compile-time)),
+so the quotes decide only how the text is read. Use backticks for text with
+backslashes, such as a regex, where a backtick body keeps each one as
+written. Use double quotes otherwise.
 
 ```nomi
-// yes: checked when the program compiles
-release = Date`2026-05-04`
+release = Date"2026-05-04"
 
-// no: built at run time, and the Result needs unwrapping
-release = Date"2026-05-04"?
+digits = Regex`\d+`
 ```
 
-Use double quotes for a literal that interpolates (`Date"2026-${month}-04"`),
-or whose handler has an effect and so cannot run at compile time; the compiler
-says when that is the case. A test that checks a bad literal's `Err` at run
-time keeps double quotes too, since a backtick literal with that text would
-not compile.
+Neither needs a `?`: a good literal is the value itself, and a bad one is a
+compile error at the literal. To build a value from text known only when the
+program runs, call the type's own function, such as `Date.parse(text)`, or
+put the text in a slot.
 
 ### 22. Reach for `DateTime`, not `NaiveDateTime`, for real timestamps
 
@@ -888,10 +887,10 @@ without a zone, not a moment in history.
 
 ```nomi
 // yes: a real moment, anchored
-appointment = DateTime`2026-06-15T14:30:00-04:00[America/New_York]`
+appointment = DateTime"2026-06-15T14:30:00-04:00[America/New_York]"
 
 // only for wall time without a zone, which is rare
-template_time = NaiveDateTime`2026-06-15T14:30:00`
+template_time = NaiveDateTime"2026-06-15T14:30:00"
 ```
 
 If you find yourself writing a `NaiveDateTime` literal, check whether you want a

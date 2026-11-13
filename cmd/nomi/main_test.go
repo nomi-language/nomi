@@ -1047,8 +1047,8 @@ func TestTestCommand_StdlibRegex(t *testing.T) {
 		"  assert String.find_all(\"a12b34\", digits) == [\"12\", \"34\"]\n"+
 		"  assert String.replace(\"a12b34\", digits, \"#\") == \"a#b#\"\n"+
 		"end\n\n"+
-		"test \"invalid double-quoted regex literals return Err\"\n"+
-		"  assert Err(_msg) = Regex\"[\"\n"+
+		"test \"an invalid pattern compiles to Err\"\n"+
+		"  assert Err(_msg) = Regex.compile(\"[\")\n"+
 		"end\n")
 	out, err := runNomi(t, cacheRoot, "test", testPath)
 	if err != nil {
@@ -1057,7 +1057,7 @@ func TestTestCommand_StdlibRegex(t *testing.T) {
 	for _, want := range []string{
 		"regex literals compile and match",
 		"regex search helpers return Nomi shapes",
-		"invalid double-quoted regex literals return Err",
+		"an invalid pattern compiles to Err",
 		"3 passed, 0 failed",
 	} {
 		if !strings.Contains(out, want) {
