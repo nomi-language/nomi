@@ -738,7 +738,6 @@ module.exports = grammar({
       'typealias',
       field('name', $.qualified_type_identifier),
       field('type', $._type),
-      repeat(seq('and', field('type', $._type))),
     ),
 
     // Interface
@@ -822,7 +821,6 @@ module.exports = grammar({
       field('name', choice($.type_parameter_identifier, $.self_type)),
       ':',
       $._type,
-      repeat(seq('and', $._type)),
     ),
 
     // Top-level `impl` block. `impl Iface for Type` implements one interface
@@ -947,6 +945,7 @@ module.exports = grammar({
     // Types
     _type: $ => choice(
       $.self_type,
+      $.conjunction_type,
       $._simple_type,
       $.qualified_type,
       $.generic_type,
@@ -1023,6 +1022,11 @@ module.exports = grammar({
     // syntax highlighting can mark it as a keyword rather than a type
     // name.
     self_type: $ => 'self',
+
+    // `Priced and Costed`: an interface conjunction, a value type and a
+    // `where` bound (and what `typealias Name A and B` names). Left
+    // associative, so `A and B and C` nests to the left.
+    conjunction_type: $ => prec.left(seq($._type, 'and', $._type)),
 
     type_parameter_identifier: $ => seq(
       $.type_identifier,
