@@ -27,7 +27,7 @@
 // js/wasm the transport sets no dial function so Go keeps its `fetch` path
 // (transport_js.go).
 //
-// `http_testing.run` is three VM crossings (internal/vm/network.go):
+// `std::http::testing.run` is three VM crossings (internal/vm/network.go):
 // `run_on` installs the `answer` function on the frame (rt.EnterNetwork),
 // `answer_on` calls it and records the request, and `recorded_on` returns
 // the requests. The builder lowers them like the file `run_on` (`answerOn`,
@@ -58,7 +58,7 @@
 // `r.URL` holds only the target, so `served_url` adds the scheme (`https`
 // when `in_tls` reports a handshake) and the `Host` header's host (the
 // local address when it is empty), making a served `url` absolute like
-// `http_testing.request`'s, which sets `host` to its URL's host. An
+// `std::http::testing.request`'s, which sets `host` to its URL's host. An
 // absolute-form target and `OPTIONS *` are left as Go read them.
 //
 // `http_host.listen` carries the `listen` class (not on js/wasm or
@@ -66,7 +66,7 @@
 // `Server.Shutdown` before any grace period: accepting stops, taken requests
 // finish, `serve` returns and the drain ends. `http.serve_here` serves
 // requests as tasks of the enclosing `concurrent` block;
-// `http_testing.with_server` uses it with a certificate from
+// `std::http::testing.with_server` uses it with a certificate from
 // `http_host.test_certificate`.
 //
 // # Routing
@@ -126,7 +126,7 @@
 // flushes the compressor after each source read so a slow stream is not
 // held; a `Body.Produce` writes into `gzip_writer`, whose
 // `rt.WriteSink.Flush` flushes the compressor and the writer under it at
-// each `Writer.flush`. `http_testing.decompressed` reads back through
+// each `Writer.flush`. `std::http::testing.decompressed` reads back through
 // `http_host.gunzip`. `method_override` reads a URL-encoded `POST` body
 // through `read_capped` and passes on a request whose body is those bytes.
 // `cross_origin_protection` builds one `Router` per bypass pattern
@@ -211,7 +211,7 @@
 // until the peer's or five seconds, or waits for the task already reading.
 // A protocol error sends RFC 6455's code (1002, 1007, 1009) and closes.
 // Each connection's drain hook closes with 1001.
-// `http_testing.open_websocket` runs `on_connection` on a task over
+// `std::http::testing.open_websocket` runs `on_connection` on a task over
 // `ws_pipe`, a buffered in-memory pair, since net.Pipe's unbuffered ends
 // deadlock when both sides send a close frame. internal/websocket's tests
 // feed hand-built frames (Autobahn sections 1 to 7 and 9, as a table);

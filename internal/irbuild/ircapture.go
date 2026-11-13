@@ -44,7 +44,7 @@ func (bl *irScalarBuilder) runCaptured(t *ast.Call, key string, rest ...kind) (i
 // (a sandbox, or the directory `fs.within` confines it to), and finish,
 // which takes body's value, gives the result. std/process_host's
 // `run_on(fake, body, finish)` has the same shape and lowers the same way,
-// with the fake `process_testing.run` installs in place of the files.
+// with the fake `std::process::testing.run` installs in place of the files.
 func (bl *irScalarBuilder) runOnFiles(t *ast.Call, key string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if namedArgNode(t.Args) != nil || len(t.Args) != 3 {

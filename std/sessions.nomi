@@ -201,7 +201,7 @@ end
 /// with `write`, or to take away flash messages this request read, to move
 /// an idle timeout along, or to delete a cookie that did not open.
 //! import std::http.{Body, Method, Request, Response}
-//! import std::http_testing
+//! import std::http::testing
 //! import std::sessions.{self, CookieStore, Session, SessionKey}
 //!
 //! store = CookieStore{key: SessionKey.derive("a test secret of 32 bytes or more")!}
@@ -212,13 +212,13 @@ end
 //! end
 //!
 //! app = count |> sessions.with_session(store)
-//! first = app(http_testing.request(Method.Get, "/"))
+//! first = app(testing.request(Method.Get, "/"))
 //! assert Response.text(first) == Ok("1")
 //!
 //! cookie = List.head(Response.cookies(first))!
 //! assert cookie.http_only and cookie.secure
 //!
-//! again = Request.add_cookie(http_testing.request(Method.Get, "/"), cookie)
+//! again = Request.add_cookie(testing.request(Method.Get, "/"), cookie)
 //! assert Response.text(app(again)) == Ok("2")
 //
 pub fn with_session<T>(handler: (Request, Session<T>) -> ToResponse, store: CookieStore) -> (

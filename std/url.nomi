@@ -470,7 +470,7 @@ impl CheckedLiteral<Display, Url> for Url
     //! import std::url.{Query, Url}
     //! import std::uuid.Uuid
     //! import std::display.Display
-    //! import std::literals_testing.build_each
+    //! import std::literals::testing.build_each
     //!
     //! id = "a/b c"
     //! tab = "x&y"

@@ -6,7 +6,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// std/fs_host's sandbox functions, which std/fs_testing's `run` is built
+// std/fs_host's sandbox functions, which std/fs/testing's `run` is built
 // from: a sandbox is a Memory file system wrapped as a held rt.FileSystem.
 // The VM's `fs_host.run_on` runs the body on a frame that reaches it.
 
@@ -30,7 +30,7 @@ func NewSandbox(cwd string, files rt.Map[string, rt.Bytes], dirs *rt.List[string
 func memoryOf(s rt.FileSystem) *Memory {
 	m, ok := s.Files().(*Memory)
 	if !ok {
-		rt.Trap("fs_testing: the file system is not a sandbox")
+		rt.Trap("std::fs::testing: the file system is not a sandbox")
 	}
 	return m
 }
@@ -39,7 +39,7 @@ func memoryOf(s rt.FileSystem) *Memory {
 // fails with err, every one when nth is 0.
 func SandboxFail(s rt.FileSystem, path string, op int64, err rt.IOError, nth int64) rt.Unit {
 	if op < int64(OpRead) || op > int64(OpClose) {
-		rt.Trap("fs_testing: the operation is not an Operation")
+		rt.Trap("std::fs::testing: the operation is not an Operation")
 	}
 	memoryOf(s).Fail(path, Operation(op), err, nth)
 	return rt.Unit{}

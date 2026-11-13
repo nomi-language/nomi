@@ -7,12 +7,12 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// sandboxKey is std/fs_host's private `run_on`, which `fs_testing.run`
+// sandboxKey is std/fs_host's private `run_on`, which `std::fs::testing.run`
 // and `fs.within` call through `fs_host.run_in`.
 const sandboxKey = "fs_host.run_on"
 
 // processFakeKey is std/process_host's private `run_on`, which
-// `process_testing.run` calls through `process_host.run_in`.
+// `std::process::testing.run` calls through `process_host.run_in`.
 const processFakeKey = "process_host.run_on"
 
 // processFakeHost is `run_on(fake, body, finish)`: call body on a frame

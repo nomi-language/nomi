@@ -59,12 +59,12 @@ func TestTravel_StepBackNeverWritesAFileTwice(t *testing.T) {
 
 const travelSandboxSrc = `import
     std::fs
-    std::fs_testing.{self, Sandbox}
+    std::fs::testing.{self, Sandbox}
     std::io
 end
 
 fn main()
-    ran = fs_testing.run(Sandbox{files: {"in.txt" => "a"}}, fn ->
+    ran = testing.run(Sandbox{files: {"in.txt" => "a"}}, fn ->
         _ = fs.write_text("in.txt", "b", mode: .Append)
         fs.read_text("in.txt")
     end)
@@ -72,7 +72,7 @@ fn main()
 end
 `
 
-// Inside fs_testing.run the replay builds the sandbox again and runs its file
+// Inside std::fs::testing.run the replay builds the sandbox again and runs its file
 // operations again, so the sandbox the program sees after a step back is the
 // one it saw before.
 func TestTravel_StepBackInsideASandboxRunsItAgain(t *testing.T) {

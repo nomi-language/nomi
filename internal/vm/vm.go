@@ -232,7 +232,7 @@ func (m *Machine) WithInput(in *rt.Input) *Machine {
 }
 
 // WithFiles sets the file system the program's std/fs calls reach, an
-// internal/stdio Backend, unless a call replaces it (`fs_testing.run`).
+// internal/stdio Backend, unless a call replaces it (`std::fs::testing.run`).
 // Without it they reach the build's default: the operating system's, or in
 // a js/wasm build the process's in-memory one.
 func (m *Machine) WithFiles(files any) *Machine {
@@ -481,10 +481,10 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// Iter. See readers.go.
 		readerFromChunksKey:     readerFromChunksHost(readerFromChunksKey),
 		readerFromTextChunksKey: readerFromChunksHost(readerFromTextChunksKey),
-		// `fs_testing.run`: std/fs calls go to the sandbox on the calling
+		// `std::fs::testing.run`: std/fs calls go to the sandbox on the calling
 		// frame. See sandbox.go.
 		sandboxKey: sandboxHost,
-		// `process_testing.run`: std/process calls go to the fake on the
+		// `std::process::testing.run`: std/process calls go to the fake on the
 		// calling frame. See sandbox.go.
 		processFakeKey:     processFakeHost,
 		networkFakeKey:     networkFakeHost,

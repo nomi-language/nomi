@@ -332,11 +332,11 @@
 //
 // A listed module's reference editor checks the module from edited source,
 // and the listed modules its editor imports are lowered beside it from the
-// shared analysis (std/storage_testing beside an edited std/storage). Their
+// shared analysis (std/storage/testing beside an edited std/storage). Their
 // references to the shared copy resolve to the edited module's declaration
 // of the same kind and name (`implFuncTwins`): types in the type registry,
 // module scope and file-level functions in the file index
-// (`indexEditedStdTwins`), so `storage.check_key` in storage_testing calls
+// (`indexEditedStdTwins`), so `storage.check_key` in std::storage::testing calls
 // the edited function.
 //
 // # Lowering one file

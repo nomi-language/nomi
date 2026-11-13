@@ -341,6 +341,33 @@ end
 `)
 }
 
+// Two std modules nested as `testing` under their parents bind one name.
+// `std::fs` is a file, so there is no directory to import: the hint renames
+// one after its parent, and the renamed pair, beside std::fs itself, checks.
+func TestShortName_TwoNestedStdModulesOfOneName(t *testing.T) {
+	rejects(t, `import
+    std::fs::testing
+    std::process::testing
+end
+
+fn main()
+    _ = testing.Sandbox{}
+end
+`,
+		"3:19: 'testing' is already imported on line 2 from std::fs::testing; two imports cannot bind one name; import one under another name, as in `import std::process::testing as process_testing`")
+	accepts(t, `import
+    std::fs
+    std::fs::testing as fs_testing
+    std::process::testing
+end
+
+fn main()
+    _ = fs_testing.run(fs_testing.Sandbox{}, fn -> fs.exists("a"))
+    _ = testing.run([], fn -> 1)
+end
+`)
+}
+
 // A declaration of the file named like a file import's short name keeps the
 // name, and the import is an error whose hint says to import the
 // directory or to alias the file.

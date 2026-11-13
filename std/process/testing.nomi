@@ -1,21 +1,21 @@
 //# Testing code that starts programs, without starting any. Inside
-//# `process_testing.run(answers, body)`, every std::process call `body`
+//# `testing.run(answers, body)`, every std::process call `body`
 //# makes, and every call the tasks it starts make, is handled by the
 //# first `Answer` for its program and arguments, and recorded. `run`
 //# returns what `body` returned together with each call, in order, with
 //# the input the program was given. A program no `Answer` names fails to
 //# start with `NotFound`, as a program missing from the `PATH` does. As
-//# with `fs_testing.run`, the answers last for the call and follow its
+//# with `std::fs::testing.run`, the answers last for the call and follow its
 //# tasks, and a nested `run` takes over for its own call.
 //#
 //# ```nomi
 //# import
-//#     std::process_testing.{self, Answer, Call}
+//#     std::process::testing.{self, Answer, Call}
 //#     branch
 //# end
 //#
 //# test "reads the current branch"
-//#     ran = process_testing.run([Answer{program: "git", stdout: "main\n"}], fn ->
+//#     ran = testing.run([Answer{program: "git", stdout: "main\n"}], fn ->
 //#         branch.current()
 //#     end)
 //#

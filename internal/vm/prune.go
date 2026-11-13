@@ -143,9 +143,10 @@ func reachingName(in ir.Instr, f *ir.Func) string {
 	return name
 }
 
-// stdModuleOf is the std module a stdlib file declares: its name without
-// the directory or `.nomi`. The file is a path on the system that loaded
-// the stdlib, so a Windows one is cut at `\` too; no std file's name holds
+// stdModuleOf is the qualifier a program names a stdlib file's module by:
+// its name without the directory or `.nomi`, so `testing` for
+// std/fs/testing.nomi. The file is a path on the system that loaded the
+// stdlib, so a Windows one is cut at `\` too; no std file's name holds
 // either separator.
 func stdModuleOf(file string) string {
 	file = file[strings.LastIndexAny(file, "/\\")+1:]

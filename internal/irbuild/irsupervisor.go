@@ -42,9 +42,9 @@ func irSupervisorKind(k kind) bool {
 // irStreamKind reports std/io's Reader, Writer or File, an rt.Reader,
 // rt.Writer or rt.File value only host calls look inside (rt/streams.go,
 // rt/filehandle.go), or std/fs_host's FileSystem, the rt.FileSystem
-// `fs_testing.run` and `fs.within` build (rt/files.go), or std/process_host's
+// `std::fs::testing.run` and `fs.within` build (rt/files.go), or std/process_host's
 // Child and Fake, the rt.ChildProcess and rt.ProcessFake std/process and
-// std/process_testing hold (rt/processes.go), or std/http_host's Client and
+// std/process/testing hold (rt/processes.go), or std/http_host's Client and
 // Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
 // (rt/network.go), or std/csv_host's Records and std/xml_host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go).

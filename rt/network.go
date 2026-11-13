@@ -4,7 +4,7 @@ import "context"
 
 // The values std/http reaches outside the machine, as slots rt carries and
 // never opens, as processes.go does for std/process: internal/stdhttp holds
-// Go's client and the responses it answers. `http_testing.run` installs a
+// Go's client and the responses it answers. `std::http::testing.run` installs a
 // fake for the dynamic extent of one call (EnterNetwork): the function that
 // answers each request in place of the network, and the requests it
 // answered. Tasks spawned inside inherit it with the rest of the frame.
@@ -27,7 +27,7 @@ func NewHTTPExchange(v any) HTTPExchange { return HTTPExchange{v: v} }
 // Value is what the value wraps.
 func (e HTTPExchange) Value() any { return e.v }
 
-// NetworkFake is what `http_testing.run` installs: the Nomi function that
+// NetworkFake is what `std::http::testing.run` installs: the Nomi function that
 // answers each request, and the requests it answered, in order.
 type NetworkFake struct {
 	Answer   any

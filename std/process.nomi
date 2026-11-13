@@ -29,7 +29,7 @@
 //# end
 //# ```
 //#
-//# Tests run commands against `std::process_testing`'s fake, which starts
+//# Tests run commands against `std::process::testing`'s fake, which starts
 //# nothing. A WebAssembly target has no processes: `nomi build` for
 //# js/wasm or wasip1 refuses a program that starts one.
 
@@ -169,9 +169,9 @@ derive Equatable for Output
 /// status; an `Err` means the program could not be started (`NotFound`
 /// when nothing on the `PATH` has its name). A task that is cancelled, or
 /// whose deadline passes, while it waits kills the program.
-//! import std::process_testing.{self, Answer}
+//! import std::process::testing.{self, Answer}
 //!
-//! ran = process_testing.run([Answer{program: "echo", stdout: "hi\n"}], fn ->
+//! ran = testing.run([Answer{program: "echo", stdout: "hi\n"}], fn ->
 //!     output(Command{program: "echo", args: ["hi"]})
 //! end)
 //!
@@ -198,10 +198,10 @@ end
 /// Runs `command` to its end with its standard output and error going to
 /// the running program's own (and so to an `io.capture` in force), and
 /// returns its status.
-//! import std::process_testing.{self, Answer}
+//! import std::process::testing.{self, Answer}
 //! import std::io
 //!
-//! ran = process_testing.run([Answer{program: "make", stdout: "built\n"}], fn ->
+//! ran = testing.run([Answer{program: "make", stdout: "built\n"}], fn ->
 //!     io.capture("", fn -> run(Command{program: "make"}))
 //! end)
 //!
@@ -227,7 +227,7 @@ end
 ///
 /// defer Child.kill(child)
 /// ```
-//! import std::process_testing.{self, Answer, Call}
+//! import std::process::testing.{self, Answer, Call}
 //!
 //! fn sorted(text: String) -> Result<String, Error>
 //!     child = spawn(Command{program: "sort"})?
@@ -237,7 +237,7 @@ end
 //!     Reader.read_all_text(Child.stdout(child))
 //! end
 //!
-//! ran = process_testing.run([Answer{program: "sort", stdout: "a\nb\n"}], fn -> sorted("b\na\n"))
+//! ran = testing.run([Answer{program: "sort", stdout: "a\nb\n"}], fn -> sorted("b\na\n"))
 //!
 //! assert ran.value == Ok("a\nb\n")
 //! assert ran.calls == [Call{program: "sort", input: String.to_bytes("b\na\n")}]

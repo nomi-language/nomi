@@ -8,7 +8,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// Fake is `process_testing.run`'s recording stand-in for the operating
+// Fake is `std::process::testing.run`'s recording stand-in for the operating
 // system: it starts nothing. Each start is answered by the first answer
 // whose program and arguments match, and is recorded with the directory,
 // the environment additions and the input the child was given. A start no
@@ -47,7 +47,7 @@ func NewFake() rt.ProcessFake { return rt.NewProcessFake(&Fake{}) }
 func fakeOf(f rt.ProcessFake) *Fake {
 	fake, ok := f.Fake().(*Fake)
 	if !ok {
-		rt.Trap("process_testing: the value is not a fake")
+		rt.Trap("std::process::testing: the value is not a fake")
 	}
 	return fake
 }
@@ -103,7 +103,7 @@ func (fake *Fake) callAt(i int64) *call {
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
 	if i < 0 || i >= int64(len(fake.calls)) {
-		rt.Trap("process_testing: no such call")
+		rt.Trap("std::process::testing: no such call")
 	}
 	return fake.calls[i]
 }

@@ -1,30 +1,30 @@
 //# Testing code that reads and writes files, without the disk. Inside
-//# `fs_testing.run(sandbox, body)`, every std::fs call `body` makes, and
+//# `testing.run(sandbox, body)`, every std::fs call `body` makes, and
 //# every call the tasks it starts make, goes to an in-memory file system
 //# built from the sandbox. `run` returns what `body` returned together
 //# with the files afterwards, each operation in order and the handles left
 //# open. As with `io.capture`, the sandbox lasts for the call and follows
-//# its tasks, two tasks running their own `fs_testing.run` at once never
+//# its tasks, two tasks running their own `testing.run` at once never
 //# see each other's files, and a nested `run` takes over for its own call.
 //#
 //# The sandbox is the same in-memory file system the browser build uses,
-//# and `fs_testing.conformance` holds it to the operating system's: std's
+//# and `testing.conformance` holds it to the operating system's: std's
 //# own tests run every rule against a real temporary directory and against
 //# a sandbox.
 //#
 //# ```nomi
 //# import
-//#     std::fs_testing.{self, Sandbox}
+//#     std::fs::testing.{self, Sandbox}
 //#     sort_lines
 //# end
 //#
 //# test "sorts the lines into the output file"
-//#     ran = fs_testing.run(Sandbox{files: {"in.txt" => "pear\napple\n"}}, fn ->
+//#     ran = testing.run(Sandbox{files: {"in.txt" => "pear\napple\n"}}, fn ->
 //#         sort_lines.sort_file("in.txt", "out.txt")
 //#     end)
 //#
 //#     assert ran.value == Ok(2)
-//#     assert fs_testing.text(ran, "/work/out.txt") == Some("apple\npear\n")
+//#     assert testing.text(ran, "/work/out.txt") == Some("apple\npear\n")
 //#     assert ran.open == []
 //# end
 //# ```

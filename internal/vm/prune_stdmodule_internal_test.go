@@ -10,7 +10,7 @@ func TestStdModuleOf_NamesTheModuleOnEverySystem(t *testing.T) {
 		"std/fs.nomi":                     "fs",
 		"/home/me/nomi/std/fs.nomi":       "fs",
 		`D:\a\nomi\nomi\std\fs.nomi`:      "fs",
-		`C:\Users\me\std/fs_testing.nomi`: "fs_testing",
+		`C:\Users\me\std/fs/testing.nomi`: "testing",
 		"fs.nomi":                         "fs",
 	} {
 		if got := stdModuleOf(file); got != want {

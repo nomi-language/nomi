@@ -1,8 +1,8 @@
 // Package stdprocess answers std/process_host's crossings: starting a
 // program, its streams, waiting for it and killing it, either on the
-// operating system (os.go) or, inside `process_testing.run`, on the
+// operating system (os.go) or, inside `std::process::testing.run`, on the
 // recording fake the frame carries (fake.go). std/process and
-// std/process_testing are lowered with each program and cross through
+// std/process/testing are lowered with each program and cross through
 // std/process_host, whose functions carry the `processes` class.
 //
 // One function, Start, takes program, arguments, environment, directory and
@@ -24,7 +24,7 @@
 //
 // # The fake
 //
-// `process_testing.run` installs a recording fake on the frame
+// `std::process::testing.run` installs a recording fake on the frame
 // (rt.EnterProcesses, through `process_host.run_on`, a VM intrinsic beside
 // `fs_host.run_on`), inherited by tasks. Under it Start records the call and
 // answers from the first matching `Answer`, never the operating system.

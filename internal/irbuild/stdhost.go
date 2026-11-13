@@ -328,12 +328,12 @@ var stdHostSpecs = []stdHostSpec{
 	// same reason (rt/filehandle.go).
 	{origin: "std/io", nomi: "File", goType: reflect.TypeFor[rt.File]()},
 	// `FileSystem`, std/fs_host's file system a call runs against
-	// (`fs_testing.run`'s sandbox, `fs.within`'s directory), for the reason
+	// (`std::fs::testing.run`'s sandbox, `fs.within`'s directory), for the reason
 	// `Reader` is: rt's struct over the backend internal/stdio builds, which
 	// rt carries and does not name.
 	{origin: "std/fs_host", nomi: "FileSystem", goType: reflect.TypeFor[rt.FileSystem]()},
 	// `Child` and `Fake`, std/process_host's started program and the fake
-	// `process_testing.run` installs, for the reason `FileSystem` is: rt's
+	// `std::process::testing.run` installs, for the reason `FileSystem` is: rt's
 	// structs over what internal/stdprocess builds (rt/processes.go).
 	{origin: "std/process_host", nomi: "Child", goType: reflect.TypeFor[rt.ChildProcess]()},
 	// `Client` and `Exchange`, std/http_host's client and a response it

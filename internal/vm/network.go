@@ -8,7 +8,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// The crossings behind `http_testing.run`, std/http_host's private
+// The crossings behind `std::http::testing.run`, std/http_host's private
 // run_on, answer_on and recorded_on: the fake is a Nomi function, so the
 // machine installs it and calls it, as it calls a sandbox's body.
 const (
@@ -19,7 +19,7 @@ const (
 )
 
 // networkMu guards each fake's list of answered requests: tasks inside one
-// `http_testing.run` may send at once.
+// `std::http::testing.run` may send at once.
 var networkMu sync.Mutex
 
 // networkFakeHost is `run_on(answer, body, finish)`: call body on a frame
