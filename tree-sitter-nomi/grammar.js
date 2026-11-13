@@ -214,6 +214,10 @@ module.exports = grammar({
     // `((a, b) as inner, c) = pair`: a destructure's nested pattern reads as
     // the expression it is spelled as until the `=` decides.
     [$._destructuring_subpattern, $._expression],
+    // `Kv{"a" => 1} else` after a binding's value: a literal in a pattern
+    // reads as an expression too (_case_pattern's literals), so it is a
+    // destructure's, a pattern's or an expression until what follows decides.
+    [$._destructuring_subpattern, $._expression, $._case_pattern],
     // `fn` starts a declaration or a lambda. A declaration's name is
     // followed by its `(` or `<`, a lambda's parameter by `,`, `:`, `=` or
     // `->`; until then a capitalized or dotted name reads both ways
@@ -1989,9 +1993,10 @@ module.exports = grammar({
     ),
 
     _case_pattern: $ => prec(2, choice(
-      // A bare name has no precedence over the expression it also reads
-      // as, so `if a or b then` stays the boolean `or` until the `then` decides
-      // (the conflict with _expression below).
+      // A bare name or a literal has no precedence over the expression it
+      // also reads as, so `if a or b then` stays the boolean `or`, and
+      // `if Pt{x: 1} == w then` and `if (1, y) == w then` a comparison,
+      // until the `=` or the `then` decides (the conflict with _expression).
       prec(0, $.identifier),
       $.type_identifier,
       // Qualified bare variant pattern: `Status.Open`, `Color.Red` (no
@@ -2002,12 +2007,12 @@ module.exports = grammar({
       seq($.type_identifier, repeat1(seq(token.immediate('.'), $.type_identifier))),
       $.qualified_variant,
       $.dot_variant,
-      $.string,
-      $.integer,
-      $.float,
-      $.decimal,
-      $.codepoint,
-      $.boolean,
+      prec(0, $.string),
+      prec(0, $.integer),
+      prec(0, $.float),
+      prec(0, $.decimal),
+      prec(0, $.codepoint),
+      prec(0, $.boolean),
       '_',
       $.tuple_pattern,
       $.struct_pattern,

@@ -9865,28 +9865,52 @@
             "name": "dot_variant"
           },
           {
-            "type": "SYMBOL",
-            "name": "string"
+            "type": "PREC",
+            "value": 0,
+            "content": {
+              "type": "SYMBOL",
+              "name": "string"
+            }
           },
           {
-            "type": "SYMBOL",
-            "name": "integer"
+            "type": "PREC",
+            "value": 0,
+            "content": {
+              "type": "SYMBOL",
+              "name": "integer"
+            }
           },
           {
-            "type": "SYMBOL",
-            "name": "float"
+            "type": "PREC",
+            "value": 0,
+            "content": {
+              "type": "SYMBOL",
+              "name": "float"
+            }
           },
           {
-            "type": "SYMBOL",
-            "name": "decimal"
+            "type": "PREC",
+            "value": 0,
+            "content": {
+              "type": "SYMBOL",
+              "name": "decimal"
+            }
           },
           {
-            "type": "SYMBOL",
-            "name": "codepoint"
+            "type": "PREC",
+            "value": 0,
+            "content": {
+              "type": "SYMBOL",
+              "name": "codepoint"
+            }
           },
           {
-            "type": "SYMBOL",
-            "name": "boolean"
+            "type": "PREC",
+            "value": 0,
+            "content": {
+              "type": "SYMBOL",
+              "name": "boolean"
+            }
           },
           {
             "type": "STRING",
@@ -13705,6 +13729,11 @@
     [
       "_destructuring_subpattern",
       "_expression"
+    ],
+    [
+      "_destructuring_subpattern",
+      "_expression",
+      "_case_pattern"
     ],
     [
       "function_definition",
