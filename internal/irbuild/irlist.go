@@ -203,8 +203,8 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 		elem = bl.g.elementCandidate(typed)
 	}
 	for _, i := range deferred {
-		v, k, _, ok := bl.lowerTypedOperand(items[i], elem)
-		if !ok || k != elem {
+		v, k, _, ok := bl.lowerWant(items[i], elem)
+		if !ok {
 			return no()
 		}
 		values[i], kinds[i] = v, k
@@ -617,6 +617,10 @@ func (g *gen) emptyRetypes(have, want kind) bool {
 	return true
 }
 
+// lowerWant lowers at as a value of kind want, coercing what it lowers to
+// (coerceEmpty) when that differs. When ok, the kind is want: every route
+// returns either a lowering of kind want or one coerceEmpty turned into it,
+// so a caller compares nothing.
 func (bl *irScalarBuilder) lowerWant(at ast.Node, want kind) (ir.Temp, kind, bool, bool) {
 	v, k, mobile, ok := bl.lowerTypedOperand(at, want)
 	if !ok || k == want {

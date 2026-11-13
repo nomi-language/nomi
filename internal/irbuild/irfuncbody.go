@@ -1160,10 +1160,19 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
 					return bl.taskCall(t, fa.Field.Name)
 				})
-			case owner == "Supervisor" && fa.Field.Name == "spawn":
-				return bl.supervisorSpawn(t)
-			case owner == "Supervisor" && fa.Field.Name == "spawn_all":
-				return bl.supervisorSpawnAll(t)
+			case owner == "Supervisor" && (fa.Field.Name == "spawn" || fa.Field.Name == "spawn_all"):
+				spawn := func() (ir.Temp, kind, bool, bool) {
+					if fa.Field.Name == "spawn" {
+						return bl.supervisorSpawn(t)
+					}
+					return bl.supervisorSpawnAll(t)
+				}
+				if bl.recording > 0 {
+					// Inside a grouped case's assertion subject, recorded
+					// after the call as any other qualified call is.
+					return bl.recordedQualCall(t, spawn)
+				}
+				return spawn()
 			case owner == "Reader" && (fa.Field.Name == "from_chunks" || fa.Field.Name == "from_text_chunks"):
 				if bl.recording > 0 {
 					return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
@@ -2378,14 +2387,7 @@ func (bl *irScalarBuilder) tail(body ast.Node, sig irFuncSig) (ir.Temp, kind, bo
 		return ir.NoTemp, sig.result, ok
 	}
 	val, k, _, ok := bl.lowerWant(body, sig.result)
-	if !ok || k != sig.result {
-		// The declared result must be what the body produces. `gen.assign`
-		// otherwise emits `_ = <expr>` and the caller reports a return-type
-		// mismatch, which is a refusal path and not this shape.
-		if ok {
-			bl.g.dc.note("the tail's kind is not the declared result: " +
-				k.nomi() + " vs " + sig.result.nomi())
-		}
+	if !ok {
 		return ir.NoTemp, kindInvalid, false
 	}
 	return val, k, true
@@ -2635,8 +2637,7 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 			}
 			return kindDiverged, true
 		case *ast.Return:
-			if !bl.loopValue(t.Value, lp.state, lp.k) {
-				bl.g.dc.note("an Iter.loop arm's `return` without a value of the state type")
+			if !bl.loopValue(t, t.Value, lp.state, lp.k) {
 				return kindInvalid, false
 			}
 			bl.loopJump(bl.b, t, lp, lp.head)
@@ -2672,9 +2673,9 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		// Unit. The arm's region need not be Unit: the else of
 		// `Some(d) = m else { return }` is a region of the payload's kind, and
 		// the arm reaches no exit, so its kind is the other arms'.
-		// explicitReturn checks Unit against the lambda's other returns.
+		// The checker holds Unit to the lambda's other returns
+		// (settleReturn).
 		if _, ok := bl.explicitReturn(ret); !ok {
-			bl.g.dc.note("a bare `return` in a lambda whose other returns answer a value")
 			return kindInvalid, false
 		}
 		if sig.inferResult || sig.result == kindUnit {

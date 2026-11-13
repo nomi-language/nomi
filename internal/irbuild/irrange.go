@@ -6,13 +6,13 @@ import (
 )
 
 // irRetainedRangeKind is a Range over any element the checker can make one
-// of (a `Comparable` type, spec §3): a scalar, a Decimal, a distinct, a
-// declared struct or enum, or a tuple, List or Vector of comparable parts.
+// of (a `Comparable` type, spec §3): every such type is a value of the
+// callable domain other than an untyped empty collection. A Range value
+// holds its two ends and nothing more; what reads it (contains, a walk,
+// Debug) builds the element's operation itself.
 func irRetainedRangeKind(k kind) bool {
 	elem, ok := rangeElem(k)
-	return ok && (elem == kindInt || elem == kindFloat || elem == kindString || elem == kindBool || isDecimalKind(elem) || irRangeDistinctElem(elem) || irNominalElemKind(elem) ||
-		irRetainedTupleKind(elem) || (elem.tag == tagList && elem != kindEmptyList && irRetainedListKind(elem)) ||
-		(elem != kindEmptyVector && irRetainedVectorKind(elem)))
+	return ok && elem != kindEmptyList && elem != kindEmptyVector && irCallableValueKind(elem)
 }
 
 // irRangeDistinctElem is a wrapping distinct element, such as Codepoint, whose
@@ -36,17 +36,20 @@ func (bl *irScalarBuilder) rangeMake(t *ast.RangeLit) (ir.Temp, kind, bool, bool
 	}
 	k := bl.g.rangeKindOf(elem)
 	if !irRetainedRangeKind(k) {
-		return no()
+		// elem is a lowered value's kind, in the value domain. The checker
+		// makes a range only of a Comparable type, which no bare `None`,
+		// untyped empty collection or Infallible is ("range endpoint type
+		// List<?1> does not implement Comparable"), so elem is a callable
+		// value's kind.
+		panic("rangeMake: a Range over " + elem.nomi() + ", which the checker does not make Comparable")
 	}
-	if _, vector := vectorElem(elem); elem.tag == tagTuple || vector {
-		// A tuple orders lexicographically (irtuplecompare.go) and a
-		// Vector by std's instance, the comparator Range.contains builds
-		// (sortComparator).
+	// The element orders: by its Comparable.compare where that resolves, or
+	// by the comparator Range.contains builds (sortComparator), which a
+	// tuple (lexicographic, irtuplecompare.go), a List or Vector (std's
+	// instance) and a declared type's own impl answer.
+	if elem != kindFloat && !bl.g.sortOrders(elem, t) {
 		if _, _, _, ok := bl.sortComparator(elem); !ok {
-			return no()
-		}
-	} else if elem != kindFloat {
-		if ok := bl.g.rangeOrders(elem, t); !ok {
+			bl.g.dc.note("a range over an element with no comparator: " + elem.nomi())
 			return no()
 		}
 	}

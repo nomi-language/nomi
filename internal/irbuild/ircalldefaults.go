@@ -42,7 +42,6 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 				return false
 			}
 			var src ir.Temp
-			var k kind
 			var ok bool
 			if o, iface := bl.g.ifaceParamDefault(p.Default); iface {
 				// An interface function's default, in a frame binding its
@@ -53,16 +52,16 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 				case !bound:
 					return false
 				case o.unit != bl.g.fileUnit:
-					src, k, ok = bl.ifaceSlotDefault(o, p, sig.params, frame, args, i)
+					src, _, ok = bl.ifaceSlotDefault(o, p, sig.params, frame, args, i)
 				default:
-					src, k, ok = bl.ifaceDefaultHere(p, frame, sig.params[i])
+					src, _, ok = bl.ifaceDefaultHere(p, frame, sig.params[i])
 				}
 			} else {
-				src, k, _, ok = bl.lowerWant(p.Default, sig.params[i])
+				src, _, _, ok = bl.lowerWant(p.Default, sig.params[i])
 			}
-			// k is a lowered value's kind (lowerExact holds it to the value
-			// domain) equal to a parameter's, which no untyped literal is.
-			if !ok || k != sig.params[i] {
+			// Each route lowers at the parameter's kind (lowerWant, or the
+			// declaring gen's accessor at it), so k is sig.params[i].
+			if !ok {
 				return false
 			}
 			args[i] = src

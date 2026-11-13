@@ -451,7 +451,10 @@ func (bl *irScalarBuilder) bareVariantOwnKind(n ast.Node) (kind, bool) {
 	}
 	k := bl.g.preludeInstance(a, args)
 	if k.tag != tagNamed || !irRetainedEnumKind(k.def) {
-		return kindInvalid, false
+		// args are checkedPreludeArgs', each a retained prelude payload
+		// (irRetainedPreludePayload), or Unit, and a prelude instance over
+		// such payloads is retained, as Task.outcome's is (taskCall).
+		panic("bareVariantOwnKind: " + name + " at " + k.nomi() + ", outside the retained domain")
 	}
 	return k, true
 }
