@@ -252,6 +252,10 @@ type frame struct {
 	// activation, so the next one at this level reuses it when it would
 	// be the same.
 	hostView, hostViewOf *Machine
+	// hargs is the scratch slice opHost passes a host its operands in,
+	// grown to the most any crossing from this record has taken and
+	// cleared after each call. It outlives the activation, as hostView does.
+	hargs []any
 	// level is this record's index in its stack's frames.
 	level int
 	// depth is how many activations this goroutine has in progress,
@@ -499,6 +503,15 @@ func (fr *frame) fill(rec *rt.Record, f *rt.FieldDesc, t ir.Temp) error {
 		rec.R[f.Slot] = v
 	}
 	return nil
+}
+
+// hostArgs is fr's scratch slice of n operands for one opHost crossing. Its
+// capacity is n, so a host that appends to it copies.
+func (fr *frame) hostArgs(n int) []any {
+	if cap(fr.hargs) < n {
+		fr.hargs = make([]any, n)
+	}
+	return fr.hargs[:n:n]
 }
 
 // fillOver is fill into a field of a cloned record: an Int written over a
@@ -1492,7 +1505,16 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 
 		case opHost:
 			h := &c.hostCalls[d]
-			args := make([]any, len(h.args))
+			// The operands go in the activation record's scratch slice: a
+			// host reads its operands during the call and keeps none of the
+			// slice. A debug machine records them (debugtravel.go), so it
+			// takes a fresh slice.
+			var args []any
+			if m.dbg != nil {
+				args = make([]any, len(h.args))
+			} else {
+				args = fr.hostArgs(len(h.args))
+			}
 			for i, t := range h.args {
 				if args[i], err = fr.read(t); err != nil {
 					goto failed
@@ -1500,11 +1522,15 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			var v any
 			var herr error
-			if m.dbg != nil {
-				v, herr = m.debugCallAdapter(fr, h, args)
-			} else {
+			switch {
+			case m.dbg != nil:
+				v, herr = m.debugCallHost(fr, h, args)
+			case h.intr != nil:
+				v, herr = h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
+			default:
 				v, herr = callAdapter(h.fn, fr.runtime, args)
 			}
+			clear(args)
 			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
 			if herr != nil {
 				err = herr

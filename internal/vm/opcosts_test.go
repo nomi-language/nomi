@@ -113,3 +113,86 @@ end
 		t.Errorf("one cons allocates %.2f times, want 1 (its cell)", per)
 	}
 }
+
+// A crossing into an intrinsic (Vector.length) and into a bound adapter
+// (Int.bit_count) passes its operands in the activation record's scratch
+// slice: neither allocates, where each once allocated a []any per call.
+// The count is the difference between an activation making three crossings
+// and one making one, halved, so the machine view an intrinsic is handed
+// (boundAt, made once per activation record and run) cancels out.
+func TestOpCosts_AHostCallAllocatesNothing(t *testing.T) {
+	for _, tc := range []struct{ name, one, three string }{
+		{"intrinsic", `import std::io
+
+fn down(n: Int, v: Vector<Int>) -> Int
+    if n < 1 then 0 else down(n - 1, v) + Vector.length(v) - 3
+end
+
+fn main()
+    down(%d, [1, 2, 3]) |> io.print()
+end
+`, `import std::io
+
+fn down(n: Int, v: Vector<Int>) -> Int
+    if n < 1 then 0 else down(n - 1, v) + Vector.length(v) + Vector.length(v) - Vector.length(v) - 3
+end
+
+fn main()
+    down(%d, [1, 2, 3]) |> io.print()
+end
+`},
+		{"adapter", `import std::io
+
+fn down(n: Int, k: Int) -> Int
+    if n < 1 then 0 else down(n - 1, k) + Int.bit_count(k) - 2
+end
+
+fn main()
+    down(%d, 6) |> io.print()
+end
+`, `import std::io
+
+fn down(n: Int, k: Int) -> Int
+    if n < 1 then 0 else down(n - 1, k) + Int.bit_count(k) + Int.bit_count(k) - Int.bit_count(k) - 2
+end
+
+fn main()
+    down(%d, 6) |> io.print()
+end
+`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			per := (allocsPerActivation(t, tc.three) - allocsPerActivation(t, tc.one)) / 2
+			if per > 0.1 {
+				t.Errorf("one host call allocates %.2f times, want 0. The likely causes: the "+
+					"crossing running through its boxed handler (callInstr) instead of opHost, "+
+					"or opHost allocating its operand slice (frame.hostArgs)", per)
+			}
+		})
+	}
+}
+
+// An intrinsic crossing compiles to opHost, resolved when the function is
+// compiled, rather than to the boxed handler that looks it up by name.
+func TestOpCosts_AnIntrinsicCompilesToHost(t *testing.T) {
+	p, err := vmhost.LoadSource("main", `import std::io
+
+fn size(v: Vector<Int>) -> Int
+    Vector.length(v)
+end
+
+fn main()
+    size([1, 2]) |> io.print()
+end
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listing, err := p.Disassemble("size")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(listing, " host ") || strings.Contains(listing, " ir ") {
+		t.Errorf("Vector.length does not compile to opHost alone:\n%s", listing)
+	}
+}

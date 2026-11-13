@@ -36,14 +36,14 @@ package vm
 // The scalar core — constants, moves, Int and Float arithmetic, comparisons,
 // negation, concatenation, literal and variant tests, payload and field
 // reads, construction of structs, records, tuples and variants, struct
-// updates, direct calls and tail calls, crossings into a bound adapter, and
-// every terminator — has typed opcodes. Every other instruction compiles to
+// updates, direct calls and tail calls, crossings into Go, and every
+// terminator — has typed opcodes. Every other instruction compiles to
 // `opIR`, which runs the instruction's handler (`Machine.irInstr`) over
 // operands boxed from their banks into rt values and unboxed back into
 // the destination's bank. Those handlers are the machine's implementations of
 // iteration, assertions, construction of collections and ranges,
 // projections, `?`, defers, once cells, app fields, Context, Debug and
-// Display rendering, and dispatched, indirect and intrinsic calls.
+// Display rendering, and dispatched and indirect calls.
 // The boxing seam is here so an instruction kind can move from `opIR` to a
 // typed opcode one kind at a time.
 
@@ -981,32 +981,37 @@ func (cp *compiler) call(n *ir.Call) bool {
 	return true
 }
 
-// hostCall is one opHost site: the call, its bound adapter, the operands it
-// reads and the register its result goes to.
+// hostCall is one opHost site: the call, what it lands on (an intrinsic,
+// else a bound adapter), the crossing's name, the operands it reads and the
+// register its result goes to.
 type hostCall struct {
 	call *ir.Call
+	intr hostFn
 	fn   hostadapt.Func
+	name string
 	args []ir.Temp
 	dst  ir.Temp
 }
 
-// hostCall compiles a crossing whose name a bound adapter answers into
-// opHost, which calls the adapter with no lookup. An intrinsic, or a name no
-// adapter answers, runs through the handler, which looks it up by name.
+// hostCall compiles a crossing into opHost, which calls what the crossing
+// lands on with no lookup: the intrinsic of its name, else the bound adapter
+// that answers it. A name neither answers runs through the handler, which
+// reports it.
 func (cp *compiler) hostCall(n *ir.Call) bool {
 	name := n.Callee().Name()
-	if cp.m.hosts[name] != nil {
-		return false
+	h := hostCall{call: n, name: name, dst: n.Dst()}
+	if h.intr = cp.m.hosts[name]; h.intr == nil {
+		fn, err := cp.m.adapter(name)
+		if err != nil || fn == nil {
+			return false
+		}
+		h.fn = fn
 	}
-	fn, err := cp.m.adapter(name)
-	if err != nil || fn == nil {
-		return false
+	h.args = make([]ir.Temp, n.NumArgs())
+	for i := range h.args {
+		h.args[i] = n.Arg(i)
 	}
-	args := make([]ir.Temp, n.NumArgs())
-	for i := range args {
-		args[i] = n.Arg(i)
-	}
-	cp.c.hostCalls = append(cp.c.hostCalls, hostCall{call: n, fn: fn, args: args, dst: n.Dst()})
+	cp.c.hostCalls = append(cp.c.hostCalls, h)
 	cp.emit(cp.op(opHost, uint32(len(cp.c.hostCalls)-1)))
 	return true
 }
@@ -1087,7 +1092,7 @@ func (cp *compiler) forwardedHostCall(n *ir.Call, callee *ir.Func) bool {
 		}
 		args[i] = arg
 	}
-	cp.c.hostCalls = append(cp.c.hostCalls, hostCall{call: inner, fn: fn, args: args, dst: n.Dst()})
+	cp.c.hostCalls = append(cp.c.hostCalls, hostCall{call: inner, fn: fn, name: name, args: args, dst: n.Dst()})
 	cp.emit(cp.op(opHost, uint32(len(cp.c.hostCalls)-1)))
 	return true
 }

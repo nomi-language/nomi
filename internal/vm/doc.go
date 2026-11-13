@@ -107,6 +107,15 @@
 //     the cache cannot resolve (a field the base's layout holds as a scalar
 //     the operand does not fill) runs the handler, which rebuilds the record
 //     over a layout that fits.
+//   - A crossing into Go is `opHost`, bound at compile time to the
+//     intrinsic of its name, else the adapter that answers it (hostcall.go),
+//     so a call does no map lookup. Its operands go in a scratch slice the
+//     activation record keeps (frame.hostArgs) and clears after the call:
+//     a host reads its operands during the call and keeps none of the slice
+//     (a host that keeps a value keeps the value, not the slice). A debug
+//     machine records a crossing's operands, so it takes a fresh slice.
+//
+// TestOpCosts_* (opcosts_test.go) count each path's allocations.
 //
 // The construction handler (makeValue) runs a cons, a list or vector
 // literal, a range, and a Map or Set literal. Only the last hashes, through
