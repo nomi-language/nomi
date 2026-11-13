@@ -69,7 +69,7 @@ func TestLiteralDiagnostics_ValidDateHasNoneAndHoversItsValue(t *testing.T) {
 		t.Fatalf("no hover: %v", err)
 	}
 	got := res.Contents.(protocol.MarkupContent).Value
-	want := "```nomi\nDate\"2026-05-04\": Result<Date, Error>\n```\n\n```text\nOk(2026-05-04)\n```"
+	want := "```nomi\nDate\"2026-05-04\": Result<Date, Error>\n```\n\n```text\nOk(2026-05-04)\n```\n\n*typed literal*: a `Result<Date, Error>`, not a `String`, built by `Date`'s `Literal` impl from its text"
 	if got != want {
 		t.Errorf("hover =\n%s\nwant\n%s", got, want)
 	}
@@ -121,7 +121,7 @@ func TestLiteralDiagnostics_ValidRegexHoversItsValue(t *testing.T) {
 		t.Fatalf("no hover: %v", err)
 	}
 	got := res.Contents.(protocol.MarkupContent).Value
-	want := "```nomi\nRegex`\\d+`: Regex<Unit>\n```\n\n```text\nRegex`\\d+`\n```"
+	want := "```nomi\nRegex`\\d+`: Regex<Unit>\n```\n\n```text\nRegex`\\d+`\n```\n\n*typed literal*: a `Regex<Unit>`, not a `String`, built by `Regex`'s `Literal` impl from its text"
 	if got != want {
 		t.Errorf("hover =\n%s\nwant\n%s", got, want)
 	}
