@@ -9480,7 +9480,8 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 		if rhsExpected != nil {
 			// One impl for this receiver: argument 2 is what is wrong.
 			at := operandPos(n.Args[1], n.Line, n.Col)
-			c.addMismatch(at.Line, at.Col, rhsExpected, right, c.typef("argument 2: expected %s, got %s", rhsExpected, right))
+			c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef("argument 2: expected %s, got %s", rhsExpected, right)}.
+				WithHint(setAddHint(n.Func, rhsExpected, right)).WithHint(c.mismatchHint(rhsExpected, right)))
 			return result, true
 		}
 		at := operandPos(n, n.Line, n.Col)
@@ -9490,7 +9491,8 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 	}
 	if err := c.unify(rhsExpected, right, nil); err != nil && !TypesEqual(rhsExpected, right) {
 		at := operandPos(n.Args[1], n.Line, n.Col)
-		c.addMismatch(at.Line, at.Col, rhsExpected, right, c.typef("argument 2: expected %s, got %s", rhsExpected, right))
+		c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef("argument 2: expected %s, got %s", rhsExpected, right)}.
+			WithHint(setAddHint(n.Func, rhsExpected, right)).WithHint(c.mismatchHint(rhsExpected, right)))
 	}
 	if name := interfaceImplName(resolveTypeVar(left)); name != "" {
 		c.fa.RecordManifest(name, opIface.Interface,
@@ -14618,6 +14620,9 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				hint = membershipHint(stdCollectionName(c.reg.Lookup(tqTypeName)), n.Field.Name)
 			}
 			if hint == "" {
+				hint = c.aliasMemberHint(tqTypeName, n.Field.Name)
+			}
+			if hint == "" {
 				hint = didYouMean(n.Field.Name, c.typeMemberNames(tqTypeName))
 			}
 			c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
@@ -14672,8 +14677,12 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
 				"type parameter `%s` has no field '%s'", rt.Name_, n.Field.Name)}.WithHint(c.typeParamFunctionNotFieldHint(rt, n.Field.Name, n.Object)))
 		case *AnonStructType, *TupleType, *PrimitiveType, *ListType, *MapType, *FuncType:
+			hint := membershipHint(stdCollectionName(rt), n.Field.Name)
+			if hint == "" && c.methodCalls[n] == nil {
+				hint = c.functionNotFieldHint(objTy, n)
+			}
 			c.report(c.methodCallError(n, objTy, fmt.Sprintf(
-				"%s has no field '%s'", rt, n.Field.Name)).WithHint(membershipHint(stdCollectionName(rt), n.Field.Name)))
+				"%s has no field '%s'", rt, n.Field.Name)).WithHint(hint))
 		}
 	}
 	return nil
