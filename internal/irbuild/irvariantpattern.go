@@ -40,6 +40,12 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 			if pat.Binding == "" && irRecordAlternatives(p) {
 				return pat, v, true
 			}
+		case *ast.AsPattern:
+			// `.One({w: 1, h:} as r)`: the record matched by the inner
+			// pattern, and r bound to it (patternValueTest).
+			if pat.Binding == "" {
+				return pat, v, true
+			}
 		}
 		return nil, nil, false
 	}
@@ -101,17 +107,11 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 			return nil, nil, false
 		}
 	case *ast.ListPattern:
-		if lp := pat.Payload.(*ast.ListPattern); lp.Kind != ast.SeqList {
-			// `Some([x, ..])` over a vector or a set: tested as a field's
-			// sub-pattern is.
-			if pat.Binding != "" || !irFieldSubPattern(pat.Payload, pk) {
-				return nil, nil, false
-			}
-			break
-		}
-		// A list pattern over a list payload (`.Arr[a, ..rest]`), tested as
-		// a list case arm is.
-		if pat.Binding != "" || !(irRetainedListKind(pk) || irListTransportKind(pk)) {
+		// `.Arr[a, ..rest]` over a list payload, tested as a list case arm
+		// is, and `Some([x, ..])` over a vector or a set, as a field's
+		// sub-pattern is: any List the payload holds (irCaseListKind), a
+		// `List<Iter<Int>>` among them.
+		if pat.Binding != "" || !irFieldSubPattern(pat.Payload, pk) {
 			return nil, nil, false
 		}
 	case *ast.TuplePattern:
@@ -319,6 +319,15 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 			bl.b = fields
 			rec, rk, ok := bl.variantRecord(pat, subj, k.def, v)
 			return ok && bl.orPatternTest(op, rec, rk, arm, next)
+		}
+		if ap, isAs := pat.Payload.(*ast.AsPattern); isAs {
+			// `.Rec({w: 1, h:} as r)`: the record, matched by the inner
+			// pattern, with r bound to it.
+			fields := bl.f.NewBlock(bl.g.irNodePos(ap), "payload test")
+			bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), fields.ID(), next.ID()))
+			bl.b = fields
+			rec, rk, ok := bl.variantRecord(pat, subj, k.def, v)
+			return ok && bl.patternValueTest(ap, rec, rk, arm, next)
 		}
 		bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), arm.ID(), next.ID()))
 		bl.b = arm
