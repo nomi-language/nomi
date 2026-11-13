@@ -137,7 +137,7 @@ func main() {
 	} else if len(os.Args) > 1 && (os.Args[1] == "help" || os.Args[1] == "--help" || os.Args[1] == "-h") {
 		fmt.Print(usage)
 	} else if len(os.Args) > 1 && os.Args[1] == "run" {
-		args := os.Args[2:]
+		args := takeProfileFlag(os.Args[2:])
 		if len(args) < 1 {
 			fmt.Fprintln(os.Stderr, runUsage)
 			os.Exit(1)

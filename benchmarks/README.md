@@ -65,8 +65,18 @@ a tail call.
 
 ## Profiling
 
-`NOMI_CPUPROFILE=<file>` makes `nomi run`, or a built executable, write a Go
-CPU profile of the run:
+`nomi run --profile` prints, when the program ends, where its time went by
+Nomi function and by line; `--profile=<file>` also writes a pprof file
+(`docs/tooling.md`, "Where the time goes: `--profile`"). A built executable
+takes `NOMI_PROFILE=1` or `NOMI_PROFILE=<file>`:
+
+```bash
+nomi run --profile benchmarks/game/nbody.nomi 200000
+```
+
+For work on the VM itself, `NOMI_CPUPROFILE=<file>` writes a Go CPU profile
+of the run, whose frames are the VM's Go functions (`internal/vm`) and the
+runtime's (`rt`), not the program's:
 
 ```bash
 NOMI_CPUPROFILE=nbody.prof nomi run benchmarks/game/nbody.nomi 200000
@@ -75,6 +85,3 @@ NOMI_CPUPROFILE=nbody.prof nomi run benchmarks/game/nbody.nomi 200000
 ```bash
 go tool pprof -top nomi nbody.prof
 ```
-
-The frames are the VM's Go functions (`internal/vm`) and the runtime's
-(`rt`), not the program's Nomi functions.
