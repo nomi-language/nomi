@@ -87,6 +87,27 @@
 //
 // bigint_test.go moves big values through every path that carries a word.
 //
+// # Loops written as tail calls
+//
+// A loop in Nomi is a tail-recursive function, so the dispatch loop's cost
+// per iteration is the instructions of the body plus the tail call. Three
+// things keep that to the body's work:
+//
+//   - A function's tail call to itself (selfTail, exec.go) keeps its window
+//     and moves the operands into the parameters; it neither clears nor
+//     resizes the window and looks nothing up. A function with pending
+//     deferred calls, a boot, a test body and a debug machine take the
+//     general transfer.
+//   - A scalar or string constant whose register nothing else writes is
+//     loaded once at entry (consthoist.go), and the self tail call restarts
+//     past the loads.
+//   - An Int or Float comparison only its block's branch reads compiles with
+//     the branch into one `opBrCmpI` or `opBrCmpF` (branchCompare), and a
+//     jump to a chain of jumps ending in a return is the return.
+//
+// TestDispatch_ATailRecursiveLoopIsItsWork holds mandelbrot's escape loop to
+// twelve instructions an iteration.
+//
 // # Constructions and crossings off the boxed path
 //
 // An instruction the bytecode compiler has no typed opcode for runs its
