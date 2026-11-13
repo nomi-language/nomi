@@ -320,14 +320,14 @@ func StepByRangeSeq[T, S any](r Range[T], by S, cmp func(fr *Frame, a, b T) Orde
 func IntRangeSeq(r Range[Value]) Seq[Value] {
 	return Seq[Value]{Run: func(fr *Frame, yield func(fr *Frame, item Value) bool) bool {
 		return intRangeEachWhile(fr, r, yield)
-	}, Count: func(*Frame) Maybe[int64] { return RangeCount64(intRangeKnownCount(r)) }, Endless: rangeEndless(r),
-		Pull: func(*Frame) func() (Value, bool) { return intRangeCursor(r) }}
+	}, Count: func(*Frame) Maybe[int64] { return RangeCount64(intRangeKnownCount(r)) }, Endless: rangeEndless(r)}
 }
 
-// intRangeCursor steps a `Range<Int>` one element per call, as
+// IntRangeCursor steps a `Range<Int>` one element per call, as
 // intRangeEachWhile walks it: in int64 while the next element fits, then
-// through IntAdd and IntCompare.
-func intRangeCursor(r Range[Value]) func() (Value, bool) {
+// through IntAdd and IntCompare. What SeqZipCursor pulls an Int range on
+// zip's right side through.
+func IntRangeCursor(r Range[Value]) func() (Value, bool) {
 	cur, done := r.Start, false
 	return func() (Value, bool) {
 		if done {

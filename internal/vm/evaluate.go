@@ -153,7 +153,6 @@ func (m *Machine) Exhausted() bool { return m.fuel.spent() }
 // keeps seq's source and count.
 func (m *Machine) metered(seq rt.Seq[any]) rt.Seq[any] {
 	f, run := m.fuel, seq.Run
-	seq.Pull = nil
 	seq.Run = func(fr *rt.Frame, yield func(*rt.Frame, any) bool) bool {
 		return run(fr, func(fr *rt.Frame, item any) bool {
 			if err := f.burn(); err != nil {

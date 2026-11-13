@@ -58,7 +58,6 @@ func safePoint(runtime *rt.Frame) error {
 // wraps a source only on a frame something can stop.
 func stoppable(seq rt.Seq[any]) rt.Seq[any] {
 	run := seq.Run
-	seq.Pull = nil
 	seq.Run = func(fr *rt.Frame, yield func(*rt.Frame, any) bool) bool {
 		return run(fr, func(efr *rt.Frame, item any) bool {
 			rt.SafePoint(fr)

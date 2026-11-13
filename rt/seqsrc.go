@@ -564,8 +564,8 @@ func SeqWindows[T any](src Seq[T], size int64) Seq[*List[T]] {
 // element, `stop` abandons the rest.
 //
 // `iter.Pull` from Go's standard library, which is a coroutine plus a handoff
-// per element. SeqZip takes it only for a source with no Pull of its own: a
-// List, a Vector or an Int range steps directly.
+// per element. SeqZipCursor takes it only for a right side its caller has no
+// cursor for: a List, a Vector or an Int range steps directly.
 //
 // Stop is not optional. A cursor abandoned without it leaks its coroutine, and
 // for an unbounded source that coroutine is parked forever. `SeqZip` defers it
@@ -609,11 +609,19 @@ func seqPull[U any](fr *Frame, src Seq[U]) (next func() (U, bool), stop func()) 
 // tuple-shaped entry point in this package takes one: a Nomi tuple lowers to a
 // per-package anonymous Go struct rt cannot name.
 func SeqZip[T, U, P any](left Seq[T], right Seq[U], pair func(T, U) P) Seq[P] {
+	return SeqZipCursor(left, right, nil, pair)
+}
+
+// SeqZipCursor is SeqZip whose right side, when cursor is not nil, is pulled
+// through the cursor it makes for each run instead of a coroutine: a List
+// (ListCellCursor), a Vector or an Int range (IntRangeCursor) steps
+// directly, with no handoff and nothing to stop. right still answers the
+// zip's Endless.
+func SeqZipCursor[T, U, P any](left Seq[T], right Seq[U], cursor func() func() (U, bool), pair func(T, U) P) Seq[P] {
 	return Seq[P]{Run: func(fr *Frame, yield func(fr *Frame, item P) bool) bool {
 		var next func() (U, bool)
-		if right.Pull != nil {
-			// A source that steps directly: no coroutine and nothing to stop.
-			next = right.Pull(fr)
+		if cursor != nil {
+			next = cursor()
 		} else {
 			var stop func()
 			next, stop = seqPull(fr, right)

@@ -130,18 +130,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			if !ok {
 				return fmt.Errorf("vm: vector iteration reads %T, not a Vector", src)
 			}
-			seq := rt.VectorSeq(v)
-			seq.Pull = func(*rt.Frame) func() (any, bool) {
-				i := 0
-				return func() (any, bool) {
-					if i >= v.Len() {
-						return nil, false
-					}
-					i++
-					return v.At(i - 1), true
-				}
-			}
-			fr.write(n.Dst(), sourceView(seq, src, func(*rt.Frame) rt.Maybe[int64] { return rt.VectorKnownCount(v) }))
+			fr.write(n.Dst(), sourceView(rt.VectorSeq(v), src, func(*rt.Frame) rt.Maybe[int64] { return rt.VectorKnownCount(v) }))
 			return nil
 		}
 		if n.Over() == ir.IterOverMaybe {
