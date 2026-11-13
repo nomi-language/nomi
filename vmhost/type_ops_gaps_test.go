@@ -32,14 +32,6 @@ type typeOpGap struct {
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
 var knownTypeOpGaps = []typeOpGap{
-	{
-		name:   "Iter of tuples holding an interface into Iter of the interface",
-		kind:   "declines",
-		fix:    "irbuild's per-element adapter boxes a tuple holding an existential only where a Coercion recorded it (irboxed.go checkedErasures); an Iter view records none",
-		cells:  regexp.MustCompile(`^tuple with display × args-first filter`),
-		detail: regexp.MustCompile(`a value of kind Iter<\(Display, Int\)> where Iter<Display> is expected`),
-		src:    "import std::assertions.AssertionFailure\n\nfn main() -> Result<Unit, AssertionFailure>\n    xs: Iter<(Display, Int)> = [((1 as Display), 2)] |> Iter.map(fn x -> x)\n    ys: Iter<Display> = xs\n    assert (Iter.map(ys, Display.to_string) |> Iter.to_list()) == [\"(1, 2)\"]\n    Ok(Unit)\nend\n",
-	},
 }
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.

@@ -210,7 +210,10 @@ func (g *gen) irDisplayErasedContainer(want, have kind) bool {
 		parts = []kind{elem}
 	}
 	for _, p := range parts {
-		if p != kindEmptyList && p != kindEmptyMap && !g.irErases(want, p) {
+		// A part that is a Display value already (`(d, 2)` for `d:
+		// Display`) is rendered by the erased rendering as any Display
+		// value is.
+		if p != kindEmptyList && p != kindEmptyMap && p != want && !g.irErases(want, p) {
 			return false
 		}
 	}

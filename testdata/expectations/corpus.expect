@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 735
-declared-cases 4106
+records 736
+declared-cases 4108
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2966,6 +2966,14 @@ T ok <root>/tests/13-iterators-and-pipes/take_drop_test.nomi :: take drop and ta
 T ok <root>/tests/13-iterators-and-pipes/take_drop_test.nomi :: take_while callbacks can continue or break with keep decisions
 T ok <root>/tests/13-iterators-and-pipes/take_drop_test.nomi :: filter break values decide whether to keep the current element
 T test result: ok. 3 passed, 0 failed
+T
+C 13-iterators-and-pipes/tuples_of_display_test.nomi
+E 0
+N 2
+H 6e5d9eed223f88950cfc4b8e98f72a85bb2dcb806a1fc047d8282c2ff7945d89
+T ok <root>/tests/13-iterators-and-pipes/tuples_of_display_test.nomi :: a tuple holding a Display value enters Display
+T ok <root>/tests/13-iterators-and-pipes/tuples_of_display_test.nomi :: an Iter of tuples holding a Display value is an Iter<Display>
+T test result: ok. 2 passed, 0 failed
 T
 C 14-modules-and-packaging/block_import_alias_test.nomi
 E 0

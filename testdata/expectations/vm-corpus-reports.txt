@@ -148,6 +148,7 @@
 13-iterators-and-pipes/sort_keys_test.nomi
 13-iterators-and-pipes/string_iterators_test.nomi
 13-iterators-and-pipes/take_drop_test.nomi
+13-iterators-and-pipes/tuples_of_display_test.nomi
 14-modules-and-packaging/block_import_alias_test.nomi
 14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi
 14-modules-and-packaging/block_imports_test.nomi
