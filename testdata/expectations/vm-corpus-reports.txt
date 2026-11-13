@@ -76,6 +76,7 @@
 08-pattern-matching/marker_patterns_test.nomi
 08-pattern-matching/maybe_result_test.nomi
 08-pattern-matching/or_patterns_test.nomi
+08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi
 08-pattern-matching/try_error_conversion_test.nomi
 08-pattern-matching/try_from/try_from_test.nomi
 08-pattern-matching/try_test.nomi

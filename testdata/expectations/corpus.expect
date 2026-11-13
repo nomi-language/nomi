@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 743
-declared-cases 4137
+records 745
+declared-cases 4142
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1121,8 +1121,8 @@ T test result: ok. 1 passed, 0 failed
 T
 C 06-collections/spreads_test.nomi
 E 0
-N 9
-H 1186dfd2331a9228a0e695a999d50a73a21432e022ae5a19606e717f0b6067aa
+N 10
+H 79475672533848dc2744b30f72e31dbad3c7d9ba7378fcd0437f0f6666bcc273
 T ok <root>/tests/06-collections/spreads_test.nomi :: a list spread goes first, between elements, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a vector spread goes first, between elements, last, or several times
 T ok <root>/tests/06-collections/spreads_test.nomi :: a set spread goes first, between elements, last, or several times
@@ -1132,7 +1132,8 @@ T ok <root>/tests/06-collections/spreads_test.nomi :: a bare spread stands anywh
 T ok <root>/tests/06-collections/spreads_test.nomi :: a list spread takes any Iter of its elements: a Maybe, an Iter chain, a Set
 T ok <root>/tests/06-collections/spreads_test.nomi :: a vector spread takes any Iter of its elements
 T ok <root>/tests/06-collections/spreads_test.nomi :: a set spread takes any Iter of its elements
-T test result: ok. 9 passed, 0 failed
+T ok <root>/tests/06-collections/spreads_test.nomi :: a map entry after a spread enters its value type as a plain entry does
+T test result: ok. 10 passed, 0 failed
 T
 C 06-collections/tuples_test.nomi
 E 0
@@ -1539,6 +1540,23 @@ T ok <root>/tests/08-pattern-matching/or_patterns_test.nomi :: alternatives nest
 T ok <root>/tests/08-pattern-matching/or_patterns_test.nomi :: alternatives in each binding position
 T ok <root>/tests/08-pattern-matching/or_patterns_test.nomi :: a binding's fallback stands in for a payload whose alternatives always match
 T test result: ok. 6 passed, 0 failed
+T
+C 08-pattern-matching/qualified_distinct_patterns/kinds.nomi
+E 1
+N 0
+H 3314d71755fcac14766ccd9c1b510d76e24b2009b573e114f3d6e13b6c5ee0b4
+T --- stderr ---
+T nomi run: <root>/tests/08-pattern-matching/qualified_distinct_patterns/kinds.nomi declares no `fn main`, so there is no program to run
+T
+C 08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi
+E 0
+N 4
+H c06631a967e71a3fe431e810456421d0dcf36dd1a2b2a4ebf4269bca847dd92d
+T ok <root>/tests/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi :: a list pattern names its distinct through the module
+T ok <root>/tests/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi :: a map pattern names its distinct through the module
+T ok <root>/tests/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi :: a vector and a set pattern name their distinct through the module
+T ok <root>/tests/08-pattern-matching/qualified_distinct_patterns/qualified_distinct_patterns_test.nomi :: a constructor pattern names its distinct through the module
+T test result: ok. 4 passed, 0 failed
 T
 C 08-pattern-matching/try_error_conversion_test.nomi
 E 0

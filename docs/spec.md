@@ -5441,6 +5441,12 @@ The call form takes one value. For a tuple distinct, `Pair(a)` binds the whole
 tuple to `a`, and `Pair(a, b)`, one pattern per element, takes the tuple apart
 with it.
 
+A distinct declared in another module is named in a pattern as it is in a
+literal, bare when imported or through its module: `kinds.Items[a, b]`,
+`kinds.Kvs{"a" => v}` and `kinds.Pair(a, b)` each take apart that module's
+type. A prefix that names any other type is an error (`list pattern prefix
+kinds.Other does not match scrutinee type Items`).
+
 ### List Destructuring
 
 Taught in [Pattern Matching](/pattern-matching/#lists-vectors-and-sets).
