@@ -4495,7 +4495,9 @@ This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
   says to use `then`. A body may end in a `dbg` observation, as a `Unit`
   function body may (§9).
 - A function by name is a plain name (`log_it`), a qualified one
-  (`io.print`, `Log.info`) or a local binding that holds a function. It is
+  (`io.print`, `Log.info`) or a local binding that holds a function,
+  perhaps in parentheses: `tap (log_it)` is `tap log_it`. Only a name may
+  stand in them; `tap (fn v -> ...)` is the parse error below. It is
   typed as a function value passed where `(T) -> Unit` is expected, `T` the
   piped value's type: a generic function is instantiated from the piped
   value, and a function whose parameters after the first all have defaults

@@ -83,7 +83,8 @@
 //     (emitTopLevel), since `group` alone on a top-level line opens a test
 //     group: `group []` becomes `(group)` and `[]` on two lines. The name
 //     `concurrent` is always `(concurrent)`, since ending its line anywhere
-//     it opens a concurrent block. `subtests` needs a comma on its line
+//     it opens a concurrent block; a `tap` stage takes a name in
+//     parentheses, so `tap concurrent` is `tap (concurrent)`. `subtests` needs a comma on its line
 //     and `todo` a string, which no line break the formatter makes adds.
 //   - A parameter pattern whose head names its type loses a redundant
 //     annotation: `fn raw(Duration(x): Duration)` becomes

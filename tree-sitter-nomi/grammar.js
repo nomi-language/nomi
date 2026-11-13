@@ -1123,12 +1123,16 @@ module.exports = grammar({
       field('function', $._tap_function_name),
     )),
 
-    // A function's name: `log_it`, `io.print`, `Log.info`.
+    // A function's name: `log_it`, `io.print`, `Log.info`, perhaps in
+    // parentheses, `(concurrent)`, as `nomi fmt` writes a name that ending
+    // its line would make a keyword.
     _tap_function_name: $ => choice(
       $.identifier,
       $.type_identifier,
       alias($._tap_qualified_name, $.field_access),
+      alias($._tap_parenthesized_name, $.paren_expression),
     ),
+    _tap_parenthesized_name: $ => seq('(', $._tap_function_name, ')'),
     _tap_qualified_name: $ => prec.left(12, seq($._tap_function_name, token.immediate('.'), $._field_identifier)),
 
     // A call body is preferred over ending the lambda early: without it,

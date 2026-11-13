@@ -19,6 +19,10 @@ func TestFormat_ContextualWordKeepsParens(t *testing.T) {
 		{"fn f()\n    concurrent; 1\nend\n", "fn f()\n    (concurrent)\n    1\nend\n"},
 		{"fn f()\n    x = ((concurrent))\n    x\nend\n", "fn f()\n    x = (concurrent)\n    x\nend\n"},
 		{"fn f()\n    x = 1 + concurrent; 2\nend\n", "fn f()\n    x = 1 + (concurrent)\n    2\nend\n"},
+		{"x |> tap concurrent; 1\n", "x |> tap (concurrent)\n\n1\n"},
+		{"fn f()\n    x |> tap concurrent; 1\nend\n", "fn f()\n    x |> tap (concurrent)\n    1\nend\n"},
+		{"fn f()\n    x |> tap ((concurrent)) |> g()\nend\n", "fn f()\n    x |> tap (concurrent) |> g()\nend\n"},
+		{"fn f()\n    x |> tap concurrent.log; 1\nend\n", "fn f()\n    x |> tap (concurrent).log\n    1\nend\n"},
 	} {
 		formatsKeepingMeaning(t, c.src, c.want)
 		formatsTo(t, c.want, c.want)

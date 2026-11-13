@@ -5464,6 +5464,32 @@
           },
           "named": true,
           "value": "field_access"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_tap_parenthesized_name"
+          },
+          "named": true,
+          "value": "paren_expression"
+        }
+      ]
+    },
+    "_tap_parenthesized_name": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "("
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_tap_function_name"
+        },
+        {
+          "type": "STRING",
+          "value": ")"
         }
       ]
     },
