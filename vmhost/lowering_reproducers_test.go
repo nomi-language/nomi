@@ -1554,6 +1554,19 @@ test "a bare self-call in a function that redeclares the block's parameter"
 end
 `,
 	},
+	{
+		name: "gapRecordFieldListIntoIter",
+		src: `import
+    std::io
+end
+
+fn main()
+    r: {b: Iter<String>} = {b: ["x"]}
+    nested: {a: {b: Iter<Int>}} = {a: {b: [1, 2]}}
+    io.print("${r.b |> Iter.count()} ${nested.a.b |> Iter.count()}")
+end
+`,
+	},
 }
 
 // TestDeclineReproducersLower holds each of declineReproducers to the rule
