@@ -122,6 +122,7 @@ const (
 	opProjM // dstT | ref | tag | idx  the payload read; the handler for a None
 	opTryM  // tag | idx          `?`: nothing for a Some, the handler for a None
 	opProjS // dstT | subj(ref) | i | idx  a tuple's component i, straight from its slot
+	opRetP  // srcT               a split tuple's return, in parts (tuplesplit.go)
 	// A comparison only its block's branch reads, and the branch, in one
 	// dispatch (branchCompare).
 	opBrCmpI // cond | a | b | tpc | fpc
@@ -401,7 +402,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 		}
 		target := c.code[to]
 		switch opcode(target & 0xff) {
-		case opRet, opRetU:
+		case opRet, opRetU, opRetP:
 			c.code[st.pc], c.code[st.pc+1] = target, uint32(opNop)
 		}
 	}
@@ -1078,8 +1079,10 @@ type hostCall struct {
 	name string
 	args []ir.Temp
 	dst  ir.Temp
-	// fast is an opHostM crossing's fast path (maybefuse.go).
-	fast fastMaybe
+	// fast is an opHostM crossing's fast path (maybefuse.go), and parts the
+	// adapter's parts form it calls for fastParts.
+	fast  fastMaybe
+	parts hostadapt.PartsFunc
 }
 
 // hostCall compiles a crossing into opHost, which calls what the crossing
@@ -1243,6 +1246,8 @@ func (cp *compiler) term(b *ir.Block, cmp *ir.Compare) {
 			cp.emit(cp.op(opRetCtl, uint32(len(cp.c.ctls)-1)))
 		case !t.HasVal():
 			cp.emit(cp.op(opRetU, 0))
+		case cp.split != nil && cp.split[t.Val()] != nil:
+			cp.emit(cp.op(opRetP, uint32(t.Val())))
 		default:
 			cp.emit(cp.op(opRet, uint32(t.Val())))
 		}
@@ -1285,7 +1290,7 @@ var opNames = [...]string{
 	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make", opUpdate: "update",
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
-	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs",
+	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp",
 	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
 }

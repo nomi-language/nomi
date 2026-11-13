@@ -162,6 +162,11 @@ const (
 	// std's Int `compare` and `next` built in, so its view takes the range
 	// alone.
 	IterOverIntRange
+	// IterOverCodepointRange is a `Range<Codepoint>`, std's Codepoint, which
+	// the consumer walks with std's Codepoint `compare`, `next` and
+	// `steps_between` built in, so its view, as an Int range's, takes the
+	// range alone.
+	IterOverCodepointRange
 )
 
 func (d IterDomain) String() string {
@@ -192,6 +197,8 @@ func (d IterDomain) String() string {
 		return "maybe"
 	case IterOverIntRange:
 		return "int range"
+	case IterOverCodepointRange:
+		return "codepoint range"
 	}
 	return "IterDomain(" + strconv.Itoa(int(d)) + ")"
 }
@@ -304,6 +311,7 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	IterView: {name: "(source view)", form: IterFormSource, min: 1, max: 4, over: []IterDomain{
 		IterOverList, IterOverEmptyList, IterOverString, IterOverMap, IterOverSet,
 		IterOverVector, IterOverRange, IterOverBytes, IterOverUserImpl, IterOverMaybe, IterOverIntRange,
+		IterOverCodepointRange,
 	}},
 
 	IterFrom:    {name: "from", form: IterFormSource, min: 1, max: 1, over: []IterDomain{IterOverNothing}},
@@ -423,7 +431,7 @@ type Iter struct {
 
 // IterViewOperands is the operand count of a source view over domain d: the
 // source, plus a Range's comparator and successor functions (an Int
-// Range, IterOverIntRange, has neither), or a user
+// Range, IterOverIntRange or IterOverCodepointRange, has neither), or a user
 // source's own `each_while`. A Range view may carry one more operand, the
 // element's `Discrete.steps_between`, when the view enters a declared
 // `Iter<T>` position and must answer the Range's `known_count`, and a user

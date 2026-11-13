@@ -71,6 +71,22 @@ end
 	}
 }
 
+// A Codepoint range walks in Go too (rt.CodepointRangeSeq): no call to
+// Codepoint's `compare` or `next` and no `Some` per element, only the
+// Codepoint record each element is.
+func TestCodepointRangeElementsAllocateOneRecord(t *testing.T) {
+	const src = `import std::io
+
+fn main()
+  last = Int.to_codepoint(32 + %d)!
+  Iter.reduce(' '..last, 0, fn acc, c -> if c == 'a' then acc + 1 else acc) |> io.print()
+end
+`
+	if per := allocsPerElement(t, src); per > 1.1 {
+		t.Errorf("an element of a Codepoint range's fold allocates %.2f times, want 1", per)
+	}
+}
+
 // `Iter.windows(k)` builds each window once from a ring of the last k
 // elements (rt.WindowsEach): k list cells per element and nothing else.
 func TestWindowsAllocateOneCellPerWindowElement(t *testing.T) {

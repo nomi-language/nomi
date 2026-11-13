@@ -307,6 +307,10 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			src = appendOp(t.Args[0], ir.IterView, ir.IterOverIntRange, seqKindIn(bl.g, elem), src)
 			break
 		}
+		if elem == codepointKind() {
+			src = appendOp(t.Args[0], ir.IterView, ir.IterOverCodepointRange, seqKindIn(bl.g, elem), src)
+			break
+		}
 		view, ok := bl.rangeView(t, src, elem)
 		if !ok {
 			return no()

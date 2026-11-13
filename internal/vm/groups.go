@@ -18,12 +18,14 @@ import (
 // `case` subject or a binding the value is moved into. Those copies compile
 // to nothing, so the group is one register. A group stands when each member
 // has that one definition and every use of a member is the copy or an
-// instruction for which takes answers that member; every other use, a
-// terminator's included, refuses the group.
+// instruction for which takes answers that member; every other use refuses
+// the group, and so does a terminator's, except the function's return of a
+// member when returns is set. A copy into one of slots is a use takes
+// answers, never a join, even when it compiles to nothing.
 //
 // It answers each member's group, named by its defining destination, for the
 // groups that stand, and those groups in temporary order.
-func (cp *compiler) valueGroups(defines func(ir.Instr) bool, takes func(ir.Instr) ir.Temp) (map[ir.Temp]ir.Temp, []ir.Temp) {
+func (cp *compiler) valueGroups(defines func(ir.Instr) bool, takes func(ir.Instr) ir.Temp, returns bool, slots map[ir.Temp]bool) (map[ir.Temp]ir.Temp, []ir.Temp) {
 	f := cp.c.fn
 	var root map[ir.Temp]ir.Temp
 	ok := map[ir.Temp]bool{}
@@ -68,7 +70,7 @@ func (cp *compiler) valueGroups(defines func(ir.Instr) bool, takes func(ir.Instr
 				continue
 			}
 			g, isMember := root[src]
-			if !isMember {
+			if !isMember || slots[dst] {
 				continue
 			}
 			if _, taken := root[dst]; taken || cp.c.locs[dst] != cp.c.locs[src] {
@@ -92,6 +94,13 @@ func (cp *compiler) valueGroups(defines func(ir.Instr) bool, takes func(ir.Instr
 			if joins[in] {
 				continue
 			}
+			if d := in.Dst(); slots[d] {
+				// A copy into a return slot, which takes its source.
+				if src := takes(in); src != ir.NoTemp {
+					refuse(in.AppendUses(buf[:0]), src)
+					continue
+				}
+			}
 			if d := in.Dst(); d != ir.NoTemp {
 				if g, isMember := root[d]; isMember && !(d == g && defines(in)) {
 					// Written by something besides its definition.
@@ -110,6 +119,12 @@ func (cp *compiler) valueGroups(defines func(ir.Instr) bool, takes func(ir.Instr
 			refuse(in.AppendUses(buf[:0]), taken)
 		}
 		if t := b.Term(); t != nil {
+			if r, isRet := t.(*ir.Return); isRet && returns && r.Ctl() == ir.CtlNone && r.HasVal() {
+				// The function's return of the value, which carries it
+				// in parts (tuplesplit.go).
+				refuse(t.AppendUses(buf[:0]), r.Val())
+				continue
+			}
 			refuse(t.AppendUses(buf[:0]), ir.NoTemp)
 		}
 	}
@@ -140,8 +155,10 @@ const (
 // packedTemp is one temporary's entry in code.packed.
 type packedTemp struct {
 	kind packKind
-	// tag is a fused Maybe's tag register.
-	tag uint32
+	// tag is a fused Maybe's tag register, and result says the fused value
+	// is a Result rather than a Maybe.
+	tag    uint32
+	result bool
 	// desc, parts and types are a split tuple's descriptor, its components'
 	// registers and their stored types, in component order.
 	desc  *rt.TypeDesc
@@ -171,6 +188,9 @@ func (fr *frame) readPacked(t ir.Temp) (any, error) {
 			break
 		}
 		if fr.stk.w[fr.wb+int(p.tag)] != 0 {
+			if p.result {
+				return okValue(v), nil
+			}
 			return some(v), nil
 		}
 		return v, nil

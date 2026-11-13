@@ -38,14 +38,15 @@ end
 	}
 }
 
-// A tuple a call returns is read through opProjS, not the boxed handler; a
-// tuple the function builds and takes apart compiles to moves.
+// A tuple a call returns and the caller takes apart crosses in parts (opRetP
+// in the callee, moves in the caller), and a tuple the function builds and
+// takes apart compiles to moves.
 func TestTupleSplit_ComponentReadsCompileToTypedOpcodes(t *testing.T) {
 	p, err := vmhost.LoadSource("main", splitProgram)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, want := range map[string]string{"apart": "projs", "pick": "movw", "swap": "movs"} {
+	for name, want := range map[string]string{"apart": "movw", "pair": "retp", "pick": "movw", "swap": "movs"} {
 		listing, err := p.Disassemble(name)
 		if err != nil {
 			t.Fatal(err)

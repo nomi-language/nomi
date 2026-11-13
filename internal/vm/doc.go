@@ -135,19 +135,36 @@
 //     a host reads its operands during the call and keeps none of the slice
 //     (a host that keeps a value keeps the value, not the slice). A debug
 //     machine records a crossing's operands, so it takes a fresh slice.
-//   - A `Map.get` or `Vector.get` whose Maybe every use takes apart (variant
-//     tests, the payload read, `?`) is `opHostM` (maybefuse.go): the payload,
-//     or the shared None, goes in the result's reference register and the
-//     tag in a word register, and the tests and the read are `opTagIs` and
-//     `opProjM` over them, so a hit allocates no Some. The fast path reads
+//   - A crossing answering a Maybe or a Result that every use takes apart
+//     (variant tests, the payload read, `?`) is `opHostM` (maybefuse.go):
+//     the payload of a Some or an Ok, or the None or Err record, goes in the
+//     result's reference register and the tag in a word register, and the
+//     tests and the read are `opTagIs` and `opProjM` over them, so a Some
+//     or an Ok allocates nothing. A crossing fuses when it can answer in
+//     parts: every generated adapter whose binding answers a Maybe or a
+//     Result with a payload of its own has a parts form
+//     (hostadapt.PartsFunc), and Map.get and Vector.get have fast paths of
+//     their own. The parts form converts the operands as the adapter does,
+//     so a String or Bytes operand still allocates its box. The fast path reads
 //     the vector and index, or the map and a scalar key, from their
-//     registers; any other operand runs the intrinsic and takes its record
-//     apart.
+//     registers: an Int key of any size, a Float or a String is hashed and
+//     compared where it sits (rt.MapLookupInt, MapLookupString; a big Int's
+//     shadow is already a value), so no lookup boxes its key. Any other
+//     operand runs the intrinsic and takes its record apart.
 //   - A tuple component read `t.0` is `opProjS`, the slot read straight into
 //     the destination's register. A tuple the function builds and only reads
 //     components of (`case (a, b)`, `(x, y) = (b, a)`) is split
 //     (tuplesplit.go): its construction moves each operand into a register
-//     of its own and each read moves one out, so it allocates nothing.
+//     of its own and each read moves one out, so it allocates nothing. A
+//     split tuple crosses a call in parts: a function returning one it
+//     built (`(a / b, a % b)`, each branch's tuple through the result slot)
+//     returns with `opRetP`, which copies the components to the register
+//     stack's return scratch, and a caller taking the answer apart
+//     (`(q, r) = divmod(a, b)`) splits it too and moves them into its own
+//     registers. Any other reader of such a return (a caller keeping the
+//     tuple whole, a call from Go, the debugger, an activation whose
+//     deferred calls run after the return) gets the record built
+//     (regStack.ret), so a callee need not know its caller.
 //
 // A value kept in registers instead of a record is rebuilt when something
 // reads it boxed: a handler, a stopped frame's variables (frame.readPacked,
@@ -196,8 +213,12 @@
 // costs no view of the Machine.
 //
 // A `Range<Int>` view (ir.IterOverIntRange) walks in Go with std's Int
-// `compare`, `next` and `steps_between` built in (rt.IntRangeSeq); a Range
-// of any other element calls its linked impls per element.
+// `compare`, `next` and `steps_between` built in (rt.IntRangeSeq), and a
+// `Range<Codepoint>` view (ir.IterOverCodepointRange), std's only other
+// Discrete scalar, walks with Codepoint's built in, stepping over the
+// surrogate block (rt.CodepointRangeSeq): each element costs its Codepoint
+// record and no call. A Range of any other element calls its linked impls
+// per element.
 //
 // `Iter.zip` pulls its right side one element per left element. When the
 // right side is the view of a List, a Vector or a `Range<Int>` (its Src),

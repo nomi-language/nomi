@@ -284,6 +284,11 @@ func (bl *irScalarBuilder) viewAs(at ast.Node, src ir.Temp, sk kind, vs viewSour
 			// consumer's own (rt.IntRangeSeq).
 			return view(ir.IterOverIntRange, src), true
 		}
+		if own == codepointKind() {
+			// std's Codepoint impls are the consumer's own
+			// (rt.CodepointRangeSeq).
+			return view(ir.IterOverCodepointRange, src), true
+		}
 		ops, ok := bl.rangeView(at, src, own)
 		if !ok {
 			return ir.NoTemp, false

@@ -47,6 +47,15 @@ type regStack struct {
 	rr   any
 	rcls bank
 	rty  *ir.ValType
+	// A return in parts (rcls retParts): the components of a tuple the
+	// returning function kept split (tuplesplit.go), copied out of its
+	// window by bank and position, rpb holding the shadow beside each word,
+	// and rpack how they box. See setRetParts, ret and deliver.
+	rpw   []uint64
+	rpb   []any
+	rps   []string
+	rpr   []any
+	rpack *packedTemp
 	// Scratch for a tail transfer's arguments, which move from the caller's
 	// window into the callee's at the same base. tb holds the shadow of
 	// each word in tw.
@@ -167,6 +176,9 @@ func putStack(s *regStack) {
 		fr.c, fr.fn, fr.runtime, fr.hostView, fr.hostViewOf = nil, nil, nil, nil, nil
 	}
 	s.rr, s.rty, s.nf, s.hw = nil, nil, 0, 0
+	clear(s.rpb)
+	clear(s.rpr)
+	s.rpack = nil
 	s.profParent, s.profVia = nil, ""
 	if s.bigs {
 		clear(s.b)
@@ -346,6 +358,10 @@ func (fr *frame) read(t ir.Temp) (any, error) {
 func (fr *frame) write(t ir.Temp, v any) {
 	c := fr.c
 	if t == ir.NoTemp || int(t) >= len(c.locs) {
+		return
+	}
+	if c.packed != nil && c.packed[t].kind == packTuple {
+		fr.unpack(t, v)
 		return
 	}
 	l := c.locs[t]
@@ -550,9 +566,59 @@ func (s *regStack) setRet(v any) {
 	s.rr, s.rcls, s.rty = v, bankR, nil
 }
 
+// retParts is the last return's class when it is in parts: a tuple its
+// function kept split, its components in the stack's rp scratch. It is no
+// bank a register lives in.
+const retParts bank = 4
+
+// setRetParts records the split tuple p of fr's window as the last return,
+// its components copied into the stack's scratch, so a caller that keeps
+// the tuple split itself takes them with no record between (deliver), and
+// any other reader gets the record built (ret).
+func (s *regStack) setRetParts(fr *frame, p *packedTemp) {
+	n := len(p.parts)
+	if cap(s.rpw) < n {
+		s.rpw, s.rpb, s.rps, s.rpr = make([]uint64, n), make([]any, n), make([]string, n), make([]any, n)
+	}
+	s.rpw, s.rpb, s.rps, s.rpr = s.rpw[:n], s.rpb[:n], s.rps[:n], s.rpr[:n]
+	for i, l := range p.parts {
+		switch l.bank() {
+		case bankW:
+			x := s.w[fr.wb+l.reg()]
+			s.rpw[i], s.rpb[i] = x, nil
+			if x == rt.BigWord {
+				s.rpb[i] = s.b[fr.wb+l.reg()]
+			}
+		case bankS:
+			s.rps[i] = s.s[fr.sb+l.reg()]
+		case bankR:
+			s.rpr[i] = s.r[fr.rb+l.reg()]
+		}
+	}
+	s.rcls, s.rpack, s.rty = retParts, p, nil
+}
+
 // ret is the last return, boxed.
 func (s *regStack) ret() any {
 	switch s.rcls {
+	case retParts:
+		// A split tuple read boxed: its record, built here rather than in
+		// the function that returned it.
+		p := s.rpack
+		vals := make([]any, len(p.parts))
+		for i, l := range p.parts {
+			switch l.bank() {
+			case bankW:
+				vals[i] = boxWord(s.rpw[i], s.rpb[i], p.types[i])
+			case bankS:
+				vals[i] = boxStr(s.rps[i], p.types[i])
+			case bankR:
+				vals[i] = s.rpr[i]
+			default:
+				vals[i] = boxNone(p.types[i])
+			}
+		}
+		return p.desc.Make(vals...)
 	case bankW:
 		var big any
 		if s.rw == rt.BigWord {
@@ -571,6 +637,10 @@ func (s *regStack) ret() any {
 func (fr *frame) deliver(t ir.Temp) {
 	c, s := fr.c, fr.stk
 	if t == ir.NoTemp || int(t) >= len(c.locs) {
+		return
+	}
+	if c.packed != nil && c.packed[t].kind == packTuple {
+		fr.deliverParts(t)
 		return
 	}
 	l := c.locs[t]
@@ -754,6 +824,12 @@ func (m *Machine) finish(fr *frame, err error) error {
 	if err != nil && errors.Is(err, errAbandon) {
 		// An abandoned pass runs nothing more (debugtravel.go).
 		return err
+	}
+	if fr.stk.rcls == retParts {
+		// The deferred calls return values of their own on this stack,
+		// over the scratch the parts sit in: the result is boxed after
+		// all.
+		fr.stk.setRet(fr.stk.ret())
 	}
 	if err == nil {
 		dropErrorDefers(fr, fr.stk.ret)
@@ -1583,6 +1659,10 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			return m.finish(fr, nil)
 		case opRetU:
 			stk.rcls, stk.rty = bankNone, nil
+			return m.finish(fr, nil)
+		case opRetP:
+			// A tuple the function kept split, returned in parts.
+			stk.setRetParts(fr, &c.packed[d])
 			return m.finish(fr, nil)
 		case opRetCtl:
 			t := c.ctls[d]

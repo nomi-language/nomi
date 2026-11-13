@@ -106,6 +106,16 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			fr.write(n.Dst(), seq)
 			return nil
 		}
+		if n.Over() == ir.IterOverCodepointRange {
+			r, err := rangeBacking(src)
+			if err != nil {
+				return err
+			}
+			seq := rt.CodepointRangeSeq(r)
+			seq.Src = src
+			fr.write(n.Dst(), seq)
+			return nil
+		}
 		if n.Over() == ir.IterOverUserImpl {
 			return ic.userView(fr, n, src)
 		}
