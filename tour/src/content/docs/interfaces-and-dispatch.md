@@ -176,7 +176,29 @@ with nothing copied, since each `Dog` already is a `Speech`. So does a
 `Result`, a `Map`, a function's result and a struct or enum of your own
 whose fields only hold the type. A value whose elements must be wrapped
 first, such as a `List<Maybe<Dog>>` as a `List<Display>`, is built again
-with each one wrapped
+with each one wrapped.
+
+A function's parameter converts the other way. A function that takes any
+`Speech` can stand in where one that takes a `Dog` is expected, since every
+`Dog` it is given is a `Speech`. A function that takes only a `Dog` cannot
+stand in where one that takes any `Speech` is expected:
+
+```nomi
+fn greet_all(dogs: List<Dog>, greet: (Dog) -> String) -> List<String>
+    dogs |> Iter.map(greet) |> Iter.to_list()
+end
+
+fn shout(pet: Speech) -> String
+    String.uppercase(Speech.speak(pet))
+end
+```
+
+`greet_all(dogs, shout)` passes `shout`, a `(Speech) -> String`, where a
+`(Dog) -> String` is expected. A position that converts with the value, as a
+`List`'s element does, is covariant; one that converts the other way, as a
+function's parameter does, is contravariant; one that both holds a value and
+takes one, as a field of type `(T) -> T` does, is invariant and converts
+neither way. The spec lists each type's variance
 ([Covariant conversion](/spec/type-relations/#covariant-conversion)).
 
 Spec: [Interface values](/spec/interfaces-implementations-and-derive/#interface-values).
