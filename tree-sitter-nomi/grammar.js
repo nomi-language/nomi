@@ -74,6 +74,11 @@ module.exports = grammar({
     // in the scope of a binding named `todo`, as that binding, which only
     // resolution can tell apart.
     $._todo_keyword,
+    // The contextual keyword `concurrent`: the word that opens a concurrent
+    // block when it ends its line, as the Go parser reads it. Anywhere else
+    // it is an identifier, so `(concurrent)`, which `nomi fmt` writes for
+    // the name, reads the name.
+    $._concurrent_keyword,
   ],
 
   word: $ => $.identifier,
@@ -1833,12 +1838,12 @@ module.exports = grammar({
     // value.
     pipe_if_expression: $ => ifForms($, 'if'),
 
-    // Concurrent block: `concurrent` alone on its line, its body below and
+    // Concurrent block: `concurrent` ending its line, its body below and
     // `end` — structured concurrency scope. `Task.spawn(fn -> ...)` calls
     // inside the block spawn tasks tied to this scope; tasks must be awaited
     // before the block exits.
     concurrent_block: $ => seq(
-      'concurrent',
+      alias($._concurrent_keyword, 'concurrent'),
       field('body', $.body),
     ),
 
