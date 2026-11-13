@@ -39,8 +39,13 @@
 // edge is an import edge, since a qualified `owner.member`, a bare name
 // from a selective import and a type reference all need the name in scope,
 // and a user file's name reaches another file's scope only through an
-// `import`. TestReferenceEdgesAreImportEdges holds that containment over the
-// corpus. `pub` is enforced by the front end, so two files sharing a unit
+// `import`. An import's edge comes from what the checker bound it to
+// (`resolvedImportEdges`) as well as from its path as written, since a path
+// spelled through the module's own name (`import r3::value.Value` in module
+// `r3`) matches no file key. TestReferenceEdgesAreImportEdges holds that
+// containment over the corpus. The type groups of typecycle.go are found
+// within these components, so a cycle the import graph missed would build
+// its files one at a time and refuse the cycle. `pub` is enforced by the front end, so two files sharing a unit
 // change no visibility decision.
 //
 // # Tuples
