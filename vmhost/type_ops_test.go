@@ -536,10 +536,11 @@ var toRules = []toRule{
 	},
 	{
 		match: func(c toCell) bool {
-			return strings.HasPrefix(c.op.name, "args-first") && c.t.shown == "" && (c.op.needs&needEq == 0 || !c.t.noEq)
+			partial := strings.HasPrefix(c.t.expr, "Ok(") || strings.HasPrefix(c.t.expr, "Err(")
+			return strings.HasPrefix(c.op.name, "args-first") && (c.t.shown == "" || partial)
 		},
-		reject: "(type mismatch|argument [0-9]+|element type mismatch): expected (Iter<)?Display",
-		why:    "the call is typed by its arguments, and its result is no Display (spec §5 *Type arguments from the arguments*)",
+		reject: "(type mismatch|argument [0-9]+|element type mismatch): expected (Iter<)?Display|cannot compare",
+		why:    "the call is typed by its arguments, and its result is no Display, or `Ok(3)` leaves its error type open (spec §5 *Type arguments from the arguments*)",
 	},
 }
 

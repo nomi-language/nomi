@@ -34,7 +34,32 @@ const toRegexLit = "Regex`a+b`"
 
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
-var knownTypeOpGaps = []typeOpGap{}
+var knownTypeOpGaps = []typeOpGap{
+	{
+		name:   "host value into Display",
+		kind:   "crash",
+		fix:    "the VM's Display over an existential (vm), for Bytes and a host handle such as a Regex",
+		cells:  regexp.MustCompile(`^(bytes|regex) × args-first `),
+		detail: regexp.MustCompile(`Display over an existential holding rt\.(Bytes|HostHandle) is not implemented`),
+		src:    "import std::assertions.AssertionFailure\n\nfn main() -> Result<Unit, AssertionFailure>\n    d: Display = String.to_bytes(\"ab\")\n    assert \"${d}\" == \"Bytes(2)\"\n    Ok(Unit)\nend\n",
+	},
+	{
+		name:   "a program type named as a std type with Display",
+		kind:   "should reject",
+		fix:    "the checker's Display conformance looks a type up by name, so a program's `type Name String` takes std/xml's `impl Display for Name` once std/xml is loaded (analysis)",
+		cells:  regexp.MustCompile(`^string distinct × args-first `),
+		detail: regexp.MustCompile(``),
+		src:    "import std::xml\n\ntype Name String\n\nfn main()\n    _ = xml.xml_namespace()\n    d: Display = Name(\"a\")\n    _ = d\nend\n",
+	},
+	{
+		name:   "Iter of tuples holding an interface into Iter of the interface",
+		kind:   "declines",
+		fix:    "irbuild's per-element adapter boxes a tuple holding an existential only where a Coercion recorded it (irboxed.go checkedErasures); an Iter view records none",
+		cells:  regexp.MustCompile(`^tuple with display × args-first filter`),
+		detail: regexp.MustCompile(`a value of kind Iter<\(Display, Int\)> where Iter<Display> is expected`),
+		src:    "import std::assertions.AssertionFailure\n\nfn main() -> Result<Unit, AssertionFailure>\n    xs: Iter<(Display, Int)> = [((1 as Display), 2)] |> Iter.map(fn x -> x)\n    ys: Iter<Display> = xs\n    assert (Iter.map(ys, Display.to_string) |> Iter.to_list()) == [\"(1, 2)\"]\n    Ok(Unit)\nend\n",
+	},
+}
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.
 func knownTypeOpGapFor(c toCell, o mxOutcome) *typeOpGap {

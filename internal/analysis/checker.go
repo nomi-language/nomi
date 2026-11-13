@@ -4553,6 +4553,9 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	if ty, ok := c.checkTargetTypedLiteral(node, expected); ok {
 		return ty
 	}
+	if rl, ok := node.(*ast.RangeLit); ok {
+		return c.checkRangeLit(rl, expected)
+	}
 	// An Int literal where a Byte is expected is a Byte (byte_literal.go).
 	if expectsByte(expected) {
 		if _, grouped := node.(*ast.GroupedExpr); !grouped && intLiteralOperand(node) {
@@ -5051,7 +5054,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return TypeCodepoint
 
 	case *ast.RangeLit:
-		return c.checkRangeLit(n)
+		return c.checkRangeLit(n, nil)
 
 	case *ast.StringLit:
 		return TypeString
@@ -6807,13 +6810,25 @@ func (c *checker) callFnTypeFromResolved(node ast.Node) Type {
 }
 
 // checkRangeLit checks a `..` / `..=` range literal. Operands must have the
-// same Comparable type. Result type is the stdlib `Range<T>` struct.
-func (c *checker) checkRangeLit(n *ast.RangeLit) Type {
+// same Comparable type. Result type is the stdlib `Range<T>` struct. Where
+// a `Range<T>` with T closed is expected, each endpoint is checked against
+// T, so it fills what the endpoints leave open: `c: Range<List<Int>> =
+// []..[]` (spec §5 *Type arguments from the arguments*).
+func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
+	var endpoint Type
+	if st, ok := resolveTypeVar(expected).(*StructType); ok && st.Name == "Range" && isStdOrigin(st.Origin) && len(st.TypeArgs) == 1 && concreteExpected(st.TypeArgs[0]) {
+		endpoint = st.TypeArgs[0]
+	}
 	checkOperand := func(expr ast.Node) Type {
 		if expr == nil {
 			return nil
 		}
-		got := c.checkNode(expr)
+		var got Type
+		if endpoint != nil {
+			got = c.checkNodeExpecting(expr, endpoint)
+		} else {
+			got = c.checkNode(expr)
+		}
 		if got == nil {
 			return nil
 		}

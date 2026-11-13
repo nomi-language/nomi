@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 732
-declared-cases 4094
+records 733
+declared-cases 4099
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1810,6 +1810,17 @@ T ok <root>/tests/09-functions-and-control-flow/todo_test.nomi :: a todo checks 
 T ok <root>/tests/09-functions-and-control-flow/todo_test.nomi :: reaching a todo stops the program with its place and reason
 T ok <root>/tests/09-functions-and-control-flow/todo_test.nomi :: an unannotated binding of a todo asks for a type
 T test result: ok. 4 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/args_first_inference_test.nomi
+E 0
+N 5
+H 725e353626073fd9a91740bf1e96947c84839c5e102f959503ecd22d83a0fd43
+T ok <root>/tests/10-generics-and-type-wrappers/args_first_inference_test.nomi :: a pipe's lambda takes the head's element, not the binding's interface
+T ok <root>/tests/10-generics-and-type-wrappers/args_first_inference_test.nomi :: a loop's state and result are the arguments' types
+T ok <root>/tests/10-generics-and-type-wrappers/args_first_inference_test.nomi :: an accumulator is the starting value's type
+T ok <root>/tests/10-generics-and-type-wrappers/args_first_inference_test.nomi :: the expected type fills what the arguments leave open
+T ok <root>/tests/10-generics-and-type-wrappers/args_first_inference_test.nomi :: a range of two empty lists takes the annotation's element
+T test result: ok. 5 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/bound_type_params_test.nomi
 E 0

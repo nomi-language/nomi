@@ -2426,7 +2426,15 @@ interface the binding names:
 ```nomi
 fn main()
     x: Iter<Display> = [1, 2, 3] |> Iter.filter(fn n -> n > 1)
-    d: Display = Iter.loop(0, fn i -> if i > 2 then break i else i + 1)
+
+    d: Display = Iter.loop(0, fn i ->
+        if i > 2 then
+            break i
+        else
+            i + 1
+        end
+    end)
+
     dbg Iter.to_list(x) // [2, 3]
     dbg d // 3
 end
@@ -2460,6 +2468,11 @@ boxed(1)` is a `Box<Display>`.
 Arguments that give the call a type that does not convert to the expected
 one are an error at the call: `n: Int = Iter.loop("a", fn s -> if s == ""
 then s else break s)` is `type mismatch: expected Int, got String`.
+
+A range literal's endpoints are its arguments in the same way: each is
+checked against the element of the `Range<T>` its position expects, so
+`c: Range<List<Int>> = []..[]` is a range of `List<Int>`s, where with no
+annotation the two empty lists settle nothing.
 
 #### Determined type arguments
 

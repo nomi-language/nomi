@@ -44,3 +44,8 @@ test "the expected type fills what the arguments leave open"
     assert f(1) == 2
     assert c == Some(Color.Red)
 end
+
+test "a range of two empty lists takes the annotation's element"
+    c: Range<List<Int>> = []..=[]
+    assert Range.contains(c, [])
+end
