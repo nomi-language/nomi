@@ -1,6 +1,6 @@
 // std's generic functions over a program's types and interface values: the
-// program's Equatable decides `Iter.contains`, and Debug renders an
-// interface value or a std marker wherever it sits.
+// program's Equatable decides `Iter.contains`, its Comparable `List.compare`
+// over tuples, and Debug renders an interface value or a std marker anywhere.
 import std::channels.ChannelClosed
 
 struct Loose
@@ -43,4 +43,37 @@ test "an interface value inside a tuple entering a Map or a default"
     assert Display.to_string(Maybe.with_default(None, t).first) == "1"
     seeds = Iter.iterate((7 as Display), fn x -> x) |> Iter.take(1) |> Iter.to_list()
     assert Display.to_string(List.head(seeds)!) == "7"
+end
+
+struct Rev
+    n: Int
+end
+
+impl Comparable for Rev
+    fn compare(a: Rev, b: Rev) -> Ordering
+        Comparable.compare(b.n, a.n)
+    end
+end
+
+test "List.compare over tuples holding a program's Comparable"
+    // std's List.compare at (Int, Rev) compares each tuple's Rev with the
+    // program's impl, which orders larger n first.
+    assert [(1, Rev{n: 2})] < [(1, Rev{n: 1})]
+    refute [(1, Rev{n: 1})] < [(1, Rev{n: 2})]
+    assert List.compare([(1, Rev{n: 1})], [(2, Rev{n: 9})]) == .Less
+    r = [(1, Rev{n: 5})]..[(1, Rev{n: 1})]
+    assert Range.contains(r, [(1, Rev{n: 3})])
+    refute Range.contains(r, [(1, Rev{n: 7})])
+
+    sorted = [
+        [(2, Rev{n: 1})],
+        [(1, Rev{n: 1})],
+        [(1, Rev{n: 4})],
+    ] |> Iter.sort() |> Iter.to_list()
+
+    assert sorted == [
+        [(1, Rev{n: 4})],
+        [(1, Rev{n: 1})],
+        [(2, Rev{n: 1})],
+    ]
 end

@@ -884,6 +884,13 @@ func (bl *irScalarBuilder) siblingCompareSym(elem kind) *ir.Symbol {
 	call := &ast.Call{Args: []ast.Node{nil, nil}}
 	args := irQualArgs{temps: []ir.Temp{ir.NoTemp, ir.NoTemp}, kinds: []kind{elem, elem}, mobile: []bool{true, true}, ok: true}
 	p := bl.qualSiblingIfaceImplPlan(call, args, elem.def, "compare", "Comparable")
+	if p == nil {
+		// A std instance's body at a program's type (a tuple's part in
+		// `List.compare<(Int, P)>`): the impl is the program's, which
+		// callerImplPlan finds as it does for `Comparable.compare(a, b)`
+		// written there.
+		p = bl.callerImplPlan(call, args, "Comparable", "compare", elem)
+	}
 	if p == nil || p.sym == nil || p.result != stdEnumKind(stdEnumOrdering) {
 		return nil
 	}

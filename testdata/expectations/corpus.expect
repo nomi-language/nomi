@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 730
-declared-cases 4087
+declared-cases 4088
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2547,12 +2547,13 @@ T test result: ok. 3 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi
 E 0
-N 3
-H ee040c011d38454a0c71a001c76e61d5ec3db32cb9f8fee08aa16506cc4f1735
+N 4
+H 100c503b7e4fa9b0110d8c08bee43549e1e163836e2cf44670b05d71b7bd7a54
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: Iter.contains compares with the program's Equatable
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: Debug of a tuple holding an interface value or a marker
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: an interface value inside a tuple entering a Map or a default
-T test result: ok. 3 passed, 0 failed
+T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: List.compare over tuples holding a program's Comparable
+T test result: ok. 4 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/summable_test.nomi
 E 0

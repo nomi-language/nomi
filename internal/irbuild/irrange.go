@@ -43,16 +43,9 @@ func (bl *irScalarBuilder) rangeMake(t *ast.RangeLit) (ir.Temp, kind, bool, bool
 		// value's kind.
 		panic("rangeMake: a Range over " + elem.nomi() + ", which the checker does not make Comparable")
 	}
-	// The element orders: by its Comparable.compare where that resolves, or
-	// by the comparator Range.contains builds (sortComparator), which a
-	// tuple (lexicographic, irtuplecompare.go), a List or Vector (std's
-	// instance) and a declared type's own impl answer.
-	if elem != kindFloat && !bl.g.sortOrders(elem, t) {
-		if _, _, _, ok := bl.sortComparator(elem); !ok {
-			bl.g.dc.note("a range over an element with no comparator: " + elem.nomi())
-			return no()
-		}
-	}
+	// The Range holds its ends only. Each reader that orders the element
+	// (Range.contains, step_by, a walk, known_count) asks for its
+	// comparator (elemComparator) and declines there when it has none.
 	n := ir.NewMakeRange(bl.g.irNodePos(t), bl.f.NewTemp(), start, end, t.Inclusive)
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: k, pureMake: endPure})
