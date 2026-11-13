@@ -16655,6 +16655,12 @@ func (c *checker) patternQualifierSymbolIsType(qt *ast.QualifiedType, sym *Symbo
 	case SymbolFunction:
 		e.Message = fmt.Sprintf("`%s` is a function, not a type", qt.Module)
 	case SymbolModule:
+		// `kinds.Pt(p)` over a distinct type names that type through its
+		// module, as `kinds.Items[a, b]` does; the distinct arm checks the
+		// name.
+		if _, isDistinct := resolveTypeVar(expectedTy).(*DistinctType); isDistinct {
+			return true
+		}
 		// `shapes.Dot` names no type: a variant is reached through its
 		// enum, `shapes.Shape.Dot`.
 		e.Message = fmt.Sprintf("`%s` is a module, not a type", qt.Module)
@@ -17322,7 +17328,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		actualTy := expectedTy
 		if dt, ok := expectedTy.(*DistinctType); ok {
 			if _, isList := dt.Inner.(*ListType); isList {
-				if n.TypeName != nil && n.TypeName.TypeString() != dt.Name {
+				if n.TypeName != nil && !distinctTypeNameMatches(n.TypeName.TypeString(), dt.Name) {
 					c.addError(n.Line, n.Col, fmt.Sprintf(
 						"list pattern prefix %s does not match scrutinee type %s",
 						n.TypeName.TypeString(), dt.Name))
@@ -17401,7 +17407,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		if dt, ok := expectedTy.(*DistinctType); ok {
 			if _, isMap := dt.Inner.(*MapType); isMap {
-				if n.TypeName != nil && n.TypeName.TypeString() != dt.Name {
+				if n.TypeName != nil && !distinctTypeNameMatches(n.TypeName.TypeString(), dt.Name) {
 					c.addError(n.Line, n.Col, fmt.Sprintf(
 						"map pattern prefix %s does not match scrutinee type %s",
 						n.TypeName.TypeString(), dt.Name))
