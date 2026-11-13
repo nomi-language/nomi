@@ -55,7 +55,22 @@ func (gap loweringGap) check(dir string) lowerOutcome {
 	return o
 }
 
-var knownLoweringGaps = []loweringGap{}
+var knownLoweringGaps = []loweringGap{
+	{
+		name:   "record field widened from a List to an Iter",
+		fix:    "builder: coerce a record to a record whose field is the Iter its List enters, as a struct field's list enters it",
+		reason: "a value of kind List<String> where Iter<String> is expected",
+		src: `import
+    std::io
+end
+
+fn main()
+    r: {b: Iter<String>} = {b: ["x"]}
+    io.print("${r.b |> Iter.count()}")
+end
+`,
+	},
+}
 
 // knownGapFor is the known gap every one of reasons matches, or nil. A gap
 // of a std module's own tests excuses nothing here: knownStdGapFor.
