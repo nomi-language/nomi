@@ -119,3 +119,12 @@ test "a set spread takes any Iter of its elements"
     assert Iter.to_list(Set[..some_n]) == [4]
     assert Iter.to_list(Set[..Set[1], ..[1, 5]]) == [1, 5]
 end
+
+test "a map entry after a spread enters its value type as a plain entry does"
+    its: Map<String, Iter<Int>> = {"a" => [1]}
+    more = {..its, "b" => [2, 3], "c" => Set[4]}
+
+    counts = more |> Iter.map(fn (k, xs) -> (k, Iter.count(xs))) |> Iter.to_list()
+
+    assert counts == [("a", 1), ("b", 2), ("c", 1)]
+end

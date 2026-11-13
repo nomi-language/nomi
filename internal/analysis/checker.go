@@ -4875,9 +4875,13 @@ func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
 		}
 		return containsTypeVar(want) && c.unify(want, got, nil) == nil
 	}
+	// An entry that does not fit as written may still enter an interface
+	// K or V, as a plain map literal's entry does (checkMapLitExpecting):
+	// a List entering an `Iter<Int>` value, viewed through the IterView
+	// recordCoercions records for it.
 	for i, entry := range n.Entries {
 		kt := c.checkNodeExpecting(entry.Key, mt.Key)
-		if kt != nil && !fits(mt.Key, kt) {
+		if kt != nil && !fits(mt.Key, kt) && !c.litElemFits(mt.Key, kt, entry.Key) {
 			line, col := nodeLineCol(entry.Key)
 			c.addMismatch(line, col, mt.Key, kt, c.typef("map spread key type mismatch: expected %s, got %s", resolveTypeVar(mt.Key), kt))
 		}
@@ -4889,7 +4893,7 @@ func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
 			c.atUpdatePosition(entry.Value, resolveTypeVar(mt.Val), true)
 		}
 		vt := c.checkNodeExpecting(entry.Value, mt.Val)
-		if vt != nil && !fits(mt.Val, vt) {
+		if vt != nil && !fits(mt.Val, vt) && !c.litElemFits(mt.Val, vt, entry.Value) {
 			line, col := nodeLineCol(entry.Value)
 			err := TypeError{Line: line, Col: col, Message: c.typef("map spread value type mismatch: expected %s, got %s", resolveTypeVar(mt.Val), vt)}.
 				WithHint(c.mismatchHint(mt.Val, vt))
