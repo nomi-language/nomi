@@ -18,6 +18,17 @@ func ListCellEachWhile[T any, N ListCellShape[T, N]](fr *Frame, xs *N, yield fun
 func ListCellSeq[T any, N ListCellShape[T, N]](xs *N) Seq[T] {
 	return Seq[T]{Run: func(fr *Frame, yield func(*Frame, T) bool) bool {
 		return ListCellEachWhile(fr, xs, yield)
+	}, Pull: func(*Frame) func() (T, bool) {
+		node := xs
+		return func() (T, bool) {
+			if node == nil {
+				var zero T
+				return zero, false
+			}
+			cell := ListCell[T, N](*node)
+			node = cell.Tail
+			return cell.Head, true
+		}
 	}}
 }
 

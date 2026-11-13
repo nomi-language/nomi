@@ -838,10 +838,10 @@ impl Iter<T>
     pub fn zip<T, U>(a: Iter<T>, b: Iter<U>) -> Iter<(T, U)>
         // The lone adapter a push protocol cannot express directly: two sources
         // must advance in lockstep, and only one of them can be the one driving.
-        // `zip_each` therefore runs `b` as a pull cursor — Nomi's `iter.Pull`,
-        // and like Go's it costs a coroutine plus a handoff per element. It is
-        // paid on this path only, and only because it is the only way to keep
-        // `zip` working when *either* side is infinite.
+        // `zip_each` therefore runs `b` as a pull cursor: a List, a Vector or an
+        // Int range steps directly, and any other `b` runs on a coroutine with
+        // a handoff per element, the only way to keep `zip` working when
+        // *either* side is infinite.
         Seq{run: fn yield: ((T, U)) -> Bool -> zip_each(a, b, yield)}
     end
 

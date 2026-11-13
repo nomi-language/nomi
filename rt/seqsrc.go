@@ -564,10 +564,8 @@ func SeqWindows[T any](src Seq[T], size int64) Seq[*List[T]] {
 // element, `stop` abandons the rest.
 //
 // `iter.Pull` from Go's standard library, which is a coroutine plus a handoff
-// per element. std/iter.nomi's `zip` comment calls this out by name — "`zip_each`
-// therefore runs `b` as a pull cursor — Nomi's `iter.Pull`, and like Go's it
-// costs a coroutine plus a handoff per element" — so this is std's own stated
-// cost rather than an implementation choice made here.
+// per element. SeqZip takes it only for a source with no Pull of its own: a
+// List, a Vector or an Int range steps directly.
 //
 // Stop is not optional. A cursor abandoned without it leaks its coroutine, and
 // for an unbounded source that coroutine is parked forever. `SeqZip` defers it
@@ -612,8 +610,15 @@ func seqPull[U any](fr *Frame, src Seq[U]) (next func() (U, bool), stop func()) 
 // per-package anonymous Go struct rt cannot name.
 func SeqZip[T, U, P any](left Seq[T], right Seq[U], pair func(T, U) P) Seq[P] {
 	return Seq[P]{Run: func(fr *Frame, yield func(fr *Frame, item P) bool) bool {
-		next, stop := seqPull(fr, right)
-		defer stop()
+		var next func() (U, bool)
+		if right.Pull != nil {
+			// A source that steps directly: no coroutine and nothing to stop.
+			next = right.Pull(fr)
+		} else {
+			var stop func()
+			next, stop = seqPull(fr, right)
+			defer stop()
+		}
 		exhausted := false
 		completed := left.Run(fr, func(fr *Frame, l T) bool {
 			r, more := next()

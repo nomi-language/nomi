@@ -86,6 +86,12 @@ type Seq[T any] struct {
 	// that rewrites one tuple per run instead of building one per element.
 	// Adapters do not carry it: their items are not their source's.
 	Reusing func() Seq[T]
+	// Pull is a cursor that steps the sequence's source directly, one
+	// element per call and false once it is spent, or nil. A List, a Vector
+	// and an Int range answer one; an adapter does not, and a wrapper that
+	// replaces Run clears it, since its cursor would step past the wrapper.
+	// zip pulls its right side through it instead of a coroutine (SeqZip).
+	Pull func(fr *Frame) func() (T, bool)
 }
 
 // --- sources ----------------------------------------------------------------

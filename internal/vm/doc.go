@@ -176,6 +176,12 @@
 // `compare`, `next` and `steps_between` built in (rt.IntRangeSeq); a Range
 // of any other element calls its linked impls per element.
 //
+// `Iter.zip` pulls its right side one element per left element. A List, a
+// Vector or a `Range<Int>` view answers a cursor that steps it directly
+// (rt.Seq's Pull); any other right side runs on a coroutine (iter.Pull)
+// with a handoff per element. A wrapper that replaces a sequence's Run
+// (metering, a stop check, a debugger's tap) drops the cursor.
+//
 // Lent tuples (lend.go). `with_index`, `zip` and a Map's entries build a
 // tuple per element. A consumer that is done with its element when its
 // callback returns, and whose callback reads that element only through
