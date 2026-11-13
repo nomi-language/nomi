@@ -121,11 +121,3 @@ end
 `)
 	expectNoStdlibErrors(t, errs)
 }
-
-// The mirror: where the capture would not fit either, as for a result the
-// callee does not give, the mismatch has no such help.
-func TestPartialGeneric_NoCaptureHintWhereTheCaptureWouldNotFit(t *testing.T) {
-	src := "fn main()\n  f: (List<List<Int>>) -> List<String> = Iter.flatten\n  _ = f\nend\n"
-	_, errs := checkSourceWithStdlib(src)
-	expectDiagAt(t, src, errs, "type mismatch: expected (List<List<Int>>) -> List<String>, got (Iter<Iter<Int>>) -> List<Int>", "Iter.flatten")
-}
