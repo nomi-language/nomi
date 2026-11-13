@@ -286,8 +286,10 @@ func (bl *irScalarBuilder) mapUpdate(t *ast.MapLit, wants []kind) (ir.Temp, kind
 			return no()
 		}
 	}
+	// The entries are lowered at the base's key and value kinds, and a Map
+	// the callable domain holds is a retained one.
 	if bk != lk || !irRetainedMapKind(lk) {
-		return no()
+		panic("irbuild: a map update whose entries " + lk.nomi() + " are not its base's " + bk.nomi())
 	}
 	c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), ir.OrdinaryCall,
 		bl.g.irCalleeSym("Map.merge", "Map.merge"), base, lit)

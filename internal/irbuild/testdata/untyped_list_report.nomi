@@ -8,8 +8,8 @@
 // subject is not an ordinary expression: `g.traceVar` is set, so binary()
 // hoists its right operand and calls recordComparisonOperands, which renders
 // BOTH operands into the failure's `values:` rows. `List.head([])` answers the
-// bare `None`, which has no payload type of its own in the source — so
-// recordComparisonOperands consults inspector() for its kind, and when no
+// bare `None` sentinel, whose kind has no payload type of its own — so
+// recordComparisonOperands consults inspector() for tagBareNone, and when no
 // arm answers it returns SILENTLY without recording anything. That is the
 // failure mode this fixture exists to catch: the answer stays right, the
 // report loses two rows, and untyped_list_calls.nomi cannot see it at all.

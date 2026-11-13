@@ -4,9 +4,9 @@
 //
 // These comparisons look like `mixed-type operator` cases, and nothing here
 // mixes two types. Both sides of every row below name the SAME type
-// constructor. `None`, `[]` and `{}` are the language's untyped literals:
-// kind.nomi() renders the empty ones as `List<_>` and `Map<_, _>`, and the
-// CHECKER solves each one's type from context, which
+// constructor. `Maybe<_>.None`, `List<_>` and `Map<_, _>` are how kind.nomi()
+// renders tagBareNone, tagEmptyList and tagEmptyMap — the language's three
+// untyped literals, whose type the CHECKER solves from context and which
 // coerce discharges at the one place a wanted type is known. Every other such
 // place already asks: an annotated binding, an argument, a return, a field, a
 // variant payload, a `case` arm, an `if` arm, a spread tail. `==` is a place
