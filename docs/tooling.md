@@ -1399,7 +1399,7 @@ A program carries the CLDR data of the locales its `nomi.toml` lists under
 `[i18n]` table, a script outside any project among them, carries every locale
 CLDR has data for. A locale the program does not list still formats, as its
 nearest listed parent or else as the source locale, so it is not an error at
-run time; a ``Locale`…` `` literal of one is a compile error.
+run time; a `Locale"…"` literal of one is a compile error.
 [`Locale.available`](/reference/locale/#localeavailable) has the lookup
 rules. The grammatical genders and cases of each carried locale's nouns,
 which a `noun`'s catalog entries may give (spec §18 *Nouns and agreement*),

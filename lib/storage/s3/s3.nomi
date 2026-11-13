@@ -5,7 +5,7 @@
 //#
 //# ```nomi
 //# store = s3.store(s3.Config{
-//#     endpoint: Url`https://nyc3.digitaloceanspaces.com`,
+//#     endpoint: Url"https://nyc3.digitaloceanspaces.com",
 //#     bucket: "photos",
 //#     credentials: s3.Credentials{access_key: key, secret_key: secret},
 //#     acl: Some("public-read"),
@@ -117,7 +117,7 @@ end
 /// positive, negative `retries`, or a bucket name with a dot addressed as a
 /// virtual host over https, whose certificate cannot match.
 //! config = Config{
-//!     endpoint: Url`http://localhost:9000`,
+//!     endpoint: Url"http://localhost:9000",
 //!     bucket: "photos",
 //!     credentials: Credentials{access_key: "minio", secret_key: "minio123"},
 //! }
@@ -599,7 +599,7 @@ end
 // S3's rules for a bucket name: 3 to 63 lowercase letters, digits, `.` and
 // `-`, starting and ending with a letter or a digit.
 fn check_bucket(name: String) -> Result<Unit, storage.Error>
-    if String.contains(name, Regex`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`) then
+    if String.contains(name, Regex"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$") then
         Ok(Unit)
     else
         invalid("the bucket name \"${name}\" is not 3 to 63 lowercase letters, digits, . and -")
@@ -646,7 +646,7 @@ end
 // SigV4's `x-amz-date`: the instant in UTC as `yyyyMMdd'T'HHmmss'Z'`.
 fn timestamp(at: Instant) -> String
     DateTime.from_instant_in(at, "UTC")!
-    |> DateTime.to_string_with(DateTimePattern`yyyyMMdd'T'HHmmss'Z'`)
+    |> DateTime.to_string_with(DateTimePattern"yyyyMMdd'T'HHmmss'Z'")
 end
 
 fn scope(stamp: String, region: String) -> String

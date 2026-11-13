@@ -25,12 +25,12 @@ func TestRegexLiteral_TypeNamesItsCaptureGroups(t *testing.T) {
 	for _, tc := range []struct{ expr, want string }{
 		{"Regex`\\d+`", "Regex<Unit>"},
 		{"Regex`v(\\d+)`", "Regex<String>"},
-		{"Regex`a(b)?c`", "Regex<Maybe<String>>"},
+		{"Regex\"a(b)?c\"", "Regex<Maybe<String>>"},
 		{"Regex`(\\d+)-(\\w+)?`", "Regex<(String, Maybe<String>)>"},
-		{"Regex`(a)|(b)`", "Regex<(Maybe<String>, Maybe<String>)>"},
-		{"Regex`(a)+(b)*`", "Regex<(String, Maybe<String>)>"},
-		{"Regex`(?:(a))?(b)`", "Regex<(Maybe<String>, String)>"},
-		{"Regex`((a)?)`", "Regex<(String, Maybe<String>)>"},
+		{"Regex\"(a)|(b)\"", "Regex<(Maybe<String>, Maybe<String>)>"},
+		{"Regex\"(a)+(b)*\"", "Regex<(String, Maybe<String>)>"},
+		{"Regex\"(?:(a))?(b)\"", "Regex<(Maybe<String>, String)>"},
+		{"Regex\"((a)?)\"", "Regex<(String, Maybe<String>)>"},
 		{"Regex`(?P<year>\\d{4})-(?P<month>\\d\\d)?`", "Regex<{year: String, month: Maybe<String>}>"},
 		{"Regex`(?P<year>\\d{4})`", "Regex<{year: String}>"},
 		{"Regex`(?P<key>\\w+)=(\\w+)`", "Regex<(String, String)>"},
@@ -64,8 +64,8 @@ func TestRegexLiteral_CapturesAnswerTheCaptureType(t *testing.T) {
 		"  b: List<{key: String, value: String}> = String.captures_all(\"a=1\", Regex`(?P<key>\\w)=(?P<value>\\d)`)\n" +
 		"  c: Maybe<String> = first(Regex`(\\d)`, \"1\")\n" +
 		"  d: Maybe<List<Maybe<String>>> = String.captures(\"x\", Regex.compile(\"(x)\")!)\n" +
-		"  e: Bool = String.contains(\"x\", Regex`(x)`) and String.contains(\"x\", Regex.compile(\"x\")!)\n" +
-		"  g: String = Regex.pattern(Regex`(?P<n>x)`)\n" +
+		"  e: Bool = String.contains(\"x\", Regex\"(x)\") and String.contains(\"x\", Regex.compile(\"x\")!)\n" +
+		"  g: String = Regex.pattern(Regex\"(?P<n>x)\")\n" +
 		"  _ = (a, b, c, d, e, g)\n" +
 		"end\n"
 	if errs := checkTypedLiteralSource(src); len(errs) != 0 {
@@ -87,7 +87,7 @@ func TestRegexLiteral_CapturesAnswerTheCaptureType(t *testing.T) {
 // Regex<C> does not ask for them of C (a struct or Unit has no Display).
 func TestRegexLiteral_DisplayDoesNotDemandTheCaptureType(t *testing.T) {
 	src := "import std::regex.Regex\n\nfn f() -> String\n" +
-		"  Regex.to_string(Regex`x`) + Display.to_string(Regex`(?P<a>x)`) + \"${Regex`(?P<b>y)`}\"\n" +
+		"  Regex.to_string(Regex\"x\") + Display.to_string(Regex\"(?P<a>x)\") + \"${Regex\"(?P<b>y)\"}\"\n" +
 		"end\n"
 	if errs := checkTypedLiteralSource(src); len(errs) != 0 {
 		t.Fatalf("displaying a regex is rejected: %v", errs)

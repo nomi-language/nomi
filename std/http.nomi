@@ -6,7 +6,7 @@
 //# `Status.is_success`.
 //#
 //# ```nomi
-//# response = http.get(Url`https://api.example.com/users`)?
+//# response = http.get(Url"https://api.example.com/users")?
 //#
 //# if Status.is_success(response.status) then dbg Response.text(response)?
 //# ```
@@ -1032,7 +1032,7 @@ impl Request
     //! import std::http.Request
     //! import std::url.Url
     //!
-    //! r = Request.with_basic_auth(Request{url: Url`https://example.com`}, "ann", "pw")
+    //! r = Request.with_basic_auth(Request{url: Url"https://example.com"}, "ann", "pw")
     //! assert Request.basic_auth(r) == Some(("ann", "pw"))
     //!
     //! lower = {..r, headers: Headers[("Authorization", "basic YW5uOnB3")]}
@@ -2150,7 +2150,7 @@ end
 //! end
 //!
 //! ran = testing.run(fn _ -> Ok(Response{body: Body.Text("one\ntwo\n")}), fn ->
-//!     first_line(Url`https://example.com/log`)
+//!     first_line(Url"https://example.com/log")
 //! end)
 //!
 //! assert ran.value == Ok(Some("one"))
@@ -2742,7 +2742,7 @@ end
 /// a route with none, which is the default: a `Route` is a `Route<Unit>`. A
 /// field's type implements `Parse` and `Display`, and a `{rest...}` field
 /// is a `String`. A literal with no expected type has
-/// a `String` field per wildcard, so ``Route`GET /users/{id}` `` is a
+/// a `String` field per wildcard, so `Route"GET /users/{id}"` is a
 /// `Route<{id: String}>`; a typed one names its fields' types:
 /// `post: Route<{id: Uuid}> = "GET /posts/{id}"`. `Route.to_with` hands a
 /// handler the parsed parameters and `Route.path_with` fills them into a
@@ -2761,7 +2761,7 @@ end
 /// that breaks these rules, that Go refuses, or whose wildcards are not
 /// `P`'s fields is a compile error at the literal. A pattern built at run
 /// time goes through `Route.parse`.
-//! assert "${Route`GET /users/{id}`}" == "GET /users/{id}"
+//! assert "${Route"GET /users/{id}"}" == "GET /users/{id}"
 //! assert Route.parse<Unit>("GET /a/{x}/{x}") |> Result.is_err()
 //! assert Route.parse<{rest: String}>("/files/{rest...}/more") |> Result.is_err()
 //! assert Route.parse<Unit>("GETX /complete-profile/token}") |> Result.is_err()
@@ -2778,7 +2778,7 @@ impl Route<P>
     /// wildcards are not `P`'s fields. The method, when there is one, is a
     /// standard one in capitals; a near miss names the method it is close
     /// to.
-    //! assert Route.parse("POST /orders") == Ok(Route`POST /orders`)
+    //! assert Route.parse("POST /orders") == Ok(Route"POST /orders")
     //! assert Err(Error.Pattern{reason:}) = Route.parse<Unit>("GET users")
     //! assert String.contains(reason, "/")
     //!
@@ -2813,7 +2813,7 @@ impl Route<P>
     /// The route of `method` on `path` (`[HOST]/PATH`), for a method a
     /// `Route` literal does not take: one `Method.Other` holds, such as
     /// WebDAV's `PROPFIND`. A standard method is written in the literal,
-    /// ``Route`GET /files` ``. The path keeps the literal's rule for
+    /// `Route"GET /files"`. The path keeps the literal's rule for
     /// braces, the method is a token Go accepts, with no space, and the
     /// wildcards are `P`'s fields, as `Route.parse` holds them.
     //! import std::http.{Body, Method, Request, Response, Route, Router}
@@ -2827,7 +2827,7 @@ impl Route<P>
     //! answer = Router.serve(router, testing.request(Method.Other("PROPFIND"), "/files/a.txt"))
     //! assert Response.text(answer) == Ok("a.txt")
     //!
-    //! assert Route.with_method<Unit>(Method.Get, "/a") == Ok(Route`GET /a`)
+    //! assert Route.with_method<Unit>(Method.Get, "/a") == Ok(Route"GET /a")
     //! assert Route.with_method<Unit>(Method.Other(""), "/a") |> Result.is_err()
     //! assert Route.with_method<Unit>(Method.Other("PROP FIND"), "/a") |> Result.is_err()
     //! assert Route.with_method<Unit>(Method.Other("PROPFIND"), "/a}") |> Result.is_err()
@@ -2854,8 +2854,8 @@ impl Route<P>
     /// The path a route with no parameters matches, for a link: the
     /// pattern without its method or host, and a `{$}` dropped. A route
     /// with parameters fills them with `Route.path_with`.
-    //! assert "${Route.path(Route`GET /about`)}" == "/about"
-    //! assert "${Route.path(Route`GET example.com/docs/{$}`)}" == "/docs/"
+    //! assert "${Route.path(Route"GET /about")}" == "/about"
+    //! assert "${Route.path(Route"GET example.com/docs/{$}")}" == "/docs/"
     //
     pub fn path(route: Route) -> Url
         Route.path_with(route, Unit)
@@ -2865,7 +2865,7 @@ impl Route<P>
     /// link: each field's `Display` text escaped as one path segment, a
     /// `{rest...}` field's text escaped segment by segment, and the
     /// pattern's method and host left out.
-    //! users = Route`GET /users/{name}/posts/{rest...}`
+    //! users = Route"GET /users/{name}/posts/{rest...}"
     //! link = Route.path_with(users, {name: "ann b", rest: "2024/a?b"})
     //! assert "${link}" == "/users/ann%20b/posts/2024/a%3Fb"
     //
@@ -3579,13 +3579,13 @@ pub fn timeout(handler: Handler, after: Duration, message: String) -> (Request) 
 end
 
 /// A web origin, `scheme://host[:port]`, as a browser sends it in an
-/// `Origin` header: no path, query, fragment or user. ``Origin`https://app.example.com` ``
+/// `Origin` header: no path, query, fragment or user. `Origin"https://app.example.com"`
 /// is checked when the program is checked; `Origin.parse` checks one
 /// read at run time. The scheme and host are kept in lowercase, as a
 /// browser writes them, so an origin compares equal to the header's text.
 //! import std::http.Origin
 //!
-//! assert "${Origin`HTTPS://App.Example.com:8443`}" == "https://app.example.com:8443"
+//! assert "${Origin"HTTPS://App.Example.com:8443"}" == "https://app.example.com:8443"
 //! assert Origin.parse("https://app.example.com/") |> Result.is_err()
 //! assert Origin.parse("app.example.com") |> Result.is_err()
 //
@@ -3599,7 +3599,7 @@ impl Origin
     /// `scheme://host[:port]`.
     //! import std::http.{Error, Origin}
     //!
-    //! assert Origin.parse("http://localhost:5173") == Ok(Origin`http://localhost:5173`)
+    //! assert Origin.parse("http://localhost:5173") == Ok(Origin"http://localhost:5173")
     //! assert Err(Error.InvalidUrl{url: _, reason:}) = Origin.parse("https://a.example?x=1")
     //! assert String.contains(reason, "scheme://host")
     //
@@ -3679,7 +3679,7 @@ impl CrossOrigin
     //! assert CrossOrigin.check(CrossOrigin{}, from("same-origin")) == Ok(Unit)
     //! assert CrossOrigin.check(CrossOrigin{}, from("cross-site")) |> Result.is_err()
     //!
-    //! trusting = CrossOrigin{trusted_origins: [Origin`https://evil.example`]}
+    //! trusting = CrossOrigin{trusted_origins: [Origin"https://evil.example"]}
     //! assert CrossOrigin.check(trusting, from("cross-site")) == Ok(Unit)
     //!
     //! no_origin = {..post, headers: Headers[("Sec-Fetch-Site", ""), ("Origin", "")]}
@@ -3856,7 +3856,7 @@ end
 //! app =
 //!     api
 //!     |> http.cors(Cors{
-//!         origins: [Origin`https://app.example.com`],
+//!         origins: [Origin"https://app.example.com"],
 //!         methods: [Method.Get, Method.Post, Method.Delete],
 //!         allowed_headers: ["Content-Type", "Authorization"],
 //!     })
@@ -5295,10 +5295,10 @@ impl CookieJar
     //! import std::url.Url
     //!
     //! jar = CookieJar.new()
-    //! CookieJar.set_cookies(jar, Url`https://example.com/`, [Cookie{name: "a", value: "1"}])
+    //! CookieJar.set_cookies(jar, Url"https://example.com/", [Cookie{name: "a", value: "1"}])
     //!
     //! sent =
-    //!     CookieJar.cookies(jar, Url`https://example.com/x`) |> Iter.map(fn c -> c.name) |> Iter.to_list()
+    //!     CookieJar.cookies(jar, Url"https://example.com/x") |> Iter.map(fn c -> c.name) |> Iter.to_list()
     //!
     //! assert sent == ["a"]
     //

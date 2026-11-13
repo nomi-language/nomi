@@ -39,7 +39,7 @@ end
 
 test "the GET object example signs as AWS's documentation does"
     request = Request{
-        url: Url`https://examplebucket.s3.amazonaws.com/test.txt`,
+        url: Url"https://examplebucket.s3.amazonaws.com/test.txt",
         headers: Headers[("Range", "bytes=0-9")],
     }
 
@@ -92,7 +92,7 @@ test "the PUT object example signs a key with a dollar and a body"
 
     request = Request{
         method: Method.Put,
-        url: Url.join_path(Url`https://examplebucket.s3.amazonaws.com/`, ["test$file.text"]),
+        url: Url.join_path(Url"https://examplebucket.s3.amazonaws.com/", ["test$file.text"]),
         headers: Headers[
             ("Date", "Fri, 24 May 2013 00:00:00 GMT"),
             ("x-amz-storage-class", "REDUCED_REDUNDANCY"),
@@ -140,7 +140,7 @@ end
 test "the presigned GET example signs its query"
     url = s3.presign(
         Method.Get,
-        Url`https://examplebucket.s3.amazonaws.com/test.txt`,
+        Url"https://examplebucket.s3.amazonaws.com/test.txt",
         Headers[],
         example_credentials(),
         "us-east-1",
@@ -163,7 +163,7 @@ test "the canonical query sorts by name and then value"
         == "a=1&a=x%20y&a-b=&b=2"
 end
 
-fn config(endpoint: Url = Url`http://localhost:9000`) -> Config
+fn config(endpoint: Url = Url"http://localhost:9000") -> Config
     Config{
         endpoint:,
         bucket: "photos",
@@ -222,7 +222,7 @@ test "the signed host keeps the endpoint's port"
 end
 
 test "virtual-host addressing puts the bucket in the host"
-    c = {..config(Url`https://nyc3.digitaloceanspaces.com`), addressing: Addressing.VirtualHost}
+    c = {..config(Url"https://nyc3.digitaloceanspaces.com"), addressing: Addressing.VirtualHost}
     ran = http_testing.run(ok_answer, fn -> Store.get(store_of(c), "a/b.txt"))
     assert [request] = ran.requests
     assert "${request.url}" == "https://photos.nyc3.digitaloceanspaces.com/a/b.txt"
@@ -278,7 +278,7 @@ test "get reads the type, size and date from the response"
 end
 
 test "a public base is where url points"
-    c = {..config(), public_base: Some(Url`https://cdn.example.com/`)}
+    c = {..config(), public_base: Some(Url"https://cdn.example.com/")}
     assert "${Store.url(store_of(c), "a/b.jpg")!}" == "https://cdn.example.com/a/b.jpg"
     assert "${Store.url(store_of(config()), "a/b.jpg")!}" == "http://localhost:9000/photos/a/b.jpg"
 end
@@ -440,9 +440,9 @@ test "a config that cannot work is refused"
     good = config()
 
     [
-        {..good, endpoint: Url`ftp://localhost:9000`},
-        {..good, endpoint: Url`https://example.com/base`},
-        {..good, endpoint: Url`https://example.com?x=1`},
+        {..good, endpoint: Url"ftp://localhost:9000"},
+        {..good, endpoint: Url"https://example.com/base"},
+        {..good, endpoint: Url"https://example.com?x=1"},
         {..good, bucket: "ab"},
         {..good, bucket: "Photos"},
         {..good, bucket: "-photos"},
@@ -452,7 +452,7 @@ test "a config that cannot work is refused"
         {..good, retries: -1},
         {
             ..good,
-            endpoint: Url`https://s3.example.com`,
+            endpoint: Url"https://s3.example.com",
             bucket: "my.photos",
             addressing: Addressing.VirtualHost,
         },
@@ -463,7 +463,7 @@ test "a config that cannot work is refused"
 end
 
 test "presigned URLs are on the endpoint and bounded to 7 days"
-    c = {..config(), public_base: Some(Url`https://cdn.example.com/`)}
+    c = {..config(), public_base: Some(Url"https://cdn.example.com/")}
     assert Ok(get) = s3.presign_get(c, "a/b.jpg", Duration.minutes(5))
 
     assert String.starts_with(
@@ -738,7 +738,7 @@ test "a key is sent and signed with each byte outside A-Z a-z 0-9 - _ . ~ escape
 end
 
 test "a public URL escapes each segment of the key"
-    c = {..config(), public_base: Some(Url`https://cdn.example.com/`)}
+    c = {..config(), public_base: Some(Url"https://cdn.example.com/")}
     u = Store.url(store_of(c), "a(1) b/50%.jpg")!
     assert u.path == "/a(1) b/50%.jpg"
     assert "${u}" == "https://cdn.example.com/a%281%29%20b/50%25.jpg"

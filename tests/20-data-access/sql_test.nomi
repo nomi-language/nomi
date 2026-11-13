@@ -45,22 +45,22 @@ test "a NULL parameter is Maybe's None"
 end
 
 test "a slot takes any ToSql value, each its own Value"
-    day = Date`2026-10-19`
+    day = Date"2026-10-19"
     at = Instant.from_seconds(1760866200)
-    id = Uuid`0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a`
+    id = Uuid"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a"
     due: Maybe<Date> = Some(day)
     paid: Maybe<Instant> = None
 
     s = Sql"""
-        INSERT INTO orders VALUES (${id}, ${day}, ${Time`09:30:00`}, ${NaiveDateTime`2026-10-19T09:30:00`},
+        INSERT INTO orders VALUES (${id}, ${day}, ${Time"09:30:00"}, ${NaiveDateTime"2026-10-19T09:30:00"},
         ${at}, ${12.50d}, ${2.5}, ${True}, ${Bytes.from_list([])}, ${Json.Int(1)}, ${due}, ${paid})
         """
 
     assert s.params == [
         Value.Uuid(id),
         Value.Date(day),
-        Value.Time(Time`09:30:00`),
-        Value.Timestamp(NaiveDateTime`2026-10-19T09:30:00`),
+        Value.Time(Time"09:30:00"),
+        Value.Timestamp(NaiveDateTime"2026-10-19T09:30:00"),
         Value.Timestamptz(at),
         Value.Decimal(12.50d),
         Value.Float(2.5),
@@ -73,7 +73,7 @@ test "a slot takes any ToSql value, each its own Value"
 end
 
 test "a row reads every std type, and Maybe of each"
-    day = Date`2026-10-19`
+    day = Date"2026-10-19"
     at = Instant.from_seconds(1760866200)
 
     row = Row.new("SELECT *", [
@@ -116,12 +116,12 @@ test "each std type round-trips through Value"
     assert round_trips("text with 'quotes'")
     assert round_trips(True)
     assert round_trips(Bytes.from_list([]))
-    assert round_trips(Date`2026-10-19`)
-    assert round_trips(Time`09:30:00`)
-    assert round_trips(NaiveDateTime`2026-10-19T09:30:00`)
+    assert round_trips(Date"2026-10-19")
+    assert round_trips(Time"09:30:00")
+    assert round_trips(NaiveDateTime"2026-10-19T09:30:00")
     at = Instant.from_seconds(1760866200)
     assert Instant.from_sql(ToSql.to_sql(at)) == Ok(at)
-    assert round_trips(Uuid`0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a`)
+    assert round_trips(Uuid"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a")
     doc = Json.Arr([Json.Int(1), Json.Null])
     assert Json.from_sql(ToSql.to_sql(doc)) == Ok(doc)
     assert round_trips(Value.Null)
@@ -133,11 +133,11 @@ test "each std type becomes its own Value variant"
     assert ToSql.to_sql(12.50d) == Value.Decimal(12.50d)
     assert ToSql.to_sql("a") == Value.Text("a")
     assert ToSql.to_sql(False) == Value.Bool(False)
-    assert ToSql.to_sql(Date`2026-10-19`) == Value.Date(Date`2026-10-19`)
-    assert ToSql.to_sql(Time`09:30:00`) == Value.Time(Time`09:30:00`)
+    assert ToSql.to_sql(Date"2026-10-19") == Value.Date(Date"2026-10-19")
+    assert ToSql.to_sql(Time"09:30:00") == Value.Time(Time"09:30:00")
 
-    assert ToSql.to_sql(NaiveDateTime`2026-10-19T09:30:00`)
-        == Value.Timestamp(NaiveDateTime`2026-10-19T09:30:00`)
+    assert ToSql.to_sql(NaiveDateTime"2026-10-19T09:30:00")
+        == Value.Timestamp(NaiveDateTime"2026-10-19T09:30:00")
 
     assert ToSql.to_sql(Instant.from_seconds(5)) == Value.Timestamptz(Instant.from_seconds(5))
     assert ToSql.to_sql(Uuid.nil()) == Value.Uuid(Uuid.nil())
@@ -148,7 +148,7 @@ test "NULL round-trips as None, and a Maybe holding a value as that value"
     nothing: Maybe<Date> = None
     assert ToSql.to_sql(nothing) == Value.Null
     assert round_trips(nothing)
-    assert round_trips(Some(Date`2026-10-19`))
+    assert round_trips(Some(Date"2026-10-19"))
     assert round_trips(Some(Some(3)))
     assert ToSql.to_sql(Some("x")) == Value.Text("x")
 end

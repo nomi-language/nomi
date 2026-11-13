@@ -92,7 +92,7 @@ handler beside it: with the `show` above, `Route.to_with("GET
 /users/{id}", show)` is a `Route<{id: Int}>`, and so is `"GET
 /users/{id}" |> Route.to_with(show)`. With nothing to say what its
 parameters are, such as a lambda handler that states no types, a route
-literal has a `String` field per wildcard: ``Route`GET /users/{id}` `` is
+literal has a `String` field per wildcard: `Route"GET /users/{id}"` is
 a `Route<{id: String}>`.
 `Request.path_value` reads a wildcard's text from the request too. A
 query parameter is not part of the route:
@@ -444,7 +444,7 @@ fn main()
 
     app =
         Router.handler(router)
-        |> http.cors(Cors{origins: [Origin`https://app.example.com`]})
+        |> http.cors(Cors{origins: [Origin"https://app.example.com"]})
         |> http.security_headers()
         |> http.request_id()
 
@@ -615,7 +615,7 @@ fn save_avatar(store: Store, user: Int, image: Bytes) -> Result<Url, storage.Err
 end
 
 fn main()
-    store = Memory.new(public_base: Url`/files/`)
+    store = Memory.new(public_base: Url"/files/")
     dbg "${save_avatar(store, 7, String.to_bytes("png"))!}"
 
     files = storage.handler(store)

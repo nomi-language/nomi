@@ -2144,7 +2144,7 @@ func TestTestCommand_StdlibFileIsTestedAsItIsOnDisk(t *testing.T) {
 	cacheRoot := t.TempDir()
 	stdPath := copyStdTree(t, t.TempDir())
 	calendar := filepath.Join(stdPath, "calendar.nomi")
-	const prompt = "//! assert Time.new(8, 30)? == Time`08:30:00`"
+	const prompt = "//! assert Time.new(8, 30)? == Time\"08:30:00\""
 	line := strconv.Itoa(lineNumberContaining(t, calendar, prompt))
 
 	out, err := runNomiWithStd(t, cacheRoot, stdPath, "test", calendar, "--line", line)
@@ -2159,7 +2159,7 @@ func TestTestCommand_StdlibFileIsTestedAsItIsOnDisk(t *testing.T) {
 		if err == nil {
 			t.Fatalf("an edited prompt that no longer holds passed, so the embedded one ran:\n%s", out)
 		}
-		if !strings.Contains(out, "assert Time.new(8, 31)? == Time`08:30:00`") ||
+		if !strings.Contains(out, "assert Time.new(8, 31)? == Time\"08:30:00\"") ||
 			!strings.Contains(out, "0 passed, 1 failed") {
 			t.Fatalf("the edited prompt did not fail as itself:\n%s", out)
 		}

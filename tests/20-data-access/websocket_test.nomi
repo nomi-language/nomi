@@ -57,7 +57,7 @@ end
 
 test "an allowed origin passes and another is refused"
     trusting = fn request: Request ->
-        options = AcceptOptions{allowed_origins: [Origin`https://app.example.com`]}
+        options = AcceptOptions{allowed_origins: [Origin"https://app.example.com"]}
         websocket.accept(request, options, fn _ -> Unit)
     end
 

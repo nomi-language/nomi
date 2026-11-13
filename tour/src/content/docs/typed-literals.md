@@ -4,7 +4,7 @@ description: "Put a type name in front of a string, and that type's code turns t
 ---
 
 A typed literal is a type name followed by a string, such as
-``Date`2026-06-15` `` from [Dates & Times](/dates-and-times/). The type's own
+`Date"2026-06-15"` from [Dates & Times](/dates-and-times/). The type's own
 code turns the string into a value. This is ordinary Nomi code, and you can
 write it for your own types.
 
@@ -151,7 +151,7 @@ for `Regex` from `std::regex`:
   including in a top-level `once`.
 - If it returns `Err(e)`, the literal is a compile error with that error's
   message. `nomi check`, `nomi run` and your editor all report
-  ``Regex`[` `` as `` typed literal Regex`[` is invalid: error parsing regexp:
+  `Regex"["` as `` typed literal Regex"[" is invalid: error parsing regexp:
   missing closing ]: `[` ``.
 
 A literal with a slot is built when the program runs, so it stays a
@@ -215,8 +215,8 @@ Spec: [A literal without slots is checked at compile time](/spec/typed-literals-
 [Scalars & Strings](/scalars-and-strings/#regular-expressions) shows what
 you can do with a `Regex`: find, split, replace and read capture groups.
 [`Bits`](/reference/bits/) from `std::bits` is checked the same way:
-``Bits`10aa_aaaa` `` is a bit pattern whose `x`s match any bit and whose
-letters name a field, and ``Bits`10z2` `` does not compile.
+`Bits"10aa_aaaa"` is a bit pattern whose `x`s match any bit and whose
+letters name a field, and `Bits"10z2"` does not compile.
 
 ## Checked literals
 

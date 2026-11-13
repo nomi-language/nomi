@@ -261,14 +261,14 @@ impl Decimal
     /// digit past `max_fraction` is rounded as
     /// `mode` says, half to even unless it says otherwise, as `Money.round`
     /// rounds.
-    //! assert Decimal.format(1234.50d, Locale`de`) == "1.234,50"
-    //! assert Decimal.format(1234.50d, Locale`en`) == "1,234.50"
-    //! assert Decimal.format(1234567.89d, Locale`en`) == "1,234,567.89"
-    //! assert Decimal.format(-0.5d, Locale`sv`) == "−0,5"
-    //! assert Decimal.format(1234.5d, Locale`en`, grouping: False) == "1234.5"
-    //! assert Decimal.format(0.125d, Locale`en`, max_fraction: 2) == "0.12"
-    //! assert Decimal.format(0.125d, Locale`en`, max_fraction: 2, mode: RoundingMode.HalfUp) == "0.13"
-    //! assert Decimal.format(12d, Locale`fr`, min_fraction: 2) == "12,00"
+    //! assert Decimal.format(1234.50d, Locale"de") == "1.234,50"
+    //! assert Decimal.format(1234.50d, Locale"en") == "1,234.50"
+    //! assert Decimal.format(1234567.89d, Locale"en") == "1,234,567.89"
+    //! assert Decimal.format(-0.5d, Locale"sv") == "−0,5"
+    //! assert Decimal.format(1234.5d, Locale"en", grouping: False) == "1234.5"
+    //! assert Decimal.format(0.125d, Locale"en", max_fraction: 2) == "0.12"
+    //! assert Decimal.format(0.125d, Locale"en", max_fraction: 2, mode: RoundingMode.HalfUp) == "0.13"
+    //! assert Decimal.format(12d, Locale"fr", min_fraction: 2) == "12,00"
     //
     pub fn format(
         d: Decimal,
@@ -288,12 +288,12 @@ impl Decimal
     /// decimal point the percentage's scale has (two fewer than `d`'s),
     /// limited by `min_fraction` and `max_fraction` and rounded by `mode` as
     /// `Decimal.format` does. By default every digit is kept.
-    //! assert Decimal.format_percent(0.125d, Locale`en`) == "12.5%"
-    //! assert Decimal.format_percent(0.5d, Locale`de`) == "50\u{a0}%"
-    //! assert Decimal.format_percent(0.26d, Locale`tr`) == "%26"
-    //! assert Decimal.format_percent(0.12345d, Locale`en`, max_fraction: 1) == "12.3%"
-    //! assert Decimal.format_percent(0.12355d, Locale`en`, max_fraction: 2) == "12.36%"
-    //! assert Decimal.format_percent(0.5d, Locale`en`, min_fraction: 1) == "50.0%"
+    //! assert Decimal.format_percent(0.125d, Locale"en") == "12.5%"
+    //! assert Decimal.format_percent(0.5d, Locale"de") == "50\u{a0}%"
+    //! assert Decimal.format_percent(0.26d, Locale"tr") == "%26"
+    //! assert Decimal.format_percent(0.12345d, Locale"en", max_fraction: 1) == "12.3%"
+    //! assert Decimal.format_percent(0.12355d, Locale"en", max_fraction: 2) == "12.36%"
+    //! assert Decimal.format_percent(0.5d, Locale"en", min_fraction: 1) == "50.0%"
     //
     pub fn format_percent(
         d: Decimal,
@@ -328,12 +328,12 @@ impl Decimal
     /// Read text a reader of `locale` wrote as a `Decimal`, strictly unless
     /// `lenient: True`, as `Int.parse_in` reads an `Int`. The digits typed
     /// after the decimal separator are the scale: `12,50` is `12.50d`.
-    //! assert Decimal.parse_in("1.234,5", Locale`de`) == Ok(1234.5d)
-    //! assert Decimal.parse_in("12,50", Locale`pl`) |> Result.map(&Display.to_string(&1)) == Ok("12.50")
+    //! assert Decimal.parse_in("1.234,5", Locale"de") == Ok(1234.5d)
+    //! assert Decimal.parse_in("12,50", Locale"pl") |> Result.map(&Display.to_string(&1)) == Ok("12.50")
     //!
-    //! assert Decimal.parse_in("1.234,5", Locale`en`) == Err(NumberParseError.Unexpected{at: 5, text: ","})
+    //! assert Decimal.parse_in("1.234,5", Locale"en") == Err(NumberParseError.Unexpected{at: 5, text: ","})
     //!
-    //! assert Decimal.parse_in("∞", Locale`en`) == Err(NumberParseError.OutOfRange)
+    //! assert Decimal.parse_in("∞", Locale"en") == Err(NumberParseError.OutOfRange)
     //
     pub fn parse_in(
         text: String,
@@ -347,11 +347,11 @@ impl Decimal
     /// by 100 exactly: `12,5 %` is `0.125d`. The percent sign is required,
     /// where the locale puts it unless `lenient: True`, which takes it on
     /// either side and ASCII `%` for the locale's sign.
-    //! assert Decimal.parse_percent_in("12,5\u{a0}%", Locale`de`) == Ok(0.125d)
-    //! assert Decimal.parse_percent_in("12.5%", Locale`en`) == Ok(0.125d)
-    //! assert Decimal.parse_percent_in("%12.5", Locale`en`, True) == Ok(0.125d)
+    //! assert Decimal.parse_percent_in("12,5\u{a0}%", Locale"de") == Ok(0.125d)
+    //! assert Decimal.parse_percent_in("12.5%", Locale"en") == Ok(0.125d)
+    //! assert Decimal.parse_percent_in("%12.5", Locale"en", True) == Ok(0.125d)
     //!
-    //! assert Decimal.parse_percent_in("12.5", Locale`en`)
+    //! assert Decimal.parse_percent_in("12.5", Locale"en")
     //!     == Err(NumberParseError.Unexpected{at: 4, text: ""})
     //
     pub fn parse_percent_in(

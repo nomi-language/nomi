@@ -329,7 +329,7 @@ end
 
 // A migration's leading number, as golang-migrate reads it.
 fn number_of(m: Migration) -> Result<Int, Error>
-    digits = Matcher.find_in(Regex`^[0-9]+`, version_of(m))
+    digits = Matcher.find_in(Regex"^[0-9]+", version_of(m))
 
     case digits |> Maybe.flat_map(fn d -> String.to_int(d))
         Some(n) ->
