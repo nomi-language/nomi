@@ -9,8 +9,9 @@ package irbuild
 // holds erased and the enums some file boxes (typeRegistry.erasedInsts and
 // boxedEnums, by spelling), the synthesized impls its speculation refused,
 // whether the entry starts an app, the linkage names some body names and
-// no module defines, and a fingerprint of every top-level declaration of
-// each file.
+// no module defines, a fingerprint of every top-level declaration of
+// each file, and the typed literals it checks at load (KeptLiteral), so a
+// relinked program checks each one again over the linked modules.
 //
 // LowerFile lowers one file F of the program again, from F's check against
 // its imports' interfaces (analysis.ProgramInterfaces.Check), and links
@@ -85,6 +86,81 @@ type KeptLowering struct {
 	// constructs, by the path of the file each is in: a lowering of one
 	// file must make the same ones in it.
 	Declines, Refusals map[string][]string
+	// Literals are the typed literals the program checks at load whose
+	// cells are in its units' objects, in unit order. A program relinked
+	// from the kept lowering checks every one of them again, with the
+	// listed std modules' and the relowered file's own.
+	Literals []KeptLiteral
+}
+
+// KeptLiteral is a LiteralSite of a kept unit, its cell and failure
+// renderer named by their index in the unit's object (ir.EncodeObject
+// keeps a module's cells and functions in order). Its value is not kept: a
+// handler's value need not encode (a compiled Regex), and a literal is
+// checked again whenever the program is relinked, since an edit to the
+// handler, or to a module's listed currencies, can change its answer
+// without touching its text.
+type KeptLiteral struct {
+	// Unit is the path of the unit whose object holds the cell.
+	Unit string
+	// Cell is the cell's index among the object's cells, and CellName its
+	// symbol's name, which a decoded object must match.
+	Cell     int
+	CellName string
+	// Render is Site.Render's index among the object's functions, or -1.
+	Render int
+	// Site is the site with no Cell, Render or Check.
+	Site LiteralSite
+}
+
+// keptLiteral is site as a KeptLiteral of the unit at path, whose module
+// m holds its cell.
+func keptLiteral(site LiteralSite, path string, m *ir.Module) (KeptLiteral, error) {
+	kl := KeptLiteral{Unit: path, Cell: -1, Render: -1}
+	for i, c := range m.Cells() {
+		if c == site.Cell {
+			kl.Cell, kl.CellName = i, c.Sym().Name()
+		}
+	}
+	if kl.Cell < 0 {
+		return kl, fmt.Errorf("irbuild: the cell of %s is not in %s", site.Text, path)
+	}
+	if site.Render != nil {
+		for i, f := range m.Funcs() {
+			if f == site.Render {
+				kl.Render = i
+			}
+		}
+		if kl.Render < 0 {
+			return kl, fmt.Errorf("irbuild: the failure of %s is not in %s", site.Text, path)
+		}
+	}
+	kl.Site = site
+	kl.Site.Cell, kl.Site.Render, kl.Site.Check = nil, nil, nil
+	return kl, nil
+}
+
+// keptCheck identifies a kept checked literal's check (LiteralSite.Check):
+// its name in the unit the literal is in.
+type keptCheck struct{ unit, name string }
+
+// site is kl's LiteralSite over m, the decoded object of its unit.
+func (kl KeptLiteral) site(m *ir.Module) (LiteralSite, bool) {
+	if m == nil || kl.Cell < 0 || kl.Cell >= len(m.Cells()) || m.Cells()[kl.Cell].Sym().Name() != kl.CellName {
+		return LiteralSite{}, false
+	}
+	s := kl.Site
+	s.Cell = m.Cells()[kl.Cell]
+	if kl.Render >= 0 {
+		if kl.Render >= len(m.Funcs()) {
+			return LiteralSite{}, false
+		}
+		s.Render = m.Funcs()[kl.Render]
+	}
+	if s.Checked {
+		s.Check = keptCheck{kl.Unit, s.CheckName}
+	}
+	return s, true
 }
 
 // KeptUnit is one module of a kept lowering.
@@ -223,8 +299,9 @@ func keptStateOf(p *Program, own int, gens []*gen, reg *typeRegistry, linked *li
 
 // Keep is the lowering kept for lowering its files one at a time, or an
 // error saying why it cannot be: it was not a whole program's lowering, or
-// it holds what a file's lowering on its own does not reproduce (typed
-// literals checked at load, exported functions, Go bindings).
+// it holds what a file's lowering on its own does not reproduce (exported
+// functions, Go bindings, a typed literal checked at load in a std
+// instance).
 func (r *Result) Keep() (*KeptLowering, error) {
 	k := r.kept
 	switch {
@@ -232,8 +309,6 @@ func (r *Result) Keep() (*KeptLowering, error) {
 		return nil, errors.New("irbuild: not a whole program's lowering")
 	case k.why != "":
 		return nil, errors.New("irbuild: " + k.why)
-	case len(r.Literals) > 0:
-		return nil, errors.New("irbuild: the program checks typed literals at load")
 	case len(r.Exports) > 0:
 		return nil, errors.New("irbuild: the program exports functions")
 	case len(r.irHostKeys) > 0:
@@ -242,6 +317,11 @@ func (r *Result) Keep() (*KeptLowering, error) {
 	out := &KeptLowering{EntryPath: k.entryPath, HasMain: r.HasMain, EntryBoots: k.entryBoots,
 		Listed: k.listed, Erased: k.erased, Boxed: k.boxed, SynthRefused: k.synthRefused,
 		Declines: r.declines, Refusals: r.refusals}
+	lits, err := keptLiteralsOf(r.Literals, k.units, r.instMods)
+	if err != nil {
+		return nil, err
+	}
+	out.Literals = lits
 	for _, u := range k.units {
 		ku := KeptUnit{Key: u.key, Path: u.path}
 		if u.mod != nil {
@@ -273,6 +353,35 @@ func (r *Result) Keep() (*KeptLowering, error) {
 		k.dangling <- out.Dangling
 	} else {
 		out.Dangling = danglingLinks(r.IRModules())
+	}
+	return out, nil
+}
+
+// keptLiteralsOf is sites, a whole lowering's, as KeptLiterals of units,
+// in unit order. A site of a listed std module is left out: a lowering of
+// one file links the same modules, with their sites. One in a std instance
+// is an error, since a relink cannot place it.
+func keptLiteralsOf(sites []LiteralSite, units []keptUnitState, instMods []*ir.Module) ([]KeptLiteral, error) {
+	byMod := map[*ir.Module][]LiteralSite{}
+	for _, s := range sites {
+		m := s.Cell.Module()
+		if slices.Contains(instMods, m) {
+			return nil, errors.New("irbuild: a std instance checks a typed literal at load")
+		}
+		byMod[m] = append(byMod[m], s)
+	}
+	var out []KeptLiteral
+	for _, u := range units {
+		if u.mod == nil {
+			continue
+		}
+		for _, s := range byMod[u.mod] {
+			kl, err := keptLiteral(s, u.path, u.mod)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, kl)
+		}
 	}
 	return out, nil
 }
@@ -507,8 +616,8 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 	if got := whole.refusals[f.Path]; !slices.Equal(got, kept.Refusals[f.Path]) {
 		return nil, miss("the file refuses %v, the whole lowering %v", got, kept.Refusals[f.Path])
 	}
-	if len(whole.Literals) > 0 || len(whole.Exports) > 0 || len(whole.irHostKeys) > 0 {
-		return nil, miss("the file checks typed literals at load, exports a function or has Go bindings")
+	if len(whole.Exports) > 0 || len(whole.irHostKeys) > 0 {
+		return nil, miss("the file exports a function or has Go bindings")
 	}
 	st := whole.perFileTables
 	if extra := missing(st.erased, kept.Erased); extra != "" {
@@ -648,17 +757,21 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 		}
 	}
 	units = append(units, others...)
+	lits, keptLits, err := relinkedLiterals(kept, old, decoded, mod, whole, others, ls)
+	if err != nil {
+		return nil, err
+	}
 	libs := append([]*ir.Module(nil), std.sortedModules()...)
 	if ls != nil {
 		libs = append(libs, ls.mods...)
 	}
 	insts := append(instances, whole.instMods...)
 	libs = append(libs, insts...)
-	res = &Result{HasMain: kept.HasMain, IR: units, irLibraries: libs, instMods: insts}
+	res = &Result{HasMain: kept.HasMain, IR: units, irLibraries: libs, instMods: insts, Literals: lits}
 	if ls != nil {
 		res.linkedMods = ls.units
 	}
-	res.file = &relowered{unit: old, mod: mod, instMods: whole.instMods, decls: DeclFingerprints(f.Nodes)}
+	res.file = &relowered{unit: old, mod: mod, instMods: whole.instMods, decls: DeclFingerprints(f.Nodes), literals: keptLits}
 	for _, m := range p.Modules[1:] {
 		if m.bodies {
 			res.file.linked = others
@@ -677,6 +790,55 @@ type relowered struct {
 	// linked are the modules of the files read with their bodies, which
 	// hold the instances the file asked them for.
 	linked []*ir.Module
+	// literals are the program's kept literals with the file's new ones.
+	literals []KeptLiteral
+}
+
+// relinkedLiterals are the typed literals the program LowerFileAmong links
+// checks at load, and the kept ones among them: each kept unit's from its
+// decoded object, the relowered file's (the unit at old) from its new
+// module mod, in unit order, then the listed std modules' (ls). A site the
+// file's lowering put in another module (a std instance, a file read with
+// its bodies) is a miss, as is a kept one its object does not hold.
+func relinkedLiterals(kept *KeptLowering, old int, decoded []*ir.Module, mod *ir.Module, whole *Result, others []*ir.Module, ls *linkedStd) ([]LiteralSite, []KeptLiteral, error) {
+	var fresh []LiteralSite
+	for _, s := range whole.Literals {
+		switch m := s.Cell.Module(); {
+		case m == mod && mod != nil:
+			fresh = append(fresh, s)
+		case slices.Contains(whole.instMods, m) || slices.Contains(others, m):
+			return nil, nil, miss("the file's lowering checks %s at load outside the file", s.Text)
+		}
+	}
+	byUnit := map[string][]KeptLiteral{}
+	for _, kl := range kept.Literals {
+		byUnit[kl.Unit] = append(byUnit[kl.Unit], kl)
+	}
+	var sites []LiteralSite
+	var out []KeptLiteral
+	for i, u := range kept.Units {
+		if i == old {
+			for _, s := range fresh {
+				kl, err := keptLiteral(s, u.Path, mod)
+				if err != nil {
+					return nil, nil, err
+				}
+				sites, out = append(sites, s), append(out, kl)
+			}
+			continue
+		}
+		for _, kl := range byUnit[u.Path] {
+			s, ok := kl.site(decoded[i])
+			if !ok {
+				return nil, nil, miss("%s's object does not hold the cell of %s", u.Key, kl.Site.Text)
+			}
+			sites, out = append(sites, s), append(out, kl)
+		}
+	}
+	if ls != nil {
+		sites = append(sites, ls.literals...)
+	}
+	return sites, out, nil
 }
 
 // Undefined is a linkage name among links that no module of the program
@@ -722,6 +884,7 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 		u.Object, u.Files = data, files
 	}
 	out.Units[f.unit] = u
+	out.Literals = f.literals
 	out.Instances = append([][]byte(nil), kept.Instances...)
 	files := setOf(kept.InstanceFiles)
 	instances := append([]*ir.Module(nil), f.instMods...)
@@ -846,6 +1009,7 @@ func (kept *KeptLowering) AddUnit(key, path string) {
 // declines and refusals: the program no longer holds the file.
 func (kept *KeptLowering) RemoveUnit(path string) {
 	kept.Units = slices.DeleteFunc(kept.Units, func(u KeptUnit) bool { return u.Path == path })
+	kept.Literals = slices.DeleteFunc(slices.Clone(kept.Literals), func(l KeptLiteral) bool { return l.Unit == path })
 	delete(kept.Declines, path)
 	delete(kept.Refusals, path)
 }
@@ -923,7 +1087,29 @@ func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][3
 	for _, fn := range carry {
 		mod.AddFunc(fn)
 	}
+	cells := map[string]bool{}
+	for _, c := range mod.Cells() {
+		if c.Sym().Link() == "" {
+			cells[c.Sym().Name()] = true
+		}
+	}
+	var carriedNames map[*ir.Symbol]bool
 	for _, c := range was.Cells() {
+		if c.Sym().Link() == "" && !cells[c.Sym().Name()] && drop {
+			// Only its own module names it, as a typed literal's cell does:
+			// it went with the body that read it, unless a carried function
+			// reads it.
+			if carriedNames == nil {
+				carriedNames = symbolsNamedBy(carry)
+			}
+			if !carriedNames[c.Sym()] {
+				continue
+			}
+		}
+		if c.Sym().Link() == "" && cells[c.Sym().Name()] {
+			// The new lowering made it too.
+			continue
+		}
 		if c.Sym().Link() == "" || !have[c.Sym().Link()] {
 			if drop && c.Sym().Link() != "" {
 				dropped = append(dropped, c.Sym().Link())
@@ -934,6 +1120,19 @@ func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][3
 	}
 	mod.CarryEntries(was, func(s *ir.Symbol) bool { return s != nil && have[s.Link()] })
 	return dropped, nil
+}
+
+// symbolsNamedBy is every symbol fns name.
+func symbolsNamedBy(fns []*ir.Func) map[*ir.Symbol]bool {
+	one := ir.NewModule("carried")
+	for _, fn := range fns {
+		one.AddFunc(fn)
+	}
+	out := map[*ir.Symbol]bool{}
+	for _, s := range ir.ModuleSymbols(one) {
+		out[s] = true
+	}
+	return out
 }
 
 // carryLinked is carry less each function that names a linkage name
@@ -1019,7 +1218,7 @@ func decodeObject(l *ir.Linker, data []byte) (*ir.Module, error) {
 // The kept lowering's encoding.
 const (
 	keptMagic   = "NOMIKEPT"
-	keptVersion = 1
+	keptVersion = 2
 )
 
 // Encode writes k as bytes, with a CRC over them.
@@ -1066,6 +1265,10 @@ func (k *KeptLowering) Encode() []byte {
 			w.str(p)
 			w.strs(m[p])
 		}
+	}
+	w.uv(uint64(len(k.Literals)))
+	for _, l := range k.Literals {
+		w.literal(l)
 	}
 	body := b.Bytes()
 	var out bytes.Buffer
@@ -1132,6 +1335,10 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 			(*m)[p] = r.strs()
 		}
 	}
+	n = r.count()
+	for i := 0; i < n && r.err == nil; i++ {
+		k.Literals = append(k.Literals, r.literal())
+	}
 	if r.err != nil || len(r.b) != 0 {
 		return nil, bad
 	}
@@ -1172,6 +1379,54 @@ func (w keptWriter) strs(list []string) {
 	for _, s := range list {
 		w.str(s)
 	}
+}
+
+// literal writes l: its unit, cell and renderer, then its site's fields.
+func (w keptWriter) literal(l KeptLiteral) {
+	s := l.Site
+	w.str(l.Unit)
+	w.uv(uint64(l.Cell))
+	w.str(l.CellName)
+	w.uv(uint64(l.Render + 1))
+	w.str(s.Path)
+	for _, n := range []int{s.Line, s.Col, s.EndLine, s.EndCol, s.CheckLine, s.CheckCol} {
+		w.uv(uint64(n))
+	}
+	w.str(s.Text)
+	for _, f := range []bool{s.Plain, s.Locale, s.Currency, s.Checked} {
+		w.flag(f)
+	}
+	w.str(s.Tag)
+	w.str(s.Type)
+	w.strs(s.Statics)
+	w.uv(uint64(len(s.Slots)))
+	for _, p := range s.Slots {
+		w.uv(uint64(p.Line))
+		w.uv(uint64(p.Col))
+	}
+	w.str(s.CheckName)
+}
+
+// literal reads what keptWriter.literal wrote.
+func (r *keptReader) literal() KeptLiteral {
+	l := KeptLiteral{Unit: r.str(), Cell: int(r.uv()), CellName: r.str(), Render: int(r.uv()) - 1}
+	s := &l.Site
+	s.Path = r.str()
+	for _, n := range []*int{&s.Line, &s.Col, &s.EndLine, &s.EndCol, &s.CheckLine, &s.CheckCol} {
+		*n = int(r.uv())
+	}
+	s.Text = r.str()
+	for _, f := range []*bool{&s.Plain, &s.Locale, &s.Currency, &s.Checked} {
+		*f = r.flag()
+	}
+	s.Tag, s.Type = r.str(), r.str()
+	s.Statics = r.strs()
+	n := r.count()
+	for i := 0; i < n && r.err == nil; i++ {
+		s.Slots = append(s.Slots, SlotPos{Line: int(r.uv()), Col: int(r.uv())})
+	}
+	s.CheckName = r.str()
+	return l
 }
 
 type keptReader struct {

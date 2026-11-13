@@ -78,8 +78,7 @@
 // them anywhere, a parameter's type included (`importedStdModules`,
 // `preludeListedNames`), or through a `phrase` or `noun` expansion's hidden
 // import. Otherwise every program would lower std/phrase and std/money,
-// whose checked `Currency` literals keep a program from a kept lowering
-// (Result.Keep).
+// and check their `Currency` literals at every load.
 //
 // The listed modules' bodies are lowered once per process, all of them as
 // one program, and linked into each program by name (programstdlink.go's
@@ -376,6 +375,17 @@
 // lacks to that object (`mergeLinked`), so a later edit carries or drops it
 // by its declaration. The module of a file with no object is kept beside
 // the std instances.
+//
+// The typed literals a program checks at load are kept too
+// ([KeptLiteral]): each site with its cell and failure renderer named by
+// their index in its unit's object. A lowering of one file answers the
+// program's sites as a whole lowering does, the kept units' resolved in
+// their decoded objects, the file's from its new module and the listed
+// std modules' from their kept lowering, so the caller checks every one
+// again. A literal's cell is local to its module, so `carryKept` takes
+// one the new lowering lacks as gone with its body unless a carried
+// function reads it. A site the file's lowering puts in a std instance or
+// in a file read with its bodies is a miss.
 //
 // TestLowerFileMatchesTheWholeLowering lowers every file of three generated
 // projects this way and requires each module to equal the whole lowering's
