@@ -2945,7 +2945,7 @@ end
   ``once 'a' has no type annotation and its value depends on its own type (a → b → a) — annotate it (`a: T = …`)``,
   at each.
 - **Where.** In a function body it is
-  `'once x' must appear at module top-level — function bodies use ordinary 'name = value' bindings`.
+  `'once x' must appear at file level or in an inherent impl block — function bodies use ordinary 'name = value' bindings`.
   In an `impl Iface for Type` block it is
   ``interface impl blocks hold only `fn` / `host fn` implementation items; write `once` as a file or inherent impl declaration``.
   It may not stand in a type body either.

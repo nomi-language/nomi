@@ -48,7 +48,10 @@ The normal file shape is:
 
 A type's own operations and constants go in an `impl Type` block right
 after the type, and its derives and interface implementations follow that
-block. An impl for a type from another file sits with the code that needs it:
+block. A `once` that describes a type (`Float.pi`, `Status.ok`,
+`RetryPolicy.default`) belongs in that block, so a caller reaches it
+through the type; a file-level `once` is for a value that belongs to the
+file, such as its configuration or a lookup table its functions share. An impl for a type from another file sits with the code that needs it:
 
 ```nomi
 pub struct RetryPolicy
