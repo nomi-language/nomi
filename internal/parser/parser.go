@@ -7908,6 +7908,13 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		return nil, err
 	}
 
+	// `type X = T`, as other languages write an alias or a newtype: say so
+	// at the `=` rather than report it as unexpected.
+	if !p.atEnd() && p.peek().Type == token.EQ && p.peek().Line == p.tokens[p.pos-1].Line {
+		eq := p.peek()
+		return nil, errorAt(eq.Line, eq.Col, "a type has no `=`: write `type X T`")
+	}
+
 	// Check for optional inner type, on the line the name ends on. The
 	// name may be on a line after `type` (`type` then `Meters Int`), and
 	// the formatter joins them.
@@ -8206,6 +8213,12 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 	if !p.atEnd() && p.peek().Type == token.LT {
 		lt := p.peek()
 		return nil, errorAt(lt.Line, lt.Col, "a typealias takes no type parameters; declare a struct or a `type` when the shape deserves a name of its own")
+	}
+	// `typealias X = T`, as other languages write it: say so at the `=`
+	// rather than report it as a missing type name.
+	if !p.atEnd() && p.peek().Type == token.EQ {
+		eq := p.peek()
+		return nil, errorAt(eq.Line, eq.Col, "a typealias has no `=`: write `typealias X T`")
 	}
 
 	// Expect target type directly after the name (no `=` separator —

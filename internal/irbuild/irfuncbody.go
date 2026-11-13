@@ -1379,7 +1379,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 	}
 	if sig == nil && !hasNamed && bl.recording == 0 && bl.sameImplName(callee) {
-		if p := bl.sameImplPlan(callee.Name); p != nil {
+		if p := bl.sameImplPlan(t, callee.Name); p != nil {
 			args := bl.irQualLowerArgs(t)
 			it := p.token.(*implItem)
 			if bl.qualSignature(t, args, it.params, it.result) {

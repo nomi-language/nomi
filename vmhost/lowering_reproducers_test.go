@@ -1528,6 +1528,32 @@ test "block alias type"
 end
 `,
 	},
+	{
+		name: "gapBareCallToOwnFunctionWithItsOwnTypeParams",
+		src: `enum Tree<K>
+    Leaf
+    Node (Tree<K>, K, Tree<K>)
+end
+
+impl Tree<K>
+    fn has<K>(tree: Tree<K>, key: K) -> Bool where K: Comparable
+        case tree
+            .Leaf -> False
+            .Node(left, k, right) ->
+                case Comparable.compare(key, k)
+                    .Less -> has(left, key)
+                    .Greater -> has(right, key)
+                    .Equal -> True
+                end
+        end
+    end
+end
+
+test "a bare self-call in a function that redeclares the block's parameter"
+    assert Tree.has(Tree.Node(.Leaf, 2, .Leaf), 2)
+end
+`,
+	},
 }
 
 // TestDeclineReproducersLower holds each of declineReproducers to the rule
