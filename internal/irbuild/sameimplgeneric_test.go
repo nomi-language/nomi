@@ -6,9 +6,11 @@ import "testing"
 // the same block reaches it as the type-qualified call does. A function
 // that declares type parameters of its own (`fn has<K>` in `impl Tree<K>`,
 // whose K shadows the block's, spec §4 *Generics*) is withheld from its
-// block and instantiated per call (genericMethodItem); the bare call read
-// only the block's items, so it declined as "this call to `has` is not
-// supported yet" (sameImplPlan, sameImplItem). The variants are a bare
+// block and instantiated per call (genericMethodItem). A bare call takes the
+// type-qualified call's route from the checker's record at the callee
+// (bareImplCall), so a route that read only the block's items, and declined
+// as "this call to `has` is not supported yet", cannot recur. The variants
+// are a bare
 // self-call and a bare call to a sibling function, with and without the
 // redeclared parameter and with and without a `where` bound.
 // verifyLambdaProgram fails if the front end rejects the program.
@@ -176,4 +178,52 @@ end
 			verifyLambdaProgram(t, tree+"\n"+c.impl+"\nfn main()\n"+c.main+"end\n", c.want)
 		})
 	}
+}
+
+// A bare call in an interface default to a sibling requirement is the
+// interface-qualified call (bareImplCall), so it reaches the default's own
+// interface's function when the implementor also implements another
+// interface with a requirement of the same name. The checker resolves the
+// name to the default's interface; a route that declined any such rival
+// left `Named.shout(l)` unable to run.
+func TestBareImplCall_DefaultBesideRivalRequirement(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	verifyLambdaProgram(t, `import std::io
+
+interface Named
+    fn label(value: self) -> String
+
+    fn shout(value: self) -> String
+        label(value) + "!"
+    end
+end
+
+interface Tagged
+    fn label(value: self) -> String
+end
+
+struct Loud
+    name: String
+end
+
+impl Named for Loud
+    fn label(value: Loud) -> String
+        "named:" + value.name
+    end
+end
+
+impl Tagged for Loud
+    fn label(value: Loud) -> String
+        "tagged:" + value.name
+    end
+end
+
+fn main()
+    l = Loud{name: "a"}
+    io.print(Named.shout(l))
+    io.print(Tagged.label(l))
+end
+`, "named:a!\ntagged:a\n")
 }
