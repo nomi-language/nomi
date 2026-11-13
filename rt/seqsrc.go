@@ -518,6 +518,46 @@ func SeqChunks[T any](src Seq[T], size int64) Seq[*List[T]] {
 	}, Endless: chunksEndless(src, size)}
 }
 
+// WindowsEach is `Iter.windows`: each run of `size` neighbouring elements,
+// one starting at each element, as a List. A non-positive size yields
+// nothing and answers True without touching the source, as ChunksEach
+// does, and a source shorter than `size` yields nothing.
+//
+// The last `size` elements live in a ring, so each window is built once
+// from it: `size` cells per window and nothing else per element. A List
+// window cannot share cells with the one before it, since the two differ at
+// both ends.
+func WindowsEach[T any](fr *Frame, src Seq[T], size int64, yield func(fr *Frame, item *List[T]) bool) bool {
+	if size <= 0 {
+		return true
+	}
+	ring := make([]T, 0, size)
+	next := 0 // the oldest element once the ring is full
+	return src.Run(fr, func(fr *Frame, item T) bool {
+		if int64(len(ring)) < size {
+			ring = append(ring, item)
+			if int64(len(ring)) < size {
+				return true
+			}
+		} else {
+			ring[next] = item
+			next = (next + 1) % len(ring)
+		}
+		var window *List[T]
+		for i := len(ring) - 1; i >= 0; i-- {
+			window = Cons(ring[(next+i)%len(ring)], window)
+		}
+		return yield(fr, window)
+	})
+}
+
+// SeqWindows is `pub fn windows<T>(source: Iter<T>, size: Int) -> Iter<List<T>>`.
+func SeqWindows[T any](src Seq[T], size int64) Seq[*List[T]] {
+	return Seq[*List[T]]{Run: func(fr *Frame, yield func(fr *Frame, item *List[T]) bool) bool {
+		return WindowsEach(fr, src, size, yield)
+	}, Endless: chunksEndless(src, size)}
+}
+
 // --- zip, the one adapter push cannot express directly -----------------------
 
 // seqPull turns a push sequence into a pull cursor: `next` yields the following

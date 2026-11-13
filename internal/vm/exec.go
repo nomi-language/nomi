@@ -199,6 +199,9 @@ func (s *fnSlot) named() *functionValue {
 // machine, so a function is compiled once per machine.
 type codeTable struct {
 	slots sync.Map // *ir.Func -> *fnSlot
+	// borrows is borrowsParam's memo: per function, a mask of the
+	// parameters it reads only through tuple projections (lend.go).
+	borrows sync.Map // *ir.Func -> uint64
 }
 
 func (m *Machine) slotFor(f *ir.Func) *fnSlot {

@@ -663,6 +663,12 @@ func paramTemp(f *ir.Func, sym *ir.Symbol) (ir.Temp, bool) {
 func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 	switch n := in.(type) {
 	case *ir.FuncValue:
+		if n.NumCaptures() == 0 {
+			// A function value that captures nothing is the same value at
+			// every evaluation: the slot's own, built once.
+			fr.write(n.Dst(), m.slotFor(n.Body()).named())
+			return nil
+		}
 		captures := make([]any, n.NumCaptures())
 		fv := &functionValue{body: n.Body(), slot: m.slotFor(n.Body()), captures: captures, arity: n.Arity()}
 		for i := range captures {
@@ -933,7 +939,9 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 			view.dvia = "Iter." + n.Op().String()
 			return view.iterInstr(fr, n)
 		}
-		return m.at(fr).iterInstr(fr, n)
+		// iterInstr counts its callbacks from fr's depth itself
+		// (iterCaller), so it needs no view of m.
+		return m.iterInstr(fr, n)
 	}
 	return fmt.Errorf("vm: %s: this machine runs no %s", fr.fn.Name(), in)
 }

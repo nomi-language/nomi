@@ -9,7 +9,7 @@ import (
 // THE REST OF std/iter's ADAPTERS AND MATERIALIZERS, each one ir.Iter the VM
 // drives through rt's Seq function of the same name: `drop`, `take_while`,
 // `drop_while`, `cycle`, `each`, `to_set`, `to_vector`, `to_map`, `flat_map`, `flatten`,
-// `chunks` and `chunk_by`, and the constructors `iterate` and `repeat`.
+// `chunks`, `windows` and `chunk_by`, and the constructors `iterate` and `repeat`.
 // rt's functions state std's bodies (seqsrc.go, seqterm.go).
 //
 // `take_while`, `drop_while`, `each` and `flat_map` take a callback lowered
@@ -199,15 +199,19 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 			return bl.iterAppend(t, ir.IterFlatten, ir.IterOverSeq, k, src), k, true, true
 		}
 		return no()
-	case "chunks", "chunk_by":
+	case "chunks", "windows", "chunk_by":
 		chunk := listKindIn(bl.g, elem)
 		irMustHold(irHeldListKind(chunk), method, chunk)
 		k := seqKindIn(bl.g, chunk)
-		if method == "chunks" {
+		if method != "chunk_by" {
 			if args.kinds[1] != kindInt {
 				return no()
 			}
-			return bl.iterAppend(t, ir.IterChunks, ir.IterOverSeq, k, src, args.temps[1]), k, true, true
+			op := ir.IterChunks
+			if method == "windows" {
+				op = ir.IterWindows
+			}
+			return bl.iterAppend(t, op, ir.IterOverSeq, k, src, args.temps[1]), k, true, true
 		}
 		// The machine compares keys as `==` does, so an interface-valued key
 		// compares by its run-time type.
