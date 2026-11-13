@@ -1,6 +1,8 @@
 package vm
 
 import (
+	"math"
+
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -171,13 +173,8 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 		ml := fr.c.locs[h.args[0]]
 		if ml.bank() == bankR {
 			if mp, ok := stk.r[fr.rb+ml.reg()].(vmap); ok {
-				key, err := fr.read(h.args[1])
-				if err != nil {
-					return err
-				}
-				if m.keysOver(nil, key) == nil {
-					// A scalar key hashes structurally and calls nothing.
-					if v, found := mapLookup(nil, mp, key); found {
+				if v, found, done := m.scalarKeyLookup(fr, mp, h.args[1]); done {
+					if found {
 						stk.r[fr.rb+ref], stk.w[fr.wb+tag] = v, 1
 					} else {
 						stk.r[fr.rb+ref], stk.w[fr.wb+tag] = noneValue, 0
@@ -221,4 +218,56 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 		stk.r[fr.rb+ref], stk.w[fr.wb+tag] = v, 0
 	}
 	return nil
+}
+
+// scalarKeyLookup looks key temporary t up in mp straight from its register
+// when t holds a scalar, which hashes structurally and calls nothing: an Int
+// of any size, a Float, a Bool, a Byte or a String is read without boxing
+// (rt.MapLookupInt, a big Int's shadow as it is), and a reference that is a
+// scalar as it is. done is false for any other key, which the intrinsic
+// looks up.
+func (m *Machine) scalarKeyLookup(fr *frame, mp vmap, t ir.Temp) (v any, found, done bool) {
+	c, stk := fr.c, fr.stk
+	l := c.locs[t]
+	switch l.bank() {
+	case bankW:
+		i := fr.wb + l.reg()
+		w := stk.w[i]
+		switch c.types[t].Kind() {
+		case ir.KindInt:
+			if w == rt.BigWord {
+				if big := stk.b[i]; big != nil {
+					v, found = mapLookup(nil, mp, big)
+					return v, found, true
+				}
+			}
+			v, found = rt.MapLookupInt(mp, int64(w))
+			return v, found, true
+		case ir.KindFloat:
+			v, found = rt.MapLookupFloat(mp, math.Float64frombits(w))
+			return v, found, true
+		case ir.KindBool:
+			// A Bool and a Byte box without allocating.
+			v, found = mapLookup(nil, mp, w != 0)
+			return v, found, true
+		case ir.KindByte:
+			v, found = mapLookup(nil, mp, rt.Byte(w))
+			return v, found, true
+		}
+	case bankS:
+		if c.types[t].Kind() == ir.KindString {
+			v, found = rt.MapLookupString(mp, stk.s[fr.sb+l.reg()])
+			return v, found, true
+		}
+	case bankR:
+		if c.packed != nil && c.packed[t].kind != packNone {
+			return nil, false, false
+		}
+		key := stk.r[fr.rb+l.reg()]
+		if key != nil && m.keysOver(nil, key) == nil {
+			v, found = mapLookup(nil, mp, key)
+			return v, found, true
+		}
+	}
+	return nil, false, false
 }

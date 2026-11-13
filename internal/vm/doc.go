@@ -141,8 +141,10 @@
 //     tag in a word register, and the tests and the read are `opTagIs` and
 //     `opProjM` over them, so a hit allocates no Some. The fast path reads
 //     the vector and index, or the map and a scalar key, from their
-//     registers; any other operand runs the intrinsic and takes its record
-//     apart.
+//     registers: an Int key of any size, a Float or a String is hashed and
+//     compared where it sits (rt.MapLookupInt, MapLookupString; a big Int's
+//     shadow is already a value), so no lookup boxes its key. Any other
+//     operand runs the intrinsic and takes its record apart.
 //   - A tuple component read `t.0` is `opProjS`, the slot read straight into
 //     the destination's register. A tuple the function builds and only reads
 //     components of (`case (a, b)`, `(x, y) = (b, a)`) is split

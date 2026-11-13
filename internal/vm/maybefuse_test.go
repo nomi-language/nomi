@@ -51,6 +51,44 @@ fn main()
     down(%d, [(0, 1000), (1, 2000), (2, 3000)] |> Iter.to_map()) |> io.print()
 end
 `},
+		{"Map.get, keys past 255", `import std::io
+
+fn down(n: Int, m: Map<Int, Int>) -> Int
+    if n < 1 then
+        0
+    else
+        x = case Map.get(m, 1000 + n %% 4)
+            Some(x) -> x
+            None -> 0
+        end
+        down(n - 1, m) + x
+    end
+end
+
+fn main()
+    down(%d, [(1000, 1000), (1001, 2000), (1002, 3000)] |> Iter.to_map()) |> io.print()
+end
+`},
+		{"Map.get, String keys", `import std::io
+
+fn down(n: Int, m: Map<String, Int>, keys: Vector<String>) -> Int
+    if n < 1 then
+        0
+    else
+        k = Vector.get(keys, n %% 4)!
+        x = case Map.get(m, k)
+            Some(x) -> x
+            None -> 0
+        end
+        down(n - 1, m, keys) + x
+    end
+end
+
+fn main()
+    keys = Vector["zero", "one", "two", "three"]
+    down(%d, [("zero", 1000), ("one", 2000), ("two", 3000)] |> Iter.to_map(), keys) |> io.print()
+end
+`},
 		{"?", `import std::io
 
 fn get(v: Vector<Int>, i: Int) -> Maybe<Int>
@@ -98,7 +136,7 @@ func TestMaybeFuse_AMatchedLookupCompilesToRegisters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"at", "name", "plus", "twice"} {
+	for _, name := range []string{"at", "name", "plus", "twice", "scalars"} {
 		listing, err := p.Disassemble(name)
 		if err != nil {
 			t.Fatal(err)
@@ -147,6 +185,10 @@ one three hundred ? ?
 Some(30) Some(50) None None
 Some(20) None 7
 one/oneone none/N
+big zero 2
+min two and a half 1
+70k - -1
+- zero -1
 `
 	if out.String() != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
@@ -225,6 +267,22 @@ fn plus(v: Vector<Int>, i: Int) -> Maybe<Int>
     Some(x + y)
 end
 
+fn scalars(ints: Map<Int, String>, floats: Map<Float, String>, words: Map<String, Int>, k: Int, f: Float, w: String) -> String
+    i = case Map.get(ints, k)
+        Some(s) -> s
+        None -> "-"
+    end
+    x = case Map.get(floats, f)
+        Some(s) -> s
+        None -> "-"
+    end
+    n = case Map.get(words, w)
+        Some(n) -> n
+        None -> -1
+    end
+    "${i} ${x} ${n}"
+end
+
 fn kept(v: Vector<Int>, i: Int) -> Maybe<Int>
     Vector.get(v, i)
 end
@@ -253,5 +311,12 @@ fn main()
     io.print("${plus(v, 0)} ${plus(v, 1)} ${plus(v, 2)} ${plus(v, 5)}")
     io.print("${kept(v, 1)} ${kept(v, 9)} ${Maybe.with_default(Vector.get(v, 9), 7)}")
     io.print("${twice(m, 1)} ${twice(m, 5)}")
+    ints: Map<Int, String> = [(big, "big"), (-9223372036854775808, "min"), (70000, "70k")] |> Iter.to_map()
+    floats: Map<Float, String> = [(0.0, "zero"), (2.5, "two and a half")] |> Iter.to_map()
+    words: Map<String, Int> = [("a", 1), ("bb", 2)] |> Iter.to_map()
+    io.print(scalars(ints, floats, words, big, -0.0, "bb"))
+    io.print(scalars(ints, floats, words, -9223372036854775808, 2.5, "a"))
+    io.print(scalars(ints, floats, words, 70000, 1.0, "c"))
+    io.print(scalars(ints, floats, words, big + 1, 0.0, ""))
 end
 `
