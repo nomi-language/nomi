@@ -279,6 +279,11 @@ func (bl *irScalarBuilder) viewAs(at ast.Node, src ir.Temp, sk kind, vs viewSour
 		if own != elem && !bl.erasesUnboxed(elem, own) {
 			return converted()
 		}
+		if own == kindInt {
+			// std's Int `compare`, `next` and `steps_between` are the
+			// consumer's own (rt.IntRangeSeq).
+			return view(ir.IterOverIntRange, src), true
+		}
 		ops, ok := bl.rangeView(at, src, own)
 		if !ok {
 			return ir.NoTemp, false

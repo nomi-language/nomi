@@ -303,6 +303,10 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 	}
 	switch vs.dom {
 	case analysis.IterViewRange:
+		if elem == kindInt {
+			src = appendOp(t.Args[0], ir.IterView, ir.IterOverIntRange, seqKindIn(bl.g, elem), src)
+			break
+		}
 		view, ok := bl.rangeView(t, src, elem)
 		if !ok {
 			return no()

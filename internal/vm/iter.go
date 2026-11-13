@@ -95,6 +95,16 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if n.Over() == ir.IterOverRange {
 			return m.rangeView(fr, n, src)
 		}
+		if n.Over() == ir.IterOverIntRange {
+			r, err := rangeBacking(src)
+			if err != nil {
+				return err
+			}
+			seq := rt.IntRangeSeq(r)
+			seq.Src = src
+			fr.write(n.Dst(), seq)
+			return nil
+		}
 		if n.Over() == ir.IterOverUserImpl {
 			return m.userView(fr, n, src)
 		}
