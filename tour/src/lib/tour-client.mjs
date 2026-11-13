@@ -713,8 +713,8 @@ function modalDialog() {
     if (ev.target === dialog && downOnBackdrop) dialog.close();
     downOnBackdrop = false;
   });
-  // Esc closes an open file menu first, then the view.
-  // An editor's first Esc readies Tab to leave it instead (tabKeys).
+  // Esc closes an open file menu first, then the view. From inside an
+  // editor, the first Esc leaves the editor instead (tabKeys).
   dialog.addEventListener("cancel", (ev) => {
     if (escapeClaimed || modal.current?.widget.closeFileMenu?.()) ev.preventDefault();
   });
@@ -1643,18 +1643,46 @@ function showAnchoredTooltip(html, anchor) {
 }
 
 // --- Tab in an editor ---
-// Tab indents in an editor, so it cannot also move focus. As in CodeMirror,
-// Esc and then Tab (or Shift+Tab) leaves the editor; any other key indents
-// again. In the large view a second Esc closes it, as Esc does from any
+// Tab indents in an editor, so it cannot also move focus. Esc leaves the
+// editor: focus moves to the editor's frame, from where Tab and Shift+Tab
+// carry on as anywhere else (a keyboard user is never trapped). In the
+// large view a second Esc, from the frame, closes it, as Esc does from any
 // other control there. Each widget has one hint, which describes its
 // editors to a screen reader and shows while one of them has focus.
-const TAB_HINT = "Tab indents. Esc then Tab leaves the editor. Shift+Alt+F formats.";
-const TAB_HINT_LEAVING = "Tab now moves focus out of the editor.";
-const TAB_HINT_LEAVING_MODAL = "Tab now moves focus out of the editor. Esc closes the large view.";
+const TAB_HINT = "Tab indents. Esc leaves the editor. Shift+Alt+F formats.";
 let tabHintCount = 0;
 // escapeClaimed is set while an editor's Esc keydown is dispatched, so the
-// large view's cancel, which that Esc would fire, leaves the view open.
+// large view's cancel, which that Esc would fire, leaves the view open: the
+// first Esc leaves the editor, the next closes the view.
 let escapeClaimed = false;
+
+// leaveEditor moves focus from ta to its editor's frame, which takes focus
+// only this way (tabindex -1) and names the example for a screen reader.
+// Until focus leaves the example, its editors drop out of the Tab order, so
+// Tab from the frame passes the example's buttons and goes on to the page
+// rather than back into the code; a click still puts the cursor in one.
+function leaveEditor(ta) {
+  const frame = ta.closest(".nomi-main");
+  if (!frame) {
+    ta.blur();
+    return;
+  }
+  if (!frame.hasAttribute("tabindex")) {
+    frame.tabIndex = -1;
+    frame.setAttribute("role", "group");
+    frame.setAttribute("aria-label", "Code example");
+  }
+  const example = ta.closest(".nomi-interactive") || frame;
+  const editors = [...example.querySelectorAll("textarea.nomi-src")];
+  for (const e of editors) e.tabIndex = -1;
+  const restore = (ev) => {
+    if (example.contains(ev.relatedTarget)) return;
+    for (const e of editors) e.removeAttribute("tabindex");
+    example.removeEventListener("focusout", restore);
+  };
+  example.addEventListener("focusout", restore);
+  frame.focus();
+}
 
 function tabHint(main) {
   // A span: the page's rule that spaces apart adjacent blocks in the
@@ -1668,36 +1696,23 @@ function tabHint(main) {
   return hint;
 }
 
-// tabKeys makes Tab indent ta, unless Esc came just before it, or ta is
-// read-only, when Tab moves focus as it does anywhere else.
+// tabKeys makes Tab indent ta, unless ta is read-only, when Tab moves focus
+// as it does anywhere else; Esc moves focus out of ta to its frame.
 function tabKeys(ta, hint) {
   ta.setAttribute("aria-describedby", hint.id);
-  let leaving = false;
-  const setLeaving = (on) => {
-    if (leaving === on) return;
-    leaving = on;
-    hint.classList.toggle("is-leaving", on);
-    hint.textContent = !on ? TAB_HINT : ta.closest(".is-modal") ? TAB_HINT_LEAVING_MODAL : TAB_HINT_LEAVING;
-  };
-  ta.addEventListener("blur", () => setLeaving(false));
   ta.addEventListener("keydown", (ev) => {
     if (ev.ctrlKey || ev.altKey || ev.metaKey || ev.isComposing) return;
     if (ev.key === "Shift") return;
     if (ta.readOnly) return;
-    if (ev.key === "Escape" && !leaving) {
+    if (ev.key === "Escape") {
       ev.preventDefault();
-      setLeaving(true);
+      leaveEditor(ta);
       escapeClaimed = true;
       setTimeout(() => {
         escapeClaimed = false;
       });
       return;
     }
-    if (ev.key === "Tab" && leaving) {
-      setLeaving(false);
-      return;
-    }
-    setLeaving(false);
     if (ev.key !== "Tab") return;
     ev.preventDefault();
     const s = ta.selectionStart, e = ta.selectionEnd;
