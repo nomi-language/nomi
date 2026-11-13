@@ -33,14 +33,6 @@ type typeOpGap struct {
 // same change.
 var knownTypeOpGaps = []typeOpGap{
 	{
-		name:   "a program type named as a std type with Display",
-		kind:   "should reject",
-		fix:    "the checker's Display conformance looks a type up by name, so a program's `type Name String` takes std/xml's `impl Display for Name` once std/xml is loaded (analysis)",
-		cells:  regexp.MustCompile(`^string distinct × args-first `),
-		detail: regexp.MustCompile(``),
-		src:    "import std::xml\n\ntype Name String\n\nfn main()\n    _ = xml.xml_namespace()\n    d: Display = Name(\"a\")\n    _ = d\nend\n",
-	},
-	{
 		name:   "Iter of tuples holding an interface into Iter of the interface",
 		kind:   "declines",
 		fix:    "irbuild's per-element adapter boxes a tuple holding an existential only where a Coercion recorded it (irboxed.go checkedErasures); an Iter view records none",

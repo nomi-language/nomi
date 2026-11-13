@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 734
-declared-cases 4102
+records 735
+declared-cases 4106
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2274,6 +2274,16 @@ T ok <root>/tests/11-interfaces-and-impls/missing_impls/missing_impls_test.nomi 
 T ok <root>/tests/11-interfaces-and-impls/missing_impls/missing_impls_test.nomi :: generic bound recursion reports missing element implementations
 T ok <root>/tests/11-interfaces-and-impls/missing_impls/missing_impls_test.nomi :: generic wrapper derive attributes missing impls to the instantiation field
 T test result: ok. 5 passed, 0 failed
+T
+C 11-interfaces-and-impls/missing_impls/same_named_std_type_test.nomi
+E 0
+N 4
+H fbceb24b682aae09251490ad5a70c82f25fd7336085a215ce09da3330ec5273f
+T ok <root>/tests/11-interfaces-and-impls/missing_impls/same_named_std_type_test.nomi :: a program's Name is not Display because std/xml's Name is
+T ok <root>/tests/11-interfaces-and-impls/missing_impls/same_named_std_type_test.nomi :: a program's Error is not Display because std/calendar's Error is
+T ok <root>/tests/11-interfaces-and-impls/missing_impls/same_named_std_type_test.nomi :: a program's Uuid is not ToJson because std/uuid's Uuid is
+T ok <root>/tests/11-interfaces-and-impls/missing_impls/same_named_std_type_test.nomi :: std/xml's own Name still conforms to Display
+T test result: ok. 4 passed, 0 failed
 T
 C 11-interfaces-and-impls/missing_impls/test_helpers.nomi
 E 1

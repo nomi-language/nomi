@@ -147,7 +147,7 @@ func (c *checker) hasEquatableImpl(t Type) bool {
 	if name == "" {
 		return false
 	}
-	return c.fa.HasImpl(name, "Equatable")
+	return c.hasOwnImpl(t, "Equatable")
 }
 
 // noEqualityWhat names the kind of value part is, for a diagnostic.

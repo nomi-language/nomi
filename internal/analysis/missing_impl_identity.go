@@ -34,6 +34,15 @@ import "github.com/nomi-language/nomi/internal/ast"
 // Identity goes where it is needed, keyed the same way the table it qualifies
 // is keyed, and nothing else changes shape. This is the sixth such index.
 //
+// # Where it is read
+//
+// The demand side reads it after the check (`unsuppliedRecordings`), and the
+// conformance questions the checker asks while checking read it too
+// (`suppliesReceiver`): the unifier's `interfaceImplemented`, through
+// `ImplTables.Receivers`, and `hasOwnImpl`. So `d: Display = Name("a")` for a
+// program's `type Name String` is a type mismatch even with std/xml, whose
+// own `Name` has `impl Display`, loaded.
+//
 // # Why an unknown origin ACCEPTS
 //
 // `OriginUnresolved` is the bottom of the identity lattice. A demand whose
@@ -233,6 +242,21 @@ func (idx *ProjectImplIndex) implSuppliedByIdentity(origin, typeName, iface stri
 		return false, false
 	}
 	return idx.ImplsByIdentity[ImplIdentityKey{Origin: origin, Type: typeName, Iface: iface}], true
+}
+
+// suppliesReceiver reports whether t, whose base name is name and which
+// some type of that name implements iface, implements it by its own
+// declaration. Where the index cannot judge the pair, or t has no origin,
+// the bare-name answer stands.
+func (idx *ProjectImplIndex) suppliesReceiver(t Type, name, iface string) bool {
+	origin, ok := nominalOrigin(t)
+	if !ok {
+		return true
+	}
+	if supplied, known := idx.implSuppliedByIdentity(origin, name, iface); known {
+		return supplied
+	}
+	return true
 }
 
 // unsuppliedRecordings keeps only the demands whose OWN declaration has no

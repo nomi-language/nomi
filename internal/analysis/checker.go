@@ -7466,7 +7466,7 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 	// declaration here to read an Origin off. It needs none — the operator
 	// interfaces are prelude-injected and therefore unshadowable
 	// (checkReservedTypeName), so the name has exactly one declaration.
-	if name == "" || !interfaceImplemented(name, opIface.Interface, OriginUnresolved, c.implsContext()) {
+	if name == "" || !interfaceImplemented(leftResolved, opIface.Interface, OriginUnresolved, c.implsContext()) {
 		return nil, false
 	}
 	rhsExpected, result, matched, ambiguous, chosen := c.selectOperatorImpl(opIface, leftResolved, right, expected)
@@ -11511,7 +11511,7 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 		return !implements
 	}
 	name := interfaceImplName(concrete)
-	if name == "" || !c.fa.HasImpl(name, iface.Name) {
+	if name == "" || !c.hasOwnImpl(concrete, iface.Name) {
 		return false
 	}
 	infos := lookupImplTypeArgSets(name, iface.Name, c.implTypeArgsContext())
@@ -14100,7 +14100,7 @@ func (c *checker) programJoinHint(have, next Type) string {
 			}
 			if len(iface.TypeParams) == 0 && c.unifyInto(iface, have, nil) == nil && c.unifyInto(iface, next, nil) == nil {
 				found = append(found, iface)
-			} else if len(iface.TypeParams) != 0 && interfaceImplemented(nextName, iface.Name, iface.Origin, c.implsContext()) {
+			} else if len(iface.TypeParams) != 0 && interfaceImplemented(resolveTypeVar(next), iface.Name, iface.Origin, c.implsContext()) {
 				// A generic interface both implement is a candidate too,
 				// and one whose arguments the hint would have to guess.
 				return ""
@@ -19948,7 +19948,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 	if origin, ok := nominalOrigin(valTy); ok {
 		recOrigin = origin
 	}
-	if !c.fa.HasImpl(name, ifaceName) || !c.implReceiverMatches(valTy, ifaceName) {
+	if !c.hasOwnImpl(valTy, ifaceName) || !c.implReceiverMatches(valTy, ifaceName) {
 		return false
 	}
 	c.fa.RecordManifest(name, ifaceName, Recording{Pos: recPos, Kind: recKind, TypeOrigin: recOrigin})

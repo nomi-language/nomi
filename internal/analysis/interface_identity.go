@@ -60,6 +60,11 @@ type ImplTables struct {
 	// Nil, or a missing entry, means the identity was not established — see
 	// the file comment.
 	IfaceOrigins map[string]map[string][]string
+	// Receivers is the project's impl index, whose ImplsByIdentity says
+	// which declaration of a receiver's name an impl is for: a program's
+	// `type Name String` does not take std/xml's `impl Display for Name`
+	// (missing_impl_identity.go). Nil leaves the bare-name answer.
+	Receivers *ProjectImplIndex
 }
 
 // implTablesFor pairs an impl table with the project-wide interface-origin
@@ -72,6 +77,7 @@ func implTablesFor(impls map[string]map[string]bool, idx *ProjectImplIndex) Impl
 	t := ImplTables{Impls: impls}
 	if idx != nil {
 		t.IfaceOrigins = idx.IfaceOriginByPair
+		t.Receivers = idx
 	}
 	return t
 }
