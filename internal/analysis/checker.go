@@ -4647,6 +4647,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		if lit := anonStructLitOf(n); lit != nil {
 			if anon, ok := resolveTypeVar(expected).(*AnonStructType); ok {
 				c.recordAnonLitFieldLabels(lit, anon)
+				c.recordAnonLitIterFields(lit, anon)
 			}
 		}
 		return ty
@@ -4874,9 +4875,13 @@ func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
 		}
 		return containsTypeVar(want) && c.unify(want, got, nil) == nil
 	}
+	// An entry that does not fit as written may still enter an interface
+	// K or V, as a plain map literal's entry does (checkMapLitExpecting):
+	// a List entering an `Iter<Int>` value, viewed through the IterView
+	// recordCoercions records for it.
 	for i, entry := range n.Entries {
 		kt := c.checkNodeExpecting(entry.Key, mt.Key)
-		if kt != nil && !fits(mt.Key, kt) {
+		if kt != nil && !fits(mt.Key, kt) && !c.litElemFits(mt.Key, kt, entry.Key) {
 			line, col := nodeLineCol(entry.Key)
 			c.addMismatch(line, col, mt.Key, kt, c.typef("map spread key type mismatch: expected %s, got %s", resolveTypeVar(mt.Key), kt))
 		}
@@ -4888,7 +4893,7 @@ func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
 			c.atUpdatePosition(entry.Value, resolveTypeVar(mt.Val), true)
 		}
 		vt := c.checkNodeExpecting(entry.Value, mt.Val)
-		if vt != nil && !fits(mt.Val, vt) {
+		if vt != nil && !fits(mt.Val, vt) && !c.litElemFits(mt.Val, vt, entry.Value) {
 			line, col := nodeLineCol(entry.Value)
 			err := TypeError{Line: line, Col: col, Message: c.typef("map spread value type mismatch: expected %s, got %s", resolveTypeVar(mt.Val), vt)}.
 				WithHint(c.mismatchHint(mt.Val, vt))
@@ -13818,8 +13823,11 @@ func (c *checker) checkDistinctDestructure(n *ast.DistinctDestructure) Type {
 		return TypeUnit
 	}
 
-	if !distinctTypeNameMatches(n.TypeName, dt.Name) {
-		c.addError(n.Line, n.Col, fmt.Sprintf("distinct type destructure expected %s, got %s", n.TypeName, dt.Name))
+	prefix := n.TypeNameExpr
+	if prefix == nil {
+		prefix = &ast.SimpleType{Name: n.TypeName, Line: n.Line, Col: n.Col}
+	}
+	if !c.patternNamesDistinct(prefix, dt, n.Line, n.Col) {
 		return TypeUnit
 	}
 
@@ -13887,12 +13895,6 @@ func (c *checker) checkSingleVariantDestructure(n *ast.DistinctDestructure, et *
 		}
 		c.noteDestructureBindings([]patternSite{{n.Binding.Name, Pos{Line: n.Binding.Line, Col: n.Binding.Col}}}, n.Value)
 	}
-}
-
-func distinctTypeNameMatches(patternName, actualName string) bool {
-	return patternName == actualName ||
-		strings.HasSuffix(actualName, "."+patternName) ||
-		strings.HasSuffix(patternName, "."+actualName)
 }
 
 func (c *checker) checkIf(n *ast.If, expected Type) Type {
@@ -16654,6 +16656,12 @@ func (c *checker) patternQualifierSymbolIsType(qt *ast.QualifiedType, sym *Symbo
 	case SymbolFunction:
 		e.Message = fmt.Sprintf("`%s` is a function, not a type", qt.Module)
 	case SymbolModule:
+		// `kinds.Pt(p)` over a distinct type names that type through its
+		// module, as `kinds.Items[a, b]` does; the distinct arm checks the
+		// name.
+		if _, isDistinct := resolveTypeVar(expectedTy).(*DistinctType); isDistinct {
+			return true
+		}
 		// `shapes.Dot` names no type: a variant is reached through its
 		// enum, `shapes.Shape.Dot`.
 		e.Message = fmt.Sprintf("`%s` is a module, not a type", qt.Module)
@@ -16877,12 +16885,8 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		// Handle distinct types matched with TypeName(binding) or bare TypeName.
 		if dt, ok := expectedTy.(*DistinctType); ok {
-			patternName := variantName
-			if _, ok := n.Variant.(*ast.QualifiedType); ok {
-				patternName = n.Variant.TypeString()
-			}
-			if !distinctTypeNameMatches(patternName, dt.Name) {
-				c.addError(n.Line, n.Col, fmt.Sprintf("distinct type pattern %s does not match type %s", patternName, dt.Name))
+			patternName := n.Variant.TypeString()
+			if !c.patternNamesDistinct(n.Variant, dt, n.Line, n.Col) {
 				return
 			}
 			// Opaque-types: destructuring an opaque distinct type from
@@ -17321,10 +17325,8 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		actualTy := expectedTy
 		if dt, ok := expectedTy.(*DistinctType); ok {
 			if _, isList := dt.Inner.(*ListType); isList {
-				if n.TypeName != nil && n.TypeName.TypeString() != dt.Name {
-					c.addError(n.Line, n.Col, fmt.Sprintf(
-						"list pattern prefix %s does not match scrutinee type %s",
-						n.TypeName.TypeString(), dt.Name))
+				if n.TypeName != nil {
+					c.patternNamesDistinct(n.TypeName, dt, n.Line, n.Col)
 				}
 				actualTy = distinctInnerOf(dt)
 			}
@@ -17400,10 +17402,8 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		if dt, ok := expectedTy.(*DistinctType); ok {
 			if _, isMap := dt.Inner.(*MapType); isMap {
-				if n.TypeName != nil && n.TypeName.TypeString() != dt.Name {
-					c.addError(n.Line, n.Col, fmt.Sprintf(
-						"map pattern prefix %s does not match scrutinee type %s",
-						n.TypeName.TypeString(), dt.Name))
+				if n.TypeName != nil {
+					c.patternNamesDistinct(n.TypeName, dt, n.Line, n.Col)
 				}
 				actualTy = distinctInnerOf(dt)
 			}
@@ -19894,6 +19894,29 @@ func (c *checker) literalFieldDef(f ast.StructFieldVal, ty Type) FieldDef {
 
 // anonStructLitOf returns node as a plain anonymous struct literal (no type
 // name, no spread), looking through parentheses, or nil.
+// recordAnonLitIterFields records, for each field of the anonymous literal
+// n whose field in expected is an `Iter<T>`, that the field's value was
+// checked against it: the source enters the field as a view
+// (recordCoercions records its IterView), as a struct field's value does.
+// A nested anonymous literal is walked against its field's record type.
+func (c *checker) recordAnonLitIterFields(n *ast.StructLit, expected *AnonStructType) {
+	for _, f := range n.Fields {
+		for i := range expected.Fields {
+			if expected.Fields[i].Name != f.Name {
+				continue
+			}
+			ft := resolveTypeVar(expected.Fields[i].Type)
+			if it, ok := ft.(*InterfaceType); ok && isStdIterType(it) {
+				c.fa.recordExpectedType(f.Value, ft)
+			} else if inner, ok := ft.(*AnonStructType); ok {
+				if lit := anonStructLitOf(f.Value); lit != nil {
+					c.recordAnonLitIterFields(lit, inner)
+				}
+			}
+		}
+	}
+}
+
 func anonStructLitOf(node ast.Node) *ast.StructLit {
 	for {
 		g, ok := node.(*ast.GroupedExpr)

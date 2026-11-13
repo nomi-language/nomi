@@ -938,9 +938,8 @@ func irCallOperandKind(k kind) bool { return k == kindUnit || irCallableValueKin
 // irValueDomainKind is the kind a lowered value may have: a call operand
 // (irCallOperandKind, which admits the empty literals `[]` and `{}` and
 // Infallible), or the diverged marker of a region every arm of which
-// leaves. No lowering answers a bare `None`'s tagBareNone: the checker
-// types every `None` it accepts, and the builder lowers it at that type.
-// The builder holds every kind to it where the kind enters a body (irbuild
+// leaves. A bare `None` is lowered at the type the checker gave it. The
+// builder holds every kind to it where the kind enters a body (irbuild
 // package doc, "Declines"). The one exception is a kind that mentions a
 // bound-free type parameter, which only that generic declaration's own
 // signature and shell hold (irMentionsTypeParam).

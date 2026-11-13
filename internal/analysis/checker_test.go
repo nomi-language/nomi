@@ -2420,7 +2420,7 @@ fn main()
   Tag(x) = id
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "expected Tag, got Id")
+	expectError(t, errs, "pattern names Tag, but the value is an Id")
 }
 
 func TestCheckDistinctDestructureNotDistinct(t *testing.T) {

@@ -135,6 +135,11 @@ type Machine struct {
 	// dbg is the debugger this machine reports to, or nil. A machine with
 	// one compiles its functions with statement hooks (debug.go).
 	dbg *Debugger
+	// prof samples the program's logical call stack, on a profiling
+	// machine (WithProfiler, profile.go).
+	prof *Profiler
+	// hooked says dbg or prof is set, so exec tests one field for both.
+	hooked bool
 	// countEntries says each function this machine compiles counts its
 	// entries (entries.go).
 	countEntries bool
@@ -1045,6 +1050,14 @@ func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error)
 
 // crossInto performs a crossing into Go: an intrinsic, or a bound adapter.
 func (m *Machine) crossInto(fr *frame, n *ir.Call, name string, args []any) (any, error) {
+	if m.prof != nil {
+		return m.profCross(fr, n, name, func() (any, error) { return m.crossOver(fr, n, name, args) })
+	}
+	return m.crossOver(fr, n, name, args)
+}
+
+// crossOver is crossInto's crossing itself.
+func (m *Machine) crossOver(fr *frame, n *ir.Call, name string, args []any) (any, error) {
 	if host := m.hosts[name]; host != nil {
 		return host(m.boundAt(fr, name), n.Pos(), args)
 	}

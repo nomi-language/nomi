@@ -2945,7 +2945,7 @@ end
   ``once 'a' has no type annotation and its value depends on its own type (a → b → a) — annotate it (`a: T = …`)``,
   at each.
 - **Where.** In a function body it is
-  `'once x' must appear at module top-level — function bodies use ordinary 'name = value' bindings`.
+  `'once x' must appear at file level or in an inherent impl block — function bodies use ordinary 'name = value' bindings`.
   In an `impl Iface for Type` block it is
   ``interface impl blocks hold only `fn` / `host fn` implementation items; write `once` as a file or inherent impl declaration``.
   It may not stand in a type body either.
@@ -5440,6 +5440,14 @@ end
 The call form takes one value. For a tuple distinct, `Pair(a)` binds the whole
 tuple to `a`, and `Pair(a, b)`, one pattern per element, takes the tuple apart
 with it.
+
+A distinct declared in another module is named in a pattern as it is in a
+literal, bare when imported or through its module: `kinds.Items[a, b]`,
+`kinds.Kvs{"a" => v}` and `kinds.Pair(a, b)` each take apart that module's
+type. The prefix names a type as an annotation does, and must be the value's
+type itself: another module's type of the same name is a different type
+(`pattern names other.Items, but the value is a kinds.Items`), and so is any
+other type (`pattern names kinds.Other, but the value is an Items`).
 
 ### List Destructuring
 

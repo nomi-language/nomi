@@ -275,7 +275,7 @@ func (k kind) packageNeutral() bool {
 		}
 		return true
 	}
-	// tagEmptyList, tagBareNone and tagEmptyMap answer FALSE here even though
+	// tagEmptyList and tagEmptyMap answer FALSE here even though
 	// each renders to a fixed rt type. They are UNTYPED literals whose type the
 	// checker solves from context and coerce discharges; a signature position is
 	// exactly where a type is declared rather than solved, so admitting one

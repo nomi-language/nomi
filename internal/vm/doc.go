@@ -229,4 +229,16 @@
 // frame on a view of the machine. internal/dap drives them for `nomi dap`.
 // TestExpectation_ADebugMachineRunsEveryProgramAsAPlainOneDoes
 // (internal/expectation) holds a debug machine's runs to a plain one's.
+//
+// # Profiling machines
+//
+// A machine opened WithProfiler (`nomi run --profile`, NOMI_PROFILE)
+// samples the program's logical call stack every millisecond (profile.go).
+// It needs no hooks compiled in: its fuel watches nothing and takes the
+// pending samples at the calls and backward branches every fuel already
+// burns at; an activation's return and a host call's return take theirs
+// too, and a callback started from Go links its stack to the frame that
+// started it. A machine that neither debugs nor profiles tests one
+// field (Machine.hooked) where a debug machine's paths branch off, so a
+// plain run pays nothing for either.
 package vm

@@ -354,6 +354,7 @@ func NewDebugger() *Debugger {
 // runs anything.
 func (m *Machine) WithDebugger(d *Debugger) *Machine {
 	m.dbg = d
+	m.hooked = d != nil || m.prof != nil
 	mods := make([]*ir.Module, 0, len(m.modules))
 	for mod := range m.modules {
 		mods = append(mods, mod)

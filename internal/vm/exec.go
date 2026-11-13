@@ -65,6 +65,11 @@ type regStack struct {
 	// thread is the debugger's record of the goroutine using this stack, on
 	// a debug machine. See debug.go.
 	thread *thread
+	// profParent is the frame that started this stack's first activation
+	// from Go, and profVia the host function it crossed through, on a
+	// profiling machine. See profile.go.
+	profParent *frame
+	profVia    string
 }
 
 // newFrame is the activation record for the next activation on s, with its
@@ -162,6 +167,7 @@ func putStack(s *regStack) {
 		fr.c, fr.fn, fr.runtime, fr.hostView, fr.hostViewOf = nil, nil, nil, nil, nil
 	}
 	s.rr, s.rty, s.nf, s.hw = nil, nil, 0, 0
+	s.profParent, s.profVia = nil, ""
 	if s.bigs {
 		clear(s.b)
 		clear(s.tb)
@@ -295,8 +301,11 @@ type frame struct {
 	// the standard library replaced this activation's function, or nil: a
 	// trap leaving the activation from the stdlib is reported at its line
 	// (stdlibfault.go), since the caller's line is gone with it, and a
-	// stopped case's stack shows it (caselimit.go).
-	stdEntry *site
+	// stopped case's stack shows it (caselimit.go). stdCaller is the
+	// program function that call was in, read only beside a stdEntry, which
+	// a profile shows under the stdlib function (profile.go).
+	stdEntry  *site
+	stdCaller *ir.Func
 }
 
 // read is temporary t's value, boxed out of its bank.
@@ -605,7 +614,7 @@ func (m *Machine) activateSlot(slot *fnSlot, args, caps []any, runtime *rt.Frame
 		return nil, callDepthExceeded{}
 	}
 	if m.fuel != nil {
-		if err := m.fuel.burn(); err != nil {
+		if err := m.fuel.burn(nil, -1); err != nil {
 			return nil, err
 		}
 	}
@@ -641,6 +650,8 @@ func (m *Machine) activateSlot(slot *fnSlot, args, caps []any, runtime *rt.Frame
 		stk.pop(fr)
 	case m.dbg != nil:
 		err = m.debugActivation(fr, pooled)
+	case m.prof != nil:
+		err = m.profActivation(fr, pooled)
 	default:
 		err = m.exec(fr)
 	}
@@ -658,8 +669,11 @@ func (m *Machine) activateSlot(slot *fnSlot, args, caps []any, runtime *rt.Frame
 // written, leaving its result as the stack's last return, and closes the
 // window.
 func (m *Machine) exec(fr *frame) error {
-	if m.dbg != nil {
-		return m.execDebug(fr, "")
+	if m.hooked {
+		if m.dbg != nil {
+			return m.execDebug(fr, "")
+		}
+		return m.execProfiled(fr)
 	}
 	var err error
 	if fr.c.guard {
@@ -670,6 +684,23 @@ func (m *Machine) exec(fr *frame) error {
 			err = m.execGuarded(fr)
 		}
 	}
+	fr.stk.pop(fr)
+	return err
+}
+
+// execProfiled is exec on a profiling machine: the ticks due as the
+// activation returns are its own (profile.go).
+func (m *Machine) execProfiled(fr *frame) error {
+	var err error
+	if fr.c.guard {
+		err = m.execGuarded(fr)
+	} else {
+		err = m.loop(fr, 0)
+		if err == errNeedsGuard {
+			err = m.execGuarded(fr)
+		}
+	}
+	m.profReturn(fr)
 	fr.stk.pop(fr)
 	return err
 }
@@ -745,7 +776,7 @@ func (m *Machine) finish(fr *frame, err error) error {
 // frame, after the caller's deferred calls run. See tail.go.
 func (m *Machine) transfer(fr *frame, next *tailTransfer) error {
 	if m.fuel != nil {
-		if err := m.fuel.burn(); err != nil {
+		if err := m.fuel.burn(fr, -1); err != nil {
 			return err
 		}
 	}
@@ -1314,7 +1345,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 
 		case opCall, opTail:
 			if m.fuel != nil {
-				if err = m.fuel.burn(); err != nil {
+				if err = m.fuel.burn(fr, pc); err != nil {
 					goto failed
 				}
 			}
@@ -1417,7 +1448,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			pc = int(code[pc+1])
 			if pc <= at {
 				if m.fuel != nil {
-					if err = m.fuel.burn(); err != nil {
+					if err = m.fuel.burn(fr, at); err != nil {
 						goto failed
 					}
 				}
@@ -1435,7 +1466,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			if pc <= at {
 				if m.fuel != nil {
-					if err = m.fuel.burn(); err != nil {
+					if err = m.fuel.burn(fr, at); err != nil {
 						goto failed
 					}
 				}
@@ -1519,7 +1550,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			if pc <= at {
 				if m.fuel != nil {
-					if err = m.fuel.burn(); err != nil {
+					if err = m.fuel.burn(fr, at); err != nil {
 						goto failed
 					}
 				}
@@ -1611,8 +1642,8 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			var v any
 			var herr error
 			switch {
-			case m.dbg != nil:
-				v, herr = m.debugCallHost(fr, h, args)
+			case m.hooked:
+				v, herr = m.hookedCallHost(fr, h, args)
 			case h.intr != nil:
 				v, herr = h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
 			default:

@@ -1020,8 +1020,10 @@ func (bl *irScalarBuilder) iterMaybeKind(elem kind) (kind, bool) {
 		// kindInvalid: propagates — preludeInstance answers kindInvalid for an element Maybe cannot be instantiated at, and the terminal declines.
 		shared = mk != kindInvalid
 	}
+	// elem is a lowered sequence's element, so callable or Unit, and Maybe
+	// carries any value of the domain (irRetainedPreludePayload).
 	if !shared || !irRetainedValueKind(mk) {
-		return kindInvalid, false
+		panic("irbuild: no retained Maybe over the element " + elem.nomi())
 	}
 	return mk, true
 }

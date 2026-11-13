@@ -170,10 +170,11 @@ in the second run of `RESULTS.md`:
 CD and DeltaBlue did not get faster: CD's vectors are short, and
 DeltaBlue's port keeps its graph in maps, not vectors. The second run was
 on a machine with a load average of about 9, so its smaller differences
-are noise. One cost went the other way: `Vector.set` on a 6-element vector
-is 880 ns on the trie against 435 ns for the copy
-(`benchmarks/probes/costs.nomi`), which Permute and Queens, with their
-6- to 16-element vectors, would show once the load is gone.
+are noise. A probe run under that load read `Vector.set` on a 6-element
+vector at 880 ns, which looked like a regression from the copy's 435 ns.
+It was the load: on a quiet machine, with rt allocating a vector of up to
+32 elements in one piece (b86cafaae), it is 283 to 307 ns over three runs
+of `benchmarks/probes/costs.nomi`, faster than the copy was.
 
 What follows is the profile from before the fix. `rt.VectorSet` and
 `rt.VectorPush` copied the whole backing `[]any`. Sieve at 10 inner iterations has 289% CPU
@@ -315,45 +316,36 @@ three are fixed on `next`, and the ports no longer work around them.
 
 ## A profiler for Nomi users
 
-**Recommendation: build it.** The VM-level profile is enough to find
-these hot spots, and step 4 above did not need anything more. But mapping
-`makeValue` back to `[x, ..front]` in `prefix_reversed`, or `vm.pair` back
-to `Iter.with_index`, took reading the VM's source; a Nomi user cannot do
-that, and the Lox, RealWorld and welovenoah ports each found their slow
-paths by timing by hand. A profile in Nomi's own terms (function, file and
-line) would have pointed at each one directly.
+`nomi run --profile` is built (`docs/tooling.md`, "Where the time goes:
+`--profile`"; `internal/vm/profile.go`). It reports time by Nomi function
+and by line, marks std functions and host functions such as `Map.get`, and
+with `--profile=<file>` writes a pprof file for `go tool pprof`'s graph and
+flame graph. A built executable takes `NOMI_PROFILE`.
 
-**Sketch: `nomi run --profile[=file]`, a sampling profiler in the VM.**
+How it works, and where it departs from the first sketch:
 
-- **Sampling.** A goroutine ticks every 1 ms (configurable) and sets an
-  atomic flag on the running machine. The loop checks the flag at each
-  call and each backward jump. The loop has no such check today, so this
-  adds a load and a predictable branch to every call; it should be measured
-  with the suite before it lands, and compiled out of a machine that is not
-  profiling if it shows.
-- **The stack.** When the flag is set, the VM records the current logical
-  call stack: each frame's `ir.Func` and the `ir.Pos` of the instruction
-  it is at. The debugger's logical call stack (`internal/vm/debug.go`)
-  already threads callbacks run from Go drivers (an `Iter.map` callback)
-  back to the frame that called the driver; the profiler reuses it, so an
-  `Iter.reduce` lambda appears under the function that called
-  `Iter.reduce`. A host function (`Map.get`, `Vector.set`) is a leaf frame
-  named after its std declaration. GC time is charged as a pseudo-frame
-  `[gc]`, from `runtime/metrics`' GC CPU time over the run, so a program
-  that allocates heavily is told so.
-- **Output.** A table on stderr when the program exits, by self time and by
-  cumulative time, one row per Nomi function with `file:line`, and with
-  `=file` a `profile.proto` that `go tool pprof` and its flame graph read
-  (written with a small encoder in `internal/`, since the format is a
-  handful of protobuf messages and `rt`'s dependency allowlist does not
-  apply there). Built executables honour `NOMI_PROFILE=<file>` the same
-  way they honour `NOMI_CPUPROFILE`.
-- **Not taken.** pprof labels per Nomi call (`pprof.Do`) cost an
-  allocation and a goroutine label swap per call, more than the 35 ns call
-  they would measure. Timing every call at entry and exit doubles a call's
-  cost and skews the profile toward small functions. Call counts alone
-  rank functions by how often they run, not how long they take.
-- **Size.** The sampler, the stack walk over the existing logical stack,
-  the aggregation map and the two writers: a few hundred lines in
-  `internal/vm` and `cmd/nomi`, with a test that profiles a program with a
-  known hot function and checks that it leads the table.
+- **No new check in the loop.** A profiling machine gets a fuel that
+  watches nothing, so the samples are taken at the calls and backward
+  branches every fuel already burns at, plus at each activation's return
+  and each host call's return. A machine that is not profiling has no fuel
+  and tests one field (`Machine.hooked`) where a debug machine's paths
+  already branched. Against `next` without the profiler, plain runs of
+  mandelbrot, n-body, List and fib are within 0.4% (alternating runs,
+  medians of 12). A profiled run is 3 to 7% slower, plus about 4 ms to
+  start the sampler and print the table.
+- **Ticks, not a flag.** A timer adds a tick each millisecond and the next
+  safe point takes them all, so a host call that runs for 50 ms is charged
+  50 ms when it returns.
+- **The logical stack without the debugger.** A bytecode call runs on its
+  caller's register stack, so the callers are the frames below. A callback
+  run from Go gets a stack of its own, which a profiling machine links to
+  the frame that started it. A tail call from the program into std keeps
+  the program's function under the std one, so a function ending in a
+  pipeline still shows. A caller is shown by its function, not its line,
+  since a plain machine does not save a caller's pc.
+- **The collector** is reported as its CPU total from `runtime/metrics`,
+  since it runs beside the program.
+
+Its first profile of fannkuch-redux puts 53% of the time in
+`prefix_reversed`, 7.5% in `List.concat` and 3% in `Vector.set`, which the
+Go profile above only showed as `makeValue`, `rt.ConsCell` and `crossInto`.

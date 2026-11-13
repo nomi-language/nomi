@@ -24,6 +24,11 @@ import "strings"
 //	Vector.concat       O(len b)      b's elements appended a tail at a time.
 //	VectorOf, iteration O(n)          built and walked a leaf at a time.
 //
+// An update allocates as few objects as it can: a new tail is an array in the
+// same object as the new trie header (vecAllocTail), and a copied leaf or full
+// branch holds its array inline. A set or push on a vector of up to 32
+// elements is one allocation; TestVectorAllocations pins the counts.
+//
 // A window that does not reach the trie's end (a slice that dropped trailing
 // elements) takes a push as a set of the trie's element just past the window,
 // as Clojure's subvec does. A window whose dropped prefix outgrows it (off >=
@@ -109,10 +114,17 @@ func (t *vecTrie[T]) get(i int) T {
 // push is t with x appended.
 func (t *vecTrie[T]) push(x T) *vecTrie[T] {
 	if t == nil || t.cnt == 0 {
-		return &vecTrie[T]{cnt: 1, shift: vecBits, tail: []T{x}}
+		h, tail := vecAllocTail[T](1)
+		tail[0] = x
+		h.cnt, h.shift = 1, vecBits
+		return h
 	}
-	if len(t.tail) < vecWidth {
-		return &vecTrie[T]{cnt: t.cnt + 1, shift: t.shift, root: t.root, tail: vecAppendCopy(t.tail, x)}
+	if n := len(t.tail); n < vecWidth {
+		h, tail := vecAllocTail[T](n + 1)
+		vecCountCopy(copy(tail, t.tail))
+		tail[n] = x
+		h.cnt, h.shift, h.root = t.cnt+1, t.shift, t.root
+		return h
 	}
 	// The tail is full: it becomes a leaf of the trie, unchanged and shared,
 	// and x starts the next tail.
@@ -126,7 +138,10 @@ func (t *vecTrie[T]) push(x T) *vecTrie[T] {
 	} else {
 		root = vecPushLeaf(t.cnt, shift, t.root, leaf)
 	}
-	return &vecTrie[T]{cnt: t.cnt + 1, shift: shift, root: root, tail: []T{x}}
+	h, tail := vecAllocTail[T](1)
+	tail[0] = x
+	h.cnt, h.shift, h.root = t.cnt+1, shift, root
+	return h
 }
 
 // vecPushLeaf copies the path from node (at level) down to where the leaf
@@ -137,7 +152,7 @@ func vecPushLeaf[T any](cnt int, level uint, node *vecNode[T], leaf *vecNode[T])
 	if node != nil {
 		kids = node.kids
 	}
-	out := make([]*vecNode[T], max(len(kids), sub+1))
+	node, out := vecAllocBranch[T](max(len(kids), sub+1))
 	vecCountCopy(copy(out, kids))
 	switch {
 	case level == vecBits:
@@ -147,7 +162,7 @@ func vecPushLeaf[T any](cnt int, level uint, node *vecNode[T], leaf *vecNode[T])
 	default:
 		out[sub] = vecPath(level-vecBits, leaf)
 	}
-	return vecNewNode(out, nil)
+	return node
 }
 
 // vecPath is a chain of single-child branches from level down to leaf.
@@ -161,26 +176,27 @@ func vecPath[T any](level uint, leaf *vecNode[T]) *vecNode[T] {
 // set is t with the element at i (in range) replaced by x.
 func (t *vecTrie[T]) set(i int, x T) *vecTrie[T] {
 	if off := vecTailOff(t.cnt); i >= off {
-		tail := make([]T, len(t.tail))
+		h, tail := vecAllocTail[T](len(t.tail))
 		vecCountCopy(copy(tail, t.tail))
 		tail[i-off] = x
-		return &vecTrie[T]{cnt: t.cnt, shift: t.shift, root: t.root, tail: tail}
+		h.cnt, h.shift, h.root = t.cnt, t.shift, t.root
+		return h
 	}
 	return &vecTrie[T]{cnt: t.cnt, shift: t.shift, root: vecSetIn(t.shift, t.root, i, x), tail: t.tail}
 }
 
 func vecSetIn[T any](level uint, node *vecNode[T], i int, x T) *vecNode[T] {
 	if level == 0 {
-		leaf := make([]T, len(node.leaf))
-		vecCountCopy(copy(leaf, node.leaf))
-		leaf[i&vecMask] = x
-		return vecNewNode(nil, leaf)
+		out := vecAllocLeaf[T]()
+		vecCountCopy(copy(out.leaf, node.leaf))
+		out.leaf[i&vecMask] = x
+		return out
 	}
 	sub := (i >> level) & vecMask
-	kids := make([]*vecNode[T], len(node.kids))
+	out, kids := vecAllocBranch[T](len(node.kids))
 	vecCountCopy(copy(kids, node.kids))
 	kids[sub] = vecSetIn(level-vecBits, node.kids[sub], i, x)
-	return vecNewNode(kids, nil)
+	return out
 }
 
 // appendAll is t with xs appended, a tail at a time: each step copies at most
@@ -193,10 +209,11 @@ func (t *vecTrie[T]) appendAll(xs []T) *vecTrie[T] {
 			continue
 		}
 		k := min(vecWidth-len(t.tail), len(xs))
-		tail := make([]T, len(t.tail)+k)
+		h, tail := vecAllocTail[T](len(t.tail) + k)
 		vecCountCopy(copy(tail, t.tail))
 		vecCountCopy(copy(tail[len(t.tail):], xs[:k]))
-		t, xs = &vecTrie[T]{cnt: t.cnt + k, shift: t.shift, root: t.root, tail: tail}, xs[k:]
+		h.cnt, h.shift, h.root = t.cnt+k, t.shift, t.root
+		t, xs = h, xs[k:]
 	}
 	return t
 }
@@ -236,11 +253,109 @@ func vecNewNode[T any](kids []*vecNode[T], leaf []T) *vecNode[T] {
 	return &vecNode[T]{kids: kids, leaf: leaf}
 }
 
-func vecAppendCopy[T any](xs []T, x T) []T {
-	out := make([]T, len(xs)+1)
-	vecCountCopy(copy(out, xs))
-	out[len(xs)] = x
-	return out
+// vecAllocTail is a trie header and its tail of n (1 to 32) elements in one
+// allocation: the tail is an array in the same object as the header, so a
+// set or push on a vector that fits in its tail allocates once. The array's
+// length is the smallest of a few sizes that holds n, so a 6-element tail
+// does not carry 32 slots. The caller fills the tail and the header's other
+// fields.
+func vecAllocTail[T any](n int) (*vecTrie[T], []T) {
+	switch {
+	case n <= 1:
+		b := new(struct {
+			h vecTrie[T]
+			a [1]T
+		})
+		b.h.tail = b.a[:n:n]
+		return &b.h, b.h.tail
+	case n <= 2:
+		b := new(struct {
+			h vecTrie[T]
+			a [2]T
+		})
+		b.h.tail = b.a[:n:n]
+		return &b.h, b.h.tail
+	case n <= 4:
+		b := new(struct {
+			h vecTrie[T]
+			a [4]T
+		})
+		b.h.tail = b.a[:n:n]
+		return &b.h, b.h.tail
+	case n <= 6:
+		b := new(struct {
+			h vecTrie[T]
+			a [6]T
+		})
+		b.h.tail = b.a[:n:n]
+		return &b.h, b.h.tail
+	case n <= 8:
+		b := new(struct {
+			h vecTrie[T]
+			a [8]T
+		})
+		b.h.tail = b.a[:n:n]
+		return &b.h, b.h.tail
+	case n <= 12:
+		b := new(struct {
+			h vecTrie[T]
+			a [12]T
+		})
+		b.h.tail = b.a[:n:n]
+		return &b.h, b.h.tail
+	case n <= 16:
+		b := new(struct {
+			h vecTrie[T]
+			a [16]T
+		})
+		b.h.tail = b.a[:n:n]
+		return &b.h, b.h.tail
+	case n <= 24:
+		b := new(struct {
+			h vecTrie[T]
+			a [24]T
+		})
+		b.h.tail = b.a[:n:n]
+		return &b.h, b.h.tail
+	default:
+		b := new(struct {
+			h vecTrie[T]
+			a [vecWidth]T
+		})
+		b.h.tail = b.a[:n:n]
+		return &b.h, b.h.tail
+	}
+}
+
+// vecAllocLeaf is a leaf node and its 32 elements in one allocation, for the
+// caller to fill.
+func vecAllocLeaf[T any]() *vecNode[T] {
+	vecCountNode()
+	b := new(struct {
+		n vecNode[T]
+		a [vecWidth]T
+	})
+	b.n.leaf = b.a[:]
+	return &b.n
+}
+
+// vecAllocBranch is a branch node and its n (1 to 32) child slots in one
+// allocation, for the caller to fill. Only a full branch carries its array
+// inline: a branch of fewer children, a root or the end of the trie, takes
+// its slots as a separate exact slice rather than 32 slots it mostly leaves
+// empty.
+func vecAllocBranch[T any](n int) (*vecNode[T], []*vecNode[T]) {
+	vecCountNode()
+	if n == vecWidth {
+		b := new(struct {
+			n vecNode[T]
+			a [vecWidth]*vecNode[T]
+		})
+		b.n.kids = b.a[:]
+		return &b.n, b.n.kids
+	}
+	kids := make([]*vecNode[T], n)
+	return &vecNode[T]{kids: kids}, kids
 }
 
 // --- construction -----------------------------------------------------------
@@ -250,6 +365,12 @@ func vecAppendCopy[T any](xs []T, x T) []T {
 func VectorOf[T any](elems []T) Vector[T] {
 	if len(elems) == 0 {
 		return Vector[T]{}
+	}
+	if len(elems) <= vecWidth {
+		h, tail := vecAllocTail[T](len(elems))
+		copy(tail, elems)
+		h.cnt, h.shift = len(elems), vecBits
+		return Vector[T]{t: h, n: len(elems)}
 	}
 	copied := make([]T, len(elems))
 	copy(copied, elems)

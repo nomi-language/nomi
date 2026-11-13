@@ -142,8 +142,10 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 		v, k = p.v, p.k
 		// The tail's elements are any values with a stored type, as the
 		// heads' are (a list of Iters, of functions, of structs).
-		if !(irRetainedListKind(k) || irListTransportKind(k) || bl.g.irSpreadTailKind(k)) {
-			return no()
+		// A List made of a lowered tail's elements, each held, so each has
+		// a stored type.
+		if !bl.g.irSpreadTailKind(k) {
+			panic("irbuild: a list spread tail of " + k.nomi() + ", whose elements have no stored type")
 		}
 		rest, restKind = v, k
 		if k.tag == tagList {
