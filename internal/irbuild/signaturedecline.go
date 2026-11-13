@@ -76,6 +76,7 @@ func (bl *irScalarBuilder) calleeSignatureDecline(n ast.Node, reason string) *Si
 func (g *gen) signatureDecline(sig *fnSig) *SignatureDecline {
 	fd := sig.decl
 	sd := &SignatureDecline{Fn: fd.Name, Path: g.filePath()}
+	// kindInvalid: reports — a kindless parameter or result is the refusal this function locates and names, at its annotation.
 	refused := func(k kind) bool { return k == kindInvalid || !irSigDomainKind(sig, k) }
 	if sig.genericWhy == "" && len(fd.Decorators) == 0 && fd.Body != nil {
 		for i, p := range fd.Params {
