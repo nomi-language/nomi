@@ -27,7 +27,7 @@ func TestUuidLiteral_IsTheParsedUuid(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if want := "6ba7b810-9dad-11d1-80b4-00c04fd430c8\nUuid`00000000-0000-0000-0000-000000000000`\nTrue\n"; out.String() != want {
+	if want := "6ba7b810-9dad-11d1-80b4-00c04fd430c8\nUuid\"00000000-0000-0000-0000-000000000000\"\nTrue\n"; out.String() != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}
 }

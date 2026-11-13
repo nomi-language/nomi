@@ -41,7 +41,7 @@ fn main()
 end
 `
 	irRunSource(t, src, `Url{scheme: "https", user: None, host: "e.com", path: "/a", raw_path: None, query: None, fragment: None, raw_fragment: None, opaque_part: None, omit_host: False}
-Money{amount: 12.50d, currency: Currency`+"`EUR`"+`}
+Money{amount: 12.50d, currency: Currency"EUR"}
 Status(200)
 `+"[Get, Sqlite, Tls12, Toml(\"a = 1\")]"+`
 https://e.com/a

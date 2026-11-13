@@ -61,7 +61,7 @@ func TestReplVM_AStdUuidCarriesBetweenInputs(t *testing.T) {
 		"Comparable.compare(id, Uuid.nil())\n"+
 		"[id, Uuid.nil()] |> Iter.sort() |> Iter.to_list()\n"+
 		"\"${id}\"\n",
-		"True\nSome(1)\nGreater\n[Uuid`00000000-0000-0000-0000-000000000000`, Uuid`0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a`]\n"+
+		"True\nSome(1)\nGreater\n[Uuid\"00000000-0000-0000-0000-000000000000\", Uuid\"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a\"]\n"+
 			"\"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a\"\n")
 }
 

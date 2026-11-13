@@ -3521,7 +3521,7 @@ T
 C 15-app-and-defer/boot_called_in_test/server_test.nomi
 E 0
 N 5
-H e36171a4bfa7d9a55a0da4df2646e41fd49440faceb6350c16861994458cbe0c
+H 5e4dd4d00120f6e25b64967367c504e306d7474c0c98ecc28bd1a12bf072deb0
 T ok <root>/tests/15-app-and-defer/boot_called_in_test/server_test.nomi :: a boot that fails returns its Err
 T ok <root>/tests/15-app-and-defer/boot_called_in_test/server_test.nomi :: a boot that succeeds / returns the app
 T   test body ends
@@ -3529,8 +3529,8 @@ T   closed the files store
 T ok <root>/tests/15-app-and-defer/boot_called_in_test/server_test.nomi :: a boot that succeeds / starts work that ends with the test
 T   test body ends
 T   heartbeat started
-T   closed the files store
 T   heartbeat stopped
+T   closed the files store
 T ok <root>/tests/15-app-and-defer/boot_called_in_test/server_test.nomi :: a boot that succeeds / the next test starts with none of it
 T   the next test runs
 T ok <root>/tests/15-app-and-defer/boot_called_in_test/server_test.nomi :: outside a test, a call of boot is refused

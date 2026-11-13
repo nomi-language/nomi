@@ -87,7 +87,7 @@ end
 //! assert Display.to_string(Locale"pt-BR") == "pt-BR"
 //! assert Locale.parse("EN-us") == Ok(Locale"en-US")
 //! assert Locale"iw" == Locale"he"
-//! assert Debug.inspect(Locale"zh-Hant-HK") == "Locale`zh-Hant-HK`"
+//! assert Debug.inspect(Locale"zh-Hant-HK") == "Locale\"zh-Hant-HK\""
 //
 pub opaque type Locale String
 
@@ -371,13 +371,13 @@ impl Literal for Locale
     /// `Locale"pt-BR"` is the locale `Locale.parse` gives for its text. A
     /// literal without slots is checked when the program is checked, so a malformed tag
     /// is a compile error at the literal, worded by `Error`'s `Display`:
-    /// ``typed literal Locale`pt_BR` is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)``.
+    /// ``typed literal Locale"pt_BR" is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)``.
     ///
     /// In a program that lists its locales (`[i18n].locales` and
     /// `partial_locales`), a literal whose locale's fallback chain reaches
     /// none of them is a compile error too, since the program would never
     /// format in it: with `en` and `de` listed,
-    /// ``typed literal Locale`fr`: `fr` is not one of this program's locales (`en`, `de` in nomi.toml's [i18n]): add it there, or format in one of them``.
+    /// ``typed literal Locale"fr": `fr` is not one of this program's locales (`en`, `de` in nomi.toml's [i18n]): add it there, or format in one of them``.
     /// `Locale"de-CH"` is valid there, as is any literal in a program that
     /// lists no locales. A locale the program only compares or negotiates is
     /// parsed while it runs (`Locale.parse("fr")`), which no check refuses.
@@ -402,10 +402,10 @@ impl Display for Locale
 end
 
 impl Debug for Locale
-    /// The raw literal that builds the locale.
+    /// The typed literal that builds the locale.
     fn inspect(locale: Locale) -> String
         Locale(tag) = locale
-        "Locale`${tag}`"
+        String.to_typed_literal(tag, "Locale")
     end
 end
 

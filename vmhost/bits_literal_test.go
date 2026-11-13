@@ -27,7 +27,7 @@ func TestBitsLiteral_IsTheParsedPattern(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if want := "True\nSome(3)\nBits`110a_aaaa`\n"; out.String() != want {
+	if want := "True\nSome(3)\nBits\"110a_aaaa\"\n"; out.String() != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}
 }

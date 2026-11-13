@@ -172,13 +172,13 @@ field in a `DateFields` is an error.
 A file name, a log line or another program's input needs a date that is the
 same for every reader. A `DatePattern` spells out the exact layout, with
 `yyyy` for the year, `MM` for the month and `dd` for the day:
-`` Date.to_string_with(ships, DatePattern`yyyyMMdd`) `` is `20261020`, and
+`Date.to_string_with(ships, DatePattern"yyyyMMdd")` is `20261020`, and
 `Date.parse_with` reads such text back. A fixed pattern holds numbers only.
 A month's name belongs to a language, so the compiler refuses one in a
 pattern and points you to a skeleton:
 
 ```console
-error: typed literal DatePattern`dd MMM yyyy` is invalid: invalid format: `MMM` writes the month's name, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields`yMMMd`)
+error: typed literal DatePattern"dd MMM yyyy" is invalid: invalid format: `MMM` writes the month's name, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields"yMMMd")
 ```
 
 ## Durations and relative time
@@ -360,10 +360,10 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 2: Locale.parse("EN-us") = Ok(Locale`en-US`)
+dbg line 2: Locale.parse("EN-us") = Ok(Locale"en-US")
 dbg line 3: Locale.parse("pt_BR") = Err(Underscore{suggestion: "pt-BR"})
-dbg line 4: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
-dbg line 5: Locale.fallbacks(Locale"es-MX") = [Locale`es-MX`, Locale`es-419`, Locale`es`]
+dbg line 4: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale"pl-PL")
+dbg line 5: Locale.fallbacks(Locale"es-MX") = [Locale"es-MX", Locale"es-419", Locale"es"]
 -->
 
 `Locale.parse` fixes the capital letters, so `EN-us` becomes `en-US`.
@@ -380,7 +380,7 @@ The compiler checks a literal without slots, as
 explains. `Locale"pt_BR"` gives this error:
 
 ```console
-error: typed literal Locale`pt_BR` is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)
+error: typed literal Locale"pt_BR" is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)
 ```
 
 ### Picking the reader's locale
@@ -405,10 +405,10 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 8: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale`pt`
-dbg line 9: page_locale([Locale"de-AT"]) = Locale`de`
-dbg line 10: page_locale([Locale"ja", Locale"pl"]) = Locale`pl`
-dbg line 11: page_locale([Locale"ja"]) = Locale`en`
+dbg line 8: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale"pt"
+dbg line 9: page_locale([Locale"de-AT"]) = Locale"de"
+dbg line 10: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
+dbg line 11: page_locale([Locale"ja"]) = Locale"en"
 -->
 
 A reader from Brazil gets Portuguese, and a reader from Austria gets German.

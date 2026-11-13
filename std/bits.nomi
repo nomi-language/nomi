@@ -20,7 +20,7 @@
 //# `Int`; a `Byte` is `Byte.to_int(b)` first. The literal is
 //# checked when the program is checked, so a malformed one is a compile
 //# error at the literal, whose text is the `Error`'s: ``typed literal
-//# Bits`10x2` is invalid: `2` at index 3 is not a bit: ...``.
+//# Bits"10x2" is invalid: `2` at index 3 is not a bit: ...``.
 
 import
     bool.Bool.{self, False}
@@ -44,7 +44,7 @@ end
 //! utf8_lead = Bits"110a_aaaa"
 //! assert Bits.matches(utf8_lead, 0b1100_0011)
 //! assert Bits.field(utf8_lead, 0b1100_0011) == Some(3)
-//! assert Debug.inspect(utf8_lead) == "Bits`110a_aaaa`"
+//! assert Debug.inspect(utf8_lead) == "Bits\"110a_aaaa\""
 //
 pub opaque struct Bits
     text: String
@@ -216,9 +216,9 @@ impl Literal for Bits
 end
 
 impl Debug for Bits
-    /// The raw literal that builds the pattern, as written.
+    /// The typed literal that builds the pattern, as written.
     fn inspect(pattern: Bits) -> String
-        "Bits`${pattern.text}`"
+        String.to_typed_literal(pattern.text, "Bits")
     end
 end
 

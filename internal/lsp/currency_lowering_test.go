@@ -37,7 +37,7 @@ func TestLoweringDiagnostics_CustomCurrencies(t *testing.T) {
 	if lit.Range.Start != (protocol.Position{Line: 6, Character: 13}) {
 		t.Errorf("literal range %+v", lit.Range)
 	}
-	if !strings.HasPrefix(call.Message, "Currency.custom(\"PTS\", 0) makes a fixed currency: write Currency`PTS:0`") {
+	if !strings.HasPrefix(call.Message, "Currency.custom(\"PTS\", 0) makes a fixed currency: write Currency\"PTS:0\"") {
 		t.Errorf("call message = %q", call.Message)
 	}
 	if call.Code == nil || call.Code.Value != "custom-currency-call" || call.Severity == nil || *call.Severity != protocol.DiagnosticSeverityWarning {

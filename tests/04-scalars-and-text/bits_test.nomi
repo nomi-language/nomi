@@ -42,7 +42,7 @@ test "a pattern wider than 64 bits"
 end
 
 test "Debug writes the literal as written"
-    assert Debug.inspect(Bits"10xx_xxxx") == "Bits`10xx_xxxx`"
+    assert Debug.inspect(Bits"10xx_xxxx") == "Bits\"10xx_xxxx\""
 end
 
 test "parse reads text at run time"

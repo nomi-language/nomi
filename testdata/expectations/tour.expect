@@ -2333,20 +2333,20 @@ T
 C locales-and-formatting.md:L353
 E 0
 N 0
-H 0cf38b4ed6235a902f2fd6026dc7f9470433e20353ae27c619b1980514d5972c
-T dbg line 2: Locale.parse("EN-us") = Ok(Locale`en-US`)
+H 713a5e6f6dbc1c64b570c93bc90dd55810ad72b0de2a715bf6b7e52492451358
+T dbg line 2: Locale.parse("EN-us") = Ok(Locale"en-US")
 T dbg line 3: Locale.parse("pt_BR") = Err(Underscore{suggestion: "pt-BR"})
-T dbg line 4: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
-T dbg line 5: Locale.fallbacks(Locale"es-MX") = [Locale`es-MX`, Locale`es-419`, Locale`es`]
+T dbg line 4: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale"pl-PL")
+T dbg line 5: Locale.fallbacks(Locale"es-MX") = [Locale"es-MX", Locale"es-419", Locale"es"]
 T
 C locales-and-formatting.md:L392
 E 0
 N 0
-H 67365a5d73335ab6024c346b476092435cec6f8f09b483a4c31007dc0d438afa
-T dbg line 8: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale`pt`
-T dbg line 9: page_locale([Locale"de-AT"]) = Locale`de`
-T dbg line 10: page_locale([Locale"ja", Locale"pl"]) = Locale`pl`
-T dbg line 11: page_locale([Locale"ja"]) = Locale`en`
+H 81384e0b10ea4f40efed7e01f03e2002006d15b12cfbe2393767f851439d11ff
+T dbg line 8: page_locale([Locale"pt-BR", Locale"en-US"]) = Locale"pt"
+T dbg line 9: page_locale([Locale"de-AT"]) = Locale"de"
+T dbg line 10: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
+T dbg line 11: page_locale([Locale"ja"]) = Locale"en"
 T
 C locales-and-formatting.md:L428
 E 0
@@ -2455,10 +2455,10 @@ T
 C money.md:L17
 E 0
 N 0
-H 9a4fe6bff4084fac6f6004f1103da8b6bda90ca32bbd45c823c7d75c9848f019
+H 3fb37958933ea5bfd3652d25bb97f00a0c70656574f69e29ce573b2b79d8c52b
 T 19.99 USD
 T dbg line 10: price.amount = 19.99d
-T dbg line 11: price.currency = Currency`USD`
+T dbg line 11: price.currency = Currency"USD"
 T dbg line 15: Money{amount:, currency: Currency"USD"} == price = True
 T
 C money.md:L171
@@ -2496,10 +2496,10 @@ T
 C money.md:L342
 E 0
 N 0
-H 701718bf08bc64e0f66036427664bfb80643bd94f38b2d986c49d1447da01781
-T dbg line 8: Money.parse_in("$1,299.50", Locale"en-US", usd) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
-T dbg line 9: Money.parse_in("1299.50", Locale"en-US", usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
-T dbg line 10: Money.parse_in("€12.50", Locale"en-US", usd) = Err(WrongCurrency{expected: Currency`USD`, found: "€"})
+H 4ad64c80d833f7601bc4bd9dadbeca11e57c2908537819f19952e7c1dc908e03
+T dbg line 8: Money.parse_in("$1,299.50", Locale"en-US", usd) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
+T dbg line 9: Money.parse_in("1299.50", Locale"en-US", usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
+T dbg line 10: Money.parse_in("€12.50", Locale"en-US", usd) = Err(WrongCurrency{expected: Currency"USD", found: "€"})
 T
 C money.md:L70
 E 0

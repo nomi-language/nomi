@@ -52,7 +52,7 @@ func TestCurrencyLiteral_ListedIsAccepted(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if want := "Currency`PTS:0`\nCurrency`PTS:0`\nCurrency`BTC:8`\nCurrency`EUR`\n"; out.String() != want {
+	if want := "Currency\"PTS:0\"\nCurrency\"PTS:0\"\nCurrency\"BTC:8\"\nCurrency\"EUR\"\n"; out.String() != want {
 		t.Errorf("prints %q, want %q", out.String(), want)
 	}
 }
@@ -107,7 +107,7 @@ func TestCurrencyLiteral_NoListAndNoModule(t *testing.T) {
 		t.Fatalf("with no module: %v", err)
 	}
 	var out bytes.Buffer
-	if err := p.Run(context.Background(), &out, nil, false); err != nil || out.String() != "Currency`PTS:0`\n" {
+	if err := p.Run(context.Background(), &out, nil, false); err != nil || out.String() != "Currency\"PTS:0\"\n" {
 		t.Errorf("with no module prints %q (%v)", out.String(), err)
 	}
 }
@@ -127,7 +127,7 @@ func TestCurrency_RuntimeIsUnrestricted(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if want := "Ok(Currency`GEMS:3`)\nOk(Currency`PST:0`)\n"; out.String() != want {
+	if want := "Ok(Currency\"GEMS:3\")\nOk(Currency\"PST:0\")\n"; out.String() != want {
 		t.Errorf("prints %q, want %q", out.String(), want)
 	}
 	problems, err := CheckLowering(context.Background(), "main.nomi", src, WithVirtualManifest(mustManifest(t, pointsToml)))
@@ -150,7 +150,7 @@ func TestCurrencyCustomCall_LiteralArgumentsUnlistedIsACompileError(t *testing.T
 	if d.Message != want || d.Line != 7 || d.Col != 28 || d.Code != UnlistedCurrencyCode {
 		t.Errorf("diagnostic at %d:%d (%s): %q\nwant at 7:28: %q", d.Line, d.Col, d.Code, d.Message, want)
 	}
-	wantHints := []string{"did you mean `PTS:0`? nomi.toml lists it", "write Currency`PST:0`, which the compiler checks"}
+	wantHints := []string{"did you mean `PTS:0`? nomi.toml lists it", "write Currency\"PST:0\", which the compiler checks"}
 	if !slices.Equal(d.Hints, wantHints) {
 		t.Errorf("hints %q, want %q", d.Hints, wantHints)
 	}
@@ -187,7 +187,7 @@ func TestCurrencyCustomCall_LiteralArgumentsListedIsAHint(t *testing.T) {
 		if !errors.As(problems, &ds) || len(ds) != 1 {
 			t.Fatalf("%s: CheckLowering answers %v; want one hint", c.name, problems)
 		}
-		want := "Currency.custom(\"PTS\", 0) makes a fixed currency: write Currency`PTS:0`, which the compiler checks"
+		want := "Currency.custom(\"PTS\", 0) makes a fixed currency: write Currency\"PTS:0\", which the compiler checks"
 		if ds[0].Message != want || ds[0].Code != CustomCurrencyCallCode || ds[0].Line != 7 {
 			t.Errorf("%s: %d (%s) %q, want at line 7 %q", c.name, ds[0].Line, ds[0].Code, ds[0].Message, want)
 		}
@@ -263,7 +263,7 @@ func TestCurrencyLiteral_TheListIsPerModule(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if want := "Currency`PTS:0`\nCurrency`GEMS:2`\n"; out.String() != want {
+	if want := "Currency\"PTS:0\"\nCurrency\"GEMS:2\"\n"; out.String() != want {
 		t.Errorf("prints %q, want %q", out.String(), want)
 	}
 

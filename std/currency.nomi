@@ -26,14 +26,14 @@
 //# [`[money].custom_currencies`](/tooling/projects/#money) lists, code and
 //# digits; otherwise it is a compile error at the literal that suggests a
 //# listed entry with the same code or one edit away:
-//# ``typed literal Currency`PST:0`: `PST:0` is a custom currency this module
+//# ``typed literal Currency"PST:0": `PST:0` is a custom currency this module
 //# does not list: add it to [money].custom_currencies in nomi.toml``, with
 //# ``help: did you mean `PTS:0`? nomi.toml lists it``.
 //#
 //# A `Currency.custom("PTS", 0)` call whose code and digits are both literals
 //# is checked the same way, at the call, and its error's help names the
 //# literal form. The editor shows a warning at every such call that is no
-//# error, naming the literal (``write Currency`PTS:0`, which the compiler
+//# error, naming the literal (``write Currency"PTS:0", which the compiler
 //# checks``); `nomi check` prints none. A currency made from values while
 //# the program runs (`Currency.custom(code, digits)`, `Currency.parse`,
 //# `Money.parse_in`) is not checked, and a file in no module (a script, the
@@ -56,7 +56,7 @@ end
 /// A currency: an ISO 4217 code, or a custom code with its minor digits.
 /// `Display` gives the code; `Debug` gives the literal that builds it.
 //! assert Display.to_string(Currency"EUR") == "EUR"
-//! assert Debug.inspect(Currency"BTC:8") == "Currency`BTC:8`"
+//! assert Debug.inspect(Currency"BTC:8") == "Currency\"BTC:8\""
 //! assert Currency"PTS:0" == Currency"PTS:0"
 //! refute Currency"PTS:0" == Currency"PTS:2"
 //
@@ -86,11 +86,11 @@ impl Display for Error
     /// What is wrong, as a compile error at a `Currency"…"` literal shows
     /// it.
     //! assert Display.to_string(Error.IsoCode{code: "EUR"})
-    //!     == "`EUR` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency`EUR`"
+    //!     == "`EUR` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency\"EUR\""
     //!
     //! assert Display.to_string(
     //!     Error.NotIso{code: "BTC"}
-    //! ) == "`BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency`BTC:2`"
+    //! ) == "`BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency\"BTC:2\""
     //
     fn to_string(e: Error) -> String
         case e
@@ -98,10 +98,10 @@ impl Display for Error
                 "`${text}` is not a currency code: a code is 1 to 12 of A-Z and 0-9, starting with a letter"
 
             Error.IsoCode{code:} ->
-                "`${code}` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency`${code}`"
+                "`${code}` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency\"${code}\""
 
             Error.NotIso{code:} ->
-                "`${code}` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency`${code}:2`"
+                "`${code}` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency\"${code}:2\""
 
             Error.Digits{digits:} ->
                 "a currency has 0 to 18 minor digits, not ${digits}"
@@ -202,7 +202,7 @@ impl Literal for Currency
     /// custom currency of a code and its minor digits, as `Currency.parse`
     /// reads them. A literal without slots is checked when the program is checked, so
     /// a code CLDR does not list is a compile error at the literal:
-    /// ``typed literal Currency`BTC` is invalid: `BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency`BTC:2` ``.
+    /// ``typed literal Currency"BTC" is invalid: `BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency"BTC:2" ``.
     /// The literal checks a custom currency by `Currency.custom`'s rules, and
     /// in a module, against the custom currencies its `nomi.toml` lists.
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Currency, Error>
@@ -225,10 +225,10 @@ impl Display for Currency
 end
 
 impl Debug for Currency
-    /// The raw literal that builds the currency.
+    /// The typed literal that builds the currency.
     fn inspect(currency: Currency) -> String
         Currency(text) = currency
-        "Currency`${text}`"
+        String.to_typed_literal(text, "Currency")
     end
 end
 

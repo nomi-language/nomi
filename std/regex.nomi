@@ -174,25 +174,22 @@ impl Display for Regex<C>
     end
 end
 
-// Whether m occurs in text. Generic, so a program builds it after every std
-// module is lowered: std/strings and this file import each other, and this
-// file's bodies are lowered before String's own functions exist to call.
-fn occurs<M>(m: M, text: String) -> Bool where M: Matcher
-    M.is_contained_in(m, text)
+// The Regex literal of a pattern, its Display. Generic, so a program builds
+// it after every std module is lowered: std/strings and this file import
+// each other, and this file's bodies are lowered before String's own
+// functions exist to call.
+fn regex_literal<P>(pattern: P) -> String where P: Display
+    String.to_typed_literal(Display.to_string(pattern), "Regex")
 end
 
 impl Debug for Regex<C>
-    /// The typed literal that builds this regex: raw, unless the pattern holds
-    /// a backtick, which a raw literal cannot.
+    /// The typed literal that builds this regex, as `String.to_typed_literal`
+    /// writes it: in double quotes when the pattern needs no escape there,
+    /// and in backticks when it does, unless it holds a backtick.
+    //! assert Debug.inspect(Regex"a+") == "Regex\"a+\""
     //! assert Debug.inspect(Regex`\d+`) == "Regex`\\d+`"
     //! assert Debug.inspect(Regex.compile("a`b")?) == "Regex\"a`b\""
     fn inspect(re: Regex<C>) -> String
-        pattern = Regex.pattern(re)
-
-        if occurs("`", pattern) then
-            "Regex${Debug.inspect(pattern)}"
-        else
-            "Regex`${pattern}`"
-        end
+        regex_literal(re)
     end
 end
