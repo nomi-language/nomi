@@ -167,6 +167,66 @@ vectors per loop search and takes 44 s even at inner = 1. A
 bytes and a pointer the collector scans, where a `[]bool` would be 1 byte.
 The persistent vector on c64e429ac fixes the copying; the boxing stays.
 
+## Small lookups and small allocations
+
+The Lox interpreter's remaining cost on `next` with the persistent vector
+is per operation: `Map.get` on a small map, `Vector.get`, and an `Ok` and a
+tuple per evaluated expression. Each was profiled on its own: five million
+iterations of a tail-recursive loop whose step does one operation, against
+the same loop with an empty step (`benchmarks/probes/costs.nomi` has the
+same operations).
+
+| Operation, over the empty loop | Time | Allocations |
+|---|---:|---|
+| `Map.get` on 100 entries, matched | about 200 ns | 4: the argument slice, the boxed key, the `Some` record and its payload slice |
+| `Vector.get` on 100 entries, matched | about 160 ns | 4, as `Map.get` |
+| `Ok(i)` built in Nomi and matched | about 80 ns | 1: the variant record, its `Int` in the record's word bank |
+| `(i, i)` returned and taken apart | about 120 ns | 1: the tuple record |
+
+The machine was shared with other test runs during these profiles, so the
+times are high by perhaps a factor of 1.5; the shares are the profile's.
+
+- **The lookup itself is cheap.** `rt.VectorGet` is about 4 ns of the
+  160, and `rt.MapLookup` (the trie walk and `rt.(*Keys).Equal`) about
+  14 ns of the 200.
+- **The `Some` is the biggest single cost.** The host returns an
+  `rt.Maybe`, and `vm.maybeOf` → `vm.some` → `rt.(*TypeDesc).MakeVariant`
+  → `rt.allocRecord` builds the prelude's `Maybe` record. Its payload is an
+  `any`, so the variant takes a reference slot, and `allocRecord`
+  allocates the slot slice (`r.R = make([]any, l.NR)`) beside the record:
+  two allocations for one `Some(Int)`. This path is 14 to 16% of each
+  profile, and the collector work it causes (`gcBgMarkWorker`) about as
+  much again. A `Maybe<Int>` built by Nomi code (`opMake`) puts the `Int`
+  in the word bank in one allocation; the host path could use the
+  variant's typed layout the same way, or, when the caller matches the
+  result at once, return the tag and payload in registers with no record
+  at all.
+- **The host call is generic.** `vm.(*Machine).callInstr` →
+  `invoke` → `crossInto` builds the arguments as a new `[]any`
+  (`vm.callOperands`, `runtime.makeslice`), boxes the `Int` key into an
+  `any` (`vm.boxWord`, an allocation for values outside Go's small-integer
+  cache), and finds the host function with `m.hosts[name]`
+  (`runtime.mapaccess1_faststr`) on every call. That is 9 to 10% of the
+  `Map.get` profile before the host function starts. `Map.get` and
+  `Vector.get` could be bytecode instructions, as `opMake` is for a struct
+  literal: read the collection and key from registers, look up, and write
+  the payload and tag to registers.
+- **`Ok` and the tuple are one allocation each**, through `opMake`
+  (`rt.(*TypeDesc).New` or `NewVariant`, then `rt.allocRecord`). Their
+  cost is that allocation, about 13% of each profile, and the collector
+  work after it, another 14 to 17%. The tuple's elements are then read
+  back through `vm.projValue` and `rt.(*Record).Field` on the generic
+  `irInstr` path (6%). A function returning a small tuple or `Result` that
+  its caller takes apart at once could return the elements in registers
+  (multiple return values) and skip the record.
+- **The loop around them** is the call and return: `moveTailArgs`,
+  `enterCode`, `regStack.push`/`pop`, about 10 to 13% of each profile.
+  This is the 22 to 35 ns a plain call costs.
+
+So the 160 to 200 ns of a small `get` is roughly a quarter allocation
+(`Some` and the argument slice), a quarter the collection of that garbage,
+a fifth the generic host-call path, and under a tenth the lookup.
+
 ## The Lox measurements, checked
 
 `benchmarks/probes/costs.nomi` times each operation in a tail-recursive loop
