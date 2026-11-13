@@ -211,10 +211,12 @@ impl Supervisor
     /// Work that finishes inside it is never cancelled. Supervisors drain
     /// concurrently and their budgets are unrelated, so a 30-second budget
     /// and a 200-millisecond one do not queue behind each other. When the
-    /// budget expires the runtime cancels whatever is left and does not
-    /// wait for it to stop — otherwise a task that never observes
-    /// cancellation could hang shutdown forever, and every budget would be
-    /// decorative.
+    /// budget expires the runtime cancels whatever is left and waits up to
+    /// one second for it to unwind and run its deferred calls, then
+    /// abandons it — otherwise a task that never observes cancellation
+    /// could hang shutdown forever, and every budget would be decorative.
+    /// Boot's deferred calls run after the drain, so they close what the
+    /// work used only once the work has stopped.
     ///
     /// `max_running:` is how many of its tasks run at once, and it
     /// is not optional. Other languages default this to the CPU count,

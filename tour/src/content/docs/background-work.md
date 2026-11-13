@@ -238,9 +238,10 @@ and a 200 ms timeout don't add up. Shutdown takes as long as the
 slowest supervisor that still has work.
 
 Work that finishes within the timeout finishes normally. When the timeout
-runs out, the remaining work is cancelled and the program stops waiting for
-it. Anything a cancelled task already did stays done, so a write with
-several steps can be left half finished.
+runs out, the remaining work is cancelled, and the program waits up to a
+second for it to run its deferred calls before it stops waiting. Boot's
+deferred calls run after that. Anything a cancelled task already did stays
+done, so a write with several steps can be left half finished.
 
 A second Ctrl-C skips the wait and exits immediately.
 
