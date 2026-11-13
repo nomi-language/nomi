@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 742
-declared-cases 4133
+records 743
+declared-cases 4137
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1810,6 +1810,16 @@ T ok <root>/tests/09-functions-and-control-flow/todo_test.nomi :: a todo on a pa
 T ok <root>/tests/09-functions-and-control-flow/todo_test.nomi :: a todo checks wherever a value is expected
 T ok <root>/tests/09-functions-and-control-flow/todo_test.nomi :: reaching a todo stops the program with its place and reason
 T ok <root>/tests/09-functions-and-control-flow/todo_test.nomi :: an unannotated binding of a todo asks for a type
+T test result: ok. 4 passed, 0 failed
+T
+C 09-functions-and-control-flow/type_only_parameters_test.nomi
+E 0
+N 4
+H 877d140a3eccd596b736fae3553a0b3307916a3d946f3a86dc7ddd45bd90cb65
+T ok <root>/tests/09-functions-and-control-flow/type_only_parameters_test.nomi :: a generic type alone
+T ok <root>/tests/09-functions-and-control-flow/type_only_parameters_test.nomi :: a module-qualified type alone
+T ok <root>/tests/09-functions-and-control-flow/type_only_parameters_test.nomi :: a tuple, function and struct type alone
+T ok <root>/tests/09-functions-and-control-flow/type_only_parameters_test.nomi :: a lambda's parameter written as a generic or tuple type alone
 T test result: ok. 4 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/args_first_inference_test.nomi

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // Parser holds the token slice and current position.
@@ -6159,7 +6160,7 @@ func functionImplQualifierType(parts []token.Token) (ast.TypeExpr, error) {
 // Grammar:
 //
 //	params := param (',' param)* ','?
-//	param  := IDENT (':' type-annotation)? ('=' expr)?
+//	param  := pattern (':' type-annotation)? ('=' expr)? | type-annotation
 //
 // App fields are read explicitly in the body as `AppEnv.field`.
 func (p *Parser) parseFuncParamList(tok token.Token) ([]ast.Param, []ast.Trivia, error) {
@@ -6175,8 +6176,9 @@ func (p *Parser) parseFuncParamList(tok token.Token) ([]ast.Param, []ast.Trivia,
 // handles every pattern form (wildcard, tuple, distinct/enum, typed/anon
 // struct, map, list, literals). Trivial patterns collapse to the plain
 // `Param{Name}` representation so plain params (`x`, `_`) keep today's AST
-// shape, and a type name alone (`Request`) is a TypeOnly parameter of that
-// type; everything else is carried in Destructure. The parser deliberately
+// shape, and a type alone (`Request`, or a type no pattern is spelled as,
+// `Vector<Int>`, typeOnlyParam) is a TypeOnly parameter of that type;
+// everything else is carried in Destructure. The parser deliberately
 // accepts refutable shapes too (map/list/literal/multi-variant) — the checker
 // is the refutability gatekeeper, not the parser.
 //
@@ -6190,6 +6192,10 @@ func (p *Parser) parseParamPattern(lambda bool) (ast.Param, error) {
 		if err := keywordAsName(tok, "a parameter"); err != nil {
 			return ast.Param{}, err
 		}
+	}
+	if te, ok := p.typeOnlyParam(lambda); ok {
+		line, col := typeExprStart(te)
+		return ast.Param{Name: "_", TypeAnnotation: te, TypeOnly: true, Line: line, Col: col}, nil
 	}
 	pat, err := p.parseSinglePattern()
 	if err != nil {
@@ -6272,6 +6278,96 @@ func (p *Parser) parseParamPattern(lambda bool) (ast.Param, error) {
 	}
 
 	return param, nil
+}
+
+// typeOnlyParam reads a parameter written as its type alone in a form no
+// pattern is spelled as: a generic type (`Vector<Int>`, `http.Box<Int>`), a
+// module-qualified type (`http.Request`), a function type (`(Int) -> Int`),
+// a tuple type (`(Int, String)`), an anonymous struct type (`{x: Int}`) or
+// a conjunction. It reads the type and keeps it when the parameter ends
+// right after it, at `,` or `)`, or a lambda's `->`; otherwise it reads
+// nothing and the parameter is a pattern.
+//
+// A type name alone (`Request`) and a dotted name (`Shape.Circle`,
+// `geo.Shape.Circle`) are left to the pattern reading, which makes the
+// first a TypeOnly parameter itself and the others a variant's pattern. In a
+// lambda a `(` type stops before an `->`, so `fn (A) -> B` stays a lambda
+// taking an `A` whose body is `B`, and a function type alone is no lambda
+// parameter.
+func (p *Parser) typeOnlyParam(lambda bool) (ast.TypeExpr, bool) {
+	if p.atEnd() {
+		return nil, false
+	}
+	first := p.peek()
+	switch first.Type {
+	case token.TYPE_IDENT, token.LPAREN, token.LBRACE:
+	case token.IDENT, token.PATH:
+		if p.peekAt(1).Type != token.DOT {
+			return nil, false
+		}
+	default:
+		return nil, false
+	}
+	start := p.pos
+	if lambda && first.Type == token.LPAREN {
+		p.parenTypeNoArrow = true
+	}
+	te, err := p.parseTypeAnnotation()
+	p.parenTypeNoArrow = false
+	if err == nil && typeOnlyForm(te, first) {
+		switch p.nextPastBreaks() {
+		case token.COMMA:
+			return te, true
+		case token.RPAREN:
+			if !lambda {
+				return te, true
+			}
+		case token.ARROW:
+			if lambda {
+				return te, true
+			}
+		}
+	}
+	p.pos = start
+	return nil, false
+}
+
+// typeOnlyForm reports whether te, read from a parameter starting at first,
+// is a type no parameter pattern is spelled as (typeOnlyParam). A name
+// that starts lowercase is a binding, not a type, so `(a, b)` is a tuple
+// pattern.
+func typeOnlyForm(te ast.TypeExpr, first token.Token) bool {
+	named := true
+	ast.Inspect(te, func(n ast.Node) bool {
+		var name string
+		switch t := n.(type) {
+		case *ast.SimpleType:
+			name = t.Name
+		case *ast.GenericType:
+			name = t.Name
+		default:
+			return named
+		}
+		if r, _ := utf8.DecodeRuneInString(name); !unicode.IsUpper(r) {
+			named = false
+		}
+		return named
+	})
+	if !named {
+		return false
+	}
+	switch t := te.(type) {
+	case *ast.SimpleType, *ast.SelfType:
+		return false
+	case *ast.QualifiedType:
+		if _, generic := t.Member.(*ast.GenericType); generic {
+			return true
+		}
+		// `Shape.Circle` and `geo.Shape.Circle` read as a variant's pattern.
+		member, _ := t.Member.(*ast.SimpleType)
+		return first.Type != token.TYPE_IDENT && member != nil && !strings.Contains(member.Name, ".")
+	}
+	return true
 }
 
 // endsLambdaParam reports whether a lambda parameter's annotation, just
