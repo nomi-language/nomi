@@ -12,7 +12,13 @@
 //
 // A program that reaches a function the VM cannot run fails with a *Blocked
 // before the program's first effect: for each body the compiler could not
-// lower, the diagnostic `nomi check` reports at its source.
+// lower, the diagnostic `nomi check` reports at its source. The diagnostic
+// leads to the cause rather than to the call that reached it: a body
+// several calls below a root names the calls in a hint (`main` →
+// `run_prompt` → `run` → `evaluate`, from vm.Unretained.Chain), and a body
+// that stopped at a call to a function whose signature the compiler refused
+// is reported at that signature's type, with the type the refusal comes
+// from (irbuild.Decline.Signature, signatureDiagnostic).
 //
 // It is a public package because a generated FFI wrapper is a separate Go
 // module, and a separate module can import only the public packages of this

@@ -640,6 +640,10 @@ func (g *gen) typeSettleOrder() []*typeDef {
 
 func (g *gen) resolveStruct(d *typeDef, t *ast.StructDef) {
 	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, t.Items, "struct")
+	if planted := plantedRefusal(t.Name); planted != "" {
+		// PlantTypeDeclineForTest.
+		d.refusals = append(d.refusals, refusal{construct: planted, detail: d.nomi})
+	}
 	if tpl := g.genericTemplates[t.Name]; tpl != nil && tpl.decl == t && tpl.why == "" {
 		// An admitted generic TEMPLATE. Its fields are resolved per
 		// INSTANTIATION, under a substitution, and this def is never emitted —

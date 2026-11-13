@@ -222,7 +222,14 @@
 //
 // A test about how a blocked program is reported blocks on a planted
 // decline, a call to `planted_decline` that [PlantDeclineForTest] makes the
-// builder decline, never on a real gap.
+// builder decline, never on a real gap. One about a refused signature
+// plants a refused type, a struct [PlantTypeDeclineForTest] names.
+//
+// A call to a function whose signature the builder refused declines in the
+// caller, since the callee's body is never attempted; its Decline carries
+// the refused signature ([SignatureDecline]: the parameter or result, the
+// builder's reason, and the declaration the refusal cascades from), and a
+// host reports it there (signaturedecline.go).
 //
 // A dispatched call reaches every retained implementation of its method.
 // One with none blocks the program only when some module implements the
