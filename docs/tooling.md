@@ -16,7 +16,7 @@ in the [standard library reference](/reference/). To install `nomi`, see
 
 | Command | What it does |
 |---|---|
-| `nomi run <file>` | Run a program ([Running a program](#running-a-program)); `nomi <file>` runs a script ([Scripts](#scripts-nomi-file)), and `--watch` runs it again on every change ([`--watch`](#running-again-on-every-change---watch)). |
+| `nomi run <file>` | Run a program ([Running a program](#running-a-program)); `nomi <file>` runs a script ([Scripts](#scripts-nomi-file)), `--watch` runs it again on every change ([`--watch`](#running-again-on-every-change---watch)), and `--profile` reports where its time went ([`--profile`](#where-the-time-goes---profile)). |
 | `nomi run <module>/<entry>` | Run a project's entry point ([Project mode](#project-mode-nomi-run-moduleentry)). |
 | `nomi run --web <file>` | Serve a browser build on localhost and rebuild it on a change ([A program in the browser](#a-program-in-the-browser)). |
 | `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
@@ -212,6 +212,45 @@ The program reads standard input as under `nomi run`. A read still waiting
 when a file changes ends with the run, and a line typed while the program
 restarts goes to the new run. Ctrl-C stops the run and exits with status 130.
 A compiled program (`.nomic`) has no source to watch and is refused.
+
+#### Where the time goes: `--profile`
+
+`nomi run --profile <file> [args]` runs the program and, when it ends, prints
+on standard error where its time went, by Nomi function:
+
+```text
+nomi profile: 2.68s sampled over 2.68s, one sample every 1ms
+garbage collector: 0.70s of CPU over 51 cycles, on threads beside the program
+
+    self            total          function
+   1.43s   53.1%    1.63s   60.6%  prefix_reversed  fannkuchredux.nomi:39
+   0.37s   13.7%    2.00s   74.3%  flips  fannkuchredux.nomi:50
+   0.20s    7.5%    0.20s    7.5%  List.concat  (host)
+   0.18s    6.9%    0.18s    6.9%  insert_at  fannkuchredux.nomi:59
+   0.14s    5.0%    0.45s   16.9%  next  fannkuchredux.nomi:89
+   0.13s    4.8%    2.68s  100.0%  walk  fannkuchredux.nomi:105
+   ...
+```
+
+A function's self time is spent in its own code, and its total time adds
+what the functions it calls spent. A second table, after the functions,
+names the lines the time was spent at. A lambda is `<lambda>` at its line and
+column. A std function written in Nomi is marked `std`, and a function
+implemented in Go, such as `Map.get` or `String.join`, is marked `(host)`.
+`--profile=<file>` also writes the profile to `<file>` in pprof's format,
+which `go tool pprof -http=: <file>` shows as a call graph and a flame graph.
+
+The VM samples the program every millisecond, at its next call or loop
+iteration, and when a call into Go returns, so a profile measures wall time:
+a call that waits for input, a timer or a task is charged with its wait. A
+function that ends in a tail call is replaced by the function it calls, as a
+tail call does, and drops out of the stack, except that a call into a std
+function (an `Iter` pipeline at the end of a function) keeps the caller under
+the std function. A caller is shown by its function, not the line it called
+from. The garbage collector runs on other threads beside the program, so its
+time is a total rather than a share. A profiled run is a few percent slower;
+one that is not profiled pays nothing. An executable `nomi build` wrote is
+profiled with `NOMI_PROFILE` ([Environment variables](#environment-variables)).
 
 ### Scripts: `nomi <file>`
 
@@ -1504,6 +1543,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_DEBUG_ARTIFACT_CACHE` | `1` reports on stderr whether each command read a kept program, and why not, and whether it kept one. |
 | `NOMI_DEBUG_STD_BUNDLE` | For work on the compiler. `1` reports on stderr why a cached standard library lowering or its cached interfaces were not used. |
 | `NOMI_STD_WHOLE` | For work on the compiler. `1` builds every standard library module when a command starts, as the language server does, rather than only the modules the program imports. |
+| `NOMI_PROFILE` | `1` profiles a run as `nomi run --profile` does and prints the table on standard error when it ends; a file name also writes the profile there in pprof's format, as `--profile=<file>` does ([`--profile`](#where-the-time-goes---profile)). It works for `nomi run` and for an executable `nomi build` wrote. |
 | `NOMI_CPUPROFILE` | For work on the VM. A file that `nomi run`, and a `nomi build` executable, write a Go CPU profile of the run to, for `go tool pprof <nomi or the executable> <file>`. The frames are the VM's Go functions, not the program's Nomi functions. |
 
 ## Editors and debugger
