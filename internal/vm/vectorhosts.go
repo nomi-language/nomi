@@ -71,7 +71,7 @@ func vectorHost(key string) hostFn {
 			if rt.VectorLength(vec) == 0 {
 				return noneValue, nil
 			}
-			return some(pair(vec.Items[vec.Start], rt.VectorTail(vec))), nil
+			return some(pair(vec.At(0), rt.VectorTail(vec))), nil
 		case "Vector.set":
 			return rt.VectorSet(vec, index, args[2]), nil
 		default:

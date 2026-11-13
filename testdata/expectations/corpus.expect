@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 742
-declared-cases 4132
+declared-cases 4133
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1147,8 +1147,8 @@ T test result: ok. 5 passed, 0 failed
 T
 C 06-collections/vectors_test.nomi
 E 0
-N 11
-H c1cecb5da9ec7bf86ddba508fb4a7cfb8fea60e5160a18a3cc3a53849cedcdb7
+N 12
+H 219ca051bc0afb7edc0fbcc0a0feea5b9ae780312f53c08737145c10e603cbc6
 T ok <root>/tests/06-collections/vectors_test.nomi :: vector literals construct vectors
 T ok <root>/tests/06-collections/vectors_test.nomi :: vectors convert to lists
 T ok <root>/tests/06-collections/vectors_test.nomi :: vectors convert from lists
@@ -1160,7 +1160,8 @@ T ok <root>/tests/06-collections/vectors_test.nomi :: vectors compare display de
 T ok <root>/tests/06-collections/vectors_test.nomi :: vectors concatenate with +
 T ok <root>/tests/06-collections/vectors_test.nomi :: Iter.to_vector materializes any iterator into a vector
 T ok <root>/tests/06-collections/vectors_test.nomi :: a vector spread at either end concatenates
-T test result: ok. 11 passed, 0 failed
+T ok <root>/tests/06-collections/vectors_test.nomi :: a vector filled by push and updated by set stays fast at 200k elements
+T test result: ok. 12 passed, 0 failed
 T
 C 07-structs-and-enums/anonymous_structs/anonymous_structs_test.nomi
 E 0
