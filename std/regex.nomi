@@ -174,14 +174,6 @@ impl Display for Regex<C>
     end
 end
 
-// The Regex literal of a pattern, its Display. Generic, so a program builds
-// it after every std module is lowered: std/strings and this file import
-// each other, and this file's bodies are lowered before String's own
-// functions exist to call.
-fn regex_literal<P>(pattern: P) -> String where P: Display
-    String.to_typed_literal(Display.to_string(pattern), "Regex")
-end
-
 impl Debug for Regex<C>
     /// The typed literal that builds this regex, as `String.to_typed_literal`
     /// writes it: in double quotes when the pattern needs no escape there,
@@ -190,6 +182,6 @@ impl Debug for Regex<C>
     //! assert Debug.inspect(Regex`\d+`) == "Regex`\\d+`"
     //! assert Debug.inspect(Regex.compile("a`b")?) == "Regex\"a`b\""
     fn inspect(re: Regex<C>) -> String
-        regex_literal(re)
+        String.to_typed_literal(Regex.pattern(re), "Regex")
     end
 end
