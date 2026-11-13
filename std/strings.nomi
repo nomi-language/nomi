@@ -696,6 +696,26 @@ impl String
     //
     pub host fn to_literal(s: String) -> String
 
+    /// A typed literal with prefix `tag` and fixed text `s`, as a program
+    /// writes it: in double quotes when `s` needs no escape there, in
+    /// backticks when it does and holds no backtick or line break, and
+    /// otherwise as `String.to_literal` quotes it (style rule 21). A type's
+    /// `Debug` shows its value this way.
+    //! assert String.to_typed_literal("EUR", "Currency") == "Currency\"EUR\""
+    //! assert String.to_typed_literal("\\d+", "Regex") == "Regex`\\d+`"
+    //! assert String.to_typed_literal("say \"hi\"", "Regex") == "Regex`say \"hi\"`"
+    //! assert String.to_typed_literal("a`b\\d", "Regex") == "Regex\"a`b\\\\d\""
+    //
+    pub fn to_typed_literal(s: String, tag: String) -> String
+        quoted = to_literal(s)
+
+        if quoted == "\"${s}\"" or String.contains(s, "`") or String.contains(s, "\n") then
+            tag + quoted
+        else
+            "${tag}`${s}`"
+        end
+    end
+
     /// Strips a prefix from the string. Returns Some(rest) if the prefix matches,
     /// or None otherwise.
     //! assert String.strip_prefix("hello world", "hello ") == Some("world")

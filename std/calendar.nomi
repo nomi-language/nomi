@@ -3,9 +3,9 @@
 //# A date or time reads as a reader of a locale writes it with `format`, at
 //# a style's length (`Date.format(d, locale, style: .Long)`) or with the
 //# fields a skeleton names (`Date.format_fields(d, locale,
-//# DateFields`yMMMd`)`), and is read back from what a reader typed with
+//# DateFields"yMMMd")`), and is read back from what a reader typed with
 //# `parse_in`. A fixed numeric pattern, the same in every locale, is for
-//# file names and protocols: `Date.to_string_with(d, DatePattern`yyyyMMdd`)`
+//# file names and protocols: `Date.to_string_with(d, DatePattern"yyyyMMdd")`
 //# and `parse_with`. `TimeUnit.format_relative` writes "in 3 days" or
 //# "yesterday". The calendar is the Gregorian one; the words and patterns
 //# come from CLDR, from the data the program carries.
@@ -56,14 +56,14 @@
 //# literal is the primary way to write a value:
 //#
 //# ```
-//# Date`YYYY-MM-DD`
-//# Time`HH:MM:SS[.fff…]`
-//# NaiveDateTime`YYYY-MM-DDTHH:MM:SS[.fff…]`
-//# OffsetDateTime`YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM`  // or trailing Z
-//# DateTime`YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM[Zone/Name]`
+//# Date"YYYY-MM-DD"
+//# Time"HH:MM:SS[.fff…]"
+//# NaiveDateTime"YYYY-MM-DDTHH:MM:SS[.fff…]"
+//# OffsetDateTime"YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM"  // or trailing Z
+//# DateTime"YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM[Zone/Name]"
 //# ```
 //#
-//# A literal without slots (`Date"2026-05-04"`, or `Date"2026-05-04"`)
+//# A literal without slots (`Date"2026-05-04"`)
 //# is parsed when the program compiles: it is a `Date`, and a malformed one
 //# is a compile error. A literal with a slot (`Date"2026-${month}-04"`) is
 //# parsed at run time, and its parse failure returns `Err(calendar.Error)`;
@@ -255,11 +255,11 @@
 //# `H`, `m`, `s` (each doubled for two digits), `S` (one per fraction
 //# digit), and quoted or non-letter text. A month or weekday name, AM or
 //# PM, an era and a zone are words or need them, so a pattern holds none:
-//# ``typed literal DatePattern`dd MMM yyyy` is invalid: invalid format:
+//# ``typed literal DatePattern"dd MMM yyyy" is invalid: invalid format:
 //# `MMM` writes the month's name, which is a word of a language: a fixed
 //# pattern writes numbers, the same in every locale; write it for a reader
 //# with a skeleton and a locale, as Date.format_fields(date, locale,
-//# DateFields`yMMMd`)``. `parse_with` reads what `to_string_with` writes, a
+//# DateFields"yMMMd")``. `parse_with` reads what `to_string_with` writes, a
 //# one-digit field standing for a two-digit one. `DatePattern.parse` and its
 //# kin check a pattern made while the program runs.
 //#
@@ -2431,7 +2431,7 @@ end
 impl Debug for DateFields
     fn inspect(fields: DateFields) -> String
         DateFields(text) = fields
-        "DateFields`${text}`"
+        String.to_typed_literal(text, "DateFields")
     end
 end
 
@@ -2474,7 +2474,7 @@ end
 impl Debug for TimeFields
     fn inspect(fields: TimeFields) -> String
         TimeFields(text) = fields
-        "TimeFields`${text}`"
+        String.to_typed_literal(text, "TimeFields")
     end
 end
 
@@ -2515,7 +2515,7 @@ end
 impl Debug for DateTimeFields
     fn inspect(fields: DateTimeFields) -> String
         DateTimeFields(text) = fields
-        "DateTimeFields`${text}`"
+        String.to_typed_literal(text, "DateTimeFields")
     end
 end
 
@@ -2561,7 +2561,7 @@ end
 impl Debug for DatePattern
     fn inspect(pattern: DatePattern) -> String
         DatePattern(text) = pattern
-        "DatePattern`${text}`"
+        String.to_typed_literal(text, "DatePattern")
     end
 end
 
@@ -2604,7 +2604,7 @@ end
 impl Debug for TimePattern
     fn inspect(pattern: TimePattern) -> String
         TimePattern(text) = pattern
-        "TimePattern`${text}`"
+        String.to_typed_literal(text, "TimePattern")
     end
 end
 
@@ -2646,7 +2646,7 @@ end
 impl Debug for DateTimePattern
     fn inspect(pattern: DateTimePattern) -> String
         DateTimePattern(text) = pattern
-        "DateTimePattern`${text}`"
+        String.to_typed_literal(text, "DateTimePattern")
     end
 end
 

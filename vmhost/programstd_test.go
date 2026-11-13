@@ -33,7 +33,7 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 			if len(cases) != 1 || cases[0].Err != nil || len(cases[0].Blocked) > 0 {
 				t.Fatalf("cases %+v\n%s", cases, out.String())
 			}
-			if want := "Uuid`0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a`\n"; cases[0].Output != want {
+			if want := "Uuid\"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a\"\n"; cases[0].Output != want {
 				t.Errorf("output %q, want %q", cases[0].Output, want)
 			}
 		})

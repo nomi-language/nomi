@@ -513,7 +513,7 @@ end
 
 impl Debug for Cron
     fn inspect(cron: Cron) -> String
-        "Cron`${cron.text}`"
+        String.to_typed_literal(cron.text, "Cron")
     end
 end
 

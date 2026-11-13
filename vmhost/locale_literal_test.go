@@ -26,7 +26,7 @@ func TestLocaleLiteral_IsItsCanonicalLocale(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if want := "en-US\nLocale`he`\nTrue\n"; out.String() != want {
+	if want := "en-US\nLocale\"he\"\nTrue\n"; out.String() != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}
 }

@@ -56,7 +56,7 @@ func TestLiteralWithoutSlots_IsItsHandlersOkValue(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	want := "[66, 7]\n[order, aisle]\n[an, an]\nRegex`\\d`\nRegex`\\w`\nOk(Regex`an+`)\ninvalid at run time\n"
+	want := "[66, 7]\n[order, aisle]\n[an, an]\nRegex`\\d`\nRegex`\\w`\nOk(Regex\"an+\")\ninvalid at run time\n"
 	if out.String() != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}

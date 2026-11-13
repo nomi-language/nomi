@@ -496,7 +496,7 @@ end
 /// these.
 ///
 /// `public_base` is where the app serves the directory, as
-/// `Some(Url`/files/`)` with a route to `storage.handler`; `url` joins the
+/// `Some(Url"/files/")` with a route to `storage.handler`; `url` joins the
 /// key to it. With `None`, `url` returns `Err(.NoPublicUrl)`.
 ///
 /// A `put` writes the type file, then the object, each to a temporary file

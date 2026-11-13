@@ -79,7 +79,7 @@ end
 //#   after the decimal separator (`en` `1.234,5` is `Unexpected{at: 5, text:
 //#   ","}`), surrounding space, a leading `+` and a fraction in an `Int`.
 //#   Text that stops early is `Unexpected` at the text's length with empty
-//#   `text` (`Decimal.parse_percent_in("12.5", Locale`en`)`). `at` counts
+//#   `text` (`Decimal.parse_percent_in("12.5", Locale"en")`). `at` counts
 //#   grapheme clusters, as `String.length` does.
 //# - **Lenient** (`lenient: True`) also accepts group separators anywhere in
 //#   the integer part, space around the text, a leading `+`, a minus sign

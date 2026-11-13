@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 83
-declared-cases 969
+declared-cases 970
 failing 0
 C actors
 E 0
@@ -1124,8 +1124,8 @@ T ok testing.invalid_keys
 T ok testing.odd_keys
 C strings
 E 0
-N 50
-H 1486ebf1c804c4c4a462874125094bb762fdfe9fa6016ac11adde1fe7ea0a473
+N 51
+H 17bcfd2916600ae4d13326defb8ed993da71187e79ec8a923a33a8f5e16df1a5
 T ok String.contains Contains<String> (impl Contains<String> for String)
 T ok String.contains Contains<Regex<C>> (impl Contains<Regex<C>> for String)
 T ok String.contains Contains<Codepoint> (impl Contains<Codepoint> for String)
@@ -1170,6 +1170,7 @@ T ok String.to_bytes
 T ok String.to_codepoints
 T ok String.from_codepoints
 T ok String.to_literal
+T ok String.to_typed_literal
 T ok String.strip_prefix
 T ok String.strip_suffix
 T ok String.length

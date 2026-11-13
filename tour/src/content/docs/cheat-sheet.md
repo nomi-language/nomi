@@ -587,7 +587,7 @@ test result: ok. 2 passed, 0 failed
 
 - There is no `strftime`-style pattern for text a person reads. Write it with
   a skeleton and a locale: `DateTime.format_fields(at, locale,
-  DateTimeFields`yMMMd`)` names the fields and their widths, and the locale
+  DateTimeFields"yMMMd")` names the fields and their widths, and the locale
   gives the order, punctuation and words. `DateTime.format(at, locale, date:
   .Long, time: .Short)` takes a style instead. `Date`, `Time` and
   `NaiveDateTime` have the same two functions.

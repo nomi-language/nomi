@@ -75,5 +75,5 @@ test "locales are map keys"
 end
 
 test "Debug gives the literal"
-    assert Debug.inspect(Locale"pt-BR") == "Locale`pt-BR`"
+    assert Debug.inspect(Locale"pt-BR") == "Locale\"pt-BR\""
 end

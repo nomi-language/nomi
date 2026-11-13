@@ -36,7 +36,7 @@ func TestMoneyAndDateLiterals_AreTheirValues(t *testing.T) {
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	want := "Currency`EUR`\n8\n20 października 2026\n20261020\n" +
+	want := "Currency\"EUR\"\n8\n20 października 2026\n20261020\n" +
 		"True\n-5.00 USD\n12.5 EUR\n1200 PTS:0\n" +
 		"Err(a Money literal does not interpolate: build the value from its fields, as Money{amount: amount, currency: Currency\"EUR\"})\n"
 	if out.String() != want {
@@ -49,9 +49,9 @@ func TestMoneyAndDateLiterals_AreTheirValues(t *testing.T) {
 func TestMoneyAndDateLiterals_InvalidOnesAreCompileErrors(t *testing.T) {
 	for _, c := range []struct{ imports, literal, message string }{
 		{"std::currency.Currency", "Currency\"EUR:2\"",
-			"typed literal Currency\"EUR:2\" is invalid: `EUR` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency`EUR`"},
+			"typed literal Currency\"EUR:2\" is invalid: `EUR` is an ISO 4217 currency, whose minor digits CLDR gives: write Currency\"EUR\""},
 		{"std::currency.Currency", "Currency\"BTC\"",
-			"typed literal Currency\"BTC\" is invalid: `BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency`BTC:2`"},
+			"typed literal Currency\"BTC\" is invalid: `BTC` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency\"BTC:2\""},
 		{"std::currency.Currency", "Currency\"eur\"",
 			"typed literal Currency\"eur\" is invalid: `eur` is not a currency code: a code is 1 to 12 of A-Z and 0-9, starting with a letter"},
 		{"std::currency.Currency", "Currency\"PTS:19\"",
@@ -83,9 +83,9 @@ func TestMoneyAndDateLiterals_InvalidOnesAreCompileErrors(t *testing.T) {
 		{"std::calendar.TimeFields", "TimeFields\"yjm\"",
 			"typed literal TimeFields\"yjm\" is invalid: invalid format: `y` is part of a date, which a TimeFields does not hold: use DateFields or DateTimeFields"},
 		{"std::calendar.DatePattern", "DatePattern\"dd MMM yyyy\"",
-			"typed literal DatePattern\"dd MMM yyyy\" is invalid: invalid format: `MMM` writes the month's name, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields`yMMMd`)"},
+			"typed literal DatePattern\"dd MMM yyyy\" is invalid: invalid format: `MMM` writes the month's name, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields\"yMMMd\")"},
 		{"std::calendar.DatePattern", "DatePattern\"EEEE dd\"",
-			"typed literal DatePattern\"EEEE dd\" is invalid: invalid format: `EEEE` writes the day of the week, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields`yMMMd`)"},
+			"typed literal DatePattern\"EEEE dd\" is invalid: invalid format: `EEEE` writes the day of the week, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields\"yMMMd\")"},
 		{"std::calendar.TimePattern", "TimePattern\"hh:mm a\"",
 			"typed literal TimePattern\"hh:mm a\" is invalid: invalid format: `h` is an hour of a 12-hour clock, which needs AM or PM, a word: a fixed pattern writes the 24-hour `HH`"},
 		{"std::calendar.DateTimePattern", "DateTimePattern\"yyyy-MM-dd'T'HH:mm z\"",

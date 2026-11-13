@@ -27,7 +27,7 @@ const carriedToml = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[i18
 // as a literal.
 func localeLiteral(tag string) string {
 	return "import\n    std::io\nend\n\nfn main()\n" +
-		"    io.print(String.join_list([\"a\", \"b\"], Locale`" + tag + "`))\nend\n"
+		"    io.print(String.join_list([\"a\", \"b\"], Locale\"" + tag + "\"))\nend\n"
 }
 
 // A Locale literal naming a locale whose chain reaches none of the listed
@@ -42,7 +42,7 @@ func TestLocaleLiteral_NotCarriedIsACompileError(t *testing.T) {
 		t.Fatalf("the load failed with %T %v; want one diagnostic", err, err)
 	}
 	d := ds[0]
-	want := "typed literal Locale`fr`: `fr` is not one of this program's locales (`en`, `de` in nomi.toml's [i18n]): add it there, or format in one of them"
+	want := "typed literal Locale\"fr\": `fr` is not one of this program's locales (`en`, `de` in nomi.toml's [i18n]): add it there, or format in one of them"
 	if d.Message != want || d.Line != 6 || d.Code != InvalidLiteralCode {
 		t.Errorf("diagnostic at %d:%d (%s): %q\nwant at line 6: %q", d.Line, d.Col, d.Code, d.Message, want)
 	}

@@ -35,7 +35,7 @@ end
 <!-- expect
 19.99 USD
 dbg line 10: price.amount = 19.99d
-dbg line 11: price.currency = Currency`USD`
+dbg line 11: price.currency = Currency"USD"
 dbg line 15: Money{amount:, currency: Currency"USD"} == price = True
 -->
 
@@ -354,9 +354,9 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 8: Money.parse_in("$1,299.50", Locale"en-US", usd) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
-dbg line 9: Money.parse_in("1299.50", Locale"en-US", usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency`USD`})
-dbg line 10: Money.parse_in("€12.50", Locale"en-US", usd) = Err(WrongCurrency{expected: Currency`USD`, found: "€"})
+dbg line 8: Money.parse_in("$1,299.50", Locale"en-US", usd) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
+dbg line 9: Money.parse_in("1299.50", Locale"en-US", usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
+dbg line 10: Money.parse_in("€12.50", Locale"en-US", usd) = Err(WrongCurrency{expected: Currency"USD", found: "€"})
 -->
 
 A price in another currency is an error, and so is one with more digits
