@@ -205,8 +205,8 @@
 //
 // The value domain (irValueDomainKind) is the kinds a lowered value may
 // have: a call operand (irCallOperandKind), or the diverged marker of a
-// region every arm of which leaves. No lowering answers a bare `None`'s
-// own tagBareNone: the checker types every `None` it accepts. The builder
+// region every arm of which leaves; a bare `None` is lowered at the type the
+// checker gave it. The builder
 // holds kinds to it where they enter a body: a declared function's or an
 // instance's signature (signature, resolveMonoInstance) is unlowerable
 // with a parameter or result outside it, funcDecl refuses one by name,

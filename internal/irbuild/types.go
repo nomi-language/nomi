@@ -1563,11 +1563,12 @@ func (g *gen) replayTypeRefusals(d *typeDef, at ast.Node) {
 
 // --- the untyped literal at an equality -------------------------------------
 
-// untypedLiteral reports whether k is one of the five literals whose type the
-// CHECKER solves from context rather than the value carrying it: `[]`, a bare
-// `None`, `{}`, `[]` and `[]`.
+// untypedLiteral reports whether k is one of the four empty literals whose
+// type the CHECKER solves from context rather than the value carrying it:
+// `[]` as a List, Set or Vector, and `{}`. A bare `None` has no kind of its
+// own: the builder lowers it at the type the checker gave it.
 //
-// The five are one concept and are listed together everywhere they appear
+// The four are one concept and are listed together everywhere they appear
 // (native.go's tag comments, stdprelude.go's signature rule, generic.go's type
 // argument rule), so they are asked about through one predicate rather than
 // repeated switches that can drift apart. `{}` has no corpus site at
@@ -1575,7 +1576,7 @@ func (g *gen) replayTypeRefusals(d *typeDef, at ast.Node) {
 // leave.
 func untypedLiteral(k kind) bool {
 	switch k.tag {
-	case tagEmptyList, tagBareNone, tagEmptyMap, tagEmptySet, tagEmptyVector:
+	case tagEmptyList, tagEmptyMap, tagEmptySet, tagEmptyVector:
 		return true
 	}
 	return false
