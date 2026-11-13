@@ -1100,7 +1100,14 @@ func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][3
 			// it went with the body that read it, unless a carried function
 			// reads it.
 			if carriedNames == nil {
-				carriedNames = symbolsNamedBy(carry)
+				one := ir.NewModule("carried")
+				for _, fn := range carry {
+					one.AddFunc(fn)
+				}
+				carriedNames = map[*ir.Symbol]bool{}
+				for _, s := range ir.ModuleSymbols(one) {
+					carriedNames[s] = true
+				}
 			}
 			if !carriedNames[c.Sym()] {
 				continue
@@ -1120,19 +1127,6 @@ func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][3
 	}
 	mod.CarryEntries(was, func(s *ir.Symbol) bool { return s != nil && have[s.Link()] })
 	return dropped, nil
-}
-
-// symbolsNamedBy is every symbol fns name.
-func symbolsNamedBy(fns []*ir.Func) map[*ir.Symbol]bool {
-	one := ir.NewModule("carried")
-	for _, fn := range fns {
-		one.AddFunc(fn)
-	}
-	out := map[*ir.Symbol]bool{}
-	for _, s := range ir.ModuleSymbols(one) {
-		out[s] = true
-	}
-	return out
 }
 
 // carryLinked is carry less each function that names a linkage name
