@@ -121,6 +121,7 @@ const (
 	opTagIs // dst | tag | want   the variant test: tag == want
 	opProjM // dstT | ref | tag | idx  the payload read; the handler for a None
 	opTryM  // tag | idx          `?`: nothing for a Some, the handler for a None
+	opProjS // dstT | subj(ref) | i | idx  a tuple's component i, straight from its slot
 	// The opcodes below are emitted only for a machine with a debugger
 	// (debug.go). A machine without one compiles none of them, and its
 	// bytecode is what it would be if they did not exist.
@@ -298,6 +299,9 @@ type compiler struct {
 	// fused are the temporaries holding a Maybe as a payload and a tag, and
 	// each one's tag register (maybefuse.go).
 	fused map[ir.Temp]uint32
+	// split are the temporaries holding a tuple as its components, and each
+	// component's register (tuplesplit.go).
+	split map[ir.Temp][]loc
 }
 
 // compile turns f into bytecode. It cannot fail: an instruction the typed
@@ -316,6 +320,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 		ksIndex: map[string]uint32{}, kwIndex: map[uint64]uint32{}, calleeI: map[*ir.Func]uint32{}}
 	cp.assignRegisters()
 	cp.fuseMaybes()
+	cp.splitTuples()
 	c.tails = ir.TailTransfers(f)
 	blocks := f.Blocks()
 	if len(blocks) == 0 {
@@ -634,7 +639,7 @@ func (cp *compiler) instr(in ir.Instr, handler int) {
 		}
 	}
 	cp.at(in.Pos(), ir.InstrFaults(in).Any(), handler)
-	if cp.fusedUse(in) || cp.typed(in) {
+	if cp.fusedUse(in) || cp.splitUse(in) || cp.typed(in) {
 		return
 	}
 	cp.viaHandler(in)
@@ -770,6 +775,10 @@ func (cp *compiler) typed(in ir.Instr) bool {
 		switch {
 		case n.Kind() == ir.ProjPayload && n.PayloadEmbeds() == nil && n.PayloadField() == "" && n.Index() == 0:
 			cp.emit(cp.op(opProjP, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), cp.handlerIndex(n))
+			return true
+		case n.Kind() == ir.ProjSlot:
+			cp.emit(cp.op(opProjS, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), uint32(n.Index()),
+				cp.handlerIndex(n))
 			return true
 		case n.Kind() == ir.ProjField || n.Kind() == ir.ProjRecordField:
 			cp.c.pcache = append(cp.c.pcache, atomic.Pointer[projHit]{})
@@ -1199,7 +1208,7 @@ var opNames = [...]string{
 	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make", opUpdate: "update",
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
-	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym",
+	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
 }
 

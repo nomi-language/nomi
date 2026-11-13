@@ -122,6 +122,11 @@
 //     the vector and index, or the map and a scalar key, from their
 //     registers; any other operand runs the intrinsic and takes its record
 //     apart.
+//   - A tuple component read `t.0` is `opProjS`, the slot read straight into
+//     the destination's register. A tuple the function builds and only reads
+//     components of (`case (a, b)`, `(x, y) = (b, a)`) is split
+//     (tuplesplit.go): its construction moves each operand into a register
+//     of its own and each read moves one out, so it allocates nothing.
 //
 // A value kept in registers instead of a record is rebuilt when something
 // reads it boxed: a handler, a stopped frame's variables (frame.readPacked,
@@ -129,8 +134,8 @@
 // bytecode is the plain one plus its hooks; its crossings go through the
 // debugger's record of crossings instead of the fast path.
 //
-// TestOpCosts_* (opcosts_test.go) and TestMaybeFuse_* count each path's
-// allocations.
+// TestOpCosts_* (opcosts_test.go), TestMaybeFuse_* and TestTupleSplit_*
+// count each path's allocations.
 //
 // The construction handler (makeValue) runs a cons, a list or vector
 // literal, a range, and a Map or Set literal. Only the last hashes, through

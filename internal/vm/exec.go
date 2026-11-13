@@ -1210,6 +1210,21 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				goto failed
 			}
 			pc += 3
+		case opProjS:
+			// A tuple's component by index, straight from its slot.
+			if rec, ok := r[code[pc+1]].(*rt.Record); ok && rec.Desc.Kind == rt.KindTuple &&
+				int(code[pc+2]) < len(rec.Desc.Fields) {
+				fr.writeField(ir.Temp(d), rec, &rec.Desc.Fields[code[pc+2]])
+			} else {
+				err = m.irInstr(fr, c.irs[code[pc+3]])
+			}
+			if err == nil && fr.bad != nil {
+				err = fr.bad
+			}
+			if err != nil {
+				goto failed
+			}
+			pc += 4
 		case opProjF:
 			// A struct's or record's field by name, through the instruction's
 			// cache of the last descriptor it read: one pointer compare and an
