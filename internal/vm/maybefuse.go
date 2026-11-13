@@ -102,7 +102,7 @@ func (cp *compiler) fuseMaybes() {
 			return n.Src()
 		}
 		return ir.NoTemp
-	})
+	}, false, nil)
 	if len(groups) == 0 {
 		return
 	}

@@ -155,7 +155,16 @@
 //     the destination's register. A tuple the function builds and only reads
 //     components of (`case (a, b)`, `(x, y) = (b, a)`) is split
 //     (tuplesplit.go): its construction moves each operand into a register
-//     of its own and each read moves one out, so it allocates nothing.
+//     of its own and each read moves one out, so it allocates nothing. A
+//     split tuple crosses a call in parts: a function returning one it
+//     built (`(a / b, a % b)`, each branch's tuple through the result slot)
+//     returns with `opRetP`, which copies the components to the register
+//     stack's return scratch, and a caller taking the answer apart
+//     (`(q, r) = divmod(a, b)`) splits it too and moves them into its own
+//     registers. Any other reader of such a return (a caller keeping the
+//     tuple whole, a call from Go, the debugger, an activation whose
+//     deferred calls run after the return) gets the record built
+//     (regStack.ret), so a callee need not know its caller.
 //
 // A value kept in registers instead of a record is rebuilt when something
 // reads it boxed: a handler, a stopped frame's variables (frame.readPacked,
