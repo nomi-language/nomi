@@ -323,6 +323,32 @@ func IntRangeSeq(r Range[Value]) Seq[Value] {
 	}, Count: func(*Frame) Maybe[int64] { return RangeCount64(intRangeKnownCount(r)) }, Endless: rangeEndless(r)}
 }
 
+// IntRangeCursor steps a `Range<Int>` one element per call, as
+// intRangeEachWhile walks it: in int64 while the next element fits, then
+// through IntAdd and IntCompare. What SeqZipCursor pulls an Int range on
+// zip's right side through.
+func IntRangeCursor(r Range[Value]) func() (Value, bool) {
+	cur, done := r.Start, false
+	return func() (Value, bool) {
+		if done {
+			return nil, false
+		}
+		if r.End.Tag == TagSome {
+			if rank := IntCompare(cur, r.End.Some); rank > 0 || (rank == 0 && !r.Inclusive) {
+				done = true
+				return nil, false
+			}
+		}
+		v := cur
+		if n, small := cur.(int64); small && n < math.MaxInt64 {
+			cur = n + 1
+		} else {
+			cur = IntAdd(cur, int64(1))
+		}
+		return v, true
+	}
+}
+
 func intRangeKnownCount(r Range[Value]) Maybe[Value] {
 	if r.End.Tag != TagSome {
 		return None[Value]()

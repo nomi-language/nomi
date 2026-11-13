@@ -87,6 +87,27 @@
 //
 // bigint_test.go moves big values through every path that carries a word.
 //
+// # Loops written as tail calls
+//
+// A loop in Nomi is a tail-recursive function, so the dispatch loop's cost
+// per iteration is the instructions of the body plus the tail call. Three
+// things keep that to the body's work:
+//
+//   - A function's tail call to itself (selfTail, exec.go) keeps its window
+//     and moves the operands into the parameters; it neither clears nor
+//     resizes the window and looks nothing up. A function with pending
+//     deferred calls, a boot, a test body and a debug machine take the
+//     general transfer.
+//   - A scalar or string constant whose register nothing else writes is
+//     loaded once at entry (consthoist.go), and the self tail call restarts
+//     past the loads.
+//   - An Int or Float comparison only its block's branch reads compiles with
+//     the branch into one `opBrCmpI` or `opBrCmpF` (branchCompare), and a
+//     jump to a chain of jumps ending in a return is the return.
+//
+// TestDispatch_ATailRecursiveLoopIsItsWork holds mandelbrot's escape loop to
+// twelve instructions an iteration.
+//
 // # Constructions and crossings off the boxed path
 //
 // An instruction the bytecode compiler has no typed opcode for runs its
@@ -114,8 +135,30 @@
 //     a host reads its operands during the call and keeps none of the slice
 //     (a host that keeps a value keeps the value, not the slice). A debug
 //     machine records a crossing's operands, so it takes a fresh slice.
+//   - A `Map.get` or `Vector.get` whose Maybe every use takes apart (variant
+//     tests, the payload read, `?`) is `opHostM` (maybefuse.go): the payload,
+//     or the shared None, goes in the result's reference register and the
+//     tag in a word register, and the tests and the read are `opTagIs` and
+//     `opProjM` over them, so a hit allocates no Some. The fast path reads
+//     the vector and index, or the map and a scalar key, from their
+//     registers; any other operand runs the intrinsic and takes its record
+//     apart.
+//   - A tuple component read `t.0` is `opProjS`, the slot read straight into
+//     the destination's register. A tuple the function builds and only reads
+//     components of (`case (a, b)`, `(x, y) = (b, a)`) is split
+//     (tuplesplit.go): its construction moves each operand into a register
+//     of its own and each read moves one out, so it allocates nothing.
 //
-// TestOpCosts_* (opcosts_test.go) count each path's allocations.
+// A value kept in registers instead of a record is rebuilt when something
+// reads it boxed: a handler, a stopped frame's variables (frame.readPacked,
+// from code.packed). A debug machine keeps the same registers, so its
+// bytecode is the plain one plus its hooks. On a debug or profiling
+// machine a fused crossing goes through hookedCallHost, as opHost's does,
+// instead of the fast path, so the debugger records it and the profiler
+// samples at its return.
+//
+// TestOpCosts_* (opcosts_test.go), TestMaybeFuse_* and TestTupleSplit_*
+// count each path's allocations.
 //
 // The construction handler (makeValue) runs a cons, a list or vector
 // literal, a range, and a Map or Set literal. Only the last hashes, through
@@ -155,6 +198,13 @@
 // A `Range<Int>` view (ir.IterOverIntRange) walks in Go with std's Int
 // `compare`, `next` and `steps_between` built in (rt.IntRangeSeq); a Range
 // of any other element calls its linked impls per element.
+//
+// `Iter.zip` pulls its right side one element per left element. When the
+// right side is the view of a List, a Vector or a `Range<Int>` (its Src),
+// zip steps that source directly (directCursor, lend.go;
+// rt.SeqZipCursor); any other right side runs on a coroutine (iter.Pull)
+// with a handoff per element. The cursor is made when the zip runs, so a
+// view costs nothing more to build.
 //
 // Lent tuples (lend.go). `with_index`, `zip` and a Map's entries build a
 // tuple per element. A consumer that is done with its element when its

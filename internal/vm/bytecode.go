@@ -115,6 +115,17 @@ const (
 	opIR            // idx                an instruction run by its handler
 	opHost          // idx                a crossing into a bound host adapter
 	opFail          // idx                a compile-time refusal, raised on arrival
+	// A Maybe a crossing answers and its uses only take apart, held as a tag
+	// and a payload in registers instead of a record (maybefuse.go).
+	opHostM // idx | tag          the crossing: payload (or None) to its ref register, 1 or 0 to tag
+	opTagIs // dst | tag | want   the variant test: tag == want
+	opProjM // dstT | ref | tag | idx  the payload read; the handler for a None
+	opTryM  // tag | idx          `?`: nothing for a Some, the handler for a None
+	opProjS // dstT | subj(ref) | i | idx  a tuple's component i, straight from its slot
+	// A comparison only its block's branch reads, and the branch, in one
+	// dispatch (branchCompare).
+	opBrCmpI // cond | a | b | tpc | fpc
+	opBrCmpF // cond | a | b | tpc | fpc
 	// The opcodes below are emitted only for a machine with a debugger
 	// (debug.go). A machine without one compiles none of them, and its
 	// bytecode is what it would be if they did not exist.
@@ -183,6 +194,10 @@ type code struct {
 	callees []*fnSlot
 	// irs are the instructions opIR runs; fails the errors opFail raises.
 	irs []ir.Instr
+	// packed is, per temporary, how a value kept as registers instead of a
+	// record is held (a fused Maybe, a split tuple), or nil when the
+	// function keeps none. A boxed read rebuilds the value (readPacked).
+	packed []packedTemp
 	// hostCalls are the crossings opHost makes, each resolved to its bound
 	// adapter at compile time.
 	hostCalls []hostCall
@@ -208,6 +223,12 @@ type code struct {
 	// entries counts the entries into the body of a function compiled for a
 	// machine counting them (entries.go).
 	entries atomic.Uint64
+	// selfEntry is the pc a self tail call restarts at: past the constants
+	// loaded at entry (consthoist.go).
+	selfEntry int
+	// wordParams says every parameter is a word, at most eight of them, so
+	// a self tail call moves words only (selfTailWords).
+	wordParams bool
 }
 
 // site is one instruction's entry in the line and fault table.
@@ -285,6 +306,16 @@ type compiler struct {
 	// parameter's register, and the copies whose source was computed
 	// straight into the destination's register, so they compile to nothing.
 	aliased map[ir.Instr]bool
+	// fused are the temporaries holding a Maybe as a payload and a tag, and
+	// each one's tag register (maybefuse.go).
+	fused map[ir.Temp]uint32
+	// split are the temporaries holding a tuple as its components, and each
+	// component's register (tuplesplit.go).
+	split map[ir.Temp][]loc
+	// uses and writes count each temporary's reads and definitions.
+	uses, writes []int
+	// hoisted are the constants loaded at entry (consthoist.go).
+	hoisted map[ir.Instr]bool
 }
 
 // compile turns f into bytecode. It cannot fail: an instruction the typed
@@ -302,6 +333,8 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 	cp := &compiler{m: m, c: c, blocks: map[ir.BlockID]int{},
 		ksIndex: map[string]uint32{}, kwIndex: map[uint64]uint32{}, calleeI: map[*ir.Func]uint32{}}
 	cp.assignRegisters()
+	cp.fuseMaybes()
+	cp.splitTuples()
 	c.tails = ir.TailTransfers(f)
 	blocks := f.Blocks()
 	if len(blocks) == 0 {
@@ -312,6 +345,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 		c.dbg = &codeDebug{stageTemps: stageTemps(f)}
 	}
 	cp.emitEnter(f)
+	cp.hoistConstants()
 	for _, b := range blocks {
 		cp.blocks[b.ID()] = len(c.code)
 		handler := -1
@@ -319,11 +353,14 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 			handler = -2 - int(h) // patched below
 		}
 		marks := b.Stmts()
+		fused := cp.branchCompare(b)
 		for i, in := range b.Instrs() {
 			if c.dbg != nil {
 				marks = cp.debugBefore(b, i, in, marks)
 			}
-			cp.instr(in, handler)
+			if in != ir.Instr(fused) {
+				cp.instr(in, handler)
+			}
 			if c.dbg != nil {
 				cp.debugAfter(in)
 			}
@@ -331,7 +368,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 		if c.dbg != nil {
 			cp.debugBefore(b, len(b.Instrs()), nil, marks)
 		}
-		cp.term(b)
+		cp.term(b, fused)
 	}
 	if c.dbg != nil {
 		c.dbg.markLineStarts()
@@ -349,12 +386,20 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 		c.code[at] = uint32(pc)
 	}
 	// A jump to a return is the return: the shared exit block every arm of a
-	// value-producing `if` or `case` jumps to is one instruction.
+	// value-producing `if` or `case` jumps to is one instruction. A jump to
+	// a jump is followed, so a chain ending in a return folds too.
 	for _, st := range c.sites {
 		if opcode(c.code[st.pc]&0xff) != opJmp {
 			continue
 		}
-		target := c.code[c.code[st.pc+1]]
+		to := c.code[st.pc+1]
+		for hops := 0; hops < 8 && int(to) < len(c.code) && opcode(c.code[to]&0xff) == opJmp; hops++ {
+			to = c.code[to+1]
+		}
+		if int(to) >= len(c.code) {
+			continue
+		}
+		target := c.code[to]
 		switch opcode(target & 0xff) {
 		case opRet, opRetU:
 			c.code[st.pc], c.code[st.pc+1] = target, uint32(opNop)
@@ -449,6 +494,7 @@ func (cp *compiler) assignRegisters() {
 		}
 	}
 	uses := make([]int, n)
+	cp.uses, cp.writes = uses, writes
 	var buf []ir.Temp
 	for _, b := range f.Blocks() {
 		for _, in := range b.Instrs() {
@@ -512,6 +558,12 @@ func (cp *compiler) assignRegisters() {
 		}
 	}
 	c.nW, c.nS, c.nR = counts[bankW], counts[bankS], counts[bankR]
+	c.wordParams = len(c.params) <= 8 && len(c.params) == len(f.Params())
+	for i, l := range c.params {
+		if l.bank() != bankW || l.reg() != i {
+			c.wordParams = false
+		}
+	}
 }
 
 func (cp *compiler) emit(words ...uint32) { cp.c.code = append(cp.c.code, words...) }
@@ -607,8 +659,9 @@ func (cp *compiler) move(dst, src ir.Temp) {
 
 // instr compiles one instruction.
 func (cp *compiler) instr(in ir.Instr, handler int) {
-	if _, isSlot := in.(*ir.Slot); isSlot {
-		// A declaration: the window already holds the storage.
+	if _, isSlot := in.(*ir.Slot); isSlot || cp.isHoisted(in) {
+		// A declaration: the window already holds the storage. Or a
+		// constant loaded at entry.
 		return
 	}
 	switch n := in.(type) {
@@ -620,7 +673,7 @@ func (cp *compiler) instr(in ir.Instr, handler int) {
 		}
 	}
 	cp.at(in.Pos(), ir.InstrFaults(in).Any(), handler)
-	if cp.typed(in) {
+	if cp.fusedUse(in) || cp.splitUse(in) || cp.typed(in) {
 		return
 	}
 	cp.viaHandler(in)
@@ -757,6 +810,10 @@ func (cp *compiler) typed(in ir.Instr) bool {
 		case n.Kind() == ir.ProjPayload && n.PayloadEmbeds() == nil && n.PayloadField() == "" && n.Index() == 0:
 			cp.emit(cp.op(opProjP, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), cp.handlerIndex(n))
 			return true
+		case n.Kind() == ir.ProjSlot:
+			cp.emit(cp.op(opProjS, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), uint32(n.Index()),
+				cp.handlerIndex(n))
+			return true
 		case n.Kind() == ir.ProjField || n.Kind() == ir.ProjRecordField:
 			cp.c.pcache = append(cp.c.pcache, atomic.Pointer[projHit]{})
 			cp.emit(cp.op(opProjF, uint32(n.Dst())), uint32(cp.loc(n.Subject()).reg()), cp.str(n.Name()),
@@ -863,8 +920,40 @@ func (cp *compiler) arith(n *ir.Arith) bool {
 }
 
 func (cp *compiler) compare(n *ir.Compare) bool {
-	if n.Ranked() || !cp.inBank(bankW, n.Dst()) || cp.kind(n.Dst()) != ir.KindBool {
+	o, cond, ok := cp.compareOp(n)
+	if !ok {
 		return false
+	}
+	cp.emit(cp.op(o, uint32(cp.loc(n.Dst()).reg())), uint32(cp.loc(n.Lhs()).reg()),
+		uint32(cp.loc(n.Rhs()).reg()), cond)
+	return true
+}
+
+// branchCompare is the Int or Float comparison b's branch tests, when the
+// comparison is b's last instruction and its answer is read by the branch
+// alone: the branch compiles to opBrCmpI or opBrCmpF, which compares and
+// jumps in one dispatch, and the comparison compiles to nothing.
+func (cp *compiler) branchCompare(b *ir.Block) *ir.Compare {
+	br, isBranch := b.Term().(*ir.Branch)
+	instrs := b.Instrs()
+	if !isBranch || len(instrs) == 0 {
+		return nil
+	}
+	n, isCompare := instrs[len(instrs)-1].(*ir.Compare)
+	t := br.Cond()
+	if !isCompare || n.Dst() != t || int(t) >= len(cp.uses) || cp.uses[t] != 1 || cp.writes[t] != 1 {
+		return nil
+	}
+	if o, _, ok := cp.compareOp(n); !ok || (o != opCmpI && o != opCmpF) {
+		return nil
+	}
+	return n
+}
+
+// compareOp is the typed opcode and condition n compiles to.
+func (cp *compiler) compareOp(n *ir.Compare) (opcode, uint32, bool) {
+	if n.Ranked() || !cp.inBank(bankW, n.Dst()) || cp.kind(n.Dst()) != ir.KindBool {
+		return 0, 0, false
 	}
 	var cond uint32
 	switch n.Op() {
@@ -881,7 +970,7 @@ func (cp *compiler) compare(n *ir.Compare) bool {
 	case ir.OpGe:
 		cond = condGe
 	default:
-		return false
+		return 0, 0, false
 	}
 	lk, rk := cp.kind(n.Lhs()), cp.kind(n.Rhs())
 	var o opcode
@@ -900,11 +989,9 @@ func (cp *compiler) compare(n *ir.Compare) bool {
 		// A Bool's word is 0 or 1, so False orders before True as an Int.
 		o = opCmpI
 	default:
-		return false
+		return 0, 0, false
 	}
-	cp.emit(cp.op(o, uint32(cp.loc(n.Dst()).reg())), uint32(cp.loc(n.Lhs()).reg()),
-		uint32(cp.loc(n.Rhs()).reg()), cond)
-	return true
+	return o, cond, true
 }
 
 func (cp *compiler) match(n *ir.Match) bool {
@@ -991,6 +1078,8 @@ type hostCall struct {
 	name string
 	args []ir.Temp
 	dst  ir.Temp
+	// fast is an opHostM crossing's fast path (maybefuse.go).
+	fast fastMaybe
 }
 
 // hostCall compiles a crossing into opHost, which calls what the crossing
@@ -1109,8 +1198,9 @@ func funcDefers(f *ir.Func) bool {
 	return false
 }
 
-// term compiles a block's terminator.
-func (cp *compiler) term(b *ir.Block) {
+// term compiles a block's terminator. cmp is the comparison its branch
+// tests in the same dispatch (branchCompare), or nil.
+func (cp *compiler) term(b *ir.Block, cmp *ir.Compare) {
 	f := cp.c.fn
 	switch t := b.Term().(type) {
 	case nil:
@@ -1121,6 +1211,18 @@ func (cp *compiler) term(b *ir.Block) {
 		cp.patches = append(cp.patches, len(cp.c.code)-1)
 	case *ir.Branch:
 		cp.at(t.Pos(), false, -1)
+		if cmp != nil {
+			o, cond, _ := cp.compareOp(cmp)
+			if o == opCmpF {
+				o = opBrCmpF
+			} else {
+				o = opBrCmpI
+			}
+			cp.emit(cp.op(o, cond), uint32(cp.loc(cmp.Lhs()).reg()), uint32(cp.loc(cmp.Rhs()).reg()),
+				uint32(t.IfTrue()), uint32(t.IfFalse()))
+			cp.patches = append(cp.patches, len(cp.c.code)-2, len(cp.c.code)-1)
+			return
+		}
 		if cp.inBank(bankW, t.Cond()) && cp.kind(t.Cond()) == ir.KindBool {
 			cp.emit(cp.op(opBr, uint32(cp.loc(t.Cond()).reg())))
 		} else {
@@ -1183,6 +1285,8 @@ var opNames = [...]string{
 	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make", opUpdate: "update",
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
+	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs",
+	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
 }
 
@@ -1209,7 +1313,7 @@ func (c *code) String() string {
 		switch opcode(ins & 0xff) {
 		case opIR:
 			fmt.Fprintf(&b, "  ; %s", c.irs[ins>>8])
-		case opHost:
+		case opHost, opHostM:
 			fmt.Fprintf(&b, "  ; %s", c.hostCalls[ins>>8].call)
 		}
 		b.WriteString("\n")

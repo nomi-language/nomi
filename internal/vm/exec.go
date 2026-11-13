@@ -315,6 +315,9 @@ func (fr *frame) read(t ir.Temp) (any, error) {
 		return nil, fmt.Errorf("vm: %s: %s is outside the frame's %d registers",
 			fr.fn.Name(), t, len(c.locs)-1)
 	}
+	if c.packed != nil && c.packed[t].kind != packNone {
+		return fr.readPacked(t)
+	}
 	l := c.locs[t]
 	switch l.bank() {
 	case bankW:
@@ -1238,6 +1241,21 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				goto failed
 			}
 			pc += 3
+		case opProjS:
+			// A tuple's component by index, straight from its slot.
+			if rec, ok := r[code[pc+1]].(*rt.Record); ok && rec.Desc.Kind == rt.KindTuple &&
+				int(code[pc+2]) < len(rec.Desc.Fields) {
+				fr.writeField(ir.Temp(d), rec, &rec.Desc.Fields[code[pc+2]])
+			} else {
+				err = m.irInstr(fr, c.irs[code[pc+3]])
+			}
+			if err == nil && fr.bad != nil {
+				err = fr.bad
+			}
+			if err != nil {
+				goto failed
+			}
+			pc += 4
 		case opProjF:
 			// A struct's or record's field by name, through the instruction's
 			// cache of the last descriptor it read: one pointer compare and an
@@ -1344,6 +1362,16 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				// deferred calls pending, the operands are boxed first,
 				// because the deferred calls run on this stack before the
 				// callee's window replaces this one.
+				if callee == c && len(fr.deferred) == 0 && !c.boot && m.dbg == nil {
+					// A function's tail call to itself: the window stays,
+					// so the operands move into the parameters and the
+					// body starts over. A function running there now has
+					// no stdlib entry to keep (tailInto) and its exit
+					// hooks are installed already if it needs them.
+					fr.selfTail(args)
+					pc = c.selfEntry
+					continue
+				}
 				if len(fr.deferred) != 0 {
 					next := &tailTransfer{fn: callee.fn, args: make([]any, n)}
 					for i, a := range args {
@@ -1355,7 +1383,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 					}
 				} else {
 					fr.tailInto(callee.fn, at)
-					m.moveTailArgs(fr, callee, args)
+					fr.moveTailArgs(callee, args)
 					if callee.boot {
 						// A tail call into boot runs it on a boot frame.
 						fr.runtime = rt.EnterBoot(fr.runtime)
@@ -1435,6 +1463,63 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				pc = int(code[pc+1])
 			} else {
 				pc = int(code[pc+2])
+			}
+			if pc <= at {
+				if m.fuel != nil {
+					if err = m.fuel.burn(fr, at); err != nil {
+						goto failed
+					}
+				}
+				if fr.runtime.Stopping() {
+					if err = safePoint(fr.runtime); err != nil {
+						goto failed
+					}
+				}
+			}
+		case opBrCmpI, opBrCmpF:
+			// A comparison and the branch that reads it: opCmpI or opCmpF's
+			// test, then opBr's jump.
+			var held bool
+			if opcode(ins&0xff) == opBrCmpI {
+				a, b := int64(w[code[pc+1]]), int64(w[code[pc+2]])
+				if a == math.MinInt64 || b == math.MinInt64 {
+					a, b = fr.slowCompare(code[pc+1], code[pc+2]), 0
+				}
+				switch d {
+				case condEq:
+					held = a == b
+				case condNe:
+					held = a != b
+				case condLt:
+					held = a < b
+				case condLe:
+					held = a <= b
+				case condGt:
+					held = a > b
+				default:
+					held = a >= b
+				}
+			} else {
+				a, b := math.Float64frombits(w[code[pc+1]]), math.Float64frombits(w[code[pc+2]])
+				switch d {
+				case condEq:
+					held = rt.EqFloat(a, b)
+				case condNe:
+					held = !rt.EqFloat(a, b)
+				case condLt:
+					held = a < b
+				case condLe:
+					held = a <= b
+				case condGt:
+					held = a > b
+				default:
+					held = a >= b
+				}
+			}
+			if held {
+				pc = int(code[pc+3])
+			} else {
+				pc = int(code[pc+4])
 			}
 			if pc <= at {
 				if m.fuel != nil {
@@ -1576,6 +1661,51 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				goto failed
 			}
 			pc++
+
+		case opHostM:
+			// A crossing answering a Maybe its uses only take apart: the
+			// payload (or None) and the tag in registers (maybefuse.go).
+			h := &c.hostCalls[d]
+			err = m.hostMaybe(fr, h, c.locs[h.dst].reg(), int(code[pc+1]))
+			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
+			if err != nil {
+				goto failed
+			}
+			pc += 2
+		case opTagIs:
+			w[d] = b2w(w[code[pc+1]] == uint64(code[pc+2]))
+			pc += 3
+		case opProjM:
+			if w[code[pc+2]] != 0 {
+				x := r[code[pc+1]]
+				l := c.locs[d]
+				if l.bank() == bankR {
+					r[l.reg()] = x
+				} else if n, isInt := x.(int64); isInt && l.bank() == bankW && uint64(n) != rt.BigWord {
+					w[l.reg()] = uint64(n)
+				} else {
+					fr.write(ir.Temp(d), x)
+				}
+			} else {
+				// A None: the handler reads the None value the register
+				// holds and reports it.
+				err = m.irInstr(fr, c.irs[code[pc+3]])
+			}
+			if err == nil && fr.bad != nil {
+				err = fr.bad
+			}
+			if err != nil {
+				goto failed
+			}
+			pc += 4
+		case opTryM:
+			if w[d] == 0 {
+				// A None leaves: the handler propagates the None value.
+				if err = m.irInstr(fr, c.irs[code[pc+1]]); err != nil {
+					goto failed
+				}
+			}
+			pc += 2
 
 		case opFail:
 			return m.finish(fr, c.fails[d])
@@ -1734,7 +1864,7 @@ func b2w(b bool) uint64 {
 // moveTailArgs is a direct tail call: the caller's deferred calls run after
 // the operands are read, then the callee replaces the caller in this frame
 // and its parameters receive the operands.
-func (m *Machine) moveTailArgs(fr *frame, callee *code, args []uint32) {
+func (fr *frame) moveTailArgs(callee *code, args []uint32) {
 	stk := fr.stk
 	stk.tw, stk.ts, stk.tr = stk.tw[:0], stk.ts[:0], stk.tr[:0]
 	big := false
@@ -1771,6 +1901,87 @@ func (m *Machine) moveTailArgs(fr *frame, callee *code, args []uint32) {
 	copy(stk.r[fr.rb:], stk.tr)
 	clear(stk.ts)
 	clear(stk.tr)
+}
+
+// selfTail is a function's direct tail call to itself: the operands, read
+// first since a parameter may be one, move into the parameters, which are
+// the first registers of their banks. The window keeps its size, so nothing
+// is cleared or reserved; a register the next run writes before it reads is
+// left as it is.
+func (fr *frame) selfTail(args []uint32) {
+	if fr.c.wordParams {
+		fr.selfTailWords(args)
+		return
+	}
+	stk := fr.stk
+	var ws [8]uint64
+	var ss [4]string
+	var rs [4]any
+	nw, ns, nr, big := 0, 0, 0, false
+	for _, a := range args {
+		switch l := loc(a); l.bank() {
+		case bankW:
+			if nw == len(ws) {
+				fr.selfTailSlow(args)
+				return
+			}
+			ws[nw] = stk.w[fr.wb+l.reg()]
+			big = big || ws[nw] == rt.BigWord
+			nw++
+		case bankS:
+			if ns == len(ss) {
+				fr.selfTailSlow(args)
+				return
+			}
+			ss[ns] = stk.s[fr.sb+l.reg()]
+			ns++
+		case bankR:
+			if nr == len(rs) {
+				fr.selfTailSlow(args)
+				return
+			}
+			rs[nr] = stk.r[fr.rb+l.reg()]
+			nr++
+		}
+	}
+	if big {
+		fr.selfTailSlow(args)
+		return
+	}
+	copy(stk.w[fr.wb:], ws[:nw])
+	copy(stk.s[fr.sb:], ss[:ns])
+	copy(stk.r[fr.rb:], rs[:nr])
+	if fr.trace != nil || fr.stages != nil {
+		fr.trace, fr.stages = nil, nil
+	}
+}
+
+// selfTailWords is selfTail for a function whose parameters are all words, at
+// most eight: an Int, Float or Bool loop. Only the word array is set up.
+func (fr *frame) selfTailWords(args []uint32) {
+	w := fr.stk.w[fr.wb : fr.wb+fr.c.nW]
+	var ws [8]uint64
+	big := false
+	for i, a := range args {
+		ws[i] = w[loc(a).reg()]
+		big = big || ws[i] == rt.BigWord
+	}
+	if big {
+		fr.selfTailSlow(args)
+		return
+	}
+	copy(w, ws[:len(args)])
+	if fr.trace != nil || fr.stages != nil {
+		fr.trace, fr.stages = nil, nil
+	}
+}
+
+// selfTailSlow is selfTail for operands that do not fit its arrays or that
+// carry a big Int: moveTailArgs' path, which re-enters the same code.
+//
+//go:noinline
+func (fr *frame) selfTailSlow(args []uint32) {
+	fr.moveTailArgs(fr.c, args)
 }
 
 // call runs one function to its Return, from Go.
