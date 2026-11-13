@@ -23,11 +23,6 @@
 //# - The suite's `forEach` closures that update a variable in their scope are
 //#   `Iter.reduce` folds over the same elements in the same order.
 //# - A missing value is `Maybe` rather than null.
-//#
-//# Workaround for a Nomi gap: inside `impl RedBlackTree<K, V>`, `get` calls
-//# itself as `RedBlackTree.get(...)`. A bare `get(...)` from a generic
-//# function with a `where` bound in a generic impl is refused as "not
-//# supported yet" when the program runs.
 
 import harness
 
@@ -143,8 +138,8 @@ impl RedBlackTree<K, V>
 
             .Node(_, left, k, v, right) ->
                 case Comparable.compare(key, k)
-                    .Less -> RedBlackTree.get(left, key)
-                    .Greater -> RedBlackTree.get(right, key)
+                    .Less -> get(left, key)
+                    .Greater -> get(right, key)
                     .Equal -> Some(v)
                 end
         end
@@ -156,12 +151,12 @@ impl RedBlackTree<K, V>
         key: K,
         value: V,
     ) -> (Maybe<V>, RedBlackTree<K, V>) where K: Comparable
-        (RedBlackTree.get(tree, key), blacken(insert(tree, key, value)))
+        (get(tree, key), blacken(insert(tree, key, value)))
     end
 
     /// The tree without `key`; the tree itself when `key` is absent.
     fn remove<K, V>(tree: RedBlackTree<K, V>, key: K) -> RedBlackTree<K, V> where K: Comparable
-        if RedBlackTree.get(tree, key) is Some(_) then blacken(delete(tree, key)) else tree
+        if get(tree, key) is Some(_) then blacken(delete(tree, key)) else tree
     end
 end
 
