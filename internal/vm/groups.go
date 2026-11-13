@@ -140,8 +140,10 @@ const (
 // packedTemp is one temporary's entry in code.packed.
 type packedTemp struct {
 	kind packKind
-	// tag is a fused Maybe's tag register.
-	tag uint32
+	// tag is a fused Maybe's tag register, and result says the fused value
+	// is a Result rather than a Maybe.
+	tag    uint32
+	result bool
 	// desc, parts and types are a split tuple's descriptor, its components'
 	// registers and their stored types, in component order.
 	desc  *rt.TypeDesc
@@ -171,6 +173,9 @@ func (fr *frame) readPacked(t ir.Temp) (any, error) {
 			break
 		}
 		if fr.stk.w[fr.wb+int(p.tag)] != 0 {
+			if p.result {
+				return okValue(v), nil
+			}
 			return some(v), nil
 		}
 		return v, nil

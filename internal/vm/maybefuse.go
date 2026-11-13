@@ -7,20 +7,28 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// A fused Maybe: a crossing that answers a Maybe whose every use takes it
-// apart at once, `case Map.get(m, k)` with `Some(v)` and `None` arms, or
-// `Vector.get(v, i)?`. The compiler keeps the Maybe as two registers instead
-// of a record: the temporary's own reference register holds the payload of a
-// Some, or the shared None value, and a word register holds 1 for a Some and
-// 0 for a None. The variant tests read the word (opTagIs), the payload read
+// A fused Maybe: a crossing that answers a Maybe or a Result whose every
+// use takes it apart at once, `case Map.get(m, k)` with `Some(v)` and `None`
+// arms, `Vector.get(v, i)?` or `case String.to_int(s)`. The compiler keeps
+// the value as two registers instead of a record: the temporary's own
+// reference register holds the payload of a Some or an Ok, or the record a
+// None or an Err is, and a word register holds 1 for a Some or an Ok and 0
+// otherwise. The variant tests read the word (opTagIs), the payload read
 // takes the reference register as it is (opProjM), and `?` leaves only on a
-// 0 (opTryM). A Some is then no allocation at all.
+// 0 (opTryM). A Some or an Ok is then no allocation at all.
 //
-// A use the fused form cannot answer (a return of the Maybe, a call that
+// A crossing fuses when it can answer in parts: Map.get and Vector.get by
+// their fast paths below, and every adapter whose binding answers a Maybe
+// or a Result through its parts form (hostadapt.PartsFunc, which
+// internal/hostgen writes for every such binding with a payload of its
+// own). A crossing with neither keeps its record, which fusing would only
+// take apart.
+//
+// A use the fused form cannot answer (a return of the value, a call that
 // takes it, a copy, a test of another enum) keeps the record: the compiler
-// fuses a temporary only when every use is one of the three. A None in the
-// reference register is the record a None is, so the payload read and `?`
-// run their handlers over it and report what they reported.
+// fuses a temporary only when every use is one of the three. A None or an
+// Err in the reference register is the record it is, so a payload read of
+// an Err and `?` run their handlers over it and report what they reported.
 //
 // Anything that reads the temporary boxed (a stopped frame's variables, an
 // assertion's trace, a handler) gets the Maybe rebuilt (frame.readPacked).
@@ -30,20 +38,43 @@ import (
 // records it and the profiler samples at its return.
 
 // fastMaybe is a fused crossing's fast path: the lookup, done in the loop over
-// the operands' registers, or none, for a crossing that runs its intrinsic and
-// takes the record it answers apart.
+// the operands' registers, the adapter's parts form, or none, for a crossing
+// that runs what it lands on and takes the record it answers apart.
 type fastMaybe uint8
 
 const (
 	fastNone fastMaybe = iota
 	fastMapGet
 	fastVectorGet
+	fastParts
 )
 
-// fusedCrossings are the crossings the compiler fuses, with their fast paths.
-var fusedCrossings = map[string]fastMaybe{
+// fusedIntrinsics are the intrinsics that answer a Maybe in registers, with
+// their fast paths. An adapter answers in parts by its binding instead.
+var fusedIntrinsics = map[string]fastMaybe{
 	"Map.get":    fastMapGet,
 	"Vector.get": fastVectorGet,
+}
+
+// fastPathOf is how a crossing named name answers in parts, or fastNone.
+func (m *Machine) fastPathOf(name string) fastMaybe {
+	if intr := m.hosts[name]; intr != nil {
+		return fusedIntrinsics[name]
+	}
+	if parts, err := m.adapterParts(name); err == nil && parts != nil {
+		return fastParts
+	}
+	return fastNone
+}
+
+// carriesParts reports whether ty is the prelude's Maybe or Result, the two
+// enums a fused temporary holds.
+func carriesParts(ty *ir.ValType) bool {
+	if ty == nil || ty.Kind() != ir.KindEnum || ty.Sym() == nil {
+		return false
+	}
+	name := ty.Sym().Name()
+	return name == maybeDesc.Name || name == resultDesc.Name
 }
 
 // fuseMaybes picks the crossings whose Maybe the function keeps in registers
@@ -56,8 +87,7 @@ func (cp *compiler) fuseMaybes() {
 		if !isCall || call.Form() != ir.CalleeDirect || !call.Crosses() {
 			return false
 		}
-		_, fusable := fusedCrossings[call.Callee().Name()]
-		return fusable && cp.m.hosts[call.Callee().Name()] != nil
+		return carriesParts(cp.typeOf(call.Dst())) && cp.m.fastPathOf(call.Callee().Name()) != fastNone
 	}, func(in ir.Instr) ir.Temp {
 		switch n := in.(type) {
 		case *ir.Match:
@@ -84,14 +114,24 @@ func (cp *compiler) fuseMaybes() {
 	cp.fused = map[ir.Temp]uint32{}
 	for t, g := range root {
 		cp.fused[t] = tags[g]
-		cp.pack(t, packedTemp{kind: packMaybe, tag: tags[g]})
+		ty := cp.typeOf(g)
+		cp.pack(t, packedTemp{kind: packMaybe, tag: tags[g], result: ty.Sym().Name() == resultDesc.Name})
 	}
 }
 
-// fusedMatch reports whether n is a variant test a fused Maybe answers.
+// fusedMatch reports whether n is a variant test a fused Maybe or Result
+// answers.
 func fusedMatch(n *ir.Match) bool {
-	return n.Kind() == ir.MatchVariant && n.Answers() && n.Embeds() == nil && n.Sym() != nil &&
-		n.Sym().Name() == maybeDesc.Name && (n.Variant() == "Some" || n.Variant() == "None")
+	if n.Kind() != ir.MatchVariant || !n.Answers() || n.Embeds() != nil || n.Sym() == nil {
+		return false
+	}
+	switch n.Sym().Name() {
+	case maybeDesc.Name:
+		return n.Variant() == "Some" || n.Variant() == "None"
+	case resultDesc.Name:
+		return n.Variant() == "Ok" || n.Variant() == "Err"
+	}
+	return false
 }
 
 // fusedProj reports whether n is the payload read a fused Maybe answers.
@@ -111,7 +151,9 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 			return false
 		}
 		h := &cp.c.hostCalls[len(cp.c.hostCalls)-1]
-		h.fast = fusedCrossings[h.name]
+		if h.fast = cp.m.fastPathOf(h.name); h.fast == fastParts {
+			h.parts, _ = cp.m.adapterParts(h.name)
+		}
 		cp.c.code[len(cp.c.code)-1] = uint32(cp.op(opHostM, uint32(len(cp.c.hostCalls)-1)))
 		cp.emit(tag)
 		return true
@@ -121,7 +163,7 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 			return false
 		}
 		want := uint32(0)
-		if n.Variant() == "Some" {
+		if n.Variant() == "Some" || n.Variant() == "Ok" {
 			want = 1
 		}
 		cp.emit(cp.op(opTagIs, uint32(cp.loc(n.Dst()).reg())), tag, want)
@@ -144,8 +186,9 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 	return false
 }
 
-// hostMaybe runs a fused crossing, leaving its payload (or the None value) in
-// the reference register ref and its tag in word register tag of fr's window.
+// hostMaybe runs a fused crossing, leaving its payload (or the None or Err
+// record) in the reference register ref and its tag in word register tag of
+// fr's window.
 func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 	stk := fr.stk
 	fast := h.fast
@@ -184,7 +227,8 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 			}
 		}
 	}
-	// Any other operand: the intrinsic, and its record taken apart.
+	// Any other operand: what the crossing lands on, its parts form when it
+	// has one, else the record it answers taken apart.
 	var args []any
 	if m.dbg != nil {
 		args = make([]any, len(h.args))
@@ -199,12 +243,33 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 		}
 		args[i] = v
 	}
+	if fast == fastParts {
+		v, isSome, err := callParts(h.parts, fr.runtime, args)
+		clear(args)
+		if err != nil {
+			return err
+		}
+		if isSome {
+			stk.r[fr.rb+ref], stk.w[fr.wb+tag] = v, 1
+		} else {
+			if _, _, isMaybe := maybeParts(v); isMaybe {
+				// The adapter's None, under its own descriptor, is the
+				// shared one.
+				v = noneValue
+			}
+			stk.r[fr.rb+ref], stk.w[fr.wb+tag] = v, 0
+		}
+		return nil
+	}
 	var v any
 	var err error
-	if m.hooked {
+	switch {
+	case m.hooked:
 		v, err = m.hookedCallHost(fr, h, args)
-	} else {
+	case h.intr != nil:
 		v, err = h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
+	default:
+		v, err = callAdapter(h.fn, fr.runtime, args)
 	}
 	if m.dbg == nil {
 		clear(args)
@@ -212,12 +277,25 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 	if err != nil {
 		return err
 	}
-	if payload, isSome, _ := maybeParts(v); isSome {
+	if payload, isSome := carriedPayload(v); isSome {
 		stk.r[fr.rb+ref], stk.w[fr.wb+tag] = payload, 1
 	} else {
 		stk.r[fr.rb+ref], stk.w[fr.wb+tag] = v, 0
 	}
 	return nil
+}
+
+// carriedPayload is a Some's or an Ok's payload, and false for any other
+// value: a None or an Err, which a fused temporary holds as the record.
+func carriedPayload(v any) (any, bool) {
+	r, ok := enumRecord(v)
+	if !ok || (!isEnum(r, maybeDesc.Name) && !isEnum(r, resultDesc.Name)) {
+		return nil, false
+	}
+	if name := variantName(r); name != "Some" && name != "Ok" {
+		return nil, false
+	}
+	return payloadOf(r)
 }
 
 // scalarKeyLookup looks key temporary t up in mp straight from its register

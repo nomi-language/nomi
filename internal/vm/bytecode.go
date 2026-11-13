@@ -1078,8 +1078,10 @@ type hostCall struct {
 	name string
 	args []ir.Temp
 	dst  ir.Temp
-	// fast is an opHostM crossing's fast path (maybefuse.go).
-	fast fastMaybe
+	// fast is an opHostM crossing's fast path (maybefuse.go), and parts the
+	// adapter's parts form it calls for fastParts.
+	fast  fastMaybe
+	parts hostadapt.PartsFunc
 }
 
 // hostCall compiles a crossing into opHost, which calls what the crossing
