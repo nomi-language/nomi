@@ -10,6 +10,7 @@ import (
 
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/internal/cpuprofile"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/stdphraseformat"
 	"github.com/nomi-language/nomi/internal/vm"
@@ -166,7 +167,9 @@ func Main(opts ...Option) {
 	if serveCalls(image, opts) {
 		return
 	}
+	stopProfile := cpuprofile.Start()
 	code := RunImage(image, os.Stdout, os.Stderr, os.Stdin, args, true, opts...)
+	stopProfile()
 	returnPageFiles()
 	os.Exit(code)
 }
