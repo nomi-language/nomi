@@ -363,13 +363,13 @@ func (b *builder) reachThroughDirectory(dirSym *Symbol, use string, scope *Scope
 // the file may not import: one inside another subtree's `internal/`, or an
 // internal std module. "" when it may.
 func (b *builder) reachAccessError(full []string, spelled string) string {
-	if len(full) == 2 && full[0] == "std" && !IsStdlibKey(b.file.Origin) {
-		if owner, internal := internalStdModules[full[1]]; internal {
+	if full[0] == "std" {
+		if len(full) < 2 || IsStdlibKey(b.file.Origin) {
+			return ""
+		}
+		if owner, internal := internalStdModules[strings.Join(full[1:], "/")]; internal {
 			return fmt.Sprintf("`%s` is internal to std::%s", spelled, owner)
 		}
-		return ""
-	}
-	if full[0] == "std" {
 		return ""
 	}
 	if err := b.internalAccessError(full); err != nil {
