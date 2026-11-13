@@ -1697,10 +1697,13 @@ over an enum embeds.
 
 **Subtype coercion.** An embedded type is a subtype of its enum. A value of
 the embedded type is accepted wherever the enum is expected: an argument, an
-annotated binding, a field, a return, a collection element, and a type
-argument, tuple item or record field of any of those (`List<Circle>` where
-`List<Shape>` is expected, `Maybe<Circle>` where `Maybe<Shape>` is). A
-construction in such a position builds the expected type.
+annotated binding, a field, a return, a collection element, and a tuple
+item, record field or type argument of any of those that converts by its
+variance (§5 *Covariant conversion*): `List<Circle>` where `List<Shape>`
+is expected, `Maybe<Circle>` where `Maybe<Shape>` is. An invariant type
+argument takes no embedded type: a `Cell<Circle>` whose fields both hold
+and take a `T` is no `Cell<Shape>`. A construction in such a position
+builds the expected type.
 
 ```nomi
 struct Circle
@@ -2164,8 +2167,8 @@ A value of type `S` may stand where type `T` is expected when:
 - `S` and `T` are the same type;
 - `T` is an interface that `S` implements, and the value becomes an
   interface value (§12);
-- `T` is an enum that embeds `S`, at any depth of type arguments, tuple
-  items and record fields (§4 *Embedded Types*);
+- `T` is an enum that embeds `S` (§4 *Embedded Types*), at the top or at
+  any position that converts (*Covariant conversion*);
 - both are function types and `S` fits `T` by the rule below;
 - both are one generic type, tuple, record or function type, and `S`
   converts to `T` part by part (*Covariant conversion*).

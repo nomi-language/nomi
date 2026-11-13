@@ -87,9 +87,8 @@ const (
 	// unifyAssignExact is unifyAssign inside an invariant type argument:
 	// a declared generic type's parameter its fields both hold and take,
 	// a std struct's or host type's, or an interface's other than Iter's.
-	// No interface admits a concrete type and a function type meets
-	// another strictly. An embedded type still enters its enum, which the
-	// builder rebuilds (irembedsrebuild.go).
+	// No interface admits a concrete type, no enum an embedded type, and
+	// a function type meets another strictly.
 	unifyAssignExact
 )
 
@@ -297,7 +296,11 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 	// enum only from the actual side, and under unifyStrict not at all.
 	if et, ok := a.(*EnumType); ok {
 		if isEmbeddedTypeOf(b, et) {
-			if m == unifyStrict {
+			// An embedded type enters its enum by the variance rule an
+			// interface conversion follows: never at an invariant type
+			// argument, where a `Cell<Circle>` taking Circles would be
+			// handed any Shape (spec §5 *Covariant conversion*).
+			if m == unifyStrict || m == unifyAssignExact {
 				return typeErrorf("cannot unify %s with %s", a, b)
 			}
 			return nil
@@ -1488,7 +1491,7 @@ func bindParam(m unifyMode, tp *TypeParam_, other Type, subs map[*TypeParam_]Typ
 // directed unification meets a value of that enum after binding the
 // parameter to one of its embedded types.
 func widenToEnum(m unifyMode, existing, have Type) (Type, bool) {
-	if m != unifyAssign && m != unifyAssignCo && m != unifyAssignExact {
+	if m != unifyAssign && m != unifyAssignCo {
 		return nil, false
 	}
 	et, ok := resolveTV(have).(*EnumType)

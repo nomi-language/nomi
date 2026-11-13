@@ -31,6 +31,22 @@ struct Cell<T>
   put: (T) -> Unit
 end
 
+struct Circle
+  r: Int
+end
+
+enum Shape
+  embeds Circle
+  Dot
+end
+
+fn radius(s: Shape) -> String
+  case s
+      .Circle{r:} -> Int.to_string(r)
+      .Dot -> "0"
+  end
+end
+
 enum Opt<T>
   Has(T)
   Nothing
@@ -58,34 +74,36 @@ end
 // needs a wrapper and a type parameter convert too.
 func TestTypeArgumentVariance_CovariantConverts(t *testing.T) {
 	for name, body := range map[string]string{
-		"List":                  `xs: List<Int> = [1]; ys: List<Display> = xs; dbg Iter.count(ys)`,
-		"Vector":                `xs: Vector<Int> = Vector[1]; ys: Vector<Display> = xs; dbg Iter.count(ys)`,
-		"Set":                   `xs: Set<Int> = Set[1]; ys: Set<Hashable> = xs; dbg Iter.count(ys)`,
-		"Map values":            `m = {"a" => Pt{x: 1}}; n: Map<String, Named> = m; dbg Map.size(n)`,
-		"Map keys":              `m = {1 => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)`,
-		"boxed Map keys":        `m = {Some(1) => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)`,
-		"Maybe":                 `x: Maybe<Int> = Some(1); y: Maybe<Display> = x; dbg Maybe.is_some(y)`,
-		"Result":                `x: Result<Int, String> = Ok(1); y: Result<Display, String> = x; dbg Result.is_ok(y)`,
-		"Result error":          `x: Result<Int, Pt> = Err(Pt{x: 1}); y: Result<Int, Named> = x; dbg Result.is_ok(y)`,
-		"nested":                `xs = [[1]]; ys: List<List<Display>> = xs; dbg Iter.count(ys)`,
-		"tuple element":         `xs = [("a", Pt{x: 1})]; ys: List<(String, Named)> = xs; dbg Iter.count(ys)`,
-		"record field":          `xs = [{n: 1}]; ys: List<{n: Display}> = xs; dbg Iter.count(ys)`,
-		"function result":       `fs = [number]; gs: List<(Int) -> Display> = fs; dbg Iter.count(gs)`,
-		"function argument":     `fs = [shown]; gs: List<(Int) -> String> = fs; dbg Iter.count(gs)`,
-		"boxed element":         `xs = [Some(1)]; ys: List<Display> = xs; dbg Iter.count(ys)`,
-		"boxed Maybe payload":   `x = Some([1]); y: Maybe<Display> = x; dbg Maybe.is_some(y)`,
-		"wrapped function":      `fs = [shown]; gs: List<(Maybe<Int>) -> String> = fs; dbg Iter.count(gs)`,
-		"nested function":       `f = fn -> [1]; g: () -> List<Display> = f; dbg Iter.count(g())`,
-		"user struct":           `b = Box{v: [1]}; c: Box<Display> = b; dbg Display.to_string(c.v)`,
-		"user enum":             `o = Opt.Has(Some(1)); p: Opt<Display> = o; dbg Iter.count([p])`,
-		"user struct in a List": `bs = [Box{v: 1}]; cs: List<Box<Display>> = bs; dbg Iter.count(cs)`,
-		"contravariant field":   `s = Sink{take: shown}; u: Sink<Int> = s; dbg u.take(1)`,
-		"argument":              `xs = [1]; dbg take(xs)`,
-		"named argument":        `xs = [1]; dbg take(xs:)`,
-		"pipe":                  `xs = [1]; dbg xs |> take()`,
-		"field":                 `xs = [Pt{x: 1}]; g = Gallery{items: xs}; dbg Iter.count(g.items)`,
-		"result":                `dbg Iter.count(widen([1]))`,
-		"branches":              `a = [1]; b = ["x"]; c: List<Display> = if True then a else b; dbg Iter.count(c)`,
+		"List":                         `xs: List<Int> = [1]; ys: List<Display> = xs; dbg Iter.count(ys)`,
+		"Vector":                       `xs: Vector<Int> = Vector[1]; ys: Vector<Display> = xs; dbg Iter.count(ys)`,
+		"Set":                          `xs: Set<Int> = Set[1]; ys: Set<Hashable> = xs; dbg Iter.count(ys)`,
+		"Map values":                   `m = {"a" => Pt{x: 1}}; n: Map<String, Named> = m; dbg Map.size(n)`,
+		"Map keys":                     `m = {1 => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)`,
+		"boxed Map keys":               `m = {Some(1) => "a"}; n: Map<Hashable, String> = m; dbg Map.size(n)`,
+		"Maybe":                        `x: Maybe<Int> = Some(1); y: Maybe<Display> = x; dbg Maybe.is_some(y)`,
+		"Result":                       `x: Result<Int, String> = Ok(1); y: Result<Display, String> = x; dbg Result.is_ok(y)`,
+		"Result error":                 `x: Result<Int, Pt> = Err(Pt{x: 1}); y: Result<Int, Named> = x; dbg Result.is_ok(y)`,
+		"nested":                       `xs = [[1]]; ys: List<List<Display>> = xs; dbg Iter.count(ys)`,
+		"tuple element":                `xs = [("a", Pt{x: 1})]; ys: List<(String, Named)> = xs; dbg Iter.count(ys)`,
+		"record field":                 `xs = [{n: 1}]; ys: List<{n: Display}> = xs; dbg Iter.count(ys)`,
+		"function result":              `fs = [number]; gs: List<(Int) -> Display> = fs; dbg Iter.count(gs)`,
+		"function argument":            `fs = [shown]; gs: List<(Int) -> String> = fs; dbg Iter.count(gs)`,
+		"boxed element":                `xs = [Some(1)]; ys: List<Display> = xs; dbg Iter.count(ys)`,
+		"boxed Maybe payload":          `x = Some([1]); y: Maybe<Display> = x; dbg Maybe.is_some(y)`,
+		"wrapped function":             `fs = [shown]; gs: List<(Maybe<Int>) -> String> = fs; dbg Iter.count(gs)`,
+		"nested function":              `f = fn -> [1]; g: () -> List<Display> = f; dbg Iter.count(g())`,
+		"user struct":                  `b = Box{v: [1]}; c: Box<Display> = b; dbg Display.to_string(c.v)`,
+		"user enum":                    `o = Opt.Has(Some(1)); p: Opt<Display> = o; dbg Iter.count([p])`,
+		"user struct in a List":        `bs = [Box{v: 1}]; cs: List<Box<Display>> = bs; dbg Iter.count(cs)`,
+		"contravariant field":          `s = Sink{take: shown}; u: Sink<Int> = s; dbg u.take(1)`,
+		"embedded type, covariant":     `b = Box{v: Circle{r: 1}}; c: Box<Shape> = b; dbg radius(c.v)`,
+		"embedded type, contravariant": `s = Sink{take: radius}; u: Sink<Circle> = s; dbg u.take(Circle{r: 1})`,
+		"argument":                     `xs = [1]; dbg take(xs)`,
+		"named argument":               `xs = [1]; dbg take(xs:)`,
+		"pipe":                         `xs = [1]; dbg xs |> take()`,
+		"field":                        `xs = [Pt{x: 1}]; g = Gallery{items: xs}; dbg Iter.count(g.items)`,
+		"result":                       `dbg Iter.count(widen([1]))`,
+		"branches":                     `a = [1]; b = ["x"]; c: List<Display> = if True then a else b; dbg Iter.count(c)`,
 		"case branches": `a = [1]; b = ["x"]; c: List<Display> = case 1
     1 -> a
     _ -> b
@@ -135,6 +153,10 @@ func TestTypeArgumentVariance_UnsoundConversionsAreRefused(t *testing.T) {
 			"type mismatch: expected Sink<Display>, got Sink<Float>\nhelp: Sink<Float> does not convert to Sink<Display>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Display converts to Float"},
 		"invariant": {`c = Cell{get: fn -> 1, put: fn _ -> Unit}; d: Cell<Display> = c; dbg d.get()`,
 			"type mismatch: expected Cell<Display>, got Cell<Int>\nhelp: Cell<Int> does not convert to Cell<Display>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Display> from the value's parts"},
+		"embedded type, invariant": {`c = Cell{get: fn -> Circle{r: 1}, put: fn _ -> Unit}; d: Cell<Shape> = c; dbg d.get()`,
+			"type mismatch: expected Cell<Shape>, got Cell<Circle>\nhelp: Cell<Circle> does not convert to Cell<Shape>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Shape> from the value's parts"},
+		"embedded type, contravariant the wrong way": {`s = Sink{take: fn c: Circle -> Int.to_string(c.r)}; u: Sink<Shape> = s; dbg u.take(.Dot)`,
+			"type mismatch: expected Sink<Shape>, got Sink<Circle>\nhelp: Sink<Circle> does not convert to Sink<Shape>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Shape converts to Circle"},
 		"invariant in a List": {`cs = [Cell{get: fn -> 1, put: fn _ -> Unit}]; ds: List<Cell<Display>> = cs; dbg Iter.count(ds)`,
 			"expected List<Cell<Display>>, got List<Cell<Int>>"},
 		"an element that does not implement it": {`xs = [1.5]; ys: List<Named> = xs; dbg Iter.count(ys)`,
