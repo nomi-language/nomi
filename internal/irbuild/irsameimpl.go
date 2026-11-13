@@ -20,7 +20,7 @@ func (bl *irScalarBuilder) sameImplName(id *ast.Ident) bool {
 		sym.OwningInterface == d.iface.decl.Name && d.iface.methods[name] != nil
 }
 
-func (bl *irScalarBuilder) sameImplPlan(name string) *irQualPlan {
+func (bl *irScalarBuilder) sameImplPlan(t *ast.Call, name string) *irQualPlan {
 	d := bl.g.implBlock
 	if d == nil || !d.lowerable {
 		return nil
@@ -28,16 +28,29 @@ func (bl *irScalarBuilder) sameImplPlan(name string) *irQualPlan {
 	if d.iface != nil && d.iface.methods[name] != nil && bl.g.rivalRequirementOwner(d, name) != "" {
 		return nil
 	}
-	it := d.items[name]
+	it := bl.sameImplItem(t, d, name)
 	if it == nil {
 		// A bare call from a function built for one instance of a generic
 		// owner to an owner function of the same block (ownerimpl.go).
-		if od := bl.g.ownerImplOf(d.decl); od != nil {
-			d, it = od, od.items[name]
+		if od := bl.g.ownerImplOf(d.decl); od != nil && od != d {
+			d, it = od, bl.sameImplItem(t, od, name)
 		}
 	}
 	if it == nil || !it.lowerable || irImplSource(it) == nil {
 		return nil
 	}
 	return &irQualPlan{token: it, name: d.ownerName() + "." + name, result: it.result}
+}
+
+// sameImplItem is block d's function name for the bare call t: its item, or
+// a member d withheld because it has type parameters of its own,
+// instantiated at the ones the checker gave t (genericMethodItem), as the
+// type-qualified call `Owner.name(...)` reaches it. A function that
+// redeclares the block's parameter (`fn has<K>` in `impl Tree<K>`) is such
+// a member of the owner def.
+func (bl *irScalarBuilder) sameImplItem(t *ast.Call, d *implDef, name string) *implItem {
+	if it := d.items[name]; it != nil {
+		return it
+	}
+	return bl.genericMethodItem(t, d, name)
 }

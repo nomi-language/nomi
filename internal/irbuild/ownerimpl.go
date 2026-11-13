@@ -30,7 +30,8 @@ import (
 // and reached by the owner's name (qualImplPlan, sameImplPlan), and the
 // per-instance registration leaves them out. A function with its own type
 // parameters is withheld from that def as any impl function's is, and each
-// call instantiates it (genericMethodItem).
+// call instantiates it (genericMethodItem), a bare one from the same block
+// as a type-qualified one (sameImplItem).
 
 // namesBlockParam reports whether fd's signature or one of its `where`
 // clauses names one of block, the type parameters an impl block's receiver
