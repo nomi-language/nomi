@@ -113,7 +113,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			if !ok {
 				return fmt.Errorf("vm: map iteration reads %T, not a Map", src)
 			}
-			fr.write(n.Dst(), sourceView(rt.MapSeq(m, pair), src, func(*rt.Frame) rt.Maybe[int64] { return rt.MapKnownCount(m) }))
+			fr.write(n.Dst(), sourceView(mapEntriesSeq(m), src, func(*rt.Frame) rt.Maybe[int64] { return rt.MapKnownCount(m) }))
 			return nil
 		}
 		if n.Over() == ir.IterOverSet {
@@ -169,6 +169,9 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 	seq, ok := src.(rt.Seq[any])
 	if !ok {
 		return fmt.Errorf("vm: iteration reads %T, not a sequence", src)
+	}
+	if seq.Reusing != nil && m.lendsItems(fr, n) {
+		seq = seq.Reusing()
 	}
 	if m.fuel != nil {
 		seq = m.metered(seq)
@@ -462,9 +465,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 	case ir.IterReverse:
 		fr.write(n.Dst(), rt.SeqReverseCells[any, list](fr.runtime, seq))
 	case ir.IterWithIndex:
-		fr.write(n.Dst(), rt.SeqWithIndex(seq, func(i int64, x any) any {
-			return pair(i, x)
-		}))
+		fr.write(n.Dst(), withIndexSeq(seq))
 	case ir.IterZip:
 		arg, err := fr.read(n.Arg(1))
 		if err != nil {
@@ -474,9 +475,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if !ok {
 			return fmt.Errorf("vm: zip reads %T, not a sequence", arg)
 		}
-		fr.write(n.Dst(), rt.SeqZip(seq, right, func(a, b any) any {
-			return pair(a, b)
-		}))
+		fr.write(n.Dst(), zipSeq(seq, right))
 	case ir.IterConcat:
 		arg, err := fr.read(n.Arg(1))
 		if err != nil {
