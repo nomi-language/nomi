@@ -501,6 +501,15 @@ func (fr *frame) fill(rec *rt.Record, f *rt.FieldDesc, t ir.Temp) error {
 	return nil
 }
 
+// fillOver is fill into a field of a cloned record: an Int written over a
+// big Int drops the big value the clone copied beside the word first.
+func (fr *frame) fillOver(rec *rt.Record, f *rt.FieldDesc, t ir.Temp) error {
+	if f.Type == rt.SlotInt {
+		rec.SetBigSlot(f.Slot, nil)
+	}
+	return fr.fill(rec, f, t)
+}
+
 // projHit is an opProjF instruction's cached field: the descriptor it last
 // read and the field it found there.
 type projHit struct {
@@ -1233,6 +1242,41 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			r[d] = rec
 			pc += 4 + 2*n
+		case opUpdate:
+			// A struct update over the fields the instruction's cache
+			// resolved for the base's descriptor: one clone, each new value
+			// written into its slot, a scalar straight from its register.
+			n := int(code[pc+4])
+			ops := code[pc+5 : pc+5+3*n]
+			done := false
+			if rec, ok := r[code[pc+1]].(*rt.Record); ok && rec != nil && (rec.Desc.Kind == rt.KindStruct || rec.Desc.Kind == rt.KindAnon) {
+				cache := &c.ucache[code[pc+3]]
+				hit := cache.Load()
+				if hit == nil || hit.desc != rec.Desc {
+					hit = resolveUpdate(rec.Desc, ops, c.ks)
+					cache.Store(hit)
+				}
+				if hit.fields != nil {
+					out := rec.Clone()
+					for i, f := range hit.fields {
+						if err = fr.fillOver(out, f, ir.Temp(ops[3*i+1])); err != nil {
+							goto failed
+						}
+					}
+					r[d] = out
+					done = true
+				}
+			}
+			if !done {
+				err = m.irInstr(fr, c.irs[code[pc+2]])
+				if err == nil && fr.bad != nil {
+					err = fr.bad
+				}
+				if err != nil {
+					goto failed
+				}
+			}
+			pc += 5 + 3*n
 
 		case opCall, opTail:
 			if m.fuel != nil {

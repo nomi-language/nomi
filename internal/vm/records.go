@@ -7,10 +7,14 @@ package vm
 // operands (see values.go). The bytecode compiler turns a plan into `opMake`,
 // which writes each operand into its field's slot; the handler below runs the
 // same plan over boxed operands for a construction the compiler left to it,
-// and builds the collections and ranges that are not records.
+// and builds the collections and ranges that are not records. A struct
+// update compiles to `opUpdate`, which clones the base and writes each new
+// value into the field its cache resolved, a scalar straight from its
+// register; an update its cache cannot resolve runs the handler.
 
 import (
 	"fmt"
+	"sync/atomic"
 
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
@@ -188,6 +192,9 @@ func (cp *compiler) make(n *ir.Make) bool {
 	if !cp.inBank(bankR, n.Dst()) {
 		return false
 	}
+	if n.Kind() == ir.MakeUpdate {
+		return cp.update(n)
+	}
 	plan, ok := planMake(n, cp.c.types[n.Dst()], cp.typeOf)
 	if !ok {
 		return false
@@ -204,6 +211,63 @@ func (cp *compiler) make(n *ir.Make) bool {
 		cp.emit(uint32(fi), uint32(n.Operand(i)))
 	}
 	return true
+}
+
+// update compiles a struct update `{..base, f: v, ...}` into opUpdate: the
+// base's register, the handler it falls back to, its cache, and per new
+// value the field's name, the operand and the slot type the operand's stored
+// type gives it. The cache starts resolved against the descriptor the base's
+// stored type names, when it names one, so a concrete struct's update finds
+// its fields with one pointer compare from its first run.
+func (cp *compiler) update(n *ir.Make) bool {
+	names := n.Names()
+	if !cp.inBank(bankR, n.Operand(0)) || n.Arity() != len(names)+1 || hasDuplicate(names) {
+		return false
+	}
+	ops := make([]uint32, 0, 3*len(names))
+	for i, name := range names {
+		t := n.Operand(i + 1)
+		ops = append(ops, cp.str(name), uint32(t), uint32(slotOf(cp.typeOf(t))))
+	}
+	cp.c.ucache = append(cp.c.ucache, atomic.Pointer[updateHit]{})
+	cache := &cp.c.ucache[len(cp.c.ucache)-1]
+	if d := descOfType(cp.typeOf(n.Operand(0))); d != nil && (d.Kind == rt.KindStruct || d.Kind == rt.KindAnon) {
+		cache.Store(resolveUpdate(d, ops, cp.c.ks))
+	}
+	cp.emit(cp.op(opUpdate, uint32(cp.loc(n.Dst()).reg())), uint32(cp.loc(n.Operand(0)).reg()),
+		cp.handlerIndex(n), uint32(len(cp.c.ucache)-1), uint32(len(names)))
+	cp.emit(ops...)
+	return true
+}
+
+// updateHit is an opUpdate instruction's resolution against one base
+// descriptor: the field each new value replaces, in operand order, or nil
+// fields when the update cannot be written over that layout directly (a
+// field the base lacks, or a scalar slot the operand's stored type does not
+// fill), which the handler then runs.
+type updateHit struct {
+	desc   *rt.TypeDesc
+	fields []*rt.FieldDesc
+}
+
+// resolveUpdate resolves an opUpdate's operand words ops (name, operand,
+// slot type per new value) against d.
+func resolveUpdate(d *rt.TypeDesc, ops []uint32, ks []string) *updateHit {
+	hit := &updateHit{desc: d}
+	fields := make([]*rt.FieldDesc, len(ops)/3)
+	for i := range fields {
+		j := d.FieldIndex(ks[ops[3*i]])
+		if j < 0 {
+			return hit
+		}
+		f := &d.Fields[j]
+		if f.Type != rt.SlotRef && f.Type != rt.SlotType(ops[3*i+2]) {
+			return hit
+		}
+		fields[i] = f
+	}
+	hit.fields = fields
+	return hit
 }
 
 // typeOf is temporary t's stored type, or nil.

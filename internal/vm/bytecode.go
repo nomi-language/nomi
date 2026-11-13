@@ -35,14 +35,15 @@ package vm
 //
 // The scalar core — constants, moves, Int and Float arithmetic, comparisons,
 // negation, concatenation, literal and variant tests, payload and field
-// reads, variant construction, direct calls and tail calls, and every
-// terminator — has typed opcodes. Every other instruction compiles to
+// reads, construction of structs, records, tuples and variants, struct
+// updates, direct calls and tail calls, crossings into a bound adapter, and
+// every terminator — has typed opcodes. Every other instruction compiles to
 // `opIR`, which runs the instruction's handler (`Machine.irInstr`) over
 // operands boxed from their banks into rt values and unboxed back into
 // the destination's bank. Those handlers are the machine's implementations of
-// iteration, assertions, construction of structs, records, tuples and
-// collections, projections off them, `?`, defers, once cells, app fields,
-// Context, Debug and Display rendering, dispatched, indirect and host calls.
+// iteration, assertions, construction of collections and ranges,
+// projections, `?`, defers, once cells, app fields, Context, Debug and
+// Display rendering, and dispatched, indirect and intrinsic calls.
 // The boxing seam is here so an instruction kind can move from `opIR` to a
 // typed opcode one kind at a time.
 
@@ -102,6 +103,7 @@ const (
 	opProjP         // dstT | subj(ref) | idx
 	opProjF         // dstT | subj(ref) | ks(field) | idx | cache
 	opMake          // dst(ref) | desc | tag | n | (field, srcT)...
+	opUpdate        // dst(ref) | base(ref) | idx | cache | n | (ks(field), srcT, slot)...
 	opCall          // dstT | callee | n | args...
 	opTail          // dstT | callee | n | args...
 	opJmp           // _ | pc
@@ -172,9 +174,10 @@ type code struct {
 	ks []string
 	kr []any
 	// descs are the descriptors opMake builds with; pcache is one field
-	// cache per opProjF instruction.
+	// cache per opProjF instruction, and ucache one resolution per opUpdate.
 	descs  []*rt.TypeDesc
 	pcache []atomic.Pointer[projHit]
+	ucache []atomic.Pointer[updateHit]
 	// callees are the direct callees, resolved at compile time and compiled
 	// on first call.
 	callees []*fnSlot
@@ -1172,7 +1175,7 @@ var opNames = [...]string{
 	opAndI: "andi", opOrI: "ori", opXorI: "xori", opNotI: "noti", opShlI: "shli", opShrI: "shri",
 	opAddF: "addf", opSubF: "subf", opMulF: "mulf", opDivF: "divf", opNegF: "negf", opRemF: "remf",
 	opCmpI: "cmpi", opCmpF: "cmpf", opEqS: "eqs", opEqW: "eqw", opNot: "not", opConcat: "concat",
-	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make",
+	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make", opUpdate: "update",
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
