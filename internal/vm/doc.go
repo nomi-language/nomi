@@ -152,8 +152,10 @@
 // A value kept in registers instead of a record is rebuilt when something
 // reads it boxed: a handler, a stopped frame's variables (frame.readPacked,
 // from code.packed). A debug machine keeps the same registers, so its
-// bytecode is the plain one plus its hooks; its crossings go through the
-// debugger's record of crossings instead of the fast path.
+// bytecode is the plain one plus its hooks. On a debug or profiling
+// machine a fused crossing goes through hookedCallHost, as opHost's does,
+// instead of the fast path, so the debugger records it and the profiler
+// samples at its return.
 //
 // TestOpCosts_* (opcosts_test.go), TestMaybeFuse_* and TestTupleSplit_*
 // count each path's allocations.

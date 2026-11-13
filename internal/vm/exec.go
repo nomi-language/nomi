@@ -1523,7 +1523,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			if pc <= at {
 				if m.fuel != nil {
-					if err = m.fuel.burn(); err != nil {
+					if err = m.fuel.burn(fr, at); err != nil {
 						goto failed
 					}
 				}

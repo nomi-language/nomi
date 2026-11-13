@@ -23,8 +23,9 @@ import (
 // Anything that reads the temporary boxed (a stopped frame's variables, an
 // assertion's trace, a handler) gets the Maybe rebuilt (frame.readPacked).
 // A debug machine fuses as a plain one does, so its bytecode is the plain
-// one plus its hooks, and its crossing goes through the debugger's record
-// of crossings (debugCallHost) instead of the fast path, as opHost's does.
+// one plus its hooks. A debug or profiling machine's crossing goes through
+// hookedCallHost instead of the fast path, as opHost's does, so the debugger
+// records it and the profiler samples at its return.
 
 // fastMaybe is a fused crossing's fast path: the lookup, done in the loop over
 // the operands' registers, or none, for a crossing that runs its intrinsic and
@@ -146,8 +147,9 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 	stk := fr.stk
 	fast := h.fast
-	if m.dbg != nil {
-		// The debugger records each crossing's operands and answer.
+	if m.hooked {
+		// The debugger records each crossing's operands and answer, and
+		// the profiler takes its samples at a crossing's return.
 		fast = fastNone
 	}
 	switch fast {
@@ -202,10 +204,12 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 	}
 	var v any
 	var err error
-	if m.dbg != nil {
-		v, err = m.debugCallHost(fr, h, args)
+	if m.hooked {
+		v, err = m.hookedCallHost(fr, h, args)
 	} else {
 		v, err = h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
+	}
+	if m.dbg == nil {
 		clear(args)
 	}
 	if err != nil {
