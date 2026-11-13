@@ -51,7 +51,7 @@ fn main()
 end
 ```
 <!-- expect
-main.nomi:4:13: typed literal Money"19.99" is invalid: `19.99` has no currency: write the amount, one space and the currency, as Money`19.99 EUR`
+main.nomi:4:13: typed literal Money"19.99" is invalid: `19.99` has no currency: write the amount, one space and the currency, as Money"19.99 EUR"
 -->
 
 `Money.parse("19.99 EUR")` reads the same text while the program runs, and
@@ -242,10 +242,10 @@ the program is checked, and it suggests a listed one that is close. With
 `PTS:0` listed, `Money"5 PST:0"` is:
 
 ```console
-error: typed literal Money`5 PST:0`: `PST:0` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml
+error: typed literal Money"5 PST:0": `PST:0` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml
  --> main.nomi:7:14
   |
-7 |     io.print(Money`5 PST:0`)
+7 |     io.print(Money"5 PST:0")
   |              ^^^^^^^^^^^^^^
   = help: did you mean `PTS:0`? nomi.toml lists it
 ```
