@@ -78,6 +78,8 @@ end
 fn main()
     n = App.n
     small: Map<Int, Int> = 0..10 |> Iter.map(fn k -> (k, k)) |> Iter.to_map()
+    hundred: Map<Int, Int> = 0..100 |> Iter.map(fn k -> (k, k)) |> Iter.to_map()
+    vector: Vector<Int> = Iter.to_vector(0..100)
     large: Map<Int, Int> = 0..3000000 |> Iter.map(fn k -> (k, k)) |> Iter.to_map()
 
     // Warm the loop and the clock before the baseline.
@@ -136,6 +138,41 @@ fn main()
                 end
             end,
         ),
+        (
+            "Map.get, 100 entries",
+            fn i ->
+                case Map.get(hundred, i % 100)
+                    Some(v) -> v
+                    None -> 0
+                end
+            end,
+        ),
+        (
+            "Vector.get, 100 entries",
+            fn i ->
+                case Vector.get(vector, i % 100)
+                    Some(v) -> v
+                    None -> 0
+                end
+            end,
+        ),
+        ("Vector.get(..)!, 100 entries", fn i -> Vector.get(vector, i % 100)!),
+        (
+            "Ok(i), matched",
+            fn i ->
+                case ok(i)
+                    Ok(v) -> v
+                    Err(_) -> 0
+                end
+            end,
+        ),
+        (
+            "tuple (i, i), taken apart",
+            fn i ->
+                (a, b) = pair(i)
+                a + b
+            end,
+        ),
         ("Map.put, 10 entries", fn i -> Map.size(Map.put(small, i % 10, i))),
         (
             "Vector.set, 6 entries",
@@ -155,6 +192,14 @@ fn main()
     io.print(
         "(a [i, i] literal and Iter.count on it: ${Float.format(pair_base - base, Locale`en`, 0, 0, False)} ns)"
     )
+end
+
+fn ok(i: Int) -> Result<Int, String>
+    Ok(i)
+end
+
+fn pair(i: Int) -> (Int, Int)
+    (i, i)
 end
 
 struct Probe

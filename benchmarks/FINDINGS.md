@@ -1,7 +1,10 @@
 # Where the time goes
 
 Findings from CPU profiles of the slowest benchmarks, taken on `next` at
-503e0bfeb on an Apple M2 Max. Ratios are from `RESULTS.md`. Every
+503e0bfeb on an Apple M2 Max, before the persistent vector landed; the
+sections on vectors and on small lookups say what changed with it. The
+ratios quoted here are from that first run. `RESULTS.md` holds the latest
+run. Every
 profile was taken with `NOMI_CPUPROFILE` and read with `go tool pprof`; the
 frames are the VM's (`internal/vm`) and the runtime library's (`rt`).
 
@@ -30,14 +33,13 @@ slowest programs (Havlak, CD, Sieve) are covered where they share a cause.
 | 5 | A host call looks its function up by name and passes `[]any` | `vm.(*Machine).crossInto`: `m.hosts[name]` (`runtime.mapaccess1_faststr`) | fannkuch-redux, k-nucleotide |
 | 6 | `Iter.with_index` and `Iter.zip` allocate a tuple record per element | `vm.pair` → `rt.allocRecord` | spectral-norm |
 | 7 | An Int range in a pipeline calls two Nomi functions per element and allocates a `Some` | `vm.(*Machine).rangeView` (its comparator and successor closures) | mandelbrot, spectral-norm, binary-trees |
-| 8 | `Vector.set` and `Vector.push` copy the whole vector into a new `[]any` | `rt.VectorSet`, `rt.VectorPush` | Havlak, Sieve, CD, DeltaBlue |
+| 8 | `Vector.set` and `Vector.push` copied the whole vector into a new `[]any` (fixed on `next` by the persistent vector, 2346db27c) | `rt.VectorSet`, `rt.VectorPush` | Havlak, Sieve |
 | 9 | `Iter.windows` counts and copies the window for every element | `std/iter.nomi` `windows`/`slide` | k-nucleotide |
 | 10 | Text walked a grapheme cluster at a time: a UAX #29 step and a new string per character | `rt.EachGraphemeCluster`, `uniseg`, `utf8.DecodeRuneInString` | reverse-complement, k-nucleotide |
 
 Items 3 to 7 are fixed costs on paths a compiler can specialise: none of
-them is needed for the semantics. Item 8 is being fixed on another branch
-(c64e429ac, a persistent vector). Item 1 is the price of the bytecode design
-itself.
+them is needed for the semantics. Item 8 is fixed. Item 1 is the price of
+the bytecode design itself.
 
 ## fannkuch-redux
 
@@ -155,8 +157,26 @@ runs beside the program. `runtime.gcBgMarkWorker` is 29% and `mallocgc`
 
 ## Havlak, Sieve, CD and DeltaBlue: `Vector.set` copies
 
-`rt.VectorSet` and `rt.VectorPush` copy the whole backing `[]any`
-(`rt/vector.go:110` and `:120`). Sieve at 10 inner iterations has 289% CPU
+The persistent vector on `next` (2346db27c) fixed this. At the same sizes,
+in the second run of `RESULTS.md`:
+
+| Benchmark | Copying vector | Persistent vector |
+|---|---:|---:|
+| Havlak, inner 1 | 44.1 s | 7.7 s |
+| Sieve, inner 10 | 2.44 s | 0.11 s |
+| CD, 250 aircraft | 6.6 s | 6.5 s |
+| DeltaBlue, 3000 | 1.7 s | 2.2 s |
+
+CD and DeltaBlue did not get faster: CD's vectors are short, and
+DeltaBlue's port keeps its graph in maps, not vectors. The second run was
+on a machine with a load average of about 9, so its smaller differences
+are noise. One cost went the other way: `Vector.set` on a 6-element vector
+is 880 ns on the trie against 435 ns for the copy
+(`benchmarks/probes/costs.nomi`), which Permute and Queens, with their
+6- to 16-element vectors, would show once the load is gone.
+
+What follows is the profile from before the fix. `rt.VectorSet` and
+`rt.VectorPush` copied the whole backing `[]any`. Sieve at 10 inner iterations has 289% CPU
 utilisation: the copies themselves are cheap (`runtime.memmove`, 1%), but
 each `Vector.set` on its 5,000 flags allocates an 80 KB `[]any` that the
 collector must scan, so `gcBgMarkWorker` is 31% and the threads it
@@ -166,6 +186,66 @@ vectors per loop search and takes 44 s even at inner = 1. A
 `Vector<Bool>` or `Vector<Int>` also stores each element as an `any`, 16
 bytes and a pointer the collector scans, where a `[]bool` would be 1 byte.
 The persistent vector on c64e429ac fixes the copying; the boxing stays.
+
+## Small lookups and small allocations
+
+The Lox interpreter's remaining cost on `next` with the persistent vector
+is per operation: `Map.get` on a small map, `Vector.get`, and an `Ok` and a
+tuple per evaluated expression. Each was profiled on its own: five million
+iterations of a tail-recursive loop whose step does one operation, against
+the same loop with an empty step (`benchmarks/probes/costs.nomi` has the
+same operations).
+
+| Operation, over the empty loop | Time | Allocations |
+|---|---:|---|
+| `Map.get` on 100 entries, matched | 197 ns | 4: the argument slice, the boxed key, the `Some` record and its payload slice |
+| `Vector.get` on 100 entries, matched | 156 ns | 4, as `Map.get` |
+| `Ok(i)` built in Nomi and matched | 105 ns | 1: the variant record, its `Int` in the record's word bank |
+| `(i, i)` returned and taken apart | 118 ns | 1: the tuple record |
+
+The times are from `benchmarks/probes/costs.nomi` on a quiet machine; the
+profiles' shares below were taken while other test runs shared it.
+
+- **The lookup itself is cheap.** `rt.VectorGet` is about 4 ns of the
+  160, and `rt.MapLookup` (the trie walk and `rt.(*Keys).Equal`) about
+  14 ns of the 200.
+- **The `Some` is the biggest single cost.** The host returns an
+  `rt.Maybe`, and `vm.maybeOf` → `vm.some` → `rt.(*TypeDesc).MakeVariant`
+  → `rt.allocRecord` builds the prelude's `Maybe` record. Its payload is an
+  `any`, so the variant takes a reference slot, and `allocRecord`
+  allocates the slot slice (`r.R = make([]any, l.NR)`) beside the record:
+  two allocations for one `Some(Int)`. This path is 14 to 16% of each
+  profile, and the collector work it causes (`gcBgMarkWorker`) about as
+  much again. A `Maybe<Int>` built by Nomi code (`opMake`) puts the `Int`
+  in the word bank in one allocation; the host path could use the
+  variant's typed layout the same way, or, when the caller matches the
+  result at once, return the tag and payload in registers with no record
+  at all.
+- **The host call is generic.** `vm.(*Machine).callInstr` →
+  `invoke` → `crossInto` builds the arguments as a new `[]any`
+  (`vm.callOperands`, `runtime.makeslice`), boxes the `Int` key into an
+  `any` (`vm.boxWord`, an allocation for values outside Go's small-integer
+  cache), and finds the host function with `m.hosts[name]`
+  (`runtime.mapaccess1_faststr`) on every call. That is 9 to 10% of the
+  `Map.get` profile before the host function starts. `Map.get` and
+  `Vector.get` could be bytecode instructions, as `opMake` is for a struct
+  literal: read the collection and key from registers, look up, and write
+  the payload and tag to registers.
+- **`Ok` and the tuple are one allocation each**, through `opMake`
+  (`rt.(*TypeDesc).New` or `NewVariant`, then `rt.allocRecord`). Their
+  cost is that allocation, about 13% of each profile, and the collector
+  work after it, another 14 to 17%. The tuple's elements are then read
+  back through `vm.projValue` and `rt.(*Record).Field` on the generic
+  `irInstr` path (6%). A function returning a small tuple or `Result` that
+  its caller takes apart at once could return the elements in registers
+  (multiple return values) and skip the record.
+- **The loop around them** is the call and return: `moveTailArgs`,
+  `enterCode`, `regStack.push`/`pop`, about 10 to 13% of each profile.
+  This is the 22 to 35 ns a plain call costs.
+
+So the 160 to 200 ns of a small `get` is roughly a quarter allocation
+(`Some` and the argument slice), a quarter the collection of that garbage,
+a fifth the generic host-call path, and under a tenth the lookup.
 
 ## The Lox measurements, checked
 
@@ -210,18 +290,22 @@ iteration, most of it the call through a closure).
 
 ## Bugs found while porting
 
-Each was reported to the compiler's maintainers with a reproducer.
+Each was reported to the compiler's maintainers with a reproducer. The
+three are fixed on `next`, and the ports no longer work around them.
 
-- **A bare self-call in a generic impl is refused.** Inside `impl Tree<K>`,
+- **A bare self-call in a generic impl is refused** (fixed). Inside `impl Tree<K>`,
   a function with a `where` bound that calls itself as `has(left, key)` is
   accepted by the front end and refused by `nomi run` with "this call to
-  `has` is not supported yet". `Tree.has(left, key)` works. CD calls its
-  tree's `get` by the qualified name and says so in its header.
-- **`String.slice` is O(length of the string) per call.**
+  `has` is not supported yet". `Tree.has(left, key)` works.
+- **`String.slice` is O(length of the string) per call** (fixed: a
+  left-to-right scan is now linear).
   `rt.StringSlice` splits the whole string into grapheme clusters on
-  every call, so reading 20,000 characters one `slice` at a time takes
-  6 s. Json converts its input to a `Vector<String>` once instead, and
-  says so in its header.
+  every call, so reading 20,000 characters one `slice` at a time took
+  6 s.
+- **A parameter written as its type alone did not parse when the type had
+  type arguments** (fixed). `fn f(Request)` worked; `fn f(Vector<Int>, i:
+  Int)`, `fn f(List<Int>)` and `fn f(Map<Int, Int>)` were "expected ')'
+  after parameters".
 - **Smaller.** `0..<n` reports "range requires a right-hand operand;
   open-ended ranges have been removed", which does not say that `0..n` is
   the exclusive range. `typealias X = T` reports "expected type name, got
