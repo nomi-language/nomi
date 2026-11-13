@@ -342,7 +342,11 @@
 // An expression of a concrete type checked against an interface type
 // becomes an interface value, and has a record of it (coercions.go,
 // Coercions): the interface with its type arguments, the value's type and
-// the impl block the checker selects for the pair (implCandidates). The
+// the impl block the checker selects for the pair (implCandidates). A value
+// entering an interface conjunction (`Priced and Costed`, a
+// ConjunctionType, its members normalized by NewConjunction) has one record
+// naming the conjunction and an impl block per member; a conjunction
+// widening to fewer members is no coercion and has none. The
 // records are made once the file's bodies are checked and its variables
 // closed, from the types the checker settled. Two such expressions are no
 // coercion and have none: the receiver of a call of an interface function

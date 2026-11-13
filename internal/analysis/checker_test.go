@@ -4187,36 +4187,6 @@ end`
 	expectError(t, errs, "Tagged")
 }
 
-// A bound alias is for `where` bounds only. Using one as a value
-// type (parameter annotation, struct field, binding annotation, etc.)
-// must error with a clear message pointing at the `where T: Name` form.
-func TestInterfaceBound_Alias_RejectedAsParamType(t *testing.T) {
-	src := interfaceBoundSetup + `typealias ShowAndTag Showable and Tagged
-fn announce(_x: ShowAndTag) -> String
-    "ok"
-end`
-	_, errs := checkSource(src)
-	expectError(t, errs, "interface-bound alias")
-}
-
-func TestInterfaceBound_Alias_RejectedAsReturnType(t *testing.T) {
-	src := interfaceBoundSetup + `typealias ShowAndTag Showable and Tagged
-fn make(x: User) -> ShowAndTag
-    x
-end`
-	_, errs := checkSource(src)
-	expectError(t, errs, "interface-bound alias")
-}
-
-func TestInterfaceBound_Alias_RejectedAsStructField(t *testing.T) {
-	src := interfaceBoundSetup + `typealias ShowAndTag Showable and Tagged
-struct Box
-    field: ShowAndTag
-end`
-	_, errs := checkSource(src)
-	expectError(t, errs, "interface-bound alias")
-}
-
 // ---------------------------------------------------------------------------
 // Variant pattern data-shape consistency
 //

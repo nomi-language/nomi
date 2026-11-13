@@ -431,7 +431,12 @@
 // parameter, field or collection element erases its concrete type (spec
 // §4). Values carry their type identity, and the call selects the
 // implementation by the receiver's identity. What a program may do with a
-// value of interface type is spec §12 *Interface values*.
+// value of interface type is spec §12 *Interface values*. A value held as an
+// interface conjunction (`Priced and Costed`, spec §12 *Interface
+// conjunctions*) is the same concrete value or box: its kind is the members'
+// existentials interned as one (irConjKind), a call through a member
+// relabels the receiver to that member's existential and dispatches as
+// above, and widening to fewer members is a relabel (conjunction.go).
 //
 // # Std interfaces held as values
 //

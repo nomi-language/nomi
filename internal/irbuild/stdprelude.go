@@ -243,6 +243,15 @@ func (k kind) packageNeutral() bool {
 		// The flag is set in exactly one place, that table's own builder, so
 		// this is the same pointer-identity answer with the dependency removed.
 		// See ifaceDef.stdShared.
+		if irConjKind(k) {
+			// A conjunction is neutral when every member is.
+			for _, m := range k.comp.parts {
+				if !m.packageNeutral() {
+					return false
+				}
+			}
+			return true
+		}
 		return k.iface != nil && k.iface.stdShared
 	case tagList, tagMap, tagTuple, tagSeq, tagFunc, tagAnonStruct:
 		// A STRUCTURAL kind. Neutral exactly when every component is, which is

@@ -275,6 +275,32 @@ func (n *FuncType) TypeString() string {
 	return s
 }
 
+// ConjunctionType is an interface conjunction in a value type's position,
+// `Priced and Costed`: a value of any type that implements every member.
+// Members are as written, two or more. A `where` bound and a `typealias
+// Name A and B` keep their own lists and never hold one.
+type ConjunctionType struct {
+	TriviaCarrier
+	SpanCarrier
+	Members []TypeExpr
+	Line    int
+	Col     int
+}
+
+func (*ConjunctionType) NodeType() string { return "ConjunctionType" }
+func (n *ConjunctionType) LineNum() int   { return n.Line }
+func (*ConjunctionType) typeExpr()        {}
+func (n *ConjunctionType) TypeString() string {
+	s := ""
+	for i, m := range n.Members {
+		if i > 0 {
+			s += " and "
+		}
+		s += m.TypeString()
+	}
+	return s
+}
+
 // SelfType represents the self keyword used in type position inside interface signatures.
 type SelfType struct {
 	TriviaCarrier

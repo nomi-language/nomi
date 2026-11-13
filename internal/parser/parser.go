@@ -2181,7 +2181,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			if p.atEnd() || p.peek().Line != tok.Line && p.peek().Type == token.NEWLINE {
 				return nil, errorAt(tok.Line, tok.Col, "expected a type after `as`: `value as Type`")
 			}
-			te, err := p.parseTypeAnnotation()
+			te, err := p.parseSingleTypeAnnotation()
 			if err != nil {
 				return nil, err
 			}
@@ -6666,7 +6666,52 @@ func canStartTypeAnnotation(t token.TokenType) bool {
 	}
 }
 
-func (p *Parser) parseTypeAnnotation() (te ast.TypeExpr, err error) {
+// parseTypeAnnotation parses a type in a value type's position, an
+// interface conjunction `A and B` among them. A position where `and` after a
+// type means something else (a `where` bound's list, a bound alias's list,
+// `value as T and ...`) parses parseSingleTypeAnnotation.
+func (p *Parser) parseTypeAnnotation() (ast.TypeExpr, error) {
+	start := p.pos
+	first, err := p.parseSingleTypeAnnotation()
+	if err != nil || p.atEnd() || p.peek().Type != token.AND {
+		return first, err
+	}
+	conj := &ast.ConjunctionType{Members: []ast.TypeExpr{first}}
+	conj.Line, conj.Col = typeExprStart(first)
+	for !p.atEnd() && p.peek().Type == token.AND {
+		p.advance() // consume `and`
+		next, err := p.parseSingleTypeAnnotation()
+		if err != nil {
+			return nil, err
+		}
+		conj.Members = append(conj.Members, next)
+	}
+	p.recordSpan(conj, start)
+	return conj, nil
+}
+
+// typeExprStart is the line and column a type expression starts at.
+func typeExprStart(te ast.TypeExpr) (int, int) {
+	switch n := te.(type) {
+	case *ast.SimpleType:
+		return n.Line, n.Col
+	case *ast.GenericType:
+		return n.Line, n.Col
+	case *ast.QualifiedType:
+		return n.ModuleLine, n.ModuleCol
+	case *ast.FuncType:
+		return n.Line, n.Col
+	case *ast.AnonStructType:
+		return n.Line, n.Col
+	case *ast.SelfType:
+		return n.Line, n.Col
+	case *ast.ConjunctionType:
+		return n.Line, n.Col
+	}
+	return te.LineNum(), 0
+}
+
+func (p *Parser) parseSingleTypeAnnotation() (te ast.TypeExpr, err error) {
 	if err := p.enterNested(); err != nil {
 		return nil, err
 	}
@@ -8167,7 +8212,7 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 	// typealias declarations mirror `type Name Inner`). Two shapes:
 	//   - single type: `typealias Foo Bar`        → TargetTypeExpr
 	//   - bound list:  `typealias Foo A and B`    → Bounds
-	first, err := p.parseTypeAnnotation()
+	first, err := p.parseSingleTypeAnnotation()
 	if err != nil {
 		return nil, err
 	}
@@ -8178,7 +8223,7 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 		bounds := []ast.TypeExpr{first}
 		for !p.atEnd() && p.peek().Type == token.AND {
 			p.advance() // consume AND
-			next, err := p.parseTypeAnnotation()
+			next, err := p.parseSingleTypeAnnotation()
 			if err != nil {
 				return nil, err
 			}
@@ -9542,14 +9587,14 @@ func (p *Parser) parseImplBlock() (ast.Node, error) {
 		return nil, err
 	}
 
-	head, err := p.parseTypeAnnotation()
+	head, err := p.parseSingleTypeAnnotation()
 	if err != nil {
 		return nil, err
 	}
 
 	if !p.atEnd() && p.peek().Type == token.FOR {
 		p.advance() // consume FOR
-		receiver, err := p.parseTypeAnnotation()
+		receiver, err := p.parseSingleTypeAnnotation()
 		if err != nil {
 			return nil, err
 		}
@@ -9786,7 +9831,7 @@ func (p *Parser) parseDeriveDecl() (ast.Node, error) {
 	if p.atEnd() || !canStartTypeAnnotation(p.peek().Type) {
 		return nil, errorAt(kwTok.Line, kwTok.Col, "expected receiver type after `for` in derive declaration")
 	}
-	receiver, err := p.parseTypeAnnotation()
+	receiver, err := p.parseSingleTypeAnnotation()
 	if err != nil {
 		return nil, err
 	}
@@ -9826,7 +9871,7 @@ func (p *Parser) parseDeriveInterfaceList(kwTok token.Token) ([]ast.TypeExpr, er
 		return nil, errorAt(kwTok.Line, kwTok.Col, "expected interface name after `derive`")
 	}
 	ifaceTok := p.peek()
-	iface, err := p.parseTypeAnnotation()
+	iface, err := p.parseSingleTypeAnnotation()
 	if err != nil {
 		return nil, err
 	}
@@ -10121,7 +10166,7 @@ func (p *Parser) parseWhereClause() ([]ast.WhereConstraint, error) {
 		p.advance() // consume COLON
 		var bounds []ast.TypeExpr
 		for {
-			b, err := p.parseTypeAnnotation()
+			b, err := p.parseSingleTypeAnnotation()
 			if err != nil {
 				return nil, err
 			}

@@ -55,7 +55,7 @@ func kindDisplay(k kind) *analysis.DisplayRender {
 		r.Form = analysis.DisplayText
 	case irScalarLeafKind(k) || isDecimalKind(k):
 		r.Form = analysis.DisplayScalar
-	case irExistentialKind(k):
+	case irHeldKind(k):
 		r.Form = analysis.DisplayInterface
 	case irStructuralDisplayKind(k) || irEmptyDisplayKind(k):
 		r.Form = analysis.DisplayStructural
@@ -100,6 +100,16 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 		}
 		return render(ir.NewRenderDisplay(bl.g.irNodePos(at), bl.f.NewTemp(), src))
 	case analysis.DisplayInterface:
+		if irConjKind(k) {
+			// A conjunction renders through its Display member, which
+			// holds the same value (conjunction.go).
+			for _, m := range k.comp.parts {
+				if irStdDisplayExistential(m) {
+					return bl.renderDisplay(at, bl.relabel(at, src, m), m, rec)
+				}
+			}
+			return ir.NoTemp, false
+		}
 		if !irExistentialKind(k) {
 			// `(7 as Display)`: a value std's Display holds unboxed lowers
 			// as itself (irErases), so the value it holds is the operand,

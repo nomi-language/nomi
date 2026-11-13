@@ -55,8 +55,8 @@ const (
 // type exp that is no interface, when t converts to exp below its top.
 func (c *checker) recordConversion(n ast.Node, exp, t Type) {
 	var boxes []*Coercion
-	if !conversionParts(exp, t, func(it *InterfaceType, v Type) {
-		boxes = append(boxes, &Coercion{Iface: it, Value: v, Impl: c.coercionImpl(it, v)})
+	if !conversionParts(exp, t, func(into, v Type) {
+		boxes = append(boxes, c.coercionInto(into, v))
 	}) {
 		return
 	}
@@ -80,6 +80,29 @@ func conversionCost(want, have Type, flipped bool) ConversionCost {
 	}
 	worst := ConversionFree
 	add := func(c ConversionCost) { worst = worst.and(c) }
+	if conj, ok := want.(*ConjunctionType); ok {
+		switch have.(type) {
+		case *InterfaceType, *ConjunctionType, *TypeVar:
+			return ConversionFree
+		case *TypeParam_:
+			if flipped {
+				return ConversionFree
+			}
+			return ConversionPerInstance
+		}
+		for _, m := range conj.Members {
+			if !entersAsItself(m, have) {
+				return ConversionRebuilds
+			}
+		}
+		return ConversionFree
+	}
+	if _, ok := want.(*InterfaceType); ok {
+		if _, haveConj := have.(*ConjunctionType); haveConj {
+			// Widening drops members and moves nothing.
+			return ConversionFree
+		}
+	}
 	if it, ok := want.(*InterfaceType); ok {
 		if hi, haveIface := have.(*InterfaceType); haveIface {
 			if isStdIterType(it) && len(it.TypeArgs) == len(hi.TypeArgs) {
@@ -166,7 +189,7 @@ func argsCost(t Type, ws, hs []Type, flipped bool) ConversionCost {
 		return ConversionFree
 	}
 	if !stdCollectionArgs(t) {
-		if argParts(t, ws, hs, flipped, func(*InterfaceType, Type) {}) {
+		if argParts(t, ws, hs, flipped, func(Type, Type) {}) {
 			return ConversionRebuilds
 		}
 		return ConversionFree
@@ -200,7 +223,7 @@ func (c ConversionCost) and(d ConversionCost) ConversionCost {
 // each part of have that enters an interface in want, and reports whether
 // any part converts: enters an interface, an enum that embeds it, or an
 // Iter that views it.
-func conversionParts(want, have Type, box func(*InterfaceType, Type)) bool {
+func conversionParts(want, have Type, box func(Type, Type)) bool {
 	return convParts(want, have, false, box)
 }
 
@@ -209,13 +232,32 @@ func conversionParts(want, have Type, box func(*InterfaceType, Type)) bool {
 // there is the expected type's own, left uninstantiated (a generic
 // struct's field type, as `Sink{take: f}` expects `(T) -> String`), and
 // converts nothing.
-func convParts(want, have Type, flipped bool, box func(*InterfaceType, Type)) bool {
+func convParts(want, have Type, flipped bool, box func(Type, Type)) bool {
 	want, have = resolveTypeVar(want), resolveTypeVar(have)
 	if want == nil || have == nil || want == have {
 		return false
 	}
 	if isEmptyTuple(want) || isEmptyTuple(have) {
 		return false
+	}
+	if conj, ok := want.(*ConjunctionType); ok {
+		// A value enters a conjunction as it enters each member, and
+		// an interface value widening to fewer members is one already.
+		switch have.(type) {
+		case *InterfaceType, *ConjunctionType, *TypeVar:
+			return false
+		case *TypeParam_:
+			if flipped {
+				return false
+			}
+		}
+		box(conj, have)
+		return true
+	}
+	if _, ok := want.(*InterfaceType); ok {
+		if _, haveConj := have.(*ConjunctionType); haveConj {
+			return false
+		}
 	}
 	if it, ok := want.(*InterfaceType); ok {
 		hi, haveIface := have.(*InterfaceType)
@@ -309,7 +351,7 @@ func convParts(want, have Type, flipped bool, box func(*InterfaceType, Type)) bo
 
 // argParts walks the type arguments of two instances of the generic type
 // t by each parameter's variance: a contravariant one the other way.
-func argParts(t Type, ws, hs []Type, flipped bool, box func(*InterfaceType, Type)) bool {
+func argParts(t Type, ws, hs []Type, flipped bool, box func(Type, Type)) bool {
 	if len(ws) != len(hs) {
 		return false
 	}

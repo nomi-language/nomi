@@ -35,6 +35,15 @@ func (bl *irScalarBuilder) relabels(have, want kind) bool {
 	if have == want {
 		return true
 	}
+	if irConjKind(have) {
+		// A conjunction widening to a member or to fewer members
+		// (conjunction.go).
+		return conjHolds(have, want)
+	}
+	if irConjKind(want) {
+		// A value entering a conjunction unboxed.
+		return bl.g.irErases(want, have) && bl.g.irBoxPlanFor(want, have, nil) == nil
+	}
 	if irExistentialKind(want) {
 		return bl.erasesUnboxed(want, have)
 	}

@@ -344,7 +344,7 @@ func irFlatPayload(k kind) bool {
 		return true
 	}
 	switch {
-	case irExistentialKind(k):
+	case irHeldKind(k):
 		return true
 	case k.tag == tagFunc && k.comp != nil:
 		return leaves(k.comp.parts)
@@ -599,7 +599,7 @@ func irRetainedPreludePayload(k kind) bool {
 	if irDynamicContainerKind(k) {
 		return true
 	}
-	if irExistentialKind(k) {
+	if irHeldKind(k) {
 		// A local interface's existential (`Fragment<Display>`): the VM
 		// holds the concrete value in the variant's reference slot.
 		return true

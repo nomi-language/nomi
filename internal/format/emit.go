@@ -4499,6 +4499,15 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 		return Concat(paramListGroup, Text(" -> "), emitTypeExpr(n.Return))
 	case *ast.AnonStructType:
 		return emitAnonStructType(n)
+	case *ast.ConjunctionType:
+		parts := make([]Doc, 0, 2*len(n.Members))
+		for i, m := range n.Members {
+			if i > 0 {
+				parts = append(parts, Text(" and "))
+			}
+			parts = append(parts, emitTypeExpr(m))
+		}
+		return Concat(parts...)
 	}
 	// Fallback for any TypeExpr node not enumerated above: render via the
 	// AST's TypeString(). Keeps the formatter robust if a new type-expr

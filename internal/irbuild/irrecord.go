@@ -185,7 +185,7 @@ func (bl *irScalarBuilder) structMergeVals(k kind, base ir.Temp, lit *ast.Struct
 		if !ok {
 			return nil, nil, false
 		}
-		if vk != fk && irExistentialKind(fk) {
+		if vk != fk && irHeldKind(fk) {
 			// A concrete implementer at an interface-typed field, the
 			// interface value the checker recorded, as the literal makes
 			// it; see structMakeOf.

@@ -304,7 +304,7 @@ func (bl *irScalarBuilder) viewAs(at ast.Node, src ir.Temp, sk kind, vs viewSour
 		}
 		// sk is a lowered value, so its element is in the domain and a
 		// Vector holds it.
-		erased := irExistentialKind(elem) && bl.g.irErases(elem, vs.elem)
+		erased := irHeldKind(elem) && bl.g.irErases(elem, vs.elem)
 		if vs.elem != elem && !erased {
 			return ir.NoTemp, false
 		}
@@ -332,7 +332,7 @@ func (bl *irScalarBuilder) viewAs(at ast.Node, src ir.Temp, sk kind, vs viewSour
 		if v, ok := converted(); ok {
 			return v, true
 		}
-		if vs.elem != elem && !(irExistentialKind(elem) && bl.g.irErases(elem, vs.elem)) {
+		if vs.elem != elem && !(irHeldKind(elem) && bl.g.irErases(elem, vs.elem)) {
 			return ir.NoTemp, false
 		}
 		return view(ir.IterOverMaybe, src), true
