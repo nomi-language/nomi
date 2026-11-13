@@ -643,7 +643,7 @@
 //   - a collection into an `Iter`: a view.
 //
 // The checker admits the conversions of the first three kinds under a
-// List, Vector, Set, Map (keys and values), Maybe or Result, nested and
+// List, Vector, Set, Map (keys and values), Iter, Maybe or Result, nested and
 // through a tuple's elements and a record's fields (`unifyAssignArg`,
 // `carriesOwnType` in internal/analysis; `unifyAssignFree` inside a
 // function type there), and refuses the others with help that names the

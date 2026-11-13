@@ -81,6 +81,13 @@ func (bl *irScalarBuilder) explicitReturn(ret *ast.Return) (kind, bool) {
 		if !ok {
 			return kindInvalid, false
 		}
+		if k == kindNever {
+			// `return todo`: the trap runs and nothing returns, so the
+			// activation's result is the other exits'. The path ends where
+			// the trap does, as a binding else's trap path does.
+			bl.b.SetTerm(ir.NewJump(bl.g.irNodePos(ret), bl.b.ID()))
+			return kindDiverged, true
+		}
 	}
 	bl.settleReturn(k, "return")
 	r := ir.NewReturnUnit(bl.g.irNodePos(ret))
@@ -99,7 +106,9 @@ func (bl *irScalarBuilder) explicitReturn(ret *ast.Return) (kind, bool) {
 //     (a declared result, a fold callback's accumulator, a lambda's
 //     expected result) and here, from settle.
 //   - A value is lowered at returnKind when that is set (lowerWant, whose
-//     kind is then returnKind), and otherwise settles the unset result.
+//     kind is then returnKind), and otherwise settles the unset result. An
+//     Infallible value (`return todo`) settles nothing: its trap ends the
+//     path before it returns, so its callers end the block there instead.
 //   - A bare `return` is Unit. Where the result is set and not Unit, the
 //     checker rejects it ("return type mismatch: boundary returns Int, got
 //     Unit"): the kinds the builder settled are projections of the
@@ -162,6 +171,12 @@ func (bl *irScalarBuilder) ctlReturn(n ast.Node) bool {
 		}
 		if !ok {
 			return false
+		}
+		if k == kindNever {
+			// `break todo`: the trap runs and nothing is answered, as
+			// explicitReturn's `return todo`.
+			bl.b.SetTerm(ir.NewJump(pos, bl.b.ID()))
+			return true
 		}
 		bl.settleReturn(k, "break")
 		r = ir.NewReturnCtl(pos, val, ir.CtlEmitStop)
