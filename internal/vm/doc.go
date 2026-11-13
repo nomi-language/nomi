@@ -114,8 +114,23 @@
 //     a host reads its operands during the call and keeps none of the slice
 //     (a host that keeps a value keeps the value, not the slice). A debug
 //     machine records a crossing's operands, so it takes a fresh slice.
+//   - A `Map.get` or `Vector.get` whose Maybe every use takes apart (variant
+//     tests, the payload read, `?`) is `opHostM` (maybefuse.go): the payload,
+//     or the shared None, goes in the result's reference register and the
+//     tag in a word register, and the tests and the read are `opTagIs` and
+//     `opProjM` over them, so a hit allocates no Some. The fast path reads
+//     the vector and index, or the map and a scalar key, from their
+//     registers; any other operand runs the intrinsic and takes its record
+//     apart.
 //
-// TestOpCosts_* (opcosts_test.go) count each path's allocations.
+// A value kept in registers instead of a record is rebuilt when something
+// reads it boxed: a handler, a stopped frame's variables (frame.readPacked,
+// from code.packed). A debug machine keeps the same registers, so its
+// bytecode is the plain one plus its hooks; its crossings go through the
+// debugger's record of crossings instead of the fast path.
+//
+// TestOpCosts_* (opcosts_test.go) and TestMaybeFuse_* count each path's
+// allocations.
 //
 // The construction handler (makeValue) runs a cons, a list or vector
 // literal, a range, and a Map or Set literal. Only the last hashes, through

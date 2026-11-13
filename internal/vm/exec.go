@@ -306,6 +306,9 @@ func (fr *frame) read(t ir.Temp) (any, error) {
 		return nil, fmt.Errorf("vm: %s: %s is outside the frame's %d registers",
 			fr.fn.Name(), t, len(c.locs)-1)
 	}
+	if c.packed != nil && c.packed[t].kind != packNone {
+		return fr.readPacked(t)
+	}
 	l := c.locs[t]
 	switch l.bank() {
 	case bankW:
@@ -1545,6 +1548,51 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				goto failed
 			}
 			pc++
+
+		case opHostM:
+			// A crossing answering a Maybe its uses only take apart: the
+			// payload (or None) and the tag in registers (maybefuse.go).
+			h := &c.hostCalls[d]
+			err = m.hostMaybe(fr, h, c.locs[h.dst].reg(), int(code[pc+1]))
+			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
+			if err != nil {
+				goto failed
+			}
+			pc += 2
+		case opTagIs:
+			w[d] = b2w(w[code[pc+1]] == uint64(code[pc+2]))
+			pc += 3
+		case opProjM:
+			if w[code[pc+2]] != 0 {
+				x := r[code[pc+1]]
+				l := c.locs[d]
+				if l.bank() == bankR {
+					r[l.reg()] = x
+				} else if n, isInt := x.(int64); isInt && l.bank() == bankW && uint64(n) != rt.BigWord {
+					w[l.reg()] = uint64(n)
+				} else {
+					fr.write(ir.Temp(d), x)
+				}
+			} else {
+				// A None: the handler reads the None value the register
+				// holds and reports it.
+				err = m.irInstr(fr, c.irs[code[pc+3]])
+			}
+			if err == nil && fr.bad != nil {
+				err = fr.bad
+			}
+			if err != nil {
+				goto failed
+			}
+			pc += 4
+		case opTryM:
+			if w[d] == 0 {
+				// A None leaves: the handler propagates the None value.
+				if err = m.irInstr(fr, c.irs[code[pc+1]]); err != nil {
+					goto failed
+				}
+			}
+			pc += 2
 
 		case opFail:
 			return m.finish(fr, c.fails[d])

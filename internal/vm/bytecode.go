@@ -115,6 +115,12 @@ const (
 	opIR            // idx                an instruction run by its handler
 	opHost          // idx                a crossing into a bound host adapter
 	opFail          // idx                a compile-time refusal, raised on arrival
+	// A Maybe a crossing answers and its uses only take apart, held as a tag
+	// and a payload in registers instead of a record (maybefuse.go).
+	opHostM // idx | tag          the crossing: payload (or None) to its ref register, 1 or 0 to tag
+	opTagIs // dst | tag | want   the variant test: tag == want
+	opProjM // dstT | ref | tag | idx  the payload read; the handler for a None
+	opTryM  // tag | idx          `?`: nothing for a Some, the handler for a None
 	// The opcodes below are emitted only for a machine with a debugger
 	// (debug.go). A machine without one compiles none of them, and its
 	// bytecode is what it would be if they did not exist.
@@ -183,6 +189,10 @@ type code struct {
 	callees []*fnSlot
 	// irs are the instructions opIR runs; fails the errors opFail raises.
 	irs []ir.Instr
+	// packed is, per temporary, how a value kept as registers instead of a
+	// record is held (a fused Maybe, a split tuple), or nil when the
+	// function keeps none. A boxed read rebuilds the value (readPacked).
+	packed []packedTemp
 	// hostCalls are the crossings opHost makes, each resolved to its bound
 	// adapter at compile time.
 	hostCalls []hostCall
@@ -285,6 +295,9 @@ type compiler struct {
 	// parameter's register, and the copies whose source was computed
 	// straight into the destination's register, so they compile to nothing.
 	aliased map[ir.Instr]bool
+	// fused are the temporaries holding a Maybe as a payload and a tag, and
+	// each one's tag register (maybefuse.go).
+	fused map[ir.Temp]uint32
 }
 
 // compile turns f into bytecode. It cannot fail: an instruction the typed
@@ -302,6 +315,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 	cp := &compiler{m: m, c: c, blocks: map[ir.BlockID]int{},
 		ksIndex: map[string]uint32{}, kwIndex: map[uint64]uint32{}, calleeI: map[*ir.Func]uint32{}}
 	cp.assignRegisters()
+	cp.fuseMaybes()
 	c.tails = ir.TailTransfers(f)
 	blocks := f.Blocks()
 	if len(blocks) == 0 {
@@ -620,7 +634,7 @@ func (cp *compiler) instr(in ir.Instr, handler int) {
 		}
 	}
 	cp.at(in.Pos(), ir.InstrFaults(in).Any(), handler)
-	if cp.typed(in) {
+	if cp.fusedUse(in) || cp.typed(in) {
 		return
 	}
 	cp.viaHandler(in)
@@ -991,6 +1005,8 @@ type hostCall struct {
 	name string
 	args []ir.Temp
 	dst  ir.Temp
+	// fast is an opHostM crossing's fast path (maybefuse.go).
+	fast fastMaybe
 }
 
 // hostCall compiles a crossing into opHost, which calls what the crossing
@@ -1183,6 +1199,7 @@ var opNames = [...]string{
 	opMatchV: "matchv", opProjP: "projp", opProjF: "projf", opMake: "make", opUpdate: "update",
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
+	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
 }
 
@@ -1209,7 +1226,7 @@ func (c *code) String() string {
 		switch opcode(ins & 0xff) {
 		case opIR:
 			fmt.Fprintf(&b, "  ; %s", c.irs[ins>>8])
-		case opHost:
+		case opHost, opHostM:
 			fmt.Fprintf(&b, "  ; %s", c.hostCalls[ins>>8].call)
 		}
 		b.WriteString("\n")
