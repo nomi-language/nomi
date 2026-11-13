@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 730
-declared-cases 4087
+records 732
+declared-cases 4094
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1024,13 +1024,14 @@ T test result: ok. 11 passed, 0 failed
 T
 C 06-collections/empty_literal_ordering_test.nomi
 E 0
-N 4
-H b80be204a75487141f66d8377fb79c1ec2bf779c1ee9a0f6649bb2013da135e1
+N 5
+H 9661a7c7f5521a26f83b16ab6f173307c5314e256e43600553db3e2530d3a630
 T ok <root>/tests/06-collections/empty_literal_ordering_test.nomi :: an empty list orders before a non-empty one
 T ok <root>/tests/06-collections/empty_literal_ordering_test.nomi :: an empty list inside a tuple orders by its position
 T ok <root>/tests/06-collections/empty_literal_ordering_test.nomi :: an empty list inside a list
 T ok <root>/tests/06-collections/empty_literal_ordering_test.nomi :: the operators agree with Comparable.compare
-T test result: ok. 4 passed, 0 failed
+T ok <root>/tests/06-collections/empty_literal_ordering_test.nomi :: a range's endpoints settle an empty list against each other
+T test result: ok. 5 passed, 0 failed
 T
 C 06-collections/in_test.nomi
 E 0
@@ -1770,6 +1771,24 @@ N 0
 H f0ef8fd81b79d9db8f115365666b70f9412c0f26673bb02f2520c001142bccd4
 T --- stderr ---
 T nomi run: <root>/tests/09-functions-and-control-flow/parameter_types_from_defaults/search.nomi declares no `fn main`, so there is no program to run
+T
+C 09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi
+E 0
+N 5
+H 40a9addcc912bb6bf3cf636d61b16d3a7a0f8d648cde24f1eab3806e2dc53ee6
+T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: a function of this file
+T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: a later default reads the earlier one
+T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: a local function
+T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: another file's function
+T ok <root>/tests/09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi :: a partial over the partial, and one a closure calls
+T test result: ok. 5 passed, 0 failed
+T
+C 09-functions-and-control-flow/partial_defaults/spans.nomi
+E 1
+N 0
+H 0d0f2ab086067769d32443f83ec63acb2a2c65ab84f829a1df59c931671a8cef
+T --- stderr ---
+T nomi run: <root>/tests/09-functions-and-control-flow/partial_defaults/spans.nomi declares no `fn main`, so there is no program to run
 T
 C 09-functions-and-control-flow/tail_calls_test.nomi
 E 0
@@ -2547,12 +2566,13 @@ T test result: ok. 3 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi
 E 0
-N 3
-H ee040c011d38454a0c71a001c76e61d5ec3db32cb9f8fee08aa16506cc4f1735
+N 4
+H 100c503b7e4fa9b0110d8c08bee43549e1e163836e2cf44670b05d71b7bd7a54
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: Iter.contains compares with the program's Equatable
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: Debug of a tuple holding an interface value or a marker
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: an interface value inside a tuple entering a Map or a default
-T test result: ok. 3 passed, 0 failed
+T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: List.compare over tuples holding a program's Comparable
+T test result: ok. 4 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/summable_test.nomi
 E 0
