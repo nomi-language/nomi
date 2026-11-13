@@ -125,9 +125,11 @@
 //     compile time when the base's stored type names a descriptor and on
 //     the first run otherwise, so a run is one pointer compare, one clone
 //     and a write per field, a scalar straight from its register. An update
-//     the cache cannot resolve (a field the base's layout holds as a scalar
-//     the operand does not fill) runs the handler, which rebuilds the record
-//     over a layout that fits.
+//     whose base nothing reads again is `opUpdateIn`, which skips the clone
+//     (below, "Updates written in place"). An update the cache cannot
+//     resolve (a field the base's layout holds as a scalar the operand does
+//     not fill) runs the handler, which rebuilds the record over a layout
+//     that fits.
 //   - A crossing into Go is `opHost`, bound at compile time to the
 //     intrinsic of its name, else the adapter that answers it (hostcall.go),
 //     so a call does no map lookup. Its operands go in a scratch slice the
@@ -182,6 +184,27 @@
 // key kernels that report a bad key by panicking (keys.go), so only it runs
 // under `defer recoverKey`; a cons pays no deferred call
 // (TestMakeValue_OnlyAKeyedLiteralDefers).
+//
+// # Updates written in place
+//
+// Every Nomi update makes a new value, and a program cannot tell a new
+// record from an old one written over when nothing reads the old one again.
+// ir.InPlaceUpdates proves that statically from the graph (ir package doc,
+// "Updates written in place"): the base was built in this activation by a
+// literal or an update, never escaped, and dies at the update. The compiler
+// asks it once per function and compiles each such update to `opUpdateIn`
+// (inplace.go), opUpdate without the clone, so a literal updated n times
+// allocates once. A base the analysis cannot see the whole life of (a
+// parameter, a call's result, a field) copies.
+//
+// A debug machine copies: a stopped frame shows a variable from its
+// register after its last use, and must show the value the variable was
+// bound to. A profiling machine reads no values and writes in place.
+// NOMI_NO_INPLACE (vm.NoInPlaceEnv) and Machine.WithCopiedUpdates make
+// every update copy, which TestExpectation_InPlaceUpdatesRunAsCopying
+// (internal/expectation) runs the corpus's updating programs under,
+// requiring the same transcripts both ways. TestInPlace_* count the
+// allocations.
 //
 // # Interface dispatch and boxes
 //

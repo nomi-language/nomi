@@ -234,7 +234,11 @@ func (cp *compiler) update(n *ir.Make) bool {
 	if d := descOfType(cp.typeOf(n.Operand(0))); d != nil && (d.Kind == rt.KindStruct || d.Kind == rt.KindAnon) {
 		cache.Store(resolveUpdate(d, ops, cp.c.ks))
 	}
-	cp.emit(cp.op(opUpdate, uint32(cp.loc(n.Dst()).reg())), uint32(cp.loc(n.Operand(0)).reg()),
+	o := opUpdate
+	if cp.inPlace[n] {
+		o = opUpdateIn
+	}
+	cp.emit(cp.op(o, uint32(cp.loc(n.Dst()).reg())), uint32(cp.loc(n.Operand(0)).reg()),
 		cp.handlerIndex(n), uint32(len(cp.c.ucache)-1), uint32(len(names)))
 	cp.emit(ops...)
 	return true

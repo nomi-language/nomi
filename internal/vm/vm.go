@@ -143,6 +143,9 @@ type Machine struct {
 	// countEntries says each function this machine compiles counts its
 	// entries (entries.go).
 	countEntries bool
+	// copyUpdates says every struct update copies its base, as on a debug
+	// machine (inplace.go).
+	copyUpdates bool
 	// dvia names, on a debug machine's view, the Go-driven operation whose
 	// callbacks the view starts (`Iter.map`, a host call), which the logical
 	// call stack shows between the callback and its caller.

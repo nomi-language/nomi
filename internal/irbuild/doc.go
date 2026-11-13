@@ -770,6 +770,24 @@
 // are put back). For `+` and spreads the values that change must read a
 // binding with no annotation, and that binding is the one annotated.
 //
+// # What an in-place update reads from the graph
+//
+// The VM writes a struct update into its base when ir.InPlaceUpdates finds
+// that nothing reads the base again (ir package doc, "Updates written in
+// place"). The analysis sees only the graph, so the builder owes it a graph
+// in which every holder of a value is a temporary an instruction reads: a
+// binding is a Bind of the value's temporary and a later read uses that
+// temporary, a branch's result and an inlined loop's state are Copies into
+// a slot, a lambda's captures are its closure's operands, and a deferred
+// call's operands are the Defer's. A lowering that kept a value where the
+// graph does not name it, read later by a symbol or by the consumer beside
+// the graph, would let an update write over a value still held. A
+// RefLocal naming a Bind's symbol is refused for that reason, since the
+// analysis cannot place the read. TestInPlaceUpdates_Eligibility lowers a
+// fixture of each shape (a literal's chain of updates, a parameter, a
+// capture, a call, a list, a channel, a branch, a loop's state) and checks
+// each update's verdict.
+//
 // # Correctness
 //
 // The IR is checked by what the VM does with it, against the golden files
