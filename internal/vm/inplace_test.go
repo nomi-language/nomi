@@ -137,3 +137,155 @@ end
 		t.Errorf("copying:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// ownedStep threads one struct through a call per activation: run hands p
+// to step, which updates it and returns it, and run's tail call hands the
+// result back to itself.
+const ownedStep = `import std::io
+
+struct P
+    x: Int
+    y: Int
+end
+
+fn step(p: P, i: Int) -> P
+    {..p, x: p.x + i}
+end
+
+fn run(p: P, n: Int) -> P
+    if n < 1 then p else run(step(p, n), n - 1)
+end
+
+fn main()
+    run(P{x: 0, y: 0}, %d).x |> io.print()
+end
+`
+
+// TestInPlace_AnOwnedParameterIsUpdatedInPlace: a struct handed from call
+// to call, each time at its last use, is updated in place in the callee, so
+// an activation allocates nothing; copying, each update allocates its clone.
+func TestInPlace_AnOwnedParameterIsUpdatedInPlace(t *testing.T) {
+	if per := allocsPerActivation(t, ownedStep); per > 0.1 {
+		t.Errorf("an owned struct updated once per activation allocates %.2f times, want 0", per)
+	}
+	t.Setenv(vm.NoInPlaceEnv, "1")
+	if per := allocsPerActivation(t, ownedStep); per < 0.9 || per > 1.1 {
+		t.Errorf("with %s set, an update per activation allocates %.2f times, want 1", vm.NoInPlaceEnv, per)
+	}
+}
+
+// TestInPlace_ABorrowedParameterKeepsItsValue: a callee that updates its
+// parameter copies when the caller keeps the value (it reads it after the
+// call, passes it twice, calls through a function value, or got it from a
+// collection), and the output is the same in place and copying.
+func TestInPlace_ABorrowedParameterKeepsItsValue(t *testing.T) {
+	const src = `import std::io
+
+struct P
+    x: Int
+    y: Int
+end
+
+fn show(p: P) -> String
+    "${p.x},${p.y}"
+end
+
+fn bump(p: P) -> P
+    {..p, x: p.x + 100}
+end
+
+fn both(a: P, b: P) -> String
+    c = {..a, x: 9}
+    "${show(c)} ${show(b)}"
+end
+
+fn same(p: P) -> P
+    p
+end
+
+fn twice(p: P, n: Int) -> P
+    if n < 1 then p else twice(bump(p), n - 1)
+end
+
+fn main()
+    p = P{x: 1, y: 2}
+    q = bump(p)
+    io.print("${show(p)} ${show(q)}")
+
+    io.print(both(P{x: 3, y: 4}, P{x: 5, y: 6}))
+    r = P{x: 7, y: 8}
+    io.print(both(r, r))
+
+    f = bump
+    s = P{x: 10, y: 11}
+    io.print("${show(f(s))} ${show(s)}")
+
+    ps = [P{x: 12, y: 13}]
+    case ps
+        [first, ..] -> io.print("${show(bump(first))} ${show(first)}")
+        [] -> io.print("none")
+    end
+    io.inspect(ps)
+
+    u = P{x: 14, y: 15}
+    v = same(u)
+    w = bump(v)
+    io.print("${show(u)} ${show(w)}")
+
+    k = P{x: 0, y: 0}
+    io.print("${show(twice(k, 3))} ${show(k)}")
+
+    owned = twice(P{x: 0, y: 1}, 3)
+    io.print(show(owned))
+end
+`
+	const want = "1,2 101,2\n9,4 5,6\n9,8 7,8\n110,11 10,11\n112,13 12,13\n[P{x: 12, y: 13}]\n14,15 114,15\n300,0 0,0\n300,1\n"
+	run := func() string {
+		p, err := vmhost.LoadSource("main", src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		if err := p.Run(context.Background(), &out, nil, false); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	if got := run(); got != want {
+		t.Errorf("in place:\n%s\nwant:\n%s", got, want)
+	}
+	t.Setenv(vm.NoInPlaceEnv, "1")
+	if got := run(); got != want {
+		t.Errorf("copying:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// TestInPlace_ADebugMachineHandsNothingOn: on a debug machine run's call
+// hands step nothing and step's update copies, so a debugger stopped in
+// either frame sees each value as it was bound.
+func TestInPlace_ADebugMachineHandsNothingOn(t *testing.T) {
+	p, err := vmhost.LoadSource("main", strings.Replace(ownedStep, "%d", "3", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, plain := range map[string]string{"run": " tail! ", "step": " update! "} {
+		listing, err := p.Disassemble(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(listing, plain) {
+			t.Errorf("a plain machine's %s has no%s:\n%s", name, plain, listing)
+		}
+	}
+	restore := vm.DebugEveryMachine()
+	defer restore()
+	for _, name := range []string{"run", "step"} {
+		listing, err := p.Disassemble(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(listing, "! ") {
+			t.Errorf("a debug machine's %s hands on or writes in place:\n%s", name, listing)
+		}
+	}
+}

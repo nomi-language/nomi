@@ -10,7 +10,8 @@ import (
 
 // irInPlaceFixture is the program TestInPlaceUpdates_* lower: each function
 // holds struct updates, and its name says which of them, in source order,
-// may write in place (`yes`) and which copy (`no`).
+// may write in place (`yes`), may when the caller hands over a parameter
+// (`own`), and which copy (`no`).
 const irInPlaceFixture = `import std::io
 import std::channels.{Channel, Sender}
 
@@ -35,9 +36,35 @@ fn chain_yes_yes(i: Int) -> P
     {..q, y: i}
 end
 
-// A parameter is held by the caller.
-fn param_no(p: P) -> P
+// A parameter is the activation's only when its caller hands it over.
+fn param_own(p: P) -> P
     {..p, x: 1}
+end
+
+fn pass_on(p: P) -> P
+    p
+end
+
+// Handed to a call at its last use, and the callee returns it: the result
+// is the caller's again.
+fn moved_yes(i: Int) -> P
+    p = P{x: i, y: 1}
+    q = pass_on(p)
+    {..q, x: 2}
+end
+
+// Handed to the same call, but read after it: the result may be p.
+fn kept_no(i: Int) -> Int
+    p = P{x: i, y: 1}
+    q = pass_on(p)
+    r = {..q, x: 2}
+    r.x + p.x
+end
+
+// Updated, passed on and returned, round a loop of calls: owned when the
+// caller hands it over.
+fn threaded_own(p: P, n: Int) -> P
+    if n < 1 then p else threaded_own(param_own({..p, y: n}), n - 1)
 end
 
 // The base is read after the update.
@@ -181,7 +208,10 @@ func irInPlaceVerdicts(t *testing.T) map[string][]string {
 		if i := strings.LastIndex(base, "."); i >= 0 {
 			base = base[i+1:]
 		}
-		eligible := ir.InPlaceUpdates(f)
+		asking := map[*ir.Func]*ir.ResultOwnership{}
+		eligible := ir.Owns(f, ir.Callees{Result: func(c *ir.Call) ir.ResultOwnership {
+			return irFixtureResult(fns, c.Callee(), asking)
+		}}).Updates
 		var ups []*ir.Make
 		for _, b := range f.Blocks() {
 			for _, in := range b.Instrs() {
@@ -199,8 +229,11 @@ func irInPlaceVerdicts(t *testing.T) map[string][]string {
 		})
 		for _, u := range ups {
 			v := "no"
-			if eligible[u] {
+			if need, ok := eligible[u]; ok {
 				v = "yes"
+				if need != 0 {
+					v = "own"
+				}
 			}
 			out[base] = append(out[base], v)
 		}
@@ -218,7 +251,10 @@ func TestInPlaceUpdates_Eligibility(t *testing.T) {
 	got := irInPlaceVerdicts(t)
 	want := map[string]string{
 		"chain_yes_yes":     "yes yes",
-		"param_no":          "no",
+		"param_own":         "own",
+		"moved_yes":         "yes",
+		"kept_no":           "no",
+		"threaded_own":      "own",
 		"used_after_no":     "no",
 		"field_reads_yes":   "yes",
 		"captured_no":       "no",
@@ -249,6 +285,33 @@ func TestInPlaceUpdates_Eligibility(t *testing.T) {
 			t.Errorf("%s: updates eligible %q, want %q\n%s", name, g, w, dump.String())
 		}
 	}
+}
+
+// irFixtureResult is the ResultOwnership of the fixture function sym names,
+// as the VM's ownTable answers it: a function's calls to itself assume its
+// result until the answer holds. (The fixture has no mutual recursion.)
+func irFixtureResult(fns map[string]*ir.Func, sym *ir.Symbol, asking map[*ir.Func]*ir.ResultOwnership) ir.ResultOwnership {
+	for _, f := range fns {
+		if f.Sym() != sym {
+			continue
+		}
+		if a, ok := asking[f]; ok {
+			return *a
+		}
+		a := &ir.ResultOwnership{Fresh: true}
+		asking[f] = a
+		defer delete(asking, f)
+		for {
+			r := ir.Owns(f, ir.Callees{Result: func(c *ir.Call) ir.ResultOwnership {
+				return irFixtureResult(fns, c.Callee(), asking)
+			}}).Result
+			if r == *a {
+				return r
+			}
+			*a = r
+		}
+	}
+	return ir.ResultOwnership{}
 }
 
 // irDumpFunc writes f's blocks for a failure message.

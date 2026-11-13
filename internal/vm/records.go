@@ -235,9 +235,11 @@ func (cp *compiler) update(n *ir.Make) bool {
 		cache.Store(resolveUpdate(d, ops, cp.c.ks))
 	}
 	o := opUpdate
-	if cp.inPlace[n] {
+	need, inPlace := cp.inPlace[n]
+	if inPlace {
 		o = opUpdateIn
 	}
+	cp.c.uneed = append(cp.c.uneed, need)
 	cp.emit(cp.op(o, uint32(cp.loc(n.Dst()).reg())), uint32(cp.loc(n.Operand(0)).reg()),
 		cp.handlerIndex(n), uint32(len(cp.c.ucache)-1), uint32(len(names)))
 	cp.emit(ops...)

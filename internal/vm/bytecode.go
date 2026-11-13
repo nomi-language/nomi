@@ -130,6 +130,10 @@ const (
 	// A struct update that writes into its base, which nothing reads again
 	// (inplace.go).
 	opUpdateIn // as opUpdate
+	// A direct call that hands its callee arguments the caller owns
+	// (inplace.go): opCall and opTail, then the index of its moves.
+	opCallO // dstT | callee | n | args... | moves
+	opTailO // dstT | callee | n | args... | moves
 	// The opcodes below are emitted only for a machine with a debugger
 	// (debug.go). A machine without one compiles none of them, and its
 	// bytecode is what it would be if they did not exist.
@@ -193,6 +197,12 @@ type code struct {
 	descs  []*rt.TypeDesc
 	pcache []atomic.Pointer[projHit]
 	ucache []atomic.Pointer[updateHit]
+	// uneed is, per ucache entry, the parameters an opUpdateIn needs the
+	// activation to own to write in place (inplace.go).
+	uneed []uint64
+	// moves are, per opCallO and opTailO, the arguments it may hand its
+	// callee as owned.
+	moves [][]move
 	// callees are the direct callees, resolved at compile time and compiled
 	// on first call.
 	callees []*fnSlot
@@ -320,8 +330,11 @@ type compiler struct {
 	uses, writes []int
 	// hoisted are the constants loaded at entry (consthoist.go).
 	hoisted map[ir.Instr]bool
-	// inPlace are the updates that write into their base (inplace.go).
-	inPlace map[*ir.Make]bool
+	// inPlace are the updates that may write into their base, with the
+	// parameters each needs owned, and moves the arguments each direct call
+	// may hand on (inplace.go).
+	inPlace map[*ir.Make]uint64
+	moves   map[*ir.Call][]ir.Move
 }
 
 // compile turns f into bytecode. It cannot fail: an instruction the typed
@@ -341,7 +354,9 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 	cp.assignRegisters()
 	cp.fuseMaybes()
 	cp.splitTuples()
-	cp.inPlace = m.inPlaceUpdates(f)
+	if o := m.ownership(f); o != nil {
+		cp.inPlace, cp.moves = o.Updates, o.Moves
+	}
 	c.tails = ir.TailTransfers(f)
 	blocks := f.Blocks()
 	if len(blocks) == 0 {
@@ -1070,8 +1085,16 @@ func (cp *compiler) call(n *ir.Call) bool {
 	if cp.c.tails[n] {
 		o = opTail
 	}
+	ms := cp.moves[n]
+	if len(ms) > 0 {
+		o += opCallO - opCall
+	}
 	cp.emit(cp.op(o, uint32(n.Dst())), idx, uint32(len(args)))
 	cp.emit(args...)
+	if len(ms) > 0 {
+		cp.c.moves = append(cp.c.moves, movesOf(ms))
+		cp.emit(uint32(len(cp.c.moves) - 1))
+	}
 	return true
 }
 
@@ -1297,7 +1320,7 @@ var opNames = [...]string{
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
 	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp",
-	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!",
+	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
 }
 
