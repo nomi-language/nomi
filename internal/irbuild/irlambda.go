@@ -449,12 +449,10 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			k = bl.g.lambdaCheckedResult(t)
 		}
 	}
-	if !ok || (!irCallableValueKind(k) && k != kindUnit) {
-		if ok {
-			bl.g.dc.note("a lambda result outside the domain: " + k.nomi())
-		}
+	if !ok {
 		return no()
 	}
+	irHeldOperand(k, "a lambda's result")
 	if child.inferReturn != nil {
 		if _, agree := child.inferReturn.settle(k); !agree {
 			bl.g.dc.note("a lambda whose returns disagree")

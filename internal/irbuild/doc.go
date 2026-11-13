@@ -204,21 +204,40 @@
 // does not lint (irRequireLint, irScalarLower's rule).
 //
 // The value domain (irValueDomainKind) is the kinds a lowered value may
-// have: a call operand (irCallOperandKind), a bare `None` before coerce
-// discharges it, or the diverged marker of a region every arm of which
-// leaves. The builder holds kinds to it where they enter a body: a
-// declared function's or an instance's signature (signature,
-// resolveMonoInstance) is unlowerable with a parameter or result outside
-// it, funcDecl refuses one by name, irFuncShellAt builds no shell for one,
-// and lowerExact declines a lowered value outside it (inValueDomain). The
-// one exception is a kind that mentions a bound-free type parameter, which
-// only that generic declaration's own signature and shell hold. A guard
-// downstream that asks only this of an operand, or of a parameter or result
-// of a held signature, is gone. The domain guards that remain ask more:
-// a kind the checker's types project to (project, typeOf), which no entry
-// holds; a kind built from operands (a pair, a chunk, a map); or a
-// predicate narrower than the domain (irRetainedTupleKind,
-// irListTransportKind, irRetainedSetKind). A marker, std's own
+// have: a call operand (irCallOperandKind), or the diverged marker of a
+// region every arm of which leaves. No lowering answers a bare `None`'s
+// own tagBareNone: the checker types every `None` it accepts. The builder
+// holds kinds to it where they enter a body: a declared function's or an
+// instance's signature (signature, resolveMonoInstance) is unlowerable
+// with a parameter or result outside it, funcDecl refuses one by name,
+// irFuncShellAt builds no shell for one, and lowerExact declines a lowered
+// value outside it (inValueDomain). The one exception is a kind that
+// mentions a bound-free type parameter, which only that generic
+// declaration's own signature and shell hold.
+//
+// What the entry held is asserted, not asked again: irHeldOperand panics
+// on a kind outside the call operands, and irLoweredTupleRetained and
+// irLoweredRecordRetained on a tuple or record the callable domain holds
+// that is not retained (none is). A lowered value's kind, a lowered body's
+// result once the diverged marker is replaced by the kind its returns
+// settled (a lambda, a `concurrent` body, an `if` or `case` used for its
+// value), and a name a pattern binds from a held value (a destructured
+// parameter, a test pattern) are held. So is the checker's type of a value
+// the program holds, projected (project, typeOf): a capture's or a function
+// reference's parameters, a field accessor's subject, a `once`, a setup's
+// value, the error type a failure renders, a recursive nested fn's
+// signature. Every type a checked program declares projects into the
+// domain; TestTypeOperationGrid holds each value type to each operation,
+// and a type the builder refuses is planted (PlantTypeDeclineForTest),
+// whose declarations' signatures are refused before a body reads them.
+// The projection is not asked this where a caller probes a reference's
+// type for another route: checkedValueKinds declines a generic owner's
+// function whose type parameters no frame binds.
+//
+// The domain guards that remain ask more than the entry held: a kind built
+// from operands (a pair, a chunk, a map), or a predicate narrower than the
+// domain (irListTransportKind, irRetainedSetKind, a pattern's narrower
+// test). A marker, std's own
 // (`ChannelClosed`) among them, is a retained leaf (irRetainedMarker), so
 // it passes each of those as any leaf does. A container that only carries
 // its elements holds any value of the domain, Unit included: a List or

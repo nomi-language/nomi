@@ -788,9 +788,11 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		if !isStruct {
 			return no()
 		}
+		// A checked struct type projects to its declaration's kind.
 		k := bl.g.project(st)
+		irHeldOperand(k, "a struct literal")
 		if k.tag != tagNamed || k.def == nil {
-			return no()
+			panic("irbuild: a struct literal whose checked struct type projects to " + k.nomi())
 		}
 		d = k.def
 	}

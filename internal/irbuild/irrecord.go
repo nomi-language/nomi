@@ -5,6 +5,17 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
+// irLoweredRecordRetained panics unless k, a record the caller holds, is
+// retained. A record in the callable domain always is: of
+// irRetainedValueKind's disjuncts only irRetainedRecordKind admits
+// tagAnonStruct, so a lowered record, a held element's record and a
+// retained composite's record part all are.
+func irLoweredRecordRetained(k kind, where string) {
+	if !irRetainedRecordKind(k) {
+		panic("irbuild: " + where + " over the record " + k.nomi() + ", which a lowered value, a held element or a retained composite's part cannot be")
+	}
+}
+
 func irRetainedRecordKind(k kind) bool {
 	if k.tag != tagAnonStruct || k.comp == nil || len(k.comp.names) == 0 || len(k.comp.names) != len(k.comp.parts) {
 		return false
