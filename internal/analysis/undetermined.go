@@ -355,6 +355,12 @@ func typeChildren(t Type) []Type {
 		return tt.TypeArgs
 	case *InterfaceType:
 		return tt.TypeArgs
+	case *ConjunctionType:
+		out := make([]Type, len(tt.Members))
+		for i, m := range tt.Members {
+			out[i] = m
+		}
+		return out
 	case *DistinctType:
 		return tt.TypeArgs
 	case *PartialType:

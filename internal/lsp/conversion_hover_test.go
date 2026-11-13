@@ -58,6 +58,10 @@ end
     wide: Box<Display> = ▮b`, "*converts* by rebuilding the `Box<Int>` as a `Box<Display>` field by field"},
 		{"a function wrapped", `    wide: () -> Display = ▮maybe_one`, "*converts* by wrapping the function: each call converts its arguments and result"},
 		{"a call's result", `    wide: List<Display> = ▮maybes()`, "*converts* by rebuilding the `List<Maybe<Int>>` as a `List<Display>`, one pass over its elements"},
+		{"a List rebuilt into a conjunction", `    xs = [Some(1)]
+    wide: List<Display and Debug> = ▮xs`, "*converts* by rebuilding the `List<Maybe<Int>>` as a `List<Debug and Display>`, one pass over its elements"},
+		{"a List relabelled into a conjunction", `    xs = [1, 2]
+    wide: List<Display and Debug> = ▮xs`, ""},
 		{"a List relabelled", `    xs = [1, 2]
     wide: List<Display> = ▮xs`, ""},
 		{"a nested List relabelled", `    xs = [[1]]

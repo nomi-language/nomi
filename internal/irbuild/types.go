@@ -1164,6 +1164,9 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 			return kindInvalid
 		}
 	}
+	if ct, isConj := te.(*ast.ConjunctionType); isConj {
+		return g.conjTypeOf(ct)
+	}
 	if _, isSelf := te.(*ast.SelfType); isSelf {
 		// `self` names the implementor while an interface default is
 		// lowered for one (irImplLower, emitIfaceDefault); anywhere else

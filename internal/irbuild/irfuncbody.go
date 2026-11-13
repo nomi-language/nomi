@@ -511,7 +511,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.isTest(t)
 
 	case *ast.Ascription:
-		if want := bl.g.typeOf(t.Type); irExistentialKind(want) {
+		if want := bl.g.typeOf(t.Type); irHeldKind(want) {
 			// `Post{...} as Named`: the VM's existential is the concrete
 			// value, and the position that reads it erases it as it would
 			// the bare value (an argument, an annotated binding).
@@ -3223,7 +3223,7 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 	want := bl.g.typeOf(te)
 	// A local interface's existential (`widened: Clock = FakeClock{...}`)
 	// holds the concrete value, as an interface-typed field does.
-	existential := irExistentialKind(want)
+	existential := irExistentialKind(want) || irConjKind(want)
 	if !irCallableValueKind(want) && want != kindUnit && !existential {
 		bl.g.dc.note("a binding annotation outside the retained value domain: " + want.nomi())
 		return ir.NoTemp, kindInvalid, false

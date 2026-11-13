@@ -181,7 +181,12 @@ function that takes any `Speech` passes where one that takes a `Dog` is
 expected, since every `Dog` it is given is a `Speech`
 ([Covariant conversion](/spec/type-relations/#covariant-conversion)).
 
-Spec: [Interface values](/spec/interfaces-implementations-and-derive/#interface-values).
+A value used through two interfaces takes both, joined with `and`:
+`fn show(pet: Speech and Display) -> String` calls `Speech.speak(pet)` and
+renders `"${pet}"`, and any type implementing both passes.
+
+Spec: [Interface values](/spec/interfaces-implementations-and-derive/#interface-values),
+[Interface conjunctions](/spec/interfaces-implementations-and-derive/#interface-conjunctions).
 
 ## Default functions
 

@@ -25,6 +25,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `for x in xs { .. }` | `Iter.each(xs, fn x -> ..)`, a fold, or recursion |
 | `#[derive(PartialEq, Eq, Hash, Debug)]` | Nothing: `==`, hashing and `dbg` work on every struct and enum, field by field. `derive Comparable for T` orders field by field, as `#[derive(PartialOrd, Ord)]` does. |
 | `fn f(x: &dyn Speak)`, `fn f(x: impl Speak)` | `fn f(x: Speak)`: a parameter used only through one interface takes it as its type. Write a type parameter when the type comes back, as in `fn larger<T>(a: T, b: T) -> T` |
+| `Box<dyn Speak + Send>`; `dyn Speak + Display` is refused, since only auto traits join a trait object | `Speak and Display`: a value of any type implementing both, through either interface, as a parameter, a field or a list element (`List<Speak and Display>`) |
 | A state struct built in `main`, passed with `.with_state(state)` and read through `State<AppState>` | `fn boot() -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`, with no extractor or parameter. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
 
 ## Spelled differently

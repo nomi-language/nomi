@@ -2167,6 +2167,9 @@ A value of type `S` may stand where type `T` is expected when:
 - `S` and `T` are the same type;
 - `T` is an interface that `S` implements, and the value becomes an
   interface value (§12);
+- `T` is an interface conjunction `A and B` whose every member `S`
+  implements, or that `S`, itself a conjunction or an interface, holds every
+  member of (§12 *Interface conjunctions*);
 - `T` is an enum that embeds `S` (§4 *Embedded Types*), at the top or at
   any position that converts (*Covariant conversion*);
 - both are function types and `S` fits `T` by the rule below;
@@ -6683,10 +6686,9 @@ fn sort<T>(list: List<T>) -> List<T> where T: SortableValue
 end
 ```
 
-An interface-bound alias (`typealias Name A and B`) stands only in a `where`
-bound and on the right of another bound alias. As a value type it is the
-error `"AB" is an interface-bound alias and cannot be used as a value type; use
-it via a `where T: AB` bound instead`.
+The alias names the interface conjunction `Sortable and Comparable`, which is
+a bound in a `where` clause and a value type anywhere else (*Interface
+conjunctions*).
 
 A collection of values of several types is an enum with `embeds` variants
 when the set is closed (§4), and an interface-typed collection when callers
@@ -7051,6 +7053,73 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
 - A generic function that instantiates itself at an ever-growing type (`fn
   grow<T>(x: T)` calling `grow(Box{inner: x})`) is a compile error at that call
   (§4 *Generics*).
+
+### Interface conjunctions
+
+`A and B` is a type: a value of any type that implements both. It is written
+wherever a type is, and `typealias Name A and B` names it.
+
+```nomi
+interface Priced
+    fn price(item: self) -> Int
+end
+
+interface Costed
+    fn cost(item: self) -> Int
+end
+
+struct Coffee
+    beans: Int
+end
+
+impl Priced for Coffee
+    fn price(c: Coffee) -> Int
+        c.beans * 3
+    end
+end
+
+impl Costed for Coffee
+    fn cost(c: Coffee) -> Int
+        c.beans
+    end
+end
+
+fn margin(item: Priced and Costed) -> Int
+    Priced.price(item) - Costed.cost(item)
+end
+
+fn main()
+    items: List<Priced and Costed> = [Coffee{beans: 2}, Coffee{beans: 5}]
+    dbg items |> Iter.map(margin) |> Iter.to_list() // [4, 10]
+    both: Priced and Costed = Coffee{beans: 2}
+    one: Priced = both
+    dbg Priced.price(one) // 6
+end
+```
+
+- **Entering.** A value converts into `A and B` when its type implements
+  every member. Otherwise it is the position's mismatch, with help naming the
+  member it lacks: `type mismatch: expected Costed and Priced, got Mug`, help
+  `` Mug does not implement Costed; write an `impl Costed for Mug` block ``.
+- **Calls.** A call through any member (`Priced.price(item)`) dispatches to
+  the held value's impl. A use that needs an interface outside the members is
+  the error *Interface values* gives: `` `item` is a `Costed and Priced`, and
+  Costed and Priced does not require Display of its implementors ``.
+- **Widening.** `A and B` converts to `A`, and to any conjunction of some of
+  its members, at the top and at any position that converts (§5 *Covariant
+  conversion*). `A` does not convert to `A and B`: `a Priced value need not
+  implement Costed, so it does not convert to Costed and Priced`. Widening
+  moves nothing at run time.
+- **Identity.** Members are interfaces, in any order, and one written twice
+  counts once: `A and B`, `B and A` and `A and B and A` are one type, shown
+  with its members sorted by name. A member that is no interface is an error:
+  `` `and` joins interfaces, and Int is not an interface ``.
+- **Equality.** `==`, hashing and `Debug` work on a conjunction as on any
+  interface value, through the held value (*Interface values*), so
+  `Equatable and Hashable` values go in a `Set`. A conjunction with an
+  `Iter` member has no equality. `Display` renders only when it is a member.
+- **Bounds.** In a `where` clause `T: A and B` bounds `T` by each member
+  (*Bounds and dispatch in generic code*).
 
 ### Display and Debug
 

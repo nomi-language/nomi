@@ -10079,7 +10079,22 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 	if iface, ok := paramTy.(*InterfaceType); ok {
 		return c.ifaceParamAdmits(argTy, iface, recPos, recKind)
 	}
-	if _, ok := argTy.(*InterfaceType); ok {
+	if conj, ok := paramTy.(*ConjunctionType); ok {
+		// A conjunction admits what every member admits (spec §5
+		// *Interface conjunctions*): a type implementing each, or a
+		// conjunction holding each.
+		if _, isIface := resolveTypeVar(argTy).(*InterfaceType); isIface {
+			return false
+		}
+		for _, member := range conj.Members {
+			if !c.ifaceParamAdmits(argTy, member, recPos, recKind) {
+				return false
+			}
+		}
+		return true
+	}
+	switch argTy.(type) {
+	case *InterfaceType, *ConjunctionType:
 		return c.unifyInto(paramTy, argTy, nil) == nil
 	}
 	// Bare-variant constructors like `None` start as `Maybe<T>` and get
@@ -10222,6 +10237,13 @@ func containsTypeVar(t Type) bool {
 	case *InterfaceType:
 		for _, a := range tt.TypeArgs {
 			if containsTypeVar(a) {
+				return true
+			}
+		}
+		return false
+	case *ConjunctionType:
+		for _, m := range tt.Members {
+			if containsTypeVar(m) {
 				return true
 			}
 		}
@@ -14046,7 +14068,7 @@ func (c *checker) interfaceBranchJoin(expected, have, next Type) Type {
 	// A std collection joins the same way where each branch converts to it
 	// (spec §5 *Covariant conversion*): `List<Display>` over a
 	// List<Int> and a List<String>.
-	if _, ok := resolveTypeVar(expected).(*InterfaceType); !ok && !convertibleArgs(resolveTypeVar(expected)) {
+	if InterfaceMembers(resolveTypeVar(expected)) == nil && !convertibleArgs(resolveTypeVar(expected)) {
 		return nil
 	}
 	subs := map[*TypeParam_]Type{}
@@ -14062,7 +14084,7 @@ func (c *checker) interfaceBranchJoin(expected, have, next Type) Type {
 // Otherwise it is empty.
 func (c *checker) branchJoinHint(have, next Type) string {
 	for _, t := range []Type{have, next} {
-		if _, ok := resolveTypeVar(t).(*InterfaceType); ok {
+		if InterfaceMembers(resolveTypeVar(t)) != nil {
 			return ""
 		}
 	}
@@ -19995,6 +20017,9 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 			c.checkExistentialDemand(r, ifaceName, rec)
 		}
 		return
+	case *ConjunctionType:
+		c.checkExistentialDemand(r, ifaceName, rec)
+		return
 	case *TypeVar:
 		return
 	}
@@ -21596,6 +21621,10 @@ func (c *checker) checkTaggedStringSlot(n *ast.TaggedString, se ast.StringExpr, 
 		// every interface-typed value.
 		if it, isIface := resolveTypeVar(slotTy).(*InterfaceType); isIface && !it.DefaultSelf {
 			c.checkExistentialDemand(it, iface.Name, Recording{Pos: c.recPos(slotLine, slotCol), Kind: RecordingKindTypedLiteralSlot})
+			return
+		}
+		if conj, isConj := resolveTypeVar(slotTy).(*ConjunctionType); isConj {
+			c.checkExistentialDemand(conj, iface.Name, Recording{Pos: c.recPos(slotLine, slotCol), Kind: RecordingKindTypedLiteralSlot})
 			return
 		}
 		if !c.typeImplementsInterface(slotTy, iface.Name, c.recPos(slotLine, slotCol), RecordingKindTypedLiteralSlot) {

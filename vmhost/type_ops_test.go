@@ -129,15 +129,16 @@ type toOp struct {
 }
 
 const (
-	toChain = "enum Chain\n    Link(Int, Chain)\n    End\nend"
-	toTree  = "struct Tree\n    v: Int\n    kids: List<Tree>\nend"
-	toShape = "enum Shape\n    Circle Float\n    Rect {w: Int, h: Int}\nend"
-	toColor = "enum Color\n    Red\n    Green\nend"
-	toPoint = "struct Point\n    x: Int\n    y: Int\nend"
-	toInc   = "fn inc(n: Int) -> Int\n    n + 1\nend"
-	toProbe = "fn probe(c: Channel<Int>) -> String\n    _ = Sender.send(c.sender, 5)\n    Debug.inspect(Receiver.receive(c.receiver))\nend"
-	toNamed = "interface Named\n    fn name(value: self) -> String\nend\n\nstruct Pt\n    x: Int\nend\n\nimpl Named for Pt\n    fn name(p: Pt) -> String\n        \"pt${p.x}\"\n    end\nend"
-	toChans = "std::channels.Channel std::channels.Sender std::channels.Receiver"
+	toChain       = "enum Chain\n    Link(Int, Chain)\n    End\nend"
+	toTree        = "struct Tree\n    v: Int\n    kids: List<Tree>\nend"
+	toShape       = "enum Shape\n    Circle Float\n    Rect {w: Int, h: Int}\nend"
+	toColor       = "enum Color\n    Red\n    Green\nend"
+	toPoint       = "struct Point\n    x: Int\n    y: Int\nend"
+	toInc         = "fn inc(n: Int) -> Int\n    n + 1\nend"
+	toProbe       = "fn probe(c: Channel<Int>) -> String\n    _ = Sender.send(c.sender, 5)\n    Debug.inspect(Receiver.receive(c.receiver))\nend"
+	toNamed       = "interface Named\n    fn name(value: self) -> String\nend\n\nstruct Pt\n    x: Int\nend\n\nimpl Named for Pt\n    fn name(p: Pt) -> String\n        \"pt${p.x}\"\n    end\nend"
+	toNamedTagged = toNamed + "\n\ninterface Tagged\n    fn tag(value: self) -> String\nend\n\nimpl Tagged for Pt\n    fn tag(p: Pt) -> String\n        \"t${p.x}\"\n    end\nend"
+	toChans       = "std::channels.Channel std::channels.Sender std::channels.Receiver"
 )
 
 var toTypes = []toType{
@@ -205,6 +206,7 @@ var toTypes = []toType{
 	{name: "list unit", typ: "List<Unit>", expr: "[Unit, Unit]", want: "[Unit, Unit]"},
 	{name: "tuple with fn", inspect: "(1, <function>)", decls: toInc, typ: "(Int, (Int) -> Int)", expr: "(1, inc)", obs: "Debug.inspect($v.second(1))", want: "2", noEq: true},
 	{name: "user interface value", inspect: "Pt{x: 1}", decls: toNamed, typ: "Named", expr: "(Pt{x: 1} as Named)", obs: "Named.name($v)", want: "pt1"},
+	{name: "interface conjunction value", inspect: "Pt{x: 1}", decls: toNamedTagged, typ: "Named and Tagged", expr: "(Pt{x: 1} as (Named and Tagged))", obs: "Named.name($v) + Tagged.tag($v)", want: "pt1t1"},
 	{name: "receiver", inspect: "<channel>", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)\n_ = Sender.send(ch0.sender, 4)", typ: "Receiver<Int>", expr: "ch0.receiver",
 		obs: "Debug.inspect(Receiver.receive($v))", want: "Some(4)", noEq: true},
 	{name: "reader", inspect: "Reader", imports: []string{"std::io.Reader"}, typ: "Reader", expr: `Reader.from_text("x")`,
