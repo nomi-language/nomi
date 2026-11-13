@@ -816,7 +816,7 @@ a	irScalarBuilder.genericVariant | false | !isTemplate ¦¦ tpl.enumDecl() == ni
 a	irScalarBuilder.genericVariant | false | !(ty != nil)#1	irvariantvalues.go:806	expect,irbuild	
 b	irScalarBuilder.genericVariant | false | bl.g.fa == nil#1	irvariantvalues.go:814	-	fence: fa is nil only outside a checked file
 a	irScalarBuilder.genericVariant | false | sym == nil ¦¦ sym.VariantType == nil#1	irvariantvalues.go:818	expect,irbuild	
-a	irScalarBuilder.genericVariant | false | k.tag != tagNamed ¦¦ k.def == nil ¦¦ k.def.genericOf != tpl ¦¦ !irRetainedEnumKind(k.def)#1	irvariantvalues.go:823	expect,irbuild	
+a	irScalarBuilder.genericVariant | false | k.tag != tagNamed ¦¦ k.def == nil ¦¦ k.def.genericOf != tpl ¦¦ !irRetainedEnumKind(k.def)#1	irvariantvalues.go:823	expect,irbuild,vmhost	
 a	irScalarBuilder.genericVariant | computed | return v != nil#1	irvariantvalues.go:826	expect,irbuild,vmhost,grid	
 b	irScalarBuilder.variantCallOf | false | !vok ¦¦ k != v.embeds.inner#1	irvariantvalues.go:928	-	the checker types an embedded distinct's argument as its inner value; tried E.W(circle) widening, lowers
 b	irScalarBuilder.variantCallOf | false | v.kind != "positional" ¦¦ len(call.Args) == 0#1	irvariantvalues.go:938	-	checker: bare variants take no call, positional ones take arguments
