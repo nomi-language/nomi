@@ -68,6 +68,10 @@
 //     "One-line if and binding else").
 //   - A blank line above a body's first statement goes, as none could
 //     follow a `{`; a `//!` prompt's body keeps its own.
+//   - A blank line right after a comment goes (emitWithTriviaParts): the
+//     lexer keeps none after a comment line, so a comment left on a
+//     header's line, which moves below it, loses the blank line after it
+//     too.
 //   - A block of several statements puts each on its own line:
 //     `a = 1; b = 2` becomes two lines.
 //   - A tail `return value` becomes `value` (stripTailReturns).

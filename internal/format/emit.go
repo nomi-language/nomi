@@ -411,7 +411,7 @@ func emitWithTriviaParts(body Doc, leading []ast.Trivia, trailing []ast.Trivia) 
 	// A `//#` module comment does not belong to what follows it, so a blank
 	// line always separates a run of them from the next comment or the node.
 	inModuleComment := false
-	for _, t := range leading {
+	for i, t := range leading {
 		switch t.Kind {
 		case ast.TriviaComment:
 			if inModuleComment && !isModuleComment(t.Text) {
@@ -423,6 +423,14 @@ func emitWithTriviaParts(body Doc, leading []ast.Trivia, trailing []ast.Trivia) 
 			// next line.
 			parts = append(parts, Text(t.Text), HardLine())
 		case ast.TriviaBlankLine:
+			// A blank line right after a comment goes. The comment is
+			// written on a line of its own, and the lexer keeps no blank
+			// line after a comment line, so a second pass would drop it.
+			// Only a comment left on a header's line (`impl P for T //
+			// note`) carries one here, and the comment moves below.
+			if i > 0 && leading[i-1].Kind == ast.TriviaComment && !inModuleComment {
+				continue
+			}
 			// A blank line before the node becomes an extra HardLine in
 			// addition to whatever separator the outer emit already has.
 			inModuleComment = false
