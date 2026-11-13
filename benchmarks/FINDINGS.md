@@ -170,10 +170,11 @@ in the second run of `RESULTS.md`:
 CD and DeltaBlue did not get faster: CD's vectors are short, and
 DeltaBlue's port keeps its graph in maps, not vectors. The second run was
 on a machine with a load average of about 9, so its smaller differences
-are noise. One cost went the other way: `Vector.set` on a 6-element vector
-is 880 ns on the trie against 435 ns for the copy
-(`benchmarks/probes/costs.nomi`), which Permute and Queens, with their
-6- to 16-element vectors, would show once the load is gone.
+are noise. A probe run under that load read `Vector.set` on a 6-element
+vector at 880 ns, which looked like a regression from the copy's 435 ns.
+It was the load: on a quiet machine, with rt allocating a vector of up to
+32 elements in one piece (b86cafaae), it is 283 to 307 ns over three runs
+of `benchmarks/probes/costs.nomi`, faster than the copy was.
 
 What follows is the profile from before the fix. `rt.VectorSet` and
 `rt.VectorPush` copied the whole backing `[]any`. Sieve at 10 inner iterations has 289% CPU
