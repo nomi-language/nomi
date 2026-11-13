@@ -18,7 +18,6 @@ import { render, renderJson, renderToml } from "./highlight.mjs";
 
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
-const FORMAT_DEBOUNCE_MS = 1500;
 // wasm cold-load allowance, from a run's request to its start. It covers the
 // fetch and compile, and before the worker's first run its VM warm-up
 // (nomiWarm, vmhost.Warm), which lowers the whole standard library once:
@@ -1610,17 +1609,12 @@ function applyFormattedSource(ta, source, formatted) {
   return true;
 }
 
-function cursorFollowsWhitespace(ta) {
-  if (ta.selectionStart !== ta.selectionEnd || ta.selectionStart <= 0) return false;
-  const prev = ta.value[ta.selectionStart - 1];
-  return prev === " " || prev === "\t";
-}
-
-function autoFormatSkipReason(ta, composing) {
-  if (composing) return "composing";
-  if (ta.selectionStart !== ta.selectionEnd) return "selection";
-  if (cursorFollowsWhitespace(ta)) return "cursor";
-  return "";
+// An editor formats its text when the reader leaves it, after a run has
+// found the text good, and on Shift+Alt+F (VS Code's Format Document) at
+// any time; never while the reader is typing, where a pause would format
+// half-written code (`fn main()` closed into `fn main() end`).
+function isFormatShortcut(ev) {
+  return ev.shiftKey && ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.code === "KeyF";
 }
 
 // showAnchoredTooltip pins the shared `.nomi-hover` tooltip to a specific
@@ -1650,7 +1644,7 @@ function showAnchoredTooltip(html, anchor) {
 // again. In the large view a second Esc closes it, as Esc does from any
 // other control there. Each widget has one hint, which describes its
 // editors to a screen reader and shows while one of them has focus.
-const TAB_HINT = "Tab indents. Esc then Tab leaves the editor.";
+const TAB_HINT = "Tab indents. Esc then Tab leaves the editor. Shift+Alt+F formats.";
 const TAB_HINT_LEAVING = "Tab now moves focus out of the editor.";
 const TAB_HINT_LEAVING_MODAL = "Tab now moves focus out of the editor. Esc closes the large view.";
 let tabHintCount = 0;
@@ -1772,45 +1766,27 @@ async function enhance(pre) {
     block.captures = query.captures(parser.parse(block.code).rootNode);
     hl.innerHTML = render(block.captures, [], block.code, EDITOR_RENDER); // syntactic now; semantic arrives async
   };
-  let formatDebounce;
   let formatToken = 0;
   let cleanFormatSource = null;
-  let blockedFormatSource = null;
   let composing = false;
   // The page's text stays as the page wrote it until the reader edits the
   // block: a run on load never reformats it.
   let edited = false;
-  const scheduleAutoFormat = (source) => {
-    clearTimeout(formatDebounce);
-    if (!edited) return;
-    const reason = autoFormatSkipReason(ta, composing);
-    if (reason || ta.value !== source) {
-      if (reason === "cursor" && ta.value === source) blockedFormatSource = source;
-      return;
-    }
-    blockedFormatSource = null;
-    formatDebounce = setTimeout(() => {
-      const latestReason = autoFormatSkipReason(ta, composing);
-      if (latestReason || ta.value !== source) {
-        if (latestReason === "cursor" && ta.value === source) blockedFormatSource = source;
-        return;
-      }
-      blockedFormatSource = null;
-      const token = ++formatToken;
-      requestFormat(source, (formatted, error) => {
-        if (token !== formatToken) return;
-        if (error || ta.value !== source) return;
-        if (!applyFormattedSource(ta, source, formatted)) return;
-        live.flashFormatting();
-        paint();
-        run();
-      }, isStdlibTest ? "formatTestBody" : "format");
-    }, FORMAT_DEBOUNCE_MS);
+  const formatNow = (source) => {
+    if (composing || ta.value !== source) return;
+    const token = ++formatToken;
+    requestFormat(source, (formatted, error) => {
+      if (token !== formatToken) return;
+      if (error || ta.value !== source) return;
+      if (!applyFormattedSource(ta, source, formatted)) return;
+      live.flashFormatting();
+      paint();
+      run();
+    }, isStdlibTest ? "formatTestBody" : "format");
   };
-  const maybeScheduleAutoFormat = () => {
-    if (blockedFormatSource === ta.value && cleanFormatSource === ta.value) {
-      scheduleAutoFormat(blockedFormatSource);
-    }
+  // Leaving the editor formats text a run found good, as saving does.
+  const formatIfLeft = () => {
+    if (edited && document.activeElement !== ta && cleanFormatSource === ta.value) formatNow(ta.value);
   };
   const run = () => {
     const id = ++reqSeq;
@@ -1837,7 +1813,7 @@ async function enhance(pre) {
         showOutput(out, output, error, parser, query, headingFor(code, error));
         cleanFormatSource = error ? null : code;
         if (error) live.setFormatting(false);
-        else scheduleAutoFormat(code);
+        else formatIfLeft();
       },
       onFail: (reason) => {
         if (block.req !== id) return;
@@ -1854,9 +1830,7 @@ async function enhance(pre) {
   ta.addEventListener("input", () => {
     edited = true;
     hideTooltip();
-    clearTimeout(formatDebounce);
     cleanFormatSource = null;
-    blockedFormatSource = null;
     formatToken++;
     live.setFormatting(false);
     paint();
@@ -1866,22 +1840,19 @@ async function enhance(pre) {
   });
   ta.addEventListener("compositionstart", () => {
     composing = true;
-    clearTimeout(formatDebounce);
-    blockedFormatSource = null;
     live.setFormatting(false);
   });
   ta.addEventListener("compositionend", () => {
     composing = false;
-    maybeScheduleAutoFormat();
   });
-  ta.addEventListener("keyup", maybeScheduleAutoFormat);
-  ta.addEventListener("mouseup", maybeScheduleAutoFormat);
-  ta.addEventListener("select", maybeScheduleAutoFormat);
-  ta.addEventListener("focus", maybeScheduleAutoFormat);
-  document.addEventListener("selectionchange", () => {
-    if (document.activeElement === ta) maybeScheduleAutoFormat();
-  });
+  ta.addEventListener("blur", formatIfLeft);
   ta.addEventListener("keydown", (ev) => {
+    if (isFormatShortcut(ev)) {
+      ev.preventDefault();
+      edited = true;
+      formatNow(ta.value);
+      return;
+    }
     if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
       ev.preventDefault();
       run();
@@ -2041,10 +2012,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const nomiPanes = panes.filter((p) => p.lang === "nomi");
 
   const block = { req: 0 };
-  let formatDebounce;
   let formatToken = 0;
   let cleanFormatSnapshots = null;
-  let blockedFormatSnapshots = null;
   // As in a single-file editor, the files keep the page's text until the
   // reader edits one of them.
   let edited = false;
@@ -2071,64 +2040,39 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     p.hl.innerHTML = render(p.captures, [], p.code, EDITOR_RENDER);
   };
 
-  const scheduleAutoFormat = (snapshots) => {
-    clearTimeout(formatDebounce);
-    if (!edited) return;
-    const blockedByCursor = snapshots.some((s) => (
-      s.p.ta.value === s.body && autoFormatSkipReason(s.p.ta, s.p.composing) === "cursor"
-    ));
-    if (snapshots.some((s) => s.p.ta.value !== s.body || autoFormatSkipReason(s.p.ta, s.p.composing))) {
-      if (blockedByCursor && snapshots.every((s) => s.p.ta.value === s.body)) {
-        blockedFormatSnapshots = snapshots;
-      }
-      return;
-    }
-    blockedFormatSnapshots = null;
-    formatDebounce = setTimeout(() => {
-      const latestBlockedByCursor = snapshots.some((s) => (
-        s.p.ta.value === s.body && autoFormatSkipReason(s.p.ta, s.p.composing) === "cursor"
-      ));
-      if (snapshots.some((s) => s.p.ta.value !== s.body || autoFormatSkipReason(s.p.ta, s.p.composing))) {
-        if (latestBlockedByCursor && snapshots.every((s) => s.p.ta.value === s.body)) {
-          blockedFormatSnapshots = snapshots;
+  // Formats each tab whose text is still what was read, then runs once if
+  // any changed.
+  const formatNow = (snapshots) => {
+    if (snapshots.some((s) => s.p.ta.value !== s.body || s.p.composing)) return;
+    let remaining = snapshots.length;
+    let changed = false;
+    const token = ++formatToken;
+    for (const s of snapshots) {
+      requestFormat(s.body, (formatted, error) => {
+        if (token === formatToken && !error && s.p.ta.value === s.body && !s.p.composing) {
+          if (applyFormattedSource(s.p.ta, s.body, formatted)) {
+            paint(s.p);
+            changed = true;
+          }
         }
-        return;
-      }
-      blockedFormatSnapshots = null;
-      let remaining = snapshots.length;
-      let changed = false;
-      const token = ++formatToken;
-      for (const s of snapshots) {
-        requestFormat(s.body, (formatted, error) => {
-          if (token === formatToken && !error && s.p.ta.value === s.body && !s.p.composing) {
-            if (applyFormattedSource(s.p.ta, s.body, formatted)) {
-              paint(s.p);
-              changed = true;
-            }
-          }
-          remaining--;
-          if (remaining === 0) {
-            if (token === formatToken && changed) {
-              live.flashFormatting();
-              run();
-            }
-          }
-        });
-      }
-    }, FORMAT_DEBOUNCE_MS);
+        remaining--;
+        if (remaining === 0 && token === formatToken && changed) {
+          live.flashFormatting();
+          run();
+        }
+      });
+    }
+  };
+  // Leaving the editor (focus outside every tab) formats tabs a run found
+  // good, as saving does.
+  const focusInPanes = () => panes.some((p) => document.activeElement === p.ta);
+  const formatIfLeft = () => {
+    if (!edited || focusInPanes() || !cleanFormatSnapshots) return;
+    if (cleanFormatSnapshots.every((s) => s.p.ta.value === s.body)) formatNow(cleanFormatSnapshots);
   };
   // The tabs as the run reads them; hover sends the same text, so a hover
   // after a run reuses the worker's analysis of it.
   const stitchSource = () => stitchFiles(panes.map((p) => ({ name: p.file.name, body: p.ta.value })));
-  const maybeScheduleAutoFormat = () => {
-    if (!blockedFormatSnapshots || !cleanFormatSnapshots) return;
-    if (
-      blockedFormatSnapshots.every((s) => s.p.ta.value === s.body) &&
-      cleanFormatSnapshots.every((s) => s.p.ta.value === s.body)
-    ) {
-      scheduleAutoFormat(blockedFormatSnapshots);
-    }
-  };
 
   const run = () => {
     const id = ++reqSeq;
@@ -2166,7 +2110,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         showOutput(out, output, error, parser, query, headingFor(stitched, error));
         cleanFormatSnapshots = error ? null : snapshots;
         if (error) live.setFormatting(false);
-        else scheduleAutoFormat(snapshots);
+        else formatIfLeft();
       },
       onFail: (reason) => {
         if (block.req !== id) return;
@@ -2191,9 +2135,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     p.ta.addEventListener("input", () => {
       edited = true;
       hideTooltip();
-      clearTimeout(formatDebounce);
       cleanFormatSnapshots = null;
-      blockedFormatSnapshots = null;
       formatToken++;
       live.setFormatting(false);
       paint(p);
@@ -2203,22 +2145,21 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     });
     p.ta.addEventListener("compositionstart", () => {
       p.composing = true;
-      clearTimeout(formatDebounce);
-      blockedFormatSnapshots = null;
       live.setFormatting(false);
     });
     p.ta.addEventListener("compositionend", () => {
       p.composing = false;
-      maybeScheduleAutoFormat();
     });
-    p.ta.addEventListener("keyup", maybeScheduleAutoFormat);
-    p.ta.addEventListener("mouseup", maybeScheduleAutoFormat);
-    p.ta.addEventListener("select", maybeScheduleAutoFormat);
-    p.ta.addEventListener("focus", maybeScheduleAutoFormat);
-    document.addEventListener("selectionchange", () => {
-      if (document.activeElement === p.ta) maybeScheduleAutoFormat();
-    });
+    // Moving between tabs is not leaving: the check waits a turn so the
+    // next tab has focus before it looks.
+    p.ta.addEventListener("blur", () => setTimeout(formatIfLeft, 0));
     p.ta.addEventListener("keydown", (ev) => {
+      if (isFormatShortcut(ev) && p.lang === "nomi") {
+        ev.preventDefault();
+        edited = true;
+        formatNow(nomiPanes.map((q) => ({ p: q, body: q.ta.value })));
+        return;
+      }
       if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
         ev.preventDefault();
         run();
