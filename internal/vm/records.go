@@ -214,10 +214,62 @@ func (cp *compiler) typeOf(t ir.Temp) *ir.ValType {
 	return cp.c.types[t]
 }
 
-// makeValue builds one composite value out of the operands a construction
-// names, for a construction the compiler left to its handler.
-func (m *Machine) makeValue(fr *frame, n *ir.Make) (err error) {
+// makeKeyed builds a Map or Set literal, whose keys it hashes and compares
+// through the machine's key kernels: a key whose Hashable or Equatable impl
+// fails unwinds as a keyFailure, reported as the error it carries.
+func (m *Machine) makeKeyed(fr *frame, n *ir.Make) (err error) {
 	defer recoverKey(&err)
+	if n.Kind() == ir.MakeMap {
+		entries := make([]rt.MapEntry[any, any], n.Arity()/2)
+		for i := range entries {
+			key, err := fr.read(n.Operand(2 * i))
+			if err != nil {
+				return err
+			}
+			val, err := fr.read(n.Operand(2*i + 1))
+			if err != nil {
+				return err
+			}
+			entries[i] = rt.MapEntry[any, any]{Key: key, Val: val}
+		}
+		var k *rt.Keys
+		if len(entries) > 0 {
+			k = m.keysOver(fr, entries[0].Key)
+		}
+		fr.write(n.Dst(), mapOf(k, entries))
+		return nil
+	}
+	items, err := readOperands(fr, n)
+	if err != nil {
+		return err
+	}
+	var k *rt.Keys
+	if len(items) > 0 {
+		k = m.keysOver(fr, items[0])
+	}
+	fr.write(n.Dst(), newSetKeyed(k, items))
+	return nil
+}
+
+// readOperands reads every operand of a construction, boxed.
+func readOperands(fr *frame, n *ir.Make) ([]any, error) {
+	items := make([]any, n.Arity())
+	for i := range items {
+		v, err := fr.read(n.Operand(i))
+		if err != nil {
+			return nil, err
+		}
+		items[i] = v
+	}
+	return items, nil
+}
+
+// makeValue builds one composite value out of the operands a construction
+// names, for a construction the compiler left to its handler. Only a Map or
+// Set literal hashes, through key kernels that report a bad key by
+// panicking (keys.go), so only makeKeyed recovers: a cons, a list or vector
+// literal and a struct update run with no deferred call.
+func (m *Machine) makeValue(fr *frame, n *ir.Make) error {
 	switch n.Kind() {
 	case ir.MakeRange:
 		var start any = int64(0)
@@ -240,43 +292,14 @@ func (m *Machine) makeValue(fr *frame, n *ir.Make) (err error) {
 		r.R[0], r.R[1], r.W[0] = start, end, b2w(n.Inclusive())
 		fr.write(n.Dst(), r)
 		return nil
-	case ir.MakeMap:
-		entries := make([]rt.MapEntry[any, any], n.Arity()/2)
-		for i := range entries {
-			key, err := fr.read(n.Operand(2 * i))
-			if err != nil {
-				return err
-			}
-			val, err := fr.read(n.Operand(2*i + 1))
-			if err != nil {
-				return err
-			}
-			entries[i] = rt.MapEntry[any, any]{Key: key, Val: val}
+	case ir.MakeMap, ir.MakeSet:
+		return m.makeKeyed(fr, n)
+	case ir.MakeVector:
+		items, err := readOperands(fr, n)
+		if err != nil {
+			return err
 		}
-		var k *rt.Keys
-		if len(entries) > 0 {
-			k = m.keysOver(fr, entries[0].Key)
-		}
-		fr.write(n.Dst(), mapOf(k, entries))
-		return nil
-	case ir.MakeVector, ir.MakeSet:
-		items := make([]any, n.Arity())
-		for i := range items {
-			v, err := fr.read(n.Operand(i))
-			if err != nil {
-				return err
-			}
-			items[i] = v
-		}
-		if n.Kind() == ir.MakeSet {
-			var k *rt.Keys
-			if len(items) > 0 {
-				k = m.keysOver(fr, items[0])
-			}
-			fr.write(n.Dst(), newSetKeyed(k, items))
-		} else {
-			fr.write(n.Dst(), rt.VectorOf(items))
-		}
+		fr.write(n.Dst(), rt.VectorOf(items))
 		return nil
 	case ir.MakeList:
 		var tail *list

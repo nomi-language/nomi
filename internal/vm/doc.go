@@ -87,6 +87,14 @@
 //
 // bigint_test.go moves big values through every path that carries a word.
 //
+// # Constructions and crossings off the boxed path
+//
+// The construction handler (makeValue) runs a cons, a list or vector
+// literal, a range, and a Map or Set literal. Only the last hashes, through
+// key kernels that report a bad key by panicking (keys.go), so only it runs
+// under `defer recoverKey`; a cons pays no deferred call
+// (TestMakeValue_OnlyAKeyedLiteralDefers).
+//
 // # Interface dispatch and boxes
 //
 // A dispatched call selects an impl body by the runtime type name of its
