@@ -13823,8 +13823,11 @@ func (c *checker) checkDistinctDestructure(n *ast.DistinctDestructure) Type {
 		return TypeUnit
 	}
 
-	if !distinctTypeNameMatches(n.TypeName, dt.Name) {
-		c.addError(n.Line, n.Col, fmt.Sprintf("distinct type destructure expected %s, got %s", n.TypeName, dt.Name))
+	prefix := n.TypeNameExpr
+	if prefix == nil {
+		prefix = &ast.SimpleType{Name: n.TypeName, Line: n.Line, Col: n.Col}
+	}
+	if !c.patternNamesDistinct(prefix, dt, n.Line, n.Col) {
 		return TypeUnit
 	}
 
@@ -13892,12 +13895,6 @@ func (c *checker) checkSingleVariantDestructure(n *ast.DistinctDestructure, et *
 		}
 		c.noteDestructureBindings([]patternSite{{n.Binding.Name, Pos{Line: n.Binding.Line, Col: n.Binding.Col}}}, n.Value)
 	}
-}
-
-func distinctTypeNameMatches(patternName, actualName string) bool {
-	return patternName == actualName ||
-		strings.HasSuffix(actualName, "."+patternName) ||
-		strings.HasSuffix(patternName, "."+actualName)
 }
 
 func (c *checker) checkIf(n *ast.If, expected Type) Type {
@@ -16888,12 +16885,8 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		// Handle distinct types matched with TypeName(binding) or bare TypeName.
 		if dt, ok := expectedTy.(*DistinctType); ok {
-			patternName := variantName
-			if _, ok := n.Variant.(*ast.QualifiedType); ok {
-				patternName = n.Variant.TypeString()
-			}
-			if !distinctTypeNameMatches(patternName, dt.Name) {
-				c.addError(n.Line, n.Col, fmt.Sprintf("distinct type pattern %s does not match type %s", patternName, dt.Name))
+			patternName := n.Variant.TypeString()
+			if !c.patternNamesDistinct(n.Variant, dt, n.Line, n.Col) {
 				return
 			}
 			// Opaque-types: destructuring an opaque distinct type from
@@ -17332,10 +17325,8 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		actualTy := expectedTy
 		if dt, ok := expectedTy.(*DistinctType); ok {
 			if _, isList := dt.Inner.(*ListType); isList {
-				if n.TypeName != nil && !distinctTypeNameMatches(n.TypeName.TypeString(), dt.Name) {
-					c.addError(n.Line, n.Col, fmt.Sprintf(
-						"list pattern prefix %s does not match scrutinee type %s",
-						n.TypeName.TypeString(), dt.Name))
+				if n.TypeName != nil {
+					c.patternNamesDistinct(n.TypeName, dt, n.Line, n.Col)
 				}
 				actualTy = distinctInnerOf(dt)
 			}
@@ -17411,10 +17402,8 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		if dt, ok := expectedTy.(*DistinctType); ok {
 			if _, isMap := dt.Inner.(*MapType); isMap {
-				if n.TypeName != nil && !distinctTypeNameMatches(n.TypeName.TypeString(), dt.Name) {
-					c.addError(n.Line, n.Col, fmt.Sprintf(
-						"map pattern prefix %s does not match scrutinee type %s",
-						n.TypeName.TypeString(), dt.Name))
+				if n.TypeName != nil {
+					c.patternNamesDistinct(n.TypeName, dt, n.Line, n.Col)
 				}
 				actualTy = distinctInnerOf(dt)
 			}

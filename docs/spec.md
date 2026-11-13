@@ -5444,8 +5444,10 @@ with it.
 A distinct declared in another module is named in a pattern as it is in a
 literal, bare when imported or through its module: `kinds.Items[a, b]`,
 `kinds.Kvs{"a" => v}` and `kinds.Pair(a, b)` each take apart that module's
-type. A prefix that names any other type is an error (`list pattern prefix
-kinds.Other does not match scrutinee type Items`).
+type. The prefix names a type as an annotation does, and must be the value's
+type itself: another module's type of the same name is a different type
+(`pattern names other.Items, but the value is a kinds.Items`), and so is any
+other type (`pattern names kinds.Other, but the value is an Items`).
 
 ### List Destructuring
 
