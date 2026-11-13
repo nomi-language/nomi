@@ -298,6 +298,11 @@ var toOps = []toOp{
 	{name: "generic list", decls: "fn first_of<A>(xs: List<A>) -> A\n    List.head(xs)!\nend", body: "out = first_of([$E])"},
 	{name: "generic equatable", decls: "fn same<A>(a: A, b: A) -> Bool where A: Equatable\n    a == b\nend", body: "assert same($E, $E)\nout = $E", needs: needEq},
 	{name: "generic display", decls: "fn show<A>(a: A) -> String where A: Display\n    \"${a}\"\nend", body: "assert show($E) == \"$S\"\nout = $E", needs: needDisplay},
+	// A generic call expected to be an interface takes its type argument
+	// from its arguments, and its result converts (spec §5 *Type arguments
+	// from the arguments*): the lambda sees $T, not Display.
+	{name: "args-first loop into Display", body: "d: Display = Iter.loop($E, fn s -> if True then break s else s)\nassert \"${d}\" == \"$S\"\nout = $E", needs: needDisplay},
+	{name: "args-first filter into Iter<Display>", body: "ds: Iter<Display> = [$E] |> Iter.filter(fn x -> x == x)\nassert (Iter.map(ds, Display.to_string) |> Iter.to_list()) == [\"$S\"]\nout = $E", needs: needEq | needDisplay},
 	{name: "closure capture", body: "v = $E\ng = fn -> v\nout = g()", core: true},
 	{name: "lambda in map", body: "v = $E\nout = [1] |> Iter.map(fn _ -> v) |> Iter.to_list() |> List.head()!", core: true},
 	{name: "Iter.map", body: "out = [$E, $E] |> Iter.map(fn x -> x) |> Iter.to_list() |> List.head()!", core: true},
@@ -528,6 +533,13 @@ var toRules = []toRule{
 		match:  func(c toCell) bool { return strings.HasPrefix(c.t.expr, "(fn ") && c.op.name == "parameter default" },
 		reject: "missing argument for parameter 'x'",
 		why:    "a lambda routes on sight to an empty last parameter, past defaults (spec §7 *Lambdas at Call Sites*)",
+	},
+	{
+		match: func(c toCell) bool {
+			return strings.HasPrefix(c.op.name, "args-first") && c.t.shown == "" && (c.op.needs&needEq == 0 || !c.t.noEq)
+		},
+		reject: "(type mismatch|argument [0-9]+|element type mismatch): expected (Iter<)?Display",
+		why:    "the call is typed by its arguments, and its result is no Display (spec §5 *Type arguments from the arguments*)",
 	},
 }
 

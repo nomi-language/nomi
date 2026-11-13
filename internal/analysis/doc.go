@@ -223,6 +223,24 @@
 // text. From a program checked whole, the first such run first encodes the
 // held lowering as objects.
 //
+// # Generic calls and the expected type
+//
+// A generic call's type arguments come from its arguments first (spec §5
+// *Type arguments from the arguments*). checkGenericCall and checkPipe
+// still solve what the call's expected type would give, but hold that
+// seed back and hand each argument, before checking it, only the seed's
+// solutions for the type parameters its slot names that it cannot type
+// itself (a dot-leading variant, an empty literal, an unannotated lambda's
+// parameters) and the earlier arguments left open; a pipe's head takes it
+// by the same rule (pipeHeadExpected). A type parameter the result holds
+// below its top other than as an Iter's element takes the seed ahead of
+// every argument, since a type argument there converts only in place
+// (exactParams). The call is recorded at the instance the arguments
+// solved, and its result meets the expected type as any value does: a
+// Coercion record at the call where it enters an interface, an IterViews
+// record where an Iter is relabelled. The rules and their reasons are in
+// expected_seed.go.
+//
 // # Elaboration
 //
 // The IR builder lowers what the checker decided: each expression's type,

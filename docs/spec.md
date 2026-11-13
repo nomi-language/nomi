@@ -1604,9 +1604,11 @@ declaration. The walk passes through:
   spread;
 - an argument of a generic function or constructor whose type parameter the
   call's return type pins against an outer expected type, the head of a pipe
-  into such a call included. The constraint is solved before the arguments
-  are checked, so it reaches a variant nested anywhere in them, and through
-  an `if` or `case` argument's branches;
+  into such a call included. The constraint is solved before the argument
+  holding the variant is checked, for the type parameters the arguments
+  before it left open (§5 *Type arguments from the arguments*), so it
+  reaches a variant nested anywhere in it, and through an `if` or `case`
+  argument's branches;
 - an operand of `==`, `!=`, `<`, `>`, `<=` or `>=`, which is checked against
   the other operand's type (`k == .Deposit`, `.Deposit == k`);
 - a lambda's result, checked against the callback's declared result
@@ -2073,8 +2075,9 @@ A type prints with its trailing default arguments left out, in hover and in
 error messages: a `Route<Unit>` prints as `Route`, and a
 `Tagged<Int, String>` as `Tagged<Int>`.
 
-A function's type parameters are solved at each call from its arguments and
-the type its result is expected to have. So each must appear in a
+A function's type parameters are solved at each call from its arguments,
+then from the type its result is expected to have for those the arguments
+leave open (§5 *Type arguments from the arguments*). So each must appear in a
 parameter's type, in the return type, or in a `where` bound on a type
 parameter that does (`fn any<I, T>(items: I) -> Bool where I: Iter<T>`). A
 `where` bound alone does not count. One that appears nowhere else is an
@@ -2408,6 +2411,54 @@ error unless a later use of `a` fixes its type. In a `case` arm or an
 `if Pattern = value`, a name whose type only contains an unknown part, as a
 `Maybe` that can only be `None`, is accepted.
 
+#### Type arguments from the arguments
+
+A generic call's type arguments come from its arguments first. The type the
+call's result is expected to have (an annotation, a parameter, a return
+position) only fills the type parameters the arguments leave open. The
+result then converts to the expected type as any value does (*Assignability*):
+an `Int` into `Display`, an `Iter<Int>` into an `Iter<Display>`. So a
+lambda's parameter has the type the other arguments give it, not the
+interface the binding names:
+
+```nomi
+fn main()
+    x: Iter<Display> = [1, 2, 3] |> Iter.filter(fn n -> n > 1)
+    d: Display = Iter.loop(0, fn i -> if i > 2 then break i else i + 1)
+    dbg Iter.to_list(x) // [2, 3]
+    dbg d // 3
+end
+```
+
+`filter` is called at `Int`, so `n > 1` compares Ints, and its `Iter<Int>`
+is the `Iter<Display>`. Each argument the arguments alone cannot type still
+takes the expected type, for the type parameters its own parameter names
+and the arguments before it left open:
+
+- a dot-leading variant, an empty literal, `None`, a brace literal with no
+  name, and a constructor or generic function named as a value:
+  `c: Maybe<Color> = Some(.Red)`, `xs: List<Int> = Iter.to_list([])`;
+- a lambda whose parameter nothing else types:
+  `f: (Int) -> Int = ident(fn x -> x + 1)`;
+- a bracket literal, an `if` or a `case` passed where the parameter is a
+  bare type parameter, since the expected type says which collection the
+  literal builds and how the branches join: `m: Maybe<Vector<Int>> =
+  Some([1, 2])`.
+
+A type parameter the result holds below its top, other than as an `Iter`'s
+element (a `Maybe`'s or a `List`'s element, a declared generic type's
+argument, a tuple's item, a function type's parameter or result), takes the
+expected type ahead of the arguments. A type argument there converts only
+in place (*Type argument conversion*), so the arguments' own choice could
+build a value the expected type cannot take: `Ok(Memory.new())` where a
+`Result<Store, Error>` is expected builds the `Store` as it builds the
+`Result`, and with `fn boxed<T>(v: T) -> Box<T>`, `b: Box<Display> =
+boxed(1)` is a `Box<Display>`.
+
+Arguments that give the call a type that does not convert to the expected
+one are an error at the call: `n: Int = Iter.loop("a", fn s -> if s == ""
+then s else break s)` is `type mismatch: expected Int, got String`.
+
 #### Determined type arguments
 
 A call must determine every type argument its function makes values of,
@@ -2458,8 +2509,9 @@ agree: passed where a `(Int) -> Int` is expected, `fn x = "a" -> 1` is
 A lambda parameter with no annotation and no default takes its type from the
 function type its position expects: a parameter's type at a call, a
 function-typed annotation, a declared return type, or a generic parameter the
-call's own expected type fixes (`f: (Int) -> Int = ident(fn x -> x + 1)`,
-`g: Maybe<(Int) -> Int> = Some(fn x -> x * 3)`).
+call's own expected type fixes where no other argument does (`f: (Int) -> Int
+= ident(fn x -> x + 1)`, `g: Maybe<(Int) -> Int> = Some(fn x -> x * 3)`; §5
+*Type arguments from the arguments*).
 
 A parameter typed by a type parameter of the callee that nothing has solved
 yet, and called in the body, is a function: the call solves it to a

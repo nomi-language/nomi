@@ -6927,7 +6927,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			// Circle, which checkPipedVariantCtor rejects as already built.
 			if c.structShapedVariantCallee(call.Func, earlyCallee) {
 				// checked below with no expected type, as the record it is
-			} else if headTy := c.pipeHeadExpected(earlyCallee, expected); headTy != nil {
+			} else if headTy := c.pipeHeadExpected(n.Left, earlyCallee, expected); headTy != nil {
 				left = c.checkNodeExpecting(n.Left, headTy)
 				leftChecked = true
 			}
@@ -7669,8 +7669,8 @@ func (c *checker) pipeCalleeType(call *ast.Call) Type {
 // variable in it.
 // seedFromPartlyGenericExpected unifies expected, which names the caller's
 // type parameters or holds unsolved inference variables, with resultTy in a
-// trial, and copies into subs each of ft's own type parameters the trial
-// solved to a type the position determines: one naming no inference variable
+// trial, and copies into the seed each of ft's own type parameters subs
+// leaves open and the trial solved to a type the position determines: one naming no inference variable
 // and no type parameter but the enclosing function's own (openElemType), so
 // `Some((x, {a: rest, b: []}))` under `Maybe<(T, P<T>)>` checks its payload
 // against `(T, P<T>)` and the literal builds a `P<T>`. A parameter solved to
@@ -7679,7 +7679,7 @@ func (c *checker) pipeCalleeType(call *ast.Call) Type {
 // so the arguments solve it as they would with no expected type.
 // The trial may bind the variables it meets; they are restored after it, so
 // only the arguments decide them.
-func (c *checker) seedFromPartlyGenericExpected(expected, resultTy Type, ft *FuncType, subs map[*TypeParam_]Type) {
+func (c *checker) seedFromPartlyGenericExpected(expected, resultTy Type, ft *FuncType, subs map[*TypeParam_]Type, into expectedSeed) {
 	trial := make(map[*TypeParam_]Type, len(subs))
 	held := []Type{expected, resultTy}
 	for k, v := range subs {
@@ -7697,7 +7697,7 @@ func (c *checker) seedFromPartlyGenericExpected(expected, resultTy Type, ft *Fun
 			continue
 		}
 		if v, ok := trial[tp]; ok && !c.openElemType(v) && !namesTypeParamOf(v, ft) {
-			subs[tp] = v
+			into[tp] = v
 		}
 	}
 }
@@ -7757,9 +7757,9 @@ func concreteExpected(expected Type) bool {
 // or take the expected type, tentatively, and from a concrete expected
 // type, or from one naming the caller's type parameters only where it
 // solves a callee parameter to a type without them.
-func (c *checker) seedPipeFromExpected(ft *FuncType, args []ast.Node, expected Type, subs map[*TypeParam_]Type) {
+func (c *checker) seedPipeFromExpected(ft *FuncType, args []ast.Node, expected Type, subs map[*TypeParam_]Type) expectedSeed {
 	if expected == nil || !ContainsTypeParam(ft.Return) {
-		return
+		return nil
 	}
 	if concreteExpected(expected) && (callArgsNeedExpectedType(args) || byteLiteralsTakeExpected(args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(args) || expectsInterfaceArgument(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
@@ -7767,15 +7767,16 @@ func (c *checker) seedPipeFromExpected(ft *FuncType, args []ast.Node, expected T
 			trial[k] = v
 		}
 		if c.unifyInto(expected, ft.Return, trial) == nil {
-			for k, v := range trial {
-				subs[k] = v
-			}
+			return seedFromTrial(trial, subs)
 		}
-		return
+		return nil
 	}
 	if callArgsNeedExpectedType(args) {
-		c.seedFromPartlyGenericExpected(expected, ft.Return, ft, subs)
+		seed := expectedSeed{}
+		c.seedFromPartlyGenericExpected(expected, ft.Return, ft, subs, seed)
+		return seed
 	}
+	return nil
 }
 
 // pipeHeadExpected is the type a pipe's head is expected to have when the
@@ -7866,20 +7867,38 @@ func (c *checker) thenCaptureHeadParam(capture *ast.Capture) Type {
 	return param
 }
 
-func (c *checker) pipeHeadExpected(calleeTy, expected Type) Type {
+func (c *checker) pipeHeadExpected(head ast.Node, calleeTy, expected Type) Type {
 	ft, ok := calleeTy.(*FuncType)
 	if !ok || len(ft.Params) == 0 || !ContainsTypeParam(ft.Return) {
 		return nil
+	}
+	// A head that types itself solves the stage's parameters, as a first
+	// argument does (expected_seed.go): `[1, 2] |> Iter.filter(...)`
+	// expected to be an Iter<Display> filters Ints.
+	if len(c.seedWantedBy(head, ft.Params[0], expected)) == 0 {
+		exact := map[*TypeParam_]bool{}
+		exactParams(ft.Return, false, exact)
+		params := map[*TypeParam_]bool{}
+		collectTypeParamPtrs(ft.Params[0], params)
+		wanted := false
+		for tp := range params {
+			if exact[tp] {
+				wanted = true
+			}
+		}
+		if !wanted {
+			return nil
+		}
 	}
 	subs := map[*TypeParam_]Type{}
 	if c.unifyInto(expected, ft.Return, subs) != nil {
 		return nil
 	}
-	head := Substitute(ft.Params[0], subs)
-	if ContainsTypeParam(head) {
+	headTy := Substitute(ft.Params[0], subs)
+	if ContainsTypeParam(headTy) {
 		return nil
 	}
-	return head
+	return headTy
 }
 
 func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call, expected Type) Type {
@@ -8004,8 +8023,10 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		// the direct call: `Some(1) |> Maybe.map(fn x -> {x:})` returned as
 		// a Maybe<P> checks its lambda against (Int) -> P, so the literal
 		// builds a P, as `Maybe.map(Some(1), fn x -> {x:})` does.
+		var seed expectedSeed
 		if pipeCall != nil {
-			c.seedPipeFromExpected(ft, pipeCall.Args, expected, subs)
+			seed = c.seedPipeFromExpected(ft, pipeCall.Args, expected, subs)
+			seed.fillExact(ft.Return, subs)
 		}
 
 		// Check explicit args (from the call syntax) against their routed slots.
@@ -8024,6 +8045,9 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 				if na, ok := arg.(*ast.NamedArg); ok {
 					slot := namedArgSlot(na.Name, defParams)
 					if slot >= 0 && slot < len(ft.Params) {
+						if len(seed) > 0 {
+							seed.fill(c.seedWantedBy(na.Value, ft.Params[slot], expected), subs)
+						}
 						expectedTy := Substitute(ft.Params[slot], subs)
 						valTy := c.checkNodeExpecting(na.Value, expectedTy)
 						if valTy != nil {
@@ -8041,6 +8065,9 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 					}
 				}
 				if paramIdx >= 0 && paramIdx < len(ft.Params) {
+					if len(seed) > 0 {
+						seed.fill(c.seedWantedBy(arg, ft.Params[paramIdx], expected), subs)
+					}
 					expectedTy := Substitute(ft.Params[paramIdx], subs)
 					explicitArgTy := c.checkNodeExpecting(arg, expectedTy)
 					if explicitArgTy != nil {
@@ -10774,6 +10801,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	for tp := range subs {
 		argSolved[tp] = true
 	}
+	var seed expectedSeed
 	if concreteExpected(expected) && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
@@ -10781,7 +10809,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			trial[k] = v
 		}
 		if c.unifyInto(expected, resultTy, trial) == nil {
-			subs = trial
+			seed = seedFromTrial(trial, subs)
 		}
 	} else if expected != nil && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) {
@@ -10796,7 +10824,17 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// Ok([.Blue])]` the second element is expected to be the first's
 		// `Result<List<Color>, ?E>`, so T is `List<Color>` and E is left to
 		// the arguments.
-		c.seedFromPartlyGenericExpected(expected, resultTy, ft, subs)
+		seed = expectedSeed{}
+		c.seedFromPartlyGenericExpected(expected, resultTy, ft, subs, seed)
+	}
+	// The seed is held back: the arguments solve the type parameters first,
+	// and each argument takes from the seed only what it cannot type itself
+	// (expected_seed.go). A parameter named only where no conversion reaches
+	// takes it now, and a flat variant call takes all of it.
+	if flatVariant {
+		seed.fillAll(subs)
+	} else {
+		seed.fillExact(resultTy, subs)
 	}
 
 	// Process arguments left to right. After each argument, apply partial
@@ -10885,6 +10923,12 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 				}
 			}
 			continue
+		}
+
+		// The expected type's seed, for what this argument cannot type
+		// itself and the earlier arguments left open.
+		if len(seed) > 0 {
+			seed.fill(c.seedWantedBy(arg, ft.Params[slot], expected), subs)
 		}
 
 		// Substitute already-solved params into the expected type.
