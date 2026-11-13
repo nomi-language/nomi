@@ -1109,9 +1109,9 @@ func (m *Machine) match(fr *frame, n *ir.Match) error {
 		if !ok {
 			return fmt.Errorf("vm: %s: vector test reads %T, not a vector", fr.fn.Name(), subj)
 		}
-		matched := vec.Len == n.Arity()
+		matched := vec.Len() == n.Arity()
 		if n.Kind() == ir.MatchVectorMin {
-			matched = vec.Len >= n.Arity()
+			matched = vec.Len() >= n.Arity()
 		}
 		fr.write(n.Dst(), boolValue(matched))
 		return nil
