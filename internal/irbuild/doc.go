@@ -651,7 +651,13 @@
 // builder returns it with one `ir.Copy` typed at the wider kind
 // (`relabels`, `irCopyRelabel`, irrelabel.go), in `coerceEmpty` before any
 // rebuild is tried and in `qualSignature`, so a std or sibling function's
-// argument passes as it is. [ir.ValType.Accepts] accepts the copy: two
+// argument passes as it is. Where the checker recorded the conversion, its
+// record decides (analysis.Conversion.Cost, `relabelsAt`): relabelled where
+// it says free, rebuilt where it says rebuilt, and by the kinds only where
+// a generic body's instances decide. The hover reads the same record
+// (internal/hoverdoc, conversions.go), so it says what the builder does; a
+// record that says free where the kinds cannot relabel is a decline, never
+// a silent rebuild. [ir.ValType.Accepts] accepts the copy: two
 // instances of Maybe or of Result (`sameCovariantEnum`), and a function
 // parameter either way round. A relabelled record may hold an `Int` in a
 // word slot where its new type says a reference, so the VM reads a field

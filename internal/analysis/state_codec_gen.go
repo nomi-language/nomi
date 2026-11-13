@@ -169,12 +169,14 @@ func (e *stateEncoder) stConversion(x *Conversion) {
 	e.stType(x.From)
 	e.stType(x.To)
 	e.stSPCoercion(x.Boxes)
+	e.w.Uint(uint64(x.Cost))
 }
 
 func (d *stateDecoder) stConversion(x *Conversion) {
 	x.From = d.stType()
 	x.To = d.stType()
 	x.Boxes = d.stSPCoercion()
+	x.Cost = ConversionCost(d.w.Uint())
 }
 
 func (e *stateEncoder) stDefaultedCall(x *DefaultedCall) {
@@ -8456,4 +8458,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "8398823ed9502d8e"
+const stateCodecDigest = "886ac1d5a4b1a602"

@@ -526,10 +526,17 @@ func (bl *irScalarBuilder) coerceEmpty(at ast.Node, v ir.Temp, have, want kind) 
 		// represent, so the record is passed unchanged.
 		return v, want, true
 	}
-	if !irExistentialKind(want) && bl.relabels(have, want) {
+	if !irExistentialKind(want) {
 		// A collection or function at wider type arguments its value
-		// already has (irrelabel.go).
-		return bl.relabel(at, v, want), want, true
+		// already has (irrelabel.go), as the checker's record of the
+		// conversion decides.
+		relabel, agrees := bl.relabelsAt(at, have, want)
+		if !agrees {
+			return v, have, false
+		}
+		if relabel {
+			return bl.relabel(at, v, want), want, true
+		}
 	}
 	if want.tag == tagFunc && have.tag == tagFunc {
 		// A function whose parameters are wider than the expected

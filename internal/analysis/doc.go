@@ -373,9 +373,11 @@
 // parameter's variance (variance.go, TypeParamVariances: read off the
 // declaration's fields, solved to a fixed point over the declarations
 // that name one another, and cached by the declaration's first type
-// parameter). The IR builder relabels the value where its representation
-// already is the wider one and otherwise rebuilds it, boxing each part by
-// the record's impl (internal/irbuild, irembedsrebuild.go, irboxed.go).
+// parameter), and what converting it costs (Cost, conversionCost). The IR
+// builder relabels the value where Cost says it costs nothing and
+// otherwise rebuilds it, boxing each part by the record's impl
+// (internal/irbuild, irrelabel.go, irembedsrebuild.go, irboxed.go); the
+// hover reports the same Cost.
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on

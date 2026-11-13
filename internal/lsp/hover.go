@@ -75,6 +75,10 @@ func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverPara
 	if where := fieldSource(sym, tokPos, uriToPath(uri)); where != "" {
 		content += "\n\n" + where
 	}
+	// What converting the value costs at run time (hoverdoc.ConversionNote).
+	if note := hoverdoc.ConversionNote(doc.Analysis, pos); note != "" {
+		content += "\n\n" + note
+	}
 	if isLiteral {
 		content += "\n\n---\n\n" + literal
 	}
