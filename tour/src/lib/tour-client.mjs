@@ -1458,10 +1458,10 @@ const RUN_LABEL = "Run this example. Edits run when you press Run or Ctrl+Enter.
 
 // attachControls adds the widget's controls to host: the live dot (a
 // ```nomi-run manual block, onRun, has the Run button in its output
-// header instead), the formatting chip, for a ```nomi-run error block
-// (expectError) the "Expected error" badge, and the button that opens the
-// widget in the large view.
-function attachControls(widget, host, output, expectError = false, onRun = null) {
+// header instead), the Format button (onFormat; it spins while a format
+// runs), for a ```nomi-run error block (expectError) the "Expected error"
+// badge, and the button that opens the widget in the large view.
+function attachControls(widget, host, output, expectError = false, onRun = null, onFormat = null) {
   const controls = document.createElement("div");
   controls.className = "nomi-live-controls";
   let dot;
@@ -1489,12 +1489,16 @@ function attachControls(widget, host, output, expectError = false, onRun = null)
   dot.addEventListener("mouseleave", scheduleHideTooltip);
   dot.addEventListener("focus", show);
   dot.addEventListener("blur", hideTooltip);
-  const formatter = document.createElement("span");
-  formatter.className = "nomi-formatting";
-  formatter.setAttribute("role", "status");
-  formatter.setAttribute("aria-live", "polite");
-  formatter.textContent = "format";
-  controls.append(formatter);
+  if (onFormat) {
+    const formatter = document.createElement("button");
+    formatter.type = "button";
+    formatter.className = "nomi-formatting";
+    formatter.textContent = "format";
+    formatter.setAttribute("aria-label", "Format the code (Shift+Alt+F)");
+    formatter.title = "Format (Shift+Alt+F)";
+    formatter.addEventListener("click", onFormat);
+    controls.append(formatter);
+  }
   let expectedBadge = null;
   if (expectError) {
     expectedBadge = document.createElement("span");
@@ -1752,7 +1756,11 @@ async function enhance(pre) {
   widget.append(out.panel);
   pre.replaceWith(widget);
   widget.querySelector(".nomi-path-single").textContent = isStdlibTest ? "Interactive Tests" : "main.nomi";
-  const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, manual ? () => run() : null);
+  const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, manual ? () => run() : null,
+    () => {
+      edited = true;
+      formatNow(ta.value);
+    });
   const headingFor = expectError ? expectedErrorTracker(source, live) : () => false;
 
   const hl = widget.querySelector(".nomi-hl");
@@ -2005,7 +2013,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   split.render();
 
   pre.replaceWith(widget);
-  const live = attachControls(widget, bar, out, expectError, manual ? () => run() : null);
+  const live = attachControls(widget, bar, out, expectError, manual ? () => run() : null, () => {
+    edited = true;
+    formatNow(nomiPanes.map((q) => ({ p: q, body: q.ta.value })));
+  });
   const headingFor = expectError ? expectedErrorTracker(stitchFiles(files), live) : () => false;
   // Only the Nomi files go through the formatter: `nomi fmt` would read a
   // nomi.toml or a data file as Nomi statements and space them apart.
