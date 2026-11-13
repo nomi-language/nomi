@@ -733,6 +733,13 @@
 09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:search default 3	ran
 09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:write	ran
 09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:write default 2	ran
+09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:base	ran
+09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:chain	ran
+09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:span	ran
+09-functions-and-control-flow/partial_defaults/spans.nomi:base	ran
+09-functions-and-control-flow/partial_defaults/spans.nomi:span	ran
+09-functions-and-control-flow/partial_defaults/spans.nomi:span default 2	ran
+09-functions-and-control-flow/partial_defaults/spans.nomi:span default 3	ran
 09-functions-and-control-flow/tail_calls_test.nomi:Down.inspect	ran
 09-functions-and-control-flow/tail_calls_test.nomi:Down.step	ran
 09-functions-and-control-flow/tail_calls_test.nomi:count	ran
@@ -741,6 +748,9 @@
 09-functions-and-control-flow/tail_calls_test.nomi:is_odd	ran
 09-functions-and-control-flow/tail_calls_test.nomi:sum_up_to	ran
 09-functions-and-control-flow/todo_test.nomi:unfinished	ran
+10-generics-and-type-wrappers/args_first_inference_test.nomi:Color.inspect	ran
+10-generics-and-type-wrappers/args_first_inference_test.nomi:ident	ran
+10-generics-and-type-wrappers/args_first_inference_test.nomi:shown	ran
 10-generics-and-type-wrappers/bound_type_params_test.nomi:Chan.inspect	ran
 10-generics-and-type-wrappers/bound_type_params_test.nomi:Chan.inspect	ran
 10-generics-and-type-wrappers/bound_type_params_test.nomi:Half.inspect	ran
@@ -1509,6 +1519,7 @@
 12-derives-and-standard-interfaces/generic_debug/main.nomi:Display.to_string	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:Tree.inspect	ran
 12-derives-and-standard-interfaces/generic_debug/main.nomi:main	ran
+12-derives-and-standard-interfaces/host_values_as_display_test.nomi:shown	ran
 12-derives-and-standard-interfaces/ordering/ordering_test.nomi:OrderedPoint.compare	ran
 12-derives-and-standard-interfaces/ordering/ordering_test.nomi:OrderedPoint.inspect	ran
 12-derives-and-standard-interfaces/ordering/test_helpers.nomi:has_diagnostic	ran
@@ -1521,6 +1532,8 @@
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Mk.inspect	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Pt.equal	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Pt.inspect	ran
+12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Rev.compare	ran
+12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Rev.inspect	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Cents.add	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Cents.empty_sum	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Cents.inspect	ran
@@ -1627,6 +1640,7 @@
 13-iterators-and-pipes/sort_keys_test.nomi:Row.inspect	ran
 13-iterators-and-pipes/sort_keys_test.nomi:names	ran
 13-iterators-and-pipes/sort_keys_test.nomi:row	ran
+13-iterators-and-pipes/tuples_of_display_test.nomi:pair	ran
 14-modules-and-packaging/block_import_alias_test.nomi:hexed	ran
 14-modules-and-packaging/block_import_alias_types/block_import_alias_types_test.nomi:right_box	ran
 14-modules-and-packaging/block_import_alias_types/left.nomi:Box.inspect	ran

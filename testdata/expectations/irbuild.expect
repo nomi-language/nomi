@@ -9292,17 +9292,18 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@bb31995d952cddf8
+C tests/16-concurrency/supervisors/supervisors_test.nomi@f7c42c9bece6b177
 E 0
 N 0
-H d2caeccdfc0a9c5e2d9a1ecff6e49c162eb0c8e7eaa586b4fe9f2ddebefe06fe
+H 6a549762fe2dfec708f75fdec9161615172e205170b69b9263ed6978a9c72694
 T ok <dir>/supervisors_test.nomi :: named task groups / work outlives the call that started it
 T ok <dir>/supervisors_test.nomi :: named task groups / a failure nobody awaits still goes somewhere
 T ok <dir>/supervisors_test.nomi :: named task groups / a batch is bounded by the group's own limit
 T ok <dir>/supervisors_test.nomi :: named task groups / the handles a batch returns can be awaited on their own
 T ok <dir>/supervisors_test.nomi :: named task groups / cancelling one grouped task leaves the rest alone
 T ok <dir>/supervisors_test.nomi :: named task groups / a cancelled task reports Cancelled rather than Completed
-T test result: ok. 6 passed, 0 failed
+T ok <dir>/supervisors_test.nomi :: named task groups / a spawn in an assertion's subject
+T test result: ok. 7 passed, 0 failed
 T
 C tests/17-typed-literals/toml_literal_test.nomi@cbea2a860b6bc2d7
 E 0
