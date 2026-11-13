@@ -43,7 +43,7 @@ import
     lists.List
     maps.Map
     maybe.Maybe.{self, None, Some}
-    process_host
+    process::host
     resources.Release
     results.Result.{self, Ok}
     strings.String
@@ -190,8 +190,8 @@ pub fn output(command: Command) -> Result<Output, Error>
 
     Ok(Output{
         status:,
-        stdout: process_host.captured(child.handle, 1),
-        stderr: process_host.captured(child.handle, 2),
+        stdout: host.captured(child.handle, 1),
+        stderr: host.captured(child.handle, 2),
     })
 end
 
@@ -248,44 +248,44 @@ end
 
 /// A program `spawn` started.
 pub opaque struct Child
-    handle: process_host.Child
+    handle: host.Child
 end
 
 impl Child
     /// Kills the program if it is still running, and does nothing once it
     /// has ended: the form for a `defer` after `process.spawn`.
     pub fn kill(child: Child) -> Unit
-        process_host.kill(child.handle)
+        host.kill(child.handle)
     end
 
     /// The writer to the program's standard input. Writes are buffered:
     /// `Writer.flush` sends them on, and `Child.wait` or `Writer.close`
     /// ends the input.
     pub fn stdin(child: Child) -> Writer
-        process_host.child_stdin(child.handle)
+        host.child_stdin(child.handle)
     end
 
     /// The reader over the program's standard output. Read it before
     /// waiting when the program writes more than a pipe holds, or it
     /// stops until something reads.
     pub fn stdout(child: Child) -> Reader
-        process_host.child_stdout(child.handle)
+        host.child_stdout(child.handle)
     end
 
     /// The reader over the program's standard error.
     pub fn stderr(child: Child) -> Reader
-        process_host.child_stderr(child.handle)
+        host.child_stderr(child.handle)
     end
 
     /// Ends the program's standard input and waits for it to end. A
     /// second wait returns the first's status.
     pub fn wait(child: Child) -> Result<Status, Error>
-        parts = process_host.wait(child.handle)?
+        parts = host.wait(child.handle)?
 
         case parts
             [1, signal] -> Ok(Status.Signaled{signal:})
             [_, code] -> Ok(Status.Exited{code:})
-            _ -> unreachable "process_host.wait answers a kind and a number"
+            _ -> unreachable "host.wait answers a kind and a number"
         end
     end
 end
@@ -306,7 +306,7 @@ fn start(command: Command, stdout: Int, stderr: Int, piped: Bool) -> Result<Chil
         stdin_of(command.stdin)
     end
 
-    handle = process_host.start(
+    handle = host.start(
         command.program,
         command.args,
         command.env,

@@ -6,11 +6,11 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// std/fs_host's sandbox functions, which std/fs/testing's `run` is built
+// std/fs/host's sandbox functions, which std/fs/testing's `run` is built
 // from: a sandbox is a Memory file system wrapped as a held rt.FileSystem.
-// The VM's `fs_host.run_on` runs the body on a frame that reaches it.
+// The VM's `std::fs::host.run_on` runs the body on a frame that reaches it.
 
-// NewSandbox is std/fs_host's `new_sandbox`: an in-memory file system whose
+// NewSandbox is std/fs/host's `new_sandbox`: an in-memory file system whose
 // working directory is cwd, holding files, dirs and the symlinks links maps
 // to their targets, whose directories above them exist too.
 func NewSandbox(cwd string, files rt.Map[string, rt.Bytes], dirs *rt.List[string], links rt.Map[string, string]) rt.FileSystem {
@@ -35,7 +35,7 @@ func memoryOf(s rt.FileSystem) *Memory {
 	return m
 }
 
-// SandboxFail is std/fs_host's `sandbox_fail`: the nth operation op on path
+// SandboxFail is std/fs/host's `sandbox_fail`: the nth operation op on path
 // fails with err, every one when nth is 0.
 func SandboxFail(s rt.FileSystem, path string, op int64, err rt.IOError, nth int64) rt.Unit {
 	if op < int64(OpRead) || op > int64(OpClose) {
@@ -45,7 +45,7 @@ func SandboxFail(s rt.FileSystem, path string, op int64, err rt.IOError, nth int
 	return rt.Unit{}
 }
 
-// SandboxFiles is std/fs_host's `sandbox_files`: every file, by absolute
+// SandboxFiles is std/fs/host's `sandbox_files`: every file, by absolute
 // path.
 func SandboxFiles(s rt.FileSystem) rt.Map[string, rt.Bytes] {
 	files := memoryOf(s).Files()
@@ -61,10 +61,10 @@ func SandboxFiles(s rt.FileSystem) rt.Map[string, rt.Bytes] {
 	return rt.MapOf(rt.HashString, rt.Eq[string], entries)
 }
 
-// SandboxLog is std/fs_host's `sandbox_log`: each operation, in order.
+// SandboxLog is std/fs/host's `sandbox_log`: each operation, in order.
 func SandboxLog(s rt.FileSystem) *rt.List[string] { return listOf(memoryOf(s).Log()) }
 
-// SandboxOpen is std/fs_host's `sandbox_open`: the handles still open.
+// SandboxOpen is std/fs/host's `sandbox_open`: the handles still open.
 func SandboxOpen(s rt.FileSystem) *rt.List[string] { return listOf(memoryOf(s).OpenHandles()) }
 
 func listOf(items []string) *rt.List[string] {

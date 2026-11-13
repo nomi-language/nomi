@@ -50,7 +50,7 @@ import
     fs
     hashable.Hashable
     html.Html
-    http_host
+    http::host as http_host
     instant.Instant
     int.Int
     io

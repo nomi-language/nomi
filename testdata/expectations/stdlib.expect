@@ -1054,11 +1054,11 @@ T ok <root>/std/phrase.nomi :: integer //! test lines 569-570
 T ok <root>/std/phrase.nomi :: list //! test line 622
 T test result: ok. 2 passed, 0 failed
 T
-C phrase_format
+C phrase/format
 E 0
 N 1
-H 4b665ed770e6834dbc0fc73757ef0c2a029b9019a206d443e744aefee9ff2299
-T ok <root>/std/phrase_format.nomi :: variant_name //! test lines 20-22
+H 1b4b787aa9a7f697e30d1b7d4fdcf8ca5f92ea604cd9d326b21677ec97cab7ba
+T ok <root>/std/phrase/format.nomi :: variant_name //! test lines 20-23
 T test result: ok. 1 passed, 0 failed
 T
 C plural
@@ -1495,7 +1495,7 @@ T
 C xml
 E 0
 N 17
-H 247e37f052f953c9d51ae14570ece433c32d13e9ae8e7525b6a296b91f388882
+H fac395cf298b94f035a5e3fd092176075b6e57876e0f9e2615dddfcc38db17eb
 T ok <root>/std/xml.nomi :: Name //! test lines 59-62
 T ok <root>/std/xml.nomi :: Element //! test lines 106-107
 T ok <root>/std/xml.nomi :: impl / new //! test lines 133-136
@@ -1510,8 +1510,8 @@ T ok <root>/std/xml.nomi :: decode //! test lines 294-314
 T ok <root>/std/xml.nomi :: decode_bytes //! test line 321
 T ok <root>/std/xml.nomi :: read //! test line 328
 T ok <root>/std/xml.nomi :: tokens //! test lines 341-355
-T ok <root>/std/xml.nomi :: WriteOptions //! test lines 520-533
-T ok <root>/std/xml.nomi :: encode //! test lines 550-565
-T ok <root>/std/xml.nomi :: write //! test lines 578-580
+T ok <root>/std/xml.nomi :: WriteOptions //! test lines 516-529
+T ok <root>/std/xml.nomi :: encode //! test lines 546-561
+T ok <root>/std/xml.nomi :: write //! test lines 574-576
 T test result: ok. 17 passed, 0 failed
 T

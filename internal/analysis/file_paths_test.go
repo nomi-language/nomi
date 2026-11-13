@@ -162,11 +162,11 @@ end
 	rejects(t, `import std
 
 fn main()
-    std::phrase_format.x()
+    std::phrase::format.x()
     std::nosuch.f()
 end
 `,
-		"4:5: `std::phrase_format` is internal to std::phrase",
+		"4:5: `std::phrase::format` is internal to std::phrase",
 		"5:5: `std::nosuch` names no file: std has no nosuch.nomi; std holds `std::actors`, `std::add`, `std::assertions`, `std::base64`, `std::bits`, `std::bitwise` and more")
 }
 

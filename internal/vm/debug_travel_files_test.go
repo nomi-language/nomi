@@ -100,7 +100,7 @@ func TestTravel_StepBackInsideASandboxRunsItAgain(t *testing.T) {
 		t.Fatalf("output %q, want the append once", out)
 	}
 	for _, c := range s.d.Recording() {
-		if strings.HasPrefix(c.Name, "fs_host.") || strings.HasPrefix(c.Name, "io.Reader.") || strings.HasPrefix(c.Name, "io.Writer.") {
+		if strings.HasPrefix(c.Name, "fs/host.") || strings.HasPrefix(c.Name, "io.Reader.") || strings.HasPrefix(c.Name, "io.Writer.") {
 			t.Fatalf("recorded %s; a sandbox's operations run again and are not recorded: %+v", c.Name, s.d.Recording())
 		}
 	}

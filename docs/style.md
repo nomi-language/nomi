@@ -169,7 +169,7 @@ it `foo`.
 Write an acronym as a word: `Json`, `Toml`, `Uuid`, `HttpClient`, `IoError`.
 
 Split a file's name into words as any other value name is split:
-`std::phrase_format`, `std::code_points`, `order_lines.nomi`, never
+`std::code_points`, `order_lines.nomi`, never
 `orderlines`. A name ends in `_test` only when the
 file holds tests, since `_test.nomi` is what marks a test file. A module that
 helps test another sits beside it as `testing`, as Go's `net/http/httptest`

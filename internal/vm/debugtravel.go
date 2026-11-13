@@ -484,8 +484,8 @@ var liveCrossings = map[string]bool{
 	// again, and the file operations inside run against it again
 	// (fileCrossingKind). A body `fs.within` runs over the disk runs again
 	// too, and its file operations are answered from the recording.
-	sandboxKey: true, "fs_host.new_sandbox": true, "fs_host.sandbox_fail": true,
-	"fs_host.sandbox_files": true, "fs_host.sandbox_log": true, "fs_host.sandbox_open": true,
+	sandboxKey: true, "fs/host.new_sandbox": true, "fs/host.sandbox_fail": true,
+	"fs/host.sandbox_files": true, "fs/host.sandbox_log": true, "fs/host.sandbox_open": true,
 	// `std::process::testing.run`'s body runs again, and the starts inside it
 	// are answered from the recording, as every start is.
 	processFakeKey: true,
@@ -519,7 +519,7 @@ var outputCrossings = map[string]bool{"io.print": true, "io.write": true, "io.in
 // changed or writes one twice. ok is false for every other crossing.
 func fileCrossingKind(fr *rt.Frame, name string, args []any) (kind crossingKind, ok bool) {
 	held := fr.FilesHeld()
-	if strings.HasPrefix(name, "fs_host.") || strings.HasPrefix(name, "io.File.") || name == "io.file_read" {
+	if strings.HasPrefix(name, "fs/host.") || strings.HasPrefix(name, "io.File.") || name == "io.file_read" {
 		if held {
 			return crossLive, true
 		}

@@ -47,7 +47,7 @@ import
     duration.Duration
     equatable.Equatable
     http.{Headers, Method, Origin, Request, Response, Status}
-    http_host
+    http::host as http_host
     int.Int
     iter.Iter
     lists.List

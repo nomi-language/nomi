@@ -37,7 +37,7 @@ import
     bool.Bool.{self, False, True}
     bytes.Bytes
     equatable.Equatable
-    fs_host
+    fs::host
     instant.Instant
     int.Int
     io.{Error, File, Reader, Writer}
@@ -135,7 +135,7 @@ end
 //! assert ran.value == Ok(String.to_bytes("ab"))
 //
 pub fn read(path: String) -> Result<Bytes, Error>
-    fs_host.read(path)
+    host.read(path)
 end
 
 /// The whole file at `path`, as text. Bytes that are not UTF-8 are
@@ -159,7 +159,7 @@ end
 //! assert ran.value == [Ok("milk"), Err(Error.NotFound{path: "todo.txt"})]
 //
 pub fn read_text(path: String) -> Result<String, Error>
-    fs_host.read_text(path)
+    host.read_text(path)
 end
 
 /// Writes `data` to `path`. By default it replaces the file; `mode` says
@@ -180,7 +180,7 @@ end
 //! assert ran.files == {"/work/a.bin" => String.to_bytes("a")}
 //
 pub fn write(path: String, data: Bytes, mode: WriteMode = WriteMode.Replace) -> Result<Unit, Error>
-    fs_host.write(path, data, mode_code(mode))
+    host.write(path, data, mode_code(mode))
 end
 
 /// Writes `text` to `path` as UTF-8, as `fs.write` writes bytes.
@@ -202,7 +202,7 @@ pub fn write_text(
     text: String,
     mode: WriteMode = WriteMode.Replace,
 ) -> Result<Unit, Error>
-    fs_host.write(path, String.to_bytes(text), mode_code(mode))
+    host.write(path, String.to_bytes(text), mode_code(mode))
 end
 
 /// Each line of the file at `path`, without its `\n` and a `\r` before it,
@@ -258,7 +258,7 @@ end
 
 impl Iter<Result<String, Error>> for Lines
     fn each_while(lines: Lines, yield: (Result<String, Error>) -> Bool) -> Bool
-        case fs_host.open(lines.path)
+        case host.open(lines.path)
             Err(e) ->
                 yield(Err(e))
 
@@ -276,7 +276,7 @@ end
 
 impl Iter<Result<Bytes, Error>> for Chunks
     fn each_while(chunks: Chunks, yield: (Result<Bytes, Error>) -> Bool) -> Bool
-        case fs_host.open(chunks.path)
+        case host.open(chunks.path)
             Err(e) ->
                 yield(Err(e))
 
@@ -309,7 +309,7 @@ end
 //! assert ran.open == []
 //
 pub fn open(path: String) -> Result<Reader, Error>
-    fs_host.open(path)
+    host.open(path)
 end
 
 /// A writer over the file at `path`, which `mode` treats as `fs.write`
@@ -371,7 +371,7 @@ end
 //! assert appended.open == []
 //
 pub fn create(path: String, mode = WriteMode.Replace) -> Result<Writer, Error>
-    fs_host.create(path, mode_code(mode))
+    host.create(path, mode_code(mode))
 end
 
 /// How `fs.open_file` opens a file.
@@ -468,7 +468,7 @@ pub fn open_file(path: String, access = Access.Read) -> Result<File, Error>
         Access.Create -> 2
     end
 
-    fs_host.open_file(path, code)
+    host.open_file(path, code)
 end
 
 /// Runs `body` with every std::fs call in it, and in the tasks it starts,
@@ -512,9 +512,9 @@ end
 //! assert ran.value == Ok([Ok("<p>"), Err(escaped)])
 //
 pub fn within<T>(dir: String, body: () -> Result<T, Error>) -> Result<T, Error>
-    confined = fs_host.within(dir)?
-    defer fs_host.release(confined)
-    value = fs_host.run_in(confined, body)
+    confined = host.within(dir)?
+    defer host.release(confined)
+    value = host.run_in(confined, body)
     value
 end
 
@@ -546,7 +546,7 @@ end
 
 /// The entries of dir, each decoded, or why the directory cannot be listed.
 fn listed(dir: String) -> Result<List<Result<Entry, Error>>, Error>
-    coded = fs_host.list(dir)?
+    coded = host.list(dir)?
 
     Ok(
         coded
@@ -799,7 +799,7 @@ end
 //! ]
 //
 pub fn create_dir(path: String, parents = False) -> Result<Unit, Error>
-    fs_host.create_dir(path, parents)
+    host.create_dir(path, parents)
 end
 
 /// Removes a file, a symlink or an empty directory. A directory with
@@ -823,7 +823,7 @@ end
 //! ]
 //
 pub fn remove(path: String) -> Result<Unit, Error>
-    fs_host.remove(path)
+    host.remove(path)
 end
 
 /// Removes `path` and everything under it, following no symlink in it.
@@ -842,7 +842,7 @@ end
 //! assert ran.files == {"/work/keep.txt" => String.to_bytes("")}
 //
 pub fn remove_all(path: String) -> Result<Unit, Error>
-    fs_host.remove_all(path)
+    host.remove_all(path)
 end
 
 /// Removes `path` and everything under it, as `fs.remove_all` does, and
@@ -858,7 +858,7 @@ end
 //! assert ran.files == {}
 //
 pub fn remove_all_quietly(path: String) -> Unit
-    _ = fs_host.remove_all(path)
+    _ = host.remove_all(path)
 end
 
 /// Moves `from` to `to`, replacing a file at `to`. A symlink at `from` is
@@ -877,7 +877,7 @@ end
 //! assert ran.files == {"/work/b.txt" => String.to_bytes("a")}
 //
 pub fn rename(from: String, to: String) -> Result<Unit, Error>
-    fs_host.rename(from, to)
+    host.rename(from, to)
 end
 
 /// Copies the file at `from` to `to`, replacing a file at `to`. A symlink
@@ -893,7 +893,7 @@ end
 //! assert testing.text(ran, "/work/b.txt") == Some("a")
 //
 pub fn copy(from: String, to: String) -> Result<Unit, Error>
-    fs_host.copy(from, to)
+    host.copy(from, to)
 end
 
 /// What is at `path`, following symlinks.
@@ -911,7 +911,7 @@ end
 //! assert ran.value == Ok((Kind.File, 4))
 //
 pub fn metadata(path: String) -> Result<Metadata, Error>
-    fields = fs_host.metadata(path)?
+    fields = host.metadata(path)?
     metadata_of(path, fields)
 end
 
@@ -933,7 +933,7 @@ end
 //! assert ran.value == Ok((Kind.File, 4, Kind.Symlink, 5))
 //
 pub fn link_metadata(path: String) -> Result<Metadata, Error>
-    fields = fs_host.link_metadata(path)?
+    fields = host.link_metadata(path)?
     metadata_of(path, fields)
 end
 
@@ -965,7 +965,7 @@ end
 //! assert ran.value == Ok((Ok("v2"), Err(Error.AlreadyExists{path: "current"})))
 //
 pub fn create_symlink(path: String, target: String) -> Result<Unit, Error>
-    fs_host.create_symlink(path, target)
+    host.create_symlink(path, target)
 end
 
 /// The target of the symlink at `path`, as it was written. Something that
@@ -986,7 +986,7 @@ end
 //! ]
 //
 pub fn read_link(path: String) -> Result<String, Error>
-    fs_host.read_link(path)
+    host.read_link(path)
 end
 
 /// Sets the permission bits of what `path` names, following a symlink:
@@ -1008,7 +1008,7 @@ end
 //! assert ran.value == Ok(0o755)
 //
 pub fn set_mode(path: String, mode: Int) -> Result<Unit, Error>
-    fs_host.set_mode(path, mode)
+    host.set_mode(path, mode)
 end
 
 fn kind_at(position: Int) -> Kind
@@ -1035,7 +1035,7 @@ end
 //! assert ran.value == [Ok(True), Ok(False), Ok(True)]
 //
 pub fn exists(path: String) -> Result<Bool, Error>
-    case fs_host.metadata(path)
+    case host.metadata(path)
         Ok(_) -> Ok(True)
         Err(Error.NotFound{path: _}) -> Ok(False)
         Err(e) -> Err(e)
@@ -1056,7 +1056,7 @@ end
 //! assert testing.run(Sandbox{}, fn -> temp_dir()).value == "/tmp"
 //
 pub fn temp_dir() -> String
-    fs_host.temp_dir()
+    host.temp_dir()
 end
 
 /// Makes a fresh directory under `fs.temp_dir()` and returns its path.
@@ -1089,7 +1089,7 @@ end
 //! assert ran.files == {}
 //
 pub fn make_temp_dir() -> Result<String, Error>
-    fs_host.make_temp_dir()
+    host.make_temp_dir()
 end
 
 /// The directory relative paths are resolved against: the program's
@@ -1105,5 +1105,5 @@ end
 //! assert testing.run(Sandbox{cwd: "/home/ada"}, fn -> current_dir()).value == Ok("/home/ada")
 //
 pub fn current_dir() -> Result<String, Error>
-    fs_host.current_dir()
+    host.current_dir()
 end

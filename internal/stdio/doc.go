@@ -2,9 +2,9 @@
 // deliberately not in rt.
 //
 // std/fs, std/path and std/fs/testing are lowered with each program. std/fs
-// crosses through the internal module std/fs_host (the `files` class) to a
+// crosses through the internal module std/fs/host (the `files` class) to a
 // Backend here. std/path cleans, joins and splits with Go's path package
-// through std/path_host (rt/path.go, pure, so a typed literal's handler may
+// through std/path/host (rt/path.go, pure, so a typed literal's handler may
 // reach it); `extension`, `stem` (no leading dot, none for `.bashrc`),
 // `is_absolute` (drives too), `relative` and `matches` (`**`, the
 // hidden-name rule) are Nomi.

@@ -60,7 +60,7 @@ import
     duration.Duration
     hash
     http.{self, Cookie, Headers, MaxAge, Request, Response, SameSite, Status, ToResponse}
-    http_host
+    http::host
     instant.Instant
     int.Int
     iter.Iter
@@ -292,7 +292,7 @@ pub fn write<T>(response: Response, session: Session<T>) -> Response where T: To
 
     plain = String.to_bytes(Json.encode(Json.Obj(payload)))
 
-    case http_host.seal(key_bytes(store.key), plain, label(store))
+    case host.seal(key_bytes(store.key), plain, label(store))
         Ok(sealed) ->
             cookie = {
                 ..base_cookie(store),
@@ -378,7 +378,7 @@ end
 
 fn unseal(store: CookieStore, sealed: Bytes) -> Maybe<Bytes>
     keys = [store.key] + store.previous_keys
-    Iter.find_map(keys, fn key -> http_host.open_sealed(key_bytes(key), sealed, label(store)))
+    Iter.find_map(keys, fn key -> host.open_sealed(key_bytes(key), sealed, label(store)))
 end
 
 fn int_field(fields: Map<String, Json>, name: String) -> Maybe<Int>

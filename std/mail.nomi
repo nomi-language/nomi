@@ -53,7 +53,7 @@ import
     io.{Reader, Writer}
     iter.Iter
     lists.List
-    mail_host
+    mail::host
     maybe.Maybe.{self, None, Some}
     net.{self, Connection}
     random
@@ -1037,7 +1037,7 @@ end
 //! assert quoted_printable(String.repeat("x", 80)) == "${String.repeat("x", 75)}=\r\nxxxxx"
 //
 pub fn quoted_printable(text: String) -> String
-    mail_host.quoted_printable(text)
+    host.quoted_printable(text)
 end
 
 // Printable ASCII with no `=?` (which a reader would take for an encoded
@@ -1141,7 +1141,7 @@ end
 //! assert rfc5322_date(Instant.from_seconds(951782400)) == "Tue, 29 Feb 2000 00:00:00 +0000"
 //
 pub fn rfc5322_date(at: Instant) -> String
-    mail_host.date(Instant.as_nanos(at))
+    host.date(Instant.as_nanos(at))
 end
 
 /// The envelope's recipients: every address in to, cc and bcc, each once,

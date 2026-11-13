@@ -88,7 +88,7 @@ func main() {
 }
 
 // referenceCandidates are the std modules a page may be written for,
-// sorted: every module but an internal one (std/money_format), which is
+// sorted: every module but an internal one (std/money/format), which is
 // std's own plumbing that a program cannot import.
 func referenceCandidates(lib *std.StdLib) []string {
 	names := make([]string, 0, len(lib.Modules))

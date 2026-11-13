@@ -35,7 +35,7 @@ import
     debug.Debug
     equatable.Equatable
     fs.{self, Access, Entry, Kind, WriteMode}
-    fs_host
+    fs::host
     int.Int
     io.{Error, File, Reader, Writer}
     iter.Iter
@@ -154,7 +154,7 @@ end
 pub fn run<T>(sandbox: Sandbox, body: () -> T) -> Ran<T>
     texts = Map.map_values(sandbox.files, fn text -> String.to_bytes(text))
 
-    fake = fs_host.new_sandbox(
+    fake = host.new_sandbox(
         sandbox.cwd,
         Map.merge(texts, sandbox.binary),
         sandbox.dirs,
@@ -162,7 +162,7 @@ pub fn run<T>(sandbox: Sandbox, body: () -> T) -> Ran<T>
     )
 
     Iter.each(sandbox.failures, fn f ->
-        fs_host.sandbox_fail(
+        host.sandbox_fail(
             fake,
             f.path,
             operation_code(f.operation),
@@ -171,13 +171,13 @@ pub fn run<T>(sandbox: Sandbox, body: () -> T) -> Ran<T>
         )
     end)
 
-    value = fs_host.run_in(fake, body)
+    value = host.run_in(fake, body)
 
     Ran{
         value:,
-        files: fs_host.sandbox_files(fake),
-        log: fs_host.sandbox_log(fake),
-        open: fs_host.sandbox_open(fake),
+        files: host.sandbox_files(fake),
+        log: host.sandbox_log(fake),
+        open: host.sandbox_open(fake),
     }
 end
 

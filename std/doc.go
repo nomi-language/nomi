@@ -198,7 +198,7 @@
 // # Mail
 //
 // std/mail and std/mail/testing are Nomi. Two encodings are Go's, through
-// std/mail_host (rt/mail.go, pure): quoted-printable bodies
+// std/mail/host (rt/mail.go, pure): quoted-printable bodies
 // (mime/quotedprintable) and the `Date` header (RFC1123Z in UTC). The SMTP
 // client is Nomi over std/net's `Connection`: it upgrades with `tls.client`
 // for STARTTLS or dials `tls.dial` for implicit TLS, and reads replies with
@@ -219,7 +219,7 @@
 // deterministic for a given Message-ID and date.
 //
 // `std::mail::testing.with_smtp_server` serves one connection at a time on a task
-// of its `concurrent` block, with `http_host.test_certificate` for
+// of its `concurrent` block, with `std::http::host.test_certificate` for
 // STARTTLS; `conformance` runs against `Memory` and `mail.smtp` on it in
 // std's `//!` cases. vmhost/mail_smtp_test.go runs a program against a Go
 // fake server (STARTTLS with AUTH PLAIN and LOGIN, implicit TLS, no TLS)
@@ -228,7 +228,7 @@
 //
 // # Sessions
 //
-// std/sessions is Nomi. Its two crossings in std/http_host, `seal` and
+// std/sessions is Nomi. Its two crossings in std/http/host, `seal` and
 // `open_sealed`, are AES-256-GCM (rt/seal.go) with a random 12-byte nonce
 // before the ciphertext. A cookie's value is that, in unpadded base64url,
 // over a JSON object: `c` and `s` (Unix seconds the session began and was

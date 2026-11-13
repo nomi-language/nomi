@@ -33,7 +33,7 @@ import
         ToResponse,
         Transport
     }
-    http_host
+    http::host
     io
     io.Writer
     iter.Iter
@@ -72,9 +72,9 @@ end
 //! assert Iter.count(ran.requests) == 1
 //
 pub fn run<T>(answer: (Request) -> Result<Response, Error>, body: () -> T) -> Ran<T>
-    http_host.with_fake(answer, fn ->
+    host.with_fake(answer, fn ->
         value = body()
-        requests: List<Request> = http_host.answered_requests()
+        requests: List<Request> = host.answered_requests()
         Ran{value:, requests:}
     end)
 end
@@ -199,7 +199,7 @@ pub fn decompressed(response: Response) -> Result<Bytes, Error>
     end
 
     if Headers.get(response.headers, "Content-Encoding") == Some("gzip") then
-        http_host.gunzip(data) |> Result.map_err(fn reason -> Error.Protocol{reason:})
+        host.gunzip(data) |> Result.map_err(fn reason -> Error.Protocol{reason:})
     else
         Ok(data)
     end
@@ -255,7 +255,7 @@ pub fn with_server<T>(
     body: (TestServer) -> T,
 ) -> T
     (config, client, info) = if tls then
-        made = http_host.test_certificate()
+        made = host.test_certificate()
 
         (cert, key) = case made
             [c, k] -> (c, k)
@@ -365,7 +365,7 @@ pub fn open_websocket<T>(
         None -> return Err(response)
     end
 
-    (server, client) = case http_host.ws_pipe()
+    (server, client) = case host.ws_pipe()
         [a, b] -> (Connection.of_handle(a), Connection.of_handle(b))
         _ -> todo
     end

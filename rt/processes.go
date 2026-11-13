@@ -10,7 +10,7 @@ package rt
 // tasks spawned inside inherit it with the rest of the spawner's frame, and
 // a nested call takes over for its own.
 
-// ProcessFake is std/process_host's `Fake`: the recording fake
+// ProcessFake is std/process/host's `Fake`: the recording fake
 // `std::process::testing.run` answers std/process's calls with. It wraps
 // internal/stdprocess's fake, which rt carries and does not name.
 type ProcessFake struct{ fake any }
@@ -42,7 +42,7 @@ func ProcessesOf(fr *Frame) any {
 	return nil
 }
 
-// ChildProcess is std/process_host's `Child`: a process std/process
+// ChildProcess is std/process/host's `Child`: a process std/process
 // started, or the fake's stand-in for one. It wraps internal/stdprocess's
 // child, which rt carries and does not name.
 type ChildProcess struct{ child any }

@@ -493,7 +493,7 @@
 //
 // A type is a Release type when the impl index holds an `impl Release`
 // whose receiver is that declaration. The index is keyed by receiver name,
-// so the impl must carry the type's qualified receiver (std/http_host's
+// so the impl must carry the type's qualified receiver (std/http/host's
 // `Conn` is not std/sql's). The errors and the quick fix take their text
 // from the bodies of the impl's `release` and `commit`, each one call
 // (resourceCall): `Writer.discard(w)` gives `Writer.discard`, and a bare

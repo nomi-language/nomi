@@ -428,8 +428,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		captureShapeKey: captureShapeHost,
 		// `Hashable.hash` of an interface value (keys.go).
 		"vm.hash_value": hashValueHost,
-		// std/phrase_format's `variant_name`: an enum value's variant.
-		"phrase_format.variant_name": variantNameHost,
+		// std/phrase/format's `variant_name`: an enum value's variant.
+		"phrase/format.variant_name": variantNameHost,
 		"List.compare":               containerCompareHost("List.compare"),
 		"Vector.compare":             containerCompareHost("Vector.compare"),
 
@@ -1443,11 +1443,11 @@ func widenedEmbed(ty *ir.ValType, subj any) bool {
 // value, is.
 func variantNameHost(_ *Machine, _ ir.Pos, args []any) (any, error) {
 	if len(args) != 1 {
-		return nil, fmt.Errorf("vm: phrase_format.variant_name: expected one operand, got %d", len(args))
+		return nil, fmt.Errorf("vm: phrase/format.variant_name: expected one operand, got %d", len(args))
 	}
 	r, ok := enumRecord(args[0])
 	if !ok {
-		return nil, fmt.Errorf("vm: phrase_format.variant_name: the operand is %T, not an enum value", args[0])
+		return nil, fmt.Errorf("vm: phrase/format.variant_name: the operand is %T, not an enum value", args[0])
 	}
 	return variantName(r), nil
 }
