@@ -29,20 +29,9 @@ type typeOpGap struct {
 	src string
 }
 
-// A Regex typed literal, which a Go raw string cannot hold.
-const toRegexLit = "Regex`a+b`"
-
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
 var knownTypeOpGaps = []typeOpGap{
-	{
-		name:   "host value into Display",
-		kind:   "crash",
-		fix:    "the VM's Display over an existential (vm), for Bytes and a host handle such as a Regex",
-		cells:  regexp.MustCompile(`^(bytes|regex) × args-first `),
-		detail: regexp.MustCompile(`Display over an existential holding rt\.(Bytes|HostHandle) is not implemented`),
-		src:    "import std::assertions.AssertionFailure\n\nfn main() -> Result<Unit, AssertionFailure>\n    d: Display = String.to_bytes(\"ab\")\n    assert \"${d}\" == \"Bytes(2)\"\n    Ok(Unit)\nend\n",
-	},
 	{
 		name:   "a program type named as a std type with Display",
 		kind:   "should reject",

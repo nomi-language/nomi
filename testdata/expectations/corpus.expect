@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 733
-declared-cases 4099
+records 734
+declared-cases 4102
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2537,6 +2537,15 @@ T Box{value: 42}
 T boxed: Box{value: hi}
 T Node{left: Leaf, value: 5, right: Leaf}
 T dbg line 22: box = Box{value: 42}
+T
+C 12-derives-and-standard-interfaces/host_values_as_display_test.nomi
+E 0
+N 3
+H 5d23c519725cddc6185d915e6fca68c79cc8da4be68899824e9fd00ada7b9dab
+T ok <root>/tests/12-derives-and-standard-interfaces/host_values_as_display_test.nomi :: a Bytes held as Display renders through its impl
+T ok <root>/tests/12-derives-and-standard-interfaces/host_values_as_display_test.nomi :: a Regex held as Display renders its pattern
+T ok <root>/tests/12-derives-and-standard-interfaces/host_values_as_display_test.nomi :: a Bytes or a Regex inside a container held as Display
+T test result: ok. 3 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/maybe_result_equatable_test.nomi
 E 0
