@@ -768,6 +768,25 @@
 10-generics-and-type-wrappers/bounds_test.nomi:announce	ran
 10-generics-and-type-wrappers/bounds_test.nomi:describe	ran
 10-generics-and-type-wrappers/bounds_test.nomi:describe_alias	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Box.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Box.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Chain.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Chain.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Held.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Held.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Ids.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Ids.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Memory.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Memory.size	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Sink.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:Sink.inspect	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:all_shown	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:all_shown	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:heads	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:maybe.Maybe<Int>.hash	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:opened	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:shown	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:sizes	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:Admin.inspect	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:check Route literal at 33:19 failure	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:first	ran
