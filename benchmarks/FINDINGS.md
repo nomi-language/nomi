@@ -1,7 +1,10 @@
 # Where the time goes
 
 Findings from CPU profiles of the slowest benchmarks, taken on `next` at
-503e0bfeb on an Apple M2 Max. Ratios are from `RESULTS.md`. Every
+503e0bfeb on an Apple M2 Max, before the persistent vector landed; the
+sections on vectors and on small lookups say what changed with it. The
+ratios quoted here are from that first run. `RESULTS.md` holds the latest
+run. Every
 profile was taken with `NOMI_CPUPROFILE` and read with `go tool pprof`; the
 frames are the VM's (`internal/vm`) and the runtime library's (`rt`).
 
@@ -30,14 +33,13 @@ slowest programs (Havlak, CD, Sieve) are covered where they share a cause.
 | 5 | A host call looks its function up by name and passes `[]any` | `vm.(*Machine).crossInto`: `m.hosts[name]` (`runtime.mapaccess1_faststr`) | fannkuch-redux, k-nucleotide |
 | 6 | `Iter.with_index` and `Iter.zip` allocate a tuple record per element | `vm.pair` → `rt.allocRecord` | spectral-norm |
 | 7 | An Int range in a pipeline calls two Nomi functions per element and allocates a `Some` | `vm.(*Machine).rangeView` (its comparator and successor closures) | mandelbrot, spectral-norm, binary-trees |
-| 8 | `Vector.set` and `Vector.push` copy the whole vector into a new `[]any` | `rt.VectorSet`, `rt.VectorPush` | Havlak, Sieve, CD, DeltaBlue |
+| 8 | `Vector.set` and `Vector.push` copied the whole vector into a new `[]any` (fixed on `next` by the persistent vector, 2346db27c) | `rt.VectorSet`, `rt.VectorPush` | Havlak, Sieve |
 | 9 | `Iter.windows` counts and copies the window for every element | `std/iter.nomi` `windows`/`slide` | k-nucleotide |
 | 10 | Text walked a grapheme cluster at a time: a UAX #29 step and a new string per character | `rt.EachGraphemeCluster`, `uniseg`, `utf8.DecodeRuneInString` | reverse-complement, k-nucleotide |
 
 Items 3 to 7 are fixed costs on paths a compiler can specialise: none of
-them is needed for the semantics. Item 8 is being fixed on another branch
-(c64e429ac, a persistent vector). Item 1 is the price of the bytecode design
-itself.
+them is needed for the semantics. Item 8 is fixed. Item 1 is the price of
+the bytecode design itself.
 
 ## fannkuch-redux
 
@@ -155,8 +157,26 @@ runs beside the program. `runtime.gcBgMarkWorker` is 29% and `mallocgc`
 
 ## Havlak, Sieve, CD and DeltaBlue: `Vector.set` copies
 
-`rt.VectorSet` and `rt.VectorPush` copy the whole backing `[]any`
-(`rt/vector.go:110` and `:120`). Sieve at 10 inner iterations has 289% CPU
+The persistent vector on `next` (2346db27c) fixed this. At the same sizes,
+in the second run of `RESULTS.md`:
+
+| Benchmark | Copying vector | Persistent vector |
+|---|---:|---:|
+| Havlak, inner 1 | 44.1 s | 7.7 s |
+| Sieve, inner 10 | 2.44 s | 0.11 s |
+| CD, 250 aircraft | 6.6 s | 6.5 s |
+| DeltaBlue, 3000 | 1.7 s | 2.2 s |
+
+CD and DeltaBlue did not get faster: CD's vectors are short, and
+DeltaBlue's port keeps its graph in maps, not vectors. The second run was
+on a machine with a load average of about 9, so its smaller differences
+are noise. One cost went the other way: `Vector.set` on a 6-element vector
+is 880 ns on the trie against 435 ns for the copy
+(`benchmarks/probes/costs.nomi`), which Permute and Queens, with their
+6- to 16-element vectors, would show once the load is gone.
+
+What follows is the profile from before the fix. `rt.VectorSet` and
+`rt.VectorPush` copied the whole backing `[]any`. Sieve at 10 inner iterations has 289% CPU
 utilisation: the copies themselves are cheap (`runtime.memmove`, 1%), but
 each `Vector.set` on its 5,000 flags allocates an 80 KB `[]any` that the
 collector must scan, so `gcBgMarkWorker` is 31% and the threads it
@@ -178,13 +198,13 @@ same operations).
 
 | Operation, over the empty loop | Time | Allocations |
 |---|---:|---|
-| `Map.get` on 100 entries, matched | about 200 ns | 4: the argument slice, the boxed key, the `Some` record and its payload slice |
-| `Vector.get` on 100 entries, matched | about 160 ns | 4, as `Map.get` |
-| `Ok(i)` built in Nomi and matched | about 80 ns | 1: the variant record, its `Int` in the record's word bank |
-| `(i, i)` returned and taken apart | about 120 ns | 1: the tuple record |
+| `Map.get` on 100 entries, matched | 197 ns | 4: the argument slice, the boxed key, the `Some` record and its payload slice |
+| `Vector.get` on 100 entries, matched | 156 ns | 4, as `Map.get` |
+| `Ok(i)` built in Nomi and matched | 105 ns | 1: the variant record, its `Int` in the record's word bank |
+| `(i, i)` returned and taken apart | 118 ns | 1: the tuple record |
 
-The machine was shared with other test runs during these profiles, so the
-times are high by perhaps a factor of 1.5; the shares are the profile's.
+The times are from `benchmarks/probes/costs.nomi` on a quiet machine; the
+profiles' shares below were taken while other test runs shared it.
 
 - **The lookup itself is cheap.** `rt.VectorGet` is about 4 ns of the
   160, and `rt.MapLookup` (the trie walk and `rt.(*Keys).Equal`) about
@@ -270,18 +290,22 @@ iteration, most of it the call through a closure).
 
 ## Bugs found while porting
 
-Each was reported to the compiler's maintainers with a reproducer.
+Each was reported to the compiler's maintainers with a reproducer. The
+first two are fixed on `next`, and the ports no longer work around them.
 
-- **A bare self-call in a generic impl is refused.** Inside `impl Tree<K>`,
+- **A bare self-call in a generic impl is refused** (fixed). Inside `impl Tree<K>`,
   a function with a `where` bound that calls itself as `has(left, key)` is
   accepted by the front end and refused by `nomi run` with "this call to
-  `has` is not supported yet". `Tree.has(left, key)` works. CD calls its
-  tree's `get` by the qualified name and says so in its header.
-- **`String.slice` is O(length of the string) per call.**
+  `has` is not supported yet". `Tree.has(left, key)` works.
+- **`String.slice` is O(length of the string) per call** (fixed: a
+  left-to-right scan is now linear).
   `rt.StringSlice` splits the whole string into grapheme clusters on
-  every call, so reading 20,000 characters one `slice` at a time takes
-  6 s. Json converts its input to a `Vector<String>` once instead, and
-  says so in its header.
+  every call, so reading 20,000 characters one `slice` at a time took
+  6 s.
+- **A parameter written as its type alone does not parse when the type has
+  type arguments.** `fn f(Request)` works; `fn f(Vector<Int>, i: Int)`,
+  `fn f(List<Int>)` and `fn f(Map<Int, Int>)` are "expected ')' after
+  parameters". A discard name (`_m: Map<Int, Int>`) works meanwhile.
 - **Smaller.** `0..<n` reports "range requires a right-hand operand;
   open-ended ranges have been removed", which does not say that `0..n` is
   the exclusive range. `typealias X = T` reports "expected type name, got

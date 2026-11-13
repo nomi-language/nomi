@@ -133,7 +133,7 @@ func main() {
 	}
 	defer os.RemoveAll(work)
 
-	r := &runner{root: root, work: work, runs: *runs, warmup: *warmup}
+	r := &runner{root: root, work: work, runs: *runs, warmup: *warmup, loadBefore: loadAverage()}
 	if err := r.setup(); err != nil {
 		fail(err)
 	}
@@ -157,6 +157,7 @@ func main() {
 	}
 
 	if !*checkOnly {
+		r.loadAfter = loadAverage()
 		report := r.report(results)
 		if *out == "-" {
 			fmt.Print(report)
@@ -175,6 +176,9 @@ type runner struct {
 	nomi         string
 	goBin        string
 	fastaFiles   map[int]string
+	// loadBefore and loadAfter are the one-minute load average when the run
+	// started and ended, so a reader can tell a run on a busy machine.
+	loadBefore, loadAfter string
 }
 
 // setup builds nomi from this checkout and the Go baselines.
@@ -384,6 +388,9 @@ func (r *runner) report(results []result) string {
 	fmt.Fprintf(&b, "- Commit: `%s`\n", strings.TrimSpace(string(commit)))
 	fmt.Fprintf(&b, "- Machine: %s\n", machine())
 	fmt.Fprintf(&b, "- Go: `%s`\n", strings.TrimSpace(string(goVersion)))
+	if r.loadBefore != "" {
+		fmt.Fprintf(&b, "- Load average (1 min): %s at the start, %s at the end\n", r.loadBefore, r.loadAfter)
+	}
 	fmt.Fprintf(&b, "- Date: %s\n\n", time.Now().UTC().Format("2006-01-02"))
 
 	for _, s := range []suite{game, awfy} {
@@ -432,6 +439,30 @@ func machine() string {
 	}
 	parts = append(parts, fmt.Sprintf("%d CPUs", runtime.NumCPU()))
 	return strings.Join(parts, ", ")
+}
+
+// loadAverage is the one-minute load average, or "" where it cannot be read.
+func loadAverage() string {
+	switch runtime.GOOS {
+	case "darwin":
+		out, err := exec.Command("sysctl", "-n", "vm.loadavg").Output()
+		if err != nil {
+			return ""
+		}
+		fields := strings.Fields(strings.Trim(strings.TrimSpace(string(out)), "{}"))
+		if len(fields) > 0 {
+			return fields[0]
+		}
+	case "linux":
+		data, err := os.ReadFile("/proc/loadavg")
+		if err != nil {
+			return ""
+		}
+		if fields := strings.Fields(string(data)); len(fields) > 0 {
+			return fields[0]
+		}
+	}
+	return ""
 }
 
 func secs(d time.Duration) string { return fmt.Sprintf("%.3f", d.Seconds()) }
