@@ -3185,9 +3185,22 @@ and so does a lambda's `fn Request -> ...`. The head may name any type
 written as one name: a struct, an enum of any number of variants (the
 parameter matches every value, whatever its variant), a distinct type, an
 alias, a builtin such as `String`, or a type parameter. A generic type
-needs its arguments, which a head cannot write, so `fn f(Box)` is the
-error that `Box` expects 1 type argument, got 0; write `_: Box<Int>`. A
-name that is no type is `unknown type "Label"`. A name that is also a
+needs its arguments, so `fn f(Box)` is the error that `Box` expects 1 type
+argument, got 0.
+
+The type alone may be written in any other form a parameter's type takes,
+and binds nothing the same way: a generic type, `fn f(Vector<Int>, i: Int)`;
+one named through its file, `fn f(http.Request)`, `fn f(mod.Box<Int>)`; a
+tuple type, `fn f((Int, String))`; a function type, `fn f((Int) -> Int)`;
+an anonymous struct type, `fn f({x: Int})`. Where a pattern is spelled the
+same, the pattern is read: `Shape.Circle` and `geo.Shape.Circle` are a
+variant's pattern, `(a, b)` a tuple pattern, and an annotation after the
+parentheses or braces, `(a, b): (Int, Int)`, makes them a pattern. A
+lambda's parameter takes these forms too, but not a function type alone:
+in `fn (Int) -> n` the `->` is the lambda's, which takes an `Int` and
+returns `n`, so a lambda takes a function it ignores as `_: (Int) -> Int`.
+
+A name that is no type is `unknown type "Label"`. A name that is also a
 variant in scope is not read as a type: `fn f(None)` is
 `parameter 'None' needs a name`, and a variant that a pattern may not write
 bare, `fn f(One)`, is the bare-variant error; where a type has the name too,

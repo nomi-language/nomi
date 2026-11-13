@@ -89,6 +89,7 @@
 09-functions-and-control-flow/nested_statements_test.nomi
 09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi
 09-functions-and-control-flow/tail_calls_test.nomi
+09-functions-and-control-flow/type_only_parameters_test.nomi
 10-generics-and-type-wrappers/args_first_inference_test.nomi
 10-generics-and-type-wrappers/bound_type_params_test.nomi
 10-generics-and-type-wrappers/bounds_test.nomi

@@ -211,6 +211,15 @@ module.exports = grammar({
     // function type read the same until what follows the `->` decides, as
     // the Go parser decides it (parseParamPattern).
     [$.tuple_type, $.function_type],
+    // A parameter written as its type alone, `fn f((Int, String))` or
+    // `fn f({x: Int})`, reads as a tuple or struct pattern too until what
+    // follows decides; where both stand the type wins (_type_only_parameter).
+    // `fn mod.Type` starts a function named through an interface or a
+    // lambda taking a `mod.Type`, until the `(` or the `->` decides.
+    [$._type_only_element, $.anon_struct_type_field],
+    [$._type_only_element, $._simple_type, $._case_pattern],
+    [$.qualified_type],
+    [$.function_definition, $.qualified_type],
     // A line below an arm's `->` is a statement of the arm's body or the
     // next arm, until its `->` decides, as the Go parser's startsCaseArm
     // decides it; and a line below a binding's `else` an arm or a body
@@ -559,11 +568,66 @@ module.exports = grammar({
     // grammar only needs to parse the shapes — refutability is the
     // checker's job. The pattern rules are reused from the `case`-arm
     // grammar (`tuple_pattern`/`struct_pattern`/`enum_pattern`).
-    parameter: $ => seq(
-      field('name', $._param_pattern),
-      optional(seq(':', $._type)),
-      optional(seq('=', $._expression)),
+    parameter: $ => choice(
+      seq(
+        field('name', $._param_pattern),
+        optional(seq(':', $._type)),
+        optional(seq('=', $._expression)),
+      ),
+      field('type', choice(
+        $._type_only_parameter,
+        alias($._type_only_function_type, $.function_type),
+      )),
     ),
+
+    // A parameter written as its type alone in a form no pattern is spelled
+    // as, `fn f(Vector<Int>)`, `fn f(http.Request)`, which binds nothing. A
+    // bare `type_identifier` is `_param_pattern`'s. A lambda's parameter
+    // takes no function type alone: `fn (A) -> B` is a lambda taking an `A`.
+    //
+    // Inside the parentheses of a tuple or function type, a bare name reads
+    // as a tuple pattern's element too, `(Int, String)`, so its elements are
+    // `_type_only_element`, whose bare name has the pattern's precedence;
+    // the two readings stay alive until what follows decides, and where both
+    // stand the type wins, as in the Go parser (parseParamPattern).
+    _type_only_parameter: $ => choice(
+      $.generic_type,
+      $.qualified_type,
+      alias($._type_only_tuple_type, $.tuple_type),
+      alias($._type_only_anon_struct_type, $.anon_struct_type),
+      $.conjunction_type,
+    ),
+
+    _type_only_tuple_type: $ => prec.dynamic(5, prec(3, seq(
+      '(',
+      $._type_only_element,
+      repeat1(seq(',', $._type_only_element)),
+      ')',
+    ))),
+
+    _type_only_anon_struct_type: $ => prec.dynamic(5, prec(2, seq(
+      '{',
+      alias($._type_only_anon_struct_type_field, $.anon_struct_type_field),
+      repeat(seq(',', alias($._type_only_anon_struct_type_field, $.anon_struct_type_field))),
+      optional(','),
+      '}',
+    ))),
+
+    _type_only_anon_struct_type_field: $ => seq(
+      field('name', $._field_identifier),
+      ':',
+      field('type', $._type_only_element),
+    ),
+
+    _type_only_function_type: $ => prec.right(3, seq(
+      '(',
+      commaSep($._type_only_element),
+      ')',
+      '->',
+      $._type,
+    )),
+
+    _type_only_element: $ => choice(prec(2, $.type_identifier), $._type),
 
     // The destructuring shapes admitted in parameter position (fn + lambda).
     // A bare `_` wildcard and bare `identifier` are the plain-name forms. A
@@ -1213,10 +1277,13 @@ module.exports = grammar({
     // name or an irrefutable destructuring pattern, with optional type
     // annotation and default. Reuses `_param_pattern` so distinct/struct/
     // tuple destructuring is available in lambdas exactly as in `fn`.
-    lambda_parameter: $ => seq(
-      field('name', $._param_pattern),
-      optional(seq(':', $._type)),
-      optional(seq('=', $._expression)),
+    lambda_parameter: $ => choice(
+      seq(
+        field('name', $._param_pattern),
+        optional(seq(':', $._type)),
+        optional(seq('=', $._expression)),
+      ),
+      field('type', $._type_only_parameter),
     ),
 
     // A field of an anonymous struct, `x: 1`, or punned, `x:`, which is

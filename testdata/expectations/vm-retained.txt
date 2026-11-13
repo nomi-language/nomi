@@ -748,6 +748,10 @@
 09-functions-and-control-flow/tail_calls_test.nomi:is_odd	ran
 09-functions-and-control-flow/tail_calls_test.nomi:sum_up_to	ran
 09-functions-and-control-flow/todo_test.nomi:unfinished	ran
+09-functions-and-control-flow/type_only_parameters_test.nomi:count	ran
+09-functions-and-control-flow/type_only_parameters_test.nomi:ignore_all	ran
+09-functions-and-control-flow/type_only_parameters_test.nomi:last	ran
+09-functions-and-control-flow/type_only_parameters_test.nomi:status	ran
 10-generics-and-type-wrappers/args_first_inference_test.nomi:Color.inspect	ran
 10-generics-and-type-wrappers/args_first_inference_test.nomi:ident	ran
 10-generics-and-type-wrappers/args_first_inference_test.nomi:shown	ran
