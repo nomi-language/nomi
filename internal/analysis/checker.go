@@ -6826,7 +6826,10 @@ func (c *checker) checkRangeLit(n *ast.RangeLit) Type {
 	if elemTy == nil {
 		elemTy = endTy
 	}
-	if startTy != nil && endTy != nil && !TypesEqual(startTy, endTy) {
+	// As for `==` and `<`, unify first so an open part of either endpoint
+	// binds to the other's (`[1]..[]`, `(1, [])..(2, [3])`); TypesEqual
+	// also accepts embed-subtyping.
+	if startTy != nil && endTy != nil && c.unify(startTy, endTy, nil) != nil && !TypesEqual(startTy, endTy) {
 		c.addError(n.Line, n.Col, c.typef("range endpoints must have the same type, got %s and %s", startTy, endTy))
 	}
 	if elemTy == nil {

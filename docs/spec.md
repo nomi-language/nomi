@@ -794,8 +794,10 @@ Taught in [Collections](/collections/#ranges).
 
 `a..b` is a half-open range and `a..=b` a closed one. Both operands must have
 the same `Comparable` type, and the literal is a `Range<T>` (§4 *Built-in
-Types*). Both bounds are required: `..5`, `5..` and `..` are not ranges,
-since `..` alone is a spread.
+Types*). An empty collection literal in one operand, whole or inside a
+tuple or list, takes its element type from the other: `[1]..[]` is a
+`Range<List<Int>>`. Both bounds are required: `..5`, `5..` and `..` are not
+ranges, since `..` alone is a spread.
 
 A range over a type that implements `Discrete` (`Int`, `Codepoint`) is an
 `Iter` of its values, lazy, with no list built. A range over any other type
