@@ -36,6 +36,8 @@ struct Sink<A>
     take: (A) -> String
 end
 
+type Ids<A> List<A>
+
 fn shown(d: Display) -> String
     "<${d}>"
 end
@@ -141,4 +143,12 @@ end
 test "a type parameter at each instance"
     assert Iter.map(all_shown([Some(1)]), shown) |> Iter.to_list() == ["<Some(1)>"]
     assert Iter.map(all_shown([1]), shown) |> Iter.to_list() == ["<1>"]
+end
+
+test "distinct types"
+    ids = Ids([Some(1), None])
+    wide: Ids<Display> = ids
+    Ids(xs) = wide
+
+    assert Iter.map(xs, shown) |> Iter.to_list() == ["<Some(1)>", "<None>"]
 end

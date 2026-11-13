@@ -56,17 +56,23 @@ func typeArgumentVarianceHint(want, have Type) string {
 			continue
 		}
 		name, param := genericNames(want, i)
+		// A distinct type holds its parameter in its inner type, a struct
+		// or enum in its fields.
+		holds, take, takes := "fields both hold", "take", "fields only take"
+		if _, distinct := want.(*DistinctType); distinct {
+			holds, take, takes = "inner type both holds", "takes", "inner type only takes"
+		}
 		switch argVariance(want, i) {
 		case VarianceInvariant:
 			if len(TypeParamVariances(want)) > 0 {
-				return fmt.Sprintf("%s does not convert to %s: %s's type parameter %s is invariant, since %s's fields both hold a %s and take one; "+
-					"build a new %s from the value's parts", have, want, name, param, name, param, want)
+				return fmt.Sprintf("%s does not convert to %s: %s's type parameter %s is invariant, since %s's %s a %s and %s one; "+
+					"build a new %s from the value's parts", have, want, name, param, name, holds, param, take, want)
 			}
 			return fmt.Sprintf("%s does not convert to %s: %s's type arguments compare exactly, since its values carry them; "+
 				"build a new %s from the value's parts", have, want, name, want)
 		case VarianceContravariant:
-			return fmt.Sprintf("%s does not convert to %s: %s's type parameter %s is contravariant, since %s's fields only take a %s, "+
-				"so it converts only where %s converts to %s", have, want, name, param, name, param, w, h)
+			return fmt.Sprintf("%s does not convert to %s: %s's type parameter %s is contravariant, since %s's %s a %s, "+
+				"so it converts only where %s converts to %s", have, want, name, param, name, takes, param, w, h)
 		}
 		if wf, ok := w.(*FuncType); ok {
 			if hf, ok := h.(*FuncType); ok && len(wf.Params) == len(hf.Params) {

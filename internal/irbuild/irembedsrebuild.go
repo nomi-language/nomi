@@ -76,6 +76,9 @@ func (bl *irScalarBuilder) rebuildWidened(at ast.Node, v ir.Temp, have, want kin
 	if have.tag != tagNamed || want.tag != tagNamed || have.def == nil || want.def == nil || !irSameGeneric(have.def, want.def) {
 		return ir.NoTemp, false
 	}
+	if have.def.isDistinct {
+		return bl.rebuildDistinct(at, v, have, want)
+	}
 	if have.def.isEnum {
 		if !irRetainedEnumKind(have.def) || !irRetainedEnumKind(want.def) || len(have.def.variants) != len(want.def.variants) {
 			return ir.NoTemp, false
@@ -149,6 +152,26 @@ func (bl *irScalarBuilder) rebuildRecord(at ast.Node, v ir.Temp, have, want kind
 		ops[i] = w
 	}
 	m := ir.NewMakeRecord(bl.g.irNodePos(at), bl.f.NewTemp(), want.comp.names, ops)
+	bl.b.Append(m)
+	bl.side(m.Dst(), irScalarSide{k: want})
+	return m.Dst(), true
+}
+
+// rebuildDistinct makes a user generic distinct type again at want from its
+// inner value converted: `Ids<Maybe<Int>>` as an `Ids<Display>` unwraps the
+// List, rebuilds it, and wraps it at the wider instance.
+func (bl *irScalarBuilder) rebuildDistinct(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, bool) {
+	hd, wd := have.def, want.def
+	held := func(d *typeDef) bool { return irWrappingDistinct(d) || irCompositeDistinct(d) }
+	if !wd.isDistinct || !held(hd) || !held(wd) {
+		return ir.NoTemp, false
+	}
+	p := bl.distinctProjection(at, v, have, false, "rebuild")
+	w, ok := bl.rebuildPart(at, p, hd.inner, wd.inner)
+	if !ok {
+		return ir.NoTemp, false
+	}
+	m := ir.NewMakeDistinct(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.irTypeSym(wd), w)
 	bl.b.Append(m)
 	bl.side(m.Dst(), irScalarSide{k: want})
 	return m.Dst(), true

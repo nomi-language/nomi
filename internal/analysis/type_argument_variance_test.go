@@ -35,6 +35,12 @@ struct Circle
   r: Int
 end
 
+type Ids<T> List<T>
+
+type Handler<T> (T) -> T
+
+type Taker<T> (T) -> String
+
 enum Shape
   embeds Circle
   Dot
@@ -96,6 +102,8 @@ func TestTypeArgumentVariance_CovariantConverts(t *testing.T) {
 		"user enum":                    `o = Opt.Has(Some(1)); p: Opt<Display> = o; dbg Iter.count([p])`,
 		"user struct in a List":        `bs = [Box{v: 1}]; cs: List<Box<Display>> = bs; dbg Iter.count(cs)`,
 		"contravariant field":          `s = Sink{take: shown}; u: Sink<Int> = s; dbg u.take(1)`,
+		"distinct type, covariant":     `ids = Ids([Some(1)]); wide: Ids<Display> = ids; dbg wide`,
+		"distinct type, contravariant": `t = Taker(shown); u: Taker<Int> = t; dbg u`,
 		"embedded type, covariant":     `b = Box{v: Circle{r: 1}}; c: Box<Shape> = b; dbg radius(c.v)`,
 		"embedded type, contravariant": `s = Sink{take: radius}; u: Sink<Circle> = s; dbg u.take(Circle{r: 1})`,
 		"argument":                     `xs = [1]; dbg take(xs)`,
@@ -157,6 +165,8 @@ func TestTypeArgumentVariance_UnsoundConversionsAreRefused(t *testing.T) {
 			"type mismatch: expected Cell<Shape>, got Cell<Circle>\nhelp: Cell<Circle> does not convert to Cell<Shape>: Cell's type parameter T is invariant, since Cell's fields both hold a T and take one; build a new Cell<Shape> from the value's parts"},
 		"embedded type, contravariant the wrong way": {`s = Sink{take: fn c: Circle -> Int.to_string(c.r)}; u: Sink<Shape> = s; dbg u.take(.Dot)`,
 			"type mismatch: expected Sink<Shape>, got Sink<Circle>\nhelp: Sink<Circle> does not convert to Sink<Shape>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Shape converts to Circle"},
+		"distinct type, invariant": {`h = Handler(fn x: Int -> x); d: Handler<Display> = h; dbg d`,
+			"type mismatch: expected Handler<Display>, got Handler<Int>\nhelp: Handler<Int> does not convert to Handler<Display>: Handler's type parameter T is invariant, since Handler's inner type both holds a T and takes one; build a new Handler<Display> from the value's parts"},
 		"invariant in a List": {`cs = [Cell{get: fn -> 1, put: fn _ -> Unit}]; ds: List<Cell<Display>> = cs; dbg Iter.count(ds)`,
 			"expected List<Cell<Display>>, got List<Cell<Int>>"},
 		"an element that does not implement it": {`xs = [1.5]; ys: List<Named> = xs; dbg Iter.count(ys)`,

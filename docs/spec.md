@@ -2246,12 +2246,13 @@ The rule applies again inside each type argument, at any depth.
 | `Map<K, V>`, `Result<T, E>` | both covariant |
 | a tuple, an anonymous record | each item and field covariant |
 | a function type | its result covariant, each parameter contravariant |
-| a struct or enum the program declares | inferred from its fields |
+| a struct, enum or distinct type the program declares | inferred from its fields, payloads or inner type |
 | `Iter<T>` | `T` covariant (§5 *Assignability*) |
 | any other std or host type, any other interface | invariant |
 
 Nothing is written to declare a parameter's variance. It is read off where
-the parameter appears in the type's fields, or its variants' payloads: a
+the parameter appears in the type's fields, its variants' payloads, or a
+distinct type's inner type (`type Ids<T> List<T>` is covariant in `T`): a
 parameter that appears only where a value is held (a field, a collection's
 element, a function type's result) is covariant; one that appears only in a
 function type's parameter is contravariant, and two such flips cancel; one

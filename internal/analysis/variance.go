@@ -9,7 +9,9 @@ import "sync"
 // hold, and never take, may widen: a `Box<Int>` is a `Box<Display>` when
 // Box's `T` appears only in its fields. Nothing is written by the
 // programmer: each parameter's variance is read off where it appears in the
-// declaration's fields (a struct's) or payloads (an enum's variants'):
+// declaration's fields (a struct's), payloads (an enum's variants') or
+// inner type (a distinct type's, as a newtype's variance is its inner
+// type's):
 //
 //   - at the top of a field, inside a List, Vector, Set, Map (key or
 //     value), Maybe or Result, a tuple or a record, or as an Iter's element:
@@ -20,7 +22,7 @@ import "sync"
 //     variance for the parameter, composed (a recursive type reads its own
 //     variance, solved to a fixed point);
 //   - as an argument of anything else (an interface other than Iter, a std
-//     struct other than Set, a host type, a distinct type): both
+//     struct other than Set, a std or host distinct type): both
 //     polarities, since such a value carries its type arguments as they are.
 //
 // A parameter seen only at positive positions is covariant, only at
@@ -78,7 +80,8 @@ func compose(outer, inner Variance) Variance {
 var varianceCache sync.Map // *TypeParam_ -> []Variance
 
 // TypeParamVariances is the variance of each of t's type parameters, where
-// t is a user-declared generic struct or enum, or std's Maybe or Result. It
+// t is a user-declared generic struct, enum or distinct type, or std's
+// Maybe or Result. It
 // is nil for any other type, and for a declaration whose body is not built
 // yet, whose arguments then compare exactly.
 func TypeParamVariances(t Type) []Variance {
@@ -129,6 +132,15 @@ func variantDecl(t Type) ([]*TypeParam_, bool) {
 			return nil, false
 		}
 		return t.TypeParamDefs, true
+	case *DistinctType:
+		// A program's generic distinct type, whose variance is its inner
+		// type's, as a newtype's is (`type Ids<T> List<T>` is covariant).
+		// A std or host one (`Task<T>`, `Channel<T>`) has no inner type
+		// the program can see.
+		if t.unbuilt != nil || len(t.TypeParamDefs) == 0 || isStdOrigin(t.Origin) || t.Inner == nil {
+			return nil, false
+		}
+		return t.TypeParamDefs, true
 	}
 	return nil, false
 }
@@ -176,6 +188,8 @@ func variantDeclBuilt(t Type) bool {
 	case *StructType:
 		return t.unbuilt == nil
 	case *EnumType:
+		return t.unbuilt == nil
+	case *DistinctType:
 		return t.unbuilt == nil
 	}
 	return true
@@ -249,6 +263,10 @@ func (s *varianceSolver) walk(t Type, pol Variance, defs []*TypeParam_, out []Va
 			}
 			return
 		}
+		if _, ok := variantDecl(tt); ok {
+			s.walkArgs(tt, tt.TypeArgs, pol, defs, out)
+			return
+		}
 		for _, a := range tt.TypeArgs {
 			s.walk(a, VarianceInvariant, defs, out)
 		}
@@ -292,7 +310,7 @@ func (s *varianceSolver) paramVariances(t Type) []Variance {
 
 // forEachFieldType calls f with each type a value of the declared type t
 // holds: a struct's fields, each variant's payload, struct fields and
-// embedded type.
+// embedded type, a distinct type's inner type.
 func forEachFieldType(t Type, f func(Type)) {
 	switch t := resolveTV(t).(type) {
 	case *StructType:
@@ -310,6 +328,10 @@ func forEachFieldType(t Type, f func(Type)) {
 			if v.Embedded != nil && v.Embedded != v.DataType {
 				f(v.Embedded)
 			}
+		}
+	case *DistinctType:
+		if t.Inner != nil {
+			f(t.Inner)
 		}
 	}
 }

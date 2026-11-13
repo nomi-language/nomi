@@ -60,12 +60,18 @@ enum Loop<A>
     Stop
 end
 
+type Ids<A> List<A>
+
+type Handler<A> (A) -> A
+
+type Taker<A> (A) -> String
+
 struct Keyed<A>
     by: Map<A, Int>
     within: Set<A>
 end
 
-fn run(h: Holds<Int>, t: Takes<Int>, b: Both<Int>, p: Phantom<Int>, w: Twice<Int>, m: Mixed<Int, Int>, c: Chain<Int>, l: Loop<Int>, k: Keyed<Int>, mb: Maybe<Int>, r: Result<Int, String>) -> Int
+fn run(h: Holds<Int>, t: Takes<Int>, b: Both<Int>, p: Phantom<Int>, w: Twice<Int>, m: Mixed<Int, Int>, c: Chain<Int>, l: Loop<Int>, k: Keyed<Int>, mb: Maybe<Int>, r: Result<Int, String>, ids: Ids<Int>, hd: Handler<Int>, tk: Taker<Int>) -> Int
     0
 end
 `
@@ -74,7 +80,8 @@ end
 // one taken only (a function's parameter) contravariant, one both held and
 // taken invariant, one never named covariant; a contravariant position inside
 // another flips back, a recursive type reads its own variance, a Map key and
-// a Set element are covariant, and std's Maybe and Result are covariant.
+// a Set element are covariant, std's Maybe and Result are covariant, and a
+// distinct type's parameters are its inner type's.
 func TestTypeParamVariances_FromTheFields(t *testing.T) {
 	fa, _ := checkWithStd(t, varianceSrc)
 	sym := fa.ModuleScope.Lookup("run")
@@ -87,7 +94,7 @@ func TestTypeParamVariances_FromTheFields(t *testing.T) {
 	}
 	co, contra, inv := analysis.VarianceCovariant, analysis.VarianceContravariant, analysis.VarianceInvariant
 	want := [][]analysis.Variance{
-		{co}, {contra}, {inv}, {analysis.VarianceUnused}, {co}, {co, contra}, {co}, {contra}, {co}, {co}, {co, co},
+		{co}, {contra}, {inv}, {analysis.VarianceUnused}, {co}, {co, contra}, {co}, {contra}, {co}, {co}, {co, co}, {co}, {inv}, {contra},
 	}
 	for i, p := range ft.Params {
 		got := analysis.TypeParamVariances(p)
