@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 83
-declared-cases 967
+declared-cases 969
 failing 0
 C actors
 E 0
@@ -861,8 +861,8 @@ T ok Maybe.values
 T ok Maybe.each_while (impl Iter for Maybe<T>)
 C money
 E 0
-N 20
-H 15275d976c04292c2548615d4eb2e14457ad9bba64c4fd023310da9b98390d2d
+N 21
+H 0e740a04ddde50c3e0073fb091b8229f6f379b41caa37eada7ef57930479c256
 T ok struct Money
 T ok Money.format
 T ok Money.round
@@ -873,6 +873,7 @@ T ok Money.sign
 T ok Money.is_zero
 T ok Money.min
 T ok Money.max
+T ok Money.parse
 T ok Money.parse_in
 T ok Money.split
 T ok Money.allocate
@@ -1210,8 +1211,9 @@ T ok CipherSuite.name_of
 T ok Error.to_string (impl Display for Error)
 C toml
 E 0
-N 4
-H b784546b5361dbb3dfbff0e13d409342a14effcd49af4d6a71c282baa1347ae3
+N 5
+H 66b804a71cf64f3a190e259915a545cac6e47641e6e428581ef8282227643b0b
+T ok Toml.parse
 T ok Toml.text
 T ok Toml.check (impl CheckedLiteral<ToToml, Toml> for Toml)
 T ok enum Toml.Value

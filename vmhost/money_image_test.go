@@ -108,6 +108,9 @@ func TestLocaleImage_CarriesTheCurrencyDataItCanFormat(t *testing.T) {
 		// A Money literal names its currency as a Currency literal does.
 		{"money literal", moneyLiteralProgram("Money`12.5 EUR`"), "12,50\u00a0€\n12,50\u00a0€\n", false, 1},
 		{"custom money literal", moneyLiteralProgram("Money`12 PTS:0`"), "12\u00a0PTS\n12\u00a0PTS\n", false, -1},
+		// Money.parse, which the literal's handler calls, reads any
+		// currency when the program calls it.
+		{"parsed money", moneyLiteralProgram("Money.parse(\"12.5 EUR\")!"), "12,50\u00a0\u20ac\n12,50\u00a0\u20ac\n", false, 0},
 		// A display passed through the program's own function: a `Code`
 		// writes no name, and a `Name` does.
 		{"passed code", passedDisplayProgram("Code"), "12,50\u00a0EUR\n12,50\u00a0EUR\n", false, 1},

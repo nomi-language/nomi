@@ -191,6 +191,14 @@
 //   - When impls changed or a file came or went, the supply is rebuilt from
 //     the entry built against every other file's interface, registering
 //     every impl and checking no body (analysis.ProgramInterfaces.Supply).
+//   - The kept lowering lists the typed literals the program checks at
+//     load (irbuild.KeptLiteral: each site, with its cell named by its
+//     index in its file's object), so a relink checks every one again over
+//     the linked program, the relowered files' and the others'. A literal
+//     whose text the edit did not touch can still fail when its handler's
+//     body changed; a failure is a miss, and the whole load reports it. A
+//     literal's value is not kept, since one need not encode (a compiled
+//     `Regex`).
 //   - An added file gets a new unit (KeptLowering.AddUnit), a removed one's
 //     unit goes (RemoveUnit). A file whose declarations moved is a miss when
 //     an object not lowered again holds a position in it.
