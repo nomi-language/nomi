@@ -39,8 +39,13 @@
 // edge is an import edge, since a qualified `owner.member`, a bare name
 // from a selective import and a type reference all need the name in scope,
 // and a user file's name reaches another file's scope only through an
-// `import`. TestReferenceEdgesAreImportEdges holds that containment over the
-// corpus. `pub` is enforced by the front end, so two files sharing a unit
+// `import`. An import's edge comes from what the checker bound it to
+// (`resolvedImportEdges`) as well as from its path as written, since a path
+// spelled through the module's own name (`import r3::value.Value` in module
+// `r3`) matches no file key. TestReferenceEdgesAreImportEdges holds that
+// containment over the corpus. The type groups of typecycle.go are found
+// within these components, so a cycle the import graph missed would build
+// its files one at a time and refuse the cycle. `pub` is enforced by the front end, so two files sharing a unit
 // change no visibility decision.
 //
 // # Tuples
@@ -217,7 +222,14 @@
 //
 // A test about how a blocked program is reported blocks on a planted
 // decline, a call to `planted_decline` that [PlantDeclineForTest] makes the
-// builder decline, never on a real gap.
+// builder decline, never on a real gap. One about a refused signature
+// plants a refused type, a struct [PlantTypeDeclineForTest] names.
+//
+// A call to a function whose signature the builder refused declines in the
+// caller, since the callee's body is never attempted; its Decline carries
+// the refused signature ([SignatureDecline]: the parameter or result, the
+// builder's reason, and the declaration the refusal cascades from), and a
+// host reports it there (signaturedecline.go).
 //
 // A dispatched call reaches every retained implementation of its method.
 // One with none blocks the program only when some module implements the
