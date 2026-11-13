@@ -5605,6 +5605,7 @@ func (e *stateEncoder) stProgram(x *Program) {
 	e.stSPFileAnalysis(x.files)
 	e.stMAstring_PFileAnalysis(x.filesByKey)
 	e.stMAstring_MAstring_bool(x.unindexedImpls)
+	e.stMAstring_bool(x.unindexedOrigins)
 	e.stPprogramResults(x.results)
 	e.stsync_Mutex(&x.demandsMu)
 	e.stPprogramDemands(x.demands)
@@ -5630,6 +5631,7 @@ func (d *stateDecoder) stProgram(x *Program) {
 	x.files = d.stSPFileAnalysis()
 	x.filesByKey = d.stMAstring_PFileAnalysis()
 	x.unindexedImpls = d.stMAstring_MAstring_bool()
+	x.unindexedOrigins = d.stMAstring_bool()
 	x.results = d.stPprogramResults()
 	d.stsync_Mutex(&x.demandsMu)
 	x.demands = d.stPprogramDemands()
@@ -8346,4 +8348,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "9fe3ec1da874c8ad"
+const stateCodecDigest = "d53e7d8b8d19a9b5"

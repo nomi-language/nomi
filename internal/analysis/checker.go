@@ -1301,13 +1301,13 @@ func (fa *FileAnalysis) implsContext() []ImplTables {
 	}
 	p := fa.Program()
 	if fa.Impls != nil {
-		tables = append(tables, implTablesFor(fa.Impls, p.ImplIndex))
+		tables = append(tables, implTablesFor(fa.Impls, p.ImplIndex, p.unindexedOrigins))
 	}
 	if p.ImplIndex != nil {
-		tables = append(tables, implTablesFor(p.ImplIndex.Impls, p.ImplIndex))
+		tables = append(tables, implTablesFor(p.ImplIndex.Impls, p.ImplIndex, p.unindexedOrigins))
 	}
 	if p.unindexedImpls != nil {
-		tables = append(tables, implTablesFor(p.unindexedImpls, p.ImplIndex))
+		tables = append(tables, implTablesFor(p.unindexedImpls, p.ImplIndex, p.unindexedOrigins))
 	}
 	return tables
 }
