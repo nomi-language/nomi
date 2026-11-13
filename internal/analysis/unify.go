@@ -87,8 +87,9 @@ const (
 	// unifyAssignExact is unifyAssign inside an invariant type argument:
 	// a declared generic type's parameter its fields both hold and take,
 	// a std struct's or host type's, or an interface's other than Iter's.
-	// No interface admits a concrete type, no enum an embedded type, and
-	// a function type meets another strictly.
+	// No interface admits a concrete type, a type parameter or a
+	// collection (as an Iter), no enum an embedded type, and a function
+	// type meets another strictly.
 	unifyAssignExact
 )
 
@@ -103,10 +104,11 @@ func (m unifyMode) iterElem(iface *InterfaceType) unifyMode {
 		switch m {
 		case unifyAssignIn:
 			return unifyAssignIn
-		case unifyAssign, unifyAssignCo, unifyAssignExact:
+		case unifyAssign, unifyAssignCo:
 			// An Iter only hands its elements out, so its element fits
 			// as a value does at the top: a List<Int> is an
-			// Iter<Display> (spec §5 *Assignability*).
+			// Iter<Display> (spec §5 *Assignability*). Under an invariant
+			// type argument it compares exactly, as the Iter itself does.
 			return unifyAssign
 		}
 	}
@@ -243,6 +245,11 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 	// T` needs `where T: Display`).
 	if iface, ok := a.(*InterfaceType); ok && subs != nil {
 		if tp, ok := b.(*TypeParam_); ok && rigid[tp.Name_] == tp {
+			if m == unifyAssignExact {
+				// An invariant type argument takes no conversion, a
+				// bounded type parameter's into its bound included.
+				return typeErrorf("cannot unify %s with %s", a, b)
+			}
 			return typeParamConforms(m, iface, tp, subs, impls, implTypeArgs, rigid)
 		}
 	}
@@ -366,12 +373,11 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 			}
 			return nil
 		}
-		if m == unifyStrict || m == unifyAssignExact && !isStdIterType(ifaceA) {
+		if m == unifyStrict || m == unifyAssignExact {
 			// Under an invariant type argument no value enters an
-			// interface: a Box<Int> is not a Box<Display> when Box's
-			// fields also take a T (spec §5 *Covariant conversion*). An
-			// Iter there takes a collection, which the builder views as
-			// one.
+			// interface, an Iter included: a Cell<Int> is not a
+			// Cell<Display>, nor a Cell<List<Int>> a Cell<Iter<Int>>, when
+			// Cell's fields also take a T (spec §5 *Covariant conversion*).
 			return typeErrorf("cannot unify %s with %s", a, b)
 		}
 		return unifyInterfaceAgainstConcrete(m, ifaceA, b, subs, impls, implTypeArgs, rigid)

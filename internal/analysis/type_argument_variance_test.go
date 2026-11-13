@@ -138,6 +138,10 @@ end
 			expectNoErrorsT(t, checkWithStdlib(src))
 		})
 	}
+	t.Run("a type parameter at an invariant position is refused", func(t *testing.T) {
+		src := varianceDecls + "fn wide<T>(c: Cell<T>) -> Cell<Display> where T: Display\n  c\nend\n\nfn main()\n  dbg wide(Cell{get: fn -> 1, put: fn _ -> Unit}).get()\nend\n"
+		expectErrorContaining(t, checkWithStdlib(src), "expected Cell<Display>, got Cell<T>")
+	})
 	t.Run("a type parameter", func(t *testing.T) {
 		src := "fn wide<T>(xs: List<T>) -> List<Display> where T: Display\n  xs\nend\n\nfn main()\n  dbg Iter.count(wide([1]))\nend\n"
 		expectNoErrorsT(t, checkWithStdlib(src))
@@ -167,6 +171,8 @@ func TestTypeArgumentVariance_UnsoundConversionsAreRefused(t *testing.T) {
 			"type mismatch: expected Sink<Shape>, got Sink<Circle>\nhelp: Sink<Circle> does not convert to Sink<Shape>: Sink's type parameter T is contravariant, since Sink's fields only take a T, so it converts only where Shape converts to Circle"},
 		"distinct type, invariant": {`h = Handler(fn x: Int -> x); d: Handler<Display> = h; dbg d`,
 			"type mismatch: expected Handler<Display>, got Handler<Int>\nhelp: Handler<Int> does not convert to Handler<Display>: Handler's type parameter T is invariant, since Handler's inner type both holds a T and takes one; build a new Handler<Display> from the value's parts"},
+		"a collection as an Iter, invariant": {`c = Cell{get: fn -> [1], put: fn _ -> Unit}; d: Cell<Iter<Int>> = c; dbg d.get()`,
+			"type mismatch: expected Cell<Iter<Int>>, got Cell<List<Int>>\nhelp: Cell<List<Int>> does not convert to Cell<Iter<Int>>: Cell's type parameter T is invariant"},
 		"invariant in a List": {`cs = [Cell{get: fn -> 1, put: fn _ -> Unit}]; ds: List<Cell<Display>> = cs; dbg Iter.count(ds)`,
 			"expected List<Cell<Display>>, got List<Cell<Int>>"},
 		"an element that does not implement it": {`xs = [1.5]; ys: List<Named> = xs; dbg Iter.count(ys)`,
