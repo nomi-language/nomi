@@ -2167,8 +2167,8 @@ A value of type `S` may stand where type `T` is expected when:
 - `T` is an enum that embeds `S`, at any depth of type arguments, tuple
   items and record fields (§4 *Embedded Types*);
 - both are function types and `S` fits `T` by the rule below;
-- both are one std collection, and `S`'s type arguments convert to `T`'s
-  as they are (*Type argument conversion*).
+- both are one generic type, tuple, record or function type, and `S`
+  converts to `T` part by part (*Covariant conversion*).
 
 There is no other implicit conversion (*No Implicit Conversion*).
 
@@ -2182,12 +2182,13 @@ A function of type `(P1) -> R1` fits where `(P2) -> R2` is expected when
 each `P2` fits its `P1` and `R1` fits `R2`: parameters are contravariant and
 results covariant. The two take the same number of parameters, except a
 function whose parameters past the expected ones have defaults (§7 *Default
-Arguments*) and the callback of a stateless `Iter.loop` (§13 *`loop`*). Inside a function type, one type fits another when they
-are the same, when a concrete type meets an interface it implements, when a
-type meets an enum that embeds it, or when both are function types that fit.
-A type argument inside a function type is compared exactly, except an
-`Iter`'s element, which fits by this rule since an `Iter` only hands its
-elements out. The rule holds at every position a function value flows into,
+Arguments*) and the callback of a stateless `Iter.loop` (§13 *`loop`*). Inside a function type, one type fits another as a value
+does: when they are the same, when a concrete type meets an interface it
+implements, when a type meets an enum that embeds it, when both are
+function types that fit, or when both are one generic type whose type
+arguments convert (*Covariant conversion*): a `(Int) -> List<Int>` fits
+where a `(Int) -> List<Display>` is expected. The rule holds at every
+position a function value flows into,
 a tuple's element and a record's field among them: `("a", f)` is a
 `(String, (Int) -> Display)` when `f` is an `(Int) -> Int`.
 
@@ -2221,106 +2222,138 @@ operators*, §3 *Spreads*). With
 `argument 3: expected (Display) -> String, got (Float) -> String`; pass a
 lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
 
-### Type argument conversion
+### Covariant conversion
 
 Values are immutable, so a list of `Int`s may stand where a list of
 `Display`s is expected: nothing can put a `String` into it through the
-wider type. A value of a std collection converts to the same collection at
-other type arguments when each type argument converts *as it is*:
+wider type. Where a value of type `F<A>` is expected as `F<B>`, it converts
+when each type argument converts by its parameter's *variance*:
 
-| Collection | Its type arguments that convert |
+- a **covariant** parameter converts as a value does: `F<A>` is an `F<B>`
+  when `A` converts to `B`;
+- a **contravariant** parameter converts the other way: `F<A>` is an `F<B>`
+  when `B` converts to `A`;
+- an **invariant** parameter compares exactly.
+
+The rule applies again inside each type argument, at any depth.
+
+| Type | Its parameters |
 |---|---|
-| `List<T>`, `Vector<T>`, `Set<T>`, `Maybe<T>` | `T` |
-| `Map<K, V>` | `K` and `V` |
-| `Result<T, E>` | `T` and `E` |
+| `List<T>`, `Vector<T>`, `Set<T>`, `Maybe<T>` | `T` covariant |
+| `Map<K, V>`, `Result<T, E>` | both covariant |
+| a tuple, an anonymous record | each item and field covariant |
+| a function type | its result covariant, each parameter contravariant |
+| a struct or enum the program declares | inferred from its fields |
+| `Iter<T>` | `T` covariant (§5 *Assignability*) |
+| any other std or host type, any other interface | invariant |
 
-A type `S` converts as it is to `T` when:
-
-- `S` and `T` are the same type;
-- `T` is an interface that `S` implements, and a value of `S` carries its
-  own type: an `Int`, `Float`, `Bool` or `String`, a declared struct, a
-  declared enum with no `embeds` variant, or a declared distinct type. An
-  interface value of such a type is the value itself;
-- both are function types, each parameter of `T` converts as it is to
-  `S`'s, and `S`'s result to `T`'s;
-- both are one collection, tuple or record shape, and each part converts
-  as it is.
-
-So a `List<Int>` is a `List<Display>`, a `Map<String, Pt>` a
-`Map<String, Named>` when `Pt` implements `Named`, a
-`List<(Display) -> String>` a `List<(Int) -> String>`, and an app's
-`List<(Route, (Request) -> Response)>` a
-`List<(Route, (Request) -> ToResponse)>`. The conversion does nothing at
-run time: the value is the one it was, whatever its length.
+Nothing is written to declare a parameter's variance. It is read off where
+the parameter appears in the type's fields, or its variants' payloads: a
+parameter that appears only where a value is held (a field, a collection's
+element, a function type's result) is covariant; one that appears only in a
+function type's parameter is contravariant, and two such flips cancel; one
+that appears in both is invariant. A parameter passed to another generic
+type takes that type's variance at the place it is passed, and a recursive
+type reads its own. A parameter no field names converts either way and is
+treated as covariant.
 
 ```nomi
-fn number(n: Int) -> Int
-    n + 1
+struct Box<T>
+    item: T
 end
 
-fn joined(xs: List<Display>) -> String
-    String.join(Iter.map(xs, Display.to_string), ", ")
+struct Sink<T>
+    take: (T) -> String
 end
 
-fn applied(fs: List<(Int) -> Display>) -> List<String>
-    Iter.map(fs, fn f -> Display.to_string(f(1))) |> Iter.to_list()
+struct Cell<T>
+    get: () -> T
+    put: (T) -> Unit
+end
+
+interface Store
+    fn size(s: self) -> Int
+end
+
+struct Memory
+    n: Int
+end
+
+impl Store for Memory
+    fn size(m: Memory) -> Int
+        m.n
+    end
+end
+
+fn shown(d: Display) -> String
+    "<${d}>"
+end
+
+fn opened(open: () -> Result<Store, String>) -> Int
+    case open()
+        Ok(s) -> Store.size(s)
+        Err(_) -> 0
+    end
 end
 
 fn main()
-    ints = [1, 2]
-    fs = [number]
-    dbg joined(ints) // "1, 2"
-    dbg applied(fs) // ["2"]
+    m = Some([1, 2])
+    wide: Maybe<Display> = m // each List<Int> boxed as a Display
+    bx = Box{item: [1]}
+    b: Box<Display> = bx // Box's T is covariant
+    sink = Sink{take: shown}
+    ints: Sink<Int> = sink // Sink's T is contravariant
+    dbg Maybe.map(wide, shown) // Some("<[1, 2]>")
+    dbg shown(b.item) // "<[1]>"
+    dbg ints.take(5) // "<5>"
+    dbg opened(fn -> Ok(Memory{n: 3})) // 3
 end
 ```
 
-Any other change of type argument would take work for each element, and
-is an error whose help names the conversion to write:
+`Cell`'s `T` is invariant, so a `Cell<Int>` is no `Cell<Display>`:
+`c: Cell<Display> = cell` is `type mismatch: expected Cell<Display>, got
+Cell<Int>`, with help `Cell<Int> does not convert to Cell<Display>: Cell's
+type parameter T is invariant, since Cell's fields both hold a T and take
+one; build a new Cell<Display> from the value's parts`. A contravariant
+parameter refused the way it would widen names the conversion it needs:
+`s: Sink<Display> = floats` is `Sink<Float> does not convert to
+Sink<Display>: Sink's type parameter T is contravariant, since Sink's fields
+only take a T, so it converts only where Display converts to Float`. A
+collection of functions whose parameter would narrow is refused the same
+way: `gs: List<(Display) -> String> = fs` with `fs: List<(Float) -> String>`
+is `List<(Float) -> String> does not convert to List<(Display) -> String>:
+each function takes only Float, and one of type (Display) -> String may be
+passed any Display`. An element that implements no interface the expected
+type holds is named: `ys: List<Display> = units` is `List<Unit> does not
+convert to List<Display>: Unit does not implement Display`. An interface
+value converts to no other interface, at any depth.
 
-- An element that enters the interface boxed: a std collection, a `Maybe`
-  or `Result`, a tuple or record, a std enum or host type, an enum with an
-  `embeds` variant, or a type parameter. `ys: List<Display> = xs` with
-  `xs: List<Maybe<Int>>` is `type mismatch: expected List<Display>, got
-  List<Maybe<Int>>`, with help `` List<Maybe<Int>> does not convert to
-  List<Display>: Maybe<Int> becomes Display boxed, so the conversion would
-  build a new List element by element; write it where that is meant:
-  `Iter.map(xs, fn x -> x) |> Iter.to_list()` ``. `Maybe.map(m, fn x -> x)`,
-  `Result.map(r, fn x -> x)` and `Map.map_values(m, fn v -> v)` are the
-  forms for the others.
-- A function that would need a wrapper: a parameter or result that
-  converts only by boxing, by `embeds` or by viewing a collection as an
-  `Iter`.
+A `Set`'s elements and a `Map`'s keys convert too. Converting one into an
+interface value keeps its equality and its hash: a value whose type names
+it at run time is the interface value itself, and any other is held with
+the static type it had, and compares and hashes by that type's own
+equality (§5 *Hashing and keys*). Two distinct keys of one type therefore
+stay distinct, and the converted `Set` or `Map` has the size it had:
+`s: Set<Hashable> = Set[Some(1), None]` holds two elements, and
+`Set.contains(s, Some(1))` is `True`.
 
-A parameter that would narrow is unsound, not costly:
-`gs: List<(Display) -> String> = fs` with `fs: List<(Float) -> String>` is
-`type mismatch: expected List<(Display) -> String>, got List<(Float) ->
-String>`, with help `List<(Float) -> String> does not convert to
-List<(Display) -> String>: each function takes only Float, and one of type
-(Display) -> String may be passed any Display`.
-
-A declared generic type's type arguments compare exactly: a struct's, an
-enum's, a distinct type's, and an interface's other than `Iter`'s. A
-`Box<Int>` is not a `Box<Display>`, since its values carry their type
-arguments (an instance names them at run time, and a call through an
-interface dispatches by that name), so converting one would mean building
-it again. `c: Box<Display> = b` with `b: Box<Int>` is `type mismatch:
-expected Box<Display>, got Box<Int>`, with help `Box<Int> does not convert
-to Box<Display>: a declared generic type's type arguments compare exactly,
-since its values carry them; build a new Box<Display> from the value's
-parts`.
-
-`embeds` is the one conversion that reaches every type argument and does
-work: a `List<Circle>` passed where a `List<Shape>` is expected is built
-again with each `Circle` in its `Shape` (§4 *Embedded Types*).
-
-A value built where the collection is expected converts each element as it
-is built, whatever its type: `ys: List<Display> = [1, Some(2)]`. So does
+A conversion costs nothing when each element already is a value of the
+wider type: an `Int`, `Float`, `Bool` or `String`, a declared struct, a
+declared enum with no `embeds` variant or a declared distinct type entering
+an interface it implements is the interface value itself, so a `List<Int>`
+is a `List<Display>` as it is, whatever its length, and so is a function
+whose parameters and result convert that way. Any other conversion is work
+proportional to the value: a `List`, `Vector`, `Set` or `Map` is built
+again with each element converted, a `Maybe`, `Result`, user enum or struct,
+tuple or record is built again with its parts converted, and a function is
+wrapped in one that converts its arguments and its result on each call. A
+value built where the wider type is expected converts each element as it
+is built, with no second pass: `ys: List<Display> = [1, Some(2)]`. So does
 a literal operand of `+` or `-` beside a value of the same collection, and
 the elements of a list literal beside a spread: `[1, Some(2)] + ds` and
-`[1, ..ds]` are `List<Display>`s for `ds: List<Display>`. The
-branches of an `if` or `case` whose type is written as a collection join
-as it when each converts to it: `c: List<Display> = if f { ints } else {
-words }`.
+`[1, ..ds]` are `List<Display>`s for `ds: List<Display>`. The branches of
+an `if` or `case` whose type is written join as it when each converts to
+it: `c: List<Display> = if f { ints } else { words }`.
 
 ### Annotations and local inference
 
@@ -2455,15 +2488,17 @@ and the arguments before it left open:
   literal builds and how the branches join: `m: Maybe<Vector<Int>> =
   Some([1, 2])`.
 
-A type parameter the result holds below its top, other than as an `Iter`'s
-element (a `Maybe`'s or a `List`'s element, a declared generic type's
-argument, a tuple's item, a function type's parameter or result), takes the
-expected type ahead of the arguments. A type argument there converts only
-in place (*Type argument conversion*), so the arguments' own choice could
-build a value the expected type cannot take: `Ok(Memory.new())` where a
-`Result<Store, Error>` is expected builds the `Store` as it builds the
-`Result`, and with `fn boxed<T>(v: T) -> Box<T>`, `b: Box<Display> =
-boxed(1)` is a `Box<Display>`.
+A type parameter the result holds below its top comes from the arguments
+by the same rule, and the result converts (*Covariant conversion*):
+`Ok(Memory.new())` where a `Result<Store, Error>` is expected builds a
+`Result<Memory, Error>`, which converts to the `Result<Store, Error>`, and
+with `fn boxed<T>(v: T) -> Box<T>`, `b: Box<Display> = boxed(1)` builds a
+`Box<Int>` and converts it. Only a type parameter the result holds at an
+invariant position (an invariant parameter of a declared type, a std
+struct's or host type's argument, an interface's other than `Iter`'s)
+takes the expected type ahead of the arguments, since a type argument
+there never converts: with `fn cell<T>(v: T) -> Cell<T>`, `c: Cell<Display>
+= cell(1)` is a `Cell<Display>`.
 
 Arguments that give the call a type that does not convert to the expected
 one are an error at the call: `n: Int = Iter.loop("a", fn s -> if s == ""
@@ -3892,7 +3927,7 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   `m + {k => v}`.
 - A collection literal operand beside an operand of the same collection is
   built as that operand's type, on either side, as a literal is under an
-  annotation (§5 *Type argument conversion*): with `routes: List<(Route,
+  annotation (§5 *Covariant conversion*): with `routes: List<(Route,
   Handler)>`, ``[(Route`GET /`, home)] + routes`` is a `List<(Route,
   Handler)>` though `home` is a `(Request) -> Response`. Two operands that
   each have a type of their own must have one type: with ``mine =
