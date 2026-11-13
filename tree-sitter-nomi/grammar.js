@@ -79,11 +79,24 @@ module.exports = grammar({
     // it is an identifier, so `(concurrent)`, which `nomi fmt` writes for
     // the name, reads the name.
     $._concurrent_keyword,
+    // Zero-width, before an inline `if`'s `else` when it stands on the line
+    // its branch ends on. The Go parser takes an `else` on a later line as
+    // the `else` of the block `if` around it, so in
+    // `if a then\n    if b then f()\nelse` the `else` is the outer `if`'s.
+    $._same_line_else,
   ],
 
   word: $ => $.identifier,
 
   conflicts: $ => [
+    // `if Some(c) == w then` and `if Some(c) = w then`: a capitalized name
+    // before `(` is a call's function or an enum pattern's head until the
+    // `==` or the `=` decides; where both read, the pattern wins
+    // (enum_pattern's dynamic precedence). After `fn` the same name may
+    // also be a declaration's or a lambda parameter's.
+    [$._enum_pattern_head, $._callable_expression],
+    [$.function_definition, $._enum_pattern_head],
+    [$.function_definition, $._simple_type, $._enum_pattern_head, $._struct_name],
     // `{..m, ...}`: a brace whose first item is a spread is a struct update
     // or a map literal until its first entry, `name:` or `key =>`, decides.
     [$.struct_update_spread, $.map_update_spread],
@@ -2069,25 +2082,20 @@ module.exports = grammar({
       ')',
     ),
 
-    // The `prec(11)` is applied PER ALTERNATIVE rather than as an outer
-    // `prec(11, choice(...))` wrapper. That distinction is load-bearing: the
-    // bare/qualified head is a `_simple_type` (a dotted type name,
-    // `type_identifier ('.' type_identifier)*`), and an outer `prec` wrapper
-    // makes tree-sitter build a precedence-fragmented copy of the
-    // `_simple_type` states that drops the `.` continuation in parameter
-    // position (no `case`-arm `_expression` escape hatch there), so
-    // `Enum.Variant(x)` parameters fail to parse. Per-alternative `prec` lets
-    // the head reuse `_simple_type`'s native dotted-name states (the same ones
-    // type annotations use), keeping `.` available.
+    // The `prec(11)` is applied per alternative rather than as an outer
+    // `prec(11, choice(...))` wrapper: an outer wrapper makes tree-sitter
+    // build a precedence-fragmented copy of the head's dotted-name states
+    // that drops the `.` continuation in parameter position (no `case`-arm
+    // `_expression` escape hatch there), so `Enum.Variant(x)` parameters
+    // fail to parse.
     enum_pattern: $ => choice(
       // Bare `Type(args)` / `Variant(args)` and module-qualified
-      // `Enum.Variant(args)` share one head — `_simple_type`, which already
-      // models a dotted type name. Reusing it brings the qualified
-      // `Enum.Variant(...)` form for free. In a `case` arm the qualified
-      // spelling also matches the `_expression` escape hatch
-      // (`type_field_access` + call); parameter position has no such fallback,
-      // so the pattern grammar must accept the head directly.
-      prec(11, seq($._simple_type, '(', commaSep($._case_pattern), ')')),
+      // `Enum.Variant(args)` share one head, `_enum_pattern_head`. In a
+      // `case` arm the spelling also matches the `_expression` escape hatch
+      // (a call); the dynamic precedence, above the call's, keeps the
+      // pattern reading there. Parameter position has no such fallback, so
+      // the pattern grammar must accept the head directly.
+      prec.dynamic(6, prec(11, seq($._enum_pattern_head, '(', commaSep($._case_pattern), ')'))),
       // `self(p)`: the implementor taken apart in an interface default
       // bounded by `where self: Distinct<T>`.
       prec(11, seq($.self_type, '(', commaSep($._case_pattern), ')')),
@@ -2095,6 +2103,16 @@ module.exports = grammar({
       prec(11, seq($.dot_variant, '(', commaSep($._case_pattern), ')')),
       // Named through a file: sql.Error.Constraint(args)
       prec(11, seq($.qualified_variant, '(', commaSep($._case_pattern), ')')),
+    ),
+
+    // The head of `Type(args)` and `Enum.Variant(args)`: `_simple_type`'s
+    // dotted name without its static precedence, which would otherwise
+    // reduce `Some` to a pattern head before the `(` in
+    // `if Some(c) == w then`. Without it the name stays a call's function
+    // too, until the `==` or an `=` decides (the conflicts above).
+    _enum_pattern_head: $ => seq(
+      $.type_identifier,
+      repeat(seq(token.immediate('.'), $.type_identifier)),
     ),
 
     // A variant named through the file that declares its type:
@@ -2483,7 +2501,7 @@ function ifForms($, head) {
       head,
       'then',
       field('consequence', $._expression),
-      optional(seq('else', field('alternative', $._expression))),
+      optional(seq($._same_line_else, 'else', field('alternative', $._expression))),
     )),
     seq(
       head,
