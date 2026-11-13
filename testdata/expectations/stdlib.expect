@@ -1153,11 +1153,11 @@ T
 C regex
 E 0
 N 4
-H 6d09cd3d8d7966a7ac41f16acfd10df9df229e4a87f0b553618b815e01c6ad39
+H 700434a28aeeaca6d336c70057498a015fe2ebb24ff79f25262a62239d1c4870
 T ok <root>/std/regex.nomi :: Regex //! test lines 91-111
 T ok <root>/std/regex.nomi :: impl / compile //! test lines 119-121
 T ok <root>/std/regex.nomi :: impl / pattern //! test line 126
-T ok <root>/std/regex.nomi :: impl / inspect //! test lines 189-191
+T ok <root>/std/regex.nomi :: impl / inspect //! test lines 181-183
 T test result: ok. 4 passed, 0 failed
 T
 C results

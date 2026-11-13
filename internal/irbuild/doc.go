@@ -70,6 +70,17 @@
 // built from its interfaces and checks a module's bodies only when
 // something reads them (std/shared.go's file comment).
 //
+// The shared lowering lowers std modules in dependency order
+// (`stdLoweringOrder`), and a module's bodies resolve only against the
+// modules lowered before it. Inside an import cycle one member comes
+// first, so a body there that calls a later member's function (std/regex's
+// Debug calling `String.to_typed_literal`, where std/strings imports
+// std/regex) is not retained. Each program that reaches such a body
+// builds it as an instance with no arguments, against every module
+// (`stdUnretainedMonoBody`, `otherModuleCallee`), so a std module may call
+// any other's functions, type-qualified, module-qualified or bare, in
+// either direction of a cycle.
+//
 // A std module in `programStdModules` is the exception. It is not lowered
 // with the shared stdlib: it is declared with each program that imports
 // it, as one more module (programstd.go), so its types and interfaces are

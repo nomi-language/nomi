@@ -1378,14 +1378,9 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			return bl.siblingCall(t, site)
 		}
 	}
-	if sig == nil && !hasNamed && bl.recording == 0 && bl.sameImplName(callee) {
-		if p := bl.sameImplPlan(t, callee.Name); p != nil {
-			args := bl.irQualLowerArgs(t)
-			it := p.token.(*implItem)
-			if bl.qualSignature(t, args, it.params, it.result) {
-				return bl.qualEmit(t, args, p)
-			}
-			return no()
+	if sig == nil {
+		if v, k, mobile, ok, handled := bl.bareImplCall(t, callee); handled {
+			return v, k, mobile, ok
 		}
 	}
 	if tpl := bl.g.irMonoTemplate(sig); tpl != nil {

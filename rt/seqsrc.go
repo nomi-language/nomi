@@ -2,8 +2,6 @@ package rt
 
 import (
 	"iter"
-
-	"github.com/rivo/uniseg"
 )
 
 // The `Iter` sources beyond List, the lazy adapters that carry per-run state,
@@ -51,7 +49,8 @@ func EachGraphemeCluster(s string, yield func(cluster string) bool) bool {
 	state := -1
 	for len(s) > 0 {
 		var c string
-		c, s, _, state = uniseg.FirstGraphemeClusterInString(s, state)
+		c, state = graphemeStep(s, state)
+		s = s[len(c):]
 		if !yield(c) {
 			return false
 		}
