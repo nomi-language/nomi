@@ -4848,6 +4848,11 @@ func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 // `{}`, takes its K and V from the rest. expected, when non-nil, is the
 // type the position expects, pushed into each spread.
 func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
+	for i, entry := range n.Entries {
+		if n.Spreads[0].At <= i {
+			c.atUpdateSyntax(entry.Value)
+		}
+	}
 	head, _, ok := c.checkSpreadHeads(n.Spreads, expected, mapSpreads)
 	if !ok {
 		for _, entry := range n.Entries {
@@ -12622,6 +12627,9 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 	// and have no identity, so there is nothing a copy could do that the
 	// value itself does not; the form only gives a reader something to work
 	// out.
+	for _, f := range n.Fields {
+		c.atUpdateSyntax(f.Value)
+	}
 	head := resolveTypeVar(c.checkNode(n.Spread))
 	c.recordUpdatePath(n, n.Spread)
 	_, mapBase := head.(*MapType)
