@@ -411,7 +411,7 @@ test result: ok. 1 passed, 0 failed
 - Every collection is an `Iter`, and the algorithms are `Iter`'s functions:
   `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`, `Iter.sort`. There is
   no `List.map`. Operations particular to one container stay on its type:
-  `List.head`, `Map.get`, `Set.union`.
+  `List.head`, `List.length`, `Map.get`, `Set.insert`, `Set.union`.
 - Adapters are lazy. `Iter.to_list`, `to_vector`, `to_set` and `to_map`
   collect, and `String.join` joins strings.
 - A fold's starting value comes before its callback:

@@ -621,8 +621,11 @@
 //
 // Advice is a diagnostic about a program that checks and means the same
 // either way, so it is never an error and the checker does not report it.
-// A redundant `value as Type` is recorded during the check
-// (FileAnalysis.RedundantAscriptions). A type parameter that style rule 52
+// A redundant `value as Type` (FileAnalysis.RedundantAscriptions) and an
+// operand that restates the current value of the field it writes
+// (FileAnalysis.RestatedPaths) are recorded during the check, and
+// FileHints reads them as hints, for the language server and `nomi check
+// --hints` alike. A type parameter that style rule 52
 // writes as an interface value is found after it by InterfaceValueHints
 // (interface_value_hint.go), from the file's nodes and analysis: a
 // function's (or an inherent impl function's) type parameter that its
@@ -638,9 +641,9 @@
 //
 // The language server publishes advice as hints (internal/lsp
 // diagnostics.go) and offers each fix as a quick fix. `nomi check` writes
-// the interface-value hints as warnings that fail no file
-// (vmhost.Program.Advice), from Check only, so `nomi run` and `nomi test`
-// say nothing of them; a kept program holds its advice, so a check that
+// the interface-value hints as warnings that fail no file, and FileHints'
+// hints only under `--hints` (vmhost.Program.Advice, vmhost.WithHints),
+// from Check only, so `nomi run` and `nomi test` say nothing of them; a kept program holds its advice, so a check that
 // reads it reports what a fresh one does. Neither reports advice about a
 // std file.
 //

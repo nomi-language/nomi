@@ -55,6 +55,13 @@ run: the first of each declaration, and the first of each statement inside
 a body. A statement after a damaged one is read on its own, so one mistake
 gives one error. Type errors are reported once the file parses.
 
+`--hints` also reports the hints the editor shows: a `value as Type` whose
+value has the type without it (code `redundant-ascription`), and an operand
+in a field's new value that reads the field's current value by its path,
+which `..` writes (code `restated-current-value`). Each prints as `hint:`
+and fails no file; without the flag `nomi check` says nothing of them. A
+program with Go bindings, checked through its wrapper, reports none.
+
 `--format short` prints each error as one `path:line:col: message` line
 instead of with its source lines (`--format full`, the default), as
 `NOMI_DIAGNOSTICS=short` does for every command.
@@ -64,7 +71,7 @@ as `nomi test --format json` does: a record per error, a record per file
 checked, and a summary last.
 
 ```json
-{"type":"diagnostic","file":"/abs/main.nomi","line":5,"col":12,"end_line":5,"end_col":15,"start_byte":54,"end_byte":57,"severity":"error","message":"List<Int> has no field 'len'","hints":["Nomi has no method calls: write `Iter.count(xs)`"],"fix":{"title":"Call `Iter.count`","edits":[{"line":5,"col":9,"end_line":5,"end_col":9,"start_byte":51,"end_byte":51,"text":"Iter.count("},{"line":5,"col":11,"end_line":5,"end_col":16,"start_byte":53,"end_byte":58,"text":""}]}}
+{"type":"diagnostic","file":"/abs/main.nomi","line":5,"col":12,"end_line":5,"end_col":15,"start_byte":54,"end_byte":57,"severity":"error","message":"List<Int> has no field 'len'","hints":["Nomi has no method calls: write `List.length(xs)`"],"fix":{"title":"Call `List.length`","edits":[{"line":5,"col":9,"end_line":5,"end_col":9,"start_byte":51,"end_byte":51,"text":"List.length("},{"line":5,"col":11,"end_line":5,"end_col":16,"start_byte":53,"end_byte":58,"text":""}]}}
 {"type":"file","file":"/abs/main.nomi","status":"failed"}
 {"type":"summary","files":1,"failed":1,"diagnostics":1}
 ```
@@ -78,7 +85,8 @@ checked, and a summary last.
   fails no file and is not counted in the summary: an `embed` pattern
   whose folder does not exist yet (code `embed-missing`), or a type
   parameter the style guide writes as an interface value, with the fix
-  that does (code `interface-value-parameter`, from `nomi check` only).
+  that does (code `interface-value-parameter`, from `nomi check` only), or
+  `hint`, under `--hints` only, which fails no file either.
   `code` names a diagnostic's class when it has one (`unused-import`).
 - `hints` are the `help:` lines, and `related` the other places the error
   names, each with its own `file`, span and `message`.

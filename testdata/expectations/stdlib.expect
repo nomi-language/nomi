@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 85
-declared-cases 993
+declared-cases 995
 failing 0
 C actors
 E 0
@@ -817,20 +817,22 @@ T test result: ok. 5 passed, 0 failed
 T
 C lists
 E 0
-N 11
-H db0c8cde2aa5b9d359fe17e95c81226baf2c81e0aa467909399428ef588ceb59
-T ok <root>/std/lists.nomi :: List //! test lines 76-96
-T ok <root>/std/lists.nomi :: impl / next_item //! test lines 110-111
-T ok <root>/std/lists.nomi :: impl / concat //! test line 118
-T ok <root>/std/lists.nomi :: impl / head //! test lines 125-126
-T ok <root>/std/lists.nomi :: impl / tail //! test lines 136-137
-T ok <root>/std/lists.nomi :: impl / remove_at //! test lines 150-151
-T ok <root>/std/lists.nomi :: impl / remove //! test lines 157-158
-T ok <root>/std/lists.nomi :: impl / starts_with //! test lines 170-173
-T ok <root>/std/lists.nomi :: impl / ends_with //! test lines 191-194
-T ok <root>/std/lists.nomi :: impl / contains //! test lines 229-231
-T ok <root>/std/lists.nomi :: impl / empty_sum //! test lines 244-247
-T test result: ok. 11 passed, 0 failed
+N 13
+H f0d6331037ee40d6bc21c9c838bbdb5b9c9eee663150e7029ac76823632cbc88
+T ok <root>/std/lists.nomi :: List //! test lines 77-97
+T ok <root>/std/lists.nomi :: impl / next_item //! test lines 111-112
+T ok <root>/std/lists.nomi :: impl / length //! test lines 120-121
+T ok <root>/std/lists.nomi :: impl / concat //! test line 128
+T ok <root>/std/lists.nomi :: impl / head //! test lines 135-136
+T ok <root>/std/lists.nomi :: impl / tail //! test lines 146-147
+T ok <root>/std/lists.nomi :: impl / remove_at //! test lines 160-161
+T ok <root>/std/lists.nomi :: impl / remove //! test lines 167-168
+T ok <root>/std/lists.nomi :: impl / starts_with //! test lines 180-183
+T ok <root>/std/lists.nomi :: impl / ends_with //! test lines 201-204
+T ok <root>/std/lists.nomi :: impl / split_while //! test lines 221-223
+T ok <root>/std/lists.nomi :: impl / contains //! test lines 268-270
+T ok <root>/std/lists.nomi :: impl / empty_sum //! test lines 283-286
+T test result: ok. 13 passed, 0 failed
 T
 C literals
 E 0
@@ -1194,18 +1196,18 @@ T
 C sets
 E 0
 N 11
-H 922584c3eda2360918e4c3b7e9a6b7d637c3ea40d493f03021183ad3b982ef3f
-T ok <root>/std/sets.nomi :: impl / insert //! test lines 26-27
-T ok <root>/std/sets.nomi :: impl / remove //! test lines 34-35
-T ok <root>/std/sets.nomi :: impl / size //! test line 43
-T ok <root>/std/sets.nomi :: impl / union //! test line 50
-T ok <root>/std/sets.nomi :: impl / intersection //! test line 57
-T ok <root>/std/sets.nomi :: impl / difference //! test line 64
-T ok <root>/std/sets.nomi :: impl / is_subset_of //! test lines 71-72
-T ok <root>/std/sets.nomi :: impl / contains //! test lines 81-84
-T ok <root>/std/sets.nomi :: impl / add //! test lines 146-147
-T ok <root>/std/sets.nomi :: impl / empty_sum //! test lines 156-159
-T ok <root>/std/sets.nomi :: impl / subtract //! test lines 168-169
+H 666899a6bde620546f16d9024a9ddb94a345e329edf378518ec16ea3cd5ceb99
+T ok <root>/std/sets.nomi :: impl / insert //! test lines 27-28
+T ok <root>/std/sets.nomi :: impl / remove //! test lines 35-36
+T ok <root>/std/sets.nomi :: impl / size //! test line 44
+T ok <root>/std/sets.nomi :: impl / union //! test line 51
+T ok <root>/std/sets.nomi :: impl / intersection //! test line 58
+T ok <root>/std/sets.nomi :: impl / difference //! test line 65
+T ok <root>/std/sets.nomi :: impl / is_subset_of //! test lines 72-73
+T ok <root>/std/sets.nomi :: impl / contains //! test lines 82-85
+T ok <root>/std/sets.nomi :: impl / add //! test lines 147-148
+T ok <root>/std/sets.nomi :: impl / empty_sum //! test lines 157-160
+T ok <root>/std/sets.nomi :: impl / subtract //! test lines 169-170
 T test result: ok. 11 passed, 0 failed
 T
 C signatures
