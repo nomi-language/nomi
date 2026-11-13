@@ -492,7 +492,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		fr.write(n.Dst(), boolValue(rt.SeqEmpty(fr.runtime, seq)))
 	case ir.IterToList:
 		fr.write(n.Dst(), rt.SeqToListCells[any, list](fr.runtime, seq))
-	case ir.IterDrop, ir.IterChunks:
+	case ir.IterDrop, ir.IterChunks, ir.IterWindows:
 		arg, err := fr.read(n.Arg(1))
 		if err != nil {
 			return err
@@ -503,6 +503,8 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		count := rt.IntSaturated(arg)
 		if n.Op() == ir.IterDrop {
 			fr.write(n.Dst(), rt.SeqDrop(seq, count))
+		} else if n.Op() == ir.IterWindows {
+			fr.write(n.Dst(), rt.SeqMap(rt.SeqWindows(seq, count), func(_ *rt.Frame, xs *list) any { return xs }))
 		} else {
 			fr.write(n.Dst(), rt.SeqMap(rt.SeqChunks(seq, count), func(_ *rt.Frame, xs *list) any { return xs }))
 		}

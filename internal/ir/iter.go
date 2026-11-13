@@ -266,6 +266,9 @@ const (
 	// being the element's `Comparable.compare`. It is its own operation so
 	// a trap names the function the program called.
 	IterSort
+	// IterWindows is `Iter.windows`: the source and the window size,
+	// yielding each run of that many neighbouring elements as a List.
+	IterWindows
 )
 
 // iterOpSpec is one operation's Nomi-level facts: how it is spelled, what it
@@ -317,6 +320,7 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	IterCycle:       {name: "cycle", form: IterFormStage, min: 1, max: 1, over: overSeq},
 	IterConcat:      {name: "concat", form: IterFormStage, min: 2, max: 2, over: overSeq},
 	IterChunks:      {name: "chunks", form: IterFormStage, min: 2, max: 2, over: overSeq},
+	IterWindows:     {name: "windows", form: IterFormStage, min: 2, max: 2, over: overSeq},
 	IterChunkBy:     {name: "chunk_by", form: IterFormStage, min: 2, max: 2, over: overSeq},
 	IterFlatMap:     {name: "flat_map", form: IterFormStage, min: 2, max: 2, over: overSeq, signal: true},
 	IterFlatMapList: {name: "flat_map", form: IterFormStage, min: 2, max: 2, over: overSeq, signal: true},

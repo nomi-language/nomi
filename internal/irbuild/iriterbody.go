@@ -19,7 +19,7 @@ import (
 func irIterOwnArity(method string) (int, bool) {
 	switch method {
 	case "map", "filter", "reduce", "scan", "map_reduce", "take", "sort_with", "sort_by", "any_match", "all_match", "each_while", "find", "zip", "concat", "get", "partition", "group_by",
-		"drop", "take_while", "drop_while", "each", "flat_map", "chunks", "chunk_by", "join":
+		"drop", "take_while", "drop_while", "each", "flat_map", "chunks", "windows", "chunk_by", "join":
 		return 2, true
 	case "to_list", "count", "is_empty", "sort", "first", "last", "reverse", "with_index", "known_count", "is_infinite",
 		"cycle", "to_set", "to_vector", "to_map", "flatten":
