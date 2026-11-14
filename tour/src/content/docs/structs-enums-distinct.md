@@ -391,6 +391,31 @@ Spec: [Distinct Types](/spec/types/#distinct-types),
 
 </div>
 
+## Validated types
+
+A `type` with a `when` rule is a new type whose values all satisfy the
+rule. It converts to nothing, as `Id` doesn't, and a value gets in only
+through a check: a literal checked as the program compiles, or `try_from`,
+which runs the rule and returns a `Maybe`.
+
+```nomi-run
+type Email String when fn s -> String.contains(s, "@")
+
+fn main()
+    dbg Email("ada@example.com")
+    dbg Email.try_from("ada")
+end
+```
+<!-- expect
+dbg line 4: Email("ada@example.com") = Email("ada@example.com")
+dbg line 5: Email.try_from("ada") = None
+-->
+
+`try_from` is the type's `TryFrom` impl, which its rule supplies, so a
+generic function bounded by `where T: TryFrom<String>` takes an `Email`.
+
+Spec: [Validated types](/spec/types/#validated-types).
+
 ## Subtypes
 
 ```nomi-run
@@ -427,8 +452,8 @@ dbg line 22: Float.floor(half) = 0.0
 -->
 
 A `subtype` is the values of another type that a `when` rule holds for:
-a `Port` is an `Int` between 1 and 65535. Unlike `Id`, a `Port` is still an
-`Int`, stored and used as one, so `serve` can interpolate it and a `Port`
+a `Port` is an `Int` between 1 and 65535. Unlike an `Email`, a `Port` is
+still an `Int`, stored and used as one, so `serve` can interpolate it and a `Port`
 passes wherever an `Int` is expected. A subtype may narrow other subtypes,
 several joined by `and`: the prelude's `PositiveFloat` is `NonNegativeFloat
 and NonZeroFloat` over `Float`, so `half` goes to `scale` and to
@@ -453,8 +478,8 @@ main.nomi:8:15: 0 is not a Port: `fn p -> p >= 1 and p <= 65535` is false
 main.nomi:8:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, a `Maybe<Port>`
 -->
 
-Any other `Int` becomes a `Port` through `Port.try_from`, which runs the rule
-and returns a `Maybe<Port>`. The prelude also has `NonZeroInt`,
+Any other `Int` becomes a `Port` through `Port.try_from`, as a validated
+type's value does. The prelude also has `NonZeroInt`,
 `NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts, and
 `NonEmptyString`. Std functions take them where a value would trap, and
 return them where a result always satisfies one: `Int.pow`'s exponent is a
@@ -497,6 +522,8 @@ dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
 - A subtype must narrow: one with no rule of its own needs two parents,
   as `subtype Strict NonNegativeInt and NonZeroInt`, and a value of every
   parent converts into it.
+- A `type` over a subtype is a validated type: `type UserId PositiveInt`
+  has `UserId.try_from`, and converts to nothing.
 - `NonNegativeInt and NonZeroInt` is a type wherever one is written, the
   values that are both.
 - Where a `Port` meets an `Int` with no type written, as the two branches
@@ -505,35 +532,6 @@ dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
 Spec: [Subtypes](/spec/types/#subtypes).
 
 </div>
-
-## Validated types
-
-A `type` with a `when` rule is a new type whose values all satisfy the
-rule. It converts to nothing, as `Id` doesn't, and a value gets in only
-through a check: a literal checked as the program compiles, or `try_from`.
-A `type` over a subtype is built the same way.
-
-```nomi-run
-type Email String when fn s -> String.contains(s, "@")
-
-type UserId PositiveInt
-
-fn main()
-    dbg Email("ada@example.com")
-    dbg Email.try_from("ada")
-    dbg UserId.try_from(0)
-end
-```
-<!-- expect
-dbg line 6: Email("ada@example.com") = Email("ada@example.com")
-dbg line 7: Email.try_from("ada") = None
-dbg line 8: UserId.try_from(0) = None
--->
-
-`try_from` is the type's `TryFrom` impl, which its rule supplies, so a
-generic function bounded by `where T: TryFrom<String>` takes an `Email`.
-
-Spec: [Validated types](/spec/types/#validated-types).
 
 ## Bare types
 
