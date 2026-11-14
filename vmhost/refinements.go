@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,25 +37,58 @@ func (p *Program) checkRefinements(m *vm.Machine) (frontend.Diagnostics, error) 
 		return nil, nil
 	}
 	funcs := map[string]*ir.Func{}
+	var links []string
+	// implsOf holds, by interface name, the functions of the program's impl
+	// blocks of it, each instance of a generic one among them.
+	implsOf := map[string][]*ir.Func{}
 	for _, mod := range p.res.IRModules() {
 		for _, f := range mod.Funcs() {
 			if link := f.Sym().Link(); link != "" {
 				funcs[link] = f
+				links = append(links, link)
 			}
+		}
+	}
+	slices.Sort(links)
+	for _, link := range links {
+		if iface, ok := irbuild.ImplLinkInterface(link); ok {
+			implsOf[iface] = append(implsOf[iface], funcs[link])
 		}
 	}
 	var out frontend.Diagnostics
 	impure := map[string]bool{}
 	for _, rule := range p.res.RefinementRules {
-		f := funcs[rule.TryFrom]
-		if rule.Check != nil {
-			// A generic refinement's rule, at witness type arguments.
-			f = rule.Check
+		var checks []*ir.Func
+		if f := funcs[rule.TryFrom]; f != nil {
+			checks = append(checks, f)
 		}
-		if f == nil || len(m.Unretained([]*ir.Func{f}, nil)) > 0 {
+		if rule.Check != nil {
+			// A generic refinement's rule at its declaration's type
+			// arguments (analysis.RefinementRuleCheck).
+			checks = append(checks, rule.Check)
+		}
+		if rule.Instances != "" {
+			// And every instance of its `try_from` the program has, at
+			// whatever type arguments.
+			at, _ := slices.BinarySearch(links, rule.Instances)
+			for ; at < len(links) && strings.HasPrefix(links[at], rule.Instances); at++ {
+				checks = append(checks, funcs[links[at]])
+			}
+		}
+		for _, iface := range rule.Bounds {
+			// And every impl of a bound's interface the program has: one
+			// of them is the argument's, whatever type the argument is.
+			checks = append(checks, implsOf[iface]...)
+		}
+		if len(checks) > 0 && len(m.Unretained(checks, nil)) > 0 {
+			// A function that reaches what this machine cannot run is
+			// reported where the program reaches it, not here.
+			checks = slices.DeleteFunc(checks, func(f *ir.Func) bool { return len(m.Unretained([]*ir.Func{f}, nil)) > 0 })
+		}
+		if len(checks) == 0 {
 			continue
 		}
-		if effects := m.Effects(f); len(effects) > 0 {
+		if effects := m.Effects(checks...); len(effects) > 0 {
 			impure[rule.TryFrom] = true
 			if rule.Key != "" {
 				impure[rule.Key] = true

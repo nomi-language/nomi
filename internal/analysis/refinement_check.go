@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -191,34 +192,66 @@ func (c *checker) refinementCheckCall(node ast.Node, dt *DistinctType, step int)
 }
 
 // RefinementRuleCheck is a generic refinement's rule as its declaration
-// checks it for effects (FileAnalysis.RefinementRuleChecks): the call
-// `Name.try_from(v)` at witness type arguments, whose argument is the
-// identifier RefinementLiteralName, of type Arg. Type is the refinement.
+// checks it for effects (FileAnalysis.RefinementRuleChecks). Type is the
+// refinement. Tries are the calls `Name.try_from(v)` its declaration
+// typed, each at one set of type arguments, in order; the IR builder
+// lowers each. Empty when none checks;
+// vmhost still checks every impl of its bounds' interfaces and every
+// instance of its `try_from` the program has.
 type RefinementRuleCheck struct {
 	Type  *DistinctType
+	Tries []RefinementRuleTry
+}
+
+// RefinementRuleTry is one call of a RefinementRuleCheck, whose argument
+// is the identifier RefinementLiteralName, of type Arg.
+type RefinementRuleTry struct {
 	Check ast.Node
 	Arg   Type
 }
 
 // ruleWitnesses are the types tried, in order, as every type argument of a
-// generic refinement whose rule its declaration checks for effects: one of
-// them meets most bounds a rule needs (Comparable, Hashable, Display).
+// generic refinement whose rule its declaration checks for effects, after
+// its bounds' interfaces: one of them meets most bounds a rule needs
+// (Comparable, Hashable, Display).
 func ruleWitnesses() []Type {
 	return []Type{TypeInt, TypeString, TypeFloat, TypeBool, TypeUnit}
 }
 
+// boundWitness is the type that stands for tp at a generic refinement's
+// declaration check: a value of its bound's interface, or of the
+// conjunction of its bounds, which any implementor can be, or Int for a
+// parameter with no bound.
+func boundWitness(tp *TypeParam_) Type {
+	switch len(tp.Bounds) {
+	case 0:
+		return TypeInt
+	case 1:
+		return tp.Bounds[0]
+	}
+	return NewConjunction(tp.Bounds)
+}
+
 // recordRefinementRuleCheck types, for the generic refinement n, the call
-// `Name.try_from(v)` at the first witness its bounds admit, every parameter
-// at that one type, and records it (FileAnalysis.RefinementRuleChecks).
-// The IR builder lowers the instance it names and vmhost refuses it when
-// it can reach an effect, so a rule is checked whether or not a literal
-// of it is, as a non-generic one is through its `try_from`. The rule's
-// own body does not depend on which instance: only a call through a
-// bound's method does, and a literal checks that at its own type
-// arguments. A refinement whose bounds no witness meets, a type of the
-// program's own, records nothing; nor does one whose call does not check.
-// Its nodes stand at the `when` keyword's line, at columns below every
-// literal check's (refinementCheckCall).
+// `Name.try_from(v)` at the type arguments its declaration is checked at,
+// and records them (FileAnalysis.RefinementRuleChecks). The IR builder
+// lowers each and vmhost refuses the rule when one can reach an effect, so
+// a rule is checked whether or not a literal of it is, as a non-generic
+// one is through its `try_from`.
+//
+// The first try gives each parameter the interface of its bounds
+// (boundWitness), which meets them whichever they are, so a rule whose
+// bounds only the program's own types meet is checked too. A call of a
+// bound's function on a value of interface type dispatches, and the VM's
+// effect walk reaches every implementation of a dispatched function the
+// program has. The second gives every parameter the first of
+// ruleWitnesses that checks, for a rule whose first instance the machine
+// cannot run (`a <= b` on two interface values). vmhost
+// adds every impl of a bound's interface and every instance of the rule's
+// `try_from` the program has (irbuild.RefinementRuleSite).
+//
+// Each try's nodes stand at the `when` keyword's line, at columns below
+// every literal check's (refinementCheckCall).
 func (c *checker) recordRefinementRuleCheck(n *ast.TypeDef) {
 	if c.fa == nil || n.Rule == nil || len(n.TypeParams) == 0 || n.RuleLine <= 0 || IsSynthesizedLine(n.RuleLine) {
 		return
@@ -235,12 +268,13 @@ func (c *checker) recordRefinementRuleCheck(n *ast.TypeDef) {
 	if typeSym == nil {
 		return
 	}
+	rc := &RefinementRuleCheck{Type: dt}
+	if c.fa.RefinementRuleChecks == nil {
+		c.fa.RefinementRuleChecks = map[*ast.TypeDef]*RefinementRuleCheck{}
+	}
+	c.fa.RefinementRuleChecks[n] = rc
 	line := n.RuleLine
-	for i, witness := range ruleWitnesses() {
-		subs := map[*TypeParam_]Type{}
-		for _, tp := range dt.TypeParamDefs {
-			subs[tp] = witness
-		}
+	try := func(i int, subs map[*TypeParam_]Type) bool {
 		arg := Substitute(RefinementBase(dt), subs)
 		at := -(1<<20 + n.RuleCol*64 + i*4)
 		owner := &ast.TypeIdent{Name: n.Name, Line: line, Col: at - 1}
@@ -253,13 +287,34 @@ func (c *checker) recordRefinementRuleCheck(n *ast.TypeDef) {
 		failed := len(c.errors) > mark
 		c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark]
 		if failed || got == nil {
-			continue
+			return false
 		}
-		if c.fa.RefinementRuleChecks == nil {
-			c.fa.RefinementRuleChecks = map[*ast.TypeDef]*RefinementRuleCheck{}
+		rc.Tries = append(rc.Tries, RefinementRuleTry{Check: call, Arg: arg})
+		return true
+	}
+	at := func(each func(*TypeParam_) Type) map[*TypeParam_]Type {
+		subs := map[*TypeParam_]Type{}
+		for _, tp := range dt.TypeParamDefs {
+			subs[tp] = each(tp)
 		}
-		c.fa.RefinementRuleChecks[n] = &RefinementRuleCheck{Type: dt, Check: call, Arg: arg}
-		return
+		// A bound may name another parameter (`T: Into<U>`).
+		for tp, t := range subs {
+			subs[tp] = Substitute(t, subs)
+		}
+		return subs
+	}
+	i := 0
+	try(i, at(boundWitness))
+	bounded := slices.ContainsFunc(dt.TypeParamDefs, func(tp *TypeParam_) bool { return len(tp.Bounds) > 0 })
+	for _, witness := range ruleWitnesses() {
+		if !bounded {
+			// The first try was at Int already.
+			break
+		}
+		i++
+		if try(i, at(func(*TypeParam_) Type { return witness })) {
+			break
+		}
 	}
 }
 

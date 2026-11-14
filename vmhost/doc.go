@@ -123,9 +123,15 @@
 // NonNegativeFloat: <rule> is false` at the literal, and a trap in a rule
 // is an error carrying its message. Each declared rule
 // (irbuild.Result.RefinementRules) is refused when it can reach an effect,
-// whether or not a literal is checked against it: a generic refinement's
-// through its `try_from` at witness type arguments, and a literal of a
-// refinement so refused is not reported again.
+// whether or not a literal is checked against it, and a literal of a
+// refinement so refused is not reported again. A generic refinement's rule
+// is walked through its `try_from` at its bounds' interfaces, whose calls
+// dispatch to every implementation the program retains, at a witness
+// type, at every instance the linked program has, and with every function
+// of every impl of its bounds' interfaces, concrete or an instance of a
+// generic one: one of them is the argument's whatever type it is, so an
+// effect in any is an error at the `when` that names it (Loud.to_string
+// calls io.print).
 //
 // std/toml's `Toml` is a checked literal over a program std module. Its
 // check and build cross into the internal std/toml/host, over

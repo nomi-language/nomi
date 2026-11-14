@@ -817,8 +817,9 @@
 //     literal's line and below-zero columns no token has, and v,
 //     RefinementLiteralName, the literal's value; a file no name of which
 //     reaches the refinement is told to import it. Its declaration types
-//     the same call at the first witness type its bounds admit (Int,
-//     String, Float, Bool, Unit), every parameter at it
+//     the same call with each parameter a value of its bounds' interface,
+//     which meets them whatever implements them, and again at the first
+//     witness type its bounds admit (Int, String, Float, Bool, Unit)
 //     (recordRefinementRuleCheck, FileAnalysis.RefinementRuleChecks), so
 //     vmhost refuses a rule with effects whether or not a literal of it
 //     is checked;

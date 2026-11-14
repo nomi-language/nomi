@@ -2157,6 +2157,15 @@ import), the literal is the error
 ``this NonEmpty<Int> literal cannot be checked when the program is compiled: its rule is checked through `NonEmpty.try_from`, and `NonEmpty` is not named in this file``,
 and importing the type, or building the value with `try_from`, settles it.
 
+A generic rule is checked for effects at its declaration, whatever its
+type arguments will be: its own body, and through its bounds every impl
+of their interfaces the program and std have, since any implementor can
+be the argument. With `impl Display for Loud` printing, `type Shown<T>
+List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x ->
+Display.to_string(x) != "")` is the error
+``the rule of the refinement Shown has effects (Loud.to_string calls io.print): a rule is a pure function of the value it checks``
+at its `when`, with or without a `Shown<Loud>` anywhere.
+
 A generic refinement's type arguments convert as its parents' do (§5
 *Covariant conversion*): a parameter its parents only hold is covariant,
 so a `NonEmpty<Circle>` passes where a `NonEmpty<Shape>` or a

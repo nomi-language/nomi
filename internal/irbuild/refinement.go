@@ -84,13 +84,22 @@ type RefinementRuleSite struct {
 	// TryFrom is the linkage name of its `try_from`.
 	TryFrom string
 	// Check, for a generic refinement, whose `try_from` is an instance per
-	// type arguments, is a function of the base's value at witness type
-	// arguments that answers that instance's `try_from` of it
-	// (analysis.RefinementRuleCheck), in place of TryFrom.
+	// type arguments, is a function of the base's value at the first type
+	// arguments its declaration was checked at that answers that
+	// instance's `try_from` of it (analysis.RefinementRuleCheck), in place
+	// of TryFrom.
 	Check *ir.Func
 	// Key, for a generic refinement, names its declaration
 	// (genericRefinementKey), as the steps of its literals' sites do.
 	Key string
+	// Instances, for a generic refinement, is the prefix of the linkage
+	// name of every instance of its `try_from`: each instance the program
+	// lowers, at whatever type arguments, is checked as Check is.
+	Instances string
+	// Bounds, for a generic refinement, are the interfaces its parameters'
+	// bounds name, sorted: every function of every impl of them the
+	// program has is checked as Check is.
+	Bounds []string
 }
 
 // refinementRules are the refinements this unit's file declares.
@@ -117,32 +126,56 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 		if rule == nil {
 			continue
 		}
+		tryFrom := func(recv kind) string {
+			for _, m := range g.nodes {
+				ib, isBlock := m.(*ast.ImplBlock)
+				if !isBlock || ib.Interface != nil || ib.SynthOriginLine == 0 || analysis.TypeExprBaseName(ib.Receiver) != name {
+					continue
+				}
+				for _, item := range ib.Items {
+					if fd, isFn := item.(*ast.FuncDef); isFn && fd.Name == "try_from" {
+						return g.implFuncLink(fd, recv)
+					}
+				}
+			}
+			return ""
+		}
 		if td, isType := n.(*ast.TypeDef); isType && len(td.TypeParams) > 0 {
 			rc := fa.RefinementRuleChecks[td]
 			if rc == nil {
 				continue
 			}
-			if check := g.refinementRuleCheckBuild(td, rc); check != nil {
-				out = append(out, RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), Check: check, Key: genericRefinementKey(rc.Type)})
+			site := RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), Key: genericRefinementKey(rc.Type)}
+			if link := tryFrom(kindInvalid); link != "" {
+				site.Instances = link + "<"
 			}
-			continue
-		}
-		for _, m := range g.nodes {
-			ib, isBlock := m.(*ast.ImplBlock)
-			if !isBlock || ib.Interface != nil || ib.SynthOriginLine == 0 || analysis.TypeExprBaseName(ib.Receiver) != name {
-				continue
-			}
-			for _, item := range ib.Items {
-				if fd, isFn := item.(*ast.FuncDef); isFn && fd.Name == "try_from" {
-					recv := kindInvalid
-					if _, isStruct := n.(*ast.StructDef); isStruct {
-						recv = g.typeOf(&ast.SimpleType{Name: name})
-					}
-					if link := g.implFuncLink(fd, recv); link != "" {
-						out = append(out, RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: link})
+			for _, tp := range rc.Type.TypeParamDefs {
+				for _, b := range tp.Bounds {
+					if !slices.Contains(site.Bounds, b.Name) {
+						site.Bounds = append(site.Bounds, b.Name)
 					}
 				}
 			}
+			slices.Sort(site.Bounds)
+			for _, try := range rc.Tries {
+				// Each lowers its instance of the rule's `try_from` into
+				// this unit's module, which Instances finds: one the
+				// machine cannot run is passed over there.
+				if check := g.refinementRuleCheckBuild(td, try); site.Check == nil {
+					site.Check = check
+				}
+			}
+			if site.Check != nil || site.Instances != "" || len(site.Bounds) > 0 {
+				out = append(out, site)
+			}
+			continue
+		}
+		recv := kindInvalid
+		if _, isStruct := n.(*ast.StructDef); isStruct {
+			recv = g.typeOf(&ast.SimpleType{Name: name})
+		}
+		if link := tryFrom(recv); link != "" {
+			out = append(out, RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: link})
 		}
 	}
 	return out
@@ -343,10 +376,10 @@ func (g *gen) refinementCheckBuild(lit, check ast.Node) *ir.Func {
 }
 
 // refinementRuleCheckBuild is a function of one argument, the base's value
-// at the witness type arguments, that answers the generic refinement td's
-// `try_from` of it (analysis.RefinementRuleCheck); nil when it does not
+// at one try's type arguments, that answers the generic refinement td's
+// `try_from` of it (analysis.RefinementRuleTry); nil when it does not
 // lower. It is never run: vmhost reads what it can reach.
-func (g *gen) refinementRuleCheckBuild(td *ast.TypeDef, rc *analysis.RefinementRuleCheck) *ir.Func {
+func (g *gen) refinementRuleCheckBuild(td *ast.TypeDef, rc analysis.RefinementRuleTry) *ir.Func {
 	at := g.irNodePos(td)
 	name := fmt.Sprintf("refinement rule of %s", td.Name)
 	f := ir.NewFunc(at, name)

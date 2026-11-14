@@ -213,7 +213,7 @@ var pureCrossings = map[string]bool{
 	"List.head": true, "List.tail": true, "List.concat": true, "List.compare": true, "List.contains": true,
 	"List.remove_at": true,
 	"Vector.compare": true, "vm.hash_value": true,
-	"vm.bang_failed": true, "vm.bang_none": true, captureShapeKey: true, "vm.refinement_rule": true,
+	"float.require_clamp_bounds": true, "vm.bang_failed": true, "vm.bang_none": true, captureShapeKey: true, "vm.refinement_rule": true,
 	"Range.contains": true, "Range.step_by": true, "Range.known_count": true,
 	"Range.is_bounded": true, "Range.containsFloat": true,
 	"Set.size": true, "Set.contains": true, "Set.insert": true, "Set.remove": true,
@@ -345,19 +345,21 @@ var pureCrossings = map[string]bool{
 	"dynamic.Dynamic.is_null": true, "dynamic.Dynamic.has": true, "dynamic.Dynamic.inspect": true,
 }
 
-// Effects walks everything f can reach, as Unretained does, and answers what
-// stops it being evaluated for an editor, sorted: each crossing into Go that
-// pureCrossings does not name (output, files, the network, the clock,
-// randomness, tasks, channels, the Context), each read or write of the running
-// app's fields, Context or scope, and each declaration this machine could not
-// run. Nil means f computes its result from its operands alone.
+// Effects walks everything the functions fs can reach, as Unretained does,
+// and answers what stops them being evaluated for an editor, sorted: each
+// crossing into Go that pureCrossings does not name (output, files, the
+// network, the clock, randomness, tasks, channels, the Context), each read
+// or write of the running app's fields, Context or scope, and each
+// declaration this machine could not run. Nil means each computes its result from its operands alone.
 //
 // It over-approximates as the reachability walk does: a dispatched call
 // reaches every implementation of its method, and a function value reaches
 // every body the evaluation creates a value of.
-func (m *Machine) Effects(f *ir.Func) []string {
+func (m *Machine) Effects(fs ...*ir.Func) []string {
 	w := reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, effects: map[string]bool{}}
-	w.push(f)
+	for _, f := range fs {
+		w.push(f)
+	}
 	for len(w.queue) > 0 {
 		next := w.queue[len(w.queue)-1]
 		w.queue = w.queue[:len(w.queue)-1]

@@ -896,10 +896,14 @@
 // refinementCheckBuild); the sites are built before the late instances
 // other files asked for are flushed, so an instance such a call asks
 // another file for is built. Its declaration's RefinementRuleSite has a
-// function of the base's value calling its `try_from` at the witness type
+// function of the base's value calling its `try_from` at each set of type
 // arguments the checker typed (analysis.RefinementRuleCheck,
 // refinementRuleCheckBuild), which vmhost never runs and only reads for
-// effects.
+// effects; each lowers its instance into the unit's module. The site also
+// names the prefix of every instance's linkage name and the interfaces of
+// the bounds, so vmhost checks every instance and every impl of them the
+// linked program has (ImplLinkInterface reads an impl function's interface
+// from its linkage name), which the kept lowering keeps.
 //
 // A std signature that names a refinement, `Int.pow(n: Int, exp:
 // NonNegativeInt)`, has its base's kind (stdRefinementKind), a scalar, a
