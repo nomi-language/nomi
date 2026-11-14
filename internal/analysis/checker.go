@@ -6627,7 +6627,8 @@ func (c *checker) recordWhereBoundDemands(ft *FuncType, subs map[*TypeParam_]Typ
 // arguments name from the impl the bound's solved subject has: with `L`
 // solved to Day and `impl Add<Days, Day> for Day` the only impl of Add for
 // Day whose arguments unify with the bound's `Add<R, Out>` under what subs
-// already holds, R and Out are Days and Day. A bound whose subject is not
+// already holds, R and Out are Days and Day. A refinement subject reads
+// its base's impls. A bound whose subject is not
 // concrete, or that two impls would answer differently, solves nothing. It
 // reports whether it solved anything.
 func (c *checker) solveFromWhereImpls(ft *FuncType, subs map[*TypeParam_]Type) bool {
@@ -6653,7 +6654,13 @@ func (c *checker) solveFromWhereImpls(ft *FuncType, subs map[*TypeParam_]Type) b
 				var answer map[*TypeParam_]Type
 				var answerArgs []Type
 				ambiguous := false
-				for _, args := range c.implArgLists(concrete, bound.Name) {
+				// A refinement has its base's impls: with T solved to
+				// NonNegativeInt, `T: Averageable<R>` reads Int's impl.
+				implsOf := concrete
+				for dt := refinementOf(implsOf); dt != nil && dt.Inner != nil; dt = refinementOf(implsOf) {
+					implsOf = dt.Inner
+				}
+				for _, args := range c.implArgLists(implsOf, bound.Name) {
 					if len(args) != len(bound.TypeArgs) {
 						continue
 					}

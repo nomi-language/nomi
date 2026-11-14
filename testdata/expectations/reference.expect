@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
-records 83
-declared-cases 981
+records 84
+declared-cases 984
 failing 0
 C actors
 E 0
@@ -24,6 +24,11 @@ E 0
 N 1
 H 121e0600dcb9ee476b886cbace4c2f30df52d35352abdfc4def760477e2b27e8
 T ok AssertionFailure.format
+C averageable
+E 0
+N 1
+H cfa5368eb0bd9ab3c4ab1fd3a7dcbb8f9c859baf107c74a5335c1c4058d45b5b
+T ok interface Averageable
 C base64
 E 0
 N 4
@@ -624,8 +629,8 @@ T ok io.capture
 T ok io.replay
 C iter
 E 0
-N 61
-H 88124ebf8feffadfb45f7b0aa6b3982579698736af92b93d3aea036d59f3f39e
+N 63
+H 73ce91f8a59a481414d7d94ec3da5a7aa1a37ac80cebdd536482477a8c676fce
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -685,6 +690,8 @@ T ok Iter.min_by
 T ok Iter.max_by
 T ok Iter.sum
 T ok Iter.sum_by
+T ok Iter.mean
+T ok Iter.mean_by
 T ok Iter.product
 T ok Iter.product_by
 C jobs

@@ -38,8 +38,10 @@ codepoints, and so is a `String`, which gives one character at a time.
 
 The general operations live on `Iter` and work on all of them: `Iter.map`,
 `Iter.filter`, `Iter.take`, `Iter.reduce`, `Iter.sum`, `Iter.count`,
-`Iter.count_by`, `Iter.chunk_equal`, `Iter.min`, `Iter.max` and more. Each collection type keeps only the operations specific to
-it, such as `Map.get` or `List.head`.
+`Iter.count_by`, `Iter.chunk_equal`, `Iter.min`, `Iter.max`, `Iter.mean` and more. Each collection type keeps only the operations specific to
+it, such as `Map.get` or `List.head`. `Iter.min`, `Iter.max` and
+`Iter.mean` answer `None` for an empty source, and the mean of Ints is a
+Float: `Iter.mean([1, 2])` is `Some(1.5)`.
 
 ```nomi-run
 import std::io
