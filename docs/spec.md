@@ -988,7 +988,8 @@ produced by IEEE 754 arithmetic and by `Float.nan()`,
 
 `Float` division by zero does not trap: it gives the IEEE value. `Int`
 division by zero traps (`line 3: division by zero`), since every `Int` is a
-number and none can stand for the missing result.
+number and none can stand for the missing result. A literal zero divisor
+(`n / 0`) is a compile error (§8 *Integer division and remainder*).
 
 ```nomi
 fn main()
@@ -4214,6 +4215,15 @@ sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
 
 - `/` and `%` trap on a zero divisor: `line N: division by zero` (§11
   *Traps, `Maybe` and `Result`*).
+- A divisor written as a literal zero is a compile error, since the
+  expression would trap every time it ran: `x / 0`, `x % -0`, `x / (0x0)`,
+  `d / 0.00d`, and the divisor of `Int.modulo`, `Int.floor_div`,
+  `Int.divide`, `Int.remainder`, `Decimal.divide`, `Decimal.remainder` and
+  `Decimal.divide_exact`. The error is reported at the divisor:
+  `` `division by zero: the divisor is the literal 0` ``. Only the literal is
+  checked: a binding or a `once` whose value is zero, and a call through the
+  interface (`Divide.divide(x, 0)`), trap when they run. `Float` division
+  is not affected.
 - `/` and `%` with a `NonZeroInt` on the right use std's `Divide<NonZeroInt,
   Int>` and `Remainder<NonZeroInt, Int>` impls, which cannot trap.
 - `Float`'s `%` is IEEE 754's fmod: `a - b * trunc(a / b)` computed exactly,
@@ -4248,6 +4258,7 @@ enough for any amount of money and any rate applied to it.
   `3.333333333333333333333333333333333d` and `2d / -3d` is
   `-0.6666666666666666666666666666666667d`.
 - A zero divisor traps as `Int`'s `/` does: `line N: division by zero`.
+  A literal zero divisor (`d / 0d`) is a compile error, as for `Int`.
 - `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
   and `Decimal` meets a `Divide<Decimal, Decimal>` bound.
 - `/` takes two `Decimal`s, as `*` does: `1d / 3` is ``binary / type
@@ -6402,8 +6413,8 @@ A trap prints `line N:` and then its own text: `line 4: division by zero`,
 - `N` is a line of the program's own code: the line of the operation that
   trapped or, when the trap happens inside the standard library, the line of
   the program's call into it, however many std calls deep. The text does not
-  name the std function; the call on line `N` does. `_ = Int.modulo(7, 0)` on
-  line 2 prints `line 2: division by zero`.
+  name the std function; the call on line `N` does. `_ = Int.modulo(7, n)` on
+  line 2, with `n` zero, prints `line 2: division by zero`.
 - A lambda of the program that traps while a std function runs it
   (`Iter.map(xs, fn x -> 10 / x)`) is the program's code, so the trap names the
   lambda's line.

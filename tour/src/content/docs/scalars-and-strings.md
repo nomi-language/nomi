@@ -64,7 +64,8 @@ the operation.
 - `%` takes the sign of the dividend: `-7 / 3` is `-2` and `-7 % 3` is
   `-1`. [`Int.modulo`](/reference/int/#intmodulo) is the floored form:
   `Int.modulo(-7, 3)` is `2`.
-- `Int` division by zero traps with `division by zero`. `Float` division
+- `Int` division by zero traps with `division by zero`, and a literal zero
+  divisor (`n / 0`) does not compile. `Float` division
   by zero gives an infinity or NaN instead (see
   [Exact arithmetic with `Decimal`](#exact-arithmetic-with-decimal)).
 - The number types never mix. `1 + 2.0` is
