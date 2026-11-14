@@ -713,8 +713,33 @@ func TypesIdentical(a, b Type) bool {
 // expected without inference: TypesEqual, except that an enum is never
 // accepted where one of its embedded types is. A Circle is a Shape, but a
 // Shape may hold another variant, so it is not a Circle until a match says so.
+// A declared generic type's arguments compare by their parameters' variance
+// (typeArgsEqualIn), as UnifyInto's do.
 func TypeAssignable(want, have Type) bool {
 	return typesEqualIn(want, have, eqAssign)
+}
+
+// typeArgsEqualIn compares the type arguments of two instances of the
+// generic type t under m. Under eqAssign each argument converts by its
+// parameter's variance, as unifyArg's do: a covariant one as a value
+// does, a contravariant one the other way (a Sink<Shape> is a
+// Sink<Circle>, never the reverse), and an invariant one exactly.
+func typeArgsEqualIn(t Type, as, bs []Type, m eqMode) bool {
+	for i := range as {
+		am, a, b := m, as[i], bs[i]
+		if m == eqAssign {
+			switch argVariance(t, i) {
+			case VarianceContravariant:
+				a, b = b, a
+			case VarianceInvariant:
+				am = eqStrict
+			}
+		}
+		if !typesEqualIn(a, b, am) {
+			return false
+		}
+	}
+	return true
 }
 
 // eqMode is how typesEqualIn compares two types.
@@ -729,8 +754,11 @@ const (
 	// only where the checker says which way it flows (UnifyInto).
 	eqStrict
 	// eqAssign has a as the expected type and b as the actual one. It admits
-	// an embedded type only from b into a's enum, at the top and in every
-	// container type argument, tuple element and record field.
+	// an embedded type, or a refinement's value, only from b into a's enum
+	// or ancestor, at the top, in every tuple element and record field, and
+	// in a type argument by its parameter's variance: from b into a at a
+	// covariant one, from a into b at a contravariant one, and at an
+	// invariant one not at all.
 	eqAssign
 )
 
@@ -793,12 +821,7 @@ func typesEqualIn(a, b Type, m eqMode) bool {
 		if len(at.TypeArgs) != len(bt.TypeArgs) {
 			return false
 		}
-		for i := range at.TypeArgs {
-			if !typesEqualIn(at.TypeArgs[i], bt.TypeArgs[i], m) {
-				return false
-			}
-		}
-		return true
+		return typeArgsEqualIn(at, at.TypeArgs, bt.TypeArgs, m)
 
 	case *EnumType:
 		bt, ok := b.(*EnumType)
@@ -812,12 +835,7 @@ func typesEqualIn(a, b Type, m eqMode) bool {
 		if len(at.TypeArgs) != len(bt.TypeArgs) {
 			return false
 		}
-		for i := range at.TypeArgs {
-			if !typesEqualIn(at.TypeArgs[i], bt.TypeArgs[i], m) {
-				return false
-			}
-		}
-		return true
+		return typeArgsEqualIn(at, at.TypeArgs, bt.TypeArgs, m)
 
 	case *DistinctType:
 		bt, ok := b.(*DistinctType)
@@ -836,12 +854,7 @@ func typesEqualIn(a, b Type, m eqMode) bool {
 		if len(at.TypeArgs) != len(bt.TypeArgs) {
 			return false
 		}
-		for i := range at.TypeArgs {
-			if !typesEqualIn(at.TypeArgs[i], bt.TypeArgs[i], m) {
-				return false
-			}
-		}
-		return true
+		return typeArgsEqualIn(at, at.TypeArgs, bt.TypeArgs, m)
 
 	case *FuncType:
 		bt, ok := b.(*FuncType)
@@ -906,12 +919,17 @@ func typesEqualIn(a, b Type, m eqMode) bool {
 		if !ok || !sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) || len(at.TypeArgs) != len(bt.TypeArgs) {
 			return false
 		}
-		for i := range at.TypeArgs {
-			if !typesEqualIn(at.TypeArgs[i], bt.TypeArgs[i], m) {
-				return false
+		if isStdIterType(at) {
+			// An Iter only hands its elements out: its element converts
+			// as a value does (unifyMode.iterElem).
+			for i := range at.TypeArgs {
+				if !typesEqualIn(at.TypeArgs[i], bt.TypeArgs[i], m) {
+					return false
+				}
 			}
+			return true
 		}
-		return true
+		return typeArgsEqualIn(at, at.TypeArgs, bt.TypeArgs, m)
 
 	case *ConjunctionType:
 		// Normalized by NewConjunction, so the members pair up.

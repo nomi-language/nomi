@@ -43,11 +43,7 @@ Parts of a shipped feature that are not built. Each line is open work.
   that leaves a field to its default is an error naming `try_from`. A
   struct refinement takes no type parameters. A generic refinement's rule
   is checked for effects only where a literal of it is checked, at that
-  literal's type arguments. A refinement as the type argument of a generic
-  distinct type at a contravariant position converts as at a covariant one
-  (with `type Takers<T> List<(T) -> Int>`, a `Takers<NonNegativeInt>`
-  passes as a `Takers<Int>`), a defect of generic distinct types the
-  refinement inherits. `try_from` of a refinement whose parents share an ancestor
+  literal's type arguments. `try_from` of a refinement whose parents share an ancestor
   runs that ancestor's rule once for each parent, since a rule is reached
   only through its type's `try_from`.
 
