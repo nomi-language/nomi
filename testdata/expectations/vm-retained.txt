@@ -996,6 +996,20 @@
 10-generics-and-type-wrappers/std_refinements_test.nomi:exponent	ran
 10-generics-and-type-wrappers/std_refinements_test.nomi:first_error	ran
 10-generics-and-type-wrappers/std_refinements_test.nomi:literal Duration"1m30s" at 81:31 failure	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:Email.inspect	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:Email.try_from	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:Email.unchecked	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:Strict.try_from	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:Strict.unchecked	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:UserId.inspect	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:UserId.try_from	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:UserId.unchecked	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:first_error	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:half	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:is_email	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:load	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:smallest	ran
+10-generics-and-type-wrappers/subtypes_test.nomi:swap	ran
 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi:Request.inspect	ran
 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi:Route.inspect	ran
 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi:serve	ran

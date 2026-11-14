@@ -182,12 +182,11 @@ test result: ok. 1 passed, 0 failed
   `derive Interface for Type` declarations.
 - `type UserId Int` is a distinct type: `UserId(5)` builds one, and the pattern
   `UserId(n)` opens it.
-- `subtype Port Int when fn p -> p >= 1` refines Int. A literal Port is
+- `subtype Port Int when fn p -> p >= 1` is an Int. A literal Port is
   checked when compiling; another Int needs `Port.try_from(n)`, a Maybe.
-  Parents join with `and`: `PositiveInt` is `NonNegativeInt and NonZeroInt`.
-  A refinement may be generic, bounds in `where` before `when`; the
-  prelude's `NonEmptyList<T>` makes `NonEmptyList.first(xs)` a `T`, not a
-  `Maybe`.
+  `type Email String when ...` converts to nothing, built the same way.
+  `A and B` is both: `PositiveInt` is `NonNegativeInt and NonZeroInt`.
+  The prelude's `NonEmptyList<T>` makes `NonEmptyList.first(xs)` a `T`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
   expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields
@@ -195,7 +194,7 @@ test result: ok. 1 passed, 0 failed
   A function's parameter converts the other way, and a parameter a type
   both holds and takes compares exactly. Where nothing says which way values
   flow (`a + b`, two branches, two list elements), their types must be one,
-  or a refinement and its ancestor, which join as it.
+  or a subtype and its ancestor, which join as it.
 - There are no method calls. `x.name` only reads a field. A function is called
   through its owner:
   - a type: `String.trim(s)`, `Map.get(m, k)`, `Shape.area(shape)`;

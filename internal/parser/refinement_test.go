@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// A refinement's `when` rule (spec §4 *Refinement types*): after a `type`'s
+// A refinement's `when` rule (spec §4 *Subtypes*): after a `type`'s
 // inner type, and after a struct's `end`, on that line.
 
 func TestParseRefinement_TypeWithLambdaRule(t *testing.T) {

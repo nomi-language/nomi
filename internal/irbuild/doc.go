@@ -846,9 +846,9 @@
 // TestFilesLowerOnTheirOwnAsInTheProgram (internal/expectation), and
 // TestStdBundle_DecodesToTheLowering (here).
 //
-// # Refinement types
+// # Subtypes and validated types
 //
-// A distinct refinement (spec §4 *Refinement types*; refinement.go),
+// A subtype (spec §4 *Subtypes*; refinement.go),
 // `subtype Port Int when ...`, introduces a type the checker keeps apart, and no
 // representation: a Port is an Int at run time. So the builder has no def
 // for it, as it has none for a `typealias`: an annotation naming it
@@ -856,13 +856,13 @@
 // DistinctType arm) are its base's kind, every conversion up to a parent or
 // ancestor costs nothing, and a literal checked as a Port is the Int
 // constant. Its call form `Port(8080)`, its `unchecked` and its
-// destructuring `Port(n) = port` are the value itself. A refinement
+// destructuring `Port(n) = port` are the value itself. A subtype
 // implements no interface (the checker refuses an impl), so no dispatch
 // table can confuse it with its base.
 //
 // Its generated functions, `try_from` and `unchecked`
 // (analysis/refinement_synthesis.go), are an inherent block with no
-// receiver kind of its own, an owner block reached by the refinement's name
+// receiver kind of its own, an owner block reached by the subtype's name
 // as an interface's inherent block is (ownerimpl.go). `try_from` calls its
 // rule through the VM intrinsic `vm.refinement_rule` (ast.RefinementRule),
 // which answers False when the rule traps, so a value whose rule traps is
@@ -873,9 +873,9 @@
 // construction is checked. Its `unchecked` builds it from the record of its
 // fields, as the call form `Span({...})` does.
 //
-// Each literal the checker typed as a refinement
+// Each literal the checker typed as a subtype
 // (analysis.FileAnalysis.RefinedLiterals) becomes a RefinementSite: the
-// literal, and the `try_from` of each refinement whose rule it must
+// literal, and the `try_from` of each subtype whose rule it must
 // satisfy (analysis.RefinementChecks) by linkage name with the path of
 // parents to it, which vmhost calls on the literal before the program
 // runs and names in its diagnostic. A
@@ -886,12 +886,12 @@
 // build declares its cell in the unit's module, so the module's cells and
 // functions, and the std bundle written from them, follow that order.
 //
-// A generic refinement is its base at its type arguments: an annotation
+// A generic subtype is its base at its type arguments: an annotation
 // `NonEmptyList<Int>` is List<Int>'s kind (genericRefinementKind, which
 // projects the base with the declaration's parameters standing for the
 // arguments), and so is a type the checker solved to one. A literal of one
 // is checked by a function of no arguments that builds the literal and
-// calls the refinement's `try_from` instance at the literal's type
+// calls the subtype's `try_from` instance at the literal's type
 // arguments, the call the checker typed (RefinementSiteStep.Check,
 // refinementCheckBuild); the sites are built before the late instances
 // other files asked for are flushed, so an instance such a call asks
@@ -905,8 +905,8 @@
 // linked program has (ImplLinkInterface reads an impl function's interface
 // from its linkage name), which the kept lowering keeps.
 //
-// A std signature that names a refinement, `Int.pow(n: Int, exp:
+// A std signature that names a subtype, `Int.pow(n: Int, exp:
 // NonNegativeInt)`, has its base's kind (stdRefinementKind), a scalar, a
 // Decimal or a type std declares, and its host adapter takes the base's
-// value (internal/hostgen's shape of a refinement is its parent's).
+// value (internal/hostgen's shape of a subtype is its parent's).
 package irbuild

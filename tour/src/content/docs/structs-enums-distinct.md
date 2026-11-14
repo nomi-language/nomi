@@ -391,7 +391,7 @@ Spec: [Distinct Types](/spec/types/#distinct-types),
 
 </div>
 
-## Refinement types
+## Subtypes
 
 ```nomi-run
 subtype Port Int when fn p -> p >= 1 and p <= 65535
@@ -426,13 +426,13 @@ dbg line 21: scale(10.0, half) = 5.0
 dbg line 22: Float.floor(half) = 0.0
 -->
 
-A `when` rule makes a distinct type a refinement: a `Port` is an `Int` the
-rule holds for. Unlike `Id`, a `Port` is still an `Int`, stored and used as
-one, so `serve` can interpolate it and a `Port` passes wherever an `Int` is
-expected. A refinement may refine other refinements, several joined by
-`and`: the prelude's `PositiveFloat` is `NonNegativeFloat and NonZeroFloat`
-over `Float`, so `half` goes to `scale` and to `Float.floor` as it is.
-Nothing converts down or sideways.
+A `subtype` is the values of another type that a `when` rule holds for:
+a `Port` is an `Int` between 1 and 65535. Unlike `Id`, a `Port` is still an
+`Int`, stored and used as one, so `serve` can interpolate it and a `Port`
+passes wherever an `Int` is expected. A subtype may narrow other subtypes,
+several joined by `and`: the prelude's `PositiveFloat` is `NonNegativeFloat
+and NonZeroFloat` over `Float`, so `half` goes to `scale` and to
+`Float.floor` as it is. Nothing converts down or sideways.
 
 A literal where a `Port` is expected, as in `serve(8080)`, is checked while
 the program compiles, so a bad one never runs:
@@ -461,7 +461,7 @@ return them where a result always satisfies one: `Int.pow`'s exponent is a
 `NonNegativeInt`, and so is `List.length`, so `Int.pow(2, List.length(xs))`
 needs no `try_from`.
 
-A refinement can take type parameters. The prelude's `NonEmptyList<T>` is a
+A subtype can take type parameters. The prelude's `NonEmptyList<T>` is a
 List with at least one element, so its first element is a `T`, not a
 `Maybe<T>`:
 
@@ -491,15 +491,49 @@ dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
   it, where the rule is known to hold.
 - A `struct` takes a rule as the last line of its body, after every field:
   `when fn s -> s.low <= s.high`.
-- A refinement can't be `opaque`. It may take type parameters, which its
+- A subtype can't be `opaque`. It may take type parameters, which its
   parents name, bounded with `where` before `when`:
   `subtype Sorted<T> List<T> where T: Comparable when ...`.
+- A subtype must narrow: one with no rule of its own needs two parents,
+  as `subtype Strict NonNegativeInt and NonZeroInt`, and a value of every
+  parent converts into it.
+- `NonNegativeInt and NonZeroInt` is a type wherever one is written, the
+  values that are both.
 - Where a `Port` meets an `Int` with no type written, as the two branches
   of an `if` or two elements of a list, the value is an `Int`.
 
-Spec: [Refinement types](/spec/types/#refinement-types).
+Spec: [Subtypes](/spec/types/#subtypes).
 
 </div>
+
+## Validated types
+
+A `type` with a `when` rule is a new type whose values all satisfy the
+rule. It converts to nothing, as `Id` doesn't, and a value gets in only
+through a check: a literal checked as the program compiles, or `try_from`.
+A `type` over a subtype is built the same way.
+
+```nomi-run
+type Email String when fn s -> String.contains(s, "@")
+
+type UserId PositiveInt
+
+fn main()
+    dbg Email("ada@example.com")
+    dbg Email.try_from("ada")
+    dbg UserId.try_from(0)
+end
+```
+<!-- expect
+dbg line 6: Email("ada@example.com") = Email("ada@example.com")
+dbg line 7: Email.try_from("ada") = None
+dbg line 8: UserId.try_from(0) = None
+-->
+
+`try_from` is the type's `TryFrom` impl, which its rule supplies, so a
+generic function bounded by `where T: TryFrom<String>` takes an `Email`.
+
+Spec: [Validated types](/spec/types/#validated-types).
 
 ## Bare types
 
@@ -788,7 +822,9 @@ returns and drops the `None`s.
 An alias shortens signatures: `problems` takes a `List<Rule>` instead of a
 `List<(String) -> Maybe<String>>`. Reach for an alias to shorten a long
 anonymous shape like this one: a function type, an anonymous struct or a long
-tuple. An alias takes no type parameters. You cannot write an `impl` for it,
+tuple. An alias may take type parameters, `typealias Pair<T> (T, T)`, with a
+`where` bound after its target, and may name an intersection, `typealias Item
+Priced and Costed`. It has no rule; that is a `subtype`. You cannot write an `impl` for it,
 and you call its target's functions by the target's name (`List.first`, not
 `Names.first` for `typealias Names List<String>`).
 

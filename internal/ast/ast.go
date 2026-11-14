@@ -316,7 +316,7 @@ func (n *SelfType) TypeString() string { return "self" }
 
 // RefinementBaseType is the type a refinement's values are built from, in
 // the `try_from` and `unchecked` the front end generates for it (spec §4
-// *Refinement types*): the base at the end of a distinct refinement's chain
+// *Subtypes*): the base at the end of a distinct refinement's chain
 // of parents (`Float` for `PositiveFloat`), or the record of a struct
 // refinement's fields. No source writes one: the declaring file may not
 // import the base's name.
@@ -1465,7 +1465,7 @@ type StructDef struct {
 	EndTrivia []Trivia
 	// Rule is the refinement rule, the body's last item after every
 	// field (`when fn s -> ...`): a function from the struct to Bool that
-	// every value of it satisfies (spec §4 *Refinement types*), a lambda
+	// every value of it satisfies (spec §4 *Subtypes*), a lambda
 	// or a function's name. Nil for a struct with no rule.
 	// RuleLine/RuleCol are the `when` keyword's position. RuleLeading
 	// holds the comments and blank lines above the `when` line, and
@@ -1732,9 +1732,9 @@ type TypeAlias struct {
 	// of the alias is its target at the use's type arguments.
 	TypeParams   []TypeParam
 	WhereClauses []WhereConstraint
-	Doc            string
-	Line           int
-	Col            int
+	Doc          string
+	Line         int
+	Col          int
 }
 
 func (*TypeAlias) NodeType() string { return "TypeAlias" }
@@ -1878,7 +1878,7 @@ func (n *BindingElse) LineNum() int   { return n.Line }
 // UncheckedRefinement builds a value of a refinement from Value, a value of
 // its base, without evaluating its rule: the body of the `unchecked` the
 // front end generates for a refinement, and the last step of its
-// `try_from` (spec §4 *Refinement types*). No source writes one.
+// `try_from` (spec §4 *Subtypes*). No source writes one.
 type UncheckedRefinement struct {
 	TriviaCarrier
 	SpanCarrier
@@ -1893,7 +1893,7 @@ func (*UncheckedRefinement) NodeType() string { return "UncheckedRefinement" }
 func (n *UncheckedRefinement) LineNum() int   { return n.Line }
 
 // RefinementRule is the call of a refinement's rule, Rule, on Value that a
-// generated `try_from` makes (spec §4 *Refinement types*): a Bool, and
+// generated `try_from` makes (spec §4 *Subtypes*): a Bool, and
 // False when the rule traps, so `try_from` answers None for a value whose
 // rule traps. No source writes one.
 type RefinementRule struct {

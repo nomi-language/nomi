@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Refinements in the editor (spec §4 *Refinement types*): a literal checked
+// Refinements in the editor (spec §4 *Subtypes*): a literal checked
 // as one says so, the type shows its rule and chain, and `try_from` is a
 // member to complete.
 

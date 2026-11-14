@@ -634,7 +634,7 @@ func (c *checker) refinementPipedArg(piped ast.Node, pipedTy Type, dt *DistinctT
 // file's nodes that the language rules out: an opaque one, whose point is
 // that its base is visible; a generic struct refinement; one written inside
 // a body; and an
-// enum variant that embeds one (spec §4 *Refinement types*).
+// enum variant that embeds one (spec §4 *Subtypes*).
 func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 	add := func(line, col int, msg string) {
 		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{Line: line, Col: col, Message: msg})

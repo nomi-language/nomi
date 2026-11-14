@@ -9,7 +9,7 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// Refinement types (spec §4 *Refinement types*): what the checker accepts
+// Refinement types (spec §4 *Subtypes*): what the checker accepts
 // and what it rejects, with its messages.
 
 const refinementDecls = `subtype NonNegative Float when fn x -> x >= 0.0

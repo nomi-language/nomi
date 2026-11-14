@@ -1114,10 +1114,11 @@ var mxStdImports = []struct{ name, module, item string }{
 }
 
 var (
-	mxIdent    = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
-	mxDeclName = regexp.MustCompile(`(?m)^(?:struct|enum|type|subtype|interface|fn|once|typealias|phrase) ([A-Za-z_][A-Za-z0-9_]*)`)
-	mxPubDecl  = regexp.MustCompile(`(?m)^(struct|enum|type|subtype|interface|fn|once|typealias|phrase) `)
-	mxStrLit   = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
+	mxIdent         = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
+	mxDeclName      = regexp.MustCompile(`(?m)^(?:struct|enum|type|subtype|interface|fn|once|typealias|phrase) ([A-Za-z_][A-Za-z0-9_]*)`)
+	mxValidatedType = regexp.MustCompile(`(?m)^(?:pub )?type [A-Za-z0-9_]+ [^\n]* when `)
+	mxPubDecl       = regexp.MustCompile(`(?m)^(struct|enum|type|subtype|interface|fn|once|typealias|phrase) `)
+	mxStrLit        = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
 )
 
 // mxUses reports the names text uses as a plain identifier, one not after a
@@ -1381,6 +1382,11 @@ func mxStdFileImports(cell, hostImports, host string) string {
 				uses[n] = true
 			}
 		}
+	}
+	if mxValidatedType.MatchString(cell) {
+		// A `type` with a rule implements TryFrom, which its file names
+		// as a written impl's would.
+		uses["TryFrom"] = true
 	}
 	if mxInOperator.MatchString(mxStrLit.ReplaceAllString(cell, `""`)) {
 		uses["Contains"] = true

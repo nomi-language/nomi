@@ -7,7 +7,8 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The functions every refinement has (spec §4 *Refinement types*), written
+// The functions every subtype, validated struct, validated type and
+// `type` over a subtype has (spec §4 *Subtypes*, *Validated types*), written
 // by the front end as an inherent `impl` block in the declaring file, so
 // they check, lower, link and show in an editor as functions written there:
 //
@@ -129,7 +130,10 @@ func mayWrapSubtype(te ast.TypeExpr, params []ast.TypeParam, nodes []ast.Node) b
 	case *ast.SimpleType:
 		name = t.Name
 	case *ast.GenericType:
-		name = t.Name
+		// `type Ids NonEmptyList<Int>`: a generic subtype the file can
+		// name, since a `type` over a std generic (`Sender<Request>`) is
+		// far likelier than one over another file's generic subtype.
+		return knownSubtypeBase(te, nodes)
 	case *ast.QualifiedType, *ast.ConjunctionType:
 		return true
 	default:
@@ -180,7 +184,7 @@ var preludeSubtypeNames = map[string]bool{
 	"NonZeroFloat": true, "NonNegativeFloat": true, "PositiveFloat": true,
 	"NonZeroDecimal": true, "NonNegativeDecimal": true, "PositiveDecimal": true,
 	"NonEmptyString": true,
-	"NonEmptyList": true, "NonEmptyVector": true, "NonEmptyMap": true, "NonEmptySet": true,
+	"NonEmptyList":   true, "NonEmptyVector": true, "NonEmptyMap": true, "NonEmptySet": true,
 }
 
 // PreludeSubtypeNames answers preludeSubtypeNames, for the test that holds
@@ -233,16 +237,18 @@ func tryFromImpl(block *ast.ImplBlock, d *ast.TypeDef) *ast.ImplBlock {
 		rest = append(rest, item)
 	}
 	block.Items = rest
-	line, col := tryFrom.Line, tryFrom.Col
+	// The header on a line of its own, past the two uniquifyPositions
+	// gives the functions, so its names' references collide with none.
+	line := tryFrom.Line + 2
 	tryFrom.Public = false
 	tryFrom.Doc = fmt.Sprintf("`TryFrom.try_from` for %s, which its rule supplies: `Some` of the value when it satisfies %s's rules, `None` when it does not.", d.Name, d.Name)
 	head := refinementHead{name: d.Name, typeParams: d.TypeParams, where: d.WhereClauses}
 	return &ast.ImplBlock{
-		Interface:       &ast.GenericType{Name: "TryFrom", Params: []ast.TypeExpr{head.base(line, col)}, Line: line, Col: col},
-		Receiver:        head.self(line, col),
+		Interface:       &ast.GenericType{Name: "TryFrom", Params: []ast.TypeExpr{head.base(line, 2)}, Line: line, Col: 1},
+		Receiver:        head.self(line, 3),
 		Items:           []ast.Node{tryFrom},
 		Line:            line,
-		Col:             col,
+		Col:             1,
 		SynthOriginLine: block.SynthOriginLine,
 		SynthOriginCol:  block.SynthOriginCol,
 	}

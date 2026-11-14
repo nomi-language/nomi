@@ -9,7 +9,7 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// Generic refinements (spec §4 *Generic refinements*): a refinement's type
+// Generic refinements (spec §4 *Generic subtypes*): a refinement's type
 // parameters, used in its parents, with bounds its rule needs; its
 // conversions follow its parents' variance, and joins carry its type
 // arguments.

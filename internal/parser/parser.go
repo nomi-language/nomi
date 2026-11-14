@@ -8408,7 +8408,7 @@ func (p *Parser) parseRefinementRule() (ast.Node, token.Token, error) {
 
 // parseWhenRule parses a refinement's rule at its `when`: the keyword and
 // the function the rule is, a lambda or a function's name (spec §4
-// *Refinement types*). A `type` writes it after its header, a struct as
+// *Subtypes*). A `type` writes it after its header, a struct as
 // its body's last item.
 func (p *Parser) parseWhenRule() (ast.Node, token.Token, error) {
 	when := p.peek()
