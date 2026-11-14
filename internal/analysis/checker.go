@@ -4816,7 +4816,7 @@ func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 		return c.checkMapLit(n)
 	}
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && n.TypeName == nil && c.buildsDistinct(dt) {
-		if mt, ok := resolveTypeVar(distinctInnerOf(dt)).(*MapType); ok {
+		if mt, ok := resolveTypeVar(literalInnerOf(dt)).(*MapType); ok {
 			if ty := c.checkMapLitAs(n, mt); ty == nil {
 				return nil
 			}
@@ -4974,7 +4974,10 @@ func (c *checker) checkSpreadHeads(spreads []ast.Spread, expected Type, shape sp
 		} else {
 			ty = c.checkNode(sp.Head)
 		}
-		ty = resolveTypeVar(ty)
+		// A distinct refinement spreads as its base, which it converts up
+		// to: the literal builds a new value of the base, whose rule it
+		// need not keep.
+		ty = resolveTypeVar(RefinementBase(resolveTypeVar(ty)))
 		if ty == nil {
 			return nil, false, false
 		}

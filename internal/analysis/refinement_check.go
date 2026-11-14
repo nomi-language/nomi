@@ -138,6 +138,18 @@ func (c *checker) refinementCtorArg(arg ast.Node, dt *DistinctType, label string
 		c.checkRefinementLiteral(arg, dt)
 		return
 	}
+	switch ungroupExpr(arg).(type) {
+	case *ast.ListLit, *ast.MapLit:
+		// `Pair([3, 4])`: a collection literal builds the refinement as
+		// it does where one is expected, and checkCollectionRefinementLit
+		// records it or reports its first part that is no literal.
+		argTy := c.checkNodeExpecting(arg, dt)
+		if argTy != nil && !TypeAssignable(dt, argTy) {
+			line, col := startOf(arg)
+			c.report(refinementNeedsCheck(line, col, dt, argTy, label+"(...)"))
+		}
+		return
+	}
 	argTy := c.checkNode(arg)
 	if argTy != nil && TypeAssignable(dt, argTy) {
 		// `Port(port)`: already a Port.

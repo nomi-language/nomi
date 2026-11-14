@@ -731,7 +731,11 @@
 // containers, by the unifier's assign modes (unify.go). Two refinements of
 // one parent never convert to each other, and nothing converts down. A
 // refinement implements no interface of its own: it has its base's impls,
-// and at run time it is its base's value (irbuild erases it).
+// and at run time it is its base's value (irbuild erases it). So every
+// record the checker makes of a value's run-time shape reads a distinct
+// refinement as its base: the Iter view a source becomes (iterViewOf), a
+// spread's head (checkSpreadHeads), and whether a value enters an
+// interface as itself (carriesOwnType, entersAsItself).
 //
 // A struct refinement is a struct whose values satisfy the rule. It
 // converts to nothing; its rule only constrains construction.
@@ -742,7 +746,9 @@
 //     argument of its call form (`Port(8080)`), a struct literal whose
 //     fields are literals, or a collection literal whose elements are,
 //     through nested collection and tuple literals, where a refinement of
-//     a collection is expected (checkCollectionRefinementLit): the rule is
+//     a collection, or of a refinement of one, is expected or as the
+//     argument of the call form (checkCollectionRefinementLit,
+//     literalInnerOf, refinementCtorArg): the rule is
 //     evaluated when the program is compiled (vmhost's checkRefinements
 //     over irbuild's RefinementSites);
 //   - `T.try_from(x)`, a `Maybe<T>`, generated for every refinement

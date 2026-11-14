@@ -2060,8 +2060,10 @@ written there joins them as it.
 
 A distinct refinement's value is its base's at run time: converting up
 costs nothing, and `Debug` and `Display` show the base value (`dbg p`
-prints `2.5`). It has its base's impls and implements no interface of its
-own: `impl Display for Port` is
+prints `2.5`). It has its base's impls, so a refinement of a List, Map,
+Vector, Set or String is iterated, spread, matched and tested with `in`
+as its base is (`Iter.sum(p)` with `p: Pair`), and implements no
+interface of its own: `impl Display for Port` is
 ``a refinement implements no interface of its own: `Port` is an Int at run time and has Int's impls``,
 and so is a `derive`. Functions in an inherent block, `impl Port`, are
 allowed. An interface impl whose interface takes a refinement as an
@@ -2086,7 +2088,7 @@ A value enters a refinement three ways:
   refinement of a collection is expected whose every element, key and
   value is a literal, through nested collection and tuple literals: with
   `type Pair List<Int> when fn xs -> List.length(xs) == 2`,
-  `p: Pair = [1, 2]` is checked, and `[1, 2, 3]` there is
+  `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
   The compiler evaluates each rule up the chain on the
   literal before the program runs, from the base's child up, and the first
