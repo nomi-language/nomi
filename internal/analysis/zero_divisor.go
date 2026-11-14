@@ -122,7 +122,7 @@ func (c *checker) reportZeroDivisor(divisor ast.Node, t Type) {
 		Code:    ZeroDivisorCode,
 		Message: fmt.Sprintf("division by zero: the divisor is the literal %s", RenderLiteral(ungroupExpr(divisor))),
 	}.WithHint(fmt.Sprintf(
-		"this traps every time it runs; a divisor known only when the program runs still traps when it is zero, unless it is a NonZero%s (`NonZero%s.try_from(d)`)",
+		"dividing by 0 always traps, so this is caught before the program runs; a divisor computed while it runs still traps when it is zero unless it is a NonZero%s (`NonZero%s.try_from(d)`)",
 		t, t)))
 }
 
