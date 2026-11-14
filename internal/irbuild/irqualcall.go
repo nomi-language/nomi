@@ -802,6 +802,13 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			// An impl member (`impl Display for Vector<T>`) is solved
 			// from its receiver, which the first operand is.
 			self = args.kinds[0]
+			if want := bl.g.solvedParamKind(t, method, 0); want != kindInvalid && irContainerBaseName(want) == ti.Name {
+				// The receiver at the checker's instantiation, which a
+				// later operand may have widened past the first one's
+				// (`Set.union(circles, shapes)` is a Set<Shape>); the
+				// instance converts the operand as its parameter.
+				self = want
+			}
 		}
 		prevCall, prevArgs := bl.stdInstPreCall, bl.stdInstPreArgs
 		bl.stdInstPreCall, bl.stdInstPreArgs = t, args

@@ -11,10 +11,15 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 		return nil
 	}
 	lk := kindInvalid
+	if elem := bl.g.recordedTypeArg(t, method, "T"); elem != kindInvalid {
+		// The list the checker solved T at, which a later operand may
+		// have widened past an earlier one's (`List.concat(circles,
+		// shapes)` is a List<Shape>).
+		lk = bl.g.listKind(elem)
+	}
 	for _, k := range args.kinds {
-		if k.tag == tagList {
+		if lk == kindInvalid && k.tag == tagList {
 			lk = k
-			break
 		}
 	}
 	// The list operands: the index of remove_at is not one.
