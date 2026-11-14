@@ -788,7 +788,13 @@
 // held. A RefLocal naming a Bind's symbol is refused for that reason,
 // since the analysis cannot place the read. `Iter.to_vector`, `to_map` and
 // `to_set` and the collection literals count as new values, so their
-// lowering must build one. TestInPlaceUpdates_Eligibility lowers a fixture
+// lowering must build one. A field read is a Proj of the value's
+// temporary, never a second read of the record by another route, and an
+// update names the fields it replaces, since the analysis lets a field
+// read own its value only when nothing reads that field again. A fold's
+// callback is the FuncValue its Iter reads, written once, and the fold's
+// accumulator is the lambda's first parameter: the VM hands the
+// accumulator to that body. TestInPlaceUpdates_Eligibility lowers a fixture
 // of each shape (a literal's chain of updates, a parameter, a value handed
 // to a call and returned, a capture, a call, a list, a channel, a branch, a
 // loop's state, a loop of calls) and checks each update's verdict.

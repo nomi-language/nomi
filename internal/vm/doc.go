@@ -192,8 +192,12 @@
 // value from an old one written over when nothing reads the old one again.
 // ir.Owns proves that statically (ir package doc, "Updates written in
 // place"), per alias class, as a need: the parameters whose arguments the
-// caller must have handed over for the class to be the activation's own,
-// or never. The compiler asks it once per function (inplace.go):
+// caller must have handed over, or handed over deep (the values their
+// fields hold theirs too), for the class to be the activation's own, or
+// never. A field read of a value owned deep owns what it reads when
+// nothing reads that field through the value again, so `{..s, v:
+// Vector.set(s.v, i, x)}` sets the vector in place. The compiler asks it
+// once per function (inplace.go):
 //
 //   - An update whose base is owned and dies there is `opUpdateIn`, opUpdate
 //     without the clone when the activation owns the need, so a literal
@@ -201,15 +205,22 @@
 //   - A direct call that hands an argument on (a move of an owned class)
 //     is `opCallO` or `opTailO`: opCall and opTail with the index of its
 //     moves. Each activation carries the mask of parameters its caller
-//     handed it (frame.owned), and the call sets the callee's bit for each
-//     move whose need the caller's own mask meets, a self tail call
-//     included. Every other way into a function (a function value,
-//     interface dispatch, a call from Go or a host, a handler's call, a
-//     tail call with deferred calls pending) leaves the mask empty, so a
-//     parameter is borrowed unless a caller proved it its own, and one
-//     body serves both. A callee's ResultOwnership (memoized in ownTable,
-//     a function's own recursion iterated to a fixpoint) tells the caller
-//     its result is fresh, so `s = step(s)` keeps s owned round a loop.
+//     handed it (frame.owned: bit j owned, bit ir.DeepBit+j owned deep),
+//     and the call sets the callee's bits for each move whose needs the
+//     caller's own mask meets, a self tail call included. Every other way
+//     into a function (a function value, interface dispatch, a call from
+//     Go or a host, a handler's call, a tail call with deferred calls
+//     pending) leaves the mask empty, so a parameter is borrowed unless a
+//     caller proved it its own, and one body serves both. A callee's
+//     ResultOwnership (memoized in ownTable, each component of mutually
+//     recursive functions iterated to a fixpoint) tells the caller its
+//     result is fresh, so `s = step(s)` keeps s owned round a loop.
+//   - An `Iter.reduce` or `Iter.map_reduce` whose seed the activation
+//     owns and hands over (ir.Ownership.Folds) calls its lambda through
+//     invokeOwned with the accumulator's bits set, and sets them again for
+//     each answer the lambda's own ResultOwnership says is fresh under
+//     what it was given, so a fold threads one vector or struct through
+//     every step in place. Every other callback enters with an empty mask.
 //   - `Vector.set`, `Vector.push`, `Map.put`, `Map.remove`, `Set.insert`
 //     and `Set.remove` at a site whose receiver is owned and dies there
 //     bind an in-place form beside the intrinsic (hostCall.inPlace), which
@@ -221,21 +232,21 @@
 //     allocates nothing. The lookups (`Vector.get`, `Map.size`, the
 //     others in borrowingHosts) keep nothing of their operands, so they do
 //     not end a collection's ownership. A profiling machine's crossings go
-//     through hookedCallHost and copy.
+//     through hookedCallHost, which takes the in-place form as opHost does.
 //
 // A debug machine copies, on both sides of every call: it compiles no
 // opUpdateIn, opCallO or in-place crossing, so no activation's mask is
 // set and no callee writes into a caller's value. A stopped frame shows a
 // variable from its register after its last use, and must show the value
 // the variable was bound to. A profiling machine reads no values and
-// writes updates in place. NOMI_NO_INPLACE (vm.NoInPlaceEnv) and
+// writes updates and collection operations in place. NOMI_NO_INPLACE (vm.NoInPlaceEnv) and
 // Machine.WithCopiedUpdates make every update and collection operation
 // copy. TestExpectation_InPlaceUpdatesRunAsCopying (internal/expectation)
 // runs every corpus program, stdlib module and benchmark both ways and
 // requires the same transcripts, the run harness's second run of a
 // generated program copies (vmhost's FuzzLoweredProgramsRun), TestInPlace_*
 // count the allocations, and vmhost's TestInPlaceCensus logs how much the
-// analysis finds.
+// analysis finds, folds and field reads included.
 //
 // # Interface dispatch and boxes
 //

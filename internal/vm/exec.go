@@ -680,6 +680,12 @@ func (m *Machine) activate(f *ir.Func, args, caps []any, runtime *rt.Frame, test
 
 // activateSlot is activate for a function whose table entry the caller holds.
 func (m *Machine) activateSlot(slot *fnSlot, args, caps []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack) (any, error) {
+	return m.activateOwned(slot, args, caps, runtime, testBody, caller, stk, 0)
+}
+
+// activateOwned is activateSlot handing the activation the parameters in
+// owned as its own (frame.owned): a fold's accumulator (inplace.go).
+func (m *Machine) activateOwned(slot *fnSlot, args, caps []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
 	f := slot.f
 	params := f.Params()
 	if len(args)+len(caps) != len(params) {
@@ -708,7 +714,7 @@ func (m *Machine) activateSlot(slot *fnSlot, args, caps []any, runtime *rt.Frame
 		runtime = rt.EnterBoot(runtime)
 	}
 	fr := stk.newFrame()
-	fr.c, fr.fn, fr.runtime, fr.testBody, fr.depth = c, f, runtime, testBody, caller+1
+	fr.c, fr.fn, fr.runtime, fr.testBody, fr.depth, fr.owned = c, f, runtime, testBody, caller+1, owned
 	fr.wb, fr.sb, fr.rb = stk.push(c)
 	for i, a := range args {
 		fr.writeParam(c.params[i], params[i].Temp, a)
@@ -1453,6 +1459,9 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				for _, mv := range c.moves[code[pc+3+n]] {
 					if fr.owned&mv.need == mv.need {
 						owned |= 1 << mv.arg
+						if fr.owned&mv.deep == mv.deep {
+							owned |= 1 << (ir.DeepBit + mv.arg)
+						}
 					}
 				}
 				op -= opCallO - opCall

@@ -377,6 +377,11 @@ func (m *Machine) hookedCallHost(fr *frame, h *hostCall, args []any) (any, error
 // profCallHost is opHost's call on a profiling machine.
 func (m *Machine) profCallHost(fr *frame, h *hostCall, args []any) (any, error) {
 	return m.profCross(fr, h.call, h.name, func() (any, error) {
+		if h.inPlace != nil && fr.owned&h.need == h.need {
+			// A profiling machine reads no values: it writes an owned
+			// collection in place as a plain one does (inplace.go).
+			return h.inPlace(m.boundAt(fr, h.name), h.call.Pos(), args)
+		}
 		if h.intr != nil {
 			return h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
 		}

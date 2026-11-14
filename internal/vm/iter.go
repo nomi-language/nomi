@@ -250,6 +250,13 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			return nil
 		}
 		fold := func(runtime *rt.Frame, acc, item any) any { return ic.invoke(f, runtime, acc, item) }
+		if mask, fd, ok := ownedFold(fr, n, f); ok {
+			fold = func(runtime *rt.Frame, acc, item any) any {
+				v := ic.invokeOwned(f, runtime, mask, acc, item)
+				mask = fd.NextReduce(mask)
+				return v
+			}
+		}
 		fr.write(n.Dst(), rt.SeqReduce(fr.runtime, seq, seed, fold))
 	case ir.IterScan, ir.IterMapReduce:
 		// The operands are reduce's: the source, the seed and the callback.
@@ -289,9 +296,17 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 				return next, o, ctl
 			}, joined)
 		} else {
-			out = rt.SeqMapReduceCells[any, any, any, list](fr.runtime, seq, seed, func(runtime *rt.Frame, acc, item any) (any, any) {
+			step := func(runtime *rt.Frame, acc, item any) (any, any) {
 				return split(ic.invoke(f, runtime, acc, item))
-			}, joined)
+			}
+			if mask, fd, ok := ownedFold(fr, n, f); ok {
+				step = func(runtime *rt.Frame, acc, item any) (any, any) {
+					v := ic.invokeOwned(f, runtime, mask, acc, item)
+					mask = fd.NextMapReduce(mask)
+					return split(v)
+				}
+			}
+			out = rt.SeqMapReduceCells[any, any, any, list](fr.runtime, seq, seed, step, joined)
 		}
 		if failed != nil {
 			return failed
@@ -669,6 +684,12 @@ func (m *Machine) iterInvoke(f *functionValue, runtime *rt.Frame, args ...any) a
 }
 
 func (ic iterCaller) invoke(f *functionValue, runtime *rt.Frame, args ...any) any {
+	return ic.invokeOwned(f, runtime, 0, args...)
+}
+
+// invokeOwned is invoke handing the callback the parameters in owned as
+// its own: a fold's accumulator (inplace.go).
+func (ic iterCaller) invokeOwned(f *functionValue, runtime *rt.Frame, owned uint64, args ...any) any {
 	// The operands do not outlive the call, so a driver's variadic slice
 	// stays on its stack; only a host callable, which may keep them, gets a
 	// copy.
@@ -677,7 +698,7 @@ func (ic iterCaller) invoke(f *functionValue, runtime *rt.Frame, args ...any) an
 	if f.host != nil {
 		v, err = f.host(runtime, append([]any(nil), args...))
 	} else {
-		v, err = ic.m.activateSlot(f.fnSlot(ic.m), args, f.captures, runtime, false, ic.depth, nil)
+		v, err = ic.m.activateOwned(f.fnSlot(ic.m), args, f.captures, runtime, false, ic.depth, nil, owned)
 	}
 	if err != nil {
 		panic(iterationFailure{err})
