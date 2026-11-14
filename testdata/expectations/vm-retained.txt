@@ -924,6 +924,7 @@
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Ascending.try_from	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Filled.try_from	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Filled.try_from	ran
+10-generics-and-type-wrappers/generic_refinements_test.nomi:Filled.try_from	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:IntPair.try_from	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:IntPair.unchecked	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Many.head	ran

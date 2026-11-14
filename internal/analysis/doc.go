@@ -816,7 +816,12 @@
 //     (refinementCheckCall, RefinementStep.Check), its nodes at the
 //     literal's line and below-zero columns no token has, and v,
 //     RefinementLiteralName, the literal's value; a file no name of which
-//     reaches the refinement is told to import it;
+//     reaches the refinement is told to import it. Its declaration types
+//     the same call at the first witness type its bounds admit (Int,
+//     String, Float, Bool, Unit), every parameter at it
+//     (recordRefinementRuleCheck, FileAnalysis.RefinementRuleChecks), so
+//     vmhost refuses a rule with effects whether or not a literal of it
+//     is checked;
 //   - `T.try_from(x)`, a `Maybe<T>`, generated for every refinement
 //     (SynthesizeRefinements), which checks each parent's `try_from` in
 //     the order written and then its own rule on the first parent's value, each

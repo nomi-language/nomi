@@ -190,6 +190,79 @@ func (c *checker) refinementCheckCall(node ast.Node, dt *DistinctType, step int)
 	return call
 }
 
+// RefinementRuleCheck is a generic refinement's rule as its declaration
+// checks it for effects (FileAnalysis.RefinementRuleChecks): the call
+// `Name.try_from(v)` at witness type arguments, whose argument is the
+// identifier RefinementLiteralName, of type Arg. Type is the refinement.
+type RefinementRuleCheck struct {
+	Type  *DistinctType
+	Check ast.Node
+	Arg   Type
+}
+
+// ruleWitnesses are the types tried, in order, as every type argument of a
+// generic refinement whose rule its declaration checks for effects: one of
+// them meets most bounds a rule needs (Comparable, Hashable, Display).
+func ruleWitnesses() []Type {
+	return []Type{TypeInt, TypeString, TypeFloat, TypeBool, TypeUnit}
+}
+
+// recordRefinementRuleCheck types, for the generic refinement n, the call
+// `Name.try_from(v)` at the first witness its bounds admit, every parameter
+// at that one type, and records it (FileAnalysis.RefinementRuleChecks).
+// The IR builder lowers the instance it names and vmhost refuses it when
+// it can reach an effect, so a rule is checked whether or not a literal
+// of it is, as a non-generic one is through its `try_from`. The rule's
+// own body does not depend on which instance: only a call through a
+// bound's method does, and a literal checks that at its own type
+// arguments. A refinement whose bounds no witness meets, a type of the
+// program's own, records nothing; nor does one whose call does not check.
+// Its nodes stand at the `when` keyword's line, at columns below every
+// literal check's (refinementCheckCall).
+func (c *checker) recordRefinementRuleCheck(n *ast.TypeDef) {
+	if c.fa == nil || n.Rule == nil || len(n.TypeParams) == 0 || n.RuleLine <= 0 || IsSynthesizedLine(n.RuleLine) {
+		return
+	}
+	dt := refinementOf(c.reg.Lookup(n.Name))
+	if dt == nil || dt.Inner == nil || len(dt.TypeParamDefs) == 0 || refinementOf(RefinementBase(dt)) != nil {
+		return
+	}
+	if strings.HasPrefix(dt.Origin, "std/") {
+		// The IR builder checks the rules of a program's own files only.
+		return
+	}
+	typeSym := c.fa.ModuleScope.Lookup(n.Name)
+	if typeSym == nil {
+		return
+	}
+	line := n.RuleLine
+	for i, witness := range ruleWitnesses() {
+		subs := map[*TypeParam_]Type{}
+		for _, tp := range dt.TypeParamDefs {
+			subs[tp] = witness
+		}
+		arg := Substitute(RefinementBase(dt), subs)
+		at := -(1<<20 + n.RuleCol*64 + i*4)
+		owner := &ast.TypeIdent{Name: n.Name, Line: line, Col: at - 1}
+		value := identExpr(RefinementLiteralName, line, at-3)
+		call := &ast.Call{Func: fieldAccess(owner, "try_from", line, at-2), Args: []ast.Node{value}, Line: line, Col: at}
+		c.fa.References[Pos{Line: line, Col: at - 1}] = typeSym
+		c.fa.References[Pos{Line: line, Col: at - 3}] = &Symbol{Name: RefinementLiteralName, Kind: SymbolBinding, Type: arg, Pos: Pos{Line: line, Col: at - 3}}
+		mark, undeterminedMark := len(c.errors), len(c.undetermined)
+		got := c.checkNode(call)
+		failed := len(c.errors) > mark
+		c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark]
+		if failed || got == nil {
+			continue
+		}
+		if c.fa.RefinementRuleChecks == nil {
+			c.fa.RefinementRuleChecks = map[*ast.TypeDef]*RefinementRuleCheck{}
+		}
+		c.fa.RefinementRuleChecks[n] = &RefinementRuleCheck{Type: dt, Check: call, Arg: arg}
+		return
+	}
+}
+
 // refinementVia answers the refinements strictly between from and its
 // ancestor to, along the first path of parents that reaches it, parents
 // taken in the order they are written.

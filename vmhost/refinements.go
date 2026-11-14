@@ -47,11 +47,18 @@ func (p *Program) checkRefinements(m *vm.Machine) (frontend.Diagnostics, error) 
 	impure := map[string]bool{}
 	for _, rule := range p.res.RefinementRules {
 		f := funcs[rule.TryFrom]
+		if rule.Check != nil {
+			// A generic refinement's rule, at witness type arguments.
+			f = rule.Check
+		}
 		if f == nil || len(m.Unretained([]*ir.Func{f}, nil)) > 0 {
 			continue
 		}
 		if effects := m.Effects(f); len(effects) > 0 {
 			impure[rule.TryFrom] = true
+			if rule.Key != "" {
+				impure[rule.Key] = true
+			}
 			d := frontend.NewDiagnostic(rule.Path, p.sources[rule.Path], rule.Line, rule.Col,
 				fmt.Sprintf("the rule of the refinement %s has effects (%s): a rule is a pure function of the value it checks", rule.Type, strings.Join(effects, "; ")))
 			d.Hints = append(d.Hints, "a rule runs when the program is compiled, on each literal checked as the type; it may call pure functions and read an effect-free `once`, and nothing else")
@@ -60,8 +67,11 @@ func (p *Program) checkRefinements(m *vm.Machine) (frontend.Diagnostics, error) 
 		}
 	}
 	for _, site := range p.res.Refinements {
-		if len(site.Steps) > 0 && site.Steps[len(site.Steps)-1].TryFrom != "" && impure[site.Steps[len(site.Steps)-1].TryFrom] {
-			continue
+		if len(site.Steps) > 0 {
+			last := site.Steps[len(site.Steps)-1]
+			if last.TryFrom != "" && impure[last.TryFrom] || last.Key != "" && impure[last.Key] {
+				continue
+			}
 		}
 		d, failed, err := p.checkRefinement(m, funcs, site)
 		if err != nil {

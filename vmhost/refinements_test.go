@@ -139,6 +139,44 @@ func TestRefinement_ARuleThatCannotBeEvaluated(t *testing.T) {
 	}
 }
 
+// A generic refinement's rule is checked for effects at its declaration,
+// as a non-generic one's is, whether or not any literal of it is checked
+// or its `try_from` called: each is reported once, at its `when`, and a
+// literal of it is not reported again. A pure one is no error.
+func TestRefinement_AGenericRuleWithEffectsIsAnErrorAtItsDeclaration(t *testing.T) {
+	const src = "import std::io\n\n" +
+		"type Loud<T> List<T> when fn xs ->\n    io.print(\"checking\")\n    not Iter.is_empty(xs)\nend\n\n" +
+		"type Sorted<T> List<T> where T: Comparable when fn xs ->\n    io.print(\"sorting\")\n    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\nend\n\n" +
+		"type Filled<K, V> Map<K, V> when fn m ->\n    io.print(\"filling\")\n    Map.size(m) > 0\nend\n\n" +
+		"type Quiet<T> List<T> when fn xs -> not Iter.is_empty(xs)\n\n" +
+		"type Over<T> Quiet<T> when fn xs ->\n    io.print(\"over\")\n    List.length(xs) > 1\nend\n\n"
+	for _, tc := range []struct{ name, body string }{
+		{"no literal or call", "    io.print(\"hi\")\n"},
+		{"a literal of each", "    a: Loud<Int> = [1]\n    b: Over<Int> = [1, 2]\n    io.inspect((a, b))\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, src+"fn main()\n"+tc.body+"end\n")
+			want := []struct {
+				line, col int
+				msg       string
+			}{
+				{3, 22, "the rule of the refinement Loud has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
+				{8, 44, "the rule of the refinement Sorted has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
+				{13, 29, "the rule of the refinement Filled has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
+				{20, 23, "the rule of the refinement Over has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
+			}
+			if len(ds) != len(want) {
+				t.Fatalf("diagnostics = %v, want %d", ds, len(want))
+			}
+			for i, w := range want {
+				if ds[i].Line != w.line || ds[i].Col != w.col || ds[i].Message != w.msg || ds[i].Code != InvalidRefinementCode {
+					t.Errorf("diagnostic %d = %d:%d %q, want %d:%d %q", i, ds[i].Line, ds[i].Col, ds[i].Message, w.line, w.col, w.msg)
+				}
+			}
+		})
+	}
+}
+
 func TestRefinement_TryFromChecksTheChainWhenTheProgramRuns(t *testing.T) {
 	p, err := LoadSource("main", refinementSrc+`fn main()
     io.inspect(Probability.try_from(0.25))

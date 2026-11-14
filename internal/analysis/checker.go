@@ -1609,6 +1609,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.checkNamespaceItems(n.Items)
 		case *ast.TypeDef:
 			c.checkRefinementParents(n)
+			c.recordRefinementRuleCheck(n)
 			c.checkNamespaceItems(n.Items)
 		case *ast.ExternType:
 			c.checkForeignTypeBinding(n)

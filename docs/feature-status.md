@@ -42,8 +42,11 @@ Parts of a shipped feature that are not built. Each line is open work.
   program is compiled only when it writes every field as a literal; one
   that leaves a field to its default is an error naming `try_from`. A
   struct refinement takes no type parameters. A generic refinement's rule
-  is checked for effects only where a literal of it is checked, at that
-  literal's type arguments. `try_from` of a refinement whose parents share an ancestor
+  is checked for effects at its declaration at one witness type (Int,
+  String, Float, Bool or Unit, the first its bounds admit): an effect
+  reached only through a bound's method at another type, and the whole
+  rule of one whose bounds only a program's own type meets, are caught
+  only where a literal of it is checked. `try_from` of a refinement whose parents share an ancestor
   runs that ancestor's rule once for each parent, since a rule is reached
   only through its type's `try_from`.
 

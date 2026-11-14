@@ -57,6 +57,19 @@ type RefinementSiteStep struct {
 	// Via are the names of the refinements between the literal's type and
 	// this one (analysis.RefinementStep.Via), which a diagnostic names.
 	Via []string
+	// Key, for a generic refinement, names its declaration
+	// (genericRefinementKey), so vmhost reports a rule with effects once,
+	// at the declaration, and not again at each literal.
+	Key string
+}
+
+// genericRefinementKey names the declaration of the refinement t, a type
+// of it or the declaration itself: its declaring file and its name.
+func genericRefinementKey(t analysis.Type) string {
+	if dt, ok := t.(*analysis.DistinctType); ok {
+		return dt.Origin + "\x00" + dt.Name
+	}
+	return ""
 }
 
 // RefinementRuleSite is one refinement a user file declares, whose rule
@@ -70,6 +83,14 @@ type RefinementRuleSite struct {
 	Type, Rule string
 	// TryFrom is the linkage name of its `try_from`.
 	TryFrom string
+	// Check, for a generic refinement, whose `try_from` is an instance per
+	// type arguments, is a function of the base's value at witness type
+	// arguments that answers that instance's `try_from` of it
+	// (analysis.RefinementRuleCheck), in place of TryFrom.
+	Check *ir.Func
+	// Key, for a generic refinement, names its declaration
+	// (genericRefinementKey), as the steps of its literals' sites do.
+	Key string
 }
 
 // refinementRules are the refinements this unit's file declares.
@@ -94,6 +115,16 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 			name, rule, line, col = d.Name, d.Rule, d.RuleLine, d.RuleCol
 		}
 		if rule == nil {
+			continue
+		}
+		if td, isType := n.(*ast.TypeDef); isType && len(td.TypeParams) > 0 {
+			rc := fa.RefinementRuleChecks[td]
+			if rc == nil {
+				continue
+			}
+			if check := g.refinementRuleCheckBuild(td, rc); check != nil {
+				out = append(out, RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), Check: check, Key: genericRefinementKey(rc.Type)})
+			}
 			continue
 		}
 		for _, m := range g.nodes {
@@ -193,6 +224,7 @@ func (g *gen) refinementSites() []RefinementSite {
 					Rule:  analysis.RefinementRule(step.Type),
 					Check: check,
 					Via:   via,
+					Key:   genericRefinementKey(step.Type),
 				})
 				continue
 			}
@@ -302,6 +334,35 @@ func (g *gen) refinementCheckBuild(lit, check ast.Node) *ir.Func {
 	cb.bound[analysis.RefinementLiteralName] = val
 	cb.boundK[analysis.RefinementLiteralName] = k
 	res, rk, _, ok := cb.lower(check)
+	if !ok || g.irTypeOf(rk) == nil {
+		return nil
+	}
+	cb.returnKind = rk
+	cb.b.SetTerm(ir.NewReturn(at, res))
+	return f
+}
+
+// refinementRuleCheckBuild is a function of one argument, the base's value
+// at the witness type arguments, that answers the generic refinement td's
+// `try_from` of it (analysis.RefinementRuleCheck); nil when it does not
+// lower. It is never run: vmhost reads what it can reach.
+func (g *gen) refinementRuleCheckBuild(td *ast.TypeDef, rc *analysis.RefinementRuleCheck) *ir.Func {
+	at := g.irNodePos(td)
+	name := fmt.Sprintf("refinement rule of %s", td.Name)
+	f := ir.NewFunc(at, name)
+	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
+	sh.frame = newIRFuncFrame(f)
+	sh.entry = f.NewBlock(at, "entry")
+	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
+		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	cb.openWithScope(true)
+	k := g.project(rc.Arg)
+	if g.irTypeOf(k) == nil {
+		return nil
+	}
+	cb.bound[analysis.RefinementLiteralName] = g.irAddParam(f, ir.NewSymbol("value"), k)
+	cb.boundK[analysis.RefinementLiteralName] = k
+	res, rk, _, ok := cb.lower(rc.Check)
 	if !ok || g.irTypeOf(rk) == nil {
 		return nil
 	}
