@@ -17,8 +17,11 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// Reports whether `number` is the sum of its own digits, each raised to
 /// the power of the number of digits: `153 == 1^3 + 5^3 + 3^3`.
 pub fn is_armstrong(number: Int) -> Bool
-    digits = Int.to_digits(number)
-    width = Iter.count(digits)
+    Some(n) = NonNegativeInt.try_from(number) else return False
+    digits = Int.to_digits(n)
+
+    // A count is never negative.
+    width = NonNegativeInt.try_from(Iter.count(digits))!
 
     total =
         digits

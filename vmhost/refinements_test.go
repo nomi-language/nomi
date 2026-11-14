@@ -12,9 +12,8 @@ import (
 // when the program runs.
 
 const refinementSrc = `import
-    std::float.NonNegativeFloat
+    std::duration.{Duration, PositiveDuration}
     std::io
-    std::int.PositiveInt
 end
 
 type Probability NonNegativeFloat when fn p -> p <= 1.0
@@ -33,6 +32,10 @@ end when fn span -> span.low <= span.high
 type Pair List<Int> when fn xs -> List.length(xs) == 2
 
 type Weights Map<String, Float> when fn m -> Map.size(m) > 0
+
+fn interval(d: PositiveDuration) -> Duration
+    d
+end
 
 fn chance(p: Probability) -> Float
     p * 100.0
@@ -53,13 +56,23 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		{"    io.inspect(chance(-0.5))\n",
 			"-0.5 is not a Probability: Probability refines NonNegativeFloat, and NonNegativeFloat's rule `fn x -> x >= 0.0` is false"},
 		{"    n: PositiveInt = -3\n    io.inspect(n)\n",
-			"-3 is not a PositiveInt: `fn n -> n > 0` is false"},
+			"-3 is not a PositiveInt: PositiveInt refines NonNegativeInt, and NonNegativeInt's rule `fn n -> n >= 0` is false"},
 		{"    h: Half = -0.1\n    io.inspect(h)\n",
 			"-0.1 is not a Half: Half refines Probability, which refines NonNegativeFloat, and NonNegativeFloat's rule `fn x -> x >= 0.0` is false"},
 		{"    h: Half = 0.95\n    io.inspect(h)\n",
 			"0.95 is not a Half: Half refines Capped, and Capped's rule `fn x -> x < 0.9` is false"},
 		{"    h: Half = 0.7\n    io.inspect(h)\n",
 			"0.7 is not a Half: `fn p -> p <= 0.5` is false"},
+		{"    d: NonZeroDecimal = 0.00d\n    io.inspect(d)\n",
+			"0.00d is not a NonZeroDecimal: `fn d -> d != 0d` is false"},
+		{"    d: PositiveDecimal = -1.5d\n    io.inspect(d)\n",
+			"-1.5d is not a PositiveDecimal: PositiveDecimal refines NonNegativeDecimal, and NonNegativeDecimal's rule `fn d -> d >= 0d` is false"},
+		{"    s: NonEmptyString = \"\"\n    io.inspect(s)\n",
+			"\"\" is not a NonEmptyString: `fn s -> s != \"\"` is false"},
+		{"    t: PositiveDuration = Duration\"0s\"\n    io.inspect(t)\n",
+			"Duration\"0s\" is not a PositiveDuration: `fn d -> Duration.as_nanos(d) > 0` is false"},
+		{"    io.inspect(Int.pow(2, -1))\n",
+			"-1 is not a NonNegativeInt: `fn n -> n >= 0` is false"},
 		{"    io.inspect(Port(70000))\n",
 			"70000 is not a Port: `fn port -> port >= 1 and port <= 65535` is false"},
 		{"    io.inspect(Span{low: 5, high: 1})\n",

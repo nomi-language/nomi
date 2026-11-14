@@ -967,6 +967,12 @@
 10-generics-and-type-wrappers/refinements_test.nomi:scale	ran
 10-generics-and-type-wrappers/refinements_test.nomi:serve	ran
 10-generics-and-type-wrappers/refinements_test.nomi:width	ran
+10-generics-and-type-wrappers/std_refinements_test.nomi:Small.try_from	ran
+10-generics-and-type-wrappers/std_refinements_test.nomi:Small.unchecked	ran
+10-generics-and-type-wrappers/std_refinements_test.nomi:divisor	ran
+10-generics-and-type-wrappers/std_refinements_test.nomi:exponent	ran
+10-generics-and-type-wrappers/std_refinements_test.nomi:first_error	ran
+10-generics-and-type-wrappers/std_refinements_test.nomi:literal Duration"1m30s" at 81:31 failure	ran
 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi:Request.inspect	ran
 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi:Route.inspect	ran
 10-generics-and-type-wrappers/type_argument_conversion/routes.nomi:serve	ran
@@ -2089,6 +2095,8 @@
 16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T03:00:00-05:00[America/New_York]" at 177:12 failure	ran
 16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-02T01:30:00-05:00[America/New_York]" at 160:12 failure	ran
 16-concurrency/jobs/schedules_test.nomi:literal DateTime"2028-02-29T00:00:00Z[UTC]" at 201:42 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal Duration"1h" at 45:30 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal Duration"1m" at 253:51 failure	ran
 16-concurrency/jobs/schedules_test.nomi:new_york	ran
 16-concurrency/jobs/schedules_test.nomi:nine	ran
 16-concurrency/jobs/schedules_test.nomi:stepped	ran
@@ -4904,6 +4912,8 @@ std/jobs.nomi:jump	ran
 std/jobs.nomi:key_of	ran
 std/jobs.nomi:latest_tick	ran
 std/jobs.nomi:latest_within	ran
+std/jobs.nomi:literal Duration"15m" at 401:41 failure	ran
+std/jobs.nomi:literal Duration"1h" at 1418:37 failure	ran
 std/jobs.nomi:minute_field	ran
 std/jobs.nomi:month_field	ran
 std/jobs.nomi:next_day	ran
@@ -4913,7 +4923,6 @@ std/jobs.nomi:next_month	ran
 std/jobs.nomi:next_wall	ran
 std/jobs.nomi:offset_at	ran
 std/jobs.nomi:pieces	ran
-std/jobs.nomi:positive	ran
 std/jobs.nomi:renew_until	ran
 std/jobs.nomi:renewing	ran
 std/jobs.nomi:report	ran

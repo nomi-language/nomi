@@ -234,6 +234,9 @@ var toTypes = []toType{
 	{name: "string distinct", decls: "type Name String", typ: "Name", expr: `Name("a")`, want: `Name("a")`},
 	{name: "refinement", decls: "type Port Int when fn p -> p >= 1", typ: "Port", expr: "Port(3)", want: "3", shown: "3", core: true},
 	{name: "refinement chain", decls: "type NonNeg Float when fn x -> x >= 0.0\n\ntype Pos NonNeg when fn x -> x > 0.0", typ: "Pos", expr: "Pos(2.5)", want: "2.5", shown: "2.5"},
+	{name: "refinement of two parents", decls: "type NonNeg Int when fn n -> n >= 0\n\ntype NonZ Int when fn n -> n != 0\n\ntype Pos NonNeg and NonZ when fn n -> n > 0", typ: "Pos", expr: "Pos(3)", want: "3", shown: "3"},
+	{name: "decimal refinement", typ: "PositiveDecimal", expr: "PositiveDecimal(2.25d)", want: "2.25d", shown: "2.25"},
+	{name: "duration refinement", imports: []string{"std::duration.Duration", "std::duration.PositiveDuration"}, typ: "PositiveDuration", expr: `PositiveDuration(Duration"2s")`, want: "2s", shown: "2s"},
 	{name: "string refinement", decls: "type Tag String when fn s -> String.length(s) > 0", typ: "Tag", expr: `Tag("a")`, want: `"a"`, shown: "a"},
 	{name: "struct refinement", decls: "struct Span\n    low: Int\n    high: Int\nend when fn s -> s.low <= s.high", typ: "Span", expr: "Span{low: 1, high: 2}", want: "Span{low: 1, high: 2}"},
 	// A refinement of a collection is its base at run time: the value

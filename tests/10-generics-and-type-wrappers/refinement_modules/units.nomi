@@ -1,5 +1,3 @@
-import std::float.NonNegativeFloat
-
 /// A length in meters, never negative.
 pub type Meters NonNegativeFloat when fn m -> m < 1.0e7
 

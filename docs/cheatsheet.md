@@ -183,13 +183,13 @@ test result: ok. 1 passed, 0 failed
   `derive Interface for Type` declarations.
 - `type UserId Int` is a distinct type: `UserId(5)` builds one, and the pattern
   `UserId(n)` opens it.
-- `type Port Int when fn p -> p >= 1` is an Int refinement. A literal
-  Port is checked when compiling; another Int needs
-  `Port.try_from(n)`: `Maybe<Port>`.
+- `type Port Int when fn p -> p >= 1` refines Int. A literal Port is
+  checked when compiling; another Int needs `Port.try_from(n)`, a Maybe.
+  Parents join with `and`: `PositiveInt` is `NonNegativeInt and NonZeroInt`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
-  expected, a `Result<Memory, E>` where a `Result<Store, E>` is, and a
-  `Box<Int>` where a `Box<Display>` is when Box's fields only hold its `T`.
+  expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields
+  only hold its `T`.
   A function's parameter converts the other way, and a parameter a type
   both holds and takes compares exactly. Where nothing says which way values
   flow (`a + b`, two branches, two list elements), their types must be one;

@@ -394,8 +394,6 @@ Spec: [Distinct Types](/spec/types/#distinct-types),
 ## Refinement types
 
 ```nomi-run
-import std::float.{NonNegativeFloat, PositiveFloat}
-
 type Port Int when fn p -> p >= 1 and p <= 65535
 
 fn serve(port: Port) -> String
@@ -414,26 +412,27 @@ fn main()
     dbg Port.try_from(base + 80)
     dbg Port.try_from(base * 10)
 
-    // A PositiveFloat is a NonNegativeFloat, which is a Float.
+    // A PositiveFloat is a NonNegativeFloat and a NonZeroFloat.
     half: PositiveFloat = 0.5
     dbg scale(10.0, half)
     dbg Float.floor(half)
 end
 ```
 <!-- expect
-dbg line 14: serve(8080) = "listening on 8080"
-dbg line 18: Port.try_from(base + 80) = Some(8080)
-dbg line 19: Port.try_from(base * 10) = None
-dbg line 23: scale(10.0, half) = 5.0
-dbg line 24: Float.floor(half) = 0.0
+dbg line 12: serve(8080) = "listening on 8080"
+dbg line 16: Port.try_from(base + 80) = Some(8080)
+dbg line 17: Port.try_from(base * 10) = None
+dbg line 21: scale(10.0, half) = 5.0
+dbg line 22: Float.floor(half) = 0.0
 -->
 
 A `when` rule makes a distinct type a refinement: a `Port` is an `Int` the
 rule holds for. Unlike `Id`, a `Port` is still an `Int`, stored and used as
 one, so `serve` can interpolate it and a `Port` passes wherever an `Int` is
-expected. A chain converts the same way upward: std's `PositiveFloat`
-refines `NonNegativeFloat`, which refines `Float`, so `half` goes to `scale`
-and to `Float.floor` as it is. Nothing converts down or sideways.
+expected. A refinement may refine other refinements, several joined by
+`and`: the prelude's `PositiveFloat` is `NonNegativeFloat and NonZeroFloat`
+over `Float`, so `half` goes to `scale` and to `Float.floor` as it is.
+Nothing converts down or sideways.
 
 A literal where a `Port` is expected, as in `serve(8080)`, is checked while
 the program compiles, so a bad one never runs:
@@ -455,8 +454,10 @@ main.nomi:8:15: help: a literal is checked when the program is compiled; a value
 -->
 
 Any other `Int` becomes a `Port` through `Port.try_from`, which runs the rule
-and returns a `Maybe<Port>`. std also has `NonZeroInt` and `PositiveInt` in
-`std::int`.
+and returns a `Maybe<Port>`. The prelude also has `NonZeroInt`,
+`NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts, and
+`NonEmptyString`, and std functions take them where a value would trap:
+`Int.pow`'s exponent is a `NonNegativeInt`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>

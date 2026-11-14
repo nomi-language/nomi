@@ -234,8 +234,9 @@ func IntBitLength(n Int) int64 {
 // one faults with a reason rather than running out of memory.
 const maxShift = 1 << 34
 
-// IntPow is `Int.pow`: n multiplied by itself exp times, exact. A negative
-// exponent traps, since its answer is a fraction.
+// IntPow is `Int.pow`: n multiplied by itself exp times, exact. exp is a
+// NonNegativeInt in Nomi; a negative one, which only rt's own callers could
+// pass, faults, since its answer is a fraction.
 func IntPow(n, exp Int) Int {
 	if exp.Sign() < 0 {
 		Trap(fmt.Sprintf("Int.pow: negative exponent %s: the power is a fraction, which Float.pow gives", exp))
@@ -290,7 +291,8 @@ func powSmall(n, exp int64) (int64, bool) {
 	return result, uint64(result) != BigWord
 }
 
-// IntSqrt is `Int.sqrt`: the greatest r with r*r <= n. A negative n traps.
+// IntSqrt is `Int.sqrt`: the greatest r with r*r <= n. n is a NonNegativeInt
+// in Nomi; a negative one faults.
 // The float square root is within one of the answer for an int64, and the
 // corrections compare in uint64, where the square of every candidate fits.
 func IntSqrt(n Int) Int {
@@ -329,7 +331,8 @@ func IntLcm(a, b Int) Int {
 }
 
 // IntToDigits is `Int.to_digits`: n's digits in base, most significant
-// first, and [0] for 0. A base below 2 and a negative n trap.
+// first, and [0] for 0. n is a NonNegativeInt and base a Radix in Nomi; a
+// negative n or a base below 2 faults.
 func IntToDigits(n, base Int) *List[Int] {
 	if IntCompare(base.Value(), int64(2)) < 0 {
 		Trap(fmt.Sprintf("Int.to_digits: base %s is less than 2", base))
@@ -361,7 +364,7 @@ func IntToDigits(n, base Int) *List[Int] {
 
 // IntFromDigits is `Int.from_digits`: the Int whose digits in base, most
 // significant first, are digits; Some(0) for none. None when a digit is
-// outside 0 to base - 1. A base below 2 traps.
+// outside 0 to base - 1. base is a Radix in Nomi; one below 2 faults.
 func IntFromDigits(digits *List[Int], base Int) Maybe[Int] {
 	if IntCompare(base.Value(), int64(2)) < 0 {
 		Trap(fmt.Sprintf("Int.from_digits: base %s is less than 2", base))

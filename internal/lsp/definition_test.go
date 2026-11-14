@@ -117,7 +117,7 @@ func TestFindDefinition_AttachedAssertBareOperatorImplResolvesByArgs(t *testing.
   fn divide(lhs: self, rhs: Rhs) -> Out
 end
 
-pub opaque type NonZeroInt Int
+pub opaque type NonZeroCount Int
 
 impl Divide<Int, Int> for Int
   fn divide(lhs: Int, rhs: Int) -> Int
@@ -125,11 +125,11 @@ impl Divide<Int, Int> for Int
   end
 end
 
-impl Divide<NonZeroInt, Int> for Int
-  //! nz = NonZeroInt(3)
+impl Divide<NonZeroCount, Int> for Int
+  //! nz = NonZeroCount(3)
   //! assert ▮divide(10, nz) == 10
   //
-  fn divide(lhs: Int, rhs: NonZeroInt) -> Int
+  fn divide(lhs: Int, rhs: NonZeroCount) -> Int
     10
   end
 end
@@ -141,7 +141,7 @@ end
 
 	loc := mustDefinitionLocation(t, s, uri, pos)
 	if loc.Range.Start.Line != 16 || loc.Range.Start.Character != 5 {
-		t.Fatalf("expected definition at NonZeroInt impl line 16 char 5, got LSP line %d char %d", loc.Range.Start.Line, loc.Range.Start.Character)
+		t.Fatalf("expected definition at NonZeroCount impl line 16 char 5, got LSP line %d char %d", loc.Range.Start.Line, loc.Range.Start.Character)
 	}
 }
 

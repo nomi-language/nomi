@@ -1962,8 +1962,12 @@ pub fn listen(port: Port) -> String
 end
 ```
 
-Std's `equal_within` takes a `NonNegativeFloat` tolerance and
-`Money.split` a `PositiveInt` count this way. Keep `opaque` for a rule
+Std's `equal_within` takes a `NonNegativeFloat` tolerance, `Int.pow` a
+`NonNegativeInt` exponent and `Money.split` a `PositiveInt` count this
+way. Reach for the prelude's refinements (`NonNegativeInt`,
+`PositiveFloat`, `NonEmptyString` and the rest) before declaring one, and
+name a refinement's existing parents with `and` rather than repeating their
+rules. Keep `opaque` for a rule
 over a representation callers should not see, or one a single value
 cannot be tested for alone.
 

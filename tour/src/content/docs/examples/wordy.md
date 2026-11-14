@@ -13,8 +13,6 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 // FILE: wordy.nomi
 //# Parses and evaluates simple math word problems.
 
-import std::int.NonZeroInt
-
 /// Why a question has no answer.
 pub enum Error
     UnknownOperation

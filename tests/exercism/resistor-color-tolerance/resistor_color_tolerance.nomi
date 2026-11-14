@@ -101,7 +101,7 @@ fn in_largest_unit(ohms: Int) -> (Decimal, Magnitude)
     (Int.to_decimal(ohms) / Int.to_decimal(size), unit)
 end
 
-fn digit(color: Color) -> Maybe<Int>
+fn digit(color: Color) -> Maybe<NonNegativeInt>
     case color
         .Black           -> Some(0)
         .Brown           -> Some(1)

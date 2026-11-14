@@ -1,8 +1,4 @@
-import
-    std::compiler
-    std::float.{NonNegativeFloat, PositiveFloat}
-    std::int.{NonZeroInt, PositiveInt}
-end
+import std::compiler
 
 type Port Int when fn port -> port >= 1 and port <= 65535
 

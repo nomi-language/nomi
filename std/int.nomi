@@ -29,7 +29,8 @@ import
 end
 
 //# Operations on `Int`, the one integer type, exact at any size: the
-//# refinements `NonZeroInt` and `PositiveInt`, by which division cannot trap, floored
+//# refinements `NonZeroInt`, `NonNegativeInt` and `PositiveInt` (in the
+//# prelude) and `Radix`, by which division, powers and digits cannot trap, floored
 //# division and modulo, powers, integer square roots, `gcd`/`lcm`, digits in
 //# a base, conversion to `Float` and `Decimal`, 64-bit modular arithmetic,
 //# and bit operations. The arithmetic, `Display`/`Debug`/`Equatable`/`Hashable`/`Comparable`
@@ -250,27 +251,28 @@ impl Int
     end
 
     /// `n` multiplied by itself `exp` times, exact; `Int.pow(n, 0)` is `1`
-    /// for every `n`, `0` included. A negative `exp` traps: its result is a
-    /// fraction, which is `Float.pow`'s.
+    /// for every `n`, `0` included. `exp` is a `NonNegativeInt`, since a
+    /// negative exponent's result is a fraction, which is `Float.pow`'s; an
+    /// exponent computed at run time goes through `NonNegativeInt.try_from`.
     //! assert Int.pow(2, 10) == 1024
     //! assert Int.pow(-3, 3) == -27
     //! assert Int.pow(0, 0) == 1
     //! assert Int.pow(2, 100) == 1_267_650_600_228_229_401_496_703_205_376
     //! assert Int.pow(-2, 63) == -9_223_372_036_854_775_808
     //
-    pub host fn pow(n: Int, exp: Int) -> Int
+    pub host fn pow(n: Int, exp: NonNegativeInt) -> Int
 
     /// The integer square root of `n`: the greatest Int whose square is at
-    /// most `n`, so the root rounded down. A negative `n` traps, as a
-    /// negative `exp` does in `Int.pow`; check the sign first when it comes
-    /// from data.
+    /// most `n`, so the root rounded down. `n` is a `NonNegativeInt`, whose
+    /// root is an Int; a value from data goes through
+    /// `NonNegativeInt.try_from`.
     //! assert Int.sqrt(16) == 4
     //! assert Int.sqrt(15) == 3
     //! assert Int.sqrt(0) == 0
     //! assert Int.sqrt(9_223_372_036_854_775_807) == 3_037_000_499
-    //! assert Int.sqrt(Int.pow(10, 40) + 1) == Int.pow(10, 20)
+    //! assert Int.sqrt(NonNegativeInt.try_from(Int.pow(10, 40) + 1)!) == Int.pow(10, 20)
     //
-    pub host fn sqrt(n: Int) -> Int
+    pub host fn sqrt(n: NonNegativeInt) -> Int
 
     /// The greatest common divisor of `a` and `b`: the largest Int that
     /// divides both, never negative whatever their signs. `Int.gcd(n, 0)` is
@@ -292,22 +294,23 @@ impl Int
     pub host fn lcm(a: Int, b: Int) -> Int
 
     /// The digits of `n` in `base`, most significant first: `[1, 2, 3]` for
-    /// `123`, and `[0]` for `0`. The digits are of a non-negative Int, so a
-    /// negative `n` traps; `Int.abs` it first when its sign does not
-    /// matter. A `base` below 2 traps. `Int.from_digits` reads them back.
+    /// `123`, and `[0]` for `0`. The digits are of a `NonNegativeInt`;
+    /// `Int.abs` a value first when its sign does not matter. `base` is a
+    /// `Radix`, 2 or more. `Int.from_digits` reads them back.
     //! assert Int.to_digits(123) == [1, 2, 3]
     //! assert Int.to_digits(0) == [0]
     //! assert Int.to_digits(10, 2) == [1, 0, 1, 0]
     //! assert Int.to_digits(255, 16) == [15, 15]
-    //! assert Int.to_digits(Int.pow(2, 64), 16) == [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    //! assert Int.to_digits(18_446_744_073_709_551_616, 65_536) == [1, 0, 0, 0, 0]
     //
-    pub fn to_digits(n: Int, base: Int = 10) -> List<Int>
+    pub fn to_digits(n: NonNegativeInt, base: Radix = 10) -> List<Int>
         int_to_digits(n, base)
     end
 
     /// The Int whose digits in `base`, most significant first, are `digits`,
     /// as `Int.to_digits` writes them, and `Some(0)` for no digits. `None`
-    /// when a digit is outside `0` to `base - 1`. A `base` below 2 traps.
+    /// when a digit is outside `0` to `base - 1`. `base` is a `Radix`, 2 or
+    /// more.
     //! assert Int.from_digits([1, 2, 3]) == Some(123)
     //! assert Int.from_digits([1, 0, 1, 0], 2) == Some(10)
     //! assert Int.from_digits([]) == Some(0)
@@ -317,7 +320,7 @@ impl Int
     //! assert Int.from_digits([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9])
     //!     == Some(99_999_999_999_999_999_999)
     //
-    pub fn from_digits(digits: List<Int>, base: Int = 10) -> Maybe<Int>
+    pub fn from_digits(digits: List<Int>, base: Radix = 10) -> Maybe<Int>
         int_from_digits(digits, base)
     end
 
@@ -572,7 +575,7 @@ end
 /// An Int that is not zero, so dividing by one cannot trap. A literal is
 /// checked when the program is compiled; `NonZeroInt.try_from(n)` checks a
 /// value at run time. A NonZeroInt is an Int, and passes wherever one is
-/// expected.
+/// expected. It is in the prelude.
 //! d: NonZeroInt = 4
 //! assert 12 / d == 3
 //! assert NonZeroInt.try_from(5) == Some(5)
@@ -580,10 +583,32 @@ end
 //
 pub type NonZeroInt Int when fn n -> n != 0
 
-/// An Int greater than zero. It refines `NonZeroInt`, so a PositiveInt
-/// passes wherever a NonZeroInt or an Int is expected.
+/// An Int that is zero or more: a count, an index, an exponent. A literal is
+/// checked when the program is compiled; `NonNegativeInt.try_from(n)` checks
+/// a value at run time. It is in the prelude.
+//! e: NonNegativeInt = 3
+//! assert Int.pow(2, e) == 8
+//! assert NonNegativeInt.try_from(0) == Some(0)
+//! assert NonNegativeInt.try_from(-1) == None
+//
+pub type NonNegativeInt Int when fn n -> n >= 0
+
+/// An Int greater than zero. It refines both `NonNegativeInt` and
+/// `NonZeroInt`, so a PositiveInt passes wherever either, or an Int, is
+/// expected. It is in the prelude.
+//! p: PositiveInt = 4
+//! nz: NonZeroInt = p
+//! assert 12 / nz == 3
 //! assert PositiveInt.try_from(5) == Some(5)
 //! assert PositiveInt.try_from(-3) == None
 //! assert PositiveInt.try_from(0) == None
 //
-pub type PositiveInt NonZeroInt when fn n -> n > 0
+pub type PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
+
+/// A base to write digits in: an Int of 2 or more, which `Int.to_digits`
+/// and `Int.from_digits` take. A literal is checked when the program is
+/// compiled; `Radix.try_from(b)` checks a value at run time.
+//! assert Int.to_digits(5, 2) == [1, 0, 1]
+//! assert Radix.try_from(1) == None
+//
+pub type Radix Int when fn b -> b >= 2

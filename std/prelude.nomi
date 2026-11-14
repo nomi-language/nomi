@@ -21,14 +21,14 @@ pub import
     // Ordering's variants are intentionally not preluded; use `Ordering.Less` or
     // `.Less`.
     debug.Debug
-    decimal.Decimal
+    decimal.{Decimal, NonNegativeDecimal, NonZeroDecimal, PositiveDecimal}
     discrete.Discrete
     display.Display
     divide.Divide
     equatable.Equatable
-    float.Float
+    float.{Float, NonNegativeFloat, NonZeroFloat, PositiveFloat}
     hashable.Hashable
-    int.Int
+    int.{Int, NonNegativeInt, NonZeroInt, PositiveInt}
     iter.Iter
     lists.List
     locale.Locale
@@ -46,7 +46,7 @@ pub import
     sets.Set
     startup.Startup
     steppable.Steppable
-    strings.String
+    strings.{NonEmptyString, String}
     structs.{Distinct, Struct}
     subtract.Subtract
     summable.Summable

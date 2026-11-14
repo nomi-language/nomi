@@ -6896,7 +6896,7 @@ H 0705ac138e952a20316e87e75e86af891f0a2b829d9db6e0f1f3aabcc5937341
 T mine(1)
 T mine(2)
 T
-C internal/irbuild/testdata/std_maybe_boundary.nomi@234e26311d098e07
+C internal/irbuild/testdata/std_maybe_boundary.nomi@cf6ee2fac33eb115
 E 0
 N 0
 H 125f27e8deb6802e3ee7d3acbb94b34cd3885423634c516d0e83fdebb9bf6e92
@@ -6954,7 +6954,7 @@ T items:2
 T named:1
 T empty
 T
-C internal/irbuild/testdata/stdkey_overloads.nomi@e7f8529ff4c8a2e7
+C internal/irbuild/testdata/stdkey_overloads.nomi@1733faa36d2f9ed9
 E 0
 N 0
 H 57b62b41730cc01c3a84ed271038223d23e7fae579b65f50741732aa6d7a4f09
@@ -7005,6 +7005,14 @@ T inspect float: 2.5
 T hash zero: 0
 T hash int: 7
 T
+C internal/irbuild/testdata/stdlib_trap_clamp.nomi@2b7243a074648aad
+E 1
+N 0
+H 71587b854d70208421337e078120977baf1a9d2e53896026697ac3c875c0dc09
+T before
+T --- stderr ---
+T line 9: Comparable.clamp: low 2.0 is greater than high 1.0
+T
 C internal/irbuild/testdata/stdlib_trap_deep.nomi@1de068afbfeb0ed5
 E 1
 N 0
@@ -7012,14 +7020,6 @@ H d98ee471e16db8574b76e25d63c823b0086261a86621cbdd6d8ba2aa2f583270
 T before
 T --- stderr ---
 T line 15: Duration out of range: 9223372036854775808 nanoseconds is more than a Duration holds, about 292 years either way
-T
-C internal/irbuild/testdata/stdlib_trap_digits.nomi@0fc97d04111a6b7f
-E 1
-N 0
-H 11ed751f517ddcb28b409d457a35c51236969a5e937165f33e83178e57b6f4f6
-T before
-T --- stderr ---
-T line 9: Int.to_digits: negative number -5
 T
 C internal/irbuild/testdata/stdlib_trap_lambda.nomi@26e25cd9ce7cae03
 E 1
@@ -9231,7 +9231,7 @@ T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments
 T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments project through bounds
 T test result: ok. 2 passed, 0 failed
 T
-C tests/12-derives-and-standard-interfaces/add_test.nomi@ac7fe93185d17767
+C tests/12-derives-and-standard-interfaces/add_test.nomi@0dc89492fb284771
 E 0
 N 0
 H 38c4a41ef62e680068ef18d3f599594fa603c6db4667e425f53afe007bb0f1c0

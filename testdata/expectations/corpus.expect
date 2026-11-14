@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 749
-declared-cases 4163
+records 750
+declared-cases 4169
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2019,6 +2019,18 @@ T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: destruc
 T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: a literal pattern matches a refined value
 T ok <root>/tests/10-generics-and-type-wrappers/refinements_test.nomi :: the checker rejects a value no rule vouched for
 T test result: ok. 11 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/std_refinements_test.nomi
+E 0
+N 6
+H f90ca98de518bb3525b0e84f23f8a25530f55c27d1675a6f5a948a17d8790ae7
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: the prelude's numeric refinements take literals
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a PositiveInt passes as a NonNegativeInt, a NonZeroInt and an Int
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: try_from checks each parent's rule and its own
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: the converted functions take refined arguments
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a PositiveDuration takes a typed literal
+T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a computed value goes through try_from
+T test result: ok. 6 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/turbofish_test.nomi
 E 0

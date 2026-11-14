@@ -2090,7 +2090,8 @@ its rule only constrains how values are built.
 A value enters a refinement three ways:
 
 - A literal of the base (a number, a negated number, a string with no
-  `${...}`, `True` or `False`) where a refinement is expected (an
+  `${...}`, `True` or `False`, or a typed literal with no `${...}` such as
+  `Duration"15m"`) where a refinement is expected (an
   annotation, a parameter, a field, a result, a collection element, an
   argument of a generic call such as `Some(22)` as a `Maybe<Port>`), or as
   the argument of its call form, `Port(8080)`, is that refinement. A
@@ -2141,6 +2142,15 @@ that is no literal or a spread (`[1, n]` as a `Pair`) are errors naming
 refinement named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a refinement and has no constructor function: its call form `Port(...)` takes only a literal ```.
 The names `try_from` and `unchecked` are the refinement's: an inherent
 block that declares either is an error.
+
+The prelude holds refinements of the numeric types and of String:
+`NonZeroInt`, `NonNegativeInt` and `PositiveInt` (`NonNegativeInt and
+NonZeroInt`); `NonZeroFloat` (neither zero nor NaN), `NonNegativeFloat` and
+`PositiveFloat`; `NonZeroDecimal`, `NonNegativeDecimal` and
+`PositiveDecimal`; and `NonEmptyString`. A std function whose argument
+would otherwise trap takes one: `Int.pow`'s exponent is a `NonNegativeInt`,
+so `Int.pow(2, -1)` is
+``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``.
 
 Destructuring reads a refinement's parent, its first when it has
 several, as it reads a distinct type's inner value: `Positive(x) = p`
