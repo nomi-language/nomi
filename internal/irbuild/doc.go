@@ -442,6 +442,16 @@
 // function reads it. A site the file's lowering puts in a std instance or
 // in a file read with its bodies is a miss.
 //
+// So are each file's refinement literals and declared rules
+// ([KeptRefinement], KeptUnit.Rules): a literal's value and the
+// `try_from` of each step of its chain by linkage name, and a struct
+// refinement literal's Build, the function that makes the record of its
+// fields, in an object of its own (KeptUnit.Builds). A lowering of one
+// file answers every unit's, the kept units' decoded and the file's from
+// its new lowering, so vmhost evaluates each rule again over the linked
+// modules: an edit of a rule, or of a function a rule calls, can break a
+// literal in a file that was not lowered again.
+//
 // A body that renders values held as an interface through Debug
 // (existentialDebugImpls: a derived Debug over a `List<Display>` field)
 // builds a Render that names the Debug impl of every type any file of the
