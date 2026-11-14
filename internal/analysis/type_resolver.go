@@ -237,6 +237,17 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		// The parameter of a refinement's generated `try_from` and
 		// `unchecked` (refinement_synthesis.go).
 		named := reg.Lookup(n.Refinement)
+		if len(n.Params) > 0 {
+			args := make([]Type, len(n.Params))
+			for i, p := range n.Params {
+				a, err := resolveTypeExpr(p, reg, typeParams, fa, declared)
+				if err != nil {
+					return nil, err
+				}
+				args[i] = a
+			}
+			named = instantiateNominal(named, args)
+		}
 		if base := refinementBaseOf(named); base != nil {
 			return base, nil
 		}

@@ -4831,10 +4831,11 @@ func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 	}
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && n.TypeName == nil && c.buildsDistinct(dt) {
 		if mt, ok := resolveTypeVar(literalInnerOf(dt)).(*MapType); ok {
-			if ty := c.checkMapLitAs(n, mt); ty == nil {
+			ty := c.checkMapLitAs(n, mt)
+			if ty == nil {
 				return nil
 			}
-			return dt
+			return c.distinctLiteralType(dt, mt, ty)
 		}
 	}
 	// Annotated map literal — push expected K/V down to each entry so
@@ -10115,8 +10116,15 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 		return true
 	}
 	if dt := refinementOf(argTy); dt != nil && dt.Inner != nil {
-		// A refinement's value is its parent's (refinement.go).
-		return c.argMatchesParam(dt.Inner, paramTy, recPos, recKind)
+		// A refinement's value is its parent's (refinement.go), and a
+		// generic one's type arguments convert as its parents' do
+		// (`NonEmptyList<Circle>` to `NonEmptyList<Shape>`, below).
+		if c.argMatchesParam(DistinctInner(dt), paramTy, recPos, recKind) {
+			return true
+		}
+		if len(dt.TypeArgs) == 0 {
+			return false
+		}
 	}
 	// A function value enters a function-typed position when its type is
 	// assignable to the position's: contravariant parameters, covariant result
@@ -12136,7 +12144,7 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	}
 	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
 		// A refinement has its parent's impls (refinement.go).
-		return typeImplementsInterface(c, dt.Inner, iface, recPos, recKind)
+		return typeImplementsInterface(c, DistinctInner(dt), iface, recPos, recKind)
 	}
 	if c != nil && !c.closing && containsTypeVar(concrete) {
 		c.openBounds = append(c.openBounds, openBound{t: concrete, meets: func(closed Type) bool {
@@ -20405,7 +20413,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 	}
 	if dt := refinementOf(valTy); dt != nil && dt.Inner != nil {
 		// A refinement has its parent's impls (refinement.go).
-		return c.typeImplementsInterface(dt.Inner, ifaceName, recPos, recKind)
+		return c.typeImplementsInterface(DistinctInner(dt), ifaceName, recPos, recKind)
 	}
 	// Universal default Debug — satisfied by every type (see the free
 	// function typeImplementsInterface above and the design doc). No
@@ -20501,7 +20509,7 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 	resolved := resolveTypeVar(t)
 	if dt := refinementOf(resolved); dt != nil && dt.Inner != nil {
 		// A refinement's demand is its base's (refinement.go).
-		c.recordConformanceRecording(dt.Inner, ifaceName, rec)
+		c.recordConformanceRecording(DistinctInner(dt), ifaceName, rec)
 		return
 	}
 	switch r := resolved.(type) {

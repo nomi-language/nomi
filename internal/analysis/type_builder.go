@@ -1502,7 +1502,7 @@ func findVariant(et *EnumType, name string) *VariantDef {
 }
 
 func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeError {
-	tp, errs := buildSemanticTypeParamsWithWhere(fa, reg, n.Name, n.TypeParams, nil, fmt.Sprintf("type '%s'", n.Name))
+	tp, errs := buildSemanticTypeParamsWithWhere(fa, reg, n.Name, n.TypeParams, n.WhereClauses, fmt.Sprintf("type '%s'", n.Name))
 	// Position-based lookup handles nested decls (not in module scope).
 	sym := fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
 	if sym == nil {

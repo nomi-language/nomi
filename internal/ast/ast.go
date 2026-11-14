@@ -325,8 +325,12 @@ type RefinementBaseType struct {
 	SpanCarrier
 	// Refinement is the refinement's name in its declaring file.
 	Refinement string
-	Line       int
-	Col        int
+	// Params are a generic refinement's type arguments, the generated
+	// function's own type parameters: the base of `NonEmptyList<T>`.
+	// Empty for a refinement that is not generic.
+	Params []TypeExpr
+	Line   int
+	Col    int
 }
 
 func (*RefinementBaseType) NodeType() string     { return "RefinementBaseType" }
@@ -1639,6 +1643,10 @@ type TypeDef struct {
 	// ...` holds NonZeroInt here (spec §4 *Refinement types*). Empty for a
 	// refinement of one parent and for every other distinct type.
 	MoreParents []TypeExpr
+	// WhereClauses bounds the type parameters, written after the inner
+	// type and its parents: `type Sorted<T> List<T> where T: Comparable
+	// when ...`. Empty when the declaration writes none.
+	WhereClauses []WhereConstraint
 	// Rule is the refinement rule after `when`: a function from the inner
 	// type to Bool that every value of the type satisfies, a lambda or a
 	// function's name (spec §4 *Refinement types*). A TypeDef with a Rule

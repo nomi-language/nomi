@@ -33,6 +33,12 @@ type Pair List<Int> when fn xs -> List.length(xs) == 2
 
 type Weights Map<String, Float> when fn m -> Map.size(m) > 0
 
+type Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
+
+type Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+
+type Run<T> Many<T> and Ascending<T> where T: Comparable when fn xs -> List.length(xs) <= 3
+
 fn interval(d: PositiveDuration) -> Duration
     d
 end
@@ -85,6 +91,16 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 			"this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false"},
 		{"    w: Maybe<Weights> = Some({})\n    io.inspect(w)\n",
 			"this Weights literal breaks its rule: `fn m -> Map.size(m) > 0` is false"},
+		{"    m: Many<String> = []\n    io.inspect(m)\n",
+			"this Many<String> literal breaks its rule: `fn xs -> not Iter.is_empty(xs)` is false"},
+		{"    a: Ascending<Int> = [2, 1]\n    io.inspect(a)\n",
+			"this Ascending<Int> literal breaks its rule: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)` is false"},
+		{"    r: Run<Int> = [3, 1]\n    io.inspect(r)\n",
+			"this Run<Int> literal breaks the rule of Ascending<Int>, which it refines: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)` is false"},
+		{"    r: Run<Int> = [1, 2, 3, 4]\n    io.inspect(r)\n",
+			"this Run<Int> literal breaks its rule: `fn xs -> List.length(xs) <= 3` is false"},
+		{"    ms: List<Many<PositiveInt>> = [[1], [0]]\n    io.inspect(ms)\n",
+			"0 is not a PositiveInt: PositiveInt refines NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 		{"    c = Port.try_from(1) == None\n    n: NonNegativeInt = if c then 1 else -1\n    io.inspect(n)\n",
 			"-1 is not a NonNegativeInt: `fn n -> n >= 0` is false"},
 	} {

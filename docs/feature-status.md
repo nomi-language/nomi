@@ -41,8 +41,13 @@ Parts of a shipped feature that are not built. Each line is open work.
 - **Refinement types.** A struct refinement's literal is checked when the
   program is compiled only when it writes every field as a literal; one
   that leaves a field to its default is an error naming `try_from`. A
-  refinement takes no type parameters (`type NonEmpty<T> List<T> when ...`
-  is an error). `try_from` of a refinement whose parents share an ancestor
+  struct refinement takes no type parameters. A generic refinement's rule
+  is checked for effects only where a literal of it is checked, at that
+  literal's type arguments. A refinement as the type argument of a generic
+  distinct type at a contravariant position converts as at a covariant one
+  (with `type Takers<T> List<(T) -> Int>`, a `Takers<NonNegativeInt>`
+  passes as a `Takers<Int>`), a defect of generic distinct types the
+  refinement inherits. `try_from` of a refinement whose parents share an ancestor
   runs that ancestor's rule once for each parent, since a rule is reached
   only through its type's `try_from`.
 

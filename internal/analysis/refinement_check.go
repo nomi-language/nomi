@@ -31,6 +31,13 @@ type RefinedLiteral struct {
 type RefinementStep struct {
 	Type    Type
 	TryFrom ast.Node
+	// Check is set for a generic refinement, whose `try_from` is
+	// instantiated per type arguments: the call `Type.try_from(v)` at the
+	// literal's type arguments, checked as written in the literal's file,
+	// whose argument is the identifier RefinementLiteralName standing for
+	// the literal's value (refinementCheckCall). Nil otherwise, and where
+	// the refinement's name does not reach it from the literal's file.
+	Check ast.Node
 	// Via are the refinements between the literal's type and Type, along
 	// the first path of parents that reaches it: for `Top` over `Mid` over
 	// `Low`, the step Low has Via [Mid]. Empty for Type itself and its
@@ -100,9 +107,19 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 	rec := &RefinedLiteral{Type: t}
 	// Each parent's rules before t's own (RefinementChecks), so the first
 	// rule that fails is the one the diagnostic names.
-	for _, check := range RefinementChecks(t) {
+	for i, check := range RefinementChecks(t) {
 		step := RefinementStep{Type: check, Via: refinementVia(t, check)}
-		if origin, nominal := nominalOrigin(check); nominal {
+		if dt := refinementOf(check); dt != nil && len(dt.TypeArgs) > 0 {
+			step.Check = c.refinementCheckCall(node, dt, i)
+			if step.Check == nil {
+				line, col := startOf(node)
+				c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+					"this %s literal cannot be checked when the program is compiled: its rule is checked through `%s.try_from`, and `%s` is not named in this file",
+					formatTypeForError(t), dt.Name, dt.Name)}.WithHint(fmt.Sprintf(
+					"import `%s` into this file, or build the value with `%s.try_from(...)`", dt.Name, dt.Name)))
+				return
+			}
+		} else if origin, nominal := nominalOrigin(check); nominal {
 			if sym := c.lookupTypeMethodSymbol(check.String(), "try_from", origin); sym != nil {
 				step.TryFrom = sym.Node
 			}
@@ -127,6 +144,50 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 		Doc:  fmt.Sprintf("checked as %s %s when the program is compiled: `%s`", articleFor(typeName(t)), typeName(t), RefinementRule(t)),
 		Span: len(refinementLiteralText(node)),
 	}
+}
+
+// RefinementLiteralName is the identifier a generic refinement's check
+// call (RefinementStep.Check) passes the literal's value through: a name
+// no source can write.
+const RefinementLiteralName = "refinement literal"
+
+// refinementCheckCall is the call `Name.try_from(v)` that checks the
+// literal node against the generic refinement dt, its step-th check, at
+// dt's type arguments, typed as a call written in this file would be, with
+// v (RefinementLiteralName) dt's base. Its nodes stand at the literal's
+// line and at columns below zero, unique per literal and step, where no
+// source token is, so its records collide with none. Nil when dt's name
+// does not reach dt here, or the call does not check.
+func (c *checker) refinementCheckCall(node ast.Node, dt *DistinctType, step int) ast.Node {
+	if c.fa == nil || dt.Name == "" {
+		return nil
+	}
+	if local, ok := c.reg.Lookup(dt.Name).(*DistinctType); !ok || !sameNominalIdentity(local.Origin, local.Name, dt.Origin, dt.Name) {
+		return nil
+	}
+	line, col := startOf(node)
+	if line <= 0 || IsSynthesizedLine(line) {
+		return nil
+	}
+	at := -(col*64 + step*4)
+	owner := &ast.TypeIdent{Name: dt.Name, Line: line, Col: at - 1}
+	value := identExpr(RefinementLiteralName, line, at-3)
+	call := &ast.Call{Func: fieldAccess(owner, "try_from", line, at-2), Args: []ast.Node{value}, Line: line, Col: at}
+	typeSym := c.fa.ModuleScope.Lookup(dt.Name)
+	if typeSym == nil {
+		return nil
+	}
+	c.fa.References[Pos{Line: line, Col: at - 1}] = typeSym
+	base := RefinementBase(dt)
+	c.fa.References[Pos{Line: line, Col: at - 3}] = &Symbol{Name: RefinementLiteralName, Kind: SymbolBinding, Type: base, Pos: Pos{Line: line, Col: at - 3}}
+	mark, undeterminedMark := len(c.errors), len(c.undetermined)
+	got := c.checkNode(call)
+	failed := len(c.errors) > mark
+	c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark]
+	if failed || got == nil {
+		return nil
+	}
+	return call
 }
 
 // refinementVia answers the refinements strictly between from and its
@@ -238,6 +299,12 @@ func refinementMismatchHint(want, have Type) (string, bool) {
 // of the refinement's base, as the refinement.
 func (c *checker) checkUncheckedRefinement(n *ast.UncheckedRefinement) Type {
 	t := c.reg.Lookup(n.Refinement)
+	if dt, ok := t.(*DistinctType); ok && len(dt.TypeParamDefs) > 0 {
+		// A generic refinement at fresh type arguments, which the value
+		// solves: `NonEmptyList.unchecked(xs)` with xs a List<Int> is a
+		// NonEmptyList<Int>.
+		t = c.freshDistinct(dt)
+	}
 	base := refinementBaseOf(t)
 	if base == nil {
 		c.checkNode(n.Value)
@@ -248,7 +315,7 @@ func (c *checker) checkUncheckedRefinement(n *ast.UncheckedRefinement) Type {
 		line, col := startOf(n.Value)
 		c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(base), formatTypeForError(have)))
 	}
-	return t
+	return resolveSolvedVars(t)
 }
 
 // checkRefinementRule types a generated `try_from`'s call of its rule: the
@@ -280,7 +347,7 @@ func (c *checker) checkRefinementRule(n *ast.RefinementRule) Type {
 func (c *checker) checkRefinementParentCheck(n *ast.RefinementParentCheck, expected Type) Type {
 	refined := false
 	if n.Parent != nil && n.Refined != nil {
-		if parent, err := ResolveTypeExpr(n.Parent, c.reg, nil, nil); err == nil && refinementOf(parent) != nil {
+		if parent, err := c.resolveBodyType(n.Parent); err == nil && refinementOf(parent) != nil {
 			refined = true
 			// A parent over another base is reported at the declaration
 			// (checkRefinementParents); its check is not typed again here.
@@ -333,7 +400,8 @@ func (c *checker) refinementPipedArg(piped ast.Node, pipedTy Type, dt *DistinctT
 
 // validateRefinementDecls reports the refinement declarations among a
 // file's nodes that the language rules out: an opaque one, whose point is
-// that its base is visible; a generic one; one written inside a body; and an
+// that its base is visible; a generic struct refinement; one written inside
+// a body; and an
 // enum variant that embeds one (spec §4 *Refinement types*).
 func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 	add := func(line, col int, msg string) {
@@ -350,15 +418,9 @@ func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 			if d.Opaque {
 				add(d.Line, d.Col, fmt.Sprintf("a refinement cannot be opaque: `%s`'s values are values of the type it refines, which every file sees; drop `opaque`, or declare `opaque type %s ...` without `when` and check values in its constructor", d.Name, d.Name))
 			}
-			if len(d.TypeParams) > 0 {
-				add(d.TypeParams[0].Line, d.TypeParams[0].Col, fmt.Sprintf("a refinement takes no type parameters: `%s`'s rule is checked on values of one type", d.Name))
-			}
 		case *ast.StructDef:
-			if d.Rule == nil {
-				continue
-			}
-			if len(d.TypeParams) > 0 {
-				add(d.TypeParams[0].Line, d.TypeParams[0].Col, fmt.Sprintf("a refinement takes no type parameters: `%s`'s rule is checked on values of one type", d.Name))
+			if d.Rule != nil && len(d.TypeParams) > 0 {
+				add(d.TypeParams[0].Line, d.TypeParams[0].Col, fmt.Sprintf("a struct refinement takes no type parameters: `%s`'s rule is checked on values of one struct; a generic refinement refines a type, `type %s<T> ... when ...`", d.Name, d.Name))
 			}
 		}
 	}
@@ -400,7 +462,7 @@ func (c *checker) checkRefinementParents(n *ast.TypeDef) {
 	if dt == nil || dt.Inner == nil {
 		return
 	}
-	first := dt.Inner
+	first := DistinctInner(dt)
 	firstBase := RefinementBase(first)
 	if refinementOf(firstBase) != nil {
 		// A chain with no base is reported where it is declared.
@@ -597,7 +659,7 @@ func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 			"%s is a refinement: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `%s` is not",
 			dt.Name, RenderLiteral(bad))}.WithHint(fmt.Sprintf(
 			"build a %s from values known only when the program runs with `%s.try_from(...)`, a `Maybe<%s>`, which checks `%s`",
-			dt.Name, dt.Name, dt.Name, dt.Rule)))
+			dt.Name, dt.Name, formatTypeForError(dt), dt.Rule)))
 		return ty
 	}
 	c.recordRefinedLiteral(n, dt)

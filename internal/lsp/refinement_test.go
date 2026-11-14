@@ -85,3 +85,29 @@ func TestRefinement_HoverOnARefinementOfSeveralParentsShowsThemAll(t *testing.T)
 		}
 	}
 }
+
+// A generic refinement's hover shows its type parameters, their bounds and
+// its rule, and its chain at the arguments the hovered use names.
+func TestRefinement_HoverOnAGenericRefinement(t *testing.T) {
+	const src = `type Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+
+fn main()
+    xs: Ascending<Int> = [1, 2]
+    _ = xs
+end
+`
+	input, pos := hoverMarkerPosition(t, strings.Replace(src, "xs: Ascending", "xs: ▮Ascending", 1))
+	s := NewServer()
+	s.docs.Open("file:///test.nomi", input)
+	doc := s.docs.Get("file:///test.nomi")
+	sym := doc.Analysis.SymbolAt(pos)
+	if sym == nil {
+		t.Fatal("no symbol at the type name")
+	}
+	got := renderHover(sym)
+	for _, want := range []string{"type Ascending<T> List<T> where T: Comparable when fn xs ->", "*refinement*", "`Ascending.try_from(...)`"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("hover on the type lacks %q:\n%s", want, got)
+		}
+	}
+}

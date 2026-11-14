@@ -2050,8 +2050,7 @@ struct refinement's rule takes the struct. The rule is a pure function of
 its value: it may call pure functions and read a `once` with no effects,
 and a rule that reaches an effect is an error at the declaration,
 ``the rule of the refinement Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``.
-A refinement takes no type parameters and is declared at the top of a
-file. It cannot be `opaque`, since its point is that its base is visible:
+A refinement is declared at the top of a file. It cannot be `opaque`, since its point is that its base is visible:
 ``a refinement cannot be opaque: `Secret`'s values are values of the type it refines, which every file sees; drop `opaque`, or declare `opaque type Secret ...` without `when` and check values in its constructor``.
 
 #### Chains and conversion
@@ -2114,6 +2113,60 @@ base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, and a
 literal pattern matches a refined value. An enum cannot embed a
 refinement. A struct refinement is a struct: it converts to nothing, and
 its rule only constrains how values are built.
+
+#### Generic refinements
+
+A distinct refinement may take type parameters, which its parents name:
+`type NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)`. A rule
+that needs an operation on the elements bounds a parameter with `where`,
+written after the parents and before `when`, as a generic function's
+`where` follows its signature. Parents may carry type arguments, and a
+refinement may fix its parent's (`type IntPair List<Int> when ...`).
+
+```nomi
+type NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)
+
+type Ascending<T> List<T> where T: Comparable when fn xs ->
+    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+end
+
+type Run<T> NonEmpty<T> and Ascending<T> where T: Comparable when fn _ -> True
+
+fn longest(xs: NonEmpty<String>) -> String
+    Iter.max_by(xs, String.length)!
+end
+
+fn main()
+    r: Run<Int> = [1, 4, 9]
+    dbg Ascending.try_from([3, 1]) // None
+    dbg longest(["ab", "abc"])     // "abc"
+    a: Ascending<Int> = r
+    dbg a // [1, 4, 9]
+end
+```
+
+The rule is checked per instance. A literal of `Run<Int>` is checked when
+the program is compiled with `T` as `Int`, and `T.try_from(x)` is generic,
+its argument solving the type parameters: `Ascending.try_from(circles)`,
+with `Circle` no `Comparable`, is the error
+``Circle does not implement Comparable (required by `where T: Comparable`)``.
+A literal of a generic refinement is checked through the refinement's
+`try_from` called by its name in the literal's file, so where no name of
+the file reaches the type (a parameter type of a module the file does not
+import), the literal is the error
+``this NonEmpty<Int> literal cannot be checked when the program is compiled: its rule is checked through `NonEmpty.try_from`, and `NonEmpty` is not named in this file``,
+and importing the type, or building the value with `try_from`, settles it.
+
+A generic refinement's type arguments convert as its parents' do (§5
+*Covariant conversion*): a parameter its parents only hold is covariant,
+so a `NonEmpty<Circle>` passes where a `NonEmpty<Shape>` or a
+`List<Shape>` is expected when `Circle` implements `Shape`, and a
+`NonEmpty<PositiveInt>` is a `NonEmpty<Int>`; a parameter a parent holds
+as a function's parameter converts the other way, and one held both ways
+compares exactly. A join is at the nearest shared ancestor with its type
+arguments joined: `Run<Int>` beside `Ascending<Int>` is an
+`Ascending<Int>`. A struct refinement takes no type parameters:
+``a struct refinement takes no type parameters: `Span`'s rule is checked on values of one struct; a generic refinement refines a type, `type Span<T> ... when ...` ``.
 
 #### Literals, `try_from` and `unchecked`
 

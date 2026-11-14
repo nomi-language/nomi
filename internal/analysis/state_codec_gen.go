@@ -6010,12 +6010,14 @@ func (d *stateDecoder) stRefinedLiteral(x *RefinedLiteral) {
 func (e *stateEncoder) stRefinementStep(x *RefinementStep) {
 	e.stType(x.Type)
 	e.stast_Node(x.TryFrom)
+	e.stast_Node(x.Check)
 	e.stSType(x.Via)
 }
 
 func (d *stateDecoder) stRefinementStep(x *RefinementStep) {
 	x.Type = d.stType()
 	x.TryFrom = d.stast_Node()
+	x.Check = d.stast_Node()
 	x.Via = d.stSType()
 }
 
@@ -8746,4 +8748,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "4f9b71363db59739"
+const stateCodecDigest = "1ac2ea99ba9b427f"

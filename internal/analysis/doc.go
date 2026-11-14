@@ -768,8 +768,21 @@
 // orders the rules a value satisfies, each once, a parent's ancestors
 // before it, the parents as written, the refinement last: the order a
 // literal's compile-time check reports the first that fails in, with the
-// path to it (RefinementStep.Via). A
-// refinement implements no interface of its own: it has its base's impls,
+// path to it (RefinementStep.Via).
+//
+// A generic refinement, `type NonEmptyList<T> List<T> when ...`, holds
+// its parents in terms of its own type parameters, and an instance's
+// parents and base are those at its type arguments (RefinementParents,
+// RefinementBase, both through DistinctInner), so a NonEmptyList<Int>
+// converts up to List<Int>. Its arguments convert as its parents hold them
+// (variance.go reads a refinement's every parent, std's among them), and a
+// conversion of one converts its base (conversions.go, refinementRunTime).
+// A collection literal where one is expected at open type arguments solves
+// them from its elements (distinctLiteralType). A `where` on the
+// declaration bounds the parameters as a struct's does. A struct
+// refinement takes no type parameters.
+//
+// A refinement implements no interface of its own: it has its base's impls,
 // and at run time it is its base's value (irbuild erases it). So every
 // record the checker makes of a value's run-time shape reads a distinct
 // refinement as its base: the Iter view a source becomes (iterViewOf), a
@@ -797,11 +810,20 @@
 //     parent naming no type or a declaration cycle, is reported where it
 //     is declared, and a literal of it is checked as itself, since the
 //     chain's end is the refinement again (checkRefinementLiteral);
+//     A literal of a generic refinement is checked through its
+//     `try_from` at the literal's type arguments: the checker types the
+//     call `Name.try_from(v)` as the literal's file would
+//     (refinementCheckCall, RefinementStep.Check), its nodes at the
+//     literal's line and below-zero columns no token has, and v,
+//     RefinementLiteralName, the literal's value; a file no name of which
+//     reaches the refinement is told to import it;
 //   - `T.try_from(x)`, a `Maybe<T>`, generated for every refinement
 //     (SynthesizeRefinements), which checks each parent's `try_from` in
 //     the order written and then its own rule on the first parent's value, each
 //     call of a rule an ast.RefinementRule, a Bool that is False when the
-//     rule traps;
+//     rule traps. A generic refinement's `try_from` and `unchecked` declare
+//     its type parameters and bounds as their own (refinementHead), so a
+//     call instantiates them as std's functions on a generic type are;
 //   - `T.unchecked(x)`, which checks nothing, allowed only in the file
 //     that declares T;
 //   - an impl or function that returns T, whose body built it one of the

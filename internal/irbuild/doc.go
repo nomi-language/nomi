@@ -882,6 +882,17 @@
 // build declares its cell in the unit's module, so the module's cells and
 // functions, and the std bundle written from them, follow that order.
 //
+// A generic refinement is its base at its type arguments: an annotation
+// `NonEmptyList<Int>` is List<Int>'s kind (genericRefinementKind, which
+// projects the base with the declaration's parameters standing for the
+// arguments), and so is a type the checker solved to one. A literal of one
+// is checked by a function of no arguments that builds the literal and
+// calls the refinement's `try_from` instance at the literal's type
+// arguments, the call the checker typed (RefinementSiteStep.Check,
+// refinementCheckBuild); the sites are built before the late instances
+// other files asked for are flushed, so an instance such a call asks
+// another file for is built.
+//
 // A std signature that names a refinement, `Int.pow(n: Int, exp:
 // NonNegativeInt)`, has its base's kind (stdRefinementKind), a scalar, a
 // Decimal or a type std declares, and its host adapter takes the base's

@@ -8039,6 +8039,19 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		return nil, errorAt(typeParams[0].Line, typeParams[0].Col, "zero-sized `type %s` takes no type parameters: it has no value for them to describe", name)
 	}
 
+	// `type Sorted<T> List<T> where T: Comparable when ...`: bounds on the
+	// type parameters, on the line the inner type ends on, before a rule.
+	var whereClauses []ast.WhereConstraint
+	if !p.atEnd() && p.peek().Type == token.WHERE && innerTypeExpr != nil && p.peek().Line == p.tokens[p.pos-1].Line {
+		if len(typeParams) == 0 {
+			return nil, errorAt(p.peek().Line, p.peek().Col, "`where` bounds a type parameter, and `type %s` declares none", name)
+		}
+		whereClauses, err = p.parseWhereClause()
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	rule, ruleTok, err := p.parseRefinementRule()
 	if err != nil {
 		return nil, err
@@ -8064,6 +8077,7 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		TypeParams:    typeParams,
 		InnerTypeExpr: innerTypeExpr,
 		MoreParents:   moreParents,
+		WhereClauses:  whereClauses,
 		HasBody:       hasBody,
 		Items:         items,
 		EndTrivia:     endTrivia,

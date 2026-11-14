@@ -60,7 +60,7 @@ func (p *Program) checkRefinements(m *vm.Machine) (frontend.Diagnostics, error) 
 		}
 	}
 	for _, site := range p.res.Refinements {
-		if len(site.Steps) > 0 && impure[site.Steps[len(site.Steps)-1].TryFrom] {
+		if len(site.Steps) > 0 && site.Steps[len(site.Steps)-1].TryFrom != "" && impure[site.Steps[len(site.Steps)-1].TryFrom] {
 			continue
 		}
 		d, failed, err := p.checkRefinement(m, funcs, site)
@@ -101,6 +101,11 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 	}
 	for _, step := range site.Steps {
 		f := funcs[step.TryFrom]
+		args := []any{arg}
+		if step.Check != nil {
+			// A generic refinement's check builds the literal itself.
+			f, args = step.Check, nil
+		}
 		if f == nil || len(m.Unretained([]*ir.Func{f}, nil)) > 0 {
 			// A rule the compiler cannot lower is reported where the
 			// program reaches it, as every such gap is.
@@ -112,7 +117,7 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 				"a refinement's rule must be a pure function of its value")
 		}
 		lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
-		v, err := m.Evaluate(context.Background(), f, []any{arg}, lim)
+		v, err := m.Evaluate(context.Background(), f, args, lim)
 		if errors.Is(err, vm.ErrLimit) || errors.Is(err, vm.ErrDeadline) {
 			return fail(fmt.Sprintf("%s cannot be checked as %s %s when the program is compiled: its rule `%s` did not finish within %d steps",
 				site.Text, article(step.Type), step.Type, step.Rule, literalSteps))
@@ -128,7 +133,9 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 		}
 		if rec, ok := v.(*rt.Record); ok && rec != nil && rec.Desc.Kind == rt.KindEnum && rec.Variant().Name == "None" {
 			msg := fmt.Sprintf("%s is not %s %s: `%s` is false", site.Text, article(site.Type), site.Type, step.Rule)
-			if site.Compound {
+			if site.Compound && step.Type != site.Type {
+				msg = fmt.Sprintf("this %s literal breaks the rule of %s, which it refines: `%s` is false", site.Type, step.Type, step.Rule)
+			} else if site.Compound {
 				msg = fmt.Sprintf("this %s literal breaks its rule: `%s` is false", site.Type, step.Rule)
 			} else if step.Type != site.Type {
 				path := site.Type
@@ -138,8 +145,9 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 				msg = fmt.Sprintf("%s is not %s %s: %s refines %s, and %s's rule `%s` is false",
 					site.Text, article(site.Type), site.Type, path, step.Type, step.Type, step.Rule)
 			}
+			owner, _, _ := strings.Cut(site.Type, "<")
 			return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs goes through `%s.try_from(...)`, a `Maybe<%s>`",
-				site.Type, site.Type))
+				owner, site.Type))
 		}
 	}
 	return d, false, nil

@@ -470,7 +470,9 @@ needs no `try_from`.
   it, where the rule is known to hold.
 - A `struct` takes a rule after its `end`:
   `struct Span ... end when fn s -> s.low <= s.high`.
-- A refinement can't be `opaque` and takes no type parameters.
+- A refinement can't be `opaque`. It may take type parameters, which its
+  parents name, bounded with `where` before `when`:
+  `type Sorted<T> List<T> where T: Comparable when ...`.
 - Where a `Port` meets an `Int` with no type written, as the two branches
   of an `if` or two elements of a list, the value is an `Int`.
 

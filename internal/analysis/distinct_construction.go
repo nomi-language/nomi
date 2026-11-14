@@ -85,6 +85,7 @@ func (c *checker) freshDistinct(dt *DistinctType) *DistinctType {
 		Name:             dt.Name,
 		Inner:            dt.Inner,
 		Rule:             dt.Rule,
+		MoreParents:      dt.MoreParents,
 		Opaque:           dt.Opaque,
 		OwningSourceFile: dt.OwningSourceFile,
 		TypeParams:       dt.TypeParams,

@@ -49,6 +49,11 @@ type RefinementSiteStep struct {
 	Type, Rule string
 	// TryFrom is the linkage name of its `try_from`.
 	TryFrom string
+	// Check, for a generic refinement, whose `try_from` is an instance
+	// per type arguments, is a function of no arguments that builds the
+	// literal and answers its `try_from` at the literal's type arguments
+	// (analysis.RefinementStep.Check), in place of TryFrom.
+	Check *ir.Func
 	// Via are the names of the refinements between the literal's type and
 	// this one (analysis.RefinementStep.Via), which a diagnostic names.
 	Via []string
@@ -173,6 +178,24 @@ func (g *gen) refinementSites() []RefinementSite {
 			site.EndLine, site.EndCol = hs.GetSpan().EndLine, hs.GetSpan().EndCol
 		}
 		for _, step := range rec.Steps {
+			if step.Check != nil {
+				check := g.refinementCheckBuild(n, step.Check)
+				if check == nil {
+					site.Steps = nil
+					break
+				}
+				var via []string
+				for _, v := range step.Via {
+					via = append(via, v.String())
+				}
+				site.Steps = append(site.Steps, RefinementSiteStep{
+					Type:  step.Type.String(),
+					Rule:  analysis.RefinementRule(step.Type),
+					Check: check,
+					Via:   via,
+				})
+				continue
+			}
 			recv := kindInvalid
 			if analysis.IsRefinement(step.Type) && !analysis.IsDistinctRefinement(step.Type) {
 				recv = g.project(step.Type)
@@ -254,6 +277,36 @@ func (g *gen) refinementBuild(lit, value ast.Node) *ir.Func {
 	}
 	cb.returnKind = k
 	cb.b.SetTerm(ir.NewReturn(at, val))
+	return f
+}
+
+// refinementCheckBuild is a function of no arguments that builds the
+// literal lit and answers check, a generic refinement's `try_from` called
+// on it (analysis.RefinementStep.Check), whose argument names the literal
+// as analysis.RefinementLiteralName; nil when it does not lower.
+func (g *gen) refinementCheckBuild(lit, check ast.Node) *ir.Func {
+	at := g.irNodePos(lit)
+	line, col := nodePos(lit)
+	name := fmt.Sprintf("refinement check at %d:%d", line, col)
+	f := ir.NewFunc(at, name)
+	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
+	sh.frame = newIRFuncFrame(f)
+	sh.entry = f.NewBlock(at, "entry")
+	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
+		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	cb.openWithScope(true)
+	val, k, _, ok := cb.lower(lit)
+	if !ok || g.irTypeOf(k) == nil {
+		return nil
+	}
+	cb.bound[analysis.RefinementLiteralName] = val
+	cb.boundK[analysis.RefinementLiteralName] = k
+	res, rk, _, ok := cb.lower(check)
+	if !ok || g.irTypeOf(rk) == nil {
+		return nil
+	}
+	cb.returnKind = rk
+	cb.b.SetTerm(ir.NewReturn(at, res))
 	return f
 }
 
@@ -417,6 +470,49 @@ func (g *gen) refinementDecl(name string) (*analysis.Symbol, bool) {
 	return nil, false
 }
 
+// refinementTypeSym is the symbol name resolves to as a type in this
+// file's scope, or nil.
+func (g *gen) refinementTypeSym(name string) *analysis.Symbol {
+	return resolvedTypeSymbol(g.fa, name)
+}
+
+// genericRefinementKind is the kind of a generic distinct refinement sym
+// names at the type arguments params, `NonEmptyList<Int>`: its base's at
+// those arguments, List<Int>'s. isRefinement is false when sym is no
+// generic refinement.
+func (g *gen) genericRefinementKind(sym *analysis.Symbol, params []ast.TypeExpr) (kind, bool) {
+	if sym == nil {
+		return kindInvalid, false
+	}
+	dt, ok := sym.Type.(*analysis.DistinctType)
+	if !ok || dt.Rule == "" || len(dt.TypeParamDefs) == 0 {
+		return kindInvalid, false
+	}
+	if len(params) != len(dt.TypeParamDefs) {
+		return kindInvalid, true
+	}
+	args := make([]kind, len(params))
+	for i, p := range params {
+		args[i] = g.typeOf(p)
+		if args[i] == kindInvalid {
+			return kindInvalid, true
+		}
+	}
+	return g.refinementBaseAt(dt, args), true
+}
+
+// refinementBaseAt is the kind of the generic refinement dt's base with its
+// type parameters standing for args.
+func (g *gen) refinementBaseAt(dt *analysis.DistinctType, args []kind) kind {
+	frame := make(map[string]kind, len(args))
+	for i, def := range dt.TypeParamDefs {
+		frame[def.Name_] = args[i]
+	}
+	g.genericSubst = append(g.genericSubst, frame)
+	defer func() { g.genericSubst = g.genericSubst[:len(g.genericSubst)-1] }()
+	return g.project(analysis.RefinementBase(dt))
+}
+
 // refinementKind is the kind an annotation naming a distinct refinement
 // stands for, its base's, reporting whether the name was one.
 func (g *gen) refinementKind(name string) (kind, bool) {
@@ -447,6 +543,11 @@ func (g *gen) qualifiedRefinementKind(t *ast.QualifiedType) (kind, bool) {
 // built from (ast.RefinementBaseType): a distinct refinement's base, or the
 // record of a struct refinement's fields.
 func (g *gen) refinementBaseKind(t *ast.RefinementBaseType) kind {
+	if len(t.Params) > 0 {
+		if k, ok := g.genericRefinementKind(g.refinementTypeSym(t.Refinement), t.Params); ok {
+			return k
+		}
+	}
 	if k, ok := g.refinementKind(t.Refinement); ok {
 		return k
 	}

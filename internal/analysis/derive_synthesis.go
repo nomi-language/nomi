@@ -1586,6 +1586,9 @@ func (s *uniquifyState) typeExpr(te ast.TypeExpr) {
 		t.Line, t.Col = s.bump()
 	case *ast.RefinementBaseType:
 		t.Line, t.Col = s.bump()
+		for _, p := range t.Params {
+			s.typeExpr(p)
+		}
 	case *ast.QualifiedType:
 		t.ModuleLine, t.ModuleCol = s.bump()
 		s.typeExpr(t.Member)

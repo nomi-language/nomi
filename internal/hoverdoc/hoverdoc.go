@@ -399,13 +399,14 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 			sig = renderInterfaceDef(n)
 			doc = n.Doc
 		case *ast.TypeDef:
-			s := "type " + n.Name
+			s := "type " + n.Name + renderTypeParams(n.TypeParams)
 			if n.InnerTypeExpr != nil {
 				s += " " + n.InnerTypeExpr.TypeString()
 			}
 			for _, parent := range n.MoreParents {
 				s += " and " + parent.TypeString()
 			}
+			s += renderWhereClauses(n.WhereClauses)
 			if n.Rule != nil {
 				s += " when " + analysis.RuleText(n.Rule)
 			}

@@ -92,3 +92,33 @@ pub type PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
         body: (binary_expression
           (identifier)
           (integer))))))
+
+================================================================================
+Generic refinement with a bound
+================================================================================
+
+type Sorted<T> List<T> where T: Comparable when fn xs -> True
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (type_definition
+    name: (qualified_type_identifier
+      (type_identifier))
+    (type_parameters
+      (type_parameter
+        name: (type_parameter_identifier
+          (type_identifier))))
+    (generic_type
+      (type_identifier)
+      (type_identifier))
+    (where_clause
+      (where_constraint
+        name: (type_parameter_identifier
+          (type_identifier))
+        (type_identifier)))
+    (refinement_rule
+      rule: (lambda
+        (lambda_parameter
+          name: (identifier))
+        body: (type_identifier)))))

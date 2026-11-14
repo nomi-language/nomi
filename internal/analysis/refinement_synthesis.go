@@ -72,16 +72,16 @@ func synthesizeRefinements(nodes []ast.Node, index []int) []ast.Node {
 		var block *ast.ImplBlock
 		switch d := n.(type) {
 		case *ast.TypeDef:
-			if d.Rule == nil || d.InnerTypeExpr == nil || len(d.TypeParams) > 0 {
+			if d.Rule == nil || d.InnerTypeExpr == nil {
 				continue
 			}
 			parents := append([]ast.TypeExpr{d.InnerTypeExpr}, d.MoreParents...)
-			block = refinementImpl(d.Name, d.Public, d.Rule, parents, synthSiteOf(index[i], n))
+			block = refinementImpl(refinementHead{name: d.Name, typeParams: d.TypeParams, where: d.WhereClauses}, d.Public, d.Rule, parents, synthSiteOf(index[i], n))
 		case *ast.StructDef:
 			if d.Rule == nil || len(d.TypeParams) > 0 {
 				continue
 			}
-			block = refinementImpl(d.Name, d.Public, d.Rule, nil, synthSiteOf(index[i], n))
+			block = refinementImpl(refinementHead{name: d.Name}, d.Public, d.Rule, nil, synthSiteOf(index[i], n))
 		default:
 			continue
 		}
@@ -98,20 +98,71 @@ func isDistinctRefinementDecl(n ast.Node) bool {
 	return ok && td.Rule != nil && td.InnerTypeExpr != nil
 }
 
-// refinementImpl builds the block for the refinement name with rule and,
-// for a distinct refinement, the parents it refines, its first first.
-func refinementImpl(name string, public bool, rule ast.Node, parents []ast.TypeExpr, site synthSite) *ast.ImplBlock {
+// refinementHead is what a refinement's generated functions are generic
+// over: its name, and a generic refinement's type parameters and their
+// bounds, which each function declares as its own, as std's functions on a
+// generic type do (`impl List<T>` with `fn length<T>(...)`), so a call
+// instantiates it.
+type refinementHead struct {
+	name       string
+	typeParams []ast.TypeParam
+	where      []ast.WhereConstraint
+}
+
+// self is the refinement at its own type parameters: `NonEmptyList<T>`.
+func (h refinementHead) self(line, col int) ast.TypeExpr {
+	if len(h.typeParams) == 0 {
+		return &ast.SimpleType{Name: h.name, Line: line, Col: col}
+	}
+	return &ast.GenericType{Name: h.name, Params: h.args(line, col), Line: line, Col: col}
+}
+
+// args are the type parameters as type arguments.
+func (h refinementHead) args(line, col int) []ast.TypeExpr {
+	var out []ast.TypeExpr
+	for _, tp := range h.typeParams {
+		out = append(out, &ast.SimpleType{Name: tp.Name, Line: line, Col: col})
+	}
+	return out
+}
+
+// base is the type the refinement's values are built from, at its type
+// parameters.
+func (h refinementHead) base(line, col int) ast.TypeExpr {
+	return &ast.RefinementBaseType{Refinement: h.name, Params: h.args(line, col), Line: line, Col: col}
+}
+
+// generic gives fd the refinement's type parameters and bounds as its own.
+func (h refinementHead) generic(fd *ast.FuncDef, line, col int) {
+	for _, tp := range h.typeParams {
+		fd.TypeParams = append(fd.TypeParams, ast.TypeParam{Name: tp.Name, Line: line, Col: col})
+	}
+	for _, wc := range h.where {
+		c := ast.WhereConstraint{Name: wc.Name, Line: line, Col: col}
+		for _, b := range wc.Bounds {
+			if cloned, ok := cloneTypeExpr(b, line, col); ok {
+				c.Bounds = append(c.Bounds, cloned)
+			}
+		}
+		fd.WhereClauses = append(fd.WhereClauses, c)
+	}
+}
+
+// refinementImpl builds the block for the refinement head names with rule
+// and, for a distinct refinement, the parents it refines, its first first.
+func refinementImpl(head refinementHead, public bool, rule ast.Node, parents []ast.TypeExpr, site synthSite) *ast.ImplBlock {
+	name := head.name
 	line := site.base(synthKindAutoDebug) + refinementSynthOffset
 	col := 1
 	names := freshRefinementNames(rule)
-	tryFrom := refinementTryFrom(name, public, parents, names, line, col)
+	tryFrom := refinementTryFrom(head, public, parents, names, line, col)
 	if tryFrom == nil {
 		return nil
 	}
 	unchecked := &ast.FuncDef{
 		Name:           "unchecked",
-		Params:         []ast.Param{{Name: names.value, TypeAnnotation: &ast.RefinementBaseType{Refinement: name, Line: line, Col: col}, Line: line, Col: col}},
-		ReturnTypeExpr: &ast.SimpleType{Name: name, Line: line, Col: col},
+		Params:         []ast.Param{{Name: names.value, TypeAnnotation: head.base(line, col), Line: line, Col: col}},
+		ReturnTypeExpr: head.self(line, col),
 		Body: &ast.Block{
 			Stmts: []ast.Node{exprStmt(&ast.UncheckedRefinement{Refinement: name, Value: identExpr(names.value, line, col), Line: line, Col: col}, line, col)},
 			Line:  line,
@@ -123,11 +174,13 @@ func refinementImpl(name string, public bool, rule ast.Node, parents []ast.TypeE
 	// The binding's value is a placeholder while positions are handed out,
 	// so the rule keeps its own.
 	binding := tryFrom.Body.Stmts[0].(*ast.Binding)
+	head.generic(tryFrom, line, col)
+	head.generic(unchecked, line, col)
 	uniquifyPositions(tryFrom, line)
 	uniquifyPositions(unchecked, line+1)
 	binding.Value = rule
 	return &ast.ImplBlock{
-		Receiver:        &ast.SimpleType{Name: name, Line: line, Col: col},
+		Receiver:        head.self(line, col),
 		Items:           []ast.Node{tryFrom, unchecked},
 		Line:            line,
 		Col:             col,
@@ -167,8 +220,9 @@ func freshRefinementNames(rule ast.Node) refinementNames {
 // struct refinement (no parents) checks the value it builds from the record
 // of its fields; a distinct refinement checks each parent's rules first, in
 // the order they are written, and its rule takes its first parent.
-func refinementTryFrom(name string, public bool, parents []ast.TypeExpr, names refinementNames, line, col int) *ast.FuncDef {
-	self := func() ast.TypeExpr { return &ast.SimpleType{Name: name, Line: line, Col: col} }
+func refinementTryFrom(head refinementHead, public bool, parents []ast.TypeExpr, names refinementNames, line, col int) *ast.FuncDef {
+	name := head.name
+	self := func() ast.TypeExpr { return head.self(line, col) }
 	maybeSelf := &ast.GenericType{Name: "Maybe", Params: []ast.TypeExpr{self()}, Line: line, Col: col}
 	ruleParam := self()
 	if len(parents) > 0 {
@@ -263,7 +317,7 @@ func refinementTryFrom(name string, public bool, parents []ast.TypeExpr, names r
 		Name:           "try_from",
 		Doc:            fmt.Sprintf("`Some` of the value when it satisfies %s's rule and the rule of each type %s refines, `None` when it does not.", name, name),
 		Public:         public,
-		Params:         []ast.Param{{Name: names.value, TypeAnnotation: &ast.RefinementBaseType{Refinement: name, Line: line, Col: col}, Line: line, Col: col}},
+		Params:         []ast.Param{{Name: names.value, TypeAnnotation: head.base(line, col), Line: line, Col: col}},
 		ReturnTypeExpr: maybeSelf,
 		Body:           &ast.Block{Stmts: stmts, Line: line, Col: col},
 		Line:           line,
@@ -279,12 +333,21 @@ func refinedParentCall(parent ast.TypeExpr, value string, line, col int) ast.Nod
 	switch p := parent.(type) {
 	case *ast.SimpleType:
 		owner = &ast.TypeIdent{Name: p.Name, Line: line, Col: col}
+	case *ast.GenericType:
+		// `NonEmptyList<T>`: its `try_from` is generic, and the value
+		// solves its type arguments.
+		owner = &ast.TypeIdent{Name: p.Name, Line: line, Col: col}
 	case *ast.QualifiedType:
-		member, ok := p.Member.(*ast.SimpleType)
-		if !ok {
+		var memberName string
+		switch m := p.Member.(type) {
+		case *ast.SimpleType:
+			memberName = m.Name
+		case *ast.GenericType:
+			memberName = m.Name
+		default:
 			return nil
 		}
-		owner = fieldAccess(identExpr(p.Module, line, col), member.Name, line, col)
+		owner = fieldAccess(identExpr(p.Module, line, col), memberName, line, col)
 	default:
 		return nil
 	}

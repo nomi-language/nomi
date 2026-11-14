@@ -746,6 +746,9 @@ module.exports = grammar({
           // A refinement's parents after the first:
           // `type PositiveInt NonNegativeInt and NonZeroInt when ...`.
           repeat(seq('and', $._distinct_inner_type)),
+          // Bounds on the type parameters:
+          // `type Sorted<T> List<T> where T: Comparable when ...`.
+          optional($.where_clause),
           optional($.refinement_rule),
         ),
       )),

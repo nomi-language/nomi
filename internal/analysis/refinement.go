@@ -59,19 +59,42 @@ func RefinementBase(t Type) Type {
 		if dt == nil || dt.Inner == nil {
 			return t
 		}
-		t = dt.Inner
+		t = DistinctInner(dt)
 	}
 	return t
 }
 
 // RefinementParents answers a distinct refinement's parents in the order
-// they are written, Inner first, and nil for a type that is none.
+// they are written, Inner first, and nil for a type that is none. A generic
+// refinement's parents are at its type arguments: NonEmptyList<Int>'s is
+// List<Int>.
 func RefinementParents(t Type) []Type {
 	dt := refinementOf(t)
 	if dt == nil || dt.Inner == nil {
 		return nil
 	}
-	return append([]Type{dt.Inner}, dt.MoreParents...)
+	out := []Type{DistinctInner(dt)}
+	subs := refinementSubs(dt)
+	for _, p := range dt.MoreParents {
+		if subs != nil {
+			p = Substitute(p, subs)
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+// refinementSubs maps a generic refinement's type parameters to its type
+// arguments, nil for one that is not generic or not instantiated.
+func refinementSubs(dt *DistinctType) map[*TypeParam_]Type {
+	if len(dt.TypeParamDefs) == 0 || len(dt.TypeArgs) != len(dt.TypeParamDefs) {
+		return nil
+	}
+	subs := make(map[*TypeParam_]Type, len(dt.TypeParamDefs))
+	for i, def := range dt.TypeParamDefs {
+		subs[def] = dt.TypeArgs[i]
+	}
+	return subs
 }
 
 // RefinementChecks answers the refinements whose rules a value of t
@@ -86,14 +109,19 @@ func RefinementChecks(t Type) []Type {
 		return []Type{t}
 	}
 	var out []Type
-	seen := map[*DistinctType]bool{}
+	var seen []Type
 	var visit func(t Type, depth int)
 	visit = func(t Type, depth int) {
 		dt := refinementOf(t)
-		if dt == nil || seen[dt] || depth > maxRefinementChain {
+		if dt == nil || depth > maxRefinementChain {
 			return
 		}
-		seen[dt] = true
+		for _, s := range seen {
+			if s == Type(dt) || TypesIdentical(s, dt) {
+				return
+			}
+		}
+		seen = append(seen, dt)
 		for _, p := range RefinementParents(dt) {
 			visit(p, depth+1)
 		}
@@ -158,7 +186,20 @@ func refinementBaseOf(t Type) Type {
 		}
 	case *StructType:
 		if tt.Rule != "" {
-			return &AnonStructType{Fields: tt.Fields}
+			fields := tt.Fields
+			if len(tt.TypeParamDefs) > 0 && len(tt.TypeArgs) == len(tt.TypeParamDefs) {
+				// A generic struct refinement's fields at its arguments.
+				subs := make(map[*TypeParam_]Type, len(tt.TypeParamDefs))
+				for i, def := range tt.TypeParamDefs {
+					subs[def] = tt.TypeArgs[i]
+				}
+				fields = make([]FieldDef, len(tt.Fields))
+				for i, f := range tt.Fields {
+					f.Type = Substitute(f.Type, subs)
+					fields[i] = f
+				}
+			}
+			return &AnonStructType{Fields: fields}
 		}
 	}
 	return nil

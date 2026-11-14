@@ -829,7 +829,7 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 	}
 	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
 		// A refinement has its parent's impls (refinement.go).
-		return typeSatisfiesInterfaceForImplMatch(dt.Inner, iface, impls, implTypeArgs, seen)
+		return typeSatisfiesInterfaceForImplMatch(DistinctInner(dt), iface, impls, implTypeArgs, seen)
 	}
 	if tp, ok := concrete.(*TypeParam_); ok {
 		for _, bound := range tp.Bounds {
@@ -1411,6 +1411,7 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 			Name:             t.Name,
 			Inner:            t.Inner,
 			Rule:             t.Rule,
+			MoreParents:      t.MoreParents,
 			Opaque:           t.Opaque,
 			OwningSourceFile: t.OwningSourceFile,
 			TypeParams:       t.TypeParams,
