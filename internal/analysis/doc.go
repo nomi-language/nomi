@@ -747,8 +747,11 @@
 // ancestor (widenToRefinementAncestor). A generic call, direct or piped,
 // solves its arguments through argSolving, which checks a literal
 // argument against what earlier arguments solved with refinements
-// erased, undoes a widening an earlier argument no longer fits (a
-// function taking the refinement) as a mismatch at the later one, and
+// erased, undoes a widening an earlier argument no longer fits as a
+// mismatch at the later one (widenedPast: a function taking the
+// refinement, or taking an embedded type a later value of its enum
+// widened the parameter to, as widenToEnum does; the function would be
+// called with values it was not written for), and
 // solves a parameter a lambda argument's result names (Iter.reduce's
 // accumulator) to its base, since the lambda computes its next value.
 // Std's lengths, counts, sizes and indices are NonNegativeInts this way

@@ -11442,9 +11442,10 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 //     `Maybe.with_default(found, -1)` with found a `Maybe<NonNegativeInt>`
 //     is an Int;
 //   - a parameter widened from a refinement to an ancestor
-//     (widenToRefinementAncestor) where an earlier argument takes it the
-//     other way, as a function's parameter, is undone, and the argument
-//     that widened it is the mismatch;
+//     (widenToRefinementAncestor) or from an embedded type to its enum
+//     (widenToEnum) where an earlier argument takes it the other way, as
+//     a function's parameter, is undone, and the argument that widened it
+//     is the mismatch;
 //   - a parameter a lambda argument's result gives too, as Iter.reduce's
 //     accumulator, takes a refinement from a value argument as its base,
 //     since the lambda's body computes its next value: `Iter.reduce(xs,
@@ -11578,15 +11579,18 @@ func (st *argSolving) solve(param, argTy Type, subs map[*TypeParam_]Type, arg as
 }
 
 // widenedPast reports whether solving one more argument widened a
-// parameter bound before it (bound, the substitution then) from a
-// refinement to an ancestor, and an earlier argument no longer fits its
-// parameter at the widened solution: `apply(f, i)` with f a
-// `(NonNegativeInt) -> Int`, i an Int and `fn apply<T>(f: (T) -> Int, x:
-// T)`.
+// parameter bound before it (bound, the substitution then), from a
+// refinement to an ancestor or from an embedded type to its enum, and an
+// earlier argument no longer fits its parameter at the widened solution:
+// `apply(f, i)` with f a `(NonNegativeInt) -> Int`, i an Int and `fn
+// apply<T>(f: (T) -> Int, x: T)`, or `apply(area, shape)` with area a
+// `(Circle) -> Int` and shape a Shape. A function's parameter takes
+// values, so the function would be called with a value it was not written
+// for; a value argument (`pick(c, circle, shape)`) still fits.
 func (st *argSolving) widenedPast(bound, subs map[*TypeParam_]Type) bool {
 	widened := false
 	for tp, was := range bound {
-		if now, ok := subs[tp]; ok && now != was && refinementInType(was, 0) {
+		if now, ok := subs[tp]; ok && now != was && !TypesIdentical(was, now) {
 			widened = true
 			break
 		}

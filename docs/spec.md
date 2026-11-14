@@ -1709,7 +1709,13 @@ variance (§5 *Covariant conversion*): `List<Circle>` where `List<Shape>`
 is expected, `Maybe<Circle>` where `Maybe<Shape>` is. An invariant type
 argument takes no embedded type: a `Cell<Circle>` whose fields both hold
 and take a `T` is no `Cell<Shape>`. A construction in such a position
-builds the expected type.
+builds the expected type. A type parameter an argument solved to an
+embedded type widens to the enum when a later argument is a value of the
+enum (`pick(c, circle, shape)` is a `Shape`), only where every earlier
+argument still converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`
+and `area` a `(Circle) -> Int`, `apply(area, shape)` is
+`argument 2: expected Circle, got Shape`, since `area` would be called
+with a shape that may be no circle.
 
 ```nomi
 struct Circle
