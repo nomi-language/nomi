@@ -2092,8 +2092,11 @@ A value enters a refinement three ways:
   compiler's step limit is an error naming the rule.
 - `T.try_from(x)`, which every refinement has, as public as the type, is
   `Some(x)` as a `T` when `x` satisfies every rule of T's chain, and
-  `None` when it does not. It takes a value of the base, or for a struct
-  refinement the record of its fields: `Span.try_from({low: 1, high: 2})`.
+  `None` when it does not. A rule that traps on `x` counts as false:
+  with `type Ratio Int when fn n -> 10 / n > 1`, `Ratio.try_from(0)` is
+  `None`, and the program goes on. It takes a value of the base, or for a
+  struct refinement the record of its fields:
+  `Span.try_from({low: 1, high: 2})`.
 - `T.unchecked(x)` builds a `T` without evaluating any rule. Only the file
   that declares `T` may call it, for functions that keep the rule
   (adding two non-negative values gives a non-negative one); elsewhere it
@@ -2114,9 +2117,6 @@ block that declares either is an error.
 
 Destructuring reads a refinement's parent, as it reads a distinct type's
 inner value: `Positive(x) = p` binds a `NonNegative`.
-
-> **Status: not yet implemented** — a rule that traps while `try_from`
-> runs traps the program; it does not answer `None`.
 
 ### Type Aliases
 

@@ -743,7 +743,9 @@
 //     fields are literals: the rule is evaluated when the program is
 //     compiled (vmhost's checkRefinements over irbuild's RefinementSites);
 //   - `T.try_from(x)`, a `Maybe<T>`, generated for every refinement
-//     (SynthesizeRefinements), which checks each rule of the chain;
+//     (SynthesizeRefinements), which checks each rule of the chain, each
+//     call of a rule an ast.RefinementRule, a Bool that is False when the
+//     rule traps;
 //   - `T.unchecked(x)`, which checks nothing, allowed only in the file
 //     that declares T;
 //   - an impl or function that returns T, whose body built it one of the

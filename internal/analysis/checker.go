@@ -5097,6 +5097,8 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.UncheckedRefinement:
 		return c.checkUncheckedRefinement(n)
+	case *ast.RefinementRule:
+		return c.checkRefinementRule(n)
 
 	case *ast.RefinementParentCheck:
 		return c.checkRefinementParentCheck(n, nil)

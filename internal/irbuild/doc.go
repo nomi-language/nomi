@@ -849,7 +849,11 @@
 // Its generated functions, `try_from` and `unchecked`
 // (analysis/refinement_synthesis.go), are an inherent block with no
 // receiver kind of its own, an owner block reached by the refinement's name
-// as an interface's inherent block is (ownerimpl.go).
+// as an interface's inherent block is (ownerimpl.go). `try_from` calls its
+// rule through the VM intrinsic `vm.refinement_rule` (ast.RefinementRule),
+// which answers False when the rule traps, so a value whose rule traps is
+// None; under vm.Machine.Evaluate the trap goes through, and vmhost reports
+// it at the literal.
 //
 // `struct Span ... end when ...` is an ordinary struct; only its
 // construction is checked. Its `unchecked` builds it from the record of its

@@ -116,3 +116,42 @@ end
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}
 }
+
+// TestRefinement_ARuleThatTrapsIsFalseWhenTheProgramRuns: `try_from` is
+// None for a value whose rule traps, up the chain too, and the program goes
+// on; a trap outside a rule still stops it.
+func TestRefinement_ARuleThatTrapsIsFalseWhenTheProgramRuns(t *testing.T) {
+	p, err := LoadSource("main", `import std::io
+
+type Ratio Int when fn n -> 10 / n > 1
+
+type SmallRatio Ratio when fn n -> n < 5
+
+struct Fraction
+    top:    Int
+    bottom: Int
+end when fn f -> f.top / f.bottom < 1
+
+fn main()
+    io.inspect(Ratio.try_from(0))
+    io.inspect(Ratio.try_from(2))
+    io.inspect(SmallRatio.try_from(0))
+    io.inspect(SmallRatio.try_from(3))
+    io.inspect(Fraction.try_from({top: 1, bottom: 0}))
+    zero = Iter.sum([0])
+    io.inspect(10 / zero)
+end
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	err = p.Run(context.Background(), &out, nil, false)
+	const want = "None\nSome(2)\nNone\nSome(3)\nNone\n"
+	if out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+	if err == nil || !strings.Contains(err.Error(), "div") {
+		t.Errorf("the division outside a rule = %v, want it to stop the program", err)
+	}
+}

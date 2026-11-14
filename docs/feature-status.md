@@ -18,11 +18,7 @@ For the forward view (big-ticket initiatives and their order) see
 
 Spec sections with a "Status: not yet implemented" callout.
 
-- **A rule that traps while `try_from` runs** (spec §4 *Refinement types*):
-  the trap stops the program. When the compiler checks a literal, a trap in
-  a rule is an error carrying its message; at run time `try_from` has no
-  way to catch one, since the VM has no trap recovery for a call.
-
+None.
 
 `grep -n "Status: not yet" docs/spec.md` should
 match each item above.

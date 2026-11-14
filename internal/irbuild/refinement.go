@@ -309,6 +309,30 @@ func (bl *irScalarBuilder) uncheckedRefinement(t *ast.UncheckedRefinement) (ir.T
 	return bl.lower(&ast.Call{Func: &ast.TypeIdent{Name: t.Refinement, Line: t.Line, Col: t.Col}, Args: []ast.Node{t.Value}, Line: t.Line, Col: t.Col})
 }
 
+// irRefinementRuleHost is the VM intrinsic a generated `try_from` calls its
+// rule through: it applies the rule to the value and answers False when the
+// rule traps (vm's refinementRuleHost).
+const irRefinementRuleHost = "vm.refinement_rule"
+
+// refinementRule lowers a generated `try_from`'s call of its rule,
+// ast.RefinementRule, as a call of irRefinementRuleHost on the rule's
+// function value and the value.
+func (bl *irScalarBuilder) refinementRule(t *ast.RefinementRule) (ir.Temp, kind, bool, bool) {
+	rule, _, _, ok := bl.lower(t.Rule)
+	if !ok {
+		return ir.NoTemp, kindInvalid, false, false
+	}
+	v, _, _, ok := bl.lower(t.Value)
+	if !ok {
+		return ir.NoTemp, kindInvalid, false, false
+	}
+	at := bl.g.irNodePos(t)
+	call := ir.NewHostCall(at, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym(irRefinementRuleHost, irRefinementRuleHost), rule, v)
+	bl.b.Append(call)
+	bl.side(call.Dst(), irScalarSide{k: kindBool})
+	return call.Dst(), kindBool, false, true
+}
+
 // refinementDecl answers the TypeDef that declares the distinct refinement
 // name resolves to in this file's scope, when it does.
 func (g *gen) refinementDecl(name string) (*analysis.Symbol, bool) {

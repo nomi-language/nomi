@@ -188,6 +188,23 @@ func (c *checker) checkUncheckedRefinement(n *ast.UncheckedRefinement) Type {
 	return t
 }
 
+// checkRefinementRule types a generated `try_from`'s call of its rule: the
+// rule, a `(P) -> Bool`, applied to the value, a P, is a Bool.
+func (c *checker) checkRefinementRule(n *ast.RefinementRule) Type {
+	rule := c.checkNode(n.Rule)
+	ft, ok := rule.(*FuncType)
+	if !ok || len(ft.Params) != 1 {
+		c.checkNode(n.Value)
+		return TypeBool
+	}
+	have := c.checkNodeExpecting(n.Value, ft.Params[0])
+	if have != nil && c.unifyInto(ft.Params[0], have, nil) != nil {
+		line, col := startOf(n.Value)
+		c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(ft.Params[0]), formatTypeForError(have)))
+	}
+	return TypeBool
+}
+
 // checkRefinementParentCheck types a generated `try_from`'s check against
 // the refinement's parent: the parent's own `try_from` when the parent is a
 // refinement, and `Some(value)` when it is the base. Only the one that
