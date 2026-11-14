@@ -931,6 +931,8 @@
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Many.try_from	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Many.try_from	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Many.try_from	ran
+10-generics-and-type-wrappers/generic_refinements_test.nomi:Many.try_from	ran
+10-generics-and-type-wrappers/generic_refinements_test.nomi:Run.try_from	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Run.try_from	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Square.area	ran
 10-generics-and-type-wrappers/generic_refinements_test.nomi:Square.inspect	ran

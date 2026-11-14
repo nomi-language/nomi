@@ -3,6 +3,10 @@ package analysis_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // Generic refinements (spec §4 *Generic refinements*): a refinement's type
@@ -121,5 +125,68 @@ func TestGenericRefinement_Rejected(t *testing.T) {
 			}
 			t.Fatalf("errors = %q, want one reading %q", msgs, tc.want)
 		})
+	}
+}
+
+// A generic refinement's declaration types its rule's `try_from` first
+// with each parameter a value of its bounds' interface, which meets them
+// whichever types implement them (Ordered only Rank does), then at the
+// first primitive witness its bounds admit (RefinementRuleChecks).
+func TestGenericRefinement_RuleChecksTryTheBoundsFirst(t *testing.T) {
+	const decls = `interface Ordered
+    fn before(a: self, b: self) -> Bool
+end
+
+struct Rank
+    n: Int
+end
+
+impl Ordered for Rank
+    fn before(a: Rank, b: Rank) -> Bool
+        a.n < b.n
+    end
+end
+
+type Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != "")
+
+type Keyed<T> List<T> where T: Display and Hashable when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != "")
+
+type Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+
+type InOrder<T> List<T> where T: Ordered when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> Ordered.before(a, b))
+
+type Pairs<K, V> Map<K, V> when fn m -> Map.size(m) > 0
+
+fn main()
+end
+`
+	src := withStdlibTestImports(decls)
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = analysis.SynthesizeUniversalDebug(nodes)
+	lib := loadStd()
+	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
+	analysis.AttachStdlibProjectImpls(fa, lib.Files)
+	analysis.BuildTypes(fa, nodes)
+	if errs := analysis.CheckTypes(fa, nodes); len(errs) > 0 {
+		t.Fatalf("the checker rejects this: %v", errs)
+	}
+	got := map[string]string{}
+	for td, rc := range fa.RefinementRuleChecks {
+		var args []string
+		for _, try := range rc.Tries {
+			args = append(args, try.Arg.String())
+		}
+		got[td.Name] = strings.Join(args, " ")
+	}
+	for name, want := range map[string]string{
+		"Shown":     "List<Display> List<Int>",
+		"Keyed":     "List<Display and Hashable> List<Int>",
+		"Ascending": "List<Comparable> List<Int>",
+		"InOrder":   "List<Ordered>",
+		"Pairs":     "Map<Int, Int>",
+	} {
+		if got[name] != want {
+			t.Errorf("%s's rule is checked at %q, want %q", name, got[name], want)
+		}
 	}
 }

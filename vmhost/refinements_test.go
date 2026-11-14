@@ -177,6 +177,92 @@ func TestRefinement_AGenericRuleWithEffectsIsAnErrorAtItsDeclaration(t *testing.
 	}
 }
 
+// A generic refinement's rule reaches, through its bounds, every impl of
+// their interfaces the program has, each type of the program's that could
+// be its argument: an effect in one is an error at the rule's `when` that
+// names the impl, whether or not anything instantiates the refinement at
+// that type. A rule whose bounds only a type of the program's own meets is
+// checked as one a primitive meets is.
+func TestRefinement_AGenericRuleIsCheckedThroughEveryImplOfItsBounds(t *testing.T) {
+	const decls = "import std::io\n\n" +
+		"interface Named\n    fn name(n: self) -> String\nend\n\n" +
+		"struct Pet\n    called: String\nend\n\n" +
+		"impl Named for Pet\n    fn name(p: Pet) -> String\n        p.called\n    end\nend\n\n"
+	const loud = "struct Loud\n    n: Int\nend\n\n" +
+		"impl Display for Loud\n    fn to_string(l: Loud) -> String\n        io.print(\"shown\")\n        \"loud ${l.n}\"\n    end\nend\n\n" +
+		"impl Comparable for Loud\n    fn compare(a: Loud, b: Loud) -> Ordering\n        io.print(\"compared\")\n        Int.compare(a.n, b.n)\n    end\nend\n\n" +
+		"impl Named for Loud\n    fn name(l: Loud) -> String\n        io.print(\"named\")\n        \"${l.n}\"\n    end\nend\n\n"
+	const box = "struct Box<T>\n    v: T\nend\n\n" +
+		"impl<T> Display for Box<T> where T: Display\n    fn to_string(b: Box<T>) -> String\n        io.print(\"boxed\")\n        \"box ${b.v}\"\n    end\nend\n\n"
+	const rules = "type Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != \"\")\n\n" +
+		"type Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n" +
+		"type Tagged<T> List<T> where T: Named when fn xs -> Iter.all_match(xs, fn x -> Named.name(x) != \"\")\n\n"
+	const main = "fn main()\n    io.print(\"hi\")\nend\n"
+	msg := func(name, effect string) string {
+		return "the rule of the refinement " + name + " has effects (" + effect + "): a rule is a pure function of the value it checks"
+	}
+	type want struct {
+		line, col int
+		msg       string
+	}
+	for _, tc := range []struct {
+		name, src string
+		want      []want
+	}{
+		{"an impl of a type the program declares", decls + loud + rules + main, []want{
+			{42, 40, msg("Shown", "Loud.to_string calls io.print")},
+			{44, 44, msg("Sorted", "Loud.compare calls io.print")},
+			{46, 39, msg("Tagged", "Loud.name calls io.print")},
+		}},
+		{"an instance of a generic impl", decls + box + rules + "fn main()\n    io.print(Box{v: 1})\nend\n", []want{
+			{28, 40, msg("Shown", "Display.to_string calls io.print")},
+		}},
+		{"a rule only the program's own type meets the bounds of", decls +
+			"type Listed<T> List<T> where T: Named when fn xs ->\n    io.print(\"listing\")\n    Iter.all_match(xs, fn x -> Named.name(x) != \"\")\nend\n\n" + main, []want{
+			{17, 39, msg("Listed", "lambda calls io.print")},
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := literalDiagnostics(t, tc.src)
+			if len(ds) != len(tc.want) {
+				t.Fatalf("diagnostics = %v, want %d", ds, len(tc.want))
+			}
+			for i, w := range tc.want {
+				if ds[i].Line != w.line || ds[i].Col != w.col || ds[i].Message != w.msg || ds[i].Code != InvalidRefinementCode {
+					t.Errorf("diagnostic %d = %d:%d %q, want %d:%d %q", i, ds[i].Line, ds[i].Col, ds[i].Message, w.line, w.col, w.msg)
+				}
+			}
+		})
+	}
+}
+
+// A generic rule over bounds whose every impl in the program is pure is no
+// error, at its declaration or at the program's uses of it.
+func TestRefinement_AGenericRuleOverPureImplsIsAccepted(t *testing.T) {
+	p, err := LoadSource("main", "import std::io\n\n"+
+		"struct Quiet\n    n: Int\nend\n\n"+
+		"impl Display for Quiet\n    fn to_string(q: Quiet) -> String\n        \"quiet ${q.n}\"\n    end\nend\n\n"+
+		"impl Comparable for Quiet\n    fn compare(a: Quiet, b: Quiet) -> Ordering\n        Int.compare(a.n, b.n)\n    end\nend\n\n"+
+		"type Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != \"\")\n\n"+
+		"type Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n"+
+		"fn main()\n"+
+		"    io.inspect(Shown.try_from([Quiet{n: 1}]) |> Maybe.is_some())\n"+
+		"    io.inspect(Sorted.try_from([Quiet{n: 2}, Quiet{n: 1}]) |> Maybe.is_some())\n"+
+		"    s: Sorted<Int> = [1, 2]\n"+
+		"    io.inspect(s)\n"+
+		"end\n")
+	if err != nil {
+		t.Fatalf("the program does not load: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if got, want := out.String(), "True\nFalse\n[1, 2]\n"; got != want {
+		t.Errorf("output = %q, want %q", got, want)
+	}
+}
+
 func TestRefinement_TryFromChecksTheChainWhenTheProgramRuns(t *testing.T) {
 	p, err := LoadSource("main", refinementSrc+`fn main()
     io.inspect(Probability.try_from(0.25))
