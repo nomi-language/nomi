@@ -72,6 +72,11 @@ func TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit(t *testing.
 		{"two values of one parameter", "    _ = shape_of(pick(c, circle, shape))"},
 		{"the enum first", "    _ = shape_of(pick(c, shape, circle))"},
 		{"lists of variables", "    cs = [circle]\n    ss = [shape]\n    _ = shapes(List.concat(cs, ss))"},
+		{"list literals of an enum", "    _ = shapes(List.concat([circle], [shape]))"},
+		{"list literals of a refinement", "    _ = ints(List.concat([n], [i]))"},
+		{"list literals, the ancestor first", "    _ = ints(List.concat([i], [n]))"},
+		{"a list literal of a refinement unannotated", "    xs = List.concat([n], [i])\n    _ = ints(xs)"},
+		{"piped list literals", "    _ = ints([n] |> List.concat([i, 5]))\n    _ = shapes([circle] |> List.concat([shape]))"},
 		{"a list literal at a function of the enum", "    _ = apply_all(shape_of, [circle, shape])"},
 		{"a function at the enum", "    _ = apply(shape_of, circle)"},
 	} {

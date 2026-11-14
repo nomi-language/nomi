@@ -751,7 +751,11 @@
 // mismatch at the later one (widenedPast: a function taking the
 // refinement, or taking an embedded type a later value of its enum
 // widened the parameter to, as widenToEnum does; the function would be
-// called with values it was not written for), and
+// called with values it was not written for), checks a collection
+// literal whose elements are an ancestor or the enum of what earlier
+// arguments solved against the widened type, under the same rule
+// (widenedForLiteral: it checks the literal once with those parameters
+// open to learn its type, dropping what that check reports), and
 // solves a parameter a lambda argument's result names (Iter.reduce's
 // accumulator) to its base, since the lambda computes its next value.
 // Std's lengths, counts, sizes and indices are NonNegativeInts this way

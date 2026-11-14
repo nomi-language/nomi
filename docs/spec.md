@@ -1715,7 +1715,8 @@ enum (`pick(c, circle, shape)` is a `Shape`), only where every earlier
 argument still converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`
 and `area` a `(Circle) -> Int`, `apply(area, shape)` is
 `argument 2: expected Circle, got Shape`, since `area` would be called
-with a shape that may be no circle.
+with a shape that may be no circle. A later collection literal widens it
+too: `List.concat([circle], [shape])` is a `List<Shape>`.
 
 ```nomi
 struct Circle
@@ -2093,7 +2094,9 @@ for the value still decides it, so `m: NonNegativeInt = if c then 1 else
 refinement widens to the ancestor only where every argument it was solved
 from converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`, `count` a
 `(NonNegativeInt) -> Int` and `i` an `Int`, `apply(count, i)` is
-`argument 2: expected NonNegativeInt, got Int`.
+`argument 2: expected NonNegativeInt, got Int`. A later argument that is
+a collection literal widens it the same way: with `n` a `NonNegativeInt`,
+`List.concat([n], [i])` is a `List<Int>`.
 
 A distinct refinement's value is its base's at run time: converting up
 costs nothing, and `Debug` and `Display` show the base value (`dbg p`
