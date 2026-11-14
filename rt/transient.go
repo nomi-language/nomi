@@ -7,7 +7,7 @@ import "slices"
 // Every Vector and Map operation answers a new value and leaves its operand
 // as it was (vector.go, map.go). A caller that can prove nothing reads the
 // operand again (the VM's ownership analysis, internal/vm package doc,
-// "Collections written in place") may call the Owned form instead, which
+// "Updates written in place") may call the Owned form instead, which
 // writes into the operand's storage where it may and answers the result.
 // The result is the same value the persistent form answers; only the
 // operand, which nobody reads again, may differ.

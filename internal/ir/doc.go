@@ -93,14 +93,22 @@
 // # Updates written in place
 //
 // A Nomi update makes a new value, so a consumer may write an update into
-// its base only when nothing can read the base again. [InPlaceUpdates]
-// answers that from the graph, as [TailTransfers] answers which tail calls
-// transfer: the base's alias class (the temporaries Copy and Bind join) was
-// written only by struct and record literals and updates, no member is a
-// parameter, every read of a member is a move within the class, an update's
-// base, a field read or a Return, and no member but the update's own
-// destination is live after it, a fault edge counting as live throughout
-// its block. unique.go's file comment has the rule. The VM is the consumer
+// its base, or a collection operation into its operand, only when nothing
+// can read the old value again. [Owns] answers that from the graph and
+// what the function's direct callees return, as [TailTransfers] answers
+// which tail calls transfer. Per alias class (the temporaries Copy, Bind
+// and a parameter's RefLocal join) it answers never, or a need: the
+// parameters whose arguments the caller must have handed over for the
+// class to be owned. A class is owned when every write is a literal, an
+// update, a fresh collection, a parameter, an owned callee result or an
+// owned collection operation, and every read is a move within the class,
+// a field read, a borrowing lookup, a Return, or a read after which no
+// member is live (a move: whoever receives it is its one holder). From
+// that it answers the updates and collection operations that may write in
+// place, the arguments each direct call hands on, and the function's own
+// [ResultOwnership], which its callers' analyses read through [Callees].
+// [InPlaceUpdates] is the part that needs no caller and no callee.
+// unique.go's file comment has the rule. The VM is the consumer
 // (internal/vm package doc, "Updates written in place"). The fact is not
 // stored, so it cannot go stale and no image carries it.
 //

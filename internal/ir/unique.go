@@ -61,7 +61,7 @@ package ir
 //     set by a caller that proved the argument its own.
 //   - Takes: per crossing Callees.Writes names, when its receiver operand
 //     is a move of an owned class, the need. The crossing may write the
-//     receiver's storage (internal/vm package doc, "Collections written in
+//     receiver's storage (internal/vm package doc, "Updates written in
 //     place"); its result is owned under the same need.
 //   - Result: whether every value the function returns is owned, and the
 //     union of their needs, which is what a caller's direct call reads.
