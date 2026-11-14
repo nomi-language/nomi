@@ -395,6 +395,7 @@ func RtFuncs() []Binding {
 		{Name: "strings.String.to_bytes", Fn: rt.StringToBytes},
 		{Name: "int.Int.to_string", Fn: rt.IntToString},
 		{Name: "int.Int.to_float", Fn: rt.IntToFloat},
+		{Name: "averageable.int_ratio_to_float", Fn: rt.IntRatioToFloat},
 		{Name: "int.Int.wrapping_add", Fn: rt.IntWrapAdd},
 		{Name: "int.Int.wrapping_sub", Fn: rt.IntWrapSub},
 		{Name: "int.Int.wrapping_mul", Fn: rt.IntWrapMul},

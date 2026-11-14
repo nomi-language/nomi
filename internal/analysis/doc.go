@@ -774,7 +774,10 @@
 // record the checker makes of a value's run-time shape reads a distinct
 // refinement as its base: the Iter view a source becomes (iterViewOf), a
 // spread's head (checkSpreadHeads), and whether a value enters an
-// interface as itself (carriesOwnType, entersAsItself).
+// interface as itself (carriesOwnType, entersAsItself). The impls a call
+// solves a bound's open type arguments from are the base's too
+// (solveFromWhereImpls), so `Iter.mean` over NonNegativeInts solves its result
+// from Int's `Averageable<Float>`.
 //
 // A struct refinement is a struct whose values satisfy the rule. It
 // converts to nothing; its rule only constrains construction.

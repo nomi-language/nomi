@@ -4343,6 +4343,21 @@ interface Productable
 end
 ```
 
+**Averageable.** `Iter.mean` and `Iter.mean_by` are bounded by `where T:
+Averageable<R>`: `mean(values)` is the mean of `values` as an `R`, `None`
+when there are none, and the impl's `R` is the result's type, so a call
+solves it from the element type. Int's mean is a Float, the exact sum over
+the count rounded once; Float's sums with compensation; Decimal's is a
+Decimal and Duration's a Duration. A refinement has its base's impl, so the
+mean of `NonNegativeInt`s is a Float.
+[std::averageable](/reference/averageable/) gives each std impl's rounding.
+
+```nomi
+interface Averageable<R>
+    fn mean(values: Iter<self>) -> Maybe<R>
+end
+```
+
 ### Bitwise operators
 
 `&&&` (and), `|||` (or), `^^^` (exclusive or), `~~~` (prefix not), `<<<`
@@ -8035,7 +8050,7 @@ Every file outside the standard library starts with the imports in `std/prelude.
 
 - the primitive and collection types `Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set` and `Range`, and `Bool` with its variants `True` and `False`;
 - `Maybe` with `Some` and `None`, and `Result` with `Ok` and `Err`;
-- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, and `From` (§11 *Propagating with `?`*);
+- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, and `From` (§11 *Propagating with `?`*);
 - `Ordering`, `Type`, `Startup` and `Context`;
 - `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 

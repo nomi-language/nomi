@@ -538,6 +538,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"url/host.query_encode":               unary(strList(), strList("b", "x y", "a", "1", "b", "&"), strList("odd")),
 		"int.Int.to_string":                   unary(ints...),
 		"int.Int.to_float":                    unary(ints...),
+		"averageable.int_ratio_to_float":      cases(args(hInt(7), hInt(3)), args(hInt(-1), hInt(2)), args(hInt(0), hInt(5)), args(hInt(math.MaxInt64), hInt(3)), args(hBig("1000000000000000000000000000001"), hInt(1)), args(hBig("9007199254740993"), hInt(1)), args(hBig("3"), hBig("18446744073709551616")), args(hBig("-1"+strings.Repeat("0", 400)), hInt(3)), args(hInt(1), hInt(0))),
 		"int.Int.bit_count":                   unary(ints...),
 		"int.Int.bit_length":                  unary(ints...),
 		"int.Int.wrapping_add":                pairs(ints...),

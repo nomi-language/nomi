@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 750
-declared-cases 4169
+records 751
+declared-cases 4178
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2968,6 +2968,21 @@ T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a Maybe enters 
 T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: Maybe.map and Iter.map stay apart
 T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a lambda in a pipeline compares a prelude Maybe
 T test result: ok. 6 passed, 0 failed
+T
+C 13-iterators-and-pipes/mean_test.nomi
+E 0
+N 9
+H 088947811e993e862cd42a40dcbdc63a89ba3e39e5264f245014cb9d1762b46b
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: an empty source has no mean
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: an Int mean is the exact fraction rounded once to a Float
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a Float mean sums with compensation
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a Decimal mean divides the exact sum with Decimal's /
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a Duration mean rounds to the nearest nanosecond, ties to even
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: mean_by averages a key of each element
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a lazy source averages without a list
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: NonNegativeInt lengths average as Ints, to a Float
+T ok <root>/tests/13-iterators-and-pipes/mean_test.nomi :: a program type implements Averageable
+T test result: ok. 9 passed, 0 failed
 T
 C 13-iterators-and-pipes/min_max_test.nomi
 E 0

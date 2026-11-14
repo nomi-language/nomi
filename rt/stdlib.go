@@ -191,6 +191,26 @@ func IntToFloat(n Int) float64 {
 	return f
 }
 
+// IntRatioToFloat is std/averageable's `int_ratio_to_float`, behind Int's
+// `Averageable` impl: the Float nearest the exact fraction num / den, ties
+// to even, an infinity past Float's range. den is a PositiveInt; a
+// denominator that is not positive traps. When both fit in 53 bits each
+// converts exactly and one IEEE division rounds the quotient once;
+// otherwise big.Rat rounds the exact fraction.
+func IntRatioToFloat(num, den Int) float64 {
+	if den.Sign() <= 0 {
+		Trap(fmt.Sprintf("int_ratio_to_float: denominator %s is not positive", den))
+	}
+	const exact = 1 << 53
+	if n, ok := num.Int64(); ok && n > -exact && n < exact {
+		if d, ok := den.Int64(); ok && d < exact {
+			return float64(n) / float64(d)
+		}
+	}
+	f, _ := new(big.Rat).SetFrac(num.Big(), den.Big()).Float64()
+	return f
+}
+
 // IntWrapAdd is `Int.wrapping_add`: a + b modulo 2^64, as an int64.
 func IntWrapAdd(a, b Int) int64 { return Wrap64(a.Value()) + Wrap64(b.Value()) }
 

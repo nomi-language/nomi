@@ -146,6 +146,7 @@
 13-iterators-and-pipes/iters_in_lists_test.nomi
 13-iterators-and-pipes/loop_control_test.nomi
 13-iterators-and-pipes/maybe_iter_test.nomi
+13-iterators-and-pipes/mean_test.nomi
 13-iterators-and-pipes/min_max_test.nomi
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi
 13-iterators-and-pipes/pipe_lambda_test.nomi

@@ -1249,6 +1249,9 @@ func stdLoweringOrder(names []string, lib *std.StdLib) []string {
 // primitive types (Byte, Decimal: stdHostSpecs rows) as process-wide, since
 // every other module's import of `decimal.Decimal` or `bytes.Byte` stays an
 // edge that std/localize and std/strings lower by.
+//
+// An import a module names only as a generic bound (boundOnlyImports) is
+// not an edge either.
 func stdModuleImports(importer string, nodes []ast.Node) []string {
 	seen := map[string]bool{}
 	add := func(imp *ast.ImportStmt) {
@@ -1260,6 +1263,9 @@ func stdModuleImports(importer string, nodes []ast.Node) []string {
 			return
 		}
 		if !seen[head.Name] && importsOnlySharedTypes(importer, head.Name, imp) {
+			return
+		}
+		if boundOnlyImports[importer][head.Name] {
 			return
 		}
 		seen[head.Name] = true
@@ -1280,6 +1286,17 @@ func stdModuleImports(importer string, nodes []ast.Node) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// boundOnlyImports are, per importing std module, the modules whose
+// interface it names only as a generic bound, called only from generic
+// bodies a program instantiates for itself: std/iter's `Averageable`, for
+// `Iter.mean`. Nothing the importer lowers once reaches the module, so the
+// import is no edge. As one it would put std/averageable, which is written
+// over Decimal and Duration, inside std/iter's import cycle, and std/decimal
+// would be lowered before std/strings, whose `String.to_decimal` it calls.
+var boundOnlyImports = map[string]map[string]bool{
+	"iter": {"averageable": true},
 }
 
 // typeOnlyImportModules are the std modules an import of process-wide types

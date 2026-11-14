@@ -1344,7 +1344,9 @@ not `Iter.reduce(0, fn total, n -> total + n)`, which spells out the starting
 value and the step the type's `Summable` and `Add` impls already name. A fold
 that multiplies from 1 is `Iter.product` for the same reason, and a fold that
 multiplies one value by itself is `Int.pow` or `Decimal.pow`:
-`Int.pow(10, zeros)`, not `Iter.reduce(1..=zeros, 1, fn n, _ -> n * 10)`.
+`Int.pow(10, zeros)`, not `Iter.reduce(1..=zeros, 1, fn n, _ -> n * 10)`. A
+fold that sums and counts to divide is `Iter.mean`, which reads the source
+once and rounds once.
 
 A fold whose every intermediate state is wanted is `Iter.scan`, and a map that
 threads a state from one element to the next is `Iter.map_reduce`:
