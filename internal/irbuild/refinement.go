@@ -113,11 +113,16 @@ func (g *gen) refinementSites() []RefinementSite {
 	for n, rec := range fa.RefinedLiterals {
 		var value any
 		var build *ir.Func
-		if lit, isStruct := n.(*ast.StructLit); isStruct {
-			if build = g.refinementRecordBuild(lit); build == nil {
+		switch lit := n.(type) {
+		case *ast.StructLit:
+			if build = g.refinementBuild(lit, &ast.StructLit{Fields: lit.Fields, Line: lit.Line, Col: lit.Col}); build == nil {
 				continue
 			}
-		} else {
+		case *ast.ListLit, *ast.MapLit:
+			if build = g.refinementBuild(lit, lit); build == nil {
+				continue
+			}
+		default:
 			v, ok := refinementLiteralValue(n)
 			if !ok {
 				continue
@@ -162,14 +167,16 @@ func (g *gen) refinementSites() []RefinementSite {
 	return out
 }
 
-// refinementRecordBuild is a function of no arguments that answers the
-// record of a struct refinement literal's fields, each a literal the
-// checker typed, which the struct's `try_from` is called with; nil when the
-// record does not lower.
-func (g *gen) refinementRecordBuild(lit *ast.StructLit) *ir.Func {
-	rec := &ast.StructLit{Fields: lit.Fields, Line: lit.Line, Col: lit.Col}
+// refinementBuild is a function of no arguments that answers value, the
+// value a refinement literal lit checks its rules on, which the first
+// step's `try_from` is called with; nil when it does not lower. For a
+// struct refinement's literal value is the record of its fields, each a
+// literal the checker typed; for a collection refinement's it is the
+// literal itself, of the base's kind.
+func (g *gen) refinementBuild(lit, value ast.Node) *ir.Func {
 	at := g.irNodePos(lit)
-	name := fmt.Sprintf("refinement literal at %d:%d", lit.Line, lit.Col)
+	line, col := nodePos(lit)
+	name := fmt.Sprintf("refinement literal at %d:%d", line, col)
 	f := ir.NewFunc(at, name)
 	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
 	sh.frame = newIRFuncFrame(f)
@@ -177,7 +184,14 @@ func (g *gen) refinementRecordBuild(lit *ast.StructLit) *ir.Func {
 	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	cb.openWithScope(true)
-	val, k, _, ok := cb.recordMakeOf(rec, kindInvalid)
+	var val ir.Temp
+	var k kind
+	ok := false
+	if rec, isRecord := value.(*ast.StructLit); isRecord {
+		val, k, _, ok = cb.recordMakeOf(rec, kindInvalid)
+	} else {
+		val, k, _, ok = cb.lower(value)
+	}
 	if !ok || g.irTypeOf(k) == nil {
 		return nil
 	}

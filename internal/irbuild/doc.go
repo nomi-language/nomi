@@ -862,5 +862,8 @@
 // Each literal the checker typed as a refinement
 // (analysis.FileAnalysis.RefinedLiterals) becomes a RefinementSite: the
 // literal, and the `try_from` of each refinement on its chain by linkage
-// name, which vmhost calls on the literal before the program runs.
+// name, which vmhost calls on the literal before the program runs. A
+// struct or collection literal's site has a Build, a function of no
+// arguments that makes the record of its fields or the collection
+// (refinementBuild).
 package irbuild

@@ -739,9 +739,12 @@
 // A value enters a refinement in four ways:
 //
 //   - a literal of the base where the refinement is expected, or as the
-//     argument of its call form (`Port(8080)`), or a struct literal whose
-//     fields are literals: the rule is evaluated when the program is
-//     compiled (vmhost's checkRefinements over irbuild's RefinementSites);
+//     argument of its call form (`Port(8080)`), a struct literal whose
+//     fields are literals, or a collection literal whose elements are,
+//     through nested collection and tuple literals, where a refinement of
+//     a collection is expected (checkCollectionRefinementLit): the rule is
+//     evaluated when the program is compiled (vmhost's checkRefinements
+//     over irbuild's RefinementSites);
 //   - `T.try_from(x)`, a `Maybe<T>`, generated for every refinement
 //     (SynthesizeRefinements), which checks each rule of the chain, each
 //     call of a rule an ast.RefinementRule, a Bool that is False when the

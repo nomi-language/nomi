@@ -93,7 +93,12 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 	}
 	c.fa.RefinedLiterals[node] = rec
 	line, col := startOf(node)
-	if _, isStruct := node.(*ast.StructLit); isStruct || line <= 0 || IsSynthesizedLine(line) {
+	switch node.(type) {
+	case *ast.StructLit, *ast.ListLit, *ast.MapLit:
+		// A literal of many tokens has the hover of its type.
+		return
+	}
+	if line <= 0 || IsSynthesizedLine(line) {
 		return
 	}
 	c.fa.References[Pos{Line: line, Col: col}] = &Symbol{
@@ -453,6 +458,77 @@ func anyRefinementInTypes(ts []Type, depth int) bool {
 		}
 	}
 	return false
+}
+
+// checkCollectionRefinementLit checks n, a list, vector, set or map
+// literal the checker typed as ty, when ty is a distinct refinement: one
+// whose every element, key and value is a literal, through nested
+// collection and tuple literals, is recorded for the compile-time check of
+// its rules, as a struct refinement's literal is; any other is an error
+// naming `try_from`, since its rules would have to run when the program
+// does. ty is the answer either way.
+func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
+	dt := refinementOf(ty)
+	if dt == nil {
+		return ty
+	}
+	if line, _ := startOf(n); IsSynthesizedLine(line) {
+		return ty
+	}
+	if bad := nonLiteralPart(n); bad != nil {
+		line, col := startOf(bad)
+		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+			"%s is a refinement: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `%s` is not",
+			dt.Name, RenderLiteral(bad))}.WithHint(fmt.Sprintf(
+			"build a %s from values known only when the program runs with `%s.try_from(...)`, a `Maybe<%s>`, which checks `%s`",
+			dt.Name, dt.Name, dt.Name, dt.Rule)))
+		return ty
+	}
+	c.recordRefinedLiteral(n, dt)
+	return ty
+}
+
+// nonLiteralPart is the first part of the collection literal n that is no
+// literal a refinement position checks (refinementLiteral), looking through
+// nested list, vector, set, map and tuple literals, or nil when every part
+// is one. A spread is never one.
+func nonLiteralPart(n ast.Node) ast.Node {
+	if refinementLiteral(n) {
+		return nil
+	}
+	switch v := ungroupExpr(n).(type) {
+	case *ast.ListLit:
+		if len(v.Spreads) > 0 {
+			return v.Spreads[0].Head
+		}
+		for _, item := range v.Items {
+			if bad := nonLiteralPart(item); bad != nil {
+				return bad
+			}
+		}
+		return nil
+	case *ast.TupleLit:
+		for _, item := range v.Items {
+			if bad := nonLiteralPart(item); bad != nil {
+				return bad
+			}
+		}
+		return nil
+	case *ast.MapLit:
+		if len(v.Spreads) > 0 {
+			return v.Spreads[0].Head
+		}
+		for _, e := range v.Entries {
+			if bad := nonLiteralPart(e.Key); bad != nil {
+				return bad
+			}
+			if bad := nonLiteralPart(e.Value); bad != nil {
+				return bad
+			}
+		}
+		return nil
+	}
+	return n
 }
 
 // checkStructRefinementLit checks a literal of the struct refinement st:

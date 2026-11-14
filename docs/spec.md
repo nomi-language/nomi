@@ -2082,7 +2082,13 @@ A value enters a refinement three ways:
   argument of a generic call such as `Some(22)` as a `Maybe<Port>`), or as
   the argument of its call form, `Port(8080)`, is that refinement. A
   struct literal of a struct refinement that writes every field as a
-  literal is one too. The compiler evaluates each rule up the chain on the
+  literal is one too, and so is a list, vector, set or map literal where a
+  refinement of a collection is expected whose every element, key and
+  value is a literal, through nested collection and tuple literals: with
+  `type Pair List<Int> when fn xs -> List.length(xs) == 2`,
+  `p: Pair = [1, 2]` is checked, and `[1, 2, 3]` there is
+  ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
+  The compiler evaluates each rule up the chain on the
   literal before the program runs, from the base's child up, and the first
   that answers `False` is an error at the literal:
   ``-1.0 is not a Positive: Positive refines NonNegative, and NonNegative's rule `fn x -> x >= 0.0` is false``,
@@ -2109,8 +2115,10 @@ that names `try_from`: with `n: Int`, `p: Port = n` is
 and `Port(n)` is
 `Port(...) takes a literal: Port is a refinement, and an Int computed when the program runs may not satisfy its rule`.
 A struct refinement's literal with a field that is no literal, its call
-form over a record value, and a patch of one (`{..span, low: 0}`,
-`Struct.update`) are errors naming `try_from` the same way. A distinct
+form over a record value, a patch of one (`{..span, low: 0}`,
+`Struct.update`), and a collection refinement's literal with an element
+that is no literal or a spread (`[1, n]` as a `Pair`) are errors naming
+`try_from` the same way. A distinct
 refinement named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a refinement and has no constructor function: its call form `Port(...)` takes only a literal ```.
 The names `try_from` and `unchecked` are the refinement's: an inherent
 block that declares either is an error.
