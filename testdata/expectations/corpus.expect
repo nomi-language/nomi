@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 753
-declared-cases 4186
+records 754
+declared-cases 4192
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2050,6 +2050,18 @@ T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: try
 T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: the converted functions take refined arguments
 T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a PositiveDuration takes a typed literal
 T ok <root>/tests/10-generics-and-type-wrappers/std_refinements_test.nomi :: a computed value goes through try_from
+T test result: ok. 6 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/subtypes_test.nomi
+E 0
+N 6
+H cacf4e249de058a7ca224b1bf004e8142c82290fdb3d3b88aef1b0e9071698e0
+T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a validated type is built from a checked literal or try_from
+T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a type over a subtype checks the subtype's rules
+T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a rule's type implements TryFrom of its base
+T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: an intersection of subtypes takes a value of each
+T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a generic alias is its target
+T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: the checker refuses what converts nowhere
 T test result: ok. 6 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/turbofish_test.nomi

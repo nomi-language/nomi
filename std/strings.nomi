@@ -768,7 +768,7 @@ end
 //! assert NonEmptyString.try_from(String.trim("  ")) == None
 //! assert NonEmptyString.try_from(String.trim(" x ")) == Some("x")
 //
-pub type NonEmptyString String when fn s -> s != ""
+pub subtype NonEmptyString String when fn s -> s != ""
 
 pub enum ListStyle
     /// All of the items: "a, b, and c".

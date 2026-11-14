@@ -5,7 +5,7 @@ import
     std::int.Radix
 end
 
-type Small PositiveInt when fn n -> n < 100
+subtype Small PositiveInt when fn n -> n < 100
 
 fn exponent(e: NonNegativeInt) -> Int
     Int.pow(2, e)

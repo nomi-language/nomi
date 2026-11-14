@@ -1784,6 +1784,7 @@ func (w keptWriter) refinement(kr KeptRefinement) {
 	w.str(s.Type)
 	w.flag(kr.Built)
 	w.flag(s.Compound)
+	w.flag(s.Wraps)
 	switch v := s.Value.(type) {
 	case int64:
 		w.uv(keptValueInt)
@@ -1826,6 +1827,7 @@ func (r *keptReader) refinement() KeptRefinement {
 	s.Text, s.Type = r.str(), r.str()
 	kr.Built = r.flag()
 	s.Compound = r.flag()
+	s.Wraps = r.flag()
 	switch r.uv() {
 	case keptValueInt:
 		s.Value = int64(r.uv())

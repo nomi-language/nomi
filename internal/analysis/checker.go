@@ -1546,6 +1546,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	fa.Program().Onces.infer()
 	refreshReceiverMembers(fa)
 	c := newChecker(fa, nodes)
+	c.checkIntersections(nodes)
 
 	for _, node := range nodes {
 		c.checkAttachedTests(node)
@@ -5962,6 +5963,14 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	defer c.repointSynthDiagnostics(n, len(c.errors))
 	c.registerImplBlockHover(n)
 	c.checkRefinementImpl(n)
+	if n.Interface == nil && IsSynthesizedLine(n.Line) && n.SynthOriginLine > 0 && n.Receiver != nil {
+		// The `try_from` and `unchecked` of a type whose inner type did
+		// not resolve: the declaration's error says why, and the functions
+		// have nothing to check against.
+		if dt, ok := c.reg.Lookup(TypeExprBaseName(n.Receiver)).(*DistinctType); ok && dt.Inner == nil && dt.unbuilt == nil {
+			return
+		}
+	}
 	if !IsSynthesizedLine(n.Line) {
 		c.checkImplReceiverDeclared(n)
 		if n.Interface != nil {
@@ -12604,7 +12613,7 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 		// (refinement_check.go).
 		line, col := startOf(arg)
 		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-			"%s(...) takes a literal: %s is a refinement, and a record computed when the program runs may not satisfy its rule", st.Name, st.Name)}.WithHint(fmt.Sprintf(
+			"%s(...) takes a literal: %s is a validated struct, and a record computed when the program runs may not satisfy its rule", st.Name, st.Name)}.WithHint(fmt.Sprintf(
 			"check the record with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", st.Name, st.Rule)))
 		return st
 	}
@@ -14850,6 +14859,9 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		sym = c.lookupTypeMethodSymbol(tqTypeName, n.Field.Name, recvOrigin)
 		if sym == nil && tqBaseName != tqTypeName {
 			sym = c.lookupTypeMethodSymbol(tqBaseName, n.Field.Name, recvOrigin)
+		}
+		if sym != nil && c.uncheckedTypeCheck(tqTypeName, n.Field.Name, sym, fieldPos) {
+			return nil
 		}
 		if sym != nil {
 			c.fa.References[fieldPos] = sym

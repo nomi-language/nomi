@@ -131,7 +131,7 @@ back at the end, finish with [`Iter.to_list()`](/reference/iter/#iterto_list).
 this.
 
 A function that needs at least one element takes a
-[`NonEmptyList`](/structs-enums-distinct/#refinement-types), whose
+[`NonEmptyList`](/structs-enums-distinct/#subtypes), whose
 `NonEmptyList.first` and `NonEmptyList.max` return the element rather than a
 `Maybe`; `NonEmptyVector`, `NonEmptyMap` and `NonEmptySet` do the same for
 the other collections. `List.first` on a NonEmptyList is still a `Maybe`,

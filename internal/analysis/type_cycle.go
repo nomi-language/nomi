@@ -97,9 +97,9 @@ func distinctCycleError(n *ast.TypeDef, path []string) TypeError {
 	if len(path) > 2 {
 		msg += " (" + strings.Join(path, " → ") + ")"
 	}
-	if n.Rule != nil {
+	if n.Subtype {
 		return TypeError{Line: n.Line, Col: n.Col, Message: msg}.WithHint(fmt.Sprintf(
-			"a refinement's parents are types its values already are, and their parents in turn, so none of them can be '%s' itself", n.Name))
+			"a subtype's parents are types its values already are, and their parents in turn, so none of them can be '%s' itself", n.Name))
 	}
 	return TypeError{
 		Line: n.Line, Col: n.Col,

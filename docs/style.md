@@ -1947,17 +1947,17 @@ callers would read. An opaque type inspects as `<opaque Clock>`, and
 `impl Debug` that leaves them out instead.
 
 When the rule is a test of one value that callers should go on using as
-the type it refines (a port number, a divisor that is not zero, a
-tolerance that is not negative), declare a refinement instead (spec §4
-*Refinement types*; tour:
-[Structs, Enums & Distinct Types](/structs-enums-distinct/#refinement-types)).
-A parameter typed with the refinement replaces a check that traps or a
+the type it narrows (a port number, a divisor that is not zero, a
+tolerance that is not negative), declare a subtype instead (spec §4
+*Subtypes*; tour:
+[Structs, Enums & Distinct Types](/structs-enums-distinct/#subtypes)).
+A parameter typed with the subtype replaces a check that traps or a
 `Result` the function returns only for that argument: a literal argument
 is checked when the program compiles, and a computed one goes through
 `try_from` where it is made, once:
 
 ```nomi
-pub type Port Int when fn p -> p >= 1 and p <= 65535
+pub subtype Port Int when fn p -> p >= 1 and p <= 65535
 
 pub fn listen(port: Port) -> String
     "listening on ${port}"
@@ -1966,10 +1966,15 @@ end
 
 Std's `equal_within` takes a `NonNegativeFloat` tolerance, `Int.pow` a
 `NonNegativeInt` exponent and `Money.split` a `PositiveInt` count this
-way. Reach for the prelude's refinements (`NonNegativeInt`,
+way. Reach for the prelude's subtypes (`NonNegativeInt`,
 `PositiveFloat`, `NonEmptyString` and the rest) before declaring one, and
-name a refinement's existing parents with `and` rather than repeating their
-rules. Keep `opaque` for a rule
+name a subtype's existing parents with `and` rather than repeating their
+rules; a parameter that needs two of them takes `NonNegativeInt and
+NonZeroInt` rather than a new subtype for one function. When the value is
+a thing of its own that callers must not mix with other values of its
+base (an email address, a user id), declare a validated type, `type Email
+String when is_email` or `type UserId PositiveInt`, which converts to
+nothing. Keep `opaque` for a rule
 over a representation callers should not see, or one a single value
 cannot be tested for alone.
 

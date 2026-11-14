@@ -1235,6 +1235,10 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 		if k, isUserGeneric := g.userGenericTypeOf(gt.Name, gt.Params); isUserGeneric {
 			return k
 		}
+		// `Pair<Int>` for `typealias Pair<T> (T, T)`. See typealias.go.
+		if k, isAlias := g.genericAliasKind(gt.Name, gt.Params); isAlias {
+			return k
+		}
 		// `Gets<String>`: a value held as a generic interface at type
 		// arguments, the existential of that instantiation. See instimpl.go.
 		if k, isInst := g.ifaceInstTypeOf(gt.Name, gt.Params); isInst {

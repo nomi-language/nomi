@@ -339,7 +339,7 @@ derive Comparable for Duration
 //! assert every == Duration.minutes(15)
 //! assert PositiveDuration.try_from(Duration.seconds(0)) == None
 //
-pub type PositiveDuration Duration when fn d -> Duration.as_nanos(d) > 0
+pub subtype PositiveDuration Duration when fn d -> Duration.as_nanos(d) > 0
 
 impl Add<Duration, Duration> for Duration
     /// Sum of two Durations.

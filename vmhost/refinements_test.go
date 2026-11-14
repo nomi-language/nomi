@@ -16,13 +16,13 @@ const refinementSrc = `import
     std::io
 end
 
-type Probability NonNegativeFloat when fn p -> p <= 1.0
+subtype Probability NonNegativeFloat when fn p -> p <= 1.0
 
-type Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int when fn port -> port >= 1 and port <= 65535
 
-type Capped Float when fn x -> x < 0.9
+subtype Capped Float when fn x -> x < 0.9
 
-type Half Probability and Capped when fn p -> p <= 0.5
+subtype Half Probability and Capped when fn p -> p <= 0.5
 
 struct Span
     low:  Int
@@ -30,15 +30,15 @@ struct Span
     when fn span -> span.low <= span.high
 end
 
-type Pair List<Int> when fn xs -> List.length(xs) == 2
+subtype Pair List<Int> when fn xs -> List.length(xs) == 2
 
-type Weights Map<String, Float> when fn m -> Map.size(m) > 0
+subtype Weights Map<String, Float> when fn m -> Map.size(m) > 0
 
-type Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
+subtype Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
 
-type Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
 
-type Run<T> Many<T> and Ascending<T> where T: Comparable when fn xs -> List.length(xs) <= 3
+subtype Run<T> Many<T> and Ascending<T> where T: Comparable when fn xs -> List.length(xs) <= 3
 
 fn interval(d: PositiveDuration) -> Duration
     d
@@ -61,19 +61,19 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		{"    io.inspect(chance(1.5))\n",
 			"1.5 is not a Probability: `fn p -> p <= 1.0` is false"},
 		{"    io.inspect(chance(-0.5))\n",
-			"-0.5 is not a Probability: Probability refines NonNegativeFloat, and NonNegativeFloat's rule `fn x -> x >= 0.0` is false"},
+			"-0.5 is not a Probability: Probability is a subtype of NonNegativeFloat, and NonNegativeFloat's rule `fn x -> x >= 0.0` is false"},
 		{"    n: PositiveInt = -3\n    io.inspect(n)\n",
-			"-3 is not a PositiveInt: PositiveInt refines NonNegativeInt, and NonNegativeInt's rule `fn n -> n >= 0` is false"},
+			"-3 is not a PositiveInt: PositiveInt is a subtype of NonNegativeInt, and NonNegativeInt's rule `fn n -> n >= 0` is false"},
 		{"    h: Half = -0.1\n    io.inspect(h)\n",
-			"-0.1 is not a Half: Half refines Probability, which refines NonNegativeFloat, and NonNegativeFloat's rule `fn x -> x >= 0.0` is false"},
+			"-0.1 is not a Half: Half is a subtype of Probability, which is a subtype of NonNegativeFloat, and NonNegativeFloat's rule `fn x -> x >= 0.0` is false"},
 		{"    h: Half = 0.95\n    io.inspect(h)\n",
-			"0.95 is not a Half: Half refines Capped, and Capped's rule `fn x -> x < 0.9` is false"},
+			"0.95 is not a Half: Half is a subtype of Capped, and Capped's rule `fn x -> x < 0.9` is false"},
 		{"    h: Half = 0.7\n    io.inspect(h)\n",
 			"0.7 is not a Half: `fn p -> p <= 0.5` is false"},
 		{"    d: NonZeroDecimal = 0.00d\n    io.inspect(d)\n",
 			"0.00d is not a NonZeroDecimal: `fn d -> d != 0d` is false"},
 		{"    d: PositiveDecimal = -1.5d\n    io.inspect(d)\n",
-			"-1.5d is not a PositiveDecimal: PositiveDecimal refines NonNegativeDecimal, and NonNegativeDecimal's rule `fn d -> d >= 0d` is false"},
+			"-1.5d is not a PositiveDecimal: PositiveDecimal is a subtype of NonNegativeDecimal, and NonNegativeDecimal's rule `fn d -> d >= 0d` is false"},
 		{"    s: NonEmptyString = \"\"\n    io.inspect(s)\n",
 			"\"\" is not a NonEmptyString: `fn s -> s != \"\"` is false"},
 		{"    t: PositiveDuration = Duration\"0s\"\n    io.inspect(t)\n",
@@ -97,11 +97,11 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		{"    a: Ascending<Int> = [2, 1]\n    io.inspect(a)\n",
 			"this Ascending<Int> literal breaks its rule: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)` is false"},
 		{"    r: Run<Int> = [3, 1]\n    io.inspect(r)\n",
-			"this Run<Int> literal breaks the rule of Ascending<Int>, which it refines: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)` is false"},
+			"this Run<Int> literal breaks the rule of Ascending<Int>, a supertype of it: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)` is false"},
 		{"    r: Run<Int> = [1, 2, 3, 4]\n    io.inspect(r)\n",
 			"this Run<Int> literal breaks its rule: `fn xs -> List.length(xs) <= 3` is false"},
 		{"    ms: List<Many<PositiveInt>> = [[1], [0]]\n    io.inspect(ms)\n",
-			"0 is not a PositiveInt: PositiveInt refines NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
+			"0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 		{"    c = Port.try_from(1) == None\n    n: NonNegativeInt = if c then 1 else -1\n    io.inspect(n)\n",
 			"-1 is not a NonNegativeInt: `fn n -> n >= 0` is false"},
 	} {
@@ -116,12 +116,12 @@ func TestRefinement_ARuleThatCannotBeEvaluated(t *testing.T) {
 	const decls = "import std::io\n\n" +
 		"fn loud(n: Int) -> Bool\n    io.print(\"checking\")\n    n > 0\nend\n\n" +
 		"fn spin(n: Int) -> Bool\n    if n > 100000000 then True else spin(n + 1)\nend\n\n" +
-		"type Noisy Int when loud\n" +
-		"type Slow Int when spin\n" +
-		"type Trapping Int when fn n -> 10 / n > 1\n\n"
+		"subtype Noisy Int when loud\n" +
+		"subtype Slow Int when spin\n" +
+		"subtype Trapping Int when fn n -> 10 / n > 1\n\n"
 	for _, tc := range []struct{ body, want string }{
 		{"    io.inspect(Noisy.try_from(1))\n",
-			"the rule of the refinement Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks"},
+			"the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks"},
 		{"    s: Slow = 1\n    io.inspect(s)\n",
 			"1 cannot be checked as a Slow when the program is compiled: its rule `spin` did not finish within 1000000 steps"},
 		{"    t: Trapping = 0\n    io.inspect(t)\n",
@@ -146,11 +146,11 @@ func TestRefinement_ARuleThatCannotBeEvaluated(t *testing.T) {
 // literal of it is not reported again. A pure one is no error.
 func TestRefinement_AGenericRuleWithEffectsIsAnErrorAtItsDeclaration(t *testing.T) {
 	const src = "import std::io\n\n" +
-		"type Loud<T> List<T> when fn xs ->\n    io.print(\"checking\")\n    not Iter.is_empty(xs)\nend\n\n" +
-		"type Sorted<T> List<T> where T: Comparable when fn xs ->\n    io.print(\"sorting\")\n    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\nend\n\n" +
-		"type Filled<K, V> Map<K, V> when fn m ->\n    io.print(\"filling\")\n    Map.size(m) > 0\nend\n\n" +
-		"type Quiet<T> List<T> when fn xs -> not Iter.is_empty(xs)\n\n" +
-		"type Over<T> Quiet<T> when fn xs ->\n    io.print(\"over\")\n    List.length(xs) > 1\nend\n\n"
+		"subtype Loud<T> List<T> when fn xs ->\n    io.print(\"checking\")\n    not Iter.is_empty(xs)\nend\n\n" +
+		"subtype Sorted<T> List<T> where T: Comparable when fn xs ->\n    io.print(\"sorting\")\n    Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\nend\n\n" +
+		"subtype Filled<K, V> Map<K, V> when fn m ->\n    io.print(\"filling\")\n    Map.size(m) > 0\nend\n\n" +
+		"subtype Quiet<T> List<T> when fn xs -> not Iter.is_empty(xs)\n\n" +
+		"subtype Over<T> Quiet<T> when fn xs ->\n    io.print(\"over\")\n    List.length(xs) > 1\nend\n\n"
 	for _, tc := range []struct{ name, body string }{
 		{"no literal or call", "    io.print(\"hi\")\n"},
 		{"a literal of each", "    a: Loud<Int> = [1]\n    b: Over<Int> = [1, 2]\n    io.inspect((a, b))\n"},
@@ -161,10 +161,10 @@ func TestRefinement_AGenericRuleWithEffectsIsAnErrorAtItsDeclaration(t *testing.
 				line, col int
 				msg       string
 			}{
-				{3, 22, "the rule of the refinement Loud has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
-				{8, 44, "the rule of the refinement Sorted has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
-				{13, 29, "the rule of the refinement Filled has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
-				{20, 23, "the rule of the refinement Over has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
+				{3, 25, "the rule of Loud has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
+				{8, 47, "the rule of Sorted has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
+				{13, 32, "the rule of Filled has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
+				{20, 26, "the rule of Over has effects (lambda calls io.print): a rule is a pure function of the value it checks"},
 			}
 			if len(ds) != len(want) {
 				t.Fatalf("diagnostics = %v, want %d", ds, len(want))
@@ -195,12 +195,12 @@ func TestRefinement_AGenericRuleIsCheckedThroughEveryImplOfItsBounds(t *testing.
 		"impl Named for Loud\n    fn name(l: Loud) -> String\n        io.print(\"named\")\n        \"${l.n}\"\n    end\nend\n\n"
 	const box = "struct Box<T>\n    v: T\nend\n\n" +
 		"impl<T> Display for Box<T> where T: Display\n    fn to_string(b: Box<T>) -> String\n        io.print(\"boxed\")\n        \"box ${b.v}\"\n    end\nend\n\n"
-	const rules = "type Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != \"\")\n\n" +
-		"type Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n" +
-		"type Tagged<T> List<T> where T: Named when fn xs -> Iter.all_match(xs, fn x -> Named.name(x) != \"\")\n\n"
+	const rules = "subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != \"\")\n\n" +
+		"subtype Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n" +
+		"subtype Tagged<T> List<T> where T: Named when fn xs -> Iter.all_match(xs, fn x -> Named.name(x) != \"\")\n\n"
 	const main = "fn main()\n    io.print(\"hi\")\nend\n"
 	msg := func(name, effect string) string {
-		return "the rule of the refinement " + name + " has effects (" + effect + "): a rule is a pure function of the value it checks"
+		return "the rule of " + name + " has effects (" + effect + "): a rule is a pure function of the value it checks"
 	}
 	type want struct {
 		line, col int
@@ -211,16 +211,16 @@ func TestRefinement_AGenericRuleIsCheckedThroughEveryImplOfItsBounds(t *testing.
 		want      []want
 	}{
 		{"an impl of a type the program declares", decls + loud + rules + main, []want{
-			{42, 40, msg("Shown", "Loud.to_string calls io.print")},
-			{44, 44, msg("Sorted", "Loud.compare calls io.print")},
-			{46, 39, msg("Tagged", "Loud.name calls io.print")},
+			{42, 43, msg("Shown", "Loud.to_string calls io.print")},
+			{44, 47, msg("Sorted", "Loud.compare calls io.print")},
+			{46, 42, msg("Tagged", "Loud.name calls io.print")},
 		}},
 		{"an instance of a generic impl", decls + box + rules + "fn main()\n    io.print(Box{v: 1})\nend\n", []want{
-			{28, 40, msg("Shown", "Display.to_string calls io.print")},
+			{28, 43, msg("Shown", "Display.to_string calls io.print")},
 		}},
 		{"a rule only the program's own type meets the bounds of", decls +
-			"type Listed<T> List<T> where T: Named when fn xs ->\n    io.print(\"listing\")\n    Iter.all_match(xs, fn x -> Named.name(x) != \"\")\nend\n\n" + main, []want{
-			{17, 39, msg("Listed", "lambda calls io.print")},
+			"subtype Listed<T> List<T> where T: Named when fn xs ->\n    io.print(\"listing\")\n    Iter.all_match(xs, fn x -> Named.name(x) != \"\")\nend\n\n" + main, []want{
+			{17, 42, msg("Listed", "lambda calls io.print")},
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -244,8 +244,8 @@ func TestRefinement_AGenericRuleOverPureImplsIsAccepted(t *testing.T) {
 		"struct Quiet\n    n: Int\nend\n\n"+
 		"impl Display for Quiet\n    fn to_string(q: Quiet) -> String\n        \"quiet ${q.n}\"\n    end\nend\n\n"+
 		"impl Comparable for Quiet\n    fn compare(a: Quiet, b: Quiet) -> Ordering\n        Int.compare(a.n, b.n)\n    end\nend\n\n"+
-		"type Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != \"\")\n\n"+
-		"type Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n"+
+		"subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != \"\")\n\n"+
+		"subtype Sorted<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n"+
 		"fn main()\n"+
 		"    io.inspect(Shown.try_from([Quiet{n: 1}]) |> Maybe.is_some())\n"+
 		"    io.inspect(Sorted.try_from([Quiet{n: 2}, Quiet{n: 1}]) |> Maybe.is_some())\n"+
@@ -331,9 +331,9 @@ end
 func TestRefinement_ARuleThatTrapsIsFalseWhenTheProgramRuns(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
-type Ratio Int when fn n -> 10 / n > 1
+subtype Ratio Int when fn n -> 10 / n > 1
 
-type SmallRatio Ratio when fn n -> n < 5
+subtype SmallRatio Ratio when fn n -> n < 5
 
 struct Fraction
     top:    Int

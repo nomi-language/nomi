@@ -1673,6 +1673,12 @@ func childrenOfTypeAlias(x *TypeAlias, fn func(Node)) {
 			fn(e2)
 		}
 	}
+	for i3 := range x.TypeParams {
+		childrenOfTypeParam(&x.TypeParams[i3], fn)
+	}
+	for i4 := range x.WhereClauses {
+		childrenOfWhereConstraint(&x.WhereClauses[i4], fn)
+	}
 }
 
 func childrenOfTypeDef(x *TypeDef, fn func(Node)) {

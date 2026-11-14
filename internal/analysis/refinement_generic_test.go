@@ -9,20 +9,20 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// Generic refinements (spec §4 *Generic refinements*): a refinement's type
+// Generic refinements (spec §4 *Generic subtypes*): a refinement's type
 // parameters, used in its parents, with bounds its rule needs; its
 // conversions follow its parents' variance, and joins carry its type
 // arguments.
 
-const genericRefinementDecls = `type Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
+const genericRefinementDecls = `subtype Many<T> List<T> when fn xs -> not Iter.is_empty(xs)
 
-type Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
 
-type Run<T> Many<T> and Ascending<T> where T: Comparable when fn _ -> True
+subtype Run<T> Many<T> and Ascending<T> where T: Comparable when fn _ -> True
 
-type IntPair List<Int> when fn xs -> List.length(xs) == 2
+subtype IntPair List<Int> when fn xs -> List.length(xs) == 2
 
-type Takers<T> List<(T) -> Int> when fn fs -> not Iter.is_empty(fs)
+subtype Takers<T> List<(T) -> Int> when fn fs -> not Iter.is_empty(fs)
 
 interface Shape
     fn area(shape: self) -> Float
@@ -78,7 +78,7 @@ func TestGenericRefinement_Accepted(t *testing.T) {
 		{"a std chunk is a NonEmptyList", "fn f(xs: List<Int>) -> List<Int>\n    Iter.chunks(xs, 2) |> Iter.map(fn c -> NonEmptyList.last(c)) |> Iter.to_list()\nend\n"},
 		{"a function over one as a value", "fn greet(names: NonEmptyList<String>) -> String\n    NonEmptyList.first(names)\nend\n\nfn f(m: Maybe<NonEmptyList<String>>) -> Maybe<String>\n    Maybe.map(m, greet)\nend\n"},
 		{"a function over a generic distinct as a value", "type Ids<T> List<T>\n\nfn count(Ids(xs): Ids<Int>) -> Int\n    List.length(xs)\nend\n\nfn f(m: Maybe<Ids<Int>>) -> Maybe<Int>\n    Maybe.map(m, count)\nend\n"},
-		{"a map refinement", "type Filled<K, V> Map<K, V> when fn m -> Map.size(m) > 0\n\nfn main()\n    m: Filled<String, Int> = {\"a\" => 1}\n    _ = m\nend\n"},
+		{"a map refinement", "subtype Filled<K, V> Map<K, V> when fn m -> Map.size(m) > 0\n\nfn main()\n    m: Filled<String, Int> = {\"a\" => 1}\n    _ = m\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if errs := checkRefinements(t, genericRefinementDecls+tc.body); len(errs) != 0 {
@@ -95,7 +95,7 @@ func TestGenericRefinement_Accepted(t *testing.T) {
 func TestGenericRefinement_Rejected(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"down from its base", "fn f(xs: List<Int>) -> Many<Int>\n    xs\nend\n",
-			"return type mismatch: expected Many<Int>, got List<Int>\nhelp: Many is a refinement of List<Int>; check the value with `Many.try_from(...)`"},
+			"return type mismatch: expected Many<Int>, got List<Int>\nhelp: Many is a subtype of List<Int>; check the value with `Many.try_from(...)`"},
 		{"down from a parent", "fn f(xs: Many<Int>) -> Run<Int>\n    xs\nend\n",
 			"return type mismatch: expected Run<Int>, got Many<Int>"},
 		{"across siblings", "fn f(xs: Many<Int>) -> Ascending<Int>\n    xs\nend\n",
@@ -105,9 +105,9 @@ func TestGenericRefinement_Rejected(t *testing.T) {
 		{"try_from of a type its bound rules out", "fn f(xs: List<Circle>) -> Maybe<Ascending<Circle>>\n    Ascending.try_from(xs)\nend\n",
 			"Circle does not implement Comparable"},
 		{"a literal with a computed element", "fn f(n: Int) -> Many<Int>\n    [n]\nend\n",
-			"Many is a refinement: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Many from values known only when the program runs with `Many.try_from(...)`, a `Maybe<Many<Int>>`"},
+			"Many is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Many from values known only when the program runs with `Many.try_from(...)`, a `Maybe<Many<Int>>`"},
 		{"a generic struct refinement", "struct Span<T>\n    low:  T\n    high: T\n    when fn _ -> True\nend\n",
-			"a struct refinement takes no type parameters"},
+			"a validated struct takes no type parameters"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			errs := checkRefinements(t, genericRefinementDecls+tc.src)
@@ -147,15 +147,15 @@ impl Ordered for Rank
     end
 end
 
-type Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != "")
+subtype Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != "")
 
-type Keyed<T> List<T> where T: Display and Hashable when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != "")
+subtype Keyed<T> List<T> where T: Display and Hashable when fn xs -> Iter.all_match(xs, fn x -> Display.to_string(x) != "")
 
-type Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
 
-type InOrder<T> List<T> where T: Ordered when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> Ordered.before(a, b))
+subtype InOrder<T> List<T> where T: Ordered when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> Ordered.before(a, b))
 
-type Pairs<K, V> Map<K, V> when fn m -> Map.size(m) > 0
+subtype Pairs<K, V> Map<K, V> when fn m -> Map.size(m) > 0
 
 fn main()
 end

@@ -80,7 +80,7 @@ func refinementLiteral(n ast.Node) bool {
 // compile-time check of dt's rules (FileAnalysis.RefinedLiterals). The
 // literal is a dt.
 func (c *checker) checkRefinementLiteral(node ast.Node, dt *DistinctType) Type {
-	base := RefinementBase(dt)
+	base := refinementBaseOf(dt)
 	if refinementOf(base) != nil {
 		// The chain reaches no base: a parent that names no type, or a
 		// declaration cycle, each reported where it is declared. Checking
@@ -110,7 +110,15 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 	// rule that fails is the one the diagnostic names.
 	for i, check := range RefinementChecks(t) {
 		step := RefinementStep{Type: check, Via: refinementVia(t, check)}
-		if dt := refinementOf(check); dt != nil && len(dt.TypeArgs) > 0 {
+		dt := refinementOf(check)
+		if dt == nil || len(dt.TypeArgs) == 0 {
+			// A checked `type`'s `try_from` is its TryFrom impl's, which a
+			// call written in this file reaches (refinementCheckCall).
+			dt = checkedDistinctOf(check)
+		} else if dt.Intersection {
+			dt = nil
+		}
+		if dt != nil && (len(dt.TypeArgs) > 0 || !dt.Subtype) {
 			step.Check = c.refinementCheckCall(node, dt, i)
 			if step.Check == nil {
 				line, col := startOf(node)
@@ -160,7 +168,7 @@ const RefinementLiteralName = "refinement literal"
 // source token is, so its records collide with none. Nil when dt's name
 // does not reach dt here, or the call does not check.
 func (c *checker) refinementCheckCall(node ast.Node, dt *DistinctType, step int) ast.Node {
-	if c.fa == nil || dt.Name == "" {
+	if c.fa == nil || dt.Name == "" || dt.Intersection {
 		return nil
 	}
 	if local, ok := c.reg.Lookup(dt.Name).(*DistinctType); !ok || !sameNominalIdentity(local.Origin, local.Name, dt.Origin, dt.Name) {
@@ -179,7 +187,7 @@ func (c *checker) refinementCheckCall(node ast.Node, dt *DistinctType, step int)
 		return nil
 	}
 	c.fa.References[Pos{Line: line, Col: at - 1}] = typeSym
-	base := RefinementBase(dt)
+	base := refinementBaseOf(dt)
 	c.fa.References[Pos{Line: line, Col: at - 3}] = &Symbol{Name: RefinementLiteralName, Kind: SymbolBinding, Type: base, Pos: Pos{Line: line, Col: at - 3}}
 	mark, undeterminedMark := len(c.errors), len(c.undetermined)
 	got := c.checkNode(call)
@@ -257,7 +265,10 @@ func (c *checker) recordRefinementRuleCheck(n *ast.TypeDef) {
 		return
 	}
 	dt := refinementOf(c.reg.Lookup(n.Name))
-	if dt == nil || dt.Inner == nil || len(dt.TypeParamDefs) == 0 || refinementOf(RefinementBase(dt)) != nil {
+	if dt == nil {
+		dt = checkedDistinctOf(c.reg.Lookup(n.Name))
+	}
+	if dt == nil || dt.Inner == nil || len(dt.TypeParamDefs) == 0 || refinementOf(refinementBaseOf(dt)) != nil {
 		return
 	}
 	if strings.HasPrefix(dt.Origin, "std/") {
@@ -275,7 +286,7 @@ func (c *checker) recordRefinementRuleCheck(n *ast.TypeDef) {
 	c.fa.RefinementRuleChecks[n] = rc
 	line := n.RuleLine
 	try := func(i int, subs map[*TypeParam_]Type) bool {
-		arg := Substitute(RefinementBase(dt), subs)
+		arg := Substitute(refinementBaseOf(dt), subs)
 		at := -(1<<20 + n.RuleCol*64 + i*4)
 		owner := &ast.TypeIdent{Name: n.Name, Line: line, Col: at - 1}
 		value := identExpr(RefinementLiteralName, line, at-3)
@@ -322,6 +333,14 @@ func (c *checker) recordRefinementRuleCheck(n *ast.TypeDef) {
 // ancestor to, along the first path of parents that reaches it, parents
 // taken in the order they are written.
 func refinementVia(from, to Type) []Type {
+	if checked := checkedDistinctOf(from); checked != nil {
+		// A type over a subtype: the path starts at what it wraps.
+		inner := DistinctInner(checked)
+		if TypesIdentical(inner, to) || TypesIdentical(from, to) {
+			return nil
+		}
+		return append([]Type{inner}, refinementVia(inner, to)...)
+	}
 	var path []Type
 	var walk func(t Type, depth int) bool
 	walk = func(t Type, depth int) bool {
@@ -394,11 +413,86 @@ func (c *checker) refinementCtorArg(arg ast.Node, dt *DistinctType, label string
 	c.report(refinementNeedsCheck(line, col, dt, argTy, label+"(...)"))
 }
 
+// checkedKindText names what dt is in a diagnostic: "a subtype" or "a
+// validated type".
+func checkedKindText(dt *DistinctType) string {
+	if dt.Subtype {
+		return "a subtype"
+	}
+	return "a validated type"
+}
+
+// checkedCtorArg checks the one argument of the call form of a checked
+// distinct type (checkedDistinctOf), `Email("a@b.c")` or `UserId(5)`: a
+// literal is checked against the type's rules when the program is
+// compiled, a value already of a `type`'s inner subtype passes when the
+// type adds no rule, and any other value is an error naming `try_from`.
+func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, label string) {
+	inner := DistinctInner(dt)
+	if refinementLiteral(arg) {
+		c.checkRefinementLiteral(arg, dt)
+		return
+	}
+	switch ungroupExpr(arg).(type) {
+	case *ast.ListLit, *ast.MapLit:
+		if dt.Rule == "" {
+			// `Ids([1, 2])` over `NonEmptyList<Int>`: the literal is the
+			// inner subtype's, checked as one.
+			if argTy := c.checkNodeExpecting(arg, inner); argTy != nil && !TypeAssignable(inner, argTy) {
+				line, col := startOf(arg)
+				c.report(checkedNeedsCheck(line, col, dt, argTy, label, arg))
+			}
+			return
+		}
+		if bad := nonLiteralPart(arg); bad != nil {
+			line, col := startOf(bad)
+			c.report(checkedNeedsCheck(line, col, dt, nil, label, arg))
+			c.checkNode(arg)
+			return
+		}
+		c.checkNodeExpecting(arg, refinementBaseOf(dt))
+		c.recordRefinedLiteral(arg, dt)
+		return
+	}
+	argTy := c.checkNode(arg)
+	if argTy == nil {
+		return
+	}
+	if dt.Rule == "" && TypeAssignable(inner, argTy) {
+		// `UserId(p)` with p a PositiveInt: already checked.
+		return
+	}
+	line, col := startOf(arg)
+	c.report(checkedNeedsCheck(line, col, dt, argTy, label, arg))
+}
+
+// checkedNeedsCheck is the error for a computed value given to the call
+// form of a checked distinct type: it names `T.try_from` on the argument.
+func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, arg ast.Node) TypeError {
+	argText := RenderLiteral(arg)
+	inner := formatTypeForError(DistinctInner(dt))
+	var msg string
+	switch {
+	case dt.Rule != "":
+		what := "a value"
+		if got != nil {
+			what = articleFor(formatTypeForError(got)) + " " + formatTypeForError(got)
+		}
+		msg = fmt.Sprintf("%s(...) takes a literal: %s is a validated type, and %s computed when the program runs may not satisfy its rule `%s`",
+			label, dt.Name, what, dt.Rule)
+	default:
+		msg = fmt.Sprintf("%s(...) takes a literal or %s %s: %s wraps the subtype %s, and %s %s computed when the program runs may not be one",
+			label, articleFor(inner), inner, dt.Name, inner, articleFor(formatTypeForError(got)), formatTypeForError(got))
+	}
+	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
+		"check the value with `%s.try_from(%s)`, a `Maybe<%s>`", dt.Name, argText, formatTypeForError(dt)))
+}
+
 // refinementNeedsCheck is the error for a value of a refinement's base, or
 // of an ancestor, where the refinement is expected: its rules are checked
 // only on a literal, so the value goes through `try_from`.
 func refinementNeedsCheck(line, col int, dt *DistinctType, got Type, what string) TypeError {
-	msg := fmt.Sprintf("%s takes a literal: %s is a refinement, and %s %s computed when the program runs may not satisfy its rule",
+	msg := fmt.Sprintf("%s takes a literal: %s is a subtype, and %s %s computed when the program runs may not satisfy its rule",
 		what, dt.Name, articleFor(formatTypeForError(got)), formatTypeForError(got))
 	if what == "" {
 		msg = fmt.Sprintf("type mismatch: expected %s, got %s", dt.Name, formatTypeForError(got))
@@ -410,13 +504,23 @@ func refinementNeedsCheck(line, col int, dt *DistinctType, got Type, what string
 // refinementMismatchHint is the help for `type mismatch: expected Port, got
 // Int`: a value of a refinement's base or ancestor goes through try_from.
 func refinementMismatchHint(want, have Type) (string, bool) {
+	if cd := checkedDistinctOf(want); cd != nil && have != nil && !containsTypeVar(have) {
+		if base := refinementBaseOf(cd); TypesIdentical(base, have) || TypesIdentical(DistinctInner(cd), have) {
+			return fmt.Sprintf("%s is a new type, which nothing converts to; build one with `%s(...)` from a literal, or check a value with `%s.try_from(...)`",
+				cd.Name, cd.Name, cd.Name), true
+		}
+	}
 	dt := refinementOf(want)
 	if dt == nil || have == nil || containsTypeVar(have) {
 		return "", false
 	}
+	if dt.Intersection {
+		return fmt.Sprintf("a value is %s when it is each of them: check it with `try_from` on each, or pass a subtype below all of them",
+			dt.Name), true
+	}
 	for _, anc := range RefinementAncestors(dt) {
 		if TypesIdentical(anc, have) {
-			return fmt.Sprintf("%s is a refinement of %s; check the value with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not",
+			return fmt.Sprintf("%s is a subtype of %s; check the value with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not",
 				dt.Name, refinementParentsText(dt), dt.Name, dt.Rule), true
 		}
 	}
@@ -516,7 +620,7 @@ func (c *checker) refinementPipedArg(piped ast.Node, pipedTy Type, dt *DistinctT
 	}
 	line, col := startOf(piped)
 	if refinementLiteral(piped) {
-		if base := RefinementBase(dt); !c.argMatchesParam(pipedTy, base, c.recPos(line, col), RecordingKindCallSite) {
+		if base := refinementBaseOf(dt); !c.argMatchesParam(pipedTy, base, c.recPos(line, col), RecordingKindCallSite) {
 			c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(base), formatTypeForError(pipedTy)))
 			return
 		}
@@ -530,7 +634,7 @@ func (c *checker) refinementPipedArg(piped ast.Node, pipedTy Type, dt *DistinctT
 // file's nodes that the language rules out: an opaque one, whose point is
 // that its base is visible; a generic struct refinement; one written inside
 // a body; and an
-// enum variant that embeds one (spec §4 *Refinement types*).
+// enum variant that embeds one (spec §4 *Subtypes*).
 func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 	add := func(line, col int, msg string) {
 		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{Line: line, Col: col, Message: msg})
@@ -539,16 +643,16 @@ func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 	for _, node := range nodes {
 		switch d := node.(type) {
 		case *ast.TypeDef:
-			if d.Rule == nil {
+			if !d.Subtype {
 				continue
 			}
 			refinements[d.Name] = true
 			if d.Opaque {
-				add(d.Line, d.Col, fmt.Sprintf("a refinement cannot be opaque: `%s`'s values are values of the type it refines, which every file sees; drop `opaque`, or declare `opaque type %s ...` without `when` and check values in its constructor", d.Name, d.Name))
+				add(d.Line, d.Col, fmt.Sprintf("a subtype cannot be opaque: `%s`'s values are values of its parent, which every file sees; drop `opaque`, or declare a new type, `opaque type %s ...`, and check values in its constructor", d.Name, d.Name))
 			}
 		case *ast.StructDef:
 			if d.Rule != nil && len(d.TypeParams) > 0 {
-				add(d.TypeParams[0].Line, d.TypeParams[0].Col, fmt.Sprintf("a struct refinement takes no type parameters: `%s`'s rule is checked on values of one struct; a generic refinement refines a type, `type %s<T> ... when ...`", d.Name, d.Name))
+				add(d.TypeParams[0].Line, d.TypeParams[0].Col, fmt.Sprintf("a validated struct takes no type parameters: `%s`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype %s<T> ... when ...`", d.Name, d.Name))
 			}
 		}
 	}
@@ -557,19 +661,21 @@ func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 		case *ast.EnumDef:
 			for _, v := range d.Variants {
 				if v.Kind == "embedded" && refinements[TypeExprBaseName(v.EmbeddedTypeExpr)] {
-					add(v.Line, v.Col, fmt.Sprintf("an enum cannot embed the refinement `%s`: its values are values of the type it refines; embed that type, or declare a variant over it", TypeExprBaseName(v.EmbeddedTypeExpr)))
+					add(v.Line, v.Col, fmt.Sprintf("an enum cannot embed the subtype `%s`: its values are values of its parent; embed that type, or declare a variant over it", TypeExprBaseName(v.EmbeddedTypeExpr)))
 				}
 			}
 		case *ast.FuncDef, *ast.TestDecl, *ast.ImplBlock:
 			ast.Inspect(node, func(n ast.Node) bool {
 				switch inner := n.(type) {
 				case *ast.TypeDef:
-					if inner.Rule != nil {
-						add(inner.RuleLine, inner.RuleCol, fmt.Sprintf("a refinement is declared at the top of a file: move `%s` out of the body", inner.Name))
+					if inner.Subtype {
+						add(inner.Line, inner.Col, fmt.Sprintf("a subtype is declared at the top of a file: move `%s` out of the body", inner.Name))
+					} else if inner.Rule != nil {
+						add(inner.RuleLine, inner.RuleCol, fmt.Sprintf("a type with a rule is declared at the top of a file: move `%s` out of the body", inner.Name))
 					}
 				case *ast.StructDef:
 					if inner.Rule != nil {
-						add(inner.RuleLine, inner.RuleCol, fmt.Sprintf("a refinement is declared at the top of a file: move `%s` out of the body", inner.Name))
+						add(inner.RuleLine, inner.RuleCol, fmt.Sprintf("a struct with a rule is declared at the top of a file: move `%s` out of the body", inner.Name))
 					}
 				}
 				return true
@@ -579,15 +685,18 @@ func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 }
 
 // checkRefinementParents reports a refinement of several parents
-// (`type PositiveInt NonNegativeInt and NonZeroInt when ...`) whose parents
+// (`subtype PositiveInt NonNegativeInt and NonZeroInt when ...`) whose parents
 // do not all reach one base, the type its values are at run time, or that
 // names one parent twice.
 func (c *checker) checkRefinementParents(n *ast.TypeDef) {
-	if n.Rule == nil || len(n.MoreParents) == 0 {
+	if !n.Subtype {
 		return
 	}
 	dt := refinementOf(c.reg.Lookup(n.Name))
 	if dt == nil || dt.Inner == nil {
+		return
+	}
+	if c.checkSubtypeHasARule(n, dt) || len(n.MoreParents) == 0 {
 		return
 	}
 	first := DistinctInner(dt)
@@ -617,11 +726,62 @@ func (c *checker) checkRefinementParents(n *ast.TypeDef) {
 			continue
 		}
 		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-			"the parents of %s refine different types: %s is %s %s and %s is %s %s",
+			"the parents of %s narrow different types: %s is %s %s and %s is %s %s",
 			n.Name, formatTypeForError(first), articleFor(formatTypeForError(firstBase)), formatTypeForError(firstBase),
 			formatTypeForError(parent), articleFor(formatTypeForError(base)), formatTypeForError(base))}.WithHint(
-			"a refinement's value is one value at run time, its parents' base, so every parent refines the same type"))
+			"a subtype's value is one value at run time, its parents' base, so every parent narrows the same type"))
 	}
+}
+
+// checkSubtypeHasARule reports a subtype that narrows nothing, and
+// answers whether it did: one with no rule anywhere in its chain,
+// `subtype Celsius Float` or `subtype Item Priced and Costed`, and one of a
+// single parent with no `when` of its own, `subtype Small Digit`, whose
+// values are its parent's. A subtype narrows with its own `when`, or as the
+// intersection of two or more parents with a rule among them. A `where`
+// bounds type arguments, not values, so it narrows nothing either. Each is
+// the type it names under another name, which is a typealias.
+func (c *checker) checkSubtypeHasARule(n *ast.TypeDef, dt *DistinctType) bool {
+	if n.Rule != nil {
+		return false
+	}
+	ruleless := len(RefinementChecks(dt)) == 0
+	if !ruleless && len(n.MoreParents) > 0 {
+		return false
+	}
+	parents := []string{n.InnerTypeExpr.TypeString()}
+	for _, p := range n.MoreParents {
+		parents = append(parents, p.TypeString())
+	}
+	target := strings.Join(parents, " and ")
+	head := n.Name
+	if len(n.TypeParams) > 0 {
+		var names []string
+		for _, tp := range n.TypeParams {
+			names = append(names, tp.Name)
+		}
+		head += "<" + strings.Join(names, ", ") + ">"
+	}
+	where := ""
+	if len(n.WhereClauses) > 0 {
+		var parts []string
+		for _, wc := range n.WhereClauses {
+			var bounds []string
+			for _, b := range wc.Bounds {
+				bounds = append(bounds, b.TypeString())
+			}
+			parts = append(parts, wc.Name+": "+strings.Join(bounds, " and "))
+		}
+		where = " where " + strings.Join(parts, ", ")
+	}
+	msg := fmt.Sprintf("a subtype with no rule has the same values as %s: `%s` adds no `when`, and nothing it narrows has one", target, n.Name)
+	if !ruleless {
+		msg = fmt.Sprintf("a subtype of one parent with no rule of its own has the same values as %s: `%s` adds no `when`", target, n.Name)
+	}
+	c.report(TypeError{Line: n.Line, Col: n.Col, Message: msg}.WithHint(fmt.Sprintf(
+		"name it with `typealias %s %s%s`, declare a new type with `type %s %s`, or give the subtype a rule with `when`",
+		head, target, where, head, target)))
+	return true
 }
 
 // checkRefinementImpl reports an interface impl whose receiver is a
@@ -634,13 +794,18 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 		if recv, err := ResolveTypeExpr(n.Receiver, c.reg, nil, nil); err == nil && IsRefinement(recv) {
 			for _, item := range n.Items {
 				if fd, ok := item.(*ast.FuncDef); ok && (fd.Name == "try_from" || fd.Name == "unchecked") {
-					c.addError(fd.Line, fd.Col, fmt.Sprintf("`%s.%s` is generated for the refinement `%s`; name this function otherwise", recv, fd.Name, recv))
+					c.addError(fd.Line, fd.Col, fmt.Sprintf("`%s.%s` is generated for `%s`; name this function otherwise", recv, fd.Name, recv))
 				}
 			}
 		}
 	}
 	if n.Interface == nil || n.Receiver == nil {
 		return
+	}
+	if !IsSynthesizedLine(n.Line) && TypeExprBaseName(n.Interface) == "TryFrom" {
+		if c.reportSuppliedTryFrom(n) {
+			return
+		}
 	}
 	line, col := n.Line, n.Col
 	if IsSynthesizedLine(line) && n.SynthOriginLine > 0 {
@@ -653,7 +818,7 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 		for _, arg := range gt.Params {
 			if at, err := ResolveTypeExpr(arg, c.reg, nil, nil); err == nil && refinementOf(at) != nil {
 				c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-					"an impl's interface cannot take the refinement `%s` as an argument: `%s` is %s %s at run time, so the impl is %s's",
+					"an impl's interface cannot take the subtype `%s` as an argument: `%s` is %s %s at run time, so the impl is %s's",
 					at, at, articleFor(formatTypeForError(RefinementBase(at))), formatTypeForError(RefinementBase(at)), formatTypeForError(RefinementBase(at)))}.WithHint(fmt.Sprintf(
 					"a %s passes wherever %s %s is expected, so the impl at %s serves it already",
 					at, articleFor(formatTypeForError(RefinementBase(at))), formatTypeForError(RefinementBase(at)), formatTypeForError(RefinementBase(at)))))
@@ -670,7 +835,7 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 		return
 	}
 	c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-		"a refinement implements no interface of its own: `%s` is %s %s at run time and has %s's impls",
+		"a subtype implements no interface of its own: `%s` is %s %s at run time and has %s's impls",
 		dt.Name, articleFor(formatTypeForError(RefinementBase(dt))), formatTypeForError(RefinementBase(dt)), formatTypeForError(RefinementBase(dt)))}.WithHint(fmt.Sprintf(
 		"to give `%s` behavior of its own, write functions in `impl %s`; for a type with its own `%s`, declare a distinct type, `type %s %s`, and check values in its constructor",
 		dt.Name, dt.Name, iface, dt.Name, formatTypeForError(dt.Inner))))
@@ -739,7 +904,7 @@ func refinementInType(ty Type, depth int) bool {
 	}
 	switch t := resolveTypeVar(ty).(type) {
 	case *DistinctType:
-		if t.Rule != "" {
+		if t.Subtype {
 			return true
 		}
 		return anyRefinementInTypes(t.TypeArgs, depth)
@@ -784,7 +949,7 @@ func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 	if bad := nonLiteralPart(n); bad != nil {
 		line, col := startOf(bad)
 		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-			"%s is a refinement: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `%s` is not",
+			"%s is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `%s` is not",
 			dt.Name, RenderLiteral(bad))}.WithHint(fmt.Sprintf(
 			"build a %s from values known only when the program runs with `%s.try_from(...)`, a `Maybe<%s>`, which checks `%s`",
 			dt.Name, dt.Name, formatTypeForError(dt), dt.Rule)))
@@ -849,7 +1014,7 @@ func (c *checker) checkStructRefinementLit(lit *ast.StructLit, st *StructType, p
 		st.Name, st.Name, st.Name, st.Rule)
 	if patch {
 		c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(
-			"a patch of the refinement %s could break its rule `%s`", st.Name, st.Rule)}.WithHint(hint))
+			"a patch of the validated struct %s could break its rule `%s`", st.Name, st.Rule)}.WithHint(hint))
 		return
 	}
 	written := map[string]bool{}
@@ -858,16 +1023,150 @@ func (c *checker) checkStructRefinementLit(lit *ast.StructLit, st *StructType, p
 		if !refinementLiteral(f.Value) {
 			line, col := startOf(f.Value)
 			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-				"%s is a refinement: a literal of it is checked when the program is compiled, so each field is a literal, and `%s` is not", st.Name, f.Name)}.WithHint(hint))
+				"%s is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `%s` is not", st.Name, f.Name)}.WithHint(hint))
 			return
 		}
 	}
 	for _, f := range st.Fields {
 		if !written[f.Name] {
 			c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(
-				"%s is a refinement: a literal of it writes every field, so its rule can be checked when the program is compiled; `%s` is missing", st.Name, f.Name)}.WithHint(hint))
+				"%s is a validated struct: a literal of it writes every field, so its rule can be checked when the program is compiled; `%s` is missing", st.Name, f.Name)}.WithHint(hint))
 			return
 		}
 	}
 	c.recordRefinedLiteral(lit, st)
+}
+
+// uncheckedTypeCheck reports a call of the `try_from` or `unchecked` the
+// front end writes for a `type` whose base it cannot tell from syntax is a
+// subtype (refinement_synthesis.go), when the base turned out to be none:
+// the type has no rule to check, and its call form builds it. It answers
+// whether it reported.
+func (c *checker) uncheckedTypeCheck(typeName, field string, sym *Symbol, at Pos) bool {
+	if field != "try_from" && field != "unchecked" {
+		return false
+	}
+	fd, ok := sym.Node.(*ast.FuncDef)
+	if !ok || !IsSynthesizedLine(fd.Line) {
+		return false
+	}
+	dt, ok := resolveTypeVar(c.reg.Lookup(typeName)).(*DistinctType)
+	if !ok || dt.Subtype || dt.Inner == nil || checkedDistinctOf(dt) != nil {
+		return false
+	}
+	inner := formatTypeForError(DistinctInner(dt))
+	c.report(TypeError{Line: at.Line, Col: at.Col, Message: fmt.Sprintf(
+		"`%s` has no `%s`: it wraps %s, which has no rule to check", typeName, field, inner)}.WithHint(fmt.Sprintf(
+		"build a %s with `%s(...)`", typeName, typeName)))
+	return true
+}
+
+// checkIntersections reports each `A and B` the file writes whose members
+// are subtypes and interfaces, `NonNegativeInt and Display`, where the
+// subtypes' base does not implement an interface among them: no value is
+// both. The intersection of the subtypes is the type (type_resolver.go),
+// so the check is here, where impls are known.
+func (c *checker) checkIntersections(nodes []ast.Node) {
+	for _, n := range nodes {
+		if IsSynthesizedLine(n.LineNum()) {
+			continue
+		}
+		ast.Inspect(n, func(node ast.Node) bool {
+			if gt, ok := node.(*ast.GenericType); ok {
+				c.checkAliasBounds(gt)
+				return true
+			}
+			conj, ok := node.(*ast.ConjunctionType)
+			if !ok {
+				return true
+			}
+			var base Type
+			var first Type
+			for _, m := range conj.Members {
+				t, err := ResolveTypeExpr(m, c.reg, nil, nil)
+				if err == nil && refinementOf(t) != nil {
+					base, first = RefinementBase(t), t
+					break
+				}
+			}
+			if base == nil || ContainsTypeParam(base) {
+				return false
+			}
+			for _, m := range conj.Members {
+				t, err := ResolveTypeExpr(m, c.reg, nil, nil)
+				if err != nil {
+					continue
+				}
+				for _, iface := range InterfaceMembers(t) {
+					line, col := typeExprPos(m, conj.Line, conj.Col)
+					if !c.typeImplementsInterface(base, iface.Name, Pos{Line: line, Col: col}, RecordingKindCallSite) {
+						c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+							"no value is both %s and %s: %s is %s %s, and %s does not implement %s",
+							formatTypeForError(first), iface.Name, formatTypeForError(first),
+							articleFor(formatTypeForError(base)), formatTypeForError(base), formatTypeForError(base), iface.Name)})
+					}
+				}
+			}
+			return false
+		})
+	}
+}
+
+// checkAliasBounds reports a use of a generic typealias, `Sortable<Circle>`
+// with `typealias Sortable<T> List<T> where T: Comparable`, whose type
+// argument does not meet the alias's bound.
+func (c *checker) checkAliasBounds(gt *ast.GenericType) {
+	at, ok := c.reg.Lookup(gt.Name).(*AliasTemplate)
+	if !ok || len(gt.Params) != len(at.Params) {
+		return
+	}
+	for i, p := range at.Params {
+		if len(p.Bounds) == 0 {
+			continue
+		}
+		arg, err := ResolveTypeExpr(gt.Params[i], c.reg, nil, nil)
+		if err != nil || ContainsTypeParam(arg) || containsTypeVar(arg) {
+			continue
+		}
+		for _, b := range p.Bounds {
+			line, col := typeExprPos(gt.Params[i], gt.Line, gt.Col)
+			if !c.typeImplementsInterface(arg, b.Name, Pos{Line: line, Col: col}, RecordingKindGenericBoundCheck) {
+				c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+					"%s does not implement %s (required by `where %s: %s` on typealias %s)", arg, b.Name, p.Name_, b.Name, at.Name)}.WithHint(
+					c.boundHelp(arg, b)))
+			}
+		}
+	}
+}
+
+// reportSuppliedTryFrom reports a hand-written `impl TryFrom<Base> for T`
+// where T is a `type` with a rule in its chain over Base: T has that impl
+// because of its rule, as every distinct type satisfies `Distinct<T>`, so
+// it cannot be written. An impl from another source type is the program's.
+// It answers whether it reported.
+func (c *checker) reportSuppliedTryFrom(n *ast.ImplBlock) bool {
+	gt, ok := n.Interface.(*ast.GenericType)
+	if !ok || len(gt.Params) != 1 {
+		return false
+	}
+	recv, err := ResolveTypeExpr(n.Receiver, c.reg, nil, nil)
+	if err != nil {
+		return false
+	}
+	checked := checkedDistinctOf(recv)
+	if checked == nil {
+		return false
+	}
+	src, err := ResolveTypeExpr(gt.Params[0], c.reg, nil, nil)
+	if err != nil {
+		return false
+	}
+	base := refinementBaseOf(checked)
+	if !TypesIdentical(src, base) {
+		return false
+	}
+	c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+		"`TryFrom<%s>` for %s is supplied by its rule and cannot be implemented; every `type` with a rule over %s satisfies `TryFrom<%s>` automatically — remove this `impl TryFrom<%s> for %s`",
+		formatTypeForError(base), checked.Name, formatTypeForError(base), formatTypeForError(base), formatTypeForError(base), checked.Name)})
+	return true
 }

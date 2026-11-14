@@ -316,7 +316,7 @@ func (n *SelfType) TypeString() string { return "self" }
 
 // RefinementBaseType is the type a refinement's values are built from, in
 // the `try_from` and `unchecked` the front end generates for it (spec §4
-// *Refinement types*): the base at the end of a distinct refinement's chain
+// *Subtypes*): the base at the end of a distinct refinement's chain
 // of parents (`Float` for `PositiveFloat`), or the record of a struct
 // refinement's fields. No source writes one: the declaring file may not
 // import the base's name.
@@ -1465,7 +1465,7 @@ type StructDef struct {
 	EndTrivia []Trivia
 	// Rule is the refinement rule, the body's last item after every
 	// field (`when fn s -> ...`): a function from the struct to Bool that
-	// every value of it satisfies (spec §4 *Refinement types*), a lambda
+	// every value of it satisfies (spec §4 *Subtypes*), a lambda
 	// or a function's name. Nil for a struct with no rule.
 	// RuleLine/RuleCol are the `when` keyword's position. RuleLeading
 	// holds the comments and blank lines above the `when` line, and
@@ -1621,10 +1621,13 @@ func (n *EnumDef) LineNum() int   { return n.Line }
 // Distinct types
 // ---------------------------------------------------------------------------
 
-// TypeDef defines a distinct-type wrapper or a zero-sized marker:
+// TypeDef defines a distinct-type wrapper, a zero-sized marker or a
+// subtype:
 //
-//	type Name InnerType   → distinct over InnerType (primitive/tuple/generic)
-//	type Name             → zero-sized marker
+//	type Name InnerType            → distinct over InnerType (primitive/tuple/generic)
+//	type Name                      → zero-sized marker
+//	type Name InnerType when rule  → validated distinct type
+//	subtype Name Parent when rule  → subtype of Parent
 //
 // Struct (`struct Name {...}`) and enum (`enum Name { A | B }`) shapes
 // have their own AST nodes (StructDef, EnumDef) and are not produced by
@@ -1643,21 +1646,23 @@ type TypeDef struct {
 	// which the inner type may name; empty for a non-generic distinct.
 	TypeParams    []TypeParam
 	InnerTypeExpr TypeExpr // structured inner type, nil for zero-sized
-	// MoreParents are a refinement's parents after the first, which is
-	// InnerTypeExpr: `type PositiveInt NonNegativeInt and NonZeroInt when
-	// ...` holds NonZeroInt here (spec §4 *Refinement types*). Empty for a
-	// refinement of one parent and for every other distinct type.
+	// Subtype is set for a `subtype` declaration: its values are values of
+	// its parents, InnerTypeExpr and MoreParents (spec §4 *Subtypes*).
+	Subtype bool
+	// MoreParents are a subtype's parents after the first, which is
+	// InnerTypeExpr: `subtype PositiveInt NonNegativeInt and NonZeroInt
+	// when ...` holds NonZeroInt here. Empty for a subtype of one parent
+	// and for every `type`, whose `A and B` is its InnerTypeExpr.
 	MoreParents []TypeExpr
 	// WhereClauses bounds the type parameters, written after the inner
 	// type and its parents: `type Sorted<T> List<T> where T: Comparable
 	// when ...`. Empty when the declaration writes none.
 	WhereClauses []WhereConstraint
-	// Rule is the refinement rule after `when`: a function from the inner
-	// type to Bool that every value of the type satisfies, a lambda or a
-	// function's name (spec §4 *Refinement types*). A TypeDef with a Rule
-	// is a refinement: its values are values of the inner type. Nil for an
-	// ordinary distinct type. RuleLine/RuleCol are the `when` keyword's
-	// position.
+	// Rule is the rule after `when`: a function from the inner type to
+	// Bool that every value of the type satisfies, a lambda or a
+	// function's name (spec §4 *Subtypes*, *Validated types*). Optional on
+	// both keywords. Nil when the declaration writes none.
+	// RuleLine/RuleCol are the `when` keyword's position.
 	Rule     Node
 	RuleLine int
 	RuleCol  int
@@ -1721,9 +1726,15 @@ type TypeAlias struct {
 	Public         bool
 	TargetTypeExpr TypeExpr   // structured target type (single-type alias)
 	Bounds         []TypeExpr // bound list when RHS is `A and B` (bound alias)
-	Doc            string
-	Line           int
-	Col            int
+	// TypeParams holds `<T, ...>` after the name (`typealias Pair<T> (T,
+	// T)`), which the target names; WhereClauses bounds them, after the
+	// target (`typealias Sortable<T> List<T> where T: Comparable`). A use
+	// of the alias is its target at the use's type arguments.
+	TypeParams   []TypeParam
+	WhereClauses []WhereConstraint
+	Doc          string
+	Line         int
+	Col          int
 }
 
 func (*TypeAlias) NodeType() string { return "TypeAlias" }
@@ -1867,7 +1878,7 @@ func (n *BindingElse) LineNum() int   { return n.Line }
 // UncheckedRefinement builds a value of a refinement from Value, a value of
 // its base, without evaluating its rule: the body of the `unchecked` the
 // front end generates for a refinement, and the last step of its
-// `try_from` (spec §4 *Refinement types*). No source writes one.
+// `try_from` (spec §4 *Subtypes*). No source writes one.
 type UncheckedRefinement struct {
 	TriviaCarrier
 	SpanCarrier
@@ -1882,7 +1893,7 @@ func (*UncheckedRefinement) NodeType() string { return "UncheckedRefinement" }
 func (n *UncheckedRefinement) LineNum() int   { return n.Line }
 
 // RefinementRule is the call of a refinement's rule, Rule, on Value that a
-// generated `try_from` makes (spec §4 *Refinement types*): a Bool, and
+// generated `try_from` makes (spec §4 *Subtypes*): a Bool, and
 // False when the rule traps, so `try_from` answers None for a value whose
 // rule traps. No source writes one.
 type RefinementRule struct {

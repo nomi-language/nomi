@@ -794,7 +794,7 @@ Taught in [Collections](/collections/#ranges).
 
 `a..b` is a half-open range and `a..=b` a closed one. Both operands must have
 the same `Comparable` type, and the literal is a `Range<T>` (§4 *Built-in
-Types*). A refinement and its ancestor join as a branch does, and a range
+Types*). A subtype and its ancestor join as a branch does, and a range
 with no type written for it ranges over the base (§4 *Chains and
 conversion*): `0..List.length(xs)` is a `Range<Int>`. An empty collection
 literal in one operand, whole or inside a tuple or list, takes its element
@@ -1837,9 +1837,11 @@ type, its representation included. What follows the name decides its kind:
 - a function type (`type Handler (Request) -> Response`);
 - nothing: a zero-sized type (`type Expired`).
 
-A `type` declaration that adds a `when` rule is a refinement, whose values
-are values of the type it names (*Refinement types* below); the rest of
-this section is about distinct types without one.
+A `type` declaration may add a `when` rule, which makes it a validated
+type (*Validated types* below), and a `type` over a subtype is built the
+same checked way. A `subtype` declaration is no new identity: its values
+are values of the types it names (*Subtypes* below). The rest of this
+section is about distinct types without a rule.
 
 A `type` declaration has no body. `type Wrap (Int)` is `type Wrap Int`,
 since parentheses only group. No `=` comes between the name and the
@@ -2000,29 +2002,29 @@ zero-sized type, a foreign type or a built-in type it is an error at the
 declaration. An opaque type's representation may be private, since no
 caller outside can reach it (§14).
 
-### Refinement types
+### Subtypes
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#refinement-types).
+Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#subtypes).
 
-A `type` declaration over a type, or a struct, may declare a rule its
-values satisfy: `when` and a function from the type it refines to `Bool`,
-a lambda or a function's name. A `type` writes it on its line, after the
-inner type. A struct writes it as its body's last item, on its own line
-after every field; a rule over several lines keeps its own `end` inside
-the struct's. Such a type is a *refinement*.
+A `subtype` declaration names a narrower set of another type's values:
+its name, the types it narrows, its *parents*, joined by `and`, and a
+rule, `when` and a function from its first parent to `Bool`, a lambda or
+a function's name. A struct may declare a rule too, as its body's last
+item, on its own line after every field; a rule over several lines keeps
+its own `end` inside the struct's. Such a struct is a *validated struct*.
 
 ```nomi
-type NonNegative Float when fn x -> x >= 0.0
+subtype NonNegative Float when fn x -> x >= 0.0
 
-type Positive NonNegative when fn x -> x > 0.0
+subtype Positive NonNegative when fn x -> x > 0.0
 
-type Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int when fn port -> port >= 1 and port <= 65535
 
 fn is_tag(s: String) -> Bool
     String.length(s) > 0 and not String.contains(s, " ")
 end
 
-type Tag String when is_tag
+subtype Tag String when is_tag
 
 struct Span
     low:  Int
@@ -2044,99 +2046,152 @@ fn main()
 end
 ```
 
-The rule is checked as a `(P) -> Bool`, where P is the type the
-refinement refines, its *parent* (the first, when it has several):
-`fn x -> x + 1` is
+The rule is checked as a `(P) -> Bool`, where P is the subtype's first
+parent: `fn x -> x + 1` is
 ``type mismatch: expected (Float) -> Bool, got (Float) -> Float``. A
-struct refinement's rule takes the struct. A `when` after the struct's
+validated struct's rule takes the struct. A `when` after the struct's
 `end` is
 ``a struct's `when` rule goes inside its body, after its fields``, and one
 above a field is ``a struct's `when` rule comes after every field``.
 The rule is a pure function of
 its value: it may call pure functions and read a `once` with no effects,
 and a rule that reaches an effect is an error at the declaration,
-``the rule of the refinement Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``.
-A refinement is declared at the top of a file. It cannot be `opaque`, since its point is that its base is visible:
-``a refinement cannot be opaque: `Secret`'s values are values of the type it refines, which every file sees; drop `opaque`, or declare `opaque type Secret ...` without `when` and check values in its constructor``.
+``the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``.
+A subtype is declared at the top of a file. It cannot be `opaque`, since its point is that its base is visible:
+``a subtype cannot be opaque: `Secret`'s values are values of its parent, which every file sees; drop `opaque`, or declare a new type, `opaque type Secret ...`, and check values in its constructor``.
+
+A subtype narrows. Its `when` is optional only where its parents narrow
+already: a subtype of two or more parents with a rule among them is
+their intersection, `subtype PositiveInt NonNegativeInt and NonZeroInt`,
+and needs no rule of its own. A subtype with no rule anywhere in its
+chain is an error that names the alias it amounts to,
+``a subtype with no rule has the same values as Float: `Celsius` adds no `when`, and nothing it narrows has one`` with the help
+``name it with `typealias Celsius Float`, declare a new type with `type Celsius Float`, or give the subtype a rule with `when` ``,
+and so is one of a single parent with no `when` of its own, whose rule
+is all in the parent: `subtype Small Digit` is
+``a subtype of one parent with no rule of its own has the same values as Digit: `Small` adds no `when` ``,
+with the help naming `typealias Small Digit`. A `where` bounds the type
+arguments, not the values, so `subtype Sortable<T> NonEmptyList<T> where
+T: Comparable` with no `when` is that error too, whose help names
+`typealias Sortable<T> NonEmptyList<T> where T: Comparable`.
 
 #### Chains and conversion
 
-A refinement's parent may itself be a refinement, as `Positive` refines
-`NonNegative`, and a refinement may have several parents joined by
-`and`: with `type NonZero Int when fn n -> n != 0` and `type Count Int
-when fn n -> n >= 0`, `type Size Count and NonZero when fn n -> n > 0` is
-a `Count` and a `NonZero`. Its parents, their parents and so on are its
-*ancestors*. Following parents from a refinement reaches its *base*,
-the first type that is no refinement (`Float` for `Positive`), and every
-parent of a refinement reaches the same base, since the refinement's
-value is that one value at run time:
-``the parents of Mixed refine different types: Count is an Int and Tag is a String``.
-A parent named twice, and a parent that reaches the refinement itself
-(`type A B and C when ...` with `type C A when ...`), are errors at the
-declaration. A value of a distinct refinement is a value of each of its
+A subtype's parent may itself be a subtype, as `Positive` narrows
+`NonNegative`, and a subtype may have several parents joined by
+`and`: with `subtype NonZero Int when fn n -> n != 0` and `subtype Count
+Int when fn n -> n >= 0`, `subtype Size Count and NonZero when fn n -> n
+> 0` is a `Count` and a `NonZero`. Its parents, their parents and so on
+are its *ancestors*. Following parents from a subtype reaches its *base*,
+the first type that is no subtype (`Float` for `Positive`), and every
+parent of a subtype reaches the same base, since the subtype's value is
+that one value at run time:
+``the parents of Mixed narrow different types: Count is an Int and Tag is a String``.
+A parent named twice, and a parent that reaches the subtype itself
+(`subtype A B and C when ...` with `subtype C A when ...`), are errors at
+the declaration. A value of a subtype is a value of each of its
 ancestors: it converts to each of them and to its base wherever one is
 expected, implicitly, at the top and at every position a value converts
 at (§5 *Covariant conversion*), so a `List<Positive>` is a `List<Float>`
 and a `List<Size>` is a `List<NonZero>`. Nothing converts down or across:
 a `NonNegative` is no `Positive`, a `Count` is no `NonZero`, and of two
-refinements of one parent, `type Even Int when ...` and `type Odd Int
-when ...`, neither converts to the other.
+subtypes of one parent, `subtype Even Int when ...` and `subtype Odd Int
+when ...`, neither converts to the other. The one conversion down is into
+a subtype with no rule of its own: its values are exactly the values of
+all its parents, so a value of every parent converts into it. With
+`subtype Strict NonNegativeInt and NonZeroInt`, a `PositiveInt` passes
+where a `Strict` is expected, and a `NonNegativeInt` does not.
 
 Where values meet with no type written for them (the branches of an `if`
 or `case`, the elements of a list, vector or set literal and a map
 literal's keys and values, a lambda's results, two arguments of one type
-parameter, a range's endpoints), a refinement and an ancestor of it, or
-two refinements that share one, join as the nearest ancestor they share,
+parameter, a range's endpoints), a subtype and an ancestor of it, or
+two subtypes that share one, join as the nearest ancestor they share,
 which is the base when nothing nearer is. `if c then List.length(xs) else
 -1` is an `Int`; `PositiveInt` beside `NonZeroInt` is a `NonZeroInt`, and
 `NonNegativeInt` beside `NonZeroInt` is an `Int`. They join the same way
 at every position a value converts at: `[Some(List.length(xs)), Some(-1)]`
 is a `List<Maybe<Int>>`. A literal after an arm, element or argument that
-gave a refinement is its base's, so `Maybe.with_default(Iter.find_index(xs,
+gave a subtype is its base's, so `Maybe.with_default(Iter.find_index(xs,
 f), -1)` is an `Int`, and a range with no type written ranges over its
 endpoints' base: `0..List.length(xs)` is a `Range<Int>`. A type written
 for the value still decides it, so `m: NonNegativeInt = if c then 1 else
 2` checks each literal against the rule. A type parameter solved to a
-refinement widens to the ancestor only where every argument it was solved
+subtype widens to the ancestor only where every argument it was solved
 from converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`, `count` a
 `(NonNegativeInt) -> Int` and `i` an `Int`, `apply(count, i)` is
 `argument 2: expected NonNegativeInt, got Int`. A later argument that is
 a collection literal widens it the same way: with `n` a `NonNegativeInt`,
 `List.concat([n], [i])` is a `List<Int>`.
 
-A distinct refinement's value is its base's at run time: converting up
+A subtype's value is its base's at run time: converting up
 costs nothing, and `Debug` and `Display` show the base value (`dbg p`
-prints `2.5`). It has its base's impls, so a refinement of a List, Map,
+prints `2.5`). It has its base's impls, so a subtype of a List, Map,
 Vector, Set or String is iterated, spread, matched and tested with `in`
 as its base is (`Iter.sum(p)` with `p: Pair`), and implements no
 interface of its own: `impl Display for Port` is
-``a refinement implements no interface of its own: `Port` is an Int at run time and has Int's impls``,
+``a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls``,
 and so is a `derive`. Functions in an inherent block, `impl Port`, are
-allowed. An interface impl whose interface takes a refinement as an
+allowed. An interface impl whose interface takes a subtype as an
 argument (`impl Divide<Port, Int> for Int`) is an error, since the impl at
-the base serves the refinement already. An operand of a refinement is its
+the base serves the subtype already. An operand of a subtype is its
 base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, and a
-literal pattern matches a refined value. An enum cannot embed a
-refinement. A struct refinement is a struct: it converts to nothing, and
+literal pattern matches a narrowed value. An enum cannot embed a
+subtype. A validated struct is a struct: it converts to nothing, and
 its rule only constrains how values are built.
 
-#### Generic refinements
+#### Intersections of subtypes
 
-A distinct refinement may take type parameters, which its parents name:
-`type NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)`. A rule
+`A and B` of subtypes of one base is a type wherever a type is written:
+a parameter, a field, a result, a collection's element, a `type`'s inner
+type, a `typealias`'s target. It is the subtype whose parents are its
+members and which adds no rule, so a value converts into it when it
+converts to every member, and it converts to each member and to the base.
+A literal there is checked against every member's rule.
+
+```nomi
+fn half(n: NonNegativeInt and NonZeroInt) -> Int
+    n / 2
+end
+
+fn main()
+    p: PositiveInt = 8
+    dbg half(p) // 4
+    dbg half(6) // 3
+end
+```
+
+Members are in any order, and one another member is below says nothing
+more: `NonNegativeInt and NonZeroInt` and `NonZeroInt and NonNegativeInt`
+are one type, and `PositiveInt and NonZeroInt` is `PositiveInt`. Members
+of different bases are an error,
+``` `and` intersects subtypes of one type, and NonEmptyString is a String where NonNegativeInt is an Int ```,
+and so is a member that is neither an interface nor a subtype,
+``` `and` joins interfaces or subtypes, and Int is neither ```. An
+interface beside subtypes is one their base must implement:
+`NonNegativeInt and Display` is a `NonNegativeInt`, and with `interface
+Named` that Int lacks, `NonNegativeInt and Named` is
+``no value is both NonNegativeInt and Named: NonNegativeInt is an Int, and Int does not implement Named``.
+Intersections join as subtypes do: two of them meet at the nearest
+ancestor they share.
+
+#### Generic subtypes
+
+A subtype may take type parameters, which its parents name:
+`subtype NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)`. A rule
 that needs an operation on the elements bounds a parameter with `where`,
 written after the parents and before `when`, as a generic function's
 `where` follows its signature. Parents may carry type arguments, and a
-refinement may fix its parent's (`type IntPair List<Int> when ...`).
+subtype may fix its parent's (`subtype IntPair List<Int> when ...`).
 
 ```nomi
-type NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)
+subtype NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)
 
-type Ascending<T> List<T> where T: Comparable when fn xs ->
+subtype Ascending<T> List<T> where T: Comparable when fn xs ->
     Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
 end
 
-type Run<T> NonEmpty<T> and Ascending<T> where T: Comparable when fn _ -> True
+subtype Run<T> NonEmpty<T> and Ascending<T> where T: Comparable when fn _ -> True
 
 fn longest(xs: NonEmpty<String>) -> String
     Iter.max_by(xs, String.length)!
@@ -2156,7 +2211,7 @@ the program is compiled with `T` as `Int`, and `T.try_from(x)` is generic,
 its argument solving the type parameters: `Ascending.try_from(circles)`,
 with `Circle` no `Comparable`, is the error
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
-A literal of a generic refinement is checked through the refinement's
+A literal of a generic subtype is checked through the subtype's
 `try_from` called by its name in the literal's file, so where no name of
 the file reaches the type (a parameter type of a module the file does not
 import), the literal is the error
@@ -2166,13 +2221,13 @@ and importing the type, or building the value with `try_from`, settles it.
 A generic rule is checked for effects at its declaration, whatever its
 type arguments will be: its own body, and through its bounds every impl
 of their interfaces the program and std have, since any implementor can
-be the argument. With `impl Display for Loud` printing, `type Shown<T>
-List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x ->
-Display.to_string(x) != "")` is the error
-``the rule of the refinement Shown has effects (Loud.to_string calls io.print): a rule is a pure function of the value it checks``
+be the argument. With `impl Display for Loud` printing, `subtype
+Shown<T> List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x
+-> Display.to_string(x) != "")` is the error
+``the rule of Shown has effects (Loud.to_string calls io.print): a rule is a pure function of the value it checks``
 at its `when`, with or without a `Shown<Loud>` anywhere.
 
-A generic refinement's type arguments convert as its parents' do (§5
+A generic subtype's type arguments convert as its parents' do (§5
 *Covariant conversion*): a parameter its parents only hold is covariant,
 so a `NonEmpty<Circle>` passes where a `NonEmpty<Shape>` or a
 `List<Shape>` is expected when `Circle` implements `Shape`, and a
@@ -2180,76 +2235,76 @@ so a `NonEmpty<Circle>` passes where a `NonEmpty<Shape>` or a
 as a function's parameter converts the other way, and one held both ways
 compares exactly. A join is at the nearest shared ancestor with its type
 arguments joined: `Run<Int>` beside `Ascending<Int>` is an
-`Ascending<Int>`. A struct refinement takes no type parameters:
-``a struct refinement takes no type parameters: `Span`'s rule is checked on values of one struct; a generic refinement refines a type, `type Span<T> ... when ...` ``.
+`Ascending<Int>`. A validated struct takes no type parameters:
+``a validated struct takes no type parameters: `Span`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype Span<T> ... when ...` ``.
 
 #### Literals, `try_from` and `unchecked`
 
-A value enters a refinement three ways:
+A value enters a subtype three ways:
 
 - A literal of the base (a number, a negated number, a string with no
   `${...}`, `True` or `False`, or a typed literal with no `${...}` such as
-  `Duration"15m"`) where a refinement is expected (an
+  `Duration"15m"`) where a subtype is expected (an
   annotation, a parameter, a field, a result, a collection element, an
   argument of a generic call such as `Some(22)` as a `Maybe<Port>`), or as
-  the argument of its call form, `Port(8080)`, is that refinement. A
-  struct literal of a struct refinement that writes every field as a
+  the argument of its call form, `Port(8080)`, is that subtype. A
+  struct literal of a validated struct that writes every field as a
   literal is one too, and so is a list, vector, set or map literal where a
-  refinement of a collection is expected whose every element, key and
+  subtype of a collection is expected whose every element, key and
   value is a literal, through nested collection and tuple literals: with
-  `type Pair List<Int> when fn xs -> List.length(xs) == 2`,
+  `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
-  The compiler evaluates the rule of each ancestor that is a refinement
+  The compiler evaluates the rule of each ancestor that has one
   on the literal before the program runs, each once, a parent's ancestors
   before the parent and the parents in the order they are written, then
-  the refinement's own; the first that answers `False` is an error at the
+  the subtype's own; the first that answers `False` is an error at the
   literal that names the path to it:
-  ``-1.0 is not a Positive: Positive refines NonNegative, and NonNegative's rule `fn x -> x >= 0.0` is false``,
-  ``0 is not a Size: Size refines NonZero, and NonZero's rule `fn n -> n != 0` is false``,
+  ``-1.0 is not a Positive: Positive is a subtype of NonNegative, and NonNegative's rule `fn x -> x >= 0.0` is false``,
+  ``0 is not a Size: Size is a subtype of NonZero, and NonZero's rule `fn n -> n != 0` is false``,
   or ``0 is not a Port: `fn port -> port >= 1 and port <= 65535` is false``.
   A rule that traps there is the error ``0 is not a Trapping: Trapping's rule `fn n -> 10 / n > 1` failed: ...``
   with the trap's message, and one that does not finish within the
   compiler's step limit is an error naming the rule.
-- `T.try_from(x)`, which every refinement has, as public as the type, is
+- `T.try_from(x)`, as public as the type, is
   `Some(x)` as a `T` when `x` satisfies the rule of every ancestor and
   T's own, checked through each parent's `try_from` in the order the
   parents are written, and `None` when it does not. A rule two parents
   reach through their own parents runs once for each; a rule is pure, so
   that changes nothing but time. A rule that traps on `x` counts as false:
-  with `type Ratio Int when fn n -> 10 / n > 1`, `Ratio.try_from(0)` is
+  with `subtype Ratio Int when fn n -> 10 / n > 1`, `Ratio.try_from(0)` is
   `None`, and the program goes on. It takes a value of the base, or for a
-  struct refinement the record of its fields:
-  `Span.try_from({low: 1, high: 2})`.
+  validated struct the record of its fields:
+  `Span.try_from({low: 1, high: 2})`. A subtype implements no interface,
+  so its `try_from` is its own function, not `TryFrom`'s.
 - `T.unchecked(x)` builds a `T` without evaluating any rule. Only the file
   that declares `T` may call it, for functions that keep the rule
   (adding two non-negative values gives a non-negative one); elsewhere it
   is ``` `Port.unchecked` builds a Port without checking its rule, and only the file that declares Port may call it ```.
 
-Any other value of the base where a refinement is expected is an error
+Any other value of the base where a subtype is expected is an error
 that names `try_from`: with `n: Int`, `p: Port = n` is
 `type mismatch: expected Port, got Int` with the help
-``Port is a refinement of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
+``Port is a subtype of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is
-`Port(...) takes a literal: Port is a refinement, and an Int computed when the program runs may not satisfy its rule`.
-A struct refinement's literal with a field that is no literal, its call
+`Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`.
+A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
-`Struct.update`), and a collection refinement's literal with an element
+`Struct.update`), and a collection subtype's literal with an element
 that is no literal or a spread (`[1, n]` as a `Pair`) are errors naming
 `try_from` the same way. An operand of a comparison is the exception: a
-collection literal compared with a value whose type holds a refinement is
-checked against that type with its refinements erased when it does not
+collection literal compared with a value whose type holds a subtype is
+checked against that type with its subtypes erased when it does not
 check against it, as a later branch is, so with `p` a `Pair`, `p == [1,
-n]` compares Lists. A distinct
-refinement named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a refinement and has no constructor function: its call form `Port(...)` takes only a literal ```.
-The names `try_from` and `unchecked` are the refinement's: an inherent
+n]` compares Lists. A subtype named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a subtype and has no constructor function: its call form `Port(...)` takes only a literal ```.
+The names `try_from` and `unchecked` are the subtype's: an inherent
 block that declares either is an error.
 
-The prelude holds refinements of the numeric types and of String:
+The prelude holds subtypes of the numeric types and of String:
 `NonZeroInt`, `NonNegativeInt` and `PositiveInt` (`NonNegativeInt and
 NonZeroInt`); `NonZeroFloat` (neither zero nor NaN), `NonNegativeFloat` and
 `PositiveFloat`; `NonZeroDecimal`, `NonNegativeDecimal` and
-`PositiveDecimal`; and `NonEmptyString`. It holds generic refinements of
+`PositiveDecimal`; and `NonEmptyString`. It holds generic subtypes of
 the collections too: `NonEmptyList<T>`, `NonEmptyVector<T>`,
 `NonEmptyMap<K, V>` and `NonEmptySet<T>`. Each has functions that need no
 `Maybe` because a value is there (`NonEmptyList.first`, `NonEmptyList.max`,
@@ -2272,17 +2327,80 @@ needs no `try_from`. A group or a run is a `NonEmptyList`:
 Float, since the absolute value of NaN is NaN, which is no
 `NonNegativeFloat`.
 
-Destructuring reads a refinement's parent, its first when it has
+Destructuring reads a subtype's parent, its first when it has
 several, as it reads a distinct type's inner value: `Positive(x) = p`
 binds a `NonNegative`.
+
+### Validated types
+
+Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#validated-types).
+
+A `type` with a `when` rule is a *validated type*: a new type, which
+converts to nothing and which nothing converts to, whose values all
+satisfy the rule. A `type` whose inner type is a subtype, or an
+intersection of subtypes, is built the same checked way, against the
+inner type's rules.
+
+```nomi
+fn is_email(s: String) -> Bool
+    String.contains(s, "@")
+end
+
+type Email String when is_email
+
+type UserId PositiveInt
+
+fn user(e: Email) -> String
+    Email(s) = e
+    s
+end
+
+fn main()
+    dbg user(Email("a@b.c"))   // "a@b.c"
+    dbg Email.try_from("nope") // None
+    dbg UserId(5)              // UserId(5)
+    dbg UserId.try_from(0)     // None
+end
+```
+
+A value enters one through a literal, `Email("a@b.c")` or `UserId(5)`,
+checked when the program is compiled as a subtype's literal is
+(``"nope" is not an Email: `is_email` is false``, ``0 is not an UserId:
+UserId wraps PositiveInt, which is a subtype of NonZeroInt, and
+NonZeroInt's rule `fn n -> n != 0` is false``); through `T.try_from(x)`
+on a value of the base; through `T.unchecked(x)` in the declaring file;
+and, for a `type` over a subtype with no rule of its own, from a value
+already of that subtype, `UserId(p)` with `p` a `PositiveInt`. Any other
+argument of the call form is an error that names `try_from` on it:
+`UserId(n)` with `n` an `Int` is
+`UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one`,
+with the help ``check the value with `UserId.try_from(n)`, a `Maybe<UserId>` ``.
+`e: Email = s` with `s` a String is `type mismatch: expected Email, got
+String`, whose help names `Email.try_from`. The call form named as a
+function value is an error as a subtype's is. Destructuring,
+`Email(s) = e`, reads the inner value as any distinct type's does. A plain
+`type UserId Int`, with no rule anywhere, keeps its plain call form and
+has no `try_from`.
+
+A validated type, and a `type` over a subtype, implements `TryFrom` of its
+base (§12 *TryFrom*) because of its rule and its base: `try_from` is
+`TryFrom`'s function, with a body the compiler supplies, which checks the
+base's rules, then the type's own, and answers `Some` or `None`.
+`impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
+`` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
+`unchecked` stays the type's own function.
 
 ### Type Aliases
 
 Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#type-aliases).
 
 `typealias Name Target` makes `Name` another spelling of `Target` in type
-positions. The two are one type. No `=` comes between them:
+positions. The two are one type, and nothing converts between them since
+nothing needs to. No `=` comes between them:
 `typealias Name = Target` is ``a typealias has no `=`: write `typealias X T` ``.
+The target may be an intersection: `typealias Item Priced and Costed`
+names the interface conjunction, and `typealias Both NonNegativeInt and
+NonZeroInt` the intersection of subtypes.
 
 ```nomi
 typealias Point {x: Int, y: Int}
@@ -2300,8 +2418,19 @@ An alias may name any type the file sees, including an alias declared below
 it. An alias that reaches itself is an error at each alias on the cycle:
 `typealias 'X' refers to itself (X → Y → X)`.
 
-An alias takes no type parameters:
-``a typealias takes no type parameters; declare a struct or a `type` when the shape deserves a name of its own``.
+An alias may take type parameters, which its target names, and bound them
+with `where` after the target: `typealias Pair<T> (T, T)`, `typealias
+Sortable<T> List<T> where T: Comparable`. A use is the target at the
+use's type arguments, `Pair<Int>` is `(Int, Int)`, and a use whose
+argument breaks the bound is an error at the use:
+`Sortable<Circle>` is
+``Circle does not implement Comparable (required by `where T: Comparable` on typealias Sortable)``.
+A use without its arguments, `Pair`, is
+``typealias Pair takes 1 type argument: write `Pair<T>` ``.
+
+An alias has no rule, since it is its target under another name:
+`typealias Small Int when fn n -> n < 10` is
+``a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `subtype Small Int when ...` ``.
 
 Functions do not hang off an alias. `impl P`, `impl Display for P` and
 `derive Debug for P`, where `P` is an alias, are errors that name the target
@@ -2468,8 +2597,9 @@ A value of type `S` may stand where type `T` is expected when:
   member of (§12 *Interface conjunctions*);
 - `T` is an enum that embeds `S` (§4 *Embedded Types*), at the top or at
   any position that converts (*Covariant conversion*);
-- `S` is a refinement and `T` is one of its ancestors, its base
-  included (§4 *Refinement types*), at the top or at any position that
+- `S` is a subtype and `T` is one of its ancestors, its base
+  included (§4 *Subtypes*), or `T` is a subtype with no rule of its own
+  whose every parent `S` converts to, at the top or at any position that
   converts; and where `T` is an interface, `S` converts to it as its base
   does;
 - both are function types and `S` fits `T` by the rule below;
@@ -4443,7 +4573,7 @@ Averageable<R>`: `mean(values)` is the mean of `values` as an `R`, `None`
 when there are none, and the impl's `R` is the result's type, so a call
 solves it from the element type. Int's mean is a Float, the exact sum over
 the count rounded once; Float's sums with compensation; Decimal's is a
-Decimal and Duration's a Duration. A refinement has its base's impl, so the
+Decimal and Duration's a Duration. A subtype has its base's impl, so the
 mean of `NonNegativeInt`s is a Float.
 [std::averageable](/reference/averageable/) gives each std impl's rounding.
 
@@ -7459,13 +7589,79 @@ end
 - **Identity.** Members are interfaces, in any order, and one written twice
   counts once: `A and B`, `B and A` and `A and B and A` are one type, shown
   with its members sorted by name. A member that is no interface is an error:
-  `` `and` joins interfaces, and Int is not an interface ``.
+  `` `and` joins interfaces or subtypes, and Int is neither ``.
 - **Equality.** `==`, hashing and `Debug` work on a conjunction as on any
   interface value, through the held value (*Interface values*), so
   `Equatable and Hashable` values go in a `Set`. A conjunction with an
   `Iter` member has no equality. `Display` renders only when it is a member.
 - **Bounds.** In a `where` clause `T: A and B` bounds `T` by each member
   (*Bounds and dispatch in generic code*).
+
+### TryFrom
+
+`TryFrom<E>`, in the prelude beside `From`, makes a value from an `E`
+when the `E` allows it:
+
+```nomi
+interface TryFrom<E>
+    fn try_from(value: E) -> Maybe<self>
+end
+```
+
+A `type` with a rule in its chain, its own `when` or a subtype it wraps
+(§4 *Validated types*), implements `TryFrom` of its base because of its
+rule and its base, as every distinct type satisfies `Distinct<T>`:
+`try_from` is `TryFrom`'s function, with a body the compiler supplies,
+which checks the base's rules, then the type's own, and answers `Some`
+or `None`. That impl cannot be written by hand:
+`impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
+`` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
+An impl from any other source type is the program's to write, one per
+source type as `From`'s are, and `T.try_from(x)` picks by the argument's
+type. A subtype implements no interface of its own (§4 *Subtypes*), so
+its `try_from` is its own function and no `TryFrom` impl.
+
+```nomi
+type Celsius Float when fn c -> c >= -273.15
+
+type Kelvin Float when fn k -> k >= 0.0
+
+impl TryFrom<Celsius> for Kelvin
+    fn try_from(Celsius(c)) -> Maybe<Kelvin>
+        Kelvin.try_from(c + 273.15)
+    end
+end
+
+enum Weekday
+    Monday
+    Tuesday
+end
+
+impl TryFrom<Int> for Weekday
+    fn try_from(value: Int) -> Maybe<Weekday>
+        case value
+            1 -> Some(Weekday.Monday)
+            2 -> Some(Weekday.Tuesday)
+            _ -> None
+        end
+    end
+end
+
+fn load<T>(n: Int) -> Maybe<T> where T: TryFrom<Int>
+    T.try_from(n)
+end
+
+fn main()
+    dbg Kelvin.try_from(Celsius(20.0)) // Some(Kelvin(293.15))
+    dbg Kelvin.try_from(-1.0)          // None
+    day: Maybe<Weekday> = load(2)
+    dbg day // Some(Tuesday)
+end
+```
+
+A `type` with no rule anywhere, `type Plain Int`, has no `TryFrom`:
+`load` at a `Plain` is
+``Plain does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
 
 ### Display and Debug
 

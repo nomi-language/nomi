@@ -5,12 +5,12 @@ import (
 	"testing"
 )
 
-// Refinements in the editor (spec §4 *Refinement types*): a literal checked
+// Refinements in the editor (spec §4 *Subtypes*): a literal checked
 // as one says so, the type shows its rule and chain, and `try_from` is a
 // member to complete.
 
-const refinementDoc = `type NonNegative Float when fn x -> x >= 0.0
-type Positive NonNegative when fn x -> x > 0.0
+const refinementDoc = `subtype NonNegative Float when fn x -> x >= 0.0
+subtype Positive NonNegative when fn x -> x > 0.0
 
 fn main()
     p: Positive = 2.5
@@ -46,7 +46,7 @@ func TestRefinement_HoverOnTheTypeShowsItsRuleAndChain(t *testing.T) {
 		t.Fatal("no symbol at the type name")
 	}
 	got := renderHover(sym)
-	for _, want := range []string{"type Positive NonNegative when fn x -> x > 0.0", "`Positive` refines `NonNegative` refines `Float`"} {
+	for _, want := range []string{"subtype Positive NonNegative when fn x -> x > 0.0", "`Positive` is a subtype of `NonNegative` is a subtype of `Float`"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("hover on the type lacks %q:\n%s", want, got)
 		}
@@ -69,7 +69,7 @@ func TestRefinement_CompletionOffersTryFrom(t *testing.T) {
 }
 
 func TestRefinement_HoverOnARefinementOfSeveralParentsShowsThemAll(t *testing.T) {
-	src := "type NonNeg Int when fn n -> n >= 0\ntype NonZ Int when fn n -> n != 0\ntype Pos NonNeg and NonZ when fn n -> n > 0\n\nfn main()\n    p: ▮Pos = 2\n    _ = p\nend\n"
+	src := "subtype NonNeg Int when fn n -> n >= 0\nsubtype NonZ Int when fn n -> n != 0\nsubtype Pos NonNeg and NonZ when fn n -> n > 0\n\nfn main()\n    p: ▮Pos = 2\n    _ = p\nend\n"
 	input, pos := hoverMarkerPosition(t, src)
 	s := NewServer()
 	s.docs.Open("file:///test.nomi", input)
@@ -79,7 +79,7 @@ func TestRefinement_HoverOnARefinementOfSeveralParentsShowsThemAll(t *testing.T)
 		t.Fatal("no symbol at the type name")
 	}
 	got := renderHover(sym)
-	for _, want := range []string{"type Pos NonNeg and NonZ when fn n -> n > 0", "`Pos` refines `NonNeg` and `NonZ`, and through them `Int`"} {
+	for _, want := range []string{"subtype Pos NonNeg and NonZ when fn n -> n > 0", "`Pos` is a subtype of `NonNeg` and `NonZ`, and through them `Int`"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("hover on the type lacks %q:\n%s", want, got)
 		}
@@ -89,7 +89,7 @@ func TestRefinement_HoverOnARefinementOfSeveralParentsShowsThemAll(t *testing.T)
 // A generic refinement's hover shows its type parameters, their bounds and
 // its rule, and its chain at the arguments the hovered use names.
 func TestRefinement_HoverOnAGenericRefinement(t *testing.T) {
-	const src = `type Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
+	const src = `subtype Ascending<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
 
 fn main()
     xs: Ascending<Int> = [1, 2]
@@ -105,7 +105,7 @@ end
 		t.Fatal("no symbol at the type name")
 	}
 	got := renderHover(sym)
-	for _, want := range []string{"type Ascending<T> List<T> where T: Comparable when fn xs ->", "*refinement*", "`Ascending.try_from(...)`"} {
+	for _, want := range []string{"subtype Ascending<T> List<T> where T: Comparable when fn xs ->", "*subtype*", "`Ascending.try_from(...)`"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("hover on the type lacks %q:\n%s", want, got)
 		}

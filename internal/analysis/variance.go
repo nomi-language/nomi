@@ -139,7 +139,7 @@ func variantDecl(t Type) ([]*TypeParam_, bool) {
 		// the program can see.
 		// A generic refinement's, std's among them, is its parents', whose
 		// values its values are (refinement.go).
-		if t.unbuilt != nil || len(t.TypeParamDefs) == 0 || (isStdOrigin(t.Origin) && t.Rule == "") || t.Inner == nil {
+		if t.unbuilt != nil || len(t.TypeParamDefs) == 0 || (isStdOrigin(t.Origin) && !t.Subtype) || t.Inner == nil {
 			return nil, false
 		}
 		return t.TypeParamDefs, true

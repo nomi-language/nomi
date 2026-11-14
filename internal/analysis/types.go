@@ -299,13 +299,22 @@ type DistinctType struct {
 	TypeParams    []string
 	TypeParamDefs []*TypeParam_
 	TypeArgs      []Type
-	// Rule is a refinement's rule as written after `when`, on one line
-	// (`fn port -> port >= 1`), and empty for every other distinct type. A
-	// refinement's value is a value of Inner: it converts up to Inner and
-	// each of Inner's ancestors, and is Inner at run time (refinement.go).
+	// Rule is the rule as written after `when`, on one line (`fn port ->
+	// port >= 1`), and empty for a declaration with none.
 	Rule string
-	// MoreParents are a refinement's parents after Inner, its first:
-	// `type PositiveInt NonNegativeInt and NonZeroInt when ...` holds
+	// Subtype is set for a `subtype` declaration, and for the intersection
+	// of subtypes `A and B` (Intersection). A subtype's value is a value
+	// of Inner: it converts up to Inner and each of Inner's ancestors, and
+	// is Inner at run time (refinement.go). Without it, a distinct type
+	// with a Rule is a validated type: it converts to nothing, and is
+	// built only through a check of its rule.
+	Subtype bool
+	// Intersection is set for `A and B` of subtypes, an anonymous subtype
+	// whose parents are its members: TypeArgs holds them, sorted, and Inner
+	// and MoreParents are the same members (NewSubtypeIntersection).
+	Intersection bool
+	// MoreParents are a subtype's parents after Inner, its first:
+	// `subtype PositiveInt NonNegativeInt and NonZeroInt when ...` holds
 	// NonZeroInt. Every parent reaches the same base, and a value converts
 	// up to each of them and their ancestors (refinement.go).
 	MoreParents []Type
@@ -316,6 +325,9 @@ type DistinctType struct {
 }
 
 func (t *DistinctType) String() string {
+	if t.Intersection {
+		return t.Name
+	}
 	if shown := shownTypeArgs(t.TypeArgs, t.TypeParamDefs); len(shown) > 0 {
 		args := make([]string, len(shown))
 		for i, a := range shown {
@@ -448,6 +460,36 @@ type TypeParam_ struct {
 
 func (t *TypeParam_) String() string { return t.Name_ }
 func (t *TypeParam_) typeTag()       {}
+
+// AliasTemplate is a generic typealias, `typealias Pair<T> (T, T)`, as the
+// registry holds it: a use `Pair<Int>` is Target with each of Params read
+// as the use's type argument (instantiateAlias), and the alias is that
+// type, with no conversion between them. A Param's Bounds are the alias's
+// `where` clause, which a use's arguments must meet
+// (checkAliasBounds).
+type AliasTemplate struct {
+	Name   string
+	Params []*TypeParam_
+	Target Type
+}
+
+func (t *AliasTemplate) String() string {
+	names := make([]string, len(t.Params))
+	for i, p := range t.Params {
+		names[i] = p.Name_
+	}
+	return t.Name + "<" + strings.Join(names, ", ") + ">"
+}
+func (t *AliasTemplate) typeTag() {}
+
+// instantiateAlias is the generic alias at at the type arguments args.
+func instantiateAlias(at *AliasTemplate, args []Type) Type {
+	subs := make(map[*TypeParam_]Type, len(at.Params))
+	for i, p := range at.Params {
+		subs[p] = args[i]
+	}
+	return Substitute(at.Target, subs)
+}
 
 // ConjunctionType is an interface conjunction, `Priced and Costed` (spec §5
 // *Interface conjunctions*). As a value type it holds a value of any type

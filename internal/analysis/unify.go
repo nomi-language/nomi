@@ -354,6 +354,16 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 	// converts at, and enters an interface as its base does. Nothing
 	// converts down or across, a join (unifySym) admits neither way, and
 	// an invariant type argument compares exactly.
+	//
+	// A subtype with no rule of its own, an intersection of subtypes among
+	// them, has exactly the values of all its parents, so a value that
+	// converts to each parent converts into it: a PositiveInt is a
+	// `NonNegativeInt and NonZeroInt`.
+	if m.widensRefinement() && intoRulelessSubtype(b, a, func(have, parent Type) bool {
+		return unifyIn(m, parent, have, subs, impls, implTypeArgs, rigid) == nil
+	}) {
+		return nil
+	}
 	if bt := refinementOf(b); bt != nil && bt.Inner != nil && m.widensRefinement() {
 		if _, isVar := a.(*TypeVar); !isVar {
 			if at, same := a.(*DistinctType); !same || !sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) {
@@ -1406,12 +1416,16 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 		if !changed {
 			return t
 		}
+		if t.Intersection {
+			return NewSubtypeIntersection(args)
+		}
 		return &DistinctType{
 			Origin:           t.Origin,
 			Name:             t.Name,
 			Inner:            t.Inner,
 			Rule:             t.Rule,
 			MoreParents:      t.MoreParents,
+			Subtype:          t.Subtype,
 			Opaque:           t.Opaque,
 			OwningSourceFile: t.OwningSourceFile,
 			TypeParams:       t.TypeParams,

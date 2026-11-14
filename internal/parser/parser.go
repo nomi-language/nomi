@@ -501,7 +501,7 @@ func (p *Parser) synchronize() {
 		}
 		switch p.peek().Type {
 		case token.FN, token.TYPE, token.STRUCT, token.ENUM,
-			token.TYPEALIAS, token.INTERFACE,
+			token.TYPEALIAS, token.SUBTYPE, token.INTERFACE,
 			token.IMPORT, token.PUB, token.EXTERN,
 			token.EXPORT, token.ONCE, token.TEST:
 			return
@@ -615,7 +615,7 @@ skip:
 				break skip
 			}
 		case token.FN, token.TYPE, token.STRUCT, token.ENUM,
-			token.TYPEALIAS, token.INTERFACE,
+			token.TYPEALIAS, token.SUBTYPE, token.INTERFACE,
 			token.IMPORT, token.PUB, token.EXTERN,
 			token.EXPORT, token.ONCE, token.TEST:
 			if len(open) == 0 {
@@ -740,7 +740,7 @@ func (p *Parser) blockClosedByColumnOneDecl() bool {
 	}
 	switch tok.Type {
 	case token.FN, token.TYPE, token.STRUCT, token.ENUM,
-		token.TYPEALIAS, token.INTERFACE,
+		token.TYPEALIAS, token.SUBTYPE, token.INTERFACE,
 		token.IMPORT, token.PUB, token.EXTERN,
 		token.EXPORT, token.ONCE, token.TEST:
 		return true
@@ -950,6 +950,7 @@ func isAttachedTestPostludeStart(tt token.TokenType) bool {
 		token.STRUCT,
 		token.ENUM,
 		token.TYPEALIAS,
+		token.SUBTYPE,
 		token.INTERFACE,
 		token.IMPL,
 		token.OPAQUE,
@@ -1409,6 +1410,8 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			return p.parseEnumDef(true, false)
 		case token.TYPE:
 			return p.parseTypeDefOrForeignBinding(true, false)
+		case token.SUBTYPE:
+			return p.parseTypeDef(true, false)
 		case token.OPAQUE:
 			p.advance() // consume OPAQUE
 			if p.atEnd() {
@@ -1421,6 +1424,8 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				return p.parseEnumDef(true, true)
 			case token.TYPE:
 				return p.parseTypeDefOrForeignBinding(true, true)
+			case token.SUBTYPE:
+				return p.parseTypeDef(true, true)
 			default:
 				return nil, errorAt(pubTok.Line, pubTok.Col, "'pub opaque' must be followed by 'struct', 'enum', or 'type'")
 			}
@@ -1538,6 +1543,11 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		return p.parseTypeDefOrForeignBinding(false, false)
 	}
 
+	// Subtype: subtype Name Parent [and Parent...] [where ...] [when rule]
+	if p.peek().Type == token.SUBTYPE {
+		return p.parseTypeDef(false, false)
+	}
+
 	// Opaque distinct-type / struct / enum (private): opaque (struct|enum|type) Name ...
 	if p.peek().Type == token.OPAQUE {
 		opaqueTok := p.peek()
@@ -1552,6 +1562,8 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			return p.parseEnumDef(false, true)
 		case token.TYPE:
 			return p.parseTypeDefOrForeignBinding(false, true)
+		case token.SUBTYPE:
+			return p.parseTypeDef(false, true)
 		default:
 			return nil, errorAt(opaqueTok.Line, opaqueTok.Col, "'opaque' must be followed by 'struct', 'enum', or 'type'")
 		}
@@ -7990,9 +8002,14 @@ func (p *Parser) parseImportBlock(importTok token.Token) (ast.Node, error) {
 // the analyzer rejects opaque-on-zero-sized at the declaration site.
 func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 	tok := p.peek()
-	p.advance() // consume TYPE
+	subtype := tok.Type == token.SUBTYPE
+	keyword := "type"
+	if subtype {
+		keyword = "subtype"
+	}
+	p.advance() // consume TYPE or SUBTYPE
 
-	name, nameTok, err := p.parseQualifiedTypeDeclName("type")
+	name, nameTok, err := p.parseQualifiedTypeDeclName(keyword)
 	if err != nil {
 		return nil, err
 	}
@@ -8035,16 +8052,19 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "distinct `type` declarations do not take bodies; put constructors and helpers beside the type")
 	}
 
+	if subtype && innerTypeExpr == nil {
+		return nil, errorAt(nameTok.Line, nameTok.Col, "`subtype %s` names the type it narrows: `subtype %s Int when fn n -> n > 0`", name, name)
+	}
 	if innerTypeExpr == nil && len(typeParams) > 0 {
 		return nil, errorAt(typeParams[0].Line, typeParams[0].Col, "zero-sized `type %s` takes no type parameters: it has no value for them to describe", name)
 	}
 
-	// `type Sorted<T> List<T> where T: Comparable when ...`: bounds on the
+	// `subtype Sorted<T> List<T> where T: Comparable when ...`: bounds on the
 	// type parameters, on the line the inner type ends on, before a rule.
 	var whereClauses []ast.WhereConstraint
 	if !p.atEnd() && p.peek().Type == token.WHERE && innerTypeExpr != nil && p.peek().Line == p.tokens[p.pos-1].Line {
 		if len(typeParams) == 0 {
-			return nil, errorAt(p.peek().Line, p.peek().Col, "`where` bounds a type parameter, and `type %s` declares none", name)
+			return nil, errorAt(p.peek().Line, p.peek().Col, "`where` bounds a type parameter, and `%s %s` declares none", keyword, name)
 		}
 		whereClauses, err = p.parseWhereClause()
 		if err != nil {
@@ -8057,17 +8077,18 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		return nil, err
 	}
 	if rule != nil && innerTypeExpr == nil {
-		return nil, errorAt(ruleTok.Line, ruleTok.Col, "zero-sized `type %s` has no value for a `when` rule to check: a refinement names the type it refines, `type %s Int when ...`", name, name)
+		return nil, errorAt(ruleTok.Line, ruleTok.Col, "zero-sized `type %s` has no value for a `when` rule to check: a validated type names the type it wraps, `type %s String when ...`", name, name)
 	}
-	// `type PositiveInt NonNegativeInt and NonZeroInt when ...`: a
-	// refinement's parents, the first its inner type. Without `when` the
-	// conjunction is the inner type, an interface conjunction.
+	// `subtype PositiveInt NonNegativeInt and NonZeroInt when ...`: a
+	// subtype's parents, the first its inner type. A `type` over `A and B`
+	// wraps the intersection, which is its inner type.
 	var moreParents []ast.TypeExpr
-	if conj, isConj := innerTypeExpr.(*ast.ConjunctionType); isConj && rule != nil {
+	if conj, isConj := innerTypeExpr.(*ast.ConjunctionType); isConj && subtype {
 		innerTypeExpr, moreParents = conj.Members[0], conj.Members[1:]
 	}
 
 	return &ast.TypeDef{
+		Subtype:       subtype,
 		Rule:          rule,
 		RuleLine:      ruleTok.Line,
 		RuleCol:       ruleTok.Col,
@@ -8387,7 +8408,7 @@ func (p *Parser) parseRefinementRule() (ast.Node, token.Token, error) {
 
 // parseWhenRule parses a refinement's rule at its `when`: the keyword and
 // the function the rule is, a lambda or a function's name (spec §4
-// *Refinement types*). A `type` writes it after its header, a struct as
+// *Subtypes*). A `type` writes it after its header, a struct as
 // its body's last item.
 func (p *Parser) parseWhenRule() (ast.Node, token.Token, error) {
 	when := p.peek()
@@ -8412,11 +8433,10 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 		return nil, err
 	}
 
-	// An alias takes no type parameters: it shortens a long anonymous
-	// shape, and a shape worth parameterizing is worth a name of its own.
-	if !p.atEnd() && p.peek().Type == token.LT {
-		lt := p.peek()
-		return nil, errorAt(lt.Line, lt.Col, "a typealias takes no type parameters; declare a struct or a `type` when the shape deserves a name of its own")
+	// `typealias Pair<T> (T, T)`: the target may name the parameters.
+	typeParams, err := p.parseTypeParams()
+	if err != nil {
+		return nil, err
 	}
 	// `typealias X = T`, as other languages write it: say so at the `=`
 	// rather than report it as a missing type name.
@@ -8446,22 +8466,59 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 			}
 			bounds = append(bounds, next)
 		}
+		var targetText []string
+		for _, b := range bounds {
+			targetText = append(targetText, b.TypeString())
+		}
+		where, err := p.parseAliasTail(name, typeParams, strings.Join(targetText, " and "))
+		if err != nil {
+			return nil, err
+		}
 		return &ast.TypeAlias{
-			Name:   name,
-			Public: public,
-			Bounds: bounds,
-			Line:   tok.Line,
-			Col:    nameTok.Col,
+			Name:         name,
+			Public:       public,
+			Bounds:       bounds,
+			TypeParams:   typeParams,
+			WhereClauses: where,
+			Line:         tok.Line,
+			Col:          nameTok.Col,
 		}, nil
 	}
 
+	where, err := p.parseAliasTail(name, typeParams, first.TypeString())
+	if err != nil {
+		return nil, err
+	}
 	return &ast.TypeAlias{
 		Name:           name,
 		Public:         public,
 		TargetTypeExpr: first,
+		TypeParams:     typeParams,
+		WhereClauses:   where,
 		Line:           tok.Line,
 		Col:            nameTok.Col,
 	}, nil
+}
+
+// parseAliasTail parses what may follow a typealias's target on its line:
+// a `where` clause over its type parameters. A `when` there is an error:
+// an alias is its target, and a rule makes a subtype.
+func (p *Parser) parseAliasTail(name string, typeParams []ast.TypeParam, target string) ([]ast.WhereConstraint, error) {
+	var where []ast.WhereConstraint
+	if !p.atEnd() && p.peek().Type == token.WHERE && p.peek().Line == p.tokens[p.pos-1].Line {
+		if len(typeParams) == 0 {
+			return nil, errorAt(p.peek().Line, p.peek().Col, "`where` bounds a type parameter, and `typealias %s` declares none", name)
+		}
+		var err error
+		if where, err = p.parseWhereClause(); err != nil {
+			return nil, err
+		}
+	}
+	if !p.atEnd() && p.peek().Type == token.WHEN && p.peek().Line == p.tokens[p.pos-1].Line {
+		when := p.peek()
+		return nil, errorAt(when.Line, when.Col, "a typealias has no rule, since it is its target under another name: for the values of %s that satisfy a rule, declare `subtype %s %s when ...`", target, name, target)
+	}
+	return where, nil
 }
 
 // parseStructLit parses a struct literal that names its type or variant,
@@ -10549,6 +10606,7 @@ func isDocBoundaryStart(tok, next token.Token) bool {
 		token.STRUCT,
 		token.ENUM,
 		token.TYPEALIAS,
+		token.SUBTYPE,
 		token.INTERFACE,
 		token.IMPL,
 		token.OPAQUE,
