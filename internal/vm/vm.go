@@ -416,7 +416,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Sender.close":          channelHost("Sender.close"),
 		"Sender.close_on_drain": channelHost("Sender.close_on_drain"),
 		"Receiver.receive":      channelHost("Receiver.receive"),
-		"List.head":             listHost("List.head"),
+		"List.first":            listHost("List.first"),
 		"List.tail":             listHost("List.tail"),
 		"List.concat":           listHost("List.concat"),
 		"List.contains":         listContainsHost,

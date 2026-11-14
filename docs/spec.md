@@ -2843,7 +2843,7 @@ _ = Vector.get([], 0)! // error: the element type of `[]` is not determined
 ```
 
 An unsolved type argument that no value has is not an error: the element of
-an empty collection (`dbg []`, `Iter.to_list([])`, `List.head([])`,
+an empty collection (`dbg []`, `Iter.to_list([])`, `List.first([])`,
 `dbg Vector[]`, and `Iter.sum([[]])`, whose `T` is a `List` and whose sum is
 `[]`) or the variant a value is not (`Ok(1)`'s error type). The fix is an annotation on the empty value or
 explicit type arguments (`Result.collect<Int, String>([])`).
@@ -4584,12 +4584,12 @@ fn main()
     blocks = [Block.Item("milk"), Block.Text("note"), Block.Item("eggs")]
     dbg blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() // 2
     dbg 3 is (1 or 2) // False
-    dbg not [1, 2] |> List.head() is None // True
+    dbg not [1, 2] |> List.first() is None // True
 end
 ```
 
 - **Precedence.** `is` binds as `==` does: looser than `|>`, ranges and
-  arithmetic, so `xs |> List.head() is Some(_)` tests the pipeline's result,
+  arithmetic, so `xs |> List.first() is Some(_)` tests the pipeline's result,
   and tighter than `not`, `and` and `or`, so `not block is .Item(_)` is `not
   (block is .Item(_))`.
 - **It does not chain.** `a == b is True` is `` `is` does not chain with a
@@ -8400,7 +8400,7 @@ struct App
 end
 
 fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{name: List.head(startup.args) |> Maybe.with_default("world")})
+    Ok(App{name: List.first(startup.args) |> Maybe.with_default("world")})
 end
 
 fn main()
@@ -8509,7 +8509,7 @@ end
 
 fn boot(startup: Startup) -> Result<App, String>
     defer io.print("boot cleanup")
-    name = List.head(startup.args) |> Maybe.to_result("pass a name")?
+    name = List.first(startup.args) |> Maybe.to_result("pass a name")?
     Ok(App{name:})
 end
 ```

@@ -621,13 +621,21 @@
 //
 // Advice is a diagnostic about a program that checks and means the same
 // either way, so it is never an error and the checker does not report it.
-// A redundant `value as Type` (FileAnalysis.RedundantAscriptions) and an
+// A redundant `value as Type` (FileAnalysis.RedundantAscriptions), an
 // operand that restates the current value of the field it writes
-// (FileAnalysis.RestatedPaths) are recorded during the check, and
-// FileHints reads them as hints, for the language server and `nomi check
-// --hints` alike. A type parameter that style rule 52
-// writes as an interface value is found after it by InterfaceValueHints
-// (interface_value_hint.go), from the file's nodes and analysis: a
+// (FileAnalysis.RestatedPaths), and a call whose Maybe the value's
+// refinement answers plainly, `List.first(names)` for a NonEmptyList
+// `names` (FileAnalysis.PlainCounterparts, plain_counterpart.go), are
+// recorded during the check, and FileHints reads them as hints, for the
+// language server and `nomi check --hints` alike. The last carries a fix
+// when a `!` unwraps the call: it names the refinement's function and
+// drops the `!`. The counterpart is the refinement's function of the same
+// name and arity whose result is no Maybe, so `Iter.reduce`, which takes
+// a seed `NonEmptyList.reduce` does not, has none.
+//
+// A type parameter that style rule 52 writes as an interface value is
+// found after the check by InterfaceValueHints (interface_value_hint.go),
+// from the file's nodes and analysis: a
 // function's (or an inherent impl function's) type parameter that its
 // signature names once, as one parameter's whole type, under one interface
 // bound whose functions the body calls only as an interface value can

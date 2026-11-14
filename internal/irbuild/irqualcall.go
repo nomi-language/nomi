@@ -503,7 +503,7 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 			if v, rk, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, owner, method, bl.g.stdOwnerUnshadowed(owner)); handled {
 				return v, rk, mobile, ok
 			}
-			// `lists.List.head(xs)`, `iter.Iter.find(xs, f)`: an operation
+			// `lists.List.first(xs)`, `iter.Iter.find(xs, f)`: an operation
 			// of a family the VM owns, which the two-segment spelling
 			// reaches through its owner's own route. The bare owner names
 			// the same std type here, so it is that call.

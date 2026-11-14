@@ -493,113 +493,6 @@ S
 T ok <dir>/control_test.nomi :: the module-qualified spelling
 T test result: ok. 1 passed, 0 failed
 T
-C control_test.nomi@31ca181f61c6f396
-E 1
-N 0
-H 5b49ae0b5412a98190ca4cc6cb63b5a47da93060ed0431c2680ad8323199f625
-S -- control_test.nomi 1019 --
-S import
-S   std::io
-S   std::literals.{Fragment, Literal}
-S end
-S
-S struct Upper
-S   text: String
-S end
-S
-S impl Literal for Upper
-S   fn from_fragments(fragments: List<Fragment<String>>) -> Upper
-S     text = Iter.reduce(fragments, "", fn acc, frag ->
-S       case frag
-S         .Static(s) -> acc + String.uppercase(s)
-S         .Dynamic(v) -> acc + v
-S       end
-S     end
-S     )
-S     Upper{text:}
-S   end
-S end
-S
-S test "a tuple"
-S   pair = (1, "one")
-S   assert pair.first == 1
-S   assert pair.second == "uno"
-S end
-S
-S test "a map"
-S   m = {"a" => 1, "b" => 2}
-S   assert Map.size(Map.put(m, "c", 3)) == 3
-S   assert Map.size(m) == 3
-S end
-S
-S test "a set and a vector"
-S   s = Set[1, 2, 1 + 1]
-S   v = Vector[1, 2, 3]
-S   assert Set.size(s) == 2
-S   assert Vector.length(v) == 4
-S end
-S
-S test "a decimal"
-S   assert 1.10d + 2.20d == 3.30d
-S   assert 1.5d == 2.5d
-S end
-S
-S test "a List host call in a case arm"
-S   case [1, 2]
-S     [] -> assert False
-S     [_, ..t] -> assert List.head(t) == Some(3)
-S   end
-S end
-S
-S test "a tagged literal"
-S   u = Upper"abc"
-S   io.print(u.text)
-S   assert u.text == "abc"
-S end
-S
-S
-T FAIL <dir>/control_test.nomi :: a tuple
-T   line 26: assertion failed
-T     assert pair.second == "uno"
-T     values:
-T       pair.second
-T         = "one"
-T FAIL <dir>/control_test.nomi :: a map
-T   line 32: assertion failed
-T     assert Map.size(m) == 3
-T     values:
-T       m
-T         = {"a" => 1, "b" => 2}
-T       Map.size(m)
-T         = 2
-T FAIL <dir>/control_test.nomi :: a set and a vector
-T   line 39: assertion failed
-T     assert Vector.length(v) == 4
-T     values:
-T       v
-T         = Vector[1, 2, 3]
-T       Vector.length(v)
-T         = 3
-T FAIL <dir>/control_test.nomi :: a decimal
-T   line 44: assertion failed
-T     assert 1.5d == 2.5d
-T FAIL <dir>/control_test.nomi :: a List host call in a case arm
-T   line 50: assertion failed
-T     assert List.head(t) == Some(3)
-T     values:
-T       t
-T         = [2]
-T       List.head(t)
-T         = Some(2)
-T FAIL <dir>/control_test.nomi :: a tagged literal
-T   ABC
-T   line 57: assertion failed
-T     assert u.text == "abc"
-T     values:
-T       u.text
-T         = "ABC"
-T test result: FAILED. 0 passed, 6 failed
-T
 C control_test.nomi@3762838aab89050c
 E 0
 N 0
@@ -1533,6 +1426,113 @@ T         = Date{day: 4, month: 5, year: 2026}
 T       Date.to_string(d)
 T         = "2026-05-04"
 T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@f3dda2b03e62e716
+E 1
+N 0
+H bede6e88185d969dc1bf0b5d874aa7f67b101eee2a61883f65674b4afea88acb
+S -- control_test.nomi 1020 --
+S import
+S   std::io
+S   std::literals.{Fragment, Literal}
+S end
+S
+S struct Upper
+S   text: String
+S end
+S
+S impl Literal for Upper
+S   fn from_fragments(fragments: List<Fragment<String>>) -> Upper
+S     text = Iter.reduce(fragments, "", fn acc, frag ->
+S       case frag
+S         .Static(s) -> acc + String.uppercase(s)
+S         .Dynamic(v) -> acc + v
+S       end
+S     end
+S     )
+S     Upper{text:}
+S   end
+S end
+S
+S test "a tuple"
+S   pair = (1, "one")
+S   assert pair.first == 1
+S   assert pair.second == "uno"
+S end
+S
+S test "a map"
+S   m = {"a" => 1, "b" => 2}
+S   assert Map.size(Map.put(m, "c", 3)) == 3
+S   assert Map.size(m) == 3
+S end
+S
+S test "a set and a vector"
+S   s = Set[1, 2, 1 + 1]
+S   v = Vector[1, 2, 3]
+S   assert Set.size(s) == 2
+S   assert Vector.length(v) == 4
+S end
+S
+S test "a decimal"
+S   assert 1.10d + 2.20d == 3.30d
+S   assert 1.5d == 2.5d
+S end
+S
+S test "a List host call in a case arm"
+S   case [1, 2]
+S     [] -> assert False
+S     [_, ..t] -> assert List.first(t) == Some(3)
+S   end
+S end
+S
+S test "a tagged literal"
+S   u = Upper"abc"
+S   io.print(u.text)
+S   assert u.text == "abc"
+S end
+S
+S
+T FAIL <dir>/control_test.nomi :: a tuple
+T   line 26: assertion failed
+T     assert pair.second == "uno"
+T     values:
+T       pair.second
+T         = "one"
+T FAIL <dir>/control_test.nomi :: a map
+T   line 32: assertion failed
+T     assert Map.size(m) == 3
+T     values:
+T       m
+T         = {"a" => 1, "b" => 2}
+T       Map.size(m)
+T         = 2
+T FAIL <dir>/control_test.nomi :: a set and a vector
+T   line 39: assertion failed
+T     assert Vector.length(v) == 4
+T     values:
+T       v
+T         = Vector[1, 2, 3]
+T       Vector.length(v)
+T         = 3
+T FAIL <dir>/control_test.nomi :: a decimal
+T   line 44: assertion failed
+T     assert 1.5d == 2.5d
+T FAIL <dir>/control_test.nomi :: a List host call in a case arm
+T   line 50: assertion failed
+T     assert List.first(t) == Some(3)
+T     values:
+T       t
+T         = [2]
+T       List.first(t)
+T         = Some(2)
+T FAIL <dir>/control_test.nomi :: a tagged literal
+T   ABC
+T   line 57: assertion failed
+T     assert u.text == "abc"
+T     values:
+T       u.text
+T         = "ABC"
+T test result: FAILED. 0 passed, 6 failed
 T
 C control_test.nomi@f4d6c9180c86da02
 E 0
@@ -2839,7 +2839,7 @@ T ok <dir>/app_fields.nomi :: app fields / a later case does not see an earlier 
 T ok <dir>/app_fields.nomi :: an override in a setup / reaches the test body
 T test result: ok. 8 passed, 0 failed
 T
-C internal/irbuild/testdata/app_override_outlives_scope.nomi@fc7fd07f65af2f02
+C internal/irbuild/testdata/app_override_outlives_scope.nomi@768b13976d3f23c5
 E 0
 N 0
 H f0c4785ad586ae053e983f9508cd3ef5582fa69cb578e4aa03f88c7f5c7960ec
@@ -3537,7 +3537,7 @@ T inner y = 900
 T outer(1) = 11
 T adder(3)(4) = 7
 T
-C internal/irbuild/testdata/codepoint.nomi@17c09e24bbf5b7ad
+C internal/irbuild/testdata/codepoint.nomi@61298938941a202d
 E 0
 N 0
 H c37445a6bcf90c7173fad3efe4fcfc657aaebc15233a1ca40ecd84d31f354336
@@ -4507,7 +4507,7 @@ T match-here = e|w9|lnorigin
 T match-there = whole 9
 T local = mine
 T
-C internal/irbuild/testdata/foreignstd/main.nomi@808cce7cf140f147
+C internal/irbuild/testdata/foreignstd/main.nomi@f32e65d71f06cfef
 E 0
 N 0
 H de4bbdbd6a317158cbf7d2bf652450ee23db8708cfd568a4f530ea61902e7133
@@ -4582,7 +4582,7 @@ T       run(t)
 T         = 6
 T test result: FAILED. 0 passed, 6 failed
 T
-C internal/irbuild/testdata/function_ref.nomi@d976fc6b2bb1f304
+C internal/irbuild/testdata/function_ref.nomi@5a0b5d17e522cef3
 E 0
 N 0
 H ab91cd5459b380c80d70bfbee5d5d46a12eec4d8c397c242cf2c1f8c58fc57f0
@@ -5427,7 +5427,7 @@ T wrapped(non-positive)
 T fn(outer(inner-positive))
 T fn(outer(inner-other))
 T
-C internal/irbuild/testdata/list_compare.nomi@eec6ecd8f961192c
+C internal/irbuild/testdata/list_compare.nomi@7f7d4a43798b49db
 E 0
 N 0
 H 86071567d7a8ca469e2702301fd3bc1965c8d48f89a86e7441b7b108498bafc7
@@ -5467,7 +5467,7 @@ N 0
 H 73a1fd45efde8f8e3333d3db01a0af1986dcf2b3e7230e8fa9279c58c5ca003a
 T all rows agree
 T
-C internal/irbuild/testdata/list_methods.nomi@b2a98fd356a4fe73
+C internal/irbuild/testdata/list_methods.nomi@af6279809d22dd3b
 E 0
 N 0
 H 573a3cbb7a6dbf96f5eade918d5f86a090f044a0b0ccfeb410e7ea14460b7b21
@@ -6353,7 +6353,7 @@ H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
 T label=staged
 T tier=7
 T
-C internal/irbuild/testdata/ranges.nomi@e82b46917fdc21c2
+C internal/irbuild/testdata/ranges.nomi@9af32011d458b592
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
@@ -7918,7 +7918,7 @@ T       xs
 T         = [1, 2]
 T test result: FAILED. 1 passed, 3 failed
 T
-C internal/irbuild/testdata/untyped_list_calls.nomi@18288bad2b4a8e11
+C internal/irbuild/testdata/untyped_list_calls.nomi@db32cdda176c17d3
 E 0
 N 0
 H ada6de4ca1d3624f614b99fc08dd4a06d3314c00920cbb3ba854ff3fe05c659f
@@ -7940,16 +7940,16 @@ T mixed-r      [1, 2, 3]
 T discharged   True True True []
 T equal-both   True
 T
-C internal/irbuild/testdata/untyped_list_report.nomi@42984547aea6ac6e
+C internal/irbuild/testdata/untyped_list_report.nomi@9bde918b692182e6
 E 1
 N 0
-H 8aa2dc8998e1a127ee83c94763d59f6bf813223588d3cc928f8635723c36b553
+H fef10a9434510c2251462cef1310c5428e66edfdaf65c08c226b578cb4ebf2c5
 T ok <dir>/untyped_list_report.nomi :: an untyped List call that holds
 T FAIL <dir>/untyped_list_report.nomi :: a failing head renders the untyped call
 T   line 39: assertion failed
-T     assert List.head([]) != None
+T     assert List.first([]) != None
 T     values:
-T       List.head([])
+T       List.first([])
 T         = None
 T FAIL <dir>/untyped_list_report.nomi :: a failing tail renders the untyped call
 T   line 43: assertion failed
@@ -8635,6 +8635,42 @@ T ok <dir>/main_test.nomi :: records in another file's signatures
 T ok <dir>/main_test.nomi :: Infallible in another file's signature
 T test result: ok. 3 passed, 0 failed
 T
+C main_test.nomi@681dd1115cc36594
+E 0
+N 0
+H 37efc40ef9f38b55cfef054ead0df272cd267d110e7d2fbbac2b28ce3fbbf6c5
+S -- main_test.nomi 284 --
+S import other
+S
+S test "a qualified Maybe in another file's signature"
+S   assert other.first([4, 5]) == Some(4)
+S   assert other.first([]) == None
+S end
+S
+S test "a qualified Result in another file's signature"
+S   assert other.checked(2) == Ok(2)
+S   assert other.checked(-1) == Err("negative")
+S end
+S
+S -- other.nomi 211 --
+S import
+S   std::maybe
+S   std::results
+S end
+S
+S pub fn first(xs: List<Int>) -> maybe.Maybe<Int>
+S   List.first(xs)
+S end
+S
+S pub fn checked(n: Int) -> results.Result<Int, String>
+S   if n > 0 then Ok(n) else Err("negative")
+S end
+S
+S
+T ok <dir>/main_test.nomi :: a qualified Maybe in another file's signature
+T ok <dir>/main_test.nomi :: a qualified Result in another file's signature
+T test result: ok. 2 passed, 0 failed
+T
 C main_test.nomi@6eae229df9a77115
 E 1
 N 0
@@ -8687,42 +8723,6 @@ T         = "Bo"
 T       make(who)
 T         = "widget:Bo"
 T test result: FAILED. 2 passed, 1 failed
-T
-C main_test.nomi@aa6e6835023ea8f3
-E 0
-N 0
-H 37efc40ef9f38b55cfef054ead0df272cd267d110e7d2fbbac2b28ce3fbbf6c5
-S -- main_test.nomi 284 --
-S import other
-S
-S test "a qualified Maybe in another file's signature"
-S   assert other.first([4, 5]) == Some(4)
-S   assert other.first([]) == None
-S end
-S
-S test "a qualified Result in another file's signature"
-S   assert other.checked(2) == Ok(2)
-S   assert other.checked(-1) == Err("negative")
-S end
-S
-S -- other.nomi 210 --
-S import
-S   std::maybe
-S   std::results
-S end
-S
-S pub fn first(xs: List<Int>) -> maybe.Maybe<Int>
-S   List.head(xs)
-S end
-S
-S pub fn checked(n: Int) -> results.Result<Int, String>
-S   if n > 0 then Ok(n) else Err("negative")
-S end
-S
-S
-T ok <dir>/main_test.nomi :: a qualified Maybe in another file's signature
-T ok <dir>/main_test.nomi :: a qualified Result in another file's signature
-T test result: ok. 2 passed, 0 failed
 T
 C main_test.nomi@c898068443ef44c8
 E 0
@@ -9107,7 +9107,7 @@ T ok <dir>/dates_test.nomi :: date year shifts clamp leap days when needed
 T ok <dir>/dates_test.nomi :: date adds calendar units with plus
 T test result: ok. 10 passed, 0 failed
 T
-C tests/05-calendar-and-time/naive_datetime_test.nomi@1b5aa3e4afedf209
+C tests/05-calendar-and-time/naive_datetime_test.nomi@a30971f023969a57
 E 0
 N 0
 H cb08e1d67f70b7fa59f6682f4b65eaaebd5ed5df7d51a316f99f53adf0015d30
@@ -9255,7 +9255,7 @@ T ok <dir>/pipes_test.nomi :: pipes into dispatch functions preserve interface d
 T ok <dir>/pipes_test.nomi :: tap stages run a function by name and pass the value on
 T test result: ok. 5 passed, 0 failed
 T
-C tests/15-app-and-defer/context_values_test.nomi@587f0316ae8323ef
+C tests/15-app-and-defer/context_values_test.nomi@7798ba0aeb8768de
 E 0
 N 0
 H 26327c0eeae26f152d41c62c3cfb2484bdd241dcfa1fe5ab48d0d06372a4458c

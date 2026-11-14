@@ -2202,7 +2202,7 @@ module.exports = grammar({
 
     // `value is Pattern`: whether the value matches the pattern, as a `case`
     // arm's would. It binds like `==` (4), so `not x is P` negates the test
-    // and `xs |> List.head() is Some(_)` tests the pipe's result. The pattern
+    // and `xs |> List.first() is Some(_)` tests the pipe's result. The pattern
     // holds an `or` only in parentheses (`kind is (.A or .B)`): a bare `or`
     // after it is the Boolean `or`, since `or_pattern` (2) binds below the
     // test. The compiler rejects a chain with a comparison (`a == b is P`,

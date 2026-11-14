@@ -29,7 +29,7 @@ end
 
 impl Many<T>
     fn head<T>(xs: Many<T>) -> T
-        List.head(xs)!
+        List.first(xs)!
     end
 end
 

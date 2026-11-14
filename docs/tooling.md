@@ -58,7 +58,10 @@ gives one error. Type errors are reported once the file parses.
 `--hints` also reports the hints the editor shows: a `value as Type` whose
 value has the type without it (code `redundant-ascription`), and an operand
 in a field's new value that reads the field's current value by its path,
-which `..` writes (code `restated-current-value`). Each prints as `hint:`
+which `..` writes (code `restated-current-value`), and a call whose Maybe
+the value's refinement answers plainly, `List.first(names)` for a
+NonEmptyList `names`, whose `NonEmptyList.first(names)` is the element
+(code `plain-counterpart`). Each prints as `hint:`
 and fails no file; without the flag `nomi check` says nothing of them. A
 program with Go bindings, checked through its wrapper, reports none.
 
@@ -1647,7 +1650,7 @@ fails returns its error as text with `isError` set, for the agent to read.
 A `search_std` query with `->` is a signature, such as `String, String ->
 List<String>`. Its parameters match in any order, a parameter with a
 default may be left out, and a single capital letter stands for any type:
-`List<T> -> Maybe<T>` finds `List.head`, and so does `List<Int> ->
+`List<T> -> Maybe<T>` finds `List.first`, and so does `List<Int> ->
 Maybe<Int>`. A query type also matches an interface it implements, so
 `List<T> -> Int` finds `Iter.count`, whose parameter is an `Iter<T>`, and
 `List<String> -> String` finds `String.join`; a result matches the

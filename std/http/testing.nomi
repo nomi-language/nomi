@@ -97,7 +97,7 @@ end
 //!         Response.text(Client.get(server.client, Url.resolve_text(server.url, "/a?b=1")!)!)!
 //!     end)
 //!
-//!     url = String.split(served, " ") |> List.head()!
+//!     url = String.split(served, " ") |> List.first()!
 //!     tested = testing.request(Method.Get, url)
 //!     (served, "${tested.url} ${tested.host}")
 //! end

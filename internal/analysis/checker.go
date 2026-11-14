@@ -7409,6 +7409,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		ty := c.checkPipe(n, left, right, pipeCall, expected)
 		if pipeCall != nil {
 			c.checkEmbeddedPathCall(pipeCall.Func, append([]ast.Node{n.Left}, pipeCall.Args...))
+			c.notePlainCounterpart(pipeCall, n.Left, left, ty, len(pipeCall.Args)+1)
 		}
 		return ty
 
@@ -8853,6 +8854,9 @@ func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	ty := c.checkCallExpr(n, expected)
 	c.checkEmbeddedPathCall(n.Func, n.Args)
+	if len(n.Args) > 0 {
+		c.notePlainCounterpart(n, n.Args[0], c.fa.ExprTypes[n.Args[0]], ty, len(n.Args))
+	}
 	return ty
 }
 
@@ -15074,14 +15078,20 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			if hint == "" {
 				hint = membershipHint(stdCollectionName(c.reg.Lookup(tqTypeName)), n.Field.Name)
 			}
+			alias := ""
 			if hint == "" {
-				hint = c.aliasMemberHint(tqTypeName, n.Field.Name)
+				hint, alias = c.aliasMemberHint(tqTypeName, n.Field.Name)
 			}
 			if hint == "" {
 				hint = didYouMean(n.Field.Name, c.typeMemberNames(tqTypeName))
 			}
-			c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
-				"type '%s' has no member '%s'", tqTypeName, n.Field.Name)}.WithHint(hint))
+			e := TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
+				"type '%s' has no member '%s'", tqTypeName, n.Field.Name)}.WithHint(hint)
+			if alias != "" {
+				// `List.head` is `List.first`: the fix writes the name.
+				e = e.withFix(nameFix("Write `"+tqTypeName+"."+alias+"`", n.Field, alias))
+			}
+			c.report(e)
 		}
 		return nil
 	}
@@ -20885,7 +20895,7 @@ func (c *checker) interfacesImplementedBy(typeName string) []string {
 // lookupTypeMethodSymbol resolves an impl-block method symbol for
 // `Type.method` access. Checks the per-file type-method table first (covers
 // same-file methods, including module-private ones) then the project-level
-// table (cross-module public methods — e.g. stdlib `List.head`,
+// table (cross-module public methods — e.g. stdlib `List.first`,
 // `String.to_string`). Returns nil when the type has no such method. The
 // returned symbol carries the impl method's resolved type (hover) and source
 // position (go-to-def).

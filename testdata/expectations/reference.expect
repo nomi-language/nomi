@@ -745,12 +745,12 @@ T ok jwt.verify_as
 C lists
 E 0
 N 32
-H 0f26ae0671ebe253c10e55a948618c815e579618973497671c81bf572f9acc69
+H 0a14cbbc54cc94cfdf42e63aed137166bc6ae5ae6ea930bf3954ba8495ad8435
 T ok type List
 T ok List.next_item
 T ok List.length
 T ok List.concat
-T ok List.head
+T ok List.first
 T ok List.tail
 T ok List.remove_at
 T ok List.remove

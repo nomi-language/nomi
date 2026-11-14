@@ -27,12 +27,12 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 	if method == "remove_at" {
 		lists = lists[:1]
 	}
-	// head, tail, concat and remove_at are cell operations that never read an
+	// first, tail, concat and remove_at are cell operations that never read an
 	// element, so a list of retained structs or enums crosses as a scalar
 	// list does.
 	// kindInvalid: sentinel — no argument supplied a typed list representation.
 	if lk == kindInvalid && irAllEmptyLists(lists) {
-		// `List.head([])`: nothing constrains the element, so no value of it
+		// `List.first([])`: nothing constrains the element, so no value of it
 		// is built or observed. The list crosses as one of Int, the type
 		// the checker closes such an element as (analysis's closed_vars.go);
 		// a piped operand has no argument node here to read it from.

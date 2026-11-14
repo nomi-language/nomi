@@ -789,8 +789,8 @@ An alias shortens signatures: `problems` takes a `List<Rule>` instead of a
 `List<(String) -> Maybe<String>>`. Reach for an alias to shorten a long
 anonymous shape like this one: a function type, an anonymous struct or a long
 tuple. An alias takes no type parameters. You cannot write an `impl` for it,
-and you call its target's functions by the target's name (`List.head`, not
-`Names.head` for `typealias Names List<String>`).
+and you call its target's functions by the target's name (`List.first`, not
+`Names.first` for `typealias Names List<String>`).
 
 Use `type` when you want the compiler to tell two things apart. A `UserId` and
 an `OrderId` may both hold an `Int`, but you should not pass one where the

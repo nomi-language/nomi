@@ -210,7 +210,7 @@ func (m *Machine) Evaluate(ctx context.Context, f *ir.Func, args []any, lim Limi
 var pureCrossings = map[string]bool{
 	"Result.map_err": true, "Maybe.to_result": true,
 	"Maybe.with_default": true, "Result.with_default": true,
-	"List.head": true, "List.tail": true, "List.concat": true, "List.compare": true, "List.contains": true,
+	"List.first": true, "List.tail": true, "List.concat": true, "List.compare": true, "List.contains": true,
 	"List.remove_at": true,
 	"Vector.compare": true, "vm.hash_value": true,
 	"float.require_clamp_bounds": true, "vm.bang_failed": true, "vm.bang_none": true, captureShapeKey: true, "vm.refinement_rule": true,
