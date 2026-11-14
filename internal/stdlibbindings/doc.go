@@ -67,13 +67,10 @@
 // package doc, "Instantiation and dispatch"). Without them, every call whose
 // signature names the type is reported as not supported yet.
 //
-// The shared std modules are lowered once, in import order, and a body that
-// calls into a module lowered after its own is refused. So a foundational
-// module that names a later one's type (std/int naming `Locale`) passes the
-// value to its host function rather than calling the later module's
-// functions on it (`"${locale}"` would call its `Display`).
-// `typeOnlyImportModules` (internal/irbuild/stdlib.go) keeps such an import
-// from reordering the modules. In a shared module, a function's parameter
+// The shared std modules are lowered once, in import order, the members of
+// an import cycle as one unit, so a body may call into any module it
+// imports, either direction of a cycle included (internal/irbuild package
+// doc, "The stdlib"). In a shared module, a function's parameter
 // cannot be an `Iter<T>` unless it is generic, and a generic function's
 // defaults cannot be left out at a call.
 //
