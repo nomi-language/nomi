@@ -340,9 +340,9 @@ func (g *gen) qualifiedAliasDef(name string) (*typeDef, bool) {
 // typealias, `typealias Pair<T> (T, T)`, reporting whether it was one: its
 // target, or its `A and B`, read with each type parameter standing for the
 // kind of the use's argument, as a generic type's template is read. The
-// target's other names resolve in this file's scope; an alias another file
-// declares is read the same way, so a name only that file sees is refused
-// here.
+// target is the type the checker resolved in the alias's own file (its
+// AliasTemplate), so a name in it means what it means where the alias is
+// declared, whichever file uses it.
 func (g *gen) genericAliasKind(name string, params []ast.TypeExpr) (kind, bool) {
 	sym := resolvedTypeSymbol(g.fa, name)
 	if sym == nil {
@@ -355,14 +355,31 @@ func (g *gen) genericAliasKind(name string, params []ast.TypeExpr) (kind, bool) 
 	if len(params) != len(alias.TypeParams) {
 		return kindInvalid, true
 	}
-	frame := make(map[string]kind, len(params))
-	for i, tp := range alias.TypeParams {
-		k := g.typeOf(params[i])
+	args := make([]kind, len(params))
+	for i := range alias.TypeParams {
+		args[i] = g.typeOf(params[i])
 		// kindInvalid: propagates — the argument's own refusal is reported where it was resolved.
-		if k == kindInvalid {
+		if args[i] == kindInvalid {
 			return kindInvalid, true
 		}
-		frame[tp.Name] = k
+	}
+	if at, isTemplate := sym.Type.(*analysis.AliasTemplate); isTemplate && at.Target != nil && len(at.Params) == len(args) {
+		frame := make(map[string]kind, len(args))
+		for i, p := range at.Params {
+			frame[p.Name_] = args[i]
+		}
+		g.genericSubst = append(g.genericSubst, frame)
+		defer func() { g.genericSubst = g.genericSubst[:len(g.genericSubst)-1] }()
+		return g.project(at.Target), true
+	}
+	if g.fa.Definitions[sym.Pos] != sym {
+		// Another file's alias with no template: its target's names are
+		// that file's, which this file's scope cannot read.
+		return kindInvalid, true
+	}
+	frame := make(map[string]kind, len(args))
+	for i, tp := range alias.TypeParams {
+		frame[tp.Name] = args[i]
 	}
 	g.genericSubst = append(g.genericSubst, frame)
 	defer func() { g.genericSubst = g.genericSubst[:len(g.genericSubst)-1] }()
