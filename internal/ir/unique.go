@@ -1,79 +1,186 @@
 package ir
 
-// Updates that may write in place.
+// Values a consumer may write in place.
 //
-// Every Nomi update makes a new value: `{..p, x: 1}` leaves `p` as it was.
-// When nothing can read `p` again, a consumer may write the new fields into
-// `p`'s own record instead of a copy, and no program can tell. Go keeps no
-// run-time count of a value's holders, so the proof is static, and it is a
-// property of the graph alone, as TailTransfers is: InPlaceUpdates computes
-// it from the function and nothing else, and a consumer that never asks
-// copies, which is always right.
+// Every Nomi update makes a new value: `{..p, x: 1}` leaves `p` as it was,
+// and so does `Vector.set(v, i, x)` leave `v`. When nothing can read the old
+// value again, a consumer may write the new one into the old one's storage
+// instead of a copy, and no program can tell. Go keeps no run-time count of
+// a value's holders, so the proof is static, a property of the graph and of
+// what the function's direct callees return: Owns computes it from the
+// function, asking a Callees for each callee's ResultOwnership, and a
+// consumer that never asks copies, which is always right.
 //
-// THE RULE. An update `d = update b, ...` may write in place when the value
-// b holds was built in this activation and is held by nothing but b and the
-// temporaries it was moved through, and none of those is read after the
-// update. Concretely, over the ALIAS CLASS of b, the temporaries joined by
-// Copy and Bind (a binding, a branch's slot, a loop's state):
+// OWNERSHIP. A temporary is owned when the value it holds is held by
+// nothing but the temporaries of its ALIAS CLASS (the temporaries Copy and
+// Bind join: a binding, a branch's slot, a loop's state). Owns answers, per
+// class, either never, or the set of the function's parameters (a NEED, a
+// mask over the first 64) whose arguments the caller must have handed over
+// for the class to be owned. An empty need is unconditional.
 //
-//   - Fresh: every write of every member is a struct or record literal, an
-//     update, or a Copy or Bind from a member, and no member is a parameter.
-//     A call's result, a field read off another value, a `once`, a constant
-//     and a parameter are not fresh: another holder may exist.
-//   - Not escaped: every read of every member is a Copy or Bind into the
-//     class, the base of an update, a field read (ProjField,
-//     ProjRecordField), or a Return. Anything else may keep the value or
-//     run code that does (a call, a host crossing, `dbg`, a construction
-//     that stores it, a capture, a send, a deferred call's operand, a
-//     comparison or rendering through an impl, an assertion): the whole
-//     class is refused, wherever the read is. So is a class one of whose
-//     bindings a RefLocal reads by its symbol, a read no operand shows. A
-//     Return hands the value to the caller after the last instruction of
-//     this activation, so it is an ordinary read: it only keeps the value
-//     live.
-//   - Last use: no member but the update's own destination is live after
-//     the update, on any path, a fault edge's included.
+//   - Fresh: every write of every member is a struct, record, Vector, Map
+//     or Set literal, an update, `Iter.to_vector`, `to_map` or `to_set`
+//     (each builds a new collection), a Copy or Bind from a member, a
+//     parameter (which adds its bit to the need), a direct call whose
+//     callee's result is fresh, or a crossing Callees.Writes names (a
+//     collection operation, below). A
+//     direct call's result is owned when its callee answers Fresh and every
+//     argument the callee may return (ResultOwnership.Params) is a move
+//     (below) of an owned class: the result's need is the union of theirs.
+//     A field read, a `once`, a constant, any other call or crossing, and
+//     anything else may have another holder: the class is never owned.
+//   - Not escaped: every read of a member is a Copy or Bind into the class,
+//     the base of an update, a field read (ProjField, ProjRecordField), a
+//     crossing Callees.Borrows names (`Vector.get`, `Map.size`), a Return,
+//     or a MOVE: a read after which no member is live, on any path,
+//     a fault edge's included, the instruction's own destination excepted.
+//     A move hands the value on (to a callee, a list, a closure, a channel)
+//     and this activation never reads it again, so whoever receives it is
+//     its one holder. Any other read keeps the value somewhere while the
+//     class still reads it, and the class is never owned. So is a class one
+//     of whose bindings a RefLocal reads by its symbol, a read no operand
+//     shows, and a class a terminator other than Return reads.
 //
-// An update's result is a value of its own: when the update writes in
-// place, every other holder of the old value is dead, and when it copies,
-// the copy has no other holder. So the destination starts its own class
-// unless a Copy joins it to the base's (a loop writing its state back), and
-// the destination is the one member the last-use test excuses.
+// An update's or a call's result is a value of its own, so the destination
+// starts its own class unless a Copy joins it to an operand's (a loop
+// writing its state back), and the destination is the one member the
+// last-use test excuses.
+//
+// WHAT OWNS ANSWERS.
+//
+//   - Updates: an update `d = update b, ...` may write into b's record when
+//     b's class is owned and the update is its last use; its need is the
+//     class's. An update storing a member of its base's class (`{..p, f:
+//     p}`) copies, since the record would hold itself.
+//   - Moves: per direct call, the arguments that are moves of an owned
+//     class, each with its need. At run time a caller whose own parameters
+//     meet the need hands the callee the argument's parameter as owned; the
+//     callee's parameter bits are what its needs test. A parameter given by
+//     any other path (a function value, interface dispatch, a call from Go
+//     or a host, a test) arrives borrowed, so a callee's bits are only ever
+//     set by a caller that proved the argument its own.
+//   - Takes: per crossing Callees.Writes names, when its receiver operand
+//     is a move of an owned class, the need. The crossing may write the
+//     receiver's storage (internal/vm package doc, "Updates written in
+//     place"); its result is owned under the same need.
+//   - Result: whether every value the function returns is owned, and the
+//     union of their needs, which is what a caller's direct call reads.
+//
+// A move that reads a class in two operands (`f(p, p)`) hands neither on:
+// the callee would hold one value under two parameters.
 //
 // The analysis is flow-insensitive about escape and conservative about
 // aliasing: a class whose members could hold two values (a slot written by
-// two literals) is held to the rule as one. Nothing unclear is eligible.
+// two literals) is held to the rule as one. Nothing unclear is owned.
 
-// InPlaceUpdates answers the updates of f (MakeUpdate) whose base no one
-// can read after them, which a consumer may run by writing the new fields
-// into the base's own value. It answers nil when f has none.
+// ResultOwnership is what a function's returns hand its caller: Fresh says
+// every returned value is owned by the caller given that the caller handed
+// over each argument in Params; a function that is not Fresh returns values
+// another holder may keep.
+type ResultOwnership struct {
+	Fresh  bool
+	Params uint64
+}
+
+// Move is a direct call's argument the caller hands over: Arg is its index,
+// Need the caller's parameters whose arguments must have been handed to the
+// caller for the value to be its to give.
+type Move struct {
+	Arg  int
+	Need uint64
+}
+
+// Callees tells Owns about the calls a function makes. Result answers a
+// direct, non-crossing call's callee's ResultOwnership (nil: none is
+// fresh). Writes answers, for a crossing, the operand it may write in place
+// when that operand is owned, or -1 (nil: none).
+type Callees struct {
+	Result func(*Call) ResultOwnership
+	Writes func(*Call) int
+	// Borrows reports whether a crossing reads its operands and keeps
+	// none of them (a lookup, a size), so a read by it is no escape
+	// (nil: none).
+	Borrows func(*Call) bool
+}
+
+// Ownership is what Owns answers for one function.
+type Ownership struct {
+	// Updates are the updates that may write into their base, with the
+	// need each tests.
+	Updates map[*Make]uint64
+	// Moves are the arguments each direct call may hand its callee.
+	Moves map[*Call][]Move
+	// Takes are the crossings that may write their receiver, with the
+	// need each tests.
+	Takes map[*Call]uint64
+	// Result is what the function's returns hand a caller.
+	Result ResultOwnership
+}
+
+// InPlaceUpdates answers the updates of f (MakeUpdate) whose base nothing
+// can read after them and that need nothing of a caller: the updates Owns
+// answers with an empty need, knowing nothing of f's callees. It answers
+// nil when f has none.
 func InPlaceUpdates(f *Func) map[*Make]bool {
-	var updates []*Make
-	for _, b := range f.Blocks() {
-		for _, in := range b.Instrs() {
-			if m, isMake := in.(*Make); isMake && m.kind == MakeUpdate {
-				updates = append(updates, m)
+	o := Owns(f, Callees{})
+	var out map[*Make]bool
+	for u, need := range o.Updates {
+		if need == 0 {
+			if out == nil {
+				out = map[*Make]bool{}
 			}
+			out[u] = true
 		}
 	}
-	if len(updates) == 0 {
-		return nil
+	return out
+}
+
+// ownableKind reports whether a temporary of kind k can hold a value
+// something writes in place, or carry one through a generic body.
+func ownableKind(t *ValType) bool {
+	if t == nil {
+		return true
 	}
+	switch t.Kind() {
+	case KindStruct, KindRecord, KindVector, KindMap, KindSet, KindAny:
+		return true
+	}
+	return false
+}
+
+// never is a class's need when the class is never owned.
+const never = ^uint64(0)
+
+// Owns answers which values f may write in place, what each of its direct
+// calls may hand on, and what its returns hand its caller.
+func Owns(f *Func, callees Callees) *Ownership {
+	out := &Ownership{}
 	n := f.NumTemps() + 1
+	tracked := false
+	for t := Temp(1); int(t) < n; t++ {
+		if ownableKind(f.TempType(t)) {
+			tracked = true
+			break
+		}
+	}
+	if !tracked {
+		out.Result = ResultOwnership{Fresh: !returnsAValue(f)}
+		return out
+	}
 	parent := make([]Temp, n)
 	for i := range parent {
 		parent[i] = Temp(i)
 	}
-	var find func(t Temp) Temp
-	find = func(t Temp) Temp {
+	find := func(t Temp) Temp {
 		for parent[t] != t {
 			parent[t] = parent[parent[t]]
 			t = parent[t]
 		}
 		return t
 	}
+	inRange := func(t Temp) bool { return t != NoTemp && int(t) < n }
 	union := func(a, b Temp) {
-		if a == NoTemp || b == NoTemp || int(a) >= n || int(b) >= n {
+		if !inRange(a) || !inRange(b) {
 			return
 		}
 		ra, rb := find(a), find(b)
@@ -81,6 +188,7 @@ func InPlaceUpdates(f *Func) map[*Make]bool {
 			parent[ra] = rb
 		}
 	}
+	params := paramTemps(f)
 	for _, b := range f.Blocks() {
 		for _, in := range b.Instrs() {
 			switch mv := in.(type) {
@@ -88,21 +196,50 @@ func InPlaceUpdates(f *Func) map[*Make]bool {
 				union(mv.Src(), mv.Dst())
 			case *Bind:
 				union(mv.Src(), mv.Dst())
+			case *Ref:
+				if p, isParam := paramRead(mv, params); isParam {
+					union(p, mv.Dst())
+				}
 			}
 		}
 	}
-	// refused marks a class that is not fresh or escapes.
-	refused := make([]bool, n)
-	refuse := func(t Temp) {
-		if t != NoTemp && int(t) < n {
-			refused[find(t)] = true
+	// need is each class root's need, or never.
+	need := make([]uint64, n)
+	owned := make([]bool, n) // the class has an ownable member
+	for t := Temp(1); int(t) < n; t++ {
+		if ownableKind(f.TempType(t)) {
+			owned[find(t)] = true
 		}
 	}
-	for _, p := range f.Params() {
-		refuse(p.Temp)
+	for t := Temp(1); int(t) < n; t++ {
+		if r := find(t); !owned[r] {
+			need[r] = never
+		}
+	}
+	refuse := func(t Temp) {
+		if inRange(t) {
+			need[find(t)] = never
+		}
+	}
+	classOf := func(t Temp) (Temp, bool) {
+		if !inRange(t) {
+			return NoTemp, false
+		}
+		r := find(t)
+		return r, need[r] != never
+	}
+	for j, p := range f.Params() {
+		if r, ok := classOf(p.Temp); ok {
+			if j >= 64 {
+				need[r] = never
+			} else {
+				need[r] |= 1 << j
+			}
+		}
 	}
 	// A RefLocal naming a binding reads it by symbol, a read no operand
-	// shows: the bound value's class is refused.
+	// shows: the bound value's class is never owned. (A RefLocal naming a
+	// parameter is a Copy of it, and a use of it, below.)
 	bound := map[*Symbol][]Temp{}
 	for _, b := range f.Blocks() {
 		for _, in := range b.Instrs() {
@@ -114,51 +251,159 @@ func InPlaceUpdates(f *Func) map[*Make]bool {
 	for _, b := range f.Blocks() {
 		for _, in := range b.Instrs() {
 			if r, isRef := in.(*Ref); isRef && r.Kind() == RefLocal {
+				if _, isParam := paramRead(r, params); !isParam {
+					refuse(r.Dst())
+				}
 				for _, t := range bound[r.Sym()] {
 					refuse(t)
 				}
 			}
 		}
 	}
-	var buf []Temp
+	// The writes: what may own its destination, and what never does.
+	var calls, takes []*Call
+	writes := func(c *Call) int {
+		if callees.Writes == nil || !c.Crosses() {
+			return -1
+		}
+		return callees.Writes(c)
+	}
 	for _, b := range f.Blocks() {
 		for _, in := range b.Instrs() {
 			switch x := in.(type) {
 			case *Copy, *Bind:
-				// A move within the class.
+			case *Ref:
+				if _, isParam := paramRead(x, params); !isParam {
+					refuse(x.dst)
+				}
 			case *Make:
 				switch x.kind {
-				case MakeStruct, MakeRecord:
-				case MakeUpdate:
-					// The base is the update's to take; a member among the
-					// new values is stored into the result.
-					for _, t := range x.ops[1:] {
-						refuse(t)
-					}
-					continue
+				case MakeStruct, MakeRecord, MakeUpdate, MakeVector, MakeMap, MakeSet:
 				default:
 					refuse(x.dst)
 				}
-				buf = x.AppendUses(buf[:0])
-				for _, t := range buf {
-					refuse(t)
+			case *Iter:
+				switch x.op {
+				case IterToVector, IterToMap, IterToSet:
+					// A collection built from the sequence's elements.
+				default:
+					refuse(x.dst)
 				}
-				continue
-			case *Proj:
-				if x.kind != ProjField && x.kind != ProjRecordField {
-					refuse(x.subj)
+			case *Call:
+				switch {
+				case x.form == CalleeDirect && !x.crosses && callees.Result != nil:
+					calls = append(calls, x)
+				case writes(x) >= 0 && writes(x) < x.NumArgs():
+					takes = append(takes, x)
+				default:
+					refuse(x.dst)
 				}
-				refuse(x.dst)
-				continue
 			default:
 				refuse(in.Dst())
-				buf = in.AppendUses(buf[:0])
-				for _, t := range buf {
-					refuse(t)
-				}
-				continue
 			}
 		}
+	}
+	// Liveness over the members of the classes that may be owned.
+	index := make([]int32, n)
+	k := 0
+	for t := Temp(0); int(t) < n; t++ {
+		index[t] = -1
+		if _, ok := classOf(t); ok && t != NoTemp {
+			index[t] = int32(k)
+			k++
+		}
+	}
+	members := map[Temp][]Temp{}
+	for t := Temp(1); int(t) < n; t++ {
+		if index[t] >= 0 {
+			members[find(t)] = append(members[find(t)], t)
+		}
+	}
+	live := newLiveness(f, params, index, k)
+	// liveAfter reports whether a member of class r but except is live in
+	// the set after.
+	liveAfter := func(after bitset, r, except Temp) bool {
+		for _, t := range members[r] {
+			if t != except && after.has(int(index[t])) {
+				return true
+			}
+		}
+		return false
+	}
+	// moved marks, per instruction, the classes it reads at their last
+	// use; doubled marks a class read in two operands of one.
+	type readKey struct {
+		in Instr
+		r  Temp
+	}
+	moved := map[readKey]bool{}
+	doubled := map[readKey]bool{}
+	selfStore := map[*Make]bool{}
+	baseDies := map[*Make]bool{}
+	var buf []Temp
+	for _, b := range f.Blocks() {
+		live.walk(b, func(in Instr, after bitset) {
+			buf = appendUses(in, params, buf[:0])
+			if len(buf) == 0 {
+				return
+			}
+			seen := map[Temp]bool{}
+			for _, u := range buf {
+				r, ok := classOf(u)
+				if !ok {
+					continue
+				}
+				if seen[r] {
+					doubled[readKey{in, r}] = true
+				}
+				seen[r] = true
+			}
+			switch x := in.(type) {
+			case *Copy, *Bind, *Ref:
+				// A move within the class (a Ref here reads a parameter).
+				return
+			case *Proj:
+				if x.kind == ProjField || x.kind == ProjRecordField {
+					return
+				}
+			case *Call:
+				if x.crosses && callees.Borrows != nil && callees.Borrows(x) {
+					return
+				}
+			case *Make:
+				if x.kind == MakeUpdate {
+					base, ok := classOf(x.ops[0])
+					if ok {
+						baseDies[x] = !liveAfter(after, base, x.dst)
+					}
+					for _, t := range x.ops[1:] {
+						r, ok := classOf(t)
+						if !ok {
+							continue
+						}
+						if r == base {
+							selfStore[x] = true
+						}
+						if liveAfter(after, r, x.dst) {
+							need[r] = never
+						} else {
+							moved[readKey{in, r}] = true
+						}
+					}
+					return
+				}
+			}
+			for r := range seen {
+				if need[r] == never {
+					continue
+				}
+				if liveAfter(after, r, in.Dst()) {
+					need[r] = never
+				} else {
+					moved[readKey{in, r}] = true
+				}
+			}
+		})
 		if t := b.Term(); t != nil {
 			if _, isRet := t.(*Return); !isRet {
 				buf = t.AppendUses(buf[:0])
@@ -168,56 +413,173 @@ func InPlaceUpdates(f *Func) map[*Make]bool {
 			}
 		}
 	}
-	// The temporaries the last-use test asks about: the members of each
-	// candidate update's class, numbered densely.
-	index := make([]int32, n)
-	for i := range index {
-		index[i] = -1
-	}
-	members := map[Temp][]Temp{}
-	for _, u := range updates {
-		base := u.ops[0]
-		if base == NoTemp || int(base) >= n || base == u.dst || refused[find(base)] {
-			continue
+	// handed reports whether call c hands on argument i's class: a move
+	// of an owned class that reads it in no other operand.
+	handed := func(c *Call, i int) (Temp, bool) {
+		r, ok := classOf(c.args[i])
+		if !ok || !moved[readKey{c, r}] || doubled[readKey{c, r}] {
+			return NoTemp, false
 		}
-		members[find(base)] = nil
+		return r, true
 	}
-	if len(members) == 0 {
-		return nil
-	}
-	k := 0
-	for t := Temp(1); int(t) < n; t++ {
-		class := find(t)
-		if ms, isCandidate := members[class]; isCandidate {
-			index[t] = int32(k)
-			k++
-			members[class] = append(ms, t)
+	// The results of calls and takes, until no need changes.
+	results := make([]ResultOwnership, len(calls))
+	asked := make([]bool, len(calls))
+	for changed := true; changed; {
+		changed = false
+		set := func(dst Temp, v uint64) {
+			r, ok := classOf(dst)
+			if !ok {
+				return
+			}
+			if v == never {
+				need[r] = never
+				changed = true
+				return
+			}
+			if need[r]|v != need[r] {
+				need[r] |= v
+				changed = true
+			}
+		}
+		for i, c := range calls {
+			if _, ok := classOf(c.dst); !ok {
+				continue
+			}
+			if !asked[i] {
+				results[i], asked[i] = callees.Result(c), true
+			}
+			res := results[i]
+			if !res.Fresh {
+				set(c.dst, never)
+				continue
+			}
+			v := uint64(0)
+			for j := 0; j < c.NumArgs() && j < 64; j++ {
+				if res.Params&(1<<j) == 0 {
+					continue
+				}
+				r, ok := handed(c, j)
+				if !ok {
+					v = never
+					break
+				}
+				v |= need[r]
+			}
+			if c.NumArgs() < 64 && res.Params>>uint(c.NumArgs()) != 0 {
+				// The callee returns a parameter this call does not fill.
+				v = never
+			}
+			set(c.dst, v)
+		}
+		for _, c := range takes {
+			if _, ok := classOf(c.dst); !ok {
+				continue
+			}
+			r, ok := handed(c, writes(c))
+			if !ok {
+				set(c.dst, never)
+				continue
+			}
+			set(c.dst, need[r])
 		}
 	}
-	live := newLiveness(f, index, k)
-	out := map[*Make]bool{}
 	for _, b := range f.Blocks() {
-		live.walk(b, func(in Instr, after bitset) {
-			u, isMake := in.(*Make)
-			if !isMake || u.kind != MakeUpdate {
-				return
-			}
-			ms, isCandidate := members[find(u.ops[0])]
-			if !isCandidate || u.ops[0] == u.dst {
-				return
-			}
-			for _, t := range ms {
-				if t != u.dst && after.has(int(index[t])) {
-					return
+		for _, in := range b.Instrs() {
+			switch x := in.(type) {
+			case *Make:
+				if x.kind != MakeUpdate || selfStore[x] || !baseDies[x] || x.ops[0] == x.dst {
+					continue
+				}
+				if r, ok := classOf(x.ops[0]); ok {
+					if out.Updates == nil {
+						out.Updates = map[*Make]uint64{}
+					}
+					out.Updates[x] = need[r]
+				}
+			case *Call:
+				if x.form == CalleeDirect && !x.crosses {
+					var ms []Move
+					for i := 0; i < x.NumArgs() && i < 64; i++ {
+						if r, ok := handed(x, i); ok {
+							ms = append(ms, Move{Arg: i, Need: need[r]})
+						}
+					}
+					if len(ms) > 0 {
+						if out.Moves == nil {
+							out.Moves = map[*Call][]Move{}
+						}
+						out.Moves[x] = ms
+					}
+					continue
+				}
+				if i := writes(x); i >= 0 && i < x.NumArgs() {
+					if r, ok := handed(x, i); ok {
+						if out.Takes == nil {
+							out.Takes = map[*Call]uint64{}
+						}
+						out.Takes[x] = need[r]
+					}
 				}
 			}
-			out[u] = true
-		})
+		}
 	}
-	if len(out) == 0 {
-		return nil
+	out.Result = ResultOwnership{Fresh: true}
+	for _, b := range f.Blocks() {
+		r, isRet := b.Term().(*Return)
+		if !isRet || !r.HasVal() {
+			continue
+		}
+		c, ok := classOf(r.Val())
+		if !ok || r.Ctl() != CtlNone {
+			out.Result = ResultOwnership{}
+			break
+		}
+		out.Result.Params |= need[c]
 	}
 	return out
+}
+
+// paramTemps maps each parameter's symbol to its temporary.
+func paramTemps(f *Func) map[*Symbol]Temp {
+	out := make(map[*Symbol]Temp, len(f.Params()))
+	for _, p := range f.Params() {
+		if p.Sym != nil {
+			out[p.Sym] = p.Temp
+		}
+	}
+	return out
+}
+
+// paramRead answers the parameter a RefLocal reads: a parameter's value is
+// in its temporary, and the read copies it from there.
+func paramRead(r *Ref, params map[*Symbol]Temp) (Temp, bool) {
+	if r.Kind() != RefLocal {
+		return NoTemp, false
+	}
+	t, isParam := params[r.Sym()]
+	return t, isParam
+}
+
+// appendUses is in's uses, a RefLocal's parameter included.
+func appendUses(in Instr, params map[*Symbol]Temp, dst []Temp) []Temp {
+	dst = in.AppendUses(dst)
+	if r, isRef := in.(*Ref); isRef {
+		if p, isParam := paramRead(r, params); isParam {
+			dst = append(dst, p)
+		}
+	}
+	return dst
+}
+
+// returnsAValue reports whether a Return of f carries a value.
+func returnsAValue(f *Func) bool {
+	for _, b := range f.Blocks() {
+		if r, isRet := b.Term().(*Return); isRet && r.HasVal() {
+			return true
+		}
+	}
+	return false
 }
 
 // bitset is a set of dense indices.
@@ -245,15 +607,18 @@ func (s bitset) or(o bitset) bool {
 // rest are not tracked). A block's fault edge is a successor of every
 // instruction in it: what its handler reads is live throughout the block.
 type liveness struct {
-	index []int32
-	k     int
-	in    map[BlockID]bitset
-	buf   []Temp
-	succs []BlockID
+	// params are the parameters a RefLocal reads, which is a use of the
+	// parameter's temporary.
+	params map[*Symbol]Temp
+	index  []int32
+	k      int
+	in     map[BlockID]bitset
+	buf    []Temp
+	succs  []BlockID
 }
 
-func newLiveness(f *Func, index []int32, k int) *liveness {
-	l := &liveness{index: index, k: k, in: map[BlockID]bitset{}}
+func newLiveness(f *Func, params map[*Symbol]Temp, index []int32, k int) *liveness {
+	l := &liveness{params: params, index: index, k: k, in: map[BlockID]bitset{}}
 	blocks := f.Blocks()
 	for _, b := range blocks {
 		l.in[b.ID()] = newBitset(k)
@@ -306,7 +671,7 @@ func (l *liveness) walk(b *Block, at func(Instr, bitset)) bitset {
 		if d := in.Dst(); d != NoTemp && int(d) < len(l.index) && l.index[d] >= 0 {
 			live.del(int(l.index[d]))
 		}
-		l.buf = in.AppendUses(l.buf[:0])
+		l.buf = appendUses(in, l.params, l.buf[:0])
 		for _, u := range l.buf {
 			l.use(live, u)
 		}

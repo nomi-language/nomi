@@ -125,8 +125,9 @@
 //     compile time when the base's stored type names a descriptor and on
 //     the first run otherwise, so a run is one pointer compare, one clone
 //     and a write per field, a scalar straight from its register. An update
-//     whose base nothing reads again is `opUpdateIn`, which skips the clone
-//     (below, "Updates written in place"). An update the cache cannot
+//     whose base the activation owns and nothing reads again is
+//     `opUpdateIn`, which skips the clone (below, "Updates written in
+//     place"). An update the cache cannot
 //     resolve (a field the base's layout holds as a scalar the operand does
 //     not fill) runs the handler, which rebuilds the record over a layout
 //     that fits.
@@ -188,23 +189,53 @@
 // # Updates written in place
 //
 // Every Nomi update makes a new value, and a program cannot tell a new
-// record from an old one written over when nothing reads the old one again.
-// ir.InPlaceUpdates proves that statically from the graph (ir package doc,
-// "Updates written in place"): the base was built in this activation by a
-// literal or an update, never escaped, and dies at the update. The compiler
-// asks it once per function and compiles each such update to `opUpdateIn`
-// (inplace.go), opUpdate without the clone, so a literal updated n times
-// allocates once. A base the analysis cannot see the whole life of (a
-// parameter, a call's result, a field) copies.
+// value from an old one written over when nothing reads the old one again.
+// ir.Owns proves that statically (ir package doc, "Updates written in
+// place"), per alias class, as a need: the parameters whose arguments the
+// caller must have handed over for the class to be the activation's own,
+// or never. The compiler asks it once per function (inplace.go):
 //
-// A debug machine copies: a stopped frame shows a variable from its
-// register after its last use, and must show the value the variable was
-// bound to. A profiling machine reads no values and writes in place.
-// NOMI_NO_INPLACE (vm.NoInPlaceEnv) and Machine.WithCopiedUpdates make
-// every update copy, which TestExpectation_InPlaceUpdatesRunAsCopying
-// (internal/expectation) runs the corpus's updating programs under,
-// requiring the same transcripts both ways. TestInPlace_* count the
-// allocations.
+//   - An update whose base is owned and dies there is `opUpdateIn`, opUpdate
+//     without the clone when the activation owns the need, so a literal
+//     updated n times allocates once.
+//   - A direct call that hands an argument on (a move of an owned class)
+//     is `opCallO` or `opTailO`: opCall and opTail with the index of its
+//     moves. Each activation carries the mask of parameters its caller
+//     handed it (frame.owned), and the call sets the callee's bit for each
+//     move whose need the caller's own mask meets, a self tail call
+//     included. Every other way into a function (a function value,
+//     interface dispatch, a call from Go or a host, a handler's call, a
+//     tail call with deferred calls pending) leaves the mask empty, so a
+//     parameter is borrowed unless a caller proved it its own, and one
+//     body serves both. A callee's ResultOwnership (memoized in ownTable,
+//     a function's own recursion iterated to a fixpoint) tells the caller
+//     its result is fresh, so `s = step(s)` keeps s owned round a loop.
+//   - `Vector.set`, `Vector.push`, `Map.put`, `Map.remove`, `Set.insert`
+//     and `Set.remove` at a site whose receiver is owned and dies there
+//     bind an in-place form beside the intrinsic (hostCall.inPlace), which
+//     opHost runs when the activation owns the need. It calls rt's Owned
+//     operations (rt/transient.go): Clojure's transients, an owner token
+//     on each header, map root and node, so the operation writes the nodes
+//     its value's lineage stamped and copies any other once. A set, or a
+//     put over a key the map has, answers the operand's own box, so it
+//     allocates nothing. The lookups (`Vector.get`, `Map.size`, the
+//     others in borrowingHosts) keep nothing of their operands, so they do
+//     not end a collection's ownership. A profiling machine's crossings go
+//     through hookedCallHost and copy.
+//
+// A debug machine copies, on both sides of every call: it compiles no
+// opUpdateIn, opCallO or in-place crossing, so no activation's mask is
+// set and no callee writes into a caller's value. A stopped frame shows a
+// variable from its register after its last use, and must show the value
+// the variable was bound to. A profiling machine reads no values and
+// writes updates in place. NOMI_NO_INPLACE (vm.NoInPlaceEnv) and
+// Machine.WithCopiedUpdates make every update and collection operation
+// copy. TestExpectation_InPlaceUpdatesRunAsCopying (internal/expectation)
+// runs every corpus program, stdlib module and benchmark both ways and
+// requires the same transcripts, the run harness's second run of a
+// generated program copies (vmhost's FuzzLoweredProgramsRun), TestInPlace_*
+// count the allocations, and vmhost's TestInPlaceCensus logs how much the
+// analysis finds.
 //
 // # Interface dispatch and boxes
 //

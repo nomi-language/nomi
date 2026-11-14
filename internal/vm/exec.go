@@ -98,7 +98,7 @@ func (s *regStack) newFrame() *frame {
 	if fr.trace != nil || fr.stages != nil || fr.deferred != nil || fr.releases != nil || fr.next != nil || fr.bad != nil {
 		fr.trace, fr.stages, fr.deferred, fr.releases, fr.next, fr.bad = nil, nil, nil, nil, nil, nil
 	}
-	fr.guarded, fr.stdEntry = false, nil
+	fr.guarded, fr.stdEntry, fr.owned = false, nil, 0
 	s.nf++
 	if s.nf > s.hw {
 		s.hw = s.nf
@@ -220,6 +220,8 @@ type codeTable struct {
 	// borrows is borrowsParam's memo: per function, a mask of the
 	// parameters it reads only through tuple projections (lend.go).
 	borrows sync.Map // *ir.Func -> uint64
+	// own is what each function's returns hand a caller (inplace.go).
+	own ownTable
 }
 
 func (m *Machine) slotFor(f *ir.Func) *fnSlot {
@@ -268,6 +270,10 @@ type frame struct {
 	releases []func()
 	// testBody marks a test case's own activation. See activate.
 	testBody bool
+	// owned are the parameters the caller handed this activation as its
+	// own: bit i for parameter i. Only opCallO and opTailO set any; every
+	// other entry leaves none (inplace.go).
+	owned uint64
 	// hostView is the machine an intrinsic called from this record was
 	// last handed, made from hostViewOf (boundAt). It outlives the
 	// activation, so the next one at this level reuses it when it would
@@ -898,6 +904,7 @@ func (fr *frame) enterCode(c *code) {
 	s.wt, s.st, s.rt = fr.wb+c.nW, fr.sb+c.nS, fr.rb+c.nR
 	fr.c, fr.fn = c, c.fn
 	fr.trace, fr.stages = nil, nil
+	fr.owned = 0
 }
 
 // fault decides where an error out of the instruction at pc goes: to its
@@ -1401,7 +1408,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				}
 				if hit.fields != nil {
 					out := rec
-					if opcode(ins&0xff) != opUpdateIn || !ownsStorage(rec) {
+					if opcode(ins&0xff) != opUpdateIn || !ownsStorage(rec) || fr.owned&c.uneed[code[pc+3]] != c.uneed[code[pc+3]] {
 						out = rec.Clone()
 					}
 					for i, f := range hit.fields {
@@ -1424,7 +1431,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			pc += 5 + 3*n
 
-		case opCall, opTail:
+		case opCall, opTail, opCallO, opTailO:
 			if m.fuel != nil {
 				if err = m.fuel.burn(fr, pc); err != nil {
 					goto failed
@@ -1438,7 +1445,20 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			callee := m.codeOf(c.callees[code[pc+1]])
 			n := int(code[pc+2])
 			args := code[pc+3 : pc+3+n]
-			if opcode(ins&0xff) == opTail && !fr.testBody {
+			op := opcode(ins & 0xff)
+			// owned are the arguments handed to the callee as its own.
+			var owned uint64
+			width := 3 + n
+			if op >= opCallO {
+				for _, mv := range c.moves[code[pc+3+n]] {
+					if fr.owned&mv.need == mv.need {
+						owned |= 1 << mv.arg
+					}
+				}
+				op -= opCallO - opCall
+				width++
+			}
+			if op == opTail && !fr.testBody {
 				// A tail call: the callee replaces this activation. With
 				// deferred calls pending, the operands are boxed first,
 				// because the deferred calls run on this stack before the
@@ -1450,6 +1470,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 					// no stdlib entry to keep (tailInto) and its exit
 					// hooks are installed already if it needs them.
 					fr.selfTail(args)
+					fr.owned = owned
 					pc = c.selfEntry
 					continue
 				}
@@ -1465,6 +1486,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				} else {
 					fr.tailInto(callee.fn, at)
 					fr.moveTailArgs(callee, args)
+					fr.owned = owned
 					if callee.boot {
 						// A tail call into boot runs it on a boot frame.
 						fr.runtime = rt.EnterBoot(fr.runtime)
@@ -1487,7 +1509,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				goto failed
 			}
 			cf := stk.newFrame()
-			cf.c, cf.fn, cf.runtime, cf.depth, cf.testBody = callee, callee.fn, fr.runtime, fr.depth+1, false
+			cf.c, cf.fn, cf.runtime, cf.depth, cf.testBody, cf.owned = callee, callee.fn, fr.runtime, fr.depth+1, false, owned
 			if callee.boot {
 				// A test's call of an entry boot builds the app on a boot
 				// frame, as a group's `boot` line does.
@@ -1523,7 +1545,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				err = fr.bad
 				goto failed
 			}
-			pc += 3 + n
+			pc += width
 
 		case opJmp:
 			pc = int(code[pc+1])
@@ -1729,6 +1751,10 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			switch {
 			case m.hooked:
 				v, herr = m.hookedCallHost(fr, h, args)
+			case h.inPlace != nil && fr.owned&h.need == h.need:
+				// A collection operation whose receiver this activation
+				// owns and never reads again writes it in place.
+				v, herr = h.inPlace(m.boundAt(fr, h.name), h.call.Pos(), args)
 			case h.intr != nil:
 				v, herr = h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
 			default:

@@ -116,6 +116,18 @@ func sameBytecode(plain, debug string) string {
 				return "instruction " + strings.Join(b, " ") + " is " + strings.Join(a, " ")
 			}
 		case (a[0] == "ret" || a[0] == "retu") && b[0] == "jmp":
+		case a[0] == "update!" || a[0] == "call!" || a[0] == "tail!":
+			// A debug machine copies on both sides of a call (inplace.go):
+			// its update is the plain one's, and its call the plain one's
+			// without the moves index.
+			plainOp := strings.TrimSuffix(a[0], "!")
+			ops := a[1:]
+			if plainOp != "update" {
+				ops = ops[:len(ops)-1]
+			}
+			if b[0] != plainOp || strings.Join(ops, " ") != strings.Join(b[1:], " ") {
+				return "instruction " + strings.Join(b, " ") + " is " + strings.Join(a, " ")
+			}
 		default:
 			if strings.Join(a, " ") != strings.Join(b, " ") {
 				return "instruction " + strings.Join(b, " ") + " is " + strings.Join(a, " ")

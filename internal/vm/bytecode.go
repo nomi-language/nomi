@@ -130,6 +130,10 @@ const (
 	// A struct update that writes into its base, which nothing reads again
 	// (inplace.go).
 	opUpdateIn // as opUpdate
+	// A direct call that hands its callee arguments the caller owns
+	// (inplace.go): opCall and opTail, then the index of its moves.
+	opCallO // dstT | callee | n | args... | moves
+	opTailO // dstT | callee | n | args... | moves
 	// The opcodes below are emitted only for a machine with a debugger
 	// (debug.go). A machine without one compiles none of them, and its
 	// bytecode is what it would be if they did not exist.
@@ -193,6 +197,12 @@ type code struct {
 	descs  []*rt.TypeDesc
 	pcache []atomic.Pointer[projHit]
 	ucache []atomic.Pointer[updateHit]
+	// uneed is, per ucache entry, the parameters an opUpdateIn needs the
+	// activation to own to write in place (inplace.go).
+	uneed []uint64
+	// moves are, per opCallO and opTailO, the arguments it may hand its
+	// callee as owned.
+	moves [][]move
 	// callees are the direct callees, resolved at compile time and compiled
 	// on first call.
 	callees []*fnSlot
@@ -320,8 +330,14 @@ type compiler struct {
 	uses, writes []int
 	// hoisted are the constants loaded at entry (consthoist.go).
 	hoisted map[ir.Instr]bool
-	// inPlace are the updates that write into their base (inplace.go).
-	inPlace map[*ir.Make]bool
+	// inPlace are the updates that may write into their base, with the
+	// parameters each needs owned, and moves the arguments each direct call
+	// may hand on (inplace.go).
+	inPlace map[*ir.Make]uint64
+	moves   map[*ir.Call][]ir.Move
+	// takes are the crossings that may write their receiver in place, with
+	// the parameters each needs owned.
+	takes map[*ir.Call]uint64
 }
 
 // compile turns f into bytecode. It cannot fail: an instruction the typed
@@ -341,7 +357,9 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 	cp.assignRegisters()
 	cp.fuseMaybes()
 	cp.splitTuples()
-	cp.inPlace = m.inPlaceUpdates(f)
+	if o := m.ownership(f); o != nil {
+		cp.inPlace, cp.moves, cp.takes = o.Updates, o.Moves, o.Takes
+	}
 	c.tails = ir.TailTransfers(f)
 	blocks := f.Blocks()
 	if len(blocks) == 0 {
@@ -1070,8 +1088,16 @@ func (cp *compiler) call(n *ir.Call) bool {
 	if cp.c.tails[n] {
 		o = opTail
 	}
+	ms := cp.moves[n]
+	if len(ms) > 0 {
+		o += opCallO - opCall
+	}
 	cp.emit(cp.op(o, uint32(n.Dst())), idx, uint32(len(args)))
 	cp.emit(args...)
+	if len(ms) > 0 {
+		cp.c.moves = append(cp.c.moves, movesOf(ms))
+		cp.emit(uint32(len(cp.c.moves) - 1))
+	}
 	return true
 }
 
@@ -1089,6 +1115,11 @@ type hostCall struct {
 	// adapter's parts form it calls for fastParts.
 	fast  fastMaybe
 	parts hostadapt.PartsFunc
+	// inPlace is the in-place form of a crossing that may write its owned
+	// receiver (inplace.go), which runs when the activation owns the
+	// parameters in need; nil for any other crossing.
+	inPlace hostFn
+	need    uint64
 }
 
 // hostCall compiles a crossing into opHost, which calls what the crossing
@@ -1108,6 +1139,9 @@ func (cp *compiler) hostCall(n *ir.Call) bool {
 	h.args = make([]ir.Temp, n.NumArgs())
 	for i := range h.args {
 		h.args[i] = n.Arg(i)
+	}
+	if need, takes := cp.takes[n]; takes && h.intr != nil {
+		h.inPlace, h.need = inPlaceHost(name), need
 	}
 	cp.c.hostCalls = append(cp.c.hostCalls, h)
 	cp.emit(cp.op(opHost, uint32(len(cp.c.hostCalls)-1)))
@@ -1297,7 +1331,7 @@ var opNames = [...]string{
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
 	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp",
-	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!",
+	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter",
 }
 

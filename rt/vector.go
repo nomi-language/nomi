@@ -73,6 +73,13 @@ type vecTrie[T any] struct {
 	root *vecNode[T]
 	// tail is the last 1 to 32 elements: len(tail) == cnt - tailOff(cnt).
 	tail []T
+	// edit is the owner token of a trie an owned operation built
+	// (transient.go), and nil on every other: such a header, its tail and
+	// each node carrying the same token belong to one owned value, which
+	// writes them in place. The token is the header's own field own, so
+	// minting one allocates nothing.
+	edit *editToken
+	own  editToken
 }
 
 // vecNode is a trie node: a branch with up to 32 children, or a leaf of
@@ -80,6 +87,9 @@ type vecTrie[T any] struct {
 type vecNode[T any] struct {
 	kids []*vecNode[T]
 	leaf []T
+	// edit is the owner token of the trie that may write this node in
+	// place, or nil (transient.go).
+	edit *editToken
 }
 
 // vecTailOff is the index of the first element held in the tail of a trie of
