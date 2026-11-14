@@ -7409,6 +7409,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		ty := c.checkPipe(n, left, right, pipeCall, expected)
 		if pipeCall != nil {
 			c.checkEmbeddedPathCall(pipeCall.Func, append([]ast.Node{n.Left}, pipeCall.Args...))
+			c.notePlainCounterpart(pipeCall, n.Left, left, ty, len(pipeCall.Args)+1)
 		}
 		return ty
 
@@ -8853,6 +8854,9 @@ func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	ty := c.checkCallExpr(n, expected)
 	c.checkEmbeddedPathCall(n.Func, n.Args)
+	if len(n.Args) > 0 {
+		c.notePlainCounterpart(n, n.Args[0], c.fa.ExprTypes[n.Args[0]], ty, len(n.Args))
+	}
 	return ty
 }
 

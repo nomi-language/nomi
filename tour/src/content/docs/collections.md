@@ -134,7 +134,8 @@ A function that needs at least one element takes a
 [`NonEmptyList`](/structs-enums-distinct/#refinement-types), whose
 `NonEmptyList.first` and `NonEmptyList.max` return the element rather than a
 `Maybe`; `NonEmptyVector`, `NonEmptyMap` and `NonEmptySet` do the same for
-the other collections.
+the other collections. `List.first` on a NonEmptyList is still a `Maybe`,
+and the editor hints `NonEmptyList.first` there.
 
 ## Vectors
 

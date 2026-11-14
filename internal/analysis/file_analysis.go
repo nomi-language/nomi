@@ -264,6 +264,11 @@ type FileBodies struct {
 	// (noteRestatedPaths). The editor shows a hint that `..` writes it.
 	// Nil until the first record.
 	RestatedPaths map[*ast.FieldAccess]string
+	// PlainCounterparts holds each call whose Maybe result the value's
+	// refinement answers plainly, `List.first(names)` for a NonEmptyList
+	// `names` (notePlainCounterpart). The editor shows a hint naming
+	// `NonEmptyList.first`. Nil until the first record.
+	PlainCounterparts map[*ast.Call]*PlainCounterpart
 	// CheckedLiterals holds each typed literal whose tag implements
 	// CheckedLiteral (spec §18 *Checked literals*): its type is build's
 	// result in every quote style, and its check runs when the program is
