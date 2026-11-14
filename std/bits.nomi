@@ -47,10 +47,10 @@ end
 //! assert Debug.inspect(utf8_lead) == "Bits\"110a_aaaa\""
 //
 pub opaque struct Bits
-    text: String
-    width: Int
-    mask: Int
-    value: Int
+    text:       String
+    width:      Int
+    mask:       Int
+    value:      Int
     field_mask: Int
 end
 
@@ -109,14 +109,14 @@ impl Bits
     //
     pub fn parse(text: String) -> Result<Bits, Error>
         start = Scan{
-            index: 0,
-            width: 0,
-            mask: 0,
-            value: 0,
-            field: None,
+            index:      0,
+            width:      0,
+            mask:       0,
+            value:      0,
+            field:      None,
             field_mask: 0,
-            closed: False,
-            failure: None,
+            closed:     False,
+            failure:    None,
         }
 
         scan = Iter.reduce(String.to_codepoints(text), start, fn acc, cp -> read_bit(acc, cp))
@@ -132,9 +132,9 @@ impl Bits
                 Ok(
                     Bits{
                         text:,
-                        width: scan.width,
-                        mask: scan.mask,
-                        value: scan.value,
+                        width:      scan.width,
+                        mask:       scan.mask,
+                        value:      scan.value,
                         field_mask: scan.field_mask,
                     }
                 )
@@ -206,7 +206,7 @@ impl Literal for Bits
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Bits, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -226,14 +226,14 @@ end
 // masks left by one. closed is whether a bit outside the field followed
 // the field's first bit.
 struct Scan
-    index: Int
-    width: Int
-    mask: Int
-    value: Int
-    field: Maybe<String>
+    index:      Int
+    width:      Int
+    mask:       Int
+    value:      Int
+    field:      Maybe<String>
     field_mask: Int
-    closed: Bool
-    failure: Maybe<Error>
+    closed:     Bool
+    failure:    Maybe<Error>
 end
 
 fn read_bit(s: Scan, cp: Codepoint) -> Scan
@@ -247,11 +247,11 @@ fn read_bit(s: Scan, cp: Codepoint) -> Scan
     shifted = {
         ..s,
         index:,
-        width: .. + 1,
-        mask: .. <<< 1,
-        value: .. <<< 1,
+        width:      .. + 1,
+        mask:       .. <<< 1,
+        value:      .. <<< 1,
         field_mask: .. <<< 1,
-        closed: Maybe.is_some(s.field),
+        closed:     Maybe.is_some(s.field),
     }
 
     case found

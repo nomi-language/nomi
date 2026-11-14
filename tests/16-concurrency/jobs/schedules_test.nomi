@@ -115,12 +115,12 @@ end
 
 fn again(stored: StoredJob) -> NewJob
     NewJob{
-        queue: stored.queue,
-        kind: stored.kind,
-        args: stored.args,
-        run_at: Some(stored.run_at),
-        max_attempts: stored.max_attempts,
-        unique_key: stored.unique_key,
+        queue:         stored.queue,
+        kind:          stored.kind,
+        args:          stored.args,
+        run_at:        Some(stored.run_at),
+        max_attempts:  stored.max_attempts,
+        unique_key:    stored.unique_key,
         unique_across: stored.unique_across,
     }
 end

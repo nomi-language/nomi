@@ -231,7 +231,7 @@ impl Shape
     fn area(shape: Shape) -> Float
         case shape
             .Circle{radius:} -> 3.0 * radius * radius
-            .Square{side:} -> side * side
+            .Square{side:}   -> side * side
         end
     end
 end
@@ -383,8 +383,8 @@ end
 fn describe(age: Maybe<Int>) -> String
     case age
         Some(n) when n >= 18 -> "adult"
-        Some(_) -> "minor"
-        None -> "unknown"
+        Some(_)              -> "minor"
+        None                 -> "unknown"
     end
 end
 

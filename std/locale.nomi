@@ -384,7 +384,7 @@ impl Literal for Locale
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Locale, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -413,8 +413,8 @@ end
 /// `kind` 0 with the canonical tag in `value`, or the `Error` variant's
 /// position (1 is `Empty`) with its one field in `detail`.
 struct LocaleAttempt
-    value: String
-    kind: Int
+    value:  String
+    kind:   Int
     detail: String
 end
 
@@ -439,5 +439,5 @@ host fn locale_load_raw(tag: String) -> String
 host fn locale_negotiate(
     requested: List<String>,
     available: List<String>,
-    fallback: String,
+    fallback:  String,
 ) -> String

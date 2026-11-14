@@ -176,8 +176,8 @@ impl Duration
         Duration(ns) = d
 
         width_tag = case width
-            DurationWidth.Long -> 1
-            DurationWidth.Short -> 2
+            DurationWidth.Long   -> 1
+            DurationWidth.Short  -> 2
             DurationWidth.Narrow -> 3
         end
 
@@ -306,7 +306,7 @@ impl Literal for Duration
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Duration, NumberParseError>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -430,11 +430,11 @@ end
 // whose rank is `after`: the hours, and the nanoseconds of the smaller
 // units, added to `hours` and `rest`.
 fn parts(
-    text: String,
-    at: Int,
+    text:  String,
+    at:    Int,
     after: Int,
     hours: Int,
-    rest: Int,
+    rest:  Int,
 ) -> Result<(Int, Int), NumberParseError>
     if after >= 0 and at == String.length(text) then return Ok((hours, rest))
 
@@ -472,13 +472,13 @@ end
 // no bound).
 fn unit(name: String) -> Maybe<(Int, Int, Int)>
     case name
-        "h" -> Some((0, 3_600_000_000_000, 0))
-        "m" -> Some((1, 60_000_000_000, 60))
-        "s" -> Some((2, 1_000_000_000, 60))
+        "h"  -> Some((0, 3_600_000_000_000, 0))
+        "m"  -> Some((1, 60_000_000_000, 60))
+        "s"  -> Some((2, 1_000_000_000, 60))
         "ms" -> Some((3, 1_000_000, 1000))
         "µs" -> Some((4, 1_000, 1000))
         "ns" -> Some((5, 1, 1000))
-        _ -> None
+        _    -> None
     end
 end
 

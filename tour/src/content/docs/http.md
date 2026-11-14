@@ -341,7 +341,7 @@ end
 derive FromJson for NewTodo
 
 struct Todo
-    id: Int
+    id:    Int
     title: String
 end
 
@@ -398,7 +398,7 @@ import
 end
 
 struct User
-    name: String
+    name:  String
     admin: Bool
 end
 
@@ -406,7 +406,7 @@ fn signed_in(request: Request) -> Maybe<User>
     case Headers.get(request.headers, "Authorization")
         Some("Bearer ada") -> Some(User{name: "Ada", admin: True})
         Some("Bearer bob") -> Some(User{name: "Bob", admin: False})
-        _ -> None
+        _                  -> None
     end
 end
 
@@ -414,7 +414,7 @@ fn require_user(handler: (Request, User) -> ToResponse) -> (Request) -> Response
     fn request ->
         case signed_in(request)
             Some(user) -> ToResponse.to_response(handler(request, user))
-            None -> Response.error(Status.unauthorized, "sign in first")
+            None       -> Response.error(Status.unauthorized, "sign in first")
         end
     end
 end
@@ -519,7 +519,7 @@ fn require_user(handler: (Request, Visit) -> ToResponse) -> (Request) -> Respons
     check = fn request: Request, session: Session<Visit> ->
         case session.value
             Some(visit) -> ToResponse.to_response(handler(request, visit))
-            None -> Response.redirect(request, "/sign-in", Status.see_other)
+            None        -> Response.redirect(request, "/sign-in", Status.see_other)
         end
     end
 
@@ -664,7 +664,7 @@ enum Room
 end
 
 struct App
-    web: Supervisor
+    web:  Supervisor
     room: Actor<Room>
 end
 

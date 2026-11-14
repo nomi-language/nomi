@@ -117,7 +117,7 @@ end
 
 fn main()
     case run()
-        Ok(_u) -> Unit
+        Ok(_u)  -> Unit
         Err(_e) -> io.print("FAILED")
     end
 end

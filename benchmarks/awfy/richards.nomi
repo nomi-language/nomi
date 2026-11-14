@@ -27,12 +27,12 @@
 
 import harness
 
-once idler = 0
-once worker = 1
+once idler     = 0
+once worker    = 1
 once handler_a = 2
 once handler_b = 3
-once device_a = 4
-once device_b = 5
+once device_a  = 4
+once device_b  = 5
 once data_size = 4
 
 struct App
@@ -52,9 +52,9 @@ derive Equatable for PacketKind
 
 struct Packet
     identity: Int
-    kind: PacketKind
-    datum: Int = 0
-    data: Vector<Int>
+    kind:     PacketKind
+    datum:    Int = 0
+    data:     Vector<Int>
 end
 
 /// `queue` with `packet` added at its end.
@@ -69,8 +69,8 @@ end
 
 struct TaskState
     packet_pending: Bool
-    task_waiting: Bool
-    task_holding: Bool
+    task_waiting:   Bool
+    task_holding:   Bool
 end
 
 impl TaskState
@@ -108,20 +108,20 @@ enum Record
 end
 
 struct Task
-    link: Maybe<Int>
+    link:     Maybe<Int>
     identity: Int
     priority: Int
-    input: List<Packet>
-    state: TaskState
-    handle: Record
+    input:    List<Packet>
+    state:    TaskState
+    handle:   Record
 end
 
 struct Scheduler
-    tasks: Vector<Task> = []
-    task_list: Maybe<Int> = None
+    tasks:                 Vector<Task> = []
+    task_list:             Maybe<Int> = None
     current_task_identity: Int = 0
-    queue_packet_count: Int = 0
-    hold_count: Int = 0
+    queue_packet_count:    Int = 0
+    hold_count:            Int = 0
 end
 
 /// The scheduler after a task's step, and the task to run next.
@@ -148,33 +148,33 @@ impl Scheduler
     /// Tasks are created in order of identity, so each lands at its
     /// identity's index in `tasks`.
     fn create_task(
-        s: Scheduler,
+        s:        Scheduler,
         identity: Int,
         priority: Int,
-        work: List<Packet>,
-        state: TaskState,
-        handle: Record,
+        work:     List<Packet>,
+        state:    TaskState,
+        handle:   Record,
     ) -> Scheduler
         t = Task{link: s.task_list, identity:, priority:, input: work, state:, handle:}
         {..s, task_list: Some(identity), tasks: Vector.push(s.tasks, t)}
     end
 
     fn create_device(
-        s: Scheduler,
+        s:        Scheduler,
         identity: Int,
         priority: Int,
-        work: List<Packet>,
-        state: TaskState,
+        work:     List<Packet>,
+        state:    TaskState,
     ) -> Scheduler
         Scheduler.create_task(s, identity, priority, work, state, .Device{pending: None})
     end
 
     fn create_handler(
-        s: Scheduler,
+        s:        Scheduler,
         identity: Int,
         priority: Int,
-        work: List<Packet>,
-        state: TaskState,
+        work:     List<Packet>,
+        state:    TaskState,
     ) -> Scheduler
         Scheduler.create_task(
             s,
@@ -187,21 +187,21 @@ impl Scheduler
     end
 
     fn create_idler(
-        s: Scheduler,
+        s:        Scheduler,
         identity: Int,
         priority: Int,
-        work: List<Packet>,
-        state: TaskState,
+        work:     List<Packet>,
+        state:    TaskState,
     ) -> Scheduler
         Scheduler.create_task(s, identity, priority, work, state, .Idle{control: 1, count: 10000})
     end
 
     fn create_worker(
-        s: Scheduler,
+        s:        Scheduler,
         identity: Int,
         priority: Int,
-        work: List<Packet>,
-        state: TaskState,
+        work:     List<Packet>,
+        state:    TaskState,
     ) -> Scheduler
         Scheduler.create_task(
             s,
@@ -227,9 +227,9 @@ impl Scheduler
     end
 
     fn handler_function(
-        s: Scheduler,
-        work: Maybe<Packet>,
-        work_in: List<Packet>,
+        s:         Scheduler,
+        work:      Maybe<Packet>,
+        work_in:   List<Packet>,
         device_in: List<Packet>,
     ) -> Step
         (work_in, device_in) = case work

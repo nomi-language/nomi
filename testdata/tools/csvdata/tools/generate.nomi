@@ -20,9 +20,9 @@ end
 
 fn main() -> Result<Unit, String>
     check = case App.args
-        [] -> False
+        []          -> False
         ["--check"] -> True
-        _ -> return Err("usage: nomi tool csvdata generate [--check]")
+        _           -> return Err("usage: nomi tool csvdata generate [--check]")
     end
 
     paths = fs.glob("data/*.csv") |> Result.map_err(fn e -> "data: ${e}")?
@@ -92,7 +92,7 @@ fn table(path: String) -> Result<String, String>
         [first, ..rows] ->
             case String.split(first, ",") |> Iter.map(field) |> Iter.to_list()
                 [Some(k), Some(v)] -> (k, v, rows)
-                _ -> return Err("${path}:1: the header is `key: Type,value: Type`")
+                _                  -> return Err("${path}:1: the header is `key: Type,value: Type`")
             end
 
         [] ->
@@ -114,7 +114,7 @@ fn table(path: String) -> Result<String, String>
         |> Iter.map(fn (i, row) ->
             case String.split(row, ",") |> Iter.to_list()
                 [k, v] -> Ok("        ${cell(k, key_type)} -> Some(${cell(v, value_type)})")
-                _ -> Err("${path}:${i + 2}: a row is a key, a comma and a value")
+                _      -> Err("${path}:${i + 2}: a row is a key, a comma and a value")
             end
         end)
         |> Result.collect()

@@ -12,14 +12,14 @@ import std::io
 
 pub struct Config
     iterations: Int
-    inner: Int
+    inner:      Int
 end
 
 /// The iteration counts from a program's arguments: `[iterations [inner]]`.
 pub fn config(startup: Startup) -> Result<Config, String>
     case startup.args
-        [] -> Ok(Config{iterations: 1, inner: 1})
-        [outer] -> Ok(Config{iterations: count(outer)?, inner: 1})
+        []                 -> Ok(Config{iterations: 1, inner: 1})
+        [outer]            -> Ok(Config{iterations: count(outer)?, inner: 1})
         [outer, inner, ..] -> Ok(Config{iterations: count(outer)?, inner: count(inner)?})
     end
 end

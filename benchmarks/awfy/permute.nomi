@@ -20,7 +20,7 @@ end
 
 struct Permute
     count: Int
-    v: Vector<Int>
+    v:     Vector<Int>
 end
 
 fn permute(state: Permute, n: Int) -> Permute

@@ -153,7 +153,7 @@ impl Comparable for Vector<T> where T: Comparable
             None ->
                 case Vector.next_item(b)
                     None -> Equal
-                    _ -> Less
+                    _    -> Less
                 end
 
             Some((ha, ta)) ->

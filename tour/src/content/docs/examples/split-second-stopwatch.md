@@ -33,9 +33,9 @@ end
 impl Display for Error
     fn to_string(error: Error) -> String
         case error
-            .AlreadyRunning -> "cannot start an already running stopwatch"
-            .StopWhenNotRunning -> "cannot stop a stopwatch that is not running"
-            .LapWhenNotRunning -> "cannot lap a stopwatch that is not running"
+            .AlreadyRunning      -> "cannot start an already running stopwatch"
+            .StopWhenNotRunning  -> "cannot stop a stopwatch that is not running"
+            .LapWhenNotRunning   -> "cannot lap a stopwatch that is not running"
             .ResetWhenNotStopped -> "cannot reset a stopwatch that is not stopped"
         end
     end
@@ -46,9 +46,9 @@ once no_time = Duration.seconds(0)
 /// A stopwatch that times laps. It is a value: each command answers the
 /// stopwatch after it, and time passes when `advance` says so.
 pub opaque struct Stopwatch
-    state: State
+    state:   State
     current: Duration
-    laps: List<Duration>
+    laps:    List<Duration>
 end
 
 impl Stopwatch
@@ -60,7 +60,7 @@ impl Stopwatch
     /// Starts timing from the ready state, or resumes it from the stopped one.
     pub fn start(watch: Stopwatch) -> Result<Stopwatch, Error>
         case watch.state
-            .Running -> Err(.AlreadyRunning)
+            .Running           -> Err(.AlreadyRunning)
             .Ready or .Stopped -> Ok({..watch, state: .Running})
         end
     end
@@ -68,7 +68,7 @@ impl Stopwatch
     /// Pauses a running stopwatch.
     pub fn stop(watch: Stopwatch) -> Result<Stopwatch, Error>
         case watch.state
-            .Running -> Ok({..watch, state: .Stopped})
+            .Running           -> Ok({..watch, state: .Stopped})
             .Ready or .Stopped -> Err(.StopWhenNotRunning)
         end
     end
@@ -77,7 +77,7 @@ impl Stopwatch
     /// laps, and starts the next from no time.
     pub fn lap(watch: Stopwatch) -> Result<Stopwatch, Error>
         case watch.state
-            .Running -> Ok({..watch, current: no_time, laps: .. + [watch.current]})
+            .Running           -> Ok({..watch, current: no_time, laps: .. + [watch.current]})
             .Ready or .Stopped -> Err(.LapWhenNotRunning)
         end
     end
@@ -85,7 +85,7 @@ impl Stopwatch
     /// Clears a stopped stopwatch back to a new one.
     pub fn reset(watch: Stopwatch) -> Result<Stopwatch, Error>
         case watch.state
-            .Stopped -> Ok(Stopwatch.new())
+            .Stopped           -> Ok(Stopwatch.new())
             .Ready or .Running -> Err(.ResetWhenNotStopped)
         end
     end
@@ -94,7 +94,7 @@ impl Stopwatch
     /// runs, and nothing changes otherwise.
     pub fn advance(watch: Stopwatch, by: Duration) -> Stopwatch
         case watch.state
-            .Running -> {..watch, current: .. + by}
+            .Running           -> {..watch, current: .. + by}
             .Ready or .Stopped -> watch
         end
     end
@@ -168,26 +168,26 @@ end
 fn command(watch: Stopwatch, step: Step) -> (Stopwatch, Step)
     result = case step
         .Start -> Stopwatch.start(watch)
-        .Stop -> Stopwatch.stop(watch)
-        .Lap -> Stopwatch.lap(watch)
+        .Stop  -> Stopwatch.stop(watch)
+        .Lap   -> Stopwatch.lap(watch)
         .Reset -> Stopwatch.reset(watch)
-        _ -> unreachable "replay passes only the four commands"
+        _      -> unreachable "replay passes only the four commands"
     end
 
     case result
-        Ok(next) -> (next, step)
+        Ok(next)   -> (next, step)
         Err(error) -> (watch, .Refused(step, "${error}"))
     end
 end
 
 test "split second stopwatch"
     [
-        ("new stopwatch starts in ready state", [Step.IsIn(.Ready)]),
+        ("new stopwatch starts in ready state",             [Step.IsIn(.Ready)]),
         ("new stopwatch's current lap has no elapsed time", [.CurrentLap(Duration"0s")]),
-        ("new stopwatch's total has no elapsed time", [.Total(Duration"0s")]),
-        ("new stopwatch does not have previous laps", [.PreviousLaps([])]),
+        ("new stopwatch's total has no elapsed time",       [.Total(Duration"0s")]),
+        ("new stopwatch does not have previous laps",       [.PreviousLaps([])]),
         ("start from ready state changes state to running", [.Start, .IsIn(.Running)]),
-        ("start does not change previous laps", [.Start, .PreviousLaps([])]),
+        ("start does not change previous laps",             [.Start, .PreviousLaps([])]),
         (
             "start initiates time tracking for current lap",
             [.Start, .Advance(Duration"5s"), .CurrentLap(Duration"5s")],

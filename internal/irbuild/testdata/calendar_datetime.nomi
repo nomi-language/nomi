@@ -71,9 +71,9 @@ fn run() -> Result<Unit, Error>
     // stronger claim anyway — it pins WHICH error, where a rendered string could
     // come from any of the five.
     case DateTime.with_zone(ny, "Not/A_Zone")
-        Ok(_d) -> io.print("bad_zone = unexpectedly ok")
+        Ok(_d)                    -> io.print("bad_zone = unexpectedly ok")
         Err(Error.UnknownZone(z)) -> io.print("bad_zone = unknown zone: " + z)
-        Err(_other) -> io.print("bad_zone = wrong variant")
+        Err(_other)               -> io.print("bad_zone = wrong variant")
     end
 
     // The bracket suffix is required: a bare-offset string is an OffsetDateTime
@@ -110,7 +110,7 @@ end
 
 fn main()
     case run()
-        Ok(_u) -> Unit
+        Ok(_u)  -> Unit
         Err(_e) -> io.print("FAILED")
     end
 end

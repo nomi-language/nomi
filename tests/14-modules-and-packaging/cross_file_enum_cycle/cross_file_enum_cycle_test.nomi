@@ -7,7 +7,7 @@ end
 
 fn describe(value: Value) -> String
     case value
-        Value.Nil -> "nil"
+        Value.Nil            -> "nil"
         Value.Function(decl) -> "fn of ${Iter.count(decl.body)}"
     end
 end

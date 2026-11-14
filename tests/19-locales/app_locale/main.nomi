@@ -18,7 +18,7 @@ end
 pub fn greeting(locale: Locale) -> String
     case Locale.language(locale)
         "pl" -> "Cześć"
-        _ -> "Hello"
+        _    -> "Hello"
     end
 end
 

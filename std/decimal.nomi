@@ -169,7 +169,7 @@ impl Decimal
         case
             d < 0d -> -1
             d > 0d -> 1
-            _ -> 0
+            _      -> 0
         end
     end
 
@@ -239,7 +239,7 @@ impl Decimal
 
         case Iter.find(ratios, fn r -> r < 0)
             Some(r) -> decimal_refused("Decimal.allocate", "the ratio ${r} is negative")
-            None -> Unit
+            None    -> Unit
         end
 
         if Iter.all_match(ratios, fn r -> r == 0) then
@@ -271,12 +271,12 @@ impl Decimal
     //! assert Decimal.format(12d, Locale"fr", min_fraction: 2) == "12,00"
     //
     pub fn format(
-        d: Decimal,
-        locale: Locale,
+        d:            Decimal,
+        locale:       Locale,
         min_fraction: Int = 0,
         max_fraction: Int = Int.max(Decimal.scale(d), min_fraction),
-        grouping: Bool = True,
-        mode: RoundingMode = RoundingMode.HalfEven,
+        grouping:     Bool = True,
+        mode:         RoundingMode = RoundingMode.HalfEven,
     ) -> String
         shown = Decimal.fraction_digits(d, min_fraction, max_fraction, mode)
         decimal_format(locale, Display.to_string(shown), min_fraction, max_fraction, grouping)
@@ -296,11 +296,11 @@ impl Decimal
     //! assert Decimal.format_percent(0.5d, Locale"en", min_fraction: 1) == "50.0%"
     //
     pub fn format_percent(
-        d: Decimal,
-        locale: Locale,
+        d:            Decimal,
+        locale:       Locale,
         min_fraction: Int = 0,
         max_fraction: Int = Int.max(Decimal.scale(d) - 2, min_fraction),
-        mode: RoundingMode = RoundingMode.HalfEven,
+        mode:         RoundingMode = RoundingMode.HalfEven,
     ) -> String
         percent = Decimal.round(
             d * 100d,
@@ -317,10 +317,10 @@ impl Decimal
     // by decimal_format, whose trap names them as the caller wrote them, and
     // a clamp would trap first on a min_fraction above max_fraction.
     fn fraction_digits(
-        d: Decimal,
+        d:            Decimal,
         min_fraction: Int,
         max_fraction: Int,
-        mode: RoundingMode,
+        mode:         RoundingMode,
     ) -> Decimal
         Decimal.round(d, Int.min(Int.max(Decimal.scale(d), min_fraction), max_fraction), mode)
     end
@@ -336,8 +336,8 @@ impl Decimal
     //! assert Decimal.parse_in("∞", Locale"en") == Err(NumberParseError.OutOfRange)
     //
     pub fn parse_in(
-        text: String,
-        locale: Locale,
+        text:    String,
+        locale:  Locale,
         lenient: Bool = False,
     ) -> Result<Decimal, NumberParseError>
         Decimal.lift(decimal_parse_in(text, locale, lenient))
@@ -355,8 +355,8 @@ impl Decimal
     //!     == Err(NumberParseError.Unexpected{at: 4, text: ""})
     //
     pub fn parse_percent_in(
-        text: String,
-        locale: Locale,
+        text:    String,
+        locale:  Locale,
         lenient: Bool = False,
     ) -> Result<Decimal, NumberParseError>
         Decimal.lift(decimal_parse_percent_in(text, locale, lenient))
@@ -371,7 +371,7 @@ impl Decimal
             Ok(text) ->
                 case String.to_decimal(text)
                     Some(d) -> Ok(d)
-                    None -> Err(NumberParseError.OutOfRange)
+                    None    -> Err(NumberParseError.OutOfRange)
                 end
         end
     end
@@ -408,29 +408,29 @@ end
 host fn decimal_refused(operation: String, reason: String) -> Unit
 
 host fn decimal_format(
-    locale: Locale,
-    text: String,
+    locale:       Locale,
+    text:         String,
     min_fraction: Int,
     max_fraction: Int,
-    grouping: Bool,
+    grouping:     Bool,
 ) -> String
 
 host fn decimal_format_percent(
-    locale: Locale,
-    text: String,
+    locale:       Locale,
+    text:         String,
     min_fraction: Int,
     max_fraction: Int,
 ) -> String
 
 host fn decimal_parse_in(
-    text: String,
-    locale: Locale,
+    text:    String,
+    locale:  Locale,
     lenient: Bool,
 ) -> Result<String, NumberParseError>
 
 host fn decimal_parse_percent_in(
-    text: String,
-    locale: Locale,
+    text:    String,
+    locale:  Locale,
     lenient: Bool,
 ) -> Result<String, NumberParseError>
 

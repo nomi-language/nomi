@@ -19,9 +19,9 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 struct Acc
-    sum: Int
+    sum:      Int
     byte_acc: Int
-    bit_num: Int
+    bit_num:  Int
 end
 
 /// 1 if the point escapes within 50 iterations, else 0.
@@ -70,8 +70,8 @@ fn verify(result: Int, inner: Int) -> Bool
     case inner
         500 -> result == 191
         750 -> result == 50
-        1 -> result == 128
-        _ -> False
+        1   -> result == 128
+        _   -> False
     end
 end
 

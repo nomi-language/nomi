@@ -62,7 +62,7 @@ pub type Toml String
 /// text where reading stopped, and `message`, as a compile error at a
 /// `Toml"..."` literal of the text words it.
 pub struct TomlError
-    offset: Int
+    offset:  Int
     message: String
 end
 
@@ -347,7 +347,7 @@ impl CheckedLiteral<ToToml, Toml> for Toml
             fragments
             |> Iter.flat_map(fn frag ->
                 case frag
-                    .Static(s) -> [s]
+                    .Static(s)  -> [s]
                     .Dynamic(_) -> []
                 end
             end)
@@ -357,7 +357,7 @@ impl CheckedLiteral<ToToml, Toml> for Toml
             fragments
             |> Iter.flat_map(fn frag ->
                 case frag
-                    .Static(_) -> []
+                    .Static(_)  -> []
                     .Dynamic(v) -> [Toml.Value.text(ToToml.to_toml(v))]
                 end
             end)

@@ -101,7 +101,7 @@ pub host type List<T>
 fn list_next<T>(list: List<T>) -> Maybe<(T, List<T>)>
     case list
         [h, ..t] -> Some((h, t))
-        [] -> None
+        []       -> None
     end
 end
 
@@ -138,7 +138,7 @@ impl List<T>
     pub fn head<T>(list: List<T>) -> Maybe<T>
         case list
             [head, ..] -> Some(head)
-            [] -> None
+            []         -> None
         end
     end
 
@@ -149,7 +149,7 @@ impl List<T>
     pub fn tail<T>(list: List<T>) -> Maybe<List<T>>
         case list
             [_, ..tail] -> Some(tail)
-            [] -> None
+            []          -> None
         end
     end
 
@@ -170,7 +170,7 @@ impl List<T>
     pub fn remove<T>(list: List<T>, value: T) -> List<T> where T: Equatable
         case Iter.find_index(list, fn item -> item == value)
             Some(index) -> List.remove_at(list, index)
-            None -> list
+            None        -> list
         end
     end
 
@@ -190,7 +190,7 @@ impl List<T>
             [p, ..ps] ->
                 case list
                     [x, ..xs] -> if x == p then starts_with(xs, ps) else False
-                    [] -> False
+                    []        -> False
                 end
         end
     end
@@ -247,7 +247,7 @@ end
 fn drop_front<T>(list: List<T>, n: Int) -> List<T>
     case list
         [_, ..rest] -> if n > 0 then drop_front(rest, n - 1) else list
-        [] -> list
+        []          -> list
     end
 end
 
@@ -339,7 +339,7 @@ impl Comparable for List<T> where T: Comparable
             .None ->
                 case list_next(b)
                     .None -> Equal
-                    _ -> Less
+                    _     -> Less
                 end
 
             .Some((ha, ta)) ->
@@ -350,7 +350,7 @@ impl Comparable for List<T> where T: Comparable
                     .Some((hb, tb)) ->
                         case Comparable.compare(ha, hb)
                             .Equal -> compare(ta, tb)
-                            other -> other
+                            other  -> other
                         end
                 end
         end

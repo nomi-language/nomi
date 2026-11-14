@@ -39,7 +39,7 @@ end
 
 test "the GET object example signs as AWS's documentation does"
     request = Request{
-        url: Url"https://examplebucket.s3.amazonaws.com/test.txt",
+        url:     Url"https://examplebucket.s3.amazonaws.com/test.txt",
         headers: Headers[("Range", "bytes=0-9")],
     }
 
@@ -92,9 +92,9 @@ test "the PUT object example signs a key with a dollar and a body"
 
     request = Request{
         method: Method.Put,
-        url: Url.join_path(Url"https://examplebucket.s3.amazonaws.com/", ["test$file.text"]),
+        url:    Url.join_path(Url"https://examplebucket.s3.amazonaws.com/", ["test$file.text"]),
         headers: Headers[
-            ("Date", "Fri, 24 May 2013 00:00:00 GMT"),
+            ("Date",                "Fri, 24 May 2013 00:00:00 GMT"),
             ("x-amz-storage-class", "REDUCED_REDUNDANCY"),
         ],
         body: Body.Text("Welcome to Amazon S3."),
@@ -166,7 +166,7 @@ end
 fn config(endpoint: Url = Url"http://localhost:9000") -> Config
     Config{
         endpoint:,
-        bucket: "photos",
+        bucket:      "photos",
         credentials: Credentials{access_key: "minio", secret_key: "minio123"},
     }
 end
@@ -262,7 +262,7 @@ test "get reads the type, size and date from the response"
         Ok(
             Response{
                 headers: Headers[
-                    ("Content-Type", "image/png"),
+                    ("Content-Type",  "image/png"),
                     ("Last-Modified", "Fri, 24 May 2013 00:00:00 GMT"),
                 ],
                 body: Body.Bytes(String.to_bytes("png!")),
@@ -315,7 +315,7 @@ test "S3's errors map to storage errors"
             404,
             error_body("NoSuchBucket", "The specified bucket does not exist"),
             storage.Error.Backend{
-                code: "NoSuchBucket",
+                code:    "NoSuchBucket",
                 message: "The specified bucket does not exist",
             },
         ),
@@ -333,7 +333,7 @@ test "S3's errors map to storage errors"
                 "<Error><Code>AuthorizationHeaderMalformed</Code><Message>The region is wrong</Message><Region>eu-west-1</Region></Error>"
             ),
             storage.Error.Backend{
-                code: "AuthorizationHeaderMalformed",
+                code:    "AuthorizationHeaderMalformed",
                 message: "The region is wrong (the server wants the region eu-west-1)",
             },
         ),
@@ -398,7 +398,7 @@ fn flaky(failures: Int, first: Int) -> (Request) -> Result<Response, http.Error>
         Ok(
             Response{
                 status: Status(status),
-                body: error_body("SlowDown", "Please reduce your request rate."),
+                body:   error_body("SlowDown", "Please reduce your request rate."),
             }
         )
     end
@@ -452,8 +452,8 @@ test "a config that cannot work is refused"
         {..good, retries: -1},
         {
             ..good,
-            endpoint: Url"https://s3.example.com",
-            bucket: "my.photos",
+            endpoint:   Url"https://s3.example.com",
+            bucket:     "my.photos",
             addressing: Addressing.VirtualHost,
         },
     ]
@@ -497,7 +497,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
             return Ok(
                 Response{
                     status: Status.bad_request,
-                    body: error_body("SignatureDoesNotMatch", Url.escaped_path(request.url)),
+                    body:   error_body("SignatureDoesNotMatch", Url.escaped_path(request.url)),
                 }
             )
         end
@@ -506,7 +506,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
             return Ok(
                 Response{
                     status: Status.bad_request,
-                    body: error_body("XAmzContentSHA256Mismatch", "hash"),
+                    body:   error_body("XAmzContentSHA256Mismatch", "hash"),
                 }
             )
         end
@@ -536,7 +536,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
                 |> Result.map(fn object ->
                     Response{
                         headers: Headers[
-                            ("Content-Type", object.info.content_type),
+                            ("Content-Type",  object.info.content_type),
                             ("Last-Modified", http.format_time(object.info.modified)),
                         ],
                         body: Body.Bytes(object.data),
@@ -548,7 +548,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
                 |> Result.map(fn object ->
                     Response{
                         headers: Headers[
-                            ("Content-Type", object.info.content_type),
+                            ("Content-Type",   object.info.content_type),
                             ("Content-Length", "${object.info.size}"),
                         ],
                     }
@@ -572,7 +572,7 @@ fn fake_s3(memory: Memory) -> (Request) -> Result<Response, http.Error>
                 Ok(
                     Response{
                         status: Status.internal_server_error,
-                        body: error_body("InternalError", "${e}"),
+                        body:   error_body("InternalError", "${e}"),
                     }
                 )
         end
@@ -587,7 +587,7 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
     prefix = Query.get(query, "prefix") |> Maybe.with_default("")
 
     options = ListOptions{
-        prefix: "${within}${prefix}",
+        prefix:    "${within}${prefix}",
         delimiter: Query.get(query, "delimiter") |> Maybe.with_default(""),
         continuation: Query.get(query, "continuation-token")
         |> Maybe.map(fn token -> "${within}${token}"),
@@ -628,17 +628,17 @@ fn list_response(memory: Memory, bucket: String, query: Query) -> Response
 
     next = case listing.next
         Some(token) -> [field("IsTruncated", "true"), field("NextContinuationToken", inner(token))]
-        None -> [field("IsTruncated", "false")]
+        None        -> [field("IsTruncated", "false")]
     end
 
     root = Element{
-        name: Name{local: "ListBucketResult", space: "http://s3.amazonaws.com/doc/2006-03-01/"},
+        name:     Name{local: "ListBucketResult", space: "http://s3.amazonaws.com/doc/2006-03-01/"},
         children: [field("Name", bucket), field("Prefix", prefix)] + contents + prefixes + next,
     }
 
     Response{
         headers: Headers[("Content-Type", "application/xml")],
-        body: Body.Text(xml.encode(root, xml.WriteOptions{declaration: True})!),
+        body:    Body.Text(xml.encode(root, xml.WriteOptions{declaration: True})!),
     }
 end
 
@@ -672,13 +672,13 @@ test "a listing sends ListObjectsV2 with its options and reads the page"
         Listing{
             objects: [
                 Entry{
-                    key: "posts/a&b.jpg",
-                    size: 434234,
+                    key:      "posts/a&b.jpg",
+                    size:     434234,
                     modified: Instant.from_nanos(1_255_369_830_000_000_000),
                 },
             ],
             prefixes: ["posts/2024/"],
-            next: Some("1ueGcxLPRx1Tr/XYExHnhbYLgveDs2J/wm36Hy4vbOwM="),
+            next:     Some("1ueGcxLPRx1Tr/XYExHnhbYLgveDs2J/wm36Hy4vbOwM="),
         }
     )
 
@@ -688,10 +688,10 @@ test "a listing sends ListObjectsV2 with its options and reads the page"
 
     assert Url.query_values(request.url) == Query([
             ("continuation-token", "t+1/="),
-            ("delimiter", "/"),
-            ("list-type", "2"),
-            ("max-keys", "2"),
-            ("prefix", "posts/"),
+            ("delimiter",          "/"),
+            ("list-type",          "2"),
+            ("max-keys",           "2"),
+            ("prefix",             "posts/"),
         ])
 
     assert Headers.get(request.headers, "Authorization") is Some(_)

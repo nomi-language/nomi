@@ -81,8 +81,8 @@ end
 
 struct Order
     customer: String
-    total: Int
-    status: Status
+    total:    Int
+    status:   Status
 end
 
 fn revenue_by_customer(orders: List<Order>) -> Map<String, Int>

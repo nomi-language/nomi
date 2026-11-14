@@ -21,9 +21,9 @@ end
 
 fn length(list: List<Int>) -> Int
     case list
-        [_] -> 1
+        [_]         -> 1
         [_, ..next] -> 1 + length(next)
-        [] -> 0
+        []          -> 0
     end
 end
 

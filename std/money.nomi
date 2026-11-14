@@ -61,7 +61,7 @@ end
 //! assert price == Money"12.5 EUR"
 //
 pub struct Money
-    amount: Decimal
+    amount:   Decimal
     currency: Currency
 end
 
@@ -173,20 +173,20 @@ impl Money
     //! assert Money.format(Money"-10 EUR", Locale"de", sign: .Accounting) == "-10,00\u{a0}€"
     //
     pub fn format(
-        money: Money,
-        locale: Locale,
+        money:   Money,
+        locale:  Locale,
         display: CurrencyDisplay = CurrencyDisplay.Symbol,
-        sign: CurrencySign = CurrencySign.Standard,
+        sign:    CurrencySign = CurrencySign.Standard,
     ) -> String
         shown = case display
             CurrencyDisplay.Symbol -> 0
             CurrencyDisplay.Narrow -> 1
-            CurrencyDisplay.Code -> 2
-            CurrencyDisplay.Name -> 3
+            CurrencyDisplay.Code   -> 2
+            CurrencyDisplay.Name   -> 3
         end
 
         accounting = case sign
-            CurrencySign.Standard -> False
+            CurrencySign.Standard   -> False
             CurrencySign.Accounting -> True
         end
 
@@ -230,9 +230,9 @@ impl Money
     //! assert Money.multiply_by(Money"40.00 USD", rate) == Money"3.30 USD"
     //
     pub fn multiply_by(
-        price: Money,
+        price:  Money,
         factor: Decimal,
-        mode: RoundingMode = RoundingMode.HalfEven,
+        mode:   RoundingMode = RoundingMode.HalfEven,
     ) -> Money
         Money.round(Money{amount: price.amount * factor, currency: price.currency}, mode)
     end
@@ -313,18 +313,18 @@ impl Money
             [amount] ->
                 case String.to_decimal(amount)
                     Some(_) -> Err(Error.NoCurrency{amount:})
-                    None -> Err(Error.Malformed{text:})
+                    None    -> Err(Error.Malformed{text:})
                 end
 
             [amount_text, code] when amount_text != "" and code != "" ->
                 amount = case String.to_decimal(amount_text)
                     Some(d) -> d
-                    None -> return Err(Error.Amount{text: amount_text})
+                    None    -> return Err(Error.Amount{text: amount_text})
                 end
 
                 case Currency.parse(code)
                     Ok(currency) -> Ok(Money{amount:, currency:})
-                    Err(error) -> Err(Error.NotACurrency{amount: amount_text, error:})
+                    Err(error)   -> Err(Error.NotACurrency{amount: amount_text, error:})
                 end
 
             _ ->
@@ -352,10 +352,10 @@ impl Money
     //!     == Err(NumberParseError.TooManyFractionDigits{max: 2})
     //
     pub fn parse_in(
-        text: String,
-        locale: Locale,
+        text:     String,
+        locale:   Locale,
         currency: Currency,
-        lenient: Bool = False,
+        lenient:  Bool = False,
     ) -> Result<Money, NumberParseError>
         amount = format.parse(text, locale, currency, lenient)?
         Ok(Money{amount:, currency:})
@@ -411,7 +411,7 @@ impl Money
 
         case Iter.find(ratios, fn r -> r < 0)
             Some(r) -> format.refuse("Money.allocate", "the ratio ${r} is negative")
-            None -> Unit
+            None    -> Unit
         end
 
         if Iter.all_match(ratios, fn r -> r == 0) then
@@ -526,7 +526,7 @@ impl Literal for Money
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Money, Error>
         interpolated = Iter.any_match(fragments, fn frag ->
             case frag
-                .Static(_) -> False
+                .Static(_)  -> False
                 .Dynamic(_) -> True
             end
         end)
@@ -535,7 +535,7 @@ impl Literal for Money
 
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)

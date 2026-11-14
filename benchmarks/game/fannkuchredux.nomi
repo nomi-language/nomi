@@ -27,10 +27,10 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 struct Walk
-    perm: List<Int>
-    count: Vector<Int>
-    index: Int
-    checksum: Int
+    perm:      List<Int>
+    count:     Vector<Int>
+    index:     Int
+    checksum:  Int
     max_flips: Int
 end
 
@@ -42,16 +42,16 @@ fn prefix_reversed(front: List<Int>, rest: List<Int>, k: Int) -> List<Int>
     else
         case rest
             [x, ..xs] -> prefix_reversed([x, ..front], xs, k - 1)
-            [] -> front
+            []        -> front
         end
     end
 end
 
 fn flips(perm: List<Int>, count: Int) -> Int
     case perm
-        [0, ..] -> count
+        [0, ..]     -> count
         [first, ..] -> flips(prefix_reversed([], perm, first + 1), count + 1)
-        [] -> count
+        []          -> count
     end
 end
 
@@ -62,7 +62,7 @@ fn insert_at(list: List<Int>, index: Int, x: Int) -> List<Int>
     else
         case list
             [head, ..tail] -> [head, ..insert_at(tail, index - 1, x)]
-            [] -> [x]
+            []             -> [x]
         end
     end
 end
@@ -71,7 +71,7 @@ end
 fn rotate(perm: List<Int>, r: Int) -> List<Int>
     case perm
         [first, ..rest] -> insert_at(rest, r, first)
-        [] -> []
+        []              -> []
     end
 end
 
@@ -116,7 +116,7 @@ fn walk(state: Walk, r: Int, n: Int) -> Walk
 
     case next(state.perm, count, 1, n)
         Some((perm, count, r)) -> walk({..state, perm:, count:, index: .. + 1}, r, n)
-        None -> state
+        None                   -> state
     end
 end
 
@@ -124,10 +124,10 @@ fn main()
     n = App.n
 
     start = Walk{
-        perm: Iter.to_list(0..n),
-        count: Iter.to_vector(Iter.map(0..n, fn _ -> 0)),
-        index: 0,
-        checksum: 0,
+        perm:      Iter.to_list(0..n),
+        count:     Iter.to_vector(Iter.map(0..n, fn _ -> 0)),
+        index:     0,
+        checksum:  0,
         max_flips: 0,
     }
 

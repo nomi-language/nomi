@@ -154,7 +154,7 @@ fn orders_query(statuses: List<String>, min_total: Maybe<Decimal>, sort: Sort) -
     by_total = min_total |> Maybe.map(fn t -> Sql"total >= ${t}")
 
     order = case sort
-        .Newest -> Sql" ORDER BY placed_at DESC"
+        .Newest  -> Sql" ORDER BY placed_at DESC"
         .Largest -> Sql" ORDER BY total DESC"
     end
 
@@ -395,9 +395,9 @@ migrations as data:
 ```nomi
 /// A row of the table `users`.
 pub struct User
-    id: Int
-    email: String
-    name: Maybe<String>
+    id:         Int
+    email:      String
+    name:       Maybe<String>
     created_at: Instant
 end
 ```
@@ -506,9 +506,9 @@ group "the shop"
 
         assert queries.insert_user(db, "ada@example.com", None) == Err(
             sql.Error.Constraint{
-                kind: ConstraintKind.Unique,
-                name: "users_email_key",
-                table: Some("users"),
+                kind:   ConstraintKind.Unique,
+                name:   "users_email_key",
+                table:  Some("users"),
                 column: Some("email"),
             }
         )

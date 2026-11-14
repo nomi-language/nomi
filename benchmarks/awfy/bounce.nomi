@@ -18,8 +18,8 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 struct Ball
-    x: Int
-    y: Int
+    x:     Int
+    y:     Int
     x_vel: Int
     y_vel: Int
 end

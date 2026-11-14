@@ -158,7 +158,7 @@ impl Literal for Regex<C>
     ) -> Result<Regex<List<Maybe<String>>>, String>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)

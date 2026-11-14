@@ -91,7 +91,7 @@ impl Shape
     fn area(shape: Shape) -> Int
         case shape
             .Circle{radius:} -> 3 * radius * radius
-            .Square{side:} -> side * side
+            .Square{side:}   -> side * side
         end
     end
 end

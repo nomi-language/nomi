@@ -853,7 +853,7 @@ T
 C pipe_stage_keyword_report.nomi
 E 1
 N 5
-H bc0beebc97af7b9e7489bb1d38b9302b07bcafbd89eddfd3bcd909a11717c958
+H f05f3b91b622e256b980274291033e759eb8f2b5e4b74c8facd1b69567282cfc
 T FAIL <root>/internal/irbuild/testdata/pipe_stage_keyword_report.nomi :: a keyword-prefixed if stage reports three pipeline rows
 T   line 48: assertion failed
 T     assert flag
@@ -876,7 +876,7 @@ T     defined as:
 T       Some(3)
 T       |> case
 T           Some(_) -> False
-T           None -> True
+T           None    -> True
 T       end
 T     pipeline values:
 T       Some(3)
@@ -884,7 +884,7 @@ T         = Some(3)
 T       Some(3)
 T       |> case
 T           Some(_) -> False
-T           None -> True
+T           None    -> True
 T       end
 T         = False
 T FAIL <root>/internal/irbuild/testdata/pipe_stage_keyword_report.nomi :: a call stage before a keyword stage reports cumulative prefixes
@@ -912,26 +912,26 @@ T FAIL <root>/internal/irbuild/testdata/pipe_stage_keyword_report.nomi :: a pipe
 T   line 72: assertion failed
 T     assert (wrap(3) |> case
 T         Some(n) -> n
-T         None -> 0
+T         None    -> 0
 T     end) == 99
 T     values:
 T       (wrap(3) |> case
 T           Some(n) -> n
-T           None -> 0
+T           None    -> 0
 T       end)
 T         = 3
 T FAIL <root>/internal/irbuild/testdata/pipe_stage_keyword_report.nomi :: a directly written case scrutinee does contribute one
 T   line 79: assertion failed
 T     assert (case wrap(3)
 T         Some(n) -> n
-T         None -> 0
+T         None    -> 0
 T     end) == 99
 T     values:
 T       wrap(3)
 T         = Some(3)
 T       (case wrap(3)
 T           Some(n) -> n
-T           None -> 0
+T           None    -> 0
 T       end)
 T         = 3
 T test result: FAILED. 0 passed, 5 failed

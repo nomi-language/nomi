@@ -163,7 +163,7 @@ end
 
 fn queue_error(result: Result<Queue, sql.Error>) -> String
     case result
-        Ok(_) -> "no error"
+        Ok(_)  -> "no error"
         Err(e) -> "${e}"
     end
 end

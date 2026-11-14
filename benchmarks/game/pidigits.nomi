@@ -28,7 +28,7 @@ struct Spigot
     acc: Int
     den: Int
     num: Int
-    k: Int
+    k:   Int
 end
 
 fn next_term(s: Spigot) -> Spigot

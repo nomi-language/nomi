@@ -352,9 +352,9 @@ number of digits, since an `Int` has no largest value (§4).
 ```nomi
 fn main()
     dbg 1_000_000 // 1000000
-    dbg 0xFF // 255
-    dbg 0b1010 // 10
-    dbg 0o77 // 63
+    dbg 0xFF      // 255
+    dbg 0b1010    // 10
+    dbg 0o77      // 63
 end
 ```
 
@@ -389,14 +389,14 @@ fn tag(b: Byte) -> String
     case b
         0x00 -> "nul"
         0x7F -> "del"
-        _ -> "other"
+        _    -> "other"
     end
 end
 
 fn main()
     bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
     dbg tag(0x7F) // "del"
-    dbg bytes // [129, 0, 127]
+    dbg bytes     // [129, 0, 127]
 end
 ```
 
@@ -419,9 +419,9 @@ are a float too. A `_` may stand between two digits. Its type is `Float`.
 
 ```nomi
 fn main()
-    dbg 3.14 // 3.14
-    dbg 2.5e-3 // 0.0025
-    dbg 1e10 // 10000000000.0
+    dbg 3.14          // 3.14
+    dbg 2.5e-3        // 0.0025
+    dbg 1e10          // 10000000000.0
     dbg 1_000.123_456 // 1000.123456
 end
 ```
@@ -472,9 +472,9 @@ interpolation. `#`, `#{` and braces are text.
 ```nomi
 fn main()
     name = "Ada"
-    dbg "Hello, ${name}!" // "Hello, Ada!"
+    dbg "Hello, ${name}!"            // "Hello, Ada!"
     dbg "\${HOME}" == "$" + "{HOME}" // True
-    dbg "costs $5" // "costs $5"
+    dbg "costs $5"                   // "costs $5"
 end
 ```
 
@@ -538,10 +538,10 @@ prelude.
 
 ```nomi
 fn main()
-    dbg Codepoint.to_int('a') // 97
+    dbg Codepoint.to_int('a')  // 97
     dbg Codepoint.to_int('\n') // 10
     dbg Codepoint.to_int('\'') // 39
-    dbg Iter.count('a'..='z') // 26
+    dbg Iter.count('a'..='z')  // 26
 end
 ```
 
@@ -814,12 +814,12 @@ a range of a `Steppable` type by a step the caller gives, as
 
 ```nomi
 fn main()
-    dbg Iter.to_list(1..5) // [1, 2, 3, 4]
-    dbg Iter.to_list(1..=5) // [1, 2, 3, 4, 5]
-    dbg 3 in 1..5 // True
-    dbg "h" in "a".."m" // True
+    dbg Iter.to_list(1..5)     // [1, 2, 3, 4]
+    dbg Iter.to_list(1..=5)    // [1, 2, 3, 4, 5]
+    dbg 3 in 1..5              // True
+    dbg "h" in "a".."m"        // True
     dbg 1.50d in 1.25d..=2.50d // True
-    dbg Iter.to_list(5..1) // []
+    dbg Iter.to_list(5..1)     // []
 end
 ```
 
@@ -964,9 +964,9 @@ iterates by grapheme. Its bytes and codepoints are reached through
 
 ```nomi
 fn main()
-    dbg String.length("café") // 4
-    dbg Iter.to_list("café") // ["c", "a", "f", "é"]
-    dbg String.length("👨‍👩‍👧") // 1
+    dbg String.length("café")               // 4
+    dbg Iter.to_list("café")                // ["c", "a", "f", "é"]
+    dbg String.length("👨‍👩‍👧")                 // 1
     dbg Iter.count(String.to_bytes("café")) // 5
 end
 ```
@@ -989,8 +989,8 @@ number and none can stand for the missing result.
 
 ```nomi
 fn main()
-    dbg 1.0 / 0.0 // +Inf
-    dbg -1.0 / 0.0 // -Inf
+    dbg 1.0 / 0.0               // +Inf
+    dbg -1.0 / 0.0              // -Inf
     dbg Float.is_nan(0.0 / 0.0) // True
 end
 ```
@@ -1043,7 +1043,7 @@ end
 
 fn main()
     (q, r) = divide(10, 3)
-    dbg (q, r) // (3, 1)
+    dbg (q, r)              // (3, 1)
     dbg divide(7, 2).second // 1
 end
 ```
@@ -1142,7 +1142,7 @@ by `;`), with an optional default. Field names are snake_case.
 ```nomi
 struct User
     name: String
-    age: Int
+    age:  Int
     role: String = "member"
 end
 
@@ -1243,14 +1243,14 @@ infers its type arguments from it.
 
 ```nomi
 struct Box<T>
-    v: T
+    v:     T
     label: String = "box"
 end
 
 fn main()
-    b = Box({v: 1}) // a Box<Int>
+    b = Box({v: 1})                  // a Box<Int>
     dbg b == Box{v: 1, label: "box"} // True
-    dbg {v: 2} |> Box() // Box{v: 2, label: "box"}
+    dbg {v: 2} |> Box()              // Box{v: 2, label: "box"}
 end
 ```
 
@@ -1276,12 +1276,12 @@ supply an enum to a `.Variant` (*Variant Resolution*):
 ```nomi
 struct Address
     street: String
-    city: String
-    zip: String = "00000"
+    city:   String
+    zip:    String = "00000"
 end
 
 struct Person
-    name: String
+    name:    String
     address: Address
 end
 
@@ -1291,7 +1291,7 @@ end
 
 fn main()
     ada = Person{name: "Ada", address: {street: "3 Main", city: "York"}}
-    dbg home().zip // "00000"
+    dbg home().zip       // "00000"
     dbg ada.address.city // "York"
 end
 ```
@@ -1325,7 +1325,7 @@ end
 
 fn main()
     p = Point{x: 1, y: 2}
-    dbg {..p, x: 9} // Point{x: 9, y: 2}
+    dbg {..p, x: 9}              // Point{x: 9, y: 2}
     dbg Struct.update(p, {y: 0}) // Point{x: 1, y: 0}
 end
 ```
@@ -1361,11 +1361,11 @@ value that replaces the field.
 ```nomi
 struct Address
     street: String
-    city: String
+    city:   String
 end
 
 struct Person
-    name: String
+    name:    String
     address: Address
 end
 
@@ -1393,12 +1393,12 @@ evaluated once, however many `..`s read it.
 ```nomi
 struct Address
     street: String
-    city: String
+    city:   String
 end
 
 struct Account
-    owner: String
-    visits: Int
+    owner:   String
+    visits:  Int
     address: Address
 end
 
@@ -1725,7 +1725,7 @@ end
 fn total(s: Shape) -> Float
     case s
         .Circle{} -> area(s) // s is a Circle in this arm
-        _ -> 0.0
+        _         -> 0.0
     end
 end
 
@@ -2039,7 +2039,7 @@ A use that leaves the argument out takes the default, so `Route` is
 ```nomi
 struct Tagged<T, Tag = String>
     value: T
-    tag: Tag
+    tag:   Tag
 end
 
 fn label(t: Tagged<Int>) -> String
@@ -2213,10 +2213,10 @@ fn pair(n: Int) -> List<Int>
 end
 
 fn main()
-    f: (Int) -> String = shown // Int fits Display
+    f: (Int) -> String = shown   // Int fits Display
     h: (Int) -> Iter<Int> = pair // List<Int> fits Iter<Int>
-    dbg f(1) // "1"
-    dbg Iter.to_list(h(2)) // [2, 2]
+    dbg f(1)                     // "1"
+    dbg Iter.to_list(h(2))       // [2, 2]
 end
 ```
 
@@ -2303,7 +2303,7 @@ end
 
 fn opened(open: () -> Result<Store, String>) -> Int
     case open()
-        Ok(s) -> Store.size(s)
+        Ok(s)  -> Store.size(s)
         Err(_) -> 0
     end
 end
@@ -2314,10 +2314,10 @@ fn main()
     bx = Box{item: [1]}
     b: Box<Display> = bx // Box's T is covariant
     sink = Sink{take: shown}
-    ints: Sink<Int> = sink // Sink's T is contravariant
-    dbg Maybe.map(wide, shown) // Some("<[1, 2]>")
-    dbg shown(b.item) // "<[1]>"
-    dbg ints.take(5) // "<5>"
+    ints: Sink<Int> = sink             // Sink's T is contravariant
+    dbg Maybe.map(wide, shown)         // Some("<[1, 2]>")
+    dbg shown(b.item)                  // "<[1]>"
+    dbg ints.take(5)                   // "<5>"
     dbg opened(fn -> Ok(Memory{n: 3})) // 3
 end
 ```
@@ -2389,7 +2389,7 @@ fn main()
     m: Map<String, Int> = {}
     f: (Int) -> Int = fn x -> x + 1
     dbg Map.size(m) // 0
-    dbg f(1) // 2
+    dbg f(1)        // 2
 end
 ```
 
@@ -2481,7 +2481,7 @@ fn main()
     end)
 
     dbg Iter.to_list(x) // [2, 3]
-    dbg d // 3
+    dbg d               // 3
 end
 ```
 
@@ -2622,7 +2622,7 @@ once admin = {
 
 fn main()
     dbg admin.tags + ["new"] // ["new"]
-    dbg None as Maybe<Int> // None
+    dbg None as Maybe<Int>   // None
 end
 ```
 
@@ -2669,7 +2669,7 @@ a map by entries).
 ```nomi
 struct User
     name: String
-    age: Int
+    age:  Int
 end
 
 fn main()
@@ -2933,7 +2933,7 @@ impl Money
 end
 
 fn main()
-    dbg max_retries // 3
+    dbg max_retries      // 3
     dbg Money.zero.cents // 0
 end
 ```
@@ -3055,8 +3055,8 @@ fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
 end
 
 fn main()
-    dbg connect("x") // "x:8080/30"
-    dbg connect("x", 80) // "x:80/30"
+    dbg connect("x")             // "x:8080/30"
+    dbg connect("x", 80)         // "x:80/30"
     dbg connect("x", timeout: 5) // "x:8080/5"
 end
 ```
@@ -3131,7 +3131,7 @@ fn search(query: String, limit = 10, offset = 0) -> String
 end
 
 fn main()
-    dbg search("nomi") // "nomi 10 0"
+    dbg search("nomi")             // "nomi 10 0"
     dbg search("nomi", offset: 20) // "nomi 10 20"
 end
 ```
@@ -3167,7 +3167,7 @@ end
 
 fn main()
     dbg sum(Point{x: 1, y: 2}) // 3
-    dbg add_pair((3, 4)) // 7
+    dbg add_pair((3, 4))       // 7
 end
 ```
 
@@ -3286,7 +3286,7 @@ fn apply(x: Int, scale: Int = 1, f: (Int) -> Int) -> Int
 end
 
 fn main()
-    dbg apply(5, fn x -> x + 1) // 6
+    dbg apply(5, fn x -> x + 1)           // 6
     dbg apply(5, scale: 2, fn x -> x + 1) // 11
 end
 ```
@@ -3419,7 +3419,7 @@ body, which is one of:
 
 ```nomi
 fn main()
-    dbg Iter.filter([1, 3], &(&1 > 2)) |> Iter.to_list() // [3]
+    dbg Iter.filter([1, 3], &(&1 > 2)) |> Iter.to_list()       // [3]
     dbg Iter.map(["ab"], &String.length(&1)) |> Iter.to_list() // [2]
     add: (Int, Int) -> Int = &(&1 + &2)
     dbg add(1, 2) // 3
@@ -3484,7 +3484,7 @@ end
 fn main()
     c = &connect(&1, port: &2)
     dbg c(port: 80, host: "x") // "x:80/30"
-    dbg c("y") // "y:8080/30"
+    dbg c("y")                 // "y:8080/30"
 end
 ```
 
@@ -3567,7 +3567,7 @@ enum Shape
 end
 
 fn main()
-    dbg Iter.map([1.0], Shape.Circle) |> Iter.to_list() // [Circle(1.0)]
+    dbg Iter.map([1.0], Shape.Circle) |> Iter.to_list()     // [Circle(1.0)]
     dbg Iter.map([(1, 2)], Shape.Segment) |> Iter.to_list() // [Segment(1, 2)]
     somes: List<Maybe<Int>> = Iter.map([1, 2], Some) |> Iter.to_list()
     dbg somes // [Some(1), Some(2)]
@@ -3607,7 +3607,7 @@ after the dot is a field; a capitalized one is a `.Variant`.
 ```nomi
 struct User
     name: String
-    age: Int
+    age:  Int
 end
 
 fn main()
@@ -3784,7 +3784,7 @@ reference](/tooling/building/#calling-exported-functions).
 import std::json.{FromJson, ToJson}
 
 struct Game
-    word: String
+    word:    String
     guesses: List<String>
 end
 
@@ -3883,7 +3883,7 @@ end
 
 fn main()
     _ = add(b: dbg 1, a: dbg 2) // prints 1, then 2
-    _ = (dbg 3) |> add(dbg 4) // prints 3, then 4
+    _ = (dbg 3) |> add(dbg 4)   // prints 3, then 4
 end
 ```
 
@@ -3966,8 +3966,8 @@ a machine integer costs; a larger one grows as it needs to.
 
 ```nomi
 fn main()
-    dbg 9_223_372_036_854_775_807 + 1 // 9223372036854775808
-    dbg -(-9_223_372_036_854_775_808) // 9223372036854775808
+    dbg 9_223_372_036_854_775_807 + 1                  // 9223372036854775808
+    dbg -(-9_223_372_036_854_775_808)                  // 9223372036854775808
     dbg Int.wrapping_add(9_223_372_036_854_775_807, 1) // -9223372036854775808
 end
 ```
@@ -4236,7 +4236,7 @@ end
 
 fn main()
     dbg ready(False) // Err("not ready")
-    dbg ready(True) // Ok(True)
+    dbg ready(True)  // Ok(True)
 end
 ```
 
@@ -4327,11 +4327,11 @@ costs.
 
 ```nomi
 fn main()
-    dbg 2 in [1, 2, 3] // True
+    dbg 2 in [1, 2, 3]    // True
     dbg "a" in {"a" => 1} // True: a map holds its keys
-    dbg 10 in 1..10 // False: the end is excluded
-    dbg '-' in "a-b" // True
-    dbg not 7 in [1, 2] // True
+    dbg 10 in 1..10       // False: the end is excluded
+    dbg '-' in "a-b"      // True
+    dbg not 7 in [1, 2]   // True
 end
 ```
 
@@ -4371,7 +4371,7 @@ end
 
 fn main()
     dbg all_present("a word", ["a", "word"]) // True: String's impl at String
-    dbg all_present("a-b", ['-']) // True: its impl at Codepoint
+    dbg all_present("a-b", ['-'])            // True: its impl at Codepoint
 end
 ```
 
@@ -4487,7 +4487,7 @@ end
 
 fn main()
     dbg 10 |> then &divide(100, &1) // 10
-    dbg 3 |> then &add(&1, b: &1) // 6
+    dbg 3 |> then &add(&1, b: &1)   // 6
 
     dbg (1, 2)
     |> then fn (a, b) -> a + b // 3
@@ -4781,8 +4781,8 @@ the error is ``non-exhaustive case: add a `_` arm``.
 fn size(x: Int) -> String
     case
         x > 10 -> "big"
-        x > 0 -> "positive"
-        _ -> "not positive"
+        x > 0  -> "positive"
+        _      -> "not positive"
     end
 end
 
@@ -5341,9 +5341,9 @@ end
 
 fn area(shape: Shape) -> Float
     case shape
-        .Circle{r:} -> 3.14 * r * r
+        .Circle{r:}   -> 3.14 * r * r
         .Rect{w:, h:} -> w * h
-        .Point -> 0.0
+        .Point        -> 0.0
     end
 end
 
@@ -5377,14 +5377,14 @@ matches a struct or an anonymous struct.
 ```nomi
 struct User
     name: String
-    age: Int
+    age:  Int
 end
 
 fn describe(user: User) -> String
     case user
-        User{name: "Alice"} -> "found Alice"
+        User{name: "Alice"}             -> "found Alice"
         User{name:, age:} when age > 18 -> "adult: ${name}"
-        {age: years} -> "minor of ${years}"
+        {age: years}                    -> "minor of ${years}"
     end
 end
 
@@ -5432,7 +5432,7 @@ fn first(p: Pair) -> Int
 end
 
 fn main()
-    dbg show(Pair(1, "hello")) // "1, hello"
+    dbg show(Pair(1, "hello"))  // "1, hello"
     dbg first(Pair(1, "hello")) // 1
 end
 ```
@@ -5505,8 +5505,8 @@ Over a vector, `[...]` matches as it matches a list, from either end.
 ```nomi
 fn ends(v: Vector<Int>) -> Int
     case v
-        [] -> 0
-        [only] -> only
+        []                -> 0
+        [only]            -> only
         [first, .., last] -> first + last
     end
 end
@@ -5588,9 +5588,9 @@ after the `..` binds them.
 fn role(s: Set<String>) -> String
     case s
         ["admin", ..rest] -> "admin and ${Set.size(rest)} more"
-        ["user", ..] -> "user"
-        [] -> "nobody"
-        _ -> "other"
+        ["user", ..]      -> "user"
+        []                -> "nobody"
+        _                 -> "other"
     end
 end
 
@@ -5628,8 +5628,8 @@ binds `rest` to the remainder, so the string is `"prefix" + rest`.
 fn route(path: String) -> String
     case path
         "/users/" + id -> "user ${id}"
-        "/health" -> "ok"
-        _ -> "not found"
+        "/health"      -> "ok"
+        _              -> "not found"
     end
 end
 
@@ -5723,8 +5723,8 @@ Taught in [Pattern Matching](/pattern-matching/#naming-the-whole-match-with-as).
 fn describe(result: Result<Int, String>) -> String
     case result
         Ok(n) as r when n > 9 -> "big: ${r}"
-        Ok(_) -> "small"
-        Err(msg) -> msg
+        Ok(_)                 -> "small"
+        Err(msg)              -> msg
     end
 end
 
@@ -5816,7 +5816,7 @@ end
 fn describe(value: Shape) -> Float
     case value
         .Circle{radius: _} -> area(value) // value is a Circle here
-        .Point -> 0.0
+        .Point             -> 0.0
     end
 end
 
@@ -5878,8 +5878,8 @@ end
 
 fn main()
     dbg first_word([]) // "(none)"
-    dbg email(None) // "none"
-    dbg port("80") // Ok(80)
+    dbg email(None)    // "none"
+    dbg port("80")     // Ok(80)
 end
 ```
 
@@ -6051,7 +6051,7 @@ fn total(open: Bool) -> Result<Int, ApiError>
 end
 
 fn main()
-    dbg total(True) // Ok(4)
+    dbg total(True)  // Ok(4)
     dbg total(False) // Err(Database(Closed))
 end
 ```
@@ -6125,8 +6125,8 @@ end
 
 fn main()
     ages = {"Ada" => 36}
-    dbg Map.get(ages, "Ada")! // 36
-    dbg half(10)! // 5
+    dbg Map.get(ages, "Ada")!    // 36
+    dbg half(10)!                // 5
     dbg "42" |> String.to_int()! // 42
 end
 ```
@@ -6250,9 +6250,9 @@ Reaching it traps.
 ```nomi
 fn encode_run(run: List<String>) -> String
     case run
-        [letter] -> letter
+        [letter]     -> letter
         [letter, ..] -> "${Iter.count(run)}${letter}"
-        [] -> unreachable "chunk_by never yields an empty run"
+        []           -> unreachable "chunk_by never yields an empty run"
     end
 end
 
@@ -6289,7 +6289,7 @@ end
 impl Display for UserError
     fn to_string(e: UserError) -> String
         case e
-            .NotFound(id) -> "user not found: ${id}"
+            .NotFound(id)      -> "user not found: ${id}"
             .InvalidName(name) -> "invalid name: ${name}"
         end
     end
@@ -6471,7 +6471,7 @@ end
 
 fn main()
     dbg Temperature.label(Celsius(21.456d)) // "21.5 C"
-    dbg Celsius.scale(Celsius(10d), 2d) // Celsius(20d)
+    dbg Celsius.scale(Celsius(10d), 2d)     // Celsius(20d)
 end
 ```
 
@@ -6511,7 +6511,7 @@ interface Tagged
 end
 
 struct Event
-    tag: Int
+    tag:  Int
     name: String
 end
 
@@ -6562,7 +6562,7 @@ end
 
 fn main()
     user = User{name: "Alice"}
-    dbg User.format(user, "pretty") // "User: Alice (pretty)"
+    dbg User.format(user, "pretty")     // "User: Alice (pretty)"
     dbg Formatted.format(user, "brief") // "User: Alice (brief)"
 end
 ```
@@ -6668,7 +6668,7 @@ end
 
 fn main()
     rex = Dog{name: "Rex"}
-    dbg Speaker.speak(rex) // "Rex: woof"
+    dbg Speaker.speak(rex)   // "Rex: woof"
     dbg Performer.speak(rex) // "Rex takes a bow"
 end
 ```
@@ -6742,7 +6742,7 @@ end
 
 opaque struct StepByRange<T, S> where T: Comparable
     range: Range<T>
-    by: S
+    by:    S
 end
 ```
 
@@ -6903,9 +6903,9 @@ end
 
 fn main()
     b = Box{n: 1, s: "a"}
-    dbg Box.holds(b, 1) // True: Holds<Int>
+    dbg Box.holds(b, 1)     // True: Holds<Int>
     dbg Holds.holds(b, "b") // False: Holds<String>
-    dbg held_by(b, "a") // True: the bound at String
+    dbg held_by(b, "a")     // True: the bound at String
 end
 ```
 
@@ -6996,7 +6996,7 @@ end
 fn main()
     rate = Rate{per_unit: 4.25d}
     dbg 12.5d * rate // 53.125d
-    dbg 2d * 3d // 6d: std's impl
+    dbg 2d * 3d      // 6d: std's impl
 end
 ```
 
@@ -7254,7 +7254,7 @@ derive Hashable for Point
 
 fn main()
     dbg Point{x: 1, y: 2} == Point{x: 1, y: 2} // True
-    dbg Hashable.hash(Point{x: 1, y: 2}) // 33
+    dbg Hashable.hash(Point{x: 1, y: 2})       // 33
 end
 ```
 
@@ -8071,7 +8071,7 @@ An application type has at most one field of type `Context`, under any name. Boo
 
 ```nomi
 pub struct Startup
-    env: Map<String, String> = {}
+    env:  Map<String, String> = {}
     args: List<String> = []
 end
 ```
@@ -8247,7 +8247,7 @@ fn main()
 
     case Context.value(App.context, TraceId)
         Some(TraceId(id)) -> io.print("trace ${id}") // trace trace-123
-        None -> io.print("no trace")
+        None              -> io.print("no trace")
     end
 end
 ```
@@ -8316,7 +8316,7 @@ concurrent
 
     o = case Task.await(b)
         Ok(order) -> order
-        Err(_) -> default_order // handled here; nothing is cancelled
+        Err(_)    -> default_order // handled here; nothing is cancelled
     end
 
     Ok((u, o))
@@ -8368,7 +8368,7 @@ end
 
 fn produce(out: Sender<Int>, n: Int) -> Unit
     case Sender.send(out, n)
-        Ok(u) -> u
+        Ok(u)  -> u
         Err(_) -> io.print("send failed")
     end
 end
@@ -8377,7 +8377,7 @@ fn consume(inbox: Receiver<Int>) -> Int
     Iter.loop(0, fn sum: Int ->
         case Receiver.receive(inbox)
             Some(v) -> sum + v
-            None -> break sum
+            None    -> break sum
         end
     end)
 end
@@ -8449,13 +8449,13 @@ end
 
 struct App
     context: Context
-    audit: Supervisor
+    audit:   Supervisor
 end
 
 fn boot() -> Result<App, String>
     Ok(App{
         context: Context.root(),
-        audit: Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
+        audit:   Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
     })
 end
 ```
@@ -8713,7 +8713,7 @@ The rules:
 ```nomi
 test "leap years"
     cases = [
-        ("year divisible by 400 is leap year", 2000, True),
+        ("year divisible by 400 is leap year",                         2000, True),
         ("year divisible by 100, not divisible by 400 in common year", 1900, False),
     ]
 
@@ -8822,7 +8822,7 @@ impl Literal for Box
     fn from_fragments(fragments: List<Fragment<String>>) -> Box
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -8904,8 +8904,8 @@ once letters = Regex"[A-Za-z]+"
 fn main()
     digits: Regex<Unit> = Regex`\d+`
     io.print(String.find_all("order 66, aisle 7", digits)) // [66, 7]
-    io.print(String.find_all("ab 12 cd", letters)) // [ab, cd]
-    io.print(Date.year(Date"2026-05-04")) // 2026
+    io.print(String.find_all("ab 12 cd", letters))         // [ab, cd]
+    io.print(Date.year(Date"2026-05-04"))                  // 2026
 end
 ```
 
@@ -8981,7 +8981,7 @@ end
 
 struct Link
     label: String
-    to: Url
+    to:    Url
 end
 
 fn home() -> Url

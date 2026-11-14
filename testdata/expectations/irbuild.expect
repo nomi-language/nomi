@@ -128,7 +128,7 @@ T
 C context_value_test.nomi@1c2213ffc405e0bc
 E 1
 N 0
-H 1d458e8702e1334afe5be057736a067df2885334eba00824a65d6a8ff9f86597
+H d520bf05e8041c0b1ac37dfe07a0e575c6f3083710aed3227066531cca897c78
 S -- context_value_test.nomi 1511 --
 S type UserId Int
 S
@@ -205,7 +205,7 @@ T FAIL <dir>/context_value_test.nomi :: a case subject records its scrutinee and
 T   line 53: assertion failed
 T     assert case Context.value(c, UserId)
 T         Some(UserId(id)) -> id == 4
-T         None -> False
+T         None             -> False
 T     end
 T     values:
 T       c
@@ -1310,7 +1310,7 @@ T
 C control_test.nomi@b421783c757bced1
 E 1
 N 0
-H 2f09d29ce19f835d5b6ce3bfbc36b6e629c866652635f95951cadeba8eef1add
+H 44e1c4320c2bf5cf435e403f2b9c20b209d2b40fc6bb6300610d14eeefcbdaa9
 S -- control_test.nomi 735 --
 S import std::io
 S
@@ -1367,14 +1367,14 @@ T   deferred
 T FAIL <dir>/control_test.nomi :: the other arm is the subject
 T   line 25: assertion failed
 T     assert case get(True)
-T         Ok(d) -> d
+T         Ok(d)  -> d
 T         Err(_) -> return
 T     end == "y"
 T     values:
 T       get(True)
 T         = Ok("x")
 T       case get(True)
-T           Ok(d) -> d
+T           Ok(d)  -> d
 T           Err(_) -> return
 T       end
 T         = "x"
@@ -2282,7 +2282,7 @@ C group_test.nomi@beaac93f392d3dba
 E 0
 N 0
 H f17003f3a21fe56838ad989f2d794312ab026f6d5ff38a2c2ac7d20845cc98f1
-S -- counter_app.nomi 6132 --
+S -- counter_app.nomi 6152 --
 S //# A single long-lived worker owning mutable state, driven by messages.
 S //#
 S //# This is the shape you reach for when several callers need to share
@@ -2351,11 +2351,11 @@ S     // finishes.
 S     _ =
 S         Supervisor.new(
 S             shutdown_timeout: Duration.seconds(5),
-S             max_running: 1,
-S             restart: Restart.Permanent,
+S             max_running:      1,
+S             restart:          Restart.Permanent,
 S             backoff: Backoff.Exponential{
 S                 max_restarts: 3,
-S                 max_elapsed: Duration.minutes(5),
+S                 max_elapsed:  Duration.minutes(5),
 S             },
 S         )
 S         |> Supervisor.spawn(fn -> serve(inbox))
@@ -2399,7 +2399,7 @@ S
 S /// Fire-and-forget: returns as soon as the message is queued.
 S pub fn increment(counter: Counter, n: Int) -> Unit
 S     case Sender.send(counter.inbox.sender, Request.Increment(n))
-S         Ok(_) -> Unit
+S         Ok(_)  -> Unit
 S         Err(_) -> Unit
 S     end
 S end
@@ -2415,13 +2415,13 @@ S     _ = Sender.send(counter.inbox.sender, Request.Get{reply:})
 S
 S     case Receiver.receive(reply.receiver)
 S         Some(v) -> v
-S         None -> 0
+S         None    -> 0
 S     end
 S end
 S
 S pub fn explode(counter: Counter) -> Unit
 S     case Sender.send(counter.inbox.sender, Request.Explode)
-S         Ok(_) -> Unit
+S         Ok(_)  -> Unit
 S         Err(_) -> Unit
 S     end
 S end
@@ -3720,7 +3720,7 @@ T
 C internal/irbuild/testdata/dbg_shapes.nomi@337ccc71dcb1193c
 E 0
 N 0
-H 0ba918dc13538f69d62e1f61846f3e5cd2d47e996cadf9b5fbae5e8e9185e948
+H 3fd34d39bba249841538407c2c9456675035bbff75cc770c742ce1c9dff0f575
 T dbg line 47: 41 + 1 = 42
 T a=42
 T dbg line 51: r = Rev{zeta: 1, alpha: 2}
@@ -3736,7 +3736,7 @@ T   ]
 T   = [100000001, 100000002, 100000003, 100000004, 100000005, 100000006, 100000007, 100000008, 100000009, 100000010]
 T dbg line 73:
 T   Rev{
-T       zeta: 100000001,
+T       zeta:  100000001,
 T       alpha: 100000002,
 T   }
 T   = Rev{zeta: 100000001, alpha: 100000002}
@@ -6033,7 +6033,7 @@ T
 C internal/irbuild/testdata/pipe_stage_keyword_report.nomi@cba0bad2e40cb300
 E 1
 N 0
-H 47aeb356a470f6869f400613be5c515d22f1e240eda25ddbf5b8c9c1b1b6d0fa
+H 1c0f99fe73af02c91e9177b1a3a2e2caed9be8d478696cfaf34438225f696c95
 T FAIL <dir>/pipe_stage_keyword_report.nomi :: a keyword-prefixed if stage reports three pipeline rows
 T   line 48: assertion failed
 T     assert flag
@@ -6056,7 +6056,7 @@ T     defined as:
 T       Some(3)
 T       |> case
 T           Some(_) -> False
-T           None -> True
+T           None    -> True
 T       end
 T     pipeline values:
 T       Some(3)
@@ -6064,7 +6064,7 @@ T         = Some(3)
 T       Some(3)
 T       |> case
 T           Some(_) -> False
-T           None -> True
+T           None    -> True
 T       end
 T         = False
 T FAIL <dir>/pipe_stage_keyword_report.nomi :: a call stage before a keyword stage reports cumulative prefixes
@@ -6092,26 +6092,26 @@ T FAIL <dir>/pipe_stage_keyword_report.nomi :: a piped case scrutinee contribute
 T   line 72: assertion failed
 T     assert (wrap(3) |> case
 T         Some(n) -> n
-T         None -> 0
+T         None    -> 0
 T     end) == 99
 T     values:
 T       (wrap(3) |> case
 T           Some(n) -> n
-T           None -> 0
+T           None    -> 0
 T       end)
 T         = 3
 T FAIL <dir>/pipe_stage_keyword_report.nomi :: a directly written case scrutinee does contribute one
 T   line 79: assertion failed
 T     assert (case wrap(3)
 T         Some(n) -> n
-T         None -> 0
+T         None    -> 0
 T     end) == 99
 T     values:
 T       wrap(3)
 T         = Some(3)
 T       (case wrap(3)
 T           Some(n) -> n
-T           None -> 0
+T           None    -> 0
 T       end)
 T         = 3
 T test result: FAILED. 0 passed, 5 failed

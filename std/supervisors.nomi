@@ -185,15 +185,15 @@ end
 /// ```nomi
 /// struct Config
 ///     context: Context
-///     audit: Supervisor
-///     notify: Supervisor
+///     audit:   Supervisor
+///     notify:  Supervisor
 /// end
 ///
 /// fn boot() -> Result<Config, String>
 ///     Ok(Config{
 ///         context: Context.root(),
-///         audit: Supervisor.new(shutdown_timeout: Duration.seconds(30), max_running: 4),
-///         notify: Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 50),
+///         audit:   Supervisor.new(shutdown_timeout: Duration.seconds(30), max_running: 4),
+///         notify:  Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 50),
 ///     })
 /// end
 /// ```
@@ -247,11 +247,11 @@ impl Supervisor
     /// not reach is a compile error, so the set of supervisors is still
     /// fixed by the time the program runs.
     pub fn new(
-        max_running: Int,
+        max_running:      Int,
         shutdown_timeout: Duration = Duration.seconds(5),
-        restart: Restart = .Temporary,
-        backoff: Backoff = .Exponential{},
-        on_give_up: GiveUp = .Report,
+        restart:          Restart = .Temporary,
+        backoff:          Backoff = .Exponential{},
+        on_give_up:       GiveUp = .Report,
     ) -> Supervisor
         Supervisor.new_exact(max_running, shutdown_timeout, restart, backoff, on_give_up)
     end
@@ -274,11 +274,11 @@ impl Supervisor
     // with a short argument list, and a builder filling from it would agree with
     // a second encoding by luck.
     host fn new_exact(
-        max_running: Int,
+        max_running:      Int,
         shutdown_timeout: Duration,
-        restart: Restart,
-        backoff: Backoff,
-        on_give_up: GiveUp,
+        restart:          Restart,
+        backoff:          Backoff,
+        on_give_up:       GiveUp,
     ) -> Supervisor
 
     /// Put `body` under `supervisor`, and return immediately.
@@ -314,8 +314,8 @@ impl Supervisor
     /// source that is `Iter.is_infinite` traps before any task is spawned.
     pub host fn spawn_all<T>(
         supervisor: Supervisor,
-        source: Iter<T>,
-        f: (T) -> Unit,
+        source:     Iter<T>,
+        f:          (T) -> Unit,
     ) -> List<Task<Unit>>
 
     /// Block until every task outstanding under `supervisor` has finished.
@@ -338,7 +338,7 @@ impl Supervisor
     ///
     /// ```nomi
     /// case Supervisor.flush(Config.notify, Wait.UpTo(Duration.seconds(5)))
-    ///     FlushOutcome.Flushed -> report_sent()
+    ///     FlushOutcome.Flushed  -> report_sent()
     ///     FlushOutcome.TimedOut -> carry_on()
     /// end
     /// ```

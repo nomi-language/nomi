@@ -14,17 +14,17 @@ test "a list pattern names its distinct through the module"
 
     sum = case xs
         kinds.Items[a, b] -> a + b
-        _ -> 0
+        _                 -> 0
     end
 
     first = case xs
         k2.Items[a, ..] -> a
-        _ -> 0
+        _               -> 0
     end
 
     second = case xs
         Items[_, b] -> b
-        _ -> 0
+        _           -> 0
     end
 
     assert sum == 3
@@ -37,7 +37,7 @@ test "a map pattern names its distinct through the module"
 
     got = case m
         kinds.Kvs{"a" => v} -> v
-        _ -> 0
+        _                   -> 0
     end
 
     assert got == 4
@@ -48,12 +48,12 @@ test "a vector and a set pattern name their distinct through the module"
 
     ends = case p
         kinds.Path[a, .., z] -> a + z
-        _ -> 0
+        _                    -> 0
     end
 
     has = case kinds.Tags[5]
         kinds.Tags[5] -> True
-        _ -> False
+        _             -> False
     end
 
     assert ends == 4

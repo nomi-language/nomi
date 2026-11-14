@@ -70,7 +70,7 @@ function parseQty(text: string): number {
 ```nomi-run
 // FILE: cart.nomi
 struct Item
-    name: String
+    name:  String
     price: Int
     qty = 1
 end

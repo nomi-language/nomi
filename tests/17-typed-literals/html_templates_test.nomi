@@ -8,7 +8,7 @@ fn render(page: Html) -> String
 end
 
 struct Campaign
-    title: String
+    title:  String
     raised: Int
 end
 

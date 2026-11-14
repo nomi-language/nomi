@@ -405,7 +405,7 @@ import std::io
 
 struct User
     name: String
-    age: Int
+    age:  Int
 end
 
 impl Display for User
@@ -478,7 +478,7 @@ interface Ranked<T>
     fn prefer<K>(_value: self, lhs: K, rhs: K) -> Bool where K: Comparable
         case Comparable.compare(lhs, rhs)
             .Less -> False
-            _ -> True
+            _     -> True
         end
     end
 end
@@ -670,7 +670,7 @@ with [`Iter.sort_by`](/reference/iter/#itersort_by) and the field to sort on:
 ```nomi-run
 struct User
     name: String
-    age: Int
+    age:  Int
 end
 
 fn main()

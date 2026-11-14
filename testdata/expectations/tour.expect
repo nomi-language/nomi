@@ -2643,7 +2643,7 @@ T
 C pipes.md:L275
 E 0
 N 0
-H b13827d838c02b6831366e525c6c58aaeeea74a5ab66ca9abd9d5c89b517232d
+H 7c33b4e970af7154df6283bc7e768bb51091715dcf58bee63290c6396244bd9c
 T dbg line 8:
 T   "Ada"
 T   |> if String.contains("A") then
@@ -2656,7 +2656,7 @@ T dbg line 15:
 T   Some("Ada")
 T   |> case
 T       Some(name) -> "named ${name}"
-T       None -> "missing"
+T       None       -> "missing"
 T   end
 T   = "named Ada"
 T

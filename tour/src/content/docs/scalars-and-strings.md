@@ -26,7 +26,7 @@ fn main()
     dbg True and not False
     dbg Int.pow(2, 100)
     dbg 0b1011 >>> 1 &&& 1 // the second-lowest bit
-    dbg 0b0011 ||| 0b0100 // set a bit
+    dbg 0b0011 ||| 0b0100  // set a bit
 end
 ```
 <!-- expect
@@ -271,7 +271,7 @@ fn kind(cp: Codepoint) -> String
     case cp
         ',' -> "comma"
         ' ' -> "space"
-        _ -> Codepoint.to_string(cp)
+        _   -> Codepoint.to_string(cp)
     end
 end
 
@@ -371,7 +371,7 @@ fn main()
     prefix = Bytes.from_list([0x67, 0x6F, 0x3A])
 
     case Bytes.to_string(prefix + raw)
-        Ok(text) -> io.print(text)
+        Ok(text)    -> io.print(text)
         Err(reason) -> io.print(reason)
     end
 end

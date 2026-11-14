@@ -11,8 +11,8 @@ end
 
 /// A compiler diagnostic with 1-based source coordinates.
 pub struct Diagnostic
-    line: Int
-    col: Int
+    line:    Int
+    col:     Int
     message: String
 end
 
@@ -35,8 +35,8 @@ end
 /// depend on package metadata, such as `entry_points`, use it.
 pub struct Project
     entry_point: String
-    files: Map<String, String>
-    manifest: Maybe<String> = None
+    files:       Map<String, String>
+    manifest:    Maybe<String> = None
 end
 
 /// Options for running a `.nomi` file under the current test project root.
@@ -96,7 +96,7 @@ pub host fn check(source: String) -> List<Diagnostic>
 //!     """
 //! )
 //!     Ok(out) -> assert String.contains(out, "41 + 1 = 42")
-//!     Err(e) -> assert String.contains(e, "unreachable: the program above runs")
+//!     Err(e)  -> assert String.contains(e, "unreachable: the program above runs")
 //! end
 //
 pub host fn run(source: String) -> Result<String, String>

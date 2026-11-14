@@ -45,7 +45,7 @@ impl Ordering
     pub fn chain(first: Ordering, next: Ordering) -> Ordering
         case first
             .Equal -> next
-            _ -> first
+            _      -> first
         end
     end
 end
@@ -135,7 +135,7 @@ pub interface Comparable
     open fn min(a: self, b: self) -> self
         case compare(b, a)
             .Less -> b
-            _ -> a
+            _     -> a
         end
     end
 
@@ -144,7 +144,7 @@ pub interface Comparable
     open fn max(a: self, b: self) -> self
         case compare(b, a)
             .Greater -> b
-            _ -> a
+            _        -> a
         end
     end
 

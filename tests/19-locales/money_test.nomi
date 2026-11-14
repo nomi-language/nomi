@@ -125,43 +125,43 @@ test "an amount rounds to its currency's minor digits"
     eur = Currency"EUR"
 
     assert Money.round(Money{amount: 53.90875d, currency: eur}) == Money{
-        amount: 53.91d,
+        amount:   53.91d,
         currency: eur,
     }
 
     // Half to even by default, as a bank rounds.
     assert Money.round(Money{amount: 0.125d, currency: eur}) == Money{
-        amount: 0.12d,
+        amount:   0.12d,
         currency: eur,
     }
 
     assert Money.round(Money{amount: 0.135d, currency: eur}) == Money{
-        amount: 0.14d,
+        amount:   0.14d,
         currency: eur,
     }
 
     assert Money.round(Money{amount: 0.125d, currency: eur}, mode: .HalfUp) == Money{
-        amount: 0.13d,
+        amount:   0.13d,
         currency: eur,
     }
 
     assert Money.round(Money{amount: 0.121d, currency: eur}, mode: .Up) == Money{
-        amount: 0.13d,
+        amount:   0.13d,
         currency: eur,
     }
 
     assert Money.round(Money{amount: 0.129d, currency: eur}, mode: .Down) == Money{
-        amount: 0.12d,
+        amount:   0.12d,
         currency: eur,
     }
 
     assert Money.round(Money{amount: 1234.5d, currency: Currency"JPY"}) == Money{
-        amount: 1234d,
+        amount:   1234d,
         currency: Currency"JPY",
     }
 
     assert Money.round(Money{amount: 0.123456789d, currency: Currency"BTC:8"}) == Money{
-        amount: 0.12345679d,
+        amount:   0.12345679d,
         currency: Currency"BTC:8",
     }
 end

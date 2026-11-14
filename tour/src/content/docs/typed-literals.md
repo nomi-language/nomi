@@ -43,7 +43,7 @@ impl Literal for Html
         fragments
         |> Iter.map(fn frag ->
             case frag
-                .Static(s) -> s
+                .Static(s)  -> s
                 .Dynamic(v) -> escape(v)
             end
         end)
@@ -117,7 +117,7 @@ impl Literal for Box
             fragments
             |> Iter.map(fn frag ->
                 case frag
-                    .Static(s) -> s
+                    .Static(s)  -> s
                     .Dynamic(v) -> v
                 end
             end)

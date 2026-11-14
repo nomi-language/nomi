@@ -83,7 +83,7 @@ enum Size
 end
 
 struct Coffee
-    size: Size
+    size:  Size
     shots: Int = 1
 end
 
@@ -106,7 +106,7 @@ fn parse_size(text: String) -> Result<Size, String>
     case text
         "small" -> Ok(.Small)
         "large" -> Ok(.Large)
-        _ -> Err("unknown size: ${text}")
+        _       -> Err("unknown size: ${text}")
     end
 end
 

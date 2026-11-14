@@ -42,7 +42,7 @@ end
 //
 pub opaque struct Uuid
     high: Int
-    low: Int
+    low:  Int
 end
 
 derive Equatable for Uuid
@@ -170,13 +170,13 @@ impl Parse<Error> for Uuid
 
             case failure
                 Some(_) -> acc
-                None -> read_char(high, low, index, cp)
+                None    -> read_char(high, low, index, cp)
             end
         end)
 
         case failure
             Some(e) -> Err(e)
-            None -> Ok(Uuid{high:, low:})
+            None    -> Ok(Uuid{high:, low:})
         end
     end
 end
@@ -189,7 +189,7 @@ impl Comparable for Uuid
     fn compare(a: Uuid, b: Uuid) -> Ordering
         case Int.compare(unsigned_key(a.high), unsigned_key(b.high))
             Ordering.Equal -> Int.compare(unsigned_key(a.low), unsigned_key(b.low))
-            order -> order
+            order          -> order
         end
     end
 end
@@ -202,7 +202,7 @@ impl Literal for Uuid
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Uuid, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -338,7 +338,7 @@ fn read_half(data: Bytes, start: Int) -> Int
     Iter.reduce(start..start + 8, 0, fn acc, i ->
         byte = case Bytes.get(data, i)
             Some(b) -> Byte.to_int(b)
-            None -> 0
+            None    -> 0
         end
 
         Int.wrapping_mul(acc, 256) ||| byte

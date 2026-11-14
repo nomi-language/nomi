@@ -281,7 +281,7 @@ fn main()
     dbg Int.parse_in(" 3 ", Locale"en-US", lenient: True)
 
     case Int.parse_in("2.5", Locale"en-US")
-        Ok(n) -> io.print("quantity ${n}")
+        Ok(n)  -> io.print("quantity ${n}")
         Err(e) -> io.print("not a quantity: ${e}")
     end
 end
@@ -433,7 +433,7 @@ struct App
 end
 
 struct Request
-    path: String
+    path:   String
     accept: List<Locale>
 end
 

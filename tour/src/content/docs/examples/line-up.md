@@ -25,10 +25,10 @@ end
 fn suffix(number: Int) -> String
     case (number % 100, number % 10)
         (11 or 12 or 13, _) -> "th"
-        (_, 1) -> "st"
-        (_, 2) -> "nd"
-        (_, 3) -> "rd"
-        _ -> "th"
+        (_, 1)              -> "st"
+        (_, 2)              -> "nd"
+        (_, 3)              -> "rd"
+        _                   -> "th"
     end
 end
 
@@ -82,10 +82,10 @@ test "format"
             91,
             "91st",
         ),
-        ("format exceptional ordinal numeral 100", "John", 100, "100th"),
-        ("format exceptional ordinal numeral 101", "Zeinab", 101, "101st"),
-        ("format non-exceptional ordinal numeral 112", "Knud", 112, "112th"),
-        ("format exceptional ordinal numeral 123", "Yma", 123, "123rd"),
+        ("format exceptional ordinal numeral 100",     "John",   100, "100th"),
+        ("format exceptional ordinal numeral 101",     "Zeinab", 101, "101st"),
+        ("format non-exceptional ordinal numeral 112", "Knud",   112, "112th"),
+        ("format exceptional ordinal numeral 123",     "Yma",    123, "123rd"),
         (
             "format large number 972 ending in nd even though it is a multiple of 12",
             "Elias",

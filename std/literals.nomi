@@ -36,7 +36,7 @@
 //#     fn from_fragments(fragments: List<Fragment<String>>) -> Box
 //#         body = Iter.reduce(fragments, "", fn acc, frag ->
 //#             case frag
-//#                 .Static(s) -> acc + s
+//#                 .Static(s)  -> acc + s
 //#                 .Dynamic(v) -> acc + v
 //#             end
 //#         end)
@@ -150,8 +150,8 @@ end
 //
 pub struct LiteralError
     fragment: Int
-    offset: Int
-    message: String
+    offset:   Int
+    message:  String
 end
 
 derive Equatable for LiteralError

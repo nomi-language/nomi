@@ -24,7 +24,7 @@ enum Tree
 end
 
 struct Storage
-    count: Int
+    count:  Int
     random: Random
 end
 

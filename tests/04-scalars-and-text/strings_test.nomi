@@ -159,7 +159,7 @@ end
 
 struct Rule<C>
     name: String
-    re: Regex<C>
+    re:   Regex<C>
 end
 
 test "a typed regex passes through a generic function"
@@ -186,8 +186,8 @@ test "captures_all gives the groups of every match, left to right"
 
     assert "ab b" |> String.captures_all(Regex"(a)|(b)") == [
         (Some("a"), None),
-        (None, Some("b")),
-        (None, Some("b")),
+        (None,      Some("b")),
+        (None,      Some("b")),
     ]
 
     assert String.captures_all("none", Regex`(\d)`) == []

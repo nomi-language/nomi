@@ -404,7 +404,7 @@ impl Iter<T>
         reduce(source, None, fn _acc, item ->
             case f(item)
                 Some(found) -> break Some(found)
-                None -> None
+                None        -> None
             end
         end)
     end
@@ -419,7 +419,7 @@ impl Iter<T>
     //! fn add_digit(total: Int, text: String) -> Result<Int, String>
     //!     case String.to_int(text)
     //!         Some(n) -> Ok(total + n)
-    //!         None -> Err("not a number: ${text}")
+    //!         None    -> Err("not a number: ${text}")
     //!     end
     //! end
     //!
@@ -450,7 +450,7 @@ impl Iter<T>
                 Ok(value) ->
                     case f(value, item)
                         Err(e) -> break Err(e)
-                        next -> next
+                        next   -> next
                     end
 
                 Err(_) ->
@@ -497,11 +497,11 @@ impl Iter<T>
     //! assert Iter.sort([3, 1, 2], Direction.Descending) == [3, 2, 1]
     //
     pub fn sort<T>(
-        source: Iter<T>,
+        source:    Iter<T>,
         direction: Direction = Direction.Ascending,
     ) -> List<T> where T: Comparable
         case direction
-            .Ascending -> sort_with(source, &Comparable.compare(&1, &2))
+            .Ascending  -> sort_with(source, &Comparable.compare(&1, &2))
             .Descending -> sort_with(source, fn a, b -> Comparable.compare(b, a))
         end
     end
@@ -516,12 +516,12 @@ impl Iter<T>
     //! assert Iter.sort_by([1, 2, 3], Direction.Descending, fn n -> n) == [3, 2, 1]
     //
     pub fn sort_by<T, K>(
-        source: Iter<T>,
+        source:    Iter<T>,
         direction: Direction = Direction.Ascending,
-        key: (T) -> K,
+        key:       (T) -> K,
     ) -> List<T> where K: Comparable
         case direction
-            .Ascending -> sort_with(source, fn a, b -> Comparable.compare(key(a), key(b)))
+            .Ascending  -> sort_with(source, fn a, b -> Comparable.compare(key(a), key(b)))
             .Descending -> sort_with(source, fn a, b -> Comparable.compare(key(b), key(a)))
         end
     end
@@ -1165,7 +1165,7 @@ impl Iter<T>
     pub fn count<T>(source: Iter<T>) -> Int
         case Iter.known_count(source)
             Some(n) -> n
-            None -> reduce(source, 0, fn acc, _item -> acc + 1)
+            None    -> reduce(source, 0, fn acc, _item -> acc + 1)
         end
     end
 
@@ -1195,7 +1195,7 @@ impl Iter<T>
         reduce(source, None, fn least: Maybe<T>, item ->
             case least
                 Some(m) -> if item < m then Some(item) else least
-                None -> Some(item)
+                None    -> Some(item)
             end
         end)
     end
@@ -1211,7 +1211,7 @@ impl Iter<T>
         reduce(source, None, fn greatest: Maybe<T>, item ->
             case greatest
                 Some(m) -> if item > m then Some(item) else greatest
-                None -> Some(item)
+                None    -> Some(item)
             end
         end)
     end
@@ -1229,7 +1229,7 @@ impl Iter<T>
 
             case acc
                 Some((_, least)) -> if k < least then Some((item, k)) else acc
-                None -> Some((item, k))
+                None             -> Some((item, k))
             end
         end)
 
@@ -1249,7 +1249,7 @@ impl Iter<T>
 
             case acc
                 Some((_, greatest)) -> if k > greatest then Some((item, k)) else acc
-                None -> Some((item, k))
+                None                -> Some((item, k))
             end
         end)
 
@@ -1332,7 +1332,7 @@ impl Iter<T>
     //
     pub fn product_by<T, N>(
         source: Iter<T>,
-        key: (T) -> N,
+        key:    (T) -> N,
     ) -> N where N: Multiply<N, N> and Productable
         reduce(source, N.empty_product(), fn product, x -> product * key(x))
     end
@@ -1438,7 +1438,7 @@ host fn chunks_each<T>(source: Iter<T>, size: Int, yield: (List<T>) -> Bool) -> 
 host fn chunk_by_each<T, K>(
     source: Iter<T>,
     key_fn: (T) -> K,
-    yield: (List<T>) -> Bool,
+    yield:  (List<T>) -> Bool,
 ) -> Bool where K: Equatable
 
 // Each ordering of `left`, as `permutations` yields them: each element in

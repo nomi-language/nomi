@@ -37,11 +37,11 @@ pub fn meetup(year: Int, month: Int, week: Week, weekday: Weekday) -> Date
     last = Iter.last(days)!
 
     case week
-        .First -> first
+        .First  -> first
         .Second -> second
-        .Third -> third
+        .Third  -> third
         .Fourth -> fourth
-        .Last -> last
+        .Last   -> last
         .Teenth -> teenth(days)
     end
 end
@@ -687,8 +687,8 @@ test "meetup"
             .Sunday,
             Date"2013-04-28",
         ),
-        ("last Monday in a month with four Mondays", 2013, 3, .Last, .Monday, Date"2013-03-25"),
-        ("last Monday in a month with five Mondays", 2013, 4, .Last, .Monday, Date"2013-04-29"),
+        ("last Monday in a month with four Mondays",   2013, 3, .Last, .Monday,  Date"2013-03-25"),
+        ("last Monday in a month with five Mondays",   2013, 4, .Last, .Monday,  Date"2013-04-29"),
         ("last Tuesday in a month with four Tuesdays", 2013, 5, .Last, .Tuesday, Date"2013-05-28"),
         (
             "last Tuesday in another month with four Tuesdays",

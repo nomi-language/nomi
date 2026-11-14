@@ -103,42 +103,42 @@ impl JsonValue
     fn is_boolean(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_true or literal.is_false
-            _ -> False
+            _                 -> False
         end
     end
 
     fn is_true(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_true
-            _ -> False
+            _                 -> False
         end
     end
 
     fn is_false(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_false
-            _ -> False
+            _                 -> False
         end
     end
 
     fn is_null(value: JsonValue) -> Bool
         case value
             .Literal(literal) -> literal.is_null
-            _ -> False
+            _                 -> False
         end
     end
 
     fn as_object(value: JsonValue) -> Maybe<JsonObject>
         case value
             .Object(object) -> Some(object)
-            _ -> None
+            _               -> None
         end
     end
 
     fn as_array(value: JsonValue) -> Maybe<JsonArray>
         case value
             .Array(array) -> Some(array)
-            _ -> None
+            _             -> None
         end
     end
 end
@@ -162,9 +162,9 @@ impl JsonArray
 end
 
 struct JsonLiteral
-    value: String
-    is_null: Bool
-    is_true: Bool
+    value:    String
+    is_null:  Bool
+    is_true:  Bool
     is_false: Bool
 end
 
@@ -172,15 +172,15 @@ impl JsonLiteral
     fn new(value: String) -> JsonLiteral
         JsonLiteral{
             value:,
-            is_null: value == "null",
-            is_true: value == "true",
+            is_null:  value == "null",
+            is_true:  value == "true",
             is_false: value == "false",
         }
     end
 end
 
-once null_literal = JsonLiteral.new("null")
-once true_literal = JsonLiteral.new("true")
+once null_literal  = JsonLiteral.new("null")
+once true_literal  = JsonLiteral.new("true")
 once false_literal = JsonLiteral.new("false")
 
 struct JsonNumber
@@ -192,16 +192,16 @@ struct JsonString
 end
 
 struct JsonObject
-    names: Vector<String> = []
+    names:  Vector<String> = []
     values: Vector<JsonValue> = []
-    table: HashIndexTable = HashIndexTable.new()
+    table:  HashIndexTable = HashIndexTable.new()
 end
 
 impl JsonObject
     fn add(object: JsonObject, name: String, value: JsonValue) -> JsonObject
         JsonObject{
-            table: HashIndexTable.add(object.table, name, Vector.length(object.names)),
-            names: Vector.push(object.names, name),
+            table:  HashIndexTable.add(object.table, name, Vector.length(object.names)),
+            names:  Vector.push(object.names, name),
             values: Vector.push(object.values, value),
         }
     end
@@ -237,19 +237,19 @@ end
 
 struct ParseException
     message: String
-    offset: Int
-    line: Int
-    column: Int
+    offset:  Int
+    line:    Int
+    column:  Int
 end
 
 struct Parser
-    input: String
-    length: Int
-    index: Int = -1
-    line: Int = 1
-    capture_start: Int = -1
-    column: Int = 0
-    current: Maybe<String> = None
+    input:          String
+    length:         Int
+    index:          Int = -1
+    line:           Int = 1
+    capture_start:  Int = -1
+    column:         Int = 0
+    current:        Maybe<String> = None
     capture_buffer: String = ""
 end
 
@@ -565,9 +565,9 @@ impl Parser
     fn error(p: Parser, message: String) -> ParseException
         ParseException{
             message: "${message} at ${p.line}:${p.column - 1}",
-            offset: p.index,
-            line: p.line,
-            column: p.column - 1,
+            offset:  p.index,
+            line:    p.line,
+            column:  p.column - 1,
         }
     end
 

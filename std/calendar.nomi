@@ -327,10 +327,10 @@ impl Display for Error
     fn to_string(e: Error) -> String
         case e
             Error.InvalidFormat(s) -> "invalid format: " + s
-            Error.InvalidValue(s) -> "invalid value: " + s
-            Error.UnknownZone(s) -> "unknown zone: " + s
-            Error.Nonexistent(s) -> "nonexistent local time: " + s
-            Error.Ambiguous(s) -> "ambiguous local time: " + s
+            Error.InvalidValue(s)  -> "invalid value: " + s
+            Error.UnknownZone(s)   -> "unknown zone: " + s
+            Error.Nonexistent(s)   -> "nonexistent local time: " + s
+            Error.Ambiguous(s)     -> "ambiguous local time: " + s
         end
     end
 end
@@ -460,9 +460,9 @@ end
 //! assert Display.to_string(Date"2026-05-04") == "2026-05-04"
 //
 pub opaque struct Date
-    year: Int
+    year:  Int
     month: Int
-    day: Int
+    day:   Int
 end
 
 impl Date
@@ -610,9 +610,9 @@ impl Date
     //!     == Err(Error.InvalidValue("month 2 of 2026 has no day 31"))
     //
     pub fn parse_in(
-        text: String,
-        locale: Locale,
-        style: DateStyle = DateStyle.Short,
+        text:    String,
+        locale:  Locale,
+        style:   DateStyle = DateStyle.Short,
         lenient: Bool = False,
     ) -> Result<Date, Error>
         attempt = date_parse_style(text, locale, "${DateStyle.name(style)}/-", lenient)
@@ -666,7 +666,7 @@ impl Literal for Date
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Date, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -767,9 +767,9 @@ end
 /// or the `Time"…"` typed literal. Components reachable via
 /// `hour`/`minute`/`second`/`nanosecond` (or the `TimeParts` interface).
 pub opaque struct Time
-    hour: Int
-    minute: Int
-    second: Int
+    hour:       Int
+    minute:     Int
+    second:     Int
     nanosecond: Int
 end
 
@@ -850,9 +850,9 @@ impl Time
     //! assert Time.parse_in("21:30", Locale"de") == Ok(Time"21:30:00")
     //
     pub fn parse_in(
-        text: String,
-        locale: Locale,
-        style: TimeStyle = TimeStyle.Short,
+        text:    String,
+        locale:  Locale,
+        style:   TimeStyle = TimeStyle.Short,
         lenient: Bool = False,
     ) -> Result<Time, Error>
         attempt = time_parse_style(text, locale, "-/${TimeStyle.name(style)}", lenient)
@@ -908,7 +908,7 @@ impl Literal for Time
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Time, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -976,12 +976,12 @@ end
 /// a wall reading (calendar templates, schedule patterns, dates with a
 /// "local time of day" that will be resolved into a zone later).
 pub opaque struct NaiveDateTime
-    year: Int
-    month: Int
-    day: Int
-    hour: Int
-    minute: Int
-    second: Int
+    year:       Int
+    month:      Int
+    day:        Int
+    hour:       Int
+    minute:     Int
+    second:     Int
     nanosecond: Int
 end
 
@@ -994,10 +994,10 @@ impl NaiveDateTime
     //! assert NaiveDateTime.format(dt, Locale"de", date: .Long) == "20. Oktober 2026, 09:30"
     //
     pub fn format(
-        dt: NaiveDateTime,
+        dt:     NaiveDateTime,
         locale: Locale,
-        date: DateStyle = DateStyle.Medium,
-        time: TimeStyle = TimeStyle.Short,
+        date:   DateStyle = DateStyle.Medium,
+        time:   TimeStyle = TimeStyle.Short,
     ) -> String
         civil_format_style(
             locale,
@@ -1053,12 +1053,12 @@ impl NaiveDateTime
     //
     pub fn of(d: Date, t: Time) -> NaiveDateTime
         NaiveDateTime{
-            year: Date.year(d),
-            month: Date.month(d),
-            day: Date.day(d),
-            hour: Time.hour(t),
-            minute: Time.minute(t),
-            second: Time.second(t),
+            year:       Date.year(d),
+            month:      Date.month(d),
+            day:        Date.day(d),
+            hour:       Time.hour(t),
+            minute:     Time.minute(t),
+            second:     Time.second(t),
             nanosecond: Time.nanosecond(t),
         }
     end
@@ -1068,12 +1068,12 @@ impl NaiveDateTime
     //
     pub fn at_midnight(d: Date) -> NaiveDateTime
         NaiveDateTime{
-            year: Date.year(d),
-            month: Date.month(d),
-            day: Date.day(d),
-            hour: 0,
-            minute: 0,
-            second: 0,
+            year:       Date.year(d),
+            month:      Date.month(d),
+            day:        Date.day(d),
+            hour:       0,
+            minute:     0,
+            second:     0,
             nanosecond: 0,
         }
     end
@@ -1094,12 +1094,12 @@ impl NaiveDateTime
     //! assert Err(Error.InvalidValue(_msg)) = NaiveDateTime.new(2026, 2, 30, 12, 0)
     //
     pub fn new(
-        year: Int,
-        month: Int,
-        day: Int,
-        hour: Int,
-        minute: Int,
-        second: Int = 0,
+        year:       Int,
+        month:      Int,
+        day:        Int,
+        hour:       Int,
+        minute:     Int,
+        second:     Int = 0,
         nanosecond: Int = 0,
     ) -> Result<NaiveDateTime, Error>
         NaiveDateTime.new_exact(year, month, day, hour, minute, second, nanosecond)
@@ -1114,12 +1114,12 @@ impl NaiveDateTime
     //
     // `DateTime.in_zone` over `in_zone_resolve` below is this shape already.
     fn new_exact(
-        year: Int,
-        month: Int,
-        day: Int,
-        hour: Int,
-        minute: Int,
-        second: Int,
+        year:       Int,
+        month:      Int,
+        day:        Int,
+        hour:       Int,
+        minute:     Int,
+        second:     Int,
         nanosecond: Int,
     ) -> Result<NaiveDateTime, Error>
         attempt = naive_new_exact_raw(year, month, day, hour, minute, second, nanosecond)
@@ -1213,7 +1213,7 @@ impl Literal for NaiveDateTime
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<NaiveDateTime, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -1437,7 +1437,7 @@ end
 /// offset)`, `OffsetDateTime.from_instant(instant, offset)`,
 /// `OffsetDateTime.parse`, or the `OffsetDateTime"…"` typed literal.
 pub opaque struct OffsetDateTime
-    instant_nanos: Int
+    instant_nanos:  Int
     offset_seconds: Int
 end
 
@@ -1507,7 +1507,7 @@ impl Literal for OffsetDateTime
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<OffsetDateTime, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -1567,7 +1567,7 @@ impl Add<Duration, OffsetDateTime> for OffsetDateTime
     /// Add an exact `Duration`.
     fn add(lhs: OffsetDateTime, rhs: Duration) -> OffsetDateTime
         OffsetDateTime{
-            instant_nanos: lhs.instant_nanos + Duration.as_nanos(rhs),
+            instant_nanos:  lhs.instant_nanos + Duration.as_nanos(rhs),
             offset_seconds: lhs.offset_seconds,
         }
     end
@@ -1834,7 +1834,7 @@ end
 //
 pub opaque struct DateTime
     instant_nanos: Int
-    zone: String
+    zone:          String
 end
 
 impl DateTime
@@ -1849,10 +1849,10 @@ impl DateTime
     //!     == "Tuesday, October 20, 2026, 9:30:00\u{202f}AM GMT+2"
     //
     pub fn format(
-        dt: DateTime,
+        dt:     DateTime,
         locale: Locale,
-        date: DateStyle = DateStyle.Medium,
-        time: TimeStyle = TimeStyle.Short,
+        date:   DateStyle = DateStyle.Medium,
+        time:   TimeStyle = TimeStyle.Short,
     ) -> String
         civil_format_style(
             locale,
@@ -1908,7 +1908,7 @@ impl DateTime
     //! )
     //
     pub fn in_zone(
-        dt: NaiveDateTime,
+        dt:   NaiveDateTime,
         zone: String,
         mode: Disambiguation = Disambiguation.Compatible,
     ) -> Result<DateTime, Error>
@@ -1916,15 +1916,15 @@ impl DateTime
     end
 
     fn in_zone_resolve(
-        dt: NaiveDateTime,
+        dt:   NaiveDateTime,
         zone: String,
         mode: Disambiguation,
     ) -> Result<DateTime, Error>
         mode_tag = case mode
             Disambiguation.Compatible -> 1
-            Disambiguation.Earlier -> 2
-            Disambiguation.Later -> 3
-            Disambiguation.Reject -> 4
+            Disambiguation.Earlier    -> 2
+            Disambiguation.Later      -> 3
+            Disambiguation.Reject     -> 4
         end
 
         attempt = zoned_in_zone_raw(dt, zone, mode_tag)
@@ -2027,7 +2027,7 @@ impl Literal for DateTime
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<DateTime, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -2086,7 +2086,7 @@ impl Add<Duration, DateTime> for DateTime
     fn add(lhs: DateTime, rhs: Duration) -> DateTime
         DateTime{
             instant_nanos: lhs.instant_nanos + Duration.as_nanos(rhs),
-            zone: lhs.zone,
+            zone:          lhs.zone,
         }
     end
 end
@@ -2280,13 +2280,13 @@ derive Hashable for Weekday
 impl Display for Weekday
     fn to_string(day: Weekday) -> String
         case day
-            Weekday.Monday -> "Monday"
-            Weekday.Tuesday -> "Tuesday"
+            Weekday.Monday    -> "Monday"
+            Weekday.Tuesday   -> "Tuesday"
             Weekday.Wednesday -> "Wednesday"
-            Weekday.Thursday -> "Thursday"
-            Weekday.Friday -> "Friday"
-            Weekday.Saturday -> "Saturday"
-            Weekday.Sunday -> "Sunday"
+            Weekday.Thursday  -> "Thursday"
+            Weekday.Friday    -> "Friday"
+            Weekday.Saturday  -> "Saturday"
+            Weekday.Sunday    -> "Sunday"
         end
     end
 end
@@ -2307,10 +2307,10 @@ impl DateStyle
     // CLDR's name for the style.
     fn name(style: DateStyle) -> String
         case style
-            DateStyle.Full -> "full"
-            DateStyle.Long -> "long"
+            DateStyle.Full   -> "full"
+            DateStyle.Long   -> "long"
             DateStyle.Medium -> "medium"
-            DateStyle.Short -> "short"
+            DateStyle.Short  -> "short"
         end
     end
 end
@@ -2331,10 +2331,10 @@ impl TimeStyle
     // CLDR's name for the style.
     fn name(style: TimeStyle) -> String
         case style
-            TimeStyle.Full -> "full"
-            TimeStyle.Long -> "long"
+            TimeStyle.Full   -> "full"
+            TimeStyle.Long   -> "long"
             TimeStyle.Medium -> "medium"
-            TimeStyle.Short -> "short"
+            TimeStyle.Short  -> "short"
         end
     end
 end
@@ -2369,20 +2369,20 @@ impl TimeUnit
     //! assert TimeUnit.format_relative(5, Locale"pl", TimeUnit.Week) == "za 5 tygodni"
     //
     pub fn format_relative(
-        count: Int,
-        locale: Locale,
-        unit: TimeUnit,
+        count:   Int,
+        locale:  Locale,
+        unit:    TimeUnit,
         numeric: Bool = False,
     ) -> String
         position = case unit
-            TimeUnit.Second -> 0
-            TimeUnit.Minute -> 1
-            TimeUnit.Hour -> 2
-            TimeUnit.Day -> 3
-            TimeUnit.Week -> 4
-            TimeUnit.Month -> 5
+            TimeUnit.Second  -> 0
+            TimeUnit.Minute  -> 1
+            TimeUnit.Hour    -> 2
+            TimeUnit.Day     -> 3
+            TimeUnit.Week    -> 4
+            TimeUnit.Month   -> 5
             TimeUnit.Quarter -> 6
-            TimeUnit.Year -> 7
+            TimeUnit.Year    -> 7
         end
 
         relative_format_raw(locale, count, position, numeric)
@@ -2419,7 +2419,7 @@ impl Literal for DateFields
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<DateFields, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -2462,7 +2462,7 @@ impl Literal for TimeFields
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<TimeFields, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -2503,7 +2503,7 @@ impl Literal for DateTimeFields
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<DateTimeFields, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -2549,7 +2549,7 @@ impl Literal for DatePattern
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<DatePattern, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -2592,7 +2592,7 @@ impl Literal for TimePattern
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<TimePattern, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -2634,7 +2634,7 @@ impl Literal for DateTimePattern
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<DateTimePattern, Error>
         body = Iter.reduce(fragments, "", fn acc, frag ->
             case frag
-                .Static(s) -> acc + s
+                .Static(s)  -> acc + s
                 .Dynamic(v) -> acc + v
             end
         end)
@@ -2700,36 +2700,36 @@ end
 /// declaration order. `reason` is that variant's payload. On failure `value`
 /// is untouched and never read, because `Date.of` branches on `kind` first.
 struct DateAttempt
-    value: Date
-    kind: Int
+    value:  Date
+    kind:   Int
     reason: String
 end
 
 /// One fallible `Time` construction as the Go half reports it.
 struct TimeAttempt
-    value: Time
-    kind: Int
+    value:  Time
+    kind:   Int
     reason: String
 end
 
 /// One fallible `NaiveDateTime` construction as the Go half reports it.
 struct NaiveAttempt
-    value: NaiveDateTime
-    kind: Int
+    value:  NaiveDateTime
+    kind:   Int
     reason: String
 end
 
 /// One fallible `OffsetDateTime` construction as the Go half reports it.
 struct OffsetAttempt
-    value: OffsetDateTime
-    kind: Int
+    value:  OffsetDateTime
+    kind:   Int
     reason: String
 end
 
 /// One fallible `DateTime` construction as the Go half reports it.
 struct ZonedAttempt
-    value: DateTime
-    kind: Int
+    value:  DateTime
+    kind:   Int
     reason: String
 end
 
@@ -2787,12 +2787,12 @@ host fn time_add_nanos(t: Time, nanos: Int) -> Time
 
 // --- NaiveDateTime ----------------------------------------------------------
 host fn naive_new_exact_raw(
-    year: Int,
-    month: Int,
-    day: Int,
-    hour: Int,
-    minute: Int,
-    second: Int,
+    year:       Int,
+    month:      Int,
+    day:        Int,
+    hour:       Int,
+    minute:     Int,
+    second:     Int,
     nanosecond: Int,
 ) -> NaiveAttempt
 

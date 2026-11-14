@@ -14,7 +14,7 @@ fn parse(text: String) -> Result<Int, ParseError>
     else
         case String.to_int(text)
             .Some(n) -> Ok(n)
-            .None -> Err(.NotANumber(text))
+            .None    -> Err(.NotANumber(text))
         end
     end
 end

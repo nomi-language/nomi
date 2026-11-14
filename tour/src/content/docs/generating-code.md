@@ -61,9 +61,9 @@ end
 
 fn ounces(size: Size) -> Int
     case size
-        Size.Small -> 8
+        Size.Small  -> 8
         Size.Medium -> 12
-        Size.Large -> 16
+        Size.Large  -> 16
     end
 end
 
@@ -123,7 +123,7 @@ end
 fn enum_of(number: Int, line: String) -> Result<String, String>
     (name, words) = case String.split(line, ":") |> Iter.to_list()
         [name, words] -> (String.trim(name), String.words(words))
-        _ -> return Err("enums.choices:${number}: write `Name: first second third`")
+        _             -> return Err("enums.choices:${number}: write `Name: first second third`")
     end
 
     if Some(word) = Iter.find(words, fn w -> not is_snake_case(w)) then

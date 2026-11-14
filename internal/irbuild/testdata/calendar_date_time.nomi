@@ -188,14 +188,14 @@ end
 // printed, and a fixture that cannot print a value cannot pin it.
 fn fault_text(r: Result<Date, Error>) -> String
     case r
-        Ok(d) -> "unexpectedly parsed: " + Date.to_string(d)
+        Ok(d)  -> "unexpectedly parsed: " + Date.to_string(d)
         Err(e) -> Display.to_string(e)
     end
 end
 
 fn time_fault_text(r: Result<Time, Error>) -> String
     case r
-        Ok(t) -> "unexpectedly parsed: " + Time.to_string(t)
+        Ok(t)  -> "unexpectedly parsed: " + Time.to_string(t)
         Err(e) -> Display.to_string(e)
     end
 end

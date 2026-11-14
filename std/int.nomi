@@ -264,7 +264,7 @@ impl Int
         case
             n < 0 -> -1
             n > 0 -> 1
-            _ -> 0
+            _     -> 0
         end
     end
 
@@ -385,8 +385,8 @@ impl Int
     //! assert Int.parse_in("1,000,000,000,000,000,000,000", Locale"en") == Ok(Int.pow(10, 21))
     //
     pub fn parse_in(
-        text: String,
-        locale: Locale,
+        text:    String,
+        locale:  Locale,
         lenient: Bool = False,
     ) -> Result<Int, NumberParseError>
         int_parse_in(text, locale, lenient)
@@ -580,9 +580,9 @@ end
 impl Comparable for Int
     fn compare(a: Int, b: Int) -> Ordering
         case
-            a < b -> Less
+            a < b  -> Less
             a == b -> Equal
-            _ -> Greater
+            _      -> Greater
         end
     end
 end

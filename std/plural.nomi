@@ -62,11 +62,11 @@ derive Hashable for PluralCategory
 impl Display for PluralCategory
     fn to_string(category: PluralCategory) -> String
         case category
-            PluralCategory.Zero -> "zero"
-            PluralCategory.One -> "one"
-            PluralCategory.Two -> "two"
-            PluralCategory.Few -> "few"
-            PluralCategory.Many -> "many"
+            PluralCategory.Zero  -> "zero"
+            PluralCategory.One   -> "one"
+            PluralCategory.Two   -> "two"
+            PluralCategory.Few   -> "few"
+            PluralCategory.Many  -> "many"
             PluralCategory.Other -> "other"
         end
     end

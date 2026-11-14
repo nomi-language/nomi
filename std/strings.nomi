@@ -428,20 +428,20 @@ impl String
     //! assert String.join_list(items, Locale"en") == ""
     //
     pub fn join_list(
-        items: List<String>,
+        items:  List<String>,
         locale: Locale,
-        style: ListStyle = ListStyle.And,
-        width: ListWidth = ListWidth.Wide,
+        style:  ListStyle = ListStyle.And,
+        width:  ListWidth = ListWidth.Wide,
     ) -> String
         style_tag = case style
-            ListStyle.And -> 1
-            ListStyle.Or -> 2
+            ListStyle.And  -> 1
+            ListStyle.Or   -> 2
             ListStyle.Unit -> 3
         end
 
         width_tag = case width
-            ListWidth.Wide -> 1
-            ListWidth.Short -> 2
+            ListWidth.Wide   -> 1
+            ListWidth.Short  -> 2
             ListWidth.Narrow -> 3
         end
 
@@ -522,7 +522,7 @@ impl String
     pub fn captures<C>(s: String, re: Regex<C>) -> Maybe<C>
         case capture_groups(s, re)
             Some(groups) -> Some(capture_shape(re, groups))
-            None -> None
+            None         -> None
         end
     end
 
@@ -951,7 +951,7 @@ impl Comparable for String
         case
             n < 0 -> Less
             n > 0 -> Greater
-            _ -> Equal
+            _     -> Equal
         end
     end
 end

@@ -3268,7 +3268,7 @@ exercism/ledger/ledger.nomi:format_entries	ran
 exercism/ledger/ledger.nomi:format_entry	ran
 exercism/ledger/ledger.nomi:literal DateFields"yMMdd" at 64:51 failure	ran
 exercism/ledger/ledger.nomi:literal Locale"en-US" at 26:26 failure	ran
-exercism/ledger/ledger.nomi:literal Locale"nl-NL" at 27:23 failure	ran
+exercism/ledger/ledger.nomi:literal Locale"nl-NL" at 27:26 failure	ran
 exercism/ledger/ledger.nomi:row	ran
 exercism/ledger/ledger.nomi:truncate	ran
 exercism/ledger/ledger_test.nomi:literal Currency"EUR" at 116:13 failure	ran
@@ -3291,7 +3291,7 @@ exercism/ledger/ledger_test.nomi:literal Date"2015-01-01" at 50:24 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date"2015-01-01" at 63:24 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date"2015-01-01" at 64:24 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date"2015-01-01" at 65:24 failure	ran
-exercism/ledger/ledger_test.nomi:literal Date"2015-01-01" at 80:27 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date"2015-01-01" at 80:34 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date"2015-01-01" at 95:24 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date"2015-01-02" at 35:24 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date"2015-01-02" at 49:24 failure	ran
@@ -3393,7 +3393,7 @@ exercism/meetup/meetup_test.nomi:literal Date"2013-03-18" at 406:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-03-19" at 38:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-03-24" at 614:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-03-25" at 518:13 failure	ran
-exercism/meetup/meetup_test.nomi:literal Date"2013-03-25" at 624:79 failure	ran
+exercism/meetup/meetup_test.nomi:literal Date"2013-03-25" at 624:82 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-03-31" at 685:79 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-04-01" at 190:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-04-07" at 286:13 failure	ran
@@ -3407,7 +3407,7 @@ exercism/meetup/meetup_test.nomi:literal Date"2013-04-21" at 510:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-04-22" at 526:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-04-28" at 622:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-04-28" at 686:79 failure	ran
-exercism/meetup/meetup_test.nomi:literal Date"2013-04-29" at 625:79 failure	ran
+exercism/meetup/meetup_test.nomi:literal Date"2013-04-29" at 625:82 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-05-07" at 198:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-05-13" at 14:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date"2013-05-14" at 310:13 failure	ran
@@ -3778,7 +3778,7 @@ exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:command	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration"0s" at 155:29 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration"0s" at 189:74 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration"0s" at 63:74 failure	ran
-exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration"0s" at 64:63 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration"0s" at 64:69 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration"10s" at 189:31 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration"10s" at 195:26 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration"10s" at 199:32 failure	ran

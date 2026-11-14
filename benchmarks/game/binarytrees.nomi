@@ -39,7 +39,7 @@ end
 
 fn check(tree: Tree) -> Int
     case tree
-        .Empty -> 0
+        .Empty             -> 0
         .Node(left, right) -> 1 + check(left) + check(right)
     end
 end

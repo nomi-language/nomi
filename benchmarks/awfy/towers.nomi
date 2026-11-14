@@ -20,7 +20,7 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 struct Towers
-    piles: Vector<List<Int>>
+    piles:      Vector<List<Int>>
     moves_done: Int
 end
 
@@ -37,7 +37,7 @@ end
 fn pop_disk_from(towers: Towers, pile: Int) -> (Int, Towers)
     case Vector.get(towers.piles, pile)!
         [top, ..rest] -> (top, {..towers, piles: Vector.set(.., pile, rest)})
-        [] -> unreachable "Attempting to remove a disk from an empty pile"
+        []            -> unreachable "Attempting to remove a disk from an empty pile"
     end
 end
 
@@ -65,7 +65,7 @@ end
 
 fn benchmark() -> Int
     towers = build_tower_at(Towers{
-        piles: [[], [], []],
+        piles:      [[], [], []],
         moves_done: 0,
     }, 0, 13)
 

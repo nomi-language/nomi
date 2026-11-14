@@ -8,17 +8,17 @@ once jane = Person{
     born: {
         at: {
             house_number: 22,
-            street: "Implicit Street",
-            place: "Lazy Town",
-            country: "Haskell Republic",
+            street:       "Implicit Street",
+            place:        "Lazy Town",
+            country:      "Haskell Republic",
         },
         on: Date"1970-03-02",
     },
     address: {
         house_number: 1337,
-        street: "Coder Street",
-        place: "Hacker City",
-        country: "Functionland",
+        street:       "Coder Street",
+        place:        "Hacker City",
+        country:      "Functionland",
     },
 }
 
