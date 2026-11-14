@@ -15,4 +15,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/armstrong-numbers.
 
 ## Friction
 
-- [stdlib] `Iter.count` answers an Int, though a count is never negative, so the width goes through `NonNegativeInt.try_from(...)!` to be `Int.pow`'s exponent.
+None.

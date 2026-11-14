@@ -19,9 +19,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub fn is_armstrong(number: Int) -> Bool
     Some(n) = NonNegativeInt.try_from(number) else return False
     digits = Int.to_digits(n)
-
-    // A count is never negative.
-    width = NonNegativeInt.try_from(Iter.count(digits))!
+    width = Iter.count(digits)
 
     total =
         digits

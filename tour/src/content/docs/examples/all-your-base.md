@@ -30,8 +30,7 @@ pub fn rebase(input_base: Int, digits: List<Int>, output_base: Int) -> Result<Li
     Some(number) = Int.from_digits(digits, from) else return Err(.InvalidDigit)
     Some(to) = Radix.try_from(output_base) else return Err(.InvalidOutputBase)
 
-    // Digits in a base are never negative, and neither is their number.
-    Ok(Int.to_digits(NonNegativeInt.try_from(number)!, to))
+    Ok(Int.to_digits(number, to))
 end
 
 // FILE: all_your_base_test.nomi

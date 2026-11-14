@@ -17,4 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/alphametics.
 
 ## Friction
 
-- [stdlib] `Iter.with_index` numbers from zero, but answers an Int, so a place goes through `NonNegativeInt.try_from(place)!` to be `Int.pow`'s exponent.
+None.

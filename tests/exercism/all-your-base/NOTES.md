@@ -17,4 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/all-your-base.
 
 ## Friction
 
-- [verbose] `Int.from_digits` answers an Int, though digits in a base never make a negative number, so the number goes through `NonNegativeInt.try_from(number)!` before `Int.to_digits`.
+None.
