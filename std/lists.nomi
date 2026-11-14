@@ -1,5 +1,6 @@
 import
     add.Add
+    averageable.Averageable
     bool.Bool.{self, False, True}
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
@@ -441,6 +442,15 @@ impl NonEmptyList<T>
     //
     pub fn min_by<T, K>(list: NonEmptyList<T>, key: (T) -> K) -> T where K: Comparable
         Iter.min_by(list, key)!
+    end
+
+    /// The arithmetic mean of the elements, rounded as `Iter.mean` rounds;
+    /// a value, since there is at least one.
+    //! assert NonEmptyList.mean([1, 2]) == 1.5
+    //! assert NonEmptyList.mean([1.50d, 2.25d]) == 1.875d
+    //
+    pub fn mean<T, R>(list: NonEmptyList<T>) -> R where T: Averageable<R>
+        Iter.mean(list)!
     end
 
     /// Combines the elements left to right with `f`, starting from the

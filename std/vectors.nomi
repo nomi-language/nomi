@@ -1,5 +1,6 @@
 import
     add.Add
+    averageable.Averageable
     bool.Bool
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
@@ -229,6 +230,14 @@ impl NonEmptyVector<T>
     //
     pub fn min<T>(vector: NonEmptyVector<T>) -> T where T: Comparable
         Iter.min(vector)!
+    end
+
+    /// The arithmetic mean of the elements, rounded as `Iter.mean` rounds;
+    /// a value, since there is at least one.
+    //! assert NonEmptyVector.mean([2, 4]) == 3.0
+    //
+    pub fn mean<T, R>(vector: NonEmptyVector<T>) -> R where T: Averageable<R>
+        Iter.mean(vector)!
     end
 
     /// Combines the elements left to right with `f`, starting from the
