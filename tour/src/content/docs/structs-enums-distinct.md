@@ -425,6 +425,12 @@ Spec: [Validated types](/spec/types/#validated-types).
 
 ## Subtypes
 
+An `Email` with a rule is still its own type, so it doesn't pass where a
+`String` is expected. Sometimes you want the check without a new type. A port
+number is an `Int` from 1 to 65535, and code that takes one should still be
+able to print it or compare it as an `Int`. A `subtype` is the values of
+another type that a `when` rule allows, and its values remain that type.
+
 ```nomi-run
 subtype Port Int when fn p -> p >= 1 and p <= 65535
 
@@ -458,13 +464,11 @@ dbg line 21: scale(10.0, half) = 5.0
 dbg line 22: Float.floor(half) = 0.0
 -->
 
-A `subtype` is the values of another type that a `when` rule holds for:
-a `Port` is an `Int` between 1 and 65535. Unlike an `Email`, a `Port` is
-still an `Int`, stored and used as one, so `serve` can interpolate it and a `Port`
-passes wherever an `Int` is expected. A subtype may narrow other subtypes,
-several joined by `and`: the prelude's `PositiveFloat` is `NonNegativeFloat
-and NonZeroFloat` over `Float`, so `half` goes to `scale` and to
-`Float.floor` as it is. Nothing converts down or sideways.
+A `Port` is stored and used as an `Int`, so `serve` can interpolate it, and
+a `Port` passes wherever an `Int` is expected. A subtype may narrow other
+subtypes, several joined by `and`: the prelude's `PositiveFloat` is
+`NonNegativeFloat and NonZeroFloat` over `Float`, so `half` goes to `scale`
+and to `Float.floor` as it is. Nothing converts down or sideways.
 
 A literal where a `Port` is expected, as in `serve(8080)`, is checked while
 the program compiles, so a bad one never runs:
