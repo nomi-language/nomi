@@ -393,11 +393,11 @@ Spec: [Distinct Types](/spec/types/#distinct-types),
 
 ## Validated types
 
-The `type Email String` declared under Distinct types accepts any `String`,
-even one with no `@`. A `when` rule after the wrapped type says which values
-the type accepts, and every value is checked before it exists. With a rule,
-`Email` is still a distinct type, so it doesn't pass where a `String` is
-expected.
+The `type Email String` declared in [Distinct types](#distinct-types)
+accepts any `String`, even one with no `@`. A `when` rule after the wrapped
+type says which values the type accepts, and every value is checked before it
+exists. With a rule, `Email` is still a distinct type, so it doesn't pass
+where a `String` is expected.
 
 There are two ways to make one. A literal, as in `Email("ada@example.com")`,
 is checked when the program compiles, so a bad one never runs. A value known
