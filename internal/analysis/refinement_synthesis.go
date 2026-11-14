@@ -82,6 +82,12 @@ func synthesizeRefinements(nodes []ast.Node, index []int) []ast.Node {
 				parents = conj.Members
 			}
 			block = refinementImpl(refinementHead{name: d.Name, typeParams: d.TypeParams, where: d.WhereClauses}, d.Public, d.Rule, parents, synthSiteOf(index[i], n))
+			if block != nil && !d.Subtype && len(d.TypeParams) == 0 && (d.Rule != nil || knownSubtypeBase(d.InnerTypeExpr, nodes)) {
+				// The type implements `TryFrom` of its base because of its
+				// rule: `try_from` is that impl's, and `unchecked` stays
+				// the type's own.
+				out = append(out, tryFromImpl(block, d))
+			}
 		case *ast.StructDef:
 			if d.Rule == nil || len(d.TypeParams) > 0 {
 				continue
@@ -164,6 +170,82 @@ func mayWrapSubtype(te ast.TypeExpr, params []ast.TypeParam, nodes []ast.Node) b
 		}
 	}
 	return true
+}
+
+// preludeSubtypeNames are the prelude's subtypes, which every file names
+// without an import (std/prelude.nomi); TestPreludeSubtypeNamesAreStds
+// holds the list to std.
+var preludeSubtypeNames = map[string]bool{
+	"NonZeroInt": true, "NonNegativeInt": true, "PositiveInt": true,
+	"NonZeroFloat": true, "NonNegativeFloat": true, "PositiveFloat": true,
+	"NonZeroDecimal": true, "NonNegativeDecimal": true, "PositiveDecimal": true,
+	"NonEmptyString": true,
+	"NonEmptyList": true, "NonEmptyVector": true, "NonEmptyMap": true, "NonEmptySet": true,
+}
+
+// PreludeSubtypeNames answers preludeSubtypeNames, for the test that holds
+// it to std.
+func PreludeSubtypeNames() map[string]bool { return preludeSubtypeNames }
+
+// knownSubtypeBase reports whether te, a `type`'s inner type, is known from
+// syntax to be a subtype: a prelude subtype, a subtype the file declares,
+// or an intersection with one among its members. Such a `type` has a rule
+// in its chain and implements `TryFrom` of its base (tryFromImpl); a
+// `type` over a name the file cannot tell, an imported one, has the
+// inherent `try_from` alone (mayWrapSubtype).
+func knownSubtypeBase(te ast.TypeExpr, nodes []ast.Node) bool {
+	var name string
+	switch t := te.(type) {
+	case *ast.SimpleType:
+		name = t.Name
+	case *ast.GenericType:
+		name = t.Name
+	case *ast.ConjunctionType:
+		for _, m := range t.Members {
+			if knownSubtypeBase(m, nodes) {
+				return true
+			}
+		}
+		return false
+	default:
+		return false
+	}
+	for _, n := range nodes {
+		if d, ok := n.(*ast.TypeDef); ok && d.Name == name {
+			return d.Subtype
+		}
+	}
+	return preludeSubtypeNames[name]
+}
+
+// tryFromImpl moves the `try_from` of block, the generated functions of
+// the `type` d, into `impl TryFrom<base(d)> for d`, which the type has
+// because of its rule (spec §4 *Validated types*), and leaves `unchecked`
+// in block.
+func tryFromImpl(block *ast.ImplBlock, d *ast.TypeDef) *ast.ImplBlock {
+	var tryFrom *ast.FuncDef
+	var rest []ast.Node
+	for _, item := range block.Items {
+		if fd, ok := item.(*ast.FuncDef); ok && fd.Name == "try_from" {
+			tryFrom = fd
+			continue
+		}
+		rest = append(rest, item)
+	}
+	block.Items = rest
+	line, col := tryFrom.Line, tryFrom.Col
+	tryFrom.Public = false
+	tryFrom.Doc = fmt.Sprintf("`TryFrom.try_from` for %s, which its rule supplies: `Some` of the value when it satisfies %s's rules, `None` when it does not.", d.Name, d.Name)
+	head := refinementHead{name: d.Name, typeParams: d.TypeParams, where: d.WhereClauses}
+	return &ast.ImplBlock{
+		Interface:       &ast.GenericType{Name: "TryFrom", Params: []ast.TypeExpr{head.base(line, col)}, Line: line, Col: col},
+		Receiver:        head.self(line, col),
+		Items:           []ast.Node{tryFrom},
+		Line:            line,
+		Col:             col,
+		SynthOriginLine: block.SynthOriginLine,
+		SynthOriginCol:  block.SynthOriginCol,
+	}
 }
 
 // isDistinctRefinementDecl reports whether n declares a subtype.

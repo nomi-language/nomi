@@ -87,6 +87,67 @@ func TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.
 	}
 }
 
+func TestSubtype_TryFromRuns(t *testing.T) {
+	p, err := LoadSource("main", `import std::io
+
+type Percent Int when fn n -> n >= 0 and n <= 100
+
+type UserId PositiveInt
+
+type Celsius Float when fn c -> c >= -273.15
+
+type Kelvin Float when fn k -> k >= 0.0
+
+impl TryFrom<Celsius> for Kelvin
+    fn try_from(Celsius(c)) -> Maybe<Kelvin>
+        Kelvin.try_from(c + 273.15)
+    end
+end
+
+enum Weekday
+    Monday
+    Tuesday
+end
+
+impl TryFrom<Int> for Weekday
+    fn try_from(value: Int) -> Maybe<Weekday>
+        case value
+            1 -> Some(Weekday.Monday)
+            2 -> Some(Weekday.Tuesday)
+            _ -> None
+        end
+    end
+end
+
+fn load<T>(n: Int) -> Maybe<T> where T: TryFrom<Int>
+    T.try_from(n)
+end
+
+fn main()
+    p: Maybe<Percent> = load(7)
+    io.inspect(p)
+    q: Maybe<Percent> = load(107)
+    io.inspect(q)
+    u: Maybe<UserId> = load(0)
+    io.inspect(u)
+    w: Maybe<Weekday> = load(2)
+    io.inspect(w)
+    io.inspect(Kelvin.try_from(Celsius(20.0)))
+    io.inspect(Kelvin.try_from(-1.0))
+end
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if want := "Some(Percent(7))\nNone\nNone\nSome(Tuesday)\nSome(Kelvin(293.15))\nNone\n"; out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}
+
 func TestSubtype_GenericAliasesRun(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 

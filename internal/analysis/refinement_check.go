@@ -110,7 +110,15 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 	// rule that fails is the one the diagnostic names.
 	for i, check := range RefinementChecks(t) {
 		step := RefinementStep{Type: check, Via: refinementVia(t, check)}
-		if dt := refinementOf(check); dt != nil && len(dt.TypeArgs) > 0 {
+		dt := refinementOf(check)
+		if dt == nil || len(dt.TypeArgs) == 0 {
+			// A checked `type`'s `try_from` is its TryFrom impl's, which a
+			// call written in this file reaches (refinementCheckCall).
+			dt = checkedDistinctOf(check)
+		} else if dt.Intersection {
+			dt = nil
+		}
+		if dt != nil && (len(dt.TypeArgs) > 0 || !dt.Subtype) {
 			step.Check = c.refinementCheckCall(node, dt, i)
 			if step.Check == nil {
 				line, col := startOf(node)
@@ -794,6 +802,11 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 	if n.Interface == nil || n.Receiver == nil {
 		return
 	}
+	if !IsSynthesizedLine(n.Line) && TypeExprBaseName(n.Interface) == "TryFrom" {
+		if c.reportSuppliedTryFrom(n) {
+			return
+		}
+	}
 	line, col := n.Line, n.Col
 	if IsSynthesizedLine(line) && n.SynthOriginLine > 0 {
 		line, col = n.SynthOriginLine, n.SynthOriginCol
@@ -1124,4 +1137,36 @@ func (c *checker) checkAliasBounds(gt *ast.GenericType) {
 			}
 		}
 	}
+}
+
+// reportSuppliedTryFrom reports a hand-written `impl TryFrom<Base> for T`
+// where T is a `type` with a rule in its chain over Base: T has that impl
+// because of its rule, as every distinct type satisfies `Distinct<T>`, so
+// it cannot be written. An impl from another source type is the program's.
+// It answers whether it reported.
+func (c *checker) reportSuppliedTryFrom(n *ast.ImplBlock) bool {
+	gt, ok := n.Interface.(*ast.GenericType)
+	if !ok || len(gt.Params) != 1 {
+		return false
+	}
+	recv, err := ResolveTypeExpr(n.Receiver, c.reg, nil, nil)
+	if err != nil {
+		return false
+	}
+	checked := checkedDistinctOf(recv)
+	if checked == nil {
+		return false
+	}
+	src, err := ResolveTypeExpr(gt.Params[0], c.reg, nil, nil)
+	if err != nil {
+		return false
+	}
+	base := refinementBaseOf(checked)
+	if !TypesIdentical(src, base) {
+		return false
+	}
+	c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+		"`TryFrom<%s>` for %s is supplied by its rule and cannot be implemented; every `type` with a rule over %s satisfies `TryFrom<%s>` automatically — remove this `impl TryFrom<%s> for %s`",
+		formatTypeForError(base), checked.Name, formatTypeForError(base), formatTypeForError(base), formatTypeForError(base), checked.Name)})
+	return true
 }

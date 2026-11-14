@@ -140,7 +140,7 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 		tryFrom := func(recv kind) string {
 			for _, m := range g.nodes {
 				ib, isBlock := m.(*ast.ImplBlock)
-				if !isBlock || ib.Interface != nil || ib.SynthOriginLine == 0 || analysis.TypeExprBaseName(ib.Receiver) != name {
+				if !isBlock || (ib.Interface != nil && analysis.TypeExprBaseName(ib.Interface) != "TryFrom") || ib.SynthOriginLine == 0 || analysis.TypeExprBaseName(ib.Receiver) != name {
 					continue
 				}
 				for _, item := range ib.Items {
