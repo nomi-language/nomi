@@ -468,6 +468,7 @@ func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 		return kindInvalid, false
 	}
 	base := analysis.RefinementBase(dt)
+	// kindInvalid: lookup — a base with no scalar kind is not a failure here; the lines below look it up as a named std type.
 	if k := scalarKindOfType(base); k != kindInvalid {
 		return k, true
 	}
