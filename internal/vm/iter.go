@@ -251,11 +251,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		}
 		fold := func(runtime *rt.Frame, acc, item any) any { return ic.invoke(f, runtime, acc, item) }
 		if mask, fd, ok := ownedFold(fr, n, f); ok {
-			fold = func(runtime *rt.Frame, acc, item any) any {
-				v := ic.invokeOwned(f, runtime, mask, acc, item)
-				mask = fd.NextReduce(mask)
-				return v
-			}
+			fold = ic.ownedReduce(f, mask, fd)
 		}
 		fr.write(n.Dst(), rt.SeqReduce(fr.runtime, seq, seed, fold))
 	case ir.IterScan, ir.IterMapReduce:
@@ -300,11 +296,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 				return split(ic.invoke(f, runtime, acc, item))
 			}
 			if mask, fd, ok := ownedFold(fr, n, f); ok {
-				step = func(runtime *rt.Frame, acc, item any) (any, any) {
-					v := ic.invokeOwned(f, runtime, mask, acc, item)
-					mask = fd.NextMapReduce(mask)
-					return split(v)
-				}
+				step = ic.ownedMapReduce(f, mask, fd, split)
 			}
 			out = rt.SeqMapReduceCells[any, any, any, list](fr.runtime, seq, seed, step, joined)
 		}
@@ -685,6 +677,28 @@ func (m *Machine) iterInvoke(f *functionValue, runtime *rt.Frame, args ...any) a
 
 func (ic iterCaller) invoke(f *functionValue, runtime *rt.Frame, args ...any) any {
 	return ic.invokeOwned(f, runtime, 0, args...)
+}
+
+// ownedReduce is a reduce's step handing f its accumulator as owned under
+// mask, which advances per element. The mask the step updates lives in
+// this call's frame, so it is moved to the heap only for a fold that hands
+// its accumulator on, never for the plain fold of iterInstr's reduce.
+func (ic iterCaller) ownedReduce(f *functionValue, mask uint64, fd ir.Fold) func(*rt.Frame, any, any) any {
+	return func(runtime *rt.Frame, acc, item any) any {
+		v := ic.invokeOwned(f, runtime, mask, acc, item)
+		mask = fd.NextReduce(mask)
+		return v
+	}
+}
+
+// ownedMapReduce is ownedReduce for a map_reduce's step, whose result split
+// takes apart.
+func (ic iterCaller) ownedMapReduce(f *functionValue, mask uint64, fd ir.Fold, split func(any) (any, any)) func(*rt.Frame, any, any) (any, any) {
+	return func(runtime *rt.Frame, acc, item any) (any, any) {
+		v := ic.invokeOwned(f, runtime, mask, acc, item)
+		mask = fd.NextMapReduce(mask)
+		return split(v)
+	}
 }
 
 // invokeOwned is invoke handing the callback the parameters in owned as
