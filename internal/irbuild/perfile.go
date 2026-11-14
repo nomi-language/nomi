@@ -10,8 +10,10 @@ package irbuild
 // boxedEnums, by spelling), the synthesized impls its speculation refused,
 // whether the entry starts an app, the linkage names some body names and
 // no module defines, a fingerprint of every top-level declaration of
-// each file, and the typed literals it checks at load (KeptLiteral), so a
-// relinked program checks each one again over the linked modules.
+// each file, the typed literals it checks at load (KeptLiteral), so a
+// relinked program checks each one again over the linked modules, and the
+// interfaces some body renders through every implementer's Debug, with
+// the files that render and implement each (KeptDebugRendering).
 //
 // LowerFile lowers one file F of the program again, from F's check against
 // its imports' interfaces (analysis.ProgramInterfaces.Check), and links
@@ -32,7 +34,9 @@ package irbuild
 // lowering declined a body or refused a construct, names a function no
 // object defines and the whole program did not name, asks another file
 // to hold an instance erased or box an enum the whole program did not,
-// or lost something it held that cannot be carried. The object harness
+// renders values held as an interface another file implements, or
+// implements one another unit renders (KeptDebugRendering), or lost
+// something it held that cannot be carried. The object harness
 // (`NOMI_LINK_OBJECTS=perfile`, perfileharness.go) relowers every file of
 // every program it lowers this way and requires each file's module to
 // encode as the whole lowering's did.
@@ -91,6 +95,190 @@ type KeptLowering struct {
 	// from the kept lowering checks every one of them again, with the
 	// listed std modules' and the relowered file's own.
 	Literals []KeptLiteral
+	// DebugRenderings are the interfaces whose values some body renders
+	// through every implementer's Debug, by spelling.
+	DebugRenderings []KeptDebugRendering
+}
+
+// KeptDebugRendering is an interface whose values some body of the kept
+// program renders through the Debug of every type the program implements
+// or boxes into it (existentialDebugImpls): the Render it builds names the
+// impls of every file, the one it is in and those it never reads. So a
+// file lowered on its own misses when it renders one that another file
+// implements, since its check reads no such file, and when it implements
+// or boxes into one another unit renders, since that unit's kept object
+// names the file's implementers as they were.
+type KeptDebugRendering struct {
+	// Iface is the interface's spelling (debugIfaceKey).
+	Iface string
+	// Renderers are the paths of the files whose bodies render it, ""
+	// for a std instance's; Implementers the paths of the files that
+	// implement or box into it (gen.debugImplemented). Both are sorted.
+	Renderers, Implementers []string
+}
+
+// debugIfaceKey spells the interface of an existential kind as
+// KeptDebugRendering.Iface does.
+func debugIfaceKey(d *ifaceDef) string { return portableArgsKey([]kind{existential(d)}) }
+
+// noteDebugRendered records that a body of g renders values held as k
+// through every implementer's Debug (typeRegistry.debugRendered).
+func (g *gen) noteDebugRendered(k kind) {
+	reg := g.reg
+	if reg == nil && g.stdInsts != nil {
+		for _, og := range g.stdInsts.program {
+			if og != nil && og.reg != nil {
+				reg = og.reg
+				break
+			}
+		}
+	}
+	if reg == nil || k.iface == nil {
+		return
+	}
+	key := debugIfaceKey(k.iface)
+	if reg.debugRendered == nil {
+		reg.debugRendered = map[string]map[*gen]bool{}
+	}
+	if reg.debugRendered[key] == nil {
+		reg.debugRendered[key] = map[*gen]bool{}
+	}
+	reg.debugRendered[key][g] = true
+}
+
+// debugImplemented spells each interface g's unit implements or boxes
+// into, as unitExistentialDebugImpls reads them: its impl blocks, those it
+// registered at instances of its generic types, its boxes, the std types
+// it holds as std interfaces, and every value its checked source enters
+// an interface with.
+func (g *gen) debugImplemented() map[string]bool {
+	out := map[string]bool{}
+	add := func(d *ifaceDef) {
+		if d != nil {
+			out[debugIfaceKey(d)] = true
+		}
+	}
+	implementers := slices.Clone(g.implOrder)
+	for _, inst := range g.genericImplQueue {
+		implementers = append(implementers, inst.impl)
+	}
+	for _, d := range implementers {
+		if d.recv.tag == tagNamed && d.recv.def != nil {
+			add(implIface(d))
+		}
+	}
+	for _, key := range g.boxes.order {
+		if g.boxes.plans[key] != nil {
+			add(key.iface)
+		}
+	}
+	for d, kinds := range g.stdProgHeld {
+		if len(kinds) > 0 {
+			add(d)
+		}
+	}
+	for _, e := range g.checkedErasures() {
+		add(e.iface)
+	}
+	return out
+}
+
+// keptDebugRenderings are reg's debugRendered as KeptDebugRenderings, the
+// renderer and implementer of each named by the path of its unit among
+// gens, as units are; a gen of no project unit renders as "".
+func keptDebugRenderings(reg *typeRegistry, gens []*gen, units []keptUnitState) []KeptDebugRendering {
+	if len(reg.debugRendered) == 0 {
+		return nil
+	}
+	path := map[*gen]string{}
+	implemented := map[string][]string{}
+	for i, u := range units {
+		if i >= len(gens) || gens[i] == nil || !u.project {
+			continue
+		}
+		path[gens[i]] = u.path
+		for key := range gens[i].debugImplemented() {
+			implemented[key] = append(implemented[key], u.path)
+		}
+	}
+	out := make([]KeptDebugRendering, 0, len(reg.debugRendered))
+	for key, renderers := range reg.debugRendered {
+		by := map[string]bool{}
+		for g := range renderers {
+			by[path[g]] = true
+		}
+		impl := slices.Clone(implemented[key])
+		sort.Strings(impl)
+		out = append(out, KeptDebugRendering{Iface: key, Renderers: sortedSet(by), Implementers: impl})
+	}
+	slices.SortFunc(out, func(a, b KeptDebugRendering) int { return strings.Compare(a.Iface, b.Iface) })
+	return out
+}
+
+// debugMiss is why the file at path, whose lowering on its own rendered
+// the interfaces rendered through every implementer's Debug and implements
+// those in implemented, cannot be linked with kept's other objects, or "".
+func debugMiss(kept []KeptDebugRendering, path string, rendered, implemented []string) string {
+	by := map[string]KeptDebugRendering{}
+	for _, r := range kept {
+		by[r.Iface] = r
+	}
+	other := func(paths []string) (string, bool) {
+		for _, p := range paths {
+			if p != path {
+				return p, true
+			}
+		}
+		return "", false
+	}
+	for _, key := range rendered {
+		r, ok := by[key]
+		if !ok {
+			return fmt.Sprintf("the file renders values held as %s through every implementer's Debug, and the whole lowering rendered none", key)
+		}
+		if p, ok := other(r.Implementers); ok {
+			return fmt.Sprintf("the file renders values held as %s through every implementer's Debug, and %s implements it", key, p)
+		}
+	}
+	impl := setOf(implemented)
+	for _, r := range kept {
+		p, ok := other(r.Renderers)
+		if !ok {
+			continue
+		}
+		if impl[r.Iface] || slices.Contains(r.Implementers, path) {
+			if p == "" {
+				p = "a std instance"
+			}
+			return fmt.Sprintf("%s renders values held as %s through every implementer's Debug, and the file implements it", p, r.Iface)
+		}
+	}
+	return ""
+}
+
+// rekeptDebugRenderings are kept with the file at path rendering the
+// interfaces in rendered and implementing those in implemented: a file
+// lowered on its own renders only interfaces no other file implements,
+// and implements only those no other unit renders (debugMiss).
+func rekeptDebugRenderings(kept []KeptDebugRendering, path string, rendered, implemented []string) []KeptDebugRendering {
+	ren, impl := setOf(rendered), setOf(implemented)
+	var out []KeptDebugRendering
+	for _, r := range kept {
+		r.Renderers = slices.DeleteFunc(slices.Clone(r.Renderers), func(p string) bool { return p == path })
+		r.Implementers = slices.DeleteFunc(slices.Clone(r.Implementers), func(p string) bool { return p == path })
+		if ren[r.Iface] {
+			r.Renderers = append(r.Renderers, path)
+			sort.Strings(r.Renderers)
+		}
+		if impl[r.Iface] {
+			r.Implementers = append(r.Implementers, path)
+			sort.Strings(r.Implementers)
+		}
+		if len(r.Renderers) > 0 {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // KeptLiteral is a LiteralSite of a kept unit, its cell and failure
@@ -238,6 +426,7 @@ type keptState struct {
 	erased       []string
 	boxed        []string
 	synthRefused []string
+	debug        []KeptDebugRendering
 	// why says why the lowering cannot be kept, "" when it can.
 	why string
 	// dangling is danglingLinks of the lowering's modules once PrepareKeep
@@ -294,6 +483,7 @@ func keptStateOf(p *Program, own int, gens []*gen, reg *typeRegistry, linked *li
 	}
 	k.erased, k.boxed = sortedSet(reg.erasedInsts), sortedSet(reg.boxedEnums)
 	sort.Strings(k.synthRefused)
+	k.debug = keptDebugRenderings(reg, gens, k.units)
 	return k
 }
 
@@ -316,7 +506,7 @@ func (r *Result) Keep() (*KeptLowering, error) {
 	}
 	out := &KeptLowering{EntryPath: k.entryPath, HasMain: r.HasMain, EntryBoots: k.entryBoots,
 		Listed: k.listed, Erased: k.erased, Boxed: k.boxed, SynthRefused: k.synthRefused,
-		Declines: r.declines, Refusals: r.refusals}
+		Declines: r.declines, Refusals: r.refusals, DebugRenderings: k.debug}
 	lits, err := keptLiteralsOf(r.Literals, k.units, r.instMods)
 	if err != nil {
 		return nil, err
@@ -626,6 +816,9 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 	if extra := missing(st.boxed, kept.Boxed); extra != "" {
 		return nil, miss("the file boxes an enum no other file did: %s", extra)
 	}
+	if why := debugMiss(kept.DebugRenderings, f.Path, st.debugRendered, st.debugImplemented); why != "" {
+		return nil, miss("%s", why)
+	}
 
 	var mod *ir.Module
 	var others []*ir.Module
@@ -771,7 +964,8 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 	if ls != nil {
 		res.linkedMods = ls.units
 	}
-	res.file = &relowered{unit: old, mod: mod, instMods: whole.instMods, decls: DeclFingerprints(f.Nodes), literals: keptLits}
+	res.file = &relowered{unit: old, mod: mod, instMods: whole.instMods, decls: DeclFingerprints(f.Nodes), literals: keptLits,
+		debugRendered: st.debugRendered, debugImplemented: st.debugImplemented}
 	for _, m := range p.Modules[1:] {
 		if m.bodies {
 			res.file.linked = others
@@ -792,6 +986,9 @@ type relowered struct {
 	linked []*ir.Module
 	// literals are the program's kept literals with the file's new ones.
 	literals []KeptLiteral
+	// debugRendered and debugImplemented are the file's
+	// (KeptDebugRendering).
+	debugRendered, debugImplemented []string
 }
 
 // relinkedLiterals are the typed literals the program LowerFileAmong links
@@ -885,6 +1082,7 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 	}
 	out.Units[f.unit] = u
 	out.Literals = f.literals
+	out.DebugRenderings = rekeptDebugRenderings(kept.DebugRenderings, out.Units[f.unit].Path, f.debugRendered, f.debugImplemented)
 	out.Instances = append([][]byte(nil), kept.Instances...)
 	files := setOf(kept.InstanceFiles)
 	instances := append([]*ir.Module(nil), f.instMods...)
@@ -1010,6 +1208,7 @@ func (kept *KeptLowering) AddUnit(key, path string) {
 func (kept *KeptLowering) RemoveUnit(path string) {
 	kept.Units = slices.DeleteFunc(kept.Units, func(u KeptUnit) bool { return u.Path == path })
 	kept.Literals = slices.DeleteFunc(slices.Clone(kept.Literals), func(l KeptLiteral) bool { return l.Unit == path })
+	kept.DebugRenderings = rekeptDebugRenderings(kept.DebugRenderings, path, nil, nil)
 	delete(kept.Declines, path)
 	delete(kept.Refusals, path)
 }
@@ -1212,7 +1411,7 @@ func decodeObject(l *ir.Linker, data []byte) (*ir.Module, error) {
 // The kept lowering's encoding.
 const (
 	keptMagic   = "NOMIKEPT"
-	keptVersion = 2
+	keptVersion = 3
 )
 
 // Encode writes k as bytes, with a CRC over them.
@@ -1263,6 +1462,12 @@ func (k *KeptLowering) Encode() []byte {
 	w.uv(uint64(len(k.Literals)))
 	for _, l := range k.Literals {
 		w.literal(l)
+	}
+	w.uv(uint64(len(k.DebugRenderings)))
+	for _, d := range k.DebugRenderings {
+		w.str(d.Iface)
+		w.strs(d.Renderers)
+		w.strs(d.Implementers)
 	}
 	body := b.Bytes()
 	var out bytes.Buffer
@@ -1332,6 +1537,10 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 	n = r.count()
 	for i := 0; i < n && r.err == nil; i++ {
 		k.Literals = append(k.Literals, r.literal())
+	}
+	n = r.count()
+	for i := 0; i < n && r.err == nil; i++ {
+		k.DebugRenderings = append(k.DebugRenderings, KeptDebugRendering{Iface: r.str(), Renderers: r.strs(), Implementers: r.strs()})
 	}
 	if r.err != nil || len(r.b) != 0 {
 		return nil, bad

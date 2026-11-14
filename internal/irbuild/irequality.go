@@ -648,6 +648,7 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 		// so the implementers of one name its Debug.
 		return bl.existentialDebugImpls(k.comp.parts[0])
 	}
+	bl.g.noteDebugRendered(k)
 	if bl.g.debugImplsVisiting[k] {
 		return nil, true
 	}
