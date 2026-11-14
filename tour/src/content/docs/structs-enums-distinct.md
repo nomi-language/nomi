@@ -461,6 +461,27 @@ return them where a result always satisfies one: `Int.pow`'s exponent is a
 `NonNegativeInt`, and so is `List.length`, so `Int.pow(2, List.length(xs))`
 needs no `try_from`.
 
+A refinement can take type parameters. The prelude's `NonEmptyList<T>` is a
+List with at least one element, so its first element is a `T`, not a
+`Maybe<T>`:
+
+```nomi-run
+fn greet(names: NonEmptyList<String>) -> String
+    "Hello, ${NonEmptyList.first(names)}"
+end
+
+fn main()
+    dbg greet(["Ada", "Bo"])
+
+    typed = String.split("Cy,Di", ",")
+    dbg NonEmptyList.try_from(typed) |> Maybe.map(greet)
+end
+```
+<!-- expect
+dbg line 6: greet(["Ada", "Bo"]) = "Hello, Ada"
+dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
+-->
+
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 

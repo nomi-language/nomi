@@ -1973,6 +1973,21 @@ rules. Keep `opaque` for a rule
 over a representation callers should not see, or one a single value
 cannot be tested for alone.
 
+A function that has no answer for an empty collection takes the
+prelude's `NonEmptyList` (or `NonEmptyVector`, `NonEmptyMap`,
+`NonEmptySet`) and returns its answer, rather than taking a `List` and
+returning a `Maybe` that every caller who already knows the list has
+elements must unwrap. Return a `Maybe` when emptiness comes from data the
+caller does not control, as `Iter.first` on any iterable does. A caller
+holding a List checks it once, with `NonEmptyList.try_from`, where the
+list is made:
+
+```nomi
+fn average(xs: NonEmptyList<Float>) -> Float
+    Iter.sum(xs) / Int.to_float(NonEmptyList.length(xs))
+end
+```
+
 ### 48. Give a module's errors an enum
 
 A module whose functions can fail in more than one way declares an error

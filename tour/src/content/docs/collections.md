@@ -130,6 +130,12 @@ back at the end, finish with [`Iter.to_list()`](/reference/iter/#iterto_list).
 `[x, ..xs]` is a new list with `x` in front of `xs`. [Spreads](#spreads) covers
 this.
 
+A function that needs at least one element takes a
+[`NonEmptyList`](/structs-enums-distinct/#refinement-types), whose
+`NonEmptyList.first` and `NonEmptyList.max` return the element rather than a
+`Maybe`; `NonEmptyVector`, `NonEmptyMap` and `NonEmptySet` do the same for
+the other collections.
+
 ## Vectors
 
 ```nomi-run

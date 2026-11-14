@@ -186,6 +186,9 @@ test result: ok. 1 passed, 0 failed
 - `type Port Int when fn p -> p >= 1` refines Int. A literal Port is
   checked when compiling; another Int needs `Port.try_from(n)`, a Maybe.
   Parents join with `and`: `PositiveInt` is `NonNegativeInt and NonZeroInt`.
+  A refinement may be generic, bounds in `where` before `when`; the
+  prelude's `NonEmptyList<T>` makes `NonEmptyList.first(xs)` a `T`, not a
+  `Maybe`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
   expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields
