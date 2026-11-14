@@ -11,6 +11,7 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 		return nil
 	}
 	lk := kindInvalid
+	// kindInvalid: sentinel — recordedTypeArg's nothing-recorded answer; the operands' kinds are read instead.
 	if elem := bl.g.recordedTypeArg(t, method, "T"); elem != kindInvalid {
 		// The list the checker solved T at, which a later operand may
 		// have widened past an earlier one's (`List.concat(circles,
@@ -18,6 +19,7 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 		lk = bl.g.listKind(elem)
 	}
 	for _, k := range args.kinds {
+		// kindInvalid: sentinel — no typed list representation found yet, not an operand's kind.
 		if lk == kindInvalid && k.tag == tagList {
 			lk = k
 		}

@@ -588,6 +588,7 @@ func (g *gen) genericRefinementKind(sym *analysis.Symbol, params []ast.TypeExpr)
 	args := make([]kind, len(params))
 	for i, p := range params {
 		args[i] = g.typeOf(p)
+		// kindInvalid: propagates — typeOf reports the argument it refuses, and the refinement's kind passes that kindlessness on.
 		if args[i] == kindInvalid {
 			return kindInvalid, true
 		}

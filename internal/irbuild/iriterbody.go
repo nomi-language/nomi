@@ -399,6 +399,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 			// the wider of the two (recordedTypeArg), and each sequence
 			// converts to it as an argument would.
 			to := bl.g.recordedTypeArg(t, method, "T")
+			// kindInvalid: sentinel — recordedTypeArg's nothing-recorded answer, not an operand's kind; the intrinsic is not taken and the caller's std body route lowers or reports the call.
 			if to == kindInvalid {
 				return no()
 			}

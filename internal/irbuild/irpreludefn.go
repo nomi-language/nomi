@@ -16,6 +16,7 @@ func (bl *irScalarBuilder) preludeWithDefaultPlan(t *ast.Call, args irQualArgs, 
 	if _, anchored := bl.g.preludeByName[owner]; !anchored {
 		return nil
 	}
+	// kindInvalid: sentinel — solvedParamKind's nothing-recorded answer; the operand keeps its own kind.
 	if want := bl.g.solvedParamKind(t, "with_default", 0); want != kindInvalid && want != args.kinds[0] && args.kinds[0].tag == tagNamed {
 		// `Maybe.with_default(Some(circle), shape)`: the checker solved T
 		// at the default's Shape, past the Maybe<Circle>, which converts

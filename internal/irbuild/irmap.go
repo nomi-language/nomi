@@ -508,6 +508,7 @@ func (bl *irScalarBuilder) mapAtSolvedExistential(t *ast.Call, v ir.Temp, have k
 // cannot do.
 func (bl *irScalarBuilder) mapOperandsAtSolved(t *ast.Call, args irQualArgs, method string) bool {
 	key, val := bl.g.recordedTypeArg(t, method, "K"), bl.g.recordedTypeArg(t, method, "V")
+	// kindInvalid: sentinel — recordedTypeArg's nothing-recorded answer; the operands keep their own kinds.
 	if key == kindInvalid || val == kindInvalid || !irMapKeyKind(key) || !irMapValueKind(val) {
 		return true
 	}
