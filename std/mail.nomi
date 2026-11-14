@@ -1121,7 +1121,7 @@ fn fold(line: String) -> String
     if String.length(line) <= 78 then return line
 
     words = String.split(line, " ")
-    first = List.head(words) |> Maybe.with_default("")
+    first = List.first(words) |> Maybe.with_default("")
     rest = List.tail(words) |> Maybe.with_default([])
 
     (done, last) = Iter.reduce(rest, ([], first), fn (done, current), word ->

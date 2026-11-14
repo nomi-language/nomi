@@ -100,7 +100,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 	if sk == kindEmptyList && len(t.Args) >= 1 {
 		// `Iter.first([])`, `[] |> Iter.chunks(2)`: nothing constrains the
 		// element, so no value of it is built or observed, as listCallPlan
-		// argues for `List.head([])`. The literal is typed at a callback's
+		// argues for `List.first([])`. The literal is typed at a callback's
 		// parameter when there is one, and otherwise as a List of Int, the
 		// representation of an element the program never holds.
 		elem := kindInt
@@ -1032,10 +1032,10 @@ func (bl *irScalarBuilder) iterMaybeKind(elem kind) (kind, bool) {
 	mk, shared := bl.g.sharedMaybe(elem)
 	if !shared && irCallableValueKind(elem) {
 		// `Maybe<Point>` renders package-relative, so it is this gen's
-		// instance, as `List.head` over the same list asks for it. The
+		// instance, as `List.first` over the same list asks for it. The
 		// callable domain, not only the retained one: an interface element
 		// (`List<Named>`) is held as the concrete value, and `maybeOf`, which
-		// `Map.get` and `List.head` ask, already instantiates Maybe at it.
+		// `Map.get` and `List.first` ask, already instantiates Maybe at it.
 		mk = bl.g.preludeInstance(bl.g.preludeByName["Maybe"], []kind{elem})
 		// kindInvalid: propagates — preludeInstance answers kindInvalid for an element Maybe cannot be instantiated at, and the terminal declines.
 		shared = mk != kindInvalid

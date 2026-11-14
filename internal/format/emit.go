@@ -3828,7 +3828,7 @@ const notOperandPrecedence = 4
 
 // isPrecedence is the binding level of `is` (the parser's, `==`'s). It
 // does not chain with a comparison, so its value holds only what binds more
-// tightly than a comparison bare: `xs |> List.head() is Some(_)`, `(a < b)
+// tightly than a comparison bare: `xs |> List.first() is Some(_)`, `(a < b)
 // is True`.
 const isPrecedence = 4
 

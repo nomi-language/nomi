@@ -322,7 +322,7 @@ impl Headers
     //! assert Headers.values(h, "accept") == ["text/html", "*/*"]
     //
     pub fn get(headers: Headers, name: String) -> Maybe<String>
-        Headers.values(headers, name) |> List.head()
+        Headers.values(headers, name) |> List.first()
     end
 
     /// Every value of `name`, in order.
@@ -883,7 +883,7 @@ impl Request
         form = Request.multipart_form(request)?
 
         Map.get(form.files, field)
-        |> Maybe.flat_map(List.head)
+        |> Maybe.flat_map(List.first)
         |> Maybe.to_result(Error.MissingFile{field:})
     end
 
@@ -957,7 +957,7 @@ impl Request
         Headers.get(request.headers, "Content-Type")
         |> Maybe.with_default("")
         |> String.split(";")
-        |> List.head()
+        |> List.first()
         |> Maybe.with_default("")
         |> String.trim()
         |> String.lowercase()
@@ -987,7 +987,7 @@ impl Request
 
     /// The first cookie named `name`, as Go's `Request.Cookie`.
     pub fn cookie(request: Request, name: String) -> Maybe<Cookie>
-        Request.cookies_named(request, name) |> List.head()
+        Request.cookies_named(request, name) |> List.first()
     end
 
     /// The request with `cookie` added to its `Cookie` header. Only its name
@@ -2962,7 +2962,7 @@ end
 /// `/` in it is no method, and Go's own check names it.
 fn method_rule(text: String) -> Maybe<String>
     spaced = String.replace(text, "\t", " ")
-    word = String.split(spaced, " ") |> List.head() |> Maybe.with_default("")
+    word = String.split(spaced, " ") |> List.first() |> Maybe.with_default("")
 
     if not String.contains(spaced, " ") or word == "" or String.contains(word, "/") then
         None
@@ -3984,7 +3984,7 @@ end
 //!     app({..request, headers: Headers[("X-Request-Id", "req-7")]})
 //! end)
 //!
-//! record = List.head(got.records)!
+//! record = List.first(got.records)!
 //! assert record.message == "request"
 //! assert List.contains(record.fields, log.string("method", "POST"))
 //! assert List.contains(record.fields, log.string("path", "/items"))
@@ -4355,7 +4355,7 @@ fn compressible(headers: Headers) -> Bool
         Headers.get(headers, "Content-Type")
         |> Maybe.with_default("")
         |> String.split(";")
-        |> List.head()
+        |> List.first()
         |> Maybe.with_default("")
         |> String.trim()
         |> String.lowercase()

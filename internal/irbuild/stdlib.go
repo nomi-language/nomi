@@ -2089,7 +2089,7 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 // implementation also answers a QUALIFIED receiver
 // (`impl Debug for Probe.Reading`).
 //
-// The resulting key is `lists.List.head`, the documented host-key convention
+// The resulting key is `lists.List.first`, the documented host-key convention
 // (`int.Int.to_string`, `iter.MapIter.next`) and the key
 // `lookupImplBlockExtern` builds. A generic receiver's methods are generic, so
 // they refuse under their own name at their own call site.

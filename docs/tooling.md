@@ -1647,7 +1647,7 @@ fails returns its error as text with `isError` set, for the agent to read.
 A `search_std` query with `->` is a signature, such as `String, String ->
 List<String>`. Its parameters match in any order, a parameter with a
 default may be left out, and a single capital letter stands for any type:
-`List<T> -> Maybe<T>` finds `List.head`, and so does `List<Int> ->
+`List<T> -> Maybe<T>` finds `List.first`, and so does `List<Int> ->
 Maybe<Int>`. A query type also matches an interface it implements, so
 `List<T> -> Int` finds `Iter.count`, whose parameter is an `Iter<T>`, and
 `List<String> -> String` finds `String.join`; a result matches the

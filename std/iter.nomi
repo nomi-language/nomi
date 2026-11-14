@@ -604,9 +604,7 @@ impl Iter<T>
     end
 
     /// Returns the first element, or None if the iterator is empty. Terminal;
-    /// short-circuits after one step. (`List` spells this `head`, paired with
-    /// `tail` — the cons-list idiom; `first` is the stream-vocabulary name that
-    /// every iterator shares.)
+    /// short-circuits after one step. `List.first` reads a List's first cell.
     //
     //! assert Iter.first([1, 2, 3]) == Some(1)
     //! assert Iter.first([]) == None

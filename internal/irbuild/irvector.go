@@ -93,7 +93,7 @@ func (bl *irScalarBuilder) vectorCallPlan(t *ast.Call, args irQualArgs, method s
 		// `Vector.next_item([])`: an element operand types the vector;
 		// with none, nothing constrains the element and no value of it
 		// is built or observed, so it is typed as listCallPlan types
-		// `List.head([])`.
+		// `List.first([])`.
 		k = bl.g.vectorKindOf(kindInt)
 		if method == "push" || method == "set" {
 			if e := args.kinds[len(args.kinds)-1]; irScalarLeafKind(e) {

@@ -17,7 +17,7 @@ import
 end
 
 //# Operations on the persistent linked `List<T>` type. Container-specific ops
-//# (`concat`, `head`, `tail`, `remove_at`, `remove`) live here;
+//# (`concat`, `first`, `tail`, `remove_at`, `remove`) live here;
 //# generic iteration — including `Iter.count` (O(1) via the
 //# `known_count` protocol) — goes through `Iter`:
 //# `Iter.map(xs, f) |> Iter.to_list()` for the strict, List-returning form.
@@ -25,7 +25,7 @@ end
 //# ## List and Iter
 //#
 //# `List`'s own functions are the ones that read or rebuild its cons
-//# structure (`length`, `head`, `tail`, `concat`, `next_item`, `remove_at`,
+//# structure (`length`, `first`, `tail`, `concat`, `next_item`, `remove_at`,
 //# `remove`, `starts_with`, `ends_with`, `split_while`), its `Contains`
 //# impl (`contains`), and the
 //# `Iter` protocol: `each_while`, and `known_count`, O(1), read from the
@@ -130,16 +130,16 @@ impl List<T>
     //
     pub host fn concat<T>(a: List<T>, b: List<T>) -> List<T>
 
-    /// Returns the first element, or None if the list is empty. The cons-list idiom,
-    /// paired with `tail`; the stream-vocabulary equivalent is the free function
-    /// `Iter.first`.
-    //! assert List.head([1, 2, 3]) == Some(1)
-    //! assert List.head([]) == None
+    /// Returns the first element, or None if the list is empty, read from the
+    /// list's first cell; `tail` is the rest. `Iter.first` gives the same for
+    /// any iterable, and `NonEmptyList.first` the element itself.
+    //! assert List.first([1, 2, 3]) == Some(1)
+    //! assert List.first([]) == None
     //
-    pub fn head<T>(list: List<T>) -> Maybe<T>
+    pub fn first<T>(list: List<T>) -> Maybe<T>
         case list
-            [head, ..] -> Some(head)
-            []         -> None
+            [first, ..] -> Some(first)
+            []          -> None
         end
     end
 
@@ -391,7 +391,7 @@ impl NonEmptyList<T>
     //! assert NonEmptyList.first([4, 5]) == 4
     //
     pub fn first<T>(list: NonEmptyList<T>) -> T
-        List.head(list)!
+        List.first(list)!
     end
 
     /// The last element.
