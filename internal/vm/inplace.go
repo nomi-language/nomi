@@ -63,6 +63,11 @@ func (m *Machine) ownership(f *ir.Func) *ir.Ownership {
 	return m.codes.owns(m, f)
 }
 
+// Ownership answers what this machine writes in place in f and what f's
+// direct calls hand on, as its compiler asks: nil on a machine that copies.
+// A census reads it (vmhost's TestInPlaceCensus).
+func (m *Machine) Ownership(f *ir.Func) *ir.Ownership { return m.ownership(f) }
+
 // move is one argument an opCallO or opTailO may hand its callee: argument
 // arg is the callee's own when the caller owns every parameter in need.
 type move struct {
