@@ -121,6 +121,7 @@ func (g *gen) conjTypeOf(ct *ast.ConjunctionType) kind {
 		members[i] = g.typeOf(m)
 	}
 	for _, m := range members {
+		// kindInvalid: propagates — a member with no kind names no base; conjKind below carries it when no member does.
 		if m != kindInvalid && !irConjKind(m) && !irExistentialKind(m) {
 			return m
 		}
