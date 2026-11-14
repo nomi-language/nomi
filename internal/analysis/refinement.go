@@ -145,3 +145,69 @@ func refinementBaseOf(t Type) Type {
 	}
 	return nil
 }
+
+// IsDistinctRefinement reports whether t is a distinct refinement, whose
+// values are its base's at run time.
+func IsDistinctRefinement(t Type) bool {
+	return refinementOf(t) != nil
+}
+
+// eraseRefinements is t with each distinct refinement in it replaced by its
+// base: the type a value of t is at run time, which a comparison compares
+// it as.
+func eraseRefinements(t Type, depth int) Type {
+	if t == nil || depth > 16 {
+		return t
+	}
+	t = resolveTypeVar(t)
+	each := func(ts []Type) ([]Type, bool) {
+		var out []Type
+		for i, a := range ts {
+			e := eraseRefinements(a, depth+1)
+			if e != a && out == nil {
+				out = append([]Type(nil), ts...)
+			}
+			if out != nil {
+				out[i] = e
+			}
+		}
+		return out, out != nil
+	}
+	switch tt := t.(type) {
+	case *DistinctType:
+		if tt.Rule != "" && tt.Inner != nil {
+			return eraseRefinements(RefinementBase(tt), depth+1)
+		}
+		if args, changed := each(tt.TypeArgs); changed {
+			c := *tt
+			c.TypeArgs = args
+			return &c
+		}
+	case *ListType:
+		if e := eraseRefinements(tt.Elem, depth+1); e != tt.Elem {
+			return &ListType{Elem: e}
+		}
+	case *MapType:
+		k, v := eraseRefinements(tt.Key, depth+1), eraseRefinements(tt.Val, depth+1)
+		if k != tt.Key || v != tt.Val {
+			return &MapType{Key: k, Val: v}
+		}
+	case *TupleType:
+		if elems, changed := each(tt.Elems); changed {
+			return &TupleType{Elems: elems}
+		}
+	case *EnumType:
+		if args, changed := each(tt.TypeArgs); changed {
+			c := *tt
+			c.TypeArgs = args
+			return &c
+		}
+	case *StructType:
+		if args, changed := each(tt.TypeArgs); changed {
+			c := *tt
+			c.TypeArgs = args
+			return &c
+		}
+	}
+	return t
+}

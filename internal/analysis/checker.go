@@ -7190,6 +7190,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		// Float, `port == 80` compares Ints (refinement.go).
 		left, right = RefinementBase(left), RefinementBase(right)
 	}
+	if comparison && (refinementInType(left, 0) || refinementInType(right, 0)) {
+		// A refinement inside a compared value compares as its base, the
+		// value it is: `NonZeroInt.try_from(5) == Some(5)`.
+		left, right = eraseRefinements(left, 0), eraseRefinements(right, 0)
+	}
 
 	switch n.Op {
 	case "+", "-", "*", "/", "%", "&&&", "|||", "^^^", "<<<", ">>>":
@@ -7805,7 +7810,7 @@ func (c *checker) seedPipeFromExpected(ft *FuncType, args []ast.Node, expected T
 	if expected == nil || !ContainsTypeParam(ft.Return) {
 		return nil
 	}
-	if concreteExpected(expected) && (callArgsNeedExpectedType(args) || byteLiteralsTakeExpected(args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(args) || expectsInterfaceArgument(expected)) {
+	if concreteExpected(expected) && (callArgsNeedExpectedType(args) || byteLiteralsTakeExpected(args, expected) || refinementLiteralsTakeExpected(args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(args) || expectsInterfaceArgument(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
@@ -9495,6 +9500,9 @@ func (c *checker) recordPartialOperatorCallType(n *ast.Call, ft *FuncType) {
 // finishOperatorInterfaceCall selects the impl of an operator function's
 // call `Type.add(a, b)` from its operands' types and answers its result.
 func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInterface, left, right, expected Type) (Type, bool) {
+	// An operand of a refinement is its base's value, as at the operator
+	// itself (refinement.go).
+	left, right = RefinementBase(left), RefinementBase(right)
 	rhsExpected, result, matched, ambiguous, _ := c.selectOperatorImpl(opIface, left, right, expected)
 	if len(ambiguous) > 0 {
 		at := operandPos(n, n.Line, n.Col)
@@ -10875,7 +10883,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	}
 	var seed expectedSeed
 	if concreteExpected(expected) && !skipReturnInfer &&
-		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)) {
+		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || refinementLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
@@ -12217,6 +12225,15 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	// The field NAME stays in every message, which is the part a reader
 	// acts on; the column is the part that degrades.
 	argTy := c.checkNode(arg)
+	if st.Rule != "" && !IsSynthesizedLine(n.Line) {
+		// A refinement's rule is checked on a literal only
+		// (refinement_check.go).
+		line, col := startOf(arg)
+		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+			"%s(...) takes a literal: %s is a refinement, and a record computed when the program runs may not satisfy its rule", st.Name, st.Name)}.WithHint(fmt.Sprintf(
+			"check the record with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", st.Name, st.Rule)))
+		return st
+	}
 	if anon, ok := resolveTypeVar(argTy).(*AnonStructType); ok {
 		return c.checkAnonStructTypeAgainstStruct(arg, anon, st)
 	}
@@ -12373,6 +12390,9 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 // It refuses `f: Float` given an Int (`expected Float, got Int`), as every
 // other position in the language does.
 func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType, patch bool) Type {
+	if st.Rule != "" {
+		defer c.checkStructRefinementLit(lit, st, patch)
+	}
 	if len(lit.Positional) > 0 {
 		var result Type
 		if len(st.TypeParamDefs) == 0 || len(st.TypeArgs) > 0 {
@@ -12716,6 +12736,9 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 	switch h := head.(type) {
 	case *StructType:
 		st := h
+		if st.Rule != "" && len(n.Fields) > 0 {
+			c.checkStructRefinementLit(n, st, true)
+		}
 		// THE HEAD'S TYPE ARGUMENTS ARE ALREADY SOLVED, and the field
 		// shape has to be read through them. `bx: Box<Int>` gives a
 		// StructType with TypeArgs [Int] but Fields still declared as
@@ -14644,6 +14667,14 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 						tqTypeName, n.Field.Name, tqTypeName))
 					return nil
 				}
+			}
+			if t := c.reg.Lookup(tqTypeName); IsRefinement(t) && n.Field.Name == "unchecked" {
+				// The generated `unchecked` is private to the declaring
+				// file (refinement_synthesis.go).
+				c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
+					"`%s.unchecked` builds a %s without checking its rule, and only the file that declares %s may call it", tqTypeName, tqTypeName, tqTypeName)}.WithHint(fmt.Sprintf(
+					"check the value with `%s.try_from(...)`, a `Maybe<%s>`", tqTypeName, tqTypeName)))
+				return nil
 			}
 			hint := emptyCollectionLiteralHint(c.reg.Lookup(tqTypeName), n.Field.Name)
 			if hint == "" {
@@ -17472,6 +17503,11 @@ func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expecte
 	if TypesEqual(actual, litTy) {
 		return
 	}
+	if refinementOf(actual) != nil && TypesEqual(RefinementBase(actual), litTy) {
+		// A refinement's value is its base's, and the pattern compares
+		// with it as one (refinement.go).
+		return
+	}
 	c.addError(line, col, c.typef("pattern %s is %s %s, but the value is %s %s",
 		text, articleFor(litTy.String()), litTy, articleFor(actual.String()), actual))
 }
@@ -20069,6 +20105,11 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 		return
 	}
 	resolved := resolveTypeVar(t)
+	if dt := refinementOf(resolved); dt != nil && dt.Inner != nil {
+		// A refinement's demand is its base's (refinement.go).
+		c.recordConformanceRecording(dt.Inner, ifaceName, rec)
+		return
+	}
 	switch r := resolved.(type) {
 	case *TypeParam_:
 		c.checkDefaultSelfDemand(r, ifaceName, rec)

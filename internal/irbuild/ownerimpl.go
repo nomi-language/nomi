@@ -220,6 +220,9 @@ func (g *gen) ownerDecl(owner string) ast.Node {
 	if d, isIface := g.ifaces[owner]; isIface && d != nil && d.decl != nil {
 		return d.decl
 	}
+	if sym, isRefinement := g.refinementDecl(owner); isRefinement && sym.Node != nil {
+		return sym.Node
+	}
 	return nil
 }
 

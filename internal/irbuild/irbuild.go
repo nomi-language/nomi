@@ -459,6 +459,10 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// type-qualified call in one file may name an impl function declared in
 	// another. See siblingimpl.go.
 	files.resolveImplMembers(gens)
+	// A refinement's generated `try_from` calls its parent's, which another
+	// file's owner block may hold, so owner functions are indexed before
+	// the synthesized impls are lowered too (refinement.go).
+	files.resolveOwnerMembers(gens)
 	// The synthesized impls are lowered once the index exists, since a
 	// derived body may call another file's impl, and indexed again after,
 	// so a call never plans one the speculation refused. See settleImpls.

@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"fmt"
 	"math/big"
 	"slices"
 
@@ -87,7 +88,11 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 			}
 			for _, item := range ib.Items {
 				if fd, isFn := item.(*ast.FuncDef); isFn && fd.Name == "try_from" {
-					if link := g.ownerFuncLink(fd); link != "" {
+					recv := kindInvalid
+					if _, isStruct := n.(*ast.StructDef); isStruct {
+						recv = g.typeOf(&ast.SimpleType{Name: name})
+					}
+					if link := g.implFuncLink(fd, recv); link != "" {
 						out = append(out, RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: link})
 					}
 				}
@@ -106,12 +111,22 @@ func (g *gen) refinementSites() []RefinementSite {
 	}
 	var out []RefinementSite
 	for n, rec := range fa.RefinedLiterals {
-		value, ok := refinementLiteralValue(n)
-		if !ok {
-			continue
+		var value any
+		var build *ir.Func
+		if lit, isStruct := n.(*ast.StructLit); isStruct {
+			if build = g.refinementRecordBuild(lit); build == nil {
+				continue
+			}
+		} else {
+			v, ok := refinementLiteralValue(n)
+			if !ok {
+				continue
+			}
+			value = v
 		}
 		line, col := nodePos(n)
-		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: renderNode(n), Type: rec.Type.String(), Value: value}
+		text := renderNode(n)
+		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: text, Type: rec.Type.String(), Value: value, Build: build}
 		if site.Path == "" {
 			site.Path = g.nomiPath
 		}
@@ -119,7 +134,11 @@ func (g *gen) refinementSites() []RefinementSite {
 			site.EndLine, site.EndCol = hs.GetSpan().EndLine, hs.GetSpan().EndCol
 		}
 		for _, step := range rec.Steps {
-			link := g.ownerFuncLink(step.TryFrom)
+			recv := kindInvalid
+			if analysis.IsRefinement(step.Type) && !analysis.IsDistinctRefinement(step.Type) {
+				recv = g.project(step.Type)
+			}
+			link := g.implFuncLink(step.TryFrom, recv)
 			if link == "" {
 				site.Steps = nil
 				break
@@ -143,11 +162,35 @@ func (g *gen) refinementSites() []RefinementSite {
 	return out
 }
 
-// ownerFuncLink is the linkage name of fd, a function of an owner block
-// (ownerimpl.go): its block's name, the receiver, which an owner block has
-// none of, and its own name. "" when no module of the program or std
-// declares it.
-func (g *gen) ownerFuncLink(fd ast.Node) string {
+// refinementRecordBuild is a function of no arguments that answers the
+// record of a struct refinement literal's fields, each a literal the
+// checker typed, which the struct's `try_from` is called with; nil when the
+// record does not lower.
+func (g *gen) refinementRecordBuild(lit *ast.StructLit) *ir.Func {
+	rec := &ast.StructLit{Fields: lit.Fields, Line: lit.Line, Col: lit.Col}
+	at := g.irNodePos(lit)
+	name := fmt.Sprintf("refinement literal at %d:%d", lit.Line, lit.Col)
+	f := ir.NewFunc(at, name)
+	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
+	sh.frame = newIRFuncFrame(f)
+	sh.entry = f.NewBlock(at, "entry")
+	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
+		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	cb.openWithScope(true)
+	val, k, _, ok := cb.recordMakeOf(rec, kindInvalid)
+	if !ok || g.irTypeOf(k) == nil {
+		return nil
+	}
+	cb.returnKind = k
+	cb.b.SetTerm(ir.NewReturn(at, val))
+	return f
+}
+
+// implFuncLink is the linkage name of fd, a function of an inherent block
+// over recv, kindInvalid for an owner block (ownerimpl.go), which has no
+// receiver: its block's name, the receiver and its own name. "" when no
+// module of the program or std declares it.
+func (g *gen) implFuncLink(fd ast.Node, recv kind) string {
 	fn, ok := fd.(*ast.FuncDef)
 	if !ok {
 		return ""
@@ -158,7 +201,7 @@ func (g *gen) ownerFuncLink(fd ast.Node) string {
 			if !isBlock || !slices.Contains(ib.Items, ast.Node(fn)) {
 				continue
 			}
-			return d.String() + "[" + portableArgsKey([]kind{kindInvalid}) + "]." + fn.Name
+			return d.String() + "[" + portableArgsKey([]kind{recv}) + "]." + fn.Name
 		}
 		return ""
 	}
@@ -167,7 +210,12 @@ func (g *gen) ownerFuncLink(fd ast.Node) string {
 			return l
 		}
 	}
-	return find(stdLinkNames())
+	// The shared std lowering names a function of an impl block by its
+	// declaration alone (stdFuncLink).
+	if d, ok := stdLinkNames()[fd]; ok {
+		return d.String()
+	}
+	return ""
 }
 
 // refinementLiteralValue is the run-time value of a literal the checker
@@ -205,6 +253,18 @@ func refinementLiteralValue(n ast.Node) (any, bool) {
 		return lit.Name == "True", !neg && (lit.Name == "True" || lit.Name == "False")
 	}
 	return nil, false
+}
+
+// namesRefinement reports whether a pattern's type name, written `Port` or
+// `net.Port` (expr then holds the qualified spelling), is a distinct
+// refinement.
+func (g *gen) namesRefinement(name string, expr ast.TypeExpr) bool {
+	if qt, ok := expr.(*ast.QualifiedType); ok {
+		_, isRefinement := g.qualifiedRefinementKind(qt)
+		return isRefinement
+	}
+	_, isRefinement := g.refinementDecl(name)
+	return isRefinement
 }
 
 // refinementCall lowers a distinct refinement's call form, `Port(8080)` or
@@ -343,4 +403,49 @@ func (g *gen) refinementBaseKind(t *ast.RefinementBaseType) kind {
 func isDistinctRefinementDecl(n ast.Node) bool {
 	td, ok := n.(*ast.TypeDef)
 	return ok && td.Rule != nil && td.InnerTypeExpr != nil
+}
+
+// stdRefinementKind is the kind a std signature's type names when it names
+// a std distinct refinement (`NonZeroInt`) or a refinement's base
+// (ast.RefinementBaseType): the base's, which in std is a scalar. Resolved
+// through the module's own analysis, as the names it declares are.
+func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
+	var name string
+	switch t := te.(type) {
+	case *ast.RefinementBaseType:
+		name = t.Refinement
+	case *ast.SimpleType:
+		name = t.Name
+	default:
+		return kindInvalid, false
+	}
+	if anchors.fa == nil {
+		return kindInvalid, false
+	}
+	sym := resolvedTypeSymbol(anchors.fa, name)
+	if sym == nil {
+		return kindInvalid, false
+	}
+	dt, ok := sym.Type.(*analysis.DistinctType)
+	if !ok || dt.Rule == "" {
+		return kindInvalid, false
+	}
+	return scalarKindOfType(analysis.RefinementBase(dt)), true
+}
+
+// scalarKindOfType is the kind of a scalar analysis type, kindInvalid for
+// any other.
+func scalarKindOfType(t analysis.Type) kind {
+	switch t {
+	case analysis.TypeInt:
+		return kindInt
+	case analysis.TypeFloat:
+		return kindFloat
+	case analysis.TypeString:
+		return kindString
+	}
+	if et, ok := t.(*analysis.EnumType); ok && et.Name == "Bool" && len(et.TypeArgs) == 0 {
+		return kindBool
+	}
+	return kindInvalid
 }

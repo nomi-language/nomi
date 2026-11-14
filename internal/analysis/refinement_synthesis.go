@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"fmt"
 	"strconv"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -231,6 +232,7 @@ func refinementTryFrom(name string, public bool, parent ast.TypeExpr, names refi
 	}
 	return &ast.FuncDef{
 		Name:           "try_from",
+		Doc:            fmt.Sprintf("`Some` of the value when it satisfies %s's rule and the rule of each type %s refines, `None` when it does not.", name, name),
 		Public:         public,
 		Params:         []ast.Param{{Name: names.value, TypeAnnotation: &ast.RefinementBaseType{Refinement: name, Line: line, Col: col}, Line: line, Col: col}},
 		ReturnTypeExpr: maybeSelf,

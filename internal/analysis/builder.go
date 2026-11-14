@@ -206,6 +206,11 @@ func collectInherentImplBlocks(nodes []ast.Node, modulePath string, out *[]Inher
 		if !ok || blk.Interface != nil {
 			continue
 		}
+		if blk.SynthOriginLine != 0 && IsSynthesizedLine(blk.Line) {
+			// A refinement's generated `try_from` and `unchecked` sit beside
+			// the block its file writes (refinement_synthesis.go).
+			continue
+		}
 		recv := TypeExprBaseName(blk.Receiver)
 		if recv == "" {
 			continue

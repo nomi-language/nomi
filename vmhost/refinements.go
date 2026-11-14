@@ -89,6 +89,15 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 		d.Code = InvalidRefinementCode
 		return d, true, nil
 	}
+	arg := site.Value
+	if site.Build != nil {
+		lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
+		rec, err := m.Evaluate(context.Background(), site.Build, nil, lim)
+		if err != nil {
+			return d, false, nil
+		}
+		arg = rec
+	}
 	for _, step := range site.Steps {
 		f := funcs[step.TryFrom]
 		if f == nil || len(m.Unretained([]*ir.Func{f}, nil)) > 0 {
@@ -102,7 +111,7 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 				"a refinement's rule must be a pure function of its value")
 		}
 		lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
-		v, err := m.Evaluate(context.Background(), f, []any{site.Value}, lim)
+		v, err := m.Evaluate(context.Background(), f, []any{arg}, lim)
 		if errors.Is(err, vm.ErrLimit) || errors.Is(err, vm.ErrDeadline) {
 			return fail(fmt.Sprintf("%s cannot be checked as %s %s when the program is compiled: its rule `%s` did not finish within %d steps",
 				site.Text, article(step.Type), step.Type, step.Rule, literalSteps))
@@ -118,7 +127,9 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 		}
 		if rec, ok := v.(*rt.Record); ok && rec != nil && rec.Desc.Kind == rt.KindEnum && rec.Variant().Name == "None" {
 			msg := fmt.Sprintf("%s is not %s %s: `%s` is false", site.Text, article(site.Type), site.Type, step.Rule)
-			if step.Type != site.Type {
+			if site.Build != nil {
+				msg = fmt.Sprintf("this %s literal breaks its rule: `%s` is false", site.Type, step.Rule)
+			} else if step.Type != site.Type {
 				msg = fmt.Sprintf("%s is not %s %s: %s refines %s, and %s's rule `%s` is false",
 					site.Text, article(site.Type), site.Type, site.Type, step.Type, step.Type, step.Rule)
 			}

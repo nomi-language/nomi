@@ -93,7 +93,7 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 	}
 	c.fa.RefinedLiterals[node] = rec
 	line, col := startOf(node)
-	if line <= 0 || IsSynthesizedLine(line) {
+	if _, isStruct := node.(*ast.StructLit); isStruct || line <= 0 || IsSynthesizedLine(line) {
 		return
 	}
 	c.fa.References[Pos{Line: line, Col: col}] = &Symbol{
@@ -301,8 +301,37 @@ func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 // so it has its base's impls and none of its own (refinement.go). An
 // inherent block, and the functions generated for it, are allowed.
 func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
+	if n.Interface == nil && !IsSynthesizedLine(n.Line) && n.Receiver != nil {
+		// The generated functions' names are taken.
+		if recv, err := ResolveTypeExpr(n.Receiver, c.reg, nil, nil); err == nil && IsRefinement(recv) {
+			for _, item := range n.Items {
+				if fd, ok := item.(*ast.FuncDef); ok && (fd.Name == "try_from" || fd.Name == "unchecked") {
+					c.addError(fd.Line, fd.Col, fmt.Sprintf("`%s.%s` is generated for the refinement `%s`; name this function otherwise", recv, fd.Name, recv))
+				}
+			}
+		}
+	}
 	if n.Interface == nil || n.Receiver == nil {
 		return
+	}
+	line, col := n.Line, n.Col
+	if IsSynthesizedLine(line) && n.SynthOriginLine > 0 {
+		line, col = n.SynthOriginLine, n.SynthOriginCol
+	}
+	iface := TypeExprBaseName(n.Interface)
+	if gt, generic := n.Interface.(*ast.GenericType); generic {
+		// `impl Divide<Port, Int> for Int`: the impl would be selected at
+		// run time by Port's base, where the base's own impl already is.
+		for _, arg := range gt.Params {
+			if at, err := ResolveTypeExpr(arg, c.reg, nil, nil); err == nil && refinementOf(at) != nil {
+				c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+					"an impl's interface cannot take the refinement `%s` as an argument: `%s` is %s %s at run time, so the impl is %s's",
+					at, at, articleFor(formatTypeForError(RefinementBase(at))), formatTypeForError(RefinementBase(at)), formatTypeForError(RefinementBase(at)))}.WithHint(fmt.Sprintf(
+					"a %s passes wherever %s %s is expected, so the impl at %s serves it already",
+					at, articleFor(formatTypeForError(RefinementBase(at))), formatTypeForError(RefinementBase(at)), formatTypeForError(RefinementBase(at)))))
+				return
+			}
+		}
 	}
 	recv, err := ResolveTypeExpr(n.Receiver, c.reg, nil, nil)
 	if err != nil {
@@ -312,14 +341,134 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 	if dt == nil {
 		return
 	}
-	line, col := n.Line, n.Col
-	if IsSynthesizedLine(line) && n.SynthOriginLine > 0 {
-		line, col = n.SynthOriginLine, n.SynthOriginCol
-	}
-	iface := TypeExprBaseName(n.Interface)
 	c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 		"a refinement implements no interface of its own: `%s` is %s %s at run time and has %s's impls",
 		dt.Name, articleFor(formatTypeForError(RefinementBase(dt))), formatTypeForError(RefinementBase(dt)), formatTypeForError(RefinementBase(dt)))}.WithHint(fmt.Sprintf(
 		"to give `%s` behavior of its own, write functions in `impl %s`; for a type with its own `%s`, declare a distinct type, `type %s %s`, and check values in its constructor",
 		dt.Name, dt.Name, iface, dt.Name, formatTypeForError(dt.Inner))))
+}
+
+// refinementLiteralsTakeExpected reports whether a call's arguments hold a
+// literal that the expected type, which has a refinement in it, would check
+// as that refinement: `Some(22)` expected to be a `Maybe<Port>`. The call
+// seeds its type parameters from the expected type, as it does for a Byte
+// literal (byteLiteralsTakeExpected).
+func refinementLiteralsTakeExpected(args []ast.Node, expected Type) bool {
+	if !refinementInType(expected, 0) {
+		return false
+	}
+	for _, a := range args {
+		if holdsRefinementLiteral(a) {
+			return true
+		}
+	}
+	return false
+}
+
+// holdsRefinementLiteral reports whether n is a literal a refinement
+// position checks, or a collection, tuple or map literal or a call's
+// argument list with one inside.
+func holdsRefinementLiteral(n ast.Node) bool {
+	if refinementLiteral(n) {
+		return true
+	}
+	switch v := ungroupExpr(n).(type) {
+	case *ast.NamedArg:
+		return holdsRefinementLiteral(v.Value)
+	case *ast.ListLit:
+		for _, item := range v.Items {
+			if holdsRefinementLiteral(item) {
+				return true
+			}
+		}
+	case *ast.TupleLit:
+		for _, item := range v.Items {
+			if holdsRefinementLiteral(item) {
+				return true
+			}
+		}
+	case *ast.MapLit:
+		for _, e := range v.Entries {
+			if holdsRefinementLiteral(e.Key) || holdsRefinementLiteral(e.Value) {
+				return true
+			}
+		}
+	case *ast.Call:
+		for _, a := range v.Args {
+			if holdsRefinementLiteral(a) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// refinementInType reports whether ty is a distinct refinement or has one
+// among its element or type arguments.
+func refinementInType(ty Type, depth int) bool {
+	if depth > 8 || ty == nil {
+		return false
+	}
+	switch t := resolveTypeVar(ty).(type) {
+	case *DistinctType:
+		if t.Rule != "" {
+			return true
+		}
+		return anyRefinementInTypes(t.TypeArgs, depth)
+	case *ListType:
+		return refinementInType(t.Elem, depth+1)
+	case *MapType:
+		return refinementInType(t.Key, depth+1) || refinementInType(t.Val, depth+1)
+	case *TupleType:
+		return anyRefinementInTypes(t.Elems, depth)
+	case *EnumType:
+		return anyRefinementInTypes(t.TypeArgs, depth)
+	case *StructType:
+		return anyRefinementInTypes(t.TypeArgs, depth)
+	}
+	return false
+}
+
+func anyRefinementInTypes(ts []Type, depth int) bool {
+	for _, t := range ts {
+		if refinementInType(t, depth+1) {
+			return true
+		}
+	}
+	return false
+}
+
+// checkStructRefinementLit checks a literal of the struct refinement st:
+// one whose every field is written as a literal is recorded for the
+// compile-time check of its rule; any other is an error naming `try_from`,
+// as is a patch, whose result could break the rule.
+func (c *checker) checkStructRefinementLit(lit *ast.StructLit, st *StructType, patch bool) {
+	if IsSynthesizedLine(lit.Line) {
+		return
+	}
+	hint := fmt.Sprintf("build a %s from values known only when the program runs with `%s.try_from({...})`, a `Maybe<%s>`, which checks `%s`",
+		st.Name, st.Name, st.Name, st.Rule)
+	if patch {
+		c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(
+			"a patch of the refinement %s could break its rule `%s`", st.Name, st.Rule)}.WithHint(hint))
+		return
+	}
+	written := map[string]bool{}
+	for _, f := range lit.Fields {
+		written[f.Name] = true
+		if !refinementLiteral(f.Value) {
+			line, col := startOf(f.Value)
+			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+				"%s is a refinement: a literal of it is checked when the program is compiled, so each field is a literal, and `%s` is not", st.Name, f.Name)}.WithHint(hint))
+			return
+		}
+	}
+	for _, f := range st.Fields {
+		if !written[f.Name] {
+			c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(
+				"%s is a refinement: a literal of it writes every field, so its rule can be checked when the program is compiled; `%s` is missing", st.Name, f.Name)}.WithHint(hint))
+			return
+		}
+	}
+	c.recordRefinedLiteral(lit, st)
 }
