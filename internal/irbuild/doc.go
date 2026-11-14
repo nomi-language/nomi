@@ -865,7 +865,13 @@
 // satisfy (analysis.RefinementChecks) by linkage name with the path of
 // parents to it, which vmhost calls on the literal before the program
 // runs and names in its diagnostic. A
-// struct or collection literal's site has a Build, a function of no
-// arguments that makes the record of its fields or the collection
+// literal whose value is no Go constant, a struct, a collection, a typed
+// literal (`Duration"15m"`) or a Decimal, has a Build instead, a function
+// of no arguments that makes the value as its literal lowers
 // (refinementBuild).
+//
+// A std signature that names a refinement, `Int.pow(n: Int, exp:
+// NonNegativeInt)`, has its base's kind (stdRefinementKind), a scalar, a
+// Decimal or a type std declares, and its host adapter takes the base's
+// value (internal/hostgen's shape of a refinement is its parent's).
 package irbuild

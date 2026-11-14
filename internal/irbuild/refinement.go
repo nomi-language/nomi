@@ -28,9 +28,13 @@ type RefinementSite struct {
 	// `try_from` is called with. Nil for a struct refinement's literal,
 	// whose Build makes it.
 	Value any
-	// Build, for a struct refinement's literal, answers the record of its
-	// fields its `try_from` is called with.
+	// Build, for a literal Value cannot hold (a struct refinement's, whose
+	// record of fields its `try_from` is called with, a collection, a
+	// typed literal or a Decimal), answers the value.
 	Build *ir.Func
+	// Compound is set for a struct or collection literal, which a
+	// diagnostic names as "this ... literal" rather than by its text.
+	Compound bool
 	// Steps are the refinements whose rules the literal must satisfy, each
 	// parent's before its own (analysis.RefinementChecks), each with its
 	// `try_from`'s linkage name.
@@ -122,10 +126,24 @@ func (g *gen) refinementSites() []RefinementSite {
 			if build = g.refinementBuild(lit, &ast.StructLit{Fields: lit.Fields, Line: lit.Line, Col: lit.Col}); build == nil {
 				continue
 			}
-		case *ast.ListLit, *ast.MapLit:
+		case *ast.ListLit, *ast.MapLit, *ast.TaggedString, *ast.DecimalLit:
+			// A collection, a typed literal (`Duration"15m"`) and a
+			// Decimal are built by the code their literal lowers to.
 			if build = g.refinementBuild(lit, lit); build == nil {
 				continue
 			}
+		case *ast.Unary:
+			if _, decimal := lit.Right.(*ast.DecimalLit); decimal {
+				if build = g.refinementBuild(lit, lit); build == nil {
+					continue
+				}
+				break
+			}
+			v, ok := refinementLiteralValue(n)
+			if !ok {
+				continue
+			}
+			value = v
 		default:
 			v, ok := refinementLiteralValue(n)
 			if !ok {
@@ -136,6 +154,10 @@ func (g *gen) refinementSites() []RefinementSite {
 		line, col := nodePos(n)
 		text := renderNode(n)
 		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: text, Type: rec.Type.String(), Value: value, Build: build}
+		switch n.(type) {
+		case *ast.StructLit, *ast.ListLit, *ast.MapLit:
+			site.Compound = true
+		}
 		if site.Path == "" {
 			site.Path = g.nomiPath
 		}
@@ -422,7 +444,7 @@ func isDistinctRefinementDecl(n ast.Node) bool {
 
 // stdRefinementKind is the kind a std signature's type names when it names
 // a std distinct refinement (`NonZeroInt`) or a refinement's base
-// (ast.RefinementBaseType): the base's, which in std is a scalar. Resolved
+// (ast.RefinementBaseType): the base's, a scalar or a type std declares. Resolved
 // through the module's own analysis, as the names it declares are.
 func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 	var name string
@@ -445,7 +467,16 @@ func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 	if !ok || dt.Rule == "" {
 		return kindInvalid, false
 	}
-	return scalarKindOfType(analysis.RefinementBase(dt)), true
+	base := analysis.RefinementBase(dt)
+	if k := scalarKindOfType(base); k != kindInvalid {
+		return k, true
+	}
+	// A base std declares, a `host type` (`Decimal`) or an opaque newtype
+	// (`Duration`): the kind its name has in a std signature.
+	if named, ok := base.(*analysis.DistinctType); ok && named.Rule == "" && len(named.TypeArgs) == 0 {
+		return stdTypeKind(&ast.SimpleType{Name: named.Name}, anchors), true
+	}
+	return kindInvalid, true
 }
 
 // scalarKindOfType is the kind of a scalar analysis type, kindInvalid for
@@ -458,6 +489,8 @@ func scalarKindOfType(t analysis.Type) kind {
 		return kindFloat
 	case analysis.TypeString:
 		return kindString
+	case analysis.TypeDecimal:
+		return decimalKind()
 	}
 	if et, ok := t.(*analysis.EnumType); ok && et.Name == "Bool" && len(et.TypeArgs) == 0 {
 		return kindBool

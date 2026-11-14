@@ -40,10 +40,18 @@ type RefinementStep struct {
 
 // refinementLiteral reports whether n, ungrouped, is a literal a refinement
 // position checks at compile time: a number, a negated number, a string
-// with no `${...}`, a codepoint, `True` or `False`.
+// with no `${...}`, a codepoint, `True` or `False`, or a typed literal with
+// no `${...}` (`Duration"15m"`), whose value the compiler builds already.
 func refinementLiteral(n ast.Node) bool {
 	switch v := ungroupExpr(n).(type) {
 	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit, *ast.CodepointLit:
+		return true
+	case *ast.TaggedString:
+		for _, part := range v.Parts {
+			if _, slot := part.(*ast.StringExpr); slot {
+				return false
+			}
+		}
 		return true
 	case *ast.Unary:
 		if v.Op != "-" {

@@ -128,7 +128,7 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 		}
 		if rec, ok := v.(*rt.Record); ok && rec != nil && rec.Desc.Kind == rt.KindEnum && rec.Variant().Name == "None" {
 			msg := fmt.Sprintf("%s is not %s %s: `%s` is false", site.Text, article(site.Type), site.Type, step.Rule)
-			if site.Build != nil {
+			if site.Compound {
 				msg = fmt.Sprintf("this %s literal breaks its rule: `%s` is false", site.Type, step.Rule)
 			} else if step.Type != site.Type {
 				path := site.Type
