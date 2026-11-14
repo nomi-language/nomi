@@ -726,6 +726,7 @@ func RtFuncs() []Binding {
 		{Name: "xml/host.escape_text", Fn: stdxml.EscapeText},
 		{Name: "xml/host.escape_attribute", Fn: stdxml.EscapeAttribute},
 		{Name: "xml/host.is_name", Fn: stdxml.IsName},
+		{Name: "iter.as_count", Fn: rt.IntAsCount},
 	}
 	for i := range rows {
 		rows[i].PanicsPropagate = true

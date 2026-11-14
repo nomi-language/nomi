@@ -11,7 +11,7 @@ import
     display.Display
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, NonNegativeInt}
     iter.Iter
     lists.List
     locale.Locale
@@ -754,7 +754,7 @@ impl String
     //! assert String.length("héllo") == 5
     //! assert String.length("") == 0
     //
-    pub host fn length(s: String) -> Int
+    pub host fn length(s: String) -> NonNegativeInt
 end
 
 /// What a list `String.join_list` writes means: CLDR's list pattern types.

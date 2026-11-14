@@ -168,7 +168,7 @@ impl Int
     //! assert Int.bit_count(13) == 3
     //! assert Int.bit_count(Int.pow(2, 100) - 1) == 100
     //
-    pub host fn bit_count(n: Int) -> Int
+    pub host fn bit_count(n: Int) -> NonNegativeInt
 
     /// The number of bits `n` needs, not counting a sign: the position of a
     /// non-negative `n`'s highest 1 bit plus one, so `0` for `0` and `k`
@@ -186,7 +186,7 @@ impl Int
     //! assert Int.bit_length(-8) == 3
     //! assert Int.bit_length(-9) == 4
     //
-    pub host fn bit_length(n: Int) -> Int
+    pub host fn bit_length(n: Int) -> NonNegativeInt
 
     /// Floored modulo: the result is zero or has the sign of the divisor `y`,
     /// as Python's `%`, Elixir's `Integer.mod/2` and Gleam's `int.modulo`
@@ -228,13 +228,14 @@ impl Int
         if x % y != 0 and (x < 0) != (y < 0) then q - 1 else q
     end
 
-    /// Returns |n|.
+    /// Returns |n|, a `NonNegativeInt`, so `Int.to_digits(Int.abs(n))`
+    /// takes any `n`.
     //! assert Int.abs(-5) == 5
     //! assert Int.abs(0) == 0
     //! assert Int.abs(-9_223_372_036_854_775_808) == 9_223_372_036_854_775_808
     //
-    pub fn abs(n: Int) -> Int
-        if n < 0 then -n else n
+    pub fn abs(n: Int) -> NonNegativeInt
+        NonNegativeInt.unchecked(if n < 0 then -n else n)
     end
 
     /// Returns the sign of `n` as -1, 0, or +1.
@@ -263,8 +264,8 @@ impl Int
     pub host fn pow(n: Int, exp: NonNegativeInt) -> Int
 
     /// The integer square root of `n`: the greatest Int whose square is at
-    /// most `n`, so the root rounded down. `n` is a `NonNegativeInt`, whose
-    /// root is an Int; a value from data goes through
+    /// most `n`, so the root rounded down. `n` is a `NonNegativeInt`, and so
+    /// is its root; a value from data goes through
     /// `NonNegativeInt.try_from`.
     //! assert Int.sqrt(16) == 4
     //! assert Int.sqrt(15) == 3
@@ -272,7 +273,7 @@ impl Int
     //! assert Int.sqrt(9_223_372_036_854_775_807) == 3_037_000_499
     //! assert Int.sqrt(NonNegativeInt.try_from(Int.pow(10, 40) + 1)!) == Int.pow(10, 20)
     //
-    pub host fn sqrt(n: NonNegativeInt) -> Int
+    pub host fn sqrt(n: NonNegativeInt) -> NonNegativeInt
 
     /// The greatest common divisor of `a` and `b`: the largest Int that
     /// divides both, never negative whatever their signs. `Int.gcd(n, 0)` is
@@ -283,7 +284,7 @@ impl Int
     //! assert Int.gcd(0, 0) == 0
     //! assert Int.gcd(Int.pow(6, 40), Int.pow(4, 30)) == Int.pow(2, 40)
     //
-    pub host fn gcd(a: Int, b: Int) -> Int
+    pub host fn gcd(a: Int, b: Int) -> NonNegativeInt
 
     /// The least common multiple of `a` and `b`: the smallest non-negative
     /// Int both divide, and `0` when either is `0`.
@@ -291,7 +292,7 @@ impl Int
     //! assert Int.lcm(-4, 6) == 12
     //! assert Int.lcm(5, 0) == 0
     //
-    pub host fn lcm(a: Int, b: Int) -> Int
+    pub host fn lcm(a: Int, b: Int) -> NonNegativeInt
 
     /// The digits of `n` in `base`, most significant first: `[1, 2, 3]` for
     /// `123`, and `[0]` for `0`. The digits are of a `NonNegativeInt`;
@@ -303,7 +304,7 @@ impl Int
     //! assert Int.to_digits(255, 16) == [15, 15]
     //! assert Int.to_digits(18_446_744_073_709_551_616, 65_536) == [1, 0, 0, 0, 0]
     //
-    pub fn to_digits(n: NonNegativeInt, base: Radix = 10) -> List<Int>
+    pub fn to_digits(n: NonNegativeInt, base: Radix = 10) -> List<NonNegativeInt>
         int_to_digits(n, base)
     end
 
@@ -320,7 +321,7 @@ impl Int
     //! assert Int.from_digits([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9])
     //!     == Some(99_999_999_999_999_999_999)
     //
-    pub fn from_digits(digits: List<Int>, base: Radix = 10) -> Maybe<Int>
+    pub fn from_digits(digits: List<Int>, base: Radix = 10) -> Maybe<NonNegativeInt>
         int_from_digits(digits, base)
     end
 
@@ -377,9 +378,9 @@ impl Int
     end
 end
 
-host fn int_to_digits(n: Int, base: Int) -> List<Int>
+host fn int_to_digits(n: Int, base: Int) -> List<NonNegativeInt>
 
-host fn int_from_digits(digits: List<Int>, base: Int) -> Maybe<Int>
+host fn int_from_digits(digits: List<Int>, base: Int) -> Maybe<NonNegativeInt>
 
 host fn int_format(locale: Locale, n: Int, grouping: Bool, min_digits: Int) -> String
 

@@ -180,7 +180,7 @@ import
     bool.Bool.{self, False, True}
     comparable.{Comparable, Direction, Ordering}
     equatable.Equatable
-    int.Int
+    int.{Int, NonNegativeInt}
     lists.List
     maps.Map
     maybe.Maybe
@@ -467,7 +467,7 @@ impl Iter<T>
     //! assert Iter.find_index([1, 2], &(&1 > 99)) == None
     //! assert Iter.find_index(Iter.from(10), &(&1 % 7 == 0)) == Some(4)
     //
-    pub fn find_index<T>(source: Iter<T>, f: (T) -> Bool) -> Maybe<Int>
+    pub fn find_index<T>(source: Iter<T>, f: (T) -> Bool) -> Maybe<NonNegativeInt>
         source
         |> Iter.with_index()
         |> Iter.find(fn (_, item) -> f(item))
@@ -757,8 +757,8 @@ impl Iter<T>
     //
     //! assert ["a", "b", "c"] |> Iter.with_index() |> Iter.to_list() == [(0, "a"), (1, "b"), (2, "c")]
     //
-    pub fn with_index<T>(source: Iter<T>) -> Iter<(Int, T)>
-        Seq{run: fn yield: ((Int, T)) -> Bool -> with_index_each(source, yield)}
+    pub fn with_index<T>(source: Iter<T>) -> Iter<(NonNegativeInt, T)>
+        Seq{run: fn yield: ((NonNegativeInt, T)) -> Bool -> with_index_each(source, yield)}
     end
 
     /// Lazy: yields at most the first `n` elements of `source`. Useful for bounding
@@ -1162,10 +1162,10 @@ impl Iter<T>
     //! assert Iter.count([10, 20, 30]) == 3
     //! assert Iter.from(0) |> Iter.take(5) |> Iter.count() == 5
     //
-    pub fn count<T>(source: Iter<T>) -> Int
+    pub fn count<T>(source: Iter<T>) -> NonNegativeInt
         case Iter.known_count(source)
-            Some(n) -> n
-            None    -> reduce(source, 0, fn acc, _item -> acc + 1)
+            Some(n) -> as_count(n)
+            None    -> as_count(reduce(source, 0, fn acc, _item -> acc + 1))
         end
     end
 
@@ -1180,8 +1180,8 @@ impl Iter<T>
     //! none: List<Int> = []
     //! assert Iter.count_by(none, &(&1 > 0)) == 0
     //
-    pub fn count_by<T>(source: Iter<T>, pred: (T) -> Bool) -> Int
-        reduce(source, 0, fn n, item -> if pred(item) then n + 1 else n)
+    pub fn count_by<T>(source: Iter<T>, pred: (T) -> Bool) -> NonNegativeInt
+        as_count(reduce(source, 0, fn n, item -> if pred(item) then n + 1 else n))
     end
 
     /// Returns the least element, or `None` for an empty source. Of equal
@@ -1427,7 +1427,12 @@ host fn drop_while_each<T>(source: Iter<T>, pred: (T) -> Bool, yield: (T) -> Boo
 
 host fn flat_map_each<T, U>(source: Iter<T>, f: (T) -> Iter<U>, yield: (U) -> Bool) -> Bool
 
-host fn with_index_each<T>(source: Iter<T>, yield: ((Int, T)) -> Bool) -> Bool
+host fn with_index_each<T>(source: Iter<T>, yield: ((NonNegativeInt, T)) -> Bool) -> Bool
+
+// as_count is a count this module made, by adding 1s to 0 or from a
+// source's `known_count`, as the NonNegativeInt it is, without running
+// the rule again.
+host fn as_count(n: Int) -> NonNegativeInt
 
 host fn cycle_each<T>(source: Iter<T>, yield: (T) -> Bool) -> Bool
 

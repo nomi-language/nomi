@@ -446,6 +446,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"duration.nanos_in_range":        unary(hInt(0), hInt(math.MaxInt64), hInt(math.MinInt64), hBig("9223372036854775808"), hBig("-9223372036854775809")),
 		"instant.nanos_in_range":         unary(hInt(0), hInt(math.MaxInt64), hBig("9223372036854775808")),
 		"bytes.Byte.to_int":              unary(hByte(0), hByte(127), hByte(255)),
+		"iter.as_count":                  unary(hInt(0), hInt(3), hInt(math.MaxInt64), hBig("18446744073709551616")),
 		"bytes.Bytes.length":             unary(blobs...),
 		"bytes.Bytes.to_string":          unary(blobs...),
 		"bytes.Bytes.get":                at,

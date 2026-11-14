@@ -121,14 +121,14 @@ impl Decimal
     /// point, rounding with `mode`, as `Decimal.divide` rounds its quotient.
     /// A root that ends within `scale` digits is exact under every mode; one
     /// that does not traps under `Unnecessary`. `d` is a
-    /// `NonNegativeDecimal`, whose root is a Decimal; a value from data goes
+    /// `NonNegativeDecimal`, and so is its root; a value from data goes
     /// through `NonNegativeDecimal.try_from`.
     //! assert Decimal.sqrt(2d, 4, RoundingMode.HalfEven) == 1.4142d
     //! assert Decimal.sqrt(2d, 4, RoundingMode.Up) == 1.4143d
     //! assert Decimal.to_string(Decimal.sqrt(6.25d, 3, RoundingMode.Unnecessary)) == "2.500"
     //! assert Decimal.sqrt(0d, 2, RoundingMode.HalfEven) == 0d
     //
-    pub host fn sqrt(d: NonNegativeDecimal, scale: Int, mode: RoundingMode) -> Decimal
+    pub host fn sqrt(d: NonNegativeDecimal, scale: Int, mode: RoundingMode) -> NonNegativeDecimal
 
     /// Strips trailing fractional zeros, returning the value at its minimal scale.
     /// Integer magnitude is never reduced (`100d` stays `100d`, scale 0). Zero
@@ -148,11 +148,11 @@ impl Decimal
     //
     pub host fn scale(d: Decimal) -> Int
 
-    /// Returns |d| (scale preserved).
+    /// Returns |d| (scale preserved), a `NonNegativeDecimal`.
     //! assert Decimal.abs(-1.50d) == 1.50d
     //
-    pub fn abs(d: Decimal) -> Decimal
-        if d < 0d then 0d - d else d
+    pub fn abs(d: Decimal) -> NonNegativeDecimal
+        NonNegativeDecimal.unchecked(if d < 0d then 0d - d else d)
     end
 
     /// Returns -d (scale preserved). Negating zero stays zero.

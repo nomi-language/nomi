@@ -792,6 +792,7 @@ func Names() []string {
 		"xml/host.escape_text",
 		"xml/host.escape_attribute",
 		"xml/host.is_name",
+		"iter.as_count",
 	}
 }
 
@@ -1636,6 +1637,7 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"xml/host.escape_text":                      b.fn862,
 		"xml/host.escape_attribute":                 b.fn863,
 		"xml/host.is_name":                          b.fn864,
+		"iter.as_count":                             b.fn865,
 	}, nil
 }
 
@@ -15858,6 +15860,23 @@ func (b *bound) fn864(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	v0, err := b.out166(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.is_name", err)
+	}
+	return v0, nil
+}
+
+// fn865 adapts iter.as_count: as_count(n: Int) -> Int
+func (b *bound) fn865(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("iter.as_count", 1, len(args))
+	}
+	a0, err := b.in125(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("iter.as_count", 0, "iter.as_count", "n", err)
+	}
+	r0 := rt.IntAsCount(a0)
+	v0, err := b.out129(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("iter.as_count", err)
 	}
 	return v0, nil
 }

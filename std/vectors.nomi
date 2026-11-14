@@ -8,7 +8,7 @@ import
     display.Display
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, NonNegativeInt}
     iter.Iter
     maybe.Maybe.{self, None, Some}
     strings.String
@@ -27,7 +27,7 @@ impl Vector<T>
     /// Returns the number of elements. O(1).
     //! assert Vector.length(["a", "b"]) == 2
     //
-    pub host fn length<T>(vector: Vector<T>) -> Int
+    pub host fn length<T>(vector: Vector<T>) -> NonNegativeInt
 
     /// Returns the element at zero-based `index`, or None when the index is
     /// outside the vector. Use it when the index comes from data and may miss;

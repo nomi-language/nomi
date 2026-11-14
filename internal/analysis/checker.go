@@ -6850,7 +6850,8 @@ func (c *checker) callFnTypeFromResolved(node ast.Node) Type {
 }
 
 // checkRangeLit checks a `..` / `..=` range literal. Operands must have the
-// same Comparable type. Result type is the stdlib `Range<T>` struct. Where
+// same Comparable type, or join as a refinement and its ancestor do
+// (refinementJoin). Result type is the stdlib `Range<T>` struct. Where
 // a `Range<T>` with T closed is expected, each endpoint is checked against
 // T, so it fills what the endpoints leave open: `c: Range<List<Int>> =
 // []..[]` (spec §5 *Type arguments from the arguments*).
@@ -6885,10 +6886,21 @@ func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
 	// binds to the other's (`[1]..[]`, `(1, [])..(2, [3])`); TypesEqual
 	// also accepts embed-subtyping.
 	if startTy != nil && endTy != nil && c.unify(startTy, endTy, nil) != nil && !TypesEqual(startTy, endTy) {
-		c.addError(n.Line, n.Col, c.typef("range endpoints must have the same type, got %s and %s", startTy, endTy))
+		if joined := c.refinementJoin(startTy, endTy); joined != nil {
+			elemTy = joined
+		} else {
+			c.addError(n.Line, n.Col, c.typef("range endpoints must have the same type, got %s and %s", startTy, endTy))
+		}
 	}
 	if elemTy == nil {
 		elemTy = TypeInt
+	}
+	if endpoint == nil {
+		// A range written with no type for it ranges over its endpoints'
+		// base: `0..List.length(xs)` and `List.length(a)..List.length(b)`
+		// are each a `Range<Int>`. A Range of a refinement is one written:
+		// `r: Range<Port> = 80..90`.
+		elemTy = eraseRefinements(elemTy, 0)
 	}
 
 	if iface := lookupInterfaceType(c.fa, c.reg, "Comparable"); iface != nil {
@@ -8067,6 +8079,12 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		subs := map[*TypeParam_]Type{}
 		errMark := len(c.errors)
 		slotArgs := map[int]ast.Node{}
+		var solving *argSolving
+		if pipeCall != nil {
+			solving = c.newArgSolving(ft, pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func))
+		} else {
+			solving = c.newArgSolving(ft, nil, nil, nil)
+		}
 
 		// Unify piped-in arg against each slot it fills.
 		for _, fill := range fills {
@@ -8075,7 +8093,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			}
 			slotTy := argTy
 			slotArgs[fill.slot] = n.Left
-			if err := c.unifyInto(ft.Params[fill.slot], slotTy, subs); err != nil {
+			if err := solving.solve(ft.Params[fill.slot], slotTy, subs, n.Left); err != nil {
 				c.reportGenericArgMismatch(pipeCallee(pipeCall, n.Right), ft.Params[fill.slot], slotTy, subs, n.Left, positionalArgLabel(fill.slot), n.Line, n.Col, newPipeHead(n, pipeCall, fill))
 			}
 			// Mirror the recordInterfaceConformanceFromParam call in
@@ -8116,12 +8134,12 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 						if len(seed) > 0 {
 							seed.fill(c.seedWantedBy(na.Value, ft.Params[slot], expected), subs)
 						}
-						expectedTy := Substitute(ft.Params[slot], subs)
+						expectedTy := solving.expected(ft.Params[slot], subs, na.Value)
 						valTy := c.checkNodeExpecting(na.Value, expectedTy)
 						if valTy != nil {
 							slotArgs[slot] = na.Value
 							argLine, argCol := nodeLineCol(na.Value)
-							if err := c.unifyInto(ft.Params[slot], valTy, subs); err != nil {
+							if err := solving.solve(ft.Params[slot], valTy, subs, na.Value); err != nil {
 								c.reportGenericArgMismatch(pipeCall.Func, ft.Params[slot], valTy, subs, na.Value, namedArgLabel(na.Name), argLine, argCol, nil)
 							}
 							c.recordInterfaceConformanceFromParam(valTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
@@ -8136,12 +8154,12 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 					if len(seed) > 0 {
 						seed.fill(c.seedWantedBy(arg, ft.Params[paramIdx], expected), subs)
 					}
-					expectedTy := Substitute(ft.Params[paramIdx], subs)
+					expectedTy := solving.expected(ft.Params[paramIdx], subs, arg)
 					explicitArgTy := c.checkNodeExpecting(arg, expectedTy)
 					if explicitArgTy != nil {
 						slotArgs[paramIdx] = arg
 						argLine, argCol := nodeLineCol(arg)
-						if err := c.unifyInto(ft.Params[paramIdx], explicitArgTy, subs); err != nil {
+						if err := solving.solve(ft.Params[paramIdx], explicitArgTy, subs, arg); err != nil {
 							c.reportGenericArgMismatch(pipeCall.Func, ft.Params[paramIdx], explicitArgTy, subs, arg, positionalArgLabel(paramIdx), argLine, argCol, nil)
 						}
 						c.recordInterfaceConformanceFromParam(explicitArgTy, ft.Params[paramIdx], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
@@ -10961,6 +10979,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// instArgs pairs each parameter type with its argument's type, for the
 	// polymorphic-recursion check (recordInstantiation).
 	var instArgs [][2]Type
+	solving := c.newArgSolving(ft, n.Args, posSlots, defParams)
 	var openSlots []int
 	// openArgs is each open slot's `&1`, for its hover.
 	var openArgs []ast.Node
@@ -11031,7 +11050,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 
 		// Substitute already-solved params into the expected type.
-		expectedParamTy := Substitute(ft.Params[slot], subs)
+		expectedParamTy := solving.expected(ft.Params[slot], subs, arg)
 
 		c.registerArgSlotHint(arg, n.Func, slot, expectedParamTy)
 
@@ -11047,18 +11066,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// When the parameter shape constrains the argument (e.g. Iter<(K, V)>
 		// vs a List of non-tuple values), surface the mismatch as a type error.
 		argErrored := false
-		bound := maps.Clone(subs)
-		if err := c.unifyInto(ft.Params[slot], argTy, subs); err != nil {
-			before := len(c.errors)
-			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
-			argErrored = len(c.errors) > before
-		} else if c.widenedPastAnEarlierArg(bound, subs, instArgs[:len(instArgs)-1]) {
-			// A parameter widened from a refinement to an ancestor
-			// (widenToRefinementAncestor) where an earlier argument takes
-			// it the other way, as a function's parameter: the widening
-			// does not hold, and this argument is the mismatch.
-			clear(subs)
-			maps.Copy(subs, bound)
+		if err := solving.solve(ft.Params[slot], argTy, subs, arg); err != nil {
 			before := len(c.errors)
 			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
 			argErrored = len(c.errors) > before
@@ -11424,13 +11432,158 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	return retTy
 }
 
-// widenedPastAnEarlierArg reports whether solving one more argument
-// widened a parameter bound before it (bound, the substitution then) from
-// a refinement to an ancestor (widenToRefinementAncestor), and an earlier
-// argument, each of earlier as (parameter, argument type), no longer fits
-// its parameter at the widened solution: `apply(f, -1)` with f a
-// `(NonNegativeInt) -> Int` and `fn apply<T>(f: (T) -> Int, x: T)`.
-func (c *checker) widenedPastAnEarlierArg(bound, subs map[*TypeParam_]Type, earlier [][2]Type) bool {
+// argSolving solves a generic call's type parameters one argument at a
+// time where a refinement meets an ancestor of it (spec §4 *Chains and
+// conversion*), for checkGenericCall and a pipe's call alike:
+//
+//   - a literal argument is checked against a refinement an earlier
+//     argument solved a parameter to as against its base, as a later
+//     branch of an `if` is (earlierArmsExpected):
+//     `Maybe.with_default(found, -1)` with found a `Maybe<NonNegativeInt>`
+//     is an Int;
+//   - a parameter widened from a refinement to an ancestor
+//     (widenToRefinementAncestor) where an earlier argument takes it the
+//     other way, as a function's parameter, is undone, and the argument
+//     that widened it is the mismatch;
+//   - a parameter a lambda argument's result gives too, as Iter.reduce's
+//     accumulator, takes a refinement from a value argument as its base,
+//     since the lambda's body computes its next value: `Iter.reduce(xs,
+//     List.length(xs), fn acc, x -> acc - x)` is an Int.
+type argSolving struct {
+	c  *checker
+	ft *FuncType
+	// fromArgs is each parameter an argument solved or widened, as against
+	// one the expected type or a type argument fixed.
+	fromArgs map[*TypeParam_]bool
+	// earlier pairs each solved argument's parameter with its type.
+	earlier [][2]Type
+	// lambdaResults is each parameter a lambda argument's result names.
+	lambdaResults map[*TypeParam_]bool
+}
+
+// newArgSolving starts solving ft's parameters from args, routed to their
+// slots by posSlots (-1 for a named argument) and paramNames.
+func (c *checker) newArgSolving(ft *FuncType, args []ast.Node, posSlots []int, paramNames []string) *argSolving {
+	st := &argSolving{c: c, ft: ft, fromArgs: map[*TypeParam_]bool{}, lambdaResults: map[*TypeParam_]bool{}}
+	for i, arg := range args {
+		slot := -1
+		if na, ok := arg.(*ast.NamedArg); ok {
+			slot = namedArgSlot(na.Name, paramNames)
+		} else if i < len(posSlots) {
+			slot = posSlots[i]
+		}
+		if slot < 0 || slot >= len(ft.Params) || !isLambdaArg(valueOfArg(arg)) {
+			continue
+		}
+		if fn, ok := resolveTypeVar(ft.Params[slot]).(*FuncType); ok {
+			for _, tp := range typeParamsOf(fn.Return) {
+				st.lambdaResults[tp] = true
+			}
+		}
+	}
+	return st
+}
+
+// typeParamsOf is each type parameter t names.
+func typeParamsOf(t Type) []*TypeParam_ {
+	var out []*TypeParam_
+	seen := map[*TypeParam_]bool{}
+	var walk func(t Type, depth int)
+	walk = func(t Type, depth int) {
+		if t == nil || depth > 16 {
+			return
+		}
+		switch tt := resolveTypeVar(t).(type) {
+		case *TypeParam_:
+			if !seen[tt] {
+				seen[tt] = true
+				out = append(out, tt)
+			}
+		case *ListType:
+			walk(tt.Elem, depth+1)
+		case *MapType:
+			walk(tt.Key, depth+1)
+			walk(tt.Val, depth+1)
+		case *TupleType:
+			for _, e := range tt.Elems {
+				walk(e, depth+1)
+			}
+		case *FuncType:
+			for _, p := range tt.Params {
+				walk(p, depth+1)
+			}
+			walk(tt.Return, depth+1)
+		case *EnumType:
+			for _, a := range tt.TypeArgs {
+				walk(a, depth+1)
+			}
+		case *StructType:
+			for _, a := range tt.TypeArgs {
+				walk(a, depth+1)
+			}
+		case *InterfaceType:
+			for _, a := range tt.TypeArgs {
+				walk(a, depth+1)
+			}
+		case *DistinctType:
+			for _, a := range tt.TypeArgs {
+				walk(a, depth+1)
+			}
+		}
+	}
+	walk(t, 0)
+	return out
+}
+
+// expected is the type arg is checked against at param under subs.
+func (st *argSolving) expected(param Type, subs map[*TypeParam_]Type, arg ast.Node) Type {
+	if len(st.fromArgs) > 0 && holdsRefinementLiteral(arg) {
+		erased := maps.Clone(subs)
+		for tp := range st.fromArgs {
+			if t, ok := erased[tp]; ok {
+				erased[tp] = eraseRefinements(t, 0)
+			}
+		}
+		return Substitute(param, erased)
+	}
+	return Substitute(param, subs)
+}
+
+// solve unifies argTy, arg's type, into param, solving subs, and answers
+// the error to report at arg, if any.
+func (st *argSolving) solve(param, argTy Type, subs map[*TypeParam_]Type, arg ast.Node) error {
+	c := st.c
+	bound := maps.Clone(subs)
+	err := c.unifyInto(param, argTy, subs)
+	if err == nil && st.widenedPast(bound, subs) {
+		clear(subs)
+		maps.Copy(subs, bound)
+		err = typeErrorf("cannot unify %s with %s", param, argTy)
+	}
+	st.earlier = append(st.earlier, [2]Type{param, argTy})
+	for tp, t := range subs {
+		if was, ok := bound[tp]; ok && was == t {
+			continue
+		}
+		st.fromArgs[tp] = true
+		if err == nil && st.lambdaResults[tp] && refinementInType(t, 0) && !isLambdaArg(valueOfArg(arg)) {
+			trial := maps.Clone(subs)
+			trial[tp] = eraseRefinements(t, 0)
+			if c.unifyInto(Substitute(param, trial), argTy, nil) == nil {
+				subs[tp] = trial[tp]
+			}
+		}
+	}
+	return err
+}
+
+// widenedPast reports whether solving one more argument widened a
+// parameter bound before it (bound, the substitution then) from a
+// refinement to an ancestor, and an earlier argument no longer fits its
+// parameter at the widened solution: `apply(f, i)` with f a
+// `(NonNegativeInt) -> Int`, i an Int and `fn apply<T>(f: (T) -> Int, x:
+// T)`.
+func (st *argSolving) widenedPast(bound, subs map[*TypeParam_]Type) bool {
 	widened := false
 	for tp, was := range bound {
 		if now, ok := subs[tp]; ok && now != was && refinementInType(was, 0) {
@@ -11441,12 +11594,21 @@ func (c *checker) widenedPastAnEarlierArg(bound, subs map[*TypeParam_]Type, earl
 	if !widened {
 		return false
 	}
-	for _, pa := range earlier {
-		if c.unifyInto(Substitute(pa[0], subs), pa[1], nil) != nil {
+	for _, pa := range st.earlier {
+		if st.c.unifyInto(Substitute(pa[0], subs), pa[1], nil) != nil {
 			return true
 		}
 	}
 	return false
+}
+
+// valueOfArg is a call argument's value: a named argument's, or the
+// argument itself.
+func valueOfArg(arg ast.Node) ast.Node {
+	if na, ok := arg.(*ast.NamedArg); ok {
+		return na.Value
+	}
+	return arg
 }
 
 // widenSubsToExpected re-solves a generic call's type parameters from the

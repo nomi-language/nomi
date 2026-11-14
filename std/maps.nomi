@@ -6,7 +6,7 @@ import
     display.Display
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, NonNegativeInt}
     iter.Iter
     lists.List
     maybe.Maybe.{self, None, Some}
@@ -121,7 +121,7 @@ impl Map<K, V>
     //! m: Map<String, Int> = {}
     //! assert Map.size(m) == 0
     //
-    pub host fn size<K, V>(m: Map<K, V>) -> Int
+    pub host fn size<K, V>(m: Map<K, V>) -> NonNegativeInt
 
     /// Returns all keys as a list, in insertion order.
     //! assert Map.keys({"a" => 1, "b" => 2}) == ["a", "b"]

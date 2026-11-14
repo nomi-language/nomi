@@ -609,7 +609,7 @@ T
 C int
 E 0
 N 38
-H cfaf629e5cfc62af7dc1458cb9e86b18a643bbeb8f32a60352c7d32ebae9766e
+H 79cb9e8e6761f28a9b862869bf50fb62a2db1e28fca81d6a76e4d9d376991710
 T ok <root>/std/int.nomi :: Int //! test lines 103-104
 T ok <root>/std/int.nomi :: impl / to_float //! test lines 112-114
 T ok <root>/std/int.nomi :: impl / to_decimal //! test lines 119-121
@@ -622,32 +622,32 @@ T ok <root>/std/int.nomi :: impl / bit_count //! test lines 167-169
 T ok <root>/std/int.nomi :: impl / bit_length //! test lines 180-187
 T ok <root>/std/int.nomi :: impl / modulo //! test lines 198-203
 T ok <root>/std/int.nomi :: impl / floor_div //! test lines 218-223
-T ok <root>/std/int.nomi :: impl / abs //! test lines 232-234
-T ok <root>/std/int.nomi :: impl / sign //! test lines 241-243
-T ok <root>/std/int.nomi :: impl / pow //! test lines 257-261
-T ok <root>/std/int.nomi :: impl / sqrt //! test lines 269-273
-T ok <root>/std/int.nomi :: impl / gcd //! test lines 280-284
-T ok <root>/std/int.nomi :: impl / lcm //! test lines 290-292
-T ok <root>/std/int.nomi :: impl / to_digits //! test lines 300-304
-T ok <root>/std/int.nomi :: impl / from_digits //! test lines 314-321
-T ok <root>/std/int.nomi :: impl / format //! test lines 333-344
-T ok <root>/std/int.nomi :: impl / parse_in //! test lines 356-369
-T ok <root>/std/int.nomi :: impl / to_string //! test lines 391-393
-T ok <root>/std/int.nomi :: impl / empty_sum //! test lines 404-405
-T ok <root>/std/int.nomi :: impl / empty_product //! test lines 422-423
-T ok <root>/std/int.nomi :: impl / divide //! test lines 434-437
-T ok <root>/std/int.nomi :: impl / remainder //! test lines 447-450
-T ok <root>/std/int.nomi :: impl / bitwise_and //! test lines 463-466
-T ok <root>/std/int.nomi :: impl / bitwise_or //! test lines 473-475
-T ok <root>/std/int.nomi :: impl / bitwise_xor //! test lines 483-485
-T ok <root>/std/int.nomi :: impl / bitwise_not //! test lines 493-495
-T ok <root>/std/int.nomi :: impl / shift_left //! test lines 503-505
-T ok <root>/std/int.nomi :: impl / shift_right //! test lines 515-518
-T ok <root>/std/int.nomi :: impl / inspect //! test line 526
-T ok <root>/std/int.nomi :: NonZeroInt //! test lines 579-582
-T ok <root>/std/int.nomi :: NonNegativeInt //! test lines 589-592
-T ok <root>/std/int.nomi :: PositiveInt //! test lines 599-604
-T ok <root>/std/int.nomi :: Radix //! test lines 611-612
+T ok <root>/std/int.nomi :: impl / abs //! test lines 233-235
+T ok <root>/std/int.nomi :: impl / sign //! test lines 242-244
+T ok <root>/std/int.nomi :: impl / pow //! test lines 258-262
+T ok <root>/std/int.nomi :: impl / sqrt //! test lines 270-274
+T ok <root>/std/int.nomi :: impl / gcd //! test lines 281-285
+T ok <root>/std/int.nomi :: impl / lcm //! test lines 291-293
+T ok <root>/std/int.nomi :: impl / to_digits //! test lines 301-305
+T ok <root>/std/int.nomi :: impl / from_digits //! test lines 315-322
+T ok <root>/std/int.nomi :: impl / format //! test lines 334-345
+T ok <root>/std/int.nomi :: impl / parse_in //! test lines 357-370
+T ok <root>/std/int.nomi :: impl / to_string //! test lines 392-394
+T ok <root>/std/int.nomi :: impl / empty_sum //! test lines 405-406
+T ok <root>/std/int.nomi :: impl / empty_product //! test lines 423-424
+T ok <root>/std/int.nomi :: impl / divide //! test lines 435-438
+T ok <root>/std/int.nomi :: impl / remainder //! test lines 448-451
+T ok <root>/std/int.nomi :: impl / bitwise_and //! test lines 464-467
+T ok <root>/std/int.nomi :: impl / bitwise_or //! test lines 474-476
+T ok <root>/std/int.nomi :: impl / bitwise_xor //! test lines 484-486
+T ok <root>/std/int.nomi :: impl / bitwise_not //! test lines 494-496
+T ok <root>/std/int.nomi :: impl / shift_left //! test lines 504-506
+T ok <root>/std/int.nomi :: impl / shift_right //! test lines 516-519
+T ok <root>/std/int.nomi :: impl / inspect //! test line 527
+T ok <root>/std/int.nomi :: NonZeroInt //! test lines 580-583
+T ok <root>/std/int.nomi :: NonNegativeInt //! test lines 590-593
+T ok <root>/std/int.nomi :: PositiveInt //! test lines 600-605
+T ok <root>/std/int.nomi :: Radix //! test lines 612-613
 T test result: ok. 38 passed, 0 failed
 T
 C io

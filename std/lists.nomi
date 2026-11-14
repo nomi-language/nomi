@@ -8,7 +8,7 @@ import
     display.Display
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, NonNegativeInt}
     iter.Iter
     maybe.Maybe.{self, None, Some}
     strings.String
@@ -120,7 +120,7 @@ impl List<T>
     //! assert List.length(["a", "b"]) == 2
     //! assert List.length([]) == 0
     //
-    pub fn length<T>(list: List<T>) -> Int
+    pub fn length<T>(list: List<T>) -> NonNegativeInt
         Iter.count(list)
     end
 

@@ -794,9 +794,12 @@ Taught in [Collections](/collections/#ranges).
 
 `a..b` is a half-open range and `a..=b` a closed one. Both operands must have
 the same `Comparable` type, and the literal is a `Range<T>` (§4 *Built-in
-Types*). An empty collection literal in one operand, whole or inside a
-tuple or list, takes its element type from the other: `[1]..[]` is a
-`Range<List<Int>>`. Both bounds are required: `..5`, `5..` and `..` are not
+Types*). A refinement and its ancestor join as a branch does, and a range
+with no type written for it ranges over the base (§4 *Chains and
+conversion*): `0..List.length(xs)` is a `Range<Int>`. An empty collection
+literal in one operand, whole or inside a tuple or list, takes its element
+type from the other: `[1]..[]` is a `Range<List<Int>>`. Both bounds are
+required: `..5`, `5..` and `..` are not
 ranges, since `..` alone is a spread.
 
 A range over a type that implements `Discrete` (`Int`, `Codepoint`) is an
@@ -2069,18 +2072,21 @@ when ...`, neither converts to the other.
 Where values meet with no type written for them (the branches of an `if`
 or `case`, the elements of a list, vector or set literal and a map
 literal's keys and values, a lambda's results, two arguments of one type
-parameter), a refinement and an ancestor of it, or two refinements that
-share one, join as the nearest ancestor they share, which is the base
-when nothing nearer is. With `n` a `NonNegativeInt`, `if c then n else -1`
-is an `Int`; `PositiveInt` beside `NonZeroInt` is a `NonZeroInt`, and
+parameter, a range's endpoints), a refinement and an ancestor of it, or
+two refinements that share one, join as the nearest ancestor they share,
+which is the base when nothing nearer is. `if c then List.length(xs) else
+-1` is an `Int`; `PositiveInt` beside `NonZeroInt` is a `NonZeroInt`, and
 `NonNegativeInt` beside `NonZeroInt` is an `Int`. They join the same way
-at every position a value converts at: `[Some(n), Some(-1)]` is a
-`List<Maybe<Int>>`. A type written for the value still decides it, so
-`m: NonNegativeInt = if c then 1 else 2` checks each literal against the
-rule. A type parameter solved to a refinement widens to the ancestor only
-where every argument it was solved from converts to it: with `fn
-apply<T>(f: (T) -> Int, x: T)`, `count` a `(NonNegativeInt) -> Int` and
-`i` an `Int`, `apply(count, i)` is
+at every position a value converts at: `[Some(List.length(xs)), Some(-1)]`
+is a `List<Maybe<Int>>`. A literal after an arm, element or argument that
+gave a refinement is its base's, so `Maybe.with_default(Iter.find_index(xs,
+f), -1)` is an `Int`, and a range with no type written ranges over its
+endpoints' base: `0..List.length(xs)` is a `Range<Int>`. A type written
+for the value still decides it, so `m: NonNegativeInt = if c then 1 else
+2` checks each literal against the rule. A type parameter solved to a
+refinement widens to the ancestor only where every argument it was solved
+from converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`, `count` a
+`(NonNegativeInt) -> Int` and `i` an `Int`, `apply(count, i)` is
 `argument 2: expected NonNegativeInt, got Int`.
 
 A distinct refinement's value is its base's at run time: converting up
@@ -2164,7 +2170,13 @@ NonZeroInt`); `NonZeroFloat` (neither zero nor NaN), `NonNegativeFloat` and
 `PositiveDecimal`; and `NonEmptyString`. A std function whose argument
 would otherwise trap takes one: `Int.pow`'s exponent is a `NonNegativeInt`,
 so `Int.pow(2, -1)` is
-``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``.
+``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``. A std function
+whose result always satisfies one returns it: a length, size or count
+(`List.length`, `String.length`, `Map.size`, `Iter.count`) and an index
+(`Iter.with_index`'s, `Iter.find_index`'s) are `NonNegativeInt`s, and so
+are `Int.abs`, `Int.gcd` and `Int.sqrt`, so `Int.pow(2, List.length(xs))`
+needs no `try_from`. `Float.abs` is a Float, since the absolute value of
+NaN is NaN, which is no `NonNegativeFloat`.
 
 Destructuring reads a refinement's parent, its first when it has
 several, as it reads a distinct type's inner value: `Positive(x) = p`

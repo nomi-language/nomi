@@ -86,3 +86,29 @@ func TestRefinementJoin_NoNearerThanTheSharedAncestor(t *testing.T) {
 		})
 	}
 }
+
+// Std's lengths, sizes, counts and indices are NonNegativeInts (spec §4
+// *Literals, `try_from` and `unchecked`*), so each passes where one is
+// expected, and a literal or a lambda's computed result beside one is an
+// Int: a later argument, a range's other endpoint, an accumulator a lambda
+// computes.
+func TestRefinementJoin_StdCountsAreNonNegative(t *testing.T) {
+	for _, tc := range []struct{ name, body string }{
+		{"lengths and counts", "    _ = (Int.pow(2, List.length(xs)), Int.pow(2, String.length(\"ab\")), Int.pow(2, Iter.count(xs)), Int.pow(2, Map.size({1 => 2})), Int.pow(2, Iter.count_by(xs, &(&1 > 1))))"},
+		{"an index", "    _ = xs |> Iter.with_index() |> Iter.map(fn (i, x) -> Int.pow(x, i)) |> Iter.sum()"},
+		{"a found index", "    _ = Iter.find_index(xs, &(&1 > 1)) |> Maybe.map(&Int.pow(2, &1))"},
+		{"abs and digits", "    _ = Int.to_digits(Int.abs(-12)) |> Iter.map(&Int.pow(2, &1)) |> Iter.to_list()"},
+		{"a default after an index", "    n: Int = Maybe.with_default(Iter.find_index(xs, &(&1 > 9)), -1)\n    _ = n"},
+		{"a piped default", "    _ = xs |> Iter.find_index(&(&1 > 9)) |> Maybe.with_default(-1)"},
+		{"a range to a length", "    r: Range<Int> = 0..List.length(xs)\n    _ = r"},
+		{"an accumulator a lambda computes", "    _ = Iter.reduce(xs, List.length(xs), fn acc, x -> acc - x)"},
+		{"a piped accumulator", "    _ = List.length(xs) |> Iter.iterate(fn n -> n - 2) |> Iter.take(3) |> Iter.to_list()"},
+		{"a map value a lambda computes", "    m = {\"a\" => List.length(xs)}\n    _ = Map.update(m, \"a\", 0, fn v -> v - 7)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "fn main()\n    xs = [1, 2, 3]\n" + tc.body + "\nend\n"
+			_, errs := checkSourceWithStdlib(src)
+			expectNoStdlibErrors(t, errs)
+		})
+	}
+}

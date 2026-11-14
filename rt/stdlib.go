@@ -312,6 +312,13 @@ func IntSqrt(n Int) Int {
 	return Int{intOwned(new(big.Int).Sqrt(n.Big()))}
 }
 
+// IntAsCount is std/iter's `as_count`: a count `Iter.count` or
+// `Iter.count_by` made, which is never negative, passed through as the
+// NonNegativeInt the Nomi side declares it to be without checking the rule.
+func IntAsCount(n Int) Int {
+	return n
+}
+
 // IntGcd is `Int.gcd`: the greatest common divisor of |a| and |b|, never
 // negative, and 0 for gcd(0, 0).
 func IntGcd(a, b Int) Int {

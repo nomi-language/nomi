@@ -456,8 +456,10 @@ main.nomi:8:15: help: a literal is checked when the program is compiled; a value
 Any other `Int` becomes a `Port` through `Port.try_from`, which runs the rule
 and returns a `Maybe<Port>`. The prelude also has `NonZeroInt`,
 `NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts, and
-`NonEmptyString`, and std functions take them where a value would trap:
-`Int.pow`'s exponent is a `NonNegativeInt`.
+`NonEmptyString`. Std functions take them where a value would trap, and
+return them where a result always satisfies one: `Int.pow`'s exponent is a
+`NonNegativeInt`, and so is `List.length`, so `Int.pow(2, List.length(xs))`
+needs no `try_from`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -469,6 +471,8 @@ and returns a `Maybe<Port>`. The prelude also has `NonZeroInt`,
 - A `struct` takes a rule after its `end`:
   `struct Span ... end when fn s -> s.low <= s.high`.
 - A refinement can't be `opaque` and takes no type parameters.
+- Where a `Port` meets an `Int` with no type written, as the two branches
+  of an `if` or two elements of a list, the value is an `Int`.
 
 Spec: [Refinement types](/spec/types/#refinement-types).
 

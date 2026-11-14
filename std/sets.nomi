@@ -6,7 +6,7 @@ import
     display.Display
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, NonNegativeInt}
     iter.Iter
     maps.Map
     maybe.Maybe.{self, Some}
@@ -43,7 +43,7 @@ impl Set<T>
     /// `Iter.count`.
     //! assert Set.size([1, 2, 3]) == 3
     //
-    pub fn size<T>(s: Set<T>) -> Int
+    pub fn size<T>(s: Set<T>) -> NonNegativeInt
         Map.size(s.items)
     end
 
