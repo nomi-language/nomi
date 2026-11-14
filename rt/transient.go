@@ -40,20 +40,24 @@ import "slices"
 // size so that every one is a distinct allocation.
 type editToken struct{ _ byte }
 
-// owned is t's header, or a copy of it with a new token and a tail it may
-// append to in place when t carries none.
+// owned is t's header, or, when t carries no token, a copy of it whose
+// token is its own field: the copy is one allocation, the header and its
+// tail together (vecAllocTail), and pushOwned gives the tail room to grow
+// when it first appends.
 func (t *vecTrie[T]) owned() *vecTrie[T] {
 	if t != nil && t.edit != nil {
 		return t
 	}
-	h := &vecTrie[T]{shift: vecBits, edit: &editToken{}}
+	var h *vecTrie[T]
 	if t != nil && t.cnt > 0 {
+		var tail []T
+		h, tail = vecAllocTail[T](len(t.tail))
+		vecCountCopy(copy(tail, t.tail))
 		h.cnt, h.shift, h.root = t.cnt, t.shift, t.root
-		h.tail = make([]T, len(t.tail), vecWidth)
-		vecCountCopy(copy(h.tail, t.tail))
 	} else {
-		h.tail = make([]T, 0, vecWidth)
+		h = &vecTrie[T]{shift: vecBits}
 	}
+	h.edit = &h.own
 	return h
 }
 
