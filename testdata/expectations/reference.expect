@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 84
-declared-cases 984
+declared-cases 1037
 failing 0
 C actors
 E 0
@@ -744,8 +744,8 @@ T ok jwt.verify
 T ok jwt.verify_as
 C lists
 E 0
-N 13
-H ec24a2acfa158e3ae3cff246fadcf4ff5de804eefa6487db034761797a94c8fe
+N 32
+H 0f26ae0671ebe253c10e55a948618c815e579618973497671c81bf572f9acc69
 T ok type List
 T ok List.next_item
 T ok List.length
@@ -759,6 +759,25 @@ T ok List.ends_with
 T ok List.split_while
 T ok List.contains (impl Contains for List<T>)
 T ok List.empty_sum (impl Summable for List<T>)
+T ok type NonEmptyList
+T ok NonEmptyList.of
+T ok NonEmptyList.first
+T ok NonEmptyList.last
+T ok NonEmptyList.tail
+T ok NonEmptyList.length
+T ok NonEmptyList.max
+T ok NonEmptyList.min
+T ok NonEmptyList.max_by
+T ok NonEmptyList.min_by
+T ok NonEmptyList.mean
+T ok NonEmptyList.reduce
+T ok NonEmptyList.map
+T ok NonEmptyList.with_index
+T ok NonEmptyList.reverse
+T ok NonEmptyList.sort
+T ok NonEmptyList.prepend
+T ok NonEmptyList.push
+T ok NonEmptyList.concat
 C literals
 E 0
 N 1
@@ -835,8 +854,8 @@ T ok testing.conformance [not run in the browser: connect listen]
 T ok testing.rules
 C maps
 E 0
-N 16
-H 993ac2105af2efee84e9a9665cf98a9e6f16da76041e61d42351b17c45e68b65
+N 28
+H 8a8ca68a450cdd142f17bdf7f80259b666a6cd26cc8f562fe55dd32196def235
 T ok type Map
 T ok Map.get
 T ok Map.put
@@ -853,6 +872,18 @@ T ok Map.map_keys
 T ok Map.contains (impl Contains for Map<K, V>)
 T ok Map.add (impl Add<Map<K, V>, Map<K, V>> for Map<K, V>)
 T ok Map.empty_sum (impl Summable for Map<K, V>)
+T ok type NonEmptyMap
+T ok NonEmptyMap.of
+T ok NonEmptyMap.size
+T ok NonEmptyMap.first_entry
+T ok NonEmptyMap.last_entry
+T ok NonEmptyMap.max_by
+T ok NonEmptyMap.min_by
+T ok NonEmptyMap.keys
+T ok NonEmptyMap.values
+T ok NonEmptyMap.map_values
+T ok NonEmptyMap.put
+T ok NonEmptyMap.merge
 C matcher
 E 0
 N 1
@@ -1051,8 +1082,8 @@ T ok sessions.with_session
 T ok sessions.write
 C sets
 E 0
-N 11
-H eedf290efadd845b056854c2ea6a2c33d0dee97f4866d124712980fcb04eb1ec
+N 20
+H a74755a06b52fa90b1f49bbd35e73180918b38f806a0748ec10a68e51cf85d0d
 T ok Set.insert
 T ok Set.remove
 T ok Set.size
@@ -1064,6 +1095,15 @@ T ok Set.contains (impl Contains for Set<T>)
 T ok Set.add (impl Add<Set<T>, Set<T>> for Set<T>)
 T ok Set.empty_sum (impl Summable for Set<T>)
 T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
+T ok type NonEmptySet
+T ok NonEmptySet.of
+T ok NonEmptySet.size
+T ok NonEmptySet.max
+T ok NonEmptySet.min
+T ok NonEmptySet.map
+T ok NonEmptySet.to_list
+T ok NonEmptySet.insert
+T ok NonEmptySet.union
 C signatures
 E 0
 N 11
@@ -1292,8 +1332,8 @@ H f01ff405457379af3a290ce9aab350978e30af5a10358920b9a8ea7d31e0eafb
 T ok interface Variants
 C vectors
 E 0
-N 9
-H 8e4970d72db73c14fb46503d5eecf4224cd5ff57ef061717a8b6b4899626cb85
+N 22
+H f32d8612b3f5cff677959309a201402f389340ed26b783701a15f8f4458ef5cd
 T ok Vector.length
 T ok Vector.get
 T ok Vector.push
@@ -1303,6 +1343,19 @@ T ok Vector.next_item
 T ok Vector.contains (impl Contains for Vector<T>)
 T ok Vector.add (impl Add<Vector<T>, Vector<T>> for Vector<T>)
 T ok Vector.empty_sum (impl Summable for Vector<T>)
+T ok type NonEmptyVector
+T ok NonEmptyVector.of
+T ok NonEmptyVector.first
+T ok NonEmptyVector.last
+T ok NonEmptyVector.length
+T ok NonEmptyVector.max
+T ok NonEmptyVector.min
+T ok NonEmptyVector.mean
+T ok NonEmptyVector.reduce
+T ok NonEmptyVector.map
+T ok NonEmptyVector.with_index
+T ok NonEmptyVector.push
+T ok NonEmptyVector.concat
 C websocket
 E 0
 N 6

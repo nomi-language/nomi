@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 751
-declared-cases 4178
+records 753
+declared-cases 4186
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1098,6 +1098,17 @@ T ok <root>/tests/06-collections/named_literals_test.nomi :: the spreads take th
 T ok <root>/tests/06-collections/named_literals_test.nomi :: map and struct patterns
 T test result: ok. 8 passed, 0 failed
 T
+C 06-collections/nonempty_collections_test.nomi
+E 0
+N 5
+H 926b842719bef05eb592871e5a3a4979c7898793b25cf2fd85b4c46c4c839b3a
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptyList
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptyVector
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptyMap
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptySet
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: groups and runs are NonEmptyLists
+T test result: ok. 5 passed, 0 failed
+T
 C 06-collections/sets_test.nomi
 E 0
 N 8
@@ -1950,6 +1961,15 @@ T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi 
 T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi :: an inherent function with no receiver operand takes the solved instance
 T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi :: a generic enum with an inherent impl
 T test result: ok. 4 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/generic_refinements_test.nomi
+E 0
+N 3
+H e2f2e72728ae827631416afaa8cdba585f2e565eb1563da0ba5c079c7d5af710
+T ok <root>/tests/10-generics-and-type-wrappers/generic_refinements_test.nomi :: literals are checked at their type arguments
+T ok <root>/tests/10-generics-and-type-wrappers/generic_refinements_test.nomi :: try_from checks every rule at its type arguments
+T ok <root>/tests/10-generics-and-type-wrappers/generic_refinements_test.nomi :: values convert as their parents do
+T test result: ok. 3 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/generics_test.nomi
 E 0
