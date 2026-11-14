@@ -182,7 +182,7 @@ test result: ok. 1 passed, 0 failed
   `derive Interface for Type` declarations.
 - `type UserId Int` is a distinct type: `UserId(5)` builds one, and the pattern
   `UserId(n)` opens it.
-- `type Port Int when fn p -> p >= 1` refines Int. A literal Port is
+- `subtype Port Int when fn p -> p >= 1` refines Int. A literal Port is
   checked when compiling; another Int needs `Port.try_from(n)`, a Maybe.
   Parents join with `and`: `PositiveInt` is `NonNegativeInt and NonZeroInt`.
   A refinement may be generic, bounds in `where` before `when`; the

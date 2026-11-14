@@ -142,6 +142,7 @@ func buildTypeShellInScope(fa *FileAnalysis, scope *Scope, node ast.Node) {
 				Opaque:           sym.Opaque,
 				OwningSourceFile: sym.SourceFile,
 				Rule:             RuleText(n.Rule),
+				Subtype:          n.Subtype,
 				unbuilt:          newUnbuilt(n.TypeParams),
 			}
 		}
@@ -320,7 +321,7 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node, aliases *projectAliases
 		case *ast.TypeDef:
 			name, line, col = n.Name, n.Line, n.Col
 			shell = func(sym *Symbol) Type {
-				dt := &DistinctType{Origin: declaredOrigin(fa), Name: n.Name, Rule: RuleText(n.Rule), unbuilt: newUnbuilt(n.TypeParams)}
+				dt := &DistinctType{Origin: declaredOrigin(fa), Name: n.Name, Rule: RuleText(n.Rule), Subtype: n.Subtype, unbuilt: newUnbuilt(n.TypeParams)}
 				if sym != nil {
 					dt.Opaque, dt.OwningSourceFile = sym.Opaque, sym.SourceFile
 				}

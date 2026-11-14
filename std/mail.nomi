@@ -1003,14 +1003,14 @@ fn byte_tokens(g: String, prefix: String) -> List<String>
     |> Iter.to_list()
 end
 
-fn boundary(subtype: String) -> String
+fn boundary(media: String) -> String
     // Neither quoted-printable nor base64 can write `=_`, so no part holds
     // the boundary.
-    "=_nomi_${subtype}"
+    "=_nomi_${media}"
 end
 
-fn multipart(subtype: String, parts: List<(List<String>, String)>) -> (List<String>, String)
-    b = boundary(subtype)
+fn multipart(media: String, parts: List<(List<String>, String)>) -> (List<String>, String)
+    b = boundary(media)
 
     body =
         parts
@@ -1019,7 +1019,7 @@ fn multipart(subtype: String, parts: List<(List<String>, String)>) -> (List<Stri
         end)
         |> String.join()
 
-    (["Content-Type: multipart/${subtype}; boundary=\"${b}\""], "${body}--${b}--")
+    (["Content-Type: multipart/${media}; boundary=\"${b}\""], "${body}--${b}--")
 end
 
 fn base64_lines(data: Bytes) -> String

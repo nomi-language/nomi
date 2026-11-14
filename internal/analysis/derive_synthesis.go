@@ -334,7 +334,7 @@ type synthSite struct {
 func wrappingDistincts(decls map[string]ast.Node) map[string]bool {
 	out := map[string]bool{}
 	for name, n := range decls {
-		if td, ok := n.(*ast.TypeDef); ok && td.InnerTypeExpr != nil && td.Rule == nil {
+		if td, ok := n.(*ast.TypeDef); ok && td.InnerTypeExpr != nil && !td.Subtype {
 			out[name] = true
 		}
 	}

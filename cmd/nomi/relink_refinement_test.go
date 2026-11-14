@@ -23,7 +23,7 @@ func TestRelinkChecksEveryRefinementLiteralAgain(t *testing.T) {
     p >= ` + low + ` and p <= 65535
 end
 
-pub type Port Int when port_ok
+pub subtype Port Int when port_ok
 
 pub struct Span
     low:  Int

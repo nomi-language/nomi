@@ -7741,6 +7741,7 @@ func (e *Encoder) structTypeDef(x *ast.TypeDef) {
 		}
 	}
 	e.value(x.InnerTypeExpr)
+	e.bool(x.Subtype)
 	e.len(x.MoreParents == nil, len(x.MoreParents))
 	if len(x.MoreParents) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.MoreParents)), len(x.MoreParents), "[]ast.TypeExpr") {
 		for i20 := range x.MoreParents {
@@ -7830,6 +7831,7 @@ func (d *Decoder) structTypeDef(x *ast.TypeDef) {
 	if v19 := d.value(); v19 != nil {
 		x.InnerTypeExpr = v19.(ast.TypeExpr)
 	}
+	x.Subtype = bool(d.bool())
 	if n21 := d.sharedLen(); n21 == 0 {
 		x.MoreParents = []ast.TypeExpr{}
 	} else if n21 > 0 {
@@ -8901,4 +8903,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "f69102b340cba70e"
+const CodecDigest = "f146e524ddde61f7"

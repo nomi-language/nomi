@@ -28,7 +28,7 @@ import (
 // (checkLiterals): vm.Machine.Evaluate under literalSteps.
 
 // InvalidRefinementCode is the Code of a refinement literal's diagnostic.
-const InvalidRefinementCode = "invalid-refinement-literal"
+const InvalidRefinementCode = "literal-breaks-rule"
 
 // checkRefinements answers the diagnostics of the refinement literals that
 // fail their rules, in source order.
@@ -94,7 +94,7 @@ func (p *Program) checkRefinements(m *vm.Machine) (frontend.Diagnostics, error) 
 				impure[rule.Key] = true
 			}
 			d := frontend.NewDiagnostic(rule.Path, p.sources[rule.Path], rule.Line, rule.Col,
-				fmt.Sprintf("the rule of the refinement %s has effects (%s): a rule is a pure function of the value it checks", rule.Type, strings.Join(effects, "; ")))
+				fmt.Sprintf("the rule of %s has effects (%s): a rule is a pure function of the value it checks", rule.Type, strings.Join(effects, "; ")))
 			d.Hints = append(d.Hints, "a rule runs when the program is compiled, on each literal checked as the type; it may call pure functions and read an effect-free `once`, and nothing else")
 			d.Code = InvalidRefinementCode
 			out = append(out, d)
@@ -158,7 +158,7 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 		if effects := m.Effects(f); len(effects) > 0 {
 			return fail(fmt.Sprintf("%s cannot be checked as %s %s when the program is compiled: its rule `%s` has effects (%s)",
 				site.Text, article(step.Type), step.Type, step.Rule, strings.Join(effects, "; ")),
-				"a refinement's rule must be a pure function of its value")
+				"a rule must be a pure function of its value")
 		}
 		lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
 		v, err := m.Evaluate(context.Background(), f, args, lim)
@@ -178,16 +178,24 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 		if rec, ok := v.(*rt.Record); ok && rec != nil && rec.Desc.Kind == rt.KindEnum && rec.Variant().Name == "None" {
 			msg := fmt.Sprintf("%s is not %s %s: `%s` is false", site.Text, article(site.Type), site.Type, step.Rule)
 			if site.Compound && step.Type != site.Type {
-				msg = fmt.Sprintf("this %s literal breaks the rule of %s, which it refines: `%s` is false", site.Type, step.Type, step.Rule)
+				msg = fmt.Sprintf("this %s literal breaks the rule of %s, a supertype of it: `%s` is false", site.Type, step.Type, step.Rule)
 			} else if site.Compound {
 				msg = fmt.Sprintf("this %s literal breaks its rule: `%s` is false", site.Type, step.Rule)
 			} else if step.Type != site.Type {
 				path := site.Type
-				for _, v := range step.Via {
-					path += " refines " + v + ", which"
+				link := " is a subtype of "
+				for i, v := range step.Via {
+					if i == 0 && site.Wraps {
+						path += " wraps " + v + ", which"
+						continue
+					}
+					path += link + v + ", which"
 				}
-				msg = fmt.Sprintf("%s is not %s %s: %s refines %s, and %s's rule `%s` is false",
-					site.Text, article(site.Type), site.Type, path, step.Type, step.Type, step.Rule)
+				if site.Wraps && len(step.Via) == 0 {
+					link = " wraps "
+				}
+				msg = fmt.Sprintf("%s is not %s %s: %s%s%s, and %s's rule `%s` is false",
+					site.Text, article(site.Type), site.Type, path, link, step.Type, step.Type, step.Rule)
 			}
 			owner, _, _ := strings.Cut(site.Type, "<")
 			return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs goes through `%s.try_from(...)`, a `Maybe<%s>`",

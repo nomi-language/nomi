@@ -2012,17 +2012,17 @@ after every field; a rule over several lines keeps its own `end` inside
 the struct's. Such a type is a *refinement*.
 
 ```nomi
-type NonNegative Float when fn x -> x >= 0.0
+subtype NonNegative Float when fn x -> x >= 0.0
 
-type Positive NonNegative when fn x -> x > 0.0
+subtype Positive NonNegative when fn x -> x > 0.0
 
-type Port Int when fn port -> port >= 1 and port <= 65535
+subtype Port Int when fn port -> port >= 1 and port <= 65535
 
 fn is_tag(s: String) -> Bool
     String.length(s) > 0 and not String.contains(s, " ")
 end
 
-type Tag String when is_tag
+subtype Tag String when is_tag
 
 struct Span
     low:  Int
@@ -2055,31 +2055,31 @@ above a field is ``a struct's `when` rule comes after every field``.
 The rule is a pure function of
 its value: it may call pure functions and read a `once` with no effects,
 and a rule that reaches an effect is an error at the declaration,
-``the rule of the refinement Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``.
+``the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``.
 A refinement is declared at the top of a file. It cannot be `opaque`, since its point is that its base is visible:
-``a refinement cannot be opaque: `Secret`'s values are values of the type it refines, which every file sees; drop `opaque`, or declare `opaque type Secret ...` without `when` and check values in its constructor``.
+``a subtype cannot be opaque: `Secret`'s values are values of the type it refines, which every file sees; drop `opaque`, or declare `opaque type Secret ...` without `when` and check values in its constructor``.
 
 #### Chains and conversion
 
 A refinement's parent may itself be a refinement, as `Positive` refines
 `NonNegative`, and a refinement may have several parents joined by
-`and`: with `type NonZero Int when fn n -> n != 0` and `type Count Int
-when fn n -> n >= 0`, `type Size Count and NonZero when fn n -> n > 0` is
+`and`: with `subtype NonZero Int when fn n -> n != 0` and `type Count Int
+when fn n -> n >= 0`, `subtype Size Count and NonZero when fn n -> n > 0` is
 a `Count` and a `NonZero`. Its parents, their parents and so on are its
 *ancestors*. Following parents from a refinement reaches its *base*,
 the first type that is no refinement (`Float` for `Positive`), and every
 parent of a refinement reaches the same base, since the refinement's
 value is that one value at run time:
-``the parents of Mixed refine different types: Count is an Int and Tag is a String``.
+``the parents of Mixed narrow different types: Count is an Int and Tag is a String``.
 A parent named twice, and a parent that reaches the refinement itself
-(`type A B and C when ...` with `type C A when ...`), are errors at the
+(`subtype A B and C when ...` with `subtype C A when ...`), are errors at the
 declaration. A value of a distinct refinement is a value of each of its
 ancestors: it converts to each of them and to its base wherever one is
 expected, implicitly, at the top and at every position a value converts
 at (§5 *Covariant conversion*), so a `List<Positive>` is a `List<Float>`
 and a `List<Size>` is a `List<NonZero>`. Nothing converts down or across:
 a `NonNegative` is no `Positive`, a `Count` is no `NonZero`, and of two
-refinements of one parent, `type Even Int when ...` and `type Odd Int
+refinements of one parent, `subtype Even Int when ...` and `type Odd Int
 when ...`, neither converts to the other.
 
 Where values meet with no type written for them (the branches of an `if`
@@ -2110,7 +2110,7 @@ prints `2.5`). It has its base's impls, so a refinement of a List, Map,
 Vector, Set or String is iterated, spread, matched and tested with `in`
 as its base is (`Iter.sum(p)` with `p: Pair`), and implements no
 interface of its own: `impl Display for Port` is
-``a refinement implements no interface of its own: `Port` is an Int at run time and has Int's impls``,
+``a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls``,
 and so is a `derive`. Functions in an inherent block, `impl Port`, are
 allowed. An interface impl whose interface takes a refinement as an
 argument (`impl Divide<Port, Int> for Int`) is an error, since the impl at
@@ -2123,20 +2123,20 @@ its rule only constrains how values are built.
 #### Generic refinements
 
 A distinct refinement may take type parameters, which its parents name:
-`type NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)`. A rule
+`subtype NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)`. A rule
 that needs an operation on the elements bounds a parameter with `where`,
 written after the parents and before `when`, as a generic function's
 `where` follows its signature. Parents may carry type arguments, and a
-refinement may fix its parent's (`type IntPair List<Int> when ...`).
+refinement may fix its parent's (`subtype IntPair List<Int> when ...`).
 
 ```nomi
-type NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)
+subtype NonEmpty<T> List<T> when fn xs -> not Iter.is_empty(xs)
 
-type Ascending<T> List<T> where T: Comparable when fn xs ->
+subtype Ascending<T> List<T> where T: Comparable when fn xs ->
     Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)
 end
 
-type Run<T> NonEmpty<T> and Ascending<T> where T: Comparable when fn _ -> True
+subtype Run<T> NonEmpty<T> and Ascending<T> where T: Comparable when fn _ -> True
 
 fn longest(xs: NonEmpty<String>) -> String
     Iter.max_by(xs, String.length)!
@@ -2169,7 +2169,7 @@ of their interfaces the program and std have, since any implementor can
 be the argument. With `impl Display for Loud` printing, `type Shown<T>
 List<T> where T: Display when fn xs -> Iter.all_match(xs, fn x ->
 Display.to_string(x) != "")` is the error
-``the rule of the refinement Shown has effects (Loud.to_string calls io.print): a rule is a pure function of the value it checks``
+``the rule of Shown has effects (Loud.to_string calls io.print): a rule is a pure function of the value it checks``
 at its `when`, with or without a `Shown<Loud>` anywhere.
 
 A generic refinement's type arguments convert as its parents' do (§5
@@ -2181,7 +2181,7 @@ as a function's parameter converts the other way, and one held both ways
 compares exactly. A join is at the nearest shared ancestor with its type
 arguments joined: `Run<Int>` beside `Ascending<Int>` is an
 `Ascending<Int>`. A struct refinement takes no type parameters:
-``a struct refinement takes no type parameters: `Span`'s rule is checked on values of one struct; a generic refinement refines a type, `type Span<T> ... when ...` ``.
+``a validated struct takes no type parameters: `Span`'s rule is checked on values of one struct; a generic refinement refines a type, `subtype Span<T> ... when ...` ``.
 
 #### Literals, `try_from` and `unchecked`
 
@@ -2197,7 +2197,7 @@ A value enters a refinement three ways:
   literal is one too, and so is a list, vector, set or map literal where a
   refinement of a collection is expected whose every element, key and
   value is a literal, through nested collection and tuple literals: with
-  `type Pair List<Int> when fn xs -> List.length(xs) == 2`,
+  `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
   The compiler evaluates the rule of each ancestor that is a refinement
@@ -2205,8 +2205,8 @@ A value enters a refinement three ways:
   before the parent and the parents in the order they are written, then
   the refinement's own; the first that answers `False` is an error at the
   literal that names the path to it:
-  ``-1.0 is not a Positive: Positive refines NonNegative, and NonNegative's rule `fn x -> x >= 0.0` is false``,
-  ``0 is not a Size: Size refines NonZero, and NonZero's rule `fn n -> n != 0` is false``,
+  ``-1.0 is not a Positive: Positive is a subtype of NonNegative, and NonNegative's rule `fn x -> x >= 0.0` is false``,
+  ``0 is not a Size: Size is a subtype of NonZero, and NonZero's rule `fn n -> n != 0` is false``,
   or ``0 is not a Port: `fn port -> port >= 1 and port <= 65535` is false``.
   A rule that traps there is the error ``0 is not a Trapping: Trapping's rule `fn n -> 10 / n > 1` failed: ...``
   with the trap's message, and one that does not finish within the
@@ -2217,7 +2217,7 @@ A value enters a refinement three ways:
   parents are written, and `None` when it does not. A rule two parents
   reach through their own parents runs once for each; a rule is pure, so
   that changes nothing but time. A rule that traps on `x` counts as false:
-  with `type Ratio Int when fn n -> 10 / n > 1`, `Ratio.try_from(0)` is
+  with `subtype Ratio Int when fn n -> 10 / n > 1`, `Ratio.try_from(0)` is
   `None`, and the program goes on. It takes a value of the base, or for a
   struct refinement the record of its fields:
   `Span.try_from({low: 1, high: 2})`.
@@ -2229,9 +2229,9 @@ A value enters a refinement three ways:
 Any other value of the base where a refinement is expected is an error
 that names `try_from`: with `n: Int`, `p: Port = n` is
 `type mismatch: expected Port, got Int` with the help
-``Port is a refinement of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
+``Port is a subtype of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is
-`Port(...) takes a literal: Port is a refinement, and an Int computed when the program runs may not satisfy its rule`.
+`Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`.
 A struct refinement's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
 `Struct.update`), and a collection refinement's literal with an element
@@ -2241,7 +2241,7 @@ collection literal compared with a value whose type holds a refinement is
 checked against that type with its refinements erased when it does not
 check against it, as a later branch is, so with `p` a `Pair`, `p == [1,
 n]` compares Lists. A distinct
-refinement named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a refinement and has no constructor function: its call form `Port(...)` takes only a literal ```.
+refinement named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a subtype and has no constructor function: its call form `Port(...)` takes only a literal ```.
 The names `try_from` and `unchecked` are the refinement's: an inherent
 block that declares either is an error.
 

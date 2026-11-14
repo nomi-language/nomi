@@ -37,6 +37,11 @@ type RefinementSite struct {
 	// Compound is set for a struct or collection literal, which a
 	// diagnostic names as "this ... literal" rather than by its text.
 	Compound bool
+	// Wraps is set when Type is a `type` over a subtype or with a rule of
+	// its own (analysis.IsCheckedDistinct): the first of a step's Via is
+	// the type it wraps, which a diagnostic says it wraps rather than is a
+	// subtype of.
+	Wraps bool
 	// Steps are the refinements whose rules the literal must satisfy, each
 	// parent's before its own (analysis.RefinementChecks), each with its
 	// `try_from`'s linkage name.
@@ -100,6 +105,12 @@ type RefinementRuleSite struct {
 	// bounds name, sorted: every function of every impl of them the
 	// program has is checked as Check is.
 	Bounds []string
+}
+
+// isStruct reports whether n declares a struct.
+func isStruct(n ast.Node) bool {
+	_, ok := n.(*ast.StructDef)
+	return ok
 }
 
 // refinementRules are the refinements this unit's file declares.
@@ -171,7 +182,9 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 			continue
 		}
 		recv := kindInvalid
-		if _, isStruct := n.(*ast.StructDef); isStruct {
+		if td, isType := n.(*ast.TypeDef); isStruct(n) || (isType && !td.Subtype) {
+			// A struct with a rule, or a validated type, is a receiver
+			// kind of its own.
 			recv = g.typeOf(&ast.SimpleType{Name: name})
 		}
 		if link := tryFrom(recv); link != "" {
@@ -230,7 +243,7 @@ func (g *gen) refinementSites() []RefinementSite {
 		}
 		line, col := nodePos(n)
 		text := renderNode(n)
-		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: text, Type: rec.Type.String(), Value: value, Build: build}
+		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: text, Type: rec.Type.String(), Value: value, Build: build, Wraps: analysis.IsCheckedDistinct(rec.Type)}
 		switch n.(type) {
 		case *ast.StructLit, *ast.ListLit, *ast.MapLit:
 			site.Compound = true
@@ -262,7 +275,7 @@ func (g *gen) refinementSites() []RefinementSite {
 				continue
 			}
 			recv := kindInvalid
-			if analysis.IsRefinement(step.Type) && !analysis.IsDistinctRefinement(step.Type) {
+			if analysis.IsStructRefinement(step.Type) || analysis.IsCheckedDistinct(step.Type) {
 				recv = g.project(step.Type)
 			}
 			link := g.implFuncLink(step.TryFrom, recv)
@@ -558,7 +571,7 @@ func (g *gen) refinementDecl(name string) (*analysis.Symbol, bool) {
 	if sym == nil {
 		return nil, false
 	}
-	if dt, ok := sym.Type.(*analysis.DistinctType); ok && dt.Rule != "" {
+	if dt, ok := sym.Type.(*analysis.DistinctType); ok && dt.Subtype {
 		return sym, true
 	}
 	return nil, false
@@ -579,7 +592,7 @@ func (g *gen) genericRefinementKind(sym *analysis.Symbol, params []ast.TypeExpr)
 		return kindInvalid, false
 	}
 	dt, ok := sym.Type.(*analysis.DistinctType)
-	if !ok || dt.Rule == "" || len(dt.TypeParamDefs) == 0 {
+	if !ok || !dt.Subtype || len(dt.TypeParamDefs) == 0 {
 		return kindInvalid, false
 	}
 	if len(params) != len(dt.TypeParamDefs) {
@@ -628,7 +641,7 @@ func (g *gen) qualifiedRefinementKind(t *ast.QualifiedType) (kind, bool) {
 	if sym == nil {
 		return kindInvalid, false
 	}
-	if dt, isDistinct := sym.Type.(*analysis.DistinctType); isDistinct && dt.Rule != "" {
+	if dt, isDistinct := sym.Type.(*analysis.DistinctType); isDistinct && dt.Subtype {
 		return g.project(dt), true
 	}
 	return kindInvalid, false
@@ -650,6 +663,11 @@ func (g *gen) refinementBaseKind(t *ast.RefinementBaseType) kind {
 	if sym == nil {
 		return kindInvalid
 	}
+	if dt, ok := sym.Type.(*analysis.DistinctType); ok && !dt.Subtype && dt.Inner != nil && len(dt.TypeParamDefs) == 0 {
+		// A validated type, or a type over a subtype: its `try_from` takes
+		// the base of what it wraps.
+		return g.project(analysis.RefinementBase(analysis.DistinctInner(dt)))
+	}
 	st, ok := sym.Type.(*analysis.StructType)
 	if !ok || st.Rule == "" {
 		return kindInvalid
@@ -661,7 +679,7 @@ func (g *gen) refinementBaseKind(t *ast.RefinementBaseType) kind {
 // refinement, which the builder gives no def.
 func isDistinctRefinementDecl(n ast.Node) bool {
 	td, ok := n.(*ast.TypeDef)
-	return ok && td.Rule != nil && td.InnerTypeExpr != nil
+	return ok && td.Subtype && td.InnerTypeExpr != nil
 }
 
 // stdRefinementKind is the kind a std signature's type names when it names
@@ -686,7 +704,7 @@ func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 		return kindInvalid, false
 	}
 	dt, ok := sym.Type.(*analysis.DistinctType)
-	if !ok || dt.Rule == "" {
+	if !ok || !dt.Subtype {
 		return kindInvalid, false
 	}
 	base := analysis.RefinementBase(dt)
@@ -696,7 +714,7 @@ func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 	}
 	// A base std declares, a `host type` (`Decimal`) or an opaque newtype
 	// (`Duration`): the kind its name has in a std signature.
-	if named, ok := base.(*analysis.DistinctType); ok && named.Rule == "" && len(named.TypeArgs) == 0 {
+	if named, ok := base.(*analysis.DistinctType); ok && !named.Subtype && len(named.TypeArgs) == 0 {
 		return stdTypeKind(&ast.SimpleType{Name: named.Name}, anchors), true
 	}
 	return kindInvalid, true

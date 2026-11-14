@@ -69,13 +69,13 @@ func TestRefinementJoin_NoNearerThanTheSharedAncestor(t *testing.T) {
 	const decls = "fn int_of(c: Bool) -> Int\n    if c then 1 else -1\nend\n\nfn count(n: NonNegativeInt) -> Int\n    n\nend\n\nfn nonzero(n: NonZeroInt) -> Int\n    n\nend\n\nfn apply<T>(f: (T) -> Int, x: T) -> Int\n    f(x)\nend\n\n"
 	for _, tc := range []struct{ name, body, want, at string }{
 		{"a refinement and its base", "    j = if c then nn else i\n    _ = (count(j), nz)",
-			"argument 1: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a refinement of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "j"},
+			"argument 1: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "j"},
 		{"siblings", "    _ = (nonzero(if c then nn else nz), i)",
-			"argument 1: expected NonZeroInt, got Int\nhelp: NonZeroInt is a refinement of Int; check the value with `NonZeroInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not", "if c then nn else nz"},
+			"argument 1: expected NonZeroInt, got Int\nhelp: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not", "if c then nn else nz"},
 		{"the expected type checks each branch", "    n: NonNegativeInt = if c then nn else i\n    _ = (n, nz)",
-			"type mismatch: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a refinement of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "if c then nn else i"},
+			"type mismatch: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "if c then nn else i"},
 		{"a parameter a function argument takes", "    _ = (apply(count, i), nz)",
-			"argument 2: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a refinement of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "i"},
+			"argument 2: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "i"},
 		{"different bases", "    s: NonEmptyString = \"a\"\n    v = if c then nn else s\n    _ = (v, nz, i)",
 			"if/else branch type mismatch: then is NonNegativeInt, else is NonEmptyString", "s"},
 	} {

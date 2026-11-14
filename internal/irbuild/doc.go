@@ -849,7 +849,7 @@
 // # Refinement types
 //
 // A distinct refinement (spec §4 *Refinement types*; refinement.go),
-// `type Port Int when ...`, introduces a type the checker keeps apart, and no
+// `subtype Port Int when ...`, introduces a type the checker keeps apart, and no
 // representation: a Port is an Int at run time. So the builder has no def
 // for it, as it has none for a `typealias`: an annotation naming it
 // (refinementKind) and a type the checker solved to it (project's

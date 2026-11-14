@@ -1957,7 +1957,7 @@ is checked when the program compiles, and a computed one goes through
 `try_from` where it is made, once:
 
 ```nomi
-pub type Port Int when fn p -> p >= 1 and p <= 65535
+pub subtype Port Int when fn p -> p >= 1 and p <= 65535
 
 pub fn listen(port: Port) -> String
     "listening on ${port}"

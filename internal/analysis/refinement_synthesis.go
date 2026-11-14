@@ -32,7 +32,7 @@ import (
 // The parent's check (ast.RefinementParentCheck) is the parent's own
 // `try_from` when the parent is a refinement, so a chain checks every rule
 // from the base up, and `Some(value)` when it is the base; a refinement of
-// several parents, `type PositiveInt NonNegativeInt and NonZeroInt when
+// several parents, `subtype PositiveInt NonNegativeInt and NonZeroInt when
 // ...`, checks each in the order written, nesting a `case` per parent
 // after the first, and its rule takes the first parent's value. A rule two
 // parents share through their own parents runs once for each, since a
@@ -72,10 +72,15 @@ func synthesizeRefinements(nodes []ast.Node, index []int) []ast.Node {
 		var block *ast.ImplBlock
 		switch d := n.(type) {
 		case *ast.TypeDef:
-			if d.Rule == nil || d.InnerTypeExpr == nil {
+			if d.InnerTypeExpr == nil || (!d.Subtype && d.Rule == nil && !mayWrapSubtype(d.InnerTypeExpr, d.TypeParams, nodes)) {
 				continue
 			}
 			parents := append([]ast.TypeExpr{d.InnerTypeExpr}, d.MoreParents...)
+			if conj, ok := d.InnerTypeExpr.(*ast.ConjunctionType); ok && !d.Subtype {
+				// `type Strict NonNegativeInt and NonZeroInt`: each member
+				// is checked as a subtype's parent is.
+				parents = conj.Members
+			}
 			block = refinementImpl(refinementHead{name: d.Name, typeParams: d.TypeParams, where: d.WhereClauses}, d.Public, d.Rule, parents, synthSiteOf(index[i], n))
 		case *ast.StructDef:
 			if d.Rule == nil || len(d.TypeParams) > 0 {
@@ -92,10 +97,79 @@ func synthesizeRefinements(nodes []ast.Node, index []int) []ast.Node {
 	return out
 }
 
-// isDistinctRefinementDecl reports whether n declares a distinct refinement.
+// builtinTypeNames are the prelude types no `subtype` declares, so a
+// `type` over one wraps no subtype.
+var builtinTypeNames = map[string]bool{
+	"Int": true, "Float": true, "Decimal": true, "String": true, "Bool": true,
+	"Byte": true, "Bytes": true, "Unit": true, "Codepoint": true, "Duration": true,
+	"List": true, "Map": true, "Set": true, "Vector": true, "Maybe": true,
+	"Result": true, "Range": true, "Iter": true,
+}
+
+// mayWrapSubtype reports whether the inner type te of a `type` without a
+// rule may be a subtype, so the type gets `try_from` and `unchecked`
+// (spec §4 *Validated types*: `type UserId PositiveInt`). It is decided
+// from syntax, since the front end writes those functions before any name
+// resolves: a name that is a builtin type, or that the file declares as
+// anything but a subtype, is none; a tuple or function type is none; any
+// other name but the type's own parameters, an imported or prelude type,
+// or an intersection `A and B`
+// may be one. Where the name turns out to be no subtype, the checker
+// refuses a call of either function (uncheckedTypeCheck), and a hover or
+// completion leaves them out.
+func mayWrapSubtype(te ast.TypeExpr, params []ast.TypeParam, nodes []ast.Node) bool {
+	var name string
+	switch t := te.(type) {
+	case *ast.SimpleType:
+		name = t.Name
+	case *ast.GenericType:
+		name = t.Name
+	case *ast.QualifiedType, *ast.ConjunctionType:
+		return true
+	default:
+		return false
+	}
+	if builtinTypeNames[name] {
+		return false
+	}
+	for _, tp := range params {
+		if tp.Name == name {
+			// `type Wrap<T> T`: a type argument a subtype could stand for
+			// is checked where it is built, as the inner type's own.
+			return false
+		}
+	}
+	for _, n := range nodes {
+		switch d := n.(type) {
+		case *ast.TypeDef:
+			if d.Name == name {
+				return d.Subtype
+			}
+		case *ast.StructDef:
+			if d.Name == name {
+				return false
+			}
+		case *ast.EnumDef:
+			if d.Name == name {
+				return false
+			}
+		case *ast.InterfaceDef:
+			if d.Name == name {
+				return false
+			}
+		case *ast.TypeAlias:
+			if d.Name == name {
+				return true
+			}
+		}
+	}
+	return true
+}
+
+// isDistinctRefinementDecl reports whether n declares a subtype.
 func isDistinctRefinementDecl(n ast.Node) bool {
 	td, ok := n.(*ast.TypeDef)
-	return ok && td.Rule != nil && td.InnerTypeExpr != nil
+	return ok && td.Subtype && td.InnerTypeExpr != nil
 }
 
 // refinementHead is what a refinement's generated functions are generic
@@ -155,7 +229,7 @@ func refinementImpl(head refinementHead, public bool, rule ast.Node, parents []a
 	line := site.base(synthKindAutoDebug) + refinementSynthOffset
 	col := 1
 	names := freshRefinementNames(rule)
-	tryFrom := refinementTryFrom(head, public, parents, names, line, col)
+	tryFrom := refinementTryFrom(head, public, rule != nil, parents, names, line, col)
 	if tryFrom == nil {
 		return nil
 	}
@@ -173,12 +247,14 @@ func refinementImpl(head refinementHead, public bool, rule ast.Node, parents []a
 	}
 	// The binding's value is a placeholder while positions are handed out,
 	// so the rule keeps its own.
-	binding := tryFrom.Body.Stmts[0].(*ast.Binding)
+	binding, _ := tryFrom.Body.Stmts[0].(*ast.Binding)
 	head.generic(tryFrom, line, col)
 	head.generic(unchecked, line, col)
 	uniquifyPositions(tryFrom, line)
 	uniquifyPositions(unchecked, line+1)
-	binding.Value = rule
+	if rule != nil && binding != nil {
+		binding.Value = rule
+	}
 	return &ast.ImplBlock{
 		Receiver:        head.self(line, col),
 		Items:           []ast.Node{tryFrom, unchecked},
@@ -220,7 +296,7 @@ func freshRefinementNames(rule ast.Node) refinementNames {
 // struct refinement (no parents) checks the value it builds from the record
 // of its fields; a distinct refinement checks each parent's rules first, in
 // the order they are written, and its rule takes its first parent.
-func refinementTryFrom(head refinementHead, public bool, parents []ast.TypeExpr, names refinementNames, line, col int) *ast.FuncDef {
+func refinementTryFrom(head refinementHead, public, hasRule bool, parents []ast.TypeExpr, names refinementNames, line, col int) *ast.FuncDef {
 	name := head.name
 	self := func() ast.TypeExpr { return head.self(line, col) }
 	maybeSelf := &ast.GenericType{Name: "Maybe", Params: []ast.TypeExpr{self()}, Line: line, Col: col}
@@ -252,6 +328,11 @@ func refinementTryFrom(head refinementHead, public bool, parents []ast.TypeExpr,
 		return &ast.Block{Stmts: []ast.Node{exprStmt(e, line, col)}, Line: line, Col: col}
 	}
 	checked := func(v ast.Node) ast.Node {
+		if !hasRule {
+			// A subtype with no rule of its own: its parents' checks
+			// are all there is.
+			return some(&ast.UncheckedRefinement{Refinement: name, Value: identExpr(names.parent, line, col), Line: line, Col: col})
+		}
 		return &ast.If{
 			Cond:   &ast.RefinementRule{Rule: identExpr(names.rule, line, col), Value: v, Line: line, Col: col},
 			Then:   block(some(&ast.UncheckedRefinement{Refinement: name, Value: identExpr(names.parent, line, col), Line: line, Col: col})),
@@ -301,7 +382,6 @@ func refinementTryFrom(head refinementHead, public bool, parents []ast.TypeExpr,
 			}
 		}
 		stmts = []ast.Node{
-			binding,
 			exprStmt(&ast.Case{
 				Value: parentCheck(parents[0]),
 				Branches: []ast.CaseBranch{
@@ -313,9 +393,12 @@ func refinementTryFrom(head refinementHead, public bool, parents []ast.TypeExpr,
 			}, line, col),
 		}
 	}
+	if hasRule && len(parents) > 0 {
+		stmts = append([]ast.Node{binding}, stmts...)
+	}
 	return &ast.FuncDef{
 		Name:           "try_from",
-		Doc:            fmt.Sprintf("`Some` of the value when it satisfies %s's rule and the rule of each type %s refines, `None` when it does not.", name, name),
+		Doc:            fmt.Sprintf("`Some` of the value when it satisfies %s's rules, `None` when it does not.", name),
 		Public:         public,
 		Params:         []ast.Param{{Name: names.value, TypeAnnotation: head.base(line, col), Line: line, Col: col}},
 		ReturnTypeExpr: maybeSelf,

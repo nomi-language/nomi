@@ -189,7 +189,7 @@ end
 //! none: Set<String> = []
 //! assert NonEmptySet.try_from(none) == None
 //
-pub type NonEmptySet<T> Set<T> when fn s -> Set.size(s) > 0
+pub subtype NonEmptySet<T> Set<T> when fn s -> Set.size(s) > 0
 
 impl NonEmptySet<T>
     /// A NonEmptySet of `first` and the elements of `rest`, which may be

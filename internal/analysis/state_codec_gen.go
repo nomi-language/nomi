@@ -48,6 +48,7 @@ func stateGlobalValues() []any {
 		TypeTrue,
 		TypeUnit,
 		bodyFields,
+		builtinTypeNames,
 		callbackParamNames,
 		conversions,
 		deriveProtocolHomeModule,
@@ -270,6 +271,8 @@ func (e *stateEncoder) stDistinctType(x *DistinctType) {
 	e.stSPTypeParam_(x.TypeParamDefs)
 	e.stSType(x.TypeArgs)
 	e.str(string(x.Rule))
+	e.w.Bool(x.Subtype)
+	e.w.Bool(x.Intersection)
 	e.stSType(x.MoreParents)
 	e.stPunbuiltDecl(x.unbuilt)
 }
@@ -284,6 +287,8 @@ func (d *stateDecoder) stDistinctType(x *DistinctType) {
 	x.TypeParamDefs = d.stSPTypeParam_()
 	x.TypeArgs = d.stSType()
 	x.Rule = string(d.str())
+	x.Subtype = bool(d.w.Bool())
+	x.Intersection = bool(d.w.Bool())
 	x.MoreParents = d.stSType()
 	x.unbuilt = d.stPunbuiltDecl()
 }
@@ -8965,4 +8970,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "b36cf741a56ace1e"
+const stateCodecDigest = "fb15bbdee96d0a8d"

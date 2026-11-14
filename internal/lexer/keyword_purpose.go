@@ -36,6 +36,7 @@ var keywordPurposes = map[string][2]string{
 	"return":      {"leaves a function with a value", "result"},
 	"self":        {"the implementing type in an interface", "value"},
 	"struct":      {"declares a struct", "record"},
+	"subtype":     {"declares a subtype, a narrower set of another type's values", "narrowed"},
 	"tap":         {"a pipe stage run for its effect", "peek"},
 	"test":        {"declares a test", "check"},
 	"then":        {"starts an `if`'s branch, or a pipe stage that applies a function", "next"},

@@ -1621,10 +1621,13 @@ func (n *EnumDef) LineNum() int   { return n.Line }
 // Distinct types
 // ---------------------------------------------------------------------------
 
-// TypeDef defines a distinct-type wrapper or a zero-sized marker:
+// TypeDef defines a distinct-type wrapper, a zero-sized marker or a
+// subtype:
 //
-//	type Name InnerType   → distinct over InnerType (primitive/tuple/generic)
-//	type Name             → zero-sized marker
+//	type Name InnerType            → distinct over InnerType (primitive/tuple/generic)
+//	type Name                      → zero-sized marker
+//	type Name InnerType when rule  → validated distinct type
+//	subtype Name Parent when rule  → subtype of Parent
 //
 // Struct (`struct Name {...}`) and enum (`enum Name { A | B }`) shapes
 // have their own AST nodes (StructDef, EnumDef) and are not produced by
@@ -1643,21 +1646,23 @@ type TypeDef struct {
 	// which the inner type may name; empty for a non-generic distinct.
 	TypeParams    []TypeParam
 	InnerTypeExpr TypeExpr // structured inner type, nil for zero-sized
-	// MoreParents are a refinement's parents after the first, which is
-	// InnerTypeExpr: `type PositiveInt NonNegativeInt and NonZeroInt when
-	// ...` holds NonZeroInt here (spec §4 *Refinement types*). Empty for a
-	// refinement of one parent and for every other distinct type.
+	// Subtype is set for a `subtype` declaration: its values are values of
+	// its parents, InnerTypeExpr and MoreParents (spec §4 *Subtypes*).
+	Subtype bool
+	// MoreParents are a subtype's parents after the first, which is
+	// InnerTypeExpr: `subtype PositiveInt NonNegativeInt and NonZeroInt
+	// when ...` holds NonZeroInt here. Empty for a subtype of one parent
+	// and for every `type`, whose `A and B` is its InnerTypeExpr.
 	MoreParents []TypeExpr
 	// WhereClauses bounds the type parameters, written after the inner
 	// type and its parents: `type Sorted<T> List<T> where T: Comparable
 	// when ...`. Empty when the declaration writes none.
 	WhereClauses []WhereConstraint
-	// Rule is the refinement rule after `when`: a function from the inner
-	// type to Bool that every value of the type satisfies, a lambda or a
-	// function's name (spec §4 *Refinement types*). A TypeDef with a Rule
-	// is a refinement: its values are values of the inner type. Nil for an
-	// ordinary distinct type. RuleLine/RuleCol are the `when` keyword's
-	// position.
+	// Rule is the rule after `when`: a function from the inner type to
+	// Bool that every value of the type satisfies, a lambda or a
+	// function's name (spec §4 *Subtypes*, *Validated types*). Optional on
+	// both keywords. Nil when the declaration writes none.
+	// RuleLine/RuleCol are the `when` keyword's position.
 	Rule     Node
 	RuleLine int
 	RuleCol  int

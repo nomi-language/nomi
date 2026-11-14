@@ -4,9 +4,9 @@ package mcp
 // TestEveryDiagnosticCodeIsExplained holds it to the codes the compiler
 // declares.
 var explanations = map[string]string{
-	"invalid-refinement-literal": "A literal stands where a refinement type is expected (`type Port Int when fn p -> p >= 1`), " +
-		"and the refinement's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a `Port` is expected. " +
-		"The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
+	"literal-breaks-rule": "A literal stands where a subtype or a validated type is expected (`subtype Port Int when fn p -> p >= 1`, " +
+		"`type Email String when is_email`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
+		"`Port` is expected. The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
 		"check it with `Port.try_from(x)`, which answers a `Maybe<Port>`.",
 	"literal-zero-divisor": "An `Int` or `Decimal` `/` or `%`, or a std function that divides (`Int.modulo`, `Int.floor_div`, " +
 		"`Decimal.divide`, `Decimal.divide_exact`), has a literal zero as its divisor (`x / 0`, `x % -0`, `Int.modulo(x, 0)`, `d / 0d`). " +

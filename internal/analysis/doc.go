@@ -729,13 +729,13 @@
 //
 // A refinement (spec §4 *Refinement types*; refinement.go) is a distinct
 // type or a struct that declares a rule with `when`:
-// `type Port Int when fn p -> p >= 1 and p <= 65535`. Its
+// `subtype Port Int when fn p -> p >= 1 and p <= 65535`. Its
 // representation is DistinctType.Rule (StructType.Rule), the rule as
 // written, which marks the type as a refinement.
 //
 // A distinct refinement's value is a value of the types it refines, its
 // parents: DistinctType.Inner, the first, and MoreParents, the rest of
-// `type PositiveInt NonNegativeInt and NonZeroInt when ...`. It converts up
+// `subtype PositiveInt NonNegativeInt and NonZeroInt when ...`. It converts up
 // to each parent, each of their ancestors and the base every parent
 // reaches, implicitly and inside containers, by the unifier's assign modes
 // (unify.go), which try each parent in turn. Two refinements of one parent
@@ -778,7 +778,7 @@
 // literal's compile-time check reports the first that fails in, with the
 // path to it (RefinementStep.Via).
 //
-// A generic refinement, `type NonEmptyList<T> List<T> when ...`, holds
+// A generic refinement, `subtype NonEmptyList<T> List<T> when ...`, holds
 // its parents in terms of its own type parameters, and an instance's
 // parents and base are those at its type arguments (RefinementParents,
 // RefinementBase, both through DistinctInner), so a NonEmptyList<Int>

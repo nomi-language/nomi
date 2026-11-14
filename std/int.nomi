@@ -582,7 +582,7 @@ end
 //! assert NonZeroInt.try_from(5) == Some(5)
 //! assert NonZeroInt.try_from(0) == None
 //
-pub type NonZeroInt Int when fn n -> n != 0
+pub subtype NonZeroInt Int when fn n -> n != 0
 
 /// An Int that is zero or more: a count, an index, an exponent. A literal is
 /// checked when the program is compiled; `NonNegativeInt.try_from(n)` checks
@@ -592,7 +592,7 @@ pub type NonZeroInt Int when fn n -> n != 0
 //! assert NonNegativeInt.try_from(0) == Some(0)
 //! assert NonNegativeInt.try_from(-1) == None
 //
-pub type NonNegativeInt Int when fn n -> n >= 0
+pub subtype NonNegativeInt Int when fn n -> n >= 0
 
 /// An Int greater than zero. It refines both `NonNegativeInt` and
 /// `NonZeroInt`, so a PositiveInt passes wherever either, or an Int, is
@@ -604,7 +604,7 @@ pub type NonNegativeInt Int when fn n -> n >= 0
 //! assert PositiveInt.try_from(-3) == None
 //! assert PositiveInt.try_from(0) == None
 //
-pub type PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
+pub subtype PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
 
 /// A base to write digits in: an Int of 2 or more, which `Int.to_digits`
 /// and `Int.from_digits` take. A literal is checked when the program is
@@ -612,4 +612,4 @@ pub type PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
 //! assert Int.to_digits(5, 2) == [1, 0, 1]
 //! assert Radix.try_from(1) == None
 //
-pub type Radix Int when fn b -> b >= 2
+pub subtype Radix Int when fn b -> b >= 2

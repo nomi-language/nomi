@@ -299,13 +299,22 @@ type DistinctType struct {
 	TypeParams    []string
 	TypeParamDefs []*TypeParam_
 	TypeArgs      []Type
-	// Rule is a refinement's rule as written after `when`, on one line
-	// (`fn port -> port >= 1`), and empty for every other distinct type. A
-	// refinement's value is a value of Inner: it converts up to Inner and
-	// each of Inner's ancestors, and is Inner at run time (refinement.go).
+	// Rule is the rule as written after `when`, on one line (`fn port ->
+	// port >= 1`), and empty for a declaration with none.
 	Rule string
-	// MoreParents are a refinement's parents after Inner, its first:
-	// `type PositiveInt NonNegativeInt and NonZeroInt when ...` holds
+	// Subtype is set for a `subtype` declaration, and for the intersection
+	// of subtypes `A and B` (Intersection). A subtype's value is a value
+	// of Inner: it converts up to Inner and each of Inner's ancestors, and
+	// is Inner at run time (refinement.go). Without it, a distinct type
+	// with a Rule is a validated type: it converts to nothing, and is
+	// built only through a check of its rule.
+	Subtype bool
+	// Intersection is set for `A and B` of subtypes, an anonymous subtype
+	// whose parents are its members: TypeArgs holds them, sorted, and Inner
+	// and MoreParents are the same members (NewSubtypeIntersection).
+	Intersection bool
+	// MoreParents are a subtype's parents after Inner, its first:
+	// `subtype PositiveInt NonNegativeInt and NonZeroInt when ...` holds
 	// NonZeroInt. Every parent reaches the same base, and a value converts
 	// up to each of them and their ancestors (refinement.go).
 	MoreParents []Type
@@ -316,6 +325,9 @@ type DistinctType struct {
 }
 
 func (t *DistinctType) String() string {
+	if t.Intersection {
+		return t.Name
+	}
 	if shown := shownTypeArgs(t.TypeArgs, t.TypeParamDefs); len(shown) > 0 {
 		args := make([]string, len(shown))
 		for i, a := range shown {

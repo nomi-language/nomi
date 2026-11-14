@@ -394,7 +394,7 @@ Spec: [Distinct Types](/spec/types/#distinct-types),
 ## Refinement types
 
 ```nomi-run
-type Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int when fn p -> p >= 1 and p <= 65535
 
 fn serve(port: Port) -> String
     "listening on ${port}"
@@ -438,7 +438,7 @@ A literal where a `Port` is expected, as in `serve(8080)`, is checked while
 the program compiles, so a bad one never runs:
 
 ```nomi-run error
-type Port Int when fn p -> p >= 1 and p <= 65535
+subtype Port Int when fn p -> p >= 1 and p <= 65535
 
 fn serve(port: Port) -> String
     "listening on ${port}"
@@ -493,7 +493,7 @@ dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
   `when fn s -> s.low <= s.high`.
 - A refinement can't be `opaque`. It may take type parameters, which its
   parents name, bounded with `where` before `when`:
-  `type Sorted<T> List<T> where T: Comparable when ...`.
+  `subtype Sorted<T> List<T> where T: Comparable when ...`.
 - Where a `Port` meets an `Int` with no type written, as the two branches
   of an `if` or two elements of a list, the value is an `Int`.
 

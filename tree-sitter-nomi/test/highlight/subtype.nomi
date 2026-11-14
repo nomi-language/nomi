@@ -1,0 +1,8 @@
+// `subtype` reads as a declaration keyword, as `type` does. The caret lines
+// below each line name the highlight of the token they point at.
+pub subtype Port Int when fn p -> p >= 1
+
+//  ^^^^^^^ keyword
+//          ^^^^ type
+type Email String when is_email
+// <- keyword

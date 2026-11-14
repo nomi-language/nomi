@@ -560,7 +560,7 @@ end
 //! assert 10d / d == 2.5d
 //! assert NonZeroDecimal.try_from(0.00d) == None
 //
-pub type NonZeroDecimal Decimal when fn d -> d != 0d
+pub subtype NonZeroDecimal Decimal when fn d -> d != 0d
 
 /// A Decimal that is zero or more: an amount, a rate, what `Decimal.sqrt`
 /// takes. A literal is checked when the program is compiled;
@@ -570,7 +570,7 @@ pub type NonZeroDecimal Decimal when fn d -> d != 0d
 //! assert Decimal.sqrt(r, 1, RoundingMode.HalfEven) == 2.5d
 //! assert NonNegativeDecimal.try_from(-0.01d) == None
 //
-pub type NonNegativeDecimal Decimal when fn d -> d >= 0d
+pub subtype NonNegativeDecimal Decimal when fn d -> d >= 0d
 
 /// A Decimal greater than zero. It refines both `NonNegativeDecimal` and
 /// `NonZeroDecimal`, so a PositiveDecimal passes wherever either, or a
@@ -578,7 +578,7 @@ pub type NonNegativeDecimal Decimal when fn d -> d >= 0d
 //! assert PositiveDecimal.try_from(0.5d) == Some(0.5d)
 //! assert PositiveDecimal.try_from(0d) == None
 //
-pub type PositiveDecimal NonNegativeDecimal and NonZeroDecimal when fn d -> d > 0d
+pub subtype PositiveDecimal NonNegativeDecimal and NonZeroDecimal when fn d -> d > 0d
 
 pub enum RoundingMode
     Up
