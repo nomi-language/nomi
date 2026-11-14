@@ -2006,9 +2006,10 @@ Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#refinement-
 
 A `type` declaration over a type, or a struct, may declare a rule its
 values satisfy: `when` and a function from the type it refines to `Bool`,
-a lambda or a function's name, on the line the declaration ends on (after
-the inner type, or after a struct's `end`). Such a type is a
-*refinement*.
+a lambda or a function's name. A `type` writes it on its line, after the
+inner type. A struct writes it as its body's last item, on its own line
+after every field; a rule over several lines keeps its own `end` inside
+the struct's. Such a type is a *refinement*.
 
 ```nomi
 type NonNegative Float when fn x -> x >= 0.0
@@ -2026,7 +2027,8 @@ type Tag String when is_tag
 struct Span
     low:  Int
     high: Int
-end when fn span -> span.low <= span.high
+    when fn span -> span.low <= span.high
+end
 
 fn half(x: Float) -> Float
     x / 2.0
@@ -2046,7 +2048,11 @@ The rule is checked as a `(P) -> Bool`, where P is the type the
 refinement refines, its *parent* (the first, when it has several):
 `fn x -> x + 1` is
 ``type mismatch: expected (Float) -> Bool, got (Float) -> Float``. A
-struct refinement's rule takes the struct. The rule is a pure function of
+struct refinement's rule takes the struct. A `when` after the struct's
+`end` is
+``a struct's `when` rule goes inside its body, after its fields``, and one
+above a field is ``a struct's `when` rule comes after every field``.
+The rule is a pure function of
 its value: it may call pure functions and read a `once` with no effects,
 and a rule that reaches an effect is an error at the declaration,
 ``the rule of the refinement Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``.

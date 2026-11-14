@@ -184,8 +184,8 @@ type StructType struct {
 	// that module; outside callers go through exported accessors.
 	Opaque           bool
 	OwningSourceFile string
-	// Rule is a struct refinement's rule as written after `end when`, on
-	// one line, and empty for a struct with none. Every value of the struct
+	// Rule is a struct refinement's rule, its body's last item, on one
+	// line (RuleText), and empty for a struct with none. Every value of the struct
 	// satisfies it: a literal is checked when the program is compiled, any
 	// other value goes through the generated `try_from` (refinement.go).
 	Rule string

@@ -6526,6 +6526,18 @@ func (e *Encoder) structStructDef(x *ast.StructDef) {
 	e.value(x.Rule)
 	e.int(int64(x.RuleLine))
 	e.int(int64(x.RuleCol))
+	e.len(x.RuleLeading == nil, len(x.RuleLeading))
+	if len(x.RuleLeading) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.RuleLeading)), len(x.RuleLeading), "[]ast.Trivia") {
+		for i45 := range x.RuleLeading {
+			e.structTrivia(&x.RuleLeading[i45])
+		}
+	}
+	e.len(x.RuleTrailing == nil, len(x.RuleTrailing))
+	if len(x.RuleTrailing) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.RuleTrailing)), len(x.RuleTrailing), "[]ast.Trivia") {
+		for i51 := range x.RuleTrailing {
+			e.structTrivia(&x.RuleTrailing[i51])
+		}
+	}
 	e.string(string(x.Doc))
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
@@ -6649,6 +6661,36 @@ func (d *Decoder) structStructDef(x *ast.StructDef) {
 	}
 	x.RuleLine = int(d.int())
 	x.RuleCol = int(d.int())
+	if n46 := d.sharedLen(); n46 == 0 {
+		x.RuleLeading = []ast.Trivia{}
+	} else if n46 > 0 {
+		if r48, fresh49 := d.ptr(); !fresh49 {
+			x.RuleLeading = d.sharedSliceSast_Trivia(r48, n46)
+		} else {
+			d.fits(n46)
+			x50 := make([]ast.Trivia, n46)
+			d.refs = append(d.refs, x50)
+			for i47 := range x50 {
+				d.structTrivia(&x50[i47])
+			}
+			x.RuleLeading = x50
+		}
+	}
+	if n52 := d.sharedLen(); n52 == 0 {
+		x.RuleTrailing = []ast.Trivia{}
+	} else if n52 > 0 {
+		if r54, fresh55 := d.ptr(); !fresh55 {
+			x.RuleTrailing = d.sharedSliceSast_Trivia(r54, n52)
+		} else {
+			d.fits(n52)
+			x56 := make([]ast.Trivia, n52)
+			d.refs = append(d.refs, x56)
+			for i53 := range x56 {
+				d.structTrivia(&x56[i53])
+			}
+			x.RuleTrailing = x56
+		}
+	}
 	x.Doc = string(d.string())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
@@ -8859,4 +8901,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "100b51f21c2e2ed4"
+const CodecDigest = "f69102b340cba70e"

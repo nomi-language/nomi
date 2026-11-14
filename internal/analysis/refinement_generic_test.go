@@ -102,7 +102,7 @@ func TestGenericRefinement_Rejected(t *testing.T) {
 			"Circle does not implement Comparable"},
 		{"a literal with a computed element", "fn f(n: Int) -> Many<Int>\n    [n]\nend\n",
 			"Many is a refinement: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Many from values known only when the program runs with `Many.try_from(...)`, a `Maybe<Many<Int>>`"},
-		{"a generic struct refinement", "struct Span<T>\n    low:  T\n    high: T\nend when fn _ -> True\n",
+		{"a generic struct refinement", "struct Span<T>\n    low:  T\n    high: T\n    when fn _ -> True\nend\n",
 			"a struct refinement takes no type parameters"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

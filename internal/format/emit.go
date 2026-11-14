@@ -5403,15 +5403,21 @@ func emitStructDef(v *ast.StructDef) Doc {
 		members = append(members, emitStructDeclField(f, fields.item()))
 	}
 	members = appendTypeBodyItems(members, v.Items)
+	if v.Rule != nil {
+		// The rule is the body's last item, on its own line below the
+		// fields and outside their alignment block.
+		rule := emitLeadingComments(v.RuleLeading)
+		rule = append(rule, Text("when "), emit(v.Rule))
+		rule = append(rule, emitSameLineComments(v.RuleTrailing)...)
+		members = append(members, Concat(rule...))
+	}
 	parts = append(parts, emitDeclBody(members, v.EndTrivia))
-	parts = append(parts, emitRefinementRule(v.Rule)...)
 	return Concat(parts...)
 }
 
-// emitRefinementRule renders a refinement's ` when <rule>` on the line its
-// declaration's header (a `type`) or `end` (a `struct`) ends on. The rule
-// is an ordinary expression, so a long lambda body breaks as any boolean
-// does. Nothing for a declaration with no rule.
+// emitRefinementRule renders a `type`'s ` when <rule>` on the line its
+// header ends on. The rule is an ordinary expression, so a long lambda
+// body breaks as any boolean does. Nothing for a declaration with no rule.
 func emitRefinementRule(rule ast.Node) []Doc {
 	if rule == nil {
 		return nil

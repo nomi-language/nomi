@@ -17160,6 +17160,10 @@
         {
           "type": "once_binding",
           "named": true
+        },
+        {
+          "type": "refinement_rule",
+          "named": true
         }
       ]
     }
@@ -17437,10 +17441,6 @@
       "types": [
         {
           "type": "pub",
-          "named": true
-        },
-        {
-          "type": "refinement_rule",
           "named": true
         },
         {

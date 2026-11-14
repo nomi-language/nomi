@@ -8188,6 +8188,7 @@ func (p *Parser) parseEnumDef(public bool, opaque bool) (ast.Node, error) {
 // newline-separated items:
 //
 //   - field: name: Type [= default]
+//   - after every field, at most one refinement rule: when <rule>
 //
 // The keyword and name (and any type params) have already been consumed;
 // the LBRACE is the next token. Returns *ast.StructDef. `opaque`
@@ -8198,6 +8199,9 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 	open := token.Token{Line: line, Col: col}
 	if p.atEmptyBody() {
 		p.advance() // consume END
+		if err := p.rejectRuleAfterStructEnd(); err != nil {
+			return nil, err
+		}
 		return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Line: line, Col: col}, nil
 	}
 	if err := p.headerEnds("a struct's fields"); err != nil {
@@ -8211,6 +8215,9 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 	var fields []ast.StructField
 	var items []ast.Node
 	var endTrivia []ast.Trivia
+	var rule ast.Node
+	var ruleTok token.Token
+	var ruleLeading, ruleTrailing []ast.Trivia
 	for !p.atEnd() && p.peek().Type != token.END {
 		// Collect any COMMENT / BLANK_LINE trivia sitting before the
 		// next member. If `end` follows, the trivia belongs to
@@ -8239,6 +8246,33 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 		leading = append(leading, attachedLeading...)
 
 		tk := p.peek()
+		if rule != nil {
+			// The rule is the body's last item: a field or a second rule
+			// below it is out of place.
+			if tk.Type == token.WHEN {
+				return nil, errorAt(tk.Line, tk.Col, "a struct has one `when` rule")
+			}
+			return nil, errorAt(ruleTok.Line, ruleTok.Col, "a struct's `when` rule comes after every field")
+		}
+		if tk.Type == token.WHEN {
+			if doc != "" {
+				return nil, errorAt(tk.Line, tk.Col, "a struct's `when` rule takes no doc comment: document the struct")
+			}
+			if err := rejectAttachedTestsOnNonDeclaration(attachedTests, "a struct's `when` rule"); err != nil {
+				return nil, err
+			}
+			rule, ruleTok, err = p.parseWhenRule()
+			if err != nil {
+				return nil, err
+			}
+			ruleLeading = leading
+			ruleTrailing = p.collectCommentOnLine(p.prevLine())
+			if next := p.peek(); !p.atEnd() && next.Line == p.prevLine() && next.Type != token.END && next.Type != token.NEWLINE && next.Type != token.SEMICOLON {
+				return nil, errorAt(next.Line, next.Col, "a struct's `when` rule ends its line")
+			}
+			p.skipEnumVariantTrailingSeparators()
+			continue
+		}
 		switch {
 		case tk.Type == token.FN || tk.Type == token.PUB || p.startsHostDecl() || tk.Type == token.ONCE:
 			if _, err := p.parseTypeBodyItem(); err != nil {
@@ -8323,26 +8357,42 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 	if _, err := p.expectEnd(open, "the struct"); err != nil {
 		return nil, err
 	}
-	rule, ruleTok, err := p.parseRefinementRule()
-	if err != nil {
+	if err := p.rejectRuleAfterStructEnd(); err != nil {
 		return nil, err
 	}
 
-	return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Fields: fields, Items: items, EndTrivia: endTrivia, Rule: rule, RuleLine: ruleTok.Line, RuleCol: ruleTok.Col, Line: line, Col: col}, nil
+	return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Fields: fields, Items: items, EndTrivia: endTrivia, Rule: rule, RuleLine: ruleTok.Line, RuleCol: ruleTok.Col, RuleLeading: ruleLeading, RuleTrailing: ruleTrailing, Line: line, Col: col}, nil
 }
 
-// parseRefinementRule parses a refinement's `when` rule, on the line the
-// declaration's header (a `type`) or `end` (a `struct`) ends on: `when`
-// and the function the rule is, a lambda or a function's name (spec §4
-// *Refinement types*). It answers nil and a zero token when no `when`
-// follows.
+// rejectRuleAfterStructEnd refuses a `when` on the line a struct's `end`
+// ends on: a struct's rule is its body's last item (spec §4 *Refinement
+// types*).
+func (p *Parser) rejectRuleAfterStructEnd() error {
+	if p.atEnd() || p.peek().Type != token.WHEN || p.pos == 0 || p.peek().Line != p.tokens[p.pos-1].Line {
+		return nil
+	}
+	when := p.peek()
+	return errorAt(when.Line, when.Col, "a struct's `when` rule goes inside its body, after its fields")
+}
+
+// parseRefinementRule parses a `type`'s refinement rule, on the line its
+// header ends on (parseWhenRule). It answers nil and a zero token when no
+// `when` follows on that line.
 func (p *Parser) parseRefinementRule() (ast.Node, token.Token, error) {
 	if p.atEnd() || p.peek().Type != token.WHEN || p.pos == 0 || p.peek().Line != p.tokens[p.pos-1].Line {
 		return nil, token.Token{}, nil
 	}
+	return p.parseWhenRule()
+}
+
+// parseWhenRule parses a refinement's rule at its `when`: the keyword and
+// the function the rule is, a lambda or a function's name (spec §4
+// *Refinement types*). A `type` writes it after its header, a struct as
+// its body's last item.
+func (p *Parser) parseWhenRule() (ast.Node, token.Token, error) {
 	when := p.peek()
 	p.advance() // consume WHEN
-	if p.atEnd() || p.peek().Type == token.NEWLINE || p.peek().Type == token.SEMICOLON || p.peek().Type == token.EOF {
+	if p.atEnd() || p.peek().Line != when.Line || p.peek().Type == token.NEWLINE || p.peek().Type == token.SEMICOLON || p.peek().Type == token.EOF {
 		return nil, token.Token{}, errorAt(when.Line, when.Col, "`when` on a type declaration takes the rule its values satisfy, a function to Bool: `when fn x -> x > 0` or `when is_valid`")
 	}
 	rule, err := p.parseExpr(1)

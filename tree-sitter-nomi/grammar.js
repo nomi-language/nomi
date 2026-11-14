@@ -756,8 +756,8 @@ module.exports = grammar({
 
     // A refinement's rule: `when` and the function from the type it refines
     // to Bool that every value satisfies, a lambda or a function's name, on
-    // the line the declaration's header (a `type`) or `end` (a `struct`)
-    // ends on: `type Port Int when fn p -> p >= 1`.
+    // the line a `type`'s header ends on (`type Port Int when fn p -> p >= 1`)
+    // or as a struct body's last item.
     refinement_rule: $ => seq('when', field('rule', $._expression)),
 
     // The type expressions admitted as a distinct type's RHS — everything
@@ -782,14 +782,15 @@ module.exports = grammar({
       optional($.type_parameters),
       optional($.where_clause),
       $.struct_body,
-      optional($.refinement_rule),
     ),
 
     // Struct bodies hold newline-separated fields plus the type's own
-    // inherent API (`fn` / `once`). Interface impls, derives, and tests stay
-    // outside the type.
+    // inherent API (`fn` / `once`), and a refinement's rule, which the Go
+    // parser admits only as the last item, after every field. Interface
+    // impls, derives, and tests stay outside the type.
     struct_body: $ => typeBody($, choice(
       $.field_definition,
+      $.refinement_rule,
       $.function_definition,
       $.extern_func_definition,
       $.once_binding,
