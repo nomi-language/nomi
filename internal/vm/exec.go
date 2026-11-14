@@ -1751,6 +1751,10 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			switch {
 			case m.hooked:
 				v, herr = m.hookedCallHost(fr, h, args)
+			case h.inPlace != nil && fr.owned&h.need == h.need:
+				// A collection operation whose receiver this activation
+				// owns and never reads again writes it in place.
+				v, herr = h.inPlace(m.boundAt(fr, h.name), h.call.Pos(), args)
 			case h.intr != nil:
 				v, herr = h.intr(m.boundAt(fr, h.name), h.call.Pos(), args)
 			default:

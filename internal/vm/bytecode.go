@@ -335,6 +335,9 @@ type compiler struct {
 	// may hand on (inplace.go).
 	inPlace map[*ir.Make]uint64
 	moves   map[*ir.Call][]ir.Move
+	// takes are the crossings that may write their receiver in place, with
+	// the parameters each needs owned.
+	takes map[*ir.Call]uint64
 }
 
 // compile turns f into bytecode. It cannot fail: an instruction the typed
@@ -355,7 +358,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 	cp.fuseMaybes()
 	cp.splitTuples()
 	if o := m.ownership(f); o != nil {
-		cp.inPlace, cp.moves = o.Updates, o.Moves
+		cp.inPlace, cp.moves, cp.takes = o.Updates, o.Moves, o.Takes
 	}
 	c.tails = ir.TailTransfers(f)
 	blocks := f.Blocks()
@@ -1112,6 +1115,11 @@ type hostCall struct {
 	// adapter's parts form it calls for fastParts.
 	fast  fastMaybe
 	parts hostadapt.PartsFunc
+	// inPlace is the in-place form of a crossing that may write its owned
+	// receiver (inplace.go), which runs when the activation owns the
+	// parameters in need; nil for any other crossing.
+	inPlace hostFn
+	need    uint64
 }
 
 // hostCall compiles a crossing into opHost, which calls what the crossing
@@ -1131,6 +1139,9 @@ func (cp *compiler) hostCall(n *ir.Call) bool {
 	h.args = make([]ir.Temp, n.NumArgs())
 	for i := range h.args {
 		h.args[i] = n.Arg(i)
+	}
+	if need, takes := cp.takes[n]; takes && h.intr != nil {
+		h.inPlace, h.need = inPlaceHost(name), need
 	}
 	cp.c.hostCalls = append(cp.c.hostCalls, h)
 	cp.emit(cp.op(opHost, uint32(len(cp.c.hostCalls)-1)))

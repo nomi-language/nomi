@@ -151,6 +151,9 @@ type mapNode[K, V any] struct {
 	subs   uint32
 	leaf   []mapEntry[K, V]
 	sub    []*mapNode[K, V]
+	// edit is the owner token of the map that may write this node and its
+	// slices in place, or nil (transient.go).
+	edit *editToken
 }
 
 const (

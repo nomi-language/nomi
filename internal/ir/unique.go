@@ -18,10 +18,12 @@ package ir
 // mask over the first 64) whose arguments the caller must have handed over
 // for the class to be owned. An empty need is unconditional.
 //
-//   - Fresh: every write of every member is a struct or record literal, an
-//     update, a Copy or Bind from a member, a parameter (which adds its bit
-//     to the need), a direct call whose callee's result is fresh, or a
-//     crossing Callees.Writes names (a collection operation, below). A
+//   - Fresh: every write of every member is a struct, record, Vector, Map
+//     or Set literal, an update, `Iter.to_vector`, `to_map` or `to_set`
+//     (each builds a new collection), a Copy or Bind from a member, a
+//     parameter (which adds its bit to the need), a direct call whose
+//     callee's result is fresh, or a crossing Callees.Writes names (a
+//     collection operation, below). A
 //     direct call's result is owned when its callee answers Fresh and every
 //     argument the callee may return (ResultOwnership.Params) is a move
 //     (below) of an owned class: the result's need is the union of theirs.
@@ -29,7 +31,8 @@ package ir
 //     anything else may have another holder: the class is never owned.
 //   - Not escaped: every read of a member is a Copy or Bind into the class,
 //     the base of an update, a field read (ProjField, ProjRecordField), a
-//     Return, or a MOVE: a read after which no member is live, on any path,
+//     crossing Callees.Borrows names (`Vector.get`, `Map.size`), a Return,
+//     or a MOVE: a read after which no member is live, on any path,
 //     a fault edge's included, the instruction's own destination excepted.
 //     A move hands the value on (to a callee, a list, a closure, a channel)
 //     and this activation never reads it again, so whoever receives it is
@@ -94,6 +97,10 @@ type Move struct {
 type Callees struct {
 	Result func(*Call) ResultOwnership
 	Writes func(*Call) int
+	// Borrows reports whether a crossing reads its operands and keeps
+	// none of them (a lookup, a size), so a read by it is no escape
+	// (nil: none).
+	Borrows func(*Call) bool
 }
 
 // Ownership is what Owns answers for one function.
@@ -270,7 +277,16 @@ func Owns(f *Func, callees Callees) *Ownership {
 					refuse(x.dst)
 				}
 			case *Make:
-				if x.kind != MakeStruct && x.kind != MakeRecord && x.kind != MakeUpdate {
+				switch x.kind {
+				case MakeStruct, MakeRecord, MakeUpdate, MakeVector, MakeMap, MakeSet:
+				default:
+					refuse(x.dst)
+				}
+			case *Iter:
+				switch x.op {
+				case IterToVector, IterToMap, IterToSet:
+					// A collection built from the sequence's elements.
+				default:
 					refuse(x.dst)
 				}
 			case *Call:
@@ -348,6 +364,10 @@ func Owns(f *Func, callees Callees) *Ownership {
 				return
 			case *Proj:
 				if x.kind == ProjField || x.kind == ProjRecordField {
+					return
+				}
+			case *Call:
+				if x.crosses && callees.Borrows != nil && callees.Borrows(x) {
 					return
 				}
 			case *Make:

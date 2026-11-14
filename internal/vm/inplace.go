@@ -112,7 +112,8 @@ func (t *codeTable) callees(m *Machine, f *ir.Func) ir.Callees {
 			}
 			return t.resultOf(m, callee)
 		},
-		Writes: m.writesInPlace,
+		Writes:  m.writesInPlace,
+		Borrows: m.borrows,
 	}
 }
 
@@ -148,10 +149,61 @@ func (t *codeTable) resultOf(m *Machine, f *ir.Func) ir.ResultOwnership {
 	return r
 }
 
+// inPlaceHost is the in-place form of a collection operation that may
+// write an owned receiver (operand 0), or nil for any other crossing.
+func inPlaceHost(name string) hostFn {
+	switch name {
+	case "Vector.set", "Vector.push":
+		return vectorHostWith(name, true)
+	case "Map.put", "Map.remove":
+		return mapHostWith(name, true)
+	case "Set.insert", "Set.remove":
+		return setHostWith(name, true)
+	}
+	return nil
+}
+
+// writesInPlaceHosts names inPlaceHost's operations.
+var writesInPlaceHosts = map[string]bool{
+	"Vector.set": true, "Vector.push": true, "Map.put": true, "Map.remove": true,
+	"Set.insert": true, "Set.remove": true,
+}
+
+// borrowingHosts are the collection operations that read their operands
+// and keep none of them: a lookup's answer is an element, never the
+// collection, so a read by one does not end the collection's ownership.
+var borrowingHosts = map[string]bool{
+	"Vector.length": true, "Vector.get": true, "Vector.contains": true,
+	"Map.get": true, "Map.size": true, "Map.contains": true,
+	"Set.size": true, "Set.contains": true,
+}
+
 // writesInPlace answers, for a crossing, the operand it may write in place
-// when that operand is owned, or -1.
+// when that operand is owned, or -1: a collection operation the machine's
+// own intrinsic answers.
 func (m *Machine) writesInPlace(c *ir.Call) int {
-	return -1
+	name := c.Callee().Name()
+	if !writesInPlaceHosts[name] || m.hosts[name] == nil {
+		return -1
+	}
+	return 0
+}
+
+// borrows reports whether a crossing keeps none of its operands.
+func (m *Machine) borrows(c *ir.Call) bool {
+	name := c.Callee().Name()
+	return borrowingHosts[name] && m.hosts[name] != nil
+}
+
+// setOwned is the owned Set record v with its membership map replaced by
+// items: the record is written in place, since nothing else reaches it.
+func setOwned(v any, items vmap) any {
+	r, ok := structRecord(v, "sets.Set")
+	if !ok || len(r.R) == 0 {
+		return setFromMap(items)
+	}
+	r.R[0] = items
+	return r
 }
 
 // ownsStorage reports whether rec has slots of its own to write. A record

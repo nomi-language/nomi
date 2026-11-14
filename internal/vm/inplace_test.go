@@ -289,3 +289,111 @@ func TestInPlace_ADebugMachineHandsNothingOn(t *testing.T) {
 		}
 	}
 }
+
+// ownedVector sets one element of a vector per activation, handing the
+// vector from call to call at its last use.
+const ownedVector = `import std::io
+
+fn fill(v: Vector<Int>, n: Int) -> Vector<Int>
+    if n < 1 then v else fill(Vector.set(v, n %% 64, n), n - 1)
+end
+
+fn main()
+    v = Iter.to_vector(Iter.map(0..64, fn i -> i))
+    Vector.get(fill(v, %d), 3)! |> io.print()
+end
+`
+
+// TestInPlace_AnOwnedVectorIsSetInPlace: a vector handed from call to call
+// is set in place, so an activation allocates nothing; copying, each set
+// copies the vector's leaf and header.
+func TestInPlace_AnOwnedVectorIsSetInPlace(t *testing.T) {
+	if per := allocsPerActivation(t, ownedVector); per > 0.1 {
+		t.Errorf("a set on an owned vector allocates %.2f times per activation, want 0", per)
+	}
+	t.Setenv(vm.NoInPlaceEnv, "1")
+	if per := allocsPerActivation(t, ownedVector); per < 0.9 {
+		t.Errorf("with %s set, a set allocates %.2f times per activation, want at least 1", vm.NoInPlaceEnv, per)
+	}
+}
+
+// TestInPlace_AKeptCollectionKeepsItsValue: a vector, map or set a program
+// reads after updating it, keeps in a list, passes twice or updates through
+// a function value is copied; one it hands on is written in place; the
+// output is the same both ways.
+func TestInPlace_AKeptCollectionKeepsItsValue(t *testing.T) {
+	const src = `import std::io
+
+fn bump(v: Vector<Int>) -> Vector<Int>
+    Vector.set(v, 0, Vector.get(v, 0)! + 100)
+end
+
+fn grow(m: Map<Int, Int>, n: Int) -> Map<Int, Int>
+    if n < 1 then m else grow(Map.put(m, n, n * n), n - 1)
+end
+
+fn both(a: Vector<Int>, b: Vector<Int>) -> String
+    c = Vector.push(a, 9)
+    "${c} ${b}"
+end
+
+fn main()
+    v = Vector[1, 2, 3]
+    w = bump(v)
+    io.print("${v} ${w}")
+
+    owned = bump(Vector[4, 5])
+    io.print("${bump(owned)}")
+
+    kept = [Vector[6]]
+    case kept
+        [first, ..] -> io.print("${bump(first)} ${first}")
+        [] -> io.print("none")
+    end
+
+    x = Vector[7]
+    io.print(both(x, x))
+
+    f = bump
+    y = Vector[8, 9]
+    io.print("${f(y)} ${y}")
+
+    m = grow({}, 4)
+    m2 = Map.put(m, 1, 0)
+    io.print("${m} ${m2}")
+    m3 = Map.remove(grow({}, 3), 2)
+    io.print("${m3}")
+
+    s = Set[1, 2]
+    s2 = Set.insert(s, 3)
+    s3 = Set.remove(Set.insert(Set[5], 6), 5)
+    io.print("${s} ${s2} ${s3}")
+
+    big = Iter.to_vector(0..100)
+    big2 = Vector.push(Vector.set(big, 50, -1), 100)
+    io.print("${Vector.get(big, 50)} ${Vector.get(big2, 50)} ${Vector.length(big)} ${Vector.length(big2)}")
+end
+`
+	const want = "Vector[1, 2, 3] Vector[101, 2, 3]\nVector[204, 5]\nVector[106] Vector[6]\n" +
+		"Vector[7, 9] Vector[7]\nVector[108, 9] Vector[8, 9]\n" +
+		"{4 => 16, 3 => 9, 2 => 4, 1 => 1} {4 => 16, 3 => 9, 2 => 4, 1 => 0}\n{3 => 9, 1 => 1}\n" +
+		"Set[1, 2] Set[1, 2, 3] Set[6]\nSome(50) Some(-1) 100 101\n"
+	run := func() string {
+		p, err := vmhost.LoadSource("main", src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		if err := p.Run(context.Background(), &out, nil, false); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	if got := run(); got != want {
+		t.Errorf("in place:\n%s\nwant:\n%s", got, want)
+	}
+	t.Setenv(vm.NoInPlaceEnv, "1")
+	if got := run(); got != want {
+		t.Errorf("copying:\n%s\nwant:\n%s", got, want)
+	}
+}
