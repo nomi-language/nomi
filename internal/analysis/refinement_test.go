@@ -193,3 +193,29 @@ end
 		t.Errorf("errors = %v, want only the unchecked one", errs)
 	}
 }
+
+// A refinement whose chain reaches no base, through a parent that names no
+// type or a declaration cycle, is reported where it is declared, and a
+// literal where it is expected is checked as itself rather than against
+// the chain's end, which is the refinement again. Checking it against the
+// end recursed until the stack ran out.
+func TestRefinement_ALiteralOfAChainWithNoBase(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{"an unknown parent", "type Meters Missing when fn m -> m < 1.0e7\ntype Height Meters when fn h -> h < 9000.0\n\nfn main()\n    h: Height = 250.0\n    _ = Height(3.0)\n    _ = h\nend\n",
+			`unknown type "Missing"`},
+		{"a cycle", "type Ring Loop when fn a -> True\ntype Loop Ring when fn b -> True\n\nfn main()\n    r: Ring = 3\n    _ = r\nend\n",
+			"is defined in terms of itself"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			errs := checkRefinements(t, tc.body)
+			var msgs []string
+			for _, e := range errs {
+				if strings.Contains(diagText(e), tc.want) {
+					return
+				}
+				msgs = append(msgs, diagText(e))
+			}
+			t.Fatalf("errors = %q, want one containing %q", msgs, tc.want)
+		})
+	}
+}

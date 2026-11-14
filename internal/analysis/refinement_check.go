@@ -59,6 +59,14 @@ func refinementLiteral(n ast.Node) bool {
 // literal is a dt.
 func (c *checker) checkRefinementLiteral(node ast.Node, dt *DistinctType) Type {
 	base := RefinementBase(dt)
+	if refinementOf(base) != nil {
+		// The chain reaches no base: a parent that names no type, or a
+		// declaration cycle, each reported where it is declared. Checking
+		// the literal against the base would expect dt again, so it is
+		// checked as itself, and no rule runs on it.
+		c.checkNode(node)
+		return dt
+	}
 	ty := c.checkNodeExpecting(node, base)
 	if ty != nil && !c.argMatchesParam(ty, base, c.recPos(startOf(node)), RecordingKindCallSite) {
 		line, col := startOf(node)

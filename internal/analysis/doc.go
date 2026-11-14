@@ -750,7 +750,10 @@
 //     argument of the call form (checkCollectionRefinementLit,
 //     literalInnerOf, refinementCtorArg): the rule is
 //     evaluated when the program is compiled (vmhost's checkRefinements
-//     over irbuild's RefinementSites);
+//     over irbuild's RefinementSites). A chain that reaches no base, its
+//     parent naming no type or a declaration cycle, is reported where it
+//     is declared, and a literal of it is checked as itself, since the
+//     chain's end is the refinement again (checkRefinementLiteral);
 //   - `T.try_from(x)`, a `Maybe<T>`, generated for every refinement
 //     (SynthesizeRefinements), which checks each rule of the chain, each
 //     call of a rule an ast.RefinementRule, a Bool that is False when the
