@@ -102,17 +102,13 @@ test result: ok. 1 passed, 0 failed
 - Types are written without a symbol, except anonymous structs:
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
   `{x: Int}`.
-- Strings interpolate with `${...}`. A backtick string is raw: no escapes and
-  no interpolation. A type name before a string is a typed literal. One with
-  no `${...}` slot is checked at compile time in any quotes, so it is the
-  value, with no `?`: `Date"2026-05-04"` is a `Date`, ``Regex`\d+` `` a
-  `Regex`. Use backticks only for text with backslashes. One with a slot is
-  built at run time: `Date"2026-${m}-04"` is a `Result`.
-  A type that implements `CheckedLiteral`, such as `Url`, is checked in
-  every quote style, slots included: `Url"https://x.org/${id}"` is a `Url`,
-  never a `Result`. A `Url` slot takes any `Display` value and escapes its
-  text for where it stands. Where a `Url` is expected, the tag can be left
-  out: `u: Url = "https://x.org/"`. A `String` value there is still an error.
+- Strings interpolate with `${...}`; a backtick string is raw. A type name
+  before a string is a typed literal. Without a slot it is checked at compile
+  time and is the value: `Date"2026-05-04"` is a `Date`, ``Regex`\d+` `` a
+  `Regex` (backticks only for backslashes). With a slot it is built at run
+  time: `Date"2026-${m}-04"` is a `Result`. A `Url` (a `CheckedLiteral`) is
+  checked with slots too, each escaped: `Url"https://x.org/${id}"` is a `Url`.
+  Where one is expected the tag can be left out: `u: Url = "https://x.org/"`.
 - std::html's `Html"..."` is an HTML template the compiler checks. Each
   `${...}` is escaped for where it stands. A one-line fragment quotes its
   attributes with `'`, since `"` ends the literal:
