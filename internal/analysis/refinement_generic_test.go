@@ -69,6 +69,9 @@ func TestGenericRefinement_Accepted(t *testing.T) {
 		{"a std NonEmptyList", "fn f(xs: NonEmptyList<Int>) -> Int\n    NonEmptyList.first(xs) + NonEmptyList.max(xs)\nend\n"},
 		{"a std NonEmptyList passes as a List", "fn f(xs: NonEmptyList<Circle>) -> Int\n    plain(xs)\nend\n"},
 		{"a std NonEmptyMap's values", "fn f(m: NonEmptyMap<String, Int>) -> Int\n    NonEmptyList.max(NonEmptyMap.values(m))\nend\n"},
+		{"a comparison with a literal of computed elements", "fn f(xs: List<NonEmptyList<Int>>, n: Int) -> Bool\n    xs == [[n], [1, n]]\nend\n"},
+		{"a std group is a NonEmptyList", "fn f(xs: List<String>) -> Map<Int, String>\n    Iter.group_by(xs, String.length) |> Map.map_values(&NonEmptyList.first(&1))\nend\n"},
+		{"a std chunk is a NonEmptyList", "fn f(xs: List<Int>) -> List<Int>\n    Iter.chunks(xs, 2) |> Iter.map(fn c -> NonEmptyList.last(c)) |> Iter.to_list()\nend\n"},
 		{"a map refinement", "type Filled<K, V> Map<K, V> when fn m -> Map.size(m) > 0\n\nfn main()\n    m: Filled<String, Int> = {\"a\" => 1}\n    _ = m\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

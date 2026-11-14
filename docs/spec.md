@@ -2221,7 +2221,11 @@ A struct refinement's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
 `Struct.update`), and a collection refinement's literal with an element
 that is no literal or a spread (`[1, n]` as a `Pair`) are errors naming
-`try_from` the same way. A distinct
+`try_from` the same way. An operand of a comparison is the exception: a
+collection literal compared with a value whose type holds a refinement is
+checked against that type with its refinements erased when it does not
+check against it, as a later branch is, so with `p` a `Pair`, `p == [1,
+n]` compares Lists. A distinct
 refinement named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a refinement and has no constructor function: its call form `Port(...)` takes only a literal ```.
 The names `try_from` and `unchecked` are the refinement's: an inherent
 block that declares either is an error.
@@ -2247,8 +2251,11 @@ whose result always satisfies one returns it: a length, size or count
 (`List.length`, `String.length`, `Map.size`, `Iter.count`) and an index
 (`Iter.with_index`'s, `Iter.find_index`'s) are `NonNegativeInt`s, and so
 are `Int.abs`, `Int.gcd` and `Int.sqrt`, so `Int.pow(2, List.length(xs))`
-needs no `try_from`. `Float.abs` is a Float, since the absolute value of
-NaN is NaN, which is no `NonNegativeFloat`.
+needs no `try_from`. A group or a run is a `NonEmptyList`:
+`Iter.group_by`'s values and the elements of `Iter.chunks`,
+`Iter.windows`, `Iter.chunk_by` and `Iter.chunk_equal`. `Float.abs` is a
+Float, since the absolute value of NaN is NaN, which is no
+`NonNegativeFloat`.
 
 Destructuring reads a refinement's parent, its first when it has
 several, as it reads a distinct type's inner value: `Positive(x) = p`
