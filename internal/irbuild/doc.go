@@ -868,7 +868,9 @@
 // literal whose value is no Go constant, a struct, a collection, a typed
 // literal (`Duration"15m"`) or a Decimal, has a Build instead, a function
 // of no arguments that makes the value as its literal lowers
-// (refinementBuild).
+// (refinementBuild). The builds run in source order: a typed literal's
+// build declares its cell in the unit's module, so the module's cells and
+// functions, and the std bundle written from them, follow that order.
 //
 // A std signature that names a refinement, `Int.pow(n: Int, exp:
 // NonNegativeInt)`, has its base's kind (stdRefinementKind), a scalar, a

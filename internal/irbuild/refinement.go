@@ -1,7 +1,9 @@
 package irbuild
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"math/big"
 	"slices"
 
@@ -117,8 +119,14 @@ func (g *gen) refinementSites() []RefinementSite {
 	if fa == nil || len(fa.RefinedLiterals) == 0 || g.stdModule != "" {
 		return nil
 	}
+	// In source order, not the map's: refinementBuild lowers the literal,
+	// and a typed literal (`Duration"15m"`) declares its cell in this unit's
+	// module when it is first reached, so the order the builds run in is the
+	// order of the module's cells and functions.
+	lits := slices.SortedFunc(maps.Keys(fa.RefinedLiterals), compareNodePos)
 	var out []RefinementSite
-	for n, rec := range fa.RefinedLiterals {
+	for _, n := range lits {
+		rec := fa.RefinedLiterals[n]
 		var value any
 		var build *ir.Func
 		switch lit := n.(type) {
@@ -189,13 +197,31 @@ func (g *gen) refinementSites() []RefinementSite {
 			out = append(out, site)
 		}
 	}
-	slices.SortFunc(out, func(a, b RefinementSite) int {
-		if a.Line != b.Line {
-			return a.Line - b.Line
-		}
-		return a.Col - b.Col
-	})
 	return out
+}
+
+// compareNodePos orders two nodes of one file by where they start, then by
+// where they end.
+func compareNodePos(a, b ast.Node) int {
+	al, ac := nodePos(a)
+	bl, bc := nodePos(b)
+	if c := cmp.Compare(al, bl); c != 0 {
+		return c
+	}
+	if c := cmp.Compare(ac, bc); c != 0 {
+		return c
+	}
+	var ae, be ast.Span
+	if hs, ok := a.(ast.HasSpan); ok {
+		ae = hs.GetSpan()
+	}
+	if hs, ok := b.(ast.HasSpan); ok {
+		be = hs.GetSpan()
+	}
+	if c := cmp.Compare(ae.EndLine, be.EndLine); c != 0 {
+		return c
+	}
+	return cmp.Compare(ae.EndCol, be.EndCol)
 }
 
 // refinementBuild is a function of no arguments that answers value, the
