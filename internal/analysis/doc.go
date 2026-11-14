@@ -731,7 +731,19 @@
 // to each parent, each of their ancestors and the base every parent
 // reaches, implicitly and inside containers, by the unifier's assign modes
 // (unify.go), which try each parent in turn. Two refinements of one parent
-// never convert to each other, and nothing converts down. Every parent
+// never convert to each other, and nothing converts down. Where values
+// meet with no type written (an `if`'s or `case`'s branches, a collection
+// literal's elements, a lambda's results), a refinement beside an
+// ancestor of it, or beside another refinement they share an ancestor
+// with, joins as the nearest shared ancestor, at the top and at each
+// position a value converts at (refinementJoin, nearestSharedAncestor;
+// branchesJoin tries it first when no type is expected); a later arm or
+// element is checked against the earlier ones' type with its refinements
+// erased (earlierArmsExpected, checkLitElem), so a literal there is its
+// base's. A type parameter bound to a refinement widens the same way when
+// a later argument is an ancestor (widenToRefinementAncestor), and
+// checkGenericCall undoes the widening, as a mismatch at that argument,
+// when an earlier argument no longer fits (widenedPastAnEarlierArg). Every parent
 // reaches one base (checkRefinementParents), so RefinementBase follows
 // Inner; a parent that reaches the refinement itself is a declaration
 // cycle the type builder leaves out (distinctCycle). RefinementChecks

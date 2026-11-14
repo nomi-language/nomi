@@ -85,6 +85,8 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 			"this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false"},
 		{"    w: Maybe<Weights> = Some({})\n    io.inspect(w)\n",
 			"this Weights literal breaks its rule: `fn m -> Map.size(m) > 0` is false"},
+		{"    c = Port.try_from(1) == None\n    n: NonNegativeInt = if c then 1 else -1\n    io.inspect(n)\n",
+			"-1 is not a NonNegativeInt: `fn n -> n >= 0` is false"},
 	} {
 		ds := literalDiagnostics(t, refinementSrc+"fn main()\n"+tc.body+"end\n")
 		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidRefinementCode {
@@ -149,6 +151,34 @@ end
 		t.Fatal(err)
 	}
 	const want = "Some(0.25)\nNone\nNone\nSome(8080)\nNone\n3\nNone\nSome(Span{low: 1, high: 2})\n50.0\n0.30000000000000004\n[1, 2]\n{\"a\" => 0.5}\n"
+	if out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}
+
+// A join of a refinement and an ancestor of it is that ancestor, and a
+// literal in a later branch or element is its base's, not the earlier
+// branch's refinement's (spec §4 *Chains and conversion*).
+func TestRefinement_JoinsRunAsTheSharedAncestor(t *testing.T) {
+	p, err := LoadSource("main", refinementSrc+`fn main()
+    xs = [1, 2, 3]
+    c = List.length(xs) > 5
+    n = if c then List.length(xs) else -1
+    io.inspect(n + 1)
+    io.inspect([List.length(xs), -1])
+    io.inspect(if c then Some(List.length(xs)) else Some(-2))
+    io.inspect([Some(List.length(xs)), Some(-3), None])
+    io.inspect({"a" => List.length(xs), "b" => -4})
+end
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	const want = "0\n[3, -1]\nSome(-2)\n[Some(3), Some(-3), None]\n{\"a\" => 3, \"b\" => -4}\n"
 	if out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}

@@ -195,8 +195,8 @@ test result: ok. 1 passed, 0 failed
   only hold its `T`.
   A function's parameter converts the other way, and a parameter a type
   both holds and takes compares exactly. Where nothing says which way values
-  flow (`a + b`, two branches, two list elements), their types must be one;
-  the error names the annotation that makes them one.
+  flow (`a + b`, two branches, two list elements), their types must be one,
+  or a refinement and its ancestor, which join as it.
 - There are no method calls. `x.name` only reads a field. A function is called
   through its owner:
   - a type: `String.trim(s)`, `Map.get(m, k)`, `Shape.area(shape)`;

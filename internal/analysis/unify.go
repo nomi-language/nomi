@@ -287,7 +287,17 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 			// Already bound — pass nil subs so TypeVar binding (via the
 			// nil-subs reorder above) takes precedence when unifying the
 			// existing binding against the new side.
-			return unifyIn(m.rebound(existing), existing, b, nil, impls, implTypeArgs, rigid)
+			err := unifyIn(m.rebound(existing), existing, b, nil, impls, implTypeArgs, rigid)
+			if err != nil {
+				// A parameter solved to a refinement, met by a value of an
+				// ancestor of it, widens to the nearest ancestor the two
+				// share: `pick(c, List.length(xs), -1)` solves T to Int.
+				if widened, ok := widenToRefinementAncestor(m, existing, b, impls, implTypeArgs, rigid); ok {
+					subs[tp] = widened
+					return nil
+				}
+			}
+			return err
 		}
 		if occursInIdent(tp, b) {
 			return nil // occurs check: would create infinite type
@@ -1631,6 +1641,25 @@ func widenToEnum(m unifyMode, existing, have Type) (Type, bool) {
 		return nil, false
 	}
 	return et, true
+}
+
+// widenToRefinementAncestor reports the type a type parameter's binding
+// widens to when a directed unification meets a value that differs from
+// existing only where a refinement meets an ancestor of it: the nearest
+// ancestor the two share there (refinementJoinShape), when both convert to
+// it in this mode.
+func widenToRefinementAncestor(m unifyMode, existing, have Type, impls []ImplTables, implTypeArgs []map[string]map[string][]*ImplTypeArgs, rigid map[string]*TypeParam_) (Type, bool) {
+	if m != unifyAssign && m != unifyAssignCo {
+		return nil, false
+	}
+	joined, ok := refinementJoinShape(existing, have, 0)
+	if !ok || joined == nil || containsTypeVar(joined) || ContainsTypeParam(joined) {
+		return nil, false
+	}
+	if unifyIn(m, joined, existing, nil, impls, implTypeArgs, rigid) != nil || unifyIn(m, joined, have, nil, impls, implTypeArgs, rigid) != nil {
+		return nil, false
+	}
+	return joined, true
 }
 
 // isEmbeddedTypeOf reports whether t is the data type of one of et's `embeds`

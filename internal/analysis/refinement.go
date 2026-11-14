@@ -229,3 +229,177 @@ func eraseRefinements(t Type, depth int) Type {
 	}
 	return t
 }
+
+// refinementJoin is the type of a join whose sides have types have and
+// next, two types that do not unify, when they differ only where a
+// refinement meets an ancestor of it, or two refinements meet that share
+// an ancestor (spec §4 *Chains and conversion*): the nearest ancestor the
+// two share there (nearestSharedAncestor), at the top or nested at a
+// position a value converts at (`List<NonNegativeInt>` beside `List<Int>`
+// is a `List<Int>`). Each side must convert to the answer as an assignment
+// would convert it, so an invariant position, where nothing converts,
+// joins nothing. Nil when the two do not join this way.
+func (c *checker) refinementJoin(have, next Type) Type {
+	if have == nil || next == nil {
+		return nil
+	}
+	joined, ok := refinementJoinShape(have, next, 0)
+	if !ok || joined == nil || containsTypeVar(joined) {
+		return nil
+	}
+	if c.unifyInto(joined, have, nil) != nil || c.unifyInto(joined, next, nil) != nil {
+		return nil
+	}
+	return joined
+}
+
+// refinementJoinShape walks a and b in step and answers the type each
+// position joins to: the type itself where the two are equal, the nearest
+// shared ancestor where a refinement is on either side, and the same
+// shape over the joined parts for lists, maps, tuples, functions' results
+// and generic nominals. ok is false where the two differ any other way.
+func refinementJoinShape(a, b Type, depth int) (Type, bool) {
+	if depth > 16 || a == nil || b == nil {
+		return nil, false
+	}
+	a, b = resolveTypeVar(a), resolveTypeVar(b)
+	if TypesEqual(a, b) {
+		return embedsJoin(a, b)
+	}
+	if refinementOf(a) != nil || refinementOf(b) != nil {
+		j := nearestSharedAncestor(a, b)
+		return j, j != nil
+	}
+	each := func(as, bs []Type) ([]Type, bool) {
+		if len(as) != len(bs) {
+			return nil, false
+		}
+		out := make([]Type, len(as))
+		for i := range as {
+			j, ok := refinementJoinShape(as[i], bs[i], depth+1)
+			if !ok {
+				return nil, false
+			}
+			out[i] = j
+		}
+		return out, true
+	}
+	switch at := a.(type) {
+	case *ListType:
+		if bt, ok := b.(*ListType); ok {
+			if e, ok := refinementJoinShape(at.Elem, bt.Elem, depth+1); ok {
+				return &ListType{Elem: e}, true
+			}
+		}
+	case *MapType:
+		if bt, ok := b.(*MapType); ok {
+			k, kok := refinementJoinShape(at.Key, bt.Key, depth+1)
+			v, vok := refinementJoinShape(at.Val, bt.Val, depth+1)
+			if kok && vok {
+				return &MapType{Key: k, Val: v}, true
+			}
+		}
+	case *TupleType:
+		if bt, ok := b.(*TupleType); ok {
+			if elems, ok := each(at.Elems, bt.Elems); ok {
+				return &TupleType{Elems: elems}, true
+			}
+		}
+	case *FuncType:
+		bt, ok := b.(*FuncType)
+		if !ok || len(at.Params) != len(bt.Params) || at.DefaultCount != bt.DefaultCount {
+			return nil, false
+		}
+		for i := range at.Params {
+			if !TypesIdentical(at.Params[i], bt.Params[i]) {
+				return nil, false
+			}
+		}
+		if r, ok := refinementJoinShape(at.Return, bt.Return, depth+1); ok {
+			ft := *at
+			ft.Return = r
+			return &ft, true
+		}
+	case *EnumType:
+		if bt, ok := b.(*EnumType); ok && sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) {
+			if args, ok := each(at.TypeArgs, bt.TypeArgs); ok {
+				return instantiateNominal(at, args), true
+			}
+		}
+	case *StructType:
+		if bt, ok := b.(*StructType); ok && at.Rule == "" && sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) {
+			if args, ok := each(at.TypeArgs, bt.TypeArgs); ok {
+				return instantiateNominal(at, args), true
+			}
+		}
+	case *InterfaceType:
+		if bt, ok := b.(*InterfaceType); ok && sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) {
+			if args, ok := each(at.TypeArgs, bt.TypeArgs); ok {
+				return instantiateNominal(at, args), true
+			}
+		}
+	}
+	return nil, false
+}
+
+// nearestSharedAncestor answers the nearest type a value of a and a value
+// of b both convert up to: one of them when it is an ancestor of the other
+// (PositiveInt and NonZeroInt meet at NonZeroInt), else the shared ancestor
+// no other shared ancestor refines, and where several are that near
+// (two refinements each of NonNegativeInt and NonZeroInt), the nearest
+// ancestor those share, so the walk ends at the base at the latest
+// (NonNegativeInt and NonZeroInt meet at Int). Nil when the two share
+// nothing: refinements of different bases, or a refinement and an
+// unrelated type.
+func nearestSharedAncestor(a, b Type) Type {
+	up := func(t Type) []Type {
+		return append([]Type{t}, RefinementAncestors(t)...)
+	}
+	var shared []Type
+	for _, x := range up(a) {
+		for _, y := range up(b) {
+			if TypesIdentical(x, y) {
+				shared = append(shared, x)
+				break
+			}
+		}
+	}
+	for len(shared) > 0 {
+		var nearest []Type
+		for _, x := range shared {
+			below := false
+			for _, y := range shared {
+				if y != x && refinesInto(y, x) {
+					below = true
+					break
+				}
+			}
+			if !below {
+				nearest = append(nearest, x)
+			}
+		}
+		if len(nearest) == 1 {
+			return nearest[0]
+		}
+		if len(nearest) == 0 {
+			return nil
+		}
+		// Several shared ancestors equally near: keep those every one of
+		// them converts up to.
+		var above []Type
+		for _, x := range shared {
+			all := true
+			for _, n := range nearest {
+				if !refinesInto(n, x) {
+					all = false
+					break
+				}
+			}
+			if all {
+				above = append(above, x)
+			}
+		}
+		shared = above
+	}
+	return nil
+}

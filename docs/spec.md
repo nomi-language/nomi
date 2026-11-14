@@ -2064,10 +2064,24 @@ at (§5 *Covariant conversion*), so a `List<Positive>` is a `List<Float>`
 and a `List<Size>` is a `List<NonZero>`. Nothing converts down or across:
 a `NonNegative` is no `Positive`, a `Count` is no `NonZero`, and of two
 refinements of one parent, `type Even Int when ...` and `type Odd Int
-when ...`, neither converts to the other. Where nothing says which way
-a value flows (the branches of an `if` with no type written, two elements
-of an unannotated list) a refinement and its parent do not join; a type
-written there joins them as it.
+when ...`, neither converts to the other.
+
+Where values meet with no type written for them (the branches of an `if`
+or `case`, the elements of a list, vector or set literal and a map
+literal's keys and values, a lambda's results, two arguments of one type
+parameter), a refinement and an ancestor of it, or two refinements that
+share one, join as the nearest ancestor they share, which is the base
+when nothing nearer is. With `n` a `NonNegativeInt`, `if c then n else -1`
+is an `Int`; `PositiveInt` beside `NonZeroInt` is a `NonZeroInt`, and
+`NonNegativeInt` beside `NonZeroInt` is an `Int`. They join the same way
+at every position a value converts at: `[Some(n), Some(-1)]` is a
+`List<Maybe<Int>>`. A type written for the value still decides it, so
+`m: NonNegativeInt = if c then 1 else 2` checks each literal against the
+rule. A type parameter solved to a refinement widens to the ancestor only
+where every argument it was solved from converts to it: with `fn
+apply<T>(f: (T) -> Int, x: T)`, `count` a `(NonNegativeInt) -> Int` and
+`i` an `Int`, `apply(count, i)` is
+`argument 2: expected NonNegativeInt, got Int`.
 
 A distinct refinement's value is its base's at run time: converting up
 costs nothing, and `Debug` and `Display` show the base value (`dbg p`

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ffirun"
+	"maps"
 	"regexp"
 	"slices"
 	"sort"
@@ -3688,6 +3689,10 @@ func (c *checker) resolveBoundaryReturns(bodyTy Type, returns []boundaryReturn, 
 			continue
 		}
 		if err := c.unify(result, ret.ty, nil); err != nil && !TypesEqual(result, ret.ty) {
+			if joined := c.refinementJoin(result, ret.ty); joined != nil && !declared {
+				result = joined
+				continue
+			}
 			if ret.isBreak {
 				c.addError(ret.line, ret.col, c.typef(
 					"break value type mismatch: the callback's result is %s, got %s", result, ret.ty))
@@ -11042,7 +11047,18 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// When the parameter shape constrains the argument (e.g. Iter<(K, V)>
 		// vs a List of non-tuple values), surface the mismatch as a type error.
 		argErrored := false
+		bound := maps.Clone(subs)
 		if err := c.unifyInto(ft.Params[slot], argTy, subs); err != nil {
+			before := len(c.errors)
+			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
+			argErrored = len(c.errors) > before
+		} else if c.widenedPastAnEarlierArg(bound, subs, instArgs[:len(instArgs)-1]) {
+			// A parameter widened from a refinement to an ancestor
+			// (widenToRefinementAncestor) where an earlier argument takes
+			// it the other way, as a function's parameter: the widening
+			// does not hold, and this argument is the mismatch.
+			clear(subs)
+			maps.Copy(subs, bound)
 			before := len(c.errors)
 			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
 			argErrored = len(c.errors) > before
@@ -11406,6 +11422,31 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 
 	c.noteUndeterminedCall(n.Func, n, ft, subs, slotArgs, errMark)
 	return retTy
+}
+
+// widenedPastAnEarlierArg reports whether solving one more argument
+// widened a parameter bound before it (bound, the substitution then) from
+// a refinement to an ancestor (widenToRefinementAncestor), and an earlier
+// argument, each of earlier as (parameter, argument type), no longer fits
+// its parameter at the widened solution: `apply(f, -1)` with f a
+// `(NonNegativeInt) -> Int` and `fn apply<T>(f: (T) -> Int, x: T)`.
+func (c *checker) widenedPastAnEarlierArg(bound, subs map[*TypeParam_]Type, earlier [][2]Type) bool {
+	widened := false
+	for tp, was := range bound {
+		if now, ok := subs[tp]; ok && now != was && refinementInType(was, 0) {
+			widened = true
+			break
+		}
+	}
+	if !widened {
+		return false
+	}
+	for _, pa := range earlier {
+		if c.unifyInto(Substitute(pa[0], subs), pa[1], nil) != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // widenSubsToExpected re-solves a generic call's type parameters from the
@@ -14093,7 +14134,7 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		// unparameterized struct/enum names to avoid regressing
 		// pre-existing stdlib shapes.
 		if err := c.unify(thenTy, elseTy, nil); err != nil {
-			if joined := c.interfaceBranchJoin(expected, thenTy, elseTy); joined != nil {
+			if joined := c.branchesJoin(expected, thenTy, elseTy); joined != nil {
 				thenTy = joined
 			} else if c.elselessLinks[n] {
 				// Two branches of a chain with no final `else` that do not
@@ -14128,6 +14169,27 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 func isInterfaceParam(t Type) bool {
 	_, ok := resolveTypeVar(t).(*InterfaceType)
 	return ok
+}
+
+// branchesJoin is the type of an `if` or `case` whose branches so far
+// have type have and whose next branch has type next, two types that do
+// not unify: the interface or collection written as the expected type that
+// both convert to (interfaceBranchJoin), or where they differ only where a
+// refinement meets an ancestor of it, their nearest shared ancestor there
+// (refinementJoin). With no expected type, or one still open in a type
+// variable, the refinement join comes first, so the branches decide the
+// type and nothing binds the variable to one branch's type. Nil when
+// neither joins them.
+func (c *checker) branchesJoin(expected, have, next Type) Type {
+	if expected == nil || containsTypeVar(expected) {
+		if joined := c.refinementJoin(have, next); joined != nil {
+			return joined
+		}
+	}
+	if joined := c.interfaceBranchJoin(expected, have, next); joined != nil {
+		return joined
+	}
+	return c.refinementJoin(have, next)
 }
 
 func (c *checker) interfaceBranchJoin(expected, have, next Type) Type {
@@ -15892,6 +15954,12 @@ func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 		if open && c.unify(have, ty, nil) == nil {
 			return have, true
 		}
+		// A refinement beside an ancestor of it joins at the nearest
+		// ancestor the two share (refinementJoin): `[List.length(xs), -1]`
+		// is a `List<Int>`.
+		if joined := c.refinementJoin(have, ty); joined != nil {
+			return joined, true
+		}
 		return have, false
 	}
 	// TypesEqual lets Infallible stand for any type, a type variable
@@ -15937,7 +16005,7 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 	defer func() { pos.unresolved = pos.unresolved || c.unresolvedVariants > before }()
 	if have != nil && (enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(item)) ||
 		(byteInType(have, 0) && holdsIntLiteral(item)) || (seqInType(have, 0) && holdsUnnamedCollectionLit(item))) {
-		return c.checkNodeExpecting(item, have)
+		return c.checkNodeExpecting(item, eraseRefinements(have, 0))
 	}
 	if dv := bareVariantOf(item); dv != nil && have == nil {
 		prev := c.firstLitElem
@@ -15967,7 +16035,10 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 	}
 	if enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(valueExpr(body))) ||
 		(seqInType(have, 0) && holdsUnnamedCollectionLit(valueExpr(body))) {
-		return have
+		// A refinement the earlier arms gave is no rule for this one: a
+		// literal here is its base's, and the arms join at the nearest
+		// ancestor they share (refinementJoin).
+		return eraseRefinements(have, 0)
 	}
 	return nil
 }
@@ -18055,7 +18126,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 		// sibling's `Maybe<Int>`). Fall back to TypesEqual's leniency around
 		// unparameterized struct/enum names.
 		if err := c.unify(resultTy, bodyTy, nil); err != nil {
-			if joined := c.interfaceBranchJoin(expected, resultTy, bodyTy); joined != nil {
+			if joined := c.branchesJoin(expected, resultTy, bodyTy); joined != nil {
 				resultTy = joined
 				continue
 			}
