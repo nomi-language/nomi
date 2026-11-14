@@ -286,6 +286,8 @@ var mxFeatures = []mxFeature{
 	{name: "dot variant", decls: mxShape, typ: "Shape", expr: ".Circle(2.0)", want: "Circle(2.0)", tags: tagExpects,
 		reject: "requires a determinable enum type|resolves only to enum variants|cannot be resolved here|is not determined"},
 	{name: "distinct", decls: "type Meters Int", typ: "Meters", expr: "Meters(3)", want: "Meters(3)"},
+	{name: "refinement literal", decls: "type Port Int when fn p -> p >= 1", typ: "Port", expr: "Port(3)", want: "3"},
+	{name: "refinement try_from", decls: "type Port Int when fn p -> p >= 1", typ: "Maybe<Port>", expr: "Port.try_from(0)", want: "None"},
 	{name: "bitwise operator impl", decls: mxFlags, typ: "Flags", expr: "~~~(Flags(1) ||| Flags(4))", want: "Flags(-6)"},
 	{name: "unit", typ: "Unit", expr: "Unit", want: "Unit", tags: tagUnit},
 	{name: "phrase", decls: "phrase greet(name: String) `Hello, {$name}!`", typ: "Phrase", expr: `greet("Ann")`,

@@ -149,8 +149,8 @@ end
 
 // FILE: complex_numbers_test.nomi
 import
-    complex_numbers.Complex
     std::float.NonNegativeFloat
+    complex_numbers.Complex
 end
 
 // The canonical data asks for a tolerance on results that are not whole

@@ -18,7 +18,10 @@ For the forward view (big-ticket initiatives and their order) see
 
 Spec sections with a "Status: not yet implemented" callout.
 
-None.
+- **A rule that traps while `try_from` runs** (spec §4 *Refinement types*):
+  the trap stops the program. When the compiler checks a literal, a trap in
+  a rule is an error carrying its message; at run time `try_from` has no
+  way to catch one, since the VM has no trap recovery for a call.
 
 
 `grep -n "Status: not yet" docs/spec.md` should
@@ -38,6 +41,15 @@ match each item above.
 ## Gaps in shipped features
 
 Parts of a shipped feature that are not built. Each line is open work.
+
+- **Refinement types.** A struct refinement's literal is checked when the
+  program is compiled only when it writes every field as a literal; one
+  that leaves a field to its default is an error naming `try_from`. A
+  refinement takes no type parameters (`type NonEmpty<T> List<T> when ...`
+  is an error). A collection literal (`[1, 2]` where a refinement of a
+  List is expected) is not a refinement literal. A program relinked from
+  the artifact cache checks the refinement literals of the files it
+  lowers again, not those of the files it keeps.
 
 - **Checked literals.** `Url`, `Toml`, `Cron` and std::http's `Route` are the std types that implement `CheckedLiteral`; `Regex`, `Uuid` and the calendar types keep `Literal`, since their slots splice text or can fail. `LiteralError`'s fields have no defaults, so a `check` names all three. A checked literal with no slots is built each time it is reached, not once per site as a backtick literal is. A `Url` path slot of `.` or `..` is written `%2E` or `%2E%2E`, which a WHATWG URL parser, as browsers use, still reads as a dot segment. A `Toml` literal checks its static text with a stand-in for each slot, so two key slots that hold the same value at run time, or a key slot whose value matches a static key, write a key twice, which a TOML reader refuses; an `Int` slot outside 64 bits is written whole, which a reader may refuse too.
 

@@ -309,39 +309,6 @@ func (bl *irScalarBuilder) uncheckedRefinement(t *ast.UncheckedRefinement) (ir.T
 	return bl.lower(&ast.Call{Func: &ast.TypeIdent{Name: t.Refinement, Line: t.Line, Col: t.Col}, Args: []ast.Node{t.Value}, Line: t.Line, Col: t.Col})
 }
 
-// Refinement types (spec §4 *Refinement types*; analysis/refinement.go).
-//
-// # A distinct refinement is erased
-//
-// `type Port Int when ...` introduces a type the checker keeps apart, and no
-// representation: a Port IS an Int at run time. So the builder has no def
-// for it, as it has none for a `typealias`: an annotation naming it
-// (refinementKind) and a type the checker solved to it (project's
-// DistinctType arm) are its base's kind, every conversion up its chain of
-// parents costs nothing, and a literal checked as a Port is the Int
-// constant. Its call form `Port(8080)`, its `unchecked` and its
-// destructuring `Port(n) = port` are the value itself. A refinement
-// implements no interface (the checker refuses an impl), so no dispatch
-// table can confuse it with its base.
-//
-// Its generated functions, `try_from` and `unchecked`
-// (analysis/refinement_synthesis.go), are an inherent block with no
-// receiver kind of its own, an owner block reached by the refinement's name
-// as an interface's inherent block is (ownerimpl.go).
-//
-// # A struct refinement is a struct
-//
-// `struct Span ... end when ...` is an ordinary struct; only its
-// construction is checked. Its `unchecked` builds it from the record of its
-// fields, as the call form `Span({...})` does.
-//
-// # Literals are checked at compile time
-//
-// Each literal the checker typed as a refinement
-// (analysis.FileAnalysis.RefinedLiterals) becomes a RefinementSite: the
-// literal, and the `try_from` of each refinement on its chain by linkage
-// name, which vmhost calls on the literal before the program runs.
-
 // refinementDecl answers the TypeDef that declares the distinct refinement
 // name resolves to in this file's scope, when it does.
 func (g *gen) refinementDecl(name string) (*analysis.Symbol, bool) {
