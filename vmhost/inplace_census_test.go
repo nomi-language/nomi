@@ -20,6 +20,8 @@ type inPlaceCensus struct {
 	local                   int // updates ir.InPlaceUpdates finds alone, knowing no callee
 	collOps, takes, ownTake int // Vector.set/push, Map.put/remove, Set.insert/remove; in place; of them when handed over
 	calls, moving           int // direct calls; those that hand an argument on
+	folds, foldsOwned       int // Iter.reduce and Iter.map_reduce; those that may hand the accumulator on
+	fields, fieldsOwned     int // field reads of a struct, record, tuple or collection; those that own it
 }
 
 // collectionWrites are the crossings that may write an owned receiver.
@@ -77,6 +79,30 @@ func (c *inPlaceCensus) add(m interface {
 				}
 			case *ir.FuncValue:
 				c.add(m, x.Body())
+			case *ir.Iter:
+				if x.Op() == ir.IterReduce || x.Op() == ir.IterMapReduce {
+					c.folds++
+					if _, ok := o.Folds[x]; ok {
+						c.foldsOwned++
+					}
+				}
+			case *ir.Proj:
+				switch x.Kind() {
+				case ir.ProjField, ir.ProjRecordField, ir.ProjSlot:
+				default:
+					continue
+				}
+				vt := f.TempType(x.Dst())
+				if vt == nil {
+					continue
+				}
+				switch vt.Kind() {
+				case ir.KindStruct, ir.KindRecord, ir.KindTuple, ir.KindVector, ir.KindMap, ir.KindSet:
+					c.fields++
+					if _, ok := o.Fields[x]; ok {
+						c.fieldsOwned++
+					}
+				}
 			}
 		}
 	}
@@ -91,16 +117,21 @@ func (c *inPlaceCensus) String() string {
 	}
 	return fmt.Sprintf("struct updates %d: in place %d (%s), %d of them only when a caller hands the base over, "+
 		"%d by the function alone (no callee's answer, no parameter); "+
-		"collection writes %d: in place %d (%s), %d of them when handed over; direct calls %d: %d hand an argument on (%s)",
+		"collection writes %d: in place %d (%s), %d of them when handed over; direct calls %d: %d hand an argument on (%s); "+
+		"folds %d: %d hand the accumulator on (%s); field reads of composite values %d: %d own the value (%s)",
 		c.updates, c.always+c.owned, pct(c.always+c.owned, c.updates), c.owned, c.local,
 		c.collOps, c.takes, pct(c.takes, c.collOps), c.ownTake,
-		c.calls, c.moving, pct(c.moving, c.calls))
+		c.calls, c.moving, pct(c.moving, c.calls),
+		c.folds, c.foldsOwned, pct(c.foldsOwned, c.folds),
+		c.fields, c.fieldsOwned, pct(c.fieldsOwned, c.fields))
 }
 
 // TestInPlaceCensus logs, for the corpus's programs and the benchmarks, how
-// many struct updates and collection writes the machine writes in place
-// (ir.Owns, as vm.Machine.Ownership answers it), counting each program's
-// own functions and the lambdas inside them. It asserts no fraction: it
+// many struct updates and collection writes the machine writes in place,
+// how many folds may hand their accumulator to their callback, and how
+// many field reads own the value they read (ir.Owns, as
+// vm.Machine.Ownership answers it), counting each program's own functions
+// and the lambdas inside them. It asserts no fraction: it
 // records where the analysis stands. A program the front end rejects or
 // that does not lower is skipped.
 //

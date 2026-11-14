@@ -203,6 +203,9 @@ type code struct {
 	// moves are, per opCallO and opTailO, the arguments it may hand its
 	// callee as owned.
 	moves [][]move
+	// folds are the folds that may hand their accumulator to their
+	// callback as owned (inplace.go).
+	folds map[*ir.Iter]ir.Fold
 	// callees are the direct callees, resolved at compile time and compiled
 	// on first call.
 	callees []*fnSlot
@@ -359,6 +362,7 @@ func (m *Machine) compile(f *ir.Func) (c *code) {
 	cp.splitTuples()
 	if o := m.ownership(f); o != nil {
 		cp.inPlace, cp.moves, cp.takes = o.Updates, o.Moves, o.Takes
+		c.folds = o.Folds
 	}
 	c.tails = ir.TailTransfers(f)
 	blocks := f.Blocks()
