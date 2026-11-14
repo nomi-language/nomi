@@ -348,9 +348,9 @@ impl Error
     //
     pub fn is_temporary(error: Error) -> Bool
         case error
-            .Network{reason: _} -> True
+            .Network{reason: _}                    -> True
             .Rejected{command: _, code:, reply: _} -> code >= 400 and code < 500
-            _ -> False
+            _                                      -> False
         end
     end
 end
@@ -943,7 +943,7 @@ fn content(message: Message) -> (List<String>, String)
     case main
         Some(part) when Iter.is_empty(attachments) -> part
         Some(part) -> multipart("mixed", List.concat([part], attachments))
-        None -> multipart("mixed", attachments)
+        None       -> multipart("mixed", attachments)
     end
 end
 

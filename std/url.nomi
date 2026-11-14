@@ -586,7 +586,7 @@ end
 fn escapable(place: Place) -> Bool
     case place
         .InPath or .InQuery or .InFragment -> True
-        _ -> False
+        _                                  -> False
     end
 end
 

@@ -16,10 +16,10 @@ end
 
 fn describe(n: Int) -> String
     case n
-        0 -> "zero"
+        0                          -> "zero"
         18_446_744_073_709_551_616 -> "two to the 64"
         -9_223_372_036_854_775_808 -> "minus two to the 63"
-        _ -> "other"
+        _                          -> "other"
     end
 end
 

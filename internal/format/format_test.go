@@ -5265,7 +5265,7 @@ func TestFormat_CompoundDepth_Depth1_StaysFlat(t *testing.T) {
 	src := `fn main()
     case x
         Obj{"name" => String(n)} -> n
-        _ -> "miss"
+        _                        -> "miss"
     end
 end
 `
@@ -5280,7 +5280,7 @@ func TestFormat_CompoundDepth_Depth2_FitsStaysFlat(t *testing.T) {
 	src := `fn main()
     case x
         Obj{"data" => Obj{"k" => v}} -> v
-        _ -> "miss"
+        _                            -> "miss"
     end
 end
 `

@@ -726,8 +726,8 @@ typed parameter), write `{...}`, not `Order{...}`:
 fn describe(order: Order) -> String
     case order
         {status: .Paid, total:} when total > 100 -> "big order"
-        {status: .Paid} -> "paid"
-        {status: .Refunded} -> "refunded"
+        {status: .Paid}                          -> "paid"
+        {status: .Refunded}                      -> "refunded"
     end
 end
 ```
@@ -965,8 +965,8 @@ fields and leave the whole unnamed:
 ```nomi
 case result
     Ok(Transaction{kind: .Deposit} as t) -> record(t)
-    Ok(Transaction{amount:}) -> amount
-    Err(msg) -> msg
+    Ok(Transaction{amount:})             -> amount
+    Err(msg)                             -> msg
 end
 ```
 
@@ -979,7 +979,7 @@ Arms that return the same thing are one arm with alternatives (spec §10
 ```nomi
 case cp
     ' ' or '(' or ')' or '-' -> True
-    _ -> False
+    _                        -> False
 end
 ```
 

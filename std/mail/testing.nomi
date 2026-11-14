@@ -798,7 +798,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
 
                 case (first, second)
                     (Some(a), Some(b)) when a < b -> Ok(Unit)
-                    _ -> Err("the headers arrived as ${head}")
+                    _                             -> Err("the headers arrived as ${head}")
                 end
             end,
         ),

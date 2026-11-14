@@ -519,7 +519,7 @@ so a raw string cannot hold one.
 fn main()
     regex = `\d{3,4}`
     template = `price: ${PRICE}`
-    dbg regex // "\\d{3,4}"
+    dbg regex                          // "\\d{3,4}"
     dbg template == "price: \${PRICE}" // True
 end
 ```
@@ -1876,7 +1876,7 @@ end
 
 fn main()
     id = Id(42)
-    dbg raw(id) // 42
+    dbg raw(id)   // 42
     dbg 7 |> Id() // Id(7)
     dbg Iter.map([1, 2], Id) |> Iter.to_list() // [Id(1), Id(2)]
 end
@@ -2038,10 +2038,10 @@ end
 
 fn main()
     p: Positive = 2.5
-    dbg half(p) // 1.25
-    dbg Positive.try_from(-1.0) // None
-    dbg Port(8080) + 1 // 8081
-    dbg Tag.try_from("two words") // None
+    dbg half(p)                          // 1.25
+    dbg Positive.try_from(-1.0)          // None
+    dbg Port(8080) + 1                   // 8081
+    dbg Tag.try_from("two words")        // None
     dbg Span.try_from({low: 3, high: 1}) // None
 end
 ```
@@ -3100,7 +3100,7 @@ end
 fn main()
     dbg User{name: "Ada", age: 36} == User{name: "Ada", age: 36} // True
     dbg [1, 2] == [1, 2] // True
-    dbg Some(1) == None // False
+    dbg Some(1) == None  // False
 end
 ```
 
@@ -3163,8 +3163,8 @@ end
 
 fn main()
     p = Point{x: 1, y: 2}
-    dbg same(p, Point{x: 1, y: 2}) // True
-    dbg p in [p] // True
+    dbg same(p, Point{x: 1, y: 2})    // True
+    dbg p in [p]                      // True
     dbg List.starts_with([p, p], [p]) // True
 end
 ```
@@ -3755,7 +3755,7 @@ takes one tuple apart writes the tuple pattern as its parameter,
 fn main()
     double = fn x: Int -> x * 2
     dbg double(4) // 8
-    dbg Iter.reduce([1, 2, 3], 0, fn total, x -> total + x) // 6
+    dbg Iter.reduce([1, 2, 3], 0, fn total, x -> total + x)    // 6
     dbg Iter.map([("a", 1)], fn (_, n) -> n) |> Iter.to_list() // [1]
     dbg (fn -> 7)() // 7
 end
@@ -3956,8 +3956,8 @@ fn main()
     x = 1
     f = fn -> x
     x = 2
-    dbg f() // 1
-    dbg x // 2
+    dbg f()                          // 1
+    dbg x                            // 2
     dbg make_greeter("Hello")("Ada") // "Hello, Ada!"
 end
 ```
@@ -4592,7 +4592,7 @@ end
 fn main()
     byte = 0b1010_0000
     dbg byte >>> 7 &&& 1 // (byte >>> 7) &&& 1 == 1
-    dbg 1 <<< 64 // 18446744073709551616
+    dbg 1 <<< 64         // 18446744073709551616
     dbg -1 &&& Int.pow(2, 80) == Int.pow(2, 80) // True
 end
 ```
@@ -4719,7 +4719,7 @@ end
 fn main()
     blocks = [Block.Item("milk"), Block.Text("note"), Block.Item("eggs")]
     dbg blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() // 2
-    dbg 3 is (1 or 2) // False
+    dbg 3 is (1 or 2)                      // False
     dbg not [1, 2] |> List.first() is None // True
 end
 ```
@@ -5915,10 +5915,10 @@ after it.
 ```nomi
 fn describe(lines: List<String>) -> String
     case lines
-        [] -> "empty"
-        [only] -> "just ${only}"
+        []                       -> "empty"
+        [only]                   -> "just ${only}"
         ["graph {", ..body, "}"] -> "a graph of ${Iter.count(body)} lines"
-        [first, ..rest] -> "${first} and ${Iter.count(rest)} more"
+        [first, ..rest]          -> "${first} and ${Iter.count(rest)} more"
     end
 end
 
@@ -5992,8 +5992,8 @@ every map.
 fn port(config: Map<String, Int>) -> String
     case config
         {"debug" => 1, "port" => p} -> "debug on ${p}"
-        {"port" => p} -> "port ${p}"
-        _ -> "no port"
+        {"port" => p}               -> "port ${p}"
+        _                           -> "no port"
     end
 end
 
@@ -6124,8 +6124,8 @@ end
 fn describe(shape: Shape) -> String
     case shape
         .Circle{r:} or .Square{side: r} when r > 10.0 -> "big, ${r} across"
-        .Circle{r:} or .Square{side: r} -> "${r} across"
-        .Point -> "a point"
+        .Circle{r:} or .Square{side: r}               -> "${r} across"
+        .Point                                        -> "a point"
     end
 end
 
@@ -8064,7 +8064,7 @@ end
 
 fn main()
     dbg Countdown{remaining: 3} |> Iter.map(&(&1 * 10)) |> Iter.to_list() // [30, 20, 10]
-    dbg Countdown{remaining: 3} |> Iter.sum() // 6
+    dbg Countdown{remaining: 3} |> Iter.sum()                             // 6
 end
 ```
 

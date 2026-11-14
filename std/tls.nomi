@@ -669,11 +669,11 @@ impl Display for Error
     //
     fn to_string(error: Error) -> String
         case error
-            .Alert{code: _, reason:} -> "TLS alert: ${reason}"
+            .Alert{code: _, reason:}                -> "TLS alert: ${reason}"
             .Verification{reason:, certificates: _} -> "the certificate did not verify: ${reason}"
-            .NotTls{reason:} -> "the peer does not speak TLS: ${reason}"
-            .Certificate{reason:} -> "certificate: ${reason}"
-            .Handshake{reason:} -> "TLS handshake: ${reason}"
+            .NotTls{reason:}                        -> "the peer does not speak TLS: ${reason}"
+            .Certificate{reason:}                   -> "certificate: ${reason}"
+            .Handshake{reason:}                     -> "TLS handshake: ${reason}"
         end
     end
 end

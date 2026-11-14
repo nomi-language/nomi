@@ -1029,9 +1029,12 @@ end
 A block is a run of such items on consecutive lines at one indent. A blank
 line, a comment line or an item over several lines ends it, and each run
 aligns on its own, so a `case` whose arms put their bodies below `->`
-aligns nothing. A block whose narrowest and widest left parts are more than
-20 columns apart stays unaligned, as gofmt leaves one; rows have no such
-limit. Widths are display columns, as line width is measured. Alignment
+aligns nothing. Where a run breaks follows gofmt: two neighbouring items
+whose left parts are both at most 40 columns wide always align, and past
+that an item starts a new section when its left part is 2.5 times wider or
+narrower than the geometric mean of its section's so far. Each section
+aligns on its own, so one long item leaves the lines around it aligned;
+rows have no such limit. Widths are display columns, as line width is measured. Alignment
 comes after the line breaks and never changes one: a block that padding
 would take past 100 columns stays unaligned. Local bindings' `=`, enum
 variants' payloads, one-line literals and pipelines are not aligned.

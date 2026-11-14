@@ -553,11 +553,11 @@ impl Comparable for Float
     fn compare(a: Float, b: Float) -> Ordering
         case
             Float.is_nan(a) and Float.is_nan(b) -> Equal
-            Float.is_nan(a) -> Greater
-            Float.is_nan(b) -> Less
-            a < b -> Less
-            a == b -> Equal
-            _ -> Greater
+            Float.is_nan(a)                     -> Greater
+            Float.is_nan(b)                     -> Less
+            a < b                               -> Less
+            a == b                              -> Equal
+            _                                   -> Greater
         end
     end
 

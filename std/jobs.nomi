@@ -1307,11 +1307,11 @@ pub fn run_one(handler: Handler, args: Json) -> Result<Unit, Failure>
         answer = Channel.select([
             Arm.receive(done.receiver, fn got ->
                 case got
-                    Some(.Completed(result)) -> result
+                    Some(.Completed(result))          -> result
                     Some(.Failed(.Panicked(message))) -> Err(Failure.Retry("trapped: ${message}"))
-                    Some(.Failed(.Errored(message))) -> Err(Failure.Retry("trapped: ${message}"))
-                    Some(.Cancelled) -> Err(Failure.Retry("cancelled"))
-                    None -> Err(Failure.Retry("cancelled"))
+                    Some(.Failed(.Errored(message)))  -> Err(Failure.Retry("trapped: ${message}"))
+                    Some(.Cancelled)                  -> Err(Failure.Retry("cancelled"))
+                    None                              -> Err(Failure.Retry("cancelled"))
                 end
             end),
             Arm.after(Handler.timeout(handler), fn -> Err(Failure.Retry("timed out"))),
@@ -1503,8 +1503,8 @@ fn latest_within(
 
     case
         not Instant.is_before(now, first) -> Some(walk_to(schedule, first, now))
-        start == after -> None
-        _ -> latest_within(schedule, after, now, window * 2)
+        start == after                    -> None
+        _                                 -> latest_within(schedule, after, now, window * 2)
     end
 end
 

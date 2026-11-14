@@ -394,7 +394,7 @@ fn strings_field(fields: Map<String, Json>, name: String) -> Maybe<List<String>>
             Iter.reduce(items, Some([]), fn acc, item ->
                 case (acc, item)
                     (Some(texts), Json.String(t)) -> Some(texts + [t])
-                    _ -> None
+                    _                             -> None
                 end
             end)
 

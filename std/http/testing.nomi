@@ -208,8 +208,8 @@ end
 fn gather(receiver: Receiver<Bytes>, taken: List<Bytes>) -> List<Bytes>
     case Receiver.receive(receiver)
         Some(chunk) when Bytes.length(chunk) > 0 -> gather(receiver, [..taken, chunk])
-        Some(_) -> gather(receiver, taken)
-        None -> taken
+        Some(_)                                  -> gather(receiver, taken)
+        None                                     -> taken
     end
 end
 
