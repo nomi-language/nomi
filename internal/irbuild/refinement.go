@@ -243,7 +243,7 @@ func (g *gen) refinementSites() []RefinementSite {
 		}
 		line, col := nodePos(n)
 		text := renderNode(n)
-		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: text, Type: rec.Type.String(), Value: value, Build: build, Wraps: analysis.IsCheckedDistinct(rec.Type)}
+		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: text, Type: analysis.Elaborate(rec.Type).String(), Value: value, Build: build, Wraps: analysis.IsCheckedDistinct(rec.Type)}
 		switch n.(type) {
 		case *ast.StructLit, *ast.ListLit, *ast.MapLit:
 			site.Compound = true
@@ -263,10 +263,10 @@ func (g *gen) refinementSites() []RefinementSite {
 				}
 				var via []string
 				for _, v := range step.Via {
-					via = append(via, v.String())
+					via = append(via, analysis.Elaborate(v).String())
 				}
 				site.Steps = append(site.Steps, RefinementSiteStep{
-					Type:  step.Type.String(),
+					Type:  analysis.Elaborate(step.Type).String(),
 					Rule:  analysis.RefinementRule(step.Type),
 					Check: check,
 					Via:   via,
@@ -285,10 +285,10 @@ func (g *gen) refinementSites() []RefinementSite {
 			}
 			var via []string
 			for _, v := range step.Via {
-				via = append(via, v.String())
+				via = append(via, analysis.Elaborate(v).String())
 			}
 			site.Steps = append(site.Steps, RefinementSiteStep{
-				Type:    step.Type.String(),
+				Type:    analysis.Elaborate(step.Type).String(),
 				Rule:    analysis.RefinementRule(step.Type),
 				TryFrom: link,
 				Via:     via,
@@ -663,9 +663,25 @@ func (g *gen) refinementBaseKind(t *ast.RefinementBaseType) kind {
 	if sym == nil {
 		return kindInvalid
 	}
-	if dt, ok := sym.Type.(*analysis.DistinctType); ok && !dt.Subtype && dt.Inner != nil && len(dt.TypeParamDefs) == 0 {
+	if dt, ok := sym.Type.(*analysis.DistinctType); ok && !dt.Subtype && dt.Inner != nil {
 		// A validated type, or a type over a subtype: its `try_from` takes
-		// the base of what it wraps.
+		// the base of what it wraps, a generic one's at the parameters
+		// its impl names.
+		if len(dt.TypeParamDefs) == 0 {
+			return g.project(analysis.RefinementBase(analysis.DistinctInner(dt)))
+		}
+		if len(t.Params) != len(dt.TypeParamDefs) {
+			return kindInvalid
+		}
+		frame := make(map[string]kind, len(t.Params))
+		for i, def := range dt.TypeParamDefs {
+			// kindInvalid: propagates — typeOf reports the argument it refuses.
+			if frame[def.Name_] = g.typeOf(t.Params[i]); frame[def.Name_] == kindInvalid {
+				return kindInvalid
+			}
+		}
+		g.genericSubst = append(g.genericSubst, frame)
+		defer func() { g.genericSubst = g.genericSubst[:len(g.genericSubst)-1] }()
 		return g.project(analysis.RefinementBase(analysis.DistinctInner(dt)))
 	}
 	st, ok := sym.Type.(*analysis.StructType)

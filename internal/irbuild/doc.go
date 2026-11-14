@@ -867,7 +867,13 @@
 // rule through the VM intrinsic `vm.refinement_rule` (ast.RefinementRule),
 // which answers False when the rule traps, so a value whose rule traps is
 // None; under vm.Machine.Evaluate the trap goes through, and vmhost reports
-// it at the literal.
+// it at the literal. A parent named through a typealias is called by the
+// target's name where the file sees it and otherwise by the declaration
+// the checker resolved the call to (generatedOwnerAlias,
+// resolvedOwnerPlan). A validated type, or a `type` over a subtype, has a
+// def, and its `try_from` is its TryFrom impl's; a generic one takes the
+// base at its impl's parameters (refinementBaseKind) and is built at the
+// type arguments the checker solved for the generated `unchecked` node.
 //
 // `struct Span ... when ... end` is an ordinary struct; only its
 // construction is checked. Its `unchecked` builds it from the record of its

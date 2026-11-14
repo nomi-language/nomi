@@ -76,7 +76,6 @@ func stateGlobalValues() []any {
 		preludeImportsCache,
 		preludeImportsCacheErr,
 		preludeInterfaces,
-		preludeSubtypeNames,
 		primitiveTypes,
 		readerFormatted,
 		sourceParamNames,
@@ -9014,4 +9013,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "516dde108fc3c364"
+const stateCodecDigest = "424da5b9466020f1"

@@ -2134,10 +2134,53 @@ type ImplBlock struct {
 	// the position, because the position is deliberately not invertible.
 	SynthOriginLine int
 	SynthOriginCol  int
+	// pending is what a front-end pass wrote for the block when whether
+	// the block exists waits on names resolving (Withhold). Unexported,
+	// so no walk, codec or copy sees it: until Release keeps it, the
+	// block is an empty inherent block.
+	pending *implPending
+}
+
+// implPending is a withheld block's header interface and items.
+type implPending struct {
+	iface TypeExpr
+	items []Node
 }
 
 func (*ImplBlock) NodeType() string { return "ImplBlock" }
 func (n *ImplBlock) LineNum() int   { return n.Line }
+
+// Withhold sets the block's interface and items aside, leaving it an
+// empty inherent block, until Release decides whether it exists. A pass
+// that writes a block for a declaration before the names the
+// declaration's meaning depends on resolve withholds it, and the
+// analyzer releases it once they have.
+func (n *ImplBlock) Withhold() {
+	n.pending = &implPending{iface: n.Interface, items: n.Items}
+	n.Interface, n.Items = nil, nil
+}
+
+// Withheld reports whether the block was withheld, whatever Release
+// decided since.
+func (n *ImplBlock) Withheld() bool { return n.pending != nil }
+
+// Released reports whether a withheld block holds what was set aside.
+func (n *ImplBlock) Released() bool { return n.pending != nil && n.Items != nil }
+
+// Release gives a withheld block what was set aside when keep is true and
+// empties it when keep is false. Each build decides again, so a block a
+// later build reads is as that build's names say. It writes only when the
+// answer changes.
+func (n *ImplBlock) Release(keep bool) {
+	if n.pending == nil || n.Released() == keep {
+		return
+	}
+	if keep {
+		n.Interface, n.Items = n.pending.iface, n.pending.items
+		return
+	}
+	n.Interface, n.Items = nil, nil
+}
 
 // ImplConformance is one derive declaration:
 //

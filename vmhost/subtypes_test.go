@@ -74,9 +74,9 @@ func TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.
 		{"    io.inspect(Email(\"nope\"))\n",
 			"\"nope\" is not an Email: `is_email` is false"},
 		{"    io.inspect(UserId(0))\n",
-			"0 is not an UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
+			"0 is not a UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 		{"    io.inspect(third(-3))\n",
-			"-3 is not a NonNegativeInt and NonZeroInt: NonNegativeInt and NonZeroInt is a subtype of NonNegativeInt, and NonNegativeInt's rule `fn n -> n >= 0` is false"},
+			"-3 is not a NonNegativeInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n >= 0` is false"},
 		{"    io.inspect(half(0))\n",
 			"0 is not a Strict: Strict is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 	} {

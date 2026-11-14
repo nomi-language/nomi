@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
@@ -157,14 +158,14 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 		}
 		if effects := m.Effects(f); len(effects) > 0 {
 			return fail(fmt.Sprintf("%s cannot be checked as %s %s when the program is compiled: its rule `%s` has effects (%s)",
-				site.Text, article(step.Type), step.Type, step.Rule, strings.Join(effects, "; ")),
+				site.Text, analysis.ArticleFor(step.Type), step.Type, step.Rule, strings.Join(effects, "; ")),
 				"a rule must be a pure function of its value")
 		}
 		lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
 		v, err := m.Evaluate(context.Background(), f, args, lim)
 		if errors.Is(err, vm.ErrLimit) || errors.Is(err, vm.ErrDeadline) {
 			return fail(fmt.Sprintf("%s cannot be checked as %s %s when the program is compiled: its rule `%s` did not finish within %d steps",
-				site.Text, article(step.Type), step.Type, step.Rule, literalSteps))
+				site.Text, analysis.ArticleFor(step.Type), step.Type, step.Rule, literalSteps))
 		}
 		if err != nil {
 			failure, _ := programFailure(err)
@@ -172,12 +173,20 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 			if errors.As(failure, &internal) {
 				return d, false, internal
 			}
-			return fail(fmt.Sprintf("%s is not %s %s: %s's rule `%s` failed: %s",
-				site.Text, article(site.Type), site.Type, step.Type, step.Rule, failure.Error()))
+			return fail(fmt.Sprintf("%s is not %s: %s's rule `%s` failed: %s",
+				site.Text, notA(site, step), step.Type, step.Rule, failure.Error()))
 		}
 		if rec, ok := v.(*rt.Record); ok && rec != nil && rec.Desc.Kind == rt.KindEnum && rec.Variant().Name == "None" {
-			msg := fmt.Sprintf("%s is not %s %s: `%s` is false", site.Text, article(site.Type), site.Type, step.Rule)
-			if site.Compound && step.Type != site.Type {
+			msg := fmt.Sprintf("%s is not %s: `%s` is false", site.Text, notA(site, step), step.Rule)
+			if member, via, ok := intersectionMember(site, step); ok {
+				// `0` where `NonNegativeInt and NonZeroInt` is expected:
+				// the member whose rule failed is what the value is not.
+				if member != step.Type {
+					chain := strings.Join(append(via[1:], step.Type), ", which is a subtype of ")
+					msg = fmt.Sprintf("%s is not %s: %s is a subtype of %s, and %s's rule `%s` is false",
+						site.Text, notA(site, step), member, chain, step.Type, step.Rule)
+				}
+			} else if site.Compound && step.Type != site.Type {
 				msg = fmt.Sprintf("this %s literal breaks the rule of %s, a supertype of it: `%s` is false", site.Type, step.Type, step.Rule)
 			} else if site.Compound {
 				msg = fmt.Sprintf("this %s literal breaks its rule: `%s` is false", site.Type, step.Rule)
@@ -194,8 +203,19 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 				if site.Wraps && len(step.Via) == 0 {
 					link = " wraps "
 				}
-				msg = fmt.Sprintf("%s is not %s %s: %s%s%s, and %s's rule `%s` is false",
-					site.Text, article(site.Type), site.Type, path, link, step.Type, step.Type, step.Rule)
+				msg = fmt.Sprintf("%s is not %s: %s%s%s, and %s's rule `%s` is false",
+					site.Text, notA(site, step), path, link, step.Type, step.Type, step.Rule)
+			}
+			if members := intersectionMembers(site.Type); len(members) > 1 && !site.Wraps {
+				// An intersection has no `try_from` of its own: a value is
+				// one when each member's answers Some.
+				var calls []string
+				for _, m := range members {
+					owner, _, _ := strings.Cut(m, "<")
+					calls = append(calls, "`"+owner+".try_from(...)`")
+				}
+				return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs is %s when each of %s is Some",
+					site.Type, strings.Join(calls, " and ")))
 			}
 			owner, _, _ := strings.Cut(site.Type, "<")
 			return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs goes through `%s.try_from(...)`, a `Maybe<%s>`",
@@ -205,10 +225,47 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 	return d, false, nil
 }
 
-// article is "a" or "an" before name.
-func article(name string) string {
-	if name != "" && strings.ContainsRune("AEIOU", rune(name[0])) {
-		return "an"
+// notA is what a literal that fails step is not, after "is not": the
+// site's type with its article, or, for an intersection, the member whose
+// rule failed and the intersection that needs it ("a NonZeroInt, as
+// NonNegativeInt and NonZeroInt requires").
+func notA(site irbuild.RefinementSite, step irbuild.RefinementSiteStep) string {
+	if member, _, ok := intersectionMember(site, step); ok {
+		return analysis.ArticleFor(member) + " " + member + ", as " + site.Type + " requires"
 	}
-	return "a"
+	return analysis.ArticleFor(site.Type) + " " + site.Type
+}
+
+// intersectionMember answers, when the literal's type is an intersection
+// and step a rule of one of its members, that member and the subtypes from
+// it down to step's type (step.Via), the member first.
+func intersectionMember(site irbuild.RefinementSite, step irbuild.RefinementSiteStep) (string, []string, bool) {
+	if site.Wraps || site.Compound || len(intersectionMembers(site.Type)) < 2 || step.Type == site.Type {
+		return "", nil, false
+	}
+	if len(step.Via) > 0 {
+		return step.Via[0], step.Via, true
+	}
+	return step.Type, nil, true
+}
+
+// intersectionMembers splits the type text t at each ` and ` outside its
+// brackets: `NonNegativeInt and NonZeroInt` is two members.
+func intersectionMembers(t string) []string {
+	var out []string
+	depth, start := 0, 0
+	for i := 0; i < len(t); i++ {
+		switch t[i] {
+		case '<', '(', '[', '{':
+			depth++
+		case '>', ')', ']', '}':
+			depth--
+		}
+		if depth == 0 && strings.HasPrefix(t[i:], " and ") {
+			out = append(out, t[start:i])
+			start = i + len(" and ")
+			i += len(" and ") - 1
+		}
+	}
+	return append(out, t[start:])
 }
