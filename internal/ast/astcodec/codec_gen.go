@@ -7660,6 +7660,18 @@ func (e *Encoder) structTypeAlias(x *ast.TypeAlias) {
 			e.value(x.Bounds[i8])
 		}
 	}
+	e.len(x.TypeParams == nil, len(x.TypeParams))
+	if len(x.TypeParams) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.TypeParams)), len(x.TypeParams), "[]ast.TypeParam") {
+		for i15 := range x.TypeParams {
+			e.structTypeParam(&x.TypeParams[i15])
+		}
+	}
+	e.len(x.WhereClauses == nil, len(x.WhereClauses))
+	if len(x.WhereClauses) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.WhereClauses)), len(x.WhereClauses), "[]ast.WhereConstraint") {
+		for i21 := range x.WhereClauses {
+			e.structWhereConstraint(&x.WhereClauses[i21])
+		}
+	}
 	e.string(string(x.Doc))
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
@@ -7703,6 +7715,36 @@ func (d *Decoder) structTypeAlias(x *ast.TypeAlias) {
 				}
 			}
 			x.Bounds = x13
+		}
+	}
+	if n16 := d.sharedLen(); n16 == 0 {
+		x.TypeParams = []ast.TypeParam{}
+	} else if n16 > 0 {
+		if r18, fresh19 := d.ptr(); !fresh19 {
+			x.TypeParams = d.sharedSliceSast_TypeParam(r18, n16)
+		} else {
+			d.fits(n16)
+			x20 := make([]ast.TypeParam, n16)
+			d.refs = append(d.refs, x20)
+			for i17 := range x20 {
+				d.structTypeParam(&x20[i17])
+			}
+			x.TypeParams = x20
+		}
+	}
+	if n22 := d.sharedLen(); n22 == 0 {
+		x.WhereClauses = []ast.WhereConstraint{}
+	} else if n22 > 0 {
+		if r24, fresh25 := d.ptr(); !fresh25 {
+			x.WhereClauses = d.sharedSliceSast_WhereConstraint(r24, n22)
+		} else {
+			d.fits(n22)
+			x26 := make([]ast.WhereConstraint, n22)
+			d.refs = append(d.refs, x26)
+			for i23 := range x26 {
+				d.structWhereConstraint(&x26[i23])
+			}
+			x.WhereClauses = x26
 		}
 	}
 	x.Doc = string(d.string())
@@ -8903,4 +8945,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "f146e524ddde61f7"
+const CodecDigest = "0fae4969a509efa5"

@@ -86,3 +86,43 @@ func TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.
 		}
 	}
 }
+
+func TestSubtype_GenericAliasesRun(t *testing.T) {
+	p, err := LoadSource("main", `import std::io
+
+typealias Pair<T> (T, T)
+
+typealias Sortable<T> List<T> where T: Comparable
+
+typealias Both NonNegativeInt and NonZeroInt
+
+fn swap(p: Pair<Int>) -> Pair<Int>
+    (a, b) = p
+    (b, a)
+end
+
+fn smallest(xs: Sortable<Int>) -> Maybe<Int>
+    Iter.min(xs)
+end
+
+fn half(n: Both) -> Int
+    n / 2
+end
+
+fn main()
+    io.inspect(swap((1, 2)))
+    io.inspect(smallest([3, 1, 2]))
+    io.inspect(half(6))
+end
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if want := "(2, 1)\nSome(1)\n3\n"; out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}

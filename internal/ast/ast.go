@@ -1726,6 +1726,12 @@ type TypeAlias struct {
 	Public         bool
 	TargetTypeExpr TypeExpr   // structured target type (single-type alias)
 	Bounds         []TypeExpr // bound list when RHS is `A and B` (bound alias)
+	// TypeParams holds `<T, ...>` after the name (`typealias Pair<T> (T,
+	// T)`), which the target names; WhereClauses bounds them, after the
+	// target (`typealias Sortable<T> List<T> where T: Comparable`). A use
+	// of the alias is its target at the use's type arguments.
+	TypeParams   []TypeParam
+	WhereClauses []WhereConstraint
 	Doc            string
 	Line           int
 	Col            int

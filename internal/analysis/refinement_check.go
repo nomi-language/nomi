@@ -1059,6 +1059,10 @@ func (c *checker) checkIntersections(nodes []ast.Node) {
 			continue
 		}
 		ast.Inspect(n, func(node ast.Node) bool {
+			if gt, ok := node.(*ast.GenericType); ok {
+				c.checkAliasBounds(gt)
+				return true
+			}
 			conj, ok := node.(*ast.ConjunctionType)
 			if !ok {
 				return true
@@ -1092,5 +1096,32 @@ func (c *checker) checkIntersections(nodes []ast.Node) {
 			}
 			return false
 		})
+	}
+}
+
+// checkAliasBounds reports a use of a generic typealias, `Sortable<Circle>`
+// with `typealias Sortable<T> List<T> where T: Comparable`, whose type
+// argument does not meet the alias's bound.
+func (c *checker) checkAliasBounds(gt *ast.GenericType) {
+	at, ok := c.reg.Lookup(gt.Name).(*AliasTemplate)
+	if !ok || len(gt.Params) != len(at.Params) {
+		return
+	}
+	for i, p := range at.Params {
+		if len(p.Bounds) == 0 {
+			continue
+		}
+		arg, err := ResolveTypeExpr(gt.Params[i], c.reg, nil, nil)
+		if err != nil || ContainsTypeParam(arg) || containsTypeVar(arg) {
+			continue
+		}
+		for _, b := range p.Bounds {
+			line, col := typeExprPos(gt.Params[i], gt.Line, gt.Col)
+			if !c.typeImplementsInterface(arg, b.Name, Pos{Line: line, Col: col}, RecordingKindGenericBoundCheck) {
+				c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+					"%s does not implement %s (required by `where %s: %s` on typealias %s)", arg, b.Name, p.Name_, b.Name, at.Name)}.WithHint(
+					c.boundHelp(arg, b)))
+			}
+		}
 	}
 }

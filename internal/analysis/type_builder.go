@@ -1805,10 +1805,48 @@ func buildTypeAlias(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeAlias) []Typ
 		sym = fa.ModuleScope.Lookup(n.Name)
 	}
 
+	// A generic alias, `typealias Pair<T> (T, T)`: its target over its
+	// own parameters, which a use instantiates (AliasTemplate).
+	var typeParams map[string]*TypeParam_
+	var params []*TypeParam_
+	if len(n.TypeParams) > 0 {
+		typeParams = buildTypeParamsWithFA(n.TypeParams, reg, fa)
+		for _, tp := range n.TypeParams {
+			params = append(params, typeParams[tp.Name])
+		}
+	}
+	register := func(t Type) {
+		if len(params) > 0 {
+			t = &AliasTemplate{Name: n.Name, Params: params, Target: t}
+		}
+		if sym != nil {
+			sym.Type = t
+		}
+		reg.Register(n.Name, t)
+	}
+	var errs []TypeError
+	if len(n.WhereClauses) > 0 {
+		errs = append(errs, applyWhereBoundsToTypeParams(fa, reg, typeParams, n.WhereClauses, "typealias "+n.Name)...)
+	}
+
+	// `typealias Name A and B`: an intersection of subtypes, or of
+	// interfaces, which in a `where` bound is a list of bounds.
+	if len(n.Bounds) > 0 && (len(params) > 0 || boundsNameSubtype(n.Bounds, reg)) {
+		conj := &ast.ConjunctionType{Members: n.Bounds, Line: n.Line, Col: n.Col}
+		resolved, err := ResolveDeclaredType(conj, reg, typeParams, fa)
+		if err != nil {
+			if te, ok := err.(TypeError); ok {
+				errs = append(errs, te)
+			}
+			return errs
+		}
+		register(resolved)
+		return errs
+	}
+
 	// Bound-alias form: `typealias Name A and B` — RHS is a conjunction
 	// of interfaces. It names their ConjunctionType, a value type and a bound.
 	if len(n.Bounds) > 0 {
-		var errs []TypeError
 		ifaces := make([]*InterfaceType, 0, len(n.Bounds))
 		for _, b := range n.Bounds {
 			// Interface-bound alias entries are interfaces — no anon struct
@@ -1838,21 +1876,29 @@ func buildTypeAlias(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeAlias) []Typ
 	}
 
 	if n.TargetTypeExpr == nil {
-		return nil
+		return errs
 	}
-	resolved, err := ResolveDeclaredType(n.TargetTypeExpr, reg, nil, fa)
+	resolved, err := ResolveDeclaredType(n.TargetTypeExpr, reg, typeParams, fa)
 	if err != nil {
 		if te, ok := err.(TypeError); ok {
-			return []TypeError{te}
+			return append(errs, te)
 		}
-		return nil
+		return errs
 	}
 	// Transparent alias: sym.Type points directly to the target type.
-	if sym != nil {
-		sym.Type = resolved
+	register(resolved)
+	return errs
+}
+
+// boundsNameSubtype reports whether a member of a typealias's `A and B`
+// names a subtype, which makes the alias an intersection of subtypes.
+func boundsNameSubtype(bounds []ast.TypeExpr, reg *TypeRegistry) bool {
+	for _, b := range bounds {
+		if t, err := ResolveTypeExpr(b, reg, nil, nil); err == nil && refinementOf(t) != nil {
+			return true
+		}
 	}
-	reg.Register(n.Name, resolved)
-	return nil
+	return false
 }
 
 func buildFuncType(fa *FileAnalysis, reg *TypeRegistry, n *ast.FuncDef) []TypeError {

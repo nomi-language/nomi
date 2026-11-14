@@ -101,6 +101,10 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		}
 		// Then check registry.
 		if t := reg.Lookup(n.Name); t != nil {
+			if at, isAlias := t.(*AliasTemplate); isAlias {
+				return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+					"typealias %s takes %d type argument%s: write `%s`", n.Name, len(at.Params), plural(len(at.Params)), at)}
+			}
 			if declared {
 				// `Route` where `Route<P = Unit>` was declared is
 				// `Route<Unit>` (default_type_args.go).
@@ -163,6 +167,13 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		default:
 			// Look up base type in registry and instantiate with type args.
 			if t := reg.Lookup(n.Name); t != nil {
+				if at, isAlias := t.(*AliasTemplate); isAlias {
+					if len(args) != len(at.Params) {
+						return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+							"typealias %s takes %d type argument%s, got %d", n.Name, len(at.Params), plural(len(at.Params)), len(args))}
+					}
+					return instantiateAlias(at, args), nil
+				}
 				if declared {
 					if terr := checkGenericArityArgs(t, len(args), n.Line, n.Col); terr != nil {
 						return nil, *terr

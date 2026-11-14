@@ -461,6 +461,36 @@ type TypeParam_ struct {
 func (t *TypeParam_) String() string { return t.Name_ }
 func (t *TypeParam_) typeTag()       {}
 
+// AliasTemplate is a generic typealias, `typealias Pair<T> (T, T)`, as the
+// registry holds it: a use `Pair<Int>` is Target with each of Params read
+// as the use's type argument (instantiateAlias), and the alias is that
+// type, with no conversion between them. A Param's Bounds are the alias's
+// `where` clause, which a use's arguments must meet
+// (checkAliasBounds).
+type AliasTemplate struct {
+	Name   string
+	Params []*TypeParam_
+	Target Type
+}
+
+func (t *AliasTemplate) String() string {
+	names := make([]string, len(t.Params))
+	for i, p := range t.Params {
+		names[i] = p.Name_
+	}
+	return t.Name + "<" + strings.Join(names, ", ") + ">"
+}
+func (t *AliasTemplate) typeTag() {}
+
+// instantiateAlias is the generic alias at at the type arguments args.
+func instantiateAlias(at *AliasTemplate, args []Type) Type {
+	subs := make(map[*TypeParam_]Type, len(at.Params))
+	for i, p := range at.Params {
+		subs[p] = args[i]
+	}
+	return Substitute(at.Target, subs)
+}
+
 // ConjunctionType is an interface conjunction, `Priced and Costed` (spec §5
 // *Interface conjunctions*). As a value type it holds a value of any type
 // that implements every member, and a call through any member dispatches

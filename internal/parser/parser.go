@@ -8433,11 +8433,10 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 		return nil, err
 	}
 
-	// An alias takes no type parameters: it shortens a long anonymous
-	// shape, and a shape worth parameterizing is worth a name of its own.
-	if !p.atEnd() && p.peek().Type == token.LT {
-		lt := p.peek()
-		return nil, errorAt(lt.Line, lt.Col, "a typealias takes no type parameters; declare a struct or a `type` when the shape deserves a name of its own")
+	// `typealias Pair<T> (T, T)`: the target may name the parameters.
+	typeParams, err := p.parseTypeParams()
+	if err != nil {
+		return nil, err
 	}
 	// `typealias X = T`, as other languages write it: say so at the `=`
 	// rather than report it as a missing type name.
@@ -8467,22 +8466,59 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 			}
 			bounds = append(bounds, next)
 		}
+		var targetText []string
+		for _, b := range bounds {
+			targetText = append(targetText, b.TypeString())
+		}
+		where, err := p.parseAliasTail(name, typeParams, strings.Join(targetText, " and "))
+		if err != nil {
+			return nil, err
+		}
 		return &ast.TypeAlias{
-			Name:   name,
-			Public: public,
-			Bounds: bounds,
-			Line:   tok.Line,
-			Col:    nameTok.Col,
+			Name:         name,
+			Public:       public,
+			Bounds:       bounds,
+			TypeParams:   typeParams,
+			WhereClauses: where,
+			Line:         tok.Line,
+			Col:          nameTok.Col,
 		}, nil
 	}
 
+	where, err := p.parseAliasTail(name, typeParams, first.TypeString())
+	if err != nil {
+		return nil, err
+	}
 	return &ast.TypeAlias{
 		Name:           name,
 		Public:         public,
 		TargetTypeExpr: first,
+		TypeParams:     typeParams,
+		WhereClauses:   where,
 		Line:           tok.Line,
 		Col:            nameTok.Col,
 	}, nil
+}
+
+// parseAliasTail parses what may follow a typealias's target on its line:
+// a `where` clause over its type parameters. A `when` there is an error:
+// an alias is its target, and a rule makes a subtype.
+func (p *Parser) parseAliasTail(name string, typeParams []ast.TypeParam, target string) ([]ast.WhereConstraint, error) {
+	var where []ast.WhereConstraint
+	if !p.atEnd() && p.peek().Type == token.WHERE && p.peek().Line == p.tokens[p.pos-1].Line {
+		if len(typeParams) == 0 {
+			return nil, errorAt(p.peek().Line, p.peek().Col, "`where` bounds a type parameter, and `typealias %s` declares none", name)
+		}
+		var err error
+		if where, err = p.parseWhereClause(); err != nil {
+			return nil, err
+		}
+	}
+	if !p.atEnd() && p.peek().Type == token.WHEN && p.peek().Line == p.tokens[p.pos-1].Line {
+		when := p.peek()
+		return nil, errorAt(when.Line, when.Col, "a typealias has no rule, since it is its target under another name: for the values of %s that satisfy a rule, declare `subtype %s %s when ...`", target, name, target)
+	}
+	return where, nil
 }
 
 // parseStructLit parses a struct literal that names its type or variant,
